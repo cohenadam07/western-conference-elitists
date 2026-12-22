@@ -1,4 +1,4 @@
-// api/_bcoaching.js — Basketball Coaching Savant, as answers. One section of the AI connector
+// api/_bcoaching.js — NBA Coaching Savant, as answers. One section of the AI connector
 // (api/mcp.js): it knows NBA coaches, the connector only speaks the protocol.
 //
 // It reads the page's own files under /bcs/ (pipeline/basketball/coaching/build.py writes them):
@@ -25,8 +25,8 @@
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, day, makeLoader, miss, ordinal, prepare, rank, topTier } from './_core.js'
 
-const files = makeLoader('bcs', { what: 'Basketball Coaching Savant', shape: (b) => b && typeof b === 'object' && (b.meta || b.id || b.table || b.stats || b.coaches) })
-const SOURCE = 'Basketball Coaching Savant, Western Conference Elitists (wcehoops.com)'
+const files = makeLoader('bcs', { what: 'NBA Coaching Savant', shape: (b) => b && typeof b === 'object' && (b.meta || b.id || b.table || b.stats || b.coaches) })
+const SOURCE = 'NBA Coaching Savant, Western Conference Elitists (wcehoops.com)'
 export const GROUPS = ['all', 'career', 'rotation', 'game_management', 'identity', 'context', 'development', 'staff', 'seasons', 'lineage']
 export const TABLES = ['games', 'stints', 'units', 'rotation', 'decisions']
 const MAX_ROWS = 500
@@ -53,8 +53,41 @@ export function tableAsOf(file, idx) {
   return best ? day(best) : asOf(idx)
 }
 
-export const coachUrl = (id) => `${SITE}/basketball-coaching-savant.html#c=${encodeURIComponent(id)}`
-const PAGE = `${SITE}/basketball-coaching-savant.html`
+export const coachUrl = (id) => `${SITE}/nba-coaching-savant#c=${encodeURIComponent(id)}`
+const PAGE = `${SITE}/nba-coaching-savant`
+
+/** What a career percentile is measured against (B01, B08: season by season since Dec 2026). */
+export function careerPool(idx, s, v) {
+  return `head coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games ${v.first || s.first} on: his percentile within each season, averaged by games, ranked among them`
+}
+
+/** Tempo control over his seasons: Σxy ÷ Σx² where each season keeps its sums (B25, Dec 2026: a mean of
+ * per-game ratios read 197.2% for Bill Cartwright); seasons from older files carry only the mean. */
+export function tempoControl(seasons, first = '') {
+  const tc = seasons.filter((s) => s.splits?.tempo?.toward_own != null && (!first || s.season >= first))   // the stat's window, as the card (F2)
+  if (!tc.length) return null
+  if (tc.every((s) => s.splits.tempo.sxx != null)) {
+    const sxx = tc.reduce((a, s) => a + s.splits.tempo.sxx, 0)
+    return sxx > 0 ? tc.reduce((a, s) => a + s.splits.tempo.sxy, 0) / sxx : null
+  }
+  return tc.reduce((a, s) => a + s.splits.tempo.toward_own * s.splits.tempo.n, 0) / tc.reduce((a, s) => a + s.splits.tempo.n, 0)
+}
+
+/** The rotation after a loss against after a win, in percentage points off script, said the way it
+ * reads (B16: "ran −1.9 points more off script" read backwards). */
+// B75 (Dec 2026): a season's rotation counts only the games ESPN's play-by-play covers (rotation.py skips pbp_ok false),
+// and nothing said so: Steve Kerr's 2015-16 read "51 games" of his 82. Measured on every coach-season from 2002-03, the
+// rotation's games equal his regular-season games with play-by-play in 837 of 839 (the other two are the 2023 Cup final,
+// counted in the rotation and not the record, B101), and his games equal the games table's in all 839.
+export function rotationGames(n, g) {
+  return g != null && n < g ? `${n} of his ${g} regular-season games (ESPN's play-by-play does not cover the other ${g - n}, so they have no rotation data)` : `${n} games`
+}
+
+export function afterLossLine(d) {
+  const amt = Math.abs(d).toFixed(1)
+  if (amt === '0.0') return 'After a loss the rotation ran as close to script as after a win.'
+  return `After a loss the rotation ran ${amt} percentage points ${d > 0 ? 'more' : 'less'} off script than after a win.`
+}
 
 export function display(unit, v) {
   if (miss(v)) return '—'
@@ -92,7 +125,7 @@ async function resolveCoach(input) {
   const byId = rows.find((r) => r.id === raw)
   if (byId) return byId
   const ranked = rank(rows, raw, longer)
-  if (!ranked.length) throw new SavantError(`No NBA coach matches "${raw}". Basketball Coaching Savant covers every head coach since 1946-47 and the assistants in its staff tables. Check the spelling, or search with nba_search_coaches.`)
+  if (!ranked.length) throw new SavantError(`No NBA coach matches "${raw}". NBA Coaching Savant covers every head coach since 1946-47 and the assistants in its staff tables. Check the spelling, or search with nba_search_coaches.`)
   const best = topTier(ranked)
   if (best.length === 1 && ranked[0].score >= 60) return best[0]
   const list = (best.length > 1 ? best : ranked.slice(0, 6).map((r) => r.row)).slice(0, 8)
@@ -107,7 +140,7 @@ export async function searchCoaches({ query, limit = 10 }) {
     record_all_time: r.hc ? record(r.all_w, r.all_l) : null, seasons: r.all_seasons ?? null, games_since_1996: r.g ?? 0, ranked_career: !!r.eligible, active: !!r.active, url: coachUrl(r.id),
   }))
   const structured = { query, total: ranked.length, count: shown.length, coaches: shown }
-  if (!shown.length) return { structured, text: `No NBA coach in Basketball Coaching Savant matches "${query}". It covers every head coach since 1946-47 and the assistants in the NBA's staff tables. Check the spelling or try the last name alone.` }
+  if (!shown.length) return { structured, text: `No NBA coach in NBA Coaching Savant matches "${query}". It covers every head coach since 1946-47 and the assistants in the NBA's staff tables. Check the spelling or try the last name alone.` }
   return { structured, text: `${ranked.length} coach${ranked.length === 1 ? '' : 'es'} match "${query}"${ranked.length > shown.length ? `, showing ${shown.length}` : ''}:\n${shown.map((c, i) => `${i + 1}. ${c.name} (id ${c.id}): ${c.head_coach ? `head coach ${c.first_season}–${c.last_season}, ${c.record_all_time}, ${plural(c.seasons, 'season')}` : 'assistant'}${c.teams.length ? `, ${c.teams.join(', ')}` : ''}. ${c.url}`).join('\n')}\nThe id is what nba_get_coach_profile takes.` }
 }
 
@@ -116,25 +149,25 @@ function careerBlock(idx, p, notes) {
   const L = ['Career profile']
   const stats = []
   if (!p.career.eligible) {
-    say(notes, L, `Career stats are not ranked for him: fewer than ${idx.meta.rules.min_career_seasons} seasons or ${idx.meta.rules.min_career_games} games as a head coach since 1996-97. His seasons carry the numbers.`)
+    say(notes, L, `Career stats are not ranked for him: fewer than ${idx.meta.rules.min_career_seasons} seasons or ${idx.meta.rules.min_career_games} games as a head coach since 1996-97. ${p.seasons.length ? 'His seasons carry the numbers.' : 'His career is before the game-level data (1996-97 on): his season records are in the season list.'}`)
     return { stats, lines: L }
   }
-  say(notes, L, `Career figures are games-weighted over his coach-team-seasons since 1996-97 and ranked among head coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games inside each stat's own window; each stat gives its pool. A "how good" stat is better at a higher percentile (lower-is-better stats are already flipped); a "how much" stat is a tendency: higher means more of it, not better. A sample under the stat's settle point is flagged.`)
+  say(notes, L, `Career figures are games-weighted over his coach-team-seasons since 1996-97. A career percentile starts season by season: each season's figure is a percentile among that season's head coaches, so a league-wide trend is not read as his style. Those percentiles are averaged over his seasons inside the stat's own window, weighted by games (events for event stats), and the averages are ranked among the coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games inside that window (ties share their places); the average itself is season_average_percentile. A coach under that line, or under the stat's settle sample, is not ranked on it. A "how good" stat is better at a higher percentile (lower-is-better stats are already flipped); a "how much" stat is a tendency: higher means more of it, not better. A sample under the stat's settle point is flagged.`)
   for (const g of idx.groups) {
     const rows = idx.stats.filter((s) => s.group === g && p.career.stats[s.key])
     if (!rows.length) continue
     L.push(`${idx.group_labels[g]}`)
     for (const s of rows) {
       const v = p.career.stats[s.key]
-      const row = { key: s.key, label: s.label, group: g, kind: s.kind === 'good' ? 'how good' : 'how much', value: v.v, display: display(s.unit, v.v), percentile: v.pct ?? null, pool: `head coaches with ${idx.meta.rules.min_career_seasons}+ seasons and ${idx.meta.rules.min_career_games}+ games, ${s.first} on`, pool_size: v.pool ?? null, sample: v.n, seasons_covered: v.seasons, small_sample: v.n < s.thr, lower_is_better: !!s.lower, since: s.first, what: s.what }
+      const row = { key: s.key, label: s.label, group: g, kind: s.kind === 'good' ? 'how good' : 'how much', value: v.v, display: display(s.unit, v.v), percentile: v.pct ?? null, season_average_percentile: v.avg ?? null, pool: careerPool(idx, s, v), pool_size: v.pool ?? null, sample: v.n, seasons_covered: v.seasons, small_sample: v.n < s.thr, lower_is_better: !!s.lower, since: s.first, what: s.what }
       stats.push(row)
-      L.push(`- ${s.label}: ${row.display} (${row.percentile == null ? 'not ranked' : `${ordinal(row.percentile)} percentile of ${row.pool_size}`}; ${row.kind}${s.lower ? '; lower is better' : ''}${row.small_sample ? '; small sample' : ''}; ${row.seasons_covered} season${row.seasons_covered === 1 ? '' : 's'})`)
+      L.push(`- ${s.label}: ${row.display} (${row.percentile == null ? 'not ranked' : `${ordinal(row.percentile)} percentile, season by season (${row.pool_size} coaches ranked)`}; ${row.kind}${s.lower ? '; lower is better' : ''}${row.small_sample ? '; small sample' : ''}; ${row.seasons_covered} season${row.seasons_covered === 1 ? '' : 's'})`)
     }
   }
   return { stats, lines: L }
 }
 
-function seasonLines(idx, p, full) {
+export function seasonLines(idx, p, full) {
   const L = ['Season by season, newest first']
   const rows = []
   for (const s of p.seasons.slice().reverse()) {
@@ -156,6 +189,19 @@ function seasonLines(idx, p, full) {
     }
     L.push(bits.join(' · '))
   }
+  // B28: the seasons before the game-level data (1946-47 to 1995-96, and any season it lacks) come from
+  // Basketball-Reference's record rows, which the page already holds; until Dec 2026 a coach whose career
+  // ended before 1996-97 (Red Auerbach) had an empty "Season by season"
+  const have = new Set(p.seasons.map((s) => `${s.season} ${s.team}`))
+  const older = (p.records || []).filter((r) => !have.has(`${r.season} ${r.team}`)).slice().reverse()
+  for (const r of older) {
+    rows.push({ season: r.season, team: r.team, league: r.lg, games: r.g, wins: r.w, losses: r.l, playoff_record: r.pg ? record(r.pw, r.pl) : null, finish: r.finish ?? null, remarks: r.remarks ?? null, source: 'Basketball-Reference season record' })
+    const bits = [`${r.season} ${r.team}${r.lg && r.lg !== 'NBA' ? ` (${r.lg})` : ''} ${record(r.w, r.l)}`]
+    if (r.pg) bits.push(`playoffs ${record(r.pw, r.pl)}`)
+    if (r.remarks) bits.push(r.remarks)
+    L.push(bits.join(' · '))
+  }
+  if (older.length) L.push(`Seasons with no game-level data (before 1996-97) are Basketball-Reference's season records: wins, losses and the playoffs, without the game-level numbers.`)
   L.push(`Percentiles in a season are among that season's coaches with ${idx.meta.rules.min_season_games}+ games. "vs talent" and "vs market" are per 82 games.`)
   return { rows, lines: L }
 }
@@ -170,8 +216,8 @@ async function rotationBlock(idx, p, season, notes) {
   const t = { ...entry, names: file.names }
   const r = srow.rotation, bc = r.by_cause || {}
   say(notes, L, idx.meta.model_note)
-  L.push(`${srow.season} ${srow.team}, ${r.games} games: ${(100 * (1 - r.off_script)).toFixed(1)}% of scripted player-minutes went to script${srow.pct?.stability ? ` (${ordinal(srow.pct.stability)} percentile of the season)` : ''}. Off script by cause: absence ${(100 * (bc.absence || 0)).toFixed(1)}%, blowout ${(100 * (bc.blowout || 0)).toFixed(1)}%, foul trouble ${(100 * (bc.foul || 0)).toFixed(1)}%, choice ${(100 * (bc.choice || 0)).toFixed(1)}%.`)
-  if (r.after_loss != null && r.after_win != null) L.push(`After a loss the rotation ran ${display('sgn1', 100 * (r.after_loss - r.after_win))} points more off script than after a win.`)
+  L.push(`${srow.season} ${srow.team}, ${rotationGames(r.games, srow.g)}: ${(100 * (1 - r.off_script)).toFixed(1)}% of scripted player-minutes went to script${srow.pct?.stability ? ` (${ordinal(srow.pct.stability)} percentile of the season)` : ''}. Off script by cause: absence ${(100 * (bc.absence || 0)).toFixed(1)}%, blowout ${(100 * (bc.blowout || 0)).toFixed(1)}%, foul trouble ${(100 * (bc.foul || 0)).toFixed(1)}%, choice ${(100 * (bc.choice || 0)).toFixed(1)}%.`)
+  if (r.after_loss != null && r.after_win != null) L.push(afterLossLine(100 * (r.after_loss - r.after_win)))
   if (r.hot?.n) L.push(`Hot hand: ${display('sgn1', r.hot.extra_q4)} fourth-quarter minutes against his usual windows on ${r.hot.n} nights a man was 8+ over his average through three (a tendency).`)
   const sh = r.shape || {}
   L.push(`Shape: ${sh.depth10} men at 10+ minutes a game, top five ${(100 * sh.top5).toFixed(0)}% of minutes, starters ${sh.starters_min} minutes between them, first substitution at ${sh.first_sub != null ? (sh.first_sub / 60).toFixed(1) : '—'} minutes, stints ${sh.spell} minutes, ${sh.all_bench} all-bench minutes a game.`)
@@ -180,7 +226,7 @@ async function rotationBlock(idx, p, season, notes) {
   const windows = t.rotation.rows.map((x) => ({ id: x.id, name: x.name, games: x.gp, starts: x.starts, mpg: x.mpg, usual: x.text, windows: x.windows, on_share_by_minute: x.played, bpm: x.bpm }))
   L.push('Usual windows (60%+ of the games he played, minutes still in the balance):')
   for (const w of windows.slice(0, 10)) L.push(`- ${w.name} (${w.mpg} mpg, ${w.games} g): ${w.usual}`)
-  const structured = { season: srow.season, team: srow.team, games: r.games, on_script_pct: +(100 * (1 - r.off_script)).toFixed(1), season_percentile: srow.pct?.stability ?? null, off_script_by_cause: { absence: bc.absence, blowout: bc.blowout, foul_trouble: bc.foul, choice: bc.choice }, after_loss_minus_after_win: r.after_loss != null && r.after_win != null ? +(100 * (r.after_loss - r.after_win)).toFixed(1) : null, hot_hand: r.hot, shape: sh, closing: cl, players: windows,
+  const structured = { season: srow.season, team: srow.team, games: r.games, regular_season_games: srow.g ?? null, games_without_play_by_play: srow.g != null && r.games < srow.g ? srow.g - r.games : 0, on_script_pct: +(100 * (1 - r.off_script)).toFixed(1), season_percentile: srow.pct?.stability ?? null, off_script_by_cause: { absence: bc.absence, blowout: bc.blowout, foul_trouble: bc.foul, choice: bc.choice }, after_loss_minus_after_win: r.after_loss != null && r.after_win != null ? +(100 * (r.after_loss - r.after_win)).toFixed(1) : null, hot_hand: r.hot, shape: sh, closing: cl, players: windows,
     games_detail: t.rotation.game_rows.map((g) => ({ gid: g.gid, date: g.date, opp: g.opp, home: g.home, margin: g.margin, off_script_share: g.share, causes: Object.fromEntries(['absence', 'blowout', 'foul_trouble', 'choice'].map((c, i) => [c, g.causes[i]])), scripted_player_minutes: g.scripted, garbage_time: g.garbage, overtime: g.ot })),
     pairs_top: t.matrix.slice(0, 12).map(([a, b, min, est, adj, poss]) => ({ a: t.names[String(a)] || a, b: t.names[String(b)] || b, minutes: min, net_sample_adjusted: est, net_luck_adjusted: adj, possessions: poss })),
     units_top: t.units5.slice(0, 8).map((u) => ({ players: u.ids.map((i) => t.names[String(i)] || i), minutes: u.min, possessions: u.poss, net: u.net, luck_adjusted: u.adj, sample_adjusted: u.est, projected_from_parts: u.proj ?? null, sum_bpm: u.sum_bpm })),
@@ -199,7 +245,7 @@ function managementBlock(idx, p) {
     const s = idx.stats.find((x) => x.key === k), v = p.career.stats[k]
     if (!s || !v) continue
     stats.push({ key: k, label: s.label, value: v.v, display: display(s.unit, v.v), percentile: v.pct ?? null, pool_size: v.pool ?? null, sample: v.n, small_sample: v.n < s.thr, lower_is_better: !!s.lower, what: s.what })
-    L.push(`- ${s.label}: ${display(s.unit, v.v)}${v.pct != null ? ` (${ordinal(v.pct)} of ${v.pool})` : ' (not ranked)'}${v.n < s.thr ? ', small sample' : ''}`)
+    L.push(`- ${s.label}: ${display(s.unit, v.v)}${v.pct != null ? ` (${ordinal(v.pct)} season by season, ${v.pool} coaches ranked)` : ' (not ranked)'}${v.n < s.thr ? ', small sample' : ''}`)
   }
   const ch = S.reduce((a, s) => { for (const [k, v] of Object.entries(s.management.challenges || {})) a[k] = (a[k] || 0) + v; return a }, {})
   if (ch.n) L.push(`Challenges: ${ch.n} in all, ${ch.overturned || 0} overturned, ${ch.supported || 0} upheld, ${ch.stands || 0} stood; ${ch.q4 || 0} in the fourth or overtime; ${ch.to_lost || 0} cost a timeout.`)
@@ -222,14 +268,16 @@ function identityBlock(idx, p) {
   if (comps.length) L.push(`Coaches most like him on the fingerprint (tendencies only): ${comps.map((c) => `${c.name} (closer than ${c.closer_than_pct_of_pairs}% of pairs)`).join(', ')}.`)
   // each change: the values [before, his first season, after he left] and the same three as percentiles
   // among that season's teams (lower-is-better flipped), so the distance is the size of the change
+  // values and percentiles run [the season before, each of his seasons there, the season after] (B05: his first season only, before Dec 2026)
   const arrivals = (p.arrivals || []).map((a) => ({ team: a.team, before: a.before_season, first: a.first_season, last: a.last_season, after: a.after_season,
+    seasons: a.seasons || [a.first_season], in_progress: a.in_progress || null,
     changes: Object.fromEntries(Object.entries(a.rows || {}).map(([k, r]) => [k, Array.isArray(r) ? { values: r, percentiles: [] } : { values: r.v, percentiles: r.p }])) }))
-  const chg = (a, k, unit) => { const c = a.changes[k]; return c ? c.values.map((v, i) => `${display(unit, v)}${c.percentiles[i] != null ? ` (${c.percentiles[i]}th pct)` : ''}`).join(' → ') : '—' }
-  for (const a of arrivals) L.push(`Arrival at ${a.team}: ${a.before || '—'} → ${a.first} → ${a.after || 'still there'}: net ${chg(a, 'net', 'sgn1')}, pace ${chg(a, 'pace', 'num1')}, 3PA rate ${chg(a, 'fg3r', 'pct1')} (team-season figures, whoever coached; percentiles among that season's teams).`)
+  const chg = (a, k, unit) => { const c = a.changes[k]; return c ? c.values.map((v, i) => `${display(unit, v)}${c.percentiles[i] != null ? ` (${ordinal(c.percentiles[i])} pct)` : ''}`).join(' → ') : '—' }
+  for (const a of arrivals) L.push(`Arrival at ${a.team}: ${a.before || '—'} → ${a.seasons.map((x) => `${x}${x === a.in_progress ? ' (in progress)' : ''}`).join(' → ')} → ${a.after || 'still there'}: net ${chg(a, 'net', 'sgn1')}, pace ${chg(a, 'pace', 'num1')}, 3PA rate ${chg(a, 'fg3r', 'pct1')} (team-season figures, whoever coached; percentiles among that season's teams).`)
   return { structured: { stats, fingerprint: fp, comps, arrivals }, lines: L }
 }
 
-function contextBlock(idx, p) {
+export function contextBlock(idx, p) {
   const S = p.seasons.filter((s) => s.splits && s.g >= 20)
   const L = ['Situation by situation (net rating in each bucket minus his net that season, games-weighted over his career)']
   if (!S.length) { L.push('Too few games for splits.'); return { structured: null, lines: L } }
@@ -247,17 +295,19 @@ function contextBlock(idx, p) {
     out[split] = Object.fromEntries(Object.entries(buckets).map(([b, x]) => [b, { games: x.g, record: record(x.w, x.g - x.w), net_gap: +(x.gap / x.g).toFixed(2), league_typical_gap: +(x.lg / x.g).toFixed(2) }]))
     L.push(`- ${split}: ${Object.entries(out[split]).map(([b, v]) => `${b} ${v.record}, ${display('sgn1', v.net_gap)} (league ${display('sgn1', v.league_typical_gap)})`).join('; ')}`)
   }
-  const tc = S.filter((s) => s.splits.tempo?.toward_own != null)
-  const tempo = tc.length ? tc.reduce((a, s) => a + s.splits.tempo.toward_own * s.splits.tempo.n, 0) / tc.reduce((a, s) => a + s.splits.tempo.n, 0) : null
-  if (tempo != null) L.push(`Tempo control: the game's pace sat ${(100 * tempo).toFixed(0)}% of the way from the opponent's usual pace to his.`)
-  return { structured: { splits: out, tempo_control: tempo }, lines: L }
+  const tempo = tempoControl(S, idx.stats.find((s) => s.key === 'tempo_ctl')?.first || '')
+  // under the stat's settle point (41 games) a slope over a few games is noise: Pat Delany's one game in 2021-22 reads −1500%
+  const tfirst = idx.stats.find((s) => s.key === 'tempo_ctl')?.first || ''
+  const tn = S.reduce((a, s) => a + (s.splits?.tempo?.toward_own != null && (!tfirst || s.season >= tfirst) ? s.splits.tempo.n || 0 : 0), 0), thr = idx.stats.find((s) => s.key === 'tempo_ctl')?.thr ?? 41
+  if (tempo != null) L.push(`Tempo control: the game's pace sat ${(100 * tempo).toFixed(0)}% of the way from the opponent's usual pace to his${tn < thr ? ` (${plural(tn, 'game')}, under its settle point of ${thr}: small sample)` : ''}.`)
+  return { structured: { splits: out, tempo_control: tempo, tempo_games: tn, tempo_small_sample: tn < thr }, lines: L }
 }
 
 function developmentBlock(idx, p) {
   const L = ['Players under him (1997-98 on)']
   const a = p.career.stats.aging, y = p.career.stats.aging_young
   if (!a) { L.push('No development figure: too few players with 500 minutes in consecutive seasons.'); return { structured: null, lines: L } }
-  L.push(`Beats the aging curve: ${display('sgn1', a.v)} percentile points of position-adjusted BPM per player-season against age expectation${a.pct != null ? ` (${ordinal(a.pct)} of ${a.pool})` : ''}, ${Math.round(a.n).toLocaleString()} weighted minutes.${y ? ` Players 24 and under: ${display('sgn1', y.v)}${y.pct != null ? ` (${ordinal(y.pct)} of ${y.pool})` : ''}.` : ''} Selection, the team's development staff and regression to the mean all live in this number.`)
+  L.push(`Beats the aging curve: ${display('sgn1', a.v)} percentile points of position-adjusted BPM per player-season against age expectation${a.pct != null ? ` (${ordinal(a.pct)} season by season, ${a.pool} coaches ranked)` : ''}, ${Math.round(a.n).toLocaleString()} weighted minutes.${y ? ` Players 24 and under: ${display('sgn1', y.v)}${y.pct != null ? ` (${ordinal(y.pct)} season by season, ${y.pool} coaches ranked)` : ''}.` : ''} Selection, the team's development staff and regression to the mean all live in this number.`)
   const rows = p.seasons.flatMap((s) => (s.development?.players || []).map((r) => ({ season: s.season, player_id: r[0], age: r[1], bpm_before: r[2], bpm_after: r[3], expected_change: r[4], weight_minutes: r[5] }))).sort((x, z) => (z.bpm_after - z.bpm_before - z.expected_change) - (x.bpm_after - x.bpm_before - x.expected_change))
   const mv = p.seasons.filter((s) => s.mvi)
   const youth = mv.length ? mv.reduce((s_, s) => s_ + s.mvi.young_min_share * s.g, 0) / mv.reduce((s_, s) => s_ + s.g, 0) : null
@@ -287,13 +337,17 @@ export async function coachProfile({ coach, group = 'all', season }) {
   const want = (g) => group === 'all' || group === g
   const notes = []
   const at = p.career.all_time
-  const L = [`${p.name}: NBA head coach${p.career.g ? '' : ' (no games since 1996-97)'}`]
+  const actingOnly = !p.career.g && !(p.records || []).length && (p.acting || []).length > 0
+  const L = [`${p.name}: ${actingOnly ? 'NBA acting head coach only (his games are the head coaches\' of record)' : `NBA head coach${p.career.g ? '' : ' (no games since 1996-97)'}`}`]
   const b = p.bio
   const bio = [b.born ? `born ${b.born}${b.birthplace ? ' in ' + b.birthplace : ''}` : null, b.college ? `college ${b.college}` : null, b.played ? `played ${b.player_games ? b.player_games + ' NBA games' : 'in the NBA'}` : 'did not play in the NBA', b.age_first_hc ? `first head job at ${b.age_first_hc}` : null, b.assistant_seasons_before ? `${b.assistant_seasons_before} assistant seasons before it` : null].filter(Boolean)
   L.push(bio.join('; ') + '.')
-  L.push(`All-time (Basketball-Reference): ${record(at.w, at.l)} over ${plural(at.seasons, 'season')} ${at.first}–${at.last}, ${plural(at.po_seasons, 'playoff season')}, ${plural(at.titles, 'title')}${at.coy.length ? `, Coach of the Year ${at.coy.join(', ')}` : ''}. Since 1996-97 (the games here): ${record(p.career.w, p.career.l)}, playoffs ${record(p.career.pw, p.career.pl)}${p.career.eligible ? `, ${display('sgn1', p.career.w_talent_sum_raw)} wins above talent and ${display('sgn1', p.career.w_market_sum_raw)} above the market, added up` : ''}.`)
-  if (p.stints.some((s) => s.acting_for)) for (const s of p.stints.filter((s) => s.acting_for)) say(notes, L, `Acting coach, ${s.first_season} ${s.team} (${s.first} to ${s.last}): ${s.note} Source: ${s.source}`)
-  const structured = { coach: { id: p.id, name: p.name, url: coachUrl(p.id) }, group, bio: p.bio, all_time: at, since_1996: { games: p.career.g, wins: p.career.w, losses: p.career.l, playoff_wins: p.career.pw, playoff_losses: p.career.pl, playoff_seasons: p.career.po_seasons, titles: p.career.titles, wins_above_talent: p.career.w_talent_sum_raw, wins_above_market: p.career.w_market_sum_raw, ranked_career: p.career.eligible }, stints: p.stints, awards: p.awards, notes, url: coachUrl(p.id), data_as_of: asOf(idx), source: SOURCE }
+  if (!actingOnly) L.push(`All-time, as the record books keep it (the games from 1996-97 with an acting coach's games credited to the man he stood in for, Basketball-Reference's season records before): ${record(at.w, at.l)} over ${plural(at.seasons, 'season')} ${at.first}–${at.last}, ${plural(at.po_seasons, 'playoff season')}${at.pw != null ? ` (${record(at.pw, at.pl)} in the playoffs)` : ''}, ${plural(at.titles, 'title')}${at.coy.length ? `, Coach of the Year ${at.coy.join(', ')}` : ''}. Since 1996-97 (the games here): ${record(p.career.w, p.career.l)}, playoffs ${record(p.career.pw, p.career.pl)}${p.career.eligible ? `, ${display('sgn1', p.career.w_talent_sum_raw)} wins above talent (from ${p.career.w_talent_since || '2003-04'}) and ${display('sgn1', p.career.w_market_sum_raw)} above the market, added up` : ''}.`)
+  // acting stints (B27, option C): the games are the head coach of record's; both men's pages list them. A page from
+  // before Dec 2026 carried them as stints with acting_for.
+  for (const x of p.acting || []) say(notes, L, `${x.acting === p.id ? `Acting coach for ${x.credited_name || x.credited}` : `${x.acting_name || x.acting} coached in his absence`}, ${x.season} ${x.team} (${x.first} to ${x.last}, ${record(x.w, x.l)}${x.pg ? `, playoffs ${record(x.pw, x.pl)}` : ''}; the games are ${x.credited_name || x.credited}'s on the record): ${x.note} Source: ${x.source}`)
+  for (const s of (p.acting ? [] : p.stints.filter((s) => s.acting_for))) say(notes, L, `Acting coach, ${s.first_season} ${s.team} (${s.first} to ${s.last}): ${s.note} Source: ${s.source}`)
+  const structured = { coach: { id: p.id, name: p.name, url: coachUrl(p.id) }, group, bio: p.bio, all_time: at, since_1996: { games: p.career.g, wins: p.career.w, losses: p.career.l, playoff_wins: p.career.pw, playoff_losses: p.career.pl, playoff_seasons: p.career.po_seasons, titles: p.career.titles, wins_above_talent: p.career.w_talent_sum_raw, wins_above_market: p.career.w_market_sum_raw, ranked_career: p.career.eligible }, stints: p.stints, acting: p.acting || [], awards: p.awards, notes, url: coachUrl(p.id), data_as_of: asOf(idx), source: SOURCE }
   if (p.seasons.some((s) => s.in_progress)) say(notes, L, `${idx.meta.current} is in progress and counts as it stands.`)
   if (want('career')) { const c = careerBlock(idx, p, notes); structured.career_stats = c.stats; L.push('', ...c.lines) }
   if (want('rotation')) { const r = await rotationBlock(idx, p, season, notes); structured.rotation = r.structured; L.push('', ...r.lines) }
@@ -314,7 +368,7 @@ export async function coachingLeaders({ board = 'all', limit = 10 } = {}) {
   const boards = board === 'all' ? idx.leaders : idx.leaders.filter((b) => b.id === board)
   if (!boards.length) throw new SavantError(`No "${board}" board. Boards: ${idx.leaders.map((b) => b.id).join(', ')}.`)
   const out = boards.map((b) => ({ id: b.id, title: b.title, kind: b.kind, season: b.season, pool: b.pool, pool_size: b.rows.length, note: b.note, rows: b.rows.slice(0, limit).map((r, i) => ({ rank: i + 1, id: r.id, name: r.name, team: r.team, value: r.value, display: r.display })) }))
-  const L = [`Basketball Coaching Savant's ${out.length === 1 ? `"${out[0].title}" board` : `${out.length} Leaders boards`}, in the page's order (the page shows ten).`]
+  const L = [`NBA Coaching Savant's ${out.length === 1 ? `"${out[0].title}" board` : `${out.length} Leaders boards`}, in the page's order (the page shows ten).`]
   for (const b of out) { L.push('', `${b.title} (${b.pool}; ${b.pool_size} in all${b.pool_size > b.rows.length ? `, top ${b.rows.length} shown` : ''})`); for (const r of b.rows) L.push(`${r.rank}. ${r.name}${r.team ? ` (${r.team})` : ''}: ${r.display}`); if (b.note) L.push(b.note) }
   L.push('', `Page: ${PAGE}`, `Source: ${SOURCE}. Data as of ${asOf(idx)}.`)
   return { structured: { board, limit, boards: out, url: PAGE, data_as_of: asOf(idx), source: SOURCE }, text: L.join('\n') }
@@ -411,7 +465,7 @@ export async function coachingDictionary({ table } = {}) {
   const stats = dict.stats.map((s) => ({ key: s.key, label: s.label, group: s.group, kind: s.kind === 'good' ? 'how good' : 'how much', unit: s.unit, lower_is_better: !!s.lower, settle_point: s.thr, since: s.first, what: s.what, formula: s.formula, source: s.source, sample: s.sample }))
   const tables = table ? { [table]: dict.tables[table] } : dict.tables
   if (table && !dict.tables[table]) throw new SavantError(`No table "${table}". Tables: ${Object.keys(dict.tables).join(', ')}.`)
-  const L = ['Basketball Coaching Savant data dictionary.', '', 'Tables (savant_data, sport nba, table coaching_<name>):', ...Object.entries(tables).map(([k, v]) => `- ${k}: ${v}`), '', `Stats on the coach pages (${stats.length}); each with its kind, unit, direction, settle point and first season:`, ...(table ? [] : stats.map((s) => `- ${s.key} (${s.label}; ${s.kind}; ${s.unit}${s.lower_is_better ? '; lower is better' : ''}; from ${s.since}): ${s.what} Formula: ${s.formula}`)), '', `Fits in this build: talent line ${JSON.stringify(idx.meta.fits.talent)}; projection from parts ${JSON.stringify(idx.meta.fits.parts)}.`, idx.meta.model_note, `Source: ${SOURCE}. Data as of ${asOf(idx)}.`]
+  const L = ['NBA Coaching Savant data dictionary.', '', 'Tables (savant_data, sport nba, table coaching_<name>):', ...Object.entries(tables).map(([k, v]) => `- ${k}: ${v}`), '', `Stats on the coach pages (${stats.length}); each with its kind, unit, direction, settle point and first season:`, ...(table ? [] : stats.map((s) => `- ${s.key} (${s.label}; ${s.kind}; ${s.unit}${s.lower_is_better ? '; lower is better' : ''}; from ${s.since}): ${s.what} Formula: ${s.formula}`)), '', `Fits in this build: talent line ${JSON.stringify(idx.meta.fits.talent)}; projection from parts ${JSON.stringify(idx.meta.fits.parts)}.`, idx.meta.model_note, `Source: ${SOURCE}. Data as of ${asOf(idx)}.`]
   return { structured: { tables, stats: table ? [] : stats, fits: idx.meta.fits, rules: idx.meta.rules, note: idx.meta.model_note, tree_note: idx.tree.note, data_as_of: asOf(idx), source: SOURCE }, text: L.join('\n') }
 }
 
@@ -424,7 +478,7 @@ export const tools = [
     name: 'nba_search_coaches',
     config: {
       title: 'Search NBA coaches',
-      description: 'Find NBA head coaches (every one since 1946-47) and assistants in Basketball Coaching Savant (wcehoops.com) by name. Returns id, record, seasons, teams and page link. Tolerates accents, punctuation and small typos.',
+      description: 'Find NBA head coaches (every one since 1946-47) and assistants in NBA Coaching Savant by name. Returns id, record, seasons, teams and page link. Tolerates accents, punctuation and small typos.',
       inputSchema: { query: z.string().trim().min(2).max(80).describe('Coach name or part of one, e.g. "Popovich", "Erik Spoelstra".'), limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return.') },
       outputSchema: { query: z.string(), total: z.number().int(), count: z.number().int(), coaches: z.array(z.object({ id: z.string().describe('The id nba_get_coach_profile takes (his Basketball-Reference slug).'), name: z.string(), head_coach: z.boolean(), assistant: z.boolean(), teams: z.array(z.string()), first_season: z.string().nullable(), last_season: z.string().nullable(), record_all_time: z.string().nullable(), seasons: z.number().int().nullable(), games_since_1996: z.number().int(), ranked_career: z.boolean(), active: z.boolean(), url: z.string() })) },
       annotations: { title: 'Search NBA coaches', ...READ_ONLY },
@@ -435,9 +489,12 @@ export const tools = [
     name: 'nba_get_coach_profile',
     config: {
       title: 'Get an NBA coach\'s Savant profile',
-      description: 'One NBA head coach\'s Basketball Coaching Savant profile (wcehoops.com): record and bio; wins above two expectations (roster talent, the market); the ranked career card, each stat with its percentile and pool; the Rotation Map for a season (usual windows, off-script minutes and why, closing, pairs, lineups from their parts); game management (timeouts vs runs, after-timeout offense, challenges, halftime, late game); identity, comps, arrival effect; situational splits; players vs the aging curve; staffs and suggested lineage; seasons. Rotation verdicts are the model\'s view and say so.',
+      description: 'One NBA head coach\'s NBA Coaching Savant profile: record and bio; wins above roster talent and the market; the ranked career card (each stat\'s percentile and pool); a season\'s Rotation Map (usual windows, off-script minutes and why, closing, pairs, lineups from their parts); game management (timeouts vs runs, after-timeout offense, challenges, halftime, late game); identity, comps, arrival effect; splits; players vs the aging curve; staffs, suggested lineage and seasons. Rotation verdicts are the model\'s view.',
       inputSchema: { coach: z.string().trim().min(1).max(80).describe('Coach name or id, e.g. "Gregg Popovich" or "popovgr99c".'), group: z.enum(GROUPS).default('all').describe('Which part to return.'), season: z.string().regex(/^\d{4}-\d{2}$/).optional().describe('The season whose Rotation Map to return (default: his latest).') },
-      outputSchema: { coach: z.object({ id: z.string(), name: z.string(), url: z.string() }), group: z.string(), bio: z.object({}).passthrough(), all_time: z.object({}).passthrough(), since_1996: z.object({}).passthrough(), stints: z.array(z.object({}).passthrough()), awards: z.array(z.array(z.string())), career_stats: z.array(statShape).optional(), rotation: z.object({}).passthrough().nullable().optional(), game_management: z.object({}).passthrough().nullable().optional(), identity: z.object({}).passthrough().nullable().optional(), context: z.object({}).passthrough().nullable().optional(), development: z.object({}).passthrough().nullable().optional(), staff: z.object({}).passthrough().nullable().optional(), seasons: z.array(z.object({}).passthrough()).optional(), scouting: z.array(z.string()).optional(), notes: z.array(z.string()), url: z.string(), data_as_of: z.string(), source: z.string() },
+      outputSchema: { coach: z.object({ id: z.string(), name: z.string(), url: z.string() }), group: z.string(), bio: z.object({}).passthrough(), all_time: z.object({}).passthrough(), since_1996: z.object({}).passthrough(), stints: z.array(z.object({}).passthrough()),
+        // B27 (Dec 2026): acting stints, listed on both men's pages; undeclared, a client that checks replies against
+        // this schema refused every profile (bug squash reply 10)
+        acting: z.array(z.object({}).passthrough()).optional(), awards: z.array(z.array(z.string())), career_stats: z.array(statShape).optional(), rotation: z.object({}).passthrough().nullable().optional(), game_management: z.object({}).passthrough().nullable().optional(), identity: z.object({}).passthrough().nullable().optional(), context: z.object({}).passthrough().nullable().optional(), development: z.object({}).passthrough().nullable().optional(), staff: z.object({}).passthrough().nullable().optional(), seasons: z.array(z.object({}).passthrough()).optional(), scouting: z.array(z.string()).optional(), notes: z.array(z.string()), url: z.string(), data_as_of: z.string(), source: z.string() },
       annotations: { title: 'Get an NBA coach\'s Savant profile', ...READ_ONLY },
     },
     run: ({ coach, group, season }) => coachProfile({ coach, group, season }),
@@ -445,11 +502,11 @@ export const tools = [
   {
     name: 'nba_coaching_leaders',
     config: {
-      title: 'Get Basketball Coaching Savant\'s Leaders boards',
-      description: 'Basketball Coaching Savant\'s Leaders boards (wcehoops.com), in the page\'s order: career boards (win %, most wins, wins above talent and the market, playoff rate, rotation stability, run stopping, after-timeout bump, challenge success, halftime adjustment, aging curve, pace, 3-point rate and more) and this season\'s. Each names its pool.',
+      title: 'Get NBA Coaching Savant\'s Leaders boards',
+      description: 'NBA Coaching Savant\'s Leaders boards, in the page\'s order, each naming its pool: career (win %, most wins, wins above talent and the market, playoff rate, rotation stability, run stopping, after-timeout bump, challenges, halftime adjustment, aging curve, pace, 3-point rate and more) and this season\'s.',
       inputSchema: { board: z.string().default('all').describe('A board id, or "all".'), limit: z.number().int().min(1).max(50).default(10).describe('Rows per board.') },
       outputSchema: { board: z.string(), limit: z.number().int(), boards: z.array(z.object({ id: z.string(), title: z.string(), kind: z.string(), season: z.string().nullable(), pool: z.string(), pool_size: z.number().int(), note: z.string().nullable(), rows: z.array(z.object({ rank: z.number().int(), id: z.string(), name: z.string(), team: z.string().nullable(), value: z.number().nullable(), display: z.string() })) })), url: z.string(), data_as_of: z.string(), source: z.string() },
-      annotations: { title: 'Get Basketball Coaching Savant\'s Leaders boards', ...READ_ONLY },
+      annotations: { title: 'Get NBA Coaching Savant\'s Leaders boards', ...READ_ONLY },
     },
     run: ({ board, limit }) => coachingLeaders({ board, limit }),
   },
@@ -457,7 +514,7 @@ export const tools = [
     name: 'nba_coaching_tree',
     config: {
       title: 'Get the NBA coaching tree',
-      description: 'The NBA coaching tree (wcehoops.com): each coach\'s mentor suggested from the record (the head coach he served under most), hand corrections marked. With a coach: mentor, line to the root, everyone beneath him. Without one: every tree and its size.',
+      description: 'The NBA coaching tree: each coach\'s mentor suggested from the record (the head coach he served under most), hand corrections marked. With a coach: mentor, line to the root, everyone beneath him. Without one: every tree and its size.',
       inputSchema: { coach: z.string().trim().min(1).max(80).optional().describe('A coach name or id; omit for every tree.'), depth: z.number().int().min(1).max(10).default(3).describe('Generations beneath him to list.') },
       outputSchema: { coach: z.object({}).passthrough().nullable().optional(), depth: z.number().int().optional(), branch: z.array(z.object({}).passthrough()).optional(), not_shown: z.number().int().optional(), trees: z.array(z.object({}).passthrough()).optional(), note: z.string(), url: z.string(), data_as_of: z.string(), source: z.string() },
       annotations: { title: 'Get the NBA coaching tree', ...READ_ONLY },

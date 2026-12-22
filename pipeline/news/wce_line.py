@@ -16,6 +16,7 @@ import re
 import requests
 
 from . import config
+from ..ordinal import ordinal  # one rule for 1st, 2nd, 3rd (B04)
 
 # Validation-gate word bounds (the prompt itself targets 15-30 words).
 MIN_WORDS, MAX_WORDS = 8, 30
@@ -139,7 +140,7 @@ def _headline_context(item, stats):
     for p in item.get("players", []):
         rows = stats.rows_for_from_url(p.get("savant_url")) if stats else []
         if rows:
-            pct = "; ".join(f"{r['label']} {r['pct']}th percentile" for r in rows[:6])
+            pct = "; ".join(f"{r['label']} {ordinal(r['pct'])} percentile" for r in rows[:6])
             facts.append(f"{p['name']} — this season, league percentiles: {pct}.")
     if facts:
         lines.append("Savant percentile context (the ONLY numbers you may cite):")

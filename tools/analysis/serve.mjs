@@ -1,5 +1,5 @@
 // tools/analysis/serve.mjs — the release and the site, on this machine, for the analysis checks.
-//   /assets/<sport>-<table>-<season>.parquet   out/parquet (or ANALYSIS_PARQUET), with HEAD and Range,
+//   /assets/<sport>-<table>-<season>[.<12 hex>].parquet   out/parquet (or ANALYSIS_PARQUET), with HEAD and Range,
 //                                              as GitHub's file host serves a release asset
 //   anything else                              public/, served the way Vercel serves it (x.json from x.json.gz)
 // start() sets DATAROOM_ASSETS and SAVANT_API_ORIGIN so api/_sql.js reads from it, and SQL_TMP for the
@@ -17,10 +17,11 @@ export const hasParquet = () => existsSync(PARQUET) && existsSync(path.join(PARQ
 
 // A Parquet release asset, as GitHub's file host serves it (HEAD, Range). true when it answered.
 export function serveParquet(req, res, url) {
-    const m = url.match(/^\/assets\/([a-z]+-[a-z_]+-[0-9a-z-]+\.parquet)$/)
+    // a versioned name (<sport>-<table>-<season>.<12 hex>.parquet, Dec 4 2026) is served from the local file
+    const m = url.match(/^\/assets\/([a-z]+-[a-z_]+-[0-9a-z-]+)(?:\.[0-9a-f]{12})?\.parquet$/)
     if (!m) return false
     {
-      const f = path.join(PARQUET, m[1])
+      const f = path.join(PARQUET, `${m[1]}.parquet`)
       if (!existsSync(f)) { res.writeHead(404); res.end(); return true }
       const size = statSync(f).size
       const range = String(req.headers.range || '').match(/^bytes=(\d+)-(\d*)$/)

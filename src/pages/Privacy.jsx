@@ -142,8 +142,9 @@ export default function Privacy() {
                 Don't use your real name if you'd rather not.
               </li>
               <li>
-                Player searches in the Savant tools are counted anonymously to rank what's trending. The counts
-                aren't tied to you.
+                Player searches in the Savant tools, and the leaderboards and charts people open in the Lab, are
+                counted anonymously to rank what's trending. The counts aren't tied to you, and stats you invent
+                yourself are never counted.
               </li>
               <li>
                 League lookups in Dynasty read public data from the fantasy platform you pick. We don't store the

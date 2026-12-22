@@ -68,7 +68,7 @@ test('how each kind reads', () => {
   assert.equal(label({ kind: 'article', text: 'T' }), 'Article: T')
   assert.equal(label({ kind: 'video', text: 'T' }), 'Video: T')
   assert.equal(label({ kind: 'short', text: 'T' }), 'Short: T')
-  assert.equal(label({ kind: 'update', product: 'Football Savant', version: '2.1.0', text: 'the All-Savant Team' }), 'Football Savant 2.1.0: the All-Savant Team')
+  assert.equal(label({ kind: 'update', product: 'NFL Savant', version: '2.1.0', text: 'the All-Savant Team' }), 'NFL Savant 2.1.0: the All-Savant Team')
   assert.equal(label({ kind: 'update', product: 'Flappy Hoops', text: 'The Drop' }), 'Flappy Hoops: The Drop')
 })
 
@@ -80,6 +80,18 @@ test('every logged update has a date, a product, words and a link', async () => 
     assert.ok(u.to || u.href, JSON.stringify(u))
     assert.ok(!/—/.test(u.text), 'no em dashes in banner copy')
   }
+})
+
+// Adam, Dec 9 2026: "stop updating the banner at the top of the page with bug fixes. one item that just says bug
+// fixes is enough." Fixes share one line ({ product: 'WCE', text: 'Bug fixes' }, its date moved to the latest fixes);
+// only something people can newly do or see gets its own line (PUBLISHING.md).
+test('a bug fix never gets its own banner line: fixes share the one "Bug fixes" line', async () => {
+  const { default: updates } = await import('../../src/data/updates.json', { with: { type: 'json' } })
+  const own = updates.filter((u) => /^(fix|fixes|correction)\b/i.test(u.text.trim()))
+  assert.deepEqual(own.map((u) => `${u.date} ${u.product} ${u.version || ''}`), [], 'a fix goes under the one "Bug fixes" line')
+  const shared = updates.filter((u) => u.text === 'Bug fixes')
+  assert.ok(shared.length <= 1, 'one "Bug fixes" line, its date moved, never a second one')
+  assert.equal(label({ kind: 'update', product: 'WCE', text: 'Bug fixes' }), 'WCE: Bug fixes')
 })
 
 test('the saved YouTube feed (written by the news run) is well formed', async () => {

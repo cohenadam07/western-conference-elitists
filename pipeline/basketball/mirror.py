@@ -63,7 +63,11 @@ MAPS = {
     "elbow": TOUCH("ELBOW_TOUCH", "ElbowTouches"),
     "post_up": TOUCH("POST_TOUCH", "PostUps"),
     "paint": TOUCH("PAINT_TOUCH", "PostUps"),       # the mirror's paint file labels its count "PostUps"
-    "band": {"FREQ%": ("FGA_FREQUENCY", 100), "EFG%": ("EFG_PCT", 100), "FG%": ("FG_PCT", 100),
+    # B45 (Dec 2026): FGM and FGA were left out, so every band the mirror answered had no FGA. The engine's
+    # Self-creation reads it (savant_engine, selfcr) and lost its season window all of 2026-27; the shot splits'
+    # closest-defender panel (ext_engine) skips a row without it and was empty for all 487 players. The
+    # mirror's FGM and FGA equal the Mac's copy on every player in all four bands (2026-27 through Dec 17).
+    "band": {"FREQ%": ("FGA_FREQUENCY", 100), "FGM": "FGM", "FGA": "FGA", "EFG%": ("EFG_PCT", 100), "FG%": ("FG_PCT", 100),
              "2FG FREQ%": ("FG2A_FREQUENCY", 100), "2FGM": "FG2M", "2FGA": "FG2A", "2FG%": ("FG2_PCT", 100),
              "3FG FREQ%": ("FG3A_FREQUENCY", 100), "3PM": "FG3M", "3PA": "FG3A", "3P%": ("FG3_PCT", 100)},
 }

@@ -1,6 +1,6 @@
 // node --test tools/savant-value/allsavant.mjs      (part of npm run check:savant)
 //
-// The All-Savant Team by All-NBA's rules for the era (Basketball Savant 2.9.0):
+// The All-Savant Team by All-NBA's rules for the era (NBA Savant 2.9.0):
 //   through 2022-23  2 guards, 2 forwards, 1 center, eligible at a slot with 30%+ of his minutes there
 //                    (public/savant-allsavant.json), the highest total value those slots allow
 //   2023-24 on       positionless, the five highest values, then the next five
@@ -69,12 +69,14 @@ test('2010-11 (positional, a dual-eligible pick): the hand-checked teams', () =>
   assert.deepEqual(manu.sh, [58, 42, 0])
 })
 
-// Hand-checked: the ten highest values in order; Reaves and Chris Paul tie at 214 for the last two,
-// Dyson Daniels (203) is 11th. No 65-game rule: Dončić is 2nd-team No. 1 on 50 games.
+// Hand-checked: the ten highest values in order. Re-checked Dec 18 2026 after the four position labels
+// (values are now measured within Guard, Wing, Forward or Center): Haliburton 399 edges Giannis 396,
+// Paul 225, Reaves 222 and Dyson Daniels 219 close the 2nd team, Jimmy Butler (218) is 11th.
+// value.py teams 2024-25 gives the same values. No 65-game rule: Dončić is 2nd-team No. 1 on 50 games.
 test('2024-25 (positionless): the hand-checked teams, by value', () => {
   const { teams } = teamsOf('2024-25')
-  assert.deepEqual(teams[0].map((x) => x.p.name), ['Nikola Jokić', 'Shai Gilgeous-Alexander', 'Giannis Antetokounmpo', 'Tyrese Haliburton', 'Stephen Curry'])
-  assert.deepEqual(teams[1].map((x) => x.p.name), ['Luka Dončić', 'James Harden', 'Jimmy Butler III', 'Austin Reaves', 'Chris Paul'])
+  assert.deepEqual(teams[0].map((x) => x.p.name), ['Nikola Jokić', 'Shai Gilgeous-Alexander', 'Tyrese Haliburton', 'Giannis Antetokounmpo', 'Stephen Curry'])
+  assert.deepEqual(teams[1].map((x) => x.p.name), ['Luka Dončić', 'James Harden', 'Chris Paul', 'Austin Reaves', 'Dyson Daniels'])
   for (const t of teams) {
     assert.deepEqual(t.map((x) => x.slot), [null, null, null, null, null])
     assert.deepEqual(t.map((x) => x.rank), [1, 2, 3, 4, 5])

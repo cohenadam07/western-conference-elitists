@@ -63,7 +63,7 @@ test('every season in the archive fields two full teams with finite values', () 
     assert.equal(teams.length, 2, season)
     for (const t of teams) {
       assert.equal(t.length, 5, `${season} team of ${t.length}`)
-      assert.deepEqual(t.map((x) => x.pos), ['Guard', 'Guard', 'Wing', 'Wing', 'Big'], season)
+      assert.deepEqual(t.map((x) => x.pos), ['Guard', 'Guard', 'Wing', 'Forward', 'Center'], season)
       for (const x of t) assert.ok(Number.isFinite(x.v.value) && Number.isFinite(x.v.rate), `${season} ${x.p.name}`)
     }
   }

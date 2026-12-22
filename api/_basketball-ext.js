@@ -1,4 +1,4 @@
-// api/_basketball-ext.js — the October 2026 additions to Basketball Savant, for the connector:
+// api/_basketball-ext.js — the October 2026 additions to NBA Savant, for the connector:
 // ~140 more stats (shot profile, tracking, hustle, matchups, fouls, clutch, consistency, win
 // probability...) and the breakdown panels under the card (shot menu, shot splits, touches,
 // passing network, defensive play types, clutch, splits, on/off four factors, turnover mix,
@@ -20,10 +20,10 @@
 //
 // Not a function itself: Vercel skips api files that start with an underscore.
 
-import { makeLoader, miss } from './_core.js'
+import { makeLoader, miss, ordinal } from './_core.js'
 
 const files = makeLoader('savant-ext', {
-  what: 'Basketball Savant',
+  what: 'NBA Savant',
   maxCached: 24,
   shape: (b) => !!b && typeof b === 'object' && (Array.isArray(b.keys) || (b.players && typeof b.players === 'object')),
 })
@@ -64,8 +64,8 @@ export function wholeAge(row, season) {
   return typeof row.age === 'number' && row.age ? Math.floor(row.age) : null
 }
 
-const POS_INDEX = { Guard: 0, Wing: 1, Big: 2 }
-const WORD = { Guard: 'guards', Wing: 'wings', Big: 'bigs' }
+const POS_INDEX = { Guard: 0, Wing: 1, Forward: 2, Center: 3 }
+const WORD = { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers' }
 
 // { n, label } of a pool, or null where it is under its minimum (index.json carries both).
 export function agePoolInfo(index, age, pos, mode) {
@@ -83,7 +83,7 @@ export function agePercentile(doc, index, key, pos, mode, v, lower) {
   if (!L || miss(v)) return [null, 0]
   let vals
   if (mode === 'agepos') vals = L[POS_INDEX[pos]] || []
-  else vals = L.all || (L.all = Float64Array.from([...L[0], ...L[1], ...L[2]]).sort())
+  else vals = L.all || (L.all = Float64Array.from(L.flat()).sort())
   return vals.length < (index.min_stat || 20) ? [null, vals.length] : [pctOf(v, vals, lower), vals.length]
 }
 
@@ -113,7 +113,7 @@ export function extCells(extFile, seasonFile, window, metrics) {
     const i = idx.get(m.key)
     if (i == null) continue
     const league = []
-    const byPos = { Guard: [], Wing: [], Big: [] }
+    const byPos = { Guard: [], Wing: [], Forward: [], Center: [] }
     for (const { p, r } of rows) {
       if (!p.qualified || !r || !r[i]) continue
       const v = r[i][0]
@@ -123,7 +123,7 @@ export function extCells(extFile, seasonFile, window, metrics) {
     }
     const sort = (a) => Float64Array.from(a).sort()
     const pl = sort(league)
-    const pp = { Guard: sort(byPos.Guard), Wing: sort(byPos.Wing), Big: sort(byPos.Big) }
+    const pp = { Guard: sort(byPos.Guard), Wing: sort(byPos.Wing), Forward: sort(byPos.Forward), Center: sort(byPos.Center) }
     for (const { p, r } of rows) {
       if (!r || !r[i]) continue
       const note = r[i][2] || null          // hunt.py: "floor" (at most this) or "not_tracked" (no value)
@@ -189,6 +189,12 @@ export function describePanel(key, d) {
         data[label] = Object.entries(d[k]).map(([b, v]) => ({ split: b, share: v[0], efg_pct: v[1], fga: v[2], small_sample: v[2] < 25 }))
         lines.push(`${label[0].toUpperCase()}${label.slice(1)}: ${data[label].map((r) => `${r.split} ${p1(r.share)} of shots, ${p1(r.efg_pct)} eFG (${r.fga} FGA)`).join('; ')}`)
       }
+      // B140: the closest-defender shares are of the shots that have a defender distance
+      if (d.def && d.defn) {
+        const [banded, all] = d.defn
+        data['closest defender coverage'] = { shots_with_defender_distance: banded, all_shots: all, without: all - banded }
+        lines.push(`Closest defender: shares of the ${banded} shots with a defender distance. The NBA's tracking has none for the other ${all - banded} of his ${all}.`)
+      }
       return { data, lines }
     }
     case 'tp': {
@@ -204,7 +210,7 @@ export function describePanel(key, d) {
     }
     case 'dpt': {
       const rows = Object.entries(d).map(([k, v]) => ({ type: PT[k] || k, share: v[0], points_allowed_per_possession: v[1], percentile: v[2] ?? null, possessions: v[3] })).sort((a, b) => b.share - a.share)
-      return { data: rows, lines: rows.map((r) => `- ${r.type}: ${p1(r.share)} of his defensive possessions (${r.possessions}), ${r.points_allowed_per_possession.toFixed(2)} points allowed per possession${r.percentile == null ? '' : ` (${r.percentile}th percentile; higher = fewer allowed)`}`).concat('Synergy charges the defender on the final action of a possession only.') }
+      return { data: rows, lines: rows.map((r) => `- ${r.type}: ${p1(r.share)} of his defensive possessions (${r.possessions}), ${r.points_allowed_per_possession.toFixed(2)} points allowed per possession${r.percentile == null ? '' : ` (${ordinal(r.percentile)} percentile; higher = fewer allowed)`}`).concat('Synergy charges the defender on the final action of a possession only.') }
     }
     case 'cl': return { data: d, lines: [`${d.gp} games, ${f1(d.min)} clutch minutes: ${d.pts} points, ${d.fgm}/${d.fga} FG, ${d.fg3m}/${d.fg3a} 3P, ${d.ftm}/${d.fta} FT, TS ${p1(d.ts)}, ${d.ast} assists, ${d.tov} turnovers, ${sg1(d.pm).replace('.0', '')} plus-minus${d.usg != null ? `, usage ${p1(d.usg)}` : ''}${d.net != null ? `, net rating ${sg1(d.net)}` : ''}.`, 'Clutch time: the last five minutes of the fourth quarter or overtime with the score within five. Samples are tiny; read it as what happened.'] }
     case 'sp': {

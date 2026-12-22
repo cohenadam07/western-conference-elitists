@@ -19,8 +19,13 @@ BB=pipeline/basketball
 : "${RUNNER_TEMP:=/tmp}"
 git config user.name "basketball-savant-bot"      # commits and rebases both need it
 git config user.email "bot@wcehoops.com"
+. pipeline/dataroom/push.sh                       # dr_sync, dr_begin, dr_finish: the publish order (Dec 4 2026)
+# Things a run publishes but Adam must hear about (cloud_refresh.alarm: a player kept under a
+# stand-in id). The workflow's "Alarms" step fails the job on any line here, after the publish.
+export SAVANT_ALARMS="$RUNNER_TEMP/savant-alarms.txt"
 
 run_once() {
+  dr_sync                                         # build on main as it is now, not as it was when the run was queued
   export TRACKING_SHA
   TRACKING_SHA=$(git ls-remote origin refs/heads/tracking-data | cut -f1)
   python3 $BB/cloud_publish.py check . ${1:-}
@@ -45,6 +50,12 @@ run_once() {
   (cd "$RUN" && python3 -W ignore "$GITHUB_WORKSPACE/$BB/cloud_refresh.py" \
       --cache "$GITHUB_WORKSPACE/.espn-cache" --public "$GITHUB_WORKSPACE/public" --tracking "$TR") \
     || { echo "::error::the rebuild failed"; return 1; }
+  # The first pass that raises an alarm turns the Control Room light red at once (the job's own
+  # check-in at the end is red too); later passes don't report it again.
+  if [ -s "$SAVANT_ALARMS" ] && [ ! -e "$SAVANT_ALARMS.reported" ]; then
+    bash .github/scripts/control-room.sh basketball-savant failure "$(head -1 "$SAVANT_ALARMS" | cut -c1-280)" || true
+    touch "$SAVANT_ALARMS.reported"
+  fi
 
   python3 $BB/cloud_publish.py stage . "$RUN" || return 1
   # Basketball Coaching Savant, the season in progress: ESPN games -> game files -> a merge-mode
@@ -70,10 +81,6 @@ run_once() {
   else
     echo "::error::coaching refresh skipped: no bcs-bundles branch (run the full build on the Mac and push it)"
   fi
-  # The Data Room: upload this season's player-games and shots if they changed, then the catalog
-  # (the coaching tables' counts too, so this runs after the coaching pass). Never fails the run.
-  bash pipeline/dataroom/publish.sh nba "$(python3 -c "import json;print(json.load(open('public/savant-current.json'))['seasons'][0])")" || true
-  git add public/dataroom/catalog.json.gz public/dataroom/parquet.json.gz 2>/dev/null
   git add public/savant-current.json public/savant-proj.json public/savant-teams-current.json \
           public/lineups public/savant-ext data/savant-refresh.json $BB/seed/espn_ids.json
   # The coaching files. Only after a good coaching pass: a failed one may have written some
@@ -87,31 +94,27 @@ run_once() {
     if [ $? -ne 10 ] || [ "$(date -u +%u)" = "1" ]; then
       git add public/bcs/data/stints public/bcs/data/rotation 2>/dev/null
     else
-      # not this pass: back to what main has (the next pass rebuilds them), so the tree is clean
-      # for the pull --rebase below
+      # not this pass: back to what main has (the next pass rebuilds them)
       git checkout -q -- public/bcs/data/stints public/bcs/data/rotation 2>/dev/null
       git clean -fdq public/bcs/data/stints public/bcs/data/rotation 2>/dev/null
     fi
   else
-    # leave the tree clean, or the pull --rebase below refuses to run and a push race loses
-    # this pass's Basketball Savant commit
+    # back to what main has: the last good set online beats a mixed one
     git checkout -q -- public/bcs 2>/dev/null; git clean -fdq public/bcs 2>/dev/null
   fi
-  if git diff --cached --quiet; then echo "nothing changed"; return 0; fi
   local SEASON THROUGH MSG
   read SEASON THROUGH < <(python3 -c "import json;d=json.load(open('public/savant-current.json'));print(d['seasons'][0], d.get('through') or 'latest')")
   if git diff --cached --quiet -- public/savant-current.json public/savant-ext; then MSG="Basketball Savant: heartbeat ($SEASON through $THROUGH)"
   else MSG="Basketball Savant: refresh $SEASON (through $THROUGH)"; fi
-  git commit -q -m "$MSG"
-  for i in 1 2 3 4; do
-    if git push -q origin HEAD:main; then echo "pushed: $MSG"; return 0; fi
-    git pull -q --rebase origin main || { git rebase --abort; break; }
-  done
-  # Didn't land: go back to what main really has, so the next pass sees the games as
-  # unpublished and tries again (rather than trusting this run's own heartbeat).
-  echo "::warning::push failed; starting the next pass from origin/main"
-  git fetch -q origin main && git reset -q --hard FETCH_HEAD
-  return 1
+  # The publish order (Dec 4 2026, pipeline/dataroom/push.sh): the site's files are committed and put on the latest
+  # main first; then the Data Room's player-games and shots, if they changed, and the Parquet copies go up under new
+  # names, and the catalog and manifest that name them (the coaching tables' counts too, so this runs after the
+  # coaching pass) join the same commit, which is pushed. Not pushed: the checkout goes back to main, so the next pass
+  # sees the games as unpublished and tries again, and the live site and Data Room keep what main has.
+  dr_begin "$MSG" || return 1
+  bash pipeline/dataroom/publish.sh nba "$SEASON" || true
+  dr_finish public/dataroom/catalog.json.gz public/dataroom/parquet.json.gz || { echo "::warning::push failed; starting the next pass from origin/main"; return 1; }
+  return 0
 }
 
 case "${1:-once}" in

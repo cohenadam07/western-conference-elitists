@@ -1,5 +1,5 @@
 """
-config.py — the registry of every stat Basketball Coaching Savant ranks or shows: label, group,
+config.py — the registry of every stat NBA Coaching Savant ranks or shows: label, group,
 kind ("good": graded blue-to-red; "much": a tendency, shown neutral), unit, direction, settle
 point (the sample under which the bar is hatched), first season, and the explainer (what it
 is, how it is computed, where it comes from, what sample it needs). Nothing ships without an
@@ -21,7 +21,7 @@ TRK = "NBA.com player tracking (team tables), 2013-14 on"
 HUS = "NBA.com hustle stats (team), 2016-17 on"
 SYN = "NBA.com Synergy play types (team), 2015-16 on"
 BR = "Basketball-Reference"
-ARCH = "the Basketball Savant player archive (BPM as on each player's card)"
+ARCH = "the NBA Savant player archive (BPM as on each player's card)"
 MODEL = "The model's view, not a verdict: it cannot see fatigue, minor injuries, match-ups or development plans."
 
 
@@ -32,12 +32,15 @@ def S(key, label, group, kind, unit, lower, thr, first, what, formula, source, s
 
 STATS = [
     # ---------------------------------------------------------------- record
-    S("winpct", "Win %", "record", "good", "pct1", False, 82, "1946-47", "Regular-season winning percentage.", "W ÷ (W + L)", f"{BR} coach records", "Hatched under 82 games."),
+    # B64 (Dec 2026): the card's Win % is the games from 1996-97 (modules.season_values reads the coach-team-seasons),
+    # credited as the record books do since B27; until then this said 1946-47 and Basketball-Reference, which is the
+    # header's all-time Win %, so a coach with seasons before 1996-97 read two different numbers under one explainer.
+    S("winpct", "Win %", "record", "good", "pct1", False, 82, "1996-97", "Regular-season winning percentage in the games from 1996-97, an acting coach's games credited to the man he stood in for, as the record books do. The W–L and Win % at the top of his page are his whole record, with Basketball-Reference's seasons before 1996-97.", "W ÷ (W + L)", LOGS, "Hatched under 82 games."),
     S("net", "Net rating", "record", "good", "sgn1", False, 82, "1996-97", "Points scored minus points allowed per 100 possessions in his games.", "100 × (PTS − opp PTS) ÷ possessions", f"{ESPN}; the NBA's team tables before", "Hatched under 82 games."),
     S("adj_net", "Luck-adjusted net", "record", "good", "sgn1", False, 82, "2002-03", "Net rating with opponents' 3P% and FT% set to league average, the same adjustment the Teams tab makes.", "Net + 100 × (3 × (opp 3PM − opp 3PA × lg 3P%) + (opp FTM − opp FTA × lg FT%)) ÷ possessions", ESPN, "Hatched under 82 games."),
     S("w_talent", "Wins above talent", "record", "good", "sgn1", False, 82, "2003-04", "Wins per 82 games beyond what his roster's prior-season impact predicted, before he touched it.", "Actual wins − expected wins; expected from the talent line (expect.py), fitted out of sample", f"{ARCH}; the model in expect.py", "Hatched under 82 games."),
     S("w_market", "Wins above the market", "record", "good", "sgn1", False, 82, "1996-97", "Wins per 82 beyond the preseason win total the sportsbooks posted for his team.", "Actual wins (scaled to 82) − preseason over/under", f"{BR} preseason odds pages (each season's page is the source)", "Hatched under 82 games; blank where no win total was posted."),
-    S("w_spread", "Wins above the spread", "record", "good", "sgn1", False, 82, "2015-16", "Wins beyond what the closing spreads implied, game by game, added up (football Coaching Savant's method).", "Σ (won − P(win | closing spread)); P from the league's empirical curve", "ESPN's consensus closing line, 2015-16 on", "Hatched under 82 games with a line."),
+    S("w_spread", "Wins above the spread", "record", "good", "sgn1", False, 82, "2015-16", "Wins beyond what the closing spreads implied, game by game, added up (NFL Coaching Savant's method).", "Σ (won − P(win | closing spread)); P from the league's empirical curve", "ESPN's consensus closing line, 2015-16 on", "Hatched under 82 games with a line."),
     S("ats", "Against the spread", "record", "good", "pct1", False, 82, "2015-16", "How often his teams covered the closing spread.", "Covers ÷ (covers + losses against the spread)", "ESPN's consensus closing line, 2015-16 on", "Hatched under 82 games with a line."),
     S("close_pct", "Close-game win %", "record", "good", "pct1", False, 30, "1996-97", "Winning percentage in games decided by five or fewer. Mostly luck, which is why it is shown next to point differential.", "W ÷ G in games within 5", LOGS, "Hatched under 30 close games."),
     S("po_rate", "Playoff rate", "record", "good", "pct1", False, 3, "1946-47", "Share of his full seasons that reached the playoffs.", "Playoff seasons ÷ seasons", f"{BR} coach records", "Hatched under 3 seasons."),
@@ -64,14 +67,14 @@ STATS = [
     S("to_g", "Timeouts per game", "management", "much", "num1", False, 41, "2002-03", "Full and 20-second timeouts he called, per game.", "Timeouts ÷ games", ESPN, "Hatched under 41 games."),
     S("to_run", "Timeouts during runs", "management", "much", "pct1", False, 30, "2002-03", "Share of his timeouts called while the opponent was on a 6-0 run or better.", "Timeouts with 6+ unanswered against ÷ timeouts", ESPN, "Hatched under 30 timeouts."),
     S("unused", "Timeouts left over", "management", "good", "num1", True, 15, "2002-03", "Full timeouts unused at the end of games decided by five or fewer. Lower is better.", "Mean (allowed − used) in close finishes; 7 allowed from 2017-18, 8 before", ESPN, "Hatched under 15 close finishes."),
-    S("run_stop", "Stops runs", "management", "good", "sgn2", False, 25, "2002-03", "Opponent points per possession over the five possessions after his timeout during a run, against the league's figure for the same runs with no timeout. Negative is good: the run cooled more than runs cool on their own.", "(opp PPP after his run timeouts − league opp PPP after matched runs without one), matched on run size", ESPN, "Hatched under 25 run timeouts."),
+    S("run_stop", "Stops runs", "management", "good", "sgn2", True, 25, "2002-03", "Opponent points per possession over the five possessions after his timeout during a run, against the league's figure for the same runs with no timeout. Negative is good: the run cooled more than runs cool on their own.", "(opp PPP after his run timeouts − league opp PPP after matched runs without one), matched on run size", ESPN, "Hatched under 25 run timeouts."),
     S("ato", "After-timeout offense", "management", "good", "num2", False, 60, "2002-03", "Points per possession on the first possession after his timeout when his team had the ball.", "Σ points ÷ possessions, first possession after his timeouts, own ball", ESPN, "Hatched under 60 possessions."),
     S("ato_vs", "ATO over his half-court", "management", "good", "sgn2", False, 60, "2002-03", "After-timeout points per possession minus his team's ordinary half-court figure (possessions starting from a dead ball or a made basket).", "ATO PPP − half-court PPP", ESPN, "Hatched under 60 possessions."),
     S("ato_late", "Late-game ATO", "management", "good", "num2", False, 25, "2002-03", "After-timeout points per possession in the last two minutes of the fourth and overtime.", "Σ points ÷ possessions", ESPN, "Hatched under 25 possessions."),
     S("ato_d", "After-timeout defense", "management", "good", "num2", True, 40, "2002-03", "Opponent points per possession on the first possession after his timeout when the opponent had the ball. Lower is better.", "Σ opp points ÷ possessions", ESPN, "Hatched under 40 possessions."),
     S("halftime", "Halftime adjustment", "management", "good", "sgn1", False, 41, "2002-03", "Third-quarter net rating minus first-half net rating, averaged over games, against the league's typical change.", "Mean (Q3 net − H1 net) − league mean", ESPN, "Hatched under 41 games."),
     S("ch_g", "Challenges per game", "management", "much", "num2", False, 41, "2019-20", "Coach's challenges per game.", "Challenges ÷ games", "ESPN play-by-play, 2019-20 on", "Hatched under 41 games."),
-    S("ch_success", "Challenge success", "management", "good", "pct1", False, 20, "2019-20", "Share of his challenges that overturned the call.", "Overturned ÷ challenges", "ESPN play-by-play, 2019-20 on", "Hatched under 20 challenges."),
+    S("ch_success", "Challenge success", "management", "good", "pct1", False, 20, "2019-20", "Share of his challenges that overturned the call.", "Overturned ÷ challenges with a result", "ESPN play-by-play, 2019-20 on", "Hatched under 20 challenges."),
     S("ch_q4", "Challenges saved for the fourth", "management", "much", "pct1", False, 20, "2019-20", "Share of his challenges used in the fourth quarter or overtime.", "Q4/OT challenges ÷ challenges", "ESPN play-by-play, 2019-20 on", "Hatched under 20 challenges."),
     S("foul_up3", "Fouls up three", "management", "much", "pct1", False, 8, "2002-03", "With a three-point lead and 24 seconds or less, how often his defense fouled before a shot.", "Possessions fouled ÷ possessions up 3 with ≤ 24 s", ESPN, "Hatched under 8 chances."),
     S("two41", "Two-for-one", "management", "much", "num2", False, 41, "2002-03", "Possessions per game ended by a shot with 28 to 40 seconds left in a quarter, the two-for-one window.", "Count ÷ games", ESPN, "Hatched under 41 games."),
@@ -81,9 +84,9 @@ STATS = [
     S("clutch_net", "Clutch net rating", "management", "good", "sgn1", False, 200, "2002-03", "Net rating in the last five minutes within five. Mostly noise; shown next to his overall net.", "100 × (pts − opp pts) ÷ possessions in clutch time", ESPN, "Hatched under 200 clutch possessions."),
     # ---------------------------------------------------------------- offense
     S("pace", "Pace", "offense", "much", "num1", False, 41, "1996-97", "Possessions per 48 minutes.", "48 × possessions ÷ minutes", f"{ESPN}; the NBA's team tables before", "Hatched under 41 games."),
-    S("sec_poss", "Seconds per possession", "offense", "much", "num1", True, 41, "2002-03", "Average length of his team's possessions.", "Σ possession seconds ÷ possessions", ESPN, "Hatched under 41 games."),
+    S("sec_poss", "Seconds per possession", "offense", "much", "num1", False, 41, "2002-03", "Average length of his team's possessions.", "Σ possession seconds ÷ possessions", ESPN, "Hatched under 41 games."),
     S("early", "Early offense", "offense", "much", "pct1", False, 41, "2002-03", "Share of possessions over within seven seconds.", "Possessions ≤ 7 s ÷ possessions", ESPN, "Hatched under 41 games."),
-    S("trans", "Transition shots", "offense", "much", "pct1", False, 41, "2002-03", "Share of field-goal attempts within seven seconds of a steal or defensive rebound.", "Transition FGA ÷ FGA", ESPN, "Hatched under 41 games."),
+    S("trans", "Transition shots", "offense", "much", "pct1", False, 41, "2002-03", "Share of field-goal attempts within 10 seconds of the opponent's miss (a shot the team rebounded), or 7 seconds of a steal.", "Transition FGA ÷ FGA", ESPN, "Hatched under 41 games."),
     S("fg3r", "3-point rate", "offense", "much", "pct1", False, 41, "1996-97", "Share of shots from three.", "3PA ÷ FGA", f"{ESPN}; the NBA's team tables before", "Hatched under 41 games."),
     S("rim", "Rim rate", "offense", "much", "pct1", False, 41, "2002-03", "Share of shots in the restricted area.", "RA FGA ÷ FGA", ESPN, "Hatched under 41 games."),
     S("mid", "Mid-range rate", "offense", "much", "pct1", False, 41, "2002-03", "Share of shots that are long twos.", "Mid-range FGA ÷ FGA", ESPN, "Hatched under 41 games."),
@@ -111,7 +114,7 @@ STATS = [
     S("defl", "Deflections per 100", "defense", "much", "num1", False, 41, "2016-17", "Deflections per 100 opponent possessions. Disruption.", "100 × deflections ÷ possessions", HUS, "Hatched under 41 games."),
     S("charges", "Charges per 100", "defense", "much", "num2", False, 41, "2016-17", "Charges drawn per 100 possessions.", "100 × charges ÷ possessions", HUS, "Hatched under 41 games."),
     S("drb_pct", "Defensive rebounding", "defense", "good", "pct1", False, 41, "1996-97", "Share of opponents' misses his team rebounded.", "DREB ÷ (DREB + opp OREB)", f"{ESPN}; the NBA's team tables before", "Hatched under 41 games."),
-    S("o_trans", "Transition allowed", "defense", "good", "pct1", True, 41, "2002-03", "Share of opponents' shots within seven seconds of a steal or defensive rebound. Lower is better.", "opp transition FGA ÷ opp FGA", ESPN, "Hatched under 41 games."),
+    S("o_trans", "Transition allowed", "defense", "good", "pct1", True, 41, "2002-03", "Share of opponents' shots within 10 seconds of the team's own miss (a shot the opponent rebounded), or 7 seconds of a steal. Lower is better.", "opp transition FGA ÷ opp FGA", ESPN, "Hatched under 41 games."),
     S("pf100", "Fouls per 100", "defense", "much", "num1", False, 41, "1996-97", "Personal fouls committed per 100 opponent possessions.", "100 × PF ÷ opp possessions", f"{ESPN}; the NBA's team tables before", "Hatched under 41 games."),
     S("switch100", "Switches per 100", "defense", "much", "num1", False, 41, "2017-18", "Switches per 100 matchup possessions, the closest public stand-in for a switch-everything scheme. A season is counted over the games its defensive box scores cover.", "100 × Σ switchesOn ÷ Σ partial matchup possessions (BoxScoreDefensiveV2, one per game)", "NBA.com matchup data (defensive box scores), 2017-18 on", "Hatched under 41 games with a box score."),
     S("o_efg", "Opponent eFG%", "defense", "good", "pct1", True, 41, "1996-97", "Opponents' effective field-goal percentage. Lower is better.", "(opp FGM + 0.5 × opp 3PM) ÷ opp FGA", f"{ESPN}; the NBA's team tables before", "Hatched under 41 games."),
@@ -124,7 +127,7 @@ STATS = [
     S("gap_road", "On the road", "context", "good", "sgn1", False, 30, "1996-97", "Net rating away minus net at home.", "Net away − net home", LOGS, "Hatched under 30 road games."),
     S("gap_missing", "Without regulars", "context", "good", "sgn1", False, 15, "2002-03", "Net rating with five or more points of regular impact missing, minus his net at full strength.", "Net (missing impact ≥ 5) − net (no regular missing)", f"{ESPN}; {ARCH}", "Hatched under 15 such games."),
     S("gap_trail", "Trailing at the half", "context", "good", "sgn1", False, 20, "2002-03", "Second-half margin, in points, in games his team trailed at the half.", "Mean (Q3 + Q4 margin) when behind at the half", ESPN, "Hatched under 20 such games."),
-    S("tempo_ctl", "Tempo control", "context", "much", "pct1", False, 41, "2002-03", "Where the game's pace landed between the two teams' usual paces: 100 means his pace, 0 the opponent's.", "Mean (game pace − opp usual) ÷ (own usual − opp usual), seasons' prior games only", ESPN, "Hatched under 41 games."),
+    S("tempo_ctl", "Tempo control", "context", "much", "pct1", False, 41, "2002-03", "Where the game's pace landed between the two teams' usual paces: 100 means his pace, 0 the opponent's.", "Σ (game pace − opp usual)(own usual − opp usual) ÷ Σ (own usual − opp usual)², the slope through the origin; usual paces from the season's prior games only", ESPN, "Hatched under 41 games."),
     S("gap_fav", "As the favourite", "context", "good", "sgn1", False, 20, "2015-16", "Margin against the spread when favoured minus when the underdog.", "Mean (margin + spread) favoured − underdog", "ESPN closing lines", "Hatched under 20 games each."),
 ]
 
@@ -138,7 +141,9 @@ FINGERPRINT = ["pace", "early", "trans", "fg3r", "rim", "mid", "c3", "ftr", "ast
                "depth10", "top5share", "stability", "chosen_dev", "to_g", "to_run", "stagger2"]
 
 # Career rules
-MIN_CAREER_SEASONS = 3        # seasons as a head coach (any length) before career stats are ranked
+MIN_CAREER_SEASONS = 3        # seasons as a head coach (any length) inside a stat's own window before his career is ranked on it (B18)
 MIN_CAREER_GAMES = 150
 MIN_SEASON_GAMES = 41         # a coach-team-season with fewer games is shown but not ranked against the season
 MIN_LIVE_GAMES = 10           # the season in progress is ranked provisionally among coaches with this many, until it reaches the line above
+MARKET_STATS = ("w_spread", "ats", "gap_fav")   # read from the closing line
+MIN_LINE_SHARE = 0.5          # a career is ranked on them only when half his regular-season games since 2015-16 have a line (B22)

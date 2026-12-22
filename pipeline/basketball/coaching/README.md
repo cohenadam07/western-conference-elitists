@@ -22,7 +22,7 @@ decisions made)*, Oct 27, 2026, in the Claude project. Build notes and the revie
 |---|---|
 | `gamefile.py` | one game: stints with the score, possessions and what started each, timeouts and the runs around them, after-timeout possessions, challenges and their results, foul-trouble spells, fouling up three, two-for-ones, end-of-period possessions, clutch, garbage time, team box and shot diet by zone, players' intervals on the floor |
 | `process.py` | a season of games through `gamefile`, players mapped to NBA ids (the archive's own join), games joined to NBA game ids → `out/bcs/games/<season>.json.gz` |
-| `registry.py` | who the coaches are and who coached each game: Basketball-Reference records pinned to the schedule (a split season is cut where the running record equals the first man's), `HC_FIXES` for acting coaches, staffs merged from both sources |
+| `registry.py` | who the coaches are and who coached each game: Basketball-Reference records pinned to the schedule (a split season is cut where the running record equals the first man's), `HC_FIXES` for acting coaches (named beside the games, which stay the head coach of record's: the games table's `acting_coach`, B27), staffs merged from both sources |
 | `context.py` | the games table: results and every context column (opponent strength as of the date, rest, travel, time zones, altitude, missing regulars and their impact, officials, the closing line, win-probability extremes, season phase, roster age) |
 | `rotation.py` | the Rotation Map: on-floor share by minute on two bases, usual windows, off-script minutes by cause, shape, closing, foul sits, months |
 | `units.py` | five- and two-man units, pairs and With/Without from the stints, luck- and sample-adjusted the way the Lineups tab does it |
@@ -40,6 +40,8 @@ decisions made)*, Oct 27, 2026, in the Claude project. Build notes and the revie
 ```
 # one time, on the Mac (the crawls are polite and slow)
 python3 br_coaches.py fetch                      # ~40 minutes
+python3 br_coaches.py refresh --active           # mid-season: read this season's coach pages again, all or nothing
+                                                 # (B83); then registry.py, which names any known move the site lacks
 python3 br_odds.py
 python3 espn_games.py fetch 2002-03 2026-27      # ~15 minutes
 cd ~/Basketball-Savant && PYTHONPATH=<repo>/pipeline/basketball python3 <repo>/pipeline/basketball/coaching/nba_pulls.py 1996-97
@@ -50,13 +52,17 @@ python3 registry.py
 python3 build.py                                 # ~2 minutes; writes public/bcs and out/bcs/bundles
 python3 heads.py                                 # photos -> public/bcs/heads.json; first run ~30 minutes (Basketball-Reference), then seconds; --refresh re-asks about the season in progress
 bash publish_bundles.sh                          # the saved bundles -> branch bcs-bundles, for the cloud's merge mode
+python3 refresh_live.py --standing               # before committing past seasons' public/bcs/data to main: every
+                                                 # season, strictly (the cloud stops only for the season it refreshes)
 
 # the season in progress (what the cloud runs after every slate)
 python3 refresh_live.py [--tracking <the Mac's upload>]
 ```
 
 Checks: `npm run check:savant-bcoaching` (the files, the page and the connector against each other),
-`npm run check:connector-coverage`.
+`npm run check:connector-coverage`. Past seasons' games and decisions reach main only by hand commit from the Mac's
+build; `refresh_live.py --standing` holds them to the bug squash's standing checks first, and the Bug checks workflow makes the
+same check on any push that changes `public/bcs/data`.
 
 ## Four habits worth keeping
 
@@ -66,8 +72,8 @@ Checks: `npm run check:savant-bcoaching` (the files, the page and the connector 
 - Negative results are recorded: the archetype pairing effects did not add out-of-sample variance
   explained on 6,918 units and are dropped (`meta.fits.parts.note`); of the four lineup pairings
   retested the study's way (`pairings.py`, team-season fixed effects, discover on even seasons and
-  replicate on odd) only spacer + stopper kept its sign in both halves with a pooled estimate past
-  p < .05, and it alone is in the projection (`meta.fits.pairings`); the NBA's staff table names
+  replicate on odd) none cleared p < .05 in each half, so no pairing is in the projection (spacer +
+  stopper passed only the pooled test, and was dropped Nov 29, 2026); the NBA's staff table names
   next season's coach as often as this one's, so it is a cross-check, not a source.
 - Nothing ships without an explainer: a stat is one entry in `config.STATS`, and the connector's
   dictionary and the page's click-through both read it.

@@ -138,7 +138,7 @@ const LINES_AT = [process.env.FH_LINES, '/home/claude/fh/game/src/levels/lines.j
 const LINES = JSON.parse(fs.readFileSync(LINES_AT[0], 'utf8'))
 const H = 'cage', L0 = LINES[H]
 let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
-const replay = (id, inp, race) => { const w = SIM.compileLevel(SIM.HOLES[id]); if (race) w.portals = []; const { state } = SIM.simulate(w, inp, 36000, { stopOnScore: true }); return state.scored >= 0 ? { f: state.flaps, k: state.scored } : null }
+const replay = (id, inp, race) => { const w = SIM.compileLevel(SIM.HOLES[id]); if (race) w.portals = []; const { state } = SIM.simulate(w, inp, 60000, { stopOnScore: true }); return state.scored >= 0 ? { f: state.flaps, k: state.scored } : null }
 const pool = []
 for (let t = 0; t < 3000; t++) {
   let inp = L0.inputs.map(([s, d]) => [Math.max(0, s + Math.round((rnd() - 0.5) * 12)), d])
@@ -179,11 +179,12 @@ const nope = await sub([[0, 1]])
 ok(nope.status === 422 && /doesn’t sink/.test(nope.j.error), 'a run that doesn’t score → 422')
 const unk = await post({ a: 'rec.submit', t: T, h: 'zz-nope', in: L0.inputs })
 ok(unk.status === 400 && unk.j.stale === true, 'a hole the server doesn’t know → 400, stale (reload for the new version)')
-for (const [inp, why] of [['nope', 'not a list'], [[[0, 2]], 'dir 2'], [[[50, 1], [10, 1]], 'steps going back'], [[[0.5, 1]], 'a fractional step'], [[[40000, 1]], 'past five minutes'], [Array.from({ length: 4001 }, (_, i) => [i, 1]), '4,001 taps']]) {
+for (const [inp, why] of [['nope', 'not a list'], [[[0, 2]], 'dir 2'], [[[50, 1], [10, 1]], 'steps going back'], [[[0.5, 1]], 'a fractional step'], [[[61000, 1]], 'past eight minutes and change (3.0.0: the Road Trip\'s clock)'], [[[0, 7]], 'dir 7 (9, the Road Trip\'s retry, is the only new one)'], [Array.from({ length: 4001 }, (_, i) => [i, 1]), '4,001 taps']]) {
   const r = await sub(inp)
   ok(r.status === 400, `malformed taps refused (${why})`)
 }
 ok((await post({ a: 'rec.submit', t: 'z'.repeat(30), h: H, in: L0.inputs })).status === 401, 'submit with a bad token → 401')
+
 
 // a race run that goes through Golden State's ghost door and still sinks it: solo it warps, in a race the door's shut
 const GR = 'gsw-granny', GIN = [[0, 1], [198, 1], [904, 0]]
@@ -206,7 +207,7 @@ ok(solo.status === 422 && raced.status === 200 && raced.j.f === 3 && raced.j.k =
     const P = [{ id: a1.j.you, key: a1.j.key }, { id: b1.j.you, key: b1.j.key }]
     await post({ a: 'start', code, id: P[0].id, key: P[0].key, worlds: [{ id: 'newyork', n: 9 }, { id: 'sanantonio', n: 9 }, { id: 'okc', n: 9 }, { id: 'cleveland', n: 9 }] })
     let v = null
-    for (let i = 0; i < 4; i++) for (const p of P) v = (await post({ a: 'poll', code, id: p.id, key: p.key, me: { m: 1, h: -1, vw: 'newyork', vm: mode, kv: 5 } })).j
+    for (let i = 0; i < 4; i++) for (const p of P) v = (await post({ a: 'poll', code, id: p.id, key: p.key, me: { m: 1, h: -1, vw: 'newyork', vm: mode, kv: 6 } })).j
     return { code, mode: v.mode }
   }
   const K = await party('knockout'), S = await party('speed')
@@ -240,7 +241,7 @@ ok(solo.status === 422 && raced.status === 200 && raced.j.f === 3 && raced.j.k =
       const P = { run: { id: a1.j.you, key: a1.j.key }, out: { id: b1.j.you, key: b1.j.key } }
       await post({ a: 'start', code, id: P.run.id, key: P.run.key, worlds: [{ id: 'newyork', n: 1 }] })
       let v = null
-      for (let i = 0; i < 60 && !(v && v.phase === 'hole'); i++) { for (const p of [P.run, P.out]) v = (await post({ a: 'poll', code, id: p.id, key: p.key, me: { m: 1, h: -1, vw: 'newyork', vm: 'knockout', kv: 5 } })).j; await sleep(60) }
+      for (let i = 0; i < 60 && !(v && v.phase === 'hole'); i++) { for (const p of [P.run, P.out]) v = (await post({ a: 'poll', code, id: p.id, key: p.key, me: { m: 1, h: -1, vw: 'newyork', vm: 'knockout', kv: 6 } })).j; await sleep(60) }
       if (!v || v.phase !== 'hole' || v.mode !== 'knockout') continue
       const ids = v.racers.slice().sort(), pick = SIM.spotOrder(v.seed, ids.length, SIM.SPOTS.cage.length)
       if (pick[ids.indexOf(P.run.id)] !== 0) { await post({ a: 'leave', code, id: P.out.id, key: P.out.key }); await post({ a: 'leave', code, id: P.run.id, key: P.run.key }); continue }   // (not on the tee: again)
@@ -252,18 +253,18 @@ ok(solo.status === 422 && raced.status === 200 && raced.j.f === 3 && raced.j.k =
       K.feed(P.run.id, ins, 9000); K.feed(P.out.id, [[1, 'G']], 9000); K.advance(2400)
       const real = K.finOf(P.run.id)
       while (Date.now() < v.startAt + 1500) await sleep(100)
-      await post({ a: 'poll', code, id: P.out.id, key: P.out.key, me: { m: 1, h: 0, k: 10, f: 0, in: '1:G', kv: 5 }, fin: { dnf: 1 } })   // (gives up straight away: G)
+      await post({ a: 'poll', code, id: P.out.id, key: P.out.key, me: { m: 1, h: 0, k: 10, f: 0, in: '1:G', kv: 6 }, fin: { dnf: 1 } })   // (gives up straight away: G)
       const fin = { k: claim != null ? claim : (real ? real.k : 300), f: real ? real.f : 3 }
-      v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, k: fin.k, f: fin.f, in: enc(ins), kv: 5 }, fin })).j
-      for (let i = 0; i < 40 && v.phase === 'hole'; i++) { await sleep(80); v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, k: fin.k, f: fin.f, in: enc(ins), kv: 5 } })).j }
+      v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, k: fin.k, f: fin.f, in: enc(ins), kv: 6 }, fin })).j
+      for (let i = 0; i < 40 && v.phase === 'hole'; i++) { await sleep(80); v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, k: fin.k, f: fin.f, in: enc(ins), kv: 6 } })).j }
       // (2.13: the hole's over: the runner's game seals its inputs with the board, and the server replays once they're in)
-      for (let i = 0; i < 40 && v.phase === 'board' && !(v.kov && v.kov[0]); i++) { v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, k: fin.k, f: fin.f, in: enc(ins), kv: 5 }, end: 1 })).j; if (!(v.kov && v.kov[0])) await sleep(80) }
+      for (let i = 0; i < 40 && v.phase === 'board' && !(v.kov && v.kov[0]); i++) { v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, k: fin.k, f: fin.f, in: enc(ins), kv: 6 }, end: 1 })).j; if (!(v.kov && v.kov[0])) await sleep(80) }
       // the server's replay, and this side's: the same world (to the same tick)
       const kv = v.kov && v.kov[0]
       const L = SIM.createKnockout({ world: w, line: SIM.LINES.cage, ids: v.racers, seed: v.seed, starts: SIM.SPOTS.cage })
       L.feed(P.run.id, ins, 9000); L.feed(P.out.id, [[1, 'G']], 9000); if (kv) L.advance(kv.T)
       const res = { v, real, claim: fin, kov: kv, same: !!kv && L.hash() === kv.hash, code, P }
-      for (let i = 0; i < 30 && res.v.phase !== 'final'; i++) { await sleep(100); res.v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, kv: 5 } })).j }
+      for (let i = 0; i < 30 && res.v.phase !== 'final'; i++) { await sleep(100); res.v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, kv: 6 } })).j }
       return res
     }
     return null
@@ -297,6 +298,24 @@ ok(solo.status === 422 && raced.status === 200 && raced.j.f === 3 && raced.j.k =
   const wh = (await get('?rec=kohistory&w=denver&fresh=1')).j
   ok(w.n === 'Kob Runner' && w.ko === 3 && JSON.stringify((await ko()).wcounts.denver) === '[1,1]' && wh.entries.length === 2, 'more KOs: it changes hands, with its history and counts')
   ok((await post({ a: 'rec.kotest', cands: [{ world: 'atlanta', u: 'x', n: 'Nobody', ko: 0 }] })).j.res.length === 0, 'a match with no KOs isn’t a record')
+  // 3.0.1: the Road Trip's Fastest board starts again, once (set under 3.0.0's spawns along the route); nothing else moves
+  const kh = (h, k, n) => post({ a: 'rec.kohtest', cands: [{ hole: h, u: u(n), n, k, f: 150 }], run: { seed: 7, inputs: { a: '1:1' } } })
+  await kh('sac-roadtrip', 16000, 'Old One'); await kh('sac-roadtrip', 15473, 'Old Two')
+  const kb = await ko(), rtHist = (await get('?rec=kohistory&h=sac-roadtrip&fresh=' + Date.now())).j
+  ok(kb.holes['sac-roadtrip'] && kb.holes['sac-roadtrip'].k === 15473 && JSON.stringify(kb.counts['sac-roadtrip']) === '[1,1]' && rtHist.entries.length === 2, 'a Road Trip Knockout board set before 3.0.1 (two holders, broken once)')
+  const rs = (await post({ a: 'rec.koreset' })).j
+  const ka2 = await ko(), rtHist2 = (await get('?rec=kohistory&h=sac-roadtrip&fresh=' + Date.now())).j
+  const bk = Object.fromEntries((rs.backup['sac-roadtrip'] || []).reduce((a2, x, i, l) => (i % 2 ? a2 : [...a2, [x, l[i + 1]]]), []))
+  ok(JSON.stringify(rs.reset) === '["sac-roadtrip"]' && !ka2.holes['sac-roadtrip'] && !ka2.counts['sac-roadtrip'] && rtHist2.entries.length === 0,
+    'the 3.0.1 reset: the Road Trip’s Fastest board, its counts and its history are gone', JSON.stringify(rs.reset))
+  const { 'sac-roadtrip': _h, ...othersB } = kb.holes, { 'sac-roadtrip': _c, ...ocB } = kb.counts
+  ok(JSON.stringify(ka2.holes) === JSON.stringify(othersB) && JSON.stringify(ka2.counts) === JSON.stringify(ocB) && JSON.stringify(ka2.worlds) === JSON.stringify(kb.worlds) && JSON.stringify(ka2.wcounts) === JSON.stringify(kb.wcounts)
+    && (await get('?rec=kohistory&h=cage&fresh=' + Date.now())).j.entries.length === 2,
+    'every other Knockout board (and Most KOs, and their counts and histories) as it was')
+  ok(/"Old Two"/.test(bk.cur || '') && JSON.parse(bk.log || '[]').length === 2 && bk.c === '1|1' && /"seed":7/.test(bk.run || ''), 'what the board held is kept with the reset flag (holder, run, history, counts), to put back by hand')
+  await kh('sac-roadtrip', 17800, 'New One')
+  const rs2 = (await post({ a: 'rec.koreset' })).j, ka3 = await ko()
+  ok(rs2.reset.length === 0 && ka3.holes['sac-roadtrip'] && ka3.holes['sac-roadtrip'].n === 'New One', 'once only: a record set after the reset stays (slower than the old one, and still the record)')
   // and the all-time records didn't move
   const recsAfter = (await get('?rec=all&fresh=2')).j
   ok(JSON.stringify(recsAfter.records) === JSON.stringify(recsBefore.records) && JSON.stringify(recsAfter.counts) === JSON.stringify(recsBefore.counts), 'none of it touches the all-time records (or their counts)')
@@ -354,6 +373,45 @@ const hR = (await get(`?rec=history&h=${H}&b=f&x=4`)).j, aR = (await get('?rec=a
 ok(rb.status === 200 && rb.j.rebuilt.includes(H + '|f') && hR.breaks === 3 && hR.hands === 1 && hR.entries.map((e) => e.n).join() === 'Adam Test,Adam Test,Adam Test,Taker' && JSON.stringify(aR.counts[H + '|f']) === '[3,1]',
   'admin rebuildlog: a board with no log gets one from its history (same order and counts)')
 ok((await post({ a: 'acct.create', name: 'Deleter', pin: '5555' })).status === 200, 'and the name is free again')
+
+// (Flappy Hoops 3.0.0) the new holes: every Milwaukee and Sacramento hole's Savant line is taken, worked out by the
+// server's own rules to the line's flaps and time; the Road Trip with a retry (9) in it is taken and replayed with it;
+// and tampered runs are refused
+{
+  const T3 = (await post({ a: 'acct.create', name: 'Three Oh', pin: '3030' })).j.t
+  const post3 = async (body) => { await new Promise((r) => setTimeout(r, 2100)); return post({ ...body, t: T3 }) }   // (under the 30-a-minute limit)
+  const NEWH = Object.keys(SIM.HOLES).filter((h) => /^(mil|sac)-/.test(h))
+  let good = 0
+  for (const h of NEWH) {
+    const L = SIM.LINES[h]; if (!L) continue
+    const r = await post3({ a: 'rec.submit', h, in: L.inputs, b: SIM.BUILD })
+    if (r.status === 200 && r.j.f === L.flaps && r.j.k === L.step) good++
+    else console.log('   ', h, r.status, r.j && (r.j.error || `${r.j.f}:${r.j.k}`))
+  }
+  ok(NEWH.length === 20 && good === NEWH.length, `all ${NEWH.length} new holes (Milwaukee, Sacramento, their ghosts, the Road Trip): the Savant line is a record, at its own flaps and time`)
+  // the Road Trip with a retry: back to the last gate (flaps kept), then the rest of the line from there in a fresh go.
+  // The server replays it with the retry: it takes as long as it does with it
+  const RL = SIM.LINES['sac-roadtrip'].inputs, cut = RL.findIndex(([t]) => t > 9000)
+  const withRetry = [...RL.slice(0, cut), [RL[cut][0] - 30, 9]]
+  const w = SIM.compileLevel(SIM.HOLES['sac-roadtrip']), st = SIM.simulate(w, withRetry, RL[cut][0] + 400).state
+  ok(st.hz === 'gate' || Math.abs(st.x - w.rtGates[st.rtG].x - 80) < 400, 'the Road Trip: a retry (9) sends the run back to its last gate on the server too', `x ${Math.round(st.x)}`)
+  // (a run with a retry in it that still sinks it, from the game: tools/fixtures/rt-retry.json, tools/rtretry.mjs)
+  const RT_AT = [process.env.FH_RETRY, path.join(process.env.HOME || '', 'flappy-hoops-build/fh-final/tools/fixtures/rt-retry.json')].filter((f) => f && fs.existsSync(f))
+  if (RT_AT.length) {
+    const R9 = JSON.parse(fs.readFileSync(RT_AT[0], 'utf8')), r = await post3({ a: 'rec.submit', h: 'sac-roadtrip', in: R9.inputs, b: SIM.BUILD })
+    ok(R9.inputs.some(([, d]) => d === 9) && r.status === 200 && r.j.f === R9.flaps && r.j.k === R9.step, `the Road Trip with a retry (9) in the run: taken, and replayed with the retry (${r.j.f} flaps, ${r.j.k} steps)`, JSON.stringify(r.j).slice(0, 120))
+  } else console.log('   (no tools/fixtures/rt-retry.json from the game: the retry record isn\'t checked)')
+  const rt9 = await post3({ a: 'rec.submit', h: 'sac-roadtrip', in: [...RL.slice(0, 3), [RL[3][0] - 1, 9], ...RL.slice(3)], b: SIM.BUILD })
+  const rp = replay('sac-roadtrip', [...RL.slice(0, 3), [RL[3][0] - 1, 9], ...RL.slice(3)])
+  ok(rt9.status === (rp ? 200 : 422) && (!rp || (rt9.j.f === rp.f && rt9.j.k === rp.k)), `a Road Trip run with a retry in it is taken as the server replays it (${rp ? `${rp.f} flaps, ${rp.k} steps` : 'it doesn’t sink: 422'})`)
+  // tampered: the Savant line with one tap moved, or one dropped: the server's own replay decides, so it either doesn't
+  // sink (422) or counts what it really does, never the line's numbers
+  const L = SIM.LINES['mil-wings'], moved = L.inputs.map(([t, d], i) => [i === 1 ? t + 9 : t, d]), dropped = L.inputs.slice(0, -1)
+  const tm = await post3({ a: 'rec.submit', h: 'mil-wings', in: moved, b: SIM.BUILD }), td = await post3({ a: 'rec.submit', h: 'mil-wings', in: dropped, b: SIM.BUILD })
+  const tmR = replay('mil-wings', moved), tdR = replay('mil-wings', dropped)
+  ok((tmR ? tm.status === 200 && tm.j.f === tmR.f && tm.j.k === tmR.k : tm.status === 422) && (tdR ? td.status === 200 && td.j.f === tdR.f : td.status === 422) && !(td.status === 200 && td.j.k === L.step && td.j.f === L.flaps),
+    `tampered runs on a new hole: a tap moved (${tm.status}), a tap dropped (${td.status}): the server counts only what its own replay does`)
+}
 
 console.log(`\nRedis commands per call: create ${(await cost(() => post({ a: 'acct.create', name: 'Counter', pin: '1234' })))[1]} · sign in ${signinCost} · sync ${syncCost} · rec.submit ${submitCost} · GET ?rec=all ${getCost} · GET ?rec=watch ${watchCost}`)
 console.log(`${n - failed} of ${n} passed`)

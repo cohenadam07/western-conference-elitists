@@ -1,0 +1,68 @@
+name: Data Room health
+
+# Are the basketball Data Room's rows right (tools/dataroom/health.mjs)? Freshness asks whether the
+# newest row is new enough; this asks whether the rows add up: shots against box-score attempts, no
+# player-game twice, two teams a game, college box points against the score, and the known gaps we
+# watch (blank columns in the season in progress, games without stints, stint points short of the
+# final score, college lineups). The two newest seasons of the NBA and college basketball tables,
+# read from the Parquet copies in the "dataroom" release.
+#
+# Once a day, after the morning rebuilds. A hard failure fails the job (GitHub emails it, as the
+# freshness alarms do); a gap to watch is a warning on the run.
+on:
+  schedule:
+    - cron: '23 14 * * *'     # 10:23am ET (9:23 in winter)
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: 'Seasons to check, comma-separated (default: the two newest)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/dataroom/health.mjs
+            public/dataroom/parquet.json.gz
+            package.json
+            package-lock.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: DuckDB
+        run: npm install --no-save --no-audit --no-fund "@duckdb/node-api@$(node -p "require('./package.json').dependencies['@duckdb/node-api'] || require('./package.json').devDependencies['@duckdb/node-api']")"
+      - name: Do the rows add up
+        env:
+          SEASONS: ${{ inputs.seasons }}
+        run: node tools/dataroom/health.mjs ${SEASONS:+--seasons "$SEASONS"} --out "$RUNNER_TEMP/health.json"
+
+  # B06 (Dec 2026): savant_sql once ignored a season filter written outside a CTE (DuckDB's filter pushdown; the
+  # engine now turns it off, api/_sql.js engineSettings). Every Data Room table with more than one season is asked the
+  # shape that lost the filter about its newest and its oldest season, off the release, and must come back with one
+  # season and the catalog's row count for it; the B06 report's own query must give Dillon Brooks his 2026-27 shots and
+  # no others. About 30 s. Until Dec 2026 this ran only by hand (npm run check:sql-season-filter). Its own job, so the
+  # rows check above keeps its small checkout; a failure fails the run, as there.
+  season-filter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      - run: npm ci --no-audit --no-fund
+      - name: A season filter holds on every table (B06)
+        env:
+          SQL_LIVE: '1'
+        run: node --test tools/analysis/season_filter.mjs

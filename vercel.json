@@ -7,52 +7,199 @@
       "permanent": false
     },
     {
+      "source": "/basketball-savant.html",
+      "destination": "/nba-savant",
+      "permanent": true
+    },
+    {
       "source": "/basketball-savant",
-      "destination": "/basketball-savant.html",
+      "destination": "/nba-savant",
+      "permanent": true
+    },
+    {
+      "source": "/football-savant.html",
+      "destination": "/nfl-savant",
       "permanent": true
     },
     {
       "source": "/football-savant",
-      "destination": "/football-savant.html",
+      "destination": "/nfl-savant",
       "permanent": true
     },
     {
-      "source": "/ufc-savant",
-      "destination": "/ufc-savant.html",
+      "source": "/ufc-savant.html",
+      "destination": "/ufc-savant",
       "permanent": true
     },
     {
-      "source": "/basketball-coaching-savant",
-      "destination": "/basketball-coaching-savant.html",
+      "source": "/coaching-savant.html",
+      "destination": "/nfl-coaching-savant",
       "permanent": true
     },
     {
       "source": "/coaching-savant",
-      "destination": "/coaching-savant.html",
+      "destination": "/nfl-coaching-savant",
       "permanent": true
     },
     {
-      "source": "/college-football-savant",
-      "destination": "/college-football-savant.html",
+      "source": "/basketball-coaching-savant.html",
+      "destination": "/nba-coaching-savant",
       "permanent": true
     },
     {
-      "source": "/college-basketball-savant",
-      "destination": "/college-basketball-savant.html",
+      "source": "/basketball-coaching-savant",
+      "destination": "/nba-coaching-savant",
+      "permanent": true
+    },
+    {
+      "source": "/gm-savant.html",
+      "destination": "/nba-gm-savant",
+      "permanent": true
+    },
+    {
+      "source": "/gm-savant",
+      "destination": "/nba-gm-savant",
+      "permanent": true
+    },
+    {
+      "source": "/college-basketball-coaching-savant.html",
+      "destination": "/cbb-coaching-savant",
       "permanent": true
     },
     {
       "source": "/college-basketball-coaching-savant",
-      "destination": "/college-basketball-coaching-savant.html",
+      "destination": "/cbb-coaching-savant",
+      "permanent": true
+    },
+    {
+      "source": "/college-basketball-savant.html",
+      "destination": "/cbb-savant",
+      "permanent": true
+    },
+    {
+      "source": "/college-basketball-savant",
+      "destination": "/cbb-savant",
+      "permanent": true
+    },
+    {
+      "source": "/intl-savant",
+      "destination": "/international-savant",
+      "permanent": true
+    },
+    {
+      "source": "/international-savant.html",
+      "destination": "/international-savant",
+      "permanent": true
+    },
+    {
+      "source": "/college-football-savant.html",
+      "destination": "/cfb-savant",
+      "permanent": true
+    },
+    {
+      "source": "/college-football-savant",
+      "destination": "/cfb-savant",
+      "permanent": true
+    },
+    {
+      "source": "/draft-savant.html",
+      "destination": "/nba-draft-savant",
       "permanent": true
     },
     {
       "source": "/draft-savant",
-      "destination": "/draft-savant.html",
+      "destination": "/nba-draft-savant",
+      "permanent": true
+    },
+    {
+      "source": "/player/charles-jones-1996",
+      "destination": "/player/charles-jones",
+      "permanent": true
+    },
+    {
+      "source": "/player/charles-smith-1996",
+      "destination": "/player/charles-smith",
+      "permanent": true
+    },
+    {
+      "source": "/player/clar-weatherspoon",
+      "destination": "/player/clarence-weatherspoon",
+      "permanent": true
+    },
+    {
+      "source": "/player/danny-schayes",
+      "destination": "/player/dan-schayes",
+      "permanent": true
+    },
+    {
+      "source": "/player/dee-brown-1996",
+      "destination": "/player/dee-brown",
+      "permanent": true
+    },
+    {
+      "source": "/player/eddie-johnson-1996",
+      "destination": "/player/eddie-johnson-1981",
+      "permanent": true
+    },
+    {
+      "source": "/player/glen-rice-1996",
+      "destination": "/player/glen-rice",
+      "permanent": true
+    },
+    {
+      "source": "/player/isaac-austin",
+      "destination": "/player/ike-austin",
+      "permanent": true
+    },
+    {
+      "source": "/player/larry-johnson-1996",
+      "destination": "/player/larry-johnson",
+      "permanent": true
+    },
+    {
+      "source": "/player/mark-davis-1996",
+      "destination": "/player/mark-davis-1995",
+      "permanent": true
+    },
+    {
+      "source": "/player/michael-smith-1996",
+      "destination": "/player/michael-smith-1994",
+      "permanent": true
+    },
+    {
+      "source": "/player/patrick-ewing-1996",
+      "destination": "/player/patrick-ewing",
+      "permanent": true
+    },
+    {
+      "source": "/player/reggie-williams-1996",
+      "destination": "/player/reggie-williams",
+      "permanent": true
+    },
+    {
+      "source": "/player/rich-manning",
+      "destination": "/player/richard-manning",
+      "permanent": true
+    },
+    {
+      "source": "/player/steve-smith",
+      "destination": "/player/steven-smith",
       "permanent": true
     }
   ],
   "rewrites": [
+    {
+      "source": "/lab-img/nba/:path*",
+      "destination": "https://cdn.nba.com/:path*"
+    },
+    {
+      "source": "/lab-img/espn/:path*",
+      "destination": "https://a.espncdn.com/:path*"
+    },
+    {
+      "source": "/lab-img/nfl/:path*",
+      "destination": "https://static.www.nfl.com/image/:path*"
+    },
     {
       "source": "/api/status",
       "destination": "/api/analytics/history?section=status"
@@ -64,6 +211,10 @@
     {
       "source": "/api/ll-usage",
       "destination": "/api/analytics/history?section=ll-usage"
+    },
+    {
+      "source": "/api/human",
+      "destination": "/api/analytics/history?section=human"
     },
     {
       "source": "/mcp/:key",
@@ -162,8 +313,16 @@
       "destination": "/cbcs/:f.gz"
     },
     {
+      "source": "/gms/:f(.*\\.json)",
+      "destination": "/gms/:f.gz"
+    },
+    {
       "source": "/cbb/:f(.*\\.json)",
       "destination": "/cbb/:f.gz"
+    },
+    {
+      "source": "/intl/:f(.*\\.json)",
+      "destination": "/intl/:f.gz"
     },
     {
       "source": "/cfb/:f(.*\\.json)",
@@ -188,6 +347,50 @@
     {
       "source": "/bcs/c/:f([a-z0-9]+\\.json)",
       "destination": "/bcs/c/:f.gz"
+    },
+    {
+      "source": "/nba-savant",
+      "destination": "/basketball-savant.html"
+    },
+    {
+      "source": "/nfl-savant",
+      "destination": "/football-savant.html"
+    },
+    {
+      "source": "/ufc-savant",
+      "destination": "/ufc-savant.html"
+    },
+    {
+      "source": "/nfl-coaching-savant",
+      "destination": "/coaching-savant.html"
+    },
+    {
+      "source": "/nba-coaching-savant",
+      "destination": "/basketball-coaching-savant.html"
+    },
+    {
+      "source": "/nba-gm-savant",
+      "destination": "/gm-savant.html"
+    },
+    {
+      "source": "/cbb-coaching-savant",
+      "destination": "/college-basketball-coaching-savant.html"
+    },
+    {
+      "source": "/cbb-savant",
+      "destination": "/college-basketball-savant.html"
+    },
+    {
+      "source": "/international-savant",
+      "destination": "/international-savant.html"
+    },
+    {
+      "source": "/cfb-savant",
+      "destination": "/college-football-savant.html"
+    },
+    {
+      "source": "/nba-draft-savant",
+      "destination": "/draft-savant.html"
     },
     {
       "source": "/((?!api/|\\.well-known/).*)",
@@ -243,6 +446,40 @@
       ]
     },
     {
+      "source": "/gms/:f(.*\\.json)",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/gms/:f(.*\\.json\\.gz)",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
       "source": "/cbcs/:f(.*\\.json\\.gz)",
       "headers": [
         {
@@ -273,6 +510,19 @@
       ]
     },
     {
+      "source": "/intl/:f(.*\\.json)",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
       "source": "/cfb/:f(.*\\.json)",
       "headers": [
         {
@@ -287,6 +537,19 @@
     },
     {
       "source": "/cbb/:f(.*\\.json\\.gz)",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/intl/:f(.*\\.json\\.gz)",
       "headers": [
         {
           "key": "Content-Encoding",
@@ -1039,6 +1302,23 @@
           "value": "public, max-age=3600"
         }
       ]
+    },
+    {
+      "source": "/lab-data/:f(.*\\.json\\.gz)",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
     }
   ],
   "functions": {
@@ -1048,7 +1328,7 @@
     },
     "api/mcp.js": {
       "maxDuration": 30,
-      "includeFiles": "{public/dataroom/{catalog,dictionary,parquet}.json.gz,node_modules/@duckdb/node-bindings-linux-x64/**}"
+      "includeFiles": "{public/dataroom/{catalog,dictionary,parquet}.json.gz,node_modules/@duckdb/node-bindings-linux-x64/**,connector-skills/**}"
     },
     "api/dynasty.js": {
       "includeFiles": "public/dynasty/players.json"

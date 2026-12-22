@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Basketball Savant value — the number the All-Savant Team is picked on.
+"""NBA Savant value — the number the All-Savant Team is picked on.
 
 Points a player has added to his team this season above a replacement-level player at his
 position (guard, wing, big), on the stats that are his own and the possessions he played.
 
-Built in five steps, the same shape as Football Savant's award.py:
+Built in five steps, the same shape as NFL Savant's award.py:
 
   1. The job. Parts of a player's game, each measured by stats that are his:
      scoring (efficiency on his own attempts, how much of the offense he carries, where his
@@ -47,7 +47,7 @@ OUT = os.path.join(HERE, 'out')
 WEIGHTS = os.path.join(PUB, 'savant-value.json')
 
 FIT_FIRST, FIT_LAST, HOLDOUT = '2009-10', '2024-25', '2025-26'
-POSITIONS = ['Guard', 'Wing', 'Big']
+POSITIONS = ['Guard', 'Wing', 'Forward', 'Center']
 REPL_PCT = 25          # replacement = this percentile of qualified players at the position
 MIN_FIT_MIN = 250      # minutes for a player-season to enter the fit
 
@@ -451,9 +451,9 @@ def pctile(sorted_vals, p):
 
 
 def all_savant(rows, teams=2):
-    """2 guards, 2 wings, 1 big per team, best value first, qualified players only."""
+    """2 guards, a wing, a forward and a center per team, best value first, qualified only."""
     used, out = set(), []
-    shape = [('Guard', 2), ('Wing', 2), ('Big', 1)]
+    shape = [('Guard', 2), ('Wing', 1), ('Forward', 1), ('Center', 1)]
     ranked = {pos: sorted([r for r in rows if r['pos'] == pos and r['q'] and r.get('value') is not None],
                           key=lambda r: -r['value']) for pos in POSITIONS}
     for t in range(teams):
@@ -548,7 +548,7 @@ def fit(lam=None):
         'parts': [{'key': k, 'label': lab, 'feats': fs} for k, lab, fs in PARTS]
                  + [{'key': 'floor', 'label': 'On-floor impact', 'feats': []}],
         'labels': FEAT_LABEL,
-        'shape': [['Guard', 2], ['Wing', 2], ['Big', 1]],
+        'shape': [['Guard', 2], ['Wing', 1], ['Forward', 1], ['Center', 1]],
     }
     json.dump(model, open(WEIGHTS, 'w'), indent=1)
     for s, rs in S.items():

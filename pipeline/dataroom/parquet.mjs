@@ -2,7 +2,7 @@
 // pipeline/dataroom/parquet.mjs — Parquet copies of the Data Room's tables, for the analysis engine
 // (savant_sql / savant_analyze, api/_sql.js; research/analysis/BUILD.md §2).
 //
-//   node pipeline/dataroom/parquet.mjs <sport> <table> [season ...] [--all] [--out out/parquet]
+//   node pipeline/dataroom/parquet.mjs <sport> <table> [season ...] [--all | --widen] [--out out/parquet]
 //
 // The JSON files stay exactly as they are (savant_data reads them); this writes a second copy of
 // each season, one Parquet file per sport, table and season, sorted so the usual filters skip the
@@ -22,6 +22,26 @@
 //   integers -> BIGINT, other numbers -> DOUBLE, true/false -> BOOLEAN, YYYY-MM-DD -> DATE,
 //   arrays and objects -> VARCHAR holding their JSON, anything else (or a mix) -> VARCHAR.
 //
+// --widen: the same, but if a season asked for has a column the schema lacks, or values in a column the schema has
+// only ever seen empty, the whole table is inferred again and every season rewritten (as --all does). New columns can
+// arrive that way on a refresh (GM Savant 1.1.0 added three and filled eight); a value of another type still fails.
+// Since Dec 2026 (bug squash reply 10) that rewrite is held to what it was for. Every table: a column that had a type
+// keeps it (re-inferring every season could otherwise turn BIGINT into DOUBLE or VARCHAR and store the old seasons
+// anew in it), and none is dropped. A release-hosted table (nba.shots, the cloud reads its past seasons back from the
+// release, parquet_sources.mjs fetches and checks them): the seasons it adds come out as they went in, the same rows
+// and the same values in every column they had (the checksum the manifest holds, over the columns as they were
+// stored). A table built from the site's own files is rewritten from them, as before: they are what the site serves,
+// and a rebuild of them (the coaching rebuild) is a refresh. Otherwise nothing is written. And it is all or nothing:
+// if any season fails, every file of the table this run wrote is removed and the manifest is left as it was, so
+// nothing is uploaded and the old files stay.
+//
+// RELEASES. A season's manifest entry names the GitHub release its file is on when that is not "dataroom" (GitHub
+// holds 1,000 files a release; the first filled up on Nov 30, 2026), and since Dec 4 2026 the file itself (`asset`):
+// every new version of a season is a new name, <sport>-<table>-<season>.<first 12 hex of its sha256>.parquet, uploaded
+// to PARQUET_RELEASE before the commit that names it (pipeline/dataroom/push.sh), so an upload never changes what a
+// reader of the live manifest gets. A season whose bytes did not change keeps its name and release; one written
+// before Dec 4 has no `asset` and is still read under its old name, parquetName().
+//
 // Disk and memory: one season at a time, written and checked, then dropped.
 
 import { createHash } from 'node:crypto'
@@ -29,7 +49,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { DuckDBInstance } from '@duckdb/node-api'
-import { SOURCES, sourceFor } from './parquet_sources.mjs'
+import { SOURCES, releaseHosted, sourceFor, sourceSha } from './parquet_sources.mjs'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const MANIFEST = path.join(ROOT, 'public/dataroom/parquet.json.gz')
@@ -94,12 +114,46 @@ export function canon(kind, v) {
     default: return typeof v === 'string' ? v : typeof v === 'object' ? JSON.stringify(v) : String(v)
   }
 }
-export function checksum(kinds, rows) {
-  const lines = rows.map((r) => r.map((v, j) => canon(kinds[j], v)).join('\u0001'))
+// lead: a value each row starts with that the rows do not hold (the season a write prepends); conv: each value
+// as read (a Parquet value to JS). Both give the checksum of the rows as written without a copy of them: a copy of
+// a season's million possessions, twice over, ran the build out of a 2 GB heap (Dec 18 2026).
+export function checksum(kinds, rows, { lead, conv } = {}) {
+  const has = lead !== undefined, o = has ? 1 : 0, first = has ? canon(kinds[0], lead) + '\u0001' : ''
+  const lines = rows.map((r) => first + r.map((v, j) => canon(kinds[j + o], conv ? conv(v) : v)).join('\u0001'))
   lines.sort()
   const h = createHash('sha256')
   for (const l of lines) h.update(l).update('\n')
   return h.digest('hex')
+}
+
+// A season's rows as its source has them now, in the stored columns and order, with the season in front where the
+// table adds it, and the kinds they are stored as: what a write stores, and what the manifest's sha256 is over.
+export function storedKinds(entry) {
+  const K = Object.fromEntries(entry.columns), k = entry.columns.map(([c]) => K[c])
+  return entry.own_season ? k : ['VARCHAR', ...k]
+}
+export function storedRows(entry, season, t) {
+  const ix = entry.columns.map(([c]) => t.columns.indexOf(c))
+  return t.rows.map((r) => { const x = ix.map((i) => (i < 0 ? null : r[i] === undefined ? null : r[i])); return entry.own_season ? x : [season, ...x] })
+}
+
+// Whether a season's Parquet copy still holds what its source holds now: null if it does (or its entry has no
+// checksum to hold it to), else why not. The plan (parquet_publish.sh) asks it of every past season of a table
+// whose source has no file checksum of its own (sourceSha). Until Dec 2026 nothing did: a past season was written
+// once, so when NBA Savant moved to four positions (2.12.0) every finished season in the Data Room kept the old
+// three and their position percentiles (Dirk Nowitzki 2015-16 a Wing, 68th in true shooting among wings; the page:
+// a Forward, 56th), nba.games kept no spread or total before 2026-27, and CBB's shot-making kept 484 rows the page
+// had dropped (B127).
+export async function sourceChanged(sport, table, season, entry) {
+  const held = entry && entry.seasons[season]
+  if (!held || !held.sha256) return null
+  const t = await sourceFor(sport, table).read(season)
+  const names = entry.columns.map(([c]) => c)
+  const extra = t.columns.filter((c) => !names.includes(c) && !(c === 'season' && !entry.own_season))
+  if (extra.length) return `its source has columns the stored schema lacks: ${extra.join(', ')}`   // a write with --widen takes them in
+  const rows = storedRows(entry, season, t)
+  if (rows.length !== held.rows) return `${held.rows} rows held, ${rows.length} in its source`
+  return checksum(storedKinds(entry), rows) === held.sha256 ? null : 'its values differ from its source'
 }
 
 // ---- writing one season ------------------------------------------------------------------------
@@ -127,7 +181,7 @@ function fits(kind, v) {
   return false
 }
 
-export async function writeSeason(con, { sport, table, season, columns, rows, kinds, out, prepend = true }) {
+export async function writeSeason(con, { sport, table, season, columns, rows, kinds, out, prepend = true, sort = null }) {
   const key = `${sport}.${table}`
   const all = prepend ? ['season', ...columns] : columns.slice()
   const k = prepend ? ['VARCHAR', ...columns.map((c) => kinds[c])] : columns.map((c) => kinds[c])
@@ -146,20 +200,20 @@ export async function writeSeason(con, { sport, table, season, columns, rows, ki
     ap.endRow()
   }
   ap.closeSync()
-  const sortCols = (SORT[key] || DEFAULT_SORT).filter((c) => columns.includes(c))
+  const sortCols = (sort || SORT[key] || DEFAULT_SORT).filter((c) => columns.includes(c))
   const select = all.map((c, j) => (k[j] === 'DATE' ? `CAST(${q(c)} AS DATE) AS ${q(c)}` : q(c))).join(', ')
   mkdirSync(path.dirname(out), { recursive: true })
   const tmp = `${out}.tmp`
   await con.run(`COPY (SELECT ${select} FROM stage${sortCols.length ? ` ORDER BY ${sortCols.map(q).join(', ')}` : ''}) TO '${tmp.replace(/'/g, "''")}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE ${ROW_GROUP})`)
   await con.run('DROP TABLE stage')
 
-  // Read it back and hold it to the JSON.
+  // Read it back and hold it to the JSON (the JSON's checksum first, so its lines are gone before the read).
+  const a = checksum(k, rows, prepend ? { lead: season } : {})
   const back = await con.runAndReadAll(`SELECT * FROM read_parquet('${tmp.replace(/'/g, "''")}')`)
   const got = back.getRows()
-  const want = prepend ? rows.map((r) => [season, ...r]) : rows
-  if (got.length !== want.length) { rmSync(tmp); throw new Error(`${key} ${season}: ${got.length} rows read back, ${want.length} in the JSON`) }
+  if (got.length !== rows.length) { rmSync(tmp); throw new Error(`${key} ${season}: ${got.length} rows read back, ${rows.length} in the JSON`) }
   const toJs = (v) => (v && typeof v === 'object' && typeof v.toString === 'function' && !(Array.isArray(v)) ? v.toString() : v)
-  const a = checksum(k, want), b = checksum(k, got.map((r) => r.map(toJs)))
+  const b = checksum(k, got, { conv: toJs })
   if (a !== b) { rmSync(tmp); throw new Error(`${key} ${season}: the read-back checksum differs from the JSON's`) }
   // Each column's compressed size, for the engine's scan budget (api/_sql.js planBytes).
   const sizes = await con.runAndReadAll(`SELECT path_in_schema, sum(total_compressed_size) FROM parquet_metadata('${tmp.replace(/'/g, "''")}') GROUP BY 1`)
@@ -178,13 +232,17 @@ export function writeManifest(m, file = MANIFEST) {
   writeFileSync(file, gzipSync(Buffer.from(JSON.stringify(sorted)), { level: 9 }))
 }
 export const parquetName = (sport, table, season) => `${sport}-${table}-${season}.parquet`
+// a season's file in the release: its own name since Dec 4 2026, the old fixed name before
+export const versionedName = (sport, table, season, fileSha) => `${sport}-${table}-${season}.${fileSha.slice(0, 12)}.parquet`
+export const assetOf = (sport, table, season, e) => (e && e.asset) || parquetName(sport, table, season)
 
 // ---- the command -------------------------------------------------------------------------------
 async function main() {
   const argv = process.argv.slice(2)
   const flag = (n) => { const i = argv.indexOf(n); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v }
   const out = path.resolve(ROOT, flag('--out') || 'out/parquet')
-  const all = argv.includes('--all'); if (all) argv.splice(argv.indexOf('--all'), 1)
+  let all = argv.includes('--all'); if (all) argv.splice(argv.indexOf('--all'), 1)
+  const grow = argv.includes('--widen'); if (grow) argv.splice(argv.indexOf('--widen'), 1)
   const verify = argv.includes('--verify'); if (verify) argv.splice(argv.indexOf('--verify'), 1)
   if (verify) return verifyAll(argv, out)
   const [sport, table, ...only] = argv
@@ -192,11 +250,24 @@ async function main() {
   const key = `${sport}.${table}`
   const src = sourceFor(sport, table)
   const manifest = readManifest()
-  const seasons = only.length ? only : await src.seasons()
+  let seasons = only.length ? only : await src.seasons()
   const db = await DuckDBInstance.create(':memory:', { threads: '2', memory_limit: '2GB' })
   const con = await db.connect()
 
   let entry = manifest.tables[key]
+  const prev = entry?.seasons || {}
+  const before = entry ? JSON.parse(JSON.stringify(entry)) : null   // the schema and seasons as stored, for the widen's guard
+  const asked = new Set(only)   // the seasons named; with none named, none (every season the change adds is held)
+  let widened = false
+  if (grow && entry && !all) {
+    const has = Object.fromEntries(entry.columns)
+    for (const s of seasons) {
+      const t = await src.read(s)
+      const local = inferKinds(t.columns, t.rows)
+      const grown = t.columns.filter((c) => c !== 'season' && (!(c in has) || (!has[c] && local[c])))
+      if (grown.length) { console.log(`${key}: new or newly filled columns ${grown.join(', ')}; every season is written again`); all = true; widened = true; seasons = [...new Set([...(await src.seasons()), ...seasons])].sort(); break }
+    }
+  }
   if (all || !entry) {
     // Infer the schema over every season the source has, one season in memory at a time.
     const kinds = {}
@@ -220,12 +291,36 @@ async function main() {
       if (!ownSeason) columns = columns.filter((c) => c !== 'season')
       else kinds.season = 'VARCHAR'
     }
-    entry = { columns: columns.map((c) => [c, kinds[c] || null]), own_season: ownSeason, ...(src.row ? { analysis_only: true, row: src.row, note: src.note, ...(src.dictionary ? { dictionary: src.dictionary } : {}) } : {}), sort: (SORT[key] || DEFAULT_SORT).filter((c) => columns.includes(c)), seasons: all ? {} : (entry?.seasons || {}) }
+    // A source may state a column's type (src.types: intl.*, where a count is whole in one season and fractional
+    // in another, or a column is empty until a later build fills it); the rest are inferred.
+    entry = { columns: columns.map((c) => [c, (src.types && src.types[c]) || kinds[c] || null]), own_season: ownSeason, ...(src.row ? { analysis_only: true, row: src.row, note: src.note, ...(src.dictionary ? { dictionary: src.dictionary } : {}) } : {}), sort: (src.sort || SORT[key] || DEFAULT_SORT).filter((c) => columns.includes(c)), seasons: all ? {} : (entry?.seasons || {}) }
     manifest.tables[key] = entry
+  } else if (src.row) {
+    // An analysis-only table's description is its source's, on every write. It was set only when the entry was made
+    // (or on --all), so a description fixed in its source never reached savant_sql: in Dec 2026 nba.player_stats
+    // lacked the rebound chance counting note, cbb.player_seasons the age caveat, and both NBA tables still said
+    // Guard, Wing, Big (B127). The sort is not refreshed: it is how the stored files are ordered.
+    Object.assign(entry, { analysis_only: true, row: src.row, note: src.note })
+    if (src.dictionary) entry.dictionary = src.dictionary
+    else delete entry.dictionary
   }
   const kinds = Object.fromEntries(entry.columns)
   const names = entry.columns.map(([c]) => c)
+  if (widened) {
+    const moved = before.columns.filter(([c, k]) => k && kinds[c] !== k).map(([c, k]) => `${c} from ${k} to ${kinds[c] || 'no column'}`)
+    if (moved.length) throw new Error(`${key}: the schema change would store ${moved.join(', ')}, and every season with it; nothing was written, and the manifest is as it was (a new type for a column is a rewrite of its own: --all)`)
+    if (releaseHosted(sport, table)) {
+      const held = holdWidened(before, { seasons, asked })
+      for (const s of held.list) {
+        const t = await src.read(s)
+        const why = held.check(s, t)
+        if (why) throw new Error(`${key} ${s}: ${why}; the schema change stopped before anything was written, and the manifest is as it was. If that season's published file was replaced on purpose, write its Parquet first by naming it (a season named is not held)`)
+      }
+      console.log(`${key}: ${held.list.length} season${held.list.length === 1 ? '' : 's'} the schema change adds hold the same rows and values in the columns they had`)
+    }
+  }
   let bad = 0
+  const wrote = []
   for (const s of seasons) {
     const t = await src.read(s)
     // Same columns, in the stored order (a column a season lacks is null there).
@@ -236,17 +331,50 @@ async function main() {
     if (!entry.own_season && si >= 0 && t.rows.some((r) => String(r[si]) !== s)) { console.error(`::warning::${key} ${s}: its season column no longer always equals ${s} (run with --all)`); bad++; continue }
     const rows = t.rows.map((r) => ix.map((i) => (i < 0 ? null : r[i] === undefined ? null : r[i])))
     try {
-      const r = await writeSeason(con, { sport, table, season: s, columns: names, rows, kinds, out: path.join(out, parquetName(sport, table, s)), prepend: !entry.own_season })
+      const r = await writeSeason(con, { sport, table, season: s, columns: names, rows, kinds, out: path.join(out, parquetName(sport, table, s)), prepend: !entry.own_season, sort: src.sort || null })
+      wrote.push(path.join(out, parquetName(sport, table, s)))
       let through = null
       const di = names.indexOf('date')
       if (di >= 0) for (const row of rows) if (row[di] && (!through || row[di] > through)) through = row[di]
-      entry.seasons[s] = { rows: r.rows, bytes: r.bytes, sha256: r.sha256, file_sha256: r.fileSha, through: t.through || through || null, col_bytes: r.colBytes }
+      const same = prev[s] && prev[s].file_sha256 === r.fileSha
+      const release = same ? prev[s].release : process.env.PARQUET_RELEASE && process.env.PARQUET_RELEASE !== 'dataroom' ? process.env.PARQUET_RELEASE : undefined
+      const asset = same ? prev[s].asset : versionedName(sport, table, s, r.fileSha)
+      const src_sha = sourceSha(sport, table, s)
+      entry.seasons[s] = { rows: r.rows, bytes: r.bytes, sha256: r.sha256, file_sha256: r.fileSha, through: t.through || through || null, col_bytes: r.colBytes, ...(src_sha ? { src_sha } : {}), ...(asset ? { asset } : {}), ...(release ? { release } : {}) }
       console.log(`${key} ${s}: ${r.rows} rows, ${(r.bytes / 1e6).toFixed(2)} MB, checksum ok`)
     } catch (e) { console.error(`::warning::${e.message}`); bad++ }
+  }
+  if (widened && bad) {
+    // all or nothing: a half-rewritten table would mix two schemas, and the seasons that failed would drop out
+    for (const f of wrote) rmSync(f, { force: true })
+    console.error(`::warning::${key}: the schema change failed on ${bad} season${bad === 1 ? '' : 's'}; nothing was kept, and the manifest is as it was`)
+    con.closeSync?.()
+    process.exitCode = 1
+    return
   }
   writeManifest(manifest)
   con.closeSync?.()
   if (bad) process.exitCode = 1
+}
+
+// The seasons of a release-hosted table a schema change (--widen) rewrites only because the schema changed: every
+// season it adds that the manifest holds (a season named on the command line is written on purpose and not held).
+// check(season, table) says why a season may not be rewritten, or null: the same row count, and the same checksum over
+// the columns it had, in their stored order and kinds, as the manifest's.
+export function holdWidened(before, { seasons, asked }) {
+  const names = before.columns.map(([c]) => c), kinds = Object.fromEntries(before.columns)
+  const k = before.own_season ? names.map((c) => kinds[c]) : ['VARCHAR', ...names.map((c) => kinds[c])]
+  const list = seasons.filter((s) => !asked.has(s) && before.seasons[s])
+  const check = (s, t) => {
+    const p = before.seasons[s]
+    const ix = names.map((c) => t.columns.indexOf(c))
+    const rows = t.rows.map((r) => { const x = ix.map((i) => (i < 0 ? null : r[i] === undefined ? null : r[i])); return before.own_season ? x : [s, ...x] })
+    if (rows.length !== p.rows) return `it would be rewritten with ${rows.length} rows, and it has ${p.rows}`
+    if (!p.sha256) return 'the manifest holds no checksum for it, so its values could not be held to what they were'
+    if (checksum(k, rows) !== p.sha256) return 'its values in the columns it had would change (the checksum over them differs from the manifest\'s)'
+    return null
+  }
+  return { list, check }
 }
 
 // --verify [sport table]: every season's Parquet file read back and held to its JSON as it is now (the row
@@ -261,14 +389,11 @@ async function verifyAll(argv, out) {
     const [sport, table] = key.split('.')
     const entry = manifest.tables[key]
     const src = sourceFor(sport, table)
-    const names = entry.columns.map(([c]) => c)
-    const kinds = entry.own_season ? names.map((c) => Object.fromEntries(entry.columns)[c]) : ['VARCHAR', ...names.map((c) => Object.fromEntries(entry.columns)[c])]
+    const kinds = storedKinds(entry)
     let ok = 0
     for (const s of Object.keys(entry.seasons).sort()) {
       n++
-      const t = await src.read(s)
-      const ix = names.map((c) => t.columns.indexOf(c))
-      const rows = t.rows.map((r) => { const x = ix.map((i) => (i < 0 ? null : r[i] === undefined ? null : r[i])); return entry.own_season ? x : [s, ...x] })
+      const rows = storedRows(entry, s, await src.read(s))
       const file = path.join(out, parquetName(sport, table, s)).replace(/'/g, "''")
       const back = (await con.runAndReadAll(`SELECT * FROM read_parquet('${file}')`)).getRows().map((r) => r.map((v) => (v && typeof v === 'object' && !Array.isArray(v) && typeof v.toString === 'function' ? v.toString() : v)))
       const a = checksum(kinds, rows), b = checksum(kinds, back)

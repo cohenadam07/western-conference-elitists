@@ -1,0 +1,184 @@
+"""cloud_intl.py — one refresh of the seasons in progress (GitHub Actions). Step 13.
+
+    python3 cloud_intl.py check <site>       exit 10 if a new final has settled, 0 if not
+    python3 cloud_intl.py pending <site>     exit 10 while today has games not yet final
+    python3 cloud_intl.py refresh <site>     pull, rebuild, merge into public/intl, write the heartbeat
+    python3 cloud_intl.py bundle <dir>       the Mac's working files the cloud needs (WCE-derived only)
+
+The seasons in progress are every published league's seasons for CURRENT_YEAR; Next Gen's tournaments
+are irregular, so each run re-reads the competition's season list. Raw files live only in the Actions
+cache (.intl-raw, the season in progress), the way CBB does; the finished seasons come from the
+intl-bundles branch (the Mac's full build: models, links, positions and the stints and player-game rows
+RAPM's pools need — derived numbers, never raw play-by-play, shot rows or birthdates).
+
+Heartbeat: data/intl-refresh.json {last_ok, games, through, per league, rate stats}.
+"""
+import datetime as dt
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+from intl import config as C  # noqa: E402
+from intl import leagues as L  # noqa: E402
+from intl import net  # noqa: E402
+from intl import season as SZ  # noqa: E402
+from intl.sources import euroleague as el  # noqa: E402
+
+BEAT = "data/intl-refresh.json"
+SETTLE_MINUTES = 20
+GAME_HOURS = 2.25
+
+
+def beat(site):
+    try:
+        return json.load(open(os.path.join(site, BEAT)))
+    except (OSError, ValueError):
+        return {}
+
+
+def current():
+    """[(league, label, comp, code)] for the seasons in progress (refreshing the season lists)."""
+    out = []
+    for l in L.published():
+        if l["adapter"] != "euroleague":
+            continue
+        el.seasons(l["competition"], refresh=True)
+        lbl = L.label(C.CURRENT_YEAR)
+        for code in el.season_codes(l["competition"], C.CURRENT_YEAR):
+            out.append((l["key"], lbl, l["competition"], code))
+    return out
+
+
+def finals():
+    """{gid: utcDate} of played games in the seasons in progress, game lists refreshed."""
+    out, upcoming = {}, []
+    now = dt.datetime.now(dt.timezone.utc)
+    for lg, lbl, comp, code in current():
+        for g in el.games(comp, code, refresh=True):
+            t = g.get("utcDate")
+            start = dt.datetime.fromisoformat(t.replace("Z", "+00:00")) if t else None
+            if g.get("played"):
+                out[f"{code}_{g['gameCode']}"] = start
+            elif start and start.date() <= now.date():
+                upcoming.append(start)
+    return out, upcoming
+
+
+def check(site):
+    have = set(beat(site).get("games", []))
+    done, _ = finals()
+    now = dt.datetime.now(dt.timezone.utc)
+    new = [g for g in done if g not in have]
+    ready = [g for g in new if not done[g] or now - done[g] > dt.timedelta(hours=GAME_HOURS, minutes=SETTLE_MINUTES)]
+    print(f"{len(done)} finals, {len(new)} new, {len(ready)} settled")
+    return 10 if ready else 0
+
+
+def pending(site):
+    _, upcoming = finals()
+    print(f"{len(upcoming)} of today's games not final")
+    return 10 if upcoming else 0
+
+
+def refresh(site):
+    t0 = time.time()
+    cur = current()
+    pairs = sorted({(lg, lbl) for lg, lbl, _, _ in cur})
+    failed = set()
+    for lg, lbl, comp, code in cur:
+        el.games(comp, code, refresh=True)
+        el.people(comp, code, refresh=True)
+        for g in el.games(comp, code):
+            if g.get("played"):
+                # the last three days' games are fetched again: the league corrects box scores
+                start = g.get("utcDate") or ""
+                recent = start[:10] >= (dt.date.today() - dt.timedelta(days=3)).isoformat()
+                try:
+                    el.pull_game(comp, code, g["gameCode"], L.year_of(lbl) >= L.LEAGUES[lg]["pbp_from"], refresh=recent)
+                except RuntimeError as e:
+                    failed.add(f"{code}_{g['gameCode']}")
+                    # one game the API won't answer in JSON stays pending (nothing is cached, so `pending`
+                    # and the freshness job still see it); the rest of the night publishes
+                    print(f"::warning::{code} game {g['gameCode']}: {str(e)[:160]}")
+    gates = {}
+    for lg, lbl in pairs:
+        gates[f"{lg}/{lbl}"] = SZ.run(lg, lbl)
+    py = sys.executable
+    run = lambda *a: subprocess.run([py, *a], check=True, cwd=os.path.join(site, "pipeline"))  # noqa: E731
+    run("intl/identity.py", "--current")
+    for lg, lbl in pairs:
+        run("intl/positions.py", "--apply", lg, lbl)
+        try:
+            run("intl/rapm.py", lg, lbl)
+            run("intl/lineups.py", lg, lbl)
+        except subprocess.CalledProcessError as e:
+            print(f"::warning::{lg} {lbl}: rapm/lineups failed ({e}); the season publishes without them")
+    args = ["intl/build.py", "--merge"]
+    for lg, lbl in pairs:
+        args += [lg, lbl]
+    run(*args)
+    done, _ = finals()
+    idx = json.load(__import__("gzip").open(os.path.join(site, "public", "intl", "index.json.gz")))
+    b = {"last_ok": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "games": sorted(g for g in done if g not in failed),   # a pending game is tried again next run
+         "through": idx.get("through"), "seasons": {k: {x: v.get(x) for x in ("games", "pass_box", "pass_court", "pass_shotfile")}
+                                                    for k, v in gates.items()},
+         "requests": net.stats(), "minutes": round((time.time() - t0) / 60, 1)}
+    os.makedirs(os.path.join(site, "data"), exist_ok=True)
+    with open(os.path.join(site, BEAT), "w") as f:
+        json.dump(b, f, indent=1)
+    print(json.dumps({k: v for k, v in b.items() if k != "games"}))
+
+
+BUNDLE = ["positions/*-report.json", "settle/*.json", "xfg/model.json", "adjust/test.json", "identity/links.json", "identity/carry.json",
+          "rapm/*", "lineups/_meta.json"]
+
+
+def bundle(dest):
+    """The finished seasons' working files the cloud needs. Never shots.json.gz (raw shot rows), never
+    identity/people.json (birthdates), never anything from intl-raw."""
+    import glob
+    os.makedirs(dest, exist_ok=True)
+    n = 0
+    for pat in BUNDLE:
+        for p in glob.glob(os.path.join(SZ.OUT, pat)):
+            rel = os.path.relpath(p, SZ.OUT)
+            os.makedirs(os.path.dirname(os.path.join(dest, rel)), exist_ok=True)
+            if os.path.isfile(p):
+                shutil.copy(p, os.path.join(dest, rel))
+                n += 1
+    # RAPM pools: the four seasons before the current one, stints and player-game rows only
+    for l in L.published():
+        for y in range(C.CURRENT_YEAR - 4, C.CURRENT_YEAR):
+            lbl = L.label(y)
+            for name in ("stints", "rows", "team", "games", "game_gates"):
+                p = os.path.join(SZ.OUT, l["key"], lbl, f"{name}.json.gz")
+                if os.path.exists(p):
+                    d = os.path.join(dest, l["key"], lbl)
+                    os.makedirs(d, exist_ok=True)
+                    shutil.copy(p, d)
+                    n += 1
+            g = os.path.join(SZ.OUT, l["key"], lbl, "gates.json")
+            if os.path.exists(g):
+                shutil.copy(g, os.path.join(dest, l["key"], lbl))
+    banned = [p for p in glob.glob(os.path.join(dest, "**", "*"), recursive=True)
+              if os.path.basename(p) in ("shots.json.gz", "people.json") or "intl-raw" in p]
+    assert not banned, banned
+    print(f"bundle: {n} files in {dest}")
+
+
+if __name__ == "__main__":
+    cmd, arg = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else ".")
+    if cmd == "check":
+        sys.exit(check(arg))
+    if cmd == "pending":
+        sys.exit(pending(arg))
+    if cmd == "refresh":
+        refresh(arg)
+    elif cmd == "bundle":
+        bundle(arg)

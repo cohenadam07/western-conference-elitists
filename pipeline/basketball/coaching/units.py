@@ -5,13 +5,13 @@ units.py — lineups, pairs and With/Without per coach-team-season, from the sti
 
 Observed net ratings come straight from the stint tallies (points and possessions each way
 while that five, that pair, or that man was on the floor). Two adjustments, both the ones the
-Basketball Savant Lineups tab already makes (teams_engine.py):
+NBA Savant Lineups tab already makes (teams_engine.py):
   luck    opponents' 3P% and FT% set to the season's league averages, so a unit is not
           punished for the other side making its threes
   sample  the luck-adjusted net pulled toward the team's own luck-adjusted net by k
           possessions (k from out/lineup_k.json, measured from split-season reliability:
           843 for five-man units, 1,221 for pairs)
-The projection from parts, Σ impact of the five plus the pairing effects that replicate, is
+The projection from parts, Σ impact of the five and nothing else (no pairing met the bar), is
 fitted league-wide in modules.py (fit_parts) and written back onto each unit; here each unit
 carries the Σ impact of its five and the archetype pairs it contains, and the opposing fives'
 Σ impact weighted by possessions (the quality of the lineups it faced).

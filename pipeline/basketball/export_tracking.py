@@ -72,7 +72,7 @@ except Exception as e:  # noqa
     print(f"  teams (team play types): failed ({repr(e)[:100]})")
 
 try:
-    # Basketball Coaching Savant's team tables for the season (tracking, hustle, Synergy, zone, staffs):
+    # NBA Coaching Savant's team tables for the season (tracking, hustle, Synergy, zone, staffs):
     # the same E.call, so they are recorded above and ride this upload to the cloud
     sys.path.insert(0, os.path.join(HERE, "coaching"))
     import nba_pulls as NP  # noqa: E402
@@ -93,11 +93,47 @@ for key, rec in seen.items():
     with open(src, "rb") as f, gzip.open(os.path.join(out_dir, key + ".json.gz"), "wb") as g:
         shutil.copyfileobj(f, g)
     n += 1
+# The NBA's team-game log for the season (LeagueGameLog: regular season, playoffs, play-in), under the engine's own
+# keys: NBA Coaching Savant's build reads it as its schedule (coaching/registry.game_logs, which looks here through
+# BCS_NBA_TABLES when the cache has none), and the schedule is where the Data Room's nba_gid comes from. The cloud
+# can't fetch it, so until Dec 2026 the season in progress had NBA ids only for the games of the Mac's last full
+# coaching build: 88 of 410 in 2026-27 (B77). The refresh above already calls it on the Mac; when it didn't, this
+# call does. Not a Mac table: the cloud's shim keeps answering LeagueGameLog from ESPN, so NBA Savant is unchanged.
+game_log = {}
+try:
+    from nba_api.stats.endpoints import leaguegamelog as _LGL
+    for st in ("Regular Season", "Playoffs", "PlayIn"):
+        params = dict(season=season, season_type_all_star=st, player_or_team_abbreviation="T")
+        df = E.call(_LGL.LeagueGameLog, params)
+        key = E._key("LeagueGameLog", params, 0)
+        src = os.path.join(C.CACHE_DIR, key + ".json")
+        if df is None or not len(df) or not os.path.exists(src):
+            continue
+        with open(src, "rb") as f, gzip.open(os.path.join(out_dir, key + ".json.gz"), "wb") as g:
+            shutil.copyfileobj(f, g)
+        game_log[st] = dict(key=key, games=int(df["GAME_ID"].nunique()), through=str(df["GAME_DATE"].max())[:10])
+    print("  game log: " + (", ".join(f"{st} {v['games']} games through {v['through']}" for st, v in game_log.items()) or "none"))
+except Exception as e:  # noqa
+    print(f"  game log: failed ({repr(e)[:100]})")
+# The NBA's PlayerIndex for the season (every player with an NBA id, today's teams): the cloud
+# matches ESPN's new players against it (cloud_refresh.known_players), so a player the NBA added
+# after the seed was recorded gets his real id the next run, not a stand-in (B11, Dec 2026).
+# Its own file, not an engine cache key: the cloud's shim keeps answering PlayerIndex from ESPN.
+try:
+    from nba_api.stats.endpoints import playerindex as _PI
+    pix = E.call(_PI.PlayerIndex, dict(season=season, league_id="00", historical_nullable="1"))
+    with gzip.open(os.path.join(out_dir, "player_index.json.gz"), "wt") as g:
+        g.write(pix.to_json(orient="split", index=False))
+    print(f"  player index: {len(pix)} players ({int((pix.get('STATS_TIMEFRAME') == 'Season').sum())} this season)")
+except Exception as e:  # noqa
+    print(f"  player index: failed ({repr(e)[:100]})")
 json.dump({"season": season, "through": through,
            "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
            "stale": sorted(stale & UNAVAILABLE),
            # the NBA game ids behind this season's defensive box scores (the cloud can't list them)
            "defbox_games": sorted({str(r["params"].get("game_id")) for r in seen.values() if r["name"] == "BoxScoreDefensiveV2"}),
+           # the NBA's game log above (B77): its key, games and last date per season type
+           "game_log": game_log,
            "tables": sorted(seen.values(), key=lambda r: (r["name"], json.dumps(r["params"], sort_keys=True), r["frame"]))},
           open(os.path.join(out_dir, "manifest.json"), "w"), indent=0)
 print(f"exported {n} tables (through {through}) to {out_dir}")

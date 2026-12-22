@@ -3,11 +3,11 @@
     python3 pipeline/dataroom/dictionary.py        writes public/dataroom/dictionary.json
 
 Each column: what it is, its unit, its source, the first season it has values, and its caveat.
-The six tables that were already in the connector (Basketball Coaching Savant's, College
-Basketball Savant's and College Basketball Coaching Savant's) keep their own dictionaries
+The six tables that were already in the connector (NBA Coaching Savant's, College
+NBA Savant's and CBB Coaching Savant's) keep their own dictionaries
 (bcs/data/dictionary.json, cbb/registry.json, cbcs/data/dictionary.json); api/_dataroom.js
-reads those where it serves them. Football Savant's per-game rates take their definitions
-from Football Savant's own metric registry (pipeline/football/metrics.py), so a column here
+reads those where it serves them. NFL Savant's per-game rates take their definitions
+from NFL Savant's own metric registry (pipeline/football/metrics.py), so a column here
 and a bar on the page are described by one sentence.
 """
 import os
@@ -20,9 +20,9 @@ OUT = os.path.join(ROOT, 'public', 'dataroom', 'dictionary.json.gz')
 NFLV = 'nflverse play-by-play (nflfastR model outputs for EPA, WP, CPOE, xpass)'
 PART = 'nflverse participation (NFL Next Gen Stats), 2016 on'
 FTNS = 'FTN charting via nflverse, 2022 on'
-NBA = 'NBA stats (stats.nba.com), as Basketball Savant reads it; ESPN for the season in progress'
+NBA = 'NBA stats (stats.nba.com), as NBA Savant reads it; ESPN for the season in progress'
 UFCS = 'UFCStats, as UFC Savant reads it'
-CFBS = 'College Football Savant (WCE) on ESPN play-by-play'
+CFBS = 'CFB Savant (WCE) on ESPN play-by-play'
 
 
 def C(what, unit='', source='', since=None, caveat=None):
@@ -42,10 +42,10 @@ def flag(what, source, since=None, caveat=None):
 NFL_PLAYS = {
     'game_id': C('nflverse game id: season_week_away_home', 'id', NFLV, 1999),
     'play_id': C('nflverse play id, unique within a game and in game order', 'id', NFLV, 1999),
-    'season_type': C('REG or POST. Football Savant\'s season numbers are regular season only', 'text', NFLV, 1999),
+    'season_type': C('REG or POST. NFL Savant\'s season numbers are regular season only', 'text', NFLV, 1999),
     'week': C('Week of the season (postseason weeks continue the count)', 'week', NFLV, 1999),
     'date': C('Game date', 'YYYY-MM-DD', NFLV, 1999),
-    'home': C('Home team', 'team', NFLV, 1999, 'Franchise codes as they are now (LA, LAC, LV), the way Football Savant writes them'),
+    'home': C('Home team', 'team', NFLV, 1999, 'Franchise codes as they are now (LA, LAC, LV), the way NFL Savant writes them'),
     'away': C('Away team', 'team', NFLV, 1999),
     'posteam': C('Team with the ball', 'team', NFLV, 1999),
     'defteam': C('Team on defense', 'team', NFLV, 1999),
@@ -63,7 +63,7 @@ NFL_PLAYS = {
                    'A scramble is play_type run with scramble = 1; a sack is play_type pass with sack = 1'),
     'yards_gained': C('Yards gained on the play', 'yards', NFLV, 1999),
     'epa': C('Expected points added', 'points', NFLV, 1999),
-    'qb_epa': C('EPA credited to the quarterback: as epa, except a completion fumbled away after the catch is not charged to him. Football Savant\'s EPA per dropback uses this', 'points', NFLV, 1999),
+    'qb_epa': C('EPA credited to the quarterback: as epa, except a completion fumbled away after the catch is not charged to him. NFL Savant\'s EPA per dropback uses this', 'points', NFLV, 1999),
     'wp': C('Offense\'s win probability before the play', 'probability (0-1)', NFLV, 1999),
     'wpa': C('Win probability added for the offense', 'probability (0-1)', NFLV, 1999),
     'success': flag('Successful play: EPA above zero', NFLV, 1999),
@@ -81,7 +81,7 @@ NFL_PLAYS = {
     'fumble_lost': flag('Fumble lost', NFLV, 1999),
     'kneel': flag('Quarterback kneel', NFLV, 1999),
     'spike': flag('Quarterback spike', NFLV, 1999),
-    'two_point': flag('Two-point try (not a play from scrimmage: Football Savant leaves these out of every rate)', NFLV, 1999),
+    'two_point': flag('Two-point try (not a play from scrimmage: NFL Savant leaves these out of every rate)', NFLV, 1999),
     'aborted': flag('Aborted snap (a fumbled snap logged as a carry; not a designed run)', NFLV, 1999),
     'passer_id': C('Passer (gsis id). On a scramble the quarterback is the rusher, not the passer', 'id', NFLV, 1999),
     'passer': C('Passer name', 'text', NFLV, 1999),
@@ -158,7 +158,7 @@ NFL_GAMES = {
     'surface': C('Playing surface', 'text', 'nflverse schedules', 1999), 'temp': C('Temperature (outdoor games)', 'degrees F', 'nflverse schedules', 1999),
     'wind': C('Wind (outdoor games)', 'mph', 'nflverse schedules', 1999), 'coach': C('Head coach', 'text', 'nflverse schedules', 1999),
     'qb_id': C('Starting quarterback (gsis id)', 'id', 'nflverse schedules', 1999), 'qb': C('Starting quarterback', 'text', 'nflverse schedules', 1999),
-    'plays': C('Offensive plays: passes, sacks, scrambles and runs; no kneels, spikes or two-point tries (Football Savant\'s team table)', 'count', 'WCE from nflverse play-by-play', 1999),
+    'plays': C('Offensive plays: passes, sacks, scrambles and runs; no kneels, spikes or two-point tries (NFL Savant\'s team table)', 'count', 'WCE from nflverse play-by-play', 1999),
     'epa': C('Total offensive EPA on those plays', 'points', 'WCE from nflverse play-by-play', 1999),
     'epa_play': C('Offensive EPA per play', 'points per play', 'WCE from nflverse play-by-play', 1999),
     'success_rate': C('Share of offensive plays with EPA above zero', 'rate (0-1)', 'WCE from nflverse play-by-play', 1999),
@@ -178,12 +178,12 @@ NFL_GAMES = {
 }
 
 NFL_PG_HEAD = {
-    'game_id': C('nflverse game id', 'id', 'nflverse schedules', 1999), 'season_type': C('REG: the weekly lines are regular season only', 'text', 'Football Savant', 1999),
-    'week': C('Week', 'week', 'Football Savant', 1999), 'date': C('Game date', 'YYYY-MM-DD', 'nflverse schedules', 1999),
-    'player_id': C('Player (gsis id)', 'id', 'nflverse', 1999), 'player': C('Player', 'text', 'Football Savant', 1999),
-    'position': C('Football Savant position (QB, RB, WR, TE, OT, OG, OC, ED, DI, LB, CB, S, K, P)', 'text', 'Football Savant', 1999),
-    'team': C('His team that week', 'team', 'Football Savant', 1999), 'opponent': C('Opponent', 'team', 'Football Savant', 1999),
-    'home': flag('Home game', 'Football Savant', 1999),
+    'game_id': C('nflverse game id', 'id', 'nflverse schedules', 1999), 'season_type': C('REG: the weekly lines are regular season only', 'text', 'NFL Savant', 1999),
+    'week': C('Week', 'week', 'NFL Savant', 1999), 'date': C('Game date', 'YYYY-MM-DD', 'nflverse schedules', 1999),
+    'player_id': C('Player (gsis id)', 'id', 'nflverse', 1999), 'player': C('Player', 'text', 'NFL Savant', 1999),
+    'position': C('NFL Savant position (QB, RB, WR, TE, OT, OG, OC, ED, DI, LB, CB, S, K, P)', 'text', 'NFL Savant', 1999),
+    'team': C('His team that week', 'team', 'NFL Savant', 1999), 'opponent': C('Opponent', 'team', 'NFL Savant', 1999),
+    'home': flag('Home game', 'NFL Savant', 1999),
 }
 NFL_BOX = {
     'completions': 'Completions', 'attempts': 'Pass attempts', 'passing_yards': 'Passing yards', 'passing_tds': 'Passing touchdowns',
@@ -213,10 +213,10 @@ def nfl_player_games():
         cav = 'One game\'s value of the season stat, worked out by the same function the season card uses (pipeline/football/weekly.py)'
         if e.get('f'):
             cav += f". Formula: {e['f']}"
-        cols[m['key']] = C(what, units.get(m['unit'], m['unit']), 'Football Savant (WCE)', m.get('since', 1999), cav)
+        cols[m['key']] = C(what, units.get(m['unit'], m['unit']), 'NFL Savant (WCE)', m.get('since', 1999), cav)
     denoms = dict(M.DENOMS, td3='third-down dropbacks')   # td3 is written by build.py but not in DENOMS
     for k, v in denoms.items():
-        cols['n_' + k] = C(f'Sample behind the rates: {v} in the game', 'count', 'Football Savant (WCE)', 1999,
+        cols['n_' + k] = C(f'Sample behind the rates: {v} in the game', 'count', 'NFL Savant (WCE)', 1999,
                            'Written only where the season card writes it (dropbacks only on a line with a pass attempt)')
     return cols
 
@@ -233,6 +233,8 @@ NBA_PG = {
         'ftm': 'Free throws made', 'fta': 'Free throw attempts', 'oreb': 'Offensive rebounds', 'dreb': 'Defensive rebounds', 'reb': 'Rebounds',
         'ast': 'Assists', 'tov': 'Turnovers', 'stl': 'Steals', 'blk': 'Blocks', 'blka': 'His shots blocked', 'pf': 'Personal fouls',
         'pfd': 'Fouls drawn', 'dd2': 'Double-double (1 or 0)', 'td3': 'Triple-double (1 or 0)'}.items()},
+    'blka': C('His shots blocked', 'count', NBA, '1996-97', 'In the season in progress, counted from ESPN\'s play-by-play: his missed shots with a blocker from the other team on the play'),
+    'pfd': C('Fouls drawn', 'count', NBA, '1996-97', 'Null in the season in progress: ESPN\'s feed names only the player who fouled. The NBA\'s count comes in when the season is rebuilt from its box scores'),
     'plus_minus': C('Plus-minus: the score margin while he was on the floor (the on-court net this table holds)', 'points', NBA, '1996-97'),
     'ts': C('True shooting: pts / (2 x (fga + 0.44 x fta))', 'rate (0-1)', 'WCE from the box score', '1996-97'),
     'usg': C('Usage: 100 x (fga + 0.44 fta + tov) x (team minutes / 5) / (min x (team fga + 0.44 team fta + team tov))', 'percent', 'WCE from the box score', '1996-97',
@@ -250,12 +252,19 @@ NBA_SHOTS = {
     'made': flag('Made', NBA, '1996-97'), 'value': C('2 or 3', 'points', NBA, '1996-97'),
     'action': C('NBA shot description, e.g. Driving Layup Shot, Pullup Jump shot', 'text', NBA, '1996-97'),
     'zone': C('Restricted Area, In The Paint (Non-RA), Mid-Range, Left Corner 3, Right Corner 3, Above the Break 3, Backcourt', 'text', NBA, '1996-97'),
-    'area': C('Side of the floor', 'text', NBA, '1996-97', 'Null in the season in progress: the ESPN feed it is built from has no such field'),
-    'range': C('Distance band', 'text', NBA, '1996-97', 'Null in the season in progress (as area)'),
+    'area': C('Side of the floor', 'text', NBA, '1996-97', 'In the season in progress, placed from ESPN\'s whole-foot x, y by the NBA\'s own regions '
+              '(pipeline/basketball/shot_areas.py): placed that way, 2025-26\'s shots agree with the NBA\'s label 98.8% of the time'),
+    'range': C('Distance band', 'text', NBA, '1996-97', 'In the season in progress, from the zone and x, y (shot_areas.py): 99.1% agreement on 2025-26 placed that way'),
     'distance': C('Shot distance', 'feet', NBA, '1996-97'),
     'x': C('Court x: tenths of a foot from the hoop, sideline to sideline (the NBA\'s LOC_X)', 'tenths of a foot', NBA, '1996-97'),
     'y': C('Court y: tenths of a foot from the hoop toward half court (LOC_Y)', 'tenths of a foot', NBA, '1996-97'),
-    'assisted': flag('Assisted (made shots only)', 'not built yet', None, 'Not in this build: the NBA\'s shot chart does not carry the assist, and joining the play-by-play is on the review list. Always null'),
+    # Which seasons hold it (bug squash reply 10, Dec 2026): the season in progress, from ESPN. A finished season gets it
+    # only when it is rebuilt with nba_assisted.py on the Mac, a step of its own; say so here when that is done.
+    'assisted': flag('Assisted: 1 when a teammate is credited with the assist on this made shot, 0 when not; null for a missed shot',
+                     'ESPN\'s own record of the assist in the season in progress; for a finished season, ESPN play-by-play matched to the NBA\'s made shots by date, team, period and second (pipeline/dataroom/nba_assisted.py)', '2026-27',
+                     'Filled from 2026-27 (the season in progress) on. 2003-04 to 2025-26 are null until each is rebuilt with the play-by-play join, which has not been published yet (Dec 2026); '
+                     'before 2003-04 there is none (ESPN\'s 2002-03 play-by-play misses much of January and February 2003, so only 80% of that season\'s made shots match). '
+                     'The join, measured against the NBA\'s box score when it was built: 2025-26, the flags equal its assists in 98.5% of team-games (within one in 99.8%), -0.05% over the season; 2004-05, 96.0% (98.0%), -0.9%'),
 }
 
 # ---------------------------------------------------------------- CFB
@@ -268,7 +277,7 @@ CFB_PLAYS = {
     'defense_id': C('Defense (ESPN team id)', 'id', CFBS, 2014), 'defense': C('Defense', 'team', CFBS, 2014),
     'home': flag('Offense is the home team', CFBS, 2014), 'down': C('Down', 'down', CFBS, 2014), 'distance': C('Yards to go', 'yards', CFBS, 2014),
     'yardline_100': C('Yards from the opponent\'s end zone', 'yards', CFBS, 2014), 'score_diff': C('Offense\'s lead before the play', 'points', CFBS, 2014),
-    'play_type': C('rush, pass, punt, fg, kickoff, penalty, ... (College Football Savant\'s own category)', 'text', CFBS, 2014),
+    'play_type': C('rush, pass, punt, fg, kickoff, penalty, ... (CFB Savant\'s own category)', 'text', CFBS, 2014),
     'espn_type': C('ESPN\'s play type', 'text', 'ESPN', 2014), 'yards': C('Yards gained', 'yards', CFBS, 2014),
     'ep': C('Expected points before the play (WCE model)', 'points', CFBS, 2014), 'epa': C('Expected points added (WCE model)', 'points', CFBS, 2014),
     'wp': C('Offense\'s win probability before the play (WCE model)', 'probability (0-1)', CFBS, 2014), 'wpa': C('Win probability added', 'probability (0-1)', CFBS, 2014),
@@ -290,7 +299,7 @@ CFB_PLAYS = {
     'receiver_id': C('Targeted receiver', 'id', CFBS, 2014), 'receiver': C('Targeted receiver', 'text', CFBS, 2014),
     'sack_by_id': C('Sacker', 'id', CFBS, 2014), 'int_by_id': C('Interceptor', 'id', CFBS, 2014), 'pbu_by_id': C('Pass breakup by', 'id', CFBS, 2014),
     'ff_by_id': C('Forced fumble by', 'id', CFBS, 2014), 'tackler1_id': C('First tackler named', 'id', CFBS, 2014), 'tackler2_id': C('Second tackler named', 'id', CFBS, 2014),
-    'charted': flag('Read by the charting layer (College Football Savant 1.1). The columns below are filled only where this is 1', CFBS, '2025 week 9'),
+    'charted': flag('Read by the charting layer (CFB Savant 1.1). The columns below are filled only where this is 1', CFBS, '2025 week 9'),
     'shotgun': flag('Formation: shotgun (0 = under center)', CFBS, '2025 week 9'), 'no_huddle': flag('Tempo: no huddle', CFBS, '2025 week 9'),
     'depth': C('Pass depth as charted: behind, short, deep', 'text', CFBS, '2025 week 9'), 'direction': C('Pass direction: left, middle, right', 'text', CFBS, '2025 week 9'),
     'run_direction': C('Run direction: left, middle, right', 'text', CFBS, '2025 week 9'),
@@ -312,8 +321,8 @@ CFB_GAMES = {
     'points': C('Points', 'points', CFBS, 2014), 'opp_points': C('Points allowed', 'points', CFBS, 2014), 'result': C('W, L or T', 'text', CFBS, 2014),
     'margin': C('Points minus points allowed', 'points', CFBS, 2014),
     'spread': C('Closing spread from this team\'s side, positive when favored', 'points', 'the market (ESPN / CFBD lines)', 2014, 'Missing for some FCS opponents'),
-    'pregame_wp': C('College Football Savant\'s pre-game win probability for this team (the game file\'s)', 'probability (0-1)', CFBS, 2014),
-    'rating': C('This team\'s College Football Savant rating for the season, as its team page shows it (points per game vs an average FBS team; the season in progress: as of the latest build)', 'points', CFBS, 2014),
+    'pregame_wp': C('CFB Savant\'s pre-game win probability for this team (the game file\'s)', 'probability (0-1)', CFBS, 2014),
+    'rating': C('This team\'s CFB Savant rating for the season, as its team page shows it (points per game vs an average FBS team; the season in progress: as of the latest build)', 'points', CFBS, 2014),
     'off_rating': C('Offensive part of rating', 'points', CFBS, 2014), 'def_rating': C('Defensive part of rating (higher is better)', 'points', CFBS, 2014),
     'st_rating': C('Special teams part of rating', 'points', CFBS, 2014), 'opp_rating': C('Opponent\'s season rating', 'points', CFBS, 2014,
                    'Null for an FCS opponent (not rated)'),
@@ -346,7 +355,7 @@ def ufc_stats(scope):
 
 
 UFC_FIGHTS = {
-    'fight_id': C('UFCStats fight id', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),
+    'fight_id': C('UFCStats fight id, or espn:<id> for a fight from ESPN (see source)', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),
     'division': C('Weight class', 'text', UFCS, 1994), 'title': flag('Title fight', UFCS, 1994),
     'fighter_id': C('This row\'s fighter (the id ufc_get_fighter_profile takes)', 'id', UFCS, 1994), 'fighter': C('Fighter', 'text', UFCS, 1994),
     'opponent_id': C('Opponent', 'id', UFCS, 1994), 'opponent': C('Opponent', 'text', UFCS, 1994),
@@ -359,6 +368,10 @@ UFC_FIGHTS = {
     'bonus': C('Bonuses (comma list: fight, perf, sub, ko)', 'text', UFCS, 1994), 'stats': flag('UFCStats has fight statistics for this fight', UFCS, 1994),
     'elo': C('This fighter\'s UFC Savant Elo going into the fight', 'rating', 'UFC Savant', 1994), 'opp_elo': C('Opponent\'s Elo going in', 'rating', 'UFC Savant', 1994),
     **ufc_stats('the fight'),
+    'source': C('Where this fight\'s numbers come from: "ufcstats", or "espn" for a card ufcstats.com would not give us '
+                '(Dec 2026 on). A fight from ESPN has the same official totals; its detail is the finish without position '
+                '(no judges\' scorecards), and its bonus is not tracked. Its round-by-round rows are filled in separately, only '
+                'when they add up to these totals; a fight with no rows in ufc.rounds is not tracked there', 'text', 'UFC Savant', 1994),
 }
 UFC_ROUNDS = {
     'fight_id': C('UFCStats fight id', 'id', UFCS, 1994), 'date': C('Event date', 'YYYY-MM-DD', UFCS, 1994), 'event': C('Event', 'text', UFCS, 1994),
@@ -368,31 +381,68 @@ UFC_ROUNDS = {
     'final_round': flag('The fight ended in this round', UFCS, 1994), **ufc_stats('the round'),
 }
 
+TRK = 'NBA.com player tracking and hustle (stats.nba.com), saved one game day at a time by WCE on Adam\'s Mac (pipeline/basketball/tracking_games.py)'
+_tk = lambda what, unit='count', caveat=None: C(what, unit, TRK, '2026-27', caveat)
+NBA_TRACKING = {
+    'game_id': C('Game id, as in player_games for the season', 'id', NBA, '2026-27'), 'date': C('Game date', 'YYYY-MM-DD', NBA, '2026-27'),
+    'player_id': C('NBA person id', 'id', NBA, '2026-27'), 'player': C('Player', 'text', NBA, '2026-27'),
+    'team': C('His team', 'team', NBA, '2026-27'), 'opponent': C('Opponent', 'team', NBA, '2026-27'),
+    'drives': _tk('Drives: touches that start 20+ feet out and are dribbled inside 10 feet'), 'drive_fgm': _tk('Field goals made on drives'),
+    'drive_fga': _tk('Field goal attempts on drives'), 'drive_ftm': _tk('Free throws made on drives'), 'drive_fta': _tk('Free throw attempts on drives'),
+    'drive_pts': _tk('Points on drives'), 'drive_passes': _tk('Passes out of drives'), 'drive_ast': _tk('Assists out of drives'),
+    'drive_tov': _tk('Turnovers on drives'), 'drive_pf': _tk('Fouls drawn on drives'),
+    'passes': _tk('Passes made'), 'passes_recv': _tk('Passes received'), 'pot_ast': _tk('Potential assists'), 'ast_pts': _tk('Points created by his assists'),
+    'sec_ast': _tk('Secondary assists'), 'ft_ast': _tk('Free-throw assists'),
+    'touches': _tk('Touches'), 'fc_touches': _tk('Front-court touches'), 'poss_min': _tk('Time of possession', 'minutes', 'NBA.com rounds it to 0.1 a game'),
+    'dribbles': _tk('Dribbles: NBA.com\'s dribbles per touch x touches', 'count (estimate)', 'the average comes to two decimals, so this is to about 0.1'),
+    'touch_sec': _tk('Seconds holding the ball: NBA.com\'s seconds per touch x touches', 'seconds (estimate)', 'the average comes to two decimals'),
+    'elbow_touches': _tk('Elbow touches'), 'post_touches': _tk('Post touches'), 'paint_touches': _tk('Paint touches'),
+    'elbow_pts': _tk('Points on elbow touches'), 'post_pts': _tk('Points on post touches'), 'paint_pts': _tk('Points on paint touches'),
+    'post_fgm': _tk('Field goals made on post touches'), 'post_fga': _tk('Field goal attempts on post touches'),
+    'paint_fgm': _tk('Field goals made on paint touches'), 'paint_fga': _tk('Field goal attempts on paint touches'),
+    'cs_fgm': _tk('Catch-and-shoot field goals made'), 'cs_fga': _tk('Catch-and-shoot attempts'), 'cs_fg3m': _tk('Catch-and-shoot threes made'),
+    'cs_fg3a': _tk('Catch-and-shoot three attempts'), 'cs_pts': _tk('Catch-and-shoot points'),
+    'pu_fgm': _tk('Pull-up field goals made'), 'pu_fga': _tk('Pull-up attempts'), 'pu_fg3m': _tk('Pull-up threes made'),
+    'pu_fg3a': _tk('Pull-up three attempts'), 'pu_pts': _tk('Pull-up points'),
+    'rim_dfgm': _tk('Opponent makes at the rim (within 6 feet) with him defending'), 'rim_dfga': _tk('Opponent attempts at the rim with him defending'),
+    'oreb_ch': _tk('Offensive rebound chances (within 3.5 feet)'), 'dreb_ch': _tk('Defensive rebound chances'), 'reb_ch': _tk('Rebound chances'),
+    'oreb_contest': _tk('Contested offensive rebounds'), 'dreb_contest': _tk('Contested defensive rebounds'), 'reb_ch_defer': _tk('Rebound chances deferred to a teammate'),
+    'feet': _tk('Distance covered', 'feet'), 'miles_off': _tk('Distance on offense', 'miles', 'rounded to 0.1 a game by NBA.com'),
+    'miles_def': _tk('Distance on defense', 'miles', 'rounded to 0.1 a game by NBA.com'),
+    'speed': _tk('Average speed', 'mph'), 'speed_off': _tk('Average speed on offense', 'mph'), 'speed_def': _tk('Average speed on defense', 'mph'),
+    'contests': _tk('Shots contested'), 'contests_2': _tk('Twos contested'), 'contests_3': _tk('Threes contested'), 'deflections': _tk('Deflections'),
+    'charges': _tk('Charges drawn'), 'screen_ast': _tk('Screen assists'), 'screen_ast_pts': _tk('Points from his screen assists'),
+    'loose_balls': _tk('Loose balls recovered'), 'loose_balls_off': _tk('Loose balls recovered on offense'), 'loose_balls_def': _tk('Loose balls recovered on defense'),
+    'box_outs': _tk('Box-outs'), 'box_outs_off': _tk('Offensive box-outs'), 'box_outs_def': _tk('Defensive box-outs'),
+}
+
 TABLES = {
     'nfl': {
-        'plays': {'row': 'play', 'first': '1999', 'columns': NFL_PLAYS, 'page': '/football-savant.html', 'hosting': 'release',
-                  'note': 'Every snap, kick and penalty with a play type, 1999 on, regular season and postseason (season_type). Participation fields from 2016 (not the season in progress: it posts after the season), FTN charting from 2022. Football Savant\'s season numbers are regular season, two-point tries out.'},
-        'player_games': {'row': 'player-game', 'first': '1999', 'columns': None, 'page': '/football-savant.html', 'hosting': 'release',
-                         'note': 'Every regular-season game line on Football Savant: the box line (nflverse weekly stats) and one game\'s value of every Savant rate the weekly files hold, with the samples behind them (n_ columns). A season only has the columns it tracked.'},
-        'games': {'row': 'team-game', 'first': '1999', 'columns': NFL_GAMES, 'page': '/football-savant.html', 'hosting': 'public',
-                  'note': 'Both sides of every game, regular season and postseason: result, closing line, rest, weather, and EPA and success each way computed the way Football Savant\'s team table is.'},
+        'plays': {'row': 'play', 'first': '1999', 'columns': NFL_PLAYS, 'page': '/nfl-savant', 'hosting': 'release',
+                  'note': 'Every snap, kick and penalty with a play type, 1999 on, regular season and postseason (season_type). Participation fields from 2016 (not the season in progress: it posts after the season), FTN charting from 2022. NFL Savant\'s season numbers are regular season, two-point tries out.'},
+        'player_games': {'row': 'player-game', 'first': '1999', 'columns': None, 'page': '/nfl-savant', 'hosting': 'release',
+                         'note': 'Every regular-season game line on NFL Savant: the box line (nflverse weekly stats) and one game\'s value of every Savant rate the weekly files hold, with the samples behind them (n_ columns). A season only has the columns it tracked.'},
+        'games': {'row': 'team-game', 'first': '1999', 'columns': NFL_GAMES, 'page': '/nfl-savant', 'hosting': 'public',
+                  'note': 'Both sides of every game, regular season and postseason: result, closing line, rest, weather, and EPA and success each way computed the way NFL Savant\'s team table is.'},
     },
     'nba': {
-        'player_games': {'row': 'player-game', 'first': '1996-97', 'columns': NBA_PG, 'page': '/basketball-savant.html', 'hosting': 'release',
+        'player_games': {'row': 'player-game', 'first': '1996-97', 'columns': NBA_PG, 'page': '/nba-savant', 'hosting': 'release',
                          'note': 'Every regular-season player-game from the NBA\'s game logs, 1996-97 on (the first season the NBA\'s logs and shot charts cover), the season in progress from the ESPN feed the cloud refresh reads. Possessions and usage are box-score estimates.'},
-        'shots': {'row': 'shot', 'first': '1996-97', 'columns': NBA_SHOTS, 'page': '/basketball-savant.html', 'hosting': 'release',
-                  'note': 'Every regular-season field-goal attempt with its location, zone, distance and type, from the NBA\'s shot charts (the ones Basketball Savant\'s heat maps are drawn from).'},
+        'shots': {'row': 'shot', 'first': '1996-97', 'columns': NBA_SHOTS, 'page': '/nba-savant', 'hosting': 'release',
+                  'note': 'Every regular-season field-goal attempt with its location, zone, distance and type, from the NBA\'s shot charts (the ones NBA Savant\'s heat maps are drawn from).'},
+        'tracking_games': {'row': 'player-game', 'first': '2026-27', 'columns': NBA_TRACKING, 'page': '/nba-savant', 'hosting': 'release',
+                           'note': 'NBA.com camera tracking and hustle, game by game: drives, touches, passing, catch-and-shoot and pull-ups, rim defense, rebound chances, distance and speed, contests, deflections, screen assists, loose balls and box-outs. NBA.com publishes these only as season or date-range totals; WCE asks for one day at a time and keeps each day, from 2026-27. Every season is checked against NBA.com\'s own season totals before it is published (the checked field). A player-game with no row had no tracking saved; it is never a zero.'},
     },
     'cfb': {
-        'plays': {'row': 'play', 'first': '2014', 'columns': CFB_PLAYS, 'page': '/college-football-savant.html', 'hosting': 'release',
-                  'note': 'Every play of every counted game (FBS vs FBS, final, 80+ scrimmage plays), with College Football Savant\'s own flags: sum scrimmage = 1 and garbage = 0 rows to get a page number. The charted columns start 2025 week 9.'},
-        'games': {'row': 'team-game', 'first': '2014', 'columns': CFB_GAMES, 'page': '/college-football-savant.html', 'hosting': 'public',
+        'plays': {'row': 'play', 'first': '2014', 'columns': CFB_PLAYS, 'page': '/cfb-savant', 'hosting': 'release',
+                  'note': 'Every play of every counted game (FBS vs FBS, final, 80+ scrimmage plays), with CFB Savant\'s own flags: sum scrimmage = 1 and garbage = 0 rows to get a page number. The charted columns start 2025 week 9.'},
+        'games': {'row': 'team-game', 'first': '2014', 'columns': CFB_GAMES, 'page': '/cfb-savant', 'hosting': 'public',
                   'note': 'Both sides of every game with an FBS team: result, the line, the page\'s pre-game win probability and season ratings, and EPA, success and explosive rate each way (garbage time in, as the game file).'},
     },
     'ufc': {
-        'fights': {'row': 'fighter-fight', 'first': '1994', 'columns': UFC_FIGHTS, 'page': '/ufc-savant.html', 'hosting': 'public',
+        'fights': {'row': 'fighter-fight', 'first': '1994', 'columns': UFC_FIGHTS, 'page': '/ufc-savant', 'hosting': 'public',
                    'note': 'Every UFC fight from both corners (two rows a fight), by calendar year. Opponent columns sit beside each fighter\'s own, so absorbed strikes need no join.'},
-        'rounds': {'row': 'fighter-round', 'first': '1994', 'columns': UFC_ROUNDS, 'page': '/ufc-savant.html', 'hosting': 'public',
+        'rounds': {'row': 'fighter-round', 'first': '1994', 'columns': UFC_ROUNDS, 'page': '/ufc-savant', 'hosting': 'public',
                    'note': 'Round by round, where UFCStats has round numbers.'},
     },
 }

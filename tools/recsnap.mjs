@@ -40,7 +40,7 @@ function compare(fa, fb) {
   const diffs = [];
   const eq = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   const cmpMap = (name, a, b) => {
-    for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) if (!eq(a[k], b[k])) diffs.push(`${name} ${k}: ${JSON.stringify(a[k]).slice(0, 160)} -> ${JSON.stringify(b[k]).slice(0, 160)}`);
+    for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) if (!eq(a[k], b[k])) diffs.push(`${name} ${k}: ${String(JSON.stringify(a[k])).slice(0, 160)} -> ${String(JSON.stringify(b[k])).slice(0, 160)}`);
   };
   cmpMap('record', A.records, B.records); cmpMap('count', A.counts, B.counts); cmpMap('history', A.history, B.history);
   cmpMap('ko hole', A.ko.holes, B.ko.holes); cmpMap('ko count', A.ko.counts, B.ko.counts); cmpMap('ko world', A.ko.worlds, B.ko.worlds); cmpMap('ko wcount', A.ko.wcounts, B.ko.wcounts);

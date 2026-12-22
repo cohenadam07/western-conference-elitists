@@ -11,7 +11,7 @@
           SavantValue.team(players, results, model, posOf, n) -> [[...5 rows], ...]       */
 (function (root) {
   'use strict';
-  var POSITIONS = ['Guard', 'Wing', 'Big'];
+  var POSITIONS = ['Guard', 'Wing', 'Forward', 'Center'];
   var SETTLE_SRC = ['ts', 'usg', 'ast', 'tov75', 'oreb', 'dreb', 'stl', 'blk', 'tp3r', 'ftr'];
 
   function cell(p, k) { var m = p.m && p.m[k]; return (m && m.season) || null; }
@@ -139,11 +139,11 @@
     return out;
   }
 
-  /* The All-Savant teams: 2 guards, 2 wings, 1 big each, best value first, qualified only.
+  /* The All-Savant teams: 2 guards, a wing, a forward and a center each, best value first, qualified only.
      A player goes on one team only. */
   function team(players, results, model, posOf, n) {
     posOf = posOf || function (p) { return p.pos; };
-    var shape = model.shape || [['Guard', 2], ['Wing', 2], ['Big', 1]];
+    var shape = model.shape || [['Guard', 2], ['Wing', 1], ['Forward', 1], ['Center', 1]];
     var ranked = {};
     POSITIONS.forEach(function (pos) {
       ranked[pos] = (players || []).filter(function (p) {
@@ -177,9 +177,9 @@
        2023-24 on       positionless: the five highest values, then the next five.
      Qualified players only, as before; missed games cost value, as before.
      Returns [[{ p, v, pos, slot, rank, el, sh, listed }] x n]; slot is 'G' | 'F' | 'C', or null
-     when positionless; pos stays the Guard/Wing/Big that his value is measured against. */
+     when positionless; pos stays the Guard/Wing/Forward/Center that his value is measured against. */
   var SLOTS = [['G', 2], ['F', 2], ['C', 1]];
-  var LABEL_SLOT = { Guard: 'G', Wing: 'F', Big: 'C' };   // only for a player the file lacks
+  var LABEL_SLOT = { Guard: 'G', Wing: 'F', Forward: 'F', Center: 'C', Big: 'C' };   // only for a player the file lacks
   function positionless(season, slots) {
     return String(season) >= ((slots && slots.positionless_from) || '2023-24');
   }

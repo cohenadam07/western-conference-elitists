@@ -1,0 +1,1224 @@
+{
+ "what": "ESPN 2026-27: the 37 games whose Mac and cloud copies differed on Dec 3 2026, and which copy ESPN's version of that day matched",
+ "espn_today_fetched": "2026-12-03T18:01:45Z..18:01:47Z, every request HTTP 200",
+ "fingerprint": "copies.fingerprint: sha256 (first 16 hex) of canonical JSON of each part normalize.py reads (header, box, box_teams, plays, info, line), and of those part hashes together (fp). Odds, news, win probability and the like are left out.",
+ "groups": {
+  "A": "the cloud matches ESPN that day, the Mac's copy is stale (26)",
+  "B": "the Mac matches ESPN that day, the cloud's copy is stale (5)",
+  "C": "neither matches (6)"
+ },
+ "cloud": "The cloud's copies cannot be downloaded (actions/cache, private), so no cloud fingerprint. Which copy matched was settled by rebuilding with ESPN's version of that day swapped in and comparing with what the cloud published (box lines, possessions, flags), and by the cloud's own publication history.",
+ "raw": "No raw ESPN data in the repo. The two machines' copies are on the Mac (~/Basketball-Savant/espn-cache/cbb/2026-27/raw) and in the cloud cache; ESPN's version of Dec 3 for these 37 games is kept privately on the Mac in ~/Basketball-Savant/espn-cache/cbb-refetch-20261203/step5-espn-today/.",
+ "games": [
+  {
+   "gid": "401906775",
+   "date": "2026-12-01",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "3730128f5cc14df1",
+    "sections": {
+     "header": "0d8787b98dd0d5d0",
+     "box": "23d484eaa7b4470f",
+     "box_teams": "568c1c219b0ba649",
+     "plays": "e6c37ea7aa812fa5",
+     "info": "e607abeffec785de",
+     "line": "5d9f1510726c7ff9"
+    },
+    "file_mtime_utc": "2026-12-02T10:07:07+00:00"
+   },
+   "espn_today": {
+    "fp": "a3cd36b849d35b8e",
+    "sections": {
+     "header": "0d8787b98dd0d5d0",
+     "box": "d5f0a91609fff839",
+     "box_teams": "cda78680194c75b3",
+     "plays": "e6c37ea7aa812fa5",
+     "info": "e607abeffec785de",
+     "line": "5d9f1510726c7ff9"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401909567",
+   "date": "2026-11-21",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "95c69cfc58905c62",
+    "sections": {
+     "header": "337376e71af263d9",
+     "box": "033545a874857311",
+     "box_teams": "2789274c0f508f04",
+     "plays": "a0478a9f1dedfb4f",
+     "info": "f5cb669f1799696e",
+     "line": "64b4bc029a69d22b"
+    },
+    "file_mtime_utc": "2026-11-22T19:01:32+00:00"
+   },
+   "espn_today": {
+    "fp": "a366d78283b7c8fd",
+    "sections": {
+     "header": "337376e71af263d9",
+     "box": "8b7315e7895d9d71",
+     "box_teams": "2789274c0f508f04",
+     "plays": "a0478a9f1dedfb4f",
+     "info": "d19cd93cb2877653",
+     "line": "64b4bc029a69d22b"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "info"
+   ]
+  },
+  {
+   "gid": "401909741",
+   "date": "2026-11-13",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "bb3e9c0be8918ea7",
+    "sections": {
+     "header": "22203fbb5ad13279",
+     "box": "1fa0b52662378bea",
+     "box_teams": "5e9df6c95a17a380",
+     "plays": "5c90fadaa3055f35",
+     "info": "c2537a67f691d669",
+     "line": "3b4930adf8e48b88"
+    },
+    "file_mtime_utc": "2026-11-14T14:40:07+00:00"
+   },
+   "espn_today": {
+    "fp": "0249ccee0bb5ba0a",
+    "sections": {
+     "header": "22203fbb5ad13279",
+     "box": "8e960636fcca502b",
+     "box_teams": "febd6996cadf5ed8",
+     "plays": "5c90fadaa3055f35",
+     "info": "c2537a67f691d669",
+     "line": "3b4930adf8e48b88"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401911021",
+   "date": "2026-11-19",
+   "group": "B",
+   "espn_today_matches": "mac",
+   "mac": {
+    "fp": "69e63e371b4a6e1f",
+    "sections": {
+     "header": "4d48407cd21d546c",
+     "box": "15f91d5a84ff95d9",
+     "box_teams": "cc23f81595812c20",
+     "plays": "993b096df656eba8",
+     "info": "25ca314ebf855ace",
+     "line": "62b9f81e30363de3"
+    },
+    "file_mtime_utc": "2026-12-03T04:57:26+00:00"
+   },
+   "espn_today": {
+    "fp": "69e63e371b4a6e1f",
+    "sections": {
+     "header": "4d48407cd21d546c",
+     "box": "15f91d5a84ff95d9",
+     "box_teams": "cc23f81595812c20",
+     "plays": "993b096df656eba8",
+     "info": "25ca314ebf855ace",
+     "line": "62b9f81e30363de3"
+    }
+   },
+   "mac_vs_espn_today_differs_in": []
+  },
+  {
+   "gid": "401911197",
+   "date": "2026-11-13",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "da90130aae91c781",
+    "sections": {
+     "header": "6620036420704d45",
+     "box": "b24a4a3a6d7b438a",
+     "box_teams": "2524b6cca80f10d5",
+     "plays": "123d8bb01c7cc6d9",
+     "info": "7d6d2d89cce21fec",
+     "line": "5eef46ddfc215a12"
+    },
+    "file_mtime_utc": "2026-11-14T14:40:07+00:00"
+   },
+   "espn_today": {
+    "fp": "0b466984b66653cf",
+    "sections": {
+     "header": "6620036420704d45",
+     "box": "8f17661bc13eef28",
+     "box_teams": "14b7de60191a0634",
+     "plays": "123d8bb01c7cc6d9",
+     "info": "7d6d2d89cce21fec",
+     "line": "5eef46ddfc215a12"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401911460",
+   "date": "2026-12-02",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "c72be45ebf153a3b",
+    "sections": {
+     "header": "8b9d8c73fac646cd",
+     "box": "fac8b3bcf0437dd8",
+     "box_teams": "e7c6ea8050cff29a",
+     "plays": "4823e8c06c343b28",
+     "info": "455cf0d8b138eda9",
+     "line": "1a4f497a9761a229"
+    },
+    "file_mtime_utc": "2026-12-03T04:56:48+00:00"
+   },
+   "espn_today": {
+    "fp": "fe4c6bb881311c6e",
+    "sections": {
+     "header": "8b9d8c73fac646cd",
+     "box": "dd99e5f39c428f52",
+     "box_teams": "e7c6ea8050cff29a",
+     "plays": "4823e8c06c343b28",
+     "info": "455cf0d8b138eda9",
+     "line": "1a4f497a9761a229"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box"
+   ]
+  },
+  {
+   "gid": "401911469",
+   "date": "2026-11-02",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "f9b6319bd89e80b7",
+    "sections": {
+     "header": "cb2f89efb23737af",
+     "box": "ebecca4f5c692992",
+     "box_teams": "6617208cd416aa1f",
+     "plays": "c0fa797a86a10db3",
+     "info": "fb9b5c82fd67080b",
+     "line": "cd40744706045e56"
+    },
+    "file_mtime_utc": "2026-11-02T22:07:34+00:00"
+   },
+   "espn_today": {
+    "fp": "840d5224fc8be0e2",
+    "sections": {
+     "header": "cb2f89efb23737af",
+     "box": "070b53f88b7b8d20",
+     "box_teams": "6617208cd416aa1f",
+     "plays": "c0fa797a86a10db3",
+     "info": "834443b4cb4b6d70",
+     "line": "cd40744706045e56"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "info"
+   ]
+  },
+  {
+   "gid": "401911707",
+   "date": "2026-11-02",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "be4e69dcb47e82dc",
+    "sections": {
+     "header": "a5d9ff63a950bdcf",
+     "box": "75321e59cdf56b8d",
+     "box_teams": "61ad742965b0e6b9",
+     "plays": "2bec1847a643c594",
+     "info": "ae9daaac6dacfad1",
+     "line": "dd922f5695b1623f"
+    },
+    "file_mtime_utc": "2026-11-02T19:11:29+00:00"
+   },
+   "espn_today": {
+    "fp": "bf27badcef18b943",
+    "sections": {
+     "header": "a5d9ff63a950bdcf",
+     "box": "afef55d22fb6424c",
+     "box_teams": "61ad742965b0e6b9",
+     "plays": "2bec1847a643c594",
+     "info": "f64e59e8abda6c07",
+     "line": "dd922f5695b1623f"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "info"
+   ]
+  },
+  {
+   "gid": "401916318",
+   "date": "2026-11-19",
+   "group": "B",
+   "espn_today_matches": "mac",
+   "mac": {
+    "fp": "3bbaae9c38603ea5",
+    "sections": {
+     "header": "af6a645c3c4ddbde",
+     "box": "4609eb10e539f47d",
+     "box_teams": "d3dbdffa43c6bfe5",
+     "plays": "2fd812c2dfcba5a1",
+     "info": "9d8237b64a4904d6",
+     "line": "76cf10dc8bc95681"
+    },
+    "file_mtime_utc": "2026-12-03T04:57:26+00:00"
+   },
+   "espn_today": {
+    "fp": "3bbaae9c38603ea5",
+    "sections": {
+     "header": "af6a645c3c4ddbde",
+     "box": "4609eb10e539f47d",
+     "box_teams": "d3dbdffa43c6bfe5",
+     "plays": "2fd812c2dfcba5a1",
+     "info": "9d8237b64a4904d6",
+     "line": "76cf10dc8bc95681"
+    }
+   },
+   "mac_vs_espn_today_differs_in": []
+  },
+  {
+   "gid": "401917542",
+   "date": "2026-11-22",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "2a4601f146e5d449",
+    "sections": {
+     "header": "8f352b8ca354747c",
+     "box": "b191a6dc5d429ae5",
+     "box_teams": "52740faf55b2f3ad",
+     "plays": "5a071e5c83ca3b3d",
+     "info": "72be3e62c14e61e0",
+     "line": "9962629076c99171"
+    },
+    "file_mtime_utc": "2026-11-23T10:07:07+00:00"
+   },
+   "espn_today": {
+    "fp": "13f7098e27c2dab5",
+    "sections": {
+     "header": "8f352b8ca354747c",
+     "box": "94a800f9e1328b1c",
+     "box_teams": "79f3d747d3e54f76",
+     "plays": "5a071e5c83ca3b3d",
+     "info": "72be3e62c14e61e0",
+     "line": "9962629076c99171"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401917556",
+   "date": "2026-12-02",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "eb39c3c41fc96d25",
+    "sections": {
+     "header": "846c1fdadb7ce3b4",
+     "box": "132fd4043555bc47",
+     "box_teams": "b4173554a0b1cf15",
+     "plays": "4a67f17b36762c2a",
+     "info": "bdcd2b96e9429d63",
+     "line": "7e646daa856355f8"
+    },
+    "file_mtime_utc": "2026-12-03T04:56:48+00:00"
+   },
+   "espn_today": {
+    "fp": "98109bf04d6eefa3",
+    "sections": {
+     "header": "846c1fdadb7ce3b4",
+     "box": "b60f670374118e7a",
+     "box_teams": "b4173554a0b1cf15",
+     "plays": "4a67f17b36762c2a",
+     "info": "bdcd2b96e9429d63",
+     "line": "7e646daa856355f8"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box"
+   ]
+  },
+  {
+   "gid": "401917950",
+   "date": "2026-11-10",
+   "group": "C",
+   "espn_today_matches": "neither",
+   "mac": {
+    "fp": "064633c9677ac0ca",
+    "sections": {
+     "header": "bd9442caf6664406",
+     "box": "24316824b1409b1b",
+     "box_teams": "ea7f5f61092db592",
+     "plays": "4f53cda18c2baa0c",
+     "info": "90fc7bbf72ea9580",
+     "line": "74234e98afe7498f"
+    },
+    "file_mtime_utc": "2026-11-11T10:07:09+00:00"
+   },
+   "espn_today": {
+    "fp": "ccc238cdac241fef",
+    "sections": {
+     "header": "2946e763420b4f12",
+     "box": "3195030163995e39",
+     "box_teams": "93d980bef686cd7d",
+     "plays": "4f53cda18c2baa0c",
+     "info": "90fc7bbf72ea9580",
+     "line": "74234e98afe7498f"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams",
+    "header"
+   ]
+  },
+  {
+   "gid": "401918053",
+   "date": "2026-11-08",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "c50c1705854c0e0f",
+    "sections": {
+     "header": "452cb361a947d387",
+     "box": "1ff8a27fa276a4f5",
+     "box_teams": "5cfaf94f2ecfeeaa",
+     "plays": "13b03329632fb9b9",
+     "info": "5946d35af9f58759",
+     "line": "5ec5eb025d2cd4b2"
+    },
+    "file_mtime_utc": "2026-11-09T12:19:55+00:00"
+   },
+   "espn_today": {
+    "fp": "aae727e254dc013d",
+    "sections": {
+     "header": "452cb361a947d387",
+     "box": "8ff88b400aa4022b",
+     "box_teams": "bb6bab871ff2a07c",
+     "plays": "38b9ce2c18fa438d",
+     "info": "5946d35af9f58759",
+     "line": "5ec5eb025d2cd4b2"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams",
+    "plays"
+   ]
+  },
+  {
+   "gid": "401918987",
+   "date": "2026-11-10",
+   "group": "C",
+   "espn_today_matches": "neither",
+   "mac": {
+    "fp": "e57f4bb6bb3e2cd4",
+    "sections": {
+     "header": "dc4feb5bb348c1b0",
+     "box": "c466f03495eeee2e",
+     "box_teams": "cffa01764977ac4b",
+     "plays": "4f53cda18c2baa0c",
+     "info": "bcda91a2a949fdad",
+     "line": "7e646daa856355f8"
+    },
+    "file_mtime_utc": "2026-11-11T10:07:08+00:00"
+   },
+   "espn_today": {
+    "fp": "4cd44787a290caea",
+    "sections": {
+     "header": "dc4feb5bb348c1b0",
+     "box": "8ce7cde380a0f3d3",
+     "box_teams": "26285ac9d9edfc93",
+     "plays": "4f53cda18c2baa0c",
+     "info": "bcda91a2a949fdad",
+     "line": "7e646daa856355f8"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401918988",
+   "date": "2026-11-22",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "bed890d796a3ba5c",
+    "sections": {
+     "header": "e99919756e838aa3",
+     "box": "bce06485b885dcf4",
+     "box_teams": "e9b0104a6990e56f",
+     "plays": "91e52888ec865055",
+     "info": "7ead9a41b39aaa62",
+     "line": "1350972b585b29bd"
+    },
+    "file_mtime_utc": "2026-11-23T10:07:07+00:00"
+   },
+   "espn_today": {
+    "fp": "f3822a89297506c5",
+    "sections": {
+     "header": "e99919756e838aa3",
+     "box": "6008687f7e0cb944",
+     "box_teams": "e9b0104a6990e56f",
+     "plays": "91e52888ec865055",
+     "info": "7ead9a41b39aaa62",
+     "line": "1350972b585b29bd"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box"
+   ]
+  },
+  {
+   "gid": "401920378",
+   "date": "2026-11-10",
+   "group": "C",
+   "espn_today_matches": "neither",
+   "mac": {
+    "fp": "ccd207baf1acf4b0",
+    "sections": {
+     "header": "5118f764f86682c9",
+     "box": "74c29f604eec5d38",
+     "box_teams": "63e51d7d80797938",
+     "plays": "4f53cda18c2baa0c",
+     "info": "34573c2569309b58",
+     "line": "f86a8b0cfa2dfe5c"
+    },
+    "file_mtime_utc": "2026-11-11T10:07:08+00:00"
+   },
+   "espn_today": {
+    "fp": "c0be354b43e8974c",
+    "sections": {
+     "header": "5118f764f86682c9",
+     "box": "bd03fd0a7521ec3e",
+     "box_teams": "ba2bc9b9a4aacb0b",
+     "plays": "4f53cda18c2baa0c",
+     "info": "34573c2569309b58",
+     "line": "f86a8b0cfa2dfe5c"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401920693",
+   "date": "2026-11-14",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "c4b19d1cb614b41a",
+    "sections": {
+     "header": "5ba036c4b052db45",
+     "box": "a2a24bad3a1a4547",
+     "box_teams": "4aa88b75afecde99",
+     "plays": "83de80ad98b3f97d",
+     "info": "63791d84267a1246",
+     "line": "74234e98afe7498f"
+    },
+    "file_mtime_utc": "2026-11-16T10:07:06+00:00"
+   },
+   "espn_today": {
+    "fp": "120146699e22bd03",
+    "sections": {
+     "header": "5ba036c4b052db45",
+     "box": "0072fbdc6c7a4672",
+     "box_teams": "4aa88b75afecde99",
+     "plays": "83de80ad98b3f97d",
+     "info": "63791d84267a1246",
+     "line": "74234e98afe7498f"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box"
+   ]
+  },
+  {
+   "gid": "401920922",
+   "date": "2026-11-20",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "9205788bc37a7d0f",
+    "sections": {
+     "header": "fa05df25d27d7681",
+     "box": "c0451b487c1cc6f4",
+     "box_teams": "9fcd934773d8d4cd",
+     "plays": "862d64dd509c0907",
+     "info": "1a74eed33ecf73cb",
+     "line": "97a6ae88ba8b10eb"
+    },
+    "file_mtime_utc": "2026-11-22T19:01:31+00:00"
+   },
+   "espn_today": {
+    "fp": "5e69dd903f008707",
+    "sections": {
+     "header": "fa05df25d27d7681",
+     "box": "c192e50f2920600b",
+     "box_teams": "9fcd934773d8d4cd",
+     "plays": "862d64dd509c0907",
+     "info": "1a74eed33ecf73cb",
+     "line": "97a6ae88ba8b10eb"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box"
+   ]
+  },
+  {
+   "gid": "401920953",
+   "date": "2026-11-17",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "58feb199361e5a3f",
+    "sections": {
+     "header": "26bc3e27e5ee8930",
+     "box": "b905c743a3a80a90",
+     "box_teams": "9b4399eac3ed59ff",
+     "plays": "a620bdd5f0748ad3",
+     "info": "e09e6ff82a8f5825",
+     "line": "1c60beed367d8167"
+    },
+    "file_mtime_utc": "2026-11-18T10:07:08+00:00"
+   },
+   "espn_today": {
+    "fp": "5a72a8bbf6f80119",
+    "sections": {
+     "header": "26bc3e27e5ee8930",
+     "box": "74dd85a01702acd1",
+     "box_teams": "fa98071e3857f63b",
+     "plays": "a620bdd5f0748ad3",
+     "info": "e09e6ff82a8f5825",
+     "line": "1c60beed367d8167"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401921165",
+   "date": "2026-11-03",
+   "group": "C",
+   "espn_today_matches": "neither",
+   "mac": {
+    "fp": "f1855dfdca772af7",
+    "sections": {
+     "header": "0949e29392f99df1",
+     "box": "3a7e5d43dc7c3099",
+     "box_teams": "bfc0367389bb71b3",
+     "plays": "fc07f438ed56d047",
+     "info": "61e8e84f5e76b7f0",
+     "line": "7f458e094a9ffcc7"
+    },
+    "file_mtime_utc": "2026-11-04T14:58:44+00:00"
+   },
+   "espn_today": {
+    "fp": "b9ee80d96671754b",
+    "sections": {
+     "header": "0949e29392f99df1",
+     "box": "e28679d98b4de786",
+     "box_teams": "57c0db5e4429c678",
+     "plays": "fc07f438ed56d047",
+     "info": "61e8e84f5e76b7f0",
+     "line": "7f458e094a9ffcc7"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401921173",
+   "date": "2026-11-02",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "46cbb098f465af4e",
+    "sections": {
+     "header": "26146a8db75deab8",
+     "box": "29c12e4cdb35f16b",
+     "box_teams": "42bf5909815820e0",
+     "plays": "78cc1f83203a8c50",
+     "info": "b7c61fdd7816c6a3",
+     "line": "74234e98afe7498f"
+    },
+    "file_mtime_utc": "2026-11-02T19:11:29+00:00"
+   },
+   "espn_today": {
+    "fp": "4447c2efe812cc01",
+    "sections": {
+     "header": "b99a25432b443539",
+     "box": "9e721a99dd7026af",
+     "box_teams": "42bf5909815820e0",
+     "plays": "78cc1f83203a8c50",
+     "info": "9f04b1dc966d7294",
+     "line": "74234e98afe7498f"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "header",
+    "info"
+   ]
+  },
+  {
+   "gid": "401921176",
+   "date": "2026-11-22",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "fe9c8574f8e5283f",
+    "sections": {
+     "header": "6035b8cf3a735096",
+     "box": "75c06f71ce0b9d57",
+     "box_teams": "91b3dff6cd2d5023",
+     "plays": "ea55e6c9e46069ef",
+     "info": "5b50c60d341e9d97",
+     "line": "a069a74551e6f668"
+    },
+    "file_mtime_utc": "2026-11-23T10:07:07+00:00"
+   },
+   "espn_today": {
+    "fp": "0a17c19479d99f7f",
+    "sections": {
+     "header": "6035b8cf3a735096",
+     "box": "6b093bbc5de137f8",
+     "box_teams": "91b3dff6cd2d5023",
+     "plays": "ea55e6c9e46069ef",
+     "info": "5b50c60d341e9d97",
+     "line": "a069a74551e6f668"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box"
+   ]
+  },
+  {
+   "gid": "401921192",
+   "date": "2026-11-29",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "69d566a646e4d328",
+    "sections": {
+     "header": "88e3347a207e77d5",
+     "box": "16057d8ac0a101fb",
+     "box_teams": "4ef6e38598d8e4ee",
+     "plays": "f124c609f31c97e8",
+     "info": "a20be9758a4190ca",
+     "line": "706e1c39e02c8b2a"
+    },
+    "file_mtime_utc": "2026-11-30T10:07:09+00:00"
+   },
+   "espn_today": {
+    "fp": "26977e42a6114c37",
+    "sections": {
+     "header": "88e3347a207e77d5",
+     "box": "33dfadc2a9b2745b",
+     "box_teams": "380afe33a47fae3b",
+     "plays": "f124c609f31c97e8",
+     "info": "a20be9758a4190ca",
+     "line": "706e1c39e02c8b2a"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401921423",
+   "date": "2026-11-02",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "2483e5ed2f2c22da",
+    "sections": {
+     "header": "0d9602406f0d0879",
+     "box": "31a2baac9041f983",
+     "box_teams": "257b66243e95a4a3",
+     "plays": "33a89f73661a9e09",
+     "info": "eaef6a5fb714f705",
+     "line": "4861731001c516f0"
+    },
+    "file_mtime_utc": "2026-11-02T18:05:58+00:00"
+   },
+   "espn_today": {
+    "fp": "8ff317548544f42c",
+    "sections": {
+     "header": "203356333bce4da4",
+     "box": "b35279e5a5f6d911",
+     "box_teams": "257b66243e95a4a3",
+     "plays": "33a89f73661a9e09",
+     "info": "43c5392d843e5aa4",
+     "line": "4861731001c516f0"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "header",
+    "info"
+   ]
+  },
+  {
+   "gid": "401921742",
+   "date": "2026-11-18",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "44decb3392e94a35",
+    "sections": {
+     "header": "83cdf24a02faacd7",
+     "box": "a479a27681e0fb0a",
+     "box_teams": "a3f47f904072eb97",
+     "plays": "528f8c8855b590b6",
+     "info": "5d69492cbac5cf80",
+     "line": "52aeb0abdd39d6d8"
+    },
+    "file_mtime_utc": "2026-11-19T10:07:03+00:00"
+   },
+   "espn_today": {
+    "fp": "77903f6fb27a70b0",
+    "sections": {
+     "header": "83cdf24a02faacd7",
+     "box": "96333b4a3ee55762",
+     "box_teams": "9f6f2747869a7517",
+     "plays": "528f8c8855b590b6",
+     "info": "5d69492cbac5cf80",
+     "line": "52aeb0abdd39d6d8"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401921811",
+   "date": "2026-11-21",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "d276fb9aa8064c2f",
+    "sections": {
+     "header": "bb9dd3a8dda2f386",
+     "box": "55f6ff4733b129af",
+     "box_teams": "63bf07fc7f1f3d64",
+     "plays": "056e8f7ad87183f3",
+     "info": "ff997e5feadfb613",
+     "line": "4004ef13112af549"
+    },
+    "file_mtime_utc": "2026-11-22T19:01:32+00:00"
+   },
+   "espn_today": {
+    "fp": "7f48224123a4a2c3",
+    "sections": {
+     "header": "bb9dd3a8dda2f386",
+     "box": "d39e78db9a13bec9",
+     "box_teams": "d47fc8e0cf1160ce",
+     "plays": "056e8f7ad87183f3",
+     "info": "ff997e5feadfb613",
+     "line": "4004ef13112af549"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401923304",
+   "date": "2026-11-19",
+   "group": "B",
+   "espn_today_matches": "mac",
+   "mac": {
+    "fp": "0e6b59cb9cd2a623",
+    "sections": {
+     "header": "5c26e88511fd526f",
+     "box": "72f395ac8dc82cd0",
+     "box_teams": "d2636e3ac1511a3a",
+     "plays": "2ff035abec8d4168",
+     "info": "08a710f2eec764e2",
+     "line": "56e4cd6ad6da8810"
+    },
+    "file_mtime_utc": "2026-12-03T04:57:26+00:00"
+   },
+   "espn_today": {
+    "fp": "0e6b59cb9cd2a623",
+    "sections": {
+     "header": "5c26e88511fd526f",
+     "box": "72f395ac8dc82cd0",
+     "box_teams": "d2636e3ac1511a3a",
+     "plays": "2ff035abec8d4168",
+     "info": "08a710f2eec764e2",
+     "line": "56e4cd6ad6da8810"
+    }
+   },
+   "mac_vs_espn_today_differs_in": []
+  },
+  {
+   "gid": "401924895",
+   "date": "2026-11-07",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "0db9e8807d2717d0",
+    "sections": {
+     "header": "f5831befa284f47a",
+     "box": "fe3a9709b64e1289",
+     "box_teams": "3905cc8e92eef5c5",
+     "plays": "0a6de24b1068469e",
+     "info": "94419fbfefbe9b0f",
+     "line": "1aa76914366523aa"
+    },
+    "file_mtime_utc": "2026-11-08T01:52:57+00:00"
+   },
+   "espn_today": {
+    "fp": "30da3cf4a9836fc5",
+    "sections": {
+     "header": "7dc4dc51553e6ead",
+     "box": "0128999e5013bded",
+     "box_teams": "3905cc8e92eef5c5",
+     "plays": "0a6de24b1068469e",
+     "info": "94419fbfefbe9b0f",
+     "line": "1aa76914366523aa"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "header"
+   ]
+  },
+  {
+   "gid": "401925062",
+   "date": "2026-11-02",
+   "group": "C",
+   "espn_today_matches": "neither",
+   "mac": {
+    "fp": "f4e0a2aaf1666f12",
+    "sections": {
+     "header": "ef039047d28b05c0",
+     "box": "21530eca33129ef1",
+     "box_teams": "60c87b87132df929",
+     "plays": "e2adcc938b390111",
+     "info": "fa92b0c683a937e2",
+     "line": "74234e98afe7498f"
+    },
+    "file_mtime_utc": "2026-11-02T19:11:29+00:00"
+   },
+   "espn_today": {
+    "fp": "e3c46314dc76b8fe",
+    "sections": {
+     "header": "ef039047d28b05c0",
+     "box": "ef958d5930ce85ee",
+     "box_teams": "86c4d59e9b0f597f",
+     "plays": "e2adcc938b390111",
+     "info": "5c8eb4d222bb02b8",
+     "line": "74234e98afe7498f"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams",
+    "info"
+   ]
+  },
+  {
+   "gid": "401925079",
+   "date": "2026-11-14",
+   "group": "C",
+   "espn_today_matches": "neither",
+   "mac": {
+    "fp": "dede056b79ff411d",
+    "sections": {
+     "header": "f31e546cf6b52f8b",
+     "box": "743435f2d782c708",
+     "box_teams": "8d83cb997c3045a4",
+     "plays": "4f53cda18c2baa0c",
+     "info": "be298f81136a8d29",
+     "line": "2efbd9bc38054d9b"
+    },
+    "file_mtime_utc": "2026-11-16T10:07:08+00:00"
+   },
+   "espn_today": {
+    "fp": "3a59a397c9a76d8d",
+    "sections": {
+     "header": "edb7793cee9f526e",
+     "box": "94989becc66cffa8",
+     "box_teams": "88b19652a040dfaf",
+     "plays": "ff4f37af4ae132d7",
+     "info": "be298f81136a8d29",
+     "line": "2efbd9bc38054d9b"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams",
+    "header",
+    "plays"
+   ]
+  },
+  {
+   "gid": "401925941",
+   "date": "2026-11-19",
+   "group": "B",
+   "espn_today_matches": "mac",
+   "mac": {
+    "fp": "1e294e2333dc6b36",
+    "sections": {
+     "header": "33e689c14c5139e0",
+     "box": "f880c4b0b43302cf",
+     "box_teams": "473877b78dc27692",
+     "plays": "c30158ea7a58ffac",
+     "info": "36588272d7db869b",
+     "line": "c9d4f7e3d2a1eaf7"
+    },
+    "file_mtime_utc": "2026-12-03T04:57:27+00:00"
+   },
+   "espn_today": {
+    "fp": "1e294e2333dc6b36",
+    "sections": {
+     "header": "33e689c14c5139e0",
+     "box": "f880c4b0b43302cf",
+     "box_teams": "473877b78dc27692",
+     "plays": "c30158ea7a58ffac",
+     "info": "36588272d7db869b",
+     "line": "c9d4f7e3d2a1eaf7"
+    }
+   },
+   "mac_vs_espn_today_differs_in": []
+  },
+  {
+   "gid": "401926825",
+   "date": "2026-11-07",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "392dfa67cbf74c8d",
+    "sections": {
+     "header": "8f80ef379c102e9f",
+     "box": "7894f8d82070f77b",
+     "box_teams": "b9aa4b5a797474ac",
+     "plays": "6f34906039d24d22",
+     "info": "36f1304768eedce8",
+     "line": "2af5b4c5ad071aaa"
+    },
+    "file_mtime_utc": "2026-11-08T01:52:57+00:00"
+   },
+   "espn_today": {
+    "fp": "23f4463e710e79bb",
+    "sections": {
+     "header": "228333d783783c00",
+     "box": "702a11ed00663204",
+     "box_teams": "b9aa4b5a797474ac",
+     "plays": "6f34906039d24d22",
+     "info": "b4498556cddda44f",
+     "line": "2af5b4c5ad071aaa"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "header",
+    "info"
+   ]
+  },
+  {
+   "gid": "401926830",
+   "date": "2026-11-02",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "a68f9a6895b41bf4",
+    "sections": {
+     "header": "30b00b05e22b32d1",
+     "box": "f34c1fed121e5f79",
+     "box_teams": "33c2cc6c6c060424",
+     "plays": "93c82316017eb20c",
+     "info": "e8aa52baedf55097",
+     "line": "74234e98afe7498f"
+    },
+    "file_mtime_utc": "2026-11-02T19:11:29+00:00"
+   },
+   "espn_today": {
+    "fp": "f6ccb0eaf1b21a54",
+    "sections": {
+     "header": "30b00b05e22b32d1",
+     "box": "79f2acabc20693db",
+     "box_teams": "33c2cc6c6c060424",
+     "plays": "93c82316017eb20c",
+     "info": "ecda97ac3b20bb71",
+     "line": "74234e98afe7498f"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "info"
+   ]
+  },
+  {
+   "gid": "401928808",
+   "date": "2026-11-29",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "699df10f2de43fd7",
+    "sections": {
+     "header": "1796046850814980",
+     "box": "ea8b00883de629f6",
+     "box_teams": "164dfd780ea80e66",
+     "plays": "3737270f85e4c3d0",
+     "info": "45823afb4d9b8f11",
+     "line": "1548892c09829ef8"
+    },
+    "file_mtime_utc": "2026-11-30T10:07:08+00:00"
+   },
+   "espn_today": {
+    "fp": "80c99a5d686507f5",
+    "sections": {
+     "header": "1796046850814980",
+     "box": "7d000ba99e8e712c",
+     "box_teams": "6e7f8afffc3a58d9",
+     "plays": "3737270f85e4c3d0",
+     "info": "45823afb4d9b8f11",
+     "line": "1548892c09829ef8"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams"
+   ]
+  },
+  {
+   "gid": "401928817",
+   "date": "2026-11-07",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "d7a05771f4519ca6",
+    "sections": {
+     "header": "9a554074232dd3a6",
+     "box": "f31fd07581f3ad78",
+     "box_teams": "0da7b06a1b27afdd",
+     "plays": "96930e044bd4c688",
+     "info": "5b63d843d10fa055",
+     "line": "74234e98afe7498f"
+    },
+    "file_mtime_utc": "2026-11-08T01:52:57+00:00"
+   },
+   "espn_today": {
+    "fp": "645386582c92b012",
+    "sections": {
+     "header": "8cca8c0635d7421b",
+     "box": "abdded9eb9e6320f",
+     "box_teams": "0da7b06a1b27afdd",
+     "plays": "96930e044bd4c688",
+     "info": "7877417fa06e557f",
+     "line": "74234e98afe7498f"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "header",
+    "info"
+   ]
+  },
+  {
+   "gid": "401928826",
+   "date": "2026-11-19",
+   "group": "B",
+   "espn_today_matches": "mac",
+   "mac": {
+    "fp": "2358be2de8b9d085",
+    "sections": {
+     "header": "1746abdcaa0efe3b",
+     "box": "40686e3070a4c6ee",
+     "box_teams": "273724163a90851e",
+     "plays": "1cc58023574afca4",
+     "info": "9a4943160365a095",
+     "line": "1597a4c5f768cc5f"
+    },
+    "file_mtime_utc": "2026-12-03T04:57:26+00:00"
+   },
+   "espn_today": {
+    "fp": "2358be2de8b9d085",
+    "sections": {
+     "header": "1746abdcaa0efe3b",
+     "box": "40686e3070a4c6ee",
+     "box_teams": "273724163a90851e",
+     "plays": "1cc58023574afca4",
+     "info": "9a4943160365a095",
+     "line": "1597a4c5f768cc5f"
+    }
+   },
+   "mac_vs_espn_today_differs_in": []
+  },
+  {
+   "gid": "401929384",
+   "date": "2026-11-02",
+   "group": "A",
+   "espn_today_matches": "cloud",
+   "mac": {
+    "fp": "478d4f1f96fd40b0",
+    "sections": {
+     "header": "f5da00cf32691482",
+     "box": "23355cf7b5cfd250",
+     "box_teams": "34933d413c0fd330",
+     "plays": "ba0467b30fd66f06",
+     "info": "f9e22512d8116ffe",
+     "line": "74234e98afe7498f"
+    },
+    "file_mtime_utc": "2026-11-02T18:05:58+00:00"
+   },
+   "espn_today": {
+    "fp": "dcb9d360cc482fed",
+    "sections": {
+     "header": "f5da00cf32691482",
+     "box": "4a67a93ab13034a8",
+     "box_teams": "a7e133de856514a9",
+     "plays": "ba0467b30fd66f06",
+     "info": "20616e991b8f2be3",
+     "line": "74234e98afe7498f"
+    }
+   },
+   "mac_vs_espn_today_differs_in": [
+    "box",
+    "box_teams",
+    "info"
+   ]
+  }
+ ]
+}

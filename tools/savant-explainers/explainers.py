@@ -1,5 +1,5 @@
 """
-The explainer behind every Basketball Savant stat: what it is, the formula, where the data
+The explainer behind every NBA Savant stat: what it is, the formula, where the data
 comes from, and how much sample it needs. Adam's rule (Oct 2026): every stat on the site,
 old and new, opens one of these when its name is clicked.
 
@@ -95,7 +95,7 @@ E = {
             source=f"{NBA} player tracking (Drives), 2013-14 on. The NBA re-published 2025-26 drives after July 2026; today's table runs ~40% above the July pull.",
             sample=settles("drv", "possessions")),
  "selfcr": dict(what="Self-creation: the share of his shots taken with a defender within 4 feet. Separates players who make their own shot from players who need to be set up.",
-            formula="Self-creation = 100 × (share of his FGA with the closest defender 0–2 ft + share at 2–4 ft). Shown as a word from its league percentile: low, avg, high, elite.",
+            formula="Self-creation = 100 × (FGA with the closest defender 0–4 ft) ÷ (FGA with a defender distance). From 2026-27, shots the NBA’s tracking gives no defender distance (about 1 in 100 in 2024-25 and 2025-26, almost none before) are left out rather than counted as open. Shown as a word from its league percentile: low, avg, high, elite.",
             source=f"{NBA} player tracking (closest-defender shooting), 2013-14 on.", sample="Hatched under 100 tightly guarded attempts."),
  "syn": dict(what="Shot-making by play type: how efficiently he scores across the plays he actually runs (pick-and-roll, isolation, post-ups, spot-ups and the rest), weighted by how often he runs each.",
             formula="Σ over offensive play types of (his points-per-possession percentile in that type × his possessions in it) ÷ his total play-type possessions. The percentile is the same one the play-type panel shows: the NBA's on a finished season, and on the season in progress ours, over the play types that clear 25 possessions in a pool of 20+ players. Early in a season, before any play type clears those, the bar is absent rather than ranked against a handful of players.",
@@ -137,15 +137,15 @@ E = {
             source=f"{NBA} player bio stats.", sample="None."),
  "length": dict(what="Wingspan. For contesting shots and clogging passing lanes, arms matter more than height.",
             formula="Measured wingspan at the NBA Draft Combine, rounded to the nearest inch.",
-            source="NBA Draft Combine measurements, 2018 classes on. Players measured earlier, or never, show blank.", sample="None: one measurement."),
+            source="NBA Draft Combine measurements, 2000 classes on. Players who skipped the combine's measurements, or came into the league before 2000, show blank.", sample="None: one measurement."),
  "reach": dict(what="Standing reach: how high his hands get without leaving the floor. The base of rim protection.",
-            formula="Combine standing reach, rounded to the nearest inch.", source="NBA Draft Combine measurements, 2018 classes on.", sample="None: one measurement."),
+            formula="Combine standing reach, rounded to the nearest inch.", source="NBA Draft Combine measurements, 2000 classes on.", sample="None: one measurement."),
  "strength": dict(what="Weight, as a stand-in for strength: holding ground in the post and playing through contact.",
             formula="Listed weight in pounds.", source=f"{NBA} player bio stats.", sample="None."),
  "lateral": dict(what="Lane agility time: side-to-side quickness. Lower is quicker; the bar is flipped.",
-            formula="Combine lane agility drill time, seconds.", source="NBA Draft Combine drills, 2018 classes on.", sample="None: one measurement."),
+            formula="Combine lane agility drill time, seconds.", source="NBA Draft Combine drills, 2000 classes on.", sample="None: one measurement."),
  "vert": dict(what="Maximum vertical leap.", formula="Combine maximum (running) vertical, inches.",
-            source="NBA Draft Combine drills, 2018 classes on.", sample="None: one measurement."),
+            source="NBA Draft Combine drills, 2000 classes on.", sample="None: one measurement."),
  # ---- value
  "per": dict(what="Player Efficiency Rating: a per-minute summary of box-score production, scaled so 15 is league average. A model estimate, not a measurement.",
             formula="Hollinger's PER: a weighted sum of box-score events per minute, adjusted for team pace, scaled to a league average of 15.",
@@ -191,7 +191,7 @@ E = {
             source=f"{NBA} Synergy play types, 2015-16 on. The NBA publishes a player's play type only once he has 10 possessions of it, so early in a season a type he has run less than that is missing rather than zero. Synergy credits the finisher of a possession, not the man who set it up.",
             sample="Under 25 possessions in a play type a percentile is mostly noise, so in season it is withheld and the row is tagged small sample. The More columns view adds, per play type: eFG%, the share of possessions that scored, ended in a turnover, drew free throws, drew a shooting foul and ended in an and-one."),
  "ww": dict(what="With / without: what happens to his game when teammates you pick are or aren't there, for any teammates, several at once. Two ways of asking: the minutes he played with and without them on the floor, or the games they played and missed.",
-     formula="Minutes on the floor: every event and second of his season goes to the five-man unit on the floor, from the same stints as Basketball Coaching Savant, and the units with any of the picked teammates are summed against the rest. Games he missed: his whole games, split by whether any of them played. With and Without add up to his season with the team. Several teammates: Without means none of them. Rates are the card's; per-75 uses the possessions he was on the floor for. Net, offensive and defensive rating, pace and the four factors are his team's while he was on the floor.",
+     formula="Minutes on the floor: every event and second of his season goes to the five-man unit on the floor, from the same stints as NBA Coaching Savant, and the units with any of the picked teammates are summed against the rest. Games he missed: his whole games, split by whether any of them played. With and Without add up to his season with the team. Several teammates: Without means none of them. Rates are the card's; per-75 uses the possessions he was on the floor for. Net, offensive and defensive rating, pace and the four factors are his team's while he was on the floor.",
      source='ESPN play-by-play, 2002-03 on, with the box score keeping the totals. Regular season.',
      sample="A number is hatched when its side is under that stat's settle point. Team stats on the floor: 1,200 possessions for net rating, 660 offensive rating, 770 defensive rating, 180 pace, 700 to 1,400 for the four factors (odd games against even, 2013-14 to 2025-26)."),
  # ---- Inferred Defensive Role (bigs)

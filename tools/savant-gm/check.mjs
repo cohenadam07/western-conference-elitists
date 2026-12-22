@@ -1,0 +1,291 @@
+// Check for GM Savant: the files pipeline/basketball/gm/build_page.py writes under public/gms/, the page that draws
+// them (public/gm-savant.html), and the connector section (api/_gm.js) that quotes them.
+//
+//   node --test tools/savant-gm/check.mjs        (npm run check:savant-gm)
+//
+// What it holds:
+//   1. the files are whole: the index lists every GM once and each has a file; every file is valid JSON (no NaN);
+//      every decision has an id, a date, a grade version and grades that are numbers or null; ids are unique
+//   2. the numbers add up: each spell's GM Value Added is production (from luck-adjusted margin) plus what he left
+//      minus what he inherited, at every discount rate, and the player-value line the same with production from
+//      player value; the boards are in order and point at real spells; a photo always has its credit line
+//   3. the page: its script parses, every explainer key it opens exists, every explainer has its four parts
+//   4. the connector answers all five tools through a real MCP client, against these very files, and every number
+//      it quotes is read back from the files
+// The pipeline's own invariants (ledger balance, conservation, frozen grades, credit sums, sources) are
+// pipeline/basketball/gm/test_gm.py: they read the pipeline's working files, which a fresh checkout does not have.
+//
+// No network, no keys. Takes a few seconds.
+
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import { fileURLToPath } from 'node:url'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const GMS = path.join(ROOT, 'public', 'gms')
+const raw = (p) => (p.endsWith('.gz') ? gunzipSync(readFileSync(p)).toString('utf8') : readFileSync(p, 'utf8'))
+const readJson = (p) => JSON.parse(raw(p))
+const gz = (p) => (existsSync(p) ? p : existsSync(p + '.gz') ? p + '.gz' : null)
+const RATES = ['0.0', '0.05', '0.1', '0.2']
+
+const index = readJson(path.join(GMS, 'index.json.gz'))
+const files = Object.fromEntries(index.people.map((p) => [p.file, path.join(GMS, 'g', `${p.file}.json.gz`)]))
+const pages = Object.fromEntries(Object.entries(files).filter(([, f]) => existsSync(f)).map(([k, f]) => [k, readJson(f)]))
+
+// ---- 1. the files ---------------------------------------------------------------------------
+test('the index lists every GM once and every GM has a file', () => {
+  const ids = index.people.map((p) => p.id)
+  assert.equal(new Set(ids).size, ids.length, 'a GM is listed twice')
+  for (const p of index.people) assert.ok(pages[p.file], `no file for ${p.name}`)
+  assert.ok(index.people.length > 200, 'the index should hold every front-office head since 1979-80 (211 in November 2026)')
+  assert.equal(index.meta.version, '1.1.0')
+  // the version pill and the footer say it before the data loads too
+  const page = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
+  for (const id of ['ver', 'footVer']) assert.match(page, new RegExp(`id="${id}"[^>]*>v${index.meta.version.replaceAll('.', '\\.')}<`), `${id} before the data loads`)
+  assert.equal(index.meta.salaries.available, true, 'salaries are in')
+  assert.ok(index.meta.games_through && index.meta.through, 'the index says how current it is')
+})
+
+// Nov 25, 2026: moves agreed the same day kept whatever order grading produced, so three refreshes with no news
+// rewrote every season file. The order is now fixed (agreed, then id) and the ids are unique, so it cannot vary.
+test('the Data Room decision tables are in a fixed order: agreed, then id, ids unique', () => {
+  const dir = path.join(GMS, 'data', 'gm_decisions')
+  const seen = new Set()
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json.gz'))) {
+    const rows = readJson(path.join(dir, f)).rows
+    for (let i = 0; i < rows.length; i++) {
+      assert.ok(!seen.has(rows[i][0]), `${f}: decision ${rows[i][0]} is listed twice`)
+      seen.add(rows[i][0])
+      if (i) assert.ok(rows[i - 1][1] < rows[i][1] || (rows[i - 1][1] === rows[i][1] && rows[i - 1][0] < rows[i][0]), `${f}: row ${i} is out of order (agreed, then id)`)
+    }
+  }
+  assert.ok(seen.size > 30000, `only ${seen.size} decisions in the Data Room tables`)
+})
+
+test('every file is valid JSON with no NaN, and every decision is whole', () => {
+  for (const [file, f] of Object.entries(files)) {
+    const text = raw(f)
+    assert.ok(!/\bNaN\b/.test(text), `${file}: NaN (not JSON; a browser could not open it)`)
+    const g = pages[file]
+    const ids = g.decisions.map((d) => d.id)
+    assert.equal(new Set(ids).size, ids.length, `${file}: a decision is listed twice`)
+    for (const d of g.decisions) {
+      assert.match(d.date, /^\d{4}-\d{2}-\d{2}$/, `${file}: decision without a date`)
+      assert.ok(d.grade_version, `${file} ${d.id}: no grade version`)
+      for (const k of ['at_time', 'turned_out']) assert.ok(d[k] === null || Number.isFinite(d[k]), `${file} ${d.id}: ${k} is ${d[k]}`)
+      assert.ok(d.source_text || d.label, `${file} ${d.id}: no source text or label`)
+    }
+  }
+})
+
+// ---- 2. the numbers -------------------------------------------------------------------------
+test('GM Value Added is production plus what he left minus what he inherited, at every rate', () => {
+  let n = 0
+  for (const g of Object.values(pages)) {
+    for (const s of g.spells) {
+      if (!s.gm_value_added) continue
+      for (const k of RATES) {
+        const left = s.left[k], inh = s.inherited[k]
+        // production is undiscounted within the spell (what the team did then); the edges are discounted
+        assert.ok(Math.abs(s.gm_value_added[k] - (s.produced_margin_adj + left - inh)) < 0.6, `${g.name} ${s.team}: headline at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added_player[k] - (s.produced_above_average + left - inh)) < 0.6, `${g.name} ${s.team}: player line at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added_at_time[k] - (s.produced_margin_adj + s.left_at_time[k] - s.inherited_at_time[k])) < 0.6, `${g.name} ${s.team}: at the time at ${k}`)
+        if (s.end == null) {
+          assert.equal(s.gm_value_added_turned_out ?? null, null, `${g.name}: an active tenure has no as-it-turned-out number`)
+          assert.equal(s.gm_value_added[k], s.gm_value_added_at_time[k], `${g.name}: an active GM's headline is his projection`)
+        } else {
+          assert.ok(Math.abs(s.gm_value_added_turned_out[k] - (s.produced_margin_adj + s.left_turned_out[k] - s.inherited_turned_out[k])) < 0.6, `${g.name} ${s.team}: as it turned out at ${k}`)
+          assert.equal(s.gm_value_added[k], s.gm_value_added_turned_out[k], `${g.name} ${s.team}: a finished tenure's headline is as it turned out`)
+        }
+      }
+      n++
+    }
+  }
+  assert.ok(n > 250, `only ${n} spells carry a headline`)
+})
+
+test('the boards are in order and point at real spells', () => {
+  for (const [board, rows] of Object.entries(index.boards)) {
+    assert.ok(rows.length > 5, `${board} board is short`)
+    // ranked by the blend at the default (points + lambda x expected titles added), which must be just that
+    const lam = index.meta.titles.lambda
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].blended >= rows[i].blended, `${board} board out of order at ${i}`)
+    for (const r of rows) assert.ok(Math.abs(r.blended - (r.gva + lam * r.titles_added)) < 0.6, `${board}: ${r.name}'s blend is not points + lambda x titles`)
+    for (const r of rows) {
+      const g = pages[r.file]
+      assert.ok(g, `${board}: ${r.name} has no file`)
+      const s = g.spells.find((x) => x.team === r.team && x.start === r.start)
+      assert.ok(s, `${board}: ${r.name} ${r.team} ${r.start} is not one of his spells`)
+      const card = board === 'at_time' ? s.gm_value_added_at_time : s.gm_value_added
+      assert.ok(card && Math.abs(card['0.05'] - r.gva) < 0.6, `${board}: ${r.name}'s board number is not his card's`)
+    }
+    if (board === 'active') assert.ok(rows.every((r) => r.end == null), 'the active board lists a GM no longer in office')
+  }
+})
+
+test('a photo always carries its credit line', () => {
+  for (const p of index.people) if (p.photo) assert.ok(p.photo.src && p.photo.credit, `${p.name}: a photo without a credit line`)
+})
+
+// ---- 3. the page ----------------------------------------------------------------------------
+test('the page script parses, and every explainer it opens exists and is whole', () => {
+  const html = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
+  const scripts = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+  assert.ok(scripts.length, 'no inline script')
+  for (const src of scripts) assert.doesNotThrow(() => new Function(src))
+  const m = html.match(/const EXPL = (\{[\s\S]*?\n ?\});\n/)
+  assert.ok(m, 'the explainers are not inlined')
+  const EXPL = JSON.parse(m[1])
+  const used = new Set([...html.matchAll(/info\('([a-z0-9_]+)'/g)].map((x) => x[1]))
+  for (const k of used) assert.ok(EXPL[k], `the page opens explainer ${k}, which does not exist`)
+  // the rest reach info() through pbar/vbar's key and the skill picker's table: each must be wired somewhere
+  const code = scripts.join('\n').replace(/const EXPL = \{[\s\S]*?\n ?\};/, '')
+  for (const k of Object.keys(EXPL)) assert.ok(code.includes(`'${k}'`) || html.includes(`data-x="${k}"`), `explainer ${k} is never opened from the page`)
+  for (const m of html.matchAll(/data-x="([a-z0-9_]+)"/g)) assert.ok(EXPL[m[1]], `a button opens explainer ${m[1]}, which does not exist`)
+  assert.ok(!/\{\{[a-z_]+\}\}/.test(html), 'a number placeholder was left unfilled')
+  // details open on a tap (phones have no hover): no title= tooltips in the script's markup, and the tap targets exist
+  assert.ok(!/title="\$\{/.test(code), 'a detail is still a hover-only title attribute')
+  for (const f of ['openTip', 'openExpl']) assert.ok(code.includes(`function ${f}(`), f)
+  assert.ok(/addEventListener\('click'[\s\S]{0,400}\.tipb/.test(code), 'no tap handler for the detail buttons')
+  for (const [k, e] of Object.entries(EXPL)) for (const part of ['what', 'how', 'data', 'limits']) assert.ok(e[part] && e[part].trim().length >= 5, `explainer ${k} lacks "${part}"`)
+})
+
+// The review copy (pipeline/basketball/gm/page/EXPLAINERS.md) must say what the page says. It is read here from the
+// explainers the shipped page carries, not from assemble.py's sources: a second reading by different code.
+// (Before Dec 9 2026 the copy was a week stale: 4,644 points a title where the page said 4,823.)
+test('EXPLAINERS.md is the page\'s own explainers, word for word', () => {
+  const html = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
+  const EXPL = JSON.parse(html.match(/const EXPL = (\{[\s\S]*?\n ?\});\n/)[1])
+  const md = readFileSync(path.join(ROOT, 'pipeline', 'basketball', 'gm', 'page', 'EXPLAINERS.md'), 'utf8')
+  const sections = md.split(/\n(?=## )/).slice(1)
+  assert.equal(sections.length, Object.keys(EXPL).length, 'EXPLAINERS.md and the page have different numbers of explainers: rerun page/assemble.py')
+  Object.values(EXPL).forEach((e, i) => {
+    const want = `## ${e.title}\n\n**What it is.** ${e.what}\n\n**How it's calculated.** ${e.how}\n\n**The data.** ${e.data}\n\n**Limits.** ${e.limits}`
+    assert.equal(sections[i].trim(), want.trim(), `EXPLAINERS.md differs from the page at "${e.title}": rerun page/assemble.py`)
+  })
+})
+
+// ---- 4. the connector -----------------------------------------------------------------------
+let server, client
+before(async () => {
+  server = http.createServer((req, res) => {
+    const url = decodeURIComponent(req.url.split('?')[0])
+    const f = gz(path.join(ROOT, 'public', url))
+    if (!f) { res.statusCode = 404; return res.end('not found') }
+    res.setHeader('content-type', 'application/json'); res.end(f.endsWith('.gz') ? gunzipSync(readFileSync(f)) : readFileSync(f))
+  })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  process.env.SAVANT_API_ORIGIN = `http://127.0.0.1:${server.address().port}`
+  const mod = await import('../../api/_gm.js')
+  const srv = new McpServer({ name: 't', version: '0' })
+  for (const t of mod.tools) srv.registerTool(t.name, t.config, async (a) => { try { const { text, structured } = await t.run(a); return { content: [{ type: 'text', text }], structuredContent: structured } } catch (e) { return { isError: true, content: [{ type: 'text', text: e.message }] } } })
+  const [a, b] = InMemoryTransport.createLinkedPair()
+  await srv.connect(a)
+  client = new Client({ name: 'check', version: '0' })
+  await client.connect(b)
+})
+after(async () => { await client?.close(); server?.close() })
+const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); assert.ok(!r.isError, `${name}: ${r.content?.[0]?.text}`); return { ...r, text: r.content.map((c) => c.text).join('\n') } }
+
+test('the five tools are listed', async () => {
+  const names = (await client.listTools()).tools.map((t) => t.name).sort()
+  assert.deepEqual(names, ['nba_get_gm_profile', 'nba_gm_asset_tree', 'nba_gm_decisions', 'nba_gm_leaders', 'nba_search_gms'])
+})
+
+test('a profile quotes the card: headline, rank pool and the page', async () => {
+  const presti = index.people.find((p) => p.name === 'Sam Presti')
+  const r = await call('nba_get_gm_profile', { gm: 'Sam Presti' })
+  const card = pages[presti.file].spells.find((s) => s.team === 'OKC')
+  const gva = Math.round(card.gm_value_added['0.05']).toLocaleString('en-US')
+  assert.ok(r.text.includes(gva), `the profile does not quote his headline ${gva}`)
+  assert.ok(/nba-gm-savant#g=/.test(r.text), 'no link to the page')
+})
+
+test('the leaders board is the index board, in order', async () => {
+  const r = await call('nba_gm_leaders', { board: 'all', limit: 5 })
+  const rows = r.structuredContent?.rows || r.structuredContent?.leaders || []
+  const top = index.boards.all.slice(0, 5).map((x) => x.name)
+  if (rows.length) assert.deepEqual(rows.map((x) => x.name), top)
+  else for (const n of top) assert.ok(r.text.includes(n), `${n} missing from the leaders answer`)
+})
+
+test('decisions are read back from the file, both grades', async () => {
+  const presti = index.people.find((p) => p.name === 'Sam Presti')
+  const r = await call('nba_gm_decisions', { gm: 'Sam Presti', type: 'trade', limit: 5 })
+  const rows = r.structuredContent?.decisions || r.structuredContent?.rows || []
+  assert.ok(rows.length, 'no decisions came back')
+  const byId = Object.fromEntries(pages[presti.file].decisions.map((d) => [d.id, d]))
+  for (const d of rows) {
+    const f = byId[d.decision_id]
+    assert.ok(f, `decision ${d.decision_id} is not in his file`)
+    assert.equal(d.at_time ?? null, f.at_time ?? null, `${d.decision_id}: at the time`)
+    assert.equal(d.turned_out ?? null, f.turned_out ?? null, `${d.decision_id}: as it turned out`)
+  }
+})
+
+test('search finds a GM by part of his name, and the asset tree answers', async () => {
+  const s = await call('nba_search_gms', { query: 'presti' })
+  assert.ok(s.text.includes('Sam Presti'))
+  const t = await call('nba_gm_asset_tree', { gm: 'Sam Presti' })
+  assert.ok(t.text.length > 200, 'the asset tree is empty')
+})
+
+// Nov 25, 2026: duplicate listings removed (the Perkins, Huff and Grimes trades) took six decision ids away. Each
+// leads to the id now holding the same move (pipeline/basketball/gm/decision_ids_moved.json).
+test('a decision id that moved leads to its new id: the index, the Data Room dictionary and the connector', async () => {
+  const moved = index.meta.moved_ids
+  assert.ok(moved && Object.keys(moved).length >= 6, 'the index has no moved ids')
+  assert.deepEqual(readJson(path.join(GMS, 'data', 'dictionary.json.gz')).moved_ids.ids, moved, 'the Data Room dictionary and the index disagree')
+  const dir = path.join(GMS, 'data', 'gm_decisions')
+  const live = new Set(readdirSync(dir).filter((f) => f.endsWith('.json.gz')).flatMap((f) => readJson(path.join(dir, f)).rows.map((r) => r[0])))
+  for (const [o, n] of Object.entries(moved)) {
+    assert.ok(!live.has(o), `${o} moved but is a live decision id again`)
+    assert.ok(live.has(n), `${o} moves to ${n}, which is not a decision`)
+  }
+  // an old id names its new one (the Grimes trade, Detroit's side, is not a big move: it has no tree to show)
+  const r = await client.callTool({ name: 'nba_gm_asset_tree', arguments: { gm: 'Troy Weaver', move: '0c0c2239b27b43af' } })
+  assert.ok(r.isError && r.content[0].text.includes('now eb4a7c78de92d8c7'), `an old id should name its new one: ${r.content?.[0]?.text}`)
+  // an id that is not a move with a tree is an error, never another move's tree
+  const bogus = await client.callTool({ name: 'nba_gm_asset_tree', arguments: { gm: 'Sam Presti', move: 'ffffffffffffffff' } })
+  assert.ok(bogus.isError, 'an unknown id returned a tree')
+  // a live id still answers with its own tree
+  const first = pages[index.people.find((p) => p.name === 'Sam Presti').file].spells.flatMap((s) => s.big_moves).find((m) => m.tree)
+  const t = await call('nba_gm_asset_tree', { gm: 'Sam Presti', move: first.id })
+  assert.equal(t.structuredContent.move.decision_id, first.id)
+  assert.equal(t.structuredContent.move.moved_from, undefined)
+})
+
+test('the conservation check\'s known gaps are published, each with its cause (shown on /control)', () => {
+  const g = index.meta.known_gaps
+  assert.ok(Array.isArray(g), 'no known_gaps list in the index (an empty list means every team-season balances)')
+  // the list is exactly conserve.py's (out/conservation.json), never more or fewer
+  const cons = path.join(ROOT, 'pipeline/basketball/gm/out/conservation.json')
+  if (existsSync(cons)) assert.deepEqual(g.map((x) => `${x.team} ${x.season}`), JSON.parse(readFileSync(cons, 'utf8')).known.map((x) => `${x.team} ${x.season}`))
+  for (const x of g) {
+    assert.ok(/^[A-Z]{3}$/.test(x.team) && x.season > 1980, `a gap without its team-season: ${JSON.stringify(x)}`)
+    assert.ok(typeof x.cause === 'string' && x.cause.length > 40, `${x.team} ${x.season}: no cause`)
+    assert.ok(x.gap === null || Math.abs(x.gap - x.known_gap) <= 0.5, `${x.team} ${x.season} moved: ${x.known_gap} known, ${x.gap} now`)
+  }
+})
+
+test('the cap outlook of a team with a salary to come says at least, quietly, and names whose it is on a tap', () => {
+  const code = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
+  const src = /function outlook\(rows\) \{[\s\S]*?\n\}\n/.exec(code)[0]
+  const money = (v) => { assert.ok(Number.isFinite(v), `money(${v})`); return '$' + v }
+  const tip = (t, inner, cls) => `<button class="tipb ${cls}" data-tip="${t}">${inner}</button>`
+  const outlook = new Function('esc', 'money', 'info', 'tip', `${src}; return outlook`)((s) => String(s), money, () => '', tip)
+  const lines = { status: 'set', cap: 164961000 }, base = { season: '2026-27', committed: 210, dead_money: 8, player_options: 0, team_options: 0, lines, note: 'a note' }
+  const late = { ...base, incomplete: true, missing: [{ player: 'Kevin Porter Jr.', short: 'new deal, salary not yet reported' }], partial: ['committed'], at_least: 218, total: null, status: 'at least over the first apron', status_with_options: 'at least over the first apron' }
+  const html = outlook([late, { ...base, season: '2027-28', total: 218, status: 'under the cap', status_with_options: 'under the cap' }])
+  assert.match(html, /data-tip="Kevin Porter Jr\.: new deal, salary not yet reported\."><i class="ring"><\/i>at least \$210/)
+  assert.match(html, /<td>\$8<\/td>/, 'the column nobody is missing from is a plain figure')
+  assert.match(html, /at least over the first apron/)
+  assert.ok(!/NaN|null|undefined|incomplete:/.test(html), html)
+})

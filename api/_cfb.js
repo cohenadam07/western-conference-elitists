@@ -1,4 +1,4 @@
-// api/_cfb.js — College Football Savant, as answers. One section of the AI connector (api/mcp.js).
+// api/_cfb.js — CFB Savant, as answers. One section of the AI connector (api/mcp.js).
 //
 // It reads the page's own files under /cfb/ (pipeline/cfb/site.py) and does its arithmetic with
 // public/savant-cfb.js, the same copy the page runs, so an answer is the number on the card.
@@ -17,8 +17,8 @@ import '../public/savant-cfb.js'
 
 const M = globalThis.SavantCFB
 const C = M.COL, T = M.TCOL, SC = M.SCOL
-const files = makeLoader('cfb', { what: 'College Football Savant', maxCached: 60, shape: (b) => b && typeof b === 'object' && (b.stats || b.seasons || b.players || b.teams || b.roster || b.rows || b.field || b.national || Object.keys(b).length) })
-const PAGE = `${SITE}/college-football-savant.html`
+const files = makeLoader('cfb', { what: 'CFB Savant', maxCached: 60, shape: (b) => b && typeof b === 'object' && (b.stats || b.seasons || b.players || b.teams || b.roster || b.rows || b.field || b.national || Object.keys(b).length) })
+const PAGE = `${SITE}/cfb-savant`
 export const POOLS = ['position', 'power_4', 'conference']
 const POOLKEY = { position: 'pos', power_4: 'p4', conference: 'conf' }
 export const SETS = ['first', 'second', 'third', 'conference', 'freshman']
@@ -39,7 +39,7 @@ async function pickSeason(season) {
   const idx = await index()
   const s = season || idx.current
   const row = idx.seasons.find((x) => x.season === s)
-  if (!row) throw new SavantError(`College Football Savant has ${idx.first_season} to ${idx.current} except ${Object.keys(idx.not_on_site || {}).filter((y) => +y >= idx.first_season).join(', ') || 'none'}. ${s} is not on file${(idx.not_on_site || {})[s] ? `: ${idx.not_on_site[s]}` : ''}.`)
+  if (!row) throw new SavantError(`CFB Savant has ${idx.first_season} to ${idx.current} except ${Object.keys(idx.not_on_site || {}).filter((y) => +y >= idx.first_season).join(', ') || 'none'}. ${s} is not on file${(idx.not_on_site || {})[s] ? `: ${idx.not_on_site[s]}` : ''}.`)
   return { s, idx, row }
 }
 // The warning a defender (or a list of defenders) carries in a season, or null.
@@ -99,7 +99,7 @@ function bioOf(P, S) {
     hometown: b.city ? `${b.city}${b.state ? `, ${b.state}` : ''}` : null,
     recruit: b.recruit ? { stars: b.recruit[0], class_rank: b.recruit[1], class_year: b.recruit[2], source: 'stars and national class rank from CollegeFootballData\'s composite' } : null,
     schools, transfers: schools.filter((x) => x.transferred_in).map((x) => `to ${x.team} in ${x.season}`),
-    nfl: b.nfl ? { football_savant_id: b.nfl[0], url: `${SITE}/football-savant.html#p=${encodeURIComponent(b.nfl[0])}${b.nfl[1] ? `&s=${b.nfl[1]}` : ''}` } : null,
+    nfl: b.nfl ? { football_savant_id: b.nfl[0], url: `${SITE}/nfl-savant#p=${encodeURIComponent(b.nfl[0])}${b.nfl[1] ? `&s=${b.nfl[1]}` : ''}` } : null,
   }
 }
 function standingOf(A, id) {
@@ -250,24 +250,42 @@ async function teamProfile({ team, season, adjusted }) {
   if (ti < 0) throw new SavantError(`${t[1]} was not an FBS team in ${s}.`)
   const r = D.teams[ti], F = await teamDoc(s, t[0])
   const stats = R.team_stats.map((x) => { const v = M.teamRow(D, x, ti, adjusted); return { key: x.key, label: x.label, group: x.group, luck: x.verdict === 'luck', context: x.verdict === 'context', lower_is_better: x.lower, value: v ? v.value : null, shown: v ? v.shown : null, percentile: v ? v.pct : null, rank: v ? v.rank : null, of: v ? v.of : null, adjusted: v ? v.adjusted : false } })
-  const PD = s === idx.current ? await files.load(`playoff/${s}.json`).catch(() => null) : null
+  // 1.2.0: the playoff file for every season, as the team page reads it: odds while a season is played, the field after
+  const PD = await files.load(`playoff/${s}.json`).catch(() => null)
+  const inField = PD && (PD.field || []).find((f) => f.team === t[0])
+  const resumeRow = PD && (PD.table || []).find((x) => x[0] === t[0])
+  const field = PD ? { in_field: !!inField, seed: inField ? inField.seed : null, how: inField ? inField.how : null, resume_rank: resumeRow ? resumeRow[1] : null, final: !!PD.final } : null
   const odds = PD && PD.odds && PD.odds[String(t[0])] ? { make_field: PD.odds[String(t[0])][0], bye: PD.odds[String(t[0])][1], host_first_round: PD.odds[String(t[0])][2], win_conference: PD.odds[String(t[0])][3], simulated_seasons: PD.sims } : null
-  const schedule = F.sched.map((g) => ({ game_id: g[SC.gid], date: g[SC.date], week: g[SC.week], opponent: dname(d, g[SC.opp]) || g[SC.opp_name], site: g[SC.site] === 1 ? 'home' : g[SC.site] === -1 ? 'road' : 'neutral', conference_game: !!g[SC.conf], result: g[SC.final] ? `${g[SC.pf] > g[SC.pa] ? 'W' : 'L'} ${g[SC.pf]}-${g[SC.pa]}` : null, pregame_win_chance: g[SC.wp], opponent_power_rank: g[SC.opp_rank] }))
-  const roster = F.roster.filter((p) => p[12] != null).sort((a, b) => b[12] - a[12]).slice(0, 15).map((p) => ({ id: p[0], name: p[1], position: p[3], class: p[5], savant_value: p[12], url: playerUrl(p[0], s, idx.current) }))
+  const schedule = F.sched.map((g) => ({ game_id: g[SC.gid], date: g[SC.date], week: g[SC.week], opponent: M.tbd(g[SC.opp]) ? 'TBD' : dname(d, g[SC.opp]) || g[SC.opp_name], site: g[SC.site] === 1 ? 'home' : g[SC.site] === -1 ? 'road' : 'neutral', conference_game: !!g[SC.conf], result: g[SC.final] ? `${g[SC.pf] > g[SC.pa] ? 'W' : 'L'} ${g[SC.pf]}-${g[SC.pa]}` : null, pregame_win_chance: M.tbd(g[SC.opp]) ? null : g[SC.wp], opponent_power_rank: g[SC.opp_rank] }))
+  // 1.2.0: each value's rank among the qualified FBS players at his position, the page's valueLine()
+  const pix = {}
+  d.players.forEach((p, k) => { pix[p[C.id]] = k })
+  const roster = F.roster.filter((p) => p[12] != null).sort((a, b) => b[12] - a[12]).slice(0, 15).map((p) => {
+    const vl = pix[p[0]] != null ? M.valueLine(d, pix[p[0]]) : null
+    const pool = R.slot_name[p[3]] || String(p[3] || '').toLowerCase()
+    return { id: p[0], name: p[1], position: p[3], class: p[5], savant_value: p[12],
+      position_rank: vl && vl.rank ? { rank: vl.rank, of: vl.of, position: pool, pool: `qualified FBS ${pool}, ${s}` } : null,
+      savant_value_note: vl && !vl.rank ? 'under the qualifier: a value but no rank' : null, url: playerUrl(p[0], s, idx.current) }
+  })
   const key = (k) => stats.find((x) => x.key === k)
   const lines = [`${r[T.school]} (${r[T.conf]}), ${s}: ${r[T.w]}-${r[T.l]} (${r[T.cw]}-${r[T.cl]} in conference). ${asOf(D)}.`,
     `Power rating ${sg(r[T.rating])} points per game against an average FBS team (${ordinal(r[T.rating_rank])} of ${D.teams.length}): offense ${sg(r[T.off])}, defense ${sg(r[T.def])}, special teams ${sg(r[T.st])}.`,
     `Résumé rank ${r[T.resume_rank] ? ordinal(r[T.resume_rank]) : '—'} (wins and losses against the schedule; margin never enters). Schedule: the bubble team would lose ${pc(r[T.sos])} of these games.`,
     `Percentiles vs all ${D.teams.length} FBS teams, ${adjusted ? 'opponent-adjusted where the stat has it' : 'raw'}, garbage time excluded, ${s}:`]
-  for (const k of ['off_epa', 'def_epa', 'off_sr', 'def_sr', 'off_expl', 'def_havoc', 'off_ppo', 'pace']) { const x = key(k); if (x && x.percentile != null) lines.push(`${x.label}: ${x.shown}, ${ordinal(x.percentile)} percentile${x.lower_is_better ? ' (lower is better, flipped)' : ''}`) }
+  for (const k of ['off_epa', 'def_epa', 'off_sr', 'def_sr', 'off_expl', 'def_havoc', 'off_ppo', 'pace']) { const x = key(k); if (x && x.percentile != null) lines.push(`${x.label}: ${x.shown}, ${ordinal(x.percentile)} percentile, ${ordinal(x.rank)} of ${x.of}${x.lower_is_better ? ' (lower is better, flipped)' : ''}`) }
   const tm = key('to_margin'); if (tm && tm.value != null) lines.push(`Turnover margin per game: ${tm.shown} (luck: it barely repeats).`)
-  if (r[T.talent_rank]) lines.push(`Team talent: ${ordinal(r[T.talent_rank])}, WCE's own, computed from the recruiting stars and class ranks on the roster.${r[T.ret_off] != null ? ` Returning: ${pc(r[T.ret_off])} of last season's offensive touches, ${pc(r[T.ret_def])} of its tackles.` : ''}`)
+  const tal = M.talent(D, ti)
+  lines.push(!tal.tracked ? `Team talent: not tracked before ${tal.from}; until then recruit ratings cover only the younger classes on a roster.`
+    : tal.rank == null ? 'Team talent: not available; no rated recruit was found on the roster.'
+      : `Team talent: ${tal.value.toFixed(2)}, ${ordinal(tal.rank)} of the ${tal.of} FBS teams with a rated recruit on the roster, WCE's own, computed from the recruiting stars and class ranks on the roster.`)
+  if (r[T.ret_off] != null) lines.push(`Returning: ${pc(r[T.ret_off])} of last season's offensive touches, ${pc(r[T.ret_def])} of its tackles.`)
   if (F.coach && F.coach.length) lines.push(`Head coach: ${F.coach.join(', ')}.`)
   if (F.ol) lines.push(`Offensive line as a unit: ${sg(F.ol.value)} points (${ordinal(F.ol.rank)} of ${F.ol.of}).`)
-  if (odds) lines.push(`Playoff odds from ${odds.simulated_seasons.toLocaleString('en-US')} simulated seasons: makes the field ${pc(odds.make_field)}, bye ${pc(odds.bye)}, hosts a first-round game ${pc(odds.host_first_round)}, wins its conference ${pc(odds.win_conference)}. The model's view, not a verdict.`)
-  lines.push(`Top players by Savant value: ${roster.slice(0, 6).map((p) => `${p.name} (${p.position}, ${sg(p.savant_value)})`).join(', ')}.`)
+  if (odds) lines.push(`Playoff odds from ${odds.simulated_seasons.toLocaleString('en-US')} simulated seasons: makes the field ${M.chance(odds.make_field)}, bye ${M.chance(odds.bye)}, hosts a first-round game ${M.chance(odds.host_first_round)}, wins its conference ${M.chance(odds.win_conference)}. The model's view, not a verdict.`)
+  if (field && !odds) lines.push(field.in_field ? `In WCE's ${s} playoff field as the ${ordinal(field.seed)} seed (${field.how}), under the 2026 rules: our field, not the one that was played.` : `Not in WCE's ${s} playoff field${field.resume_rank ? `: ${ordinal(field.resume_rank)} in the résumé ranking` : ''}.`)
+  lines.push(`Top players by Savant value, with its rank among qualified FBS players at the position in ${s}: ${roster.slice(0, 6).map((p) => `${p.name} (${p.position}, ${sg(p.savant_value)}${p.position_rank ? `, ${ordinal(p.position_rank.rank)} of ${p.position_rank.of} ${p.position_rank.position}` : ', not qualified'})`).join(', ')}.`)
   lines.push(teamUrl(t[0], s, idx.current))
-  return { text: lines.join('\n'), structured: { team: { id: t[0], name: r[T.school], conference: r[T.conf], record: `${r[T.w]}-${r[T.l]}`, conference_record: `${r[T.cw]}-${r[T.cl]}`, head_coach: F.coach || [], power_rating: r[T.rating], power_rank: r[T.rating_rank], offense: r[T.off], defense: r[T.def], special_teams: r[T.st], resume_rank: r[T.resume_rank], resume_score: r[T.resume], schedule_strength: r[T.sos], talent_rank: r[T.talent_rank], returning_offense: r[T.ret_off], returning_defense: r[T.ret_def], offensive_line: F.ol }, season: s, final: D.final, data_through: day(D.through), pool: `vs all ${D.teams.length} FBS teams, ${adjusted ? 'opponent-adjusted where the stat has it' : 'raw'}, garbage time excluded, ${s}`, stats, playoff_odds: odds, schedule, top_players: roster, url: teamUrl(t[0], s, idx.current) } }
+  return { text: lines.join('\n'), structured: { team: { id: t[0], name: r[T.school], conference: r[T.conf], record: `${r[T.w]}-${r[T.l]}`, conference_record: `${r[T.cw]}-${r[T.cl]}`, head_coach: F.coach || [], power_rating: r[T.rating], power_rank: r[T.rating_rank], offense: r[T.off], defense: r[T.def], special_teams: r[T.st], resume_rank: r[T.resume_rank], resume_score: r[T.resume], schedule_strength: r[T.sos], talent: tal.value, talent_rank: tal.rank, talent_of: tal.rank == null ? null : tal.of, talent_tracked_from: tal.from, returning_offense: r[T.ret_off], returning_defense: r[T.ret_def], offensive_line: F.ol }, season: s, final: D.final, data_through: day(D.through), pool: `vs all ${D.teams.length} FBS teams, ${adjusted ? 'opponent-adjusted where the stat has it' : 'raw'}, garbage time excluded, ${s}`, stats, playoff_odds: odds, playoff_field: field, schedule, top_players: roster, url: teamUrl(t[0], s, idx.current) } }
 }
 
 const TEAM_COLS = { power: 'rating', offense: 'off', defense: 'def', special_teams: 'st', resume: 'resume_rank', schedule: 'sos', talent: 'talent_rank' }
@@ -276,8 +294,9 @@ async function teamRankings({ season, sort, ascending, conference, adjusted, lim
   const [R, D] = await Promise.all([reg(), teamsDoc(s)])
   const st = R.team_stats.find((x) => x.key === sort)
   if (!st && !TEAM_COLS[sort]) throw new SavantError(`No team column "${sort}". Use one of ${Object.keys(TEAM_COLS).join(', ')}, or a team stat key: ${R.team_stats.map((x) => x.key).join(', ')}.`)
+  if (!st && sort === 'talent' && +s < M.TALENT_FROM) throw new SavantError(`Team talent is not tracked before ${M.TALENT_FROM}: recruit ratings begin with the class that enrolled in 2010, so earlier rosters are only partly rated.`)
   const lowerFirst = st ? st.lower : (sort === 'resume' || sort === 'talent')
-  const get = (i) => (st ? (M.teamRow(D, st, i, adjusted) || {}).value : D.teams[i][T[TEAM_COLS[sort]]])
+  const get = (i) => (st ? (M.teamRow(D, st, i, adjusted) || {}).value : sort === 'talent' ? M.talent(D, i).rank : D.teams[i][T[TEAM_COLS[sort]]])
   let rows = D.teams.map((r, i) => ({ r, i, v: get(i) })).filter((x) => x.v != null)
   rows.sort((a, b) => (lowerFirst ? a.v - b.v : b.v - a.v) || a.r[T.school].localeCompare(b.r[T.school]))
   rows.forEach((x, k) => { x.rank = k + 1 })
@@ -286,7 +305,7 @@ async function teamRankings({ season, sort, ascending, conference, adjusted, lim
   if (conference && !rows.length) throw new SavantError(`No ${s} FBS conference called "${conference}". Conferences: ${[...new Set(D.teams.map((r) => r[T.conf]))].sort().join(', ')}.`)
   const label = st ? st.label : { power: 'Power rating (points per game vs an average FBS team)', offense: 'Offense rating', defense: 'Defense rating', special_teams: 'Special-teams rating', resume: 'Résumé rank', schedule: 'Schedule strength (share of these games the bubble team would lose)', talent: 'Team talent rank (WCE\'s own, from recruiting stars)' }[sort]
   const teams = rows.slice(0, limit).map((x) => ({ fbs_rank: x.rank, id: x.r[T.id], team: x.r[T.school], conference: x.r[T.conf], record: `${x.r[T.w]}-${x.r[T.l]}`, value: x.v, shown: st ? M.display(st, x.v) : sort === 'schedule' ? pc(x.v) : (sort === 'resume' || sort === 'talent') ? ordinal(x.v) : sg(x.v), power_rating: x.r[T.rating], resume_rank: x.r[T.resume_rank], url: teamUrl(x.r[T.id], s, idx.current) }))
-  const lines = [`${label}, ${s}, ${asOf(D)}${conference ? `, ${conference}` : ''}. Ranked among all ${D.teams.length} FBS teams${st ? `, ${adjusted && st.adj ? 'opponent-adjusted' : 'raw'}, garbage time excluded` : ''}.${st && st.verdict === 'luck' ? ' Labeled luck: it barely repeats.' : ''}`]
+  const lines = [`${label}, ${s}, ${asOf(D)}${conference ? `, ${conference}` : ''}. Ranked among ${!st && sort === 'talent' ? `the ${M.talent(D, 0).of} FBS teams with a rated recruit on the roster` : `all ${D.teams.length} FBS teams`}${st ? `, ${adjusted && st.adj ? 'opponent-adjusted' : 'raw'}, garbage time excluded` : ''}.${st && st.verdict === 'luck' ? ' Labeled luck: it barely repeats.' : ''}`]
   for (const x of teams) lines.push(`${x.fbs_rank}. ${x.team} (${x.record}): ${x.shown}`)
   lines.push(`${PAGE}#teams${s !== idx.current ? `/${s}` : ''}`)
   return { text: lines.join('\n'), structured: { season: s, sort, label, data_through: day(D.through), count: teams.length, teams } }
@@ -360,6 +379,7 @@ async function playoffField({ season, teams }) {
   const lines = [cur ? `The objective playoff field if the season ended today, ${s}, through ${day(P.through)} (week ${P.week}). Conference leaders hold the champions' places until the title games are played.` : `The ${s} objective field under the 2026 rules, with the champions that season had. Ours, not the field that was played.`]
   for (const f of field) lines.push(`${f.seed}. ${f.team} (${f.record}, ${f.how}, résumé rank ${f.resume_rank})`)
   lines.push(`First round at the higher seed: 12 at 5, 11 at 6, 10 at 7, 9 at 8. Seeds 1 to 4 have byes. A Power 4 champion is in whatever its record; one ranked outside the top 12 is seeded at the bottom.`)
+  lines.push(M.bracketText())
   lines.push(`First out: ${P.first_out.map(nm).join(', ')}.`)
   if (cur) {
     const flagged = leaders.flatMap((L) => L.tiebreakers.map((t) => `${t.team} (${L.conference}: ${t.decided_by})`))
@@ -383,12 +403,12 @@ async function nflComps({ player }) {
   for (const c of comps) lines.push(`${c.name} (${c.final_college_season}): ${c.drafted ? (c.drafted.undrafted ? `undrafted ${c.drafted.year}` : `round ${c.drafted.round}, pick ${c.drafted.pick}, ${c.drafted.year}`) : 'undrafted'}; ${c.nfl_seasons} NFL seasons${c.nfl_value_per_season != null ? `, ${sg(c.nfl_value_per_season)} NFL Savant value per season` : ''}`)
   if (show && vals.length) lines.push(`Comp average: ${sg(vals.reduce((a, b) => a + b, 0) / vals.length)} per season. Tested on ${N.test.players} NFL players' 2014-2021 college finals: rank correlation ${N.test.spearman.toFixed(2)} with their own NFL value.`)
   else lines.push('NFL outcome averages are not shown: on 2014-2021 college finals they did not track the player\'s own at his position.')
-  if (combine) lines.push(`His NFL combine (Football Savant): ${Object.entries(combine).map(([k, v]) => `${k} ${v}`).join(', ')}.`)
+  if (combine) lines.push(`His NFL combine (NFL Savant): ${Object.entries(combine).map(([k, v]) => `${k} ${v}`).join(', ')}.`)
   return { text: lines.join('\n'), structured: { player: { id: p.id, name: p.name }, profile_season: me.season, label: 'comparison, not a projection', comps, comp_average: show && vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null, test: N.test, combine, url: playerUrl(p.id, me.season, idx.current) } }
 }
 
 // ---- the tools ------------------------------------------------------------------------
-const season = z.number().int().min(2004).max(2100).optional().describe('Season year, e.g. 2025. Default: the season being played.')
+const season = z.number().int().min(2004).max(2100).optional().describe('Season year. Default: the season being played.')
 const open = z.object({}).passthrough()
 const who = z.string().trim().min(2).max(80).describe('Player name or ESPN athlete id, e.g. "Jeremiah Smith".')
 const school = z.string().trim().min(2).max(60).describe('Team name or ESPN team id, e.g. "Ohio State".')
@@ -397,12 +417,12 @@ const opts = { pool: z.enum(POOLS).default('position').describe('Percentile pool
 const tool = (name, title, description, inputSchema, outputSchema, run) => ({ name, config: { title, description, inputSchema, outputSchema, annotations: { title, ...READ_ONLY } }, run })
 
 export const tools = [
-  tool('cfb_search_players', 'Search college football players', 'Find FBS players in College Football Savant (wcehoops.com) by name, 2009 on (2013 is not on the site). Tolerates accents and small typos.', { query: z.string().trim().min(2).max(80).describe('Player name or part of one.'), limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return.') }, { query: z.string(), total: z.number(), count: z.number(), players: z.array(open) }, searchPlayers),
+  tool('cfb_search_players', 'Search college football players', 'Find FBS players in CFB Savant by name, 2009 on (2013 is not on the site). Tolerates accents and small typos.', { query: z.string().trim().min(2).max(80).describe('Player name or part of one.'), limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return.') }, { query: z.string(), total: z.number(), count: z.number(), players: z.array(open) }, searchPlayers),
   tool('cfb_get_player_profile', 'Get a college football player\'s Savant profile', 'One FBS player-season: percentile bars by card group against his position, each with pool, sample and settle estimate; profile score, Savant value, recruiting, transfers, honours, nearest and weakness comps. Seasons are never pooled.', { player: who, season, ...opts, group: z.string().max(30).default('all').describe('A card group, or all.') }, { player: open, season: z.number(), final: z.boolean(), data_through: z.string(), pool: open, stats: z.array(open), returner: open.nullable(), profile_score: z.number().nullable(), weakness_comps: z.array(open), production_vs_pedigree: open.nullable(), savant_value: open.nullable(), honours: z.array(z.string()), comparable_players: z.array(open), warning: z.string().nullable(), url: z.string() }, profile),
   tool('cfb_player_career', 'Get a college football player\'s career', 'Every season on file across schools since 2009, transfers marked, with Savant value, rank at his position each season and his totals.', { player: who }, { player: open, seasons: z.array(open), url: z.string() }, playerCareer),
   tool('cfb_player_splits', 'Get a college football player\'s splits', 'Home, road and neutral; conference and non-conference; against our top 25; by month; and the game log with opponents and results.', { player: who, season }, { player: open, season: z.number(), data_through: z.string(), splits: z.array(open), games: z.array(open), url: z.string() }, playerSplits),
-  tool('cfb_leaderboard', 'College Football Savant leaders', 'Leaders in any stat, or in Savant value, for a season: by position, pool, conference and sample. Stat keys are in each profile\'s stats (e.g. qb_epa_db); "value" is Savant value.', { stat: z.string().min(1).max(24).default('value').describe('Stat key, or "value".'), season, position: z.enum(SLOTS).optional().describe('Position. Default: the stat\'s own positions.'), ...opts, qualified_only: z.boolean().default(true).describe('Only players with the qualifying sample.'), conference: z.string().max(40).optional().describe('Only this conference, e.g. "SEC".'), limit: z.number().int().min(1).max(50).default(15).describe('Rows to return.') }, { stat: z.string(), label: z.string(), season: z.number(), tracked: z.boolean(), note: z.string().nullable(), pool: z.string().nullable(), data_through: z.string().optional(), count: z.number(), leaders: z.array(open), warning: z.string().nullable().optional() }, leaderboard),
-  tool('cfb_team_profile', 'Get an FBS team\'s profile', 'A team-season: record, WCE power rating by unit, résumé rank, schedule strength, team stats as percentiles among FBS, head coach, talent, playoff odds in the season being played, schedule with pregame win chances, and its best players.', { team: school, season, adjusted: opts.adjusted }, { team: open, season: z.number(), final: z.boolean(), data_through: z.string(), pool: z.string(), stats: z.array(open), playoff_odds: open.nullable(), schedule: z.array(open), top_players: z.array(open), url: z.string() }, teamProfile),
+  tool('cfb_leaderboard', 'CFB Savant leaders', 'Leaders in any stat, or in Savant value, for a season: by position, pool, conference and sample. Stat keys are in each profile\'s stats (e.g. qb_epa_db); "value" is Savant value.', { stat: z.string().min(1).max(24).default('value').describe('Stat key, or "value".'), season, position: z.enum(SLOTS).optional().describe('Position. Default: the stat\'s own positions.'), ...opts, qualified_only: z.boolean().default(true).describe('Only players with the qualifying sample.'), conference: z.string().max(40).optional().describe('Only this conference, e.g. "SEC".'), limit: z.number().int().min(1).max(50).default(15).describe('Rows to return.') }, { stat: z.string(), label: z.string(), season: z.number(), tracked: z.boolean(), note: z.string().nullable(), pool: z.string().nullable(), data_through: z.string().optional(), count: z.number(), leaders: z.array(open), warning: z.string().nullable().optional() }, leaderboard),
+  tool('cfb_team_profile', 'Get an FBS team\'s profile', 'A team-season: record, WCE power rating by unit, résumé rank, schedule strength, team stats as percentiles and ranks among FBS, head coach, talent, playoff odds (WCE\'s field once over), schedule with pregame win chances, and its best players with Savant value and position rank.', { team: school, season, adjusted: opts.adjusted }, { team: open, season: z.number(), final: z.boolean(), data_through: z.string(), pool: z.string(), stats: z.array(open), playoff_odds: open.nullable(), playoff_field: open.nullable(), schedule: z.array(open), top_players: z.array(open), url: z.string() }, teamProfile),
   tool('cfb_team_rankings', 'Rank FBS teams', 'Rank FBS teams by power rating, offense, defense, special teams, résumé, schedule, talent or any team stat key (off_epa, def_sr, def_havoc, to_margin and so on), best first, with each row\'s FBS rank. Filter by conference.', { season, sort: z.string().min(2).max(24).default('power').describe('power, offense, defense, special_teams, resume, schedule, talent, or a team stat key.'), ascending: z.boolean().default(false).describe('Worst first.'), conference: z.string().max(40).optional().describe('Only this conference.'), adjusted: opts.adjusted, limit: z.number().int().min(1).max(140).default(25).describe('Rows to return.') }, { season: z.number(), sort: z.string(), label: z.string(), data_through: z.string(), count: z.number(), teams: z.array(open) }, teamRankings),
   tool('cfb_game', 'Get a college football game', 'One game by ESPN event id: score, site, our pregame win chance, each team\'s plays, EPA per play, success rate and turnovers, and the main players\' lines.', { game_id: z.string().regex(/^\d+$/).describe('ESPN event id (cfb_team_profile lists them).'), season }, { game: open, home: open.nullable(), away: open.nullable(), players: open, season: z.number() }, game),
   tool('cfb_all_savant_team', 'College football All-Savant teams', 'The All-Savant teams by Savant value, 2009 on (not 2013), in the AP shape with the offensive line as one unit: national 1st, 2nd and 3rd teams, a team per conference, a Freshman team, the Savant Heisman and the Non-QB Player of the Year. Before the final week it is a standing.', { season, team: z.enum(SETS).default('first').describe('Which team.'), conference: z.string().max(40).optional().describe('For team "conference", e.g. "Big Ten".') }, { season: z.number(), team: z.string(), final: z.boolean(), standing: z.string().nullable(), data_through: z.string(), picks: z.array(open), savant_heisman: open.nullable(), heisman_race: z.array(open.nullable()), non_qb_player_of_the_year: open.nullable(), warning: z.string().nullable(), note: z.string() }, allSavant),

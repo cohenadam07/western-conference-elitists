@@ -1,0 +1,41 @@
+{
+ "note": "When the contracts refresh runs (schedule.py reads this; all times Eastern). The plist wakes it at the nightly time and at every extra time; an extra time is a run only inside a window below. Change dates here, not in code: no reinstall is needed for a date. Changing a time does need launchd/install.sh run again after the change is on main.",
+ "nightly": "22:40",
+ "late_hours": 12,
+ "late_note": "Adam, Dec 1 2026: a run the Mac slept through runs on waking if it is at least this long before the next scheduled run; otherwise it waits for that one.",
+ "grace_minutes": 60,
+ "extra_times": ["00:40", "03:40", "06:40", "09:40", "12:40", "15:40", "18:40"],
+ "extra_note": "Every three hours, with the nightly 22:40 in place of 21:40. Placed clear of the Mac's other jobs (below); a run takes about 10 to 20 minutes.",
+ "run_minutes": 20,
+ "windows": [
+  {
+   "name": "trade-deadline week",
+   "start": "2027-02-04",
+   "end": "2027-02-11",
+   "source": "https://www.hoopsrumors.com/2026/10/key-in-season-nba-dates-deadlines-for-2026-27.html",
+   "note": "The deadline is Thursday, Feb 11, 2027, 3:00 p.m. ET (data/calendar_2026_27.json; also on https://www.nba.com/news/key-dates). The week before it, through the day."
+  },
+  {
+   "name": "the draft",
+   "start": null,
+   "end": null,
+   "source": "https://www.nba.com/news/key-dates",
+   "ask_from": "2027-04-15",
+   "note": "The league has not announced the 2027 draft's dates (looked Dec 1, 2026; other sites' dates are guesses), so this window is off. Set it to the Monday to Sunday of draft week when the league's key dates list it. From ask_from the refresh's report says it is still missing."
+  },
+  {
+   "name": "free agency opens",
+   "start": "2027-06-30",
+   "end": "2027-07-10",
+   "source": "https://www.nba.com/news/key-dates",
+   "note": "Dates from Adam, Dec 1 2026. The league's page lists June 30 (6 p.m. ET) as the start of negotiating in 2025 and in 2026; it has not listed 2027 yet: check it when it does."
+  }
+ ],
+ "other_jobs": [
+  {"job": "com.wcehoops.basketball-savant-tracking", "times": ["04:30", "10:30"], "minutes": 45},
+  {"job": "com.wcehoops.cbb-mac-pull", "times": ["05:07"], "minutes": 15},
+  {"job": "com.wcehoops.cfb-mac-archive", "times": ["05:23"], "minutes": 30},
+  {"job": "com.wcehoops.gm-pull", "times": ["06:10", "16:10"], "minutes": 30},
+  {"job": "com.wcehoops.news", "times": ["08:00", "14:00", "23:30"], "minutes": 20}
+ ]
+}

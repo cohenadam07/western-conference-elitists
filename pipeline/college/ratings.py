@@ -63,10 +63,13 @@ def game_table(season):
     g = g[(g.index.isin(h.index)) & (g.index.isin(a.index))]
     out = pd.DataFrame({"date": g.date, "home": g.home, "away": g.away, "neutral": g.neutral, "hp": h.pts.reindex(g.index), "ap": a.pts.reindex(g.index),
                         "he": h.est.reindex(g.index), "ae": a.est.reindex(g.index), "spread": g.spread, "total": g.total, "stype": g.stype, "ot": g.ot})
+    out["line_src"] = np.where(out["spread"].notna(), "espn", None)
     extra = LN.load(season)
     if extra:
         sp = pd.Series({k: v[0] for k, v in extra.items()}, dtype=float)
+        filled = out["spread"].isna() & sp.reindex(out.index).notna()
         out["spread"] = out["spread"].fillna(sp.reindex(out.index))
+        out.loc[filled, "line_src"] = "cbbd"     # collegebasketballdata.com's closing line (lines.py), not served in cbb.games
     out = out[(out.he > 30) & (out.ae > 30) & (out.hp > 0) & (out.ap > 0)]
     out["poss"] = (out.he + out.ae) / 2
     out["minutes"] = 40 + 5 * out.ot
@@ -226,7 +229,10 @@ def market(season, lam=2.0):
     R[n, n] = 1e-6
     b = np.linalg.solve(A.T @ A + R, A.T @ y)
     r = b[:n] - b[:n].mean()
-    return {"home": round(float(b[n]), 2), "games": len(m), "teams": {t: round(float(v), 2) for t, v in zip(teams, r)}}
+    # where the lines came from (B51, Dec 2026): the page names the source when it is not ESPN's (cbb.games)
+    src = m.line_src.value_counts().to_dict() if "line_src" in m else {}
+    return {"home": round(float(b[n]), 2), "games": len(m), "lines": {k: int(src.get(k, 0)) for k in ("espn", "cbbd")},
+            "teams": {t: round(float(v), 2) for t, v in zip(teams, r)}}
 
 
 def report(pr, bpi):

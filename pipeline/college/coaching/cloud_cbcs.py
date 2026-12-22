@@ -1,5 +1,5 @@
 """
-cloud_cbcs.py — College Basketball Coaching Savant's nightly refresh, riding College Basketball Savant's.
+cloud_cbcs.py — CBB Coaching Savant's nightly refresh, riding CBB Savant's.
 
     python3 cloud_cbcs.py bundle <dir>        (the Mac) the inputs the cloud needs -> <dir>, for branch cbcs-bundles
     python3 cloud_cbcs.py refresh <repo>      (the cloud) the season in progress, merge mode -> <repo>/public/cbcs
@@ -37,6 +37,17 @@ FILES = ["registry.json", "expect.json", "expect-fit.json", "develop.json", "fit
 
 
 def bundle(dest):
+    """Built from College Savant's tables, so only when those pass the on/off audit (audit_onoff.py):
+    otherwise nothing is written and the exit is 3."""
+    audit = os.path.join(HERE, "..", "audit_onoff.py")
+    if subprocess.run([sys.executable, "-W", "ignore", audit]).returncode != 0:
+        print("bundle not written: College Savant's tables fail the on/off audit (npm run check:audit-cbb-onoff)")
+        return 3
+    import wiki as W
+    miss = W.unfetched()
+    if miss:      # B122: a coach with no biography stays two coaches
+        print(f"bundle not written: {len(miss)} linked head-coach titles were never fetched ({', '.join(miss[:5])}): python3 wiki.py coaches")
+        return 3
     os.makedirs(dest, exist_ok=True)
     for f in FILES:
         os.makedirs(os.path.dirname(os.path.join(dest, f)) or dest, exist_ok=True)
@@ -117,7 +128,7 @@ def refresh(repo):
         os.symlink(os.path.join(public, d), os.path.join(tmp, d))
     rc = subprocess.call([sys.executable, "-W", "ignore", os.path.join(HERE, "build.py"), "--merge", CURRENT, "--public", tmp])
     if rc:
-        print("::warning::College Basketball Coaching Savant's merge build failed; College Basketball Savant is unaffected")
+        print("::warning::CBB Coaching Savant's merge build failed; CBB Savant is unaffected")
         return rc
     shutil.rmtree(os.path.join(public, "cbcs"), ignore_errors=True)
     shutil.move(os.path.join(tmp, "cbcs"), os.path.join(public, "cbcs"))
@@ -126,6 +137,6 @@ def refresh(repo):
 
 if __name__ == "__main__":
     if sys.argv[1] == "bundle":
-        bundle(sys.argv[2])
+        sys.exit(bundle(sys.argv[2]))
     elif sys.argv[1] == "refresh":
         sys.exit(refresh(sys.argv[2]))

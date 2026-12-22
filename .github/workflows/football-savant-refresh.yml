@@ -43,6 +43,7 @@ concurrency:
 permissions:
   id-token: write   # Control Room check-ins prove they come from this repo (no secret needed)
   contents: write
+  deployments: read  # the Data Room clean-up keeps every file the live deployment still names (pipeline/dataroom/live.py)
 
 jobs:
   refresh:
@@ -85,21 +86,25 @@ jobs:
           NFL_RAW=raw python3 coaches.py
 
       # The connector's Data Room, the season in progress: plays, team-games and player-games from the
-      # downloads above (pipeline/dataroom/nfl.py); publish.sh uploads the release-asset tables that
-      # changed and updates the catalog. continue-on-error: a Data Room failure can't block the
+      # downloads above (pipeline/dataroom/nfl.py). Built here; published by the commit step, after the
+      # site's files (pipeline/dataroom/push.sh). continue-on-error: a Data Room failure can't block the
       # Football Savant refresh (research/data-room/BUILD.md).
       - name: Data Room — the season in progress
         continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           Y=${{ github.event.inputs.season }}
           if [ -z "$Y" ]; then Y=$(date +%Y); [ "$(date +%m)" -ge 8 ] || Y=$((Y-1)); fi
           export NFL_RAW="$GITHUB_WORKSPACE/pipeline/football/raw" DATAROOM_HOSTED="$RUNNER_TEMP/dataroom"
           for t in plays games player_games; do python3 pipeline/dataroom/nfl.py $t $Y; done
-          bash pipeline/dataroom/publish.sh nfl $Y
+          echo "$Y" > "$RUNNER_TEMP/dataroom-season"
 
+      # The publish order (Dec 4 2026, pipeline/dataroom/push.sh): the site's files are committed and put on
+      # the latest main; then the Data Room's changed files go up under new names (nothing live changes) and
+      # the catalog and manifest that name them join the same commit, which is pushed. A conflict in either
+      # is rebuilt from both sides. Not pushed: the live site and Data Room keep what main has.
       - name: Commit if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "football-savant-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -109,19 +114,14 @@ jobs:
           # up, and a modified-but-unstaged file makes `git pull --rebase` refuse (exit 128),
           # which is what froze the page at week 6 on Oct 26. Commit it with the data.
           git add pipeline/football/heads_etag.json
-          git add public/dataroom 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "no data change — nothing to commit"
-            exit 0
-          fi
           SEASON=$(python3 -c "import json;j=json.load(open('public/football-savant-current.json'));print(j['seasons'][0])")
           WEEK=$(python3 -c "import json;j=json.load(open('public/football-savant-current.json'));print(j['data'][j['seasons'][0]].get('week','final'))")
-          git commit -m "Football Savant: refresh $SEASON (week $WEEK)"
-          # someone may have pushed while this ran; the data files are ours alone, so a
-          # rebase never conflicts on them
-          # --autostash: any other stray file the build touches can never block the push again
-          git pull --rebase --autostash origin main
-          git push origin HEAD:main
+          . pipeline/dataroom/push.sh
+          dr_begin "Football Savant: refresh $SEASON (week $WEEK)" public/dataroom/nfl || exit 1
+          if [ -f "$RUNNER_TEMP/dataroom-season" ]; then
+            DATAROOM_HOSTED="$RUNNER_TEMP/dataroom" bash pipeline/dataroom/publish.sh nfl "$(cat "$RUNNER_TEMP/dataroom-season")" || true
+          fi
+          dr_finish public/dataroom
 
       # Tells the WCE Control Room (/wce) how the run went; a failure pushes to Adam's phone.
       - name: Control Room check-in

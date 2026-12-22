@@ -26,6 +26,7 @@ PUBLIC = os.path.join(HERE, "..", "..", "public")
 
 
 from namematch import Matcher  # noqa: E402
+import espn_alias as EA  # noqa: E402
 
 
 def archive_players(season, data=None):
@@ -39,19 +40,27 @@ OLD = {"NJ": "NJN", "SEA": "SEA", "NO": "NOH", "NOK": "NOK", "CHA": "CHA", "VAN"
 
 
 def idmap_for(games, players):
+    """{ESPN id: NBA id} for the season: the aliases where the id is on the season's cards, then the
+    name match on his first team and, when that finds no one, on his later teams, to an NBA id no other
+    ESPN id of the season has (B141, espn_alias), after parting two men the first pass put on one NBA id
+    (espn_alias.unmerge, B146). Unlike NBA Coaching it reads no saved ESPN map."""
     m = Matcher(players)
-    out, miss, seen = {}, set(), set()
+    on_cards = {str(p["id"]) for p in players}
+    alias = {e: n for e, n in EA.aliases().items() if str(n) in on_cards}
+    pairs, first = {}, {}
     for g in games:
         for pl in g["players"]:
             eid = pl["eid"]
-            if eid in seen:
-                continue
-            seen.add(eid)
-            nid = m.find(pl["name"], OLD.get(pl["team"], pl["team"]))
-            if nid is not None:
-                out[eid] = nid
-            else:
-                miss.add(f"{pl['name']} ({pl['team']})")
+            p = (pl["name"], OLD.get(pl["team"], pl["team"]))
+            first.setdefault(eid, f"{pl['name']} ({pl['team']})")
+            if p not in pairs.setdefault(eid, []):
+                pairs[eid].append(p)
+    pass1 = {eid: alias.get(str(eid)) if alias.get(str(eid)) is not None else m.find(*ps[0]) for eid, ps in pairs.items()}
+    pass1 = EA.unmerge(pass1, {eid: ps[0][0] for eid, ps in pairs.items()}, {str(p["id"]): p["name"] for p in players},
+                       {eid for eid in pairs if alias.get(str(eid)) is not None})
+    got = EA.resolve(list(pairs), pass1, lambda e, taken: EA.later_match(m, pairs[e], taken))
+    out = {eid: nid for eid, nid in got.items() if nid is not None}
+    miss = {first[eid] for eid, nid in got.items() if nid is None}
     return out, sorted(miss)
 
 

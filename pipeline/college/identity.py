@@ -10,7 +10,7 @@ The spine is the ESPN athlete id. One source per field:
     birthdate (internal only, never written     T-Rank's public file, by name within team-season,
       to public/; only age leaves here)         carried forward by id; then CBBD's
     recruit rank, stars, high school            CBBD recruiting rows (joined on CBBD's id)
-    NBA person id                               Basketball Savant's seed/espn_ids.json
+    NBA person id                               NBA Savant's seed/espn_ids.json
 
 Name matching (T-Rank rows have no ESPN id): exact normalized name within the team-season, then
 Jaro-Winkler >= 0.92 within the team, Jr./III and initials handled by namematch.words. T-Rank's
@@ -39,6 +39,7 @@ import cbbd_client as CC  # noqa: E402
 import espn_cbb as E  # noqa: E402
 import season as SZ  # noqa: E402
 from namematch import words  # noqa: E402
+import same_player as SP  # noqa: E402
 
 OUT = os.path.join(CC.HOME, "identity")
 BIO = os.path.join(CC.HOME, "bio")
@@ -90,6 +91,10 @@ def fetch_bio(season, eids, log=print):
     def one(eid):
         try:
             a = E.get(f"{E.CORE}/seasons/{year}/athletes/{eid}")
+            for other in SP.also(eid):   # one man under two ESPN ids: that season's record may be under the other (B60)
+                if a is not None:
+                    break
+                a = E.get(f"{E.CORE}/seasons/{year}/athletes/{other}")
         except Exception:  # noqa
             return 0
         if a is None:
@@ -275,6 +280,21 @@ def nba_ids():
     return {str(k): v for k, v in (d.get("ids") or d).items()} if isinstance(d, dict) else {}
 
 
+def last_ages(season):
+    """{eid: his age a year before `season`}, from the latest earlier season on file that has one. Until Dec
+    2026 only the season just before counted, so a player who sat a year (a redshirt, a year out of D1) lost
+    his age: 106 qualified players in 2026-27 (B53). Ages are on Feb 1, so k seasons back is k - 1 years older
+    than the season before."""
+    y0, out = int(season[:4]), {}
+    for k in range(1, 7):
+        p = os.path.join(OUT, f"{y0 - k}-{str(y0 - k + 1)[2:]}.json")
+        if os.path.exists(p):
+            for e, v in json.load(open(p)).items():
+                if v.get("age") is not None:
+                    out.setdefault(e, v["age"] + (k - 1))
+    return out
+
+
 def build(seasons, log=print):
     os.makedirs(OUT, exist_ok=True)
     known_dob = {}                      # carried forward by id, oldest season first
@@ -298,7 +318,7 @@ def build(seasons, log=print):
     span = career_span()
     # T-Rank's files before 2022-23 have no birthdate column at all (78 columns, the last a single digit;
     # checked for 2007-08 to 2021-22, Nov 2, 2026), so refetching them will not help. Those
-    # seasons take a date from any later season's match, or from Basketball Savant for NBA players.
+    # seasons take a date from any later season's match, or from NBA Savant for NBA players.
     nba_dob = {}
     bd = os.path.expanduser("~/Basketball-Savant/aging_birthdates.json")
     if os.path.exists(bd):
@@ -322,9 +342,7 @@ def build(seasons, log=print):
     for s in sorted(seasons):
         d = os.path.join(SZ.OUT, s)
         pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
-        y0 = int(s[:4])
-        pp = os.path.join(OUT, f"{y0 - 1}-{str(y0)[2:]}.json")
-        prev_age = {e: v.get("age") for e, v in json.load(open(pp)).items()} if os.path.exists(pp) else {}
+        prev_age = last_ages(s)
         ids = json.load(open(os.path.join(d, "ids.json")))
         played = pg[(pg["min"] > 0) | (pg.sec > 0)]
         mins = played.groupby(["eid", "team"])["min"].sum().reset_index().sort_values("min", ascending=False)
@@ -348,7 +366,7 @@ def build(seasons, log=print):
                 used = "t-rank" if e in dob else "t-rank (other season)"
             elif cb_dob.get(e):
                 v, used = cb_dob[e], "cbbd"
-            if v is None and prev_age.get(e):          # the cloud carries ages, never birthdates
+            if v is None and prev_age.get(e) and prev_age[e] + 1.0 <= 27:   # the cloud carries ages, never birthdates
                 age_c = prev_age[e] + 1.0
                 src["last season's age"] += 1
             else:

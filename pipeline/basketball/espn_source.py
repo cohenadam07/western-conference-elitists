@@ -2,7 +2,7 @@
 espn_source.py — the season in progress, from ESPN's public JSON (works from cloud servers).
 
 stats.nba.com and cdn.nba.com refuse cloud IPs, so the cloud refresh can't call them. ESPN's
-site API answers from anywhere and carries everything the box-score side of Basketball Savant
+site API answers from anywhere and carries everything the box-score side of NBA Savant
 needs: every final game's box score, and play-by-play with a shot location on every shot and
 every substitution. This module only FETCHES and NORMALIZES; `espn_shim` turns the result into
 the same tables nba_api would have returned, so the engine runs unchanged.
@@ -196,8 +196,16 @@ def normalize(summary, gid, date):
           if w.get("playId") is not None and w.get("homeWinPercentage") is not None]
     officials = [o.get("displayName") for o in ((summary.get("gameInfo") or {}).get("officials") or [])
                  if o.get("displayName")]
+    # ESPN's own final score, from the header: the box-score gate (cloud_refresh.box_gate) holds
+    # each team's player points to it, so a player left out of the box can't pass unseen (B11).
+    final = {}
+    for c in comp["competitors"]:
+        try:
+            final[nba_abbr(c["team"]["abbreviation"])] = int(float(c.get("score")))
+        except (TypeError, ValueError):
+            pass
     return {"gid": gid, "date": date, "home": home, "away": away, "note": note,
-            "players": players, "plays": plays, "wp": wp, "officials": officials}
+            "players": players, "plays": plays, "wp": wp, "officials": officials, "final": final}
 
 
 NBA_TEAMS = {"ATL", "BOS", "BKN", "CHA", "CHI", "CLE", "DAL", "DEN", "DET", "GSW", "HOU", "IND",
@@ -207,18 +215,72 @@ NBA_TEAMS = {"ATL", "BOS", "BKN", "CHA", "CHI", "CLE", "DAL", "DEN", "DET", "GSW
 
 def counts_in_season(g):
     """Does the NBA count this game in regular-season stats? ESPN files the All-Star Weekend
-    games and the NBA Cup Championship as regular season; the NBA counts neither."""
+    games and the NBA Cup Championship as regular season; the NBA counts neither.
+    B101: the first final, Dec 9 2023 (Lakers-Pacers, 401607495), is "NBA In-Season Tournament
+    Championship" in ESPN's note, before the event was renamed the NBA Cup; matching only "cup
+    championship" let it in, so 2023-24 counted 1,231 games and 83 for every Laker and Pacer."""
     if g["home"] not in NBA_TEAMS or g["away"] not in NBA_TEAMS:
         return False
-    if "cup championship" in (g.get("note") or "").lower():
+    note = (g.get("note") or "").lower()
+    if "cup championship" in note or "in-season tournament championship" in note:
         return False
     return True
+
+
+# B148: the counting stats two box rows must share to be one man listed twice
+_LINE = ("min", "pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "reb", "ast", "tov", "stl", "blk", "pf")
+
+
+def box_repeats(g):
+    """B148 (Dec 2026): box rows that repeat another. -> (ESPN ids to drop, [[ids] the plays cannot settle]).
+
+    ESPN's box sometimes lists a man twice, under two ids, with one line: 2018-19 Isaiah Canaan (18 games)
+    and Corey Brewer (8), 2019-20 Daryl Macon (3), the 29 such games in 25 seasons. Both rows counted, so the
+    box had his points twice (Phoenix 109 for its 104 on Nov 27 2018) and, in the 16 games he started, six
+    starters. NBA Coaching then took 21 of the 29 games' play-by-play for broken (pbp_ok) and dropped their
+    possessions, pace and ratings.
+
+    Two rows are one man when the team, the name (namematch.norm) and every counting stat agree, with minutes
+    on the floor. The row kept is the one the plays name, so his stints and his box line have one id: in all
+    29 the plays name exactly one. A group whose plays name none or more than one of its ids is left as it is
+    and returned (refresh_live.repeats_check names it). In each of the 29 one row's plus-minus is -1 and the
+    other's is the NBA's; in 28 the plays name the NBA's (Canaan +4 on Nov 27 2018, the repeat -1), and in
+    401071433 (MIN, Jan 30 2019) the -1 row (the NBA's is -17). Nothing in NBA Coaching reads the box's
+    plus-minus; NBA Savant's ESPN shim does, for the season in progress only, which has no repeat. Same-name
+    rows whose lines differ are not repeats: in 25 seasons, 122 such pairs, every one with at most one row
+    that has a line (Boniface N'Dong 2005-06 under two ids, one of them empty)."""
+    from collections import defaultdict
+    from namematch import norm
+    groups = defaultdict(list)
+    for b in g.get("players") or ():
+        if not b.get("dnp") and (b.get("min") or 0) > 0:
+            groups[(b.get("team"), norm(b.get("name")), tuple(b.get(k) for k in _LINE))].append(b["eid"])
+    drop, undecided, named = set(), [], None
+    for es in groups.values():
+        if len(es) < 2:
+            continue
+        if named is None:
+            named = {a for p in g.get("plays") or () for a in (p.get("ath") or ())}
+        used = [e for e in es if e in named]
+        if len(used) == 1:
+            drop |= set(es) - set(used)
+        else:
+            undecided.append(sorted(es))
+    return drop, undecided
+
+
+def without_repeats(g):
+    """The game with its box's repeated rows taken out (box_repeats); the same dict when there are none."""
+    drop, _ = box_repeats(g)
+    if not drop:
+        return g
+    return {**g, "players": [b for b in g["players"] if b["eid"] not in drop]}
 
 
 def fetch_season(season, cache_dir, through=None, workers=8, log=print):
     """Every final regular-season game so far, normalized. Cached per game in cache_dir."""
     os.makedirs(os.path.join(cache_dir, "games"), exist_ok=True)
-    CACHE_VERSION = "3"   # bump when normalize() changes, so cached games are rebuilt (3: play ids, win probability, officials)
+    CACHE_VERSION = "4"   # bump when normalize() changes, so cached games are rebuilt (3: play ids, win probability, officials; 4: ESPN's final score)
     vfile = os.path.join(cache_dir, "games", "VERSION")
     if not os.path.exists(vfile) or open(vfile).read().strip() != CACHE_VERSION:
         for f in os.listdir(os.path.join(cache_dir, "games")):
@@ -246,7 +308,7 @@ def fetch_season(season, cache_dir, through=None, workers=8, log=print):
     games = []
     for g, d in finals:
         with gzip.open(os.path.join(cache_dir, "games", f"{g}.json.gz"), "rt") as fh:
-            games.append(json.load(fh))
+            games.append(without_repeats(json.load(fh)))       # B148
     skipped = [g for g in games if not counts_in_season(g)]
     games = [g for g in games if counts_in_season(g)]
     log(f"  ESPN: {len(games)} final games ({len(todo)} newly fetched"

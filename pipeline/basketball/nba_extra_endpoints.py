@@ -16,7 +16,13 @@ from the Mac on Oct 26 2026 (pipeline notes: claude/basketball-savant-everything
   handlescore                                           2025-26 on, one row per dribble sequence
   zonedefenseteamleaders                                2025-26 on, one row per team
   dunkscoreleaders                                      one row per dunk
+  ballscreensplayer, ballscreensteam                    2025-26 on (added by the NBA Dec 17 2026)
 None of them honour LastNGames: they are season-only.
+
+Ball Screens (confirmed from a browser on nba.com, Dec 18 2026): typeGrouping must be "offense" or
+"defense" (other spellings answer 400) and PerMode is Totals / PerGame / Per100Possessions. The
+league-wide player table is ~42 MB and often answers 500, so ball_screens.py asks for it one team
+at a time (TeamID), ~1-2 MB each.
 """
 import time
 
@@ -104,8 +110,24 @@ class DunkScoreLeadersRaw(_Raw):
     resource, list_key = "dunkscoreleaders", "dunks"
 
 
+class BallScreensPlayer(_Raw):
+    """Ball Screen Actions by two-player pair (ball screens and dribble handoffs). Offense: one row
+    per ball handler and screener pair; defense: per ball handler's defender and screener's
+    defender pair. Each pair has an "All" row and one row per coverage the screener's defender
+    played (Up to Touch, Drop, Show, Contain, Switch, Blitz, Other). Counts of screens, the ball
+    handler's action (used, rejected, re-screen, snake), the screener's (roll, pop, slip, ghost),
+    both defenders' coverage, and possessions and points on the possessions with those screens.
+    Ask with TeamID: the league-wide table is too large to answer reliably."""
+    resource, list_key = "ballscreensplayer", "playerBallScreenPairs"
+
+
+class BallScreensTeam(_Raw):
+    """Ball Screen Actions per team (offense: what it runs; defense: what it faces and plays)."""
+    resource, list_key = "ballscreensteam", "teamBallScreens"
+
+
 ALL = [GravityLeadersRaw, ShotQualityLeaders, LeverageLeaders, HandleScore,
-       ZoneDefenseTeamLeaders, DunkScoreLeadersRaw]
+       ZoneDefenseTeamLeaders, DunkScoreLeadersRaw, BallScreensPlayer, BallScreensTeam]
 NAMES = {c.__name__ for c in ALL}
 
 
@@ -115,7 +137,12 @@ if __name__ == "__main__":
     for cls in ALL:
         t0 = time.time()
         try:
-            df = cls(season=s).get_data_frames()[0]
+            extra = {}
+            if cls is BallScreensPlayer:
+                extra = dict(typeGrouping="offense", PerMode="Totals", TeamID="1610612743")
+            elif cls is BallScreensTeam:
+                extra = dict(typeGrouping="offense", PerMode="Totals")
+            df = cls(season=s, **extra).get_data_frames()[0]
             print(f"{cls.__name__}: {len(df)} rows, {list(df.columns)[:12]} ({time.time()-t0:.1f}s)")
         except Exception as e:  # noqa
             print(f"{cls.__name__}: FAILED {repr(e)[:160]}")

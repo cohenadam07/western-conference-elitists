@@ -1,7 +1,7 @@
 """
 modules.py — careers and pools, percentiles, fingerprints and comps, mentor suggestions, scouting lines.
 
-Basketball Coaching Savant's modules.py, function for function where the logic is the same (pct_rank,
+NBA Coaching Savant's modules.py, function for function where the logic is the same (pct_rank,
 season and career percentiles, fingerprints, comps, the scouting report), copied rather than imported
 because both import a module called `config`. What differs for college is said where it differs.
 """
@@ -10,6 +10,11 @@ import math
 from collections import defaultdict
 
 import config as CF
+
+import os as _os
+import sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", ".."))
+from ordinal import ordinal as _ordinal  # noqa: E402  (pipeline/ordinal.py, B04)
 
 # stats whose career value is weighted by their own sample, not by games
 SAMPLE_WEIGHTED = {"close_pct", "closes_best", "closes_near", "sit_h1", "to_media", "to_run", "unused", "run_stop", "ato", "ato_vs", "ato_late",
@@ -149,10 +154,16 @@ def suggest_mentors(stints_by_coach, head_of, first_hc):
                 if h == cid:
                     continue
                 if fh is not None and season >= fh:
-                    later[h][0] += 1; later[h][1].add(season)
+                    later[h][1].add(season)
                     continue
                 x = served[h]
-                x[0] += 1; x[1] = max(x[1], season); x[2].add(season); x[3].add(src)
+                x[1] = max(x[1], season); x[2].add(season); x[3].add(src)
+        # seasons, not stints: a season both the infobox and the biography list is one season (B124, Dec 2026;
+        # it had counted twice, in the count shown and in which head coach was suggested)
+        for v in served.values():
+            v[0] = len(v[2])
+        for v in later.values():
+            v[0] = len(v[1])
         later_rows = [[h, v[0], sorted(v[1])] for h, v in sorted(later.items(), key=lambda kv: (-kv[1][0], kv[0]))]
         if not served:
             out[cid] = dict(mentor=None, also=[], under=[], later=later_rows)
@@ -168,8 +179,8 @@ def suggest_mentors(stints_by_coach, head_of, first_hc):
 
 
 def ordinal(n):
-    n = int(n)
-    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+    """pipeline/ordinal.py's rule (one rule for every Savant, B04)."""
+    return _ordinal(n)
 
 
 def _line(s, p, how_word, tail):
@@ -213,6 +224,7 @@ def scouting_season(values, pct, pools, season):
                 cands.append((abs(p - 50), s, p, val, n))
         cands.sort(key=lambda x: -x[0])
         for _, s, p, val, n in cands[:2]:
+            k = s["key"]          # the row's own stat: the first loop's variable named the last stat it read (Dec 18 2026)
             how = ("among the most" if p >= 85 else "among the least") if s["kind"] == "much" else ("among the best" if p >= 85 else "among the worst")
             shown = (f"No. {val:.0f}" if s["unit"] == "rank" else f"{val:.0f} (percentile)" if s["unit"] == "pctile"
                      else (f"{val:+.1f}" if s["unit"].startswith("sgn") else f"{val:.1f}") + ("%" if s["u"] == "%" else f" {s['u']}"))

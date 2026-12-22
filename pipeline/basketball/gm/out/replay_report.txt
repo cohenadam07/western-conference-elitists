@@ -1,0 +1,54 @@
+Replay of 2026-02-03 to 2026-02-05, fed day by day through gm_update.py, each night incremental (sandbox the replay sandbox); the reference is one full build as of 2026-02-05, run first and alone.
+
+reference (full, as of 2026-02-05): exit 0 | largest step titles.py 871 MB; 703s in steps
+2026-02-03: exit 0; transactions: 0 held for a second source, 0 newly confirmed | front office: 0 change(s) pending confirmation | rebuild: incremental incremental: {'at the time computed': 27993, 'turned out computed': 27977} | basis new (nothing carried over) | largest step titles.py 1049 MB; 700s in steps
+2026-02-04: exit 0; transactions: 2 held for a second source, 0 newly confirmed | front office: 0 change(s) pending confirmation | rebuild: incremental incremental: {'at the time frozen': 27993, 'turned out computed': 27989, 'at the time computed': 12} | basis new (nothing carried over) | largest step titles.py 948 MB; 672s in steps
+    held: 2026-02-04 The Oklahoma City Thunder traded cash to the Utah Jazz for Balsa Koprivica.; 2026-02-04 Jaxson Hayes was suspended by the league. (1-game suspension)
+2026-02-05: exit 0; transactions: 2 held for a second source, 0 newly confirmed | front office: 0 change(s) pending confirmation | rebuild: incremental incremental: {'at the time frozen': 28002, 'turned out computed': 28039, 'at the time computed': 53} | basis new (nothing carried over) | largest step titles.py 946 MB; 674s in steps
+    held: 2026-02-04 The Oklahoma City Thunder traded cash to the Utah Jazz for Balsa Koprivica.; 2026-02-04 Jaxson Hayes was suspended by the league. (1-game suspension)
+
+== Every output file, day by day (incremental) against the one full build: 337 of 542 byte-identical; 205 differ only in frozen_on (the day each grade was frozen: the day it appeared, against the reference's one day); 0 differ in anything else
+Frozen state frozen_at_time.json: stored grades of the decisions that exist identical 31275 of 31275; 3 kept for decisions a later night withdrew.
+Frozen state frozen_titles_at_time.json: stored grades of the decisions that exist identical 24977 of 24977; 3 kept for decisions a later night withdrew.
+
+== The replay against the one-shot build of the same history as of 2026-02-05
+Ledger: 39992 events dated up to 2026-02-05 in the replay, 39992 in the real build; the week itself 152 vs 152; only in the replay 0, only in the real build 0.
+Decisions in the replay dated after 2026-02-05: 0 (an as-of build must know nothing later).
+Decisions dated up to 2026-02-05: replay 31275, real 31275, in both 31275; at-the-time grades identical 31275 of 31275; the week: 71 vs 71.
+Page: the decision logs (ids and at-the-time grades up to 2026-02-05) of the 28 active GMs whose teams moved that week: 28 of 28 identical to the real page.
+How-it-turned-out grades identical: 31275 of 31275 (they move with every game played after the decision).
+
+== The replay against the full build (which also knows what happened after 2026-02-05)
+Ledger: 39992 events dated up to 2026-02-05 in the replay, 39931 in the real build; the week itself 152 vs 147; only in the replay 81, only in the real build 20.
+    only real:   ('2025-06-30', 'player:fultzma01', 'SAC', 'POOL', 'lapsed (inferred)')
+    only real:   ('2025-06-30', 'player:gibsota01', 'CHO', 'POOL', 'lapsed (inferred)')
+    only real:   ('2026-02-04', 'cash:tx:2026-02-04:28761:0.0', 'OKC', 'UTA', 'trade')
+    only real:   ('2026-02-04', 'cash:tx:2026-02-04:28765:0.0', 'CHO', 'ORL', 'trade')
+    only real:   ('2026-02-04', 'player:kopriba01', 'UTA', 'OKC', 'trade')
+    only real:   ('2026-02-05', 'cash:tx:2026-02-05:28770:0.0', 'ATL', 'UTA', 'trade')
+    only real:   ('2026-02-05', 'cash:tx:2026-02-05:28772:1.0', 'LAC', 'BRK', 'trade')
+    only real:   ('2026-02-05', 'cash:tx:2026-02-05:28772:3.2', 'TOR', 'BRK', 'trade')
+    only replay: ('2022-06-30', 'player:labeylo01', 'LAL', 'POOL', 'lapsed (inferred)')
+    only replay: ('2024-06-30', 'player:ajincme01', 'DAL', 'POOL', 'lapsed (inferred)')
+    only replay: ('2024-06-30', 'player:kamagis01', 'LAC', 'POOL', 'lapsed (inferred)')
+    only replay: ('2025-06-30', 'player:johnsja01', 'IND', 'POOL', 'lapsed (inferred)')
+    only replay: ('2025-06-30', 'player:kabaal01', 'ATL', 'POOL', 'lapsed (inferred)')
+    only replay: ('2025-06-30', 'player:kopriba01', 'UTA', 'POOL', 'lapsed (inferred)')
+    only replay: ('2025-06-30', 'player:roziete01', 'MIA', 'POOL', 'lapsed (inferred)')
+    only replay: ('2025-10-21', 'player:bassech01', 'GSW', 'POOL', 'lapsed (inferred)')
+Decisions in the replay dated after 2026-02-05: 0 (an as-of build must know nothing later).
+Decisions dated up to 2026-02-05: replay 31275, real 31267, in both 31240; at-the-time grades identical 31163 of 31240; the week: 71 vs 73.
+    only real:   2025-06-30 left in free agency SAC Markelle Fultz
+    only real:   2025-06-30 left in free agency CHO Taj Gibson
+    only real:   2026-02-04 trade UTA The Oklahoma City Thunder traded cash to the Utah Jazz for Balsa Koprivica.
+    only real:   2026-02-04 trade OKC The Oklahoma City Thunder traded cash to the Utah Jazz for Balsa Koprivica.
+    only real:   2026-02-04 trade CHO The Charlotte Hornets traded cash to the Orlando Magic for Tyus Jones, a 2027 2nd round dr
+    only real:   2026-02-04 trade ORL The Charlotte Hornets traded cash to the Orlando Magic for Tyus Jones, a 2027 2nd round dr
+    only replay: 2022-06-30 left in free agency LAL Louis Labeyrie
+    only replay: 2024-06-30 left in free agency DAL Melvin Ajinça
+    only replay: 2024-06-30 left in free agency LAC Ismael Kamagate
+    only replay: 2025-06-30 left in free agency IND James Johnson
+    only replay: 2025-06-30 left in free agency UTA Balša Koprivica
+    only replay: 2025-06-30 left in free agency MIA Terry Rozier
+Page: the decision logs (ids and at-the-time grades up to 2026-02-05) of the 20 active GMs whose teams moved that week: 8 of 20 identical to the real page.
+How-it-turned-out grades identical: 28278 of 31240 (they move with every game played after the decision).

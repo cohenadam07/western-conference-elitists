@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # control-room.sh — a job checking in with the WCE Control Room (wcehoops.com/api/status).
 #
-#   bash .github/scripts/control-room.sh <job id> <start|success|failure|cancelled> [detail]
+#   bash .github/scripts/control-room.sh <job id> <start|success|warning|waiting|failure|cancelled> [detail]
+#
+# warning: it ran and something it watches needs a look, such as a transaction waiting on a second source
+# or a season waiting on a data source. Amber in the Control Room; it never pushes to the phone and it
+# clears a red. failure stays red and pushes once per streak. (api/_status.js, STATES.)
 #
 # Called at the start and the end of every GitHub workflow (the end step runs `if: always()`
 # with the job's status) and by the Mac's launchd jobs (pipeline/news/run.sh,
@@ -62,13 +66,16 @@ if [ -z "$detail" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
         detail="Ran clean; nothing new to publish"
       fi ;;
     failure)
-      # Which step broke, from this run's own record (public repo; GH_TOKEN is the job's token).
-      if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-}" ]; then
+      # A step that knows why it failed leaves the reason here (pipeline/college/cloud_run.sh's publish gate)
+      detail=$(head -c 300 "${RUNNER_TEMP:-/nonexistent}/control-room-detail" 2>/dev/null || true)
+      # otherwise, which step broke, from this run's own record (public repo; GH_TOKEN is the job's token).
+      if [ -z "$detail" ] && command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-}" ]; then
         steps=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" \
           --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name] | join(", ")' 2>/dev/null || true)
         [ -n "$steps" ] && detail="Failed at: $steps"
       fi
       [ -n "$detail" ] || detail="The run failed" ;;
+    warning) detail="Ran; something it watches needs a look" ;;
     cancelled) detail="Cancelled (stopped by hand, or it hit its time limit)" ;;
   esac
 fi

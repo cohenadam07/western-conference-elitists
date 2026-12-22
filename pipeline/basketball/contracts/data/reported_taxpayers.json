@@ -1,0 +1,288 @@
+{
+ "note": "Reported NBA taxpayers by season: who paid, the bill where published, and (where stated) who paid the repeater rate. Facts and links only. Seasons not listed (2020-21, before 2011-12) are computed.",
+ "seasons": {
+  "2011-12": {
+   "source": "https://www.hoopsrumors.com/2012/07/201112-taxpaying-teams.html",
+   "basis": "official list (via ShamSports)",
+   "bills": {
+    "LAL": 12557264,
+    "BOS": 7365867,
+    "MIA": 6129340,
+    "DAL": 2738843,
+    "SAS": 2514275,
+    "ATL": 666199
+   },
+   "teams": [
+    "ATL",
+    "BOS",
+    "DAL",
+    "LAL",
+    "MIA",
+    "SAS"
+   ],
+   "complete_list": true
+  },
+  "2012-13": {
+   "source": "https://www.hoopsrumors.com/2013/07/201213-taxpaying-teams.html",
+   "basis": "official list (via ESPN)",
+   "bills": {
+    "LAL": 29259739,
+    "MIA": 13346242,
+    "BKN": 12883647,
+    "NYK": 9962406,
+    "CHI": 3932336,
+    "BOS": 1181640
+   },
+   "teams": [
+    "BKN",
+    "BOS",
+    "CHI",
+    "LAL",
+    "MIA",
+    "NYK"
+   ],
+   "complete_list": true
+  },
+  "2013-14": {
+   "source": "https://www.hoopsrumors.com/2014/07/sets-salary-luxury.html",
+   "basis": "league memo",
+   "bills": {
+    "BKN": 90570781,
+    "NYK": 36346885,
+    "MIA": 14427562,
+    "LAL": 8960265,
+    "LAC": 1325316
+   },
+   "teams": [
+    "BKN",
+    "LAC",
+    "LAL",
+    "MIA",
+    "NYK"
+   ],
+   "complete_list": true
+  },
+  "2014-15": {
+   "source": "https://www.hoopsrumors.com/2019/04/recent-history-of-nba-taxpaying-teams.html",
+   "basis": "reported, rounded to $0.1M",
+   "bills": {
+    "BKN": 20000000,
+    "CLE": 7000000,
+    "NYK": 6900000,
+    "LAC": 4800000,
+    "OKC": 2800000
+   },
+   "teams": [
+    "BKN",
+    "CLE",
+    "LAC",
+    "NYK",
+    "OKC"
+   ],
+   "complete_list": true
+  },
+  "2015-16": {
+   "source": "https://www.hoopsrumors.com/2019/04/recent-history-of-nba-taxpaying-teams.html",
+   "basis": "reported, rounded to $0.1M",
+   "bills": {
+    "CLE": 54000000,
+    "LAC": 19900000,
+    "GSW": 14800000,
+    "OKC": 14500000,
+    "HOU": 4900000,
+    "SAS": 4900000,
+    "CHI": 4200000
+   },
+   "teams": [
+    "CHI",
+    "CLE",
+    "GSW",
+    "HOU",
+    "LAC",
+    "OKC",
+    "SAS"
+   ],
+   "complete_list": true
+  },
+  "2016-17": {
+   "source": "https://www.hoopsrumors.com/2019/04/recent-history-of-nba-taxpaying-teams.html",
+   "basis": "reported, rounded to $0.1M",
+   "bills": {
+    "CLE": 24800000,
+    "LAC": 3600000
+   },
+   "teams": [
+    "CLE",
+    "LAC"
+   ],
+   "complete_list": true
+  },
+  "2017-18": {
+   "source": "https://www.hoopsrumors.com/2019/04/recent-history-of-nba-taxpaying-teams.html",
+   "basis": "reported, rounded to $0.1M",
+   "bills": {
+    "CLE": 50700000,
+    "GSW": 32299999,
+    "OKC": 25400000,
+    "WAS": 7000000
+   },
+   "teams": [
+    "CLE",
+    "GSW",
+    "OKC",
+    "WAS"
+   ],
+   "complete_list": true
+  },
+  "2018-19": {
+   "source": "https://www.hoopsrumors.com/2019/04/recent-history-of-nba-taxpaying-teams.html",
+   "basis": "end-of-season estimate (subject to playoff incentives), rounded to $0.1M",
+   "bills": {
+    "OKC": 61600000,
+    "GSW": 51500000,
+    "TOR": 21400000,
+    "POR": 15100000,
+    "BOS": 3900000
+   },
+   "teams": [
+    "BOS",
+    "GSW",
+    "OKC",
+    "POR",
+    "TOR"
+   ],
+   "complete_list": true
+  },
+  "2019-20": {
+   "source": "https://www.hoopsrumors.com/2020/11/blazers-heat-thunder-wolves-paid-tax-for-201920.html",
+   "basis": "as charged (AP), after the league charged 85.4% of the CBA penalty (revenue shortfall)",
+   "bills": {
+    "POR": 5082084,
+    "MIA": 2461242,
+    "OKC": 2102278,
+    "MIN": 497502
+   },
+   "charged_share": 0.854,
+   "teams": [
+    "MIA",
+    "MIN",
+    "OKC",
+    "POR"
+   ],
+   "complete_list": true
+  },
+  "2021-22": {
+   "source": "https://www.hoopsrumors.com/2022/06/warriors-nets-clippers-top-taxpaying-teams-for-2021-22.html",
+   "basis": "end-of-season figures (Eric Pincus)",
+   "bills": {
+    "GSW": 170331194,
+    "BKN": 97711261,
+    "LAC": 83114692,
+    "MIL": 52037160,
+    "LAL": 45117195,
+    "UTA": 18833260,
+    "PHI": 13876624
+   },
+   "repeaters": [
+    "GSW"
+   ],
+   "teams": [
+    "BKN",
+    "GSW",
+    "LAC",
+    "LAL",
+    "MIL",
+    "PHI",
+    "UTA"
+   ],
+   "complete_list": true
+  },
+  "2022-23": {
+   "source": "https://www.hoopsrumors.com/2024/11/nba-repeater-taxpayer-tracker.html",
+   "basis": "taxpayer list (no amounts)",
+   "teams": [
+    "BOS",
+    "BKN",
+    "DAL",
+    "DEN",
+    "GSW",
+    "LAC",
+    "LAL",
+    "MIL",
+    "PHX"
+   ],
+   "repeaters": [
+    "GSW"
+   ],
+   "complete_list": true
+  },
+  "2023-24": {
+   "source": "https://www.hoopsrumors.com/2024/11/nba-repeater-taxpayer-tracker.html",
+   "basis": "taxpayer list; three bills from ESPN estimates",
+   "teams": [
+    "BOS",
+    "DEN",
+    "GSW",
+    "LAC",
+    "LAL",
+    "MIA",
+    "MIL",
+    "PHX"
+   ],
+   "repeaters": [
+    "GSW",
+    "LAC",
+    "LAL",
+    "MIL"
+   ],
+   "bills": {
+    "GSW": 176900000,
+    "LAC": 142400000,
+    "PHX": 68200000
+   },
+   "bills_source": "https://www.hoopsrumors.com/2024/06/warriors-top-list-of-nbas-2023-24-taxpayers.html",
+   "complete_list": true
+  },
+  "2024-25": {
+   "source": "https://www.hoopsrumors.com/2024/11/nba-repeater-taxpayer-tracker.html",
+   "basis": "taxpayer list (no amounts)",
+   "teams": [
+    "BOS",
+    "DAL",
+    "DEN",
+    "GSW",
+    "LAL",
+    "MIA",
+    "MIL",
+    "MIN",
+    "NYK",
+    "PHX"
+   ],
+   "repeaters": [
+    "GSW",
+    "LAL",
+    "MIL"
+   ],
+   "complete_list": true
+  },
+  "2025-26": {
+   "source": "https://www.hoopsrumors.com/2024/11/nba-repeater-taxpayer-tracker.html",
+   "basis": "taxpayer list (no amounts)",
+   "teams": [
+    "CLE",
+    "GSW",
+    "HOU",
+    "LAC",
+    "LAL",
+    "MIN",
+    "NYK"
+   ],
+   "repeaters": [
+    "GSW",
+    "LAC",
+    "LAL"
+   ],
+   "complete_list": true
+  }
+ }
+}

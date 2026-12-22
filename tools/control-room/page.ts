@@ -10,8 +10,8 @@
 
 import type { Feed, Job, LlCount, LlEvent, LlSession, LlUsage, Pulse, Reach, Tab } from './types'
 import {
-  C, ENGINES, MAP_JOB_IDS, STATUS_COLOR, STATUS_WORD, ago, clock, deployStatus, drawMap, drawTimeline,
-  latestProduction, laneSeconds, num, span, summary, until, when,
+  C, ENGINES, GROUPS, MAP_JOB_IDS, SOCIAL, STATUS_COLOR, STATUS_WORD, ago, clock, deployStatus, drawMap, drawTimeline,
+  groupStatus, latestProduction, laneSeconds, leadJob, num, span, summary, until, when,
 } from './draw.js'
 
 const FEED = '/api/status'
@@ -37,6 +37,51 @@ let lastReach = 0
 let ll: LlUsage | null = null
 let lastLl = 0
 let llOpen: string | null = null
+// NBA GM Savant's conservation check lets six known team-season gaps through (pipeline/basketball/gm/conserve.py,
+// KNOWN); the GM refresh's card lists them with their causes, read from the page's own index when the card opens
+type KnownGap = { team: string; season: number; known_gap: number; gap: number | null; cause: string }
+let gmGaps: KnownGap[] | 'loading' | 'failed' | null = null
+async function pullGmGaps() {
+  gmGaps = 'loading'
+  try {
+    const res = await fetch('/gms/index.json', { cache: 'no-store' })
+    const idx = res.ok ? await res.json() : null
+    gmGaps = Array.isArray(idx?.meta?.known_gaps) ? idx.meta.known_gaps : 'failed'
+  } catch { gmGaps = 'failed' }
+  render()
+}
+function gmGapsHtml() {
+  if (gmGaps === null || gmGaps === 'loading') return '<h3>Known gaps</h3><p class="muted small">Loading…</p>'
+  if (gmGaps === 'failed') return '<h3>Known gaps</h3><p class="warn small">Couldn\'t read /gms/index.json.</p>'
+  const season = (y: number) => `${y - 1}-${String(y).slice(2)}`
+  if (!gmGaps.length) return '<h3>Known gaps (0)</h3><p class="muted small">Every team-season balances within 0.5 points: any gap fails the refresh.</p>'
+  return `<h3>Known gaps (${gmGaps.length})</h3>
+    <p class="muted small">Team-seasons whose credited value misses what the players produced by more than 0.5 points. The nightly check lets exactly these through at these sizes; any other gap, or one of these moving, fails the refresh.</p>
+    ${gmGaps.map((g) => `<p>${dot(g.gap == null ? C.faint : Math.abs(g.gap - g.known_gap) > 0.5 ? STATUS_COLOR.failed : STATUS_COLOR.late)}<b>${esc(g.team)} ${esc(season(g.season))}</b> <span class="muted">${g.known_gap > 0 ? '+' : ''}${g.known_gap.toFixed(1)} points${g.gap == null ? ', now balanced' : Math.abs(g.gap - g.known_gap) > 0.5 ? `, now ${g.gap.toFixed(1)}` : ''}</span><br><span class="small">${esc(g.cause)}</span></p>`).join('')}`
+}
+
+// Teams whose payroll is incomplete (pipeline/basketball/contracts/complete.py), read when the job's card opens.
+type Incomplete = { as_of: string; red_after_days: number; teams: Record<string, { player: string; short: string; since: string }[]> }
+let payrolls: Incomplete | 'loading' | 'failed' | null = null
+async function pullPayrolls() {
+  payrolls = 'loading'
+  try {
+    const res = await fetch('/contracts/incomplete.json', { cache: 'no-store' })
+    const d = res.ok ? await res.json() : null
+    payrolls = d && d.teams ? d : 'failed'
+  } catch { payrolls = 'failed' }
+  render()
+}
+function payrollsHtml() {
+  if (payrolls === null || payrolls === 'loading') return '<h3>Figures to come</h3><p class="muted small">Loading…</p>'
+  if (payrolls === 'failed') return '<h3>Figures to come</h3><p class="muted small">Couldn\'t read /contracts/incomplete.json.</p>'
+  const P = payrolls, list = Object.entries(P.teams).flatMap(([t, v]) => v.map((e) => ({ ...e, team: t })))
+  const days = (d: string) => Math.max(0, Math.floor((Date.now() - Date.parse(`${d}T00:00:00-05:00`)) / 864e5))
+  const age = (n: number) => (n === 0 ? 'today' : n === 1 ? '1 day' : `${n} days`)
+  return `<h3>Figures to come (${list.length})</h3>` + (list.length ? `<div class="rows">${list.sort((a, b) => days(b.since) - days(a.since)).map((e) =>
+    `<div class="row wait">${dot(days(e.since) >= P.red_after_days ? STATUS_COLOR.failed : STATUS_COLOR.warn)}<span class="name">${esc(e.player)} <span class="muted">${esc(e.team)}</span><span class="muted small why">${esc(e.short)}</span></span><span class="muted age">${esc(age(days(e.since)))}</span></div>`).join('')}</div>`
+    : '<p class="muted small">Every listed player has a salary.</p>')
+}
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -60,9 +105,11 @@ function saveKey(k: string | null) {
  * Turning what changed into lights (the same rules as the /wce mod)
  * ------------------------------------------------------------------ */
 
-const PUSHES = new Set(ENGINES.filter((e) => e.pushes).map((e) => e.id))
-const HAS_SOURCE = new Set(ENGINES.filter((e) => e.from.length).map((e) => e.id))
+// a group's lights travel the wires for its lead job (GM Savant's refresh); its other jobs blink on the box
+const PUSHES = new Set(ENGINES.filter((e) => e.pushes).map((e) => leadJob(e.id)))
+const HAS_SOURCE = new Set(ENGINES.filter((e) => e.from.length).map((e) => leadJob(e.id)))
 const NODE_IDS = new Set([...MAP_JOB_IDS, 'deploy', 'site'])
+const MUSE = new Set(SOCIAL.map((b) => b.id))
 
 function pulsesForJobs(prev: Feed | null, next: Feed, now: number): { pulses: Pulse[]; failed: Job[] } {
   const out: Pulse[] = []
@@ -79,6 +126,7 @@ function pulsesForJobs(prev: Feed | null, next: Feed, now: number): { pulses: Pu
       else if (NODE_IDS.has(id)) add(`blip:${id}`, STATUS_COLOR.running)
     } else if (e.state === 'success') {
       if (id === 'site-watch') add('watch:', STATUS_COLOR.ok)
+      else if (MUSE.has(id) && e.kind === 'post') { add(`reach:${id}`, C.gold); add(`blip:${id}`, STATUS_COLOR.ok, 1700) }
       else if (id === 'basketball-tracking') { add('blip:basketball-tracking', STATUS_COLOR.ok); add('in:basketball-savant-tracking', C.gold, 400) }
       else if (PUSHES.has(id) && /^Published/i.test(e.detail || '')) add(`out:${id}`, C.gold)
       else if (NODE_IDS.has(id)) add(`blip:${id}`, STATUS_COLOR.ok)
@@ -186,6 +234,8 @@ function tick(force = false) {
  * ------------------------------------------------------------------ */
 
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+// the payroll check watches a number that is late, not a run that broke: its words say so
+const word = (j: Job) => (j.id === 'contracts-complete' && j.status === 'failed' ? 'waiting three days or more' : j.id === 'contracts-complete' && j.status === 'warn' ? 'waiting on a figure' : STATUS_WORD[j.status])
 const dot = (color: string) => `<span class="dot" style="background:${color}"></span>`
 
 let lastSvg = ''
@@ -231,14 +281,14 @@ function chipsHtml(): string {
 
 function listHtml(now: number): string {
   if (!feed) return '<p class="muted">Waiting for the feed…</p>'
-  const groups: [string, string][] = [['mac', 'Your Mac'], ['github', 'GitHub Actions'], ['site', 'The site']]
+  const groups: [string, string][] = [['mac', 'Your Mac'], ['github', 'GitHub Actions'], ['site', 'The site'], ['muse', 'Muse (Instagram, Threads, Facebook)']]
   let h = ''
   for (const [lane, title] of groups) {
-    const rows = feed.jobs.filter((j) => j.lane === lane || (lane === 'github' && !['mac', 'site'].includes(j.lane)))
+    const rows = feed.jobs.filter((j) => j.lane === lane || (lane === 'github' && !['mac', 'site', 'muse'].includes(j.lane)))
     if (!rows.length) continue
     h += `<h3>${title}</h3><div class="rows">`
     for (const j of rows) {
-      const last = j.status === 'running' && j.since ? `running ${span(now - j.since)}` : j.last ? `${j.last.state === 'failure' ? 'failed' : 'last'} ${ago(j.last.t, now)}` : STATUS_WORD[j.status]
+      const last = j.status === 'running' && j.since ? `running ${span(now - j.since)}` : j.last ? `${j.last.state === 'failure' && j.id !== 'contracts-complete' ? 'failed' : 'last'} ${ago(j.last.t, now)}` : STATUS_WORD[j.status]
       h += `<button class="row${selected === j.id ? ' on' : ''}" data-pick="${esc(j.id)}">${dot(STATUS_COLOR[j.status])}<span class="name">${esc(j.name)}</span><span class="muted">${esc(last)}</span><span class="muted next">${j.next ? `next ${esc(until(j.next, now))}` : ''}</span></button>`
     }
     h += '</div>'
@@ -335,38 +385,97 @@ function reachHtml(): string {
 
 function cardHtml(now: number): string {
   if (!selected || !feed) return ''
-  if (selected === 'reach') return `<div class="card" style="--c:${C.gold}">${reachHtml()}<p class="muted small">Last 7 days of visitors: ${(reach?.visits?.week || []).map((d) => num(d.visitors)).join(' · ') || '–'}. Connector calls: ${(reach?.connector?.week || []).map((d) => num(d.calls)).join(' · ') || '–'}. YouTube, X/Bluesky and Google search join once their keys are added.</p><button class="ghost" data-pick="">Close</button></div>`
+  if (selected === 'reach') return `<div class="card" style="--c:${C.gold}">${reachHtml()}<p class="muted small">Last 7 days of visitors: ${(reach?.visits?.week || []).map((d) => num(d.visitors)).join(' · ') || '–'}. Connector calls: ${(reach?.connector?.week || []).map((d) => num(d.calls)).join(' · ') || '–'}. Instagram, Threads and Facebook come from Muse (click their lights). YouTube, X/Bluesky and Google search join once their keys are added.</p><button class="ghost" data-pick="">Close</button></div>`
   if (selected === 'deploy') {
     const list = (feed.deploys?.list || []).filter((d) => d.state !== 'CANCELED').slice(0, 8)
     return `<div class="card" style="--c:${C.gold}"><h2>Vercel deploys</h2>${feed.deploys?.error ? `<p class="warn">Can't read deploys: ${esc(feed.deploys.error)}</p>` : ''}
       ${list.map((d) => `<p>${dot((STATUS_COLOR as Record<string, string>)[deployStatus(d)] || C.faint)}<b>${esc(d.state.toLowerCase())}</b> ${d.created ? esc(when(d.created, now)) : ''} <span class="muted">${d.target === 'production' ? '' : '(preview) '}${esc(d.message || d.sha || '')}</span></p>`).join('')}
       <div class="actions">${list[0]?.inspect ? `<a href="${esc(list[0].inspect)}" target="_blank" rel="noopener">Latest on Vercel</a>` : ''}<button class="ghost" data-pick="">Close</button></div></div>`
   }
+  if (GROUPS[selected]) return groupCardHtml(selected, now)
   const j = feed.jobs.find((x) => x.id === selected)
   if (!j) return ''
   const col = STATUS_COLOR[j.status]
   const run = (j.status === 'failed' ? j.failRun : null) || j.last?.run
   return `<div class="card" style="--c:${col}">
-    <h2>${dot(col)}${esc(j.name)} <span style="color:${col}">${esc(STATUS_WORD[j.status])}</span></h2>
+    <h2>${dot(col)}${esc(j.name)} <span style="color:${col}">${esc(word(j))}</span></h2>
     <p class="muted">${esc(j.cadence)}</p>
     ${j.status === 'running' && j.since ? `<p style="color:${STATUS_COLOR.running}">Running for ${esc(span(now - j.since))}, since ${esc(clock(j.since))}</p>` : ''}
-    ${j.last && j.last.state !== 'start' ? `<p>Last run: ${j.last.state === 'success' ? 'finished' : j.last.state === 'failure' ? 'failed' : esc(j.last.state)} ${esc(when(j.last.t, now))} (${esc(ago(j.last.t, now))})${j.last.dur ? `, took ${esc(span(j.last.dur))}` : ''}</p>` : ''}
-    ${j.last?.detail ? `<p class="muted">${esc(j.last.detail)}</p>` : ''}
+    ${j.last && j.last.state !== 'start' ? `<p>Last run: ${j.last.state === 'success' || j.id === 'contracts-complete' ? 'finished' : j.last.state === 'failure' ? 'failed' : esc(j.last.state)} ${esc(when(j.last.t, now))} (${esc(ago(j.last.t, now))})${j.last.dur ? `, took ${esc(span(j.last.dur))}` : ''}</p>` : ''}
+    ${j.last?.detail && j.id !== 'contracts-complete' ? `<p class="muted">${esc(j.last.detail)}</p>` : ''}
     ${j.status === 'failed' && j.failDetail && j.failDetail !== j.last?.detail ? `<p class="warn">${esc(j.failDetail)}</p>` : ''}
-    ${j.status === 'failed' && j.streak > 1 ? `<p class="warn">${j.streak} runs in a row</p>` : ''}
+    ${j.status === 'failed' && j.streak > 1 && j.id !== 'contracts-complete' ? `<p class="warn">${j.streak} runs in a row</p>` : ''}
     ${j.status === 'late' && j.maxAgeH ? `<p class="warn">No check-in for over ${j.maxAgeH} hours.</p>` : ''}
     ${j.lastOk && j.status !== 'ok' ? `<p class="muted">Last clean run: ${esc(when(j.lastOk, now))}</p>` : ''}
     ${j.next ? `<p>Next: ${esc(until(j.next, now))} (${esc(when(j.next, now))})</p>` : ''}
+    ${j.lane === 'muse' ? museHtml(j, now) : ''}
+    ${j.id === 'gm-savant' ? gmGapsHtml() : ''}${j.id === 'contracts-complete' ? payrollsHtml() : ''}
     <div class="actions">
-      <button class="primary" data-ask="${esc(j.id)}">${j.status === 'failed' ? 'Copy a fix request for Claude' : 'Copy a question for Claude'}</button>
+      <button class="primary" data-ask="${esc(j.id)}">${j.status === 'failed' && j.id !== 'contracts-complete' ? 'Copy a fix request for Claude' : 'Copy a question for Claude'}</button>
       ${run ? `<a href="${esc(run)}" target="_blank" rel="noopener">This run on GitHub</a>` : ''}
+      ${j.lastPost?.url ? `<a href="${esc(j.lastPost.url)}" target="_blank" rel="noopener">Last post</a>` : ''}
       ${j.workflow ? `<a href="${esc(j.workflow)}" target="_blank" rel="noopener">All runs</a>` : ''}
       <button class="ghost" data-pick="">Close</button>
     </div></div>`
 }
 
+// A group's card (GM Savant's four jobs): one row per job, each opening its own card, and the known gaps.
+function groupCardHtml(id: string, now: number): string {
+  if (!feed) return ''
+  const jobs = new Map(feed.jobs.map((x) => [x.id, x]))
+  const st = groupStatus(id, jobs)
+  const col = STATUS_COLOR[st]
+  const box = ENGINES.find((e) => e.id === id)
+  const rows = GROUPS[id]!.map((jid) => {
+    const j = jobs.get(jid)
+    if (!j) return `<p class="muted">${dot(C.faint)}${esc(jid)}: not reporting yet</p>`
+    const last = j.status === 'running' && j.since ? `running ${span(now - j.since)}` : j.last ? `${j.last.state === 'failure' && j.id !== 'contracts-complete' ? 'failed' : 'last'} ${ago(j.last.t, now)}` : STATUS_WORD[j.status]
+    return `<button class="row" data-pick="${esc(j.id)}">${dot(STATUS_COLOR[j.status])}<span class="name">${esc(j.name)}</span><span class="muted">${esc(last)}</span><span class="muted next">${j.next ? `next ${esc(until(j.next, now))}` : ''}</span></button>`
+  }).join('')
+  return `<div class="card" style="--c:${col}">
+    <h2>${dot(col)}${esc(box?.label || id)} <span style="color:${col}">${esc(STATUS_WORD[st])}</span></h2>
+    <p class="muted">${GROUPS[id]!.length} jobs. Pick one for its runs.</p>
+    <div class="rows">${rows}</div>
+    ${leadJob(id) === 'gm-savant' ? gmGapsHtml() : ''}
+    <div class="actions"><button class="ghost" data-pick="">Close</button></div></div>`
+}
+
+const METRIC_NAME: Record<string, string> = {
+  followers: 'followers', reach_24h: 'reach, 24h', views_24h: 'views, 24h', engagement_24h: 'engagement, 24h', posts_24h: 'posts, 24h',
+  profile_visits_24h: 'profile visits, 24h', likes_24h: 'likes, 24h', comments_24h: 'comments, 24h', shares_24h: 'shares, 24h',
+}
+
+// A Muse platform's card: its last post, the latest numbers with the week's change, and a
+// followers line for up to 90 days.
+function museHtml(j: Job, now: number): string {
+  const platform = j.id.replace(/^muse-/, '')
+  const p = reach?.social?.platforms?.[platform]
+  let h = j.lastPost ? `<p>Last post: ${esc(when(j.lastPost.t, now))} (${esc(ago(j.lastPost.t, now))})</p>` : '<p class="muted">No post reported yet.</p>'
+  if (!p) return h + `<p class="muted">No numbers yet. Muse sends them once a day.</p>`
+  h += `<h3>Numbers, ${esc(when(p.t, now))}</h3><div class="stats">`
+  for (const [k, v] of Object.entries(p.metrics)) {
+    if (v == null) continue
+    const ch = p.change7[k]
+    h += `<div><b>${num(v)}</b><span>${esc(METRIC_NAME[k] || k)}${ch ? ` · ${ch > 0 ? '+' : '−'}${num(Math.abs(ch))} wk` : ''}</span></div>`
+  }
+  h += '</div>'
+  const pts = p.followers.filter((d) => d.n != null) as { d: string; n: number }[]
+  if (pts.length > 1) {
+    const lo = Math.min(...pts.map((d) => d.n)), hi = Math.max(...pts.map((d) => d.n)), W = 300, H = 48
+    const xy = pts.map((d, i) => `${((i / (pts.length - 1)) * W).toFixed(1)},${(H - 4 - ((d.n - lo) / Math.max(1, hi - lo)) * (H - 8)).toFixed(1)}`).join(' ')
+    h += `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-label="followers over time"><polyline points="${xy}" fill="none" stroke="${C.gold}" stroke-width="2"/></svg>`
+    h += `<p class="muted small">Followers, ${esc(pts[0]!.d)} to ${esc(pts[pts.length - 1]!.d)}: ${num(pts[0]!.n)} → ${num(pts[pts.length - 1]!.n)}</p>`
+  }
+  return h
+}
+
 function askFor(j: Job): string {
   const now = Date.now()
+  if (j.lane === 'muse') {
+    return j.status === 'failed'
+      ? `The WCE Control Room shows Muse's "${j.name}" check-in failed ${j.lastFail ? when(j.lastFail, now) : ''}${j.streak > 1 ? ` (${j.streak} in a row)` : ''}. ${j.failDetail || j.last?.detail || ''} Help me work out what went wrong with Muse's posting and what to tell Muse.`
+      : `The WCE Control Room shows Muse's "${j.name}" as ${STATUS_WORD[j.status]}${j.last ? `, last check-in ${when(j.last.t, now)}` : ''}. ${j.last?.detail || ''} ${j.cadence} Is anything wrong?`
+  }
   return j.status === 'failed'
     ? `The WCE Control Room shows "${j.name}" failed ${j.lastFail ? when(j.lastFail, now) : ''}${j.streak > 1 ? ` (${j.streak} runs in a row)` : ''}. ${j.failDetail || j.last?.detail || ''} Run: ${j.failRun || j.last?.run || j.workflow || 'n/a'}. Find out why it broke and fix it in cohenadam07/western-conference-elitists.`
     : `The WCE Control Room shows "${j.name}" as ${STATUS_WORD[j.status]}${j.last ? `, last ${j.last.state} ${when(j.last.t, now)}` : ''}. ${j.last?.detail || ''} Its schedule: ${j.cadence} Take a look and tell me if anything is wrong.`
@@ -407,10 +516,12 @@ document.addEventListener('click', async (ev) => {
     return
   }
   const pick = el.dataset.pick ?? el.getAttribute('data-id') ?? ''
-  const id = pick && (feed?.jobs.some((j) => j.id === pick) || pick === 'deploy' || pick === 'reach') ? pick
+  const id = pick && (feed?.jobs.some((j) => j.id === pick) || pick === 'deploy' || pick === 'reach' || GROUPS[pick]) ? pick
     : ['visitors', 'connector', 'founding', 'newsletter', 'dynasty', 'site', 'store'].includes(pick) ? 'reach' : ''
   selected = !id || selected === id ? null : id
   lastSvg = ''
+  if ((selected === 'gm-savant' || selected === 'gm-group') && gmGaps === null) void pullGmGaps()
+  if (selected === 'contracts-complete' && payrolls === null) void pullPayrolls()
   render()
   if (selected) $('card').scrollIntoView({ behavior: 'smooth', block: 'nearest' })
 })

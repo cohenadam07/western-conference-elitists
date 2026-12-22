@@ -1,4 +1,4 @@
-// Check for the rest of Football Savant in the AI connector: the Leaderboard Builder, the team
+// Check for the rest of NFL Savant in the AI connector: the Leaderboard Builder, the team
 // page and team boards, career mode, the game-by-game chart and recent form, splits, field
 // maps, route trees and the postseason game pages (api/_football-lists.js and
 // api/_football-games.js, and what scripts/lib/savant-api-football.mjs writes for them).
@@ -18,7 +18,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { existsSync, mkdtempSync, readFileSync, rmSync, readdirSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, readdirSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import vm from 'node:vm'
@@ -116,7 +116,8 @@ const FUNCTIONS = [
   'commas', 'profileScore', 'careerArc', 'liveWeek', 'mergeData', 'posWord', '_norm', 'nameAlts',
   'careerRow', 'buildCareers', 'careerPool',
   'lbMetrics', 'lbAllMetrics', 'lbRows', 'lbPool', 'lbPct', 'lbTextColor', 'lbRender', 'lbRenderPlayers', 'lbRenderTeams', 'lbEncode', 'lbSyncURL',
-  'tdiv', 'teamStats', 'teamRank', 'teamStatRow', 'openTeam',
+  'tdiv', 'teamStats', 'teamRank', 'teamStatRow', 'loadTeamCoaches', 'teamCoachHTML', 'openTeam',
+  'teamGamesOf', 'heavyUse', 'hasValue', 'rankedAt', 'teamValue', 'teamValueLine', 'teamHow',
   'spPct', 'splFmt', 'splRank', 'splLedgers', 'splLoad', 'renderSplits',
   'median', 'drawWeekly', 'wkSeasonFor', 'kpi', 'legendHtml',
   'rtPos', 'rtYears', 'rtSum', 'rtStats', 'rtLean', 'rtSide',
@@ -137,7 +138,7 @@ function loadPage(archive, current) {
     getElementById: (id) => (els[id] = els[id] || makeEl(id)),
     querySelectorAll: () => [], querySelector: () => null, createElement: () => makeEl(''),
   }
-  const sandbox = { document, history: { replaceState() {} }, location: { origin: 'https://wcehoops.com', pathname: '/football-savant.html', hash: '' }, navigator: {}, console, Promise, setTimeout }
+  const sandbox = { document, history: { replaceState() {} }, location: { origin: 'https://wcehoops.com', pathname: '/nfl-savant', hash: '' }, navigator: {}, console, Promise, setTimeout }
   vm.createContext(sandbox)
   const code = `(function (ARCHIVE, CURRENT) {
   ${grabLine('var DATA=null')}
@@ -188,6 +189,9 @@ function loadPage(archive, current) {
   ${html.slice(html.indexOf('TEAM_METRICS.forEach(function(t){ TEAM_MBY'), html.indexOf('\n', html.indexOf('TEAM_METRICS.forEach(function(t){ TEAM_MBY')))}
   ${grabLine('var TSTAT_CACHE=')}
   ${grabVar('TEAM_UNITS')}
+  ${grabLine('var TEAM_COACHES=null')}
+  ${grabLine('var TEAM_VALUE_OL_FROM=')}
+  ${grabVar('AST_PEERS')}
   ${grabVar('LINE_ORDER')}
   ${grabLine('var SPL_INDEX=')}
   ${grabVar('SPL_LEDGER')}
@@ -229,6 +233,7 @@ function loadPage(archive, current) {
       baseline = keep; POOL_CACHE = {};
       return r;
     },
+    fmt: function (u, v) { return fmt(u, v); },
     team: function (season, t) { curSeason = season; openTeam(t); return document.getElementById('teamPanel').innerHTML; },
     career: function (id) { return careerRow(id); },
     careerPct: function (v, key, pos, lower) { return pctOf(v, careerPool(key, pos), lower); },
@@ -404,7 +409,8 @@ test('"same point" ranks every stat against past seasons through the same week, 
 
 test('team boards and team pages are the page\'s: every stat, every rank, the line grade and the roster in order', async () => {
   load()
-  let teams = 0, statsCompared = 0, men = 0
+  let teams = 0, statsCompared = 0, men = 0, valued = 0
+  const fmtSgn1 = (v) => page.fmt('sgn1', v)
   for (const season of [latest, '2025', '2016', '2003']) {
     // boards: every team stat, all 32
     for (const st of meta.teamStats) {
@@ -420,20 +426,32 @@ test('team boards and team pages are the page\'s: every stat, every rank, the li
     for (const t of Object.keys(file.teams)) {
       const panel = page.team(season, t)
       const prof = await lists.teamProfile({ team: t, season })
-      const rows = [...panel.matchAll(/<div class="tm-stat"><span>([^<]*)<\/span><b>([^<]*)<\/b><span[^>]*>(\d+)\w\w of (\d+)<\/span><\/div>/g)].map((m) => [unesc(m[1]), unesc(m[2]), +m[3], +m[4]])
+      const rows = [...panel.matchAll(/<div class="tm-stat"><span>([^<]*)<\/span><b>([^<]*)<\/b><span[^>]*>(\d+)\w\w of (\d+) teams<\/span><\/div>/g)].map((m) => [unesc(m[1]), unesc(m[2]), +m[3], +m[4]])
       const mine = prof.structured.units ? [...prof.structured.units.offense, ...prof.structured.units.defense, ...prof.structured.units.gives_up, ...prof.structured.units.schedule].map((x) => [x.label, x.display, x.rank, x.of]) : []
       assert.deepEqual(mine, rows, `${season} ${t}: unit ranks`)
       const roster = [...panel.matchAll(/<button type="button" class="tm-pl[^"]*" data-id="([^"]+)"/g)].map((m) => unesc(m[1]))
       assert.deepEqual(prof.structured.roster.map((p) => p.id), roster, `${season} ${t}: roster order`)
       const scores = [...panel.matchAll(/<span class="tm-ps[^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => (m[1] === '—' ? null : +m[1]))
       assert.deepEqual(prof.structured.roster.map((p) => p.profile_score), scores, `${season} ${t}: profile scores`)
-      const line = panel.match(/line grade (\d+(?:\.\d+)?) \((\d+)\w\w of (\d+)\)/)
+      // 2.4.0: each card's value line, and the connector's savant_value and position_rank, the same
+      const cards = [...panel.matchAll(/<button type="button" class="tm-pl[^"]*" data-id="[^"]+"[\s\S]*?<\/button>/g)].map((m) => {
+        const v = m[0].match(/<span class="tp-v">Value <b>([^<]*)<\/b> · (\d+)\w\w of (\d+) ([^<]+)<\/span>/)
+        const na = m[0].match(/<span class="tp-v na">Value — ([^<]+)<\/span>/)
+        return v ? [unesc(v[1]), +v[2], +v[3], unesc(v[4])] : na ? ['—', unesc(na[1])] : null
+      })
+      const theirs = prof.structured.roster.map((p) => (p.savant_value != null ? [fmtSgn1(p.savant_value), p.position_rank.rank, p.position_rank.of, p.position_rank.position]
+        : p.savant_value_note ? ['—', p.savant_value_note] : null))
+      assert.deepEqual(theirs, cards, `${season} ${t}: Savant value and position rank on the roster`)
+      for (const p of prof.structured.roster) if (p.position_rank) assert.match(p.position_rank.pool, new RegExp(`^qualified .+, ${season}, all 32 teams$`), `${season} ${t}: the pool is named`)
+      valued += cards.filter((c) => c && c[0] !== '—').length
+      const line = panel.match(/line grade (\d+(?:\.\d+)?) \((\d+)\w\w of (\d+) lines\)/)
       assert.deepEqual(prof.structured.line ? [prof.structured.line.score, prof.structured.line.rank, prof.structured.line.of] : null, line ? [+line[1], +line[2], +line[3]] : null, `${season} ${t}: line grade`)
       teams++
       men += roster.length
     }
   }
-  console.log(`      ${statsCompared} team boards, ${teams} team pages and ${commas(men)} roster places compared`)
+  assert.ok(valued > 1000, `only ${valued} roster values compared`)
+  console.log(`      ${statsCompared} team boards, ${teams} team pages, ${commas(men)} roster places and ${commas(valued)} values compared`)
   assert.ok(teams > 120)
 })
 
@@ -493,8 +511,9 @@ test('a game log is the page\'s weekly chart: every game\'s number, its level, t
         const plot = drawn && { pts: JSON.parse(JSON.stringify(drawn.pts || null)) }   // out of the sandbox's realm
         assert.ok(plot && plot.pts, `${season} ${r.name} ${st.key}: the page drew nothing`)
         const want = plot.pts.map((p) => (p.kind === 'val' ? [p.w, p.v, p.pct] : [p.w, null, null]))
-        const mine = got.structured.games.map((g) => (g.status === 'played' && g.stats[st.key] ? [g.week, g.stats[st.key].value, g.stats[st.key].level] : [g.week, null, null]))
-        assert.deepEqual(mine, want, `${season} ${r.name} ${st.key}: game by game`)
+        // both sides through JSON, as a client gets them: a -0.0 in a weekly file is a 0 (Dec 2026)
+        const mine = JSON.parse(JSON.stringify(got.structured.games.map((g) => (g.status === 'played' && g.stats[st.key] ? [g.week, g.stats[st.key].value, g.stats[st.key].level] : [g.week, null, null]))))
+        assert.deepEqual(mine, JSON.parse(JSON.stringify(want)), `${season} ${r.name} ${st.key}: game by game`)
         nGames += want.length
       }
       players++
@@ -681,4 +700,187 @@ test('the new tools register with the MCP SDK and every answer fits its declared
     await client.close()
     await server.close()
   }
+})
+
+// ---- 2.3.1: every head coach of a season, with his weeks ----------------------------------
+test('2.3.1: a team page and its tool name every head coach of the season, with the weeks each coached', async () => {
+  const C = builtJson('savant-api/football/v1/coaches.json')
+  assert.deepEqual(C.cols, ['name', 'first_week', 'last_week', 'games', 'w', 'l', 't'])
+  // the interim coaches the page used to leave off (NFL Coaching Savant's own weeks)
+  assert.deepEqual(C.seasons['2024'].NYJ.map((c) => c.slice(0, 3)), [['Robert Saleh', 1, 5], ['Jeff Ulbrich', 6, 18]])
+  assert.deepEqual(C.seasons['2024'].NO.map((c) => c.slice(0, 3)), [['Dennis Allen', 1, 9], ['Darren Rizzi', 10, 18]])
+  assert.deepEqual(C.seasons['2023'].LV.map((c) => c[0]), ['Josh McDaniels', 'Antonio Pierce'])
+  // the schedule's codes go through the page's aliases: the 2019 Raiders are LV on NFL Savant
+  assert.ok(C.seasons['2019'].LV && !C.seasons['2019'].OAK)
+  // weeks never overlap and run in order; every split season adds up to its games
+  for (const [y, teams] of Object.entries(C.seasons)) {
+    for (const [t, list] of Object.entries(teams)) {
+      for (let i = 1; i < list.length; i++) assert.ok(list[i][1] > list[i - 1][2], `${y} ${t}: coaches' weeks overlap`)
+    }
+  }
+  const p = await lists.teamProfile({ team: 'NYJ', season: '2024' })
+  assert.deepEqual(p.structured.coaches.map((c) => [c.name, c.weeks, c.games]), [['Robert Saleh', [1, 5], 5], ['Jeff Ulbrich', [6, 18], 12]])
+  assert.equal(p.structured.coach, 'Jeff Ulbrich')
+  assert.equal(p.structured.coaches[1].url, 'https://wcehoops.com/nfl-coaching-savant#c=Jeff%20Ulbrich')
+  assert.match(p.text, /Head coaches Robert Saleh \(weeks 1-5, 2-3\), then Jeff Ulbrich \(weeks 6-18, 3-9\)/)
+  const kc = await lists.teamProfile({ team: 'KC', season: '2023' })
+  assert.deepEqual(kc.structured.coaches.map((c) => c.name), ['Andy Reid'])
+  assert.match(kc.text, /Head coach Andy Reid\./)
+  // the page's header, from its own functions, over the same file
+  const grab = (name) => { const i = html.indexOf(`function ${name}(`); assert.ok(i >= 0, name); let d = 0, j = html.indexOf('{', i); for (; j < html.length; j++) { if (html[j] === '{') d++; else if (html[j] === '}' && --d === 0) break } return html.slice(i, j + 1) }
+  const ctx = { TEAM_COACHES: C.seasons }
+  vm.createContext(ctx)
+  vm.runInContext(`${grab('esc')}\n${grab('teamCoachHTML')}`, ctx)
+  const h = ctx.teamCoachHTML('2024', 'NYJ', 'Robert Saleh')
+  assert.match(h, /Robert Saleh ↗<\/a> <span class="tm-wk">weeks 1–5, 2–3<\/span>/)
+  assert.match(h, /Jeff Ulbrich ↗<\/a> <span class="tm-wk">weeks 6–18, 3–9<\/span>/)
+  assert.equal(ctx.teamCoachHTML('2023', 'KC', 'x'), ' · <a class="tr-coach" href="/nfl-coaching-savant#c=Andy%20Reid">Andy Reid ↗</a>')
+  ctx.TEAM_COACHES = null
+  assert.match(ctx.teamCoachHTML('2024', 'NYJ', 'Jeff Ulbrich'), /Jeff Ulbrich ↗/, 'without the file the header keeps the schedule\'s coach')
+  assert.match(html, /fetch\('\/savant-api\/football\/v1\/coaches\.json'\)/)
+})
+
+// ---- B100: no "likely to settle" percentile from a pool too small to rank --------------------
+// On the 2026 file (week 12), 4 of 66 qualified running backs had a RACR, 2 of them short of the
+// 60 targets it needs. Fewer than five is too few for posStat() to average, so nobody got an
+// estimate, and each number was ranked among the two settled ones alone: Kyren Williams's 2.84
+// (58 targets) came out 1st and Christian McCaffrey's 2.85 25th, on the page and in the
+// connector. The same shape, built from scratch: qualified backs, all with yards per carry on a
+// full sample, some with a RACR. The thresholds the test depends on are pinned here, not read from
+// the nightly file, so a refresh that moves them cannot move the test.
+const b100Back = (n, name, team, tgt, racr, ypc) => ({
+  id: `B100-${n}`, name, team, pos: 'RB', rawpos: 'RB', qualified: true,
+  m: { g: 12, car: 14, ypc, tgt: tgt / 12, ...(racr == null ? {} : { racr }) },
+  d: { g: 12, car: 168, tgt },
+})
+async function b100Board(players, o = {}) {
+  const { pos = 'RB', stat = 'racr', ctl: ctlKey = 'ypc', pins = [['racr', 'tgt', 60], ['ypc', 'car', 100]] } = o
+  const cur = readJson('football-savant-current.json')
+  const season = '2026'
+  const cfg = JSON.parse(JSON.stringify(cur.cfg))
+  const pin = (key, den, thr) => {
+    const mt = cfg.metrics.find((x) => x.key === key)
+    assert.ok(mt && mt.pos.includes(pos), `${key} is no longer a ${pos} stat`)
+    Object.assign(mt, { den, thr }); delete mt.thrp
+  }
+  for (const [key, den, thr] of pins) pin(key, den, thr)
+  const block = cur.data[Object.keys(cur.data)[0]]
+  const archive = { seasons: [season], generated: cur.generated, source: cur.source, cfg, data: { [season]: { ...block, week: 12, players } } }
+  // the connector's files, built from the fixture by the real writer
+  const pub = mkdtempSync(path.join(os.tmpdir(), 'b100-pub-'))
+  const dist = mkdtempSync(path.join(os.tmpdir(), 'b100-dist-'))
+  const fixture = http.createServer((req, res) => {
+    const f = path.join(dist, decodeURIComponent(req.url.split('?')[0]))
+    const body = existsSync(f) && !f.endsWith('/') ? readFileSync(f) : existsSync(`${f}.gz`) ? gunzipSync(readFileSync(`${f}.gz`)) : null
+    if (!body) { res.writeHead(404, { connection: 'close' }); return res.end() }
+    res.writeHead(200, { 'content-type': 'application/json', connection: 'close' })
+    res.end(body)
+  })
+  const keep = process.env.SAVANT_API_ORIGIN
+  let got, ctl, file
+  try {
+    writeFileSync(path.join(pub, 'football-savant-data.json'), JSON.stringify(archive))
+    writeFileSync(path.join(pub, 'football-savant.html'), html)
+    writeFootballApi({ publicDir: pub, dist })
+    file = JSON.parse(gunzipSync(readFileSync(path.join(dist, 'savant-api/football/v1/seasons', `${season}.json.gz`))).toString())
+    process.env.SAVANT_API_ORIGIN = `http://127.0.0.1:${await listen(fixture)}`
+    core.clearCache()
+    got = await lists.leaderboard({ position: pos, stat, season, sample: 'likely_to_settle' })
+    ctl = await lists.leaderboard({ position: pos, stat: ctlKey, season, sample: 'likely_to_settle' })
+  } finally {
+    process.env.SAVANT_API_ORIGIN = keep
+    core.clearCache()
+    fixture.close()
+    rmSync(pub, { recursive: true, force: true })
+    rmSync(dist, { recursive: true, force: true })
+  }
+  // the page's own board over the same fixture
+  const fixPage = loadPage(JSON.parse(JSON.stringify(archive)), null)
+  const base = { season, pos, topN: 25, team: '', share: 0, ageMin: null, ageMax: null, expMin: null, expMax: null, win: 0, basis: 'season', sample: 'est', sampleSet: true, display: 'pct' }
+  const racrTable = fixPage.board({ ...base, rank: stat, cols: [stat] }).table
+  const ypcTable = fixPage.board({ ...base, rank: ctlKey, cols: [ctlKey] }).table
+  const foot = (t) => unesc(((t.match(/<tfoot>(.*?)<\/tfoot>/) || [])[1] || '').replace(/<[^>]*>/g, ''))
+  const head = (t) => unesc((t.match(/<th title="([^"]*)">Likely to settle<\/th>/) || [])[1] || '')
+  return { season, got, ctl, file, racr: boardRows(racrTable), ypc: boardRows(ypcTable), racrFoot: foot(racrTable), racrHead: head(racrTable) }
+}
+
+test('B100: a stat too few qualified players have is not ranked where it will settle, on the page or in the connector, and both say why', async () => {
+  const b = await b100Board([
+    b100Back(1, 'Back One', 'LV', 80, 7.1625, 4.9),
+    b100Back(2, 'Back Two', 'SF', 70, 2.85, 4.4),
+    b100Back(3, 'Back Three', 'LA', 58, 2.8416, 4.3),   // short of 60 targets, as Kyren Williams was
+    b100Back(4, 'Back Four', 'SEA', 17, 1.5556, 4.1),   // and as Jadarian Price was, on 17
+    b100Back(5, 'Back Five', 'BUF', 6, null, 4.6),      // no RACR, like the other 62
+    b100Back(6, 'Back Six', 'KC', 5, null, 3.9),
+  ])
+  const says = 'Only 4 qualified running backs have a number for RACR in 2026, too few to rank where it will settle (that takes 5).'
+  // the board: each man's own number, no percentile, and why, the value included
+  assert.deepEqual(b.got.structured.players.map((x) => [x.name, x.likely_to_settle.value, x.likely_to_settle.percentile]),
+    [['Back One', 7.1625, null], ['Back Two', 2.85, null], ['Back Three', 2.8416, null], ['Back Four', 1.5556, null]])
+  for (const x of b.got.structured.players) {
+    assert.equal(x.likely_to_settle.why, `${says} The value is his own number, not an estimate.`, `${x.name}: a null percentile or a raw value with no reason`)
+  }
+  assert.ok(!b.got.structured.notes.some((n) => n.startsWith('Ranked on where each number is likely to settle')), 'the notes say the board is ranked on estimates, and nobody was estimated')
+  assert.ok(b.got.structured.notes.some((n) => n.startsWith(says) && n.includes('in the order of the numbers themselves') && n.includes('below 60 targets')), b.got.structured.notes.join(' | '))
+  assert.doesNotMatch(b.got.text, /likely to settle near/, 'a raw number quoted as where it is likely to settle')
+  // the season file: no RACR percentile among fewer than five, and the reason written down
+  assert.deepEqual(b.file.settlePool, { min: 5, short: { RB: { racr: 4 } } }, 'the season file says which stats are too thin to rank where they will settle')
+  for (const r of b.file.players) {
+    assert.equal((r.ep || {}).racr, undefined, `${r.name}: RACR ranked where it will settle among the two settled backs`)
+    assert.equal((r.settle || {}).racr || (r.xsettle || {}).racr, undefined, `${r.name}: an estimate with nothing to average`)
+    assert.ok((r.ep || {}).ypc != null, `${r.name}: yards per carry, which all six have, is no longer ranked`)
+  }
+  // and on the board a stat all six have is untouched
+  assert.ok(b.ctl.structured.players.length === 6 && b.ctl.structured.players.every((x) => x.likely_to_settle.percentile != null && !x.likely_to_settle.why))
+  // the page agrees cell for cell, keeps the low-sample marks, and its footer and header say the same
+  assert.deepEqual(b.racr.map((x) => x.id), b.got.structured.players.map((x) => x.id), 'the page orders the board differently')
+  assert.deepEqual(b.racr.map((x) => x.cells[3].text), ['·', '·', '·', '·'], 'the page ranks RACR where it will settle among fewer than five')
+  assert.deepEqual(b.racr.map((x) => x.thin), [false, false, true, true], 'the short samples lost their low-sample mark')
+  assert.ok(b.racrFoot.startsWith(says) && b.racrFoot.includes('in the order of the numbers themselves') && b.racrFoot.includes('below 60 targets'), b.racrFoot)
+  assert.doesNotMatch(b.racrFoot, /Ranked on where each number is likely to settle/)
+  assert.doesNotMatch(b.racrHead, /ranked on this/i, 'the header says the board is ranked on estimates')
+  assert.deepEqual(b.ypc.map((x) => +x.cells[3].text), b.ctl.structured.players.map((x) => x.likely_to_settle.percentile))
+})
+
+test('B100: five with the stat is a pool, so everyone is estimated and ranked as before', async () => {
+  const b = await b100Board([
+    b100Back(1, 'Back One', 'LV', 80, 7.1625, 4.9),
+    b100Back(2, 'Back Two', 'SF', 70, 2.85, 4.4),
+    b100Back(3, 'Back Three', 'LA', 58, 2.8416, 4.3),
+    b100Back(4, 'Back Four', 'SEA', 17, 1.5556, 4.1),
+    b100Back(5, 'Back Five', 'BUF', 66, 1.9, 4.6),      // the fifth RACR
+    b100Back(6, 'Back Six', 'KC', 5, null, 3.9),
+  ])
+  assert.deepEqual(b.file.settlePool, { min: 5, short: {} }, 'five with the stat is reported as too thin')
+  assert.ok(b.got.structured.players.length === 5 && b.got.structured.players.every((x) => x.likely_to_settle.percentile != null && !x.likely_to_settle.why))
+  assert.ok(b.got.structured.notes.some((n) => n.startsWith('Ranked on where each number is likely to settle')), b.got.structured.notes.join(' | '))
+  assert.ok(b.racr.every((x) => x.cells[3].text !== '·'), 'the page leaves a pool of five unranked')
+  assert.ok(b.racrFoot.startsWith('Ranked on where each number is likely to settle'), b.racrFoot)
+  assert.match(b.racrHead, /ranked on this/)
+})
+
+test('B100: one man with the stat is named as one man', async () => {
+  const b = await b100Board([
+    b100Back(1, 'Back One', 'LV', 30, 1.2, 4.9),
+    b100Back(2, 'Back Two', 'SF', 5, null, 4.4),
+    b100Back(3, 'Back Three', 'LA', 5, null, 4.3),
+    b100Back(4, 'Back Four', 'SEA', 5, null, 4.1),
+    b100Back(5, 'Back Five', 'BUF', 5, null, 4.6),
+  ])
+  const says = 'Only 1 qualified running back has a number for RACR in 2026, too few to rank where it will settle (that takes 5).'
+  assert.equal(b.got.structured.players[0].likely_to_settle.why, `${says} The value is his own number, not an estimate.`)
+  assert.ok(b.racrFoot.startsWith(says), b.racrFoot)
+  // positions whose label is not a man's: "Offensive line", "Edge", "Interior D-line". An edge rusher
+  // with the one pressure rate on the board is "one qualified edge rusher", never "one qualified edge".
+  const rusher = (n, snaps, v) => ({
+    id: `B100-ED-${n}`, name: `Rusher ${n}`, team: 'NYJ', pos: 'ED', rawpos: 'DE', qualified: true,
+    m: { g: 12, prss: 3, ...(v == null ? {} : { prsssnap: v }) }, d: { g: 12, dsnap: snaps },
+  })
+  const e = await b100Board([rusher(1, 200, 0.12), rusher(2, 600, null), rusher(3, 600, null), rusher(4, 600, null), rusher(5, 600, null)],
+    { pos: 'ED', stat: 'prsssnap', ctl: 'prss', pins: [['prsssnap', 'dsnap', 250], ['prss', 'g', 8]] })
+  const one = 'Only 1 qualified edge rusher has a number for '
+  assert.ok(e.got.structured.players[0].likely_to_settle.why.startsWith(one), e.got.structured.players[0].likely_to_settle.why)
+  assert.ok(e.racrFoot.startsWith(one), e.racrFoot)
+  assert.deepEqual(['offensive linemen', 'edge rushers', 'interior linemen', 'safeties', 'running backs', 'guards'].map(lists.onePeer),
+    ['offensive lineman', 'edge rusher', 'interior lineman', 'safety', 'running back', 'guard'])
 })

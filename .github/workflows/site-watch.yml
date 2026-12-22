@@ -30,6 +30,8 @@ jobs:
         with:
           sparse-checkout: .github/scripts
       - name: Check the site
+        env:
+          WCE_SITE_PASS: ${{ secrets.WCE_SITE_PASS }}   # past the site's bot challenge (BOT-SHIELD.md)
         run: python3 .github/scripts/site_watch.py
       - name: Control Room check-in
         if: always()

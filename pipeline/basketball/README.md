@@ -38,6 +38,8 @@ Run it locally: `cd somewhere && mkdir -p out && cp <repo>/pipeline/basketball/s
 
 `position_labels.py` derives Guard / Wing / Big from the position estimate; `refresh_current.py` applies it to the season in progress, `python3 position_labels.py archive` to the archive (safe to rerun: rows keep today's label in `pos0`). A label change means rerunning `build_ext.py --players-only`, `tools/savant-value/value.py fit`, `gen_weakness_comps.build` and `coaching/build.py`.
 
+A finished season's player sits under the team of his last game that season (`season_teams.json`, built by `python3 season_teams.py build` on the Mac from the NBA's game logs, B117); `build_page.py` applies it to the archive it writes, and `tests_season_teams.py` holds the published file to it. The player index's team is the man's team when the index was read, so it stays only for the season in progress.
+
 A run Basketball Reference doesn't answer keeps the last published value bars, estimates and counts (`br_keep.py`; `stale` in the season file says so).
 
 `age_pools.py` writes `public/savant-ext/age/`, finished seasons only; `build_ext.py` rebuilds it.

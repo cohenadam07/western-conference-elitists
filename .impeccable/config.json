@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "ibm plex sans",
+        "createdAt": "2026-12-02T07:11:39.381Z",
+        "reason": "WCE house font (.claude/skills/wce-house-style)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "ibm plex mono",
+        "createdAt": "2026-12-02T07:11:39.808Z",
+        "reason": "WCE house font (.claude/skills/wce-house-style)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "newsreader",
+        "createdAt": "2026-12-02T07:11:40.327Z",
+        "reason": "WCE house font (.claude/skills/wce-house-style)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter tight",
+        "createdAt": "2026-12-02T07:11:40.854Z",
+        "reason": "Adam's International Savant display font"
+      }
+    ]
+  }
+}

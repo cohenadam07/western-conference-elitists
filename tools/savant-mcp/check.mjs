@@ -81,7 +81,7 @@ const cdn = http.createServer((req, res) => {
   // The Fantasy / Teams / Lineups files, and the pages' own game logs, splits, maps, route
   // trees, pace tables, postseason games, months and shots, are served straight from public/,
   // as Vercel serves them.
-  if (/^\/(savant-proj\.json|savant-teams(-current)?\.json|lineups\/[0-9-]+\.json|(football-(weekly|splits|maps|routes|pace|games)|months|shots|savant-ext)\/[\w/.-]+\.json)$/.test(url)) {
+  if (/^\/(savant-proj\.json|savant-teams(-current)?\.json|lineups\/[0-9-]+\.json|(football-(weekly|splits|maps|routes|pace|games)|months|shots|savant-ext|contracts)\/[\w/.-]+\.json)$/.test(url)) {
     const f = path.join(ROOT, 'public', url)
     return existsSync(f) ? json200(res, readFileSync(f)) : html200(res)
   }
@@ -157,7 +157,7 @@ test('a profile says what the Savant API files say, for every player in every se
       assert.equal(s.player.position, row.pos)
       assert.equal(s.player.qualified, row.qualified)
       assert.equal(s.season, season)
-      assert.deepEqual(s.pools, { league: file.qualified.league, position: file.qualified[row.pos], position_label: { Guard: 'guards', Wing: 'wings', Big: 'bigs' }[row.pos] })
+      assert.deepEqual(s.pools, { league: file.qualified.league, position: file.qualified[row.pos], position_label: { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers' }[row.pos] })
       // Every stat in the file is in the profile, and nothing else is.
       assert.deepEqual(s.stats.filter((x) => !x.added).map((x) => x.key), tracked.map((m) => m.key).filter((k) => row.m[k]), `${season} ${row.name}: stat list`)
       for (const x of s.stats.filter((y) => !y.added)) {
@@ -312,7 +312,15 @@ test('the latest season carries comps, flaws and matchups, with their own pool n
   assert.deepEqual(s.comps.map((c) => [c.id, c.match]), row.comps.map((c) => [String(c.id), c.score]))
   assert.deepEqual(s.weakest.map((f) => [f.key, f.percentile]), row.wflaws.map((f) => [f.k, f.pct]))
   assert.deepEqual(s.weakness_comps.map((c) => c.id), row.wcomps.map((c) => String(c.id)))
-  assert.deepEqual([s.defensive_matchups.guards, s.defensive_matchups.wings, s.defensive_matchups.bigs], [row.guard.g, row.guard.w, row.guard.b])
+  // Four groups once the season is rebuilt with four labels; until then the file still holds guards,
+  // wings and bigs, and the profile passes the three through as they are.
+  if (row.guard.f != null) {
+    assert.deepEqual([s.defensive_matchups.guards, s.defensive_matchups.wings, s.defensive_matchups.forwards, s.defensive_matchups.centers], [row.guard.g, row.guard.w, row.guard.f, row.guard.c])
+    assert.equal(s.defensive_matchups.bigs, undefined)
+  } else {
+    assert.deepEqual([s.defensive_matchups.guards, s.defensive_matchups.wings, s.defensive_matchups.bigs], [row.guard.g, row.guard.w, row.guard.b])
+    assert.equal(s.defensive_matchups.forwards, undefined)
+  }
   assert.match(text, /with 500\+ minutes/)
   // Asking for one group is asking for less: the season extras stay home.
   const only = await savant.playerProfile({ player: String(row.id), group: 'defense' })
@@ -331,32 +339,35 @@ test('the handshake and tool list are what a directory reviewer expects', async 
     'cbb_all_savant_team', 'cbb_coaching_fit', 'cbb_coaching_leaders', 'cbb_coaching_tree', 'cbb_game', 'cbb_get_coach_profile', 'cbb_get_player_profile', 'cbb_leaderboard', 'cbb_lineups', 'cbb_play_context', 'cbb_player_career', 'cbb_player_splits', 'cbb_rotation', 'cbb_schedule',
     'cbb_search_coaches', 'cbb_search_players', 'cbb_shot_chart', 'cbb_team_profile', 'cbb_team_rankings',
     'cfb_all_savant_team', 'cfb_game', 'cfb_get_player_profile', 'cfb_leaderboard', 'cfb_nfl_comps', 'cfb_player_career', 'cfb_player_splits', 'cfb_playoff_field', 'cfb_search_players', 'cfb_team_profile', 'cfb_team_rankings',
+    'intl_country', 'intl_game', 'intl_get_player_profile', 'intl_leaderboard', 'intl_leagues', 'intl_lineups', 'intl_player_career', 'intl_player_splits', 'intl_search_players', 'intl_team_profile', 'intl_team_rankings',
     'nba_all_savant_team', 'nba_coaching_leaders', 'nba_coaching_tree',
     'nba_draft_get_prospect_profile', 'nba_draft_search_prospects', 'nba_fantasy_league',
     'nba_fantasy_lock_in', 'nba_fantasy_player', 'nba_fantasy_rankings', 'nba_fantasy_streamers', 'nba_fantasy_trade',
-    'nba_get_coach_profile', 'nba_get_player_profile', 'nba_injury_report', 'nba_leaderboard', 'nba_lineups', 'nba_player_career', 'nba_player_splits',
-    'nba_schedule', 'nba_search_coaches', 'nba_search_players', 'nba_team_profile', 'nba_team_rankings',
+    'nba_get_coach_profile', 'nba_get_gm_profile', 'nba_get_player_profile', 'nba_gm_asset_tree', 'nba_gm_decisions', 'nba_gm_leaders', 'nba_injury_report', 'nba_leaderboard', 'nba_lineups', 'nba_player_career', 'nba_player_splits',
+    'nba_schedule', 'nba_search_coaches', 'nba_search_gms', 'nba_search_players', 'nba_team_profile', 'nba_team_rankings',
     'nfl_all_savant_team', 'nfl_coaching_leaders', 'nfl_coaching_tree', 'nfl_game', 'nfl_get_coach_profile', 'nfl_get_player_profile', 'nfl_leaderboard', 'nfl_player_career',
     'nfl_player_games', 'nfl_player_splits', 'nfl_search_coaches', 'nfl_search_players', 'nfl_team_profile',
     'savant_data', 'savant_dictionary',
     'ufc_get_fighter_profile', 'ufc_get_upcoming_cards', 'ufc_leaderboard', 'ufc_matchup', 'ufc_search_fighters',
-    'wce_get_article', 'wce_get_big_board', 'wce_get_dynasty_rankings', 'wce_get_news', 'wce_get_trending', 'wce_search_articles', 'wce_whats_new',
+    'wce_check_numbers', 'wce_get_article', 'wce_get_big_board', 'wce_get_dynasty_rankings', 'wce_get_news', 'wce_get_trending', 'wce_search_articles', 'wce_whats_new',
   ])
   // What an assistant is handed before anyone asks anything: names, descriptions and input
   // shapes. Kept in check, because every conversation with the connector on pays for it.
   const upfront = tools.reduce((n, t) => n + JSON.stringify({ name: t.name, description: t.description, inputSchema: t.inputSchema }).length, 0)
   // 30,000 for the first 16 tools; 33,000 since the nine Fantasy / Teams / Lineups tools; 60,000
   // since the connector was made to reach everything on the site (Oct 2026, about 15,000 tokens);
-  // 63,000 since the six Basketball Coaching Savant tools (Oct 27, 2026); 72,000 since the eleven
-  // College Basketball Savant tools (Nov 2, 2026); 74,000 since cbb_all_savant_team; 75,000 since
+  // 63,000 since the six NBA Coaching Savant tools (Oct 27, 2026); 72,000 since the eleven
+  // CBB Savant tools (Nov 2, 2026); 74,000 since cbb_all_savant_team; 75,000 since
   // cbb_schedule and the college leaderboard and team filters (Nov 5, 2026); 77,000 since
   // cbb_play_context, cbb_shot_chart and cbb_rotation (Nov 5, 2026); 82,000 for the seven College Basketball
   // Coaching Savant tools (Nov 6, 2026: 81,667; approved by Adam with PR #54). 81,753 after cbb_team_profile's head
   // coach and cbb_get_player_profile's coaches who used players like him (Nov 6, 2026). 90,000 for the ten College
-  // Football Savant tools (Nov 10, 2026: 89,697; raising the cap for the cfb_ tools approved by Adam that day).
+  // NFL Savant tools (Nov 10, 2026: 89,697; raising the cap for the cfb_ tools approved by Adam that day).
   // 87,284 after the Data Room went to every sport behind savant_data and savant_dictionary, which
-  // replaced the six per-sport data and dictionary tools (Nov 11, 2026: 89,998 before).
-  assert.ok(upfront < 90000, `tool names, descriptions and inputs came to ${upfront} characters`)
+  // replaced the six per-sport data and dictionary tools (Nov 11, 2026: 89,998 before). 89,881 with GM Savant's five
+  // tools (Nov 23, 2026), written to fit under the cap. 91,000 when NBA GM Savant launched (Nov 25, 2026: 90,203, main having
+  // grown to 88,002 without it; raising the cap approved by Adam that day).
+  assert.ok(upfront < 91000, `tool names, descriptions and inputs came to ${upfront} characters`)
   for (const t of tools) {
     assert.ok(t.name.length <= 64)
     assert.ok(t.title && t.annotations.title, `${t.name}: title`)
@@ -376,14 +387,14 @@ test('search and profile work through a real client, and results fit their decla
   const s = await call('nba_search_players', { query: 'Nikola Jokic' })
   assert.ok(!s.isError)
   assert.equal(s.structuredContent.players[0].name, 'Nikola Jokić')   // the accented spelling, found by an unaccented query
-  assert.equal(s.structuredContent.players[0].url, 'https://wcehoops.com/basketball-savant.html?p=203999')
+  assert.equal(s.structuredContent.players[0].url, 'https://wcehoops.com/nba-savant?p=203999')
 
   const p = await call('nba_get_player_profile', { player: 'Nikola Jokic' })
   assert.ok(!p.isError)
   // his most recent season: the newest he has played in (a new season may not have reached him yet)
   assert.equal(p.structuredContent.season, files.players.players.find((x) => String(x.id) === '203999').to)
   assert.equal(p.structuredContent.player.id, '203999')
-  assert.match(textOf(p), /True shooting %: \.\d{3} \(league \d+(st|nd|rd|th), vs\. bigs \d+(st|nd|rd|th)\)/)
+  assert.match(textOf(p), /True shooting %: \.\d{3} \(league \d+(st|nd|rd|th), vs\. centers \d+(st|nd|rd|th)\)/)
 
   // A profile of every kind of player fits the schema: old, unqualified, "br:" id, windowed.
   const old = files.seasons['1985-86'].players[0]
@@ -913,7 +924,7 @@ test('every tool of every section answers through the endpoint', async () => {
     return r.structuredContent
   }
   await ok('nba_search_players', { query: 'jokic' }, /Nikola Jokić/)
-  await ok('nba_get_player_profile', { player: 'Nikola Jokic' }, /vs\. bigs/)
+  await ok('nba_get_player_profile', { player: 'Nikola Jokic' }, /vs\. centers/)
   // The All-Savant Team (2.9.0, All-NBA's rules by era): the page's own savant-value.js, read off the season file
   const ast = await ok('nba_all_savant_team', { season: '2025-26' }, /All-Savant Team, 2025-26.*Rule for 2025-26: Positionless/s)
   assert.equal(ast.teams.length, 2)
@@ -935,11 +946,11 @@ test('every tool of every section answers through the endpoint', async () => {
   const manu = await ok('nba_get_player_profile', { player: 'Manu Ginobili', season: '2010-11' }, /All-Savant 1st Team \(forward\)/)
   assert.equal(manu.savant_value.all_savant_slot, 'F')
   const first = ast.teams[0].players[0]
-  const prof = await ok('nba_get_player_profile', { player: first.id, season: '2025-26' }, /Savant value: \+[\d,]+ points over a replacement (guard|wing|big) in 2025-26.*All-Savant 1st Team\./s)
+  const prof = await ok('nba_get_player_profile', { player: first.id, season: '2025-26' }, /Savant value: \+[\d,]+ points over a replacement (guard|wing|forward|center) in 2025-26.*All-Savant 1st Team\./s)
   assert.equal(prof.savant_value.all_savant_team, '1st')
   assert.equal(prof.savant_value.all_savant_slot, null)
   assert.equal(prof.savant_value.points_over_replacement, first.points_over_replacement)
-  // Basketball Savant's Fantasy, Teams and Lineups tabs (api/_fantasy.js)
+  // NBA Savant's Fantasy, Teams and Lineups tabs (api/_fantasy.js)
   const fr = await ok('nba_fantasy_rankings', { limit: 5 }, /Points \(Sleeper default\)/)
   assert.equal(fr.players.length, 5)
   await ok('nba_fantasy_rankings', { format: 'cats', window: 'dyn', limit: 3 }, /9-cat/)
@@ -1011,7 +1022,7 @@ test('every tool of every section answers through the endpoint', async () => {
   await ok('nba_draft_search_prospects', { year: 2025 }, /Cooper Flagg/)
   await ok('wce_whats_new', {}, /./)
   // The Data Room (api/_dataroom.js; its own check is tools/dataroom/check.mjs)
-  await ok('savant_dictionary', {}, /nfl \(Football Savant\)/)
+  await ok('savant_dictionary', {}, /nfl \(NFL Savant\)/)
   await ok('savant_dictionary', { sport: 'ufc', table: 'fights' }, /fight_seconds/)
   const dr = await ok('savant_data', { sport: 'ufc', table: 'fights', season: '2024', filters: [{ column: 'finish', op: 'eq', value: 'KO' }], columns: ['date', 'fighter', 'opponent', 'round'], limit: 5 }, /Data through 2024-/)
   assert.ok(dr.total_matching > 50 && dr.rows.length === 5 && dr.definitions.round)
@@ -1107,15 +1118,35 @@ test('what the homepage says about the connector is true', async () => {
 
 // ---- 3. when it cannot answer --------------------------------------------------------
 
+test('a career NBA Savant once split at 1996-97 is one player; its old id still finds him', async () => {
+  const career = await call('nba_player_career', { player: 'br:ewingpa01' })
+  assert.ok(!career.isError, textOf(career))
+  const c = career.structuredContent
+  assert.equal(c.player.id, '121')
+  assert.equal(c.player.from, '1985-86')
+  assert.equal(c.player.to, '2001-02')
+  assert.ok(+c.peak.season.slice(0, 4) < 1996, `his peak is in his Knicks prime, not ${c.peak.season}`)
+  // Micheal Ray Richardson: never matched before, now under his NBA id
+  const mrr = await call('nba_player_career', { player: 'br:richami01' })
+  assert.ok(!mrr.isError, textOf(mrr))
+  assert.equal(mrr.structuredContent.player.id, '77952')
+  const search = await call('nba_search_players', { query: 'Glen Rice' })
+  assert.equal(search.structuredContent.players.filter((p) => p.id === '779').length, 1)
+  assert.ok(search.structuredContent.players.every((p) => !p.id.startsWith('br:ricegl')), 'no second Glen Rice')
+  assert.doesNotMatch(textOf(search), /split across two ids/)
+})
+
 test('a shared name lists the candidates, and a season settles it', async () => {
+  // Patrick Ewing and his son: two players, each with one id for his whole career
   const shared = await call('nba_get_player_profile', { player: 'Patrick Ewing' })
   assert.ok(shared.isError)
-  assert.match(textOf(shared), /br:ewingpa01/)
   assert.match(textOf(shared), /id 121/)
-  // The Hall of Famer's Knicks years live under the "br:" id; 1989-90 can only be him.
+  assert.match(textOf(shared), /id 201607/)
+  assert.doesNotMatch(textOf(shared), /br:ewingpa01/)
+  // 1989-90 can only be the Hall of Famer, under the id his whole career carries
   const knick = await call('nba_get_player_profile', { player: 'Patrick Ewing', season: '1989-90', group: 'value' })
   assert.ok(!knick.isError)
-  assert.equal(knick.structuredContent.player.id, 'br:ewingpa01')
+  assert.equal(knick.structuredContent.player.id, '121')
   assert.equal(knick.structuredContent.player.team, 'NYK')
   // "Jaren Jackson" could be the father or the son: never quietly the father.
   const jj = await call('nba_get_player_profile', { player: 'Jaren Jackson' })
@@ -1160,7 +1191,7 @@ test('files are fetched once and reused; when the data is down the answer is hon
   await savant.playerProfile({ player: '203999' })
   await savant.playerProfile({ player: '203999', group: 'offense' })
   await savant.searchPlayers({ query: 'jokic' })
-  assert.equal(hits - before, 4, 'meta, players, one season and its additions: four fetches for three calls')
+  assert.equal(hits - before, 5, 'meta, players, one season, its additions and his contract file (the Contract tab): five fetches for three calls')
 
   const origin = process.env.SAVANT_API_ORIGIN
   try {
@@ -1186,4 +1217,31 @@ test('files are fetched once and reused; when the data is down the answer is hon
   }
   const back = await call('nba_search_players', { query: 'jokic' })
   assert.ok(!back.isError)
+})
+
+test('the Contract tab through the connector: profile, career and savant_query carry salaries with their tags', async () => {
+  const p = await call('nba_get_player_profile', { player: '1629029', group: 'context' })
+  assert.ok(!p.isError, p.content && p.content[0] && p.content[0].text)
+  const c = p.structuredContent.contract
+  assert.ok(c && c.current && c.current.salary > 0, 'a current salary')
+  assert.ok(c.years.every((y) => y.tag), 'every season tagged')
+  assert.ok(c.apron.every((a) => a.rules.length), 'every apron sentence names its CBA section')
+  assert.match(p.content[0].text, /Contract \(2026-27\): \$[\d,]+/)
+  const k = await call('nba_player_career', { player: '893' })
+  assert.ok(!k.isError)
+  const h = k.structuredContent.contract
+  assert.ok(h && h.current === null && h.salary_history.length >= 10, 'a retired player: history only')
+  assert.ok(h.salary_history.every((r) => r.tag), 'every salary tagged')
+})
+
+test('the Data Room serves the Contract tab\'s tables: salaries, team_payroll, cap_thresholds', async () => {
+  const d = await call('savant_data', { sport: 'nba', table: 'salaries', season: '2013-14', filters: [{ column: 'team', op: 'eq', value: 'MIA' }] })
+  assert.ok(!d.isError, textOf(d))
+  assert.ok(d.structuredContent.rows.length >= 12, 'the 2013-14 Heat')
+  const k = await call('savant_dictionary', { sport: 'nba', table: 'salaries' })
+  assert.ok(!k.isError, textOf(k))
+  assert.match(textOf(k), /tag — how the salary was verified/)
+  const t = await call('savant_data', { sport: 'nba', table: 'cap_thresholds', season: 'all' })
+  assert.ok(!t.isError, textOf(t))
+  assert.ok(t.structuredContent.rows.some((r) => (r.season ?? r[0]) === '2026-27'))
 })

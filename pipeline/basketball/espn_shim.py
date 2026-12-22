@@ -22,6 +22,7 @@ import pandas as pd
 
 import savant_engine as E
 import espn_tables as T
+import shot_areas as SA
 
 # Usage from ESPN's play-by-play runs 1.2% above the NBA's USG_PCT, evenly across players
 # (2025-26, all 349 qualified players: correlation 0.9997, ratio 0.988). Scaled to match.
@@ -33,10 +34,12 @@ UNAVAILABLE = {
     # October 2026 additions (ext_fetch.py): matchup rollup, defensive box scores, passing
     # networks, and the NBA's Inside the Game tables (nba_extra_endpoints.py)
     "MatchupsRollup", "BoxScoreDefensiveV2", "PlayerDashPtPass",
-    # Basketball Coaching Savant's team tables (pipeline/basketball/coaching/nba_pulls.py)
+    # NBA Coaching Savant's team tables (pipeline/basketball/coaching/nba_pulls.py)
     "LeagueHustleStatsTeam", "ZoneDefenseTeamLeaders",
     "GravityLeadersRaw", "ShotQualityLeaders", "LeverageLeaders", "HandleScore",
     "ZoneDefenseTeamLeaders", "DunkScoreLeadersRaw",
+    # Ball Screen Actions (ball_screens.py), added by the NBA Dec 17 2026
+    "BallScreensPlayer", "BallScreensTeam",
 }
 # LeagueDashPlayerStats is rebuilt from ESPN for Base / Advanced / Scoring / Usage, but its Misc
 # table (fast-break, second-chance and off-turnover points, fouls drawn) is the NBA scorers'
@@ -55,6 +58,36 @@ LOG = []
 
 class NotInCloud(RuntimeError):
     pass
+
+
+# Columns a mirror answer may lack: who and where, never a number a reader counts (B45).
+def _label(col):
+    return col != "PLAYER_ID" and (col.endswith(("_ID", "_NAME", "_ABBREVIATION")) or col in ("W", "L"))
+
+
+def mirror_short(mirror_df, mac_df):
+    """The Mac's columns that a mirror answer lacks, labels aside (B45: the closest-defender bands came
+    without FGA, which cost Self-creation its season window and emptied a shot-split panel all season)."""
+    return sorted(c for c in mac_df.columns if c not in mirror_df.columns and not _label(c))
+
+
+def mirror_missing(mirror_df, mac_df):
+    """The players the Mac's copy has and a mirror answer lacks, when the two cover the same games: games played
+    agree on every player both carry. B45: the mirror's SpeedDistance (from its hustle file) lacked 8 of the Mac's
+    499 players in 2026-27, equal to the last digit on the other 491, so 8 men lost their season speed and distance.
+    If the games differ (the Mac's copy older), the mirror's fresher answer stands and this is empty."""
+    if "PLAYER_ID" not in mirror_df.columns or "PLAYER_ID" not in mac_df.columns:
+        return []
+    gp = next((c for c in ("GP", "G") if c in mirror_df.columns and c in mac_df.columns), None)
+    if gp is None:
+        return []
+    a = mirror_df.assign(PLAYER_ID=pd.to_numeric(mirror_df.PLAYER_ID, errors="coerce")).dropna(subset=["PLAYER_ID"])
+    a = a.drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")[gp]
+    b = mac_df.drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")[gp]
+    both = a.index.intersection(b.index)
+    if not len(both) or not (pd.to_numeric(a.loc[both]).values == pd.to_numeric(b.loc[both]).values).all():
+        return []
+    return sorted(int(x) for x in b.index.difference(a.index))
 
 
 def read_seed_key(seed_dir, key):
@@ -113,6 +146,17 @@ class Shim:
                         md = self.mirror.answer(name, params)
                     except Exception:  # noqa
                         md = None
+                    if md is not None and df is not None:
+                        # A mirror answer with fewer numbers than the Mac's copy is never used, nor one with
+                        # fewer players over the same games (B45).
+                        short = mirror_short(md, df)
+                        gone = [] if short else mirror_missing(md, df)
+                        if short:
+                            LOG.append(f"mirror short {name}: {', '.join(short)}")
+                            md = None
+                        elif gone:
+                            LOG.append(f"mirror missing {name}: {len(gone)} of the Mac's players")
+                            md = None
                     if md is not None:
                         LOG.append(f"from the mirror {name}")
                         out[fr] = md
@@ -191,7 +235,7 @@ class Shim:
         agg["FT_PCT"] = (agg.FTM / agg.FTA.where(agg.FTA > 0)).round(3).fillna(0)
         agg["W_PCT"] = (agg.W / agg.GP).round(3)
         agg["AGE"] = agg.PLAYER_ID.map(self.t.ages if hasattr(self.t, "ages") else {}).fillna(0)
-        agg["BLKA"] = 0
+        agg["BLKA"] = pg.groupby("PLAYER_ID").BLKA.sum().reindex(agg.PLAYER_ID).fillna(0).astype(int).values if "BLKA" in pg else 0
         agg["PFD"] = 0
         agg["NICKNAME"] = ""
         return agg
@@ -539,13 +583,15 @@ class Shim:
                 if dist is None and xy:
                     dist = int(round((lx ** 2 + ly ** 2) ** 0.5 / 10))
                 rem = sh["clock"]
+                zone = _zone(lx, ly, sh["three"])
                 rows.append(dict(
                     GRID_TYPE="Shot Chart Detail", GAME_ID=str(g["gid"]), GAME_EVENT_ID=sh["seq"],
                     PLAYER_ID=pid, PLAYER_NAME=self.t.names.get(pid, ""), TEAM_ID=self._team_id(sh["team"]),
                     TEAM_NAME=sh["team"], PERIOD=sh["period"], MINUTES_REMAINING=int(rem // 60),
                     SECONDS_REMAINING=int(rem % 60), EVENT_TYPE="Made Shot" if sh["made"] else "Missed Shot",
                     ACTION_TYPE=_nba_action(sh["action"]), SHOT_TYPE="3PT Field Goal" if sh["three"] else "2PT Field Goal",
-                    SHOT_ZONE_BASIC=_zone(lx, ly, sh["three"]), SHOT_DISTANCE=dist if dist is not None else 0,
+                    SHOT_ZONE_BASIC=zone, SHOT_ZONE_AREA=SA.area(zone, lx, ly), SHOT_ZONE_RANGE=SA.zone_range(zone, lx, ly),
+                    ASSISTED=(int(sh["assisted"] is not None) if sh["made"] else None), SHOT_DISTANCE=dist if dist is not None else 0,
                     LOC_X=lx, LOC_Y=ly, SHOT_ATTEMPTED_FLAG=1, SHOT_MADE_FLAG=int(sh["made"]),
                     GAME_DATE=g["date"].replace("-", ""), HTM=g["home"], VTM=g["away"]))
         df = pd.DataFrame(rows)

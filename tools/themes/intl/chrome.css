@@ -1,0 +1,135 @@
+/* intl: the frame for International Savant, read after tokens.css and shared/base.css. The reference's
+   look: full-bleed dark ground, white hairlines at ~16% under the top bar and above the league row,
+   vertical hairlines between picker items, a huge Inter Tight headline, a cream square button. */
+html{background:var(--ground)}
+body{margin:0;-webkit-font-smoothing:antialiased;min-width:320px}
+::selection{background:var(--primary);color:var(--on-primary)}
+a:hover{text-decoration:none}
+.wrap{max-width:1376px;margin:0 auto;padding:0 32px}
+.rule-b{border-bottom:1px solid var(--border)}
+.rule-t{border-top:1px solid var(--border)}
+
+/* top bar, as the reference: the italic WCE wordmark, a short divider, large plain labels in white,
+   search at the right, and a hairline inset to the page margins (not edge to edge) */
+.tb{position:sticky;top:var(--wce-nav-h,0px);z-index:30;background:var(--ground)}
+.tb .wrap{position:relative;display:flex;align-items:center;gap:28px;height:84px}
+.tb .wrap::after{content:"";position:absolute;left:32px;right:32px;bottom:0;height:1px;background:var(--border)}
+.wm{display:flex;align-items:center;gap:10px;color:var(--text);white-space:nowrap;min-height:44px}
+.wm b{font-family:var(--brand);font-weight:800;font-style:italic;font-size:34px;letter-spacing:-.045em;line-height:1}
+.wm span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tb .div{width:1px;height:34px;background:var(--control);flex:none}
+.tnav{display:flex;gap:18px;min-width:0}
+.tnav a{display:flex;align-items:center;min-height:44px;padding:0 4px;color:var(--text);font-family:var(--brand);font-size:20px;font-weight:600;letter-spacing:-.01em;border-bottom:2px solid transparent}
+.tnav a:hover{border-bottom-color:var(--control)}
+.tnav a[aria-current="page"]{border-bottom-color:var(--primary)}
+.sbtn{margin-left:auto;display:grid;place-items:center;width:48px;height:48px;background:none;border:1px solid transparent;cursor:pointer;color:var(--text)}
+.sbtn:hover{border-color:var(--border)}
+.sbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
+.spanel{border-top:1px solid var(--border);background:var(--surface)}
+.spanel[hidden]{display:none}
+.spanel .wrap{padding-top:14px;padding-bottom:16px}
+
+/* search box (top bar panel and front page) */
+.sbox{position:relative;max-width:640px}
+.sbox input{width:100%;height:48px;padding:0 14px 0 42px;background:var(--ground);border:1px solid var(--control);color:var(--text);font-size:16px;border-radius:0}
+.sbox input::placeholder{color:var(--faint)}
+.sbox input:focus{outline:2px solid var(--sel);outline-offset:1px}
+.sbox>svg{position:absolute;left:14px;top:15px;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.6;pointer-events:none}
+.sres{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--border);background:var(--surface);max-height:360px;overflow:auto}
+.sres[hidden]{display:none}
+.sres a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;color:var(--text)}
+.sres a:hover,.sres a.on{background:var(--active)}
+.sres small{margin-left:auto;font-family:var(--fig);font-size:12px;color:var(--muted);white-space:nowrap}
+.sres .none{padding:12px;color:var(--muted)}
+
+/* hero, as the reference: the headline alone with the cream button, vertically centred; the ball is
+   enormous, bleeds off the top and right, and the hairline above the league row cuts it */
+.hero{position:relative;overflow:hidden}
+.hero .wrap{position:relative;display:flex;align-items:center;min-height:clamp(540px,49vw,760px);padding-top:40px;padding-bottom:48px}
+.hero .copy{position:relative;z-index:2;max-width:min(760px,56%)}
+.hero h1{font-family:var(--brand);font-weight:800;font-size:clamp(56px,7.6vw,120px);line-height:.94;letter-spacing:-.035em;margin:0;color:var(--text);text-shadow:0 2px 24px rgba(7,15,23,.55)}
+.hero h1 span{display:block}
+.hero .acts{display:flex;flex-wrap:wrap;align-items:center;gap:22px;margin-top:clamp(36px,4.4vw,60px)}
+.btn{display:inline-flex;align-items:center;gap:14px;min-height:48px;padding:0 22px;font-size:15px;font-weight:600;border:1px solid var(--primary);background:var(--primary);color:var(--on-primary);border-radius:0;cursor:pointer}
+.btn:hover{background:var(--text)}
+.btn.big{min-height:70px;padding:0 32px;font-family:var(--brand);font-size:clamp(19px,1.9vw,27px);font-weight:700;letter-spacing:-.01em}
+.btn.big span{font-size:1.15em;line-height:1}
+.btn.q{background:none;color:var(--text);border-color:var(--control)}
+.btn.q:hover{border-color:var(--text)}
+.btn.link{background:none;border:0;padding:0 4px;color:var(--text);font-family:var(--brand);font-size:clamp(17px,1.5vw,21px);font-weight:600;text-decoration:underline;text-decoration-color:var(--control);text-underline-offset:6px}
+.btn.link:hover{background:none;text-decoration-color:var(--text)}
+.hero .stamp{margin-top:22px;font-family:var(--fig);font-size:12px;color:var(--muted)}
+.ball{position:absolute;z-index:1;width:clamp(560px,64vw,1040px);aspect-ratio:1;right:-13vw;top:-17%;display:block;pointer-events:none}
+.ball svg{width:100%;height:100%;display:block;overflow:visible}
+@media (prefers-reduced-motion:no-preference){.ball svg{animation:drift 60s ease-in-out infinite alternate;transform-origin:50% 50%}}
+@keyframes drift{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(8px)}}
+
+/* league picker row, as the reference's bottom row: a hairline above (inset to the margins), vertical
+   hairlines between items, a flag-sized mark, the name in the display face, a chevron at the right */
+.picker .wrap{display:flex;padding:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.lg{position:relative;flex:1 1 0;min-width:0}
+.lg+.lg::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:1px;background:var(--control)}
+.lg .lgb{display:flex;align-items:center;gap:18px;width:100%;min-height:104px;padding:18px 28px;background:none;border:0;color:var(--text);text-align:left;cursor:pointer}
+.lg .lgb:hover{background:var(--surface)}
+.lg .lgb[aria-expanded="true"]{background:var(--surface)}
+.lg .nm{display:block;font-family:var(--brand);font-weight:700;font-size:clamp(21px,1.9vw,28px);letter-spacing:-.02em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg .sub{display:block;margin-top:6px;font-size:12px;color:var(--muted);font-family:var(--fig);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg .lgb>span:not(.code){min-width:0}
+.lg .chev{margin-left:auto;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;flex:none;transition:transform .2s}
+.lg .lgb[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.lg.soon .lgb{cursor:default;color:var(--muted)}
+.lg.soon .lgb:hover{background:none}
+.lg.soon .nm{color:var(--muted)}
+.code{display:inline-grid;place-items:center;width:66px;height:44px;border:1px solid var(--control);font-family:var(--fig);font-size:15px;font-weight:600;letter-spacing:.06em;color:var(--text);flex:none;background:var(--surface)}
+.flags{display:flex;gap:4px;margin-top:8px}
+.flags img{width:22px;height:15px;display:block;object-fit:cover}
+.seasons{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--surface);border:1px solid var(--border);border-top:0;padding:8px;display:grid;gap:2px}
+.seasons[hidden]{display:none}
+.seasons a{display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center;padding:0 12px;color:var(--text);font-family:var(--fig);font-size:13px}
+.seasons a:hover{background:var(--active)}
+.seasons a small{color:var(--muted)}
+
+/* browse by country: the reference's France / Brazil / Japan / Canada row put to work, a grid of the
+   same cells (big flag, the name in the display face, the count) with hairlines between them */
+.ctry .wrap{padding-top:36px;padding-bottom:8px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));border-top:1px solid var(--border)}
+.chip{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 18px;border:0;border-bottom:1px solid var(--border);border-right:1px solid var(--border);color:var(--text);font-family:var(--brand);font-size:19px;font-weight:600;letter-spacing:-.01em;background:none;cursor:pointer;text-align:left}
+.chip:hover{background:var(--surface)}
+.chip img{width:40px;height:27px;display:block;object-fit:cover;flex:none}
+.chip small{margin-left:auto;font-family:var(--fig);font-size:12px;font-weight:400;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--active)}
+
+/* section titles: the gold underline rule */
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 18px}
+.sh h2{font-family:var(--brand);font-weight:800;font-size:28px;letter-spacing:-.02em;line-height:1.05;margin:0;padding-bottom:8px;position:relative}
+.sh h2::after{content:"";position:absolute;left:0;bottom:0;width:44px;height:3px;background:var(--cmp)}
+.sh .meta{font-family:var(--fig);font-size:12px;color:var(--muted);padding-bottom:8px}
+
+/* foot */
+.foot{border-top:1px solid var(--border);margin-top:72px}
+.foot .wrap{padding-top:28px;padding-bottom:48px;display:grid;gap:8px;color:var(--muted);font-size:13px;line-height:1.6}
+.foot a{color:var(--text);text-decoration:underline;text-decoration-color:var(--control);text-underline-offset:3px}
+.foot .big{font-family:var(--brand);font-weight:800;font-size:clamp(32px,5vw,56px);letter-spacing:-.03em;line-height:1;color:var(--text);margin-bottom:12px}
+
+@media (max-width:840px){
+  .wrap{padding:0 16px}
+  .tb .wrap{flex-wrap:wrap;height:auto;gap:0 14px;padding-top:6px}
+  .tb .wrap::after{left:16px;right:16px}
+  .wm b{font-size:28px}
+  .tb .div{display:none}
+  .tnav{order:3;flex-basis:100%;overflow-x:auto;margin:0 -16px;padding:0 10px;gap:6px;scrollbar-width:none}
+  .tnav::-webkit-scrollbar{display:none}
+  .tnav a{flex:none;font-size:17px}
+  .hero .wrap{min-height:0;padding-top:44px;padding-bottom:300px;align-items:flex-start}
+  .hero .copy{max-width:100%}
+  .ball{width:min(132vw,560px);right:-34vw;top:auto;bottom:-46vw}
+  .btn.big{min-height:60px;padding:0 24px}
+  .picker .wrap{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
+  .lg{flex:0 0 auto;width:min(80vw,300px);scroll-snap-align:start}
+  .lg .lgb{min-height:88px;padding:14px 16px;gap:14px}
+  .code{width:56px;height:38px}
+  .seasons{position:static;border:0;border-top:1px solid var(--border)}
+  .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chip{min-height:60px;padding:8px 12px;gap:10px;font-size:16px}
+  .chip img{width:32px;height:22px}
+}

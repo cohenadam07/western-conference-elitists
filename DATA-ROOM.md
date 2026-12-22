@@ -23,6 +23,8 @@ Connector 3.7.0 (3.8.0 adds WCE Pro analysis on top; see below). Up-front tool t
 | ufc | fights | fighter-fight | 1994–2026 | 17,976 | 1.4 MB | 0.08 MB | public |
 | ufc | rounds | fighter-round | 1994–2026 | 42,190 | 1.8 MB | 0.11 MB | public |
 | nba | coaching_games, _stints, _units, _rotation, _decisions | (unchanged) | 1996-97 / 2002-03 on | 3.0 M | — | — | site (bcs/data) |
+| nba | gm_tenures, assets, asset_events, gm_decisions, gm_seasons | tenure; asset; asset move; front-office decision (both grades); GM-team-season | all / 1978-79 on | 85,166 | 2.0 MB | — | site (gms/data) |
+| nba | salaries, team_payroll, cap_thresholds | player-season-team salary (tagged, with each source's figure); team-season payroll, tax and line; season thresholds with sources | 1984-85 on (salaries to 2031-32) | 21,617 | — | — | site (contracts/data) |
 | cbb | games, player_games, units, possessions | (unchanged) | 2009-10 / 2024-25 / 2025-26 on | 2.8 M | — | — | site (cbb/) |
 | cbb | coaching_games … coaching_programs (7) | (unchanged) | 2009-10 / 2013-14 / 2023-24 on | 1.7 M | — | — | site (cbcs/data) |
 
@@ -51,8 +53,53 @@ college football's charted layer 2025 week 9 on.
   large tables, **302 MB, 129 files**, never in git (`out/dataroom/` is ignored). Cost: **nothing**.
   The connector fetches a season at run time and caches it inside a raw-JSON budget (80 MB); one call
   reads at most one season's file of one table (checked).
-- A refresh replaces a season's asset in place (`pipeline/dataroom/publish.sh`: only files whose
-  bytes changed, then the catalog).
+- **Every version is its own file (Dec 4, 2026).** A refresh never replaces a file a reader can reach: a season
+  whose bytes changed goes up as `<sport>-<table>-<season>.<first 12 hex of its sha256>.json.gz` (or `.parquet`),
+  to the first release with room (`dataroom`, `dataroom-2`, `dataroom-3`), and the catalog (`asset`, `release`)
+  and the Parquet manifest name it. Seasons last written before Dec 4 keep their old plain names until their next
+  refresh. Readers always take the file the index names (`api/_dataroom.js`, `api/_sql.js`,
+  `pipeline/dataroom/fetch.py` for GM's download).
+- **The publish order** (`pipeline/dataroom/push.sh`, every refresh that uploads): build on the latest main; commit
+  the site's files on the latest main; upload under new names; the index joins that same commit, which is pushed. A
+  conflict in the catalog or manifest is rebuilt from both sides (`merge3.py`). If the push fails, nothing live has
+  changed: main, the site and the Data Room keep the version main names. After a push, `live.py cleanup` deletes
+  the old versions of that run's tables that neither main, the live deployment (and every Production deployment of
+  the last 24 hours) nor the last 24 hours of index commits names. Before this, a refresh uploaded over the live
+  file and then pushed; a failed push left the Data Room ahead of main and the site (Dec 4: college basketball,
+  three times).
+- **The nightly check** (`dataroom-live-check.yml`, `live.py check`, 09:41 UTC): every file main's index and the
+  live deployment's index name is in its release with the bytes the index says (GitHub's sha256 digest; the size
+  where an old manifest entry has none), and no release is near GitHub's 1,000 files. Otherwise the Control Room's
+  `dataroom-live` light goes red. `npm run check:dataroom-publish` tests the order end to end against a local
+  origin, including a forced push failure.
+- **Never overwrite (Dec 4, 2026).** No upload replaces a release file: there is no `--clobber` on any Data Room
+  upload, and `dr_put` refuses a name the release already holds with other bytes. A refused upload stops the run's
+  uploads, the run is not pushed, and it fails (its Data Room light and its own check-in go red). The same bytes
+  under the name are the same version and stand; an upload GitHub never finished (state `starter`) is cleared.
+- **Stale code (Dec 4, 2026).** Each run remembers the commit its publishing code came from (`DR_START_MAIN`) and,
+  before uploading (`dr_begin`) and before pushing (`dr_finish`), compares the publishing code (`DR_CODE` in
+  `push.sh`: the publish scripts, `api/_dataroom.js`, the four `cloud_run.sh` and the six workflows) with main's.
+  If main's changed, the run stops without uploading or pushing, and fails. Why: an NBA watcher started at 11:16 on
+  the old code ran on through #123's merge. Its functions were still the old ones in memory while its pull had put
+  the new scripts on disk, and at 16:01 it wrote 64 Parquet files over their live names.
+- **`npm run check:dataroom`** also runs `tools/dataroom/publish_e2e.test.sh`: each of the six products' real publish
+  lines (taken from its script or workflow), with the Parquet rebuild, against a release of versioned names only.
+  It checks both guards, and a control: the Parquet builder's stand-in from before Dec 4's fix must fail NBA, NFL
+  and CFB. That stand-in knew only plain names, so the first CFB and NFL publishes after #123 built no Parquet.
+
+### Changing the publishing code
+
+Before merging any change to a path in `DR_CODE` (`pipeline/dataroom/push.sh`):
+
+1. List every running or queued run of the six products. They are the six workflows in `DR_CODE`:
+   `gh run list --workflow <file> --status in_progress` and `--status queued`.
+2. Cancel them all, watchers included. No handovers: a watcher that hands over starts its successor on the code it
+   pulled, and the run itself publishes on until it ends.
+3. Merge.
+4. Dispatch a fresh run of each product on main.
+
+Any run missed still stops by itself at its next upload (the stale-code guard), failed. A run started after the merge
+publishes.
 
 ## Refresh
 
@@ -139,3 +186,117 @@ every key; the public address and its up-front text are byte-identical to 3.7.0.
 `savant_sql` also does `savant_data`'s and `savant_dictionary`'s jobs, which keeps that listing under the
 90,000-character cap. No What's New line yet: it waits until the tools open. The full write-up is
 [ANALYSIS.md](ANALYSIS.md); the brief is [research/analysis/BUILD.md](research/analysis/BUILD.md).
+
+## More analysis tables, and a health check (Nov 24, 2026)
+
+An audit of the basketball tables through `savant_sql` found the base clean (NBA shots equal box-score attempts in
+all 30 finished seasons, no player-game twice) and a list of things an analysis could not do. This adds what can be
+built from files already in `public/`, as **analysis-only tables** (`pipeline/dataroom/analysis_tables.mjs`; like
+`nba.player_seasons` they are in the Parquet manifest, not the catalog, so `savant_data`, `savant_dictionary` and the
+public address are unchanged):
+
+| table | one row per | seasons | rows | Parquet | what it is for |
+|---|---|---|---|---|---|
+| `nba.games` | game | 1996-97 on | 38,275 | 0.8 MB | both game ids (ESPN's and the NBA's), the type (RS / PO / PI), teams, score, possessions: the join between the box-score tables and the coaching tables, and the playoff flag the stints lack |
+| `nba.player_game_onoff` | player-game | 2002-03 on | 646,595 | 6.5 MB | the stints summed: counted possessions on the floor each way, the score while he was on, his team's game totals |
+| `nba.player_stats` | player-season-stat | 1979-80 on | 2.17 M | 9.2 MB | every card stat (up to 207 a season) with its value, both percentiles and its low-sample flag, read through `savant_query`'s own code |
+| `cbb.player_seasons` | college player-season | 2009-10 on | 77,241 | 1.8 MB | team, position, class, age, size, games, minutes, possessions, qualified, recruiting |
+| `cbb.player_stats` | college player-season-stat | 2009-10 on | 2.29 M | 19 MB | raw and opponent-adjusted value and sample for every card stat |
+| `cbb.pro_links` | college player who reached the NBA | one file | 1,274 | 0.02 MB | college id to NBA id: the site's 409 links plus 865 matched on name and age |
+
+The stat tables are tall on purpose: a new stat on a card is a new row, never a new column, so a refresh cannot fail
+the stored schema.
+
+**Filling themselves in.** `parquet_publish.sh` now writes, for an analysis-only table, every season the manifest does
+not hold yet as well as the season in progress, and adds a season to the manifest only once its file is uploaded. So
+after a merge the next NBA refresh and the next college refresh upload all 137 files (about 37 MB, 90 seconds of
+building) and commit the manifest; until then nothing names a file the release lacks.
+
+**Catalog tables fill themselves in too, under a cap (Nov 25, 2026).** NBA GM Savant (#91) added three catalog tables
+(`nba.asset_events`, `nba.gm_decisions`, `nba.gm_seasons`) and the refresh wrote only their season in progress, so the
+manifest held 2026-27 alone and `savant_sql` saw one season. `parquet_publish.sh` now builds, for every table, each
+season it should have that the manifest lacks (a catalog table: every season the catalog lists), unless those missing
+files number more than `BACKFILL_MAX_FILES` (200) or come to more than `BACKFILL_MAX_MB` (500, estimated from the
+table's bytes per row): then it builds none of them, logs a warning, and still refreshes the seasons in progress. The
+numbers are at the top of the script (or `PARQUET_BACKFILL_MAX_FILES` / `PARQUET_BACKFILL_MAX_MB` for one run).
+`PARQUET_DRY_RUN=1 bash pipeline/dataroom/parquet_publish.sh nba` prints the plan and stops; `PARQUET_DRY_RUN=build`
+also builds into a temporary folder for exact sizes and puts the manifest back, with no upload. On Nov 25 the plan was
+the three GM tables only: 142 files, 2,412,454 bytes.
+A tripped cap is a failure, not just a log line: its warning makes that sport's `dataroom-<sport>` light on
+/control red (and sends the phone push), through `publish.sh`'s one check-in or, run on its own, the script's own;
+`tools/dataroom/check.mjs` holds each link of that path.
+
+**Checks** (`tools/dataroom/analysis_tables.mjs`, in `check:dataroom` and `check:savant`): one row a game and a key
+that is unique in every table; every regular-season game joins `nba.player_games` (1,230 of 1,230 in 2024-25, and
+all 2,460 team scores equal the box scores' sums); five on the floor in 99%+ of team-games of the newest finished season (95% in the oldest stint seasons);
+`nba.player_stats` equals the season file's core stats cell for cell (swapping two columns on purpose fails the test);
+`cbb.player_stats` equals `public/cbb/s`; a Parquet round trip.
+
+**The college-to-NBA match** (`pipeline/dataroom/pro_links.py`, run in the college refresh) needs the same name and
+a college age that agrees with the NBA birthdate in every season on file, one player each side. The site's own links
+are held out and grade it before anything is written: 393 of the 394 in reach found, all 393 the same player. Under
+99.5% agreement it writes nothing. Only ids are written.
+
+**What the audit found in the stints** (they feed RAPM, so it is written down): the stint points of a team-game
+equal the final score in 86% of team-games in 2024-25, 84% in 2025-26, 91% so far in 2026-27 and 65% in 2010-11; the rest are short, usually
+by one point (one 2010-11 game by 79). Rebuilt plus-minus equals the box score's in about 40% of player-games and is
+within 2 points in 93%. Four 2025-26 playoff games and eight 2026-27 games have no stints.
+
+**Said out loud now** (`api/_dataroom.js`): a table's seasons name what is missing between the first and the last
+("2009-10 to 2026-27 (not 2011-12, 2012-13)"); `cbb.games` says where the closing line exists (none in 2023-24 and
+2024-25: those lines came from CollegeBasketballData, which may not be served) and how far lineups go;
+`cbb.player_games` says it has no rebound split or plus-minus; `cbb.possessions` says what `opp_five` is; the college
+rotation table is labeled player-season, which is what it holds.
+
+**Data Room health** (`tools/dataroom/health.mjs`, `dataroom-health.yml`, daily): the audit's checks on the two
+newest seasons, from the release's Parquet copies. Hard checks fail the job: shots against attempts, no player-game
+twice, two teams a game, college box points against the score. Gaps to watch are warnings with the number. Nov 24:
+30 checks, 25 ok, 5 to watch (fouls drawn and blocked attempts blank in 2026-27, `assisted` never built, 246 of 254
+games with stints), none failed.
+
+**Not in this change** (needs play-by-play the Mac holds, or a stored-schema rewrite): `assisted` on shots; fouls
+drawn and blocked attempts in the season in progress; a possession-level NBA table; playoffs in `nba.player_games`
+and `nba.shots`; the stint gaps above; ids beside the names in `cbb.possessions` (`cbb.units` has them since Dec 18:
+`player_ids`); a college shots table; the college rebound split.
+
+**Dec 18 2026 (B52, B80):** the five names in `cbb.units.players` and `cbb.possessions.five` are separated by `"; "`, not
+`", "`: a name can hold a comma, and "Wesley Cardet, Jr." made 79 of Providence's 2024-25 units read as six players.
+`cbb.units.player_ids` is the same five as ESPN ids, in the same order. `cbb.possessions.lineup_ok` is the game's own
+flag (`cbb.games.lineup_ok`): every possession that lists three or four players (181, Dec 18) is in a game whose
+lineups failed their check, which every lineup figure leaves out. No ids column on possessions: a second string on a
+million rows a season ran `parquet.mjs` out of a 2 GB heap.
+
+## International Savant in savant_sql (Dec 2, 2026)
+
+Six **analysis-only** tables, schema `intl` (`pipeline/dataroom/intl_tables.mjs`), read from the page's own files under
+`public/intl/` (the contract is `pipeline/intl/README.md`). Like `cbb.player_stats` they are in the Parquet manifest, not
+the catalog, so `savant_data`, `savant_dictionary` and the public address are unchanged. In SQL: `intl.games`,
+`intl.player_games`, `intl.player_seasons`, `intl.player_stats`, `intl.units`, `intl.movers`; `dictionary: {sport: 'intl'}`
+lists them and `{sport: 'intl', table}` gives every column (what, unit, source, first season, caveat).
+
+| table | one row per | first build (2026-27, EuroLeague + EuroCup so far) |
+|---|---|---|
+| `intl.games` | game | 268 rows, 7 KB |
+| `intl.player_games` | player-game box line (min, box, possessions on, plus-minus, PIR) | 5,881 rows, 87 KB |
+| `intl.player_seasons` | player-league-season: bio (age, never a birthdate), volume, qualified, his position pool, NBA / CBB / Draft Savant ids | 748 rows, 29 KB |
+| `intl.player_stats` | player-league-season-stat: raw, adjusted, with garbage time, sample, settle point, four percentiles with the pool named | 28,727 rows, 343 KB |
+| `intl.units` | listed lineup (2 to 5 men), team-season | 6,231 rows, 196 KB |
+| `intl.movers` | player-side-season (EuroLeague, EuroCup, Next Gen, NBA, D1), one file `all` | 2,060 rows, 128 KB |
+
+- **One file a season, every league in it**, sorted by `league` first: filter `league` as well as `season`. Club codes repeat
+  across leagues, so joins go on league, season and the id. Leagues and seasons come only from `public/intl/index.json.gz`.
+- **Stated types** (`types` on each table, honoured by `parquet.mjs`): possessions are whole in a play-by-play season and
+  fractional where they are estimated from the box, and settle points arrive with a later build; inferring from the first
+  season would have fixed a type the next one could not fit.
+- **Filling in.** `bash pipeline/dataroom/parquet_publish.sh intl` builds every season the index lists that the manifest
+  lacks (about 27 seasons x 5 tables + movers, inside the backfill cap) and the season in progress; `intl.units` gains a
+  season once that season's team files carry lineups. Nothing runs it yet: the International Savant refresh should, after
+  `build.py`.
+- **Checks**: `tools/dataroom/analysis_tables.mjs` (in `check:dataroom`): every column defined; no birthdate, image or event
+  column; team points from the box lines equal the final score (536 of 536 team-games); games played equal the log rows;
+  every stat cell equals the players file's; units' ids in the players file's form (a fixture with the lineup build's bare
+  codes); movers row for row; a Parquet round trip with the stated types. `freshness.mjs` judges the copies against the
+  build's own newest game (3 days, September to May).
+- **Found by the units check**: EuroCup 2026-27 BOS has a man (`el015182`) in 17 listed units with no box line and no
+  people entry. Named in the check, left for the International Savant build.
+- **Not for betting**: every table's note says so (Sportradar holds EuroLeague betting-data rights through 2031).

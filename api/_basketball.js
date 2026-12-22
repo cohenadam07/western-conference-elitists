@@ -1,4 +1,4 @@
-// api/_basketball.js — Basketball Savant, as answers. One section of the AI connector
+// api/_basketball.js — NBA Savant, as answers. One section of the AI connector
 // (api/mcp.js): it knows basketball, the connector only speaks the protocol.
 //
 // It reads the small files the build writes under /savant-api/basketball/v1/ (see
@@ -23,15 +23,16 @@
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, tidy, topTier } from './_core.js'
 import { AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
+import { contractBlock, contractOf } from './_contract.js'
 
 // the card's ageToday(): exact years, days / 365.25
 const ageToday = (b) => tidy((Date.now() - Date.parse(`${b}T00:00:00Z`)) / 864e5 / 365.25)
 
-const files = makeLoader('savant-api/basketball/v1', { what: 'Basketball Savant' })
+const files = makeLoader('savant-api/basketball/v1', { what: 'NBA Savant' })
 
-export const GROUPS = { context: 'ctx', offense: 'off', defense: 'def', value: 'val' }
-const GROUP_ORDER = ['ctx', 'off', 'def', 'val']
-const PEERS = { Guard: 'guards', Wing: 'wings', Big: 'bigs' }
+export const GROUPS = { context: 'ctx', offense: 'off', rebounding: 'reb', defense: 'def', value: 'val' }
+const GROUP_ORDER = ['ctx', 'off', 'reb', 'def', 'val']
+const PEERS = { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers', Big: 'bigs' }
 const WINDOW_TEXT = { season: 'full season', l10: 'last 10 games', l25: 'last 25 games', l75: 'last 75 games' }
 
 const loadMeta = () => files.load('meta.json')
@@ -53,7 +54,7 @@ const recent = (a, b) => startYear(b.to) - startYear(a.to) || b.seasons - a.seas
 
 // ---- small formatting helpers ----------------------------------------------------------
 
-export const cardUrl = (id) => `${SITE}/basketball-savant.html?p=${encodeURIComponent(id)}`
+export const cardUrl = (id) => `${SITE}/nba-savant?p=${encodeURIComponent(id)}`
 
 const tier = (p) => (p >= 82 ? 'elite' : p >= 62 ? 'high' : p >= 40 ? 'avg' : 'low') // the page's word()
 const feetInches = (n) => { const t = Math.round(n), f = Math.floor(t / 12); return `${f}'${t - f * 12}"` }
@@ -97,7 +98,7 @@ function parseSeason(input, meta) {
     const season = `${y}-${String((y + 1) % 100).padStart(2, '0')}`
     if (+m[2] % 100 !== (y + 1) % 100) throw new SavantError(`"${input}" is not a season. A season spans two years, written like ${season}.`)
     if (!meta.seasons.includes(season)) {
-      throw new SavantError(`Basketball Savant has no ${season} season. It covers ${meta.seasons[meta.seasons.length - 1]} through ${meta.seasons[0]}.`)
+      throw new SavantError(`NBA Savant has no ${season} season. It covers ${meta.seasons[meta.seasons.length - 1]} through ${meta.seasons[0]}.`)
     }
     return season
   }
@@ -116,9 +117,9 @@ const candidateLine = (row) => `${row.name} (id ${row.id}): ${row.pos}, ${span(r
 
 // ---- finding the player ----------------------------------------------------------------
 
-// An id ("203999", "br:ewingpa01") or a name. A name has to land on one player; when it
-// lands on several, the season is used to choose (a few careers are split across two ids),
-// and failing that the candidates are listed so the caller can pick by id.
+// An id ("203999", "br:anderjj01") or a name. An id that moved (meta.moved_ids: a career once split at 1996-97,
+// "br:ewingpa01" now 121) finds the player under his id. A name has to land on one player; when it lands on several
+// (namesakes), the season is used to choose, and failing that the candidates are listed so the caller can pick by id.
 async function resolvePlayer(input, season) {
   const rows = await loadPlayers()
   const raw = String(input || '').trim()
@@ -126,6 +127,9 @@ async function resolvePlayer(input, season) {
 
   const byId = rows.find((r) => String(r.id) === raw)
   if (byId) return byId
+  const moved = ((await loadMeta()).moved_ids || {})[raw.toLowerCase()]
+  const movedTo = moved != null && rows.find((r) => String(r.id) === String(moved))
+  if (movedTo) return movedTo
   if (/^-?\d+$/.test(raw) || /^br:/i.test(raw)) {
     throw new SavantError(`No player has the id "${raw}". Search by name with nba_search_players.`)
   }
@@ -169,7 +173,7 @@ export async function searchPlayers({ query, limit = 10 }) {
 
   const structured = { query, total: ranked.length, count: shown.length, players: shown }
   if (!shown.length) {
-    return { structured, text: `No player in Basketball Savant matches "${query}". It covers every player with stats since 1979-80. Check the spelling or try the last name alone.` }
+    return { structured, text: `No player in NBA Savant matches "${query}". It covers every player with stats since 1979-80. Check the spelling or try the last name alone.` }
   }
   const head = ranked.length === 1 ? `1 player matches "${query}":` : `${ranked.length} players match "${query}"${ranked.length > shown.length ? `, showing the first ${shown.length}` : ''}:`
   const lines = shown.map((p, i) =>
@@ -178,7 +182,7 @@ export async function searchPlayers({ query, limit = 10 }) {
   const names = shown.map((p) => p.name)
   const twice = names.some((n, i) => names.indexOf(n) !== i)
   const note = twice
-    ? '\nThe same name can be two different players, or one player listed twice: some careers that began before 1996-97 are split across two ids, the earlier seasons under an id that starts "br:".'
+    ? '\nThe same name can be two different players: each has his own id.'
     : ''
   return { structured, text: `${head}\n${lines.join('\n')}${note}` }
 }
@@ -196,7 +200,7 @@ export async function playerProfile({ player, season, window = 'season', group =
     const where = inSpan(who, seasonId)
       ? `${who.name} has no stats in ${seasonId}; he may not have played that season.`
       : `${who.name} was not in the league in ${seasonId}.`
-    throw new SavantError(`${where} Basketball Savant has him from ${span(who)}.`)
+    throw new SavantError(`${where} NBA Savant has him from ${span(who)}.`)
   }
 
   let src = row
@@ -217,6 +221,8 @@ export async function playerProfile({ player, season, window = 'season', group =
   const ageIndex = ageMode ? await loadAgeIndex() : null
   const ageInfo = ageMode ? agePoolInfo(ageIndex, age, row.pos, ageMode) : null
   const ageDoc = ageInfo ? await loadAgePool(age) : null
+  // Why there is no same-age percentile, when there is none (B89: a pool that failed to load read as "too few")
+  const ageWhy = !ageMode ? null : !ageIndex ? 'not_loaded' : age == null ? 'age_unknown' : !ageInfo ? 'too_few' : !ageDoc ? 'not_loaded' : null
   // Season in progress, full season only: where a small-sample number is likely to settle.
   const settle = (window === 'season' && row.settle) || {}
   const stats = []
@@ -278,7 +284,8 @@ export async function playerProfile({ player, season, window = 'season', group =
       : null,
     pools: {
       league: pool.league ?? null, position: pool[row.pos] ?? null, position_label: peers,
-      ...(ageMode ? { selected: ageInfo ? { pool: poolArg, age, size: ageInfo.n, label: ageInfo.label } : null } : {}),
+      ...(ageMode ? { selected: ageInfo && ageDoc ? { pool: poolArg, age, size: ageInfo.n, label: ageInfo.label } : null } : {}),
+      ...(ageWhy ? { selected_missing: ageWhy } : {}),
     },
     stats,
     not_tracked: notTracked,
@@ -286,7 +293,7 @@ export async function playerProfile({ player, season, window = 'season', group =
     notes: [],
     url: cardUrl(row.id),
     data_as_of: day(meta.through || meta.generated),
-    source: 'Basketball Savant, Western Conference Elitists (wcehoops.com)',
+    source: 'NBA Savant, Western Conference Elitists (wcehoops.com)',
   }
 
   // Savant value and the All-Savant Team (full season only; savant-value.js on the page).
@@ -312,9 +319,12 @@ export async function playerProfile({ player, season, window = 'season', group =
   const notes = structured.notes
   notes.push(`Each stat shows two percentiles. "league" is against all ${pool.league ?? ''} qualified players in ${seasonId}; "vs. ${peers}" is against the ${pool[row.pos] ?? ''} qualified ${peers}.${window === 'season' ? '' : ` Both compare his ${WINDOW_TEXT[window]} with everyone else's.`} A higher percentile is always the better mark: stats tagged "lower is better" are already flipped.`)
   if (ageMode) {
-    notes.push(ageInfo
-      ? `pool_percentile is ${ageInfo.label}: qualified player-seasons at his whole-year age on February 1, finished seasons only. A stat with under ${ageIndex.min_stat} values in that pool has no percentile.`
-      : `No same-age percentile: too few qualified player-seasons at his age${age == null ? '' : ` (${age})`} to rank him. The minimums are ${ageIndex ? ageIndex.min_age : 30} for same age and ${ageIndex ? ageIndex.min_age_pos : 50} for same age and position.`)
+    const minimums = `The minimums are ${ageIndex ? ageIndex.min_age : 30} for same age and ${ageIndex ? ageIndex.min_age_pos : 50} for same age and position.`
+    notes.push({
+      not_loaded: `No same-age percentile: the same-age pools could not be loaded just now. That is a data or network problem, not his age; the league and position percentiles are unaffected. Ask again shortly.`,
+      age_unknown: `No same-age percentile: his age on February 1, ${parseInt(seasonId, 10) + 1} is not on record.`,
+      too_few: `No same-age percentile: too few qualified player-seasons at his age${age == null ? '' : ` (${age})`} to rank him. ${minimums}`,
+    }[ageWhy] || `pool_percentile is ${ageInfo.label}: qualified player-seasons at his whole-year age on February 1, finished seasons only. A stat with under ${ageIndex.min_stat} values in that pool has no percentile.`)
   }
   if (file.in_progress) {
     notes.push(`${seasonId} is still being played${file.through ? ` (data through ${file.through})` : ''}. Early-season rates rest on small samples and move a lot; the "low sample" tags mark the ones not to lean on yet.`)
@@ -375,7 +385,12 @@ export async function playerProfile({ player, season, window = 'season', group =
     L.push('', notes[notes.length - 1])
   }
   if (notTracked.length) L.push('', `Not tracked in ${seasonId}: ${notTracked.map((m) => `${m.label} (since ${m.since})`).join(', ')}.`)
-  if (withheld.length) L.push('', `Not shown in ${seasonId}: ${withheld.map((m) => `${m.label} (${m.reason})`).join('; ')}`)
+  if (withheld.length) {
+    // stats that share a reason are listed together, so the reason is said once
+    const byReason = new Map()
+    for (const m of withheld) byReason.set(m.reason, [...(byReason.get(m.reason) || []), m.label])
+    L.push('', `Not shown in ${seasonId}: ${[...byReason].map(([reason, labels]) => `${labels.join(', ')} (${reason})`).join('; ')}`)
+  }
   if (sv) L.push('', savantValueText(row, sv, seasonId, peers))
   // The league's honours that season, as the card's chips show them (accolades())
   if (row.aw && row.aw.length && meta.awards) {
@@ -411,10 +426,12 @@ export async function playerProfile({ player, season, window = 'season', group =
     }
     if (row.guard) {
       const g = row.guard
-      structured.defensive_matchups = { guards: g.g, wings: g.w, bigs: g.b, possessions: g.poss ?? null }
-      extra.push(`Who he guards, by share of his defensive matchups: guards ${Math.round(g.g)}%, wings ${Math.round(g.w)}%, bigs ${Math.round(g.b)}%${g.poss != null ? ` (${thousands(g.poss)} matchup possessions)` : ''}.`)
+      const four = g.f != null
+      structured.defensive_matchups = four ? { guards: g.g, wings: g.w, forwards: g.f, centers: g.c, possessions: g.poss ?? null } : { guards: g.g, wings: g.w, bigs: g.b, possessions: g.poss ?? null }
+      const shares = four ? `guards ${Math.round(g.g)}%, wings ${Math.round(g.w)}%, forwards ${Math.round(g.f)}%, centers ${Math.round(g.c)}%` : `guards ${Math.round(g.g)}%, wings ${Math.round(g.w)}%, bigs ${Math.round(g.b)}%`
+      extra.push(`Who he guards, by share of his defensive matchups: ${shares}${g.poss != null ? ` (${thousands(g.poss)} matchup possessions)` : ''}.`)
     }
-    if (row.role && row.pos === 'Big') {
+    if (row.role && ['Forward', 'Center', 'Big'].includes(row.pos)) {
       const r = row.role
       structured.defensive_role = { perimeter_assignment_rate: r.perim ?? null, rim_contest_rate: r.contest ?? null, rim_fg_allowed_vs_expected: r.rimpm ?? null, possessions: r.poss ?? null, shots_defended: r.dfga ?? null }
       const bits = []
@@ -426,13 +443,17 @@ export async function playerProfile({ player, season, window = 'season', group =
     if (extra.length) L.push('', ...extra)
   }
 
+  if (group === 'all' || group === 'context') {
+    const cb = contractBlock(await contractOf(row.id), { season: seasonId })
+    if (cb.structured) { structured.contract = cb.structured; L.push('', ...cb.lines) }
+  }
   L.push('', `Card: ${structured.url}`, `Source: ${structured.source}. Data as of ${structured.data_as_of}.`)
   return { structured, text: L.join('\n') }
 }
 
 // ---- Savant value and the All-Savant Team -----------------------------------------------
 
-const ONE = { Guard: 'guard', Wing: 'wing', Big: 'big' }
+const ONE = { Guard: 'guard', Wing: 'wing', Forward: 'forward', Center: 'center', Big: 'big' }
 const TEAM_WORD = ['1st', '2nd']
 const SLOT_WORD = { G: 'guard', F: 'forward', C: 'center' }
 // The slot a pick filled: 'G' | 'F' | 'C' through 2022-23, null from 2023-24 (positionless).
@@ -484,7 +505,7 @@ function seasonGames(file) {
 
 export async function allSavantTeam({ season, team = 'both' }) {
   const meta = await loadMeta()
-  if (!meta.savant_value) throw new SavantError('The All-Savant Team is not in this build of Basketball Savant yet.')
+  if (!meta.savant_value) throw new SavantError('The All-Savant Team is not in this build of NBA Savant yet.')
   let seasonId = parseSeason(season, meta)
   let file
   const notes = []
@@ -516,7 +537,7 @@ export async function allSavantTeam({ season, team = 'both' }) {
   }))
   if (file.in_progress) notes.push(`${seasonId} is still being played${file.through ? ` (data through ${file.through})` : ''}. The value is a season total, so the team moves as games pile up.`)
   const rule = file.all_savant_rule || null
-  notes.push('A player makes one team only. Each value is measured against a replacement player at his Basketball Savant position (Guard, Wing or Big), whatever slot he fills.')
+  notes.push('A player makes one team only. Each value is measured against a replacement player at his NBA Savant position (Guard, Wing, Forward or Center), whatever slot he fills.')
   const structured = {
     season: seasonId,
     in_progress: !!file.in_progress,
@@ -525,9 +546,9 @@ export async function allSavantTeam({ season, team = 'both' }) {
     teams,
     method: meta.savant_value.what,
     notes,
-    url: `${SITE}/basketball-savant.html`,
+    url: `${SITE}/nba-savant`,
     data_as_of: day(meta.through || meta.generated),
-    source: 'Basketball Savant, Western Conference Elitists (wcehoops.com)',
+    source: 'NBA Savant, Western Conference Elitists (wcehoops.com)',
   }
   const L = [`The All-Savant Team, ${seasonId}${file.in_progress && file.through ? ` (through ${file.through})` : ''}`]
   for (const t of teams) {
@@ -552,10 +573,10 @@ export const tools = [
     config: {
       title: 'Search NBA players',
       description:
-        'Find NBA players in Basketball Savant (Western Conference Elitists, wcehoops.com) by name. Covers every player with stats from 1979-80 through the latest season. Returns each match with its id, position, most recent team, and first and last season, plus the link to his card. Matching ignores accents and punctuation and tolerates small typos. Some players whose careers began before 1996-97 appear under two ids, one for each part of the career.',
+        'Find NBA players in NBA Savant by name: everyone with stats from 1979-80 to the latest season. Each match: id, position, latest team, first and last season, card link. One id per player for his whole career.',
       inputSchema: {
         query: z.string().trim().min(2).max(80).describe('Player name or part of one, e.g. "Jokic", "LeBron James", "Gilgeous".'),
-        limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return (1-25, default 10).'),
+        limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return.'),
       },
       outputSchema: {
         query: z.string(),
@@ -564,12 +585,12 @@ export const tools = [
         players: z.array(z.object({
           id: z.string().describe('Player id, for nba_get_player_profile.'),
           name: z.string(),
-          position: z.string().describe('Guard, Wing or Big, in his most recent season.'),
+          position: z.string().describe('Guard, Wing, Forward or Center, in his most recent season.'),
           team: z.string().describe('Team in his most recent season.'),
           first_season: z.string(),
           last_season: z.string(),
           seasons: z.number().int().describe('Number of seasons with stats.'),
-          url: z.string().describe('His Basketball Savant card.'),
+          url: z.string().describe('His NBA Savant card.'),
         })),
       },
       annotations: { title: 'Search NBA players', ...READ_ONLY },
@@ -581,20 +602,20 @@ export const tools = [
     config: {
       title: 'Get an NBA player\'s Savant profile',
       description:
-        'Get one NBA player\'s Basketball Savant profile (Western Conference Elitists, wcehoops.com) for one season: his per-game line and every tracked stat with its value and two percentiles, one against all qualified players that season ("league") and one against qualified players at his position ("vs. guards", "vs. wings" or "vs. bigs"). Covers ~200 stats: shooting and shot profile, creation, tracking (drives, touches, passing), hustle, matchups, fouls, rebounding, defense, measurements, consistency and value (BPM, win probability added). Defaults to his latest season; for that season it can also give his last 10, 25 or 75 games, his comps and who he guards. Seasons from 1979-80; stats a season did not track are listed as not tracked. Links his card.',
+        'One NBA player\'s NBA Savant card for one season, 1979-80 on (default: his latest): per-game line and ~200 stats, each with two percentiles, vs qualified players league-wide and at his position (guards, wings, forwards or centers): shooting and shot profile, creation, tracking (drives, touches, passing), hustle, matchups, fouls, rebounding, defense, measurements, consistency and value (BPM, win probability added), and his contract (salary, share of the cap, apron and extension lines; each salary tagged by how it was verified). For his latest season also his last 10, 25 or 75 games, comps and who he guards. Untracked stats are listed as not tracked. Links his card.',
       inputSchema: {
-        player: z.string().trim().min(1).max(80).describe('Player id from nba_search_players (e.g. "203999") or a full name (e.g. "Nikola Jokic"). If a name fits more than one player, the error lists their ids.'),
+        player: z.string().trim().min(1).max(80).describe('Player id from nba_search_players (e.g. "203999") or a full name.'),
         season: z.string().trim().max(12).optional().describe('Season written as two years, e.g. "2025-26". Omit for his most recent season.'),
-        window: z.enum(['season', 'l10', 'l25', 'l75']).default('season').describe('"season" for the full season (default). "l10", "l25" or "l75" for his last 10, 25 or 75 games, latest season only.'),
-        group: z.enum(['all', ...Object.keys(GROUPS)]).default('all').describe('Which stats to return: "all" (default), "context" (minutes, availability), "offense", "defense" or "value" (BPM, win shares, VORP and similar).'),
-        pool: z.enum(['standard', 'same_age', 'same_age_position']).default('standard').describe('"same_age" adds a third percentile: against every qualified player-season at his whole-year age on February 1, 1996-97 on, finished seasons only. "same_age_position": the same at his position. The result names the pool.'),
+        window: z.enum(['season', 'l10', 'l25', 'l75']).default('season').describe('"season" (default) or his last 10, 25 or 75 games (latest season only).'),
+        group: z.enum(['all', ...Object.keys(GROUPS)]).default('all').describe('"all" (default) or one group. context: minutes, availability, body and athleticism; rebounding: rebound rates and tracking; value: BPM, win shares, VORP, on/off and similar.'),
+        pool: z.enum(['standard', 'same_age', 'same_age_position']).default('standard').describe('"same_age" adds a third percentile, vs every qualified player-season at his age on February 1 (1996-97 on, finished seasons); "same_age_position" also at his position.'),
       },
       outputSchema: {
         player: z.object({
           id: z.string(),
           name: z.string(),
           team: z.string(),
-          position: z.string().describe('Guard, Wing or Big that season.'),
+          position: z.string().describe('Guard, Wing, Forward or Center that season.'),
           age: z.number().nullable(),
           age_as_of: z.string().nullable().describe('The date age is measured on: February 1 of the season, the Basketball-Reference convention. Null where only a whole age is on record (before 1996-97).'),
           age_today: z.number().optional().describe('His exact age today. Only while the season is in progress.'),
@@ -604,6 +625,7 @@ export const tools = [
           minutes: z.number().nullable(),
         }),
         season: z.string(),
+        contract: z.record(z.string(), z.any()).optional().describe('His contract now (salary, share of the cap, years left, options, free agency), his team\'s apron line and what it means for him, extension eligibility, and that season\'s salary, each tagged by how it was verified.'),
         window: z.string().describe('season, l10, l25 or l75.'),
         per_game: z.object({
           points: z.number().nullable(),
@@ -615,13 +637,14 @@ export const tools = [
         pools: z.object({
           league: z.number().nullable().describe('Qualified players that season.'),
           position: z.number().nullable().describe('Qualified players at his position that season.'),
-          position_label: z.string().describe('guards, wings or bigs.'),
+          position_label: z.string().describe('guards, wings, forwards or centers.'),
           selected: z.object({
             pool: z.string(),
             age: z.number().describe('His whole-year age on February 1 of the season.'),
             size: z.number().describe('Qualified player-seasons in the pool.'),
             label: z.string().describe('The pool in words. Say it with any number from it.'),
-          }).nullable().optional().describe('The same-age pool, when one was asked for. Null: too few player-seasons at his age to rank him.'),
+          }).nullable().optional().describe('The same-age pool, when one was asked for. Null when there is none to rank him in: selected_missing says why.'),
+          selected_missing: z.enum(['too_few', 'not_loaded', 'age_unknown']).optional().describe('Why a same-age pool that was asked for is missing: too_few (under the pool\'s minimum of player-seasons at his age), not_loaded (the pools could not be loaded just now; ask again shortly), age_unknown (his age on February 1 is not on record).'),
         }),
         stats: z.array(z.object({
           key: z.string(),
@@ -659,7 +682,7 @@ export const tools = [
         comps: z.array(comp).optional().describe('Closest statistical profiles, among players with 500+ minutes.'),
         weakest: z.array(z.object({ key: z.string(), label: z.string(), percentile: z.number() })).optional().describe('Where he ranks worst among players at his position with 500+ minutes.'),
         weakness_comps: z.array(comp).optional().describe('Players who share his flaws.'),
-        defensive_matchups: z.object({ guards: z.number(), wings: z.number(), bigs: z.number(), possessions: z.number().nullable() }).optional().describe('Share of his defensive matchups by position guarded, in percent.'),
+        defensive_matchups: z.object({ guards: z.number(), wings: z.number(), forwards: z.number().optional(), centers: z.number().optional(), bigs: z.number().optional(), possessions: z.number().nullable() }).optional().describe('Share of his defensive matchups by position guarded, in percent.'),
         defensive_role: z.object({
           perimeter_assignment_rate: z.number().nullable(),
           rim_contest_rate: z.number().nullable(),
@@ -678,7 +701,7 @@ export const tools = [
           all_savant_slot: z.enum(['G', 'F', 'C']).nullable().optional().describe('The slot he filled on that team through 2022-23 (guard, forward or center, as All-NBA was picked); null from 2023-24, when the team is positionless as All-NBA is.'),
           all_savant_final: z.boolean().describe('True once the season is over, when the All-Savant Team is an honour; false while it is a standing.'),
         }).optional().describe('Full season only: Savant value, the number the All-Savant Team is picked on.'),
-        url: z.string().describe('His Basketball Savant card.'),
+        url: z.string().describe('His NBA Savant card.'),
         data_as_of: z.string(),
         source: z.string(),
       },
@@ -691,7 +714,7 @@ export const tools = [
     config: {
       title: 'Get the All-Savant Team',
       description:
-        'Get Basketball Savant\'s All-Savant Team (Western Conference Elitists, wcehoops.com) for one season: an All-NBA 1st and 2nd team picked by the numbers alone, under All-NBA\'s own rules for the era: two guards, two forwards and a center through 2022-23 (a player can fill a slot where he played at least 30% of his minutes), positionless from 2023-24 (without All-NBA\'s 65-game minimum: missed games already cost Savant value). Picks are by Savant value among qualified players: the points he added that season above a replacement-level player at his position, built from his own box stats and luck-adjusted on/off, counting only the possessions he played. Returns each player with his value, team, games and card link. Seasons from 1979-80 on; defaults to the newest season, or the last full one while a new season is in its first 10 games.',
+        'NBA Savant\'s All-Savant Team for one season, 1979-80 on: an All-NBA 1st and 2nd team by the numbers alone, under the era\'s All-NBA rules (2 guards, 2 forwards, a center through 2022-23, a slot open to anyone with 30% of his minutes there; positionless from 2023-24, with no 65-game minimum since missed games already cost value). Picked by Savant value among qualified players: points added above a replacement-level player at his position, from his own box stats and luck-adjusted on/off, over the possessions he played. Each pick with value, team, games and card link. Default: the newest season, or the last full one during a new season\'s first 10 games.',
       inputSchema: {
         season: z.string().trim().max(12).optional().describe('Season written as two years, e.g. "2025-26". Omit for the current team.'),
         team: z.enum(['1', '2', 'both']).default('both').describe('"1" for the 1st team, "2" for the 2nd, "both" (default).'),
@@ -708,7 +731,7 @@ export const tools = [
             name: z.string(),
             team: z.string(),
             slot: z.enum(['G', 'F', 'C']).nullable().describe('The slot he filled: guard, forward or center through 2022-23; null from 2023-24 (positionless, listed by value).'),
-            position: z.string().describe('His Basketball Savant position (Guard, Wing or Big), the one his value is measured against.'),
+            position: z.string().describe('His NBA Savant position (Guard, Wing, Forward or Center), the one his value is measured against.'),
             games: z.number().nullable(),
             points_over_replacement: z.number(),
             per_100_vs_average: z.number(),

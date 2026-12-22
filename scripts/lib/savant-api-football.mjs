@@ -1,6 +1,6 @@
-// Football Savant, cut up for machines. The NFL sibling of savant-api.mjs.
+// NFL Savant, cut up for machines. The NFL sibling of savant-api.mjs.
 //
-// The Football Savant page downloads a 44 MB archive (public/football-savant-data.json) plus
+// The NFL Savant page downloads a 44 MB archive (public/football-savant-data.json) plus
 // a small file for the season in progress (public/football-savant-current.json), lays the
 // second over the first, and works every percentile out in the browser. An AI assistant or a
 // server function cannot do that to answer "where did he rank in EPA per dropback", and the
@@ -56,6 +56,8 @@ export const SITE = 'https://wcehoops.com'
 export const BASE = 'savant-api/football/v1'
 export const SCHEMA = 1
 const PAGE = 'football-savant.html'
+// the page's address on the site (vercel.json serves the file above there)
+const ADDRESS = 'nfl-savant'
 
 // How the page prints each unit (its fmt()), in words, so a reader of the raw value knows
 // what it is holding.
@@ -270,11 +272,41 @@ function checkConfig(cfg, page) {
 
 const sorted = (a) => Float64Array.from(a).sort()
 
-export function buildFootballApi({ data, current = null, html, through = null }) {
+// Every head coach of a team-season, with the weeks he coached, from NFL Coaching Savant's own files
+// (coaches[name].seasons[]: season, team, wk [first, last], g, w, l, t). A coach's row from the
+// in-season file (coaching-savant-current.json) wins over the history file's older copy. The coaching files keep the schedule's codes (OAK, SD, STL), so they go through the page's
+// alias table. One row per coach: [name, first week, last week, games, wins, losses, ties], in
+// the order the coaches took over. Before this, a team page named one coach, the last the schedule
+// listed, and never the interim who coached the rest (2024 NYJ: Saleh, weeks 1-5; Ulbrich, 6-18).
+export function teamCoaches(coaching = {}, alias = {}) {
+  const out = {}
+  const cur = coaching.current && coaching.current.coaches ? coaching.current : null
+  const add = (src, keep) => {
+    for (const [name, c] of Object.entries((src && src.coaches) || {})) {
+      for (const x of c.seasons || []) {
+        const y = String(x.season)
+        if (!keep(y) || !x.team || !Array.isArray(x.wk)) continue
+        const t = alias[x.team] || x.team
+        const list = ((out[y] ||= {})[t] ||= [])
+        if (list.some((e) => e[0] === name)) continue
+        list.push([name, x.wk[0], x.wk[1], x.g ?? null, x.w ?? null, x.l ?? null, x.t || 0])
+      }
+    }
+  }
+  // the in-season file carries only the coaches working this season, each with his whole career:
+  // its rows go first, and the history file fills in everyone else (a row is one coach's team-season)
+  add(cur, () => true)
+  add(coaching.data, () => true)
+  for (const y of Object.values(out)) for (const list of Object.values(y)) list.sort((a, b) => a[1] - b[1] || a[2] - b[2])
+  return out
+}
+
+export function buildFootballApi({ data, current = null, html, through = null, coaching = null }) {
   if (!data || !data.data || typeof data.data !== 'object') throw new Error('football-savant-data.json: expected { data, cfg }')
   const page = readPage(html)
   const merged = mergeData(data, current)
   const cfg = merged.cfg
+  const COACHES = teamCoaches(coaching || {}, cfg.alias || {})
   checkConfig(cfg, page)
 
   const metrics = cfg.metrics
@@ -362,6 +394,8 @@ export function buildFootballApi({ data, current = null, html, through = null })
   }
   // The page's posStat(): the position's average for a stat that season, with the lowest
   // and highest any qualified player has posted. Nothing with fewer than five to average.
+  // estPool() holds a ranking to the same five (FEW).
+  const FEW = 5
   const means = new Map()
   function posStat(key, pos, season) {
     const ck = `${key}|${pos}|${season}`
@@ -375,7 +409,7 @@ export function buildFootballApi({ data, current = null, html, through = null })
       const v = (p.m || {})[key]
       if (!miss(v)) { sum += v; n++; if (v < lo) lo = v; if (v > hi) hi = v }
     }
-    const out = n >= 5 ? { m: sum / n, lo, hi } : null
+    const out = n >= FEW ? { m: sum / n, lo, hi } : null
     means.set(ck, out)
     return out
   }
@@ -417,18 +451,47 @@ export function buildFootballApi({ data, current = null, html, through = null })
     const e = regressed(p, m, season)
     return e ? e.v : null
   }
+  // ep for the "likely to settle" board. The page's estOf() takes a low-sample man's estimate,
+  // or his own number when there is none (regressed() is null when too few qualified players
+  // at his position have the stat to make a prior), and ranks it among everyone's estimates.
+  // Until Dec 2026 that second case wrote nothing, and the connector gave a null percentile
+  // where the page drew one (2026 RB RACR: Kyren Williams, Jadarian Price). That number was
+  // his own ranked among two settled ones, and since B100 (below) the pool is empty whenever
+  // there is no estimate, so on both sides this now gives null, with settlePool.short to say why.
+  function setEp(ep, mt, v, pos, season) {
+    const pe = percentile(v, estPool(mt.key, pos, season), mt.lower)
+    if (pe != null) ep[mt.key] = pe
+  }
+  // A pool of fewer than five (FEW) is no pool, so nothing is ranked in it (Dec 2026, B100).
+  // With fewer than five qualified men at a position holding a stat, posStat() has no average,
+  // nobody's short sample gets an estimate, and the pool is the settled numbers alone. On the
+  // 2026 file (week 12) that was running backs' RACR: 4 of 66 qualified backs had one, 2 of them
+  // settled, so Kyren Williams's 2.84 ranked 1st and Christian McCaffrey's 2.85 25th in a pool
+  // of two. The only other ranking it took away was cornerbacks' kick returns per game (two
+  // men; it has no sample line, so no board ranks it where it will settle). Five with the stat
+  // always gives everyone an estimate, so the pool is short exactly when fewer than five have
+  // the stat. The page's estPool() holds the same floor. Where it bites, short[season][pos][key]
+  // keeps how many qualified men have the stat, so the connector can say why there is no
+  // percentile instead of printing a bare null.
   const estPools = new Map()
+  const short = {}
   function estPool(key, pos, season) {
     const ck = `${key}|${pos}|${season}`
     if (estPools.has(ck)) return estPools.get(ck)
     const m = byKey[key]
     const out = []
+    let have = 0
     for (const p of playersOf(season)) {
       if (!p.qualified || p.pos !== pos) continue
+      if (!miss((p.m || {})[key])) have++
       const ev = estValue(p, m, season)
       if (ev != null) out.push(ev)
     }
-    const pool = sorted(out)
+    const pool = sorted(out.length >= FEW ? out : [])
+    if (out.length < FEW && have) {
+      const at = (short[season] = short[season] || {})
+      ;(at[pos] = at[pos] || {})[key] = have
+    }
     estPools.set(ck, pool)
     return pool
   }
@@ -645,6 +708,18 @@ export function buildFootballApi({ data, current = null, html, through = null })
       return [v, better + 1, a.length, a.length > 1 ? Math.round(100 * (a.length - 1 - better) / (a.length - 1)) : 50]
     }
     const lines = blk.lines || []
+    // the page's teamValue() (2.4.0): Savant value ranked among the qualified players at his exact
+    // position that season, 1 + the number with more, equal values sharing a place
+    const valuePool = {}
+    for (const p of playersOf(season)) if (p.qualified && !miss((p.m || {}).sav)) (valuePool[p.pos] = valuePool[p.pos] || []).push(p.m.sav)
+    const hasValue = Object.keys(valuePool).length > 0
+    const valueOf = (p) => {
+      if (!hasValue) return null
+      const v = (p.m || {}).sav
+      if (miss(v)) return { v: null, why: /^O[LTGC]$/.test(p.pos) && +season < 2016 ? 'ol' : p.qualified ? 'none' : 'unq' }
+      const L = valuePool[p.pos] || []
+      return { v, rank: 1 + L.filter((x) => x > v).length, of: L.length }
+    }
     // the team block's own order first (the order the page's boards keep for a tie), then
     // any club that only appears on a roster
     const extra = new Set()
@@ -657,10 +732,12 @@ export function buildFootballApi({ data, current = null, html, through = null })
       let rec = null
       let coach = null
       for (const p of ps) if (p.team === t && p.rec && !rec) { rec = p.rec; coach = p.coach || null }
+      const coaches = ((COACHES[season] || {})[t]) || null
+      if (coaches && coaches.length) coach = coaches[coaches.length - 1][0]
       const line = lines.filter((L) => L.tm === t)[0]
       const team = {
         g: stats[t] ? stats[t].g : null,
-        rec, coach,
+        rec, coach, coaches,
         stats: stats[t] ? Object.fromEntries(TEAM_METRICS.map(([k]) => [k, rankOf(k, stats[t].row[k])]).filter((x) => x[1])) : null,
         line: line ? { score: line.score, rank: 1 + lines.filter((L) => L.score > line.score).length, of: lines.length } : null,
         roster: [],
@@ -688,6 +765,7 @@ export function buildFootballApi({ data, current = null, html, through = null })
             unit, id: p.id, name: p.name, pos: p.pos, spot: roleSpot(p),
             snap: miss(mm.snapshr) ? null : Math.round(mm.snapshr),
             score: sc == null ? null : Math.round(sc),
+            value: valueOf(p),
             st: p.st || null,
             now: p.team !== t ? (p.team || null) : undefined,
           })
@@ -896,6 +974,7 @@ export function buildFootballApi({ data, current = null, html, through = null })
               xlow.push(mt.key)
               const e = regressed(p, mt, season)
               if (e) xsettle[mt.key] = [e.v, percentile(e.v, estPool(mt.key, pos, season), mt.lower)]
+              else if (live) setEp(ep, mt, v, pos, season)   // no estimate: the page ranks his own number
             } else if (live) {
               const pe = percentile(v, estPool(mt.key, pos, season), mt.lower)
               if (pe != null) ep[mt.key] = pe
@@ -916,6 +995,7 @@ export function buildFootballApi({ data, current = null, html, through = null })
             // half and print a digit off from the page (.065 as "0.07" where the page,
             // holding .06499999, prints "0.06").
             if (e) settle[mt.key] = [e.v, percentile(e.v, estPool(mt.key, pos, season), mt.lower)]
+            else if (live) setEp(ep, mt, v, pos, season)     // no estimate: the page ranks his own number
           } else if (live) {
             const pe = percentile(v, estPool(mt.key, pos, season), mt.lower)
             if (pe != null) ep[mt.key] = pe
@@ -975,6 +1055,9 @@ export function buildFootballApi({ data, current = null, html, through = null })
       pools: poolCount[season],
       // The page's notYet(): tracked by this era, but nobody in the season has one.
       notYet: metrics.filter((m) => tracked(m, season) && !seasonHas[season].has(m.key)).map((m) => m.key),
+      // Season in progress only: the stats too few qualified men have to rank where they will
+      // settle (estPool()).
+      ...(isLive(season) ? { settlePool: { min: FEW, short: short[season] || {} } } : {}),
       allSavant: allSavantTeams(season),
       teams: teamsOf(season),
       players: rows,
@@ -985,11 +1068,11 @@ export function buildFootballApi({ data, current = null, html, through = null })
   const word = (k) => cfg.denoms[k] || k
   const meta = {
     schema: SCHEMA,
-    name: 'Football Savant',
+    name: 'NFL Savant',
     by: 'Western Conference Elitists',
     site: SITE,
-    page: `${SITE}/${PAGE}`,
-    playerUrl: `${SITE}/${PAGE}#p={id}&s={season}`,
+    page: `${SITE}/${ADDRESS}`,
+    playerUrl: `${SITE}/${ADDRESS}#p={id}&s={season}`,
     generated: merged.generated,
     // the newest game in the data: what "data as of" says (writeFootballApi fills it)
     through: through || null,
@@ -1090,7 +1173,7 @@ export function buildFootballApi({ data, current = null, html, through = null })
       low: 'Keys of stats whose denominator is under the stabilization threshold (metrics[].lowSampleBelow of metrics[].den, or his position\'s line in lowSampleBelowByPosition). Quote them with that caveat.',
       est: 'Keys of stats that are estimates for now: they are worked out from snap counts until the season\'s play-by-play lineups are published, which is after the Super Bowl (the season file\'s own `est` is true until then). The page tags these rows "est.".',
       xm: 'Stats from panels the card drops for a thin sample (see off), in the same shape as m. The page\'s Leaderboard Builder still ranks them. xlow and xsettle are low and settle for these.',
-      ep: 'Season in progress only: for each settled stat (in m or xm), its percentile among every qualified player\'s "likely to settle" estimate at his position. The Leaderboard Builder colours a settled number this way when it ranks on where numbers are likely to settle.',
+      ep: 'Season in progress only: for each settled stat (in m or xm), its percentile among every qualified player\'s "likely to settle" estimate at his position. The Leaderboard Builder colours a settled number this way when it ranks on where numbers are likely to settle. Absent for a stat in the season\'s settlePool.short, which is also the only time a low-sample stat has no estimate: too few have it to estimate or rank.',
       settle: 'Season in progress only, for the stats in low: [where the number is likely to settle, its percentile among the same estimate for every qualified player at his position]. The estimate is his number so far blended with what is normal at his position and with his own last season, weighted by how little there is so far. It is the diamond on a hollow bar.',
       role: 'The page\'s depth-chart badge, 2025 on, or absent where the page shows none: {spot, listed, at}. spot is the named spot where it says more than his position does (a left tackle, a nickel back), else null; listed is his best place in the chart\'s order when that is behind the starters (2 = listed second), else null; at is the spot or position in words. It is the order a depth chart lists a position in, not where he lined up on each play or how much he played.',
       st: 'Season in progress only: his roster status in the latest week on file when he is not on the active roster (injured reserve, practice squad and so on).',
@@ -1108,10 +1191,11 @@ export function buildFootballApi({ data, current = null, html, through = null })
     },
     season: {
       allSavant: 'The All-Savant Team, [1st team, 2nd team], as the page picks it: { off, def, st, line }. Each pick is { slot, id, name, team, by, v }: by "value" means picked on Savant value (v, the stat sav), "score" on the profile score (seasons with no value), "line" as one of the best line\'s five starters (before 2016; line has the unit\'s numbers), "returns" on yards and EPA per return (returns has them). Nobody is on both teams, except that a returner can also hold a position spot. While a season is being played it is a standing, not an honour.',
-      teams: 'Every team that season, by code: { g, rec, coach, stats, line, roster }. stats: by teamStats key, [value, rank (1 is best), teams ranked, percentile]; for sd and so (schedule) 1st is the hardest slate. line: the offensive line\'s grade, its rank and how many lines. roster: everyone who took a snap or recorded a stat for the team, in the page\'s order (unit, then position, the line left to right), with spot (depth-chart spot in words, where it agrees with his position), snap (snap share, %), score (profile score, qualified players only), st (roster status) and now (the team he finished with, when that is another).',
+      teams: 'Every team that season, by code: { g, rec, coach, stats, line, roster }. stats: by teamStats key, [value, rank (1 is best), teams ranked, percentile]; for sd and so (schedule) 1st is the hardest slate. line: the offensive line\'s grade, its rank and how many lines. roster: everyone who took a snap or recorded a stat for the team, in the page\'s order (unit, then position, the line left to right), with spot (depth-chart spot in words, where it agrees with his position), snap (snap share, %), score (profile score, qualified players only), value ({ v, rank, of }: Savant value for his whole season and its rank among the qualified players at his exact position that season on all 32 teams, 1 + the number with more; { v: null, why } where he has none: "unq" under the qualifying line, "ol" a lineman before 2016, "none" otherwise; null in a season with no values), st (roster status) and now (the team he finished with, when that is another).',
       week: 'Set while the season is being played: the numbers run through this week.',
       weekPlaying: 'Set when a later week is under way.',
       pools: 'Qualified players at each position that season.',
+      settlePool: 'Season in progress only: { min, short }. A "likely to settle" percentile (a row\'s settle, xsettle and ep) ranks among at least min numbers at the position. short, by position and stat key, is how many qualified players have a stat that fewer than min do: nobody\'s number for it is estimated or ranked where it is likely to settle, so it has no such percentile.',
       notYet: 'Stats the era tracks but nobody in this season has yet. Some charting is published a season at a time, after it ends.',
     },
   }
@@ -1142,7 +1226,7 @@ export function buildFootballApi({ data, current = null, html, through = null })
       schema: SCHEMA, generated: merged.generated, pos, pool: rows.filter((r) => r.qualified).length, players: rows,
     }])),
   }
-  return { meta, players, seasons, careers }
+  return { meta, players, seasons, careers, coaches: COACHES }
 }
 
 // ---- writing -------------------------------------------------------------------------
@@ -1167,6 +1251,13 @@ export function footballThrough(publicDir, current = null) {
   } catch { return null }
 }
 
+// NFL Coaching Savant's history and in-season files, when they are there; the team pages fall back to
+// the schedule's one coach without them.
+export function readCoaching(publicDir) {
+  const one = (f) => { try { return JSON.parse(readFileSync(path.join(publicDir, f), 'utf8')) } catch { return null } }
+  return { data: one('coaching-savant-data.json'), current: one('coaching-savant-current.json') }
+}
+
 export function writeFootballApi({ publicDir, dist }) {
   const dataFile = path.join(publicDir, 'football-savant-data.json')
   const currentFile = path.join(publicDir, 'football-savant-current.json')
@@ -1183,12 +1274,16 @@ export function writeFootballApi({ publicDir, dist }) {
     current,
     html: readFileSync(pageFile, 'utf8'),
     through: footballThrough(publicDir, current),
+    coaching: readCoaching(publicDir),
   })
 
   // Build everything before touching dist, so a failure leaves nothing half-written.
   const files = [
     ['meta.json', Buffer.from(JSON.stringify(out.meta))],
     ['players.json', Buffer.from(JSON.stringify(out.players))],
+    // the page's team header reads this (one small file, so a team page does not load NFL Coaching
+    // Savant's 2 MB history for a few names)
+    ['coaches.json', Buffer.from(JSON.stringify({ schema: SCHEMA, cols: ['name', 'first_week', 'last_week', 'games', 'w', 'l', 't'], seasons: out.coaches }))],
   ]
   let raw = 0
   let rows = 0

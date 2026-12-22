@@ -1,4 +1,4 @@
-// Check for the rest of Basketball Savant in the AI connector: the Leaderboard Builder, the
+// Check for the rest of NBA Savant in the AI connector: the Leaderboard Builder, the
 // career arc and honours, a team's depth chart, the Teams table, play types, with/without and
 // months (api/_basketball-lists.js, the honours on api/_basketball.js profiles, and what
 // scripts/lib/savant-api.mjs writes for them).
@@ -127,7 +127,7 @@ function load() {
   vm.createContext(sandbox)
   const fns = ['_norm', 'prepData', 'buildIndex', 'miss', 'poolVals', 'pctRaw', 'pctOf', 'seasonTier', 'settleLive', 'settlePrev', 'settlePos', 'settleRow', 'settleEst', 'settleVal', 'settlePoolVals',
     'rowFor', 'seasonPlayers', 'byKey', 'mix', 'colorAt', 'inFt', 'word', 'fmt', 'lbSeasonPlayers', 'lbSettling', 'lbVal', 'lbEligible', 'lbLeaguePool', 'lbPoolVals', 'lbPct', 'lbEncode', 'lbSyncURL', 'lbTextColor', 'lbRender',
-    'peakEligible', 'peakWhy', 'trendPctOf', 'careerArc', 'accolades', 'openTeam', 'notYet']
+    'peakEligible', 'peakWhy', 'trendPctOf', 'careerArc', 'accolades', 'openTeam', 'notYet', 'pctShown', 'ordinal']
   const code = `(function (DATA, CFG) {
     ${grabLine(html, 'const POS_FIX_ID')}
     ${grabLine(html, 'const POS_FIX_NAME')}
@@ -160,6 +160,7 @@ function load() {
       data: DATA, cfg: CFG,
       board: function (o) { for (var k in o) LB[k] = o[k]; SETTLE_CACHE = {}; lbRender(); return document.getElementById('lbTable').innerHTML; },
       arc: function (id) { return careerArc(id); },
+      shown: function (p) { return pctShown(p); },   // a career percentile as the page prints it, 1st..99th (B49)
       honours: function (id, s) { return accolades(id, s); },
       team: function (s, t) { curSeason = s; openTeam(t); return document.getElementById('teamPanel').innerHTML; },
     };
@@ -268,7 +269,9 @@ test('a career arc, its peak and every season\'s honours are the page\'s', async
     const arc = clone(page.arc(row.id))
     assert.deepEqual(got.structured.arc.map((p) => [p.season, p.counts, p.bpm]), arc.pts.map((p) => [p.s, p.ok, p.b]), `${row.name}: arc`)
     assert.deepEqual(got.structured.peak ? got.structured.peak.season : null, arc.peak ? arc.peak.season : null, `${row.name}: peak`)
-    got.structured.arc.forEach((p, i) => { if (p.counts) assert.equal(p.bpm_position_percentile, Math.round(arc.pts[i].pct), `${row.name} ${p.season}: BPM percentile`) })
+    // The connector prints the percentile as the page's career line does, 1st..99th (B49, #192): its arc keeps
+    // the unrounded value to place the point, so compare against what the page shows, not against that.
+    got.structured.arc.forEach((p, i) => { if (p.counts) assert.equal(p.bpm_position_percentile, arc.pts[i].pct == null ? null : parseInt(page.shown(arc.pts[i].pct), 10), `${row.name} ${p.season}: BPM percentile`) })
     careers++
     seasons += arc.pts.length
   }
@@ -299,7 +302,7 @@ test('a team\'s depth chart is the page\'s, and the Teams table is savant-teams.
   const cur = existsSync(path.join(PUBLIC, 'savant-teams-current.json')) ? JSON.parse(readFileSync(path.join(PUBLIC, 'savant-teams-current.json'), 'utf8')) : null
   const tbl = vm.runInContext(`(function (A, C) {
     var D = document; function $(id) { return D.getElementById(id); }
-    ${['esc', 'ok', 'f1', 'f0', 'pc', 'sg', 'th', 'xk', 'mergeTeams', 'rankOf', 'getv', 'renderTeams'].map((f) => grab(teamsJs, f)).join('\n')}
+    ${['esc', 'ok', 'f1', 'f0', 'pc', 'sg', 'th', 'xk', 'mergeTeams', 'rankOf', 'getv', 'seasonTeams', 'teamHash', 'tmFmt', 'renderTeams'].map((f) => grab(teamsJs, f)).join('\n')}
     ${grabLine(teamsJs, 'var LOW_GOOD=')}
     var T = { data: mergeTeams(A, C), sort: 'adjnet', team: null };
     return function (season, sort) { T.season = season; T.sort = sort; renderTeams(); return $('svTm').innerHTML; };
@@ -308,9 +311,10 @@ test('a team\'s depth chart is the page\'s, and the Teams table is savant-teams.
   for (const s of [...new Set([teamFile.seasons[0], teamFile.seasons[3], teamFile.seasons[teamFile.seasons.length - 1]])]) {
     for (const sort of ['w', 'adjnet', 'net', 'drtg', 'pace', 'efg', 'tov', 'oefg', 'luck', 'xw', 'fg3r']) {
       const htmlOut = tbl(s, sort)
-      const want = [...htmlOut.matchAll(/<tr><td>(\d+)<\/td><td class="l"><span class="pl" data-team="([A-Z]+)">[^<]*<\/span><\/td>(.*?)<\/tr>/g)].map((m) => [m[2], [...m[3].matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((c) => unesc(c[1]))])
+      // 2.10.0: each team is a link to its own page, the address the connector gives the same row
+      const want = [...htmlOut.matchAll(/<tr><td>(\d+)<\/td><td class="l"><a class="pl" href="([^"]+)" data-team="([A-Z]+)">[^<]*<\/a><\/td>(.*?)<\/tr>/g)].map((m) => [m[3], unesc(m[2]), [...m[4].matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((c) => unesc(c[1]))])
       const got = await lists.teamRankings({ season: s, sort })
-      const mine = got.structured.teams.map((t) => [t.team, got.structured.columns.map((c) => t.values[c.key])])
+      const mine = got.structured.teams.map((t) => [t.team, t.url.replace('https://wcehoops.com/nba-savant', ''), got.structured.columns.map((c) => t.values[c.key])])
       assert.deepEqual(mine, want, `${s} by ${sort}: the Teams table`)
       tables++
     }

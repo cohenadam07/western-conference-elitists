@@ -95,7 +95,7 @@ function openPage() {
     getElementById: (id) => (els[id] = els[id] || element()),
     querySelectorAll: () => [], querySelector: () => null,
   }
-  const location = { hash: '', pathname: '/ufc-savant.html' }
+  const location = { hash: '', pathname: '/ufc-savant' }
   const written = []
   const ctx = vm.createContext({
     document, location, console,
@@ -202,7 +202,7 @@ test('the page still works the way the slicer and this test assume', () => {
   const pinned = [
     ['var r=row(e.id); if(!r){ r=e.w.career; }', 'which window render() draws'],
     ['var div=divOf(e);', 'which division render() ranks him in'],
-    ["var html=panelHTML(g,e,r,div,g==='ctx'?cohortNote(div):'');", 'how render() draws the panels'],
+    ["var html=panelHTML(g,e,r,div,g==='ctx'?cohortNote(div):g==='rounds'?roundsBasis(r).trim():'');", 'how render() draws the panels'],
     ['CFG.panels.forEach(function(g){', 'which panels render() draws'],
     ['baseline=b.dataset.v; POOL_CACHE={};', 'what the "Rank against" buttons do'],
     ['cohortMode=b.dataset.v; POOL_CACHE={};', 'what the "Cohort" buttons do'],
@@ -462,8 +462,12 @@ test('every fighter opens by the tool\'s link, and the page shows what the profi
       assert.deepEqual(cell(/<span class="opp" data-id="([^"]*)">([^<]*)<\/span>/), [x.opponent_id, x.opponent])
       assert.equal(tr.includes('<span class="title">TITLE</span>'), x.title_bout)
       const bonus = tr.match(/<span class="bonus" title="([^"]*)">/)
-      assert.deepEqual(bonus ? unesc(bonus[1]).split(', ') : [], x.bonuses, `${f.name} fight ${i + 1}: bonuses`)
-      assert.deepEqual(cell(/<td class="ev">([^<]*)<br><span[^>]*>([^<]*)<\/span><\/td>/), [x.event || '', date(x.date)])
+      // A fight from ESPN carries the page's ESPN tag, and its bonuses are not tracked (null), not none.
+      assert.equal(tr.includes('<span class="srctag"'), x.source === 'ESPN', `${f.name} fight ${i + 1}: source`)
+      // Its round-by-round lines are filled in separately (pipeline/ufc/rounds.py): page and tool agree on which have them.
+      assert.equal(!/<span class="srctag" title="[^"]*round by round/.test(tr), x.rounds_tracked, `${f.name} fight ${i + 1}: rounds tracked`)
+      assert.deepEqual(bonus ? unesc(bonus[1]).split(', ') : x.source === 'ESPN' ? null : [], x.bonuses, `${f.name} fight ${i + 1}: bonuses`)
+      assert.deepEqual(cell(/<td class="ev">([^<]*)<br><span[^>]*>([^<]*)<\/span>(?: <span class="srctag"[^>]*>ESPN<\/span>)?<\/td>/), [x.event || '', date(x.date)])
       assert.deepEqual(cell(/<td>([^<]*)<br><span[^>]*>R(\d+) ([^<]*)<\/span><\/td>/), [x.method || '', String(x.round), x.time || '—'])
       const dash = (v) => (v == null ? '—' : String(v))
       const numbers = [...tr.matchAll(/<td class="n">(.*?)<\/td>/g)].map((m) => m[1].replace(/<span[^>]*>/, '').replace('</span>', ''))
@@ -688,8 +692,9 @@ function sameFight(where, tr, x, src) {
   assert.deepEqual(cell(/<span class="opp" data-id="([^"]*)">([^<]*)<\/span>/), [x.opponent_id, x.opponent], where)
   assert.equal(tr.includes('<span class="title">TITLE</span>'), x.title_bout, where)
   const bonus = tr.match(/<span class="bonus" title="([^"]*)">/)
-  assert.deepEqual(bonus ? unesc(bonus[1]).split(', ') : [], x.bonuses, `${where}: bonuses`)
-  assert.deepEqual(cell(/<td class="ev">([^<]*)<br><span[^>]*>([^<]*)<\/span><\/td>/), [x.event || '', date(x.date)], where)
+  assert.equal(tr.includes('<span class="srctag"'), x.source === 'ESPN', `${where}: source`)
+  assert.deepEqual(bonus ? unesc(bonus[1]).split(', ') : x.source === 'ESPN' ? null : [], x.bonuses, `${where}: bonuses`)
+  assert.deepEqual(cell(/<td class="ev">([^<]*)<br><span[^>]*>([^<]*)<\/span>(?: <span class="srctag"[^>]*>ESPN<\/span>)?<\/td>/), [x.event || '', date(x.date)], where)
   assert.deepEqual(cell(/<td>([^<]*)<br><span[^>]*>R(\d+) ([^<]*)<\/span><\/td>/), [x.method || '', String(x.round), x.time || '—'], where)
   const dash = (v) => (v == null ? '—' : String(v))
   const numbers = [...tr.matchAll(/<td class="n">(.*?)<\/td>/g)].map((m) => m[1].replace(/<span[^>]*>/, '').replace('</span>', ''))
@@ -742,7 +747,8 @@ test('the "style" group is what the page draws: comps, weaknesses, strike map an
   let comps = 0
   let maps = 0
   let curves = 0
-  const pctText = (p) => `${p}th`
+  // the banner's ordinal: 1st, 2nd, 3rd, 11th, 21st (B63; this read `${p}th`, the page's old bug)
+  const pctText = (p) => { const n = Math.round(p), t = n % 100, u = n % 10; return n + ((t >= 11 && t <= 13) ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th') }
   for (const w of WINDOWS) {
     for (const id of ids) {
       const { structured: s, text } = await call('ufc_get_fighter_profile', { fighter: id, window: w, group: 'style' })
@@ -1278,7 +1284,7 @@ test('the tools are declared the way the connector expects, and work through a r
     // callTool validates structuredContent against the tool's output schema and throws if not.
     const text = (r) => r.content.map((c) => c.text).join('\n')
     const found = await client.callTool({ name: 'ufc_search_fighters', arguments: { query: 'Makhachev' } })
-    assert.equal(found.structuredContent.fighters[0].url, 'https://wcehoops.com/ufc-savant.html#f=275aca31f61ba28c&w=career')
+    assert.equal(found.structuredContent.fighters[0].url, 'https://wcehoops.com/ufc-savant#f=275aca31f61ba28c&w=career')
     const prof = await client.callTool({ name: 'ufc_get_fighter_profile', arguments: { fighter: 'Islam Makhachev' } })
     assert.ok(!prof.isError)
     assert.match(text(prof), /Takedown defense: \d+% \(vs\. active lightweights \d+(st|nd|rd|th), vs\. all-time lightweights \d+(st|nd|rd|th)\)/)

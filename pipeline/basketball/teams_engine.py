@@ -1,5 +1,5 @@
 """
-teams_engine.py: the data behind Basketball Savant's Teams and Lineups tabs.
+teams_engine.py: the data behind NBA Savant's Teams and Lineups tabs.
 
 Teams (1996-97 on): ratings, four factors (own and allowed), shot diet by zone (own and
 allowed), luck-adjusted net rating and expected wins, team play types (2015-16 on, offense and
@@ -143,6 +143,17 @@ def team_playtypes(season):
     return out
 
 
+def ball_screen_blocks(season):
+    """{team_id: t.bs} from the NBA's Ball Screen Actions (2025-26 on; ball_screens.team_block). The same
+    fetch and the same checks as the player bars (ext_engine): a season that fails them has no block."""
+    import ext_fetch as F
+    import ball_screens as BS
+    bs = BS.gate(F.ball_screens(season), season)
+    if not bs:
+        return {}
+    return BS.team_blocks(bs["toff"], bs["tdef"])
+
+
 def build_teams(season):
     tabs = team_tables(season)
     adv, ff, opp, base = tabs["Advanced"], tabs["Four Factors"], tabs["Opponent"], tabs["Base"]
@@ -152,6 +163,7 @@ def build_teams(season):
     lgft = float(base["FTM"].sum()) / max(1.0, float(base["FTA"].sum()))
     diet = shot_diet(season)
     pts = team_playtypes(season)
+    bsb = ball_screen_blocks(season)
     meta = _teams()
     teams = []
     for tid, a in adv.iterrows():
@@ -177,6 +189,8 @@ def build_teams(season):
                  fg3r=round((_f(b["FG3A"]) or 0) / max(1.0, _f(b["FGA"]) or 1), 3), fg3=_f(b["FG3_PCT"]), ft=_f(b["FT_PCT"]),
                  ofg3=_f(o["OPP_FG3_PCT"]), oft=_f(o["OPP_FT_PCT"]),
                  pt=pts.get(tid) or None)
+        if bsb.get(tid):
+            t["bs"] = bsb[tid]
         for side, key, pre in (("diet", "Base", ""), ("odiet", "Opponent", "OPP_")):
             d = diet.get(key)
             if d is None or tid not in d.index:

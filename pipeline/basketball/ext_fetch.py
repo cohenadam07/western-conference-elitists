@@ -18,7 +18,8 @@ Which seasons each family exists for (confirmed live Oct 26 2026, see ext_probe)
   hustle (screens, charges, loose balls, contests)   2016-17 on (2015-16 is a partial table)
   matchups, matchup rollup, defensive box scores     2017-18 on
   NBA AWS stats (gravity, shot quality, leverage,
-                 handle score, zone defense)         2025-26 on
+                 handle score, zone defense,
+                 ball screens)                       2025-26 on
   measure types (Misc, Usage), clutch, starters,
   on/off four factors, shot charts                   1996-97 on
 """
@@ -221,6 +222,45 @@ def aws(cls, season):
     return _safe(go)
 
 
+BALL_SCREENS = {}      # season -> the four tables, so the player pass and the team build share one fetch
+
+
+def ball_screens(season):
+    """The NBA's Ball Screen Actions for a season (2025-26 on): {"off": pair rows, "def": pair rows,
+    "toff": team rows, "tdef": team rows}, each a list of dicts, or None when any part can't be had
+    (not tracked that season, not reachable, or a team's pair table missing). The pair table is
+    asked for one team at a time (the league-wide answer is ~42 MB and often fails), in Totals."""
+    if not has("aws", season):
+        return None
+    if season in BALL_SCREENS:
+        return BALL_SCREENS[season]
+    out = {}
+    for side, tag in (("offense", "off"), ("defense", "def")):
+        def go_team():
+            return E.call(X.BallScreensTeam, dict(season=season, season_type_all_star=ST,
+                                                   typeGrouping=side, PerMode="Totals"))
+        teams = _safe(go_team)
+        if not len(teams):
+            MISSES.append(f"ball screens {season} {side}: no team table")
+            BALL_SCREENS[season] = None
+            return None
+        out["t" + tag] = teams.to_dict("records")
+        rows = []
+        for tid in sorted({int(t) for t in teams["TEAM_ID"]}):
+            def go_pairs(tid=tid):
+                return E.call(X.BallScreensPlayer, dict(season=season, season_type_all_star=ST,
+                                                         typeGrouping=side, PerMode="Totals", TeamID=str(tid)))
+            df = _safe(go_pairs)
+            if not len(df):
+                MISSES.append(f"ball screens {season} {side}: no pairs for team {tid}")
+                BALL_SCREENS[season] = None
+                return None
+            rows.extend(df.to_dict("records"))
+        out[tag] = rows
+    BALL_SCREENS[season] = out
+    return out
+
+
 def combine(draft_season):
     from nba_api.stats.endpoints import draftcombinestats as S
 
@@ -359,7 +399,10 @@ def fetch_season(season, phases=("league", "teams", "players", "games"), log=pri
         for pt in SYN_DEF:
             note(synergy(pt, "defensive", season))
         for cls in X.ALL:
-            note(aws(cls, season))
+            if cls not in (X.BallScreensPlayer, X.BallScreensTeam):     # asked by side and team: below
+                note(aws(cls, season))
+        bs = ball_screens(season)
+        n["ok" if bs else "empty"] += 1
         log(f"  {season} league tables: {n}")
     if "teams" in phases:
         for tid in team_ids():

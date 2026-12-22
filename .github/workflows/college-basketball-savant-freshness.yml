@@ -26,12 +26,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # every repo module the scripts below import (tools/audit/sparse_checkout_test.py checks it). copies.py was left
+          # out when espn_cbb.py began importing it (CBB 1.6.1), and both ESPN checks died on the import Dec 5-9 2026.
           sparse-checkout: |
             data/cbb-refresh.json
             .github/scripts/control-room.sh
             tools/savant-cbb/freshness.py
             pipeline/college/config.py
             pipeline/college/espn_cbb.py
+            pipeline/college/copies.py
           sparse-checkout-cone-mode: false
       - name: Control Room check-in (start)
         continue-on-error: true
@@ -60,11 +63,15 @@ jobs:
       # Both run whatever the heartbeat said, so one alert names every product that is behind.
       - name: College Basketball Savant against ESPN's D1 finals
         if: success() || failure()
+        env:
+          WCE_SITE_PASS: ${{ secrets.WCE_SITE_PASS }}   # past the site's bot challenge (BOT-SHIELD.md)
         run: |
           python3 -c "import datetime as d,sys;t=d.date.today();sys.exit(0 if t.month in (11,12,1,2,3) or (t.month==4 and t.day<=12) else 3)" || { echo "offseason"; exit 0; }
           python3 tools/savant-cbb/freshness.py --site https://wcehoops.com --only cbb --hours 24
       - name: College Basketball Coaching Savant against ESPN's D1 finals
         if: success() || failure()
+        env:
+          WCE_SITE_PASS: ${{ secrets.WCE_SITE_PASS }}   # past the site's bot challenge (BOT-SHIELD.md)
         run: |
           python3 -c "import datetime as d,sys;t=d.date.today();sys.exit(0 if t.month in (11,12,1,2,3) or (t.month==4 and t.day<=12) else 3)" || { echo "offseason"; exit 0; }
           python3 tools/savant-cbb/freshness.py --site https://wcehoops.com --only cbcs --hours 24

@@ -1,7 +1,7 @@
-/* savant-cfb.js — College Football Savant's arithmetic: one copy, for the page and the connector.
+/* savant-cfb.js — CFB Savant's arithmetic: one copy, for the page and the connector.
    The page loads it with a script tag; api/_cfb.js and tools/savant-cfb/check.mjs import it. Every
    percentile on the site comes from pct() over pool(), so a connector answer cannot disagree with
-   the card. Percentiles use Basketball Savant's rule: 100 × (below + half of ties) ÷ n, and are
+   the card. Percentiles use NBA Savant's rule: 100 × (below + half of ties) ÷ n, and are
    always within one season: eras are never pooled. */
 (function (root, factory) {
   root.SavantCFB = factory()
@@ -157,7 +157,7 @@
     const st = statsFor(reg, slot), order = (reg.card_groups && reg.card_groups[cardKey(slot)]) || reg.groups
     return order.map((g) => ({ group: g, stats: st.filter((s) => (s.cgroup || s.group) === g) })).filter((x) => x.stats.length)
   }
-  /* The five headline stats of a slot (Football Savant's profile score is their mean percentile). */
+  /* The five headline stats of a slot (NFL Savant's profile score is their mean percentile). */
   function headline(reg, slot) {
     const h = reg.headline || {}, n = { EDGE: 'dl', IDL: 'dl', LB: 'lb' }[slot]
     const keys = slot === 'CB' || slot === 'S' ? h.DB : n ? (h.D || []).map((k) => k.replace('{p}', n)) : h[slot]
@@ -254,7 +254,7 @@
     return out.slice(0, count).map((c) => ({ ...c, sameClass: cand === sameCls }))
   }
 
-  /* Weakness comps (Football Savant's): qualified players at his position whose percentiles on HIS five lowest bars sit closest. */
+  /* Weakness comps (NFL Savant's): qualified players at his position whose percentiles on HIS five lowest bars sit closest. */
   function weakComps(doc, reg, i, count = 5) {
     const P = doc.players, me = P[i], slot = me[COL.slot]
     if (!me[COL.qual]) return []
@@ -287,9 +287,61 @@
   }
 
   /* A chance as text. Never "100%" or "0%" for something that has not happened. */
+  /* ESPN's placeholder for an opponent not yet known (a title game's "TBD") has a negative id: no team,
+     so no FCS tag and no win chance, whatever the file says */
+  const tbd = (opp) => ok(opp) && +opp < 0
   const chance = (v) => (!ok(v) ? '—' : v >= 0.995 ? '>99%' : v < 0.005 ? '<1%' : Math.round(100 * v) + '%')
 
+  /* Team talent counts rated recruits on the roster. Ratings begin with the class that enrolled in 2010,
+     so a whole roster is rated only from 2014 (2013 is not on the site): before that talent is not
+     tracked. From 2014 a team with no rated player found has no talent, not 0, and the rank counts only
+     the teams that have one (pipeline/cfb/config.py TALENT_FROM, Adam's rule, Nov 24 2026). Whether a team
+     has talent is read from its rank, never its value: the pipeline ranks only teams with a rated recruit,
+     and a real talent can be tiny (Air Force 2015 is 0.03; rounded to one decimal it read 0). */
+  const TALENT_FROM = 2014
+  function talent(D, i) {
+    if (+D.season < TALENT_FROM) return { tracked: false, from: TALENT_FROM, value: null, rank: null, of: 0 }
+    const has = (r) => ok(r[TCOL.talent_rank]) && ok(r[TCOL.talent])
+    const of = D.teams.filter(has).length, r = D.teams[i]
+    return { tracked: true, from: TALENT_FROM, value: r && has(r) ? +r[TCOL.talent] : null, rank: r && has(r) ? r[TCOL.talent_rank] : null, of }
+  }
   const nth = (n) => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th') }
 
-  return { COL, TCOL, SCOL, SLOT_TABLE, ok, pct, val, retPool, isRet, cardGroups, cardKey, headline, profile, weakComps, hasAdj, sample, confOf, tracked, pool, poolLabel, valuesFor, likely, display, row, statsFor, valueLine, recompute, total, line, splits, comps, teamRow, nth, chance, MONTHS }
+  /* The 12-team bracket's fixed slotting, the CFP's own: never re-seeded after the first round. Top to
+     bottom, [host, visitor, bye seed waiting in the quarterfinal]; the first two quarterfinals meet in
+     one semifinal, the last two in the other. The page draws its bracket from this and the connector
+     describes it from this, so the two cannot disagree (tools/savant-cfb/check.mjs holds them to it). */
+  const BRACKET = [[5, 12, 4], [8, 9, 1], [6, 11, 3], [7, 10, 2]]
+  function bracket(field) {
+    const by = {}
+    for (const f of field) by[f.seed] = f
+    return BRACKET.map(([h, v, b], k) => ({ host: by[h], visitor: by[v], bye: by[b], semi: k < 2 ? 0 : 1 }))
+  }
+  /* A team's bracket tile: its primary colour (its secondary when the primary is white), unless that is
+     lost against the page's navy (#0B1730), measured as WCAG contrast under TILE_MIN. Then its secondary,
+     white included, if that clears it, else a white tile. Every field team's colour since 2009, measured
+     Nov 25 2026: the near-navy and near-black ones sit at 1.00-1.53 (Penn State #061440 1.00, Michigan
+     1.18, Auburn 1.27, Michigan State 1.53) and the first above are royal blues that read (Pittsburgh
+     1.64, Boise State 1.68), so 1.6 separates them. The first version kept a dark primary whenever the
+     secondary was white, which left Penn State's navy on navy. Text on a swapped tile is the team's own
+     primary when that reaches 4.5:1, else white or ink, whichever contrasts more, and black where neither
+     reaches 4.5:1 (a mid-tone such as Oregon's green). */
+  const FIELD_BG = '#0b1730', TILE_MIN = 1.6
+  const lumi = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }).reduce((s, v, k) => s + v * [0.2126, 0.7152, 0.0722][k], 0) }
+  const contrast = (a, b) => { const x = lumi(a), y = lumi(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+  function tileColor(pri, sec) {
+    const hex = (c) => (c && /^[0-9a-fA-F]{6}$/.test(c) ? '#' + c.toLowerCase() : null)
+    const W = '#ffffff', INK = '#191b1f', p = hex(pri), s = hex(sec)
+    const base = p && p !== W ? p : s || '#3a4763'
+    let bg = base
+    if (contrast(base, FIELD_BG) < TILE_MIN) bg = s && s !== base && contrast(s, FIELD_BG) >= TILE_MIN ? s : W
+    const swapped = bg !== base
+    let fg = swapped && contrast(base, bg) >= 4.5 ? base : (contrast(W, bg) >= contrast(INK, bg) ? W : INK)
+    if (contrast(fg, bg) < 4.5 && contrast('#000000', bg) > contrast(fg, bg)) fg = '#000000'   // Oregon's #00934b: ink 4.33, black 5.3
+    return { bg, fg, swapped, base }
+  }
+
+  const bracketText = () => `Quarterfinals: ${BRACKET.map(([h, v, b], k) => `${b} vs ${v}/${h}${k ? '' : ' winner'}`).join(', ')}. Semifinals: the ${BRACKET[0][2]} and ${BRACKET[1][2]} quarterfinals meet; the ${BRACKET[2][2]} and ${BRACKET[3][2]} quarterfinals meet.`
+
+  return { COL, TCOL, SCOL, SLOT_TABLE, ok, pct, val, retPool, isRet, cardGroups, cardKey, headline, profile, weakComps, hasAdj, sample, confOf, tracked, pool, poolLabel, valuesFor, likely, display, row, statsFor, valueLine, recompute, total, line, splits, comps, teamRow, talent, TALENT_FROM, tbd, nth, chance, MONTHS, BRACKET, bracket, bracketText, FIELD_BG, TILE_MIN, contrast, tileColor }
 })

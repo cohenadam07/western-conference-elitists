@@ -1,4 +1,4 @@
-// Basketball Savant, cut up for machines. Runs after `vite build` writes dist/.
+// NBA Savant, cut up for machines. Runs after `vite build` writes dist/.
 //
 // The Savant page downloads one 67 MB file (public/savant-data.json) and works every
 // percentile out in the browser. That is fine for a person with the page open and useless
@@ -44,6 +44,8 @@ import { writeDynastyCards } from './dynasty-cards.mjs'
 import { writeFootballApi } from './savant-api-football.mjs'
 import { writeSiteApi } from './savant-api-site.mjs'
 import { writeUfcApi } from './savant-api-ufc.mjs'
+import { writeLabData } from './lab-data.mjs'
+import { writeLabGames } from './lab-games.mjs'
 import { readSavantData } from './savant-merge.mjs'
 import { makeSettle, readSettleK } from './savant-settle.mjs'
 import { allSavantRule, readAllSavantSlots, readValueModel, seasonValue, valueMeta } from './savant-value.mjs'
@@ -51,10 +53,10 @@ import { allSavantRule, readAllSavantSlots, readValueModel, seasonValue, valueMe
 export const SITE = 'https://wcehoops.com'
 export const BASE = 'savant-api/basketball/v1'
 export const SCHEMA = 1
-export const POSITIONS = ['Guard', 'Wing', 'Big']
+export const POSITIONS = ['Guard', 'Wing', 'Forward', 'Center']
 
-// The page's own labels for the four groups and the four windows.
-const GROUPS = { ctx: 'Context', off: 'Offense', def: 'Defense', val: 'Overall value' }
+// The page's own labels for the five groups and the four windows.
+const GROUPS = { ctx: 'Context', off: 'Offense', reb: 'Rebounding', def: 'Defense', val: 'Overall value' }
 const WINDOW_LABELS = { season: 'Full season', l10: 'Last 10', l25: 'Last 25', l75: 'Last 75' }
 
 // How the page prints each unit (its fmt()), in words, so a reader of the raw value knows
@@ -211,7 +213,7 @@ function pools(players, metrics, w) {
   const out = {}
   for (const m of metrics) {
     const league = []
-    const byPos = { Guard: [], Wing: [], Big: [] }
+    const byPos = Object.fromEntries(POSITIONS.map((k) => [k, []]))
     for (const p of players) {
       if (!p.qualified) continue
       const c = cell(p, m.key, w)
@@ -221,7 +223,7 @@ function pools(players, metrics, w) {
       if (byPos[p.pos]) byPos[p.pos].push(v)
     }
     const sort = (a) => Float64Array.from(a).sort()
-    out[m.key] = { league: sort(league), Guard: sort(byPos.Guard), Wing: sort(byPos.Wing), Big: sort(byPos.Big) }
+    out[m.key] = { league: sort(league), ...Object.fromEntries(POSITIONS.map((k) => [k, sort(byPos[k])])) }
   }
   return out
 }
@@ -274,7 +276,7 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
     const pool = {}
     for (const w of windows) pool[w] = pools(players, card, w)
 
-    const counts = { league: 0, Guard: 0, Wing: 0, Big: 0 }
+    const counts = { league: 0, ...Object.fromEntries(POSITIONS.map((k) => [k, 0])) }
     const rows = players.map((p) => {
       if (p.qualified) { counts.league++; if (p.pos in counts) counts[p.pos]++ }
       const full = stats(p, season, card, pool.season, 'season')
@@ -353,17 +355,21 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
 
   const meta = {
     schema: SCHEMA,
-    name: 'Basketball Savant',
+    name: 'NBA Savant',
     by: 'Western Conference Elitists',
     site: SITE,
-    page: `${SITE}/basketball-savant.html`,
-    playerUrl: `${SITE}/basketball-savant.html?p={id}`,
+    page: `${SITE}/nba-savant`,
+    playerUrl: `${SITE}/nba-savant?p={id}`,
     generated: data.generated || null,
     // the newest game in the data (the season in progress's last game): what "data as of" says
     through: (data.current && data.current.through) || null,
     source: data.source || null,
     latestSeason: latest,
     seasons: data.seasons,
+    // ids that moved: {old id: the id that now holds the same player}. Fifteen careers that NBA Savant once split at
+    // 1996-97 (the seasons before it under a Basketball-Reference "br:" id) and Micheal Ray Richardson are one player
+    // under their NBA id (pipeline/basketball/moved_player_ids.json); an old id still finds him through this.
+    moved_ids: data.moved_ids || {},
     files: {
       players: `${SITE}/${BASE}/players.json`,
       season: `${SITE}/${BASE}/seasons/{season}.json`,
@@ -379,7 +385,7 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
       method: 'Midrank percentile, rounded to a whole number and held to 1-99. For a lower-is-better stat it is flipped, so a higher percentile is always the better mark.',
       pool: 'The qualified players of the same season who have a value for the stat. A player who did not qualify is still ranked against that pool, and is marked qualified: false.',
       league: 'Against every qualified player that season.',
-      position: 'Against qualified players at his position that season: Guard, Wing or Big. Say which pool a number comes from ("vs. guards").',
+      position: 'Against qualified players at his position that season: Guard, Wing, Forward or Center. Say which pool a number comes from ("vs. guards").',
     },
     windows: Object.fromEntries(cfg.windows.map((w) => [w, WINDOW_LABELS[w] || w])),
     windowSeasons: { season: data.seasons, ...Object.fromEntries(rolling.map((w) => [w, [latest]])) },
@@ -408,8 +414,8 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
       ...(m.neutral ? { neutral: true } : {}),
     })),
     row: {
-      id: 'Player id. Use it in playerUrl. Players from before 1996-97 without an NBA id carry a "br:" id.',
-      pos: 'Guard, Wing or Big, for that season.',
+      id: 'Player id. Use it in playerUrl. Every season of a career carries the same id; a player from before 1996-97 whom no NBA id fits carries a "br:" id. An id in meta.moved_ids moved to the id it names.',
+      pos: 'Guard, Wing, Forward or Center, for that season.',
       qualified: 'Whether he is in the percentile pools that season.',
       gp: 'Games played.',
       min: 'Minutes played.',
@@ -425,9 +431,9 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
     extras: {
       note: 'Latest season only, and only for players over the minutes floor.',
       comps: 'Statistical Comps: the closest profiles by usage, shooting, playmaking, rebounding and rim protection, 500+ minutes. score is the percent statistical match.',
-      wflaws: 'Where he ranks worst. k is a weakness dimension (weakness.dims), pct his percentile within his own Guard/Wing/Big group.',
+      wflaws: 'Where he ranks worst. k is a weakness dimension (weakness.dims), pct his percentile within his own Guard/Wing/Forward/Center group.',
       wcomps: 'Weakness Comps: who shares his flaws, ranked against others at his position. score is the percent match; at or under weakness.low_match nobody really shares the profile.',
-      guard: 'Guardometer: the share of his defensive matchups spent on guards (g), wings (w) and bigs (b), in percent. poss is matchup possessions.',
+      guard: 'Guardometer: the share of his defensive matchups spent on guards (g), wings (w), forwards (f) and centers (c), in percent (seasons before the four positions: bigs (b)). poss is matchup possessions.',
       role: 'Inferred Defensive Role, bigs only. perim is Perimeter Assignment Rate, contest is Rim Contest Rate, rimpm is Rim FG% Allowed vs Expected (lower is better). poss is matchup possessions, dfga shots defended. It reflects role, not ability: team scheme drives much of it, and matchup data is least reliable during switches.',
     },
     weakness: cfg.weakness || null,
@@ -538,6 +544,13 @@ export function writeAll({ publicDir, dist, log = console.log, warn = console.wa
   } catch (e) {
     warn(`  dynasty/cards: SKIPPED, not written — ${e.message}`)
   }
+  // WCE Lab (/lab) reshapes the section files written above, so it goes after them too. Same
+  // rule: a sport it cannot read is left out of that deploy and logged, never fatal.
+  try {
+    writeLabData({ publicDir, dist, log, warn })
+  } catch (e) {
+    warn(`  lab-data: SKIPPED, not written — ${e.message}`)
+  }
   return { bytes, failed }
 }
 
@@ -551,6 +564,15 @@ export default function savantApiPlugin() {
       dist = path.resolve(c.root, c.build.outDir)
       publicDir = c.publicDir
     },
-    closeBundle() { writeAll({ publicDir, dist }) },
+    async closeBundle() {
+      writeAll({ publicDir, dist })
+      // Rolling charts read the Lab's player files written above, and download the Data Room's
+      // per-game tables, so they go last and never stop the build.
+      try {
+        await writeLabGames({ publicDir, dist })
+      } catch (e) {
+        console.warn(`  lab-roll: SKIPPED, not written — ${e.message}`)
+      }
+    },
   }
 }

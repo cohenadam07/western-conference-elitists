@@ -1,0 +1,52 @@
+{
+ "note": "(spec 6.5), measured, not applied. Multi-year negotiated contracts (2 to 5 seasons, every season's\n   salary verified and its cap set) signed with GM Savant's ledger date. What a team commits (each season's salary as\n   a share of that season's cap, summed) against what it expected (GM Savant's projection that day, by season):\n       committed = price x sum_k expected_k / (1 + r)^(k-1)\n   r and price fit together by least squares; r's interval from 400 bootstrap resamples of the contracts.\n   Compared with the 5% GM Savant uses (gm5.RATES). Nothing in GM Savant changes.",
+ "gm_savant_rate": 0.05,
+ "all": {
+  "r": -0.1,
+  "interval": [
+   -0.1,
+   -0.07731250000000017
+  ],
+  "contracts": 211,
+  "sse_ratio_at_5pct": 1.0433
+ },
+ "1984-99": {
+  "contracts": 7,
+  "note": "fewer than 30 contracts"
+ },
+ "1999-2005": {
+  "contracts": 16,
+  "note": "fewer than 30 contracts"
+ },
+ "2005-11": {
+  "r": -0.1,
+  "interval": [
+   -0.1,
+   0.05143749999999869
+  ],
+  "contracts": 48,
+  "sse_ratio_at_5pct": 1.0947
+ },
+ "2011-17": {
+  "r": -0.1,
+  "interval": [
+   -0.1,
+   0.26799999999999957
+  ],
+  "contracts": 77,
+  "sse_ratio_at_5pct": 1.0252
+ },
+ "2017-23": {
+  "r": -0.1,
+  "interval": [
+   -0.1,
+   0.4
+  ],
+  "contracts": 49,
+  "sse_ratio_at_5pct": 1.0373
+ },
+ "2023-26": {
+  "contracts": 14,
+  "note": "fewer than 30 contracts"
+ }
+}

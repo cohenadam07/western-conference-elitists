@@ -121,7 +121,9 @@ function fightOf(meta, idx, x) {
     bout: x[6],
     title_bout: x[7] === 1,
     event: x[9] == null ? null : meta.events[x[9]] || null,
-    bonuses: (x[8] || []).map((b) => meta.bonus[b] || b),
+    bonuses: x[8] === null ? null : (x[8] || []).map((b) => meta.bonus[b] || b),
+    source: x[16] === 'espn' ? 'ESPN' : 'ufcstats.com',
+    rounds_tracked: x[16] !== 'espn' || x[17] === 1,
     sig_strikes_landed: x[10],
     sig_strikes_absorbed: x[11],
     knockdowns: x[12],
@@ -139,7 +141,8 @@ function fightLine(x, i) {
   if (!miss(x.opponent_rating)) bits.push(`opponent's Savant rating going in ${x.opponent_rating}`)
   const how = [x.method, x.round != null ? `R${x.round}${x.time ? ` ${x.time}` : ''}` : null].filter(Boolean).join(', ')
   const where = [x.bout ? `${x.bout} bout` : null, x.event ? `at ${x.event}` : null].filter(Boolean).join(' ')
-  const sentences = [where, bits.join('; ').replace(/^./, (c) => c.toUpperCase()), x.bonuses.length ? `Bonus: ${x.bonuses.join(', ')}` : ''].filter(Boolean)
+  const sentences = [where, bits.join('; ').replace(/^./, (c) => c.toUpperCase()), x.bonuses && x.bonuses.length ? `Bonus: ${x.bonuses.join(', ')}` : '',
+    x.source === 'ESPN' ? `From ESPN: ${x.rounds_tracked ? '' : 'round by round, '}judges\' scores and bonuses not tracked` : ''].filter(Boolean)
   return `${i + 1}. ${x.date}: ${RESULT[x.result] || x.result} ${x.opponent} (${how}). ${sentences.join('. ')}.`
 }
 
@@ -166,8 +169,10 @@ function findFighters(idx, query) {
 
 // ---- small formatting helpers ----------------------------------------------------------
 
-export const fighterUrl = (meta, id, window) => meta.fighterUrl.replace('{id}', encodeURIComponent(id)).replace('{window}', window || meta.defaults.window)
-export const matchupUrl = (meta, a, b) => meta.matchupUrl.replace('{a}', encodeURIComponent(a)).replace('{b}', encodeURIComponent(b)).replace('{window}', meta.matchupWindow)
+// An id as the page writes it in its own links: espn:<digits> keeps its colon, which a fragment allows.
+const idInUrl = (id) => encodeURIComponent(id).replace(/%3A/gi, ':')
+export const fighterUrl = (meta, id, window) => meta.fighterUrl.replace('{id}', idInUrl(id)).replace('{window}', window || meta.defaults.window)
+export const matchupUrl = (meta, a, b) => meta.matchupUrl.replace('{a}', idInUrl(a)).replace('{b}', idInUrl(b)).replace('{window}', meta.matchupWindow)
 
 // The page's mmss(), signed() and inFt().
 export const clock = (sec) => { const s = Math.round(sec); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
@@ -215,7 +220,10 @@ export function recordText(rec) {
   const [w, l, d, nc] = rec
   return `${w}-${l}${d ? `-${d}` : ''}${nc ? ` (${nc} NC)` : ''}`
 }
-const recordOf = (rec) => (rec ? { wins: rec[0], losses: rec[1], draws: rec[2] || 0, no_contests: rec[3] || 0, text: recordText(rec) } : null)
+// no_contests null: not tracked (a fighter only ESPN has given us; ESPN's record has no no-contest count)
+const recordOf = (rec) => (rec ? { wins: rec[0], losses: rec[1], draws: rec[2] || 0, no_contests: rec[3] === null ? null : rec[3] || 0, text: recordText(rec) } : null)
+// Does the window hold a fight from ESPN? Its fights are the newest w.n of the log (source in slot 16).
+const espnInWindow = (row, w) => (row.log || []).slice(0, w.n).some((x) => x[16] === 'espn')
 
 const divisionLabel = (meta, key) => { const d = meta.divisions.find((x) => x.key === key); return d ? d.label : key || 'no division' }
 // "Lightweight" -> "lightweights", "Women's Strawweight" -> "women's strawweights",
@@ -247,14 +255,14 @@ const years = (row) => { const a = String(row.first).slice(0, 4); const b = Stri
 const candidateLine = (meta, row) =>
   `${row.name}${row.nick ? ` "${row.nick}"` : ''} (id ${row.id}): ${divisionLabel(meta, row.div)}, ${row.n} UFC fight${row.n === 1 ? '' : 's'}, ${years(row)}, ${row.active ? 'active' : 'inactive'}`
 
-// An id (sixteen hex characters) or a name. A name has to land on one fighter; when it could
+// An id (sixteen hex characters from ufcstats.com, or espn:<digits> for a fighter only ESPN has given us) or a name. A name has to land on one fighter; when it could
 // be several, they are listed so the caller can pick by id.
 async function resolveFighter(input, meta) {
   const idx = await loadIndex()
   const raw = String(input || '').trim()
   if (!raw) throw new SavantError('Give a fighter name or id.')
 
-  if (/^[0-9a-f]{16}$/i.test(raw)) {
+  if (/^(?:[0-9a-f]{16}|espn:\d+)$/i.test(raw)) {
     const byId = idx.byId.get(raw.toLowerCase())
     if (byId) return byId
     throw new SavantError(`No fighter has the id "${raw}". Search by name with ufc_search_fighters.`)
@@ -468,7 +476,7 @@ export async function fighterProfile({ fighter, window, group = 'all', cohort = 
   L.push(`${row.name}${row.nick ? ` "${row.nick}"` : ''}: ${division}, ${label} (${fights(w.n)}${win === 'career' ? '' : `, the earliest in ${w.since}`})`)
   const f = structured.fighter
   const facts = []
-  if (f.pro_record) facts.push(`Pro record ${f.pro_record.text}`)
+  if (f.pro_record) facts.push(`Pro record ${f.pro_record.text}${row.recsrc === 'espn' ? ' (from ESPN)' : ''}`)
   facts.push(`UFC record ${f.ufc_record.text}`)
   facts.push(`UFC debut ${row.first}, last UFC fight ${row.last}`)
   L.push(`${facts.join('. ')}. ${row.active ? 'Active' : 'Inactive'} as of ${meta.latest}.`)
@@ -529,6 +537,7 @@ export async function fighterProfile({ fighter, window, group = 'all', cohort = 
     if (groupKey && s.what) L.push(`  ${s.what}`)
   }
   if (!extra && !stats.length) L.push('', 'No stats in this group for that window.')
+  if (groupKey === 'rounds' && w.rn != null) say(`These rest on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines${espnInWindow(row, w) ? ' (a fight from ESPN may have none)' : ''}.`)
   L.push('')
 
   if (!extra) {
@@ -576,6 +585,7 @@ export async function fighterProfile({ fighter, window, group = 'all', cohort = 
       L.push(`Strike map, significant strikes landed: ${t(sm.head, 'head')}, ${t(sm.body, 'body')}, ${t(sm.legs, 'legs')}. Absorbed: head ${sm.head.absorbed_share_pct}%, body ${sm.body.absorbed_share_pct}%, legs ${sm.legs.absorbed_share_pct}%.`)
       L.push(`By position, landed: ${t(sm.distance, 'distance')}, ${t(sm.clinch, 'clinch')}, ${t(sm.ground, 'ground')}. Absorbed: distance ${sm.distance.absorbed_share_pct}%, clinch ${sm.clinch.absorbed_share_pct}%, ground ${sm.ground.absorbed_share_pct}%.`)
     }
+    if (rc.length && w.rn != null) say(`The round curve rests on ${w.rn} of ${his} ${w.n} fights in this window: ${w.n - w.rn === 1 ? 'the other has' : `the other ${w.n - w.rn} have`} no round-by-round lines${espnInWindow(row, w) ? ' (a fight from ESPN may have none)' : ''}.`)
     if (rc.length) {
       L.push(`Round curve, significant strikes per minute: ${rc.map((r) => `R${r.round} ${r.landed_per_min.toFixed(2)} landed, ${r.absorbed_per_min.toFixed(2)} absorbed over ${r.minutes.toFixed(0)} min`).join('; ')}.${miss(fade) ? '' : ` Late-fight index ${fade.toFixed(2)}: ${fade >= 1.05 ? `${he} gets stronger` : fade <= 0.85 ? `${he} fades` : `${he} holds ${his} pace`}.`}`)
       say('Rounds 4 and 5 are title and main-event minutes only.')
@@ -916,7 +926,7 @@ export async function ufcMatchup({ fighter_a, fighter_b, window, basis }) {
     if (!e.active) notes.push(`${e.name} is inactive: no UFC fight in the ${meta.activeMonths} months before ${meta.latest}.`)
   }
   if (rows.some((r) => r.a.low_sample || r.b.low_sample)) notes.push('"thin sample" marks a row where either side is under the sample the stat needs.')
-  const url = meta.matchupUrl.replace('{a}', encodeURIComponent(A.id)).replace('{b}', encodeURIComponent(B.id)).replace('{window}', win)
+  const url = meta.matchupUrl.replace('{a}', idInUrl(A.id)).replace('{b}', idInUrl(B.id)).replace('{window}', win)
   const structured = {
     window: { key: win, label },
     basis: base === 'all' ? 'all_time' : 'active',
@@ -976,7 +986,8 @@ export async function upcomingCards() {
 
   const built = day(file.generated)
   const notes = [
-    `These are the cards ufcstats.com listed as upcoming when the data was built on ${built}. A card dated before today has already happened, and a card can change after that date.`,
+    `These are the cards ${file.source || 'ufcstats.com'} listed as upcoming when the data was built on ${built}. A card dated before today has already happened, and a card can change after that date.`,
+    ...(file.stale ? [`The last read of the cards failed, so this is the last good list, confirmed ${day(file.confirmed) || 'on an earlier day'}.`] : []),
     'A fighter with no UFC fights in the data has no UFC Savant page yet and is listed by name only.',
     'The UFC Savant home screen shows the first of these cards as "Next card".',
   ]
@@ -1000,7 +1011,7 @@ export async function upcomingCards() {
 // ---- the tools -----------------------------------------------------------------------
 
 const pct = z.number().int().min(1).max(99).nullable()
-const record = z.object({ wins: z.number().int(), losses: z.number().int(), draws: z.number().int(), no_contests: z.number().int(), text: z.string() })
+const record = z.object({ wins: z.number().int(), losses: z.number().int(), draws: z.number().int(), no_contests: z.number().int().nullable().describe('null: not tracked (a fighter only ESPN has given us).'), text: z.string() })
 const comp = z.object({ id: z.string().nullable(), name: z.string(), division: z.string(), active: z.boolean(), score: z.number() })
 const side = z.object({ value: z.number().nullable(), display: z.string(), percentile: pct, low_sample: z.boolean() })
 const fight = z.object({
@@ -1014,7 +1025,9 @@ const fight = z.object({
   bout: z.string().nullable().describe('Weight class or title, as ufcstats.com lists the bout.'),
   title_bout: z.boolean().describe('The page\'s TITLE tag.'),
   event: z.string().nullable(),
-  bonuses: z.array(z.string()),
+  bonuses: z.array(z.string()).nullable().describe('null: not tracked (a fight from ESPN), not "none".'),
+  source: z.string().describe('Where the fight\'s numbers come from: ufcstats.com, or ESPN for cards ufcstats.com would not give us (judges\' scores and bonuses not tracked; round by round, see rounds_tracked).'),
+  rounds_tracked: z.boolean().describe('false: a fight from ESPN whose round-by-round lines we do not have.'),
   sig_strikes_landed: z.number().nullable(),
   sig_strikes_absorbed: z.number().nullable(),
   knockdowns: z.number().nullable(),
@@ -1030,10 +1043,10 @@ export const tools = [
     config: {
       title: 'Search UFC fighters',
       description:
-        'Find UFC fighters in UFC Savant (Western Conference Elitists, wcehoops.com) by name or nickname. Covers every fighter with a UFC fight in the site data, which runs from UFC 2 in March 1994 to the latest event. Returns each match with its id, nickname, division (the weight class fought at most over the UFC career), whether the fighter is active, number of UFC fights with first and last dates, professional record, and the link to the fighter\'s page. Matching ignores accents and punctuation and tolerates small typos in names. Each fighter is listed under one name, so a former name is not found.',
+        'Find UFC fighters in UFC Savant by name or nickname: everyone with a UFC fight from UFC 2 (March 1994) to the latest event. Each match: id, nickname, division (the weight class fought at most), active or not, UFC fights with first and last dates, pro record and page link. Each fighter is under one name, so a former name is not found.',
       inputSchema: {
         query: z.string().trim().min(2).max(80).describe('Fighter name, part of one, or a nickname, e.g. "Makhachev", "Jon Jones", "Rampage".'),
-        limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return (1-25, default 10).'),
+        limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return.'),
       },
       outputSchema: {
         query: z.string(),
@@ -1064,12 +1077,12 @@ export const tools = [
     config: {
       title: 'Get a UFC fighter\'s Savant profile',
       description:
-        'Get one UFC fighter\'s UFC Savant profile (wcehoops.com) over a window of UFC fights: career, last 5 or last 3. Returns records, measurements, official ranking, and every stat the page draws with its value and two percentiles (active fighters, and all of UFC history), inside the fighter\'s division for that window or, with cohort "everyone", across every division of that sex. Also the 5 latest fights and title reigns. Group "style" gives Fights like, Where he can be beaten, the strike map and the round curve; group "fights" the whole fight log. Low samples, untracked stats and unqualified fighters are flagged. Includes the page link and the data date.',
+        'One UFC fighter\'s UFC Savant profile over career, last 5 or last 3 UFC fights: records, measurements, official ranking, every stat with two percentiles (active fighters, and all of UFC history) inside his division or, with cohort "everyone", every division of that sex; the 5 latest fights and title reigns. Group "style": Fights like, Where he can be beaten, strike map, round curve; group "fights": the whole log. Low samples, untracked stats and unqualified fighters are flagged. Page link and data date.',
       inputSchema: {
-        fighter: z.string().trim().min(1).max(80).describe('Fighter id from ufc_search_fighters (16 hex characters) or a name or nickname (e.g. "Islam Makhachev"). If a name fits more than one fighter, the error lists their ids.'),
+        fighter: z.string().trim().min(1).max(80).describe('Fighter id from ufc_search_fighters (16 hex characters, or espn: and digits), or a name or nickname.'),
         window: z.enum(WINDOWS).default('career').describe('"career" for the whole UFC career (default), "l5" for the last 5 UFC fights, "l3" for the last 3.'),
-        group: z.enum(['all', ...Object.keys(GROUPS), ...EXTRA_GROUPS]).default('all').describe('"all" (default: every stat, recent fights, title reigns); one panel with each stat explained: "context", "striking", "grappling", "finishing" or "rounds"; "style" (comps, weaknesses, strike map, round curve); or "fights" (every UFC fight).'),
-        cohort: z.enum(Object.keys(COHORT)).default('division').describe('Who the percentiles are against: "division" (default, the page\'s opening view) or "everyone" (every division of the fighter\'s sex, the page\'s Everyone cohort).'),
+        group: z.enum(['all', ...Object.keys(GROUPS), ...EXTRA_GROUPS]).default('all').describe('"all" (default: every stat, recent fights, title reigns), one panel with each stat explained, "style" (comps, weaknesses, strike map, round curve) or "fights" (every UFC fight).'),
+        cohort: z.enum(Object.keys(COHORT)).default('division').describe('Percentiles vs his "division" (default) or "everyone" (every division of his sex).'),
       },
       outputSchema: {
         fighter: z.object({
@@ -1164,7 +1177,7 @@ export const tools = [
     config: {
       title: 'UFC Savant leaderboard',
       description:
-        'Rank UFC fighters as the UFC Savant leaderboard (wcehoops.com) does: one division, or all men or all women, over a window (career, last 5, last 3), by the official UFC ranking (pound-for-pound for all men or women) or by any stat, with the page\'s presets and filters (cage minutes, fights, stance, age), active or all-time fighters, settled samples or everyone. Returns up to 6 stat columns per fighter with values as the page prints them and the percentile the page colours each by (own division, or every division of that sex), thin samples flagged, how many pass, the page link and the data date.',
+        'UFC Savant\'s leaderboard: one division, or all men or all women, over career, last 5 or last 3, by the official ranking (pound-for-pound for all men or women) or any stat, with the page\'s presets and filters (cage minutes, fights, stance, age), active or all-time, settled samples or everyone. Up to 6 stat columns per fighter as the page prints them, each with the percentile the page colours it by (own division, or every division of that sex); thin samples flagged, how many pass, page link and data date.',
       inputSchema: {
         preset: z.enum(PRESETS).optional().describe('One of the page\'s presets, which sets rank_by and columns.'),
         window: z.enum(WINDOWS).optional().describe('"career" (default), "l5" (last 5 fights) or "l3" (last 3).'),
@@ -1220,7 +1233,7 @@ export const tools = [
     config: {
       title: 'UFC Savant head-to-head',
       description:
-        'Compare two UFC fighters as UFC Savant\'s head-to-head view does (wcehoops.com): the tale of the tape (record, official rank, time as champion, Savant rating, age, height, reach, stance), the win probability implied by the two Savant (Elo) ratings, and every stat side by side with values as the page prints them and each fighter\'s percentile inside his own division over the window, against active or all-time fighters, the better percentile marked and thin samples flagged. Includes the page link and the data date.',
+        'UFC Savant\'s head-to-head view of two fighters: the tale of the tape (record, official rank, time as champion, Savant rating, age, height, reach, stance), the win probability from the two Savant (Elo) ratings, and every stat side by side as the page prints it, each with the fighter\'s percentile in his own division over the window, active or all-time, better one marked, thin samples flagged. Page link and data date.',
       inputSchema: {
         fighter_a: z.string().trim().min(1).max(80).describe('First fighter: id from ufc_search_fighters or a name. A name that fits several fighters returns their ids.'),
         fighter_b: z.string().trim().min(1).max(80).describe('Second fighter, the same way.'),
@@ -1274,7 +1287,7 @@ export const tools = [
     config: {
       title: 'Get upcoming UFC cards',
       description:
-        'Get the upcoming UFC cards listed in UFC Savant (Western Conference Elitists, wcehoops.com): each event\'s name, date and location, and its bouts with weight class and both fighters. Fighters who have a UFC Savant page come with their id and link, and a bout between two of them comes with the link to the page\'s head-to-head view. The list is as scraped from ufcstats.com when the data was last built, and that date is returned.',
+        'The upcoming UFC cards in UFC Savant: each event\'s name, date, location and bouts with weight class and fighters; fighters with a page come with id and link, and a bout between two of them with its head-to-head link. Scraped from ufcstats.com at the last build; that date is returned.',
       inputSchema: {},
       outputSchema: {
         count: z.number().int(),

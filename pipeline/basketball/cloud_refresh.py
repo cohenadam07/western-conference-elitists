@@ -1,5 +1,5 @@
 """
-cloud_refresh.py — the Basketball Savant in-season refresh, run in the cloud (GitHub Actions).
+cloud_refresh.py — the NBA Savant in-season refresh, run in the cloud (GitHub Actions).
 
     python3 cloud_refresh.py [season] [--through YYYY-MM-DD] [--out DIR] [--public DIR]
 
@@ -70,23 +70,69 @@ def read_seed_key(key):
 
 
 # ----------------------------------------------------------------------------- the player universe
-def known_players(season, public_dir):
-    """NBA id -> {name, team, pos, ...} from the seed's player index and the published files."""
+RECENT_YEARS = 3          # an index row counts as a candidate if he played this season or in the last three
+MAC_INDEX = "player_index.json.gz"   # the NBA's PlayerIndex for the season, in the Mac's tracking upload
+
+
+def _index_candidates(idx, year):
+    """The rows of a PlayerIndex (historical form) a new ESPN player can be matched against: everyone
+    who has played this season, and everyone whose last season was one of the last RECENT_YEARS.
+
+    Until Dec 2026 only the "Season" rows counted: the players who had already played this season
+    when the seed was recorded (376 of 5,198). A veteran who signed late or sat the first weeks (Cam
+    Thomas, Gabe Vincent, Mason Plumlee) was a "Career" row and never matched; the nba_api package's
+    static list, the next fallback, marks all of them inactive in the cloud's version (1.12.0), so they
+    were dropped from the box scores, shots and cards (B11). The recent rows of the seed are 881 with
+    no two names alike."""
+    if idx is None or not len(idx):
+        return idx
+    keep = pd.Series(False, index=idx.index)
+    if "STATS_TIMEFRAME" in idx.columns:
+        keep |= idx.STATS_TIMEFRAME == "Season"
+    if "TO_YEAR" in idx.columns:
+        keep |= pd.to_numeric(idx.TO_YEAR, errors="coerce").fillna(0) >= year - RECENT_YEARS
+    return idx[keep]
+
+
+def mac_index(tracking, season):
+    """The NBA's PlayerIndex for the season as the Mac fetched it (export_tracking.py), or None.
+    Newer than the seed: it has the players the NBA has added since (two-way and ten-day signings)."""
+    if not tracking:
+        return None
+    p = os.path.join(tracking, MAC_INDEX)
+    try:
+        man = json.load(open(os.path.join(tracking, "manifest.json")))
+        if man.get("season") != season or not os.path.exists(p):
+            return None
+        return pd.read_json(io.StringIO(gzip.open(p, "rt").read()), orient="split")
+    except Exception:  # noqa
+        return None
+
+
+def known_players(season, public_dir, tracking=None):
+    """NBA id -> {name, team, ...}: the Mac's latest PlayerIndex, the seed's, the published files and
+    the nba_api package's static list, in that order (an earlier source's team wins)."""
     known = {}
-    idx = read_seed("PlayerIndex", season=season, historical_nullable="1")
-    if idx is not None:
-        if "STATS_TIMEFRAME" in idx.columns:
-            idx = idx[idx.STATS_TIMEFRAME == "Season"]
+    year = int(season[:4])
+    for src, idx in (("mac", mac_index(tracking, season)),
+                     ("index", read_seed("PlayerIndex", season=season, historical_nullable="1"))):
+        idx = _index_candidates(idx, year)
+        if idx is None:
+            continue
         for r in idx.itertuples(index=False):
-            known[int(r.PERSON_ID)] = dict(name=f"{r.PLAYER_FIRST_NAME} {r.PLAYER_LAST_NAME}".strip(),
-                                           team=r.TEAM_ABBREVIATION, src="index")
+            # `current`: on this season's index (has played, or his last season is this one). A name
+            # matched only to a recent row (RECENT_YEARS) is used but not saved (build_idmap)
+            cur = getattr(r, "STATS_TIMEFRAME", None) == "Season" or int(pd.to_numeric(getattr(r, "TO_YEAR", 0), errors="coerce") or 0) >= year
+            known.setdefault(int(r.PERSON_ID), dict(name=f"{r.PLAYER_FIRST_NAME} {r.PLAYER_LAST_NAME}".strip(),
+                                                    team=r.TEAM_ABBREVIATION, src=src, current=bool(cur)))
     for fn in ("savant-current.json",):
         p = os.path.join(public_dir, fn)
         if os.path.exists(p):
             d = json.load(open(p))
             for s in d.get("data", {}).values():
                 for pl in s.get("players", []):
-                    known.setdefault(int(pl["id"]), dict(name=pl["name"], team=pl.get("team"), src=fn))
+                    if int(pl["id"]) > 0:
+                        known.setdefault(int(pl["id"]), dict(name=pl["name"], team=pl.get("team"), src=fn))
     try:
         from nba_api.stats.static import players as SP
         for pl in SP.get_players():
@@ -97,19 +143,35 @@ def known_players(season, public_dir):
     return known
 
 
+def standin_id(eid):
+    """The id a player keeps while no NBA id is known for him: minus his ESPN id. NBA ids are
+    positive, so the two can't meet; nothing saves it, and a later run with his NBA id replaces it."""
+    return -int(eid)
+
+
+def is_standin(pid):
+    try:
+        return int(pid) < 0
+    except (TypeError, ValueError):
+        return False
+
+
 def build_idmap(games, rosters, known, log=print):
-    """ESPN athlete id -> NBA person id. Saved matches first, then name (+ team) matches."""
+    """ESPN athlete id -> NBA person id. Saved matches first, then name (+ team) matches. A player
+    who has played and still has no NBA id is kept under a stand-in id (standin_id): his points stay
+    in the box score and the team's totals, he gets no card (the engine's players are the
+    PlayerIndex's, and he is not added to it), and the run is flagged (Adam, Dec 8 2026)."""
     saved = json.load(open(IDS)) if os.path.exists(IDS) else {}
     by_name = {}
     for pid, k in known.items():
-        by_name.setdefault(norm(k["name"]), []).append((pid, k.get("team")))
+        by_name.setdefault(norm(k["name"]), []).append((pid, k.get("team"), k.get("src"), k.get("current", True)))
     espn = {}
     for g in games:
         for b in g["players"]:
             espn[b["eid"]] = (b["name"], b["team"])
     for eid, r in rosters.items():
         espn.setdefault(eid, (r["name"], r["team"]))
-    idmap, unmatched = {}, []
+    idmap, unmatched, new, unsaved = {}, [], [], set()
     for eid, (name, team) in espn.items():
         if eid in saved:
             idmap[eid] = int(saved[eid])
@@ -120,19 +182,31 @@ def build_idmap(games, rosters, known, log=print):
             cands = same if len(same) == 1 else cands
         if len(cands) == 1:
             idmap[eid] = int(cands[0][0])
+            if not cands[0][3]:
+                # matched only to a player not on this season's index (last played in the last
+                # RECENT_YEARS): right for a veteran back from a gap (Cam Thomas), wrong for a rookie
+                # who shares a retired player's name while the index is stale. Used, not saved, so
+                # the next run with a fresher index matches again (reviewer, Dec 8 2026)
+                unsaved.add(eid)
+            new.append(f"{name} ({team}) -> {cands[0][0]} [{cands[0][2]}{'' if cands[0][1] in (team, None) else ', last listed ' + str(cands[0][1])}"
+                       f"{'' if cands[0][3] else ', not on this season index: not saved'}]")
         else:
             unmatched.append((eid, name, team, len(cands)))
-    # persist what was matched (never overwrite a saved match)
+    if new:
+        log(f"  {len(new)} new ESPN id match(es), saved to seed/espn_ids.json: " + "; ".join(new[:20]))
+    # persist what was matched (never overwrite a saved match; never save a stand-in)
     merged = dict(saved)
-    merged.update({k: v for k, v in idmap.items() if k not in saved})
+    merged.update({k: v for k, v in idmap.items() if k not in saved and k not in unsaved})
     os.makedirs(SEED, exist_ok=True)
     json.dump(dict(sorted(merged.items())), open(IDS, "w"), indent=0)
     played = {b["eid"] for g in games for b in g["players"] if not b["dnp"]}
     miss_played = [u for u in unmatched if u[0] in played]
+    for eid, _, _, _ in miss_played:
+        idmap[eid] = standin_id(eid)
     if miss_played:
-        log(f"  ESPN ids with no NBA id ({len(miss_played)} who have played): "
-            + ", ".join(f"{n} ({t})" for _, n, t, _ in miss_played[:12]))
-    return idmap, unmatched
+        log(f"  ESPN ids with no NBA id ({len(miss_played)} who have played), kept under a stand-in id with no card: "
+            + ", ".join(f"{n} ({t}, ESPN {e})" for e, n, t, _ in miss_played[:12]))
+    return idmap, unmatched, miss_played
 
 
 def player_index(season, games, rosters, idmap, known):
@@ -166,7 +240,7 @@ def player_index(season, games, rosters, idmap, known):
     new = []
     for eid, r in rosters.items():
         pid = idmap.get(eid)
-        if pid is None or pid in have:
+        if pid is None or pid in have or is_standin(pid):     # a stand-in gets no row: no card
             continue
         first, _, last = (r["name"] or "").partition(" ")
         new.append(dict(PERSON_ID=pid, PLAYER_FIRST_NAME=first, PLAYER_LAST_NAME=last,
@@ -200,7 +274,7 @@ def bio_table(season, rosters, idmap):
     rows = []
     for eid, r in rosters.items():
         pid = idmap.get(eid)
-        if pid is None or pid in have:
+        if pid is None or pid in have or is_standin(pid):
             continue
         age = 0
         if r.get("dob"):
@@ -262,16 +336,64 @@ def install_player_info(shim, rosters, idmap, season):
     shim.seed = seed
 
 
+# ----------------------------------------------------------------------------- the gates
+BOX_ALLOW = os.path.join(SEED, "box_gate_allow.json")
+
+
+def box_allow():
+    """{ESPN gid: why}: games a person has looked at and accepted although their box score and ESPN's
+    final disagree (ESPN's own box wrong, say). Each one still alarms on every run, so the light stays
+    red until it is removed; it only lets the rest of the season publish (review, Dec 8 2026)."""
+    try:
+        return {str(k): str(v) for k, v in json.load(open(BOX_ALLOW)).items()}
+    except FileNotFoundError:
+        return {}
+
+
+def box_gate(games, tables):
+    """Every team-game: the players' points in the box score the site is built from (tables.player_games,
+    stand-ins included) against ESPN's own final score (normalize's "final"). -> the mismatches.
+
+    Before Dec 2026 a player with no NBA id was dropped from the box, and 18 team-games of 2026-27
+    came up 91 points short of their finals with nothing to say so (B11: UTA at POR, Dec 3, 92 of 109).
+    A game with no final score from ESPN counts as a mismatch: it can't be checked."""
+    pg = tables.player_games()
+    have = {}
+    if len(pg):
+        for (gid_, team), pts in pg.groupby(["GAME_ID", "TEAM_ABBREVIATION"])["PTS"].sum().items():
+            have[(str(gid_), team)] = float(pts)
+    bad = []
+    for g in games:
+        fin = g.get("final") or {}
+        for team in (g["home"], g["away"]):
+            box = have.get((str(g["gid"]), team), 0.0)
+            if team not in fin or abs(box - fin[team]) > 0.5:
+                bad.append(dict(gid=str(g["gid"]), date=g["date"], team=team, box=int(box), final=fin.get(team)))
+    return bad
+
+
+def alarm(msg):
+    """Something the run published but Adam must hear about: an ::error:: in the log, and a line in
+    $SAVANT_ALARMS, which turns the job (and its Control Room light) red after the publish
+    (basketball-savant-cloud.yml, step "Alarms")."""
+    print(f"::error::{msg}")
+    path = os.environ.get("SAVANT_ALARMS")
+    if path:
+        with open(path, "a") as fh:
+            fh.write(msg + "\n")
+
+
 # ----------------------------------------------------------------------------- main
-def prepare(season, cache_dir, public_dir, through=None, games=None, log=print):
+def prepare(season, cache_dir, public_dir, through=None, games=None, log=print, tracking=None, rosters=None):
     if games is None:
         games = S.fetch_season(season, cache_dir, through=through, log=log)
     if through:
         games = [g for g in games if g["date"] <= through.isoformat()]
-    log("  ESPN rosters ...")
-    rosters = S.rosters()
-    known = known_players(season, public_dir)
-    idmap, unmatched = build_idmap(games, rosters, known, log=log)
+    if rosters is None:
+        log("  ESPN rosters ...")
+        rosters = S.rosters()
+    known = known_players(season, public_dir, tracking=tracking)
+    idmap, unmatched, standins = build_idmap(games, rosters, known, log=log)
     names = {pid: k["name"] for pid, k in known.items()}
     tables = T.SeasonTables(season, games, {k: v for k, v in idmap.items()}, nba_team_ids(), names=names, log=log)
     tables.player_index, new = player_index(season, games, rosters, idmap, known)
@@ -280,7 +402,120 @@ def prepare(season, cache_dir, public_dir, through=None, games=None, log=print):
             f"{n['PLAYER_FIRST_NAME']} {n['PLAYER_LAST_NAME']}" for n in new[:10]))
     tables.bio = bio_table(season, rosters, idmap)
     tables.ages = {int(r.PLAYER_ID): r.AGE for r in tables.bio.itertuples(index=False)}
+    tables.standins = standins
     return games, tables, rosters, idmap
+
+
+def blank_gate(doc, season, out_dir, alarm):
+    """B45: a stat with last-N values and (almost) no season values was lost on the way; the season window holds
+    every game the others do. Reads the files this run just wrote under out_dir. Published either way: the alarm
+    says which, and a failure of the check itself is an alarm too, never a failed refresh."""
+    try:
+        import blank_windows as BW
+        import ext_files as XFL
+        rd = lambda p: json.load(open(p)) if os.path.exists(p) else None  # noqa: E731
+        for msg in BW.check(doc, rd(XFL.season_path(out_dir, season)), rd(XFL.panels_path(out_dir, season)), season):
+            alarm(f"blank season window: {msg}")
+    except Exception as e:  # noqa
+        alarm(f"blank season window: the check failed ({repr(e)[:160]})")
+
+
+def defender_gate(doc, season, out_dir, alarm):
+    """B140: the closest-defender split and Self-creation are two code paths over the same NBA bands, and both
+    divide by the shots that have a defender distance. Reads the files this run just wrote under out_dir.
+    Published either way; a failure of the check itself is an alarm too, never a failed refresh."""
+    try:
+        import defender_check as DC
+        import ext_files as XFL
+        p = XFL.panels_path(out_dir, season)
+        if not os.path.exists(p):
+            alarm(f"closest-defender check: this run wrote no shot-splits panels ({p})")
+            return
+        for msg in DC.check(doc, json.load(open(p)), season):
+            alarm(msg)
+    except Exception as e:  # noqa
+        alarm(f"closest-defender check failed ({repr(e)[:160]})")
+
+
+def floor_gate(tables, alarm):
+    """B154: a man ESPN's box gives 2 minutes or more, whom the plays name, with under 30 seconds in the stints
+    (espn_tables.floor_gaps): the stints dropped him, and his play-by-play stats, on/off and lineups are short.
+    Published either way; a failure of the check itself is an alarm too."""
+    try:
+        gaps = [x for pg in tables.parsed for x in T.floor_gaps(pg)]
+        if gaps:
+            alarm(f"{len(gaps)} player-game(s) where ESPN's box has 2+ minutes and the plays name the man, but the "
+                  "stints put him on the floor under 30 seconds: " + "; ".join(
+                      f"{n} ({t}, ESPN game {gid}, {d}): {m:g} min in the box, {sec} s in the stints" for gid, d, n, t, m, sec, _ in gaps[:10]))
+        else:
+            print(f"  floor check: every man with 2+ box minutes whom the plays name is on the floor ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"floor check failed ({repr(e)[:160]})")
+
+
+def sat_gate(tables, alarm):
+    """B159: a man ESPN's box has not playing whom the stints put on the floor, though no play but a substitution
+    names him (espn_tables.sat_gaps): a substitution named the wrong man, and his team's fives are wrong from there.
+    Published either way; a failure of the check itself is an alarm too."""
+    try:
+        gaps = [x for pg in tables.parsed for x in T.sat_gaps(pg)]
+        if gaps:
+            alarm(f"{len(gaps)} player-game(s) where ESPN's box has a man not playing and the stints put him on the "
+                  "floor: " + "; ".join(f"{n} ({t}, ESPN game {gid}, {d}): {sec} s in the stints" for gid, d, n, t, sec in gaps[:10]))
+        else:
+            print(f"  did-not-play check: no man the box has not playing is on the floor ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"did-not-play check failed ({repr(e)[:160]})")
+
+
+def halves_gate(tables, alarm):
+    """B155: a substitution ESPN logged with one name blank that the plays could not settle, in a team whose stint
+    minutes then miss the box by more than a minute (espn_tables.unsettled_halves): that team's fives may be
+    wrong from there. Published either way; a failure of the check itself is an alarm too."""
+    try:
+        bad = [x for pg in tables.parsed for x in T.unsettled_halves(pg)]
+        if bad:
+            alarm(f"{len(bad)} substitution(s) with a blank name the plays could not settle, and the team's minutes "
+                  "miss the box: " + "; ".join(
+                      f"{t}, ESPN game {gid} ({d}), period {per} at {clk:g} s: "
+                      + ", ".join(f"{n} {s} stint min of {m:g}" for n, m, s in off[:3]) for gid, d, t, per, clk, off in bad[:10]))
+        else:
+            print(f"  blank-name substitutions: every one settled, or the minutes match the box ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"blank-name substitution check failed ({repr(e)[:160]})")
+
+
+def minutes_gate(tables, alarm):
+    """B156: a man whose stint minutes miss ESPN's box by more than 3 minutes (espn_tables.minutes_gaps): the fives
+    are wrong somewhere in his game, and his play-by-play stats, on/off and lineups with them. Published either
+    way; a failure of the check itself is an alarm too."""
+    try:
+        fixed = [pg for pg in tables.parsed if pg.get("repairs")]
+        if fixed:       # B158: changes the plays allow, made where ESPN's box minutes agree
+            print(f"  substitutions read again where ESPN's box agrees (B158): {sum(len(pg['repairs']) for pg in fixed)}"
+                  f" in {len(fixed)} game(s)")
+        gaps = [x for pg in tables.parsed for x in T.minutes_gaps(pg)]
+        if gaps:
+            alarm(f"{len(gaps)} player-game(s) whose stint minutes miss ESPN's box by more than 3 minutes: " + "; ".join(
+                f"{n} ({t}, ESPN game {gid}, {d}): {m:g} min in the box, {s:g} in the stints" for gid, d, n, t, m, s in gaps[:10]))
+        else:
+            print(f"  minutes check: every man's stint minutes are within 3 of ESPN's box ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"minutes check failed ({repr(e)[:160]})")
+
+
+def report_short(log, alarm):
+    """B45: a mirror answer with fewer numbers than the Mac's copy was set aside (espn_shim); the data is right
+    tonight, but the fallback for a night the Mac is off is broken, so it is an alarm."""
+    short = sorted({x for x in log if x.startswith("mirror short")})
+    if short:
+        alarm("the public mirror answered with fewer columns than the Mac's copy, so the Mac's was used: "
+              + "; ".join(x.split(" ", 2)[2] for x in short))
+    # fewer players over the same games: the Mac's copy answered in full, so a note, not an alarm
+    gone = sorted({x for x in log if x.startswith("mirror missing")})
+    if gone:
+        print("::warning::the public mirror lacked players the Mac's copy has, so the Mac's was used: "
+              + "; ".join(x.split(" ", 2)[2] for x in gone))
 
 
 def main():
@@ -295,13 +530,6 @@ def main():
     season = a.season
     through = dt.date.fromisoformat(a.through) if a.through else None
     print(f"=== cloud refresh {season} ({dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC) ===")
-    games, tables, rosters, idmap = prepare(season, os.path.join(a.cache, season), a.public, through)
-    if not games:
-        print("  no regular-season games yet")
-    try:
-        tables.schedule = schedule_table(season)
-    except Exception as e:  # noqa
-        print(f"  schedule: failed ({repr(e)[:80]})")
     tracking = None
     if a.tracking and os.path.exists(os.path.join(a.tracking, "manifest.json")):
         man = json.load(open(os.path.join(a.tracking, "manifest.json")))
@@ -313,6 +541,32 @@ def main():
     else:
         man = {}
         print("  no tracking upload from the Mac yet")
+    games, tables, rosters, idmap = prepare(season, os.path.join(a.cache, season), a.public, through, tracking=tracking)
+    if not games:
+        print("  no regular-season games yet")
+    bad = box_gate(games, tables)
+    allow = box_allow()
+    for b in [b for b in bad if b["gid"] in allow]:
+        alarm(f"box score {b['team']} in ESPN game {b['gid']} ({b['date']}): players' points {b['box']}, final score "
+              f"{b['final']}; published anyway, accepted in seed/box_gate_allow.json: {allow[b['gid']]}")
+    bad = [b for b in bad if b["gid"] not in allow]
+    if bad:
+        for b in bad[:20]:
+            print(f"::error::box score {b['team']} in ESPN game {b['gid']} ({b['date']}): players' points {b['box']}, final score {b['final']}")
+        print(f"::error::{len(bad)} team-game(s) whose box score does not add up to ESPN's final score; nothing published")
+        return 5
+    print(f"  box-score gate: every team-game's player points equal ESPN's final score ({2 * len(games)} team-games)")
+    floor_gate(tables, alarm)
+    sat_gate(tables, alarm)
+    halves_gate(tables, alarm)
+    minutes_gate(tables, alarm)
+    if tables.standins:
+        alarm(f"{len(tables.standins)} player(s) with no NBA id kept under a stand-in id, no card: "
+              + ", ".join(f"{n} ({t}, ESPN {e})" for e, n, t, _ in tables.standins))
+    try:
+        tables.schedule = schedule_table(season)
+    except Exception as e:  # noqa
+        print(f"  schedule: failed ({repr(e)[:80]})")
     # The public mirror of NBA tracking (gabriel1200/site_Data) answers the NBA-only tables it
     # covers when the Mac's copy is missing or older (Adam, Oct 26 2026: Mac first, mirror second).
     mir = None
@@ -359,6 +613,8 @@ def main():
             d["tracking"] = {"through": man.get("through"), "uploaded": man.get("generated")}
         import safe_io
         safe_io.write_text(R.OUT, R.strict_json(d))
+        blank_gate(d, season, "out", alarm)
+        defender_gate(d, season, "out", alarm)
     if SH.LOG:
         un = sorted({x for x in SH.LOG if x.startswith("unavailable")})
         if un:
@@ -366,6 +622,7 @@ def main():
         mac = sorted({x for x in SH.LOG if x.startswith("from the Mac")})
         if mac:
             print(f"  from the Mac's upload: {', '.join(u.split(' ', 3)[3] for u in mac)}")
+        report_short(SH.LOG, alarm)
         mi = sorted({x for x in SH.LOG if x.startswith("from the mirror")})
         if mi:
             print(f"  from the public mirror: {', '.join(u.split(' ', 3)[3] for u in mi)}")
@@ -373,7 +630,7 @@ def main():
         if ns:
             print(f"  {len(ns)} request(s) not in the seed, e.g. {ns[0][:140]}")
     if tables.unmapped:
-        print(f"  {len(tables.unmapped)} ESPN player id(s) without an NBA id were left out")
+        print(f"::warning::{len(tables.unmapped)} ESPN player id(s) without an NBA id or a stand-in were left out: {', '.join(sorted(tables.unmapped)[:12])}")
     skip = set(filter(None, a.skip.split(",")))
     if rc not in (0, 3):
         return rc
@@ -385,7 +642,7 @@ def main():
         try:
             sys.path.insert(0, os.path.join(HERE, "..", "dataroom"))
             import nba as DR
-            for r in DR.build_current(season, out_hosted=os.environ["DATAROOM_HOSTED"]):
+            for r in DR.build_current(season, out_hosted=os.environ["DATAROOM_HOSTED"], tracking=tracking):
                 print(f"  data room: {os.path.basename(os.path.dirname(r['path']))} {season}: {r['rows']} rows through {r['through']}")
         except Exception as e:  # noqa
             print(f"::warning::the Data Room's NBA tables failed: {repr(e)[:160]}")

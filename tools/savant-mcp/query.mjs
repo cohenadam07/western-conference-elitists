@@ -1,5 +1,5 @@
 // Check for WCE Pro (beta): savant_query (api/_query.js), the assistant's own filters, groups and
-// summaries over Basketball Savant and Football Savant.
+// summaries over NBA Savant and NFL Savant.
 //
 //   npm run check:savant-query      (node --test tools/savant-mcp/query.mjs)
 //
@@ -56,7 +56,7 @@ const json200 = (res, body) => { res.writeHead(200, { 'content-type': 'applicati
 const html200 = (res) => { res.writeHead(200, { 'content-type': 'text/html', connection: 'close' }); res.end('<!doctype html><title>WCE</title>') }
 const cdn = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0])
-  if (/^\/(savant-ext)\/[\w/.-]+\.json$/.test(url)) {
+  if (/^\/(savant-ext|contracts)\/[\w/.-]+\.json$/.test(url)) {
     const f = path.join(ROOT, 'public', url)
     return existsSync(f) ? json200(res, readFileSync(f)) : html200(res)
   }
@@ -286,7 +286,7 @@ test('the sort agrees with the Leaderboard Builders, lower-is-better stats inclu
   const lower = nbaMeta.metrics.find((m) => !m.ext && m.lowerIsBetter && nbaSeason(FULL).players.some((p) => p.qualified && p.m[m.key]))
   assert.ok(lower, 'a lower-is-better stat to test with')
   const extStat = nbaMeta.metrics.find((m) => m.ext && m.key === 'tmpts')
-  for (const [stat, pos] of [['pts', 'All'], ['ts', 'Wing'], [lower.key, 'Guard'], [extStat.key, 'Big']]) {
+  for (const [stat, pos] of [['pts', 'All'], ['ts', 'Wing'], [lower.key, 'Guard'], ['dreb', 'Forward'], [extStat.key, 'Center']]) {
     const lb = (await nbaLists.leaderboard({ stat, season: FULL, position: pos, estimate: 'raw', top: 40 })).structured
     const out = await ask({ dataset: 'nba_players', season: FULL, ...(pos === 'All' ? {} : { position: pos }), sort: { by: stat }, limit: 40 })
     const vals = (rows, f) => rows.map(f)
@@ -353,7 +353,12 @@ test('each group number is the arithmetic it claims, over the players it claims,
   const byCount = await ask({ dataset: 'nba_players', season: FULL, group_by: 'position', sort: { by: 'count' } })
   const counts = byCount.groups.map((g) => g.players)
   assert.deepEqual(counts, [...counts].sort((a, b) => b - a))
-  assert.deepEqual(byCount.groups.map((g) => g.group).sort(), ['Big', 'Guard', 'Wing'])
+  assert.deepEqual(byCount.groups.map((g) => g.group).sort(), ['Center', 'Forward', 'Guard', 'Wing'])
+  // the old word still works: Big asks for centers
+  const big = await ask({ dataset: 'nba_players', season: FULL, position: 'Big', limit: 5 })
+  const center = await ask({ dataset: 'nba_players', season: FULL, position: 'Center', limit: 5 })
+  assert.equal(big.matching, center.matching)
+  assert.deepEqual(big.rows.map((r) => r.id), center.rows.map((r) => r.id))
   // min_group_size leaves small groups out.
   const small = await ask({ dataset: 'nba_players', season: FULL, group_by: 'team', min_group_size: 13, summarize: [{ fn: 'count' }], limit: 100 })
   for (const g of small.groups) assert.ok(g.players >= 13)
@@ -405,7 +410,7 @@ test('it says what to do instead of guessing', async () => {
   await refused({ dataset: 'nba_players', season: FULL, group_by: 'team', summarize: [{ fn: 'weighted_mean', stat: 'ts', on: 'percentile' }] }, /weighted_mean is for values/)
   await refused({ dataset: 'nba_players', season: FULL, where: [{ stat: 'ts', op: 'between', value: 5 }] }, /between takes two numbers/)
   await refused({ dataset: 'nba_players', season: FULL, where: [{ stat: 'age', op: 'gte', value: 20, on: 'percentile' }] }, /field, not a stat/)
-  await refused({ dataset: 'nba_players', season: FULL, position: 'QB' }, /Guard, Wing or Big/)
+  await refused({ dataset: 'nba_players', season: FULL, position: 'QB' }, /Guard, Wing, Forward or Center/)
   await refused({ dataset: 'nba_players', season: '2026' }, /season/i)
   await refused({ dataset: 'nfl_players', season: NFL_FULL, position: 'QB', show: ['epatgt'] }, /not tracked for QB/)
   await refused({ dataset: 'nfl_players', season: NFL_FULL, where: [{ stat: 'ts', op: 'gte', value: 1, on: 'percentile', pool: 'league' }] }, /No stat called "ts"|pool is season or all_time/)
@@ -492,10 +497,10 @@ test('names that are not stats, fields or positions are refused in words, never 
     await refused({ dataset: 'nba_players', season: FULL, where: [{ stat: bad, op: 'gte', value: 1 }] }, /No stat called/)
     await refused({ dataset: 'nba_players', season: FULL, sort: { by: bad } }, /No stat called/)
     await refused({ dataset: 'nba_players', season: FULL, group_by: 'team', summarize: [{ fn: 'mean', stat: bad }] }, /No stat called/)
-    await refused({ dataset: 'nba_players', season: FULL, position: bad }, /Guard, Wing or Big/)
+    await refused({ dataset: 'nba_players', season: FULL, position: bad }, /Guard, Wing, Forward or Center/)
     await refused({ dataset: 'nfl_players', season: NFL_FULL, position: bad }, /position/)
     // the free nfl_leaderboard shares the position parser
-    await assert.rejects(nflLists.leaderboard({ position: bad }), /not a Football Savant position/)
+    await assert.rejects(nflLists.leaderboard({ position: bad }), /not an NFL Savant position/)
   }
   // a key in any case
   const out = await ask({ dataset: 'nba_players', season: FULL, show: ['TS'], limit: 1 })
@@ -557,4 +562,21 @@ test('NFL reads at most 8 seasons a call; group examples follow the order asked;
   const b = await ask({ dataset: 'nba_players', season: FULL, where: [{ stat: 'mpg', op: 'between', value: [9, 30] }], limit: 1 })
   assert.equal(a.matching, b.matching)
   assert.match(a.filters[0], /between 9 and 30/)
+})
+
+test('salary and cap_share (the Contract tab): fields that filter and sort, equal to the tab\'s own file', async () => {
+  const sal = JSON.parse(readFileSync(path.join(ROOT, 'public', 'contracts', 's', `${FULL}.json`), 'utf8')).players
+  const out = await ask({ dataset: 'nba_players', season: FULL, where: [{ stat: 'salary', op: 'gte', value: 20000000 }], sort: { by: 'salary', order: 'high' }, limit: 100 })
+  const file = nbaSeason(FULL)
+  const want = file.players.filter((p) => p.qualified && sal[String(p.id)] && sal[String(p.id)][0] >= 20000000)
+  assert.equal(out.matching, want.length)
+  assert.ok(out.rows.length > 5)
+  for (const r of out.rows) {
+    assert.equal(r.salary, sal[r.id][0])
+  }
+  const cs = await ask({ dataset: 'nba_players', season: FULL, where: [{ stat: 'cap_share', op: 'gte', value: 25 }], limit: 100 })
+  for (const r of cs.rows) assert.equal(r.cap_share, +(100 * sal[r.id][1]).toFixed(2))
+  for (let i = 1; i < out.rows.length; i++) assert.ok(out.rows[i - 1].salary >= out.rows[i].salary, 'sorted by salary, highest first')
+  const ls = await keyedClient.callTool({ name: 'savant_query', arguments: { dataset: 'nba_players', list_stats: true } })
+  assert.match(ls.content.map((c) => c.text).join('\n'), /salary \(Salary that season/)
 })

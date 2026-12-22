@@ -1,0 +1,1180 @@
+number	gm	team	start	before	after
+GM Value Added	Scott Layden	NYK	1999-05-05	-592.8	-620.7
+GM Value Added	Ernie Grunfeld	NYK	1991-04-20	-258.6	-234.1
+GM Value Added	Dave Twardzik	NOP	1991-04-20	312.7	329.1
+GM Value Added	Bob Bass	NOP	1995-04-23	-1999.4	-2012.1
+GM Value Added	Jerry West	LAL	1982-04-18	2881.8	2893.7
+GM Value Added	Dave Gavitt	BOS	1990-04-22	-1302.2	-1300.5
+GM Value Added	Carl Scheer	NOP	1988-05-01	1000.3	998.8
+GM Value Added	Jim Lynam	PHI	1992-04-18	-1745.6	-1746.9
+GM Value Added	John Lucas	PHI	1994-04-24	-1468.2	-1469.5
+GM Value Added	M.L. Carr	BOS	1994-04-24	-428.8	-428.6
+GM Value Added at the time	Scott Layden	NYK	1999-05-05	121.6	-16.2
+GM Value Added at the time	Larry Brown	PHI	1997-04-19	491.3	356.5
+GM Value Added at the time	Ernie Grunfeld	NYK	1991-04-20	699.6	816.0
+GM Value Added at the time	Jerry West	LAL	1982-04-18	5069.9	5125.1
+GM Value Added at the time	Wes Unseld	WAS	1996-04-21	-609.3	-564.5
+GM Value Added at the time	Dave Checketts	NYK	1999-04-20	266.3	298.3
+GM Value Added at the time	R.C. Buford	SAS	2002-07-01	2337.7	2311.2
+GM Value Added at the time	Isiah Thomas	NYK	2003-12-22	-845.6	-870.8
+GM Value Added at the time	Rick Pitino	BOS	1997-04-20	797.8	776.2
+GM Value Added at the time	Michael Jordan	WAS	2000-01-18	-485.4	-505.1
+GM Value Added at the time	Billy Knight	MEM	2000-04-19	-1824.5	-1826.4
+GM Value Added per season	Scott Layden	NYK	1999-05-05	-135.9	-142.3
+GM Value Added per season	Dave Twardzik	NOP	1991-04-20	77.7	81.8
+GM Value Added per season	Ernie Grunfeld	NYK	1991-04-20	-32.9	-29.8
+GM Value Added per season	Bob Bass	NOP	1995-04-23	-221.5	-223.0
+GM Value Added per season	Carl Scheer	NOP	1988-05-01	546.8	546.0
+GM Value Added per season	John Lucas	PHI	1994-04-24	-725.2	-725.9
+GM Value Added per season	Jim Lynam	PHI	1992-04-18	-862.3	-862.9
+GM Value Added per season	Jerry West	LAL	1982-04-18	159.9	160.5
+GM Value Added per season	Dave Gavitt	BOS	1990-04-22	-323.6	-323.2
+GM Value Added per season	M.L. Carr	BOS	1994-04-24	-141.8	-141.7
+percentile, all GMs	Scott Layden	NYK	1999-05-05	43	41
+percentile, all GMs	Landry Fields	ATL	2022-12-20	41	42
+percentile, all GMs	Ernie Grunfeld	NYK	1991-04-20	54	55
+percentile, all GMs	Dan Issel	DEN	1998-03-24	55	54
+percentile, all GMs	Stan Kasten	ATL	1979-11-18	69	68
+percentile, all GMs	Dave Twardzik	NOP	1991-04-20	68	69
+percentile, all GMs	Bob Weinhauer	HOU	1994-04-29	42	43
+titles added	Pat Riley	MIA	1995-09-01	0.6637	0.669
+titles added	Lewis Schaffel	MIA	1988-05-01	-0.1206	-0.1186
+titles added	Jerry Krause	CHI	1985-03-25	1.3788	1.3779
+titles added	Donnie Walsh	IND	1986-04-21	-0.0677	-0.0686
+titles added	R.C. Buford	SAS	2002-07-01	0.4511	0.4505
+titles added	Bob Myers	GSW	2012-04-24	1.0119	1.0125
+titles added	Pete Babcock	ATL	1990-02-14	-0.3951	-0.3946
+titles added	Daryl Morey	HOU	2007-05-10	0.2824	0.2829
+titles added	Masai Ujiri	TOR	2013-05-31	-0.0075	-0.0079
+titles added	Dave Wohl	MIA	1995-02-09	0.0196	0.02
+titles added	Zach Kleiman	MEM	2019-04-11	0.0433	0.0429
+titles added	Jerry West	LAL	1982-04-18	1.2354	1.235
+titles added	Larry Riley	GSW	2009-05-11	0.8724	0.8727
+titles added	Dennis Lindsey	UTA	2012-08-07	0.231	0.2307
+titles added	Donn Nelson	DAL	2002-07-01	-0.198	-0.1977
+titles added	Dave Twardzik	NOP	1991-04-20	-0.1183	-0.118
+titles added	Bryan Colangelo	TOR	2006-02-28	-0.0417	-0.042
+titles added	Billy McKinney	DET	1992-04-19	-0.0039	-0.0042
+titles added	Scott Layden	UTA	1989-04-22	0.2402	0.2399
+titles added	Doug Collins	DET	1995-04-23	0.0316	0.0314
+titles added	Scott Layden	NYK	1999-05-05	-0.1445	-0.1447
+titles added	Sean Marks	BRK	2016-02-18	-0.1825	-0.1823
+titles added	Bob Whitsitt	POR	1994-04-24	-0.1273	-0.1275
+titles added	Rafael Stone	HOU	2020-10-15	-0.0265	-0.0267
+titles added	Danny Ferry	ATL	2012-06-25	-0.0057	-0.0055
+titles added	Jack McCloskey	DET	1979-12-09	-0.0339	-0.0341
+titles added	Bob Bass	SAS	1979-07-01	-0.1922	-0.1924
+titles added	Bob Bass	NOP	1995-04-23	-0.2596	-0.2598
+titles added	Jon Horst	MIL	2017-06-16	0.7652	0.765
+titles added	Trajan Langdon	DET	2024-05-31	0.2929	0.2927
+titles added	Don Nelson	DAL	1997-02-05	0.5203	0.5205
+titles added	Gregg Popovich	SAS	1994-05-31	2.2091	2.2089
+titles added	Troy Weaver	DET	2020-06-18	0.141	0.1408
+titles added	Sam Presti	OKC	2007-06-07	2.0644	2.0643
+titles added	Norm Sonju	DAL	1980-05-01	-0.3824	-0.3823
+titles added	Bryan Colangelo	PHO	1994-02-22	0.2454	0.2453
+titles added	Mike Dunleavy	MIL	1992-04-18	-0.1306	-0.1307
+titles added	Lawrence Frank	LAC	2017-08-04	-0.1561	-0.1562
+titles added	Dave Gavitt	BOS	1990-04-22	-0.1463	-0.1462
+titles added	Ernie Grunfeld	NYK	1991-04-20	-0.2023	-0.2022
+titles added	Kevin O'Connor	UTA	1999-05-04	-0.2337	-0.2338
+titles added	Bucky Buckwalter	POR	1986-01-02	-0.0857	-0.0858
+titles added	Bryan Colangelo	PHI	2016-04-09	-0.0891	-0.0892
+titles added	Vinny Del Negro	LAC	2012-06-05	0.0414	0.0415
+titles added	Joe Dumars	DET	2000-04-19	0.0869	0.0868
+titles added	Mike Dunleavy	LAC	2008-10-07	0.0556	0.0557
+titles added	David Griffin	NOP	2019-04-17	-0.1126	-0.1125
+titles added	Jason Levien	MEM	2012-11-03	-0.0506	-0.0507
+titles added	Neil Olshey	LAC	2010-03-09	0.0887	0.0888
+titles added	Rob Pelinka	LAL	2019-04-11	0.0665	0.0666
+titles added	Scott Perry	SAC	2025-04-21	-0.1223	-0.1222
+titles added	Geoff Petrie	POR	1992-04-18	-0.0593	-0.0594
+titles added	Kevin Pritchard	POR	2007-03-29	-0.0574	-0.0575
+titles added	Gersson Rosas	MIN	2019-05-03	0.039	0.0389
+titles added	Leon Rose	NYK	2020-03-01	-0.0462	-0.0463
+titles added	Rick Sund	DET	1998-02-01	-0.0174	-0.0175
+titles added	Rick Sund	ATL	2008-05-28	-0.0971	-0.097
+titles added	Kiki Vandeweghe	DEN	2001-08-09	-0.1112	-0.1113
+titles added	Mark Warkentien	DEN	2006-09-07	-0.0803	-0.0804
+titles added	Bob Weinhauer	MIL	1997-04-20	-0.0525	-0.0526
+titles added	Tim Connelly	MIN	2022-05-23	0.0134	0.0133
+titles added	Magic Johnson	LAL	2017-02-21	-0.003	-0.0029
+titles added	Al Bianchi	NYK	1987-04-18	-0.0297	-0.0296
+titles added	Dave Checketts	UTA	1987-04-17	-0.0089	-0.0088
+titles added	Tim Connelly	DEN	2013-06-17	0.0177	0.0176
+titles added	Jonathan Wallace	DEN	2025-06-23	-0.0228	-0.0227
+titles added	Daryl Morey	PHI	2020-11-02	0.0275	0.0276
+titles added	Geoff Petrie	SAC	1994-04-24	0.0199	0.0198
+titles added	Onsi Saleh	ATL	2025-04-21	-0.0297	-0.0296
+titles added	Ben Tenzer	DEN	2025-06-23	-0.0228	-0.0227
+titles added	Bobby Webster	TOR	2025-08-18	0.0257	0.0258
+titles added	Joe Cronin	POR	2021-12-03	-0.057	-0.0571
+titles added	Gar Forman	CHI	2009-05-21	-0.0534	-0.0535
+titles added	Danny Ainge	BOS	2003-05-09	1.1056	1.1055
+titles added	Koby Altman	CLE	2017-07-24	-0.1234	-0.1233
+titles added	Elgin Baylor	LAC	1986-04-13	-0.727	-0.7269
+titles added	Jerry Colangelo	PHO	1979-07-01	0.4082	0.4081
+titles added	Wayne Embry	CLE	1986-06-01	-0.2584	-0.2585
+titles added	John Hammond	MIL	2008-04-11	0.4884	0.4883
+titles added	Stan Kasten	ATL	1979-11-18	-0.2304	-0.2303
+titles added	Billy King	BRK	2010-07-14	-0.1694	-0.1693
+titles added	Neil Olshey	POR	2012-06-01	-0.2561	-0.2562
+titles added	John Paxson	CHI	2003-04-14	0.2691	0.269
+titles added	Kevin Pritchard	IND	2017-05-01	-0.3052	-0.3053
+titles added	Brad Stevens	BOS	2021-06-02	1.5134	1.5133
+titles added	Rick Sund	OKC	2001-06-01	-0.1	-0.1001
+titles added	Jeff Weltman	ORL	2017-05-23	-0.3116	-0.3117
+titles added	Bob Whitsitt	OKC	1986-04-12	1.0081	1.0082
+titles added	Brian Wright	SAS	2019-07-23	0.5538	0.5537
+titles added at the time	Jerry West	LAL	1982-04-18	2.6443	2.656
+titles added at the time	Larry Brown	PHI	1997-04-19	-0.0275	-0.0335
+titles added at the time	Pat Riley	MIA	1995-09-01	0.6637	0.669
+titles added at the time	Scott Layden	NYK	1999-05-05	-0.0981	-0.103
+titles added at the time	Ernie Grunfeld	NYK	1991-04-20	0.0487	0.0529
+titles added at the time	R.C. Buford	SAS	2002-07-01	0.835	0.8326
+titles added at the time	Rick Pitino	BOS	1997-04-20	-0.0007	-0.0027
+titles added at the time	Wes Unseld	WAS	1996-04-21	-0.1371	-0.1352
+titles added at the time	Kevin O'Connor	UTA	1999-05-04	-0.1736	-0.172
+titles added at the time	Michael Jordan	WAS	2000-01-18	-0.0818	-0.0833
+titles added at the time	Wayne Embry	CLE	1986-06-01	0.2031	0.2017
+titles added at the time	Jim Paxson	CLE	1999-05-05	-0.1585	-0.1571
+titles added at the time	Mitch Kupchak	LAL	2000-04-19	0.0677	0.069
+titles added at the time	Donnie Walsh	IND	1986-04-21	-0.0433	-0.0445
+titles added at the time	Rick Sund	OKC	2001-06-01	-0.2487	-0.2476
+titles added at the time	Billy King	PHI	1998-05-19	-0.2832	-0.2821
+titles added at the time	Scott Layden	UTA	1989-04-22	0.7178	0.7167
+titles added at the time	Glen Grunwald	TOR	1997-11-19	-0.3447	-0.3437
+titles added at the time	Rick Sund	DET	1998-02-01	-0.0453	-0.0463
+titles added at the time	Isiah Thomas	NYK	2003-12-22	-0.1775	-0.1785
+titles added at the time	Wally Walker	OKC	1994-04-24	0.539	0.54
+titles added at the time	Chris Wallace	BOS	2001-01-07	-0.1889	-0.1879
+titles added at the time	Isiah Thomas	TOR	1995-05-01	0.118	0.117
+titles added at the time	Bob Myers	GSW	2012-04-24	2.0216	2.0225
+titles added at the time	Jerry Krause	CHI	1985-03-25	1.9963	1.9954
+titles added at the time	Ernie Grunfeld	MIL	1999-05-05	-0.0836	-0.0828
+titles added at the time	Masai Ujiri	TOR	2013-05-31	0.0909	0.0901
+titles added at the time	Rod Thorn	BRK	2000-06-02	0.1156	0.1163
+titles added at the time	Gregg Popovich	SAS	1994-05-31	1.6564	1.6558
+titles added at the time	Steve Kerr	PHO	2007-06-01	-0.3545	-0.3551
+titles added at the time	Bob Whitsitt	POR	1994-04-24	0.0781	0.0775
+titles added at the time	Kiki Vandeweghe	DEN	2001-08-09	-0.0431	-0.0425
+titles added at the time	Pete Babcock	ATL	1990-02-14	-0.3964	-0.3958
+titles added at the time	Daryl Morey	HOU	2007-05-10	0.1851	0.1856
+titles added at the time	Donn Nelson	DAL	2002-07-01	-0.1763	-0.1758
+titles added at the time	Garry St. Jean	GSW	1997-04-19	-0.2818	-0.2813
+titles added at the time	Dave Checketts	NYK	1999-04-20	-0.0036	-0.0031
+titles added at the time	Mike Budenholzer	ATL	2014-04-16	-0.1199	-0.1195
+titles added at the time	Dennis Lindsey	UTA	2012-08-07	0.1905	0.1901
+titles added at the time	John Calipari	BRK	1996-04-20	-0.0094	-0.0098
+titles added at the time	Zach Kleiman	MEM	2019-04-11	0.0433	0.0429
+titles added at the time	Wes Unseld	WAS	2001-04-18	-0.0762	-0.0758
+titles added at the time	Danny Ferry	CLE	2005-06-27	0.7786	0.7782
+titles added at the time	Don Nelson	DAL	1997-02-05	0.3339	0.3335
+titles added at the time	Bryan Colangelo	PHO	1994-02-22	-0.0818	-0.0821
+titles added at the time	Doc Rivers	LAC	2013-06-25	-0.0531	-0.0528
+titles added at the time	Elton Brand	PHI	2018-09-20	-0.2137	-0.2134
+titles added at the time	Billy Knight	MEM	2000-04-19	-0.2217	-0.2214
+titles added at the time	Gary Sacks	LAC	2012-04-25	0.1397	0.1394
+titles added at the time	Bob Bass	NOP	1995-04-23	-0.3016	-0.3013
+titles added at the time	David Griffin	NOP	2019-04-17	-0.3504	-0.3501
+titles added at the time	Jerry West	MEM	2002-04-17	-0.2554	-0.2552
+titles added at the time	Sean Marks	BRK	2016-02-18	-0.1825	-0.1823
+titles added at the time	Kevin McHale	MIN	1995-04-23	-0.1788	-0.179
+titles added at the time	Rick Sund	ATL	2008-05-28	-0.1723	-0.1721
+titles added at the time	Kiki Vandeweghe	BRK	2008-05-08	-0.212	-0.2118
+titles added at the time	Daryl Morey	PHI	2020-11-02	-0.0194	-0.0192
+titles added at the time	Rafael Stone	HOU	2020-10-15	-0.0265	-0.0267
+titles added at the time	Al Attles	GSW	1997-04-20	0.0141	0.0139
+titles added at the time	Allan Bristow	DEN	1997-02-06	-0.0002	-0.0004
+titles added at the time	Sam Hinkie	PHI	2013-05-14	-0.0621	-0.0623
+titles added at the time	Rod Thorn	BRK	2007-12-05	-0.0263	-0.0261
+titles added at the time	Masai Ujiri	DEN	2010-08-27	0.0509	0.0507
+titles added at the time	John Nash	BRK	1999-03-15	-0.09	-0.0898
+titles added at the time	Mike D'Antoni	PHO	2006-03-10	0.501	0.5008
+titles added at the time	Jon Horst	MIL	2017-06-16	0.7652	0.765
+titles added at the time	Trajan Langdon	DET	2024-05-31	0.2929	0.2927
+titles added at the time	Sam Presti	OKC	2007-06-07	2.0644	2.0643
+titles added at the time	Billy King	BRK	2010-07-14	-0.2669	-0.2668
+titles added at the time	Rich Cho	CHO	2011-06-14	-0.2214	-0.2213
+titles added at the time	Carroll Dawson	HOU	1996-04-21	-0.2249	-0.225
+titles added at the time	Vlade Divac	SAC	2015-03-03	-0.142	-0.1421
+titles added at the time	Lawrence Frank	LAC	2017-08-04	-0.1561	-0.1562
+titles added at the time	Rob Hennigan	ORL	2012-06-21	-0.2283	-0.2282
+titles added at the time	Jason Levien	MEM	2012-11-03	-0.1579	-0.1578
+titles added at the time	Jim Stack	MIN	2008-12-07	-0.1768	-0.1767
+titles added at the time	Troy Weaver	DET	2020-06-18	-0.1995	-0.1994
+titles added at the time	Jeff Bower	NOP	2005-04-20	-0.094	-0.0941
+titles added at the time	Allan Bristow	NOP	2004-04-14	-0.1056	-0.1055
+titles added at the time	Bryan Colangelo	PHI	2016-04-09	0.097	0.0969
+titles added at the time	Doug Collins	DET	1995-04-23	-0.075	-0.0751
+titles added at the time	Vinny Del Negro	LAC	2012-06-05	0.0401	0.0402
+titles added at the time	Wayne Embry	TOR	2006-01-26	-0.0626	-0.0625
+titles added at the time	Glen Grunwald	NYK	2011-06-04	-0.0747	-0.0746
+titles added at the time	Billy Knight	ATL	2003-03-30	-0.0965	-0.0966
+titles added at the time	Steve Mills	NYK	2013-09-26	-0.0415	-0.0414
+titles added at the time	Steve Mills	NYK	2017-06-28	-0.0804	-0.0805
+titles added at the time	Neil Olshey	LAC	2010-03-09	0.075	0.0749
+titles added at the time	Steve Patterson	POR	2006-05-30	-0.0998	-0.0997
+titles added at the time	Rob Pelinka	LAL	2019-04-11	0.0665	0.0666
+titles added at the time	Scott Perry	SAC	2025-04-21	-0.1223	-0.1222
+titles added at the time	Leon Rose	NYK	2020-03-01	-0.0462	-0.0463
+titles added at the time	Ed Stefanski	PHI	2007-12-04	-0.1173	-0.1174
+titles added at the time	Tom Thibodeau	MIN	2016-04-20	0.1066	0.1065
+titles added at the time	Dick Versace	MEM	2002-04-20	0.0536	0.0535
+titles added at the time	Chris Wallace	MEM	2007-06-18	-0.0584	-0.0585
+titles added at the time	Tim Connelly	MIN	2022-05-23	0.0134	0.0133
+titles added at the time	Milt Newton	MIN	2015-10-29	0.0076	0.0077
+titles added at the time	Jonathan Wallace	DEN	2025-06-23	-0.0228	-0.0227
+titles added at the time	John Paxson	CHI	2003-04-14	0.0304	0.0303
+titles added at the time	Onsi Saleh	ATL	2025-04-21	-0.0297	-0.0296
+titles added at the time	Ben Tenzer	DEN	2025-06-23	-0.0228	-0.0227
+titles added at the time	Bobby Webster	TOR	2025-08-18	0.0257	0.0258
+titles added at the time	Joe Cronin	POR	2021-12-03	-0.057	-0.0571
+titles added at the time	John Weisbrod	ORL	2004-03-12	-0.0365	-0.0364
+titles added at the time	Danny Ainge	BOS	2003-05-09	0.2899	0.2898
+titles added at the time	Danny Ainge	UTA	2021-12-12	-0.1311	-0.131
+titles added at the time	Koby Altman	CLE	2017-07-24	-0.1234	-0.1233
+titles added at the time	Larry Bird	IND	2003-07-11	-0.152	-0.1519
+titles added at the time	Brett Brown	PHI	2018-06-08	0.1598	0.1597
+titles added at the time	Tim Connelly	DEN	2013-06-17	-0.2691	-0.2692
+titles added at the time	Dell Demps	NOP	2010-07-21	-0.3135	-0.3134
+titles added at the time	Joe Dumars	DET	2000-04-19	0.4446	0.4447
+titles added at the time	Gar Forman	CHI	2009-05-21	0.1641	0.164
+titles added at the time	Chris Grant	CLE	2010-06-04	-0.5375	-0.5374
+titles added at the time	David Griffin	CLE	2014-02-06	0.2157	0.2156
+titles added at the time	Sachin Gupta	MIN	2021-05-16	-0.2524	-0.2525
+titles added at the time	Larry Harris	MIL	2003-06-29	-0.2176	-0.2175
+titles added at the time	Rod Higgins	CHO	2007-05-31	-0.2647	-0.2646
+titles added at the time	Stu Jackson	MEM	1995-05-01	-0.1317	-0.1318
+titles added at the time	David Kahn	MIN	2009-05-22	-0.2004	-0.2003
+titles added at the time	Artūras Karnišovas	CHI	2020-04-13	-0.1838	-0.1837
+titles added at the time	Ryan McDonough	PHO	2013-05-07	-0.1501	-0.1502
+titles added at the time	John Nash	POR	2003-07-16	-0.1948	-0.1947
+titles added at the time	Neil Olshey	POR	2012-06-01	-0.1998	-0.1999
+titles added at the time	Geoff Petrie	SAC	1994-04-24	0.1401	0.14
+titles added at the time	Kevin Pritchard	IND	2017-05-01	-0.3052	-0.3053
+titles added at the time	Larry Riley	GSW	2009-05-11	-0.0851	-0.085
+titles added at the time	Tommy Sheppard	WAS	2019-04-02	-0.1513	-0.1512
+titles added at the time	Brad Stevens	BOS	2021-06-02	1.5134	1.5133
+titles added at the time	Chris Wallace	MEM	2014-07-29	-0.1735	-0.1734
+titles added at the time	Mark Warkentien	DEN	2006-09-07	-0.1992	-0.1991
+titles added at the time	Jeff Weltman	ORL	2017-05-23	-0.3116	-0.3117
+titles added at the time	Brian Wright	SAS	2019-07-23	0.5538	0.5537
+blended	Scott Layden	NYK	1999-05-05	-1274.5	-1303.4
+blended	Pat Riley	MIA	1995-09-01	5524.5	5549.8
+blended	Ernie Grunfeld	NYK	1991-04-20	-1213.0	-1188.2
+blended	Dave Twardzik	NOP	1991-04-20	-245.4	-227.7
+blended	Bob Bass	NOP	1995-04-23	-3224.2	-3237.9
+blended	Jerry West	LAL	1982-04-18	8710.3	8720.9
+blended	Lewis Schaffel	MIA	1988-05-01	178.1	187.5
+blended	Donnie Walsh	IND	1986-04-21	1343.4	1339.1
+blended	Jerry Krause	CHI	1985-03-25	3769.3	3765.6
+blended	Bob Myers	GSW	2012-04-24	5062.6	5065.8
+blended	R.C. Buford	SAS	2002-07-01	3726.9	3724.2
+blended	Daryl Morey	HOU	2007-05-10	1963.9	1966.4
+blended	Pete Babcock	ATL	1990-02-14	-3302.1	-3299.9
+blended	Dave Gavitt	BOS	1990-04-22	-1992.4	-1990.3
+blended	Dave Wohl	MIA	1995-02-09	451.9	453.8
+blended	Zach Kleiman	MEM	2019-04-11	-514.2	-516.1
+blended	Masai Ujiri	TOR	2013-05-31	1950.1	1948.2
+blended	Larry Riley	GSW	2009-05-11	7656.3	7658.1
+blended	Carl Scheer	NOP	1988-05-01	683.3	681.7
+blended	Bryan Colangelo	TOR	2006-02-28	-84.1	-85.6
+blended	Billy McKinney	DET	1992-04-19	777.4	776.0
+blended	Donn Nelson	DAL	2002-07-01	-1307.8	-1306.4
+blended	Dennis Lindsey	UTA	2012-08-07	2255.3	2254.0
+blended	Scott Layden	UTA	1989-04-22	590.8	589.5
+blended	John Lucas	PHI	1994-04-24	-1803.2	-1804.5
+blended	Jim Lynam	PHI	1992-04-18	-2109.4	-2110.7
+blended	Don Nelson	DAL	1997-02-05	5418.5	5419.7
+blended	Bob Bass	SAS	1979-07-01	-190.3	-191.3
+blended	Jack McCloskey	DET	1979-12-09	-110.6	-111.6
+blended	Rafael Stone	HOU	2020-10-15	-74.0	-75.0
+blended	Bob Whitsitt	POR	1994-04-24	-975.5	-976.5
+blended	Troy Weaver	DET	2020-06-18	2455.9	2455.0
+blended	Danny Ferry	ATL	2012-06-25	-144.4	-143.5
+blended	Doug Collins	DET	1995-04-23	296.0	295.1
+blended	Bob Whitsitt	OKC	1986-04-12	9153.0	9153.9
+blended	Trajan Langdon	DET	2024-05-31	3625.4	3624.6
+blended	Sean Marks	BRK	2016-02-18	202.6	203.4
+blended	Jon Horst	MIL	2017-06-16	2740.4	2739.7
+blended	Kevin O'Connor	UTA	1999-05-04	-2827.7	-2828.3
+blended	Jeff Weltman	ORL	2017-05-23	-2741.2	-2741.8
+blended	Kevin Pritchard	IND	2017-05-01	-500.5	-501.1
+blended	Wayne Embry	CLE	1986-06-01	-1803.0	-1803.6
+blended	Kiki Vandeweghe	DEN	2001-08-09	2241.0	2240.4
+blended	Mark Warkentien	DEN	2006-09-07	-586.2	-586.8
+blended	Bucky Buckwalter	POR	1986-01-02	-2162.4	-2162.9
+blended	Dave Checketts	UTA	1987-04-17	-603.5	-603.0
+blended	Bryan Colangelo	PHI	2016-04-09	-1873.9	-1874.4
+blended	Tim Connelly	DEN	2013-06-17	4387.0	4386.5
+blended	Joe Cronin	POR	2021-12-03	-417.8	-418.3
+blended	Vinny Del Negro	LAC	2012-06-05	627.2	627.7
+blended	Mike Dunleavy	MIL	1992-04-18	-440.7	-441.2
+blended	Mike Dunleavy	LAC	2008-10-07	910.0	910.5
+blended	Jonathan Wallace	DEN	2025-06-23	77.4	77.9
+blended	Gar Forman	CHI	2009-05-21	-145.8	-146.3
+blended	Lawrence Frank	LAC	2017-08-04	-1255.0	-1255.5
+blended	Magic Johnson	LAL	2017-02-21	1643.1	1643.6
+blended	Jason Levien	MEM	2012-11-03	-617.1	-617.6
+blended	Daryl Morey	PHI	2020-11-02	1028.5	1029.0
+blended	Neil Olshey	LAC	2010-03-09	904.8	905.3
+blended	Neil Olshey	POR	2012-06-01	-1543.6	-1544.1
+blended	Rob Pelinka	LAL	2019-04-11	2810.7	2811.2
+blended	Geoff Petrie	POR	1992-04-18	-918.2	-918.7
+blended	Geoff Petrie	SAC	1994-04-24	-1468.6	-1469.1
+blended	Kevin Pritchard	POR	2007-03-29	1369.9	1369.4
+blended	Gersson Rosas	MIN	2019-05-03	879.4	878.9
+blended	Leon Rose	NYK	2020-03-01	800.5	800.0
+blended	Rick Sund	DET	1998-02-01	-1024.6	-1025.1
+blended	Rick Sund	OKC	2001-06-01	-3447.4	-3447.9
+blended	Ben Tenzer	DEN	2025-06-23	77.4	77.9
+blended	Bob Weinhauer	MIL	1997-04-20	-1018.1	-1018.6
+blended	Red Auerbach	BOS	1979-07-01	8736.3	8736.7
+blended	Sam Presti	OKC	2007-06-07	16802.1	16802.5
+blended	Bryan Colangelo	PHO	1994-02-22	4499.3	4498.9
+blended	Koby Altman	CLE	2017-07-24	-699.2	-698.8
+blended	Al Bianchi	NYK	1987-04-18	-671.2	-670.8
+blended	David Griffin	NOP	2019-04-17	-1029.0	-1028.6
+blended	Billy King	BRK	2010-07-14	-2123.1	-2122.7
+blended	John Paxson	CHI	2003-04-14	1416.2	1415.8
+blended	Scott Perry	SAC	2025-04-21	-2831.3	-2830.9
+blended	Rick Sund	ATL	2008-05-28	-1534.4	-1534.0
+blended	Bobby Webster	TOR	2025-08-18	1184.1	1184.5
+blended	Tim Connelly	MIN	2022-05-23	33.6	33.2
+blended	Joe Dumars	DET	2000-04-19	-850.0	-850.4
+blended	Stan Kasten	ATL	1979-11-18	-763.1	-762.7
+blended	Onsi Saleh	ATL	2025-04-21	-675.5	-675.1
+blended	Bill Sharman	LAL	1979-07-01	6252.7	6253.0
+blended	Norm Sonju	DAL	1980-05-01	-2504.4	-2504.1
+blended	Jerry Colangelo	PHO	1979-07-01	4466.9	4466.6
+blended	John Hammond	MIL	2008-04-11	4953.6	4953.4
+blended	Brad Stevens	BOS	2021-06-02	8635.4	8635.6
+blended	Brian Wright	SAS	2019-07-23	6154.6	6154.4
+blended	Bob Ferry	WAS	1979-07-01	-3584.1	-3584.3
+blended	M.L. Carr	BOS	1994-04-24	-897.8	-897.6
+blended	Ray Patterson	HOU	1979-07-01	-574.7	-574.9
+blended	Ernie Grunfeld	WAS	2003-06-30	-5031.3	-5031.5
+blended	Stu Inman	POR	1981-03-29	4355.8	4356.0
+blended	Don Nelson	GSW	1987-12-31	-2428.9	-2429.1
+blended	Elgin Baylor	LAC	1986-04-13	-10252.0	-10251.9
+blended	Rod Higgins	CHO	2007-05-31	-2264.7	-2264.8
+blended	Doc Rivers	LAC	2013-06-25	-2499.2	-2499.3
+blended	Dave Twardzik	GSW	1995-04-23	-2234.7	-2234.8
+blended	Don Delaney	CLE	1980-06-04	-1397.6	-1397.7
+blended	Vlade Divac	SAC	2015-03-03	-1754.1	-1754.2
+blended	Stu Jackson	MEM	1995-05-01	-1388.6	-1388.7
+blended	Jim Paxson	CLE	1999-05-05	1491.6	1491.7
+blended	Paul Phipps	LAC	1982-04-15	-1098.1	-1098.2
+blended	Willis Reed	BRK	1990-04-22	-1519.6	-1519.7
+blended	Chris Wallace	BOS	2001-01-07	-1475.8	-1475.9
+blended	Harry Weltman	BRK	1987-03-05	-1841.1	-1841.2
+blended	Larry Bird	IND	2003-07-11	-1020.4	-1020.5
+blended	Brett Brown	PHI	2018-06-08	445.4	445.5
+blended	Mike Dunleavy	GSW	2023-06-16	538.9	538.8
+blended	Bob MacKinnon	BRK	1981-03-18	484.5	484.4
+blended	Steve Mills	NYK	2013-09-26	-809.1	-809.2
+blended	Ted Podleski	LAC	1981-01-28	-654.8	-654.9
+blended	Carl Scheer	DEN	1979-07-01	-631.8	-631.9
+blended	Donnie Walsh	NYK	2008-04-02	-709.5	-709.6
+blended	Bob Weinhauer	HOU	1994-04-29	-911.0	-911.1
+blended	Artūras Karnišovas	CHI	2020-04-13	-107.1	-107.2
+blended	Billy Knight	ATL	2003-03-30	-132.8	-132.9
+blended	Jack McMahon	GSW	1986-04-12	-188.1	-188.2
+blended	John Begzos	SAC	1979-07-01	-367.8	-367.9
+blended	Chris Wallace	MEM	2007-06-18	-292.8	-292.9
+blended	Al Attles	GSW	1979-07-01	-2746.4	-2746.5
+blended	Joe Axelson	SAC	1982-04-18	-2780.9	-2781.0
+blended	Pete Babcock	DEN	1987-04-18	-1819.4	-1819.5
+blended	Bernie Bickerstaff	DEN	1990-04-22	-2691.8	-2691.9
+blended	Jeff Bower	NOP	2005-04-20	-2653.5	-2653.6
+blended	Mike Budenholzer	ATL	2014-04-16	-2045.0	-2045.1
+blended	Rich Cho	CHO	2011-06-14	-2820.4	-2820.5
+blended	Carroll Dawson	HOU	1996-04-21	-2678.0	-2678.1
+blended	Dell Demps	NOP	2010-07-21	-1642.5	-1642.6
+blended	Eddie Donovan	NYK	1979-07-01	-3226.4	-3226.5
+blended	Joe Dumars	NOP	2025-04-16	-2436.0	-2436.1
+blended	John Gabriel	ORL	1996-04-21	-3187.3	-3187.4
+blended	Ernie Grunfeld	MIL	1999-05-05	-2217.6	-2217.7
+blended	Glen Grunwald	TOR	1997-11-19	-2183.6	-2183.7
+blended	Del Harris	MIL	1987-04-18	-2743.4	-2743.5
+blended	Larry Harris	MIL	2003-06-29	-2054.5	-2054.6
+blended	Rob Hennigan	ORL	2012-06-21	-2058.9	-2059.0
+blended	Phil Jackson	NYK	2014-03-18	-1810.2	-1810.3
+blended	Billy King	PHI	1998-05-19	-1729.5	-1729.6
+blended	Mitch Kupchak	CHO	2018-04-08	-1039.0	-1039.1
+blended	Kevin McHale	MIN	1995-04-23	-2209.6	-2209.7
+blended	Chris Mullin	GSW	2004-04-22	-1698.5	-1698.6
+blended	John Nash	WAS	1990-04-22	-1844.0	-1844.1
+blended	Robert Salyers	IND	1981-03-29	-1983.7	-1983.8
+blended	Lewis Schaffel	BRK	1983-04-17	-2411.0	-2411.1
+blended	Carl Scheer	LAC	1984-04-14	-611.7	-611.8
+blended	Travis Schlenk	ATL	2017-05-25	1862.1	1862.0
+blended	Garry St. Jean	GSW	1997-04-19	-1947.5	-1947.6
+blended	Isiah Thomas	TOR	1995-05-01	1553.8	1553.7
+blended	Rod Thorn	CHI	1979-07-01	2615.3	2615.4
+blended	Masai Ujiri	DEN	2010-08-27	-1439.9	-1440.0
+blended	Masai Ujiri	DAL	2026-05-04	-1450.0	-1450.1
+blended	Zollie Volchok	OKC	1979-07-01	-611.7	-611.8
+blended	Jan Volk	BOS	1984-07-11	-3298.4	-3298.5
+blended	Wally Walker	OKC	1994-04-24	-3142.8	-3142.9
+blended	Chris Wallace	MEM	2014-07-29	-1905.5	-1905.6
+blended	John Weisbrod	ORL	2004-03-12	3059.4	3059.5
+blended	Pat Williams	ORL	1989-05-01	3298.3	3298.4
+blended	Michael Winger	WAS	2023-05-24	-2299.1	-2299.2
+blended	Don Nelson	MIL	1979-07-01	4519.8	4519.9
+blended at the time	Larry Brown	PHI	1997-04-19	361.6	198.4
+blended at the time	Scott Layden	NYK	1999-05-05	-341.2	-502.2
+blended at the time	Ernie Grunfeld	NYK	1991-04-20	929.4	1065.6
+blended at the time	Jerry West	LAL	1982-04-18	17545.4	17657.2
+blended at the time	Wes Unseld	WAS	1996-04-21	-1256.1	-1202.4
+blended at the time	R.C. Buford	SAS	2002-07-01	6277.1	6239.7
+blended at the time	Dave Checketts	NYK	1999-04-20	249.3	283.7
+blended at the time	Rick Pitino	BOS	1997-04-20	794.5	763.5
+blended at the time	Isiah Thomas	NYK	2003-12-22	-1683.0	-1713.0
+blended at the time	Michael Jordan	WAS	2000-01-18	-871.3	-898.1
+blended at the time	Pat Riley	MIA	1995-09-01	5524.5	5549.8
+blended at the time	Kevin O'Connor	UTA	1999-05-04	1393.2	1400.6
+blended at the time	Wayne Embry	CLE	1986-06-01	5199.6	5193.1
+blended at the time	Jim Paxson	CLE	1999-05-05	-1072.6	-1066.1
+blended at the time	Mitch Kupchak	LAL	2000-04-19	-1109.5	-1103.3
+blended at the time	Donnie Walsh	IND	1986-04-21	3681.6	3675.9
+blended at the time	Bob Myers	GSW	2012-04-24	10921.3	10926.6
+blended at the time	Billy King	PHI	1998-05-19	-1837.4	-1832.4
+blended at the time	Rick Sund	OKC	2001-06-01	-875.0	-870.0
+blended at the time	Wally Walker	OKC	1994-04-24	3150.9	3155.9
+blended at the time	Scott Layden	UTA	1989-04-22	6828.8	6824.0
+blended at the time	Rick Sund	DET	1998-02-01	677.1	672.3
+blended at the time	Isiah Thomas	TOR	1995-05-01	3505.2	3500.6
+blended at the time	Chris Wallace	BOS	2001-01-07	-1494.5	-1489.9
+blended at the time	Glen Grunwald	TOR	1997-11-19	-4137.9	-4133.3
+blended at the time	Masai Ujiri	TOR	2013-05-31	2729.8	2726.0
+blended at the time	Ernie Grunfeld	MIL	1999-05-05	-814.9	-811.2
+blended at the time	Rod Thorn	BRK	2000-06-02	434.5	437.8
+blended at the time	Jerry Krause	CHI	1985-03-25	11926.3	11923.1
+blended at the time	Steve Kerr	PHO	2007-06-01	-2903.9	-2906.9
+blended at the time	Kiki Vandeweghe	DEN	2001-08-09	1034.1	1036.9
+blended at the time	Bob Whitsitt	POR	1994-04-24	3047.3	3044.5
+blended at the time	Pete Babcock	ATL	1990-02-14	-1721.0	-1718.3
+blended at the time	Daryl Morey	HOU	2007-05-10	2139.8	2142.2
+blended at the time	Donn Nelson	DAL	2002-07-01	871.3	873.6
+blended at the time	Garry St. Jean	GSW	1997-04-19	-4152.9	-4150.7
+blended at the time	Gregg Popovich	SAS	1994-05-31	12872.6	12870.6
+blended at the time	Mike Budenholzer	ATL	2014-04-16	-2953.1	-2951.2
+blended at the time	Zach Kleiman	MEM	2019-04-11	-514.2	-516.1
+blended at the time	John Calipari	BRK	1996-04-20	1148.1	1146.2
+blended at the time	Wes Unseld	WAS	2001-04-18	-626.7	-624.9
+blended at the time	Dennis Lindsey	UTA	2012-08-07	-1526.5	-1528.3
+blended at the time	Don Nelson	DAL	1997-02-05	4147.2	4145.5
+blended at the time	Bryan Colangelo	PHO	1994-02-22	1635.8	1634.3
+blended at the time	Danny Ferry	CLE	2005-06-27	5670.2	5668.7
+blended at the time	Doc Rivers	LAC	2013-06-25	-1414.0	-1412.6
+blended at the time	Gary Sacks	LAC	2012-04-25	252.6	251.2
+blended at the time	Elton Brand	PHI	2018-09-20	-2618.0	-2616.7
+blended at the time	David Griffin	NOP	2019-04-17	-5272.1	-5270.8
+blended at the time	Bob Bass	NOP	1995-04-23	-1413.6	-1412.4
+blended at the time	Red Auerbach	BOS	1979-07-01	12318.8	12319.9
+blended at the time	Allan Bristow	DEN	1997-02-06	1142.0	1141.0
+blended at the time	Sam Hinkie	PHI	2013-05-14	1864.4	1863.4
+blended at the time	Kevin McHale	MIN	1995-04-23	1818.4	1817.4
+blended at the time	Rafael Stone	HOU	2020-10-15	-74.0	-75.0
+blended at the time	Rick Sund	ATL	2008-05-28	-3955.0	-3954.1
+blended at the time	Masai Ujiri	DEN	2010-08-27	1584.4	1583.5
+blended at the time	Jerry West	MEM	2002-04-17	-1420.7	-1419.8
+blended at the time	Al Attles	GSW	1997-04-20	-43.6	-44.5
+blended at the time	Daryl Morey	PHI	2020-11-02	-625.3	-624.4
+blended at the time	Rod Thorn	BRK	2007-12-05	755.5	756.4
+blended at the time	John Nash	BRK	1999-03-15	-1111.1	-1110.2
+blended at the time	Trajan Langdon	DET	2024-05-31	3625.4	3624.6
+blended at the time	Kiki Vandeweghe	BRK	2008-05-08	-3506.5	-3505.7
+blended at the time	Sean Marks	BRK	2016-02-18	202.6	203.4
+blended at the time	Bob Whitsitt	OKC	1986-04-12	10060.4	10061.1
+blended at the time	Mike D'Antoni	PHO	2006-03-10	3684.0	3683.3
+blended at the time	Joe Dumars	DET	2000-04-19	4061.5	4062.2
+blended at the time	Sachin Gupta	MIN	2021-05-16	-4356.9	-4357.5
+blended at the time	Jeff Weltman	ORL	2017-05-23	-2741.2	-2741.8
+blended at the time	Pat Williams	PHI	1979-07-01	8880.4	8881.0
+blended at the time	Tim Connelly	DEN	2013-06-17	-1222.6	-1223.2
+blended at the time	Vlade Divac	SAC	2015-03-03	-1282.6	-1283.2
+blended at the time	Kevin Pritchard	IND	2017-05-01	-500.5	-501.1
+blended at the time	Doug Collins	DET	1995-04-23	-237.0	-237.6
+blended at the time	Neil Olshey	POR	2012-06-01	406.2	405.6
+blended at the time	Stu Jackson	MEM	1995-05-01	-570.7	-571.3
+blended at the time	Billy Knight	MEM	2000-04-19	-2870.5	-2871.1
+blended at the time	Sam Presti	OKC	2007-06-07	16802.0	16802.6
+blended at the time	Jeff Bower	NOP	2005-04-20	933.6	933.1
+blended at the time	Jerry Colangelo	PHO	1979-07-01	10203.3	10203.8
+blended at the time	Joe Cronin	POR	2021-12-03	-417.8	-418.3
+blended at the time	Carroll Dawson	HOU	1996-04-21	-165.5	-166.0
+blended at the time	Vinny Del Negro	LAC	2012-06-05	-51.3	-50.8
+blended at the time	Jonathan Wallace	DEN	2025-06-23	77.4	77.9
+blended at the time	Lawrence Frank	LAC	2017-08-04	-1255.0	-1255.5
+blended at the time	Jon Horst	MIL	2017-06-16	2740.3	2739.8
+blended at the time	Billy Knight	ATL	2003-03-30	-296.9	-297.4
+blended at the time	Ryan McDonough	PHO	2013-05-07	-2208.9	-2209.4
+blended at the time	Steve Mills	NYK	2013-09-26	-761.3	-760.8
+blended at the time	Steve Mills	NYK	2017-06-28	-150.5	-151.0
+blended at the time	Rob Pelinka	LAL	2019-04-11	2810.7	2811.2
+blended at the time	Leon Rose	NYK	2020-03-01	800.5	800.0
+blended at the time	Bill Sharman	LAL	1979-07-01	5371.5	5372.0
+blended at the time	Ed Stefanski	PHI	2007-12-04	-722.0	-722.5
+blended at the time	Ben Tenzer	DEN	2025-06-23	77.4	77.9
+blended at the time	Dick Versace	MEM	2002-04-20	43.8	43.3
+blended at the time	Chris Wallace	MEM	2007-06-18	594.3	593.8
+blended at the time	John Weisbrod	ORL	2004-03-12	-1161.3	-1160.8
+blended at the time	Elgin Baylor	LAC	1986-04-13	-7856.2	-7856.6
+blended at the time	Don Nelson	MIL	1979-07-01	7742.2	7742.6
+blended at the time	Jan Volk	BOS	1984-07-11	6621.7	6622.1
+blended at the time	Danny Ainge	UTA	2021-12-12	-2099.0	-2098.6
+blended at the time	Koby Altman	CLE	2017-07-24	-699.2	-698.8
+blended at the time	Larry Bird	IND	2003-07-11	-2059.9	-2059.5
+blended at the time	Allan Bristow	NOP	2004-04-14	-1443.5	-1443.1
+blended at the time	Dell Demps	NOP	2010-07-21	-2479.5	-2479.1
+blended at the time	Gar Forman	CHI	2009-05-21	1269.2	1268.8
+blended at the time	Rob Hennigan	ORL	2012-06-21	-3252.4	-3252.0
+blended at the time	David Kahn	MIN	2009-05-22	-3220.5	-3220.1
+blended at the time	Artūras Karnišovas	CHI	2020-04-13	-1263.9	-1263.5
+blended at the time	Neil Olshey	LAC	2010-03-09	1684.7	1684.3
+blended at the time	Scott Perry	SAC	2025-04-21	-2831.3	-2830.9
+blended at the time	Geoff Petrie	SAC	1994-04-24	619.2	618.8
+blended at the time	Larry Riley	GSW	2009-05-11	-1209.7	-1209.3
+blended at the time	Tommy Sheppard	WAS	2019-04-02	-2956.8	-2956.4
+blended at the time	Jim Stack	MIN	2008-12-07	-3237.1	-3236.7
+blended at the time	Tom Thibodeau	MIN	2016-04-20	1349.7	1349.3
+blended at the time	Chris Wallace	MEM	2014-07-29	-1431.0	-1430.6
+blended at the time	Troy Weaver	DET	2020-06-18	-3778.0	-3777.6
+blended at the time	Bobby Webster	TOR	2025-08-18	1184.1	1184.5
+blended at the time	Glen Grunwald	NYK	2011-06-04	-337.3	-336.9
+blended at the time	Bryan Colangelo	PHI	2016-04-09	105.9	105.5
+blended at the time	Tim Connelly	MIN	2022-05-23	33.6	33.2
+blended at the time	Wayne Embry	TOR	2006-01-26	-753.6	-753.2
+blended at the time	Onsi Saleh	ATL	2025-04-21	-675.5	-675.1
+blended at the time	Brett Brown	PHI	2018-06-08	1230.8	1230.4
+blended at the time	David Griffin	CLE	2014-02-06	1375.8	1375.4
+blended at the time	Milt Newton	MIN	2015-10-29	1879.7	1880.1
+blended at the time	Steve Patterson	POR	2006-05-30	-1666.6	-1666.2
+blended at the time	John Paxson	CHI	2003-04-14	-1382.9	-1383.3
+blended at the time	Mark Warkentien	DEN	2006-09-07	-1889.6	-1889.2
+blended at the time	Ernie Grunfeld	WAS	2003-06-30	-7087.1	-7087.5
+blended at the time	Jason Levien	MEM	2012-11-03	-2594.2	-2593.8
+blended at the time	Brad Stevens	BOS	2021-06-02	8635.4	8635.7
+blended at the time	Danny Ainge	BOS	2003-05-09	1688.9	1688.6
+blended at the time	Larry Harris	MIL	2003-06-29	-2000.9	-2000.6
+blended at the time	Billy King	BRK	2010-07-14	-4244.6	-4244.3
+blended at the time	John Nash	POR	2003-07-16	-2814.0	-2813.7
+blended at the time	Pat Williams	ORL	1989-05-01	5801.8	5802.1
+blended at the time	Rich Cho	CHO	2011-06-14	-2327.1	-2326.8
+blended at the time	Rod Higgins	CHO	2007-05-31	-4373.4	-4373.1
+blended at the time	Brian Wright	SAS	2019-07-23	6154.6	6154.4
+blended at the time	Bob Ferry	WAS	1979-07-01	-2308.1	-2308.3
+blended at the time	John Gabriel	ORL	1996-04-21	-2882.2	-2882.4
+blended at the time	Jack McCloskey	MIN	1992-04-19	-2813.7	-2813.9
+blended at the time	Don Nelson	GSW	1987-12-31	1630.4	1630.2
+blended at the time	Ray Patterson	HOU	1979-07-01	-2013.8	-2014.0
+blended at the time	Bob Bass	SAS	1979-07-01	7.7	7.5
+blended at the time	Joe Axelson	SAC	1982-04-18	-3338.9	-3339.1
+blended at the time	Bernie Bickerstaff	DEN	1990-04-22	-4035.8	-4036.0
+blended at the time	Vince Boryla	DEN	1984-04-15	-2195.4	-2195.6
+blended at the time	Bucky Buckwalter	POR	1986-01-02	3151.0	3151.2
+blended at the time	Landry Fields	ATL	2022-12-20	-2807.4	-2807.6
+blended at the time	Chris Grant	CLE	2010-06-04	-4949.7	-4949.5
+blended at the time	Willis Reed	BRK	1990-04-22	-1723.9	-1724.1
+blended at the time	Otis Smith	ORL	2005-05-23	3152.5	3152.7
+blended at the time	Norm Sonju	DAL	1980-05-01	-2178.9	-2179.1
+blended at the time	Kevin Pritchard	POR	2007-03-29	4315.5	4315.6
+blended at the time	Travis Schlenk	ATL	2017-05-25	4579.4	4579.5
+blended at the time	Stan Van Gundy	DET	2014-05-14	-2601.2	-2601.3
+blended at the time	M.L. Carr	BOS	1994-04-24	-1451.8	-1451.9
+blended at the time	Danny Ferry	NOP	2019-02-15	-1977.1	-1977.2
+blended at the time	Brad Greenberg	PHI	1996-04-21	-1246.6	-1246.7
+blended at the time	Mitch Kupchak	CHO	2018-04-08	-1171.6	-1171.7
+blended at the time	Frank Layden	UTA	1979-07-01	-1925.8	-1925.9
+blended at the time	Jim Lynam	PHI	1992-04-18	-1959.1	-1959.2
+blended at the time	Gersson Rosas	MIN	2019-05-03	-1530.1	-1530.2
+blended at the time	Frank Zaccanelli	DAL	1996-04-21	-1145.3	-1145.4
+blended at the time	Jeffrey Cohen	SAC	1981-01-22	-504.5	-504.6
+blended at the time	Mike Dunleavy	GSW	2023-06-16	538.9	538.8
+blended at the time	John Hammond	MIL	2008-04-11	632.6	632.5
+blended at the time	Stan Kasten	ATL	1979-11-18	-611.5	-611.6
+blended at the time	Chris Mullin	GSW	2004-04-22	740.6	740.5
+blended at the time	John Nash	PHI	1986-04-13	-805.1	-805.2
+blended at the time	Lewis Schaffel	ATL	1979-07-01	895.9	896.0
+blended at the time	Gene Shue	PHI	1990-04-22	-934.5	-934.6
+blended at the time	Dave Twardzik	NOP	1991-04-20	255.3	255.2
+blended at the time	James Jones	PHO	2018-10-08	-25.1	-25.0
+blended at the time	Dick Vertlieb	IND	1980-03-30	0.7	0.6
+blended at the time	Dave DeBusschere	NYK	1982-04-18	165.4	165.3
+blended at the time	Del Harris	MIL	1987-04-18	-224.1	-224.2
+blended at the time	Nico Harrison	DAL	2021-06-28	-225.9	-226.0
+blended at the time	Austin Ainge	UTA	2025-06-02	-315.8	-315.9
+blended at the time	Monte McNair	SAC	2020-09-17	-483.6	-483.7
+blended at the time	Paul Phipps	LAC	1982-04-15	-280.8	-280.9
+blended at the time	Al Attles	GSW	1979-07-01	-3324.5	-3324.6
+blended at the time	Al Bianchi	NYK	1987-04-18	1276.3	1276.2
+blended at the time	Larry Bird	IND	2013-06-27	-1531.9	-1532.0
+blended at the time	Jim Brewer	MIN	1990-11-30	-1342.5	-1342.6
+blended at the time	Chad Buchanan	POR	2011-05-23	-2524.8	-2524.9
+blended at the time	Rich Cho	POR	2010-07-19	-2688.3	-2688.4
+blended at the time	Bryan Colangelo	TOR	2006-02-28	-2358.9	-2359.0
+blended at the time	Tony DiLeo	PHI	2012-09-21	-3303.8	-3303.9
+blended at the time	Joe Dumars	NOP	2025-04-16	-2436.0	-2436.1
+blended at the time	Mike Dunleavy	MIL	1992-04-18	-3036.8	-3036.9
+blended at the time	Lon Babby	PHO	2010-07-20	-2060.4	-2060.5
+blended at the time	Scott Layden	MIN	2019-01-07	-4024.0	-4024.1
+blended at the time	John Lucas	PHI	1994-04-24	-1758.5	-1758.6
+blended at the time	Billy McKinney	MIN	1989-05-01	2162.1	2162.2
+blended at the time	Jerry Reynolds	SAC	1989-12-18	-2622.8	-2622.9
+blended at the time	Robert Salyers	IND	1981-03-29	-3109.8	-3109.9
+blended at the time	Lewis Schaffel	BRK	1983-04-17	-2276.6	-2276.7
+blended at the time	Lewis Schaffel	MIA	1988-05-01	-806.2	-806.3
+blended at the time	Carl Scheer	DEN	1979-07-01	1054.6	1054.5
+blended at the time	Ed Stefanski	BRK	2004-06-28	-1689.2	-1689.3
+blended at the time	Gordon Stirling	NYK	1986-01-03	-1959.0	-1959.1
+blended at the time	Rod Thorn	CHI	1979-07-01	-1395.2	-1395.3
+blended at the time	Masai Ujiri	DAL	2026-05-04	-1450.0	-1450.1
+blended at the time	Harry Weltman	CLE	1982-04-18	-1724.2	-1724.3
+blended at the time	Michael Winger	WAS	2023-05-24	-2299.1	-2299.2
+holding, turned out	Lewis Schaffel	MIA	1988-05-01	349.1	425.1
+holding, turned out	Dave Gavitt	BOS	1990-04-22	132.8	190.8
+holding, turned out	Dave Twardzik	NOP	1991-04-20	201.0	239.4
+holding, turned out	Elgin Baylor	LAC	1986-04-13	1379.8	1345.8
+holding, turned out	Jim Lynam	PHI	1992-04-18	25.4	51.4
+holding, turned out	Bryan Colangelo	PHO	1994-02-22	754.1	733.1
+holding, turned out	Donnie Walsh	IND	1986-04-21	798.0	778.4
+holding, turned out	John Paxson	CHI	2003-04-14	1001.0	981.6
+holding, turned out	Jerry Krause	CHI	1985-03-25	731.8	714.5
+holding, turned out	Jerry West	LAL	1982-04-18	656.6	640.0
+holding, turned out	Jim Paxson	CLE	1999-05-05	542.7	528.0
+holding, turned out	Carroll Dawson	HOU	1996-04-21	564.3	549.8
+holding, turned out	Danny Ainge	BOS	2003-05-09	1035.0	1021.2
+holding, turned out	Bob Whitsitt	POR	1994-04-24	454.6	441.4
+holding, turned out	Jerry West	MEM	2002-04-17	455.7	443.6
+holding, turned out	Pete Babcock	ATL	1990-02-14	526.4	514.4
+holding, turned out	Rick Sund	OKC	2001-06-01	488.6	476.8
+holding, turned out	Mitch Kupchak	LAL	2000-04-19	676.5	664.9
+holding, turned out	Wayne Embry	CLE	1986-06-01	498.3	487.1
+holding, turned out	Scott Layden	UTA	1989-04-22	366.5	377.7
+holding, turned out	Kevin McHale	MIN	1995-04-23	603.6	592.5
+holding, turned out	Sam Presti	OKC	2007-06-07	1169.1	1158.0
+holding, turned out	Geoff Petrie	SAC	1994-04-24	904.9	915.6
+holding, turned out	Bernie Bickerstaff	DEN	1990-04-22	595.9	585.4
+holding, turned out	Bob Bass	NOP	1995-04-23	388.1	377.7
+holding, turned out	John Lucas	PHI	1994-04-24	116.0	126.3
+holding, turned out	John Nash	WAS	1990-04-22	543.0	533.0
+holding, turned out	Mike Dunleavy	MIL	1992-04-18	316.7	306.9
+holding, turned out	Kevin O'Connor	UTA	1999-05-04	597.1	587.6
+holding, turned out	Pat Riley	MIA	1995-09-01	651.1	641.6
+holding, turned out	Garry St. Jean	GSW	1997-04-19	423.6	414.1
+holding, turned out	Don Nelson	DAL	1997-02-05	380.6	371.2
+holding, turned out	Ernie Grunfeld	MIL	1999-05-05	320.0	310.6
+holding, turned out	Ernie Grunfeld	WAS	2003-06-30	682.0	672.6
+holding, turned out	Billy King	PHI	1998-05-19	435.6	426.5
+holding, turned out	John Gabriel	ORL	1996-04-21	364.1	355.1
+holding, turned out	Dan Issel	DEN	1998-03-24	307.3	298.3
+holding, turned out	Gregg Popovich	SAS	1994-05-31	481.9	473.2
+holding, turned out	Willis Reed	BRK	1990-04-22	478.3	469.6
+holding, turned out	Rick Pitino	BOS	1997-04-20	271.0	262.4
+holding, turned out	Billy Knight	ATL	2003-03-30	410.1	401.9
+holding, turned out	Kiki Vandeweghe	DEN	2001-08-09	313.5	305.4
+holding, turned out	Pat Williams	ORL	1989-05-01	377.1	369.1
+holding, turned out	Norm Sonju	DAL	1980-05-01	397.8	390.0
+holding, turned out	Chris Mullin	GSW	2004-04-22	395.4	388.2
+holding, turned out	Joe Dumars	DET	2000-04-19	468.9	461.8
+holding, turned out	Don Nelson	GSW	1987-12-31	351.7	344.6
+holding, turned out	Wally Walker	OKC	1994-04-24	234.1	227.1
+holding, turned out	Kevin Pritchard	POR	2007-03-29	376.3	370.2
+holding, turned out	Ernie Grunfeld	NYK	1991-04-20	205.2	199.1
+holding, turned out	Donn Nelson	DAL	2002-07-01	485.5	479.6
+holding, turned out	Daryl Morey	HOU	2007-05-10	510.5	504.7
+holding, turned out	Jerry Reynolds	SAC	1989-12-18	337.4	331.6
+holding, turned out	Jeff Weltman	ORL	2017-05-23	651.2	645.5
+holding, turned out	Doug Collins	DET	1995-04-23	176.2	170.5
+holding, turned out	Isiah Thomas	NYK	2003-12-22	292.2	286.5
+holding, turned out	John Hammond	MIL	2008-04-11	485.3	479.8
+holding, turned out	Dennis Lindsey	UTA	2012-08-07	533.7	528.4
+holding, turned out	Larry Bird	IND	2003-07-11	321.2	315.9
+holding, turned out	Zach Kleiman	MEM	2019-04-11	557.4	552.1
+holding, turned out	Billy Knight	MEM	2000-04-19	160.6	155.4
+holding, turned out	Larry Harris	MIL	2003-06-29	243.6	238.6
+holding, turned out	Stu Jackson	MEM	1995-05-01	197.0	192.0
+holding, turned out	Rod Thorn	BRK	2000-06-02	217.4	212.4
+holding, turned out	Bryan Colangelo	TOR	2006-02-28	321.3	316.7
+holding, turned out	Glen Grunwald	TOR	1997-11-19	225.2	220.6
+holding, turned out	Chris Wallace	MEM	2007-06-18	322.4	317.8
+holding, turned out	Bernie Bickerstaff	CHO	2004-05-01	231.4	226.9
+holding, turned out	Mark Warkentien	DEN	2006-09-07	277.6	273.1
+holding, turned out	Masai Ujiri	TOR	2013-05-31	510.6	506.2
+holding, turned out	Bob Whitsitt	OKC	1986-04-12	247.3	243.0
+holding, turned out	R.C. Buford	SAS	2002-07-01	280.9	276.9
+holding, turned out	M.L. Carr	BOS	1994-04-24	122.2	118.5
+holding, turned out	Tim Connelly	DEN	2013-06-17	480.4	476.7
+holding, turned out	Jack McCloskey	MIN	1992-04-19	162.5	158.8
+holding, turned out	Brian Wright	SAS	2019-07-23	462.2	458.5
+holding, turned out	Jerry Colangelo	PHO	1979-07-01	224.3	220.7
+holding, turned out	Dell Demps	NOP	2010-07-21	367.0	363.4
+holding, turned out	David Griffin	NOP	2019-04-17	447.2	443.6
+holding, turned out	Rick Sund	ATL	2008-05-28	240.6	237.2
+holding, turned out	Neil Olshey	POR	2012-06-01	324.2	320.9
+holding, turned out	Isiah Thomas	TOR	1995-05-01	109.0	105.7
+holding, turned out	Danny Ferry	CLE	2005-06-27	203.7	200.4
+holding, turned out	Chris Wallace	BOS	2001-01-07	141.6	138.4
+holding, turned out	Larry Riley	GSW	2009-05-11	220.7	217.6
+holding, turned out	Otis Smith	ORL	2005-05-23	251.5	248.4
+holding, turned out	Koby Altman	CLE	2017-07-24	313.4	310.3
+holding, turned out	Rafael Stone	HOU	2020-10-15	374.9	371.8
+holding, turned out	Dave Twardzik	GSW	1995-04-23	101.5	98.5
+holding, turned out	Bob Bass	SAS	1979-07-01	220.3	217.5
+holding, turned out	Kevin Pritchard	IND	2017-05-01	327.5	324.7
+holding, turned out	Wes Unseld	WAS	2001-04-18	145.1	142.3
+holding, turned out	Sean Marks	BRK	2016-02-18	377.9	375.1
+holding, turned out	Daryl Morey	PHI	2020-11-02	272.4	269.6
+holding, turned out	Billy McKinney	DET	1992-04-19	108.5	105.8
+holding, turned out	James Jones	PHO	2018-10-08	344.1	341.5
+holding, turned out	John Nash	POR	2003-07-16	157.3	154.7
+holding, turned out	Rod Higgins	CHO	2007-05-31	190.1	187.5
+holding, turned out	Monte McNair	SAC	2020-09-17	236.9	234.3
+holding, turned out	John Calipari	BRK	1996-04-20	90.6	88.1
+holding, turned out	Larry Brown	PHI	1997-04-19	81.7	79.3
+holding, turned out	Mitch Kupchak	CHO	2018-04-08	236.5	234.1
+holding, turned out	David Kahn	MIN	2009-05-22	228.2	225.8
+holding, turned out	Ed Stefanski	PHI	2007-12-04	156.2	153.8
+holding, turned out	Rod Thorn	PHI	2010-08-12	187.8	185.5
+holding, turned out	Jim Brewer	MIN	1990-11-30	185.2	182.9
+holding, turned out	Gar Forman	CHI	2009-05-21	240.5	238.3
+holding, turned out	Leon Rose	NYK	2020-03-01	247.7	245.6
+holding, turned out	Masai Ujiri	DEN	2010-08-27	201.4	199.3
+holding, turned out	Ed Gregory	GSW	1995-02-10	61.4	59.4
+holding, turned out	Rick Sund	DET	1998-02-01	70.0	68.0
+holding, turned out	Stan Van Gundy	DET	2014-05-14	238.1	236.1
+holding, turned out	Rob Hennigan	ORL	2012-06-21	260.1	258.2
+holding, turned out	Rob Babcock	TOR	2004-06-07	74.2	72.3
+holding, turned out	Tim Connelly	MIN	2022-05-23	198.4	196.5
+holding, turned out	Joe Cronin	POR	2021-12-03	174.1	172.2
+holding, turned out	Mike D'Antoni	PHO	2006-03-10	100.9	99.0
+holding, turned out	John Nash	BRK	1999-03-15	72.0	70.1
+holding, turned out	Bob Myers	GSW	2012-04-24	247.2	245.3
+holding, turned out	Travis Schlenk	ATL	2017-05-25	283.5	281.7
+holding, turned out	Donnie Walsh	NYK	2008-04-02	119.9	118.1
+holding, turned out	Michael Jordan	WAS	2000-01-18	73.5	71.7
+holding, turned out	Geoff Petrie	POR	1992-04-18	68.3	66.5
+holding, turned out	Rich Cho	CHO	2011-06-14	292.6	290.9
+holding, turned out	Steve Patterson	HOU	1989-04-22	138.4	136.7
+holding, turned out	Brad Greenberg	PHI	1996-04-21	56.5	54.8
+holding, turned out	Trajan Langdon	DET	2024-05-31	212.0	210.3
+holding, turned out	Artūras Karnišovas	CHI	2020-04-13	197.3	195.7
+holding, turned out	Bob Weinhauer	MIL	1997-04-20	60.0	58.4
+holding, turned out	Bryan Colangelo	PHI	2016-04-09	154.4	152.8
+holding, turned out	Chris Grant	CLE	2010-06-04	167.1	165.5
+holding, turned out	Wes Unseld	WAS	1996-04-21	81.8	80.2
+holding, turned out	Landry Fields	ATL	2022-12-20	145.6	144.1
+holding, turned out	Brad Stevens	BOS	2021-06-02	144.3	142.8
+holding, turned out	Gene Shue	PHI	1990-04-22	128.2	126.8
+holding, turned out	Billy King	BRK	2010-07-14	133.5	132.2
+holding, turned out	Ryan McDonough	PHO	2013-05-07	183.4	182.1
+holding, turned out	Glen Grunwald	NYK	2011-06-04	105.3	104.0
+holding, turned out	Lawrence Frank	LAC	2017-08-04	112.8	111.6
+holding, turned out	Kiki Vandeweghe	BRK	2008-05-08	89.8	88.6
+holding, turned out	Neil Olshey	LAC	2010-03-09	111.6	110.4
+holding, turned out	Troy Weaver	DET	2020-06-18	89.1	87.9
+holding, turned out	Pete D'Alessandro	SAC	2013-06-17	116.9	115.8
+holding, turned out	Dick Versace	MEM	2002-04-20	31.8	30.7
+holding, turned out	Bob Weinhauer	HOU	1994-04-29	48.1	47.0
+holding, turned out	Tommy Sheppard	WAS	2019-04-02	130.7	129.6
+holding, turned out	Allan Bristow	NOP	1990-04-22	95.0	94.0
+holding, turned out	Mike D'Antoni	DEN	1998-02-05	33.5	32.5
+holding, turned out	Sam Hinkie	PHI	2013-05-14	150.2	149.2
+holding, turned out	Steve Patterson	POR	2006-05-30	64.8	63.8
+holding, turned out	Chad Buchanan	POR	2011-05-23	89.2	88.3
+holding, turned out	Tony DiLeo	PHI	2012-09-21	76.9	76.0
+holding, turned out	Rob Pelinka	LAL	2019-04-11	92.0	91.1
+holding, turned out	Tom Thibodeau	MIN	2016-04-20	107.4	106.5
+holding, turned out	Bobby Webster	TOR	2025-08-18	84.0	83.1
+holding, turned out	Michael Winger	WAS	2023-05-24	147.1	146.2
+holding, turned out	Wayne Embry	TOR	2006-01-26	43.5	42.6
+holding, turned out	Steve Kerr	PHO	2007-06-01	57.4	56.5
+holding, turned out	Jeff Bower	NOP	2005-04-20	104.8	103.9
+holding, turned out	Jeff Peterson	CHO	2024-02-13	152.9	152.1
+holding, turned out	Onsi Saleh	ATL	2025-04-21	87.9	87.1
+holding, turned out	Dave Wohl	MIA	1995-02-09	21.7	20.9
+holding, turned out	Bucky Buckwalter	POR	1986-01-02	73.2	72.4
+holding, turned out	Jon Horst	MIL	2017-06-16	126.0	125.2
+holding, turned out	Magic Johnson	LAL	2017-02-21	113.1	112.3
+holding, turned out	Ed Stefanski	BRK	2004-06-28	44.9	44.1
+holding, turned out	Vlade Divac	SAC	2015-03-03	144.3	143.6
+holding, turned out	Gersson Rosas	MIN	2019-05-03	150.9	150.2
+holding, turned out	David Griffin	CLE	2014-02-06	127.4	126.7
+holding, turned out	Flip Saunders	MIN	2013-05-03	108.4	107.7
+holding, turned out	Rod Thorn	BRK	2007-12-05	34.8	34.1
+holding, turned out	Danny Ferry	ATL	2012-06-25	43.6	43.0
+holding, turned out	Sachin Gupta	MIN	2021-05-16	63.7	63.1
+holding, turned out	Steve Mills	NYK	2017-06-28	49.7	49.1
+holding, turned out	Jim Stack	MIN	2008-12-07	46.1	45.5
+holding, turned out	Mike Dunleavy	GSW	2023-06-16	143.5	142.9
+holding, turned out	Nico Harrison	DAL	2021-06-28	95.5	94.9
+holding, turned out	Danny Ainge	UTA	2021-12-12	82.2	81.7
+holding, turned out	Larry Bird	IND	2013-06-27	96.5	96.0
+holding, turned out	Calvin Booth	DEN	2022-05-23	62.7	62.2
+holding, turned out	Allan Bristow	NOP	2004-04-14	30.0	29.5
+holding, turned out	Rich Cho	POR	2010-07-19	52.1	51.6
+holding, turned out	Mike Dunleavy	LAC	2008-10-07	43.5	43.0
+holding, turned out	Jack McCloskey	DET	1979-12-09	58.9	58.4
+holding, turned out	Elton Brand	PHI	2018-09-20	104.7	104.3
+holding, turned out	Al Bianchi	NYK	1987-04-18	40.6	40.2
+holding, turned out	Lon Babby	PHO	2010-07-20	43.1	42.7
+holding, turned out	Del Harris	MIL	1987-04-18	45.8	45.4
+holding, turned out	Gary Sacks	LAC	2012-04-25	39.8	39.4
+holding, turned out	Dave Twardzik	ORL	2005-05-23	19.2	18.8
+holding, turned out	John Weisbrod	ORL	2004-03-12	16.5	16.1
+holding, turned out	Jack McCloskey	TOR	2004-04-01	9.8	9.5
+holding, turned out	Scott Perry	SAC	2025-04-21	18.6	18.3
+holding, turned out	Austin Ainge	UTA	2025-06-02	57.8	57.5
+holding, turned out	Brian Gregory	PHO	2025-05-01	31.9	31.6
+holding, turned out	Jason Levien	MEM	2012-11-03	45.0	44.7
+holding, turned out	Phil Jackson	NYK	2014-03-18	50.1	49.9
+holding, turned out	Frank Zaccanelli	DAL	1996-04-21	9.9	9.7
+holding, turned out	Tod Leiweke	HOU	1993-04-25	4.4	4.2
+holding, turned out	Vinny Del Negro	LAC	2012-06-05	12.2	12.0
+holding, turned out	Jonathan Wallace	DEN	2025-06-23	18.8	18.6
+holding, turned out	Scott Layden	NYK	1999-05-05	14.6	14.4
+holding, turned out	Milt Newton	MIN	2015-10-29	23.4	23.2
+holding, turned out	Doc Rivers	LAC	2013-06-25	31.9	31.7
+holding, turned out	Ben Tenzer	DEN	2025-06-23	18.8	18.6
+holding, turned out	Donnie Walsh	IND	2012-04-25	22.7	22.5
+holding, turned out	Scott Layden	MIN	2019-01-07	31.6	31.5
+holding, turned out	Scott Perry	NYK	2020-02-04	36.2	36.1
+holding, turned out	Chris Wallace	MEM	2014-07-29	57.1	57.2
+holding, turned out	Justin Zanik	UTA	2021-05-16	6.7	6.6
+holding, turned out	Dave Checketts	NYK	1999-04-20	3.2	3.1
+holding, turned out	Allan Bristow	DEN	1997-02-06	8.7	8.6
+holding, turned out	Trevor Bukstein	PHO	2018-10-08	14.7	14.6
+holding, turned out	Joe Dumars	NOP	2025-04-16	21.2	21.1
+holding, turned out	Bryson Graham	CHI	2026-05-04	28.9	28.8
+holding, turned out	Ed Stefanski	DET	2018-05-24	39.7	39.8
+holding, at the time	Elgin Baylor	LAC	1986-04-13	296.7	286.3
+holding, at the time	Geoff Petrie	SAC	1994-04-24	281.9	272.6
+holding, at the time	Sam Presti	OKC	2007-06-07	924.7	915.9
+holding, at the time	Jim Paxson	CLE	1999-05-05	252.7	244.7
+holding, at the time	John Paxson	CHI	2003-04-14	426.6	418.6
+holding, at the time	Bryan Colangelo	PHO	1994-02-22	229.1	221.2
+holding, at the time	Danny Ainge	BOS	2003-05-09	551.9	544.3
+holding, at the time	Jerry West	MEM	2002-04-17	238.5	231.1
+holding, at the time	Kevin O'Connor	UTA	1999-05-04	310.3	303.4
+holding, at the time	Carroll Dawson	HOU	1996-04-21	213.7	207.1
+holding, at the time	Mitch Kupchak	LAL	2000-04-19	259.6	253.1
+holding, at the time	Donnie Walsh	IND	1986-04-21	178.2	171.8
+holding, at the time	Bob Bass	NOP	1995-04-23	180.2	174.4
+holding, at the time	Rick Sund	OKC	2001-06-01	176.6	171.2
+holding, at the time	Ernie Grunfeld	WAS	2003-06-30	302.2	297.3
+holding, at the time	John Gabriel	ORL	1996-04-21	131.6	126.9
+holding, at the time	Billy Knight	ATL	2003-03-30	179.6	174.9
+holding, at the time	Jeff Weltman	ORL	2017-05-23	590.9	586.3
+holding, at the time	Billy King	PHI	1998-05-19	157.6	153.0
+holding, at the time	Garry St. Jean	GSW	1997-04-19	136.2	131.6
+holding, at the time	Larry Harris	MIL	2003-06-29	150.5	146.2
+holding, at the time	Jerry Krause	CHI	1985-03-25	115.6	111.3
+holding, at the time	Kiki Vandeweghe	DEN	2001-08-09	132.3	128.2
+holding, at the time	Zach Kleiman	MEM	2019-04-11	466.4	462.4
+holding, at the time	Ernie Grunfeld	MIL	1999-05-05	115.7	111.8
+holding, at the time	Dan Issel	DEN	1998-03-24	95.6	91.7
+holding, at the time	Pat Riley	MIA	1995-09-01	220.6	216.9
+holding, at the time	Kevin McHale	MIN	1995-04-23	121.8	118.2
+holding, at the time	David Griffin	NOP	2019-04-17	361.6	358.2
+holding, at the time	Joe Dumars	DET	2000-04-19	162.1	158.7
+holding, at the time	Don Nelson	DAL	1997-02-05	86.4	83.0
+holding, at the time	Pete Babcock	ATL	1990-02-14	81.0	77.7
+holding, at the time	Gregg Popovich	SAS	1994-05-31	162.0	158.8
+holding, at the time	Dennis Lindsey	UTA	2012-08-07	366.8	363.7
+holding, at the time	Bryan Colangelo	TOR	2006-02-28	132.5	129.4
+holding, at the time	Chris Mullin	GSW	2004-04-22	144.4	141.3
+holding, at the time	Rick Pitino	BOS	1997-04-20	65.8	62.7
+holding, at the time	Mark Warkentien	DEN	2006-09-07	181.2	178.1
+holding, at the time	Dave Gavitt	BOS	1990-04-22	3.9	6.9
+holding, at the time	Masai Ujiri	TOR	2013-05-31	283.0	280.0
+holding, at the time	Kevin Pritchard	POR	2007-03-29	183.4	180.5
+holding, at the time	John Hammond	MIL	2008-04-11	278.5	275.6
+holding, at the time	Bernie Bickerstaff	CHO	2004-05-01	111.4	108.6
+holding, at the time	Rick Sund	ATL	2008-05-28	173.5	170.7
+holding, at the time	Larry Bird	IND	2003-07-11	119.2	116.4
+holding, at the time	Daryl Morey	HOU	2007-05-10	272.3	269.6
+holding, at the time	Donn Nelson	DAL	2002-07-01	196.0	193.3
+holding, at the time	Dell Demps	NOP	2010-07-21	207.8	205.2
+holding, at the time	Tim Connelly	DEN	2013-06-17	337.5	335.0
+holding, at the time	Rafael Stone	HOU	2020-10-15	358.4	355.9
+holding, at the time	James Jones	PHO	2018-10-08	252.2	249.9
+holding, at the time	Ed Stefanski	PHI	2007-12-04	130.7	128.4
+holding, at the time	Scott Layden	UTA	1989-04-22	10.4	12.6
+holding, at the time	Bob Whitsitt	POR	1994-04-24	41.4	39.2
+holding, at the time	Monte McNair	SAC	2020-09-17	164.1	161.9
+holding, at the time	Chris Wallace	MEM	2007-06-18	153.7	151.5
+holding, at the time	Jerry West	LAL	1982-04-18	39.5	37.4
+holding, at the time	R.C. Buford	SAS	2002-07-01	132.7	130.7
+holding, at the time	Neil Olshey	POR	2012-06-01	203.6	201.6
+holding, at the time	Leon Rose	NYK	2020-03-01	214.9	212.9
+holding, at the time	Koby Altman	CLE	2017-07-24	246.6	244.7
+holding, at the time	Isiah Thomas	NYK	2003-12-22	85.5	83.6
+holding, at the time	Wally Walker	OKC	1994-04-24	34.7	32.8
+holding, at the time	Billy Knight	MEM	2000-04-19	57.4	55.5
+holding, at the time	Masai Ujiri	DEN	2010-08-27	147.7	145.8
+holding, at the time	Rich Cho	CHO	2011-06-14	145.5	143.7
+holding, at the time	Mitch Kupchak	CHO	2018-04-08	178.0	176.2
+holding, at the time	Travis Schlenk	ATL	2017-05-25	203.5	201.7
+holding, at the time	Glen Grunwald	TOR	1997-11-19	35.8	34.0
+holding, at the time	Wes Unseld	WAS	2001-04-18	59.0	57.2
+holding, at the time	John Nash	POR	2003-07-16	47.7	46.0
+holding, at the time	Brian Wright	SAS	2019-07-23	336.4	334.7
+holding, at the time	Otis Smith	ORL	2005-05-23	98.7	97.1
+holding, at the time	Rod Thorn	BRK	2000-06-02	56.7	55.1
+holding, at the time	Chris Wallace	BOS	2001-01-07	48.2	46.6
+holding, at the time	Sean Marks	BRK	2016-02-18	300.2	298.6
+holding, at the time	Rob Hennigan	ORL	2012-06-21	143.6	142.1
+holding, at the time	Rod Higgins	CHO	2007-05-31	75.7	74.2
+holding, at the time	Daryl Morey	PHI	2020-11-02	237.3	235.8
+holding, at the time	Bob Myers	GSW	2012-04-24	181.7	180.2
+holding, at the time	Stan Van Gundy	DET	2014-05-14	149.0	147.5
+holding, at the time	David Kahn	MIN	2009-05-22	132.2	130.8
+holding, at the time	Tim Connelly	MIN	2022-05-23	194.8	193.5
+holding, at the time	Gar Forman	CHI	2009-05-21	146.0	144.7
+holding, at the time	Kevin Pritchard	IND	2017-05-01	289.7	288.4
+holding, at the time	Wayne Embry	CLE	1986-06-01	9.2	7.9
+holding, at the time	Dave Twardzik	NOP	1991-04-20	9.7	8.4
+holding, at the time	Rod Thorn	PHI	2010-08-12	107.1	105.8
+holding, at the time	Donnie Walsh	NYK	2008-04-02	60.9	59.7
+holding, at the time	Mike D'Antoni	PHO	2006-03-10	54.2	53.1
+holding, at the time	Danny Ferry	CLE	2005-06-27	37.2	36.1
+holding, at the time	Billy King	BRK	2010-07-14	65.0	63.9
+holding, at the time	Jim Lynam	PHI	1992-04-18	-0.5	-1.6
+holding, at the time	Artūras Karnišovas	CHI	2020-04-13	162.6	161.5
+holding, at the time	Larry Riley	GSW	2009-05-11	119.6	118.5
+holding, at the time	Brad Stevens	BOS	2021-06-02	94.6	93.5
+holding, at the time	Bryan Colangelo	PHI	2016-04-09	101.4	100.4
+holding, at the time	Stu Jackson	MEM	1995-05-01	16.5	15.5
+holding, at the time	Ryan McDonough	PHO	2013-05-07	85.3	84.3
+holding, at the time	Neil Olshey	LAC	2010-03-09	87.2	86.2
+holding, at the time	Magic Johnson	LAL	2017-02-21	69.0	68.1
+holding, at the time	Jeff Peterson	CHO	2024-02-13	145.9	145.0
+holding, at the time	Troy Weaver	DET	2020-06-18	81.7	80.8
+holding, at the time	Bernie Bickerstaff	DEN	1990-04-22	25.8	24.9
+holding, at the time	Chad Buchanan	POR	2011-05-23	50.5	49.6
+holding, at the time	Dick Versace	MEM	2002-04-20	28.4	27.5
+holding, at the time	Vlade Divac	SAC	2015-03-03	101.8	100.9
+holding, at the time	Joe Cronin	POR	2021-12-03	168.7	167.8
+holding, at the time	Landry Fields	ATL	2022-12-20	146.7	145.8
+holding, at the time	Trajan Langdon	DET	2024-05-31	163.2	162.3
+holding, at the time	David Griffin	CLE	2014-02-06	71.9	71.1
+holding, at the time	Norm Sonju	DAL	1980-05-01	21.7	20.9
+holding, at the time	Pete D'Alessandro	SAC	2013-06-17	75.2	74.4
+holding, at the time	Glen Grunwald	NYK	2011-06-04	50.5	49.7
+holding, at the time	Jerry Reynolds	SAC	1989-12-18	16.9	16.1
+holding, at the time	Elton Brand	PHI	2018-09-20	80.9	80.2
+holding, at the time	Sam Hinkie	PHI	2013-05-14	78.2	77.5
+holding, at the time	Flip Saunders	MIN	2013-05-03	66.0	65.3
+holding, at the time	Tommy Sheppard	WAS	2019-04-02	104.3	103.6
+holding, at the time	John Nash	BRK	1999-03-15	16.0	15.3
+holding, at the time	Lawrence Frank	LAC	2017-08-04	52.4	51.7
+holding, at the time	Chris Grant	CLE	2010-06-04	63.3	62.6
+holding, at the time	Steve Patterson	POR	2006-05-30	34.3	33.6
+holding, at the time	Mike Dunleavy	GSW	2023-06-16	134.7	134.0
+holding, at the time	Wayne Embry	TOR	2006-01-26	25.5	24.9
+holding, at the time	John Nash	WAS	1990-04-22	16.1	15.5
+holding, at the time	John Lucas	PHI	1994-04-24	-2.4	-3.0
+holding, at the time	Pat Williams	ORL	1989-05-01	14.0	13.4
+holding, at the time	Rob Babcock	TOR	2004-06-07	23.7	23.1
+holding, at the time	Mike Dunleavy	LAC	2008-10-07	29.2	28.6
+holding, at the time	Danny Ferry	ATL	2012-06-25	26.7	26.1
+holding, at the time	Danny Ainge	UTA	2021-12-12	84.5	83.9
+holding, at the time	Tony DiLeo	PHI	2012-09-21	43.8	43.2
+holding, at the time	Calvin Booth	DEN	2022-05-23	46.4	45.9
+holding, at the time	Jerry Colangelo	PHO	1979-07-01	12.9	12.4
+holding, at the time	Ernie Grunfeld	NYK	1991-04-20	3.5	3.0
+holding, at the time	Rob Pelinka	LAL	2019-04-11	45.6	45.1
+holding, at the time	Willis Reed	BRK	1990-04-22	11.1	10.6
+holding, at the time	Gersson Rosas	MIN	2019-05-03	117.0	116.5
+holding, at the time	Ed Stefanski	BRK	2004-06-28	8.9	8.4
+holding, at the time	Bob Weinhauer	MIL	1997-04-20	3.4	2.9
+holding, at the time	Michael Winger	WAS	2023-05-24	152.2	151.7
+holding, at the time	John Calipari	BRK	1996-04-20	8.2	7.7
+holding, at the time	Nico Harrison	DAL	2021-06-28	93.0	92.6
+holding, at the time	Onsi Saleh	ATL	2025-04-21	74.9	74.5
+holding, at the time	Kiki Vandeweghe	BRK	2008-05-08	27.8	27.4
+holding, at the time	Jim Brewer	MIN	1990-11-30	11.1	10.7
+holding, at the time	Larry Brown	PHI	1997-04-19	6.0	5.6
+holding, at the time	Doug Collins	DET	1995-04-23	3.2	2.8
+holding, at the time	Michael Jordan	WAS	2000-01-18	5.2	4.8
+holding, at the time	Rick Sund	DET	1998-02-01	-0.9	-1.3
+holding, at the time	Allan Bristow	NOP	2004-04-14	8.2	7.8
+holding, at the time	Steve Patterson	HOU	1989-04-22	5.8	5.4
+holding, at the time	Steve Kerr	PHO	2007-06-01	21.7	21.3
+holding, at the time	Ed Stefanski	DET	2018-05-24	32.5	32.9
+holding, at the time	Larry Bird	IND	2013-06-27	43.6	43.3
+holding, at the time	Mike Budenholzer	ATL	2014-04-16	23.8	23.5
+holding, at the time	Lon Babby	PHO	2010-07-20	15.5	15.2
+holding, at the time	Steve Mills	NYK	2017-06-28	31.7	31.4
+holding, at the time	Lewis Schaffel	MIA	1988-05-01	17.8	17.5
+holding, at the time	Jim Stack	MIN	2008-12-07	12.9	12.6
+holding, at the time	Rod Thorn	BRK	2007-12-05	13.0	12.7
+holding, at the time	Dave Twardzik	ORL	2005-05-23	9.4	9.1
+holding, at the time	Chris Wallace	MEM	2014-07-29	20.3	20.0
+holding, at the time	Bob Whitsitt	OKC	1986-04-12	13.9	13.6
+holding, at the time	Bucky Buckwalter	POR	1986-01-02	5.0	4.7
+holding, at the time	Gene Shue	PHI	1990-04-22	7.2	6.9
+holding, at the time	John Weisbrod	ORL	2004-03-12	12.1	11.8
+holding, at the time	Rich Cho	POR	2010-07-19	36.4	36.1
+holding, at the time	Austin Ainge	UTA	2025-06-02	74.7	74.4
+holding, at the time	Sachin Gupta	MIN	2021-05-16	50.3	50.0
+holding, at the time	Gary Sacks	LAC	2012-04-25	16.4	16.1
+holding, at the time	Bobby Webster	TOR	2025-08-18	63.9	63.6
+holding, at the time	Jeff Bower	NOP	2005-04-20	22.6	22.4
+holding, at the time	Bob Bass	SAS	1979-07-01	10.3	10.1
+holding, at the time	Doc Rivers	LAC	2013-06-25	8.4	8.2
+holding, at the time	Mike Dunleavy	MIL	1992-04-18	-2.5	-2.7
+holding, at the time	Don Nelson	GSW	1987-12-31	6.8	6.6
+holding, at the time	Brad Greenberg	PHI	1996-04-21	2.0	1.8
+holding, at the time	Jack McCloskey	MIN	1992-04-19	1.4	1.2
+holding, at the time	Jack McCloskey	TOR	2004-04-01	2.8	2.6
+holding, at the time	Scott Layden	MIN	2019-01-07	21.5	21.3
+holding, at the time	Jon Horst	MIL	2017-06-16	54.8	54.6
+holding, at the time	Joe Dumars	NOP	2025-04-16	18.0	17.9
+holding, at the time	Bryson Graham	CHI	2026-05-04	22.3	22.2
+holding, at the time	Brian Gregory	PHO	2025-05-01	35.2	35.1
+holding, at the time	Scott Layden	NYK	1999-05-05	-9.8	-9.7
+holding, at the time	Tom Thibodeau	MIN	2016-04-20	63.7	63.6
+holding, at the time	Jonathan Wallace	DEN	2025-06-23	4.0	3.9
+holding, at the time	Del Harris	MIL	1987-04-18	1.3	1.2
+holding, at the time	Jack McCloskey	DET	1979-12-09	1.3	1.2
+holding, at the time	Ben Tenzer	DEN	2025-06-23	4.0	3.9
+holding, at the time	Justin Zanik	UTA	2021-05-16	2.6	2.5
+holding, at the time	Jason Levien	MEM	2012-11-03	0.2	0.1
+holding, at the time	Mike D'Antoni	DEN	1998-02-05	1.0	0.9
+holding, at the time	Dave Twardzik	GSW	1995-04-23	-0.6	-0.7
+holding, at the time	Isiah Thomas	TOR	1995-05-01	-1.6	-1.7
+holding, at the time	Vinny Del Negro	LAC	2012-06-05	6.8	6.7
+holding, at the time	Trevor Bukstein	PHO	2018-10-08	12.7	12.6
+holding, at the time	Steve Mills	NYK	2013-09-26	9.0	8.9
+holding, at the time	Scott Perry	NYK	2020-02-04	26.7	26.6
+holding, at the time	Donnie Walsh	IND	2012-04-25	16.4	16.3
+holding, players	Lewis Schaffel	MIA	1988-05-01	11	13
+holding, players	Dave Gavitt	BOS	1990-04-22	9	10
+holding, players	Scott Layden	UTA	1989-04-22	17	18
+holding, players	John Lucas	PHI	1994-04-24	6	7
+holding, players	Jim Lynam	PHI	1992-04-18	3	4
+holding, players	Kevin McHale	MIN	1995-04-23	30	31
+holding, players	Dave Twardzik	NOP	1991-04-20	13	14
+holding, holds	Lewis Schaffel	MIA	1988-05-01	35	45
+holding, holds	Dave Gavitt	BOS	1990-04-22	17	23
+holding, holds	Dave Twardzik	NOP	1991-04-20	30	36
+holding, holds	Jim Lynam	PHI	1992-04-18	5	9
+holding, holds	Geoff Petrie	SAC	1994-04-24	141	145
+holding, holds	Scott Layden	UTA	1989-04-22	53	56
+holding, holds	John Lucas	PHI	1994-04-24	14	17
+holding, holds	Kevin McHale	MIN	1995-04-23	93	94
+value lost to missed games	Lewis Schaffel	BRK	1983-04-17	368.7	567.9
+value lost to missed games	Bob Ferry	WAS	1979-07-01	967.7	1120.4
+value lost to missed games	Bob MacKinnon	BRK	1986-04-13	153.5	260.9
+value lost to missed games	Elgin Baylor	LAC	1986-04-13	2629.1	2727.9
+value lost to missed games	Bob MacKinnon	BRK	1981-03-18	179.5	271.4
+value lost to missed games	Bernie Bickerstaff	DEN	1990-04-22	803.0	894.0
+value lost to missed games	Pete Babcock	DEN	1987-04-18	201.9	278.6
+value lost to missed games	Glen Grunwald	DEN	1990-02-15	360.2	423.0
+value lost to missed games	Lewis Schaffel	MIA	1988-05-01	387.6	444.6
+value lost to missed games	John Lucas	PHI	1994-04-24	175.2	231.2
+value lost to missed games	Jim Lynam	PHI	1992-04-18	175.0	224.2
+value lost to missed games	Al Bianchi	NYK	1987-04-18	284.0	330.3
+value lost to missed games	Gordon Stirling	NYK	1986-01-03	223.9	262.7
+value lost to missed games	Dave Twardzik	NOP	1991-04-20	653.6	688.3
+value lost to missed games	Ernie Grunfeld	NYK	1991-04-20	723.8	757.7
+value lost to missed games	John Nash	WAS	1990-04-22	1150.7	1180.5
+value lost to missed games	Geoff Petrie	SAC	1994-04-24	2555.5	2579.2
+value lost to missed games	M.L. Carr	BOS	1994-04-24	492.5	513.3
+value lost to missed games	Dave Gavitt	BOS	1990-04-22	525.0	543.5
+value lost to missed games	Al Attles	GSW	1979-07-01	531.6	550.0
+value lost to missed games	Vince Boryla	DEN	1984-04-15	200.0	216.8
+value lost to missed games	Billy McKinney	DET	1992-04-19	349.5	365.4
+value lost to missed games	Jerry Colangelo	PHO	1979-07-01	1586.4	1599.7
+value lost to missed games	Eddie Donovan	NYK	1979-07-01	230.7	242.5
+value lost to missed games	Bob Bass	NOP	1995-04-23	1423.4	1434.6
+value lost to missed games	Jack McCloskey	MIN	1992-04-19	341.6	352.6
+value lost to missed games	Kevin McHale	MIN	1995-04-23	1287.9	1298.9
+value lost to missed games	Carl Scheer	DEN	1979-07-01	408.8	419.8
+value lost to missed games	Scott Layden	UTA	1989-04-22	430.7	440.7
+value lost to missed games	Bob Weinhauer	HOU	1994-04-29	893.3	900.3
+value lost to missed games	Carroll Dawson	HOU	1996-04-21	2479.2	2486.1
+value lost to missed games	Brad Greenberg	PHI	1996-04-21	193.4	200.2
+value lost to missed games	Dave DeBusschere	NYK	1982-04-18	446.5	451.9
+value lost to missed games	Jerry Krause	CHI	1985-03-25	1720.8	1725.2
+value lost to missed games	Rod Thorn	CHI	1979-07-01	303.7	308.1
+value lost to missed games	Dave Checketts	NYK	1991-03-01	79.0	82.8
+value lost to missed games	Bryan Colangelo	PHO	1994-02-22	1751.7	1755.3
+value lost to missed games	Pete Babcock	ATL	1990-02-14	1066.8	1069.9
+value lost to missed games	Bob Bass	SAS	1979-07-01	1498.4	1500.7
+value lost to missed games	Bob Whitsitt	OKC	1986-04-12	747.9	748.2
+value lost to missed games	Dave Wohl	MIA	1995-02-09	226.8	226.9
+average age acquired	Allan Bristow	DEN	1997-02-06	26.8	27.6
+average age acquired	Dave Twardzik	NOP	1991-04-20	26.7	27.2
+average age acquired	Del Harris	MIL	1987-04-18	25.9	26.3
+average age acquired	Jerry West	LAL	1982-04-18	29.9	30.1
+average age acquired	John Calipari	BRK	1996-04-20	27.0	27.2
+average age acquired	Ernie Grunfeld	NYK	1991-04-20	28.4	28.2
+average age acquired	Carl Scheer	DEN	1979-07-01	24.5	24.3
+average age acquired	Bob Whitsitt	OKC	1986-04-12	26.9	27.0
+average age acquired	Pete Babcock	ATL	1990-02-14	27.4	27.3
+average age acquired	Wayne Embry	CLE	1986-06-01	25.9	25.8
+average age acquired	Donnie Walsh	IND	1986-04-21	27.8	27.9
+development	Scott Layden	NYK	1999-05-05	-1.1	-39.6
+development	Carroll Dawson	HOU	1996-04-21	184.5	148.6
+development	John Gabriel	ORL	1996-04-21	-1024.5	-1057.4
+development	Gregg Popovich	SAS	1994-05-31	5462.8	5434.9
+development	Pat Riley	MIA	1995-09-01	8931.1	8904.6
+development	Bob Whitsitt	POR	1994-04-24	291.8	267.1
+development	Jerry West	LAL	1982-04-18	2162.5	2138.4
+development	Wally Walker	OKC	1994-04-24	514.9	496.7
+development	Elgin Baylor	LAC	1986-04-13	785.3	773.1
+development	Jim Paxson	CLE	1999-05-05	-578.0	-588.6
+development	Glen Grunwald	TOR	1997-11-19	678.0	667.7
+development	Bernie Bickerstaff	CHO	2004-05-01	526.8	521.0
+development	Stu Jackson	MEM	1995-05-01	-109.3	-114.9
+development	Bob Bass	NOP	1995-04-23	1360.3	1355.5
+development	Garry St. Jean	GSW	1997-04-19	-947.1	-951.9
+development	Wes Unseld	WAS	1996-04-21	92.7	88.3
+development	Billy Knight	MEM	2000-04-19	40.3	41.3
+trades, buying	Garry St. Jean	GSW	1997-04-19	-964.2	-1026.9
+trades, buying	Larry Brown	PHI	1997-04-19	1073.6	1010.9
+trades, selling	Larry Brown	PHI	1997-04-19	-343.4	-280.7
+trades, selling	Garry St. Jean	GSW	1997-04-19	-579.8	-517.1
+inherited	Scott Layden	NYK	1999-05-05	1508.7	1536.6
+inherited	John Lucas	PHI	1994-04-24	923.8	896.8
+inherited	Brad Greenberg	PHI	1996-04-21	2072.8	2045.9
+inherited	Dave Checketts	NYK	1999-04-20	1508.0	1533.7
+inherited	Jim Lynam	PHI	1992-04-18	2337.9	2313.4
+inherited	Bob Bass	NOP	1995-04-23	3247.0	3259.7
+inherited	M.L. Carr	BOS	1994-04-24	1339.1	1344.3
+inherited	Dave Twardzik	NOP	1991-04-20	2698.0	2693.4
+inherited	Allan Bristow	NOP	1990-04-22	2201.3	2197.8
+inherited	Dave Gavitt	BOS	1990-04-22	2478.9	2481.5
+inherited	Gene Littles	NOP	1990-03-27	1863.5	1862.0
+inherited	Ernie Grunfeld	NYK	1991-04-20	3331.7	3332.9
+left	John Lucas	PHI	1994-04-24	304.5	276.1
+left	Brad Greenberg	PHI	1996-04-21	1852.2	1825.3
+left	Dave Checketts	NYK	1999-04-20	1452.9	1478.7
+left	Ernie Grunfeld	NYK	1991-04-20	1508.0	1533.7
+left	Jim Lynam	PHI	1992-04-18	1347.3	1321.6
+left	Jerry West	LAL	1982-04-18	5612.6	5624.5
+left	Dave Twardzik	NOP	1991-04-20	3111.9	3123.7
+left	M.L. Carr	BOS	1994-04-24	1651.3	1656.6
+left	Dave Gavitt	BOS	1990-04-22	805.4	809.8
+left	Allan Bristow	NOP	1990-04-22	1734.0	1730.5
+left	Gene Littles	NOP	1990-03-27	1820.4	1818.9
+left	Carl Scheer	NOP	1988-05-01	1863.5	1862.0
+inherited at the time	Scott Layden	NYK	1999-05-05	1649.7	1812.8
+inherited at the time	Larry Brown	PHI	1997-04-19	2347.3	2482.1
+inherited at the time	Dave Checketts	NYK	1999-04-20	1348.5	1463.7
+inherited at the time	Michael Jordan	WAS	2000-01-18	1783.5	1828.2
+inherited at the time	R.C. Buford	SAS	2002-07-01	2077.7	2104.2
+inherited at the time	Isiah Thomas	NYK	2003-12-22	1878.9	1904.2
+inherited at the time	Rick Pitino	BOS	1997-04-20	2992.7	3014.3
+inherited at the time	Billy Knight	MEM	2000-04-19	3873.7	3875.6
+left at the time	Dave Checketts	NYK	1999-04-20	1603.8	1750.9
+left at the time	Ernie Grunfeld	NYK	1991-04-20	1359.3	1475.7
+left at the time	Jerry West	LAL	1982-04-18	4502.2	4557.5
+left at the time	Wes Unseld	WAS	1996-04-21	1791.7	1836.5
+left at the time	Scott Layden	NYK	1999-05-05	1891.5	1916.8
+left at the time	Michael Jordan	WAS	2000-01-18	1744.5	1769.6

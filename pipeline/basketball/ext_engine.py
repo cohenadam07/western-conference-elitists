@@ -36,6 +36,7 @@ import savant_engine as E
 import ext_fetch as F
 import ext_config as XC
 import nba_extra_endpoints as NX
+import ball_screens as BS
 
 FAM = {m["key"]: m["fam"] for m in XC.EXT_METRICS}
 WIN = {m["key"]: m["win"] for m in XC.EXT_METRICS}
@@ -420,6 +421,18 @@ def nba_pass(season, players, live=False, log=print):
                          ("levsh", "SHOOTING"), ("levcr", "CREATION"), ("levrb", "REBOUNDS"), ("levto", "TURNOVERS")):
             put_s(pid, key, _g(r, col), gp, 3)
 
+    # ball screens (the NBA's Ball Screen Actions, 2025-26 on): ball_screens.py; a table that fails
+    # its checks publishes none of them for the season, and raises the run's alarm
+    bs = BS.gate(F.ball_screens(season), season, log)
+    if bs:
+        for pid, vals in BS.player_values(bs["off"], bs["def"], season_poss).items():
+            for key, (v, n) in vals.items():
+                put_s(pid, key, v, n, 2 if key.endswith("ppp") else 1)
+        for pid, pan in BS.panels(bs["off"]).items():
+            p = by_id.get(pid)
+            if p is not None:
+                p["bs"] = pan
+
     # matchups: help, turnovers forced, shooting fouls
     mt = F.matchups(season)
     if len(mt):
@@ -538,6 +551,25 @@ def _scale_pct(v):
     return v * 100 if abs(v) <= 1.5 else v
 
 
+def rebase_defender(out):
+    """Closest-defender shares as a share of the shots that have a defender distance (B140, Dec 2026).
+    The NBA's FGA_FREQUENCY on each band is over all his FGA, and its tracking gives some shots no band
+    (Gilgeous-Alexander 2026-27: 53 of 590), so the four shares summed to 91 and read as if a band were
+    missing. Each share is now band FGA / banded FGA, the same base Self-creation uses, and "defn" keeps
+    [banded FGA, all FGA] (all = the dribble split's total, which covers every shot) so the panel can say
+    how many have none. Changes `out` in place."""
+    for v in out.values():
+        d = v.get("def")
+        if not d:
+            continue
+        banded = sum(x[2] for x in d.values())
+        for x in d.values():
+            x[0] = round(100 * x[2] / banded, 1)
+        total = sum(x[2] for x in v["drib"].values()) if v.get("drib") else None
+        if total and total > banded:
+            v["defn"] = [banded, total]
+
+
 def _panels_nba(season, by_id, live):
     # ---- shot splits (season): dribbles, touch time, shot clock, defender distance
     splits = [("drib", "dribble_range_nullable", F.DRIBBLES), ("touch", "touch_time_range_nullable", F.TOUCH),
@@ -556,8 +588,8 @@ def _panels_nba(season, by_id, live):
         for pid, r in df.iterrows():
             fga = _g(r, "FGA")
             if fga:
-                out[int(pid)].setdefault("def", {})[v] = [round(100 * (_g(r, "FGA_FREQUENCY") or 0), 1),
-                                                          round(100 * (_g(r, "EFG_PCT") or 0), 1), int(fga)]
+                out[int(pid)].setdefault("def", {})[v] = [None, round(100 * (_g(r, "EFG_PCT") or 0), 1), int(fga)]
+    rebase_defender(out)
     for pid, v in out.items():
         if pid in by_id:
             by_id[pid]["ss"] = v

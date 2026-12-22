@@ -1,5 +1,5 @@
 """
-freshness.py — are College Basketball Savant and College Basketball Coaching Savant as current as ESPN?
+freshness.py — are CBB Savant and CBB Coaching Savant as current as ESPN?
 
     python3 tools/savant-cbb/freshness.py --site https://wcehoops.com     the live site (the alarm)
     python3 tools/savant-cbb/freshness.py                                the repo's public/
@@ -9,11 +9,11 @@ The reference is ESPN itself, not our own heartbeat: every final of the season w
 both Division I (the core API's conference list, espn_cbb.conferences()) and that tipped more than
 --hours ago. Against it:
 
-  College Basketball Savant (cbb):   every one of those games is in cbb/games/<season>.json as a D1
+  CBB Savant (cbb):   every one of those games is in cbb/games/<season>.json as a D1
       game (non_d1 0), the newest of them is no later than the season file's `through` (the date of the
       player stats), and that file's D1 game count is ESPN's. Tolerance none: 2023-24, 2024-25 and
       2025-26 each match ESPN's D1 finals exactly (5,726, 5,764 and 5,752 games, 0 missing).
-  College Basketball Coaching Savant (cbcs):  the same games in cbcs/data/games/<season>.json and its
+  CBB Coaching Savant (cbcs):  the same games in cbcs/data/games/<season>.json and its
       `through` as new; tolerance 0.1% of the games (it lacked 3 of 5,726 in 2023-24 and 2024-25, 0 in
       2025-26: a game with no coach assigned).
 
@@ -30,6 +30,7 @@ import json
 import os
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -42,13 +43,28 @@ CBCS_TOLERANCE = 0.001
 
 
 def loader(site, public):
+    # The live site's bot challenge (Vercel Bot Protection) answers scripts with HTTP 429 outside the
+    # firewall's bypass paths; the alarm carries the site pass, the project's Protection Bypass for
+    # Automation key, as the GitHub secret WCE_SITE_PASS. See BOT-SHIELD.md.
+    site_pass = os.environ.get("WCE_SITE_PASS", "")
+
     def load(rel):
         if site:
-            req = urllib.request.Request(f"{site}/{rel}", headers={"Accept": "application/json", "Accept-Encoding": "gzip", "User-Agent": "wce-freshness"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                raw = r.read()
-                if r.headers.get("Content-Encoding") == "gzip" or raw[:2] == b"\x1f\x8b":
-                    raw = gzip.decompress(raw)
+            headers = {"Accept": "application/json", "Accept-Encoding": "gzip", "User-Agent": "wce-freshness"}
+            if site_pass:
+                headers["x-vercel-protection-bypass"] = site_pass
+            req = urllib.request.Request(f"{site}/{rel}", headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    raw = r.read()
+                    if r.headers.get("Content-Encoding") == "gzip" or raw[:2] == b"\x1f\x8b":
+                        raw = gzip.decompress(raw)
+            except urllib.error.HTTPError as e:
+                if e.headers.get("x-vercel-mitigated"):
+                    why = ("the site pass was refused: compare the WCE_SITE_PASS secret with Vercel > Settings > Deployment Protection > Protection Bypass for Automation"
+                           if site_pass else "no site pass: the WCE_SITE_PASS secret is not set, see BOT-SHIELD.md")
+                    raise SystemExit(f"::error::{rel}: HTTP {e.code}, the site's bot challenge turned the check away ({why})")
+                raise
             return json.loads(raw)
         p = os.path.join(public, rel)
         if os.path.exists(p + ".gz"):
@@ -116,12 +132,12 @@ def main():
         c = g["cols"]
         have = [r[c.index("gid")] for r in g["rows"] if not r[c.index("non_d1")]]
         through = load(f"cbb/s/{a.season}.json").get("through")
-        errs += compare("College Basketball Savant", want, have, through, 0, log)
+        errs += compare("CBB Savant", want, have, through, 0, log)
     if a.only in (None, "cbcs"):
         g = load(f"cbcs/data/games/{a.season}.json")
         c = g["cols"]
         have = {r[c.index("gid")] for r in g["rows"]}
-        errs += compare("College Basketball Coaching Savant", want, have, g.get("through"), CBCS_TOLERANCE, log)
+        errs += compare("CBB Coaching Savant", want, have, g.get("through"), CBCS_TOLERANCE, log)
     for e in errs:
         print(f"::error::{e}")
     return 1 if errs else 0

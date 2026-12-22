@@ -12,11 +12,13 @@
 //
 // Where the rows live:
 //   site      the six older tables: the coaching pages' own files (bcs/data, cbcs/data) and College
-//             Basketball Savant's team files (cbb/), read as those pages read them
+//             NBA Savant's team files (cbb/), read as those pages read them
 //   public    small new tables (UFC fights and rounds, NFL and CFB team-games): /dataroom/<sport>/<table>/<season>.json
 //   release   large new tables (NFL plays and player-games, NBA player-games and shots, CFB plays):
-//             GitHub release assets on this repository (tag "dataroom"), fetched at run time and
-//             cached. Free, out of git, and a refresh replaces a season in place.
+//             GitHub release assets on this repository, fetched at run time and cached. Free and out
+//             of git. The catalog names each season's file (`asset`, `release`): since Dec 4 2026 every
+//             version is a new file, so this deployment reads exactly the files its own catalog names
+//             (pipeline/dataroom/push.sh); a season without `asset` is still under its old name.
 // public/dataroom/catalog.json says which seasons exist and how many rows each holds;
 // public/dataroom/dictionary.json defines every column of the new tables.
 //
@@ -41,11 +43,29 @@ const MAX_ROWS = 500
 const SOURCE = 'The WCE Data Room, Western Conference Elitists (wcehoops.com)'
 const SEASON_FORMAT = { nba: /^\d{4}-\d{2}$/, cbb: /^\d{4}-\d{2}$/, nfl: /^\d{4}$/, cfb: /^\d{4}$/, ufc: /^\d{4}$/ }
 const SEASON_EXAMPLE = { nba: '2024-25', cbb: '2025-26', nfl: '2025', cfb: '2025', ufc: '2025 (a calendar year)' }
-const SPORT_NAME = { nba: 'Basketball Savant', nfl: 'Football Savant', cfb: 'College Football Savant', cbb: 'College Basketball Savant', ufc: 'UFC Savant' }
+const SPORT_NAME = { nba: 'NBA Savant', nfl: 'NFL Savant', cfb: 'CFB Savant', cbb: 'CBB Savant', ufc: 'UFC Savant' }
+
+// Seasons missing between a table's first and last, said out loud: college basketball has no 2011-12
+// or 2012-13 (ESPN never recorded enough of their box scores), and "2009-10 to 2026-27" alone reads
+// as if it did. Works for '2024-25' and '2024' seasons alike; '' when nothing is missing.
+export function missingSeasons(ss) {
+  const year = (s) => (/^\d{4}(-\d{2})?$/.test(s) ? +s.slice(0, 4) : null)
+  const ys = ss.map(year)
+  if (ss.length < 2 || ys.some((y) => y === null)) return ''
+  const have = new Set(ys), long = ss[0].length === 7, out = []
+  for (let y = ys[0] + 1; y < ys[ys.length - 1]; y++) if (!have.has(y)) out.push(long ? `${y}-${String(y + 1).slice(2)}` : String(y))
+  return out.length ? ` (not ${out.join(', ')})` : ''
+}
 
 // The six tables that came from the per-sport tools: name here -> where their rows are.
 const LEGACY = {
-  nba: Object.fromEntries(['games', 'stints', 'units', 'rotation', 'decisions'].map((t) => [`coaching_${t}`, { src: 'bcs', table: t }])),
+  nba: {
+    ...Object.fromEntries(['games', 'stints', 'units', 'rotation', 'decisions'].map((t) => [`coaching_${t}`, { src: 'bcs', table: t }])),
+    // NBA GM Savant's tables, from its own page files (/gms/data, pipeline/basketball/gm/build_page.py)
+    ...Object.fromEntries(['gm_tenures', 'assets', 'asset_events', 'gm_decisions', 'gm_seasons'].map((t) => [t, { src: 'gms', table: t }])),
+    // the Contract tab's tables, from its own files (/contracts/data, pipeline/basketball/contracts/build_tab.py)
+    ...Object.fromEntries(['salaries', 'team_payroll', 'cap_thresholds'].map((t) => [t, { src: 'contracts', table: t }])),
+  },
   cbb: {
     ...Object.fromEntries(CBB_TABLES.map((t) => [t, { src: 'cbb', table: t }])),
     ...Object.fromEntries(['games', 'stints', 'units', 'rotation', 'decisions', 'roster_moves', 'programs'].map((t) => [`coaching_${t}`, { src: 'cbcs', table: t }])),
@@ -59,8 +79,11 @@ const STAT_DICTS = {
 }
 
 const room = makeLoader('dataroom', { what: 'The Data Room', maxCached: 12, shape: (b) => b && typeof b === 'object' && (b.sports || b.columns) })
-const bcs = makeLoader('bcs', { what: 'Basketball Coaching Savant', maxCached: 4, shape: (b) => b && typeof b === 'object' && (b.meta || b.columns || b.tables) })
-const cbcs = makeLoader('cbcs', { what: 'College Basketball Coaching Savant', maxCached: 4, shape: (b) => b && typeof b === 'object' && (b.meta || b.cols || b.tables) })
+const bcs = makeLoader('bcs', { what: 'NBA Coaching Savant', maxCached: 4, shape: (b) => b && typeof b === 'object' && (b.meta || b.columns || b.tables) })
+const gms = makeLoader('gms', { what: 'NBA GM Savant', maxCached: 4, shape: (b) => b && typeof b === 'object' && (b.meta || b.columns || b.tables) })
+const ctr = makeLoader('contracts', { what: 'the Contract tab', maxCached: 6, shape: (b) => b && typeof b === 'object' && (b.columns || b.tables) })
+const pageFiles = { gms, contracts: ctr }
+const cbcs = makeLoader('cbcs', { what: 'CBB Coaching Savant', maxCached: 4, shape: (b) => b && typeof b === 'object' && (b.meta || b.cols || b.tables) })
 // The catalog and the dictionary, off the site; the deployment's own copy (vercel.json includeFiles)
 // when the site's can't be read: a preview before its merge, or the site's CDN having a bad minute.
 function bundled(name) {
@@ -82,14 +105,18 @@ const ASSET_BUDGET = 80e6
 const assets = new Map()
 export const assetBase = () => (process.env.DATAROOM_ASSETS || 'https://github.com/cohenadam07/western-conference-elitists/releases/download/dataroom').replace(/\/+$/, '')
 export const assetName = (sport, table, season) => `${sport}-${table}-${season}.json.gz`
+// A file's release: the index names it when it is not "dataroom" (GitHub holds 1,000 files a release). A local
+// stand-in for the assets (the checks) serves every file from one folder.
+export const releaseBase = (release) => (release && /\/dataroom$/.test(assetBase()) ? assetBase().replace(/dataroom$/, release) : assetBase())
 export let loads = 0   // how many table files this process has read (the one-file-a-call check)
 
-async function loadAsset(sport, table, season) {
-  const key = assetName(sport, table, season)
-  const hit = assets.get(key)
+async function loadAsset(sport, table, season, e) {
+  const key = (e && e.asset) || assetName(sport, table, season)
+  const url = `${releaseBase(e && e.release)}/${key}`
+  const hit = assets.get(url)
   if (hit && (hit.pending || Date.now() - hit.at < ASSET_TTL_MS)) { hit.used = Date.now(); return hit.pending || hit.value }
   const pending = (async () => {
-    const res = await fetch(`${assetBase()}/${key}`, { signal: AbortSignal.timeout(ASSET_TIMEOUT_MS), redirect: 'follow' })
+    const res = await fetch(url, { signal: AbortSignal.timeout(ASSET_TIMEOUT_MS), redirect: 'follow' })
     if (!res.ok) throw new Error(`${key}: HTTP ${res.status}`)
     let buf = Buffer.from(await res.arrayBuffer())
     if (buf[0] === 0x1f && buf[1] === 0x8b) buf = gunzipSync(buf)
@@ -98,21 +125,21 @@ async function loadAsset(sport, table, season) {
     Object.defineProperty(doc, '_bytes', { value: buf.length, enumerable: false })
     return doc
   })()
-  assets.set(key, { pending, used: Date.now() })
+  assets.set(url, { pending, used: Date.now() })
   try {
     const value = await pending
-    assets.set(key, { value, at: Date.now(), used: Date.now() })
+    assets.set(url, { value, at: Date.now(), used: Date.now() })
     const held = () => [...assets.values()].reduce((n, v) => n + ((v.value && v.value._bytes) || 0), 0)
     while (held() > ASSET_BUDGET) {
-      const idle = [...assets.entries()].filter(([k, v]) => !v.pending && k !== key).sort((a, b) => a[1].used - b[1].used)[0]
+      const idle = [...assets.entries()].filter(([k, v]) => !v.pending && k !== url).sort((a, b) => a[1].used - b[1].used)[0]
       if (!idle) break
       assets.delete(idle[0])
     }
     return value
   } catch (e) {
     console.error(`[dataroom] ${key} failed:`, e.message)
-    if (hit && hit.value) { assets.set(key, { value: hit.value, at: Date.now() - ASSET_TTL_MS + 60000, used: Date.now() }); return hit.value }
-    assets.delete(key)
+    if (hit && hit.value) { assets.set(url, { value: hit.value, at: Date.now() - ASSET_TTL_MS + 60000, used: Date.now() }); return hit.value }
+    assets.delete(url)
     throw new SavantError(`The Data Room's ${sport} ${table} ${season} file could not be loaded right now. Try again in a minute.`)
   }
 }
@@ -127,7 +154,7 @@ function checkSeason(sport, table, season, seasons) {
     if (!list.length) throw new SavantError(`${sport} ${table} has no seasons on file yet.`)
     return list[list.length - 1]
   }
-  if (table === 'coaching_programs') return 'all'
+  if (table === 'coaching_programs' || (list.length === 1 && list[0] === 'all')) return 'all'
   if (!SEASON_FORMAT[sport].test(season)) throw new SavantError(`Give a ${sport} season as ${SEASON_EXAMPLE[sport]}.`)
   if (list.length && !list.includes(season)) throw new SavantError(`No ${sport} ${table} for ${season}. It covers ${list[0]} to ${list[list.length - 1]}${list.length < (+list[list.length - 1].slice(0, 4) - +list[0].slice(0, 4) + 1) ? ` (seasons on file: ${list.join(', ')})` : ''}.`)
   return season
@@ -144,7 +171,7 @@ export async function readTable(sport, table, season, team) {
   const legacy = (LEGACY[sport] || {})[table]
   loads++
   if (!legacy) {
-    const doc = entry.hosting === 'release' ? await loadAsset(sport, table, s) : await room.load(`${sport}/${table}/${s}.json`)
+    const doc = entry.hosting === 'release' ? await loadAsset(sport, table, s, entry.seasons[s]) : await room.load(`${sport}/${table}/${s}.json`)
     const dict = (await dictionary()).sports[sport][table]
     return { s, columns: doc.columns, rows: doc.rows, through: doc.through || null, defs: dict.columns, note: dict.note, row: entry.row, url: pageUrl(entry.page) }
   }
@@ -152,13 +179,19 @@ export async function readTable(sport, table, season, team) {
     const [file, idx, dict] = await Promise.all([bcs.load(`data/${legacy.table}/${s}.json`), bcs.load('index.json'), bcs.load('data/dictionary.json')])
     return { s, columns: file.columns, rows: file.rows, through: bcsTableAsOf(file, idx), definition: dict.tables[legacy.table], legend: file.legend || null, row: entry.row, url: pageUrl(entry.page) }
   }
+  if (legacy.src === 'gms' || legacy.src === 'contracts') {
+    const L0 = pageFiles[legacy.src]
+    const [file, dict] = await Promise.all([L0.load(`data/${legacy.table}/${s}.json`), L0.load('data/dictionary.json')])
+    const d = dict.tables[legacy.table]
+    return { s, columns: file.columns, rows: file.rows, through: file.through ? day(file.through) : null, defs: Object.fromEntries(Object.entries(d.columns).map(([k, v]) => [k, { what: v.what, unit: v.unit, source: v.source }])), note: dict.notes.map((n) => n.join(': ')).join(' '), row: entry.row, url: pageUrl(entry.page) }
+  }
   if (legacy.src === 'cbcs') {
     const path = legacy.table === 'programs' ? 'data/programs.json' : `data/${legacy.table}/${s}.json`
     const [file, idx, dict] = await Promise.all([cbcs.load(path), cbcs.load('index.json'), cbcs.load('data/dictionary.json')])
     const through = file.through ? day(file.through) : day(idx.meta.through || idx.meta.generated)
     return { s: legacy.table === 'programs' ? null : s, columns: file.cols, rows: file.rows, through, definition: dict.tables[legacy.table]?.note || '', row: entry.row, url: pageUrl(entry.page) }
   }
-  // College Basketball Savant's own tables: built from its season and team files (needs a team but for games)
+  // CBB Savant's own tables: built from its season and team files (needs a team but for games)
   if (legacy.table !== 'games' && !team) throw new SavantError(`cbb ${table} is kept per team-season: give team (e.g. "Duke").`)
   const t = await cbbTable({ table: legacy.table, season: s, team })
   const di = t.cols.indexOf('date')
@@ -168,10 +201,10 @@ export async function readTable(sport, table, season, team) {
 }
 
 const CBB_DEFS = {
-  games: 'One row per D1 game: ids, date, home and away team (ids and names), scores, overtime, site, postseason, closing line and data-quality flags. Every number WCE-derived.',
-  player_games: 'One row per player per game for one team-season (box score): minutes, points, shooting, rebounds, assists, turnovers, steals, blocks, fouls, starter, opponent and date. Non-D1 opponents are marked.',
-  units: 'Five-man units for one team-season: the five, seconds together, possessions each way, points each way and opponents\' threes and free throws. 2024-25 on.',
-  possessions: 'Every possession of one team-season (2025-26 on): how it began, the timeout before it (media, own or the opponent\'s), points, clutch, and the five on the floor each way.',
+  games: 'One row per D1 game: ids, date, home and away team (ids and names), scores, overtime, site, postseason, closing line and data-quality flags (box_ok, pbp_ok, lineup_ok: whether the box score, the play-by-play and the on-floor fives passed their checks). Every number WCE-derived. The closing line (home_spread, total) is ESPN\'s where ESPN carries one, null otherwise. D1 games with no spread: all of 2009-10, 2010-11, 2023-24 and 2024-25; about 27-29% of 2013-14 to 2017-18 (no total in 91-99% of 2013-14 to 2016-17 games); under 1% of 2018-19 to 2022-23 and of 2026-27 so far; 17% of 2025-26 (every game Nov 3-23, 2025, then 1.5%). Games against non-D1 teams almost never have one. The CBB Savant page\'s market rating for 2023-24 and 2024-25 is fitted to closing lines from collegebasketballdata.com, which this table does not carry. Lineups exist for about half of 2023-24 games, four in five of 2024-25 and nine in ten since; before 2023-24 no source recorded substitutions.',
+  player_games: 'One row per player per game for one team-season (box score): minutes, points, shooting, rebounds, assists, turnovers, steals, blocks, fouls, starter, opponent and date. Non-D1 opponents are marked. Rebounds are the total only (no offensive/defensive split), and there is no plus-minus. Minutes are ESPN\'s box minutes as ESPN lists them: in some team-games they do not add to 200 (+25 an overtime), 0.8% of 2024-25 and 0.6% of 2025-26, 3.7% of 2026-27 so far (most in its first week), almost all by 1 or 2; ESPN corrects some later, and the refresh asks again weekly.',
+  units: 'Five-man units for one team-season: the five (players, names separated by "; ", since a name can hold a comma; player_ids, the same five as ESPN ids in the same order), seconds together, possessions each way, points each way and opponents\' threes and free throws. 2024-25 on.',
+  possessions: 'Every possession of one team-season (2025-26 on): how it began, the timeout before it (media, own or the opponent\'s), points, clutch, and the five on the floor each way (five is the team\'s five as names separated by "; ", since a name can hold a comma; opp_five is how many of the opponent\'s five are known for the possession: 5, or 0 where the opponent\'s lineup is not on file, as against non-D1 teams). lineup_ok is the game\'s own flag (games.lineup_ok): 0 where its lineups failed their check, which every lineup figure leaves out, and where five can list only three or four players.',
 }
 
 // ---- sort and page ---------------------------------------------------------------------------
@@ -239,7 +272,7 @@ export async function savantDictionary({ sport, table } = {}) {
         const ss = Object.keys(v.seasons || {}).sort()
         const rows = Object.values(v.seasons || {}).reduce((n, x) => n + (x.rows || 0), 0)
         out[s][t] = { row: v.row, seasons: ss.length ? `${ss[0]} to ${ss[ss.length - 1]}` : null, season_count: ss.length, rows, latest: ss.length ? { season: ss[ss.length - 1], rows: v.seasons[ss[ss.length - 1]].rows, through: v.seasons[ss[ss.length - 1]].through || null } : null, ...(v.note && sport ? { note: v.note } : {}) }
-        L.push(`- ${t}: one row per ${v.row}; ${ss.length ? `${ss[0]}${ss.length > 1 ? ` to ${ss[ss.length - 1]}` : ''}` : 'no seasons yet'}; ${rows.toLocaleString('en-US')} rows${out[s][t].latest?.through ? `, newest ${out[s][t].latest.through}` : ''}.`)
+        L.push(`- ${t}: one row per ${v.row}; ${ss.length ? `${ss[0]}${ss.length > 1 ? ` to ${ss[ss.length - 1]}` : ''}${missingSeasons(ss)}` : 'no seasons yet'}; ${rows.toLocaleString('en-US')} rows${out[s][t].latest?.through ? `, newest ${out[s][t].latest.through}` : ''}.`)
       }
       for (const k of Object.keys(STAT_DICTS).filter((k) => k.startsWith(`${s}:`))) L.push(`- ${k.split(':')[1]}: the definitions of the ${k.includes('coaching') ? 'coach-page' : 'player-page'} stats (savant_dictionary(${s}, ${k.split(':')[1]}))`)
       L.push('')
@@ -261,13 +294,19 @@ export async function savantDictionary({ sport, table } = {}) {
   const legacy = (LEGACY[sport] || {})[table]
   if (!legacy) {
     const d = (await dictionary()).sports[sport][table]
-    const L = [`${sport} ${table}: one row per ${entry.row}, ${ss[0]} to ${ss[ss.length - 1]}. ${d.note}`, '', 'Columns (name — what; unit; source; first season; caveat):',
+    const L = [`${sport} ${table}: one row per ${entry.row}, ${ss[0]} to ${ss[ss.length - 1]}${missingSeasons(ss)}. ${d.note}`, '', 'Columns (name — what; unit; source; first season; caveat):',
       ...Object.entries(d.columns).map(([c, v]) => `- ${c} — ${v.what}; ${v.unit || '—'}; ${v.source}${v.since != null ? `; from ${v.since}` : ''}${v.caveat ? `; ${v.caveat}` : ''}`), '', `Page: ${base.url}. Source: ${SOURCE}.`]
     return { structured: { ...base, note: d.note, columns: d.columns }, text: L.join('\n') }
   }
   if (legacy.src === 'cbb') {
     const r = await cbbDictionary()
-    return { structured: { ...base, definition: CBB_DEFS[legacy.table], stats_dictionary: `savant_dictionary(cbb, stats): ${r.structured.stats.length} player stats` }, text: `cbb ${table}: ${CBB_DEFS[legacy.table]} Seasons ${ss[0]} to ${ss[ss.length - 1]}. ${legacy.table === 'games' ? '' : 'Kept per team-season: savant_data needs team. '}The stat keys and definitions: savant_dictionary(cbb, stats). Source: ${SOURCE}.` }
+    return { structured: { ...base, definition: CBB_DEFS[legacy.table], stats_dictionary: `savant_dictionary(cbb, stats): ${r.structured.stats.length} player stats` }, text: `cbb ${table}: ${CBB_DEFS[legacy.table]} Seasons ${ss[0]} to ${ss[ss.length - 1]}${missingSeasons(ss)}. ${legacy.table === 'games' ? '' : 'Kept per team-season: savant_data needs team. '}The stat keys and definitions: savant_dictionary(cbb, stats). Source: ${SOURCE}.` }
+  }
+  if (legacy.src === 'gms' || legacy.src === 'contracts') {
+    const d = (await pageFiles[legacy.src].load('data/dictionary.json')).tables[legacy.table]
+    const own = legacy.src === 'gms' ? 'NBA GM Savant' : 'the Contract tab'
+    const L = [`${sport} ${table}: one row per ${d.row}. Seasons: ${ss.join(', ')}.`, '', 'Columns (name — what; unit; source):', ...Object.entries(d.columns).map(([c, v]) => `- ${c} — ${v.what}; ${v.unit || '—'}; ${v.source || own}${v.first ? `; from ${v.first}` : ''}`), '', `Page: ${base.url}. Source: ${SOURCE}.`]
+    return { structured: { ...base, note: d.row, columns: d.columns }, text: L.join('\n') }
   }
   const r = legacy.src === 'bcs' ? await bcsDictionary({ table: legacy.table }) : await cbcsDictionary({ table: legacy.table })
   return { structured: { ...base, ...r.structured, sport, table }, text: r.text }
@@ -282,7 +321,7 @@ export const tools = [
     name: 'savant_dictionary',
     config: {
       title: 'Read the WCE Data Room catalog and column definitions',
-      description: 'The catalog of the WCE Data Room (wcehoops.com): every sport\'s tables (NBA player-games, shots and coaching tables; NFL plays, player-games and team-games; college football plays and team-games; college basketball games, player-games, units, possessions and coaching tables; UFC fights and rounds), what one row is, the seasons covered and row counts. With a sport and table: every column\'s definition, unit, source, first season and caveat. Also the page-stat dictionaries: cbb stats (the keys cbb_leaderboard takes), nba and cbb coaching_stats. Read before savant_data.',
+      description: 'The catalog of the WCE Data Room: every sport\'s tables (NBA player-games, shots and coaching tables; NFL plays, player-games and team-games; college football plays and team-games; college basketball games, player-games, units, possessions and coaching tables; UFC fights and rounds), what one row is, the seasons covered and row counts. With a sport and table: every column\'s definition, unit, source, first season and caveat. Also the page-stat dictionaries: cbb stats (the keys cbb_leaderboard takes), nba and cbb coaching_stats. Read before savant_data.',
       inputSchema: {
         sport: z.enum(SPORTS).optional().describe('nba, nfl, cfb, cbb or ufc; omit for every sport.'),
         table: z.string().trim().min(1).max(40).optional().describe('A table from the catalog, or stats / coaching_stats.'),

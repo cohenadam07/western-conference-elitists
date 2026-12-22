@@ -86,6 +86,10 @@ The banner at the top of the homepage starts with what's new, then runs the stan
   { "date": "2026-10-14", "product": "Basketball Savant", "version": "2.1.0", "text": "Fantasy, Teams and Lineups tabs", "href": "/basketball-savant.html" }
   ```
 
+  - **A bug fix never gets its own line** (Adam, Dec 9 2026). Fixes share one line,
+    `{ "product": "WCE", "text": "Bug fixes", "to": "/" }`: when fixes ship, move its date to that day instead of
+    adding a line. A line of its own is only for something people can newly do or see. `npm run check:whats-new`
+    fails on an update whose text starts with "Fix", "Fixes" or "Correction", or on a second "Bug fixes" line.
   - `version` is optional. Use it when the product's version number moved.
   - Use `to` for a page of the React app (`/hoops`) and `href` for a built page (`/football-savant.html`).
   - Keep the text short, with no em dashes.

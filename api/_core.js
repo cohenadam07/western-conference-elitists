@@ -18,6 +18,9 @@
 // Not a function itself: Vercel skips api files that start with an underscore.
 
 export const SITE = 'https://wcehoops.com'
+// One NBA team's page on NBA Savant (2.10.0). The season is left off when it is the newest one the
+// Teams tab has, which is what the page opens on (public/savant-teams.js teamHash); pass null then.
+export const nbaTeamUrl = (abbr, season) => `${SITE}/nba-savant#team=${encodeURIComponent(abbr)}${season ? `&s=${encodeURIComponent(season)}` : ''}`
 
 // Where the data files (and the site's own read-only endpoints) are fetched from. The live
 // site, unless a test or a local run points somewhere else.
@@ -153,7 +156,7 @@ const ALSO_KNOWN_EXACT = 90
 
 // First names people type against the first names a league files. Each line is one name
 // in its interchangeable forms, so "Patrick Surtain II" finds Pat Surtain II. Only the
-// first name is ever swapped. (The Football Savant page keeps the same list for its search
+// first name is ever swapped. (The NFL Savant page keeps the same list for its search
 // box; tools/savant-football/check.mjs holds the two together.)
 //
 // A name found this way is OFFERED, never opened. Tony Dorsett is not in the football data
@@ -171,6 +174,18 @@ export const NICK_GROUPS = ['pat patrick', 'mike michael', 'matt matthew', 'chri
   'phil philip phillip', 'rich richard rick ricky', 'chuck charles charlie', 'jeff jeffrey jeffery',
   'mitch mitchell', 'vince vincent', 'fred frederick freddie', 'ray raymond', 'walt walter',
   'trent trenton', 'kam kameron']
+// Names a player goes by that his league's files do not carry (B112, Dec 18 2026): "Budd Clark" found nobody,
+// because ESPN lists him as Adam Clark. One line per player, each with the source that says it, read by a person;
+// never guessed from a name. \`where\` names the Savant the player is in. A name found this way is OFFERED, like
+// another form of a first name (ALSO_KNOWN): the caller gets the candidate and his id, and every Adam Clark in
+// another league is offered too, so nothing opens on the alias alone. The CBB Savant page keeps its own lines
+// (ALIASES in tools/savant-cbb/page-src/05a-page.js); tools/savant-cbb/check.mjs holds the two together.
+export const ALIASES = [
+  { name: 'Budd Clark', is: 'Adam Clark', where: 'cbb', id: '5177275',
+    source: 'https://therebelwalk.com/2026/04/seton-hall-transfer-guard-adam-budd-clark-commits-to-ole-miss-mens-basketball/' },
+]
+const ALIAS = new Map()
+for (const a of ALIASES) { const k = norm(a.name); ALIAS.set(k, [...(ALIAS.get(k) || []), norm(a.is)]) }
 const NICK = new Map()
 for (const g of NICK_GROUPS) { const a = g.split(' '); for (const x of a) NICK.set(x, a.filter((y) => y !== x)) }
 // The query with its first name swapped for each of its other forms.
@@ -220,6 +235,7 @@ export function rank(rows, query, tiebreak = () => 0) {
   const qTokens = q.split(' ').filter(Boolean)
   if (!qTokens.length) return []
   const alts = variants(qTokens).map((t) => [t.join(' '), t])
+  for (const is of ALIAS.get(q) || []) alts.push([is, is.split(' ')])
   const out = []
   for (const row of rows) {
     let score = matchScore(q, qTokens, row)

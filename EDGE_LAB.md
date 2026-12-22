@@ -38,11 +38,17 @@ than 10¢ or priced outside 5–95¢ are never bet. Every bet risks one unit, fe
 
 **Scoring.**
 
-- **CLV (the verdict).** The Kalshi mid at tip-off minus the price paid. Beating the closing price
-  consistently is the standard proof of an edge, and it says something within a few hundred bets.
-  The page shows the average, its standard error and t; |t| above 2 is more than noise. Bets are
-  paid at the ask and measured against the mid, so each one starts half a spread behind: a
-  positive average has had to overcome that.
+- **CLV after fee (the verdict).** The Kalshi mid at tip-off minus the price paid minus Kalshi's
+  taker fee (0.07 × P × (1 − P) per contract at the price paid). Beating the closing price
+  consistently is the standard proof of an edge, and it says something within a few hundred bets;
+  it has to beat it by more than the fee to be an edge anyone could keep. The page shows the
+  average, its standard error and t (|t| above 2 is more than noise), then **Fee paid** and
+  **CLV before fee** on the same bets, so before fee − fee = after fee. Bets are paid at the ask
+  and measured against the mid, so each one starts half a spread and a fee behind.
+  (Until Dec 2, 2026 the verdict and the bar used CLV before the fee. At these prices the fee is
+  about 1.5 to 1.7¢ a bet, roughly the size of every arm's pre-fee CLV, so several arms read as
+  graduated that were not ahead after paying Kalshi. Each experiment now shows its standing both
+  ways for the record.) Resting-order twins are scored the same way with the maker fee.
 - **Market move and spread paid.** CLV splits into two parts: the **spread paid** (the ask
   minus the mid when the bet was made, which every taker pays) and the **market move** (the
   mid at tip-off minus the mid when the bet was made, for the side taken). CLV = market move −
@@ -82,6 +88,27 @@ from **$1,000**, sizing the same bets by edge instead of one unit apiece:
   re-sized, and the first night's in-game line, recorded under the old sizing, was dropped.)
 - Open bets are **marked live** at Kalshi's mid (or its settlement once a market resolves, or the
   last trade if there is no two-sided quote). The night locks in when it settles.
+- Every stake pays the fee (a unit is price plus fee), so the paper P&L is already after the fee,
+  but it buys fractions of a contract and leaves out the fee's rounding to the cent.
+
+**Real rules ($100 and $3,000).** The Portfolios card switches between Paper and two real-money
+shadows (`SHADOW` in `_edge-model.js`): the same bets, sized by the same Kelly fraction and caps
+from each shadow's own bankroll, under a real account's rules.
+
+- **Whole contracts.** A bet buys the most whole contracts C with C × price + fee(C) within its
+  dollar target, where fee(C) = 0.07 × C × P × (1 − P) **rounded up to the next cent per order**.
+  If C is 0 the bet isn't placed ("too small to place"); at $100 that is common.
+- **Book depth.** C can't exceed the contracts on offer at that price when the bet was made (the
+  YES ask size for a YES bet, the YES bid size for a NO bet at 1 − YES bid). Bets record that
+  depth from Dec 2, 2026; older bets have none, run without the cap, and the page says how many.
+- **Settlement.** A win pays $1 a contract, a loss nothing. A void (the player never played,
+  Kalshi pays a fair price) is taken as the contracts' cost coming back with the fee kept: the
+  cautious reading, since the ledger doesn't carry the fair price and this lab couldn't confirm
+  whether Kalshi refunds fees then.
+- Open bets are marked like the paper portfolio. Each card shows bets placed, too small to place,
+  cut by book depth, and fees in dollars and as a share of money bet. The experiments table has a
+  "Real rules, $3,000" column. In real-rules mode the night view is two points (bets placed, and
+  now or settled): the minute-by-minute line is recorded for the paper portfolio only.
 
 The page's "Tonight" chart is each arm's change since the night's bets went in, one point a
 minute while the page is open (plus a cron point at 11pm, 12am and 1am ET, and the settle's
@@ -136,7 +163,7 @@ The three arms above stay the head-to-head scoreboard. Everything tried since is
   `archive`. The bar still counts the three original arms once.
 - **Resting orders (the maker test, Nov 2026).** Every bet has a paper twin: the same side of
   the same market resting at that side's bid (YES at the YES bid, NO at 1 − YES ask) from the
-  moment of the bet until tip, paying Kalshi's maker fee (0.0175 × P × (1 − P), charged on
+  moment of the bet until tip, paying Kalshi's maker fee (0 on the NBA prop series since Dec 2026; 0.0175 × P × (1 − P) before, charged on
   every series here, which errs against it). It fills only when a trade printed past its
   price between the bet and tip (so the whole queue at that price was taken); a trade exactly at
   its price is a "touch", counted separately. Fills come from the same one-minute candles the
@@ -147,11 +174,28 @@ The three arms above stay the head-to-head scoreboard. Everything tried since is
   selection as a maker. It is paper only, as is everything here.
 - **Lead time.** Rule arms can set `minLead` / `maxLead`: minutes before tip the game was
   decided. The drift has lived 2 h+ before tip since the first week.
-- **The bar.** An arm graduates when its CLV t clears the one-sided 5% point divided across
+- **The bar.** An arm graduates when its CLV-after-fee t clears the one-sided 5% point divided across
   every arm ever tried (Bonferroni), over at least 300 bets with a close: 2.13 with 3 arms
   tried, 2.54 with 9, 2.81 with 20. Each new arm raises it for all of them, so "we found an
   edge" can't just mean "we tried enough times". A graduated arm still has to hold its edge on
   its next fresh bets before anything goes near real money.
+- **Model v2, calibrated (M2, Dec 2026).** A free forecaster: the WCE model's probability mapped
+  through logit(q) = a + b·logit(p), fitted by weighted least squares on the model's calibration
+  bins from games settled in the 28 days before each night (never the night itself; none until
+  3,000 forecasts). Over its first 30,000 scored forecasts the model ran 3 to 4 points low while
+  Kalshi was fair, so it saw NO value almost everywhere. Its control is the model on the same
+  games. Rule arms can use it as a source (`model2`).
+- **Week by week** on the page (and `base.weekly` in the review): each headline arm's CLV after
+  fee and information weight per Monday-to-Sunday week, to see whether anything improves as the
+  season fills in.
+- **Is the closing price fair?** (`base.closeCheck`): every market with a bet, once per game,
+  sorted by how far the YES mid moved from the decision to tip (fell 2¢+, within 2¢, rose 2¢+),
+  with the closing mid against how often YES hit. CLV is only a fair verdict if the gap is near
+  zero in every group; a clearly negative gap after a fall would mean the pre-tip drift
+  overshoots and CLV flatters NO bets.
+- **Resting orders pay no fee (Dec 2026).** Kalshi's maker multiplier defaults to 0 and the NBA
+  prop series aren't listed with one, so the paper resting orders now pay nothing (they paid
+  0.0175·P·(1−P) before). History is rescored on read.
 - **Kalshi's own lean** is shown beside them: how far the YES price sat above how often YES
   hit, over every scored market. It tests the retail-overs idea without any forecaster.
 - **The researcher.** A second scheduled task ("Edge Lab: weekly researcher", Mondays) reads
@@ -239,12 +283,14 @@ projection file, once a day), and the site's own files (`savant-proj.json`,
 
 Settled games carry an aggregate version (`aggV`); when a new field is added, older games are
 recomputed from their stored bets and forecasts on the next page read, without asking Kalshi
-again.
+again. After-fee CLV (Dec 2026) did this differently: games settled before it get their bet and
+resting-order aggregates recomputed once from their stored bets into `wce:edge:net` and laid over
+the stored ones on each read, so no game record was rewritten.
 
 **Storage**, in the Upstash Redis the site already uses, under `wce:edge:*`: one small record per
 game, the forecasts and bets as one JSON value per game, the last 200 runs, a short ledger row
 per bet for the portfolios (`wce:edge:ledger`, filled in from the bets for games decided before
-it existed), and each night's portfolio line (`wce:edge:ticks:<date>`, kept 60 days). Roughly 20–40 KB
+it existed; from Dec 2, 2026 each row also carries the price and the book's depth), and each night's portfolio line (`wce:edge:ticks:<date>`, kept 60 days). Roughly 20–40 KB
 per game, so a full season is well inside the free tier.
 
 ## Setup

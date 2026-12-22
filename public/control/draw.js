@@ -10,12 +10,12 @@ export const C = {
     red: '#BC3A2C',
 };
 export const STATUS_COLOR = {
-    ok: '#4FBF8A', running: '#5AB0FF', failed: '#F0583F', late: '#E8A33A', stalled: '#E8A33A',
+    ok: '#4FBF8A', running: '#5AB0FF', failed: '#F0583F', warn: '#E8A33A', late: '#E8A33A', stalled: '#E8A33A',
     waiting: '#5C6E86', manual: '#5C6E86', cancelled: '#9AA6B8',
     'deploy-ok': '#4FBF8A', 'deploy-error': '#F0583F', 'deploy-building': '#5AB0FF',
 };
 export const STATUS_WORD = {
-    ok: 'green', running: 'running', failed: 'failed', late: 'late', stalled: 'stalled',
+    ok: 'green', running: 'running', failed: 'failed', warn: 'needs a look', late: 'late', stalled: 'stalled',
     waiting: 'waiting for its first check-in', manual: 'by hand only', cancelled: 'cancelled',
 };
 /* ------------------------------------------------------------------ *
@@ -95,63 +95,91 @@ const SRC_X = 24, SRC_W = 150, ENG_X = 268, ENG_W = 208, SITE_X = 560, SITE_W = 
 export const SOURCES = [
     node('src-nba', SRC_X, 82, SRC_W, 32, 'stats.nba.com'),
     node('src-feeds', SRC_X, 138, SRC_W, 32, 'News feeds'),
-    node('src-espn', SRC_X, 374, SRC_W, 32, 'ESPN'),
-    node('src-nflverse', SRC_X, 486, SRC_W, 32, 'nflverse'),
-    node('src-sleeper', SRC_X, 542, SRC_W, 32, 'Sleeper'),
-    node('src-ufc', SRC_X, 598, SRC_W, 32, 'UFCStats'),
+    node('src-euroleague', SRC_X, 222, SRC_W, 32, 'EuroLeague API'),
+    node('src-espn', SRC_X, 430, SRC_W, 32, 'ESPN'),
+    node('src-nflverse', SRC_X, 542, SRC_W, 32, 'nflverse'),
+    node('src-sleeper', SRC_X, 598, SRC_W, 32, 'Sleeper'),
+    node('src-ufc', SRC_X, 654, SRC_W, 32, 'UFCStats'),
 ];
-// The engines: one node per job that moves data. `from` names its sources.
+// A box that stands for several jobs: its light is the worst of theirs, and clicking it opens a card
+// listing every one (each opens its own card). The first job is the one that moves data (its lights travel the wires).
+export const GROUPS = { 'gm-group': ['gm-savant', 'gm-mac-pull', 'gm-savant-freshness', 'gm-savant-refit'] };
+// The engines: one node per job that moves data (or per group of jobs). `from` names its sources.
 export const ENGINES = [
     { ...node('basketball-tracking', ENG_X, 82, ENG_W, 46, 'NBA tracking upload'), from: ['src-nba'], pushes: false },
     { ...node('news', ENG_X, 138, ENG_W, 46, 'News feed'), from: ['src-feeds'], pushes: true },
-    { ...node('basketball-savant', ENG_X, 262, ENG_W, 46, 'Basketball Savant'), from: ['src-espn'], pushes: true },
+    { ...node('international-savant', ENG_X, 228, ENG_W, 22, 'International Savant'), from: ['src-euroleague'], pushes: true },
+    { ...node('basketball-savant', ENG_X, 262, ENG_W, 46, 'NBA Savant'), from: ['src-espn'], pushes: true },
     { ...node('basketball-history', ENG_X, 318, ENG_W, 46, 'History additions'), from: [], pushes: true },
-    { ...node('college-savant', ENG_X, 374, ENG_W, 46, 'College Basketball Savant'), from: ['src-espn'], pushes: true },
-    { ...node('college-football-savant', ENG_X, 430, ENG_W, 46, 'College Football Savant'), from: ['src-espn'], pushes: true },
-    { ...node('football-savant', ENG_X, 486, ENG_W, 46, 'Football Savant'), from: ['src-nflverse'], pushes: true },
-    { ...node('football-injuries', ENG_X, 542, ENG_W, 46, 'Football injuries'), from: ['src-espn', 'src-sleeper'], pushes: true },
-    { ...node('ufc-savant', ENG_X, 598, ENG_W, 46, 'UFC Savant'), from: ['src-ufc'], pushes: true },
-    { ...node('weekly-snapshot', ENG_X, 654, ENG_W, 46, 'Weekly snapshot'), from: [], pushes: true },
+    { ...node('gm-group', ENG_X, 374, ENG_W, 46, 'GM Savant'), from: ['src-espn'], pushes: true },
+    { ...node('college-savant', ENG_X, 430, ENG_W, 46, 'CBB Savant'), from: ['src-espn'], pushes: true },
+    { ...node('college-football-savant', ENG_X, 486, ENG_W, 46, 'CFB Savant'), from: ['src-espn'], pushes: true },
+    { ...node('football-savant', ENG_X, 542, ENG_W, 46, 'NFL Savant'), from: ['src-nflverse'], pushes: true },
+    { ...node('football-injuries', ENG_X, 598, ENG_W, 46, 'Football injuries'), from: ['src-espn', 'src-sleeper'], pushes: true },
+    { ...node('ufc-savant', ENG_X, 654, ENG_W, 46, 'UFC Savant'), from: ['src-ufc'], pushes: true },
+    { ...node('weekly-snapshot', ENG_X, 710, ENG_W, 46, 'Weekly snapshot'), from: [], pushes: true },
 ];
-// The Mac's quiet jobs: private raw archives, nothing they do reaches the site (except the college
-// basketball pull's rescue push when the cloud is blocked from ESPN).
+// The job a group's light stands in for on the wires, and the box a job's light shows on.
+export const leadJob = (id) => GROUPS[id]?.[0] ?? id;
+export const boxOf = (job) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(job)) ?? job;
+// A group's status: the worst of its jobs' (red, then late, then running, then green; waiting only if all wait).
+const RANK = ['failed', 'stalled', 'warn', 'late', 'running', 'ok', 'manual', 'cancelled', 'waiting'];
+export function groupStatus(id, jobs) {
+    const st = (GROUPS[id] || [id]).map((j) => jobs.get(j)?.status).filter(Boolean);
+    return st.length ? RANK.find((r) => st.includes(r)) : 'waiting';
+}
+// The Mac's smaller jobs: the private raw archives (nothing they do reaches the site, except the college
+// basketball pull's rescue push when the cloud is blocked from ESPN), and the Contract tab's refresh, a
+// Basketball-Reference lane the cloud is refused (it pushes the tab's files). GM Savant's pull is in its group.
 export const MAC_CHIPS = [
-    node('cbb-mac-pull', ENG_X, 186, 100, 22, 'CBB pull'),
-    node('cfb-mac-archive', ENG_X + 108, 186, 100, 22, 'CFB archive'),
+    node('cbb-mac-pull', ENG_X, 178, 100, 22, 'CBB pull'),
+    node('cfb-mac-archive', ENG_X + 108, 178, 100, 22, 'CFB archive'),
+    node('contracts-refresh', ENG_X, 203, 100, 22, 'Contracts'),
+    node('contracts-complete', ENG_X + 108, 203, 100, 22, 'Payrolls'),
 ];
 // Checks and alarms: every job that watches rather than publishes, in one band across the bottom,
 // a column per sport. A green refresh with a red check under it is the case this band exists for.
-const CHECK_Y = 716, CHECK_X = 40, CHECK_COL = 153, CHECK_W = 145, CHECK_H = 24;
+const CHECK_Y = 772, CHECK_X = 40, CHECK_COL = 153, CHECK_W = 145, CHECK_H = 24;
 export const CHECK_COLUMNS = [
-    { head: 'NBA', chips: [['basketball-freshness', 'Freshness alarm'], ['connector-freshness-nba', 'Connector tables'], ['dataroom-nba', 'Data Room upload']] },
-    { head: 'COLLEGE HOOPS', chips: [['college-savant-freshness', 'Freshness alarm'], ['connector-freshness-cbb', 'Connector tables'], ['dataroom-cbb', 'Data Room upload']] },
+    { head: 'NBA + INTL', chips: [['basketball-freshness', 'Freshness alarm'], ['connector-freshness-nba', 'Connector tables'], ['dataroom-nba', 'Data Room upload'], ['international-savant-freshness', 'Intl freshness']] },
+    { head: 'COLLEGE HOOPS', chips: [['college-savant-freshness', 'Freshness alarm'], ['connector-freshness-cbb', 'Connector tables'], ['dataroom-cbb', 'Data Room upload'], ['cbb-copies', 'Mac vs cloud copies']] },
     { head: 'NFL', chips: [['football-rebuild', 'Full rebuild'], ['connector-freshness-nfl', 'Connector tables'], ['dataroom-nfl', 'Data Room upload']] },
     { head: 'COLLEGE FOOTBALL', chips: [['college-football-savant-freshness', 'Freshness alarm'], ['connector-freshness-cfb', 'Connector tables'], ['dataroom-cfb', 'Data Room upload']] },
-    { head: 'UFC', chips: [['connector-freshness-ufc', 'Connector tables'], ['dataroom-ufc', 'Data Room upload']] },
-    { head: 'SITE', chips: [['site-watch', 'Site watch'], ['deploy-batch', 'Deploy batch'], ['connector-coverage', 'Coverage test']] },
+    { head: 'UFC', chips: [['ufc-savant-freshness', 'Freshness alarm'], ['ufc-upcoming', 'Upcoming cards'], ['connector-freshness-ufc', 'Connector tables'], ['dataroom-ufc', 'Data Room upload']] },
+    { head: 'SITE', chips: [['site-watch', 'Site watch'], ['deploy-batch', 'Deploy batch'], ['connector-coverage', 'Coverage test'], ['dataroom-live', 'Data Room = main'], ['bug-checks', 'Bug checks']] },
 ];
 export const WATCHERS = CHECK_COLUMNS.flatMap((c, i) => c.chips.map(([id, label], r) => node(id, CHECK_X + i * CHECK_COL, CHECK_Y + 46 + r * 30, CHECK_W, CHECK_H, label)));
 // Every job id that has a light on the map (page.ts uses it to decide which events flash).
-export const MAP_JOB_IDS = [...ENGINES.map((e) => e.id), ...MAC_CHIPS.map((b) => b.id), ...WATCHERS.map((b) => b.id)];
+// The Muse ids are written out because SOCIAL is declared further down.
+export const MAP_JOB_IDS = [...ENGINES.flatMap((e) => GROUPS[e.id] ?? [e.id]), ...MAC_CHIPS.map((b) => b.id), ...WATCHERS.map((b) => b.id),
+    'muse-instagram', 'muse-threads', 'muse-facebook'];
 export const SITE = [
     node('deploy', SITE_X, 360, SITE_W, 56, 'Vercel deploy'),
     node('site', SITE_X, 480, SITE_W, 56, 'wcehoops.com'),
     node('store', SITE_X, 600, SITE_W, 44, 'Data store'),
 ];
 export const REACH = [
-    { ...node('visitors', REACH_X, 190, REACH_W, 46, 'Visitors'), from: 'site', live: true },
-    { ...node('connector', REACH_X, 250, REACH_W, 46, 'AI connector'), from: 'site', live: true },
-    { ...node('founding', REACH_X, 310, REACH_W, 46, 'Founding members'), from: 'store', live: true },
-    { ...node('newsletter', REACH_X, 370, REACH_W, 46, 'Newsletter'), from: 'site', live: true },
-    { ...node('dynasty', REACH_X, 430, REACH_W, 46, 'Dynasty ballots'), from: 'store', live: true },
-    { ...node('youtube', REACH_X, 506, REACH_W, 40, 'YouTube'), from: 'site', live: false },
-    { ...node('social', REACH_X, 556, REACH_W, 40, 'X · Bluesky'), from: 'site', live: false },
-    { ...node('google', REACH_X, 606, REACH_W, 40, 'Google search'), from: 'site', live: false },
+    { ...node('visitors', REACH_X, 176, REACH_W, 46, 'Visitors'), from: 'site', live: true },
+    { ...node('connector', REACH_X, 228, REACH_W, 46, 'AI connector'), from: 'site', live: true },
+    { ...node('founding', REACH_X, 280, REACH_W, 46, 'Founding members'), from: 'store', live: true },
+    { ...node('newsletter', REACH_X, 332, REACH_W, 46, 'Newsletter'), from: 'site', live: true },
+    { ...node('dynasty', REACH_X, 384, REACH_W, 46, 'Dynasty ballots'), from: 'store', live: true },
+    { ...node('youtube', REACH_X, 616, REACH_W, 26, 'YouTube · not yet'), from: 'site', live: false },
+    { ...node('social', REACH_X, 648, REACH_W, 26, 'X · Bluesky · not yet'), from: 'site', live: false },
+    { ...node('google', REACH_X, 680, REACH_W, 26, 'Google · not yet'), from: 'site', live: false },
+];
+// Instagram, Threads and Facebook: Muse posts there and checks in (api/_status.js museCheckIn).
+// Each is a job (its light is the job's status) and shows the account's latest numbers.
+const SOCIAL_Y = 470;
+export const SOCIAL = [
+    { ...node('muse-instagram', REACH_X, SOCIAL_Y, REACH_W, 46, 'Instagram'), platform: 'instagram' },
+    { ...node('muse-threads', REACH_X, SOCIAL_Y + 52, REACH_W, 46, 'Threads'), platform: 'threads' },
+    { ...node('muse-facebook', REACH_X, SOCIAL_Y + 104, REACH_W, 46, 'Facebook'), platform: 'facebook' },
 ];
 export const MAP_W = 1000;
-export const MAP_H = 920;
-const all = () => [...SOURCES, ...ENGINES, ...MAC_CHIPS, ...WATCHERS, ...SITE, ...REACH];
-const byId = (id) => all().find((b) => b.id === id);
+export const MAP_H = 1026; // 976 until Dec 2026: the checks band grew a row (five chips in SITE) and a strip for its label
+const all = () => [...SOURCES, ...ENGINES, ...MAC_CHIPS, ...WATCHERS, ...SITE, ...REACH, ...SOCIAL];
+const byId = (id) => all().find((b) => b.id === boxOf(id));
 const right = (b) => ({ x: b.x + b.w, y: b.y + b.h / 2 });
 const left = (b) => ({ x: b.x, y: b.y + b.h / 2 });
 // A wire from one box's right edge to another's left edge, as an S-curve.
@@ -160,7 +188,7 @@ function curve(a, b) {
     return `C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}`;
 }
 const wire = (from, to) => { const a = right(from), b = left(to); return `M${a.x},${a.y} ${curve(a, b)}`; };
-// The Mac's tracking upload starts a Basketball Savant run: a bracket down the group's left side.
+// The Mac's tracking upload starts an NBA Savant run: a bracket down the group's left side.
 function trackingWire() {
     const a = byId('basketball-tracking'), b = byId('basketball-savant');
     const x = ENG_X - 8;
@@ -179,14 +207,14 @@ export function lanePath(lane) {
     if (kind === 'in') {
         if (id === 'basketball-savant-tracking')
             return trackingWire();
-        const eng = ENGINES.find((e) => e.id === id);
+        const eng = ENGINES.find((e) => e.id === boxOf(id ?? ''));
         const src = eng?.from[0] ? byId(eng.from[0]) : null;
         return eng && src ? wire(src, eng) : null;
     }
     // The deploy sits above the site, so a publish runs into the deploy, then straight down.
     const mid = deploy.x + deploy.w / 2;
     if (kind === 'out') {
-        const eng = ENGINES.find((e) => e.id === id);
+        const eng = ENGINES.find((e) => e.id === boxOf(id ?? ''));
         if (!eng)
             return null;
         const a = right(eng), d1 = left(deploy);
@@ -198,9 +226,10 @@ export function lanePath(lane) {
         return watchWire();
     if (kind === 'reach') {
         const r = REACH.find((x) => x.id === id);
-        if (!r)
-            return null;
-        return wire(r.from === 'store' ? store : site, r);
+        if (r)
+            return wire(r.from === 'store' ? store : site, r);
+        const so = SOCIAL.find((x) => x.id === id);
+        return so ? wire(site, so) : null;
     }
     return null;
 }
@@ -226,7 +255,7 @@ function nodeBox(b, opts) {
         s += glow(dotX, cy, color);
     if (opts.status === 'failed')
         s += glow(dotX, cy, color, 1.1, 5, 15);
-    if (opts.status === 'late' || opts.status === 'stalled')
+    if (opts.status === 'warn' || opts.status === 'late' || opts.status === 'stalled')
         s += `<circle cx="${dotX}" cy="${cy}" r="8" fill="${color}" opacity="0.25"><animate attributeName="opacity" values="0.35;0.05;0.35" dur="2.4s" repeatCount="indefinite"/></circle>`;
     s += `<circle cx="${dotX}" cy="${cy}" r="${opts.small ? 3.5 : 4.5}" fill="${color}"/>`;
     if (opts.small) {
@@ -276,8 +305,31 @@ function jobSub(j, now) {
         return { sub: `running ${span(now - j.since)}`, sub2: j.next ? `then ${until(j.next, now)}` : undefined };
     if (!j.last)
         return { sub: j.status === 'manual' ? 'by hand only' : 'no check-in yet', sub2: j.next ? `next ${until(j.next, now)}` : undefined };
-    const lastWord = j.status === 'failed' ? 'failed' : j.status === 'late' ? 'late · last' : j.last.state === 'cancelled' ? 'stopped' : 'ok';
+    const lastWord = j.status === 'failed' ? (j.id === 'contracts-complete' ? 'waiting' : 'failed') : j.status === 'warn' ? 'needs a look' : j.status === 'late' ? 'late · last' : j.last.state === 'cancelled' ? 'stopped' : 'ok';
     return { sub: `${lastWord} ${when(j.last.t, now)}`, sub2: j.next ? `next ${until(j.next, now)}` : undefined };
+}
+// A group's two lines: how many of its jobs are off, then its lead job's last run.
+export function groupSub(id, jobs, now) {
+    const list = (GROUPS[id] || []).map((j) => jobs.get(j)).filter(Boolean);
+    const red = list.filter((j) => j.status === 'failed').length;
+    const late = list.filter((j) => j.status === 'late' || j.status === 'stalled').length;
+    const lead = jobSub(jobs.get(leadJob(id)), now);
+    const n = (GROUPS[id] || []).length;
+    const sub = red ? `${red} of ${n} jobs red` : late ? `${late} of ${n} jobs late` : `${n} jobs · ${lead.sub}`;
+    return { sub, sub2: lead.sub2 };
+}
+// A Muse platform's two lines: how its posting stands, then the account's followers.
+export function socialSub(j, p, now) {
+    const f = p?.metrics?.followers;
+    const ch = p?.change7?.followers;
+    const sub2 = f != null ? `${num(f)} followers${ch ? ` ${ch > 0 ? '+' : '−'}${num(Math.abs(ch))}` : ''}` : p ? 'numbers in' : undefined;
+    if (!j || !j.last)
+        return { sub: 'no check-in yet', sub2 };
+    if (j.status === 'failed')
+        return { sub: `failed ${ago(j.lastFail || j.last.t, now)}`, sub2 };
+    if (j.status === 'late')
+        return { sub: `late · last ${ago(j.last.t, now)}`, sub2 };
+    return { sub: j.lastPost ? `posted ${ago(j.lastPost.t, now)}` : 'no posts yet', sub2 };
 }
 // A canceled deploy was superseded (or is a branch Vercel skips): it says nothing about the site.
 export function latestProduction(deploys) {
@@ -296,14 +348,16 @@ export function summary(feed) {
     if (!feed)
         return { text: 'connecting…', worst: 'none' };
     const n = (s) => feed.jobs.filter((j) => j.status === s).length;
-    const red = n('failed'), late = n('late') + n('stalled'), run = n('running'), ok = n('ok');
+    const red = n('failed'), warn = n('warn'), late = n('late') + n('stalled'), run = n('running'), ok = n('ok');
     const parts = [`${ok} green`];
     if (run)
         parts.push(`${run} running`);
+    if (warn)
+        parts.push(`${warn} to look at`);
     if (late)
         parts.push(`${late} late`);
     parts.push(`${red} red`);
-    return { text: parts.join(' · '), worst: red ? 'failed' : late ? 'late' : run ? 'running' : 'ok' };
+    return { text: parts.join(' · '), worst: red ? 'failed' : warn ? 'warn' : late ? 'late' : run ? 'running' : 'ok' };
 }
 export function drawMap(feed, reach, pulses, now, selected) {
     const jobs = new Map((feed?.jobs || []).map((j) => [j.id, j]));
@@ -320,7 +374,7 @@ export function drawMap(feed, reach, pulses, now, selected) {
     // Title band
     s += `<text x="24" y="26" font-size="10.5" letter-spacing="2.2" fill="${C.gold}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">WESTERN CONFERENCE ELITISTS</text>`;
     s += `<text x="300" y="27" font-size="19" fill="${C.cream}" font-family="Newsreader, Georgia, serif" font-style="italic">Control Room</text>`;
-    const sumColor = sum.worst === 'failed' ? STATUS_COLOR.failed : sum.worst === 'late' ? STATUS_COLOR.late : sum.worst === 'running' ? STATUS_COLOR.running : STATUS_COLOR.ok;
+    const sumColor = sum.worst === 'failed' ? STATUS_COLOR.failed : sum.worst === 'warn' || sum.worst === 'late' ? STATUS_COLOR.late : sum.worst === 'running' ? STATUS_COLOR.running : STATUS_COLOR.ok;
     const sumX = MAP_W - 24 - sum.text.length * 6.7 - 12;
     s += `<circle cx="${sumX}" cy="22" r="4" fill="${sumColor}"/>${sum.worst === 'failed' || sum.worst === 'running' ? glow(sumX, 22, sumColor, sum.worst === 'failed' ? 1.1 : 1.6) : ''}`;
     s += `<text x="${MAP_W - 24}" y="26" text-anchor="end" font-size="11" fill="${C.cream}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${esc(sum.text)}</text>`;
@@ -329,11 +383,13 @@ export function drawMap(feed, reach, pulses, now, selected) {
     const head = (x, t) => `<text x="${x}" y="${TOP + 38}" font-size="9.5" letter-spacing="1.8" fill="${C.goldSoft}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${t}</text>`;
     s += head(SRC_X, 'SOURCES') + head(ENG_X, 'ENGINES') + head(SITE_X, 'THE SITE') + head(REACH_X, 'REACH');
     // Group labels sit in the box's bottom corner, clear of the nodes.
-    const groupBox = (y, h, label) => `<rect x="${ENG_X - 14}" y="${y + TOP}" width="${ENG_W + 28}" height="${h}" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/><text x="${ENG_X + ENG_W + 8}" y="${y + TOP + h - 6}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${label}</text>`;
-    s += groupBox(46, 167, 'YOUR MAC') + groupBox(227, 470, 'GITHUB ACTIONS');
+    const groupBox = (y, h, label, labelY = h - 6) => `<rect x="${ENG_X - 14}" y="${y + TOP}" width="${ENG_W + 28}" height="${h}" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/><text x="${ENG_X + ENG_W + 8}" y="${y + TOP + labelY}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${label}</text>`;
+    s += groupBox(44, 176, 'YOUR MAC', 11) + groupBox(227, 526, 'GITHUB ACTIONS');
     // The checks band, full width, a column per sport
-    s += `<rect x="24" y="${CHECK_Y + TOP}" width="${MAP_W - 48}" height="146" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/>`;
-    s += `<text x="${MAP_W - 32}" y="${CHECK_Y + TOP + 140}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">CHECKS · THEY WATCH, THEY DON'T PUBLISH</text>`;
+    // five rows of chips (the fifth ends 178 below the band's top), then the label on a strip of its own: until Dec 2026
+    // it sat level with the fourth row and a fourth chip in the right-hand column covered it ("Data Room = main")
+    s += `<rect x="24" y="${CHECK_Y + TOP}" width="${MAP_W - 48}" height="196" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/>`;
+    s += `<text x="${MAP_W - 32}" y="${CHECK_Y + TOP + 190}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">CHECKS · THEY WATCH, THEY DON'T PUBLISH</text>`;
     CHECK_COLUMNS.forEach((c, i) => {
         const bad = c.chips.filter(([id]) => jobs.get(id)?.status === 'failed').length;
         s += `<text x="${CHECK_X + i * CHECK_COL + 2}" y="${CHECK_Y + TOP + 22}" font-size="9" letter-spacing="1.5" fill="${bad ? STATUS_COLOR.failed : C.goldSoft}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${esc(c.head)}${bad ? ` · ${bad}` : ''}</text>`;
@@ -346,7 +402,7 @@ export function drawMap(feed, reach, pulses, now, selected) {
         return w;
     };
     for (const e of ENGINES) {
-        const running = jobs.get(e.id)?.status === 'running';
+        const running = jobs.get(leadJob(e.id))?.status === 'running';
         for (const f of e.from)
             s += W(wire(byId(f), e), running ? STATUS_COLOR.running : null);
         if (e.pushes)
@@ -359,6 +415,8 @@ export function drawMap(feed, reach, pulses, now, selected) {
     s += W(`M${site.x + site.w / 2},${site.y + site.h} L${store.x + store.w / 2},${store.y}`, null);
     for (const r of REACH)
         s += W(lanePath(`reach:${r.id}`), null, !r.live, !r.live);
+    for (const so of SOCIAL)
+        s += W(lanePath(`reach:${so.id}`), null, !jobs.get(so.id)?.last, !jobs.get(so.id)?.last);
     // Lights in flight
     for (const p of pulses)
         s += pulseSvg(p, now);
@@ -366,6 +424,11 @@ export function drawMap(feed, reach, pulses, now, selected) {
     for (const b of SOURCES)
         s += nodeBox(b, { color: C.goldSoft, title: `${b.label}: where the data comes from` });
     for (const e of ENGINES) {
+        if (GROUPS[e.id]) {
+            const st = groupStatus(e.id, jobs);
+            s += nodeBox(e, { color: STATUS_COLOR[st], status: st, ...groupSub(e.id, jobs, now), selected: selected === e.id || GROUPS[e.id].includes(selected || ''), title: `${e.label}: ${GROUPS[e.id].length} jobs, ${STATUS_WORD[st]} (click to open)` });
+            continue;
+        }
         const j = jobs.get(e.id);
         const st = j?.status || 'waiting';
         s += nodeBox(e, { color: color(e.id), status: st, ...jobSub(j, now), selected: selected === e.id, title: j ? `${j.name}: ${STATUS_WORD[st]}` : e.label });
@@ -393,10 +456,21 @@ export function drawMap(feed, reach, pulses, now, selected) {
         founding: reach?.keys?.founding != null ? `${num(reach.keys.founding)} keys` : '…',
         newsletter: reach?.newsletter?.subscribers != null ? `${num(reach.newsletter.subscribers)} subscribers` : reach?.newsletter?.error ? 'not readable' : '…',
         dynasty: reach?.dynasty?.ballots != null ? `${num(reach.dynasty.ballots)} cast` : '…',
-        youtube: 'not connected yet', social: 'not connected yet', google: 'not connected yet',
     };
-    for (const r of REACH)
-        s += nodeBox(r, { color: r.live ? C.gold : C.faint, sub: reachSub[r.id], sub2: reachSub2[r.id], dim: !r.live, selected: selected === r.id });
+    for (const r of REACH) {
+        s += r.live
+            ? nodeBox(r, { color: C.gold, sub: reachSub[r.id], sub2: reachSub2[r.id], selected: selected === r.id })
+            : nodeBox(r, { color: C.faint, dim: true, small: true, title: `${r.label.replace(' · not yet', '')}: not connected yet` });
+    }
+    // Instagram, Threads, Facebook (Muse)
+    const first = SOCIAL[0];
+    s += `<text x="${REACH_X + 2}" y="${first.y - 9}" font-size="8.5" letter-spacing="1.6" fill="${C.goldSoft}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">POSTED BY MUSE</text>`;
+    for (const so of SOCIAL) {
+        const j = jobs.get(so.id);
+        const st = j?.status || 'waiting';
+        const p = reach?.social?.platforms?.[so.platform];
+        s += nodeBox(so, { color: color(so.id), status: st, ...socialSub(j, p, now), selected: selected === so.id, title: j ? `${j.name}: ${STATUS_WORD[st]}` : `${so.label} (Muse)` });
+    }
     // Legend
     const L = [['running', 'running'], ['ok', 'green'], ['late', 'late'], ['failed', 'red'], ['waiting', 'no check-in']];
     let lx = 24;
@@ -411,13 +485,15 @@ export function drawMap(feed, reach, pulses, now, selected) {
  * The timeline: the last 24 hours and the next 12, a row per job
  * ------------------------------------------------------------------ */
 export const TIMELINE_ORDER = [
-    'basketball-tracking', 'news', 'cbb-mac-pull', 'cfb-mac-archive',
-    'basketball-savant', 'basketball-history', 'college-savant', 'college-football-savant', 'football-savant', 'football-injuries',
+    'basketball-tracking', 'news', 'cbb-mac-pull', 'cbb-copies', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete',
+    'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'international-savant', 'college-football-savant', 'football-savant', 'football-injuries',
     'ufc-savant', 'weekly-snapshot', 'football-rebuild',
-    'basketball-freshness', 'college-savant-freshness', 'college-football-savant-freshness',
-    'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc',
-    'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
-    'connector-coverage', 'deploy-batch', 'site-watch',
+    'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'international-savant-freshness', 'college-football-savant-freshness',
+    'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc', 'dataroom-live',
+    'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-intl', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
+    'ufc-savant-freshness', 'ufc-upcoming',
+    'connector-coverage', 'bug-checks', 'deploy-batch', 'site-watch',
+    'muse-instagram', 'muse-threads', 'muse-facebook',
 ];
 function segments(events, now) {
     const bars = [], dots = [];

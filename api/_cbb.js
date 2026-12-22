@@ -1,4 +1,4 @@
-// api/_cbb.js — College Basketball Savant, as answers. One section of the AI connector (api/mcp.js).
+// api/_cbb.js — CBB Savant, as answers. One section of the AI connector (api/mcp.js).
 //
 // It reads the page's own files under /cbb/ (pipeline/college/build.py) and does its arithmetic
 // with public/savant-cbb.js, the same copy the page runs, so an answer is the number on the card.
@@ -15,9 +15,9 @@ import '../public/savant-cbb.js'
 
 const M = globalThis.SavantCBB
 const C = M.COL
-const files = makeLoader('cbb', { what: 'College Basketball Savant', maxCached: 40, shape: (b) => b && typeof b === 'object' && (b.stats || b.seasons || b.players || b.teams || b.roster || b.rows || Object.keys(b).length) })
-const PAGE = `${SITE}/college-basketball-savant.html`
-const SOURCE = 'College Basketball Savant, Western Conference Elitists (wcehoops.com)'
+const files = makeLoader('cbb', { what: 'CBB Savant', maxCached: 40, shape: (b) => b && typeof b === 'object' && (b.stats || b.seasons || b.players || b.teams || b.roster || b.rows || Object.keys(b).length) })
+const PAGE = `${SITE}/cbb-savant`
+const SOURCE = 'CBB Savant, Western Conference Elitists (wcehoops.com)'
 const SEASON_RE = /^\d{4}-\d{2}$/
 export const POOLS = ['position', 'all', 'high_major', 'conference', 'same_age']
 const POOLKEY = { position: 'pos', all: 'all', high_major: 'hm', conference: 'conf', same_age: 'age' }
@@ -34,11 +34,11 @@ const career = (id) => files.load(`p/${String(id).slice(-2)}.json`)
 const ctxDoc = (s, t) => files.load(`ctx/${s}/${t}.json`)
 const ctxLeague = (s) => files.load(`ctx/${s}/league.json`)
 const possDoc = (s, t) => files.load(`pos/${s}/${t}.json`)
-// College Basketball Coaching Savant's two files the College Savant page reads (1.4.0): the head coach of
+// CBB Coaching Savant's two files the College Savant page reads (1.4.0): the head coach of
 // record per team-season, and each player's coaches whose systems used players most like him. Optional: if
 // they cannot be read, the answer says so and everything else stands.
-const cbcs = makeLoader('cbcs', { what: 'College Basketball Coaching Savant', maxCached: 4, shape: (b) => b && typeof b === 'object' && (b.ts || b.rows) })
-const CBCS_PAGE = `${SITE}/college-basketball-coaching-savant.html`
+const cbcs = makeLoader('cbcs', { what: 'CBB Coaching Savant', maxCached: 4, shape: (b) => b && typeof b === 'object' && (b.ts || b.rows) })
+const CBCS_PAGE = `${SITE}/cbb-coaching-savant`
 const coachUrl = (id, s) => `${CBCS_PAGE}#c=${encodeURIComponent(id)}${s ? `&season=${s}` : ''}`
 async function headCoaches(team, s) {
   const L = await cbcs.load('links.json').catch(() => null)
@@ -56,7 +56,7 @@ export const teamUrl = (id, s) => `${PAGE}#team-${id}${s ? `/${s}` : ''}`
 async function pickSeason(season) {
   const idx = await index()
   const s = season || idx.default_season
-  if (!idx.seasons.some((x) => x.season === s)) throw new SavantError(`College Basketball Savant has ${idx.seasons.map((x) => x.season).join(', ')}. ${s} is not on file yet.`)
+  if (!idx.seasons.some((x) => x.season === s)) throw new SavantError(`CBB Savant has ${idx.seasons.map((x) => x.season).join(', ')}. ${s} is not on file yet.`)
   return { s, idx, row: idx.seasons.find((x) => x.season === s) }
 }
 
@@ -112,12 +112,25 @@ async function lastTeams(s) {                       // player id -> team id, the
 }
 
 // ---- answers --------------------------------------------------------------------------
-function statLine(s, r, R) {
+// B59 (Dec 2026): the RAPM note for the season asked. A finished season's said it "firms up as the season goes"
+// (Cameron Boozer, 2025-26). index.json says which seasons are over (final); an index from before it said so
+// counts every season but the newest as over, and a registry without the finished text keeps the early one.
+async function rapmNote(s, R) {
+  const idx = await index()
+  const e = idx.seasons.find((x) => x.season === s) || {}
+  const done = e.final != null ? e.final : s !== idx.current
+  return (done && R.rapm_final) || R.rapm_early
+}
+
+function statLine(s, r, R, note) {
   const b = { key: s.key, label: s.label, group: s.group, context: s.kind === 'context', lower_is_better: s.lower, tracked: r.tracked }
-  if (s.key.startsWith('rapm')) b.early = R.rapm_early
+  if (s.key.startsWith('rapm')) b.early = note
   if (!r.tracked) return { ...b, value: null, percentile: null, note: r.reason }
+  if (r.fixed && r.fixed.gt) b.garbage_time = r.fixed.gt === 'in' ? 'always in: the garbage-time setting does not change it' : 'always out: the garbage-time setting does not change it'
+  if (r.fixed && r.fixed.adj) b.adjusted = 'not opponent-adjusted: the Adjusted setting does not change it'
   if (r.low) return { ...b, value: r.value, shown: r.shown, percentile: null, low_sample: true, sample: r.n, note: 'low sample' }
-  return { ...b, value: r.value, shown: r.shown, percentile: r.pct, before_adjustment: r.raw, sample: r.n, low_sample: r.settling, likely_to_settle_at: r.likelyShown }
+  const sides = r.sides ? { on_floor_possessions: r.sides.on, off_floor_possessions: r.sides.off } : {}
+  return { ...b, value: r.value, shown: r.shown, percentile: r.pct, before_adjustment: r.raw, sample: r.n, ...sides, low_sample: r.settling, likely_to_settle_at: r.likelyShown }
 }
 
 async function searchPlayers({ query, limit }) {
@@ -136,7 +149,8 @@ async function profile({ player, season, pool, adjusted, garbage_time, per, grou
   if (i < 0) throw new SavantError(`${p[1]} has no line in ${s}. Try cbb_player_career.`)
   const pl = d.players[i]
   const o = { poolName: POOLKEY[pool], adj: adjusted, gt: garbage_time, per }
-  const rows = R.stats.filter((x) => group === 'all' || x.group.toLowerCase() === group).map((x) => statLine(x, M.row(d, R, x, i, o), R))
+  const note = await rapmNote(s, R)
+  const rows = R.stats.filter((x) => group === 'all' || x.group.toLowerCase() === group).map((x) => statLine(x, M.row(d, R, x, i, o), R, note))
   const pp = M.pool(d, R, i, POOLKEY[pool])
   const label = M.poolLabel(pp, pl, { adj: adjusted, season: s })
   const team = await tname(pl[C.team])
@@ -150,16 +164,16 @@ async function profile({ player, season, pool, adjusted, garbage_time, per, grou
   const comps = cs ? (cs.cmp || []).map((x) => ({ id: x[0], name: x[1], season: x[2], match: Math.round(x[4] * 100), url: playerUrl(x[0], x[2]) })) : []
   const like = await coachesLikeHim(pl[C.id])
   const lines = [`${pl[C.name]}, ${team}, ${s}. ${pl[C.pos] || 'position unknown'}, ${pl[C.cls] || ''}, age ${miss(pl[C.age]) ? 'unknown' : pl[C.age].toFixed(1)} on Feb 1.`, `Percentiles ${label} (${pp.ids.length} players).${pp.widened ? ` ${pp.widened}.` : ''} Rates per ${per} possessions.`]
-  for (const r of rows) lines.push(r.tracked ? `${r.label}${r.context ? ' (context)' : ''}: ${r.shown ?? '—'}${r.percentile == null ? (r.note ? ` (${r.note})` : '') : `, ${ordinal(r.percentile)} percentile`}${r.likely_to_settle_at ? `, likely to settle at ${r.likely_to_settle_at}` : ''}` : `${r.label}: ${r.note}`)
-  if (rows.some((r) => r.early)) lines.push(`RAPM: ${R.rapm_early}`)
+  for (const r of rows) lines.push(r.tracked ? `${r.label}${r.context ? ' (context)' : ''}: ${r.shown ?? '—'}${r.percentile == null ? (r.note ? ` (${r.note})` : '') : `, ${ordinal(r.percentile)} percentile`}${r.likely_to_settle_at ? `, likely to settle at ${r.likely_to_settle_at}` : ''}${r.on_floor_possessions != null ? ` (${r.on_floor_possessions} possessions on the floor, ${r.off_floor_possessions} off)` : ''}` : `${r.label}: ${r.note}`)
+  if (rows.some((r) => r.early)) lines.push(`RAPM: ${note}`)
   if (val) lines.push(`Savant value: ${val.value.toFixed(1)} points over a replacement ${String(pl[C.pos]).toLowerCase()}${val.on_floor_part ? '' : ' (box score only: lineups start in 2024-25)'}.`)
   if (sched) lines.push(`${sched.text}.`)
   if (conf_) lines.push(`Adjustment confidence: ${conf_.text}.`)
   if ((pl[C.gp] || 0) < 5 && s === (await index()).seasons.map((x) => x.season).sort().slice(-1)[0]) lines.splice(2, 0, `EARLY SEASON: ${pl[C.gp] || 0} game${pl[C.gp] === 1 ? '' : 's'} played. Percentiles this early are noise; judge him on last season until about 10 games.`)
   if (comps.length) lines.push(`Nearest comparable player-seasons (match out of 100, as on the page; same position, within a year of age): ${comps.map((x) => `${x.name} ${x.season} (${x.match})`).join(', ')}.`)
   if (hon.length) lines.push(`Honours: ${hon.map((h) => `${h.label} ${h.season}`).join(', ')}.`)
-  if (like && like.coaches.length) lines.push(`Coaches who used players like him (College Basketball Coaching Savant, match out of 100, as on the page): ${like.coaches.map((c) => `${c.name} (${c.match ?? '—'})`).join(', ')}. ${like.label} Detail: cbb_coaching_fit.`)
-  else if (!like) lines.push('Coaches who used players like him: College Basketball Coaching Savant could not be read just now.')
+  if (like && like.coaches.length) lines.push(`Coaches who used players like him (CBB Coaching Savant, match out of 100, as on the page): ${like.coaches.map((c) => `${c.name} (${c.match ?? '—'})`).join(', ')}. ${like.label} Detail: cbb_coaching_fit.`)
+  else if (!like) lines.push('Coaches who used players like him: CBB Coaching Savant could not be read just now.')
   if (d.tier === 'box') lines.push(`${s} is a box-score season: shot zones, lineups, on/off and RAPM are not tracked.`)
   lines.push(`Data through ${day(d.through)}. ${playerUrl(pl[C.id], s)}`)
   return { text: lines.join('\n'), structured: { player: { id: pl[C.id], name: pl[C.name], team, team_id: pl[C.team], position: pl[C.pos], class: pl[C.cls], age_feb_1: pl[C.age], height_in: pl[C.ht], weight_lb: pl[C.wt], hometown: pl[C.home], recruit: pl[C.rrank] ? { stars: pl[C.stars], rank: pl[C.rrank], high_school: pl[C.hs] } : null, games: pl[C.gp], minutes: pl[C.min], qualified: !!pl[C.qual], url: playerUrl(pl[C.id], s) }, season: s, tier: d.tier || 'full', pool: { name: label, players: pp.ids.length, widened: pp.widened }, per, stats: rows, savant_value: val, honours: hon, schedule_strength: sched, adjustment_confidence: conf_, quality_splits: quality, comps, coaches_like_him: like, data_through: day(d.through), source: SOURCE } }
@@ -228,9 +242,14 @@ async function leaderboard({ stat, season, position, min_possessions, min_sample
   const before = transfers_only || returning_only ? await lastTeams(s) : null
   if ((transfers_only || returning_only) && !before) throw new SavantError(`${s} is the first season on file, so transfers can't be told apart.`)
   const ids = []
+  /* B102/B107: the samples that go with the toggle, and nobody ranked on a rate with no attempts behind it
+     (a "63.3% on 0 2PA" row was an opponent-adjusted value with an empty sample under it). */
+  const smp = (name) => (garbage_time && d.samples[name + '_g']) || d.samples[name] || []
+  const possA = smp('poss'), ownA = st.sample ? smp(st.sample) : null
   for (let i = 0; i < d.players.length; i++) {
-    if (miss(c[i]) || (d.samples.poss[i] || 0) < min_possessions) continue
-    if (min_sample && st.sample && (d.samples[st.sample] || [])[i] < min_sample) continue
+    if (miss(c[i]) || (possA[i] || 0) < min_possessions) continue
+    if (ownA && !((ownA[i] || 0) > 0)) continue
+    if (min_sample && ownA && (ownA[i] || 0) < min_sample) continue
     if (position !== 'all' && d.players[i][C.pos] !== position) continue
     const P = d.players[i]
     if (cid && String(P[C.conf]) !== cid) continue
@@ -249,10 +268,10 @@ async function leaderboard({ stat, season, position, min_possessions, min_sample
     const k = k0 + offset
     const p = d.players[i]
     const r = M.row(d, R, st, i, { poolName: position === 'all' ? 'all' : 'pos', adj: adjusted, gt: garbage_time, per })
-    rows.push({ rank: k + 1, id: p[C.id], name: p[C.name], team: await tname(p[C.team]), conference: CONFS[p[C.conf]] || null, class: p[C.cls], ...(before ? { last_season_team: before.has(p[C.id]) ? await tname(before.get(p[C.id])) : null } : {}), position: p[C.pos], ...(st.sample && st.sample_unit && d.samples[st.sample] ? { sample: d.samples[st.sample][i], sample_unit: st.sample_unit } : {}), value: +c[i], shown: M.display(st, c[i], per), percentile: r.pct ?? null, url: playerUrl(p[C.id], s) })
+    rows.push({ rank: k + 1, id: p[C.id], name: p[C.name], team: await tname(p[C.team]), conference: CONFS[p[C.conf]] || null, class: p[C.cls], ...(before ? { last_season_team: before.has(p[C.id]) ? await tname(before.get(p[C.id])) : null } : {}), position: p[C.pos], ...(st.sample && st.sample_unit && ownA ? { sample: ownA[i], sample_unit: st.sample_unit } : {}), value: +c[i], shown: M.display(st, c[i], per), percentile: r.pct ?? null, url: playerUrl(p[C.id], s) })
   }
   const pool = `vs D1 ${position === 'all' ? 'players' : `${position.toLowerCase()}s`}, ${adjusted && M.hasAdj(d, st.key) ? 'opponent-adjusted' : M.hasAdj(d, st.key) ? 'raw' : 'as computed (no separate opponent-adjusted version)'}, ${s}`
-  const early = st.key.startsWith('rapm') ? R.rapm_early : null
+  const early = st.key.startsWith('rapm') ? await rapmNote(s, R) : null
   const only = [cid && CONFS[cid], level && level !== 'all' && level.replace('_', '-'), cls, tid && (await tname(tid)), transfers_only && 'transfers (new school this season)', returning_only && 'returning to the same school'].filter(Boolean)
   return { text: [`${st.label} leaders, ${pool}, min ${min_possessions} possessions${min_sample && st.sample_unit ? `, min ${min_sample} ${st.sample_unit}` : ''}${only.length ? `; only ${only.join(', ')}` : ''} (${ids.length} players)${only.length ? '. Percentiles stay against the full pool' : ''}:`, ...rows.map((r) => `${r.rank}. ${r.name}, ${r.team} (${r.conference || 'D1'}, ${r.class || '?'}${r.last_season_team && r.last_season_team !== r.team ? `, from ${r.last_season_team}` : ''}): ${r.shown}${r.sample != null ? ` on ${Math.round(r.sample)} ${r.sample_unit}` : ''}${r.percentile == null ? '' : `, ${ordinal(r.percentile)} percentile`}`), ...(early ? [`RAPM: ${early}`] : []), `Data through ${day(d.through)}. ${PAGE}#leaders`].join('\n'), structured: { stat: st.key, label: st.label, season: s, pool, players: ids.length, offset, ...(offset + rows.length < ids.length ? { next_offset: offset + rows.length } : {}), rows, data_through: day(d.through), ...(early ? { early } : {}) } }
 }
@@ -283,7 +302,7 @@ async function allSavant({ season, team, conference }) {
 
 // best-first direction for each rankable team column (true = lower is better for the team)
 const TEAM_SORTS = { net: false, adjo: false, adjd: true, market: false, bpi: false, luck: false, sos: false, tempo: false, efg: false, oefg: true, tov: true, otov: false, orb: false, drb: false, ftr: false, oftr: true, rim: false, mid: false, three: false, orim: false, omid: false, othree: false }
-const TEAM_LABEL = { net: 'adjusted net', adjo: 'adjusted offense', adjd: 'adjusted defense (lower is better)', market: 'the market', bpi: 'BPI', luck: 'luck (wins above expected)', sos: 'strength of schedule', tempo: 'pace', efg: 'eFG%', oefg: 'eFG% allowed (lower is better)', tov: 'turnover rate (lower is better)', otov: 'turnovers forced', orb: 'offensive rebound %', drb: 'defensive rebound %', ftr: 'free-throw rate', oftr: 'free-throw rate allowed (lower is better)', rim: 'share of shots at the rim', mid: 'share of shots that are non-rim twos', three: 'share of shots from three', orim: 'share of opponent shots at the rim', omid: 'share of opponent shots that are twos away from the rim', othree: 'share of opponent shots from three' }
+const TEAM_LABEL = { net: 'adjusted net', adjo: 'adjusted offense', adjd: 'adjusted defense (lower is better)', market: 'the market', bpi: 'BPI', luck: 'luck (wins above expected)', sos: 'strength of schedule', tempo: 'pace', efg: 'eFG%', oefg: 'eFG% allowed (lower is better)', tov: 'turnover rate (lower is better)', otov: 'turnovers forced', orb: 'offensive rebound %', drb: 'defensive rebound %', ftr: 'free-throw rate', oftr: 'free-throw rate allowed (lower is better)', rim: 'share of shots at the rim', mid: 'paint and mid-range: share of shots that are twos away from the rim', three: 'share of shots from three', orim: 'share of opponent shots at the rim', omid: 'paint and mid-range allowed: share of opponent shots that are twos away from the rim', othree: 'share of opponent shots from three' }
 async function teamRankings({ season, limit, sort, conference, level, ascending }) {
   const { s } = await pickSeason(season)
   const t = await teamsDoc(s)
@@ -302,10 +321,22 @@ async function teamRankings({ season, limit, sort, conference, level, ascending 
 async function teamProfile({ team, season }) {
   const t = await findTeam(team)
   const { s } = await pickSeason(season)
-  const [tb, T] = await Promise.all([teamsDoc(s), teamDoc(s, t[0])])
+  const [tb, T, d] = await Promise.all([teamsDoc(s), teamDoc(s, t[0]), seasonDoc(s).catch(() => null)])
   const r = tb.teams.find((x) => x.id === t[0])
   if (!r) throw new SavantError(`${t[1]} has no line in ${s}.`)
-  const roster = T.roster.map((x) => ({ id: x[0], name: x[1], position: x[2], class: x[3], minutes: x[4] }))
+  // 1.5.0: each man's Savant value and its rank among the qualified D1 players at his position, as the page's roster shows it
+  const byId = {}
+  if (d) d.players.forEach((p, i) => { byId[p[M.COL.id]] = i })
+  const roster = T.roster.map((x) => {
+    const V = d && byId[x[0]] != null ? M.valueRank(d, byId[x[0]]) : null
+    return { id: x[0], name: x[1], position: x[2], class: x[3], minutes: x[4], savant_value: V ? V.value : null,
+      position_rank: V && V.rank ? { rank: V.rank, of: V.of, position: V.pool, pool: `qualified D1 ${V.pool}, ${s}` } : null,
+      savant_value_note: V && !V.rank ? 'under the qualifier: a value but no rank' : null }
+  })
+  // 1.5.0: a D1 rank on every team stat, from the page's own rule (savant-cbb.js teamRanks)
+  const RK = M.teamRanks(tb, r)
+  const allRanks = Object.fromEntries(Object.entries(RK).map(([k, x]) => [k, { value: x.value, rank: x.rank, of: x.of, first_is: x.dir === 'high' || x.dir === 'low' ? (x.word || 'best') : (x.word === 'most' ? 'most' : x.word) }]))
+  const rkw = (k) => (RK[k] && RK[k].rank ? `${ordinal(RK[k].rank)}${RK[k].word ? ` ${RK[k].word}` : ''} of ${RK[k].of}` : 'not ranked')
   const results = []
   for (const g of T.results) results.push({ gid: g[0], date: g[1], opponent_id: g[2], opponent: g[7] ? 'Non-D1' : await tname(g[2]), home: !!g[3], neutral: !!g[4], pts: g[5], opp_pts: g[6], non_d1: !!g[7], postseason: !!g[8], ot: g[9] })
   const offRank = 1 + tb.teams.filter((x) => x.adjo > r.adjo).length, defRank = 1 + tb.teams.filter((x) => x.adjd < r.adjd).length
@@ -318,8 +349,8 @@ async function teamProfile({ team, season }) {
   const last = results.slice(-5).map((g) => `${g.pts > g.opp_pts ? 'W' : 'L'} ${g.pts}-${g.opp_pts} ${g.neutral ? 'vs' : g.home ? 'vs' : 'at'} ${g.opponent}`)
   const earlyTeam = (r.gp || 0) < 5 && s === (await index()).seasons.map((x) => x.season).sort().slice(-1)[0]
   const hc = await headCoaches(t[0], s)
-  const hcLine = hc === null ? 'Head coach: College Basketball Coaching Savant could not be read just now.' : hc.length ? `Head coach: ${hc.map((c) => `${c.name}${c.interim ? ' (interim)' : ''}`).join(', ')} (College Basketball Coaching Savant's head coach of record; cbb_get_coach_profile for his record and style).` : null
-  return { text: [...(earlyTeam ? [`EARLY SEASON: ${r.gp} game${r.gp === 1 ? '' : 's'} played. Ratings and ranks this early are mostly noise; use last season for judgments.`] : []), `${r.full || r.name} (${CONFS[r.conf] || r.conf}), ${s}: ${r.w}-${r.l} vs D1, ranked ${ordinal(r.rank)}. Net ${r.net}, offense ${r.adjo}, defense ${r.adjd}, pace ${r.tempo}. The market: ${r.market ?? 'no line'}. BPI ${r.bpi ?? '—'}. NCAA NET rank ${r.netrank ?? 'not tracked'}. Luck ${r.luck}. SOS ${r.sos}.`, ...(hcLine ? [hcLine] : []), `Offense ranks ${ordinal(offRank)} and defense ${ordinal(defRank)} of ${tb.teams.length} D1 teams.`, `Four factors with D1 rank of ${n} (1st = best for this team). Offense: eFG ${r.efg}%${rk('efg')}, turnover rate ${r.tov}%${rk('tov')}, offensive rebounding ${r.orb}%${rk('orb')}, free-throw rate ${r.ftr}${rk('ftr')}. Defense: eFG allowed ${r.oefg}%${rk('oefg')}, turnovers forced ${r.otov}%${rk('otov')}, defensive rebounding ${r.drb}%${rk('drb')}, free-throw rate allowed ${r.oftr}${rk('oftr')}.`, `Shot diet, share of shots taken / allowed: rim ${r.rim}% / ${r.orim}%, midrange ${r.mid}% / ${r.omid}%, three ${r.three}% / ${r.othree}%.`, `Roster by minutes: ${roster.slice(0, 8).map((x) => x.name).join(', ')}.`, ...((await index()).seasons.find((x) => x.season === s && x.context === 'full') ? ['Play context (possession starts, transition, after timeouts, clutch, shot clock) is in cbb_play_context; shot charts in cbb_shot_chart; the rotation in cbb_rotation.'] : []), ...(last.length ? [`Latest results: ${last.join('; ')}.`] : []), teamUrl(t[0], s)].join('\n'), structured: { team: { ...r, conference: CONFS[r.conf] || null, off_rank: offRank, def_rank: defRank, factor_ranks: ranks }, season: s, head_coach: hc, roster, results, url: teamUrl(t[0], s) } }
+  const hcLine = hc === null ? 'Head coach: CBB Coaching Savant could not be read just now.' : hc.length ? `Head coach: ${hc.map((c) => `${c.name}${c.interim ? ' (interim)' : ''}`).join(', ')} (CBB Coaching Savant's head coach of record; cbb_get_coach_profile for his record and style).` : null
+  return { text: [...(earlyTeam ? [`EARLY SEASON: ${r.gp} game${r.gp === 1 ? '' : 's'} played. Ratings and ranks this early are mostly noise; use last season for judgments.`] : []), `${r.full || r.name} (${CONFS[r.conf] || r.conf}), ${s}: ${r.w}-${r.l} vs D1, ranked ${ordinal(r.rank)}. Net ${r.net}, offense ${r.adjo}, defense ${r.adjd}, pace ${r.tempo}. The market: ${r.market ?? 'no line'}. BPI ${r.bpi ?? '—'}. NCAA NET rank ${r.netrank ?? 'not tracked'}. Luck ${r.luck} (${rkw('luck')}). Schedule: opponents' average net ${r.sos} (${rkw('sos')}).`, `D1 ranks of ${tb.teams.length}: net ${rkw('net')}, offense ${rkw('adjo')}, defense ${rkw('adjd')}, pace ${rkw('tempo')}, market ${rkw('market')}, BPI ${rkw('bpi')}.`, ...(hcLine ? [hcLine] : []), `Offense ranks ${ordinal(offRank)} and defense ${ordinal(defRank)} of ${tb.teams.length} D1 teams.`, `Four factors with D1 rank of ${n} (1st = best for this team). Offense: eFG ${r.efg}%${rk('efg')}, turnover rate ${r.tov}%${rk('tov')}, offensive rebounding ${r.orb}%${rk('orb')}, free-throw rate ${r.ftr}${rk('ftr')}. Defense: eFG allowed ${r.oefg}%${rk('oefg')}, turnovers forced ${r.otov}%${rk('otov')}, defensive rebounding ${r.drb}%${rk('drb')}, free-throw rate allowed ${r.oftr}${rk('oftr')}.`, `Shot diet, share of shots taken / allowed (D1 rank, 1st = most): rim ${r.rim}% (${rkw('rim')}) / ${r.orim}% (${rkw('orim')}), paint and mid-range (every two away from the rim) ${r.mid}% (${rkw('mid')}) / ${r.omid}% (${rkw('omid')}), three ${r.three}% (${rkw('three')}) / ${r.othree}% (${rkw('othree')}).`, `Roster by minutes, with Savant value and its rank among qualified D1 players at his position in ${s}: ${roster.slice(0, 8).map((x) => `${x.name}${x.savant_value != null ? ` (${x.savant_value}${x.position_rank ? `, ${ordinal(x.position_rank.rank)} of ${x.position_rank.of} ${x.position_rank.position}` : ', not qualified'})` : ''}`).join(', ')}.`, ...((await index()).seasons.find((x) => x.season === s && x.context === 'full') ? ['Play context (possession starts, transition, after timeouts, clutch, shot clock) is in cbb_play_context; shot charts in cbb_shot_chart; the rotation in cbb_rotation.'] : []), ...(last.length ? [`Latest results: ${last.join('; ')}.`] : []), teamUrl(t[0], s)].join('\n'), structured: { team: { ...r, conference: CONFS[r.conf] || null, off_rank: offRank, def_rank: defRank, factor_ranks: ranks, sos_rank: RK.sos.rank, ranks: allRanks, ranks_pool: `the ${tb.teams.length} D1 teams, ${s}` }, season: s, head_coach: hc, roster, results, url: teamUrl(t[0], s) } }
 }
 
 const r1 = (x) => (x == null ? null : Math.round(x * 10) / 10)
@@ -333,6 +364,12 @@ function pickIdx(T, names, t, s) {
   })
 }
 
+// "With Cameron Boozer, without nobody" (B59, Dec 2026): a side nobody asked for is left out.
+function withWithout(withNames, without) {
+  const w = (withNames || []).join(', '), wo = (without || []).join(', ')
+  return w && wo ? `With ${w}, without ${wo}` : w ? `With ${w} on the floor` : `Without ${wo} on the floor`
+}
+
 async function lineups({ team, season, size, with: withNames, without }) {
   const t = await findTeam(team)
   const { s, row } = await pickSeason(season)
@@ -342,6 +379,7 @@ async function lineups({ team, season, size, with: withNames, without }) {
   const wi = pickIdx(T, withNames, t, s), wo = pickIdx(T, without, t, s)
   const units = (T.units[String(size)] || []).filter((u) => wi.every((i) => u.ids.includes(i)) && !wo.some((i) => u.ids.includes(i))).slice(0, 20).map((u) => ({ players: u.ids.map(name), possessions: u.poss, minutes: u.min, ortg: u.ortg, drtg: u.drtg, net: u.net, luck_adjusted: u.adj, shrunk: u.est }))
   const w = M.withWithout(T.fives, wi, wo)
+  const cv = M.coverage(T)        // B57: how much of the season these lineups are
   const filtered = wi.length || wo.length
   const rest = filtered ? (() => {
     const t = { sec: 0, p: 0, q: 0, pts: 0, opts: 0 }
@@ -352,10 +390,10 @@ async function lineups({ team, season, size, with: withNames, without }) {
     const ortg = t.p ? 100 * t.pts / t.p : null, drtg = t.q ? 100 * t.opts / t.q : null
     return { minutes: t.sec / 60, possessions: t.p, ortg, drtg, net: ortg === null || drtg === null ? null : ortg - drtg }
   })() : null
-  const lines = [`${t[1]} ${s}, ${size}-man units (min ${size === 5 ? 30 : 60} possessions, garbage time out; net per 100; shrunk pulls small samples toward the team):`, ...units.slice(0, 8).map((u) => `${u.players.join(', ')}: ${u.possessions} poss, net ${u.net}, shrunk ${u.shrunk}`)]
-  if (filtered) lines.push(`With ${(withNames || []).join(', ') || 'anyone'}, without ${(without || []).join(', ') || 'nobody'}: ${Math.round(w.poss)} possessions, offense ${w.ortg === null ? '—' : w.ortg.toFixed(1)}, defense ${w.drtg === null ? '—' : w.drtg.toFixed(1)}, net ${w.net === null ? '—' : w.net.toFixed(1)} per 100. The rest of the time: ${Math.round(rest.possessions)} possessions, net ${rest.net === null ? '—' : rest.net.toFixed(1)}. Raw, not luck-adjusted; the units above are the ones matching the filter.`)
+  const lines = [`${t[1]} ${s}, ${size}-man units (min ${size === 5 ? 30 : 60} possessions, D1 games only, as on/off, garbage time out; net per 100; shrunk pulls small samples toward the team). From ${cv.games} of ${cv.d1_games} D1 games, the ones whose play-by-play places all ten: ${Math.round(cv.minutes).toLocaleString('en-US')} of ${cv.d1_minutes.toLocaleString('en-US')} minutes${cv.share == null ? '' : ` (${Math.round(100 * cv.share)}%)`}, garbage time out.`, ...units.slice(0, 8).map((u) => `${u.players.join(', ')}: ${u.possessions} poss, net ${u.net}, shrunk ${u.shrunk}`)]
+  if (filtered) lines.push(`${withWithout(withNames, without)}: ${Math.round(w.poss)} possessions, offense ${w.ortg === null ? '—' : w.ortg.toFixed(1)}, defense ${w.drtg === null ? '—' : w.drtg.toFixed(1)}, net ${w.net === null ? '—' : w.net.toFixed(1)} per 100. The rest of the time: ${Math.round(rest.possessions)} possessions, net ${rest.net === null ? '—' : rest.net.toFixed(1)}. Raw, not luck-adjusted; the units above are the ones matching the filter.`)
   lines.push(teamUrl(t[0], s))
-  return { text: lines.join('\n'), structured: { team: t[1], season: s, tracked: true, size, units, with_without: { with: withNames || [], without: without || [], minutes: r1(w.min), possessions: Math.round(w.poss), ortg: r1(w.ortg), drtg: r1(w.drtg), net: r1(w.net), rest_of_the_time: rest && { minutes: r1(rest.minutes), possessions: Math.round(rest.possessions), ortg: r1(rest.ortg), drtg: r1(rest.drtg), net: r1(rest.net) }, luck_adjusted: false } } }
+  return { text: lines.join('\n'), structured: { team: t[1], season: s, tracked: true, size, coverage: { games: cv.games, d1_games: cv.d1_games, minutes: r1(cv.minutes), d1_minutes: cv.d1_minutes, share: cv.share == null ? null : Math.round(1000 * cv.share) / 1000 }, units, with_without: { with: withNames || [], without: without || [], minutes: r1(w.min), possessions: Math.round(w.poss), ortg: r1(w.ortg), drtg: r1(w.drtg), net: r1(w.net), rest_of_the_time: rest && { minutes: r1(rest.minutes), possessions: Math.round(rest.possessions), ortg: r1(rest.ortg), drtg: r1(rest.drtg), net: r1(rest.net) }, luck_adjusted: false } } }
 }
 
 async function game({ game_id, season }) {
@@ -375,6 +413,9 @@ const OPS = { eq: (a, b) => a === b, gte: (a, b) => a >= b, lte: (a, b) => a <= 
 // with names and dates joined in: what savant_data (api/_dataroom.js) filters, sorts and pages.
 // Split out of data() (Nov 2026), which keeps its own filters for the parity check against it.
 export const CBB_TABLES = TABLES
+// A five's names in one string (units.players, possessions.five): "; " between them, because a name can hold a
+// comma ("Wesley Cardet, Jr.": with ", " 79 of Providence's 2024-25 units read as six players, B52, Dec 2026).
+export const NAMES = '; '
 export async function cbbTable({ table, season, team }) {
   if (!TABLES.includes(table)) throw new SavantError(`No college basketball table "${table}". Tables: ${TABLES.join(', ')}.`)
   const { s } = await pickSeason(season)
@@ -392,9 +433,29 @@ export async function cbbTable({ table, season, team }) {
       const pd = await possDoc(s, t[0]).catch(() => { throw new SavantError(`The possessions table starts in 2025-26.`) })
       const nm = new Map(T.roster.map((r) => [r[0], r[1]]))
       const fi = pd.cols.indexOf('five'), oi = pd.cols.indexOf('opp_five'), op = pd.cols.indexOf('opp')
-      cols = [...pd.cols.slice(0, op + 1), 'opp_team', ...pd.cols.slice(op + 1)]
-      rows = pd.rows.map((r) => { const x = r.slice(); x[fi] = (x[fi] || []).map((e) => nm.get(e) || e).join(', '); x[oi] = (x[oi] || []).length; x.splice(op + 1, 0, names.get(r[op]) || 'Non-D1'); return x })
-    } else if (table === 'units') { cols = ['players', 'seconds', 'poss', 'opp_poss', 'pts', 'opp_pts', 'opp_fg3a', 'opp_fg3m', 'opp_fta', 'opp_ftm']; rows = T.fives.map((f) => [f[0].map((i) => T.roster[i][1]).join(', '), ...f.slice(1)]) } else {
+      // B80 (Dec 2026): a game whose lineups failed their check (games.lineup_ok 0) can leave a possession's five
+      // with three or four known; every lineup number leaves those games out, and each row now says which it is.
+      // (the team file's results carry it, last: pipeline/college/build.py)
+      const lineupOk = new Map(T.results.map((g) => [String(g[0]), g[10]]))
+      // (no ids column here, unlike units: a million rows a season, and a second string each ran the Data Room's
+      // Parquet build out of a 2 GB heap; the names now split cleanly, and units.player_ids maps them to ids)
+      const gi = pd.cols.indexOf('gid')
+      cols = [...pd.cols.slice(0, op + 1), 'opp_team', ...pd.cols.slice(op + 1), 'lineup_ok']
+      // each row made at its final length: a splice or push on a copied row grows its store by half again, and on a
+      // million rows a season that ran the Parquet build out of heap
+      rows = pd.rows.map((r) => {
+        const x = new Array(r.length + 2)
+        for (let j = 0, k = 0; j < r.length; j++) {
+          x[k++] = j === fi ? (r[j] || []).map((e) => nm.get(e) || e).join(NAMES) : j === oi ? (r[j] || []).length : r[j]
+          if (j === op) x[k++] = names.get(r[op]) || 'Non-D1'
+        }
+        x[r.length + 1] = lineupOk.get(String(r[gi])) ?? null
+        return x
+      })
+    } else if (table === 'units') {
+      cols = ['players', 'seconds', 'poss', 'opp_poss', 'pts', 'opp_pts', 'opp_fg3a', 'opp_fg3m', 'opp_fta', 'opp_ftm', 'player_ids']
+      rows = T.fives.map((f) => [f[0].map((i) => T.roster[i][1]).join(NAMES), ...f.slice(1), f[0].map((i) => T.roster[i][0]).join(NAMES)])
+    } else {
       cols = ['player_id', 'player', 'gid', 'date', 'opponent_id', 'opponent', 'home', 'neutral', 'team_pts', 'opp_pts', 'min', 'pts', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'reb', 'ast', 'tov', 'stl', 'blk', 'pf', 'starter', 'non_d1', 'postseason']
       rows = []
       for (const [k, list] of Object.entries(T.log)) for (const g of list) rows.push([T.roster[k][0], T.roster[k][1], g[0], fullDate(s, g[1]), g[2], g[22] ? 'Non-D1' : names.get(g[2]) || 'Non-D1', ...g.slice(3)])
@@ -562,16 +623,20 @@ async function rotationMap({ team, season }) {
   }).sort((a, b) => b.minutes_per_game - a.minutes_per_game)
   // under 8 games a usual window is a guess: about two in five would not hold to the season's end (Nov 6 2026)
   const early = (d.games || 0) < 8
-  const lines = [`${t[1]} rotation, ${s}: based on ${d.games} game${d.games === 1 ? '' : 's'} with clean lineups, regulation only. Usual windows are game minutes where he was on the floor in at least half of games${early ? ' (EARLY: under 8 games they are a guess; read who plays, not his script, and ask for last season\'s map to scout)' : ''}:`,
+  // the games the map leaves out and why (context.py left_out, the lineup gate per side, Nov 2026)
+  const g = d.games || 0, total = d.games_total ?? g
+  const left = (d.left_out || []).map((x) => ({ gid: x.gid, date: x.date, opponent: x.opp_name || x.opp, why: x.reason || 'lineup data incomplete' }))
+  const leftLine = left.length ? ` ${left.map((x) => `${x.date} vs ${x.opponent} left out: ${x.why}`).join('; ')}.` : ''
+  const lines = [`${t[1]} rotation, ${s}: based on ${g}${total > g ? ` of ${total}` : ''} game${(total > g ? total : g) === 1 ? '' : 's'}${total > g ? '' : ' with clean lineups'}, regulation only; includes non-D1 games.${leftLine} Usual windows are game minutes where he was on the floor in at least half of games${early ? ' (EARLY: under 8 games they are a guess; read who plays, not his script, and ask for last season\'s map to scout)' : ''}:`,
     ...rows.slice(0, 12).map((r) => `${r.name}: ${r.minutes_per_game} min a game; usually on ${r.usual_windows.join(', ') || 'no fixed window'}`), teamUrl(t[0], s)]
-  return { text: lines.join('\n'), structured: { team: t[1], season: s, games: d.games, windows_settled: !early, players: rows } }
+  return { text: lines.join('\n'), structured: { team: t[1], season: s, games: g, games_total: total, left_out: left, includes_non_d1: true, windows_settled: !early, players: rows } }
 }
 
 const TEAM_FIELDS = {
   rank: 'WCE rank by adjusted net among D1 teams', net: 'adjusted offense minus adjusted defense, points per 100 possessions', adjo: 'adjusted offensive efficiency, points scored per 100 possessions vs an average D1 defense', adjd: 'adjusted defensive efficiency, points allowed per 100 vs an average D1 offense (lower is better)',
   tempo: 'possessions per 40 minutes', luck: 'wins vs D1 minus the wins our game-by-game ratings expected (site included); positive = luckier, so expected wins = w minus luck', sos: 'strength of schedule: the average adjusted net of the D1 opponents played', market: 'the betting market\'s rating, from closing lines', bpi: 'ESPN BPI, for reference', netrank: 'the NCAA NET rank, for reference',
   efg: 'effective FG%: (FGM + 0.5 × 3PM) ÷ FGA', oefg: 'eFG% allowed (lower is better)', tov: 'turnovers per 100 plays (lower is better)', otov: 'opponent turnovers per 100 plays (forced)', orb: 'share of own misses rebounded', drb: 'share of opponent misses rebounded', ftr: 'FTA ÷ FGA', oftr: 'opponent FTA ÷ FGA (lower is better)',
-  rim: 'share of own shots at the rim', mid: 'share of own shots that are twos away from the rim (paint and midrange)', three: 'share of own shots from three', orim: 'share of opponent shots at the rim', omid: 'share of opponent shots that are twos away from the rim', othree: 'share of opponent shots from three',
+  rim: 'share of own shots at the rim', mid: 'paint and mid-range: share of own shots that are twos away from the rim', three: 'share of own shots from three', orim: 'share of opponent shots at the rim', omid: 'paint and mid-range allowed: share of opponent shots that are twos away from the rim', othree: 'share of opponent shots from three',
   w: 'wins vs D1', l: 'losses vs D1', cw: 'conference wins', cl: 'conference losses', gp: 'games vs D1', conf: 'conference id (conference gives the name)',
 }
 
@@ -579,11 +644,11 @@ export async function dictionary() {
   const R = await reg()
   const stats = R.stats.map((s) => ({ key: s.key, label: s.label, group: s.group, context: s.kind === 'context', lower_is_better: s.lower, what: s.what, formula: s.formula, source: s.source, from: s.start, settles_at: s.k, sample_unit: s.sample_unit }))
   const team_fields = TEAM_FIELDS
-  return { text: `College Basketball Savant ${R.version}: ${stats.length} player stats, ${Object.keys(team_fields).length} team fields. Tables: ${TABLES.join(', ')}.`, structured: { version: R.version, stats, team_fields, tables: TABLES, qualified: `${R.qual_min_share * 100}% of team minutes`, pools: POOLS } }
+  return { text: `CBB Savant ${R.version}: ${stats.length} player stats, ${Object.keys(team_fields).length} team fields. Tables: ${TABLES.join(', ')}.`, structured: { version: R.version, stats, team_fields, tables: TABLES, qualified: `${R.qual_min_share * 100}% of team minutes`, pools: POOLS } }
 }
 
 // ---- the tools ------------------------------------------------------------------------
-const season = z.string().regex(SEASON_RE).optional().describe('Season, e.g. "2025-26". Default: the newest with full pools.')
+const season = z.string().regex(SEASON_RE).optional().describe('Default: the newest with full pools.')
 const open = z.object({}).passthrough()
 const who = z.string().trim().min(2).max(80).describe('Player name or ESPN id, e.g. "Cameron Boozer".')
 const school = z.string().trim().min(2).max(60).describe('Team name or ESPN team id, e.g. "Duke".')
@@ -591,20 +656,20 @@ const opts = { pool: z.enum(POOLS).default('position').describe('Percentile pool
 const tool = (name, title, description, inputSchema, outputSchema, run) => ({ name, config: { title, description, inputSchema, outputSchema, annotations: { title, ...READ_ONLY } }, run })
 
 export const tools = [
-  tool('cbb_search_players', 'Search men\'s college players', 'Find men\'s Division I players in College Basketball Savant (wcehoops.com) by name, 2009-10 on (2011-12 and 2012-13 are not on the site). Tolerates accents and small typos.', { query: z.string().trim().min(2).max(80).describe('Player name or part of one.'), limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return.') }, { query: z.string(), total: z.number().int(), count: z.number().int(), players: z.array(open) }, searchPlayers),
-  tool('cbb_get_player_profile', 'Get a college player\'s Savant profile', 'One men\'s D1 player-season: percentile bars by group (impact, scoring, shooting, playmaking, rebounding, defense, context), each with its pool, sample and settle estimate, plus Savant value, honours, schedule strength, adjustment confidence, opponent-quality splits the nearest comparable player-seasons and coaches who used players like him. Seasons before 2022-23 are box-score seasons. Default pool: opponent-adjusted, D1 at the player\'s position, same season.', { player: who, season, ...opts, group: z.enum(['all', 'impact', 'scoring', 'shooting', 'playmaking', 'rebounding', 'defense', 'context']).default('all').describe('Which group of stats.') }, { player: open, season: z.string(), tier: z.string(), pool: open, per: z.number(), stats: z.array(open), savant_value: open.nullable(), honours: z.array(open), schedule_strength: open.nullable(), adjustment_confidence: open.nullable(), quality_splits: z.array(open), comps: z.array(open), coaches_like_him: open.nullable(), data_through: z.string(), source: z.string() }, profile),
+  tool('cbb_search_players', 'Search men\'s college players', 'Find men\'s Division I players in CBB Savant by name, 2009-10 on (2011-12 and 2012-13 are not on the site). Tolerates accents and small typos.', { query: z.string().trim().min(2).max(80).describe('Player name or part of one.'), limit: z.number().int().min(1).max(25).default(10).describe('Most matches to return.') }, { query: z.string(), total: z.number().int(), count: z.number().int(), players: z.array(open) }, searchPlayers),
+  tool('cbb_get_player_profile', 'Get a college player\'s Savant profile', 'One men\'s D1 player-season: percentile bars by group (impact, scoring, shooting, playmaking, rebounding, defense, context), each with pool, sample and settle estimate; Savant value, honours, schedule strength, adjustment confidence, opponent-quality splits, nearest comparable player-seasons and coaches who used players like him. Before 2022-23, box score only. Default pool: opponent-adjusted, D1 at his position, same season.', { player: who, season, ...opts, group: z.enum(['all', 'impact', 'scoring', 'shooting', 'playmaking', 'rebounding', 'defense', 'context']).default('all').describe('Which group of stats.') }, { player: open, season: z.string(), tier: z.string(), pool: open, per: z.number(), stats: z.array(open), savant_value: open.nullable(), honours: z.array(open), schedule_strength: open.nullable(), adjustment_confidence: open.nullable(), quality_splits: z.array(open), comps: z.array(open), coaches_like_him: open.nullable(), data_through: z.string(), source: z.string() }, profile),
   tool('cbb_player_career', 'Get a college player\'s career', 'Every season on file across schools, transfers marked, with percentiles per season and nearest comparable players.', { player: who }, { player: open, pool: z.string(), seasons: z.array(open) }, playerCareer),
   tool('cbb_player_splits', 'Get a college player\'s splits', 'Home, road and neutral; conference; opponent quality (vs our top 50, top 100 and NCAA tournament teams); Quad 1-4 where NET is on file; month; garbage time; postseason flagged; and the game log with opponent names and dates.', { player: who, season }, { player: open, season: z.string(), splits: open, context: open.nullable(), games: z.array(open), data_through: z.string() }, playerSplits),
-  tool('cbb_leaderboard', 'College Basketball Savant leaders', 'Leaders in any stat (keys: savant_dictionary cbb stats), filtered by position, sample, conference, high/mid-major, class, team, transfers or returners.', { stat: z.string().min(1).max(20).default('bi').describe('Stat key.'), season, position: z.enum(['all', 'Guard', 'Wing', 'Big']).default('all').describe('Position bucket.'), min_possessions: z.number().int().min(0).max(3000).default(300).describe('Minimum possessions.'), min_sample: z.number().int().min(0).max(5000).optional().describe('Minimum of the stat\'s own sample (for 3-point %, attempts). Each row says its sample.'), offset: z.number().int().min(0).default(0).describe('Rows to skip.'), adjusted: opts.adjusted, garbage_time: opts.garbage_time, per: opts.per, limit: z.number().int().min(1).max(100).default(25).describe('Rows to return.'), conference: z.string().trim().min(2).max(40).optional().describe('Only this conference, e.g. "SEC".'), level: z.enum(['all', 'high_major', 'mid_major']).default('all').describe('high_major = ACC, Big East, Big Ten, Big 12, SEC (Pac-12 while it played).'), class: z.enum(['Fr', 'So', 'Jr', 'Sr', 'Gr']).optional().describe('Only this class.'), team: school.optional().describe('Only this team.'), transfers_only: z.boolean().default(false).describe('New school this season.'), returning_only: z.boolean().default(false).describe('Same school as last season.') }, { stat: z.string(), label: z.string(), season: z.string(), pool: z.string(), players: z.number().int(), offset: z.number().int().optional(), next_offset: z.number().int().optional(), rows: z.array(open), data_through: z.string(), early: z.string().optional() }, leaderboard),
-  tool('cbb_team_profile', 'Get a D1 team\'s profile', 'A team-season: ratings, the market\'s view, BPI and NET as reference, four factors, shot diet, luck, schedule, head coach, roster and results.', { team: school, season }, { team: open, season: z.string(), head_coach: z.array(open).nullable(), roster: z.array(open), results: z.array(open), url: z.string() }, teamProfile),
+  tool('cbb_leaderboard', 'CBB Savant leaders', 'Leaders in any stat (keys: savant_dictionary cbb stats), filtered by position, sample, conference, high/mid-major, class, team, transfers or returners.', { stat: z.string().min(1).max(20).default('bi').describe('Stat key.'), season, position: z.enum(['all', 'Guard', 'Wing', 'Big']).default('all').describe('Position bucket.'), min_possessions: z.number().int().min(0).max(3000).default(300).describe('Minimum possessions.'), min_sample: z.number().int().min(0).max(5000).optional().describe('Minimum of the stat\'s own sample (for 3-point %, attempts). Each row says its sample.'), offset: z.number().int().min(0).max(10000).default(0).describe('Rows to skip.'), adjusted: opts.adjusted, garbage_time: opts.garbage_time, per: opts.per, limit: z.number().int().min(1).max(100).default(25).describe('Rows to return.'), conference: z.string().trim().min(2).max(40).optional().describe('Only this conference, e.g. "SEC".'), level: z.enum(['all', 'high_major', 'mid_major']).default('all').describe('high_major = ACC, Big East, Big Ten, Big 12, SEC (Pac-12 while it played).'), class: z.enum(['Fr', 'So', 'Jr', 'Sr', 'Gr']).optional().describe('Only this class.'), team: school.optional().describe('Only this team.'), transfers_only: z.boolean().default(false).describe('New school this season.'), returning_only: z.boolean().default(false).describe('Same school as last season.') }, { stat: z.string(), label: z.string(), season: z.string(), pool: z.string(), players: z.number().int(), offset: z.number().int().optional(), next_offset: z.number().int().optional(), rows: z.array(open), data_through: z.string(), early: z.string().optional() }, leaderboard),
+  tool('cbb_team_profile', 'Get a D1 team\'s profile', 'A team-season: ratings, the market\'s view, BPI and NET as reference, four factors, shot diet, luck, schedule, each with its D1 rank (the pool named), head coach, the roster with each man\'s Savant value and its rank among qualified D1 players at his position, and results.', { team: school, season }, { team: open, season: z.string(), head_coach: z.array(open).nullable(), roster: z.array(open), results: z.array(open), url: z.string() }, teamProfile),
   tool('cbb_team_rankings', 'Rank D1 teams', 'Rank D1 teams by any rating, four factor (own or allowed) or shot share, best first, with each row\'s D1 rank. Filter by conference or high/mid-major.', { season, sort: z.enum(Object.keys(TEAM_SORTS)).default('net').describe('Column; o-prefixed ones are opponents\' (savant_dictionary cbb stats, team_fields).'), ascending: z.boolean().default(false).describe('Reverse the order (worst first).'), conference: z.string().trim().min(2).max(40).optional().describe('Only this conference, e.g. "SEC".'), level: z.enum(['all', 'high_major', 'mid_major']).default('all').describe('As in cbb_leaderboard.'), limit: z.number().int().min(1).max(370).default(25).describe('Teams to return.') }, { season: z.string(), sort: z.string(), conference: z.string().nullable(), level: z.string(), teams: z.array(open) }, teamRankings),
-  tool('cbb_lineups', 'Get a D1 team\'s lineups', '2- to 5-man units, luck- and sample-adjusted, and With/Without for any players (units matching it, plus the rest of the time). From 2024-25.', { team: school, season, size: z.number().int().min(2).max(5).default(5).describe('Players in the unit.'), with: z.array(z.string()).max(4).optional().describe('Players on the floor.'), without: z.array(z.string()).max(4).optional().describe('Players off the floor.') }, { team: z.string(), season: z.string(), tracked: z.boolean(), size: z.number().optional(), units: z.array(open), with_without: open.nullable() }, lineups),
+  tool('cbb_lineups', 'Get a D1 team\'s lineups', '2- to 5-man units, luck- and sample-adjusted, and With/Without for any players (units matching it, plus the rest of the time), and how much of the season they cover: only D1 games whose play-by-play places all ten count. From 2024-25.', { team: school, season, size: z.number().int().min(2).max(5).default(5).describe('Players in the unit.'), with: z.array(z.string()).max(4).optional().describe('Players on the floor.'), without: z.array(z.string()).max(4).optional().describe('Players off the floor.') }, { team: z.string(), season: z.string(), tracked: z.boolean(), size: z.number().optional(), coverage: open.optional(), units: z.array(open), with_without: open.nullable() }, lineups),
   tool('cbb_all_savant_team', 'College All-Savant Teams', 'The All-Savant Teams by Savant value, 2009-10 on (not 2011-12 or 2012-13): national 1st, 2nd and 3rd teams of 2 guards, 2 wings and a big, a team per conference, the All-Freshman team and the Savant Player of the Year. Before the national championship it is a standing, not an honour.', { season, team: z.enum(ALL_SAVANT).default('first').describe('Which team.'), conference: z.string().trim().min(2).max(40).optional().describe('Conference name, for team "conference".') }, { season: z.string(), team: z.string(), label: z.string(), final: z.boolean(), so_far: z.boolean(), players: z.array(open), replacement: open.nullable(), default_season: z.string() }, allSavant),
   tool('cbb_game', 'Get a college game', 'One men\'s college game by ESPN event id: the score, site, overtime, closing line and data-quality flags.', { game_id: z.string().regex(/^\d+$/).describe('ESPN event id.'), season }, { game: open, season: z.string() }, game),
   tool('cbb_schedule', 'Get a D1 team\'s schedule', 'A team\'s season schedule, played and still to play, with site and our opponent rating. Live from ESPN.', { team: school, season, upcoming_only: z.boolean().default(false).describe('Only games still to play.') }, { team: z.string(), team_id: z.string(), season: z.string(), games: z.array(open), source: z.string() }, schedule),
   tool('cbb_play_context', 'A D1 team\'s play context', 'Possession starts with points per possession (own and allowed), transition, after own timeouts, clutch and the shot clock (estimated), each ranked in D1. 2025-26 on.', { team: school, season }, { team: z.string(), season: z.string(), through: z.string().nullable(), possessions: open, d1_ppp: z.number().nullable(), starts: z.array(open), transition: open, after_timeout: open, clutch: open, shot_clock: z.array(open), ranks: open, url: z.string() }, playContext),
   tool('cbb_shot_chart', 'A college shot chart', 'Where a player or team shoots (or allows shots) and how well, by court area against D1, plus the 2-ft bins. 2025-26 on.', { player: who.optional(), team: school.optional(), season, side: z.enum(['own', 'allowed']).default('own').describe('For a team: its shots or opponents\'.') }, { who: z.string(), season: z.string(), fga: z.number(), areas: z.array(open), bins: z.array(z.array(z.number())), bin_feet: z.number(), bin_origin: open, hoop: open, url: z.string() }, shotChart),
-  tool('cbb_rotation', 'A D1 team\'s rotation map', 'Who is on the floor in each minute of regulation, as a share of games, with each player\'s usual windows. 2023-24 on.', { team: school, season }, { team: z.string(), season: z.string(), games: z.number().nullable(), windows_settled: z.boolean().optional(), players: z.array(open) }, rotationMap),
+  tool('cbb_rotation', 'A D1 team\'s rotation map', 'Who is on the floor in each minute of regulation, as a share of games, with each player\'s usual windows. 2023-24 on.', { team: school, season }, { team: z.string(), season: z.string(), games: z.number().nullable(), games_total: z.number().nullable().optional(), includes_non_d1: z.boolean().optional(), left_out: z.array(open).optional(), windows_settled: z.boolean().optional(), players: z.array(open) }, rotationMap),
 ]
 
 // Every team as [id, name] (pipeline/dataroom/parquet.mjs reads each team-season's tables).
