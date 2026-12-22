@@ -208,15 +208,36 @@ def season_percentiles(cts_values, games, pools=None, min_games=None, live=False
     return out
 
 
+# Read from the NBA's team tables, which cannot be split between two men who coached one season (B288): the tracking,
+# hustle and matchup rows always, the box-score rows where there is no play-by-play (nearly all before 2002-03)
+TEAM_TABLE = ("passes", "sec_touch", "drives", "pullup", "hub", "screen_ast", "off_box", "defl", "charges", "switch100")
+TEAM_TABLE_NO_PBP = ("pace", "fg3r", "ftr", "ast_pct", "tov_pct", "orb_pct", "ortg", "drtg", "o_fg3r", "o_ftr", "o_tov", "drb_pct", "o_efg", "pf100")
+
+
+def whole_team(c, vals, shared):
+    """The stats on his season row that are the team's whole season, not his part of it. c: his coach-team-season,
+    vals: its season_values, shared: another man coached some of that season's games."""
+    if not shared:
+        return []
+    return [k for k in TEAM_TABLE + (() if c.get("identity") else TEAM_TABLE_NO_PBP) if k in vals]
+
+
 # w_spread and ats are weighted by their lined games, so a career's sample is the games with a line, which the
 # B22 line-share rule and the card's "82 games with a line" read (second review of wave 3: they summed games)
 EVENT_WEIGHTED = ("w_spread", "ats", "hot_hand", "closes_best", "sit_q1", "ato", "ato_vs", "ato_late", "ato_d", "run_stop", "ch_success", "ch_q4", "foul_up3",
-                  "eoq", "chase", "clutch_net", "aging", "aging_young", "to_run", "unused")
+                  "eoq", "chase", "clutch_net", "aging", "aging_young", "to_run", "unused",
+                  # B275: counted over some of his games (close ones, runs, back-to-backs), and weighted by all of them, so a
+                  # career close-game win % was not his close wins over his close games
+                  "close_pct", "closes_near", "run_answer", "late_swaps", "gap_top10", "gap_b2b", "gap_road", "gap_missing", "gap_trail", "gap_fav")
+
+# a season's value is a total, so a career's is the seasons' sum: the words say "added up", and the average of totals
+# read JJ Redick +6.0 where his seasons add to +17.6 (B329). Percentiles rank the seasons and do not change.
+SUMMED = ("w_spread",)
 
 
 def career(coach_cts, values, first_of=None, weight=None):
     """Career values over a coach's coach-team-seasons: {key: (value, sample, seasons)}, weighted by games
-    (by the events themselves for event stats), the sample in the same units.
+    (by the events themselves for event stats), the sample in the same units; a SUMMED stat is added up.
 
     first_of(key): only seasons inside the stat's window count, so a value, its sample, its seasons and its
     percentile all cover the same seasons (wave 3 review, F3: Wins above talent read +92.7 over Popovich's 29
@@ -224,7 +245,7 @@ def career(coach_cts, values, first_of=None, weight=None):
     average other than its sample, or None. Tempo control is weighted by its Σx², which makes the career
     Σxy ÷ Σx² over his seasons, the figure the Splits tile and the connector give (F2: a games-weighted mean
     of season slopes read 41.7% for Mitch Johnson beside a pooled 36%)."""
-    acc = defaultdict(lambda: [0.0, 0.0, set(), 0.0])
+    acc, total = defaultdict(lambda: [0.0, 0.0, set(), 0.0]), defaultdict(float)
     for (season, team, slug), vals in coach_cts:
         k = (season, team, slug)
         g = max(1, values.get(k, {}).get("winpct", (None, 0))[1])
@@ -240,7 +261,8 @@ def career(coach_cts, values, first_of=None, weight=None):
             if aw <= 0:
                 continue
             acc[key][0] += val * aw; acc[key][1] += aw; acc[key][2].add(season); acc[key][3] += w
-    return {k: (round(v[0] / v[1], 4), int(v[3]), len(v[2])) for k, v in acc.items() if v[1] > 0}
+            total[key] += val
+    return {k: (round(total[k] if k in SUMMED else v[0] / v[1], 4), int(v[3]), len(v[2])) for k, v in acc.items() if v[1] > 0}
 
 
 def champions(team_keys, results_of, last_of):

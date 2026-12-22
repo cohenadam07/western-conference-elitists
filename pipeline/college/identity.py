@@ -137,6 +137,17 @@ def cbbd_refs(seasons, log=print):
         if not os.path.exists(p):
             r, _ = CC.get("/recruiting/players", year=y)
             json.dump(r, open(p, "w"))
+    # B343: the class now in its first season is asked for again each week until CBBD has linked it to its players
+    y = E.season_year(max(seasons)) - 1
+    p = os.path.join(REF, f"recruits-{y}.json")
+    if os.path.exists(p) and not linked(json.load(open(p))) and time.time() - os.path.getmtime(p) > RECRUITS_EVERY_H * 3600:
+        try:
+            r, _ = CC.get("/recruiting/players", year=y)
+            if len(r) >= 0.9 * len(json.load(open(p))):
+                json.dump(r, open(p + ".tmp", "w"))
+                os.replace(p + ".tmp", p)
+        except Exception as ex:  # noqa
+            log(f"::warning::CBBD's {y} recruiting class was not refreshed ({type(ex).__name__}); the last copy stands")
     log(f"CBBD refs in place; ledger {CC.calls_this_month()}")
 
 
@@ -294,6 +305,36 @@ def recruits(seasons):
     return out
 
 
+RECRUITS_EVERY_H = 7 * 24
+MIN_FRESHMEN_RANKED = 0.15      # 332 of 932 freshmen in 2025-26; under it the class did not join and nothing is written
+
+
+def linked(rows):
+    """Has CBBD tied a recruiting class to its players? It had for 77 to 89% of each class of 2020 to 2025, and for none
+    of 2026's on Dec 22 2026, when every 2026 recruit read "Not ranked", No. 1 Tyran Stokes included (B343)."""
+    return sum(1 for r in rows if r.get("athleteId")) >= 0.5 * max(1, len(rows))
+
+
+def recruits_by_name(season):
+    """{(ESPN team id, name): recruit row} of the class that enters in `season`, while CBBD has not linked it: his exact
+    name and the school he committed to, one recruit only. build() gives it to a freshman, one man only."""
+    y = int(season[:4])
+    try:
+        rows = json.load(open(os.path.join(REF, f"recruits-{y}.json")))
+        ros = json.load(open(os.path.join(REF, f"roster-{y + 1}.json")))
+    except (OSError, ValueError):
+        return {}
+    if linked(rows):
+        return {}
+    espn = {t["teamId"]: str(t["teamSourceId"]) for t in ros if t.get("teamSourceId")}
+    out = defaultdict(list)
+    for r in rows:
+        t = espn.get((r.get("committedTo") or {}).get("id"))
+        if t and r.get("name"):
+            out[(t, "".join(words(r["name"])))].append(r)
+    return {k: v[0] for k, v in out.items() if len(v) == 1}
+
+
 def nba_ids():
     p = os.path.join(HERE, "..", "basketball", "seed", "espn_ids.json")
     try:
@@ -382,6 +423,8 @@ def build(seasons, log=print):
         rows = {}
         src = Counter()
         ages_bad = []
+        named = recruits_by_name(s)
+        same = Counter((t, "".join(words(players[e]["name"]))) for e, t in main.items())
         for e, t in main.items():
             b = load_bio(s, e)
             age, used = None, None
@@ -411,11 +454,17 @@ def build(seasons, log=print):
                 src[used or "none"] += 1
             r = rec.get(cb_id.get(e))
             exp = shown.get(e) or class_in(b.get("exp"), cur, span, e, int(s[:4]) + 1)
+            k = (t, "".join(words(players[e]["name"])))
+            if not r and exp == "Fr" and same[k] == 1:
+                r = named.get(k)
             rows[e] = {"name": b.get("name") or players[e]["name"], "team": t, "ht": b.get("ht"), "wt": b.get("wt"), "jersey": b.get("jersey"),
                        "cls": exp, "city": b.get("city"), "state": b.get("state"), "country": b.get("country"), "age": age,
                        "headshot": bool(b.get("headshot")), "listed": ids["pos"].get(e),
                        "rec": None if not r else {"stars": r.get("stars"), "rating": r.get("rating"), "rank": r.get("ranking"), "hs": r.get("school"), "year": r.get("year"), "pos": r.get("position")},
                        "nba": nba.get(e)}
+        fresh = [r for r in rows.values() if r["cls"] == "Fr"]
+        if named and len(fresh) >= 300 and sum(1 for r in fresh if r["rec"]) < MIN_FRESHMEN_RANKED * len(fresh):
+            raise SystemExit(f"{s}: {sum(1 for r in fresh if r['rec'])} of {len(fresh)} freshmen have a recruiting rank: the class did not join; nothing written")
         json.dump(rows, open(os.path.join(OUT, f"{s}.json"), "w"), separators=(",", ":"))
         have = sum(1 for r in rows.values() if r["age"] is not None)
         report[s] = dict(players=len(rows), age=have, age_rate=round(have / max(1, len(rows)), 4), sources=dict(src), match=dict(how), ages_out_of_range=ages_bad[:40], n_out=len(ages_bad),

@@ -40,7 +40,8 @@ on:
       - 'pipeline/basketball/season_teams.json'
       - 'package.json'
       - 'package-lock.json'
-      - '.github/workflows/bug-checks.yml'
+      - '.github/scripts/**'         # the Deploy batch watcher and the job starter (B257)
+      - '.github/workflows/**'       # a workflow with no Control Room light (B256)
   push:
     branches: [main]
     paths:
@@ -60,7 +61,8 @@ on:
       - 'pipeline/basketball/season_teams.json'
       - 'package.json'
       - 'package-lock.json'
-      - '.github/workflows/bug-checks.yml'
+      - '.github/scripts/**'         # the Deploy batch watcher and the job starter (B257)
+      - '.github/workflows/**'       # a workflow with no Control Room light (B256)
   workflow_dispatch:
 
 concurrency:

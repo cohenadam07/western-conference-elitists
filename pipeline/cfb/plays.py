@@ -216,8 +216,68 @@ def build_plays(y):
     else:
         d["has_part"] = False
     d = finish(d)
+    check_gains(d, y)
     d.to_parquet(WORK / f"plays_{y}.parquet", index=False)
     return d
+
+
+# ESPN's statYardage is not always what the offence gained (B381): on an interception it is the return, and on an
+# incompletion with a penalty it is the penalty (UConn at Virginia, Sep 16 2017: "Personal Foul (11131 Yards)").
+MAX_GAIN = 99                   # no play from scrimmage gains more than the field
+# On a fumble it is the recovering man's return (B382). The play text says what the man with the ball gained first:
+# "run for 4 yds to the HOM 40 B Two fumbled", "rush left for 3 yards loss ... fumbled by", "sacked for loss of 7 yards".
+# Of the 2026 runs where the two differ and the box score settles it, the box has the text's number on 88 of 91 lost
+# fumbles and 70 of 73 kept ones.
+_GAINED = re.compile(r"\b(?:rush|run|scrambles?|pass|sacked)\b.*?\bfor (?:an? )?(?:(no gain)|(loss of )?(-?\d+) ?(?:yards?|yds?)\b ?(loss)?)", re.I)
+TEXT_FROM = 2014                # before it ESPN's number already was the ball carrier's: 99.7% equal to the text's
+PAST_GOAL_SHARE = 0.002         # plays that gain more than the field they had, by a yard or more: ESPN's wrong start
+                                # spots. 0.06% at most in any season 2009-2026; more than this means a feed changed
+
+
+def own_gain(text):
+    """What the man with the ball gained before the fumble, from the play text, or NaN when it does not say."""
+    t = str(text or "").split("(Original Play", 1)[0]
+    i = t.lower().find("fumble")
+    m = _GAINED.search(t if i < 0 else t[:i])
+    if not m:
+        return np.nan
+    if m.group(1):
+        return 0.0
+    v = float(m.group(3))
+    return -abs(v) if m.group(2) or m.group(4) else v
+
+
+def gains(d):
+    """d.yards as the yards the offence gained on the play. ESPN's own number stays in `stat_yards` (on an
+    interception or a fumble, often the return). Needs cat, the text and the raw flags; finish() calls it for both routes."""
+    d["stat_yards"] = pd.to_numeric(d.yards, errors="coerce")
+    y = d.stat_yards.astype(float).copy()
+    sc = d.cat.isin(["rush", "pass"])
+    low = d.text.fillna("").str.lower().str.split("(original play", n=1, regex=False).str[0]
+    fum = (sc & (d.f_fum | d.f_fum_lost) & ~d.f_int).to_numpy()
+    if fum.any():
+        said = pd.Series([own_gain(t) for t in d.text[fum]], index=d.index[fum], dtype=float)
+        # no number in the text: before 2014 ESPN's stands, unless it is a sack; after, it may be the return
+        old = (d.season < TEXT_FROM) & ~d.f_sack & (d.stat_yards <= d.ytg)
+        y[fum] = said.where(said.notna(), y[fum].where(old[fum]))
+    y[sc & d.f_int] = 0.0
+    y[sc & (d.cat == "pass") & ~d.f_comp & ~d.f_sack & low.str.contains(r"\bincomplete\b|\bintercepted\b", regex=True)] = 0.0
+    y[sc & (y.abs() > MAX_GAIN)] = np.nan           # not a gain, and nothing says what it was: left out
+    d["yards"] = y
+    return d
+
+
+def check_gains(d, season):
+    """The gate on gains: a turnover or an incompletion gains nothing, and plays do not gain more than the field
+    they had. Stops the build (nothing is published) when ESPN's yardage has changed its meaning."""
+    s = d[d.cat.isin(["rush", "pass"]) & ~d.f_pen_noplay]
+    bad = int((s.f_int & (s.yards != 0)).sum()) + int((s.yards.abs() > MAX_GAIN).sum())
+    if bad:
+        raise SystemExit(f"{season}: {bad} plays credit the offence with an interception's return or an impossible gain")
+    past = int((s.yards > s.ytg + 1).sum())
+    if past > max(10, PAST_GOAL_SHARE * len(s)):
+        raise SystemExit(f"{season}: {past} of {len(s)} plays gain more than the field they had")
+    return past
 
 
 def finish(d):
@@ -235,6 +295,7 @@ def finish(d):
     cat[scrim & d.f_pass.to_numpy()] = "pass"          # dropbacks: attempts + sacks
     cat[(t == "Penalty").to_numpy() & scrim] = "penalty"
     d["cat"] = cat
+    d = gains(d)
     txt = d.text.fillna("").str.lower()
     d["f_spike"] = txt.str.contains("spike", regex=False) & (d.cat == "pass")
     d["f_kneel"] = d.f_kneel | (txt.str.contains("kneel", regex=False) & (d.cat == "rush"))

@@ -2,7 +2,7 @@
 </style>
 <script src="/wce-nav.js" defer></script>
 </head>
-<body>
+<body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
 <div class="app">
   <a class="brand" href="#home" aria-label="CBB Savant, home">
@@ -28,6 +28,7 @@
   </div>
   <main class="main">
     <div class="view" id="view"><p class="empty">Loading…</p></div>
+    <!-- the site build (scripts/lib/seo-build.mjs) puts the "What is CBB Savant?" panel straight before the next wrap; it shows on the Players screen only (body.view-home) -->
     <div id="home"></div>
     <div class="wrap"><p class="foot"><span id="ver"></span> · New in 1.7: dunks, putbacks, points created by assists, shot quality, rim protection, on/off four factors, a split against the AP Top 25, and who assists whom on team pages (each stat says the season it starts). Data: ESPN, CollegeBasketballData and NCAA.com; team ratings follow T-Rank's published method and are computed by WCE, as is play context, from ESPN play-by-play. Some birthdates come from T-Rank's public player file. Model outputs are the model's view, not a verdict. <a href="/#ai">Ask it in Claude with the WCE connector</a>. <a href="/">Western Conference Elitists</a></p></div>
   </main>

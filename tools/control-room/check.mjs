@@ -250,6 +250,62 @@ test('before Muse ever checks in, its lights wait (not red)', async () => {
   assert.equal(feed.counts.failed || 0, 0)
 })
 
+// B256 (Dec 2026): dataroom-health.yml failed four times in a week and only GitHub's own email said so. It and
+// sparse-checkout-check.yml checked in nowhere, and nothing noticed that they didn't.
+test('every workflow has a light: an entry in JOBS, and a check-in from its own file (B256)', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs')
+  const dir = new URL('../../.github/workflows/', import.meta.url)
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.yml'))) {
+    const mine = S.JOBS.filter((j) => j.workflow === f)
+    assert.ok(mine.length, `${f} has no entry in JOBS (api/_status.js), so nothing shows when it fails or stops running`)
+    const src = readFileSync(new URL(f, dir), 'utf8')
+    for (const [, id] of src.matchAll(/control-room\.sh ([a-z0-9-]+)/g)) assert.ok(S.JOBS.some((j) => j.id === id), `${f} checks in as ${id}, which is not in JOBS`)
+  }
+  for (const id of ['dataroom-health', 'sparse-checkout-check']) {
+    const src = readFileSync(new URL(`${id}.yml`, dir), 'utf8')
+    assert.match(src, new RegExp(`control-room\\.sh ${id} start`))
+    assert.match(src, new RegExp(`control-room\\.sh ${id} "\\$`), `${id} says how it ended`)
+    assert.match(src, /id-token: write/, `${id} can prove who it is`)
+    const crons = [...src.matchAll(/^\s+- cron: '([^']+)'/gm)].map((m) => m[1])
+    assert.deepEqual(S.JOBS.find((j) => j.id === id).cron, crons, `${id}: JOBS names its own schedule`)
+  }
+})
+
+test('the Data Room health light allows GitHub\'s real lateness and still catches a skipped day (B256)', async () => {
+  const HOUR = 3600000, t0 = Date.parse('2026-12-01T04:45:20Z')
+  await S.checkIn({ job: 'dataroom-health', state: 'success' }, t0)
+  assert.equal((await jobOf('dataroom-health', t0 + 31.8 * HOUR)).status, 'ok', 'the longest gap measured, Nov 24 to Dec 21')
+  assert.equal((await jobOf('dataroom-health', t0 + 48 * HOUR)).status, 'late', 'a day with no run at all')
+  await S.checkIn({ job: 'sparse-checkout-check', state: 'success' }, t0)
+  assert.equal((await jobOf('sparse-checkout-check', t0 + 400 * HOUR)).status, 'ok', 'it runs when code changes; no change is not late')
+})
+
+test('a season-only job is not late while its season is over, and is late if the new season never starts (B353)', async () => {
+  const HOUR = 3600000, DAY = 24 * HOUR
+  const last = Date.parse('2027-01-31T10:40:00Z')               // the season's last morning
+  const first = Date.parse('2027-08-01T10:07:00Z')              // the next one the schedule names
+  for (const id of ['college-football-savant', 'college-football-savant-freshness', 'dataroom-cfb']) {
+    await S.checkIn({ job: id, state: 'success' }, last)
+    assert.equal((await jobOf(id, last + 2 * DAY + 12 * HOUR)).status, 'ok', `${id} once the schedule has stopped`)
+    assert.equal((await jobOf(id, last + 40 * DAY)).status, 'ok', `${id} in March`)
+    assert.equal((await jobOf(id, first - HOUR * 6)).status, 'ok', `${id} the night before the season`)
+    assert.equal((await jobOf(id, first + 12 * HOUR)).status, 'ok', `${id} on the first day, with GitHub's usual lateness`)
+    assert.equal((await jobOf(id, first + 44 * HOUR)).status, 'late', `${id} when the season's first run never came`)
+    // in season nothing changes: 30 hours without a word is late
+    const mid = Date.parse('2027-10-05T11:00:00Z')
+    await S.checkIn({ job: id, state: 'success' }, mid)
+    assert.equal((await jobOf(id, mid + 29 * HOUR)).status, 'ok', `${id} in October`)
+    assert.equal((await jobOf(id, mid + 31 * HOUR)).status, 'late', `${id} silent in October`)
+  }
+  // Only CFB's jobs rest: every other schedule's runs are closer together than its own limit, so its light works as before.
+  const from = Date.parse('2026-12-01T00:00:00Z'), resting = []
+  for (const j of S.JOBS.filter((x) => x.cron.length && x.maxAgeH && x.maxAgeH < 24 * 300)) {
+    const runs = S.firings(j.cron, j.tz, from, from + 366 * DAY, 1e6)
+    if (runs.some((t, i) => i && t - runs[i - 1] > j.maxAgeH * HOUR)) resting.push(j.id)
+  }
+  assert.deepEqual(resting, ['college-football-savant', 'college-football-savant-freshness'])
+})
+
 /* ---------- the map ---------- */
 
 test('the map and timeline show all three Muse lights', async () => {
@@ -443,8 +499,8 @@ test('the built Control Room scripts are their sources: no hand edit, no unbuilt
   const band = "CHECKS · THEY WATCH, THEY DON'T PUBLISH"
   assert.ok(js.includes(band))
   assert.notDeepEqual(drift(ts, js.replace(band, 'CHECKS'), ids).extra, [], 'template text edited in the build (review of Dec 10)')
-  assert.ok(js.includes('export const MAP_H = 1026;'))
-  assert.deepEqual(drift(ts, js.replace('export const MAP_H = 1026;', 'export const MAP_H = 1026; // was 976'), ids).extra, [], 'a comment is not a literal')
+  assert.ok(js.includes('export const MAP_H = 1056;'))
+  assert.deepEqual(drift(ts, js.replace('export const MAP_H = 1056;', 'export const MAP_H = 1056; // was 976'), ids).extra, [], 'a comment is not a literal')
   // the tokenizer's edges (review of Dec 10): an unclosed comment ends, a division after ++ is not a regex, an
   // exponent is part of its number
   assert.deepEqual([...literals("const a = 'x' /* never closed").keys()], ["'x'"])

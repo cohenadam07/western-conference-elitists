@@ -37,6 +37,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seasons import seasons as season_list_from_env
+from ftn_charted import charted_only
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 OUT = os.environ.get('NFL_SPLITS', os.path.join('..', '..', 'public', 'football-splits'))
@@ -218,8 +219,8 @@ def run_season(y):
     fpath = os.path.join(RAW, 'ftn_%d.csv' % y)
     has_ftn = os.path.exists(fpath) and os.path.getsize(fpath) > 1000
     if has_ftn:
-        head = pd.read_csv(fpath, nrows=0).columns
-        f = pd.read_csv(fpath, usecols=[c for c in FTN_COLS if c in head], low_memory=False)
+        f = charted_only(pd.read_csv(fpath, low_memory=False), 'splits %d' % y)
+        f = f[[c for c in FTN_COLS if c in f.columns]].copy()
         f['ftn'] = True
         d = d.merge(f, left_on=['game_id', 'play_id'],
                     right_on=['nflverse_game_id', 'nflverse_play_id'], how='left')
