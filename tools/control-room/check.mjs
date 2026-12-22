@@ -280,6 +280,32 @@ test('the Data Room health light allows GitHub\'s real lateness and still catche
   assert.equal((await jobOf('sparse-checkout-check', t0 + 400 * HOUR)).status, 'ok', 'it runs when code changes; no change is not late')
 })
 
+test('a season-only job is not late while its season is over, and is late if the new season never starts (B353)', async () => {
+  const HOUR = 3600000, DAY = 24 * HOUR
+  const last = Date.parse('2027-01-31T10:40:00Z')               // the season's last morning
+  const first = Date.parse('2027-08-01T10:07:00Z')              // the next one the schedule names
+  for (const id of ['college-football-savant', 'college-football-savant-freshness', 'dataroom-cfb']) {
+    await S.checkIn({ job: id, state: 'success' }, last)
+    assert.equal((await jobOf(id, last + 2 * DAY + 12 * HOUR)).status, 'ok', `${id} once the schedule has stopped`)
+    assert.equal((await jobOf(id, last + 40 * DAY)).status, 'ok', `${id} in March`)
+    assert.equal((await jobOf(id, first - HOUR * 6)).status, 'ok', `${id} the night before the season`)
+    assert.equal((await jobOf(id, first + 12 * HOUR)).status, 'ok', `${id} on the first day, with GitHub's usual lateness`)
+    assert.equal((await jobOf(id, first + 44 * HOUR)).status, 'late', `${id} when the season's first run never came`)
+    // in season nothing changes: 30 hours without a word is late
+    const mid = Date.parse('2027-10-05T11:00:00Z')
+    await S.checkIn({ job: id, state: 'success' }, mid)
+    assert.equal((await jobOf(id, mid + 29 * HOUR)).status, 'ok', `${id} in October`)
+    assert.equal((await jobOf(id, mid + 31 * HOUR)).status, 'late', `${id} silent in October`)
+  }
+  // Only CFB's jobs rest: every other schedule's runs are closer together than its own limit, so its light works as before.
+  const from = Date.parse('2026-12-01T00:00:00Z'), resting = []
+  for (const j of S.JOBS.filter((x) => x.cron.length && x.maxAgeH && x.maxAgeH < 24 * 300)) {
+    const runs = S.firings(j.cron, j.tz, from, from + 366 * DAY, 1e6)
+    if (runs.some((t, i) => i && t - runs[i - 1] > j.maxAgeH * HOUR)) resting.push(j.id)
+  }
+  assert.deepEqual(resting, ['college-football-savant', 'college-football-savant-freshness'])
+})
+
 /* ---------- the map ---------- */
 
 test('the map and timeline show all three Muse lights', async () => {
