@@ -248,6 +248,46 @@ test('the page script parses and still ends by starting itself', async () => {
   for (const f of ['renderRotation', 'renderPairs', 'renderQuadrant', 'renderMVI', 'renderManagement', 'renderSplits', 'renderDevelopment', 'renderStaff', 'openTree']) assert.ok(src.includes(`function ${f}(`), f)
 })
 
+// Adam, Dec 21 2026: a pop-up opens once the pointer has stayed a little, never on the way past.
+// The tooltip code of both coach pages runs here on a stand-in page with a clock turned by hand.
+for (const page of ['basketball-coaching-savant.html', 'college-basketball-coaching-savant.html']) {
+  test(`pop-ups wait for the pointer to rest: ${page}`, (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const html = readFileSync(path.join(ROOT, 'public', page), 'utf8')
+    const from = html.indexOf('const TIP = document'), end = "if (e.key === 'Escape') hideTip(); });"
+    const src = html.slice(from, html.indexOf(end, from) + end.length)
+    const on = {}
+    const box = { style: { display: 'none' }, contains: (x) => x === box, matches: () => false, addEventListener() {}, getBoundingClientRect: () => ({ width: 100, height: 40 }) }
+    const thing = (tip, act) => { const el = { dataset: { tip }, contains: (x) => x === el, dispatchEvent() {}, closest: (s) => (s.startsWith('[data-tip]') || act ? el : null) }; return el }
+    const doc = { getElementById: () => box, addEventListener: (k, f) => (on[k] ||= []).push(f) }
+    new Function('document', 'window', src)(doc, { innerWidth: 1200, innerHeight: 900 })
+    const fire = (k, target, x = 0, y = 0, more = {}) => on[k].forEach((f) => f({ target, clientX: x, clientY: y, buttons: 0, pointerType: 'mouse', relatedTarget: null, ...more }))
+    const open = () => box.style.display === 'block'
+    const a = thing('first'), b = thing('second'), link = thing('a link', true)
+
+    for (let i = 0; i < 30; i++) { fire('pointermove', i % 2 ? a : b, i * 10); t.mock.timers.tick(100) }
+    assert.ok(!open(), 'passing over things opens nothing')
+    t.mock.timers.tick(400); assert.ok(!open(), 'half a second is too soon')
+    t.mock.timers.tick(200); assert.ok(open() && box.innerHTML === 'first', 'resting opens it')
+
+    fire('pointerout', a, 300, 0, { relatedTarget: b }); fire('pointermove', b, 300)
+    t.mock.timers.tick(300); assert.ok(!open(), 'the first closes, the next has to wait its turn')
+    t.mock.timers.tick(400); assert.ok(open() && box.innerHTML === 'second', 'then the next opens')
+
+    fire('scroll', doc); assert.ok(!open(), 'a scroll closes it')
+    fire('pointermove', a, 301); t.mock.timers.tick(2000); assert.ok(!open(), 'the page moving under a still pointer opens nothing')
+
+    const touch = { pointerType: 'touch' }
+    fire('pointerdown', a, 50, 50, touch); fire('pointermove', a, 50, 90, touch); t.mock.timers.tick(2000)
+    assert.ok(!open(), 'a finger scrolling opens nothing')
+    fire('pointerdown', a, 50, 50, touch); fire('pointerup', a, 50, 50, touch); fire('click', a, 50, 50)
+    assert.ok(open(), 'a tap opens it'); t.mock.timers.tick(2000); assert.ok(open(), 'and it stays')
+    fire('pointerdown', link, 50, 200, touch); assert.ok(!open(), 'a tap elsewhere closes it')
+    fire('pointerup', link, 50, 200, touch); fire('click', link, 50, 200); assert.ok(!open(), 'a tap on a link is the link')
+    fire('pointerdown', link, 50, 200, touch); t.mock.timers.tick(700); assert.ok(open(), 'holding it shows its note')
+  })
+}
+
 // ---- 3. the connector ----------------------------------------------------------------------
 let server, client, mod
 before(async () => {
