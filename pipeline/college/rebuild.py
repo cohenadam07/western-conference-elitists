@@ -582,18 +582,26 @@ def overtimes(players, home, away, periods=None, complete=False):
     minutes, that number stands, but for one case. A complete log (final score, box lines matched) that already
     logs an overtime keeps its count over a larger one from the minutes (Harvard-Columbia, Jan 31 2020: two
     overtimes played, 300 minutes listed). Where the two boxes disagree or fit nothing, the log's count stands;
-    with no log, the home team's minutes, as before."""
+    with no log, the home team's minutes, as before.
+
+    Five games list every man under both teams (Wisconsin v Tennessee, 2016; Kansas State v Bradley, 2019): 400
+    minutes a side, which read as eight overtimes and cut both teams' tempo in half for the night. There the
+    minutes are the two teams' together, so each side's are half."""
+    ids = [{p.get("eid") for p in players if p["team"] == t and not p["dnp"]} for t in (home, away)]
+    sides = 2 if len(ids[0] & ids[1]) >= 5 else 1
+
+    def minutes(t):
+        return sum((p["min"] or 0) for p in players if p["team"] == t and not p["dnp"]) / sides
     said = []
     for t in (home, away):
-        m = sum((p["min"] or 0) for p in players if p["team"] == t and not p["dnp"])
+        m = minutes(t)
         k = max(0, round((m - 200) / 25))
         said.append(k if abs(m - 200 - 25 * k) <= 3 else None)
     box = said[0] if said[0] is not None and said[0] == said[1] else None
     if periods is None:
         if box is not None:
             return box
-        m = sum((p["min"] or 0) for p in players if p["team"] == home and not p["dnp"])
-        return max(0, round((m - 200) / 25))
+        return max(0, round((minutes(home) - 200) / 25))
     log = max(0, periods - 2)
     if box is None or (box > log > 0 and complete):
         return log

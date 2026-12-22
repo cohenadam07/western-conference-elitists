@@ -346,6 +346,15 @@ class B228(unittest.TestCase):
         self.assertEqual(self.ot(225, 225, None), 1)       # no log at all, as before
         self.assertEqual(self.ot(250, 212, None), 2)
 
+    def test_everyone_listed_under_both_teams_is_not_eight_overtimes(self):
+        """Wisconsin v Tennessee, Nov 21 2016, and Kansas State v Bradley, Nov 27 2019: 400 minutes a side."""
+        import rebuild as R
+        both = lambda m: [line(str(i), team=t, min=m) for t in ("H", "A") for i in range(10)]
+        self.assertEqual(R.overtimes(both(40), "H", "A", 2, True), 0)
+        self.assertEqual(R.overtimes(both(40), "H", "A"), 0)              # no log
+        self.assertEqual(R.overtimes(both(45), "H", "A", 3, True), 1)
+        self.assertEqual(R.overtimes(both(45), "H", "A", 2, False), 1)
+
     def test_the_game_rebuild_uses_it(self):
         """A log that ends in the second half and a 225-minute box: every place the count is written says 1."""
         import rebuild as R
