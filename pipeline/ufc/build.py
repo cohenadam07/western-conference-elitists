@@ -401,7 +401,8 @@ def attach_rankings(out_f, rankings):
             items.append((0, lst['champion']))
         if lst.get('interim'):
             items.append((0.5, lst['interim']))
-        items += [(i + 1, nm) for i, nm in enumerate(lst.get('ranked', []))]
+        for i, x in enumerate(lst.get('ranked', [])):
+            items.append(tuple(x) if isinstance(x, (list, tuple)) else (i + 1, x))     # a file from before Dec 22 2026: names only
         for n, nm in items:
             e = find(nm, div)
             if not e:
