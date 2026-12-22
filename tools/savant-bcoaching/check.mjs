@@ -394,6 +394,9 @@ test('a profile quotes the page: record, every career stat with its pool, the ro
   assert.ok(r.text.includes(index.tree.note), 'the tree caveat reaches the answer')
   if (s.rotation) { const last = p.seasons.slice().reverse().find((x) => x.rotation); assert.equal(s.rotation.season, last.season); assert.equal(s.rotation.on_script_pct, +(100 * (1 - last.rotation.off_script)).toFixed(1)) }
   for (const g of ['career', 'rotation', 'game_management', 'identity', 'context', 'development', 'staff', 'seasons', 'lineage']) { const x = await call('nba_get_coach_profile', { coach: id, group: g }); assert.ok(!x.isError, `${g}: ${x.text}`) }
+  // B287: game management holds every stat the page has in that group (the new "Answers an 8-0 run" was left out)
+  const gm = (await call('nba_get_coach_profile', { coach: id, group: 'game_management' })).structuredContent.game_management.stats.map((x) => x.key)
+  assert.deepEqual(gm.slice().sort(), index.stats.filter((x) => x.group === 'management' && p.career.stats[x.key]).map((x) => x.key).sort())
 })
 
 test('an ambiguous name lists the candidates; an unknown one explains', async () => {
