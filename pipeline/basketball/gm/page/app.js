@@ -95,7 +95,7 @@ const vpd = (v) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Ma
 let IDX = null, CUR = null, CURFILE = null, SPELL = 0, LOGTYPE = 'all', TAB = 'over';
 const cache = {};
 // the shared loader (public/wce-load.js): a cover for the time a front office's file takes to arrive
-const covered = (kind, label, wait) => { const off = window.wceLoad ? wceLoad.cover(kind, label, '47px') : () => {}; return wait.finally(off); };
+const covered = (kind, label, wait) => { const off = window.wceLoad ? wceLoad.cover(kind, label, Math.max(60, document.querySelector('.sv-tabs').getBoundingClientRect().bottom) + 'px') : () => {}; return wait.finally(off); };
 const load = (p) => (cache[p] = cache[p] || (window.wceLoad ? wceLoad.fetch : fetch)(`${BASE}/${p}`).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); }));
 
 // ---------------------------------------------------------------- home and leaders
