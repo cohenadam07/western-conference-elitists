@@ -431,6 +431,50 @@ function rig({ browsers, runs, settled }) {
   return { target, startRank, endRank: rank(), gain: r[target] - r0[target], seen }
 }
 
+// ---------------------------------------------------------------- 5b. connecting a league (B251)
+
+test('a platform that does not answer is never remembered as one with no players (B251)', async () => {
+  // Stand-ins for Sleeper and Fantrax: one league each, and a player list that can be down.
+  let down = 'http500'
+  const before = globalThis.fetch
+  globalThis.fetch = async (url, opts) => {
+    const u = new URL(String(url))
+    const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+    const list = u.pathname === '/v1/players/nba' ? { 11: { full_name: 'Made Up', fantasy_positions: ['C'] } }
+      : u.pathname === '/fxea/general/getPlayerIds' ? { f1: { name: 'Up, Made', position: 'C' } } : null
+    if (list) return down === 'http500' ? reply({}, 500) : down === 'empty' ? reply({}) : reply(list)
+    if (u.pathname.endsWith('/rosters')) return reply([{ roster_id: 1, owner_id: 'o', players: ['11'] }])
+    if (u.pathname.endsWith('/users')) return reply([{ user_id: 'o', display_name: 'Team A' }])
+    if (u.pathname === '/fxea/general/getTeamRosters') return reply({ rosters: { t1: { teamName: 'Team A', rosterItems: [{ id: 'f1' }] } } })
+    if (u.hostname === 'api.sleeper.app') return reply({ name: 'Check League', roster_positions: ['C'] })
+    return before(url, opts)
+  }
+  try {
+    const league = async (platform, copy) => {
+      const { default: h } = await import(`../../api/league.js?${copy}`)       // a fresh copy = a cold start
+      return new Promise((resolve) => h({ query: { platform, code: platform === 'sleeper' ? '1111111111111' : 'fx1' } },
+        { setHeader() {}, status() { return this }, json: resolve }))
+    }
+    for (const platform of ['sleeper', 'fantrax']) {
+      const key = `lg:dict:${platform}`
+      for (down of ['http500', 'empty']) {
+        const r = await league(platform, 'b251')
+        assert.deepEqual([r.ok, r.error], [false, 'no-players'], `${platform} ${down}: should say it could not be reached`)
+        assert.equal(R.S.has(key), false, `${platform} ${down}: an empty player list was stored`)
+      }
+      R.run(['SET', key, '{}'])                                                // one stored before this fix
+      down = null
+      const ok = await league(platform, 'b251')                                // the same warm copy recovers at once
+      assert.equal(ok.ok, true, ok.error)
+      assert.deepEqual(ok.teams[0].players.map((p) => p.name), ['Made Up'])
+      assert.equal(Object.keys(JSON.parse(R.S.get(key))).length, 1, 'a good list is still stored')
+      down = 'http500'
+      assert.equal((await league(platform, 'b251cold')).ok, true, 'a cold start uses the stored list')
+    }
+    assert.match(PAGE, /'no-players': '[^']*Try again in a minute/, 'the page has no words for it')
+  } finally { globalThis.fetch = before }
+})
+
 test('simulation: what one person can do to one player in a day', () => {
   const lines = []
   let worst = 0

@@ -639,6 +639,7 @@ export default function Dynasty() {
             'no-league': 'Could not read that league. If it is private, paste your roster instead.',
             'empty': 'That league came back with no rosters yet.',
             'bad-code': 'That does not look like a valid code.',
+            'no-players': 'Could not reach that platform’s player list just now. Try again in a minute, or paste your roster.',
           }[j.error] || 'Could not reach that league. Paste your roster instead.')
           setLg(null)
         } else setLg(j)
