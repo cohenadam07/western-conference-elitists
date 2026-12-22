@@ -190,7 +190,7 @@ def fit_zones(league, seasons, log=print):
     least half his shots there, as in fit(); under 200 pairs there is no k of its own (build() borrows)."""
     pairs = {k: ([], [], [], []) for k in ZONES}
     for lbl in seasons:
-        df, shots = A.frame(league, lbl), A.load(league, lbl, "shots")
+        df, shots = A.frame(league, lbl), [s for s in A.load(league, lbl, "shots") or [] if not s.get("garbage")]
         if df is None or df.empty or not shots:
             continue
         df = df.sort_values(["eid", "date", "gid"]).reset_index(drop=True)
@@ -203,6 +203,8 @@ def fit_zones(league, seasons, log=print):
         ids = part[0].index.intersection(part[1].index)
         Lw, F = (t.reindex(index=ids, columns=cols).fillna(0.0) for t in part)
         pos = {e: v[1] for e, v in P.load(league, lbl).items()}
+        if not pos:                          # without them every man gets the league mean and k comes out far too low
+            raise SystemExit(f"{league} {lbl}: no positions; run positions.py --apply first")
         enough = poss.reindex(ids) >= (QUAL if window(league) > 2 else 60)
         for key, (n, d, _) in ZONES.items():
             n1, n2, d1, d2 = Lw[list(n)].sum(axis=1), F[list(n)].sum(axis=1), Lw[list(d)].sum(axis=1), F[list(d)].sum(axis=1)

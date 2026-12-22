@@ -46,9 +46,9 @@ const LS = []                                    // every published league-seaso
 for (const L of idx.leagues) for (const s of L.seasons || []) if (existsSync(path.join(INTL, L.key, s.season, 'players.json.gz'))) LS.push({ L, s, doc: read(`${L.key}/${s.season}/players`) })
 // The attempts a shot zone needs (B305), written out again: python3 pipeline/intl/settle.py zones, Dec 22 2026.
 const ZONE_SETTLE = {
-  euroleague: { rim_fg: 56.2, smid_fg: 125.9, lmid_fg: 94.4, c3_fg: 56.2, ab3_fg: 266.1, rim_freq: 8.4, mid_freq: 15.8 },
-  eurocup: { rim_fg: 47.3, smid_fg: 141.3, lmid_fg: 33.5, c3_fg: 56.2, ab3_fg: 70.8, rim_freq: 8.9, mid_freq: 20.0 },
-  nextgen: { rim_fg: 59.6, smid_fg: 89.1, lmid_fg: 631.0, c3_fg: 18.8, ab3_fg: 316.2, rim_freq: 16.8, mid_freq: 15.0 },
+  euroleague: { rim_fg: 94.4, smid_fg: 141.3, lmid_fg: 100.0, c3_fg: 89.1, ab3_fg: 398.1, rim_freq: 15.8, mid_freq: 18.8 },
+  eurocup: { rim_fg: 70.8, smid_fg: 266.1, lmid_fg: 42.2, c3_fg: 89.1, ab3_fg: 75.0, rim_freq: 23.7, mid_freq: 29.9 },
+  nextgen: { rim_fg: 63.1, smid_fg: 105.9, lmid_fg: 100.0, c3_fg: 37.6, ab3_fg: 595.7, rim_freq: 22.4, mid_freq: 15.8 },
 }
 const MIN_POOL = 20                              // spec §11 step 8: no pool under 20 (pipeline/intl/config.py MIN_POOL)
 
