@@ -142,6 +142,34 @@ def one_side(players, plays, season, teams):
     return n - len(players)
 
 
+LINE = ("min", "pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "reb", "ast", "tov", "stl", "blk", "pf")
+
+
+def copied_lines(players, plays, teams):
+    """Take out a teammate's line written a second time under another man. -> rows taken out.
+
+    B421 (Dec 22 2026): ESPN's box sometimes gives one man's whole line to a second man too, most often the same man
+    under another id (Miles Cartwright of Penn, 400496841: 38 minutes and 12 points twice, 85 points for a final of
+    73). A row goes only where all of this holds: every number on it is a teammate's, the play-by-play has the
+    teammate and never has him, and with every such row out the box adds up to the final score and to a game's minutes."""
+    seen = {i for p in plays for i in p["ath"]}
+    out = 0
+    for t, v in teams.items():
+        rows = [p for p in players if p["team"] == t and not p["dnp"]]
+        over = sum(p["pts"] for p in rows) - v["score"]
+        if over <= 0 or not seen:
+            continue
+        real = {tuple(p[k] for k in LINE) for p in rows if p["eid"] in seen}
+        copies = [p for p in rows if p["pts"] > 0 and p["eid"] not in seen and tuple(p[k] for k in LINE) in real]
+        left = sum(p["min"] for p in rows) - sum(p["min"] for p in copies)
+        if sum(p["pts"] for p in copies) != over or left < 197 or abs((left - 200 + 12) % 25 - 12) > 3:
+            continue
+        gone = {id(p) for p in copies}
+        players[:] = [p for p in players if id(p) not in gone]
+        out += len(copies)
+    return out
+
+
 def fill_missing(summary, players, plays, teams, season):
     """ESPN has deleted some athlete records: the box row is blank, no id, name or stats, yet the
     team totals still count him and the play-by-play text still names him. In 2021-22 that touched
@@ -306,6 +334,7 @@ def normalize(summary, gid, ev, season):
                       "pts_att": p.get("pointsAttempted") or 0, "x": x, "y": y,
                       "ath": [pp["athlete"]["id"] for pp in p.get("participants") or [] if pp.get("athlete")]})
     one_side(players, plays, season, teams)     # the other team's men listed in a team's box too (B420)
+    copied_lines(players, plays, teams)         # one man's line written under a second man (B421)
     filled = fill_missing(summary, players, plays, teams, season)
     SP.apply(players, plays)   # one man under two ESPN ids is read as one (same_player.json, B60)
     gi = summary.get("gameInfo") or {}

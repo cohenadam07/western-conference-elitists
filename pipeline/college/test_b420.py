@@ -1,4 +1,4 @@
-"""test_b420.py: a box that lists the other team's men too (B420).
+"""test_b420.py: a box that lists the other team's men too (B420), or one man's line twice (B421).
 
     python3 -W ignore pipeline/college/test_b420.py
 
@@ -104,6 +104,35 @@ class B420(unittest.TestCase):
                 self.assertEqual((sum(p["pts"] for p in rows), sum(p["min"] for p in rows)), (v["score"], 200), (s, gid, t))
         if not read_any:
             self.skipTest("the seasons' raw games are not on this machine")
+
+
+class B421(unittest.TestCase):
+    def box(self, copy="h9", line="h0", plays=None):
+        """The home box with h0's whole line again under a sixth man."""
+        s = game(HOME, AWAY, [shot(n, i, "H" if i in HOME else "A") for n, i in enumerate(HOME + AWAY)] if plays is None else plays)
+        rows = s["boxscore"]["players"][1]["statistics"][0]["athletes"]
+        rows.append({"athlete": {"id": copy, "displayName": copy}, "stats": list(next(r for r in rows if r["athlete"]["id"] == line)["stats"])})
+        return s
+
+    def test_the_copy_goes(self):
+        g = read(self.box(), ROSTER)
+        self.assertEqual(points(g), {"H": 80, "A": 60})
+        self.assertEqual([p["eid"] for p in g["players"] if p["team"] == "H"], HOME)
+
+    def test_it_stays_unless_everything_agrees(self):
+        self.assertEqual(points(read(self.box(plays=[]), ROSTER))["H"], 96)                  # no play-by-play to say who is real
+        both = [shot(n, i, "H") for n, i in enumerate(HOME + ["h9"])]
+        self.assertEqual(points(read(self.box(plays=both), ROSTER))["H"], 96)                 # both men are in it
+        s = self.box()
+        s["boxscore"]["players"][1]["statistics"][0]["athletes"][-1]["stats"][0] = "39"       # not the same line
+        self.assertEqual(points(read(s, ROSTER))["H"], 96)
+        s = self.box()
+        s["header"]["competitions"][0]["competitors"][0]["score"] = "90"                      # taking it out would not make the score
+        self.assertEqual(points(read(s, ROSTER))["H"], 96)
+
+    def test_two_men_with_the_same_line_in_a_box_that_adds_up(self):
+        """All five home men here have the same line, and nobody goes."""
+        self.assertEqual(len([p for p in read(game(HOME, AWAY, [shot(1, "h0", "H")]), ROSTER)["players"] if p["team"] == "H"]), 5)
 
 
 if __name__ == "__main__":
