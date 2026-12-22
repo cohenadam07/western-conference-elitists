@@ -18,6 +18,7 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seasons import seasons as season_list_from_env
+from tracked import NO_TARGETS
 
 AGG = os.environ.get('NFL_AGG', 'agg')
 OUT = os.environ.get('NFL_MAPS', 'maps')
@@ -93,6 +94,8 @@ def main():
         # 2006 is when air yards start being charted; before that a throw map is empty.
         if y < 2006:
             block['qb'], block['rec'] = {}, {}
+        if y in NO_TARGETS:     # only the catches carry a receiver: his map starts in 2009 (B392)
+            block['rec'] = {}
         with open(os.path.join(OUT, '%d.json' % y), 'w') as f:
             json.dump(block, f, separators=(',', ':'))
         for kind, d in block.items():

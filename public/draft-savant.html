@@ -114,6 +114,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .rl{min-width:0;grid-area:lab;cursor:pointer}
 .rl:hover .name{color:var(--navy)}
 .rl .name{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctxrow .rl .name{white-space:normal}   /* the two context labels are long: wrap, never cut */
 .rl .tag{font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-top:2px}
 .track{position:relative;height:20px;background:var(--track);border-radius:6px;overflow:hidden;grid-area:bar}
 .tick{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
@@ -209,6 +210,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .export-shell .sc-sub{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--line);padding-bottom:4px;margin:11px 0 4px}
 .export-shell .sc-row{display:grid;grid-template-columns:150px 1fr 24px 62px;align-items:center;column-gap:10px;height:25px}
 .export-shell .sc-lab{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.export-shell .sc-ctx .sc-row{height:auto;min-height:25px;padding:2px 0}
+.export-shell .sc-ctx .sc-lab{white-space:normal;line-height:1.15}
 .export-shell .sc-lab .diamond{color:var(--gold);font-size:9px;vertical-align:1px;margin-right:3px}
 .export-shell .sc-track{position:relative;height:9px;background:var(--track);border-radius:5px;overflow:hidden}
 .export-shell .sc-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(20,26,32,.10)}
@@ -436,7 +439,7 @@ const CFG  = {
   "metrics": [
     {
       "key": "age",
-      "label": "Draft-day age",
+      "label": "Age on Feb 1 of the draft year",
       "group": "ctx",
       "sub": "",
       "layer": "context",
@@ -447,7 +450,7 @@ const CFG  = {
     },
     {
       "key": "sos",
-      "label": "Strength of schedule",
+      "label": "Schedule strength (CBB Savant rank)",
       "group": "ctx",
       "sub": "",
       "layer": "context",
@@ -780,29 +783,45 @@ const val=(p,k)=>{const c=p.m[k];return c?c.v:null;};
 const smpl=(p,k)=>{const c=p.m[k];return c?c.n:null;};
 function miss(v){return v==null || (typeof v==='number' && !isFinite(v));}
 
-const AGE_BAND=1.0;  // "Similar age" = within this many decimal years of the player's draft-day age
+// The newest class loaded: all 60 picks, so it stays out of "past drafts", which are first rounds.
+const NEWEST_CLASS=2026;
+// The day each class was, or will be, drafted. A class is "projected" until its day has passed, and
+// so is a class newer than NEWEST_CLASS's last with no day here yet. Add the day with the class.
+const DRAFT_DAY={"2026":"2026-06-23"};
+function projected(y){ return y>=NEWEST_CLASS && (!DRAFT_DAY[y] || new Date().toISOString().slice(0,10)<=DRAFT_DAY[y]); }
+const AGE_BAND=1.0;  // "Similar age" = within this many decimal years of the player's age (Feb 1 of his draft year)
 // Population axis (which universe of players to rank against) is independent of the
 // cohort axis (all / position / age). 'class' = the player's own draft year; 'past5'
-// = the pooled historical draft field (every draft year except the current 2026 class,
+// = the pooled historical draft field (every draft year except NEWEST_CLASS,
 // i.e. the actual past drafts we've loaded).
 let poolPop='class';                                   // 'class' | 'past5'
-let viewClass=2026;                                    // which draft class the chips/dropdown are focused on
+let viewClass=NEWEST_CLASS;                                    // which draft class the chips/dropdown are focused on
 let YEARS=[];                                          // populated after data.json loads (newest first)
-let PAST_YEARS=[];                                     // the "past drafts" reference field (every year != 2026)
+let PAST_YEARS=[];                                     // the "past drafts" reference field (every year but NEWEST_CLASS)
 function populationOf(ref){
   if(poolPop==='past5') return PLAYERS.filter(p=>PAST_YEARS.includes(p.draft_year));
   return PLAYERS.filter(p=>p.draft_year===ref.draft_year);
 }
 function poolFor(ref){
   let pool=populationOf(ref);
-  if(pop==='pos') return pool.filter(p=>p.pos===ref.pos);
+  if(pop==='pos') return ref.pos?pool.filter(p=>p.pos===ref.pos):[];   // no listed position: ranked against nobody
   if(pop==='age'){
     const a=val(ref,'age'); if(miss(a)) return pool;
     return pool.filter(p=>{const b=val(p,'age'); return !miss(b) && Math.abs(b-a)<=AGE_BAND;});
   }
   return pool;
 }
+// A stat whose source, and so its definition, changes partway through the classes. The number is the
+// first draft year on the new source. Turnover %: 2010-2020 are Barttorvik's and run about 2 points
+// high against our own games, 2021 on are DraftBallr's and run about 2 low. A pool that spans the
+// change cannot rank anybody, so it has no values and the bar says why.
+const SOURCE_BREAKS={"tov":2021};
+function mixedPool(key){
+  const y=SOURCE_BREAKS[key];
+  return y!=null && poolPop==='past5' && PAST_YEARS.some(d=>d<y) && PAST_YEARS.some(d=>d>=y);
+}
 function poolVals(key,ref){
+  if(mixedPool(key)) return [];
   const pool=poolFor(ref);
   const out=[];
   for(const p of pool){ const v=val(p,key); if(!miss(v)) out.push(v); }
@@ -830,8 +849,8 @@ function fmt(unit,v){
   return v;
 }
 const EXPL={
- age:"Decimal age as of Feb 1, 2026 (not class year). Research on draft outcomes consistently finds age does enormous work: each extra year of age costs meaningful projected NBA value, and the youngest prospects become stars far more often than their draft-and-stat twins a year or two older. This bar is flipped so a long red bar still means good — younger.",
- sos:"Strength of schedule: this prospect's team's national SOS rank (KenPom, live figure — lower rank number means a tougher schedule). Shown as context, not folded into the composite grade — three teams is too thin a sample to trust a schedule-strength weight yet, but a tougher slate is a reason to trust the production more. This bar is flipped so a long red bar still means good — a harder schedule.",
+ age:"Decimal age on February 1 of the draft year (not class year), the same date for every class. He is a few months older on draft night. Research on draft outcomes consistently finds age does enormous work: each extra year of age costs meaningful projected NBA value, and the youngest prospects become stars far more often than their draft-and-stat twins a year or two older. This bar is flipped so a long red bar still means good — younger.",
+ sos:"Schedule strength: where his team's schedule ranks in Division I, 1st being the toughest of about 365. It is CBB Savant's own rank, from the average adjusted rating of the D1 teams the school played that season, so every man from one school has the same number. Shown as context, never as part of a grade: a tougher slate is a reason to trust the production more. A prospect who did not play college ball has none, and classes before 2026 are not filled in yet. This bar is flipped so a long red bar still means good: a harder schedule.",
  ts:"True Shooting Percentage. One number for scoring efficiency that folds in 2s, 3s, and free throws — points per shooting possession.",
  efg:"Effective FG%. Field-goal percentage adjusted so a 3 counts for the extra point it's worth.",
  ortg:"Offensive rating: points produced per 100 individual possessions used.",
@@ -845,7 +864,7 @@ const EXPL={
  tp3r:"3-point rate: share of field-goal attempts taken from 3. Volume context for the percentage above.",
  ftr:"Free-throw rate: free throw attempts relative to field-goal attempts — a proxy for downhill pressure and drawing contact.",
  ast:"Assist %: share of teammates' baskets he assisted while on the floor. Underrated for wings and bigs, where passing is unexpected.",
- tov:"Turnover %: how often his possessions end in a giveaway. This bar is flipped so a long red bar still means good — fewer turnovers.",
+ tov:"Turnover %: how often his possessions end in a giveaway. This bar is flipped so a long red bar still means good — fewer turnovers. It is not ranked against past drafts: the classes through 2020 and the classes since come from two sources that count it differently, about 4 to 5 points apart for the same player.",
  ator:"Assist-to-turnover ratio: clean decision-making. A strong ratio travels to the NBA, especially for non-guards.",
  oreb:"Offensive rebound %: share of available offensive boards grabbed. A rate stat, not a per-game count, so it's fair across pace and role.",
  stl:"Steal %: repeatedly one of the most predictive stats of NBA success at every position — read as a proxy for anticipation, IQ, and reaction time.",
@@ -864,7 +883,7 @@ const EXPL={
 const PREDICTIVE=new Set(['age','stl','wing','bpm','reach','blk']);
 function shortLabel(m){ return (PREDICTIVE.has(m.key)?'<span class="diamond">&#9670;</span>':'')+m.label; }
 const SIGNALS=[
-  ['age','Draft-day age','age is the single biggest predictor'],
+  ['age','Age on Feb 1 of the draft year','age is the single biggest predictor'],
   ['stl','Steal %','among the most predictive stats at every position'],
   ['wing','Length','length beats height on defense and finishing'],
   ['bpm','Box Plus/Minus','dominating young hints at future stardom'],
@@ -905,12 +924,13 @@ function barRow(m,ref){
   if(m.key==='bpm' && miss(v) && ref.bpm_torvik!=null){ v=ref.bpm_torvik; torvikFallback=true; }
   if(miss(v)) return '';   // no data for this metric — hide the bar entirely (no blank "—" / n/a row)
   const pct=pctOf(v,poolVals(m.key,ref),m.lower);
-  const shown=pct==null?50:pct;
+  const mixed=mixedPool(m.key);
+  const shown=mixed?0:pct==null?50:pct;
   // Sample size is a player-level fact (every stat shares the same games-played count), so it's
   // surfaced once in the ID-card header — see the "reduced sample" note in render() — rather than
   // hatching every bar. Bars stay crisp here.
   const col=colorAt(shown);
-  const tagTxt=m.layer.toUpperCase()+(torvikFallback?' · source unconfirmed':'');
+  const tagTxt=m.layer.toUpperCase()+(torvikFallback?' · source unconfirmed':'')+(mixed?' · not ranked: past drafts mix two definitions':'');
   const numLeft=shown>88?'calc('+shown+'% - 22px)':shown+'%';
   const numTf=shown>88?'transform:translateY(-50%)':'transform:translate(6px,-50%)';
   const title=torvikFallback?'Found via search without a confirmed source system (Sports-Reference vs Barttorvik) — treat as approximate.':'';
@@ -944,6 +964,8 @@ function animateFills(){
     });
   });
 }
+const classLabel=y=>y+(projected(y)?' class':' draft');
+const posSchool=p=>[p.pos,p.college].filter(Boolean).join(' · ');
 function byKey(k){return METRICS.find(m=>m.key===k);}
 
 function stat(l,v,dec){return '<span class="st"><b>'+(miss(v)?'—':(+v).toFixed(dec==null?1:dec))+'</b> '+l+'</span>';}
@@ -952,8 +974,8 @@ function stat(l,v,dec){return '<span class="st"><b>'+(miss(v)?'—':(+v).toFixed
 function initials(n){return (n||'').split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();}
 function slug(n){return (n||'player').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');}
 function poolBasis(ref){
-  const field=(poolPop==='past5')?'past drafts':(ref.draft_year===2026?'class':ref.draft_year+' class');
-  if(pop==='pos') return ref.pos.toLowerCase()+'s · '+field;
+  const field=(poolPop==='past5')?'past drafts':ref.draft_year+' class';
+  if(pop==='pos') return (ref.pos?ref.pos.toLowerCase()+'s · ':'no listed position · ')+field;
   if(pop==='age') return 'similar age · '+field;
   return field;
 }
@@ -963,9 +985,9 @@ function scRow(m,ref,cls){
   let v=val(ref,m.key);
   if(m.key==='bpm' && miss(v) && ref.bpm_torvik!=null) v=ref.bpm_torvik;
   if(miss(v)) return '';
-  const pct=pctOf(v,poolVals(m.key,ref),m.lower), shown=(pct==null?50:pct);
-  return '<div class="'+(cls||'sc-row')+'"><div class="sc-lab">'+shortLabel(m)+'</div>'
-    +'<div class="sc-track"><div class="sc-fill" style="width:'+Math.max(shown,2)+'%;background:'+colorAt(shown)+'"></div></div>'
+  const pct=pctOf(v,poolVals(m.key,ref),m.lower), mixed=mixedPool(m.key), shown=mixed?0:(pct==null?50:pct);
+  return '<div class="'+(cls||'sc-row')+'"><div class="sc-lab">'+shortLabel(m)+(mixed?' (not ranked)':'')+'</div>'
+    +'<div class="sc-track"><div class="sc-fill" style="width:'+(mixed?0:Math.max(shown,2))+'%;background:'+colorAt(shown)+'"></div></div>'
     +'<div class="sc-pct">'+(pct==null?'·':pct)+'</div>'
     +'<div class="sc-val">'+fmt(m.unit,v)+'</div></div>';
 }
@@ -981,9 +1003,10 @@ function scGroup(group,ref){
 }
 function buildShareShell(){
   const p=byId(curId);
-  const meta=[p.conference?(p.college+' ('+p.conference+')'):p.college, p.pos];
+  const meta=[p.conference?(p.college+' ('+p.conference+')'):p.college];
+  if(p.pos) meta.push(p.pos);
   if(p.gp!=null) meta.push(p.gp+' GP');
-  const badge=(p.draft_year===2026?'Projected No. '+p.draft_pick:p.draft_year+' · No. '+p.draft_pick)+' · '+p.draft_team;
+  const badge=(projected(p.draft_year)?'Projected No. '+p.draft_pick:p.draft_year+' · No. '+p.draft_pick)+' · '+p.draft_team;
   const hasLine=p.line && (p.line.ppg!=null||p.line.rpg!=null||p.line.apg!=null);
   const sl=hasLine?('<div class="sc-statline">'+stat('PPG',p.line.ppg)+stat('RPG',p.line.rpg)+stat('APG',p.line.apg)+(p.line.tpg!=null?stat('TPG',p.line.tpg):'')+'</div>'):'';
   let measHtml='';
@@ -1007,7 +1030,7 @@ function buildShareShell(){
     +(ctx?'<div class="sc-ctx">'+ctx+'</div>':'')
     +'<div class="sc-cols"><div class="sc-col"><div class="sc-coltitle">Offense</div>'+(off||'<div class="sc-val" style="text-align:left;padding-top:6px">No college data</div>')+'</div>'
        +'<div class="sc-col"><div class="sc-coltitle">Defense &amp; tools</div>'+(def||'<div class="sc-val" style="text-align:left;padding-top:6px">—</div>')+'</div></div>'
-    +'<div class="sc-foot"><span><b>wcehoops.com</b> · NBA Draft Savant</span><span>'+p.name+' · '+(p.draft_year===2026?'2026 class':p.draft_year+' draft')+'</span></div>';
+    +'<div class="sc-foot"><span><b>wcehoops.com</b> · NBA Draft Savant</span><span>'+p.name+' · '+classLabel(p.draft_year)+'</span></div>';
   return shell;
 }
 // html2canvas can exceed mobile-Safari's ~4096px per-side canvas cap at scale 2 on a tall card,
@@ -1032,7 +1055,7 @@ async function exportCard(){
     const p=byId(curId), fname=slug(p.name)+'_'+p.draft_year+'_draftsavant.png';
     const file=new File([blob],fname,{type:'image/png'});
     const shareData={files:[file],title:p.name+' — NBA Draft Savant',
-      text:p.name+' · '+(p.draft_year===2026?'2026 class':p.draft_year+' draft')+' — NBA Draft Savant · wcehoops.com'};
+      text:p.name+' · '+classLabel(p.draft_year)+' — NBA Draft Savant · wcehoops.com'};
     // 1) Native share sheet — the mobile path. Only exists in a secure context (HTTPS/localhost).
     if(navigator.canShare && navigator.canShare({files:[file]})){
       try{ await navigator.share(shareData); return; }
@@ -1076,7 +1099,8 @@ function intlBlock(p){
 function render(){
   const p=byId(curId);
   const wt=val(p,'weight'), vt=val(p,'vert');
-  const meta=[p.conference?(p.college+' ('+p.conference+')'):p.college, p.pos];
+  const meta=[p.conference?(p.college+' ('+p.conference+')'):p.college];
+  if(p.pos) meta.push(p.pos);
   if(p.gp!=null) meta.push(p.gp+' GP');
   const hasLine=p.line.ppg!=null||p.line.rpg!=null||p.line.apg!=null;
   let sl=hasLine?('<div class="statline">'+stat('PPG',p.line.ppg)+stat('RPG',p.line.rpg)+stat('APG',p.line.apg)+(p.line.tpg!=null?stat('TPG',p.line.tpg):'')+'</div>'):'';
@@ -1084,7 +1108,7 @@ function render(){
   if(thin) sl+='<div class="samplenote">'+p.gp+'-game season — a reduced sample (injury or a late arrival), so read the rates below with a little caution.</div>';
   const cl=typeof cbbLink==='function'?cbbLink(p):''; if(cl) sl+='<div class="samplenote">'+cl+'</div>';
   document.getElementById('idbody').innerHTML=
-    '<div class="pickbadge">'+(p.draft_year===2026?'Projected ':p.draft_year+' · ')+'<b>No. '+p.draft_pick+'</b> · '+p.draft_team+'</div>'
+    '<div class="pickbadge">'+(projected(p.draft_year)?'Projected ':p.draft_year+' · ')+'<b>No. '+p.draft_pick+'</b> · '+p.draft_team+'</div>'
     +'<div class="id-top">'
       +'<div class="id-headtext"><div class="id-name">'+p.name+'</div>'
       +'<div class="id-meta">'+meta.join(' · ')+'</div>'
@@ -1125,16 +1149,18 @@ function updatePoolNote(p){
     const ys=PAST_YEARS.slice().sort((a,b)=>a-b);
     field='drafted players from '+(ys.length>1?ys[0]+'–'+ys[ys.length-1]:ys[0])+' ('+n+')';
   } else {
-    field=(p.draft_year===2026?'this draft class':'the '+p.draft_year+' first round')+' ('+n+')';
+    field=(p.draft_year===NEWEST_CLASS?'the '+p.draft_year+' draft class':'the '+p.draft_year+' first round')+' ('+n+')';
   }
   let head;
   if(pop==='pos'){
-    head='Percentiles rank each stat against the '+p.pos.toLowerCase()+'s among '+field+'.';
+    head=p.pos
+      ? 'Percentiles rank each stat against the '+p.pos.toLowerCase()+'s among '+field+'.'
+      : 'No position is listed for him, so there is nobody to rank him against by position ('+n+').';
   } else if(pop==='age'){
     const a=val(p,'age');
     head=miss(a)
       ? 'Percentiles rank against '+field+' (no age on file for this player).'
-      : 'Percentiles rank against '+field+' within a year of his draft-day age ('+(+a).toFixed(1)+').';
+      : 'Percentiles rank against '+field+' within a year of his age ('+(+a).toFixed(1)+' on Feb 1 of the draft year).';
   } else {
     head='Percentiles rank each stat against '+field+'.';
   }
@@ -1148,9 +1174,9 @@ function selectPlayer(id){
 }
 function fillChips(){
   const chips=document.getElementById('chips');
-  const opts=YEARS.map(y=>'<option value="'+y+'"'+(y===viewClass?' selected':'')+'>'+(y===2026?'2026 class':y+' draft')+'</option>').join('');
+  const opts=YEARS.map(y=>'<option value="'+y+'"'+(y===viewClass?' selected':'')+'>'+classLabel(y)+'</option>').join('');
   let html='<select id="classSel" class="board-year" aria-label="Draft class">'+opts+'</select>'
-    +'<span class="chips-label">'+(viewClass===2026?'top prospects':'lottery')+'</span>';
+    +'<span class="chips-label">'+(projected(viewClass)?'top prospects':'lottery')+'</span>';
   const top=PLAYERS.filter(p=>p.draft_year===viewClass).sort((a,b)=>a.draft_pick-b.draft_pick).slice(0,5);
   top.forEach(p=>{ html+='<button class="chip" data-id="'+p.id+'"'+(p.id===curId?' aria-pressed="true"':'')+'>No. '+p.draft_pick+' '+p.name+'</button>'; });
   chips.innerHTML=html;
@@ -1160,7 +1186,7 @@ function fillChips(){
     const first=PLAYERS.filter(p=>p.draft_year===viewClass).sort((a,b)=>a.draft_pick-b.draft_pick)[0];
     if(first) selectPlayer(first.id); };
 }
-let boardYear=2026;   // which draft class the board is showing
+let boardYear=NEWEST_CLASS;   // which draft class the board is showing
 function renderBoard(){
   const panel=document.getElementById('boardPanel');
   const rows=(lo,hi)=>PLAYERS.filter(p=>p.draft_year===boardYear && p.draft_pick>=lo && p.draft_pick<=hi)
@@ -1168,15 +1194,15 @@ function renderBoard(){
     .map(p=>'<div class="brow'+(p.id===curId?' active':'')+'" data-id="'+p.id+'">'
       +'<span class="bpick">'+p.draft_pick+'</span>'
       +'<span class="bname">'+p.name+'</span>'
-      +'<span class="bmeta">'+p.pos+' · '+p.college+'</span>'
+      +'<span class="bmeta">'+posSchool(p)+'</span>'
       +'<span class="bteam">'+p.draft_team+'</span></div>').join('');
-  const yearOpts=YEARS.map(y=>'<option value="'+y+'"'+(y===boardYear?' selected':'')+'>'+(y===2026?'2026 · current class':y+' draft')+'</option>').join('');
+  const yearOpts=YEARS.map(y=>'<option value="'+y+'"'+(y===boardYear?' selected':'')+'>'+classLabel(y)+'</option>').join('');
   const r1=rows(1,30), r2=rows(31,60);
   panel.innerHTML=
     '<div class="board-top"><h2 class="col-h" style="margin-bottom:0">Draft board</h2>'
       +'<div style="display:flex;gap:8px;align-items:center"><select id="boardYear" class="board-year" aria-label="Draft year">'+yearOpts+'</select><button class="chip" id="boardClose">Close</button></div></div>'
-    +'<div class="board-hint">Click a prospect to open his card'+(boardYear===2026?'':' · '+boardYear+' first round')+'</div>'
-    +'<div class="group-h">'+(boardYear===2026?'Round 1':'First round')+'</div>'+r1
+    +'<div class="board-hint">Click a prospect to open his card'+(boardYear===NEWEST_CLASS?'':' · '+boardYear+' first round')+'</div>'
+    +'<div class="group-h">'+(boardYear===NEWEST_CLASS?'Round 1':'First round')+'</div>'+r1
     +(r2?'<div class="group-h">Round 2</div>'+r2:'');
   panel.querySelectorAll('.brow').forEach(el=>el.onclick=()=>selectPlayer(el.dataset.id));
   const yr=document.getElementById('boardYear'); if(yr) yr.onchange=()=>{boardYear=+yr.value;renderBoard();};
@@ -1189,7 +1215,7 @@ function toggleBoard(show){
   panel.hidden=!next;
   btn.setAttribute('aria-pressed', next);
   btn.setAttribute('aria-expanded', next);
-  if(next){ const c=byId(curId); boardYear=(c?c.draft_year:2026); renderBoard(); }
+  if(next){ const c=byId(curId); boardYear=(c?c.draft_year:NEWEST_CLASS); renderBoard(); }
 }
 function initSearch(){
   const q=document.getElementById('q'), res=document.getElementById('results');
@@ -1200,7 +1226,7 @@ function initSearch(){
     if(!term){closeRes();return;}
     const hits=PLAYERS.filter(p=>p.name.toLowerCase().includes(term)||p.college.toLowerCase().includes(term)).slice(0,10);
     if(!hits.length){closeRes();return;}
-    res.innerHTML=hits.map(p=>'<div class="res" data-id="'+p.id+'"><div><div class="rn">'+p.name+'</div><div class="rs">No. '+p.draft_pick+' · '+p.pos+' · '+p.college+'</div></div></div>').join('');
+    res.innerHTML=hits.map(p=>'<div class="res" data-id="'+p.id+'"><div><div class="rn">'+p.name+'</div><div class="rs">No. '+p.draft_pick+' · '+posSchool(p)+'</div></div></div>').join('');
     res.hidden=false;
     res.querySelectorAll('.res').forEach(el=>el.onclick=()=>{ q.value='';closeRes();selectPlayer(el.dataset.id); });
   });
@@ -1220,7 +1246,7 @@ document.addEventListener('click',function(e){
 document.querySelectorAll('#popseg button').forEach(b=>b.onclick=()=>{pop=b.dataset.v;setSeg('popseg',b);render();});
 document.querySelectorAll('#poolseg button').forEach(b=>b.onclick=()=>{poolPop=b.dataset.v;setSeg('poolseg',b);render();});
 /* ===== Home screen (branded landing) — NBA Draft Savant ===== */
-function homeClass(){ return (YEARS && YEARS.indexOf(2026)>=0) ? 2026 : (YEARS && YEARS.length ? YEARS[0] : 2026); }
+function homeClass(){ return (YEARS && YEARS.indexOf(NEWEST_CLASS)>=0) ? NEWEST_CLASS : (YEARS && YEARS.length ? YEARS[0] : NEWEST_CLASS); }
 function homeTopProspects(){
   var y=homeClass();
   return PLAYERS.filter(function(p){return p.draft_year===y;})
@@ -1315,7 +1341,7 @@ function wireHome(){
     var hits=homeSearchHits(q.value);
     if(!hits.length){ close(); return; }
     res.innerHTML=hits.map(function(p){ return '<div class="res" data-id="'+p.id+'">'+pickBadge(p.draft_pick)
-      +'<div><div class="rn">'+p.name+'</div><div class="rs">No. '+p.draft_pick+' · '+p.pos+' · '+p.college+'</div></div></div>'; }).join('');
+      +'<div><div class="rn">'+p.name+'</div><div class="rs">No. '+p.draft_pick+' · '+posSchool(p)+'</div></div></div>'; }).join('');
     res.hidden=false;
     res.querySelectorAll('.res').forEach(function(el){ el.onclick=function(){ pickHome(el.dataset.id,true); }; });
   });
@@ -1348,7 +1374,7 @@ function wireHome(){
   }
   PLAYERS = DATA.players;
   YEARS=[...new Set(PLAYERS.map(p=>p.draft_year))].sort((a,b)=>b-a);   // newest first
-  PAST_YEARS=YEARS.filter(y=>y!==2026);
+  PAST_YEARS=YEARS.filter(y=>y!==NEWEST_CLASS);
   curId = PLAYERS[0].id;
   // "Past drafts" only makes sense once historical classes are loaded; hide it if none.
   if(PAST_YEARS.length===0){const ps=document.getElementById('poolseg')&&document.getElementById('poolseg').closest('.ctl'); if(ps) ps.style.display='none';}

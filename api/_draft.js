@@ -19,9 +19,10 @@
 //     hand, and it says so
 //   - what is missing: a stat with no value is listed as missing, never shown as zero, and
 //     the answer separates "missing for him" from "nobody in his class has it"
-//   - that the current class is "Projected" on the page, so its pick is not a draft result
-//   - that the page's "Draft-day age" is really his age on February 1 of the draft year,
-//     when the build has confirmed that against the data
+//   - that a class is "Projected" on the page, so its pick is not a draft result, until its
+//     draft day has passed
+//   - that the age is his age on February 1 of the draft year, not on draft night, when the
+//     build has confirmed that against the data
 //
 // THE DRAFT BOARD: nba_draft_search_prospects given a year and no name lists that class the
 // way the page's "Draft board" does, in pick order under the page's round headings.
@@ -104,12 +105,20 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 // "Projected No. 1 · Washington Wizards" or "2015 · No. 4 · New York Knicks": the page's badge.
 const badge = (r, projected) => `${projected ? 'Projected ' : `${r.year} · `}No. ${r.pick}${r.team ? ` · ${r.team}` : ''}`
 
-// The same fact as a sentence. Only a past class is called drafted.
-const drafted = (r, projected) => (projected
+// The newest class is projected until its draft day (UTC), as on the page. A class with no draft
+// day in the file has not been drafted.
+export const isProjected = (cls) => !!cls?.projected && !(cls.draftDay && new Date().toISOString().slice(0, 10) > cls.draftDay)
+const classOf = (meta, year) => meta.classes.find((c) => c.year === year)
+
+// The same fact as a sentence. The page's team for the newest class is the one that held him after
+// draft-night trades (27 of 60 in 2026 were picked by another team), so it is never "drafted by".
+export const drafted = (r, cls) => (isProjected(cls)
   ? `${r.year} class: projected No. ${r.pick}${r.team ? `, ${r.team}` : ''}`
-  : `Drafted No. ${r.pick} in ${r.year}${r.team ? ` by ${r.team}` : ''}`)
+  : `Drafted No. ${r.pick} in ${r.year}${!r.team ? '' : cls?.projected ? ` (the page lists ${r.team})` : ` by ${r.team}`}`)
+const tradedNote = (year) => `For ${year} the page lists the team that held each player after draft-night trades, which is not always the team that made the pick.`
 
 const where = (r) => r.college || 'no college or pre-draft team listed'
+const posSchool = (pos, r) => [pos, where(r)].filter(Boolean).join(', ')      // a man no source lists has no position
 
 // Where the numbers come from, in plain words and then in the data's own. The plain words are
 // read off the file's own tag and note, so they change when those do.
@@ -135,7 +144,7 @@ const linkNote = (meta) => `Page: ${meta.page} (it has no link that opens one pr
 
 // ---- finding the prospect --------------------------------------------------------------
 
-const candidateLine = (r, meta) => `${r.name} (id ${r.id}): ${r.pos}, ${where(r)}, ${drafted(r, r.year === meta.currentClass).replace(/^D/, 'd')}`
+const candidateLine = (r, meta) => `${r.name} (id ${r.id}): ${posSchool(r.pos, r)}, ${drafted(r, classOf(meta, r.year)).replace(/^D/, 'd')}`
 
 // An id ("dybantsa", "john-wall-2010") or a name. A name has to land on one prospect; when
 // it lands on several they are listed, so the caller can pick by id. Some of the page's ids
@@ -183,10 +192,10 @@ const CLOSE = 50
 // The page's draft board: one class in pick order, under its two round headings. The index
 // is already in pick order within a class. A pick outside both rounds is not on the board.
 function draftBoard(meta, rows, year, limit) {
-  const cls = meta.classes.find((c) => c.year === year)
-  const projected = cls.projected
+  const cls = classOf(meta, year)
+  const projected = isProjected(cls)
   const [lo2, hi2] = meta.secondRound
-  const roundOf = (pick) => (pick >= 1 && pick <= meta.firstRound ? (projected ? 'Round 1' : 'First round') : pick >= lo2 && pick <= hi2 ? 'Round 2' : null)
+  const roundOf = (pick) => (pick >= 1 && pick <= meta.firstRound ? (cls.projected ? 'Round 1' : 'First round') : pick >= lo2 && pick <= hi2 ? 'Round 2' : null)
   const board = rows.filter((r) => r.year === year && roundOf(r.pick))
   const shown = board.slice(0, limit ?? board.length).map((r) => ({
     id: r.id, name: r.name, position: r.pos, college: r.college, draft_year: r.year, pick: r.pick, team: r.team,
@@ -194,6 +203,7 @@ function draftBoard(meta, rows, year, limit) {
   }))
   const notes = ['NBA Draft Savant holds college and other pre-draft data, not NBA stats.']
   if (projected) notes.push(projectedNote(year))
+  else if (cls.projected) notes.push(tradedNote(year))
   else if (meta.past.firstRoundOnly) notes.push(`For past drafts the page holds first-round picks only, so the ${year} board ends at pick ${cls.picks[1]}.`)
   notes.push(provenance(meta))
   const structured = { query: null, year, total: board.length, count: shown.length, prospects: shown, notes, url: meta.page, source: SOURCE }
@@ -203,7 +213,7 @@ function draftBoard(meta, rows, year, limit) {
   let heading = null
   for (const p of shown) {
     if (p.round !== heading) { L.push('', p.round); heading = p.round }
-    L.push(`${p.pick}. ${p.name} (id ${p.id}): ${p.position}, ${where(p)}${p.team ? `. ${p.team}` : ''}.`)
+    L.push(`${p.pick}. ${p.name} (id ${p.id}): ${posSchool(p.position, p)}${p.team ? `. ${p.team}` : ''}.`)
   }
   return { structured, text: [...L, '', ...notes, `Page: ${meta.page} (open its "Draft board" and choose ${year}).`].join('\n') }
 }
@@ -227,7 +237,7 @@ export async function searchProspects({ query, year, limit }) {
     draft_year: row.year,
     pick: row.pick,
     team: row.team,
-    projected: row.year === meta.currentClass,
+    projected: isProjected(classOf(meta, row.year)),
     close_match: score < CLOSE,
     url: meta.page,
   }))
@@ -236,6 +246,7 @@ export async function searchProspects({ query, year, limit }) {
   const notes = ['NBA Draft Savant holds college and other pre-draft data, not NBA stats.']
   if (close) notes.push(`A close spelling can be a different person. NBA Draft Savant covers ${coverage(meta)}, so a player picked outside it is not here.`)
   if (shown.some((p) => p.projected)) notes.push(projectedNote(meta.currentClass))
+  else if (shown.some((p) => p.draft_year === meta.currentClass)) notes.push(tradedNote(meta.currentClass))
   notes.push(provenance(meta))
   const structured = { query, year: year ?? null, total: ranked.length, count: shown.length, prospects: shown, notes, url: meta.page, source: SOURCE }
 
@@ -248,7 +259,7 @@ export async function searchProspects({ query, year, limit }) {
   let head
   if (close === shown.length) head = `No prospect's name${inYear} matches "${query}" as typed. The closest ${ranked.length === 1 ? 'spelling is' : `spellings are${more}`}:`
   else head = ranked.length === 1 ? `1 prospect${inYear} matches "${query}":` : `${ranked.length} prospects${inYear} match "${query}"${more}:`
-  const lines = shown.map((p, i) => `${i + 1}. ${p.name} (id ${p.id}): ${p.position}, ${where(p)}. ${drafted({ year: p.draft_year, pick: p.pick, team: p.team }, p.projected)}.${p.close_match && close !== shown.length ? ' [close spelling only]' : ''}`)
+  const lines = shown.map((p, i) => `${i + 1}. ${p.name} (id ${p.id}): ${posSchool(p.position, p)}. ${drafted({ year: p.draft_year, pick: p.pick, team: p.team }, classOf(meta, p.draft_year))}.${p.close_match && close !== shown.length ? ' [close spelling only]' : ''}`)
   return { structured, text: [head, ...lines, '', ...notes, linkNote(meta)].join('\n') }
 }
 
@@ -289,6 +300,7 @@ function describePool(meta, cls, row, field, cohort) {
   const band = `${meta.ageBand} year${meta.ageBand === 1 ? '' : 's'}`
   let label
   if (ageless) label = `He has no age on file, so the page ranks each stat against all of ${whole}: ${n}.`
+  else if (cohort === 'pos' && !row.pos) label = 'No position is listed for him, so there is nobody to rank him against by position.'
   else if (cohort === 'pos') label = `Percentiles rank each stat against the ${peers} among ${whole}: ${n}.`
   else if (cohort === 'age') label = `Percentiles rank each stat against those among ${whole} whose age is within ${band} of his (${one(age)}): ${n}.`
   else label = `Percentiles rank each stat against ${whole}: ${n}, all positions.`
@@ -369,7 +381,7 @@ export async function prospectProfile({ prospect, compare = 'all', pool = 'class
       games: row.gp,
       reduced_sample: !!row.thin,
     },
-    draft: { year: cls.year, pick: row.pick, team: row.team, projected: cls.projected, label: badge({ ...row, year: cls.year }, cls.projected) },
+    draft: { year: cls.year, pick: row.pick, team: row.team, projected: isProjected(cls), label: badge({ ...row, year: cls.year }, isProjected(cls)) },
     per_game: row.line
       ? { points: row.line.ppg, rebounds: row.line.rpg, assists: row.line.apg, turnovers: row.line.tpg }
       : null,
@@ -386,8 +398,8 @@ export async function prospectProfile({ prospect, compare = 'all', pool = 'class
   // ---- the same thing in words ----
   const L = []
   L.push(`${row.name}: NBA Draft Savant pre-draft profile (college and combine data, not NBA stats)`)
-  L.push(`${drafted({ ...row, year: cls.year }, cls.projected)}.`)
-  const facts = [row.pos, row.conf ? `${where(row)} (${row.conf})` : where(row)]
+  L.push(`${drafted({ ...row, year: cls.year }, cls)}.`)
+  const facts = [row.pos, row.conf ? `${where(row)} (${row.conf})` : where(row)].filter(Boolean)
   if (row.gp != null) facts.push(plural(row.gp, 'game'))
   L.push(`${facts.join(', ')}.`)
   if (row.arch) L.push(`Archetype, as the page labels it: ${row.arch}.`)
@@ -405,15 +417,18 @@ export async function prospectProfile({ prospect, compare = 'all', pool = 'class
   notes.push(p.label)
   notes.push(`A higher percentile is always the better mark: stats tagged "lower is better" are already flipped. "ranked" is how many ${p.people} in that pool have a value for the stat; the percentile is among those.`)
   notes.push('These are pre-draft numbers. The page says its bars use "pre-draft college rate stats, shot-location and combine data — never NBA stats".')
-  if (cls.projected) notes.push(projectedNote(cls.year))
+  if (isProjected(cls)) notes.push(projectedNote(cls.year))
+  else if (cls.projected) notes.push(tradedNote(cls.year))
   if (row.thin) notes.push(`The page flags a reduced sample: a ${row.gp}-game season, so read the rate stats with a little caution.`)
   const has = (key) => stats.some((s) => s.key === key)
   if (has('age') && meta.ageAsOf) {
-    notes.push(`The page labels his age "${stats.find((s) => s.key === 'age').label}", but the figure in its data is his age on ${meta.ageAsOf}, not on draft night.`)
+    notes.push(`His age is his age on ${meta.ageAsOf}, not on draft night.`)
   }
   if (has('sos')) {
-    notes.push(`Strength of schedule is his team's national schedule rank, which the page credits to KenPom: a lower number is a tougher schedule.${row.sosAsOf ? ` The data dates it ${row.sosAsOf}.` : ''}`)
+    notes.push(`Schedule strength is where his school's schedule ranks in Division I, by CBB Savant's own ratings${row.sosAsOf ? `, ${row.sosAsOf}` : ''}: a lower number is a tougher schedule.`)
   }
+  const breaks = field !== 'past5' ? [] : meta.metrics.filter((m) => m.sourceChanges != null && has(m.key))
+  for (const m of breaks) notes.push(`${m.label} is not ranked against past drafts: classes before ${m.sourceChanges} and classes since come from two sources that count it differently.`)
   if (has('bpm')) {
     notes.push(`The page says BPM comes from different sources for different prospects, so compare it across players loosely.${unconfirmed.has('bpm') ? ' His is one the page tags "source unconfirmed": treat it as approximate.' : ''}`)
   }
@@ -469,7 +484,7 @@ export const tools = [
     config: {
       title: 'Search NBA draft prospects',
       description:
-        'Find NBA draft prospects in NBA Draft Savant by name, or list one class in pick order as the draft board does: the 2026 class (projected) and the first-round picks of 2010-2025. Each row: id, position, college or pre-draft team, draft year, pick and team. Pre-draft data, not NBA stats, compiled by WCE, partly by hand, not an official feed. Near spellings are marked. The page has no per-prospect link.',
+        'Find NBA draft prospects in NBA Draft Savant by name, or list one class in pick order as the draft board does: the 2026 class and the first-round picks of 2010-2025. Each row: id, position, college or pre-draft team, draft year, pick and team. Pre-draft data, not NBA stats, compiled by WCE, partly by hand, not an official feed. Near spellings are marked. The page has no per-prospect link.',
       inputSchema: {
         query: z.string().trim().min(2).max(80).optional().describe('Prospect name or part of one, e.g. "Dybantsa", "Cooper Flagg". Omit, and give a year, to list that class.'),
         year: z.number().int().min(2000).max(2100).optional().describe('Draft year, e.g. 2026. Alone: that class\'s draft board in pick order, by round. With a query: only that class is searched.'),
@@ -506,7 +521,7 @@ export const tools = [
     config: {
       title: 'Get an NBA draft prospect\'s NBA Draft Savant profile',
       description:
-        'One prospect\'s NBA Draft Savant profile: college or other pre-draft production and measurements, not NBA data. Per-game line, games, measurements, archetype, and the page\'s pick and team (projected for the 2026 class; first-round picks only for 2010-2025). Each ranked stat (age, schedule strength, scoring, shooting, playmaking, steals, blocks, rebounding, BPM, measurements) with its value and one percentile against a named pool and its size: his draft year by default, or his position, prospects within a year of his age, or the pooled 2010-2025 first rounds. Missing stats are listed, with whether his whole class lacks them. Data compiled by WCE, partly by hand, not an official feed; every result carries its provenance. Links to the page (it has no per-prospect link).',
+        'One prospect\'s NBA Draft Savant profile: college or other pre-draft production and measurements, not NBA data. Per-game line, games, measurements, archetype, and the page\'s pick and team (all of 2026; first rounds for 2010-2025). Each ranked stat (age, schedule strength, scoring, shooting, playmaking, steals, blocks, rebounding, BPM, measurements) with its value and one percentile against a named pool and its size: his draft year by default, or his position, prospects within a year of his age, or the pooled 2010-2025 first rounds. Missing stats are listed, with whether his whole class lacks them. Data compiled by WCE, partly by hand, not an official feed; every result carries its provenance. Links to the page (it has no per-prospect link).',
       inputSchema: {
         prospect: z.string().trim().min(1).max(80).describe('Prospect id from nba_draft_search_prospects (e.g. "dybantsa") or a full name.'),
         compare: z.enum(Object.keys(COMPARE)).default('all').describe('Within the pool: "all" (default), "position" (his Guards, Wings or Bigs) or "age" (within a year of his age).'),

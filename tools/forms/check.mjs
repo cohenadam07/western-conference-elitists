@@ -522,8 +522,9 @@ test('a key is emailed, works, and only its fingerprint is kept', async () => {
   assert.equal(rec.newsletter, false)
   assert.ok(!wholeStore().includes(key), 'the key itself is not stored once it is emailed')
   keys.resetKeys()
-  assert.deepEqual(await keys.checkKey(key), { state: 'valid', id: rec.id })
-  assert.deepEqual(await keys.checkKey(key.toUpperCase().replace('WCE_', 'wce_')), { state: 'valid', id: rec.id }, 'case does not matter')
+  // tier (Nov 2026, WCE Pro analysis): null for everyone but the founders, so a key by email opens no founder tool
+  assert.deepEqual(await keys.checkKey(key), { state: 'valid', id: rec.id, tier: null })
+  assert.deepEqual(await keys.checkKey(key.toUpperCase().replace('WCE_', 'wce_')), { state: 'valid', id: rec.id, tier: null }, 'case does not matter')
   const wrong = key.slice(0, -1) + (key.endsWith('0') ? '1' : '0')
   assert.deepEqual(await keys.checkKey(wrong), { state: 'unknown' })
   assert.deepEqual(await keys.checkKey('not-a-key'), { state: 'unknown' })

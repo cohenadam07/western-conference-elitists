@@ -2,6 +2,7 @@
 
     python3 pipeline/dataroom/cfb.py plays 2014-2026
     python3 pipeline/dataroom/cfb.py games 2014-2026
+    python3 pipeline/dataroom/cfb.py retype 2014-2026 <dir>    published plays files (fetch.py cfb plays <dir>), play_id as text
 
 plays: one row per play of every counted game (FBS vs FBS, final, 80+ scrimmage plays), cut
 from pipeline.cfb.playergame.prepare_plays, the very frame every player table on the page is
@@ -29,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
-from common import frame_rows, write_table, newest  # noqa: E402
+from common import frame_rows, read_table, write_table, newest  # noqa: E402
 
 OUT_PUBLIC = os.environ.get('DATAROOM_PUBLIC', os.path.join(ROOT, 'public', 'dataroom'))
 OUT_HOSTED = os.environ.get('DATAROOM_HOSTED', os.path.join(ROOT, 'out', 'dataroom'))
@@ -119,8 +120,15 @@ def plays_frame(y, games=None):
         'broken_up_by_id': w(_id(d.c_pbu1)), 'broken_up_by': w(pd.Series(nm(d.c_pbu1), index=d.index)),
         'tackled_by_id': w(_id(d.c_tk1)), 'tackled_by': w(pd.Series(nm(d.c_tk1), index=d.index)),
         'tackled_by2_id': w(_id(d.c_tk2)), 'tackled_by3_id': w(_id(d.c_tk3)), 'n_tacklers': w(d.c_n_tk)})
-    out = out.sort_values(['date', 'game_id', 'play_id'], kind='mergesort').reset_index(drop=True)
+    out = out.sort_values(['date', 'game_id', 'play_id'], kind='mergesort').reset_index(drop=True)   # by number, before it is text
+    out['play_id'] = play_id_text(out.play_id)
     return out[PLAY_COLUMNS]
+
+
+def play_id_text(s):
+    """ESPN's play id as text. Most have 18 digits, past the 2^53 a JavaScript reader holds exactly, so as a number the
+    connector and the Parquet copies rounded it and two to four plays of a game shared one id (B397, Dec 2026)."""
+    return [str(int(v)) for v in s]
 
 
 def build_plays(y):
@@ -130,6 +138,27 @@ def build_plays(y):
     path = os.path.join(OUT_HOSTED, 'cfb', 'plays', f'{y}.json.gz')
     raw, gz = write_table(path, 'cfb', 'plays', y, PLAY_COLUMNS, rows, through, {'charted_from': CHART_START})
     return {'season': y, 'rows': len(rows), 'raw': raw, 'gz': gz, 'through': through}
+
+
+def retype_plays(src, y):
+    """A published season of plays (<src>/cfb-plays-<y>.json.gz, from fetch.py) written again with play_id as text and
+    nothing else changed. The published JSON holds every digit; only its readers lost them, so no season is rebuilt."""
+    doc = read_table(os.path.join(src, f'cfb-plays-{y}.json.gz'))
+    if (doc['sport'], doc['table'], doc['season']) != ('cfb', 'plays', str(y)):
+        raise ValueError(f'{src}: not cfb plays {y}')
+    cols, rows = doc['columns'], doc['rows']
+    p, g = cols.index('play_id'), cols.index('game_id')
+    before = len({(r[g], int(r[p])) for r in rows})
+    if before != len(rows):
+        raise ValueError(f'cfb plays {y}: {len(rows)} rows, {before} different plays')
+    for r in rows:
+        if type(r[p]) not in (int, str):
+            raise ValueError(f'cfb plays {y}: play_id {r[p]!r} is neither a whole number nor text')
+        r[p] = str(r[p])
+    extra = {k: v for k, v in doc.items() if k not in ('schema', 'sport', 'table', 'season', 'through', 'columns', 'rows')}
+    path = os.path.join(OUT_HOSTED, 'cfb', 'plays', f'{y}.json.gz')
+    raw, gz = write_table(path, 'cfb', 'plays', y, cols, rows, doc['through'], extra)
+    return {'season': y, 'rows': len(rows), 'raw': raw, 'gz': gz, 'through': doc['through']}
 
 
 GAME_COLUMNS = ['game_id', 'season_type', 'week', 'date', 'team_id', 'team', 'conference', 'opponent_id', 'opponent',
@@ -202,7 +231,7 @@ if __name__ == '__main__':
     import warnings
     warnings.filterwarnings('ignore')
     table, span = sys.argv[1], sys.argv[2]
-    fn = {'plays': build_plays, 'games': build_games}[table]
+    fn = {'plays': build_plays, 'games': build_games, 'retype': lambda y: retype_plays(sys.argv[3], y)}[table]
     for y in seasons_arg(span):
         r = fn(y)
         print(f"cfb {table} {y}: {r['rows']} rows, {r['raw']/1e6:.1f} MB raw, {r['gz']/1e6:.2f} MB gz, through {r['through']}", flush=True)
