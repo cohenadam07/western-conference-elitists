@@ -19,6 +19,8 @@ Run the archive from the Mac's Basketball-Savant folder (its cache/ holds the ga
 Estimates are labeled in the dictionary: possessions and usage are worked out from the box
 score (the NBA's own per-game possessions are an Advanced table this pipeline has never pulled).
 """
+import gzip
+import json
 import os
 import sys
 
@@ -32,6 +34,7 @@ from common import frame_rows, write_table, newest, read_table  # noqa: E402
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT_PUBLIC = os.environ.get('DATAROOM_PUBLIC', os.path.join(ROOT, 'public', 'dataroom'))
 OUT_HOSTED = os.environ.get('DATAROOM_HOSTED', os.path.join(ROOT, 'out', 'dataroom'))
+CATALOG = os.path.join(ROOT, 'public', 'dataroom', 'catalog.json.gz')
 SEASON_TYPE = 'Regular Season'
 FIRST_SEASON = '1996-97'       # the first season the NBA's game logs and shot charts have
 
@@ -269,13 +272,24 @@ TG_KEY = ['game_id', 'date', 'player_id', 'player', 'team', 'opponent']
 TG_MISSING_MAX = 0.02   # share of the season's player-games (with minutes, through the bundle's date) allowed to lack tracking
 
 
+def published_through(table, season, path=None):
+    """The last day of a season's published table, from the catalog in this checkout (None: not published)."""
+    path = path or CATALOG
+    if not os.path.exists(path):
+        return None
+    with gzip.open(path, 'rt') as g:
+        t = json.load(g)['sports'].get('nba', {}).get(table) or {}
+    return ((t.get('seasons') or {}).get(season) or {}).get('through')
+
+
 def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
     """The Mac's game-by-game tracking and hustle bundle (pipeline/basketball/tracking_games.py, in the
     tracking-data upload as games/<season>.json.gz) -> the Data Room's nba.tracking_games, each row tied
     to its game in this season's player_games. Published only when the Mac's check against NBA.com's
     season totals passed, every row has exactly one player-game, and almost every player-game with
-    minutes through the bundle's date has its tracking row. Otherwise nothing is written (the last
-    published version stays, and its `through` says how old it is)."""
+    minutes through the bundle's date has its tracking row, and never when it ends before the version
+    already published (B450: a morning's check held back six days that had matched, and the table lost
+    them). Otherwise nothing is written (the last published version stays, and its `through` says how old it is)."""
     src = os.path.join(tracking_dir or '', 'games', f'{season}.json.gz')
     if not tracking_dir or not os.path.exists(src):
         log(f'  data room tracking_games {season}: no bundle in the Mac\'s upload')
@@ -291,6 +305,10 @@ def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
     if cols[:4] != ['date', 'player_id', 'player', 'team']:
         raise ValueError(f'unexpected bundle columns {cols[:4]}')
     through = doc['through']
+    live = published_through('tracking_games', season)
+    if live and through < live:
+        log(f"::warning::the Mac's tracking games for {season} stop at {through}; the published table runs through {live} and stays")
+        return None
     pg = read_table(pg_path)
     pc = pg['columns']
     P = {c: pc.index(c) for c in ('game_id', 'date', 'player_id', 'player', 'team', 'opponent', 'min')}
