@@ -18,7 +18,7 @@
 # No schedule: code changes only when someone pushes it. A pull request shows the result on itself; a push to main
 # checks in with the Control Room (red the first time a test fails). A run by hand on another branch does not: the
 # Control Room takes check-ins from main only, and a refused one would page the phone as if the site were down.
-#     Same check locally: npm run check:bug-squash
+#     Same check locally: npm run check:bug-squash, then check:control-room and check:seo
 name: Bug checks
 
 on:
@@ -33,6 +33,8 @@ on:
       - 'pipeline/**/*.mjs'
       - 'pipeline/basketball/coaching/fixtures/**'
       - 'public/*.html'
+      - 'index.html'
+      - 'vercel.json'                 # the site's addresses (B407: check:seo reads them)
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
@@ -54,6 +56,8 @@ on:
       - 'pipeline/**/*.mjs'
       - 'pipeline/basketball/coaching/fixtures/**'
       - 'public/*.html'
+      - 'index.html'
+      - 'vercel.json'                 # the site's addresses (B407: check:seo reads them)
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
@@ -117,6 +121,12 @@ jobs:
       - name: The Control Room
         if: always()
         run: npm run check:control-room
+
+      # What search engines read, and which address serves what. Two of its tests were red from Nov 2 and Nov 11 to Dec 22 2026
+      # because only a run by hand would have shown it (B407). No network; a few seconds.
+      - name: Search listings and addresses
+        if: always()
+        run: npm run check:seo
 
       - name: Control Room check-in
         if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
