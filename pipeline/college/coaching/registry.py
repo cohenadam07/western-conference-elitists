@@ -265,6 +265,69 @@ def clean(reg):
     return reg
 
 
+#  B336 (Dec 2026): Wikipedia links a school once in a biography's infobox, so of "Gonzaga (GA)" and "Gonzaga
+#  (assistant)" only the first has a title, and "Indiana (assistant)" after "Indiana" as a player none; and one program
+#  article has two titles in use, "Arkansas Razorbacks basketball" and "Arkansas Razorbacks men's basketball". Counting
+#  only a stint linked by the exact title, 231 head coaches' staff seasons came up short: Mark Few read 1 season before
+#  his first head job (10), and Dan Dakich had no mentor for twelve seasons under Bob Knight.
+ROLE_WORD = re.compile(r"assist|asst|assoc|asso\.|\bahc\b|\bga\b|g\.a\.|graduate|\bvol|interim|acting|\bhc\b|head coach|^men's$|^$|"
+                       r"\bdir\b|director|operations|\bdo?bo\b|video|special|student|manager|staff|analyst|\bsa\b|\bvc\b|\bqca\b", re.I)
+OTHER_SPORT = re.compile(r"football|baseball|track|hockey|softball|soccer|lacrosse|tennis|golf|wrestling|volleyball|swimming|cross country|\bline\b|backfield|\bends\b", re.I)
+
+
+def program_titles(P):
+    """{article title: team id}, with and without "men's": one article, two titles."""
+    art = {}
+    for tid, x in P.items():
+        a = x.get("article")
+        for v in ((a, a.replace(" men's basketball", " basketball"), re.sub(r"(?<!men's) basketball$", " men's basketball", a)) if a else ()):
+            art.setdefault(v, tid)
+    return art
+
+
+def school_key(team):
+    """A stint's school without the role: "Gonzaga (assistant)" -> "gonzaga"; "Miami (OH) (assistant)" -> "miami (oh)"."""
+    t = re.sub(r"\s*\(([^()]*)\)", lambda m: " " if ROLE_WORD.search(m.group(1).strip()) else m.group(0), team or "")
+    t = unicodedata.normalize("NFKD", t.replace("\u2013", "-").replace("\u2014", "-")).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
+def schools_by_name(names):
+    """{school_key: {team id}} from the registry's names."""
+    out = defaultdict(set)
+    for t, n in (names or {}).items():
+        out[school_key(n.get("name"))].add(t)
+    return out
+
+
+def stint_teams(b, art, byname):
+    """[(stint, team id)] for a biography's stints at D1 programs (B336). A linked stint is the program its title names.
+    One with no link is the program another stint or playing line of the same biography links under the same school,
+    else the one program of exactly that name; never in a biography with a job in another sport, at a school the
+    biography links to something else, or on a women's staff."""
+    stints = b.get("stints") or []
+    linked, other = defaultdict(set), set()
+    for st in stints + (b.get("playing") or []):
+        if art.get(st.get("team_title") or ""):
+            linked[school_key(st.get("team"))].add(art[st["team_title"]])
+    for st in stints:
+        if st.get("team_title") and not art.get(st["team_title"]):
+            other.add(school_key(st.get("team")))
+    mixed = any(OTHER_SPORT.search(f"{st.get('team_title') or ''} {st.get('team') or ''}") for st in stints)
+    out = []
+    for st in stints:
+        if art.get(st.get("team_title") or ""):
+            out.append((st, art[st["team_title"]]))
+            continue
+        k = school_key(st.get("team"))
+        if st.get("team_title") or st.get("level") or mixed or k in other or "women" in (st.get("team") or "").lower():
+            continue
+        ids = linked.get(k) or byname.get(k) or set()
+        if len(ids) == 1:
+            out.append((st, next(iter(ids))))
+    return out
+
+
 def bio_heads(BIO, P):
     """{(team id, season): [(name, title, source url)]} from coach biographies' head stints whose team
     links to the program's article: the fallback for team-seasons no other source covers."""
