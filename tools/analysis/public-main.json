@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "origin/main 273ea2bde59 (Dec 22 2026: retaken for #271's three input notes, all intended: age_max on nba_leaderboard, player on nba_lineups, team on savant_query)",
+ "commit": "NBA RAPM on 478f8441947 (rapm_breakdown in nba_player_splits, the 90% range on nba_get_player_profile)",
  "public": {
   "tools": 97,
-  "tools_sha256": "6da4cfb00ce1ad7712f3eab7684ac6349d09392fde9cedfbacd7f862b1d31580",
+  "tools_sha256": "040ad424d7acf14195a64f98bc45e57f20d8a202348b03cf8ee1c85f52997fc9",
   "instructions_sha256": "36bafde482d0700d6b76c4623b310b62672412e002c31ec39cfbc519dff60534",
-  "upfront": 84205
+  "upfront": 84231
  },
  "key": {
   "tools": 98,
-  "tools_sha256": "6142b1d6e7fc97e3206f3e341d33a9a83f9ebd7f6477f732ba2bb880bc51152e",
+  "tools_sha256": "b5b01881e7be7d9d23c5411fbf3322c66d5e4c30ffead065bd03bc801be32690",
   "instructions_sha256": "c5a6f142d66a1a75714d84f749b849dbe9c1ec66e407c2b055e53af911f143bb",
-  "upfront": 88169
+  "upfront": 88195
  },
  "unknown": {
   "tools": 97,
-  "tools_sha256": "6da4cfb00ce1ad7712f3eab7684ac6349d09392fde9cedfbacd7f862b1d31580",
+  "tools_sha256": "040ad424d7acf14195a64f98bc45e57f20d8a202348b03cf8ee1c85f52997fc9",
   "instructions_sha256": "43edc8cb96ee37d592c1f0bc9a6d63c36dff4c060a7adaa95dd3c69c7eb9b8b9",
-  "upfront": 84205
+  "upfront": 84231
  },
  "unchecked": {
   "tools": 97,
-  "tools_sha256": "6da4cfb00ce1ad7712f3eab7684ac6349d09392fde9cedfbacd7f862b1d31580",
+  "tools_sha256": "040ad424d7acf14195a64f98bc45e57f20d8a202348b03cf8ee1c85f52997fc9",
   "instructions_sha256": "e77c1440e87d37ed12a44f022e6c0aeb12651dda60918d3afd5656759de2f9bd",
-  "upfront": 84205
+  "upfront": 84231
  }
 }
