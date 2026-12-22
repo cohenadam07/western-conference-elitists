@@ -735,7 +735,7 @@ EXT_PANELS = {
 }
 
 # Finished seasons in which a stat is left out because the NBA's table for it can't be used, with the reason a reader is
-# given. ext_engine's own checks (SANITY, drives_recounted) catch the same faults in a new season; a finished season is
+# given. ext_engine's own checks (SANITY, drives_ratio) catch the same faults in a new season; a finished season is
 # listed here, so that tracked() keeps its published numbers out too and the gap reads as a decision, not a bug.
 _COLUMN = ("The NBA's {s} table carries this column broken (it fails a league-wide sanity check), so the season is left blank.")
 LEFT_OUT = {(k, "2024-25"): _COLUMN.format(s="2024-25") for k in ("drvft", "drvpts", "top75", "spt", "ftast75")}
@@ -746,6 +746,22 @@ LEFT_OUT.update({(k, "2025-26"): "The NBA's 2025-26 time of possession adds up t
 # and these three count them: assist-to-pass %, and the points his assists created, alone and with his own.
 LEFT_OUT.update({(k, "2024-25"): "The NBA's 2024-25 passing table is missing free-throw assists, which this stat counts, so the season is left blank."
                  for k in ("astpass", "astpts75", "ptsc75")})
+# B401 (Dec 2026): what came of his drives is a share of the drives in the NBA's table, and by Oct 2026 the NBA had
+# re-published two seasons with a third more of them: 2024-25 157,755 (the card's drive rate, pulled in July: 115,708),
+# 2025-26 163,285 (118,022). Every other season agrees within 0.1%. The July count is the one in line with the rest (47 and
+# 48 drives a team a game; 48 in 2023-24, 54 so far in 2026-27; the new tables 64 and 66), and the 2024-25 table was
+# still being rewritten when it was pulled: the teams' table, 15 hours later, had 172,006.
+DRIVE_ENDS = ("drvpts", "drvfg", "drvft", "drvpass", "drvast", "drvtov")
+
+
+def drives_why(season, ratio):
+    return (f"The NBA has re-counted its {season} drives: its table now holds {100 * (ratio - 1):.0f}% more than the drive rate "
+            "shown here, which keeps the earlier count, so what came of them is left out.")
+
+
+for _s, _r in (("2024-25", 1.363), ("2025-26", 1.384)):
+    for _k in DRIVE_ENDS:
+        LEFT_OUT.setdefault((_k, _s), drives_why(_s, _r))
 for _m in EXT_METRICS:
     _m["source"] += "".join(" " + why.replace("so the season", "so that season") for (k, s), why in sorted(LEFT_OUT.items()) if k == _m["key"])
 

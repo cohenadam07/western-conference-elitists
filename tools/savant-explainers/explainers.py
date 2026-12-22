@@ -92,7 +92,7 @@ E = {
             source=f"{NBA} Gravity leaders, 2025-26 on.", sample="Hatched under 5,000 tracked frames."),
  "drv": dict(what="Drives per 75: how often he attacks off the dribble into the paint.",
             formula="Drives/75 = DRIVES ÷ POSS × 75. A drive is a touch that starts 20+ feet from the rim and is dribbled within 10 feet of it (fast breaks excluded).",
-            source=f"{NBA} player tracking (Drives), 2013-14 on. The NBA re-published 2025-26 drives after July 2026; today's table runs ~40% above the July pull.",
+            source=f"{NBA} player tracking (Drives), 2013-14 on. The NBA re-counted its 2024-25 and 2025-26 drives after July 2026, to 36% and 38% more; this keeps the July count, which is in line with every other season.",
             sample=settles("drv", "possessions")),
  "selfcr": dict(what="Self-creation: the share of his shots taken with a defender within 4 feet. Separates players who make their own shot from players who need to be set up.",
             formula="Self-creation = 100 × (FGA with the closest defender 0–4 ft) ÷ (FGA with a defender distance). From 2026-27, shots the NBA’s tracking gives no defender distance (about 1 in 100 in 2024-25 and 2025-26, almost none before) are left out rather than counted as open. Shown as a word from its league percentile: low, avg, high, elite.",

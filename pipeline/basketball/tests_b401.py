@@ -115,5 +115,49 @@ class Deflections(unittest.TestCase):
             self.assertEqual("defl" in ns["unavailable"], not want, s)
 
 
+class Drives(unittest.TestCase):
+    """Gilgeous-Alexander's real rows: 1,752 drives in the 2025-26 table against 20.0 a 75 over 4,796 possessions on the card
+    (1,279, 18.8 a game); 1,748 against 24.1 over 5,447 in 2023-24 (1,750)."""
+    CARD = {"2023-24": (24.1, 5447, 1748), "2024-25": (21.3, 5514, 1983), "2025-26": (20.0, 4796, 1752)}
+
+    def build(self, season, publish):
+        import json
+        import tempfile
+        import build_ext as BE
+        v, n, table = self.CARD[season]
+        rows = [{"id": 1, "name": "x", "pos": "Guard", "m": {"drv": {"season": {"v": v, "n": n}}, "pts": {"season": {"v": 30.0, "n": n}}}}]
+        t = dict(DRIVES=table, DRIVE_PTS=1000, DRIVE_FGM=400, DRIVE_FGA=800, DRIVE_FTA=300, DRIVE_PASSES=700, DRIVE_AST=170, DRIVE_TOV=80, PLAYER_ID=1)
+        get = lambda m, ln, s: pd.DataFrame([t]).set_index("PLAYER_ID") if m == "Drives" else pd.DataFrame()  # noqa: E731
+        import blank_windows as BW
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(F, "track", get), mock.patch.object(XE, "_poss_map", XE._poss_map), \
+             mock.patch.object(BE, "_load_json", lambda p: publish if p.endswith(f"/s/{season}.json") and "savant-ext" in p else None), \
+             mock.patch.object(BW, "dead", lambda *a: []):
+            BE.build_season(season, rows, None, d, log=lambda *_: None)
+            doc = json.load(open(XFL.season_path(d, season)))
+        row = ((doc["players"].get("1") or {}).get("season")) or [None] * len(XFL.KEYS)
+        return {k: c[0] for k, c in zip(XFL.KEYS, row) if c and k in XC.DRIVE_ENDS}, doc["withheld"]
+
+    def test_the_count_that_matches_the_card_is_used(self):
+        got, _ = self.build("2023-24", None)
+        self.assertEqual(set(got), set(XC.DRIVE_ENDS))
+        self.assertEqual(got["drvpass"], round(100 * 700 / 1748, 1))
+
+    def test_a_recounted_season_is_left_out_with_the_reason_even_where_it_was_published(self):
+        for s, more in (("2024-25", "36% more"), ("2025-26", "38% more")):
+            old = XFL.season_doc(s, {1: {k: {"season": dict(v=1.0, n=900)} for k in XC.DRIVE_ENDS}}, ["season"])
+            got, why = self.build(s, old)
+            self.assertEqual(got, {}, s)
+            self.assertIn(more, why["drvpass"])
+            self.assertRegex(why["drvpts"], "broken" if s == "2024-25" else more)   # 2024-25's own fault comes first
+
+    def test_a_new_recount_keeps_what_was_published_from_the_old_one(self):
+        with mock.patch.object(XC, "LEFT_OUT", {}):
+            got, why = self.build("2025-26", None)
+            self.assertEqual(got, {})
+            self.assertIn("37% more", why["drvfg"])                 # 1,752 / 1,279
+            old = XFL.season_doc("2025-26", {1: {"drvpass": {"season": dict(v=33.0, n=1279)}}}, ["season"])
+            self.assertEqual(self.build("2025-26", old)[0], {"drvpass": 33.0})
+
+
 if __name__ == "__main__":
     unittest.main()

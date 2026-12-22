@@ -1012,6 +1012,23 @@
    "bugs": [
     "B405"
    ]
+  },
+  {
+   "id": "nba-drive-endings-count",
+   "definition": "Points, FG%, fouls drawn, passes, assists and turnovers on drives (NBA Savant) are rates over the drives in the NBA's tracking table. They are shown only for a season whose table holds the same drives as the card's Drives / 75, within 5% league-wide.",
+   "covers": "NBA regular seasons 2013-14 on. Left out: 2024-25 and 2025-26, whose tables were re-counted after the card's drive rate was pulled in July 2026.",
+   "inputs": "NBA.com player tracking, Drives (cached October 2026); the archive's Drives / 75 and possessions (public/savant-data.json).",
+   "second_calc": "League drives, table against card: 157,755 v 115,708 in 2024-25 (1.363), 163,285 v 118,022 in 2025-26 (1.384); 0.9995 to 1.0003 in the 11 seasons 2013-14 to 2023-24.",
+   "totals": "Drives a team game: 33.5 in 2013-14 to 48.4 in 2023-24 in the tables; 47 and 48 by the card's count in 2024-25 and 2025-26; 63.8 and 66.0 by the new tables; 53.6 so far in 2026-27.",
+   "cases": "tests_b401.py builds a season from Gilgeous-Alexander's real rows: 2023-24 (1,748 drives, kept), 2024-25 (1,983 v 1,566) and 2025-26 (1,752 v 1,279), left out.",
+   "outside": "Sports Illustrated, during 2025-26: Gilgeous-Alexander at 17.9 drives a game, near the card's 18.8 and not the new table's 25.8.",
+   "gate": "build_ext.py compares the two counts on every finished-season build (ext_engine.drives_ratio) and leaves the six out past 5%; ext_config.LEFT_OUT holds the two known seasons.",
+   "checks": [
+    "pipeline/basketball/tests_b401.py"
+   ],
+   "bugs": [
+    "B401"
+   ]
   }
   ]
 }

@@ -153,6 +153,20 @@ def _broken_columns(df, measure, season, log=print):
     return out
 
 
+def drives_ratio(table, rows):
+    """Drives in the NBA's table for each one behind the card's drive rate (`rows`: the season's archive rows), over the
+    players in both; None without either. 1 when they are the same count: the table a finished season's extra stats are
+    built from is pulled later than the card's, and the NBA re-counted 2024-25 and 2025-26 in between (B401)."""
+    mine = theirs = 0.0
+    for p in rows:
+        c = (p.get("m", {}).get("drv") or {}).get("season") or {}
+        if c.get("v") is None or not c.get("n") or table is None or p["id"] not in table.index:
+            continue
+        mine += c["v"] * c["n"] / 75
+        theirs += _g(table.loc[p["id"]], "DRIVES") or 0
+    return theirs / mine if mine else None
+
+
 def _pts(r, box, pid):
     """His points in the games a tracking or misc row covers (track_windows.PTS), else in the same window's box score."""
     v = _g(r, "WCE_PTS")
