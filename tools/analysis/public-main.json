@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "origin/main b5381b53e53 (Dec 19 2026: retaken for #160's four positions and #195's lineup coverage sentence, both intended)",
+ "commit": "6fb1510ec16",
  "public": {
   "tools": 97,
-  "tools_sha256": "2e1eaf7857275952cb07bc8424e5419909cf6b9af0294ac59fc8e73a24b06ab4",
+  "tools_sha256": "99c5d7652850e54844abc21c11f10e76c1ed2620c1aedfa102becb31ce3482a9",
   "instructions_sha256": "36bafde482d0700d6b76c4623b310b62672412e002c31ec39cfbc519dff60534",
-  "upfront": 84182
+  "upfront": 84232
  },
  "key": {
   "tools": 98,
-  "tools_sha256": "53be276f5045676cac694b479ad4e45450ae7f58b6d6f4c19a2db26c31f75fda",
+  "tools_sha256": "3bcf384c220b5100f25235a275717ba2ef3dd9b4510b16937352e76215a88192",
   "instructions_sha256": "c5a6f142d66a1a75714d84f749b849dbe9c1ec66e407c2b055e53af911f143bb",
-  "upfront": 88128
+  "upfront": 88196
  },
  "unknown": {
   "tools": 97,
-  "tools_sha256": "2e1eaf7857275952cb07bc8424e5419909cf6b9af0294ac59fc8e73a24b06ab4",
+  "tools_sha256": "99c5d7652850e54844abc21c11f10e76c1ed2620c1aedfa102becb31ce3482a9",
   "instructions_sha256": "43edc8cb96ee37d592c1f0bc9a6d63c36dff4c060a7adaa95dd3c69c7eb9b8b9",
-  "upfront": 84182
+  "upfront": 84232
  },
  "unchecked": {
   "tools": 97,
-  "tools_sha256": "2e1eaf7857275952cb07bc8424e5419909cf6b9af0294ac59fc8e73a24b06ab4",
+  "tools_sha256": "99c5d7652850e54844abc21c11f10e76c1ed2620c1aedfa102becb31ce3482a9",
   "instructions_sha256": "e77c1440e87d37ed12a44f022e6c0aeb12651dda60918d3afd5656759de2f9bd",
-  "upfront": 84182
+  "upfront": 84232
  }
 }
