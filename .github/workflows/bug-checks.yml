@@ -35,6 +35,7 @@ on:
       - 'public/*.html'
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/contract-value/**'    # the Value tab's prices
+      - 'public/contracts/s/**'       # its salaries, which the Mac commits by hand
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
@@ -56,6 +57,7 @@ on:
       - 'public/*.html'
       - 'public/*.js'                 # B47's public/savant-ww.js
       - 'public/contract-value/**'    # the Value tab's prices
+      - 'public/contracts/s/**'       # its salaries, which the Mac commits by hand
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)

@@ -22,6 +22,10 @@ sys.path.insert(0, HERE)
 import build  # noqa: E402
 
 
+GATES = 5                # the tests named "gate:" in check.mjs; one missing is a failure
+ALARM = "NBA Savant Value tab held back: "
+
+
 def write(model):
     os.makedirs(os.path.dirname(build.OUT), exist_ok=True)
     with open(build.OUT, "w", encoding="utf-8") as f:
@@ -39,9 +43,19 @@ def check():
                        cwd=build.ROOT, capture_output=True, text=True, timeout=300)
     bad = [x.split(" - ", 1)[-1] for x in p.stdout.splitlines() if x.startswith("not ok")]
     ran = sum(1 for x in p.stdout.splitlines() if x.startswith("ok ") and "# SKIP" not in x and "gate: " in x)
-    if p.returncode == 0 and not bad and ran >= 4:
+    if p.returncode == 0 and not bad and ran == GATES:
         return None
     return "; ".join(bad)[:300] if bad else f"the check did not run ({ran} tests, exit {p.returncode})"
+
+
+def clear():
+    """An earlier pass of this same run may have raised the alarm; the numbers are back, so take it down."""
+    f = os.environ.get("SAVANT_ALARMS")
+    if f and os.path.exists(f):
+        with open(f, encoding="utf-8") as h:
+            keep = [x for x in h if not x.startswith(ALARM)]
+        with open(f, "w", encoding="utf-8") as h:
+            h.writelines(keep)
 
 
 def run(check=check):
@@ -54,6 +68,7 @@ def run(check=check):
         why = repr(e)[:300]
     if why is None:
         print("Value tab: the numbers pass")
+        clear()
         return 0
     try:
         if model is None:                       # the build itself failed: keep the last one, held
@@ -65,7 +80,7 @@ def run(check=check):
     print(f"::error::Value tab held back: {why}")
     if os.environ.get("SAVANT_ALARMS"):
         with open(os.environ["SAVANT_ALARMS"], "a", encoding="utf-8") as f:
-            f.write(f"NBA Savant Value tab held back: {why}\n")
+            f.write(f"{ALARM}{why}\n")
     return 1
 
 

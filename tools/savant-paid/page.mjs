@@ -1,0 +1,149 @@
+// The Value tab and the per-$1M leaderboard as a reader gets them: the real basketball-savant.html and its scripts, run in
+// jsdom at phone width with the published files, clicked through, and with files missing, late or held back.
+//   node --test tools/savant-paid/page.mjs        (part of npm run check:savant-paid)
+
+import { after, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { JSDOM, VirtualConsole } from 'jsdom'
+
+const PUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public')
+const file = (f) => readFileSync(path.join(PUB, f), 'utf8')
+// the page with its own scripts written in, so jsdom runs them in order; the site menu and outside libraries stay out
+const html = file('basketball-savant.html').replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g, (all, src) => {
+  const f = src.replace(/\?.*/, '').replace(/^\//, '')
+  return /^https?:/.test(src) || f === 'wce-nav.js' || !existsSync(path.join(PUB, f)) ? '' : `<script>${file(f)}</script>`
+})
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const open = []
+after(() => open.forEach((w) => w.close()))
+
+/* `swap(path)` may answer a request in the file's place: undefined = the file, null = not found, an Error = the network
+   failed, a promise = late. */
+async function visit(query, swap = () => undefined) {
+  const errors = [], vc = new VirtualConsole()
+  vc.on('jsdomError', (e) => { if (e.type !== 'not-implemented' && !/Not implemented/.test(e.message)) errors.push(e.message) })
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/basketball-savant.html' + query, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      w.innerWidth = 375; w.innerHeight = 812
+      w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {} })
+      w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}
+      w.IntersectionObserver = w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+      w.fetch = async (url) => {
+        const f = decodeURIComponent(new URL(url, 'http://localhost/').pathname).slice(1)
+        let got = await swap(f)
+        if (got instanceof Error) throw got
+        if (got === undefined) got = existsSync(path.join(PUB, f)) && f ? file(f) : null
+        const body = typeof got === 'string' || got === null ? got : JSON.stringify(got)
+        return { ok: body !== null, status: body === null ? 404 : 200, headers: new w.Headers(), json: async () => w.JSON.parse(body), text: async () => body }
+      }
+    },
+  })
+  const w = dom.window, d = w.document
+  open.push(w)
+  const until = async (sel, what) => { for (let i = 0; i < 600; i++) { const e = typeof sel === 'function' ? sel() : d.querySelector(sel); if (e) return e; await wait(20) } throw new Error(`${what || sel} never came. ${errors.join('; ')}`) }
+  const tap = (s) => (typeof s === 'string' ? d.querySelector(s) : s).dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }))
+  const row = (k) => d.querySelector(`#pvStats .pv-row[data-k="${k}"]`)
+  const pick = (s) => { const e = d.getElementById('pvSeason'); e.value = s; e.dispatchEvent(new w.Event('change', { bubbles: true })) }
+  const words = (e = d.getElementById('vtab')) => e.textContent.replace(/\s+/g, ' ')
+  return { w, d, errors, until, tap, row, pick, words }
+}
+const NOW = Object.keys(JSON.parse(file('savant-current.json')).data)[0]
+const lead = (p) => p.d.querySelector('#vtab .pv-lead')?.textContent || ''
+
+test('Jokić, 2025-26: the card, every group, both views, both pools, the search', async () => {
+  const p = await visit('?p=203999&tab=value')
+  await p.until('#pvStats .pv-row')
+  p.pick('2025-26')
+  await p.until(() => /\$55\.2M/.test(lead(p)), 'his 2025-26 pay')
+  assert.match(lead(p), /^Paid \$55\.2M, played like \$\d+\.\dM( to \$\d+\.\dM)?\.$/)
+  // the hand case: 1,799 points for $55.224526M is 32.6 per $1M and $31K a point
+  assert.match(p.words(p.row('pts')), /Points \$31K a point\s*32\.6/)
+  p.tap(p.row('pts').querySelector('.pv-rl'))
+  assert.match(p.words(p.row('pts').querySelector('.pv-say')), /Points: 1,799 in 2025-26, for \$55\.2M\./)
+  await p.until(() => p.w.extReady('2025-26'), 'the More stats')
+  for (const view of ['rate', 'per']) {
+    p.tap(`[data-pv=view][data-v=${view}]`)
+    for (const pool of view === 'per' ? ['league', 'peer'] : [null]) {
+      if (pool) p.tap(`[data-pv=pool][data-v=${pool}]`)
+      for (const g of ['main', 'off', 'reb', 'def', 'val', 'ctx']) {
+        p.tap(`[data-pv=group][data-v=${g}]`)
+        const n = p.d.querySelectorAll('#pvStats .pv-row').length, t = p.d.getElementById('pvStats').innerHTML
+        assert.ok(n >= (g === 'reb' ? 7 : 8), `${view} ${pool} ${g}: ${n} rows`)
+        assert.ok(!/NaN|undefined|Infinity|\[object/.test(t), `${view} ${pool} ${g}`)
+      }
+    }
+  }
+  assert.match(p.words(p.d.getElementById('pvPoolText')), /Percentile against the \d+ players paid closest to him, \$[\d.]+M to \$[\d.]+M, 2025-26\./)
+  const q = p.d.getElementById('pvQ'); q.value = 'deflect'; q.dispatchEvent(new p.w.Event('input', { bubbles: true }))
+  assert.ok(p.row('defl') && p.d.querySelectorAll('#pvStats .pv-row').length < 4)
+  await p.until('#pvCareer .pv-yr'); assert.ok(p.d.querySelectorAll('#pvCareer .pv-yr').length >= 11)
+  assert.deepEqual(p.errors, [])
+})
+
+test('a season he missed, a two-way player, the 1990s, and the other tabs', async () => {
+  const p = await visit('?p=202681&tab=value')          // Kyrie Irving: paid $36.6M in 2025-26 and did not play
+  await p.until('#vtab .pv-lead')
+  assert.ok([...p.d.getElementById('pvSeason').options].some((o) => o.value === '2025-26'), 'the year he missed is in the picker')
+  p.pick('2025-26')
+  await p.until(() => /did not play/.test(lead(p)), 'the season he missed')
+  assert.equal(p.d.getElementById('pvSeason').value, '2025-26')
+  p.w.selectPlayer(893); p.pick('1995-96')              // Michael Jordan
+  await p.until(() => /% of the cap/.test(lead(p)) && p.d.getElementById('pvSeason').value === '1995-96', 'the 1990s card')
+  assert.match(p.words(), /rated from 2005-06 on/)
+  const sal = JSON.parse(file(`contracts/s/${NOW}.json`)).players, none = JSON.parse(file('savant-current.json')).data[NOW].players.find((x) => !sal[x.id])
+  p.w.selectPlayer(none.id); p.w.setSeason(NOW)
+  await p.until(() => /No salary on file/.test(lead(p)), none.name)
+  p.tap('#ptabContract'); assert.ok(p.d.getElementById('vtab').hidden && !p.d.getElementById('ctab').hidden)
+  p.tap('#ptabValue'); assert.ok(!p.d.getElementById('vtab').hidden && p.d.getElementById('ctab').hidden)
+  p.tap('#ptabProfile'); assert.ok(p.d.getElementById('vtab').hidden && p.d.getElementById('ptabProfile').getAttribute('aria-selected') === 'true')
+  assert.deepEqual(p.errors, [])
+})
+
+test('files missing, late or held back: nothing false is shown', async () => {
+  // the More stats fail to load: the drive stats that live there are absent, not zero
+  const a = await visit('?p=2544&tab=value', (f) => (/^savant-ext\/s\//.test(f) ? new Error('offline') : undefined))
+  await a.until('#pvStats .pv-row')
+  a.tap('[data-pv=group][data-v=off]')
+  await a.until(() => a.w.extKnown(NOW), 'the failed file')
+  assert.ok(a.row('pts') && !a.row('drvpts') && !a.row('drvft') && !a.row('wo3p'))
+  // salaries fail, then come back on the next visit to the tab
+  let down = true
+  const b = await visit('?p=2544&tab=value', (f) => (down && /^contracts\/s\//.test(f) ? new Error('offline') : undefined))
+  await b.until(() => /Pay could not be loaded/.test(b.words()), 'the failure')
+  down = false; b.tap('#ptabProfile'); b.tap('#ptabValue')
+  await b.until('#pvStats .pv-row')
+  // the nightly gate holds the season back: no number anywhere, the reason said, on the card and on the leaderboard
+  const held = { ...JSON.parse(file('contract-value/model.json')), hold: { season: NOW, why: 'test' } }
+  const c = await visit('?p=2544&tab=value', (f) => (f === 'contract-value/model.json' ? held : undefined))
+  await c.until(() => /Held back for now/.test(lead(c)), 'the hold')
+  assert.ok(!c.d.querySelector('#pvStats') && !/\$\d/.test(c.words()))
+  const l = await visit('#lb?r=surplus&c=worth', (f) => (f === 'contract-value/model.json' ? held : undefined))
+  await l.until(() => /held back until they pass/.test(l.d.getElementById('lbTable').textContent), 'the hold on the board')
+  // Savant value fails to load: the pay stands, and the page says what is missing
+  const e = await visit('?p=2544&tab=value', (f) => (f === 'savant-value.json' ? null : undefined))
+  await e.until('#vtab .pv-lead')
+  assert.match(e.words(), /What his play was worth could not be loaded/)
+})
+
+test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', async () => {
+  const p = await visit('#lb?s=2025-26&r=pts&c=salary,tov75,height&d=per')
+  await p.until('#lbTable .lb-name')
+  const cells = () => [...p.d.querySelectorAll('#lbTable tr')].slice(1).map((r) => [...r.querySelectorAll('td')].map((x) => x.textContent.trim()))
+  assert.match(p.d.querySelector('#lbTable tr').textContent, /Points per \$1M/)
+  const got = cells().map((r) => +r[2].replace(/,/g, '')); assert.ok(got.length === 25 && got.every((x, i) => !i || x <= got[i - 1]), 'most points per $1M first')
+  assert.match(p.w.lbEncode(), /d=per/)
+  const press = (name) => p.tap([...p.d.querySelectorAll('#lbPresets .lb-preset')].find((x) => x.textContent === name))
+  p.w.LB.window = 'l10'
+  press('Most for the money')
+  await p.until(() => /Worth minus pay/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
+  assert.equal(p.w.LB.window, 'season')
+  assert.ok(cells().every((r) => /^\+\$[\d.]+M$/.test(r[2]) && /^\$/.test(r[3])))
+  const q = await visit('#lb?s=2024-25&r=drv&c=drvpts&d=per')      // points on drives: withheld that season
+  await q.until('#lbTable .lb-name')
+  assert.ok([...q.d.querySelectorAll('#lbTable tr')].slice(1).every((r) => r.querySelectorAll('td')[3].textContent.trim() === '—'))
+  assert.deepEqual([...p.errors, ...q.errors], [])
+})

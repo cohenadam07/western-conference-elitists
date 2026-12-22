@@ -8673,7 +8673,7 @@ function lbBuildControls(){
   var pr=document.getElementById('lbPresets');
   if(pr){ pr.innerHTML=LB_PRESETS.map(function(p,i){return '<button class="lb-preset" type="button" data-i="'+i+'">'+p.name+'</button>';}).join('');
     pr.querySelectorAll('.lb-preset').forEach(function(el){ el.onclick=function(){ var pp=LB_PRESETS[+el.dataset.i];
-      LB.rankKey=pp.rankKey; LB.cols=pp.cols.slice(); LB.pos=pp.pos||'All'; LB.display=pp.display||(LB.display==='per'?'value':LB.display);
+      LB.rankKey=pp.rankKey; LB.cols=pp.cols.slice(); LB.pos=pp.pos||'All'; LB.display=pp.display||(LB.display==='per'?'value':LB.display); if(pp.window) LB.window=pp.window;
       document.querySelectorAll('#lbDisplay button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.display); });
       lbBuildControls(); lbRender(); }; }); }
   var pos=document.getElementById('lbPos'); if(pos)pos.value=LB.pos;

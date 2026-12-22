@@ -20,29 +20,37 @@ from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUB = os.path.join(HERE, "..", "..", "public")
 
-PER75 = """pts drv ast75 potast tov75 reb75 stl blk stk75 defl dunk75 pu_fga pu_3pa cs_3pa fbp75 ptov75 scp75 tch75 fct75
+PER75 = """pts ast75 potast tov75 reb75 stl blk stk75 defl dunk75 pu_fga pu_3pa cs_3pa fbp75 ptov75 scp75 tch75 fct75
 top75 elb75 post75 pnt75 pass75 secast75 ftast75 astpts75 ptsc75 pga75 scrast75 scrpts75 bsh75 bss75 pfd75 sfd75 and1_75
 tovbp75 tovlb75 offf75 pb75 creb75 rebch75 rebdef75 box75 rimc75 cont75 cont3_75 offd75 chg75 lbr75 pf75 sfc75""".split()
-PERCENT = """tp3 tp2 ft p3pt ppaint selfcr uast uast3 startp closep boom bust rimfreq rimfg pntfreq pntfg midfreq midfg c3rate
-c3pct ab3pct ast_rim blka trfreq pu_3p cs_3p ltc_freq wo3p op3p tg3p nxfg nfgx n3px pmr drvfg drvft drvpass drvast drvtov
-astpass bshrej bshrs bssroll bsspop bssslip bssghost livetov boxtm stlint blkret bsdhov bsdhun bsdhsw bsdsdrop bsdssw
-bsdsbl ftrbl""".split()
-EACH = "dpt postpts elbpts drvpts bshppp bssppp bsdhppp bsdsppp".split()              # an average over n things
+PERCENT = """tp3 tp2 ft p3pt ppaint uast uast3 startp closep boom bust rimfreq rimfg pntfreq pntfg midfreq midfg c3rate
+c3pct ab3pct blka pu_3p cs_3p ltc_freq wo3p op3p tg3p nxfg nfgx n3px pmr drvfg drvft drvpass drvast drvtov
+astpass bshrej bshrs bssroll bsspop bssslip bssghost boxtm bsdhov bsdhun bsdhsw bsdsdrop bsdssw
+bsdsbl""".split()
+EACH = "dpt postpts elbpts drvpts".split()                                            # an average over n things
 PER100_THINGS = "mtov msfl swr mhunt mhunt_faced mhunt_exp".split()
-EFG_PERCENT = "shotmk trefg pu_efg cs_efg ltc_efg".split()                            # eFG% points, 0 to 100: two points a make
+EFG_PERCENT = "shotmk pu_efg cs_efg ltc_efg".split()                            # eFG% points, 0 to 100: two points a make
 UNDER_USUAL = "rim oppfg dfgall dfg3 dfg2 dfg10 dfg15".split()                        # below the usual is a save
 PER100_POSS = "bpm obpm dbpm onoff onoffadj onoffo".split()
-PER48 = "per ws48 mi48".split()
+PER48 = "ws48 mi48".split()
 PERGAME = "gmsc lev levo levd levob levsh levcr levrb levto".split()
 TOTALS = "vorp tech wpa".split()
+# play-by-play percentages, taken of what the box score counted: some old seasons are missing games' play-by-play
+OF_BOX = {"trfreq": ("sample", "efg"), "ftrbl": ("sample", "avail"), "livetov": ("count", "tov75"), "stlint": ("count", "stl"),
+          "blkret": ("count", "blk"), "ast_rim": ("count", "rimfg")}
+# tracked in games that may be fewer than he played: whose sample says how many
+ALSO = {"pu_efg": "pu_fga", "pu_3p": "pu_3pa", "cs_3p": "cs_3pa", "cs_efg": "cs_3pa", "postpts": "post75", "elbpts": "elb75", "astpass": "pass75",
+        "boxtm": "box75", **{k: "drv" for k in "drvpts drvfg drvft drvpass drvast drvtov".split()}}
+NOT_NONE = {"postpts": "post75", "elbpts": "elb75", "boxtm": "box75", "stlint": "stl", "blkret": "blk",
+            **{k: "drv" for k in "drvpts drvft drvpass drvast drvtov".split()}}
 
 # A blank percentage where the same feed did follow him means he had none of them.
 FEED = {
     "tp3 tp3a": "tp3a", "p3pt tp2": "pts", "ft fta": "fta", "uast3": "uast", "rimfg pntfg midfg c3rate c3pct ab3pct": "rimfreq",
     "closep": "stint", "trefg": "trfreq", "pu_3pa pu_efg pu_3p cs_3pa cs_3p cs_efg ltc_freq ltc_efg wo3p op3p tg3p": "pu_fga",
     "postpts": "post75", "elbpts": "elb75", "drvpts drvfg drvft drvpass drvast drvtov": "drv", "boxtm": "box75",
-    "stlint": "stl", "blkret": "blk", "bsh75 bshppp bshrej bshrs": "bss75", "bss75 bssppp bssroll bsspop bssslip bssghost": "bsh75",
-    "bsdhppp bsdhov bsdhun bsdhsw": "bsdsppp", "bsdsppp bsdsdrop bsdssw bsdsbl": "bsdhppp",
+    "stlint": "stl", "blkret": "blk", "bsh75 bshrej bshrs": "bss75", "bss75 bssroll bsspop bssslip bssghost": "bsh75",
+    "bsdhov bsdhun bsdhsw": "bsdsppp", "bsdsdrop bsdssw bsdsbl": "bsdhppp",
 }
 FEED = {k: f for ks, f in FEED.items() for k in ks.split()}
 
@@ -83,7 +91,9 @@ class Man:
 
 
 def count(q, k, avg):
-    """How many of stat k he had, or None."""
+    """How many of stat k he had, or None. avg carries the league's shooting and which stats anybody had."""
+    if k not in avg["seen"] or k in q.note:
+        return None
     x = q.both(k)
     if k in PER75:
         t = x and x[0] * x[1] / 75
@@ -108,10 +118,16 @@ def count(q, k, avg):
     elif k == "q4sh":
         t = q.v[k] * q.n["minshare"] / 100 if k in q.v and "minshare" in q.n else None
     elif k in PERGAME:
-        t = q.v[k] * q.n["avail"] if k in q.v and "avail" in q.n else None
+        t = x and x[0] * x[1]
+    elif k == "drv":
+        t = q.n["drvpass"] if "drvpass" in q.n else x and x[0] * x[1] / 75
+    elif k in OF_BOX or k == "trefg":
+        how, b = OF_BOX.get(k, ("count", "trfreq"))
+        whole = q.n.get(b) if how == "sample" else count(q, b, avg)
+        t = q.v[k] / (50 if k == "trefg" else 100) * whole if k in q.v and whole is not None else None
     elif k in TOTALS:
         t = q.v.get(k)
-    elif k in ("mpg", "avail", "tp3a", "fta"):
+    elif k in ("mpg", "avail", "tp3a", "fta", "selfcr"):
         t = q.n.get({"mpg": "minshare", "tp3a": "tp3", "fta": "ft"}.get(k, k))
     elif k == "usg":
         a, b = q.n.get("ts"), count(q, "tov75", avg)
@@ -124,9 +140,9 @@ def count(q, k, avg):
     if t is not None and t is not False:
         return t
     f = FEED.get(k)
-    if not f or f not in q.v or k in q.note:
+    if not f or f not in q.v:
         return None
-    if k in ("stlint", "blkret") and (count(q, f, avg) or 0) >= 0.5:
+    if k in NOT_NONE and (count(q, NOT_NONE[k], avg) or 0) >= 0.5:
         return None
     if k in ("wo3p", "op3p", "tg3p"):
         others = sum(q.n.get(z, 0) for z in ("wo3p", "op3p", "tg3p") if z != k)
@@ -135,8 +151,17 @@ def count(q, k, avg):
     return 0
 
 
+
+
+def covered(q, k):
+    """The share of his season the stat's own table saw."""
+    b = ALSO.get(k, k)
+    base = q.n.get("avail") if b in PERGAME else q.n.get("pts") if b in PER75 or b == "drv" else None
+    return min(1, q.n[b] / base) if base and q.n.get(b) else 1
+
+
 KEYS = (PER75 + PERCENT + EACH + PER100_THINGS + EFG_PERCENT + UNDER_USUAL + PER100_POSS + PER48 + PERGAME + TOTALS
-        + "xefg ts efg onoffd q4sh mpg avail tp3a fta usg asttov".split())
+        + "xefg ts efg onoffd q4sh mpg avail tp3a fta usg asttov selfcr drv trefg".split() + list(OF_BOX))
 
 
 def place(x, ordered):
@@ -200,16 +225,18 @@ def work(season):
             votes.setdefault(q.team, Counter())[math.floor(100 * q.n["avail"] / q.v["avail"] + 0.5)] += 1
     games = {t: max(c.items(), key=lambda z: (z[1], z[0]))[0] for t, c in votes.items()}
     mid = sorted(games.values())
-    mid = (mid[(len(mid) - 1) // 2] + mid[len(mid) // 2]) / 2
-    G = {i: ((games.get(men[i].team) if i in men else None) or mid) if live else full for i in dollars}
+    mid = (mid[(len(mid) - 1) // 2] + mid[len(mid) // 2]) / 2 if mid else full
+    byteam = live or season == "2019-20"             # stopped in March with the teams on 63 to 75 games
+    G = {i: ((games.get(men[i].team) if i in men else None) or mid) if byteam else full for i in dollars}
+    early = live and (len(games) < 30 or min(games.values()) < 10)
     paid = {i: d * (min(1, G[i] / 82) if live else 1) / 1e6 for i, d in dollars.items()}
     pay = {i: d / cap for i, d in dollars.items()}
     played = {i: i in men and (men[i].n.get("avail") or 0) > 0 for i in dollars}
     pool = [i for i in dollars if pay[i] >= floor]
-    out = {"cap": cap, "pool": len(pool), "ranks": len(pool) >= 200}
+    out = {"cap": cap, "pool": len(pool), "ranks": len(pool) >= 200, "early": early}
 
     price = model["seasons"].get(season)
-    if price and out["ranks"]:
+    if price and out["ranks"] and not early:
         val = values(season)
         mins = {i: (men[i].n.get("minshare") or 0) * 82 / G[i] if i in men else 0 for i in dollars}
         scaled = {i: val.get(i, 0) * price["era"] * 82 / G[i] if i in men else 0 for i in dollars}
@@ -232,7 +259,8 @@ def work(season):
             near[i] = [j for d, j in far if d <= far[39][0] + 1e-9]
     out["peers"] = {i: sorted(a) for i, a in near.items()}
 
-    avg = {}
+    first = {"defl": "2016-17"}
+    avg = {"seen": {k for q in men.values() for k in q.v if season >= first.get(k, "")}}
     for k in ("ts", "efg"):
         a = [q.both(k) for q in men.values() if q.both(k) and q.n[k]]
         avg[k] = sum(v * n for v, n in a) / sum(n for _, n in a) if a else None
@@ -241,10 +269,12 @@ def work(season):
         if k in ("ts", "efg") and avg[k] is None:
             continue
         T = {i: count(men[i], k, avg) if played[i] else 0 for i in dollars}
+        C = {i: covered(men[i], k) if played[i] else 1 for i in dollars}
+        T = {i: None if C[i] < 0.25 else t for i, t in T.items()}
         if not any(played[i] and T[i] is not None for i in dollars):
             continue
         # the most for the money first; a loss sits behind every gain, the biggest last
-        R = {i: None if t is None else round(t / paid[i] if t >= 0 else t, 9) for i, t in T.items()}
+        R = {i: None if t is None else round(t / paid[i] / C[i] if t >= 0 else t / C[i], 9) for i, t in T.items()}
         league = sorted(R[i] for i in pool if R[i] is not None)
         got = {}
         for i in dollars:
@@ -255,7 +285,7 @@ def work(season):
             if out["ranks"] and i in out["peers"] and pay[i] >= floor:
                 everyone = league[:]
                 everyone.pop(bisect.bisect_left(everyone, R[i]))
-            got[i] = [T[i], T[i] / paid[i], place(R[i], sorted(a)) if near else None, place(R[i], everyone) if near else None]
+            got[i] = [T[i], T[i] / paid[i] / C[i], place(R[i], sorted(a)) if near else None, place(R[i], everyone) if near else None]
         out["per"][k] = got
     return out
 

@@ -5,7 +5,8 @@ The tab works everything out in the browser from files the page already has (sta
 model). This file carries the few things that are not on the site: what a point of Savant value costs each season
 (contracts/data/gm_feed/market_price.json, the price GM Savant uses, never a second one), each season's Savant value
 total per team (gm/out/era_scale.json, so a point means the same in every season), how many games a team played in
-the short seasons, and which finished seasons a player spent on a rookie-scale or minimum salary.
+the short seasons, which finished seasons a player spent on a rookie-scale or minimum salary, and how far worth usually lands from the next
+contract (validate.py).
 
   python3 pipeline/basketball/contract_value/build.py            writes the file
   python3 pipeline/basketball/contract_value/build.py --check    exits 1 when the committed file is not what this builds
@@ -23,11 +24,11 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 CT = os.path.join(ROOT, "pipeline", "basketball", "contracts")
 OUT = os.path.join(ROOT, "public", "contract-value", "model.json")
 
-# games a team played, where it was not 82: the 1998-99 and 2011-12 lockouts, 2019-20 (stopped in March 2020; the
-# middle team had played 71 by the end) and 2020-21
+# games a team played, where it was not 82: the 1998-99 and 2011-12 lockouts, 2019-20 and 2020-21. In 2019-20 (stopped in
+# March 2020, then a bubble for 22 teams) they finished anywhere from 63 to 75, so UNEVEN counts each team's own
 GAMES = {"1998-99": 50, "2011-12": 66, "2019-20": 71, "2020-21": 72}
 FLOOR = 0.0077      # of the cap: about the smallest full-season minimum salary (0.77% in 2025-26). Less is a partial season
-MISS = 0.025        # of the cap: the model's median miss against 1,551 free-agent deals (audit/ledger.json)
+UNEVEN = ["2019-20"]
 
 
 def load(*p):
@@ -83,6 +84,7 @@ def build():
         }
         if src != s:
             seasons[s]["borrowed"] = src
+    v = load(HERE, "validation.json")
     players = {}
     d = os.path.join(ROOT, "public", "contracts", "p")
     for f in os.listdir(d):
@@ -90,7 +92,10 @@ def build():
         players[str(x["id"])] = x
     return {
         "note": "Built by pipeline/basketball/contract_value/build.py; do not edit by hand.",
-        "priced_from": priced[0], "last_finished": last, "floor": FLOOR, "miss": MISS, "games": GAMES,
+        "priced_from": priced[0], "last_finished": last, "floor": FLOOR, "games": GAMES, "uneven": UNEVEN,
+        # validate.py: the usual miss by worth, and the three figures the page quotes
+        "misses": [x[:2] for x in v["misses"]],
+        "tested": {"deals": v["deals"], "within": v["within_2_5"]["worth"], "old": v["within_2_5"]["old"], "big": v["over_10"]["median_miss"]},
         "seasons": seasons,
         "kinds": kinds(load(CT, "data", "salaries_history.json")["rows"], players, now, last, priced[0]),
     }
