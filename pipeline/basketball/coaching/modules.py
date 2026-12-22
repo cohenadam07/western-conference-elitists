@@ -544,10 +544,12 @@ def aging_expected(age):
     return sum(cc * a ** i for i, cc in enumerate(c))
 
 
-def development(season, roster_minutes, archive_now, archive_prev):
+def development(season, roster_minutes, archive_now, archive_prev, share=1.0):
     """For one coach-team-season: Σ w (Δ impact − expected) / Σ w over players with 500+ minutes both
     seasons, in the aging curve's own currency: the position-adjusted BPM percentile (archive.bpm_pct),
-    the number savant_config.AGING was fitted on. roster_minutes: {pid: minutes under this coach}."""
+    the number savant_config.AGING was fitted on. roster_minutes: {pid: minutes under this coach}. share: his part of the
+    team's games where the minutes are the team's whole season (before the play-by-play), so the sample is his: Bill
+    Bertka's one game of the Lakers' 1998-99 carried all 10,739 of the team's minutes into his career (B288)."""
     num = den = 0.0; ny = dy = 0.0; rows = []
     for pid, mins in roster_minutes.items():
         a, b = archive_prev.get(pid), archive_now.get(pid)
@@ -571,7 +573,7 @@ def development(season, roster_minutes, archive_now, archive_prev):
             ny += w * (d - exp); dy += w
         rows.append([pid, round(age, 1) if age else None, round(prev, 1), round(b["bpm_pct"], 1), round(exp, 2), int(w)])
     rows.sort(key=lambda r: -(r[3] - r[2] - r[4]))
-    return dict(aging=round(num / den, 3) if den else None, aging_w=den, aging_young=round(ny / dy, 3) if dy else None, aging_young_w=dy, players=rows[:12] + (rows[-4:] if len(rows) > 16 else []))
+    return dict(aging=round(num / den, 3) if den else None, aging_w=den * share, aging_young=round(ny / dy, 3) if dy else None, aging_young_w=dy * share, players=rows[:12] + (rows[-4:] if len(rows) > 16 else []))
 
 
 # ---------------------------------------------------------------- fair minutes and the projection from parts

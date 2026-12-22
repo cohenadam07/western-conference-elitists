@@ -404,14 +404,16 @@ def pass_one(seasons, reg, public, out, refresh=None):
                 for pid, p in g["players"].items():
                     if p["team"] == esp and not p["dnp"] and p["sec"] > 0:
                         roster.add(pid); mins[pid] += p["sec"] / 60.0
+            share = 1.0
             if not roster:
                 # before the play-by-play: the archive's team field (one team per player)
                 ab = TM.nba_abbr(team, year)
                 roster = {pid for pid, p in arch.items() if p.get("team") == ab}
                 mins = {pid: (arch[pid].get("min") or 0) for pid in roster}
+                share = len(rws) / max(1, sum(1 for r in rows if r["team"] == team and r["type"] == "RS"))
             talent, parts = X.team_talent(season, roster, A.players, slots, priors) if roster else (None, [])
             c["expect"] = dict(talent=talent, parts=len(parts), rookies=sum(1 for p in parts if p["src"].startswith("rookie")))
-            c["development"] = MD.development(season, mins, arch, prev_arch)
+            c["development"] = MD.development(season, mins, arch, prev_arch, share)
             tr = [r for r in rws if r.get("h1_margin") is not None and r["h1_margin"] < 0 and r.get("q3_margin") is not None and r.get("q4_margin") is not None]
             c["trail_second_half"] = round(sum(r["q3_margin"] + r["q4_margin"] for r in tr) / len(tr), 2) if tr else None
             fav = [r["margin"] + r["spread"] for r in rws if r.get("spread") is not None and r["spread"] < 0]

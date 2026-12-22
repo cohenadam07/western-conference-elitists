@@ -1038,6 +1038,24 @@
       "bugs": [
         "B286"
       ]
+    },
+    {
+      "id": "NBA Coaching Savant Beats the aging curve (aging, aging_young): the sample before 2002-03",
+      "definition": "The value is unchanged. Before the play-by-play (1997-98 to 2001-02) the minutes behind it are the team's whole season, so when men shared a season each now carries his share of the team's games as his sample, which is what a career weighs it by. Until Dec 22 2026 each carried all of it.",
+      "covers": "1997-98 to 2001-02, team-seasons with more than one coach",
+      "inputs": "NBA Savant archive minutes and BPM percentiles, the schedule",
+      "second_calc": "Bill Bertka, Lakers 1998-99: 1 of 50 games, 10,739 minutes",
+      "totals": "the shares of a team's coaches add to 1",
+      "cases": "pipeline/basketball/tests_b275.py B288AgingWeight",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/build.py",
+        "pipeline/basketball/coaching/modules.py"
+      ],
+      "bugs": [
+        "B288"
+      ]
     }
   ]
 }

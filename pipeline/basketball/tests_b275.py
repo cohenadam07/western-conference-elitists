@@ -372,5 +372,21 @@ class B286TimeoutsLeft(unittest.TestCase):
         self.assertIn("7 allowed from 2017-18, 6 before", CF.BY_KEY["unused"]["formula"])
 
 
+class B288AgingWeight(unittest.TestCase):
+    """Before 2002-03 the minutes are the team's whole season: a man with a tenth of its games has a tenth of the sample."""
+
+    def test_share(self):
+        now = {i: dict(min=2000, bpm_pct=60.0 + i, pos="G", age=25.0, whole_age=25) for i in range(3)}
+        prev = {i: dict(min=2000, bpm_pct=50.0, pos="G") for i in range(3)}
+        saved, MD.AGING = MD.AGING, MD.AGING or {}
+        exp, MD.aging_expected = MD.aging_expected, lambda age: 1.0
+        try:
+            whole, part = (MD.development("1998-99", {i: 2000 for i in range(3)}, now, prev, s) for s in (1.0, 0.1))
+        finally:
+            MD.AGING, MD.aging_expected = saved, exp
+        self.assertEqual((whole["aging"], whole["aging_w"]), (10.0, 6000))
+        self.assertEqual((part["aging"], round(part["aging_w"], 6), part["players"]), (10.0, 600, whole["players"]))
+
+
 if __name__ == "__main__":
     unittest.main()
