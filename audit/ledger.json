@@ -419,17 +419,21 @@
     },
     {
       "id": "NBA GM Savant decision grades (nba.gm_decisions at_time, turned_out: trades, signings, re-signings, departures, waivers)",
-      "definition": "What a move brought until the player left. As it turned out: his Savant value, wherever a trade sent him, until he left as a free agent, was waived or released, or went in a sign-and-trade; seasons not played yet by the chance he is still there; picks and draft rights before a first season at the slot's average by the chance a team still has the player; in less out, up to ten seasons, 5% a year. At the time: the projection that day, each season by the chance, as known then, that he is still there. A re-signing shows the value kept, a departure or waiver what his next team got: shown, not added. Draft grades keep the first ten seasons anywhere (own row).",
+      "definition": "What a move brought until the player left. As it turned out: his Savant value, wherever a trade sent him, until he left as a free agent, was waived or released, or went in a sign-and-trade; seasons not played yet by the chance he is still there; picks and draft rights before a first season at the slot's average (from the 2014 draft, on the days around it, at what that class offered: own row) by the chance a team still has the player; in less out, up to ten seasons, 5% a year. At the time: the projection that day, each season by the chance, as known then, that he is still there. A re-signing shows the value kept, a departure or waiver what his next team got: shown, not added. Draft grades keep the first ten seasons anywhere (own row).",
       "covers": "Every decision since 1979-80; at the time from 1985. Every grade was redone once on Dec 22 2026 at Adam's request (at_time_regrade.json, 2.0.0); the earlier ones are kept in frozen_at_time.json ('was'). Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight; before 2005-06 contracts are not on file and the average chance of keeping such a player is used.",
-      "inputs": "The transaction ledger, model_seasons.json (Savant value, minutes by team), proj-1.1, instream-1.1, picks-1.0, control_versions.json, the Contract tab's control file (2005-06 on), ESPN's sign-and-trade text (2000 on)",
+      "inputs": "The transaction ledger, model_seasons.json (Savant value, minutes by team), proj-1.1, instream-1.1, picks-1.0, control_versions.json, the Contract tab's control file (2005-06 on), sign_and_trades.json (78 published sign-and-trades, 2005 on; before 2005, ESPN's text)",
       "second_calc": "tests_until_left.py adds up each finished stay season by season and team by team, walking the ledger forward: 11,562 stays, 0 differ (Dec 22 2026). 507 more, where a team waived a man and took him back the same season, cannot be split between his two stays and are left out",
       "totals": "conserve.py: the credits of all a team's decisions, with the moves no one decided, equal what its players produced in all 1,292 team-seasons since 1980-81. The sides of every trade sum to zero",
-      "cases": "tests_until_left.py: Leonard to Toronto 2018 (one season of him against three of DeRozan), Davis to the Lakers 2019, James to Miami 2010 (sign-and-trade)",
+      "cases": "tests_until_left.py: Leonard to Toronto 2018 (one season of him against three of DeRozan; tests_pay_class.py: nine players traded under contract who had been read as signed and traded), Davis to the Lakers 2019, James to Miami 2010 (sign-and-trade)",
       "outside": "No one publishes a grade like it. Against what players went on to do until they left, 1985 on: day-of trade grades miss by 276 points where the earlier ones missed by 307, signings by 84 (101), re-signings by 185 (207); the average signing was projected at 45 and is now at 23, against 19 produced",
       "gate": "conserve.py stops the refresh; grade.py leakage recomputes 300 at-the-time trades with every later season deleted (0 differ); snapshots.fitted refuses a model fitted by other rules; tests_until_left.py turns the light red",
-      "bugs": ["B240"],
+      "bugs": ["B240",
+        "B244",
+        "B245"],
       "checks": [
         "pipeline/basketball/gm/tests_until_left.py",
+        "pipeline/basketball/gm/tests_pay_class.py",
+        "pipeline/basketball/gm/tests_called_off.py",
         "pipeline/basketball/gm/conserve.py",
         "pipeline/basketball/gm/test_gm.py",
         "pipeline/basketball/gm/grade.py"
@@ -479,7 +483,7 @@
     },
     {
       "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, turned_out_field, field_average, field_basis, consensus_rank, at_time_note)",
-      "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: against the consensus board, unchanged and frozen. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
+      "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: from the 2014 draft, a first-round pick is what classes.py expected of him that night less what his slot offered in that class (own row); before that, second rounds and players with no board, against the consensus board as before. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
       "covers": "Every graded pick, 1980 on; boards 2008 on; 2,557 picks have a next-five comparison",
       "inputs": "boards.json (consensus boards), Basketball-Reference draft pages, player-season value, the pick curves",
       "second_calc": "tests_ownpicks.py rebuilds both from the row's own parts (outcome less slot_expected; outcome less the mean of the five listed), within 0.2; checks_bug_squash_4.py reads each board's size and the ranks in every note",
@@ -934,6 +938,60 @@
       "B227",
       "B228"
      ]
+    },
+    {
+      "id": "NBA GM Savant trades after pay (page: after_pay, after_pay_at_time; Trades tab)",
+      "definition": "What a side of a trade got beyond what the salaries it took on would have bought: each player's value while the contract he was traded on lasts, less the points his pay above the minimum buys at the going price (all pay above the minimum on that era's negotiated contracts divided by all points they were projected to give). Picks count four rookie-scale seasons at 120% of the slot's scale. Beside the trade grade, never added to it.",
+      "covers": "Trades from July 2005, 1,921 of 2,390 sides (Dec 22 2026). Left out with the reason: sign-and-trades, a contract or salary not on file, a pick with no year. Not priced: luxury tax, aprons, cash, swap rights, and re-signing the player later",
+      "inputs": "out/gm_decisions.json, the Contract tab's salaries_history.json, contracts_current.json, cba_thresholds.json and gm_feed/contract_grades.json",
+      "second_calc": "tests_pay_class.py refigures the cost of more than 100 one-season players from the salary file alone (it caught players without an NBA id priced against a rookie's minimum, fixed before release)",
+      "totals": "Both sides add to zero in all 890 trades where every side has a figure; the average negotiated contract is worth zero",
+      "cases": "Harden to Houston 2012: +494 on the day but -23 after pay, because only the season left on his rookie deal counts there; Shaquille O'Neal to Phoenix 2008; Paul to the Clippers 2011",
+      "outside": "none published on this scale. At the time against how it turned out (to June 2022): r 0.60, right side 81% of 209 when 100 or more apart",
+      "gate": "trade_pay.py stops the refresh when a trade does not add to zero; tests_pay_class.py turns the light red",
+      "checks": [
+        "pipeline/basketball/gm/trade_pay.py",
+        "pipeline/basketball/gm/tests_pay_class.py"
+      ],
+      "bugs": [
+        "none: a new number"
+      ]
+    },
+    {
+      "id": "NBA GM Savant class value of a first-round pick (class_factor; the at-the-time grade of first-round picks from 2014)",
+      "definition": "What each slot offered in its own draft: the average of what the men on the boards around that slot were expected to give in five seasons, from consensus board, college box impact (or efficiency overseas, on one scale), age, steals, blocks, wingspan over height and vertical, as a multiple of the ordinary slot, held between 0.25 and 2.5. Fitted only on earlier drafts.",
+      "covers": "First rounds of 2014 to 2026. Future picks and second rounds stay at the ordinary slot. Second-round fits, size, reach, usage and free throws were tried and added nothing",
+      "inputs": "prospects.json (510 first-rounders, 2010 to 2026, as known on draft night), boards, pick curves",
+      "second_calc": "tests_pay_class.py rebuilds the table and checks each draft was fitted on earlier ones only",
+      "totals": "Typical miss over 360 first-rounders, 2014 to 2025: 257.9 points at the ordinary slot, 252.4 by class (better in 8 of 12 drafts), 244.2 for the man himself: a small, real edge, and the page says so",
+      "cases": "No. 1 picks against the ordinary: Williamson 2019 2.50, Flagg 2025 2.19, Wembanyama 2023 1.42, Risacher 2024 0.82, Cunningham 2021 0.50",
+      "outside": "none published on this scale",
+      "gate": "tests_pay_class.py turns the light red; classes.py writes nothing when the class values do not beat the ordinary slot",
+      "checks": [
+        "pipeline/basketball/gm/classes.py",
+        "pipeline/basketball/gm/tests_pay_class.py"
+      ],
+      "bugs": [
+        "none: a new number"
+      ]
+    },
+    {
+      "id": "NBA GM Savant what the job came with (page card, Overview: market rank, team worth, stars signed before)",
+      "definition": "Context beside the grade, never in it. Market: rank of the team's market by TV homes. Team worth: published valuation, for people in office. Stars signed before: free agents projected at 300 points or more who came from another team in the ten years before the job began.",
+      "covers": "Markets: US teams (Toronto is not measured by Nielsen and shows a dash). Worth: the latest valuation. Stars: jobs with enough earlier seasons on file",
+      "inputs": "markets.json (sources inside), out/gm_decisions.json",
+      "second_calc": "tests_pay_class.py recounts Oklahoma City's stars from the decision log and its ranks from the published lists",
+      "totals": "Ranks run 1 to 29 for markets and 1 to 30 for worth",
+      "cases": "Oklahoma City: 27th largest market, 20th in worth, one star signed from 1996 to 2006",
+      "outside": "markets.json holds the published lists it was read from",
+      "gate": "tests_pay_class.py turns the light red",
+      "checks": [
+        "pipeline/basketball/gm/context.py",
+        "pipeline/basketball/gm/tests_pay_class.py"
+      ],
+      "bugs": [
+        "none: a new number"
+      ]
     }
   ]
 }

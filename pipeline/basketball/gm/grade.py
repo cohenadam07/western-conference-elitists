@@ -30,6 +30,7 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(HERE, '..'))
 import snapshots as SN  # noqa: E402
 import proj  # noqa: E402
+import classes  # noqa: E402
 from br_crosswalk import canonical_id  # noqa: E402
 from credit import credit_on  # noqa: E402
 from tenures import franchise  # noqa: E402
@@ -316,13 +317,15 @@ def pv_player_seasons(pid, as_of, team_hint=None, draft=None):
         base = draft[0]
     else:
         base = season_of(as_of) - 1
+    # drafted and not yet played: the snapshot is his slot's curve, in this class (classes.py)
+    cf = classes.class_factor(draft[0], draft[1]) if draft and snap.get('origin_season') is None and (draft[1] or 99) <= 30 else 1.0
     for k, v in enumerate(snap.get('expected') or [], 1):
         if v is None:
             continue
         y = base + k
-        f = 1.0
+        f = cf
         if ys and y == ys:
-            f = 1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0] if isinstance(pid, int) and ys >= 1997 else 0.5
+            f = cf * ((1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0]) if isinstance(pid, int) and ys >= 1997 else 0.5)
         out[y] = v * f
     return out, snap
 
@@ -337,7 +340,11 @@ for _e in E:
 def pv_pick_seasons(a, as_of):
     owner, prot = SN.pick_inputs(a, as_of, DRAFT_DATE.get(a.get('year')))
     s = SN.pick_value(a['year'], a.get('round') or 1, owner, as_of, prot)
-    return {a['year'] + k: v for k, v in enumerate(s.get('by_season') or [], 1)}, s
+    # in the last four weeks before the draft the order is set and the boards are out: the class counts (classes.py)
+    f, dd, ov = 1.0, DRAFT_DATE.get(a['year']), a.get('overall')
+    if dd and ov and ov <= 30 and 0 <= (dt.date.fromisoformat(dd) - dt.date.fromisoformat(as_of)).days <= 28:
+        f = classes.class_factor(a['year'], ov)
+    return {a['year'] + k: f * v for k, v in enumerate(s.get('by_season') or [], 1)}, s
 
 
 @lru_cache(maxsize=200000)
@@ -377,7 +384,8 @@ def slot_seasons(Y, ov, draft_day):
     conveys, and what draft rights are worth before the season. Who was chosen there is the drafting team's grade."""
     cm, _ = SN.cmodel(SN.origin(draft_day) or 1985)
     ov = min(max(1, ov), 60)
-    return tuple((Y + 1 + k, cm['by_season_after_draft'][k][ov - 1]) for k in range(len(cm['by_season_after_draft'])))
+    f = classes.class_factor(Y, ov) if ov <= 30 else 1.0       # this draft's class, first rounds from 2014 (classes.py)
+    return tuple((Y + 1 + k, f * cm['by_season_after_draft'][k][ov - 1]) for k in range(len(cm['by_season_after_draft'])))
 
 
 _ALL_GAMES = sorted({d for s_ in json.load(open(os.path.join(OUT, 'games.json'))).values() for ds in s_.values() for d in ds})
@@ -727,17 +735,34 @@ def holder_before(aid, pos):
     return ev[pos - 1][2]['to'] if pos else (ev[0][2]['from'] if ev[0][2]['from'] not in NON_TEAM else None)
 
 
+SIGNED_THEN_TRADED = {(r['id'], r['year'], r['to']) for r in json.load(open(os.path.join(HERE, 'sign_and_trades.json')))['deals']}
+
+
 @lru_cache(maxsize=None)
 def signed_and_traded(aid, pos):
-    """Whether this trade of a player was a sign-and-trade: in the offseason, and his contract had ended (the control
-    file) or a source says it was one (ESPN, 2000 on). His old team could not simply have kept him."""
+    """Whether this trade of a player was a sign-and-trade: a free agent his old team signed only to send him on, so it
+    could not simply have kept him. It takes evidence of the new deal, not a jump in pay between two seasons, which an
+    extension or a minimum scale also makes (B244: Kawhi Leonard to Toronto, 2018, read as one). From July 2005:
+    sign_and_trades.json, or his old team signing him that week. Before: ESPN's word (2000 on), that signing, or an
+    expired contract with his pay up by a quarter to at least 3% of the cap (51 of 76 right where the lists can check it,
+    and the misses there are extensions, which this skips where one is on file)."""
     d, _, e = EV[aid][pos]
-    if e['kind'] != 'trade' or not aid.startswith('player:') or d[5:7] < '07' or SN.in_season(d) or rights_window(aid, d):
+    if e['kind'] not in ('trade', 'sale') or not aid.startswith('player:') or d[5:7] < '07' or SN.in_season(d) or rights_window(aid, d):
         return False
-    fa, just = f'{d[:4]}-07-01', (dt.date.fromisoformat(d) - dt.timedelta(days=3)).isoformat()
-    if any(fa <= x[0] < just and x[2]['kind'] in ('sign', 're-sign') for x in EV[aid][:pos]):
-        return False                                       # signed his new deal, then traded: an ordinary trade
-    return _cm().contract(aid, e['from'], f'{d[:4]}-06-30')[0] == 1 or is_sign_and_trade(d, [aid])
+    if (aid, int(d[:4]), e['to']) in SIGNED_THEN_TRADED:
+        return True
+    fa, near = f'{d[:4]}-07-01', lambda x: abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= 3
+    signed = [x[0] for x in EV[aid] if fa <= x[0] and x[2]['kind'] in ('sign', 're-sign') and x[2]['to'] == e['from']]
+    if any(near(x) for x in signed):
+        return True
+    if d >= '2005-07-01' or any(x < d for x in signed):        # signed his new deal weeks before: an ordinary trade
+        return False
+    if is_sign_and_trade(d, [aid]):
+        return True
+    import salary_slots as SAL
+    y, br = int(d[:4]) + 1, aid[7:]
+    was, now = (SAL.pay_share(br, y - 1), SAL.pay_share(br, y)) if SAL.AVAILABLE else (None, None)
+    return bool(was and now and now >= 0.03 and now >= 1.25 * was and _cm().contract(aid, e['from'], f'{d[:4]}-06-30')[0] == 1)
 
 
 @lru_cache(maxsize=None)
@@ -1111,7 +1136,8 @@ def drafts():
             vid = VID.get(br) or pid
             cm, early = SN.cmodel(SN.origin(d['date']) or 1985)
             # the slot's expectation as of the draft (point in time), ten seasons, discounted
-            slot_exp = sum(cm['by_season_after_draft'][k][ov - 1] * w(y + 1 + k, y + 1) for k in range(len(cm['by_season_after_draft'])))
+            slot_exp = sum(v * w(z, y + 1) for z, v in slot_seasons(y, ov, d['date']))
+            factor = classes.class_factor(y, ov) if ov <= 30 else 1.0
             got = career_total(vid, y + 1, proj_id=pid, draft=rookie_draft(y, ov))     # B65: a rookie with no NBA season yet is his slot
             note = None
             aid = f'player:{br}'
@@ -1164,6 +1190,14 @@ def drafts():
                         row[k + '_math'], row[k] = row[k], None          # shown as unranked; the math keeps the rank past the board
                 if row.get('consensus_rank_math'):
                     row['low_confidence'].append(f"unranked (board lists {n_board}): graded as rank {row['consensus_rank_math']}")
+            pick_value = classes.choice(y, ov) if ov <= 30 else None
+            if pick_value is not None:
+                # from 2014 the first round is graded on the day by who he was (classes.py): the value of the man chosen, from
+                # what was known that night, less the value of the slot in that class. The boards' ranks stay beside it
+                x = classes._F['drafts'][str(y)]
+                row.update({'at_time': round(pick_value * slot_exp / factor, 1), 'grade_label': 'graded against the slot in this class; at the time, by what was known of him that night',
+                            'at_time_note': f"valued from the boards, college or overseas stats, age, wingspan, vertical, steals and blocks: {x['own_value'][str(ov)]:.0f} points over five seasons, against {x['class_value'][ov - 1]:.0f} for the No. {ov} pick in this class ({x['ordinary'][ov - 1]:.0f} in an ordinary one)"})
+            row['class_factor'], row['slot_ordinary'] = factor, round(slot_exp / factor, 1)
             if too_early:
                 row.update({'turned_out': None, 'turned_out_slot': None, 'outcome': None, 'turned_out_field': None, 'field_average': None, 'field': None,
                             'turned_out_note': f'too early: graded as it turned out after his first season ({y}-{str(y + 1)[2:]})'})

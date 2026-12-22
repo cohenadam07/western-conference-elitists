@@ -133,6 +133,18 @@ def _y(date):
     return int(date[:4]) + 1 if date[5:7] >= '07' else int(date[:4])
 
 
+def pay_share(br, y):
+    """His pay for the season ending in year y as a share of that season's cap (the largest figure on file), or None."""
+    d = _data()
+    if 'pay_share' not in d:
+        top = d['pay_share'] = {}
+        for (b, s, _), v in d['sal'].items():
+            if d['th'].get(s):
+                k = (b, int(s[:4]) + 1)
+                top[k] = max(top.get(k, 0), v / d['th'][s])
+    return d['pay_share'].get((br, y))
+
+
 def _control_on(br, team, day):
     """His control row with that team on or before the day: (seasons left, the row), or (None, row) if unknown."""
     rows = [r for r in _data()['control'].get(br, []) if r['team'] == team and r['date'] <= day]

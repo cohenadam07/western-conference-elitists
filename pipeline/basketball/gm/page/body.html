@@ -47,6 +47,7 @@
         <details class="fold"><summary>Other ways to count it</summary><div class="facts" id="gvaTiles"></div><div id="rates"></div></details>
         <div id="splits"></div></div>
       <div class="col wide" id="penPanel" hidden><h2 class="col-h">The league's penalty</h2> <button class="ib" type="button" data-x="penalty" aria-expanded="false" aria-label="How is a penalty graded?">i</button><div id="pen"></div></div>
+      <div class="col wide" id="setPanel" hidden><h2 class="col-h">What the job came with</h2><p class="sub">For context. None of it is in the grade.</p><div class="facts" id="setTiles"></div></div>
       <div class="col wide"><h2 class="col-h">The whole tenure</h2> <button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?">i</button>
         <p class="sub">Top: what every player and pick on the books was worth, ten seasons ahead. Bottom: the team's title chance each season. The numbers mark the moves listed below.</p>
         <div class="chartwrap"><svg class="ch" id="port" role="img" aria-label="Value on the books and title chance, season by season"></svg><div class="tip" id="tip" hidden></div></div>
@@ -70,7 +71,7 @@
     </div>
 
     <div class="pane" id="p-trades" role="tabpanel" hidden>
-      <div class="col wide"><p class="lead" id="tradeLead"></p></div>
+      <div class="col wide"><p class="lead" id="tradeLead"></p><div class="facts" id="payTiles"></div></div>
       <div class="col wide" id="tradeChart"><h2 class="col-h">Good call, or good result?</h2> <button class="ib" type="button" data-x="trades_at" aria-expanded="false" aria-label="What at the time means">i</button>
         <p class="sub">Right: the trade looked good with only what was known that day. Up: it worked out. Points, each player counted until he left the team that got him; distances are square roots, so the small ones can be read. Tap a dot for the trade.</p>
         <div class="chartwrap"><svg class="ch" id="ts" height="440" role="img" aria-label="Every trade, at the time against how it turned out"></svg><div class="tip" data-for="ts" hidden></div></div></div>

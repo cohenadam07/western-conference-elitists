@@ -76,6 +76,12 @@ def contract(aid, team, day):
     if not SAL.AVAILABLE:
         return None, False
     left, r = SAL._control_on(aid[7:], SAL._team(team, SAL._y(day)), day)
+    if left == 0:                          # traded that day under a deal the file shows only on his new team's row (an extension about to start: Brogdon, 2023)
+        k = next((k for k, x in enumerate(GR.EV.get(aid, [])) if x[0] == day and x[2]['kind'] in ('trade', 'sale') and x[2]['from'] == team), None)
+        if k is not None and not GR.signed_and_traded(aid, k):
+            there = SAL._control_on(aid[7:], SAL._team(GR.EV[aid][k][2]['to'], SAL._y(day)), day)
+            if there[1] is not None and there[1]['date'] == day:
+                left, r = there
     if left is None:
         return None, False
     if left == 0 and r.get('two_way_from') and r['date'] <= day:
@@ -98,8 +104,7 @@ def chain(aid, team, day):
             if e['kind'] in MOVE and e['from'] == cur:
                 fa = f'{y - 1}-07-01'
                 if e['kind'] == 'trade' and fa <= e['date'] < op:
-                    left, _ = contract(aid, cur, e['date'])
-                    if left == 0 or any(abs(_days(e['date']) - _days(z)) <= 3 for z in SNT.get(aid, [])):
+                    if GR.signed_and_traded(aid, next(k for k, x in enumerate(GR.EV[aid]) if x[2] is e)) or any(abs(_days(e['date']) - _days(z)) <= 3 for z in SNT.get(aid, [])):
                         return y, res                       # his contract was over: a sign-and-trade
                 cur = e['to']
             elif e['kind'] in OUT_ and e['from'] == cur:

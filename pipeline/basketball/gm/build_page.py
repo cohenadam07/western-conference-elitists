@@ -24,6 +24,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 PUB = os.path.join(ROOT, 'public', 'gms')
 import gm5  # noqa: E402
 import gm5_detail  # noqa: E402  (each season's trade deadline)
+import context  # noqa: E402  (his market, the team's worth, and whether stars had been signing there)
 import habits  # noqa: E402  (what he does more of, and how today's roster arrived)
 import ledger_trees as LT  # noqa: E402
 import salary_slots as SAL  # noqa: E402  (null until 1.1.0: SALARY_SLOTS.md)
@@ -701,6 +702,7 @@ def built_share(sp):
 
 
 def main():
+    CONTEXT = context.Context(D)
     os.makedirs(os.path.join(PUB, 'g'), exist_ok=True)
     os.makedirs(os.path.join(PUB, 'data'), exist_ok=True)
     if not hasattr(GR, 'PID2AID'):
@@ -804,11 +806,12 @@ def main():
                         mix['picks' if a.startswith('pick:') else (habits.arrival(ARR, a, r['team'], day) or ('other',))[0]] += v
                 card['built'] = {k: round(v, 1) for k, v in mix.items()}
             card['habits'] = HABITS.get(key)
+            card['context'] = CONTEXT.of(r['team'], r['start'], r['active'])
             card['penalties'] = [penalty_card(p) for p in PENALTIES if p['person_id'] == pid and p['team'] == r['team'] and r['start'] <= p['date'] <= end]
             card['title_chances'] = {y: round(e, 4) for y, sh, _ in spell_seasons(r) for e in season_titles(r['team'], y, sh)[:1] if e is not None}
             decs = [(d, w) for d, w in dec_by[pid] if d['team'] == r['team'] and r['start'] <= d['agreed'] <= end]
             big = sorted([x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft')], key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:6]
-            card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'turned_out_note': d.get('turned_out_note'), 'weight': w,
+            card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'turned_out_note': d.get('turned_out_note'), 'weight': w, **after_pay(d),
                                   'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'), 'won': titles_with(d), 'blended': blend(d['turned_out'], d.get('titles_turned_out')),
                                   'tree': move_tree(d), 'trail': move_trail(d)} for d, w in big]
             card['marks'] = [{'date': d['agreed'], 'label': decision_label(d)[:90], 'turned_out': round((d['turned_out'] or 0) * w, 1)} for d, w in
@@ -827,9 +830,11 @@ def main():
                 'models': d.get('models'), 'frozen_on': d.get('frozen_on'), 'grade_version': GR.VERSION, 'player_id': d.get('player_id') or pid_num(d.get('asset') or ''),
                 'coach_id': d.get('coach_id'), 'in': [asset_ref(a) for a in d.get('in', [])], 'out': [asset_ref(a) for a in d.get('out', [])],
                 'grade_label': d.get('grade_label'), 'best_available': d.get('best_available'), 'best_available_rank': d.get('best_available_rank'),
+                **({'class_factor': d['class_factor']} if d.get('class_factor', 1) != 1 else {}),
                 'consensus_rank': d.get('consensus_rank'), 'easy_pick': d.get('easy_pick'),
                 **({'field_basis': d['field_basis'], 'field_average': d['field_average'], 'turned_out_field': d['turned_out_field'],
                     'slot_expected': d['slot_expected'], 'field': [f['player'] for f in d['field']]} if d.get('turned_out_field') is not None else {}),
+                **after_pay(d),
                 'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'),
                 **({'won': won} if (won := titles_with(d)) else {}),
                 'blended_at_time': blend(d['at_time'], d.get('titles_at_time')), 'blended_turned_out': blend(d['turned_out'], d.get('titles_turned_out')), **SAL.decision(d)}
@@ -1088,6 +1093,17 @@ def scouting(name, r, card, det, decs):
         s.append('Early era: some decisions here have no at-the-time grade.')
     s.append("This is the model's view, not a verdict.")
     return ' '.join(s)
+
+
+PAY = json.load(open(os.path.join(OUT, 'trade_pay.json')))['trades'] if os.path.exists(os.path.join(OUT, 'trade_pay.json')) else {}
+
+
+def after_pay(d):
+    """A trade's grade after pay (trade_pay.py), beside its value grade; or why it has none."""
+    p = PAY.get(d['decision_id'])
+    if not p:
+        return {}
+    return {'after_pay_note': p['note']} if 'note' in p else {'after_pay_at_time': p['at_time'], 'after_pay': p['turned_out']}
 
 
 def ordinal(n):

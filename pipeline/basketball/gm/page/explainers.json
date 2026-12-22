@@ -86,7 +86,7 @@
  "drafting": {
   "title": "Drafting",
   "what": "What his picks went on to do, against what those slots usually produce.",
-  "how": "As it turned out: the chosen player's first ten seasons (any team, 5% a year) minus the average for that pick number, in every draft. Beside it, the same player against the average of the next five he could have taken (see The next five). At the time: where two or more pre-draft big boards exist ({{board_drafts}}), the value expected at the chosen player's board rank minus at the best available's, from a curve fit only on earlier drafts, so a reach is a small minus. Taking the best available earns what an average GM gave up in the same spot (see Easy picks). A pick made for a trade partner on draft night counts for the team that held it when the season began.",
+  "how": "As it turned out: the chosen player's first ten seasons (any team, 5% a year) minus the average for that pick number, in every draft. Beside it, the same player against the average of the next five he could have taken (see The next five). At the time: where two or more pre-draft big boards exist ({{board_drafts}}), the value expected at the chosen player's board rank minus at the best available's, from a curve fit only on earlier drafts, so a reach is a small minus. From 2014, a first-rounder is instead valued on what was known about him that night (boards, stats, age, measurements) against what his slot offered in that class (see What this pick was worth in this draft). Taking the best available earns what an average GM gave up in the same spot (see Easy picks). A pick made for a trade partner on draft night counts for the team that held it when the season began.",
   "data": "Basketball-Reference draft pages, Savant value, and archived big boards: {{board_sources}}.",
   "limits": "Drafts without two boards have no grade at the time. Slot averages from 1990 on use a pick curve fit only on earlier drafts; earlier ones use the first curve, fit on the {{first_curve_drafts}} drafts, so they are judged partly against themselves. The 1979 draft is not graded. A strong draft lifts every pick in it, which the comparison with the next five allows for. The boards rank only the players who were drafted that year: a player who went undrafted is never the best available. Landing a high pick is lottery luck, not drafting."
  },
@@ -446,5 +446,26 @@
   "how": "Each season is simulated on its real schedule, seeding and bracket from how good every team was. The season under way is the model's projection, drawn hatched.",
   "data": "Game results since 1979-80 and our title model.",
   "limits": "It rates the team, whoever built it, and is not split when a job was shared. The last 20 seasons are drawn on the board; the GM's page has every one."
+ },
+ "after_pay": {
+  "title": "Trades after pay",
+  "what": "What a trade brought beyond what the salaries in it would have bought.",
+  "how": "Each player's value while his contract lasts, less the points his pay above the minimum buys at the going price: all pay above the minimum on that era's negotiated contracts, divided by all the points they were projected to give. The average contract is worth zero, and so is a replacement player on the minimum. Picks count four rookie-scale seasons against the pay of their slot. The two sides of a trade add up to zero.",
+  "data": "Salaries, contract lengths and rookie scales from the Contract tab; values from the trade's own grade.",
+  "limits": "Trades from July 2005. It stops when the contract does, so re-signing a star is not in it. Left out: sign-and-trades, contracts not on file, cash. Luxury tax and apron limits are not priced in. It stands beside the trade grade and is not added to it."
+ },
+ "class_value": {
+  "title": "What this pick was worth in this draft",
+  "what": "No. 1 is not worth the same every year. From 2014, a first-round slot is priced on who was in that class.",
+  "how": "Each first-rounder is valued from what was known on draft night: the boards, college box impact (or efficiency overseas), age, steals, blocks, wingspan over height and vertical. A slot is worth what the man the boards ranked there was worth. Each draft is priced only on the drafts before it.",
+  "data": "NBA Draft Savant, International Savant, Basketball-Reference for national leagues, archived pre-draft boards.",
+  "limits": "It is a small edge, not a crystal ball: a typical miss of 252 points over five seasons against 258 for one price every year, better in 8 of 12 drafts. Stats are missing for some players, who count as average there. Second rounds and earlier drafts use the ordinary slot value."
+ },
+ "context": {
+  "title": "What the job came with",
+  "what": "The market, the team's worth, and how many top free agents had signed there from other teams in the ten years before him.",
+  "how": "A top free agent is one projected at 300 or more points on the day he signed. Market is today's TV homes; worth is shown for teams with a GM in office.",
+  "data": "Nielsen TV homes, 2025-26; Forbes team values, January 2026; signings since 1996-97.",
+  "limits": "Bigger markets did sign more of them (a correlation of 0.45), but a team's own past says little about its next few years. None of this is in any grade."
  }
 }

@@ -292,7 +292,7 @@ function over(s) {
   $('inhNote').innerHTML = s.inherited_note ? `${esc(s.inherited_note)} ${info('inherited')}` : '';
   $('inhNote').hidden = !s.inherited_note;
   $('report').textContent = s.report;
-  penalty(s);
+  penalty(s); setting(s);
   $('gvaSince').textContent = `${s.active ? 'On projection, still in office' : 'As it turned out'}`;
   const pool = `against ${poolOf('all')}`;
   $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>` :
@@ -317,6 +317,16 @@ function over(s) {
   const ov = s.leads_over.length ? `<p class="cap">Ran the team over ${s.leads_over.map(esc).join(', ')} (shown under this GM, not counted).</p>` : '';
   const und = (CUR.under || []).length ? `<p class="cap">Also worked under: ${CUR.under.map((u) => `${esc(u.under)} (${esc(u.team_name || u.team)} ${yr(u.from)}–${yr(u.to)}${u.title ? `, ${esc(u.title)}` : ''})`).join('; ')}.</p>` : '';
   $('splits').innerHTML = sp + ov + und;
+}
+// what the job came with besides the roster: shown for context, never in a grade
+function setting(s) {
+  const c = s.context, L = [], n = c && c.stars_before;
+  $('setPanel').hidden = !c;
+  if (!c) return;
+  L.push(fact('Market', c.market_rank ? ord(c.market_rank) : '—', c.market_rank ? `largest of ${c.market_of} by TV homes (${c.tv_homes.toFixed(1)}M)` : 'not measured by Nielsen', 'context'));
+  if (c.worth_rank) L.push(fact('Team worth', `$${c.worth.toFixed(c.worth % 1 ? 1 : 0)}B`, `${ord(c.worth_rank)} of 30, ${c.as_of.slice(0, 4)}`, 'context'));
+  if (n != null) L.push(fact('Stars signed before', n, `top free agents from other teams, ${c.stars_from - 1} to ${c.stars_to}; the average team signed ${c.stars_average}`, 'context'));
+  $('setTiles').innerHTML = L.join('');
 }
 function titles(s) {
   const best = Object.entries(s.title_chances || {}).filter(([y]) => +y <= playedTo()).sort((a, b) => b[1] - a[1])[0];
@@ -497,7 +507,9 @@ function tradeTab(s) {
   const D = tradesOf(s).filter((d) => d.at_time != null && d.turned_out != null), all = tradesOf(s).length, d = s.detail.trades || {}, by = D.slice().sort((a, b) => b.turned_out - a.turned_out);
   $('tradeLead').textContent = !all ? 'No trades credited in this job.' : `${all} trade${all === 1 ? '' : 's'}${D.length ? `, ${D.length} with both grades. ${D.filter((q) => q.at_time > 0).length} looked good on the day; ${D.filter((q) => q.turned_out > 0).length} came out ahead.` : ', none with both grades.'}`;
   $('tradeChart').hidden = D.length < 3;
-  const row = (q) => `<div class="mv yr"><span class="y">${yr(q.date)}</span><div>${esc(clip(q.label.replace(/^Traded /, ''), 170))}<span class="ts">At the time: ${sgn(q.at_time)}${Math.abs(q.titles_turned_out || 0) >= 0.1 ? `. Expected titles: ${td3(q.titles_turned_out)}` : ''}</span>${wonWith(q)}</div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}</b></div>`;
+  const row = (q) => `<div class="mv yr"><span class="y">${yr(q.date)}</span><div>${esc(clip(q.label.replace(/^Traded /, ''), 170))}<span class="ts">At the time: ${sgn(q.at_time)}${Math.abs(q.titles_turned_out || 0) >= 0.1 ? `. Expected titles: ${td3(q.titles_turned_out)}` : ''}${q.after_pay == null ? '' : `<br>After pay, while the contracts ran: ${q.after_pay_at_time == null ? '' : `${sgn(q.after_pay_at_time)} at the time, `}${sgn(q.after_pay)} as it turned out`}</span>${wonWith(q)}</div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}</b></div>`;
+  const P = tradesOf(s).filter((q) => q.after_pay != null), add = (k) => P.reduce((a, q) => a + (q[k] || 0) * q.weight, 0);
+  $('payTiles').innerHTML = P.length ? fact('After pay, at the time', sgn(add('after_pay_at_time')), `${P.length} of ${all} trades, from July 2005`, 'after_pay') + fact('After pay, turned out', sgn(add('after_pay')), 'value beyond what the salaries would have bought', 'after_pay') : '';
   $('tradeLists').innerHTML = `<div><h3 class="sh">Paid off</h3>${by.filter((q) => q.turned_out > 0).slice(0, 5).map(row).join('') || '<p class="cap">None yet.</p>'}</div><div><h3 class="sh">Cost the team</h3>${by.filter((q) => q.turned_out < 0).slice(-5).reverse().map(row).join('') || '<p class="cap">None yet.</p>'}</div>`;
   const w = d.by_window || {}, b = d.buying_vs_selling || {};
   $('windows').innerHTML = d.n ? `<p class="cap" style="margin-top:18px"><b>By time of year</b> ${info('windows')} deadline ${sgn(w.deadline)}, offseason ${sgn(w.offseason)}, the rest of the season ${sgn(w.other)}. Buying ${sgn(b.buying)}, selling ${sgn(b.selling)}.${d.best_partner ? ` Best against ${esc(team(d.best_partner[0]))} (${sgn(d.best_partner[1])}), worst against ${esc(team(d.worst_partner[0]))} (${sgn(d.worst_partner[1])}).` : ''}</p>` : '';
@@ -620,11 +632,12 @@ function moves(s) {
   $('moves').innerHTML = s.big_moves.length ? s.big_moves.map((m, i) => {
     const T = m.trail, g = (l, v) => `<div><span class="ts">${l}</span><b class="v ${sgcls(v)}">${v == null ? '—' : sgn(v)}</b></div>`;
     return `<div class="move"><p class="mh"><span class="md">${mon(m.date)}</span>${T && T.gave.length ? `Gave up ${listed(T.gave.map(plain))}` : esc(m.label)}</p>
-    <div class="mg">${g(`At the time, for the ${esc(WHO)}`, m.at_time)}${g('How it turned out for them', m.turned_out)}${m.weight < 1 ? `<div><span class="ts">His share</span><b>${Math.round(m.weight * 100)}%</b></div>` : ''}</div>${wonWith(m)}
+    <div class="mg">${g(`At the time, for the ${esc(WHO)}`, m.at_time)}${g('How it turned out for them', m.turned_out)}${m.after_pay == null ? '' : g('After pay, while those contracts ran', m.after_pay)}${m.weight < 1 ? `<div><span class="ts">His share</span><b>${Math.round(m.weight * 100)}%</b></div>` : ''}</div>${wonWith(m)}
     ${T ? `<p class="cap">${stands(T, end)}</p><details class="follow"${i ? '' : ' open'}><summary>${T.gave.length ? 'What came back, and what became of it' : 'What came next'}</summary>${pieces(T.got, end)}</details>` : ''}</div>`;
   }).join('') : '<p class="cap">No trades or drafts credited to him.</p>'; WHO = '';
 }
 function boardNote(d) {
+  if (d.class_factor) return `${esc(d.at_time_note || '')} ${info('class_value')}${d.turned_out_field == null ? '' : `; ${sgn(d.turned_out_field)} against the average of the next five ${info('field')}`}`;
   const f = d.turned_out_field == null ? '' : `; ${sgn(d.turned_out_field)} against the average of the next five (${esc(d.field_basis)}${(d.field || []).length ? `: ${d.field.map((x) => esc(x.player || x)).join(', ')}` : ''}) ${info('field')}`;
   if (d.best_available == null) return `${esc(d.grade_label || '')} ${info('board')}${f}`;
   const rk = (x) => (x == null ? 'not on the board' : `No. ${x}`);     // B36: a pick past the board has no rank

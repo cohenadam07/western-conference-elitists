@@ -351,8 +351,8 @@ def rebuild(asof, light, full=False, offline=False):
             print('   ', line)
     run('conserve.py', env)                          # no point credited twice: a failure stops the night
     # holding and draft style feed skills; the title model (odds, projected curves) and each decision's titles, whose
-    # conservation check also stops the night
-    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py'):
+    # conservation check also stops the night; trades after pay (both sides must add up to zero, or it stops)
+    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py', 'trade_pay.py'):
         run(s, env)
     for s in ('gm5.py', 'gm5_detail.py') + (() if light else ('repeat6.py', 'report6.py')) + ('build_page.py',):
         run(s, env)

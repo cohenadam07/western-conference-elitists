@@ -14,7 +14,7 @@
   "2.0.0": {
    "since": "2026-12-22",
    "all": true,
-   "why": "The grading rules changed, and Adam asked for every past move to be re-graded with them (Dec 22 2026), the old grades kept on file. (1) A player who missed much of last season is projected on how good he is when he plays as well as on how much he played (proj-1.1). (2) In a season under way, his rates are measured against the league's that season (instream-1.1). (3) A move is worth what it was expected to bring until the player left, by the chance each season that he was still there (control_versions.json), not ten years wherever he went. All three models are fitted only on what had happened by the day; contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight."
+   "why": "The grading rules changed, and Adam asked for every past move to be re-graded with them (Dec 22 2026), the old grades kept on file. (1) A player who missed much of last season is projected on how good he is when he plays as well as on how much he played (proj-1.1). (2) In a season under way, his rates are measured against the league's that season (instream-1.1). (3) A move is worth what it was expected to bring until the player left, by the chance each season that he was still there (control_versions.json), not ten years wherever he went. (4) A trade counts as a sign-and-trade only where one was published, so about 300 players traded under contract are graded as ordinary trades. (5) First-round picks from the 2014 draft are priced by their own class around draft night (pick_classes.json). All these models are fitted only on what had happened by the day; contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight."
   }
  }
 }
