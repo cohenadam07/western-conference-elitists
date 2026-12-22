@@ -16,6 +16,8 @@ import espn       # noqa: E402
 import espn_fights  # noqa: E402
 import freshness  # noqa: E402
 import headshots  # noqa: E402
+import rankings   # noqa: E402
+import build      # noqa: E402
 import rounds     # noqa: E402
 import scrape     # noqa: E402
 
@@ -680,6 +682,70 @@ class Headshots(unittest.TestCase):
 
     def test_a_server_error_is_asked_again_next_run(self):
         self.assertEqual(self.run_with(Response(500, ''), {}), {})
+
+
+def wiki_table(section, rows, released='December 12, 2026'):
+    """A division's table the way Wikipedia's "UFC rankings" page writes it: rows are (rank cell, name cell)."""
+    out = [f'=== {section} ===', f'Rankings released on {released}, after [[UFC 335]].', '{| class="wikitable"', '! rowspan=2| Rank',
+           '! width=3% rowspan=2| {{small|ISO}}', '! rowspan=2| Fighter', '|-', '! Result', '! Event', '|-']
+    for rank, name in rows:
+        out += [f'! {rank}', '| {{flagicon|USA}}', f'| {name}', '| align=center| 21–5', '| align=center| {{fluc|-1}}', '| [[UFC 332]]', '|-']
+    return '\n'.join(out + ['|}', ''])
+
+
+CHAMP = 'style="background:gold"|{{Tooltip|C|Champion}}'
+
+
+class Rankings(unittest.TestCase):
+    """The rank cells as the page wrote them on Dec 22 2026."""
+
+    def test_a_champion_written_as_a_plain_c_is_the_champion(self):         # B290: Natalia Silva read as nobody
+        lists = rankings.parse(wiki_table("Women's Flyweight", [
+            ('style="background:gold" | C', '[[Natália Silva (fighter)|Natália Silva]]'), ('1', '[[Valentina Shevchenko]]')]))[1]
+        self.assertEqual(lists['WFLW']['champion'], 'Natália Silva')
+        lists = rankings.parse(wiki_table('Bantamweight', [(CHAMP, '[[Petr Yan]]'), ('{{Tooltip|IC|Interim}}', '[[A B]]')]))[1]
+        self.assertEqual((lists['BW']['champion'], lists['BW']['interim']), ('Petr Yan', 'A B'))
+
+    def test_a_champion_on_the_list_keeps_a_running_reign(self):            # B290, what a reader saw: "vacated"
+        fight = {'id': 'f1', 'date': '2026-10-03', 'wc': "UFC Women's Flyweight Title", 'title': True,
+                 'f': [{'id': 's', 'res': 'W'}, {'id': 'w', 'res': 'L'}]}
+        with mock.patch.dict(build.FNAME, {'s': 'Natalia Silva', 'w': 'Wang Cong'}, clear=True):
+            lists = rankings.parse(wiki_table("Women's Flyweight", [('style="background:gold" | C', '[[Natália Silva]]')]))[1]
+            r = build.title_reigns({'f1': fight}, {'lists': lists}, '2026-12-12')['s'][0]
+        self.assertEqual((r['how'], r['end'], r['days']), ('current', None, 70))
+
+    def test_tied_fighters_share_a_rank_and_nobody_below_moves_up(self):    # B291
+        lists = rankings.parse(wiki_table('Bantamweight', [
+            (CHAMP, '[[Petr Yan]]'), ('11', '[[Marlon Vera]]'), ('12 (T)', '[[Deiveson Figueiredo]]'), ('12 (T)', '[[Marcus McGhee]]'),
+            ('14', '[[Raoni Barcelos]]'), ('15', '[[Bryce Mitchell]]')]))[1]
+        self.assertEqual(lists['BW']['ranked'], [[11, 'Marlon Vera'], [12, 'Deiveson Figueiredo'], [12, 'Marcus McGhee'],
+                                                 [14, 'Raoni Barcelos'], [15, 'Bryce Mitchell']])
+        out = {n: {'name': n, 'active': True, 'last': '2026-12-12', 'w': {'career': {'div': 'BW'}}}
+               for n in ('Petr Yan', 'Marlon Vera', 'Deiveson Figueiredo', 'Marcus McGhee', 'Raoni Barcelos', 'Bryce Mitchell')}
+        build.attach_rankings(out, {'lists': lists})
+        self.assertEqual({n: e['rks']['BW'] for n, e in out.items()}, {'Petr Yan': 0, 'Marlon Vera': 11, 'Deiveson Figueiredo': 12,
+                                                                       'Marcus McGhee': 12, 'Raoni Barcelos': 14, 'Bryce Mitchell': 15})
+
+    def test_a_file_from_before_the_numbers_still_reads(self):
+        out = {n: {'name': n, 'active': True, 'last': '2026-12-12', 'w': {'career': {'div': 'BW'}}} for n in ('A A', 'B B')}
+        build.attach_rankings(out, {'lists': {'BW': {'champion': None, 'ranked': ['A A', 'B B']}}})
+        self.assertEqual([e['rks']['BW'] for e in out.values()], [1, 2])
+
+    def test_a_rank_cell_nobody_can_read_holds_that_division(self):
+        was = {'lists': {'BW': {'champion': 'Petr Yan', 'interim': None, 'ranked': [[1, 'Merab Dvalishvili']]},
+                         'LW': {'champion': 'Justin Gaethje', 'interim': None, 'ranked': []}}}
+        _, lists, unread = rankings.parse(wiki_table('Bantamweight', [('Champ?', '[[Petr Yan]]'), ('1', '[[Someone Else]]')])
+                                          + wiki_table('Flyweight', [(CHAMP, '[[Joshua Van]]')]))
+        self.assertEqual(list(unread), ['BW'])
+        rankings.hold(lists, unread, was)
+        self.assertEqual(lists['BW'], was['lists']['BW'])
+        self.assertEqual(lists['LW'], was['lists']['LW'])                   # not on the page this time: kept too
+        self.assertEqual(lists['FLW']['champion'], 'Joshua Van')
+
+    def test_a_vacant_title_has_no_champion(self):
+        _, lists, unread = rankings.parse(wiki_table('Bantamweight', [(CHAMP, "colspan=2| ''Vacant''"), ('1', '[[Petr Yan]]')]))
+        self.assertIsNone(lists['BW']['champion'])
+        self.assertEqual(unread, {})
 
 
 class Freshness(unittest.TestCase):

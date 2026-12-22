@@ -30,6 +30,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import frame_rows, write_table, newest  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'football'))
+from ftn_charted import charted_only  # noqa: E402
 from play_callers import fix_head_coaches  # noqa: E402
 from teams import canon  # noqa: E402
 
@@ -158,6 +159,7 @@ def load_plays(y):
         out[dst] = out[src] if src in out.columns else None
     ftn = _maybe_csv(os.path.join(RAW, f'ftn_{y}.csv'), os.path.join(RAW, 'ftn', f'ftn_{y}.csv')) if y >= 2022 else None
     if ftn is not None:
+        ftn = charted_only(ftn, f'Data Room nfl/plays {y}')     # an uncharted game is null, not 0 (B324)
         ftn = ftn.rename(columns={'nflverse_game_id': 'game_id', 'nflverse_play_id': 'play_id'})
         keep = ['game_id', 'play_id'] + [src for _, src in FTN if src in ftn.columns]
         ftn = ftn[keep].drop_duplicates(['game_id', 'play_id'])
