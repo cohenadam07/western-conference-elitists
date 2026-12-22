@@ -572,3 +572,27 @@ test('1.3.0: every bracket tile reads against the navy page, and its text agains
   for (const t of ['Boise State', 'Pittsburgh', 'Alabama', 'Georgia']) assert.ok(!swapped.has(t), `${t} reads on navy and keeps its colour`)
   assert.deepEqual(M.tileColor('061440', 'ffffff'), { bg: '#ffffff', fg: '#061440', swapped: true, base: '#061440' })
 })
+
+// ---- B297: December, once the title games are played ------------------------------------------
+test('B297: the playoff page says leaders and odds before the title games, champions and no odds after', async () => {
+  const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
+  const src = html.slice(html.indexOf('var BKT_RULES='), html.indexOf('/* ---------- All-Savant ---------- */'))
+  const asof = html.match(/function asof\(doc\)\{[^\n]*\}/)[0]
+  const s = idx.current, D = read(`s/${s}.json`), P = read(`playoff/${s}.json`)
+  const render = async (doc) => (await new Function('M', 'S', 'REG', 'load', 'esc', 'day', 'tname', 'tconf', 'tcolor', 'tlink', 'logo', 'sg', `${asof}\n${src}\nreturn vPlayoff()`)(
+    M, { season: s }, reg, async (p) => (p.startsWith('playoff') ? doc : D), String, String, (d, t) => d.teams[String(t)][0], () => '', () => '#000', () => '#', () => '', (v) => String(v))).replace(/<[^>]+>/g, ' ')
+  const state = (champion) => ({ ...P, odds: P.odds || { 61: [1, 1, 0, 1] }, sims: P.sims || 20000, leaders: Object.fromEntries(Object.entries(P.leaders).map(([c, L], k) => [c, { ...L, champion: champion(L, k) }])) })
+  const before = await render(state(() => null)), part = await render(state((L, k) => (k ? L.first : null))), after = await render(state((L) => L.first))
+  for (const t of [before, part]) {
+    assert.match(t, /If the season ended today/)
+    assert.match(t, /Conference leaders/)
+    assert.match(t, /Makes field/)
+    assert.match(t, /Dec 18–19/)
+  }
+  for (const re of [/If the season ended today/, /Until the title games/, /leaders/i, /Makes field/, /simulated seasons/, /Bid today/, /The title game is set/, /Dec 18–19/]) assert.doesNotMatch(after, re)
+  assert.match(after, /Every conference title game has been played/)
+  assert.match(after, /Conference champions/)
+  assert.match(after, /won the title game/)
+  assert.equal(M.titlesPlayed(P), Object.values(P.leaders).every((L) => L.champion != null))
+  assert.equal(M.titlesPlayed(read('playoff/2019.json')), false, 'a past season has champions, not leaders: its page is unchanged')
+})
