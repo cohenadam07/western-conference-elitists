@@ -37,6 +37,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cbbd_client as CC  # noqa: E402
+import espn_cbb as E  # noqa: E402
 import season as SZ  # noqa: E402
 from config import BOX_TIER  # noqa: E402
 
@@ -62,6 +63,17 @@ def played(pg, untimed=False):
     return pg[timed | did].copy()
 
 
+def one_box(pg, G):
+    """Rows of a team whose own lines add up to its points in a D1 game where ESPN has no line at all for the other
+    team: LIU's 30 games under its second id (B331). The game fails the box check, so it is in no rate."""
+    g = G[(G.non_d1 == 0) & ~G.box_ok.astype(bool)]
+    x = pg[pg.gid.isin(g.index)]
+    sides = x.groupby("gid").team.nunique()
+    whole = x.groupby(["gid", "team"]).b_pts.sum() == x.groupby(["gid", "team"]).tm_pts.first()
+    ok = {k for k, v in whole.items() if v and sides[k[0]] == 1}
+    return pd.Series([k in ok for k in zip(pg.gid, pg.team)], index=pg.index)
+
+
 def frame(season, untimed=False):
     d = os.path.join(SZ.OUT, season)
     pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
@@ -79,7 +91,12 @@ def frame(season, untimed=False):
     pg = played(pg, untimed)
     pg["box_ok"] = pg.gid.map(G.box_ok).fillna(False).astype(bool)
     if season in BOX_TIER:                 # box scores only, and only the ones that add up
-        pg = pg[pg.box_ok].copy()
+        # the game log keeps the one side ESPN has of LIU's games (untimed: in no rate). Four games of 2009-10 and
+        # 2010-11 have the same hole and stay out, as they were
+        pg["one_box"] = one_box(pg, G) if untimed and season in E.TWO_IDS_SEASONS else False
+        pg = pg[pg.box_ok | pg.one_box].copy()
+        if untimed:
+            pg["timed"] = pg.timed & pg.box_ok
         pg["pbp_ok"] = False
         pg["lineup_ok"] = False
     for c in [x for x in pg.columns if x[:2] in ("c_", "g_", "t_", "o_") or x[:3] in ("tg_", "og_")]:
