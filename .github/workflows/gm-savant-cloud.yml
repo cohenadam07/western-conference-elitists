@@ -77,6 +77,8 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_held.py || rc=1
           # each team's own picks, forfeits, swaps, and draft grades against the slot and the next five (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_ownpicks.py built || rc=1
+          # what a move brought until the player left, added up a second way, and the hand-checked trades (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_until_left.py || rc=1
           # habits, how the roster was built and title chances, each worked out a second way (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_habits.py built || rc=1
           exit $rc

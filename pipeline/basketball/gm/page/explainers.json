@@ -107,21 +107,21 @@
  "trades_out": {
   "title": "Trades, as they turned out",
   "what": "Whether his trades returned more than they cost, looking back.",
-  "how": "For each trade: the value of what came in minus the value of what went out, each counted at its own production from the trade on (a player's actual seasons wherever he played them, plus his projection for seasons not yet played), ten seasons ahead at 5%. What a player was later traded for is the next trade's credit, not this one's, so no point is counted twice. A pick is worth its slot's expectation once it conveys (who was chosen there is the drafting team's grade). Draft rights traded before a player's first season also count at the slot's expectation.",
+  "how": "For each trade: the value of what came in minus the value of what went out, over what each side of the deal actually got hold of, up to ten seasons ahead at 5%. A player counts until he leaves as a free agent, is waived, or goes in a sign-and-trade; if he is traded on, he still counts until one of those happens, and what came back for him is the next trade's credit. So a star who walks after one season counts for one season, not for what he then does elsewhere, and re-signing him keeps him counting. Every season ahead is weighted by the chance he is still there. A pick, or a man traded before his first season, is worth what its slot usually brings while a team still has the player (who was chosen there is the drafting team's grade). In a sign-and-trade, the player counts for what his new team got.",
   "data": "The transaction ledger, Savant value, our projection and pick models for seasons not yet played.",
-  "limits": "The grade is value for value: salary taken on and sent out, and dead money, are shown beside it from 2005-06, not counted in it. Unconveyed future picks are valued by our pick model as of today."
+  "limits": "The grade is value for value: salary taken on and sent out, and dead money, are shown beside it from 2005-06, not counted in it. It counts points, not trophies: a one-year star who wins a title can lose on points and still win on titles, which are shown beside the points. Unconveyed future picks are valued by our pick model as of today."
  },
  "trades_at": {
   "title": "Trades, at the time",
   "what": "Whether his trades looked good on the day, using only what was known then.",
-  "how": "Projected value in minus projected value out, from models fit only on seasons before the trade.",
+  "how": "Projected value in minus projected value out. Each season ahead counts by the chance, as things stood that day, that the player is still there: all of it while his contract runs, less after it (from how often teams have kept players of his value, age and service). A player who missed much of the season before is projected on how good he is when he plays as well as on how much he played. During a season, his rates so far are measured against the league's that season. Every model is fit only on what had happened before the trade.",
   "data": "Point-in-time projections stored for every decision, with their model version.",
-  "limits": "Pick protections before 2017 are hand-filled only for the biggest trades; elsewhere an unknown protection marks the grade low confidence. No grade before 1985."
+  "limits": "Pick protections before 2017 are hand-filled only for the biggest trades; elsewhere an unknown protection marks the grade low confidence. No grade before 1985. Contract lengths are the seasons played out: a later opt-out or waiver shortens the contract we read, which is a little hindsight. Before 2005-06 contracts are not on file, so the average chance of keeping such a player is used from the first year on."
  },
  "fa": {
   "title": "Free agency",
   "what": "How his new signings turned out.",
-  "how": "The value each signed player produced from the signing on, ten seasons ahead at 5% (if he later leaves, his departure is graded as its own decision). What the deals cost is graded on its own, in Free agency against cost.",
+  "how": "The value each signed player produced until he left (free agency, a waiver or a sign-and-trade; a trade passes him on), up to ten seasons ahead at 5%. Seasons not played yet count by the chance he is still there. What the deals cost is graded on its own, in Free agency against cost.",
   "data": "The transaction ledger, Savant value.",
   "limits": "On its own this rewards signing good players, not signing them well."
  },
@@ -135,7 +135,7 @@
  "resign": {
   "title": "Re-signing and extensions",
   "what": "The value of the players he kept.",
-  "how": "Each re-signed or extended player's value over the next ten seasons at 5%: the value kept by not letting him go. It is shown, not added: no player moves, so the move that brought him in already holds that value. A signing counts as a re-signing when his team held his rights just before (his previous contract or draft rights).",
+  "how": "Each re-signed or extended player's value from then until he left, up to ten seasons at 5%: the value kept by not letting him go. It is shown, not added: the move that brought him in already counts it. A signing counts as a re-signing when his team held his rights just before (his previous contract or draft rights).",
   "data": "The transaction ledger, Savant value.",
   "limits": "This rewards having stars to re-sign, so it is on its own scale and gets no percentile. Against cost (its own row) it does not repeat either."
  },
@@ -212,14 +212,14 @@
  "at_time": {
   "title": "At the time",
   "what": "The decision's grade with only what was known that day.",
-  "how": "Projected value gained minus projected value given up, from models fit only on seasons before the decision. Tap the number for the model version.",
+  "how": "Projected value gained minus projected value given up, each season ahead by the chance the player is still there, from models fit only on what had happened before the decision. Tap the number for the model version.",
   "data": "Point-in-time snapshots stored for every decision.",
-  "limits": "Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board."
+  "limits": "Blank before 1985 (not enough earlier seasons) and for drafts without a consensus board. Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight."
  },
  "turned_out": {
   "title": "How it turned out",
   "what": "The decision's grade looking back.",
-  "how": "What the decision actually produced: what came in minus what went out, each at its own production from that day on, plus projections for seasons not yet played; ten seasons ahead at 5%. A re-signing shows the value it kept, which is not added to his totals.",
+  "how": "What the decision actually brought: what came in minus what went out, each until the player left (free agency, a waiver, a sign-and-trade), plus projections for seasons not yet played, by the chance he is still there; up to ten seasons ahead at 5%. A re-signing shows the value it kept, and a departure or a waiver what his next team got; neither is added to the totals. A draft pick is the exception: his first ten seasons count wherever he played them, because the grade is about who was picked.",
   "data": "Savant value, the transaction ledger.",
   "limits": "Recent decisions are mostly projection."
  },
@@ -254,9 +254,9 @@
  "graded_by": {
   "title": "Graded by",
   "what": "The model versions that made the at-the-time grade, and the day it was frozen.",
-  "how": "Each at-the-time grade is written once, with the versions of the projection and pick models in force that day, and never changes. When the models are refit (once a year, after the Finals), old grades keep their versions and new decisions use the new ones. Tap a row's versions for the grade version and the day it was frozen.",
+  "how": "Each at-the-time grade is written once, with the versions of the projection and pick models in force that day, and then kept. When the models are refit (once a year, after the Finals), old grades keep their versions and new decisions use the new ones. The exception is a change to the rules themselves: in December 2026 every past decision was re-graded once with sharper rules, and the old grades are kept on file. Tap a row's versions for the grade version and the day it was frozen.",
   "data": "The frozen-grades store kept by the daily refresh.",
-  "limits": "Grades written before the page launched were made with the launch versions."
+  "limits": "A correction to the data behind a grade (a player matched to the wrong history, a pick booked wrongly) also re-grades it once."
  },
  "gva_at_time": {
   "title": "GM Value Added, at the time",
@@ -387,9 +387,9 @@
  "left_fa": {
   "title": "Left in free agency",
   "what": "A player whose time with the team ended when his contract or rights ran out, and who then played somewhere else (or nowhere).",
-  "how": "The ledger dates it at the close of his last season with the team, once a whole later season passes with no games for it and no other move. The decision counts what he went on to produce, against the team, ten seasons ahead at 5% a year, like every other grade.",
+  "how": "The ledger dates it at the close of his last season with the team, once a whole later season passes with no games for it and no other move. The grade is what his next team got from him until he left there, against the team that lost him, up to ten seasons ahead at 5% a year. It is shown, not added: whatever brought him in stopped counting the day he left.",
   "data": "The transaction ledger and Savant player value.",
-  "limits": "We cannot see whether the team made him an offer, or whether he would have taken one, so this is not called a choice to let him walk. It stays in the totals, because the roster did lose what he produced. What keeping him would have cost is not graded."
+  "limits": "We cannot see whether the team made him an offer, or whether he would have taken one, so this is not called a choice to let him walk. What keeping him would have cost is not graded."
  },
  "cost_fa": {
   "title": "Free agency against cost",

@@ -333,6 +333,7 @@ def rebuild(asof, light, full=False, offline=False):
         run('model_data.py', env, *([] if full else ['--current']))
         if not pagefacts.ONLY:
             run('luck.py', env)                       # (the cloud gets the margins from the Mac lane: they need BR's league page)
+    run('gm_refit.py', env, '--upgrade')             # the fitted models follow the code's rules (nothing to do on most nights)
     st = json.load(open(STATE)) if os.path.exists(STATE) else {}
     tx_fp, all_fp = fingerprints(date)
     outputs = all(os.path.exists(os.path.join(OUT, f)) for f in ('gm_decisions.json', 'gm_spells.json', 'gm_detail.json'))

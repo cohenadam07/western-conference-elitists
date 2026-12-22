@@ -11,7 +11,11 @@ The known-contract model is fitted on 2005-06 on, the unknown one on every seaso
 with the era of the day, from what was known on the day (the point-in-time projection, age, seasons in the
 league, seasons since he last signed as a free agent, eligibility for restricted free agency when the contract ends).
 
-    python3 control_model.py            build the samples, validate out of sample, fit -> control_model.json, out/control_validation.json
+Two sets of coefficients. control_model.json, fitted on every season, weights what a GM inherited and left (gm5). The
+at-the-time grades of single moves (grade.expected, 2.0.0) use control_versions.json: the same two models refitted once
+for each season, on what had happened by its end, so no grade reads a season later than its move.
+
+    python3 control_model.py            build the samples, validate out of sample, fit -> control_model.json, control_versions.json, out/control_validation.json
 """
 import bisect, collections, json, math, os, sys
 import numpy as np
@@ -23,6 +27,8 @@ G = None                            # gm5, which binds itself (bind): it imports
 H = 10
 FIRST, LAST = 2006, 2027            # contract-era seasons (end years); 2027: who holds him today
 MODEL = os.path.join(HERE, 'control_model.json')
+VERSIONS = os.path.join(HERE, 'control_versions.json')
+FIRST_T, KNOWN_T = 1985, 2009        # the first version (as the projection's), and the first with a contract-known model (three seasons of contracts)
 NBA = {(r['id'], r['y']): r for r in json.load(open(os.path.join(HERE, 'out', 'model_seasons.json')))}
 _YRS = collections.defaultdict(list)
 for (_i, _y_) in NBA:
@@ -236,6 +242,33 @@ def model():
     return _M
 
 
+_V = None
+
+
+def version(day):
+    """The two models as of the last season completed by the day (control_versions.json); 'known' is None before
+    contracts have three seasons to fit on. Before 1985: the first version, and the move has no at-the-time grade."""
+    global _V
+    if _V is None:
+        _V = {int(t): {k: None if v is None else np.array(v) for k, v in m.items()} for t, m in json.load(open(VERSIONS))['versions'].items()}
+    T = GR.SN.origin(day) or FIRST_T
+    return _V[min(max(T, min(_V)), max(_V))]
+
+
+def on_the_day(aid, team, day, new_deal=False):
+    """weights() as known on the day, for one move's at-the-time grade: the version fitted by then, the projection as of
+    the day (grade.pv). new_deal: he is a free agent, so what the next team buys is a contract of unknown length."""
+    rw = GR.rights_window(aid, day)
+    if rw:                                   # draft rights: the slot's own rule
+        s = GR.pv(aid, day)[0]
+        w, out = 1.0, {}
+        for z in range(GR.season_of(day), rw[0] + 1 + H):
+            w *= _rookie_step(rw[0], 1 if rw[1] <= 30 else 2, z - (rw[0] + 1), s.get(z, 0.0), GR.season_of(day), version(day))
+            out[z] = w
+        return out
+    return _weights(aid, team, day, False, lambda a, d: GR.pv(a, d), version(day), new_deal)
+
+
 _W = {}
 
 
@@ -246,13 +279,16 @@ def weights(aid, team, day, expired=False):
     return _W[key]
 
 
-def _weights(aid, team, day, expired):
+def _weights(aid, team, day, expired, seasons=None, M=None, new_deal=False):
     """{season: weight} for the ten seasons from day's: 1 under contract, then the keep rates (see the top)."""
     y0 = GR.season_of(day)
     pid = GR.pid_of(aid)
-    s, _ = G.asset_seasons(aid, day)
+    s = (seasons or G.asset_seasons)(aid, day)[0]
+    M = M or model()
     L, rfa = contract(aid, team, day)
-    if SAL.unsigned_rights(aid, day, team):
+    if new_deal or SAL.unsigned_rights(aid, day, team):
+        L = None
+    if seasons is not None and L == 0:      # a move's own grade: he is on a deal the file does not show yet, its length unknown
         L = None
     if expired:                             # a free agent whose contract ended June 30
         L = 0
@@ -263,9 +299,11 @@ def _weights(aid, team, day, expired):
         z = y0 + k
         if L is None:
             if k:
-                w *= float(predict(model()['unknown'], [feats(s.get(z, 0.0), age + k, yos + k, k, y0)])[0])
+                w *= float(predict(M['unknown'], [feats(s.get(z, 0.0), age + k, yos + k, k, y0)])[0])
+        elif k >= L and M['known'] is None:
+            w *= float(predict(M['unknown'], [feats(s.get(z, 0.0), age + k, yos + k, max(k, 1), y0)])[0])
         elif k >= L:
-            w *= float(predict(model()['known'], [feats(s.get(z, 0.0), age + k, yos + k, max(k, 1), y0, k - L, min(3, max(1, ten + L - 1)), rfa)])[0])
+            w *= float(predict(M['known'], [feats(s.get(z, 0.0), age + k, yos + k, max(k, 1), y0, k - L, min(3, max(1, ten + L - 1)), rfa)])[0])
         out[z] = w
     return out
 
@@ -275,35 +313,38 @@ def rookie_term(year):
     return None if year < 1995 else 3 if year <= 1997 else 4
 
 
-def pick_weights(aid, day):
+def pick_weights(aid, day, seasons=None, M=None):
     """A pick not yet used: 1 until it conveys and through its first-round rookie deal (then eligible for restricted
     free agency), then the keep rates, at the pick model's value; a second-rounder, or a first before 1995, from the
     draft on at the contract-unknown rates. The man taken is 22 in his first season."""
     a = GR.A.get(aid, {})
-    y0, s = GR.season_of(day), G.asset_seasons(aid, day)[0]
+    y0, s = GR.season_of(day), (seasons or G.asset_seasons)(aid, day)[0]
     first = (a.get('year') or y0) + 1
     out, w = {}, 1.0
     for z in range(y0, max(y0, first) + H):
-        w *= _rookie_step(a.get('year') or 0, a.get('round') or 1, z - first, s.get(z, 0.0), y0)
+        w *= _rookie_step(a.get('year') or 0, a.get('round') or 1, z - first, s.get(z, 0.0), y0, M)
         out[z] = w
     return out
 
 
-def _rookie_step(year, rnd, n, v, y0):
+def _rookie_step(year, rnd, n, v, y0, M=None):
     """The keep rate into a drafted man's n-th season after his first (1 before it and through the rookie deal)."""
     L = rookie_term(year) if rnd == 1 else None
     if n < 1 or (L is not None and n < L):
         return 1.0
     f = feats(v, 22 + n, n, min(n, H - 1), y0, None if L is None else n - L, 3, True)
-    return float(predict(model()['known' if L is not None else 'unknown'], [f])[0])
+    M = M or model()
+    if L is not None and M['known'] is None:
+        L, f = None, feats(v, 22 + n, n, min(n, H - 1), y0)
+    return float(predict(M['known' if L is not None else 'unknown'], [f])[0])
 
 
-def slot_weight(Y, ov, y, v, day):
+def slot_weight(Y, ov, y, v, day, M=None):
     """Control of the man taken at a slot (draft year Y, overall ov) in season y, as of the draft: grade._slot."""
     s = dict(GR.slot_seasons(Y, ov, day))
     w = 1.0
     for z in range(Y + 1, y + 1):
-        w *= _rookie_step(Y, 1 if ov <= 30 else 2, z - (Y + 1), s.get(z, 0.0), GR.season_of(day))
+        w *= _rookie_step(Y, 1 if ov <= 30 else 2, z - (Y + 1), s.get(z, 0.0), GR.season_of(day), M)
     return w
 
 
@@ -403,6 +444,13 @@ def main():
                'known': {'names': NAMES, 'rows': len(A), 'coef': [round(float(x), 5) for x in logit([r[3] for r in A], [r[4] for r in A], 3.0)]},
                'unknown': {'names': UNAMES, 'rows': len(U), 'coef': [round(float(x), 5) for x in logit([r[3] for r in U], [r[4] for r in U], 3.0)]}},
               open(MODEL, 'w'), indent=1)
+    vs = {}
+    for T in range(FIRST_T, LAST):
+        k, u = [r for r in A if r[2] <= T], [r for r in U if r[2] <= T]
+        vs[T] = {'known': [round(float(x), 5) for x in logit([r[3] for r in k], [r[4] for r in k], 3.0)] if T >= KNOWN_T else None,
+                 'unknown': [round(float(x), 5) for x in logit([r[3] for r in u], [r[4] for r in u], 3.0)]}
+    json.dump({'version': 'control-1.1', 'about': 'control_model.py: the keep-rate models refitted for each season T on steps completed by T, for at-the-time grades of moves made after it',
+               'names': {'known': NAMES, 'unknown': UNAMES}, 'versions': vs}, open(VERSIONS, 'w'), separators=(',', ':'))
     json.dump(out, open(os.path.join(HERE, 'out', 'control_validation.json'), 'w'), indent=1)
     return out
 

@@ -6,7 +6,7 @@ gm5_detail.py — the skill detail behind each spell, cut from the graded decisi
                within the next ten picks, when better than his)
   trades       both grades; deadline (Jan 15 - Feb 28) / offseason (Jun 1 - Oct 15) / other; buying (more value this
                season in than out) vs selling; results against each partner
-  free agency  new signings split: stars (worth 300+ points at the time) and role players
+  free agency  new signings split: stars (projected for 300+ points over ten seasons the day he signed) and role players
   role players two-way, 10-day and Exhibit 10 signings, second-round picks, undrafted signings: how they turned out
   development  players beating the projection made when he got them, over the seasons he had them (shared with the
                coach, and labeled so)
@@ -30,6 +30,11 @@ SN = GR.SN
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
 D = gm5.D
 ROWS = {(r['id'], r['y']): r for r in GR.ROWS}
+
+
+def star(d):
+    """A signing of a player projected for 300 or more points over his next ten seasons, wherever he would play them."""
+    return d['at_time'] is not None and GR.pv_total(d['asset'], d['agreed'], GR.season_of(d['agreed']))[0] >= 300
 
 
 def decisions_of(sp):
@@ -274,8 +279,8 @@ def detail(sp):
                    'best_partner': max(((k, round(v, 1)) for k, v in partners.items()), key=lambda x: (x[1], x[0])) if partners else None,
                    'worst_partner': min(((k, round(v, 1)) for k, v in partners.items()), key=lambda x: (x[1], x[0])) if partners else None,
                    'risk_sd_at_time': round(float(np.std(at_)), 1) if len(at_ := [d['at_time'] for d, w in tr if d['at_time'] is not None]) > 2 else None},
-        'free_agency': {'stars': round(sum(d['turned_out'] * w for d, w in sg if (d['at_time'] or 0) >= 300), 1),
-                        'role': round(sum(d['turned_out'] * w for d, w in sg if (d['at_time'] or 0) < 300), 1), 'value_per_dollar': 'pending the Contract tab'},
+        'free_agency': {'stars': round(sum(d['turned_out'] * w for d, w in sg if star(d)), 1),
+                        'role': round(sum(d['turned_out'] * w for d, w in sg if not star(d)), 1), 'value_per_dollar': 'pending the Contract tab'},
         'role_players': round(sum(d['turned_out'] * w for d, w in sg if d.get('contract') in ('two-way', '10-day', 'exhibit 10'))
                               + sum(d['turned_out'] * w for d, w in drg if d['round'] == 2), 1),
         're_signing': round(sum(d['turned_out'] * w for d, w in decs if d['type'] in ('re-signing', 'extension')), 1),

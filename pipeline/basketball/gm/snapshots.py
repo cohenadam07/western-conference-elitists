@@ -41,10 +41,19 @@ def origin(as_of):
     return max(done) if done else None
 
 
+def fitted(name, want):
+    """A fitted version, checked against the code that will read it: one fitted by an earlier rule stops the run
+    (gm_refit.py --upgrade refits them all)."""
+    m = json.load(open(os.path.join(OUT, 'models', name)))
+    if not m['version'].startswith(want + '@'):
+        raise SystemExit(f"{name} is {m['version']}, and the code is {want}: run gm_refit.py --upgrade")
+    return m
+
+
 @lru_cache(maxsize=64)
 def pmodel(T):
     T2 = min(max(T, 1985), proj.LAST_COMPLETE)
-    return json.load(open(os.path.join(OUT, 'models', f'proj_{T2}.json'))), T2 != T
+    return fitted(f'proj_{T2}.json', proj.VERSION), T2 != T
 
 
 @lru_cache(maxsize=64)
@@ -88,7 +97,7 @@ def in_season(as_of):
 
 @lru_cache(maxsize=64)
 def imodel(T):
-    return json.load(open(os.path.join(OUT, 'models', f'instream_{T}.json')))
+    return fitted(f'instream_{T}.json', instream.VERSION)
 
 
 def project(pid, as_of, draft=None):
@@ -106,7 +115,7 @@ def project(pid, as_of, draft=None):
         if PGD is None:
             PGD = instream.shared()
         mdl = imodel(T)
-        x = proj.feats({k: v for k, v in bp.items() if k <= T}, T) + instream.std(PGD, pid, ys, as_of)
+        x = proj.feats({k: v for k, v in bp.items() if k <= T}, T, base=True) + instream.std(PGD, pid, ys, as_of)
         out = [_apply(mdl['k'][str(k)], x) if str(k) in mdl['k'] else (None, None) for k in range(1, proj.K + 1)]
         return {'player': pid, 'as_of': as_of, 'basis': 'projection with the season so far', 'origin_season': T, 'seasons_out': 0,
                 'p_in_league': [None if p is None else round(p, 3) for p, v in out], 'expected': [None if v is None else round(v, 1) for p, v in out],

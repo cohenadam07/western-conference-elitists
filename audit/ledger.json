@@ -418,6 +418,24 @@
       "bugs": ["B31", "B32"]
     },
     {
+      "id": "NBA GM Savant decision grades (nba.gm_decisions at_time, turned_out: trades, signings, re-signings, departures, waivers)",
+      "definition": "What a move brought until the player left. As it turned out: his Savant value, wherever a trade sent him, until he left as a free agent, was waived or released, or went in a sign-and-trade; seasons not played yet by the chance he is still there; picks and draft rights before a first season at the slot's average by the chance a team still has the player; in less out, up to ten seasons, 5% a year. At the time: the projection that day, each season by the chance, as known then, that he is still there. A re-signing shows the value kept, a departure or waiver what his next team got: shown, not added. Draft grades keep the first ten seasons anywhere (own row).",
+      "covers": "Every decision since 1979-80; at the time from 1985. Every grade was redone once on Dec 22 2026 at Adam's request (at_time_regrade.json, 2.0.0); the earlier ones are kept in frozen_at_time.json ('was'). Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight; before 2005-06 contracts are not on file and the average chance of keeping such a player is used.",
+      "inputs": "The transaction ledger, model_seasons.json (Savant value, minutes by team), proj-1.1, instream-1.1, picks-1.0, control_versions.json, the Contract tab's control file (2005-06 on), ESPN's sign-and-trade text (2000 on)",
+      "second_calc": "tests_until_left.py adds up each finished stay season by season and team by team, walking the ledger forward: 11,562 stays, 0 differ (Dec 22 2026). 507 more, where a team waived a man and took him back the same season, cannot be split between his two stays and are left out",
+      "totals": "conserve.py: the credits of all a team's decisions, with the moves no one decided, equal what its players produced in all 1,292 team-seasons since 1980-81. The sides of every trade sum to zero",
+      "cases": "tests_until_left.py: Leonard to Toronto 2018 (one season of him against three of DeRozan), Davis to the Lakers 2019, James to Miami 2010 (sign-and-trade)",
+      "outside": "No one publishes a grade like it. Against what players went on to do until they left, 1985 on: day-of trade grades miss by 276 points where the earlier ones missed by 307, signings by 84 (101), re-signings by 185 (207); the average signing was projected at 45 and is now at 23, against 19 produced",
+      "gate": "conserve.py stops the refresh; grade.py leakage recomputes 300 at-the-time trades with every later season deleted (0 differ); snapshots.fitted refuses a model fitted by other rules; tests_until_left.py turns the light red",
+      "bugs": ["B212"],
+      "checks": [
+        "pipeline/basketball/gm/tests_until_left.py",
+        "pipeline/basketball/gm/conserve.py",
+        "pipeline/basketball/gm/test_gm.py",
+        "pipeline/basketball/gm/grade.py"
+      ]
+    },
+    {
       "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, turned_out_field, field_average, field_basis, consensus_rank, at_time_note)",
       "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: against the consensus board, unchanged and frozen. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
       "covers": "Every graded pick, 1980 on; boards 2008 on; 2,557 picks have a next-five comparison",
