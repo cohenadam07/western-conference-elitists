@@ -164,12 +164,12 @@ export const MAC_CHIPS: Box[] = [
 // a column per sport. A green refresh with a red check under it is the case this band exists for.
 const CHECK_Y = 772, CHECK_X = 40, CHECK_COL = 153, CHECK_W = 145, CHECK_H = 24
 export const CHECK_COLUMNS: { head: string; chips: [string, string][] }[] = [
-  { head: 'NBA + INTL', chips: [['basketball-freshness', 'Freshness alarm'], ['connector-freshness-nba', 'Connector tables'], ['dataroom-nba', 'Data Room upload'], ['international-savant-freshness', 'Intl freshness']] },
+  { head: 'NBA + INTL', chips: [['basketball-freshness', 'Freshness alarm'], ['connector-freshness-nba', 'Connector tables'], ['dataroom-nba', 'Data Room upload'], ['international-savant-freshness', 'Intl freshness'], ['dataroom-health', 'Data Room rows']] },
   { head: 'COLLEGE HOOPS', chips: [['college-savant-freshness', 'Freshness alarm'], ['connector-freshness-cbb', 'Connector tables'], ['dataroom-cbb', 'Data Room upload'], ['cbb-copies', 'Mac vs cloud copies']] },
   { head: 'NFL', chips: [['football-rebuild', 'Full rebuild'], ['connector-freshness-nfl', 'Connector tables'], ['dataroom-nfl', 'Data Room upload']] },
   { head: 'COLLEGE FOOTBALL', chips: [['college-football-savant-freshness', 'Freshness alarm'], ['connector-freshness-cfb', 'Connector tables'], ['dataroom-cfb', 'Data Room upload']] },
   { head: 'UFC', chips: [['ufc-savant-freshness', 'Freshness alarm'], ['ufc-upcoming', 'Upcoming cards'], ['connector-freshness-ufc', 'Connector tables'], ['dataroom-ufc', 'Data Room upload']] },
-  { head: 'SITE', chips: [['site-watch', 'Site watch'], ['deploy-batch', 'Deploy batch'], ['connector-coverage', 'Coverage test'], ['dataroom-live', 'Data Room = main'], ['bug-checks', 'Bug checks']] },
+  { head: 'SITE', chips: [['site-watch', 'Site watch'], ['deploy-batch', 'Deploy batch'], ['connector-coverage', 'Coverage test'], ['dataroom-live', 'Data Room = main'], ['bug-checks', 'Bug checks'], ['sparse-checkout-check', 'Partial checkouts']] },
 ]
 export const WATCHERS: Box[] = CHECK_COLUMNS.flatMap((c, i) =>
   c.chips.map(([id, label], r) => node(id, CHECK_X + i * CHECK_COL, CHECK_Y + 46 + r * 30, CHECK_W, CHECK_H, label)))
@@ -206,7 +206,7 @@ export const SOCIAL: (Box & { platform: string })[] = [
 ]
 
 export const MAP_W = 1000
-export const MAP_H = 1026   // 976 until Dec 2026: the checks band grew a row (five chips in SITE) and a strip for its label
+export const MAP_H = 1056   // 976 until Dec 2026: the checks band grew two rows (six chips in SITE) and a strip for its label
 
 const all = (): Box[] => [...SOURCES, ...ENGINES, ...MAC_CHIPS, ...WATCHERS, ...SITE, ...REACH, ...SOCIAL]
 const byId = (id: string) => all().find((b) => b.id === boxOf(id))
@@ -412,8 +412,8 @@ export function drawMap(feed: Feed | null, reach: Reach | null, pulses: Pulse[],
   // The checks band, full width, a column per sport
   // five rows of chips (the fifth ends 178 below the band's top), then the label on a strip of its own: until Dec 2026
   // it sat level with the fourth row and a fourth chip in the right-hand column covered it ("Data Room = main")
-  s += `<rect x="24" y="${CHECK_Y + TOP}" width="${MAP_W - 48}" height="196" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/>`
-  s += `<text x="${MAP_W - 32}" y="${CHECK_Y + TOP + 190}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">CHECKS · THEY WATCH, THEY DON'T PUBLISH</text>`
+  s += `<rect x="24" y="${CHECK_Y + TOP}" width="${MAP_W - 48}" height="226" rx="12" fill="${C.group}" stroke="${C.wireDim}" stroke-dasharray="3 4"/>`
+  s += `<text x="${MAP_W - 32}" y="${CHECK_Y + TOP + 220}" text-anchor="end" font-size="8.5" letter-spacing="1.6" fill="${C.faint}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">CHECKS · THEY WATCH, THEY DON'T PUBLISH</text>`
   CHECK_COLUMNS.forEach((c, i) => {
     const bad = c.chips.filter(([id]) => jobs.get(id)?.status === 'failed').length
     s += `<text x="${CHECK_X + i * CHECK_COL + 2}" y="${CHECK_Y + TOP + 22}" font-size="9" letter-spacing="1.5" fill="${bad ? STATUS_COLOR.failed : C.goldSoft}" font-family="IBM Plex Mono, ui-monospace, Menlo, monospace">${esc(c.head)}${bad ? ` · ${bad}` : ''}</text>`
@@ -514,10 +514,10 @@ export const TIMELINE_ORDER = [
   'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'international-savant', 'college-football-savant', 'football-savant', 'football-injuries',
   'ufc-savant', 'weekly-snapshot', 'football-rebuild',
   'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'international-savant-freshness', 'college-football-savant-freshness',
-  'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc', 'dataroom-live',
+  'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc', 'dataroom-live', 'dataroom-health',
   'connector-freshness-nba', 'connector-freshness-cbb', 'connector-freshness-intl', 'connector-freshness-nfl', 'connector-freshness-cfb', 'connector-freshness-ufc',
   'ufc-savant-freshness', 'ufc-upcoming',
-  'connector-coverage', 'bug-checks', 'deploy-batch', 'site-watch',
+  'connector-coverage', 'bug-checks', 'sparse-checkout-check', 'deploy-batch', 'site-watch',
   'muse-instagram', 'muse-threads', 'muse-facebook',
 ]
 

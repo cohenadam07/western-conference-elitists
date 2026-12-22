@@ -812,7 +812,7 @@
     "page:basketball-coaching-savant.html#renderArcRail": {
       "excluded": "The list inside the career-arc dropdown: nba_get_coach_profile takes a season."
     },
-    "page:basketball-coaching-savant.html#showTip": {
+    "page:basketball-coaching-savant.html#openTip": {
       "excluded": "The hover box: it shows the explainer and the percentile already in every tool's answer and in nba_coaching_dictionary."
     },
     "data:gms": {
@@ -1083,7 +1083,7 @@
     "page:college-basketball-coaching-savant.html#renderArcRail": {
       "excluded": "The list inside the career-arc dropdown: cbb_get_coach_profile takes a season."
     },
-    "page:college-basketball-coaching-savant.html#showTip": {
+    "page:college-basketball-coaching-savant.html#openTip": {
       "excluded": "The hover box: it shows the explainer and the percentile already in every tool's answer and in cbb_coaching_dictionary."
     },
     "data:cbcs": {

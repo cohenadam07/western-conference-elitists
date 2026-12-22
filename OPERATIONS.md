@@ -68,6 +68,11 @@ The site does not deploy on every data commit.
   - `force=true` deploys on the run's first look only;
   - a run watches for `WATCH_MINUTES` (340), and when it ends the workflow starts its successor (`force=false`);
   - an hourly cron at :23 is the backup.
+- **The watcher also starts jobs GitHub skipped** (`.github/scripts/job_starter.py`; today only Football Savant
+  injuries). When a time on the job's schedule has passed with no run, and its last run is at least 2 hours old (1 hour
+  on Sundays), it starts one. Never while one is queued or running; after 3 failures in a row it waits 6 hours; at most
+  20 starts a day. The commits of those runs end with `[watcher]` and don't open the game-window lane, so they add no
+  builds: they ship with the next deploy. Its warnings are in the Deploy batch run's log.
 - **The queue trap.** The workflow's concurrency group (`deploy-batch`) does not cancel a run in progress, and
   GitHub keeps one pending run per group: a newer pending run replaces an older one. So a forced run dispatched
   while a watcher is running waits behind it, and any newer run replaces it: the watcher's unforced successor, a
