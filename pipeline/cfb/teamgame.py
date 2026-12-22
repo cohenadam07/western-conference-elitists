@@ -29,6 +29,20 @@ def success(d):
     return ok & ~(d.f_int | d.f_fum_lost) & (d.pts >= 0)
 
 
+def keeps_ball(d):
+    """Not an interception and not a lost fumble. As in success(), a play that gives the ball away is never an
+    explosive play or a converted third down (B381)."""
+    return ~(d.f_int | d.f_fum_lost)
+
+
+def outcomes(d):
+    """Explosive plays and third downs, from sc, is_pass and is_rush."""
+    d["expl"] = ((d.is_rush & (d.yards >= EXPL_RUSH)) | (d.is_pass & (d.yards >= EXPL_PASS))) & keeps_ball(d)
+    d["third"] = d.sc & (d.down == 3)
+    d["third_conv"] = d.third & ((d.yards >= d.dist) | (d.pts == 7)) & keeps_ball(d)
+    return d
+
+
 def line_yards(y):
     """Football Outsiders line yards: losses x1.2, 0-4 x1, 5-10 x0.5, beyond 10 nothing."""
     y = y.astype(float)
@@ -56,15 +70,13 @@ def season_table(y, games):
     d["succ"] = success(d) & d.sc
     d["is_pass"] = d.sc & (d.cat == "pass")
     d["is_rush"] = d.sc & (d.cat == "rush")
-    d["expl"] = (d.is_rush & (d.yards >= EXPL_RUSH)) | (d.is_pass & (d.yards >= EXPL_PASS))
+    d = outcomes(d)
     d["stuff"] = d.is_rush & (d.yards <= 0)
     d["ly"] = np.where(d.is_rush, line_yards(d.yards), 0.0)
     d["tfl"] = d.sc & (d.yards < 0) & ~(d.f_att & ~d.f_comp & ~d.f_sack)
     d["pbu"] = d.is_pass & (d.f_pbu | d.pbu_by.notna() | d.pdef1.notna()) & ~d.f_int
     d["ffum"] = d.sc & (d.f_ff | d.ff_by.notna() | d.ffby1.notna())
     d["havoc"] = d.tfl | d.pbu | d.ffum | (d.is_pass & d.f_int)
-    d["third"] = d.sc & (d.down == 3)
-    d["third_conv"] = d.third & ((d.yards >= d.dist) | (d.pts == 7))
     d["pd_down"] = d.sc & (((d.down == 2) & (d.dist >= 8)) | ((d.down >= 3) & (d.dist >= 5)))   # passing downs
     d = tgx.prepare(d, y, games)
     out = []

@@ -51,7 +51,7 @@ function fmt(unit, v) {
     case 'pct3': return '.' + String(Math.round(v * 1000)).padStart(3, '0')
     case 'pct1': return (+v).toFixed(1) + '%'
     case 'num2': return (+v).toFixed(2)
-    case 'sgn': return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1)
+    case 'sgn': case 'snum': return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1)
     case 'ftin': { const t = Math.round(v), f = Math.floor(t / 12); return `${f}'${t - f * 12}"` }
     default: return (+v).toFixed(1)
   }

@@ -204,9 +204,9 @@ METRICS = [
   # Overall value — Basketball Reference model estimates (all eras), + engine-computed Game Score.
   dict(key="per",      label="PER",                    group="val", sub="Box-score composites",          layer="output",     unit="num1", thr=0,    lower=False, kind="brval",    windowed=False, tier=1),
   dict(key="ws48",     label="Win Shares / 48",        group="val", sub="Box-score composites",          layer="output",     unit="num3", thr=0,    lower=False, kind="brval",    windowed=False, tier=1),
-  dict(key="bpm",      label="Box Plus/Minus",         group="val", sub="Plus-minus",          layer="output",     unit="sgn",  thr=0,    lower=False, kind="brval",    windowed=False, tier=1),
-  dict(key="obpm",     label="Offensive BPM",          group="val", sub="Plus-minus",          layer="ingredient", unit="sgn",  thr=0,    lower=False, kind="brval",    windowed=False, tier=1),
-  dict(key="dbpm",     label="Defensive BPM",          group="val", sub="Plus-minus",          layer="ingredient", unit="sgn",  thr=0,    lower=False, kind="brval",    windowed=False, tier=1),
+  dict(key="bpm",      label="Box Plus/Minus",         group="val", sub="Plus-minus",          layer="output",     unit="snum", thr=0,    lower=False, kind="brval",    windowed=False, tier=1),
+  dict(key="obpm",     label="Offensive BPM",          group="val", sub="Plus-minus",          layer="ingredient", unit="snum", thr=0,    lower=False, kind="brval",    windowed=False, tier=1),
+  dict(key="dbpm",     label="Defensive BPM",          group="val", sub="Plus-minus",          layer="ingredient", unit="snum", thr=0,    lower=False, kind="brval",    windowed=False, tier=1),
   dict(key="vorp",     label="VORP",                   group="val", sub="Plus-minus",          layer="output",     unit="num1", thr=0,    lower=False, kind="brval",    windowed=False, tier=1),
   dict(key="gmsc",     label="Game Score / g",         group="val", sub="Box-score composites",          layer="output",     unit="num1", thr=0,    lower=False, kind="derived",  windowed=True,  tier=1),
 ]
