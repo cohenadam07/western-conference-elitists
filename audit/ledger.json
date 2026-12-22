@@ -735,6 +735,23 @@
      ]
     },
     {
+     "id": "NBA Savant rebound chances, contested rebounds, deferred chances and hustle stats per 75 (rebch75, creb75, rebdef75, defl, cont75, cont3_75, lbr75, box75, scrast75, scrpts75, chg75), season in progress",
+     "definition": "the season's count per 75 of the possessions of every game he played. NBA.com's Rebounding, hustle and defended-shot tables leave games out of GP and MIN (no rebound, no hustle count, no defended shot), so games played are read from the Possessions table (rebounding) or the Misc table (hustle, defended shots) of the same upload. NBA.com gives no rebound chances for a game in which he had no rebound, so a man with many such games reads a little low, in every season",
+     "covers": "the season in progress. Finished seasons have always been divided by the possessions of every game",
+     "inputs": "the tracking-data branch's season tables (or the public mirror's), and ESPN's box scores and possessions",
+     "second_calc": "Dec 22 2026: counts added up from the day-by-day tables over the possessions of the same games: 72 of the 72 qualified men whose every game is in both within rounding (39 of 72 before)",
+     "totals": "the possessions behind rebound chances equal those behind touches for 295 of 295 qualified men (136 before)",
+     "cases": "pipeline/basketball/tests_b258.py: LJ Cryer 4.3 rebound chances per 75 (25.0 as published), Carter Bryant 11.6 (22.6), AJ Green 9.2 (13.4)",
+     "outside": "NBA.com's own season tables: games played in Possessions match his real games, less a game the cameras missed",
+     "gate": "track_windows.same_games, in cloud_refresh.windows_gate: more than 2% of regulars with a season rate over far fewer possessions than their touches turns the run and /control red (the refresh still publishes)",
+     "checks": [
+      "pipeline/basketball/tests_b258.py"
+     ],
+     "bugs": [
+      "B258"
+     ]
+    },
+    {
      "id": "NBA Savant fouls drawn per 75 (pfd75) and offensive fouls drawn per 75 (offd75), first seasons",
      "definition": "fouls drawn and offensive fouls drawn per 75 possessions, only in seasons whose source table holds them. A season the source leaves blank is 'not tracked', never 0",
      "covers": "pfd75: 2005-06 on. offd75: 1999-00 and 2005-06 on",
@@ -836,6 +853,79 @@
    ],
    "bugs": [
     "B243"
+   ]
+  },
+    {
+      "id": "NBA Coaching Savant career values of stats counted over some of his games (close-game win %, closes with four of his best five, answers an 8-0 run, late lineup swaps, and the context gaps: top ten, back-to-back, road, without regulars, trailing at the half, as the favourite)",
+      "definition": "The season values averaged over his seasons inside the stat's window, each weighted by the games (or runs) it was counted over, and the career sample is their sum. So the career close-game win % is his close wins over his close games. Until Dec 22 2026 each season weighed all his games and the sample read all his games.",
+      "covers": "every coach with a season page, 1996-97 on (each stat from its own first season)",
+      "inputs": "season values and samples from modules.season_values",
+      "second_calc": "tests_b275.py adds the close wins and close games of every published season row and divides: equal to modules.career for all 191 coaches with one, to 3 decimals",
+      "totals": "the career sample equals the sum of the season samples",
+      "cases": "pipeline/basketball/tests_b275.py B275Careers (22 of 40 by hand, made-up seasons; every published career)",
+      "outside": "none: the season rows behind it are the NBA's game logs",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B275"
+      ]
+    },
+    {
+      "id": "nba.coaching_games phase and opp_playoff; NBA Coaching Savant splits by season phase and against playoff teams",
+      "definition": "phase: a team's first ten regular-season games, its last ten, and the games before and after the all-star break between them. While the regular season is on, the last ten are games 73 to 82; once a play-in or playoff game is played, they are the last ten the team played (66 games in 2011-12). opp_playoff: whether the opponent played a playoff game that season, null until 16 teams have.",
+      "covers": "1996-97 on",
+      "inputs": "the NBA's game logs (registry.game_logs)",
+      "second_calc": "tests_b275.py: made-up schedules of 28, 66, 75 and 82 games",
+      "totals": "at most ten first10 and ten last10 a team-season",
+      "cases": "pipeline/basketball/tests_b275.py B277SeasonInProgress",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/context.py",
+        "pipeline/basketball/coaching/cts.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B277"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant Wins above the spread, career value (page, connector, Leaders board)",
+      "definition": "The sum of his season totals from 2015-16 on, each the games he won minus the wins the closing spreads implied. Until Dec 22 2026 the career showed the average of the season totals beside the words \"added up\". The percentile ranks his seasons against each season's coaches and did not change.",
+      "covers": "2015-16 on, games with a line",
+      "inputs": "season values (build.py w_spread, games with a closing line)",
+      "second_calc": "tests_b275.py adds the published season values of every coach page and compares: equal to 3 decimals for every career with a line",
+      "totals": "career = sum of its seasons",
+      "cases": "pipeline/basketball/tests_b275.py B329AddedUp; JJ Redick +17.6 (shown +6.0), Doc Rivers +22.3 (shown +2.4) from the published seasons on Dec 22 2026",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B329"
+      ]
+    },
+  {
+   "id": "CBB Savant NET rank and recruiting rank: whose they are",
+   "definition": "NET rank: the NCAA's NET table, each school matched to its team by exact name or by a fixed list of 64 short names (netrank.SCHOOL). A school that matches neither way has no rank. Recruiting rank: CBBD's class rank, by CBBD's own player link; for a class CBBD has not linked yet, a freshman with the recruit's exact name at the school he committed to, one recruit and one man only.",
+   "covers": "NET: 2026-27 from this fix; the 2025-26 final table was matched the old way and cannot be read again. Recruiting: every season on file",
+   "inputs": "NCAA.com's NET table through ncaa-api; CollegeBasketballData recruiting classes and rosters",
+   "second_calc": "Each school's record in the NCAA's table against that team's record in our games: 364 of 365 equal on Dec 20 2026 (LSU, an exact name, is one win apart); the 32 leagues match one to one",
+   "totals": "365 of 365 teams ranked, ranks 1 to 365 once each",
+   "cases": "Eastern Kentucky 277 (read 92), Western Kentucky 92 (read 122), Pennsylvania 148 (none before); Tyran Stokes, Kansas, No. 1; pipeline/college/test_b342_b343.py",
+   "outside": "The NCAA's own table is the outside source",
+   "gate": "netrank.py keeps the last copy when under 95% of teams match; identity.py stops when under 15% of freshmen in an unlinked class have a rank",
+   "checks": [
+    "pipeline/college/test_b342_b343.py"
+   ],
+   "bugs": [
+    "B342",
+    "B343"
    ]
   },
   {

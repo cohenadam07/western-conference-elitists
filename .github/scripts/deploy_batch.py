@@ -10,6 +10,8 @@ It deploys when data is waiting and
   - an injury update is waiting during an NFL game window (ET), when lineups are set, and the
     last build is at least INJURY_GAP_MIN minutes old, or
   - someone asked by hand (workflow_dispatch).
+An injury update from a run this watcher started itself (below) carries WATCHER in its message and doesn't open the
+game-window lane, so those extra runs add no builds: it goes out with the next deploy, whatever that is.
 Otherwise it looks again 5 minutes later: each run watches for close to six hours (see main).
 Replayed over Oct 29 – Nov 2, 2026, this took the site from 18.4 deploys a day to
 7.7 (code changes included); data waited about 2 hours on the median, and the night's late
@@ -18,6 +20,9 @@ games went out together at 6am.
 "Waiting" is read from git alone: walking main back from the tip, the bots' commits are waiting
 until the first commit Vercel builds (anyone else's, or a deploy commit). Code changes still
 deploy the moment they land, and take every waiting data commit with them.
+
+After each look it also starts any job GitHub's schedule has skipped (job_starter.py; today NFL injuries). Trouble there
+is printed and never stops or fails a deploy.
 
 Checks in with the Control Room (job deploy-batch) after each deploy and on a failure, and
 sets the step output deployed=yes|no. DRY_RUN=1 decides and prints without committing;
@@ -38,6 +43,7 @@ INJURY_GAP_MIN = 30   # game-day injury news waits at most this long; each build
 QUIET = (1, 6)   # no batch deploys from 1am to 6am ET: nobody is reading, and the 5:41am rebuild lands just before
 ET = ZoneInfo("America/New_York")
 INJURY = "Football Savant: injury status"
+WATCHER = "[watcher]"   # football-injuries.yml ends its message with this when job_starter.py started the run
 DEPLOYER = ("wce-deploy-bot", "deploy@wcehoops.com")
 
 # Short names for the summary line, by the start of the bots' commit messages.
@@ -104,6 +110,37 @@ def nfl_window(now):
     return False
 
 
+def injury_lane(pending, github_ran=None):
+    """Does waiting injury news open the game-window lane? Yes when GitHub's own schedule (or a person) ran the job that
+    found it. A run this watcher started doesn't, unless GitHub's own run has come since (`github_ran`, when it
+    started): that run would have found the news itself, and now finds nothing left to commit."""
+    news = [c for c in pending if c["subject"].startswith(INJURY)]
+    if any(WATCHER not in c["subject"] for c in news):
+        return True
+    return bool(news) and github_ran is not None and github_ran >= min(c["t"] for c in news)
+
+
+def github_ran(pending):
+    """When GitHub last ran the injuries job itself; asked only when the answer matters. None if it can't be told."""
+    if injury_lane(pending) or not injury_lane(pending, float("inf")) or not nfl_window(dt.datetime.now(ET)):
+        return None
+    try:
+        import job_starter
+        return job_starter.last_github_run(job_starter.INJURIES)
+    except Exception as e:
+        print(f"::warning::couldn't ask GitHub about its last injuries run: {str(e)[:200]}", flush=True)
+        return None
+
+
+def start_overdue_jobs(dry):
+    """Start what GitHub's schedule skipped (job_starter.py). Never fails or stops the watcher."""
+    try:
+        import job_starter
+        job_starter.look(dry=dry)
+    except Exception as e:
+        print(f"::warning::couldn't look for overdue jobs: {str(e)[:200]}", flush=True)
+
+
 def kind(subject):
     for prefix, name in KINDS:
         if subject.startswith(prefix):
@@ -118,7 +155,7 @@ def summary(pending):
     return f"{len(pending)} data {noun} ({', '.join(parts)})"
 
 
-def decide(pending, last, now_ts, force=False):
+def decide(pending, last, now_ts, force=False, github_ran=None):
     """(deploy?, reason)."""
     if not pending:
         return False, "nothing waiting"
@@ -126,7 +163,7 @@ def decide(pending, last, now_ts, force=False):
         return True, "asked by hand"
     since = (now_ts - last["t"]) / 3600 if last else float("inf")
     now = dt.datetime.fromtimestamp(now_ts, ET)
-    if any(c["subject"].startswith(INJURY) for c in pending) and nfl_window(now):
+    if injury_lane(pending, github_ran) and nfl_window(now):
         if since * 60 >= INJURY_GAP_MIN:
             return True, "injury news during an NFL game window"
         return False, (f"holding injury news {INJURY_GAP_MIN - since * 60:.0f} more min "
@@ -160,7 +197,7 @@ def one_pass(dry, force):
         if not dry:
             fetch_main()
         pending, last = waiting()
-        go, reason = decide(pending, last, time.time(), force)
+        go, reason = decide(pending, last, time.time(), force, None if force else github_ran(pending))
         print(f"{dt.datetime.now(ET):%-I:%M %p} {'deploy' if go else 'wait'}: {reason}", flush=True)
         for c in pending[:20]:
             print(f"  waiting since {dt.datetime.fromtimestamp(c['t'], ET):%a %-I:%M %p}  {c['subject']}")
@@ -203,6 +240,7 @@ def main():
     while True:
         if one_pass(dry, force) == "failed":
             return 1
+        start_overdue_jobs(dry)   # after the deploy, never before it
         force = False
         if time.time() + 300 > end:
             if end - start >= 3600:

@@ -157,6 +157,25 @@ class CollegeMacPull(unittest.TestCase):
         self.assertEqual(self.trap('ok\n', rc=1)[0], 'failure')
 
 
+class DataRoomHealth(unittest.TestCase):
+    """dataroom-health.yml (B256): one light for its two jobs."""
+    def sent(self, *results):
+        s = step('dataroom-health.yml', 'Control Room check-in')
+        self.assertIn('needs.*.result', s['env']['RESULTS'])
+        return run_checkin(s['run'], {}, env={'RESULTS': ' '.join(results)})[0]
+
+    def test_red_when_either_job_failed(self):
+        self.assertEqual(self.sent('failure', 'success'), 'failure')
+        self.assertEqual(self.sent('success', 'failure'), 'failure')
+        self.assertEqual(self.sent('cancelled', 'failure'), 'failure')
+
+    def test_green_only_when_both_passed(self):
+        self.assertEqual(self.sent('success', 'success'), 'success')
+        for other in ('cancelled', 'skipped'):
+            self.assertEqual(self.sent('success', other), 'cancelled')
+            self.assertEqual(self.sent(other, 'success'), 'cancelled')
+
+
 class CheckInScript(unittest.TestCase):
     def test_the_usage_names_warning(self):                   # old: start|success|failure|cancelled
         self.assertIn('<start|success|warning|waiting|failure|cancelled>', open(os.path.join(ROOT, '.github/scripts/control-room.sh')).read())

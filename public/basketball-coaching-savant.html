@@ -832,6 +832,11 @@ function enterAdd(){ addMode = true; const q = document.getElementById('q'); q.p
 function leaveAdd(){ addMode = false; const q = document.getElementById('q'); q.placeholder = 'Find a coach'; q.classList.remove('adding'); }
 
 // ---------------------------------------------------------------- coach page
+// A season's name in the picker and the address: the season, and the team after it for the second team of one season
+// (Bernie Bickerstaff's 1996-97, Denver then Washington, B287), so a link from before still opens what it did.
+const keyOf = s => COACH.seasons.find(x => x.season === s.season) === s ? s.season : `${s.season}-${s.team}`;
+const seasonAt = key => COACH.seasons.find(s => keyOf(s) === key);
+const seasonName = s => COACH.seasons.filter(x => x.season === s.season).length > 1 ? `${s.season} ${s.team}` : s.season;
 async function openCoach(id, hash){
   document.body.className = 'view-coach anim';
   syncTabs('coaches');
@@ -842,12 +847,12 @@ async function openCoach(id, hash){
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
     cmp = cmp.filter(c => c !== id);
   }
-  const m = /season=([0-9-]+)/.exec(hash || ''), tab = /tab=([a-z]+)/.exec(hash || '');
+  const m = /season=([0-9A-Z-]+)/.exec(hash || ''), tab = /tab=([a-z]+)/.exec(hash || '');
   const same = document.body.dataset.coach === id;
   document.body.dataset.coach = id;
   state.tab = tab && TABS.some(t => t[0] === tab[1]) ? tab[1] : 'overview';
   const rotSeasons = COACH.seasons.filter(s => s.rotation);
-  state.mode = (m && COACH.seasons.find(s => s.season === m[1])) ? m[1] : 'career';
+  state.mode = (m && seasonAt(m[1])) ? m[1] : 'career';
   const want = state.mode === 'career' ? null : state.mode;
   const full = rotSeasons.filter(s => s.g >= 20);
   state.season = (want && rotSeasons.find(s => s.season === want)) ? want : (full.length ? full[full.length - 1].season : (rotSeasons.length ? rotSeasons[rotSeasons.length - 1].season : null));
@@ -870,8 +875,8 @@ function pickSeason(season){
   renderCoach();
   window.scrollTo(0, y);
 }
-const modeRow = () => state.mode === 'career' ? null : COACH.seasons.find(s => s.season === state.mode);
-const modeLabel = () => state.mode === 'career' ? 'career' : `${state.mode} ${modeRow()?.team || ''}`;
+const modeRow = () => state.mode === 'career' ? null : seasonAt(state.mode);
+const modeLabel = () => state.mode === 'career' ? 'career' : `${modeRow().season} ${modeRow().team}`;
 // a season under the 41-game line but in progress is ranked provisionally among coaches with 10+ games
 const liveMode = sr => !!(sr && !sr.ranked && sr.live_pct);
 const seasonPct = sr => liveMode(sr) ? sr.live_pct : (sr.ranked ? sr.pct || {} : {});
@@ -997,24 +1002,24 @@ function arcPoints(){
   const rows = careerRows(), peak = peakOf(rows);
   const w82 = r => r.g ? 82 * r.w / r.g : 0;
   const vals = rows.filter(r => r.g).map(w82), lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo;
-  return {pts: rows.map(r => ({s: r.season, team: r.team, w: r.w, l: r.l, h: span > 0 ? (w82(r) - lo) / span : 1, has: r.has, tier: r.tier, title: r.title, w82: w82(r), unknownRound: r.unknownRound})), peak: peak ? peak.season : null};
+  return {pts: rows.map(r => ({s: r.season, key: r.key, team: r.team, w: r.w, l: r.l, h: span > 0 ? (w82(r) - lo) / span : 1, has: r.has, tier: r.tier, title: r.title, w82: w82(r), unknownRound: r.unknownRound})), peak: peak ? peak.season : null, peakKey: peak ? peak.key : null};
 }
 function renderArcButton(){
   if (!COACH.records.length && !COACH.seasons.length) return '';
-  const {peak} = arcPoints();
-  const cur = state.mode === 'career' ? null : state.mode;
-  return `<button type="button" class="arcbtn" id="arcBtn" aria-expanded="${state.arcOpen}">Career arc${cur && cur !== peak ? ` <span class="cur">${cur}</span>` : ''}${peak ? ` <span class="pk">★ ${peak}</span>` : ''}<span class="caret" aria-hidden="true">▾</span></button>`;
+  const {peak, peakKey} = arcPoints();
+  const cur = modeRow();
+  return `<button type="button" class="arcbtn" id="arcBtn" aria-expanded="${state.arcOpen}">Career arc${cur && state.mode !== peakKey ? ` <span class="cur">${seasonName(cur)}</span>` : ''}${peak ? ` <span class="pk">★ ${peak}</span>` : ''}<span class="caret" aria-hidden="true">▾</span></button>`;
 }
 function renderArcRail(){
   if (!state.arcOpen) return '<div class="arcrail" id="arcrail" hidden></div>';
-  const {pts, peak} = arcPoints();
+  const {pts, peak, peakKey} = arcPoints();
   if (!pts.length) return '';
   const cur = state.mode;
   const bars = pts.map(p => {
-    const on = p.s === cur, isPk = p.s === peak;
+    const on = p.key === cur, isPk = p.key === peakKey;
     const h = 14 + 86 * p.h, bg = isPk ? 'var(--gold)' : (p.has ? teamColor(p.team) : 'var(--track)');
     const t = `${p.s} ${teamName(p.team)} · ${p.w}–${p.l}${p.title ? ' · won the title' : p.unknownRound ? ' · playoffs' : p.tier > 0 ? ' · ' + ROUND_L[p.tier] : ''}${isPk ? ' · peak' : ''}${p.has ? '' : ' · before the game-level data'}`;
-    return `<button type="button" class="arc-col${on ? ' on' : ''}" data-s="${p.s}" data-has="${p.has ? 1 : 0}"${tipAttr(esc(t) + (p.has ? '<br><span class="k">click to view this season</span>' : ''))} aria-label="${esc(t)}">${isPk ? '<span class="arc-star" aria-hidden="true">★</span>' : ''}<span class="arc-bar" style="height:${h.toFixed(1)}%;background:${bg};opacity:${p.has ? 1 : .55}"></span></button>`;
+    return `<button type="button" class="arc-col${on ? ' on' : ''}" data-s="${p.key}" data-has="${p.has ? 1 : 0}"${tipAttr(esc(t) + (p.has ? '<br><span class="k">click to view this season</span>' : ''))} aria-label="${esc(t)}">${isPk ? '<span class="arc-star" aria-hidden="true">★</span>' : ''}<span class="arc-bar" style="height:${h.toFixed(1)}%;background:${bg};opacity:${p.has ? 1 : .55}"></span></button>`;
   }).join('');
   return `<div class="arcrail" id="arcrail" style="max-width:${pts.length * 48 + 96}px"><div class="arc-h">Career arc<span>wins per 82, against his own range · team colours · grey: before 1996-97</span></div><div class="arc-ticks">${bars}</div><div class="arc-foot"><span>${pts[0].s}</span>${peak ? `<span class="arc-pklab">★ peak ${peak}</span>` : ''}<span>${pts[pts.length - 1].s}</span></div></div>`;
 }
@@ -1023,12 +1028,12 @@ function renderArcRail(){
 function renderControls(sr){
   const S = COACH.seasons;
   if (!S.length && !COACH.records.length) return '';
-  const {peak} = arcPoints();
+  const {peakKey} = arcPoints();
   const cur = IDX.meta.current;
-  const label = state.mode === 'career' ? 'Career' : `${state.mode}${state.mode === peak ? ' <span class="selx-star">★</span>' : ''}`;
+  const label = state.mode === 'career' ? 'Career' : `${seasonName(sr)}${state.mode === peakKey ? ' <span class="selx-star">★</span>' : ''}`;
   const opts = [`<button type="button" class="selx-opt" role="option" data-s="career" aria-selected="${state.mode === 'career'}"><span>Career</span><span class="selx-tag">${COACH.career.eligible ? 'ranked pool' : 'early read'}</span></button>`]
-    .concat(S.slice().reverse().map(s => `<button type="button" class="selx-opt" role="option" data-s="${s.season}" aria-selected="${state.mode === s.season}"><span>${s.season}${s.season === peak ? ' <span class="selx-star">★</span>' : ''}</span><span class="selx-tag">${s.team}${s.season === cur ? ' · live' : ''}${s.g < IDX.meta.rules.min_season_games && s.season !== cur ? ' · ' + s.g + ' g' : ''}</span></button>`));
-  const rank = state.mode === 'career' ? `${COACH.career.eligible ? '' : 'early read against '}${IDX.meta.rules.career_pool} ranked careers, each placed within his own seasons first` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${state.mode}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
+    .concat(S.slice().reverse().map(s => `<button type="button" class="selx-opt" role="option" data-s="${keyOf(s)}" aria-selected="${state.mode === keyOf(s)}"><span>${s.season}${keyOf(s) === peakKey ? ' <span class="selx-star">★</span>' : ''}</span><span class="selx-tag">${s.team}${s.season === cur ? ' · live' : ''}${s.g < IDX.meta.rules.min_season_games && s.season !== cur ? ' · ' + s.g + ' g' : ''}</span></button>`));
+  const rank = state.mode === 'career' ? `${COACH.career.eligible ? '' : 'early read against '}${IDX.meta.rules.career_pool} ranked careers, each placed within his own seasons first` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${sr.season}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
   return `<div class="controls"><div class="ctl"><span class="ctl-lab">Season</span><div class="selx" id="selx"><button type="button" class="selx-btn" id="selxBtn" aria-haspopup="listbox" aria-expanded="false"><span>${label}</span><span class="selx-caret" aria-hidden="true">▾</span></button><div class="selx-pop" id="selxPop" role="listbox" hidden>${opts.join('')}</div></div></div>
     <button type="button" class="keybtn" id="keyBtn" aria-expanded="false">What the bars mean</button><div class="ctl rankby"><span class="ctl-lab">Ranked against</span><span style="font-family:var(--mono);font-size:12px">${rank}</span></div>
     <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div>${BOARD ? '<div class="leg"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span>follows the coach</div>' : ''}</div></div>`;
@@ -1042,7 +1047,7 @@ function statBtn(key, label){
 const rowTag = bits => { const t = bits.filter(Boolean).map(esc).join(' · '); return t ? `<div class="tag">${t}</div>` : ''; };
 function rowHTML(s, v, sr){
   const p = v.pct, un = v.n < s.thr || v.isEarly, col = s.kind === 'good' ? gradeColor(p) : muchColor();
-  return `<div class="row${un ? ' un' : ''}${miss(p) ? ' na' : ''}" data-k="${s.key}"${tipAttr(statTip(s.key, {v: v.v, pct: p, avg: v.avg, pool: v.pool, n: v.n, seasons: v.seasons, season: sr?.season, early: v.isEarly}))}><div class="rl"><div class="name">${esc(s.label)}</div>${rowTag([s.lower && 'lower is better', v.isEarly ? (sr ? sr.ranked || liveMode(sr) : COACH.career.eligible) && 'early read' : un && 'low sample', s.sub])}</div>
+  return `<div class="row${un ? ' un' : ''}${miss(p) ? ' na' : ''}" data-k="${s.key}"${tipAttr(statTip(s.key, {v: v.v, pct: p, avg: v.avg, pool: v.pool, n: v.n, seasons: v.seasons, season: sr?.season, early: v.isEarly}))}><div class="rl"><div class="name">${esc(s.label)}</div>${rowTag([s.lower && 'lower is better', v.isEarly ? (sr ? sr.ranked || liveMode(sr) : COACH.career.eligible) && 'early read' : un && 'low sample', sr?.whole_team?.includes(s.key) && "the team's whole season", s.sub])}</div>
     <div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div><div class="fill" data-w="${miss(p) ? 0 : Math.max(p, 1.5)}" style="background:${col}"><div class="hatch"></div></div><div class="pnum" style="${pnumAt(miss(p) ? 0 : p)}${s.kind === 'good' && p >= 92 && !un ? ';color:#fff' : ''}">${miss(p) ? 'no percentile yet' : p}</div></div>
     <div class="rv">${fmt(s.unit, v.v)}</div>${dotsHTML(s.key)}${statBtn(s.key, s.label)}</div>`;
 }
@@ -1194,10 +1199,10 @@ function careerRows(){
     const po = (s ? s.pg : r.pg) > 0;
     const tier = title ? 5 : rounds != null ? rounds : (po ? 1 : 0);      // 5 title, 4 lost Finals … 1 first round, 0 missed
     const unknownRound = !s && po && !title;
-    rows.push({season: r.season, team: r.team, lg: r.lg, g: s ? s.g : r.g, w: s ? s.w : r.w, l: s ? s.l : r.l, pw: s ? s.pw : r.pw, pl: s ? s.pl : r.pl, net: s?.net, pct: s?.pct || {}, exp: s?.exp || {}, tier, title, unknownRound, has: !!s, remarks: r.remarks, finish: r.finish});
+    rows.push({season: r.season, key: s ? keyOf(s) : r.season, team: r.team, lg: r.lg, g: s ? s.g : r.g, w: s ? s.w : r.w, l: s ? s.l : r.l, pw: s ? s.pw : r.pw, pl: s ? s.pl : r.pl, net: s?.net, pct: s?.pct || {}, exp: s?.exp || {}, tier, title, unknownRound, has: !!s, remarks: r.remarks, finish: r.finish});
     seen.add(r.season + r.team);
   }
-  for (const s of COACH.seasons) if (!seen.has(s.season + s.team)) rows.push({season: s.season, team: s.team, lg: 'NBA', g: s.g, w: s.w, l: s.l, pw: s.pw, pl: s.pl, net: s.net, pct: s.pct || {}, exp: s.exp || {}, tier: s.title ? 5 : s.rounds, title: s.title, has: true});
+  for (const s of COACH.seasons) if (!seen.has(s.season + s.team)) rows.push({season: s.season, key: keyOf(s), team: s.team, lg: 'NBA', g: s.g, w: s.w, l: s.l, pw: s.pw, pl: s.pl, net: s.net, pct: s.pct || {}, exp: s.exp || {}, tier: s.title ? 5 : s.rounds, title: s.title, has: true});
   rows.sort((a, b) => a.season.localeCompare(b.season) || a.team.localeCompare(b.team));
   return rows;
 }
@@ -1237,9 +1242,9 @@ function renderCareerChart(){
   for (const g of [20, 41, 60, 82]) svg += `<line x1="${left}" x2="${W - right}" y1="${yw(g)}" y2="${yw(g)}" stroke="${g === 41 ? '#C4C0B6' : '#E4E1D9'}"/><text x="${left - 6}" y="${yw(g) + 3}" font-size="9" text-anchor="end" fill="#8A95A3">${g}</text>`;
   svg += `<text x="2" y="${TOP - 14}" font-size="9" text-anchor="start" fill="#8A95A3">${narrow ? 'PO' : 'playoffs'}</text><text transform="translate(10 ${TOP + HW / 2}) rotate(-90)" font-size="9" text-anchor="middle" fill="#8A95A3">wins per 82</text>`;
   rows.forEach((r, i) => {
-    const w82 = r.g ? 82 * r.w / r.g : 0, col = teamColor(r.team), X = x(i), isPeak = r === peak, on = state.mode === r.season;
+    const w82 = r.g ? 82 * r.w / r.g : 0, col = teamColor(r.team), X = x(i), isPeak = r === peak, on = state.mode === r.key;
     const tip = tipAttr(seasonTipHTML(r));
-    const open = r.has ? ` data-pick="${r.season}" class="hit"` : '';
+    const open = r.has ? ` data-pick="${r.key}" class="hit"` : '';
     svg += `<g${open}${tip}>`;
     svg += `<rect x="${X - (bw - barw) / 2}" y="${TOP - 18}" width="${bw}" height="${H - TOP + 18}" fill="${on ? '#F1EBDD' : 'transparent'}"/>`;
     svg += `<rect x="${X}" y="${yw(w82)}" width="${barw}" height="${yw(0) - yw(w82)}" fill="${col}" opacity="${r.has ? .92 : .55}" rx="1.5"${isPeak ? ' stroke="#C2A263" stroke-width="2.5"' : ''}/>`;
@@ -1273,7 +1278,7 @@ async function loadSeason(season){
   const rb = document.getElementById('rotbody'), pb = document.getElementById('pairbody'), qb = document.getElementById('quadbody'), mb = document.getElementById('mvibody');
   if (!rb) return;
   const srow = COACH.seasons.find(s => s.season === season && s.rotation);
-  const why = state.mode !== 'career' && !COACH.seasons.find(s => s.season === state.mode && s.rotation) ? `no play-by-play for ${state.mode} (the rotation data begins in 2002-03)${srow ? `; showing ${srow.season} instead` : ''}` : null;
+  const why = state.mode !== 'career' && !modeRow().rotation ? `no play-by-play for ${modeRow().season} (the rotation data begins in 2002-03)${srow ? `; showing ${srow.season} instead` : ''}` : null;
   if (!srow) { for (const el of [rb, pb, qb, mb]) el.innerHTML = `<div class="empty">${why || 'no play-by-play seasons for him (the rotation data begins in 2002-03)'}</div>`; return; }
   const key = `${srow.team}-${season}`;
   rb.innerHTML = '<div class="empty">loading the season…</div>';
@@ -1296,6 +1301,9 @@ function seasonTabs(extra){
 function wireSeasonTabs(root){
   root.querySelectorAll('[data-season]').forEach(x => x.addEventListener('click', () => { state.season = x.dataset.season; state.game = null; loadSeason(state.season); }));
 }
+// a man's games on the map and under "Who he trusts" are the ones whose play-by-play is whole; where some are not, say so
+// (B330: Durant's 2012-13 read "68 games" and he played 81)
+const gamesRead = (n, srow) => { const read = srow.rotation?.games; return read && read < srow.g ? `${n} of the ${read} games we can read (${srow.g} played)` : `${n} games`; };
 const clockAt = m => `${12 - (m % 12)}:00 of the ${QN[Math.floor(m / 12)]}`;
 const axisHTML = () => `<div class="rotaxis"><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span></div>`;
 
@@ -1350,7 +1358,7 @@ function renderRotation(srow){
       ${tile('first_sub', 'First substitution', miss(rot.shape?.first_sub) ? '—' : (rot.shape.first_sub / 60).toFixed(1), 'minutes into the game')}
       ${tile('close_gap', 'Closing five gap', miss(view.closing?.gap) ? '—' : view.closing.gap.toFixed(1), `Σ BPM below the best five available, ${view.closing?.gap_n ?? 0} close games`)}
     </div>
-    <div class="rot"><div class="rotnames">${rows.map(r => `<div class="rotname"${tipAttr(`<b>${playerLink(r.id, r.name)}</b> <span class="k">${r.mpg} mpg, ${r.gp} games${r.starts ? `, ${r.starts} starts` : ''}${r.bpm != null ? `, BPM ${r.bpm}` : ''}</span><br>${esc(r.text)}<br><span class="k">off his script ${pc1(r.off)} of his minutes, ${pc1(r.off_choice)} by choice</span>`)}>${playerLink(r.id, r.name)} <small>${r.mpg}</small></div>`).join('')}</div>
+    <div class="rot"><div class="rotnames">${rows.map(r => `<div class="rotname"${tipAttr(`<b>${playerLink(r.id, r.name)}</b> <span class="k">${r.mpg} mpg, ${state.kind === 'PO' ? `${r.gp} games` : gamesRead(r.gp, srow)}${r.starts ? `, ${r.starts} starts` : ''}${r.bpm != null ? `, BPM ${r.bpm}` : ''}</span><br>${esc(r.text)}<br><span class="k">off his script ${pc1(r.off)} of his minutes, ${pc1(r.off_choice)} by choice</span>`)}>${playerLink(r.id, r.name)} <small>${r.mpg}</small></div>`).join('')}</div>
       <div class="rotwrap">${axisHTML()}<canvas class="map" id="rotmap"></canvas><div class="rotmin"><span>tip-off</span><span>12</span><span>24</span><span>36</span><span>48 min</span></div></div></div>
     <div class="legend2"><span><span class="sw" style="background:#22395A"></span>never on</span><span><span class="sw" style="background:#C2A263"></span>always on</span><span>white outline: his usual windows (60%+ of the games he played, minutes still in the balance)</span><span>red marks: the selected game's actual minutes</span><span>${rows.length} men with 100+ minutes · ${view.games} games</span></div>
     <h3 class="sub">Game by game: how far he went off script, and why</h3>
@@ -1514,7 +1522,7 @@ function renderMVI(srow){
   svg += `<line x1="${x(0)}" x2="${x(0)}" y1="20" y2="${H-40}" stroke="#ECEBE8"/>`;
   for (const p of pl) {
     const young = p.wa != null && p.wa <= 23; const r = 3 + Math.sqrt(p.gp) / 2;
-    const tip = `<b>${playerLink(p.id, p.name)}</b><br>${p.mpg} minutes a game over ${p.gp} games · BPM ${p.bpm}${p.age ? ` · age ${p.age.toFixed(1)}` : ''}${p.exp != null ? ` · year ${p.exp + 1}` : ''}${p.arch ? `<br><span class="k">${esc(p.arch)}</span>` : ''}`;
+    const tip = `<b>${playerLink(p.id, p.name)}</b><br>${p.mpg} minutes a game over ${gamesRead(p.gp, srow)} · BPM ${p.bpm}${p.age ? ` · age ${p.age.toFixed(1)}` : ''}${p.exp != null ? ` · year ${p.exp + 1}` : ''}${p.arch ? `<br><span class="k">${esc(p.arch)}</span>` : ''}`;
     svg += `<circle class="hit" cx="${x(p.bpm)}" cy="${y(p.mpg)}" r="${r}" fill="${young ? '#BC3A2C' : '#22395A'}" opacity=".75"${tipAttr(tip)}></circle>`;
     if (p.mpg >= 20 || young) svg += svgPlayer(p.id, x(p.bpm) + (x(p.bpm) > W - 90 ? -r - 3 : r + 2), y(p.mpg) + 3, last(p.name), (x(p.bpm) > W - 90 ? 'text-anchor="end" ' : '') + 'font-size="9.5" fill="#5B6878" font-family="IBM Plex Sans"');
   }
@@ -1698,7 +1706,7 @@ function renderSeasons(){
   const recTable = (rows) => `<div class="scroll"><table class="t"><thead><tr><th>season</th><th>team</th><th>lg</th><th>W</th><th>L</th><th>finish</th><th>playoffs</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.season}</td><td>${esc(r.team)}</td><td>${r.lg}</td><td>${r.w}</td><td>${r.l}</td><td>${r.finish || ''}</td><td>${r.pg ? `${r.pw}–${r.pl}` : ''}</td><td style="text-align:left">${esc(r.remarks || '')}</td></tr>`).join('')}</tbody></table></div>`;
   if (!S.length) return COACH.records.length ? `<div class="col wide"><h2 class="col-h">Every season</h2><p class="since">Basketball-Reference records; the game-level data begins in 1996-97</p>${recTable(COACH.records)}</div>` : '';
   const pcell = (k, p) => p[k] != null ? ` <span class="pb" style="background:${STATS[k]?.kind === 'good' ? gradeColor(p[k]) : '#C2A263'};font-size:9.5px">${p[k]}</span>` : '';
-  const row = s => { const e = s.exp || {}, m = s.management || {}, r = s.rotation || {}, p = s.pct || {}; return `<tr class="link${state.mode === s.season ? ' on' : ''}" data-pick="${s.season}"><td>${s.season}${s.in_progress ? ' <span class="pill">live</span>' : ''}</td><td>${s.team}</td><td>${s.w}–${s.l}</td><td>${s.pg ? `${s.pw}–${s.pl}${s.title ? ' ★' : ''}` : ''}</td><td>${signed(s.net)}${pcell('net', p)}</td><td>${e.exp_w82 != null ? e.exp_w82.toFixed(1) : '—'}</td><td>${e.w_talent != null ? signed(e.w_talent) : '—'}${pcell('w_talent', p)}</td><td>${e.market_total ?? '—'}</td><td>${e.w_market != null ? signed(e.w_market) : '—'}${pcell('w_market', p)}</td><td>${r.off_script != null ? (100 * (1 - r.off_script)).toFixed(0) + '%' : '—'}${pcell('stability', p)}</td><td>${r.shape ? r.shape.depth10 : '—'}</td><td>${m.to_g ?? '—'}</td><td>${m.ato_own != null ? m.ato_own.toFixed(2) : '—'}</td><td>${m.challenges?.n ? `${m.challenges.overturned || 0}/${m.challenges.n}` : '—'}</td><td>${s.identity?.pace ?? '—'}</td><td>${e.w_spread != null ? signed(e.w_spread) : '—'}</td><td>${s.staff?.length || '—'}</td></tr>`; };
+  const row = s => { const e = s.exp || {}, m = s.management || {}, r = s.rotation || {}, p = s.pct || {}; return `<tr class="link${state.mode === keyOf(s) ? ' on' : ''}" data-pick="${keyOf(s)}"><td>${s.season}${s.in_progress ? ' <span class="pill">live</span>' : ''}</td><td>${s.team}</td><td>${s.w}–${s.l}</td><td>${s.pg ? `${s.pw}–${s.pl}${s.title ? ' ★' : ''}` : ''}</td><td>${signed(s.net)}${pcell('net', p)}</td><td>${e.exp_w82 != null ? e.exp_w82.toFixed(1) : '—'}</td><td>${e.w_talent != null ? signed(e.w_talent) : '—'}${pcell('w_talent', p)}</td><td>${e.market_total ?? '—'}</td><td>${e.w_market != null ? signed(e.w_market) : '—'}${pcell('w_market', p)}</td><td>${r.off_script != null ? (100 * (1 - r.off_script)).toFixed(0) + '%' : '—'}${pcell('stability', p)}</td><td>${r.shape ? r.shape.depth10 : '—'}</td><td>${m.to_g ?? '—'}</td><td>${m.ato_own != null ? m.ato_own.toFixed(2) : '—'}</td><td>${m.challenges?.n ? `${m.challenges.overturned || 0}/${m.challenges.n}` : '—'}</td><td>${s.identity?.pace ?? '—'}</td><td>${e.w_spread != null ? signed(e.w_spread) : '—'}</td><td>${s.staff?.length || '—'}</td></tr>`; };
   const older = COACH.records.filter(r => +r.season.slice(0,4) < 1996);
   return `<div class="col wide"><h2 class="col-h">Every season</h2><p class="since">the coloured numbers are percentiles among that season's coaches with ${IDX.meta.rules.min_season_games}+ games · click a season to see this page for that season</p>
     <div class="scroll"><table class="t"><thead><tr><th>season</th><th>team</th><th>record</th><th>playoffs</th><th>net</th><th>talent exp W/82</th><th>vs talent</th><th>win total</th><th>vs market</th><th>on script</th><th>depth</th><th>TO/g</th><th>ATO ppp</th><th>challenges</th><th>pace</th><th>ATS</th><th>staff</th></tr></thead><tbody>${S.slice().reverse().map(row).join('')}</tbody></table></div>

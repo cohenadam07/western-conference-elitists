@@ -7,8 +7,9 @@ name: Data Room health
 # final score, college lineups). The two newest seasons of the NBA and college basketball tables,
 # read from the Parquet copies in the "dataroom" release.
 #
-# Once a day, after the morning rebuilds. A hard failure fails the job (GitHub emails it, as the
-# freshness alarms do); a gap to watch is a warning on the run.
+# Once a day, after the morning rebuilds. A hard failure fails the job and turns its Control Room light red
+# (dataroom-health; one light for both jobs below); a gap to watch is a warning on the run. Until Dec 22 2026 it
+# checked in nowhere, and four red runs in a week (Dec 13, 16, 17, 18) showed only in GitHub's own email (B256).
 on:
   schedule:
     - cron: '23 14 * * *'     # 10:23am ET (9:23 in winter)
@@ -19,6 +20,7 @@ on:
         required: false
 
 permissions:
+  id-token: write   # Control Room check-ins prove they come from this repo (no secret needed)
   contents: read
 
 jobs:
@@ -33,7 +35,13 @@ jobs:
             public/dataroom/parquet.json.gz
             package.json
             package-lock.json
+            .github/scripts/control-room.sh
           sparse-checkout-cone-mode: false
+      - name: Control Room check-in (start)
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: bash .github/scripts/control-room.sh dataroom-health start
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -66,3 +74,28 @@ jobs:
         env:
           SQL_LIVE: '1'
         run: node --test tools/analysis/season_filter.mjs
+
+  # One light for the two jobs above: red if either failed. From main only (the Control Room refuses other branches).
+  check-in:
+    needs: [health, season-filter]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Control Room check-in
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case " $RESULTS " in
+            *" failure "*) STATE=failure ;;
+            " success success ") STATE=success ;;
+            *) STATE=cancelled ;;
+          esac
+          bash .github/scripts/control-room.sh dataroom-health "$STATE"

@@ -438,7 +438,7 @@ test('every fighter opens by the tool\'s link, and the page shows what the profi
     const belts = [...head.matchAll(/<span class="belt-lab">([^<]*)(?:<span class="defs"[^>]*>[^<]*<\/span>)?<small>([^<]*)<\/small><\/span><span class="belt-bar">.*?<\/span><span class="belt-len">([^<]*)<\/span>/g)].map((m) => [unesc(m[1]), unesc(m[2]), m[3]].join(' | '))
     const reigns = (s.title_reigns || []).map((b) => [
       `${b.division}${b.interim ? ' interim' : ''} champion`,
-      `${date(b.start)} – ${b.end ? date(b.end) : 'present'} · ${b.ended}${b.defenses ? ` · ${b.defenses} defense${b.defenses > 1 ? 's' : ''}` : ''}`,
+      `${date(b.start)} – ${b.end === 'unknown' ? 'end unknown' : b.end ? date(b.end) : 'present'} · ${b.ended}${b.defenses ? ` · ${b.defenses} defense${b.defenses > 1 ? 's' : ''}` : ''}`,
       b.length,
     ].join(' | '))
     assert.deepEqual(belts.sort(), reigns.sort(), `${f.name}: title reigns`)

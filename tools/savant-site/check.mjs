@@ -460,11 +460,16 @@ test('the rules that live inline in the pages are still there', () => {
   pin(sources.dynastyApiJs, 'configured: true, seeded: rows.length > 0, total, board: rows,', 'the board answer')
   pin(sources.dynastyApiJs, "['HINCRBY', 'dyn:seen', id, 1]", 'what "seen" counts')
 
-  // Why the tool leaves out the page's "24h" change: the snapshot it is measured against is
-  // written in one place only, when a player is first listed, and never rolled. If this
-  // fails, someone added the daily roll, and the change can be reported after all.
+  // The page's change column: the price it is measured against is written in one place only,
+  // when a player is first listed, and never rolled. If the next two fail, someone added a
+  // daily roll, and the page's wording has to change with it.
   assert.equal(sources.dynastyApiJs.split("'dyn:prev'").length - 1, 3, "api/dynasty.js touches 'dyn:prev' somewhere new")
   assert.equal((sources.dynastyApiJs.match(/\['HSET', 'dyn:prev'\]/g) || []).length, 1, 'dyn:prev is now written in more than one place')
+  // So the page has to call it what it is, everywhere it shows it (B250).
+  assert.doesNotMatch(pages.dynasty, /24h|24 hours|daily snapshot|once a day,|YET TODAY|right now —/i, 'Dynasty.jsx calls the change since listing a daily one')
+  pin(pages.dynasty, '<span className="dyn-label text-right">Since listing</span>', 'the change column')
+  pin(pages.dynasty, 'SINCE EACH PLAYER WAS LISTED', 'the movers heading')
+  for (const label of ['Top gainer', 'Top loser']) assert.equal(pages.dynasty.split(`<Stat label="${label} · since listing"`).length - 1, 2, `${label}: both places say since when`)
 
   // What the banner shows, and how it is gathered: the tool's list is this one minus uploads.
   pin(pages.home, 'const recent = pickRecent(WHATS_NEW.items).map((it) => ({ text: label(it), tag: stamp(it), fresh: it.fresh, to: it.to, href: it.href }))', 'how the banner picks its lines')
@@ -1465,6 +1470,22 @@ test('what\'s new is the banner\'s list, uploads aside, picked by the banner\'s 
   assert.throws(() => buildSiteApi({ ...sources, whatsNewJs: sources.whatsNewJs.replace('const FRESH = 3 * DAY', 'const FRESH = THREE_DAYS') }), /FRESH not found/)
   assert.throws(() => buildSiteApi({ ...sources, whatsNewJs: sources.whatsNewJs.replace('update: { days: 21, max: 4 }', 'update: { max: 4 }') }), /the rule for "update" not found/)
   console.log(`      ${moments} moments, ${lines} banner lines compared with the banner's own pickRecent, label and stamp`)
+})
+
+// ---- 5c. Comp Chain's daily streak (B255) ------------------------------------------------
+
+test('Comp Chain shows a streak only while it is alive (B255)', async () => {
+  const { dayBefore, dayKey, liveStreak } = await import('../../src/lib/dailyStreak.js')
+  const now = new Date(2026, 11, 22, 0, 5)                     // five past midnight, the reader's own time
+  assert.deepEqual([dayKey(now), dayBefore(now)], ['2026-12-22', '2026-12-21'])
+  assert.equal(liveStreak({ streak: 6, lastDaily: '2026-12-22' }, now), 6, 'won today')
+  assert.equal(liveStreak({ streak: 6, lastDaily: '2026-12-21' }, now), 6, 'won yesterday, today still to play')
+  assert.equal(liveStreak({ streak: 6, lastDaily: '2026-12-20' }, now), 0, 'missed a day')
+  assert.equal(liveStreak({ streak: 0, lastDaily: null }, now), 0, 'never played')
+  assert.equal(dayBefore(new Date(2027, 0, 1)), '2026-12-31')
+  const page = read('src/pages/CompChain.jsx')
+  assert.ok(page.includes('const streak = liveStreak(stats)'), 'Comp Chain no longer works out whether the streak is alive')
+  assert.equal(page.split('stats.streak').length - 1, 0, 'Comp Chain shows the saved streak without checking it is alive')
 })
 
 // ---- 5d. a fan's fantasy league ----------------------------------------------------------

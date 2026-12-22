@@ -492,6 +492,9 @@ def windows_gate(doc, season, out_dir, alarm, win=None):
                 print(f"  {win.summary()}")
             if win.used and not win.bundle:
                 print(f"::warning::tracking windows: {win.note}; a player whose last games aren't an NBA row has no value there")
+            for t in sorted(set(getattr(win, "uncounted", ()))):
+                alarm(f"tracking windows: the {t} table leaves games out of its games played, and the table that counts "
+                      "them all is not in the upload; his whole season's possessions were used (B258)")
             if win.off:
                 alarm(f"tracking windows: {len(win.off)} row(s) that don't cover the player's window, e.g. {'; '.join(win.off[:3])}")
         import ext_files as XFL
