@@ -4,6 +4,7 @@
 
 Names and numbers in the hand-made cases are made up; the cases that read public/bcs are the published seasons.
 """
+import datetime as dt
 import glob
 import json
 import os
@@ -16,6 +17,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "coaching"))
 
 import config as CF  # noqa: E402
+import context as CX  # noqa: E402
+import cts  # noqa: E402
 import modules as MD  # noqa: E402
 
 BCS = os.path.join(ROOT, "public", "bcs")
@@ -63,6 +66,41 @@ class B276LeftOnTheTable(unittest.TestCase):
         self.assertNotIn("Minutes per game", d["what"])
         self.assertIn("÷ Σ minutes", d["formula"])
         self.assertNotIn("÷ games", d["formula"])
+
+
+class B277SeasonInProgress(unittest.TestCase):
+    """The last ten games and the playoff field are not known in December."""
+
+    @staticmethod
+    def logs(games, playoffs=()):
+        d0 = dt.date(2025, 10, 21)
+        def pair(i, a, b, kind):
+            day = str(d0 + dt.timedelta(days=2 * i))
+            return [dict(gid=f"{kind}{i}{a}", date=day, team=t, opp=o, home=t == a, wl="W" if t == a else "L", pts=110 if t == a else 100, pm=10 if t == a else -10, type=kind) for t, o in ((a, b), (b, a))]
+        out = [r for i in range(games) for r in pair(i, "BOS", "NYK", "RS")]
+        return out + [r for j, (a, b) in enumerate(playoffs) for r in pair(games + j, a, b, "PO")]
+
+    def bos(self, *a):
+        rows = CX.build("2025-26", self.logs(*a), None, lambda r: "c", {}, {}, log=lambda *x: None)
+        return [r for r in rows if r["team"] == "BOS" and r["type"] == "RS"]
+
+    def test_december(self):
+        rs = self.bos(28)
+        self.assertEqual([r["phase"] for r in rs[:10]], ["first10"] * 10)
+        self.assertNotIn("last10", {r["phase"] for r in rs})
+        self.assertEqual({r["opp_playoff"] for r in rs}, {None})
+        self.assertEqual(cts.splits(rs)["opp_playoff"], {})
+
+    def test_the_last_ten_of_82_before_the_playoffs(self):
+        self.assertEqual([r["game_no"] for r in self.bos(82) if r["phase"] == "last10"], list(range(73, 83)))
+        self.assertEqual([r["game_no"] for r in self.bos(75) if r["phase"] == "last10"], [73, 74, 75])
+
+    def test_a_short_season_once_it_is_over(self):
+        field = [("BOS", "MIA"), ("CLE", "ORL"), ("MIL", "IND"), ("PHI", "ATL"), ("OKC", "LAL"), ("DEN", "MIN"), ("HOU", "GSW"), ("DAL", "PHX")]
+        rs = self.bos(66, field)
+        self.assertEqual([r["game_no"] for r in rs if r["phase"] == "last10"], list(range(57, 67)))
+        self.assertEqual({r["opp_playoff"] for r in rs}, {False})       # the Knicks are not in this made-up field
+        self.assertEqual({r["opp_playoff"] for r in self.bos(66, field[:4])}, {None})      # half the field: not known yet
 
 
 if __name__ == "__main__":

@@ -31,6 +31,7 @@ from collections import defaultdict
 import teams as TM
 
 PHASE_FIRST, PHASE_LAST = 10, 10
+SCHEDULE = 82          # a season in progress ends here
 REGULAR_MIN_GAMES_FOR_RANK = 5
 
 
@@ -181,12 +182,16 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
             regulars[team] = {pid: span[(team, pid)] for _, pid in top}
 
     # per-team running state
+    after_season = any(r["type"] != "RS" for r in rows)
     per_team_state = {}
     for team, grs in by_team.items():
         home_place = TM.home_arena(team, year)
         prev_place, prev_date, trip, prev_start = home_place, None, 0, None
         n_rs = 0
         rs_dates = [r["date"] for r in grs if r["type"] == "RS"]
+        # his last ten are known once the schedule is: 82 games while the regular season is on (B277: ten of the games
+        # played so far read "last ten" in December), what the team played once it is over
+        sched = len(rs_dates) if after_season else max(SCHEDULE, len(rs_dates))
         for r in grs:
             g = r["_g"]
             t = g["team"][team] if g else None
@@ -213,7 +218,7 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
             r["trip_game"] = trip
             if r["type"] == "RS":
                 n_rs += 1
-                phase = "first10" if n_rs <= PHASE_FIRST else "last10" if n_rs > len(rs_dates) - PHASE_LAST else ("pre_asb" if (not asb or r["date"] <= asb[0]) else "post_asb")
+                phase = "first10" if n_rs <= PHASE_FIRST else "last10" if n_rs > sched - PHASE_LAST else ("pre_asb" if (not asb or r["date"] <= asb[0]) else "post_asb")
                 r["phase"] = phase
                 r["game_no"] = n_rs
             else:
@@ -343,7 +348,8 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
                             avg_exp=round(sum(e * s for e, s in exps if e is not None) / (sum(s for e, s in exps if e is not None) or 1), 1) if secs else None)
     for r in rows:
         r["opp_net_final"] = final.get(r["opp"])
-        r["opp_playoff"] = r["opp"] in playoff_teams
+        # unknown until the field of 16 is on the floor (B277: every opponent read "lottery" in December)
+        r["opp_playoff"] = r["opp"] in playoff_teams if len(playoff_teams) >= 16 else None
         r.update(roster.get(r["team"], {}))
         r["opp_coach"] = who(dict(r, team=r["opp"], opp=r["team"], home=not r["home"]))
         r.pop("_g", None)
