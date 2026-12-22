@@ -9,7 +9,8 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      average at his position that season, pulled toward that average by the stat's own settling point.
   2. How good he will be, in points per 100 possessions against an average player at his position. A ridge regression for
      each of the next five seasons on the settled stats, how many threes and shots he takes, his BPM, Savant value and
-     on/off, age, draft slot (his first three seasons only), height, and how much he plays. It is taught on what his NEXT teams did with him: every
+     on/off, 3-year RAPM on offense and on defense (rapm.py: his effect with teammates and opponents held constant, which
+     on/off alone cannot separate), age, draft slot (his first three seasons only), height, and how much he plays. It is taught on what his NEXT teams did with him: every
      team's net rating, given who played, together with his own later on/off, BPM and Savant value.
   3. How much he will play: the same kind of regression on minutes, games, why he missed the games he missed (injuries.py),
      age, level, draft slot (first three seasons only), height and weight. A player who is out of the league plays zero,
@@ -50,6 +51,12 @@ SLOT = 3                          # seasons draft slot counts for, less each tim
 # days from a torn ACL, Achilles or knee tendon to the first game back: 368 in the middle of the 82 long recoveries on file, and
 # about the same at every age
 BACK_IN = 365
+RAPM_FIRST, RAPM_BACK = 2005, 3      # 3-year RAPM starts in 2005-06; how many seasons back his last one still counts
+# no RAPM on file: what men in their first three seasons with his BPM and on/off had (forecast_fit.py, rapm_none): start, per point of BPM, of on/off
+RAPM_NONE = {"rapm_o": (-0.262, 0.401, 0.237), "rapm_d": (0.022, 0.07, 0.195)}
+# what a player with his box score usually has, a start and so much per point of settled BPM (forecast_fit.py, rapm_none). His RAPM and
+# on/off beyond this are what the team gets from him that his own stats don't show
+BOX = {"rapm_o": (-0.137, 0.513), "rapm_d": (0.018, 0.131), "f_onoff": (0.403, 0.675)}
 OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons not played from Oct 21 to Apr 12
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
 FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
@@ -140,6 +147,22 @@ def torn(ids, years):
     return out
 
 
+def rapm(ids, years):
+    """His latest 3-year RAPM as of each season: offense and defense, points per 100. A season back at a time, two at most, when
+    there is none yet (a new season before its first fit, a season missed); nan when he has none (settled fills it in)."""
+    f = {}
+    for y in {int(q) - j for q in set(years) for j in range(RAPM_BACK)}:
+        path = os.path.join(ROOT, "public", "savant-ext", "s", season(y) + ".json")
+        if y >= RAPM_FIRST and os.path.exists(path):
+            x = load("public", "savant-ext", "s", season(y) + ".json")
+            at_ = [x["keys"].index(k) for k in ("orapm3", "drapm3") if k in x["keys"]]
+            if len(at_) == 2:
+                rows = {int(i): (p.get("season") or []) for i, p in x["players"].items()}
+                f[y] = {i: (r[at_[0]][0], r[at_[1]][0]) for i, r in rows.items() if len(r) > max(at_) and r[at_[0]] and r[at_[1]]}
+    got = [next((f[y - j][i] for j in range(RAPM_BACK) if i in f.get(y - j, ())), (np.nan, np.nan)) for i, y in zip(ids, years)]
+    return np.array(got, float).reshape(-1, 2)
+
+
 def settled(d, part=1.0, only=None):
     """One row per player and season he could be signed after: everything known about him then, settled.
     A player who missed the season (or two) still has a row. `part`: how much of the last season has been played.
@@ -185,6 +208,10 @@ def settled(d, part=1.0, only=None):
                 a = np.where(now & been, part * a + (1 - part) * older, a) if c != "here" else a
             b[f"{c}{j}"] = a
     b["torn"] = torn(b.id, b.y)
+    b[["rapm_o", "rapm_d"]] = rapm(b.id, b.y)
+    b["rapm_own"] = b.rapm_o.notna()
+    for k, (a, bpm, onoff) in RAPM_NONE.items():
+        b[k] = b[k].fillna(a + bpm * b.f_bp + onoff * b.f_onoff)
     return b
 
 
@@ -206,6 +233,7 @@ def level_inputs(b):
     x["young_usg"], x["young_bp"], x["old_bp"], x["old_stl"], x["old_fta"] = young * b.f_usg, young * b.f_bp, old * b.f_bp, old * b.f_stl, old * b.f_fta
     x["star"], x["superstar"] = np.maximum(b.f_bp - 2, 0), np.maximum(b.f_bp - 4, 0)
     x["height"] = b.ht - 79
+    x["rapm_o"], x["rapm_d"] = b.rapm_o, b.rapm_d
     for p in POSITIONS:
         x[p] = (b.pos == p).astype(float)
     return x
@@ -350,6 +378,7 @@ def main():
         same["health"] = ahead(healthy(b), model)
         same["height"] = ahead(b.assign(ht=b.groupby("pos").ht.transform("mean")), model)
         same["draft"] = ahead(b.assign(lp=np.log(30) - 3.2), model)
+        same["floor"] = ahead(b.assign(**{k: np.where(b.rapm_own, at_ + by * b.f_bp, b[k]) for k, (at_, by) in BOX.items()}), model)
         r = lambda v, n=4: [round(float(q), n) for q in v]  # noqa: E731
         why = load("pipeline", "basketball", "contract_value", "injuries.json")
         players = {}

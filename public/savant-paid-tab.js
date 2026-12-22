@@ -195,6 +195,7 @@
     var e = PIDX[id], me = e && (rowsOf(FORE.season).filter(function (x) { return String(x.id) === id; })[0] || e.ref), pick = p.pick, by = q.by, rows = [];
     var add = function (k, name, note, only) { var v = by[k] * C; if (Math.abs(v) >= 1e6 && (!only || v < 0)) rows.push([v, name, note]); };
     add('age', 'Age', Math.floor(p.age) + ' now, against the same player at 27');
+    add('floor', 'Beyond his box score', 'how his team does with him on the floor, teammates and opponents held equal (RAPM), against players with stats like his');
     add('health', 'Missed games', outs(p), true);
     add('height', 'Height', (me && me.m && me.m.height ? esc(show(byKey('height'), me.m.height.season.v, null)) : 'his') + ', against the average ' + esc(me && me.pos ? me.pos.toLowerCase() : 'player at his position'));
     add('draft', 'Draft slot', (pick ? 'No. ' + pick : 'undrafted') + ', against a No. 30 pick. It stops counting after his third season');
@@ -211,7 +212,8 @@
     return before(p) + (rows ? '<details class="pv-sub"><summary><span>How far back each stat looks</span></summary><p class="pv-pool">Each stat goes back as far as it needs to before it predicts the next season. Three-point shooting takes a whole career. How often he shoots rests mostly on this season and last. “Expected” also leans toward the average at his position until there is enough evidence.</p>'
       + '<table class="pv-look"><thead><tr><th scope="col">Stat</th><th scope="col">This season</th><th scope="col">Expected</th><th scope="col">Evidence from this season</th></tr></thead><tbody>' + rows + '</tbody></table></details>' : '')
       + '<details class="pv-sub"><summary><span>What a new deal is priced on</span></summary><ul class="pv-notes pv-priced">'
-      + ['<b>How good he will be.</b> His settled stats, how many threes, shots and free throws he takes, his results on the floor, and how much his coaches play him.',
+      + ['<b>How good he will be.</b> His settled stats, how many threes, shots and free throws he takes, and how much his coaches play him.',
+        '<b>What he does for his team.</b> RAPM on offense and on defense: how many points the team gains with him on the floor, whoever else is out there. It picks up screens, spacing, passing that leads to the assist, and defense that never shows in a box score.',
         '<b>Where he is headed.</b> Age, season by season. Draft slot counts for three seasons, less each time. After that, what he has done in the NBA already says everything his slot could.',
         '<b>His size.</b> Height, and every stat is read against players at his position.',
         '<b>How much he will play.</b> Minutes over three seasons, age, weight, and the chance he is out of the league by then.',

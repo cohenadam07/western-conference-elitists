@@ -201,6 +201,27 @@ def look(d, last):
     return out
 
 
+def rapm_none(b):
+    """What a player with no RAPM is taken to have: a line on his settled BPM and on/off, learned on players in their first
+    three seasons through 2007-08 (before the first season tested) and scored on rookies since. `box`: what every player with
+    1,500 possessions behind him has for his BPM alone, for the card's line on what his box score doesn't show."""
+    has = b[(b.y >= F.RAPM_FIRST) & (b.ly == b.y)].copy()
+    has[["rapm_o", "rapm_d"]] = F.rapm(has.id, has.y)
+    has = has[has.rapm_o.notna()]
+    x = np.c_[np.ones(len(has)), has.f_bp, has.f_onoff]
+    learn, test = ((has.y < TEST) & (has.exp <= 3)).values, ((has.y >= TEST) & (has.exp <= 1) & (has.ev_rt >= 500)).values
+    out = {}
+    for k in F.RAPM_NONE:
+        v = has[k].values
+        c = np.linalg.lstsq(x[learn], v[learn], rcond=None)[0]
+        out[k] = {"best": [round(float(q), 3) for q in c], "used": list(F.RAPM_NONE[k]), "rookies": int(test.sum()), "miss": {"zero": round(rms(v[test]), 3), "used": round(rms(v[test] - x[test] @ F.RAPM_NONE[k]), 3)}}
+    seen = has[has.ev_rt >= 1500]
+    for k in F.BOX:
+        c = np.polyfit(seen.f_bp, seen[k], 1)[::-1]
+        out.setdefault("box", {})[k] = {"best": [round(float(q), 3) for q in c], "used": list(F.BOX[k]), "seasons": len(seen)}
+    return out
+
+
 def deals(b, w):
     """Every negotiated deal that was not a maximum: his first salary, and the average, against the forecast made before it."""
     ids = {}
@@ -408,6 +429,7 @@ def main(folder):
     model["tested"] = {"teams": tests["team"][1], "bpm": tests["team"]["bpm_alone"], "savant": tests["team"]["savant_value_alone"], "minutes": [tests["minutes"][1]["miss"], tests["minutes"][1]["same_as_last_year"]],
                        "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last)}
     tests["look"] = look(d, last)
+    tests["rapm_none"] = rapm_none(b)
     tests["after_injury"] = after_injury(b, o, ms)
     model["recovery"] = recovery(b, d, last)
     tests["slot_or_record"] = slot_or_record(b, o)

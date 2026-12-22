@@ -29,7 +29,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-value.js'
 import '../../public/savant-paid.js'
-import { LOOK, ahead, history, price, stands, unhurt } from './deal.mjs'
+import { LOOK, ahead, boxOnly, history, price, stands, unhurt } from './deal.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PUB = path.join(ROOT, 'public')
@@ -425,7 +425,14 @@ const FORE = json('contract-value', 'forecast.json'), LEARNED = JSON.parse(text(
 const TESTS = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'forecast_tests.json')), PICKS = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'draft.json')).picks
 const NOWY = +NOW.slice(0, 4), MISSED = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'injuries.json'))
 let PAST
-const cards = () => (PAST ||= history({ players: (s) => (NOWFILE.data[s] || OLD.data[s]).players, values: (rows) => SV.season(rows, VALUE, posOf), posOf, last: NOWY, live: NOWY, missed: MISSED }))
+// his 3-year RAPM as each season's file has it: [offense, defense]
+const RAPM = {}
+const rapmOf = (id, y) => {
+  if (!(y in RAPM)) { const f = path.join(PUB, 'savant-ext', 's', `${y}-${String((y + 1) % 100).padStart(2, '0')}.json`), x = y >= 2005 && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; RAPM[y] = x && { o: x.keys.indexOf('orapm3'), d: x.keys.indexOf('drapm3'), p: x.players } }
+  const x = RAPM[y], r = x && x.o >= 0 && x.d >= 0 && x.p[id]?.season
+  return r && r[x.o] && r[x.d] ? [r[x.o][0], r[x.d][0]] : null
+}
+const cards = () => (PAST ||= history({ players: (s) => (NOWFILE.data[s] || OLD.data[s]).players, values: (rows) => SV.season(rows, VALUE, posOf), posOf, last: NOWY, live: NOWY, missed: MISSED, rapm: rapmOf }))
 const teamGames = () => { const a = [...cards().by.values()].map((m) => m.get(NOWY)?.games).filter(Boolean).sort((x, y) => x - y), h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 }
 const now = (id, change = {}) => { const b = stands(cards(), id, NOWY, Math.min(teamGames() / 82, 1), PICKS[id]); return b && { ...b, ...change } }
 const worths = (b) => ahead(b, LEARNED).map((q) => Math.max(price(q, LEARNED.price), MODEL.floor))
@@ -443,7 +450,7 @@ test('new deal gate: every forecast, worked out again', (t) => {
     const q = ahead(b, LEARNED), w = worths(b)
     w.forEach((x, i) => { if (Math.abs(x - p.w[i]) > tol[0] || Math.abs(q[i].level - p.l[i]) > tol[1] || Math.abs(48 * q[i].minutes - p.m[i]) > tol[2]) bad.push(`${id} season ${i + 1}: ${x} ${q[i].level} ${48 * q[i].minutes} against ${p.w[i]} ${p.l[i]} ${p.m[i]}`) })
     if (!TOGETHER) continue
-    const f = (c) => worths({ ...b, ...c }), was = { age: f({ age: 27, exp: b.exp - (b.age - 27) }), draft: f({ lp: Math.log(30) - 3.2 }), health: worths(unhurt(b)) }
+    const f = (c) => worths({ ...b, ...c }), was = { age: f({ age: 27, exp: b.exp - (b.age - 27) }), draft: f({ lp: Math.log(30) - 3.2 }), health: worths(unhurt(b)), floor: worths(boxOnly(b)) }
     for (const k in was) was[k].forEach((x, i) => { if (Math.abs(w[i] - x - p.if[k][i]) > tol[0]) bad.push(`${id} ${k}: ${w[i] - x} against ${p.if[k][i]}`) })
     FORE.stats.forEach((k, i) => {
       const x = b.s[k], a = p.s[i]
@@ -479,7 +486,7 @@ test('a new deal: draft slot fades out, and why he missed games moves his minute
   // after one season the slot counts in full, after two two thirds, after four nothing
   const flat = { level: { at: 0, by: { pick: 1 } }, minutes: { at: 0.5, by: {} }, most: 0.8 }, one = (exp, lp = 1.5) => {
     const s = Object.fromEntries(Object.keys(LOOK).map((k) => [k, { off: 0, mean: k === 'mpg' ? 24 : 0, evidence: 0, now: 0 }]))
-    return { s, lp, exp, age: 24, ht: 79, wt: 215, pos: 'Guard', lately: [0, 1, 2].map(() => ({ in: 1, gs: 0.9, ms: 0.45, mp: 24, heals: 0, lasts: 0, nags: 0, sat: 0 })) }
+    return { s, lp, exp, rapm: [0, 0], age: 24, ht: 79, wt: 215, pos: 'Guard', lately: [0, 1, 2].map(() => ({ in: 1, gs: 0.9, ms: 0.45, mp: 24, heals: 0, lasts: 0, nags: 0, sat: 0 })) }
   }
   assert.deepEqual([1, 2, 3, 4, 9].map((e) => +ahead(one(e), { ahead: [flat] })[0].level.toFixed(6)), [1.5, 1, 0.5, 0, 0])
   // a quarter of last season missed with a sore knee, by a man who plays half of every game: .25 x .5 x -.4 = -.05 of the minutes
@@ -592,6 +599,36 @@ test('a new deal, one stat and one price worked by hand', () => {
   // half of every game at 2 points per 100 above average: .5 x (.2162 + .0008336 x 81.8688 x 2) = 17.6% of the cap
   assert.ok(Math.abs(price({ minutes: 0.5, level: 2 }, { a: 0.2162, point: 0.0008336 }) - 0.17635) < 1e-4)
 })
+test('a new deal: the latest RAPM on file, and what a player without one is taken to have', () => {
+  // BPM 4 over the average on 443 possessions, half of it settled: +2. No on/off
+  const card = (y) => [y, { pos: 'Guard', p: { age: 25, exp: 3 }, of: () => null, games: 82, min: 0, gp: 0, stat: { bp: [4, 443] } }]
+  const by = new Map([[1, new Map([card(2026)])]]), on = (file) => stands({ by, tall: {}, mean: () => 0, rapm: (id, y) => file[y] || null }, 1, 2026, 1, 30)
+  assert.deepEqual(on({ 2026: [1, 2], 2025: [3, 4] }).rapm, [1, 2])
+  assert.deepEqual(on({ 2025: [3, 4] }).rapm, [3, 4], 'before the season\'s first fit, or on a night it is held back, last season\'s')
+  assert.deepEqual(on({ 2023: [3, 4] }).own, false, 'three seasons old is too old')
+  const none = on({}), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`)
+  near(none.rapm[0], -0.262 + 0.401 * 2); near(none.rapm[1], 0.022 + 0.07 * 2)
+  // +3 on offense where his BPM usually comes with .889, at .5 a point of level: 1.0555 points of it is not in his box score
+  const line = { ahead: [{ level: { at: 0, by: { rapm_o: 0.5 } }, minutes: { at: 0.5, by: {} }, most: 0.8 }] }, him = on({ 2026: [3, 0] })
+  near(ahead(him, line)[0].level - ahead(boxOnly(him), line)[0].level, 0.5 * (3 - (-0.137 + 0.513 * 2)))
+  assert.equal(boxOnly(none), none)
+})
+test('a new deal: with no RAPM in the season\'s file the nightly job still prices everybody', () => {
+  const out = spawnSync('python3', ['-c', `import sys, json
+sys.path.insert(0, 'pipeline/basketball/contract_value')
+import forecast as F
+real = F.load
+def load(*p):
+    x = real(*p)
+    if p[-1] == '${NOW}.json' and 'savant-ext' in p:
+        k = [i for i, q in enumerate(x['keys']) if q in ('orapm3', 'drapm3')]
+        x['keys'] = [q if i not in k else 'held' for i, q in enumerate(x['keys'])]
+    return x
+F.load = load
+print(json.dumps(F.rapm([1641705, 5], [${NOWY}, ${NOWY}]).tolist()).replace('NaN', 'null'))`], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(out.status, 0, out.stderr)
+  assert.deepEqual(JSON.parse(out.stdout), [rapmOf('1641705', NOWY - 1), [null, null]])
+})
 test('a new deal: the length chosen, the range around it, and what moves it', () => {
   const F = { players: { 1: { w: [0.3, 0.2, 0.1, 0.1, 0.1], if: { age: [-0.03, -0.06, -0.09, 0, 0] } } }, range: { 1: [[0.01, 0, 0.02], [0.2, 0.1, 0.25]], 2: [[0.2, 0.1, 0.3], [0.3, 0.2, 0.4]], 3: [[0.1, 0.02, 0.2], [0.3, 0.12, 0.4]] } }
   const q = SP.newDeal(F, 1, 3), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} ${b}`)
@@ -624,6 +661,9 @@ test('a new deal: the learned numbers are the ones that were tested, and the pri
     assert.deepEqual(TESTS.look[k].used, LOOK[k].slice(2), k)
     assert.match(py, new RegExp(`"${k}": \\([^)]*, 0?\\.?${String(LOOK[k][2]).replace(/^0\./, '')}0?, ${LOOK[k][3]}\\)`), k)
   }
+  const N = TESTS.rapm_none
+  for (const q of [N.rapm_o, N.rapm_d, ...Object.values(N.box)]) assert.deepEqual(q.used, q.best)
+  for (const q of [N.rapm_o, N.rapm_d]) assert.ok(q.miss.used < q.miss.zero && q.rookies > 500)
 })
 test('a new deal: every first-year player drafted has his slot on file', () => {
   const rookies = NOWFILE.data[NOW].players.filter((p) => !OLD.seasons.some((s) => OLD.data[s].players.some((q) => q.id === p.id)))

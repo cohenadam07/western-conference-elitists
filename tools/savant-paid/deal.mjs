@@ -11,13 +11,15 @@ export const LOOK = {
   mpg: [(c) => (c.gp ? c.min / c.gp : null), 'gp', 0.2, 11], rt: [(c) => c.rate, 'poss', 0.45, 1108],
   bp: [(c) => (c.of('bpm') == null ? null : Math.min(18, Math.max(-15, c.of('bpm')))), 'poss', 0.35, 443],
 }
+// no RAPM on file: what young players with his BPM and on/off had, offense then defense
+const NO_RAPM = [[-0.262, 0.401, 0.237], [0.022, 0.07, 0.195]]
 const GAMES = { 1998: 50, 2011: 66, 2019: 72, 2020: 72 }
 const label = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`
 const WHY = ['heals', 'lasts', 'nags', 'sat']
 const above = (v, t) => Math.max(v - t, 0)
 
 /* Every card since 1996-97 by player and year. `players(season)` gives a season's rows, `values(rows)` its Savant values. */
-export function history({ players, values, posOf, last, live, missed }) {
+export function history({ players, values, posOf, last, live, missed, rapm }) {
   const by = new Map(), tall = {}, means = {}
   for (let y = 1996; y <= last; y++) {
     const rows = players(label(y)), value = values(rows)
@@ -49,7 +51,7 @@ export function history({ players, values, posOf, last, live, missed }) {
   // share of the season after `y` still to miss with a torn ACL, Achilles or knee tendon: it takes a year from the day
   const DAY = 864e5, start = (q) => Date.UTC(q, ...(q === 2011 ? [11, 25] : q === 2020 ? [11, 22] : [9, 21])), end = (q) => Date.UTC(q + 1, ...(q === 2020 ? [4, 16] : [3, 12]))
   const torn = (id, y) => { const day = missed?.torn?.[y]?.[id]; return day ? Math.min(Math.max((Date.parse(day) + 365 * DAY - start(y + 1)) / (end(y + 1) - start(y + 1)), 0), 1) : 0 }
-  return { by, tall, lost, torn, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
+  return { by, tall, lost, torn, rapm, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
 }
 
 /* One player as he stands after year `y`, `part` of which has been played. null when he has not played in three years. */
@@ -70,8 +72,11 @@ export function stands(H, id, y, part, pick) {
   }
   const raw = [0, 1, 2, 3].map((j) => { const q = mine.get(y - j); return q ? { ms: q.min / (48 * q.games), gs: q.gp / q.games, mp: q.min / Math.max(q.gp, 1), in: 1, ...H.lost?.(id, y - j) } : { ms: 0, gs: 0, mp: 0, in: 0, ...H.lost?.(id, y - j) } })
   const lately = [0, 1, 2].map((j) => { const a = raw[j], b = raw[j + 1]; return part < 1 && b.in ? { in: a.in, ...Object.fromEntries(['ms', 'gs', 'mp', ...WHY].map((k) => [k, part * (a[k] || 0) + (1 - part) * (b[k] || 0)])) } : a })
-  return { id, s, lately, torn: H.torn?.(id, y) || 0, played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
+  return { id, s, lately, torn: H.torn?.(id, y) || 0, own: [y, y - 1, y - 2].some((q) => H.rapm?.(id, q)), rapm: [y, y - 1, y - 2].map((q) => H.rapm?.(id, q)).find(Boolean) || NO_RAPM.map(([at, bpm, onoff]) => at + bpm * s.bp.off + onoff * s.onoff.off), played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
 }
+
+/* The same man with the RAPM and on/off his BPM usually comes with. No change when he has no RAPM of his own. */
+export const boxOnly = (b) => (b.own ? { ...b, rapm: [-0.137 + 0.513 * b.s.bp.off, 0.018 + 0.131 * b.s.bp.off], s: { ...b.s, onoff: { ...b.s.onoff, off: 0.403 + 0.675 * b.s.bp.off } } } : b)
 
 /* The same man had he not missed a game. */
 export const unhurt = (b) => ({ ...b, torn: 0, lately: b.lately.map((n) => { const g = n.in ? Math.max(n.gs, 0.9) : n.gs; return { ...n, heals: 0, lasts: 0, nags: 0, sat: 0, gs: g, ms: n.gs > 0 ? (n.ms * g) / Math.max(n.gs, 0.01) : n.ms } }) })
@@ -85,7 +90,7 @@ export function ahead(b, model) {
     eff: 2 * (off('tsa') + s.tsa.mean) * off('ts'), sh3: off('sh3') * Math.max(off('a3') + s.a3.mean, 0), ft: off('ft') * Math.max(off('fta') + s.fta.mean, 0),
     age: a - 27, young, old, older, pick: slot, exp: b.exp, mpg: off('mpg'), sample: know,
     young_usg: young * off('usg'), young_bp: young * off('bp'), old_bp: old * off('bp'), old_stl: old * off('stl'), old_fta: old * off('fta'),
-    star: above(off('bp'), 2), superstar: above(off('bp'), 4), height: b.ht - 79, Wing: +(b.pos === 'Wing'), Forward: +(b.pos === 'Forward'), Center: +(b.pos === 'Center'),
+    rapm_o: b.rapm[0], rapm_d: b.rapm[1], star: above(off('bp'), 2), superstar: above(off('bp'), 4), height: b.ht - 79, Wing: +(b.pos === 'Wing'), Forward: +(b.pos === 'Forward'), Center: +(b.pos === 'Center'),
   }
   const line = (m, v) => Object.entries(m.by).reduce((t, [k, w]) => { if (!(k in v)) throw new Error(`no input ${k}`); return t + w * v[k] }, m.at)
   const lostTo = (seasons, k) => seasons.reduce((t, n, j) => t + (n[k] || 0) / 2 ** j, 0) * play

@@ -54,6 +54,8 @@
     per: ['rate', 'score'], gmsc: ['pg', 'Game Score points', 'a point'], ws48: ['r48', 'win shares', 'a win share'],
     bpm: ['p100', 'points above average, by BPM', 'a point'], obpm: ['p100', 'points above average on offense, by BPM', 'a point'], dbpm: ['p100', 'points above average on defense, by BPM', 'a point'],
     vorp: ['sum', 'VORP', 'for one'], onoff: ['p100', 'points better with him on than off', 'a point'], onoffadj: ['p100', 'points better with him on than off, luck taken out', 'a point'],
+    rapm1: ['p100', 'points added, by RAPM', 'a point'], orapm1: ['p100', 'points added on offense, by RAPM', 'a point'], drapm1: ['p100', 'points added on defense, by RAPM', 'a point'],
+    rapm3: ['rate', 'years'], orapm3: ['rate', 'years'], drapm3: ['rate', 'years'],
     // ---- playing time, share of team, consistency
     startp: ['pct', 'starts', 'a start'], stint: ['rate', 'average'], closep: ['pct', 'close games he finished', 'a game'], q4sh: ['pmin', 'fourth-quarter minutes', 'a minute'],
     tmpts: ['same', 'pts'], tmast: ['same', 'ast75'], tmreb: ['same', 'reb75'], tmblk: ['same', 'blk'],
@@ -107,10 +109,10 @@
     levsh: ['pg', 'leverage points from shooting', null], levcr: ['pg', 'leverage points from creation', null], levrb: ['pg', 'leverage points from rebounds', null], levto: ['pg', 'leverage points from turnovers', null]
   };
   var WHY = {
-    body: 'A body measure', score: 'A score, not a count', average: 'An average', share: 'A share of the chances on the floor', spread: 'A spread from game to game', level: 'The level of one kind of game, not a count', test: 'A workout test'
+    body: 'A body measure', score: 'A score, not a count', average: 'An average', share: 'A share of the chances on the floor', spread: 'A spread from game to game', level: 'The level of one kind of game, not a count', test: 'A workout test', years: 'Three seasons in one number, not a count for this one'
   };
   // the counts that can fall below zero: under average is a loss, not a purchase
-  var SIGNED = {ts: 1, efg: 1, shotmk: 1, asttov: 1, rim: 1, oppfg: 1, bpm: 1, obpm: 1, dbpm: 1, vorp: 1, ws48: 1, onoff: 1, onoffadj: 1, nfgx: 1, n3px: 1, onoffo: 1, onoffd: 1, dfgall: 1, dfg3: 1, dfg2: 1, dfg10: 1, dfg15: 1, mhunt: 1, wpa: 1, gmsc: 1, lev: 1, levo: 1, levd: 1, levob: 1, levsh: 1, levcr: 1, levrb: 1, levto: 1};
+  var SIGNED = {ts: 1, efg: 1, shotmk: 1, asttov: 1, rim: 1, oppfg: 1, bpm: 1, obpm: 1, dbpm: 1, vorp: 1, ws48: 1, onoff: 1, onoffadj: 1, rapm1: 1, orapm1: 1, drapm1: 1, nfgx: 1, n3px: 1, onoffo: 1, onoffd: 1, dfgall: 1, dfg3: 1, dfg2: 1, dfg10: 1, dfg15: 1, mhunt: 1, wpa: 1, gmsc: 1, lev: 1, levo: 1, levd: 1, levob: 1, levsh: 1, levcr: 1, levrb: 1, levto: 1};
   /* A percentage of nothing has no value on the card (no threes taken, no three-point %), but the count is known: none.
      Each stat below names the one that proves the same feed tracked him; without it the stat stays "not tracked". */
   var NONE_IF = {tp3: 'tp3a', tp3a: 'tp3a', p3pt: 'pts', ft: 'fta', fta: 'fta', tp2: 'pts', uast3: 'uast', rimfg: 'rimfreq', pntfg: 'rimfreq', midfg: 'rimfreq', c3rate: 'rimfreq', ast_rim: 'rimfreq', livetov: 'tov75', c3pct: 'rimfreq', ab3pct: 'rimfreq',
