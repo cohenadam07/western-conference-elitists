@@ -139,7 +139,7 @@ Savant's archive, which needs every season's play-by-play.
   scrambles lack the dropback flag, and `dropback()` puts it back.
 - **`patch_b264.py`**, **`check_b264.py`** — one-off, December 2026. nflverse has revised its
   expected points since the archive was built, so a full rebuild moves thousands of numbers
-  nobody looked at. The patch put fourteen fixes into the finished seasons field by field, and the
+  nobody looked at. The patch put the fixes into the finished seasons field by field, and the
   check works the results out again from the raw plays. Neither is part of a refresh.
 - **`pfr_week.py`** — the fix for that wait. PFR's season file only gains a season once it
   is over, but nflverse also posts the same charting week by week (`advstats_week_*`,

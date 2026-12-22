@@ -966,6 +966,25 @@
    ]
   },
   {
+   "id": "NFL Savant career third-down, red-zone and extra-point rates (td3conv, rztd, rztdcar, patpct; samples td3, rzdb, rzcar, pata)",
+   "definition": "A season's rate is successes over tries of that kind. A career adds the seasons up weighed by those tries: third- and fourth-down dropbacks, red-zone dropbacks, red-zone carries, extra points. It used to weigh them by all dropbacks, all carries or games.",
+   "covers": "Quarterbacks, running backs and kickers with two seasons or more, 1999 on, regular season; who is ranked is unchanged",
+   "inputs": "nflverse play-by-play for the first three, stats_player for extra points",
+   "second_calc": "check_b264.py counts every try in the plays: 8,113 of 8,113 season counts 1999-2025 agree, and 1,376 careers counted in one go are within one play, but for five Jacksonville men of 2001 and 2002",
+   "totals": "Every rate on file has its count, and the two make a whole number of plays but for the 37 where the source has since changed one (tests_b264.py)",
+   "cases": "tests_b264.py PartsOfASample and more.mjs: 1 for 1 and 9 for 19 is 50%, on the pipeline's windows and on the page's career",
+   "outside": "None read",
+   "gate": "pipeline/football/tests_b264.py, in check:bug-squash: a pull request that breaks it does not merge",
+   "checks": [
+    "pipeline/football/tests_b264.py",
+    "pipeline/football/check_b264.py",
+    "tools/savant-football/more.mjs"
+   ],
+   "bugs": [
+    "B268"
+   ]
+  },
+  {
    "id": "NFL Savant FTN charting (catchable, drops, contested, motion, play-action and the rest; splits; game lines)",
    "definition": "FTN rates over the plays of charted games. A game is charted when at least one throw in it is: a game with no charted throw is left out of every rate and reads as blank, never as zeros.",
    "covers": "2022 on, regular season. Left out: 2024 Week 7 BAL at TB (a look on 37 plays, no throw), and any game of the season in progress until FTN charts it",

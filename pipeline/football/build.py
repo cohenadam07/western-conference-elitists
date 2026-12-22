@@ -1061,6 +1061,7 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
                 d['td3'] = qb['td3']
             if qb.get('rz_db'):
                 m['rztd'] = qb['rz_td'] / qb['rz_db'] * 100.0
+                d['rzdb'] = qb['rz_db']           # this and the two below: what a career weighs the rate by (B268)
         q = qbr.get((bio_id(r), y))
         if q is not None:
             m['qbr'] = q
@@ -1155,6 +1156,7 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
             m['ex20'] = rush['ex20'] / n * 100.0
             if rush.get('rz_car'):
                 m['rztdcar'] = rush['rz_td'] / rush['rz_car'] * 100.0
+                d['rzcar'] = rush['rz_car']
         if y >= TIER_SINCE[5]:
             v = num(ng.get('rus_rush_yards_over_expected_per_att'))
             if v is not None:
@@ -1358,6 +1360,7 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
         pat_a = num(r.get('pat_att'), 0) or 0
         if pat_a:
             m['patpct'] = (num(r.get('pat_made'), 0) or 0) / pat_a * 100.0
+            d['pata'] = pat_a
         made50 = miss50 = 0
         over = under = 0.0
         for lst, is_made in ((r.get('fg_made_list'), True), (r.get('fg_missed_list'), False)):

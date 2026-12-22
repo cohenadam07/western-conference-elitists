@@ -87,6 +87,10 @@ RARE = {'offsideg', 'rtpg', 'stripsk', 'sk3rd', 'covpen', 'covpenyds', 'penstall
         'skshr', 'rtkdepth', 'tkyac', 'maxair', 'fgwpa', 'krg', 'prg'}
 SEASON_ONLY |= RARE
 
+# What a career weighs a rate by where that is not its own sample (`wden` in metrics.py). A window of games needs them
+# too; a game's line does not.
+CAREER_WEIGHTS = {'rzdb', 'rzcar', 'pata'}
+
 # How a window of games is put back together. These mirror CAREER_SUM / CAREER_MAX in the
 # page, which does the same job for a career built out of seasons.
 FORM_SUM = {'epatot', 'wpa', 'tdoe', 'fgwpa'}
@@ -461,7 +465,8 @@ class Inputs(object):
         if not a.add(w):
             return None
         m, d = a.row()
-        return {k: v for k, v in m.items() if k not in SEASON_ONLY and B.MBY[k]['grp'] != 'ath'}, d
+        return {k: v for k, v in m.items() if k not in SEASON_ONLY and B.MBY[k]['grp'] != 'ath'}, \
+            {k: v for k, v in d.items() if k not in CAREER_WEIGHTS}
 
     def span(self, gid, weeks):
         """Those games as one row: (m, d), or None."""

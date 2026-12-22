@@ -186,6 +186,51 @@ class LongKicks(unittest.TestCase):
         self.assertIn('fga50', M.DENOMS)
 
 
+class PartsOfASample(unittest.TestCase):
+    """B268, second half: rates made of third downs, the red zone and extra points, weighed by all his plays or games."""
+    KEYS = {'td3conv': ('td3', 'db', 80), 'rztd': ('rzdb', 'db', 60), 'rztdcar': ('rzcar', 'car', 30), 'patpct': ('pata', 'g', 10)}
+
+    def test_each_names_its_own_tries(self):
+        import metrics as M
+        import weekly as W
+        for k, (wden, den, thr) in self.KEYS.items():
+            row = next(m for m in M.METRICS if m['key'] == k)
+            self.assertEqual((row['wden'], row['den'], row['thr']), (wden, den, thr))       # who is ranked is as before
+            self.assertIn(wden, M.DENOMS)
+            self.assertNotIn(wden, M.DENOM_CORE)
+        # two made-up spans: 1 for 1, then 9 for 19, with the bigger number of all plays on the first
+        for k, (wden, den, _) in self.KEYS.items():
+            m, d = W.join([({k: 100.0}, {den: 90, wden: 1}), ({k: 900 / 19}, {den: 10, wden: 19})])
+            self.assertAlmostEqual(m[k], 50.0, msg=k)
+            self.assertEqual(d[den], 100)
+
+    def test_a_card_carries_them(self):
+        from collections import defaultdict
+        m, d = card('QB', qb=defaultdict(float, db=300, att=280, td3=80, td3_conv=30, rz_db=40, rz_td=10), attempts=280)
+        self.assertEqual((d['td3'], d['rzdb'], round(m['td3conv'], 2), round(m['rztd'], 2)), (80, 40, 37.5, 25.0))
+        m, d = card('RB', rush=defaultdict(float, car=100, rz_car=20, rz_td=5), carries=100)
+        self.assertEqual((d['rzcar'], round(m['rztdcar'], 2)), (20, 25.0))
+        m, d = card('K', fg_att=10, fg_made=8, pat_att=30, pat_made=27)
+        self.assertEqual((d['pata'], round(m['patpct'], 2)), (30, 90.0))
+
+    def test_on_file(self):
+        """Every season's rate has its count, and the two make a whole number of plays wherever the source has not since
+        changed one (check_b264.py counts the plays themselves)."""
+        with open(os.path.join(PUBLIC, 'football-savant-data.json')) as f:
+            data = json.load(f)['data']
+        seen = apart = 0
+        for y in range(1999, 2026):
+            for p in data[str(y)]['players']:
+                for k, (wden, _, _) in self.KEYS.items():
+                    self.assertEqual(k in p['m'], wden in p['d'] and (wden != 'td3' or k in p['m']), (y, p['name'], k))
+                    if k in p['m']:
+                        made = p['m'][k] * p['d'][wden] / 100
+                        seen += 1
+                        apart += abs(made - round(made)) > 0.001
+        self.assertGreater(seen, 8000)
+        self.assertLess(apart, 45)
+
+
 class CatchesWithoutTargets(unittest.TestCase):
     """B270: 2006 to 2008 have yards after the catch and no target counts."""
 

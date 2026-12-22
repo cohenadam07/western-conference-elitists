@@ -7,7 +7,7 @@ and leaves every other value in the published files exactly as it is. It is not 
     python3 patch_b264.py <step> <published public/> <old build> <new build> <out>
 
 step      archive, coaching, weekly, older, pace, charting, dataroom (in that order: older, charting and dataroom go
-          on from what the steps before them wrote to <out>)
+          on from what the steps before them wrote to <out>); then weights, on the patched public/
 old, new  folders built from the same raw files by the code before the fixes and by the code with them:
           football-savant-data.json, coaching-savant-data.json, weekly/ and pace/ (NFL_RAW: the raw files)
           For charting (B349) they are two builds of 2024, without the rule in ftn_charted.py and with it, each with
@@ -722,7 +722,52 @@ def dataroom(pub, live, new, out):
             write_table(os.path.join(out, 'dataroom', 'nfl', 'games', '%d.json.gz' % y), 'nfl', 'games', y, C, R, j['through'])
 
 
-STEPS = dict(archive=archive, coaching=coaching, weekly=weekly, older=older, pace=pace, charting=charting, dataroom=dataroom)
+# ---------------------------------------------------------------- what a career weighs four rates by
+def weights(pub, old, new, out):
+    """B268, second half: third downs, red-zone dropbacks and carries, and extra points. No season's rate moves; each
+    gets its count beside it. `new` is the folder of season tallies (NFL_AGG) made from the published plays by the fixed
+    code; `old` is not used."""
+    import metrics as M
+    S, _ = same_format(os.path.join(pub, 'football-savant-data.json'))
+    rates = {'td3conv': ('qb', 'td3_conv', 'td3', 'td3'), 'rztd': ('qb', 'rz_td', 'rz_db', 'rzdb'),
+             'rztdcar': ('rush', 'rz_td', 'rz_car', 'rzcar'), 'patpct': ('kick', 'pat_made', 'pat_att', 'pata')}
+    for s in S['seasons']:
+        if int(s) > LAST:
+            continue
+        plays, tally = read(os.path.join(new, 'pbp_%s.json' % s)), collections.defaultdict(collections.Counter)
+        for sec, keys in (('qb', ('td3', 'td3_conv', 'rz_db', 'rz_td')), ('rush', ('rz_car', 'rz_td'))):
+            for r in plays[sec]:
+                for k in keys:
+                    tally[sec, r['pid']][k] += r.get(k) or 0
+        for r in csv.DictReader(open(os.path.join(RAW, 'reg_%s.csv' % s))):
+            tally['kick', r['player_id']].update(pat_made=num(r.get('pat_made')), pat_att=num(r.get('pat_att')))
+        for p in S['data'][s]['players']:
+            for key, (sec, made, tries, d) in rates.items():
+                if key not in p['m']:
+                    continue
+                t = tally[sec, p['id']]
+                assert t[tries], (s, p['name'], key, 'has a rate and no tries')
+                if abs(100 * t[made] / t[tries] - p['m'][key]) > 0.001:      # the source has since changed a play or two
+                    # Jacksonville 2001 and 2002: it had given many of the club's touchdowns to the other side. The tries stand.
+                    assert abs(100 * t[made] / t[tries] - p['m'][key]) < 5 or t[tries] < 25 or p['team'] == 'JAX' and s in ('2001', '2002'), \
+                        (s, p['name'], p['team'], key, p['m'][key], t[made], t[tries])
+                    print('  the count is today\'s, the rate is the published one:', s, p['name'], key, p['m'][key], t[made], t[tries])
+                if d in p['d']:
+                    assert abs(p['d'][d] - t[tries]) <= 1, (s, p['name'], d)
+                    continue
+                p['d'][d] = t[tries]
+                MOVED[d + ' added'][s] += 1
+    now = {m['key']: m for m in M.METRICS}
+    for m in S['cfg']['metrics']:
+        if m['key'] in rates:
+            assert {k: v for k, v in now[m['key']].items() if k != 'wden'} == {k: v for k, v in m.items() if k != 'wden'}, m['key']
+            m['wden'] = now[m['key']]['wden']
+    assert all(M.DENOMS[k] == v for k, v in S['cfg']['denoms'].items())
+    S['cfg']['denoms'] = dict(M.DENOMS)
+    write(os.path.join(out, 'football-savant-data.json'), dumps(S))
+
+
+STEPS = dict(archive=archive, coaching=coaching, weekly=weekly, older=older, pace=pace, charting=charting, dataroom=dataroom, weights=weights)
 
 if __name__ == '__main__':
     STEPS[sys.argv[1]](*sys.argv[2:6])
