@@ -88,5 +88,49 @@ class WhoSignedHim(unittest.TestCase):
         self.assertEqual((row['team'], row['team_name']), (None, 'not on file'))
 
 
+# --- B376
+class WhatKindOfDeal(unittest.TestCase):
+    @unittest.skipUnless(HAVE_GM, NEEDS_GM)
+    def test_a_contract_extension_is_an_extension(self):
+        import build_contracts as B
+        kinds = lambda n: [e['kind'] for e in B.parse_notes([n])['events']]
+        self.assertEqual(kinds('Signed 5-yr/$185M rookie scale contract extension October 21, 2024.'), ['extension'])
+        self.assertEqual(kinds('Signed 4-yr/$70M contract extension April 15, 2024.'), ['extension'])
+        self.assertEqual(kinds('Signed 3-yr/$17M contract July 9, 2026.'), ['contract'])
+        self.assertEqual(kinds('Signed 4-yr/$19M rookie scale contract July 2, 2023.'), ['rookie_scale'])
+
+    @unittest.skipUnless(HAVE_GM, NEEDS_GM)
+    def test_a_rookie_note_with_an_extension_behind_it(self):
+        import build_contracts as B
+        run = ['2026-27', '2027-28', '2028-29']
+        self.assertIn('Hoops Rumors', B.extension_unnoted({'kind': 'rookie_scale'}, {'starts': '2027-28'}, run))
+        self.assertIsNone(B.extension_unnoted({'kind': 'rookie_scale'}, None, run))
+        self.assertIsNone(B.extension_unnoted({'kind': 'extension'}, {'starts': '2027-28'}, run))
+
+    def test_only_the_fourth_season_ends_a_rookie_deal(self):
+        import deals
+        end = lambda *a: deals.rookie_end(deal(*a), TODAY)
+        self.assertEqual(end('rookie_scale', '2023-07-02', ('2026-27', '2026-27')), 'fourth')
+        self.assertIsNone(end('rookie_scale', '2023-07-02', ('2026-27', '2031-32')))          # Keyonte George's record
+        self.assertIsNone(end('extension', '2024-10-21', ('2026-27', '2029-30')))             # Alperen Sengun's
+
+    @unittest.skipUnless(HAVE_GM, NEEDS_GM)
+    def test_george_and_sengun_are_not_restricted(self):
+        import build_tab as T
+        for b, c in (('georgke01', deal('rookie_scale', '2023-07-02', ('2026-27', '2031-32'))),
+                     ('sengual01', deal('rookie_scale', '2024-10-21', ('2026-27', '2029-30'), 'HOU'))):
+            self.assertEqual(T.free_agent(c, b)['type'], 'unrestricted', b)
+        c = deal('rookie_scale', T.LEDGER['georgke01'][-1]['date'], ('2026-27', '2026-27'))      # had he not signed one
+        self.assertIn('restricted, if', T.free_agent(c, 'georgke01')['type'])
+
+    @unittest.skipUnless(HAVE_GM, NEEDS_GM)
+    def test_a_season_under_the_extension_is_listed_once(self):
+        import build_tab as T
+        c = deal('extension', '2024-10-21', ('2026-27', '2029-30'), 'HOU')
+        c['years'] = 5
+        self.assertEqual([(x['type'], x['years']) for x in T.contracts_list(None, 'sengual01', [c])],
+                         [('extension', 5), ('rookie_scale', 4)])
+
+
 if __name__ == '__main__':
     unittest.main()

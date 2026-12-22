@@ -285,8 +285,8 @@ def free_agent(c, br_id):
     last = c['seasons'][-1]['season']
     fa_summer = int(last[:4]) + 1
     y = yos(br_id) + (int(last[:4]) - int(SEASON[:4]) + 1)
-    rookie4 = c['type'] == 'rookie_scale' and len(c['seasons']) >= 1
-    r = E.free_agent_type(y, rookie4, c['type'] == 'two-way', qo_made=True)
+    end = deals.rookie_end(c, AS_OF)
+    r = E.free_agent_type(y, end == 'fourth', c['type'] == 'two-way', qo_made=True)
     kind = r.value if not r.detail.get('rfa_eligible') else 'restricted, if his team makes a qualifying offer (otherwise unrestricted)'
     def pending(x):
         try:
@@ -674,6 +674,9 @@ def contracts_list(nba_id, br_id, cur):
     hist = sorted({(r['season'], r['team']): r for r in HIST if r['br_id'] == br_id and r['cap_hit'] and not r.get('dead_money')}.values(),
                   key=lambda r: r['season'])
     rk = rookie_deal(br_id, hist)
+    # a season already under his current extension is that extension's, not an earlier deal's (B376: Alperen Sengun 2025-26)
+    under = min((x for x in map(deals.extension_starts, cur) if x), default='9999')
+    hist = [r for r in hist if r['season'] < under]
     rk_seasons = {x[0] for x in rk['seasons']} if rk and 'seasons' in rk else set()
     current_rookie = any(c['type'] == 'rookie_scale' for c in cur)
     signs = [e for e in LEDGER.get(br_id, []) if e['kind'] in ('sign', 're-sign') and e['date'] < '2026-07-01']

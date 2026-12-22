@@ -28,6 +28,27 @@ def ranks(order):
     return out
 
 
+def rookie_end(contract, today):
+    """Where a rookie-scale deal ends against its fourth season, the one its second team option covers (Art. VIII s.1(a)):
+    'fourth', 'declined' (it stops sooner and the deadline for the option on the next season, October 31 before the season
+    it would follow, has passed), 'open' (it stops sooner, deadline still ahead) or None: not a rookie-scale deal, its
+    signing date is not on file, or it runs on past the fourth season, so another deal is on the record."""
+    if contract['type'] != 'rookie_scale' or not contract.get('date_signed'):
+        return None
+    fourth, last = later(season_of(contract['date_signed']), 3), contract['seasons'][-1]['season']
+    if last >= fourth:
+        return 'fourth' if last == fourth else None
+    # October 31, 2026 was a Saturday, so the deadline was Monday, November 2: three days cover any weekend
+    return 'declined' if today > f'{int(last[:4])}-11-03' else 'open'
+
+
+def extension_starts(contract):
+    """The first season an extension covers, from its length and the last season on it; None for any other contract."""
+    if contract['type'] != 'extension' or not contract.get('years') or not contract['seasons']:
+        return None
+    return later(contract['seasons'][-1]['season'], 1 - contract['years'])
+
+
 def signing(contract, events):
     """The ledger's record of this contract's signing: the sign or re-sign within 30 days of its date, his present team's
     first, then the nearest. The ledger holds no extensions, so an extension has none."""

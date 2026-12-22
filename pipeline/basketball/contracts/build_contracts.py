@@ -78,7 +78,7 @@ def parse_notes(notes):
     f = {'options': {}, 'guarantee': {}, 'events': []}
     for n in notes:
         d = date_in(n)
-        m = re.match(r'Signed (\d+)-yr/\$([\d.]+)([MK]) (rookie scale |veteran )?(contract|extension|contract extension)', n)
+        m = re.match(r'Signed (\d+)-yr/\$([\d.]+)([MK]) (rookie scale |veteran )?(contract extension|contract|extension)', n)
         if m:
             total = float(m.group(2)) * (1e6 if m.group(3) == 'M' else 1e3)
             kind = 'extension' if 'extension' in m.group(5) else ('rookie_scale' if m.group(4) == 'rookie scale ' else 'contract')
@@ -193,6 +193,15 @@ def rookie_scale_signing(br_id, signed, team):
     later = signed[:4] != drafted['date'][:4]
     return ("a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger)"
             + (f', signed after he was stashed (drafted {drafted["date"][:4]})' if later else '') + ': the rookie scale')
+
+
+def extension_unnoted(sign, check, seasons):
+    """B376: Basketball-Reference's notes hold only his rookie contract, while the seasons it lists run into the extension
+    Hoops Rumors' tracker reports (Keyonte George: a rookie deal to 2026-27, then 2027-28 to 2031-32). Such a record is
+    an extension, as it is for a player whose note names one. -> the basis in words, or None."""
+    if sign.get('kind') == 'rookie_scale' and check and seasons and seasons[0] < check['starts'] <= seasons[-1]:
+        return f"Hoops Rumors' extension tracker (starts {check['starts']}); Basketball-Reference's notes have only his rookie contract"
+    return None
 
 
 def draft_picks():
@@ -517,6 +526,9 @@ def main():
                         if srow['season'] in span:
                             srow['contract_total_confirmed'] = check['agree']
             sign = next((e for e in ev if e['kind'] in ('contract', 'extension', 'rookie_scale', 'minimum', 'two_way', 'rest_of_season')), {})
+            unnoted = extension_unnoted(sign, check, [r['season'] for r in seasons])
+            if unnoted:
+                sign = {'kind': 'extension'}          # its date is not on file
             if not seasons:                               # a BR note with no money owed: not a contract (reported separately)
                 notes_only.append({'player': p['name'], 'team': team, 'nba_id': nba_id, 'events': ev, 'url': t['url']})
                 continue
@@ -561,7 +573,7 @@ def main():
                     how_signed, 'veteran (exception amount)' if how_signed else 'not stated')
                 type_basis = 'inferred from the salary (CBA amount)' if how_signed else None
             else:
-                type_basis = retired_basis or rookie_basis or ('inferred from the salary (CBA amount)' if amount_guess else
+                type_basis = retired_basis or rookie_basis or unnoted or ('inferred from the salary (CBA amount)' if amount_guess else
                                               how_basis if rep and how_basis and how_basis.startswith('reported') else 'Basketball-Reference note')
             for r in seasons:                                     # option deadlines from the engine (Art. XII s.4, VIII s.1(a))
                 if r['option'] in ('player', 'team'):

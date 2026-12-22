@@ -889,6 +889,24 @@
    "bugs": [
     "B377"
    ]
+  },
+  {
+   "id": "Contract tab: contract type, and restricted or unrestricted free agency",
+   "definition": "An extension is labelled an extension, whether Basketball-Reference's note says so or Hoops Rumors' tracker does while the note has only the rookie deal; its seasons are not also listed under an earlier deal. A rookie-scale deal leads to restricted free agency only when it ends in its fourth season (Art. XI s.4(a), p.342); three or fewer years of service and two-way contracts keep their own route (s.4(b), p.343).",
+   "covers": "every current contract",
+   "inputs": "Basketball-Reference contract notes, Hoops Rumors' extension tracker, the 2023 CBA",
+   "second_calc": "Both builds from the Dec 21 2026 sources, compared field by field: 72 contracts turn from veteran (70) or rookie scale (2) to extension, 2 men from restricted to unrestricted, 23 doubled listings go",
+   "totals": "no salary, payroll or cap line moves",
+   "cases": "pipeline/basketball/contracts/test_deals.py: Alperen Sengun, Keyonte George, Grayson Allen's note",
+   "outside": "the CBA's own text",
+   "gate": "test_deals.py in npm run check:bug-squash",
+   "checks": [
+    "pipeline/basketball/contracts/test_deals.py",
+    "pipeline/basketball/contracts/deals.py"
+   ],
+   "bugs": [
+    "B376"
+   ]
   }
   ]
 }
