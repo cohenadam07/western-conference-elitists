@@ -224,6 +224,9 @@ def player_table(league, lbl, gt=True, df=None, shots=None, by=("eid",)):
         c[k] = df[k].values
     t = c.groupby(list(by)).sum(numeric_only=True)
     if shots is not None and by == ("eid",):
+        # shots of the games his other rates come from: not one the box has no minutes for, nor one it does not have him in
+        his = set(zip(df["eid"], df["gid"], df["min"].notna()))
+        shots = [s for s in shots if (s.get("eid"), s.get("gid"), True) in his]
         sc = pd.DataFrame.from_dict(shot_counts(shots, lbl, gt), orient="index")
         t = t.join(sc, how="left").fillna({k: 0 for k in sc.columns})
     r = rates(t)

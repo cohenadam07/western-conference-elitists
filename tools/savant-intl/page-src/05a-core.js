@@ -33,6 +33,10 @@ function sgn(v,d){d=d==null?1:d;if(!ok(v))return '—';if(Math.abs(v)<0.5*Math.p
 function perF(per,poss,min){return per==='100'?100:per==='40'?(ok(poss)&&ok(min)&&min>0?poss/min*40:null):75;}
 // minutes played, garbage time and all (min_all); min goes with poss, garbage time out, and only sets the per 40 rates
 function minsOf(x){return ok(x.min_all)?x.min_all:x.min;}
+// gp_min: the games whose minutes the box or the play-by-play has, sent only when that is not every game
+function mpgNote(p){var g=ok(p.gp_min)?p.gp_min:p.gp;
+  if(!g||!ok(minsOf(p)))return 'not listed in the box score';
+  return fx(minsOf(p)/g,1)+' a game'+(g<p.gp?' in the '+g+' with minutes listed':'');}
 function wl(x){return x.w+'–'+x.l+(x.d?'–'+x.d:'');}
 function perLabel(per){return per==='40'?'per 40 min':'per '+per;}
 function suffix(s){return /in metres/.test(s.what||'')?' m':'';}

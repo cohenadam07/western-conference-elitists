@@ -219,8 +219,9 @@ def season_frame(league, lbl, people, model, rapm_mod, links):
     teams_of = main.groupby("eid").team.apply(list)
     starts = df.groupby("eid").starter.sum()
     gp = df.groupby("eid").gid.nunique()
+    gp_min = df[df["min"].notna()].groupby("eid").gid.nunique()      # games whose minutes are known (rebuild.py)
     return {"df": df, "t": t, "min_all": t_all["min"], "raw": raw, "raw_gt": raw_gt, "adj": adj_vals, "sched": sched, "pos": pos, "settle": st,
-            "fam": fam, "gates": gates, "fit": fit, "team_of": team_of, "teams_of": teams_of, "gp": gp, "gs": starts,
+            "fam": fam, "gates": gates, "fit": fit, "team_of": team_of, "teams_of": teams_of, "gp": gp, "gp_min": gp_min, "gs": starts,
             "ratings": rt, "shots": shots, "method": method, "rapm": rp}
 
 
@@ -366,14 +367,16 @@ def build_season(league, lbl, people, model, rapm_mod, links):
             lk.append(likely)
         tm = sf["team_of"].get(e)
         img = None if minor else seas.get("img")
+        gp, timed = int(sf["gp"].get(e, 0)), int(sf["gp_min"].get(e, 0))
         players.append({
             "id": pid, "name": display_name(per) if per.get("name") else display_name({"name": sf["df"][sf["df"].eid == e].name.iloc[0]}),
             "team": tm, "teams": sf["teams_of"].get(e, [tm]), "pos": bucket.get(e), "listed": seas.get("pos"),
             "nat": per.get("nat"), "iso": F.iso(per.get("nat")), "nat_name": per.get("nat_name"),
             "age": r1(age, 1), "ht": per.get("ht"), "wt": per.get("wt"), "minor": bool(minor), "img": img,
-            "gp": int(sf["gp"].get(e, 0)), "gs": int(sf["gs"].get(e, 0)), "min": r1(sf["t"]["min"].get(e), 1),
-            "min_all": r1(sf["min_all"].get(e), 1),      # minutes played; min goes with poss (garbage time out) for per 40
-            "poss": r1(sf["t"].poss.get(e), 1), "q": bool(q.get(e)),
+            "gp": gp, "gs": int(sf["gs"].get(e, 0)), "min": r1(sf["t"]["min"].get(e), 1) if timed else None,
+            "min_all": r1(sf["min_all"].get(e), 1) if timed else None,   # minutes played; min goes with poss (garbage time out) for per 40
+            **({"gp_min": timed} if timed < gp else {}),                 # minutes a game is over these
+            "poss": r1(sf["t"].poss.get(e), 1) if timed else None, "q": bool(q.get(e)),
             "raw": rawv, "adj": adjv, "gt": gtv, "n": nv, "likely": lk,
             "pc": {p: [None if rawv[i] is None else (pc[p].get(e) or {}).get(k) for i, k in enumerate(keys)] for p in POOLS},
             "links": (links or {}).get(pid) or {},

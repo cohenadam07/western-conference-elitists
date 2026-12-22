@@ -855,7 +855,7 @@
   },
   {
    "id": "intl.player_games: a player the box gives no minutes",
-   "definition": "A man the box has doing something (more than a foul) in no minutes played the game. His minutes are the play-by-play's when they fill the hole in his team's total to within a minute of 200 plus 25 for each overtime; otherwise they are null. The game counts in games and PIR a game, and in no rate.",
+   "definition": "A man the box has doing something (more than a foul) in no minutes played the game. His minutes are the play-by-play's when they fill the hole in his team's total to within a minute of 200 plus 25 for each overtime; otherwise they are null. The game counts in games and PIR a game, and in no rate. Minutes a game are over the games whose minutes are known, and a man with none known has no minutes listed.",
    "covers": "64 lines in EuroLeague, EuroCup and Next Gen, 2000-01 on",
    "inputs": "the box score and the play-by-play's substitutions",
    "second_calc": "games and minutes on the card against the team file's game logs, in check.mjs",

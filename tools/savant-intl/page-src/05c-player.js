@@ -188,7 +188,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
     '<span>'+esc(l.name+' '+sn)+'</span><span><b>'+esc(p.pos||'No position bucket yet')+'</b>'+(p.listed?' (listed '+esc(p.listed.toLowerCase())+')':'')+'</span>'+
     (p.minor?'<span>Under 18: no photo</span>':'')+'</div>'+(chips?'<div class="links">'+chips+'</div>':'')+'</div></section>'+ribbon;
   // KPIs: the season's sample
-  h+='<div class="kpis"><div><span>Games</span><b>'+p.gp+'</b><small>'+p.gs+' started</small></div><div><span>Minutes</span><b>'+fx(minsOf(p),0)+'</b><small>'+fx(p.gp?minsOf(p)/p.gp:null,1)+' a game</small></div><div><span>Possessions</span><b>'+fx(p.poss,0)+'</b><small>on the floor, garbage time out</small></div><div><span>Pool</span><b>'+(p.q?'Qualified':'Not yet')+'</b><small>'+(p.q?'in the percentile pools':'shown against qualified players')+'</small></div></div>';
+  h+='<div class="kpis"><div><span>Games</span><b>'+p.gp+'</b><small>'+p.gs+' started</small></div><div><span>Minutes</span><b>'+fx(minsOf(p),0)+'</b><small>'+mpgNote(p)+'</small></div><div><span>Possessions</span><b>'+fx(p.poss,0)+'</b><small>on the floor, garbage time out</small></div><div><span>Pool</span><b>'+(p.q?'Qualified':'Not yet')+'</b><small>'+(p.q?'in the percentile pools':'shown against qualified players')+'</small></div></div>';
   // controls
   var poolOpts=(l.pools||['position']).map(function(k){var key=k==='position'?'pos':k;return [key,{pos:'Position',raw:'Position, raw',all:'All positions',age:'Same age'}[key]||k];});
   var cl=seas.length?seas.map(function(x){return x.league;}).filter(function(x,i,a){return a.indexOf(x)===i&&LG[x];}):[lk];

@@ -181,6 +181,11 @@ class Rates(unittest.TestCase):
         self.assertEqual(rt.pir["H9"], 4)
         self.assertTrue(pd.isna(rt.pts["H9"]) and pd.isna(rt.ft["H9"]) and pd.isna(rt.usg["H9"]))
         self.assertAlmostEqual(t["min"]["H0"], 40)
+        # nor do his shots of that game, or of one whose box does not have him, count in his zones
+        shot = lambda eid, gid: {"eid": eid, "gid": gid, "x": 0.0, "y": 100.0, "three": False, "made": True, "since_change": 9.0}  # noqa: E731
+        gid = r["rows"][0]["gid"]
+        t, _ = A.player_table("eurocup", "2024-25", gt=True, shots=[shot("H0", gid), shot("H9", gid), shot("H0", "OTHER")])
+        self.assertEqual((t.n_loc["H0"], t.n_loc["H9"]), (1, 0))
 
     def test_garbage_time_shots_leave_the_zone_table(self):
         """B304."""
