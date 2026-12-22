@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PUBLIC = os.path.join(HERE, "..", "..", "public")
 sys.path.insert(0, HERE)
 import aggregate as A  # noqa: E402
 import build as B  # noqa: E402
@@ -145,6 +146,38 @@ class B319(unittest.TestCase):
         self.assertEqual(CR.disagree(self.G, k, {"A": [2, 1], "B": [1, 1]}, False), [("A", "1-1", "2-1")])
         self.assertEqual(CR.disagree(self.G, k, {"A": [2, 1], "B": [1, 1]}, True), [])        # one night behind
         self.assertEqual(len(CR.disagree(self.G, k, {"A": [9, 1], "B": [1, 9]}, True)), 2)
+
+    # X, the newcomer the standings leave out, beats A before A and B play twice: counted, A has one loss too many and
+    # B one game too many, and the real A-B games went (UC Santa Barbara v Cal State Fullerton, Jan 2021)
+    LEFT = games(("a1", "2021-01-01", "A", "B", 81, 63), ("a2", "2021-01-02", "A", "B", 65, 61),
+                 *[(f"x{i}", f"2021-01-{10 + i}", *(("A", "X") if i % 2 else ("X", "B")), 70, 60) for i in range(6)])
+
+    def test_a_team_the_standings_leave_out_judges_nobody(self):
+        for rec in ({"A": [2, 0], "B": [0, 2]}, {"A": [2, 0], "B": [0, 2], "X": [0, 0]}):      # not listed; listed 0-0
+            k = CR.kinds(self.LEFT, rec)
+            self.assertEqual(set(k.values()), {1}, rec)
+            self.assertEqual(CR.disagree(self.LEFT, k, rec, False), [])
+            self.assertEqual(CR.shown(self.LEFT, k, rec), {"A": [2, 0], "B": [0, 2]})
+
+    def test_a_team_waiting_for_its_first_league_game_is_not_left_out(self):
+        rec = {"A": [0, 0], "B": [0, 0], "X": [0, 0]}
+        G = self.LEFT.iloc[:3]                                                                 # three games at an event
+        k = CR.kinds(G, rec)
+        self.assertEqual(set(k.values()), {0})
+        self.assertEqual(CR.shown(G, k, rec), rec)
+
+    def test_the_real_seasons_on_the_site(self):
+        """As built: UC San Diego's opponents keep their games, and every record adds up where ESPN's does."""
+        for s, n in (("2020-21", 14), ("2021-22", 18)):
+            d = json.loads(gzip.open(os.path.join(PUBLIC, "cbb", "games", f"{s}.json.gz")).read())
+            rows = [dict(zip(d["cols"], r)) for r in d["rows"]]
+            self.assertEqual(sum(r["conf_game"] == 1 and "28" in (r["home"], r["away"]) for r in rows), n, s)
+            kind = {r["gid"]: r["conf_game"] for r in rows}
+            for gid in {"2020-21": ("401252695", "401252700", "401252725"),
+                        "2021-22": ("401373649", "401373668", "401373678", "401373682")}[s]:
+                self.assertEqual(kind[gid], 1, gid)
+            t = next(t for t in json.loads(gzip.open(os.path.join(PUBLIC, "cbb", "teams", f"{s}.json.gz")).read())["teams"] if t["id"] == "28")
+            self.assertEqual((t["cw"], t["cl"]), (None, None), s)
 
     def test_the_standings_are_read_at_every_depth(self):
         def e(t, s):

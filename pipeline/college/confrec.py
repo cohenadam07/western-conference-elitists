@@ -13,6 +13,7 @@ Players Era (Kansas read 1-1 before a conference game had been played).
                        conference (espn_cbb.conf_game) say which games might count; the standings say which did. A game
                        goes when the winner has more wins and the loser more losses than ESPN gives them, earliest
                        first: Maui, the Battle 4 Atlantis, a series two members booked outside the league schedule.
+                       Games against a team the standings leave out (left_out) stay as flagged and judge nobody.
   disagree(G, k, rec)  the gate: teams whose games marked 1 do not add up to ESPN's record.
 
     python3 confrec.py seed 2009-10 2010-11 ...     write those finished seasons' records into the repo's file
@@ -33,10 +34,13 @@ URL = "https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketba
 MAX_AGE_H = 36
 MIN_TEAMS = 300              # D1 has had 346 to 365 teams since 2009-10: a shorter answer is a broken one
 TOURNEY = re.compile(r"TOURNAMENT|CHAMPIONSHIP|\bCHAMP\b|\bTR\b|PLAYOFFS?\b|\bROUND\b|QUARTERFINAL|SEMIFINAL|\bFINAL\b", re.I)
-# The gate. Every season, Dec 22 2026: no team disagrees in eleven of sixteen, 14 of 358 at most (2021-22: ESPN's
-# standings count forfeits and leave out UC San Diego). In progress a refresh can hold a night the standings do not.
-MAX_SHARE = 0.05
+# The gate. Every season, Dec 22 2026: no team disagrees in twelve of sixteen, 13 of 358 at most (2021-22: ESPN gives
+# each of them more results than it has games for them). In progress a refresh can hold a night the standings do not.
+MAX_SHARE = 0.04
 SLACK = {False: 0, True: 2}
+# Listed 0-0 with this many league games played: left out, not waiting for its first (an event has 3 games at most, and
+# a refresh can be a night or two ahead of the standings)
+OMITTED_MIN = 6
 
 
 def parse(doc):
@@ -111,6 +115,19 @@ def _count(rows):
     return w, l_
 
 
+def left_out(rows, rec):
+    """Teams whose league games ESPN's standings do not count, for them or for the team across from them: not listed at
+    all, or listed 0-0 over a league schedule (UC San Diego, 2020-21 and 2021-22). Judging anybody by a count that holds
+    their games threw out real ones (UC Santa Barbara v Cal State Fullerton, Jan 1 and 2, 2021)."""
+    n = Counter(t for r in rows for t in (r.home, r.away))
+    return {t for t in n if t not in rec or (list(rec[t]) == [0, 0] and n[t] >= OMITTED_MIN)}
+
+
+def _judged(rows, rec):
+    out = left_out(rows, rec)
+    return [r for r in rows if r.home not in out and r.away not in out]
+
+
 def kinds(G, rec):
     end = int(str(G.date.min())[:4]) + 1 if len(G) else 0          # the spring the season ends in
     out = dict.fromkeys(G.gid, 0)
@@ -123,19 +140,26 @@ def kinds(G, rec):
     if not rec:                    # nothing to judge by: a named event at a neutral site before January is not one
         out.update((r.gid, 0) for r in rows if r.neutral and r.note and str(r.date)[5:7] in ("11", "12"))
         return out
+    rows = _judged(rows, rec)
     w, l_ = _count(rows)
     for r in rows:
         a, b = _sides(r)
-        if a in rec and b in rec and w[a] > rec[a][0] and l_[b] > rec[b][1]:
+        if w[a] > rec[a][0] and l_[b] > rec[b][1]:
             out[r.gid] = 0
             w[a] -= 1
             l_[b] -= 1
     return out
 
 
+def shown(G, kind, rec):
+    """The records a page may show: a left-out team's 0-0 is not its record, so it reads as not tracked."""
+    out = left_out([r for r in G.itertuples() if kind.get(r.gid) == 1], rec)
+    return {t: v for t, v in rec.items() if t not in out}
+
+
 def disagree(G, kind, rec, live):
     """[(team, our games marked conference, ESPN's record)] beyond SLACK."""
-    w, l_ = _count(r for r in G.itertuples() if kind.get(r.gid) == 1)
+    w, l_ = _count(_judged([r for r in G.itertuples() if kind.get(r.gid) == 1], rec))
     return [(t, f"{w[t]}-{l_[t]}", f"{v[0]}-{v[1]}") for t, v in sorted(rec.items()) if max(abs(w[t] - v[0]), abs(l_[t] - v[1])) > SLACK[live]]
 
 
