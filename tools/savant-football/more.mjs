@@ -114,9 +114,9 @@ const FUNCTIONS = [
   'formKey', 'formData', 'formPool', 'formRow', 'paceData', 'pacePool', 'posStat', 'posMean', 'regressed', 'estValue', 'estPool',
   'pctRaw', 'pctOf', 'mix', 'rampAt', 'colorAt', 'onColorIsDark', 'inFt', 'signed', 'fmt', 'ordinal', 'thrFor', 'sampleOf', 'isCareer',
   'commas', 'profileScore', 'careerArc', 'liveWeek', 'mergeData', 'posWord', '_norm', 'nameAlts',
-  'careerRow', 'buildCareers', 'careerPool', 'isSupplemental', 'draftBadge',
+  'sumGap', 'careerRow', 'buildCareers', 'careerPool', 'isSupplemental', 'draftBadge',
   'lbMetrics', 'lbAllMetrics', 'lbRows', 'lbPool', 'lbPct', 'lbTextColor', 'lbRender', 'lbRenderPlayers', 'lbRenderTeams', 'lbEncode', 'lbSyncURL',
-  'tdiv', 'teamStats', 'teamRank', 'teamStatRow', 'loadTeamCoaches', 'teamCoachHTML', 'openTeam',
+  'tdiv', 'teamUntracked', 'teamStats', 'teamRank', 'teamStatRow', 'loadTeamCoaches', 'teamCoachHTML', 'openTeam',
   'teamGamesOf', 'heavyUse', 'hasValue', 'rankedAt', 'teamValue', 'teamValueLine', 'teamHow',
   'spPct', 'splFmt', 'splRank', 'splLedgers', 'splLoad', 'renderSplits',
   'median', 'drawWeekly', 'wkSeasonFor', 'kpi', 'legendHtml',
@@ -168,6 +168,7 @@ function loadPage(archive, current) {
   ${grabLine('var BLOCKS=')}
   ${grabLine('var CAREER=')}
   ${grabLine('var CAREER_SUM=')}
+  ${grabLine('var SUM_GAP=')}
   ${grabLine('var CAREER_MAX=')}
   ${grabLine('var SUPP_FIRST=')}
   ${grabLine('var CAREER_CONST=')}
@@ -188,6 +189,7 @@ function loadPage(archive, current) {
   ${grabVar('TEAM_METRICS')}
   ${grabLine('var TEAM_MBY=')}
   ${html.slice(html.indexOf('TEAM_METRICS.forEach(function(t){ TEAM_MBY'), html.indexOf('\n', html.indexOf('TEAM_METRICS.forEach(function(t){ TEAM_MBY')))}
+  ${grabLine('var TEAM_GAPS=')}
   ${grabLine('var TSTAT_CACHE=')}
   ${grabVar('TEAM_UNITS')}
   ${grabLine('var TEAM_COACHES=null')}
@@ -236,6 +238,7 @@ function loadPage(archive, current) {
     },
     fmt: function (u, v) { return fmt(u, v); },
     team: function (season, t) { curSeason = season; openTeam(t); return document.getElementById('teamPanel').innerHTML; },
+    teamUntracked: function (k, s) { return teamUntracked(k, s); },
     career: function (id) { return careerRow(id); },
     draft: function (p) { return draftBadge(p); },
     careerPct: function (v, key, pos, lower) { return pctOf(v, careerPool(key, pos), lower); },
@@ -411,7 +414,7 @@ test('"same point" ranks every stat against past seasons through the same week, 
 
 test('team boards and team pages are the page\'s: every stat, every rank, the line grade and the roster in order', async () => {
   load()
-  let teams = 0, statsCompared = 0, men = 0, valued = 0
+  let teams = 0, statsCompared = 0, men = 0, valued = 0, untracked = 0
   const fmtSgn1 = (v) => page.fmt('sgn1', v)
   for (const season of [latest, '2025', '2016', '2003']) {
     // boards: every team stat, all 32
@@ -419,6 +422,12 @@ test('team boards and team pages are the page\'s: every stat, every rank, the li
       const base = { season, pos: 'TEAM', rank: st.key, topN: 25, cols: [st.key], display: 'value' }
       const tbl = page.board(base).table
       const want = [...tbl.matchAll(/<td data-team="([A-Z]+)"[^>]*>([^<]*)<\/td><td>(\d+)<\/td><td[^>]*>([^<]*)<\/td>/g)].map((m) => [m[1], unesc(m[4])])
+      if (page.teamUntracked(st.key, season)) {       // B393: the page says so, and so does the connector
+        assert.match(tbl, / is not tracked in 2003\./, `${season} ${st.key}`)
+        await assert.rejects(lists.leaderboard({ position: 'team', stat: st.key, season, top: 32 }), / is not tracked in 2003\.$/)
+        untracked++
+        continue
+      }
       const got = await lists.leaderboard({ position: 'team', stat: st.key, season, top: 32 })
       assert.deepEqual(got.structured.teams.map((t) => [t.team, t.display]), want, `${season} ${st.key}: team board`)
       statsCompared++
@@ -431,6 +440,8 @@ test('team boards and team pages are the page\'s: every stat, every rank, the li
       const rows = [...panel.matchAll(/<div class="tm-stat"><span>([^<]*)<\/span><b>([^<]*)<\/b><span[^>]*>(\d+)\w\w of (\d+) teams<\/span><\/div>/g)].map((m) => [unesc(m[1]), unesc(m[2]), +m[3], +m[4]])
       const mine = prof.structured.units ? [...prof.structured.units.offense, ...prof.structured.units.defense, ...prof.structured.units.gives_up, ...prof.structured.units.schedule].map((x) => [x.label, x.display, x.rank, x.of]) : []
       assert.deepEqual(mine, rows, `${season} ${t}: unit ranks`)
+      assert.equal((panel.match(/not tracked<\/b>/g) || []).length, season === '2003' ? 5 : 0, `${season} ${t}: rows the page calls not tracked`)
+      assert.equal(prof.structured.notes.some((n) => /^Not tracked in 2003: .*QB-hit rate.*wide receivers/.test(n)), season === '2003')
       const roster = [...panel.matchAll(/<button type="button" class="tm-pl[^"]*" data-id="([^"]+)"/g)].map((m) => unesc(m[1]))
       assert.deepEqual(prof.structured.roster.map((p) => p.id), roster, `${season} ${t}: roster order`)
       const scores = [...panel.matchAll(/<span class="tm-ps[^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => (m[1] === '—' ? null : +m[1]))
@@ -455,6 +466,7 @@ test('team boards and team pages are the page\'s: every stat, every rank, the li
   assert.ok(valued > 1000, `only ${valued} roster values compared`)
   console.log(`      ${statsCompared} team boards, ${teams} team pages, ${commas(men)} roster places and ${commas(valued)} values compared`)
   assert.ok(teams > 120)
+  assert.equal(untracked, 5)
 })
 
 test('every career on file is the page\'s career row: every stat, every career percentile, the record and the résumé', async () => {
@@ -477,6 +489,7 @@ test('every career on file is the page\'s career row: every stat, every career p
       }
       assert.deepEqual(r.rec || [0, 0, 0], c.rec, `${r.name}: record`)
       assert.deepEqual((r.rings || []).map(String), c.rings, `${r.name}: rings`)
+      assert.deepEqual(r.teams, c.teams, `${r.name}: every club he played for (B274)`)
       assert.deepEqual((r.acc || []).map((a) => [a.s, a.led, a.top]), c.acc.map((a) => [a.s, a.led, a.top]), `${r.name}: NFL leader finishes`)
       const arc = JSON.parse(JSON.stringify(page.arc(r.id)))
       assert.deepEqual(r.arc.map(([s, sc]) => [String(s), sc == null ? null : Math.round(sc)]), arc.pts.map((p) => [p.season, p.score == null ? null : Math.round(Math.round(p.score * 10) / 10)]), `${r.name}: career arc`)
@@ -502,6 +515,35 @@ test('B274: a career lists every club a man played for, the ones he left mid-sea
   assert.ok(split > 1000, `only ${split} split seasons on file`)
 })
 
+test('B268: a career 50+ yard FG% is weighed by long tries, and settled by all of them', () => {
+  // two made-up seasons of one kicker: 1 for 1 from long range on 40 tries, then 5 for 9 on 20
+  const cfg = JSON.parse(JSON.stringify(readJson('football-savant-current.json').cfg || readJson('football-savant-data.json').cfg))
+  cfg.metrics.find((m) => m.key === 'fg50').wden = 'fga50'
+  const row = (m, d) => ({ id: '00-made-up', name: 'Made Up', team: 'GB', pos: 'K', rawpos: 'K', qualified: true, m, d })
+  const arch = { seasons: ['2023', '2024'], generated: '2026-01-01', cfg, awards: {}, data: {
+    2023: { players: [row({ fg50: 100, fgpct: 90 }, { g: 17, fga: 40, fga50: 1 })] },
+    2024: { players: [row({ fg50: 5 / 9 * 100, fgpct: 60 }, { g: 17, fga: 20, fga50: 9 })] } } }
+  const c = loadPage(arch, null).career('00-made-up')
+  assert.ok(Math.abs(c.m.fg50 - 60) < 1e-9, `6 of 10 from long range reads ${c.m.fg50}`)
+  assert.ok(Math.abs(c.m.fgpct - 80) < 1e-9)
+  assert.equal(c.dw.fg50, 60)                     // ranked on the same 40 tries of any length as before
+})
+
+test('B268: career third downs, red zone and extra points are weighed by those tries', () => {
+  const cfg = readJson('football-savant-current.json').cfg       // tests_b264.py reads the weights the pipeline writes
+  const parts = { td3conv: ['QB', 'td3', 'db'], rztd: ['QB', 'rzdb', 'db'], rztdcar: ['RB', 'rzcar', 'car'], patpct: ['K', 'pata', 'g'] }
+  for (const [key, [pos, wden, den]] of Object.entries(parts)) {
+    cfg.metrics.find((m) => m.key === key).wden = wden
+    // two made-up seasons: 1 for 1 in the bigger one, then 9 for 19
+    const row = (v, all, tries) => ({ id: '00-made-up', name: 'Made Up', team: 'GB', pos, rawpos: pos, qualified: true, m: { g: 17, [key]: v }, d: { g: 17, [den]: all, [wden]: tries } })
+    const arch = { seasons: ['2023', '2024'], generated: '2026-01-01', cfg, awards: {}, data: {
+      2023: { players: [row(100, 90, 1)] }, 2024: { players: [row(900 / 19, 10, 19)] } } }
+    const c = loadPage(arch, null).career('00-made-up')
+    assert.ok(Math.abs(c.m[key] - 50) < 1e-9, `${key}: 10 of 20 reads ${c.m[key]}`)
+    assert.equal(c.dw[key], 100)                  // ranked on the same sample as before
+  }
+})
+
 test('B328: a supplemental-draft pick does not read as a first pick', () => {
   load()
   const byId = {}
@@ -513,6 +555,10 @@ test('B328: a supplemental-draft pick does not read as a first pick', () => {
   assert.equal(text('00-0010346'), 'Rd 1 · #1')             // Peyton Manning
   const drawn = Object.values(byId).filter((p) => text(p.id).includes('supplemental')).map((p) => p.name).sort()
   assert.equal(drawn.length, 15, drawn.join(', '))
+  // and the connector's season files mark the same men
+  const marked = new Set()
+  for (const s of seasons) for (const p of Object.values(builtJson(`savant-api/football/v1/seasons/${s}.json`).players)) if (p.draft && p.draft.supplemental) marked.add(p.name)
+  assert.deepEqual([...marked].sort(), drawn)
 })
 
 test('a game log is the page\'s weekly chart: every game\'s number, its level, the bye weeks, the best and last game', async () => {

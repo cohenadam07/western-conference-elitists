@@ -241,7 +241,8 @@ test('parity: cbb_data and savant_data give the same rows', async () => {
 test('the Parquet backfill plans every missing season, and a run over the cap builds none of them', async () => {
   const { execFileSync } = await import('node:child_process')
   const { gunzipSync: gz } = await import('node:zlib')
-  const run = (env) => execFileSync('bash', ['pipeline/dataroom/parquet_publish.sh', 'nba'], { cwd: ROOT, env: { ...process.env, PARQUET_DRY_RUN: '1', ...env }, encoding: 'utf8', timeout: 240000 })
+  // DR_START_MAIN: without it a pull request's one-commit checkout downloads main's whole history here (B412); a dry run never reads it
+  const run = (env) => execFileSync('bash', ['pipeline/dataroom/parquet_publish.sh', 'nba'], { cwd: ROOT, env: { ...process.env, DR_START_MAIN: 'dry-run', PARQUET_DRY_RUN: '1', ...env }, encoding: 'utf8', timeout: 240000 })
   const cat = JSON.parse(gz(readFileSync(path.join(ROOT, 'public/dataroom/catalog.json.gz'))))
   const man = JSON.parse(gz(readFileSync(path.join(ROOT, 'public/dataroom/parquet.json.gz'))))
   let missing = 0

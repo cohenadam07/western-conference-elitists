@@ -438,6 +438,7 @@ export async function playerCareer({ player, stats }) {
   }
   const cb = contractBlock(await contractOf(who.id), { history: true })
   if (cb.structured) { structured.contract = cb.structured; L.push('', ...cb.lines) }
+  if (cb.note) structured.notes.push(cb.note)               // the notes are printed below
   L.push('', ...structured.notes, '', `Card: ${structured.url}`, `Source: ${SOURCE}.`)
   return { structured, text: L.join('\n') }
 }
@@ -458,6 +459,20 @@ const ROT_ALIAS = { NJN: 'BKN', BRK: 'BKN', SEA: 'OKC', VAN: 'MEM', CHH: 'CHA', 
 const ROT_NOTE = 'His usual windows are the minutes where that share is 60% or better. The model\'s view, not a verdict: it cannot see fatigue, minor injuries, match-ups or development plans.'
 const MONTH_NOTE = 'Box-score and derived stats split by calendar month. Model and tracking stats (BPM, PER, hustle, Synergy) have no monthly form. Months carry no percentiles: a month is too small a sample to rank.'
 const TEAMS_NOTE = 'Net and luck-adjusted net are points per 100 possessions; expected wins come from the luck-adjusted rating.'
+
+// B322 (Dec 2026): the NBA adds a traded man's new team to its play-type tables late. ptg is [[team, games in the
+// table, games he played], ...]; the card prints the same sentence (ptGamesNote in basketball-savant.html).
+export function playTypeGames(g, most) {
+  if (!g || most == null) return null
+  const sum = (i) => g.reduce((a, t) => a + t[i], 0), gm = (n) => `${n} game${n === 1 ? '' : 's'}`
+  if (sum(2) - sum(1) <= most) return null
+  const got = g.filter((t) => t[1] > 0), none = g.filter((t) => !t[1] && t[2])
+  if (!none.length || !got.length) return `Play types cover ${sum(1)} of his ${gm(sum(2))}; the NBA has not added the rest yet.`
+  return `Play types cover his ${got.map((t) => `${gm(t[1])} with ${t[0]}`).join(' and ')}; the NBA has not added his ${none.map((t) => `${t[2]} ${t[0]}`).join(' and ')} game${none.length === 1 && none[0][2] === 1 ? '' : 's'} yet.`
+}
+
+// B323 (Dec 2026): the month and shot files are built once a season is over, so the season in progress has none.
+const notBuilt = (what, first, s, live) => (live ? `${what} are not built yet for ${s}, the season in progress. Finished seasons since ${first} have them.` : null)
 
 export async function playerSplits({ player, season, view = 'play_types', teammates, mode: wwMode }) {
   const meta = await loadMeta()
@@ -523,8 +538,9 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
       return t
     }).sort((a, b) => (b.share ?? -1) - (a.share ?? -1) || b.possessions - a.possessions)
     const pctTxt = (t) => (t.percentile == null ? (t.small_sample ? 'small sample, no percentile' : 'no percentile') : `${ordinal(t.percentile)} percentile`)
+    const covers = ptm && playTypeGames(r.ptg, ptm.short_games)
     const notes = ptm
-      ? [`The season is in progress. The percentile ranks his points per possession on that play type against the players with ${ptm.sample_flag}+ possessions of it, league-wide, and is null under that — a play type marked small_sample is a real number on too little sample, not a ranking. The NBA publishes a player's play type only once he has ${floor} possessions of it, so a type he has run less than that is missing rather than zero. Synergy credits the finisher of a possession, not the man who set it up.`]
+      ? [...(covers ? [covers] : []), `The season is in progress. The percentile ranks his points per possession on that play type against the players with ${ptm.sample_flag}+ possessions of it, league-wide, and is null under that — a play type marked small_sample is a real number on too little sample, not a ranking. The NBA publishes a player's play type only once he has ${floor} possessions of it, so a type he has run less than that is missing rather than zero. Synergy credits the finisher of a possession, not the man who set it up.`]
       : ['The percentile ranks his points per possession on that play type against other players with enough of it. Synergy credits the finisher of a possession, not the man who set it up.']
     const ends = (t) => (t.endings ? `; eFG ${t.endings.efg_pct.toFixed(1)}%, scored on ${t.endings.scored_pct.toFixed(1)}%, turnover on ${t.endings.turnover_pct.toFixed(1)}%, free throws on ${t.endings.free_throw_pct.toFixed(1)}%` : '')
     const text = [`${who.name}, ${s} play types (Synergy):`, ...types.map((t) => `- ${t.type}: ${t.share == null ? 'share not available' : `${t.share.toFixed(1)}% of his possessions`} (${thousands(t.possessions)}${t.share == null ? ' possessions' : ''}), ${t.points_per_possession.toFixed(3)} points per possession (${pctTxt(t)})${ends(t)}`),
@@ -602,7 +618,7 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
   if (view === 'months') {
     const idx = await page.load('months/index.json').catch(() => null)
     if (!idx) throw new SavantError('The month-by-month splits could not be loaded right now; try again in a minute.')
-    if (!idx[who.id] || !idx[who.id].includes(s)) throw new SavantError(`No month-by-month split for ${who.name} in ${s}. The splits on file start in ${firstOf(idx)}.`)
+    if (!idx[who.id] || !idx[who.id].includes(s)) throw new SavantError(notBuilt('Month-by-month splits', firstOf(idx), s, file.play_types != null) || `No month-by-month split for ${who.name} in ${s}. The splits on file start in ${firstOf(idx)}.`)
     const md = await page.load(`months/${who.id}.json`)
     const sm = md[s] || {}
     const months = Object.keys(sm).sort().map((mk) => ({ month: mk, games: sm[mk].gp, minutes: sm[mk].min, stats: Object.fromEntries(Object.entries(sm[mk]).filter(([k]) => k !== 'gp' && k !== 'min')) }))
@@ -616,7 +632,7 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
   // shots: the page draws a heatmap, not numbers
   const idx = await page.load('shots/index.json').catch(() => null)
   if (!idx) throw new SavantError('The shot charts could not be loaded right now; try again in a minute.')
-  if (!idx[who.id] || !idx[who.id].includes(s)) throw new SavantError(`No shot chart for ${who.name} in ${s}. Shot locations exist from 1996-97 on.`)
+  if (!idx[who.id] || !idx[who.id].includes(s)) throw new SavantError(notBuilt('Shot charts', '1996-97', s, file.play_types != null) || `No shot chart for ${who.name} in ${s}. Shot locations exist from 1996-97 on.`)
   const sd = (await page.load(`shots/${who.id}.json`))[s]
   const shotNote = `${who.name}, ${s}: a shot chart of ${thousands(+sd.n)} field-goal attempts is on his card, drawn as a heatmap of where he shoots more or less often than a league-average player and how efficiently against the league from each spot. It is a picture, not a table: open the card to read it. His shooting splits by distance and type are in nba_get_player_profile, group "offense".`
   const text = [shotNote, '', `Card: ${base.url}`]

@@ -1386,3 +1386,18 @@ test('what is written to disk is what was built, and stays small', () => {
     rmSync(dist, { recursive: true, force: true })
   }
 })
+
+test('B292: a reign with no end date has an unknown length, never 0 days', async () => {
+  const D = JSON.parse(readFileSync(new URL('../../public/ufc-savant-data.json', import.meta.url), 'utf8'))
+  const list = Object.values(D.fighters).filter((f) => (f.belts || []).some((b) => b.how === 'undated'))
+  assert.ok(list.length)
+  for (const f of list) {
+    const none = f.belts.every((b) => b.days == null)
+    const p = await call('ufc_get_fighter_profile', { fighter: f.id })
+    assert.match(p.text, /to an unknown date, length not known, \d+ defenses?/)
+    assert.doesNotMatch(p.text, /\(0 days\)|to unknown/)
+    const m = await call('ufc_matchup', { fighter_a: f.id, fighter_b: list.find((x) => x !== f)?.id || Object.values(D.fighters).find((x) => !x.belts).id })
+    assert.equal(m.structured.fighters[0].days_as_champion, none ? null : f.w.career.m.beltdays)
+    assert.match(m.text.split('\n').find((l) => l.startsWith('- Time as champion')), none ? /: length not known/ : /leaves out 1 of unknown length/)
+  }
+})
