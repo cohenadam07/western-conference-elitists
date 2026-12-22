@@ -45,5 +45,48 @@ class SharedRanks(unittest.TestCase):
         self.assertLess(len(set(T.LEAGUE.values())), len(T.LEAGUE))          # there are ties to share
 
 
+# --- B377
+class WhoSignedHim(unittest.TestCase):
+    def team(self, c, events=(), stints=(), played=()):
+        import deals
+        return deals.signing_team(c, list(events), list(stints), list(played))
+
+    def test_the_ledger_signing(self):
+        # Paul George signed with Philadelphia on July 6, 2024 and was traded to Boston on July 6, 2026
+        c = deal('veteran', '2024-07-06', ('2026-27', '2027-28'), 'BOS')
+        ev = [{'kind': 'sign', 'date': '2024-07-06', 'to': 'PHI'}, {'kind': 'trade', 'date': '2026-07-06', 'to': 'BOS'}]
+        self.assertEqual(self.team(c, ev), 'PHI')
+
+    def test_an_extension_is_the_team_that_held_him_that_day(self):
+        # Jaylen Brown, July 26, 2023: the ledger has no extensions
+        c = deal('extension', '2023-07-26', ('2026-27', '2028-29'), 'PHI')
+        st = [('BOS', '2019-10-21', '2026-07-06', 'multi-year', 'trade'), ('PHI', '2026-07-06', '9999-12-31', 'multi-year', None)]
+        self.assertEqual(self.team(c, [], st), 'BOS')
+
+    def test_his_team_that_season_when_the_ledger_is_silent(self):
+        c = deal('extension', '2023-10-23', ('2026-27', '2026-27'), 'MIA')
+        self.assertEqual(self.team(c, [], [], [('2023-24', 'MIL')]), 'MIL')
+        self.assertEqual(self.team(deal('extension', '2026-09-25', ('2026-27', '2028-29'), 'GSW'), [], [], [('2025-26', 'GSW')]), 'GSW')
+
+    def test_unknown_stays_unknown(self):
+        c = deal('extension', '2023-10-23', ('2026-27', '2026-27'), 'MIA')
+        self.assertIsNone(self.team(c))
+        self.assertIsNone(self.team(c, [], [], [('2023-24', 'MIL'), ('2023-24', 'BOS')]))
+        self.assertIsNone(self.team(deal('minimum', None, ('2026-27', '2026-27'), 'LAL')))
+
+    @unittest.skipUnless(HAVE_GM, NEEDS_GM)
+    def test_the_tab_names_him(self):
+        import build_tab as T
+        for b, signed, now, team, name in (('townska01', '2022-07-07', 'NYK', 'MIN', 'Minnesota Timberwolves'),
+                                           ('antetgi01', '2023-10-23', 'MIA', 'MIL', 'Milwaukee Bucks'),
+                                           ('georgpa01', '2024-07-06', 'BOS', 'PHI', 'Philadelphia 76ers'),
+                                           ('brownja02', '2023-07-26', 'PHI', 'BOS', 'Boston Celtics')):
+            c = deal('veteran', signed, ('2026-27', '2027-28'), now)
+            row = next(x for x in T.contracts_list(None, b, [c]) if x['current'])
+            self.assertEqual((row['team'], row['team_name']), (team, name))
+        row = next(x for x in T.contracts_list(None, 'nobody', [deal('minimum', None, ('2026-27', '2026-27'), 'LAL')]) if x['current'])
+        self.assertEqual((row['team'], row['team_name']), (None, 'not on file'))
+
+
 if __name__ == '__main__':
     unittest.main()

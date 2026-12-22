@@ -871,6 +871,24 @@
    "bugs": [
     "B378"
    ]
+  },
+  {
+   "id": "Contract tab: the team in the Contracts list",
+   "definition": "The team that signed the contract, not the one that has it now: the ledger's signing within 30 days; else the team that held his contract that day; else his one team that season (the season before, for an extension signed ahead of the first game). In a sign-and-trade it is the team that signed him. 'not on file' when none says.",
+   "covers": "every current contract",
+   "inputs": "GM Savant's ledger_events.json, Basketball-Reference season totals",
+   "second_calc": "The team found against the teams he played for that season: they agree but for sign-and-trades and Brandon Ingram (traded to Toronto injured, extended there Feb 12, 2025)",
+   "totals": "75 current contracts change team; none is 'not on file'",
+   "cases": "pipeline/basketball/contracts/test_deals.py: Karl-Anthony Towns (MIN), Giannis Antetokounmpo (MIL), Paul George (PHI), Jaylen Brown (BOS)",
+   "outside": "none",
+   "gate": "test_deals.py in npm run check:bug-squash",
+   "checks": [
+    "pipeline/basketball/contracts/test_deals.py",
+    "pipeline/basketball/contracts/deals.py"
+   ],
+   "bugs": [
+    "B377"
+   ]
   }
   ]
 }

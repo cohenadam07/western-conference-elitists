@@ -665,7 +665,9 @@ def contracts_list(nba_id, br_id, cur):
     cur = [c for c in cur if c['type'] != 'dead money']
     for c in cur:
         ev = next((e for e in c.get('events') or [] if e['kind'] in ('contract', 'extension', 'minimum', 'rest_of_season')), None)
-        out.append({'start': (first_season(c['date_signed']) if c.get('date_signed') else c['seasons'][0]['season'] if c['seasons'] else None), 'team': c['team'], 'team_name': LATEST_NAME.get(c['team']), 'signed': c.get('date_signed') or (c.get('signed_on') or {}).get('date'),
+        s0 = first_season(c['date_signed']) if c.get('date_signed') else c['seasons'][0]['season'] if c['seasons'] else None
+        by = deals.signing_team(c, LEDGER.get(br_id, []), stints(br_id), PLAYED.get(br_id, []))      # who signed him (B377)
+        out.append({'start': s0, 'team': by, 'team_name': by and ((TEAM_AT.get(f'{s0}|{by}') or {}).get('name') or LATEST_NAME.get(by)) or 'not on file', 'signed': c.get('date_signed') or (c.get('signed_on') or {}).get('date'),
                     'type': ((c.get('signed_on') or {}).get('contract') or c['type']).replace('-', ' ') if c['type'] == 'not stated' else c['type'],
                     'years': c.get('years'), 'total': (ev or {}).get('total_reported') or c.get('total_value_reported'),
                     'total_basis': 'as reported (Basketball-Reference notes)', 'current': True})
