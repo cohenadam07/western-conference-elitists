@@ -44,33 +44,33 @@
    "rows": 1616,
    "rmse_share": 0.0477,
    "mae_share": 0.0349,
-   "median_abs_dollars": 2322189,
-   "bias_share": -0.0044,
+   "median_abs_dollars": 2317568,
+   "bias_share": -0.0045,
    "by_era_rmse": {
     "2005-11": 0.0371,
     "2011-17": 0.0485,
     "2017-23": 0.0479,
-    "2023-26": 0.0532
+    "2023-26": 0.0531
    }
   },
   "regression | grading": {
    "rows": 1616,
    "rmse_share": 0.0445,
    "mae_share": 0.033,
-   "median_abs_dollars": 2215081,
+   "median_abs_dollars": 2205740,
    "bias_share": -0.0021,
    "by_era_rmse": {
     "2005-11": 0.0311,
     "2011-17": 0.044,
     "2017-23": 0.0465,
-    "2023-26": 0.0505
+    "2023-26": 0.0504
    }
   },
   "tobit (max deals censored) | grading": {
    "rows": 1616,
    "rmse_share": 0.0443,
    "mae_share": 0.0334,
-   "median_abs_dollars": 2249543,
+   "median_abs_dollars": 2248624,
    "bias_share": 0.0005,
    "by_era_rmse": {
     "2005-11": 0.031,
@@ -83,7 +83,7 @@
    "rows": 1616,
    "rmse_share": 0.046,
    "mae_share": 0.033,
-   "median_abs_dollars": 2146023,
+   "median_abs_dollars": 2139859,
    "bias_share": -0.0092,
    "by_era_rmse": {
     "2005-11": 0.0305,
@@ -95,14 +95,14 @@
   "tobit (max deals censored) | forecast": {
    "rows": 1616,
    "rmse_share": 0.0457,
-   "mae_share": 0.0329,
-   "median_abs_dollars": 2116012,
+   "mae_share": 0.0328,
+   "median_abs_dollars": 2115085,
    "bias_share": -0.0094,
    "by_era_rmse": {
     "2005-11": 0.0305,
     "2011-17": 0.0467,
     "2017-23": 0.0473,
-    "2023-26": 0.0499
+    "2023-26": 0.0498
    }
   }
  },
@@ -126,7 +126,7 @@
    "minimum": {
     "seasons": 428,
     "mean": 36.7,
-    "median": 34.7
+    "median": 34.8
    },
    "max": {
     "seasons": 264,
@@ -142,8 +142,8 @@
    },
    "minimum": {
     "seasons": 428,
-    "mean": 28.4,
-    "median": 24.2
+    "mean": 28.5,
+    "median": 24.3
    },
    "max": {
     "seasons": 264,
@@ -173,7 +173,7 @@
   "2022-23": 108660,
   "2023-24": 97215,
   "2024-25": 146734,
-  "2025-26": 92886
+  "2025-26": 93004
  },
  "known_gap": "LeBron James's 2021 extension (2022-23 on) is not on file and raised him within one contract's limits, so his 2018 signing's grade counts 2022-23"
 }
