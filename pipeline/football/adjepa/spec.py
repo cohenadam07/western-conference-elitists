@@ -28,11 +28,14 @@ SPREAD = {
                'QBs': .0233, 'SK': .0136, 'SKs': .0145, 'OL': .0129, 'OLs': .0137, 'CALL': .0028, 'OFF': .0147,
                'DEF': .015, 'DCALL': .0189, 'D': .0149, 'GAME': .017},
 }
-NOISE = {'pass': 1.734, 'pressure': .963, 'run': .58, 'lineyards': .944, 'target': 1.718}
+# 'catch' prices what a receiver's targets faced. It is 'target' with the defense also rated against each position, and
+# without the other receivers and the line, neither of which held up for him.
+SPREAD['catch'] = {**{k: v for k, v in SPREAD['target'].items() if k not in ('SK', 'SKs', 'OL', 'OLs')}, 'DEFp': .015}
+NOISE = {'pass': 1.734, 'pressure': .963, 'run': .58, 'lineyards': .944, 'target': 1.718, 'catch': 1.718}
 
 # Whose pay, draft slot and record each model may use. Not receivers' in the pressure model: their record is in EPA.
 TALENTS = {'pass': ('SK', 'D', 'QB'), 'pressure': ('OL', 'D', 'QB'), 'run': ('D', 'QB'),
-           'lineyards': ('SK', 'OL', 'D', 'QB'), 'target': ()}
+           'lineyards': ('SK', 'OL', 'D', 'QB'), 'target': (), 'catch': ('D', 'QB')}
 
 # The line is rated on what it does (pressure allowed, yards gained near the line), on games other than the one being
 # priced, and this turns a rating into EPA: points per dropback for one standard deviation of pressure, and per carry
@@ -53,3 +56,9 @@ PARTS = {
     'run': [('def', ('D', 't:D', 'DEF', 'DCALL', 'c:box')), ('line', ()), ('blk', ()),
             ('qb', ('QB', 'QBs', 't:QB')), ('sit', ('c:down', 'c:score', 'c:tempo', 'c:personnel'))],
 }
+
+# Everyone else (others.py).
+PARTS['catch'] = [('def', ('D', 't:D', 'DEF', 'DEFp', 'DCALL', 'c:coverage', 'c:box')),
+                  ('sit', ('c:down', 'c:score', 'c:tempo', 'c:personnel')), ('play', ('c:design',)), ('wx', ('c:weather',))]
+# What the offense brings to a dropback, whatever the defense does: the passer, his receivers, his line, his play-caller.
+OFFENSE = ('QB', 'QBs', 't:QB', 'SK', 'SKs', 't:SK', 'OL', 'OLs', 't:OL', 'CALL', 'OFF')

@@ -20,6 +20,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import design  # noqa: E402
+import others  # noqa: E402
 import plays as P  # noqa: E402
 import spec  # noqa: E402
 
@@ -65,7 +66,7 @@ def solve(blocks, y, model, st, rows=None):
     use = np.ones(n, bool) if rows is None else rows
     cols, names, mean, var = [], [], [], []
     sp = spec.SPREAD[model]
-    for b in ('ME', 'QB', 'SK', 'OL', 'D', 'CALL', 'OFF', 'DEF', 'DCALL', 'GAME'):
+    for b in ('ME', 'QB', 'SK', 'OL', 'D', 'CALL', 'OFF', 'DEF', 'DEFp', 'DCALL', 'GAME'):
         if b not in sp:
             continue
         r, k, w = blocks[b]
@@ -90,23 +91,35 @@ def solve(blocks, y, model, st, rows=None):
 
 
 def blocking(d, blocks, kind, state):
-    """{part: EPA of each play his blockers are good for}, rated on what they did in the other half of the games."""
+    """{part: EPA of each play his blockers are good for}, rated on what they did in the other half of the games. Also what
+    the whole offense was worth to the line's outcome on each play, rated the same way."""
     model, slope = spec.LINE[kind]
     y, h = outcome(d, model), half(d.game_id)
-    out = {part: np.zeros(len(d)) for part in spec.BLOCKERS[kind]}
+    out, whole = {part: np.zeros(len(d)) for part in spec.BLOCKERS[kind]}, np.zeros(len(d))
     for k in (0, 1):
         e = solve(blocks, y, model, state[model], h != k)
         for part, names in spec.BLOCKERS[kind].items():
             z = sum((weigh(blocks[b], e[b], len(d)) for b in names if b in e), np.zeros(len(d)))
             out[part][h == k] = slope * z[h == k]
-    return out
+        whole[h == k] = brings(blocks, e, len(d))[h == k]
+    return out, whole
+
+
+def brings(blocks, e, n):
+    """What the offense is worth on each play under effects e."""
+    return sum((weigh(blocks[b], e[b], n) for b in spec.OFFENSE if b in e), np.zeros(n))
 
 
 def season_parts(d, blocks, kind, state):
-    """EPA to add to each play for each thing taken out of it."""
+    """EPA to add to each play for each thing taken out of it, and what the offense was worth to the line's outcome."""
     n = len(d)
-    block = blocking(d, blocks, kind, state)
+    block, whole = blocking(d, blocks, kind, state)
     e = solve(blocks, outcome(d, kind) - sum(block.values()), kind, state[kind])
+    return priced(blocks, kind, state, e, block, d.index), block, whole
+
+
+def priced(blocks, kind, state, e, block, index):
+    n = len(index)
     out = {}
     for part, names in spec.PARTS[kind]:
         v = block.get(part, np.zeros(n))
@@ -115,7 +128,7 @@ def season_parts(d, blocks, kind, state):
             if coef and b in blocks:
                 v = v + weigh(blocks[b], coef, n)
         out[part] = -v
-    return pd.DataFrame(out, index=d.index)
+    return pd.DataFrame(out, index=index)
 
 
 def cards(d, parts):
@@ -145,19 +158,35 @@ def run(y, state):
         x = design.select(d, kind).reset_index(drop=True)
         f = P.on_field(x, y, info)
         b = design.blocks(x, f, kind)
-        out[kind] = cards(x, season_parts(x, b, kind, state))
-    return out
+        parts, block, whole = season_parts(x, b, kind, state)
+        out[kind] = cards(x, parts)
+        if kind == 'pass':
+            # what each defender faced: the offense as the other half of its games shows it
+            y0, h, offense = outcome(x, kind) - block['line'], half(x.game_id), block['line'].copy()
+            for k in (0, 1):
+                offense[h == k] += brings(b, solve(b, y0, kind, state[kind], h != k), len(x))[h == k]
+            met = others.faced(x, f, offense, whole, -parts['wx'].values)
+    x = others.catches(d, info)
+    f = P.on_field(x, y, info)
+    b = others.catch_blocks(x, f)
+    e = solve(b, (x.epa_ - x.groupby('spot').epa_.transform('mean')).values, 'catch', state['catch'])
+    kicks = others.kicking(y)
+    rest = {'route': others.route_rows(others.route(x, priced(b, 'catch', state, e, {}, x.index)), y),
+            **others.coverage_and_rush(y, met, info), 'stop': others.stops(y, d),
+            'punt': others.punt(kicks, state['punt']), 'kick': others.kick(kicks, state['kick'])}
+    return out, rest
 
 
-def as_json(t, y):
+def as_json(t, y, rest):
     """{kind: {player: [plays, plain EPA per play, {part: EPA per play}]}}. A part nobody recorded that season (play
-    design before 2022) is left out, not zero."""
+    design before 2022) is left out, not zero. rest is the other positions' rows (others.py)"""
     out = {}
     for k, x in t.items():
         x = x[x.season == y]
         parts = [p for p, _ in spec.PARTS[k] if x[p].abs().max() > 0]
         out[k] = {r['who']: [int(r['n']), round(r['raw'], 5), {p: round(r[p], 5) for p in parts}]
                   for r in x.to_dict('records')}
+    out.update({k: others.tidy(v) for k, v in rest.items()})
     return out
 
 
@@ -170,7 +199,8 @@ if __name__ == '__main__':
         print('adjusted EPA: state.json.gz was not built for %d, so the season goes without it. '
               'See "Every August" in pipeline/football/adjepa/README.md.' % y)
         sys.exit(0)
-    j = as_json(run(y, state), y)
+    t, rest = run(y, state)
+    j = as_json(t, y, rest)
     with open(out, 'w') as f:
         json.dump(j, f, separators=(',', ':'))
-    print('adjusted EPA %d: %d passers, %d backs' % (y, len(j['pass']), len(j['run'])))
+    print('adjusted EPA %d: %s' % (y, ', '.join('%d %s' % (len(v), k) for k, v in j.items())))

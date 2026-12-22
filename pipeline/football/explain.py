@@ -686,6 +686,9 @@ _e('tpps', "How often he is thrown to, out of the pass plays he was on the field
 _e('ypps', "Receiving yards for every pass play he was on the field for.",
      "The best single efficiency number for a receiver that free data can give. It is the closest thing to yards per route run. Until a season's play-by-play lineups are published, after the Super Bowl, the pass-play count is an estimate.",
      "receiving yards ÷ pass plays he was on the field for")
+_e('epasnx', "The EPA of the throws that went to him, spread over every pass play he was on the field for, with the defenses he faced, the down, distance and score, the kind of play, and the weather taken out.",
+     "A throw his way is worth more against a bad defense or on a screen drawn up for him. This compares each one with what an average receiver at his position would get in the same spot. His quarterback is left in on purpose: taking him out made the number a worse guide, even for receivers who changed teams. Until a season's play-by-play lineups are published, after the Super Bowl, the pass-play count is an estimate.",
+     "(EPA on his targets + the worth of what he faced) ÷ pass plays he was on the field for")
 _e('frshr', "When his quarterback throws to the first man he looks at, how often that man is him.",
      "The first read is who the play was drawn up for. This is the truest measure of who the offense is built around.",
      "his first-read targets ÷ his team's first-read targets in his games")
@@ -824,6 +827,9 @@ _e('linecont', "How much of the season his team's line has been the same five me
 _e('prsspass', "How often he gets pressure, out of the pass plays he was on the field for.",
      "Pressures per snap punishes a run-stuffer and flatters a specialist who only comes in on third down. This counts only the plays where he could rush the passer. Until a season's play-by-play lineups are published, after the Super Bowl, the pass-play count is an estimate.",
      "pressures ÷ pass plays he was on the field for")
+_e('prepa', "How many points his hurries, hits and sacks take away from the offense, for every pass play he was on the field for.",
+     "A sack is worth far more than a hurry, and a pressure count treats them the same. This gives each its value, then allows for how easily the quarterbacks and lines he faced give up pressure. Of all the EPA numbers for defenders it is the one that repeats best from year to year. Until a season's play-by-play lineups are published, after the Super Bowl, the pass-play count is an estimate.",
+     "(0.16 × hurries + 0.40 × hits + 1.63 × sacks) ÷ pass plays he was on the field for, less what the offenses he faced give up to everyone")
 _e('prsshr', "Out of all his team's pressures in the games he played, the share that were his.",
      "Tells you whether he is the pass rush or one part of it.",
      "his pressures ÷ his team's pressures in his games")
@@ -856,6 +862,9 @@ _e('rstop', "Tackles on runs that failed for the offense, per game.",
 _e('rstoprate', "How often he makes a run stop, out of the running plays he was on the field for.",
      "The fair version of the row above for a man who does not play every snap. Until a season's play-by-play lineups are published, after the Super Bowl, the run-play count is an estimate.",
      "run stops ÷ run plays he was on the field for")
+_e('rsepa', "How many points his tackles take away on running plays that fail, for every running play he was on the field for.",
+     "A stop on third and one is worth more than a stop on first and ten, and this knows it. When several men are credited they share it. It counts only the stops, not the runs that got past him, and it is not adjusted: which offenses he faced turned out not to matter. Until a season's play-by-play lineups are published, after the Super Bowl, the run-play count is an estimate.",
+     "EPA lost by the offense on runs he helped stop, shared with the other tacklers ÷ run plays he was on the field for")
 _e('rtkdepth', "How far the runner had got when he made the tackle, on average.",
      "A defensive tackle should be making tackles at the line. A safety making them seven yards downfield is cleaning up after somebody else. Compare only with players at his own position. Lower is better.",
      "yards gained on the runs he tackled ÷ run tackles")
@@ -879,6 +888,9 @@ _e('ctgtcov', "How often he is thrown at, out of the pass plays he was on the fi
 _e('ycovsnap', "Yards he gives up for every pass play he was on the field for.",
      "The best single coverage number free data can give, because it rewards not being thrown at as well as not being beaten. Until a season's play-by-play lineups are published, after the Super Bowl, the pass-play count is an estimate.",
      "yards allowed in coverage ÷ pass plays he was on the field for")
+_e('covepa', "How many points the throws at him are worth to the offense, for every pass play he was on the field for, allowing for the passing games he faced and the weather. Lower is better, and below zero means throwing at him cost the offense.",
+     "Yards allowed does not know a touchdown from a first down or an interception. This puts every catch, yard, touchdown and interception on one scale, and gives credit for not being thrown at. It says what happened this season, not what will: coverage numbers, this one included, move a lot from year to year. Until a season's play-by-play lineups are published, after the Super Bowl, the pass-play count is an estimate.",
+     "(−0.73 per target + 0.50 per catch + 0.073 per yard + 1.52 per touchdown − 2.93 per interception) ÷ pass plays he was on the field for, less what the passing games he faced usually add")
 _e('airall', "How far downfield the completions he allows are caught, on average.",
      "Giving up short catches in front of you is one thing. Getting beaten deep is another. Lower is better.",
      "air yards on completions allowed ÷ completions allowed")
@@ -902,6 +914,9 @@ _e('covpenyds', "Yards he gives away on coverage flags, per game.",
 _e('fgoeout', "Field goals over expected, counting only the kicks he tried outdoors.",
      "Kicking in a dome is easier. This compares everybody on the kicks where there was weather.",
      "(makes − expected makes) ÷ attempts that were not blocked, outdoor stadiums only")
+_e('fgpax', "Points his field goals added over what an average kicker would make from the same distances, in the same wind, cold and rain.",
+     "A miss from 52 yards into the wind is not the same as one from 33 indoors. Kickers barely repeat this from one year to the next, so read it as what happened, not what will. Blocked kicks are left out.",
+     "3 × (makes − expected makes) ÷ attempts that were not blocked")
 _e('fgwpa', "How much his field goal tries have moved his team's chance of winning, added up.",
      "A make at the gun is worth far more than a make up 20. This weighs every kick by how much it mattered. A miss counts against him.",
      "the change in win probability on each field goal try, added up")
@@ -917,6 +932,9 @@ _e('koflag', "How often he kicks it out of bounds, per 100 kickoffs.",
 _e('pepa', "How many points an average punt of his is worth to his team.",
      "Gross and net average do not know where on the field he was standing. A 38-yard punt that dies at the 3 is a great punt, and this knows it.",
      "EPA on his punts ÷ punts")
+_e('pepax', "His EPA per punt with the spot he kicked from, the weather and the return team taken out.",
+     "Punting from midfield or into the wind leaves less to gain, and some teams return better than others. This compares each punt with what an average punter would get in the same place. His own coverage team is not taken out, because it is always the same one.",
+     "EPA per punt + the worth of the spot, the weather and the return teams, against an average season's")
 
 # ---------------------------------------------------------------- value
 _e('xfp', "The fantasy points an average player would have scored with his exact workload, per game.",

@@ -22,6 +22,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import design  # noqa: E402
+import others  # noqa: E402
 import plays as P  # noqa: E402
 import spec  # noqa: E402
 from season import as_json, cards, half, outcome  # noqa: E402
@@ -107,12 +108,15 @@ def centre(y):
     return (y - y.mean()).values
 
 
-def load(first, last, info):
-    """{kind: plays}, {kind: who was on the field} for the three sets of plays, all seasons together."""
+def load(first, last, info, stops=None):
+    """{kind: plays}, {kind: who was on the field} for the three sets of plays, all seasons together. stops, when given, is
+    filled with each season's run stops (others.py)."""
     d, field = {k: [] for k in ('pass', 'run', 'target')}, {k: [] for k in ('pass', 'run', 'target')}
     at = dict.fromkeys(d, 0)
     for y in range(first, last + 1):
         s = P.season_plays(y, info)
+        if stops is not None:
+            stops[y] = others.stops(y, s)
         for k in d:
             x = design.select(s, k).reset_index(drop=True)
             f = P.on_field(x, y, info)
@@ -126,18 +130,30 @@ def load(first, last, info):
 
 
 def blocking(x, b, kind):
-    """{part: EPA of each play his blockers are good for}, rated on the other half of all games; and the line model."""
+    """{part: EPA of each play his blockers are good for}, rated on the other half of all games; the line model; and what the
+    whole offense was worth to the line's outcome, rated the same way."""
     model, slope = spec.LINE[kind]
     h = half(x.game_id)
     m = History(b, outcome(x, model), x.season.values + .5 * h, model)
     ks = sorted(m.gram)
     e = fits(m, [[k for k in ks if k % 1 == 0], [k for k in ks if k % 1]])
-    out = {part: np.zeros(len(x)) for part in spec.BLOCKERS[kind]}
+    out, whole = {part: np.zeros(len(x)) for part in spec.BLOCKERS[kind]}, np.zeros(len(x))
     for k in (0, 1):                                   # half 0 is priced with what half 1 taught, and the other way round
         i = np.where(h == k)[0]
         for part, names in spec.BLOCKERS[kind].items():
             out[part][i] = slope * sum(m.part(e[1 - k], o, i) for o in names)
-    return out, m
+        whole[i] = sum(m.part(e[1 - k], o, i) for o in spec.OFFENSE)
+    return out, m, whole
+
+
+def brings(h, line, games):
+    """What the offense was worth on every dropback, as the other half of all games shows it."""
+    ks, g, out = sorted(h.gram), half(games), line.copy()
+    e = fits(h, [[k for k in ks if k % 1 == 0], [k for k in ks if k % 1]])
+    for k in (0, 1):
+        i = np.where(g == k)[0]
+        out[i] += sum(h.part(e[1 - k], o, i) for o in spec.OFFENSE)
+    return out
 
 
 def all_parts(h, b, block, kind):
@@ -182,7 +198,8 @@ def active(info, d, season):
 
 def build(season, first=P.FIRST):
     info = P.players()
-    d, field = load(first, season - 1, info)
+    stops = {}
+    d, field = load(first, season - 1, info, stops)
     rate = receiver_ratings(d, field, season, first)
     tal = talent(first, season, info, rate)
     past, state = {}, {'season': season, 'from': first}
@@ -190,18 +207,44 @@ def build(season, first=P.FIRST):
     for kind in ('pass', 'run'):
         x = d[kind]
         b = design.blocks(x, field[kind], kind, tal)
-        block, m = blocking(x, b, kind)
+        block, m, whole = blocking(x, b, kind)
         model = m.model
         state[model] = snapshot(m, m.fit(sorted(m.gram)), tal, season)
-        h = History(b, centre(x.epa_ - sum(block.values())), x.season.values, kind)
+        h = History(b, centre(x.epa_ - sum(block.values())), x.season.values + .5 * half(x.game_id), kind)
         e = h.fit(sorted(h.gram))
-        past[kind] = cards(x, all_parts(h, e, block, kind))
+        parts = all_parts(h, e, block, kind)
+        past[kind] = cards(x, parts)
+        if kind == 'pass':
+            met = others.faced(x, field[kind], brings(h, block['line'], x.game_id), whole, -parts['wx'].values)
         state[kind] = snapshot(h, e, tal, season)
         for q in (model, kind):
             for o, v in state[q]['p'].items():
                 state[q]['p'][o] = {i: a for i, a in v.items() if i in keep or not i.startswith('00-')}
         print(kind, len(past[kind]), 'player-seasons', flush=True)
-    return state, {str(y): as_json(past, y) for y in range(first, season)}
+    caught, parts = catching(d['target'], field['target'], info, tal, season, state, keep)
+    kicks = {y: others.kicking(y) for y in range(first, season)}
+    state.update(others.learn_kicking(pd.concat(kicks.values(), ignore_index=True)))
+    routes, out = others.route(caught, parts), {}
+    for y in kicks:
+        out[str(y)] = as_json(past, y, {
+            'route': others.route_rows(routes, y), **others.coverage_and_rush(y, met, info), 'stop': stops[y],
+            'punt': others.punt(kicks[y], state['punt']), 'kick': others.kick(kicks[y], state['kick'])})
+    return state, out
+
+
+def catching(d, field, info, tal, season, state, keep):
+    """The receivers' targets and what is taken out of each. Adds the model's snapshot to state."""
+    d = d.assign(spot=d.who.map(dict(zip(info.gsis_id, info.position))).map(others.CATCHERS))
+    ok = d.spot.notna().values
+    at = np.cumsum(ok) - 1
+    f = field[ok[field.row.values]]
+    x, f = d[ok].reset_index(drop=True), f.assign(row=at[f.row.values])
+    h = History(others.catch_blocks(x, f, tal), centre(x.epa_), x.season.values, 'catch')
+    e = h.fit(sorted(h.gram))
+    state['catch'] = snapshot(h, e, tal, season)
+    for o, v in state['catch']['p'].items():
+        state['catch']['p'][o] = {i: a for i, a in v.items() if i in keep or not i.startswith('00-')}
+    return x, all_parts(h, e, {}, 'catch')
 
 
 def save(path, j):

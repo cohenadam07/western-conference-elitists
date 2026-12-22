@@ -12,10 +12,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
-from build import add_adjusted, load_adjusted  # noqa: E402
+from build import ADJUSTED, OTHERS, add_adjusted, load_adjusted  # noqa: E402
 from metrics import METRICS  # noqa: E402
 
-KEYS = ('epadbx', 'epacarx')
+KEYS = [k for _, _, k, _ in ADJUSTED] + list(OTHERS)
 
 
 def patch(j):
@@ -31,10 +31,11 @@ def patch(j):
         rows = load_adjusted(int(y), finished=True)
         for p in season['players']:
             p.pop('ax', None)
+            p.pop('axs', None)
             for k in KEYS:
                 p['m'].pop(k, None)
             add_adjusted(p, rows)
-            done[y] = done.get(y, 0) + ('ax' in p)
+            done[y] = done.get(y, 0) + ('ax' in p or 'axs' in p or 'rsepa' in p['m'])
     return done
 
 

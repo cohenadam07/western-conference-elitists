@@ -30,7 +30,15 @@ import spec  # noqa: E402
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 TOL = .002                          # EPA per play, for a man with 50 plays or more
-KEYS = {'pass': ('QB', 'epadbx', 'epadb'), 'run': ('RB', 'epacarx', 'epacar')}
+KEYS = {'pass': ('QB', 'epadbx', 'epadb'), 'run': ('RB', 'epacarx', 'epacar'), 'punt': ('P', 'pepax', 'pepa')}
+# {kind: (stat, positions, the card's count, the most one part may move it, the furthest it may be from zero)}, the last
+# two for a man with 100 snaps, or 10 kicks
+MORE = {'route': ('epasnx', ('WR', 'TE', 'RB'), 'opsnap', .08, .5), 'rush': ('prepa', ('ED', 'DI', 'LB'), 'dpsnap', .03, .2),
+        'cov': ('covepa', ('CB', 'S', 'LB'), 'dpsnap', .03, .3), 'stop': ('rsepa', ('ED', 'DI', 'LB', 'CB', 'S'), 'drsnap', 0, .2),
+        'kick': ('fgpax', ('K',), None, .3, 2.)}
+CATCHER = {'WR': 'WR', 'TE': 'TE', 'RB': 'RB', 'HB': 'RB', 'FB': 'RB'}
+PLACE = {'CB': 'CB', 'DB': 'CB', 'S': 'S', 'SS': 'S', 'FS': 'S', 'SAF': 'S', 'LB': 'LB', 'ILB': 'LB', 'MLB': 'LB',
+         'OLB': 'ED', 'DE': 'ED', 'DT': 'DI', 'NT': 'DI', 'DL': 'DI'}
 MOVED = {'OAK': 'LV', 'SD': 'LAC', 'STL': 'LA', 'LAR': 'LA', 'JAC': 'JAX', 'WSH': 'WAS'}
 
 
@@ -61,7 +69,7 @@ def raw_plays(y):
     want = ('play_id game_id home_team season_type week posteam defteam yardline_100 half_seconds_remaining '
             'game_seconds_remaining down goal_to_go ydstogo play_type yards_gained shotgun no_huddle qb_dropback qb_kneel '
             'qb_spike qb_scramble score_differential wp epa qb_epa sack qb_hit two_point_attempt passer_player_id '
-            'rusher_player_id weather temp wind roof surface aborted_play posteam_timeouts_remaining').split()
+            'rusher_player_id receiver_player_id weather temp wind roof surface aborted_play posteam_timeouts_remaining').split()
     t = pq.read_table(os.path.join(RAW, 'pbp', 'pbp_%d.parquet' % y), columns=want).to_pylist()
     ftn = {(r['nflverse_game_id'], int(float(r['nflverse_play_id']))): r for r in rows('ftn_%d.csv' % y)}
     rushers = defaultdict(float)
@@ -92,6 +100,9 @@ def raw_plays(y):
                 if r['qb_epa'] is not None:
                     r.update(kind='pass', who=r['qb'], y=r['qb_epa'])
                     out.append(r)
+                spot = CATCHER.get(pos.get(r['receiver_player_id']))
+                if spot and r['play_type'] == 'pass' and not r['sack']:
+                    out.append({**r, 'kind': 'catch', 'who': r['receiver_player_id'], 'y': r['epa'], 'spot': spot})
         elif r['play_type'] == 'run' and not r['qb_scramble'] and not r['aborted_play']:
             if pos.get(r['rusher_player_id']) in ('RB', 'HB', 'FB'):
                 r.update(kind='run', who=r['rusher_player_id'], y=r['epa'], qb=last.get(side))
@@ -130,7 +141,8 @@ def described(r, run):
     f = r['f']
     if f:
         if r['ok'] and not run:
-            out += [('c:design', '%s=%s' % (k, f[k].strip().upper() in ('TRUE', '1', '1.0')))
+            out += [('c:design', '%s%s=%s' % (k, '~' + r['spot'] if r['kind'] == 'catch' else '',
+                                              f[k].strip().upper() in ('TRUE', '1', '1.0')))
                     for k in ('is_play_action', 'is_screen_pass', 'is_rpo', 'is_motion', 'is_trick_play')]
         box, rush = fl(f.get('n_defense_box'), 0), fl(f.get('n_pass_rushers'), 0)
         if box > 0:
@@ -182,10 +194,12 @@ def people(ps, y, games, pos):
         e = [('QB', r['qb'], 1.), ('OFF', '%s|%d' % (a, y), 1.), ('DEF', '%s|%d' % (b, y), 1.),
              ('GAME', r['game_id'] + a, 1.), ('CALL', coach(r['posteam'], 'O', r['week'], r['game_id']), 1.),
              ('DCALL', coach(r['defteam'], 'D', r['week'], r['game_id']), 1.)]
-        if r['kind'] == 'run':
+        if r['kind'] != 'pass':
             e.append(('ME', r['who'], 1.))
+        if r['kind'] == 'catch':
+            e.append(('DEFp', '%s|%d|%s' % (b, y, r['spot']), 1.))
         for i, w in men(r['game_id'], r['week'], a, 'O'):
-            if r['kind'] == 'run' and i in (r['who'], r['qb']):
+            if r['kind'] != 'pass' and i in (r['who'], r['qb']):
                 continue
             g = 'OL' if pos.get(i) in line else 'SK' if pos.get(i) in skill else None
             if g:
@@ -254,7 +268,7 @@ class Sweep:
 def again(y, state):
     """{kind: {player: (plays, plain EPA, {part: EPA per play})}} from the raw files."""
     ps, games, pos = raw_plays(y)
-    out = {}
+    out, brought = {}, [b for b in spec.OFFENSE if not b.startswith('t:') and not b.endswith('s')]
     for kind in ('pass', 'run'):
         mine = [r for r in ps if r['kind'] == kind]
         known, men = [described(r, kind == 'run') for r in mine], people(mine, y, games, pos)
@@ -268,11 +282,12 @@ def again(y, state):
         model, slope = spec.LINE[kind]
         side = np.array([int(hashlib.md5(r['game_id'].encode()).hexdigest(), 16) % 2 for r in mine])
         s = Sweep(known, men, model, state[model])
-        block = {p: np.zeros(len(mine)) for p in spec.BLOCKERS[kind]}
+        block, whole, offense = {p: np.zeros(len(mine)) for p in spec.BLOCKERS[kind]}, np.zeros(len(mine)), None
         for h in (0, 1):
             eff = s.run(v, side != h)
             for p, names in spec.BLOCKERS[kind].items():
                 block[p] = np.where(side == h, slope * sum(s.play(eff, b) for b in names), block[p])
+            whole = np.where(side == h, sum(s.play(eff, b) for b in brought), whole)
         s = Sweep(known, men, kind, state[kind])
         eff = s.run(epa - sum(block.values()), np.ones(len(mine), bool))
         part = {}
@@ -286,7 +301,158 @@ def again(y, state):
         raw = np.bincount(at, epa[reg]) / n
         part = {p: np.bincount(at, t[reg] - t[reg].mean()) / n for p, t in part.items()}
         out[kind] = {i: (int(n[j]), raw[j], {p: t[j] for p, t in part.items()}) for j, i in enumerate(ids)}
+        if kind == 'pass':
+            offense = block['line'].copy()
+            for h in (0, 1):
+                eff = s.run(epa - sum(block.values()), side != h)
+                offense += np.where(side == h, sum(s.play(eff, b) for b in brought if b in s.fam), 0)
+            sky = np.array([sum(state[kind]['c']['c:weather'].get(k, 0.) for b, k in e if b == 'c:weather') for e in known])
+            out.update(defenders(y, mine, men, reg, pos, offense, whole, sky))
+    out['route'] = targets([r for r in ps if r['kind'] == 'catch'], y, games, pos, state['catch'])
+    out.update(run_stops(y, ps, pos))
+    out.update(kicks(y, state))
     return out
+
+
+def targets(mine, y, games, pos, st):
+    """Totals over each receiver's targets, against the average target to his position."""
+    known, men = [described(r, False) for r in mine], people(mine, y, games, pos)
+    epa, spot = np.array([r['y'] for r in mine]), np.array([r['spot'] for r in mine])
+    s = Sweep(known, men, 'catch', st)
+    eff = s.run(epa - np.array([epa[spot == p].mean() for p in spot]), np.ones(len(mine), bool))
+    reg = np.array([r['season_type'] == 'REG' for r in mine])
+    out = {}
+    for i, r in enumerate(mine):
+        if reg[i]:
+            row = out.setdefault(r['who'], [0, 0., {}])
+            row[0] += 1
+            row[1] += r['y']
+    for p, names in spec.PARTS['catch']:
+        t = sum(s.play(eff, b) for b in names if b in s.fam) + np.array(
+            [sum(st['c'].get(b, {}).get(k, 0.) for b, k in e if b in names) for e in known])
+        for q in set(spot):
+            t[spot == q] -= t[(spot == q) & reg].mean()
+        for i, r in enumerate(mine):
+            if reg[i]:
+                out[r['who']][2][p] = out[r['who']][2].get(p, 0.) - t[i]
+    return out
+
+
+def defenders(y, mine, men, reg, pos, offense, whole, sky):
+    """What each man allowed in coverage and took away rushing the passer, game by game from the charting."""
+    import others as O
+    gsis = {}
+    for p in rows('players.csv'):
+        if p['pfr_id'] and p['gsis_id']:
+            gsis.setdefault(p['pfr_id'], p['gsis_id'])
+    line = {}
+    for r in rows('advw_def_%d.csv' % y):
+        i = gsis.get(r['pfr_player_id'])
+        if i:
+            line.setdefault((i, r['game_id']), {k: fl(v, 0.) for k, v in r.items() if k.startswith('def_')})
+    if not line:
+        return {'cov': {}, 'rush': {}}
+    seen = {g for _, g in line}
+    base = [v[reg].mean() for v in (offense, whole, sky)]
+    met = {}
+    for j in np.where(reg)[0]:
+        g = mine[j]['game_id']
+        if g in seen:
+            for b, i, w in men[j]:
+                if b == 'D' and pos.get(i) in PLACE:
+                    q = met.setdefault(i, [0., 0., 0., 0., set()])
+                    q[0] += w
+                    for c, v in enumerate((offense, whole, sky)):
+                        q[c + 1] += w * (v[j] - base[c])
+                    q[4].add(g)
+    allowed, saved = {}, {}
+    for i, (n, *_, gs) in met.items():
+        l = [line[i, g] for g in gs if (i, g) in line]
+        allowed[i] = sum(O.TARGET['one'] * r['def_targets'] + sum(v * r[c] for c, v in O.TARGET.items() if c != 'one') for r in l)
+        saved[i] = sum(v * r[c] for r in l for c, v in O.PRESSURE.items())
+    out = {'cov': {}, 'rush': {}}
+    for spot in ('CB', 'S', 'LB', 'ED', 'DI'):
+        us = [i for i in met if PLACE[pos[i]] == spot and met[i][0] >= 1]
+        usual = sum(saved[i] for i in met if PLACE[pos[i]] == spot) / max(sum(met[i][0] for i in met if PLACE[pos[i]] == spot), 1)
+        for i in us:
+            n, off, hot, air, _ = met[i]
+            if spot in O.FACED:
+                out['cov'][i] = (n, allowed[i], {'off': -O.FACED[spot][0] * off / n, 'wx': -O.FACED[spot][1] * air / n})
+            if spot in ('LB', 'ED', 'DI'):
+                rate = (saved[i] + usual * O.STEADY) / (n + O.STEADY)
+                out['rush'][i] = (n, saved[i], {'off': -O.GIVES * rate * hot / n})
+    return out
+
+
+def run_stops(y, ps, pos):
+    want = ['game_id', 'play_id', 'season_type', 'play_type', 'epa', 'posteam', 'defteam', 'qb_dropback', 'qb_scramble',
+            'qb_kneel', 'qb_spike', 'aborted_play', 'two_point_attempt']
+    who = [a + '_%d_player_id' % i for a, n in (('solo_tackle', 2), ('assist_tackle', 4), ('tackle_with_assist', 2))
+           for i in range(1, n + 1)]
+    out = {}
+    for r in pq.read_table(os.path.join(RAW, 'pbp', 'pbp_%d.parquet' % y), columns=want + who).to_pylist():
+        if (r['play_type'] == 'run' and r['season_type'] == 'REG' and r['epa'] is not None and r['epa'] < 0 and r['posteam']
+                and r['defteam'] and not any(r[c] for c in want[7:])):
+            men = {r[c] for c in who if r[c]}
+            for i in men:
+                n, v, _ = out.get(i, (0., 0., {}))
+                out[i] = (n + 1 / len(men), v - r['epa'] / len(men), {})
+    return {'stop': out}
+
+
+def kicks(y, state):
+    want = ['season_type', 'field_goal_attempt', 'field_goal_result', 'kick_distance', 'punt_attempt', 'epa', 'wind', 'temp',
+            'roof', 'surface', 'weather', 'home_team', 'defteam', 'yardline_100', 'kicker_player_id', 'punter_player_id']
+    fg, pu, sp = {}, [], state['punt']
+
+    def chance(b, x):
+        return 1 / (1 + math.exp(-sum(p * q for p, q in zip(b, x))))
+    for r in pq.read_table(os.path.join(RAW, 'pbp', 'pbp_%d.parquet' % y), columns=want).to_pylist():
+        if r['season_type'] != 'REG':
+            continue
+        indoor, sky = r['roof'] in ('dome', 'closed'), (r['weather'] or '').lower()
+        wind = 0. if indoor else (8. if r['wind'] is None else r['wind']) / 10
+        cold = 0. if indoor else max(0., 50 - (60. if r['temp'] is None else r['temp'])) / 10
+        wet = float(not indoor and re.search('rain|shower|drizzle|snow|flurr|wintry|sleet', sky) is not None
+                    and re.search('no rain|chance|0% rain', sky) is None)
+        high, grass = float(r['home_team'] == 'DEN'), float('grass' in (r['surface'] or ''))
+        if r['field_goal_attempt'] == 1 and r['field_goal_result'] in ('made', 'missed') and r['kicker_player_id'] and r['kick_distance']:
+            d, t = r['kick_distance'] / 10, (y - 2016) / 5
+            x, far = [1, d, max(d - 3.5, 0), max(d - 4.5, 0), max(d - 5.3, 0), t, t * d, t * t], max(d - 3, 0)
+            a = chance(state['kick']['bare'], x)
+            b = chance(state['kick']['full'], x + [wind, wind * far, cold, cold * far, wet, wet * far, high * far, indoor, grass])
+            n, v, w = fg.get(r['kicker_player_id'], (0, 0., 0.))
+            fg[r['kicker_player_id']] = n + 1, v + 3 * ((r['field_goal_result'] == 'made') - a), w + 3 * (a - b)
+        elif r['punt_attempt'] == 1 and r['punter_player_id'] and r['epa'] is not None:
+            yl = r['yardline_100']
+            edges = [0, 38, 42, 46, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]
+            at = sp['spot'].get(str(next((i for i, e in enumerate(edges[1:]) if yl is not None and yl <= e), -1)), 0.)
+            pu.append((r['punter_player_id'], r['defteam'], r['epa'], at,
+                       sum(p * q for p, q in zip(sp['wx'], [wind, wind * wind, cold, wet, indoor, high, grass]))))
+    # return teams and punters in turn, until neither moves
+    left = [max(-4, min(4, e)) - a - w for _, _, e, a, w in pu]
+    pull, eff = sp['noise'] / .05 ** 2, [defaultdict(float), defaultdict(float)]
+    mean = 0.
+    for _ in range(3000):
+        moved = 0.
+        for k in (0, 1):
+            s, n = defaultdict(float), defaultdict(int)
+            for p, v in zip(pu, left):
+                s[p[k]] += v - mean - eff[1 - k][p[1 - k]]
+                n[p[k]] += 1
+            for q in s:
+                new = s[q] / (n[q] + pull)
+                moved, eff[k][q] = max(moved, abs(new - eff[k][q])), new
+        mean = sum(v - eff[0][p[0]] - eff[1][p[1]] for p, v in zip(pu, left)) / max(len(pu), 1)
+        if moved < 1e-9:
+            break
+    out, avg = {}, [sum(f(p) for p in pu) / max(len(pu), 1) for f in (lambda p: p[3], lambda p: p[4], lambda p: eff[1][p[1]])]
+    for i in {p[0] for p in pu}:
+        us = [p for p in pu if p[0] == i]
+        m = len(us)
+        out[i] = (m, sum(p[2] for p in us) / m, {'spot': avg[0] - sum(p[3] for p in us) / m, 'wx': avg[1] - sum(p[4] for p in us) / m,
+                                               'ret': avg[2] - sum(eff[1][p[1]] for p in us) / m})
+    return {'punt': out, 'kick': {i: (n, v, {'wx': w / n}) for i, (n, v, w) in fg.items()}}
 
 
 def snap_problems(played, counts):
@@ -346,6 +512,44 @@ def problems(y, first, second, page):
         if lost:
             bad.append('%s missing for %d men who have %s' % (key, len(lost), plain))
         print('%s: %d men twice, largest gap for a man with 50 plays %.5f; %d on cards' % (kind, len(set(a) & set(b)), gap, len(shown)))
+    for kind, (key, where, den, most, far) in MORE.items():
+        a, b = first.get(kind, {}), second[kind]
+        # a man under one snap can fall either side of the line
+        if {i for i in set(a) ^ set(b) if (a.get(i) or b.get(i))[0] > 1.01}:
+            bad.append('%s: %d men in one calculation and not the other' % (kind, len(set(a) ^ set(b))))
+        gap, enough = 0., 10 if kind == 'kick' else 50
+        for i in set(a) & set(b):
+            n = max(b[i][0], 1)
+            if abs(a[i][0] - b[i][0]) > .02 + 1e-3 * n:
+                bad.append('%s %s: %.1f plays against %.1f' % (kind, i, a[i][0], b[i][0]))
+            d = max([abs(a[i][1] - b[i][1]) / n] + [abs(v - b[i][2].get(p, 0.)) / (n if kind == 'route' else 1) for p, v in a[i][2].items()])
+            if n >= enough:
+                gap = max(gap, d)
+                if d > TOL:
+                    bad.append('%s %s: the two calculations differ by %.4f' % (kind, i, d))
+        shown = [p for p in men.values() if key in p['m']]
+        for p in shown:
+            if p['pos'] not in where or p['id'] not in b:
+                bad.append('%s %s should not have %s' % (p['pos'], p['id'], key))
+                continue
+            n, total, parts = b[p['id']]
+            by = p['d'].get(den) if den else n
+            if not by:
+                bad.append('%s has %s and no count to divide it by' % (p['id'], key))
+                continue
+            if by < (10 if kind == 'kick' else 100):
+                continue
+            want = total / by + sum(v / (by if kind == 'route' else 1) for v in parts.values())
+            if abs(want - p['m'][key]) > TOL:
+                bad.append('%s: %s on the card is %.4f and should be %.4f' % (p['id'], key, p['m'][key], want))
+            axs = (p.get('axs') or {}).get(key) or {}
+            if abs(p['m'][key]) > far or any(abs(v) > most for v in axs.values()):
+                bad.append('%s: %s of %.3f, parts %s, is out of range' % (p['id'], key, p['m'][key], axs))
+        lost = [p['id'] for p in men.values() if p['pos'] in where and p['id'] in a and key not in p['m']
+                and (p['d'].get(den) if den else True)]
+        if lost:
+            bad.append('%s missing for %d men who should have it' % (key, len(lost)))
+        print('%s: %d men twice, largest gap for a man with %d plays %.5f; %d on cards' % (kind, len(set(a) & set(b)), enough, gap, len(shown)))
     return bad
 
 
@@ -356,7 +560,7 @@ def main(y, page_path):
         state = json.load(f)
     path = os.path.join(os.environ.get('NFL_AGG', 'agg'), 'adjepa_%d.json' % y)
     if state['season'] != y:
-        got = [p['id'] for p in page['data'][str(y)]['players'] if 'epadbx' in p['m'] or 'epacarx' in p['m']]
+        got = [p['id'] for p in page['data'][str(y)]['players'] if any(k in p['m'] for k in [v[1] for v in KEYS.values()] + [v[0] for v in MORE.values()])]
         if got and str(y) not in json.load(gzip.open(os.path.join(HERE, 'past.json.gz'), 'rt')):
             print('FAILED: %d men have adjusted EPA in a season nothing was built for' % len(got))
             return 1

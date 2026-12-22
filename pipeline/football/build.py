@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from metrics import (METRICS, POS_PANELS, POS_LABEL, GROUP_LABEL, HEADLINE, WEAK_DIMS,
+from metrics import (COV, DEF, FRONT, PASSC, METRICS, POS_PANELS, POS_LABEL, GROUP_LABEL, HEADLINE, WEAK_DIMS,
                      QUALIFY, QUALIFY_FALLBACK, TIER_SINCE, DENOMS, DENOM_CORE)
 from teams import TEAMS, ERA, CANON, canon
 from tracked import NO_TARGETS
@@ -733,8 +733,16 @@ def load_ftn(y):
     return roll(j.get('qb', [])), roll(j.get('rush', [])), roll(j.get('rec', []))
 
 
+# position, kind in the adjepa files, the stat, and the plain one it starts from
+ADJUSTED = (('QB', 'pass', 'epadbx', 'epadb'), ('RB', 'run', 'epacarx', 'epacar'), ('P', 'punt', 'pepax', 'pepa'))
+# {stat: (kind, positions, the count its total is divided by)}
+OTHERS = {'epasnx': ('route', PASSC, 'opsnap'), 'prepa': ('rush', FRONT, 'dpsnap'), 'covepa': ('cov', COV, 'dpsnap'),
+          'rsepa': ('stop', DEF, 'drsnap'), 'fgpax': ('kick', ['K'], None)}
+
+
 def load_adjusted(y, finished=False):
-    """Adjusted EPA (adjepa/): {player: (stat, plain stat, {what was taken out: EPA per play})}. 2013 on.
+    """Adjusted EPA (adjepa/). 2013 on. For the stats that start from one already on the card, {position: {player: (stat,
+    plain stat, {what was taken out: EPA per play})}}; for the rest, {stat: {player: [count, total, {part}]}}.
 
     The season being played comes from adjepa/season.py. A finished one comes from the yearly build, whose file is in
     the repository. Absent for a season neither covers, and then the stat simply is not set."""
@@ -745,8 +753,11 @@ def load_adjusted(y, finished=False):
     else:
         with gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'adjepa', 'past.json.gz'), 'rt') as f:
             j = json.load(f).get(str(y)) or {}
-    return {pos: {gid: (key, plain, v[2]) for gid, v in (j.get(kind) or {}).items()}
-            for pos, kind, key, plain in (('QB', 'pass', 'epadbx', 'epadb'), ('RB', 'run', 'epacarx', 'epacar'))}
+    rows = {}
+    for pos, kind, key, plain in ADJUSTED:
+        rows.setdefault(pos, {}).update({gid: (key, plain, v[2]) for gid, v in (j.get(kind) or {}).items()})
+    rows.update({key: j.get(kind) or {} for key, (kind, _, _) in OTHERS.items()})
+    return rows
 
 
 def add_adjusted(rec, rows):
@@ -755,6 +766,17 @@ def add_adjusted(rec, rows):
     if key and rec['m'].get(plain) is not None:
         rec['ax'] = {k: rnd(v, 4) for k, v in parts.items()}
         rec['m'][key] = rnd(rec['m'][plain] + sum(rec['ax'].values()), 4)
+    for key, (kind, pos, den) in OTHERS.items():
+        n, total, parts = (rows.get(key) or {}).get(rec['id']) or (0, 0, {})
+        by = rec['d'].get(den) if den else n
+        if rec['pos'] not in pos or not by:
+            continue
+        # A receiver's parts are totals over his targets, so they are spread over his snaps like the EPA itself. The
+        # others are already per snap or per kick.
+        parts = {k: rnd(v / by if kind == 'route' else v, 4) for k, v in parts.items()}
+        rec['m'][key] = rnd(rnd(total / by, 4) + sum(parts.values()), 4)
+        if parts:
+            rec.setdefault('axs', {})[key] = parts
 
 
 def load_line(y):
