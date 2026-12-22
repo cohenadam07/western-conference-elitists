@@ -460,11 +460,16 @@ test('the rules that live inline in the pages are still there', () => {
   pin(sources.dynastyApiJs, 'configured: true, seeded: rows.length > 0, total, board: rows,', 'the board answer')
   pin(sources.dynastyApiJs, "['HINCRBY', 'dyn:seen', id, 1]", 'what "seen" counts')
 
-  // Why the tool leaves out the page's "24h" change: the snapshot it is measured against is
-  // written in one place only, when a player is first listed, and never rolled. If this
-  // fails, someone added the daily roll, and the change can be reported after all.
+  // The page's change column: the price it is measured against is written in one place only,
+  // when a player is first listed, and never rolled. If the next two fail, someone added a
+  // daily roll, and the page's wording has to change with it.
   assert.equal(sources.dynastyApiJs.split("'dyn:prev'").length - 1, 3, "api/dynasty.js touches 'dyn:prev' somewhere new")
   assert.equal((sources.dynastyApiJs.match(/\['HSET', 'dyn:prev'\]/g) || []).length, 1, 'dyn:prev is now written in more than one place')
+  // So the page has to call it what it is, everywhere it shows it (B250).
+  assert.doesNotMatch(pages.dynasty, /24h|24 hours|daily snapshot|once a day,|YET TODAY|right now —/i, 'Dynasty.jsx calls the change since listing a daily one')
+  pin(pages.dynasty, '<span className="dyn-label text-right">Since listing</span>', 'the change column')
+  pin(pages.dynasty, 'SINCE EACH PLAYER WAS LISTED', 'the movers heading')
+  for (const label of ['Top gainer', 'Top loser']) assert.equal(pages.dynasty.split(`<Stat label="${label} · since listing"`).length - 1, 2, `${label}: both places say since when`)
 
   // What the banner shows, and how it is gathered: the tool's list is this one minus uploads.
   pin(pages.home, 'const recent = pickRecent(WHATS_NEW.items).map((it) => ({ text: label(it), tag: stamp(it), fresh: it.fresh, to: it.to, href: it.href }))', 'how the banner picks its lines')

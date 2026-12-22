@@ -539,8 +539,9 @@ export default function Dynasty() {
   // One curve for the whole page: Elo decides the order, this decides what the order is worth.
   const scale = useMemo(() => buildScale(rows.map((r) => r.rating)), [rows])
   const val = useCallback((rating) => displayValue(scale, rating), [scale])
-  // A 24h move is quoted in value, not Elo — the same rating gain is worth far more near the
-  // top of the curve than in the tail, and the tail is where Elo drifts most.
+  // The change since a player was listed, which is the only baseline api/dynasty.js keeps. Quoted
+  // in value, not Elo — the same rating gain is worth far more near the top of the curve than in
+  // the tail, and the tail is where Elo drifts most.
   const valDelta = useCallback((r) => (!r.delta ? 0 : val(r.rating) - val(r.rating - r.delta)), [val])
 
   const session = useMemo(() => {
@@ -666,9 +667,9 @@ export default function Dynasty() {
         t: 'Rank players', d: 'Four at a time, best dynasty value first. Every answer is six head-to-head results and moves the board.',
         cta: group?.daily ? 'Take today’s session →' : 'Start ranking →' },
       { id: 'board', k: 'The board', t: 'View rankings',
-        d: `All ${seed?.count ?? rows.length} assets, priced by the crowd, with 24h movement and how thin each price is.`, cta: 'Open the board →' },
+        d: `All ${seed?.count ?? rows.length} assets, priced by the crowd, with its change since listing and how thin each price is.`, cta: 'Open the board →' },
       { id: 'trending', k: 'Activity', t: 'Trending',
-        d: 'What is actually moving right now — biggest gainers and fallers, momentum runs, and the live trade tape.', cta: 'See what is moving →' },
+        d: 'Who has moved most since listing: the biggest gainers and fallers, momentum runs, and the live trade tape.', cta: 'See who has moved →' },
       { id: 'lobby', k: 'With friends', t: 'Settle it in a room',
         d: 'Open a room, share the code, and everyone ranks the same four. The room settles as one answer — and a room that agrees moves the board harder than a room that splits.',
         cta: 'Open a room →' },
@@ -714,10 +715,10 @@ export default function Dynasty() {
           <div className="mx-auto flex max-w-6xl flex-wrap divide-x divide-[var(--dyn-line)]">
             <Stat label="Volume · all time" value={total.toLocaleString()} />
             <Stat label="Listed" value={rows.length} />
-            <Stat label="Top gainer"
+            <Stat label="Top gainer · since listing"
               value={topGainer?.delta ? `${symbolOf(nameOf(topGainer.id))} +${valDelta(topGainer)}` : '—'}
               tone={topGainer?.delta ? 'dyn-up' : ''} />
-            <Stat label="Top loser"
+            <Stat label="Top loser · since listing"
               value={topLoser?.delta < 0 ? `${symbolOf(nameOf(topLoser.id))} ${valDelta(topLoser)}` : '—'}
               tone={topLoser?.delta < 0 ? 'dyn-down' : ''} />
           </div>
@@ -1329,14 +1330,14 @@ export default function Dynasty() {
               </div>
               <h1 className="mt-3 text-4xl leading-none tracking-tight text-[var(--dyn-text)] sm:text-6xl">
                 {view === 'board' ? <>THE <span className="text-[var(--dyn-gold)]">BOARD</span></>
-                  : view === 'trending' ? <>WHAT IS <span className="text-[var(--dyn-gold)]">MOVING</span></>
+                  : view === 'trending' ? <>WHO HAS <span className="text-[var(--dyn-gold)]">MOVED</span></>
                   : <>DYNASTY <span className="text-[var(--dyn-gold)]">EXCHANGE</span></>}
               </h1>
               <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--dyn-dim)]">
                 {view === 'board'
-                  ? 'Every listed asset at the crowd’s current price, with 24h movement and how many books it has been through.'
+                  ? 'Every listed asset at the crowd’s current price, with its change since listing and how many books it has been through.'
                   : view === 'trending'
-                  ? 'The board reprices on every pick. This is where it is happening fastest — and who is on a run.'
+                  ? 'The board reprices on every pick. This is who has moved most since being listed, and who is on a run.'
                   : 'Prices are set by the crowd, not by us. Rank four players — that single answer is six head-to-head results, and each one reprices both sides against what the market already believed.'}
               </p>
             </div>
@@ -1361,10 +1362,10 @@ export default function Dynasty() {
           <Stat label="Volume · all time" value={total.toLocaleString()} />
           <Stat label="Session" value={session.toLocaleString()} />
           <Stat label="Listed" value={rows.length} />
-          <Stat label="Top gainer"
+          <Stat label="Top gainer · since listing"
             value={topGainer?.delta ? `${symbolOf(nameOf(topGainer.id))} +${valDelta(topGainer)}` : '—'}
             tone={topGainer?.delta ? 'dyn-up' : ''} />
-          <Stat label="Top loser"
+          <Stat label="Top loser · since listing"
             value={topLoser?.delta < 0 ? `${symbolOf(nameOf(topLoser.id))} ${valDelta(topLoser)}` : '—'}
             tone={topLoser?.delta < 0 ? 'dyn-down' : ''} />
         </div>
@@ -1461,7 +1462,7 @@ export default function Dynasty() {
           <section className="dyn-panel">
             <header className="flex items-center justify-between border-b border-[var(--dyn-line)] px-5 py-3">
               <span className="dyn-label text-[var(--dyn-gold)]">Movers</span>
-              <span className="dyn-mono text-[10px] text-[var(--dyn-faint)]">SINCE THE LAST DAILY SNAPSHOT</span>
+              <span className="dyn-mono text-[10px] text-[var(--dyn-faint)]">SINCE EACH PLAYER WAS LISTED</span>
             </header>
             <div className="grid gap-px bg-[var(--dyn-line)] sm:grid-cols-2">
               {[['Climbing', rows.filter((r) => r.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 8)],
@@ -1496,7 +1497,7 @@ export default function Dynasty() {
                     })}
                     {!list.length && (
                       <li className="dyn-mono px-4 py-4 text-[11px] text-[var(--dyn-faint)]">
-                        NOTHING {label === 'Climbing' ? 'UP' : 'DOWN'} YET TODAY.
+                        NOTHING {label === 'Climbing' ? 'UP' : 'DOWN'} SINCE LISTING YET.
                       </li>
                     )}
                   </ol>
@@ -1511,14 +1512,14 @@ export default function Dynasty() {
           <section className="dyn-panel">
             <header className="flex items-center justify-between border-b border-[var(--dyn-line)] px-5 py-3">
               <span className="dyn-label text-[var(--dyn-gold)]">The board</span>
-              <span className="dyn-mono text-[10px] text-[var(--dyn-faint)]">VALUE · 24H CHANGE · VOLUME</span>
+              <span className="dyn-mono text-[10px] text-[var(--dyn-faint)]">VALUE · CHANGE SINCE LISTING · VOLUME</span>
             </header>
 
             <div className="grid grid-cols-[2.2rem_1fr_4.5rem_5.5rem] items-center gap-3 border-b border-[var(--dyn-line)] px-4 py-2 sm:grid-cols-[2.2rem_1fr_4.5rem_6.5rem_3.5rem]">
               <span className="dyn-label">#</span>
               <span className="dyn-label">Asset</span>
               <span className="dyn-label text-right">Last</span>
-              <span className="dyn-label text-right">24h</span>
+              <span className="dyn-label text-right">Since listing</span>
               <span className="dyn-label hidden text-right sm:block">Vol</span>
             </div>
 
@@ -1567,9 +1568,8 @@ export default function Dynasty() {
             <footer className="border-t border-[var(--dyn-line)] px-5 py-3 text-[11px] leading-relaxed text-[var(--dyn-faint)]">
               Value is the crowd’s order priced on a dynasty curve — steeply convex at the top,
               because roster spots are scarce and depth does not substitute for a franchise player.
-              The order is exactly how the market voted; only the spacing is curved. 24h compares
-              against a snapshot taken once a day, so a fresh board reads flat until the market has
-              a day behind it. Vol is how many books an asset has appeared in — a thin value is a
+              The order is exactly how the market voted; only the spacing is curved. The change
+              is against the price each player was listed at, not yesterday’s. Vol is how many books an asset has appeared in — a thin value is a
               provisional one. Team, age and averages come from NBA Savant. A season beside a name means
               he has not played in the current one, so that line is his last.
             </footer>

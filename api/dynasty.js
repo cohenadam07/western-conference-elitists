@@ -20,7 +20,7 @@
 //
 // KEYS
 //   dyn:rating           ZSET  pid -> rating (the live price)
-//   dyn:prev             HASH  pid -> rating snapshot, rolled once a day (movement arrows)
+//   dyn:prev             HASH  pid -> the rating he was listed at, written once (movement arrows)
 //   dyn:streak           HASH  pid -> signed run of extreme finishes (+first / -last)
 //   dyn:seen             HASH  pid -> times shown (sample size behind a price)
 //   dyn:n                STR   all-time pick count
@@ -179,7 +179,7 @@ async function ensureSeeded(req) {
     chunk.forEach((p) => {
       zadd.push(String(p.rating), String(p.id))
       // only seed a baseline for players who have none, or an existing asset would have its
-      // 24h reference quietly reset to today and show flat when it had actually moved
+      // listing price quietly reset to today and show flat when it had actually moved
       if (!hasPrev.has(String(p.id))) { hset.push(String(p.id), String(p.rating)); anyPrev = true }
     })
     await pipe(anyPrev ? [zadd, hset] : [zadd])
@@ -215,7 +215,7 @@ async function readBoard(limit) {
       seen: Number(N[id] || 0),
     })
   }
-  // rank movement needs yesterday's ORDER, not just yesterday's price
+  // rank movement needs the ORDER at listing, not just the price at listing
   const prevOrder = Object.keys(P).sort((a, b) => Number(P[b]) - Number(P[a]))
   const prevRank = {}
   prevOrder.forEach((id, i) => { prevRank[id] = i + 1 })
