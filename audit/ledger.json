@@ -817,6 +817,24 @@
       "B228"
      ]
     },
+  {
+   "id": "nba.salaries 2027-28 to 2029-30, Gary Trent Jr. (Contract tab, cap outlook): a league ruling's struck seasons",
+   "definition": "Seasons the NBA strikes from a signed contract leave the player's contract and count as the team's dead money, at the original contract's salaries.",
+   "covers": "rulings in pipeline/basketball/contracts/data/rulings.json (one: Gary Trent Jr., MIL, Dec 19 2026)",
+   "inputs": "Hoops Rumors and ESPN, Dec 19 2026 (the ruling); Basketball-Reference's MIL contract list, Dec 21 2026 (the salaries)",
+   "second_calc": "test_rulings.py sums Milwaukee's dead-money rows and compares them with cap_outlook.json, to the dollar",
+   "totals": "15,200,000 + 16,400,000 + 16,400,000 + 16,000,000 = 64,000,000, the original deal; Milwaukee's total for each season is unchanged, only the split between committed and dead money moves",
+   "cases": "pipeline/basketball/contracts/test_rulings.py; tools/savant-contracts/check.mjs (his page)",
+   "outside": "Hoops Rumors, citing Spotrac, has $37.7M, $37.7M and $37.3M of dead money for Trent and Damian Lillard together; ours is $38.9M, $38.9M and $38.5M. Not reconciled: Spotrac's season-by-season figures for Trent were not found",
+   "gate": "npm run check:bug-squash and check:savant-contracts",
+   "checks": [
+    "pipeline/basketball/contracts/test_rulings.py",
+    "tools/savant-contracts/check.mjs"
+   ],
+   "bugs": [
+    "B243"
+   ]
+  },
     {
       "id": "Edge Lab: dollar score (t), score by edge claimed, and cents earned per extra cent claimed",
       "definition": "Dollar score = the mean over bets that won or lost of (1 if the side taken won, else 0) minus the price paid minus Kalshi's taker fee 0.07 x P x (1 - P), in dollars per contract. Its t divides by a standard error grouped by game: sqrt(G/(G-1) x the sum over games of (game total - game bets x mean) squared) / bets. Edge claimed = the arm's probability for the side minus price minus fee when the bet was made, grouped under 3c, 3-5c, 5-8c, 8-12c and 12c+. Cents earned per extra cent claimed = the least-squares slope of the net result on the edge claimed, with a t grouped by game.",
