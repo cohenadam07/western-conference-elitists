@@ -1,4 +1,5 @@
 import Button from './Button.jsx'
+import Loading from './Loading.jsx'
 import Reveal from './Reveal.jsx'
 import SectionHeading from './SectionHeading.jsx'
 import { useLeaderboard, dayLabel } from '../lib/useLeaderboard.js'
@@ -45,7 +46,7 @@ export default function CompChainBoard() {
                 </span>
               </div>
               <div className="mt-2">
-                {board.status === 'loading' && !board.entries.length && <div className="py-8 text-center font-mono text-xs text-faint">Loading today&rsquo;s standings…</div>}
+                {board.status === 'loading' && !board.entries.length && <Loading kind="rows" size="sm" label="Loading today’s standings" />}
                 {board.status === 'error' && <div className="py-8 text-center font-mono text-xs text-red">Leaderboard unavailable right now.</div>}
                 {board.entries.length > 0 && (
                   <ol className="divide-y divide-line-soft">

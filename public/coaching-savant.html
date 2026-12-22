@@ -268,7 +268,7 @@ table.seasons{width:100%;border-collapse:collapse;font-size:12.5px}
   width:100vw;height:100vh;height:100dvh;max-width:none;border:0;box-shadow:none;
   background:var(--surface)}
 html.fslock,html.fslock body{overflow:hidden}
-.loading{text-align:center;padding:70px 20px;font-family:var(--pix);font-size:11px;color:#FFF}
+.boot{width:100%;margin-top:30px;text-align:center;font-family:var(--pix);font-size:11px;color:#FFF}
 @media(max-width:620px){
   .wrap,.home{padding-left:12px;padding-right:12px}
   .plate{padding:14px 12px}
@@ -327,10 +327,12 @@ table.tg td.lk{font-family:var(--body);font-size:12.5px;font-weight:600}
   .d4c.h{font-size:6.5px}
 }
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<wce-loading boot cover for="deep" kind="head tabs bars*2" label="Loading NFL Coaching Savant"></wce-loading>
 
 <div class="home" id="home">
   <div class="top">
@@ -361,10 +363,11 @@ table.tg td.lk{font-family:var(--body);font-size:12.5px;font-weight:600}
       <button class="btn" id="treeBtn">See the coaching tree →</button>
       <button class="btn ghost" id="randomBtn">Surprise me</button>
     </div>
+    <div class="boot" id="boot"><wce-loading boot for="home" label="Loading every coach since 1999">Loading…</wce-loading></div>
   </div>
 
   <div class="plate">
-    <div class="leaders" id="leaders"></div>
+    <div class="leaders" id="leaders"><wce-loading boot plain size="sm" panel kind="rows*2" label="Loading the leaders">Loading…</wce-loading></div>
   </div>
 </div>
 
@@ -414,7 +417,6 @@ table.tg td.lk{font-family:var(--body);font-size:12.5px;font-weight:600}
   </div>
 </div>
 
-<div class="loading" id="boot">Loading the coaches…</div>
 <script>
 /* ============================================================================
    COACHING SAVANT
@@ -1986,9 +1988,9 @@ function init(){
   fetch('football-games/index.json').then(function(r){ return r.ok?r.json():null; })
     .then(function(j){ GIDX=j; if(cur&&document.body.className==='view-coach'&&window.scrollY<60) route(); })
     .catch(function(){ GIDX=null; });
-  var cur=fetch('coaching-savant-current.json',{cache:'no-cache'})
+  var cur=(window.wceLoad?wceLoad.fetch:fetch)('coaching-savant-current.json',{cache:'no-cache'})
     .then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
-  Promise.all([fetch('coaching-savant-data.json').then(function(r){
+  Promise.all([(window.wceLoad?wceLoad.fetch:fetch)('coaching-savant-data.json').then(function(r){
     if(!r.ok) throw new Error('data '+r.status);
     return r.json();
   }), cur]).then(function(pair){ var j=pair[0]; CJ=pair[1];
@@ -2019,7 +2021,9 @@ function init(){
     };
     window.addEventListener('hashchange', route);
     route();
+    if(window.wceLoad) wceLoad.ready();
   }).catch(function(err){
+    if(window.wceLoad) wceLoad.fail('The coaches file could not be downloaded.');
     var b=document.getElementById('boot');
     if(b) b.innerHTML='Could not load the coaches.<br><span style="text-transform:none">'
       +esc(String(err&&err.message||err))+'</span>';

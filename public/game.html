@@ -116,6 +116,7 @@ td.tt{font-family:var(--pix);font-size:9px;color:var(--muted)}
 }
 </style>
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 
 <div class="wrap">
@@ -125,7 +126,7 @@ td.tt{font-family:var(--pix);font-size:9px;color:var(--muted)}
     <a class="blink" href="/nfl-savant">← PLAYERS</a>
     <a class="blink" href="/nfl-coaching-savant">COACHES</a>
   </div>
-  <div id="body"></div>
+  <div id="body"><wce-loading kind="head tiles chart rows*2" label="Loading the game">Loading…</wce-loading></div>
 </div>
 
 <script>
@@ -469,9 +470,9 @@ function fail(msg){
   if(!m){ fail('No game in the link.'); return; }
   var id=decodeURIComponent(m[1]);
   Promise.all([
-    fetch('football-games/'+encodeURIComponent(id)+'.json').then(function(r){
+    (window.wceLoad?wceLoad.fetch:fetch)('football-games/'+encodeURIComponent(id)+'.json').then(function(r){
       if(!r.ok) throw new Error('no game '+id); return r.json(); }),
-    fetch('football-games/teams.json').then(function(r){return r.json();})
+    (window.wceLoad?wceLoad.fetch:fetch)('football-games/teams.json').then(function(r){return r.json();})
   ]).then(function(v){ G=v[0]; TEAMS=v[1]; render(); })
    .catch(function(e){ fail('Could not load that game. '+(e&&e.message||e)); });
   window.addEventListener('hashchange',function(){ location.reload(); });

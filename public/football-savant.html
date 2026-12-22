@@ -1231,7 +1231,7 @@ body{background-color:#1D6B3A;color:var(--ink);
 .lb-table tr.thin td{opacity:.5}
 .lb-foot{border-top:2px solid var(--line);color:#7A9384;font-size:8.5px}
 .lb-foot b{color:#8A6B14}
-.loading{color:#FFF;font-family:var(--pix);font-size:10px}
+.boot{width:100%;margin-top:30px;color:#FFF;font-family:var(--pix);font-size:10px;text-align:center}
 
 .col,.ctxrow .col,.panels .col{container-type:inline-size}
 /* Container queries, not viewport ones: a two-up panel on a wide desktop is exactly as
@@ -1308,10 +1308,12 @@ body{background-color:#1D6B3A;color:var(--ink);
   .seg button,.lb-seg button,.fm-modes button,.tm-x,.lb-preset,.lb-colchip{min-height:36px}
 }
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="home-open">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<wce-loading boot cover for="deep" kind="head tabs bars*3" label="Loading every player since 1999"></wce-loading>
 
 <div class="home" id="home">
   <div class="home-glow" aria-hidden="true"></div>
@@ -1338,6 +1340,7 @@ body{background-color:#1D6B3A;color:var(--ink);
       </div>
       <div class="home-results" id="homeResults" hidden></div>
     </div>
+    <div class="boot" id="boot"><wce-loading boot for="home" label="Loading every player since 1999">Loading…</wce-loading></div>
     <div class="home-pos" id="homePos" aria-label="Browse by position"></div>
     <div class="home-trend" id="homeTrend">
       <div class="home-trend-lab ast-title">The All-Savant Team</div>
@@ -1500,7 +1503,6 @@ body{background-color:#1D6B3A;color:var(--ink);
   <div class="lb-tablewrap"><table class="lb-table" id="lbTable"></table></div>
 </div>
 
-<div class="loading" id="boot">Loading the league…</div>
 <script>
 /* ============================================================================
    FOOTBALL SAVANT
@@ -6202,13 +6204,13 @@ function mergeData(base, cur){
 function init(){
   var cache='?v='+Math.floor(Date.now()/3600000);   // the current file changes daily; an hour of cache is plenty
   Promise.all([
-    fetch('football-savant-data.json').then(function(r){
+    (window.wceLoad?wceLoad.fetch:fetch)('football-savant-data.json').then(function(r){
       if(!r.ok) throw new Error('data '+r.status);
       return r.json();
     }),
-    fetch('football-savant-current.json'+cache).then(function(r){return r.ok?r.json():null;})
+    (window.wceLoad?wceLoad.fetch:fetch)('football-savant-current.json'+cache).then(function(r){return r.ok?r.json():null;})
       .catch(function(){return null;}),
-    fetch('football-savant-heads.json'+cache).then(function(r){return r.ok?r.json():null;})
+    (window.wceLoad?wceLoad.fetch:fetch)('football-savant-heads.json'+cache).then(function(r){return r.ok?r.json():null;})
       .catch(function(){return null;})
   ]).then(function(res){
     DATA=mergeData(res[0],res[1]); applyHeads(DATA,res[2]); prepData();
@@ -6237,7 +6239,9 @@ function init(){
     loadInjuries();
     lbParseHash();
     if(location.hash.indexOf('#lb')===0) showLB();
+    if(window.wceLoad) wceLoad.ready();
   }).catch(function(err){
+    if(window.wceLoad) wceLoad.fail('The player file could not be downloaded.');
     var b=document.getElementById('boot');
     if(b) b.innerHTML='Could not load the dataset.<br><span style="text-transform:none;letter-spacing:0">'
       +esc(String(err&&err.message||err))+'</span>';

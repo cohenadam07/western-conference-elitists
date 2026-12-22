@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Loading, { loadFetch } from '../components/Loading.jsx'
 
 /* Dynasty Exchange — Swipe.
  *
@@ -284,7 +285,7 @@ export default function DynastySwipe({ uid, board, byId, onExit, onTraded, initi
   const g = useRef({ deal: null, used: new Set(), seen: new Set(), steps: [], shownAt: 0, run: '', place: 1, undos: 0, busy: false })
 
   useEffect(() => {
-    fetch(CARDS_URL).then((r) => (r.ok ? r.json() : null)).then(setCards).catch(() => setCards(null))
+    loadFetch(CARDS_URL).then((r) => (r.ok ? r.json() : null)).then(setCards).catch(() => setCards(null))
   }, [])
 
   const rankOf = useMemo(() => {
@@ -610,7 +611,7 @@ export default function DynastySwipe({ uid, board, byId, onExit, onTraded, initi
   }
 
   if (phase === 'loading') {
-    return <div className="dyn-mono px-5 py-24 text-center text-[11px] tracking-widest text-[var(--dyn-faint)]">DEALING…</div>
+    return <div className="mx-auto max-w-xl px-4 py-16"><Loading kind="head bars" label="Dealing the cards" /></div>
   }
 
   if (phase === 'done') {
@@ -949,7 +950,7 @@ function RunReceipt({ id, cards, byId, board, base, setBase, mine, onBack, onPla
       </div>
     )
   }
-  if (!run) return <div className="dyn-mono px-5 py-24 text-center text-[11px] tracking-widest text-[var(--dyn-faint)]">LOADING THE RUN…</div>
+  if (!run) return <div className="mx-auto max-w-xl px-4 py-16"><Loading kind="head rows" label="Loading the run" /></div>
 
   const steps = run.steps || []
   const took = steps.filter((s) => s[2] === 1).length
@@ -1124,7 +1125,7 @@ function FinalReceipt({ id, cards, byId, board, base, setBase, onBack, onPlay })
       </div>
     )
   }
-  if (!f) return <div className="dyn-mono px-5 py-24 text-center text-[11px] tracking-widest text-[var(--dyn-faint)]">LOADING…</div>
+  if (!f) return <div className="mx-auto max-w-xl px-4 py-16"><Loading kind="head rows" label="Loading the final" /></div>
   return (
     <FinalView order={f.order.map(String)} pairs={f.pairs} mode={f.mode} cards={cards} byId={byId} board={board}
       base={base} setBase={setBase} mine={false} id={id} onBack={onBack} onPlay={onPlay} />

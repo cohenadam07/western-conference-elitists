@@ -67,13 +67,6 @@
 .rich-list li::marker {
   color: var(--color-gold-deep);
 }
-.rich-loading {
-  margin-top: 2.5rem;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--color-faint);
-}
-
 /* ---------- argue boxes ---------- */
 .rich-argue {
   position: relative;
@@ -229,7 +222,6 @@
   cursor: pointer;
 }
 .rich-more { margin-top: 0.6rem; }
-.rich-chart-loading { height: 240px; border-radius: 6px; background: var(--color-wash); }
 .rich-plot { position: relative; width: 100%; }
 /* Chart wrappers are measured and the SVG is drawn to that width, so the wrapper must never
    take its width from the SVG (that loop pinned phones at the first-render width). */

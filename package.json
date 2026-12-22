@@ -11,6 +11,7 @@
     "publish-article": "node scripts/publish-article.mjs",
     "publish-rich-article": "node scripts/publish-rich-article.mjs",
     "newsletter-draft": "node scripts/newsletter-draft.mjs",
+    "check:loader": "node --test tools/loader/check.mjs",
     "check:forms": "node --test tools/forms/check.mjs",
     "check:control-room": "node --test tools/control-room/check.mjs && python3 -W ignore tools/control-room/warnings_test.py",
     "check:dynasty-swipe": "node --test tools/dynasty-swipe/check.mjs",
