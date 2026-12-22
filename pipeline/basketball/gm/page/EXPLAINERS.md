@@ -222,15 +222,15 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **Limits.** Shared with the coach and the player himself.
 
-## Coach hiring and firing
+## Results under his coaches
 
-**What it is.** Whether his coaching changes helped.
+**What it is.** How many more games his teams won than their rosters' talent said, under the head coaches he hired.
 
-**How it's calculated.** A hire: the new coach's wins above his roster's talent against an average replacement. A firing: what the replacement delivered against what the fired coach was projected to deliver. 31.7 points per win.
+**How it's calculated.** For each coach he hired: the coach's wins above his roster's talent while he had the job, at 31.7 points per win. A coach who takes over during a season has the rest of that season measured against what such takeovers usually bring, because teams that change coaches then are having bad years. The total is then held close to zero until he has coached there for years: it keeps about 9% after a season and a half, a quarter after five seasons and half after fifteen, because one season swings about 8 wins on luck, health and players improving, while what lasts differs by only about 2 wins a season from coach to coach. A firing has no grade of its own: the coach who followed is graded as a hire.
 
 **The data.** NBA Coaching Savant's wins above roster talent.
 
-**Limits.** Scored from 2002-03 on; earlier moves are shown, not scored. When the fired coach also ran basketball operations, the firing is the owner's and credited to no GM.
+**Limits.** This is what happened, not a rating of how well he picks coaches. Tested on every coaching change since 2002-03, wins above talent do not carry over: not from one season to the next, and not from a coach's last team to his next one. So there is no at-the-time grade. Wins above talent can also include players improving, luck and health. On a very talented roster most of the winning is credited to the players, so a coach like Steve Kerr can look modest here. It is the number on this page we trust least, and it is not added to his ranking. Scored from 2002-03 on; earlier moves are shown, not scored.
 
 ## Trades by window, buying and selling, partners
 
@@ -596,11 +596,11 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much more his signings were worth than what they were paid, in Savant points.
 
-**How it's calculated.** A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.
+**How it's calculated.** A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. Stars cost more per point than other players: between about 8% and 25% of the cap the price is steeper, and a max deal is read as "worth at least this much". At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.
 
 **The data.** Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value.
 
-**Limits.** From 2005-06: earlier signings are judged without salaries. Every season of a deal counts at signing, those still to come too, an extension from the season it starts. An option or a guarantee still open counts the way the side that holds it would use it, on what was projected the day he signed. As it turned out covers the seasons finished so far, so a deal that has not started has no such grade yet. Max deals grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile.
+**Limits.** From 2005-06: earlier signings are judged without salaries. Every season of a deal counts at signing, those still to come too, an extension from the season it starts. An option or a guarantee still open counts the way the side that holds it would use it, on what was projected the day he signed. As it turned out covers the seasons finished so far, so a deal that has not started has no such grade yet. Max deals still grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile.
 
 ## Re-signing and extensions against cost
 
