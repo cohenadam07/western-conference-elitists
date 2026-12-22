@@ -1,0 +1,38 @@
+
+Jokić 2025-26 (season): RAPM +5.30  [90%: +2.03 to +8.57]   O +4.25  D +1.05   poss O/D 4810/4793   penalty O/D 2000/3000
+               margin   -mates    +opps    -pull   = RAPM   (home edge inside margin)
+  offense      +11.77    -6.02    +0.27    -1.77    +4.25   (+0.00)   check -8.9e-16
+  defense       -2.95    +2.82    +1.84    -0.66    +1.05   (+0.00)   check +0.0e+00
+  total         +8.82    -3.21    +2.11    -2.42    +5.30
+
+Wembanyama 2025-26 (season): RAPM +6.95  [90%: +3.72 to +10.17]   O +2.77  D +4.17   poss O/D 3907/3875   penalty O/D 2000/3000
+               margin   -mates    +opps    -pull   = RAPM   (home edge inside margin)
+  offense       +7.63    -3.74    +0.30    -1.42    +2.77   (+0.01)   check -4.4e-16
+  defense       +7.34    -1.76    +1.82    -3.23    +4.17   (+0.01)   check -1.0e-04
+  total        +14.98    -5.50    +2.12    -4.65    +6.95
+
+Harden (traded) 2025-26 (season): RAPM +2.20  [90%: -0.70 to +5.10]   O +2.79  D -0.59   poss O/D 4890/4885   penalty O/D 2000/3000
+               margin   -mates    +opps    -pull   = RAPM   (home edge inside margin)
+  offense       +6.76    -2.92    +0.10    -1.14    +2.79   (-0.01)   check -1.0e-04
+  defense       -1.65    -1.06    +1.75    +0.36    -0.59   (-0.02)   check +0.0e+00
+  total         +5.11    -3.98    +1.85    -0.78    +2.20
+  O by team (per 100 of his own possessions there; the pull is applied once, to the total):
+     LAC:   3081 poss  margin +6.32  -mates -2.33  +opps +0.21  -> raw +4.20
+     CLE:   1809 poss  margin +7.51  -mates -3.93  +opps -0.09  -> raw +3.49
+     both:   4890 poss  raw +3.93, x 4890/(4890+2000) = +2.7926  (fitted +2.7926)
+  D by team (per 100 of his own possessions there; the pull is applied once, to the total):
+     LAC:   3090 poss  margin -2.29  -mates -0.93  +opps +1.93  -> raw -1.30
+     CLE:   1795 poss  margin -0.55  -mates -1.27  +opps +1.45  -> raw -0.37
+     both:   4885 poss  raw -0.96, x 4885/(4885+3000) = -0.5932  (fitted -0.5932)
+
+Toppin (bench) 2025-26 (season): RAPM +1.92  [90%: -1.84 to +5.68]   O +2.14  D -0.22   poss O/D 905/904   penalty O/D 2000/3000
+               margin   -mates    +opps    -pull   = RAPM   (home edge inside margin)
+  offense       +2.57    +3.32    +0.98    -4.72    +2.14   (-0.03)   check +8.9e-16
+  defense       -4.81    +1.88    +1.99    +0.73    -0.22   (-0.03)   check +4.7e-16
+  total         -2.25    +5.20    +2.96    -4.00    +1.92
+
+Draymond Green 2015-16 (season): RAPM +8.23  [90%: +4.70 to +11.77]   O +4.81  D +3.42   poss O/D 5723/5815   penalty O/D 2000/3000
+               margin   -mates    +opps    -pull   = RAPM   (home edge inside margin)
+  offense      +13.57    -7.16    +0.08    -1.68    +4.81   (+0.01)   check +8.9e-16
+  defense       +3.40    -0.42    +2.21    -1.77    +3.42   (+0.01)   check +0.0e+00
+  total        +16.97    -7.58    +2.29    -3.45    +8.23

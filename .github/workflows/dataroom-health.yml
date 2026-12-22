@@ -4,7 +4,8 @@ name: Data Room health
 # newest row is new enough; this asks whether the rows add up: shots against box-score attempts, no
 # player-game twice, two teams a game, college box points against the score, and the known gaps we
 # watch (blank columns in the season in progress, games without stints, stint points short of the
-# final score, college lineups). The two newest seasons of the NBA and college basketball tables,
+# final score, college lineups), and that every college football play has its own id. The two newest
+# seasons of the NBA and college basketball tables and of college football's plays,
 # read from the Parquet copies in the "dataroom" release.
 #
 # Once a day, after the morning rebuilds. A hard failure fails the job and turns its Control Room light red

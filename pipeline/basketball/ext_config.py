@@ -23,6 +23,8 @@ Fields (as savant_config.METRICS, plus):
            Creation parts).
   neutral  True: a context stat with no good or bad end. The bar, the compare row and the
            Leaderboard Builder draw it without the red-to-blue colouring (mhunt).
+  band     the key of the half-width of this stat's 90% range (RAPM). The bar prints it beside the value, and the
+           tooltip, the Leaderboard Builder and the connector give the range; the half-width itself is scope "data".
   ext      always True here. These stats ship beside the archive, not in it (savant-data.json
            is near GitHub's 100 MB limit): ext_files.py writes public/savant-ext/, which the
            page fetches for the season a reader opens, for finished seasons and the season in
@@ -58,7 +60,7 @@ TIER_SINCE = {1: "1979-80", 2: "1996-97", 3: "2013-14", 4: "2016-17"}   # = sava
 
 
 def M(key, label, group, sub, unit, thr, lower, fam, win, first, what, formula, source, sample,
-      layer="ingredient", scope="card", beside=None, lead=None, parts=None, neutral=False):
+      layer="ingredient", scope="card", beside=None, lead=None, parts=None, neutral=False, band=None):
     """`first` is the first season the data really exists. The page gates bars by era tier and
     the connector by `since`, and the two must agree on the four existing tiers, so a stat that
     starts mid-tier (matchups in 2017-18, the AWS stats in 2025-26) is filed under the tier it
@@ -72,7 +74,7 @@ def M(key, label, group, sub, unit, thr, lower, fam, win, first, what, formula, 
     return dict(key=key, label=label, group=group, sub=sub, layer=layer, unit=unit, thr=thr,
                 lower=lower, tier=tier, since=TIER_SINCE[tier], first=first, fam=fam, win=win,
                 ext=True, what=what, formula=formula, source=source, sample=sample, scope=scope,
-                beside=beside, lead=lead, parts=list(parts) if parts else None, neutral=bool(neutral))
+                beside=beside, lead=lead, parts=list(parts) if parts else None, neutral=bool(neutral), band=band)
 
 
 REB_NOTE = ("The NBA changed how it counts rebound chances twice: deferred chances nearly doubled in 2024-25 "
@@ -86,6 +88,21 @@ REB_NOTE = ("The NBA changed how it counts rebound chances twice: deferred chanc
 # (Kadary Richmond: 10 rebounds on 10 chances, 2 of them deferred). It stays as the NBA gives it, and the explainer says so.
 REBADJ_NOTE = ("It can pass 100%: the NBA's tracking counts a few chances both as his rebound and as deferred to a teammate "
                "(Danny Wolf, 2025-26: 281 rebounds on 322 chances, 43 deferred, 100.7%). It is shown as the NBA gives it.")
+
+# RAPM (rapm.py; approved by Adam Dec 21 2026: 3-year is the headline, seasons weighted 1, 1/2, 1/4, one pull for every
+# season). The hatching thresholds are not from tools/savant-settle, which measures raw stats: RAPM arrives already pulled
+# toward average. They are where the fit itself says more than half of the spread it allows between players is settled
+# (research/rapm/settle.txt).
+RAPM_HOW = ("Every stretch with the same ten players on the floor gives two results, one for each team's offense. One regression "
+            "solves for every player at once: points per 100 possessions = league average + home court + the five attackers' offense "
+            "− the five defenders' defense. Each player is pulled toward the average player by 1,500 possessions on offense and 3,000 "
+            "on defense, so a small sample stays near the middle. 0 is the league's average possession. Threes and free throws count at the shooter's own rate that season (pulled toward "
+            "the league's on few attempts), not at whether they went in.")
+RAPM_SRC = (f"{ESP} (who was on the floor for every possession), regular season, garbage time included. A game is left out when its "
+            f"play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged. {CLOUD_NOTE}")
+RAPM_RANGE = ("The ± is the 90% range for his true value: if the model is right, nine times in ten his true effect is inside it. "
+              "Two players whose ranges overlap a lot are not clearly different.")
+RAPM_TEAM = "Players who almost always share the floor are hard to tell apart, however much they play."
 
 EXT_METRICS = [
     # ===================================================== OFFENSE: shot profile (shot charts)
@@ -406,6 +423,58 @@ EXT_METRICS = [
       "How many fewer points per 100 possessions his team allows with him on the floor. Lower (more negative) is better.",
       "On/off DRtg = team DRtg with him on − team DRtg with him off; traded players minutes-weighted", f"{NBA} team on/off splits, 2007-08 on (the NBA's splits are empty before that). {CLOUD_NOTE}",
       "Very noisy: needs 1,000+ minutes and still reflects teammates and lineups.", "context"),
+    # ===================================================== VALUE: regularized adjusted plus-minus (rapm.py)
+    M("rapm3", "3-year RAPM", "val", "Adjusted plus-minus", "snum", 4000, False, "rapm", False, "2005-06",
+      "How much he moves his team's score per 100 possessions once every teammate and opponent he shared the floor with is accounted "
+      "for, from this season and the two before it. +5 means a league-average lineup would be about 5 points per 100 better with "
+      "him in it. Three seasons make it far steadier than one, so this is the RAPM to quote.",
+      "3-year RAPM = offense + defense. " + RAPM_HOW + " This season counts in full, last season by half, the one before by a quarter.",
+      RAPM_SRC + " 2005-06 on (three seasons back to 2003-04).",
+      RAPM_RANGE + " Hatched under 4,000 possessions across the three seasons, where less than half of the spread between players is settled. " + RAPM_TEAM,
+      "output", beside="vorp", band="rapm3_moe"),
+    M("rapm1", "Season RAPM", "val", "Adjusted plus-minus", "snum", 3000, False, "rapm", False, "2003-04",
+      "How much he moves his team's score per 100 possessions once every teammate and opponent he shared the floor with is accounted "
+      "for, from this season alone. On/off compares his team with him and without him; this also asks who else was out there. One "
+      "season is a short look: the range is wide, and 3-year RAPM is the steadier number.",
+      "Season RAPM = offense + defense. " + RAPM_HOW, RAPM_SRC + " 2003-04 on (2002-03's play-by-play is too thin: 69% of its games pass).",
+      RAPM_RANGE + " Hatched under 3,000 possessions, where less than half of the spread between players is settled. " + RAPM_TEAM,
+      "output", beside="vorp", band="rapm1_moe"),
+    M("orapm3", "3-year RAPM: offense", "val", "Adjusted plus-minus", "snum", 3000, False, "rapm", False, "2005-06",
+      "The offensive half of 3-year RAPM: how many more points per 100 possessions his team scores because he is on the floor.",
+      "The offense part of the same regression. Offense + defense = 3-year RAPM.", RAPM_SRC + " 2005-06 on.",
+      RAPM_RANGE + " Hatched under 3,000 offensive possessions across the three seasons.", band="orapm3_moe"),
+    M("drapm3", "3-year RAPM: defense", "val", "Adjusted plus-minus", "snum", 7000, False, "rapm", False, "2005-06",
+      "The defensive half of 3-year RAPM: how many fewer points per 100 possessions opponents score because he is on the floor. "
+      "Positive is good.", "The defense part of the same regression, with the sign turned so a positive number means fewer points allowed.",
+      RAPM_SRC + " 2005-06 on.", RAPM_RANGE + " Hatched under 7,000 defensive possessions across the three seasons: defense is "
+      "harder to pin on one player than offense.", band="drapm3_moe"),
+    M("orapm1", "Season RAPM: offense", "val", "Adjusted plus-minus", "snum", 2100, False, "rapm", False, "2003-04",
+      "The offensive half of this season's RAPM: how many more points per 100 possessions his team scores because he is on the floor.",
+      "The offense part of the same regression. Offense + defense = Season RAPM.", RAPM_SRC + " 2003-04 on.",
+      RAPM_RANGE + " Hatched under 2,100 offensive possessions.", band="orapm1_moe"),
+    M("drapm1", "Season RAPM: defense", "val", "Adjusted plus-minus", "snum", 7000, False, "rapm", False, "2003-04",
+      "The defensive half of this season's RAPM: how many fewer points per 100 possessions opponents score because he is on the floor. "
+      "Positive is good.", "The defense part of the same regression, with the sign turned so a positive number means fewer points allowed.",
+      RAPM_SRC + " 2003-04 on.", RAPM_RANGE + " Always hatched: it needs about 7,000 defensive possessions to settle and nobody plays "
+      "that many in one season. Read the 3-year number.", band="drapm1_moe"),
+    M("rapm3_moe", "3-year RAPM: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2005-06",
+      "Half the width of the 90% range around 3-year RAPM: the range is the value plus or minus this.",
+      "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
+    M("orapm3_moe", "3-year RAPM offense: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2005-06",
+      "Half the width of the 90% range around 3-year RAPM: offense: the range is the value plus or minus this.",
+      "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
+    M("drapm3_moe", "3-year RAPM defense: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2005-06",
+      "Half the width of the 90% range around 3-year RAPM: defense: the range is the value plus or minus this.",
+      "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
+    M("rapm1_moe", "Season RAPM: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2003-04",
+      "Half the width of the 90% range around Season RAPM: the range is the value plus or minus this.",
+      "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
+    M("orapm1_moe", "Season RAPM offense: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2003-04",
+      "Half the width of the 90% range around Season RAPM: offense: the range is the value plus or minus this.",
+      "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
+    M("drapm1_moe", "Season RAPM defense: 90% range (±)", "val", "Adjusted plus-minus", "num2", 0, False, "rapm", False, "2003-04",
+      "Half the width of the 90% range around Season RAPM: defense: the range is the value plus or minus this.",
+      "1.645 × the model's standard error for his number.", RAPM_SRC, RAPM_RANGE, scope="data"),
     M("wpa", "Win probability added", "val", "Win probability & leverage", "snum", 0, False, "pbp", False, "2017-18",
       "How far his team's chance of winning moved while he was on the floor, summed over the season, in wins. A run in a tie game late counts far more than the same run in a blowout. ESPN's chance starts each game from the pregame odds, so a heavy favourite has less to gain: this measures beating expectations, not raw winning.",
       "WPA = Σ over his stints (the same ten players on the floor) of the change in his team's win probability from the stint's start to its end. All five on a side share each change; 1.0 = one win.",
@@ -731,6 +800,10 @@ EXT_PANELS = {
                what="His pick-and-roll partners: the teammates whose screens he used most and the ones he screened for most, what happened on those screens, and how defenses covered his screens.",
                formula="For each pair: screens (ball screens and dribble handoffs), possessions, points per possession, and the share of screens he rejected, and that the screener rolled, popped, slipped or ghosted. Coverage: the screener's defender's coverage on his screens as the handler, with its share and points per possession.",
                source=BSA, sample="Pairs under 10 screens are left out; up to six partners each way."),
+    "rp": dict(title="RAPM breakdown",
+               what="How his RAPM is reached, step by step, for the three seasons and for this one. Start with how his team did with him on the floor, take out what his teammates' own ratings explain, add back the strength of the opponents he faced, then pull what is left toward the average player because no sample is big enough to take at face value.",
+               formula="With him on the floor (his team's margin per 100 possessions against league average, home court out) − his teammates' share (the sum of his four teammates' ratings, averaged over his possessions) + his opponents' share (the sum of the five opponents' ratings) − the pull toward the average player = RAPM. The steps are the regression's own equation for him, so they add up exactly.",
+               source=RAPM_SRC, sample=RAPM_RANGE),
     "pe": dict(title="Position estimate",
                what="How his minutes split across the five positions, estimated from who he played with.",
                formula="Basketball Reference's position estimate: % of his minutes at PG, SG, SF, PF and C.",
@@ -811,6 +884,10 @@ def tracked(key, season):
 # write), and the card, the Leaderboard Builder and the connector say the reason instead of
 # showing a blank. Specific reasons first; otherwise the default, or LIVE while a season is on.
 WITHHELD_WHY = {"swr": "The NBA published switches as zero in every game this season, so there is nothing to show."}
+# The season in progress, when a check on the nightly fit fails and no published number is there to keep (rapm_live.py).
+RAPM_WHY = "RAPM is not shown this season yet: it is held back until its nightly fit passes every check."
+WITHHELD_WHY.update({k: RAPM_WHY for k in ("rapm1", "orapm1", "drapm1", "rapm3", "orapm3", "drapm3", "rapm1_moe", "orapm1_moe", "drapm1_moe",
+                                           "rapm3_moe", "orapm3_moe", "drapm3_moe")})
 WITHHELD_DEFAULT = "The NBA published no values for this stat this season."
 WITHHELD_LIVE = "The NBA has published no values for this stat yet this season."
 

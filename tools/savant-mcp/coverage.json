@@ -49,7 +49,7 @@
       "tools": [
         "nba_player_splits"
       ],
-      "note": "The Breakdowns panel: one nba_player_splits view per tab (shot_menu, shot_splits, touches, passing, defensive_play_types, clutch, game_splits, on_off_four_factors, turnover_mix, handle_score, dunk_score, position_estimate)."
+      "note": "The Breakdowns panel: one nba_player_splits view per tab (shot_menu, shot_splits, touches, passing, defensive_play_types, clutch, game_splits, on_off_four_factors, turnover_mix, handle_score, dunk_score, position_estimate, rapm_breakdown)."
     },
     "page:basketball-savant.html#renderWW": {
       "tools": [

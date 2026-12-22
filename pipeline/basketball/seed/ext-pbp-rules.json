@@ -1,6 +1,6 @@
 {
  "about": "the rules seed/ext-pbp was counted under (seed_rules.py, tests_b43.py)",
- "fingerprint": "ed932bd58e21914f",
+ "fingerprint": "b94109af7fc2bcb3",
  "made": "2026-12-22",
  "made_by": "tools/recount_pbp.py",
  "parts": {
@@ -10,7 +10,7 @@
   "espn_source.counts_in_season": "29d9c8ee843c43f1422824e5d4a28a5b38dc23f598a8116c5a5d2436b9216391",
   "espn_source.nba_abbr": "06107944e5d42858a2e088bb59993439aa0ca15de800aac37ff6f11426627acc",
   "espn_source.without_repeats": "cd0cbc2de12314ed50faac66e74252ce1397ede796a9bde5711a071749bd68fc",
-  "espn_tables": "767d4f5e9bf47c8c1d3fefc67f7f57f5ef045943748ad7232d1318c404b652b9",
+  "espn_tables": "fe4000962bb83a7cae69b0bce9db3667158238ab1861cb7d85d5f5046e84f8f5",
   "ext_pbp": "35cbc5441a11af26ef0fa71c90432cea85daeeac5fa51b1a86fa9540fc42451a",
   "namematch": "f3ee12b6c80827961307a5efd439fd1b1f807d4dd482f69ba4cf08af0eba2dee",
   "seed/espn_aliases.json": "2d6a02c6be925311508677e6ddede8d22a31deb4d42a2792690632bc191229c4"

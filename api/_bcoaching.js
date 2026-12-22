@@ -239,7 +239,7 @@ function managementBlock(idx, p) {
   const S = p.seasons.filter((s) => s.management)
   const L = ['Game management (2002-03 on; challenges 2019-20 on)']
   if (!S.length) { L.push('No play-by-play seasons for him.'); return { structured: null, lines: L } }
-  const keys = ['to_g', 'to_run', 'unused', 'run_stop', 'ato', 'ato_vs', 'ato_late', 'ato_d', 'halftime', 'ch_g', 'ch_success', 'ch_q4', 'foul_up3', 'two41', 'eoq', 'chase', 'adv_to', 'clutch_net']
+  const keys = ['to_g', 'to_run', 'run_answer', 'unused', 'run_stop', 'ato', 'ato_vs', 'ato_late', 'ato_d', 'halftime', 'ch_g', 'ch_success', 'ch_q4', 'foul_up3', 'two41', 'eoq', 'chase', 'adv_to', 'clutch_net']
   const stats = []
   for (const k of keys) {
     const s = idx.stats.find((x) => x.key === k), v = p.career.stats[k]
@@ -411,9 +411,13 @@ export async function coachingTree({ coach, depth = 3 } = {}) {
 // Until Nov 2026 every comparison went through +v, so a date was NaN, NaN < x is false, and
 // date >= "2026-10-30" let the whole season through. Lists and objects don't order: null.
 const num = (x) => (typeof x === 'number' ? x : typeof x === 'string' && x.trim() !== '' && Number.isFinite(+x) ? +x : null)
+// Two ids too long for a number to hold exactly (college football's 18-digit play ids, kept as text; B397) compare digit
+// for digit: as numbers, neighbouring plays were equal, and "play_id is X" answered with up to four plays.
+const longId = (x) => typeof x === 'string' && /^\d{16,}$/.test(x)
 export function compare(v, x) {
   if (v == null || x == null || typeof v === 'object' || typeof x === 'object') return null
   const a = num(v), b = num(x)
+  if (longId(v) && longId(x)) { const d = BigInt(v) - BigInt(x); return d < 0n ? -1 : d > 0n ? 1 : 0 }
   if (a != null && b != null) return a - b
   const s = String(v), t = String(x)
   return s < t ? -1 : s > t ? 1 : 0

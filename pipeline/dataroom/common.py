@@ -20,6 +20,9 @@ import math
 import os
 
 ROUND = 3
+# The largest whole number every reader keeps exactly. The connector and the Parquet builder are JavaScript, where a
+# number past this is rounded to the nearest one it can hold (B397): an id that long is written as text.
+MAX_EXACT = 2 ** 53 - 1
 
 
 def clean(v, nd=ROUND):
@@ -77,6 +80,11 @@ def gz_bytes(text):
 
 def write_table(path, sport, table, season, columns, rows, through, extra=None):
     """Write one season of one table as <path> (always gzipped). Returns (raw bytes, gz bytes)."""
+    for r in rows:
+        for j, v in enumerate(r):
+            if type(v) is int and not -MAX_EXACT <= v <= MAX_EXACT:
+                raise ValueError(f'{sport}.{table} {season}: column {columns[j]} holds {v}, a number too long for a reader to keep '
+                                 'exactly (over 2^53). Write it as text.')
     doc = {'schema': 1, 'sport': sport, 'table': table, 'season': str(season), 'through': through,
            'columns': list(columns), 'rows': rows}
     if extra:
