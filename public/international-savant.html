@@ -935,7 +935,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
       '<div><div class="tw"><table class="tbl"><thead><tr><th>Zone</th><th class="r">FGM–FGA</th><th class="r">FG%</th><th class="r">Share</th><th class="r">Pool FG%</th><th class="r">Pct</th></tr></thead><tbody>'+
       zk.map(function(z){var a=ch.z[z]||[0,0],i=d.stats.indexOf(z+'_fg'),s=BYK[z+'_fg'],pc=i>=0?p.pc[m.pool==='all'?'all':'pos'][i]:null;
         return '<tr><td>'+esc(s?s.label:z)+'</td><td class="r">'+a[1]+'–'+a[0]+'</td><td class="r">'+(a[0]?(a[1]/a[0]*100).toFixed(1):'—')+'</td><td class="r">'+(tot?(a[0]/tot*100).toFixed(0)+'%':'—')+'</td><td class="r">'+fx(zav[z],1)+'</td><td class="r">'+(ok(pc)?pcChip(pc):'<span class="mut">—</span>')+'</td></tr>';}).join('')+
-      '</tbody></table></div><p class="note">Pool FG%: '+esc(poolLabel(d,p,{pool:'pos',adj:false,gt:false},sn).replace(/, raw/,''))+', attempts-weighted. The zones are WCE’s, drawn on FIBA geometry from the league’s shot coordinates.</p></div></div>';
+      '</tbody></table></div><p class="note">Pool FG%: '+esc(poolLabel(d,p,{pool:'pos',adj:false,gt:false},sn).replace(/, raw/,''))+', attempts-weighted. His shots here include garbage time; the pool and his percentile leave it out. The zones are WCE’s, drawn on FIBA geometry from the league’s shot coordinates.</p></div></div>';
   }
   h+='</section>';
   // splits
@@ -949,7 +949,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
     var pr=function(v,x){var f=perF(m.per,x.poss,x.min);return ok(v)&&f!=null?(v*f).toFixed(1):'—';};
     h+='<div class="tw"><table class="tbl"><thead><tr><th class="pin">Split</th><th class="r">G</th><th class="r">Min</th><th class="r">Pts</th><th class="r">Ast</th><th class="r">Reb</th><th class="r">TS%</th><th class="r">eFG%</th><th class="r">3P%</th><th class="r">FT%</th><th class="r">TOV%</th><th class="r">USG%</th><th class="r">STL%</th><th class="r">BLK%</th><th class="r">'+esc(l.pir_label)+'</th><th class="r">On/off</th></tr></thead><tbody>'+
       order.map(function(k){var x=sp[k];return '<tr><td class="pin">'+esc(lab(k))+'</td><td class="r">'+x.gp+'</td><td class="r">'+fx(x.min,0)+'</td><td class="r">'+pr(x.pts,x)+'</td><td class="r">'+pr(x.ast,x)+'</td><td class="r">'+pr(x.reb,x)+'</td><td class="r">'+fx(x.ts,1)+'</td><td class="r">'+fx(x.efg,1)+'</td><td class="r">'+fx(x.fg3,1)+'</td><td class="r">'+fx(x.ft,1)+'</td><td class="r">'+fx(x.tov_pct,1)+'</td><td class="r">'+fx(x.usg,1)+'</td><td class="r">'+fx(x.stl_pct,1)+'</td><td class="r">'+fx(x.blk_pct,1)+'</td><td class="r">'+fx(x.pir,1)+'</td><td class="r">'+sgn(x.onoff,1)+'</td></tr>';}).join('')+
-      '</tbody></table></div><p class="note">Points, assists and rebounds '+esc(perLabel(m.per))+'; the rest are rates. '+esc(l.pir_label)+' per game. On/off is net per 100, raw.</p>';
+      '</tbody></table></div><p class="note">Points, assists and rebounds '+esc(perLabel(m.per))+'; the rest are rates. Garbage time is included. '+esc(l.pir_label)+' per game. On/off is net per 100, raw.</p>';
   }
   h+='</section>';
   // game log and rolling chart
