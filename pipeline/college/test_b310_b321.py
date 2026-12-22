@@ -326,5 +326,35 @@ class B310(unittest.TestCase):
             self.assertTrue(self.men(pts, "5-9")["2"][0], pts)
 
 
+
+class B331(unittest.TestCase):
+    """LIU's games under ESPN's second id for it are LIU's."""
+
+    def game(self, season):
+        s = summary(("84", 73), ("6446", 72), {"84": [athlete("1", "Joe In", 200, 73, "30-60")]}, [("558", "6446", "9", "Lee You makes jumper")])
+        return N.normalize(s, "g", event("g", "2013-11-12", "84", "6446", ("7", None)), season)
+
+    def test_the_game_is_a_d1_game_of_its_own_id(self):
+        g = self.game("2013-14")
+        self.assertEqual((g["home"], g["away"], g["non_d1"]), ("84", "112358", []))             # away "6446", non-D1, before
+        t = g["teams"]["112358"]
+        self.assertEqual((t["name"], t["conf"], t["score"], t["side"]), ("Long Island University Sharks", "19", 72, "away"))
+        self.assertEqual({p["team"] for p in g["plays"]}, {"112358"})
+
+    def test_not_in_the_seasons_that_hold_both(self):
+        for s in ("2011-12", "2012-13", "2019-20"):
+            self.assertEqual(self.game(s)["non_d1"], ["6446"], s)
+
+    def test_a_game_without_one_team_s_box_is_in_the_record_and_not_the_factors(self):
+        G = games(("g1", "2013-11-12", "A", "B", 80, 70), ("g2", "2013-11-20", "A", "B", 80, 70))
+        full, none = dict(fga=60.0, oreb=10.0, tov=10.0, fta=20.0, fgm=30.0, fg3m=5.0, dreb=25.0), dict.fromkeys(("fga", "oreb", "tov", "fta", "fgm", "fg3m", "dreb"), 0.0)
+        T = pd.DataFrame([dict(gid=g, team=t, opp=o, home=t == "A", pts=p, opp_pts=q, ot=0, **{"b_" + k: v for k, v in (none if (g, t) == ("g2", "B") else full).items()})
+                          for g in ("g1", "g2") for t, o, p, q in (("A", "B", 80, 70), ("B", "A", 70, 80))])
+        v = dict(adjo=100.0, adjd=100.0, net=0.0, tempo=68.0)
+        with mock.patch.object(B.C, "BOX_TIER", ["test"]):
+            r = {x["id"]: x for x in B.team_rows("test", G, T, {"teams": {}}, {"teams": {"A": v, "B": v}}, None, {}, {}, {})}["A"]
+        self.assertEqual((r["w"], r["l"], r["gp"], r["orb"]), (2, 0, 2, 28.6))                  # 10 of 35; 44.4 with the empty box in it
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

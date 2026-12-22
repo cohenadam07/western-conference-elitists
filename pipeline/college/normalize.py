@@ -205,6 +205,7 @@ def p_period(plays):
 
 def normalize(summary, gid, ev, season):
     """ev: the scoreboard row for this game (espn_cbb.event_row)."""
+    second = E.one_id(season, summary)          # a school ESPN has under two ids (B331)
     comp = summary["header"]["competitions"][0]
     teams = {}
     conf = {t["id"]: t.get("conf") for t in ev.get("teams", [])}
@@ -213,6 +214,7 @@ def normalize(summary, gid, ev, season):
         teams[t["id"]] = {"id": t["id"], "abbr": t.get("abbreviation"), "name": t.get("displayName") or t.get("location"),
                           "loc": t.get("location"), "side": c.get("homeAway"), "score": int(_num(c.get("score"))),
                           "color": t.get("color"), "alt": t.get("alternateColor"), "conf": conf.get(t["id"])}
+        teams[t["id"]].update(second.get(t["id"], {}))
     home = next((k for k, v in teams.items() if v["side"] == "home"), None)
     away = next((k for k, v in teams.items() if v["side"] == "away"), None)
     players = []

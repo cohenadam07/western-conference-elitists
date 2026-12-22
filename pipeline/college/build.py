@@ -130,6 +130,7 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net, rec):
         n = names.get(team, {})
         w = int((g.pts > g.opp_pts).sum())
         l_ = int((g.pts < g.opp_pts).sum())
+        every, g = g, g[g.b_fga.gt(0) & g.ob_fga.gt(0)]      # the factors: only games with both teams' box (B331: ESPN has none of LIU's in 30)
         efg = (g.b_fgm.sum() + 0.5 * g.b_fg3m.sum()) / max(1, g.b_fga.sum())
         oefg = (g.ob_fgm.sum() + 0.5 * g.ob_fg3m.sum()) / max(1, g.ob_fga.sum())
         tov = g.b_tov.sum() / max(1, g.est.sum())
@@ -138,6 +139,7 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net, rec):
         drb = g.b_dreb.sum() / max(1, g.b_dreb.sum() + g.ob_oreb.sum())
         ftr = g.b_fta.sum() / max(1, g.b_fga.sum())
         oftr = g.ob_fta.sum() / max(1, g.ob_fga.sum())
+        g = every
         opp_net = float(np.mean([tb[x]["net"] for x in g.opp if x in tb])) if len(g) else None
         # luck: wins above what the game-by-game margin ratings expected, from the adjusted lines
         exp = 0.0
