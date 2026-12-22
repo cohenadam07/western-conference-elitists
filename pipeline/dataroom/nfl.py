@@ -86,6 +86,18 @@ FTN = [
     ('created_reception', 'is_created_reception'), ('trick_play', 'is_trick_play'),
 ]
 PLAY_COLUMNS = [c for c, _ in PBP] + [c for c, _ in PART] + [c for c, _ in FTN]
+# A count of 0 men is not a count: nobody was charted on that play (B269).
+ZERO_IS_BLANK = ('box', 'pass_rushers', 'ftn_box', 'ftn_rushers')
+# Seasons in which the source never filled a column in. It writes 0 there, or a handful of stray
+# numbers (67 targets in the whole of 2006), so the column is blank in them (B269). The
+# dictionary says the same (NFL_BOX_SINCE); a column not listed is filled in from 1999.
+UNTRACKED_PLAYS = {'no_huddle': range(1999, 2003), 'qb_hit': range(2003, 2006)}
+UNTRACKED_BOX = {
+    'targets': range(2003, 2009), 'target_share': range(2003, 2009),
+    'receiving_air_yards': range(1999, 2009), 'air_yards_share': range(1999, 2009),
+    'passing_air_yards': range(1999, 2006), 'receiving_yac': range(1999, 2006),
+    'tackles_for_loss': range(2003, 2012), 'qb_hits': range(2003, 2006),
+}
 # A play the source gave no play_type is still a play if it is flagged as one of these.
 PLAY_FLAGS = ('pass_attempt', 'rush_attempt', 'sack', 'field_goal_attempt', 'extra_point_attempt', 'punt_attempt',
               'kickoff_attempt')
@@ -158,6 +170,11 @@ def load_plays(y):
               'yards_gained', 'penalty_yards', 'game_seconds_left', 'box', 'pass_rushers', 'blitzers', 'ftn_rushers', 'ftn_box',
               'kick_distance'):
         out[c] = pd.to_numeric(out[c], errors='coerce').astype('Float64').astype(object).where(out[c].notna(), None)
+    for c in ZERO_IS_BLANK:
+        out[c] = out[c].map(lambda v: None if v is None or v == 0 else v).astype(object)
+    for c, ys in UNTRACKED_PLAYS.items():
+        if y in ys:
+            out[c] = None
     out['date'] = out['date'].astype(str).str.slice(0, 10)
     out = out.sort_values(['date', 'game_id', 'play_id'], kind='mergesort').reset_index(drop=True)
     return out[PLAY_COLUMNS]
@@ -340,7 +357,7 @@ def build_player_games(y, wk_path=None):
             row = [g[0], 'REG', w, g[1], pid, nm, pos or b.get('position'), team, o.lstrip('@'), home]
             for c, srcs in BOX:
                 if c in boxcols:
-                    v = next((b.get(s) for s in srcs if s in b), None)
+                    v = None if y in UNTRACKED_BOX.get(c, ()) else next((b.get(s) for s in srcs if s in b), None)
                     row.append(v)
             m, dd = p.get('m') or {}, p.get('d') or {}
             row += [(m.get(k) or [None] * len(p['w']))[i] if k in m else None for k in mkeys]

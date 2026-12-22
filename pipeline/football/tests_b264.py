@@ -237,6 +237,17 @@ class DataRoom(unittest.TestCase):
         self.assertEqual(int(t.complete_pass.sum()), 1)
         self.assertTrue(pd.isna(t.epa[1]))                               # a written 0 is no EPA
         self.assertEqual(t.epa[2], 0.7)
+        self.assertTrue(t.no_huddle.isna().all())
+
+    def test_a_count_of_no_men_is_blank(self):
+        self.plays(2022, [dict(play_type='run', rush_attempt=1.0), dict(play_type='pass', pass_attempt=1.0)])
+        gid = '2022_01_KC_OAK'
+        pd.DataFrame(dict(nflverse_game_id=[gid] * 2, nflverse_play_id=[1, 2], n_defense_box=[0, 6], n_pass_rushers=[0, 4])
+                     ).to_csv(os.path.join(self.d, 'ftn_2022.csv'), index=False)
+        t = self.N.load_plays(2022)
+        self.assertEqual([None if pd.isna(v) else v for v in t.ftn_box], [None, 6])
+        self.assertEqual([None if pd.isna(v) else v for v in t.ftn_rushers], [None, 4])
+        self.assertEqual(list(t.no_huddle), [0, 0])                      # recorded, and none
 
     def schedule(self, y, day='-09-12', home='OAK'):
         pd.DataFrame([dict(season=y, game_type='REG', week=1, gameday=f'{y}{day}', game_id=f'{y}_01_KC_{home}', home_team=home,
@@ -262,6 +273,22 @@ class DataRoom(unittest.TestCase):
     def test_the_coach_is_the_man_who_coached_the_game(self):
         self.schedule(2025, '-11-16', 'NYG')
         self.assertEqual({r['team']: r['coach'] for r in self.games(2025)}['NYG'], 'Mike Kafka')
+
+    def test_untracked_box_columns_are_blank(self):
+        import gzip
+        for y, tgt, tfl in ((2007, None, None), (2012, 12, 0)):
+            self.schedule(y)
+            pd.DataFrame([dict(player_id='p1', week=1, season_type='REG', targets=12, def_tackles_for_loss=0, receptions=8,
+                               receiving_yards_after_catch=30)]).to_csv(os.path.join(self.d, f'wk_{y}.csv'), index=False)
+            with mock.patch.object(self.N, '_weekly_players', lambda y: {'p1': dict(pos='WR', w=[1], t=['LV'], o=['KC'])}), \
+                    mock.patch.object(self.N, '_names', lambda y: {}):
+                self.N.build_player_games(y)
+            with gzip.open(os.path.join(self.d, 'nfl', 'player_games', f'{y}.json.gz'), 'rt') as f:
+                j = json.load(f)
+            r = dict(zip(j['columns'], j['rows'][0]))
+            self.assertEqual((r['targets'], r['tackles_for_loss'], r['receptions'], r['receiving_yac']), (tgt, tfl, 8, 30))
+            self.assertEqual(r['game_id'], f'{y}_01_KC_OAK')             # B271: found under the club's old code
+
 
 if __name__ == '__main__':
     unittest.main()
