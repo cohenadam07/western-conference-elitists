@@ -212,6 +212,9 @@ svg.ch text.halo{stroke:#fff;stroke-width:4px;paint-order:stroke}
 .mv{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);align-items:start;font-size:14px;line-height:1.4}
 .mv.yr{grid-template-columns:42px minmax(0,1fr) auto}
 .mv .ts{display:block}
+.bill{margin:10px 0}
+.pl{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}.pl .ts{display:block}
+.pl.tot{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);font-weight:600}.pl.tot+.pl{border-top:0}
 .champ{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--ink);border-left:3px solid #C2A263;padding-left:7px}
 .mv .y{font-family:var(--mono);font-size:12.5px;color:var(--muted);line-height:1.6}
 .mv .v{font-family:var(--mono);font-size:14px;font-weight:600;white-space:nowrap}

@@ -109,7 +109,8 @@ CHANGELOG = [
      'Every past move is graded again, both ways. A trade or a signing now counts a player only until he leaves (as a free agent, on waivers, or in a sign-and-trade); until now a star who walked after one season kept counting for ten, wherever he played. A re-signing shows the value kept, and draft grades do not change. The projections behind the grades at the time now know how much a player had missed, and in-season ones measure him against that season\'s league. '
      'Tested on what happened next, since 1985: trade grades on the day miss by 276 points where they missed by 307, signings by 84 (101), and signings are no longer graded at more than twice what they bring (average on the day 45, now 23; brought 19). The earlier grades are kept on file. '
      'What changes: 459 of 4,230 trade sides flip sign as they turned out and 275 at the time, most of them small. Toronto\'s 2018 trade for Kawhi Leonard, +1,096 to -584 (one season of him against three of DeMar DeRozan), with the title it won shown beside it; Minnesota\'s 2018 trade of Jimmy Butler, -1,318 to +527; Miami\'s LeBron James sign-and-trade, +3,478 to +1,740; the Lakers\' trade for Anthony Davis, -1,661 to -883; the Clippers\' trade for Chris Paul, +2,826 to +3,346, now the best on file. '
-     'GM Value Added moves by 28 points on average. Popovich and Presti still lead both boards; the biggest rises are Jeff Peterson (Hornets) +466, Ben Tenzer (Nuggets) +364 and Bryson Graham (Bulls) +337.'),
+     'GM Value Added moves by 28 points on average. Popovich and Presti still lead both boards; the biggest rises are Jeff Peterson (Hornets) +466, Ben Tenzer (Nuggets) +364 and Bryson Graham (Bulls) +337. '
+     'League penalties have their own grade, the picks taken away and cap room with no player for it, beside what the player gave the team: the Clippers\' ruling over Kawhi Leonard (September 2026) and the Bucks\' over Gary Trent Jr. (December 2026). Milwaukee\'s own 2031 and 2032 firsts are off its books, and Trent\'s contract ends this season.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -269,6 +270,7 @@ NOTES = [
     ('Decision grades', 'Decision grades use Savant player value, which undersells defenders, until RAPM is part of Savant value.'),
     ('What a move counts', 'A trade or a signing counts each player only until he leaves: as a free agent, on waivers, or in a sign-and-trade. Traded on, he still counts, and what came back for him is the next trade. Re-signed, he still counts, and the re-signing gets its own grade beside it, not added. Draft picks are the exception: the first ten seasons count wherever they were played, because the grade is about who was picked. Points can miss what a title was worth, so expected titles are shown beside them.'),
     ('Defense before 2007-08', 'Savant value before 2007-08 counts defense only through steals, blocks and rebounds.'),
+    ('League penalties', "When the league punishes a team for breaking the salary cap rules, the ruling gets its own grade: the picks taken away, at what each could be expected to bring on the day, and cap room taken up with no player for it, at what players paid that share of the cap usually give. The fine is dollars, so it has no points. The picks also leave the team's books that day, so GM Value Added already counts the part of them within ten seasons; the ruling is not added again."),
     ('Expected control', 'What a GM inherited and left counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
     ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. Against cost (from 2005-06) it does not repeat, so it has no percentile.'),
     ('Skills', f"{repeat_sentence()} (repeatability tests on this page), so skills are shown as what happened, without percentiles. Skills overlap, so they don't add up to GM Value Added."),
@@ -401,6 +403,27 @@ def titles_with(d):
                 if GR.SHARE.get((vid, y), {}).get(d['team'], 0) > 0:
                     won[y].append((-(GR.VAL.get((vid, y)) or 0), GR.A[aid]['name']))
     return [[y, [n for _, n in sorted(v)[:2]]] for y, v in sorted(won.items())] or None
+
+
+import penalties
+PENALTIES = penalties.graded()
+
+
+def penalty_card(p):
+    """One league ruling for the page and the connector: the bill, part by part, and what the player gave the team."""
+    vid = GR.vid_of(p['player'])
+    return {k: p[k] for k in ('id', 'date', 'label', 'what', 'responsible', 'player_name', 'fine', 'suspended', 'picks_value', 'dead_value', 'grade', 'in_window', 'gave_total', 'sources')} | {
+        'picks': [{'label': f"{x['year']} first" + ('' if x['owner'] == p['team'] else f", from {team_name(x['owner'], p['date'])}"), 'value': x['value']} for x in p['picks']],
+        'dead_cap': [{'season': f"{x['season'] - 1}-{x['season'] % 100:02d}", 'pay': x['pay'], 'value': x['value']} for x in p['dead_cap']],
+        'gave_seasons': [f"{int(y) - 1}-{int(y) % 100:02d}" for y in p['gave']], 'player_id': vid if isinstance(vid, int) else None}
+
+
+def penalty_row(p):
+    """The same in the list of every decision. The two grades are one: what was taken away, valued on the ruling's day."""
+    return {'id': p['id'], 'date': p['date'], 'official': p['date'], 'type': 'league penalty', 'team': p['team'], 'team_name': team_name(p['team'], p['date']), 'label': p['label'], 'weight': 1.0,
+            'source_text': p['what'], 'at_time': p['grade'], 'turned_out': p['grade'], 'at_time_note': None, 'low_confidence': [], 'models': [], 'frozen_on': None, 'grade_version': GR.VERSION,
+            'player_id': None, 'coach_id': None, 'in': [], 'out': [], 'grade_label': None, 'best_available': None, 'best_available_rank': None, 'consensus_rank': None, 'easy_pick': None,
+            'titles_at_time': None, 'titles_turned_out': None, 'blended_at_time': None, 'blended_turned_out': None, **dict.fromkeys(SAL.DECISION_FIELDS)}
 
 
 def asset_ref(aid):
@@ -666,6 +689,7 @@ def main():
                         mix['picks' if a.startswith('pick:') else (habits.arrival(ARR, a, r['team'], day) or ('other',))[0]] += v
                 card['built'] = {k: round(v, 1) for k, v in mix.items()}
             card['habits'] = HABITS.get(key)
+            card['penalties'] = [penalty_card(p) for p in PENALTIES if p['person_id'] == pid and p['team'] == r['team'] and r['start'] <= p['date'] <= end]
             card['title_chances'] = {y: round(e, 4) for y, sh, _ in spell_seasons(r) for e in season_titles(r['team'], y, sh)[:1] if e is not None}
             decs = [(d, w) for d, w in dec_by[pid] if d['team'] == r['team'] and r['start'] <= d['agreed'] <= end]
             big = sorted([x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft')], key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:6]
@@ -695,6 +719,7 @@ def main():
                 **({'won': won} if (won := titles_with(d)) else {}),
                 'blended_at_time': blend(d['at_time'], d.get('titles_at_time')), 'blended_turned_out': blend(d['turned_out'], d.get('titles_turned_out')), **SAL.decision(d)}
                for d, w in sorted(dec_by[pid], key=lambda x: x[0]['agreed'])]
+        log = sorted(log + [penalty_row(p) for p in PENALTIES if p['person_id'] == pid], key=lambda x: x['date'])
         coach = next((t.get('coach_id') for t in TEN if t['person_id'] == pid and t.get('coach_id')), None)
         g = {'id': pid, 'name': name, 'coach_id': coach, 'spells': cards, 'decisions': log,
              'under': [dict(u, team_name=spell_team_name(u['team'], u['from'], u.get('to'))) for u in UNDER if u['person'] == name], 'tree': [e for e in TREE if name in (e['junior'], e['senior'])], 'version': VERSION}

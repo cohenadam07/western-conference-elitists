@@ -75,6 +75,7 @@ function spellCard(s) {
     titles: { expected_titles_added: s.titles_added, at_the_time: s.active ? null : s.titles_added_at_time, while_in_charge: s.titles_produced_above_average, left: s.titles_left, inherited: s.titles_inherited,
       titles_won: s.titles_won, expected_titles: s.titles_expected, playoff_luck: s.playoff_luck, blended: s.blended, blended_percentile: s.pct_blended, titles_percentile: s.pct_titles },
     salaries: pickNull(s, SAL_SPELL),
+    ...((s.penalties || []).length ? { league_penalties: s.penalties } : {}),
     roster_built: s.roster_built ?? null, picks_owned: (s.picks_owned || []).map((a) => a.label), report: s.report,
     big_moves: s.big_moves.map((m) => ({ decision_id: m.id, date: m.date, what: m.label, at_time: m.at_time, turned_out: m.turned_out, titles_turned_out: m.titles_turned_out, blended: m.blended, weight: m.weight })) }
 }
@@ -94,6 +95,7 @@ export async function gmProfile({ gm }) {
     if (s.skills) L.push(`  What happened (no percentile: ${(idx.meta.repeat_sentence || 'no skill repeats').replace(/^Only/, 'only')}): drafting ${sgn(s.skills.drafting_over_slot)} over the slot (${s.skills.picks} picks); trades ${sgn(s.skills.trades_turned_out)} as they turned out, ${sgn(s.skills.trades_at_time)} at the time (${s.skills.trades}); free agency ${sgn(s.skills.free_agency)}; re-signing ${sgn(s.skills.re_signing)} (may reflect the stars he had); development ${sgn(s.skills.development)} (shared with the coach).`)
     L.push(`  Titles: expected titles added ${tt(s.titles.expected_titles_added)}${s.titles.blended_percentile == null ? '' : ` (${ordinal(s.titles.titles_percentile)} pct)`}; won ${s.titles.titles_won.toFixed(1)} against ${s.titles.expected_titles.toFixed(2)} expected (playoff luck ${tt(s.titles.playoff_luck)}); blended ${sgn(s.titles.blended)}${s.titles.blended_percentile == null ? '' : ` (${ordinal(s.titles.blended_percentile)} pct)`}.`)
     if (s.luck) L.push(`  Luck, apart: lottery ${sgn(s.luck.lottery)}, games missed ${sgn(-s.luck.games_missed_value)}, grade gap ${sgn(s.luck.grade_gap)}.`)
+    for (const p of s.league_penalties || []) L.push(`  League penalty ${p.date}: ${p.label}. Cost ${sgn(p.grade)} (picks ${sgn(-p.picks_value)}${p.dead_value ? `, cap room with no player ${sgn(-p.dead_value)}` : ''}), of which ${sgn(-p.in_window)} is already in GM Value Added; ${p.player_name} gave the team ${sgn(p.gave_total)}. ${p.responsible}`)
     if (s.shared_credit.length) L.push(`  Shared credit in ${s.shared_credit.length} stretch${s.shared_credit.length === 1 ? '' : 'es'}.`)
     L.push(`  ${s.report}`)
   }

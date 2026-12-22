@@ -273,12 +273,26 @@ function pane() {
   document.querySelectorAll('.tip').forEach((t) => { t.hidden = true; });
   ({ over: () => { timeline(s); skills(s); }, draft: () => draftChart(s), trades: () => tradeChart(s) }[TAB] || (() => {}))();
 }
+// a league ruling: what it took, line by line, then what the player it was about gave the team
+function penalty(s) {
+  const P = s.penalties || [], usd = (v) => `$${(v / 1e6).toFixed(1).replace(/\.0$/, '')} million`;
+  const line = (a, b, v) => `<div class="pl"><div>${esc(a)}${b ? `<span class="ts">${esc(b)}</span>` : ''}</div><b class="v ${sgcls(v)}">${sgn(v)}</b></div>`;
+  $('penPanel').hidden = !P.length;
+  $('pen').innerHTML = P.map((p) => {
+    const d = p.dead_cap, g = p.gave_seasons, wins = Math.round(Math.abs(p.grade) / IDX.meta.points_per_win);
+    return `<p class="lead">${esc(p.label)}. It cost ${num(Math.abs(p.grade))} points, about ${wins} wins spread over the years ahead.</p><p class="cap">${esc(p.what)}</p>
+    <div class="bill">${p.picks.map((x) => line(x.label, '', -x.value)).join('')}${d.length ? line('Cap room with no player', `${usd(d.reduce((t, x) => t + x.pay, 0))}, ${d[0].season} to ${d[d.length - 1].season}`, -p.dead_value) : ''}<div class="pl tot"><div>What it cost</div><b class="v neg">${sgn(p.grade)}</b></div>
+    ${line(`What ${p.player_name} gave the team`, `${g[0]} to ${g[g.length - 1]}`, p.gave_total)}</div>
+    <p class="cap">Also a ${usd(p.fine)} fine. Suspended: ${esc(p.suspended)}. ${esc(p.responsible)} GM Value Added already counts ${num(p.in_window)} of this, the picks' value within ten seasons. ${p.sources.map((u, i) => `<a href="${esc(u)}" rel="noopener">Source${p.sources.length > 1 ? ` ${i + 1}` : ''}</a>`).join(', ')}.</p>`;
+  }).join('');
+}
 function over(s) {
   const n = last(CUR.name), K = '0.05', inh = s.inherited[K], lef = s.left[K], prod = s.produced_margin_adj, wins = Math.round(Math.abs(prod) / IDX.meta.points_per_win);
   $('lead').innerHTML = `${esc(n)} took over ${num(inh)} points of players and picks and ${s.active ? 'now holds' : 'handed on'} ${num(lef)}. In between, the team${s.active ? ' has' : ''} won about ${num(wins)} ${prod >= 0 ? 'more' : 'fewer'} games than an average team would have, with ${s.titles_won ? tw(s.titles_won) : 'no'} title${s.titles_won === 1 ? '' : 's'} won against ${s.titles_expected == null ? '—' : s.titles_expected.toFixed(1)} expected.`;
   $('inhNote').innerHTML = s.inherited_note ? `${esc(s.inherited_note)} ${info('inherited')}` : '';
   $('inhNote').hidden = !s.inherited_note;
   $('report').textContent = s.report;
+  penalty(s);
   $('gvaSince').textContent = `${s.active ? 'On projection, still in office' : 'As it turned out'}`;
   const pool = `against ${poolOf('all')}`;
   $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>` :

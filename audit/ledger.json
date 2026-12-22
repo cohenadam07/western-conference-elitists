@@ -436,6 +436,22 @@
       ]
     },
     {
+      "id": "NBA GM Savant league penalties (nba_gm.spells penalties)",
+      "definition": "What a ruling for breaking the salary cap rules took from the team, in Savant points, valued on the ruling's day. Picks: each forfeited first at the slot that team was expected to have, season by season over the player's first ten, by the chance a team still has the man taken there, 5% a year, no ten-year cut-off. Cap room with no player: each season's dead pay at what contracts of that share of the cap gave a season on average. The fine and suspensions are listed, not scored. What the player gave the team is shown beside it, never netted.",
+      "covers": "Two rulings: the Clippers over Kawhi Leonard (Sept 2 2026, five firsts, 2029 to 2033) and the Bucks over Gary Trent Jr. (Dec 19 2026, own 2031 and 2032 firsts, $48.8 million of cap room in 2027-30). Earlier punishments (Minnesota and Joe Smith, 2000; tampering seconds) are not graded.",
+      "inputs": "penalties.json and forfeits.json, by hand from the league's announcements; picks-1.0; control_versions.json; graded contracts since 2005-06; model_seasons.json",
+      "second_calc": "tests_penalties.py takes each pick from the pick curve again and bounds it: no less than its first four seasons, no more than all ten",
+      "totals": "The parts add to the grade; the forfeits in penalties.json are exactly those in forfeits.json, and each pick's last ledger row is the forfeit",
+      "cases": "The league's numbers: five firsts and $30 million; two firsts, $15 million and $64 million on the cap; Trent's chance of being a Buck is 0 from 2027-28 on, and was above 0 the day before the ruling",
+      "outside": "No one publishes a grade like it. Terms read on NBA.com's announcements, each beside a second report",
+      "gate": "penalties.py stops the refresh when a forfeited pick has no value on the day; tests_penalties.py turns the light red. GM Value Added loses the picks once, through the ledger; the penalty's own grade is never added to it",
+      "bugs": ["B214"],
+      "checks": [
+        "pipeline/basketball/gm/tests_penalties.py",
+        "pipeline/basketball/gm/tests_ownpicks.py"
+      ]
+    },
+    {
       "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, turned_out_field, field_average, field_basis, consensus_rank, at_time_note)",
       "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: against the consensus board, unchanged and frozen. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
       "covers": "Every graded pick, 1980 on; boards 2008 on; 2,557 picks have a next-five comparison",

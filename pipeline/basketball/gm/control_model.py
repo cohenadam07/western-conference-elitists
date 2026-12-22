@@ -50,6 +50,9 @@ OUT_ = ('waive', 'release', 'lapsed (inferred)', 'retired')
 SNT = collections.defaultdict(list)
 
 
+BARRED = [r for r in json.load(open(os.path.join(HERE, 'penalties.json')))['rulings'] if r['barred_from']]
+
+
 def bind(gm5):
     """gm5's holdings, projections and decisions (sign-and-trades)."""
     global G
@@ -305,7 +308,13 @@ def _weights(aid, team, day, expired, seasons=None, M=None, new_deal=False):
         elif k >= L:
             w *= float(predict(M['known'], [feats(s.get(z, 0.0), age + k, yos + k, max(k, 1), y0, k - L, min(3, max(1, ten + L - 1)), rfa)])[0])
         out[z] = w
-    return out
+    last = barred(aid, team, day)
+    return {z: (v if z < last else 0.0) for z, v in out.items()} if last else out
+
+
+def barred(aid, team, day):
+    """The first season the league has barred this player from this team, by a ruling already made that day (penalties.json)."""
+    return next((r['barred_from'] for r in BARRED if (r['player'], r['team']) == (aid, team) and r['date'] <= day), None)
 
 
 # a first-round pick's rookie deal, seasons (cba_rules rookie_term_1995, _1999, _2005); none before the 1995 draft

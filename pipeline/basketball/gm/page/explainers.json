@@ -209,6 +209,13 @@
   "data": "The Contract tab's contracts, the NBA's cap, tax and apron lines, and a reported projection for next season.",
   "limits": "Commitments on file only: cap holds, unsigned draft picks and future signings are not counted, so cap space ahead is an upper bound."
  },
+ "penalty": {
+  "title": "The league's penalty",
+  "what": "What a ruling for breaking the salary cap rules cost the team.",
+  "how": "Each first-round pick taken away counts at what it could be expected to bring on the day of the ruling: the value of the slot that team was likely to have, season by season, by the chance a team still has the man taken there, 5% a year. All of his first ten seasons count, however far off the draft is. Cap room taken up with no player for it counts at what players paid that share of the cap have usually given. The player's own production is set beside the bill.",
+  "data": "The league's announcements, the pick model, graded contracts since 2005-06.",
+  "limits": "What the player gave is not credit for the arrangement: no one can say what he would have done without it. The fine is dollars, so it carries no points. GM Value Added is not charged twice: the picks leave the team's books on the day, and cap room is money, which it never counts."
+ },
  "at_time": {
   "title": "At the time",
   "what": "The decision's grade with only what was known that day.",
