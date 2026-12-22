@@ -1070,11 +1070,14 @@ test('the cautions that apply to one coach reach the answer', async () => {
   const rows = people['Jim Mora'].hc.rows
   assert.ok(rows.some((r) => r.team === 'IND') && rows.some((r) => r.team === 'ATL'), 'the Jim Mora page is no longer two men; drop the note in api/_coaching.js')
 
-  // A career average the page has only some seasons for says how many.
-  const part = Object.entries(people).find(([, p]) => p.hc && p.hc.part && p.hc.part.off_epa)
+  // A career average the page has only some seasons for says how many. Pass rate over expected starts in 2006,
+  // so a man who coached before then has it for part of his career.
+  const part = Object.entries(people).find(([, p]) => p.hc && p.hc.part && p.hc.part.proe)
   const partial = await run(profile, { coach: part[0], group: 'career' })
-  assert.equal(partial.structured.career_stats.find((x) => x.key === 'off_epa').seasons_covered, part[1].hc.part.off_epa)
-  assert.ok(partial.text.includes(`from ${part[1].hc.part.off_epa} of his ${part[1].hc.seasons} seasons`))
+  assert.equal(partial.structured.career_stats.find((x) => x.key === 'proe').seasons_covered, part[1].hc.part.proe)
+  assert.ok(partial.text.includes(`from ${part[1].hc.part.proe} of his ${part[1].hc.seasons} seasons`))
+  // EPA has every season since 1999. The clubs that later moved used to be blank before their move (B266).
+  assert.deepEqual(Object.entries(people).filter(([, p]) => p.hc && p.hc.part && (p.hc.part.off_epa || p.hc.part.def_epa)).map(([n]) => n), [])
 
   // Ranked on his career but not on fourth downs: the reason is given, with his number.
   const short = Object.entries(people).find(([, p]) => p.hc && p.hc.qualified && p.hc.d4 && p.hc.d4.g < meta.rules.d4MinGames)

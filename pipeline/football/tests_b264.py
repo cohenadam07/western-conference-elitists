@@ -88,12 +88,12 @@ class PlayoffRate(unittest.TestCase):
         self.assertEqual((c['po'], c['po_n'], c['porate']), (0, 0, None))
 
 
-def card(pos, y=2025, qb=None, rush=None, rec=None, **row):
+def card(pos, y=2025, qb=None, rush=None, rec=None, ex=None, **row):
     """One player's season through the season card's own function."""
     import build as B
     r = dict(player_id='x', games=17, **row)
     return B.build_player(r, pos, {}, {}, {}, {}, {}, {}, qb, rush, rec, None, None, {}, None, 17,
-                          lambda y, dist: 0.7, y)
+                          lambda y, dist: 0.7, y, ex=ex)
 
 
 class AdjustedNetYards(unittest.TestCase):
@@ -256,6 +256,7 @@ class CoachingOnFile(unittest.TestCase):
                 who = '%s %d' % (name, r['season'])
                 self.assertTrue(r['season'] >= 2001 or r.get('sec_play') is None, who)
                 self.assertTrue(r['season'] >= 2003 or r.get('nohuddle') is None, who)
+                self.assertTrue(r['season'] >= 2006 or r.get('proe') is None, who)
                 if set(r['team'].split('/')) & {'OAK', 'SD', 'STL'}:
                     self.assertIsNotNone(r.get('off_epa'), who)
                     moved += 1
@@ -267,7 +268,8 @@ class NoTargets(unittest.TestCase):
     GONE = ('epatot', 'wpa', 'xfp', 'fpoe', 'tdoe', 'sospr', 'tgt', 'catch')
 
     def row(self, pos, y, **k):
-        rec = dict(tgt=60, rec=60, tgt_epa=70.0, wpa=2.0, sos_n=60, sos_x=1.0, xyac_n=60, yac_x=400, xyac=350, yac=400, ay_c=500)
+        rec = dict(tgt=60, tgt_succ=35, rec=60, tgt_epa=70.0, wpa=2.0, sos_n=60, sos_x=1.0, xyac_n=60, yac_x=400, xyac=350, yac=400, ay_c=500,
+                   rz_tgt=0, ay=0, deep=0)
         ex = dict(xfp_n=16, xfp=160, xfp_fp=240, xtd=4, xtd_td=9, t_recy=2000, t_rectd=20, t_recfd=150)
         return card(pos, y=y, rec=rec, ex=ex, receptions=60, receiving_yards=900, receiving_epa=70.0, targets=1, **k)
 
@@ -325,6 +327,27 @@ class Scrambles(unittest.TestCase):
         self.assertAlmostEqual(vick['m']['epadb'], -0.05, delta=0.01)
 
 
+class Baselines(unittest.TestCase):
+    """The spread of every season's line through week N (football-pace)."""
+
+    def test_only_the_fix_moves_a_spread(self):
+        from patch_b264 import moved_spread
+        # made up: the source moved the top from 9 to 7 since the site published, the fix adds a man and 0.5 at the top
+        self.assertEqual(moved_spread([50, 1, 5, 9], [50, 1, 4, 7], [51, 1, 4, 7.5]), [51, 1, 5, 9.5])
+        self.assertEqual(moved_spread([50, 1, 5, 5.1], [50, 1, 4, 5], [50, 1, 4.5, 5]), [50, 1, 5.1, 5.5])       # back in order
+        self.assertEqual(moved_spread([50, 9, 5, 1], [50, 9, 5, 1], [50, 9, 5, 0.5]), [50, 9, 5, 0.5])            # low is good
+
+    def test_on_file(self):
+        for n in range(1, 18):
+            with open(os.path.join(PUBLIC, 'football-pace', 'w%02d.json' % n)) as f:
+                pools = json.load(f)['pools']
+            for pos, row in pools.items():
+                for k, v in row.items():
+                    self.assertIn(v[1:], (sorted(v[1:]), sorted(v[1:], reverse=True)), (n, pos, k))
+            for pos in ('WR', 'TE'):                                     # 2003 to 2008 has no receiver totals (B390)
+                self.assertLess(pools[pos]['epatot'][0], pools[pos]['recy'][0], (n, pos))
+
+
 class DataRoom(unittest.TestCase):
     """The nfl tables: B265, B269, B271, B273."""
 
@@ -364,7 +387,8 @@ class DataRoom(unittest.TestCase):
     def test_a_count_of_no_men_is_blank(self):
         self.plays(2022, [dict(play_type='run', rush_attempt=1.0), dict(play_type='pass', pass_attempt=1.0)])
         gid = '2022_01_KC_OAK'
-        pd.DataFrame(dict(nflverse_game_id=[gid] * 2, nflverse_play_id=[1, 2], n_defense_box=[0, 6], n_pass_rushers=[0, 4])
+        pd.DataFrame(dict(nflverse_game_id=[gid] * 2, nflverse_play_id=[1, 2], n_defense_box=[0, 6], n_pass_rushers=[0, 4],
+                          read_thrown=['', '1'])
                      ).to_csv(os.path.join(self.d, 'ftn_2022.csv'), index=False)
         t = self.N.load_plays(2022)
         self.assertEqual([None if pd.isna(v) else v for v in t.ftn_box], [None, 6])

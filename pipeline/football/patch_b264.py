@@ -176,6 +176,9 @@ def coaching(pub, old, new, out):
                 away = k == 'def_epa' and (name, s['season']) in visited
                 if a.get(k) == b.get(k) and not away:
                     continue
+                if k == 'proe' and s['season'] < 2006:      # nflverse has since worked it out back to 2001; the site
+                    assert s.get(k) is None                 # starts it in 2006, for every coach
+                    continue
                 why = ('B266' if any(t in CANON for t in clubs)
                        else 'B266 visitor' if away
                        else 'B325' if k == 'sec_play' and s['season'] < 2001
@@ -481,6 +484,15 @@ def older(pub, old, new, out):
         print('  published values the old code does not give back:', k, len(v), v[:3])
 
 
+def moved_spread(was, old, new):
+    """[men, cut points...] the site published, moved by what the fix changes. The plays' source has been revised since
+    the site published, so the new spread itself would bring that in too: on a quarterback's EPA total it is thirty
+    times the size of the fix. A cut point that ends up past its neighbour is put back in order."""
+    assert len(was) == len(old) == len(new)
+    cuts = [round(w + n - o, 3) for w, o, n in zip(was[1:], old[1:], new[1:])]
+    return [was[0] + new[0] - old[0]] + sorted(cuts, reverse=was[1] > was[-1])
+
+
 def pace(pub, old, new, out):
     """The spread of every season's line through week N. `old` and `new` are pace/ folders from the plays the site
     published, by the published code and the fixed code; only quarterbacks, receivers, backs and kickers move."""
@@ -500,18 +512,18 @@ def pace(pub, old, new, out):
                 u, v = was['pools'][pos].get(k), b['pools'][pos].get(k)
                 if u == v:
                     continue
-                assert k in mine.get(pos, catch), (n, pos, k, 'moves for no named reason')
-                if k in row and u and (row[k][0] != u[0] or max(abs(f - g) for f, g in zip(row[k][1:], u[1:])) > 0.02 * (u[-1] - u[1])):
-                    OFF['%s %s' % (pos, k)].append((n, row[k][0], u[0], round(max(abs(f - g) for f, g in zip(row[k][1:], u[1:])), 4)))
-                MOVED['%s %s, %s' % (pos, k, 'new' if k not in row else 'changed')]['week %02d' % n] += 1
+                # a stat no bug touches moves only when men join its pool: the 29 receivers and 4 quarterbacks now ranked
+                joined = k not in mine.get(pos, catch)
+                assert not joined or pos != 'K' and v and v[0] > (u[0] if u else 0), (n, pos, k, 'moves for no named reason')
+                MOVED['%s %s, %s' % (pos, k, 'more men in the pool' if joined else 'new' if k not in row else 'gone' if v is None else 'changed')]['week %02d' % n] += 1
                 if v is None:
                     row.pop(k, None)
-                else:
+                elif k not in row or not u:
                     row[k] = v
+                else:
+                    row[k] = moved_spread(row[k], u, v)
             a['pools'][pos] = dict(sorted(row.items()))
         write(os.path.join(out, 'football-pace', name), dumps(a))
-    for k, v in OFF.items():
-        print('  published spread the published code does not give back within 2%:', k, len(v), v[:3])
 
 
 # ---------------------------------------------------------------- 2024, BAL at TB: no throw charted
