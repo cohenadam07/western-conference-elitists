@@ -427,7 +427,7 @@
       "cases": "tests_until_left.py: Leonard to Toronto 2018 (one season of him against three of DeRozan), Davis to the Lakers 2019, James to Miami 2010 (sign-and-trade)",
       "outside": "No one publishes a grade like it. Against what players went on to do until they left, 1985 on: day-of trade grades miss by 276 points where the earlier ones missed by 307, signings by 84 (101), re-signings by 185 (207); the average signing was projected at 45 and is now at 23, against 19 produced",
       "gate": "conserve.py stops the refresh; grade.py leakage recomputes 300 at-the-time trades with every later season deleted (0 differ); snapshots.fitted refuses a model fitted by other rules; tests_until_left.py turns the light red",
-      "bugs": ["B212"],
+      "bugs": ["B240"],
       "checks": [
         "pipeline/basketball/gm/tests_until_left.py",
         "pipeline/basketball/gm/conserve.py",
@@ -445,7 +445,7 @@
       "cases": "The league's numbers: five firsts and $30 million; two firsts, $15 million and $64 million on the cap; Trent's chance of being a Buck is 0 from 2027-28 on, and was above 0 the day before the ruling",
       "outside": "No one publishes a grade like it. Terms read on NBA.com's announcements, each beside a second report",
       "gate": "penalties.py stops the refresh when a forfeited pick has no value on the day; tests_penalties.py turns the light red. GM Value Added loses the picks once, through the ledger; the penalty's own grade is never added to it",
-      "bugs": ["B214"],
+      "bugs": ["B242"],
       "checks": [
         "pipeline/basketball/gm/tests_penalties.py",
         "pipeline/basketball/gm/tests_ownpicks.py"
@@ -475,7 +475,7 @@
       "outside": "RealGM's future-pick page (read Dec 21, 2026) against 30 traded firsts from 2027 to 2033 on a Dec 9 build. It is how the Clippers' forfeits and the June 2024 Brooklyn-Houston 2029 firsts were found (both fixed). What still differs: Cleveland's 2031, traded again Dec 16; and the first Philadelphia owes Brooklyn, which we date 2027, as Basketball-Reference lists it, and RealGM 2028",
       "gate": "gm5.py picks_gate stops the build, so nothing publishes, if any of the 420 has no holder or two",
       "checks": ["pipeline/basketball/gm/ownpicks.py", "pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/gm5.py", "pipeline/basketball/gm/ledger.py"],
-      "bugs": ["found Dec 22 2026, not numbered: own picks uncounted; never-conveyed picks still owned; nine swaps and one Brooklyn-Houston pick on the wrong books; the Clippers' forfeited firsts; the Bucks' (B214)"]
+      "bugs": ["found Dec 22 2026, not numbered: own picks uncounted; never-conveyed picks still owned; nine swaps and one Brooklyn-Houston pick on the wrong books; the Clippers' forfeited firsts; the Bucks' (B242)"]
     },
     {
       "id": "NBA GM Savant scouting report text (card report; nba_get_gm_profile)",

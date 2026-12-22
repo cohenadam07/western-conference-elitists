@@ -599,7 +599,7 @@ def kind_of(d):
     """What counts as the same kind of decision: its type and season, and for a draft pick also its pick range (a No. 1
     pick and a No. 45 are not alike, and bad teams keep picking high, so the range must not pass for skill), for a
     two-way, 10-day or Exhibit 10 signing its contract (each brings far less than a standard deal, so against the average
-    signing whoever worked in the years of one kind looked alike in every half: role players passed for a skill, B213)."""
+    signing whoever worked in the years of one kind looked alike in every half: role players passed for a skill, B241)."""
     if d['type'] == 'draft':
         import consensus
         return ('draft', GR.season_of(d['agreed']), consensus.bucket(d['slot']))

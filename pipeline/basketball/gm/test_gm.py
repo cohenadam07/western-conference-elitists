@@ -235,7 +235,7 @@ class Replay(unittest.TestCase):
 
 class Baselines(unittest.TestCase):
     def test_role_signings_have_their_own_baseline(self):
-        """A 10-day deal is measured against that season's 10-day deals, never the average signing (B213)."""
+        """A 10-day deal is measured against that season's 10-day deals, never the average signing (B241)."""
         import gm5
         base = {'type': 'signing', 'agreed': '2024-01-10'}
         kinds = [gm5.kind_of({**base, 'contract': c}) for c in (None, 'two-way', '10-day', 'exhibit 10')]
