@@ -8427,6 +8427,7 @@ function lbEncode(){                                   // full config -> shareab
   add('s',LB.season); add('w',LB.window==='season'?'':LB.window); add('r',LB.rankKey); add('c',LB.cols.join(','));
   add('pos',LB.pos==='All'?'':LB.pos); add('tm',LB.team);
   add('amin',LB.ageMin); add('amax',LB.ageMax); add('xmin',LB.expMin); add('xmax',LB.expMax);
+  add('smin',LB.salMin); add('smax',LB.salMax);                       // $M, the filter savant-contract.js adds
   add('mpg',LB.minMpg||''); add('n',LB.topN===25?'':LB.topN); add('e',LB.est==='raw'?'raw':''); add('b',LB.basis==='cohort'?'':LB.basis); add('d',LB.display==='value'?'':LB.display);
   return '#lb'+(q.length?'?'+q.join('&'):'');
 }
@@ -8441,6 +8442,7 @@ function lbParseHash(){
   LB.pos=pr.pos||'All'; LB.team=pr.tm||'';
   LB.ageMin=pr.amin?parseFloat(pr.amin):null; LB.ageMax=pr.amax?parseFloat(pr.amax):null;
   LB.expMin=pr.xmin?parseFloat(pr.xmin):null; LB.expMax=pr.xmax?parseFloat(pr.xmax):null;
+  LB.salMin=pr.smin?parseFloat(pr.smin):null; LB.salMax=pr.smax?parseFloat(pr.smax):null;
   LB.minMpg=pr.mpg?parseFloat(pr.mpg):0; if(pr.n) LB.topN=parseInt(pr.n,10)||25;
   LB.basis=['league','age','agepos'].indexOf(pr.b)>=0?pr.b:'cohort'; LB.display=pr.d==='pct'?'pct':'value'; LB.est=pr.e==='raw'?'raw':'settled';
   document.querySelectorAll('#lbBasis button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.basis); });
@@ -8508,7 +8510,7 @@ function lbRender(){
     + (lbSettling()?' Season in progress: ◆ marks a number still settling, shown where it is likely to land (switch to Raw to see it as is).':''); }
   var estSeg=document.getElementById('lbEstWrap'); if(estSeg) estSeg.hidden=!(LB.window==='season'&&settleLive(LB.season));
   var cohort=lbEligible(), rm=byKey(LB.rankKey);
-  var cols=LB.cols.map(byKey).filter(Boolean);
+  var cols=LB.cols.filter(function(k){return k!==LB.rankKey;}).map(byKey).filter(Boolean);   // the ranked stat has its own column
   // an addition is ranked only once the whole season's file is in (savant-ext/s/<season>.json)
   if(((rm&&rm.ext)||cols.some(function(m){return m.ext;}))&&!extKnown(LB.season)){
     var want=LB.season;
@@ -8589,6 +8591,7 @@ function lbBuildControls(){
   var pos=document.getElementById('lbPos'); if(pos)pos.value=LB.pos;
   var tn=document.getElementById('lbTopN'); if(tn)tn.value=String(LB.topN);
   var mpg=document.getElementById('lbMpg'); if(mpg)mpg.value=String(LB.minMpg||0);
+  [['lbSalMin',LB.salMin],['lbSalMax',LB.salMax]].forEach(function(x){ var e=document.getElementById(x[0]); if(e) e.value=x[1]==null?'':x[1]; });
 }
 function wireLB(){
   if(LB.season==null) LB.season=defaultSeason();
