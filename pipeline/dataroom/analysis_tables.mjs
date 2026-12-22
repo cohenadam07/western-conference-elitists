@@ -254,6 +254,9 @@ export const MORE = (start) => ({
     row: 'player-game, on-court totals from the stints',
     note: 'One row per player per game, 2002-03 on, summed from nba.coaching_stints: counted possessions on the floor each way (not the box-score estimate in nba.player_games), the score while he was on, and his team\'s game totals, so off-court is team minus on. Regular season, play-in and playoffs (type). On-court net per 100 = 100 * (pts_for_on / poss_off_on - pts_against_on / poss_def_on). Join nba.player_games on season, game_id and player_id (regular season). Games without stints (nba.games.has_stints false) are absent, not zero. The stints cover every second of a game but not always every point or possession (see team_pts): totals here run about one possession a game under nba.games.',
     sort: ['date', 'team', 'player_id'],
+    // Published as DOUBLE since the table began (the rows with no id were NaN). Every id is whole now, and a schema read
+    // from the rows again would say BIGINT, which the widen guard refuses: the published type is stated (B409).
+    types: { player_id: 'DOUBLE' },
     seasons: async () => seasonsIn(`${BCS}/stints`),
     read: async (season) => readOnOff(season),
     dictionary: {
