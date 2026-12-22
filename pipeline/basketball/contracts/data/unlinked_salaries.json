@@ -18,12 +18,6 @@
   }
  ],
  "keys": {
-  "multiple": {
-   "seasons": [
-    "1986-87"
-   ],
-   "why": "a leftover of how the page was read, not a player id"
-  },
   "name:aaron gary": {
    "seasons": [
     "2014-15"
@@ -494,10 +488,9 @@
   },
   "name:john williams": {
    "seasons": [
-    "1998-99",
     "2000-01"
    ],
-   "why": "the one NBA id with this name is held by willijo02, whose Basketball-Reference seasons do not include this team and season, or who has a row there already"
+   "why": "Boston's list prints \"John Williams ... [released]\". GM Savant's ledger has Hot Rod Williams (williho01) traded from Dallas to Boston Aug 16, 2000, but he did not play that season, so the season totals cannot confirm the row is his"
   },
   "name:jon stefansson": {
    "seasons": [

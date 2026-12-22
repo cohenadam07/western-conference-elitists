@@ -980,12 +980,12 @@
   },
   {
    "id": "nba.salaries player_id, 1984-85 to 2025-26 (Contract tab, Leaderboard salary column, savant_sql): which man a salary belongs to",
-   "definition": "A salary row carries the NBA id of the man it paid. Names are compared without accents, dots, apostrophes or a suffix; a name only proposes, and his seasons and teams decide (season_teams.json against Basketball-Reference's season totals). Two men who fit, or none: no id, listed in data/unlinked_salaries.json with why.",
-   "covers": "19,147 salary rows, 1984-85 to 2025-26; 354 carry no id (738 before)",
+   "definition": "A salary row carries the NBA id of the man it paid. Names are compared without accents, dots, apostrophes or a suffix; a name only proposes, and his seasons and teams decide (season_teams.json against Basketball-Reference's season totals). A row filed under a man who never played for that team goes to the one man of the same name who played for it that season and has no salary there (Hot Rod Williams, whom the lists also print as John Williams). Two men who fit, or none: no id, listed in data/unlinked_salaries.json with why.",
+   "covers": "19,147 salary rows, 1984-85 to 2025-26; 352 carry no id (738 before)",
    "inputs": "data/salaries_history.json, season_teams.json, moved_player_ids.json, contracts_current.json, nba_api's static player list, Basketball-Reference season totals (GM Savant's facts)",
    "second_calc": "The 90 men's regular-season games by team from nba.player_games (NBA.com game logs), which the matching never reads: every row given an id is a team he played for that season, pay after a dated waiver, or one of eight signings checked by hand (test_player_ids.py NO_GAMES). Minutes agree with Basketball-Reference's within 7 for every man, season and team",
-   "totals": "384 rows gain an id and 3 are corrected (Jeff Taylor, Charlotte 2012-15, had a 1980s namesake's); no salary, team or payroll total moves; 320 player-seasons join the salary leaderboards, none changes",
-   "cases": "pipeline/basketball/contracts/test_player_ids.py: Jimmy Butler (202710, 15 seasons, $45,183,960 in 2023-24), J.R. Smith (2747), the two Mike Jameses (2229, 1628455), Omer Asik (201600), Jeffery Taylor (203106); Wesley Matthews never gets his father's id",
+   "totals": "384 rows gain an id and 3 are corrected (Jeff Taylor, Charlotte 2012-15, had a 1980s namesake's); no salary, team or payroll total moves; 320 player-seasons join the salary leaderboards. Ten more rows change hands between namesakes (Hot Rod Williams 5, Clifford Robinson 3, Gerald Henderson 1, Eugene Jeter 1): John Williams's 1993-94 falls from $4,886,000 to $1,100,000, and five team-seasons' salary lists become complete",
+   "cases": "pipeline/basketball/contracts/test_player_ids.py: Jimmy Butler (202710, 15 seasons, $45,183,960 in 2023-24), J.R. Smith (2747), the two Mike Jameses (2229, 1628455), Omer Asik (201600), Jeffery Taylor (203106); Wesley Matthews never gets his father's id; the two John Williamses (73, 78554) and the two Cliff Robinsons (361, 77986)",
    "outside": "NBA.com game logs, as above",
    "gate": "build_history.py and fill_nba_ids.py stop (STOPPED: salaries over the minimum with no NBA id) on one that data/unlinked_salaries.json does not list",
    "checks": [
