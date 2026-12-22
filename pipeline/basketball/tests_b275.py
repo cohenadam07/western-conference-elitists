@@ -430,5 +430,33 @@ class B288AgingWeight(unittest.TestCase):
         self.assertEqual((part["aging"], round(part["aging_w"], 6), part["players"]), (10.0, 600, whole["players"]))
 
 
+class B284WithWithout(unittest.TestCase):
+    """NBA Savant's With/Without files are built from the same games as the stints table: rebuilt apart from it, 13 past
+    seasons held men who are not on that team's floor (John Wall in Sacramento's 2012-13) or seasons under a stand-in id."""
+
+    def test_every_man_in_a_past_file_is_on_that_teams_floor(self):
+        stray, files = [], 0
+        for f in sorted(glob.glob(os.path.join(BCS, "data", "stints", "*.json.gz"))):
+            season = os.path.basename(f)[:7]
+            if season > S:                      # the season in progress: the two files go up at different hours
+                continue
+            with gzip.open(f, "rt") as fh:
+                d = json.load(fh)
+            i = {c: k for k, c in enumerate(d["columns"])}
+            floor = defaultdict(set)
+            for r in d["rows"]:
+                floor[r[i["home"]]].update(map(str, r[i["home5"]]))
+                floor[r[i["away"]]].update(map(str, r[i["away5"]]))
+            for team, men in floor.items():
+                p = os.path.join(BCS, "ww", f"{team}-{season}.json.gz")
+                if not os.path.exists(p):
+                    continue
+                files += 1
+                with gzip.open(p, "rt") as fh:
+                    stray += [f"{season} {team} {name}" for pid, name in json.load(fh)["players"] if str(pid) not in men]
+        self.assertGreaterEqual(files, 718)
+        self.assertEqual(stray, [])
+
+
 if __name__ == "__main__":
     unittest.main()
