@@ -11,7 +11,7 @@
 <style>
 :root{
   --bg:#ECEBE8; --surface:#FFFFFF; --ink:#191B1F; --muted:#4E535B; --faint:#8B9099;
-  --line:#E1E0DC; --track:#E9E8E4;
+  --line:#E1E0DC; --track:#E9E8E4; --sunk:#F6F5F2;
   --navy:#22395A; --gold:#C2A263; --red:#BC3A2C; --accent:#22395A;
   --c-lo:#1C4E86; --c-mid:#C2C0B6; --c-hi:#BC3A2C; --hatch:rgba(20,26,32,.22);
   --disp:'Newsreader',Georgia,serif; --body:'IBM Plex Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
@@ -880,7 +880,7 @@ table.lb-table{border-collapse:collapse;width:100%;min-width:660px}
 @media(max-width:640px){.lb-title{font-size:24px}.lb{padding:16px 12px 80px}}
 
 /* Contract tab (savant-contract.js) */
-.ptabs{display:flex;gap:6px;margin:-4px 0 14px}
+.ptabs{display:flex;gap:6px;margin:-4px 0 14px;scroll-margin-top:72px}
 .ptabs button{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
 .ptabs button:hover{border-color:var(--navy);color:var(--ink)}
 .ptabs button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -891,7 +891,7 @@ body:not(.ct-open) #ctab{display:none}
 body.pv-open .wrap>#id~*:not(.ptabs):not(#vtab){display:none!important}
 body:not(.pv-open) #vtab{display:none}
 .vtab *{min-width:0}
-.ptabs{flex-wrap:wrap}
+.ptabs{flex-wrap:wrap}.ptabl{display:flex;gap:6px}
 #pvSeason{margin-left:auto;min-height:40px;padding:0 6px}
 body:not(.pv-open) #pvSeason{display:none}
 #pvSeason,.pv-find input{font-family:var(--body);font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
@@ -909,7 +909,7 @@ body:not(.pv-open) #pvSeason{display:none}
 .pv-t i{position:absolute;top:0;bottom:0;left:0;border-radius:6px;background:var(--navy)}
 .pv-paid .pv-t i{background:#8E9298}
 .pv-vorp .pv-t{height:14px}.pv-vorp .pv-l b{font-size:15px;font-weight:500}
-.pv-vorp .pv-t i{background:repeating-linear-gradient(135deg,#22395A 0 3px,#8EA0B8 3px 6px)}
+.pv-vorp .pv-t i{background:#6F86A6}
 .pv-notes{margin:12px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.45}
 .pv-notes li{padding:9px 0;border-top:1px solid var(--line)}
 .pv-notes li:last-child{padding-bottom:0}
@@ -931,23 +931,23 @@ body:not(.pv-open) #pvSeason{display:none}
 .pv-bar i{position:absolute;top:0;bottom:0;left:0;border-radius:6px;min-width:4px;box-shadow:inset 0 0 0 1px rgba(20,26,32,.12)}
 .pv-bar.un i{background-image:repeating-linear-gradient(135deg,rgba(20,26,32,.24) 0 2px,transparent 2px 6px)}
 .pv-bar em{position:absolute;top:0;font:600 12px/22px var(--mono)}
-.pv-tag{font-size:12.5px;color:var(--muted);margin-top:3px}
 .pv-say{margin-top:8px;padding:10px 12px;background:var(--sunk);border-radius:8px;font-size:14px;line-height:1.5}
 .pv-say[hidden]{display:none}
 .pv-say p{margin:0 0 8px}
 .pv-src{font-size:13px;color:var(--muted)}
-.pv-src .ex-f{white-space:normal;overflow-wrap:anywhere}
+.pv-src p{margin:0 0 6px;overflow-wrap:anywhere}
+.pv-src i{display:block;font-style:normal;font-weight:600;color:var(--ink)}
 .pv-same{font-size:13px;line-height:1.45;color:var(--muted);margin:4px 0 12px}
 .pv-best{list-style:none;margin:10px 0 6px;padding:10px 12px;background:var(--sunk);border-radius:8px;font-size:14px;line-height:1.5}
-.pv-best span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.pv-best span{display:block;font-size:13px;color:var(--muted)}
 .pv-best li+li{margin-top:8px}
 .pv-best b{font-family:var(--mono);font-weight:600}
 .pv-sub{border-top:1px solid var(--line)}
 .pv-sub:last-of-type{border-bottom:1px solid var(--line)}
 .pv-sub summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-weight:600;font-size:15px;list-style:none}
 .pv-sub summary::-webkit-details-marker{display:none}
-.pv-sub summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 auto}
-.pv-sub[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.pv-sub summary::after,.pv-how summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 auto}
+.pv-sub[open] summary::after,.pv-how[open] summary::after{transform:rotate(-135deg);margin-top:4px}
 .pv-sub summary small{font-family:var(--mono);font-weight:400;font-size:12px;color:var(--muted)}
 #pvSc{display:block;width:100%;touch-action:manipulation;cursor:pointer}
 #pvSc text{font-family:var(--mono);font-size:12px;fill:var(--muted)}
@@ -983,11 +983,13 @@ body:not(.pv-open) #pvSeason{display:none}
 .pv-need em{position:absolute;font:600 12px/26px var(--mono)}
 .pv-need u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:var(--red)}
 .pv-how{font-size:15px;line-height:1.5}
-.pv-how summary{display:flex;align-items:center;min-height:44px;font-family:var(--disp);font-weight:500;font-size:18px;cursor:pointer}
+.pv-how summary{display:flex;align-items:center;min-height:44px;font-family:var(--disp);font-weight:500;font-size:18px;cursor:pointer;list-style:none}
+.pv-how summary::-webkit-details-marker{display:none}
 .pv-how p{margin:0 0 10px}
 .pv-foot{font-size:13px;color:var(--muted);margin:12px 2px 0}
 @media (min-width:900px){.pv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pv-card{padding:18px 20px}.pv-lead{font-size:32px}}
-@media (max-width:899px){.pv-col{display:contents}.pv-o1{order:1}.pv-o2{order:2}.pv-o3{order:3}.pv-o4{order:4}.pv-o5{order:5}.pv-o6{order:6}.pv-o7{order:7}.pv-o6:empty{display:none}}
+#pvNext:empty{display:none}
+@media (max-width:899px){.lb-seg button,.lb-preset{min-height:40px}}
 @media (max-width:400px){.ptabs button{padding:0 11px}#pvSeason{padding:0 2px;font-size:15px}}
 .ctab{padding:16px 20px}
 .ct-h{font-family:var(--disp);font-weight:500;font-size:20px;margin:20px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--gold);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -1134,7 +1136,7 @@ body:not(.pv-open) #pvSeason{display:none}
     <div class="peakflag" id="peakflag" hidden aria-hidden="true">PEAK</div>
     <div class="playbar" id="playbar"></div>
   </div>
-  <div class="ptabs" role="tablist" aria-label="Player card"><button type="button" role="tab" id="ptabProfile" aria-selected="true" aria-controls="id">Profile</button><button type="button" role="tab" id="ptabContract" aria-selected="false" aria-controls="ctab">Contract</button><button type="button" role="tab" id="ptabValue" aria-selected="false" aria-controls="vtab">Value</button><select id="pvSeason" aria-label="Season"></select></div>
+  <div class="ptabs"><div class="ptabl" role="tablist" aria-label="Player card"><button type="button" role="tab" id="ptabProfile" aria-selected="true" aria-controls="id">Profile</button><button type="button" role="tab" id="ptabContract" aria-selected="false" aria-controls="ctab">Contract</button><button type="button" role="tab" id="ptabValue" aria-selected="false" aria-controls="vtab">Value</button></div><select id="pvSeason" aria-label="Season"></select></div>
   <div class="col ctab" id="ctab" role="tabpanel" aria-labelledby="ptabContract" hidden></div>
   <div class="vtab" id="vtab" role="tabpanel" aria-labelledby="ptabValue" hidden></div>
   <div class="col trendchart" id="trendchart" hidden></div>
@@ -8169,6 +8171,7 @@ function logSearch(id){                              // record a real search so 
 function pickHome(id,fromSearch){                    // leave home -> a player (Back returns home)
   if(fromSearch) logSearch(id);
   try{ history.pushState({app:1},'',location.pathname+location.search+'#p'); }catch(e){}
+  document.body.classList.remove('lb-open');              // from a leaderboard: the card takes its place
   hideHome(); selectPlayer(asId(id));
 }
 function skeletonChips(n){
@@ -8421,7 +8424,7 @@ function showHome(){                                 // switch to the home VIEW 
 }
 function hideHome(){ document.body.classList.remove('home-open'); if(window.svClear) window.svClear(); window.scrollTo(0,0); }
 function goHome(){                                  // header wordmark -> home (keep history sane)
-  try{ if(location.hash){ history.pushState(null,'',location.pathname+location.search); } }catch(e){}
+  try{ if(location.hash){ history.pushState(null,'',location.pathname); } }catch(e){}
   showHome();
 }
 function wireHome(){
@@ -8479,7 +8482,7 @@ function lbPer(key){ return LB.display==='per'&&!!window.svPaid&&(key==null||svP
 function lbSettling(){ return !lbPer() && LB.est!=='raw' && LB.window==='season' && settleLive(LB.season); }
 function lbVal(p,key){ return lbPer(key)?svPaid.val(p,key):lbSettling()?settleVal(p,key,LB.season):val(p,key,lbWhole(key)?'season':LB.window); }
 /* a stat with no last-10 version keeps its full-season number on a Last 10 board, and its column says so (B215) */
-function lbWhole(key){ return lbPer(key)?LB.window!=='season':typeof wholeOnly==='function'&&wholeOnly(key,LB.window); }
+function lbWhole(key){ return lbPer(key)?LB.window!=='season':LB.window!=='season'&&!!(byKey(key)||{}).ct||typeof wholeOnly==='function'&&wholeOnly(key,LB.window); }
 function lbEligible(){
   var ps=lbSeasonPlayers(),out=[];
   for(var i=0;i<ps.length;i++){ var p=ps[i];
@@ -8586,7 +8589,7 @@ function lbRender(){
   var host=document.getElementById('lbTable'); if(!host) return;
   var showPct=LB.display==='pct';
   var hint=document.getElementById('lbHint');
-  if(hint){ hint.textContent=(showPct?'Showing percentiles. ':lbPer()?'Showing what each $1M of pay '+(extLive(LB.season)?'so far':'that season')+' bought. A height, a speed or an average can’t be divided and keeps its own number. Players with no salary on file are left out. ':'Showing raw values, color-coded by percentile. ')
+  if(hint){ hint.textContent=(showPct?'Showing percentiles. ':lbPer()?'Showing what each $1M of pay '+(extLive(LB.season)?'so far':'that season')+' bought. A height, a speed or an average can’t be divided and keeps its own number. Players with no salary on file, or less than a full season at the minimum, are left out. ':'Showing raw values, color-coded by percentile. ')
     + ((LB.basis==='age'||LB.basis==='agepos')&&!lbPer()
         ? 'Colors and percentiles rank each player against his own age'+(LB.basis==='agepos'?' and position':'')+': every qualified player-season at that age on Feb 1, 1996-97 on. '
         : LB.basis==='league'
@@ -8596,7 +8599,7 @@ function lbRender(){
     + (lbSettling()?' Season in progress: ◆ marks a number still settling, shown where it is likely to land (switch to Raw to see it as is).':''); }
   var estSeg=document.getElementById('lbEstWrap'); if(estSeg) estSeg.hidden=!(LB.window==='season'&&settleLive(LB.season));
   var cohort=lbEligible(), rm=byKey(LB.rankKey);
-  var cols=LB.cols.map(byKey).filter(Boolean);
+  var cols=LB.cols.filter(function(k){return k!==LB.rankKey;}).map(byKey).filter(Boolean);
   // an addition is ranked only once the whole season's file is in (savant-ext/s/<season>.json)
   if(((rm&&rm.ext)||cols.some(function(m){return m.ext;}))&&!extKnown(LB.season)){
     var want=LB.season;

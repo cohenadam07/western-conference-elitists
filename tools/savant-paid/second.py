@@ -20,7 +20,7 @@ from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUB = os.path.join(HERE, "..", "..", "public")
 
-PER75 = """pts ast75 potast tov75 reb75 stl blk stk75 defl dunk75 pu_fga pu_3pa cs_3pa fbp75 ptov75 scp75 tch75 fct75
+PER75 = """pts drv ast75 potast tov75 reb75 stl blk stk75 defl dunk75 pu_fga pu_3pa cs_3pa fbp75 ptov75 scp75 tch75 fct75
 top75 elb75 post75 pnt75 pass75 secast75 ftast75 astpts75 ptsc75 pga75 scrast75 scrpts75 bsh75 bss75 pfd75 sfd75 and1_75
 tovbp75 tovlb75 offf75 pb75 creb75 rebch75 rebdef75 box75 rimc75 cont75 cont3_75 offd75 chg75 lbr75 pf75 sfc75""".split()
 PERCENT = """tp3 tp2 ft p3pt ppaint uast uast3 startp closep boom bust rimfreq rimfg pntfreq pntfg midfreq midfg c3rate
@@ -40,13 +40,15 @@ OF_BOX = {"trfreq": ("sample", "efg"), "ftrbl": ("sample", "avail"), "livetov": 
           "blkret": ("count", "blk"), "ast_rim": ("count", "rimfg")}
 # tracked in games that may be fewer than he played: whose sample says how many
 ALSO = {"pu_efg": "pu_fga", "pu_3p": "pu_3pa", "cs_3p": "cs_3pa", "cs_efg": "cs_3pa", "postpts": "post75", "elbpts": "elb75", "astpass": "pass75",
-        "boxtm": "box75", **{k: "drv" for k in "drvpts drvfg drvft drvpass drvast drvtov".split()}}
-NOT_NONE = {"postpts": "post75", "elbpts": "elb75", "boxtm": "box75", "stlint": "stl", "blkret": "blk",
+        "boxtm": "box75", "dpt": "tch75", **{k: "drv" for k in "drvpts drvfg drvft drvpass drvast drvtov".split()}}
+WIDTH = ("wo3p", "op3p", "tg3p")                   # threes by the closest defender: one table holds all three
+ENDINGS = "drvpts drvfg drvft drvpass drvast drvtov".split()
+NOT_NONE = {"postpts": "post75", "elbpts": "elb75", "boxtm": "box75", "stlint": "stl", "blkret": "blk", "ast_rim": "rimfg", "livetov": "tov75", "c3rate": "tp3a",
             **{k: "drv" for k in "drvpts drvft drvpass drvast drvtov".split()}}
 
 # A blank percentage where the same feed did follow him means he had none of them.
 FEED = {
-    "tp3 tp3a": "tp3a", "p3pt tp2": "pts", "ft fta": "fta", "uast3": "uast", "rimfg pntfg midfg c3rate c3pct ab3pct": "rimfreq",
+    "tp3 tp3a": "tp3a", "p3pt tp2": "pts", "ft fta": "fta", "uast3": "uast", "rimfg pntfg midfg c3rate c3pct ab3pct ast_rim": "rimfreq", "livetov": "tov75",
     "closep": "stint", "trefg": "trfreq", "pu_3pa pu_efg pu_3p cs_3pa cs_3p cs_efg ltc_freq ltc_efg wo3p op3p tg3p": "pu_fga",
     "postpts": "post75", "elbpts": "elb75", "drvpts drvfg drvft drvpass drvast drvtov": "drv", "boxtm": "box75",
     "stlint": "stl", "blkret": "blk", "bsh75 bshrej bshrs": "bss75", "bss75 bssroll bsspop bssslip bssghost": "bsh75",
@@ -119,8 +121,6 @@ def count(q, k, avg):
         t = q.v[k] * q.n["minshare"] / 100 if k in q.v and "minshare" in q.n else None
     elif k in PERGAME:
         t = x and x[0] * x[1]
-    elif k == "drv":
-        t = q.n["drvpass"] if "drvpass" in q.n else x and x[0] * x[1] / 75
     elif k in OF_BOX or k == "trefg":
         how, b = OF_BOX.get(k, ("count", "trfreq"))
         whole = q.n.get(b) if how == "sample" else count(q, b, avg)
@@ -148,6 +148,11 @@ def count(q, k, avg):
         others = sum(q.n.get(z, 0) for z in ("wo3p", "op3p", "tg3p") if z != k)
         if others < 0.9 * q.n.get("tp3", 0):
             return None
+    if k in ("c3pct", "ab3pct"):
+        # his makes from the other three-point area must account for the box score's
+        made = lambda z: q.v[z] * q.n[z] / 100 if z in q.v and z in q.n and z not in q.note else 0  # noqa: E731
+        if made("ab3pct" if k == "c3pct" else "c3pct") < 0.9 * made("tp3"):
+            return None
     return 0
 
 
@@ -155,13 +160,16 @@ def count(q, k, avg):
 
 def covered(q, k):
     """The share of his season the stat's own table saw."""
+    if k in WIDTH:
+        seen, tried = sum(q.n.get(z, 0) for z in WIDTH), q.n.get("tp3", 0)
+        return min(1, seen / tried) if seen and tried >= 40 else 1
     b = ALSO.get(k, k)
-    base = q.n.get("avail") if b in PERGAME else q.n.get("pts") if b in PER75 or b == "drv" else None
+    base = q.n.get("avail") if b in PERGAME else q.n.get("pts") if b in PER75 else None
     return min(1, q.n[b] / base) if base and q.n.get(b) else 1
 
 
 KEYS = (PER75 + PERCENT + EACH + PER100_THINGS + EFG_PERCENT + UNDER_USUAL + PER100_POSS + PER48 + PERGAME + TOTALS
-        + "xefg ts efg onoffd q4sh mpg avail tp3a fta usg asttov selfcr drv trefg".split() + list(OF_BOX))
+        + "xefg ts efg onoffd q4sh mpg avail tp3a fta usg asttov selfcr trefg".split() + list(OF_BOX))
 
 
 def place(x, ordered):
@@ -261,6 +269,10 @@ def work(season):
 
     first = {"defl": "2016-17"}
     avg = {"seen": {k for q in men.values() for k in q.v if season >= first.get(k, "")}}
+    # how drives ended is left out in a season whose table holds a different number of drives than the card's rate
+    a = [(q.v["drv"] * q.n["drv"] / 75, q.n["drvpass"]) for q in men.values() if q.both("drv") and "drvpass" in q.n]
+    if not a or not 0.95 < sum(y for _, y in a) / sum(x for x, _ in a) < 1.05:
+        avg["seen"] -= set(ENDINGS)
     for k in ("ts", "efg"):
         a = [q.both(k) for q in men.values() if q.both(k) and q.n[k]]
         avg[k] = sum(v * n for v, n in a) / sum(n for _, n in a) if a else None

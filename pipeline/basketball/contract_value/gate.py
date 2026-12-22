@@ -68,6 +68,8 @@ def run(check=check):
         why = repr(e)[:300]
     if why is None:
         print("Value tab: the numbers pass")
+        if season_now() not in model["seasons"]:
+            print(f"::warning::Value tab: {season_now()} has no price yet, so no worth is shown. Refit market_price.json, then run build.py")
         clear()
         return 0
     try:
@@ -79,6 +81,7 @@ def run(check=check):
         why += f" (and it could not be held back: {repr(e)[:120]})"
     print(f"::error::Value tab held back: {why}")
     if os.environ.get("SAVANT_ALARMS"):
+        clear()                                 # one line, however often a run tries
         with open(os.environ["SAVANT_ALARMS"], "a", encoding="utf-8") as f:
             f.write(f"{ALARM}{why}\n")
     return 1

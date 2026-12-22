@@ -27,7 +27,7 @@
        save   opponents' FG% against him under the usual (theirs, or the league's on the same shots): -v% x n
        share  v% of a count already here (`of`) or of another stat's sample (`nof`). For the play-by-play stats: a few old
               seasons are missing games, so their own sample runs short
-       tr     points on transition shots               drv    drives, counted in the table the other drive stats use
+       tr     points on transition shots
        plays  shots, trips to the line and turnovers    ato   assists minus turnovers
        same   the same count as another stat (the key), so it is not repeated
        rate   doesn't add up over a season; `what` says why
@@ -44,7 +44,7 @@
     p3pt: ['pct', 'points from threes', 'a point'], ppaint: ['pct', 'points in the paint', 'a point'],
     pts: ['p75', 'points', 'a point'], usg: ['plays', 'plays used', 'a play'],
     selfcr: ['n', 'shots with a defender within 4 feet', 'a shot'], uast: ['pct', 'unassisted makes', 'a make'], uast3: ['pct', 'unassisted threes made', 'a three'],
-    drv: ['drv', 'drives', 'a drive'], grav: ['rate', 'score'],
+    drv: ['p75', 'drives', 'a drive'], grav: ['rate', 'score'],
     ast: ['same', 'ast75'], ast75: ['p75', 'assists', 'an assist'], potast: ['p75', 'potential assists', 'a potential assist'],
     asttov: ['ato', 'assists beyond his turnovers', 'an assist'], tov: ['same', 'tov75'], tov75: ['p75', 'turnovers', null, {bad: 1}],
     reb75: ['p75', 'rebounds', 'a rebound'], oreb: ['rate', 'share'], dreb: ['rate', 'share'],
@@ -59,7 +59,7 @@
     tmpts: ['same', 'pts'], tmast: ['same', 'ast75'], tmreb: ['same', 'reb75'], tmblk: ['same', 'blk'],
     minsd: ['rate', 'spread'], gssd: ['rate', 'spread'], boom: ['pct', 'boom games', 'a boom game'], bust: ['pct', 'bust games', null, {bad: 1}], floor: ['rate', 'level'], ceil: ['rate', 'level'],
     svert: ['rate', 'test'], sprint: ['rate', 'test'], bench: ['rate', 'test'], handl: ['rate', 'body'], handw: ['rate', 'body'], bfat: ['rate', 'body'],
-    mi48: ['r48', 'miles run', 'a mile'], spdo: ['rate', 'average'], spdd: ['rate', 'average'],
+    mi48: ['r48', 'miles covered', 'a mile'], spdo: ['rate', 'average'], spdd: ['rate', 'average'],
     // ---- shot profile
     rimfreq: ['pct', 'shots at the rim', 'a shot'], rimfg: ['pct', 'makes at the rim', 'a make'], pntfreq: ['pct', 'short mid-range shots', 'a shot'], pntfg: ['pct', 'short mid-range makes', 'a make'],
     midfreq: ['pct', 'mid-range shots', 'a shot'], midfg: ['pct', 'mid-range makes', 'a make'], c3rate: ['pct', 'corner threes taken', 'a try'], c3pct: ['pct', 'corner threes made', 'a three'],
@@ -90,7 +90,7 @@
     onoffo: ['p100', 'points better on offense with him on', 'a point'],
     // ---- rebounding
     pb75: ['p75', 'putback tries', 'a try'], crebp: ['same', 'creb75'], creb75: ['p75', 'contested rebounds', 'a rebound'], rebch75: ['p75', 'rebound chances', 'a chance'], rebconv: ['same', 'reb75'], rebadj: ['same', 'reb75'],
-    rebdef75: ['p75', 'rebounds left to a teammate', 'a rebound'], rebdist: ['rate', 'average'], box75: ['p75', 'box outs', 'a box out'], boxtm: ['pct', 'box outs his team rebounded', 'a rebound'],
+    rebdef75: ['p75', 'rebound chances left to a teammate', 'a chance'], rebdist: ['rate', 'average'], box75: ['p75', 'box outs', 'a box out'], boxtm: ['pct', 'box outs his team rebounded', 'a rebound'],
     // ---- defense
     stlint: ['share', 'passes picked off', 'a steal', {of: 'stl'}], blkret: ['share', 'blocks his team rebounded', 'a block', {of: 'blk'}],
     dfgall: ['save', 'makes saved on every shot he defended', 'a save'], dfg3: ['save', 'threes saved', 'a save'], dfg2: ['save', 'twos saved', 'a save'], dfg10: ['save', 'makes saved inside 10 feet', 'a save'], dfg15: ['save', 'makes saved beyond 15 feet', 'a save'],
@@ -113,20 +113,24 @@
   var SIGNED = {ts: 1, efg: 1, shotmk: 1, asttov: 1, rim: 1, oppfg: 1, bpm: 1, obpm: 1, dbpm: 1, vorp: 1, ws48: 1, onoff: 1, onoffadj: 1, nfgx: 1, n3px: 1, onoffo: 1, onoffd: 1, dfgall: 1, dfg3: 1, dfg2: 1, dfg10: 1, dfg15: 1, mhunt: 1, wpa: 1, gmsc: 1, lev: 1, levo: 1, levd: 1, levob: 1, levsh: 1, levcr: 1, levrb: 1, levto: 1};
   /* A percentage of nothing has no value on the card (no threes taken, no three-point %), but the count is known: none.
      Each stat below names the one that proves the same feed tracked him; without it the stat stays "not tracked". */
-  var NONE_IF = {tp3: 'tp3a', tp3a: 'tp3a', p3pt: 'pts', ft: 'fta', fta: 'fta', tp2: 'pts', uast3: 'uast', rimfg: 'rimfreq', pntfg: 'rimfreq', midfg: 'rimfreq', c3rate: 'rimfreq', c3pct: 'rimfreq', ab3pct: 'rimfreq',
+  var NONE_IF = {tp3: 'tp3a', tp3a: 'tp3a', p3pt: 'pts', ft: 'fta', fta: 'fta', tp2: 'pts', uast3: 'uast', rimfg: 'rimfreq', pntfg: 'rimfreq', midfg: 'rimfreq', c3rate: 'rimfreq', ast_rim: 'rimfreq', livetov: 'tov75', c3pct: 'rimfreq', ab3pct: 'rimfreq',
     closep: 'stint', trefg: 'trfreq', pu_3pa: 'pu_fga', pu_efg: 'pu_fga', pu_3p: 'pu_fga', cs_3pa: 'pu_fga', cs_3p: 'pu_fga', cs_efg: 'pu_fga', ltc_freq: 'pu_fga', ltc_efg: 'pu_fga', wo3p: 'pu_fga', op3p: 'pu_fga', tg3p: 'pu_fga',
     postpts: 'post75', elbpts: 'elb75', drvpts: 'drv', drvfg: 'drv', drvft: 'drv', drvpass: 'drv', drvast: 'drv', drvtov: 'drv', boxtm: 'box75', stlint: 'stl', blkret: 'blk',
     bsh75: 'bss75', bshrej: 'bss75', bshrs: 'bss75', bss75: 'bsh75', bssroll: 'bsh75', bsspop: 'bsh75', bssslip: 'bsh75', bssghost: 'bsh75',
     bsdhov: 'bsdsppp', bsdhun: 'bsdsppp', bsdhsw: 'bsdsppp', bsdsdrop: 'bsdhppp', bsdssw: 'bsdhppp', bsdsbl: 'bsdhppp'};
   // a share of something he did have, left blank: a gap in the source, not none (a drive with no shot is the exception)
-  var PARENT = {postpts: 'post75', elbpts: 'elb75', drvpts: 'drv', drvft: 'drv', drvpass: 'drv', drvast: 'drv', drvtov: 'drv', boxtm: 'box75', stlint: 'stl', blkret: 'blk'};
+  var PARENT = {postpts: 'post75', elbpts: 'elb75', drvpts: 'drv', drvft: 'drv', drvpass: 'drv', drvast: 'drv', drvtov: 'drv', boxtm: 'box75', stlint: 'stl', blkret: 'blk', ast_rim: 'rimfg', livetov: 'tov75', c3rate: 'tp3a'};
   /* The tracking tables can miss games (the season under way waits on some of them). A stat's own sample says how much of
      his season its table covers; these read it from the stat named. His pay is then counted over the same share. */
-  var COVER = {pu_efg: 'pu_fga', pu_3p: 'pu_3pa', cs_3p: 'cs_3pa', cs_efg: 'cs_3pa', postpts: 'post75', elbpts: 'elb75', drvpts: 'drv', drvfg: 'drv', drvft: 'drv', drvpass: 'drv', drvast: 'drv', drvtov: 'drv', astpass: 'pass75', boxtm: 'box75'};
+  var COVER = {pu_efg: 'pu_fga', pu_3p: 'pu_3pa', cs_3p: 'cs_3pa', cs_efg: 'cs_3pa', postpts: 'post75', elbpts: 'elb75', drvpts: 'drv', drvfg: 'drv', drvft: 'drv', drvpass: 'drv', drvast: 'drv', drvtov: 'drv', astpass: 'pass75', boxtm: 'box75', dpt: 'tch75'};
   var MIN_COVER = 0.25;      // less of his season than this and the stat is left out
   // some games' play-by-play is missing in these seasons, and these stats are counted from it
   var SHORT = {seasons: ['2002-03', '2003-04', '2015-16', '2019-20'], stats: ['closep', 'tech', 'wpa']};
+  /* How his drives ended comes from a table that, in 2024-25 and 2025-26, holds a third more drives than the card's own
+     drive rate. Where the two differ by 5% league-wide, drives are counted from the card and their endings are left out. */
+  var DRIVES = ['drvpts', 'drvfg', 'drvft', 'drvpass', 'drvast', 'drvtov'];
   var OPEN3 = {wo3p: ['op3p', 'tg3p'], op3p: ['wo3p', 'tg3p'], tg3p: ['wo3p', 'op3p']};
+  var AREA3 = {c3pct: 'ab3pct', ab3pct: 'c3pct'};
   var PEERS = 40;            // how many of the closest salaries make "paid like him"
   var MIN_POOL = 200;        // salaries on file before a season can rank anybody (1986-87 has 49, 1994-95 has 10)
   var MIN_GAMES = 10;        // games every team must have played before a season under way has a worth
@@ -153,8 +157,13 @@
 
   /* Did anybody have this stat this season? A blank means "none" only where the stat was tracked and its file is in. */
   function tracked(S, k) {
-    if (!(k in S._h)) { var a = (STATS[k][3] || {}).since; S._h[k] = !(a && S.season < a) && S.players.some(function (p) { return V(p, k) != null; }); }
+    if (!(k in S._h)) { var a = (STATS[k][3] || {}).since; S._h[k] = !(a && S.season < a) && S.players.some(function (p) { return V(p, k) != null; }) && (DRIVES.indexOf(k) < 0 || drivesAgree(S)); }
     return S._h[k];
+  }
+  function drivesAgree(S) {
+    var a = 0, b = 0;
+    S.players.forEach(function (p) { var v = V(p, 'drv'), n = N(p, 'drv'), m = N(p, 'drvpass'); if (v != null && n && m != null) { a += v * n / 75; b += m; } });
+    return a > 0 && Math.abs(b / a - 1) < 0.05;
   }
   /* A player's season total of stat k, or null where the stat has no number for him. */
   function total(p, k, S) {
@@ -164,6 +173,8 @@
     if (PARENT[k] && total(p, PARENT[k], S) >= 0.5) return null;
     // none of his threes were this open only if the other two kinds account for all of them
     if (OPEN3[k] && OPEN3[k].reduce(function (s, x) { return s + (N(p, x) || 0); }, 0) < 0.9 * (N(p, 'tp3') || 0)) return null;
+    // the same for corner threes and the rest: a shot chart that misses his makes can't say where they came from
+    if (AREA3[k] && (figure(p, AREA3[k], S) || 0) < 0.9 * (figure(p, 'tp3', S) || 0)) return null;
     return 0;
   }
   function figure(p, k, S) {
@@ -172,7 +183,6 @@
     var o = s[3] || {}, v = V(p, k), n = N(p, k), m, lg = S.lg;
     switch (s[0]) {
       case 'p75': return v == null || n == null ? null : v * n / 75;
-      case 'drv': m = N(p, 'drvpass'); return m != null ? m : v == null || n == null ? null : v * n / 75;
       case 'pg': return v == null || n == null ? null : v * n;
       case 'n': return N(p, o.of || k);
       case 'sum': return v;
@@ -196,8 +206,12 @@
 
   /* The share of his season this stat's table covers: 1 for the box score. */
   function cover(p, k) {
+    if (OPEN3[k]) {      // the closest-defender table: the threes it holds, of the threes he took (a handful says nothing)
+      var took = N(p, 'tp3') || 0, has = (N(p, k) || 0) + OPEN3[k].reduce(function (s, x) { return s + (N(p, x) || 0); }, 0);
+      return took < 40 || !has ? 1 : Math.min(1, has / took);
+    }
     var b = COVER[k] || k, kind = STATS[b][0], n = N(p, b), all = kind === 'pg' ? games(p) : poss(p);
-    return (kind !== 'p75' && kind !== 'pg' && kind !== 'drv') || !n || !all ? 1 : Math.min(1, n / all);
+    return (kind !== 'p75' && kind !== 'pg') || !n || !all ? 1 : Math.min(1, n / all);
   }
 
   /* How a per-$1M number is ordered: more for the money first. Below zero nothing was bought, and dividing a loss by
@@ -272,6 +286,7 @@
     var out = {season: s, cap: cap, live: live, rows: R, all: rows, pool: pool, ranks: pool.length >= MIN_POOL, price: P, games: full, lg: {}, players: opt.players,
       through: live ? tg._ : null, _t: {}, _d: {}, _h: {}, _peers: {}};
     var each = live ? Object.keys(tg).filter(function (x) { return x !== '_'; }).map(function (x) { return tg[x]; }) : [];
+    out.live = live && !(each.length && Math.min.apply(null, each) >= full);      // every game played: a finished season, whatever file it sits in
     out.early = live && (each.length < 30 || Math.min.apply(null, each) < MIN_GAMES);
     ['ts', 'efg'].forEach(function (k) { out.lg[k] = leagueRate(opt.players, k); });
     if (P && opt.value && out.ranks && !out.early) {
@@ -328,7 +343,7 @@
   // The card's rates are rounded (0.3 dunks per 75), so a small count rebuilt from one is close, not exact: true when half
   // the last digit shown could move it by 8% or more.
   function rough(S, k, p, t) {
-    if (!p || (STATS[k][0] !== 'p75' && STATS[k][0] !== 'drv' && STATS[k][0] !== 'x' && STATS[k][0] !== 'pg' && STATS[k][0] !== 'r48')) return false;
+    if (!p || (STATS[k][0] !== 'p75' && STATS[k][0] !== 'x' && STATS[k][0] !== 'pg' && STATS[k][0] !== 'r48')) return false;
     var d = S._d[k];
     if (d == null) d = S._d[k] = S.players.reduce(function (m, q) { var v = V(q, k), s = v == null ? '' : String(v), i = s.indexOf('.'); return i < 0 ? m : Math.max(m, s.length - i - 1); }, 0);
     var v = V(p, k);
@@ -347,14 +362,15 @@
   }
 
   /* The stat as the card shows it, against what players paid like him give: the middle one of them, and his percentile.
-     The pool is the 40 closest salaries among qualified players with the stat. */
-  function statFor(S, m, id) {
+     The pool is the 40 closest salaries among qualified players with the stat, or all of them for `league`. */
+  function statFor(S, m, id, league) {
     var me = S.rows[id], v = me && me.p ? V(me.p, m.key) : null;
     if (v == null || !S.ranks) return v == null ? null : {v: v, usual: null, peer: null, n: 0};
     var d = function (r) { return Math.abs(Math.log(r.pay / me.pay)); };
     var o = S.pool.filter(function (r) { return r !== me && r.p && r.p.qualified && V(r.p, m.key) != null; }).sort(function (a, b) { return d(a) - d(b); });
+    var all = o;
     if (o.length > PEERS) { var edge = d(o[PEERS - 1]) + 1e-9; o = o.filter(function (r) { return d(r) <= edge; }); }
-    var vals = o.map(function (r) { return V(r.p, m.key); }), p = pctOf(v, vals);
+    var vals = o.map(function (r) { return V(r.p, m.key); }), p = pctOf(v, league ? all.map(function (r) { return V(r.p, m.key); }) : vals);
     return {v: v, usual: vals.length >= MIN_RANK ? median(vals) : null, peer: p == null ? null : m.lower ? 100 - p : p, n: vals.length};
   }
 
@@ -368,16 +384,17 @@
     return a[i - 1][1] + (a[i][1] - a[i - 1][1]) * (w - a[i - 1][0]) / (a[i][0] - a[i - 1][0]);
   }
   /* How to read a worth: 'apart' when the two methods are more than 5% of the cap from each other, or on different sides
-     of his pay by more than the usual miss; 'even' when the gap to his pay is inside the usual miss; else 'gap'. */
+     of his pay and at least one of them by more than the usual miss; 'even' when the gap to his pay is inside the usual miss; else 'gap'. */
   function reading(r, model) {
     if (r.worth == null) return null;
     var side = function (w) { var m = usualMiss(w, model), x = w - r.pay; return x > m ? 1 : x < -m ? -1 : 0; };
     var v = r.worthVorp == null ? r.worth : r.worthVorp;
-    return Math.abs(r.worth - v) > 0.05 || side(r.worth) * side(v) < 0 ? 'apart' : side(r.worth) ? 'gap' : 'even';
+    var across = (r.worth - r.pay) * (v - r.pay) < 0 && (side(r.worth) || side(v));
+    return Math.abs(r.worth - v) > 0.05 || across ? 'apart' : side(r.worth) ? 'gap' : 'even';
   }
 
   var api = {STATS: STATS, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
-    statPer: statPer, statFor: statFor, reading: reading, usualMiss: usualMiss, cover: cover, tracked: tracked, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
+    statPer: statPer, statFor: statFor, reading: reading, usualMiss: usualMiss, cover: cover, tracked: tracked, drivesAgree: drivesAgree, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -91,15 +91,35 @@ test('a season he missed, a two-way player, the 1990s, and the other tabs', asyn
   p.pick('2025-26')
   await p.until(() => /did not play/.test(lead(p)), 'the season he missed')
   assert.equal(p.d.getElementById('pvSeason').value, '2025-26')
+  assert.ok(!p.d.querySelector('#pvStats .pv-row') && /nothing to count or rank/.test(p.words()), 'no ranks for a man who did not play')
   p.w.selectPlayer(893); p.pick('1995-96')              // Michael Jordan
   await p.until(() => /% of the cap/.test(lead(p)) && p.d.getElementById('pvSeason').value === '1995-96', 'the 1990s card')
-  assert.match(p.words(), /rated from 2005-06 on/)
+  assert.match(p.words(), /estimate worth from 2005-06 on/)
   const sal = JSON.parse(file(`contracts/s/${NOW}.json`)).players, none = JSON.parse(file('savant-current.json')).data[NOW].players.find((x) => !sal[x.id])
   p.w.selectPlayer(none.id); p.w.setSeason(NOW)
   await p.until(() => /No salary on file/.test(lead(p)), none.name)
   p.tap('#ptabContract'); assert.ok(p.d.getElementById('vtab').hidden && !p.d.getElementById('ctab').hidden)
   p.tap('#ptabValue'); assert.ok(!p.d.getElementById('vtab').hidden && p.d.getElementById('ctab').hidden)
   p.tap('#ptabProfile'); assert.ok(p.d.getElementById('vtab').hidden && p.d.getElementById('ptabProfile').getAttribute('aria-selected') === 'true')
+  assert.deepEqual(p.errors, [])
+})
+
+test('what the card says about him: rookie deals, the whole league, the address, comparing', async () => {
+  const p = await visit('?p=201939&tab=value'), says = () => p.d.querySelector('#vtab .pv-notes')?.textContent || ''
+  const at = async (id) => { p.w.selectPlayer(id); await p.until(() => p.d.getElementById('pvStats') && p.w.location.search === `?p=${id}&tab=value` && !/Loading pay/.test(p.words()), id); return says() }
+  await p.until('#pvStats .pv-row'); p.w.setSeason(NOW)
+  // veterans whose contract file says extension or rookie scale are not on rookie deals; Wembanyama is until 2027
+  for (const id of [201939, 1630578]) assert.doesNotMatch(await at(id), /rookie deal/, String(id))
+  assert.match(await at(1641705), /On a rookie deal/)
+  // the whole league means everything on the card: the highest and lowest, and the stats that can't be divided
+  await at(203999); p.tap('[data-pv=group][data-v=main]')
+  const best = () => p.d.querySelector('.pv-best').textContent, a = best(); p.tap('[data-pv=pool][data-v=league]'); assert.notEqual(best(), a)
+  p.tap('[data-pv=group][data-v=reb]'); const bar = () => p.row('dreb').querySelector('.pv-bar em').textContent, b = bar(); p.tap('[data-pv=pool][data-v=peer]'); assert.notEqual(bar(), b)
+  assert.ok(!/-0\.0|[^\w]-\d/.test(p.words(p.d.getElementById('pvStats'))), 'true minus signs, no minus zero')
+  assert.match(p.words(), /Stats marked “usually” can’t be split/)
+  // BPM is points, not a percentage
+  p.tap('[data-pv=view][data-v=rate]'); p.tap('[data-pv=group][data-v=main]'); assert.doesNotMatch(p.words(p.row('bpm').querySelector('.pv-rl')), /%/)
+  p.tap('#ptabProfile'); assert.equal(p.w.location.search, '?p=203999')
   assert.deepEqual(p.errors, [])
 })
 
@@ -142,6 +162,18 @@ test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', a
   await p.until(() => /Worth minus pay/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
   assert.equal(p.w.LB.window, 'season')
   assert.ok(cells().every((r) => /^\+\$[\d.]+M$/.test(r[2]) && /^\$/.test(r[3])))
+  // pay is a full-season number: on a Last 10 board it stays, and its column says so
+  p.w.LB.window = 'l10'; p.w.lbRender()
+  assert.match(p.d.querySelector('#lbTable tr').textContent, /Worth minus pay \(full season\)/); assert.equal(cells().length, 25)
+  // a season with no salaries: said so, and the copied link still names it
+  p.w.LB.window = 'season'; p.w.LB.season = '1980-81'; p.w.lbRender()
+  await p.until(() => /No salaries are on file for 1980-81/.test(p.d.getElementById('lbTable').textContent), 'the empty season')
+  assert.match(p.w.location.hash, /s=1980-81/)
+  // ranking by a column doesn't show it twice, a part-season salary can't top a per-$1M board, and a name opens the card
+  Object.assign(p.w.LB, { season: '2015-16', display: 'per', rankKey: 'pts', cols: ['pts', 'salary'] }); p.w.lbRender()
+  await p.until(() => cells().length === 25 && cells()[0].length === 4, 'the 2015-16 board')
+  assert.ok(!/Sean Kilpatrick/.test(p.d.getElementById('lbTable').textContent))
+  p.tap('#lbTable .lb-name'); assert.ok(!p.d.body.classList.contains('lb-open') && !p.d.body.classList.contains('home-open'))
   const q = await visit('#lb?s=2024-25&r=drv&c=drvpts&d=per')      // points on drives: withheld that season
   await q.until('#lbTable .lb-name')
   assert.ok([...q.d.querySelectorAll('#lbTable tr')].slice(1).every((r) => r.querySelectorAll('td')[3].textContent.trim() === '—'))

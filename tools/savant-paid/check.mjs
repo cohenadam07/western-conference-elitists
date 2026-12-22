@@ -244,6 +244,12 @@ test('a stat nobody tracked is nothing, never zero', () => {
   // no play-by-play before 2002-03; deflections only from 2016-17, whatever stray numbers the first year holds
   for (const k of ['stlint', 'blkret']) assert.equal(SP.perMillion(season('1998-99'), k).any, false, k)
   assert.equal(SP.perMillion(season('2015-16'), 'defl').any, false)
+  // Kevin Duckworth made 3 threes in 1996-97 and the shot chart has none of them: unknown, not zero from the corner
+  const D = season('1996-97'), duck = D.players.find((p) => p.name === 'Kevin Duckworth')
+  assert.ok(SP.total(duck, 'tp3', D) > 2.5 && SP.total(duck, 'c3pct', D) === null && SP.total(duck, 'ab3pct', D) === null)
+  // no turnovers at all is no live-ball turnovers
+  const E = season('2025-26'), none = E.players.find((p) => E.rows[p.id] && p.m.tov75?.season.v === 0 && p.m.tov75.season.n > 0)
+  assert.equal(SP.total(none, 'livetov', E), 0)
 })
 
 test("the source's own totals: defended shots, drives and the play-by-play shares", () => {
@@ -251,7 +257,16 @@ test("the source's own totals: defended shots, drives and the play-by-play share
   // Kevin Durant took 817 shots with a man within 4 feet: the stat's sample is that count already, not all his shots
   assert.equal(SP.statPer(S, 'selfcr', '201142').total, 817)
   // a drive ends in one way: his passes, shots and turnovers can't outnumber his drives
-  for (const p of S.players) { const d = SP.total(p, 'drv', S); if (d) assert.ok((SP.total(p, 'drvpass', S) || 0) + (SP.total(p, 'drvtov', S) || 0) <= 1.01 * d + 1, `${p.name}: ${d} drives`) }
+  const Z = season(NOW)
+  for (const p of Z.players) { const d = SP.total(p, 'drv', Z); if (d) assert.ok((SP.total(p, 'drvpass', Z) || 0) + (SP.total(p, 'drvtov', Z) || 0) <= 1.02 * d + 1, `${p.name}: ${d} drives`) }
+  // a team drives about 45 to 60 times a night. The table of how drives ended holds a third more in these two seasons, so
+  // drives come from the card's rate (Shai Gilgeous-Alexander: 18.8 a game in 2025-26) and their endings are left out
+  for (const s of ['2023-24', '2024-25', '2025-26', NOW]) {
+    const Q = season(s), d = Q.players.reduce((t, p) => t + (SP.total(p, 'drv', Q) || 0), 0), g = Q.players.reduce((t, p) => t + (p.m.minshare?.season.n || 0), 0) / 240
+    assert.ok(d / g > 44 && d / g < 60, `${s}: ${d / g} drives a team a game`)
+    assert.equal(SP.perMillion(Q, 'drvpass').any, s === '2023-24' || s === NOW, s)
+  }
+  { const sga = S.rows['1628983']; assert.ok(Math.abs(SP.statPer(S, 'drv', sga.id).total / sga.gp - 18.8) < 0.1) }
   // every steal is somebody's live-ball turnover
   assert.ok(Math.abs(sum('livetov') / sum('stl') - 1) < 0.02, `${sum('livetov')} live-ball turnovers, ${sum('stl')} steals`)
   assert.ok(Math.abs(sum('blka') / sum('blk') - 1) < 0.02)
@@ -280,6 +295,7 @@ test('how a worth is read: the methods apart, a gap inside the usual miss, a rea
   const at = (pay, worth, worthVorp) => SP.reading({ pay, worth, worthVorp }, MODEL)
   assert.equal(at(0.34, 0.07, 0.25), 'apart')      // Jaylen Brown, 2025-26
   assert.equal(at(0.10, 0.12, 0.13), 'even')
+  assert.equal(at(0.0402, 0.0077, 0.0425), 'apart', 'one method under his pay by a real gap, the other over it (Jarace Walker, 2025-26)')
   assert.equal(at(0.087, 0.40, 0.41), 'gap')
   const v = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'validation.json'))
   assert.equal(v.deals, 1551)
@@ -290,6 +306,9 @@ test('how a worth is read: the methods apart, a gap inside the usual miss, a rea
 
 test("gate: the season under way: paid so far is the team's games over 82", () => {
   const S = season(NOW), teams = Object.values(json('savant-teams-current.json').data)[0].teams, tg = SP.teamGames(S.players)
+  // the last night of the season: every game played is a finished season, whichever file it sits in
+  const done = structuredClone(S.players); for (const p of done) if (p.m.avail?.season) p.m.avail.season = { v: 100, n: 82 }
+  assert.equal(SP.season({ season: NOW, players: done, sal: json('contracts', 's', NOW + '.json'), model: MODEL, live: true, value: null }).live, false)
   for (const t of teams) if (t.gp) assert.ok(Math.abs((tg[t.abbr] || 0) - t.gp) <= 1, `${t.abbr}: ${tg[t.abbr]} games by availability, ${t.gp} in the standings`)
   for (const r of S.all) assert.ok(Math.abs(r.paid - r.dollars * Math.min(1, r.g / 82)) < 1e-6 && r.g <= 82)
 })
@@ -316,9 +335,10 @@ test("gate: model.json is what build.py writes, and the price is GM Savant's", (
   for (const [s, p] of Object.entries(MODEL.seasons)) {
     assert.ok(Math.abs(p.price - mp[p.borrowed || s].price_share_per_point) < 1e-9, s)
     assert.ok(p.lo < p.price && p.price < p.hi && p.era > 0.7 && p.era < 1.4, s)
-    assert.ok(p.borrowed ? s === NOW : true, `${s} borrows a price`)
+    assert.ok(p.borrowed ? s > MODEL.last_finished : true, `${s} borrows a price`)
   }
-  assert.ok(MODEL.seasons[NOW], 'the season under way has no price: run build.py')
+  // a new season has no price until GM Savant's is fitted again. Per $1M works without one; nothing may claim a worth
+  if (!MODEL.seasons[NOW]) assert.ok(season(NOW).all.every((r) => r.worth === undefined), `${NOW} has no price and shows a worth`)
 })
 
 test('the nightly gate: a failure holds the tab back, raises an alarm and is lifted by the next pass', () => {
