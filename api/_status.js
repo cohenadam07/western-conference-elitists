@@ -74,6 +74,11 @@ export const JOBS = [
     cadence: 'After every Contract tab refresh. Amber while any team has a listed player with no salary on file (the players and how many days are listed), red from the third day. An incomplete team shows no total and no cap, tax or apron line.',
   },
   {
+    id: 'contracts-outside', name: 'NBA salary check', lane: 'github', product: 'basketball',
+    workflow: 'contracts-outside-check.yml', maxAgeH: 32, tz: 'UTC', cron: ['23 6 * * *'],
+    cadence: 'Every night at 1:23am ET (2:23 in summer). Compares every NBA salary with Fanspo\'s. Amber while a gap over 1% has no explanation on file; red when the salaries are more than two days old.',
+  },
+  {
     id: 'news', name: 'News feed', lane: 'mac', product: 'news',
     cron: ['0 8,14 * * *', '30 23 * * *'], tz: 'America/New_York', maxAgeH: 10,
     cadence: '8am, 2pm and 11:30pm on the Mac. Runs only while the Mac is awake.',

@@ -3,10 +3,10 @@ gm5.py — Module 5: the GM numbers.
 
 A spell is one person credited at one team, start to end. For each:
   GM Value Added = value produced while he ran the team (the team's season value times his credit weight on each
-                   game date) + the value of what he left (every player and pick held on his last day, projected as
-                   of that day) - the value of what he inherited (the same on his first day). Ten seasons, at 5%
-                   a year, with 0% and 10% shown. A player who never played and was drafted more than a season
-                   earlier is worth nothing (a stash).
+                   game date) + the value of what he left (every player and pick held on his last day, the team's own
+                   future picks included (ownpicks.py), projected as of that day) - the value of what
+                   he inherited (the same on his first day). Ten seasons, at 5% a year, with 0% and 10% shown. A player
+                   who never played and was drafted more than a season earlier is worth nothing (a stash).
 Skills are cuts of the graded decisions (each grade times his credit weight). Repeatability: each person's
 decisions split by date into halves; the halves' per-decision rates correlated across people, with a 95%
 interval. A skill whose interval includes zero is labeled "describes what happened" and gets no percentile.
@@ -16,16 +16,21 @@ below k decisions, the low-sample hatch.
     python3 gm5.py      # -> out/gm_spells.json, out/gm_skills.json, out/gm_repeatability.txt
 """
 import bisect, collections, datetime as dt, json, math, os, sys
+from functools import lru_cache
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 import grade as GR
+import ownpicks
 import salary_slots as SAL  # noqa: E402  (years of control, cost: Module 6)
 from tenures import franchise, shift  # noqa: E402
 
 RATES = (0.0, 0.05, 0.10, 0.20)
-MIN_SEASONS = 2          # ranked only with two or more finished seasons in charge (B38: each at least half his)
+# Everyone who ran a front office for a game or made a move is ranked, on what he has done so far (Adam, Dec 22 2026: the
+# number is a total of what happened, not a rate that a short stretch makes noisy). MIN_SEASONS finished seasons (B38: each at
+# least half his) is only the line under which a job is labelled short, and left out of the per-season comparison lines.
+MIN_SEASONS = 2
 FULL_SEASON = 82         # the season in progress counts its games so far against a full schedule, not against itself
 G = json.load(open(os.path.join(OUT, 'games.json')))
 T = json.load(open(os.path.join(OUT, 'gm_tenures.json')))
@@ -156,10 +161,26 @@ def produced(team, segs):
 
 # ---------------------------------------------------------------- holdings on a date
 EVS = sorted([(e['date'], i, e) for i, e in enumerate(GR.E)], key=lambda x: (x[0], x[1]))
+# each team's own picks, before the ledger's first move of them (ownpicks.py): seven drafts ahead
+_DRAFTED_ON = dict(GR.DRAFT_DATE)
+NEXT_DRAFT = max(_DRAFTED_ON) + 1
+TEAMS_NOW = sorted({'CHO' if ab == 'CHA' else franchise(ab) for ab in G[max(G)]})
+OWN, _new = ownpicks.build(GR.A, GR.E, GR.SN.WD, _DRAFTED_ON, TEAMS_NOW, NEXT_DRAFT)
+GR.A.update(_new)
+OWN_OF = {r['asset']: r for r in OWN}
+_OWN_BY = collections.defaultdict(list)
+for _r in OWN:
+    _OWN_BY[_r['team']].append(_r)
+
+
+# the swap rights each team owes, from the trade that gave one to the day it is used, lapses or comes back: 'owe:' + the
+# right, worth to the team what it is worth to its holder, below zero (swaps.py)
+OWED = [('owe:' + a, ev[0][2]['from'], ev[0][0], ev[-1][0] if ev[-1][2]['to'] == 'RETIRED' else None) for a, ev in GR.EV.items() if a.startswith('swap:')]
 
 
 def holdings(queries):
-    """queries: [(date, team)] -> {(date, team): [asset ids held at the start of that day]}"""
+    """queries: [(date, team)] -> {(date, team): [asset ids held at the start of that day]}: what the ledger's moves say,
+    and the team's own picks not yet moved (ownpicks.py)"""
     qs = sorted(set(queries))
     holder, out, j = {}, {}, 0
     for d, team in qs:
@@ -167,8 +188,29 @@ def holdings(queries):
             e = EVS[j][2]
             holder[e['asset']] = e['to']
             j += 1
-        out[(d, team)] = [a for a, h in holder.items() if h == team]
+        mine = [a for a, h in holder.items() if h == team]
+        have = set(mine)
+        out[(d, team)] = mine + [a for a in ownpicks.held_on(_OWN_BY[team], d, team) if a not in have] \
+            + [a for a, t, d0, d1 in OWED if t == team and d0 < d and (d1 is None or d <= d1)]
     return out
+
+
+@lru_cache(maxsize=None)
+def own_pick_seasons(aid, d):
+    """({season: value}, early era) of a team's own pick on a day before its first move: the slots that team's pick could
+    land in as of the day (whose it is was never in doubt, whatever the ledger's notes said later)."""
+    r = OWN_OF[aid]
+    s = GR.SN.pick_value(r['year'], r['round'], r['team'], d)
+    return {r['year'] + k: v for k, v in enumerate(s['by_season'], 1)}, bool(s['early_era'])
+
+
+def own_unmoved(aid, d):
+    """Whether, on day d, this is a team's own pick that no move has touched yet (or a swap right it owes: how high either
+    team then finishes is the next man's doing in both)."""
+    if aid.startswith('owe:'):
+        return True
+    own = OWN_OF.get(aid)
+    return bool(own) and own['from'] < d and (own['to'] is None or d <= own['to'])
 
 
 def asset_seasons(aid, d):
@@ -180,8 +222,13 @@ def asset_seasons(aid, d):
         if not any(y <= GR.season_of(d) for y in bp) and dr and dr[0] < GR.season_of(d) - 1 and dr[1] > 30:
             return {}, False                     # a second-round stash: drafted more than a season ago, never played
         # a first-rounder who has not played yet (injured, or not yet over) is valued from his draft slot
-    if not (aid.startswith('player:') or aid.startswith('pick:')):
+    if aid.startswith('owe:'):
+        s, early, _ = GR.pv(aid[4:], d)
+        return {y: -v for y, v in s.items()}, early
+    if not aid.startswith(('player:', 'pick:', 'swap:')):
         return {}, False
+    if own_unmoved(aid, d):
+        return own_pick_seasons(aid, d)
     s, early, _ = GR.pv(aid, d)
     return s, early
 
@@ -251,8 +298,12 @@ def realized_seasons(a, d, team):
     """[(season, what the team got)] over ten seasons: his production for it while it held him, then whatever he was
     traded for, followed through the asset tree; a pick at its slot's expectation once it conveys (the player chosen is
     the grade of whoever made the pick), draft rights at the slot. Never production for another team. Seasons not played
-    yet, and slots, by expected control. The first season counts from day d on (its share of games left)."""
+    yet, and slots, by expected control. The first season counts from day d on (its share of games left).
+    The team's own picks not yet moved stay at what they were expected to bring that day: how high the team then finishes
+    and what it does with the pick are the next man's doing, not what he was handed."""
     y0 = GR.season_of(d)
+    if own_unmoved(a, d):
+        return weighted(a, d, team)[0]
     g = season_games(team, y0)
     after = (sum(1 for x in g if x >= d) / len(g)) if g else 1.0
     with controlled():
@@ -261,14 +312,19 @@ def realized_seasons(a, d, team):
             for y, v in vals if y0 <= y < y0 + GR.HORIZON]
 
 
+OWN_SEASONS = 10000
+
+
 def realized_rates(assets, d, team, by=None):
-    """As pv_rates, valued at what the team actually got from the assets."""
+    """As pv_rates, valued at what the team actually got from the assets. In by, the team's own unmoved picks are kept
+    apart (OWN_SEASONS + season): they stay at their expected value, so their titles do too."""
     y0 = GR.season_of(d)
     tot = {r: 0.0 for r in RATES}
     for a in assets:
+        apart = OWN_SEASONS if by is not None and own_unmoved(a, d) else 0
         for y, v in realized_seasons(a, d, team):
             if by is not None:
-                by[y] += v
+                by[apart + y] += v
             for r in RATES:
                 tot[r] += v / (1 + r) ** (y - y0)
     return tot
@@ -329,6 +385,9 @@ CM.bind(sys.modules[__name__])
 SKILLS = ['drafting', 'second-round finds', 'deviation success', 'fit picks', 'holding', 'trades', 'free agency', 'role players',
           're-signing and extensions', 'coach hiring', 'free agency against cost', 're-signing against cost']
 
+ROLE_CONTRACTS = ('two-way', '10-day', 'exhibit 10')
+
+
 def skill_of(d):
     """Which skill a decision feeds, and its per-decision value under each grade."""
     t = d['type']
@@ -344,7 +403,7 @@ def skill_of(d):
         return ['trades']
     if t == 'signing':
         k = ['free agency']
-        if d.get('contract') in ('two-way', '10-day', 'exhibit 10'):
+        if d.get('contract') in ROLE_CONTRACTS:
             k.append('role players')
         return k
     if t in ('re-signing', 'extension'):
@@ -360,9 +419,10 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
     (each played season's title chance less 1/N, times his share of its games; the season in progress at today's
     projected chance) + the titles of what he left - the titles of what he inherited: the roster's share of the team's
     expected titles by its share of the team's player value, season by season (titlecurve.rate_level_*: projected as of
-    the day for "at the time"; the played seasons, then today's projection, for "as it turned out"). Titles won,
-    expected titles and their gap (playoff luck) count played seasons only. inh, left, inh_to, left_to: [(value by season,
-    day, share)], one for each day he took charge or gave it up (handovers)."""
+    the day for "at the time"; the played seasons, then today's projection, for "as it turned out", but the team's
+    own unmoved picks as projected that day, like their points). Titles won, expected titles and their gap (playoff luck)
+    count played seasons only. inh, left, inh_to, left_to: [(value by season, day, share)], one for each day he took
+    charge or gave it up (handovers)."""
     import titlecurve as TC
     above = expected = won = 0.0
     team_won = 0
@@ -397,7 +457,9 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
     def real(by, day):
         y0 = GR.season_of(day)
         lv = league_value(GR.TODAY)
-        return sum(v * GR.w(y, y0) * (TC.rate_level_played(team, y, TEAMVAL.get((team, y), 0.0)) if y <= TC.LAST_PLAYED
+        own = {y - OWN_SEASONS: v for y, v in by.items() if y > OWN_SEASONS}      # the team's own picks: as projected that day
+        by = {y: v for y, v in by.items() if y < OWN_SEASONS}
+        return proj(own, day, False) + sum(v * GR.w(y, y0) * (TC.rate_level_played(team, y, TEAMVAL.get((team, y), 0.0)) if y <= TC.LAST_PLAYED
                                       else TC.rate_level_projected(team, y, lv, today=True)) for y, v in by.items())
     inh_at = sum(w * proj(by, d, False) for by, d, w in inh)
     left_at = sum(w * proj(by, d, d == GR.TODAY) for by, d, w in left)
@@ -437,7 +499,19 @@ def blend(rows):
     return meta
 
 
+def picks_gate():
+    """Stops the build if a pick in the seven drafts ahead has no holder or two (ownpicks.off_books): blocks publishing."""
+    H = holdings([(GR.TODAY, t) for t in TEAMS_NOW])
+    off = ownpicks.off_books(GR.A, {t: H[(GR.TODAY, t)] for t in TEAMS_NOW}, TEAMS_NOW, NEXT_DRAFT)
+    n = 2 * ownpicks.YEARS * len(TEAMS_NOW)
+    if off:
+        raise SystemExit(f'FAIL: {len(off)} of {n} future picks are not held by exactly one team: {off[:8]}')
+    lost = sum(1 for a in GR.A.values() if a.get('resolved') == 'forfeited')
+    print(f'PASS: each of the {n} first- and second-round picks in the next {ownpicks.YEARS} drafts is held by exactly one team ({lost} forfeited, held by none)', flush=True)
+
+
 def main():
+    picks_gate()
     SP = spells()
     print('spells', len(SP), flush=True)
     INH, LEFT = handovers(SP)
@@ -518,10 +592,8 @@ def main():
                      # the days behind the headline, and behind the at-the-time version
                      'valued_on': {'inherited': [[d if active else t, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d if active else t, round(w, 4)] for d, w, t in LEFT[n_]]},
                      'valued_on_at_time': {'inherited': [[d, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d, round(w, 4)] for d, w, t in LEFT[n_]]},
-                     'ranked': counted >= MIN_SEASONS, 'seasons_counted': counted,
-                     # B38: under two counted seasons, shown unranked. Still in office: 'too early'; a spell that ended short of
-                     # two will never be ranked, so 'too short' (the wording is ours, Dec 2026; reply 07 named the active case)
-                     'rank_note': None if counted >= MIN_SEASONS else 'too early to rank' if active else 'too short to rank',
+                     'ranked': (rk := seasons > 0.001 or bool(decs)), 'seasons_counted': counted, 'short': counted < MIN_SEASONS,
+                     'rank_note': None if rk else 'no games or moves while in charge',
                      'gm_value_added_per_season': round((pm + hl[0.05] - hi[0.05]) / max(seasons, 0.25), 1),
                      'produced_above_average': round(prod_above, 1),
                      'produced_from_margin_raw': round(produced_margin(team, segs, adjusted=False), 1), 'early_era': e0 or e1 or start < '1985-07-01',
@@ -537,10 +609,14 @@ def main():
 
 def kind_of(d):
     """What counts as the same kind of decision: its type and season, and for a draft pick also its pick range (a No. 1
-    pick and a No. 45 are not alike, and bad teams keep picking high, so the range must not pass for skill)."""
+    pick and a No. 45 are not alike, and bad teams keep picking high, so the range must not pass for skill), for a
+    two-way, 10-day or Exhibit 10 signing its contract (each brings far less than a standard deal, so against the average
+    signing whoever worked in the years of one kind looked alike in every half: role players passed for a skill, B241)."""
     if d['type'] == 'draft':
         import consensus
         return ('draft', GR.season_of(d['agreed']), consensus.bucket(d['slot']))
+    if d['type'] == 'signing' and d.get('contract') in ROLE_CONTRACTS:
+        return ('signing', GR.season_of(d['agreed']), d['contract'])
     return (d['type'], GR.season_of(d['agreed']))
 
 

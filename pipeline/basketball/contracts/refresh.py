@@ -5,7 +5,8 @@
     python3 refresh.py --due      say what is due and exit: 0 run, 8 missed and waiting for the next time, 9 not due
 
 Due: schedule.py (schedule.json): every night at 10:40 PM Eastern, and every three hours in the dated busy windows (the
-trade-deadline week, the draft, free agency's opening); a run the Mac slept through runs late or waits. One run:
+trade-deadline week, the draft, free agency's opening); a run the Mac slept through runs late or waits. Any other wake
+(every three hours) runs when ESPN lists a trade, signing or waiver the last run had not seen (moves.py). One run:
   1. fetch_current.py refresh: Basketball-Reference's 30 contract pages (10 s a page; a 403 or 429 writes
      ~/.config/wce/contracts-br-hold and stops, and later runs use the cache until it is deleted), ESPN's rosters, and
      ESPN's future seasons for the players whose contract changed;
@@ -27,6 +28,7 @@ import shutil
 import subprocess
 import sys
 
+import moves  # noqa: E402 - a trade, signing or waiver since the last run
 import schedule  # noqa: E402 - schedule.json's times and windows
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,8 +36,10 @@ OUT = os.path.join(HERE, 'out')
 STATE = os.path.join(OUT, 'refresh_last.json')
 STATUS = os.path.expanduser('~/Basketball-Savant/contracts_work/status.txt')
 PY = sys.executable
+PAGE_AGE_H = '2'            # a run reads every page again unless it is from this run or the one it retries
 def run(cmd):
-    r = subprocess.run([PY] + cmd, cwd=HERE, capture_output=True, text=True)
+    # B454: the plist's 12-hour page cache gave the three-hourly runs the morning's pages again
+    r = subprocess.run([PY] + cmd, cwd=HERE, capture_output=True, text=True, env={**os.environ, 'CT_MAX_AGE_H': PAGE_AGE_H})
     return r.returncode, (r.stdout + r.stderr)[-2000:]
 
 
@@ -99,6 +103,10 @@ def main():
     last = json.load(open(STATE)) if os.path.exists(STATE) else {}
     now = dt.datetime.now()
     what, why = schedule.decide(now, last.get('success_at'))
+    if what != schedule.RUN and '--force' not in sys.argv:
+        new = moves.since_last(last)
+        if new:
+            what, why = schedule.RUN, f"{len(new)} new move{'s' * (len(new) > 1)} since the last run: {new[0].split('|', 1)[1].replace('|', ' ')}"
     if '--due' in sys.argv:
         print(('' if what == schedule.RUN else what + ': ') + why)
         return {schedule.RUN: 0, schedule.WAIT: 8, schedule.NOT_DUE: 9}[what]
@@ -113,11 +121,15 @@ def main():
     if os.path.exists(os.path.join(OUT, 'module4.json')):
         shutil.copy(os.path.join(OUT, 'module4.json'), prev_m)
     report = {'started_at': now.isoformat(timespec='seconds'), 'why': why}
+    try:
+        seen = sorted(moves.now_listed())        # read before the pages, so a move in between is new to the next wake
+    except Exception:  # noqa: BLE001 - kept from the last run
+        seen = last.get('moves_seen')
     for step in (['fetch_current.py', 'refresh'], ['build_contracts.py'], ['complete.py'], ['module4.py'], ['build_tab.py'],
                  ['gm_feed.py']):              # GM Savant's feed: years of control and the cap outlook
         rc, log = run(step)
         if rc != 0:
-            report.update(failed=' '.join(step), rc=rc, log=log, success_at=last.get('success_at'))
+            report.update(failed=' '.join(step), rc=rc, log=log, success_at=last.get('success_at'), **({'moves_seen': last['moves_seen']} if 'moves_seen' in last else {}))
             json.dump(report, open(STATE, 'w'), indent=1)
             line = f"{now.isoformat(timespec='seconds')}  ct    refresh FAILED at {' '.join(step)} (exit {rc}){' — Basketball-Reference blocked us; held' if rc == 3 else ''}"
             open(STATUS, 'a').write(line + '\n')
@@ -129,6 +141,8 @@ def main():
     new_f = sorted(x for x in findings(os.path.join(OUT, 'module4.json')) - findings(prev_m))
     new_touched = [x for x in new_f if x[1] in touched or any(x[1] == c['player'] for c in ch)]
     sw = json.load(open(os.path.join(OUT, 'auto_switches.json'))) if os.path.exists(os.path.join(OUT, 'auto_switches.json')) else {}
+    if seen is not None:
+        report['moves_seen'] = seen
     report.update(success_at=dt.datetime.now().isoformat(timespec='seconds'), changes=ch, new_findings=new_f,
                   new_findings_on_changed=new_touched, auto_switched=len(sw.get('switched', [])), held=len(sw.get('held_for_hand_check', [])),
                   espn_dead_money=sw.get('espn_dead_money', []))

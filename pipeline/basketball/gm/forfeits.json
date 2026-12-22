@@ -1,0 +1,12 @@
+{
+ "about": "Future draft picks the league has taken away, from the day of the ruling (ledger.py moves each off its holder's books). By hand, one line per pick, each with a source. A pick already taken away on a past draft day needs no line: no player was drafted with it, so the ledger retires it on its own.",
+ "forfeits": [
+  {"year": 2029, "round": 1, "original_owner": "IND", "holder": "LAC", "date": "2026-09-02", "why": "salary-cap circumvention ruling: the Clippers' own 2029 first was already committed to Philadelphia's swap, so the league took the one Indiana had sent them", "source": "https://sports.yahoo.com/articles/sources-clippers-kawhi-leonard-draft-215038887.html"},
+  {"year": 2030, "round": 1, "original_owner": "LAC", "holder": "LAC", "date": "2026-09-02", "why": "salary-cap circumvention ruling", "source": "https://www.espn.com/nba/story/_/id/49806356/nba-announces-punishments-clippers-kawhi-probe"},
+  {"year": 2031, "round": 1, "original_owner": "LAC", "holder": "LAC", "date": "2026-09-02", "why": "salary-cap circumvention ruling", "source": "https://www.espn.com/nba/story/_/id/49806356/nba-announces-punishments-clippers-kawhi-probe"},
+  {"year": 2032, "round": 1, "original_owner": "LAC", "holder": "LAC", "date": "2026-09-02", "why": "salary-cap circumvention ruling", "source": "https://www.espn.com/nba/story/_/id/49806356/nba-announces-punishments-clippers-kawhi-probe"},
+  {"year": 2033, "round": 1, "original_owner": "LAC", "holder": "LAC", "date": "2026-09-02", "why": "salary-cap circumvention ruling", "source": "https://www.espn.com/nba/story/_/id/49806356/nba-announces-punishments-clippers-kawhi-probe"},
+  {"year": 2031, "round": 1, "original_owner": "MIL", "holder": "MIL", "date": "2026-12-19", "why": "salary-cap circumvention ruling (Gary Trent Jr.)", "source": "https://www.nba.com/news/nba-announces-penalties-milwaukee-bucks"},
+  {"year": 2032, "round": 1, "original_owner": "MIL", "holder": "MIL", "date": "2026-12-19", "why": "salary-cap circumvention ruling (Gary Trent Jr.)", "source": "https://www.nba.com/news/nba-announces-penalties-milwaukee-bucks"}
+ ]
+}

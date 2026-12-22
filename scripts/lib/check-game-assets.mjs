@@ -8,7 +8,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-const GAMES = ['flappy-hoops/index.html']
+// (flappy-hoops-2: the college worlds' unlisted test page, built the same way: `npm run build:college-site` in the
+// game's project, its dist-college-site/ copied here whole. Not in the menu, the sitemap or search, on purpose.)
+const GAMES = ['flappy-hoops/index.html', 'flappy-hoops-2/index.html']
 
 export default function checkGameAssets() {
   return {

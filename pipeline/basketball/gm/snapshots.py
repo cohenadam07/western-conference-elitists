@@ -41,10 +41,19 @@ def origin(as_of):
     return max(done) if done else None
 
 
+def fitted(name, want):
+    """A fitted version, checked against the code that will read it: one fitted by an earlier rule stops the run
+    (gm_refit.py --upgrade refits them all)."""
+    m = json.load(open(os.path.join(OUT, 'models', name)))
+    if not m['version'].startswith(want + '@'):
+        raise SystemExit(f"{name} is {m['version']}, and the code is {want}: run gm_refit.py --upgrade")
+    return m
+
+
 @lru_cache(maxsize=64)
 def pmodel(T):
     T2 = min(max(T, 1985), proj.LAST_COMPLETE)
-    return json.load(open(os.path.join(OUT, 'models', f'proj_{T2}.json'))), T2 != T
+    return fitted(f'proj_{T2}.json', proj.VERSION), T2 != T
 
 
 @lru_cache(maxsize=64)
@@ -88,7 +97,7 @@ def in_season(as_of):
 
 @lru_cache(maxsize=64)
 def imodel(T):
-    return json.load(open(os.path.join(OUT, 'models', f'instream_{T}.json')))
+    return fitted(f'instream_{T}.json', instream.VERSION)
 
 
 def project(pid, as_of, draft=None):
@@ -106,7 +115,7 @@ def project(pid, as_of, draft=None):
         if PGD is None:
             PGD = instream.shared()
         mdl = imodel(T)
-        x = proj.feats({k: v for k, v in bp.items() if k <= T}, T) + instream.std(PGD, pid, ys, as_of)
+        x = proj.feats({k: v for k, v in bp.items() if k <= T}, T, base=True) + instream.std(PGD, pid, ys, as_of)
         out = [_apply(mdl['k'][str(k)], x) if str(k) in mdl['k'] else (None, None) for k in range(1, proj.K + 1)]
         return {'player': pid, 'as_of': as_of, 'basis': 'projection with the season so far', 'origin_season': T, 'seasons_out': 0,
                 'p_in_league': [None if p is None else round(p, 3) for p, v in out], 'expected': [None if v is None else round(v, 1) for p, v in out],
@@ -137,10 +146,13 @@ def project(pid, as_of, draft=None):
             'model': f'undrafted-average@{T}', 'early_era': (T or 0) < 1992}
 
 
+LOTTERY_2026 = '2026-05-10'        # the winner of the No. 1 pick may not win the next lottery (the rules from 2027)
+
+
 @lru_cache(maxsize=4096)
 def slot_dist(Y, as_of):
     first = None
-    if Y == 2027 and '2026' in WD:
+    if Y == 2027 and '2026' in WD and as_of >= LOTTERY_2026:            # nobody knew before then who would win it
         v = WD['2026']['picks'].get('1')
         first = (v['from'] or v['team']) if v else None      # 2026's first pick: barred from first again (NBA release)
     return lottery.simulate(LR, FITS, M, Y, as_of, n=500, seed=Y, banned_first=first)
@@ -157,11 +169,22 @@ def notes_as_of(a, as_of):
     return [n for n in a.get('notes') or [] if n in said or n not in dated]
 
 
+def protection(a, as_of):
+    """The top-N protection a pick's notes give it as of the day, or None. Words about another year's pick are not this one's: until Dec 22,
+    2026 "MIL own 2023 top-14 protected 1st-rd pick" was read as protection on Milwaukee's 2027 first, and priced it at about nothing (B443)."""
+    for note in notes_as_of(a, as_of):
+        for m in re.finditer(r'top[- ]?(\d+)[- ]protected', note):
+            said = re.findall(r'\b((?:19|20)\d\d)\b', note[:m.start()])
+            if not said or not a.get('year') or int(said[-1]) == a['year']:
+                return int(m.group(1))
+    return None
+
+
 def pick_inputs(a, as_of, draft_date=None):
     """(original owner, top-N protection) of a pick as known on the date: the owner once a source has said it, or the
     trade's own "XXX own" note up to the date; the draft page only after the draft."""
     notes = ' '.join(notes_as_of(a, as_of))
-    m = re.search(r'top[- ]?(\d+)[- ]protected', notes)
+    m = protection(a, as_of)
     owner = a.get('original_owner') if (a.get('owner_known') or '') <= as_of else None
     if not owner:
         o = re.search(r'\b([A-Z]{3}) own\b', notes)
@@ -171,7 +194,7 @@ def pick_inputs(a, as_of, draft_date=None):
     if not owner and a.get('overall') and str(a.get('year')) in WD and dd <= as_of:
         v = WD[str(a['year'])]['picks'].get(str(a['overall']))
         owner = (v['from'] or v['team']) if v else None
-    return owner, (int(m.group(1)) if m else None)
+    return owner, m
 
 
 def pick_value(Y, rnd, owner, as_of, protected_top=None):
