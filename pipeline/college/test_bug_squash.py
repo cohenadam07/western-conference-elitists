@@ -542,5 +542,26 @@ class ClassYears(unittest.TestCase):
         self.assertEqual([self.I.class_in(3, {}, span, "4067017", y) for y in (2019, 2020, 2021)], ["Fr", "So", "Jr"])
 
 
+class ContextSeasons(unittest.TestCase):
+    """A possession log left on disk by a re-run must not switch play context on for a season the site says has none."""
+
+    def test_only_the_rotation_map_before_2025_26(self):
+        import context as CX
+        seen = {}
+
+        def load(season):
+            seen["season"] = season
+            return "shots", "log", None, None
+        old = CX.load, CX.pbp_rows
+        CX.load, CX.pbp_rows = load, lambda P: seen.update(P=P) or (_ for _ in ()).throw(StopIteration)
+        try:
+            for season, want in (("2023-24", None), ("2024-25", None), ("2025-26", "log"), ("2026-27", "log")):
+                with self.assertRaises(StopIteration):
+                    CX.build(season, public="/nonexistent", log=lambda m: None)
+                self.assertEqual((seen["season"], seen["P"]), (season, want))
+        finally:
+            CX.load, CX.pbp_rows = old
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

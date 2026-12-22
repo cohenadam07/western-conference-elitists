@@ -223,6 +223,9 @@ def starts_table(P):
 FIRST_CONTEXT = "2023-24"      # the site's play context and rotation maps start here. Re-running season.py
                                # writes possession logs for older seasons too; those stay off the site
                                # until they are checked and someone decides to show them
+FIRST_PLAYS = "2025-26"        # play context proper (starts, transition, after timeouts, clutch, shot clock) and the
+                               # Data Room's possessions table. 2023-24 and 2024-25 show the rotation map only, whatever
+                               # logs a re-run leaves on disk: the site and the Data Room both say "from 2025-26"
 
 
 def build(season, public=PUBLIC, log=print):
@@ -230,6 +233,8 @@ def build(season, public=PUBLIC, log=print):
         log(f"context {season}: before {FIRST_CONTEXT}, nothing written")
         return {"teams": 0, "pbp": False, "through": None}
     S, P, stints, G = load(season)
+    if season < FIRST_PLAYS:
+        S = P = None
     P = pbp_rows(P)
     rot, games, used = rotation(stints) if stints else ({}, {}, {})
     teams = set(rot)
