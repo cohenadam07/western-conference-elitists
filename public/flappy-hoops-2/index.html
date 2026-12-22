@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a2740">
+<title>Flappy Hoops 2 (test page)</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-title" content="Flappy Hoops 2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="/flappy-hoops-2/app2/icon-180.png">
+<link rel="manifest" href="/flappy-hoops-2/app2/manifest.webmanifest">
+<script>(function () {
+  var S = Storage.prototype, P = 'fh2test.';
+  ['getItem', 'setItem', 'removeItem'].forEach(function (n) { var f = S[n]; S[n] = function (k) { arguments[0] = P + k; return f.apply(this, arguments); }; });
+  var go = window.fetch; window.fetch = function (u) { return String(u && u.url || u).indexOf('/api/') === 0 ? Promise.reject(new TypeError('no server on the test page')) : go.apply(this, arguments); };
+})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="/flappy-hoops-2/assets/index-Bw2UgGvb.js"></script>
+  <link rel="modulepreload" crossorigin href="/flappy-hoops-2/assets/phaser-BTGbtjln.js">
+  <link rel="stylesheet" crossorigin href="/flappy-hoops-2/assets/index-DbZFPXxC.css">
+</head>
+<body>
+<div id="app">
+  <div id="sky"></div>
+  <div id="game"></div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-hole"><span>HOLE</span><b id="hudHole">1</b></div>
+    <div class="hud-stars" id="hudStars"></div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="btnRetry" aria-label="Restart hole" title="Restart (R)">
+        <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3.8v4.4h4.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="hud-btn" id="btnMenu" aria-label="Pause" title="Pause (Esc)">
+        <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div id="counter" class="counter">0</div>
+    <div id="ghostTag" class="ghost-tag hidden">GHOST · YOUR BEST</div>
+    <div class="pad pad-l" id="padL"><svg viewBox="0 0 64 64"><path d="M40 44 20 24M20 24h15M20 24v15" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 20c3 3 4 7 3 11M52 16c5 5 6 12 4 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" opacity=".7"/></svg></div>
+    <div class="pad pad-r" id="padR"><svg viewBox="0 0 64 64"><path d="M24 44 44 24M44 24H29M44 24v15" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 20c-3 3-4 7-3 11M12 16c-5 5-6 12-4 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" opacity=".7"/></svg></div>
+    <button class="ko-item hidden empty" id="koItem" aria-label="Use your item" title="Use your item (S)"><span class="ko-ic" id="koIc"></span><span class="ko-nm" id="koNm">NO ITEM</span><small class="kb">S</small></button>
+    <div id="hint" class="hint hidden"><span class="hint-l">Tap left to flap ↖<small class="kb">or press A / ←</small></span><span class="hint-r">↗ Tap right to flap<small class="kb">or press D / →</small></span></div>
+  </div>
+
+  <div id="banner" class="banner hidden">
+    <div class="banner-k" id="bnK">HOLE 1 · WEST 4TH STREET</div>
+    <div class="banner-t" id="bnT">The Cage</div>
+    <div class="banner-m hidden" id="bnM"></div>
+    <div class="banner-l" id="bnL">Flap to climb. Drop through the rim from above.</div>
+    <div class="banner-p" id="bnP"></div>
+    <div class="banner-r hidden" id="bnR"></div>
+    <div class="banner-skip">tap to start</div>
+  </div>
+
+  <div id="popup" class="popup hidden"><b id="popT">SWISH!</b><span id="popS"></span></div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="koCall" class="ko-call hidden" aria-live="polite"></div>
+  <div id="koOut" class="ko-out hidden" aria-live="assertive"><b id="koOutBy"></b><i id="koOutN"></i></div>
+  <div id="edgeGlow" class="edge-glow hidden" aria-live="polite"><div class="eg-chip"><b id="egName"></b><span id="egWhat"></span></div></div>
+  <div id="shotClock" class="shotclock hidden"><span>SHOT CLOCK</span><b id="scN">4</b></div>
+
+  <div id="card" class="modal hidden">
+    <div class="card">
+      <div class="card-head">
+        <div class="badge">WCE</div>
+        <div><div class="card-k" id="cdK">HOLE 1 · WEST 4TH STREET</div><div class="card-t" id="cdT">The Cage</div></div>
+      </div>
+      <div class="card-body">
+      <div class="card-score">
+        <div class="card-flaps"><b id="cdF">5</b><span>flaps</span><i class="card-time hidden" id="cdTime"></i></div>
+        <div class="card-res"><div class="card-term" id="cdTerm">BIRDIE</div><div class="card-stars" id="cdStars"></div><div class="card-tix hidden" id="cdTix"></div><div class="card-note" id="cdNote"></div></div>
+      </div>
+      <div class="card-rec hidden" id="cdRec"></div>
+      <table class="scorecard" id="cdTable"></table>
+      </div>
+      <div class="card-actions">
+        <button class="btn ghost" id="cdRetry">Retry</button>
+        <button class="btn ghost" id="cdWatch">Watch the Savant line</button>
+        <button class="btn primary" id="cdNext">Next hole</button>
+        <button class="btn primary hidden" id="cdWorld">Next world</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="menu" class="modal hidden">
+    <div class="card menu-card">
+      <div class="card-head"><div class="badge">WCE</div><div><div class="card-k">PAUSED</div><div class="card-t" id="mnT">The Cage</div></div></div>
+      <div class="menu-holes" id="mnHoles"></div>
+      <div class="card-actions col">
+        <button class="btn primary" id="mnResume">Resume</button>
+        <button class="btn ghost" id="mnRestart">Restart hole</button>
+        <div class="menu-row"><button class="btn ghost" id="mnSound">Sound: on</button><button class="btn ghost hidden" id="mnFull">Full screen</button></div>
+        <button class="btn ghost" id="mnShop">Item shop</button>
+        <button class="btn ghost" id="mnQuit">Quit to title</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- the title (Nov 2026, "Broadcast"): the game plays a tour of your cities behind it (main.js startTour); a small logo,
+       what's on, and one dock. Cities and holes are in the picker over the dock, opened by the city button. -->
+  <div id="title" class="title tt">
+    <div class="tt-top">
+      <div class="tt-brandbox"><h1 class="logo tt-logo"><span class="logo-a">FLAPPY</span><span class="logo-b">HOOPS</span></h1><div class="tt-done hidden" id="tDone" aria-label="All thirty worlds finished"><i></i><b>EVERY CITY · 30 OF 30</b></div></div>
+      <div class="tt-right"><button class="title-acct" id="tAcct"><span class="acct-dot"></span><span id="tAcctT">SIGN IN</span></button><button class="title-fs hidden" id="tFull" title="Full screen (F)"><span class="fs-t">FULL SCREEN</span><span class="fs-ic"></span></button></div>
+    </div>
+    <div class="tt-bug" id="tBug" aria-live="polite"><b>NOW PLAYING</b><span id="tBugT"></span></div>
+    <div class="tt-pick hidden" id="tPick" role="dialog" aria-label="Pick a city and a hole">
+      <div class="tt-tabs" id="tTabs"><button class="on" data-s="west">WEST</button><button data-s="east">EAST</button><button data-s="college">COLLEGE</button></div>
+      <div class="title-cities" id="tCities"></div>
+      <div class="tt-k" id="tHk">HOLES</div>
+      <div class="title-holes" id="tHoles"></div>
+      <div class="title-help">Tap the left or right side to flap that way. Drop it through the rim from above. Fewest flaps wins.</div>
+    </div>
+    <div class="tt-dock">
+      <button class="btn primary big" id="tPlay">Play</button><button class="btn tt-city" id="tCity" aria-expanded="false" aria-controls="tPick"><small>CITY</small><span id="tCityN">New York</span><i aria-hidden="true">▾</i></button>
+      <div class="tt-more"><button class="btn race-open" id="tRace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4.5h13.5l-3 4 3 4H5z" fill="#F58426" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Race friends</span></button><button class="btn shop-open" id="tShop"><span class="tix-pill" id="tTix">0</span><span>Item shop</span></button><button class="btn rec-open" id="tRecs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4.5a5 5 0 0 1-10 0z" fill="#F5C542" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 6H4.5v1.2A3.3 3.3 0 0 0 7.6 10.5M17 6h2.5v1.2a3.3 3.3 0 0 1-3.1 3.3M12 13.5V17M8.5 20h7l-1-3h-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Records</span></button></div>
+    </div>
+    <div class="title-brand"><div class="badge sm">WCE</div><span>WESTERN CONFERENCE ELITISTS</span><i class="ver" id="tVer"></i></div>
+  </div>
+
+  <div id="shop" class="modal hidden">
+    <div class="card shop-card">
+      <div class="card-head shop-head">
+        <div class="badge">WCE</div>
+        <div><div class="card-k">TRADE IN YOUR TICKETS</div><div class="card-t">Item Shop</div></div>
+        <div class="shop-bal"><span id="shopTix">0</span></div>
+        <button class="shop-x" id="shopClose" aria-label="Close the shop">✕</button>
+      </div>
+      <div class="shop-tabs"><button class="shop-tab on" data-tab="balls">Balls</button><button class="shop-tab" data-tab="trails">Trails</button><button class="shop-tab" data-tab="booms">Explosions</button><button class="shop-tab wheel" data-tab="wheel">★ Prize Wheel</button><button class="shop-tab drop" data-tab="drop">◆ The Drop</button><button class="shop-tab lotto" data-tab="lotto">● Lottery</button></div>
+      <div class="shop-body" id="shopBody"></div>
+    </div>
+  </div>
+
+  <!-- accounts (src/account.js): a name and a PIN; your progress on any device -->
+  <div id="acct" class="modal hidden">
+    <div class="card acct-card">
+      <div class="card-head"><div class="badge">WCE</div><div><div class="card-k" id="acctWhy">SAVE YOUR PROGRESS</div><div class="card-t">Your account</div></div><button class="shop-x" id="acctClose" aria-label="Close">✕</button></div>
+      <div class="acct-body" id="acctBody"></div>
+    </div>
+  </div>
+
+  <!-- all-time records (src/records.js) -->
+  <div id="recs" class="modal hidden">
+    <div class="card recs-card">
+      <div class="card-head"><div class="badge">WCE</div><div><div class="card-k">ALL-TIME RECORDS</div><div class="card-t recs-city"><button class="recs-step" id="recPrev" aria-label="Previous city">‹</button><span id="recCity">New York</span><button class="recs-step" id="recNext" aria-label="Next city">›</button></div></div><button class="shop-x" id="recsClose" aria-label="Close">✕</button></div>
+      <div class="recs-tabs" id="recTabs" role="tablist"><button class="on" data-t="all" role="tab">All-time</button><button data-t="ko" role="tab">Knockout</button><button data-t="top" role="tab">Leaders</button></div>
+      <div class="recs-body"><table class="recs-table" id="recTable"></table><div class="recs-hist hidden" id="recHist"></div></div>
+      <div class="recs-foot"><div class="recs-who" id="recWho"></div><div class="recs-note" id="recNote"></div></div>
+    </div>
+  </div>
+
+  <div id="homeSheet" class="modal hidden">
+    <div class="card home-card">
+      <div class="card-head"><div class="badge">WCE</div><div><div class="card-k">PLAY IT LIKE AN APP</div><div class="card-t">Add to Home Screen</div></div></div>
+      <p class="home-why">iPhone doesn't let websites go full screen. Put Flappy Hoops 2 on your Home Screen instead and it opens like its own app, with no browser bars.</p>
+      <ol class="home-steps">
+        <li><span class="home-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18.5" cy="12" r="2" fill="currentColor"/></svg></span><span>In Safari, tap <b>···</b> next to the address bar, then <b>Share</b>. (On older iPhones, tap <b>Share</b> at the bottom.)</span></li>
+        <li><span class="home-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span>Scroll down and tap <b>Add to Home Screen</b>. Keep <b>Open as Web App</b> on, then tap <b>Add</b>.</span></li>
+        <li><span class="home-ic ball"></span><span>Play from the <b>Flappy Hoops 2</b> icon.</span></li>
+      </ol>
+      <div class="card-actions"><button class="btn primary" id="homeOk">Got it</button></div>
+    </div>
+  </div>
+
+  <!-- online races (src/race.js): the list of who's where, the hole's clock, the 3-2-1, and the party's cards -->
+  <div id="raceHud" class="race-hud hidden"><div class="race-clock" id="raceClock"></div><div class="race-list" id="raceList"></div></div>
+  <div id="raceWait" class="race-wait hidden"></div>
+  <div id="raceCount" class="race-count hidden"></div>
+  <div id="raceNet" class="race-net hidden">Reconnecting…</div>
+  <div id="race" class="modal hidden"><div class="card race-card" id="raceCard"></div></div>
+
+  <div id="rotate" class="rotate hidden">Turn your phone sideways for the full court ↻</div>
+</div>
+</body>
+</html>

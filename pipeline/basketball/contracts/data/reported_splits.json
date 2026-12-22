@@ -1,0 +1,944 @@
+{
+ "note": "Salaries published for deals that Basketball-Reference lists with a guessed year-by-year split, or without a trade bonus or an incentive change (splits.py, B449). 'before' is what the lists show; once one shows anything else the entry stops applying. Facts and links only.",
+ "deals": [
+  {
+   "player": "Coby White",
+   "br_id": "whiteco01",
+   "team": "CHA",
+   "fact": "$74 million over three years, falling 8% a year: reported as $26.8M, $24.7M and $22.5M",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2026-27": 22839506,
+    "2027-28": 24666667,
+    "2028-29": 26493827
+   },
+   "salaries": {
+    "2026-27": 26811594,
+    "2027-28": 24666667,
+    "2028-29": 22521739
+   },
+   "sources": [
+    {
+     "source": "Evan Sidery",
+     "url": "https://x.com/esidery/status/2075629865605214638",
+     "dated": "2026-07"
+    }
+   ]
+  },
+  {
+   "player": "Brandon Miller",
+   "br_id": "millebr02",
+   "team": "CHA",
+   "fact": "The five salaries Bobby Marks (ESPN) listed; they add up to the $208.8 million reported",
+   "precision": "to the dollar",
+   "before": {
+    "2027-28": 36034483,
+    "2028-29": 38917241,
+    "2029-30": 41800000,
+    "2030-31": 44682759,
+    "2031-32": 47565517
+   },
+   "salaries": {
+    "2027-28": 44000000,
+    "2028-29": 41200000,
+    "2029-30": 37680000,
+    "2030-31": 41200000,
+    "2031-32": 44720000
+   },
+   "sources": [
+    {
+     "source": "Hornets On SI, from Bobby Marks",
+     "url": "https://www.si.com/nba/hornets/onsi/what-the-brandon-miller-extension-will-actually-cost-hornets-annually",
+     "dated": "2026-10-20"
+    }
+   ]
+  },
+  {
+   "player": "Saddiq Bey",
+   "br_id": "beysa01",
+   "team": "NOP",
+   "fact": "$55.5 million over three years, starting at $20.1M and dropping to $16.9M in the third",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2027-28": 17129630,
+    "2028-29": 18500000,
+    "2029-30": 19870370
+   },
+   "salaries": {
+    "2027-28": 20108696,
+    "2028-29": 18500000,
+    "2029-30": 16891304
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/saddiq-bey",
+     "dated": "2026-09-18"
+    }
+   ]
+  },
+  {
+   "player": "Kristaps Porziņģis",
+   "br_id": "porzikr01",
+   "team": "GSW",
+   "fact": "$20 million in each season; the second is a player option",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 19512195,
+    "2027-28": 20487805
+   },
+   "salaries": {
+    "2026-27": 20000000,
+    "2027-28": 20000000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/06/contract-details-ellis-porzingis-r-williams.html",
+     "dated": "2026-06-30"
+    }
+   ]
+  },
+  {
+   "player": "Keon Ellis",
+   "br_id": "elliske01",
+   "team": "BKN",
+   "fact": "$9 million in each season",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 8780488,
+    "2027-28": 9219512
+   },
+   "salaries": {
+    "2026-27": 9000000,
+    "2027-28": 9000000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/06/contract-details-ellis-porzingis-r-williams.html",
+     "dated": "2026-06-30"
+    }
+   ]
+  },
+  {
+   "player": "Jusuf Nurkić",
+   "br_id": "nurkiju01",
+   "team": "UTA",
+   "fact": "A descending deal: $11,458,333, then $10,541,667",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 10576923,
+    "2027-28": 11423077
+   },
+   "salaries": {
+    "2026-27": 11458333,
+    "2027-28": 10541667
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/07/contract-details-landale-clarkson-bassey-lyles-smart-more.html",
+     "dated": "2026-07-13"
+    }
+   ]
+  },
+  {
+   "player": "Bennedict Mathurin",
+   "br_id": "mathube01",
+   "team": "NOP",
+   "fact": "$7,500,000, then a $7,875,000 player option: $15,375,000, not the $16 million first reported",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 7804878,
+    "2027-28": 8195122
+   },
+   "salaries": {
+    "2026-27": 7500000,
+    "2027-28": 7875000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/bennedict-mathurin",
+     "dated": "2026-09-15"
+    }
+   ]
+  },
+  {
+   "player": "Moritz Wagner",
+   "br_id": "wagnemo01",
+   "team": "BKN",
+   "fact": "$9 million, then a $9.45 million mutual option: $18.45 million, not the $19 million first reported",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 9268293,
+    "2027-28": 9731707
+   },
+   "salaries": {
+    "2026-27": 9000000,
+    "2027-28": 9450000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/moritz-wagner",
+     "dated": "2026-08-05"
+    }
+   ]
+  },
+  {
+   "player": "Mohamed Diawara",
+   "br_id": "diawamo01",
+   "team": "NYK",
+   "fact": "$2,622,139 in the first season and $11,279,212 in all, the same deal as Kobe Sanders's",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 2232143,
+    "2027-28": 2410714,
+    "2028-29": 2589286,
+    "2029-30": 2767857
+   },
+   "salaries": {
+    "2026-27": 2622139,
+    "2027-28": 2753246,
+    "2028-29": 2884353,
+    "2029-30": 3019474
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/07/contract-details-diawara-sanders-shamet-alvarado-oubre-more.html",
+     "dated": "2026-07-08"
+    }
+   ]
+  },
+  {
+   "player": "Landry Shamet",
+   "br_id": "shamela01",
+   "team": "NYK",
+   "fact": "$5,490,967 in the first season of a $24 million deal; the later ones are not published",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 5357143
+   },
+   "salaries": {
+    "2026-27": 5490967
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/07/contract-details-diawara-sanders-shamet-alvarado-oubre-more.html",
+     "dated": "2026-07-08"
+    }
+   ],
+   "rest_estimated": true,
+   "total": 24000000
+  },
+  {
+   "player": "Jose Alvarado",
+   "br_id": "alvarjo01",
+   "team": "NYK",
+   "fact": "$4,439,656 this season and $14,384,484 in all",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2026-27": 4500000,
+    "2027-28": 4860000,
+    "2028-29": 5220000
+   },
+   "salaries": {
+    "2026-27": 4439656,
+    "2027-28": 4794828,
+    "2028-29": 5150001
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/07/contract-details-diawara-sanders-shamet-alvarado-oubre-more.html",
+     "dated": "2026-07-08"
+    }
+   ]
+  },
+  {
+   "player": "De'Anthony Melton",
+   "br_id": "meltode01",
+   "team": "GSW",
+   "fact": "The full taxpayer mid-level exception, then a player option at a 5% raise",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2026-27": 5477000,
+    "2027-28": 5750850
+   },
+   "salaries": {
+    "2026-27": 6064000,
+    "2027-28": 6367200
+   },
+   "sources": [
+    {
+     "source": "Blue Man Hoop, from Keith Smith",
+     "url": "https://bluemanhoop.com/warriors-recent-signing-looks-slightly-worse-final-contract-details-revealed",
+     "dated": "2026-08"
+    }
+   ]
+  },
+  {
+   "player": "Tim Hardaway Jr.",
+   "br_id": "hardati02",
+   "team": "MIA",
+   "fact": "One year, $6.1 million, not the $6.5 million first reported",
+   "precision": "rounded as published",
+   "before": {
+    "2026-27": 6500000
+   },
+   "salaries": {
+    "2026-27": 6100000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/pelle-larsson",
+     "dated": "2026-12-07"
+    }
+   ]
+  },
+  {
+   "player": "Bones Hyland",
+   "br_id": "hylanbo01",
+   "team": "MIN",
+   "fact": "A one-year minimum deal: he earns $2.85M, and it counts $2.45M, the minimum for two years of service",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2026-27": 2845883
+   },
+   "salaries": {
+    "2026-27": 2449421
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/bones-hyland",
+     "dated": "2026-07-03"
+    }
+   ]
+  },
+  {
+   "player": "Austin Reaves",
+   "br_id": "reaveau01",
+   "team": "LAL",
+   "fact": "$180 million, not the $185 million first reported: the maximum this season, $42.9M next season, then raises of 8% of the first salary",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2026-27": 41240250,
+    "2027-28": 44539470,
+    "2028-29": 47838690,
+    "2029-30": 51137910
+   },
+   "salaries": {
+    "2026-27": 41240250,
+    "2027-28": 42954030,
+    "2028-29": 46253250,
+    "2029-30": 49552470
+   },
+   "sources": [
+    {
+     "source": "Lakers Daily, from Jovan Buha",
+     "url": "https://lakersdaily.com/austin-reaves-does-lakers-huge-favor-with-latest-contract-decision/",
+     "dated": "2026-07-13"
+    }
+   ]
+  },
+  {
+   "player": "Kevin Huerter",
+   "br_id": "huertke01",
+   "team": "DET",
+   "fact": "$27 million over three years, with $8.7M due next season",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2026-27": 8333333,
+    "2027-28": 9000000,
+    "2028-29": 9666667
+   },
+   "salaries": {
+    "2026-27": 9500000,
+    "2027-28": 8750000,
+    "2028-29": 8750000
+   },
+   "sources": [
+    {
+     "source": "ESPN (Bobby Marks)",
+     "url": "https://www.espn.com/nba/story/_/id/50782048/trade-deadline-preview-30-team-priorities",
+     "dated": "2026-12"
+    },
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/kevin-huerter",
+     "dated": "2026-06-29"
+    }
+   ]
+  },
+  {
+   "player": "Andrew Wiggins",
+   "br_id": "wiggian01",
+   "team": "MIA",
+   "fact": "$33,830,356 over two seasons: $16.5M, then $17.3M",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2027-28": 16346154,
+    "2028-29": 17653846
+   },
+   "salaries": {
+    "2027-28": 16502612,
+    "2028-29": 17327744
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/07/2026-27-nba-contract-extension-tracker.html",
+     "dated": "read 2026-12-22"
+    },
+    {
+     "source": "ESPN (Bobby Marks)",
+     "url": "https://www.espn.com/nba/story/_/id/50782048/trade-deadline-preview-30-team-priorities",
+     "dated": "2026-12"
+    }
+   ]
+  },
+  {
+   "player": "Cason Wallace",
+   "br_id": "wallaca01",
+   "team": "OKC",
+   "fact": "A base value of $135 million; the $139 million first reported counted $4 million of incentives",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2027-28": 23965517,
+    "2028-29": 25882759,
+    "2029-30": 27800000,
+    "2030-31": 29717241,
+    "2031-32": 31634483
+   },
+   "salaries": {
+    "2027-28": 23275862,
+    "2028-29": 25137931,
+    "2029-30": 27000000,
+    "2030-31": 28862069,
+    "2031-32": 30724138
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/cason-wallace",
+     "dated": "2026-10-19"
+    }
+   ]
+  },
+  {
+   "player": "Luguentz Dort",
+   "br_id": "dortlu01",
+   "team": "ATL",
+   "fact": "$17.72 million as published; the lists show $500,000 more",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2026-27": 18222222
+   },
+   "salaries": {
+    "2026-27": 17722222
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/luguentz-dort",
+     "dated": "2026-12-04"
+    }
+   ]
+  },
+  {
+   "player": "Dorian Finney-Smith",
+   "br_id": "finnedo01",
+   "team": "ATL",
+   "fact": "$14.2 million once his trade bonus was added",
+   "precision": "rounded as published",
+   "before": {
+    "2026-27": 13335000
+   },
+   "salaries": {
+    "2026-27": 14200000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/dorian-finney-smith",
+     "dated": "2026-09-22"
+    }
+   ]
+  },
+  {
+   "player": "Keldon Johnson",
+   "br_id": "johnske04",
+   "team": "SAS",
+   "fact": "$18 million this season as published; the lists show $17.5 million",
+   "precision": "rounded as published",
+   "before": {
+    "2026-27": 17500000
+   },
+   "salaries": {
+    "2026-27": 18000000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/keldon-johnson",
+     "dated": "2026-07-17"
+    }
+   ]
+  },
+  {
+   "player": "Kyle Kuzma",
+   "br_id": "kuzmaky01",
+   "team": "MIL",
+   "fact": "$20.5 million this season as published; the lists show $20.3 million",
+   "precision": "rounded as published",
+   "before": {
+    "2026-27": 20345152
+   },
+   "salaries": {
+    "2026-27": 20500000
+   },
+   "sources": [
+    {
+     "source": "ESPN (Bobby Marks)",
+     "url": "https://www.espn.com/nba/story/_/id/50782048/trade-deadline-preview-30-team-priorities",
+     "dated": "2026-12"
+    }
+   ]
+  },
+  {
+   "player": "Quinten Post",
+   "br_id": "postqu01",
+   "team": "MEM",
+   "fact": "$9 million, then $8.55 million twice, before bonuses he is not expected to earn",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 8285714,
+    "2027-28": 8700000,
+    "2028-29": 9114286
+   },
+   "salaries": {
+    "2026-27": 9000000,
+    "2027-28": 8550000,
+    "2028-29": 8550000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/07/stein-fischers-latest-watson-nance-niang-walker-more.html",
+     "dated": "2026-07"
+    }
+   ]
+  },
+  {
+   "player": "Aaron Gordon",
+   "br_id": "gordoaa01",
+   "team": "LAC",
+   "fact": "$32M, $34.5M and $37.1M, without the bonuses he is not expected to earn that the lists count, plus his 3% trade bonus: $32.8M, $35.4M and $37.1M",
+   "precision": "the published figures, worked out to the dollar by the CBA trade bonus rule",
+   "before": {
+    "2026-27": 33658037,
+    "2027-28": 36350680,
+    "2028-29": 39043323
+   },
+   "salaries": {
+    "2026-27": 32815862,
+    "2027-28": 35374105,
+    "2028-29": 37094523
+   },
+   "sources": [
+    {
+     "source": "HoopsHype (CapSheets), on Yahoo Sports",
+     "url": "https://sports.yahoo.com/nba/articles/3-trade-bonus-increases-salaries-101202842.html",
+     "dated": "2026-12-17"
+    },
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/12/nuggets-to-trade-aaron-gordon-to-clippers-in-five-player-deal.html",
+     "dated": "2026-12"
+    }
+   ]
+  },
+  {
+   "player": "Derrick Jones Jr.",
+   "br_id": "jonesde02",
+   "team": "DEN",
+   "fact": "His 5% trade bonus on the 116 of 174 days left when Denver traded for him",
+   "precision": "the published bonus rate, worked out by the CBA trade bonus rule",
+   "before": {
+    "2026-27": 10476190
+   },
+   "salaries": {
+    "2026-27": 10825396
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/12/nuggets-to-trade-aaron-gordon-to-clippers-in-five-player-deal.html",
+     "dated": "2026-12"
+    }
+   ]
+  },
+  {
+   "player": "Dillon Brooks",
+   "br_id": "brookdi01",
+   "team": "PHX",
+   "fact": "With his $1 million bonus for the Suns making the playoffs: he earned it last season, so it counts on this one (Art. VII s.3(d))",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 19992727
+   },
+   "salaries": {
+    "2026-27": 20992727
+   },
+   "sources": [
+    {
+     "source": "Suns On SI, from Bobby Marks",
+     "url": "https://www.si.com/nba/suns/onsi/how-phoenix-suns-star-dillon-brooks-earned-extra-1-million",
+     "dated": "2026-04"
+    }
+   ]
+  },
+  {
+   "player": "Devin Vassell",
+   "br_id": "vassede01",
+   "team": "SAS",
+   "fact": "With his bonus for the Spurs reaching the second round, 1/54 of his salary: he earned it last season, so it counts on this one (Art. VII s.3(d))",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 27000000
+   },
+   "salaries": {
+    "2026-27": 27500000
+   },
+   "sources": [
+    {
+     "source": "Air Alamo",
+     "url": "https://airalamo.com/posts/san-antonio-spurs-full-details-devin-vassell-contract-extension-implications",
+     "dated": "2023-10"
+    }
+   ]
+  },
+  {
+   "player": "Jordan Walsh",
+   "br_id": "walshjo01",
+   "team": "BOS",
+   "fact": "$15.75 million: $5M, $5.25M and a $5.5M team option",
+   "precision": "to the dollar",
+   "before": {
+    "2027-28": 4629630,
+    "2028-29": 5000000,
+    "2029-30": 5370370
+   },
+   "salaries": {
+    "2027-28": 5000000,
+    "2028-29": 5250000,
+    "2029-30": 5500000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/07/and-ones-contract-details-stotts-fois-summer-league-more.html",
+     "dated": "2026-07"
+    }
+   ]
+  },
+  {
+   "player": "Naji Marshall",
+   "br_id": "marshna01",
+   "team": "DAL",
+   "fact": "$52.2 million: $18.2M, $17.3M and $16.7M",
+   "precision": "rounded as published",
+   "before": {
+    "2027-28": 18195600,
+    "2028-29": 17285820,
+    "2029-30": 16376040
+   },
+   "salaries": {
+    "2027-28": 18195600,
+    "2028-29": 17285820,
+    "2029-30": 16718580
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/08/southwest-notes-marshall-undrafted-mavs-spurs-strantz.html",
+     "dated": "2026-08"
+    }
+   ]
+  },
+  {
+   "player": "Julian Champagnie",
+   "br_id": "champju02",
+   "team": "SAS",
+   "fact": "$45 million, falling: $15.35M, $15M and $14.65M",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 13888889,
+    "2027-28": 15000000,
+    "2028-29": 16111111
+   },
+   "salaries": {
+    "2026-27": 15350000,
+    "2027-28": 15000000,
+    "2028-29": 14650000
+   },
+   "sources": [
+    {
+     "source": "Spurs Talk",
+     "url": "https://www.spurstalk.com/grades-spurs-sign-julian-champagnie-harrison-barnes/",
+     "dated": "2026-06"
+    }
+   ]
+  },
+  {
+   "player": "Zach Collins",
+   "br_id": "colliza01",
+   "team": "CHI",
+   "fact": "$17 million: $8.5M guaranteed, then a team option",
+   "precision": "to the dollar",
+   "before": {
+    "2026-27": 8292683,
+    "2027-28": 8707317
+   },
+   "salaries": {
+    "2026-27": 8500000,
+    "2027-28": 8500000
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/09/nba-2026-offseason-check-in-chicago-bulls.html",
+     "dated": "2026-09"
+    }
+   ]
+  },
+  {
+   "player": "Keyonte George",
+   "br_id": "georgke01",
+   "team": "UTA",
+   "fact": "$155 million before bonuses: about $28.7M, then raises of 4% of that a year",
+   "precision": "the published total and first salary, filled in by the CBA raise rule",
+   "before": {
+    "2027-28": 28700000,
+    "2028-29": 29848000,
+    "2029-30": 31041920,
+    "2030-31": 32283597,
+    "2031-32": 33574941
+   },
+   "salaries": {
+    "2027-28": 28703704,
+    "2028-29": 29851852,
+    "2029-30": 31000000,
+    "2030-31": 32148148,
+    "2031-32": 33296296
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/09/more-details-on-keyonte-georges-extension-with-jazz.html",
+     "dated": "2026-09"
+    }
+   ]
+  },
+  {
+   "player": "Robert Williams",
+   "br_id": "williro04",
+   "team": "POR",
+   "fact": "$43.5 million before bonuses, not the $44 million first reported",
+   "precision": "the published total only",
+   "before": {
+    "2026-27": 13968254,
+    "2027-28": 14666667,
+    "2028-29": 15365079
+   },
+   "salaries": {
+    "2026-27": 13809524,
+    "2027-28": 14500000,
+    "2028-29": 15190476
+   },
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/09/nba-2026-offseason-check-in-portland-trail-blazers.html",
+     "dated": "2026-09"
+    }
+   ],
+   "estimate": true
+  }
+ ],
+ "projected_maximums": {
+  "note": "Extensions signed at the maximum of a season whose cap is not set: priced each night at the share of the newest projection in cap_projections.json, and of the real cap once it is set.",
+  "deals": [
+   {
+    "player": "Donovan Mitchell",
+    "br_id": "mitchdo01",
+    "first": "2027-28",
+    "share": 0.35,
+    "raise": 0.08,
+    "seasons": 4,
+    "sources": [
+     {
+      "source": "Hoops Rumors",
+      "url": "https://www.hoopsrumors.com/2026/07/2026-27-nba-contract-extension-tracker.html",
+      "dated": "read 2026-12-22"
+     }
+    ]
+   },
+   {
+    "player": "Shai Gilgeous-Alexander",
+    "br_id": "gilgesh01",
+    "first": "2027-28",
+    "share": 0.35,
+    "raise": 0.08,
+    "seasons": 4,
+    "sources": [
+     {
+      "source": "Hoops Rumors",
+      "url": "https://www.hoopsrumors.com/2025/07/2025-26-nba-contract-extension-tracker.html",
+      "dated": "read 2026-12-22"
+     }
+    ]
+   },
+   {
+    "player": "Victor Wembanyama",
+    "br_id": "wembavi01",
+    "first": "2027-28",
+    "share": 0.25,
+    "raise": 0.08,
+    "seasons": 5,
+    "sources": [
+     {
+      "source": "Hoops Rumors",
+      "url": "https://www.hoopsrumors.com/2026/07/2026-27-nba-contract-extension-tracker.html",
+      "dated": "read 2026-12-22"
+     }
+    ]
+   }
+  ]
+ },
+ "later_seasons": [
+  {
+   "player": "Trevon Brazile",
+   "br_id": "brazitr01",
+   "listed_through": "2026-27",
+   "salaries": {
+    "2027-28": 2294370,
+    "2028-29": 2694363,
+    "2029-30": 2918152
+   },
+   "options": {},
+   "guarantee": {},
+   "fact": "Four years at the minimum, $9.3 million; the first two seasons are guaranteed",
+   "precision": "the published total, filled in from the league minimum scale",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/07/nuggets-sign-trevon-brazile-to-standard-contract.html",
+     "dated": "2026-07-13"
+    },
+    {
+     "source": "Hoops Rumors, minimum salaries",
+     "url": "https://www.hoopsrumors.com/2026/07/nba-minimum-salaries-for-2026-27.html",
+     "dated": "2026-07"
+    }
+   ]
+  },
+  {
+   "player": "Isaiah Crawford",
+   "br_id": "crawfis01",
+   "listed_through": "2027-28",
+   "salaries": {
+    "2028-29": 2888193,
+    "2029-30": 3272766
+   },
+   "options": {
+    "2029-30": "team"
+   },
+   "guarantee": {},
+   "fact": "Four years at the minimum, $11.27 million, not guaranteed",
+   "precision": "the published total, filled in from the league minimum scale",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/08/nba-2026-offseason-check-in-houston-rockets.html",
+     "dated": "2026-08"
+    },
+    {
+     "source": "Hoops Rumors, minimum salaries",
+     "url": "https://www.hoopsrumors.com/2026/07/nba-minimum-salaries-for-2026-27.html",
+     "dated": "2026-07"
+    }
+   ]
+  },
+  {
+   "player": "Dylan Cardwell",
+   "br_id": null,
+   "listed_through": "2026-27",
+   "salaries": {
+    "2027-28": 2530000,
+    "2028-29": 2740000
+   },
+   "options": {
+    "2028-29": "team"
+   },
+   "guarantee": {},
+   "fact": "$2.53M in 2027-28 and a $2.74M team option in 2028-29, neither guaranteed",
+   "precision": "rounded as published",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/02/kings-convert-dylan-cardwell-to-four-year-standard-deal.html",
+     "dated": "2026-02"
+    }
+   ]
+  },
+  {
+   "player": "Quenton Jackson",
+   "br_id": "jacksqu01",
+   "listed_through": "2026-27",
+   "salaries": {
+    "2027-28": 2930000
+   },
+   "options": {
+    "2027-28": "team"
+   },
+   "guarantee": {},
+   "fact": "A $2.93M team option",
+   "precision": "rounded as published",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/quenton-jackson",
+     "dated": "2026-12"
+    }
+   ]
+  },
+  {
+   "player": "Tristan Vukcevic",
+   "br_id": "vukcetr01",
+   "listed_through": "2026-27",
+   "salaries": {
+    "2027-28": 3000000
+   },
+   "options": {
+    "2027-28": "team"
+   },
+   "guarantee": {},
+   "fact": "A $3M team option",
+   "precision": "to the dollar",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/players/tristan-vukcevic",
+     "dated": "2026-03"
+    }
+   ]
+  }
+ ]
+}

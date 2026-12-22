@@ -291,6 +291,7 @@ def tax_team_salaries(rows, seasons, yos_scale, scale=None):
         ps = held.get(k, {})
         out[k] = {'team_salary': sum(x[0] for x in ps.values()), 'tax_team_salary': sum(x[3] for x in ps.values()),
                   'last_game': lg[k[0]].get(k[1]), 'contracts': len(ps),
+                  'books': {b: {'amount': x[0], 'tax_amount': x[3], 'listed': x[1], 'how': x[2]} for b, x in ps.items()},      # who is counted (gm/taxline.py)
                   'moved_in': moved_in.get(k, []), 'moved_out': moved_out.get(k, []), 'two_way_excluded': two_way.get(k, []),
                   'two_way_converted': converted.get(k, []),
                   'tax_adjustments': [dict(x[4], br_id=b) for b, x in ps.items() if x[4]]}

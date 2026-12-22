@@ -37,7 +37,8 @@ def check(teams=None):
             listed = f in rep['teams']
             if not listed and not ours:
                 continue
-            bill = (rep.get('bills') or {}).get(f)
+            # 2020-21: the league cut every bill for the revenue shortfall, so ours is held against the bill before the cut
+            bill = (rep.get('before_cut') or rep.get('bills') or {}).get(f)
             over = v['tax_team_salary'] - TH[s]['tax_level']['value']
             kind = ('false negative' if listed and not ours else 'false positive' if not listed else 'taxpayer found')
             rows.append({'season': s, 'team': f, 'kind': kind, 'ours': ours, 'reported': bill, 'over_line': over,

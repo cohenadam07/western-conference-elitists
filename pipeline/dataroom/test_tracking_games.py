@@ -31,8 +31,12 @@ def setup(rows, check=None, pg_rows=None):
     return d
 
 
-def run(d):
+def run(d, live=None):
     msgs = []
+    nba.CATALOG = os.path.join(d, 'catalog.json.gz')       # not this checkout's: `live` is what is published
+    if live:
+        with gzip.open(nba.CATALOG, 'wt') as g:
+            json.dump({'sports': {'nba': {'tracking_games': {'seasons': {'2026-27': {'through': live}}}}}}, g)
     r = nba.write_tracking_games('2026-27', d, os.path.join(d, 'pg.json.gz'), out=os.path.join(d, 'out'), log=msgs.append)
     return r, ' '.join(msgs)
 
@@ -73,6 +77,15 @@ def test_duplicate():
         assert 'two tracking rows' in str(e)
     else:
         raise AssertionError('a duplicate row was accepted')
+
+
+def test_never_replaced_by_a_shorter_table():
+    # B450, Dec 22 2026: the table ran through Dec 20 and was replaced by one through Dec 14
+    r, m = run(setup(GOOD), live='2026-12-03')
+    assert r is None and 'runs through 2026-12-03 and stays' in m, m
+    for live in ('2026-12-02', '2026-12-01'):       # the same day (corrected rows) or a newer one goes out
+        r, m = run(setup(GOOD), live=live)
+        assert r and r['through'] == '2026-12-02', m
 
 
 if __name__ == '__main__':

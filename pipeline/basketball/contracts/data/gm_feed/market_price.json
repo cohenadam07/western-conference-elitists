@@ -1,8 +1,8 @@
 {
- "note": "Refit (Adam, Nov 25): salary share = floor + price x the value projected for that season on the day he signed.\npool_max: 'excluded' (max deals left out) or 'included'.",
+ "note": "Refit (Adam, Nov 25): salary share = floor + price x the value projected for that season on the day he signed.\n    pool_max: 'excluded' (max deals left out) or 'included'.",
  "priced_from": "2005-06",
  "before": "judged without salaries",
- "expected_cost_rule": "What the market expected to pay for a season, in dollars (Adam, Nov 25): the market line on the value projected\nat signing, capped at that season's maximum salary for his years of service (a max deal for a player projected\nabove the max grades as surplus, not as fair; the same cap applies to any deal near the max), and no lower than\nhis minimum salary. None for a season judged without salaries, or with no cap set.",
+ "expected_cost_rule": "What the market expected to pay for a season, in dollars (Adam, Nov 25): the market line on the value projected\n    at signing, capped at that season's maximum salary for his years of service (a max deal for a player projected\n    above the max grades as surplus, not as fair; the same cap applies to any deal near the max), and no lower than\n    his minimum salary. None for a season judged without salaries, or with no cap set.",
  "price_by_season": {
   "1984-85": {
    "priced": false,
@@ -91,148 +91,148 @@
   "2005-06": {
    "priced": true,
    "era": "2005-11",
-   "floor_share": 0.04534,
-   "price_share_per_point": 0.000609,
+   "floor_share": 0.05121,
+   "price_share_per_point": 0.0005543,
    "cap": 49500000
   },
   "2006-07": {
    "priced": true,
    "era": "2005-11",
-   "floor_share": 0.04534,
-   "price_share_per_point": 0.000609,
+   "floor_share": 0.05121,
+   "price_share_per_point": 0.0005543,
    "cap": 53135000
   },
   "2007-08": {
    "priced": true,
    "era": "2005-11",
-   "floor_share": 0.04534,
-   "price_share_per_point": 0.000609,
+   "floor_share": 0.05121,
+   "price_share_per_point": 0.0005543,
    "cap": 55630000
   },
   "2008-09": {
    "priced": true,
    "era": "2005-11",
-   "floor_share": 0.04534,
-   "price_share_per_point": 0.000609,
+   "floor_share": 0.05121,
+   "price_share_per_point": 0.0005543,
    "cap": 58680000
   },
   "2009-10": {
    "priced": true,
    "era": "2005-11",
-   "floor_share": 0.04534,
-   "price_share_per_point": 0.000609,
+   "floor_share": 0.05121,
+   "price_share_per_point": 0.0005543,
    "cap": 57700000
   },
   "2010-11": {
    "priced": true,
    "era": "2005-11",
-   "floor_share": 0.04534,
-   "price_share_per_point": 0.000609,
+   "floor_share": 0.05121,
+   "price_share_per_point": 0.0005543,
    "cap": 58044000
   },
   "2011-12": {
    "priced": true,
    "era": "2011-17",
-   "floor_share": 0.05426,
-   "price_share_per_point": 0.000723,
+   "floor_share": 0.05096,
+   "price_share_per_point": 0.0006948,
    "cap": 58044000
   },
   "2012-13": {
    "priced": true,
    "era": "2011-17",
-   "floor_share": 0.05426,
-   "price_share_per_point": 0.000723,
+   "floor_share": 0.05096,
+   "price_share_per_point": 0.0006948,
    "cap": 58044000
   },
   "2013-14": {
    "priced": true,
    "era": "2011-17",
-   "floor_share": 0.05426,
-   "price_share_per_point": 0.000723,
+   "floor_share": 0.05096,
+   "price_share_per_point": 0.0006948,
    "cap": 58679000
   },
   "2014-15": {
    "priced": true,
    "era": "2011-17",
-   "floor_share": 0.05426,
-   "price_share_per_point": 0.000723,
+   "floor_share": 0.05096,
+   "price_share_per_point": 0.0006948,
    "cap": 63065000
   },
   "2015-16": {
    "priced": true,
    "era": "2011-17",
-   "floor_share": 0.05426,
-   "price_share_per_point": 0.000723,
+   "floor_share": 0.05096,
+   "price_share_per_point": 0.0006948,
    "cap": 70000000
   },
   "2016-17": {
    "priced": true,
    "era": "2011-17",
-   "floor_share": 0.05426,
-   "price_share_per_point": 0.000723,
+   "floor_share": 0.05096,
+   "price_share_per_point": 0.0006948,
    "cap": 94143000
   },
   "2017-18": {
    "priced": true,
    "era": "2017-23",
-   "floor_share": 0.05756,
-   "price_share_per_point": 0.0007129,
+   "floor_share": 0.05926,
+   "price_share_per_point": 0.0006652,
    "cap": 99093000
   },
   "2018-19": {
    "priced": true,
    "era": "2017-23",
-   "floor_share": 0.05756,
-   "price_share_per_point": 0.0007129,
+   "floor_share": 0.05926,
+   "price_share_per_point": 0.0006652,
    "cap": 101869000
   },
   "2019-20": {
    "priced": true,
    "era": "2017-23",
-   "floor_share": 0.05756,
-   "price_share_per_point": 0.0007129,
+   "floor_share": 0.05926,
+   "price_share_per_point": 0.0006652,
    "cap": 109140000
   },
   "2020-21": {
    "priced": true,
    "era": "2017-23",
-   "floor_share": 0.05756,
-   "price_share_per_point": 0.0007129,
+   "floor_share": 0.05926,
+   "price_share_per_point": 0.0006652,
    "cap": 109140000
   },
   "2021-22": {
    "priced": true,
    "era": "2017-23",
-   "floor_share": 0.05756,
-   "price_share_per_point": 0.0007129,
+   "floor_share": 0.05926,
+   "price_share_per_point": 0.0006652,
    "cap": 112414000
   },
   "2022-23": {
    "priced": true,
    "era": "2017-23",
-   "floor_share": 0.05756,
-   "price_share_per_point": 0.0007129,
+   "floor_share": 0.05926,
+   "price_share_per_point": 0.0006652,
    "cap": 123655000
   },
   "2023-24": {
    "priced": true,
    "era": "2023-26",
-   "floor_share": 0.04505,
-   "price_share_per_point": 0.0008336,
+   "floor_share": 0.04576,
+   "price_share_per_point": 0.0008748,
    "cap": 136021000
   },
   "2024-25": {
    "priced": true,
    "era": "2023-26",
-   "floor_share": 0.04505,
-   "price_share_per_point": 0.0008336,
+   "floor_share": 0.04576,
+   "price_share_per_point": 0.0008748,
    "cap": 140588000
   },
   "2025-26": {
    "priced": true,
    "era": "2023-26",
-   "floor_share": 0.04505,
-   "price_share_per_point": 0.0008336,
+   "floor_share": 0.04576,
+   "price_share_per_point": 0.0008748,
    "cap": 154647000
   }
  },
@@ -288,523 +288,523 @@
      "note": "fewer than 25 verified player-seasons: no fit"
     },
     "1996-97": {
-     "n": 19,
+     "n": 20,
      "note": "fewer than 25 verified player-seasons: no fit"
     },
     "1997-98": {
-     "n": 29,
-     "floor_share": 0.1072,
-     "price_share_per_point": 0.00058,
-     "dollars_per_point": 15601,
+     "n": 30,
+     "floor_share": 0.10709,
+     "price_share_per_point": 0.0005782,
+     "dollars_per_point": 15554,
      "interval": [
-      2882,
-      23178
+      4053,
+      23788
      ],
-     "dollars_per_point_2026_27_cap": 95670,
-     "r2": 0.335,
-     "rmse_share": 0.0896,
-     "rmse_dollars": 2410818,
+     "dollars_per_point_2026_27_cap": 95386,
+     "r2": 0.337,
+     "rmse_share": 0.0881,
+     "rmse_dollars": 2370647,
      "cap": 26900000
     },
     "1998-99": {
-     "n": 54,
-     "floor_share": 0.13038,
-     "price_share_per_point": 0.000435,
-     "dollars_per_point": 13051,
+     "n": 55,
+     "floor_share": 0.13191,
+     "price_share_per_point": 0.0004311,
+     "dollars_per_point": 12933,
      "interval": [
-      5739,
-      22480
+      6036,
+      22020
      ],
-     "dollars_per_point_2026_27_cap": 71764,
-     "r2": 0.282,
-     "rmse_share": 0.0944,
-     "rmse_dollars": 2830758,
+     "dollars_per_point_2026_27_cap": 71112,
+     "r2": 0.278,
+     "rmse_share": 0.0939,
+     "rmse_dollars": 2815540,
      "cap": 30000000
     },
     "1999-00": {
-     "n": 99,
-     "floor_share": 0.12281,
-     "price_share_per_point": 0.0004688,
-     "dollars_per_point": 15941,
+     "n": 102,
+     "floor_share": 0.12329,
+     "price_share_per_point": 0.0004671,
+     "dollars_per_point": 15883,
      "interval": [
-      8257,
-      22281
+      8575,
+      22038
      ],
-     "dollars_per_point_2026_27_cap": 77341,
-     "r2": 0.267,
-     "rmse_share": 0.0907,
-     "rmse_dollars": 3085220,
+     "dollars_per_point_2026_27_cap": 77060,
+     "r2": 0.272,
+     "rmse_share": 0.0896,
+     "rmse_dollars": 3044805,
      "cap": 34000000
     },
     "2000-01": {
-     "n": 132,
-     "floor_share": 0.10106,
-     "price_share_per_point": 0.0005606,
-     "dollars_per_point": 19901,
+     "n": 138,
+     "floor_share": 0.10661,
+     "price_share_per_point": 0.0005195,
+     "dollars_per_point": 18443,
      "interval": [
-      11054,
-      26282
+      9362,
+      25086
      ],
-     "dollars_per_point_2026_27_cap": 92476,
-     "r2": 0.235,
-     "rmse_share": 0.0924,
-     "rmse_dollars": 3280662,
+     "dollars_per_point_2026_27_cap": 85700,
+     "r2": 0.197,
+     "rmse_share": 0.0955,
+     "rmse_dollars": 3389167,
      "cap": 35500000
     },
     "2001-02": {
-     "n": 145,
-     "floor_share": 0.10537,
-     "price_share_per_point": 0.0004749,
-     "dollars_per_point": 20183,
+     "n": 150,
+     "floor_share": 0.10658,
+     "price_share_per_point": 0.0004703,
+     "dollars_per_point": 19987,
      "interval": [
-      12513,
-      28050
+      11807,
+      28088
      ],
-     "dollars_per_point_2026_27_cap": 78341,
-     "r2": 0.249,
-     "rmse_share": 0.0869,
-     "rmse_dollars": 3691770,
+     "dollars_per_point_2026_27_cap": 77577,
+     "r2": 0.244,
+     "rmse_share": 0.0864,
+     "rmse_dollars": 3670668,
      "cap": 42500000
     },
     "2002-03": {
-     "n": 101,
-     "floor_share": 0.14241,
-     "price_share_per_point": 0.000435,
-     "dollars_per_point": 17518,
+     "n": 104,
+     "floor_share": 0.14426,
+     "price_share_per_point": 0.000428,
+     "dollars_per_point": 17234,
      "interval": [
-      9673,
-      26305
+      8658,
+      26049
      ],
-     "dollars_per_point_2026_27_cap": 71759,
-     "r2": 0.211,
-     "rmse_share": 0.1113,
-     "rmse_dollars": 4481075,
+     "dollars_per_point_2026_27_cap": 70595,
+     "r2": 0.204,
+     "rmse_share": 0.1105,
+     "rmse_dollars": 4448877,
      "cap": 40271000
     },
     "2003-04": {
-     "n": 64,
-     "floor_share": 0.16504,
-     "price_share_per_point": 0.0002888,
-     "dollars_per_point": 12662,
+     "n": 65,
+     "floor_share": 0.16416,
+     "price_share_per_point": 0.000291,
+     "dollars_per_point": 12759,
      "interval": [
-      -2357,
-      27712
+      -587,
+      28289
      ],
-     "dollars_per_point_2026_27_cap": 47646,
-     "r2": 0.115,
-     "rmse_share": 0.1049,
-     "rmse_dollars": 4598768,
+     "dollars_per_point_2026_27_cap": 48010,
+     "r2": 0.116,
+     "rmse_share": 0.1042,
+     "rmse_dollars": 4570176,
      "cap": 43840000
     },
     "2004-05": {
-     "n": 38,
-     "floor_share": 0.1896,
-     "price_share_per_point": 0.0003002,
-     "dollars_per_point": 13169,
+     "n": 39,
+     "floor_share": 0.18771,
+     "price_share_per_point": 0.000309,
+     "dollars_per_point": 13557,
      "interval": [
-      -1847,
-      24491
+      -4605,
+      26974
      ],
-     "dollars_per_point_2026_27_cap": 49517,
-     "r2": 0.082,
-     "rmse_share": 0.1026,
-     "rmse_dollars": 4502770,
+     "dollars_per_point_2026_27_cap": 50978,
+     "r2": 0.087,
+     "rmse_share": 0.1017,
+     "rmse_dollars": 4459527,
      "cap": 43870000
     },
     "2005-06": {
-     "n": 194,
-     "floor_share": 0.09068,
-     "price_share_per_point": 0.0003827,
-     "dollars_per_point": 18943,
+     "n": 195,
+     "floor_share": 0.09038,
+     "price_share_per_point": 0.0003779,
+     "dollars_per_point": 18705,
      "interval": [
-      15147,
-      22950
+      14888,
+      22859
      ],
-     "dollars_per_point_2026_27_cap": 63129,
-     "r2": 0.283,
-     "rmse_share": 0.0776,
-     "rmse_dollars": 3842595,
+     "dollars_per_point_2026_27_cap": 62334,
+     "r2": 0.279,
+     "rmse_share": 0.0779,
+     "rmse_dollars": 3854004,
      "cap": 49500000
     },
     "2006-07": {
-     "n": 231,
-     "floor_share": 0.08784,
-     "price_share_per_point": 0.0004608,
-     "dollars_per_point": 24483,
+     "n": 233,
+     "floor_share": 0.08799,
+     "price_share_per_point": 0.000461,
+     "dollars_per_point": 24495,
      "interval": [
-      19302,
-      29439
+      18545,
+      29777
      ],
-     "dollars_per_point_2026_27_cap": 76009,
-     "r2": 0.289,
-     "rmse_share": 0.0727,
-     "rmse_dollars": 3861447,
+     "dollars_per_point_2026_27_cap": 76047,
+     "r2": 0.29,
+     "rmse_share": 0.0724,
+     "rmse_dollars": 3844552,
      "cap": 53135000
     },
     "2007-08": {
-     "n": 188,
-     "floor_share": 0.08918,
-     "price_share_per_point": 0.0004793,
-     "dollars_per_point": 26666,
+     "n": 189,
+     "floor_share": 0.08899,
+     "price_share_per_point": 0.0004772,
+     "dollars_per_point": 26546,
      "interval": [
-      20655,
-      33339
+      20849,
+      32971
      ],
-     "dollars_per_point_2026_27_cap": 79074,
-     "r2": 0.349,
+     "dollars_per_point_2026_27_cap": 78718,
+     "r2": 0.347,
      "rmse_share": 0.0688,
-     "rmse_dollars": 3827642,
+     "rmse_dollars": 3827962,
      "cap": 55630000
     },
     "2008-09": {
-     "n": 228,
-     "floor_share": 0.09328,
-     "price_share_per_point": 0.0004268,
-     "dollars_per_point": 25043,
+     "n": 234,
+     "floor_share": 0.0929,
+     "price_share_per_point": 0.0004201,
+     "dollars_per_point": 24649,
      "interval": [
-      19139,
-      34192
+      18134,
+      33539
      ],
-     "dollars_per_point_2026_27_cap": 70401,
-     "r2": 0.269,
-     "rmse_share": 0.0765,
-     "rmse_dollars": 4490076,
+     "dollars_per_point_2026_27_cap": 69293,
+     "r2": 0.262,
+     "rmse_share": 0.0763,
+     "rmse_dollars": 4475497,
      "cap": 58680000
     },
     "2009-10": {
-     "n": 161,
-     "floor_share": 0.0922,
-     "price_share_per_point": 0.0004502,
-     "dollars_per_point": 25976,
+     "n": 166,
+     "floor_share": 0.09208,
+     "price_share_per_point": 0.0004513,
+     "dollars_per_point": 26042,
      "interval": [
-      19883,
-      36624
+      19543,
+      36284
      ],
-     "dollars_per_point_2026_27_cap": 74263,
-     "r2": 0.324,
-     "rmse_share": 0.0758,
-     "rmse_dollars": 4372777,
+     "dollars_per_point_2026_27_cap": 74454,
+     "r2": 0.326,
+     "rmse_share": 0.075,
+     "rmse_dollars": 4325972,
      "cap": 57700000
     },
     "2010-11": {
-     "n": 190,
-     "floor_share": 0.08823,
-     "price_share_per_point": 0.0004647,
-     "dollars_per_point": 26976,
+     "n": 195,
+     "floor_share": 0.08712,
+     "price_share_per_point": 0.0004664,
+     "dollars_per_point": 27073,
      "interval": [
-      21922,
-      34025
+      21863,
+      32956
      ],
-     "dollars_per_point_2026_27_cap": 76665,
+     "dollars_per_point_2026_27_cap": 76941,
      "r2": 0.283,
-     "rmse_share": 0.0752,
-     "rmse_dollars": 4367206,
+     "rmse_share": 0.0749,
+     "rmse_dollars": 4345935,
      "cap": 58044000
     },
     "2011-12": {
-     "n": 186,
-     "floor_share": 0.0778,
-     "price_share_per_point": 0.0005612,
-     "dollars_per_point": 32573,
+     "n": 191,
+     "floor_share": 0.07612,
+     "price_share_per_point": 0.0005625,
+     "dollars_per_point": 32649,
      "interval": [
-      23962,
-      43300
+      26526,
+      43185
      ],
-     "dollars_per_point_2026_27_cap": 92573,
-     "r2": 0.268,
-     "rmse_share": 0.0787,
-     "rmse_dollars": 4567335,
+     "dollars_per_point_2026_27_cap": 92789,
+     "r2": 0.267,
+     "rmse_share": 0.0784,
+     "rmse_dollars": 4549422,
      "cap": 58044000
     },
     "2012-13": {
-     "n": 171,
-     "floor_share": 0.08184,
-     "price_share_per_point": 0.0004173,
-     "dollars_per_point": 24222,
+     "n": 175,
+     "floor_share": 0.0813,
+     "price_share_per_point": 0.0004125,
+     "dollars_per_point": 23946,
      "interval": [
-      16853,
-      31721
+      16798,
+      32307
      ],
-     "dollars_per_point_2026_27_cap": 68838,
-     "r2": 0.179,
-     "rmse_share": 0.0725,
-     "rmse_dollars": 4210380,
+     "dollars_per_point_2026_27_cap": 68054,
+     "r2": 0.174,
+     "rmse_share": 0.0723,
+     "rmse_dollars": 4193785,
      "cap": 58044000
     },
     "2013-14": {
-     "n": 195,
-     "floor_share": 0.0965,
-     "price_share_per_point": 0.0003122,
-     "dollars_per_point": 18319,
+     "n": 201,
+     "floor_share": 0.09638,
+     "price_share_per_point": 0.0003083,
+     "dollars_per_point": 18090,
      "interval": [
-      11825,
-      23545
+      12761,
+      24752
      ],
-     "dollars_per_point_2026_27_cap": 51499,
-     "r2": 0.147,
-     "rmse_share": 0.0906,
-     "rmse_dollars": 5315955,
+     "dollars_per_point_2026_27_cap": 50855,
+     "r2": 0.145,
+     "rmse_share": 0.0896,
+     "rmse_dollars": 5257896,
      "cap": 58679000
     },
     "2014-15": {
-     "n": 189,
-     "floor_share": 0.08919,
-     "price_share_per_point": 0.0003146,
-     "dollars_per_point": 19838,
+     "n": 195,
+     "floor_share": 0.08881,
+     "price_share_per_point": 0.0003147,
+     "dollars_per_point": 19846,
      "interval": [
-      13680,
-      27810
+      14516,
+      27732
      ],
-     "dollars_per_point_2026_27_cap": 51892,
-     "r2": 0.178,
-     "rmse_share": 0.0812,
-     "rmse_dollars": 5118939,
+     "dollars_per_point_2026_27_cap": 51912,
+     "r2": 0.179,
+     "rmse_share": 0.0802,
+     "rmse_dollars": 5058150,
      "cap": 63065000
     },
     "2015-16": {
-     "n": 208,
-     "floor_share": 0.08252,
-     "price_share_per_point": 0.0003364,
-     "dollars_per_point": 23548,
+     "n": 216,
+     "floor_share": 0.08225,
+     "price_share_per_point": 0.0003392,
+     "dollars_per_point": 23743,
      "interval": [
-      15829,
-      34234
+      16136,
+      32927
      ],
-     "dollars_per_point_2026_27_cap": 55492,
-     "r2": 0.217,
-     "rmse_share": 0.0756,
-     "rmse_dollars": 5292812,
+     "dollars_per_point_2026_27_cap": 55952,
+     "r2": 0.22,
+     "rmse_share": 0.0747,
+     "rmse_dollars": 5229996,
      "cap": 70000000
     },
     "2016-17": {
-     "n": 206,
-     "floor_share": 0.08253,
-     "price_share_per_point": 0.0003073,
-     "dollars_per_point": 28933,
+     "n": 214,
+     "floor_share": 0.08214,
+     "price_share_per_point": 0.0003064,
+     "dollars_per_point": 28845,
      "interval": [
-      20662,
-      37069
+      19713,
+      37424
      ],
-     "dollars_per_point_2026_27_cap": 50697,
-     "r2": 0.195,
-     "rmse_share": 0.0701,
-     "rmse_dollars": 6599415,
+     "dollars_per_point_2026_27_cap": 50543,
+     "r2": 0.2,
+     "rmse_share": 0.0693,
+     "rmse_dollars": 6519486,
      "cap": 94143000
     },
     "2017-18": {
-     "n": 135,
-     "floor_share": 0.09254,
-     "price_share_per_point": 0.0003718,
-     "dollars_per_point": 36847,
+     "n": 139,
+     "floor_share": 0.09127,
+     "price_share_per_point": 0.0003722,
+     "dollars_per_point": 36881,
      "interval": [
-      24807,
-      47186
+      26011,
+      47063
      ],
-     "dollars_per_point_2026_27_cap": 61339,
-     "r2": 0.204,
-     "rmse_share": 0.0763,
-     "rmse_dollars": 7559611,
+     "dollars_per_point_2026_27_cap": 61397,
+     "r2": 0.209,
+     "rmse_share": 0.0757,
+     "rmse_dollars": 7500575,
      "cap": 99093000
     },
     "2018-19": {
-     "n": 196,
-     "floor_share": 0.08563,
-     "price_share_per_point": 0.0004453,
-     "dollars_per_point": 45363,
+     "n": 201,
+     "floor_share": 0.08529,
+     "price_share_per_point": 0.0004463,
+     "dollars_per_point": 45468,
      "interval": [
-      36556,
-      56374
+      37458,
+      55833
      ],
-     "dollars_per_point_2026_27_cap": 73459,
-     "r2": 0.325,
-     "rmse_share": 0.0736,
-     "rmse_dollars": 7494148,
+     "dollars_per_point_2026_27_cap": 73628,
+     "r2": 0.327,
+     "rmse_share": 0.073,
+     "rmse_dollars": 7441117,
      "cap": 101869000
     },
     "2019-20": {
-     "n": 175,
-     "floor_share": 0.08447,
-     "price_share_per_point": 0.0004731,
-     "dollars_per_point": 51634,
+     "n": 179,
+     "floor_share": 0.08331,
+     "price_share_per_point": 0.000486,
+     "dollars_per_point": 53041,
      "interval": [
-      39980,
-      64400
+      43462,
+      66095
      ],
-     "dollars_per_point_2026_27_cap": 78043,
-     "r2": 0.259,
-     "rmse_share": 0.0815,
-     "rmse_dollars": 8898230,
+     "dollars_per_point_2026_27_cap": 80169,
+     "r2": 0.276,
+     "rmse_share": 0.081,
+     "rmse_dollars": 8843038,
      "cap": 109140000
     },
     "2020-21": {
-     "n": 174,
-     "floor_share": 0.0838,
-     "price_share_per_point": 0.0005996,
-     "dollars_per_point": 65444,
+     "n": 176,
+     "floor_share": 0.08335,
+     "price_share_per_point": 0.0005998,
+     "dollars_per_point": 65463,
      "interval": [
-      51692,
-      81992
+      54090,
+      80989
      ],
-     "dollars_per_point_2026_27_cap": 98916,
-     "r2": 0.353,
-     "rmse_share": 0.08,
-     "rmse_dollars": 8732678,
+     "dollars_per_point_2026_27_cap": 98946,
+     "r2": 0.366,
+     "rmse_share": 0.0797,
+     "rmse_dollars": 8703309,
      "cap": 109140000
     },
     "2021-22": {
-     "n": 181,
-     "floor_share": 0.07912,
-     "price_share_per_point": 0.0005658,
-     "dollars_per_point": 63609,
+     "n": 184,
+     "floor_share": 0.0797,
+     "price_share_per_point": 0.0005723,
+     "dollars_per_point": 64332,
      "interval": [
-      44024,
-      80623
+      42640,
+      83572
      ],
-     "dollars_per_point_2026_27_cap": 93343,
-     "r2": 0.232,
-     "rmse_share": 0.0883,
-     "rmse_dollars": 9927443,
+     "dollars_per_point_2026_27_cap": 94403,
+     "r2": 0.24,
+     "rmse_share": 0.0882,
+     "rmse_dollars": 9909337,
      "cap": 112414000
     },
     "2022-23": {
-     "n": 195,
-     "floor_share": 0.07902,
-     "price_share_per_point": 0.0006169,
-     "dollars_per_point": 76289,
+     "n": 200,
+     "floor_share": 0.07901,
+     "price_share_per_point": 0.0006136,
+     "dollars_per_point": 75880,
      "interval": [
-      60553,
-      93910
+      61302,
+      93937
      ],
-     "dollars_per_point_2026_27_cap": 101772,
-     "r2": 0.326,
-     "rmse_share": 0.081,
-     "rmse_dollars": 10014209,
+     "dollars_per_point_2026_27_cap": 101226,
+     "r2": 0.337,
+     "rmse_share": 0.0803,
+     "rmse_dollars": 9931325,
      "cap": 123655000
     },
     "2023-24": {
-     "n": 211,
-     "floor_share": 0.08683,
-     "price_share_per_point": 0.0005056,
-     "dollars_per_point": 68767,
+     "n": 214,
+     "floor_share": 0.0862,
+     "price_share_per_point": 0.0005173,
+     "dollars_per_point": 70361,
      "interval": [
-      57050,
-      81125
+      56336,
+      83506
      ],
-     "dollars_per_point_2026_27_cap": 83398,
-     "r2": 0.304,
+     "dollars_per_point_2026_27_cap": 85331,
+     "r2": 0.316,
      "rmse_share": 0.0788,
-     "rmse_dollars": 10722975,
+     "rmse_dollars": 10720089,
      "cap": 136021000
     },
     "2024-25": {
-     "n": 225,
-     "floor_share": 0.08966,
-     "price_share_per_point": 0.0005283,
-     "dollars_per_point": 74272,
+     "n": 229,
+     "floor_share": 0.08838,
+     "price_share_per_point": 0.0005432,
+     "dollars_per_point": 76363,
      "interval": [
-      60301,
-      100892
+      61237,
+      102789
      ],
-     "dollars_per_point_2026_27_cap": 87148,
-     "r2": 0.273,
+     "dollars_per_point_2026_27_cap": 89602,
+     "r2": 0.284,
      "rmse_share": 0.0855,
-     "rmse_dollars": 12014607,
+     "rmse_dollars": 12024917,
      "cap": 140588000
     },
     "2025-26": {
-     "n": 214,
-     "floor_share": 0.0886,
-     "price_share_per_point": 0.0004766,
-     "dollars_per_point": 73712,
+     "n": 216,
+     "floor_share": 0.08842,
+     "price_share_per_point": 0.0004881,
+     "dollars_per_point": 75478,
      "interval": [
-      54752,
-      93744
+      55666,
+      97179
      ],
-     "dollars_per_point_2026_27_cap": 78628,
-     "r2": 0.197,
-     "rmse_share": 0.0883,
-     "rmse_dollars": 13649140,
+     "dollars_per_point_2026_27_cap": 80512,
+     "r2": 0.203,
+     "rmse_share": 0.0886,
+     "rmse_dollars": 13708040,
      "cap": 154647000
     }
    },
    "by_era": {
     "1984-99": {
      "seasons_fit": 2,
-     "player_seasons": 83,
-     "dollars_per_point_median": 14326,
-     "dollars_per_point_2026_27_cap_median": 83717,
+     "player_seasons": 85,
+     "dollars_per_point_median": 14243,
+     "dollars_per_point_2026_27_cap_median": 83249,
      "price_share_range": [
-      0.000435,
-      0.00058
+      0.0004311,
+      0.0005782
      ],
-     "error_share_of_cap": 0.0927,
-     "error_dollars_median_abs": 1713341,
-     "r2_median": 0.308
+     "error_share_of_cap": 0.0919,
+     "error_dollars_median_abs": 1750905,
+     "r2_median": 0.307
     },
     "1999-2005": {
      "seasons_fit": 6,
-     "player_seasons": 579,
-     "dollars_per_point_median": 16729,
-     "dollars_per_point_2026_27_cap_median": 74550,
+     "player_seasons": 598,
+     "dollars_per_point_median": 16558,
+     "dollars_per_point_2026_27_cap_median": 73827,
      "price_share_range": [
-      0.0002888,
-      0.0005606
+      0.000291,
+      0.0005195
      ],
      "error_share_of_cap": 0.0965,
-     "error_dollars_median_abs": 2410543,
-     "r2_median": 0.223
+     "error_dollars_median_abs": 2404320,
+     "r2_median": 0.201
     },
     "2005-11": {
      "seasons_fit": 6,
-     "player_seasons": 1192,
-     "dollars_per_point_median": 25509,
-     "dollars_per_point_2026_27_cap_median": 75136,
+     "player_seasons": 1212,
+     "dollars_per_point_median": 25345,
+     "dollars_per_point_2026_27_cap_median": 75250,
      "price_share_range": [
-      0.0003827,
-      0.0004793
+      0.0003779,
+      0.0004772
      ],
-     "error_share_of_cap": 0.0745,
-     "error_dollars_median_abs": 2808235,
+     "error_share_of_cap": 0.0743,
+     "error_dollars_median_abs": 2782224,
      "r2_median": 0.286
     },
     "2011-17": {
      "seasons_fit": 6,
-     "player_seasons": 1155,
-     "dollars_per_point_median": 23885,
-     "dollars_per_point_2026_27_cap_median": 53692,
+     "player_seasons": 1192,
+     "dollars_per_point_median": 23844,
+     "dollars_per_point_2026_27_cap_median": 53932,
      "price_share_range": [
-      0.0003073,
-      0.0005612
+      0.0003064,
+      0.0005625
      ],
-     "error_share_of_cap": 0.0784,
-     "error_dollars_median_abs": 3653637,
-     "r2_median": 0.187
+     "error_share_of_cap": 0.0776,
+     "error_dollars_median_abs": 3608717,
+     "r2_median": 0.19
     },
     "2017-23": {
      "seasons_fit": 6,
-     "player_seasons": 1056,
-     "dollars_per_point_median": 57621,
-     "dollars_per_point_2026_27_cap_median": 85693,
+     "player_seasons": 1079,
+     "dollars_per_point_median": 58686,
+     "dollars_per_point_2026_27_cap_median": 87286,
      "price_share_range": [
-      0.0003718,
-      0.0006169
+      0.0003722,
+      0.0006136
      ],
-     "error_share_of_cap": 0.0803,
-     "error_dollars_median_abs": 6349819,
-     "r2_median": 0.292
+     "error_share_of_cap": 0.0799,
+     "error_dollars_median_abs": 6281501,
+     "r2_median": 0.301
     },
     "2023-26": {
      "seasons_fit": 3,
-     "player_seasons": 650,
-     "dollars_per_point_median": 73712,
-     "dollars_per_point_2026_27_cap_median": 83398,
+     "player_seasons": 659,
+     "dollars_per_point_median": 75478,
+     "dollars_per_point_2026_27_cap_median": 85331,
      "price_share_range": [
-      0.0004766,
-      0.0005283
+      0.0004881,
+      0.0005432
      ],
-     "error_share_of_cap": 0.0843,
-     "error_dollars_median_abs": 8998660,
-     "r2_median": 0.273
+     "error_share_of_cap": 0.0845,
+     "error_dollars_median_abs": 9003054,
+     "r2_median": 0.284
     }
    }
   },
@@ -855,549 +855,549 @@
      "note": "fewer than 25 verified player-seasons: no fit"
     },
     "1995-96": {
-     "n": 37,
-     "floor_share": 0.0248,
-     "price_share_per_point": 0.000472,
-     "dollars_per_point": 10857,
+     "n": 40,
+     "floor_share": 0.02373,
+     "price_share_per_point": 0.0004783,
+     "dollars_per_point": 11002,
      "interval": [
-      -10303,
-      16351
+      -11332,
+      16687
      ],
-     "dollars_per_point_2026_27_cap": 77865,
-     "r2": 0.242,
-     "rmse_share": 0.042,
-     "rmse_dollars": 966549,
+     "dollars_per_point_2026_27_cap": 78908,
+     "r2": 0.248,
+     "rmse_share": 0.0406,
+     "rmse_dollars": 933299,
      "cap": 23000000
     },
     "1996-97": {
-     "n": 72,
-     "floor_share": 0.03164,
-     "price_share_per_point": 0.0008063,
-     "dollars_per_point": 19673,
+     "n": 77,
+     "floor_share": 0.03114,
+     "price_share_per_point": 0.0008098,
+     "dollars_per_point": 19760,
      "interval": [
-      10168,
-      26529
+      9847,
+      27604
      ],
-     "dollars_per_point_2026_27_cap": 133005,
-     "r2": 0.389,
-     "rmse_share": 0.0813,
-     "rmse_dollars": 1983988,
+     "dollars_per_point_2026_27_cap": 133593,
+     "r2": 0.386,
+     "rmse_share": 0.0801,
+     "rmse_dollars": 1954989,
      "cap": 24400000
     },
     "1997-98": {
-     "n": 96,
-     "floor_share": 0.05735,
-     "price_share_per_point": 0.0004101,
-     "dollars_per_point": 11032,
+     "n": 98,
+     "floor_share": 0.05701,
+     "price_share_per_point": 0.0004207,
+     "dollars_per_point": 11316,
      "interval": [
-      4356,
-      17397
+      4724,
+      17664
      ],
-     "dollars_per_point_2026_27_cap": 67650,
-     "r2": 0.235,
-     "rmse_share": 0.0729,
-     "rmse_dollars": 1961007,
+     "dollars_per_point_2026_27_cap": 69394,
+     "r2": 0.245,
+     "rmse_share": 0.0726,
+     "rmse_dollars": 1952434,
      "cap": 26900000
     },
     "1998-99": {
-     "n": 192,
-     "floor_share": 0.04277,
-     "price_share_per_point": 0.0005725,
-     "dollars_per_point": 17176,
+     "n": 197,
+     "floor_share": 0.04288,
+     "price_share_per_point": 0.000575,
+     "dollars_per_point": 17251,
      "interval": [
-      10971,
-      23198
+      10992,
+      23505
      ],
-     "dollars_per_point_2026_27_cap": 94447,
-     "r2": 0.355,
-     "rmse_share": 0.0735,
-     "rmse_dollars": 2205825,
+     "dollars_per_point_2026_27_cap": 94859,
+     "r2": 0.353,
+     "rmse_share": 0.0734,
+     "rmse_dollars": 2202236,
      "cap": 30000000
     },
     "1999-00": {
-     "n": 246,
-     "floor_share": 0.05656,
-     "price_share_per_point": 0.0005319,
-     "dollars_per_point": 18084,
+     "n": 249,
+     "floor_share": 0.05766,
+     "price_share_per_point": 0.0005305,
+     "dollars_per_point": 18036,
      "interval": [
-      11087,
-      22674
+      11672,
+      23038
      ],
-     "dollars_per_point_2026_27_cap": 87738,
+     "dollars_per_point_2026_27_cap": 87507,
      "r2": 0.284,
-     "rmse_share": 0.0809,
-     "rmse_dollars": 2750744,
+     "rmse_share": 0.0808,
+     "rmse_dollars": 2747637,
      "cap": 34000000
     },
     "2000-01": {
-     "n": 274,
-     "floor_share": 0.06012,
-     "price_share_per_point": 0.0004654,
-     "dollars_per_point": 16523,
+     "n": 280,
+     "floor_share": 0.06342,
+     "price_share_per_point": 0.0004457,
+     "dollars_per_point": 15823,
      "interval": [
-      9654,
-      23299
+      9702,
+      22503
      ],
-     "dollars_per_point_2026_27_cap": 76781,
-     "r2": 0.195,
-     "rmse_share": 0.0822,
-     "rmse_dollars": 2919157,
+     "dollars_per_point_2026_27_cap": 73527,
+     "r2": 0.171,
+     "rmse_share": 0.0851,
+     "rmse_dollars": 3021276,
      "cap": 35500000
     },
     "2001-02": {
-     "n": 304,
-     "floor_share": 0.06038,
-     "price_share_per_point": 0.0004149,
-     "dollars_per_point": 17633,
+     "n": 312,
+     "floor_share": 0.06116,
+     "price_share_per_point": 0.0004108,
+     "dollars_per_point": 17457,
      "interval": [
-      11588,
-      24734
+      12203,
+      24401
      ],
-     "dollars_per_point_2026_27_cap": 68440,
-     "r2": 0.197,
-     "rmse_share": 0.08,
-     "rmse_dollars": 3400447,
+     "dollars_per_point_2026_27_cap": 67760,
+     "r2": 0.19,
+     "rmse_share": 0.0802,
+     "rmse_dollars": 3406685,
      "cap": 42500000
     },
     "2002-03": {
-     "n": 255,
-     "floor_share": 0.06715,
-     "price_share_per_point": 0.0005066,
-     "dollars_per_point": 20400,
+     "n": 264,
+     "floor_share": 0.06734,
+     "price_share_per_point": 0.0005064,
+     "dollars_per_point": 20395,
      "interval": [
-      13576,
-      27396
+      14369,
+      27957
      ],
-     "dollars_per_point_2026_27_cap": 83562,
-     "r2": 0.246,
-     "rmse_share": 0.0942,
-     "rmse_dollars": 3794512,
+     "dollars_per_point_2026_27_cap": 83542,
+     "r2": 0.241,
+     "rmse_share": 0.0941,
+     "rmse_dollars": 3789270,
      "cap": 40271000
     },
     "2003-04": {
-     "n": 220,
-     "floor_share": 0.05882,
-     "price_share_per_point": 0.0004243,
-     "dollars_per_point": 18603,
+     "n": 228,
+     "floor_share": 0.05774,
+     "price_share_per_point": 0.0004205,
+     "dollars_per_point": 18434,
      "interval": [
-      6631,
-      29381
+      6929,
+      29736
      ],
-     "dollars_per_point_2026_27_cap": 70000,
-     "r2": 0.153,
-     "rmse_share": 0.0877,
-     "rmse_dollars": 3845751,
+     "dollars_per_point_2026_27_cap": 69365,
+     "r2": 0.151,
+     "rmse_share": 0.0868,
+     "rmse_dollars": 3804406,
      "cap": 43840000
     },
     "2004-05": {
-     "n": 201,
-     "floor_share": 0.05201,
-     "price_share_per_point": 0.0003079,
-     "dollars_per_point": 13509,
+     "n": 208,
+     "floor_share": 0.05177,
+     "price_share_per_point": 0.0003086,
+     "dollars_per_point": 13538,
      "interval": [
-      4438,
-      22889
+      3342,
+      23010
      ],
-     "dollars_per_point_2026_27_cap": 50795,
-     "r2": 0.078,
-     "rmse_share": 0.0829,
-     "rmse_dollars": 3635317,
+     "dollars_per_point_2026_27_cap": 50907,
+     "r2": 0.079,
+     "rmse_share": 0.0818,
+     "rmse_dollars": 3588634,
      "cap": 43870000
     },
     "2005-06": {
-     "n": 333,
-     "floor_share": 0.06099,
-     "price_share_per_point": 0.0003573,
-     "dollars_per_point": 17687,
+     "n": 340,
+     "floor_share": 0.06033,
+     "price_share_per_point": 0.000356,
+     "dollars_per_point": 17622,
      "interval": [
-      13207,
-      22637
+      13372,
+      21932
      ],
-     "dollars_per_point_2026_27_cap": 58941,
+     "dollars_per_point_2026_27_cap": 58725,
      "r2": 0.24,
-     "rmse_share": 0.0724,
-     "rmse_dollars": 3582664,
+     "rmse_share": 0.072,
+     "rmse_dollars": 3562305,
      "cap": 49500000
     },
     "2006-07": {
-     "n": 388,
-     "floor_share": 0.05982,
-     "price_share_per_point": 0.000409,
-     "dollars_per_point": 21734,
+     "n": 397,
+     "floor_share": 0.05914,
+     "price_share_per_point": 0.0004118,
+     "dollars_per_point": 21882,
      "interval": [
-      16498,
-      26434
+      16804,
+      27194
      ],
-     "dollars_per_point_2026_27_cap": 67475,
-     "r2": 0.223,
-     "rmse_share": 0.0703,
-     "rmse_dollars": 3737857,
+     "dollars_per_point_2026_27_cap": 67934,
+     "r2": 0.225,
+     "rmse_share": 0.0699,
+     "rmse_dollars": 3713893,
      "cap": 53135000
     },
     "2007-08": {
-     "n": 338,
-     "floor_share": 0.05978,
-     "price_share_per_point": 0.0003939,
-     "dollars_per_point": 21914,
+     "n": 343,
+     "floor_share": 0.05915,
+     "price_share_per_point": 0.0003936,
+     "dollars_per_point": 21898,
      "interval": [
-      14731,
-      28350
+      14859,
+      28409
      ],
-     "dollars_per_point_2026_27_cap": 64981,
-     "r2": 0.238,
-     "rmse_share": 0.0685,
-     "rmse_dollars": 3809012,
+     "dollars_per_point_2026_27_cap": 64935,
+     "r2": 0.239,
+     "rmse_share": 0.0683,
+     "rmse_dollars": 3797471,
      "cap": 55630000
     },
     "2008-09": {
-     "n": 367,
-     "floor_share": 0.06829,
-     "price_share_per_point": 0.0003638,
-     "dollars_per_point": 21350,
+     "n": 376,
+     "floor_share": 0.06803,
+     "price_share_per_point": 0.0003611,
+     "dollars_per_point": 21188,
      "interval": [
-      15328,
-      31215
+      14864,
+      29839
      ],
-     "dollars_per_point_2026_27_cap": 60019,
-     "r2": 0.21,
-     "rmse_share": 0.0745,
-     "rmse_dollars": 4369191,
+     "dollars_per_point_2026_27_cap": 59562,
+     "r2": 0.208,
+     "rmse_share": 0.074,
+     "rmse_dollars": 4342169,
      "cap": 58680000
     },
     "2009-10": {
-     "n": 286,
-     "floor_share": 0.06238,
-     "price_share_per_point": 0.0004107,
-     "dollars_per_point": 23697,
+     "n": 298,
+     "floor_share": 0.06173,
+     "price_share_per_point": 0.0004129,
+     "dollars_per_point": 23824,
      "interval": [
-      17527,
-      32057
+      18522,
+      31168
      ],
-     "dollars_per_point_2026_27_cap": 67749,
-     "r2": 0.261,
-     "rmse_share": 0.0715,
-     "rmse_dollars": 4127481,
+     "dollars_per_point_2026_27_cap": 68111,
+     "r2": 0.262,
+     "rmse_share": 0.0707,
+     "rmse_dollars": 4081930,
      "cap": 57700000
     },
     "2010-11": {
-     "n": 329,
-     "floor_share": 0.05955,
-     "price_share_per_point": 0.0004442,
-     "dollars_per_point": 25785,
+     "n": 341,
+     "floor_share": 0.05838,
+     "price_share_per_point": 0.0004488,
+     "dollars_per_point": 26050,
      "interval": [
-      21433,
-      30338
+      21762,
+      31013
      ],
-     "dollars_per_point_2026_27_cap": 73280,
-     "r2": 0.252,
-     "rmse_share": 0.07,
-     "rmse_dollars": 4064083,
+     "dollars_per_point_2026_27_cap": 74034,
+     "r2": 0.255,
+     "rmse_share": 0.0693,
+     "rmse_dollars": 4022979,
      "cap": 58044000
     },
     "2011-12": {
-     "n": 321,
-     "floor_share": 0.05698,
-     "price_share_per_point": 0.0004216,
-     "dollars_per_point": 24469,
+     "n": 334,
+     "floor_share": 0.0555,
+     "price_share_per_point": 0.0004259,
+     "dollars_per_point": 24723,
      "interval": [
-      17921,
-      31624
+      17233,
+      30707
      ],
-     "dollars_per_point_2026_27_cap": 69542,
-     "r2": 0.187,
-     "rmse_share": 0.0727,
-     "rmse_dollars": 4221489,
+     "dollars_per_point_2026_27_cap": 70262,
+     "r2": 0.191,
+     "rmse_share": 0.0717,
+     "rmse_dollars": 4160944,
      "cap": 58044000
     },
     "2012-13": {
-     "n": 276,
-     "floor_share": 0.0612,
-     "price_share_per_point": 0.0003369,
-     "dollars_per_point": 19556,
+     "n": 283,
+     "floor_share": 0.06056,
+     "price_share_per_point": 0.0003365,
+     "dollars_per_point": 19530,
      "interval": [
-      13141,
-      27182
+      12640,
+      25506
      ],
-     "dollars_per_point_2026_27_cap": 55578,
-     "r2": 0.141,
-     "rmse_share": 0.0677,
-     "rmse_dollars": 3932089,
+     "dollars_per_point_2026_27_cap": 55504,
+     "r2": 0.139,
+     "rmse_share": 0.0674,
+     "rmse_dollars": 3909604,
      "cap": 58044000
     },
     "2013-14": {
-     "n": 315,
-     "floor_share": 0.06724,
-     "price_share_per_point": 0.0003312,
-     "dollars_per_point": 19437,
+     "n": 326,
+     "floor_share": 0.06687,
+     "price_share_per_point": 0.0003299,
+     "dollars_per_point": 19358,
      "interval": [
-      14036,
-      24849
+      14288,
+      24257
      ],
-     "dollars_per_point_2026_27_cap": 54642,
+     "dollars_per_point_2026_27_cap": 54419,
      "r2": 0.157,
-     "rmse_share": 0.0819,
-     "rmse_dollars": 4808311,
+     "rmse_share": 0.081,
+     "rmse_dollars": 4755928,
      "cap": 58679000
     },
     "2014-15": {
-     "n": 318,
-     "floor_share": 0.05958,
-     "price_share_per_point": 0.0003253,
-     "dollars_per_point": 20512,
+     "n": 329,
+     "floor_share": 0.05922,
+     "price_share_per_point": 0.0003265,
+     "dollars_per_point": 20594,
      "interval": [
-      15764,
-      26693
+      15193,
+      25980
      ],
-     "dollars_per_point_2026_27_cap": 53654,
-     "r2": 0.175,
-     "rmse_share": 0.0737,
-     "rmse_dollars": 4646239,
+     "dollars_per_point_2026_27_cap": 53867,
+     "r2": 0.176,
+     "rmse_share": 0.0728,
+     "rmse_dollars": 4592529,
      "cap": 63065000
     },
     "2015-16": {
-     "n": 355,
-     "floor_share": 0.05539,
-     "price_share_per_point": 0.0003752,
-     "dollars_per_point": 26266,
+     "n": 369,
+     "floor_share": 0.05505,
+     "price_share_per_point": 0.0003796,
+     "dollars_per_point": 26574,
      "interval": [
-      19904,
-      33947
+      20028,
+      35954
      ],
-     "dollars_per_point_2026_27_cap": 61897,
-     "r2": 0.242,
-     "rmse_share": 0.067,
-     "rmse_dollars": 4689913,
+     "dollars_per_point_2026_27_cap": 62625,
+     "r2": 0.246,
+     "rmse_share": 0.0663,
+     "rmse_dollars": 4643020,
      "cap": 70000000
     },
     "2016-17": {
-     "n": 352,
-     "floor_share": 0.05241,
-     "price_share_per_point": 0.0003389,
-     "dollars_per_point": 31905,
+     "n": 362,
+     "floor_share": 0.05269,
+     "price_share_per_point": 0.0003371,
+     "dollars_per_point": 31731,
      "interval": [
-      24686,
-      39468
+      23617,
+      40439
      ],
-     "dollars_per_point_2026_27_cap": 55905,
-     "r2": 0.206,
-     "rmse_share": 0.0649,
-     "rmse_dollars": 6112941,
+     "dollars_per_point_2026_27_cap": 55601,
+     "r2": 0.209,
+     "rmse_share": 0.0644,
+     "rmse_dollars": 6063509,
      "cap": 94143000
     },
     "2017-18": {
-     "n": 292,
-     "floor_share": 0.05019,
-     "price_share_per_point": 0.0003629,
-     "dollars_per_point": 35958,
+     "n": 296,
+     "floor_share": 0.05004,
+     "price_share_per_point": 0.0003666,
+     "dollars_per_point": 36325,
      "interval": [
-      22816,
-      46708
+      25391,
+      46465
      ],
-     "dollars_per_point_2026_27_cap": 59860,
-     "r2": 0.177,
-     "rmse_share": 0.068,
-     "rmse_dollars": 6741831,
+     "dollars_per_point_2026_27_cap": 60471,
+     "r2": 0.184,
+     "rmse_share": 0.0677,
+     "rmse_dollars": 6704689,
      "cap": 99093000
     },
     "2018-19": {
-     "n": 353,
-     "floor_share": 0.05172,
-     "price_share_per_point": 0.0004866,
-     "dollars_per_point": 49568,
+     "n": 361,
+     "floor_share": 0.05232,
+     "price_share_per_point": 0.000482,
+     "dollars_per_point": 49102,
      "interval": [
-      40784,
-      58812
+      40730,
+      58388
      ],
-     "dollars_per_point_2026_27_cap": 80267,
+     "dollars_per_point_2026_27_cap": 79513,
      "r2": 0.327,
-     "rmse_share": 0.0674,
-     "rmse_dollars": 6871013,
+     "rmse_share": 0.0671,
+     "rmse_dollars": 6839109,
      "cap": 101869000
     },
     "2019-20": {
-     "n": 342,
-     "floor_share": 0.05224,
-     "price_share_per_point": 0.0004233,
-     "dollars_per_point": 46204,
+     "n": 350,
+     "floor_share": 0.05162,
+     "price_share_per_point": 0.0004364,
+     "dollars_per_point": 47634,
      "interval": [
-      36545,
-      56448
+      37223,
+      56788
      ],
-     "dollars_per_point_2026_27_cap": 69835,
-     "r2": 0.217,
-     "rmse_share": 0.0723,
-     "rmse_dollars": 7891991,
+     "dollars_per_point_2026_27_cap": 71997,
+     "r2": 0.232,
+     "rmse_share": 0.0719,
+     "rmse_dollars": 7846122,
      "cap": 109140000
     },
     "2020-21": {
-     "n": 364,
-     "floor_share": 0.05044,
-     "price_share_per_point": 0.0005383,
-     "dollars_per_point": 58752,
+     "n": 369,
+     "floor_share": 0.04992,
+     "price_share_per_point": 0.0005425,
+     "dollars_per_point": 59209,
      "interval": [
-      47487,
-      70852
+      48141,
+      70364
      ],
-     "dollars_per_point_2026_27_cap": 88802,
-     "r2": 0.303,
-     "rmse_share": 0.0717,
-     "rmse_dollars": 7826545,
+     "dollars_per_point_2026_27_cap": 89492,
+     "r2": 0.314,
+     "rmse_share": 0.0715,
+     "rmse_dollars": 7804161,
      "cap": 109140000
     },
     "2021-22": {
-     "n": 355,
-     "floor_share": 0.05216,
-     "price_share_per_point": 0.0004545,
-     "dollars_per_point": 51088,
+     "n": 362,
+     "floor_share": 0.0522,
+     "price_share_per_point": 0.0004601,
+     "dollars_per_point": 51727,
      "interval": [
-      35561,
-      65999
+      37172,
+      66090
      ],
-     "dollars_per_point_2026_27_cap": 74968,
-     "r2": 0.189,
-     "rmse_share": 0.0762,
-     "rmse_dollars": 8562136,
+     "dollars_per_point_2026_27_cap": 75906,
+     "r2": 0.194,
+     "rmse_share": 0.0763,
+     "rmse_dollars": 8578502,
      "cap": 112414000
     },
     "2022-23": {
-     "n": 390,
+     "n": 398,
      "floor_share": 0.0487,
-     "price_share_per_point": 0.0006029,
-     "dollars_per_point": 74551,
+     "price_share_per_point": 0.000604,
+     "dollars_per_point": 74685,
      "interval": [
-      59589,
-      91073
+      61437,
+      88957
      ],
-     "dollars_per_point_2026_27_cap": 99454,
-     "r2": 0.317,
-     "rmse_share": 0.0707,
-     "rmse_dollars": 8742485,
+     "dollars_per_point_2026_27_cap": 99632,
+     "r2": 0.328,
+     "rmse_share": 0.0703,
+     "rmse_dollars": 8692738,
      "cap": 123655000
     },
     "2023-24": {
-     "n": 396,
-     "floor_share": 0.05389,
-     "price_share_per_point": 0.0005195,
-     "dollars_per_point": 70669,
+     "n": 404,
+     "floor_share": 0.05331,
+     "price_share_per_point": 0.0005315,
+     "dollars_per_point": 72296,
      "interval": [
-      56819,
-      84162
+      60287,
+      85981
      ],
-     "dollars_per_point_2026_27_cap": 85705,
-     "r2": 0.301,
-     "rmse_share": 0.0706,
-     "rmse_dollars": 9606253,
+     "dollars_per_point_2026_27_cap": 87678,
+     "r2": 0.312,
+     "rmse_share": 0.0704,
+     "rmse_dollars": 9578223,
      "cap": 136021000
     },
     "2024-25": {
-     "n": 409,
-     "floor_share": 0.05612,
-     "price_share_per_point": 0.0005405,
-     "dollars_per_point": 75982,
+     "n": 417,
+     "floor_share": 0.05544,
+     "price_share_per_point": 0.0005524,
+     "dollars_per_point": 77665,
      "interval": [
-      62051,
-      93420
+      63004,
+      94678
      ],
-     "dollars_per_point_2026_27_cap": 89155,
-     "r2": 0.272,
-     "rmse_share": 0.0767,
-     "rmse_dollars": 10776456,
+     "dollars_per_point_2026_27_cap": 91130,
+     "r2": 0.281,
+     "rmse_share": 0.0765,
+     "rmse_dollars": 10757664,
      "cap": 140588000
     },
     "2025-26": {
-     "n": 402,
-     "floor_share": 0.0549,
-     "price_share_per_point": 0.000462,
-     "dollars_per_point": 71453,
+     "n": 411,
+     "floor_share": 0.05416,
+     "price_share_per_point": 0.0004738,
+     "dollars_per_point": 73277,
      "interval": [
-      55409,
-      86007
+      55821,
+      88393
      ],
-     "dollars_per_point_2026_27_cap": 76218,
-     "r2": 0.197,
-     "rmse_share": 0.0774,
-     "rmse_dollars": 11972863,
+     "dollars_per_point_2026_27_cap": 78164,
+     "r2": 0.203,
+     "rmse_share": 0.0775,
+     "rmse_dollars": 11980069,
      "cap": 154647000
     }
    },
    "by_era": {
     "1984-99": {
      "seasons_fit": 4,
-     "player_seasons": 397,
-     "dollars_per_point_median": 14104,
-     "dollars_per_point_2026_27_cap_median": 86156,
+     "player_seasons": 412,
+     "dollars_per_point_median": 14283,
+     "dollars_per_point_2026_27_cap_median": 86883,
      "price_share_range": [
-      0.0004101,
-      0.0008063
+      0.0004207,
+      0.0008098
      ],
-     "error_share_of_cap": 0.0725,
-     "error_dollars_median_abs": 795834,
-     "r2_median": 0.298
+     "error_share_of_cap": 0.072,
+     "error_dollars_median_abs": 799187,
+     "r2_median": 0.3
     },
     "1999-2005": {
      "seasons_fit": 6,
-     "player_seasons": 1500,
-     "dollars_per_point_median": 17858,
-     "dollars_per_point_2026_27_cap_median": 73390,
+     "player_seasons": 1541,
+     "dollars_per_point_median": 17746,
+     "dollars_per_point_2026_27_cap_median": 71446,
      "price_share_range": [
-      0.0003079,
-      0.0005319
+      0.0003086,
+      0.0005305
      ],
-     "error_share_of_cap": 0.0846,
-     "error_dollars_median_abs": 1732122,
-     "r2_median": 0.196
+     "error_share_of_cap": 0.0849,
+     "error_dollars_median_abs": 1770172,
+     "r2_median": 0.18
     },
     "2005-11": {
      "seasons_fit": 6,
-     "player_seasons": 2041,
-     "dollars_per_point_median": 21824,
-     "dollars_per_point_2026_27_cap_median": 66228,
+     "player_seasons": 2095,
+     "dollars_per_point_median": 21890,
+     "dollars_per_point_2026_27_cap_median": 66434,
      "price_share_range": [
-      0.0003573,
-      0.0004442
+      0.000356,
+      0.0004488
      ],
-     "error_share_of_cap": 0.0712,
-     "error_dollars_median_abs": 2452344,
+     "error_share_of_cap": 0.0708,
+     "error_dollars_median_abs": 2440842,
      "r2_median": 0.239
     },
     "2011-17": {
      "seasons_fit": 6,
-     "player_seasons": 1937,
-     "dollars_per_point_median": 22490,
-     "dollars_per_point_2026_27_cap_median": 55741,
+     "player_seasons": 2003,
+     "dollars_per_point_median": 22658,
+     "dollars_per_point_2026_27_cap_median": 55552,
      "price_share_range": [
-      0.0003253,
-      0.0004216
+      0.0003265,
+      0.0004259
      ],
-     "error_share_of_cap": 0.0714,
-     "error_dollars_median_abs": 2853325,
-     "r2_median": 0.181
+     "error_share_of_cap": 0.0707,
+     "error_dollars_median_abs": 2816928,
+     "r2_median": 0.183
     },
     "2017-23": {
      "seasons_fit": 6,
-     "player_seasons": 2096,
-     "dollars_per_point_median": 50328,
-     "dollars_per_point_2026_27_cap_median": 77617,
+     "player_seasons": 2136,
+     "dollars_per_point_median": 50414,
+     "dollars_per_point_2026_27_cap_median": 77709,
      "price_share_range": [
-      0.0003629,
-      0.0006029
+      0.0003666,
+      0.000604
      ],
-     "error_share_of_cap": 0.0712,
-     "error_dollars_median_abs": 4394904,
-     "r2_median": 0.26
+     "error_share_of_cap": 0.071,
+     "error_dollars_median_abs": 4379557,
+     "r2_median": 0.273
     },
     "2023-26": {
      "seasons_fit": 3,
-     "player_seasons": 1207,
-     "dollars_per_point_median": 71453,
-     "dollars_per_point_2026_27_cap_median": 85705,
+     "player_seasons": 1232,
+     "dollars_per_point_median": 73277,
+     "dollars_per_point_2026_27_cap_median": 87678,
      "price_share_range": [
-      0.000462,
-      0.0005405
+      0.0004738,
+      0.0005524
      ],
-     "error_share_of_cap": 0.075,
-     "error_dollars_median_abs": 6314969,
-     "r2_median": 0.272
+     "error_share_of_cap": 0.0749,
+     "error_dollars_median_abs": 6219152,
+     "r2_median": 0.281
     }
    }
   },
@@ -1405,81 +1405,81 @@
    "by_era": {
     "1984-99": {
      "seasons_fit": 14,
-     "player_seasons": 3486,
-     "dollars_per_point_median": 2984,
-     "dollars_per_point_2026_27_cap_median": 45567,
+     "player_seasons": 3737,
+     "dollars_per_point_median": 3086,
+     "dollars_per_point_2026_27_cap_median": 47530,
      "price_share_range": [
-      0.0001823,
-      0.0005474
+      0.0002102,
+      0.0005405
      ],
-     "error_share_of_cap": 0.0711,
-     "error_dollars_median_abs": 447078,
-     "r2_median": 0.191
+     "error_share_of_cap": 0.0731,
+     "error_dollars_median_abs": 448918,
+     "r2_median": 0.183
     },
     "1999-2005": {
      "seasons_fit": 6,
-     "player_seasons": 1505,
-     "dollars_per_point_median": 18835,
-     "dollars_per_point_2026_27_cap_median": 78518,
+     "player_seasons": 1552,
+     "dollars_per_point_median": 18610,
+     "dollars_per_point_2026_27_cap_median": 78273,
      "price_share_range": [
-      0.0004179,
-      0.0006838
+      0.0004216,
+      0.0006531
      ],
-     "error_share_of_cap": 0.0915,
-     "error_dollars_median_abs": 2314144,
-     "r2_median": 0.208
+     "error_share_of_cap": 0.0921,
+     "error_dollars_median_abs": 2345512,
+     "r2_median": 0.206
     },
     "2005-11": {
      "seasons_fit": 6,
-     "player_seasons": 1698,
-     "dollars_per_point_median": 26828,
-     "dollars_per_point_2026_27_cap_median": 79340,
+     "player_seasons": 1732,
+     "dollars_per_point_median": 26767,
+     "dollars_per_point_2026_27_cap_median": 79195,
      "price_share_range": [
-      0.0004027,
-      0.0005542
+      0.0003985,
+      0.0005546
      ],
-     "error_share_of_cap": 0.076,
-     "error_dollars_median_abs": 2984611,
-     "r2_median": 0.277
+     "error_share_of_cap": 0.0757,
+     "error_dollars_median_abs": 2971054,
+     "r2_median": 0.275
     },
     "2011-17": {
      "seasons_fit": 6,
-     "player_seasons": 1840,
-     "dollars_per_point_median": 25886,
-     "dollars_per_point_2026_27_cap_median": 62779,
+     "player_seasons": 1919,
+     "dollars_per_point_median": 26012,
+     "dollars_per_point_2026_27_cap_median": 62981,
      "price_share_range": [
-      0.0003506,
-      0.000558
+      0.0003417,
+      0.0005613
      ],
-     "error_share_of_cap": 0.0754,
-     "error_dollars_median_abs": 3454742,
-     "r2_median": 0.237
+     "error_share_of_cap": 0.0747,
+     "error_dollars_median_abs": 3384777,
+     "r2_median": 0.238
     },
     "2017-23": {
      "seasons_fit": 6,
-     "player_seasons": 1771,
-     "dollars_per_point_median": 67886,
-     "dollars_per_point_2026_27_cap_median": 101446,
+     "player_seasons": 1817,
+     "dollars_per_point_median": 68498,
+     "dollars_per_point_2026_27_cap_median": 103147,
      "price_share_range": [
-      0.0004887,
-      0.0007052
+      0.0004851,
+      0.000699
      ],
-     "error_share_of_cap": 0.0753,
-     "error_dollars_median_abs": 5592501,
-     "r2_median": 0.334
+     "error_share_of_cap": 0.0749,
+     "error_dollars_median_abs": 5527774,
+     "r2_median": 0.339
     },
     "2023-26": {
      "seasons_fit": 3,
-     "player_seasons": 840,
-     "dollars_per_point_median": 81650,
-     "dollars_per_point_2026_27_cap_median": 95775,
+     "player_seasons": 868,
+     "dollars_per_point_median": 83698,
+     "dollars_per_point_2026_27_cap_median": 98208,
      "price_share_range": [
-      0.0005452,
-      0.0006003
+      0.000577,
+      0.0006144
      ],
-     "error_share_of_cap": 0.0836,
-     "error_dollars_median_abs": 8837703,
-     "r2_median": 0.287
+     "error_share_of_cap": 0.0834,
+     "error_dollars_median_abs": 8766314,
+     "r2_median": 0.297
     }
    }
   }
@@ -1487,277 +1487,277 @@
  "max_excluded": {
   "by_season": {
    "2005-06": {
-    "n": 56,
-    "floor_share": 0.04899,
-    "price_share_per_point": 0.0006333,
-    "dollars_per_point": 31346,
+    "n": 66,
+    "floor_share": 0.05311,
+    "price_share_per_point": 0.0005537,
+    "dollars_per_point": 27406,
     "interval": [
-     22583,
-     39059
+     18396,
+     35676
     ],
-    "dollars_per_point_2026_27_cap": 104462,
-    "r2": 0.499,
-    "rmse_share": 0.0378
+    "dollars_per_point_2026_27_cap": 91333,
+    "r2": 0.419,
+    "rmse_share": 0.0381
    },
    "2006-07": {
-    "n": 66,
-    "floor_share": 0.05135,
-    "price_share_per_point": 0.000478,
-    "dollars_per_point": 25397,
+    "n": 80,
+    "floor_share": 0.05778,
+    "price_share_per_point": 0.0004465,
+    "dollars_per_point": 23726,
     "interval": [
-     10088,
-     51264
+     10044,
+     43958
     ],
-    "dollars_per_point_2026_27_cap": 78846,
-    "r2": 0.342,
-    "rmse_share": 0.0438
+    "dollars_per_point_2026_27_cap": 73658,
+    "r2": 0.271,
+    "rmse_share": 0.046
    },
    "2007-08": {
-    "n": 50,
-    "floor_share": 0.05496,
-    "price_share_per_point": 0.0004987,
-    "dollars_per_point": 27745,
+    "n": 68,
+    "floor_share": 0.05653,
+    "price_share_per_point": 0.0005863,
+    "dollars_per_point": 32618,
     "interval": [
-     8548,
-     52590
+     12486,
+     54405
     ],
-    "dollars_per_point_2026_27_cap": 82273,
-    "r2": 0.262,
-    "rmse_share": 0.0428
+    "dollars_per_point_2026_27_cap": 96722,
+    "r2": 0.28,
+    "rmse_share": 0.0474
    },
    "2008-09": {
-    "n": 56,
-    "floor_share": 0.03387,
-    "price_share_per_point": 0.000876,
-    "dollars_per_point": 51407,
+    "n": 71,
+    "floor_share": 0.04703,
+    "price_share_per_point": 0.0006703,
+    "dollars_per_point": 39334,
     "interval": [
-     39435,
-     78074
+     24384,
+     61384
     ],
-    "dollars_per_point_2026_27_cap": 144514,
-    "r2": 0.559,
-    "rmse_share": 0.0358
+    "dollars_per_point_2026_27_cap": 110575,
+    "r2": 0.41,
+    "rmse_share": 0.0402
    },
    "2009-10": {
-    "n": 45,
-    "floor_share": 0.03487,
-    "price_share_per_point": 0.0007709,
-    "dollars_per_point": 44481,
+    "n": 52,
+    "floor_share": 0.04406,
+    "price_share_per_point": 0.0006473,
+    "dollars_per_point": 37347,
     "interval": [
-     34292,
-     65872
+     27860,
+     48605
     ],
-    "dollars_per_point_2026_27_cap": 127169,
-    "r2": 0.556,
-    "rmse_share": 0.0358
+    "dollars_per_point_2026_27_cap": 106774,
+    "r2": 0.495,
+    "rmse_share": 0.0318
    },
    "2010-11": {
-    "n": 58,
-    "floor_share": 0.04235,
-    "price_share_per_point": 0.0005888,
-    "dollars_per_point": 34178,
+    "n": 69,
+    "floor_share": 0.04493,
+    "price_share_per_point": 0.0005344,
+    "dollars_per_point": 31017,
     "interval": [
-     27634,
-     58126
+     25275,
+     45205
     ],
-    "dollars_per_point_2026_27_cap": 97135,
-    "r2": 0.474,
-    "rmse_share": 0.0412
+    "dollars_per_point_2026_27_cap": 88150,
+    "r2": 0.477,
+    "rmse_share": 0.0354
    },
    "2011-12": {
-    "n": 72,
-    "floor_share": 0.0404,
-    "price_share_per_point": 0.000475,
-    "dollars_per_point": 27572,
+    "n": 81,
+    "floor_share": 0.04305,
+    "price_share_per_point": 0.000471,
+    "dollars_per_point": 27340,
     "interval": [
-     6232,
-     37587
+     7825,
+     37065
     ],
-    "dollars_per_point_2026_27_cap": 78359,
-    "r2": 0.3,
-    "rmse_share": 0.0411
+    "dollars_per_point_2026_27_cap": 77700,
+    "r2": 0.279,
+    "rmse_share": 0.042
    },
    "2012-13": {
-    "n": 56,
-    "floor_share": 0.05013,
-    "price_share_per_point": 0.0004638,
-    "dollars_per_point": 26922,
+    "n": 67,
+    "floor_share": 0.0537,
+    "price_share_per_point": 0.0004563,
+    "dollars_per_point": 26487,
     "interval": [
-     7766,
-     49420
+     10092,
+     45761
     ],
-    "dollars_per_point_2026_27_cap": 76512,
-    "r2": 0.178,
-    "rmse_share": 0.0437
+    "dollars_per_point_2026_27_cap": 75277,
+    "r2": 0.149,
+    "rmse_share": 0.0447
    },
    "2013-14": {
-    "n": 68,
-    "floor_share": 0.03667,
-    "price_share_per_point": 0.0008401,
-    "dollars_per_point": 49299,
+    "n": 81,
+    "floor_share": 0.03899,
+    "price_share_per_point": 0.0008046,
+    "dollars_per_point": 47215,
     "interval": [
-     28199,
-     59507
+     30837,
+     58089
     ],
-    "dollars_per_point_2026_27_cap": 138592,
-    "r2": 0.564,
-    "rmse_share": 0.0454
+    "dollars_per_point_2026_27_cap": 132733,
+    "r2": 0.521,
+    "rmse_share": 0.0444
    },
    "2014-15": {
-    "n": 82,
-    "floor_share": 0.04795,
-    "price_share_per_point": 0.0007746,
-    "dollars_per_point": 48849,
+    "n": 89,
+    "floor_share": 0.04384,
+    "price_share_per_point": 0.0008633,
+    "dollars_per_point": 54442,
     "interval": [
-     38471,
-     78511
+     41913,
+     74908
     ],
-    "dollars_per_point_2026_27_cap": 127776,
-    "r2": 0.611,
-    "rmse_share": 0.0536
+    "dollars_per_point_2026_27_cap": 142406,
+    "r2": 0.593,
+    "rmse_share": 0.0462
    },
    "2015-16": {
-    "n": 119,
-    "floor_share": 0.06174,
-    "price_share_per_point": 0.0008322,
-    "dollars_per_point": 58256,
+    "n": 120,
+    "floor_share": 0.05486,
+    "price_share_per_point": 0.0008052,
+    "dollars_per_point": 56363,
     "interval": [
-     49898,
-     71768
+     41497,
+     70132
     ],
-    "dollars_per_point_2026_27_cap": 137286,
-    "r2": 0.503,
-    "rmse_share": 0.0618
+    "dollars_per_point_2026_27_cap": 132823,
+    "r2": 0.438,
+    "rmse_share": 0.0511
    },
    "2016-17": {
-    "n": 147,
-    "floor_share": 0.0725,
-    "price_share_per_point": 0.0006115,
-    "dollars_per_point": 57570,
+    "n": 137,
+    "floor_share": 0.06441,
+    "price_share_per_point": 0.0005382,
+    "dollars_per_point": 50672,
     "interval": [
-     48927,
-     70203
+     28525,
+     72794
     ],
-    "dollars_per_point_2026_27_cap": 100877,
-    "r2": 0.364,
-    "rmse_share": 0.0667
+    "dollars_per_point_2026_27_cap": 88790,
+    "r2": 0.188,
+    "rmse_share": 0.057
    },
    "2017-18": {
-    "n": 86,
-    "floor_share": 0.07576,
-    "price_share_per_point": 0.0006245,
-    "dollars_per_point": 61887,
+    "n": 88,
+    "floor_share": 0.06194,
+    "price_share_per_point": 0.0007151,
+    "dollars_per_point": 70866,
     "interval": [
-     50031,
-     85174
+     36282,
+     104817
     ],
-    "dollars_per_point_2026_27_cap": 103024,
-    "r2": 0.337,
-    "rmse_share": 0.0646
+    "dollars_per_point_2026_27_cap": 117971,
+    "r2": 0.27,
+    "rmse_share": 0.0536
    },
    "2018-19": {
-    "n": 112,
-    "floor_share": 0.0652,
-    "price_share_per_point": 0.0006549,
-    "dollars_per_point": 66717,
+    "n": 132,
+    "floor_share": 0.06738,
+    "price_share_per_point": 0.0005345,
+    "dollars_per_point": 54446,
     "interval": [
-     47517,
-     90523
+     31635,
+     79543
     ],
-    "dollars_per_point_2026_27_cap": 108038,
-    "r2": 0.365,
-    "rmse_share": 0.0681
+    "dollars_per_point_2026_27_cap": 88167,
+    "r2": 0.251,
+    "rmse_share": 0.0572
    },
    "2019-20": {
-    "n": 107,
-    "floor_share": 0.05718,
-    "price_share_per_point": 0.0006271,
-    "dollars_per_point": 68447,
+    "n": 123,
+    "floor_share": 0.06106,
+    "price_share_per_point": 0.0005778,
+    "dollars_per_point": 63061,
     "interval": [
-     36342,
-     94125
+     31067,
+     89485
     ],
-    "dollars_per_point_2026_27_cap": 103455,
-    "r2": 0.23,
-    "rmse_share": 0.0645
+    "dollars_per_point_2026_27_cap": 95315,
+    "r2": 0.206,
+    "rmse_share": 0.0616
    },
    "2020-21": {
-    "n": 83,
-    "floor_share": 0.06252,
-    "price_share_per_point": 0.0007568,
-    "dollars_per_point": 82592,
+    "n": 105,
+    "floor_share": 0.06111,
+    "price_share_per_point": 0.0007728,
+    "dollars_per_point": 84339,
     "interval": [
-     47668,
-     109774
+     58910,
+     107107
     ],
-    "dollars_per_point_2026_27_cap": 124834,
-    "r2": 0.302,
-    "rmse_share": 0.0619
+    "dollars_per_point_2026_27_cap": 127475,
+    "r2": 0.341,
+    "rmse_share": 0.0556
    },
    "2021-22": {
-    "n": 93,
-    "floor_share": 0.03966,
-    "price_share_per_point": 0.0008974,
-    "dollars_per_point": 100883,
+    "n": 109,
+    "floor_share": 0.04951,
+    "price_share_per_point": 0.0007619,
+    "dollars_per_point": 85648,
     "interval": [
-     53003,
-     137761
+     51414,
+     115152
     ],
-    "dollars_per_point_2026_27_cap": 148039,
-    "r2": 0.307,
-    "rmse_share": 0.0575
+    "dollars_per_point_2026_27_cap": 125683,
+    "r2": 0.212,
+    "rmse_share": 0.058
    },
    "2022-23": {
-    "n": 84,
-    "floor_share": 0.04105,
-    "price_share_per_point": 0.0008938,
-    "dollars_per_point": 110518,
+    "n": 104,
+    "floor_share": 0.04887,
+    "price_share_per_point": 0.0007954,
+    "dollars_per_point": 98359,
     "interval": [
-     80177,
-     138697
+     70365,
+     123756
     ],
-    "dollars_per_point_2026_27_cap": 147436,
-    "r2": 0.432,
-    "rmse_share": 0.0563
+    "dollars_per_point_2026_27_cap": 131216,
+    "r2": 0.361,
+    "rmse_share": 0.0566
    },
    "2023-24": {
-    "n": 77,
-    "floor_share": 0.06124,
-    "price_share_per_point": 0.0004123,
-    "dollars_per_point": 56083,
+    "n": 91,
+    "floor_share": 0.05816,
+    "price_share_per_point": 0.0005774,
+    "dollars_per_point": 78536,
     "interval": [
-     12578,
-     104337
+     26423,
+     122740
     ],
-    "dollars_per_point_2026_27_cap": 68015,
-    "r2": 0.093,
-    "rmse_share": 0.0576
+    "dollars_per_point_2026_27_cap": 95246,
+    "r2": 0.177,
+    "rmse_share": 0.0567
    },
    "2024-25": {
-    "n": 75,
-    "floor_share": 0.03427,
-    "price_share_per_point": 0.0011773,
-    "dollars_per_point": 165517,
+    "n": 85,
+    "floor_share": 0.03814,
+    "price_share_per_point": 0.0011324,
+    "dollars_per_point": 159208,
     "interval": [
-     120751,
-     203919
+     122977,
+     190845
     ],
-    "dollars_per_point_2026_27_cap": 194212,
-    "r2": 0.5,
-    "rmse_share": 0.0528
+    "dollars_per_point_2026_27_cap": 186809,
+    "r2": 0.51,
+    "rmse_share": 0.0512
    },
    "2025-26": {
-    "n": 81,
-    "floor_share": 0.03738,
-    "price_share_per_point": 0.0009296,
-    "dollars_per_point": 143759,
+    "n": 94,
+    "floor_share": 0.04018,
+    "price_share_per_point": 0.0009293,
+    "dollars_per_point": 143713,
     "interval": [
-     76207,
-     210444
+     84605,
+     202348
     ],
-    "dollars_per_point_2026_27_cap": 153347,
-    "r2": 0.279,
-    "rmse_share": 0.0577
+    "dollars_per_point_2026_27_cap": 153298,
+    "r2": 0.288,
+    "rmse_share": 0.0555
    }
   },
   "by_era": {
@@ -1773,14 +1773,14 @@
    },
    "2005-11": {
     "seasons_fit": 6,
-    "player_seasons": 331,
-    "dollars_per_point_2026_27_cap_median": 100798,
-    "interval_pct_median": 41,
-    "error_share_of_cap": 0.0399,
-    "error_dollars_median_abs": 1416069,
-    "r2_median": 0.486,
+    "player_seasons": 406,
+    "dollars_per_point_2026_27_cap_median": 94027,
+    "interval_pct_median": 40,
+    "error_share_of_cap": 0.0407,
+    "error_dollars_median_abs": 1581416,
+    "r2_median": 0.414,
     "pooled": {
-     "player_seasons": 331,
+     "player_seasons": 406,
      "seasons": [
       "2005-06",
       "2006-07",
@@ -1789,27 +1789,27 @@
       "2009-10",
       "2010-11"
      ],
-     "price_share_per_point": 0.000609,
-     "floor_share": 0.04534,
-     "dollars_per_point_2026_27_cap": 100455,
+     "price_share_per_point": 0.0005543,
+     "floor_share": 0.05121,
+     "dollars_per_point_2026_27_cap": 91438,
      "interval_2026_27_cap": [
-      77188,
-      129883
+      74167,
+      114232
      ],
-     "r2": 0.43,
-     "error_share_of_cap": 0.0408
+     "r2": 0.367,
+     "error_share_of_cap": 0.0411
     }
    },
    "2011-17": {
     "seasons_fit": 6,
-    "player_seasons": 544,
-    "dollars_per_point_2026_27_cap_median": 114326,
-    "interval_pct_median": 36,
-    "error_share_of_cap": 0.0561,
-    "error_dollars_median_abs": 2359191,
-    "r2_median": 0.433,
+    "player_seasons": 575,
+    "dollars_per_point_2026_27_cap_median": 110761,
+    "interval_pct_median": 37,
+    "error_share_of_cap": 0.0491,
+    "error_dollars_median_abs": 2116557,
+    "r2_median": 0.359,
     "pooled": {
-     "player_seasons": 544,
+     "player_seasons": 575,
      "seasons": [
       "2011-12",
       "2012-13",
@@ -1818,27 +1818,27 @@
       "2015-16",
       "2016-17"
      ],
-     "price_share_per_point": 0.000723,
-     "floor_share": 0.05426,
-     "dollars_per_point_2026_27_cap": 119260,
+     "price_share_per_point": 0.0006948,
+     "floor_share": 0.05096,
+     "dollars_per_point_2026_27_cap": 114617,
      "interval_2026_27_cap": [
-      107742,
-      133031
+      96422,
+      131589
      ],
-     "r2": 0.453,
-     "error_share_of_cap": 0.0583
+     "r2": 0.365,
+     "error_share_of_cap": 0.0506
     }
    },
    "2017-23": {
     "seasons_fit": 6,
-    "player_seasons": 565,
-    "dollars_per_point_2026_27_cap_median": 116436,
-    "interval_pct_median": 35,
-    "error_share_of_cap": 0.0626,
-    "error_dollars_median_abs": 4408246,
-    "r2_median": 0.322,
+    "player_seasons": 661,
+    "dollars_per_point_2026_27_cap_median": 121827,
+    "interval_pct_median": 41,
+    "error_share_of_cap": 0.0574,
+    "error_dollars_median_abs": 4301582,
+    "r2_median": 0.261,
     "pooled": {
-     "player_seasons": 565,
+     "player_seasons": 661,
      "seasons": [
       "2017-18",
       "2018-19",
@@ -1847,324 +1847,324 @@
       "2021-22",
       "2022-23"
      ],
-     "price_share_per_point": 0.0007129,
-     "floor_share": 0.05756,
-     "dollars_per_point_2026_27_cap": 117606,
+     "price_share_per_point": 0.0006652,
+     "floor_share": 0.05926,
+     "dollars_per_point_2026_27_cap": 109724,
      "interval_2026_27_cap": [
-      100459,
-      135209
+      92544,
+      127044
      ],
-     "r2": 0.328,
-     "error_share_of_cap": 0.0635
+     "r2": 0.266,
+     "error_share_of_cap": 0.0578
     }
    },
    "2023-26": {
     "seasons_fit": 3,
-    "player_seasons": 233,
-    "dollars_per_point_2026_27_cap_median": 153347,
-    "interval_pct_median": 47,
-    "error_share_of_cap": 0.0561,
-    "error_dollars_median_abs": 5050409,
-    "r2_median": 0.279,
+    "player_seasons": 270,
+    "dollars_per_point_2026_27_cap_median": 153298,
+    "interval_pct_median": 41,
+    "error_share_of_cap": 0.0546,
+    "error_dollars_median_abs": 5177659,
+    "r2_median": 0.288,
     "pooled": {
-     "player_seasons": 233,
+     "player_seasons": 270,
      "seasons": [
       "2023-24",
       "2024-25",
       "2025-26"
      ],
-     "price_share_per_point": 0.0008336,
-     "floor_share": 0.04505,
-     "dollars_per_point_2026_27_cap": 137508,
+     "price_share_per_point": 0.0008748,
+     "floor_share": 0.04576,
+     "dollars_per_point_2026_27_cap": 144307,
      "interval_2026_27_cap": [
-      102387,
-      172259
+      112963,
+      172315
      ],
-     "r2": 0.275,
-     "error_share_of_cap": 0.058
+     "r2": 0.317,
+     "error_share_of_cap": 0.0557
     }
    }
   },
   "counts": {
-   "signings": 4357,
-   "with_projection": 3121,
-   "max_deals": 25
+   "signings": 4396,
+   "with_projection": 3188,
+   "max_deals": 51
   }
  },
  "max_included": {
   "by_season": {
    "2005-06": {
-    "n": 56,
-    "floor_share": 0.04899,
-    "price_share_per_point": 0.0006333,
-    "dollars_per_point": 31346,
+    "n": 66,
+    "floor_share": 0.05311,
+    "price_share_per_point": 0.0005537,
+    "dollars_per_point": 27406,
     "interval": [
-     21414,
-     40153
+     18288,
+     35508
     ],
-    "dollars_per_point_2026_27_cap": 104462,
-    "r2": 0.499,
-    "rmse_share": 0.0378
+    "dollars_per_point_2026_27_cap": 91333,
+    "r2": 0.419,
+    "rmse_share": 0.0381
    },
    "2006-07": {
-    "n": 67,
-    "floor_share": 0.0513,
-    "price_share_per_point": 0.0005101,
-    "dollars_per_point": 27104,
+    "n": 81,
+    "floor_share": 0.05765,
+    "price_share_per_point": 0.0004758,
+    "dollars_per_point": 25283,
     "interval": [
-     11565,
-     51636
+     9677,
+     45994
     ],
-    "dollars_per_point_2026_27_cap": 84146,
-    "r2": 0.368,
-    "rmse_share": 0.0447
+    "dollars_per_point_2026_27_cap": 78493,
+    "r2": 0.297,
+    "rmse_share": 0.0466
    },
    "2007-08": {
-    "n": 50,
-    "floor_share": 0.05496,
-    "price_share_per_point": 0.0004987,
-    "dollars_per_point": 27745,
+    "n": 68,
+    "floor_share": 0.05653,
+    "price_share_per_point": 0.0005863,
+    "dollars_per_point": 32618,
     "interval": [
-     7312,
-     49460
+     13039,
+     52640
     ],
-    "dollars_per_point_2026_27_cap": 82273,
-    "r2": 0.262,
-    "rmse_share": 0.0428
+    "dollars_per_point_2026_27_cap": 96722,
+    "r2": 0.28,
+    "rmse_share": 0.0474
    },
    "2008-09": {
-    "n": 57,
-    "floor_share": 0.0335,
-    "price_share_per_point": 0.0009129,
-    "dollars_per_point": 53569,
+    "n": 73,
+    "floor_share": 0.04653,
+    "price_share_per_point": 0.0007493,
+    "dollars_per_point": 43968,
     "interval": [
-     40315,
-     81687
+     27724,
+     66510
     ],
-    "dollars_per_point_2026_27_cap": 150592,
-    "r2": 0.593,
-    "rmse_share": 0.036
+    "dollars_per_point_2026_27_cap": 123603,
+    "r2": 0.464,
+    "rmse_share": 0.0418
    },
    "2009-10": {
-    "n": 45,
-    "floor_share": 0.03487,
-    "price_share_per_point": 0.0007709,
-    "dollars_per_point": 44481,
+    "n": 53,
+    "floor_share": 0.04339,
+    "price_share_per_point": 0.0007433,
+    "dollars_per_point": 42887,
     "interval": [
-     34901,
-     69884
+     30253,
+     60370
     ],
-    "dollars_per_point_2026_27_cap": 127169,
-    "r2": 0.556,
-    "rmse_share": 0.0358
+    "dollars_per_point_2026_27_cap": 122611,
+    "r2": 0.522,
+    "rmse_share": 0.0357
    },
    "2010-11": {
-    "n": 58,
-    "floor_share": 0.04235,
-    "price_share_per_point": 0.0005888,
-    "dollars_per_point": 34178,
+    "n": 70,
+    "floor_share": 0.04552,
+    "price_share_per_point": 0.000585,
+    "dollars_per_point": 33957,
     "interval": [
-     27733,
-     58221
+     27061,
+     55638
     ],
-    "dollars_per_point_2026_27_cap": 97135,
-    "r2": 0.474,
-    "rmse_share": 0.0412
+    "dollars_per_point_2026_27_cap": 96506,
+    "r2": 0.464,
+    "rmse_share": 0.0401
    },
    "2011-12": {
-    "n": 72,
-    "floor_share": 0.0404,
-    "price_share_per_point": 0.000475,
-    "dollars_per_point": 27572,
+    "n": 81,
+    "floor_share": 0.04305,
+    "price_share_per_point": 0.000471,
+    "dollars_per_point": 27340,
     "interval": [
-     8859,
-     37689
+     10001,
+     37705
     ],
-    "dollars_per_point_2026_27_cap": 78359,
-    "r2": 0.3,
-    "rmse_share": 0.0411
+    "dollars_per_point_2026_27_cap": 77700,
+    "r2": 0.279,
+    "rmse_share": 0.042
    },
    "2012-13": {
-    "n": 56,
-    "floor_share": 0.05013,
-    "price_share_per_point": 0.0004638,
-    "dollars_per_point": 26922,
+    "n": 67,
+    "floor_share": 0.0537,
+    "price_share_per_point": 0.0004563,
+    "dollars_per_point": 26487,
     "interval": [
-     7640,
-     46345
+     8365,
+     45823
     ],
-    "dollars_per_point_2026_27_cap": 76512,
-    "r2": 0.178,
-    "rmse_share": 0.0437
+    "dollars_per_point_2026_27_cap": 75277,
+    "r2": 0.149,
+    "rmse_share": 0.0447
    },
    "2013-14": {
-    "n": 68,
-    "floor_share": 0.03667,
-    "price_share_per_point": 0.0008401,
-    "dollars_per_point": 49299,
+    "n": 81,
+    "floor_share": 0.03899,
+    "price_share_per_point": 0.0008046,
+    "dollars_per_point": 47215,
     "interval": [
-     29356,
-     60343
+     30130,
+     59664
     ],
-    "dollars_per_point_2026_27_cap": 138592,
-    "r2": 0.564,
-    "rmse_share": 0.0454
+    "dollars_per_point_2026_27_cap": 132733,
+    "r2": 0.521,
+    "rmse_share": 0.0444
    },
    "2014-15": {
-    "n": 82,
-    "floor_share": 0.04795,
-    "price_share_per_point": 0.0007746,
-    "dollars_per_point": 48849,
+    "n": 92,
+    "floor_share": 0.04898,
+    "price_share_per_point": 0.0007731,
+    "dollars_per_point": 48757,
     "interval": [
-     38298,
-     78356
+     40022,
+     76544
     ],
-    "dollars_per_point_2026_27_cap": 127776,
-    "r2": 0.611,
-    "rmse_share": 0.0536
+    "dollars_per_point_2026_27_cap": 127535,
+    "r2": 0.598,
+    "rmse_share": 0.0516
    },
    "2015-16": {
-    "n": 119,
-    "floor_share": 0.06174,
-    "price_share_per_point": 0.0008322,
-    "dollars_per_point": 58256,
+    "n": 132,
+    "floor_share": 0.06031,
+    "price_share_per_point": 0.0008736,
+    "dollars_per_point": 61152,
     "interval": [
-     49312,
-     70723
+     50747,
+     72807
     ],
-    "dollars_per_point_2026_27_cap": 137286,
-    "r2": 0.503,
-    "rmse_share": 0.0618
+    "dollars_per_point_2026_27_cap": 144109,
+    "r2": 0.482,
+    "rmse_share": 0.0597
    },
    "2016-17": {
-    "n": 147,
-    "floor_share": 0.0725,
-    "price_share_per_point": 0.0006115,
-    "dollars_per_point": 57570,
+    "n": 159,
+    "floor_share": 0.0722,
+    "price_share_per_point": 0.0006151,
+    "dollars_per_point": 57905,
     "interval": [
-     48921,
-     69007
+     48875,
+     68291
     ],
-    "dollars_per_point_2026_27_cap": 100877,
-    "r2": 0.364,
-    "rmse_share": 0.0667
+    "dollars_per_point_2026_27_cap": 101463,
+    "r2": 0.373,
+    "rmse_share": 0.0645
    },
    "2017-18": {
-    "n": 88,
-    "floor_share": 0.07542,
-    "price_share_per_point": 0.0006627,
-    "dollars_per_point": 65664,
+    "n": 102,
+    "floor_share": 0.07286,
+    "price_share_per_point": 0.0007136,
+    "dollars_per_point": 70709,
     "interval": [
-     53144,
-     90669
+     57318,
+     96228
     ],
-    "dollars_per_point_2026_27_cap": 109312,
-    "r2": 0.375,
-    "rmse_share": 0.0651
+    "dollars_per_point_2026_27_cap": 117710,
+    "r2": 0.361,
+    "rmse_share": 0.0638
    },
    "2018-19": {
-    "n": 116,
-    "floor_share": 0.06442,
-    "price_share_per_point": 0.000711,
-    "dollars_per_point": 72426,
+    "n": 149,
+    "floor_share": 0.07166,
+    "price_share_per_point": 0.0006988,
+    "dollars_per_point": 71187,
     "interval": [
-     54427,
-     91550
+     53698,
+     87046
     ],
-    "dollars_per_point_2026_27_cap": 117283,
-    "r2": 0.454,
-    "rmse_share": 0.069
+    "dollars_per_point_2026_27_cap": 115276,
+    "r2": 0.412,
+    "rmse_share": 0.0669
    },
    "2019-20": {
-    "n": 113,
-    "floor_share": 0.05777,
-    "price_share_per_point": 0.0007658,
-    "dollars_per_point": 83576,
+    "n": 139,
+    "floor_share": 0.06541,
+    "price_share_per_point": 0.0007987,
+    "dollars_per_point": 87174,
     "interval": [
-     61375,
-     106245
+     61405,
+     106195
     ],
-    "dollars_per_point_2026_27_cap": 126322,
-    "r2": 0.319,
-    "rmse_share": 0.0711
+    "dollars_per_point_2026_27_cap": 131760,
+    "r2": 0.342,
+    "rmse_share": 0.0735
    },
    "2020-21": {
-    "n": 90,
-    "floor_share": 0.06554,
-    "price_share_per_point": 0.0008935,
-    "dollars_per_point": 97512,
+    "n": 118,
+    "floor_share": 0.06444,
+    "price_share_per_point": 0.0009738,
+    "dollars_per_point": 106280,
     "interval": [
-     77263,
-     118054
+     85486,
+     125388
     ],
-    "dollars_per_point_2026_27_cap": 147386,
-    "r2": 0.397,
-    "rmse_share": 0.0706
+    "dollars_per_point_2026_27_cap": 160639,
+    "r2": 0.465,
+    "rmse_share": 0.0684
    },
    "2021-22": {
-    "n": 99,
-    "floor_share": 0.04047,
-    "price_share_per_point": 0.0010881,
-    "dollars_per_point": 122318,
+    "n": 117,
+    "floor_share": 0.04682,
+    "price_share_per_point": 0.0010797,
+    "dollars_per_point": 121369,
     "interval": [
-     94319,
-     144937
+     91953,
+     147925
     ],
-    "dollars_per_point_2026_27_cap": 179494,
-    "r2": 0.445,
-    "rmse_share": 0.0675
+    "dollars_per_point_2026_27_cap": 178102,
+    "r2": 0.398,
+    "rmse_share": 0.0697
    },
    "2022-23": {
-    "n": 93,
-    "floor_share": 0.04679,
-    "price_share_per_point": 0.001088,
-    "dollars_per_point": 134539,
+    "n": 114,
+    "floor_share": 0.05442,
+    "price_share_per_point": 0.0009884,
+    "dollars_per_point": 122219,
     "interval": [
-     108302,
-     168087
+     94361,
+     152874
     ],
-    "dollars_per_point_2026_27_cap": 179481,
-    "r2": 0.437,
-    "rmse_share": 0.0741
+    "dollars_per_point_2026_27_cap": 163046,
+    "r2": 0.369,
+    "rmse_share": 0.0739
    },
    "2023-24": {
-    "n": 84,
-    "floor_share": 0.06054,
-    "price_share_per_point": 0.0007628,
-    "dollars_per_point": 103758,
+    "n": 101,
+    "floor_share": 0.06247,
+    "price_share_per_point": 0.0008433,
+    "dollars_per_point": 114710,
     "interval": [
-     51568,
-     146548
+     69316,
+     159531
     ],
-    "dollars_per_point_2026_27_cap": 125834,
-    "r2": 0.206,
-    "rmse_share": 0.0749
+    "dollars_per_point_2026_27_cap": 139115,
+    "r2": 0.226,
+    "rmse_share": 0.0762
    },
    "2024-25": {
-    "n": 79,
-    "floor_share": 0.02992,
-    "price_share_per_point": 0.0013444,
-    "dollars_per_point": 189004,
+    "n": 94,
+    "floor_share": 0.03788,
+    "price_share_per_point": 0.0013529,
+    "dollars_per_point": 190205,
     "interval": [
-     149325,
-     221304
+     161965,
+     219166
     ],
-    "dollars_per_point_2026_27_cap": 221770,
-    "r2": 0.601,
-    "rmse_share": 0.0547
+    "dollars_per_point_2026_27_cap": 223180,
+    "r2": 0.54,
+    "rmse_share": 0.0629
    },
    "2025-26": {
-    "n": 85,
-    "floor_share": 0.02976,
-    "price_share_per_point": 0.0012262,
-    "dollars_per_point": 189632,
+    "n": 99,
+    "floor_share": 0.0345,
+    "price_share_per_point": 0.0012147,
+    "dollars_per_point": 187851,
     "interval": [
-     125043,
-     250435
+     133785,
+     243105
     ],
-    "dollars_per_point_2026_27_cap": 202280,
-    "r2": 0.409,
-    "rmse_share": 0.0627
+    "dollars_per_point_2026_27_cap": 200380,
+    "r2": 0.387,
+    "rmse_share": 0.0631
    }
   },
   "by_era": {
@@ -2180,14 +2180,14 @@
    },
    "2005-11": {
     "seasons_fit": 6,
-    "player_seasons": 333,
-    "dollars_per_point_2026_27_cap_median": 100798,
-    "interval_pct_median": 42,
-    "error_share_of_cap": 0.0401,
-    "error_dollars_median_abs": 1424101,
-    "r2_median": 0.486,
+    "player_seasons": 411,
+    "dollars_per_point_2026_27_cap_median": 96614,
+    "interval_pct_median": 43,
+    "error_share_of_cap": 0.0422,
+    "error_dollars_median_abs": 1591021,
+    "r2_median": 0.442,
     "pooled": {
-     "player_seasons": 333,
+     "player_seasons": 411,
      "seasons": [
       "2005-06",
       "2006-07",
@@ -2196,27 +2196,27 @@
       "2009-10",
       "2010-11"
      ],
-     "price_share_per_point": 0.0006226,
-     "floor_share": 0.04528,
-     "dollars_per_point_2026_27_cap": 102697,
+     "price_share_per_point": 0.0005933,
+     "floor_share": 0.05115,
+     "dollars_per_point_2026_27_cap": 97879,
      "interval_2026_27_cap": [
-      78895,
-      126887
+      79310,
+      120411
      ],
-     "r2": 0.441,
-     "error_share_of_cap": 0.041
+     "r2": 0.387,
+     "error_share_of_cap": 0.0427
     }
    },
    "2011-17": {
     "seasons_fit": 6,
-    "player_seasons": 544,
-    "dollars_per_point_2026_27_cap_median": 114326,
-    "interval_pct_median": 36,
-    "error_share_of_cap": 0.0561,
-    "error_dollars_median_abs": 2359191,
-    "r2_median": 0.433,
+    "player_seasons": 612,
+    "dollars_per_point_2026_27_cap_median": 114499,
+    "interval_pct_median": 34,
+    "error_share_of_cap": 0.0544,
+    "error_dollars_median_abs": 2274346,
+    "r2_median": 0.427,
     "pooled": {
-     "player_seasons": 544,
+     "player_seasons": 612,
      "seasons": [
       "2011-12",
       "2012-13",
@@ -2225,27 +2225,27 @@
       "2015-16",
       "2016-17"
      ],
-     "price_share_per_point": 0.000723,
-     "floor_share": 0.05426,
-     "dollars_per_point_2026_27_cap": 119260,
+     "price_share_per_point": 0.0007181,
+     "floor_share": 0.0551,
+     "dollars_per_point_2026_27_cap": 118453,
      "interval_2026_27_cap": [
-      107906,
-      134212
+      107363,
+      132909
      ],
-     "r2": 0.453,
-     "error_share_of_cap": 0.0583
+     "r2": 0.434,
+     "error_share_of_cap": 0.0565
     }
    },
    "2017-23": {
     "seasons_fit": 6,
-    "player_seasons": 599,
-    "dollars_per_point_2026_27_cap_median": 136854,
+    "player_seasons": 739,
+    "dollars_per_point_2026_27_cap_median": 146199,
     "interval_pct_median": 24,
-    "error_share_of_cap": 0.0697,
-    "error_dollars_median_abs": 4912258,
-    "r2_median": 0.417,
+    "error_share_of_cap": 0.0696,
+    "error_dollars_median_abs": 4983687,
+    "r2_median": 0.384,
     "pooled": {
-     "player_seasons": 599,
+     "player_seasons": 739,
      "seasons": [
       "2017-18",
       "2018-19",
@@ -2254,48 +2254,48 @@
       "2021-22",
       "2022-23"
      ],
-     "price_share_per_point": 0.0008204,
-     "floor_share": 0.0597,
-     "dollars_per_point_2026_27_cap": 135326,
+     "price_share_per_point": 0.0008375,
+     "floor_share": 0.06406,
+     "dollars_per_point_2026_27_cap": 138162,
      "interval_2026_27_cap": [
-      119734,
-      151064
+      124513,
+      152573
      ],
-     "r2": 0.395,
-     "error_share_of_cap": 0.0708
+     "r2": 0.384,
+     "error_share_of_cap": 0.0703
     }
    },
    "2023-26": {
     "seasons_fit": 3,
-    "player_seasons": 248,
-    "dollars_per_point_2026_27_cap_median": 202280,
-    "interval_pct_median": 33,
-    "error_share_of_cap": 0.0648,
-    "error_dollars_median_abs": 5576355,
-    "r2_median": 0.409,
+    "player_seasons": 294,
+    "dollars_per_point_2026_27_cap_median": 200380,
+    "interval_pct_median": 29,
+    "error_share_of_cap": 0.0678,
+    "error_dollars_median_abs": 6018816,
+    "r2_median": 0.387,
     "pooled": {
-     "player_seasons": 248,
+     "player_seasons": 294,
      "seasons": [
       "2023-24",
       "2024-25",
       "2025-26"
      ],
-     "price_share_per_point": 0.0010953,
-     "floor_share": 0.04116,
-     "dollars_per_point_2026_27_cap": 180687,
+     "price_share_per_point": 0.0011357,
+     "floor_share": 0.04518,
+     "dollars_per_point_2026_27_cap": 187347,
      "interval_2026_27_cap": [
-      144309,
-      212263
+      157260,
+      220558
      ],
-     "r2": 0.384,
-     "error_share_of_cap": 0.0661
+     "r2": 0.376,
+     "error_share_of_cap": 0.0688
     }
    }
   },
   "counts": {
-   "signings": 4357,
-   "with_projection": 3146,
-   "max_deals": 25
+   "signings": 4396,
+   "with_projection": 3239,
+   "max_deals": 51
   }
  }
 }

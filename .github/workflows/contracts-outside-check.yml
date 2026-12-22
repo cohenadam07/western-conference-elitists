@@ -1,0 +1,66 @@
+name: NBA salary check
+
+# Our salaries against Fanspo's, once a night after the Contract tab refresh (B449;
+# pipeline/basketball/contracts/outside_check.py). A check, never a source: their figures are not stored or shown.
+# The light is amber while a gap over 1% and $100,000 has no explanation on file, or the pages could not be read, and
+# red when the salaries themselves are more than two days old (the Mac's refresh has stopped).
+on:
+  schedule:
+    - cron: '23 6 * * *'       # 1:23am ET (2:23 in summer), after the 10:40pm refresh
+  workflow_dispatch:
+
+concurrency: { group: contracts-outside-check, cancel-in-progress: false }
+
+permissions:
+  id-token: write
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            pipeline/basketball/contracts
+            .github/scripts
+      - name: Control Room check-in (start)
+        continue-on-error: true
+        timeout-minutes: 1
+        run: bash .github/scripts/control-room.sh contracts-outside start
+      - name: Compare with Fanspo
+        id: compare
+        run: |
+          LINE=$(python3 pipeline/basketball/contracts/outside_check.py | tail -1)
+          echo "$LINE"
+          echo "state=${LINE%%$'\t'*}" >> "$GITHUB_OUTPUT"
+          echo "detail=${LINE#*$'\t'}" >> "$GITHUB_OUTPUT"
+      - name: Keep the report
+        run: |
+          F=pipeline/basketball/contracts/data/outside_check.json
+          git config user.name "WCE contracts bot"
+          git config user.email "bot@wcehoops.com"
+          git add "$F"
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -q -m "NBA salary check: tonight's comparison"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 15
+          done
+          exit 1
+      - name: The salaries are fresh
+        run: python3 pipeline/basketball/contracts/outside_check.py --age
+      - name: Control Room check-in
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+          FOUND: ${{ steps.compare.outputs.state }}
+          DETAIL: ${{ steps.compare.outputs.detail }}
+        run: |
+          STATE="${{ job.status }}"
+          [ "$STATE" = success ] && [ "$FOUND" = warning ] && STATE=warning
+          bash .github/scripts/control-room.sh contracts-outside "$STATE" "$DETAIL"

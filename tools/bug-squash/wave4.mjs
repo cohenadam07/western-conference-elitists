@@ -22,7 +22,7 @@ function pageFn(name, stubs) {
 }
 const esc = (s) => String(s)
 const info = () => ''
-const boardNote = pageFn('boardNote', { esc, info })
+const boardNote = pageFn('boardNote', { esc, info, sgn: (v) => (v >= 0 ? '+' : '') + v })
 
 test('B36: a pick past the board reads "not on the board", never "No. null"', () => {
   const off = { best_available: 'Bol Bol', best_available_rank: 12, consensus_rank: null, easy_pick: false }
@@ -30,19 +30,20 @@ test('B36: a pick past the board reads "not on the board", never "No. null"', ()
   assert.match(boardNote(off), /consensus not on the board; the best available was Bol Bol \(No\. 12\)/)
   assert.match(boardNote({ best_available: 'X', best_available_rank: null, consensus_rank: 3, easy_pick: false }), /consensus No\. 3; .*\(not on the board\)/)
   assert.match(boardNote({ best_available: 'X', best_available_rank: 3, consensus_rank: 3, easy_pick: true }), /\(No\. 3 on the board\)/)
+  assert.match(boardNote({ grade_label: 'graded against the slot', turned_out_field: 289, field_basis: 'the next on the consensus board', field: ['DeAndre Jordan', 'Nicolas Batum'] }),
+    /graded against the slot .*\+289 against the average of the next five \(the next on the consensus board: DeAndre Jordan, Nicolas Batum\)/)
 })
 
-test('B38: the leaders table lists spells under two finished seasons apart, with no percentile', () => {
+test('B38: the leaders table names jobs with nothing to rank apart, with no number and no percentile', () => {
   const rows = pageFn('unrankedRows', {
-    IDX: { unranked: [{ file: 'a', name: 'Austin Ainge', team: 'UTA', team_name: 'Utah Jazz', start: '2025-06-01', end: null, active: true, rank_note: 'too early to rank', gva: 12.4 },
-      { file: 'b', name: 'Old Hand', team: 'SAC', team_name: 'Kings', start: '1990-07-01', end: '1991-03-01', active: false, rank_note: 'too short to rank', gva: -3 }] },
-    esc, gmLink: (f, n) => n, sgn: (v) => (v >= 0 ? '+' : '') + v, span: (r) => r.start.slice(0, 4),
+    IDX: { unranked: [{ file: 'a', name: 'New Head', team: 'UTA', active: true, rank_note: 'no games or moves while in charge', gva: 0 },
+      { file: 'b', name: 'Old Hand', team: 'SAC', active: false, rank_note: 'no games or moves while in charge', gva: 0 }] },
+    esc, who: (r) => r.name, cap1: (t) => t[0].toUpperCase() + t.slice(1), sgn: () => assert.fail('nothing to rank has no number'),
   })
-  assert.match(rows('active'), /Austin Ainge/)
-  assert.match(rows('active'), /too early to rank/)
+  assert.match(rows('active'), /New Head/)
   assert.doesNotMatch(rows('active'), /Old Hand/)                // the active view: still in office only
-  assert.match(rows('all'), /Old Hand.*too short to rank/s)
-  assert.doesNotMatch(rows('all'), /pchip|percentile/i)
+  assert.match(rows('all'), /Old Hand.*No games or moves while in charge/s)
+  assert.doesNotMatch(rows('all'), /track|percentile/i)
 })
 
 const BUILD = process.env.GM_BUILD

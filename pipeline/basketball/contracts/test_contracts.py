@@ -271,6 +271,13 @@ class Complete(unittest.TestCase):
         self.assertEqual((rep['teams']['CHI'][0]['days'], rep['status']), (3, 'failure'))
         dead = contract('A Player', 7, [row('CHI', 168926, [BR], dead=True)], br_id='play01')      # Basketball-Reference lists it
         self.assertEqual(K.run([dead], [], self.ctx(prev_incomplete=[e]))['teams'], {})
+
+    def test_an_entry_under_another_mans_id_goes_once_his_own_salary_is_listed(self):
+        # Drew Peterson (CHI) was entered under Darryn Peterson's id on Dec 13, 2026, and kept Chicago incomplete (B452)
+        e = {'player': 'A Player', 'nba_id': 99, 'br_id': None, 'team': 'CHI', 'kind': 'left', 'reason': 'now with UTA', 'short': 'waived Jul 1'}
+        now = self.known('CHI', nba_id=7)
+        self.assertEqual(K.run([now], [], self.ctx(prev_incomplete=[dict(e)]))['teams'], {})
+        self.assertEqual(list(K.run([], [], self.ctx(prev_incomplete=[dict(e)]))['teams']), ['CHI'])
         a = {'CHI|play01': {'figure': 168926, 'reference': 'a report', 'url': 'https://x', 'dead_money': True}}
         cs = [{**self.blank('CHI'), 'br_id': 'play01'}]                                             # or Adam answers
         self.assertEqual(K.run(cs, [], self.ctx([mv('2026-11-23', 'waive', 'CHI')], answers=a))['teams'], {})

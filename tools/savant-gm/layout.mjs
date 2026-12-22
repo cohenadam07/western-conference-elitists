@@ -2,8 +2,9 @@
 // scrolls inside its own panel, its last column can be scrolled into view, the first column stays pinned while the
 // rest scrolls, and the page itself never scrolls sideways. jsdom (tap.mjs) has no layout, so this is the one check
 // that sees what a reader sees. On the boards, the first two number columns must be in view before any scrolling
-// (Nov 25, 2026: a one-line Team column second from the left pushed every number off a 1280px board). The home board's
-// two tables (top 15, bottom 15) are stacked, each the board's full width, at every width; side by side fails (1.0.2).
+// (Nov 25, 2026: a one-line Team column
+// second from the left pushed every number off a 1280px board). The front page's board never scrolls sideways at all (2.0.0).
+// Every tab of a card is opened too, and nothing in it may push the page wider than the screen.
 // Data is served from public/ on disk; nothing is fetched.
 //
 //   GM_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node tools/savant-gm/layout.mjs [public] [shots-dir]
@@ -32,13 +33,15 @@ const serve = async (route) => {
 
 const browser = await chromium.launch({ executablePath: process.env.GM_CHROME || undefined })
 const errors = []
+// whoever runs the Clippers now: their picks show every kind of row (own, sent, swapped, taken by the league)
+const clippers = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(PUB, 'gms/index.json.gz')))).boards.active.find((r) => r.team === 'LAC').file
 for (const width of [375, 768, 1280]) {
   const page = await browser.newPage({ viewport: { width, height: width < 600 ? 812 : 900 } })
   page.on('pageerror', (e) => errors.push(`${width}: ${e.message}`))
   await page.route('**/*', serve)
-  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#lb'], ['a GM card (Jerry Krause)', '#g=krausje99x', '#log']]) {
+  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#lb'], ['leaders by skill', '#leaders-skills', '#skillBoard'], ['leaders, trades', '#leaders-trades', '#callsList'], ['trade web', '#web', '#webCard'], ['trade web, a team', '#web=BOS', '#webCard'], ['trade web, a chain', '#web=BOS&chain=1', '#webCard'], ['a GM card (Jerry Krause)', '#g=krausje99x&tab=log', '#log']]) {
     await page.goto('http://gm.test/gm-savant.html' + hash)
-    await page.waitForSelector(`${sel} tr td`, { timeout: 15000 }).catch(() => null)
+    await page.waitForSelector(`${sel} .gl, ${sel} tr td, ${sel} .fl, ${sel} .tr`, { timeout: 15000 }).catch(() => null)
     await page.waitForTimeout(400)
     const r = await page.evaluate((sel) => {
       const doc = document.scrollingElement
@@ -73,22 +76,42 @@ for (const width of [375, 768, 1280]) {
       }
       return out
     }, sel)
+    const card = where === 'a GM card (Jerry Krause)'
     ok(r.pageScroll <= 0, `${width}px, ${where}: the page never scrolls sideways (${r.pageScroll}px)`)
-    ok(r.tables.length > 0, `${width}px, ${where}: ${r.tables.length} table(s) found`)
-    const board = where !== 'a GM card (Jerry Krause)'
+    if (card && width > 640) ok(r.tables.length > 0, `${width}px, ${where}: ${r.tables.length} table(s) found`)
     if (where === 'home') {
-      const [a, b] = r.tables.map((t) => t.placed)
-      ok(r.tables.length === 2 && b.top >= a.bottom && Math.abs(a.left - b.left) <= 1,
-        `${width}px, home: the top 15 and bottom 15 are stacked, not side by side (${a && b ? `tops ${a.top} and ${b.top}, lefts ${a.left} and ${b.left}` : 'not found'})`)
-      ok(r.tables.length === 2 && r.tables.every((t) => t.placed.width >= r.boardWidth - 2),
-        `${width}px, home: each board table is the board's full width (${r.tables.map((t) => t.placed.width).join(' and ')} of ${Math.round(r.boardWidth)}px)`)
+      const b = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('#homeBoard tr.link')], W = window.innerWidth
+        const out = (el) => { const q = el.getBoundingClientRect(); return q.width > 0 && (q.right > W + 1 || q.left < -1) }
+        return { rows: rows.length, off: rows.filter((tr) => [...tr.querySelectorAll('.gl, .track, .sc')].some(out)).length,
+          thin: Math.min(...[...document.querySelectorAll('#homeBoard .track')].map((t) => t.getBoundingClientRect().height)),
+          small: [...document.querySelectorAll('#teams a, .seg button, .sv-tab')].filter((x) => x.offsetParent && x.getBoundingClientRect().height < (W < 641 ? 40 : 34)).length }
+      })
+      ok(b.rows >= 20 && !b.off, `${width}px, home: every name, bar and score is in view without scrolling sideways (${b.rows} rows, ${b.off} cut off)`)
+      ok(b.thin >= 20, `${width}px, home: the percentile bars are thick (${b.thin}px)`)
+      ok(!b.small, `${width}px, home: every team, switch and tab is big enough to tap (${b.small} too small)`)
     }
-    for (const [i, t] of r.tables.entries()) {
+    // Adam, Dec 21 2026 ("weird scrolling, not enough room for your finger"): Leaders never scrolls sideways at any width, and on a phone no
+    // table does; what a phone shows is readable (12px or more) and can be tapped (40px or more)
+    if (where.startsWith('leaders') || where.startsWith('trade web') || width < 641) {
+      const m = await page.evaluate((sel) => {
+        const box = document.querySelector(sel).closest('.col'), W = window.innerWidth, seen = (el) => { const q = el.getBoundingClientRect(); return q.width > 1 && q.height > 1 }
+        const all = [...box.querySelectorAll('*')].filter(seen)
+        const own = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+        return { side: all.filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1).length,
+          off: all.filter((el) => !el.closest('svg') && own(el) && (el.getBoundingClientRect().right > W + 1 || el.getBoundingClientRect().left < -1)).length,
+          tiny: all.filter((el) => own(el) && !el.closest('svg, .ib, sup') && parseFloat(getComputedStyle(el).fontSize) < 12).map((el) => el.className || el.tagName).slice(0, 4),
+          small: [...document.querySelectorAll('.ltabs button, .seg button, .more, .pick select, .fold summary, #lbBlend, .rm')].filter((x) => seen(x) && x.getBoundingClientRect().height < (W < 641 ? 40 : 34)).map((x) => x.id || x.className || x.textContent) }
+      }, sel)
+      ok(!m.side && !m.off, `${width}px, ${where}: nothing scrolls sideways or runs off the screen (${m.side} scrollers, ${m.off} cut off)`)
+      ok(!m.tiny.length, `${width}px, ${where}: all text is 12px or more (${m.tiny.join(', ') || 'none smaller'})`)
+      ok(!m.small.length, `${width}px, ${where}: every switch is big enough to tap (${m.small.join(', ') || 'none small'})`)
+    }
+    if (card && width > 640) for (const [i, t] of r.tables.entries()) {
       const tag = `${width}px, ${where}, table ${i + 1}${t.wide ? ' (wider than its panel)' : ''}`
       ok(t.insideCard, `${tag}: its scroll panel stays inside the card`)
       ok(t.scrolls, `${tag}: scrolls sideways`)
       ok(t.lastVisible, `${tag}: the last column scrolls fully into view`)
-      if (board) ok(t.numsShown.length === 2 && t.numsShown.every((x) => x.right <= 1), `${tag}: the first two number columns are in view before scrolling (${t.numsShown.map((x) => `${x.name} ${x.right <= 1 ? 'in view' : `${x.right}px past the edge`}`).join(', ')})`)
       if (t.wide) ok(t.pinned, `${tag}: the first column stays pinned while scrolling ("${t.pinnedLabel}")`)
     }
     if (SHOTS) {
@@ -100,8 +123,65 @@ for (const width of [375, 768, 1280]) {
       await page.screenshot({ path: path.join(SHOTS, `gm-${where.split(' ')[0]}-${width}-table.png`), fullPage: false })
     }
   }
+  // Two front offices side by side, one season list and one pick ledger, at every width: no sideways scroll, nothing cut off, nothing small
+  for (const [where, hash, sel] of [['side by side', '#compare=prestsa99x,moreyda99x', '#compare'], ['season by season', '#g=prestsa99x', '#srPanel'], ['every future pick', `#g=${clippers}&tab=roster`, '#picksPanel']]) {
+    await page.goto('about:blank')
+    await page.goto('http://gm.test/gm-savant.html' + hash)
+    await page.waitForSelector(`${sel} .track, ${sel} .pk`, { timeout: 15000 }).catch(() => null)
+    await page.waitForTimeout(250)
+    if (sel === '#picksPanel') for (const x of await page.locator('#picks .pk summary').all()) if (await x.isVisible()) await x.click()
+    const m = await page.evaluate((sel) => {
+      const box = document.querySelector(sel), W = window.innerWidth, seen = (el) => { const q = el.getBoundingClientRect(); return q.width > 1 && q.height > 1 }
+      const all = [...box.querySelectorAll('*')].filter(seen), own = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()), size = (el) => el.getBoundingClientRect()
+      return { n: box.querySelectorAll('.track, .pk').length, over: document.scrollingElement.scrollWidth - W, off: all.filter((el) => !el.closest('svg') && own(el) && (size(el).right > W + 1 || size(el).left < -1)).length,
+        side: all.filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1).length,
+        tiny: all.filter((el) => own(el) && !el.closest('svg, .ib, sup') && parseFloat(getComputedStyle(el).fontSize) < 12).length,
+        small: [...box.querySelectorAll('button:not(.ib), select, summary, .pd .gl')].concat(document.querySelector('.cmp') || []).filter((x) => seen(x) && size(x).height < 40).map((x) => x.className || x.tagName) }
+    }, sel)
+    ok(m.n > 0 && m.over <= 0 && !m.off && !m.side, `${width}px, ${where}: drawn, nothing scrolls sideways or runs off the screen (${m.n} rows or bars, ${m.over}px, ${m.off} cut off)`)
+    ok(!m.tiny && !m.small.length, `${width}px, ${where}: text is 12px or more and every control 40px or more (${m.tiny} small text, ${m.small.join(', ') || 'none small'})`)
+    if (sel === '#compare') {
+      await page.locator('#vsRows .vr').last().scrollIntoViewIfNeeded(); await page.mouse.wheel(0, 300); await page.waitForTimeout(150)
+      const y = await page.evaluate(() => document.getElementById('vsBar').getBoundingClientRect().top)
+      ok(y >= 0 && y <= 62, `${width}px, ${where}: the two names stay in view while the rows scroll (${Math.round(y)}px from the top)`)
+    }
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gm-${where.replaceAll(' ', '-')}-${width}.png`), fullPage: true })
+  }
+  for (const tab of ['over', 'draft', 'trades', 'roster', 'style']) {
+    await page.goto('about:blank')
+    await page.goto(`http://gm.test/gm-savant.html#g=prestsa99x&tab=${tab}`)
+    await page.waitForSelector(`#p-${tab}:not([hidden]) .col`, { timeout: 15000 }).catch(() => null)
+    await page.waitForTimeout(250)
+    const q = await page.evaluate((tab) => ({ over: document.scrollingElement.scrollWidth - window.innerWidth, open: !document.getElementById('p-' + tab).hidden,
+      off: [...document.querySelectorAll(`#p-${tab} svg.ch`)].filter((s) => s.getBoundingClientRect().right > window.innerWidth + 1).length }), tab)
+    ok(q.open && q.over <= 0 && !q.off, `${width}px, the ${tab} tab: opens, and nothing is wider than the screen (${q.over}px)`)
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gm-tab-${tab}-${width}.png`), fullPage: true })
+  }
   await page.close()
 }
+// The trade web: a line says who it is when clicked, and the picture zooms in and back out without moving the page
+for (const width of [375, 1280]) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } })
+  page.on('pageerror', (e) => errors.push(`web ${width}: ${e.message}`))
+  await page.route('**/*', serve)
+  await page.goto('http://gm.test/gm-savant.html#web')
+  await page.waitForSelector('#webCard .chain')
+  await page.waitForTimeout(3500)
+  const box = await page.locator('#webCanvas').boundingBox()
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(300)
+  const tip = await page.locator('#webTip').innerText()
+  ok(/\S+[\s\S]* to [\s\S]*, [A-Z][a-z]{2} (19|20)\d\d/.test(tip) && await page.locator('#webTip button').count() === 2, `${width}px, trade web: a clicked line names the piece, both teams and the month (${tip.split('\n')[0]})`)
+  const near = () => page.evaluate(() => [document.getElementById('webBox').classList.contains('near'), window.scrollY, document.scrollingElement.scrollWidth - window.innerWidth])
+  const y = (await near())[1]
+  await page.click('#webIn'); await page.waitForTimeout(900)
+  const [zoomed, , wide] = await near()
+  ok(zoomed && wide <= 0, `${width}px, trade web: zooms in inside its own frame`)
+  await page.click('#webOut'); await page.waitForTimeout(900)
+  ok(!(await near())[0] && Math.abs((await near())[1] - y) < 200, `${width}px, trade web: zooms back out to the whole picture`)
+  await page.close()
+}
+
 await browser.close()
 ok(!errors.length, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`)
 console.log(`\n${pass} passed, ${fail} failed`)
