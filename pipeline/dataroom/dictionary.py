@@ -200,7 +200,7 @@ NFL_BOX = {
 # first season the column is filled in, and the gap where there is one (nfl.py UNTRACKED_BOX)
 NFL_BOX_SINCE = {
     'targets': (1999, 'Not recorded 2003 to 2008: blank'), 'target_share': (1999, 'Not recorded 2003 to 2008: blank'),
-    'receiving_epa': (1999, '2003 to 2008 count his catches only: targets were not recorded'),
+    'receiving_epa': (1999, 'Blank 2003 to 2008: incompletions do not name the receiver, so only his catches could be counted'),
     'receiving_air_yards': (2009, 'Not recorded before 2009: blank'), 'air_yards_share': (2009, 'Not recorded before 2009: blank'),
     'passing_air_yards': (2006, 'Not recorded before 2006: blank'), 'receiving_yac': (2006, 'Not recorded before 2006: blank'),
     'tackles_for_loss': (1999, 'Not recorded 2003 to 2011: blank'), 'qb_hits': (1999, 'Not recorded 2003 to 2005: blank'),

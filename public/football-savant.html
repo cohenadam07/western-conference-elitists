@@ -2028,6 +2028,13 @@ function sampleOf(p,m){
    pretending the number covers his whole career. */
 var CAREER='career';
 var CAREER_SUM={g:1,starts:1,epatot:1,wpa:1,tdoe:1,fgwpa:1,sav:1};
+/* From 2003 to 2008 an incompletion does not say who it was thrown to, so nobody but a quarterback has these totals
+   for those seasons (B390). A career that runs through them has no total: the seasons left would add up to a number
+   that is not his career, and it would be ranked against careers that are whole. */
+var SUM_GAP={stats:{epatot:1,wpa:1,tdoe:1},from:2003,to:2008};
+function sumGap(key,pos,ss){
+  return !!SUM_GAP.stats[key]&&pos!=='QB'&&ss.some(function(s){ var y=yearOf(s); return y>=SUM_GAP.from&&y<=SUM_GAP.to; });
+}
 var CAREER_MAX={fglong:1,posver:1,maxair:1};
 var CAREER_CONST={ht:1,wt:1,forty:1,vert:1,broad:1,cone:1,shuttle:1,bench:1,spdscore:1,apy:1,capshr:1};
 /* How much volume a career needs before it joins the ranking pool: the season qualifying
@@ -2084,6 +2091,7 @@ function careerRow(id){
       }
       continue;
     }
+    if(sumGap(key,out.pos,ss)) continue;
     var acc=0, wt=0, dn=0, n=0, lo=null, hi=null, seen=[];
     for(var j=0;j<ss.length;j++){
       var s=ss[j], r=e.rows[s];

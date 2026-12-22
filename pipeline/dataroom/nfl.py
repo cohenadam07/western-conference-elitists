@@ -95,7 +95,7 @@ ZERO_IS_BLANK = ('box', 'pass_rushers', 'ftn_box', 'ftn_rushers')
 # dictionary says the same (NFL_BOX_SINCE); a column not listed is filled in from 1999.
 UNTRACKED_PLAYS = {'no_huddle': range(1999, 2003), 'qb_hit': range(2003, 2006)}
 UNTRACKED_BOX = {
-    'targets': range(2003, 2009), 'target_share': range(2003, 2009),
+    'targets': NO_TARGETS, 'target_share': NO_TARGETS, 'receiving_epa': NO_TARGETS,
     'receiving_air_yards': range(1999, 2009), 'air_yards_share': range(1999, 2009),
     'passing_air_yards': range(1999, 2006), 'receiving_yac': range(1999, 2006),
     'tackles_for_loss': range(2003, 2012), 'qb_hits': range(2003, 2006),

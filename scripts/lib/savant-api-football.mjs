@@ -135,7 +135,7 @@ export function readPage(html) {
   const careerConst = literal(html, 'CAREER_CONST')
   const mult = html.match(/var\s+CAREER_POOL_MULT\s*=\s*(\d+(?:\.\d+)?)\s*;/)
   if (!mult) throw new Error(`CAREER_POOL_MULT not found in ${PAGE}`)
-  const career = { sum: careerSum, max: careerMax, constant: careerConst, mult: +mult[1] }
+  const career = { gap: literal(html, 'SUM_GAP'), sum: careerSum, max: careerMax, constant: careerConst, mult: +mult[1] }
   // The team stats' words: [key, label, unit, lower is better], read off TEAM_METRICS
   const tmAt = html.indexOf('var TEAM_METRICS=[')
   if (tmAt < 0) throw new Error(`TEAM_METRICS not found in ${PAGE}`)
@@ -811,6 +811,9 @@ export function buildFootballApi({ data, current = null, html, through = null, c
           for (let a = ss.length - 1; a >= 0; a--) { const cv = (rowAt[ss[a]].m || {})[key]; if (!miss(cv)) { out.m[key] = cv; break } }
           continue
         }
+        // The page's sumGap(): a career through 2003 to 2008 has no total EPA, win probability or
+        // touchdowns over expected, because those seasons do not count a receiver's misses (B390).
+        if (C.gap.stats[key] && bestPos !== 'QB' && ss.some((s) => yearOf(s) >= C.gap.from && yearOf(s) <= C.gap.to)) continue
         let acc = 0, wt = 0, dn = 0, n = 0, lo = null
         const seen = []
         for (const s of ss) {

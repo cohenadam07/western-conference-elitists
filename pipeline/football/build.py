@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from metrics import (METRICS, POS_PANELS, POS_LABEL, GROUP_LABEL, HEADLINE, WEAK_DIMS,
                      QUALIFY, QUALIFY_FALLBACK, TIER_SINCE, DENOMS, DENOM_CORE)
 from teams import TEAMS, ERA, CANON, canon
+from tracked import NO_TARGETS
 from seasons import seasons as season_list_from_env
 import award
 import extras as E
@@ -575,7 +576,7 @@ ACCOLADE_STATS = [
 ]
 
 
-def season_accolades(df):
+def season_accolades(df, y=None):
     """Top-10 league finishes for one season, keyed by player id.
 
     Ranked across the whole league rather than inside a position, because that is what the
@@ -584,7 +585,7 @@ def season_accolades(df):
     out = defaultdict(list)
     blank = _untracked_cols(df.to_dict('records'))
     for col, label in ACCOLADE_STATS:
-        if col not in df.columns or col in blank:
+        if col not in df.columns or col in blank or (col == 'targets' and y in NO_TARGETS):
             continue
         vals = pd.to_numeric(df[col], errors='coerce').fillna(0)
         if vals.max() <= 0:
@@ -963,6 +964,8 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
                  frec=None, ex=None, lg=None, live=False):
     m, d = {}, {}
     ex = ex or {}
+    if y in NO_TARGETS:         # the handful of targets on file is not a count of anything (B390)
+        r = dict(r, targets=None)
     # A lineman in a season the participation file has not been published for - which is
     # every season while it is being played - gets his on-field rows from his share of
     # each game's snaps instead (extras.py). Marked, so the on/off rows stay blank: with no
@@ -1457,7 +1460,8 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
     # ------------------------------------------------------------------ value
     epa_tot = sum(num(r.get(k), 0) or 0 for k in
                   ('passing_epa', 'rushing_epa', 'receiving_epa'))
-    if epa_tot:
+    # A quarterback's throws are all on file. Everyone else's total leans on his targets.
+    if epa_tot and (pos == 'QB' or y not in NO_TARGETS):
         m['epatot'] = epa_tot
     fp = num(r.get('fantasy_points_ppr'))
     if pos == 'K':
@@ -1868,7 +1872,7 @@ def main():
         fqb_a, frush_a, frec_a = load_ftn(y)
         line_a = load_line(y)
         wteams = load_weekteams(y, ids_y)
-        accos = season_accolades(df.reset_index(drop=True))
+        accos = season_accolades(df.reset_index(drop=True), y)
         onf_a, onf_teams = load_onfield(y)
         starts_a = load_starts(y, ids_y)
         full_games = 17 if y >= 2021 else 16

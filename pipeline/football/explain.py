@@ -408,7 +408,7 @@ _e('punts', "Punts per game.", "Says more about how bad his offence is than abou
 # ---------------------------------------------------------------- value
 _e('epatot', "Total points he added across the whole season.",
      "Every other rate on this page says how good; this says how much of it there was. A great player who plays sixteen games beats a great player who plays six.",
-     "sum of expected points added on all his plays")
+     "sum of expected points added on all his plays. Blank from 2003 to 2008 for everyone but quarterbacks: those seasons do not say who an incomplete pass was thrown to")
 _e('fppg', "Fantasy points per game, PPR scoring.", "The number most people actually feel, week to week.",
      "PPR fantasy points ÷ games")
 _e('toucheg', "Carries plus catches per game.", "How often the ball ends up in his hands.",
@@ -915,19 +915,19 @@ _e('pepa', "How many points an average punt of his is worth to his team.",
 # ---------------------------------------------------------------- value
 _e('xfp', "The fantasy points an average player would have scored with his exact workload, per game.",
      "This is his opportunity: every carry and target, priced by where on the field it happened. Opportunity is steadier than production, so it is the better guide to what happens next.",
-     "expected PPR points from his carries, targets and pass attempts ÷ games (the ffopportunity model)")
+     "expected PPR points from his carries, targets and pass attempts ÷ games (the ffopportunity model). Blank from 2003 to 2008 for everyone but quarterbacks: those seasons do not say who an incomplete pass was thrown to")
 _e('fpoe', "How many more fantasy points he scores per game than his workload says he should.",
      "Above zero means he is making more of his chances than most would. Part of that is talent and part is luck, and it tends to drift back toward zero.",
-     "(actual PPR points − expected PPR points) ÷ games")
+     "(actual PPR points − expected PPR points) ÷ games. Blank from 2003 to 2008 for everyone but quarterbacks: those seasons do not say who an incomplete pass was thrown to")
 _e('tdoe', "Touchdowns compared with what his carries and targets would normally produce.",
      "Touchdowns are the luckiest stat in the game. A big number here usually comes back down; a big negative usually comes back up.",
-     "touchdowns − expected touchdowns, season total")
+     "touchdowns − expected touchdowns, season total. Blank from 2003 to 2008 for everyone but quarterbacks: those seasons do not say who an incomplete pass was thrown to")
 _e('sav', "The points he has been worth this season above a replacement-level player at his position. It is what the All-Savant Team is picked on.",
      "One number for the whole job. It counts only this season, it counts every game he missed against him, and it leans on the stats that are his own: each stat is weighted by how well it follows a player to a new team and by how much it says about points, and a small sample is pulled toward average. An offensive lineman has one from 2016 on, where blocking numbers exist, and most of it is his line's play while he was on the field.",
      "for each part of his job: his standing in its stats, in expected points a game, times the share of it that is the player's; added up, less a replacement player (the 25th percentile at the position), times the games' worth of snaps he has played")
 _e('wpa', "How much his plays have moved his team's chance of winning, added up over the season.",
      "EPA treats every situation the same. This one cares about the scoreboard and the clock, so a late go-ahead drive counts for more.",
-     "the change in win probability on each of his dropbacks, carries and targets, added up")
+     "the change in win probability on each of his dropbacks, carries and targets, added up. Blank from 2003 to 2008 for everyone but quarterbacks: those seasons do not say who an incomplete pass was thrown to")
 _e('apy', "What his contract pays him per year, in millions of dollars.",
      "Not a grade. It is here so you can see what he costs next to what he does.",
      "total contract value ÷ contract years, from the contract in force that season")

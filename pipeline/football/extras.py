@@ -39,6 +39,7 @@ import pandas as pd
 import pfr_week
 import roles_agg
 from teams import canon
+from tracked import NO_TARGETS
 
 OLINE = ('OL', 'OT', 'OG', 'OC')
 # which gaps a spot on the line owns: the tackle gets his own gap and the edge outside it
@@ -727,7 +728,9 @@ def add_metrics(m, d, r, pos, y, G, x, qb, rush, rec, pens, fqb, frush, frec, pf
             d['opsnap'] = ops
             m['tpps'] = min(100.0, tgt / ops * 100.0)
             m['ypps'] = (num(r.get('receiving_yards'), 0) or 0) / ops
-    if tgt >= 1:
+    # shares of what was caught need a catch on file, not a target
+    caught = (num(r.get('receptions'), 0) or 0) >= 1
+    if tgt >= 1 or (caught and y in NO_TARGETS):
         recy = num(r.get('receiving_yards'), 0) or 0
         if x.get('t_recy'):
             m['ydshr'] = recy / x['t_recy'] * 100.0
@@ -756,7 +759,7 @@ def add_metrics(m, d, r, pos, y, G, x, qb, rush, rec, pens, fqb, frush, frec, pf
                     m['croe'] = (rec['cp_rec'] - rec['cp_sum']) / rec['cp_n'] * 100.0
             if y >= T[2] and rec.get('xyac_n') and 'yac_x' in rec:
                 m['xyacoe'] = (rec['yac_x'] - rec['xyac']) / rec['xyac_n']
-            if rec.get('sos_n') and rec['sos_n'] >= 0.6 * rec['tgt']:
+            if rec.get('sos_n') and rec['sos_n'] >= 0.6 * rec['tgt'] and y not in NO_TARGETS:
                 m['sospr'] = rec['sos_x'] / rec['sos_n']
         if y >= T[7] and frec:
             rn = frec.get('rd_n') or 0
@@ -780,7 +783,7 @@ def add_metrics(m, d, r, pos, y, G, x, qb, rush, rec, pens, fqb, frush, frec, pf
     if G and x.get('dpi'):
         m['dpig'] = x['dpi'] / G
         m['dpiyds'] = x['dpi_yds'] / G
-    elif G and tgt >= 1:
+    elif G and (tgt >= 1 or (caught and y in NO_TARGETS)):
         m['dpig'] = m['dpiyds'] = 0.0
 
     # ---------------------------------------------------------------- returns
@@ -916,7 +919,9 @@ def add_metrics(m, d, r, pos, y, G, x, qb, rush, rec, pens, fqb, frush, frec, pf
         m['fgwpa'] = x['fg_wpa']
 
     # ---------------------------------------------------------------- value
-    if x.get('xfp_n') and G and y >= T[2]:
+    # What was expected of him, and win probability, are added up over his targets too (B390).
+    whole = pos == 'QB' or y not in NO_TARGETS
+    if x.get('xfp_n') and G and y >= T[2] and whole:
         m['xfp'] = x['xfp'] / G
         m['fpoe'] = (x['xfp_fp'] - x['xfp']) / G
         m['tdoe'] = x['xtd_td'] - x['xtd']
@@ -924,7 +929,7 @@ def add_metrics(m, d, r, pos, y, G, x, qb, rush, rec, pens, fqb, frush, frec, pf
     # dropbacks (a scramble is a dropback), his designed runs, his targets. This used to
     # be either-or - a passer's line or a runner-receiver's - so one trick-play throw cost
     # Chris Olave a season of catches, and a quarterback lost the passes thrown to him.
-    if (qb and 'wpa' in qb) or (rush and 'wpa' in rush) or (rec and 'wpa' in rec):
+    if whole and ((qb and 'wpa' in qb) or (rush and 'wpa' in rush) or (rec and 'wpa' in rec)):
         m['wpa'] = (qb.get('wpa', 0.0) if qb else 0.0) + (rush.get('des_wpa', 0.0) if rush else 0.0) \
             + (rec.get('wpa', 0.0) if rec else 0.0)
     if x.get('apy') is not None:

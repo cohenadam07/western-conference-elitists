@@ -114,7 +114,7 @@ const FUNCTIONS = [
   'formKey', 'formData', 'formPool', 'formRow', 'paceData', 'pacePool', 'posStat', 'posMean', 'regressed', 'estValue', 'estPool',
   'pctRaw', 'pctOf', 'mix', 'rampAt', 'colorAt', 'onColorIsDark', 'inFt', 'signed', 'fmt', 'ordinal', 'thrFor', 'sampleOf', 'isCareer',
   'commas', 'profileScore', 'careerArc', 'liveWeek', 'mergeData', 'posWord', '_norm', 'nameAlts',
-  'careerRow', 'buildCareers', 'careerPool', 'isSupplemental', 'draftBadge',
+  'sumGap', 'careerRow', 'buildCareers', 'careerPool', 'isSupplemental', 'draftBadge',
   'lbMetrics', 'lbAllMetrics', 'lbRows', 'lbPool', 'lbPct', 'lbTextColor', 'lbRender', 'lbRenderPlayers', 'lbRenderTeams', 'lbEncode', 'lbSyncURL',
   'tdiv', 'teamStats', 'teamRank', 'teamStatRow', 'loadTeamCoaches', 'teamCoachHTML', 'openTeam',
   'teamGamesOf', 'heavyUse', 'hasValue', 'rankedAt', 'teamValue', 'teamValueLine', 'teamHow',
@@ -168,6 +168,7 @@ function loadPage(archive, current) {
   ${grabLine('var BLOCKS=')}
   ${grabLine('var CAREER=')}
   ${grabLine('var CAREER_SUM=')}
+  ${grabLine('var SUM_GAP=')}
   ${grabLine('var CAREER_MAX=')}
   ${grabLine('var SUPP_FIRST=')}
   ${grabLine('var CAREER_CONST=')}

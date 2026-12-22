@@ -237,6 +237,47 @@ class NotTracked(unittest.TestCase):
         self.assertTrue(C.tracked('shotgun', 1999))
 
 
+class NoTargets(unittest.TestCase):
+    """B390, B392: from 2003 to 2008 an incompletion does not name the man it was thrown to."""
+    GONE = ('epatot', 'wpa', 'xfp', 'fpoe', 'tdoe', 'sospr', 'tgt', 'catch')
+
+    def row(self, pos, y, **k):
+        rec = dict(tgt=60, rec=60, tgt_epa=70.0, wpa=2.0, sos_n=60, sos_x=1.0, xyac_n=60, yac_x=400, xyac=350, yac=400, ay_c=500)
+        ex = dict(xfp_n=16, xfp=160, xfp_fp=240, xtd=4, xtd_td=9, t_recy=2000, t_rectd=20, t_recfd=150)
+        return card(pos, y=y, rec=rec, ex=ex, receptions=60, receiving_yards=900, receiving_epa=70.0, targets=1, **k)
+
+    def test_a_receivers_totals_are_not_tracked(self):
+        for pos in ('WR', 'TE', 'RB'):
+            m, d = self.row(pos, 2007)
+            self.assertEqual([k for k in self.GONE if k in m], [], pos)
+            self.assertNotIn('tgt', d)                              # so 20 catches qualify him, not 35 targets
+            self.assertAlmostEqual(m['ydshr'], 45.0, places=3)      # a share of what was caught needs no target
+            self.assertAlmostEqual(m['xyacoe'], 50 / 60, places=3)
+        for y in (2002, 2009):
+            self.assertEqual(self.row('WR', y)[0]['epatot'], 70.0)
+
+    def test_a_quarterback_keeps_his(self):
+        m, _ = card('QB', y=2007, qb=dict(db=500, db_epa=50.0, db_succ=250, scr=20, tw=10, wpa=1.5), attempts=450, passing_epa=50.0)
+        self.assertEqual((m['epatot'], m['wpa']), (50.0, 1.5))
+
+    def test_on_file(self):
+        with open(os.path.join(PUBLIC, 'football-savant-data.json')) as f:
+            data = json.load(f)['data']
+        for y in range(1999, 2026):
+            men = [p for p in data[str(y)]['players'] if p['pos'] in ('WR', 'TE', 'RB')]
+            out = y in range(2003, 2009)
+            self.assertEqual(any('epatot' in p['m'] or 'wpa' in p['m'] for p in men), not out, y)
+            if out:
+                self.assertFalse(any(k in p['m'] for p in men for k in self.GONE), y)
+                self.assertFalse(any('tgt' in p['d'] for p in men), y)
+                self.assertFalse(any(a['s'] == 'targets' for p in men for a in p.get('acc') or []), y)
+                self.assertTrue(all(p['qualified'] for p in men if p['pos'] != 'RB' and p['d'].get('rec', 0) >= 20), y)
+            with open(os.path.join(PUBLIC, 'football-splits', '%d.json' % y)) as f:
+                self.assertEqual(bool(json.load(f)['t']), not out, y)
+            with open(os.path.join(PUBLIC, 'football-maps', '%d.json' % y)) as f:
+                self.assertEqual(bool(json.load(f)['rec']), y >= 2009, y)
+
+
 class Scrambles(unittest.TestCase):
     """B391: qb_dropback is 0 on most scrambles of 1999 to 2005."""
 
