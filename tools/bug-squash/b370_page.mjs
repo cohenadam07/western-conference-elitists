@@ -13,6 +13,7 @@ test('B370: a small sample and a bound are marked in the compare view too', () =
   const v = { a: [50, 30, null], b: [60, 300, null], c: [70, 400, 'floor'] }
   const row = new Function('v', `const win='season', CMP_COLORS=['x','y','z'], miss=(x)=>x==null;
     const val=(p)=>v[p.id][0], smpl=(p)=>v[p.id][1], cellNote=(p)=>v[p.id][2], pctOf=(x)=>x, poolVals=()=>[], fmt=(u,x)=>String(x), shortName=(n)=>n;
+    ${page.match(/\nfunction notYet\(.*/)[0]}
     ${cut('cmpRow')} return cmpRow`)(v)
   const man = (id) => ({ p: { id, name: 'Man ' + id.toUpperCase() }, season: '2025-26' })
   const html = row({ key: 'k', label: 'Stat', layer: 'output', unit: 'num0', thr: 100, ext: true }, [man('a'), man('b'), man('c')])
