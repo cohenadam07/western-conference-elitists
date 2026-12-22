@@ -625,7 +625,7 @@ export async function fighterProfile({ fighter, window, group = 'all', cohort = 
       L.push('', 'Title reigns:')
       for (const b of structured.title_reigns) {
         const running = b.in_official_ranking ? `${b.ended} as of ${meta.latest}` : `marked as running in the data, but the official ranking does not list ${him} as that champion`
-        L.push(`- ${b.division}${b.interim ? ' interim' : ''} champion: ${b.start} to ${b.end || `present (${running})`}, ${b.length} (${thousands(b.days)} days), ${b.defenses} defense${b.defenses === 1 ? '' : 's'}${b.end ? `, ${b.ended}` : ''}.`)
+        L.push(`- ${b.division}${b.interim ? ' interim' : ''} champion: ${b.start} to ${b.end === 'unknown' ? 'an unknown date' : b.end || `present (${running})`}, ${b.days == null ? 'length not known' : `${b.length} (${thousands(b.days)} days)`}, ${b.defenses} defense${b.defenses === 1 ? '' : 's'}${b.end ? `, ${b.ended}` : ''}.`)
       }
       L.push('')
       const gaveUp = row.belts.some((b) => b.how === 'vacated')
@@ -869,6 +869,8 @@ export async function ufcMatchup({ fighter_a, fighter_b, window, basis }) {
   const side = (e, r) => {
     const rk = best(e)
     const v = (key) => (cellOf(meta, r, key) || [null])[0]
+    // A reign with no end date has no length: a champion with only such reigns has unknown days, not 0.
+    const undated = (e.belts || []).filter((x) => x.how === 'undated' && !x.interim).length
     return {
       id: e.id,
       name: e.name,
@@ -876,7 +878,8 @@ export async function ufcMatchup({ fighter_a, fighter_b, window, basis }) {
       division: divisionLabel(meta, r.div),
       pro_record: e.rec ? `${e.rec[0]}-${e.rec[1]}${e.rec[2] ? `-${e.rec[2]}` : ''}` : null,
       ufc_rank: rk ? { division: divisionLabel(meta, rk.div), rank: rk.n, text: ranking(rk.n) } : null,
-      days_as_champion: v('beltdays') || 0,
+      days_as_champion: v('beltdays') ?? (undated ? null : 0),
+      undated_reigns: undated,
       title_defenses: v('defenses') || 0,
       rating: Math.round(v('elo') || 1500),
       age: e.age ?? null,
@@ -941,7 +944,7 @@ export async function ufcMatchup({ fighter_a, fighter_b, window, basis }) {
   }
 
   const pct = (p) => (p == null ? 'n/a' : ordinal(p))
-  const reign = (s) => (s.days_as_champion ? `${span(s.days_as_champion)}, ${s.title_defenses} def` : '—')
+  const reign = (s) => (s.days_as_champion ? `${span(s.days_as_champion)}, ${s.title_defenses} def${s.undated_reigns ? ` (leaves out ${s.undated_reigns} of unknown length)` : ''}` : s.undated_reigns ? `length not known, ${s.title_defenses} def` : '—')
   const rk = (s) => (s.ufc_rank ? `${s.ufc_rank.text}${s.ufc_rank.division !== s.division ? ` ${s.ufc_rank.division}` : ''}` : '—')
   const L = [
     `${a.name} vs. ${b.name}: UFC Savant head-to-head, ${lowerFirst(label)}, ${basisWords} pools.`,
@@ -1153,7 +1156,7 @@ export const tools = [
           division: z.string(),
           interim: z.boolean(),
           start: z.string(),
-          end: z.string().nullable().describe('Null while the reign is running.'),
+          end: z.string().nullable().describe('Null while running; "unknown" if not on record.'),
           days: z.number().nullable(),
           length: z.string().describe('The length as the site prints it, e.g. "2y 8m".'),
           defenses: z.number().int(),
@@ -1250,7 +1253,8 @@ export const tools = [
           division: z.string().describe('Division in the window; the percentiles are inside it.'),
           pro_record: z.string().nullable().describe('Wins-losses(-draws), as the page shows it.'),
           ufc_rank: z.object({ division: z.string(), rank: z.number(), text: z.string() }).nullable().describe('Best official ranking: C champion, IC interim.'),
-          days_as_champion: z.number(),
+          days_as_champion: z.number().nullable(),
+          undated_reigns: z.number().int(),
           title_defenses: z.number(),
           rating: z.number().int().describe('Savant (Elo) rating in the window.'),
           age: z.number().nullable(),

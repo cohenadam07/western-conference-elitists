@@ -17,6 +17,8 @@ Run:
 """
 import json, os, datetime as dt
 import draft_config as C
+import draft_from_cbb
+import draft_positions
 
 OUT_DIR = "out"
 
@@ -39,13 +41,13 @@ def build_players():
         bd = p.get("birthdate")
         ref = dt.date(dy, 2, 1)
         m["age"] = {"v": (C.decimal_age(bd, ref) if bd else None), "n": None}
-        m["sos"] = {"v": p.get("sos_rank"), "n": None}
+        m["sos"] = {"v": None, "n": None}      # draft_from_cbb.py ranks his school
         players.append(dict(
             id=p["id"], name=p["name"], college=p["college"], pos=p["pos"],
             conference=p.get("conference"), archetype=p.get("archetype"),
             draft_year=dy,
             draft_pick=p["draft_pick"], draft_team=p["draft_team"],
-            birthdate=(bd.isoformat() if bd else None), sos_asof=p.get("sos_asof"),
+            birthdate=(bd.isoformat() if bd else None), sos_asof=None,
             gp=p.get("gp"), line=p.get("line") or {}, m=m,
             bpm_torvik=p.get("bpm_torvik"), usg_torvik=p.get("usg_torvik"),
             scouting=p.get("scouting"),
@@ -58,6 +60,11 @@ def build_players():
             back = json.load(fh)
         have = {p["id"] for p in players}
         players.extend(p for p in back if p["id"] not in have)
+    # Hold every card against our own games before it is published, and name a listed position for
+    # the men with no college season.
+    for p, key, old, new, src in draft_from_cbb.correct(players):
+        print(f"  {p['draft_year']} {p['name']}: {key} {old} -> {new} [{src}]")
+    draft_positions.apply(players)
     return players
 
 def write_players():
@@ -65,8 +72,9 @@ def write_players():
     payload = dict(
         source="hardcoded-v1",
         note="2026 top-3 prospects: college production transcribed from DRAFT_SAVANT_RESEARCH.md; "
-             "birthdate is public record; KenPom strength-of-schedule rank is a live figure "
-             "(see each prospect's sos_asof) and should be re-checked before trusting in a later session. "
+             "birthdate is public record; college numbers are checked against College Basketball Savant's "
+             "own games and replaced where they cannot be right; schedule strength is College Basketball "
+             "Savant's rank of the school's schedule. "
              "No live pull yet otherwise.",
         players=build_players(),
     )

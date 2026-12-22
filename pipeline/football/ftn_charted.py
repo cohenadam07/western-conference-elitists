@@ -6,27 +6,27 @@ FALSE in every flag, and read plainly that says nothing was catchable, nobody we
 and no play was a play-action. In December 2026 two Week 15 games (CHI at BUF, SEA at PHI)
 sat like that for days and pulled Caleb Williams' catchable rate from 71.7% to 64.4% (B324).
 
-So a game with nothing at all in any charting column is not charted yet: its rows are left
-out, and it reads like a game the file does not have. One charted value anywhere keeps the
-whole game, so this can never drop a game somebody has worked on.
+FTN charts a play in two passes: the look before the snap, then the throw. BAL at TB in Week 7
+of 2024 got a look on 37 of its 181 plays and no throw at all, 69 attempts read as 69 uncatchable
+balls, and took Baker Mayfield's season from 78.4% catchable to 72.2% (B349).
+
+So a game without a single charted throw is not charted: its rows are left out, and it reads like
+a game the file does not have. One charted throw keeps the whole game. Every other game of 2022
+to 2026 has at least 30, so nothing but a game nobody finished can be left out.
 """
 import os
 
 import pandas as pd
 
-# What a charter fills in. is_no_huddle is left out on purpose: it arrives with the play list
-# (8 of the 170 rows of the empty CHI at BUF game had it), so it says nothing about charting.
-TEXT = ['starting_hash', 'qb_location', 'read_thrown']
-COUNTS = ['n_offense_backfield', 'n_defense_box', 'n_blitzers', 'n_pass_rushers']
-FLAGS = ['is_motion', 'is_play_action', 'is_screen_pass', 'is_rpo', 'is_trick_play',
-         'is_qb_out_of_pocket', 'is_interception_worthy', 'is_throw_away', 'is_catchable_ball',
-         'is_contested_ball', 'is_created_reception', 'is_drop', 'is_qb_sneak', 'is_qb_fault_sack']
+# The second pass: what a charter fills in about a throw.
+THROW = ['read_thrown', 'is_catchable_ball', 'is_contested_ball', 'is_created_reception', 'is_drop',
+         'is_interception_worthy', 'is_throw_away']
 
 
 def uncharted_games(ftn, game='nflverse_game_id'):
-    """The game ids with nothing in any charting column, sorted."""
+    """The game ids with no throw charted, sorted."""
     seen = pd.Series(False, index=ftn.index)
-    for c in TEXT + COUNTS + FLAGS:
+    for c in THROW:
         if c in ftn.columns:
             # blank, 0 and FALSE are what an uncharted cell holds, in any of the file's spellings
             s = ftn[c].astype(object).where(ftn[c].notna(), '').astype(str).str.strip().str.upper()

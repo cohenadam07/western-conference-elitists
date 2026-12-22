@@ -554,7 +554,8 @@ export default function Dynasty() {
 
   // ---- paste-your-roster valuation -----------------------------------------
   // Every fantasy platform lets you copy a roster as text, so text is the input. Names are
-  // matched loosely (case, punctuation and accents ignored, surname as a fallback) and any
+  // matched loosely (case, punctuation and accents ignored, surname as a fallback) but never on
+  // a surname when the line gives a different first name (Harrison Barnes is not Scottie), and any
   // line we cannot place is reported rather than quietly dropped — a total that silently
   // skipped your best player would be worse than no total.
   // One matcher, used for a pasted roster and for every team in a connected league.
@@ -562,6 +563,14 @@ export default function Dynasty() {
     const key = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()
       .replace(/ (jr|sr|ii|iii|iv|v)$/, '')
+    // The one listed player with this surname is him only if the line is just the surname, ends
+    // with his whole name ("PG Tyrese Maxey"), or its first name and his are one name cut short
+    // (Alex and Alexandre, Nic and Nicolas). Names that share nothing are spelled out in alias.
+    const alias = { 'bub carrington': 'carlton carrington', 'nick claxton': 'nicolas claxton' }
+    const sameMan = (k, full) => {
+      const a = k.split(' ')[0], b = full.split(' ')[0]
+      return full.endsWith(' ' + k) || k.endsWith(' ' + full) || a.startsWith(b) || b.startsWith(a)
+    }
     const idx = {}, bySurname = {}
     ;(seed?.players || []).forEach((pl) => {
       const k = key(pl.name)
@@ -578,10 +587,10 @@ export default function Dynasty() {
       const platformPos = typeof entry === 'string' ? [] : (entry.pos || [])
       const k = key(String(raw).replace(/^\s*\d+[.)]?\s*/, ''))
       if (!k) return
-      let pl = idx[k]
+      let pl = idx[k] || idx[alias[k]]
       if (!pl) {
         const cands = bySurname[k.split(' ').slice(-1)[0]] || []
-        if (cands.length === 1) pl = cands[0]
+        if (cands.length === 1 && sameMan(k, key(cands[0].name))) pl = cands[0]
       }
       if (!pl) { misses.push(raw); return }
       if (seenIds.has(String(pl.id))) return                    // duplicate line, already counted

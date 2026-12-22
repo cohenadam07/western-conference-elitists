@@ -39,6 +39,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seasons import seasons as season_list, current_season
 from coach_tree import TREE, TREE_NOTE, ROOTS
 from play_callers import fix_head_coaches, FIRST_SEASON as CALLER_FIRST
+from teams import canon
+from tracked import dropback
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 OUT = os.environ.get('COACH_OUT', 'coaching-savant-data.json')
@@ -158,19 +160,23 @@ def build_style(year, g):
     """One row per (coach, team) for a season: what he called and how the units played."""
     cols = ['game_id', 'posteam', 'defteam', 'play_type', 'epa', 'down', 'ydstogo',
             'yardline_100', 'wp', 'qtr', 'half_seconds_remaining', 'shotgun', 'no_huddle',
-            'qb_dropback', 'pass_oe', 'special', 'two_point_attempt', 'season_type',
+            'qb_dropback', 'qb_scramble', 'passer_player_id', 'rusher_player_id', 'pass_oe', 'special', 'two_point_attempt', 'season_type',
             'game_seconds_remaining', 'penalty', 'aborted_play']
     p = os.path.join(RAW, 'pbp', 'pbp_%d.parquet' % year)
     if not os.path.exists(p):
         return {}
     pb = pd.read_parquet(p, columns=cols)
     pb = pb[(pb.season_type == 'REG') & pb.posteam.notna()]
+    pb = pb.assign(qb_dropback=dropback(pb))
 
     # who coached each side of each game — attribution follows the game, not the season
     gy = g[g.season == year]
     hc = dict(zip(gy.game_id, gy.home_coach))
     ac = dict(zip(gy.game_id, gy.away_coach))
-    ht = dict(zip(gy.game_id, gy.home_team))
+    # The schedule writes a club as it was (OAK, SD, STL) and the play-by-play as it is now
+    # (LV, LAC, LA). Compared as written, no club that later moved was ever the home team, so
+    # every home play it ran was credited to the visiting coach (B266).
+    ht = {gid: canon(t) for gid, t in zip(gy.game_id, gy.home_team)}
     off_coach = [hc.get(gid) if pt == ht.get(gid) else ac.get(gid)
                  for gid, pt in zip(pb.game_id, pb.posteam)]
     def_coach = [ac.get(gid) if pt == ht.get(gid) else hc.get(gid)
@@ -247,6 +253,21 @@ def build_style(year, g):
 
 STYLE_KEYS = ('pass_rate', 'early_pass', 'proe', 'shotgun', 'nohuddle', 'sec_play',
               'plays_g', 'off_epa', 'def_epa', 'st_epa', 'go_rate', 'go_oe', 'fourths', 'two_pt')
+# The first season the source recorded what a number is made of; before it the number is left
+# blank, never zero.
+#   sec_play  in 1999 one clock is repeated for a whole drive (84% of plays carry the clock of
+#             the play before) and in 2000 for 31 whole games; 2.2% in 2001. What is left of the
+#             gaps read 17.6 seconds for the league in 1999 and 27.4 to 29.5 in every season since,
+#             and made Norv Turner the fastest coach on the board (B325).
+#   nohuddle  no snap is marked in 2000 or 2001, one in 1999 and 23 in 2002, against over 300 in
+#             2003 (B326).
+TRACKED_FROM = {'sec_play': 2001, 'nohuddle': 2003}
+
+
+def tracked(key, year):
+    return year >= TRACKED_FROM.get(key, 0)
+
+
 D4_SUM = ('d4_n', 'd4_go', 'd4_dg', 'd4_dg_go', 'd4_pg', 'd4_pg_go', 'd4_pk', 'd4_pk_go',
           'd4_dk', 'd4_dk_go', 'd4_bad')
 D4_KEYS = D4_SUM + ('d4_lost', 'd4_grid', 'd4_worst')
@@ -376,7 +397,7 @@ def main():
             for s in c['seasons']:
                 if s['season'] in built:
                     continue
-                key = (name, s['season'], s['team'].split('/')[0])
+                key = (name, s['season'], canon(s['team'].split('/')[0]))
                 st = {k: s[k] for k in STYLE_KEYS if s.get(k) is not None}
                 if st:
                     style.setdefault(key, st)
@@ -409,15 +430,16 @@ def main():
             row['mov_oe'] = rnd(e['mov_oe'] / e['games'], 2)
             row['waa'] = rnd((e['w'] + 0.5 * e['t'] + e['pw']) - e['exp_w'], 2)
         for t in teams:
-            for k, v in style.get((coach, yr, t), {}).items():
-                row[k] = rnd(v, 3) if isinstance(v, float) else v
-            for k, v in dec.get((coach, yr, t), {}).items():
+            for k, v in style.get((coach, yr, canon(t)), {}).items():     # rows are keyed by the play-by-play's code
+                if tracked(k, yr):
+                    row[k] = rnd(v, 3) if isinstance(v, float) else v
+            for k, v in dec.get((coach, yr, canon(t)), {}).items():
                 row[k] = v
         # the units his team fielded while he was the head coach, whoever called them
         if yr >= CALLER_FIRST and 'wk' in row:
             a, b = row['wk']
             row['units'] = sorted(uid for uid, u in units.items()
-                                  if u['season'] == yr and u['team'] in teams
+                                  if u['season'] == yr and u['team'] in {canon(t) for t in teams}
                                   and u['wk'][0] <= b and u['wk'][1] >= a)
         coaches[coach]['seasons'].append(row)
 
