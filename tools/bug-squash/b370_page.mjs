@@ -12,8 +12,8 @@ const cut = (name) => { const i = page.indexOf(`\nfunction ${name}(`); assert.ok
 test('B370: a small sample and a bound are marked in the compare view too', () => {
   const v = { a: [50, 30, null], b: [60, 300, null], c: [70, 400, 'floor'] }
   const row = new Function('v', `const win='season', CMP_COLORS=['x','y','z'], miss=(x)=>x==null;
-    const val=(p)=>v[p.id][0], smpl=(p)=>v[p.id][1], cellNote=(p)=>v[p.id][2], pctOf=(x)=>x, poolVals=()=>[], fmt=(u,x)=>String(x), shortName=(n)=>n;
-    ${page.match(/\nfunction notYet\(.*/)[0]}
+    const val=(p,k)=>k==='k_moe'?4:v[p.id][0], smpl=(p)=>v[p.id][1], cellNote=(p)=>v[p.id][2], pctOf=(x)=>x, poolVals=()=>[], fmt=(u,x)=>String(x), shortName=(n)=>n;
+    ${page.match(/\nfunction notYet\(.*/)[0]}${page.match(/\nfunction bandOf\(.*/)[0]}${page.match(/\nfunction bandText\(.*/)[0]}
     ${cut('cmpRow')} return cmpRow`)(v)
   const man = (id) => ({ p: { id, name: 'Man ' + id.toUpperCase() }, season: '2025-26' })
   const html = row({ key: 'k', label: 'Stat', layer: 'output', unit: 'num0', thr: 100, ext: true }, [man('a'), man('b'), man('c')])
@@ -23,7 +23,11 @@ test('B370: a small sample and a bound are marked in the compare view too', () =
   assert.match(html, /<\/span>≤70</)
   assert.match(html, /Man C '25: ≤70 pct/)
   const fine = row({ key: 'k', label: 'Stat', layer: 'output', unit: 'num0', thr: 100, ext: true }, [man('b')])
-  assert.doesNotMatch(fine, /low sample|cbar un/)
+  assert.doesNotMatch(fine, /low sample|cbar un|90% range/)
+  // a stat with a range (RAPM) says it beside the same two marks
+  const range = row({ key: 'k', label: 'Stat', layer: 'output', unit: 'num0', thr: 100, ext: true, band: 'k_moe' }, [man('a'), man('b')])
+  assert.match(range, /Man A '25: 50 pct, 90% range 46 to 54 \(low sample, n=30\)/)
+  assert.match(range, /Man B '25: 60 pct, 90% range 56 to 64/)
 })
 
 test('B371: the ranked stat is one column', () => {
