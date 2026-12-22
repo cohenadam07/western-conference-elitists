@@ -102,6 +102,9 @@ export function shown(st, v) {
   if (st.unit === 'num2') return v.toFixed(2)
   return v.toFixed(1)
 }
+// Minutes played. min goes with poss, garbage time out, and only sets the per 40 rates (files before B302 have min alone).
+const minutes = (x) => x.min_all ?? x.min
+const record = (r) => `${r.w}-${r.l}${r.d ? `-${r.d}` : ''}`          // a third number is draws
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null)
 const perWord = (per) => (per === 40 ? 'per 40 minutes' : `per ${per} possessions`)
 // His other WCE pages, matched by pipeline/intl/links.py (never a guess; unmatched stays unlinked).
@@ -152,7 +155,8 @@ async function peopleRows() {
 async function nameOf() { return new Map((await peopleRows()).map((p) => [p.id, p])) }
 async function findPerson(q, { league } = {}) {
   const rows = await peopleRows()
-  const direct = rows.find((p) => p.id === String(q).trim())
+  const id = String(q).trim(), kept = ((await people()).moved || {})[id] || id      // a retired id opens the man it became
+  const direct = rows.find((p) => p.id === kept)
   if (direct) return direct
   const ranked = rank(prepare(rows), q, (a, b) => String(b.season).localeCompare(String(a.season)))
   let hits = topTier(ranked)
@@ -363,7 +367,7 @@ async function profile({ player, league, season, pool, values, per, group }) {
   return {
     text: lines.join('\n'),
     structured: {
-      player: { id: P.id, name: P.name, team, team_code: P.team, teams: P.teams, league: L.key, league_name: L.name, season: row.season, position: P.pos, listed_position: P.listed, nationality: P.nat, nationality_iso: P.iso, nationality_name: P.nat_name, age_feb_1: P.age, height_cm: P.ht, weight_kg: P.wt, under_18: !!P.minor, image: P.minor ? null : (P.img || null), games: P.gp, starts: P.gs, minutes: P.min, possessions: P.poss, qualified: !!P.q, links, url },
+      player: { id: P.id, name: P.name, team, team_code: P.team, teams: P.teams, league: L.key, league_name: L.name, season: row.season, position: P.pos, listed_position: P.listed, nationality: P.nat, nationality_iso: P.iso, nationality_name: P.nat_name, age_feb_1: P.age, height_cm: P.ht, weight_kg: P.wt, under_18: !!P.minor, image: P.minor ? null : (P.img || null), games: P.gp, starts: P.gs, minutes: minutes(P), possessions: P.poss, qualified: !!P.q, links, url },
       pool: { name: pool, labels, within: `one competition and season (${L.name}, ${row.season})` }, values, per, settle_points_known: settleKnown, notes, stats, drops: doc.drops || [], data_through: through(row), source: SOURCE,
     },
   }
@@ -392,7 +396,7 @@ async function playerCareer({ player, per }) {
       const v = scaled(st, s[k], per, s.poss, s.min)
       stats[k] = { label: k === 'pir' && L.pir_label ? L.pir_label : st.label, value: r2(v), shown: shown(st, v), percentile: k === 'pir' ? null : (s.pc || {})[k] ?? null }
     }
-    seasons.push({ league: s.league, league_name: L.name, season: s.season, team: tn.get(s.team) || s.team, team_code: s.team, position: s.pos, age_feb_1: s.age, games: s.gp, minutes: s.min, possessions: s.poss, qualified: !!s.q, pool: poolLabel, stats, url: pageUrl({ league: s.league, season: s.season, p: P0.id }) })
+    seasons.push({ league: s.league, league_name: L.name, season: s.season, team: tn.get(s.team) || s.team, team_code: s.team, position: s.pos, age_feb_1: s.age, games: s.gp, minutes: minutes(s), possessions: s.poss, qualified: !!s.q, pool: poolLabel, stats, url: pageUrl({ league: s.league, season: s.season, p: P0.id }) })
   }
   const within = `Each season's percentiles are within that competition and season (pool named per season), schedule-adjusted where the stat has it; rates ${perWord(per)}. Comparing across leagues comes with the translation layer.`
   const lines = [`${c.name}${c.minor ? ' (under 18)' : ''}, ${c.nat || ''}: ${seasons.length} competition-season${seasons.length === 1 ? '' : 's'}. ${within}`]
@@ -439,12 +443,12 @@ async function playerSplits({ player, league, season, per }) {
   games.sort((a, b) => String(a.date).localeCompare(String(b.date)))
   const tot = Object.values(zones).reduce((n, v) => n + v[0], 0)
   const zoneRows = Object.entries(zones).map(([z, [a, m]]) => ({ zone: z, label: (by[ZONE_STAT(z)] || {}).label || z, fga: a, fgm: m, fg_pct: a ? r1(100 * m / a) : null, share: tot ? r1(100 * a / tot) : 0, ...(a < 20 ? { small_sample: true } : {}) }))
-  const notes = [`No percentiles on splits; rates ${perWord(per)}; garbage time out.`]
-  const lines = [`${P.name}, ${L.name} ${row.season} splits (no percentiles on splits; rates ${perWord(per)}; garbage time out):`]
+  const notes = [`No percentiles on splits; rates ${perWord(per)}; garbage time included.`]
+  const lines = [`${P.name}, ${L.name} ${row.season} splits (no percentiles on splits; rates ${perWord(per)}; garbage time included):`]
   for (const [k, o] of Object.entries(splits)) lines.push(`${k}: ${o.games} g, ${o.minutes} min, pts ${o.pts ?? '—'}, TS ${o.ts ?? '—'}%, 3P ${o.fg3 ?? '—'}%, ast ${o.ast ?? '—'}, reb ${o.reb ?? '—'}, usage ${o.usg ?? '—'}%${o.onoff != null ? `, on/off ${o.onoff > 0 ? '+' : ''}${o.onoff}` : ''}`)
   if (zoneRows.length) lines.push(`Shot zones (WCE zones on FIBA geometry, ${tot} located attempts): ${zoneRows.map((r) => `${r.label} ${r.fgm}/${r.fga} (${r.share}% of shots)${r.fga < 20 ? ' small sample' : ''}`).join('; ')}. The page draws these from ${row.season} bins of ${(await teamDoc(L.key, row.season, P.team).catch(() => ({}))).grid_cm || '?'} cm squares (in structured).`)
   else { notes.push(`Shot zones: ${row.families && row.families.shots ? 'no located attempts' : `not tracked in ${row.season}`}.`); lines.push(notes[notes.length - 1]) }
-  if (games.length) lines.push(`Game log (${games.length}): ${games.slice(-8).map((g) => `${g.date} ${g.home ? 'vs' : 'at'} ${g.opponent}: ${g.pts} pts, ${g.reb} reb, ${g.ast} ast in ${g.min} min${g.pm != null ? `, ${g.pm > 0 ? '+' : ''}${g.pm}` : ''}`).join('; ')}${games.length > 8 ? '; the full log is in games' : ''}.`)
+  if (games.length) lines.push(`Game log (${games.length}): ${games.slice(-8).map((g) => `${g.date} ${g.home ? 'vs' : 'at'} ${g.opponent}: ${g.pts} pts, ${g.reb} reb, ${g.ast} ast in ${g.min == null ? 'unrecorded minutes' : `${g.min} min`}${g.pm != null ? `, ${g.pm > 0 ? '+' : ''}${g.pm}` : ''}`).join('; ')}${games.length > 8 ? '; the full log is in games' : ''}.`)
   lines.push(`Data through ${through(row)}. ${pageUrl({ league: L.key, season: row.season, p: P.id })}`)
   return { text: lines.join('\n'), structured: { player: { id: P.id, name: P.name, under_18: !!P.minor, url: pageUrl({ league: L.key, season: row.season, p: P.id }) }, league: L.key, season: row.season, per, splits, zones: zoneRows, notes, bins: { cols: ['bx', 'by', 'fga', 'fgm'], rows: bins }, games, data_through: through(row) } }
 }
@@ -514,14 +518,14 @@ async function teamProfile({ team, league, season }) {
   const check = t.test ? [`Rating check (held-out margins, ${t.test.n} games): mean absolute error ${t.test.mae_adj} vs ${t.test.mae_net} for plain net rating.`] : []
   const also = others.length ? [`Also matched: ${others.join(', ')}; pass league to choose.`] : []
   const notes = ['Ratings are per 100 possessions with home court fitted; ranks: 1st = best for the team.', ...(diet.length ? [] : [noZones]), ...check, ...also]
-  const lines = [`${r.name} (${r.team}), ${L.name} ${row.season}: ${r.w}-${r.l}. WCE ratings per 100 possessions, home court fitted: adjusted net ${r.net}${rk('net')}, offense ${r.adjo}${rk('adjo')}, defense ${r.adjd}${rk('adjd')}; raw offense ${r.ortg}, defense ${r.drtg}; pace ${r.tempo} per 40${rk('tempo')}; schedule ${r.sos}${rk('sos')}; luck ${r.luck}. Ranks are among the ${n} ${L.name} teams of ${row.season}, 1st = best for the team.`,
+  const lines = [`${r.name} (${r.team}), ${L.name} ${row.season}: ${record(r)}. WCE ratings per 100 possessions, home court fitted: adjusted net ${r.net}${rk('net')}, offense ${r.adjo}${rk('adjo')}, defense ${r.adjd}${rk('adjd')}; raw offense ${r.ortg}, defense ${r.drtg}; pace ${r.tempo} per 40${rk('tempo')}; schedule ${r.sos}${rk('sos')}; luck ${r.luck}. Ranks are among the ${n} ${L.name} teams of ${row.season}, 1st = best for the team.`,
     `Four factors. Offense: eFG ${f.efg}%${rk('efg')}, turnovers ${f.tov}%${rk('tov')}, offensive rebounding ${f.orb}%${rk('orb')}, free-throw rate ${f.ftr}${rk('ftr')}. Defense: eFG allowed ${f.oefg}%${rk('oefg')}, turnovers forced ${f.otov}%${rk('otov')}, defensive rebounding ${f.drb}%${rk('drb')}, free-throw rate allowed ${f.oftr}${rk('oftr')}.`,
     diet.length ? `Shot diet (share of located shots, WCE zones): ${diet.join(', ')}.` : noZones,
     `Roster by minutes: ${roster.slice(0, 10).map((x) => `${x.name}${x.position ? ` (${x.position})` : ''} ${x.minutes}`).join(', ')}.`,
     ...(results.length ? [`Latest: ${results.slice(-5).map((x) => `${x.result} ${x.pts}-${x.opp_pts} ${x.home ? 'vs' : 'at'} ${x.opponent} (${x.gid})`).join('; ')}.`] : []),
     ...check, ...also,
     `Data through ${through(row)}. ${url}`]
-  return { text: lines.join('\n'), structured: { team: { code: r.team, name: r.name, short: r.short, league: L.key, league_name: L.name, season: row.season, games: r.gp, w: r.w, l: r.l, adjo: r.adjo, adjd: r.adjd, net: r.net, ortg: r.ortg, drtg: r.drtg, tempo: r.tempo, sos: r.sos, luck: r.luck, four: r.four, diet: r.diet, url }, ranks, ranks_pool: `the ${n} ${L.name} teams, ${row.season}`, home_court_per100: t.home_per100 ?? null, roster, results, notes, data_through: through(row) } }
+  return { text: lines.join('\n'), structured: { team: { code: r.team, name: r.name, short: r.short, league: L.key, league_name: L.name, season: row.season, games: r.gp, w: r.w, l: r.l, ...(r.d ? { d: r.d } : {}), adjo: r.adjo, adjd: r.adjd, net: r.net, ortg: r.ortg, drtg: r.drtg, tempo: r.tempo, sos: r.sos, luck: r.luck, four: r.four, diet: r.diet, url }, ranks, ranks_pool: `the ${n} ${L.name} teams, ${row.season}`, home_court_per100: t.home_per100 ?? null, roster, results, notes, data_through: through(row) } }
 }
 
 async function teamRankings({ league, season, sort, ascending = false, limit = 100 }) {
@@ -531,8 +535,8 @@ async function teamRankings({ league, season, sort, ascending = false, limit = 1
   const low = TEAM_LOW[sort]
   const best = t.teams.filter((r) => teamVal(r, sort) != null).slice().sort((a, b) => (low ? teamVal(a, sort) - teamVal(b, sort) : teamVal(b, sort) - teamVal(a, sort)))
   const list = (ascending ? best.slice().reverse() : best).slice(0, limit)
-  const rows = list.map((r) => ({ rank: 1 + best.filter((x) => (low ? teamVal(x, sort) < teamVal(r, sort) : teamVal(x, sort) > teamVal(r, sort))).length, code: r.team, name: r.name, w: r.w, l: r.l, value: teamVal(r, sort), net: r.net, adjo: r.adjo, adjd: r.adjd, tempo: r.tempo, url: pageUrl({ league: L.key, season: row.season, team: r.team }) }))
-  return { text: [`${L.name} teams, ${row.season}, by ${sort}${low ? ' (lower is better)' : ''}, ${ascending ? 'worst' : 'best'} first; rank is among all ${t.teams.length}:`, ...rows.map((r) => `${r.rank}. ${r.name} (${r.code}) ${r.w}-${r.l}: ${sort === 'net' ? `net ${r.net}` : `${sort} ${r.value}; net ${r.net}`}${sort === 'adjo' ? '' : `, off ${r.adjo}`}${sort === 'adjd' ? '' : `, def ${r.adjd}`}`), `Data through ${through(row)}. ${pageUrl({ view: 'teams', league: L.key, season: row.season })}`].join('\n'), structured: { league: L.key, season: row.season, sort, teams: rows, of: t.teams.length, data_through: through(row) } }
+  const rows = list.map((r) => ({ rank: 1 + best.filter((x) => (low ? teamVal(x, sort) < teamVal(r, sort) : teamVal(x, sort) > teamVal(r, sort))).length, code: r.team, name: r.name, w: r.w, l: r.l, ...(r.d ? { d: r.d } : {}), value: teamVal(r, sort), net: r.net, adjo: r.adjo, adjd: r.adjd, tempo: r.tempo, url: pageUrl({ league: L.key, season: row.season, team: r.team }) }))
+  return { text: [`${L.name} teams, ${row.season}, by ${sort}${low ? ' (lower is better)' : ''}, ${ascending ? 'worst' : 'best'} first; rank is among all ${t.teams.length}:`, ...rows.map((r) => `${r.rank}. ${r.name} (${r.code}) ${record(r)}: ${sort === 'net' ? `net ${r.net}` : `${sort} ${r.value}; net ${r.net}`}${sort === 'adjo' ? '' : `, off ${r.adjo}`}${sort === 'adjd' ? '' : `, def ${r.adjd}`}`), `Data through ${through(row)}. ${pageUrl({ view: 'teams', league: L.key, season: row.season })}`].join('\n'), structured: { league: L.key, season: row.season, sort, teams: rows, of: t.teams.length, data_through: through(row) } }
 }
 
 // pipeline/intl/lineups.py's team doc: units by size (cols), each man's on/off, With/Without for every
@@ -623,7 +627,7 @@ async function game({ game_id, league, season }) {   // league and season narrow
     box[side] = { team: tn.get(G[side]) || G[side], code: G[side], players }
   }
   const pts = (p) => p.reduce((n, r) => n + (r.pts || 0), 0)
-  const line = (b) => `${b.team}: ${b.players.slice(0, 6).map((p) => `${p.name} ${p.pts} pts, ${p.reb} reb, ${p.ast} ast, ${p.min} min${p.pm != null ? `, ${p.pm > 0 ? '+' : ''}${p.pm}` : ''}${p.pir != null ? `, PIR ${p.pir}` : ''}`).join('; ')}`
+  const line = (b) => `${b.team}: ${b.players.slice(0, 6).map((p) => `${p.name} ${p.pts} pts, ${p.reb} reb, ${p.ast} ast, ${p.min == null ? 'minutes not recorded' : `${p.min} min`}${p.pm != null ? `, ${p.pm > 0 ? '+' : ''}${p.pm}` : ''}${p.pir != null ? `, PIR ${p.pir}` : ''}`).join('; ')}`
   const text = [`${G.date} ${(L.phases || {})[G.phase] || G.phase || ''}, ${L.name} ${s.season}: ${box.away.team} ${G.as} at ${box.home.team} ${G.hs}${G.neutral ? ' (neutral site)' : ''}. Box lines from WCE's rebuild (possessions, plus-minus; PIR is ${L.pir_label || 'the league\'s rating'}):`, line(box.home), line(box.away), ...(pts(box.home.players) !== G.hs || pts(box.away.players) !== G.as ? ['(Player points do not sum to the final score in the logs: a player line may be missing.)'] : []), `${pageUrl({ league: L.key, season: s.season, team: G.home })}`].join('\n')
   return { text, structured: { game: { id: game_id, league: L.key, season: s.season, date: G.date, phase: (L.phases || {})[G.phase] || G.phase, home: box.home.team, away: box.away.team, home_pts: G.hs, away_pts: G.as, neutral: !!G.neutral }, box, log_cols: Object.keys((box.home.players[0] || box.away.players[0] || {})), data_through: through(s) } }
 }
