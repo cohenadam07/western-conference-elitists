@@ -232,17 +232,111 @@ def sd(a):
     return math.sqrt(sum((x - m) ** 2 for x in a) / len(a))
 
 
+_VALUE = None
+
+
+def fitter():
+    """tools/savant-value/value.py, and every player-season in its own form."""
+    global _VALUE
+    if _VALUE is None:
+        spec = importlib.util.spec_from_file_location("value", os.path.join(HERE, "..", "savant-value", "value.py"))
+        V = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(V)
+        _VALUE = V, V.by_season(V.load())
+    return _VALUE
+
+
 def values(season):
-    spec = importlib.util.spec_from_file_location("value", os.path.join(HERE, "..", "savant-value", "value.py"))
-    V = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(V)
-    global _ROWS
-    if "_ROWS" not in globals():
-        _ROWS = V.by_season(V.load())
-    rs = _ROWS[season]
+    V, rows = fitter()
+    rs = rows[season]
     V.season_features(rs)
     V.apply_season(rs, read("savant-value.json"))
     return {str(r["id"]): r["value"] for r in rs if r.get("value") is not None}
+
+
+def earlier(season, n=3):
+    y = int(season[:4])
+    return [f"{y - i}-{(y - i + 1) % 100:02d}" for i in range(1, n + 1)]
+
+
+SHARED = ["ts", "usg", "ast", "tov75", "oreb", "dreb", "stl", "blk", "tp3r", "ftr"]
+
+
+def sample(V, r, k):
+    """(how many of them there are, the number itself) for one stat of one value.py row; shots = attempts per 100 possessions."""
+    if k == "shots":
+        return (r["poss"], r["pts100"] / (2 * r["ts"])) if r["pts100"] is not None and r["ts"] and r["poss"] else (0, 0)
+    if k == "onoff":
+        w = V.onoff_w(r)
+        return (w, r["onoff"]) if w else (0, 0)
+    return (r[k + "_n"], r[k]) if r[k] is not None and r[k + "_n"] else (0, 0)
+
+
+def together(V, rows, before, weights):
+    """This season's rows with past ones counted in at `weights`: each stat's surplus over his position's average, summed
+    over the seasons, then put back on this season's average. before = [rows of last season, two ago, three ago]."""
+    fields = SHARED + ["shots", "onoff"]
+
+    def usual(rs):
+        num, den = Counter(), Counter()
+        for r in rs:
+            for k in fields:
+                n, x = sample(V, r, k)
+                num[r["pos"], k] += n * x
+                den[r["pos"], k] += n
+        return {z: num[z] / n for z, n in den.items() if n}
+
+    base, past = usual(rows), [({r["id"]: r for r in rs}, usual(rs), w) for rs, w in zip(before, weights) if w]
+    out = []
+    for r in rows:
+        line = [(r, base, 1.0)] + [(d[r["id"]], u, w) for d, u, w in past if r["id"] in d]
+        new = dict(r)
+        for k in fields:
+            n = over = 0.0
+            for q, u, w in line:
+                m, x = sample(V, q, k)
+                if m and (r["pos"], k) in base and (r["pos"], k) in u:
+                    n += w * m
+                    over += w * m * (x - u[r["pos"], k])
+            new[k] = base[r["pos"], k] + over / n if n else None
+            if k in SHARED:
+                new[k + "_n"] = n
+        new["pts100"] = 2 * new["shots"] * new["ts"] if new["shots"] is not None and new["ts"] is not None else None
+        court = [(w * q["min"], w * max(100 * q["min"] / q["minshare"] - q["min"], 1)) for q, _, w in line if q["min"] and q["minshare"]]
+        on, off = sum(x for x, _ in court), sum(x for _, x in court)
+        new["min"], new["minshare"] = on, 100 * on / (on + off) if on else None
+        out.append(new)
+    return out
+
+
+def with_past(season, men, G, model):
+    """{id: (minutes, Savant points, VORP before its scale)} on 82 games, with his last three seasons counted in."""
+    V, rows = fitter()
+    W, M = model["past"]["rate"], model["past"]["minutes"]
+    old = [rows.get(s, []) for s in earlier(season)]
+    per = [82 / model["games"].get(s, 82) for s in earlier(season)]
+    rs = together(V, rows[season], old, W)
+    V.season_features(rs)
+    V.apply_season(rs, read("savant-value.json"))
+    lines = [{str(r["id"]): r for r in o} for o in old]
+    held = archive()["data"]
+    mins = [{str(p["id"]): (p["m"].get("minshare") or {}).get("season", {}).get("n") or 0 for p in held.get(s, {"players": []})["players"]} for s in earlier(season)]
+    out = {}
+    for r in rs:
+        i = str(r["id"])
+        q = men.get(i)
+        now = q.n.get("minshare") if q else None
+        if i not in G or r.get("rate") is None or not now or not q.n.get("avail"):
+            continue
+        his = [j for j in range(3) if i in mins[j]]
+        minutes = 82 * (now + sum(M[j] * mins[j][i] * per[j] for j in his)) / (G[i] + 82 * sum(M[j] for j in his))
+        points = (r["rate"] - r["repl"]) / 100 * r["poss"] / now * minutes
+        vorp = None
+        if "vorp" in q.v:
+            had = [j for j in his if lines[j].get(i) and lines[j][i]["vorp"] is not None]
+            vorp = (q.v["vorp"] + sum(W[j] * lines[j][i]["vorp"] for j in had)) / (now + sum(W[j] * mins[j][i] for j in had)) * minutes
+        out[i] = (minutes, points, vorp)
+    return out
 
 
 def work(season):
@@ -282,15 +376,28 @@ def work(season):
         val = values(season)
         mins = {i: (men[i].n.get("minshare") or 0) * 82 / G[i] if i in men else 0 for i in dollars}
         scaled = {i: val.get(i, 0) * price["era"] * 82 / G[i] if i in men else 0 for i in dollars}
-        c, W = solve(pay, mins, {i: scaled[i] * price["price"] for i in dollars}, floor)
-        ends = [solve(pay, mins, {i: scaled[i] * price[e] for i in dollars}, floor)[1] for e in ("lo", "hi")]
         have = [i for i, q in men.items() if "vorp" in q.v and i in val]
         k = sd([val[i] for i in have]) / sd([men[i].v["vorp"] for i in have])
         alt = {i: men[i].v["vorp"] * k * price["era"] * 82 / G[i] if i in men and "vorp" in men[i].v else scaled[i] for i in dollars}
-        _, W2 = solve(pay, mins, {i: alt[i] * price["price"] for i in dollars}, floor)
+
+        def four():
+            c, W = solve(pay, mins, {i: scaled[i] * price["price"] for i in dollars}, floor)
+            ends = [solve(pay, mins, {i: scaled[i] * price[e] for i in dollars}, floor)[1] for e in ("lo", "hi")]
+            _, W2 = solve(pay, mins, {i: alt[i] * price["price"] for i in dollars}, floor)
+            return c, W, {i: [W[i], W2[i], min(W[i], ends[0][i], ends[1][i]), max(W[i], ends[0][i], ends[1][i])] for i in dollars}
+
+        c, W, worth = four()
+        if live and min(games.values()) < full:               # under way: past seasons count, and this one alone is kept beside it
+            out["alone"] = {i: x[:2] for i, x in worth.items()}
+            both = with_past(season, men, G, model)
+            k = sd([x[1] for x in both.values() if x[2] is not None]) / sd([x[2] for x in both.values() if x[2] is not None])
+            for i, (m, pts, vorp) in both.items():
+                mins[i], scaled[i] = m, pts * price["era"]
+                alt[i] = vorp * k * price["era"] if vorp is not None else scaled[i]
+            c, W, worth = four()
         out["minute"] = c
         out["total"] = [sum(pay.values()), sum(W.values())]
-        out["worth"] = {i: [W[i], W2[i], min(W[i], ends[0][i], ends[1][i]), max(W[i], ends[0][i], ends[1][i])] for i in dollars}
+        out["worth"] = worth
         short = {i: round(pay[i] - W[i], 9) for i in pool}
         out["rank"] = {i: 1 + sum(1 for x in short.values() if x < short[i]) for i in pool}
 

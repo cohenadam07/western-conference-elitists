@@ -5,8 +5,8 @@ The tab works everything out in the browser from files the page already has (sta
 model). This file carries the few things that are not on the site: what a point of Savant value costs each season
 (contracts/data/gm_feed/market_price.json, the price GM Savant uses, never a second one), each season's Savant value
 total per team (gm/out/era_scale.json, so a point means the same in every season), how many games a team played in
-the short seasons, which finished seasons a player spent on a rookie-scale or minimum salary, and how far worth usually lands from the next
-contract (validate.py).
+the short seasons, which finished seasons a player spent on a rookie-scale or minimum salary, how far worth usually lands
+from the next contract (validate.py), and how much past seasons count while a season is under way (past.py).
 
   python3 pipeline/basketball/contract_value/build.py            writes the file
   python3 pipeline/basketball/contract_value/build.py --check    exits 1 when the committed file is not what this builds
@@ -87,6 +87,7 @@ def build():
         if src != s:
             seasons[s]["borrowed"] = src
     v = load(HERE, "validation.json")
+    q = load(HERE, "past.json")
     players = {}
     d = os.path.join(ROOT, "public", "contracts", "p")
     for f in os.listdir(d):
@@ -98,6 +99,10 @@ def build():
         # validate.py: the usual miss by worth, and the three figures the page quotes
         "misses": [x[:2] for x in v["misses"]],
         "tested": {"deals": v["deals"], "within": v["within_2_5"]["worth"], "old": v["within_2_5"]["old"], "big": v["over_10"]["median_miss"]},
+        # past.py: what a possession (rate) or a game (minutes) one, two and three seasons ago counts while a season is under way
+        "past": {"rate": q["rate"], "minutes": q["minutes"], "misses": [x[:2] for x in q["misses"]],
+                 "tested": {"games": q["deals"]["at_games"], "deals": q["deals"]["with_past"]["deals"], "alone": q["check"]["rate"]["games"][str(q["deals"]["at_games"])]["alone"],
+                            "with_past": q["check"]["rate"]["games"][str(q["deals"]["at_games"])]["with_past"], "from": q["checked_on"][0], "to": q["checked_on"][1]}},
         "seasons": seasons,
         "kinds": kinds(load(CT, "data", "salaries_history.json")["rows"], players, now, last, priced[0]),
     }

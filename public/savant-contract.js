@@ -344,10 +344,9 @@
   var _render = window.lbRender;
   if (typeof _render === 'function') {
     window.lbRender = function () {
-      var self = this, args = arguments;
       if (need() && LOADED[LB.season] !== true) {
         var s = LB.season;
-        loadSeason(s).then(function () { LOADED[s] = true; if (LB.season === s) _render.apply(self, args); });
+        loadSeason(s).then(function () { LOADED[s] = true; if (LB.season === s) window.lbRender(); });      // the whole chain: the Value tab adds its own line
         var host = document.getElementById('lbTable'); if (host) host.innerHTML = '<tr><td class="lb-empty">Loading ' + s + ' salaries…</td></tr>';
         return;
       }

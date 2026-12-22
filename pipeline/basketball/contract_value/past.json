@@ -1,0 +1,130 @@
+{
+ "note": "Built by pipeline/basketball/contract_value/past.py; do not edit by hand.",
+ "rate": [
+  0.3,
+  0.12,
+  0.05
+ ],
+ "minutes": [
+  0.1,
+  0.04,
+  0.02
+ ],
+ "picked_on": [
+  "2005-06",
+  "2014-15"
+ ],
+ "checked_on": [
+  "2015-16",
+  "2025-26"
+ ],
+ "check": {
+  "rate": {
+   "best": 0.5,
+   "games": {
+    "10": {
+     "alone": 2.416,
+     "with_past": 2.066,
+     "best": 2.051
+    },
+    "20": {
+     "alone": 2.317,
+     "with_past": 2.086,
+     "best": 2.077
+    },
+    "28": {
+     "alone": 2.295,
+     "with_past": 2.124,
+     "best": 2.118
+    },
+    "41": {
+     "alone": 2.4,
+     "with_past": 2.28,
+     "best": 2.276
+    },
+    "55": {
+     "alone": 2.584,
+     "with_past": 2.517,
+     "best": 2.52
+    }
+   }
+  },
+  "minutes": {
+   "best": 0.1,
+   "games": {
+    "10": {
+     "alone": 7.532,
+     "with_past": 6.55,
+     "best": 6.55
+    },
+    "20": {
+     "alone": 7.229,
+     "with_past": 6.569,
+     "best": 6.569
+    },
+    "28": {
+     "alone": 7.107,
+     "with_past": 6.658,
+     "best": 6.658
+    },
+    "41": {
+     "alone": 7.156,
+     "with_past": 6.903,
+     "best": 6.903
+    },
+    "55": {
+     "alone": 7.704,
+     "with_past": 7.561,
+     "best": 7.561
+    }
+   }
+  }
+ },
+ "deals": {
+  "at_games": 28,
+  "alone": {
+   "deals": 1458,
+   "r": 0.614,
+   "within_2_5": 0.438,
+   "median_miss": 0.0309
+  },
+  "with_past": {
+   "deals": 1458,
+   "r": 0.643,
+   "within_2_5": 0.446,
+   "median_miss": 0.0295
+  }
+ },
+ "misses": [
+  [
+   0.0087,
+   0.0071,
+   265
+  ],
+  [
+   0.0299,
+   0.0186,
+   263
+  ],
+  [
+   0.0543,
+   0.0312,
+   313
+  ],
+  [
+   0.0844,
+   0.0412,
+   235
+  ],
+  [
+   0.1169,
+   0.0574,
+   208
+  ],
+  [
+   0.1886,
+   0.0768,
+   174
+  ]
+ ]
+}

@@ -112,6 +112,15 @@ test('what the card says about him: rookie deals, the whole league, the address,
   // veterans whose contract file says extension or rookie scale are not on rookie deals; Wembanyama is until 2027
   for (const id of [201939, 1630578]) assert.doesNotMatch(await at(id), /rookie deal/, String(id))
   assert.match(await at(1641705), /On a rookie deal/)
+  // the season under way: his past seasons are in, how much is said, and this season alone sits beside it
+  await at(203999); assert.match(p.words(p.d.querySelector('.pv-o1')), /On this season alone, by Savant value\s*\$[\d.]+M\s*Worth counts his past seasons too, because \d+ games are too few to settle a shooting percentage\. The evidence on him is \d+% this season, \d+% last season/)
+  assert.match(p.words(p.d.querySelector('.pv-how')), /The season under way\..*one last season 30%, two seasons ago 12% and three ago 5%/)
+  // next season's option: "if" only while it is still open (Tristan da Silva's, Tre Jones's, Towns's; the contract file decides)
+  for (const id of [1641783, 1630200, 1626157]) {
+    const y = JSON.parse(file(`contracts/p/${id}.json`)).years.find((x) => x.season === '2027-28' && x.salary)
+    await at(id); await p.until(() => /What it takes to earn next season/.test(p.words()) || !y, 'next season ' + id)
+    if (y) assert.equal(/ if (the team|he) picks up/.test(p.words()), !!y.option && !/^exercised/.test(y.option_status), y.option + ', ' + y.option_status)
+  }
   // the whole league means everything on the card: the highest and lowest, and the stats that can't be divided
   await at(203999); p.tap('[data-pv=group][data-v=main]')
   const best = () => p.d.querySelector('.pv-best').textContent, a = best(); p.tap('[data-pv=pool][data-v=league]'); assert.notEqual(best(), a)
