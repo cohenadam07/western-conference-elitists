@@ -331,10 +331,11 @@ X("k_ko_tb", "K", "kick", "ko_tb", "kos", "Kickoff touchback rate", "Kickoffs", 
   "Share of his kickoffs (onside kicks left out) that became touchbacks.", "touchbacks / kickoffs")
 X("k_ko_epa", "K", "kick", "ko_epa", "ko_epa_n", "Kickoff EPA", "Kickoffs", "A", "epa", "kickoffs", "ko_epa_n",
   "Expected points his kickoffs gained for the kicking side, return included.", "kicking side's EPA / kickoffs")
+_PB = "ESPN box score; ESPN play-by-play in 2009 to 2012 and 2015 to 2020, when the box left it out"
 X("p_in20", "P", "punt", "bp_in20", "bp_punts", "Inside-20 rate", "Placement", "A", "pct1", "punts", "bp_punts",
-  "Share of his punts downed or fielded inside the opponent's 20.", "punts inside the 20 / punts", source="ESPN box score")
+  "Share of his punts that ended inside the opponent's 20, after any return.", "punts inside the 20 / punts", source=_PB)
 X("p_tb", "P", "punt", "bp_tb", "bp_punts", "Touchback rate", "Placement", "A", "pct1", "punts", "bp_punts",
-  "Share of his punts that went for a touchback.", "touchbacks / punts", lower=True, source="ESPN box score")
+  "Share of his punts that went for a touchback.", "touchbacks / punts", lower=True, source=_PB)
 X("p_ret_allowed", "P", "punt", "p_ret_yds", "p_n", "Return yards allowed per punt", "Punting", "A", "num1", "punts", "p_n",
   "Return yards on his punts, per punt.", "punt return yards / punts", lower=True)
 _R = "returns"

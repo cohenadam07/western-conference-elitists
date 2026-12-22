@@ -209,5 +209,32 @@ class OneManOneId(unittest.TestCase):
                 M.load(f.name)
 
 
+def punts(*rows):
+    """(yards to go, yards of the punt, return, text)."""
+    return pd.DataFrame([dict(game_id=1, off=10, punter=7.0, cat="punt", ptype="Punt", ytg=float(a), yds_punted=float(b), yds_punt_ret=c, text=t)
+                         for a, b, c, t in rows])
+
+
+class Punts(unittest.TestCase):
+    """B386. Braden Mann, Texas A&M at Mississippi State and at Alabama, Oct 27 and Sep 22 2018 (real plays)."""
+
+    def test_the_inside_20_and_touchbacks_are_counted_from_the_plays(self):
+        from pipeline.cfb import pgx
+        d = punts((76, 54, -1.0, "Braden Mann punt for 54 yds , Deddrick Thomas returns for a loss of 1 yard to the MisSt 21"),
+                  (39, 28, None, "Braden Mann punt for 28 yds, downed at the MisSt 11"),
+                  (62, 42, None, "Braden Mann punt for 42 yds, fair catch by Deddrick Thomas at the MisSt 20"),
+                  (65, 65, None, "Braden Mann punt for 65 yds for a touchback"),
+                  (66, 61, 39.0, "Braden Mann punt for 61 yds , Jaylen Waddle returns for 39 yds to the Alab 44"))
+        r = pgx.punts_placed(d).iloc[0]
+        self.assertEqual((r.n_in20, r.n_tb), (1.0, 1.0))        # the 20 itself is not inside it; a return out of it undoes it
+
+    def test_an_empty_column_stops_the_season(self):
+        from pipeline.cfb import pgx
+        b = pd.DataFrame(dict(bp_punts=[600.0], bp_in20=[14.0]))
+        with self.assertRaisesRegex(SystemExit, "punts inside the 20"):
+            pgx.check_punts(b, 2027)
+        pgx.check_punts(b.assign(bp_in20=200.0), 2027)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
