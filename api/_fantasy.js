@@ -235,11 +235,21 @@ async function model() {
   if (!proj._model || proj._model.today !== todayET()) proj._model = makeModel(proj)
   return proj._model
 }
+// The Dynasty page's own prices (src/lib/dynastyValue.js): the curve counts from 0, so the board's first man is worth
+// 10,000, and men on the same rating share the middle of their places (B253). public/savant-fantasy.js does the same.
+export function crowdPrices(board) {
+  const rows = (board || []).filter((r) => Number.isFinite(r.rating)).sort((a, b) => b.rating - a.rating)
+  const m = new Map()
+  for (let i = 0, j; i < rows.length; i = j) {
+    for (j = i + 1; j < rows.length && rows[j].rating === rows[i].rating;) j++
+    const value = Math.max(1, Math.round(10000 * Math.exp(-(i + j - 1) / 2 / 40)))
+    for (const r of rows.slice(i, j)) m.set(String(r.id), { rank: r.rank, value })
+  }
+  return m
+}
 async function crowdBoard() {
   const j = await getJson('api/dynasty?action=board&limit=600', (b) => b && Array.isArray(b.board))
-  const m = new Map()
-  for (const r of (j && j.board) || []) m.set(String(r.id), { rank: r.rank, value: Math.round(10000 * Math.exp(-r.rank / 40)) })
-  return m
+  return crowdPrices(j && j.board)
 }
 // B221 (Dec 2026): the projections file rounds an age to a tenth, so 31.95 read 32. His age on February 1 of the projected
 // season from the birthdate on his card, cut to a tenth; the file's own where he has no card yet.
