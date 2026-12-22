@@ -70,11 +70,13 @@ def espn_ids():
 def nba_game_index(season):
     """{(date, home franchise): (nba game id, season type, away franchise)} from the engine's cached
     LeagueGameLog tables (or the Mac's upload of them in the cloud: registry._log_table, B77). A game is two
-    rows there, one per team: the "vs." row is the home side and the "@" row of the same game id the away side."""
+    rows there, one per team: the "vs." row is the home side and the "@" row of the same game id the away side.
+    The play-in is a season type of its own: until Dec 2026 only the regular season and the playoffs were read,
+    so none of the 37 play-in games of 2019-20 to 2025-26 had the NBA's id in the Data Room (B152)."""
     import registry as RG
     import savant_engine as E
     out = {}
-    for st in ("Regular Season", "Playoffs"):
+    for st in ("Regular Season", "Playoffs", "PlayIn"):
         key = E._key("LeagueGameLog", dict(season=season, season_type_all_star=st, player_or_team_abbreviation="T"), 0)
         df = RG._log_table(key)
         if df is None or not len(df):

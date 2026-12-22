@@ -9,8 +9,8 @@ files of 2002-03 to 2026-27 that the season's games file does not hold, Dec 19 2
 
 Now counts() refuses it; espn_games.settle_index holds a saved index to counts() without fetching anything (a
 finished season's index is written once), and process.process runs it first; refresh_live.standing_check matches
-every game id of the three files to the games file (KNOWN_EXTRA_GAMES holds the 2023 final until 2023-24 is processed
-again). espn_source.counts_in_season has the same gap, B101, fixed with the past-season rebuild.
+every game id of the three files to the games file (KNOWN_EXTRA_GAMES held the 2023 final until the Dec 22 2026
+rebuild of the past seasons). espn_source.counts_in_season has the same gap, B101, fixed with the past-season rebuild.
 
     python3 pipeline/basketball/tests_b157.py
 """
@@ -196,12 +196,10 @@ class StandingCheck(unittest.TestCase):
 
 class Published(unittest.TestCase):
     @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, "public", "bcs", "data", "games")), "no published coaching files")
-    def test_only_the_known_final(self):
+    def test_no_extra_game_in_any_season(self):
         pub = os.path.join(ROOT, "public")
         r = R.standing_check(pub, known_games={})
-        self.assertEqual(sorted(p for p in r["problems"] if "(B157)" in p),
-                         [f"2023-24: 1 game(s) in the {k} file that the season's games file does not hold, e.g. 401607495: "
-                          f"a game the NBA does not count, such as a Cup final? (B157)" for k in ("decisions", "rotation", "stints")])
+        self.assertEqual([p for p in r["problems"] if "(B157)" in p], [])
         r = R.standing_check(pub)
         self.assertEqual([p for p in r["problems"] if "(B157)" in p], [])
         self.assertGreaterEqual(r["covered"]["files matched to the games"], 75)
