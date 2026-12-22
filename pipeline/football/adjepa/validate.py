@@ -35,17 +35,16 @@ def main(season, first=P.FIRST, start=2018):
     for kind in ('pass', 'run'):
         x = d[kind]
         b = design.blocks(x, field[kind], kind, tal)
-        model, slope = spec.LINE[kind]
-        line = slope * B.line_model(x, b, model)[0]
+        block = B.blocking(x, b, kind)[0]
         chunk = x.season.values + .5 * half(x.game_id)
-        h = History(b, B.centre(x.epa_ - line), chunk, kind)
+        h = History(b, B.centre(x.epa_ - sum(block.values())), chunk, kind)
         ks = sorted(h.gram)
         test = [k for k in ks if k >= start]
         eff = B.fits(h, [[s for s in ks if int(s) < int(k) or (int(s) == int(k) and s != k)] for k in test])
         rows, cols, y = [], [], []
         for k, e in zip(test, eff):
             i = np.where(chunk == k)[0]
-            c = {p: (line[i] if p == 'line' else sum(h.part(e, o, i) for o in names)) for p, names in spec.PARTS[kind]}
+            c = {p: (block[p][i] if p in block else sum(h.part(e, o, i) for o in names)) for p, names in spec.PARTS[kind]}
             c['himself and his team'] = sum(h.part(e, o, i) for o in ('ME', 'MEs', 'QB', 'QBs', 't:QB', 'CALL', 'OFF')
                                             if not (kind == 'run' and o in ('QB', 'QBs', 't:QB')))
             c = pd.DataFrame(c)

@@ -3993,14 +3993,14 @@ function renderGapNote(pos){
 /* Adjusted EPA, taken apart: the plain number, what each thing around him was worth, and what is left. The parts are on
    the player as `ax` (pipeline/football/adjepa/) and add up to the number on the bar. */
 var AX_PLAIN={epadbx:'epadb',epacarx:'epacar'};
-var AX_LABEL={def:'Defenses and coaches he faced',rec:'His receivers',line:'His line',sit:'Down, distance, score and tempo',
+var AX_LABEL={def:'Defenses and coaches he faced',rec:'His receivers',line:'His line',blk:'Blocking by tight ends, receivers and backs',sit:'Down, distance, score and tempo',
   play:'Play-action, screens and motion',wx:'Weather',qb:'His quarterback'};
 function axHTML(key,p){
   var plain=AX_PLAIN[key];
   if(!plain||!p||!p.ax||cmp.length||miss(p.m[key])||miss(p.m[plain])) return '';
   var sgn=function(v){ return (v<0?'−':'+')+Math.abs(v).toFixed(3); };
   var rows=Object.keys(p.ax).map(function(k){
-    var label=(k==='rec'&&key==='epacarx')?'Receivers, tight ends and other backs':(AX_LABEL[k]||k);
+    var label=AX_LABEL[k]||k;
     return '<tr><th scope="row">'+esc(label)+'</th><td>'+sgn(p.ax[k])+'</td></tr>'; }).join('');
   return '<h4>Where his number comes from</h4><table class="axt">'
     +'<tr class="end"><th scope="row">'+esc(MBY[plain].label)+'</th><td>'+sgn(p.m[plain])+'</td></tr>'+rows

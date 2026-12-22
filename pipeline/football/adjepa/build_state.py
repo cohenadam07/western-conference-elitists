@@ -125,23 +125,25 @@ def load(first, last, info):
             {k: pd.concat(v, ignore_index=True) for k, v in field.items()})
 
 
-def line_model(x, b, model):
-    """The line's share of each play's outcome, rated on the other half of all games; and the model."""
+def blocking(x, b, kind):
+    """{part: EPA of each play his blockers are good for}, rated on the other half of all games; and the line model."""
+    model, slope = spec.LINE[kind]
     h = half(x.game_id)
     m = History(b, outcome(x, model), x.season.values + .5 * h, model)
     ks = sorted(m.gram)
     e = fits(m, [[k for k in ks if k % 1 == 0], [k for k in ks if k % 1]])
-    z = np.zeros(len(x))
+    out = {part: np.zeros(len(x)) for part in spec.BLOCKERS[kind]}
     for k in (0, 1):                                   # half 0 is priced with what half 1 taught, and the other way round
         i = np.where(h == k)[0]
-        z[i] = sum(m.part(e[1 - k], o, i) for o in ('OL', 'OLs', 't:OL'))
-    return z, m
+        for part, names in spec.BLOCKERS[kind].items():
+            out[part][i] = slope * sum(m.part(e[1 - k], o, i) for o in names)
+    return out, m
 
 
-def all_parts(h, b, line, kind):
+def all_parts(h, b, block, kind):
     out = {}
     for part, names in spec.PARTS[kind]:
-        out[part] = -(line if part == 'line' else sum((h.part(b, o) for o in names), np.zeros(len(h.y))))
+        out[part] = -(block[part] if part in block else sum((h.part(b, o) for o in names), np.zeros(len(h.y))))
     return pd.DataFrame(out)
 
 
@@ -188,13 +190,12 @@ def build(season, first=P.FIRST):
     for kind in ('pass', 'run'):
         x = d[kind]
         b = design.blocks(x, field[kind], kind, tal)
-        model, slope = spec.LINE[kind]
-        z, m = line_model(x, b, model)
+        block, m = blocking(x, b, kind)
+        model = m.model
         state[model] = snapshot(m, m.fit(sorted(m.gram)), tal, season)
-        line = slope * z
-        h = History(b, centre(x.epa_ - line), x.season.values, kind)
+        h = History(b, centre(x.epa_ - sum(block.values())), x.season.values, kind)
         e = h.fit(sorted(h.gram))
-        past[kind] = cards(x, all_parts(h, e, line, kind))
+        past[kind] = cards(x, all_parts(h, e, block, kind))
         state[kind] = snapshot(h, e, tal, season)
         for q in (model, kind):
             for o, v in state[q]['p'].items():

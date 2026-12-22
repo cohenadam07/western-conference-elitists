@@ -654,7 +654,7 @@ _e('sosr', "How good the run defenses he has faced are.",
 _e('epacaradj', "His EPA per carry, moved up or down for how tough his opponents were.",
      "A simple correction for schedule: hard run defenses push it up, soft ones pull it down.",
      "EPA per carry − (how much his opponents usually allow − the league average)")
-_e('epacarx', "His EPA per carry with the help and the hurdles taken out: the defenses he faced, his blocking, his quarterback, the other men on the field, the down, distance and score, and how many defenders were near the line.",
+_e('epacarx', "His EPA per carry with the help and the hurdles taken out: the defenses he faced, his line, everyone else who blocks for him, his quarterback, the down, distance and score, and how many defenders were near the line.",
      "A back lives off his line and the spots he is used in more than any other player with the ball. This is what is left of his EPA after both are taken out. It is the model's view, not a verdict, and a season of carries is a small sample for any back.",
      "EPA per carry + the worth of everything around him, against an average season's. Learned from every running back carry since 2013")
 _e('outrate', "How often his carries go outside, around the tackle or the end.",

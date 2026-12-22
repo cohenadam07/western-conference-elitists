@@ -89,24 +89,27 @@ def solve(blocks, y, model, st, rows=None):
     return out
 
 
-def line_rating(d, blocks, model, st):
-    """How much of each play's outcome the line in front of him is good for, rated on the other half of the games."""
-    y, h, z = outcome(d, model), half(d.game_id), np.zeros(len(d))
+def blocking(d, blocks, kind, state):
+    """{part: EPA of each play his blockers are good for}, rated on what they did in the other half of the games."""
+    model, slope = spec.LINE[kind]
+    y, h = outcome(d, model), half(d.game_id)
+    out = {part: np.zeros(len(d)) for part in spec.BLOCKERS[kind]}
     for k in (0, 1):
-        e = solve(blocks, y, model, st, h != k)
-        z[h == k] = weigh(blocks['OL'], e['OL'], len(d))[h == k]
-    return z
+        e = solve(blocks, y, model, state[model], h != k)
+        for part, names in spec.BLOCKERS[kind].items():
+            z = sum((weigh(blocks[b], e[b], len(d)) for b in names if b in e), np.zeros(len(d)))
+            out[part][h == k] = slope * z[h == k]
+    return out
 
 
 def season_parts(d, blocks, kind, state):
     """EPA to add to each play for each thing taken out of it."""
-    m, slope = spec.LINE[kind]
     n = len(d)
-    line = slope * line_rating(d, blocks, m, state[m])
-    e = solve(blocks, outcome(d, kind) - line, kind, state[kind])
+    block = blocking(d, blocks, kind, state)
+    e = solve(blocks, outcome(d, kind) - sum(block.values()), kind, state[kind])
     out = {}
     for part, names in spec.PARTS[kind]:
-        v = line if part == 'line' else np.zeros(n)
+        v = block.get(part, np.zeros(n))
         for b in names:
             coef = state[kind]['c'].get(b) if b.startswith('c:') else e.get(b)
             if coef and b in blocks:

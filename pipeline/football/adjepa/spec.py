@@ -19,8 +19,7 @@ SPREAD = {
                  'OL': .0172, 'OLs': .0166, 'CALL': .0192, 'OFF': .0169, 'DEF': .0251, 'DCALL': .0251, 'D': .0194,
                  'GAME': .0353},
     'run': {'c:down': .1285, 'c:score': .0375, 'c:tempo': .0295, 'c:personnel': .0205, 'c:box': .0692,
-            'ME': .0245, 'MEs': .0162, 'QB': .0073, 'QBs': .0075, 'SK': .0113, 'SKs': .011, 'CALL': .0073,
-            'OFF': .003, 'DEF': .0083, 'DCALL': .012, 'D': .0111, 'GAME': .0175},
+            'ME': .0245, 'MEs': .0162, 'QB': .0073, 'QBs': .0075, 'CALL': .0073, 'OFF': .003, 'DEF': .0083, 'DCALL': .012, 'D': .0111, 'GAME': .0175},
     'lineyards': {'c:down': .1422, 'c:score': .0428, 'c:tempo': .0376, 'c:personnel': .026, 'c:box': .2068,
                   'ME': .0423, 'MEs': .0222, 'QB': .0119, 'QBs': .0104, 'SK': .0157, 'SKs': .0138, 'OL': .0123, 'OLs': .0042, 'CALL': .0163, 'OFF': .0062, 'DEF': .0185,
                   'DCALL': .0328, 'D': .0202, 'GAME': .02},
@@ -32,7 +31,7 @@ SPREAD = {
 NOISE = {'pass': 1.734, 'pressure': .963, 'run': .58, 'lineyards': .944, 'target': 1.718}
 
 # Whose pay, draft slot and record each model may use. Not receivers' in the pressure model: their record is in EPA.
-TALENTS = {'pass': ('SK', 'D', 'QB'), 'pressure': ('OL', 'D', 'QB'), 'run': ('SK', 'D', 'QB'),
+TALENTS = {'pass': ('SK', 'D', 'QB'), 'pressure': ('OL', 'D', 'QB'), 'run': ('D', 'QB'),
            'lineyards': ('SK', 'OL', 'D', 'QB'), 'target': ()}
 
 # The line is rated on what it does (pressure allowed, yards gained near the line), on games other than the one being
@@ -40,11 +39,17 @@ TALENTS = {'pass': ('SK', 'D', 'QB'), 'pressure': ('OL', 'D', 'QB'), 'run': ('SK
 # for one of line yards. Measured on half-seasons the ratings had not seen (validate.py).
 LINE = {'pass': ('pressure', -.42), 'run': ('lineyards', .35)}
 
+# Whose blocking is rated that way: {part of the card: the line model's families}. For carries that is everyone who
+# blocks. Rating tight ends, receivers and other backs on the EPA of carries they were on the field for did not hold up:
+# the same back did no better in the games where it said he had more help. Rated on line yards, it did.
+BLOCKERS = {'pass': {'line': ('OL', 'OLs', 't:OL')},
+            'run': {'line': ('OL', 'OLs', 't:OL'), 'blk': ('SK', 'SKs', 't:SK')}}
+
 # What is taken out of a man's EPA, in the order the card lists it.
 PARTS = {
     'pass': [('def', ('D', 't:D', 'DEF', 'DCALL', 'c:coverage', 'c:box')), ('rec', ('SK', 'SKs', 't:SK')),
              ('line', ()), ('sit', ('c:down', 'c:score', 'c:tempo', 'c:personnel')), ('play', ('c:design',)),
              ('wx', ('c:weather',))],
-    'run': [('def', ('D', 't:D', 'DEF', 'DCALL', 'c:box')), ('line', ()), ('rec', ('SK', 'SKs', 't:SK')),
+    'run': [('def', ('D', 't:D', 'DEF', 'DCALL', 'c:box')), ('line', ()), ('blk', ()),
             ('qb', ('QB', 'QBs', 't:QB')), ('sit', ('c:down', 'c:score', 'c:tempo', 'c:personnel'))],
 }

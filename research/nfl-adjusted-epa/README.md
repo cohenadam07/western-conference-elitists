@@ -48,3 +48,14 @@ quarterback: WR .308 vs .292 (835 pairs), TE .372 vs .368 (366), RB .132 vs .099
 
 ## Left out (`ratetest`)
 Points of R2 lost without: receivers' own past rating .007 (t 2.3, kept); personnel .002 and play-caller .002 (kept, small).
+
+## Stress tests (`stress/`)
+
+Results are in `pipeline/football/adjepa/README.md`. `prepare.py` once (needs 8 GB), then `sim.py` (made-up seasons),
+`hold.py` and `levels.py` (unseen plays, scrambled teams, the same man with different help), `real.py` (odd against even games),
+`next.py`, `settings.py`, `edge.py` (odd inputs), `design2.py`, `tal2.py` and `lsq.py` (second calculation).
+
+- Trap: when each half-season is predicted from the other half, do not compare a man's games across the two halves. His
+  luck in one half sits in the prediction for the other, and good parts come out with the wrong sign. Compare inside a half.
+- Backs' teammates rated on EPA: right on average (slope .67), wrong for the same back from game to game (.20 +- .33).
+  Rated on line yards: 1.47 and 1.28 +- .70, and unseen carries are predicted as well.

@@ -146,13 +146,22 @@ def people(ps, y, games, pos):
     for p in rows('players.csv'):
         if p['pfr_id'] and p['gsis_id']:
             gsis.setdefault(p['pfr_id'], p['gsis_id'])
-    share = defaultdict(list)
+    share, met = defaultdict(list), set()
     for s in rows('snaps_%d.csv' % y):
         i, team = gsis.get(s['pfr_player_id']), MOVED.get(s['team'], s['team'])
-        if i:
+        if i and (i, s['game_id'], team) not in met:
+            met.add((i, s['game_id'], team))
             for side, col in (('O', 'offense_pct'), ('D', 'defense_pct')):
                 if fl(s[col], 0) > 0:
                     share[s['game_id'], team, side].append((i, float(s[col])))
+    counted = {(g, t) for g, t, _ in share}
+
+    def men(game, week, team, side):
+        # a game whose counts are not out yet borrows that team's last one that is
+        while week and (game, team) not in counted:
+            week -= 1
+            game = next((g for g, t in counted if t == team and int(g.split('_')[1]) == week), game)
+        return share[game, team, side]
     line, skill = {'T', 'G', 'C', 'OL', 'OT', 'OG', 'LS'}, {'WR', 'TE', 'RB', 'FB', 'HB'}
     import pandas as pd
     sched = play_callers.fix_head_coaches(pd.DataFrame(list(games.values())).assign(season=y))
@@ -164,7 +173,8 @@ def people(ps, y, games, pos):
         if k not in memo:
             c = play_callers.caller(y, team, side, week)
             g = head[game]
-            memo[k] = (c or (None,))[0] or g['home_coach' if team == g['home_team'] else 'away_coach']
+            memo[k] = (c or (None,))[0] or g['home_coach' if MOVED.get(team, team) == MOVED.get(g['home_team'], g['home_team'])
+                                              else 'away_coach']
         return memo[k]
     out = []
     for r in ps:
@@ -174,13 +184,13 @@ def people(ps, y, games, pos):
              ('DCALL', coach(r['defteam'], 'D', r['week'], r['game_id']), 1.)]
         if r['kind'] == 'run':
             e.append(('ME', r['who'], 1.))
-        for i, w in share[r['game_id'], a, 'O']:
+        for i, w in men(r['game_id'], r['week'], a, 'O'):
             if r['kind'] == 'run' and i in (r['who'], r['qb']):
                 continue
             g = 'OL' if pos.get(i) in line else 'SK' if pos.get(i) in skill else None
             if g:
                 e.append((g, i, w))
-        e += [('D', i, w) for i, w in share[r['game_id'], b, 'D']]
+        e += [('D', i, w) for i, w in men(r['game_id'], r['week'], b, 'D')]
         out.append(e)
     return out
 
@@ -235,6 +245,8 @@ class Sweep:
         raise SystemExit('check.py: the %s sweep never settled' % self.model)
 
     def play(self, eff, b):
+        if b not in self.fam:                          # no snap counts yet, so no linemen
+            return np.zeros(self.n)
         k, r, c, w, _, _ = self.fam[b]
         return np.bincount(r, eff[b][c] * w, minlength=self.n)
 
@@ -256,14 +268,16 @@ def again(y, state):
         model, slope = spec.LINE[kind]
         side = np.array([int(hashlib.md5(r['game_id'].encode()).hexdigest(), 16) % 2 for r in mine])
         s = Sweep(known, men, model, state[model])
-        line = np.zeros(len(mine))
+        block = {p: np.zeros(len(mine)) for p in spec.BLOCKERS[kind]}
         for h in (0, 1):
-            line = np.where(side == h, slope * s.play(s.run(v, side != h), 'OL'), line)
+            eff = s.run(v, side != h)
+            for p, names in spec.BLOCKERS[kind].items():
+                block[p] = np.where(side == h, slope * sum(s.play(eff, b) for b in names), block[p])
         s = Sweep(known, men, kind, state[kind])
-        eff = s.run(epa - line, np.ones(len(mine), bool))
+        eff = s.run(epa - sum(block.values()), np.ones(len(mine), bool))
         part = {}
         for p, names in spec.PARTS[kind]:
-            t = line if p == 'line' else sum(s.play(eff, b) for b in names if b in s.fam)
+            t = block[p] if p in block else sum(s.play(eff, b) for b in names if b in s.fam)
             part[p] = -(t + np.array([sum(state[kind]['c'].get(b, {}).get(k, 0.) for b, k in e if b in names) for e in known]))
         reg = np.array([r['season_type'] == 'REG' for r in mine])
         who = np.array([r['who'] for r in mine])
@@ -273,6 +287,24 @@ def again(y, state):
         part = {p: np.bincount(at, t[reg] - t[reg].mean()) / n for p, t in part.items()}
         out[kind] = {i: (int(n[j]), raw[j], {p: t[j] for p, t in part.items()}) for j, i in enumerate(ids)}
     return out
+
+
+def snap_problems(played, counts):
+    """played: {(game, team): week}. counts: rows of the snap file. Eleven men a side, and never far behind the games."""
+    bad, total, seen = [], defaultdict(float), set()
+    for s in counts:
+        k = (s['game_id'], MOVED.get(s['team'], s['team']))
+        if (k, s['pfr_player_id']) not in seen:
+            seen.add((k, s['pfr_player_id']))
+            for col in ('offense_pct', 'defense_pct'):
+                total[k, col] += fl(s[col], 0)
+    for (k, col), v in total.items():
+        if v > 11.5:
+            bad.append('%s %s: the snap counts have %.1f men on the field (%s)' % (*k, v, col))
+    late = [k for k in played if (k, 'offense_pct') not in total]
+    if max(played.values(), default=0) >= 3 and len(late) > len(played) / 4:
+        bad.append('snap counts are missing for %d of %d team games' % (len(late), len(played)))
+    return bad
 
 
 def problems(y, first, second, page):
@@ -333,7 +365,9 @@ def main(y, page_path):
         return 0
     with open(path) as f:
         first = json.load(f)
-    bad = problems(y, first, again(y, state), page)
+    t = pq.read_table(os.path.join(RAW, 'pbp', 'pbp_%d.parquet' % y), columns=['game_id', 'posteam', 'week']).to_pylist()
+    played = {(r['game_id'], MOVED.get(r['posteam'], r['posteam'])): r['week'] for r in t if r['posteam']}
+    bad = snap_problems(played, rows('snaps_%d.csv' % y)) + problems(y, first, again(y, state), page)
     for b in bad[:20]:
         print('FAILED: ' + b)
     if len(bad) > 20:

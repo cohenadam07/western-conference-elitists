@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, 'adjepa'))
 import build  # noqa: E402
 import check  # noqa: E402
+import plays  # noqa: E402
 import season  # noqa: E402
 import spec  # noqa: E402
 
@@ -36,7 +37,7 @@ CASES = [
     (2022, '00-0036945', 'Justin Fields', 'epadbx', 'epadb',
      {'def': 0.0002, 'line': 0.0083, 'play': 0.0012, 'rec': 0.0377, 'sit': 0.0083, 'wx': 0.0117}, (-0.0312, 0.0362)),
     (2024, '00-0034844', 'Saquon Barkley', 'epacarx', 'epacar',
-     {'def': -0.0055, 'line': -0.009, 'qb': -0.0171, 'rec': -0.0227, 'sit': 0.0032}, (0.0988, 0.0477)),
+     {'blk': -0.0051, 'def': -0.0063, 'line': -0.009, 'qb': -0.0189, 'sit': 0.0025}, (0.0988, 0.062)),
     (2025, '00-0033106', 'Jared Goff', 'epadbx', 'epadb',
      {'def': 0.0098, 'line': -0.0057, 'play': 0.0015, 'rec': -0.0508, 'sit': -0.0092, 'wx': -0.005}, (0.1767, 0.1173)),
 ]
@@ -140,6 +141,48 @@ class OnFile(unittest.TestCase):
                 for pos, key, plain in (('QB', 'epadbx', 'epadb'), ('RB', 'epacarx', 'epacar')):
                     if p['pos'] == pos and plain in p['m'] and p['qualified']:
                         self.assertIn(key, p['m'], '%s %d' % (p['name'], y))
+
+
+class SnapCounts(unittest.TestCase):
+    """Counts come out a day or so after the plays. Late, missing or doubled ones must not move a number quietly."""
+    INFO = pd.DataFrame({'gsis_id': ['g1', 'g2', 'd1'], 'pfr_id': ['a', 'b', 'c'], 'position': ['T', 'WR', 'CB']})
+    ROWS = [('2026_01_X_Y', 1, 'X', 'a', 1., 0.), ('2026_01_X_Y', 1, 'X', 'b', .5, 0.), ('2026_01_X_Y', 1, 'Y', 'c', 0., .9)]
+
+    def field(self, rows):
+        d = pd.DataFrame({'game_id': ['2026_01_X_Y', '2026_02_X_Y'], 'week': [1, 2], 'posteam': 'X', 'defteam': 'Y',
+                          'offense_players': np.nan, 'defense_players': np.nan})
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(plays, 'RAW', t):
+            if rows is not None:
+                pd.DataFrame(rows, columns=['game_id', 'week', 'team', 'pfr_player_id', 'offense_pct', 'defense_pct']
+                             ).to_csv(os.path.join(t, 'snaps_2026.csv'), index=False)
+            f = plays.on_field(d, 2026, self.INFO)
+        return sorted(zip(f.row, f.p, f.g, f.w))
+
+    def test_a_late_game_borrows_the_teams_last_one(self):
+        men = [('d1', 'D', .9), ('g1', 'OL', 1.), ('g2', 'SK', .5)]
+        self.assertEqual(self.field(self.ROWS), [(r, *m) for r in (0, 1) for m in men])
+
+    def test_a_game_never_borrows_from_a_later_one(self):
+        later = [('2026_02_X_Y', 2, *r[2:]) for r in self.ROWS]
+        self.assertEqual({r for r, *_ in self.field(later)}, {1})
+
+    def test_doubled_rows_count_once(self):
+        self.assertEqual(self.field(self.ROWS * 2), self.field(self.ROWS))
+
+    def test_no_counts_yet(self):
+        self.assertEqual(self.field(None), [])
+        self.assertEqual(self.field([]), [])
+
+    def test_the_gate_reads_them_too(self):
+        def rows(weeks, men=11):
+            return [{'game_id': 'g%d' % w, 'team': 'X', 'pfr_player_id': str(i), 'offense_pct': '1', 'defense_pct': '1'}
+                    for w in weeks for i in range(men)]
+        played = {('g%d' % w, 'X'): w for w in range(1, 9)}
+        self.assertEqual(check.snap_problems(played, rows(range(1, 8))), [])         # last week's are not out yet
+        self.assertEqual(check.snap_problems({('g1', 'X'): 1}, []), [])              # opening week
+        self.assertIn('missing for 8 of 8', check.snap_problems(played, [])[0])
+        self.assertIn('12.0 men', check.snap_problems(played, rows(range(1, 9), 12))[0])
+        self.assertEqual(check.snap_problems(played, rows(range(1, 9)) * 2), [])
 
 
 class Gate(unittest.TestCase):

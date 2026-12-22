@@ -107,10 +107,36 @@ def season_plays(y, info):
     return d
 
 
+def snaps(y, info):
+    """Each man's share of his team's snaps, one row a man a game. Empty before the season's first counts are out."""
+    cols = ['game_id', 'week', 'team', 'pfr_player_id', 'offense_pct', 'defense_pct']
+    path = raw('snaps_%d.csv' % y)
+    s = pd.read_csv(path, usecols=cols) if os.path.exists(path) else pd.DataFrame(columns=cols)
+    s = s.drop_duplicates(['game_id', 'team', 'pfr_player_id'])
+    s['p'] = s.pfr_player_id.map(info.dropna(subset=['pfr_id']).drop_duplicates('pfr_id').set_index('pfr_id').gsis_id)
+    s['team'] = s.team.map(canon)
+    return s.dropna(subset=['p'])
+
+
+def last_counted(rest, week, s):
+    """Which game's snap counts stand for each play: its own, or, when they are not out yet (they come a day or so after
+    the plays), that team's latest earlier game. None where a team has no counts at all."""
+    have = {t: sorted(set(zip(g.week, g.game_id))) for t, g in s.groupby('team')}
+    rest = rest.assign(week=week.loc[rest.row].values)
+    for team in ('posteam', 'defteam'):
+        got = {}
+        for g, t, w in set(zip(rest.game_id, rest[team], rest.week)):
+            past = [i for i in have.get(t, []) if i[0] <= w]
+            got[g, t] = g if (w, g) in past else past[-1][1] if past else None
+        rest[team + '_game'] = [got[k] for k in zip(rest.game_id, rest[team])]
+    return rest.drop(columns=['game_id', 'week'])
+
+
 def on_field(d, y, info):
     """(play row, player, side, group, weight) for the ten men around the ball and the eleven against them.
 
-    weight is 1 where the participation file names all eleven, and otherwise his share of the snaps in that game."""
+    weight is 1 where the participation file names all eleven, and otherwise his share of the snaps in that game (or in
+    his team's last counted game, see last_counted)."""
     pos = dict(zip(info.gsis_id, info.position))
     named = (d.offense_players.fillna('').astype(str).str.count(';').eq(10)
              & d.defense_players.fillna('').astype(str).str.count(';').eq(10)).values
@@ -120,13 +146,11 @@ def on_field(d, y, info):
         out.append(pd.DataFrame({'row': x.index.values, 'p': x.values, 'side': side, 'w': 1.0}))
     rest = d.loc[~named, ['game_id', 'posteam', 'defteam']].rename_axis('row').reset_index()
     if len(rest):
-        s = pd.read_csv(raw('snaps_%d.csv' % y))
-        s['p'] = s.pfr_player_id.map(info.dropna(subset=['pfr_id']).drop_duplicates('pfr_id').set_index('pfr_id').gsis_id)
-        s['team'] = s.team.map(canon)
-        s = s.dropna(subset=['p'])
+        s = snaps(y, info)
+        rest = last_counted(rest, d.week, s)
         for side, team, share in (('O', 'posteam', 'offense_pct'), ('D', 'defteam', 'defense_pct')):
             m = rest.merge(s.loc[s[share] > 0, ['game_id', 'team', 'p', share]],
-                           left_on=['game_id', team], right_on=['game_id', 'team'])
+                           left_on=[team + '_game', team], right_on=['game_id', 'team'])
             out.append(pd.DataFrame({'row': m.row, 'p': m.p, 'side': side, 'w': m[share].astype(float)}))
     f = pd.concat(out, ignore_index=True)
     f['g'] = f.p.map(lambda i: group(pos.get(i)))
@@ -134,7 +158,9 @@ def on_field(d, y, info):
 
 
 def _cut(x, bins):
-    return pd.cut(pd.to_numeric(x, errors='coerce'), bins, labels=False).astype(float).astype(str)
+    """Which bin, as text. Not recorded stays missing: older pandas would write it 'nan' and give it a number of its own."""
+    c = pd.cut(pd.to_numeric(x, errors='coerce'), bins, labels=False).astype(float)
+    return c.astype(str).where(c.notna())
 
 
 def situation(d, run):
