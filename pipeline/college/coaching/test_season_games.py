@@ -67,6 +67,42 @@ class ShortGames(unittest.TestCase):
 
 
 
+class OneIdAGame(unittest.TestCase):
+    # B333: ESPN's real rows, (date, game id, home, away, home points, away points)
+    DUKE = [("2012-11-22", "323270135", "135", "150", 71, 89), ("2012-11-22", "400408525", "135", "150", 71, 89)]
+    BOISE = [("2012-12-23", "323580068", "2443", "68", 51, 67), ("2012-12-23", "400419108", "2443", "68", 49, 67)]
+    KC = [("2020-12-19", "401270453", "140", "123410", 98, 42), ("2020-12-19", "401270454", "140", "123410", 95, 36)]
+    IND = [("2004-12-21", "243560282", "282", "30", 64, 68), ("2004-12-21", "243560030", "30", "282", 81, 78)]
+
+    def table(self, rows):
+        """season_games() over a one-season table made of rows."""
+        import tempfile
+        import pandas as pd
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "rebuilt", "2012-13"))
+            pd.DataFrame(rows, columns=["date", "gid", "home", "away", "hs", "as_"]).to_pickle(os.path.join(d, "rebuilt", "2012-13", "games.pkl"))
+            was = RG.OUT, RG.CBB, RG.SEASONS
+            RG.OUT, RG.CBB, RG.SEASONS = d, d, ["2012-13"]
+            try:
+                return RG.season_games()["2012-13"]
+            finally:
+                RG.OUT, RG.CBB, RG.SEASONS = was
+
+    def test_a_game_with_two_ids_counts_once(self):
+        by = self.table(self.DUKE + self.BOISE)
+        self.assertEqual([(d, w) for d, _, w in by["150"]], [("2012-11-22", True)])
+        self.assertEqual([(d, w) for d, _, w in by["135"]], [("2012-11-22", False)])
+        self.assertEqual([(d, w) for d, _, w in by["68"]], [("2012-12-23", True)])
+
+    def test_two_real_games_on_one_day_stay_two(self):
+        by = self.table(self.KC + self.IND)
+        self.assertEqual([w for _, _, w in by["140"]], [True, True])
+        self.assertEqual(sorted(w for _, _, w in by["282"]), [False, False])
+
+    def test_an_unplayed_row_beside_the_game(self):
+        self.assertEqual(len(self.table([("2003-03-21", "230800218", "218", "103", 75, 62), ("2003-03-21", "230800103", "103", "218", 0, 0)])["218"]), 1)
+
+
 CL_DECADE = "https://en.wikipedia.org/wiki/Clemson_Tigers_men's_basketball,_2000%E2%80%932009"
 CL_LIST = "https://en.wikipedia.org/wiki/List_of_Clemson_Tigers_men's_basketball_seasons"
 CL_0708 = "https://en.wikipedia.org/wiki/2007%E2%80%9308_Clemson_Tigers_men's_basketball_team"

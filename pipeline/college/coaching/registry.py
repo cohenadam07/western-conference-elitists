@@ -296,8 +296,33 @@ def team_names():
     return out
 
 
+OLD_ID = re.compile(r"[23]\d{8}$")            # ESPN's early game ids: year, day of the year, home team (323270135)
+
+
+def one_id_a_game(rows):
+    """B333: ESPN keeps some games under two ids, the early one (323270135) and a later one (400408525), both Duke 89,
+    Minnesota 71 on 2012-11-22. Counted twice they gave 77 team-seasons an extra win or loss, 75 of them in 2011-12 and
+    2012-13 (Duke's 2012-13 read 31-6, not 30-6). A second id for the same day and the same two teams is the same game
+    when the score is the same, or when one id is an early one and the other is not (LSU New Orleans at Boise State
+    2012-12-23, 49-67 and 51-67): the later id's score stands. Two real games on one day stay two: Kansas City and
+    Mid-America's 98-42 and 95-36 (2020-12-19), Indiana State's and USC's of 2004-12-21. An unplayed 0-0 row is no
+    game. rows: [(date, gid, home, away, home points, away points)]. -> the rows, one a game"""
+    out, at = [], defaultdict(list)
+    for r in sorted(rows, key=lambda r: (bool(OLD_ID.match(str(r[1]))), str(r[1]))):
+        date, gid, h, a, hs, as_ = r
+        if hs == as_:
+            continue
+        old = bool(OLD_ID.match(str(gid)))
+        score = {h: hs, a: as_}
+        if any(score == sc or old != o for sc, o in at[(date, frozenset((h, a)))]):
+            continue
+        at[(date, frozenset((h, a)))].append((score, old))
+        out.append(r)
+    return sorted(out, key=lambda r: (r[0], str(r[1])))
+
+
 def season_games():
-    """{season: {team: [(date, gid, won)]}} in date order, every game on file (2002-03 on)."""
+    """{season: {team: [(date, gid, won)]}} in date order, every game on file (2002-03 on), each once (one_id_a_game)."""
     out = {}
     for s in SEASONS:
         p = os.path.join(OUT, "games", f"{s}.json.gz")
@@ -312,9 +337,7 @@ def season_games():
             G = pd.read_pickle(q)
             rows = [(r.date, r.gid, r.home, r.away, r.hs, r.as_) for r in G.itertuples()]
         by = defaultdict(list)
-        for date, gid, h, a, hs, as_ in rows:
-            if hs == as_:
-                continue
+        for date, gid, h, a, hs, as_ in one_id_a_game(rows):
             by[h].append((date, gid, hs > as_))
             by[a].append((date, gid, as_ > hs))
         for t in by:
