@@ -234,6 +234,42 @@ class B408TheEndOfTheLog(unittest.TestCase):
         self.assertIn("hold_to_final(games, nba_finals(season))", inspect.getsource(P.process))
 
 
+class B413Fouls(unittest.TestCase):
+    """A personal foul is what the box score charges, and a play for two men counts for both."""
+
+    def test_every_man_has_his_box_score_fouls(self):
+        # a double personal (Bell and Jones), an inbound foul (Shumpert), hanging on the rim (Jackson)
+        for gid, names in (("240115026", ("Raja Bell", "Eddie Jones")), ("400974437", ("Iman Shumpert",)),
+                           ("401071433", ("Jaren Jackson Jr.",))):
+            e = espn(gid)
+            got = {p["name"]: p["pf"] for p in GF.game(e)["players"].values()}
+            for b in e["players"]:
+                if b["name"] in names:
+                    self.assertEqual(got[b["name"]], b["pf"], (gid, b["name"]))
+
+    def as_type(self, tid):                 # his hanging technical, 9:21 of the 2nd, as another call (made up)
+        e = espn("401071433")
+        play = next(p for p in e["plays"] if str(p["tid"]) == "33")
+        play["tid"] = tid
+        return GF.game(e)["players"][play["ath"][0]]
+
+    def test_a_flagrant_two_is_a_foul_and_no_choice_to_sit(self):
+        hang, one, two = (self.as_type(t) for t in ("33", "32", "31"))
+        self.assertEqual((one["pf"], two["pf"]), (hang["pf"] + 1, hang["pf"] + 1))
+        at = lambda p: [x for x in p["trouble"] if x[:2] == [2, 561.0]]     # noqa: E731
+        self.assertEqual(at(hang), [])
+        self.assertIsNotNone(at(one)[0][3])
+        self.assertIsNone(at(two)[0][3])
+
+    def test_two_double_technicals_send_off_both(self):
+        e = espn("401909327")               # one double technical, Thompson and Turner; a second is made up
+        i = next(i for i, p in enumerate(e["plays"]) if str(p["tid"]) == "30")
+        pair = e["plays"][i]["ath"]
+        self.assertEqual([GF.game(copy.deepcopy(e))["players"][a]["exit"] for a in pair], [None, None])
+        e["plays"].insert(i + 1, dict(e["plays"][i], pid="made-up"))
+        self.assertEqual([GF.game(e)["players"][a]["exit"] for a in pair], ["ejected", "ejected"])
+
+
 class B281Starters(unittest.TestCase):
     """ESPN's box flags no starters in many games of 2004-05 and 2005-06 (here MIA at MEM, Nov 2 2005): the five at
     the tip started."""

@@ -84,8 +84,13 @@ FT_LAST = {97: True, 99: True, 102: True}
 FT_KEEP = T.FT_KEEP_BALL
 FT_TECH = {103}
 SHOOTING_FOULS = {44, 21}
-PERSONAL_FOULS = {21, 22, 23, 24, 32, 33, 36, 40, 42, 43, 44, 45, 257, 37}   # charged to a player; 29/35 are technicals
-TECHNICALS = {35, 30}
+# Charged to a man as a personal foul, by what his box score counts (ESPN boxes, 2002-03 to 2026-27, B413, Dec 2026: men with one
+# such play and nothing else in doubt). Flagrant 2 (31) 306 of 323, inbound (41) 647 of 687, punching (38) and elbow (39)
+# 9 of 12; away from the play (40) and clear path (37) as before. Hanging on the rim (33) is a technical: 0 of 333.
+PERSONAL_FOULS = {21, 22, 23, 24, 31, 32, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 257}
+DOUBLE_FOUL = {36}                         # one play for two men, a personal on each (734 of 774 second men)
+TECHNICALS = {35}
+DOUBLE_TECH = {30}                         # one play for two men, a technical on each (NBA Savant's rule, B402)
 FLAGRANT2 = {31}
 TAKE_FOULS = {22, 257}
 HEAVE = {282}
@@ -596,8 +601,14 @@ def game(g, cfg=CFG):
                     offense = other
                 if cur is not None and cur["team"] == other and tid not in SHOOTING_FOULS:
                     cur["fouled"] = cur.get("fouled", 0) + 1
+                if tid in DOUBLE_FOUL and len(ath) > 1 and ath[1] != actor and ath[1] in team_of:
+                    fouls[ath[1]].append((per, clock, sec, tid))
+                    team_box[team_of[ath[1]]]["pf"] += 1
             if actor and tid in TECHNICALS:
                 techs[actor] += 1
+            if tid in DOUBLE_TECH:
+                for a in dict.fromkeys(ath):
+                    techs[a] += 1
             if actor and tid in FLAGRANT2:
                 techs[actor] += 2
     if cur is not None:
@@ -716,9 +727,10 @@ def game(g, cfg=CFG):
         for per, clock, fsec, tid in fl:
             n += 1
             if in_trouble(per, n):
-                # how long he sat after it: the first off-floor gap starting within 90 s
+                # how long he sat after it: the first off-floor gap starting within 90 s. A flagrant 2 sends him off,
+                # so what follows is nobody's choice and is left empty
                 sat = None
-                for k, (a0, a1) in enumerate(iv):
+                for k, (a0, a1) in enumerate(iv if tid not in FLAGRANT2 else ()):
                     if a0 <= fsec <= a1 + 1e-6:
                         if a1 - fsec <= 90:
                             nxt = iv[k + 1][0] if k + 1 < len(iv) else end_abs
