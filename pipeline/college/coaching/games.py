@@ -255,7 +255,8 @@ def census(season, recs):
 def conference(season, G, live=False, log=print):
     """Each game's "conf" by ESPN's standings, in place: 0 no, 1 a conference game, 2 a conference tournament game (B319,
     confrec.py, as CBB Savant counts them). ESPN flags the conference tournament and two members meeting in November
-    too. -> {team id: [conference wins, losses]} as the standings have them, {} when there are none to read. Stops when
+    too. -> {team id: [conference wins, losses]} as the standings have them, {} when there are none to read; a team they
+    leave out, or list 0-0 over a league schedule, is not in it (B319, UC San Diego 2021-22). Stops when
     our games and the standings disagree for more teams than CBB Savant's own build allows."""
     import confrec as CR
     import pandas as pd
@@ -268,7 +269,7 @@ def conference(season, G, live=False, log=print):
         raise SystemExit(f"{season}: our conference games and ESPN's standings disagree for {len(off)} of {len(rec)} teams (team, ours, ESPN's): {off[:6]} (B319)")
     for g in G:
         g["conf"] = kind[g["gid"]]
-    return rec
+    return CR.shown(F, kind, rec)
 
 
 def load(season):

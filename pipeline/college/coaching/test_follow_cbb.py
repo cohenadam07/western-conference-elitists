@@ -88,6 +88,24 @@ class ConferenceRecord(unittest.TestCase):
         self.assertEqual([(out[("A", c)]["cw"], out[("A", c)]["cl"]) for c in ("first", "x")], [(1, 0), (0, 1)])
         self.assertEqual((season(self.games(), conf={})[("A", "coach-A")]["cw"]), None)
 
+    def test_a_team_the_standings_leave_out_has_no_record_never_0_0(self):
+        """UC San Diego: listed 0-0 over 18 league games in 2021-22, not listed at all in 2020-21. Made-up games."""
+        league = [game(f"u{i}", f"2018-01-{11 + i}", "U", "AB"[i % 2], 60, 70, conf=1) for i in range(6)]
+        for name, rec in (("0-0", {**self.REC, "U": [0, 0]}), ("not listed", self.REC)):
+            with self.subTest(name):
+                G, got = self.run_(rec, self.games() + league)
+                self.assertNotIn("U", got)
+                self.assertEqual([g["conf"] for g in G[-6:]], [1] * 6)                      # its league games stay league games
+                out = season(G, conf=got)
+                u, a = out[("U", "coach-U")], out[("A", "coach-A")]
+                self.assertEqual((u["g"], u["w"], u["l"], u["cw"], u["cl"]), (6, 0, 6, None, None))
+                self.assertEqual(u["splits"]["conf:conf"]["g"], 6)
+                self.assertEqual((a["cw"], a["cl"]), (1, 1))                                # nobody else's record moves
+
+    def test_a_team_yet_to_play_a_league_game_is_0_0(self):
+        G, got = self.run_(self.REC)
+        self.assertEqual((got["Z"], season(G, conf=got)[("Z", "coach-Z")]["cw"]), ([0, 0], 0))
+
     def test_it_stops_when_the_standings_say_something_else(self):
         with self.assertRaises(SystemExit):
             self.run_({"A": [9, 9], "B": [9, 9], "Z": [0, 0]})
