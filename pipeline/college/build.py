@@ -853,7 +853,7 @@ def team_files(season, gen, ctx, public, log):
             units[n] = [dict(r, ids=map_ids(r["ids"])) for r in rows]
         fives = [[map_ids(f[0])] + f[1:] for f in (L.get("fives") or [])]
         doc = dict(season=season, team=team, name=names.get(team, {}).get("loc"), generated=gen, roster=[[e, (ident.get(e) or {}).get("name") or ids["names"].get(e), (pos.get(e) or [None, None])[1], (ident.get(e) or {}).get("cls"), None if e in no_min else rnd(men[e], 0)] for e in roster],
-                   results=res, box_games=[int(gd.gid.nunique()), len(res)], log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"),
+                   results=res, one_box=sorted(gd[gd.one_box].gid.unique()) if "one_box" in gd else [], box_games=[int(gd.gid.nunique()), len(res)], log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"),
                    assists=[[sx[a], sx[b], n, p] for (a, b), (n, p) in sorted((net_ast.get(team) or {}).items(), key=lambda kv: (-kv[1][0], -kv[1][1], kv[0]))
                             if a in sx and b in sx][:15] if net_ast is not None else None)
         size += jdump(os.path.join(public, "cbb", "t", season, f"{team}.json"), doc)

@@ -360,6 +360,26 @@ class B331(unittest.TestCase):
 
 
 
+    # A's own game, then a game whose opponent (LIU) has no line at all, then one whose lines fall short
+    SCHED = [("g1", "2014-01-05", "A", "B", 10, 6, True), ("g2", "2014-01-09", "A", "112358", 20, 18, False), ("g3", "2014-01-12", "A", "B", 60, 50, False)]
+    LINES = [line("g1", "A", "star", 40, 10), line("g1", "B", "foe", 40, 6), line("g2", "A", "star", 40, 20), line("g3", "A", "star", 40, 60), line("g3", "B", "foe", 40, 9)]
+
+    def test_the_side_espn_has_keeps_its_lines_and_they_count_in_no_rate(self):
+        with season_on_disk(self.SCHED, self.LINES, ["test"]) as tmp, mock.patch.object(E, "TWO_IDS_SEASONS", {"test"}):
+            d = team_file(tmp, "A")
+            self.assertEqual([(g[0], g[8]) for g in d["log"]["0"]], [("g1", 10), ("g2", 20)])       # g2 gone before; g3 fails the check still
+            self.assertEqual((d["one_box"], d["box_games"]), (["g2"], [2, 3]))
+            self.assertEqual(set(A.frame("test").gid), {"g1"})
+            self.assertEqual(team_file(tmp, "112358")["box_games"], [0, 1])
+
+    def test_no_line_is_kept_when_the_side_does_not_add_up_or_outside_those_seasons(self):
+        short = [dict(x, b_pts=19.0) if x["gid"] == "g2" else x for x in self.LINES]
+        with season_on_disk(self.SCHED, short, ["test"]), mock.patch.object(E, "TWO_IDS_SEASONS", {"test"}):
+            self.assertEqual(set(A.frame("test", untimed=True).gid), {"g1"})
+        with season_on_disk(self.SCHED, self.LINES, ["test"]):
+            self.assertEqual(set(A.frame("test", untimed=True).gid), {"g1"})
+
+
 class B332(unittest.TestCase):
     """Finals ESPN's scoreboard leaves out are read by id, and a finished season short of its tournaments stops."""
 
