@@ -241,9 +241,15 @@ def normalize(comp, code, gc, game_row, league, season_label):
             per = (row.get("player") or {}).get("person") or {}
             st = row.get("stats") or {}
             secs = _f(st.get("timePlayed"))
+            # a line with no minutes is a man who sat, unless the box itself has him doing something. A lone foul
+            # is not enough: a bench technical is booked to the player.
+            played = any(_f(st.get(k)) for k in ("points", "fieldGoalsAttempted2", "fieldGoalsAttempted3", "freeThrowsAttempted",
+                                                 "totalRebounds", "assistances", "steals", "turnovers", "blocksFavour",
+                                                 "blocksAgainst", "foulsReceived"))
             players.append({
                 "eid": str(per.get("code")).strip(), "name": per.get("name"), "team": tc,
                 "starter": bool(st.get("startFive")), "dnp": secs <= 0,
+                "no_minutes": secs <= 0 and played,
                 "jersey": (row.get("player") or {}).get("dorsal") or st.get("dorsal"),
                 "min": secs / 60.0, "pts": _f(st.get("points")),
                 "fgm": _f(st.get("fieldGoalsMade2")) + _f(st.get("fieldGoalsMade3")),

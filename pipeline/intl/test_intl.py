@@ -143,12 +143,44 @@ class Records(unittest.TestCase):
         self.assertGreater(r["AAA"]["luck"], 0.4)      # 2-1-1 on level points
 
 
+class NoMinutes(unittest.TestCase):
+    """B303: a man the box has playing in no time at all keeps his game."""
+
+    def test_the_play_by_play_fills_the_hole_or_nothing_does(self):
+        self.assertAlmostEqual(R.missing_minutes(26.67, 173.3), 26.67)       # real: EuroCup 2024-25 game 106
+        self.assertAlmostEqual(R.missing_minutes(30.0, 195.0), 30.0)         # one overtime
+        self.assertIsNone(R.missing_minutes(40.0, 200.0))                     # no hole: a man read as on all game
+        self.assertIsNone(R.missing_minutes(38.0, 173.6))                     # real: Next Gen 2008-09, 11 minutes over
+        self.assertIsNone(R.missing_minutes(0.0, 200.0))
+
+    def test_box_only_game_keeps_him_with_minutes_unknown(self):
+        g = normalized(five("H") + [line("H9", 0, points=4, freeThrowsMade=4, freeThrowsAttempted=4), line("H8", 0),
+                                    line("H7", 0, foulsCommited=1)], five("V"))
+        rows = {r["eid"]: r for r in R.box_only(g)["rows"]}
+        self.assertIn("H9", rows)
+        self.assertEqual((rows["H9"]["min"], rows["H9"]["poss"], rows["H9"]["pts"]), (None, None, 4))
+        self.assertNotIn("H8", rows, "no line at all: he sat")
+        self.assertNotIn("H7", rows, "a lone foul can be a bench technical")
+
+
 def season_files(rows, team, shots=None):
     d = os.path.join(SZ.OUT, "eurocup", "2024-25")
     os.makedirs(d, exist_ok=True)
     for name, obj in (("rows", rows), ("team", team), ("games", {}), ("game_gates", []), ("shots", shots or [])):
         with gzip.open(os.path.join(d, f"{name}.json.gz"), "wt") as f:
             json.dump(obj, f)
+
+
+class Rates(unittest.TestCase):
+    def test_unknown_minutes_count_the_game_and_stay_out_of_every_rate(self):
+        g = normalized(five("H") + [line("H9", 0, points=4, freeThrowsMade=4, freeThrowsAttempted=4, valuation=4)], five("V"))
+        r = R.box_only(g)
+        season_files(r["rows"], r["team"])
+        t, rt = A.player_table("eurocup", "2024-25", gt=False)
+        self.assertEqual(t.games["H9"], 1)
+        self.assertEqual(rt.pir["H9"], 4)
+        self.assertTrue(pd.isna(rt.pts["H9"]) and pd.isna(rt.ft["H9"]) and pd.isna(rt.usg["H9"]))
+        self.assertAlmostEqual(t["min"]["H0"], 40)
 
 
 if __name__ == "__main__":

@@ -287,7 +287,7 @@ function dictionaries() {
       ...common,
       opponent: def('Opponent club code.', 'code', BOX),
       home: def('His team was at home.', 'flag', BOX),
-      min: def('Minutes played.', 'minutes', BOX),
+      min: def('Minutes played.', 'minutes', BOX, 'Null where the box has him playing with no minutes and the play-by-play cannot say how long.'),
       pts: def('Points.', 'count', BOX), reb: def('Rebounds.', 'count', BOX), ast: def('Assists.', 'count', BOX, 'FIBA also credits an assist on a foul that leads to made free throws; the box counts those as the league does.'),
       stl: def('Steals.', 'count', BOX), blk: def('Blocks.', 'count', BOX), tov: def('Turnovers.', 'count', BOX),
       fgm: def('Field goals made.', 'count', BOX), fga: def('Field goals attempted.', 'count', BOX),

@@ -85,7 +85,9 @@ Nothing from International Savant may feed Edge Lab or any betting feature.
 - `<league>/<season>/teams.json` (`gp`, `w`, `l` and `luck` from the final scores in `games.json`; `d` only for a
   team with a draw: a EuroCup two-leg tie can end a leg level), `games.json`, `team/<TEAM>.json` (logs with `log_cols`, splits,
   charts `{z:{zone:[fga,fgm]}, bins:[[bx,by,fga,fgm]]}` in `grid_cm` squares, lineups).
-- `people.json` (search), `countries.json`, `movers.json`, `front.json`, `careers/NN.json` (64
+- A game log's `min` and `poss` are null for a man the box has playing with no minutes when the play-by-play cannot
+  say how long. The game counts (games, PIR a game, the log); no rate is taken over it.
+- `people.json` (search; `moved` is retired id -> the id he keeps, from `manual/same_player.csv`), `countries.json`, `movers.json`, `front.json`, `careers/NN.json` (64
   shards by `md5(id)[:4] % 64`).
 
 ## Full rebuild on the Mac

@@ -75,6 +75,8 @@ def counts(df, gt=True):
     poss = df.poss.astype(float)
     dposs = df.dposs.astype(float)
     mins = df["min"].astype(float)
+    unknown = mins.isna()              # he played, and nothing says for how long (rebuild.py)
+    mins = mins.fillna(0.0)
     if not gt:
         gp, gd = df.g_poss.astype(float), df.g_dposs.astype(float)
         frac = np.where(poss + dposs > 0, (gp + gd) / (poss + dposs).replace(0, np.nan), 0.0)
@@ -122,6 +124,9 @@ def counts(df, gt=True):
         c["tm_poss"] = c.tm_poss - g("tm_garbage_poss")
         c["tm_opp_poss"] = c.tm_opp_poss - g("tm_opp_garbage_poss")
     c["pbp_poss"] = poss.where(~df.est_poss, 0.0)
+    if unknown.any():
+        # the game is his (games, PIR a game, the log); no rate can be taken over it, so its counts stay out of them
+        c.loc[unknown, c.columns.difference(["games", "pir"])] = 0.0
     return c
 
 
