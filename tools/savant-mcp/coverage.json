@@ -494,6 +494,9 @@
     "data:youtube-feed.json": {
       "excluded": "The YouTube channel's videos: Adam chose to leave them out of the connector (Oct 2026)."
     },
+    "data:contract-value": {
+      "excluded": "What a point of Savant value costs each season, behind NBA Savant's Value tab (worth and stats per $1M). No tool answers it yet: that waits for Adam's approval."
+    },
     "data:flappy-hoops": {
       "excluded": "Flappy Hoops is a game; Adam chose to leave game leaderboards out (Oct 2026)."
     },
