@@ -1029,6 +1029,23 @@
    "bugs": [
     "B401"
    ]
+  },
+  {
+   "id": "nba-self-creation-tables",
+   "definition": "Self-creation (NBA Savant): shots with the closest defender 0 to 4 feet away as a share of his shots that have a defender distance, from the same closest-defender tables as the shot split on the card.",
+   "covers": "NBA regular seasons 2013-14 on. 2024-25 and 2025-26 stay on the July 2026 tables until rebuild_selfcr.py is run; the shot split has used the October ones since they were pulled.",
+   "inputs": "NBA.com closest-defender shooting (0-2, 2-4, 4-6, 6+ feet): FGA.",
+   "second_calc": "defender_check.py works the share out again from the published shot split (public/savant-ext/panels) and compares value and shot count for every player.",
+   "totals": "Shots with a defender within 4 feet, league-wide, card against the October tables: 98,361 v 102,479 in 2025-26, 99,351 v 100,638 in 2024-25; equal in every season before.",
+   "cases": "Durant 2025-26: 817 tight shots on the card, 974 in the shot split (92 + 882 of 1,362). tests_b403.py runs the rebuild on made-up tables: every window, a man with no row, a missing table, a disagreement.",
+   "outside": "None found.",
+   "gate": "rebuild_selfcr.py writes nothing if the shot split still disagrees or a season table is not in the cache; cloud_refresh.defender_gate runs the same check nightly on the season in progress.",
+   "checks": [
+    "pipeline/basketball/tests_b403.py"
+   ],
+   "bugs": [
+    "B403"
+   ]
   }
   ]
 }
