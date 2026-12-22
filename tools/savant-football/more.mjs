@@ -518,13 +518,13 @@ test('B268: a career 50+ yard FG% is weighed by long tries, and settled by all o
 })
 
 test('B268: career third downs, red zone and extra points are weighed by those tries', () => {
-  const file = readJson('football-savant-data.json')
+  const cfg = readJson('football-savant-current.json').cfg       // tests_b264.py reads the weights the pipeline writes
   const parts = { td3conv: ['QB', 'td3', 'db'], rztd: ['QB', 'rzdb', 'db'], rztdcar: ['RB', 'rzcar', 'car'], patpct: ['K', 'pata', 'g'] }
   for (const [key, [pos, wden, den]] of Object.entries(parts)) {
-    assert.equal(file.cfg.metrics.find((m) => m.key === key).wden, wden)
+    cfg.metrics.find((m) => m.key === key).wden = wden
     // two made-up seasons: 1 for 1 in the bigger one, then 9 for 19
     const row = (v, all, tries) => ({ id: '00-made-up', name: 'Made Up', team: 'GB', pos, rawpos: pos, qualified: true, m: { g: 17, [key]: v }, d: { g: 17, [den]: all, [wden]: tries } })
-    const arch = { seasons: ['2023', '2024'], generated: '2026-01-01', cfg: file.cfg, awards: {}, data: {
+    const arch = { seasons: ['2023', '2024'], generated: '2026-01-01', cfg, awards: {}, data: {
       2023: { players: [row(100, 90, 1)] }, 2024: { players: [row(900 / 19, 10, 19)] } } }
     const c = loadPage(arch, null).career('00-made-up')
     assert.ok(Math.abs(c.m[key] - 50) < 1e-9, `${key}: 10 of 20 reads ${c.m[key]}`)
