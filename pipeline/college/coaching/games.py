@@ -189,7 +189,11 @@ def _one(a):
 def run(season, workers=6, log=print):
     t0 = time.time()
     seen = json.load(open(os.path.join(E.ROOT, season, "days.json")))
+    E.add_missed(season, seen, log, ask=False)          # the finals ESPN's day list leaves out: March 14, 2017 (B332)
     fin = [e for e in E.finals(seen) if os.path.exists(E.raw_path(season, e["id"]))]
+    short = E.short_of(season, fin)
+    if short:
+        raise SystemExit(f"{season}: only {short} on file; nothing written (espn_cbb.py missed {season})")
     recs, errs = [], []
     with cf.ProcessPoolExecutor(workers) as ex:
         for rec, err in ex.map(_one, [(season, e) for e in fin], chunksize=40):

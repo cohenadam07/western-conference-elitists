@@ -101,5 +101,37 @@ class NoBox(unittest.TestCase):
         self.assertNotIn("drb_pct", liu["values"])
 
 
+class MissedFinals(unittest.TestCase):
+    """B332: March 14, 2017's ten finals, by their real ids, reach the season's games; a short season stops."""
+
+    def run_(self, have):
+        class Pool:                                                                       # the season's games one at a time, in this process
+            def __init__(self, n): pass
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+            def map(self, f, xs, chunksize=1): return [(dict(game(e["id"], e["date"], "A", "B", 70, 60, stype=3)), None) for _, e in xs]
+        row = lambda i, t, day="2017-03-16": dict(id=str(i), date=day, status=E.FINAL, tourn=t, teams=[], stype=3)   # noqa: E731
+        ids = E.MISSED["2016-17"]["2017-03-14"]
+
+        def add(s, seen, log, ask=True):
+            self.assertFalse(ask)                                                          # a build asks ESPN for nothing
+            seen["2017-03-14"] = [row(g, 22 if n < 2 else 21, "2017-03-14") for n, g in enumerate(ids[:have])]
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "2016-17"))
+            with open(os.path.join(d, "2016-17", "days.json"), "w") as fh:
+                json.dump({"2017-03-16": [row(i, 22) for i in range(65)] + [row(100 + i, 21) for i in range(23)]}, fh)
+            with mock.patch.object(E, "ROOT", d), mock.patch.object(GM, "OUT", d), mock.patch.object(E, "raw_path", lambda s, g: d), \
+                    mock.patch.object(E, "add_missed", add), mock.patch.object(GM.cf, "ProcessPoolExecutor", Pool), mock.patch.object(GM, "census", lambda s, r: dict.fromkeys(("pbp_ok", "lineup_ok", "team_minutes_ok", "team_to"))):
+                GM.run("2016-17", log=lambda m: None)
+                return [g["gid"] for g in GM.load("2016-17")]
+
+    def test_the_ten_are_in_the_season(self):
+        self.assertTrue(set(E.MISSED["2016-17"]["2017-03-14"]) <= set(self.run_(10)))
+
+    def test_a_season_short_of_its_tournaments_stops(self):
+        with self.assertRaises(SystemExit):
+            self.run_(1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

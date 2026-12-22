@@ -898,7 +898,7 @@
    "inputs": "ESPN's scoreboard by day and each game's summary",
    "second_calc": "NCAA tournament and NIT finals counted by ESPN's tournament id against the bracket's size (espn_cbb.POSTSEASON)",
    "totals": "2016-17 goes from 65 and 23 to 67 and 31; every other finished season was whole",
-   "cases": "LIU 9-20, 12-18, 16-15, 20-12, 18-17, 16-16 in 2013-14 to 2018-19; Kansas State 2016-17 21-14; pipeline/college/test_b310_b321.py B331 and B332; pipeline/college/coaching/test_follow_cbb.py NoBox (made up)",
+   "cases": "LIU 9-20, 12-18, 16-15, 20-12, 18-17, 16-16 in 2013-14 to 2018-19; Kansas State 2016-17 21-14; pipeline/college/test_b310_b321.py B331 and B332; pipeline/college/coaching/test_follow_cbb.py NoBox (made up); test_follow_cbb.py MissedFinals",
    "outside": "The LIU coaches' own articles, all six seasons equal",
    "gate": "season.py stops, writing nothing, when a finished season is short of its NCAA tournament or NIT games",
    "checks": [
