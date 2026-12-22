@@ -591,12 +591,12 @@ const all = (n) => [n, ...kidsOf(n).flatMap(all)];
 const best = (n) => Math.max(...all(n).map((x) => Math.abs(x.points || 0) + (x.here ? 1 : 0)));
 const small = (n) => best(n) < 20 && !all(n).some((x) => x.here);     // under 20 points anywhere down the line, and nothing left of it
 const inOrder = (L) => L.slice().sort((a, b) => best(b) - best(a));
-const plain = (n) => (n.player_id ? pl(n.player_id, n.name) : esc(n.name));
+const plain = (n) => (n.follow != null ? follow(n.follow, n.name) : n.player_id ? pl(n.player_id, n.name) : esc(n.name));
 const listed = (L) => (L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}` : L[0] || '');
 function piece(n, end) {
   const t = n.trade, y0 = n.from.slice(0, 4), y1 = (n.to || '').slice(0, 4);
   const when = n.here ? `since ${y0}` : !y1 || y1 === y0 ? y0 : `${y0} to ${y1}`;
-  const how = n.here ? `<b class="here">${n.kind === 'player' ? 'still on the team' : 'still owned'}</b>` : t ? (kidsOf(n).length ? '' : `traded to ${esc(t.to)}${t.told ? ', in a trade shown on this page' : ''}`) : esc(n.fate || '');
+  const how = n.here ? `<b class="here">${n.kind === 'player' ? 'still on the team' : 'still owned'}</b>` : t ? (kidsOf(n).length ? '' : `traded to ${esc(t.to)}${t.told ? ', in a trade shown on this page' : ''}${t.more || ''}`) : esc(n.fate || '');
   const sub = [n.via ? `from the ${esc(n.via).replace(/^(the )?/, '')}` : '', when, how].filter(Boolean).join(' · ');
   return `<li><div class="pc"><div><span class="pn">${plain(n)}</span><span class="ts">${sub}</span></div>${n.kind === 'player' && Math.round(n.points) ? `<b class="v ${sgcls(n.points)}">${sgn(n.points)}</b>` : ''}</div>${kidsOf(n).length ? step(t, end) : ''}</li>`;
 }
@@ -696,7 +696,7 @@ function method() {
 // ---------------------------------------------------------------- shell
 function view(v) {
   document.body.className = 'view-' + v;
-  ['home', 'card', 'leaders', 'tree', 'method'].forEach((k) => { $(k).hidden = k !== v; });
+  ['home', 'card', 'leaders', 'web', 'tree', 'method'].forEach((k) => { $(k).hidden = k !== v; });
   const tab = { home: 'gms', card: 'gms' }[v] || v;
   document.querySelectorAll('.sv-tab').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
 }
@@ -705,6 +705,7 @@ function route() {
   if (h.startsWith('g=')) { const [f, tab] = h.slice(2).split('&tab='); return show(decodeURIComponent(f), tab); }
   document.title = 'NBA GM Savant — WCE Hoops';
   if (/^leaders(-\w+)?$/.test(h)) { view('leaders'); return leaders(h.split('-')[1]); }
+  if (/^web([=&]|$)/.test(h)) { view('web'); return webTab(h.slice(3)); }
   if (h === 'tree') { view('tree'); return treeTab(); }
   if (h === 'method') { view('method'); return method(); }
   view('home'); home();
@@ -778,6 +779,7 @@ load('index.json').then((idx) => {
   });
   let w0 = window.innerWidth;
   window.addEventListener('resize', () => { if (window.innerWidth === w0) return; w0 = window.innerWidth; if (!$('card').hidden && CUR) pane(); else if (!$('l-trades').hidden && !$('leaders').hidden) calls(); });
+  webStart();
   window.addEventListener('hashchange', route);
   route();
 }).catch((e) => { $('homeBoard').innerHTML = `<p class="cap">NBA GM Savant's data could not be loaded (${esc(e.message)}). Try again in a minute.</p>`; });

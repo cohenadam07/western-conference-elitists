@@ -465,6 +465,19 @@
       "checks": ["pipeline/basketball/gm/tests_trails.py"]
     },
     {
+      "id": "NBA GM Savant trade web (page, Trade web tab: trades, moves, chains, points of a stay)",
+      "definition": "A stay is one player, pick or swap right in one team's hands, from the way it came to the way it went; a used pick carries on as its player. A move is a piece whose holder differs before and after a trade: a piece routed through a third team is one move, one that came straight back is none. The longest chain is the longest run of trades by one team, each sending out a piece the one before brought in, that ends in something the team has today. Points are those of the stay, as in the trails.",
+      "covers": "Every trade on file since July 1979. Cash, exceptions, considerations and staff are not pieces. Many traded picks before about 2015 are on file without whose they were, and say so",
+      "inputs": "ledger_events.json, ledger_assets.json, model_seasons.json, season minutes by team",
+      "second_calc": "tests_web.py counts each team's pieces in and out of every trade from the raw events, walks the joined trades outward, finds every team's longest chain by another method and adds up every ninth stay's points again",
+      "totals": "Each move ends exactly one stay and begins exactly one; each stay has one way in and one way out, dates forward",
+      "cases": "Trevor Ariza 11 trades; Kevin Garnett in Boston July 2007 to July 2013; the Harden trade, five pieces for four",
+      "outside": "Ariza's 11 trades, the record, as press reports after March 2021 have it (fansided.com/2021/03/18/trevor-ariza-traded-nba-history)",
+      "gate": "tradeweb.py stops the build if a move has no stay; tests_web.py turns the light red",
+      "bugs": ["none found"],
+      "checks": ["pipeline/basketball/gm/tests_web.py"]
+    },
+    {
       "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, turned_out_field, field_average, field_basis, consensus_rank, at_time_note)",
       "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: against the consensus board, unchanged and frozen. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
       "covers": "Every graded pick, 1980 on; boards 2008 on; 2,557 picks have a next-five comparison",

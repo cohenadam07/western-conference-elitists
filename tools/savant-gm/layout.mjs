@@ -37,9 +37,9 @@ for (const width of [375, 768, 1280]) {
   const page = await browser.newPage({ viewport: { width, height: width < 600 ? 812 : 900 } })
   page.on('pageerror', (e) => errors.push(`${width}: ${e.message}`))
   await page.route('**/*', serve)
-  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#lb'], ['leaders by skill', '#leaders-skills', '#skillBoard'], ['leaders, trades', '#leaders-trades', '#callsList'], ['a GM card (Jerry Krause)', '#g=krausje99x&tab=log', '#log']]) {
+  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#lb'], ['leaders by skill', '#leaders-skills', '#skillBoard'], ['leaders, trades', '#leaders-trades', '#callsList'], ['trade web', '#web', '#webCard'], ['trade web, a team', '#web=BOS', '#webCard'], ['trade web, a chain', '#web=BOS&chain=1', '#webCard'], ['a GM card (Jerry Krause)', '#g=krausje99x&tab=log', '#log']]) {
     await page.goto('http://gm.test/gm-savant.html' + hash)
-    await page.waitForSelector(`${sel} .gl, ${sel} tr td`, { timeout: 15000 }).catch(() => null)
+    await page.waitForSelector(`${sel} .gl, ${sel} tr td, ${sel} .fl, ${sel} .tr`, { timeout: 15000 }).catch(() => null)
     await page.waitForTimeout(400)
     const r = await page.evaluate((sel) => {
       const doc = document.scrollingElement
@@ -91,7 +91,7 @@ for (const width of [375, 768, 1280]) {
     }
     // Adam, Dec 21 2026 ("weird scrolling, not enough room for your finger"): Leaders never scrolls sideways at any width, and on a phone no
     // table does; what a phone shows is readable (12px or more) and can be tapped (40px or more)
-    if (where.startsWith('leaders') || width < 641) {
+    if (where.startsWith('leaders') || where.startsWith('trade web') || width < 641) {
       const m = await page.evaluate((sel) => {
         const box = document.querySelector(sel).closest('.col'), W = window.innerWidth, seen = (el) => { const q = el.getBoundingClientRect(); return q.width > 1 && q.height > 1 }
         const all = [...box.querySelectorAll('*')].filter(seen)

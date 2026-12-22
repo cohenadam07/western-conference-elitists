@@ -30,6 +30,7 @@ import salary_slots as SAL  # noqa: E402  (null until 1.1.0: SALARY_SLOTS.md)
 import sys  # noqa: E402
 sys.path.insert(0, os.path.dirname(HERE))
 import titlecurve as TC  # noqa: E402
+import tradeweb  # noqa: E402  (every trade since 1979, joined by the pieces that moved)
 import team_codes as TCODE  # noqa: E402  (B41: every table and page file in the NBA's codes, BKN CHA PHX)
 from tenures import shift  # noqa: E402
 
@@ -111,6 +112,7 @@ CHANGELOG = [
      'What changes: 459 of 4,230 trade sides flip sign as they turned out and 275 at the time, most of them small. Toronto\'s 2018 trade for Kawhi Leonard, +1,096 to -584 (one season of him against three of DeMar DeRozan), with the title it won shown beside it; Minnesota\'s 2018 trade of Jimmy Butler, -1,318 to +527; Miami\'s LeBron James sign-and-trade, +3,478 to +1,740; the Lakers\' trade for Anthony Davis, -1,661 to -883; the Clippers\' trade for Chris Paul, +2,826 to +3,346, now the best on file. '
      'GM Value Added moves by 28 points on average. Popovich and Presti still lead both boards; the biggest rises are Jeff Peterson (Hornets) +466, Ben Tenzer (Nuggets) +364 and Bryson Graham (Bulls) +337. '
      'League penalties have their own grade, the picks taken away and cap room with no player for it, beside what the player gave the team: the Clippers\' ruling over Kawhi Leonard (September 2026) and the Bucks\' over Gary Trent Jr. (December 2026). Milwaukee\'s own 2031 and 2032 firsts are off its books, and Trent\'s contract ends this season. '
+     'New: the trade web, every trade since 1979 in one picture. Tap a team to bring its trades to the middle, a dot to light up what led to a trade and what came of it, or follow one player from team to team. '
      'The trees are redrawn: under a front office\'s biggest moves, each piece that came back is followed until it left the team, with the points it gave, how it left and what it was traded for; the executive tree is drawn as families, with a name search. Four of its links, to a boss already gone when the hire was made, are removed.'),
 ]
 K = '0.05'
@@ -490,6 +492,17 @@ def stay_points(aid, team, since, until):
     return round(sum(GR.VAL.get((vid, y), 0.0) * GR.SHARE.get((vid, y), {}).get(team, 0.0) for y in range(GR.season_of(since), min(GR.season_of(until), GR.NOW_SEASON) + 1)), 1)
 
 
+def exit_of(aid, pos, team):
+    """Where in EV[aid] the stay that began at `pos` ends (None: it has not). A free agent back within SAME_HOLD never left."""
+    ev = GR.EV.get(aid, [])
+    k = next((k for k in range(pos + 1, len(ev)) if ev[k][2]['from'] == team and ev[k][2]['to'] != team and ev[k][2]['kind'] not in ('repair', 'opening')
+              and (pos < 0 or ev[pos][2]['kind'] == 'repair' or ev[k][2].get('tx') != ev[pos][2].get('tx'))), None)
+    while k is not None and ev[k][2]['kind'] == 'lapsed (inferred)' and k + 1 < len(ev) and ev[k + 1][2]['to'] == team \
+            and (dt.date.fromisoformat(ev[k + 1][0]) - dt.date.fromisoformat(ev[k][0])).days <= SAME_HOLD:
+        k = next((j for j in range(k + 2, len(ev)) if ev[j][2]['from'] == team and ev[j][2]['to'] != team and ev[j][2]['kind'] not in ('repair', 'opening')), None)
+    return k
+
+
 def trail(aid, pos, team, seen, depth=TRAIL_DEPTH):
     """What became of an asset the team took in at EV[aid][pos]: how long it stayed, what it gave the team, how it left and,
     in a trade, what came back (each followed the same way). A trade is told once: a second asset in it says so."""
@@ -498,11 +511,7 @@ def trail(aid, pos, team, seen, depth=TRAIL_DEPTH):
     n = {'name': piece(aid), 'kind': a.get('kind'), 'from': ev[pos][0]}
     if pid_num(aid):
         n['player_id'] = pid_num(aid)
-    k = next((k for k in range(pos + 1, len(ev)) if ev[k][2]['from'] == team and ev[k][2]['to'] != team and ev[k][2]['kind'] not in ('repair', 'opening')
-              and ev[k][2].get('tx') != ev[pos][2].get('tx')), None)
-    while k is not None and ev[k][2]['kind'] == 'lapsed (inferred)' and k + 1 < len(ev) and ev[k + 1][2]['to'] == team \
-            and (dt.date.fromisoformat(ev[k + 1][0]) - dt.date.fromisoformat(ev[k][0])).days <= SAME_HOLD:
-        k = next((j for j in range(k + 2, len(ev)) if ev[j][2]['from'] == team and ev[j][2]['to'] != team and ev[j][2]['kind'] not in ('repair', 'opening')), None)
+    k = exit_of(aid, pos, team)
     e = ev[k][2] if k is not None else None
     if e and e['kind'] == 'swap exercised':               # the right was used: the pick it brought takes its place
         b = next((x['asset'] for x in GR.BYTX[e['tx']] if x['to'] == team and x['from'] != team and x['kind'] == 'swap exercised'), None)
@@ -912,6 +921,7 @@ def main():
     except (OSError, ValueError, KeyError):
         pass
     dump(idx, os.path.join(PUB, 'index.json'))
+    dump(tradeweb.build(sys.modules[__name__]), os.path.join(PUB, 'web.json'))
     print('people', len(people), '| through', through, flush=True)
     dataroom(dec_by)
 

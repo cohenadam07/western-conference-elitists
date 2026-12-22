@@ -251,6 +251,13 @@
   "data": "Every graded decision, each against the league average for that kind of decision that season (a draft pick against picks in the same range, since bad teams keep picking high). Holding counts each young player kept once, not each window he was kept through.",
   "limits": "{{repeat_sentence}}, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect."
  },
+ "web": {
+  "title": "The trade web",
+  "what": "Every trade between two teams since the summer of 1979, joined by the players, picks and swap rights in them. Each team is a cluster and each dot in it is one of its trades, the oldest in the middle. A line between teams is one piece changing hands. A line inside a team runs from the trade that brought a piece in to the trade that sent it out, so following those lines is following an asset tree.",
+  "how": "Each piece is followed from the way it came to a team to the way it left. A pick that was used carries on as the player it became. The points beside a player are his Savant value for that team from the season he came to the season he left. The longest chain is the longest run of trades, each sending out a piece the one before brought in, that ends in something the team has today.",
+  "data": "The same ledger as every grade here: Basketball-Reference and ESPN transactions, NBA.com player movement, and draft results.",
+  "limits": "A link means the piece was part of the trade, not that it was worth the whole return: most trades have other pieces in them too. Cash, exceptions and considerations are not followed. Before about 2015 a traded pick is often filed without whose pick it was. Free agents who signed elsewhere end a line, even when a team kept their rights."
+ },
  "tree": {
   "title": "The executive tree",
   "what": "Who worked under whom in NBA front offices, drawn as families.",
