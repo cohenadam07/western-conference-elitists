@@ -25,7 +25,7 @@
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, day, makeLoader, miss, nbaTeamUrl, norm, ordinal, thousands } from './_core.js'
 import { PEERS, WINDOW_TEXT, cardUrl, display, inSpan, loadMeta, loadSeason, parseSeason, resolvePlayer, startYear } from './_basketball.js'
-import { AGE_RULE, AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, PANEL_VIEWS, agePercentile, agePoolInfo, describePanel, extCells, loadAgeIndex, loadAgePool, loadExtPanels, loadExtPlayer, loadExtSeason, wholeAge, withheldReason } from './_basketball-ext.js'
+import { RANGE_NOTE, rangeOf, rangeText, AGE_RULE, AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, PANEL_VIEWS, agePercentile, agePoolInfo, describePanel, extCells, loadAgeIndex, loadAgePool, loadExtPanels, loadExtPlayer, loadExtSeason, wholeAge, withheldReason } from './_basketball-ext.js'
 
 import { nbaTeam } from './_ambiguous.js'
 import { contractBlock, contractOf } from './_contract.js'
@@ -50,7 +50,8 @@ export function percentile(v, sorted, lower) {
 // A stat by key ("ts") or label ("True shooting %"); a near miss lists candidates.
 function parseStat(input, metrics) {
   const q = norm(input)
-  const exact = metrics.find((m) => m.key === String(input).trim() || norm(m.label) === q)
+  // plain "RAPM" is the headline number, the 3-year one
+  const exact = metrics.find((m) => m.key === (q === 'rapm' ? 'rapm3' : String(input).trim()) || norm(m.label) === q)
   if (exact) return exact
   const hits = metrics.filter((m) => norm(m.label).includes(q) || q.split(' ').every((w) => norm(m.label).includes(w)))
   if (hits.length === 1) return hits[0]
@@ -164,6 +165,7 @@ export async function leaderboard(args) {
     return pools.get(key)
   }
   const extra = extra0.filter((x) => x.key !== m.key).slice(0, 5)
+  const bandOf = (r, x, v) => { const c = x.band && extCell(r, x.key); const g = c && rangeOf(v, c[5]); return g ? { range_90: g } : {} }
   const players = top.map((x, i) => {
     const r = x.r
     const est = !m.ext && settling && r.settle && r.settle[m.key]
@@ -179,9 +181,10 @@ export async function leaderboard(args) {
       ...(ageMode && !(ai && ageDocs.get(a)) ? { pool_missing: a == null ? 'age_unknown' : !ageIndex ? 'not_loaded' : !ai ? 'too_few' : 'not_loaded' } : {}),
       still_settling: est ? { actual: r.m[m.key][0], display: display(m.unit, r.m[m.key][0], r.m[m.key][1]) } : null,
       ...(m.ext && xcells && extCell(r, m.key)?.[4] === 'floor' ? { at_most: true } : {}),
+      ...bandOf(r, m, x.v),
       url: cardUrl(r.id),
     }
-    if (extra.length) out.columns = extra.map((c) => { const v = valOfAll(r, c.key); return { key: c.key, label: c.label, value: miss(v) ? null : v, display: display(c.unit, v, lgOf(r, c.key)), percentile: miss(v) ? null : percentile(v, poolOf(c.key), c.lowerIsBetter) } })
+    if (extra.length) out.columns = extra.map((c) => { const v = valOfAll(r, c.key); return { key: c.key, label: c.label, value: miss(v) ? null : v, display: display(c.unit, v, lgOf(r, c.key)), percentile: miss(v) ? null : percentile(v, poolOf(c.key), c.lowerIsBetter), ...bandOf(r, c, v) } })
     return out
   })
   const notes = [
@@ -204,6 +207,7 @@ export async function leaderboard(args) {
   if (m.lowerIsBetter) notes.push('Lower is better for this stat, so the board runs low to high.')
   if (m.neutral) notes.push(`${NEUTRAL_TEXT} The board runs from the most of it to the least.`)
   if (players.some((p) => p.at_most)) notes.push(`at_most: ${NOTE_TEXT.floor}.`)
+  if (players.some((p) => p.range_90 || (p.columns || []).some((c) => c.range_90))) notes.push(RANGE_NOTE)
   const what = m.explain && (typeof m.explain === 'string' ? m.explain : m.explain.what)
   const structured = {
     season, window: windowKey, position: pos, stat: { key: m.key, label: m.label, ...(windowKey !== 'season' && m.season_only ? { season_only: true } : {}), lower_is_better: m.lowerIsBetter, what: what || null, settles_around: m.settle ? { sample: m.settle.last, unit: m.settle.unit, hatched_under: m.settle.mean, measured: m.settle.how } : null },
@@ -212,8 +216,8 @@ export async function leaderboard(args) {
   if (!players.length) return { structured, text: `No players to rank by ${m.label} with these filters in ${season}.${wholeSeason.length ? ` ${wholeNote}` : ''}` }
   const L = [`${m.label}${m.lowerIsBetter ? ' (lower is better)' : ''}: NBA Savant leaderboard, ${windowKey === 'season' || m.season_only ? season : `${season}, ${WINDOW_TEXT[windowKey]}`}${pos !== 'All' ? `, ${PEERS[pos]}` : ''}`]
   for (const p of players) {
-    const cols = (p.columns || []).map((c) => `${c.label} ${c.display}${c.percentile == null ? '' : ` (${ordinal(c.percentile)})`}`).join('; ')
-    L.push(`${p.rank}. ${p.name} (${p.team}, ${p.position}) ${p.display}${p.percentile == null ? '' : ` (${ordinal(p.percentile)} pct)`}${p.still_settling ? ` [likely to settle; ${p.still_settling.display} so far]` : ''}${cols ? `. ${cols}` : ''}`)
+    const cols = (p.columns || []).map((c) => `${c.label} ${c.display}${rangeText(c.range_90)}${c.percentile == null ? '' : ` (${ordinal(c.percentile)})`}`).join('; ')
+    L.push(`${p.rank}. ${p.name} (${p.team}, ${p.position}) ${p.display}${rangeText(p.range_90)}${p.percentile == null ? '' : ` (${ordinal(p.percentile)} pct)`}${p.still_settling ? ` [likely to settle; ${p.still_settling.display} so far]` : ''}${cols ? `. ${cols}` : ''}`)
   }
   L.push('', ...notes)
   if (what) L.push(`${m.label}: ${what}`)
@@ -396,11 +400,14 @@ export async function playerCareer({ player, stats }) {
     if (xlive[s]) c = xlive[s][m.key] ? [xlive[s][m.key][0], xlive[s][m.key][1], xlive[s][m.key][2], xlive[s][m.key][4]] : null
     else if (xp && xp.seasons && xp.seasons[s]) { const i = xp.keys.indexOf(m.key); c = i >= 0 ? xp.seasons[s][i] : null }
     if (c && c[3]) (extNotes[m.key] || (extNotes[m.key] = {}))[s] = c[3]   // hunt.py's note, [v, lg, pos, note]
-    return c && c[0] != null ? c : null
+    if (!c || c[0] == null) return null
+    // a stat with its own 90% range (RAPM): the half-width sits under its own key
+    const b = !m.band ? null : xlive[s] ? xlive[s][m.key][5] : (xp.seasons[s][xp.keys.indexOf(m.band)] || [])[0]
+    return m.band ? [c[0], c[1], c[2], c[3], b] : c
   }
   const series = asked.map((m) => {
     const cellOf = (s, r) => (m.ext ? extCell(m, s) : r.m[m.key])
-    const by = rows.filter(({ s }) => startYear(s) >= startYear(m.since)).map(({ s, r }) => { const c = cellOf(s, r); return c ? { season: s, value: c[0], display: display(m.unit, c[0], c[1]), league_percentile: c[1], position_percentile: c[2], counts: eligible(r), ...(m.ext && c[3] === 'floor' ? { at_most: true } : {}) } : null }).filter(Boolean)
+    const by = rows.filter(({ s }) => startYear(s) >= startYear(m.since)).map(({ s, r }) => { const c = cellOf(s, r); return c ? { season: s, value: c[0], display: display(m.unit, c[0], c[1]), league_percentile: c[1], position_percentile: c[2], counts: eligible(r), ...(m.ext && c[3] === 'floor' ? { at_most: true } : {}), ...(m.band && rangeOf(c[0], c[4]) ? { range_90: rangeOf(c[0], c[4]) } : {}) } : null }).filter(Boolean)
     let high = null
     for (const x of by) if (x.counts && (high == null || (m.lowerIsBetter ? x.value < high.value : x.value > high.value))) high = x
     return { key: m.key, label: m.label, lower_is_better: m.lowerIsBetter, seasons: by, career_high: high ? { season: high.season, value: high.value, display: high.display } : null }
@@ -432,8 +439,9 @@ export async function playerCareer({ player, stats }) {
   if (honours.length) L.push(`Honours: ${honours.map((h) => `${h.award} ${h.season}`).join(', ')}.`)
   for (const sr of series) {
     L.push('', `${sr.label}, season by season (league percentile):`)
-    L.push(sr.seasons.map((x) => `${x.season} ${x.display} (${x.league_percentile == null ? 'n/a' : ordinal(x.league_percentile)})${x.counts ? '' : '*'}`).join(', '))
+    L.push(sr.seasons.map((x) => `${x.season} ${x.display}${rangeText(x.range_90)} (${x.league_percentile == null ? 'n/a' : ordinal(x.league_percentile)})${x.counts ? '' : '*'}`).join(', '))
     L.push(sr.career_high ? `Career high (seasons that count): ${sr.career_high.display} in ${sr.career_high.season}.${sr.seasons.some((x) => !x.counts) ? ' * = a season under the floor.' : ''}` : 'No season that counts has it.')
+    if (sr.seasons.some((x) => x.range_90)) L.push(RANGE_NOTE)
     if (sr.withheld) L.push(`Not shown in ${sr.withheld.map((x) => x.season).join(', ')}: ${[...new Set(sr.withheld.map((x) => x.reason))].join(' ')}`)
   }
   const cb = contractBlock(await contractOf(who.id), { history: true })
@@ -493,6 +501,8 @@ export async function playerSplits({ player, season, view = 'play_types', teamma
     const pd = pooled ? r.posx.pe : d && d[key]
     if (!pd || (Array.isArray(pd) ? !pd.some(Boolean) : !Object.keys(pd).length)) {
       if (key === 'dpt' && d && d.nis) throw new SavantError(`No ${title.toLowerCase()} for ${who.name} in ${s}: ${NIS}`)
+      const held = key === 'rp' ? await withheldReason('rapm1', s, await loadExtSeason(s)) : null   // the nightly fit failed a check
+      if (held) throw new SavantError(`No ${title.toLowerCase()} for ${who.name} in ${s}: ${held}`)
       // B223 (Dec 2026): a season before the view's first is not a failure to load
       const first = EXT_FIRST[key]
       if (startYear(s) < startYear(first)) throw new SavantError(`${title} ${/s$/.test(title) ? 'start' : 'starts'} in ${first}; ${who.name}'s ${s} is before it. ${EXT_REACH[key]}`)
@@ -644,7 +654,7 @@ const firstOf = (idx) => Object.values(idx).flat().reduce((a, b) => (a < b ? a :
 
 // what a missing breakdown means, by panel, and the first season each is kept for (tools/bug-squash/b215_connector.mjs
 // holds EXT_FIRST to the panel files)
-const EXT_FIRST = { sm: '1996-97', ss: '2013-14', tp: '2013-14', pn: '2013-14', dpt: '2015-16', cl: '1996-97', sp: '1996-97', off4: '2007-08', tm: '2002-03', hs: '2025-26', dk: '2024-25', pe: '1996-97' }
+const EXT_FIRST = { rp: '2003-04', sm: '1996-97', ss: '2013-14', tp: '2013-14', pn: '2013-14', dpt: '2015-16', cl: '1996-97', sp: '1996-97', off4: '2007-08', tm: '2002-03', hs: '2025-26', dk: '2024-25', pe: '1996-97' }
 const EXT_REACH = {
   sm: 'Shot types come from every attempt\'s play-by-play tag, 1996-97 on.',
   ss: 'Shot splits are NBA tracking, 2013-14 on.',
@@ -654,6 +664,7 @@ const EXT_REACH = {
   cl: 'Clutch needs minutes in the last five minutes of a game within five points.',
   sp: 'Splits come from his game logs.',
   off4: 'On/off four factors need minutes both on and off the floor.',
+  rp: 'RAPM starts in 2003-04, the 3-year number in 2005-06.',
   tm: 'The turnover mix comes from ESPN play-by-play, 2002-03 on.',
   hs: 'Handle Score is the NBA\'s, 2025-26 on.',
   dk: 'Dunk Score is the NBA\'s, 2024-25 on.',
@@ -729,7 +740,7 @@ export const tools = [
     config: {
       title: 'NBA player play types and splits',
       description:
-        'The sections below a player\'s NBA Savant card. play_types: Synergy play types (share, points per possession, percentile, how each ends). with_without: every splittable stat with and without any teammates, on the floor or by games. months. shots: whether his shot chart exists. rotation: his row of his coach\'s Rotation Map (when he usually plays, how often off script). Also shot_menu, shot_splits (dribbles, touch time, shot clock, defender), touches, passing, defensive_play_types, clutch, game_splits (home/away, wins, rest), on_off_four_factors, turnover_mix, handle_score, dunk_score, position_estimate.',
+        'The sections below a player\'s NBA Savant card. play_types: Synergy play types (share, points per possession, percentile, how each ends). with_without: every splittable stat with and without any teammates, on the floor or by games. months. shots: whether his shot chart exists. rotation: his row of his coach\'s Rotation Map (when he usually plays, how often off script). Also shot_menu, shot_splits (dribbles, touch time, shot clock, defender), touches, passing, defensive_play_types, clutch, game_splits (home/away, wins, rest), on_off_four_factors, rapm_breakdown (how his RAPM is reached), turnover_mix, handle_score, dunk_score, position_estimate.',
       inputSchema: {
         player: z.string().trim().min(1).max(80).describe('Player id from nba_search_players or a full name.'),
         view: z.enum(['play_types', 'with_without', 'months', 'shots', 'rotation', ...Object.keys(PANEL_VIEWS)]).default('play_types').describe('Which view (the tool description says what each holds). rotation: 2002-03 on.'),

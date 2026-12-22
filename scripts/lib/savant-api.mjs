@@ -418,6 +418,8 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
       ...(m.ext ? { ext: true, first: m.first || m.since, season_only: !m.win } : SEASON_ONLY.has(m.key) ? { season_only: true } : {}),
       // a context stat with no good or bad end (mhunt): reported without a better direction
       ...(m.neutral ? { neutral: true } : {}),
+      // the key of this stat's 90% range half-width in the same files (RAPM)
+      ...(m.band ? { band: m.band } : {}),
     })),
     row: {
       id: 'Player id. Use it in playerUrl. Every season of a career carries the same id; a player from before 1996-97 whom no NBA id fits carries a "br:" id. An id in meta.moved_ids moved to the id it names.',

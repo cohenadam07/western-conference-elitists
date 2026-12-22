@@ -90,9 +90,10 @@ test('the short lines still say everything: value, percentiles, likely value and
       if (x.added) {
         const b = x.at_most ? '≤' : ''
         const [l, p] = [x.league_percentile, x.position_percentile].map((v) => b + (v ?? '–'))
-        const want = `${x.label} ${b ? 'at most ' : ''}${x.display} (${l}/${p})${x.low_sample ? '*' : ''}${x.neutral ? '^' : ''}`
+        const want = `${x.label} ${b ? 'at most ' : ''}${x.display}${x.range_90 ? ` ±${x.range_90.plus_minus.toFixed(1)}` : ''} (${l}/${p})${x.low_sample ? '*' : ''}${x.neutral ? '^' : ''}`
         assert.ok([`${want};`, `${want}\n`].some((w) => text.includes(w)), `${where}: "${want}"`)
         seen.added++
+        if (x.range_90) assert.ok(text.includes('± = the 90% range for his true value.'), where)
         if (x.neutral) { seen.neutral++; assert.ok(text.includes('^ = context, no better direction'), where) }
         if (x.at_most) seen.atMost++
       } else {
