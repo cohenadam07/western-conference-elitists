@@ -45,7 +45,8 @@ def within(t, y, cols):
 
 def defenders(t, info, season):
     a = pd.concat([others.charted(y, info) for y in range(others.CHARTED, season)])
-    t = t.merge(a, on=['p', 'game_id'])
+    # on the field with nothing charted is a zero, not a missing game
+    t = t[t.game_id.isin(a.game_id)].merge(a, on=['p', 'game_id'], how='left').fillna({'cov': 0, 'rush': 0})
     t['spot'] = t.p.map(dict(zip(info.gsis_id, info.position))).map(others.SPOT)
     t = t[t.n >= 1]
     t = t.assign(allowed=t['cov'] / t.n, saved=t.rush / t.n)

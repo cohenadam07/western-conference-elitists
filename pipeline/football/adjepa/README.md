@@ -39,7 +39,8 @@ The parts of the first three and of kicks sit on the card as `axs`, a punter's a
 - **A receiver's quarterback is left in.** With him taken out, the number said less about the next season than plain EPA did,
   for men who changed teams as well.
 - **A defender is given back only a small part of what he faced**: .11 of it for a corner, .08 a safety, .05 a linebacker,
-  measured by comparing each man with himself in the same season (`validate.py`). What he faced is judged from the other
+  measured by comparing each man with himself in the same season (`validate.py`: .107 +- .008, .081 +- .008, .052 +- .006;
+  rushers 1.83 +- .17, 1.69 +- .25 and 1.95 +- .24, set at 1.8). What he faced is judged from the other
   half of the games, so his own play is not in it.
 - **Not built.** EPA allowed while a defender is on the field: it did not follow him to a new team (.03), even with his
   teammates taken out. Single offensive linemen: five men share every play and the data cannot split them.
