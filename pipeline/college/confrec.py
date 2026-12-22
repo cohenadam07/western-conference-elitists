@@ -1,0 +1,157 @@
+"""
+confrec.py — conference records, and which games are conference games (B319, Dec 22 2026).
+
+The record under a team's name counted every game flagged a conference game: the conference tournament (Duke 2024-25
+read 22-1 where it went 19-1) and, since ESPN began flagging every game in Nov 2026, two Big 12 teams meeting at
+Players Era (Kansas read 1-1 before a conference game had been played).
+
+  records(season)      {team id: [wins, losses]} as ESPN's own standings have them. A finished season's are in the
+                       repo, seed/conference_records.json, so no build needs ESPN for them. The season in progress is
+                       asked for on every cloud refresh (refresh()) and kept in <ESPN cache>/<season>/standings.json; a
+                       copy over MAX_AGE_H old is not used, and the records then read as not tracked, never as a count.
+  kinds(G, rec)        {gid: 0 not a conference game, 1 conference, 2 conference tournament}. ESPN's flag and the same
+                       conference (espn_cbb.conf_game) say which games might count; the standings say which did. A game
+                       goes when the winner has more wins and the loser more losses than ESPN gives them, earliest
+                       first: Maui, the Battle 4 Atlantis, a series two members booked outside the league schedule.
+  disagree(G, k, rec)  the gate: teams whose games marked 1 do not add up to ESPN's record.
+
+    python3 confrec.py seed 2009-10 2010-11 ...     write those finished seasons' records into the repo's file
+"""
+import json
+import os
+import re
+import sys
+import time
+from collections import Counter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import espn_cbb as E  # noqa: E402
+
+SEED = os.path.join(HERE, "seed", "conference_records.json")
+URL = "https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season={}&group=50"
+MAX_AGE_H = 36
+MIN_TEAMS = 300              # D1 has had 346 to 365 teams since 2009-10: a shorter answer is a broken one
+TOURNEY = re.compile(r"TOURNAMENT|CHAMPIONSHIP|\bCHAMP\b|\bTR\b|PLAYOFFS?\b|\bROUND\b|QUARTERFINAL|SEMIFINAL|\bFINAL\b", re.I)
+# The gate. Every season, Dec 22 2026: no team disagrees in eleven of sixteen, 14 of 358 at most (2021-22: ESPN's
+# standings count forfeits and leave out UC San Diego). In progress a refresh can hold a night the standings do not.
+MAX_SHARE = 0.05
+SLACK = {False: 0, True: 2}
+
+
+def parse(doc):
+    """ESPN's standings answer -> {team id: [conference wins, conference losses]}."""
+    out = {}
+
+    def walk(node):
+        for e in (node.get("standings") or {}).get("entries") or []:
+            s = next((x.get("summary") or x.get("displayValue") for x in e.get("stats") or [] if x.get("type") == "vsconf"), None)
+            m = re.fullmatch(r"(\d+)-(\d+)", s or "")
+            if m:
+                out[str(e["team"]["id"])] = [int(m.group(1)), int(m.group(2))]
+        for c in node.get("children") or []:
+            walk(c)
+    walk(doc or {})
+    return out
+
+
+def ask(season):
+    rec = parse(E.get(URL.format(E.season_year(season))))
+    if len(rec) < MIN_TEAMS:
+        raise RuntimeError(f"ESPN's {season} standings hold {len(rec)} teams")
+    return rec
+
+
+def _live(season):
+    return os.path.join(E.ROOT, season, "standings.json")
+
+
+def refresh(season, log=print):
+    """The season in progress, asked for now. A failure keeps the last copy and its time."""
+    try:
+        rec = ask(season)
+    except Exception as ex:  # noqa
+        log(f"::warning::ESPN's standings for {season} failed ({type(ex).__name__}: {ex}); the last copy stands for {MAX_AGE_H} hours")
+        return False
+    p = _live(season)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".tmp", "w") as fh:
+        json.dump({"fetched": time.time(), "season": season, "teams": rec}, fh, separators=(",", ":"))
+    os.replace(p + ".tmp", p)
+    return True
+
+
+def records(season, log=print):
+    with open(SEED) as fh:
+        seed = json.load(fh)["seasons"]
+    if season in seed:
+        return seed[season]
+    try:
+        with open(_live(season)) as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        d = {}
+    if d.get("teams") and time.time() - d.get("fetched", 0) <= MAX_AGE_H * 3600:
+        return d["teams"]
+    log(f"::warning::{season}: no ESPN standings under {MAX_AGE_H} hours old; conference records are not tracked in this build")
+    return {}
+
+
+def _sides(r):
+    """(winner, loser)."""
+    return (r.home, r.away) if r.hs > r.as_ else (r.away, r.home)
+
+
+def _count(rows):
+    w, l_ = Counter(), Counter()
+    for r in rows:
+        a, b = _sides(r)
+        w[a] += 1
+        l_[b] += 1
+    return w, l_
+
+
+def kinds(G, rec):
+    end = int(str(G.date.min())[:4]) + 1 if len(G) else 0          # the spring the season ends in
+    out = dict.fromkeys(G.gid, 0)
+    # ESPN has flagged every game since Nov 2026, the NCAA tournament's too: no postseason game is a conference game
+    c = G[(G.non_d1 == 0) & G.confgame.astype(bool) & (G.stype == 2)].sort_values(["date", "gid"])
+    t = c.note.fillna("").str.contains(TOURNEY) & (c.date >= f"{end}-02-20")
+    out.update(dict.fromkeys(c.gid[t], 2))
+    rows = list(c[~t].itertuples())
+    out.update((r.gid, 1) for r in rows)
+    if not rec:                    # nothing to judge by: a named event at a neutral site before January is not one
+        out.update((r.gid, 0) for r in rows if r.neutral and r.note and str(r.date)[5:7] in ("11", "12"))
+        return out
+    w, l_ = _count(rows)
+    for r in rows:
+        a, b = _sides(r)
+        if a in rec and b in rec and w[a] > rec[a][0] and l_[b] > rec[b][1]:
+            out[r.gid] = 0
+            w[a] -= 1
+            l_[b] -= 1
+    return out
+
+
+def disagree(G, kind, rec, live):
+    """[(team, our games marked conference, ESPN's record)] beyond SLACK."""
+    w, l_ = _count(r for r in G.itertuples() if kind.get(r.gid) == 1)
+    return [(t, f"{w[t]}-{l_[t]}", f"{v[0]}-{v[1]}") for t, v in sorted(rec.items()) if max(abs(w[t] - v[0]), abs(l_[t] - v[1])) > SLACK[live]]
+
+
+def seed(seasons):
+    doc = json.load(open(SEED)) if os.path.exists(SEED) else {"seasons": {}}
+    doc = {"source": "ESPN's men's college basketball standings, Division I, one call a season: {team id: [conference wins, conference losses]}. Written by pipeline/college/confrec.py seed.",
+           "seasons": doc["seasons"]}
+    for s in seasons:
+        rec = ask(s)
+        doc["seasons"][s] = {t: rec[t] for t in sorted(rec, key=int)}
+        print(s, len(rec), "teams")
+    body = ",\n".join(f'  "{s}": {json.dumps(doc["seasons"][s], separators=(",", ":"))}' for s in sorted(doc["seasons"]))
+    with open(SEED, "w") as fh:
+        fh.write('{"source": %s,\n "seasons": {\n%s\n}}\n' % (json.dumps(doc["source"]), body))
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "seed":
+        seed(sys.argv[2:])

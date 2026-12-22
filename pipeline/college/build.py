@@ -45,6 +45,7 @@ import cbbd_client as CC  # noqa: E402
 import college_value as CV  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
+import confrec as CR  # noqa: E402
 import ratings as RT  # noqa: E402
 import season as SZ  # noqa: E402
 
@@ -103,8 +104,8 @@ def net_table(season):
     return load_json(os.path.join(HOME, "ref", f"net-{season}.json")) or {}
 
 
-def team_rows(season, G, T, ids, rat, mk, bpi, net):
-    """The all-teams table, from box lines of D1 games."""
+def team_rows(season, G, T, ids, rat, mk, bpi, net, rec):
+    """The all-teams table, from box lines of D1 games. rec: conference records from ESPN's standings (confrec.py)."""
     d1 = G[G.non_d1 == 0].set_index("gid")
     T = T[T.gid.isin(d1.index)].copy()
     T["est"] = T.b_fga - T.b_oreb + T.b_tov + 0.475 * T.b_fta
@@ -129,7 +130,6 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net):
         n = names.get(team, {})
         w = int((g.pts > g.opp_pts).sum())
         l_ = int((g.pts < g.opp_pts).sum())
-        cw = g[g.gid.map(d1.confgame).astype(bool)]
         efg = (g.b_fgm.sum() + 0.5 * g.b_fg3m.sum()) / max(1, g.b_fga.sum())
         oefg = (g.ob_fgm.sum() + 0.5 * g.ob_fg3m.sum()) / max(1, g.ob_fga.sum())
         tov = g.b_tov.sum() / max(1, g.est.sum())
@@ -153,7 +153,7 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net):
         tot = sum(z.get(k, 0) for k in ("rim", "paint", "mid", "c3", "ab3"))
         tao = sum(zop.get(k, 0) for k in ("rim", "paint", "mid", "c3", "ab3"))
         out.append(dict(id=team, abbr=n.get("abbr"), name=n.get("loc") or n.get("name"), full=n.get("name"), conf=n.get("conf"), color=n.get("color"), alt=n.get("alt"), w=w, l=l_,
-                        cw=int((cw.pts > cw.opp_pts).sum()), cl=int((cw.pts < cw.opp_pts).sum()), adjo=rnd(v["adjo"], 1), adjd=rnd(v["adjd"], 1), net=rnd(v["net"], 1), tempo=rnd(v["tempo"], 1),
+                        cw=rec.get(team, (None, None))[0], cl=rec.get(team, (None, None))[1], adjo=rnd(v["adjo"], 1), adjd=rnd(v["adjd"], 1), net=rnd(v["net"], 1), tempo=rnd(v["tempo"], 1),
                         market=rnd((mk or {}).get("teams", {}).get(team), 1), bpi=rnd((bpi.get(team) or {}).get("bpi"), 1), netrank=net.get(team),
                         efg=rnd(100 * efg, 1), oefg=rnd(100 * oefg, 1), tov=rnd(100 * tov, 1), otov=rnd(100 * otov, 1), orb=rnd(100 * orb, 1), drb=rnd(100 * drb, 1), ftr=rnd(100 * ftr, 1), oftr=rnd(100 * oftr, 1),
                         rim=rnd(100 * z.get("rim", 0) / tot, 1) if tot else None, mid=rnd(100 * (z.get("mid", 0) + z.get("paint", 0)) / tot, 1) if tot else None, three=rnd(100 * (z.get("c3", 0) + z.get("ab3", 0)) / tot, 1) if tot else None,
@@ -586,7 +586,9 @@ def team_files(season, gen, ctx, public, log):
         splits = {}
         if len(dd):
             dd["_site"] = np.where(dd.neutral.values, "Neutral", np.where(dd.tm_home.astype(bool).values, "Home", "Road"))
-            dd["_conf"] = np.where(dd.confgame.values.astype(bool), "Conference", "Non-conference")
+            # B319: 2 is a conference tournament game: in the conference row, which then says so
+            ck = dd.gid.map(ctx["conf_kind"]).fillna(0).values
+            dd["_conf"] = np.where(ck > 0, "Conference, tournament included" if (ck == 2).any() else "Conference", "Non-conference")
             dd["_mon"] = pd.to_datetime(dd.date).dt.strftime("%b").values
             dd["_tourn"] = np.where(dd.stype.values == 3, "Postseason", None)
 
@@ -862,10 +864,17 @@ def main():
         if not rat.get("teams"):
             log(f"{s}: no ratings yet; skipped")
             continue
-        rows = team_rows(s, G, T, ids, rat, mk, bpi, net_table(s))
+        rec = CR.records(s, log)
+        kind = CR.kinds(G, rec)
+        off = CR.disagree(G, kind, rec, s == C.CURRENT)
+        log(f"{s}: conference records from ESPN's standings, {len(rec)} teams; our games disagree for {len(off)}")
+        if len(off) > CR.MAX_SHARE * len(rec):
+            raise SystemExit(f"{s}: our conference games and ESPN's standings disagree for {len(off)} of {len(rec)} teams (team, ours, ESPN's): {off[:6]} (B319)")
+        rows = team_rows(s, G, T, ids, rat, mk, bpi, net_table(s), rec)
         json.dump({r["id"]: r for r in rows}, open(os.path.join(HOME, "tmp-teams", f"{s}.json"), "w"))
         jdump(os.path.join(public, "cbb", "teams", f"{s}.json"), dict(season=s, generated=gen, teams=rows, lg=rat.get("lg"), tempo=rat.get("lt"), market_home=(mk or {}).get("home"), market_lines=(mk or {}).get("lines")))
         ctx = player_season(s, gen, public, None, log)
+        ctx["conf_kind"] = kind
         team_files(s, gen, ctx, public, log)
         try:                                     # play context (context.py); a failure leaves the rest
             import context as CX
@@ -874,7 +883,7 @@ def main():
             log(f"::warning::play context for {s} failed: {type(e).__name__}: {e}")
         games = []
         for r in G.itertuples():
-            games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(r.confgame), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower()), int(getattr(r, "lineup_repaired", 0) or 0)])
+            games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(kind[r.gid] > 0), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower()), int(getattr(r, "lineup_repaired", 0) or 0)])
         jdump(os.path.join(public, "cbb", "games", f"{s}.json"), dict(season=s, cols=["gid", "date", "home", "away", "home_pts", "away_pts", "neutral", "conf_game", "postseason", "non_d1", "ot", "home_spread", "total", "pbp_ok", "lineup_ok", "box_ok", "title_game", "lineup_repaired"], rows=games))
     docs = {}
     for s in a.seasons:

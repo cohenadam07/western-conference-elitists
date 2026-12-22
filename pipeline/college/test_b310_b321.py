@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -20,6 +21,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import confrec as CR  # noqa: E402
 import context as CX  # noqa: E402
 
 
@@ -97,6 +99,86 @@ class B311(unittest.TestCase):
     def test_the_data_room_keeps_every_game(self):
         rows = self.read("pos", "2026-27", "A.json")["rows"]
         self.assertEqual((len(rows), {r[2] for r in rows}), (15, {"B", "X"}))
+
+
+# ---------------------------------------------------------------- conference records: made-up games
+def games(*rows):
+    """(gid, date, home, away, home points, away points[, note, neutral, season type]) -> the season's games table."""
+    out = []
+    for r in rows:
+        gid, date, h, a, hs, as_, note, neutral, st = (list(r) + ["", False, 2])[:9] if len(r) == 6 else r
+        out.append(dict(gid=gid, date=date, home=h, away=a, hs=hs, as_=as_, note=note, neutral=neutral, stype=st, non_d1=0, confgame=True))
+    return pd.DataFrame(out)
+
+
+class B319(unittest.TestCase):
+    """The conference record is ESPN's standings', and only games the standings count are conference games."""
+
+    # A and B met in Maui in November, then home and away, then in the conference tournament, then in the NIT
+    G = games(("maui", "2024-11-27", "A", "B", 80, 70, "The Maui Invitational - 5th Place Game", True, 2),
+              ("one", "2025-01-10", "A", "B", 80, 70), ("two", "2025-02-10", "B", "A", 80, 70),
+              ("ct", "2025-03-14", "A", "B", 80, 70, "Big 12 Men's Basketball Championship - Quarterfinal", True, 2),
+              ("nit", "2025-03-20", "A", "B", 80, 70, "NIT - First Round", True, 3))
+    REC = {"A": [1, 1], "B": [1, 1]}
+
+    def test_each_game_is_what_the_standings_say(self):
+        self.assertEqual(CR.kinds(self.G, self.REC), {"maui": 0, "one": 1, "two": 1, "ct": 2, "nit": 0})
+
+    def test_a_november_league_game_the_standings_count_stays(self):
+        self.assertEqual(CR.kinds(self.G, {"A": [2, 1], "B": [1, 2]})["maui"], 1)
+
+    def test_before_league_play_nobody_has_a_record(self):
+        self.assertEqual(CR.kinds(self.G.iloc[:1], {"A": [0, 0], "B": [0, 0]}), {"maui": 0})
+
+    def test_without_standings_a_named_neutral_event_is_still_out(self):
+        self.assertEqual(CR.kinds(self.G, {}), {"maui": 0, "one": 1, "two": 1, "ct": 2, "nit": 0})
+
+    def test_the_gate(self):
+        k = CR.kinds(self.G, self.REC)
+        self.assertEqual(CR.disagree(self.G, k, self.REC, False), [])
+        self.assertEqual(CR.disagree(self.G, k, {"A": [2, 1], "B": [1, 1]}, False), [("A", "1-1", "2-1")])
+        self.assertEqual(CR.disagree(self.G, k, {"A": [2, 1], "B": [1, 1]}, True), [])        # one night behind
+        self.assertEqual(len(CR.disagree(self.G, k, {"A": [9, 1], "B": [1, 9]}, True)), 2)
+
+    def test_the_standings_are_read_at_every_depth(self):
+        def e(t, s):
+            return {"team": {"id": t}, "stats": [{"type": "total", "summary": "35-4"}, {"type": "vsconf", "summary": s}]}
+        self.assertEqual(CR.parse({"children": [{"id": "2", "standings": {"entries": [e("150", "19-1")]}},
+                                                {"id": "14", "children": [{"id": "9", "standings": {"entries": [e("93", "12-6")]}}]}]}), {"150": [19, 1], "93": [12, 6]})
+
+    def test_the_finished_seasons_on_file(self):
+        import config as C
+        for s in C.SEASONS:
+            if s != C.CURRENT:
+                self.assertGreater(len(CR.records(s)), 340, s)
+        self.assertEqual(CR.records("2024-25")["150"], [19, 1])        # Duke, real: 22-1 on the page before
+        self.assertEqual(CR.records("2025-26")["150"], [17, 1])        # real: 20-1 before
+
+    def test_an_old_copy_is_not_a_record(self):
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "2099-00"))
+        for hours, want in ((1, {"A": [1, 1]}), (CR.MAX_AGE_H + 1, {})):
+            with open(os.path.join(d, "2099-00", "standings.json"), "w") as fh:
+                json.dump({"fetched": time.time() - 3600 * hours, "teams": {"A": [1, 1]}}, fh)
+            with mock.patch.object(CR.E, "ROOT", d):
+                self.assertEqual(CR.records("2099-00", log=lambda m: None), want)
+
+    def test_a_failed_ask_keeps_the_last_copy(self):
+        d = tempfile.mkdtemp()
+        with mock.patch.object(CR.E, "ROOT", d), mock.patch.object(CR.E, "get", lambda u: {"children": []}):
+            self.assertFalse(CR.refresh("2099-00", log=lambda m: None))
+        self.assertFalse(os.path.exists(os.path.join(d, "2099-00", "standings.json")))
+
+    def test_the_team_table_prints_it(self):
+        import build as B
+        T = pd.DataFrame([dict(gid=r.gid, team=t, opp=o, home=t == r.home, pts=p, opp_pts=q, ot=0, **{"b_" + k: 10.0 for k in ("fga", "oreb", "tov", "fta", "fgm", "fg3m", "dreb")})
+                          for r in self.G.itertuples() for t, o, p, q in ((r.home, r.away, r.hs, r.as_), (r.away, r.home, r.as_, r.hs))])
+        v = dict(adjo=100.0, adjd=100.0, net=0.0, tempo=68.0)
+        rat, ids = {"teams": {"A": v, "B": v, "C": v}}, {"teams": {}}
+        with mock.patch.object(B.C, "BOX_TIER", ["test"]):
+            rows = {r["id"]: r for r in B.team_rows("test", self.G, T, ids, rat, None, {}, {}, {"A": [1, 1]})}
+        self.assertEqual((rows["A"]["cw"], rows["A"]["cl"], rows["A"]["w"], rows["A"]["l"]), (1, 1, 4, 1))      # 4-1 in conference before
+        self.assertEqual((rows["B"]["cw"], rows["B"]["cl"]), (None, None))                                      # not in the standings: not tracked
 
 
 if __name__ == "__main__":
