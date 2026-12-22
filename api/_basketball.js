@@ -22,7 +22,7 @@
 
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, ageTenths, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, topTier } from './_core.js'
-import { AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
+import { RANGE_SHORT, rangeOf, rangeText, AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
 import { contractBlock, contractOf } from './_contract.js'
 
 // B221 (Dec 2026): a man is 29 until his birthday. Ages were rounded to a tenth, so 29.95 read "30". His age on a date by
@@ -267,6 +267,7 @@ export async function playerProfile({ player, season, window = 'season', group =
       ...(m.ext ? { added: true } : {}),
       ...(m.neutral ? { neutral: true } : {}),
       ...(m.ext && xc[4] === 'floor' ? { at_most: true, note: NOTE_TEXT.floor } : {}),
+      ...(m.band && rangeOf(xc[0], xc[5]) ? { range_90: rangeOf(xc[0], xc[5]) } : {}),
       ...(m.settle && (m.ext ? (xc[3] != null && !!m.lowSampleBelow && xc[3] < m.lowSampleBelow) : low.has(m.key))
         ? { settles_around: { sample: m.settle.last, unit: m.settle.unit, hatched_under: m.settle.mean, measured: m.settle.how } } : {}),
       ...(settle[m.key] ? { likely_to_settle: { value: settle[m.key][0], display: display(m.unit, settle[m.key][0], settle[m.key][1]), league_percentile: settle[m.key][1], position_percentile: settle[m.key][2] } } : {}),
@@ -393,10 +394,11 @@ export async function playerProfile({ player, season, window = 'season', group =
       const subs = [...new Set(added.filter((x) => x.group === g).map((x) => x.subgroup))]
       for (const sub of subs) {
         const xs = added.filter((x) => x.group === g && x.subgroup === sub)
-        L.push(`- ${sub}: ${xs.map((x) => `${x.label} ${x.at_most ? 'at most ' : ''}${x.display} (${x.at_most ? '≤' : ''}${pp(x.league_percentile)}/${x.at_most ? '≤' : ''}${pp(x.position_percentile)})${x.low_sample ? '*' : ''}${x.neutral ? '^' : ''}`).join('; ')}`)
+        L.push(`- ${sub}: ${xs.map((x) => `${x.label} ${x.at_most ? 'at most ' : ''}${x.display}${rangeText(x.range_90)} (${x.at_most ? '≤' : ''}${pp(x.league_percentile)}/${x.at_most ? '≤' : ''}${pp(x.position_percentile)})${x.low_sample ? '*' : ''}${x.neutral ? '^' : ''}`).join('; ')}`)
       }
     }
   }
+  if (added.some((x) => x.range_90)) L.push(RANGE_SHORT)
   if (!stats.length) L.push('', 'No stats in this group for that season.')
   if (ext && !ext.available) {
     notes.push(`The ${seasonId} additions (tracking, hustle, matchup, foul, clutch and consistency stats beyond the card's core) could not be loaded right now, or do not reach this season; the card's core stats above are complete.`)
@@ -708,6 +710,7 @@ export const tools = [
           neutral: z.boolean().optional().describe('A context stat with no better direction (Isolation targeting): a higher percentile means more of it, not better.'),
           at_most: z.boolean().optional().describe('The value is a bound (under Synergy\'s 10-isolation floor): his real number and percentile are at most these.'),
           note: z.string().optional().describe('Why the value is a bound.'),
+          range_90: z.record(z.string(), z.number()).optional().describe('RAPM only: the 90% range for his true value.'),
         })),
         not_tracked: z.array(z.object({ key: z.string(), label: z.string(), since: z.string() })).describe('Stats that season did not track.'),
         withheld: z.array(z.object({ key: z.string(), label: z.string(), reason: z.string() })).optional().describe('Stats the season should have but nobody has a value for, with the reason (e.g. the NBA published none).'),

@@ -205,7 +205,8 @@ def normalize(summary, gid, date):
         except (TypeError, ValueError):
             pass
     return {"gid": gid, "date": date, "home": home, "away": away, "note": note,
-            "players": players, "plays": plays, "wp": wp, "officials": officials, "final": final}
+            "players": players, "plays": plays, "wp": wp, "officials": officials, "final": final,
+            "neutral": bool(comp.get("neutralSite"))}       # no home court (RAPM's home edge): the Cup semifinals, games abroad
 
 
 NBA_TEAMS = {"ATL", "BOS", "BKN", "CHA", "CHI", "CLE", "DAL", "DEN", "DET", "GSW", "HOU", "IND",
@@ -280,7 +281,7 @@ def without_repeats(g):
 def fetch_season(season, cache_dir, through=None, workers=8, log=print):
     """Every final regular-season game so far, normalized. Cached per game in cache_dir."""
     os.makedirs(os.path.join(cache_dir, "games"), exist_ok=True)
-    CACHE_VERSION = "4"   # bump when normalize() changes, so cached games are rebuilt (3: play ids, win probability, officials; 4: ESPN's final score)
+    CACHE_VERSION = "5"   # bump when normalize() changes, so cached games are rebuilt (3: play ids, win probability, officials; 4: ESPN's final score; 5: neutral floors)
     vfile = os.path.join(cache_dir, "games", "VERSION")
     if not os.path.exists(vfile) or open(vfile).read().strip() != CACHE_VERSION:
         for f in os.listdir(os.path.join(cache_dir, "games")):
