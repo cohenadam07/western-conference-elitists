@@ -57,7 +57,7 @@ def run(pw, width, tag):
 
     def shoot_sections(prefix):
         names = []
-        for i, pl in enumerate(p.query_selector_all('.id, .controls, .ctxrow, .panels, .wrap > .col, #coach > .col, #home > .col, .treestage')):
+        for i, pl in enumerate(p.query_selector_all('.id, .controls, .hero, .five, .panels > .col, #coach > .col, #home .col, #leadview > .col, .treestage')):
             if not pl.is_visible():
                 continue
             h = pl.query_selector('h2.col-h, .id-name')
@@ -98,36 +98,54 @@ def run(pw, width, tag):
         p.mouse.move(2, 2); p.wait_for_timeout(300)
 
     # home
-    p.goto(BASE, wait_until='load'); p.wait_for_selector('#leaders .lrow', timeout=20000); p.wait_for_timeout(600)
+    p.goto(BASE, wait_until='load'); p.wait_for_selector('.five .fc', timeout=20000); p.wait_for_timeout(600)
     report['home_overflow'] = overflow()
     report['home_faces'] = p.evaluate("[document.querySelectorAll('.face').length, document.querySelectorAll('.face img').length, [...document.querySelectorAll('.face img')].filter(i => i.complete && i.naturalWidth > 0).length, document.querySelectorAll('.face.crop').length]")
     p.screenshot(path=f'{OUT}/{tag}-home.png', full_page=True)
     report['home_sections'] = shoot_sections(f'{tag}-home')
+    hover_check('.brow', 'board-row')
+    report['board'] = p.evaluate("[document.querySelectorAll('.fc').length, document.querySelectorAll('.brow').length, document.querySelectorAll('.brow.un').length]")
+    p.select_option('#pickstat', 'tempo_ctl'); p.wait_for_timeout(300); p.click('[data-span="now"]'); p.wait_for_timeout(300); p.click('[data-flip="1"]'); p.wait_for_timeout(300)
+    report['board_address'] = p.evaluate('location.hash')
+    p.goto(f'{BASE}#leaders', wait_until='load'); p.wait_for_selector('#leadgrid .lrow', timeout=20000); p.wait_for_timeout(600)
+    report['leaders_overflow'] = overflow(); report['leaders_scroll'] = p.evaluate('scrollY')
+    p.screenshot(path=f'{OUT}/{tag}-leaders.png', full_page=True)
 
-    # coach, career view
-    p.goto(f'{BASE}#c={COACH}', wait_until='load'); p.wait_for_selector('.ctxrow .row', timeout=20000); p.wait_for_selector('#rotmap', timeout=20000); p.wait_for_timeout(1200)
-    report['coach_overflow'] = overflow()
-    report['coach_height'] = p.evaluate('document.body.scrollHeight')
-    p.screenshot(path=f'{OUT}/{tag}-coach-full.png', full_page=True)
-    report['coach_sections'] = shoot_sections(f'{tag}-coach')
+    # coach, career view, tab by tab
+    def tab(k, ready):
+        p.click(f'[data-ctab="{k}"]'); p.wait_for_selector(ready, timeout=20000); p.wait_for_timeout(1200)
+        report['tab_overflow'][k] = overflow()
+        report['tab_height'][k] = p.evaluate('document.body.scrollHeight')
+        p.screenshot(path=f'{OUT}/{tag}-coach-{k}.png', full_page=True)
+        report['coach_sections'][k] = shoot_sections(f'{tag}-coach-{k}')
+
+    report.update(tab_overflow={}, tab_height={}, coach_sections={})
+    p.goto(f'{BASE}#c={COACH}', wait_until='load'); p.wait_for_selector('.panels .row', timeout=20000)
+    tab('overview', '.panels .row')
     hover_check('.headwrap', 'photo')
     report['card_face'] = p.evaluate("document.querySelector('.headwrap .face')?.className")
-    hover_check('.ctxrow .row', 'card-row')
+    hover_check('.panels .row', 'card-row')
     hover_check('#coach svg g.hit[data-pick]', 'career-column')
+    p.click('.panels .row .rl'); p.wait_for_timeout(200)
+    report['explainer_pinned'] = bool(p.query_selector('.panels .expl'))
+    p.click('.panels .row .statbtn'); p.wait_for_timeout(400)
+    report['statchart_open'] = bool(p.query_selector('.statchart svg'))
+    if p.query_selector('.statchart'): p.screenshot(path=f'{OUT}/{tag}-statchart.png', clip={'x': 0, 'y': max(0, p.query_selector('.statchart').bounding_box()['y'] - 60), 'width': width, 'height': 320})
+    tab('system', '.panels .row')
+    hover_check('.zones tbody tr', 'shot-zone'); hover_check('.sm3 line.hit', 'system-dot'); hover_check('#fpbody > span', 'fingerprint')
+    tab('rotation', '#rotmap')
     hover_check('#rotmap', 'rotation-cell', {'x': 60, 'y': 30})
     hover_check('#gchart g.hit', 'offscript-game')
     hover_check('#quadbody circle.hit', 'unit-dot')
     hover_check('.tile', 'tile')
+    tab('game', '.panels .row')
     hover_check('#coach .srl', 'split-bar')
+    tab('players', '.panels .row'); tab('tree', '#treeEmbed .leaf'); tab('all', '.panels .row')
+    report['every_number'] = len(p.query_selector_all('.panels .row'))
     report['hovers'] = hov
-    p.click('.ctxrow .row .rl'); p.wait_for_timeout(200)
-    report['explainer_pinned'] = bool(p.query_selector('.ctxrow .expl'))
-    p.click('.ctxrow .row .statbtn'); p.wait_for_timeout(400)
-    report['statchart_open'] = bool(p.query_selector('.statchart svg'))
-    if p.query_selector('.statchart'): p.screenshot(path=f'{OUT}/{tag}-statchart.png', clip={'x': 0, 'y': max(0, p.query_selector('.statchart').bounding_box()['y'] - 60), 'width': width, 'height': 320})
-    p.click('.panels .xmore-btn'); p.wait_for_timeout(300)
-    report['more_rows'] = len(p.query_selector_all('.panels .xmore.open .xmore-body .row'))
     # compare: add a second coach through the search box
+    if p.locator('#idMore').is_visible():       # on a phone the card's extras open on request
+        p.click('#idMore')
     p.click('#cmpAdd'); p.fill('#q', 'popovich'); p.wait_for_timeout(400); p.keyboard.press('Enter'); p.wait_for_timeout(1500)
     report['compare_rows'] = len(p.query_selector_all('.row.nochart .cbar'))
     p.screenshot(path=f'{OUT}/{tag}-compare.png', full_page=False)
@@ -136,9 +154,9 @@ def run(pw, width, tag):
     report['player_links'] = len(p.query_selector_all('a.pl')); report['coach_links'] = len(p.query_selector_all('a.cl'))
 
     # season view
-    p.goto(f'{BASE}#c={COACH}&season={SEASON}', wait_until='load'); p.wait_for_timeout(1500)
+    p.goto(f'{BASE}#c={COACH}&season={SEASON}', wait_until='load'); p.wait_for_selector('.panels .row', timeout=20000); p.wait_for_timeout(1500)
     report['season_overflow'] = overflow()
-    report['season_card_rows'] = len(p.query_selector_all('.ctxrow .row, .panels .row'))
+    report['season_card_rows'] = len(p.query_selector_all('.panels .row'))
     report['season_title'] = (p.query_selector('#selxBtn').inner_text() if p.query_selector('#selxBtn') else '')
     report['season_face'] = p.evaluate("[document.querySelector('.headwrap .face')?.className, document.querySelector('.headwrap img')?.src || document.querySelector('.headwrap .face')?.style.backgroundImage]")
     p.screenshot(path=f'{OUT}/{tag}-season-full.png', full_page=True)
@@ -172,10 +190,10 @@ with sync_playwright() as pw:
     reps = [run(pw, 1280, 'desk'), run(pw, 390, 'phone')]
 json.dump(reps, open(f'{OUT}/report.json', 'w'), indent=1)
 for r in reps:
-    print('====', r['tag'], 'overflow home/coach/season/tree:', r['home_overflow'], r['coach_overflow'], r['season_overflow'], r['tree_overflow'], '| coach height', r['coach_height'])
+    print('====', r['tag'], 'overflow home/coach/season/tree:', r['home_overflow'], r['tab_overflow'], r['season_overflow'], r['tree_overflow'], '| leaders', r['leaders_overflow'], r['leaders_scroll'], '| heights', r['tab_height'], '| board', r['board'], r['board_address'])
     print('  errors:', r['errors'] or 'none')
     print('  hovers:', {k: v for k, v in r['hovers'].items() if not k.endswith('_box')})
-    print('  explainer pinned:', r['explainer_pinned'], '| statchart:', r.get('statchart_open'), '| more rows:', r.get('more_rows'), '| compare bars:', r.get('compare_rows'), '| links player/coach:', r['player_links'], r['coach_links'], '| season rows:', r['season_card_rows'], r['season_title'], '| back:', r['back_to_career'])
+    print('  explainer pinned:', r['explainer_pinned'], '| statchart:', r.get('statchart_open'), '| every number:', r.get('every_number'), '| compare bars:', r.get('compare_rows'), '| links player/coach:', r['player_links'], r['coach_links'], '| season rows:', r['season_card_rows'], r['season_title'], '| back:', r['back_to_career'])
     print('  tree nodes:', r['tree_nodes'], '-> with assistants', r['tree_nodes_with_assistants'], '| tree faces loaded/pending:', r.get('tree_faces'))
     print('  faces home [all, photos, loaded, crops]:', r.get('home_faces'), '| card:', r.get('card_face'), '| season card:', r.get('season_face'))
     print('  sections:', r['coach_sections'])
