@@ -862,6 +862,7 @@ def team_files(season, gen, ctx, public, log):
 
 
 # ---------------------------------------------------------------- careers and comps
+RAPM_MIN = 500            # possessions in the pool below which RAPM is a low sample: no percentile, on the card or in a career
 CAREER_STATS = ("value", "pts", "ts", "fg3", "ast_pct", "tov_pct", "orb_pct", "drb_pct", "stl_pct", "blk_pct", "usg", "rapm", "bi")
 
 
@@ -920,7 +921,9 @@ def careers(contexts, public, log):
         P, V = ctx["P"], ctx["V"]
         for pos in ("Guard", "Wing", "Big"):
             q = [i for i, p in enumerate(P) if p[11] and p[3] == pos]
-            ref = {k: [(V[k].get("a") or V[k]["r"])[i] for i in q] for k in CAREER_STATS if k in V}
+            # RAPM's pool is the card's: the men past its floor (career rows read 44th where the card said 40th)
+            deep = lambda i: ((ctx.get("rapm_n") or [0] * len(P))[i] or 0) >= RAPM_MIN  # noqa: E731
+            ref = {k: [(V[k].get("a") or V[k]["r"])[i] for i in q if k != "rapm" or deep(i)] for k in CAREER_STATS if k in V}
             for i, p in enumerate(P):
                 if p[3] != pos:
                     continue
@@ -931,7 +934,7 @@ def careers(contexts, public, log):
                     arr = V[k].get("a") or V[k]["r"]
                     v = arr[i]
                     st = C.BY_KEY[k]
-                    r["v"][k] = [v, pct(ref[k], v, st.lower) if len(ref[k]) >= C.MIN_POOL else None]
+                    r["v"][k] = [v, pct(ref[k], v, st.lower) if len(ref[k]) >= C.MIN_POOL and (k != "rapm" or deep(i)) else None]
                 rows[p[0]].append(r)
                 bio[p[0]] = [p[1], p[6], p[7]]
     # Comps (Nov 2026 rework). Opponent-adjusted rates where a stat has them, plus box impact (how
@@ -993,7 +996,7 @@ def registry(public, gen):
                           k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), floor=C.FLOORS.get(s.key), floor_unit=C.FLOOR_UNIT.get(s.key), settle_sample=C.SETTLE_SAMPLE.get(s.key), what=s.what, formula=s.formula, source=s.source, note=s.sample))
     adj = load_json(os.path.join(HOME, "adjust-test.json")) or {}
     return jdump(os.path.join(public, "cbb", "registry.json"), dict(version=C.VERSION, generated=gen, groups=C.GROUPS, stats=stats, adjusted=adj.get("adjust", []), three_prior=settle.get("_three_prior"),
-                                                                     rapm_early=C.RAPM_EARLY, rapm_final=C.RAPM_FINAL, rapm_pool=C.RAPM_POOL, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=500))
+                                                                     rapm_early=C.RAPM_EARLY, rapm_final=C.RAPM_FINAL, rapm_pool=C.RAPM_POOL, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=RAPM_MIN))
 
 
 def games_lite(public, season):
@@ -1117,7 +1120,7 @@ def main():
             gone = no_ghosts(d["values"])
             if gone:
                 log(f"{s}: {gone} adjusted values with no raw value left out of careers and comps (B224; a rebuild of the season ends them)")
-            docs[s] = {"P": d["players"], "V": d["values"], "through": d["through"]}
+            docs[s] = {"P": d["players"], "V": d["values"], "rapm_n": d["samples"].get("rapm_n"), "through": d["through"]}
     careers(docs, public, log)
     seen, tn = {}, {}
     for s, c in docs.items():
