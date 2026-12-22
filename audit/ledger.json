@@ -470,12 +470,12 @@
       "covers": "Every handover since 1979-80 and today's 30 teams",
       "inputs": "ledger events, Basketball-Reference draft pages (each slot's original team), forfeits.json",
       "second_calc": "tests_ownpicks.py recounts every future pick straight from the events: same holder for all 420",
-      "totals": "420 picks in the next seven drafts (30 teams x 2 rounds x 7): each held by exactly one team, but five forfeited, held by none; what one GM leaves is valued on the same days, with the same weights, as what the next inherits",
+      "totals": "420 picks in the next seven drafts (30 teams x 2 rounds x 7): each held by exactly one team, but seven forfeited (the Clippers' five, the Bucks' two), held by none; what one GM leaves is valued on the same days, with the same weights, as what the next inherits",
       "cases": "Brooklyn to Boston, July 12 2013 (own 2014, 2016, 2018 firsts); New York to Brooklyn, July 6 2024 (own 2027, 2029, 2031; 2028 a swap); Brooklyn and Houston, June 26 2024 (Houston ends with Dallas's and Phoenix's 2029 firsts); Milwaukee to Portland, Sept 27 2023 (2029; 2028 and 2030 swaps); the Clippers' five firsts, Sept 2 2026 (tests_ownpicks.py)",
       "outside": "RealGM's future-pick page (read Dec 21, 2026) against 30 traded firsts from 2027 to 2033 on a Dec 9 build. It is how the Clippers' forfeits and the June 2024 Brooklyn-Houston 2029 firsts were found (both fixed). What still differs: Cleveland's 2031, traded again Dec 16; and the first Philadelphia owes Brooklyn, which we date 2027, as Basketball-Reference lists it, and RealGM 2028",
       "gate": "gm5.py picks_gate stops the build, so nothing publishes, if any of the 420 has no holder or two",
       "checks": ["pipeline/basketball/gm/ownpicks.py", "pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/gm5.py", "pipeline/basketball/gm/ledger.py"],
-      "bugs": ["found Dec 22 2026, not numbered: own picks uncounted; never-conveyed picks still owned; nine swaps and one Brooklyn-Houston pick on the wrong books; the Clippers' forfeited firsts"]
+      "bugs": ["found Dec 22 2026, not numbered: own picks uncounted; never-conveyed picks still owned; nine swaps and one Brooklyn-Houston pick on the wrong books; the Clippers' forfeited firsts; the Bucks' (B214)"]
     },
     {
       "id": "NBA GM Savant scouting report text (card report; nba_get_gm_profile)",
