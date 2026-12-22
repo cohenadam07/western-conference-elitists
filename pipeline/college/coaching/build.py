@@ -823,7 +823,7 @@ def pass_two(bundles, I, public):
             nc = (I["ncaa"].get(s, {}).get("teams") or {}).get(t) if len(rows) == 1 or r["coach"] == main_coach(rows) else None
             records[r["coach"]].append(dict(season=s, team=t, w=g[3] if g else r.get("w"), l=g[4] if g else r.get("l"), g=g[2] if g else None,
                                             interim=r["interim"], confirmed=r["confirmed"], src=r["src"][:3], split=bool(r.get("split") or r.get("split_unknown")),
-                                            vacated=bool(r.get("vacated")), seed=(nc or {}).get("seed"), ncaa=(nc or {}).get("result"), ncaa_w=(nc or {}).get("wins")))
+                                            vacated=bool(r.get("vacated")) and s != CURRENT, seed=(nc or {}).get("seed"), ncaa=(nc or {}).get("result"), ncaa_w=(nc or {}).get("wins")))
             head_ts[(s, t)].append(r["coach"])
     first_hc = {cid: min(x["season"] for x in rs) for cid, rs in records.items()}
     ast = assistant_stints(I, coaches)
