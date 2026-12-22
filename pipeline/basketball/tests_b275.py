@@ -25,6 +25,7 @@ import cts  # noqa: E402
 import gamefile as GF  # noqa: E402
 import habits as HB  # noqa: E402
 import modules as MD  # noqa: E402
+import nbatables as NT  # noqa: E402
 import refresh_live as R  # noqa: E402
 
 BCS = os.path.join(ROOT, "public", "bcs")
@@ -288,6 +289,32 @@ class B280TimeoutsNotLogged(unittest.TestCase):
             self.assertEqual(HB.season([], "2007-08"), {("AAA", "x"): {"run_answer": (50.0, 2)}})
         finally:
             HB.table = saved
+
+
+class B282BoxOuts(unittest.TestCase):
+    """The NBA kept no box outs in 2016-17: its table has 0 for all thirty teams, and the page ranked everyone at 0.00."""
+
+    def table(self, off):
+        import pandas as pd
+        df = pd.DataFrame([dict(TEAM_ID=t, SCREEN_ASSISTS=800, SCREEN_AST_PTS=1800, DEFLECTIONS=1100, CHARGES_DRAWN=c, OFF_BOXOUTS=o, DEF_BOXOUTS=0,
+                                CONTESTED_SHOTS=5000, LOOSE_BALLS_RECOVERED=500) for t, c, o in ((1610612737, 0, off), (1610612738, 40, 0))])
+        saved = NT._read, NT.team_stats
+        NT._read, NT.team_stats = lambda *a, **k: df, lambda season: {"ATL": dict(poss=8000), "BOS": dict(poss=8000)}
+        try:
+            return NT.hustle("2016-17")
+        finally:
+            NT._read, NT.team_stats = saved
+
+    def test_nobody_has_one(self):
+        got = self.table(0)
+        self.assertEqual([(r["off_box100"], r["def_box100"]) for r in got.values()], [(None, None)] * 2)
+        self.assertEqual([r["charges100"] for r in got.values()], [0.0, 0.5])       # one team at 0 is a real 0
+
+    def test_somebody_has(self):
+        self.assertEqual([r["off_box100"] for r in self.table(80).values()], [1.0, 0.0])
+
+    def test_the_words(self):
+        self.assertEqual((CF.BY_KEY["off_box"]["first"], "2017-18 on" in CF.BY_KEY["off_box"]["source"]), ("2017-18", True))
 
 
 if __name__ == "__main__":

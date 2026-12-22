@@ -966,6 +966,24 @@
       "bugs": [
         "B280"
       ]
+    },
+    {
+      "id": "NBA Coaching Savant Offensive box outs per 100 (off_box)",
+      "definition": "100 x offensive box outs / possessions, the team's whole season, from 2017-18. A hustle count that is 0 for all thirty teams was not kept that season and is null. Until Dec 22 2026 2016-17 showed 0.00 and the 50th percentile for every coach, and careers averaged it in.",
+      "covers": "2017-18 on",
+      "inputs": "NBA LeagueHustleStatsTeam (OFF_BOXOUTS)",
+      "second_calc": "the NBA's table itself: OFF_BOXOUTS, DEF_BOXOUTS and BOX_OUTS are 0 for all 30 teams in 2016-17",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B282BoxOuts",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/nbatables.py",
+        "pipeline/basketball/coaching/config.py"
+      ],
+      "bugs": [
+        "B282"
+      ]
     }
   ]
 }
