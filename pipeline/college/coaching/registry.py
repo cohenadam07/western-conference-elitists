@@ -766,6 +766,12 @@ def build(log=print):
                 for r in rows:
                     r["confirmed"] = False
             parts = [gl[:cut], gl[cut:]]
+            # B334: ESPN gives Brandon Chambers 3-2, and McNeese went 8-2 in the ten games Wade missed: another man had five
+            # of them, and which is not known. The ten have no coach and his record stays the listed 3-2.
+            won = sum(1 for x in parts[0] if x[2])
+            if late:           # all_games() has the seasons whose records add up, so here his never covers them
+                review.append(dict(team=tid, season=s, why=f"the first {cut} games are {won}-{cut - won}, not {rows[0]['name']}'s listed {rows[0]['w']}-{rows[0]['l']}: another man had some of them", src=rows[0]["src"][0]))
+                parts[0] = []
             for r, part in zip(rows[:2], parts):
                 for date, gid, won in part:
                     who[s].setdefault(gid, {})[tid] = r["coach"]

@@ -164,7 +164,7 @@ class McNeese(unittest.TestCase):
     def rows(self, season, espn, results, bio=True):
         games = {season: {"2377": [(f"{i:03d}", str(i), c == "W") for i, c in enumerate(results)]}}
         r = built(espn={(season, "2377"): espn}, bio=self.BIO if bio else {}, games=games, programs=self.P, names=self.NAMES)
-        return [(x["name"], x["games"][2:]) for x in r["seasons"]["2377|" + season]], r
+        return [(x["name"], (x["games"] or [])[2:]) for x in r["seasons"]["2377|" + season]], r
 
     def test_the_man_hired_after_the_season_did_not_coach_it(self):
         got, r = self.rows("2024-25", [self.line("5276738", "Bill", "Armstrong", 0, 0)], "W" * 28 + "L" * 7)
@@ -180,8 +180,11 @@ class McNeese(unittest.TestCase):
 
     def test_the_first_listed_man_can_have_come_second(self):
         got, r = self.rows("2023-24", [self.line("3032666", "Will", "Wade", 22, 2), self.line("5191073", "Brandon", "Chambers", 3, 2)], self.RESULTS)
-        self.assertEqual(got, [("Brandon Chambers", [10, 8, 2]), ("Will Wade", [24, 22, 2])])
-        self.assertEqual(r["who"]["2023-24"]["9"]["2377"], "brandon-chambers-2377")
+        self.assertEqual(got, [("Brandon Chambers", []), ("Will Wade", [24, 22, 2])])
+        # ten games without Wade, 8-2, and Chambers was 3-2: some were another man's, so none is put down to him
+        self.assertEqual((r["seasons"]["2377|2023-24"][0]["w"], r["seasons"]["2377|2023-24"][0]["l"]), (3, 2))
+        self.assertNotIn("2377", r["who"]["2023-24"].get("9", {}))
+        self.assertTrue(any("another man had some" in x["why"] for x in r["review"]))
         self.assertEqual(r["who"]["2023-24"]["10"]["2377"], r["seasons"]["2377|2023-24"][1]["coach"])
 
     def test_no_exact_closing_stretch_stays_as_listed(self):
