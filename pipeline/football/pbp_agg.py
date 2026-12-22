@@ -29,6 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seasons import seasons as season_list_from_env
 import numpy as np
 import pandas as pd
+from tracked import dropback
 
 RAW = os.environ.get("NFL_RAW", "raw")
 OUT = os.environ.get("NFL_AGG", "agg")
@@ -746,6 +747,7 @@ def run_season(year):
         if c not in d.columns:
             d[c] = 0
         d[c] = pd.to_numeric(d[c], errors='coerce').fillna(0)
+    d['qb_dropback'] = dropback(d)
     for c in COLS:
         if c not in d.columns:
             d[c] = np.nan
