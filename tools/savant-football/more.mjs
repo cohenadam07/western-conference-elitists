@@ -114,7 +114,7 @@ const FUNCTIONS = [
   'formKey', 'formData', 'formPool', 'formRow', 'paceData', 'pacePool', 'posStat', 'posMean', 'regressed', 'estValue', 'estPool',
   'pctRaw', 'pctOf', 'mix', 'rampAt', 'colorAt', 'onColorIsDark', 'inFt', 'signed', 'fmt', 'ordinal', 'thrFor', 'sampleOf', 'isCareer',
   'commas', 'profileScore', 'careerArc', 'liveWeek', 'mergeData', 'posWord', '_norm', 'nameAlts',
-  'careerRow', 'buildCareers', 'careerPool',
+  'careerRow', 'buildCareers', 'careerPool', 'isSupplemental', 'draftBadge',
   'lbMetrics', 'lbAllMetrics', 'lbRows', 'lbPool', 'lbPct', 'lbTextColor', 'lbRender', 'lbRenderPlayers', 'lbRenderTeams', 'lbEncode', 'lbSyncURL',
   'tdiv', 'teamStats', 'teamRank', 'teamStatRow', 'loadTeamCoaches', 'teamCoachHTML', 'openTeam',
   'teamGamesOf', 'heavyUse', 'hasValue', 'rankedAt', 'teamValue', 'teamValueLine', 'teamHow',
@@ -169,6 +169,7 @@ function loadPage(archive, current) {
   ${grabLine('var CAREER=')}
   ${grabLine('var CAREER_SUM=')}
   ${grabLine('var CAREER_MAX=')}
+  ${grabLine('var SUPP_FIRST=')}
   ${grabLine('var CAREER_CONST=')}
   ${grabLine('var CAREER_POOL_MULT=')}
   ${grabLine('var CROW_CACHE=')}
@@ -236,6 +237,7 @@ function loadPage(archive, current) {
     fmt: function (u, v) { return fmt(u, v); },
     team: function (season, t) { curSeason = season; openTeam(t); return document.getElementById('teamPanel').innerHTML; },
     career: function (id) { return careerRow(id); },
+    draft: function (p) { return draftBadge(p); },
     careerPct: function (v, key, pos, lower) { return pctOf(v, careerPool(key, pos), lower); },
     arc: function (id) { return careerArc(id); },
     splits: function (season, id, mode, pack) {
@@ -498,6 +500,19 @@ test('B274: a career lists every club a man played for, the ones he left mid-sea
     for (const t of e.tms) assert.ok(teams.includes(t), `${e.name}: ${t} is missing from his career (${teams.join(', ')})`)
   }
   assert.ok(split > 1000, `only ${split} split seasons on file`)
+})
+
+test('B328: a supplemental-draft pick does not read as a first pick', () => {
+  load()
+  const byId = {}
+  for (const s of Object.values(page.data.data)) for (const p of s.players) if (p.dr) byId[p.id] = p
+  const text = (id) => unesc(page.draft(byId[id]).replace(/<[^>]*>/g, ''))
+  assert.equal(text('00-0024495'), 'Rd 3 · supplemental')   // Ahmad Brooks, 2006
+  assert.equal(text('00-0017121'), 'Rd 1 · supplemental')   // Steve Walsh, 1989
+  assert.equal(text('00-0000104'), 'Rd 1 · #1')             // Troy Aikman, first overall the same year
+  assert.equal(text('00-0010346'), 'Rd 1 · #1')             // Peyton Manning
+  const drawn = Object.values(byId).filter((p) => text(p.id).includes('supplemental')).map((p) => p.name).sort()
+  assert.equal(drawn.length, 15, drawn.join(', '))
 })
 
 test('a game log is the page\'s weekly chart: every game\'s number, its level, the bye weeks, the best and last game', async () => {
