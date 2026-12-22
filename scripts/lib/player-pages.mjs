@@ -57,11 +57,6 @@ const RIBBON = (() => {
   return `<wce-nav style=display:block;min-height:60px>${ctx.WCE_NAV.fallbackHTML()}</wce-nav>`
 })()
 
-// Box Plus/Minus is points per 100 possessions, not a percentage. The tool's config gives the
-// three BPM stats the signed-percent unit, so it prints "+14.2%"; here they read "+14.2".
-const NOT_A_PERCENT = new Set(['bpm', 'obpm', 'dbpm'])
-const shownText = (r) => (NOT_A_PERCENT.has(r.key) && r.unit === 'sgn' ? r.text.replace(/%$/, '') : r.text)
-
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const f1 = (v) => (miss(v) ? '—' : (+v).toFixed(1))
 const peers = (pos) => ({ Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers', Big: 'bigs' })[pos] || 'players'
@@ -107,7 +102,7 @@ function head({ title, ogTitle, description, url, image, imageAlt, type }) {
 function statRow(r) {
   const attr = (r.stable ? '' : ' class=u') + (r.league == null ? '' : ` style=--v:${r.league}`) // .u = small sample, drawn hatched
   const bar = r.league == null ? '<td class=e>' : `<td>${r.league}`
-  return `<tr${attr}><th>${esc(r.label)}${bar}<td>${r.position == null ? '·' : r.position}<td>${esc(shownText(r))}`
+  return `<tr${attr}><th>${esc(r.label)}${bar}<td>${r.position == null ? '·' : r.position}<td>${esc(r.text)}`
 }
 
 function statCard(title, rows, pos) {
@@ -194,7 +189,7 @@ function renderPlayer(ctx, e) {
   const card = {
     n: e.name, t: row.team, p: pos, s: season,
     l: row.line && !miss(row.line.ppg) ? [f1(row.line.ppg), f1(row.line.rpg), f1(row.line.apg)] : null,
-    b: CARD_STATS.map((k) => by(k)).filter(Boolean).map((r) => [r.label, usable ? r.league : null, shownText(r)]),
+    b: CARD_STATS.map((k) => by(k)).filter(Boolean).map((r) => [r.label, usable ? r.league : null, r.text]),
     a: acc.slice(0, 3).map((a) => a.short),
     k: peak === season,
   }
