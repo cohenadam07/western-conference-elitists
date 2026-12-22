@@ -147,7 +147,7 @@ RULES = {
     'eto': dict(cba='2023', section='Art. XII s.2(b)', page=361, terms=['Early Termination Option'],
                 plain='An early-termination option can only take effect after the fourth season of the contract.'),
     'restricted_fa': dict(cba='2023', section='Art. XI s.4(a)-(b)', page=342, terms=['Restricted Free Agent', 'Qualifying Offer'],
-                          plain='A player becomes a restricted free agent if his team makes a qualifying offer by June 29. That applies after a four-year rookie deal, to a player with 3 or fewer years of service, and to a player finishing a two-way contract. Otherwise he is unrestricted.'),
+                          plain='A player becomes a restricted free agent if his team makes a qualifying offer by June 29. That applies after a four-year rookie deal, to a player with 3 or fewer years of service (unless he is a first-round pick whose rookie option was turned down), and to a player finishing a two-way contract. Otherwise he is unrestricted.'),
     'qualifying_offer': dict(cba='2023', section='Art. XI s.1(e)(ii)-(iv)', page=336, terms=['Qualifying Offer'],
                              plain='The qualifying offer after a rookie deal is the fourth-year salary raised by the scale\'s percentage (adjusted up or down by starts and minutes). For others it is 135% of his last salary (125% if that contract predates 2023-24), or his minimum plus $200,000 if that is more.'),
     'bird_rights': dict(cba='2023', section='Art. I s.1(t), (yy), (rr); Art. VII s.6(b)', page=255, terms=['Veteran Free Agent Exception'],

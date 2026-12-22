@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from diskguard import guard  # noqa: E402
 from releases import get  # noqa: E402
+import rookie_options  # noqa: E402
 
 OUT = os.path.join(HERE, 'out', 'current_raw.json')
 BR = ['ATL', 'BOS', 'BRK', 'CHO', 'CHI', 'CLE', 'DAL', 'DEN', 'DET', 'GSW', 'HOU', 'IND', 'LAC', 'LAL', 'MEM',
@@ -243,6 +244,11 @@ def main(step):
             for k, u in HR.items():
                 c, b = get(u, delay=6)
                 d['hr'][k] = {'url': u, 'status': c}
+        for season, u in rookie_options.TRACKERS.items():     # B410: read again each night until every option is decided
+            c, b = get(u, delay=6)
+            if c == 200 and not rookie_options.settled(b.decode('utf8', 'replace'), season):
+                c, b = get(u, delay=6, max_age_h=age)
+            d['hr']['rookie_options'] = {'url': u, 'status': c}
         held = next((h for h in [BR_HOLD] + OTHER_HOLDS if os.path.exists(h)), None)
         if held:
             print('Basketball-Reference held (cached pages only):', held, '-', open(held).read().strip()[:200], flush=True)

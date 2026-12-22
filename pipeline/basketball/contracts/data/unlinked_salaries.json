@@ -1,0 +1,1058 @@
+{
+ "note": "B375: salaries at or over the season's smallest minimum that carry no NBA id, by player key, with why. build_history.ids_gate and fill_nba_ids.py stop when one appears that is not listed here.",
+ "moved_rows_note": "B375: single rows the name matching gave to a namesake, or to a man the row cannot be; build_history.nba_ids moves them before it looks for ids.",
+ "moved_rows": [
+  {
+   "from": "smithch04",
+   "season": "1997-98",
+   "team": "SAS",
+   "to": "smithch01",
+   "why": "San Antonio's $3,957,143 is the older Charles Smith's (293): $3,557,000 there in 1996-97, waived by San Antonio Jan 6, 1998. The younger one (1520) was drafted in 1997 and spent the season with Miami and the Clippers"
+  },
+  {
+   "from": "jetereu01",
+   "season": "2010-11",
+   "team": "DET",
+   "to": "name:eugene jeter",
+   "why": "ESPN lists him on Detroit; he played only for Sacramento that season (62 games), which has the same $473,604, and no Detroit signing is on the ledger. Kept in Detroit's list, not on his record"
+  }
+ ],
+ "keys": {
+  "name:aaron gary": {
+   "seasons": [
+    "2014-15"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:ac jones": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:ace custis": {
+   "seasons": [
+    "1997-98"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:adam haluska": {
+   "seasons": [
+    "2007-08"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:ademola okulaja": {
+   "seasons": [
+    "2000-01"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:akeem olajuwon": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:alan bannister": {
+   "seasons": [
+    "1990-91"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:alek radojevic": {
+   "seasons": [
+    "2000-01"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:aleksandar pavlovic": {
+   "seasons": [
+    "2003-04",
+    "2004-05"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:allen houston": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:andrew declerq": {
+   "seasons": [
+    "1998-99"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:andrew toney": {
+   "seasons": [
+    "1991-92"
+   ],
+   "why": "the one NBA id with this name is held by toneyan01, whose Basketball-Reference seasons do not include this team and season, or who has a row there already"
+  },
+  "name:anthonio daniels": {
+   "seasons": [
+    "2009-10"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:anthony cooke": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:anthony fredrick": {
+   "seasons": [
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:anthony harvey": {
+   "seasons": [
+    "1995-96"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:anthony webb": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:armon gilliam": {
+   "seasons": [
+    "1988-89",
+    "1990-91",
+    "1991-92",
+    "1992-93",
+    "1993-94",
+    "1995-96",
+    "1996-97",
+    "1997-98",
+    "1998-99",
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:arthur johnson": {
+   "seasons": [
+    "2004-05"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:bardo stephen": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:bernad thompson": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:bj mullens": {
+   "seasons": [
+    "2009-10"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:bj tyler": {
+   "seasons": [
+    "1998-99",
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:bobby hansen": {
+   "seasons": [
+    "1988-89",
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:brian chase": {
+   "seasons": [
+    "2006-07"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:brian stith": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:brian williams": {
+   "seasons": [
+    "1991-92",
+    "1992-93",
+    "1993-94",
+    "1995-96",
+    "1997-98"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:bryan oliver": {
+   "seasons": [
+    "1990-91"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:bryon houston": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:bryon scott": {
+   "seasons": [
+    "1990-91",
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:byron russell": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:carter martin": {
+   "seasons": [
+    "2015-16"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:charles haley": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:charles outlaw": {
+   "seasons": [
+    "1995-96",
+    "1996-97",
+    "1997-98"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:charles r smith": {
+   "seasons": [
+    "2002-03"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:charles shackelford": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:chris carrawell": {
+   "seasons": [
+    "2000-01"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:chris jackson": {
+   "seasons": [
+    "1990-91",
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:chris jeffries": {
+   "seasons": [
+    "2004-05"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:christain laettner": {
+   "seasons": [
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:christian leattner": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:christian welp": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:cliffton robinson": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:corey alexander": {
+   "seasons": [
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:curtis blair": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:curtis borchard": {
+   "seasons": [
+    "2005-06"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:damon bailey": {
+   "seasons": [
+    "1995-96"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:dasean butler": {
+   "seasons": [
+    "2010-11"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:dominque wilkins": {
+   "seasons": [
+    "1992-93",
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:don mclean": {
+   "seasons": [
+    "2000-01"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:dorrell wright": {
+   "seasons": [
+    "2004-05"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:duance causwell": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:duane causewell": {
+   "seasons": [
+    "1996-97"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:earvin johnson": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:ed pickney": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:eddie wilkins": {
+   "seasons": [
+    "1992-93",
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:edward pickney": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:elliott perry": {
+   "seasons": [
+    "2000-01"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:elmore spenser": {
+   "seasons": [
+    "1995-96"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:emanuel ginobili": {
+   "seasons": [
+    "2002-03"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:eric floyd": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:eugene jeter": {
+   "seasons": [
+    "2010-11"
+   ],
+   "why": "see moved_rows"
+  },
+  "name:everett stephens": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:frederic weis": {
+   "seasons": [
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:gerald king": {
+   "seasons": [
+    "1998-99"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:glen rivers": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:james edards": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:jeff frayer": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:jeff pendergraph": {
+   "seasons": [
+    "2009-10",
+    "2011-12",
+    "2012-13"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:jeff sanders": {
+   "seasons": [
+    "1998-99"
+   ],
+   "why": "the one NBA id with this name is held by sandeje01, whose Basketball-Reference seasons do not include this team and season, or who has a row there already"
+  },
+  "name:jeffrey taylor": {
+   "seasons": [
+    "2012-13"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:jerod mustaf": {
+   "seasons": [
+    "1995-96"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:jerome richardson": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:jin ha seung": {
+   "seasons": [
+    "2006-07"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:john williams": {
+   "seasons": [
+    "2000-01"
+   ],
+   "why": "Boston's list prints \"John Williams ... [released]\". GM Savant's ledger has Hot Rod Williams (williho01) traded from Dallas to Boston Aug 16, 2000, but he did not play that season, so the season totals cannot confirm the row is his"
+  },
+  "name:jon stefansson": {
+   "seasons": [
+    "2003-04"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:jordan farmer": {
+   "seasons": [
+    "2012-13"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:josh moore": {
+   "seasons": [
+    "2003-04"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:judd buechler": {
+   "seasons": [
+    "1990-91"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:ken williams": {
+   "seasons": [
+    "1992-93",
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:kendal gill": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:kenny battie": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:kevin gamle": {
+   "seasons": [
+    "1998-99"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:kik vandeweghe": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:kurt lee": {
+   "seasons": [
+    "1990-91"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:langson galloway": {
+   "seasons": [
+    "2015-16"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:larry krystowiak": {
+   "seasons": [
+    "1988-89",
+    "1990-91",
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:larry kystowiak": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:lazero borrell": {
+   "seasons": [
+    "2000-01"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:les jepson": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:louis amundson": {
+   "seasons": [
+    "2012-13",
+    "2014-15"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:mahmoud abdul rauf": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:malcolm huckaby": {
+   "seasons": [
+    "1997-98"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:malcom mackey": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:malron maxey": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:marco milic": {
+   "seasons": [
+    "1997-98"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:mark hughes": {
+   "seasons": [
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:mark iavaroni": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:mark randell": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:martin muurseep": {
+   "seasons": [
+    "1996-97"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:marty conion": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:mate skelin": {
+   "seasons": [
+    "1998-99",
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:maurice williams": {
+   "seasons": [
+    "2003-04",
+    "2004-05"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:mike carter-williams": {
+   "seasons": [
+    "2013-14",
+    "2015-16"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:miroslav radujica": {
+   "seasons": [
+    "2014-15"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:moses malones": {
+   "seasons": [
+    "1995-96"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:mugssy bogues": {
+   "seasons": [
+    "1990-91",
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:mychael thompson": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:nate huffman": {
+   "seasons": [
+    "1997-98"
+   ],
+   "why": "the one NBA id with this name is held by huffmna01, whose Basketball-Reference seasons do not include this team and season, or who has a row there already"
+  },
+  "name:nate mcmillian": {
+   "seasons": [
+    "1990-91",
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:nene hilario": {
+   "seasons": [
+    "2002-03"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:nikita morgunov": {
+   "seasons": [
+    "1998-99",
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:olivier saint-jean": {
+   "seasons": [
+    "1997-98"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:others": {
+   "seasons": [
+    "1990-91"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:patric young": {
+   "seasons": [
+    "2014-15"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:patrick beverly": {
+   "seasons": [
+    "2010-11"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:patrick mills": {
+   "seasons": [
+    "2010-11",
+    "2012-13",
+    "2013-14",
+    "2014-15",
+    "2015-16"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:patrick savoy": {
+   "seasons": [
+    "1997-98"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:paul rogers": {
+   "seasons": [
+    "1998-99"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:pete mickeal": {
+   "seasons": [
+    "2000-01"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:predrag danilovic": {
+   "seasons": [
+    "1995-96",
+    "1996-97"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:predrag stojakovic": {
+   "seasons": [
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:preist lauderdale": {
+   "seasons": [
+    "1998-99"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:quinten dailey": {
+   "seasons": [
+    "1988-89",
+    "1990-91",
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:r hollis-jefferson": {
+   "seasons": [
+    "2015-16"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:radsav curcic": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:randy beuer": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:raphael addison": {
+   "seasons": [
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:reggie fox": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:richard king": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:richard petruski": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:ricky green": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:robert hansen": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:rodney dent": {
+   "seasons": [
+    "1995-96"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:romain sato": {
+   "seasons": [
+    "2004-05",
+    "2005-06"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:ron artest": {
+   "seasons": [
+    "2003-04",
+    "2004-05"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:ronald anderson": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:ronnie cavenall": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:sam clancy": {
+   "seasons": [
+    "2002-03",
+    "2003-04"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:sarunis marciulionis": {
+   "seasons": [
+    "1996-97"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:sasha kravtosov": {
+   "seasons": [
+    "2013-14"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:sasha kravtsov": {
+   "seasons": [
+    "2012-13"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:scott pollard": {
+   "seasons": [
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:sean elliot": {
+   "seasons": [
+    "1990-91",
+    "1991-92",
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:serge zwikker": {
+   "seasons": [
+    "1997-98"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:shannon smith": {
+   "seasons": [
+    "1999-00"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:sidney moncreif": {
+   "seasons": [
+    "1990-91"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:spuds webb": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:stoyko vrankovic": {
+   "seasons": [
+    "1996-97"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:tariq abdul-wahad": {
+   "seasons": [
+    "2006-07"
+   ],
+   "why": "the one NBA id with this name is held by abdulta01, whose Basketball-Reference seasons do not include this team and season, or who has a row there already"
+  },
+  "name:thayron mayes": {
+   "seasons": [
+    "1991-92"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:theodore edwards": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:tim tegler": {
+   "seasons": [
+    "1992-93"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:todd lindeman": {
+   "seasons": [
+    "1997-98"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:todd murphy": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:tommy smith": {
+   "seasons": [
+    "2004-05"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:tony douglas": {
+   "seasons": [
+    "2015-16"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:tony sedric": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:tyrone bogues": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:vassillis spanoulis": {
+   "seasons": [
+    "2007-08"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:vernell coles": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:vincent baker": {
+   "seasons": [
+    "1993-94"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:vinne del negro": {
+   "seasons": [
+    "1988-89"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  },
+  "name:wes matthews": {
+   "seasons": [
+    "2009-10"
+   ],
+   "why": "the one NBA id with this name is held by matthwe01, whose Basketball-Reference seasons do not include this team and season, or who has a row there already"
+  },
+  "name:zydrundas ilgauskas": {
+   "seasons": [
+    "1998-99"
+   ],
+   "why": "the salary list's name matches no Basketball-Reference player (a misspelling, another form of his name, or a man who never played), so there are no seasons to check an NBA id against"
+  }
+ }
+}
