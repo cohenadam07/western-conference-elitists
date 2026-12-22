@@ -977,6 +977,23 @@
    "bugs": [
     "B372"
    ]
+  },
+  {
+   "id": "nba-time-of-possession-clock",
+   "definition": "Time of possession / 75 and seconds per touch (NBA Savant) are shown only for seasons whose league-wide time of possession fits a basketball game: the ten men's possession minutes over their playing minutes, times 480, is the minutes of a 48-minute game in which somebody held the ball. More than 45 fails, because the rest of a game is passes, shots in the air and loose balls.",
+   "covers": "NBA regular seasons 2013-14 on, every player in the NBA's Possessions table. Left out: 2024-25 (69.7 of 48) and 2025-26 (47.9 of 48).",
+   "inputs": "NBA.com player tracking, Possessions: TIME_OF_POSS, MIN, TOUCHES (season totals, regular season).",
+   "second_calc": "The older check in the same table: seconds per touch league-wide (3.0 to 3.1 in 2013-14 to 2023-24, 5.6 in 2024-25, 3.9 in 2025-26).",
+   "totals": "2013-14 to 2023-24: 41.1 to 41.9 minutes of 48, every season.",
+   "cases": "tests_b401.py: the thirteen seasons' real ratios through the engine's own pass; only 2024-25 and 2025-26 lose the two stats.",
+   "outside": "None found: the NBA does not explain the recount of its 2024-25 and 2025-26 tables.",
+   "gate": "ext_engine.SANITY leaves the column out of any build that fails; ext_config.LEFT_OUT keeps the two finished seasons out of the published files, with the reason.",
+   "checks": [
+    "pipeline/basketball/tests_b401.py"
+   ],
+   "bugs": [
+    "B404"
+   ]
   }
   ]
 }

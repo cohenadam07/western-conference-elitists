@@ -129,7 +129,9 @@ def _box_map(ln, season):
 SANITY = {
     "Drives": [("DRIVE_FTA", "DRIVES", 0.05, None)],                 # ~0.13 FTA a drive
     "Passing": [("FT_AST", "AST", 0.02, None)],                       # ~0.09 FT assists an assist
-    "Possessions": [("TIME_OF_POSS", "TOUCHES", None, 4.2 / 60)],     # ~3 seconds a touch, league-wide
+    # ~3 seconds a touch, league-wide; and, over the ten men's minutes, 41.1 to 41.9 of a game's 48 in 2013-14 to 2023-24
+    # (48 = someone holding the ball every second). 2025-26 came out at 47.9, 3.9 seconds a touch (B404): over 45 fails.
+    "Possessions": [("TIME_OF_POSS", "TOUCHES", None, 4.2 / 60), ("TIME_OF_POSS", "MIN", None, 45 / 480)],
 }
 
 

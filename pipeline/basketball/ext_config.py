@@ -507,7 +507,7 @@ EXT_METRICS = [
       "Points / 75 × (TS% − league TS%)), Creation (Assist %, potential assists / 75, assist points created / 75, time of possession / 75) and "
       "Overall (Offensive BPM and, from 2025-26, on-ball gravity, net of Scoring). Shown as a percentile; the number is an average z-score.",
       f"{MAT} (who guarded whom, partial possessions), 2017-18 on; the threat inputs are NBA Savant's own stats (OBPM from {BRF}). "
-      f"{NBA_NOTE} {SEASON_ONLY} Time of possession is left out of 2024-25, when the NBA published it broken.",
+      f"{NBA_NOTE} {SEASON_ONLY} Time of possession is left out of 2024-25 and 2025-26, when the NBA published it broken.",
       "Hatched under 560 matchup possessions.", beside="mtch", lead="pct", parts=("mtchc_score", "mtchc_create")),
     M("mtchc_score", "Matchup difficulty: scoring part", "def", "Matchups & help", "num2", 600, False, "match", False, "2017-18",
       "The scoring threat of the players he guards: mtchc's Scoring part alone. High for defenders who take the other team's best scorers.",
@@ -516,7 +516,7 @@ EXT_METRICS = [
     M("mtchc_create", "Matchup difficulty: creation part", "def", "Matchups & help", "num2", 500, False, "match", False, "2017-18",
       "The creation threat of the players he guards: mtchc's Creation part alone. High for defenders who chase the other team's playmakers.",
       "Σ (each opponent's Creation part × possessions he guarded him) ÷ Σ possessions. Creation = Assist %, potential assists / 75, assist points created / 75 and time of possession / 75, z-scored within the season and shrunk by minutes.",
-      f"{MAT}, 2017-18 on. {NBA_NOTE} {SEASON_ONLY} Time of possession is left out of 2024-25.", "Hatched under 500 matchup possessions.", scope="board"),
+      f"{MAT}, 2017-18 on. {NBA_NOTE} {SEASON_ONLY} Time of possession is left out of 2024-25 and 2025-26.", "Hatched under 500 matchup possessions.", scope="board"),
     M("mtchc_overall", "Matchup difficulty: overall part", "def", "Matchups & help", "num2", 1200, False, "match", False, "2017-18",
       "The overall-impact threat of the players he guards: mtchc's Overall part (Offensive BPM and on-ball gravity, net of scoring).",
       "Σ (each opponent's Overall part × possessions he guarded him) ÷ Σ possessions; mtchc = (scoring + creation + overall) ÷ 3.",
@@ -734,13 +734,16 @@ EXT_PANELS = {
                source=f"{BRF} play-by-play table, 1996-97 on.", sample="None: an estimate from lineups."),
 }
 
-# Seasons the NBA published a column broken (ext_engine.SANITY catches them; the stat is left
-# blank there). Said in the explainer so a gap reads as a decision, not a bug.
-BROKEN_SEASONS = {"drvft": "2024-25", "drvpts": "2024-25", "top75": "2024-25", "spt": "2024-25", "ftast75": "2024-25"}
+# Finished seasons in which a stat is left out because the NBA's table for it can't be used, with the reason a reader is
+# given. ext_engine's own checks (SANITY, drives_recounted) catch the same faults in a new season; a finished season is
+# listed here, so that tracked() keeps its published numbers out too and the gap reads as a decision, not a bug.
+_COLUMN = ("The NBA's {s} table carries this column broken (it fails a league-wide sanity check), so the season is left blank.")
+LEFT_OUT = {(k, "2024-25"): _COLUMN.format(s="2024-25") for k in ("drvft", "drvpts", "top75", "spt", "ftast75")}
+# B404 (Dec 2026): the 2025-26 table the NBA re-published by Oct 2026 has somebody holding the ball 47.9 of every 48 minutes.
+LEFT_OUT.update({(k, "2025-26"): "The NBA's 2025-26 time of possession adds up to 47.9 of every 48 minutes, with no time left for passes, shots "
+                                 "and loose balls (41 to 42 in 2013-14 to 2023-24), so the season is left blank." for k in ("top75", "spt")})
 for _m in EXT_METRICS:
-    if _m["key"] in BROKEN_SEASONS:
-        _m["source"] += (f" The NBA's {BROKEN_SEASONS[_m['key']]} table carries this column broken (it fails a"
-                         " league-wide sanity check), so that season is left blank.")
+    _m["source"] += "".join(" " + why.replace("so the season", "so that season") for (k, s), why in sorted(LEFT_OUT.items()) if k == _m["key"])
 
 # Seasons after a stat's first that its source does not cover (B213, Dec 2026). Basketball Reference's play-by-play table
 # has offensive fouls drawn for 1999-00 (5,610 of them, a full season's worth) and then a blank for every player until
@@ -752,7 +755,7 @@ def tracked(key, season):
     """Does the stat exist for the season at all? False before its first season and in a gap. ext_engine writes no
     value where this is False and ext_files keeps none, so a source's empty column can't be published as zeros."""
     m = BY_KEY.get(key)
-    return m is None or (season >= m["first"] and season not in NOT_COVERED.get(key, ()))
+    return m is None or (season >= m["first"] and season not in NOT_COVERED.get(key, ()) and (key, season) not in LEFT_OUT)
 
 
 # Why a stat has no value for anyone in a season it should exist (season >= its first). Every
@@ -773,9 +776,8 @@ def withheld_reason(key, season, live=False):
         return SEASON_WHY[(key, season)]
     if season in NOT_COVERED.get(key, ()):
         return "Not tracked this season: Basketball Reference's table lists no offensive fouls drawn from 2000-01 to 2004-05."
-    if BROKEN_SEASONS.get(key) == season:
-        return (f"The NBA's {season} table carries this column broken (it fails a league-wide sanity check), "
-                "so the season is left blank.")
+    if (key, season) in LEFT_OUT:
+        return LEFT_OUT[(key, season)]
     return WITHHELD_WHY.get(key) or (WITHHELD_LIVE if live else WITHHELD_DEFAULT)
 
 
