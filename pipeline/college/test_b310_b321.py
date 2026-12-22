@@ -6,6 +6,7 @@ No network and no season tables. Small made-up games run through the real functi
 out where the case is one ESPN game; each test says which.
 """
 import contextlib
+import datetime as dt
 import gzip
 import io
 import json
@@ -25,7 +26,9 @@ import aggregate as A  # noqa: E402
 import build as B  # noqa: E402
 import confrec as CR  # noqa: E402
 import context as CX  # noqa: E402
+import espn_cbb as E  # noqa: E402
 import normalize as N  # noqa: E402
+import season as SZ  # noqa: E402
 
 
 def gz(path):
@@ -354,6 +357,56 @@ class B331(unittest.TestCase):
         with mock.patch.object(B.C, "BOX_TIER", ["test"]):
             r = {x["id"]: x for x in B.team_rows("test", G, T, {"teams": {}}, {"teams": {"A": v, "B": v}}, None, {}, {}, {})}["A"]
         self.assertEqual((r["w"], r["l"], r["gp"], r["orb"]), (2, 0, 2, 28.6))                  # 10 of 35; 44.4 with the empty box in it
+
+
+
+class B332(unittest.TestCase):
+    """Finals ESPN's scoreboard leaves out are read by id, and a finished season short of its tournaments stops."""
+
+    def cache(self):
+        """A made-up 2016-17: every listed game but March 14's ten, whose summaries are on disk."""
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "2016-17", "raw"))
+        s = summary(("A", 70), ("B", 60), {})
+        s["header"].update(season={"year": 2017, "type": 3}, gameNote="NIT - 1ST ROUND")
+        s["header"]["competitions"][0].update(date="2017-03-15T01:00Z", tournamentId=21, status={"type": {"name": "STATUS_FINAL"}})
+        for gid in E.MISSED["2016-17"]["2017-03-14"]:
+            s["header"]["competitions"][0]["tournamentId"] = 22 if gid in ("400946444", "400946453") else 21
+            with gzip.open(os.path.join(d, "2016-17", "raw", gid + ".json.gz"), "wt") as fh:
+                json.dump(s, fh)
+        row = lambda i, t: dict(event(f"x{i}", "2017-03-16", "A", "B"), status=E.FINAL, tourn=t)  # noqa: E731
+        return d, {"2017-03-16": [row(i, 22) for i in range(65)] + [row(100 + i, 21) for i in range(23)]}
+
+    def test_the_ten_games_join_the_season_without_a_request(self):
+        d, seen = self.cache()
+        with mock.patch.object(E, "ROOT", d), mock.patch.object(E, "fetch", side_effect=AssertionError("asked ESPN")):
+            self.assertEqual(E.short_of("2016-17", E.finals(seen)), "65 of 67 NCAA tournament games, 23 of 31 NIT games")
+            self.assertEqual(E.add_missed("2016-17", seen, lambda m: None, ask=False), 10)
+            self.assertEqual(E.add_missed("2016-17", seen, lambda m: None, ask=False), 0)         # once
+            self.assertEqual(E.short_of("2016-17", E.finals(seen)), "")
+        e = seen["2017-03-14"][0]
+        self.assertEqual((e["date"], e["stype"], e["note"], [t["conf"] for t in e["teams"]]), ("2017-03-14", 3, "NIT - 1ST ROUND", ["4", "8"]))
+
+    def test_season_py_stops_on_a_short_season(self):
+        d, seen = self.cache()
+        for f in os.listdir(os.path.join(d, "2016-17", "raw")):
+            os.remove(os.path.join(d, "2016-17", "raw", f))
+        with open(os.path.join(d, "2016-17", "days.json"), "w") as fh:
+            json.dump(seen, fh)
+        with mock.patch.object(E, "ROOT", d), self.assertRaises(SystemExit) as x:
+            SZ.run("2016-17", log=lambda m: None)
+        self.assertIn("NCAA tournament games", str(x.exception))
+
+    def test_the_season_in_progress_is_not_held_to_it(self):
+        self.assertEqual(E.short_of("2026-27", []), "")
+
+    def test_march_asks_for_the_tournament_s_own_list(self):
+        asked = []
+        got = {"50": {"events": [{"id": "1"}]}, "100": {"events": [{"id": "1"}, {"id": "2"}]}}
+        with mock.patch.object(E, "get", lambda u: asked.append(u) or got["100" if "groups=100" in u else "50"]):
+            self.assertEqual([e["id"] for e in E.scoreboard(dt.date(2027, 3, 16))["events"]], ["1", "2"])
+            got["50"] = {"events": [{"id": "1"}]}
+            self.assertEqual(([e["id"] for e in E.scoreboard(dt.date(2026, 12, 21))["events"]], len(asked)), (["1"], 3))
 
 
 if __name__ == "__main__":
