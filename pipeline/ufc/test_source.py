@@ -748,6 +748,105 @@ class Rankings(unittest.TestCase):
         self.assertEqual(unread, {})
 
 
+class Belts(unittest.TestCase):
+    """Made-up fighters and dates."""
+    LISTS = {'lists': {'WBW': {'champion': 'Z Z', 'interim': None, 'ranked': []}, 'LW': {'champion': 'C C', 'interim': None, 'ranked': []}}}
+
+    def reigns(self, bouts, rankings=None, latest='2024-01-01'):
+        fights = {f'f{i}': {'id': f'f{i}', 'date': d, 'wc': wc, 'title': True, 'f': [{'id': w, 'res': 'W'}, {'id': l, 'res': 'L'}]}
+                  for i, (d, wc, w, l) in enumerate(bouts)}
+        with mock.patch.dict(build.FNAME, {'a': 'A A', 'b': 'B B', 'c': 'C C', 'z': 'Z Z'}, clear=True):
+            return build.title_reigns(fights, self.LISTS if rankings is None else rankings, latest)
+
+    def test_a_belt_in_a_division_the_ufc_does_not_rank_is_not_running(self):      # B292: Dan Severn, champion for 30 years
+        r = self.reigns([('1996-05-17', 'UFC Superfight Championship', 'a', 'b')])['a']
+        self.assertEqual([(x['how'], x['end'], x['days']) for x in r], [('undated', 'unknown', None)])
+        self.assertIsNone(build.belt_days(r, '2024-01-01'))
+
+    def test_a_ranked_division_still_settles_against_the_list(self):
+        r = self.reigns([('2023-01-01', 'UFC Lightweight Title', 'c', 'b')])['c'][0]
+        self.assertEqual((r['how'], r['end'], r['days']), ('current', None, 365))
+        r = self.reigns([('2023-01-01', 'UFC Lightweight Title', 'a', 'b')])['a'][0]
+        self.assertEqual((r['how'], r['end'], r['days']), ('vacated', '2024-01-01', 365))
+
+    def test_two_belts_at_once_count_each_day_once(self):                          # B292: Amanda Nunes, Daniel Cormier
+        r = self.reigns([('2020-01-01', "UFC Women's Bantamweight Title", 'a', 'b'), ('2020-01-11', 'UFC Lightweight Title', 'a', 'b'),
+                         ('2020-01-21', "UFC Women's Bantamweight Title", 'z', 'a'), ('2020-01-31', 'UFC Lightweight Title', 'c', 'a'),
+                         ('2020-03-01', 'UFC Lightweight Title', 'a', 'c'), ('2020-03-11', 'UFC Lightweight Title', 'c', 'a'),
+                         ('2020-05-01', "UFC Women's Featherweight Title", 'a', 'b')])['a']
+        self.assertEqual(sorted(x['days'] for x in r if x['days'] is not None), [10, 20, 20])
+        self.assertEqual(build.belt_days(r, '2024-01-01'), 40)                     # Jan 1-31 and Mar 1-11; the undated one left out
+
+
+def ff(date='1998-01-01', secs=600, stats=True, res='W', kind='DEC', rounds=(), **kw):
+    """One fighter's side of a made-up fight, as fighter_fight() writes it."""
+    keys = ('ss ssa oss ossa kd okd td tda otd otda sub rev ctrl octrl head heada body bodya leg lega dist dista clinch clincha ground '
+            'grounda ohead obody oleg odist oclinch oground').split()
+    return {**{k: (0 if stats else None) for k in keys}, 'date': date, 'secs': secs, 'stats': stats, 'res': res, 'kind': kind, 'rnd': 1,
+            'wc': 'Heavyweight', 'rounds': list(rounds), 'oelo': 1500, **kw}
+
+
+class Rates(unittest.TestCase):
+    def test_minutes_with_no_stats_are_not_minutes_of_nothing(self):               # B293: Andre Roberts 0.65 a minute, really 3.36
+        m, d, *_ = build.aggregate([ff(secs=600, ss=30, oss=20, td=2), ff(secs=1200, stats=False, res='L', kind='KO')], {}, '1999-01-01')
+        self.assertEqual((m['slpm'], m['sapm'], m['diff'], m['pace'], m['td15']), (3.0, 2.0, 1.0, 5.0, 3.0))
+        self.assertEqual((m['min'], d['min'], d['smin']), (30.0, 30.0, 10.0))      # cage time still counts both
+        self.assertEqual((m['koloss100'], m['finloss']), (0.0, 50.0))              # that loss's strikes were never counted
+        self.assertEqual(build.MBY['slpm']['den'], 'smin')
+
+    def test_control_and_round_two_are_judged_on_their_own_minutes(self):          # B296: Severn, 13 fights, 1 with control tracked
+        rs = [(1, 300, 9, 9), (2, 120, 3, 3)]
+        _, d, *_ = build.aggregate([ff(date='1997-01-01', secs=1800), ff(date='2000-09-22', secs=420, ctrl=60, rounds=rs)], {}, '2001-01-01')
+        self.assertEqual((d['min'], d['ctrlmin'], d['r2min']), (37.0, 7.0, 2.0))
+        for k in ('ctrl15', 'ctrldiff', 'ctrlabs15', 'r2out'):
+            m = build.MBY[k]
+            self.assertLess(d[m['den']], m['thr'], k)                              # flagged as a small sample
+        self.assertEqual({m['den'] for m in build.METRICS} - set(build.DENOMS), set())
+
+    def test_no_stats_at_all_is_no_rate_not_zero(self):
+        m, *_ = build.aggregate([ff(stats=False)], {}, '1999-01-01')
+        self.assertEqual([m[k] for k in ('slpm', 'sapm', 'diff', 'pace', 'kd15', 'td15', 'sub15', 'rev15')], [None] * 8)
+
+
+class Record(unittest.TestCase):
+    def test_a_no_contest_on_an_espn_card_is_in_the_record(self):                  # B294: Padilla and Hooper, Dec 12 2026
+        fights = {'old': {}, 'new': {'src': 'espn'}}
+        rows = [{'id': 'old', 'res': 'NC'}, {'id': 'new', 'res': 'NC'}]
+        rec = lambda **bio: build.pro_record(bio, rows, fights)   # noqa: E731
+        self.assertEqual(rec(rec=[18, 6, 1, 1], rec_src='espn'), [18, 6, 1, 2])    # ufcstats' count already has the old one
+        self.assertEqual(rec(rec=[18, 6, 1, 2]), [18, 6, 1, 2])                    # ufcstats' own record: complete
+        self.assertEqual(rec(rec=[8, 1, 0, None], rec_src='espn'), [8, 1, 0, None])
+        self.assertIsNone(rec(rec=None))
+
+
+class CardOrder(unittest.TestCase):
+    def test_a_tournament_final_comes_last(self):                                  # B295: UFC 10, Don Frye. Ids in the wrong order on purpose
+        def f(i, w, l):
+            return {'id': i, 'event': 'e', 'date': '1996-07-12', 'method': 'KO/TKO', 'f': [{'id': w, 'res': 'W'}, {'id': l, 'res': 'L'}]}
+        fights = {i: f(i, w, l) for i, w, l in [('a-final', 'coleman', 'frye'), ('b-semi', 'frye', 'johnston'), ('c-quarter', 'frye', 'hall')]}
+        build.set_card_order({'e': {'fights': ['a-final', 'b-semi', 'c-quarter']}}, fights)      # a card lists its main event first
+        self.assertEqual([x['id'] for x in sorted(fights.values(), key=build.fight_order)], ['c-quarter', 'b-semi', 'a-final'])
+        build.run_elo(fights)
+        frye = [next(x['elo'] for x in fights[i]['f'] if x['id'] == 'frye') for i in ('c-quarter', 'b-semi', 'a-final')]
+        self.assertEqual(frye[0], 1500)
+        self.assertLess(frye[1], frye[2])                                          # he reaches the final rated on both wins
+
+    def test_nobody_on_file_fights_again_the_night_he_lost(self):
+        events, fights = scrape.load('events'), scrape.load('fights')
+        build.set_card_order(events, fights)
+        out, again, nights = {}, [], set()
+        for f in sorted((f for f in fights.values() if (f.get('date') or '9') < '2000'), key=build.fight_order):
+            for x in f['f']:
+                k = (f['event'], x['id'])
+                if k in out:
+                    nights.add(f['event'])
+                    if out[k] == 'L':
+                        again.append((f['date'], x['name']))
+                out[k] = x['res']
+        self.assertEqual(again, [])
+        self.assertGreater(len(nights), 15)
+
+
 class Freshness(unittest.TestCase):
     up = {'confirmed': '2026-12-10T13:00Z', 'espn_last_event': {'name': 'UFC Fight Night: Adesanya vs Kopylov', 'date': '2026-12-05'}}
 

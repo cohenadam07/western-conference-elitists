@@ -123,6 +123,23 @@ test('the homepage has its own HTML, and unknown URLs get the bare shell', () =>
   assert.match(read(dist, '404.html'), /<meta name="robots" content="noindex" \/>/)
 })
 
+test('every Savant page is in the product list, and no tool lists itself (B247)', () => {
+  // By address, from the map of every tool page (CLEAN), so a new one cannot be left out.
+  const list = graph(read(dist, 'index.html')).find((n) => n['@type'] === 'ItemList').itemListElement
+  for (const [file, c] of Object.entries(CLEAN)) {
+    assert.ok(PRODUCTS.some((p) => p.href === c.path), `${file}: ${c.path} is missing from PRODUCTS`)
+    assert.ok(list.some((i) => i.url === SITE + c.path), `${c.path} is missing from the homepage's structured list`)
+  }
+  assert.ok(list.some((i) => i.url === `${SITE}/dynasty`), 'the Dynasty Exchange is missing from the homepage\'s structured list')
+  assert.deepEqual(list.map((i) => i.position), list.map((_, i) => i + 1), 'the list is not numbered from 1')
+  for (const file of Object.keys(TOOLS)) {
+    const html = read(dist, file)
+    const more = html.slice(html.indexOf('<ul class="wce-about-more">'), html.indexOf('</section>', html.indexOf('<ul class="wce-about-more">')))
+    assert.ok(more.includes('More from WCE'), `${file}: no "More from WCE" list`)
+    assert.ok(!more.includes(`href="${CLEAN[file].path}"`), `${file}: its "More from WCE" list links to itself`)
+  }
+})
+
 test('every static page arrives with text, and its tags match what the page sets once it runs', () => {
   assert.ok(read(ROOT, 'index.html').includes('<div id="root"></div>'), 'index.html: the root div has changed shape, so no page gets first-paint text (withFallback in seo-build.mjs)')
   const sources = readdirSync(path.join(ROOT, 'src', 'pages')).map((f) => read(ROOT, 'src', 'pages', f)).join('\n')
@@ -142,6 +159,22 @@ test('every static page arrives with text, and its tags match what the page sets
   const dyn = read(dist, 'dynasty', 'index.html')
   assert.ok(graph(dyn).some((n) => n['@type'] === 'WebApplication' && n.name === 'Dynasty Exchange'), '/dynasty: structured data')
   assert.ok(PAGES.find((p) => p.path === '/dynasty').title.startsWith('Dynasty Exchange'), '/dynasty: the title must lead with the name')
+})
+
+test('the site says how many Flappy Hoops cities there are, and the game agrees (B246)', () => {
+  // The game's own "every city" line: "EVERY CITY · 30 OF 30", read out as "All thirty worlds finished".
+  const game = read(PUBLIC, 'flappy-hoops', 'index.html')
+  const n = Number((game.match(/EVERY CITY · (\d+) OF \1\b/) || [])[1])
+  const word = (game.match(/aria-label="All ([a-z-]+) worlds finished"/) || [])[1]
+  assert.ok(n > 0 && word, 'the game no longer says how many cities it has')
+  const said = [
+    ['src/components/Gateway.jsx', `${word} NBA cities, nine holes in each`],
+    ['src/pages/Home.jsx', `Flappy Hoops: ${n} cities`],
+    ['scripts/lib/seo-content.mjs', `${word} NBA cities, nine holes in each`],
+    ['scripts/lib/seo-build.mjs', `${word} cities, nine holes each`],
+    ['src/pages/FlappyHoops.jsx', `${word} cities`],
+  ]
+  for (const [file, words] of said) assert.ok(read(ROOT, file).toLowerCase().includes(words.toLowerCase()), `${file} should say "${words}"`)
 })
 
 test('an article arrives with its text', () => {
