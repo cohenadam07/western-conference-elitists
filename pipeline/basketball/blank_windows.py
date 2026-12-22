@@ -16,11 +16,19 @@ A shorter window is compared once MIN players carry it. The season must carry at
 every shorter window, and each shot split as many as the fullest: measured over 47 archived seasons, both hold
 everywhere except 2026-27, where the misses are this bug's (selfcr, the def split, and the mirror's speed and
 distance table, 491 players to the Mac's 499).
+
+B211 (Dec 2026): the NBA lists some shots with no touch time or defender distance (2.1% and 2.7% of 2026-27's), so
+a man whose only shot of the season is one of them has no such split, and that is not a loss. It turned every
+refresh red for one player with one attempt. A man under FEW attempts may lack a split; one at FEW or over may not,
+and a split must hold SHARE of the fullest's attempts (the lowest of 14 seasons is 97.3%), which also catches a band
+lost for everyone while its players still have the others.
 """
 from collections import Counter, defaultdict
 
 MIN = 25
 SPLITS = ("drib", "touch", "clock", "def")   # ext_engine's shot splits (ext_config "ss")
+FEW = 5         # at 2.7% unlisted, five attempts in a row with none listed is one in 70 million
+SHARE = 0.95
 
 
 def _gaps(counts):
@@ -58,14 +66,29 @@ def ext(doc):
 
 
 def panels(doc):
-    c = Counter()
+    c, shots, big = Counter(), Counter(), Counter()
     for pan in (doc.get("players") or {}).values():
-        for part in (pan or {}).get("ss") or {}:
-            c[part] += 1
-    full = max((c[s] for s in SPLITS), default=0)
+        ss = (pan or {}).get("ss") or {}
+        if not ss:
+            continue
+        n = {part: sum(cell[2] or 0 for cell in bands.values()) for part, bands in ss.items() if part in SPLITS}
+        most = max(n.values(), default=0)
+        for part in SPLITS:
+            if part in ss:
+                c[part] += 1
+                shots[part] += n[part]
+            elif not 0 < most < FEW:            # attempts not written down count as too many to excuse
+                big[part] += 1
+    full, most = max((c[s] for s in SPLITS), default=0), max((shots[s] for s in SPLITS), default=0)
     if full < MIN:
         return []
-    return [f"shot splits: {s} has {c[s] or 'no'} players while another split has {full}" for s in SPLITS if c[s] < full]
+    out = []
+    for s in SPLITS:
+        if not c[s] or big[s]:
+            out.append(f"shot splits: {s} has {c[s] or 'no'} players while another split has {full}")
+        elif shots[s] < SHARE * most:
+            out.append(f"shot splits: {s} has {shots[s]} attempts while another split has {most}")
+    return out
 
 
 def check(savant_doc, ext_doc, panels_doc, season):
