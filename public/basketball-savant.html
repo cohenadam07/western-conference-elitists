@@ -322,7 +322,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .expl .ex-f{font-family:var(--mono);font-size:11.5px;color:var(--ink,#141A20);white-space:normal;background:none;padding:0}
 @media (max-width:560px){ .expl .ex-row{flex-direction:column;gap:2px} .expl .ex-k{width:auto} }
 .cbar{position:absolute;left:0;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
-.cbar-lab{position:absolute;font-family:var(--mono);font-size:9px;font-weight:600;color:#fff;top:50%;transform:translateY(-50%);left:6px;text-shadow:0 1px 1px rgba(0,0,0,.35);pointer-events:none;letter-spacing:.02em}
+.cbar.un{filter:grayscale(.55) opacity(.6)}
+.cbar.un::after{content:"";position:absolute;inset:0;border-radius:4px;background:repeating-linear-gradient(45deg,transparent 0 4px,var(--hatch) 4px 6px)}
+.cbar-lab{position:absolute;z-index:1;font-family:var(--mono);font-size:9px;font-weight:600;color:#fff;top:50%;transform:translateY(-50%);left:6px;text-shadow:0 1px 1px rgba(0,0,0,.35);pointer-events:none;letter-spacing:.02em}
 .rv-cmp{display:flex;flex-direction:column;justify-content:center;gap:3px}
 .cv{font-family:var(--mono);font-size:11px;line-height:1.3;white-space:nowrap;display:flex;align-items:center;justify-content:flex-end;gap:5px;color:var(--ink)}
 .cmp-season{font-family:var(--mono);font-size:11px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 20px 3px 8px;margin-left:6px;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%234E535B' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center}
@@ -6009,19 +6011,21 @@ function cmpRow(m,entries){
     const pl=en.p, v=val(pl,m.key,win);
     if(miss(v)) return {pct:0,txt:'—',p:null,nm:pl.name,season:en.season};
     const pct=pctOf(v,poolVals(m.key,win,pl,en.season),m.lower);
-    return {pct:(pct==null?0:pct),txt:fmt(m.unit,v,pct),p:pct,nm:pl.name,season:en.season};
+    // the same two marks as his own card (barRow): too small a sample for this stat, and a bound rather than a number
+    const n=smpl(pl,m.key,win), low=n!=null&&!!m.thr&&n<m.thr, most=m.ext&&cellNote(pl,m.key,win)==='floor'?'≤':'';
+    return {pct:(pct==null?0:pct),txt:most+fmt(m.unit,v,pct),p:pct,nm:pl.name,season:en.season,low:low,n:n,most:most};
   });
   const bars=items.map(function(it,i){
     const top=pad+i*(bh+gap);
     const lab=it.pct>=22?('<span class="cbar-lab">'+shortName(it.nm)+'</span>'):'';
-    return '<div class="cbar" style="top:'+top+'px;height:'+bh+'px;width:'+Math.max(it.pct,1.5)+'%;background:'+CMP_COLORS[i]+'">'+lab+'</div>';
+    return '<div class="cbar'+(it.low?' un':'')+'" style="top:'+top+'px;height:'+bh+'px;width:'+Math.max(it.pct,1.5)+'%;background:'+CMP_COLORS[i]+'">'+lab+'</div>';
   }).join('');
   const vals=items.map(function(it,i){
     return '<div class="cv"><span class="cdot" style="background:'+CMP_COLORS[i]+'"></span>'+it.txt+'</div>';
   }).join('');
-  const tt=items.map(function(it){return it.nm+" '"+it.season.slice(2,4)+': '+(it.p==null?'n/a':it.p+' pct');}).join('   ·   ');
+  const tt=items.map(function(it){return it.nm+" '"+it.season.slice(2,4)+': '+(it.p==null?'n/a':(it.most||'')+it.p+' pct')+(it.low?' (low sample, n='+it.n+')':'');}).join('   ·   ');
   return '<div class="row nochart" data-k="'+m.key+'" title="'+tt+'">'
-    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'</div><div class="tag">'+m.layer.toUpperCase()+'</div></div>'
+    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'</div><div class="tag">'+m.layer.toUpperCase()+(items.some(function(it){return it.low;})?' · low sample':'')+'</div></div>'
     +'<div class="track" style="height:'+trH+'px"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div>'+bars+'</div>'
     +'<div class="rv rv-cmp">'+vals+'</div></div>';
 }
