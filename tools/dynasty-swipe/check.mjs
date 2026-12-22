@@ -431,6 +431,86 @@ function rig({ browsers, runs, settled }) {
   return { target, startRank, endRank: rank(), gain: r[target] - r0[target], seen }
 }
 
+// ---------------------------------------------------------------- 5a. rooms (B252)
+
+test('a room\'s round moves the market once, however many polls find it over (B252)', async () => {
+  const lob = (action, uid, body, code) => (body
+    ? call('POST', { action, ...(code ? { code } : {}) }, { uid, name: uid, ...body })
+    : call('GET', { action, uid, code }))
+  const market = () => ({
+    rating: new Map(R.S.get('dyn:rating')), seen: new Map(R.S.get('dyn:seen') || []),
+    streak: new Map(R.S.get('dyn:streak') || []), n: Number(R.S.get('dyn:n') || 0),
+    tape: (R.S.get('dyn:recent') || []).filter((x) => x.includes('"lobby"')).length,
+  })
+  const code = (await lob('lobby-create', 'ann', {})).code
+  await lob('lobby-join', 'bob', {}, code)
+  await lob('lobby-join', 'cat', {}, code)
+  const room = R.S.get('dyn:lob:' + code)
+  // Ann and Bob agree, Cat lets the clock run out: the round is over for whoever asks next.
+  const playRound = async () => {
+    const g = (await lob('lobby-start', 'ann', {}, code)).group
+    assert.equal(g.length, 4)
+    for (const u of ['ann', 'bob']) assert.equal((await lob('lobby-submit', u, { order: g }, code)).status, 'live')
+    room.set('deadline', String(Date.now() - 1))
+    return g
+  }
+  const movedOnce = (was, now, r) => {
+    for (const m of r.moved) {
+      assert.ok(Math.abs(now.rating.get(m.id) - was.rating.get(m.id) - m.delta) < 0.51, `${m.id} moved ${now.rating.get(m.id) - was.rating.get(m.id)}, the round was worth ${m.delta}`)
+      assert.equal(Number(now.seen.get(m.id)), Number(was.seen.get(m.id) || 0) + 1, 'counted as one ranking')
+    }
+    assert.deepEqual([now.n, now.tape], [was.n + 1, was.tape + 1], 'one ranking and one line on the tape')
+  }
+
+  // 1. Every member's poll lands at the same moment.
+  await playRound()
+  let was = market()
+  const polls = await Promise.all(['ann', 'bob', 'cat', 'ann', 'bob', 'cat'].map((u) => lob('lobby-state', u, null, code)))
+  movedOnce(was, market(), polls[0].result)
+  for (const p of polls) {
+    assert.deepEqual([p.status, p.round], ['settled', 1])
+    assert.deepEqual(p.result, polls[0].result, 'everyone sees the same result')
+    assert.deepEqual(p.abstained, ['cat'])
+  }
+  assert.equal(polls[2].youAbstained, true)
+
+  // 2. The function that goes to settle dies before the store hears it: the next poll settles.
+  await playRound()
+  was = market()
+  const before = globalThis.fetch
+  const settling = (o) => String(o?.body || '').startsWith('["EVAL"')
+  globalThis.fetch = async (u, o) => { if (settling(o)) throw new Error('made-up crash'); return before(u, o) }
+  await lob('lobby-state', 'ann', null, code)
+  globalThis.fetch = before
+  assert.deepEqual(market(), was, 'a crash left part of a vote behind')
+  const second = await lob('lobby-state', 'bob', null, code)
+  movedOnce(was, market(), second.result)
+
+  // 3. One request is slow: by the time it goes to settle, the round is settled and the next is live.
+  await playRound()
+  was = market()
+  let release, first = true
+  const held = new Promise((r) => { release = r })
+  globalThis.fetch = async (u, o) => { if (settling(o) && first) { first = false; await held } return before(u, o) }
+  const slow = lob('lobby-state', 'ann', null, code)
+  while (first) await new Promise((r) => setTimeout(r, 1))
+  const third = await lob('lobby-state', 'bob', null, code)
+  movedOnce(was, market(), third.result)
+  const g4 = (await lob('lobby-start', 'ann', {}, code)).group
+  was = market()
+  release()
+  const late = await slow
+  globalThis.fetch = before
+  assert.deepEqual(market(), was, 'a late request counted an old round')
+  assert.deepEqual([late.status, late.round, late.group, late.result], ['live', 4, g4, null], 'and it answers with the round being played')
+
+  // 4. A round nobody ranked settles too, and moves nothing.
+  room.set('deadline', String(Date.now() - 1))
+  const none = await lob('lobby-state', 'cat', null, code)
+  assert.deepEqual([none.status, none.result.voters], ['settled', 0])
+  assert.deepEqual(market(), was)
+})
+
 // ---------------------------------------------------------------- 5b. connecting a league (B251)
 
 test('a platform that does not answer is never remembered as one with no players (B251)', async () => {
