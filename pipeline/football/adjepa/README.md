@@ -85,7 +85,7 @@ how sure it is that those plays are predicted worse without the part; 2 is the u
 - *Scrambled.* With each team's men swapped for another team's from the same season, the receivers, line, blockers and
   quarterback parts tell nothing about unseen plays (every t under 0).
 - *Made-up seasons* where the true answer is known, drawn from real situations and real luck. The adjusted number was off
-  by 14% less than plain EPA for quarterbacks and 17% less for backs, and put men in a truer order in 35 of 40. That includes
+  by 14% less than plain EPA for quarterbacks and 9% less for backs, and put men in a truer order in 37 of 40. That includes
   leagues where teammates made no difference, where good players had good teammates (for backs the order was then no better
   than plain EPA's), and where effects were half or twice what the model assumes. Even perfect knowledge of the help leaves
   most of the miss: it is luck.
@@ -108,5 +108,5 @@ how sure it is that those plays are predicted worse without the part; 2 is the u
 
 For a quarterback on a new team the adjusted number is the better guide (the gain is .01 to .15 with 95% confidence). For
 the rest it is an account of the season he had, not a better forecast. It is also less steady from odd to even
-games than plain EPA (quarterbacks .43 against .48, backs .13 against .22), because the help he takes with him from game to
+games than plain EPA (quarterbacks .45 against .48, backs .16 against .22), because the help he takes with him from game to
 game is gone. A back's own part of his EPA is small, and one season of it is mostly noise.
