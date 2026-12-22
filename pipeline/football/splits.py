@@ -38,6 +38,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seasons import seasons as season_list_from_env
 from ftn_charted import charted_only
+from tracked import NO_TARGETS, dropback
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 OUT = os.environ.get('NFL_SPLITS', os.path.join('..', '..', 'public', 'football-splits'))
@@ -245,7 +246,7 @@ def run_season(y):
     pos = {r.gsis_id: pmap[r.position] for r in pl.itertuples(index=False)
            if isinstance(r.gsis_id, str) and r.position in pmap}
 
-    isdb = _num(d.qb_dropback).fillna(0) == 1
+    isdb = _num(dropback(d)).fillna(0) == 1
     sack = _num(d.sack).fillna(0)
     comp = _num(d.complete_pass).fillna(0)
     yds = _num(d.yards_gained).fillna(0)
@@ -272,6 +273,8 @@ def run_season(y):
     rd = [k for k, _, _, who in DIMS if 'r' in who]
 
     ist = att & d.receiver_player_id.notna()
+    if y in NO_TARGETS:         # only his catches have his name on them: no ledger, not a 100% catch rate (B392)
+        ist &= False
     t = pd.DataFrame({
         'n': 1.0, 'epa': _num(d.epa).fillna(0), 'succ': _num(d.success).fillna(0), 'rec': comp,
         'yds': ryds.where(comp == 1, 0.0), 'td': ptd.where(comp == 1, 0.0),

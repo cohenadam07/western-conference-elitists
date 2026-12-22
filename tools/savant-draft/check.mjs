@@ -116,7 +116,12 @@ function openPage(page, players) {
     ${grabFunction('byId')}
     ${grabLine('const val=')}
     ${grabFunction('miss')}
+    ${grabLine('const NEWEST_CLASS=')}
+    ${grabLine('const DRAFT_DAY=')}
+    ${grabFunction('projected')}
     ${grabLine('const AGE_BAND=')}
+    ${grabLine('const SOURCE_BREAKS=')}
+    ${grabFunction('mixedPool')}
     ${grabFunction('populationOf')}
     ${grabFunction('poolFor')}
     ${grabFunction('poolVals')}
@@ -130,6 +135,8 @@ function openPage(page, players) {
     ${grabFunction('validEra')}
     ${grabFunction('barRow')}
     ${grabFunction('groupBlocks')}
+    ${grabLine('const classLabel=')}
+    ${grabLine('const posSchool=')}
     ${grabFunction('byKey')}
     ${grabFunction('stat')}
     ${grabFunction('updatePoolNote')}
@@ -146,6 +153,7 @@ function openPage(page, players) {
       metrics: METRICS, val: val, miss: miss, fmt: fmt, byId: byId,
       board: function (year) { curId = null; boardYear = year; renderBoard(); return document.getElementById('boardPanel').innerHTML; },
       signals: function (id, cohort, field) { pop = cohort; poolPop = field; var el = document.getElementById('sigwrap'); el.innerHTML = ''; realSignals(byId(id)); return el.hidden ? '' : el.innerHTML; },
+      projected: projected,
       draw: function (id, cohort, field) { curId = id; pop = cohort; poolPop = field; render(); },
       size: function (id, cohort, field) { pop = cohort; poolPop = field; return poolFor(byId(id)).length; },
       count: function (key, id, cohort, field) { pop = cohort; poolPop = field; return poolVals(key, byId(id)).length; },
@@ -236,7 +244,9 @@ function compareWithPage(page, built) {
           if (bar.key === 'age') assert.ok(Math.abs(cell[0] - raw) <= 0.05 + 1e-9, `${where}: age is the page's figure to one decimal`)
           else assert.equal(cell[0], raw, `${where} ${bar.key}: value`)
           assert.equal(bar.sub, m.sub, `${where} ${bar.key}: the heading it sits under`)
-          assert.equal(bar.tag, `${m.layer.toUpperCase()}${fallback ? ' · source unconfirmed' : ''}`, `${where} ${bar.key}: tag`)
+          const mixed = field === 'past5' && m.sourceChanges != null
+          if (mixed) assert.deepEqual([cell[1 + i], cell[1 + N + i]], [null, 0], `${where} ${bar.key}: ranked across a change of definition`)
+          assert.equal(bar.tag, `${m.layer.toUpperCase()}${fallback ? ' · source unconfirmed' : ''}${mixed ? ' · not ranked: past drafts mix two definitions' : ''}`, `${where} ${bar.key}: tag`)
           assert.equal(fallback, (row.unconfirmed || []).includes(bar.key), `${where} ${bar.key}: unconfirmed flag`)
           assert.equal(bar.alt, bar.key === 'bpm' && row.torvik != null ? `Torvik ${row.torvik.toFixed(1)}` : null, `${where} ${bar.key}: second figure`)
           if (bar.pct == null) noPercentile++
@@ -249,9 +259,10 @@ function compareWithPage(page, built) {
 
         if (i > 0) continue
         // The header does not change with the pool: check it once.
-        assert.equal(card.badge, `${cls.projected ? 'Projected ' : `${cls.year} · `}No. ${row.pick} · ${row.team}`, `${who}: pick badge`)
+        assert.equal(card.badge, `${page.projected(cls.year) ? 'Projected ' : `${cls.year} · `}No. ${row.pick} · ${row.team}`, `${who}: pick badge`)
         assert.equal(card.name, row.name, `${who}: name`)
-        const meta = [row.conf ? `${row.college || ''} (${row.conf})` : (row.college || ''), row.pos]
+        const meta = [row.conf ? `${row.college || ''} (${row.conf})` : (row.college || '')]
+        if (row.pos) meta.push(row.pos)
         if (row.gp != null) meta.push(`${row.gp} GP`)
         assert.equal(card.meta, meta.join(' · '), `${who}: school, position, games`)
         assert.equal(card.arch, row.arch, `${who}: archetype`)
@@ -288,9 +299,10 @@ test('the rules that live inline in the page are still written the way the slice
     ["let poolPop='class';", 'the default "Pool"'],
     ['<button data-v="all" aria-pressed="true">All</button>', 'the default "Compare against" button'],
     ['<button data-v="class" aria-pressed="true">This class</button>', 'the default "Pool" button'],
-    // The current class: left out of "Past drafts", and shown as projected.
-    ['PAST_YEARS=YEARS.filter(y=>y!==2026);', 'which class is left out of "Past drafts"'],
-    ["(p.draft_year===2026?'Projected ':p.draft_year+' · ')+'<b>No. '+p.draft_pick+'</b> · '+p.draft_team", 'the pick badge'],
+    // The newest class: left out of "Past drafts", and shown as projected until its draft day.
+    ['PAST_YEARS=YEARS.filter(y=>y!==NEWEST_CLASS);', 'which class is left out of "Past drafts"'],
+    ["function projected(y){ return y>=NEWEST_CLASS && (!DRAFT_DAY[y] || new Date().toISOString().slice(0,10)<=DRAFT_DAY[y]); }", 'when a class is projected'],
+    ["(projected(p.draft_year)?'Projected ':p.draft_year+' · ')+'<b>No. '+p.draft_pick+'</b> · '+p.draft_team", 'the pick badge'],
     // What gets a bar, and BPM's second source.
     ["if(!validEra(m,ref)) return '';", 'the draft-year gate in barRow()'],
     ["if(m.key==='bpm' && miss(v) && ref.bpm_torvik!=null){ v=ref.bpm_torvik; torvikFallback=true; }", 'the BPM fallback in barRow()'],
@@ -299,21 +311,23 @@ test('the rules that live inline in the page are still written the way the slice
     // The header.
     ['const thin=(p.gp!=null && p.gp<30);', 'the reduced-sample rule'],
     ['const r1=rows(1,30), r2=rows(31,60);', 'which picks the draft board calls the first round'],
-    ["+'<div class=\"group-h\">'+(boardYear===2026?'Round 1':'First round')+'</div>'+r1", 'the draft board\'s first heading'],
+    ["+'<div class=\"group-h\">'+(boardYear===NEWEST_CLASS?'Round 1':'First round')+'</div>'+r1", 'the draft board\'s first heading'],
     ["+(r2?'<div class=\"group-h\">Round 2</div>'+r2:'');", 'the draft board\'s second heading'],
     ['.sort((a,b)=>a.draft_pick-b.draft_pick)', 'the draft board\'s order'],
     ['const hasLine=p.line.ppg!=null||p.line.rpg!=null||p.line.apg!=null;', 'when the per-game line is shown'],
     ["'<div class=\"m\"><div class=\"ml\">Max vert</div><div class=\"mv\">'+(miss(vt)?'—':vt.toFixed(1)+'\"')+'</div></div>'", 'max vertical in the header'],
     // Words the tools quote or lean on.
     ["' Bars use pre-draft college rate stats, shot-location and combine data — never NBA stats;", 'the sentence the profile quotes'],
-    ['age:"Decimal age as of Feb 1,', 'the page\'s own account of the age figure'],
-    ["this prospect's team's national SOS rank (KenPom,", 'the page\'s account of strength of schedule'],
+    ['age:"Decimal age on February 1 of the draft year', 'the page\'s own account of the age figure'],
+    ["It is CBB Savant's own rank, from the average adjusted rating of the D1 teams the school played", 'the page\'s account of schedule strength'],
     ['Source varies by player here', 'the page\'s caution about BPM'],
   ]
   for (const [text, what] of pinned) assert.ok(html.includes(text), `${what} changed in draft-savant.html: re-read it, then update the slicer and this line`)
 
   // What the slicer read out of the page.
   assert.equal(cfg.currentClass, 2026)
+  assert.deepEqual(cfg.draftDay, { 2026: '2026-06-23' })
+  assert.deepEqual(cfg.sourceBreaks, { tov: 2021 })
   assert.equal(cfg.ageBand, 1)
   assert.equal(cfg.thinBelow, 30)
   assert.equal(cfg.firstRound, 30)
@@ -366,7 +380,7 @@ test('every number on the "Predictive signals" panel is a percentile the files a
       for (const { field, cohort } of POOLS) {
         const drawn = page.signals(row.id, cohort, field)
         for (const m of drawn.matchAll(/<span class="ssn"><span class="diamond">&#9670;<\/span>([^<]*)<\/span><span class="ssp">(\d+)<\/span>/g)) {
-          const key = { 'Draft-day age': 'age', 'Steal %': 'stl', Length: 'wing', 'Box Plus/Minus': 'bpm', 'Standing reach': 'reach', 'Block %': 'blk' }[m[1]]
+          const key = { 'Age on Feb 1 of the draft year': 'age', 'Steal %': 'stl', Length: 'wing', 'Box Plus/Minus': 'bpm', 'Standing reach': 'reach', 'Block %': 'blk' }[m[1]]
           assert.ok(key, `a signal the check does not know: ${m[1]}`)
           assert.ok(row.m[key], `${row.name}: the panel shows ${m[1]}, which the files do not carry`)
           assert.equal(row.m[key][1 + poolIndex(field, cohort)], +m[2], `${row.name} ${field}/${cohort} ${m[1]}: the panel's percentile`)
@@ -411,7 +425,7 @@ test('classes, the index and the provenance are what the data says', () => {
 })
 
 test('the age figure is the age on February 1 of the draft year, and birth dates stay out', () => {
-  // The claim the tools make about "Draft-day age" is one the build works out, not one it
+  // The claim the tools make about his age is one the build works out, not one it
   // assumes. This re-derives it, and shows it is not the age on a June draft night.
   let checked = 0
   let wouldBeDraftNight = 0
@@ -444,8 +458,10 @@ test('a page or data file that has changed shape is refused, by name', () => {
   const bad = (page, expect) => assert.throws(() => buildDraftApi({ data, html: page }), expect)
   bad(html.replace('const CFG', 'const CONFIG'), /CFG not found/)
   bad(html.replace('const AGE_BAND=', 'const AGEBAND='), /AGE_BAND not found/)
-  bad(html.replace('y=>y!==2026', 'y=>y<2026'), /"past drafts" rule not found/)
-  bad(html.replace("p.draft_year===2026?'Projected '", "p.draft_year===2027?'Projected '"), /disagrees with itself/)
+  bad(html.replace('y=>y!==NEWEST_CLASS', 'y=>y<NEWEST_CLASS'), /"past drafts" rule not found/)
+  bad(html.replace('const NEWEST_CLASS=', 'const NEWEST='), /NEWEST_CLASS not found/)
+  bad(html.replace('"2026":"2026-06-23"', '"2026":"June 23"'), /DRAFT_DAY has "June 23" for 2026/)
+  bad(html.replace('const SOURCE_BREAKS=', 'const BREAKS='), /SOURCE_BREAKS not found/)
   bad(html.replace('p.gp<30', 'p.gp<=30'), /reduced-sample rule not found/)
   bad(html.replace('const r1=rows(1,30)', 'const r1=rows(first)'), /draft board's (first|second) round not found/)
   bad(html.replace('r2=rows(31,60)', 'r2=rows(31)'), /draft board's second round not found/)
@@ -487,6 +503,7 @@ function doctored() {
   a.m.age = { v: 20, n: null }
   b.m.age = { v: 21, n: null }                  // exactly one year older: inside the band
   far.m.age = { v: 21.01, n: null }             // a hair more: outside it
+  by('rudy-gobert-2013').pos = null             // no listed position: no position pool
   return { page: page2, data: d, ids: { fallback: 'boozer', bare: wall.id, onLine: 'evan-turner-2010', alone: twelve[0].id, others: twelve[1].id, a: a.id, b: b.id, far: far.id } }
 }
 const alt = doctored()
@@ -525,6 +542,174 @@ test('rules today\'s data never exercises still match the page: draft-year gates
   const near = (id) => alt.data.players.filter((p) => p.draft_year === 2013 && p.m.age && Math.abs(p.m.age.v - alt.data.players.find((q) => q.id === id).m.age.v) <= 1).length
   assert.equal(find(alt.ids.a).sizes[age], near(alt.ids.a))
   assert.ok(near(alt.ids.a) < 30 && near(alt.ids.a) >= 2)
+})
+
+// ---- the college numbers, against our own games ------------------------------------------
+//
+// The cards' college numbers were typed or scraped, and wrong ones got through. These read
+// College Basketball Savant's game logs and hold every card against them, by different code
+// from the gates that fix the file (pipeline/basketball/draft_from_cbb.py).
+
+const cbb = (rel) => JSON.parse(gunzipSync(readFileSync(path.join(PUBLIC, 'cbb', `${rel}.json.gz`))))
+const plainName = (s) => (s || '').replace(/&amp;/g, '&').normalize('NFKD').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '').replace(/\bstate\b/g, 'st').replace(/[^a-z]/g, '')
+const SCHOOL = { unc: 'northcarolina' }
+const schoolName = (s) => SCHOOL[plainName(s)] || plainName(s)
+const COL = { min: 7, pts: 8, fgm: 9, fga: 10, m3: 11, a3: 12, reb: 15, ast: 16, tov: 17, stl: 18, blk: 19 }
+
+// Every man on the page whose season we hold: his card, his season summed from his games.
+const college = (() => {
+  const seasons = new Set(cbb('index').seasons.map((s) => s.season))
+  const files = new Map()
+  const out = []
+  for (const p of data.players) {
+    const season = `${p.draft_year - 1}-${String(p.draft_year).slice(2)}`
+    if (!seasons.has(season) || !p.college) continue
+    if (!files.has(season)) files.set(season, cbb(`teams/${season}`).teams)
+    const teams = files.get(season).filter((t) => schoolName(t.name) === schoolName(p.college))
+    if (teams.length !== 1) continue
+    const key = `t/${season}/${teams[0].id}`
+    if (!files.has(key)) files.set(key, cbb(key))
+    const doc = files.get(key)
+    const at = doc.roster.findIndex((r) => plainName(r[1]) === plainName(p.name))
+    if (at < 0 || !doc.log[at]) continue
+    const rows = doc.log[at].filter((r) => r[COL.min] == null || r[COL.min] > 0)
+    const sum = Object.fromEntries(Object.entries(COL).map(([k, c]) => [k, rows.reduce((n, r) => n + (r[c] || 0), 0)]))
+    out.push({ p, season, team: teams[0], teams: files.get(season), g: rows.length, ...sum })
+  }
+  return out
+})()
+const v = (p, key) => (p.m[key] ? p.m[key].v : null)
+
+test('every card carries the season of the man at the school it names', () => {
+  // Three first-rounders carried a namesake's: Tristan Thompson of North Texas, Jordan Hamilton
+  // of Lehigh and Kyle Anderson of Delaware.
+  assert.ok(college.length > 380, `only ${college.length} men found in our own games`)
+  const wrong = college.filter(({ p, g, pts }) => (p.line.ppg != null && Math.abs(p.line.ppg - pts / g) > 1) || (p.gp != null && Math.abs(p.gp - g) > 3))
+  // Bryce Hopkins's card says 3 games and has no rates; our games say 37. His written take rests
+  // on the 3, so a person has to redo that card.
+  assert.deepEqual(wrong.map((x) => x.p.name), ['Bryce Hopkins'])
+  const card = (id) => { const p = data.players.find((x) => x.id === id); return [p.conference, p.gp, +p.line.ppg.toFixed(1), +p.line.rpg.toFixed(1), +p.line.apg.toFixed(1)] }
+  assert.deepEqual(card('tristan-thompson-2011'), ['B12', 36, 13.1, 7.8, 1.3])
+  assert.deepEqual(card('jordan-hamilton-2011'), ['B12', 36, 18.6, 7.7, 2.1])
+  assert.deepEqual(card('kyle-anderson-2014'), ['P12', 36, 14.6, 8.8, 6.5])
+  // One school, one conference, in any one class.
+  const conf = new Map()
+  for (const p of data.players) {
+    if (!p.college || !p.conference) continue
+    const k = `${p.college} ${p.draft_year}`
+    assert.equal(conf.get(k) ?? p.conference, p.conference, `${p.name}: ${k} is in two conferences`)
+    conf.set(k, p.conference)
+  }
+})
+
+test('schedule strength is one rank per school, and it is our own', () => {
+  const have = data.players.filter((p) => v(p, 'sos') != null)
+  assert.equal(have.length, 54)
+  const bySchool = new Map()
+  for (const p of have) {
+    assert.equal(bySchool.get(p.college) ?? v(p, 'sos'), v(p, 'sos'), `${p.college} has two schedule ranks (${p.name})`)
+    bySchool.set(p.college, v(p, 'sos'))
+    const x = college.find((c) => c.p === p)
+    const now = 1 + x.teams.filter((t) => t.sos > x.team.sos).length
+    // A CBB Savant rebuild can move a rank a few places before this file is rebuilt.
+    assert.ok(Math.abs(now - v(p, 'sos')) <= 10, `${p.name}: ${p.college} is ${now}th in CBB Savant, the card says ${v(p, 'sos')}`)
+    assert.equal(p.sos_asof, '2025-26 season')
+  }
+  assert.ok(bySchool.get('Illinois') < 30 && bySchool.get('Duke') < 40, 'two of the hardest schedules in the country')
+  assert.equal(out.meta.metrics.find((m) => m.key === 'sos').label, 'Schedule strength (CBB Savant rank)')
+  assert.ok(!/KenPom/i.test(html) && !/KenPom/i.test(data.note), 'the page still credits KenPom')
+})
+
+test('eFG, 3-point %, 3-point rate and 2-point % agree on every card', () => {
+  let checked = 0
+  for (const { p, fga, a3, m3 } of college) {
+    const [efg, two] = [v(p, 'efg'), v(p, 'twop')]
+    if (efg == null || two == null) continue
+    const rate = (v(p, 'tp3r') ?? (100 * a3) / fga) / 100
+    const three = v(p, 'tp3') ?? (a3 ? (100 * m3) / a3 : 0)
+    const implied = (efg - 1.5 * three * rate) / (1 - rate)
+    // A rate typed to one decimal, or a game one source lacks, is worth less than this.
+    assert.ok(Math.abs(two - implied) <= 1, `${p.name}: 2-point % ${two}, but his eFG ${efg} and 3P% ${three.toFixed(1)} can only come from ${implied.toFixed(1)}`)
+    checked++
+  }
+  assert.ok(checked > 380, `only ${checked} checked`)
+  const two = (id) => v(data.players.find((p) => p.id === id), 'twop')
+  assert.deepEqual(['dybantsa', 'peterson'].map(two), [56.8, 48.7]) // 259 of 456 and 93 of 191 in his games
+})
+
+test('assists over turnovers match his games', () => {
+  let checked = 0
+  for (const { p, g, ast, tov, pts } of college) {
+    const ratio = v(p, 'ator')
+    if (ratio == null || !tov || (p.line.ppg != null && Math.abs(p.line.ppg - pts / g) > 0.3)) continue
+    // The typed ratios run 0.06 above ours; 0.25 covers that and a missing game.
+    assert.ok(Math.abs(ratio - ast / tov) <= 0.25, `${p.name}: ${ratio}, but ${ast} assists and ${tov} turnovers are ${(ast / tov).toFixed(2)}`)
+    checked++
+  }
+  assert.ok(checked > 150, `only ${checked} checked`)
+})
+
+test('no rate on a card is his per-game figure, and Peterson finishes like himself', () => {
+  // Zach Edey's assist rate read 2.1%: his assists per game are 2.0. A rate that is really a
+  // per-game figure is far under what his minutes make possible.
+  const files = new Map()
+  let checked = 0
+  for (const { p, season, g, pts } of college) {
+    if (p.draft_year < 2021 || (p.line.ppg != null && Math.abs(p.line.ppg - pts / g) > 0.3)) continue
+    if (!files.has(season)) files.set(season, cbb(`s/${season}`))
+    const s = files.get(season)
+    const at = s.players.findIndex((x) => plainName(x[1]) === plainName(p.name) && s.players.filter((y) => y[1] === x[1]).length === 1)
+    if (at < 0) continue
+    for (const [key, ours, slack] of [['ast', 'ast_pct', 3], ['stl', 'stl_pct', 0.5], ['blk', 'blk_pct', 1], ['rimfg', 'rim_fg', 10]]) {
+      const [a, b] = [v(p, key), s.values[ours]?.rg?.[at]]
+      if (a == null || b == null) continue
+      assert.ok(Math.abs(a - b) <= slack, `${p.name} ${key}: ${a} on the card, ${b} in CBB Savant`)
+      checked++
+    }
+  }
+  assert.ok(checked > 450, `only ${checked} checked`)
+})
+
+test('a pool that mixes two definitions of turnover % ranks nobody on it', () => {
+  const past = [0, 1, 2].map((k) => 1 + FIELDS.indexOf('past5') * COHORTS.length + k)
+  let hidden = 0
+  let ranked = 0
+  for (const cls of Object.values(out.classes)) for (const r of cls.players) {
+    if (!r.m.tov) continue
+    for (const at of past) { assert.equal(r.m.tov[at], null, `${r.name}: turnover % ranked against past drafts`); hidden++ }
+    if (r.m.tov[1] != null) ranked++
+  }
+  assert.ok(hidden > 1200 && ranked > 400, 'his own class still ranks him')
+  const card = readCard(page.draw('dybantsa', 'all', 'past5')).rows
+  assert.match(card.find((r) => r.key === 'tov').tag, /not ranked: past drafts mix two definitions/)
+  assert.ok(card.find((r) => r.key === 'ts').pct != null, 'the other bars are ranked as before')
+})
+
+test('a class is projected only until its draft day', () => {
+  assert.equal(page.projected(2026), false, 'the 2026 draft was held on June 23, 2026')
+  assert.equal(page.projected(2025), false)
+  assert.equal(page.projected(2027), true, 'a class with no draft day yet')
+  assert.match(page.draw('dybantsa', 'all', 'class').head, /2026 · <b>No\. 1<\/b> · Washington Wizards/)
+  assert.ok(!/current class|Projected/.test(page.board(2026)))
+  const ahead = openPage(html.replace('"2026":"2026-06-23"', '"2026":"2999-06-23"'), data.players)
+  assert.match(ahead.draw('dybantsa', 'all', 'class').head, /Projected <b>No\. 1<\/b>/)
+})
+
+test('a man with no college season has his listed position, or none', () => {
+  const listed = JSON.parse(readFileSync(path.join(ROOT, 'pipeline/basketball/draft_listed_positions.json'), 'utf8')).players
+  const noSeason = data.players.filter((p) => p.draft_year <= 2020 && p.gp == null)
+  assert.equal(noSeason.length, 50)
+  for (const p of noSeason) assert.equal(p.pos, listed[p.id]?.pos ?? null, `${p.name}: ${p.pos}`)
+  const pos = (id) => data.players.find((p) => p.id === id).pos
+  assert.deepEqual(['rudy-gobert-2013', 'lamelo-ball-2020', 'giannis-antetokounmpo-2013'].map(pos), ['Big', 'Guard', 'Wing'])
+  // A man no source lists: no position pool, no percentile in it, and the page says why.
+  const row = altOut.classes[2013].players.find((r) => r.id === 'rudy-gobert-2013')
+  const at = poolIndex('class', 'pos')
+  assert.deepEqual([row.pos, row.sizes[at]], [null, 0])
+  for (const [k, cell] of Object.entries(row.m)) assert.equal(cell[1 + at], null, `${k}: ranked by a position he does not have`)
+  const card = readCard(openPage(alt.page, alt.data.players).draw('rudy-gobert-2013', 'pos', 'class'))
+  assert.match(card.note, /^No position is listed for him/)
+  assert.ok(!/null/.test(card.meta))
 })
 
 // ---- the tools -----------------------------------------------------------------------
@@ -610,6 +795,9 @@ const provenanceOf = (meta) => String(meta.note).replace(/\.\s*$/, '')
 
 // Every prospect in every pool: the tool's answer against the built files, and against the
 // page's drawing when a page is given. Returns the counts.
+// A class still to be drafted: the page's own rule.
+const ahead = (cls) => page.projected(cls.year)
+
 async function compareTools(built, page) {
   const metrics = built.meta.metrics
   const unit = new Map(metrics.map((m) => [m.key, m.unit]))
@@ -630,7 +818,7 @@ async function compareTools(built, page) {
         assert.deepEqual(
           [s.prospect.name, s.prospect.college, s.prospect.conference, s.prospect.position, s.prospect.archetype, s.prospect.games, s.prospect.reduced_sample],
           [row.name, row.college, row.conf, row.pos, row.arch, row.gp, !!row.thin], `${where}: who he is`)
-        assert.deepEqual([s.draft.year, s.draft.pick, s.draft.team, s.draft.projected], [cls.year, row.pick, row.team, cls.projected], `${where}: draft`)
+        assert.deepEqual([s.draft.year, s.draft.pick, s.draft.team, s.draft.projected], [cls.year, row.pick, row.team, ahead(cls)], `${where}: draft`)
         assert.deepEqual(s.per_game, row.line ? { points: row.line.ppg, rebounds: row.line.rpg, assists: row.line.apg, turnovers: row.line.tpg } : null, `${where}: per-game line`)
         assert.deepEqual(s.measurements, {
           height_in: row.meas.height ?? null, wingspan_in: row.meas.wing ?? null, standing_reach_in: row.meas.reach ?? null,
@@ -667,8 +855,11 @@ async function compareTools(built, page) {
         assert.ok(s.notes.some((n) => n.includes(provenanceOf(built.meta)) && n.includes(built.meta.source)), `${where}: provenance`)
         assert.ok(/not NBA stats/.test(text), `${where}: says it is not NBA data`)
         assert.ok(text.includes(built.meta.page) && s.url === built.meta.page, `${where}: links the page`)
-        assert.equal(cls.projected, /"Projected"/.test(text), `${where}: only the current class is called projected`)
-        assert.equal(cls.projected, !/Drafted No\./.test(text), `${where}: only past classes are called drafted`)
+        assert.equal(ahead(cls), /"Projected"/.test(text), `${where}: only a class still to be drafted is called projected`)
+        assert.equal(ahead(cls), !/Drafted No\./.test(text), `${where}: only a class that has been drafted is called drafted`)
+        assert.equal(/ by [A-Z]/.test(text.split('\n')[1]), !cls.projected && !!row.team, `${where}: the newest class's team is not said to have made the pick`)
+        assert.ok(!/KenPom/i.test(text), `${where}: the schedule rank is ours`)
+        assert.equal(field === 'past5' && !!row.m.tov, /Turnover % is not ranked against past drafts/.test(text), `${where}: why turnover % is not ranked`)
         assert.equal(!!row.thin, /reduced sample/.test(text), `${where}: reduced-sample caution`)
         // The claim about the age figure is made only when the build could confirm it.
         assert.equal(!!row.m.age && !!built.meta.ageAsOf, /not on draft night/.test(text), `${where}: what the age figure is`)
@@ -739,13 +930,36 @@ test('the tools follow the doctored page too: not tracked, unconfirmed, one-play
   }
 })
 
+test('the tools call a class projected until its draft day, and never after', async () => {
+  // The same files with a draft day still to come (a made-up date).
+  const early = structuredClone(out)
+  const year = cfg.currentClass
+  for (const c of [early.classes[year], early.meta.classes.find((x) => x.year === year)]) c.draftDay = '2999-06-23'
+  const top = out.classes[year].players[0]
+  served = early
+  core.clearCache()
+  try {
+    for (const r of [await run(profile, { prospect: top.name }), await run(search, { query: top.name }), await run(search, { year })]) {
+      assert.match(r.text, new RegExp(`shows the ${year} class as "Projected"`))
+      assert.doesNotMatch(r.text, /Drafted No\.|after draft-night trades/)
+    }
+  } finally {
+    served = out
+    core.clearCache()
+  }
+  for (const r of [await run(profile, { prospect: top.name }), await run(search, { query: top.name }), await run(search, { year })]) {
+    assert.doesNotMatch(r.text, /projected/i)
+    assert.match(r.text, /after draft-night trades/)
+  }
+})
+
 test('the answer reads the way a fan would need it to', async () => {
   const top = out.classes[cfg.currentClass].players[0]
   const { structured: s, text } = await run(profile, { prospect: top.name })
   assert.equal(s.prospect.id, top.id)
   assert.equal(s.pool.short_label, `vs. the ${cfg.currentClass} class`)
   assert.match(s.pool.label, new RegExp(`against the ${cfg.currentClass} draft class as the page lists it: ${top.sizes[0]} prospects, all positions\\. This is the page's default view\\.`))
-  assert.match(text, new RegExp(`^${top.name}: NBA Draft Savant pre-draft profile \\(college and combine data, not NBA stats\\)\\n${cfg.currentClass} class: projected No\\. ${top.pick}, ${top.team}\\.`))
+  assert.match(text, new RegExp(`^${top.name}: NBA Draft Savant pre-draft profile \\(college and combine data, not NBA stats\\)\\nDrafted No\\. ${top.pick} in ${cfg.currentClass} \\(the page lists ${top.team}\\)\\.`))
   assert.match(text, /Provenance: this is a fixed data file compiled by WCE, some of it transcribed by hand, not a live or official feed \(the file is tagged "hardcoded-v1"\)\. Its own note reads: "2026 top-3 prospects: /)
   assert.match(text, /it has no link that opens one prospect/)
   // Nothing the page does not show as a number: no grade, no comparison, no scouting take.
@@ -845,12 +1059,12 @@ test('search finds prospects the way people type them', async () => {
   assert.ok(r.text.includes(provenanceOf(out.meta)))
   assert.doesNotMatch(r.text, /close spelling/i)
   assert.doesNotMatch(r.text, /"Projected"/)
-  // The current class is never called drafted.
+  // A class is called drafted once its draft day has passed.
   const now = await run(search, { query: out.classes[cfg.currentClass].players[0].name })
-  assert.equal(now.structured.prospects[0].projected, true)
-  assert.match(now.text, new RegExp(`${cfg.currentClass} class: projected No\\. 1, `))
-  assert.match(now.text, /shows the \d{4} class as "Projected"/)
-  assert.doesNotMatch(now.text, /Drafted No\./)
+  assert.equal(now.structured.prospects[0].projected, false)
+  assert.match(now.text, new RegExp(`Drafted No\\. 1 in ${cfg.currentClass} \\(the page lists `))
+  assert.match(now.text, /the team that held each player after draft-night trades/)
+  assert.doesNotMatch(now.text, /projected/i)
   // An entity in the data ("Texas A&amp;M") is shown as the page shows it.
   assert.ok(data.players.some((p) => p.college.includes('&amp;')), 'the real data should still include an escaped ampersand')
   assert.ok(!JSON.stringify(out).includes('&amp;'))
@@ -892,14 +1106,14 @@ test('a year alone lists the class as the page\'s draft board does, for every cl
       const b = board[i]
       const where = `${year} pick ${b.pick}`
       assert.deepEqual([p.pick, p.name, p.team, p.round], [b.pick, b.name, b.team, b.heading], `${where}: pick, name, team, heading`)
-      // The page prints the school as it is held, so an empty one is an empty string.
-      assert.equal(`${p.position} · ${p.college ?? ''}`, b.meta, `${where}: position and school`)
-      assert.equal(p.projected, year === cfg.currentClass)
+      // The page leaves out what it does not have: no school, or no listed position.
+      assert.equal([p.position, p.college].filter(Boolean).join(' · '), b.meta, `${where}: position and school`)
+      assert.equal(p.projected, page.projected(year))
       assert.ok(text.includes(`\n${p.pick}. ${p.name} (id ${p.id}): `), `${where}: a line in the text`)
       rows++
     })
     for (const h of new Set(board.map((b) => b.heading))) assert.ok(text.includes(`\n\n${h}\n`), `${year}: the heading "${h}" is in the text`)
-    assert.equal(year === cfg.currentClass, /"Projected"/.test(text), `${year}: only the current class is called projected`)
+    assert.equal(page.projected(year), /"Projected"/.test(text), `${year}: only a class still to be drafted is called projected`)
     assert.ok(text.includes(provenanceOf(out.meta)) && /not NBA stats/.test(text), `${year}: provenance and what the data is`)
     // A limit cuts the board and says so.
     const cut = await run(search, { year, limit: 5 })

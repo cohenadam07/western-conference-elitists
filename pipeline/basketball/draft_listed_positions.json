@@ -1,0 +1,305 @@
+{
+ "note": "Built by draft_positions.py. Do not type into it.",
+ "players": {
+  "kevin-seraphin-2010": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2010-11",
+   "source": "Basketball Reference"
+  },
+  "enes-freedom-2011": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2011-12",
+   "source": "Basketball Reference"
+  },
+  "jonas-valanciunas-2011": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2012-13",
+   "source": "Basketball Reference"
+  },
+  "jan-vesely-2011": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2011-12",
+   "source": "Basketball Reference"
+  },
+  "bismack-biyombo-2011": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2011-12",
+   "source": "Basketball Reference"
+  },
+  "donatas-motiejunas-2011": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2012-13",
+   "source": "Basketball Reference"
+  },
+  "nikola-mirotic-2011": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2014-15",
+   "source": "Basketball Reference"
+  },
+  "evan-fournier-2012": {
+   "pos": "Guard",
+   "listed": "SG",
+   "season": "2012-13",
+   "source": "Basketball Reference"
+  },
+  "giannis-antetokounmpo-2013": {
+   "pos": "Wing",
+   "listed": "SF",
+   "season": "2013-14",
+   "source": "Basketball Reference"
+  },
+  "lucas-nogueira-2013": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2014-15",
+   "source": "Basketball Reference"
+  },
+  "dennis-schroder-2013": {
+   "pos": "Guard",
+   "listed": "PG",
+   "season": "2013-14",
+   "source": "Basketball Reference"
+  },
+  "sergey-karasev-2013": {
+   "pos": "Wing",
+   "listed": "SF",
+   "season": "2013-14",
+   "source": "Basketball Reference"
+  },
+  "rudy-gobert-2013": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2013-14",
+   "source": "Basketball Reference"
+  },
+  "livio-jean-charles-2013": {
+   "pos": "Wing",
+   "listed": "Wing",
+   "season": "2021-22",
+   "source": "International Savant"
+  },
+  "nemanja-nedovic-2013": {
+   "pos": "Guard",
+   "listed": "SG",
+   "season": "2013-14",
+   "source": "Basketball Reference"
+  },
+  "dante-exum-2014": {
+   "pos": "Guard",
+   "listed": "PG",
+   "season": "2014-15",
+   "source": "Basketball Reference"
+  },
+  "dario-saric-2014": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2016-17",
+   "source": "Basketball Reference"
+  },
+  "jusuf-nurkic-2014": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2014-15",
+   "source": "Basketball Reference"
+  },
+  "bruno-caboclo-2014": {
+   "pos": "Wing",
+   "listed": "SF",
+   "season": "2014-15",
+   "source": "Basketball Reference"
+  },
+  "clint-capela-2014": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2014-15",
+   "source": "Basketball Reference"
+  },
+  "bogdan-bogdanovic-2014": {
+   "pos": "Guard",
+   "listed": "SG",
+   "season": "2017-18",
+   "source": "Basketball Reference"
+  },
+  "kristaps-porzingis-2015": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2015-16",
+   "source": "Basketball Reference"
+  },
+  "mario-hezonja-2015": {
+   "pos": "Wing",
+   "listed": "SF",
+   "season": "2015-16",
+   "source": "Basketball Reference"
+  },
+  "emmanuel-mudiay-2015": {
+   "pos": "Guard",
+   "listed": "PG",
+   "season": "2015-16",
+   "source": "Basketball Reference"
+  },
+  "nikola-milutinov-2015": {
+   "pos": "Big",
+   "listed": "Big",
+   "season": "2026-27",
+   "source": "International Savant"
+  },
+  "dragan-bender-2016": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2016-17",
+   "source": "Basketball Reference"
+  },
+  "thon-maker-2016": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2016-17",
+   "source": "Basketball Reference"
+  },
+  "georgios-papagiannis-2016": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2016-17",
+   "source": "Basketball Reference"
+  },
+  "juancho-hernangomez-2016": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2016-17",
+   "source": "Basketball Reference"
+  },
+  "guerschon-yabusele-2016": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2017-18",
+   "source": "Basketball Reference"
+  },
+  "ante-zizic-2016": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2017-18",
+   "source": "Basketball Reference"
+  },
+  "timothe-luwawu-cabarrot-2016": {
+   "pos": "Wing",
+   "listed": "SF",
+   "season": "2016-17",
+   "source": "Basketball Reference"
+  },
+  "furkan-korkmaz-2016": {
+   "pos": "Guard",
+   "listed": "SG",
+   "season": "2017-18",
+   "source": "Basketball Reference"
+  },
+  "frank-ntilikina-2017": {
+   "pos": "Guard",
+   "listed": "PG",
+   "season": "2017-18",
+   "source": "Basketball Reference"
+  },
+  "dennis-smith-2017": {
+   "pos": "Guard",
+   "listed": "PG",
+   "season": "2017-18",
+   "source": "Basketball Reference"
+  },
+  "terrance-ferguson-2017": {
+   "pos": "Guard",
+   "listed": "SG",
+   "season": "2017-18",
+   "source": "Basketball Reference"
+  },
+  "anzejs-pasecniks-2017": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2019-20",
+   "source": "Basketball Reference"
+  },
+  "luka-doncic-2018": {
+   "pos": "Guard",
+   "listed": "SG",
+   "season": "2018-19",
+   "source": "Basketball Reference"
+  },
+  "anfernee-simons-2018": {
+   "pos": "Guard",
+   "listed": "SG",
+   "season": "2018-19",
+   "source": "Basketball Reference"
+  },
+  "dzanan-musa-2018": {
+   "pos": "Guard",
+   "listed": "SG",
+   "season": "2018-19",
+   "source": "Basketball Reference"
+  },
+  "sekou-doumbouya-2019": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2019-20",
+   "source": "Basketball Reference"
+  },
+  "goga-bitadze-2019": {
+   "pos": "Big",
+   "listed": "C",
+   "season": "2019-20",
+   "source": "Basketball Reference"
+  },
+  "luka-samanic-2019": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2019-20",
+   "source": "Basketball Reference"
+  },
+  "darius-bazley-2019": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2019-20",
+   "source": "Basketball Reference"
+  },
+  "lamelo-ball-2020": {
+   "pos": "Guard",
+   "listed": "PG",
+   "season": "2020-21",
+   "source": "Basketball Reference"
+  },
+  "killian-hayes-2020": {
+   "pos": "Guard",
+   "listed": "PG",
+   "season": "2020-21",
+   "source": "Basketball Reference"
+  },
+  "deni-avdija-2020": {
+   "pos": "Wing",
+   "listed": "SF",
+   "season": "2020-21",
+   "source": "Basketball Reference"
+  },
+  "aleksej-pokusevski-2020": {
+   "pos": "Big",
+   "listed": "PF",
+   "season": "2020-21",
+   "source": "Basketball Reference"
+  },
+  "leandro-bolmaro-2020": {
+   "pos": "Wing",
+   "listed": "SF",
+   "season": "2021-22",
+   "source": "Basketball Reference"
+  },
+  "r-j-hampton-2020": {
+   "pos": "Guard",
+   "listed": "SG",
+   "season": "2020-21",
+   "source": "Basketball Reference"
+  }
+ }
+}

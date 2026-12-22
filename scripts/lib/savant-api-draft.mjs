@@ -116,6 +116,14 @@ function pageNumber(html, re, what) {
   return +m[1]
 }
 
+// A one-line `const NAME={...};` the page writes as JSON.
+function pageObject(html, name) {
+  const at = html.search(new RegExp(`const\\s+${name}\\s*=\\s*\\{`))
+  if (at < 0) throw new Error(`${name} not found in ${PAGE}`)
+  const start = html.indexOf('{', at)
+  return JSON.parse(html.slice(start, jsonEnd(html, start) + 1))
+}
+
 // The buttons of one of the page's two controls: { value: label }.
 function control(html, id, expected) {
   const at = html.indexOf(`id="${id}"`)
@@ -142,11 +150,12 @@ export function readPageConfig(html) {
     if (!UNITS[m.unit]) throw new Error(`CFG.metrics: ${m.key} has a unit this file cannot describe ("${m.unit}")`)
   }
 
-  // The class the page treats as not yet drafted. It says so in two places — "Past drafts"
-  // leaves it out, and the pick badge calls it projected — and they have to agree.
-  const currentClass = pageNumber(html, /PAST_YEARS\s*=\s*YEARS\.filter\(\s*y\s*=>\s*y\s*!==\s*(\d{4})\s*\)/, 'the "past drafts" rule')
-  const badgeClass = pageNumber(html, /\(p\.draft_year===(\d{4})\?'Projected ':/, 'the "Projected" pick badge')
-  if (badgeClass !== currentClass) throw new Error(`${PAGE} disagrees with itself about the current class (${currentClass} and ${badgeClass})`)
+  // The newest class: all 60 picks, left out of "Past drafts". The page calls it projected only
+  // until its draft day has passed, and that day goes out with it.
+  const currentClass = pageNumber(html, /const\s+NEWEST_CLASS\s*=\s*(\d{4})\s*;/, 'NEWEST_CLASS')
+  if (!/PAST_YEARS\s*=\s*YEARS\.filter\(\s*y\s*=>\s*y\s*!==\s*NEWEST_CLASS\s*\)/.test(html)) throw new Error(`the "past drafts" rule not found in ${PAGE}`)
+  const draftDay = pageObject(html, 'DRAFT_DAY')
+  for (const [y, d] of Object.entries(draftDay)) if (!/^\d{4}-\d\d-\d\d$/.test(d) || !d.startsWith(y)) throw new Error(`${PAGE}: DRAFT_DAY has "${d}" for ${y}`)
 
   // The two columns' headings. The context card above them has no heading on the page.
   const groups = { ctx: 'Context' }
@@ -161,6 +170,10 @@ export function readPageConfig(html) {
   return {
     cfg,
     currentClass,
+    draftDay,
+    // Stats whose definition changes partway through the classes: { key: first draft year of the
+    // new one }. The page ranks nobody on one of these in a pool that spans the change.
+    sourceBreaks: pageObject(html, 'SOURCE_BREAKS'),
     ageBand: pageNumber(html, /const\s+AGE_BAND\s*=\s*([\d.]+)\s*;/, 'AGE_BAND'),
     thinBelow: pageNumber(html, /const\s+thin\s*=\s*\(p\.gp!=null\s*&&\s*p\.gp<(\d+)\)/, 'the reduced-sample rule'),
     // The page's draft board files picks 1 to this number under the first round.
@@ -209,8 +222,7 @@ function shown(p, key) {
   return { v, unconfirmed: false }
 }
 
-// What date is the age figure measured at? The page labels it "Draft-day age" and explains it
-// as an age on February 1. This checks the explanation against the birth dates: if every
+// What date is the age figure measured at? The page says February 1 of the draft year. This checks the explanation against the birth dates: if every
 // prospect's figure is his age on February 1 of his draft year, say so; if not, say nothing.
 function ageAsOf(players) {
   let checked = 0
@@ -255,13 +267,19 @@ export function buildDraftApi({ data, html }) {
   const past = players.filter((p) => pastYears.includes(p.draft_year))
   function poolFor(ref, field, cohort) {
     const pool = field === 'past5' ? past : byYear.get(ref.draft_year)
-    if (cohort === 'pos') return pool.filter((p) => p.pos === ref.pos)
+    if (cohort === 'pos') return ref.pos ? pool.filter((p) => p.pos === ref.pos) : []
     if (cohort === 'age') {
       const a = val(ref, 'age')
       if (miss(a)) return pool
       return pool.filter((p) => { const b = val(p, 'age'); return !miss(b) && Math.abs(b - a) <= page.ageBand })
     }
     return pool
+  }
+
+  // The page's mixedPool(): a pool that spans a stat's change of source ranks nobody on it.
+  const mixed = (key, field) => {
+    const y = page.sourceBreaks[key]
+    return y != null && field === 'past5' && pastYears.some((d) => d < y) && pastYears.some((d) => d >= y)
   }
 
   function row(p) {
@@ -274,10 +292,10 @@ export function buildDraftApi({ data, html }) {
       if (miss(cell.v)) continue
       const pcts = []
       const counts = []
-      for (const pool of pools) {
+      for (const [i, pool] of pools.entries()) {
         // The page's poolVals(): the pool's labelled values for this stat.
         const values = []
-        for (const q of pool) { const v = val(q, mt.key); if (!miss(v)) values.push(v) }
+        if (!mixed(mt.key, POOLS[i].field)) for (const q of pool) { const v = val(q, mt.key); if (!miss(v)) values.push(v) }
         pcts.push(percentile(cell.v, values, mt.lower))
         counts.push(values.length)
       }
@@ -323,7 +341,7 @@ export function buildDraftApi({ data, html }) {
     const have = {}
     for (const mt of metrics) have[mt.key] = rows.filter((r) => r.m[mt.key]).length
     const projected = year === page.currentClass
-    const info = { year, projected, count: rows.length, picks: [Math.min(...picks), Math.max(...picks)] }
+    const info = { year, projected, draftDay: page.draftDay[year] || null, count: rows.length, picks: [Math.min(...picks), Math.max(...picks)] }
     summary.push(info)
     classes[year] = { schema: SCHEMA, ...info, have, players: rows }
   }
@@ -380,10 +398,11 @@ export function buildDraftApi({ data, html }) {
       lowerIsBetter: !!m.lower,
       validFrom: m.valid_from ?? null,
       validTo: m.valid_to ?? null,
+      sourceChanges: page.sourceBreaks[m.key] ?? null,
     })),
     row: {
       id: 'The page\'s own id for the prospect.',
-      pos: 'Guard, Wing or Big.',
+      pos: 'Guard, Wing or Big. Null when no source lists his position; he then has no position pool.',
       pick: 'Pick number. For the current class the page labels it projected.',
       arch: 'Archetype label, exactly as the page shows it.',
       gp: 'Games played in the pre-draft season on file.',
@@ -394,10 +413,11 @@ export function buildDraftApi({ data, html }) {
       thin: 'True when his season is under thinBelow games; the page then warns of a reduced sample.',
       unconfirmed: 'Keys whose value the page tags "source unconfirmed".',
       torvik: 'Barttorvik\'s BPM, which the page prints under the labelled BPM when it has both.',
-      sosAsOf: 'The date the strength-of-schedule rank was taken.',
+      sosAsOf: 'The season the schedule-strength rank is for.',
     },
     class: {
-      projected: 'True for the current class: the page shows its picks as projected.',
+      projected: 'True for the newest class. The page itself says "projected" only until draftDay has passed.',
+      draftDay: 'The day the class was or will be drafted, where the page has it.',
       picks: 'Lowest and highest pick number in the class as the data holds it.',
       have: 'For each stat, how many prospects in the class have a value.',
     },

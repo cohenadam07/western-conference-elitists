@@ -101,6 +101,41 @@ Before merging any change to a path in `DR_CODE` (`pipeline/dataroom/push.sh`):
 Any run missed still stops by itself at its next upload (the stale-code guard), failed. A run started after the merge
 publishes.
 
+### Publishing the college football play ids as text (once, with the merge of B397)
+
+ESPN's play ids have 18 digits. A reader in JavaScript rounds a whole number over 2^53, so `cfb.plays` gave two to four
+plays of a game one id. The writers now keep `play_id` as text, and refuse a whole number that long in any table
+(`common.py`, `parquet.mjs`). The published seasons need no rebuild: their JSON holds every digit. They are written
+again with the id as text, and the Parquet copies follow in the same step, all thirteen seasons or none.
+
+Until this is done a college football refresh still publishes its page and its JSON, but its Parquet copy of the plays
+stays as it was and `dataroom-cfb` is red, naming the season that still holds numbers. So it goes between the merge and
+the fresh runs (steps 3 and 4 above), from a clean checkout of main on the Mac's SSD, `gh` signed in, in bash:
+
+```
+git fetch -q origin main && git worktree add --detach /Volumes/WCE/wce-worktrees/cfb-play-ids origin/main
+cd /Volumes/WCE/wce-worktrees/cfb-play-ids && ln -s ../clean-main/node_modules node_modules
+export TMPDIR=/Volumes/WCE/tmp SEASONS=2014-2026 W=/Volumes/WCE/tmp/cfb-play-ids; mkdir -p "$TMPDIR"
+bash <<'STEPS'
+set -e
+python3 pipeline/dataroom/fetch.py cfb plays "$W/in"
+export DATAROOM_HOSTED=$W/out
+python3 pipeline/dataroom/cfb.py retype "$SEASONS" "$W/in"
+. pipeline/dataroom/push.sh
+dr_begin "College Football Savant: Data Room play ids as text [deploy]"
+bash pipeline/dataroom/publish.sh cfb
+dr_finish public/dataroom
+STEPS
+```
+
+It should say 13 seasons fetched, 0 failed; 13 JSON and 13 Parquet files uploaded (or 12 JSON, if a refresh already
+wrote the season in progress as text); "12 seasons the schema change adds hold the same rows and values in the columns
+they had"; no `::warning::`; `pushed:`. If it prints a warning, main's index still names the old files and nothing a
+reader gets has changed. `tools/dataroom/widen.test.sh` (case 6) runs these lines on made-up seasons. Once it is live,
+in `savant_sql`: `SELECT season, count(*), count(DISTINCT (game_id, play_id)), any_value(typeof(play_id)) FROM cfb.plays
+GROUP BY season` gives two equal counts and VARCHAR in every season. `tools/dataroom/health.mjs` holds the two newest
+seasons to that every day.
+
 ## Refresh
 
 Each sport's existing refresh rebuilds its season in progress, `continue-on-error`, so a Data Room
@@ -265,6 +300,13 @@ and `nba.shots`; the stint gaps above; ids beside the names in `cbb.possessions`
 flag (`cbb.games.lineup_ok`): every possession that lists three or four players (181, Dec 18) is in a game whose
 lineups failed their check, which every lineup figure leaves out. No ids column on possessions: a second string on a
 million rows a season ran `parquet.mjs` out of a 2 GB heap.
+
+## RAPM in `nba.player_seasons` (Dec 21, 2026)
+
+Fourteen columns, from the page's own season files: `rapm3`, `orapm3`, `drapm3` (3-year, 2005-06 on), `rapm1`, `orapm1`,
+`drapm1` (one season, 2003-04 on), the half-width of each one's 90% range (`<column>_moe`), and the possessions behind the
+two totals (`rapm3_poss`, `rapm1_poss`). Null before those seasons. The definitions are in the table's dictionary. The new
+Parquet files are uploaded by the first run after the merge, never before it.
 
 ## International Savant in savant_sql (Dec 2, 2026)
 
