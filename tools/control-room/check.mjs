@@ -276,6 +276,35 @@ test('the map and timeline show all three Muse lights', async () => {
   assert.ok(boxes.at(-1).y + boxes.at(-1).h < 740, 'clear of the checks band')
 })
 
+// B86 (Dec 2026): International Savant's box was 22 high, squeezed under the Mac's chips, but it is drawn with a title
+// and two status lines like every engine. Its title ran up under the Payrolls chip and its lines down into NBA Savant.
+// Every box's text has to sit inside its own box, and no box, chip or check may cross another.
+test('every engine box holds its own title and status lines, and nothing on the map overlaps (B86)', async () => {
+  const D = await import('../../public/control/draw.js')
+  const now = Date.UTC(2026, 11, 19, 22, 0)
+  const jobs = D.ENGINES.flatMap((e) => D.GROUPS[e.id] ?? [e.id]).map((id) =>
+    ({ id, name: id, lane: 'github', status: 'ok', last: { t: now - 3600e3, state: 'ok' }, next: now + 3600e3, since: null }))
+  const feed = { now, jobs, events: [], upcoming: [], deploys: {}, counts: {} }
+  const svg = D.drawMap(feed, null, [], now, null)
+  const inside = []
+  for (const e of D.ENGINES) {
+    const g = svg.match(new RegExp(`<g data-id="${e.id}" class="node"[^>]*>([\\s\\S]*?)</g>`))
+    assert.ok(g, `${e.id} is drawn`)
+    const ys = [...g[1].matchAll(/<text [^>]*?y="([\d.]+)"[^>]*font-size="([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])])
+    assert.equal(ys.length, 3, `${e.id} has a title and two status lines`)
+    for (const [y, size] of ys) if (y - size * 0.8 < e.y || y + size * 0.25 > e.y + e.h) inside.push(`${e.id} text at ${y} outside ${e.y}..${e.y + e.h}`)
+  }
+  assert.deepEqual(inside, [])
+  const boxes = [...D.SOURCES, ...D.ENGINES, ...D.MAC_CHIPS, ...D.WATCHERS, ...D.SITE, ...D.REACH, ...D.SOCIAL]
+  const cross = []
+  for (let i = 0; i < boxes.length; i++) for (let k = i + 1; k < boxes.length; k++) {
+    const a = boxes[i], b = boxes[k]
+    if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) cross.push(`${a.id} x ${b.id}`)
+  }
+  assert.deepEqual(cross, [])
+  assert.ok(Math.max(...D.WATCHERS.map((w) => w.y + w.h)) < D.MAP_H - 30, 'checks clear the legend')
+})
+
 test('GM Savant\'s four jobs share one box: worst light, wires for the refresh, a card that lists all four', async () => {
   const D = await import('../../public/control/draw.js')
   const four = ['gm-savant', 'gm-mac-pull', 'gm-savant-freshness', 'gm-savant-refit']
@@ -443,8 +472,9 @@ test('the built Control Room scripts are their sources: no hand edit, no unbuilt
   const band = "CHECKS · THEY WATCH, THEY DON'T PUBLISH"
   assert.ok(js.includes(band))
   assert.notDeepEqual(drift(ts, js.replace(band, 'CHECKS'), ids).extra, [], 'template text edited in the build (review of Dec 10)')
-  assert.ok(js.includes('export const MAP_H = 1026;'))
-  assert.deepEqual(drift(ts, js.replace('export const MAP_H = 1026;', 'export const MAP_H = 1026; // was 976'), ids).extra, [], 'a comment is not a literal')
+  const mapH = js.match(/export const MAP_H = \d+;/)?.[0]   // the map's height, whatever it is now (1082 since B86)
+  assert.ok(mapH)
+  assert.deepEqual(drift(ts, js.replace(mapH, `${mapH} // was 976`), ids).extra, [], 'a comment is not a literal')
   // the tokenizer's edges (review of Dec 10): an unclosed comment ends, a division after ++ is not a regex, an
   // exponent is part of its number
   assert.deepEqual([...literals("const a = 'x' /* never closed").keys()], ["'x'"])
