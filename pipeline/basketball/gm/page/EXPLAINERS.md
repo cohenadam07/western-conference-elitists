@@ -356,7 +356,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** Who worked under whom before running a team of his own.
 
-**How it's calculated.** A link is drawn when a source gives a person's front-office job and its years, and someone else ran that team for part of them. The boss is whoever our own record has in charge then.
+**How it's calculated.** A link is drawn when a source puts one person under another in a team's front office.
 
 **The data.** Team releases, ESPN, Hoops Rumors, Wikipedia; each link names its source.
 
