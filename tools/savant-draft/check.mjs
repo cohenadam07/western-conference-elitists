@@ -603,6 +603,23 @@ test('schedule strength is one rank per school, and it is our own', () => {
   assert.ok(!/KenPom/i.test(html) && !/KenPom/i.test(data.note), 'the page still credits KenPom')
 })
 
+test('eFG, 3-point %, 3-point rate and 2-point % agree on every card', () => {
+  let checked = 0
+  for (const { p, fga, a3, m3 } of college) {
+    const [efg, two] = [v(p, 'efg'), v(p, 'twop')]
+    if (efg == null || two == null) continue
+    const rate = (v(p, 'tp3r') ?? (100 * a3) / fga) / 100
+    const three = v(p, 'tp3') ?? (a3 ? (100 * m3) / a3 : 0)
+    const implied = (efg - 1.5 * three * rate) / (1 - rate)
+    // A rate typed to one decimal, or a game one source lacks, is worth less than this.
+    assert.ok(Math.abs(two - implied) <= 1, `${p.name}: 2-point % ${two}, but his eFG ${efg} and 3P% ${three.toFixed(1)} can only come from ${implied.toFixed(1)}`)
+    checked++
+  }
+  assert.ok(checked > 380, `only ${checked} checked`)
+  const two = (id) => v(data.players.find((p) => p.id === id), 'twop')
+  assert.deepEqual(['dybantsa', 'peterson'].map(two), [56.8, 48.7]) // 259 of 456 and 93 of 191 in his games
+})
+
 // ---- the tools -----------------------------------------------------------------------
 
 const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)))
