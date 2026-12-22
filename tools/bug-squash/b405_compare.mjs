@@ -7,10 +7,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const html = readFileSync(new URL('../../public/basketball-savant.html', import.meta.url), 'utf8')
-const fn = (name) => { const i = html.indexOf(`function ${name}(`); return html.slice(i, html.indexOf('\n}', i) + 2).split('\n').slice(0, name === 'notYet' ? 1 : undefined).join('\n') }
+const fn = (name) => { const i = html.indexOf(`function ${name}(`); return html.slice(i, html.indexOf('\n}', i) + 2).split('\n').slice(0, ['notYet', 'bandOf', 'bandText'].includes(name) ? 1 : undefined).join('\n') }
 const row = new Function(`const win='season',curSeason='2025-26',CMP_COLORS=['a','b'];
   const val=(p)=>p.v, miss=(v)=>v==null, pctOf=()=>50, poolVals=()=>[1], smpl=()=>900, cellNote=()=>null, fmt=(u,v)=>'v'+v, shortName=(n)=>n;
-  ${fn('notYet')}\n${fn('cmpRow')}\nreturn cmpRow`)()
+  ${fn('notYet')}\n${fn('bandOf')}\n${fn('bandText')}\n${fn('cmpRow')}\nreturn cmpRow`)()
 const defl = { key: 'defl', label: 'Deflections / 75', since: '2016-17', layer: 'ingredient', unit: 'num1', thr: 210 }
 
 test('a season before the stat starts is a dash; the first season and later are numbers', () => {

@@ -425,8 +425,11 @@ test('tracking: second calculation, every window of every player against a plain
   assert.ok(compared > 20000, `only ${compared} windows compared`)
 })
 
-test('tracking: hand-checked windows, last 10 games through Dec 16 2026 (worked from the raw rows)', { skip: noTrk }, () => {
+// The Mac holds back days NBA.com is still correcting (tracking_games.py), so the table can end before Dec 16 for a while
+// (Dec 22 2026: it went from Dec 20 back to Dec 14, and these windows were other games). They are checked only when the table has all their games (B424).
+test('tracking: hand-checked windows, last 10 games through Dec 16 2026 (worked from the raw rows)', { skip: noTrk }, (t) => {
   const pack = rollFile('2026-27'), games = unpack(pack)
+  if (pack.tracking.through < '2026-12-16') return t.skip(`the tracking table ends ${pack.tracking.through}: later days are held back until NBA.com's totals agree`)
   const last10 = (name, k, per = 'g') => {
     const i = pack.name.indexOf(name)
     const gs = games[i].filter((g) => g.date <= '2026-12-16')
@@ -443,6 +446,13 @@ test('tracking: hand-checked windows, last 10 games through Dec 16 2026 (worked 
   // Nikola Jokić: 13.9 potential assists a game, 48 of 68 allowed at the rim
   assert.ok(Math.abs(last10('Nikola Jokić', 'potast').v - 13.9) < 1e-9)
   assert.ok(Math.abs(last10('Nikola Jokić', 'rimdfg').v - (100 * 48) / 68) < 1e-9)
+  // Stephen Curry: 4.23 mph, 4.15 seconds a touch
+  assert.ok(Math.abs(last10('Stephen Curry', 'mph').v - 4.234) < 0.001)
+  assert.ok(Math.abs(last10('Stephen Curry', 'sectouch').v - 4.145) < 0.001)
+})
+
+test('tracking: a game NBA.com did not track is skipped (hand-checked, Nov 16 2026)', { skip: noTrk }, () => {
+  const pack = rollFile('2026-27'), games = unpack(pack)
   // a game NBA.com did not track is skipped: Jokić's 10 tracked games through Nov 16 leave out Nov 7
   // (IND at DEN, no camera tracking for either team) and reach back to Oct 24: 56 drives, 5.6 a game
   {
@@ -451,7 +461,4 @@ test('tracking: hand-checked windows, last 10 games through Dec 16 2026 (worked 
     assert.equal(p.v, 5.6)
     assert.equal(games[i][p.s].date, '2026-10-24')
   }
-  // Stephen Curry: 4.23 mph, 4.15 seconds a touch
-  assert.ok(Math.abs(last10('Stephen Curry', 'mph').v - 4.234) < 0.001)
-  assert.ok(Math.abs(last10('Stephen Curry', 'sectouch').v - 4.145) < 0.001)
 })
