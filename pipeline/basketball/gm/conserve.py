@@ -2,11 +2,11 @@
 conserve.py — the conservation check: no point of value is ever credited twice, or lost.
 
 For every team-season (1980-81 to the last completed season), the value credited to all of the team's decisions for
-that season (grade.py's decision streams: what each brought in less what it sent out, each asset at its own
-production) plus the moves no one decided must equal what the team's players actually produced that season (each
+that season (grade.py's decision streams: what each brought in less what it sent out, each player at his own
+production until he left: grade.held) plus the moves no one decided must equal what the team's players actually produced that season (each
 player's Savant value times his share of the team's minutes). The moves no one decided are booked here, credited to
 no GM: the rosters of 1979 and expansion drafts, each team's own draft picks, a pick becoming draft rights on draft
-night, retirements, and the ledger's repairs (where the source shows a move the history before it lacks).
+night, a swap right as it is given and as it is used (the picks that then change places), retirements, and the ledger's repairs (where the source shows a move the history before it lacks).
 
     python3 conserve.py              # -> out/conservation.json and a report; exit 1 if any team-season is off
 """
@@ -35,7 +35,7 @@ def booked():
     kinds = collections.Counter()
     graded = {'trade', 'sale', 'sign', 'claim', 're-sign', 'waive', 'release', 'lapsed (inferred)'}
     for aid, ev in G.EV.items():
-        if not (aid.startswith('player:') or aid.startswith('pick:')):
+        if not aid.startswith(('player:', 'pick:', 'swap:')):
             continue
         for pos, (d, i, e) in enumerate(ev):
             k = e['kind']
@@ -43,7 +43,7 @@ def booked():
                 continue
             if k == 'drafted' and pos and ev[pos - 1][2]['to'] == e['to']:
                 continue                                          # drafted by the team that already had him
-            st = G.R(aid, pos)
+            st = G.held(aid, pos)
             if e['from'] not in G.NON_TEAM:                       # it leaves a team's books
                 for y, v in st:
                     out[e['from']][y] -= v
@@ -54,11 +54,12 @@ def booked():
                 kinds[k] += sum(v for y, v in st if y < G.NOW_SEASON)
         # on a team's books before the ledger first sees it: each team's own picks (no one acquired them), and a
         # player whose first recorded move is out of a team (acquired before 1979-80, moved before its first game)
-        if ev and ev[0][2]['from'] not in G.NON_TEAM and ev[0][2]['from'] != 'OPENING':
-            st = G.R(aid, 0)
+        # (one whose first move is his release: that hold ended before anything was counted)
+        if ev and ev[0][2]['from'] not in G.NON_TEAM and ev[0][2]['from'] != 'OPENING' and ev[0][2]['kind'] not in G.ENDS and not G.signed_and_traded(aid, 0):
+            st = G.held(aid, 0)
             for y, v in st:
                 out[ev[0][2]['from']][y] += v
-            kinds['own picks' if aid.startswith('pick:') else 'held before 1979-80'] += sum(v for y, v in st if y < G.NOW_SEASON)
+            kinds['own picks' if aid.startswith('pick:') else 'swap rights owed' if aid.startswith('swap:') else 'held before 1979-80'] += sum(v for y, v in st if y < G.NOW_SEASON)
     return out, kinds
 
 
@@ -82,7 +83,7 @@ def drafts_not_graded(D):
                 continue
             vid = G.vid_of(aid)
             car = collections.Counter({y: G.VAL[(vid, y)] for y in range(rw[0] + 1, G.NOW_SEASON + 1) if (vid, y) in G.VAL})
-            for y, v in G.stream_sum([(1, tuple(car.items())), (-1, G.slot_seasons(*rw))]):
+            for y, v in G.stream_sum([(1, G.career_held(aid, d, tuple(sorted(car.items())))), (-1, G.slot_held(*rw))]):
                 out[chose][y] += v
     return out
 
@@ -159,28 +160,27 @@ def per_asset(aid, drafts_of, netted):
     out = collections.defaultdict(collections.Counter)
     ev = G.EV.get(aid, [])
     add = lambda t, st, sign: [out[t].__setitem__(y, out[t][y] + sign * v) for y, v in st] if t not in G.NON_TEAM else None
-    if ev and ev[0][2]['from'] not in G.NON_TEAM and ev[0][2]['from'] != 'OPENING':
-        add(ev[0][2]['from'], G.R(aid, 0), 1)
+    if ev and ev[0][2]['from'] not in G.NON_TEAM and ev[0][2]['from'] != 'OPENING' and ev[0][2]['kind'] not in G.ENDS and not G.signed_and_traded(aid, 0):
+        add(ev[0][2]['from'], G.held(aid, 0), 1)
     for pos, (d, i, e) in enumerate(ev):
         k, before = e['kind'], (ev[pos - 1][2]['to'] if pos else (e['from'] if e['from'] not in G.NON_TEAM else None))
         if k in ('trade', 'sale'):
             if (aid, e.get('tx'), e['to']) not in netted:
-                add(e['to'], G.R(aid, pos), 1)
-            if (aid, e.get('tx'), e['from']) not in netted:
-                add(e['from'], G.R(aid, pos), -1)
+                add(e['to'], G.held(aid, pos), 1)
+            if (aid, e.get('tx'), e['from']) not in netted and not G.signed_and_traded(aid, pos):      # (a sign-and-trade: his hold had ended)
+                add(e['from'], G.held(aid, pos), -1)
         elif k in ('sign', 'claim', 're-sign'):
             if before != e['to']:
-                add(e['to'], G.R(aid, pos), 1)
-        elif k in ('waive', 'release', 'lapsed (inferred)'):
-            if before == e['from']:
-                add(e['from'], G.R(aid, pos), -1)
+                add(e['to'], G.held(aid, pos), 1)
+        elif k in G.ENDS:
+            pass                                                  # his hold ends here: nothing more was credited
         elif not (k == 'drafted' and pos and ev[pos - 1][2]['to'] == e['to']):
-            add(e['to'], G.R(aid, pos), 1)
-            add(e['from'], G.R(aid, pos), -1)
+            add(e['to'], G.held(aid, pos), 1)
+            add(e['from'], G.held(aid, pos), -1)
     if aid.startswith('player:'):
         vid = G.vid_of(aid)
         for team, Y, ov, dd in drafts_of.get(aid.split(':', 1)[1], []):
-            for y, v in G.stream_sum([(1, tuple((y_, G.VAL[(vid, y_)]) for y_ in range(Y + 1, G.NOW_SEASON + 1) if (vid, y_) in G.VAL)), (-1, G.slot_seasons(Y, ov, dd))]):
+            for y, v in G.stream_sum([(1, G.career_held(aid, dd, tuple((y_, G.VAL[(vid, y_)]) for y_ in range(Y + 1, G.NOW_SEASON + 1) if (vid, y_) in G.VAL))), (-1, G.slot_held(Y, ov, dd))]):
                 out[team][y] += v
     return out
 
@@ -215,7 +215,7 @@ def diagnose():
     team = collections.defaultdict(collections.Counter)
     cat, ex = collections.Counter(), collections.defaultdict(list)
     for aid, ev in G.EV.items():
-        if not (aid.startswith('player:') or aid.startswith('pick:')):
+        if not aid.startswith(('player:', 'pick:', 'swap:')):
             continue
         c = per_asset(aid, drafts_of, netted)
         for t, st in c.items():

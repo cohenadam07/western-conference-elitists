@@ -1,0 +1,95 @@
+{
+ "note": "What the nightly check against Fanspo has already been answered for (outside_check.py, B449). 'ours' is the figure explained: if it changes, the gap opens again. 'listed' answers for a season only one side lists. No outside figure is kept here.",
+ "same_person": {
+  "26864": 1643813
+ },
+ "gaps": [
+  {
+   "player": "Aaron Wiggins",
+   "nba_id": 1630598,
+   "ours": {
+    "2026-27": 9224300,
+    "2027-28": 8345797,
+    "2028-29": 8345797
+   },
+   "state": "reports differ",
+   "why": "Bobby Marks (ESPN) lists the same $9.2M, $8.3M and $8.3M as ours; Hoops Rumors has $8.2M for the last two. The gap is the size of a bonus that one side leaves out (x.com/UnderdogNBA/status/2068886225000251837)"
+  },
+  {
+   "player": "Devin Vassell",
+   "nba_id": 1630170,
+   "ours": {
+    "2027-28": 24652174,
+    "2028-29": 27000000
+   },
+   "state": "rule",
+   "why": "His second-round bonus counts the season after he earns it. It counts this season; whether it counts in later ones is not known until the Spurs play them"
+  },
+  {
+   "player": "Devin Booker",
+   "nba_id": 1626164,
+   "ours": {
+    "2028-29": 64065952,
+    "2029-30": 69191228
+   },
+   "state": "cap not set",
+   "why": "His maximum extension starts in 2028-29, and that cap is not set. Ours is 105% of his salary before it, the least the rule gives him, with 8% raises"
+  },
+  {
+   "player": "Saddiq Bey",
+   "nba_id": 1630180,
+   "ours": {
+    "2026-27": 6440678
+   },
+   "state": "reports differ",
+   "why": "Hoops Rumors has printed both figures, $116,000 apart"
+  },
+  {
+   "player": "Tony Bradley",
+   "nba_id": 1628396,
+   "dead_money": true,
+   "ours": {
+    "2026-27": 619394
+   },
+   "state": "rule",
+   "why": "44 days at the $2,449,421 a one-year minimum deal counts on the cap; the other figure is 44 days of what he is paid, and the league pays the difference"
+  }
+ ],
+ "listed": [
+  {
+   "player": "Gary Trent Jr.",
+   "nba_id": 1629018,
+   "team": "MIL",
+   "season": "2027-28",
+   "why": "The league struck this season from his contract on Dec 19, 2026: ours counts it as Milwaukee's dead money"
+  },
+  {
+   "player": "Gary Trent Jr.",
+   "nba_id": 1629018,
+   "team": "MIL",
+   "season": "2028-29",
+   "why": "The league struck this season from his contract on Dec 19, 2026: ours counts it as Milwaukee's dead money"
+  },
+  {
+   "player": "Gary Trent Jr.",
+   "nba_id": 1629018,
+   "team": "MIL",
+   "season": "2029-30",
+   "why": "The league struck this season from his contract on Dec 19, 2026: ours counts it as Milwaukee's dead money"
+  },
+  {
+   "player": "Johnny Furphy",
+   "nba_id": 1642277,
+   "team": "IND",
+   "season": "2028-29",
+   "why": "A qualifying offer, not a contract season"
+  },
+  {
+   "player": "Brayden Burries",
+   "nba_id": 1643415,
+   "team": "MIL",
+   "season": "2030-31",
+   "why": "A qualifying offer or cap hold, not a contract season"
+  }
+ ]
+}

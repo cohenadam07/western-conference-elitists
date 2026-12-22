@@ -33,10 +33,13 @@ import json
 import os
 import re
 
+import numpy as np
+
 from fetch import get
 from tenures import franchise, OUT, norm, shift
 from br_tx import url as tx_url, iso, FIRST, LAST
 from br_more import draft_url, totals
+import swaps
 
 POOL, RETIRED, DRAFT = 'POOL', 'RETIRED', 'DRAFT'
 PLAYER = r'<a href="/players/\w/(\w+)\.html">([^<]+)</a>'
@@ -317,6 +320,8 @@ class Ledger:
         if it.get('note') and it['note'] not in a['notes']:
             a['notes'].append(it['note'])
             a.setdefault('notes_dated', []).append([date, it['note']])
+        if it.get('terms'):
+            a['terms'] = it['terms']               # in words, from the source that states them (facts.PICK_IS)
         if orig and not a.get('original_owner'):
             a['original_owner'] = orig
         if a.get('original_owner') and not a.get('owner_known'):
@@ -350,7 +355,9 @@ def moves_of(p):
 
 
 def same_day_order(timeline):
-    """Within one date and phase, put an event after the one that hands its giver the asset."""
+    """Within one date and phase, put an event after the one that hands its giver the asset. A team that drafted a player that day
+    already has him: its one trade of him does not wait for the trade that brings him back (Houston, Chandler Parsons, June 23, 2011)."""
+    drafted = {(g[3]['date'], f'player:{pid}', team) for g in timeline if g[3]['kind'] == 'draft' for rnd, ov, team, pid, nm in g[3]['picks'] if pid}
     out, i = [], 0
     while i < len(timeline):
         j = i
@@ -362,6 +369,7 @@ def same_day_order(timeline):
             for k, g in enumerate(group):
                 for a, frm, to in moves_of(g[3]):
                     arrive[(a, to)].add(k)
+            gives = collections.Counter((a, frm) for g in group for a, frm, to in moves_of(g[3]))
             order, placed = [], set()
             visiting = set()
             def place(k):
@@ -371,6 +379,8 @@ def same_day_order(timeline):
                 for a, frm, to in moves_of(group[k][3]):
                     if frm in (POOL, None):
                         continue                      # a signing never waits for a waiver
+                    if (group[k][0], a, frm) in drafted and gives[(a, frm)] == 1:
+                        continue
                     deps = set(arrive.get((a, frm), ()))
                     if a.startswith('pick:') and ':p=' in a:   # a named pick also waits for an unnamed one of its year
                         deps |= arrive.get((a.split(':p=')[0] + ':*', frm), set())
@@ -396,6 +406,13 @@ NBA_FEED = 'https://stats.nba.com/js/data/playermovement/NBA_Player_Movement.jso
 
 def pname(n):
     return ' '.join(w for w in norm(n).split() if w not in ('jr', 'sr', 'ii', 'iii', 'iv'))
+
+
+def called_off(date, names):
+    """The entry of facts.CALLED_OFF for a trade that was announced and then undone, or None."""
+    import facts
+    who = {pname(n) for n in names}
+    return next((c for c in facts.CALLED_OFF if c['date'] == date and pname(c['player']) in who), None)
 
 
 def nba_supplement(P):
@@ -429,8 +446,13 @@ def nba_supplement(P):
             if to and frm:
                 legs[(frm, to)].append(m.group(2))
         names = [n for v in legs.values() for n in v]
-        # covered when any of its players is in a Basketball-Reference trade within a week (spellings differ: Pöltl / Poeltl)
+        # covered when any of its players is in a Basketball-Reference trade within a week (spellings differ: Pöltl / Poeltl), or when every one of
+        # them is within three weeks (a trade amended later: Kyrie Irving's, August 22 and 30, 2017)
         if not names or any(any(abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= 7 for x in br_names.get(pname(n), ())) for n in names):
+            continue
+        if all(any(abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= 21 for x in br_names.get(pname(n), ())) for n in names):
+            continue
+        if called_off(d, names):
             continue
         ok = all(any(pname(n) in pname(e['text']) and abs((dt.date.fromisoformat(e['date']) - dt.date.fromisoformat(d)).days) <= 3 for e in espn) for n in names)
         rec = {'kind': 'trade', 'date': d, 'approx': False, 'season_end': int(d[:4]) + (1 if d[5:7] >= '07' else 0), 'n': 0, 'notes': [], 'rescinded': None,
@@ -470,19 +492,21 @@ def press_trades(P):
     return out
 
 
-def swaps_in(p):
-    """Turn swap rights into swap items: a pick whose note says it is a right to swap, and Basketball-Reference's
+def swaps_in(p, overalls=None):
+    """Turn swap rights into swap items (first put right by swaps.json, given overalls: {draft: {player id: overall}}): a pick whose note says it is a right to swap ("2028 1st-rd pick is a swap"), and Basketball-Reference's
     habit of listing a swap as two picks changing hands ("BOS got 2017 #1 overall pick from BRK as result of pick swap")."""
     if p['kind'] != 'trade':
         return
+    if overalls is not None:
+        swaps.correct(p, overalls)
     for lg in p['legs']:
         for it in lg['items']:
-            if it['kind'] == 'pick' and re.search(r'right to swap|swap rights|option to swap', it.get('note') or '', re.I):
+            if it['kind'] == 'pick' and not it.get('whole') and re.search(r'right to swap|swap rights|option to swap|^\W*a swap\W*$', it.get('note') or '', re.I):
                 it.update(kind='swap', teams=[lg['from'], lg['to']])
     m = re.search(r'\((\w{3}) got (\d{4}) #\d+ overall pick from (\w{3}) as result of pick swap\)', p['text'])
     if m:
         got, y, frm = fr(m.group(1), p['date']), int(m.group(2)), fr(m.group(3), p['date'])
-        a = next((it for lg in p['legs'] if lg['from'] == frm and lg['to'] == got for it in lg['items'] if it['kind'] == 'pick' and it['year'] == y), None)
+        a = next((it for lg in p['legs'] if lg['from'] == frm and lg['to'] == got for it in lg['items'] if it['kind'] == 'pick' and it['year'] == y and not it.get('whole')), None)
         b = next((it for lg in p['legs'] if lg['from'] == got and lg['to'] == frm for it in lg['items'] if it['kind'] == 'pick' and it['year'] == y), None)
         if a and b:
             for lg in p['legs']:
@@ -495,6 +519,11 @@ def build():
     import facts
     L = Ledger()
     P = [parse(p) for p in paragraphs()]
+    # a trade that was called off never happened: no piece moved, and nobody is graded on it (it keeps its place in the list, so
+    # the numbers of the moves after it, which picks, swaps and saved links carry, do not change)
+    for p in P:
+        if p['kind'] == 'trade' and p['date'] and called_off(p['date'], [it['name'] for lg in p['legs'] for it in lg['items'] if it['kind'] == 'player']):
+            p.update(kind='called off', legs=[])
     # what each team later gives or uses, by pick (for an unnamed pick, pick_asset): picks it trades with the player
     # they became, and the picks it selects with
     L.future = collections.defaultdict(list)
@@ -511,12 +540,33 @@ def build():
     # on their own date by press_trades
     DEFER = {(d['on'], d['became']) for d in facts.DEFERRED}
     press = press_trades(P)
+    OV = {y: {pid: ov for rnd, ov, team, pid, name in d['picks'] if pid} for y, d in drafts().items()}
+    named = set()
     for p in P:
-        swaps_in(p)
+        swaps_in(p, OV)
         if p['kind'] == 'trade':
+            for g in facts.PICK_IS:
+                if p['date'] == g['date']:
+                    hit = [it for lg in p['legs'] if (fr(lg['from'], p['date']), fr(lg['to'], p['date'])) == (g['from'], g['to']) for it in lg['items']
+                           if it['kind'] == 'pick' and (it.get('year'), it.get('round')) == g['was'] and not it.get('became')]
+                    if len(hit) == 1:
+                        hit[0].update(year=g['is'][0], round=g['is'][1], note=g['note'], terms=g.get('terms'))
+                        named.add((g['date'], g['was']))
+            for g in facts.PICK_GROUPS:
+                if p['date'] == g['date'] and g['text'] in p['text']:
+                    for lg in p['legs']:
+                        own = g['legs'].get((fr(lg['from'], p['date']), fr(lg['to'], p['date'])))
+                        same = [it for it in lg['items'] if it['kind'] == 'pick' and it.get('year') == g['year'] and it.get('round') == g['round'] and not it.get('became')]
+                        if own and same:
+                            lg['items'] = [it for it in lg['items'] if it not in same] + [dict(same[0], note=f'{t} own ({g["text"]})') for t in own]
             for o in facts.OFFICIAL_LATER:
                 if p['date'] == o['br_date'] and all(n in p['text'] for n in o['players'][:2]):
                     p['agreed'], p['date'], p['official_source'] = p['date'], o['official'], o['source']
+    lost = [(g['date'], g['was']) for g in facts.PICK_IS if g['date'] <= (ASOF or '9999') and (g['date'], g['was']) not in named]
+    if lost:
+        raise SystemExit(f'facts.PICK_IS: no such pick in the trades of {lost}')
+    if swaps.missed(ASOF):
+        raise SystemExit(f'swaps.json: corrections that found no trade: {swaps.missed(ASOF)}')
     extra, L.unconfirmed = nba_supplement(P + press)
     P += press + extra
     D = drafts()
@@ -532,6 +582,8 @@ def build():
     ddate = {y: d['date'] for y, d in D.items()}
     timeline = []
     for i, p in enumerate(P):
+        if p['kind'] == 'called off':
+            continue
         date = p['date'] or f"{p['season_end'] - 1}-07-01"
         phase = 2
         if p['kind'] == 'trade':
@@ -600,8 +652,10 @@ def build():
                             L.holder[aid] = lg['from']; L.events.append({'asset': aid, 'date': '1979-07-01', 'from': 'OPENING', 'to': lg['from'], 'kind': 'opening', 'tx': None, 'source': 'opening balance'})
                     elif it['kind'] == 'swap':
                         aid = f"swap:{it.get('year') or '?'}:{it.get('round')}:{'/'.join(it['teams'])}:{tx}"
-                        L.asset(aid, kind='swap', year=it.get('year'), round=it.get('round'), teams=it['teams'], picks=it.get('picks'), note=it.get('resolved_note'))
+                        L.asset(aid, kind='swap', year=it.get('year'), round=it.get('round'), teams=it['teams'], picks=it.get('picks'), note=it.get('resolved_note'), **swaps.terms(date, it.get('year'), it.get('round') or 1, it['teams']))
                         L.holder.setdefault(aid, lg['from'])
+                    elif it['kind'] == 'swap back':                                  # a right given back to the team that owed it
+                        aid = next(a for a, x in L.assets.items() if x['kind'] == 'swap' and (x['year'], x['round'], x['teams']) == (it['year'], it['round'], it['teams']) and L.holder.get(a) == lg['from'])
                     elif it['kind'] == 'pick' and it.get('year_unknown'):
                         aid = f"pick:?:{it['round']}:{lg['from']}:{tx}"
                         L.asset(aid, kind='pick', year=None, round=it['round'], original_owner=lg['from'], notes=[it.get('note') or 'year not stated by the source'])
@@ -624,6 +678,9 @@ def build():
                         made.append(aid)
                     L.move(aid, lg['from'], lg['to'], date, tx, 'trade', p['source'])
                     sent[lg['from']].append(aid); got[lg['to']].append(aid)
+                    if it['kind'] == 'swap back':
+                        L.move(aid, lg['to'], RETIRED, date, tx, 'swap given back', p['source'])
+                        L.assets[aid].update(given_back=date, resolved='given back', basis=it['note'])
             if len(L.repeats) > rep0 and not any(e['asset'] not in made for e in L.events[ev0:] if e['tx'] == tx):
                 # every player and pick in this listing was a repeat of an earlier one (the Perkins trade is on the
                 # source's 2010-11 page and again on its 2011-12 page): its cash or considerations are the same ones,
@@ -650,16 +707,28 @@ def build():
             A_, B_ = it['teams']                      # A owes the swap; B (or whoever holds the right now) may take A's pick
             slots = {(v['from'] or v['team']): int(ov) for ov, v in W.get(y, {}).get('picks', {}).items() if v['round'] == r}
             pid_at = {ov: pid for rnd, ov, team, pid, name in D[y]['picks']}
-            a_ov, b_ov = slots.get(A_), slots.get(B_)
+            # the slots the right's own terms come to (swaps.json: a protection, the worse of two picks), else the two teams' own
+            own_at = {ov: t for t, ov in slots.items()}
+            off, rt = 30 * (r == 2), L.assets.get(sw, {})
+            def landed(expr):
+                try:
+                    s = int(swaps.slots_of(expr, {t: np.array([ov - off]) for t, ov in slots.items()})[0])
+                except KeyError:                          # one of its picks was not in the draft
+                    return None
+                return s + off if s < swaps.NONE else swaps.NONE
+            a_ov, b_ov = landed(rt.get('take') or A_), landed(rt.get('give') or B_)
             holder = L.holder.get(sw)
             note = (it.get('note') or '').lower()
+            if L.assets.get(sw, {}).get('given_back'):
+                L.assets[sw]['took'] = next(r['would'] for r in swaps.RIGHTS if r.get('back') and [r['year'], r['from'], r['to']] == [it['year'], *it['teams']])        # what it would have brought: the value given back (swaps.turned_out)
+                continue
             L.assets.setdefault(sw, {'id': sw, 'kind': 'swap'})['note'] = it.get('note')
             prot = re.search(r'top[- ]?\(?(\d+)\)?[- ]protected', note)
             became = re.search(r'became (\w{3})', note)
             complex_ = bool(re.search(r'favorable|least|swap \w+.s pick for', note))
             # the outcome a source states wins; otherwise compute it from the slots and any stated protection
             if 'did not convey' in note or 'renegotiated' in note:
-                outcome, basis = False, 'stated by Basketball-Reference'
+                outcome, basis = False, it.get('stated') or 'stated by Basketball-Reference'
             elif became:
                 outcome, basis = fr(became.group(1).upper(), date) == A_, 'stated by Basketball-Reference ("became ...")'
             elif a_ov is None or b_ov is None:
@@ -668,7 +737,9 @@ def build():
                 outcome = a_ov < b_ov and not (prot and a_ov <= int(prot.group(1)))
                 basis = 'computed from the slots' + (' and the stated protection' if prot else '; no source states the outcome or any protection (low confidence)')
                 sel_at = {ov: team for rnd, ov, team, pid, name in D[y]['picks']}
-                if outcome and sel_at.get(a_ov) == A_:
+                if a_ov == swaps.NONE or b_ov == swaps.NONE:
+                    outcome, basis = False, 'not there to be taken under its terms (swaps.json)'
+                elif outcome and sel_at.get(a_ov) == A_:
                     outcome, basis = False, f'not exercised: the draft page shows {A_} making the #{a_ov} selection itself'
             if complex_:
                 basis += '; defined against several teams\' picks (low confidence)'
@@ -676,13 +747,13 @@ def build():
                 L.assets[sw]['resolved'] = 'unresolved (' + basis + ')'
             elif outcome and a_ov is not None and b_ov is not None and a_ov < b_ov:
                 pa, pb = f'pick:{y}:{r}:p={pid_at.get(a_ov)}', f'pick:{y}:{r}:p={pid_at.get(b_ov)}'
-                for aid, own in ((pa, A_), (pb, B_)):
+                for aid, own in ((pa, own_at.get(a_ov, A_)), (pb, own_at.get(b_ov, B_))):
                     L.asset(aid, kind='pick', year=y, round=r, original_owner=own, notes=[])
                     L.holder.setdefault(aid, own)
                 ha, hb = L.holder[pa], L.holder[pb]
                 L.move(pa, ha, holder, date, tx, 'swap exercised', p['source'], check=False)
                 L.move(pb, hb, ha, date, tx, 'swap exercised', p['source'], check=False)
-                L.assets[sw].update(resolved=f'exercised: #{a_ov} for #{b_ov}', basis=basis)
+                L.assets[sw].update(resolved=f'exercised: #{a_ov} for #{b_ov}', basis=basis, took=[a_ov, b_ov])
                 L.move(sw, holder, RETIRED, date, tx, 'swap exercised', p['source'], check=False)
                 L.edges.append((sw, pa, tx, 'became'))
             elif outcome:
@@ -702,7 +773,7 @@ def build():
             L.move(pb, L.holder[pb], frm, date, tx, 'swap exercised', p['source'], check=False)
             sw = [a for a, x in L.assets.items() if x['kind'] == 'swap' and x.get('picks') == it['picks']]
             for a in sw:
-                L.assets[a]['resolved'] = 'exercised'
+                L.assets[a].update(resolved='exercised', took=[OV[it['year']][it['picks'][t]] for t in (frm, got)])
                 L.move(a, L.holder.get(a), RETIRED, date, tx, 'swap exercised', p['source'], check=False)
                 L.edges.append((a, pa, tx, 'became'))
         elif k == 'draft':
@@ -772,6 +843,25 @@ def build():
                 if L.holder.get(aid) not in (None, POOL, RETIRED):
                     L.move(aid, L.holder[aid], RETIRED, date, tx, 'retired', p['source'], check=False)
         # extend / resign / convert / gleague / staff / suspension / other: no asset moves
+    # a traded pick no draft used (its protection held, the league took it away, or the source lists a second trade of a
+    # pick another trade had already moved) is off its holder's books once its draft has passed
+    for aid, a in L.assets.items():
+        if a.get('kind') == 'pick' and a.get('year') in ddate and not a.get('resolved') and L.holder.get(aid) not in (None, DRAFT, RETIRED):
+            said = next((n for n in a.get('notes') or [] if re.search(r'did not convey|forfeited|rescinded', n)), None)
+            a['resolved'] = 'never conveyed' + ('' if said else ' (no source says why)')
+            L.move(aid, L.holder[aid], RETIRED, ddate[a['year']], None, 'never conveyed', 'the draft page: no selection was made with it', check=False)
+    # a future pick the league took away is off its holder's books from the day of the ruling (forfeits.json, by hand)
+    for f in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'forfeits.json')))['forfeits']:
+        if (ASOF and f['date'] > ASOF) or f['year'] in ddate:      # after its draft day the loop above has it
+            continue
+        aid = f"pick:{f['year']}:{f['round']}:{f['original_owner']}"
+        a = L.asset(aid, kind='pick', year=f['year'], round=f['round'], original_owner=f['original_owner'], notes=[])
+        held = L.holder.get(aid) or f['original_owner']
+        if held != f['holder']:
+            raise SystemExit(f"FAIL: forfeits.json: {aid} is held by {held}, not {f['holder']}")
+        a['resolved'] = 'forfeited'
+        a['notes'] = (a.get('notes') or []) + [f"forfeited {f['date']}: {f['why']}"]
+        L.move(aid, held, RETIRED, f['date'], None, 'forfeited', f['source'], check=False)
     # opening balance for players who played in 1979-80 and never moved before their first game (first, so the
     # departure rules below see these stints too)
     for pid, teams in first_team.items():

@@ -133,8 +133,9 @@ SCHEDULED = {1999: 50, 2012: 66, 2021: 72}     # lockout and pandemic schedules,
 SEASON_END = {1999: '1999-05-06', 2012: '2012-04-27', 2020: '2020-08-15', 2021: '2021-05-17'}   # regular seasons that ran past April
 
 
-def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, banned_first=None):
-    """Slot distribution of every team's own first-round pick in draft Y, as of a date. Draft years after 2029
+def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, banned_first=None, orders=None):
+    """Slot distribution of every team's own first-round pick in draft Y, as of a date (orders: a list to collect each
+    simulated draft's teams in pick order, so that two teams' slots can be read together: swaps.py). Draft years after 2029
     use the 2027-29 rules (the NBA has not set later ones): the result says so (rules_flag)."""
     rng = np.random.default_rng(seed)
     season = R.get(Y)
@@ -171,11 +172,13 @@ def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, banned_first=None
             mu, s = prior[f]
             if N0[f]:
                 mu = (m * mu + W0[f]) / (m + N0[f]); s = s * math.sqrt(m / (m + N0[f]))
-            p = float(np.clip(rng.normal(mu, s), 0.05, 0.95))
+            p = min(max(float(rng.normal(mu, s)), 0.05), 0.95)      # np.clip on one number, 500 x 30 times a call, was half the time
             final[f] = W0[f] + rng.binomial(left_[f], p) + rng.random() * 1e-3
         order = sorted(teams, key=lambda f: final[f])
         lot = order[:max(0, len(order) - 16)]
         picks = draw_order(lot, Y, rng, banned_first) + order[len(lot):]
+        if orders is not None:
+            orders.append(picks)
         for s_, f in enumerate(picks, 1):
             slots[f][s_] += 1
     return {f: v / n for f, v in slots.items()}

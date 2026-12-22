@@ -30,6 +30,8 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(HERE, '..'))
 import snapshots as SN  # noqa: E402
 import proj  # noqa: E402
+import classes  # noqa: E402
+import swaps  # noqa: E402
 from br_crosswalk import canonical_id  # noqa: E402
 from credit import credit_on  # noqa: E402
 from tenures import franchise  # noqa: E402
@@ -316,13 +318,15 @@ def pv_player_seasons(pid, as_of, team_hint=None, draft=None):
         base = draft[0]
     else:
         base = season_of(as_of) - 1
+    # drafted and not yet played: the snapshot is his slot's curve, in this class (classes.py)
+    cf = classes.class_factor(draft[0], draft[1]) if draft and snap.get('origin_season') is None and (draft[1] or 99) <= 30 else 1.0
     for k, v in enumerate(snap.get('expected') or [], 1):
         if v is None:
             continue
         y = base + k
-        f = 1.0
+        f = cf
         if ys and y == ys:
-            f = 1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0] if isinstance(pid, int) and ys >= 1997 else 0.5
+            f = cf * ((1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0]) if isinstance(pid, int) and ys >= 1997 else 0.5)
         out[y] = v * f
     return out, snap
 
@@ -337,7 +341,11 @@ for _e in E:
 def pv_pick_seasons(a, as_of):
     owner, prot = SN.pick_inputs(a, as_of, DRAFT_DATE.get(a.get('year')))
     s = SN.pick_value(a['year'], a.get('round') or 1, owner, as_of, prot)
-    return {a['year'] + k: v for k, v in enumerate(s.get('by_season') or [], 1)}, s
+    # in the last four weeks before the draft the order is set and the boards are out: the class counts (classes.py)
+    f, dd, ov = 1.0, DRAFT_DATE.get(a['year']), a.get('overall')
+    if dd and ov and ov <= 30 and 0 <= (dt.date.fromisoformat(dd) - dt.date.fromisoformat(as_of)).days <= 28:
+        f = classes.class_factor(a['year'], ov)
+    return {a['year'] + k: f * v for k, v in enumerate(s.get('by_season') or [], 1)}, s
 
 
 @lru_cache(maxsize=200000)
@@ -351,7 +359,15 @@ def pv(aid, as_of):
     if aid.startswith('pick:') and a.get('year'):
         seasons, s = pv_pick_seasons(a, as_of)
         return seasons, bool(s.get('early_era')), s.get('model')
+    if aid.startswith('swap:'):
+        return swaps.seasons(a, as_of)
     return {}, False, None
+
+
+def swap_seasons(aid, slot):
+    """A swap right whose draft order is known: the slot taken less the slot given, each through slot(year, overall, day)."""
+    a = A[aid]
+    return swaps.turned_out(a, slot, DRAFT_DATE.get(a['year'], TODAY))
 
 
 def pv_total(aid, as_of, y0):
@@ -365,6 +381,10 @@ sys.setrecursionlimit(50000)
 
 DRAFT_DAY = {}
 for _a, _x in A.items():
+    if _x.get('kind') == 'player' and not _x.get('drafted') and any(x[2]['kind'] == 'drafted' for x in EV.get(_a, [])):
+        # drafted, but the ledger's record of him has no slot (eleven players traded on draft night, Kelly Oubre Jr. among them): read it from the draft
+        from ledger import drafts as _drafts
+        _x['drafted'] = next(([y, ov, t] for y, d in sorted(_drafts().items(), reverse=True) for _, ov, t, br, _n in d['picks'] if br == _a[7:]), None)
     if _x.get('kind') == 'player' and _x.get('drafted'):
         _d = next((e['date'] for d_, i_, e in EV.get(_a, []) if e['kind'] == 'drafted'), None)
         if _d:
@@ -372,12 +392,14 @@ for _a, _x in A.items():
 
 
 @lru_cache(maxsize=20000)
-def slot_seasons(Y, ov, draft_day):
+def slot_seasons(Y, ov, draft_day, by_class=False):
     """The slot's expectation by season (the curve the draft grade uses, as of the draft): what a pick is worth once it
     conveys, and what draft rights are worth before the season. Who was chosen there is the drafting team's grade."""
     cm, _ = SN.cmodel(SN.origin(draft_day) or 1985)
     ov = min(max(1, ov), 60)
-    return tuple((Y + 1 + k, cm['by_season_after_draft'][k][ov - 1]) for k in range(len(cm['by_season_after_draft'])))
+    # by_class, for a grade at the time: what this draft's class offered there (classes.py). As it turned out, the usual slot
+    f = classes.class_factor(Y, ov) if by_class and ov <= 30 else 1.0
+    return tuple((Y + 1 + k, f * cm['by_season_after_draft'][k][ov - 1]) for k in range(len(cm['by_season_after_draft'])))
 
 
 _ALL_GAMES = sorted({d for s_ in json.load(open(os.path.join(OUT, 'games.json'))).values() for ds in s_.values() for d in ds})
@@ -587,7 +609,7 @@ def _rv(aid, team, since):
                     out[y] += v * wt.get(y, 0.0 if CTL else 1.0)
             return tuple(sorted(out.items()))
     elif not leave:
-        if aid.startswith('pick:') and A.get(aid, {}).get('year') and A[aid]['year'] >= CUR:
+        if aid.startswith(('pick:', 'swap:')) and A.get(aid, {}).get('year') and A[aid]['year'] >= CUR:
             seasons, _, _ = pv(aid, TODAY)
             wt = CTL.pick_weights(aid, TODAY) if CTL else {}
             for y, v in seasons.items():
@@ -595,6 +617,11 @@ def _rv(aid, team, since):
         return tuple(sorted(out.items()))
     # it left: what came back for it in the same transaction
     tx = leave.get('tx')
+    if aid.startswith('swap:') and leave['to'] == 'RETIRED':
+        return swap_seasons(aid, _slot)
+    if leave['kind'] == 'swap exercised':          # a pick given or taken by a right: the right carries the difference, so the pick
+        a = A.get(aid, {})                          # itself is worth its own slot
+        return _slot(a['year'], a['overall'], DRAFT_DATE[a['year']]) if a.get('overall') and a['year'] in DRAFT_DATE else ()
     if leave['kind'] == 'conveyed':
         a = A.get(aid, {})
         if a.get('year') and a.get('overall'):
@@ -700,12 +727,199 @@ def R(aid, pos):
             live = True
         else:
             r = ()
+    elif aid.startswith('swap:'):
+        done = ev[-1][2]['to'] == 'RETIRED'
+        live = not done or season_of(ev[-1][0]) >= CUR
+        r = swap_seasons(aid, slot_seasons) if done else tuple(sorted(pv(aid, TODAY)[0].items()))
     else:
         r = ()
     _R[key], _RLIVE[key] = r, live
     if live:
         mark_live()
     return r
+
+
+# ---------------------------------------------------------------- what a move brought in: until the player leaves (2.0.0)
+# Until 2.0.0 a trade was credited everything a player did for ten years, wherever he went: Toronto's trade for Kawhi
+# Leonard got his Clippers seasons, and "left in free agency" then took them back. A move now gets an asset until its
+# hold on him ends: he leaves as a free agent, is waived or released, or goes in a sign-and-trade. A trade of him on the
+# way passes the hold on, to be ended the same way, and a re-signing keeps it (it is graded too, beside, never added).
+# As it turned out that is what happened; at the time it is the chance of it, season by season (control_model.py). A
+# pick or draft rights: the slot's seasons by the chance the team still has the man taken there. Every holding is
+# credited R(where it starts) less R(where it ends), so the credits still add up to what each team's players produced.
+def _cm():
+    sys.modules.setdefault('grade', sys.modules[__name__])          # run as a script, this module is __main__
+    import control_model
+    return control_model
+
+
+def holder_before(aid, pos):
+    ev = EV[aid]
+    return ev[pos - 1][2]['to'] if pos else (ev[0][2]['from'] if ev[0][2]['from'] not in NON_TEAM else None)
+
+
+SIGNED_THEN_TRADED = {(r['id'], r['year'], r['to']) for r in json.load(open(os.path.join(HERE, 'sign_and_trades.json')))['deals']}
+
+
+@lru_cache(maxsize=None)
+def signed_and_traded(aid, pos):
+    """Whether this trade of a player was a sign-and-trade: a free agent his old team signed only to send him on, so it
+    could not simply have kept him. It takes evidence of the new deal, not a jump in pay between two seasons, which an
+    extension or a minimum scale also makes (B440: Kawhi Leonard to Toronto, 2018, read as one). From July 2005:
+    sign_and_trades.json, or his old team signing him that week. Before: ESPN's word (2000 on), that signing, or an
+    expired contract with his pay up by a quarter to at least 3% of the cap (51 of 76 right where the lists can check it,
+    and the misses there are extensions, which this skips where one is on file)."""
+    d, _, e = EV[aid][pos]
+    if e['kind'] not in ('trade', 'sale') or not aid.startswith('player:'):
+        return False
+    if (aid, int(d[:4]), e['to']) in SIGNED_THEN_TRADED:       # published ones first: two of February 2008 were made in season
+        return True
+    if d[5:7] < '07' or SN.in_season(d) or rights_window(aid, d):
+        return False
+    fa, near = f'{d[:4]}-07-01', lambda x: abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= 3
+    signed = [x[0] for x in EV[aid] if fa <= x[0] and x[2]['kind'] in ('sign', 're-sign') and x[2]['to'] == e['from']]
+    if any(near(x) for x in signed):
+        return True
+    if d >= '2005-07-01' or any(x < d for x in signed):        # signed his new deal weeks before: an ordinary trade
+        return False
+    if is_sign_and_trade(d, [aid]):
+        return True
+    import salary_slots as SAL
+    y, br = int(d[:4]) + 1, aid[7:]
+    was, now = (SAL.pay_share(br, y - 1), SAL.pay_share(br, y)) if SAL.AVAILABLE else (None, None)
+    return bool(was and now and now >= 0.03 and now >= 1.25 * was and _cm().contract(aid, e['from'], f'{d[:4]}-06-30')[0] == 1)
+
+
+@lru_cache(maxsize=None)
+def hold_ends(aid, pos):
+    """The event that ends the hold beginning at EV[aid][pos], or None while it lasts."""
+    ev = EV[aid]
+    for k in range(pos + 1, len(ev)):
+        e = ev[k][2]
+        if e['kind'] in ENDS and holder_before(aid, k) == e['from'] or signed_and_traded(aid, k):
+            return k
+    return None
+
+
+ENDS = ('waive', 'release', 'lapsed (inferred)')
+
+
+@lru_cache(maxsize=None)
+def slot_held(Y, ov, day):
+    """slot_seasons by the chance, as known on draft day, that the team still has the man taken there."""
+    M = _cm().version(day)
+    return tuple((y, v * _cm().slot_weight(Y, ov, y, v, day, M)) for y, v in slot_seasons(Y, ov, day))
+
+
+_H, _HLIVE = {}, {}
+
+
+def held(aid, pos):
+    """What the hold beginning at EV[aid][pos] brought, by season: R there less R where it ended; while it lasts, the
+    seasons to come by the chance it still does. At an event that ends one, the next: what his next team got."""
+    if pos is None:
+        return ()
+    key = (aid, pos)
+    if key not in _H:
+        _H[key], _HLIVE[key] = tracked(lambda: _held(aid, pos))
+    if _HLIVE[key]:
+        mark_live()
+    return _H[key]
+
+
+def in_rights(aid, pos):
+    """Draft rights still held along the chain from the draft at this event: valued at the slot (R)."""
+    ev = EV[aid]
+    rw = rights_window(aid, ev[pos][0]) if aid.startswith('player:') else None
+    if rw and ev[pos][2]['to'] not in NON_TEAM and not any(x[2]['to'] in NON_TEAM or x[2]['from'] in NON_TEAM for x in ev[:pos + 1]
+                                                          if x[0] >= rw[2] and x[2]['kind'] != 'drafted'):
+        return rw
+    return None
+
+
+def _held(aid, pos):
+    rw = in_rights(aid, pos)
+    if rw:
+        R(aid, pos)                                        # (marks the value live while his first season has not begun)
+        return slot_held(*rw)
+    if aid.startswith('swap:') and EV[aid][-1][2]['to'] == 'RETIRED':
+        R(aid, pos)                                        # (marks the value live, as above)
+        return swap_seasons(aid, slot_held)
+    if aid.startswith(('pick:', 'swap:')):
+        r, a = R(aid, pos), A[aid]
+        conv = next((e for _, _, e in EV[aid] if e['kind'] == 'conveyed'), None)
+        if r and conv and a.get('overall'):
+            return slot_held(a['year'], a['overall'], conv['date'])
+        wt = _cm().pick_weights(aid, TODAY, pv, _cm().version(TODAY)) if r else {}
+        return tuple((y, v * wt.get(y, 0.0)) for y, v in r)
+    end = hold_ends(aid, pos)
+    r = R(aid, pos)
+    if end is not None:
+        return stream_sum([(1, r), (-1, R(aid, end))])
+    if not any(y >= NOW_SEASON for y, _ in r):
+        return r
+    holder = EV[aid][-1][2]['to']
+    wt = _cm().on_the_day(aid, holder, TODAY) if holder not in NON_TEAM else _cm().on_the_day(aid, EV[aid][-1][2]['from'], TODAY, True)
+    return tuple((y, v if y < NOW_SEASON else v * wt.get(y, 0.0)) for y, v in r)
+
+
+def career_held(aid, day, career):
+    """A drafted player's career (by season) until the hold that began with his draft ended."""
+    ev = EV.get(aid, [])
+    pos = next((k for k, x in enumerate(ev) if x[2]['kind'] == 'drafted' and x[0] == day), None)
+    end = hold_ends(aid, pos) if pos is not None else None
+    if end is not None:
+        return stream_sum([(1, career), (-1, R(aid, end))])
+    if not any(y >= NOW_SEASON for y, _ in career) or not ev or ev[-1][2]['to'] in NON_TEAM:
+        return career
+    wt = _cm().on_the_day(aid, ev[-1][2]['to'], TODAY)
+    return tuple((y, v if y < NOW_SEASON else v * wt.get(y, 0.0)) for y, v in career)
+
+
+def expected(aid, team, day, new_deal=False):
+    """What `team`'s hold on an asset was expected to bring, by season, as known on the day -> ({season: value}, whether
+    a model saw later seasons, the model). new_deal: a free agent, whose next contract's length is not known."""
+    s, early, m = pv(aid, day)
+    if not s:
+        return {}, early, m
+    if aid.startswith(('pick:', 'swap:')):
+        wt = _cm().pick_weights(aid, day, pv, _cm().version(day))
+    else:
+        wt = _cm().on_the_day(aid, team, day, new_deal)
+    return {y: v * wt.get(y, 0.0) for y, v in s.items()}, early, m
+
+
+def expected_total(aid, team, day, y0, new_deal=False):
+    s, early, m = expected(aid, team, day, new_deal)
+    return sum(v * w(y, y0) for y, v in s.items() if y0 <= y < y0 + HORIZON), early, m
+
+
+def trade_parts(tx, team, day):
+    """[(sign, {season: value}, early, model)] at the time, for every asset a team took in (+) or sent out (-)."""
+    moves = [e for e in BYTX.get(tx, []) if e['kind'] in ('trade', 'sale')]
+    ins, outs = {e['asset'] for e in moves if e['to'] == team}, {e['asset'] for e in moves if e['from'] == team}
+    out, asright = [], set()
+    for sw, two in swaps.paired(TR.get(tx, {}).get('date'), moves, lambda a: A[a].get('overall')):     # two picks the page lists that were a right to swap
+        asright |= set(two)
+        if team in sw['teams']:
+            s, early, m = swaps.seasons(sw, day)
+            wt = swaps.weights(sw, day, season_of(day), HORIZON, _cm()._rookie_step, _cm().version(day))
+            out.append((1 if team == sw['teams'][1] else -1, {y: v * wt.get(y, 0.0) for y, v in s.items()}, early, m))
+    for e in moves:
+        a = e['asset']
+        if a in ins and a in outs or team not in (e['to'], e['from']) or a in asright:
+            continue
+        snt = signed_and_traded(a, pos_of(a, tx, e['kind'], e['from'], e['to'], e['date'])) if a.startswith('player:') else False
+        out.append((1 if e['to'] == team else -1,) + expected(a, e['from'], day, snt))
+    return out
+
+
+def at_seasons(d):
+    """An asset move's at-the-time points by season, undiscounted, as known on the agreement day (titles_dec)."""
+    if d['type'] in ('trade', 'sign-and-trade'):
+        return stream_sum([(sg, tuple(s.items())) for sg, s, _, _ in trade_parts(d['tx'], d['team'], d['agreed'])])
+    gone = d['type'] in ('waiver', 'release', 'left in free agency')
+    return stream_sum([(-1 if gone else 1, tuple(expected(d['asset'], d['team'], d['agreed'], gone)[0].items()))])
 
 
 def own_from(aid, d, team, games_after=None):
@@ -879,20 +1093,25 @@ def trades():
             sid = stable_id({'type': 'sign-and-trade' if snt else 'trade', 'team': team, 'agreed': agreed, 'in': ins, 'out': [a for a, _ in outs]})
             if sid in FROZ:
                 at_time_of(sid, None)
-                at_in = at_out = []
+                parts = []
                 early, at = False, None
             else:
                 CARRIED['at the time computed'] += 1
-                at_in = [pv_total(a, agreed, y0) for a in ins]
-                at_out = [pv_total(a, agreed, y0) for a, _ in outs]
-                early = any(x[1] for x in at_in + at_out)
-                at = None if early else sum(x[0] for x in at_in) - sum(x[0] for x in at_out)
-            def conserved(ins=ins, outs=outs, team=team, tx=tx):
-                parts = [(1, R(e['asset'], pos_of(e['asset'], tx, e['kind'], e['from'], e['to'], e['date']))) for e in moves if e['to'] == team and e['asset'] in ins]
-                parts += [(-1, R(e['asset'], pos_of(e['asset'], tx, e['kind'], e['from'], e['to'], e['date']))) for e in moves if e['from'] == team and e['asset'] in {a for a, _ in outs}]
+                parts = trade_parts(tx, team, agreed)
+                early = any(x[2] for x in parts)
+                at = None if early else sum(sg * sum(v * w(y, y0) for y, v in s.items() if y0 <= y < y0 + HORIZON) for sg, s, _, _ in parts)
+            def brought(added, ins=ins, outs=outs, team=team, tx=tx):
+                """What came in less what went out. added: the conserved stream, where a man sent out in a sign-and-trade
+                counts nothing (his old hold had ended); the grade counts what his new team got, both sides alike."""
+                out_ = {a for a, _ in outs}
+                at_ = lambda e: pos_of(e['asset'], tx, e['kind'], e['from'], e['to'], e['date'])
+                parts = [(1, held(e['asset'], at_(e))) for e in moves if e['to'] == team and e['asset'] in ins]
+                parts += [(-1, held(e['asset'], at_(e))) for e in moves if e['from'] == team and e['asset'] in out_
+                          and not (added and at_(e) is not None and signed_and_traded(e['asset'], at_(e)))]
                 return stream_sum(parts)
-            st = turned_out(sid, conserved)
-            STREAMS.setdefault(sid, st)       # a decision listed twice: the first, as the duplicates rule keeps
+            st = turned_out(sid, lambda: brought(False))
+            STREAMS.setdefault(sid, turned_out(sid + '+', lambda: brought(True)))       # a decision listed twice: the first, as the duplicates rule keeps
+            KEPT.setdefault(sid, st)
             to = horizon(st, y0)
             lc = low_conf(tx, ins + [a for a, _ in outs], t['date'])
             if t['date'] < '2017-01-01' and any(a.startswith('pick:') and not (A.get(a, {}).get('notes')) and A.get(a, {}).get('year')
@@ -905,7 +1124,7 @@ def trades():
             out.append({'type': 'sign-and-trade' if snt else 'trade', 'team': team, 'date': t['date'], 'agreed': agreed, 'tx': tx, 'in': ins, 'out': [a for a, _ in outs],
                         'at_time': None if at is None else round(at, 1), 'turned_out': round(to, 1),
                         'at_time_note': 'not enough earlier data: the snapshot used a model that saw later seasons' if early else None,
-                        'models': sorted({x[2] for x in at_in + at_out if x[2]}), 'low_confidence': lc, 'credit': credit(team, agreed), 'text': t['text'][:300]})
+                        'models': sorted({x[3] for x in parts if x[3]}), 'low_confidence': lc, 'credit': credit(team, agreed), 'text': t['text'][:300]})
     return out
 
 
@@ -930,7 +1149,7 @@ def rights_holder(aid, draft_day, drafter):
     return holder, already
 
 
-SLOT_LABEL = 'graded against the slot: no consensus board exists for this draft'
+SLOT_LABEL = 'graded against the slot; no consensus board exists for this draft, so no grade at the time'
 
 
 def drafts():
@@ -943,6 +1162,7 @@ def drafts():
         if y < 1980:
             continue
         board = CG.grade(y, DD)            # {overall: consensus grade} where two or more boards exist
+        field = CG.field(y, d['picks'])    # {overall: the next players he could have taken}
         for rnd, ov, team, br, name in d['picks']:
             if not br or ov > 60:
                 continue
@@ -950,7 +1170,8 @@ def drafts():
             vid = VID.get(br) or pid
             cm, early = SN.cmodel(SN.origin(d['date']) or 1985)
             # the slot's expectation as of the draft (point in time), ten seasons, discounted
-            slot_exp = sum(cm['by_season_after_draft'][k][ov - 1] * w(y + 1 + k, y + 1) for k in range(len(cm['by_season_after_draft'])))
+            slot_exp = sum(v * w(z, y + 1) for z, v in slot_seasons(y, ov, d['date']))
+            factor = classes.class_factor(y, ov) if ov <= 30 else 1.0
             got = career_total(vid, y + 1, proj_id=pid, draft=rookie_draft(y, ov))     # B65: a rookie with no NBA season yet is his slot
             note = None
             aid = f'player:{br}'
@@ -967,8 +1188,12 @@ def drafts():
                         car[y_] += v_
             # (a player already on the drafting team's books when it drafted him: nothing new arrives, so the draft adds
             # nothing to the conserved total; his value is the move's that first brought him)
-            STREAMS[stable_id({'type': 'draft', 'team': team, 'agreed': d['date'], 'slot': ov})] = () if already else \
-                stream_sum([(1, tuple(car.items())), (-1, slot_seasons(y, ov, d['date']))])
+            # (what the draft added to the roster: his seasons until he left. The grade keeps his whole career, wherever he
+            # played it: it measures who was picked, not how long he was kept)
+            did = stable_id({'type': 'draft', 'team': team, 'agreed': d['date'], 'slot': ov})
+            car = tuple(sorted(car.items()))
+            STREAMS[did] = () if already else stream_sum([(1, career_held(f'player:{br}', d['date'], car)), (-1, slot_held(y, ov, d['date']))])
+            KEPT[did] = () if already else stream_sum([(1, car), (-1, slot_seasons(y, ov, d['date']))])
             row = {'type': 'draft', 'team': team, 'date': d['date'], 'agreed': d['date'], 'player': name, 'player_id': pid, 'player_br': br, 'slot': ov, 'round': rnd,
                    'slot_expected': round(slot_exp, 1), 'outcome': round(got, 1), 'turned_out_slot': round(got - slot_exp, 1),
                    'turned_out': round(got - slot_exp, 1), 'at_time': None, 'grade_basis': 'slot', 'grade_label': SLOT_LABEL,
@@ -976,19 +1201,22 @@ def drafts():
                    'at_time_note': note or 'no consensus board for this draft, so no grade at the time',
                    'models': [cm['version']], 'low_confidence': [], 'credit': credit(team, d['date'])}
             cg = board.get(ov)
+            f = field.get(ov)
+            if f:
+                row.update({'field_basis': f['basis'], 'field': [{'br': x, 'player': nm_, 'outcome': round(v_, 1)} for x, nm_, v_ in f['players']],
+                            'field_average': round(f['average'], 1), 'turned_out_field': round(got - f['average'], 1)})
             # B36 (Dec 2026): a class is graded as it turned out only once its first season is over. The 2026 class had
             # no NBA ids yet (nba_id finds none of the 60), so every pick fell back to one undrafted projection (45.3):
             # 36 of 60 graded exactly 0 and the rest by the board alone (Peterson -371; Wilson and Flemings identical)
             too_early = not (y + 1 < NOW_SEASON or TODAY >= f'{y + 1}-07-01')
             if cg:
-                # graded against the consensus board: the chosen player against the best still available. The conserved
-                # stream above is unchanged (the slot split): this grade is a comparison, not value that moved.
+                # at the time, graded against the consensus board: the chosen player's rank against the best still
+                # available. As it turned out, against the slot, like every draft (the conserved stream above)
                 bpa = cg['best_available']
-                row.update({'grade_basis': 'consensus', 'grade_label': f"graded against the consensus board ({len(consensus.BOARDS[str(y)]['sources'])} boards)",
+                row.update({'grade_basis': 'consensus', 'grade_label': f"graded against the slot; at the time, against the consensus board ({len(consensus.BOARDS[str(y)]['sources'])} boards)",
                             'consensus_rank': cg['consensus_rank'], 'best_available_br': bpa, 'best_available': CG.name(bpa, y, DD),
                             'best_available_rank': cg['best_available_rank'], 'boards_split': cg['boards_split'], 'easy_pick': cg['easy'],
-                            'turned_out': round(cg['turned_out'], 1), 'at_time': round(cg['at_time'], 1), 'at_time_note': cg['board_note'],
-                            'chosen_outcome': round(cg['chosen_outcome'], 1), 'best_available_outcome': round(cg['bpa_outcome'], 1),
+                            'at_time': round(cg['at_time'], 1), 'at_time_note': cg['board_note'],
                             'ev_curve': cg['ev_curve']})
                 n_board = row['board_size'] = cg.get('board_size')
                 for k in ('consensus_rank', 'best_available_rank'):
@@ -996,8 +1224,16 @@ def drafts():
                         row[k + '_math'], row[k] = row[k], None          # shown as unranked; the math keeps the rank past the board
                 if row.get('consensus_rank_math'):
                     row['low_confidence'].append(f"unranked (board lists {n_board}): graded as rank {row['consensus_rank_math']}")
+            pick_value = classes.choice(y, ov) if ov <= 30 else None
+            if pick_value is not None:
+                # from 2014 the first round is graded on the day by who he was (classes.py): the value of the man chosen, from
+                # what was known that night, less the value of the slot in that class. The boards' ranks stay beside it
+                x = classes._F['drafts'][str(y)]
+                row.update({'at_time': round(pick_value * slot_exp, 1), 'grade_label': 'as it turned out, against what the slot usually produces; at the time, by what was known of him that night against the slot in this class',
+                            'at_time_note': f"valued from the boards, college or overseas stats, age, wingspan, vertical, steals and blocks: {x['own_value'][str(ov)]:.0f} points over five seasons, against {x['class_value'][ov - 1]:.0f} for the No. {ov} pick in this class ({x['ordinary'][ov - 1]:.0f} in an ordinary one)"})
+            row['class_factor'], row['slot_ordinary'] = factor, round(slot_exp, 1)
             if too_early:
-                row.update({'turned_out': None, 'turned_out_slot': None, 'outcome': None, 'chosen_outcome': None, 'best_available_outcome': None,
+                row.update({'turned_out': None, 'turned_out_slot': None, 'outcome': None, 'turned_out_field': None, 'field_average': None, 'field': None,
                             'turned_out_note': f'too early: graded as it turned out after his first season ({y}-{str(y + 1)[2:]})'})
             out.append(row)
     return out
@@ -1024,7 +1260,7 @@ def roster_moves():
             y0 = season_of(d)
             typ = {'sign': 'signing', 'claim': 'waiver claim', 're-sign': 're-signing', 'waive': 'waiver', 'release': 'release', 'lapsed (inferred)': 'left in free agency'}[k]
             sid = stable_id({'type': typ, 'team': team, 'agreed': d, 'asset': aid})
-            at, early, model = at_time_of(sid, lambda: pv_total(aid, d, y0))
+            at, early, model = at_time_of(sid, lambda: expected_total(aid, team, d, y0, sign < 0))
             additive, retained = True, None
             if sign > 0 and before == team:
                 # he was already this team's (its draft rights, a player it re-signs, a sign-and-trade's other half):
@@ -1032,13 +1268,17 @@ def roster_moves():
                 # A re-signing's value kept (what letting him walk would have cost) is shown, not added.
                 st = ()
                 if k == 're-sign':
-                    kept = turned_out(sid, lambda: R(aid, pos))
+                    kept = turned_out(sid, lambda: held(aid, pos))
                     additive, retained = False, horizon(kept, y0)
                     KEPT[sid] = kept
             elif sign > 0:
-                st = turned_out(sid, lambda: R(aid, pos))
+                st = turned_out(sid, lambda: held(aid, pos))
             else:
-                st = turned_out(sid, lambda: stream_sum([(-1, R(aid, pos))])) if before == team else ()
+                # his hold ended here, so nothing more was credited to take back; the grade shows what his next team got
+                st = ()
+                kept = turned_out(sid, lambda: stream_sum([(-1, held(aid, pos))])) if before == team else ()
+                KEPT.setdefault(sid, kept)
+                additive, retained = False, horizon(kept, y0)
             if additive:
                 # a decision listed twice: the first copy's stream, the one the duplicates rule keeps and an incremental
                 # night carries over (the last copy's, before Nov 25, 2026, so a full rebuild could disagree with it)
@@ -1069,10 +1309,10 @@ def roster_moves():
         y0 = season_of(r['date'])
         typ = 'extension' if r['kind'] == 'extend' else 're-signing'
         sid = stable_id({'type': typ, 'team': r['to'], 'agreed': r['date'], 'asset': aid})
-        at, early, model = at_time_of(sid, lambda: pv_total(aid, r['date'], y0))
+        at, early, model = at_time_of(sid, lambda: expected_total(aid, r['to'], r['date'], y0))
         ev = EV.get(aid, [])
         p_ = max((k for k, (d_, i_, e_) in enumerate(ev) if d_ <= r['date']), default=None)
-        kept = turned_out(sid, lambda: R(aid, p_)) if p_ is not None else ()
+        kept = turned_out(sid, lambda: held(aid, p_)) if p_ is not None else ()
         KEPT[sid] = kept
         to = horizon(kept, y0) if p_ is not None else 0.0   # value kept: shown, not added
         out.append({'type': typ, 'team': r['to'], 'date': r['date'], 'agreed': r['date'], 'asset': aid, 'additive': False,
@@ -1297,7 +1537,7 @@ def leakage(sample=300, seed=11):
         SN.BY = {k: v for k, v in cut.items() if v}
         pv.cache_clear()
         y0 = season_of(d['agreed'])
-        val = sum(pv_total(a, d['agreed'], y0)[0] for a in d['in']) - sum(pv_total(a, d['agreed'], y0)[0] for a in d['out'])
+        val = sum(sg * sum(v * w(y, y0) for y, v in s.items() if y0 <= y < y0 + HORIZON) for sg, s, _, _ in trade_parts(d['tx'], d['team'], d['agreed']))
         if abs(round(val, 1) - d['at_time']) > 1e-9:
             bad += 1
             print('   mismatch', d['tx'], d['team'], d['at_time'], round(val, 1))
@@ -1384,6 +1624,13 @@ def freeze(D):
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'leakage':
         sys.exit(1 if leakage() else 0)
+    # which past trades were sign-and-trades decides where a hold ended, and it is read from the contract file and ESPN's
+    # text, which the basis does not cover: if that list changed, nothing is carried over
+    SNTS = sorted([a, d] for a, ev in EV.items() if a.startswith('player:') for k, (d, _, e) in enumerate(ev)
+                  if e['kind'] == 'trade' and d < CUTOFF and signed_and_traded(a, k)) if INCR else None
+    if PREV and SNTS != _st.get('sign_and_trades'):
+        print('incremental: the list of past sign-and-trades changed, nothing carried over')
+        PREV.clear()
     D = trades()
     print('trades', len(D), flush=True)
     D += drafts()
@@ -1430,7 +1677,7 @@ if __name__ == '__main__':
     json.dump({k: [[y, round(v, 3)] for y, v in sorted(st)] for k, st in KEPT.items() if k in ids}, open(os.path.join(OUT, 'decision_kept_streams.json.tmp'), 'w'))
     os.replace(os.path.join(OUT, 'decision_kept_streams.json.tmp'), os.path.join(OUT, 'decision_kept_streams.json'))
     if INCR:
-        json.dump({'basis': BASIS, 'cur': CUR, 'settled': SETTLED}, open(STATE + '.tmp', 'w'))
+        json.dump({'basis': BASIS, 'cur': CUR, 'sign_and_trades': SNTS, 'settled': SETTLED}, open(STATE + '.tmp', 'w'))
         os.replace(STATE + '.tmp', STATE)
         print('incremental:', dict(CARRIED), '| basis', 'unchanged' if PREV else 'new (nothing carried over)')
     c = collections.Counter(d['type'] for d in D)
