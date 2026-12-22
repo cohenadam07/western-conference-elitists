@@ -10,10 +10,15 @@ weighted by the row's possessions. H is +1 when the home side has the ball, -1 w
 does, 0 at a neutral site, so the home-court edge on a net rating is 2 x home. D is positive when
 the five allow fewer points. RAPM = O + D.
 
-Ridge: the player coefficients are pulled toward zero (league average) with weight lam_o on
-offense and lam_d on defense, in possessions; the intercept and home are not pulled. Solved
-exactly (Cholesky of the normal equations), so every coefficient satisfies its own equation to
-machine precision, which is what the breakdown (Module 3) rests on.
+Ridge: the player coefficients are pulled toward zero with weight lam_o on offense and lam_d on
+defense, in possessions; the intercept and home are not pulled. Solved exactly (Cholesky of the
+normal equations), so every coefficient satisfies its own equation to machine precision, which is
+what the breakdown (Module 3) rests on.
+
+Zero: the ridge's own zero is the average player, every man counted once however little he plays. The
+men who play most are better than that, so the average possession sits 0.4 to 0.7 above it. What ships is
+moved to 0 = the league's average possession (centre()): one constant for every offense and one for every
+defense in a fit, so no rank, gap or percentile moves, and the pull is still toward the average player.
 
 Luck adjustment ("c", the default; decided Nov 22 2026): every three and free throw is valued at
 the shooter's season percentage, shrunk toward league average by the site's settle points
@@ -354,14 +359,23 @@ def players_table(D, F):
     return pd.DataFrame({"o": F["o"], "d": F["d"], "rapm": F["o"] + F["d"], "poss_o": o_poss, "poss_d": d_poss}, index=D.ids)
 
 
+def centre(D, F):
+    """(offense, defense) at the average possession of the fit, possessions as the fit weights them."""
+    X, n = D.X.tocsc(), D.n
+    Wo, Wd = np.asarray(X[:, :n].T @ D.w).ravel(), np.asarray((-X[:, n:2 * n]).T @ D.w).ravel()
+    return float(Wo @ F["o"] / Wo.sum()), float(Wd @ F["d"] / Wd.sum()), Wo / Wo.sum(), Wd / Wd.sum()
+
+
 # ------------------------------------------------------------------------------------ intervals
 Z90 = 1.6448536269514722
 
 
-def posterior(D, F, lam_o, lam_d):
+def posterior(D, F, lam_o, lam_d, about=None):
     """Standard errors from the ridge model's own variance: ridge is the posterior mean when every
     player starts at zero with variance sigma^2 / lam, so Cov(beta) = sigma^2 (X'WX + P)^-1, with
-    sigma^2 the weighted residual variance per possession over the fit's effective degrees of freedom."""
+    sigma^2 the weighted residual variance per possession over the fit's effective degrees of freedom.
+    about: (offense shares, defense shares) of the league's possessions: the error of each number measured
+    from that average instead of from the ridge's own zero."""
     n = D.n
     M = F["A"] + np.diag(penalty(n, lam_o, lam_d))
     Minv = la.cho_solve(la.cho_factor(M, lower=True), np.eye(M.shape[0]))
@@ -372,6 +386,11 @@ def posterior(D, F, lam_o, lam_d):
     # average decay (found Nov 22 2026: 3-year intervals came out narrower with decay than without)
     sigma2 = float(np.sum(D.poss * res * res) / (len(D.y) - dof))
     C = sigma2 * Minv
+    if about is not None:                              # Cov(b - mean) = L C L', L = I - 1 a' within each side
+        L = np.eye(M.shape[0])
+        L[:n, :n] -= about[0][None, :]
+        L[n:2 * n, n:2 * n] -= about[1][None, :]
+        C = L @ C @ L.T
     v_o, v_d = np.diag(C)[:n], np.diag(C)[n:2 * n]
     c_od = np.array([C[i, n + i] for i in range(n)])
     return {"se_o": np.sqrt(v_o), "se_d": np.sqrt(v_d), "se_t": np.sqrt(v_o + v_d + 2 * c_od), "sigma2": sigma2, "dof": dof}
@@ -460,12 +479,17 @@ def table(D, lam=LAM):
 
     Every number is stored to two decimals and the stored numbers add up as printed: margin - teammates +
     opponents - pull = the coefficient on each side (the pull takes the rounding, at most 0.02), and
-    offense + defense = RAPM. The range is value +/- moe, 90%."""
+    offense + defense = RAPM. The range is value +/- moe, 90%. 0 is the league's average possession (centre())."""
     F = fit(D, *lam)
-    B, P = breakdown(D, F, *lam), posterior(D, F, *lam)
+    co, cd, ao, ad = centre(D, F)
+    B, P = breakdown(D, F, *lam), posterior(D, F, *lam, about=(ao, ad))
     err = max(B["o"]["err"], B["d"]["err"])
     if err > TOL:
         raise ValueError(f"the breakdown misses a coefficient by {err:.2e}")
+    # the same constants, step by step: five attackers and five defenders in the league rate, four teammates,
+    # five opponents; the pull doesn't move
+    move = {"o": {"coef": co, "margin": 5 * co - 5 * cd, "teammates": 4 * co, "opponents": 5 * cd},
+            "d": {"coef": cd, "margin": 5 * cd - 5 * co, "teammates": 4 * cd, "opponents": 5 * co}}
     Xc = D.X.tocsc()
     raw = {"o": np.asarray(Xc[:, :D.n].T @ D.poss).ravel(), "d": np.asarray((-Xc[:, D.n:2 * D.n]).T @ D.poss).ravel()}
     pl = {}
@@ -474,17 +498,18 @@ def table(D, lam=LAM):
             continue                       # no NBA id: in the fit, on no card
         row, parts = [], []
         for k in "od":
-            c = round(float(F[k][i]), 2)
+            c = round(float(F[k][i]) - move[k]["coef"], 2)
             row.append(c)
             if B[k]["W"][i] > 0:
-                m, t, op = (round(float(B[k][x][i]), 2) for x in SIDE[:3])
+                m, t, op = (round(float(B[k][x][i]) - move[k][x], 2) for x in SIDE[:3])
                 parts += [m, t, op, round(m - t + op - c, 2)]
             else:
                 parts += [None] * 4
         row += [round(Z90 * float(P[x][i]), 2) for x in ("se_o", "se_d", "se_t")]
         row += [int(round(raw["o"][i])), int(round(raw["d"][i]))]
         pl[str(pid)] = [v + 0.0 if isinstance(v, float) else v for v in row + parts]
-    info = {"rows": len(D.y), "players": D.n, "lam": list(lam), "home": round(2 * F["home"], 3), "league": round(F["mu"], 3),
+    info = {"rows": len(D.y), "players": D.n, "lam": list(lam), "home": round(2 * F["home"], 3), "league": round(F["mu"] + 5 * co - 5 * cd, 3),
+            "centre": [round(co, 4), round(cd, 4)],
             "sigma": round(P["sigma2"] ** 0.5, 2)}
     return {"info": info, "players": dict(sorted(pl.items(), key=lambda x: int(x[0])))}, F
 

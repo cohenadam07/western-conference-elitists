@@ -97,7 +97,9 @@ def solve(seasons):
             break
     else:
         raise ValueError(f"the second calculation did not settle in {SWEEPS} sweeps (still moving {most:.1e})")
-    return {p: [b[i], b[n + i], poss[i], poss[n + i]] for p, i in at.items()}, sum(l[3] for l in lines)
+    # 0 is the average possession: walk the lines and average the men on each end of the floor
+    zero = [sum(w[k] * sum(b[c] for c in cols[k][a:a + 5]) for k in range(len(lines))) / (5 * w.sum()) for a in (0, 5)]
+    return {p: [b[i] - zero[0], b[n + i] - zero[1], poss[i], poss[n + i]] for p, i in at.items()}, sum(l[3] for l in lines)
 
 
 def _fit_problems(name, fit, cols, again, total_poss):
