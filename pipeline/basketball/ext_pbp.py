@@ -7,7 +7,8 @@ when). Output is a dict of per-player counters, summed over a season by `season_
 
 Counted here (and nowhere else in the pipeline):
   fouls drawn on shots (the free-throw shooter after a shooting foul), and-ones, offensive
-  fouls, take fouls, technicals, flagrants, defensive 3 seconds, games in foul trouble;
+  fouls, take fouls, technicals (a double is one for each man), hanging technicals, flagrants,
+  defensive 3 seconds, games in foul trouble;
   turnovers by kind (bad pass, lost ball, travel, offensive foul, 3 seconds, shot clock, out
   of bounds, other), live-ball turnovers (a steal on the play);
   steals by kind (interceptions off bad passes, strips off lost balls);
@@ -29,9 +30,14 @@ SHOOTING_FOULS = {44, 21}                 # Shooting Foul, Shooting Block
 OFFENSIVE_FOULS = {42, 24}                # Offensive Foul, Offensive Charge
 TAKE_FOULS = {22, 257}                    # Personal Take Foul, Transition Take Foul
 TECHNICALS = {35}
+DOUBLE_TECH = 30                          # one play for two men, "Double technical foul: A and B": one on each (B402)
+HANGING_TECH = {33}                       # hanging on the rim: a technical that is no flagrant, no personal foul, and not in
+#                                           the NBA's or ESPN's count of a man's technicals, so counted apart ("hang")
 DEF3SEC = {29}
-FLAGRANTS = {32, 33}
-PERSONAL_FOUL_IDS = {21, 22, 23, 24, 32, 33, 36, 42, 43, 44, 45, 257}
+FLAGRANTS = {31, 32}                      # type 2, type 1
+# Charged as personal fouls. By the box scores of 2003-04, 2023-24 and 2025-26 a flagrant 2 (31) is one for all 32 men
+# with one, and a hanging technical (33) is not, for 58 of 59.
+PERSONAL_FOUL_IDS = {21, 22, 23, 24, 31, 32, 36, 42, 43, 44, 45, 257}
 TOV_KIND = {
     62: "badpass", 90: "badpass", 63: "lostball", 87: "lostball", 64: "travel",
     84: "offfoul", 67: "threesec", 70: "shotclock", 86: "oob", 65: "handle", 66: "handle",
@@ -216,6 +222,10 @@ def game_counts(g, parsed):
             else:
                 last_gain[other] = ("dead", per, clock)
         else:
+            if tid == DOUBLE_TECH:
+                for a in dict.fromkeys(ath):
+                    if a in team_of:
+                        c[a]["tech"] += 1
             if actor and team_of.get(actor) == team:
                 if tid in SHOOTING_FOULS:
                     c[actor]["sf_comm"] += 1
@@ -232,6 +242,8 @@ def game_counts(g, parsed):
                     c[actor]["take"] += 1
                 if tid in TECHNICALS:
                     c[actor]["tech"] += 1
+                if tid in HANGING_TECH:
+                    c[actor]["hang"] += 1
                 if tid in DEF3SEC:
                     c[actor]["def3"] += 1
                 if tid in FLAGRANTS:

@@ -1063,6 +1063,24 @@
    "bugs": [
     "B406"
    ]
+  },
+  {
+   "id": "nba-technicals",
+   "definition": "Technicals (NBA Savant): technical fouls called on a player in the season, his half of a double technical included. Not counted, as ESPN's season totals and the NBA's running count leave them out: hanging on the rim, flopping, defensive three seconds, delay of game. A call the NBA later rescinds is still counted, and a call on a man not in that game's box score is not.",
+   "covers": "NBA regular seasons 2002-03 on, from ESPN's play-by-play. Runs short where plays are missing (nba-play-by-play-coverage). Finished seasons follow once seed/ext-pbp is counted again.",
+   "inputs": "ESPN play types 35 (technical) and 30 (double technical, both names). 33 (hanging) is kept as its own counter; 31 and 32 are flagrants and personal fouls.",
+   "second_calc": "A separate count of the 2025-26 plays by name: 110 double technicals, 215 more technicals for 146 men (552 to 767).",
+   "totals": "By the box scores of 2003-04, 2023-24 and 2025-26, a flagrant 2 is a personal foul for 32 of 32 men and a hanging technical is not for 58 of 59.",
+   "cases": "2025-26, here and in ESPN's season totals: Brooks 20 and 20 (was 16), Doncic 17 and 17 (14), Green 13 and 13 (12), Suggs 9 and 9 and Murphy 6 and 6 with a hanging technical each, Nurkic and Toppin 0 and 0 with one each. One short of ESPN with no play to show for it: Isaiah Stewart 12 and 13, Grayson Allen 3 and 4.",
+   "outside": "ESPN season totals (above). The NBA's count for Brooks was 17: 21 calls (one in a game he sat out in street clothes) less four rescinded, by press reports; his Apr 5 2026 double technical was reported as his 18th before it was rescinded, so the league's count includes doubles. NBA Rule 12 calls hanging on the rim a non-unsportsmanlike technical.",
+   "gate": "tests_b43.py fails while the seed was counted under other rules; tools/recount_pbp.py --expect stops if any other counter moves.",
+   "checks": [
+    "pipeline/basketball/tests_b402.py",
+    "pipeline/basketball/tests_b43.py"
+   ],
+   "bugs": [
+    "B402"
+   ]
   }
   ]
 }

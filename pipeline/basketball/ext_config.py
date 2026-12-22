@@ -616,7 +616,10 @@ EXT_METRICS = [
       "Share of his games with five or more fouls: how often fouls threaten his minutes. Lower is better.",
       "Foul-trouble rate = 100 × games with 5+ PF ÷ games", f"{ESP}, 2002-03 on. {CLOUD_NOTE}", "Hatched under 20 games."),
     M("tech", "Technicals", "def", "Fouls & discipline", "num0", 0, True, "pbp", False, "2002-03",
-      "Technical fouls called on him (count).", "Technical fouls, season total", f"{ESP}, 2002-03 on. {CLOUD_NOTE}", "None: a count."),
+      "Technical fouls called on him (count), his half of a double technical included.",
+      "Technical fouls + double technicals, season total. Left out, as the NBA and ESPN leave them out of a player's count: hanging on the rim, "
+      "flopping, defensive three seconds, delay of game.",
+      f"{ESP}, 2002-03 on. {CLOUD_NOTE} Calls the NBA later took back are still counted, so it can be above the league's own number.", "None: a count."),
 
     # ===================================================== CONTEXT: role & load
     M("tmpts", "Share of team points", "ctx", "Share of team", "pct1", 300, False, "usage", True, "1996-97",
