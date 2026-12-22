@@ -1685,6 +1685,59 @@ def shared_lines(reg, progs):
 GROUP_ARTICLE = re.compile(r"basketball,_\d{4}%E2%80%93\d{4}$")     # a decade's article, "Clemson Tigers men's basketball, 2000–2009"
 
 
+def article_fill(reg, bio, progs):
+    """B340: a season whose season-list cell names the school, not a man (B167), that coach_list_fill could not place, is the
+    man whose own article gives him the school's head job that season, when he is the only such man, the program's coach
+    list (where it has a line for the season) names him alone, and he has no season elsewhere that year. The season
+    keeps its record and its games. A cell marked Division II stays as it is. Lamar's 1951-52 to 1975-76 read "Lamar
+    Cardinals": they are Jack Martin's, by his article and the list, and add up to the list's 334-283. -> [(team|season, coach id)]"""
+    co, unc, done = reg["coaches"], reg.get("uncoached") or {}, []
+    heads = bio_heads(bio, progs, reg.get("names"))
+    ids, year_of = defaultdict(set), defaultdict(set)
+    for i, c in co.items():
+        if c.get("wiki"):
+            ids[(bio.get(c["wiki"].split("#")[0]) or {}).get("resolved_title") or c["wiki"].split("#")[0]].add(i)
+    for k, rs in reg["seasons"].items():
+        for r in rs:
+            year_of[r["coach"]].add(k.split("|", 1)[1])
+    for k in sorted(unc):
+        t, s = k.split("|", 1)
+        us = unc[k]
+        if reg["seasons"].get(k) or len(us) != 1 or us[0].get("why") != "names no person":
+            continue
+        cell = us[0]["name"]
+        if re.search(r"division ii\b", cell, re.I) or not not_a_person(re.sub(r"\s*\(division i\)", "", cell, flags=re.I), reg["names"].get(t)) \
+                or NOT_PERSON.search(re.sub(r"\s*\(division i\)", "", cell, flags=re.I)):
+            continue
+        men = {page: (n, src) for n, page, src in heads.get((t, s)) or []}
+        if len(men) != 1:
+            continue
+        page, (name, src) = next(iter(men.items()))
+        y = int(s[:4])
+        line = {nkey(c["coach"]) for c in ((progs.get(t) or {}).get("coach_list") or []) if c.get("from") is not None and c.get("to") is not None and c["from"] <= y < c["to"]}
+        if line and line != {nkey(name)}:
+            continue
+        have = ids.get(page) or set()
+        if len(have) > 1:
+            continue
+        cid = next(iter(have)) if have else slug(page)
+        if s in year_of[cid]:
+            continue
+        if cid not in co:
+            b = next(b for ti, b in bio.items() if (b.get("resolved_title") or ti) == page)
+            co[cid] = dict(id=cid, name=name, wiki=page, wiki_url=src, born=b.get("born"), birthplace=b.get("birthplace"), espn=None, teams=[])
+            ids[page].add(cid)
+        u = unc.pop(k)[0]
+        reg["seasons"][k] = [dict(name=name, title=page, w=u["w"], l=u["l"], interim=False, src=list(dict.fromkeys((u.get("src") or []) + [src])),
+                                  confirmed=bool(line), sources=["biography", "program"] if line else ["biography"], coach=cid, named_by="article", cell=u["name"],
+                                  **({"games": u["games"]} if u.get("games") is not None else {}))]
+        year_of[cid].add(s)
+        co[cid]["teams"] = sorted(set(co[cid].get("teams") or []) | {t})
+        done.append((k, cid))
+    reg["article_fill"] = [dict(season=k, id=c) for k, c in done]
+    return done
+
+
 def end_year_lists(reg, bio, progs):
     """B198, B338: a coach list that counts seasons by the year they end. Mississippi State's gives "First Year" and "Last
     Year": Kermit Davis Sr. 1971 to 1977 is 1970-71 to 1976-77, and wiki.expand() read 1971-72 to 1977-78
@@ -2113,6 +2166,7 @@ def load():
     doubled_rows(reg, progs)
     coach_list_fill(reg, progs)
     end_year_lists(reg, bio, progs)
+    article_fill(reg, bio, progs)
     group_articles(reg, progs)
     shared_lines(reg, progs)
     short_games(reg, progs)
