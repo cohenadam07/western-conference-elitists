@@ -1097,6 +1097,7 @@ def main():
         log(f"{s}: conference records from ESPN's standings, {len(rec)} teams; our games disagree for {len(off)}")
         if len(off) > CR.MAX_SHARE * len(rec):
             raise SystemExit(f"{s}: our conference games and ESPN's standings disagree for {len(off)} of {len(rec)} teams (team, ours, ESPN's): {off[:6]} (B319)")
+        rec = CR.shown(G, kind, rec)
         rows = team_rows(s, G, T, ids, rat, mk, bpi, net_table(s), rec)
         json.dump({r["id"]: r for r in rows}, open(os.path.join(HOME, "tmp-teams", f"{s}.json"), "w"))
         jdump(os.path.join(public, "cbb", "teams", f"{s}.json"), dict(season=s, generated=gen, teams=rows, lg=rat.get("lg"), tempo=rat.get("lt"), market_home=(mk or {}).get("home"), market_lines=(mk or {}).get("lines")))

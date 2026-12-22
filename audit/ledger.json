@@ -1201,14 +1201,14 @@
   },
   {
    "id": "CBB Savant conference record, Conference split and cbb.games conf_game",
-   "definition": "The record under a team's name (cw, cl) is ESPN's standings' conference wins and losses for that season. A game counts as a conference game when both teams share a conference, ESPN flags it and the standings count it; conference tournament games stay in the Conference split and in conf_game, and the split's row says \"tournament included\". A team the standings do not list reads no conference record.",
+   "definition": "The record under a team's name (cw, cl) is ESPN's standings' conference wins and losses for that season. A game counts as a conference game when both teams share a conference, ESPN flags it and the standings count it; conference tournament games stay in the Conference split and in conf_game, and the split's row says \"tournament included\". A team the standings do not list, or list 0-0 over a whole league schedule (UC San Diego 2020-21 and 2021-22), reads no conference record; its league games stay conference games and are left out when other teams' games are judged.",
    "covers": "Every CBB Savant season, D1 teams",
    "inputs": "ESPN's Division I standings (pipeline/college/seed/conference_records.json for finished seasons; asked on every refresh for the season in progress); games.pkl",
    "second_calc": "Our own games marked conference, added up team by team, against the standings (confrec.disagree)",
-   "totals": "Dec 22 2026: no team off in 11 of 16 seasons; at most 14 of 358 (2021-22), where ESPN's standings count forfeits and leave out UC San Diego",
-   "cases": "Duke 2024-25 19-1 (the page said 22-1), Duke 2025-26 17-1, Virginia 2018-19 16-2, Kansas 2026-27 0-0 before league play (the page said 1-1); pipeline/college/test_b310_b321.py B319",
+   "totals": "Dec 22 2026: no team off in 12 of 16 seasons; at most 13 of 358 (2021-22), where ESPN gives each more results than games played",
+   "cases": "Duke 2024-25 19-1 (the page said 22-1), Duke 2025-26 17-1, Virginia 2018-19 16-2, Kansas 2026-27 0-0 before league play (the page said 1-1), UC Santa Barbara v Cal State Fullerton Jan 1 and 2 2021 are Big West games; pipeline/college/test_b310_b321.py B319",
    "outside": "ESPN's standings are the outside source",
-   "gate": "build.py stops when more than 5% of teams disagree (over 2 games in the season in progress), so nothing publishes",
+   "gate": "build.py stops when more than 4% of teams disagree (over 2 games in the season in progress), so nothing publishes",
    "checks": [
     "pipeline/college/test_b310_b321.py"
    ],
