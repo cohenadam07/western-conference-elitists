@@ -102,7 +102,7 @@
     bsdhppp: ['rate', 'average'], bsdhov: ['pct', 'screens fought over', 'a screen'], bsdhun: ['pct', 'screens gone under', 'a screen'], bsdhsw: ['pct', 'switches on the ball', 'a switch'],
     bsdsppp: ['rate', 'average'], bsdsdrop: ['pct', 'drops', 'a drop'], bsdssw: ['pct', 'switches off the screener', 'a switch'], bsdsbl: ['pct', 'blitzes', 'a blitz'],
     offd75: ['p75', 'offensive fouls drawn', 'a foul drawn'], chg75: ['p75', 'charges drawn', 'a charge'], lbr75: ['p75', 'loose balls recovered', 'a loose ball'],
-    pf75: ['p75', 'fouls', null, {bad: 1}], sfc75: ['p75', 'shooting fouls', null, {bad: 1}], ftrbl: ['share', 'games with five or more fouls', null, {bad: 1, nof: 'avail'}], tech: ['sum', 'technicals (doubles not counted)', null, {bad: 1}],
+    pf75: ['p75', 'fouls', null, {bad: 1}], sfc75: ['p75', 'shooting fouls', null, {bad: 1}], ftrbl: ['share', 'games with five or more fouls', null, {bad: 1, nof: 'avail'}], tech: ['sum', 'technicals', null, {bad: 1}],
     onoffd: ['save100', 'points better on defense with him on', 'a point'],
     // ---- win probability and leverage
     wpa: ['sum', 'win chance gained with him on the floor, in wins', null], lev: ['pg', 'leverage points', null], levo: ['pg', 'leverage points on offense', null], levd: ['pg', 'leverage points on defense', null], levob: ['pg', 'leverage points guarding the ball', null],
@@ -126,8 +126,8 @@
      his season its table covers; these read it from the stat named. His pay is then counted over the same share. */
   var COVER = {pu_efg: 'pu_fga', pu_3p: 'pu_3pa', cs_3p: 'cs_3pa', cs_efg: 'cs_3pa', postpts: 'post75', elbpts: 'elb75', drvpts: 'drv', drvfg: 'drv', drvft: 'drv', drvpass: 'drv', drvast: 'drv', drvtov: 'drv', astpass: 'pass75', boxtm: 'box75', dpt: 'tch75'};
   var MIN_COVER = 0.25;      // less of his season than this and the stat is left out
-  // some games' play-by-play is missing in these seasons, and these stats are counted from it
-  var SHORT = {seasons: ['2002-03', '2003-04', '2015-16', '2019-20'], stats: ['closep', 'tech', 'wpa']};
+  // play-by-play is missing for 8 games or more in these seasons (ledger: nba-play-by-play-coverage), and these stats are counted from it
+  var SHORT = {seasons: ['2002-03', '2003-04', '2004-05', '2005-06', '2006-07'], stats: ['closep', 'tech', 'wpa']};
   /* How his drives ended comes from a table that, in 2024-25 and 2025-26, holds a third more drives than the card's own
      drive rate. Where the two differ by 5% league-wide, drives are counted from the card and their endings are left out. */
   var DRIVES = ['drvpts', 'drvfg', 'drvft', 'drvpass', 'drvast', 'drvtov'];

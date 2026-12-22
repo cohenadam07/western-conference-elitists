@@ -147,9 +147,10 @@ def torn(ids, years):
     return out
 
 
-def rapm(ids, years):
+def rapm(ids, years, since=0):
     """His latest 3-year RAPM as of each season: offense and defense, points per 100. A season back at a time, two at most, when
-    there is none yet (a new season before its first fit, a season missed); nan when he has none (settled fills it in)."""
+    there is none yet (a new season before its first fit, a season missed); nan when he has none (settled fills it in). `since` 1 leaves
+    the season itself out."""
     f = {}
     for y in {int(q) - j for q in set(years) for j in range(RAPM_BACK)}:
         path = os.path.join(ROOT, "public", "savant-ext", "s", season(y) + ".json")
@@ -159,7 +160,7 @@ def rapm(ids, years):
             if len(at_) == 2:
                 rows = {int(i): (p.get("season") or []) for i, p in x["players"].items()}
                 f[y] = {i: (r[at_[0]][0], r[at_[1]][0]) for i, r in rows.items() if len(r) > max(at_) and r[at_[0]] and r[at_[1]]}
-    got = [next((f[y - j][i] for j in range(RAPM_BACK) if i in f.get(y - j, ())), (np.nan, np.nan)) for i, y in zip(ids, years)]
+    got = [next((f[y - j][i] for j in range(since, RAPM_BACK) if i in f.get(y - j, ())), (np.nan, np.nan)) for i, y in zip(ids, years)]
     return np.array(got, float).reshape(-1, 2)
 
 
@@ -212,6 +213,12 @@ def settled(d, part=1.0, only=None):
     b["rapm_own"] = b.rapm_o.notna()
     for k, (a, bpm, onoff) in RAPM_NONE.items():
         b[k] = b[k].fillna(a + bpm * b.f_bp + onoff * b.f_onoff)
+    if part < 1:
+        # a fit with a third of a season in it is worth a third of a full one: the rest is what stood when the season began
+        began = rapm(b.id, b.y, 1)
+        for n, (k, (a, bpm, onoff)) in enumerate(RAPM_NONE.items()):
+            before = np.where(np.isnan(began[:, n]), a + bpm * b.f_bp + onoff * b.f_onoff, began[:, n])
+            b[k] = np.where(now, part * b[k] + (1 - part) * before, b[k])
     return b
 
 

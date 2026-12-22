@@ -602,8 +602,10 @@ test('a new deal, one stat and one price worked by hand', () => {
 test('a new deal: the latest RAPM on file, and what a player without one is taken to have', () => {
   // BPM 4 over the average on 443 possessions, half of it settled: +2. No on/off
   const card = (y) => [y, { pos: 'Guard', p: { age: 25, exp: 3 }, of: () => null, games: 82, min: 0, gp: 0, stat: { bp: [4, 443] } }]
-  const by = new Map([[1, new Map([card(2026)])]]), on = (file) => stands({ by, tall: {}, mean: () => 0, rapm: (id, y) => file[y] || null }, 1, 2026, 1, 30)
+  const by = new Map([[1, new Map([card(2026)])]]), on = (file, part = 1) => stands({ by, tall: {}, mean: () => 0, rapm: (id, y) => file[y] || null }, 1, 2026, part, 30)
   assert.deepEqual(on({ 2026: [1, 2], 2025: [3, 4] }).rapm, [1, 2])
+  assert.deepEqual(on({ 2026: [1, 2], 2025: [3, 4] }, 0.25).rapm, [2.5, 3.5], 'a quarter of the way in, a quarter of the way there')
+  assert.ok(Math.abs(on({ 2026: [1, 2] }, 0.25).rapm[0] - 0.25 - 0.75 * (-0.262 + 0.401 * 2)) < 1e-9, 'a rookie leans on what men like him had')
   assert.deepEqual(on({ 2025: [3, 4] }).rapm, [3, 4], 'before the season\'s first fit, or on a night it is held back, last season\'s')
   assert.deepEqual(on({ 2023: [3, 4] }).own, false, 'three seasons old is too old')
   const none = on({}), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`)
