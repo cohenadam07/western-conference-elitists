@@ -56,7 +56,7 @@ def rebuilt(seasons, caps, cap, before):
     return [round(new * (1 + up * k)) for k in range(len(seasons))], share, up, basis
 
 
-def _change(c, news, tag, basis, rules, detail, sources=()):
+def _change(c, news, tag, basis, detail, rules=None, sources=()):
     """Puts {season: salary} on a contract, and moves what is guaranteed with it when it was the sum of these seasons."""
     rows = [s for s in c['seasons'] if s['season'] in news]
     old = {s['season']: s['cap_hit'] for s in rows}
@@ -67,8 +67,8 @@ def _change(c, news, tag, basis, rules, detail, sources=()):
             break
     for s in rows:
         s.update(cap_hit=news[s['season']], tax_figure=news[s['season']], verification=tag, marker=None, figure_basis=basis)
-        s['sources'] = list(sources) + s['sources']
-        s['detail'] = {'rule_match': rules.get(s['season']), **detail, 'listed': old[s['season']]}
+        s['sources'] = [{'source': x['source'], 'value': news[s['season']], 'url': x['url']} for x in sources] + s['sources']
+        s['detail'] = {**({'rule_match': rules[s['season']]} if rules else {}), **detail, 'listed': old[s['season']]}
 
 
 def apply(contracts, th, season, last=None, sup=None, bon=None):
@@ -90,8 +90,8 @@ def apply(contracts, th, season, last=None, sup=None, bon=None):
             was = r['cap_hit']
             names = [s['season'] for s in rows[i:]]
             rules = {s: [basis if k == 0 else f"maximum contract from {names[0]}, {int(up * 100)}% raises (year {k + 1})"] for k, s in enumerate(names)}
-            _change(c, dict(zip(names, new)), 'rule_confirmed', 'the CBA maximum on the cap as set; the lists still price it off a projected cap',
-                    rules, {'projected_cap': {'caps': p['caps'], 'cap': cap, 'source': p['source']}})
+            _change(c, dict(zip(names, new)), 'cba', 'the CBA maximum on the cap as set; the lists still price it off a projected cap',
+                    {'projected_cap': {'caps': p['caps'], 'cap': cap, 'source': p['source']}}, rules)
             done.append({'player': c['player'], 'team': c['team'], 'season': r['season'], 'was': was, 'now': new[0], 'why': basis})
     for b in bon:
         for c in contracts:
@@ -100,12 +100,7 @@ def apply(contracts, th, season, last=None, sup=None, bon=None):
             listed = {s['season']: s['cap_hit'] for s in c['seasons'] if not s['dead_money'] and s['season'] in b['before']}
             if not listed or any(v != b['before'][s] for s, v in listed.items()):
                 continue                                  # a source has it now, or it is another deal
-            _change(c, {s: b['with_bonus'][s] for s in listed}, 'two_source', b['basis'], {}, {'trade_bonus': b['fact']},
-                    [{'source': x['source'], 'value': None, 'url': x['url']} for x in b['sources']])
-            for s in c['seasons']:
-                for x in s['sources']:
-                    if x['value'] is None and s['season'] in listed:
-                        x['value'] = b['with_bonus'][s['season']]
+            _change(c, {s: b['with_bonus'][s] for s in listed}, 'two_source', b['basis'], {'trade_bonus': b['fact']}, sources=b['sources'])
             first = min(listed)
             done.append({'player': c['player'], 'team': c['team'], 'season': first, 'was': listed[first], 'now': b['with_bonus'][first], 'why': 'trade bonus'})
     return done

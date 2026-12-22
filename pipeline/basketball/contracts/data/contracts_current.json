@@ -21175,7 +21175,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -21217,7 +21217,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -21253,7 +21253,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -25049,7 +25049,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -25090,7 +25090,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -25125,7 +25125,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -32965,7 +32965,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -33006,7 +33006,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -33042,7 +33042,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -33078,7 +33078,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -33114,7 +33114,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -33188,7 +33188,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -33229,7 +33229,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -33265,7 +33265,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -33301,7 +33301,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -33337,7 +33337,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -35190,7 +35190,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -35231,7 +35231,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -35267,7 +35267,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -35303,7 +35303,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -35339,7 +35339,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -36645,7 +36645,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -36685,7 +36685,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -36720,7 +36720,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -36813,7 +36813,6 @@
       }
      ],
      "detail": {
-      "rule_match": null,
       "trade_bonus": "His trade bonus was applied when Boston sent him to Philadelphia; it lifts 2026-27 to the maximum, 35% of the cap",
       "listed": 57078728
      },
@@ -36835,12 +36834,12 @@
      "sources": [
       {
        "source": "PhillyVoice",
-       "value": 57736350,
+       "value": 61672814,
        "url": "https://www.phillyvoice.com/sixers-officially-allowed-negotiate-contract-extension-jaylen-brown-mike-gansey-joel-embiid-tyrese-maxey/"
       },
       {
        "source": "ShamSports",
-       "value": 57736350,
+       "value": 61672814,
        "url": "https://www.shamsports.com/salaries/philadelphia-76ers/"
       },
       {
@@ -36850,7 +36849,6 @@
       }
      ],
      "detail": {
-      "rule_match": null,
       "trade_bonus": "His trade bonus was applied when Boston sent him to Philadelphia; it lifts 2026-27 to the maximum, 35% of the cap",
       "listed": 61015192
      },
@@ -36872,12 +36870,12 @@
      "sources": [
       {
        "source": "PhillyVoice",
-       "value": 57736350,
+       "value": 65609278,
        "url": "https://www.phillyvoice.com/sixers-officially-allowed-negotiate-contract-extension-jaylen-brown-mike-gansey-joel-embiid-tyrese-maxey/"
       },
       {
        "source": "ShamSports",
-       "value": 57736350,
+       "value": 65609278,
        "url": "https://www.shamsports.com/salaries/philadelphia-76ers/"
       },
       {
@@ -36887,7 +36885,6 @@
       }
      ],
      "detail": {
-      "rule_match": null,
       "trade_bonus": "His trade bonus was applied when Boston sent him to Philadelphia; it lifts 2026-27 to the maximum, 35% of the cap",
       "listed": 64951656
      },
@@ -43009,7 +43006,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -43050,7 +43047,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -43086,7 +43083,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {
@@ -43122,7 +43119,7 @@
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_confirmed",
+     "verification": "cba",
      "marker": null,
      "sources": [
       {

@@ -37,7 +37,7 @@ class Projected(unittest.TestCase):
         got, c, _ = run(deal(self.FOX))
         self.assertEqual(got, [49_488_300, 53_447_364, 57_406_428, 61_365_492])      # Hoops Rumors' maximum table, 7-9 years, 8% raises
         self.assertEqual(c['guaranteed_remaining'], sum(got))
-        self.assertEqual({s['verification'] for s in c['seasons']}, {'rule_confirmed'})
+        self.assertEqual({s['verification'] for s in c['seasons']}, {'cba'})
         self.assertEqual(c['seasons'][0]['sources'][0]['value'], 49_800_000)           # what the lists say stays on file
 
     def test_banchero_25_percent_with_a_player_option(self):
@@ -77,6 +77,8 @@ class Bonus(unittest.TestCase):
         self.assertEqual(got[0], round(0.35 * TH['2026-27']['salary_cap']['value']))    # a bonus can't lift him past the maximum
         self.assertEqual(len({n - o for n, o in zip(got, self.LISTED)}), 1)             # spread evenly over the seasons left
         self.assertEqual(c['guaranteed_remaining'], sum(got))
+        for s, v in zip(c['seasons'], got):                                             # each season's own figure at both sources
+            self.assertEqual([x['value'] for x in s['sources'][:2]], [v, v])
 
     def test_it_stops_once_a_list_has_it_or_he_moves(self):
         for c in (deal([57_736_350, 61_672_814, 65_609_278], br='brownja02', team='PHI'), deal(self.LISTED, br='brownja02', team='BOS')):

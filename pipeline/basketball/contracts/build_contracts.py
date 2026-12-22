@@ -9,7 +9,7 @@ Tags (Adam, Nov 23 2026):
   two_source      ESPN and BR agree to the dollar, or within $1,000 (rounding counts as agreement)
   rule_confirmed  one source + an exact match to a CBA value (rookie scale 80/100/120%, the minimum for his
                   years of service and contract year, the two-years minimum cap hit, the maximum, two-way pay)
-  cba             computed by rule with no source at all
+  cba             computed by rule with no source at all, or a maximum the lists still price off an old cap (max_deals.py)
   reported        one source
   not_available   no source carries it, or ESPN alone does and its figure is another team's dead money (espn_dead_money.py)
   disputed        sources differ; gap < 15% -> marker 'quiet' (footnote); >= 15% -> marker 'flag'
