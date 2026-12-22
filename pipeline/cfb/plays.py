@@ -234,6 +234,9 @@ MAX_GAIN = 99                   # no play from scrimmage gains more than the fie
 # fumbles and 70 of 73 kept ones.
 _GAINED = re.compile(r"\b(?:rush|run|scrambles?|pass|sacked)\b.*?\bfor (?:an? )?(?:(no gain)|(loss of )?(-?\d+) ?(?:yards?|yds?)\b ?(loss)?)", re.I)
 TEXT_FROM = 2014                # before it ESPN's number already was the ball carrier's: 99.7% equal to the text's
+SACK_TEXT_ZERO = [2021]         # "sacked by Matt Myers for 0 yards to the Buff 13" on 3 sacks in 10 that lost 6 yards on
+                                # average: the loss is read from the next snap's spot, and left out where there is none
+SACK_ZERO_SHARE = 0.08          # sacks that lost nothing: 0.4% to 1.5% of a season's, once read as above
 PAST_GOAL_SHARE = 0.002         # plays that gain more than the field they had, by a yard or more: ESPN's wrong start
                                 # spots. 0.06% at most in any season 2009-2026; more than this means a feed changed
 
@@ -264,6 +267,17 @@ def gains(d):
         # no number in the text: before 2014 ESPN's stands, unless it is a sack; after, it may be the return
         old = (d.season < TEXT_FROM) & ~d.f_sack & (d.stat_yards <= d.ytg)
         y[fum] = said.where(said.notna(), y[fum].where(old[fum]))
+    # a sack: the text's number. ESPN's own is 0 on every sack of 2009-2012, and since 2025 half the loss when two men
+    # share it. Of 466 such 2026 sacks where the next snap shows the spot, 441 fit the text and none ESPN's number.
+    sk = (sc & (d.cat == "pass") & d.f_sack & ~d.f_int).to_numpy()
+    if sk.any():
+        said = pd.Series([own_gain(t) for t in d.text[sk]], index=d.index[sk], dtype=float)
+        lost = said.where(said.notna(), y[sk])
+        blank = (said == 0) & d.season[sk].isin(SACK_TEXT_ZERO)
+        g = d.groupby("game_id", sort=False)
+        nxt = pd.DataFrame({k: g[k].shift(-1) for k in ("off", "down", "ytg")})[sk]
+        seen = (nxt.off == d.off[sk]) & (nxt.down == d.down[sk] + 1) & ~d.f_fum[sk] & ~d.f_pen_noplay[sk] & (nxt.ytg >= d.ytg[sk])
+        y[sk] = lost.where(~blank, (d.ytg[sk] - nxt.ytg).where(seen))
     y[sc & d.f_int] = 0.0
     y[sc & (d.cat == "pass") & ~d.f_comp & ~d.f_sack & low.str.contains(r"\bincomplete\b|\bintercepted\b", regex=True)] = 0.0
     y[sc & (y.abs() > MAX_GAIN)] = np.nan           # not a gain, and nothing says what it was: left out
@@ -278,6 +292,10 @@ def check_gains(d, season):
     bad = int((s.f_int & (s.yards != 0)).sum()) + int((s.yards.abs() > MAX_GAIN).sum())
     if bad:
         raise SystemExit(f"{season}: {bad} plays credit the offence with an interception's return or an impossible gain")
+    sk = s[(s.cat == "pass") & s.f_sack & ~s.f_int]
+    none = int((sk.yards == 0).sum())
+    if none > max(10, SACK_ZERO_SHARE * len(sk)):
+        raise SystemExit(f"{season}: {none} of {len(sk)} sacks lost no yards: the loss is missing")
     past = int((s.yards > s.ytg + 1).sum())
     if past > max(10, PAST_GOAL_SHARE * len(s)):
         raise SystemExit(f"{season}: {past} of {len(s)} plays gain more than the field they had")

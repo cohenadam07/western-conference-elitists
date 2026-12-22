@@ -209,6 +209,32 @@ class OneManOneId(unittest.TestCase):
                 M.load(f.name)
 
 
+def sack(text, yards, **over):
+    return dict(ptype="Sack", yards=yards, text=text, flags=("pass", "sack"), **over)
+
+
+class SackYards(unittest.TestCase):
+    """B388. ESPN's number for a sack is 0 in 2009-2012 and half the loss when two men share it since 2025."""
+
+    def test_the_loss_is_the_texts(self):
+        d = finished([sack("(08:16) Shotgun #10 H.Watson sacked for loss of 7 yards to the SAM47 (#32 E.Baldwin, #7 K.Johnson)", -4),
+                      sack("Kevin Riley sacked by Brian Price for a loss of 4 yards to the Cal 6.", 0, season=2009),
+                      sack("Tanner Lee sacked by Brandon Williams for 0 yards to the Tulan 26", 0, season=2014)])
+        self.assertEqual(d.yards.tolist(), [-7.0, -4.0, 0.0])
+
+    def test_2021s_for_0_yards_is_read_from_the_next_snap_or_left_out(self):
+        t = "Matt Myers sacked by Blaine Spires for 0 yards to the Buff 13"
+        d = finished([sack(t, 0, season=2021, down=2, ytg=80), dict(RUN, season=2021, down=3, ytg=87),
+                      sack(t, 0, season=2021, down=3, ytg=70), dict(RUN, season=2021, down=1, ytg=70, off=20.0)])
+        self.assertEqual(d.yards[0], -7.0)
+        self.assertTrue(np.isnan(d.yards[2]))
+
+    def test_the_gate_stops_a_season_whose_sacks_lose_nothing(self):
+        d = finished([sack("sacked", 0, season=2030)] * 11 + [RUN])
+        with self.assertRaisesRegex(SystemExit, "11 of 11 sacks lost no yards"):
+            P.check_gains(d, 2030)
+
+
 def punts(*rows):
     """(yards to go, yards of the punt, return, text)."""
     return pd.DataFrame([dict(game_id=1, off=10, punter=7.0, cat="punt", ptype="Punt", ytg=float(a), yds_punted=float(b), yds_punt_ret=c, text=t)
