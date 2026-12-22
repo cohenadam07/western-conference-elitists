@@ -834,6 +834,44 @@
    "bugs": [
     "B243"
    ]
+  },
+  {
+   "id": "nba.value per $1M (Value tab, Leaderboard Builder's Per $1M view)",
+   "definition": "A stat's season total divided by the player's salary in millions. The total is rebuilt from the card's own rate and sample (a rate per 75 possessions x possessions / 75, a percentage x its attempts, and so on: savant-paid.js STATS names the formula for each of the 226 stats). 167 stats count something; 22 are the same count as another stat; 37 (a height, a speed, an average, a score) can't be divided and are ranked against players paid like him instead. In the season under way the salary counts only the part paid so far: team games / 82. The percentile's pool is the 40 closest salaries by ratio, ties included, or every salary of 0.77% of the cap or more. Losses rank behind every gain, by their size.",
+   "covers": "1984-85 on where a salary is on file; regular season. Seasons with fewer than 200 salaries (1986-87, 1989-90, 1994-95) show the number and no percentile. A man paid who never played counts zero; a stat with no number for a man who played is left out, never zero.",
+   "inputs": "public/savant-data.json, savant-current.json and savant-ext/s (the card's stats); public/contracts/s (salaries)",
+   "second_calc": "tools/savant-paid/second.py, separate code in Python: every total, per-$1M number, peer list and percentile equal, for the season under way and 2025-26, 2016-17, 2008-09, 1998-99 and 1991-92",
+   "totals": "Twos, threes and free throws add up to the points; steals plus blocks to both together; corner and above-the-break threes to all threes; points, rebounds, assists and turnovers to the card's per-game line x games, all within rounding",
+   "cases": "tools/savant-paid/check.mjs HAND: Jokić, Brunson, Wembanyama, Curry and Gobert, 2025-26, nine counts each",
+   "outside": "ESPN's 2025-26 season totals for the same five players: every count within 3 or 0.4% (the card's rates are rounded)",
+   "gate": "pipeline/basketball/contract_value/gate.py, run by the cloud refresh before it commits: a failed or missing check writes a hold into model.json (the page shows no Value numbers for the season), adds an alarm, and the job and /control turn red. The rest of NBA Savant publishes. The full suite also runs in bug-checks.yml",
+   "checks": [
+    "tools/savant-paid/check.mjs",
+    "tools/savant-paid/second.py",
+    "pipeline/basketball/contract_value/gate.py"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "nba.value worth, worth minus pay and rank (Value tab, Leaderboard Builder)",
+   "definition": "Worth = a rate per minute x his minutes + the price of a point x his Savant value, on an 82-game footing, never less than 0.77% of the cap if he played and zero if he didn't, times the season's cap. The price of a point is GM Savant's (contracts/data/gm_feed/market_price.json: what teams paid for a point they expected in free agency). The rate per minute is set so the whole league's worth equals the whole league's pay. The second opinion swaps in VORP, scaled to spread as Savant value does. A gap under 2.5% of the cap counts as even; when the two methods disagree the page says so. Rank is by worth minus pay among salaries of 0.77% of the cap or more.",
+   "covers": "2005-06 on, regular season. 2026-27 has no price of its own yet and borrows the 2023-24 to 2025-26 one, and says so.",
+   "inputs": "public/savant-value.json and savant-value.js (Savant value), public/contracts/s, public/contract-value/model.json (built by pipeline/basketball/contract_value/build.py)",
+   "second_calc": "second.py: Savant value from its own fitter (tools/savant-value/value.py), the rate per minute solved in closed form; worth, both ends of its range, the VORP version and the rank equal within 0.00001% of the cap",
+   "totals": "In every priced season the league's worth equals the league's pay within 0.001%; no worth below the floor or above the cap",
+   "cases": "check.mjs: Jokić and Wembanyama 2025-26 from the published pieces",
+   "outside": "Next contracts: over 1,551 non-maximum free-agent deals since 2006, the season before's worth against the first year's pay, correlation .66, median miss 2.5% of the cap. The price comes from some of the same deals. VORP alone does slightly better (.72), which is why it is shown beside it",
+   "gate": "pipeline/basketball/contract_value/gate.py, run by the cloud refresh before it commits: a failed or missing check writes a hold into model.json (the page shows no Value numbers for the season), adds an alarm, and the job and /control turn red. The rest of NBA Savant publishes. The full suite also runs in bug-checks.yml",
+   "checks": [
+    "tools/savant-paid/check.mjs",
+    "tools/savant-paid/second.py",
+    "pipeline/basketball/contract_value/gate.py"
+   ],
+   "bugs": [
+    "none"
+   ]
   }
   ]
 }

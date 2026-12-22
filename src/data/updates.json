@@ -1,6 +1,13 @@
 [
  {
   "date": "2026-12-22",
+  "product": "NBA Savant",
+  "version": "2.14.0",
+  "text": "A new Value tab on every player's card. It puts his salary beside what his play was worth, shows what each $1M of his pay bought in every stat that can be counted (167 of them, from points to deflections), and ranks each one against the 40 players paid closest to him. The leaderboards get the same thing: any stat per $1M, plus worth and worth minus pay since 2005-06",
+  "href": "/nba-savant"
+ },
+ {
+  "date": "2026-12-22",
   "product": "NBA Coaching Savant",
   "version": "1.2.0",
   "text": "Five new habits for every coach since 2002-03: how many different fives he uses in a game, how many starters open the second and fourth quarters, how often he calls time on an 8-0 run, and how often he swaps lineups late in a close game. They were kept from a longer list because they repeat from year to year and tend to follow a coach to his next team",

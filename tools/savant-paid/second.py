@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""The second calculation behind NBA Savant's Value tab: every per-$1M number and every worth, worked out again from the
+same published files by code that shares nothing with public/savant-paid.js. check.mjs runs both and compares them.
+
+Where the page's script is told what each stat is one by one, this file sorts them by how the source publishes them (a
+rate per 75 possessions, a percentage of attempts...). The league's price per minute is solved here in closed form (the
+page halves the gap), and Savant value comes from its own fitter in Python (tools/savant-value/value.py), not from
+savant-value.js.
+
+  python3 tools/savant-paid/second.py 2026-27 2015-16        one JSON object on stdout, by season
+"""
+import bisect
+import importlib.util
+import json
+import math
+import os
+import sys
+from collections import Counter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PUB = os.path.join(HERE, "..", "..", "public")
+
+PER75 = """pts drv ast75 potast tov75 reb75 stl blk stk75 defl dunk75 pu_fga pu_3pa cs_3pa fbp75 ptov75 scp75 tch75 fct75
+top75 elb75 post75 pnt75 pass75 secast75 ftast75 astpts75 ptsc75 pga75 scrast75 scrpts75 bsh75 bss75 pfd75 sfd75 and1_75
+tovbp75 tovlb75 offf75 pb75 creb75 rebch75 rebdef75 box75 rimc75 cont75 cont3_75 offd75 chg75 lbr75 pf75 sfc75""".split()
+PERCENT = """tp3 tp2 ft p3pt ppaint selfcr uast uast3 startp closep boom bust rimfreq rimfg pntfreq pntfg midfreq midfg c3rate
+c3pct ab3pct ast_rim blka trfreq pu_3p cs_3p ltc_freq wo3p op3p tg3p nxfg nfgx n3px pmr drvfg drvft drvpass drvast drvtov
+astpass bshrej bshrs bssroll bsspop bssslip bssghost livetov boxtm stlint blkret bsdhov bsdhun bsdhsw bsdsdrop bsdssw
+bsdsbl ftrbl""".split()
+EACH = "dpt postpts elbpts drvpts bshppp bssppp bsdhppp bsdsppp".split()              # an average over n things
+PER100_THINGS = "mtov msfl swr mhunt mhunt_faced mhunt_exp".split()
+EFG_PERCENT = "shotmk trefg pu_efg cs_efg ltc_efg".split()                            # eFG% points, 0 to 100: two points a make
+UNDER_USUAL = "rim oppfg dfgall dfg3 dfg2 dfg10 dfg15".split()                        # below the usual is a save
+PER100_POSS = "bpm obpm dbpm onoff onoffadj onoffo".split()
+PER48 = "per ws48 mi48".split()
+PERGAME = "gmsc lev levo levd levob levsh levcr levrb levto".split()
+TOTALS = "vorp tech wpa".split()
+
+# A blank percentage where the same feed did follow him means he had none of them.
+FEED = {
+    "tp3 tp3a": "tp3a", "p3pt tp2": "pts", "ft fta": "fta", "uast3": "uast", "rimfg pntfg midfg c3rate c3pct ab3pct": "rimfreq",
+    "closep": "stint", "trefg": "trfreq", "pu_3pa pu_efg pu_3p cs_3pa cs_3p cs_efg ltc_freq ltc_efg wo3p op3p tg3p": "pu_fga",
+    "postpts": "post75", "elbpts": "elb75", "drvpts drvfg drvft drvpass drvast drvtov": "drv", "boxtm": "box75",
+    "stlint": "stl", "blkret": "blk", "bsh75 bshppp bshrej bshrs": "bss75", "bss75 bssppp bssroll bsspop bssslip bssghost": "bsh75",
+    "bsdhppp bsdhov bsdhun bsdhsw": "bsdsppp", "bsdsppp bsdsdrop bsdssw bsdsbl": "bsdhppp",
+}
+FEED = {k: f for ks, f in FEED.items() for k in ks.split()}
+
+
+def read(*p):
+    with open(os.path.join(PUB, *p), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def ok(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+class Man:
+    """One player's season line: value and sample of each stat, notes included."""
+
+    def __init__(self, row, ext, keys):
+        self.id, self.team, self.name = str(row["id"]), row.get("team"), row["name"]
+        self.v, self.n, self.note = {}, {}, set()
+        for k, w in row["m"].items():
+            c = (w or {}).get("season") or {}
+            self.put(k, c.get("v"), c.get("n"), c.get("note"))
+        for k, c in zip(keys, (ext or {}).get("season") or []):
+            if c:
+                self.put(k, c[0], c[1], c[2] if len(c) > 2 else None)
+
+    def put(self, k, v, n, note):
+        self.v.pop(k, None), self.n.pop(k, None)
+        if ok(v):
+            self.v[k] = v
+        if ok(n):
+            self.n[k] = n
+        if note:
+            self.note.add(k)
+
+    def both(self, k):
+        return (self.v[k], self.n[k]) if k in self.v and k in self.n else None
+
+
+def count(q, k, avg):
+    """How many of stat k he had, or None."""
+    x = q.both(k)
+    if k in PER75:
+        t = x and x[0] * x[1] / 75
+    elif k in PERCENT:
+        t = x and x[0] * x[1] / 100
+    elif k in EACH:
+        t = x and x[0] * x[1]
+    elif k in PER100_THINGS:
+        t = x and x[0] * x[1] / 100
+    elif k in EFG_PERCENT:
+        t = x and x[0] * x[1] / 50
+    elif k == "xefg":
+        t = x and x[0] * x[1] * 2
+    elif k in UNDER_USUAL:
+        t = x and -x[0] * x[1] / 100
+    elif k in ("ts", "efg"):
+        t = x and 2 * x[1] * (x[0] - avg[k])
+    elif k in PER100_POSS or k == "onoffd":
+        t = q.v[k] * q.n["pts"] / 100 * (-1 if k == "onoffd" else 1) if k in q.v and "pts" in q.n else None
+    elif k in PER48:
+        t = q.v[k] * q.n["minshare"] / 48 if k in q.v and "minshare" in q.n else None
+    elif k == "q4sh":
+        t = q.v[k] * q.n["minshare"] / 100 if k in q.v and "minshare" in q.n else None
+    elif k in PERGAME:
+        t = q.v[k] * q.n["avail"] if k in q.v and "avail" in q.n else None
+    elif k in TOTALS:
+        t = q.v.get(k)
+    elif k in ("mpg", "avail", "tp3a", "fta"):
+        t = q.n.get({"mpg": "minshare", "tp3a": "tp3", "fta": "ft"}.get(k, k))
+    elif k == "usg":
+        a, b = q.n.get("ts"), count(q, "tov75", avg)
+        t = a + b if a is not None and b is not None else None
+    elif k == "asttov":
+        a, b = count(q, "ast75", avg), count(q, "tov75", avg)
+        t = a - b if a is not None and b is not None else None
+    else:
+        raise KeyError(k)
+    if t is not None and t is not False:
+        return t
+    f = FEED.get(k)
+    if not f or f not in q.v or k in q.note:
+        return None
+    if k in ("stlint", "blkret") and (count(q, f, avg) or 0) >= 0.5:
+        return None
+    if k in ("wo3p", "op3p", "tg3p"):
+        others = sum(q.n.get(z, 0) for z in ("wo3p", "op3p", "tg3p") if z != k)
+        if others < 0.9 * q.n.get("tp3", 0):
+            return None
+    return 0
+
+
+KEYS = (PER75 + PERCENT + EACH + PER100_THINGS + EFG_PERCENT + UNDER_USUAL + PER100_POSS + PER48 + PERGAME + TOTALS
+        + "xefg ts efg onoffd q4sh mpg avail tp3a fta usg asttov".split())
+
+
+def place(x, ordered):
+    """Percentile of x in a sorted list, a tie counting half, whole numbers 1 to 99."""
+    if x is None or len(ordered) < 10:
+        return None
+    lo, hi = bisect.bisect_left(ordered, x), bisect.bisect_right(ordered, x)
+    return max(1, min(99, math.floor(100 * (lo + (hi - lo) / 2) / len(ordered) + 0.5)))
+
+
+def solve(pay, mins, pts, floor):
+    """The rate per minute at which everyone's worth adds up to everyone's pay, by finding who sits on the floor."""
+    ids = [i for i in pay if mins[i] > 0]
+    above = set(ids)
+    for _ in range(500):
+        c = (sum(pay.values()) - floor * (len(ids) - len(above)) - sum(pts[i] for i in above)) / sum(mins[i] for i in above)
+        now = {i for i in ids if c * mins[i] + pts[i] > floor}
+        if now == above:
+            break
+        above = now
+    return c, {i: (max(floor, c * mins[i] + pts[i]) if mins[i] > 0 else 0.0) for i in pay}
+
+
+def sd(a):
+    m = sum(a) / len(a)
+    return math.sqrt(sum((x - m) ** 2 for x in a) / len(a))
+
+
+def values(season):
+    spec = importlib.util.spec_from_file_location("value", os.path.join(HERE, "..", "savant-value", "value.py"))
+    V = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(V)
+    global _ROWS
+    if "_ROWS" not in globals():
+        _ROWS = V.by_season(V.load())
+    rs = _ROWS[season]
+    V.season_features(rs)
+    V.apply_season(rs, read("savant-value.json"))
+    return {str(r["id"]): r["value"] for r in rs if r.get("value") is not None}
+
+
+def work(season):
+    current = read("savant-current.json")
+    live = season in current["data"]
+    rows = (current if live else archive())["data"][season]["players"]
+    try:
+        ext = read("savant-ext", "s", season + ".json")
+    except FileNotFoundError:
+        ext = {"keys": [], "players": {}}
+    men = {}
+    for r in rows:
+        q = Man(r, ext["players"].get(str(r["id"])), ext["keys"])
+        men[q.id] = q
+    sal, model = read("contracts", "s", season + ".json"), read("contract-value", "model.json")
+    cap, floor = sal["cap"], model["floor"]
+    dollars = {i: x[0] for i, x in sal["players"].items() if x[0]}
+    full = model["games"].get(season, 82)
+    votes = {}
+    for q in men.values():
+        if q.v.get("avail") and q.n.get("avail") and q.team:
+            votes.setdefault(q.team, Counter())[math.floor(100 * q.n["avail"] / q.v["avail"] + 0.5)] += 1
+    games = {t: max(c.items(), key=lambda z: (z[1], z[0]))[0] for t, c in votes.items()}
+    mid = sorted(games.values())
+    mid = (mid[(len(mid) - 1) // 2] + mid[len(mid) // 2]) / 2
+    G = {i: ((games.get(men[i].team) if i in men else None) or mid) if live else full for i in dollars}
+    paid = {i: d * (min(1, G[i] / 82) if live else 1) / 1e6 for i, d in dollars.items()}
+    pay = {i: d / cap for i, d in dollars.items()}
+    played = {i: i in men and (men[i].n.get("avail") or 0) > 0 for i in dollars}
+    pool = [i for i in dollars if pay[i] >= floor]
+    out = {"cap": cap, "pool": len(pool), "ranks": len(pool) >= 200}
+
+    price = model["seasons"].get(season)
+    if price and out["ranks"]:
+        val = values(season)
+        mins = {i: (men[i].n.get("minshare") or 0) * 82 / G[i] if i in men else 0 for i in dollars}
+        scaled = {i: val.get(i, 0) * price["era"] * 82 / G[i] if i in men else 0 for i in dollars}
+        c, W = solve(pay, mins, {i: scaled[i] * price["price"] for i in dollars}, floor)
+        ends = [solve(pay, mins, {i: scaled[i] * price[e] for i in dollars}, floor)[1] for e in ("lo", "hi")]
+        have = [i for i, q in men.items() if "vorp" in q.v and i in val]
+        k = sd([val[i] for i in have]) / sd([men[i].v["vorp"] for i in have])
+        alt = {i: men[i].v["vorp"] * k * price["era"] * 82 / G[i] if i in men and "vorp" in men[i].v else scaled[i] for i in dollars}
+        _, W2 = solve(pay, mins, {i: alt[i] * price["price"] for i in dollars}, floor)
+        out["minute"] = c
+        out["total"] = [sum(pay.values()), sum(W.values())]
+        out["worth"] = {i: [W[i], W2[i], min(W[i], ends[0][i], ends[1][i]), max(W[i], ends[0][i], ends[1][i])] for i in dollars}
+        short = {i: round(pay[i] - W[i], 9) for i in pool}
+        out["rank"] = {i: 1 + sum(1 for x in short.values() if x < short[i]) for i in pool}
+
+    near = {}
+    if out["ranks"]:
+        for i in dollars:
+            far = sorted((abs(math.log(pay[j] / pay[i])), j) for j in pool if j != i)
+            near[i] = [j for d, j in far if d <= far[39][0] + 1e-9]
+    out["peers"] = {i: sorted(a) for i, a in near.items()}
+
+    avg = {}
+    for k in ("ts", "efg"):
+        a = [q.both(k) for q in men.values() if q.both(k) and q.n[k]]
+        avg[k] = sum(v * n for v, n in a) / sum(n for _, n in a) if a else None
+    out["per"] = {}
+    for k in KEYS:
+        if k in ("ts", "efg") and avg[k] is None:
+            continue
+        T = {i: count(men[i], k, avg) if played[i] else 0 for i in dollars}
+        if not any(played[i] and T[i] is not None for i in dollars):
+            continue
+        # the most for the money first; a loss sits behind every gain, the biggest last
+        R = {i: None if t is None else round(t / paid[i] if t >= 0 else t, 9) for i, t in T.items()}
+        league = sorted(R[i] for i in pool if R[i] is not None)
+        got = {}
+        for i in dollars:
+            if T[i] is None:
+                continue
+            a = [R[j] for j in near.get(i, ()) if R[j] is not None]
+            everyone = league
+            if out["ranks"] and i in out["peers"] and pay[i] >= floor:
+                everyone = league[:]
+                everyone.pop(bisect.bisect_left(everyone, R[i]))
+            got[i] = [T[i], T[i] / paid[i], place(R[i], sorted(a)) if near else None, place(R[i], everyone) if near else None]
+        out["per"][k] = got
+    return out
+
+
+_ARCHIVE = None
+
+
+def archive():
+    global _ARCHIVE
+    if _ARCHIVE is None:
+        _ARCHIVE = read("savant-data.json")
+    return _ARCHIVE
+
+
+if __name__ == "__main__":
+    json.dump({s: work(s) for s in sys.argv[1:]}, sys.stdout, separators=(",", ":"))

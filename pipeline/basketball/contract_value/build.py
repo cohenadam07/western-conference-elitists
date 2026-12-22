@@ -1,0 +1,116 @@
+"""
+build.py: the small file behind NBA Savant's Value tab (public/contract-value/model.json).
+
+The tab works everything out in the browser from files the page already has (stats, salaries, the Savant value
+model). This file carries the few things that are not on the site: what a point of Savant value costs each season
+(contracts/data/gm_feed/market_price.json, the price GM Savant uses, never a second one), each season's Savant value
+total per team (gm/out/era_scale.json, so a point means the same in every season), how many games a team played in
+the short seasons, and which finished seasons a player spent on a rookie-scale or minimum salary.
+
+  python3 pipeline/basketball/contract_value/build.py            writes the file
+  python3 pipeline/basketball/contract_value/build.py --check    exits 1 when the committed file is not what this builds
+
+Run it when market_price.json, era_scale.json or a finished season's salaries change. tools/savant-paid/check.mjs runs
+--check, so a stale file fails the suite. No network, no keys.
+"""
+import json
+import os
+import sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+CT = os.path.join(ROOT, "pipeline", "basketball", "contracts")
+OUT = os.path.join(ROOT, "public", "contract-value", "model.json")
+
+# games a team played, where it was not 82: the 1998-99 and 2011-12 lockouts, 2019-20 (stopped in March 2020; the
+# middle team had played 71 by the end) and 2020-21
+GAMES = {"1998-99": 50, "2011-12": 66, "2019-20": 71, "2020-21": 72}
+FLOOR = 0.0077      # of the cap: about the smallest full-season minimum salary (0.77% in 2025-26). Less is a partial season
+MISS = 0.025        # of the cap: the model's median miss against 1,551 free-agent deals (audit/ledger.json)
+
+
+def load(*p):
+    with open(os.path.join(*p), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def kinds(history, players, season_now, last, first):
+    """{season: {"r": [ids on a rookie-scale salary], "m": [ids on a minimum]}}, finished seasons from `first` on."""
+    rule = defaultdict(set)
+    for r in history:
+        if r.get("nba_id"):
+            for m in (r.get("detail") or {}).get("rule_match") or []:
+                k = "r" if m.startswith("rookie") else "m" if m.startswith("minimum") else None
+                if k:
+                    rule[(r["season"], str(r["nba_id"]))].add(k)
+    # the season just finished has no rule matches yet: the second to fourth year of a rookie deal is a small raise on
+    # the year before, after one to three seasons already on one (a new contract is not)
+    if not any(s == last for s, _ in rule):
+        pay = lambda s: {i: v[0] for i, v in load(ROOT, "public", "contracts", "s", s + ".json")["players"].items()}  # noqa: E731
+        prev = f"{int(last[:4]) - 1}-{last[2:4]}"
+        a, b, now = pay(last), pay(prev), pay(season_now)
+        for i, v in a.items():
+            n = sum(1 for (s, j), ks in rule.items() if j == i and "r" in ks and s < last)
+            cur = (players.get(i) or {}).get("current") or {}
+            if (1 <= n <= 3 and "r" in rule.get((prev, i), ()) and 1.02 * b.get(i, 0) < v < 1.9 * b.get(i, 0)) \
+                    or (cur.get("type") == "rookie_scale" and v < now.get(i, 0)):
+                rule[(last, i)].add("r")
+    out = defaultdict(lambda: {"r": [], "m": []})
+    for (s, i), ks in rule.items():
+        if first <= s < season_now:
+            out[s]["r" if "r" in ks else "m"].append(int(i))
+    return {s: {k: sorted(v) for k, v in out[s].items()} for s in sorted(out)}
+
+
+def build():
+    mp = load(CT, "data", "gm_feed", "market_price.json")
+    era = load(ROOT, "pipeline", "basketball", "gm", "out", "era_scale.json")
+    price = mp["price_by_season"]
+    pooled = mp["max_excluded"]["by_era"]
+    priced = sorted(s for s, p in price.items() if p["priced"])
+    last = priced[-1]
+    now = f"{int(last[:4]) + 1}-{(int(last[2:4]) + 2) % 100:02d}"
+    seasons = {}
+    for s in priced + [now]:
+        src = s if s in price else last                 # the season under way borrows the last three seasons' price
+        p, e = price[src], pooled[price[src]["era"]]["pooled"]
+        lo, hi = (x / e["dollars_per_point_2026_27_cap"] for x in e["interval_2026_27_cap"])
+        seasons[s] = {
+            "price": round(p["price_share_per_point"], 9),
+            "lo": round(p["price_share_per_point"] * lo, 9), "hi": round(p["price_share_per_point"] * hi, 9),
+            "era": round(era["reference_total_per_team_season"] / era["per_team_season"][src], 6),
+        }
+        if src != s:
+            seasons[s]["borrowed"] = src
+    players = {}
+    d = os.path.join(ROOT, "public", "contracts", "p")
+    for f in os.listdir(d):
+        x = load(d, f)
+        players[str(x["id"])] = x
+    return {
+        "note": "Built by pipeline/basketball/contract_value/build.py; do not edit by hand.",
+        "priced_from": priced[0], "last_finished": last, "floor": FLOOR, "miss": MISS, "games": GAMES,
+        "seasons": seasons,
+        "kinds": kinds(load(CT, "data", "salaries_history.json")["rows"], players, now, last, priced[0]),
+    }
+
+
+def text():
+    return json.dumps(build(), separators=(",", ":"), ensure_ascii=False, sort_keys=False) + "\n"
+
+
+if __name__ == "__main__":
+    t = text()
+    if "--check" in sys.argv:
+        have = load(OUT) if os.path.exists(OUT) else {}
+        have.pop("hold", None)          # gate.py's note that a check failed; not part of what this builds
+        if have != json.loads(t):
+            print("public/contract-value/model.json is out of date: run pipeline/basketball/contract_value/build.py")
+            sys.exit(1)
+        print("model.json is current")
+    else:
+        os.makedirs(os.path.dirname(OUT), exist_ok=True)
+        with open(OUT, "w", encoding="utf-8") as f:
+            f.write(t)
+        print(f"wrote {os.path.relpath(OUT, ROOT)}, {len(t):,} bytes")

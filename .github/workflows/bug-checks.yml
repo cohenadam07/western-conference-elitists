@@ -34,6 +34,7 @@ on:
       - 'pipeline/basketball/coaching/fixtures/**'
       - 'public/*.html'
       - 'public/*.js'                 # B47's public/savant-ww.js
+      - 'public/contract-value/**'    # the Value tab's prices
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
@@ -54,6 +55,7 @@ on:
       - 'pipeline/basketball/coaching/fixtures/**'
       - 'public/*.html'
       - 'public/*.js'                 # B47's public/savant-ww.js
+      - 'public/contract-value/**'    # the Value tab's prices
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
@@ -111,6 +113,11 @@ jobs:
 
       - name: The bug-squash tests
         run: npm run check:bug-squash
+      # NBA Savant's Value tab: every per-$1M number and every worth against a second calculation (the nightly refresh runs
+      # the season under way through the same suite: pipeline/basketball/contract_value/gate.py)
+      - name: The Value tab
+        if: always()
+        run: npm run check:savant-paid
       # the Control Room's own tests, B93 among them: its built scripts hold nothing their sources lack
       - name: The Control Room
         if: always()

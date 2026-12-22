@@ -58,6 +58,9 @@ run_once() {
   fi
 
   python3 $BB/cloud_publish.py stage . "$RUN" || return 1
+  # The Value tab's numbers, worked out twice on tonight's files. A failure holds back that tab alone (its model.json says
+  # so), adds an alarm, and the rest publishes.
+  python3 $BB/contract_value/gate.py || true
   # Basketball Coaching Savant, the season in progress: ESPN games -> game files -> a merge-mode
   # build. continue-on-error: a failure here cannot block the Basketball Savant publish. The
   # saved bundles it merges into live in the bcs-bundles branch (the Mac's full build pushes them).
@@ -82,7 +85,7 @@ run_once() {
     echo "::error::coaching refresh skipped: no bcs-bundles branch (run the full build on the Mac and push it)"
   fi
   git add public/savant-current.json public/savant-proj.json public/savant-teams-current.json \
-          public/lineups public/savant-ext data/savant-refresh.json $BB/seed/espn_ids.json
+          public/lineups public/savant-ext public/contract-value/model.json data/savant-refresh.json $BB/seed/espn_ids.json
   # The coaching files. Only after a good coaching pass: a failed one may have written some
   # files and not others, and the last good set online beats a mixed one.
   if [ $BCS_OK = 1 ]; then

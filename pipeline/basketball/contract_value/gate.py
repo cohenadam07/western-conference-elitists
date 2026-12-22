@@ -1,0 +1,73 @@
+"""
+gate.py: the nightly gate on NBA Savant's Value tab and the leaderboard's per-$1M view.
+
+The cloud refresh runs it once the night's stats are in public/ and before anything is committed
+(pipeline/basketball/cloud_run.sh). It rebuilds model.json, then runs the suite's gate tests on the season under way:
+every number against the second calculation, the league's worth against the league's pay, the counts against the
+card's own per-game line. If one fails, or the check can't run:
+
+  * model.json carries "hold": the page shows no Value numbers for the season, and says why, until a run passes
+  * a line goes to the run's alarms, so the job fails after the publish and /control turns red
+    (the rest of NBA Savant is not this check's business and publishes as usual)
+
+  python3 pipeline/basketball/contract_value/gate.py            exits 0 when the numbers pass, 1 when they are held
+"""
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import build  # noqa: E402
+
+
+def write(model):
+    os.makedirs(os.path.dirname(build.OUT), exist_ok=True)
+    with open(build.OUT, "w", encoding="utf-8") as f:
+        f.write(json.dumps(model, separators=(",", ":"), ensure_ascii=False) + "\n")
+
+
+def season_now():
+    return build.load(build.ROOT, "public", "savant-current.json")["seasons"][0]
+
+
+def check():
+    """What failed, in a line, or None."""
+    p = subprocess.run(["node", "--test", "--test-reporter=tap", "--test-name-pattern=^gate: ",
+                        os.path.join("tools", "savant-paid", "check.mjs")],
+                       cwd=build.ROOT, capture_output=True, text=True, timeout=300)
+    bad = [x.split(" - ", 1)[-1] for x in p.stdout.splitlines() if x.startswith("not ok")]
+    ran = sum(1 for x in p.stdout.splitlines() if x.startswith("ok ") and "# SKIP" not in x and "gate: " in x)
+    if p.returncode == 0 and not bad and ran >= 4:
+        return None
+    return "; ".join(bad)[:300] if bad else f"the check did not run ({ran} tests, exit {p.returncode})"
+
+
+def run(check=check):
+    model, why = None, None
+    try:
+        model = json.loads(build.text())
+        write(model)
+        why = check()
+    except Exception as e:                      # noqa: BLE001: a check that can't run has not passed
+        why = repr(e)[:300]
+    if why is None:
+        print("Value tab: the numbers pass")
+        return 0
+    try:
+        if model is None:                       # the build itself failed: keep the last one, held
+            model = build.load(build.OUT)
+        model["hold"] = {"season": season_now(), "why": why}
+        write(model)
+    except Exception as e:                      # noqa: BLE001
+        why += f" (and it could not be held back: {repr(e)[:120]})"
+    print(f"::error::Value tab held back: {why}")
+    if os.environ.get("SAVANT_ALARMS"):
+        with open(os.environ["SAVANT_ALARMS"], "a", encoding="utf-8") as f:
+            f.write(f"NBA Savant Value tab held back: {why}\n")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(run())

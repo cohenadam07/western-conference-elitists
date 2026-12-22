@@ -1,0 +1,285 @@
+// Check for the Value tab and the leaderboard's per-$1M view: public/savant-paid.js (the math), the small file it reads
+// (public/contract-value/model.json) and the page that shows it (public/savant-paid-tab.js).
+//
+//   node --test tools/savant-paid/check.mjs        (npm run check:savant-paid)
+//
+// What it holds:
+//   1. every stat on the card has an entry saying what it counts, or why it can't be divided by a salary; no extras
+//   2. every season total, per-$1M number, percentile, worth and rank equals a second calculation in Python
+//      (second.py), for the season under way and five older ones
+//   3. the totals: the league's worth equals the league's pay; twos, threes and free throws add up to the points;
+//      steals and blocks to both together; the counts match the per-game line on the card
+//   4. five players worked by hand from ESPN's season totals and the salaries on file
+//   5. the edges: a man paid who never played, a stat nobody tracked, losses, ties, thin seasons
+//   6. model.json is what build.py writes, its price is GM Savant's, and a stale or broken input is caught
+// The tests named "gate:" are the ones the nightly refresh runs before it commits (contract_value/gate.py).
+// No network, no keys. Needs python3 with numpy (tools/savant-value/value.py uses it).
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFile, spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import '../../public/savant-value.js'
+import '../../public/savant-paid.js'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const PUB = path.join(ROOT, 'public')
+const text = (...p) => readFileSync(path.join(ROOT, ...p), 'utf8')
+const json = (...p) => JSON.parse(readFileSync(path.join(PUB, ...p), 'utf8'))
+const SP = globalThis.SavantPaid, SV = globalThis.SavantValue
+
+const page = text('public', 'basketball-savant.html')
+const CFG = JSON.parse(page.slice(page.indexOf('const CFG  = ') + 13, page.indexOf('\n};', page.indexOf('const CFG  = ')) + 2))
+const grab = (name) => { const m = page.match(new RegExp(`const ${name}\\s*=\\s*(\\{[^;]*\\});`)); return m ? Function(`return (${m[1]})`)() : {} }
+const FIX_ID = grab('POS_FIX_ID'), FIX_NAME = grab('POS_FIX_NAME')
+const plain = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+const posOf = (p) => FIX_ID[p.id] || FIX_NAME[plain(p.name)] || p.pos
+const MODEL = json('contract-value', 'model.json'), VALUE = json('savant-value.json')
+const NOWFILE = json('savant-current.json'), NOW = Object.keys(NOWFILE.data)[0]
+const OLD = json('savant-data.json')
+
+// the season's rows as the page holds them: the card's stats, then the More stats once their file is in (extLoad)
+const ROWS = {}
+function rowsOf(s) {
+  if (ROWS[s]) return ROWS[s]
+  const rows = (NOWFILE.data[s] || OLD.data[s]).players, f = path.join(PUB, 'savant-ext', 's', s + '.json')
+  if (existsSync(f)) {
+    const x = JSON.parse(readFileSync(f, 'utf8'))
+    for (const p of rows) (x.players[p.id]?.season || []).forEach((c, i) => { if (c) (p.m[x.keys[i]] ||= {}).season = c[2] ? { v: c[0], n: c[1], note: c[2] } : { v: c[0], n: c[1] } })
+  }
+  return (ROWS[s] = rows)
+}
+const DONE = {}
+function make(s, change) {
+  let rows = rowsOf(s), sal = json('contracts', 's', s + '.json')
+  if (change) { rows = structuredClone(rows); change(rows, sal) }
+  return SP.season({ season: s, players: rows, sal, model: MODEL, live: s === NOW, value: MODEL.seasons[s] ? SV.season(rows, VALUE, posOf) : null })
+}
+const season = (s) => (DONE[s] ||= make(s))
+const COUNTED = CFG.metrics.map((m) => m.key).filter((k) => SP.counts(k))
+const OLDER = ['2025-26', '2016-17', '2008-09', '1998-99', '1991-92']      // seasons that no longer change
+
+const second = (list) => new Promise((ok, no) => execFile('python3', [path.join(ROOT, 'tools/savant-paid/second.py'), ...list], { maxBuffer: 1 << 28 }, (e, out, err) => (e ? no(new Error(err || e.message)) : ok(JSON.parse(out)))))
+const RUN = {}
+const twice = async (s) => (RUN[s === NOW] ||= second(s === NOW ? [NOW] : OLDER)).then((x) => x[s])
+
+/* Everything the two calculations disagree on for one season (or for one player in it). */
+function differences(S, two, only) {
+  const bad = [], say = (t) => bad.push(t), near = (a, b, tol) => (a == null || b == null ? a == null && b == null : Math.abs(a - b) <= tol)
+  if (S.pool.length !== two.pool || S.ranks !== two.ranks) say(`pool ${S.pool.length} against ${two.pool}`)
+  const who = only ? S.all.filter((r) => r.id === only) : S.all
+  for (const r of who) {
+    const w = two.worth?.[r.id]
+    if (!!w !== (r.worth != null)) { say(`${r.id}: a worth on one side only`); continue }
+    if (w && ![r.worth, r.worthVorp, r.lo, r.hi].every((x, i) => near(x, w[i], 1e-7))) say(`${r.id} worth ${[r.worth, r.worthVorp, r.lo, r.hi]} against ${w}`)
+    if ((r.rank ?? null) !== (two.rank?.[r.id] ?? null)) say(`${r.id} rank ${r.rank} against ${two.rank?.[r.id]}`)
+    if (S.ranks && SP.peers(S, r.id).map((x) => x.id).sort().join() !== [...two.peers[r.id]].sort().join()) say(`${r.id}: other players paid like him`)
+  }
+  let n = 0
+  for (const k of COUNTED) {
+    for (const r of who) {
+      const a = SP.statPer(S, k, r.id), b = two.per[k]?.[r.id]
+      if (!a !== !b) { say(`${k} ${r.id}: ${a ? a.total : 'nothing'} against ${b ? b[0] : 'nothing'}`); continue }
+      if (!a) continue
+      n++
+      if (!near(a.total, b[0], 1e-6 * Math.max(1, Math.abs(b[0]))) || !near(a.per, b[1], 1e-6 * Math.max(1, Math.abs(b[1])))) say(`${k} ${r.id}: ${a.total} (${a.per} per $1M) against ${b[0]} (${b[1]})`)
+      if (a.peer !== b[2] || a.league !== b[3]) say(`${k} ${r.id}: percentiles ${a.peer}/${a.league} against ${b[2]}/${b[3]}`)
+    }
+  }
+  return { bad, n }
+}
+/* Where the league's worth misses the league's pay, by more than a thousandth of a percent of it. */
+function unbalanced(S) {
+  const pay = S.all.reduce((t, r) => t + r.pay, 0), w = S.all.reduce((t, r) => t + r.worth, 0), v = S.all.reduce((t, r) => t + r.worthVorp, 0)
+  return [w, v].filter((x) => Math.abs(x / pay - 1) > 1e-5)
+}
+
+test('every stat on the card says what it counts, or why it cannot be divided', () => {
+  const keys = CFG.metrics.map((m) => m.key)
+  assert.deepEqual(keys.filter((k) => !SP.STATS[k]), [], 'on the card, not in STATS')
+  assert.deepEqual(Object.keys(SP.STATS).filter((k) => !keys.includes(k)), [], 'in STATS, not on the card')
+  for (const k of keys) {
+    const s = SP.spec(k)
+    if (s.kind === 'rate') assert.ok(SP.WHY[s.what], `${k}: no reason`)
+    else if (s.kind === 'same') assert.ok(SP.counts(s.what), `${k}: points at ${s.what}, which counts nothing`)
+    else assert.ok(s.what && (s.one || s.bad || /leverage|isolations/.test(s.what)), `${k}: no words`)
+  }
+  for (const [k, z] of Object.entries(SP.NONE_IF)) assert.ok(SP.STATS[k] && SP.STATS[z], k)
+  const names = COUNTED.map((k) => SP.spec(k).what)
+  assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), [], 'two stats under one name')
+})
+
+for (const s of [NOW, ...OLDER]) {
+  test(`${s === NOW ? 'gate: ' : ''}${s}: a second calculation gets the same numbers`, async () => {
+    const two = await twice(s), S = season(s), { bad, n } = differences(S, two)
+    assert.deepEqual(bad.slice(0, 8), [], `${bad.length} differences`)
+    assert.ok(n > (s < '1996-97' ? 9000 : s < '2001-02' ? 15000 : 25000), `only ${n} numbers compared`)
+    if (two.worth) assert.ok(Math.abs(two.total[0] / two.total[1] - 1) < 1e-9)
+  })
+}
+
+function balances(seasons) {
+  for (const s of seasons) {
+    const S = season(s)
+    assert.ok(S.ranks, s)
+    assert.deepEqual(unbalanced(S), [], s)
+    for (const r of S.all) {
+      const at = `${s} ${r.id}`
+      assert.ok(r.lo <= r.worth && r.worth <= r.hi, at)
+      assert.ok(r.worth === 0 ? !(r.min > 0) : r.worth >= MODEL.floor - 1e-12 && r.worth < 1, `${at}: ${r.worth}`)
+      assert.ok(r.worthVorp >= 0 && r.worthVorp < 1.1, `${at}: VORP ${r.worthVorp}`)
+      assert.ok(r.paid > 0 && r.paid <= r.dollars, at)
+    }
+    if (s !== NOW && !OLDER.includes(s)) delete DONE[s]
+  }
+}
+test("gate: the league's worth adds up to the league's pay, and nothing is out of range", () => balances([NOW]))
+test('the same in every priced season', () => balances(Object.keys(MODEL.seasons)))
+
+function addsUp(seasons) {
+  for (const s of seasons) {
+    const S = season(s), t = (p, k) => SP.total(p, k, S.lg)
+    let n = 0
+    for (const p of S.players) {
+      const g = p.m.avail?.season.n, at = `${s} ${p.name}`, off = p.m.pts?.season.n / 75
+      if (!g || t(p, 'pts') == null) continue
+      n++
+      const pts = 2 * t(p, 'tp2') + 3 * t(p, 'tp3') + t(p, 'ft')
+      assert.ok(Math.abs(pts - t(p, 'pts')) <= 2.5 + 0.003 * pts + 0.06 * off, `${at}: ${pts} by shot, ${t(p, 'pts')} in all`)
+      if (t(p, 'stl') != null && t(p, 'blk') != null) assert.ok(Math.abs(t(p, 'stl') + t(p, 'blk') - t(p, 'stk75')) <= 1.5 + 0.16 * off, `${at}: steals and blocks`)
+      for (const [k, l] of [['pts', 'ppg'], ['ast75', 'apg'], ['reb75', 'rpg'], ['tov75', 'tpg']]) {
+        if (p.line?.[l] != null && t(p, k) != null) assert.ok(Math.abs(t(p, k) - p.line[l] * g) <= 0.6 + 0.051 * g + 0.051 * off, `${at}: ${k} ${t(p, k)}, his line says ${p.line[l] * g}`)
+      }
+      const open = ['wo3p', 'op3p', 'tg3p'].map((k) => t(p, k))
+      if (open.every((x) => x != null)) assert.ok(open.reduce((a, b) => a + b) <= t(p, 'tp3') * 1.02 + 1.5, `${at}: ${open} open threes, ${t(p, 'tp3')} in all`)
+      if (t(p, 'c3pct') != null && t(p, 'ab3pct') != null) assert.ok(Math.abs(t(p, 'c3pct') + t(p, 'ab3pct') - t(p, 'tp3')) <= 2.5 + 0.03 * t(p, 'tp3'), `${at}: corner ${t(p, 'c3pct')} and above the break ${t(p, 'ab3pct')}, ${t(p, 'tp3')} in all`)
+    }
+    assert.ok(n > (s === NOW ? 200 : 300), `${s}: ${n}`)
+  }
+}
+test('gate: the counts add up: points, threes, steals and blocks, open threes, and the per-game line on the card', () => addsUp([NOW]))
+test('the same in older seasons', () => addsUp(['2025-26', '2016-17', '2008-09', '1998-99']))
+
+/* Worked by hand. Counts: ESPN's 2025-26 season totals (sports.core.api.espn.com, athlete statistics, read Dec 22
+   2026). Salaries: public/contracts. Jokic: 1,799 points / $55.224526M = 32.58 per $1M, $30,697 a point. The card's rates
+   are rounded, so a count can sit a few off ESPN's. */
+const HAND = [
+  ['203999', 'Nikola Jokić', 55224526, { pts: 1799, reb75: 836, ast75: 697, tov75: 243, tp3: 112, ft: 399, stk75: 145, mpg: 2265, avail: 65 }, 32.58],
+  ['1628973', 'Jalen Brunson', 34944001, { pts: 1927, reb75: 247, ast75: 503, tov75: 175, tp3: 195, ft: 354, stk75: 65, mpg: 2590, avail: 74 }, 55.15],
+  ['1641705', 'Victor Wembanyama', 13376880, { pts: 1600, reb75: 736, ast75: 199, tov75: 155, tp3: 122, ft: 372, stk75: 263, mpg: 1866, avail: 64 }, 119.61],
+  ['201939', 'Stephen Curry', 59606817, { pts: 1142, reb75: 154, ast75: 203, tov75: 121, tp3: 190, ft: 204, stk75: 66, mpg: 1329, avail: 43 }, 19.16],
+  ['203497', 'Rudy Gobert', 35000000, { pts: 829, reb75: 872, ast75: 128, tov75: 106, tp3: 0, ft: 159, stk75: 182, mpg: 2380, avail: 76 }, 23.69],
+]
+test("five players worked by hand from ESPN's totals", () => {
+  const S = season('2025-26')
+  for (const [id, name, pay, c, perPts] of HAND) {
+    const r = S.rows[id]
+    assert.equal(r.p.name, name)
+    assert.equal(r.dollars, pay, name)
+    for (const [k, v] of Object.entries(c)) {
+      const x = SP.statPer(S, k, id)
+      assert.ok(Math.abs(x.total - v) <= Math.max(3.1, 0.004 * v), `${name} ${k}: ${x.total}, ESPN has ${v}`)
+      assert.ok(Math.abs(x.per - x.total / (pay / 1e6)) < 1e-9)
+    }
+    assert.ok(Math.abs(SP.statPer(S, 'pts', id).per - perPts) < 0.003 * perPts, `${name}: ${SP.statPer(S, 'pts', id).per} points per $1M`)
+  }
+  assert.equal(SP.statPer(S, 'tp3', '203497').total, 0, 'no threes is none, not "not tracked"')
+})
+
+test('worth, worked by hand from the published pieces: Jokić and Wembanyama, 2025-26', () => {
+  // worth = rate per minute x minutes + price of a point x Savant value (the value fixture value.py wrote)
+  const S = season('2025-26'), P = MODEL.seasons['2025-26'], fix = JSON.parse(text('tools', 'savant-value', 'expected.json')).seasons['2025-26'].values
+  for (const [id, , pay, c] of HAND.filter((h) => ['203999', '1641705'].includes(h[0]))) {
+    const w = S.minute * c.mpg + P.price * P.era * fix[id][1]
+    assert.ok(Math.abs(S.rows[id].worth - w) < 1e-6, `${id}: ${S.rows[id].worth} against ${w}`)
+    assert.equal(S.rows[id].pay, pay / S.cap)
+  }
+})
+
+test('the edges', () => {
+  const S = season('2025-26')
+  // paid and never played: zero of everything, worth nothing, still ranked on what the money bought
+  const out = S.all.find((r) => !r.gp && r.pay > MODEL.floor)
+  assert.ok(out, 'somebody was paid and did not play')
+  assert.equal(out.worth, 0); assert.equal(SP.statPer(S, 'pts', out.id).total, 0)
+  // a stat nobody has that season is not tracked: nothing, not zero (deflections begin in 2015-16)
+  const T = season('2008-09'), kobe = '977'
+  assert.equal(SP.statPer(T, 'defl', kobe), null)
+  assert.ok(SP.statPer(T, 'pts', kobe).total > 2000)
+  // a loss ranks behind every gain, and by its size, not by its size over the salary
+  assert.ok(SP.order(-10, 50) < SP.order(0, 1) && SP.order(-10, 50) === SP.order(-10, 5) && SP.order(-10, 5) < SP.order(-2, 1))
+  // ties count half; under ten players there is no percentile
+  assert.equal(SP.pctOf(1, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]), 50)
+  assert.equal(SP.pctOf(5, [1, 2, 3]), null)
+  // salaries for 49 players rank nobody
+  const thin = make('1986-87')
+  assert.equal(thin.ranks, false)
+  const some = thin.all.find((r) => r.gp)
+  assert.equal(SP.statPer(thin, 'pts', some.id).peer, null)
+  assert.ok(SP.statPer(thin, 'pts', some.id).per > 0)
+  // 40 paid closest, ties included, himself left out
+  for (const r of S.pool) { const a = SP.peers(S, r.id); assert.ok(a.length >= SP.PEERS && !a.includes(r)) }
+  // before the priced seasons there is no worth at all
+  assert.ok(season('1998-99').all.every((r) => r.worth === undefined))
+})
+
+test("gate: the season under way: paid so far is the team's games over 82", () => {
+  const S = season(NOW), teams = Object.values(json('savant-teams-current.json').data)[0].teams, tg = SP.teamGames(S.players)
+  for (const t of teams) assert.ok(Math.abs(tg[t.abbr] - t.gp) <= 1, `${t.abbr}: ${tg[t.abbr]} games by availability, ${t.gp} in the standings`)
+  for (const r of S.all) assert.ok(Math.abs(r.paid - r.dollars * Math.min(1, r.g / 82)) < 1e-6 && r.g <= 82)
+})
+
+test('a broken input is caught', async () => {
+  const two = await twice('2025-26'), id = '203999'
+  const caught = (change) => differences(make('2025-26', change), two, id).bad.length
+  const at = (rows) => rows.find((p) => String(p.id) === id).m
+  assert.ok(caught((rows, sal) => { sal.players[id][0] *= 1.02 }) > 0, 'a salary off by 2%')
+  assert.ok(caught((rows) => { at(rows).pts.season.v += 0.1 }) > 0, 'a rate off by a tenth')
+  assert.ok(caught((rows) => { delete at(rows).tp3.season }) > 0, 'a stat gone')
+  assert.ok(caught((rows) => { at(rows).minshare.season.n = 0 }) > 0, 'minutes lost')
+  const S = season('2025-26'), w = S.rows[id].worth
+  S.rows[id].worth *= 1.05
+  assert.equal(unbalanced(S).length, 1, 'worth above the league pay')
+  S.rows[id].worth = w
+  assert.equal(unbalanced(S).length, 0)
+})
+
+test("gate: model.json is what build.py writes, and the price is GM Savant's", () => {
+  const r = spawnSync('python3', [path.join(ROOT, 'pipeline/basketball/contract_value/build.py'), '--check'], { encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  const mp = JSON.parse(text('pipeline', 'basketball', 'contracts', 'data', 'gm_feed', 'market_price.json')).price_by_season
+  for (const [s, p] of Object.entries(MODEL.seasons)) {
+    assert.ok(Math.abs(p.price - mp[p.borrowed || s].price_share_per_point) < 1e-9, s)
+    assert.ok(p.lo < p.price && p.price < p.hi && p.era > 0.7 && p.era < 1.4, s)
+    assert.ok(p.borrowed ? s === NOW : true, `${s} borrows a price`)
+  }
+  assert.ok(MODEL.seasons[NOW], 'the season under way has no price: run build.py')
+})
+
+test('the nightly gate: a failure holds the tab back, raises an alarm and is lifted by the next pass', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'paid-')), out = path.join(dir, 'model.json'), alarms = path.join(dir, 'alarms.txt')
+  const code = `import sys; sys.path.insert(0, 'pipeline/basketball/contract_value')
+import build, gate, json
+build.OUT = sys.argv[1]
+print([gate.run(lambda: 'the totals differ'), json.load(open(build.OUT)).get('hold'), gate.run(lambda: None), json.load(open(build.OUT)).get('hold')])`
+  const r = spawnSync('python3', ['-c', code, out], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, SAVANT_ALARMS: alarms } })
+  assert.match(r.stdout, new RegExp(`\\[1, \\{'season': '${NOW}', 'why': 'the totals differ'\\}, 0, None\\]`), r.stdout + r.stderr)
+  assert.match(readFileSync(alarms, 'utf8'), /Value tab held back: the totals differ/)
+  assert.ok(/MODEL\.hold\.season === s/.test(text('public', 'savant-paid-tab.js')), 'the page reads the hold')
+  const sh = text('pipeline', 'basketball', 'cloud_run.sh')
+  assert.ok(sh.indexOf('cloud_publish.py stage') < sh.indexOf('contract_value/gate.py') && sh.indexOf('contract_value/gate.py') < sh.indexOf('git add public/savant-current.json'), 'the gate runs between the build and the commit')
+  assert.ok(!MODEL.hold, `the committed file holds the tab back: ${MODEL.hold?.why}`)
+})
+
+test('the page: the tab, its scripts and its words', () => {
+  const tab = text('public', 'savant-paid-tab.js')
+  for (const s of ['id="ptabValue"', 'id="vtab"', 'id="pvSeason"', 'data-v="per"', 'savant-paid.js?v=', 'savant-paid-tab.js?v=']) assert.ok(page.includes(s), s)
+  assert.ok(page.indexOf('savant-paid.js?v=') < page.indexOf('savant-paid-tab.js?v='))
+  const words = tab.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  assert.ok(!/—/.test(words), 'an em dash')
+  assert.ok(!/\b(overpaid|underpaid|bargain|steal of|buy low|sell high)\b/i.test(words), 'a verdict on a contract')
+  assert.ok(/The model’s view, not a verdict/.test(words))
+})
