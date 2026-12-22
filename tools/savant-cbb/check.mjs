@@ -62,6 +62,32 @@ test('no birthdate, Torvik rating or CBBD field reaches public/cbb', () => {
   for (const col of read(`s/${idx.seasons[0].season}.json`).cols) assert.ok(!/birth|dob/i.test(col))
 })
 
+test('B224: an adjusted value with no raw value never reaches the page, and nothing real is taken out', () => {
+  // the page's own function, out of the built page. Seasons finished before Dec 2026 still hold such values (a man with no
+  // threes given the league's 3P%) until each is rebuilt
+  const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+  const fn = html.match(/^function noGhosts\(d\)\{.*\}$/m)
+  assert.ok(fn && /\.test\(p\)\?noGhosts\(d\):d/.test(html), 'the page cleans every season file as it loads it')
+  const noGhosts = new Function(`${fn[0]};return noGhosts;`)()
+  for (const x of idx.seasons) {
+    const was = read(`s/${x.season}.json`), d = noGhosts(read(`s/${x.season}.json`))
+    for (const [k, c] of Object.entries(d.values)) for (const [raw, adj] of [['r', 'a'], ['rg', 'ag']]) {
+      if (!c[raw] || !c[adj]) continue
+      c[adj].forEach((v, i) => {
+        assert.equal(v == null, c[raw][i] == null, `${x.season} ${k}.${adj} ${d.players[i][1]}`)
+        if (c[raw][i] != null) assert.equal(v, was.values[k][adj][i])
+      })
+      assert.deepEqual(c[raw], was.values[k][raw])
+    }
+    const i = d.players.findIndex((p) => p[0] === '4600663')          // Zach Edey
+    if (x.season === '2023-24') {
+      assert.equal(d.samples.n_fg3a[i] || 0, 0)
+      const r = M.row(d, reg, byKey.fg3, i, { poolName: 'pos', adj: true, gt: false, per: 70 })
+      assert.deepEqual([r.tracked, r.reason, r.pct], [false, 'no value', undefined])
+    }
+  }
+})
+
 test('pools are over the floor, or widened and labelled; percentiles sit in 1..99', () => {
   for (const x of idx.seasons) {
     const d = read(`s/${x.season}.json`)

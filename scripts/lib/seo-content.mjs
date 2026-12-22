@@ -64,7 +64,7 @@ export const TOOLS = {
     look: 'soft',
     heading: 'What is NBA Savant?',
     about: [
-      'NBA Savant (formerly Basketball Savant) is a free NBA player profiler from Western Conference Elitists, built in the style of Baseball Savant. Search any player and see where he ranks, stat by stat, as a percentile from 1 to 99: against the whole league, or against the players at his position (guards, wings or bigs).',
+      'NBA Savant (formerly Basketball Savant) is a free NBA player profiler from Western Conference Elitists, built in the style of Baseball Savant. Search any player and see where he ranks, stat by stat, as a percentile from 1 to 99: against the whole league, or against the players at his position (guards, wings, forwards or centers).',
       'It covers every season back to 1979-80. Scoring, passing, rebounding and defensive counts are shown per 75 possessions, so a sixth man and a starter read on the same scale. A profile runs through offense, defense and overall value, with shot charts, statistical comps, on/off numbers, and views of the last 10, 25 or 75 games.',
       'Percentiles are measured against the qualified players of the same season: at least 20 games and 15 minutes a game. A stat that a season never tracked is left out, not shown as zero.',
       { html: 'Every player also has a page of his own: <a href="/player">browse every NBA player on NBA Savant</a>.' },

@@ -55,6 +55,9 @@ export const clearExt = () => files.clear()
 // ---- same-age pools (pipeline/basketball/age_pools.py): the page's rowAge() and ageVals() ----
 export const AGE_POOLS = { same_age: 'age', same_age_position: 'agepos' }
 
+// How an age filter reads, in nba_leaderboard and savant_query alike (B221, Dec 2026): the page's Leaderboard Builder compares the exact age.
+export const AGE_RULE = 'Age filters read the exact age on February 1 of the season, as the page\'s Leaderboard Builder does: "at most 25" leaves out a player who is 25.4.'
+
 // His whole-year age on February 1 of the season, from the calendar (savant_config.whole_age).
 export function wholeAge(row, season) {
   if (row.birthdate) {
@@ -174,12 +177,16 @@ export const PANEL_VIEWS = {
   position_estimate: ['pe', 'Position estimate'],
 }
 
-// panel data -> { data (structured), lines (text) }
+// panel data -> { data (structured), lines (text), notes (the caveats, which are in the lines too) }
+const SM_NOTE = 'A shot can sit in two families: a driving floater is a floater and a drive.'
+const DPT_NOTE = 'Synergy charges the defender on the final action of a possession only.'
+const CL_NOTE = 'Clutch time: the last five minutes of the fourth quarter or overtime with the score within five. Samples are tiny; read it as what happened.'
+const OFF4_NOTE = 'Lineups drive this as much as he does.'
 export function describePanel(key, d) {
   switch (key) {
     case 'sm': {
       const rows = Object.entries(d).map(([k, v]) => ({ shot: SM[k] || k, attempts: v[0], made: v[1], fg_pct: v[0] ? +(100 * v[1] / v[0]).toFixed(1) : null, small_sample: v[0] < 20 })).sort((a, b) => b.attempts - a.attempts)
-      return { data: rows, lines: rows.map((r) => `- ${r.shot}: ${r.made} of ${r.attempts} (${p1(r.fg_pct)})${r.small_sample ? ' [under 20 attempts]' : ''}`).concat('A shot can sit in two families: a driving floater is a floater and a drive.') }
+      return { data: rows, notes: [SM_NOTE], lines: rows.map((r) => `- ${r.shot}: ${r.made} of ${r.attempts} (${p1(r.fg_pct)})${r.small_sample ? ' [under 20 attempts]' : ''}`).concat(SM_NOTE) }
     }
     case 'ss': {
       const data = {}
@@ -210,9 +217,9 @@ export function describePanel(key, d) {
     }
     case 'dpt': {
       const rows = Object.entries(d).map(([k, v]) => ({ type: PT[k] || k, share: v[0], points_allowed_per_possession: v[1], percentile: v[2] ?? null, possessions: v[3] })).sort((a, b) => b.share - a.share)
-      return { data: rows, lines: rows.map((r) => `- ${r.type}: ${p1(r.share)} of his defensive possessions (${r.possessions}), ${r.points_allowed_per_possession.toFixed(2)} points allowed per possession${r.percentile == null ? '' : ` (${ordinal(r.percentile)} percentile; higher = fewer allowed)`}`).concat('Synergy charges the defender on the final action of a possession only.') }
+      return { data: rows, notes: [DPT_NOTE], lines: rows.map((r) => `- ${r.type}: ${p1(r.share)} of his defensive possessions (${r.possessions}), ${r.points_allowed_per_possession.toFixed(2)} points allowed per possession${r.percentile == null ? '' : ` (${ordinal(r.percentile)} percentile; higher = fewer allowed)`}`).concat(DPT_NOTE) }
     }
-    case 'cl': return { data: d, lines: [`${d.gp} games, ${f1(d.min)} clutch minutes: ${d.pts} points, ${d.fgm}/${d.fga} FG, ${d.fg3m}/${d.fg3a} 3P, ${d.ftm}/${d.fta} FT, TS ${p1(d.ts)}, ${d.ast} assists, ${d.tov} turnovers, ${sg1(d.pm).replace('.0', '')} plus-minus${d.usg != null ? `, usage ${p1(d.usg)}` : ''}${d.net != null ? `, net rating ${sg1(d.net)}` : ''}.`, 'Clutch time: the last five minutes of the fourth quarter or overtime with the score within five. Samples are tiny; read it as what happened.'] }
+    case 'cl': return { data: d, notes: [CL_NOTE], lines: [`${d.gp} games, ${f1(d.min)} clutch minutes: ${d.pts} points, ${d.fgm}/${d.fga} FG, ${d.fg3m}/${d.fg3a} 3P, ${d.ftm}/${d.fta} FT, TS ${p1(d.ts)}, ${d.ast} assists, ${d.tov} turnovers, ${sg1(d.pm).replace('.0', '')} plus-minus${d.usg != null ? `, usage ${p1(d.usg)}` : ''}${d.net != null ? `, net rating ${sg1(d.net)}` : ''}.`, CL_NOTE] }
     case 'sp': {
       const rows = Object.entries(d).map(([k, v]) => ({ split: SP[k] || k, games: v[0], minutes: v[1], points: v[2], rebounds: v[3], assists: v[4], ts_pct: v[5], plus_minus: v[6] }))
       return { data: rows, lines: rows.map((r) => `- ${r.split} (${r.games} games): ${f1(r.points)} pts, ${f1(r.rebounds)} reb, ${f1(r.assists)} ast in ${f1(r.minutes)} min, TS ${p1(r.ts_pct)}, ${sg1(r.plus_minus)} per game`) }
@@ -220,7 +227,7 @@ export function describePanel(key, d) {
     case 'off4': {
       const L = ['eFG%', 'turnover %', 'offensive rebound %', 'free-throw rate']
       const rows = L.map((l, i) => ({ factor: l, team_on: d.on[i], team_off: d.off[i], opponent_on: d.on[i + 4], opponent_off: d.off[i + 4] }))
-      return { data: { minutes_on: d.min[0], minutes_off: d.min[1], factors: rows }, lines: rows.map((r) => `- ${r.factor}: his team ${f1(r.team_on)} on / ${f1(r.team_off)} off; opponents ${f1(r.opponent_on)} on / ${f1(r.opponent_off)} off`).concat(`${d.min[0]} minutes on, ${d.min[1]} off. Lineups drive this as much as he does.`) }
+      return { notes: [OFF4_NOTE], data: { minutes_on: d.min[0], minutes_off: d.min[1], factors: rows }, lines: rows.map((r) => `- ${r.factor}: his team ${f1(r.team_on)} on / ${f1(r.team_off)} off; opponents ${f1(r.opponent_on)} on / ${f1(r.opponent_off)} off`).concat(`${d.min[0]} minutes on, ${d.min[1]} off. ${OFF4_NOTE}`) }
     }
     case 'tm': return { data: { turnovers: d.n, live_ball_pct: d.live, mix: d.mix }, lines: [`${d.n} turnovers: ${Object.entries(d.mix).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${TOV[k] || k} ${p1(v)}`).join(', ')}. ${p1(d.live)} were live-ball (a steal on the play).`] }
     case 'hs': return { data: d, lines: [`${d.n} scored dribble sequences, average Handle Score ${f1(d.avg)}, best ${f1(d.max)}.`, ...(d.top || []).map((r) => `- ${f1(r[0])}: ${r[1]} dribbles, ${r[2]} through the legs, ${r[3]} behind the back, ${r[4]} spins, ${r[5]} hand switches${r[6] != null ? `, top speed ${f1(r[6])} mph` : ''} (${r[10]}, ${r[9]})`)] }

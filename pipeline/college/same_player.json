@@ -1,5 +1,5 @@
 {
-  "note": "One man under two ESPN athlete ids: every row of the dropped id is read as the kept id (pipeline/college/same_player.py). The kept id is the one the finished seasons hold, so only seasons still built from ESPN's games change. A pair is added only when two independent facts tie the two ids to one man (Dec 2026, B60).",
+  "note": "One man under two ESPN athlete ids: every row of the dropped id is read as the kept id (pipeline/college/same_player.py). The kept id is the one the finished seasons hold most of him under. A pair is added only when two independent facts tie the two ids to one man (Dec 2026, B60, B227). apart: two men of one name on one team, so the season check does not stop on them. unproven: one team, one name, two ids, and no proof either way: the check warns and the two stay apart.",
   "pairs": [
     {
       "keep": "5175366",
@@ -20,6 +20,139 @@
         "Florida Atlantic's roster lists his previous school as Colorado and announced him on July 8, 2026 (fausports.com/sports/mens-basketball/roster/fawaz-tacko-ifaola/19364)",
         "Colorado's 2025-26 season as reported (20 games, two starts in February) is the Colorado id's: 20 games, 2 starts; both ids are a 7-0 (84 in) center"
       ]
+    },
+    {
+      "keep": "5176670",
+      "drop": "5314189",
+      "name": "Jae Slack",
+      "seasons": "North Carolina Central 2025-26 (both)",
+      "evidence": [
+        "NCCU's roster lists one Slack, number 8, 31 games at 21.0 minutes; the two ids' games add up to it and neither does alone (nccueaglepride.com/sports/mens-basketball/roster/jae-slack/9687)",
+        "The two ids are never in the same box score"
+      ]
+    },
+    {
+      "keep": "3137731",
+      "drop": "4292461",
+      "name": "Dwayne Morgan",
+      "seasons": "Southern Utah 2017-18 (both)",
+      "evidence": [
+        "Sports-Reference's one Dwayne Morgan has 21 games, 20 of them the kept id's; the other, Dec 28 2017 with 19 minutes, 15 points and 4 rebounds, is the dropped id's only line (sports-reference.com/cbb/players/dwayne-morgan-1/gamelog/2018)",
+        "The two ids are never in the same box score"
+      ]
+    },
+    {
+      "keep": "4067686",
+      "drop": "4284241",
+      "name": "Trent Steen",
+      "seasons": "Arkansas-Pine Bluff 2017-18 (both)",
+      "evidence": [
+        "Sports-Reference's one Trent Steen has 34 games, 33 of them the kept id's; the other, Jan 8 2018 with 16 minutes and 7 points, is the dropped id's only line (sports-reference.com/cbb/players/trent-steen-1/gamelog/2018)",
+        "The two ids are never in the same box score"
+      ]
+    },
+    {
+      "keep": "4066499",
+      "drop": "4610174",
+      "name": "Ben Kone'",
+      "seasons": "Tennessee State 2019-20 (both)",
+      "evidence": [
+        "RealGM's one Ben Kone' has 24 games at 13.2 minutes: the kept id's 23 and the dropped id's one (basketball.realgm.com/player/Ben-Kone/Summary/85676)",
+        "The two ids are never in the same box score"
+      ]
+    },
+    {
+      "keep": "3115471",
+      "drop": "4288561",
+      "name": "Elijah Staley",
+      "seasons": "Morgan State 2017-18 (both)",
+      "evidence": [
+        "RealGM's one Elijah Staley has 21 games at 9.8 minutes, 206 in all: the kept id's 20 games and 200 minutes and the dropped id's one of 6 (basketball.realgm.com/player/Elijah-Staley/NCAA/81035)",
+        "The two ids are never in the same box score"
+      ]
+    },
+    {
+      "keep": "5189243",
+      "drop": "5313439",
+      "name": "Travis Pourciau",
+      "seasons": "Arkansas-Pine Bluff 2025-26 (both)",
+      "evidence": [
+        "Both ids are number 33, 6-10, 210 lb, from Colorado Springs",
+        "Proballers lists one Pourciau with 3 games of 2, 1 and 2 minutes, the two ids' games together (proballers.com/basketball/player/304879/travis-pourciau)"
+      ]
+    },
+    {
+      "keep": "4897268",
+      "drop": "5113540",
+      "name": "Rodolfo Bolis",
+      "seasons": "Eastern Illinois 2022-23 (both)",
+      "evidence": [
+        "The Nov 7 2022 box lists him twice with one line, 13 minutes and every count the same",
+        "That team's minutes add up to 213 in a game of 200: over by exactly the second copy"
+      ]
+    },
+    {
+      "keep": "5105433",
+      "drop": "5182905",
+      "name": "Freds Pauls Bagatskis",
+      "seasons": "UT Arlington 2023-24 (both)",
+      "evidence": [
+        "The Nov 6 2023 box lists him twice with one line, 4 minutes and every count the same",
+        "That team's minutes add up to 204 in a game of 200: over by exactly the second copy"
+      ]
+    },
+    {
+      "keep": "4897309",
+      "drop": "5183145",
+      "name": "Riggs Abner",
+      "seasons": "Tennessee State 2023-24 (both)",
+      "evidence": [
+        "The Nov 6 2023 box lists him twice with one line, 1 minutes and every count the same",
+        "That team's minutes add up to 201 in a game of 200: over by exactly the second copy"
+      ]
+    },
+    {
+      "keep": "5175369",
+      "drop": "5250656",
+      "name": "Gytis Nemeiksa",
+      "seasons": "Hawai'i 2024-25 (both)",
+      "evidence": [
+        "The Nov 8 2024 box lists him twice with one line, 14 minutes and every count the same",
+        "That team's minutes add up to 214 in a game of 200: over by exactly the second copy"
+      ]
+    },
+    {
+      "keep": "49283",
+      "drop": "49753",
+      "name": "Nicholas Checovich",
+      "seasons": "Fordham 2009-10 (both)",
+      "evidence": [
+        "The Jan 3 2010 box lists him twice with one line, 4 minutes and every count the same",
+        "That team's minutes add up to 204 in a game of 200: over by exactly the second copy",
+        "The second copy is listed as Nick Checovich"
+      ]
+    }
+  ],
+  "apart": [
+    {
+      "ids": [
+        "5241164",
+        "5456903"
+      ],
+      "name": "Elijah Thomas",
+      "season": "2026-27",
+      "why": "Longwood's is a freshman from Toronto (longwoodlancers.com/sports/mens-basketball/roster/elijah-thomas/6683); the other is Eastern Washington's senior from Surprise, Arizona (goeags.com/sports/mens-basketball/roster/elijah-thomas/9534), whose id ESPN put on a play of Longwood's Nov 2 2026 game against a team outside Division I"
+    }
+  ],
+  "unproven": [
+    {
+      "ids": [
+        "3160885",
+        "3160886"
+      ],
+      "name": "Marcus Love",
+      "season": "2014-15",
+      "why": "Jackson State: 7 games under one id and 6 under the other, never the same game, and neither id has a height, weight or number on file to tie to the other"
     }
   ]
 }

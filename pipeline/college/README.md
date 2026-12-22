@@ -41,6 +41,14 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 
 ## Things that are not obvious
 
+- **Garbage time leaves a man's share of his team by his own possessions** (`aggregate.keep_share`, B225, Dec 2026):
+  where the lineups are known, his possessions outside garbage time over all of his, offense and defense apart; the
+  team's share only where they are not. `audit_onoff.floor_shares` counts it again from the possession log.
+- **A play-by-play count is per the possessions of the games it was counted in** (`poss_pbp`, B226): unassisted makes,
+  dunks, putback tries. `audit_onoff.unassisted` holds it to the shot log.
+- **Overtimes come from both boxes' minutes first** (`rebuild.overtimes`, B228): ESPN's log can stop before one.
+- **One name on one team under two ESPN ids stops the season** (`same_player.same_names`, B227) until
+  `same_player.json` settles it: a pair with two facts, two men (`apart`), or not known (`unproven`, a warning).
 - **A possession and its points go to the ten on the floor for the offense's first logged play** (1.5.1,
   Dec 2026), with substitutions made in the dead ball before it applied first; a possession that starts with
   free throws goes to the ten at the foul; free throws inside a possession already under way stay with the ten

@@ -54,7 +54,7 @@ export async function searchGms({ query, limit = 10 }) {
   const ranked = rank(await people(), query, (a, b) => (b.active - a.active))
   const gms = ranked.slice(0, limit).map(({ row: r }) => ({ id: r.file, name: r.name, active: !!r.active,
     spells: r.spells.map((s) => ({ team: s.team, team_name: s.team_name || s.team, start: s.start, end: s.end, gm_value_added: s.gva, percentile: s.pct_all, ranked: !!s.ranked })), url: gmUrl(r.file) }))
-  const structured = { query, total: ranked.length, count: gms.length, gms, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
+  const structured = { query, total: ranked.length, count: gms.length, gms, pool: idx.meta.pool_all, notes: [`GM Value Added in ${POINTS}; percentiles vs ${idx.meta.pool_all}.`], data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
   if (!gms.length) return { structured, text: `No GM matches "${query}". NBA GM Savant covers every NBA front-office head since 1979-80.` }
   return { structured, text: `${gms.map((g, i) => `${i + 1}. ${g.name} (id ${g.id}): ${g.spells.map((s) => `${s.team_name} ${span(s)} ${sgn(s.gm_value_added)}${s.ranked ? ` (${ordinal(s.percentile)} pct)` : ' (not ranked)'}`).join('; ')}. ${g.url}`).join('\n')}\nGM Value Added in ${POINTS}; percentiles vs ${idx.meta.pool_all}.` }
 }
@@ -112,6 +112,7 @@ export async function gmLeaders({ board = 'all', limit = 10 }) {
       expected_titles_added: x.titles_added, titles_won: x.titles_won, expected_titles: x.titles_expected, playoff_luck: x.playoff_luck }))
     const structured = { board, ranked_by: by === 'gva' ? 'GM Value Added' : by === 'blended' ? 'blended at the default' : 'expected titles added', pool: board === 'active' ? idx.meta.pool_active : idx.meta.pool_all,
       top: pick(rows.slice(0, limit)), bottom: pick(rows.slice(-limit).reverse()), url: `${PAGE}#leaders`, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE,
+      notes: [`Points in ${POINTS}.`, `Titles: ${TITLES(idx.meta)}; the percentile is GM Value Added's.`, VIEW],
       // B38: under two finished seasons in charge, listed apart and not ranked (still in office first)
       not_ranked: (idx.unranked || []).filter((x) => board !== 'active' || x.active).map((x) => ({ id: x.file, name: x.name, team: x.team, team_era: x.team_era || x.team, start: x.start, end: x.end,
         active: !!x.active, seasons_counted: x.seasons_counted, gm_value_added: x.gva, note: x.rank_note })) }
@@ -121,7 +122,7 @@ export async function gmLeaders({ board = 'all', limit = 10 }) {
   const s = idx.skills[board]
   if (!s) throw new SavantError(`Pick a board: all, active, points, titles, or a skill (${Object.keys(idx.skills).join(', ')}).`)
   const pick = (xs) => xs.map((x) => ({ id: x.file, name: x.name, team: x.team, team_era: x.team_era || x.team, start: x.start, end: x.end, value: x.value }))
-  const structured = { board, pool: 'spells of two or more finished seasons', verdict: s.verdict, top: pick(s.rows.slice(0, limit)), bottom: pick(s.rows.slice(-limit).reverse()), url: `${PAGE}#leaders`, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
+  const structured = { board, pool: 'spells of two or more finished seasons', verdict: s.verdict, notes: [`${s.label}: ${s.verdict}, so no percentiles. Savant points, how it turned out.`], top: pick(s.rows.slice(0, limit)), bottom: pick(s.rows.slice(-limit).reverse()), url: `${PAGE}#leaders`, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
   return { structured, text: `${s.label}: ${s.verdict}, so no percentiles. Savant points, how it turned out.\nMost: ${structured.top.map((x) => `${x.name} ${x.team_era} ${sgn(x.value)}`).join('; ')}\nLeast: ${structured.bottom.map((x) => `${x.name} ${x.team_era} ${sgn(x.value)}`).join('; ')}` }
 }
 
@@ -138,7 +139,8 @@ export async function gmDecisions({ gm, type, team, limit = 25 }) {
   const decisions = by.map((d) => ({ decision_id: d.id, date: d.date, official: d.official, type: d.type, team: d.team, what: d.label, at_time: d.at_time, turned_out: d.turned_out, weight: d.weight,
     titles_at_time: d.titles_at_time ?? null, titles_turned_out: d.titles_turned_out ?? null, blended_turned_out: d.blended_turned_out ?? null,
     at_time_note: d.at_time_note || null, turned_out_note: d.turned_out_note || null, low_confidence: d.low_confidence, models: d.models || [], grade_version: d.grade_version, ...pickNull(d, SAL_DEC) }))
-  const structured = { gm: { id: r.file, name: g.name, url: gmUrl(r.file) }, total: rows.length, count: decisions.length, decisions, data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
+  const structured = { gm: { id: r.file, name: g.name, url: gmUrl(r.file) }, total: rows.length, count: decisions.length, decisions,
+    notes: [`Biggest first by how they turned out; at_time and turned_out in ${POINTS}.`, ...(SALNOTE(idx.meta) ? [SALNOTE(idx.meta)] : []), VIEW], data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
   return { structured, text: `${g.name}: ${rows.length} decisions${type ? ` (${type})` : ''}, the ${decisions.length} biggest by how they turned out (${POINTS}; at the time | turned out | expected titles, turned out | blended):\n${decisions.map((d) => `${d.date} ${d.team} ${d.type}: ${d.what.slice(0, 160)} | ${d.at_time == null ? 'not graded at the time' : sgn(d.at_time)} | ${d.turned_out == null && d.turned_out_note ? 'too early' : sgn(d.turned_out)} | ${tt(d.titles_turned_out)} | ${sgn(d.blended_turned_out)}${d.weight < 1 ? ` (his share ${Math.round(d.weight * 100)}%)` : ''}${d.low_confidence.length ? ' (low confidence)' : ''}`).join('\n')}\nEvery decision: savant_data nba gm_decisions.${SALNOTE(idx.meta) ? ` ${SALNOTE(idx.meta)}` : ''} ${VIEW}` }
 }
 
@@ -173,7 +175,7 @@ export const tools = [
   { name: 'nba_search_gms', config: { title: 'Search NBA GMs',
     description: 'Find NBA front-office heads since 1979-80 in NBA GM Savant (wcehoops.com): id, spells, GM Value Added, percentile, page link.',
     inputSchema: { query: z.string().trim().min(2).max(80).describe('Name or part of one.'), limit: z.number().int().min(1).max(25).default(10).describe('Most matches.') },
-    outputSchema: { query: z.string(), total: z.number().int(), count: z.number().int(), gms: z.array(z.object({}).passthrough()), ...anyOut }, annotations: { title: 'Search NBA GMs', ...READ_ONLY } },
+    outputSchema: { query: z.string(), total: z.number().int(), count: z.number().int(), gms: z.array(z.object({}).passthrough()), pool: z.string().optional(), notes: z.array(z.string()).optional(), ...anyOut }, annotations: { title: 'Search NBA GMs', ...READ_ONLY } },
   run: ({ query, limit }) => searchGms({ query, limit }) },
   { name: 'nba_get_gm_profile', config: { title: "Get an NBA GM's profile",
     description: "One GM's NBA GM Savant card: GM Value Added per team (0-20% discounts, percentile and pool), produced, inherited, left, skills, luck, shared credit, scouting report.",
@@ -182,12 +184,12 @@ export const tools = [
   { name: 'nba_gm_leaders', config: { title: 'Get NBA GM Savant leaders',
     description: 'NBA GM Savant boards: blended points and titles top and bottom (all-time or active, two-season minimum), by points or titles, or one skill board.',
     inputSchema: { board: z.string().default('all').describe('all, active, points, titles, or a skill.'), limit: z.number().int().min(1).max(50).default(10).describe('Rows per end.') },
-    outputSchema: { board: z.string(), ranked_by: z.string().optional(), pool: z.string(), verdict: z.string().optional(), top: z.array(z.object({}).passthrough()), bottom: z.array(z.object({}).passthrough()), not_ranked: z.array(z.object({}).passthrough()).optional(), url: z.string(), ...anyOut },
+    outputSchema: { board: z.string(), ranked_by: z.string().optional(), pool: z.string(), verdict: z.string().optional(), top: z.array(z.object({}).passthrough()), bottom: z.array(z.object({}).passthrough()), not_ranked: z.array(z.object({}).passthrough()).optional(), notes: z.array(z.string()).optional(), url: z.string(), ...anyOut },
     annotations: { title: 'Get NBA GM Savant leaders', ...READ_ONLY } }, run: ({ board, limit }) => gmLeaders({ board, limit }) },
   { name: 'nba_gm_decisions', config: { title: "Get a GM's decision log",
     description: "A GM's decisions, biggest first, each graded at the time and as it turned out, with his credit share and model version.",
     inputSchema: { gm: gmIn, type: z.enum(TYPES).optional().describe('Decision type.'), team: z.string().trim().length(3).optional().describe('Team code.'), limit: z.number().int().min(1).max(100).default(25).describe('Most rows.') },
-    outputSchema: { total: z.number().int(), count: z.number().int(), decisions: z.array(z.object({}).passthrough()), ...anyOut },
+    outputSchema: { total: z.number().int(), count: z.number().int(), decisions: z.array(z.object({}).passthrough()), notes: z.array(z.string()).optional(), ...anyOut },
     annotations: { title: "Get a GM's decision log", ...READ_ONLY } }, run: ({ gm, type, team, limit }) => gmDecisions({ gm, type, team, limit }) },
   { name: 'nba_gm_asset_tree', config: { title: 'Show an asset tree',
     description: "The asset tree of one of a GM's biggest moves: what he gave, what he got, and what each became, trade after trade.",

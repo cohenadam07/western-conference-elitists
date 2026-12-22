@@ -16,12 +16,16 @@ Three families of numbers, by what each needs:
 Seasons before 2022-23 are the box tier (config.BOX_TIER): box numbers only, from games whose player
 lines add up to the final. Their play-by-play is too thin to use, so garbage time can't be removed.
 
-`gt=False` takes garbage time out: the play-by-play's garbage-time counts come off the box line.
+`gt=False` takes garbage time out: the play-by-play's garbage-time counts come off the box line, in the
+games whose play-by-play passed (pbp_ok). In any other game nothing can be taken out, so nothing is: not his
+line, not his possessions, not his share of the team.
 
 Team shares use the minutes form (Basketball-Reference's): his share of the team's five seats,
 share = min / (team min / 5), so usage, rebound% and the rest mean the same thing in seasons with
-and without lineups. Possessions are his on-floor count in lineup games and his share of the team's
-estimate otherwise. Rates are stored per possession and scaled to per 70 or per 100 on the page.
+and without lineups. Garbage time comes off that share by his own possessions where lineups are known
+(keep_share), by the team's elsewhere. Possessions are his on-floor count in lineup games and his share of
+the team's estimate otherwise. A rate of play-by-play counts per possession (unassisted makes, dunks,
+putback tries) uses `pposs`, the possessions of the same pbp_ok games its count comes from. Rates are stored per possession and scaled to per 70 or per 100 on the page.
 """
 import json
 import os
@@ -74,6 +78,32 @@ def _bad(df):
     return ~df.pbp_ok.values
 
 
+# The team and opponent box columns that are chances on defense: his defensive possessions weigh them.
+# Every other one is his team's offense (its shots, turnovers and offensive boards, and the misses the
+# opponent rebounded).
+DEF_T = ("dreb", "stl", "blk", "pf")
+DEF_O = ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "ast", "tov")
+
+
+def keep_share(df):
+    """(offense, defense): the part of each player-game that is outside garbage time.
+
+    B225 (Dec 2026): his seat used to lose the team's garbage share whoever he was, while his own shots lost
+    only the garbage he played. A starter who sat through it had too large a denominator and a deep reserve
+    who played nothing else too small a cut: Davis Fogle, Gonzaga 2025-26, read 19.3 usage where his plays on
+    the floor were 22.6. Where the lineups are known his own on-floor possessions say how much of his game was
+    garbage time; where they are not (or he has minutes and no possession), the team's share is the estimate.
+    A game without a passing play-by-play keeps everything: its garbage time is still in his line."""
+    pb, lo = df.pbp_ok.values.astype(bool), df.lineup_ok.values.astype(bool)
+    team = np.where(df.tm_poss.values > 0, 1 - df.tm_poss_g.values / np.maximum(df.tm_poss.values, 1.0), 1.0)
+    out = []
+    for a, b in (("pos_o", "pos_og"), ("pos_d", "pos_dg")):
+        ng, gb = df[a].values.astype(float), df[b].values.astype(float)
+        own = lo & (ng + gb > 0)
+        out.append(np.where(pb, np.where(own, ng / np.maximum(ng + gb, 1.0), team), 1.0))
+    return out
+
+
 def counts(df, gt=True):
     """Column arrays for the rate formulas, garbage time in or out."""
     c = {}
@@ -88,24 +118,25 @@ def counts(df, gt=True):
         if gt:
             a = a + df["g_" + k].values
         c[k] = np.where(pb, a, 0.0)
-    gfrac = np.where(df.tm_poss.values > 0, (df.tm_poss_g.values / np.maximum(df.tm_poss.values, 1.0)), 0.0)
     seat = df.seat.values
-    if not gt:
-        seat = seat * (1 - np.where(pb, gfrac, 0.0))
-    c["seat"] = seat
+    so = sd = seat                                        # his seat on offense and on defense
     # possessions: on the floor when we know, his share of the team's estimate when we don't
     lo = df.lineup_ok.values
-    if gt:
-        on = df.pos_o.values + df.pos_og.values
-        ond = df.pos_d.values + df.pos_dg.values
-    else:
-        on, ond = df.pos_o.values, df.pos_d.values
-    est = seat * df.tm_est.values
-    c["poss"] = np.where(lo, on, est)
-    c["dposs"] = np.where(lo, ond, seat * df.op_est.values)
+    on = df.pos_o.values + df.pos_og.values
+    ond = df.pos_d.values + df.pos_dg.values
+    if not gt:
+        ko, kd = keep_share(df)
+        so, sd = seat * ko, seat * kd
+        # his garbage possessions leave only where his garbage counts did (13 lineup games of 2026-27 have no
+        # passing play-by-play: their possessions were cut and their points were not)
+        on, ond = np.where(pb, df.pos_o.values, on), np.where(pb, df.pos_d.values, ond)
+    c["seat"] = so
+    c["poss"] = np.where(lo, on, so * df.tm_est.values)
+    c["dposs"] = np.where(lo, ond, sd * df.op_est.values)
+    c["pposs"] = np.where(pb, c["poss"], 0.0)              # B226: the possessions the PBPK counts come from
     for k in BOX:
-        c["T" + k] = seat * df["tm_b_" + k].values.astype(float)
-        c["O" + k] = seat * df["op_b_" + k].values.astype(float)
+        c["T" + k] = (sd if k in DEF_T else so) * df["tm_b_" + k].values.astype(float)
+        c["O" + k] = (sd if k in DEF_O else so) * df["op_b_" + k].values.astype(float)
     return c
 
 
@@ -170,18 +201,22 @@ def rates(t):
     r["c3_fg"] = _r(t.c3_m, t.c3_a, 100)
     r["ab3_fg"] = _r(t.ab3_m, t.ab3_a, 100)
     r["sdist"] = _r(t.dist, t.loc_a)
-    r["dunk70"] = _r(t.dunk_m, t.poss)
+    # B226 (Dec 2026): a count from the play-by-play games over the possessions of every game read low for a man
+    # whose games failed the play-by-play gate (Joe Sayler, South Dakota State 2026-27: 3.3 unassisted makes per 70
+    # where the games they were counted in say 4.1)
+    r["dunk70"] = _r(t.dunk_m, t.pposs)
     r["rim_ast"] = _r(t.rim_ast, t.rim_m, 100)
     r["three_ast"] = _r(t.three_ast, t.c3_m + t.ab3_m, 100)
-    r["uast70"] = _r(t.uast_m, t.poss)
+    r["uast70"] = _r(t.uast_m, t.pposs)
     r["tr_freq"] = _r(t.tr_a, fg, 100)
     r["tr_fg"] = _r(t.tr_m, t.tr_a, 100)
-    r["pb70"] = _r(t.pb_a, t.poss)
+    r["pb70"] = _r(t.pb_a, t.pposs)
     # samples: what each rate's denominator was, for settle points
     r["n_fga"], r["n_fg3a"], r["n_fta"] = t.fga, t.fg3a, t.fta
     r["n_u"] = u
     r["n_rim"], r["n_pnt"], r["n_mid"], r["n_c3"], r["n_ab3"] = t.rim_a, t.pnt_a, t.mid_a, t.c3_a, t.ab3_a
     r["n_fg"] = fg
+    r["poss_pbp"] = t.pposs             # B226: the play-by-play games' possessions, what uast70, dunk70 and pb70 are per
     r["pbpg"] = t.pbpg
     return r
 

@@ -29,21 +29,19 @@
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}button{font-family:inherit;cursor:pointer}
-/* the tab bar and the shell, as savant-fantasy.js draws them */
-.sv-tabs{display:flex;gap:4px;flex-wrap:wrap;max-width:1180px;margin:0 auto;padding:12px 18px 0}
-.sv-tab{white-space:nowrap;font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding:7px 13px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--navy);cursor:pointer;text-decoration:none}
-.sv-tab:hover{border-color:var(--gold)}
-.sv-tab.on{background:var(--navy);color:var(--gold);border-color:var(--navy)}
-.wrap{max-width:1080px;margin:0 auto;padding:22px 20px 64px;min-width:0}
-.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px;position:relative;z-index:60}
-.brandwrap{display:flex;align-items:center;gap:11px}
-.wce{width:38px;height:38px;border-radius:9px;background:var(--navy);color:#fff;font-family:var(--body);font-weight:700;font-size:13px;letter-spacing:.01em;display:flex;align-items:center;justify-content:center;flex:none;text-decoration:none}
-.brand-word{font-family:var(--body);font-weight:700;font-size:18px;letter-spacing:.03em;text-transform:uppercase;line-height:1}
-.brand-word span{color:var(--navy)}
-.eyebrow-pill{display:inline-block;background:var(--navy);color:#fff;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:4px}
-.vchip{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--navy);border:1px solid rgba(34,57,90,.35);padding:2px 6px;border-radius:4px;cursor:help}
-.backlink{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);text-decoration:none}
-.backlink:hover{color:var(--navy)}
+/* the masthead: the name, the three sections and the search on one line, so the board starts at the top */
+.wrap{max-width:1080px;margin:0 auto;padding:18px 20px 64px;min-width:0}
+#foot{padding-top:0;padding-bottom:48px;color:var(--muted);font-size:12.5px;line-height:1.5}#foot p{margin:0 0 6px;max-width:760px}#foot a{color:var(--navy)}
+main.wrap{padding-bottom:18px}
+.mast{display:flex;align-items:center;gap:12px 22px;margin-bottom:16px;position:relative;z-index:60}
+.mast h1{font-family:var(--disp);font-weight:600;font-size:32px;line-height:1.1;letter-spacing:-.015em;margin:0;white-space:nowrap}
+.mast h1 a{text-decoration:none}
+.mast h1 em{color:var(--navy);border-bottom:3px solid;border-image:linear-gradient(90deg,var(--gold),var(--navy)) 1}
+.sv-tabs{display:flex;gap:4px}
+.sv-tab{display:inline-flex;align-items:center;min-height:36px;white-space:nowrap;font-size:13.5px;font-weight:500;padding:0 12px;border-radius:9px;color:var(--muted);text-decoration:none}
+.sv-tab:hover{color:var(--ink);background:var(--track)}
+.sv-tab.on{color:var(--navy);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.mast .search{margin-left:auto}
 .search{position:relative}
 .search input{font-family:var(--body);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:260px;outline:none}
 .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,57,90,.26)}
@@ -53,11 +51,62 @@ a{color:inherit}button{font-family:inherit;cursor:pointer}
 .res{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;cursor:pointer}
 .res:hover,.res.on{background:var(--track)}
 .res .rn{font-weight:500}.res .rs{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
-.chips-label{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-right:4px}
-.chip{font-family:var(--body);font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:5px 11px;cursor:pointer;text-decoration:none}
-.chip:hover{border-color:var(--navy);color:var(--ink)}
-.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+/* the front page: the question, the five who lead it, everyone else on a bar (NBA Savant's home and All-Savant cards) */
+.qs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.qs a,.ctabs a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:20px;text-decoration:none;white-space:nowrap}
+.qs a:hover,.ctabs a:hover{border-color:var(--navy);color:var(--ink)}
+.qs a.on,.ctabs a.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.pickstat{font-family:var(--body);font-size:13px;font-weight:500;color:var(--navy);background-color:var(--surface);border:1px solid var(--line);border-radius:20px;min-height:40px;padding:0 32px 0 14px;max-width:150px;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2322395A' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+.pickstat:hover{border-color:var(--navy)}
+.pickstat.on{background-color:var(--navy);color:#fff;border-color:var(--navy);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E")}
+.pickstat.on option,.pickstat.on optgroup{color:var(--ink);background:#fff}
+.qbar{display:flex;align-items:center;justify-content:space-between;gap:10px 28px;margin:14px 0}
+.qdef{margin:0;max-width:600px;color:var(--muted);font-size:13.5px;line-height:1.45}
+.qdef b{color:var(--ink);font-weight:600}
+.qdef.low,.brow .ta,.brow.lead,.leadonly,.idmore,.keybtn{display:none}
+.qctl{display:flex;gap:8px;flex:none}
+.flip{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:40px;white-space:nowrap}
+.flip:hover{border-color:var(--navy)}.flip svg{width:12px;height:12px;fill:none;stroke:var(--navy);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.seg button{min-height:34px}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.fc{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;transition:transform .18s ease,box-shadow .18s ease}
+.fc:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(20,26,32,.14)}
+.fc-art{display:block;position:relative;aspect-ratio:1040/790;overflow:hidden;background:linear-gradient(#182A45,#2B4B78)}
+.fc-art>svg{position:absolute;inset:0;width:100%;height:100%}
+.fc-art .face{position:absolute;inset:0;background-color:transparent;--fs:44px}
+.fc-art .face.badge{box-shadow:none}
+.fc-art .face img{object-fit:contain;object-position:50% 100%}
+.fc-no{position:absolute;left:12px;top:9px;z-index:2;color:var(--gold);font-family:var(--mono);font-size:12px;font-weight:600}
+.fc-tx{display:flex;flex-direction:column;flex:1;padding:12px 14px 15px}
+.fc-first{font-size:12.5px;line-height:1.2;color:var(--muted)}
+.fc-last{font-family:var(--disp);font-weight:600;font-size:21px;line-height:1.1;overflow-wrap:anywhere}
+.fc small{color:var(--muted);font-size:12px;line-height:1.35;margin-top:5px;text-wrap:balance}
+.fc-v{font-family:var(--disp);font-weight:600;font-size:31px;line-height:1;color:var(--navy);margin-top:auto;padding-top:11px;position:relative}
+.fc small+.fc-v{margin-top:12px}
+.fc-v::before{content:"";position:absolute;top:0;left:0;width:28px;height:2px;background:var(--gold)}
+.brow{display:grid;grid-template-columns:24px 40px 200px minmax(0,1fr) 66px;grid-template-areas:"no pic who bar val";gap:0 13px;align-items:center;padding:8px 0;border-top:1px solid var(--line);text-decoration:none}
+.brow:first-of-type,.brow.lead+.brow:not(.lead){border-top:0}
+.brow .no{grid-area:no;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.brow .pic{grid-area:pic;width:40px;height:40px;border-radius:9px;overflow:hidden;--fs:14px;--hem:4px;--collar:1px;background:var(--track)}
+.brow .who{grid-area:who;min-width:0}
+.brow .who b{display:block;font-weight:600;font-size:14.5px;line-height:1.25}
+.brow .who small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.brow:hover .who b{color:var(--navy);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px}
+.brow .rv{grid-area:val}
+/* a coach's tabs */
+.ctabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+/* does the stat follow the coach? one to three dots (bcs/board.json, travels) */
+.dots{grid-area:dots;display:inline-flex;gap:3px;justify-content:flex-end;cursor:help}
+.dots i{width:6px;height:6px;border-radius:50%;background:#D5D3CD}
+.dots i.on{background:var(--navy)}
+.likes{gap:14px 40px}.likes h3.sub{margin-top:0}
+@media (min-width:841px){.likes{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+.court{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center}
+.court .zones{font-size:12.5px}.court .zones td,.court .zones th{padding:5px 4px}
+.sm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 36px;margin-top:6px}
+.sm3 b{font-weight:600;font-size:14px}
+.sm3 svg{display:block;width:100%;height:92px;margin-top:4px}
+.sm3 .ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
 /* the identity card */
 .id{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:14px;position:relative;overflow:hidden}
 .id-head{display:flex;gap:18px;align-items:flex-start}
@@ -78,7 +127,6 @@ a{color:inherit}button{font-family:inherit;cursor:pointer}
 .hf{display:inline-block;width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;vertical-align:middle;--fs:9px;--hem:3px;--collar:1px}
 .lrow .hf{align-self:center}
 .res .hf{width:26px;height:26px;--fs:10px}.res .rn{flex:1;white-space:nowrap}.res .rs{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.chip{display:inline-flex;align-items:center;gap:7px}.chip .hf{width:20px;height:20px;margin:-4px 0 -4px -6px;--fs:8px;--hem:2px}
 .cmp-pill .hf{width:20px;height:20px;margin-left:-4px;box-sizing:border-box;border:2px solid var(--cc,transparent)}
 .tipface{float:left;width:46px;height:46px;margin:1px 9px 4px 0;border-radius:8px;overflow:hidden;--fs:14px;--hem:4px}
 .leaf image{clip-path:circle(50% at 50% 50%);pointer-events:none}
@@ -87,6 +135,7 @@ a{color:inherit}button{font-family:inherit;cursor:pointer}
 .id-meta{color:var(--muted);font-size:13.5px;margin-top:6px}
 .id-meta b{color:var(--ink);font-weight:600}
 .statline{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.id-more .cmpbar{display:inline-flex;margin:10px 8px 0 0}.id-more .arcbtn{margin-top:10px;vertical-align:bottom}
 .statline .st b{font-size:14px;color:var(--ink);font-weight:500;margin-right:2px}
 .accos{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
 .acco{font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;border:1px solid var(--navy);color:var(--navy);background:var(--surface);border-radius:4px;padding:2.5px 7px;white-space:nowrap;cursor:help}
@@ -157,30 +206,31 @@ a{color:inherit}button{font-family:inherit;cursor:pointer}
 .goldswatch{width:18px;height:11px;border-radius:3px;background:var(--gold)}
 /* panels and cards */
 .ctxrow{margin:0 0 14px}
-.panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+/* one card to a row, so every bar on the page is the same length (NBA Savant, Dec 2026) */
+.panels{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
 .col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px;min-width:0;overflow:hidden}
 .col.wide{margin-bottom:14px}
 .col-h{font-family:var(--disp);font-weight:600;font-size:25px;letter-spacing:0;margin:2px 0 10px;display:inline-block;border-bottom:3px solid var(--gold);padding-bottom:3px;line-height:1}
 .col-h .q{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:500;margin-left:8px;border:0}
-.since{font-family:var(--mono);font-size:10.5px;letter-spacing:.02em;color:var(--faint);margin:-4px 0 12px}
+.since{font-size:13px;line-height:1.45;color:var(--muted);margin:-4px 0 12px;max-width:820px}
 .cap{font-size:12.5px;color:var(--muted);background:var(--bg);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:9px 12px;margin:2px 0 12px;line-height:1.5}
 .cap b{color:var(--ink);font-weight:600}
 h3.sub{font-family:var(--disp);font-weight:600;font-size:18px;margin:16px 0 2px}
 .group-h{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:16px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .group-h:first-of-type{margin-top:8px}
-.row{display:grid;grid-template-columns:140px 1fr 58px 22px;grid-template-areas:"lab bar val btn";align-items:center;column-gap:12px;padding:7px 0}
-.row.nochart{grid-template-columns:140px 1fr 58px;grid-template-areas:"lab bar val"}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr) 58px 26px 22px;grid-template-areas:"lab bar val dots btn";align-items:center;column-gap:12px;padding:7px 0}
+.row.nochart{grid-template-columns:200px minmax(0,1fr) 58px;grid-template-areas:"lab bar val"}
 .rl{min-width:0;grid-area:lab;cursor:pointer}
 .rl .name{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rl .tag{font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-top:2px}
+.rl .tag{font-size:11.5px;line-height:1.3;color:var(--muted);margin-top:1px}
 .track{position:relative;height:20px;background:var(--track);border-radius:6px;overflow:hidden;grid-area:bar}
 .tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(25,27,31,.12)}
 .tick.mid{background:rgba(25,27,31,.22)}
 .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;width:0;box-shadow:inset 0 0 0 1px rgba(20,26,32,.12)}
 .anim .fill{transition:width .55s cubic-bezier(.22,.61,.36,1)}
 .fill .hatch{display:none;position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 4px,var(--hatch) 4px 6px)}
-.row.un .fill{filter:grayscale(.55) opacity(.5)}
-.row.un .fill .hatch{display:block}
+.row.un .fill,.brow.un .fill{filter:grayscale(.55) opacity(.5)}
+.row.un .fill .hatch,.brow.un .fill .hatch{display:block}
 .row.na .track{opacity:.5}
 .pnum{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:11.5px;font-weight:500;color:var(--ink);pointer-events:none}
 .row.un .pnum{color:var(--muted)}
@@ -226,7 +276,8 @@ a.cl,a.pl{color:inherit;text-decoration:none;border-bottom:1px dotted var(--fain
 a.cl:hover,a.pl:hover{color:var(--red);border-bottom-color:var(--red)}
 svg a text{cursor:pointer}svg a:hover text{fill:var(--red)}
 /* the tooltip: one box for the whole page */
-#tip{position:fixed;z-index:100;max-width:320px;background:var(--ink);color:var(--cream);font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:auto;display:none}
+#tip{position:fixed;z-index:100;max-width:320px;background:var(--ink);color:var(--cream);font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:auto;display:none;animation:tipin .16s ease-out}
+@keyframes tipin{from{opacity:0}to{opacity:1}}
 #tip b{color:#fff;font-weight:600}
 #tip .k{font-family:var(--mono);font-size:10.5px;color:rgba(236,235,232,.7)}
 #tip .def{margin-top:6px;padding-top:6px;border-top:1px solid rgba(236,235,232,.2);color:rgba(236,235,232,.85)}
@@ -236,7 +287,7 @@ svg a text{cursor:pointer}svg a:hover text{fill:var(--red)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;min-width:0}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;min-width:0}
 .lead-h{font-family:var(--disp);font-weight:600;font-size:18px;margin:0 0 2px}
-.lead-p{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin:0 0 8px}
+.lead-p{font-size:12.5px;line-height:1.4;color:var(--muted);margin:0 0 8px}
 .lrow{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .lrow:last-child{border-bottom:none}
 .lrk{font-family:var(--mono);font-size:10px;color:var(--faint);width:18px;flex:none}.ln{flex:1;font-weight:500;min-width:0}.lv{font-family:var(--mono);font-size:12px}
@@ -251,11 +302,12 @@ table.t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;
 table.t th:first-child,table.t td:first-child{text-align:left;font-family:var(--body);font-size:13px;position:sticky;left:0;background:var(--surface)}
 table.t tr.link{cursor:pointer}table.t tr.link:hover td{color:var(--red)}
 table.t tr.on td{background:var(--sunk)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
-.tile{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:default}
-.tile .tl{font-family:var(--mono);font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:14px 0}
+/* a figure in a strip: a rule down its left, no box */
+.tile{align-self:start;border-left:1px solid var(--line);padding:0 12px;cursor:default}
+.tile .tl{font-size:12.5px;font-weight:600;line-height:1.3}
 .tile .tv{font-family:var(--disp);font-size:24px;line-height:1.2;margin:2px 0;font-weight:600}
-.tile .ts{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.tile .ts{font-size:12px;line-height:1.35;color:var(--muted)}
 .tile .pb{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:500;padding:0 5px;border-radius:3px;color:var(--ink);margin-left:4px;vertical-align:middle}
 .small{font-size:12.5px;color:var(--muted)}
 .empty{font-size:13px;color:var(--faint);font-style:italic}
@@ -268,12 +320,12 @@ table.t tr.on td{background:var(--sunk)}
 .srl .sb b{position:absolute;top:-3px;width:1px;height:14px;background:var(--ink);opacity:.5}
 .srl .sn{font-family:var(--mono);font-size:11px;text-align:right;color:var(--muted)}
 .fp{display:grid;grid-template-columns:170px 1fr;gap:4px 10px;align-items:center;font-size:12.5px}
-.fp .track{height:12px;border-radius:6px;overflow:visible}
+.fp .track{grid-area:auto;height:12px;border-radius:6px;overflow:visible}
 .fp .track i{position:absolute;top:2px;width:8px;height:8px;border-radius:50%;margin-left:-4px}
-.legend2{font-family:var(--mono);font-size:10px;letter-spacing:.02em;color:var(--faint);margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.legend2{font-size:12px;color:var(--muted);margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .sw{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:4px;border-radius:3px}
 svg.chart{width:100%;height:auto;display:block;max-width:100%}
-svg.chart text{font-family:'IBM Plex Mono',monospace}
+svg.chart text{font-family:var(--body)}
 svg .hit{cursor:pointer}
 /* the Rotation Map */
 .rot{display:grid;grid-template-columns:160px 1fr;gap:0;min-width:0}
@@ -326,56 +378,86 @@ html.fslock,html.fslock body{overflow:hidden}
 .anim .ctxrow{animation:rise .5s .22s cubic-bezier(.22,.61,.36,1) both}
 .id,.col{transition:box-shadow .3s ease}
 .id:hover,.col:hover{box-shadow:0 8px 26px rgba(20,26,32,.07)}
-@media (prefers-reduced-motion:reduce){ .anim .id,.anim .controls,.anim .ctxrow{animation:none} .anim .fill{transition:none} }
-@media (max-width:840px){ .panels{grid-template-columns:1fr} .id-name{font-size:34px} .legend{margin-left:0;width:100%} }
+@media (prefers-reduced-motion:reduce){ #tip{animation:none} .anim .id,.anim .controls,.anim .ctxrow{animation:none} .anim .fill{transition:none} }
+@media (max-width:840px){ .mast{flex-wrap:wrap}.mast h1{font-size:26px} .mast .search{order:1}.sv-tabs{order:2;width:100%} .qbar{flex-wrap:wrap} .five{gap:8px} .fc-tx{padding:10px 10px 12px} .fc-last{font-size:17px} .fc-v{font-size:25px} .panels{grid-template-columns:minmax(0,1fr)} .id-name{font-size:34px} .legend{margin-left:0;width:100%} }
 @media (max-width:640px){
-  .wrap{padding:16px 12px 48px}
-  .sv-tabs{padding:10px 12px 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .wrap{padding:10px 12px 48px}
+  .mast{flex-wrap:nowrap;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin-bottom:8px}
+  .mast h1{font-size:21px}.mast h1 em{border-bottom-width:2px}
+  .mast .search input{width:100%;min-width:0;font-size:16px;padding:8px 11px}
+  .results{width:calc(100vw - 24px)}
+  .sv-tabs{grid-column:1/-1;gap:0;background:var(--track);border-radius:10px;padding:2px}
+  .sv-tab{flex:1;justify-content:center;min-height:36px}
+  body.view-coach .sv-tabs{display:none}
+  /* the board on a phone: the stats scroll sideways, the leader is one short card, everyone else a two-line row */
+  .qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+  .qs a,.pickstat{flex:none}.pickstat{max-width:112px}.pickstat.on{max-width:190px}.brow .tn{display:none}.brow .ta{display:inline}
+  .qbar{margin:8px 0}.qctl{width:100%}.qctl .seg{flex:1}.qctl .seg button{flex:1}
+  .qdef.top{display:none}.qdef.low{display:block;margin:-2px 0 6px}
+  .five{display:block;margin-bottom:10px}.fc:not(:first-child){display:none}.brow.lead{display:grid}.leadonly{display:block}.brow.lead+.brow:not(.lead){border-top:1px solid var(--line)}
+  .fc:first-child{display:grid;grid-template-columns:136px minmax(0,1fr)}
+  .fc:first-child .fc-art{aspect-ratio:auto;height:auto;min-height:116px}
+  .fc-tx{display:grid;grid-template-columns:auto 1fr;align-content:center;column-gap:9px;align-items:baseline;padding:10px 14px}
+  .fc-first,.fc-last,.fc small{grid-column:1/-1}.fc-last{font-size:23px}.fc small{margin-top:3px}
+  .fc-v,.fc small+.fc-v{font-size:27px;margin-top:8px;padding-top:0}.fc-v::before{display:none}
+  .fc .fc-p{grid-column:2;margin:0}
   .col{padding:14px 12px 16px}
   .id{padding:16px 14px}
-  .row{grid-template-columns:1fr auto auto;grid-template-areas:"lab val btn" "bar bar bar";row-gap:5px;padding:9px 0}
+  .legend{flex-wrap:wrap}
+  .court{grid-template-columns:minmax(0,1fr)}
+  .brow{grid-template-columns:18px 42px minmax(0,1fr) auto;grid-template-areas:"no pic who val" "no pic bar bar";gap:4px 10px;padding:8px 0}
+  .brow .no{align-self:start;padding-top:2px}.brow .pic{width:42px;height:48px}
+  .brow .who{display:flex;align-items:baseline;gap:7px;white-space:nowrap;overflow:hidden}.brow .who small{overflow:hidden;text-overflow:ellipsis}
+  .brow .track{height:18px}
+  .ctabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}
+  .sm3{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .row{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"lab val dots btn" "bar bar bar bar";row-gap:5px;padding:9px 0}
   .row.nochart{grid-template-columns:1fr auto;grid-template-areas:"lab val" "bar bar"}
   .rl .name{white-space:normal}
   .track{height:22px}
-  .search{flex-wrap:wrap}
-  .search input{width:100%;flex:1;min-width:150px}
-  .id-name{font-size:28px}
-  .headwrap{width:72px;height:72px}
+  /* a coach on a phone: his face, name and record, then straight to the numbers; the rest of the card opens on request */
+  .id{padding:12px}.id-head{display:grid;grid-template-columns:58px minmax(0,1fr);gap:1px 12px;align-items:center}
+  .headwrap{width:58px;height:58px;grid-row:1/3}.id-headtext{display:contents}
+  .id-name{font-size:25px;align-self:end}.id-meta{font-size:13px;margin:0;align-self:start}
+  .statline{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:0 8px;margin-top:9px}.statline .st{font-size:10px;line-height:1.25;font-family:var(--body);color:var(--muted)}.statline .st b{display:block;font-family:var(--mono);font-size:14px;margin:0 0 1px;white-space:nowrap}
+  .id-more{grid-column:1/-1;display:none}.id.open .id-more{display:block}
+  .idmore{display:block;grid-column:1/-1;justify-self:start;border:0;background:none;color:var(--navy);font-size:13px;font-weight:500;min-height:36px;padding:0;margin-bottom:-8px}
+  .controls{gap:10px 12px;margin-bottom:10px}.controls .rankby,.controls .legend{display:none}.controls.open .rankby{display:flex}.controls.open .legend{display:flex}
+  .keybtn{display:inline-flex;align-items:center;margin-left:auto;border:0;background:none;color:var(--navy);font-size:13px;font-weight:500;min-height:36px;padding:0}
   .rot{grid-template-columns:104px 1fr}.rotname{font-size:11px;padding-right:4px}
   .fp{grid-template-columns:110px 1fr}
   .treestage{height:64vh}
   .col-h .q{display:block;margin:6px 0 0}
 }
-body.view-home .coach,body.view-home .treeview{display:none}
-body.view-coach .home,body.view-coach .treeview{display:none}
-body.view-tree .home,body.view-tree .coach{display:none}
+/* one view at a time: the board (home), the leaders, a coach, the tree */
+.home,.leadview,.coach,.treeview{display:none}
+body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.view-tree .treeview{display:block}
 </style>
 <script src="/wce-nav.js" defer></script>
 </head>
-<body class="view-home anim">
+<body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
-<nav class="sv-tabs" aria-label="NBA Coaching Savant sections"><a class="sv-tab on" href="#" data-tab="coaches">Coaches</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#tree" data-tab="tree">The tree</a></nav>
-<div class="wrap">
-  <div class="top">
-    <div class="brandwrap">
-      <a class="wce" href="/" title="Back to WCE home">WCE</a>
-      <div><div class="brand-word">NBA Coaching <span>Savant</span></div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span class="eyebrow-pill" id="srcpill">live data</span><span class="vchip" id="verchip" title="Built by pipeline/basketball/coaching/build.py"></span><a class="backlink" href="/">&larr; wcehoops.com</a></div></div>
-    </div>
-    <div class="search"><input id="q" type="search" placeholder="Search a head coach or assistant…" autocomplete="off" aria-label="Search a coach"/><div id="results" class="results" hidden></div></div>
-  </div>
-  <div class="chips" id="chips" role="group" aria-label="Trending coaches"></div>
+<main class="wrap">
+  <header class="mast">
+    <h1><a href="#">NBA Coaching <em>Savant</em></a></h1>
+    <nav class="sv-tabs" aria-label="NBA Coaching Savant sections"><a class="sv-tab on" href="#" data-tab="coaches">Coaches</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#tree" data-tab="tree">The tree</a></nav>
+    <div class="search"><input id="q" type="search" placeholder="Find a coach" autocomplete="off" aria-label="Find a head coach or assistant"/><div id="results" class="results" hidden></div></div>
+  </header>
 
   <section class="home" id="home">
-    <div class="col wide" id="homeintro"></div>
-    <div class="col wide" id="leadersplate"><h2 class="col-h">Leaders</h2><p class="since" id="lead-since"></p><div class="grid3" id="leaders"></div></div>
+    <div id="board"></div>
+    <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
+  </section>
+  <section class="leadview" id="leadview">
+    <div class="col wide" id="leadersplate"><h2 class="col-h">Leaders</h2><p class="since" id="lead-since"></p><div class="grid3" id="leadgrid"></div></div>
     <div class="col wide"><h2 class="col-h">The league, season by season</h2><p class="since">1996-97 on; rotation and challenges from the seasons they exist · hover a point for the season</p><div class="grid3" id="trends"></div></div>
     <div class="col wide"><h2 class="col-h">The staffs that produced head coaches</h2><p class="since">from Basketball-Reference's assistant stints and the NBA's staff tables</p><div id="produced" class="small"></div></div>
-    <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
   </section>
   <section class="coach" id="coach"></section>
   <section class="treeview" id="treeview"></section>
-</div>
+</main>
+<!-- the build puts the "What is NBA Coaching Savant?" panel above this div (scripts/lib/seo-build.mjs), so it closes the front page -->
+<div class="wrap" id="foot"><p><span id="srcpill">Live data</span> <span id="verchip" title="Built by pipeline/basketball/coaching/build.py"></span></p><p>Data: ESPN play-by-play and closing lines, NBA.com game logs, tracking, hustle and staff tables, Synergy play types, Basketball-Reference records and preseason odds, and the player numbers on <a href="/nba-savant">NBA Savant</a>. Model outputs are the model's view, not a verdict.</p></div>
 <div id="tip" role="tooltip"></div>
 <script>
 'use strict';

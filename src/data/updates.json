@@ -1,4 +1,39 @@
 [
+ {
+  "date": "2026-12-22",
+  "product": "NBA Coaching Savant",
+  "version": "1.2.0",
+  "text": "Five new habits for every coach since 2002-03: how many different fives he uses in a game, how many starters open the second and fourth quarters, how often he calls time on an 8-0 run, and how often he swaps lineups late in a close game. They were kept from a longer list because they repeat from year to year and tend to follow a coach to his next team",
+  "href": "/nba-coaching-savant"
+ },
+ {
+  "date": "2026-12-22",
+  "product": "CBB Coaching Savant",
+  "version": "1.2.0",
+  "text": "Three new habits for every coach since 2023-24: how many different fives he uses in a game, how many starters open the second half, and how often he swaps lineups late in a close game",
+  "href": "/cbb-coaching-savant"
+ },
+ {
+  "date": "2026-12-22",
+  "product": "CBB Coaching Savant",
+  "version": "1.1.0",
+  "text": "The college page rebuilt to match NBA Coaching Savant. It opens on a ranking of this season's coaches by any stat, for all of Division I or one conference, and a coach's page is split into Overview, System, Rotation, In game, Roster, Players, March, Coaching tree and Every number. New: one to three dots beside each stat show whether it follows a coach to a new school. Fixed: NCAA Tournament rate no longer counts the season in progress, or the cancelled 2020 tournament, as a miss",
+  "href": "/cbb-coaching-savant"
+ },
+ {
+  "date": "2026-12-22",
+  "product": "NBA Coaching Savant",
+  "version": "1.1.0",
+  "text": "A rebuilt page. The front page now asks a question (who gets the most out of his roster, who plays fastest, who stays with his starters longest, or any other stat) and ranks this season's coaches on it. A coach's page is split into Overview, System, Rotation, In game, Players, Coaching tree and Every number, and opens with the habits that set him apart. New: one to three dots beside each stat show whether it follows a coach to a new team or belongs to the roster, and How the system has changed charts his habits season by season",
+  "href": "/nba-coaching-savant"
+ },
+  {
+    "date": "2026-12-22",
+    "product": "WCE connector",
+    "version": "3.14.0",
+    "text": "The WCE connector now thinks like a basketball analyst: for the NBA and college it picks how many seasons to use, separates skill from a hot month, explains what's driving a player's numbers, and judges who fits next to whom",
+    "href": "/#ai"
+  },
   {
     "date": "2026-12-18",
     "product": "NBA Savant",

@@ -53,6 +53,9 @@ STATS = [
     X("closes_near", "Closes with four of his best five", "rotation", "much", "pct1", False, 8, "2023-24", "Share of close games with at least four of the closing five among the best five available by Savant rate.", "Games with 4+ of the top five on at the buzzer ÷ close games", f"{LINEUPS}; {VALUE}", "Hatched under 8 close games. " + MODEL),
     X("sit_h1", "Sits an early second foul", "rotation", "much", "num1", False, 10, "2023-24", "Minutes a man sits after his second foul in the first half.", "Mean seconds from the foul to his return (or the half) ÷ 60", LINEUPS, "Hatched under 10 spells."),
     X("stagger2", "Staggers his top two", "rotation", "much", "pct1", False, G, "2023-24", "Share of minutes with exactly one of his two most-used men on the floor.", "Seconds with one of the two on ÷ seconds", LINEUPS, f"Hatched under {G} games."),
+    X("fives_g", "Different fives per game", "rotation", "much", "num1", False, G, "2023-24", "How many different five-man groups he uses in a game.", "Mean count of distinct fives on the floor for some time", LINEUPS, f"Hatched under {G} games."),
+    X("h2_starters", "Starters to open the second half", "rotation", "much", "num1", False, G, "2023-24", "How many of the five starters are on the floor when the second half begins.", "Mean count in the half's first stint", LINEUPS, f"Hatched under {G} games."),
+    X("late_swaps", "Late lineup swaps", "rotation", "much", "num1", False, 10, "2023-24", "Lineup changes in the last three minutes of the second half with the margin within 8: offense for defense and back.", "Mean changes of the five on the floor", LINEUPS, "Hatched under 10 such games."),
     X("fresh_share", "Minutes to freshmen", "rotation", "much", "pct1", False, G, "2013-14", "Share of the team's minutes played by high-school freshmen.", "Σ freshman minutes ÷ team minutes", "ESPN box scores; rosters.py", f"Hatched under {G} games."),
     X("fresh_rise", "Freshmen earn minutes", "rotation", "much", "sgn1", False, G, "2013-14", "How much the freshmen's share of minutes grows from November–December to conference play, in points.", "Freshman share, conference games − November and December", "ESPN box scores; rosters.py", f"Hatched under {G} games."),
     X("transfer_rise", "Transfers earn minutes", "rotation", "much", "sgn1", False, G, "2013-14", "The same for D1 transfers.", "Transfer share, conference games − November and December", "ESPN box scores; rosters.py", f"Hatched under {G} games."),
@@ -153,7 +156,7 @@ U = dict(net=PER100, ortg=PER100, drtg=PER100, net_roster=PER100, halftime=PER10
          dev=PER100, dev_young=PER100, dev_hs=PER100, dev_tr=PER100, portal_hit=PER100, recruit_hit=PER100, closes_best=PER100,
          stl100=PER100, pf100=PER100, w_roster="wins", w_spread="wins", w_resources="wins", t_seed="wins a trip", t_prob="wins a trip",
          after_loss="pct pts", fresh_rise="pct pts", transfer_rise="pct pts", depth10="players", starters_min="min", spell="min",
-         first_sub="min", sit_h1="min", all_bench="min a game", left_table="min a game", overplay="min a game", to_g="a game",
+         first_sub="min", sit_h1="min", all_bench="min a game", fives_g="a game", h2_starters="starters", late_swaps="a game", left_table="min a game", overplay="min a game", to_g="a game",
          unused="timeouts", ch_g="a game", two41="a game", run_stop="PPP", ato="PPP", ato_vs="PPP", ato_late="PPP", ato_d="PPP",
          eoh="PPP", ppp_stl="PPP", ppp_dreb="PPP", ppp_made="PPP", pace="poss per 40", sec_poss="sec", experience="class yr")
 for _s in STATS:
