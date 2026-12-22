@@ -539,6 +539,30 @@ test("a team's record is its final scores, draws and all (B301)", { skip }, () =
   assert.deepEqual(off, [])
 })
 
+test('minutes shown are the box minutes: his game logs add up to them (B302, B303)', { skip }, () => {
+  const off = []
+  let n = 0
+  for (const { L, s, doc } of REBUILT) {
+    const min = {}, gp = {}
+    for (const t of read(`${L.key}/${s.season}/teams`).teams) {
+      const T = read(`${L.key}/${s.season}/team/${t.team}`), m = T.log_cols.indexOf('min')
+      for (const [id, rows] of Object.entries(T.logs)) { gp[id] = (gp[id] || 0) + rows.length; min[id] = (min[id] || 0) + rows.reduce((a, r) => a + (r[m] || 0), 0) }
+      const ros = Object.fromEntries(t.roster)
+      for (const p of doc.players) if (p.team === t.team && ros[p.id] !== p.min_all) off.push(`${L.key} ${s.season} ${p.name}: roster ${ros[p.id]}, card ${p.min_all}`)
+    }
+    for (const p of doc.players) {
+      n++
+      if (p.gp !== gp[p.id] || Math.abs(p.min_all - min[p.id]) > 0.05 * p.gp + 0.06 || p.min > p.min_all + 0.11) off.push(`${L.key} ${s.season} ${p.name}: ${p.gp} games ${p.min_all} min (${p.min} for rates), logs ${gp[p.id]} games ${(min[p.id] || 0).toFixed(1)}`)
+    }
+  }
+  assert.deepEqual(off.slice(0, 20), [], `${off.length} of ${n}`)
+  // euroleaguebasketball.net's own totals would do here too; this one game is the find itself (EuroCup 2024-25 game 106)
+  const T = read('eurocup/2024-25/players').players.find((p) => p.id === 'el009299')
+  const log = read(`eurocup/2024-25/team/${T.team}`), r = log.logs.el009299.find((x) => x[0] === 'U2024_106')
+  assert.ok(r, 'Mantas Rubstavicius started EuroCup 2024-25 game 106')
+  assert.deepEqual([r[log.log_cols.indexOf('min')], r[log.log_cols.indexOf('pts')]], [26.7, 19])
+})
+
 test('shot zones leave garbage time out as every other stat does, and the toggle puts it back (B304)', { skip }, () => {
   const over = []
   let zones = 0, back = 0

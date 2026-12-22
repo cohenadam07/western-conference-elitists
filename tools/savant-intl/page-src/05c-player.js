@@ -188,7 +188,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
     '<span>'+esc(l.name+' '+sn)+'</span><span><b>'+esc(p.pos||'No position bucket yet')+'</b>'+(p.listed?' (listed '+esc(p.listed.toLowerCase())+')':'')+'</span>'+
     (p.minor?'<span>Under 18: no photo</span>':'')+'</div>'+(chips?'<div class="links">'+chips+'</div>':'')+'</div></section>'+ribbon;
   // KPIs: the season's sample
-  h+='<div class="kpis"><div><span>Games</span><b>'+p.gp+'</b><small>'+p.gs+' started</small></div><div><span>Minutes</span><b>'+fx(p.min,0)+'</b><small>'+fx(p.gp?p.min/p.gp:null,1)+' a game</small></div><div><span>Possessions</span><b>'+fx(p.poss,0)+'</b><small>on the floor</small></div><div><span>Pool</span><b>'+(p.q?'Qualified':'Not yet')+'</b><small>'+(p.q?'in the percentile pools':'shown against qualified players')+'</small></div></div>';
+  h+='<div class="kpis"><div><span>Games</span><b>'+p.gp+'</b><small>'+p.gs+' started</small></div><div><span>Minutes</span><b>'+fx(minsOf(p),0)+'</b><small>'+fx(p.gp?minsOf(p)/p.gp:null,1)+' a game</small></div><div><span>Possessions</span><b>'+fx(p.poss,0)+'</b><small>on the floor, garbage time out</small></div><div><span>Pool</span><b>'+(p.q?'Qualified':'Not yet')+'</b><small>'+(p.q?'in the percentile pools':'shown against qualified players')+'</small></div></div>';
   // controls
   var poolOpts=(l.pools||['position']).map(function(k){var key=k==='position'?'pos':k;return [key,{pos:'Position',raw:'Position, raw',all:'All positions',age:'Same age'}[key]||k];});
   var cl=seas.length?seas.map(function(x){return x.league;}).filter(function(x,i,a){return a.indexOf(x)===i&&LG[x];}):[lk];
@@ -259,7 +259,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
     var ck=['pts','ts','ast','reb','usg','fg3'];
     h+='<div class="tw"><table class="tbl"><thead><tr><th class="pin">Season</th><th>Comp</th><th>Team</th><th>Pos</th><th class="r">Age</th><th class="r">G</th><th class="r">Min</th>'+ck.map(function(k){return '<th class="r">'+esc(BYK[k]?BYK[k].label:k)+'</th>';}).join('')+'<th class="r">PIR</th></tr></thead><tbody>'+
       seas.slice().reverse().map(function(x){var cur=x.league===lk&&x.season===sn,L2=LG[x.league],cc={per:m.per,poss:x.poss,min:x.min};
-        return '<tr'+(cur?' class="me"':'')+'><td class="pin num"><a href="'+esc(href({p:p.id,league:x.league,season:x.season}))+'">'+esc(x.season)+'</a></td><td>'+esc(L2?L2.short:x.league)+'</td><td>'+esc(x.team||'')+'</td><td>'+esc(x.pos||'—')+'</td><td class="r">'+fx(x.age,1)+'</td><td class="r">'+x.gp+'</td><td class="r">'+fx(x.min,0)+'</td>'+
+        return '<tr'+(cur?' class="me"':'')+'><td class="pin num"><a href="'+esc(href({p:p.id,league:x.league,season:x.season}))+'">'+esc(x.season)+'</a></td><td>'+esc(L2?L2.short:x.league)+'</td><td>'+esc(x.team||'')+'</td><td>'+esc(x.pos||'—')+'</td><td class="r">'+fx(x.age,1)+'</td><td class="r">'+x.gp+'</td><td class="r">'+fx(minsOf(x),0)+'</td>'+
         ck.map(function(k){var s=BYK[k];return '<td class="r">'+(s?esc(fmtV(s,x[k],cc)):'—')+(x.pc&&ok(x.pc[k])?pcChip(x.pc[k]):'')+'</td>';}).join('')+'<td class="r">'+fx(x.pir,1)+'</td></tr>';}).join('')+
       '</tbody></table></div><p class="note">Small numbers are percentiles in each season’s default pool (same competition, season and position, schedule-adjusted). Points and assists '+esc(perLabel(m.per))+'. PIR is each league’s own rating, per game.'+(lnk.nba||lnk.cbb?' NBA and D1 seasons live on the linked cards above.':'')+'</p>';
   }

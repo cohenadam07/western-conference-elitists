@@ -372,6 +372,7 @@ def build_season(league, lbl, people, model, rapm_mod, links):
             "nat": per.get("nat"), "iso": F.iso(per.get("nat")), "nat_name": per.get("nat_name"),
             "age": r1(age, 1), "ht": per.get("ht"), "wt": per.get("wt"), "minor": bool(minor), "img": img,
             "gp": int(sf["gp"].get(e, 0)), "gs": int(sf["gs"].get(e, 0)), "min": r1(sf["t"]["min"].get(e), 1),
+            "min_all": r1(sf["min_all"].get(e), 1),      # minutes played; min goes with poss (garbage time out) for per 40
             "poss": r1(sf["t"].poss.get(e), 1), "q": bool(q.get(e)),
             "raw": rawv, "adj": adjv, "gt": gtv, "n": nv, "likely": lk,
             "pc": {p: [None if rawv[i] is None else (pc[p].get(e) or {}).get(k) for i, k in enumerate(keys)] for p in POOLS},
@@ -525,7 +526,7 @@ def teams_file(league, lbl, out):
         drb = x.dreb / max(1, x.dreb + x.opp_oreb)
         oftr = x.opp_fta / max(1, x.opp_fga)
         r = rt["table"].loc[team] if rt is not None and team in rt["table"].index else None
-        roster = [[p["id"], p["min"]] for p in out["players"] if p["team"] == team]
+        roster = [[p["id"], p["min_all"]] for p in out["players"] if p["team"] == team]
         roster.sort(key=lambda z: -(z[1] or 0))
         # shot diet from the rebuilt shots
         diet = {}
@@ -612,7 +613,7 @@ def careers_and_people(pubs):
             c["name"], c["nat"], c["iso"], c["minor"] = p["name"], p["nat"], p["iso"], p["minor"] or c.get("minor", False)
             c["links"] = p["links"]
             c["seasons"].append({"league": league, "season": lbl, "team": p["team"], "pos": p["pos"], "gp": p["gp"],
-                                 "min": p["min"], "poss": p["poss"], "age": p["age"], "q": p["q"],
+                                 "min": p["min"], "min_all": p.get("min_all"), "poss": p["poss"], "age": p["age"], "q": p["q"],
                                  **{k: p["raw"][ix[k]] for k in ("pts", "ts", "ast", "reb", "usg", "fg3", "bi", "rapm", "pir") if k in ix},
                                  "pc": {k: p["pc"]["pos"][ix[k]] for k in ("pts", "ts", "ast", "reb", "usg", "fg3", "bi", "rapm") if k in ix}})
     shards = defaultdict(dict)
@@ -745,7 +746,7 @@ def draft_file(pubs, links):
             stats.append([k, s.label, s.unit, round(v * C.PER_DISPLAY, 1) if s.unit == "per" else v, me["pc"]["pos"][ix[k]],
                           bool(me["n"][ix[k]] is not None and (o["settle"].get(s.settle) or 0) > (me["n"][ix[k]] or 0))])
         out[did] = {"id": pid, "league": lg, "league_name": L.LEAGUES[lg]["name"], "season": lbl, "team": me["team"],
-                    "gp": me["gp"], "min": me["min"], "pos": me["pos"], "pool": lab, "per": C.PER_DISPLAY, "stats": stats,
+                    "gp": me["gp"], "min": me["min_all"] if me.get("min_all") is not None else me["min"], "pos": me["pos"], "pool": lab, "per": C.PER_DISPLAY, "stats": stats,
                     "url": f"/international-savant?league={lg}&season={lbl}&p={pid}"}
     return write("draft", {"note": "International Savant numbers for NBA Draft Savant prospects. Percentiles are vs "
                                    "International Savant's own pool, not the draft class.", "by_draft": out,

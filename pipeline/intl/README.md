@@ -74,10 +74,12 @@ Nothing from International Savant may feed Edge Lab or any betting feature.
 - `<league>/<season>/players.json`: `{league, season, tier, families, stats:[keys], tracked:{key:bool},
   pools:{pos|raw|all|age:{label, n, widened}}, settle:{key:k}, adjust_method, per_display, drops,
   players:[{id, name, team, teams, pos, listed, nat, iso, nat_name, age, ht, wt, minor, img, gp, gs,
-  min, poss, q, raw:[…], adj:[…], gt:[…], n:[…], likely:[…], pc:{pos,raw,all,age:[…]}, links}]}`.
+  min, min_all, poss, q, raw:[…], adj:[…], gt:[…], n:[…], likely:[…], pc:{pos,raw,all,age:[…]}, links}]}`.
   Arrays align with `stats`. Per-possession stats (`unit: per`) are stored per possession: ×75 for
-  per 75, ×100 for per 100, ×(poss ÷ min × 40) for per 40 minutes. `raw` excludes garbage time; `gt`
-  includes it. `adj` is the schedule-adjusted value where the stat has one. `pc.pos` is the default
+  per 75, ×100 for per 100, ×(poss ÷ min × 40) for per 40 minutes. `min_all` is the minutes he played, as the
+  box has them: show this one. `min` and `poss` are garbage time out and only go together, for per 40 (the
+  careers files carry both; team rosters, movers and draft.json carry minutes played). `raw` excludes garbage time
+  from every stat, shot zones and shot making included; `gt` includes it. `adj` is the schedule-adjusted value where the stat has one. `pc.pos` is the default
   pool (same competition, season and position, schedule-adjusted), `pc.raw` the same pool unadjusted
   (the page's thin tick), `pc.all` all positions, `pc.age` the same age ±0.5. A pool label's `{pos}`
   is the player's bucket, lower case. `likely` is where a stat below its settle point is likely to
