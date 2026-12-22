@@ -115,5 +115,70 @@ class AdjustedNetYards(unittest.TestCase):
         self.assertEqual(p['m']['anya'], 7.2)                            # the card's own number is left alone
 
 
+class FinishingCoach(unittest.TestCase):
+    """B265: a card named the coach who was fired in the season, not the one who finished it."""
+
+    def test_the_last_games_coach(self):
+        import build as B
+        d = tempfile.mkdtemp()
+        try:
+            g = [dict(season=2024, game_type='REG', gameday=day, home_team='CHI', away_team='GB', home_score=20, away_score=17,
+                      home_coach='Matt Eberflus', away_coach='Matt LaFleur') for day in ('2024-11-17', '2024-12-08')]
+            pd.DataFrame(g).to_csv(os.path.join(d, 'schedules.csv'), index=False)
+            with mock.patch.object(B, 'RAW', d):
+                rec = B.load_records()
+            self.assertEqual(rec[('CHI', 2024)]['coach'], 'Thomas Brown')
+            self.assertEqual(rec[('GB', 2024)]['coach'], 'Matt LaFleur')
+        finally:
+            shutil.rmtree(d)
+
+
+class DataRoom(unittest.TestCase):
+    """The nfl tables: B265, B269, B271, B273."""
+
+    def setUp(self):
+        import nfl as N
+        self.N, self.d = N, tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.d, 'pbp'))
+        for k in ('RAW', 'OUT', 'PUB'):
+            q = mock.patch.object(N, k, self.d)
+            q.start()
+            self.addCleanup(q.stop)
+        q = mock.patch.object(N, 'SCHED', os.path.join(self.d, 'schedules.csv'))
+        q.start()
+        self.addCleanup(q.stop)
+        self.addCleanup(shutil.rmtree, self.d)
+
+    def plays(self, y, rows):
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+        base = dict(game_id=f'{y}_01_KC_OAK', season_type='REG', week=1, game_date=f'{y}-09-12', home_team='LV', away_team='KC',
+                    posteam='LV', defteam='KC', play_type=None, epa=0.0, qb_epa=0.0, success=0.0, pass_attempt=0.0, rush_attempt=0.0,
+                    sack=0.0, complete_pass=0.0, field_goal_attempt=0.0, extra_point_attempt=0.0, punt_attempt=0.0,
+                    kickoff_attempt=0.0, no_huddle=0.0, qb_hit=0.0)
+        pq.write_table(pa.Table.from_pylist([dict(base, play_id=i + 1, **r) for i, r in enumerate(rows)]),
+                       os.path.join(self.d, 'pbp', f'pbp_{y}.parquet'))
+
+    def schedule(self, y, day='-09-12', home='OAK'):
+        pd.DataFrame([dict(season=y, game_type='REG', week=1, gameday=f'{y}{day}', game_id=f'{y}_01_KC_{home}', home_team=home,
+                           away_team='KC', home_score=20, away_score=17, home_coach='Fired Man', away_coach='Andy Reid', spread_line=1,
+                           total_line=44, location='Home', overtime=0, home_moneyline=1, away_moneyline=1, home_rest=7, away_rest=7,
+                           div_game=1, roof='', surface='', temp=60, wind=5, home_qb_id='q', away_qb_id='r', home_qb_name='Q',
+                           away_qb_name='R')]).to_csv(os.path.join(self.d, 'schedules.csv'), index=False)
+
+    def games(self, y):
+        import gzip
+        p = os.path.join(self.d, 'p.json.gz')
+        with gzip.open(p, 'wt') as f:
+            json.dump(dict(columns=self.N.PLAY_COLUMNS, rows=[]), f)
+        self.N.build_games(y, p)
+        with gzip.open(os.path.join(self.d, 'nfl', 'games', f'{y}.json.gz'), 'rt') as f:
+            j = json.load(f)
+        return [dict(zip(j['columns'], r)) for r in j['rows']]
+
+    def test_the_coach_is_the_man_who_coached_the_game(self):
+        self.schedule(2025, '-11-16', 'NYG')
+        self.assertEqual({r['team']: r['coach'] for r in self.games(2025)}['NYG'], 'Mike Kafka')
+
 if __name__ == '__main__':
     unittest.main()

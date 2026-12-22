@@ -29,6 +29,8 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import frame_rows, write_table, newest  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'football'))
+from play_callers import fix_head_coaches  # noqa: E402
 
 RAW = os.environ.get('NFL_RAW', os.path.join(os.path.dirname(__file__), '..', 'football', 'raw'))
 OUT = os.environ.get('DATAROOM_HOSTED', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'out', 'dataroom'))
@@ -200,7 +202,7 @@ def build_games(y, plays_path=None):
     plays = pd.DataFrame(doc['rows'], columns=doc['columns'])
     tal = team_game_tallies(plays)
     sch = pd.read_csv(SCHED, low_memory=False)
-    sch = sch[sch.season == y]
+    sch = fix_head_coaches(sch[sch.season == y])         # the man who coached the game, not the one fired before it (B265)
     rows = []
     T = {(r.game_id, r.tm): r for r in tal.itertuples(index=False)}
     # The schedule writes the franchise as it was (STL, SD, OAK); play-by-play, and so Football

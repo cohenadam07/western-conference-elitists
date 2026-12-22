@@ -27,7 +27,7 @@ from seasons import seasons as season_list_from_env
 import award
 import extras as E
 import roles_agg
-from play_callers import NAME_FIXES
+from play_callers import fix_head_coaches
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 AGG = os.environ.get('NFL_AGG', 'agg')
@@ -517,6 +517,9 @@ def load_records():
         return {}
     g = pd.read_csv(p, low_memory=False)
     g = g[g.home_score.notna() & g.away_score.notna()]
+    # the schedule names the fired man for the rest of a season he did not finish, and
+    # misspells two others; NFL Coaching Savant corrects both, and a card reads the same list (B265)
+    g = fix_head_coaches(g)
     rec = defaultdict(lambda: dict(w=0, l=0, t=0, pf=0, po=None, coach=None))
     ROUND = {'WC': 'Lost wild card', 'DIV': 'Lost divisional',
              'CON': 'Lost conference championship', 'SB': 'Lost Super Bowl'}
@@ -529,9 +532,7 @@ def load_records():
             k = (canon(team), yr)
             e = rec[k]
             if isinstance(coach, str):
-                # the schedule misspells two coaches; NFL Coaching Savant already corrects them,
-                # and a card's link to his coach breaks if this side does not
-                e['coach'] = NAME_FIXES.get(coach, coach)
+                e['coach'] = coach            # the last game's: the man who finished the season
             if r.game_type == 'REG':
                 if own > opp:
                     e['w'] += 1
