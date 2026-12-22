@@ -128,7 +128,7 @@ class Moves(unittest.TestCase):
         self.assertFalse([m for m in O['moves'].values() if m.get('basis') == 'our payroll' and m['tax'] and int(m['season'][:4]) + 1 < T.OWN_FROM])
 
     def test_a_repeat_payer_who_got_under_the_line(self):
-        """Denver paid in 2022-23, 2023-24 and 2024-25, then not in 2025-26: the bill it avoided was at the repeat payer's rate (B424)."""
+        """Denver paid in 2022-23, 2023-24 and 2024-25, then not in 2025-26: the bill it avoided was at the repeat payer's rate (B444)."""
         self.assertTrue(T.repeats('DEN', 2026))
         self.assertFalse(T.repeats('CLE', 2026))
         self.assertEqual([y for y in range(2015, 2020) if T.repeats('MIA', y)], [2015, 2016])

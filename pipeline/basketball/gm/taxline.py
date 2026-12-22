@@ -87,7 +87,7 @@ def tax(y, over, repeater):
 
 def repeats(team, y):
     """Whether a payroll over the line would pay the repeat payer's rate: tax in three of the four seasons before (2014-15: in all three).
-    From the lists of payers, since the payroll table marks it only on teams that did pay (B424)."""
+    From the lists of payers, since the payroll table marks it only on teams that did pay (B444)."""
     if y < 2015:
         return False
     paid = sum(SAL._team(team, z) in REP[lab(z)]['teams'] for z in range(max(y - 4, 2012), y))

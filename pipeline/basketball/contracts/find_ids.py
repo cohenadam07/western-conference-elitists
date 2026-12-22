@@ -1,4 +1,4 @@
-"""find_ids.py — who a salary row belongs to, where a unique spelling of his name did not say (B426).
+"""find_ids.py — who a salary row belongs to, where a unique spelling of his name did not say (B446).
 
 br_crosswalk.canonical_id links a player only when the NBA's player list has his name once and spells it the same way, so
 Jimmy Butler ("Jimmy Butler III" there), J.R. Smith and both Marcus Morrises' salaries stood in the history with no NBA id,

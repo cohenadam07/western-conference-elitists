@@ -46,7 +46,7 @@ class Swaps(unittest.TestCase):
         self.assertEqual(RIGHTS[right(2021, 'HOU', 'OKC')]['give'], ['worst', 'OKC', 'MIA'])
 
     def test_a_pick_is_on_one_side_only(self):
-        """Philadelphia's 2028 first: Brooklyn's (top-8 protected), and what Boston got is the Clippers' (B425)."""
+        """Philadelphia's 2028 first: Brooklyn's (top-8 protected), and what Boston got is the Clippers' (B445)."""
         hold = lambda a: G.EV[a][-1][2]['to']
         self.assertEqual((hold('pick:2028:1:PHI'), hold('pick:2028:1:LAC')), ('BRK', 'BOS'))
         self.assertNotIn('pick:2027:1:PHI', G.EV)

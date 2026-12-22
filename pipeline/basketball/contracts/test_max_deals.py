@@ -1,4 +1,4 @@
-"""test_max_deals.py — maximum deals off a projected cap, and trade bonuses (B428).
+"""test_max_deals.py — maximum deals off a projected cap, and trade bonuses (B448).
 
     python3 test_max_deals.py"""
 import copy

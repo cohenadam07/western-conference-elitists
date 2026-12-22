@@ -765,7 +765,7 @@ SIGNED_THEN_TRADED = {(r['id'], r['year'], r['to']) for r in json.load(open(os.p
 def signed_and_traded(aid, pos):
     """Whether this trade of a player was a sign-and-trade: a free agent his old team signed only to send him on, so it
     could not simply have kept him. It takes evidence of the new deal, not a jump in pay between two seasons, which an
-    extension or a minimum scale also makes (B420: Kawhi Leonard to Toronto, 2018, read as one). From July 2005:
+    extension or a minimum scale also makes (B440: Kawhi Leonard to Toronto, 2018, read as one). From July 2005:
     sign_and_trades.json, or his old team signing him that week. Before: ESPN's word (2000 on), that signing, or an
     expired contract with his pay up by a quarter to at least 3% of the cap (51 of 76 right where the lists can check it,
     and the misses there are extensions, which this skips where one is on file)."""

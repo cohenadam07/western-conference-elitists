@@ -58,7 +58,7 @@ class Once(unittest.TestCase):
 
 
 class December2026(unittest.TestCase):
-    """Two trades Basketball-Reference had blank or short (B422), as Hoops Rumors and NBA.com list them."""
+    """Two trades Basketball-Reference had blank or short (B442), as Hoops Rumors and NBA.com list them."""
     def went(self, frm, to, day):
         return sorted(e['asset'] for e in E if e['kind'] == 'trade' and e['date'][:10] in day and (e['from'], e['to']) == (frm, to))
 

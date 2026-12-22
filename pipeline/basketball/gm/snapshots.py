@@ -171,7 +171,7 @@ def notes_as_of(a, as_of):
 
 def protection(a, as_of):
     """The top-N protection a pick's notes give it as of the day, or None. Words about another year's pick are not this one's: until Dec 22,
-    2026 "MIL own 2023 top-14 protected 1st-rd pick" was read as protection on Milwaukee's 2027 first, and priced it at about nothing (B423)."""
+    2026 "MIL own 2023 top-14 protected 1st-rd pick" was read as protection on Milwaukee's 2027 first, and priced it at about nothing (B443)."""
     for note in notes_as_of(a, as_of):
         for m in re.finditer(r'top[- ]?(\d+)[- ]protected', note):
             said = re.findall(r'\b((?:19|20)\d\d)\b', note[:m.start()])

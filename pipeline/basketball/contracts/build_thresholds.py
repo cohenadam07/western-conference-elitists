@@ -422,7 +422,7 @@ def bae(s, y, cap, caps, prior):
 
 # The maximums themselves. From 2005-06 to 2016-17 they were worked out on a smaller cap than the one the league
 # published (48.04% of projected basketball income, not 49.5 to 51%; the 2011 agreement kept a separate figure), so 25/30/35%
-# of the published cap overstates them by 3 to 12 percent (B427). 2000-01 also differs from the published cap's percentages.
+# of the published cap overstates them by 3 to 12 percent (B447). 2000-01 also differs from the published cap's percentages.
 MAX_PUBLISHED = {
     '2000-01': (9_658_000, 11_589_000, 14_000_000), '2005-06': (12_000_000, 14_400_000, 16_800_000),
     '2006-07': (12_455_000, 14_946_000, 17_437_000), '2007-08': (13_041_250, 15_649_500, 18_257_750),

@@ -1,4 +1,4 @@
-"""Who a salary belongs to (B426) and what the maximum was (B427).  python3 -m unittest test_people_and_max"""
+"""Who a salary belongs to (B446) and what the maximum was (B447).  python3 -m unittest test_people_and_max"""
 import collections
 import json
 import os

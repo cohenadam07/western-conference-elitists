@@ -128,7 +128,7 @@ class Built(unittest.TestCase):
                 self.assertEqual(len(L), 1, (year, whose))
                 self.assertIn([day, frm, to], L[0]['path'])
                 return L[0]
-        # Feb 10, 2022, Harden to Philadelphia: Brooklyn gets a first, top-8 protected, that came to be the 2028 one (B425)
+        # Feb 10, 2022, Harden to Philadelphia: Brooklyn gets a first, top-8 protected, that came to be the 2028 one (B445)
         r = went(2028, 'PHI', '2022-02-10', 'PHI', 'BKN')
         if r and len(r['path']) == 1:
             self.assertEqual(r['terms'][0], 'top-8 protected')

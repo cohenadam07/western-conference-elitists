@@ -312,7 +312,7 @@ PRESS_TRADES = [
              '"the Pelicans will receive $3 million in cash". Hoops Rumors: "a 2033 second-round pick from the Pelicans as well as a '
              '2032 second-round pick swap"; Phoenix swaps the less favorable of Houston\'s and its own 2032 second for New Orleans\'.'},
     # both lines came with every name blank. Until Dec 22, 2026 the first was missing altogether (ESPN's line spells it "Kriss Dunn", so
-    # ledger.nba_supplement could not match it) and the second had its players from NBA.com without the picks (B422)
+    # ledger.nba_supplement could not match it) and the second had its players from NBA.com without the picks (B442)
     {'agreed': '2026-12-16', 'official': '2026-12-16', 'completes_br': '2026-12-17',
      'legs': [('DEN', 'LAC', [('player', 'Aaron Gordon', None), ('player', 'Zeke Nnaji', None), ('pick', 2031, 1, 'CLE', 'unprotected'), ('pick', 2032, 2, 'SAC', None)]),
               ('LAC', 'DEN', [('player', 'Rui Hachimura', None), ('player', 'Derrick Jones Jr.', None), ('player', 'Kris Dunn', None)])],
@@ -337,7 +337,7 @@ OFFICIAL_LATER = [
      'says': 'NBA.com dates the trade July 27, 2015; Basketball-Reference files it under July 9 (the agreement)'},
 ]
 
-# picks the source names wrongly or names by the year first expected (B425): 'was' is the pick as it lists it, 'is' the one that moved.
+# picks the source names wrongly or names by the year first expected (B445): 'was' is the pick as it lists it, 'is' the one that moved.
 PICK_IS = [
     {'date': '2022-02-10', 'from': 'PHI', 'to': 'BRK', 'was': (2027, 1), 'is': (2028, 1), 'note': 'PHI own, top-8 protected',
      'terms': ['top-8 protected', 'first expected in 2027; it had to wait two years after Philadelphia\'s pick to Oklahoma City, which went in 2026'],

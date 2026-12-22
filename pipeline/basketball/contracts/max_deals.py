@@ -1,4 +1,4 @@
-"""max_deals.py — maximum deals signed before the season's cap was set, and trade bonuses the sources leave out (B428).
+"""max_deals.py — maximum deals signed before the season's cap was set, and trade bonuses the sources leave out (B448).
 
 An extension at the maximum is signed for "25% of the cap" of a season whose cap is not known yet, and the lists price it
 off the league's projection of the day. When the real cap is set they can go on showing the projection: Dec 22, 2026,

@@ -21,7 +21,7 @@ def moved(br, day):
 
 class SignAndTrades(unittest.TestCase):
     def test_players_traded_under_contract_are_ordinary_trades(self):
-        """B420: a jump in pay between two seasons had been read as a new deal."""
+        """B440: a jump in pay between two seasons had been read as a new deal."""
         for br, day in (('leonaka01', '2018-07-18'), ('anthoca01', '2018-07-25'), ('holidjr01', '2013-07-12'), ('holidjr01', '2020-11-23'),
                         ('horfoal01', '2020-12-08'), ('middlkh01', '2013-07-31'), ('oladivi01', '2017-07-06'), ('greenja05', '2025-07-06'), ('brogdma01', '2023-10-01')):
             self.assertFalse(G.signed_and_traded(*moved(br, day)), (br, day))

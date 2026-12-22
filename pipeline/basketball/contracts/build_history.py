@@ -640,7 +640,7 @@ def nba_ids(rows, cur, played, names=None):
             for s, f in played.get(b, ()):
                 mine[s].add(f)
             idx[b], how[b] = M.find(b, r['player'] or '', mine)
-            if idx[b] is None and b in FOUND['ids']:            # and the few only find_ids.py tells (B426)
+            if idx[b] is None and b in FOUND['ids']:            # and the few only find_ids.py tells (B446)
                 idx[b], how[b] = FOUND['ids'][b], 'find_ids.py'
     # salary rows kept under a name alone ("name:michael sweetney") join the player who has that id when he played for that
     # team that season and has no row there: one man, one record

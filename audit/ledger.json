@@ -1235,7 +1235,7 @@
   {
    "id": "nba.salaries player_id, 1984-85 to 2025-26 (Contract tab, Leaderboard salary column, savant_sql): which man a salary belongs to",
    "definition": "A salary row carries the NBA id of the man it paid. Names are compared without accents, dots, apostrophes or a suffix; a name only proposes, and his seasons and teams decide (season_teams.json against Basketball-Reference's season totals). A row filed under a man who never played for that team goes to the one man of the same name who played for it that season and has no salary there (Hot Rod Williams, whom the lists also print as John Williams). Two men who fit, or none: no id, listed in data/unlinked_salaries.json with why.",
-   "covers": "19,144 salary rows, 1984-85 to 2025-26; 209 carry no id (738 before B375, 352 after it; find_ids.py links the rest, B426)",
+   "covers": "19,144 salary rows, 1984-85 to 2025-26; 209 carry no id (738 before B375, 352 after it; find_ids.py links the rest, B446)",
    "inputs": "data/salaries_history.json, season_teams.json, moved_player_ids.json, contracts_current.json, nba_api's static player list, Basketball-Reference season totals (GM Savant's facts)",
    "second_calc": "The 90 men's regular-season games by team from nba.player_games (NBA.com game logs), which the matching never reads: every row given an id is a team he played for that season, pay after a dated waiver, or one of eight signings checked by hand (test_player_ids.py NO_GAMES). Minutes agree with Basketball-Reference's within 7 for every man, season and team",
    "totals": "384 rows gain an id and 3 are corrected (Jeff Taylor, Charlotte 2012-15, had a 1980s namesake's); no salary, team or payroll total moves; 320 player-seasons join the salary leaderboards. Ten more rows change hands between namesakes (Hot Rod Williams 5, Clifford Robinson 3, Gerald Henderson 1, Eugene Jeter 1): John Williams's 1993-94 falls from $4,886,000 to $1,100,000, and five team-seasons' salary lists become complete",
@@ -1425,7 +1425,7 @@
       "cases": "tests_until_left.py: Leonard to Toronto 2018 (one season of him against three of DeRozan; tests_pay_class.py: nine players traded under contract who had been read as signed and traded), Davis to the Lakers 2019, James to Miami 2010 (sign-and-trade)",
       "outside": "No one publishes a grade like it. Against what players went on to do until they left, 1985 on: day-of trade grades miss by 269 points where the earlier ones missed by 295, signings by 86 (101), re-signings by 185 (207); the average signing was projected at 45 and is now at 27, against 19 produced",
       "gate": "conserve.py stops the refresh; grade.py leakage recomputes 300 at-the-time trades with every later season deleted (0 differ); snapshots.fitted refuses a model fitted by other rules; tests_until_left.py turns the light red",
-      "bugs": ["B240", "B420", "B421", "B422: two December 2026 trades. The Clippers and Nuggets trade (Aaron Gordon for Rui Hachimura and others) was missing, and Brooklyn's Porter trade was missing four picks. Entered from Hoops Rumors and NBA.com until Basketball-Reference's page has them (facts.PRESS_TRADES)"],
+      "bugs": ["B240", "B440", "B441", "B442: two December 2026 trades. The Clippers and Nuggets trade (Aaron Gordon for Rui Hachimura and others) was missing, and Brooklyn's Porter trade was missing four picks. Entered from Hoops Rumors and NBA.com until Basketball-Reference's page has them (facts.PRESS_TRADES)"],
       "checks": ["pipeline/basketball/gm/tests_until_left.py", "pipeline/basketball/gm/tests_pay_class.py", "pipeline/basketball/gm/tests_called_off.py", "pipeline/basketball/gm/conserve.py", "pipeline/basketball/gm/test_gm.py", "pipeline/basketball/gm/grade.py"]
     },
     {
@@ -1491,7 +1491,7 @@
       "outside": "RealGM's future-pick page (read Dec 21, 2026) against 30 traded firsts from 2027 to 2033 on a Dec 9 build. It is how the Clippers' forfeits and the June 2024 Brooklyn-Houston 2029 firsts were found (both fixed). What still differs: Cleveland's 2031, traded again Dec 16",
       "gate": "gm5.py picks_gate stops the build, so nothing publishes, if any of the 420 has no holder or two",
       "checks": ["pipeline/basketball/gm/ownpicks.py", "pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/gm5.py", "pipeline/basketball/gm/ledger.py"],
-      "bugs": ["found Dec 22 2026, not numbered: own picks uncounted; never-conveyed picks still owned; nine swaps and one Brooklyn-Houston pick on the wrong books; the Clippers' forfeited firsts; the Bucks' (B242)", "B423: a note about Milwaukee's 2023 pick (top-14 protected) was read as protection on its 2027 first, held by Atlanta, and priced it near nothing. Found by the pick ledger, fixed Dec 22, 2026", "B425: two firsts on the wrong books. What Philadelphia owes Brooklyn is its 2028 first, not 2027 (its 2026 one went to Oklahoma City); the 2028 first Boston got in July 2026 is the Clippers', not Philadelphia's. Fixed Dec 22, 2026 (facts.PICK_IS)"]
+      "bugs": ["found Dec 22 2026, not numbered: own picks uncounted; never-conveyed picks still owned; nine swaps and one Brooklyn-Houston pick on the wrong books; the Clippers' forfeited firsts; the Bucks' (B242)", "B443: a note about Milwaukee's 2023 pick (top-14 protected) was read as protection on its 2027 first, held by Atlanta, and priced it near nothing. Found by the pick ledger, fixed Dec 22, 2026", "B445: two firsts on the wrong books. What Philadelphia owes Brooklyn is its 2028 first, not 2027 (its 2026 one went to Oklahoma City); the 2028 first Boston got in July 2026 is the Clippers', not Philadelphia's. Fixed Dec 22, 2026 (facts.PICK_IS)"]
     },
     {
       "id": "NBA GM Savant habits (page card, Style tab: rate, league, percentile)",
@@ -1634,7 +1634,7 @@
       "outside": "Forbes, Sports Business Classroom, Hoops Rumors, HoopsHype; frozen picks against a published tracker",
       "gate": "tests_taxline.py turns the light red",
       "checks": ["pipeline/basketball/gm/tests_taxline.py", "pipeline/basketball/contracts/test_tax.py"],
-      "bugs": ["B424: a team that paid in three of four years and then got under the line had its avoided bill priced at the first-time rate (Denver, July 8, 2025: $31M, now $64M). Found by review and fixed before release, Dec 22, 2026"]
+      "bugs": ["B444: a team that paid in three of four years and then got under the line had its avoided bill priced at the first-time rate (Denver, July 8, 2025: $31M, now $64M). Found by review and fixed before release, Dec 22, 2026"]
     },
     {
       "id": "nba.salaries: who a salary belongs to (nba_id, br_id)",
@@ -1651,7 +1651,7 @@
         "pipeline/basketball/contracts/test_people_and_max.py"
       ],
       "bugs": [
-        "B426: Jimmy Butler, J.R. Smith, Marcus Morris and others had no NBA id on their salaries, so rankings and prices left them out. Reported by the contract-stats thread, fixed Dec 22, 2026"
+        "B446: Jimmy Butler, J.R. Smith, Marcus Morris and others had no NBA id on their salaries, so rankings and prices left them out. Reported by the contract-stats thread, fixed Dec 22, 2026"
       ]
     },
     {
@@ -1669,7 +1669,7 @@
         "pipeline/basketball/contracts/test_people_and_max.py"
       ],
       "bugs": [
-        "B427: maximums for 2000-01 and 2005-06 to 2016-17 were set at 25/30/35% of the published cap. Reported by the contract-stats thread, fixed Dec 22, 2026"
+        "B447: maximums for 2000-01 and 2005-06 to 2016-17 were set at 25/30/35% of the published cap. Reported by the contract-stats thread, fixed Dec 22, 2026"
       ]
     },
     {
@@ -1687,7 +1687,7 @@
         "pipeline/basketball/contracts/test_max_deals.py"
       ],
       "bugs": [
-        "B428: seven maximum extensions were priced off the projected $166.0M cap, as Basketball-Reference and ESPN still list them, and Brown's trade bonus was missing. Found by the contract-stats thread, fixed Dec 22, 2026"
+        "B448: seven maximum extensions were priced off the projected $166.0M cap, as Basketball-Reference and ESPN still list them, and Brown's trade bonus was missing. Found by the contract-stats thread, fixed Dec 22, 2026"
       ]
     }
   ]
