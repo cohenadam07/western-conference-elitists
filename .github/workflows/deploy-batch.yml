@@ -13,6 +13,8 @@
 # any push to main (the Mac's news bot, code changes) and when a data bot finishes; with one
 # run at a time those only queue the next one. The hourly schedule just restarts the chain if
 # it ever breaks. It checks in with the Control Room only when it deploys or fails.
+# Being the one job that is always up, it also starts a job GitHub's schedule has skipped, today
+# "Football Savant injuries" (.github/scripts/job_starter.py has the rules and the list).
 # To ship everything waiting right now: Actions > Deploy batch > Run workflow.
 name: Deploy batch
 
@@ -47,7 +49,7 @@ concurrency:
 permissions:
   id-token: write   # Control Room check-ins prove they come from this repo (no secret needed)
   contents: write   # the deploy commits
-  actions: write    # a watcher starts its successor
+  actions: write    # a watcher starts its successor, and jobs GitHub's schedule skipped
 
 jobs:
   batch:
@@ -64,6 +66,7 @@ jobs:
         env:
           FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
           WATCH_MINUTES: '340'
+          GH_TOKEN: ${{ github.token }}   # job_starter.py reads and starts workflow runs
           WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
         run: python3 .github/scripts/deploy_batch.py
 
