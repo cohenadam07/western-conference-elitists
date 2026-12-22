@@ -1,5 +1,5 @@
 {
- "note": "Read by pipeline/cfb/same_player.py. pairs: one man under two ESPN ids; every row of drop is read as keep, and each needs two facts besides the name. Kept: the id of the season in progress, else the one with an NFL id, else the one with more games. splits: two men under one id; the seasons from-to belong to the other man, under new (his own ESPN id where it is known, the shared id with a 1 on the end where it is not, null where the rows are nobody's). apart: two men of one name from one town. unproven: no proof either way, left as two. one_man: a career of eight seasons or more that is one man's.",
+ "note": "Read by pipeline/cfb/same_player.py. pairs: one man under two ESPN ids; every row of drop is read as keep, and each needs two facts besides the name. Across two schools one of them is a published move, the transfer portal or the NFL file: a shared number and build is not proof. Kept: the id of the season in progress, else the one with an NFL id, else the one with more games. splits: two men under one id; the seasons from-to belong to the other man, under new (his own ESPN id where it is known, the shared id with a 1 on the end where it is not, null where the rows are nobody's). apart: two men of one name from one town. unproven: no proof either way, left as two. one_man: a career of eight seasons or more that is one man's.",
  "pairs": [
   {
    "keep": 514618,
@@ -79,17 +79,6 @@
    ]
   },
   {
-   "keep": 3929925,
-   "drop": 4575418,
-   "name": "Andrew David",
-   "seasons": "TCU 2017, 2018 (3929925); Northwestern 2019 (4575418)",
-   "evidence": [
-    "Both ids are from Massillon, OH",
-    "Both wear number 34",
-    "Listed at 69 in, 181 lb and 68 in, 185 lb, both P"
-   ]
-  },
-  {
    "keep": 3126462,
    "drop": 3892696,
    "name": "Andrew Williams",
@@ -107,6 +96,7 @@
    "seasons": "Rice 2010 (503433); Texas State 2012 (519451)",
    "evidence": [
     "Both ids are from Austin, TX",
+    "Texas State's 2013 roster gives his previous school as Rice (txst.com, 2013 Football Roster)",
     "Both wear number 13",
     "Listed at 70 in, 175 lb and 70 in, 175 lb"
    ]
@@ -199,17 +189,6 @@
    ]
   },
   {
-   "keep": 534535,
-   "drop": 3918657,
-   "name": "Cameron Blankenship",
-   "seasons": "Western Kentucky 2014 (534535); App State 2015 (3918657)",
-   "evidence": [
-    "Both ids are from Alexander City, AL",
-    "Both wear number 71",
-    "Listed at 76 in, 305 lb and 77 in, 305 lb"
-   ]
-  },
-  {
    "keep": 5221079,
    "drop": 4594198,
    "name": "Cameron Wright",
@@ -282,6 +261,7 @@
    "seasons": "UAB 2014, 2017, 2018 (3129261); Buffalo 2015 (3916571)",
    "evidence": [
     "Both ids are from Alpharetta, GA",
+    "UAB's receiver went to Buffalo when UAB dropped football and came back (ubbullrun.com/buffalo-football/2016/5/18/11704782)",
     "Both wear number 13",
     "Listed at 70 in, 175 lb and 70 in, 180 lb, both WR"
    ]
@@ -384,17 +364,6 @@
     "Both ids are from Durham, NC",
     "Both are at Duke, both number 33, 2009 to 2012, never in the same game",
     "Listed at 69 in, 190 lb and 69 in, 190 lb"
-   ]
-  },
-  {
-   "keep": 534537,
-   "drop": 3914531,
-   "name": "Devon Brown",
-   "seasons": "UAB 2014 (534537); Old Dominion 2015 (3914531)",
-   "evidence": [
-    "Both ids are from Hoover, AL",
-    "Both wear number 19",
-    "Listed at 71 in, 182 lb and 71 in, 184 lb, both DB"
    ]
   },
   {
@@ -629,6 +598,7 @@
    "seasons": "Nebraska 2014 (514539); Michigan State 2016 (4046728)",
    "evidence": [
     "Both ids are from Holland, OH",
+    "Nebraska's tackle joined Michigan State as a graduate for 2016 (bleacherreport.com/articles/2640544)",
     "Both wear number 92",
     "Listed at 74 in, 275 lb and 74 in, 281 lb, both DL"
    ]
@@ -785,6 +755,7 @@
    "seasons": "Alabama 2011 (501522); Virginia 2012 (136354)",
    "evidence": [
     "Both ids are from Chesapeake, VA",
+    "He moved from Alabama to Virginia in spring 2012 (virginiasports.com/news/2012/05/02/phillip-sims-transfers-to-virginia-from-alabama)",
     "Both wear number 14",
     "Listed at 74 in, 211 lb and 74 in, 215 lb"
    ]
@@ -831,17 +802,6 @@
     "Both ids are from Huntersville, NC",
     "He left Charlotte in October 2017 and joined Old Dominion in August 2019 (rotowire.com, player 19923; odusports.com 2019 roster)",
     "Listed at 70 in, 227 lb and 71 in, 215 lb, both RB"
-   ]
-  },
-  {
-   "keep": 4040684,
-   "drop": 534417,
-   "name": "Ronnie Feist",
-   "seasons": "LSU 2015 (534417); UTSA 2016 (4040684)",
-   "evidence": [
-    "Both ids are from Edgard, LA",
-    "Both wear number 22",
-    "Listed at 73 in, 234 lb and 73 in, 230 lb, both LB"
    ]
   },
   {
@@ -973,6 +933,7 @@
    "seasons": "Missouri 2015; Akron 2018 (3122104); Middle Tennessee 2017 (4243967)",
    "evidence": [
     "Both ids are from Florence, AL",
+    "Missouri 2015, Middle Tennessee 2017, Akron 2018 (si.com/college/2018/07/13/walter-brady-middle-tennessee-missouri-transfer; gozips.com/sports/football/roster/walter-brady/5916)",
     "Both wear number 56",
     "Listed at 75 in, 267 lb and 75 in, 267 lb, both DL"
    ]
@@ -1402,6 +1363,38 @@
    ],
    "name": "Brady Braun",
    "why": "UL Monroe 2023 and UTEP 2026: one name and one hometown, and nothing else that settles it"
+  },
+  {
+   "ids": [
+    4575418,
+    3929925
+   ],
+   "name": "Andrew David",
+   "why": "TCU 2017, 2018 and Northwestern 2019: one name, one hometown, one number and one build, and no report of a move found"
+  },
+  {
+   "ids": [
+    3918657,
+    534535
+   ],
+   "name": "Cameron Blankenship",
+   "why": "Western Kentucky 2014 and App State 2015: one name, one hometown, one number and one build, and no report of a move found"
+  },
+  {
+   "ids": [
+    3914531,
+    534537
+   ],
+   "name": "Devon Brown",
+   "why": "UAB 2014 and Old Dominion 2015: one name, one hometown, one number and one build, and no report of a move found"
+  },
+  {
+   "ids": [
+    534417,
+    4040684
+   ],
+   "name": "Ronnie Feist",
+   "why": "LSU 2015 and UTSA 2016: one name, one hometown, one number and one build, and no report of a move found"
   }
  ],
  "one_man": [

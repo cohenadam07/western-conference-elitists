@@ -5,6 +5,7 @@
 Every play below is made up, written the way ESPN writes them, unless a line says it is real.
 """
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -196,6 +197,18 @@ class OneManOneId(unittest.TestCase):
             M.gate(pd.DataFrame([dict(man, pid=1, season=y) for y in (2016, 2024)]), norm)
         with self.assertRaisesRegex(SystemExit, "should be read as 3728245"):
             M.gate(ok.assign(pid=[4420758, 2]), norm)
+
+    def test_two_schools_need_a_reported_move(self):
+        """Same name, town, number and build at two schools is not proof: such a pair stays two players."""
+        for p in M.DOC["pairs"]:
+            e = " ".join(p["evidence"])
+            self.assertTrue(re.search(r"Both are at|\.(com|org|edu)|transfer portal has his move|NFL's player file", e), p["name"])
+
+    def test_an_old_link_still_finds_the_man(self):
+        """build.write_static puts the ids that were joined in search.json, and the page reads them before it looks him up."""
+        root = Path(M.__file__).parents[2]
+        self.assertIn('"moved": {str(a): b for a, b in sorted(MAP.items())}', (root / "pipeline/cfb/build.py").read_text())
+        self.assertNotIn(M.MAP[4420758], M.MAP)            # one hop is enough: nobody is kept under an id that moved
 
     def test_no_pair_without_two_facts(self):
         import json

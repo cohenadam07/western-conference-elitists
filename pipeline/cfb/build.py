@@ -20,6 +20,7 @@ from . import config as C
 from . import numbers as N
 from . import site
 from .state import load_state, DIR
+from .same_player import MAP
 
 EXTRAS = DIR / "extras.json"
 
@@ -144,7 +145,8 @@ def write_static(careers, honours):
         teams[t].append((meta.get(str(t)) or {}).get("nick"))
     sz["search"] = site.jdump(site.PUB / "search.json", {"cols": ["id", "name", "slot", "team", "first", "last"], "players": players,
                                                          "team_cols": ["id", "school", "abbr", "conf", "last", "nick"],
-                                                         "teams": [teams[k] for k in sorted(teams)], "through": C.CURRENT - 1})
+                                                         "teams": [teams[k] for k in sorted(teams)], "through": C.CURRENT - 1,
+                                                         "moved": {str(a): b for a, b in sorted(MAP.items())}})     # an old link's id -> his id
     sz["honours"] = site.jdump(site.PUB / "honours.json", {str(p): v for p, v in sorted(honours.items())})
     return sz
 

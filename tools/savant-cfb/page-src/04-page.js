@@ -135,6 +135,7 @@ function pcard(d,r,i,lead){var c=tcolor(d,r.team);
 /* ---------- player ---------- */
 function shard(id){return load('p/'+('0'+(Math.abs(id)%100)).slice(-2)+'.json').then(function(d){return d[String(id)]||null;}).catch(function(){return null;});}
 function vPlayer(id,want){
+  id=(SEARCH.moved&&SEARCH.moved[id])||id; /* a link to the second id ESPN once gave him (pipeline/cfb/same_player.json) */
   return Promise.all([shard(id),load('s/'+IDX.current+'.json')]).then(function(a){
     var P=a[0]||{bio:{},seasons:[]},cur=a[1],seasons=P.seasons.map(function(r){return r[0];});
     var inCur=cur.players.some(function(p){return p[C.id]===id;});
