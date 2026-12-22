@@ -6,6 +6,7 @@ Names and numbers in the hand-made cases are made up; the cases that read public
 """
 import datetime as dt
 import glob
+import gzip
 import json
 import os
 import sys
@@ -19,7 +20,9 @@ sys.path.insert(0, os.path.join(HERE, "coaching"))
 import config as CF  # noqa: E402
 import context as CX  # noqa: E402
 import cts  # noqa: E402
+import gamefile as GF  # noqa: E402
 import modules as MD  # noqa: E402
+import refresh_live as R  # noqa: E402
 
 BCS = os.path.join(ROOT, "public", "bcs")
 S = "2025-26"
@@ -147,6 +150,42 @@ class B288WholeTeam(unittest.TestCase):
     def test_the_box_score_rows_where_there_is_no_play_by_play(self):
         vals = dict(winpct=(50.0, 12), pace=(92.95, 12), ortg=(106.1, 12), closes_best=(1.0, 5))
         self.assertEqual(MD.whole_team(dict(identity=None), vals, True), ["pace", "ortg"])
+
+
+def espn(gid):
+    with gzip.open(os.path.join(HERE, "coaching", "fixtures", f"espn-{gid}.json.gz"), "rt") as fh:
+        return json.load(fh)
+
+
+class B279RunningScore(unittest.TestCase):
+    """ESPN's stamped score jumps up and back where a play sits out of place: possessions worth -71 to +70."""
+
+    @staticmethod
+    def play(team, tid, made, pts, h, a):
+        return dict(team=team, tid=tid, scoring=made, value=pts, pts_att=pts, score_home=h, score_away=a)
+
+    def test_a_stamp_out_of_place_moves_nothing(self):
+        P = self.play       # made up: a timeout stamped 75-69 in the first quarter, and one stamped before the basket at its clock
+        plays = [P("H", 92, True, 2, 2, 0), P("H", 16, False, 0, 75, 69), P("A", 92, True, 3, 2, 3), P("H", 16, False, 0, 2, 0), P("H", 97, True, 1, 3, 3)]
+        self.assertEqual(GF.running_score(plays, "H", "A"), ([(2, 0), (2, 0), (2, 3), (2, 3), (3, 3)], [(0, 0)] * 5))
+
+    def test_a_basket_nobody_logged_counts_from_the_first_stamp_that_has_it(self):
+        P = self.play
+        plays = [P("H", 92, True, 2, 2, 0), P("A", 155, False, 0, 2, 2), P("H", 92, True, 2, 4, 2)]
+        self.assertEqual(GF.running_score(plays, "H", "A"), ([(2, 0), (2, 2), (4, 2)], [(0, 0), (0, 2), (0, 0)]))
+
+    def test_the_games_that_showed_it(self):
+        for gid, final in (("291210026", {"UTA": 120, "ORL": 111}), ("280118021", {"PHX": 115, "MIN": 95})):
+            g = GF.game(espn(gid))
+            self.assertEqual({k: t["pts"] for k, t in g["team"].items()}, final)
+            self.assertEqual(R.points_check({"games": [g]}), [], gid)
+            for t in g["team"].values():
+                self.assertEqual(sum(t["q_pts"]), t["pts"], gid)
+
+    def test_the_gate(self):
+        g = dict(gid="1", date="d", poss=[["AAA", 1, 0, 9, -71], ["AAA", 1, 9, 20, 5], ["BBB", 2, 0, 9, 9]])
+        self.assertEqual(R.points_check({"games": [g]}), ["game 1 (d): a AAA possession worth -71 points, period 1", "game 1 (d): a BBB possession worth 9 points, period 2"])
+        self.assertEqual(R.points_check({"games": [dict(g, pbp_ok=False)]}), [])
 
 
 if __name__ == "__main__":

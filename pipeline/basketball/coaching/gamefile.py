@@ -160,6 +160,48 @@ def pick_core_odds(odds):
             "ou": statistics.median(ous) if ous else None}
 
 
+def own_points(p):
+    """The points a play says it scored: 1 for a free throw, else the basket's value."""
+    if not p["scoring"]:
+        return 0
+    return 1 if int(p["tid"] or 0) in FT_IDS else int(p["value"] or (3 if (p["pts_att"] or 0) == 3 else 2))
+
+
+def running_score(plays, home, away):
+    """[(home, away)] after each play, and [(home, away)] of it that no play accounts for (B279).
+
+    ESPN stamps every play with a running score, and in time order the stamps do not always run: a timeout carries the
+    score from before the basket at its clock, a basket logged late leaves the plays after it on the old score, and some
+    plays sit under the wrong period altogether ("Orlando full timeout", 291210026: 10:02 of the 1st at 75-69). Read as
+    they came, the score jumped up and back and both jumps landed on whoever had the ball: possessions worth -71 to +70.
+
+    So the score is the points of the plays themselves plus what the stamps say beyond them, and a gap between the two
+    counts only if it stays: one that a later play closes again was a stamp out of place. A gap that stays is a basket
+    ESPN left out of the plays (or one it took back). The last play's score is always the stamp's own."""
+    own, gap, last = [0, 0], [], None
+    for p in plays:
+        for k, t in enumerate((home, away)):
+            if p["team"] == t:
+                own[k] += own_points(p)
+        if p.get("score_home") is not None and p.get("score_away") is not None:
+            last = (int(p["score_home"]) - own[0], int(p["score_away"]) - own[1])
+        gap.append(((own[0], own[1]), last))
+    seen_last = [{}, {}]                    # the last play at which each gap is still on file
+    for i, (_, d) in enumerate(gap):
+        for k in (0, 1):
+            if d is not None:
+                seen_last[k][d[k]] = i
+    out, unlogged, now = [], [], [0, 0]
+    for i, (o, d) in enumerate(gap):
+        step = [0, 0]
+        for k in (0, 1):
+            if d is not None and d[k] != now[k] and seen_last[k].get(now[k], -1) < i:
+                step[k], now[k] = d[k] - now[k], d[k]
+        out.append((o[0] + now[0], o[1] + now[1]))
+        unlogged.append(tuple(step))
+    return out, unlogged
+
+
 def game(g, cfg=CFG):
     repeats = T.box_repeats(g)             # B148: a man ESPN's box lists twice, once (espn_source.box_repeats)
     g = T.without_repeats(g)
@@ -284,6 +326,7 @@ def game(g, cfg=CFG):
 
     last_ended = None
     flips = 0
+    stamped, unlogged = running_score(plays, home_e, away_e)
     for i, p in enumerate(plays):
         tid = int(p["tid"] or 0)
         per, clock, team = p["period"], p["clock"], p["team"]
@@ -301,34 +344,33 @@ def game(g, cfg=CFG):
             last_ended["end"] = None
             cur, offense = last_ended, last_ended["team"]
             last_ended = None
-        # score bookkeeping from ESPN's running score. A scoring play by a side that does not
+        # score bookkeeping from the running score (running_score). A scoring play by a side that does not
         # hold the possession in progress (a stray sequence) hands it the ball first.
-        sh, sa = p.get("score_home"), p.get("score_away")
-        dh = da = 0
-        if sh is not None and sa is not None:
-            sh, sa = int(sh), int(sa)
-            dh, da = sh - score[home_e], sa - score[away_e]
-            if (dh or da) and team in side and tid not in FT_TECH and (_fg(p, tid) or tid in FT_IDS) and (cur is None or cur["team"] != team):
-                flips += cur is not None
-                change(team, per, sec, "flip", last_change or "dead")
-            if dh or da:
-                m0 = score[home_e] - score[away_e]
-                if m0 > 0:
-                    lead[home_e][2] += sec - last_margin_abs
-                elif m0 < 0:
-                    lead[away_e][2] += sec - last_margin_abs
-                last_margin_abs = sec
-                score[home_e], score[away_e] = sh, sa
-                m = sh - sa
-                margin_at.append((sec, m))
-                lead[home_e][0] = max(lead[home_e][0], m); lead[home_e][1] = min(lead[home_e][1], m)
-                lead[away_e][0] = max(lead[away_e][0], -m); lead[away_e][1] = min(lead[away_e][1], -m)
-                for t, d in ((home_e, dh), (away_e, da)):
-                    if d:
-                        q_pts[t][per] += d
-                        if cur is not None and cur["team"] == t:
-                            cur["pts"] += d
-                        note_points(t, d, sec, per)
+        sh, sa = stamped[i]
+        dh, da = sh - score[home_e], sa - score[away_e]
+        if (dh or da) and team in side and tid not in FT_TECH and (_fg(p, tid) or tid in FT_IDS) and (cur is None or cur["team"] != team):
+            flips += cur is not None
+            change(team, per, sec, "flip", last_change or "dead")
+        if dh or da:
+            m0 = score[home_e] - score[away_e]
+            if m0 > 0:
+                lead[home_e][2] += sec - last_margin_abs
+            elif m0 < 0:
+                lead[away_e][2] += sec - last_margin_abs
+            last_margin_abs = sec
+            score[home_e], score[away_e] = sh, sa
+            m = sh - sa
+            margin_at.append((sec, m))
+            lead[home_e][0] = max(lead[home_e][0], m); lead[home_e][1] = min(lead[home_e][1], m)
+            lead[away_e][0] = max(lead[away_e][0], -m); lead[away_e][1] = min(lead[away_e][1], -m)
+            for t, d, x in ((home_e, dh, unlogged[i][0]), (away_e, da, unlogged[i][1])):
+                if d:
+                    q_pts[t][per] += d
+                    if not 0 <= x <= 3:     # taken back, or more than one basket nobody logged: whose ball it was is not known
+                        d -= x
+                    if cur is not None and cur["team"] == t:
+                        cur["pts"] += d
+                    note_points(t, d, sec, per)
         w = wp.get(p.get("pid"))
         if w is not None:
             wp_line.append((sec, w))
