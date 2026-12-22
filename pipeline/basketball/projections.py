@@ -454,6 +454,20 @@ STATUS_PLAY = {"Out": 0.0, "Doubtful": 0.15, "Questionable": 0.55, "Probable": 0
 LOG_COLS = ["MIN", "PTS", "REB", "AST", "STL", "BLK", "FG3M", "TOV", "FGM", "FGA", "FTM", "FTA", "OREB", "DREB", "DD2", "TD3"]
 
 
+def card_positions(pos_idx, season):
+    """{pid: the position on his card}: this season's, from the file this refresh just wrote when there is one, else
+    his newest season's. Guard, Wing, Forward or Center."""
+    four = {"Big": "Center"}
+    out = {pid: four.get(by[max(by)][0], by[max(by)][0]) for pid, by in pos_idx.items() if by}
+    fresh = os.path.join("out", "current.json")
+    if os.path.exists(fresh):
+        with open(fresh) as fh:
+            for p in (json.load(fh).get("data", {}).get(season) or {}).get("players", []):
+                if p.get("pos"):
+                    out[p["id"]] = four.get(p["pos"], p["pos"])
+    return out
+
+
 def build(season=None):
     season = season or C.SEASON
     E.FRESH_SEASON = season          # this season's game logs, roster and schedule: always fresh
@@ -461,6 +475,7 @@ def build(season=None):
     last = season_label(y - 1)
     by_season, games = load_history(season)
     pos_idx = position_age_index(list(by_season) + [season])
+    card_pos = card_positions(pos_idx, season)
     ages = ages_map(pos_idx)
     curves = fit_aging(by_season, ages, season)
     means_cache = {}
@@ -521,16 +536,20 @@ def build(season=None):
         team = E._s(r.get(fi["team"]))
         pre = preseason(pid, season, by_season, pos_idx, curves, means_cache)
         listed = C.position_bucket(r.get(fi["pos"], ""))      # three labels from the career string
-        pos = {"Big": "Center"}.get(listed, listed) or pre["pos"]
+        listed = {"Big": "Center"}.get(listed, listed)
+        # B261: the position a reader sees is his card's. `listed` has no Forward (they are Wings), so the Fantasy tab's
+        # Forward filter was empty and 162 men differed from their card. It is for a man with no card yet, and still
+        # picks a newcomer's starting rates, which this change leaves as they were.
+        pos = card_pos.get(pid) or listed
         if not pre["history"]:
-            rr = dict(rookie_rates.get(pos) or rookie_rates.get("Wing") or {})
+            rr = dict(rookie_rates.get(listed) or rookie_rates.get("Wing") or {})
             if not rr:
                 continue
             first_year = str(r.get("FROM_YEAR")) == str(y)
             # a true rookie gets his draft slot's minutes; a veteran back after 3+ years away
             # (Europe, injury) gets a bench role until he plays
             mpg0 = rookie_mpg.get(bucket(r.get("DRAFT_NUMBER")), 8.0) if first_year else 10.0
-            pre = dict(pre, rates={k: rr.get(k, 0.0) for k in K}, mpg=mpg0, pos=pos)
+            pre = dict(pre, rates={k: rr.get(k, 0.0) for k in K}, mpg=mpg0, pos=listed)
         g = cur_split.get(pid)
         if g is not None and len(g):
             ros_rates, mpg = in_season(pre, g)

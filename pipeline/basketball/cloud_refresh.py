@@ -209,7 +209,40 @@ def build_idmap(games, rosters, known, log=print):
     return idmap, unmatched, miss_played
 
 
-def player_index(season, games, rosters, idmap, known):
+def last_cards(public_dir):
+    """{NBA id: what his newest published card says about the man himself}: first season, birthdate, college, height,
+    weight. From the archive; from the season in progress only for a man the archive doesn't have. ESPN's rosters list
+    only the men on one today, and count seasons their own way (first_season)."""
+    out = {}
+    for fn in ("savant-data.json", "savant-current.json"):
+        p = os.path.join(public_dir, fn)
+        if not os.path.exists(p):
+            continue
+        with open(p) as fh:
+            d = json.load(fh).get("data", {})
+        archive = set(out)
+        for s in sorted(d):
+            for pl in d[s].get("players", []):
+                if not isinstance(pl["id"], int) or pl["id"] <= 0 or pl["id"] in archive:
+                    continue
+                size = lambda k: (((pl.get("m") or {}).get(k) or {}).get("season") or {}).get("v")  # noqa: E731
+                out[pl["id"]] = dict(from_year=int(s[:4]) - pl["exp"] + 1 if pl.get("exp") else None, season=s,
+                                     exp=pl.get("exp"), birthdate=pl.get("birthdate"), college=pl.get("college"),
+                                     height=size("height"), weight=size("strength"), archive=fn == "savant-data.json")
+    return out
+
+
+def first_season(season, exp, card=None):
+    """The year his first NBA season began, for the card's "Year N" (B259). His finished seasons' cards say it, on the NBA's
+    count. ESPN's `experience.years` is for a man with none: 0 for a rookie, then the number of the season he is in (a
+    second-year man is 2), so `season - years` made every other man a year too old in the league: Kon Knueppel's second
+    season read "Year 3", and 84 cards of 2026-27 were one too high."""
+    if card and card.get("from_year") and (card["archive"] or exp is None):
+        return card["from_year"]
+    return None if exp is None else int(season[:4]) - max(0, int(exp) - 1)
+
+
+def player_index(season, games, rosters, idmap, known, cards=None):
     """The NBA's PlayerIndex (historical form) for the season, kept current from ESPN:
       * STATS_TIMEFRAME is "Season" for everyone who has played this season (the engine's
         player list), "Career" for everyone else;
@@ -245,7 +278,7 @@ def player_index(season, games, rosters, idmap, known):
         first, _, last = (r["name"] or "").partition(" ")
         new.append(dict(PERSON_ID=pid, PLAYER_FIRST_NAME=first, PLAYER_LAST_NAME=last,
                         POSITION=espn_pos.get(r.get("pos") or "", "F"),
-                        FROM_YEAR=int(season[:4]) - int(r.get("exp") or 0), TO_YEAR=int(season[:4]),
+                        FROM_YEAR=first_season(season, r.get("exp") or 0, (cards or {}).get(pid)), TO_YEAR=int(season[:4]),
                         DRAFT_NUMBER=None))
         have.add(pid)
     if new:
@@ -266,7 +299,7 @@ def player_index(season, games, rosters, idmap, known):
     return idx, new
 
 
-def bio_table(season, rosters, idmap):
+def bio_table(season, rosters, idmap, cards=None):
     bio = read_seed("LeagueDashPlayerBioStats", season=season)
     bio = bio.copy() if bio is not None else pd.DataFrame(columns=["PLAYER_ID", "PLAYER_HEIGHT_INCHES", "PLAYER_WEIGHT", "AGE"])
     have = set(int(p) for p in bio.PLAYER_ID) if len(bio) else set()
@@ -282,6 +315,13 @@ def bio_table(season, rosters, idmap):
             age = int((ref - dt.date(y, m, d)).days / 365.25)
         rows.append(dict(PLAYER_ID=pid, PLAYER_HEIGHT_INCHES=r.get("height") or 0,
                          PLAYER_WEIGHT=r.get("weight") or 0, AGE=age))
+        have.add(pid)
+    # B260: a man waived since he last played is on no roster. His last card has his height, weight and birthdate.
+    for pid in sorted(set(idmap.values()) - have):
+        c = (cards or {}).get(pid)
+        if c and (c["height"] or c["weight"] or c["birthdate"]):
+            rows.append(dict(PLAYER_ID=pid, PLAYER_HEIGHT_INCHES=c["height"] or 0, PLAYER_WEIGHT=c["weight"] or 0,
+                             AGE=int(E._age_from_birthdate(c["birthdate"], ref)) if c["birthdate"] else 0))
     if rows:
         bio = pd.concat([bio, pd.DataFrame(rows)], ignore_index=True)
     return bio
@@ -315,8 +355,9 @@ def schedule_table(season, log=print):
 
 
 # ----------------------------------------------------------------------------- CommonPlayerInfo for new players
-def install_player_info(shim, rosters, idmap, season):
-    """CommonPlayerInfo for a player the seed doesn't have (signed since): from ESPN's roster."""
+def install_player_info(shim, rosters, idmap, season, cards=None):
+    """CommonPlayerInfo for a player the seed doesn't have (signed since): from ESPN's roster, and from his last card
+    for his first season (first_season) and whatever ESPN doesn't say (B260: a waived man is on no ESPN roster)."""
     rev = {v: k for k, v in idmap.items()}
     orig = shim.seed
 
@@ -328,10 +369,11 @@ def install_player_info(shim, rosters, idmap, season):
                 raise
             pid = int(params["player_id"])
             r = rosters.get(rev.get(pid), {})
-            exp = r.get("exp")
-            df = pd.DataFrame([dict(PERSON_ID=pid, BIRTHDATE=(r.get("dob") or "")[:10] + "T00:00:00" if r.get("dob") else None,
-                                    SCHOOL=r.get("college"),
-                                    FROM_YEAR=int(season[:4]) - int(exp) if exp is not None else None)])
+            card = (cards or {}).get(pid) or {}
+            dob = r.get("dob") or card.get("birthdate")
+            df = pd.DataFrame([dict(PERSON_ID=pid, BIRTHDATE=dob[:10] + "T00:00:00" if dob else None,
+                                    SCHOOL=r.get("college") or card.get("college"),
+                                    FROM_YEAR=first_season(season, r.get("exp"), card))])
             return {fr: df for fr in frames}
     shim.seed = seed
 
@@ -396,13 +438,15 @@ def prepare(season, cache_dir, public_dir, through=None, games=None, log=print, 
     idmap, unmatched, standins = build_idmap(games, rosters, known, log=log)
     names = {pid: k["name"] for pid, k in known.items()}
     tables = T.SeasonTables(season, games, {k: v for k, v in idmap.items()}, nba_team_ids(), names=names, log=log)
-    tables.player_index, new = player_index(season, games, rosters, idmap, known)
+    cards = last_cards(public_dir)
+    tables.player_index, new = player_index(season, games, rosters, idmap, known, cards)
     if new:
         log(f"  {len(new)} player(s) added since the seed: " + ", ".join(
             f"{n['PLAYER_FIRST_NAME']} {n['PLAYER_LAST_NAME']}" for n in new[:10]))
-    tables.bio = bio_table(season, rosters, idmap)
+    tables.bio = bio_table(season, rosters, idmap, cards)
     tables.ages = {int(r.PLAYER_ID): r.AGE for r in tables.bio.itertuples(index=False)}
     tables.standins = standins
+    tables.cards = cards
     return games, tables, rosters, idmap
 
 
@@ -459,6 +503,44 @@ def windows_gate(doc, season, out_dir, alarm, win=None):
             alarm(f"tracking windows: {msg}")
     except Exception as e:  # noqa
         alarm(f"tracking windows: the check failed ({repr(e)[:160]})")
+
+
+def cards_gate(doc, season, cards, alarm):
+    """B259, B260: a card's "Year N" is his last season's plus the years between, and nobody is age 0 or without the
+    age his earlier cards give. Published either way; a failure of the check itself is an alarm too."""
+    try:
+        year, off, ages = int(season[:4]), [], []
+        for p in doc["data"][season]["players"]:
+            c = cards.get(p["id"])
+            if c and c["archive"] and c["exp"] and c["season"] < season and p.get("exp") != c["exp"] + year - int(c["season"][:4]):
+                off.append(f"{p['name']} Year {p.get('exp')}, Year {c['exp']} in {c['season']}")
+            if p.get("age") == 0 or (p.get("age") is None and c and c["birthdate"]):
+                ages.append(f"{p['name']} {p.get('age')}")
+        if off:
+            alarm(f"years in the league: {len(off)} card(s) of {season} don't follow from his last season, e.g. {'; '.join(off[:4])}")
+        if ages:
+            alarm(f"age: {len(ages)} card(s) of {season} with none or 0, e.g. {', '.join(ages[:4])}")
+    except Exception as e:  # noqa
+        alarm(f"years and ages: the check failed ({repr(e)[:160]})")
+
+
+FANTASY_POSITIONS = ("Guard", "Wing", "Forward", "Center")     # the Fantasy tab's filter (public/savant-fantasy.js)
+
+
+def fantasy_gate(alarm, proj, doc, season):
+    """B261: every position the Fantasy tab filters by has players, and a man's position there is the one on his card."""
+    try:
+        men = proj["players"]
+        have = {p["pos"] for p in men.values()}
+        gone = [g for g in FANTASY_POSITIONS if g not in have]
+        if men and (gone or have - set(FANTASY_POSITIONS)):
+            alarm(f"fantasy positions: nobody is a {' or '.join(gone) or '-'}; labels in the file: {', '.join(sorted(have))}")
+        card = {str(p["id"]): p["pos"] for p in ((doc or {}).get("data", {}).get(season) or {}).get("players", [])}
+        off = [p["name"] for i, p in men.items() if card.get(str(i), p["pos"]) != p["pos"]]
+        if off:
+            alarm(f"fantasy positions: {len(off)} player(s) with another position than their card, e.g. {', '.join(off[:4])}")
+    except Exception as e:  # noqa
+        alarm(f"fantasy positions: the check failed ({repr(e)[:160]})")
 
 
 def shares_gate(alarm, season, players=None, out_dir=None, teams=None):
@@ -624,7 +706,7 @@ def main():
             print(f"  public mirror: unavailable ({repr(e)[:80]})")
     shim = SH.install(season, tables, SEED, tracking_dir=tracking, mirror=mir,
                       mac_through=(man or {}).get("through") if tracking else None)
-    install_player_info(shim, rosters, idmap, season)
+    install_player_info(shim, rosters, idmap, season, tables.cards)
     # October 2026 additions: the cloud builds every family; the play-by-play one counts
     # straight from the ESPN games already parsed for the tables above.
     import ext_engine as XE
@@ -662,6 +744,7 @@ def main():
         defender_gate(d, season, "out", alarm)
         windows_gate(d, season, "out", alarm, shim._win)
         shares_gate(alarm, season, d["data"][season]["players"], "out")
+        cards_gate(d, season, tables.cards, alarm)
     if SH.LOG:
         un = sorted({x for x in SH.LOG if x.startswith("unavailable")})
         if un:
@@ -699,6 +782,7 @@ def main():
             import projections as P
             E.FRESH_SEASON = season
             P.build(season)
+            fantasy_gate(alarm, json.load(open(P.OUT)), json.load(open(R.OUT)) if rc == 0 and os.path.exists(R.OUT) else None, season)
         except Exception as e:  # noqa
             print(f"  projections failed: {repr(e)[:120]}")
     if "teams" not in skip:
