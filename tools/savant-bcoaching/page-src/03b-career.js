@@ -15,10 +15,10 @@ function careerRows(){
     const po = (s ? s.pg : r.pg) > 0;
     const tier = title ? 5 : rounds != null ? rounds : (po ? 1 : 0);      // 5 title, 4 lost Finals … 1 first round, 0 missed
     const unknownRound = !s && po && !title;
-    rows.push({season: r.season, team: r.team, lg: r.lg, g: s ? s.g : r.g, w: s ? s.w : r.w, l: s ? s.l : r.l, pw: s ? s.pw : r.pw, pl: s ? s.pl : r.pl, net: s?.net, pct: s?.pct || {}, exp: s?.exp || {}, tier, title, unknownRound, has: !!s, remarks: r.remarks, finish: r.finish});
+    rows.push({season: r.season, key: s ? keyOf(s) : r.season, team: r.team, lg: r.lg, g: s ? s.g : r.g, w: s ? s.w : r.w, l: s ? s.l : r.l, pw: s ? s.pw : r.pw, pl: s ? s.pl : r.pl, net: s?.net, pct: s?.pct || {}, exp: s?.exp || {}, tier, title, unknownRound, has: !!s, remarks: r.remarks, finish: r.finish});
     seen.add(r.season + r.team);
   }
-  for (const s of COACH.seasons) if (!seen.has(s.season + s.team)) rows.push({season: s.season, team: s.team, lg: 'NBA', g: s.g, w: s.w, l: s.l, pw: s.pw, pl: s.pl, net: s.net, pct: s.pct || {}, exp: s.exp || {}, tier: s.title ? 5 : s.rounds, title: s.title, has: true});
+  for (const s of COACH.seasons) if (!seen.has(s.season + s.team)) rows.push({season: s.season, key: keyOf(s), team: s.team, lg: 'NBA', g: s.g, w: s.w, l: s.l, pw: s.pw, pl: s.pl, net: s.net, pct: s.pct || {}, exp: s.exp || {}, tier: s.title ? 5 : s.rounds, title: s.title, has: true});
   rows.sort((a, b) => a.season.localeCompare(b.season) || a.team.localeCompare(b.team));
   return rows;
 }
@@ -58,9 +58,9 @@ function renderCareerChart(){
   for (const g of [20, 41, 60, 82]) svg += `<line x1="${left}" x2="${W - right}" y1="${yw(g)}" y2="${yw(g)}" stroke="${g === 41 ? '#C4C0B6' : '#E4E1D9'}"/><text x="${left - 6}" y="${yw(g) + 3}" font-size="9" text-anchor="end" fill="#8A95A3">${g}</text>`;
   svg += `<text x="2" y="${TOP - 14}" font-size="9" text-anchor="start" fill="#8A95A3">${narrow ? 'PO' : 'playoffs'}</text><text transform="translate(10 ${TOP + HW / 2}) rotate(-90)" font-size="9" text-anchor="middle" fill="#8A95A3">wins per 82</text>`;
   rows.forEach((r, i) => {
-    const w82 = r.g ? 82 * r.w / r.g : 0, col = teamColor(r.team), X = x(i), isPeak = r === peak, on = state.mode === r.season;
+    const w82 = r.g ? 82 * r.w / r.g : 0, col = teamColor(r.team), X = x(i), isPeak = r === peak, on = state.mode === r.key;
     const tip = tipAttr(seasonTipHTML(r));
-    const open = r.has ? ` data-pick="${r.season}" class="hit"` : '';
+    const open = r.has ? ` data-pick="${r.key}" class="hit"` : '';
     svg += `<g${open}${tip}>`;
     svg += `<rect x="${X - (bw - barw) / 2}" y="${TOP - 18}" width="${bw}" height="${H - TOP + 18}" fill="${on ? '#F1EBDD' : 'transparent'}"/>`;
     svg += `<rect x="${X}" y="${yw(w82)}" width="${barw}" height="${yw(0) - yw(w82)}" fill="${col}" opacity="${r.has ? .92 : .55}" rx="1.5"${isPeak ? ' stroke="#C2A263" stroke-width="2.5"' : ''}/>`;

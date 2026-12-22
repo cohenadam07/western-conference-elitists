@@ -55,12 +55,13 @@ recent on ties). Title fights ("UFC Lightweight Title") and catchweights map thr
 **Eras.** Control time is 0% populated before 1999 and 100% from 2000, so control metrics
 only sum fights from 2000 on, and are absent when a window has none. Twenty-one 1990s
 fights have no strike data at all (`stats: false`) and count only toward records, minutes
-and Elo.
+and Elo: every per-minute rate, and its sample, is over the minutes with stats on file (`d.smin`).
 
 **Fight time.** From the round format: `3 Rnd (5-5-5)` + round 2 at 3:10 = 8:10. Early
 "No Time Limit" cards use the recorded time.
 
-**Elo.** K = 32, ×1.25 for a finish, every UFC fight in date order, 1500 to start. The
+**Elo.** K = 32, ×1.25 for a finish, every UFC fight in the order it happened (date, then place on the
+card, which settles the one-night tournaments of the 1990s), 1500 to start. The
 pre-fight rating of each man is stored on the fight (`f[i].elo`) so the log and the
 strength-of-schedule metric can use "as he was that night".
 
@@ -79,8 +80,11 @@ record: a reign starts with a title win and ends with a title loss, or when the 
 fight in the division happens without the champion (vacated/stripped — the true date is
 unknown, so the next title fight's date is used). Interim belts end at the holder's next
 title fight (unified or lost). The official rankings settle the present: a derived champion
-UFC.com no longer lists is closed as vacated. Written to each fighter as `belts` and summed
-into the leaderboard-only `beltdays` / `defenses` metrics.
+UFC.com no longer lists is closed as vacated. A division the rankings do not have (the 1990s
+Superfight belt, women's featherweight) has no champion today, and no fight shows when its last
+reign ended: it is written with `end: 'unknown'`, `how: 'undated'` and no length. Written to each
+fighter as `belts`, and into the leaderboard-only `beltdays` (calendar days with at least one
+undisputed belt, undated reigns left out) and `defenses` metrics.
 
 **Comps** are computed here, per division and window, as mean absolute percentile distance
 across the `HEADLINE` dimensions (weakness comps use `WEAK_DIMS`, hinged at the median).

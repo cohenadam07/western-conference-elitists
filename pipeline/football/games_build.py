@@ -19,6 +19,9 @@ import pandas as pd
 import pyarrow.parquet as pq
 import requests
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from teams import canon
+
 AGG = os.environ.get('NFL_AGG', 'agg')
 PLAYS = os.path.join(AGG, 'post_plays.parquet')
 OUT = os.environ.get('NFL_GAMES_OUT', '../../public/football-games')
@@ -150,10 +153,39 @@ def box(g):
     return out
 
 
+TEAM_COLS = ('posteam', 'defteam', 'penalty_team', 'td_team', 'timeout_team')
+
+
+def on_schedule_codes(g, home, away):
+    """The game's plays with its two clubs written the way the schedule writes them.
+
+    The schedule calls the 1999 Rams STL and the play-by-play calls them LA (the Raiders are
+    OAK and LV, the Chargers SD and LAC). Compared as written, a club that later moved had no
+    plays at all in its own game (B272: Super Bowl XXXIV, 0 plays for the Rams), and where it
+    was at home the market win probability was turned upside down on every snap it had. The
+    page heads the game with the schedule's name, so the plays take that one."""
+    name = {canon(home): home, canon(away): away}
+    g = g.copy()
+    for c in TEAM_COLS:
+        if c in g.columns:
+            # '' is a row with no team (a two-minute warning): it does not start anyone's drive
+            g[c] = [name.get(canon(t), t) or None if isinstance(t, str) else t for t in g[c]]
+    return g
+
+
+def check_game(rec):
+    """Both clubs ran plays, or the game is not written: a postseason team with none is a
+    team whose plays were not found, never a team that had none."""
+    for t, s in rec['team'].items():
+        if not s['plays']:
+            raise ValueError('%s: no plays found for %s' % (rec['id'], t))
+
+
 def build_game(gid, g, meta):
     g = g.sort_values(['qtr', 'quarter_seconds_remaining'],
                       ascending=[True, False]).reset_index(drop=True)
     home, away = meta['home_team'], meta['away_team']
+    g = on_schedule_codes(g, home, away)
     gt = meta['game_type']
 
     # The win-probability spine. home_wp is the pure game-state model: it hands the home
@@ -213,7 +245,7 @@ def build_game(gid, g, meta):
         plays = d[(d.pass_attempt == 1) | (d.rush_attempt == 1) | (d.sack == 1)]
         drives.append({'t': first.posteam, 'q': int(num(first.qtr, 0)),
                        'c': str(first.time or ''), 'start': int(num(first.yardline_100, 0)),
-                       'r': str(first.fixed_drive_result or ''), 'p': int(len(plays)),
+                       'r': first.fixed_drive_result if isinstance(first.fixed_drive_result, str) else '', 'p': int(len(plays)),
                        'y': round(float(plays.yards_gained.sum()))})
 
     # the plays that actually moved it
@@ -279,6 +311,7 @@ def main():
         meta = sched.loc[gid].to_dict()
         try:
             rec = build_game(gid, g, meta)
+            check_game(rec)
         except Exception as e:
             skipped.append('%s (%s)' % (gid, e))
             continue

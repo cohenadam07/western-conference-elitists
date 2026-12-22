@@ -269,7 +269,7 @@ TEAM_STATS = [
     ("def_pass_sr", "Defense passing success rate allowed", "Efficiency", "hatched", "pct1", True, "Success rate allowed on pass plays."),
     ("off_rush_sr", "Offense rushing success rate", "Efficiency", "hatched", "pct1", False, "Success rate on runs."),
     ("def_rush_sr", "Defense rushing success rate allowed", "Efficiency", "hatched", "pct1", True, "Success rate allowed on runs."),
-    ("off_expl_rate", "Offense explosive play rate", "Explosiveness", "hatched", "pct1", False, "Share of plays that are a run of 12+ or a pass of 16+ yards."),
+    ("off_expl_rate", "Offense explosive play rate", "Explosiveness", "hatched", "pct1", False, "Share of plays that are a run of 12+ or a pass of 16+ yards. A turnover never counts."),
     ("def_expl_rate", "Defense explosive play rate allowed", "Explosiveness", "hatched", "pct1", True, "Explosive plays allowed, as a share of plays."),
     ("off_expl", "Offense explosiveness", "Explosiveness", "context", "epa", False, "EPA per successful play. It takes 20 games to be half signal."),
     ("def_expl", "Defense explosiveness allowed", "Explosiveness", "context", "epa", True, "EPA allowed per successful play."),

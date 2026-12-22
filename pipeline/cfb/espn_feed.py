@@ -461,7 +461,7 @@ def fbs_of(season):
 
 def build_season(season, only=None, fresh_days=3, rosters=True, write=True):
     """Fetch and parse a season. `only` restricts the games to a set of event ids (the backfill)."""
-    from .plays import finish
+    from .plays import check_gains, finish
     fbs = fbs_of(season)
     current = season >= pd.Timestamp.now(tz="UTC").year - (1 if pd.Timestamp.now(tz="UTC").month < 3 else 0)
     # CFB_OFFLINE=1: read only what is cached, refetch nothing (refresh_check's clean room, which must see
@@ -512,6 +512,7 @@ def build_season(season, only=None, fresh_days=3, rosters=True, write=True):
         out["score_check"] = end
         out["xtra"] = allp[list(XTRA_COLS)].copy()
         d = finish(allp.drop(columns=["scoring", "end_home", "end_away"] + list(XTRA_COLS[3:])))
+        check_gains(d, season)
         out["plays"] = d
     out["player_box"] = pd.DataFrame(pbox)
     out["team_box"] = pd.DataFrame(tbox)

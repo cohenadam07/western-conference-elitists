@@ -67,7 +67,7 @@ export const PAGES = [
   { path: '/comp-chain', title: 'Comp Chain', description: 'Hop from one NBA player to another through their statistical comps — a daily game built on NBA Savant data.', priority: '0.6' },
   { path: '/dynasty', title: 'Dynasty Exchange: Crowd-Priced NBA Dynasty Rankings', name: 'Dynasty Exchange', description: 'Dynasty Exchange is a dynasty basketball trade-value board priced by the crowd. Rank four NBA players at a time and move the market, or paste your roster and see what it is worth.', priority: '0.6' },
   { path: '/lab', title: 'WCE Lab: Leaderboard and Chart Builder for Every Savant', name: 'WCE Lab', description: 'Build any leaderboard and chart any stat from WCE\'s Savants: rank against the league, a position or your own filters, make your own stats and share the image. Free.', priority: '0.7' },
-  { path: '/hoops', title: 'Flappy Hoops', description: 'Flap it through the rim in as few taps as you can: twenty-eight cities, nine holes each, a hidden ghost hole in every one. Race up to eight friends online.', priority: '0.5', app: HOOPS_APP },
+  { path: '/hoops', title: 'Flappy Hoops', description: 'Flap it through the rim in as few taps as you can: thirty cities, nine holes each, a hidden ghost hole in every one. Race up to eight friends online.', priority: '0.5', app: HOOPS_APP },
   { path: '/about', title: 'About', description: 'Who we are and how we work: film-first, data-honest NBA and draft coverage.', priority: '0.5' },
   { path: '/contact', title: 'Contact', description: 'Pitches, scouting disagreements, partnerships — get in touch with Western Conference Elitists.', priority: '0.4' },
   { path: '/privacy', title: 'Privacy Policy', description: 'What wcehoops.com collects, why, who else touches it, and how to get it removed.', priority: '0.2' },
@@ -190,10 +190,12 @@ function brandTool(html, file) {
     : html.replace(/<\/title>/, `</title>\n${desc}`)
   if (!html.includes('application/ld+json')) html = html.replace(/<\/head>/i, `${toolJsonLd(file)}\n</head>`)
   // The panel goes between the landing screen and the tool itself: straight before the first
-  // <div class="wrap"> in the body.
+  // <div class="wrap"> after the landing screen (id="home"). International Savant has one in its
+  // header too, where the panel would be cut off (B351).
   if (!html.includes(ABOUT_MARK)) {
     const body = html.search(/<body[\s>]/i)
-    const at = body === -1 ? -1 : html.indexOf('<div class="wrap"', body)
+    const home = body === -1 ? -1 : html.indexOf('id="home"', body)
+    const at = home === -1 ? -1 : html.indexOf('<div class="wrap"', home)
     if (at === -1) console.error(`\n  seo: no place found for the about panel in ${file} — the page ships without it\n`)
     else html = html.slice(0, at) + toolAbout(file) + html.slice(at)
   }
