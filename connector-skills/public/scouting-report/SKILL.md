@@ -5,13 +5,14 @@ description: Build a WCE scouting report on one player (NBA, college basketball,
 
 # WCE scouting report
 
-A scouting report answers: what is this player, what does he do well, what holds him back, and is it changing. Build it only from WCE connector tools, and follow the `read-savant-numbers` rules (pools, low samples, not tracked, data date, page link).
+A scouting report answers: what is this player, what does he do well, what holds him back, and is it changing. Build it only from WCE connector tools, and follow the `read-savant-numbers` rules (pools, low samples, not tracked, data date, page link). For an NBA or college basketball player, use `basketball-analyst` for how many seasons to weigh and what lasts, `what-drives-production` to explain a change, and `roster-fit` for who suits him.
 
 ## 1. Pin down the player
 
 - Use the sport's search tool (`nba_search_players`, `cbb_search_players`, `intl_search_players`, `nfl_search_players`, `cfb_search_players`) and take the id.
 - If several players match, list them with team and season and ask which one.
-- Default to his latest season. If the season is young and the card is mostly low sample, also pull last season and say why.
+- Default to his latest season for what he does now. For how good he is, never rest a report on one season of shooting if he has others: pull his career too.
+- If the season is young, pull last season as well and say how much each one counts.
 
 ## 2. Pull the data
 
@@ -33,11 +34,12 @@ Use this shape, in plain sentences:
 1. **The verdict** in one or two sentences: role and level ("a high-volume rim attacker who is a 90th-percentile finisher among guards but a below-average shooter").
 2. **Strengths:** the 3 to 4 best settled stats, each with value, percentile and pool.
 3. **Weaknesses:** the 2 to 3 lowest settled stats, same format.
-4. **Role and context:** minutes, usage, position group, age, team situation.
-5. **Trend:** career arc or recent window vs season, only where the change is bigger than noise and not low sample.
+4. **Role and context:** minutes, usage, position group, age (NBA) or class (college), team situation, and in college the schedule he faced and whether he transferred.
+5. **Trend:** career arc or recent window vs season, only where the change is bigger than noise and not low sample. Say what drove it (role, shot quality or shot-making) and whether that part tends to last.
 6. **Comps:** if the profile returns comps, name two or three and what they share.
-7. **What to watch:** one or two things that would change the verdict.
-8. **Data through** date and the wcehoops.com link.
+7. **Fit,** if asked or useful: what he needs around him, labelled as judgment unless lineup evidence backs it.
+8. **What to watch:** one or two things that would change the verdict.
+9. **Data through** date and the wcehoops.com link.
 
 Leave a section out rather than fill it with a low-sample or untracked number, and say why it's missing.
 
