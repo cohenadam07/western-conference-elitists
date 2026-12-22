@@ -12,6 +12,11 @@ BACKTEST = ("Backtested on 4,191 player-seasons: preseason points-per-game error
             "after 10 games 1.90 vs 2.27 for 'season to date' (out/projections_report.txt).")
 
 
+# projections.py availability() (B372)
+AVAIL = ("Availability: games he played / 82 for each of the last three seasons. A season he missed after his debut counts as 0 of 82 "
+         "when an NBA team paid him that season (our salary data); if none did, he was out of the league and that season is left out.")
+
+
 def proj_stat(name, unit):
     return dict(
         what=f"Projected {name} per game: our best estimate of what he averages over the window you picked (rest of season by default).",
@@ -76,7 +81,7 @@ T = {
      formula="Start from this season's projection, then apply one year of the fitted age curve per season, to every per-minute rate and to minutes (kept between 4 and 38).",
      source=PROJ, sample="Age curves are averages; individual careers vary widely, and the error grows each year out."),
  "pj_ros": dict(what="Rest of season: his per-game projection, and how many games we expect him to play from today on.",
-     formula="Games = each remaining team game x his availability (games played / team games, last three seasons), with today's injury designation applied to the games right in front of him.",
+     formula="Games = each remaining team game x his availability (games played / team games, last three seasons), with today's injury designation applied to the games right in front of him. " + AVAIL,
      source=f"{PROJ} Schedule: {NBA} ScheduleLeagueV2.", sample=BACKTEST),
  "pj_next7": dict(what="The next seven days: the same per-game projection, over his team's games in the next week.",
      formula="Games = team games in the next 7 days x availability; his next game uses his injury designation (Out 0%, Doubtful 15%, Questionable / day-to-day 55%, Probable 90%).",
@@ -107,7 +112,7 @@ T = {
  # ---- fantasy columns
  "fx_rank": dict(what="His rank by value in the format, scoring and window you've chosen.", formula="Sorted by fantasy points (points) or z-score value (9-cat), highest first.", source=PROJ, sample=BACKTEST),
  "fx_games": dict(what="Expected games he plays in the window.",
-     formula="Sum over team games of P(he plays): availability (games played / team games, last three seasons) for a normal game; his designation for the next one; Out = 0 next game and half the usual rate for the rest of the week; IR / suspended = 0 for 14 days.",
+     formula="Sum over team games of P(he plays): availability (games played / team games, last three seasons) for a normal game; his designation for the next one; Out = 0 next game and half the usual rate for the rest of the week; IR / suspended = 0 for 14 days. " + AVAIL,
      source=f"{NBA} schedule; designations from {SLEEPER}", sample="We don't know return dates; check the news before trusting an injured player's number."),
  "fx_fpg": dict(what="Projected fantasy points per game in your scoring.",
      formula="Sum over stats of weight x projected per-game stat, plus bonus weight x bonus rate (double-doubles etc.).", source=PROJ, sample=BACKTEST),
