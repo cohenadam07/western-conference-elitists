@@ -128,7 +128,12 @@ test('the homepage has its own HTML, and unknown URLs get the bare shell', () =>
   assert.ok(spa.includes('<div id="root"></div>'), 'spa.html should be the untouched shell')
   assert.ok(!spa.includes('rel="canonical"') && !spa.includes('wce-fb') && !spa.includes('ld+json'), 'spa.html carries something that belongs to one page')
   const last = vercel.rewrites.at(-1)
-  assert.deepEqual(last, { source: '/((?!api/).*)', destination: '/spa.html' }, 'vercel.json: the catch-all must serve /spa.html. If it serves /index.html again, every unknown URL shows the homepage’s text and canonical')
+  assert.deepEqual(last, { source: '/((?!api/|\\.well-known/).*)', destination: '/spa.html' }, 'vercel.json: the catch-all must serve /spa.html. If it serves /index.html again, every unknown URL shows the homepage’s text and canonical')
+  // /api and /.well-known are left out of it (B352): an unknown address there is a 404. A page there told Claude the
+  // connector had a sign-in service, and connecting failed (PR 157).
+  const caught = new RegExp(`^${last.source}$`)
+  for (const u of ['/', '/articles/none', '/nba-savant', '/well-known', '/player/1']) assert.ok(caught.test(u), `${u} falls to the shell`)
+  for (const u of ['/api/none', '/.well-known/oauth-protected-resource', '/.well-known/oauth-authorization-server']) assert.ok(!caught.test(u), `${u} must be a 404, not a page`)
   assert.match(read(dist, '404.html'), /<meta name="robots" content="noindex" \/>/)
 })
 
