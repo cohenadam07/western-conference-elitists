@@ -168,8 +168,12 @@ function teamGrid() {
   IDX.people.forEach((p) => p.spells.forEach((s) => { if (s.active) (now[code3(s.team)] = now[code3(s.team)] || []).push({ ...s, file: p.file, name: p.name }); }));
   $('teams').innerHTML = Object.keys(NBA_ID).sort((a, b) => TEAM[a].localeCompare(TEAM[b])).map((t) => {
     const r = (now[t] || [])[0];
-    return r ? `<a href="#g=${encodeURIComponent(r.file)}" aria-label="${esc(TEAM[t])}: ${esc(r.name)}" title="${esc(TEAM[t])}: ${esc(r.name)}">${mark(r)}</a>` : '';
+    return r ? `<a href="#g=${encodeURIComponent(r.file)}" aria-label="${esc(TEAM[t])}: ${esc(r.name)}">${mark(r)}</a>` : '';
   }).join('');
+  // a mouse or the keyboard on a team names who runs it, in the line underneath
+  const note = $('teamNote'), rest = note.textContent, say = (e) => { const a = e.target.closest('a'); note.textContent = a ? a.getAttribute('aria-label') : rest; };
+  ['mouseover', 'focusin'].forEach((ev) => $('teams').addEventListener(ev, say));
+  ['mouseleave', 'focusout'].forEach((ev) => $('teams').addEventListener(ev, () => { note.textContent = rest; }));
 }
 function leaders(which) {
   which = which || document.querySelector('#lbSeg [aria-pressed="true"]').dataset.v;

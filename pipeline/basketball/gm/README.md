@@ -144,7 +144,7 @@ pre-2017 unknown-protections flag on every future pick.
 the headline boards, a board per skill, the executive tree, repeatability, page notes), `g/<gm>.json` (spell cards,
 portfolio, inherited and left, the trees of the biggest moves, every decision with both grades, today's roster and
 picks for active GMs), `data/<table>/<season>.json` + `data/dictionary.json` (the Data Room tables). The page is
-`page/body.html` + `page/app.js` + `page/extra.css`; `page/assemble.py` copies Coaching Savant's styles and writes
+`page/body.html` + `page/app.js` + `page/style.css`; `page/assemble.py` puts them together and writes
 `public/gm-savant.html`. Connector: `api/_gm.js` (five tools; 89,881 of the 90,000-character cap, so a sixth tool
 has to trim something). Data Room: `gms` source in `api/_dataroom.js` and `pipeline/dataroom/catalog.py`.
 Rebuild order: `./run_chain.sh` (writes `out/chain_status.txt`), then `python3 build_page.py`, `python3 page/assemble.py`,
