@@ -36,13 +36,25 @@ async function now(key, entry, season, change) {
   const kinds = [...(entry.own_season ? [] : ['VARCHAR']), ...entry.columns.map(([, k]) => k)]
   return { rows: rows.length, sha256: P.checksum(kinds, rows) }
 }
+// The entry with the columns its source has now. A pull request that adds a column to a table (RAPM to
+// nba.player_seasons, Dec 2026) comes before the publish that takes it in (--widen, on the first run after the merge),
+// so until then the published manifest lacks it, and every season is rightly due. These tests are about seasons that
+// went stale, so their copy of the manifest holds today's columns too; a missing column has its own case below.
+async function columnsNow(key, entry, seasons) {
+  const [sport, table] = key.split('.'), has = new Set(entry.columns.map(([c]) => c)), kinds = {}
+  for (const s of seasons) {
+    const t = await S.sourceFor(sport, table).read(s)
+    P.inferKinds(t.columns, t.rows, kinds)
+  }
+  return { ...entry, columns: [...entry.columns, ...Object.keys(kinds).filter((c) => !has.has(c) && !(c === 'season' && !entry.own_season)).map((c) => [c, kinds[c]])] }
+}
 const cat = JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/dataroom/catalog.json.gz'))))
 const plan = (sport, file, env = {}) => spawnSync('bash', ['pipeline/dataroom/parquet_publish.sh', sport], { cwd: ROOT, encoding: 'utf8', timeout: 600000,
   env: { ...process.env, PARQUET_DRY_RUN: '1', PARQUET_PLAN_MANIFEST: file, ...env } })
 
 test('sourceChanged: a season holding its source is unchanged; another value or row count is not', async () => {
-  const man = P.readManifest(), key = 'nba.player_seasons', entry = man.tables[key]
-  const s = '1999-00'
+  const man = P.readManifest(), key = 'nba.player_seasons', s = '1999-00'
+  const entry = await columnsNow(key, man.tables[key], [s])
   const fresh = await now(key, entry, s)
   const at = (held) => ({ ...entry, seasons: { ...entry.seasons, [s]: { ...entry.seasons[s], ...held } } })
   assert.equal(await P.sourceChanged('nba', 'player_seasons', s, at(fresh)), null)
@@ -69,7 +81,7 @@ test('the plan writes again the past seasons that no longer hold their source, a
   const plant = { 'nba.player_seasons': ['first', '1999-00', 'last'], 'nba.games': ['first', '2010-11', 'last'] }
   const cur = {}, want = {}
   for (const [key, which] of Object.entries(plant)) {
-    const entry = man.tables[key], t = key.split('.')[1]
+    const entry = man.tables[key] = await columnsNow(key, man.tables[key], Object.keys(man.tables[key].seasons)), t = key.split('.')[1]
     const all = (S.EXTRA[key] ? await S.EXTRA[key].seasons() : Object.keys(cat.sports.nba[t].seasons)).sort()
     cur[key] = all[all.length - 1]   // the plan's season in progress: the newest the catalog lists, held or not
     const past = Object.keys(entry.seasons).filter((s) => s !== cur[key]).sort()
