@@ -13,6 +13,7 @@ season), ranks every stat in its pool, builds careers, fingerprints, comps, the 
 effect, the tree, the Leaders boards and the scouting reports, and writes the site's files:
 
   public/bcs/index.json           coach list, leaders, tree, league trends, meta, dictionary
+  public/bcs/board.json           the front page's board and which stats follow a coach (board.py)
   public/bcs/c/<coach>.json       one coach's page
   public/bcs/t/<team>-<season>.json.gz   a team-season: rotation maps, pair matrix, units, minutes vs impact
   public/bcs/data/<table>/<season>.json.gz  the Data Room (games, stints, units, rotation, decisions)
@@ -36,6 +37,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import archive as A  # noqa: E402
+import board as BD  # noqa: E402
 import config as CF  # noqa: E402
 import context as CX  # noqa: E402
 import cts as CT  # noqa: E402
@@ -49,7 +51,7 @@ import units as UN  # noqa: E402
 import coach_tree_nba as TREE  # noqa: E402
 import savant_config as SC  # noqa: E402
 
-VERSION = "1.0.2"
+VERSION = "1.1.0"
 OUT = os.environ.get("BCS_OUT") or os.path.expanduser("~/Basketball-Savant/out/bcs")
 PUBLIC = os.path.join(HERE, "..", "..", "..", "public")
 MD.AGING = SC.AGING
@@ -1044,6 +1046,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                  trends=trends, league=league, teams={k: dict(name=TM.NAMES[k], color=TM.COLORS[k]) for k in TM.NAMES}, stats=dictionary["stats"], groups=CF.GROUPS, group_labels=CF.GROUP_LABELS, fingerprint=CF.FINGERPRINT,
                  team_seasons=sorted(f"{k[1]}-{k[0]}" for k in values if k[0] >= "2002-03"), produced=sorted(((coaches[h]["name"], h, sorted(coaches[s]["name"] for s in v)) for h, v in produced.items()), key=lambda x: -len(x[2]))[:40])
     dump(os.path.join(public, "bcs", "index.json"), clean(index))
+    BD.write(public)
     dump(os.path.join(out, "data", "dictionary.json"), clean(dictionary))
     dump(os.path.join(out, "data", "coaches.json"), clean(dict(coaches={s: {k: v for k, v in c.items() if k not in ("hc", "ast")} | dict(hc=c["hc"], ast=c["ast"]) for s, c in coaches.items()},
                                                                tenures=reg["tenures"], staff=reg["staff"], fixes=reg["fixes"], tree=tree_nodes)))

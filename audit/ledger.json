@@ -662,6 +662,24 @@
      ]
     },
     {
+     "id": "NBA Coaching Savant follows the coach (bcs/board.json travels) and the front page's board (coaches)",
+     "definition": "travels: the correlation of a stat's season percentile from one season to the next, once for a coach who stays with his team (stay) and once from his last ranked season with one team to his first with the next (move). The level is set by the smaller of the two: three dots at .30 and up, two at .15 and up, one below; no level with under 25 pairs on either side. coaches: every coach of the season in progress, each stat's value and percentile for his career and this season, copied from his page, a trailing 1 marking an early read.",
+     "covers": "NBA Coaching Savant, finished seasons from 1996-97, ranked coach-seasons only (the page's games line). A team-season two ranked coaches shared is left out of stay.",
+     "inputs": "the season percentiles, values and early reads on the published coach pages (public/bcs/c/*.json); nothing new is fetched",
+     "second_calc": "tools/savant-bcoaching/check.mjs recounts every pair, correlation and level in JavaScript from the published pages, and reads every board cell back from the coach's page",
+     "totals": "correlations between -1 and 1; levels 1 to 3; every coach with a row in the season in progress is on the board once",
+     "cases": "pipeline/basketball/coaching/test_board.py: a shared team-season is left out, a gap year is not a stay, a move joins the last season with one team to the first with the next, the .30 and .15 lines, 24 pairs give no level, an early read is marked and never beside a percentile",
+     "outside": "none: a property of WCE's own percentiles",
+     "gate": "check:savant-bcoaching and the Bug checks workflow; the page draws no dots and says the board could not load when the file is missing",
+     "checks": [
+      "tools/savant-bcoaching/check.mjs",
+      "pipeline/basketball/coaching/test_board.py"
+     ],
+     "bugs": [
+      "none"
+     ]
+    },
+    {
       "id": "Edge Lab: dollar score (t), score by edge claimed, and cents earned per extra cent claimed",
       "definition": "Dollar score = the mean over bets that won or lost of (1 if the side taken won, else 0) minus the price paid minus Kalshi's taker fee 0.07 x P x (1 - P), in dollars per contract. Its t divides by a standard error grouped by game: sqrt(G/(G-1) x the sum over games of (game total - game bets x mean) squared) / bets. Edge claimed = the arm's probability for the side minus price minus fee when the bet was made, grouped under 3c, 3-5c, 5-8c, 8-12c and 12c+. Cents earned per extra cent claimed = the least-squares slope of the net result on the edge claimed, with a t grouped by game.",
       "covers": "Paper bets on Kalshi NBA player props from Oct 21 2026, per arm; a headline arm over its own run, an experiment from its first game. Voids and unsettled bets are out. Shown on the private /edge page and in the edge-review read; it does not decide graduation.",

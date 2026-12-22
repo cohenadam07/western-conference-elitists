@@ -72,6 +72,61 @@ test('every stat on a page is in the registry, every percentile names a pool and
   assert.ok(n > 5000, `only ${n} career stats`)
 })
 
+// the front page's file, recounted from the pages alone (pipeline/basketball/coaching/board.py)
+test('the front page board says what the coach pages say, and its follows-the-coach dots recount', () => {
+  const board = readJson(gz(path.join(BCS, 'board.json')))
+  assert.equal(board.season, index.meta.current)
+  assert.equal(board.through, index.meta.through, 'the board is older than the pages: run coaching/board.py')
+  const now = Object.values(pages).filter((p) => p.seasons.some((s) => s.season === board.season))
+  assert.deepEqual(Object.keys(board.coaches).sort(), now.map((p) => p.id).sort())
+  for (const [id, c] of Object.entries(board.coaches)) {
+    const p = pages[id], s = p.seasons.filter((x) => x.season === board.season).at(-1)
+    assert.deepEqual([c.name, c.team, c.w, c.l], [p.name, s.team, s.w, s.l], id)
+    for (const [k, [v, pct, early]] of Object.entries(c.career)) {
+      const mine = p.career.stats[k]
+      assert.deepEqual([v, pct], [mine.v, early ? mine.early : mine.pct ?? null], `${id} career ${k}`)
+    }
+    for (const [k, [v, pct, early]] of Object.entries(c.now)) {
+      assert.deepEqual([v, pct], [s.values[k][0], early ? s.early[k] : (s.ranked ? s.pct : s.live_pct ?? {})[k] ?? null], `${id} now ${k}`)
+    }
+  }
+  const rows = Object.values(pages).flatMap((p) => p.seasons.filter((s) => s.ranked && s.season !== board.season).map((s) => ({ y: +s.season.slice(0, 4), team: s.team, id: p.id, pct: s.pct })))
+  const seat = new Map()
+  for (const r of rows) seat.set(`${r.y} ${r.team}`, [...(seat.get(`${r.y} ${r.team}`) || []), r])
+  const corr = (ps) => {
+    const m = (i) => ps.reduce((a, q) => a + q[i], 0) / ps.length, mx = m(0), my = m(1)
+    const sum = (f) => ps.reduce((a, q) => a + f(q[0] - mx, q[1] - my), 0)
+    return sum((x, y) => x * y) / Math.sqrt(sum((x) => x * x) * sum((_, y) => y * y))
+  }
+  let dotted = 0
+  for (const key of stats.keys()) {
+    const t = board.travels[key], stay = [], move = []
+    for (const r of rows) {
+      const next = seat.get(`${r.y + 1} ${r.team}`) || []
+      if (seat.get(`${r.y} ${r.team}`).length === 1 && next.length === 1 && next[0].id === r.id && r.pct[key] != null && next[0].pct[key] != null) stay.push([r.pct[key], next[0].pct[key]])
+    }
+    for (const p of Object.values(pages)) {
+      const mine = rows.filter((r) => r.id === p.id).sort((a, b) => a.y - b.y)
+      for (let i = 1; i < mine.length; i++) if (mine[i].team !== mine[i - 1].team && mine[i].pct[key] != null && mine[i - 1].pct[key] != null) move.push([mine[i - 1].pct[key], mine[i].pct[key]])
+    }
+    assert.deepEqual([t.stay_n, t.move_n], [stay.length, move.length], `${key}: pairs`)
+    if (stay.length < board.min_pairs || move.length < board.min_pairs) { assert.equal(t.level, null, `${key}: a level on too few pairs`); continue }
+    assert.ok(Math.abs(t.stay - corr(stay)) < 0.0051 && Math.abs(t.move - corr(move)) < 0.0051, `${key}: ${t.stay} ${t.move} against ${corr(stay)} ${corr(move)}`)
+    const low = Math.min(t.stay, t.move)
+    assert.equal(t.level, low >= 0.3 ? 3 : low >= 0.15 ? 2 : 1, `${key}: level`)
+    dotted++
+  }
+  assert.ok(dotted > 60, `only ${dotted} stats with a level`)
+})
+
+test('every stat is on a card of its own subject, or on Every number', () => {
+  const page = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
+  const at = page.indexOf('const ROWS = {'), listed = page.slice(at, page.indexOf('};', at)).match(/'[a-z0-9_]+'/g).map((k) => k.slice(1, -1))
+  assert.equal(new Set(listed).size, listed.length, 'a stat is on two cards')
+  for (const k of listed) assert.ok(stats.get(k), `${k} is not in the registry`)
+  assert.match(page, /all: sr => panels\(\.\.\.IDX\.groups\.map/)
+})
+
 test('every Leaders row points at a coach with a page, and every board names its pool', () => {
   for (const b of index.leaders) {
     assert.ok(b.pool && b.pool.length > 10, `${b.id}: pool`)
