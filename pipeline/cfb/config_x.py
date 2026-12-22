@@ -277,7 +277,8 @@ for _pos, _n in ((["EDGE", "IDL"], "dl"), (["LB"], "lb"), (["CB", "S"], "db")):
       "Sacks plus tackles behind the line on completed passes, " + _D100 + ".", "(sacks + pass TFLs) / team defensive plays x 100",
       start=2014, source="ESPN box score from 2024; ESPN play-by-play before that", note=PRE_BOX)
     X(f"{_n}_frec", _pos, "dfn", "frec", "dplays", "Fumble recoveries", "Turnovers", "A", "per100", "team def. plays", "dplays",
-      "Fumbles he recovered, " + _D100 + ".", "fumble recoveries / team defensive plays x 100", source="ESPN box score")
+      "Fumbles he recovered, " + _D100 + ".", "fumble recoveries / team defensive plays x 100", source="ESPN box score", start=2016,
+      note="Not tracked before 2016, when the box score lists no fumbles.")
     X(f"{_n}_int_yds", _pos, "dfn", "b_int_yds", "int", "Interception return yards", "Turnovers", "A", "num1", "interceptions", "int",
       "Return yards per interception.", "interception return yards / interceptions", source="ESPN box score")
     X(f"{_n}_int_epa", _pos, "dfn", "neg_int_epa", "one", "Interception value", "Turnovers", "A", "tot", "season", "dplays",
@@ -358,7 +359,7 @@ X("ret_muff", "RET", "ret", "muff", "muff_opp", "Muff rate", "Fair catches and m
 
 # ================================================================ team stats (key, label, group, tier, unit, lower, what, num, den, side)
 TEAM_X = [
-    ("sec_play", "Seconds per play", "Pace and identity", "A", "num1", True, "Seconds from one snap to the next, outside the two-minute drill.", "pace_s", "pace_n", "o"),
+    ("sec_play", "Seconds per play", "Pace and identity", "A", "num1", True, "Seconds from one snap to the next, outside the two-minute drill, in games whose clock was logged play by play.", "pace_s", "pace_n", "o"),
     ("proe", "Pass rate over expected", "Pace and identity", "A", "sgn1", False, "How much more than an average FBS team it passed in the same neutral spots (WCE's model, centred on the season).", "proe_n", "neutral_x", "o"),
     ("early_pass", "Early-down pass rate", "Pace and identity", "A", "pct1", False, "Share of neutral first and second downs it passed.", "early_db", "early_n", "o"),
     ("off_d_pts", "Offense points per drive", "Drives", "A", "num2", False, "Points per drive (touchdowns count 7).", "d_pts", "d_n", "o"),
@@ -385,7 +386,7 @@ TEAM_X = [
     ("fd4_eplost", "Expected points given up on fourth downs, per game", "Decisions", "A", "num2", True, "Expected points its fourth-down choices left on the field against the recommendation, per game.", "fd4_eplost", "g", "o"),
     ("two_rate", "Two-point try rate", "Decisions", "A", "pct1", False, "Share of its tries after touchdowns that went for two.", "two_att", "two_n", "o"),
     ("two_conv", "Two-point conversion rate", "Decisions", "A", "pct1", False, "Share of its two-point tries that converted.", "two_good", "two_att", "o"),
-    ("to_g", "Timeouts per game", "Decisions", "A", "num2", False, "Timeouts charged per game (where the text names the team).", "to_n", "g", "o"),
+    ("to_g", "Timeouts per game", "Decisions", "A", "num2", False, "Timeouts charged per game.", "to_n", "g", "o"),
     ("to_late", "Late-half timeout share", "Decisions", "A", "pct1", False, "Share of its timeouts called in the last two minutes of a half.", "to_late", "to_n", "o"),
     # Tier B
     ("off_press", "Offense pressure rate allowed", "Offensive line", "B", "pct1", True, "Hurries plus sacks per dropback, charted games.", "c_press", "c_db", "o"),

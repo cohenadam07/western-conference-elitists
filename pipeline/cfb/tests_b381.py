@@ -236,5 +236,41 @@ class Punts(unittest.TestCase):
         pgx.check_punts(b.assign(bp_in20=200.0), 2027)
 
 
+class Pace(unittest.TestCase):
+    """B387. Made-up games: 25 seconds a snap, with the clock logged on every snap, or on every other one."""
+
+    def pace(self, step):
+        from unittest import mock
+        from pipeline.cfb import tgx
+        n = 40
+        clock = [1800 - 25 * (i - i % step) for i in range(n)]
+        d = pd.DataFrame(dict(game_id=1, halfb=1, secs_half=[float(v) for v in clock], sc=True, twomin=False, is_pass=False, is_rush=True, f_att=False,
+                              f_sack=False, f_comp=False, epa=0.0, expl=False, mid8=False, early=True, off=10))
+        same = lambda x, *a: x
+        with mock.patch.multiple(tgx.expand, charted=same, enrich=same, outcome_cols=same):
+            return tgx.prepare(d, 2018, None)
+
+    def test_a_game_with_a_stuck_clock_is_not_a_fast_game(self):
+        good, stuck = self.pace(1), self.pace(2)
+        self.assertEqual(good.pace_s.sum() / good.pace_n.sum(), 25.0)
+        self.assertEqual(int(stuck.pace_n.sum()), 0)
+
+
+class NotTracked(unittest.TestCase):
+    """B387, B388. A season with nothing behind a stat says not tracked, never 0."""
+
+    def test_the_years(self):
+        from pipeline.cfb import config as C
+        for key, first, last in (("sec_play", 2024, 2026), ("two_rate", 2014, 2026), ("to_g", 2009, 2020), ("off_epa", 2009, 2026), ("off_press", 2025, 2026)):
+            self.assertEqual([y for y in range(2009, 2027) if C.team_tracked(key, y)], list(range(first, last + 1)), key)
+        self.assertEqual({s.key: s.start for s in C.STATS if s.key.endswith("_frec")}, dict(dl_frec=2016, lb_frec=2016, db_frec=2016))
+
+    def test_the_page_is_told_the_years(self):
+        from pipeline.cfb import site
+        r = {s["key"]: s for s in site.registry_doc()["team_stats"]}
+        self.assertEqual((r["sec_play"]["start"], r["to_g"]["start"], r["to_g"]["last"], r["two_rate"]["start"]), (2024, 2009, 2020, 2014))
+        self.assertNotIn("last", r["off_epa"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
