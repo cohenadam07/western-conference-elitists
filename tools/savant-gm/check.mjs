@@ -329,3 +329,13 @@ test('the cap outlook of a team with a salary to come says at least, quietly, an
   assert.match(html, /at least over the first apron/)
   assert.ok(!/NaN|null|undefined|incomplete:/.test(html), html)
 })
+
+test('every Savant page carries the site menu, script and tag (B455: the GM page loaded the script and never placed the menu)', () => {
+  const pages = readdirSync(path.join(ROOT, 'public')).filter((f) => f.endsWith('-savant.html'))
+  assert.ok(pages.length >= 11, `only ${pages.length} Savant pages found`)
+  for (const f of pages) {
+    const html = readFileSync(path.join(ROOT, 'public', f), 'utf8')
+    assert.match(html, /<script src="\/wce-nav\.js"/, `${f}: no menu script`)
+    assert.match(html.slice(html.indexOf('<body')), /<wce-nav[ >]/, `${f}: no <wce-nav> on the page`)
+  }
+})
