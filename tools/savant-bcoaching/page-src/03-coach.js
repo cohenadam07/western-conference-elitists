@@ -1,5 +1,10 @@
 
 // ---------------------------------------------------------------- coach page
+// A season's name in the picker and the address: the season, and the team after it for the second team of one season
+// (Bernie Bickerstaff's 1996-97, Denver then Washington, B287), so a link from before still opens what it did.
+const keyOf = s => COACH.seasons.find(x => x.season === s.season) === s ? s.season : `${s.season}-${s.team}`;
+const seasonAt = key => COACH.seasons.find(s => keyOf(s) === key);
+const seasonName = s => COACH.seasons.filter(x => x.season === s.season).length > 1 ? `${s.season} ${s.team}` : s.season;
 async function openCoach(id, hash){
   document.body.className = 'view-coach anim';
   syncTabs('coaches');
@@ -10,12 +15,12 @@ async function openCoach(id, hash){
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
     cmp = cmp.filter(c => c !== id);
   }
-  const m = /season=([0-9-]+)/.exec(hash || ''), tab = /tab=([a-z]+)/.exec(hash || '');
+  const m = /season=([0-9A-Z-]+)/.exec(hash || ''), tab = /tab=([a-z]+)/.exec(hash || '');
   const same = document.body.dataset.coach === id;
   document.body.dataset.coach = id;
   state.tab = tab && TABS.some(t => t[0] === tab[1]) ? tab[1] : 'overview';
   const rotSeasons = COACH.seasons.filter(s => s.rotation);
-  state.mode = (m && COACH.seasons.find(s => s.season === m[1])) ? m[1] : 'career';
+  state.mode = (m && seasonAt(m[1])) ? m[1] : 'career';
   const want = state.mode === 'career' ? null : state.mode;
   const full = rotSeasons.filter(s => s.g >= 20);
   state.season = (want && rotSeasons.find(s => s.season === want)) ? want : (full.length ? full[full.length - 1].season : (rotSeasons.length ? rotSeasons[rotSeasons.length - 1].season : null));
@@ -38,8 +43,8 @@ function pickSeason(season){
   renderCoach();
   window.scrollTo(0, y);
 }
-const modeRow = () => state.mode === 'career' ? null : COACH.seasons.find(s => s.season === state.mode);
-const modeLabel = () => state.mode === 'career' ? 'career' : `${state.mode} ${modeRow()?.team || ''}`;
+const modeRow = () => state.mode === 'career' ? null : seasonAt(state.mode);
+const modeLabel = () => state.mode === 'career' ? 'career' : `${modeRow().season} ${modeRow().team}`;
 // a season under the 41-game line but in progress is ranked provisionally among coaches with 10+ games
 const liveMode = sr => !!(sr && !sr.ranked && sr.live_pct);
 const seasonPct = sr => liveMode(sr) ? sr.live_pct : (sr.ranked ? sr.pct || {} : {});
@@ -165,24 +170,24 @@ function arcPoints(){
   const rows = careerRows(), peak = peakOf(rows);
   const w82 = r => r.g ? 82 * r.w / r.g : 0;
   const vals = rows.filter(r => r.g).map(w82), lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo;
-  return {pts: rows.map(r => ({s: r.season, team: r.team, w: r.w, l: r.l, h: span > 0 ? (w82(r) - lo) / span : 1, has: r.has, tier: r.tier, title: r.title, w82: w82(r), unknownRound: r.unknownRound})), peak: peak ? peak.season : null};
+  return {pts: rows.map(r => ({s: r.season, key: r.key, team: r.team, w: r.w, l: r.l, h: span > 0 ? (w82(r) - lo) / span : 1, has: r.has, tier: r.tier, title: r.title, w82: w82(r), unknownRound: r.unknownRound})), peak: peak ? peak.season : null, peakKey: peak ? peak.key : null};
 }
 function renderArcButton(){
   if (!COACH.records.length && !COACH.seasons.length) return '';
-  const {peak} = arcPoints();
-  const cur = state.mode === 'career' ? null : state.mode;
-  return `<button type="button" class="arcbtn" id="arcBtn" aria-expanded="${state.arcOpen}">Career arc${cur && cur !== peak ? ` <span class="cur">${cur}</span>` : ''}${peak ? ` <span class="pk">★ ${peak}</span>` : ''}<span class="caret" aria-hidden="true">▾</span></button>`;
+  const {peak, peakKey} = arcPoints();
+  const cur = modeRow();
+  return `<button type="button" class="arcbtn" id="arcBtn" aria-expanded="${state.arcOpen}">Career arc${cur && state.mode !== peakKey ? ` <span class="cur">${seasonName(cur)}</span>` : ''}${peak ? ` <span class="pk">★ ${peak}</span>` : ''}<span class="caret" aria-hidden="true">▾</span></button>`;
 }
 function renderArcRail(){
   if (!state.arcOpen) return '<div class="arcrail" id="arcrail" hidden></div>';
-  const {pts, peak} = arcPoints();
+  const {pts, peak, peakKey} = arcPoints();
   if (!pts.length) return '';
   const cur = state.mode;
   const bars = pts.map(p => {
-    const on = p.s === cur, isPk = p.s === peak;
+    const on = p.key === cur, isPk = p.key === peakKey;
     const h = 14 + 86 * p.h, bg = isPk ? 'var(--gold)' : (p.has ? teamColor(p.team) : 'var(--track)');
     const t = `${p.s} ${teamName(p.team)} · ${p.w}–${p.l}${p.title ? ' · won the title' : p.unknownRound ? ' · playoffs' : p.tier > 0 ? ' · ' + ROUND_L[p.tier] : ''}${isPk ? ' · peak' : ''}${p.has ? '' : ' · before the game-level data'}`;
-    return `<button type="button" class="arc-col${on ? ' on' : ''}" data-s="${p.s}" data-has="${p.has ? 1 : 0}"${tipAttr(esc(t) + (p.has ? '<br><span class="k">click to view this season</span>' : ''))} aria-label="${esc(t)}">${isPk ? '<span class="arc-star" aria-hidden="true">★</span>' : ''}<span class="arc-bar" style="height:${h.toFixed(1)}%;background:${bg};opacity:${p.has ? 1 : .55}"></span></button>`;
+    return `<button type="button" class="arc-col${on ? ' on' : ''}" data-s="${p.key}" data-has="${p.has ? 1 : 0}"${tipAttr(esc(t) + (p.has ? '<br><span class="k">click to view this season</span>' : ''))} aria-label="${esc(t)}">${isPk ? '<span class="arc-star" aria-hidden="true">★</span>' : ''}<span class="arc-bar" style="height:${h.toFixed(1)}%;background:${bg};opacity:${p.has ? 1 : .55}"></span></button>`;
   }).join('');
   return `<div class="arcrail" id="arcrail" style="max-width:${pts.length * 48 + 96}px"><div class="arc-h">Career arc<span>wins per 82, against his own range · team colours · grey: before 1996-97</span></div><div class="arc-ticks">${bars}</div><div class="arc-foot"><span>${pts[0].s}</span>${peak ? `<span class="arc-pklab">★ peak ${peak}</span>` : ''}<span>${pts[pts.length - 1].s}</span></div></div>`;
 }
@@ -191,12 +196,12 @@ function renderArcRail(){
 function renderControls(sr){
   const S = COACH.seasons;
   if (!S.length && !COACH.records.length) return '';
-  const {peak} = arcPoints();
+  const {peakKey} = arcPoints();
   const cur = IDX.meta.current;
-  const label = state.mode === 'career' ? 'Career' : `${state.mode}${state.mode === peak ? ' <span class="selx-star">★</span>' : ''}`;
+  const label = state.mode === 'career' ? 'Career' : `${seasonName(sr)}${state.mode === peakKey ? ' <span class="selx-star">★</span>' : ''}`;
   const opts = [`<button type="button" class="selx-opt" role="option" data-s="career" aria-selected="${state.mode === 'career'}"><span>Career</span><span class="selx-tag">${COACH.career.eligible ? 'ranked pool' : 'early read'}</span></button>`]
-    .concat(S.slice().reverse().map(s => `<button type="button" class="selx-opt" role="option" data-s="${s.season}" aria-selected="${state.mode === s.season}"><span>${s.season}${s.season === peak ? ' <span class="selx-star">★</span>' : ''}</span><span class="selx-tag">${s.team}${s.season === cur ? ' · live' : ''}${s.g < IDX.meta.rules.min_season_games && s.season !== cur ? ' · ' + s.g + ' g' : ''}</span></button>`));
-  const rank = state.mode === 'career' ? `${COACH.career.eligible ? '' : 'early read against '}${IDX.meta.rules.career_pool} ranked careers, each placed within his own seasons first` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${state.mode}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
+    .concat(S.slice().reverse().map(s => `<button type="button" class="selx-opt" role="option" data-s="${keyOf(s)}" aria-selected="${state.mode === keyOf(s)}"><span>${s.season}${keyOf(s) === peakKey ? ' <span class="selx-star">★</span>' : ''}</span><span class="selx-tag">${s.team}${s.season === cur ? ' · live' : ''}${s.g < IDX.meta.rules.min_season_games && s.season !== cur ? ' · ' + s.g + ' g' : ''}</span></button>`));
+  const rank = state.mode === 'career' ? `${COACH.career.eligible ? '' : 'early read against '}${IDX.meta.rules.career_pool} ranked careers, each placed within his own seasons first` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${sr.season}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
   return `<div class="controls"><div class="ctl"><span class="ctl-lab">Season</span><div class="selx" id="selx"><button type="button" class="selx-btn" id="selxBtn" aria-haspopup="listbox" aria-expanded="false"><span>${label}</span><span class="selx-caret" aria-hidden="true">▾</span></button><div class="selx-pop" id="selxPop" role="listbox" hidden>${opts.join('')}</div></div></div>
     <button type="button" class="keybtn" id="keyBtn" aria-expanded="false">What the bars mean</button><div class="ctl rankby"><span class="ctl-lab">Ranked against</span><span style="font-family:var(--mono);font-size:12px">${rank}</span></div>
     <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div>${BOARD ? '<div class="leg"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span>follows the coach</div>' : ''}</div></div>`;
@@ -210,7 +215,7 @@ function statBtn(key, label){
 const rowTag = bits => { const t = bits.filter(Boolean).map(esc).join(' · '); return t ? `<div class="tag">${t}</div>` : ''; };
 function rowHTML(s, v, sr){
   const p = v.pct, un = v.n < s.thr || v.isEarly, col = s.kind === 'good' ? gradeColor(p) : muchColor();
-  return `<div class="row${un ? ' un' : ''}${miss(p) ? ' na' : ''}" data-k="${s.key}"${tipAttr(statTip(s.key, {v: v.v, pct: p, avg: v.avg, pool: v.pool, n: v.n, seasons: v.seasons, season: sr?.season, early: v.isEarly}))}><div class="rl"><div class="name">${esc(s.label)}</div>${rowTag([s.lower && 'lower is better', v.isEarly ? (sr ? sr.ranked || liveMode(sr) : COACH.career.eligible) && 'early read' : un && 'low sample', s.sub])}</div>
+  return `<div class="row${un ? ' un' : ''}${miss(p) ? ' na' : ''}" data-k="${s.key}"${tipAttr(statTip(s.key, {v: v.v, pct: p, avg: v.avg, pool: v.pool, n: v.n, seasons: v.seasons, season: sr?.season, early: v.isEarly}))}><div class="rl"><div class="name">${esc(s.label)}</div>${rowTag([s.lower && 'lower is better', v.isEarly ? (sr ? sr.ranked || liveMode(sr) : COACH.career.eligible) && 'early read' : un && 'low sample', sr?.whole_team?.includes(s.key) && "the team's whole season", s.sub])}</div>
     <div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div><div class="fill" data-w="${miss(p) ? 0 : Math.max(p, 1.5)}" style="background:${col}"><div class="hatch"></div></div><div class="pnum" style="${pnumAt(miss(p) ? 0 : p)}${s.kind === 'good' && p >= 92 && !un ? ';color:#fff' : ''}">${miss(p) ? 'no percentile yet' : p}</div></div>
     <div class="rv">${fmt(s.unit, v.v)}</div>${dotsHTML(s.key)}${statBtn(s.key, s.label)}</div>`;
 }

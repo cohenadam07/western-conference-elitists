@@ -54,8 +54,10 @@ const NFL_FULL = nflMeta.seasons.find((s) => !nflSeason(s).week)
 
 const json200 = (res, body) => { res.writeHead(200, { 'content-type': 'application/json', connection: 'close' }); res.end(body) }
 const html200 = (res) => { res.writeHead(200, { 'content-type': 'text/html', connection: 'close' }); res.end('<!doctype html><title>WCE</title>') }
+let salariesDown = false                            // the Contract tab's season files answer 503
 const cdn = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0])
+  if (salariesDown && url.startsWith('/contracts/s/')) { res.writeHead(503, { connection: 'close' }); return res.end('down') }
   if (/^\/(savant-ext|contracts)\/[\w/.-]+\.json$/.test(url)) {
     const f = path.join(ROOT, 'public', url)
     return existsSync(f) ? json200(res, readFileSync(f)) : html200(res)
@@ -563,6 +565,26 @@ test('NFL reads at most 8 seasons a call; group examples follow the order asked;
   const b = await ask({ dataset: 'nba_players', season: FULL, where: [{ stat: 'mpg', op: 'between', value: [9, 30] }], limit: 1 })
   assert.equal(a.matching, b.matching)
   assert.match(a.filters[0], /between 9 and 30/)
+})
+
+test('salaries that did not load are never read as no salary (B254)', async () => {
+  const bySalary = { dataset: 'nba_players', season: FULL, where: [{ stat: 'salary', op: 'gte', value: 20000000 }], limit: 5 }
+  const down = /Contract tab data could not be loaded right now\. Try again in a minute/
+  core.clearCache()
+  salariesDown = true
+  try {
+    await refused(bySalary, down)
+    await refused({ dataset: 'nba_players', season: FULL, sort: { by: 'cap_share', order: 'high' } }, down)
+    await refused({ dataset: 'nba_players', season: FULL, group_by: 'team', summarize: [{ fn: 'sum', stat: 'salary' }] }, down)
+    // a question that has nothing to do with salaries is still answered
+    assert.ok((await ask({ dataset: 'nba_players', season: FULL, sort: { by: 'bpm' }, limit: 5 })).rows.length === 5)
+  } finally {
+    salariesDown = false
+    core.clearCache()
+  }
+  assert.ok((await ask(bySalary)).rows.length > 0, 'back once the file loads')
+  // a season with no file (salaries start in 1984-85) is no failure: an empty answer, as before
+  if (nbaMeta.seasons.includes('1983-84')) assert.equal((await ask({ ...bySalary, season: '1983-84' })).matching, 0)
 })
 
 test('salary and cap_share (the Contract tab): fields that filter and sort, equal to the tab\'s own file', async () => {

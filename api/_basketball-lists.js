@@ -438,6 +438,7 @@ export async function playerCareer({ player, stats }) {
   }
   const cb = contractBlock(await contractOf(who.id), { history: true })
   if (cb.structured) { structured.contract = cb.structured; L.push('', ...cb.lines) }
+  if (cb.note) structured.notes.push(cb.note)               // the notes are printed below
   L.push('', ...structured.notes, '', `Card: ${structured.url}`, `Source: ${SOURCE}.`)
   return { structured, text: L.join('\n') }
 }
