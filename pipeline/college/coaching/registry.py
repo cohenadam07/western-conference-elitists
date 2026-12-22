@@ -37,6 +37,7 @@ import os
 import re
 import sys
 import unicodedata
+import urllib.parse
 from collections import Counter, defaultdict
 
 import pandas as pd
@@ -47,6 +48,7 @@ sys.path.insert(0, HERE)
 import espn_coaches as EC  # noqa: E402
 import games as GM  # noqa: E402
 import rosters as RS  # noqa: E402
+import wiki as W  # noqa: E402
 
 OUT = RS.OUT
 CBB = RS.CBB
@@ -275,6 +277,18 @@ ROLE_WORD = re.compile(r"assist|asst|assoc|asso\.|\bahc\b|\bga\b|g\.a\.|graduate
 OTHER_SPORT = re.compile(r"football|baseball|track|hockey|softball|soccer|lacrosse|tennis|golf|wrestling|volleyball|swimming|cross country|\bline\b|backfield|\bends\b", re.I)
 
 
+def biographies(path=None):
+    """wiki/coaches.json, each stint's role read again from its own text: the file may be from a parse before the short
+    forms were known (B341)."""
+    path = path or os.path.join(OUT, "wiki", "coaches.json")
+    BIO = json.load(open(path)) if os.path.exists(path) else {}
+    for b in BIO.values():
+        for st in b.get("stints") or []:
+            if st.get("team"):
+                st["role"] = W.stint_role(st["team"])
+    return BIO
+
+
 def program_titles(P):
     """{article title: team id}, with and without "men's": one article, two titles."""
     art = {}
@@ -332,8 +346,7 @@ def bio_heads(BIO, P, names=None, by_school=None):
     """{(team id, season): [(name, title, source url)]} from coach biographies' head stints at the program: the
     fallback for team-seasons no other source covers. B339: a stint with no link counts too, by its school
     (stint_teams), so a second tenure at a school does. Not an interim one, which is part of a season; not a season D1
-    did not list the team; and not a season the article's own season table leaves out between two it has (no team). A stint
-    whose role did not survive the parse ("Queens ()") is no head stint. by_school: a set that takes the (team id,
+    did not list the team; and not a season the article's own season table leaves out between two it has (no team). by_school: a set that takes the (team id,
     season) only an unlinked stint gives."""
     art, byname, listed = program_titles(P), schools_by_name(names), d1_lists()
     was = {v for x in P.values() if x.get("article") for v in (x["article"], x["article"].replace(" men's basketball", " basketball"))}
@@ -350,7 +363,7 @@ def bio_heads(BIO, P, names=None, by_school=None):
         read.add(page)
         table = {x[0] for x in b.get("records") or []}
         for st, tid in stint_teams(b, art, byname):
-            if st.get("role") != "head" or st.get("from") is None or "()" in (st.get("team") or ""):
+            if st.get("role") != "head" or st.get("from") is None:
                 continue
             if not st.get("team_title") and (st.get("interim") or "(" in school_key(st["team"])):
                 continue
@@ -365,6 +378,17 @@ def bio_heads(BIO, P, names=None, by_school=None):
                         by_school.add((tid, s))
                 out[(tid, s)].append((b.get("name") or title, page, b.get("source_url")))
     return out
+
+
+def said_vacated(rows, article, coaches):
+    """Does a page behind these rows, the program's article or the man's own say wins were vacated or forfeited? None
+    when none of them is in the cache. B341: a listed record short of the games' wins was tagged vacated on its own, so
+    ESPN's stale 15-17 for Prairie View's 2025-26 (19-18) put "vacated on record" on a season where nothing was."""
+    urls = [u for r in rows for u in r.get("src") or [] if "/wiki/" in u]
+    titles = [urllib.parse.unquote(u.split("/wiki/", 1)[1]).replace("_", " ") for u in urls] + [article] + [(coaches.get(r["coach"]) or {}).get("wiki") for r in rows]
+    texts = [(W.cached_title(t.split("#")[0]) or {}).get("wikitext") for t in dict.fromkeys(t for t in titles if t)]
+    texts = [x for x in texts if x]
+    return any(re.search(r"vacat|forfeit", x, re.I) for x in texts) if texts else None
 
 
 def article_doubt(b, season, gl, listed=False):
@@ -529,7 +553,7 @@ def renames(reg):
 def build(log=print):
     P = json.load(open(os.path.join(OUT, "wiki", "programs.json")))
     WS = json.load(open(os.path.join(OUT, "wiki", "seasons.json")))
-    BIO = json.load(open(os.path.join(OUT, "wiki", "coaches.json")))
+    BIO = biographies()
     ESP = espn_by_ts()
     for tid in P:
         P[tid]["seasons"] = [r for r in (P[tid].get("seasons") or []) if valid_name(r.get("coach"))]
@@ -766,7 +790,7 @@ def build(log=print):
                 within1 += 1
             elif s == SEASONS[-1]:
                 continue                    # in progress: the page is behind the games, nothing is vacated
-            elif (r["w"] == 0 and g[3] > 0) or (r["w"] < g[3] and abs(dl) <= 1):
+            elif ((r["w"] == 0 and g[3] > 0) or (r["w"] < g[3] and abs(dl) <= 1)) and said_vacated([r], (P.get(tid) or {}).get("article"), coaches) is not False:
                 vac += 1
                 r["vacated"] = True
             else:
@@ -1854,6 +1878,53 @@ def article_tie(reg, bio, progs):
     return done
 
 
+def article_blanks(reg, bio, progs):
+    """B341: a season with a coach and no record takes the one his own article's season table gives (Jack Kraft's Villanova
+    years and 2,300 more, most of them 1960s to 1990s). Only a finished season with one man, no games on file and one
+    line in his table, inside exactly one head stint of his, at this program; not a line that is part of a season (Dick
+    Bennett's 2-1 at Wisconsin in 2000-01); and only when the coach list does not disagree: where it gives his record there, his seasons may not pass it, and once all have a record must equal it.
+    -> [team|season]"""
+    art, byname = program_titles(progs), schools_by_name(reg.get("names"))
+    mine, single = defaultdict(list), {}
+    for k, rows in reg["seasons"].items():
+        for r in rows:
+            mine[(r["coach"], k.split("|", 1)[0])].append((k.split("|", 1)[1], r, len(rows)))
+    done = []
+    for (cid, t), xs in sorted(mine.items(), key=lambda x: x[0]):
+        c = reg["coaches"].get(cid) or {}
+        b = bio.get((c.get("wiki") or "").split("#")[0])
+        if not (b or {}).get("records") or not any(r.get("w") is None for _, r, _ in xs):
+            continue
+        if cid not in single:
+            at = {id(st): tid for st, tid in stint_teams(b, art, byname)}
+            single[cid] = [(st["from"], st.get("to") or CURRENT_END, at.get(id(st))) for st in b.get("stints") or [] if st.get("role") == "head" and st.get("from") is not None]
+        fill = []
+        for s, r, n in xs:
+            own = article_record(b, s)
+            if n != 1 or r.get("w") is not None or r.get("l") is not None or r.get("games") or r.get("games_over") or s == SEASONS[-1] or not own or not sum(own):
+                continue
+            if [tid for a, z, tid in single[cid] if a <= int(s[:4]) < z] == [t] and not article_doubt(b, s, None):
+                fill.append((s, r, own))
+        if not fill:
+            continue
+        lines = {(x["w"], x["l"]) for x in (progs.get(t) or {}).get("coach_list") or [] if nkey(x.get("coach")) == nkey(c.get("name")) and None not in (x.get("w"), x.get("l"))}
+        got = {s: own for s, _, own in fill}
+        recs = [got.get(s) or ((r["games"][3], r["games"][4]) if r.get("games") else (r.get("w"), r.get("l"))) for s, r, _ in xs]
+        known = [x for x in recs if None not in x]
+        tot = (sum(w for w, _ in known), sum(l for _, l in known))
+        if len(lines) == 1:
+            w, l = next(iter(lines))
+            if tot != (w, l) if len(known) == len(recs) else (tot[0] > w or tot[1] > l):
+                continue
+        elif lines:
+            continue
+        for s, r, own in fill:
+            r.update(w=own[0], l=own[1], record_by="article", src=list(dict.fromkeys((r.get("src") or []) + [b["source_url"]])))
+            done.append(f"{t}|{s}")
+    reg["article_blanks"] = sorted(done)
+    return done
+
+
 TEAM_ARTICLE = re.compile(r"/\d{4}%E2%80%93\d{2}_[^/]*_team$")     # a one-season article, "2011–12_Missouri_Tigers_..._team"
 
 
@@ -2137,8 +2208,7 @@ def surname_lines(reg, progs):
 
 def load():
     reg = json.load(open(os.path.join(OUT, "registry.json")))
-    bp = os.path.join(OUT, "wiki", "coaches.json")
-    bio = json.load(open(bp)) if os.path.exists(bp) else {}
+    bio = biographies()
     moved, held = moves(reg, bio) if bio else ({}, [])
     if moved:
         reg = apply_moves(reg, moved)
@@ -2171,6 +2241,7 @@ def load():
     shared_lines(reg, progs)
     short_games(reg, progs)
     article_tie(reg, bio, progs)
+    article_blanks(reg, bio, progs)
     who_follows(reg)
     title_suffix(reg)
     renames(reg)

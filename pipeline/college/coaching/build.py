@@ -1064,7 +1064,7 @@ def assistant_stints(I, coaches):
                     out[cid].append((s, t, "assistant", "infobox"))
     P = json.load(open(os.path.join(OUT, "wiki", "programs.json")))
     art, byname = RG.program_titles(P), RG.schools_by_name(reg.get("names"))
-    BIO = json.load(open(os.path.join(OUT, "wiki", "coaches.json")))
+    BIO = RG.biographies(os.path.join(OUT, "wiki", "coaches.json"))
     read = set()
     for title, b in BIO.items():
         cid = by_title.get(title) or by_title.get(b.get("resolved_title"))

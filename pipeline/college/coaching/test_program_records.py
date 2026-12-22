@@ -112,5 +112,38 @@ class ThePagesDisagree(unittest.TestCase):
         self.assertEqual((r["w"], r["l"]), (38, 2))
 
 
+class BlankRecords(unittest.TestCase):
+    """B341: Boston College's real rows, the men's own season tables and the program's coach list."""
+    TABLE = [["1969-70", "Boston College", 11, 13], ["1970-71", "Boston College", 15, 11]]
+
+    def run_(self, table=None, line=(26, 24), stints=None, rows=1):
+        import registry as RG
+        n = "Boston College"
+        bio = {"Chuck Daly": dict(resolved_title="Chuck Daly", source_url="own", records=table or self.TABLE,
+                                  stints=stints or [dict(team=n, team_title=None, role="head", **{"from": 1969, "to": 1971})])}
+        P = {"103": dict(article="Boston College Eagles men's basketball", coach_list=[dict(coach="Chuck Daly", w=line[0], l=line[1])] if line else [])}
+        row = lambda: dict(name="Chuck Daly", coach="chuck-daly", w=None, l=None, src=["list"], sources=["program"])
+        reg = dict(coaches={"chuck-daly": dict(id="chuck-daly", name="Chuck Daly", wiki="Chuck Daly")}, names={"103": dict(name=n, full="Boston College Eagles")},
+                   seasons={"103|1969-70": [row() for _ in range(rows)], "103|1970-71": [row()]})
+        RG.article_blanks(reg, bio, P)
+        return [(r[0]["w"], r[0]["l"]) for _, r in sorted(reg["seasons"].items())], reg
+
+    def test_his_own_table_fills_them(self):
+        got, reg = self.run_()
+        self.assertEqual(got, [(11, 13), (15, 11)])
+        self.assertEqual((reg["seasons"]["103|1969-70"][0]["src"], reg["seasons"]["103|1969-70"][0]["record_by"]), (["list", "own"], "article"))
+        self.assertEqual(self.run_(line=None)[0], [(11, 13), (15, 11)])
+
+    def test_the_coach_list_disagrees(self):                                                 # made-up totals
+        for line in ((27, 24), (20, 30)):
+            self.assertEqual(self.run_(line=line)[0], [(None, None)] * 2, line)
+
+    def test_what_is_left_blank(self):                                                       # made up: two men, two schools, part of a season
+        self.assertEqual(self.run_(rows=2, line=None)[0], [(None, None), (15, 11)])
+        two = [dict(team=t, team_title=None, role="head", **{"from": 1969, "to": 1971}) for t in ("Boston College", "Penn")]
+        self.assertEqual(self.run_(stints=two)[0], [(None, None)] * 2)
+        self.assertEqual(self.run_(table=[["1969-70", "Boston College", 2, 1], self.TABLE[1]], line=None)[0], [(None, None), (15, 11)])
+
+
 if __name__ == "__main__":
     unittest.main()

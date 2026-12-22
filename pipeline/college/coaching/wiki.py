@@ -1237,12 +1237,25 @@ def birth(kw):
     return m.group(1) if m else None
 
 
+#  B341 (Dec 2026): the short forms Wikipedia's infoboxes use in brackets. "Purdue (AHC)" (associate head coach),
+#  "Valparaiso (SA)" (student assistant), "Ohio (assist.)" and "Northeast Louisiana (G.A.)" read as head jobs, and so did
+#  "(freshmen)", "(JV)", a position in another sport and a bracket the parse emptied ("Queens ()").
+SHORT_STAFF = re.compile(r"\ba\.?h\.?c\b|\basso\b|\bassist|\bg\.a\b|^s\.?a\.?$|^qca$", re.I)
+SHORT_OTHER = re.compile(r"^sat+hc$|^$|^v\.?c\.?$|\bdo?bo\b|^staff|fresh|\bfr\b|\bj\.?v\b|sophom|\bline\b|linem|backf|\bends\b|\bbacks\b|girl|women|squad|second team|"
+                         r"football|baseball|softball|track|^(?:[drow][bl]|lb|te|qb|st|dc|oc|[drow]bs)(?:/|$)", re.I)
+
+
 def stint_role(team):
     t = team.lower()
     if re.search(r"\b(dbo|dir\.?|director|video|manager|operations|ops|scout|advisor|adviser|consultant|athletic director|coordinator|analyst|executive|gm|general manager|president|staff|special assistant|administrative|admin)\b", t):
         return "other"
     if re.search(r"\b(assistant|asst\.?|associate|assoc\.?|ga|graduate assistant|grad\.? asst)\b", t):
         return "assistant"
+    notes = [p.strip() for p in re.findall(r"\(([^()]*)\)", team)]
+    if any(SHORT_STAFF.search(p) for p in notes):
+        return "assistant"
+    if any(SHORT_OTHER.search(p) for p in notes):
+        return "other"
     return "head"
 
 

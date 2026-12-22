@@ -236,5 +236,25 @@ class SecondTenure(unittest.TestCase):
         self.assertEqual(sorted(r["seasons"]), ["61|1947-48", "61|1948-49"])
 
 
+class Vacated(unittest.TestCase):
+    """B341: Prairie View's real 2025-26, 19-18 on the floor and 15-17 on ESPN's stale line."""
+
+    def tag(self, page):
+        line = dict(cid="1", first="Byron", last="Smith", team="2504", w=15, l=17, born=None, birthplace=None, source="espn/1")
+        games = {"2025-26": {"2504": [(f"{i:03d}", str(i), i < 19) for i in range(37)]}}
+        P = {"2504": dict(team="Prairie View A&M Panthers", article="Prairie View A&M Panthers basketball", seasons=[], coach_list=[])}
+        was, RG.W.cached_title = RG.W.cached_title, lambda t: {"wikitext": page} if page else None
+        try:
+            r = built(espn={("2025-26", "2504"): [line]}, games=games, programs=P, names={"2504": dict(name="Prairie View A&M", full="Prairie View A&M Panthers")})
+        finally:
+            RG.W.cached_title = was
+        return bool(r["seasons"]["2504|2025-26"][0].get("vacated"))
+
+    def test_only_when_a_page_says_so(self):
+        self.assertFalse(self.tag("Prairie View finished 19-18."))                          # made-up page texts
+        self.assertTrue(self.tag("The NCAA made the school vacate its wins."))
+        self.assertTrue(self.tag(None))                                                      # no page to read: as before
+
+
 if __name__ == "__main__":
     unittest.main()

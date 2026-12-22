@@ -80,5 +80,27 @@ class LinkedOnce(unittest.TestCase):
         self.assertEqual(self.seasons([ga, st("Indiana", "Indiana University of Pennsylvania", 1990, 1991, "head")]), [])
 
 
+class ShortForms(unittest.TestCase):
+    """B341: the jobs as the men's own infoboxes write them."""
+
+    def test_the_role_in_brackets(self):
+        import wiki as W
+        for role, teams in (("assistant", ("Purdue (AHC)", "Valparaiso (SA)", "Northeast Louisiana (G.A.)", "Ohio (assist.)", "Kansas (asso. HC)", "Hope (assistant)")),
+                            ("other", ("Quinnipiac (freshmen)", "Penn (JV)", "Jonesboro Aggies (second team)", "Queens ()", "Duke (women's)", "Purdue (video coordinator)")),
+                            ("head", ("Kansas", "Manual HS (IN)", "Vincennes (interim HC)", "McPherson (co-HC)", "Air Force (men's)", "Miami (FL)", "Bethel (KS)"))):
+            for t in teams:
+                self.assertEqual(W.stint_role(t), role, t)
+
+    def test_a_file_from_an_older_parse_is_read_again(self):
+        import json
+        import tempfile
+        import registry as RG
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "coaches.json")
+            with open(p, "w") as f:
+                json.dump({"X": dict(stints=[st("Purdue (AHC)", None, 2004, 2005, "head"), st("Purdue", None, 2005, 2027, "head")])}, f)
+            self.assertEqual([x["role"] for x in RG.biographies(p)["X"]["stints"]], ["assistant", "head"])
+
+
 if __name__ == "__main__":
     unittest.main()
