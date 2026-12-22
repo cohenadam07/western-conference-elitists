@@ -222,8 +222,7 @@ function shown(p, key) {
   return { v, unconfirmed: false }
 }
 
-// What date is the age figure measured at? The page labels it "Draft-day age" and explains it
-// as an age on February 1. This checks the explanation against the birth dates: if every
+// What date is the age figure measured at? The page says February 1 of the draft year. This checks the explanation against the birth dates: if every
 // prospect's figure is his age on February 1 of his draft year, say so; if not, say nothing.
 function ageAsOf(players) {
   let checked = 0

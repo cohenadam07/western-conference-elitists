@@ -439,7 +439,7 @@ const CFG  = {
   "metrics": [
     {
       "key": "age",
-      "label": "Draft-day age",
+      "label": "Age on Feb 1 of the draft year",
       "group": "ctx",
       "sub": "",
       "layer": "context",
@@ -789,7 +789,7 @@ const NEWEST_CLASS=2026;
 // so is a class newer than NEWEST_CLASS's last with no day here yet. Add the day with the class.
 const DRAFT_DAY={"2026":"2026-06-23"};
 function projected(y){ return y>=NEWEST_CLASS && (!DRAFT_DAY[y] || new Date().toISOString().slice(0,10)<=DRAFT_DAY[y]); }
-const AGE_BAND=1.0;  // "Similar age" = within this many decimal years of the player's draft-day age
+const AGE_BAND=1.0;  // "Similar age" = within this many decimal years of the player's age (Feb 1 of his draft year)
 // Population axis (which universe of players to rank against) is independent of the
 // cohort axis (all / position / age). 'class' = the player's own draft year; 'past5'
 // = the pooled historical draft field (every draft year except NEWEST_CLASS,
@@ -849,7 +849,7 @@ function fmt(unit,v){
   return v;
 }
 const EXPL={
- age:"Decimal age as of Feb 1, 2026 (not class year). Research on draft outcomes consistently finds age does enormous work: each extra year of age costs meaningful projected NBA value, and the youngest prospects become stars far more often than their draft-and-stat twins a year or two older. This bar is flipped so a long red bar still means good — younger.",
+ age:"Decimal age on February 1 of the draft year (not class year), the same date for every class. He is a few months older on draft night. Research on draft outcomes consistently finds age does enormous work: each extra year of age costs meaningful projected NBA value, and the youngest prospects become stars far more often than their draft-and-stat twins a year or two older. This bar is flipped so a long red bar still means good — younger.",
  sos:"Schedule strength: where his team's schedule ranks in Division I, 1st being the toughest of about 365. It is CBB Savant's own rank, from the average adjusted rating of the D1 teams the school played that season, so every man from one school has the same number. Shown as context, never as part of a grade: a tougher slate is a reason to trust the production more. A prospect who did not play college ball has none, and classes before 2026 are not filled in yet. This bar is flipped so a long red bar still means good: a harder schedule.",
  ts:"True Shooting Percentage. One number for scoring efficiency that folds in 2s, 3s, and free throws — points per shooting possession.",
  efg:"Effective FG%. Field-goal percentage adjusted so a 3 counts for the extra point it's worth.",
@@ -883,7 +883,7 @@ const EXPL={
 const PREDICTIVE=new Set(['age','stl','wing','bpm','reach','blk']);
 function shortLabel(m){ return (PREDICTIVE.has(m.key)?'<span class="diamond">&#9670;</span>':'')+m.label; }
 const SIGNALS=[
-  ['age','Draft-day age','age is the single biggest predictor'],
+  ['age','Age on Feb 1 of the draft year','age is the single biggest predictor'],
   ['stl','Steal %','among the most predictive stats at every position'],
   ['wing','Length','length beats height on defense and finishing'],
   ['bpm','Box Plus/Minus','dominating young hints at future stardom'],
@@ -1160,7 +1160,7 @@ function updatePoolNote(p){
     const a=val(p,'age');
     head=miss(a)
       ? 'Percentiles rank against '+field+' (no age on file for this player).'
-      : 'Percentiles rank against '+field+' within a year of his draft-day age ('+(+a).toFixed(1)+').';
+      : 'Percentiles rank against '+field+' within a year of his age ('+(+a).toFixed(1)+' on Feb 1 of the draft year).';
   } else {
     head='Percentiles rank each stat against '+field+'.';
   }

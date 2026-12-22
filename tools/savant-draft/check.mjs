@@ -318,7 +318,7 @@ test('the rules that live inline in the page are still written the way the slice
     ["'<div class=\"m\"><div class=\"ml\">Max vert</div><div class=\"mv\">'+(miss(vt)?'—':vt.toFixed(1)+'\"')+'</div></div>'", 'max vertical in the header'],
     // Words the tools quote or lean on.
     ["' Bars use pre-draft college rate stats, shot-location and combine data — never NBA stats;", 'the sentence the profile quotes'],
-    ['age:"Decimal age as of Feb 1,', 'the page\'s own account of the age figure'],
+    ['age:"Decimal age on February 1 of the draft year', 'the page\'s own account of the age figure'],
     ["It is CBB Savant's own rank, from the average adjusted rating of the D1 teams the school played", 'the page\'s account of schedule strength'],
     ['Source varies by player here', 'the page\'s caution about BPM'],
   ]
@@ -380,7 +380,7 @@ test('every number on the "Predictive signals" panel is a percentile the files a
       for (const { field, cohort } of POOLS) {
         const drawn = page.signals(row.id, cohort, field)
         for (const m of drawn.matchAll(/<span class="ssn"><span class="diamond">&#9670;<\/span>([^<]*)<\/span><span class="ssp">(\d+)<\/span>/g)) {
-          const key = { 'Draft-day age': 'age', 'Steal %': 'stl', Length: 'wing', 'Box Plus/Minus': 'bpm', 'Standing reach': 'reach', 'Block %': 'blk' }[m[1]]
+          const key = { 'Age on Feb 1 of the draft year': 'age', 'Steal %': 'stl', Length: 'wing', 'Box Plus/Minus': 'bpm', 'Standing reach': 'reach', 'Block %': 'blk' }[m[1]]
           assert.ok(key, `a signal the check does not know: ${m[1]}`)
           assert.ok(row.m[key], `${row.name}: the panel shows ${m[1]}, which the files do not carry`)
           assert.equal(row.m[key][1 + poolIndex(field, cohort)], +m[2], `${row.name} ${field}/${cohort} ${m[1]}: the panel's percentile`)
@@ -425,7 +425,7 @@ test('classes, the index and the provenance are what the data says', () => {
 })
 
 test('the age figure is the age on February 1 of the draft year, and birth dates stay out', () => {
-  // The claim the tools make about "Draft-day age" is one the build works out, not one it
+  // The claim the tools make about his age is one the build works out, not one it
   // assumes. This re-derives it, and shows it is not the age on a June draft night.
   let checked = 0
   let wouldBeDraftNight = 0

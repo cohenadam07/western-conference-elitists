@@ -75,7 +75,7 @@ def _m(vf=None, vt=None, **kw):
     return kw
 
 METRICS = [
-  _m(key="age",   label="Draft-day age",       group="ctx", sub="",                    layer="context",    unit="num1", lower=True),
+  _m(key="age",   label="Age on Feb 1 of the draft year", group="ctx", sub="",                    layer="context",    unit="num1", lower=True),
   _m(key="sos",   label="Schedule strength (CBB Savant rank)", group="ctx", sub="",                    layer="context",    unit="num0", lower=True),
 
   _m(key="ts",    label="True shooting %",     group="off", sub="Scoring",             layer="output",     unit="pct3", lower=False),
