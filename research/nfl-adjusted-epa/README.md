@@ -44,7 +44,8 @@ Rated on what they do instead, on other games than the one being priced (`zline`
 
 ## Receivers per route (`route`, `routefit`)
 EPA over every dropback on the field, zero when the ball went elsewhere. Next season's plain EPA per route, plain vs adjusted for defense and
-quarterback: WR .308 vs .292 (835 pairs), TE .372 vs .368 (366), RB .132 vs .099 (500); receivers who moved .130 vs .099 (179). Not used.
+quarterback: WR .308 vs .292 (835 pairs), TE .372 vs .368 (366), RB .132 vs .099 (500); receivers who moved .130 vs .099 (179). Not used:
+the version on the site leaves the quarterback in (next section).
 
 ## Left out (`ratetest`)
 Points of R2 lost without: receivers' own past rating .007 (t 2.3, kept); personnel .002 and play-caller .002 (kept, small).
@@ -59,3 +60,26 @@ Results are in `pipeline/football/adjepa/README.md`. `prepare.py` once (needs 8 
   luck in one half sits in the prediction for the other, and good parts come out with the wrong sign. Compare inside a half.
 - Backs' teammates rated on EPA: right on average (slope .67), wrong for the same back from game to game (.20 +- .33).
   Rated on line yards: 1.47 and 1.28 +- .70, and unseen carries are predicted as well.
+
+## The other positions (`positions/`)
+
+Scripts share `common.py` and read scratch tables. `cards.py` measures repeatability from the finished cards and `past.py` adds every
+finished season up again from the raw files with the gate's code.
+
+- **Receivers** (`receivers`, `receivers_next`, `quarterback_apart`, `per_route`). On targets the model had not seen, every part is about the
+  right size (receivers and backs' defense .7 to .9, tight ends' 1.04). Against next season's plain EPA per target: with everything out,
+  wide receivers .128 against .181 for plain (735 pairs), tight ends .288 against .339 (226), backs .103 against .179 (128). With the
+  quarterback left in: .181, .337 and .186. A quarterback judged only on his other receivers did not rescue it. So he stays in.
+- **Coverage** (`worth`, `charting`, `coverage`, `coverage_next`). Catches, yards, touchdowns and interceptions explain 77% of a target's EPA.
+  Coverage repeats weakly however it is counted; no version did much better.
+- **On the field** (`lineups`, `on_field`). A defender's EPA allowed while on the field, with or without his teammates taken out, does not
+  follow him to a new team (.03). Not used.
+- **Pass rush and run stops** (`rush_and_stops`). Repeat well. Allowing for the offense helps rushers a little and run stoppers not at all.
+- **Offensive linemen** (`linemen`). The one-man ratings for men who changed teams could not be told from zero. Not used.
+- **Punters and kickers** (`kicking`). Weather matters for the same kicker by about as much as the curve says (.86 +- .13). Points over expected
+  barely repeats for kickers either way (.11 plain, .10 adjusted): the weather makes it fairer, not steadier.
+- **What a defender faced** (`offense_faced`, `faced`). Corners are charged .107 +- .008 of the passing game they faced, safeties .081 +- .008,
+  linebackers .052 +- .006, and 2018-21 and 2022-25 give about the same. `adjepa/validate.py` measures it again.
+
+- Trap: a man can be charted in a game whose lineups never list him. Matching the charting to the lineups drops his plays without a word;
+  adding the raw files up again (`past.py`) is what found it.

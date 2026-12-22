@@ -10,7 +10,7 @@
   "date": "2026-12-22",
   "product": "NFL Savant",
   "version": "2.5.0",
-  "text": "Adjusted EPA for quarterbacks and running backs, back to 2013: what is left of a man's EPA per play once the defenses he faced, his receivers, his line, the spots he was put in and the weather are taken out. Tap its name on a card to see what each one was worth",
+  "text": "Adjusted EPA for every position but the offensive line: what is left of a man's EPA once who he faced, the spots he was put in and the weather are taken out. Quarterbacks and running backs also have their receivers and line taken out, back to 2013. Receivers get it per pass play, defenders get EPA allowed in coverage, EPA saved rushing the passer and EPA saved against the run, and punters and kickers have their own. Tap the name on a card to see what each part was worth",
   "href": "/nfl-savant"
  },
  {

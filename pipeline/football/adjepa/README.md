@@ -1,7 +1,7 @@
 # Adjusted EPA
 
 `epadbx` (quarterbacks) and `epacarx` (running backs) on NFL Savant, 2013 on: a man's EPA per play with the help and the
-hurdles around him taken out. It is the model's view, not a verdict.
+hurdles around him taken out. It is the model's view, not a verdict. The other positions have their own, below.
 
     adjusted EPA = the plain EPA on his card + what each thing around him was worth, against an average play that season
 
@@ -20,8 +20,31 @@ A plus is EPA he gets back because he had it harder than average. The parts sit 
 
 **What it cannot see.** His own play-caller and team are in the model, so they are not mistaken for something else, but are
 not taken out: the data cannot tell a quarterback who never changed teams from his offense. The line is the softest part.
-There is no receiver version: rated per target or per route, a receiver's adjusted EPA said less about his next season
-than his plain EPA did (`research/nfl-adjusted-epa/`).
+
+## The other positions
+
+`others.py`, on the cards since NFL Savant 2.5.0. Each is a total over the snaps (or kicks) the card shows.
+
+| Row | Who | From | What it is | Taken out |
+|---|---|---|---|---|
+| `epasnx` | WR, TE, RB | 2016 | EPA of the throws to him, per pass play on the field | defense, situation, play design, weather, against the average target to his position |
+| `covepa` | CB, S, LB | 2018 | EPA of the targets he was charted on, from catches, yards, touchdowns and interceptions, per pass snap | how good the passing games he faced were, weather |
+| `rushepa` | ED, DI, LB | 2018 | EPA his hurries (.16), hits (.40) and sacks (1.63) took away, per pass snap | how easily the offenses he faced give up pressure |
+| `rsepa` | every defender | 2016 | EPA lost on the failed runs he tackled, per run snap | nothing: allowing for who he faced did not hold up |
+| `pepax` | P | 2013 | EPA per punt | spot, weather, return team |
+| `fgpax` | K | 2013 | field goal points over expected, per try | distance, weather |
+
+The parts of the first three and of kicks sit on the card as `axs`, a punter's as `ax`.
+
+- **A receiver's quarterback is left in.** With him taken out, the number said less about the next season than plain EPA did,
+  for men who changed teams as well.
+- **A defender is given back only a small part of what he faced**: .11 of it for a corner, .08 a safety, .05 a linebacker,
+  measured by comparing each man with himself in the same season (`validate.py`). What he faced is judged from the other
+  half of the games, so his own play is not in it.
+- **Not built.** EPA allowed while a defender is on the field: it did not follow him to a new team (.03), even with his
+  teammates taken out. Single offensive linemen: five men share every play and the data cannot split them.
+- The charting comes out after the plays. A game not charted yet is left out for everyone in it. A man charted in a game
+  where the lineups never list him keeps what he was charted with.
 
 ## How it works
 
@@ -43,6 +66,7 @@ season's first counts the parts that need them are left out.
 | `patch_archive.py` | puts finished seasons into the published archive and touches nothing else |
 | `validate.py` | does each part hold up on plays the model has not seen |
 | `state.json.gz` | what past seasons taught the model; `season.py` starts from it |
+| `others.py` | receivers, defenders, punters and kickers |
 | `past.json.gz` | the finished seasons' numbers |
 
 ## Every August

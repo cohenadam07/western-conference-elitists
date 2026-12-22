@@ -3995,7 +3995,7 @@ function renderGapNote(pos){
 var AX_PLAIN={epadbx:'epadb',epacarx:'epacar',pepax:'pepa'};
 /* The rest carry their parts under `axs`, one set a stat, and have no plain row on the card. [first line, note] */
 var AX_ONLY={epasnx:['EPA on his targets / pass-play snap','Plus means he had it harder than an average player at his position that season, so he gets it back. Minus means he had it easier.'],
-  prepa:['Before adjusting','Plus means the offenses he faced were hard to get pressure on, so he gets it back. Minus means they gave it up easily.'],
+  rushepa:['Before adjusting','Plus means the offenses he faced were hard to get pressure on, so he gets it back. Minus means they gave it up easily.'],
   covepa:['Before adjusting','Minus means he faced better passing games than average, so it comes off what he allowed. Plus means they were worse.'],
   fgpax:['Next to the distance alone','Plus means he kicked in harder weather than average, so he gets it back.']};
 var AX_LABEL={def:'Defenses and coaches he faced',rec:'His receivers',line:'His line',blk:'Blocking by tight ends, receivers and backs',sit:'Down, distance, score and tempo',
@@ -4063,7 +4063,7 @@ function toggleExpl(rowEl,key){
 var chartMode='season';                 // remembered across charts for the session
 var SEASON_TOTAL_ONLY={g:1,avail:1,starts:1,posver:1,comp:1,
   // one opponent is not a schedule, a contract is not a game, and on/off needs a season
-  sosp:1,sosr:1,sospr:1,soso:1,epadbadj:1,epacaradj:1,epadbx:1,epacarx:1,epasnx:1,prepa:1,covepa:1,rsepa:1,fgpax:1,pepax:1,apy:1,capshr:1,linescore:1,linecont:1,gwo:1,
+  sosp:1,sosr:1,sospr:1,soso:1,epadbadj:1,epacaradj:1,epadbx:1,epacarx:1,epasnx:1,rushepa:1,covepa:1,rsepa:1,fgpax:1,pepax:1,apy:1,capshr:1,linescore:1,linecont:1,gwo:1,
   prsoo:1,epaoo:1,sroo:1,depaoo:1,drsoo:1,dpepaoo:1,passshr:1,manrate:1,epaman:1,epazone:1,yptman:1,yptzone:1,
   // rare events: a game of these is a row of zeros with a one in it
   offsideg:1,rtpg:1,stripsk:1,sk3rd:1,covpen:1,covpenyds:1,penstall:1,penydg:1,pen100:1,dpig:1,dpiyds:1,

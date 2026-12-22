@@ -736,7 +736,7 @@ def load_ftn(y):
 # position, kind in the adjepa files, the stat, and the plain one it starts from
 ADJUSTED = (('QB', 'pass', 'epadbx', 'epadb'), ('RB', 'run', 'epacarx', 'epacar'), ('P', 'punt', 'pepax', 'pepa'))
 # {stat: (kind, positions, the count its total is divided by)}
-OTHERS = {'epasnx': ('route', PASSC, 'opsnap'), 'prepa': ('rush', FRONT, 'dpsnap'), 'covepa': ('cov', COV, 'dpsnap'),
+OTHERS = {'epasnx': ('route', PASSC, 'opsnap'), 'rushepa': ('rush', FRONT, 'dpsnap'), 'covepa': ('cov', COV, 'dpsnap'),
           'rsepa': ('stop', DEF, 'drsnap'), 'fgpax': ('kick', ['K'], None)}
 
 
@@ -767,9 +767,12 @@ def add_adjusted(rec, rows):
         rec['ax'] = {k: rnd(v, 4) for k, v in parts.items()}
         rec['m'][key] = rnd(rec['m'][plain] + sum(rec['ax'].values()), 4)
     for key, (kind, pos, den) in OTHERS.items():
-        n, total, parts = (rows.get(key) or {}).get(rec['id']) or (0, 0, {})
+        have = rows.get(key) or {}
+        # On the field and never thrown to, or in on no stop, is a true zero. In the charted ones and the kicks, a man
+        # who is not there was not seen, and gets nothing.
+        n, total, parts = have.get(rec['id']) or ((0, 0, {}) if have and kind in ('route', 'stop') else (0, 0, None))
         by = rec['d'].get(den) if den else n
-        if rec['pos'] not in pos or not by:
+        if rec['pos'] not in pos or not by or parts is None:
             continue
         # A receiver's parts are totals over his targets, so they are spread over his snaps like the EPA itself. The
         # others are already per snap or per kick.

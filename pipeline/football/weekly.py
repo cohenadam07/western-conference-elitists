@@ -77,7 +77,7 @@ OUT_ROOT = os.environ.get('NFL_WEEKLY', os.path.join('..', '..', 'public', 'foot
 SEASON_ONLY = {'g', 'avail', 'starts', 'posver', 'comp',
                # one opponent is not a schedule, and a contract is not a game
                'sosp', 'sosr', 'sospr', 'soso', 'epadbadj', 'epacaradj', 'epadbx', 'epacarx',
-               'epasnx', 'prepa', 'covepa', 'rsepa', 'fgpax', 'pepax',
+               'epasnx', 'rushepa', 'covepa', 'rsepa', 'fgpax', 'pepax',
                'apy', 'capshr', 'linescore', 'linecont', 'gwo'}
 
 # Rare events. One game of "strip sacks per game" is a row of zeros with a 1 in it: it

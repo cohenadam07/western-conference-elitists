@@ -391,7 +391,7 @@ METRICS = [
     M('qbkd',     'QB knockdowns / game', 'prsh', 'Pressure', 'output', 'num2', FRONT, tier=6, den='g', thr=8),
     M('hits',     'QB hits / game',      'prsh', 'Pressure', 'output', 'num2', FRONT, den='g', thr=8),
     M('prod',     'Pass-rush productivity', 'prsh', 'Pressure', 'output', 'num2', FRONT, tier=6, den='dsnap', thr=250),
-    M('prepa',    'Pass-rush EPA saved / pass-play snap', 'prsh', 'Pressure', 'output', 'num3', FRONT, tier=6, den='dpsnap', thr=250, est='live'),
+    M('rushepa',  'Pass-rush EPA saved / pass-play snap', 'prsh', 'Pressure', 'output', 'num3', FRONT, tier=6, den='dpsnap', thr=250, est='live'),
     M('blitz',    'Blitzes / game',      'prsh', 'Pressure', 'context', 'num1', ['LB', 'CB', 'S'], tier=6, den='g', thr=8),
     M('blitzrate','Blitz rate',          'prsh', 'Pressure', 'context', 'pct1', ['LB', 'CB', 'S'], tier=6, den='dpsnap', thr=150, est='live'),
     M('sk',       'Sacks / game',        'prsh', 'Finishing', 'output', 'num2', FRONT, den='g', thr=16),

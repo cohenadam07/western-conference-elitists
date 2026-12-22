@@ -4,7 +4,7 @@ punters and kickers.
   route   EPA of a receiver's targets, less the defense, the spot, the play design and the weather
   rush    EPA a pass rusher's hurries, hits and sacks took away, less how easily that passer and line give them up
   cov     EPA of the targets a man was charted on, less how good the passing game was and the weather
-  stop    EPA his tackles took away on the runs that failed. Nothing is taken out: who he faced did not matter
+  stop    EPA his tackles took away on the runs that failed. Nothing is taken out: allowing for who he faced did not hold up
   punt    EPA per punt, less the spot, the weather and the return team
   kick    points over what an average kicker makes from there, less the weather
 
@@ -33,9 +33,10 @@ PRESSURE = {'def_times_hurried': .16, 'def_times_hitqb': .40, 'def_sacks': 1.63}
 CHART = ['def_targets', *list(TARGET)[1:], *PRESSURE]
 
 # How much of what he faced lands on one man, measured inside a man's own season (validate.py): EPA allowed a coverage
-# snap for each point the passing game (and the weather) is worth, and for rushers the share of the offense's own rate.
-FACED = {'CB': (.11, .27), 'S': (.075, .22), 'LB': (.05, .10)}
-GIVES = .9
+# snap for each point the passing game (and the weather) is worth; and, for a rusher, how much of his own rate one standard
+# deviation of the offense's pressure is worth.
+FACED = {'CB': (.11, .26), 'S': (.08, .17), 'LB': (.05, .12)}
+GIVES = 1.8
 STEADY = 250                        # pass snaps at the average rate mixed into a rusher's own before it is scaled
 
 SPOT = {'CB': 'CB', 'DB': 'CB', 'S': 'S', 'SS': 'S', 'FS': 'S', 'SAF': 'S', 'LB': 'LB', 'ILB': 'LB', 'MLB': 'LB',
@@ -119,10 +120,14 @@ def coverage_and_rush(y, t, info):
     a = charted(y, info)
     if a is None:
         return {}
-    t = t[t.season == y].merge(a, on=['p', 'game_id'], how='left').fillna({'def_targets': 0, 'cov': 0, 'rush': 0})
-    t['spot'] = t.p.map(dict(zip(info.gsis_id, info.position))).map(SPOT)
+    t = t[t.season == y]
+    # He counts for what he was charted with even where the lineups never list him: his game is then all chart, no snaps
+    t = t.merge(a[a.game_id.isin(t.game_id)], on=['p', 'game_id'], how='outer')
+    t = t.fillna(dict.fromkeys(['def_targets', 'cov', 'rush', 'n', 'offense', 'pressure', 'weather'], 0))
+    # the odd receiver or lineman sent in on defense counts as a linebacker, the middle of the three
+    t['spot'] = t.p.map(dict(zip(info.gsis_id, info.position))).map(SPOT).fillna('LB')
     # a game the charting crew has not been through yet says nothing about anyone in it
-    t = t[t.spot.notna() & t.game_id.isin(a.game_id)]
+    t = t[t.game_id.isin(a.game_id)]
     out = {'cov': {}, 'rush': {}}
     usual = t.groupby('spot').rush.sum() / t.groupby('spot').n.sum()
     for (p, spot), g in t.groupby(['p', 'spot']):
@@ -130,12 +135,11 @@ def coverage_and_rush(y, t, info):
         if n < 1:
             continue
         mean = {c: (g[c] * g.n).sum() / n for c in ('offense', 'pressure', 'weather')}
-        if spot in FACED:
-            a, b = FACED[spot]
-            out['cov'][p] = [n, g['cov'].sum(), {'off': -a * mean['offense'], 'wx': -b * mean['weather']}]
-        if spot in ('ED', 'DI', 'LB'):
-            rate = (g.rush.sum() + usual[spot] * STEADY) / (n + STEADY)
-            out['rush'][p] = [n, g.rush.sum(), {'off': -GIVES * rate * mean['pressure']}]
+        # both for everyone: the card may call a man a linebacker whom the player file calls an end
+        a, b = FACED.get(spot, FACED['LB'])
+        out['cov'][p] = [n, g['cov'].sum(), {'off': -a * mean['offense'], 'wx': -b * mean['weather']}]
+        rate = (g.rush.sum() + usual[spot] * STEADY) / (n + STEADY)
+        out['rush'][p] = [n, g.rush.sum(), {'off': -GIVES * rate * mean['pressure']}]
     return out
 
 

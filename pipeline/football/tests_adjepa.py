@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, 'adjepa'))
 import build  # noqa: E402
 import check  # noqa: E402
+import others  # noqa: E402
 import plays  # noqa: E402
 import season  # noqa: E402
 import spec  # noqa: E402
@@ -143,6 +144,99 @@ class OnFile(unittest.TestCase):
                         self.assertIn(key, p['m'], '%s %d' % (p['name'], y))
 
 
+class OtherPositions(unittest.TestCase):
+    """others.py on paper."""
+
+    def charting(self, rows):
+        cols = ['game_id', 'pfr_player_id'] + others.CHART
+        info = pd.DataFrame({'gsis_id': ['c1', 'e1'], 'pfr_id': ['a', 'b'], 'position': ['CB', 'DE']})
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(plays, 'RAW', t):
+            if rows is not None:
+                pd.DataFrame(rows, columns=cols).to_csv(os.path.join(t, 'advw_def_2026.csv'), index=False)
+            met = pd.DataFrame({'season': 2026, 'p': ['c1', 'c1', 'e1'], 'game_id': ['g1', 'g2', 'g1'], 'n': [30., 40., 20.],
+                                'offense': [.1, -.2, .1], 'pressure': [.05, .05, .05], 'weather': [0., 0., 0.]})
+            return others.coverage_and_rush(2026, met, info)
+
+    def test_a_corner_and_an_end(self):
+        # Game 1 only is charted. The corner: 5 targets, 3 catches, 40 yards and a touchdown are
+        # 5 x -.731 + 3 x .503 + 40 x .073 + 1.515 = 2.289. He faced a passing game worth .1 a dropback, and .11 of that
+        # is his to give back: -.011 a snap.
+        # The end: 2 hurries, a hit and a sack are 2 x .16 + .40 + 1.63 = 2.35 over 20 snaps, .1175, which is also the
+        # usual rate at his spot here, so .05 of a standard deviation easier costs him 1.8 x .1175 x .05 = .010575.
+        r = self.charting([('g1', 'a', 5, 3, 40, 1, 0, 0, 0, 0), ('g1', 'b', 0, 0, 0, 0, 0, 2, 1, 1)])
+        n, v, parts = r['cov']['c1']
+        self.assertEqual(n, 30)
+        self.assertAlmostEqual(v, 2.289, 9)
+        self.assertAlmostEqual(parts['off'], -.011, 9)
+        n, v, parts = r['rush']['e1']
+        self.assertEqual(n, 20)
+        self.assertAlmostEqual(v, 2.35, 9)
+        self.assertAlmostEqual(parts['off'], -.010575, 9)
+
+    def test_a_man_the_lineups_miss(self):
+        # The end is charted with a sack in game 2, where the lineups never list him. The sack counts; his snaps do not grow.
+        r = self.charting([('g1', 'b', 0, 0, 0, 0, 0, 0, 0, 0), ('g2', 'b', 0, 0, 0, 0, 0, 0, 0, 1)])
+        self.assertEqual(r['rush']['e1'][0], 20)
+        self.assertAlmostEqual(r['rush']['e1'][1], 1.63, 9)
+
+    def test_no_charting_is_not_zero(self):
+        self.assertEqual(self.charting(None), {})
+        self.assertEqual(self.charting([]), {'cov': {}, 'rush': {}})
+
+    def test_a_shared_stop(self):
+        # One run loses .6: a solo tackle is all his. Another loses .4: two assists get .2 each. A gain counts for nobody.
+        d = pd.DataFrame({'game_id': 'g', 'play_id': [1., 2., 3.], 'epa': [-.6, -.4, .5], 'isrun': True, 'season_type': 'REG'})
+        t = pd.DataFrame({'game_id': 'g', 'play_id': [1, 2, 3], **{c: None for c in others.TACKLE}}).astype(object)
+        t.loc[0, 'solo_tackle_1_player_id'] = 'x'
+        t.loc[1, ['assist_tackle_1_player_id', 'assist_tackle_2_player_id']] = 'x', 'y'
+        t.loc[2, 'solo_tackle_1_player_id'] = 'y'
+        with mock.patch.object(others.pd, 'read_parquet', return_value=t):
+            r = others.stops(2026, d)
+        self.assertAlmostEqual(r['x'][1], .8, 9)
+        self.assertAlmostEqual(r['y'][1], .2, 9)
+        self.assertAlmostEqual(r['x'][0] + r['y'][0], 2., 9)
+
+    def test_a_receiver_against_his_position(self):
+        # Two targets to receivers and one to a tight end: each part is measured from the average at the same position,
+        # and a playoff target counts for nothing.
+        x = pd.DataFrame({'who': ['w', 'v', 't', 'w'], 'spot': ['WR', 'WR', 'TE', 'WR'], 'season': 2026,
+                          'epa_': [1., 0., .5, 9.], 'season_type': ['REG', 'REG', 'REG', 'POST']})
+        r = others.route(x, pd.DataFrame({'def': [.3, .1, 5., 50.]}))
+        self.assertEqual((r.n[2026, 'w'], r.total[2026, 'w']), (1, 1.))
+        self.assertAlmostEqual(r['def'][2026, 'w'], .1, 9)
+        self.assertAlmostEqual(r['def'][2026, 't'], 0., 9)
+
+    def test_field_goals(self):
+        # An even chance indoors: a make is worth 3 x (1 - .5) and a miss 3 x -.5. A 10 mph wind that takes one off the
+        # curve leaves a .2689 chance, and gives him back 3 x (.5 - .2689) = .6932 a try. A block is left out.
+        d = pd.DataFrame({'field_goal_attempt': 1, 'field_goal_result': ['made', 'missed', 'made', 'blocked'],
+                          'kick_distance': 40., 'kicker_player_id': ['in', 'in', 'out', 'out'], 'season': 2016,
+                          'w': [0., 0., 1., 1.], 'cold': 0., 'wet': 0., 'alt': 0., 'dome': 0., 'grass': 0.})
+        full = np.zeros(17)
+        full[8] = -1.
+        r = others.kick(d, {'bare': np.zeros(8), 'full': full})
+        self.assertEqual((r['in'][0], r['out'][0]), (2, 1))
+        self.assertAlmostEqual(r['in'][1], 0., 9)
+        self.assertAlmostEqual(r['in'][2]['wx'], 0., 9)
+        self.assertAlmostEqual(r['out'][1], 1.5, 9)
+        self.assertAlmostEqual(r['out'][2]['wx'], .6932, 4)
+
+    def test_only_true_zeros_are_shown(self):
+        # On the field and never thrown to is zero. A defender the charting never saw, or a season without it, is blank.
+        rows = {'epasnx': {'other': [1, 1., {}]}, 'rsepa': {'other': [1, 1., {}]}, 'covepa': {'other': [1, 1., {}]}, 'rushepa': {}}
+        wr = {'id': 'w', 'pos': 'WR', 'm': {}, 'd': {'opsnap': 50.}}
+        lb = {'id': 'l', 'pos': 'LB', 'm': {}, 'd': {'dpsnap': 50., 'drsnap': 40.}}
+        for p in (wr, lb):
+            build.add_adjusted(p, rows)
+        self.assertEqual((wr['m'], lb['m']), ({'epasnx': 0.}, {'rsepa': 0.}))
+        build.add_adjusted(wr, {**rows, 'epasnx': {'w': [10, 5., {'def': -1.}]}})
+        self.assertEqual((wr['m']['epasnx'], wr['axs']), (.08, {'epasnx': {'def': -.02}}))      # (5 - 1) / 50
+
+    def test_no_stat_is_named_twice(self):
+        keys = [m['key'] for m in build.METRICS]
+        self.assertEqual(len(keys), len(set(keys)))
+
+
 class SnapCounts(unittest.TestCase):
     """Counts come out a day or so after the plays. Late, missing or doubled ones must not move a number quietly."""
     INFO = pd.DataFrame({'gsis_id': ['g1', 'g2', 'd1'], 'pfr_id': ['a', 'b', 'c'], 'position': ['T', 'WR', 'CB']})
@@ -209,6 +303,22 @@ class Gate(unittest.TestCase):
         p = next(p for p in page['data']['2025']['players'] if 'epadbx' in p['m'])
         p['m']['epadbx'] += .02
         self.assertIn('the parts do not add up', ' '.join(self.bad(first, second, page)))
+
+    def test_the_other_positions(self):
+        for kind, (key, *_) in check.MORE.items():
+            with self.subTest(kind):
+                first, second, page = published()
+                i = max(second[kind], key=lambda i: second[kind][i][0])
+                n, v, parts = second[kind][i]
+                second[kind][i] = (n, v + .01 * n, parts)
+                self.assertIn('%s %s: the two calculations differ by 0.0100' % (kind, i), ' '.join(self.bad(first, second, page)))
+                first, second, page = published()
+                p = max((p for p in page['data']['2025']['players'] if key in p['m']), key=lambda p: p['m'][key] and first[kind].get(p['id'], [0])[0])
+                p['m'][key] += .01
+                self.assertIn('%s: %s on the card is' % (p['id'], key), ' '.join(self.bad(first, second, page)))
+                for p in page['data']['2025']['players']:
+                    p['m'].pop(key, None)
+                self.assertIn('%s missing for' % key, ' '.join(self.bad(first, second, page)))
 
     def test_the_stat_went_missing(self):
         first, second, page = published()

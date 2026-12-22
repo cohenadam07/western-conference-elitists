@@ -33,7 +33,7 @@ TOL = .002                          # EPA per play, for a man with 50 plays or m
 KEYS = {'pass': ('QB', 'epadbx', 'epadb'), 'run': ('RB', 'epacarx', 'epacar'), 'punt': ('P', 'pepax', 'pepa')}
 # {kind: (stat, positions, the card's count, the most one part may move it, the furthest it may be from zero)}, the last
 # two for a man with 100 snaps, or 10 kicks
-MORE = {'route': ('epasnx', ('WR', 'TE', 'RB'), 'opsnap', .08, .5), 'rush': ('prepa', ('ED', 'DI', 'LB'), 'dpsnap', .03, .2),
+MORE = {'route': ('epasnx', ('WR', 'TE', 'RB'), 'opsnap', .08, .5), 'rush': ('rushepa', ('ED', 'DI', 'LB'), 'dpsnap', .03, .2),
         'cov': ('covepa', ('CB', 'S', 'LB'), 'dpsnap', .03, .3), 'stop': ('rsepa', ('ED', 'DI', 'LB', 'CB', 'S'), 'drsnap', 0, .2),
         'kick': ('fgpax', ('K',), None, .3, 2.)}
 CATCHER = {'WR': 'WR', 'TE': 'TE', 'RB': 'RB', 'HB': 'RB', 'FB': 'RB'}
@@ -317,7 +317,7 @@ def again(y, state):
 def targets(mine, y, games, pos, st):
     """Totals over each receiver's targets, against the average target to his position."""
     known, men = [described(r, False) for r in mine], people(mine, y, games, pos)
-    epa, spot = np.array([r['y'] for r in mine]), np.array([r['spot'] for r in mine])
+    epa, spot = np.array([r['y'] for r in mine], float), np.array([r['spot'] for r in mine])
     s = Sweep(known, men, 'catch', st)
     eff = s.run(epa - np.array([epa[spot == p].mean() for p in spot]), np.ones(len(mine), bool))
     reg = np.array([r['season_type'] == 'REG' for r in mine])
@@ -329,7 +329,7 @@ def targets(mine, y, games, pos, st):
             row[1] += r['y']
     for p, names in spec.PARTS['catch']:
         t = sum(s.play(eff, b) for b in names if b in s.fam) + np.array(
-            [sum(st['c'].get(b, {}).get(k, 0.) for b, k in e if b in names) for e in known])
+            [sum(st['c'].get(b, {}).get(k, 0.) for b, k in e if b in names) for e in known], float)
         for q in set(spot):
             t[spot == q] -= t[(spot == q) & reg].mean()
         for i, r in enumerate(mine):
@@ -353,34 +353,33 @@ def defenders(y, mine, men, reg, pos, offense, whole, sky):
     if not line:
         return {'cov': {}, 'rush': {}}
     seen = {g for _, g in line}
+    played = {mine[j]['game_id'] for j in np.where(reg)[0]}
     base = [v[reg].mean() for v in (offense, whole, sky)]
     met = {}
     for j in np.where(reg)[0]:
         g = mine[j]['game_id']
         if g in seen:
             for b, i, w in men[j]:
-                if b == 'D' and pos.get(i) in PLACE:
-                    q = met.setdefault(i, [0., 0., 0., 0., set()])
+                if b == 'D':
+                    q = met.setdefault(i, [0., 0., 0., 0.])
                     q[0] += w
                     for c, v in enumerate((offense, whole, sky)):
                         q[c + 1] += w * (v[j] - base[c])
-                    q[4].add(g)
     allowed, saved = {}, {}
-    for i, (n, *_, gs) in met.items():
-        l = [line[i, g] for g in gs if (i, g) in line]
+    for i in met:
+        l = [line[i, g] for g in played if (i, g) in line]
         allowed[i] = sum(O.TARGET['one'] * r['def_targets'] + sum(v * r[c] for c, v in O.TARGET.items() if c != 'one') for r in l)
         saved[i] = sum(v * r[c] for r in l for c, v in O.PRESSURE.items())
     out = {'cov': {}, 'rush': {}}
     for spot in ('CB', 'S', 'LB', 'ED', 'DI'):
-        us = [i for i in met if PLACE[pos[i]] == spot and met[i][0] >= 1]
-        usual = sum(saved[i] for i in met if PLACE[pos[i]] == spot) / max(sum(met[i][0] for i in met if PLACE[pos[i]] == spot), 1)
+        us = [i for i in met if PLACE.get(pos.get(i), 'LB') == spot and met[i][0] >= 1]
+        usual = sum(saved[i] for i in met if PLACE.get(pos.get(i), 'LB') == spot) / max(sum(met[i][0] for i in met if PLACE.get(pos.get(i), 'LB') == spot), 1)
         for i in us:
-            n, off, hot, air, _ = met[i]
-            if spot in O.FACED:
-                out['cov'][i] = (n, allowed[i], {'off': -O.FACED[spot][0] * off / n, 'wx': -O.FACED[spot][1] * air / n})
-            if spot in ('LB', 'ED', 'DI'):
-                rate = (saved[i] + usual * O.STEADY) / (n + O.STEADY)
-                out['rush'][i] = (n, saved[i], {'off': -O.GIVES * rate * hot / n})
+            n, off, hot, air = met[i]
+            a, c = O.FACED[spot if spot in ('CB', 'S') else 'LB']
+            out['cov'][i] = (n, allowed[i], {'off': -a * off / n, 'wx': -c * air / n})
+            rate = (saved[i] + usual * O.STEADY) / (n + O.STEADY)
+            out['rush'][i] = (n, saved[i], {'off': -O.GIVES * rate * hot / n})
     return out
 
 
@@ -517,7 +516,7 @@ def problems(y, first, second, page):
         # a man under one snap can fall either side of the line
         if {i for i in set(a) ^ set(b) if (a.get(i) or b.get(i))[0] > 1.01}:
             bad.append('%s: %d men in one calculation and not the other' % (kind, len(set(a) ^ set(b))))
-        gap, enough = 0., 10 if kind == 'kick' else 50
+        gap, enough = 0., 10 if kind in ('kick', 'stop') else 50      # kicks and stops, not snaps
         for i in set(a) & set(b):
             n = max(b[i][0], 1)
             if abs(a[i][0] - b[i][0]) > .02 + 1e-3 * n:
@@ -529,10 +528,10 @@ def problems(y, first, second, page):
                     bad.append('%s %s: the two calculations differ by %.4f' % (kind, i, d))
         shown = [p for p in men.values() if key in p['m']]
         for p in shown:
-            if p['pos'] not in where or p['id'] not in b:
+            if p['pos'] not in where or (p['id'] not in b and kind not in ('route', 'stop')):
                 bad.append('%s %s should not have %s' % (p['pos'], p['id'], key))
                 continue
-            n, total, parts = b[p['id']]
+            n, total, parts = b.get(p['id'], (0, 0., {}))
             by = p['d'].get(den) if den else n
             if not by:
                 bad.append('%s has %s and no count to divide it by' % (p['id'], key))

@@ -827,8 +827,8 @@ _e('linecont', "How much of the season his team's line has been the same five me
 _e('prsspass', "How often he gets pressure, out of the pass plays he was on the field for.",
      "Pressures per snap punishes a run-stuffer and flatters a specialist who only comes in on third down. This counts only the plays where he could rush the passer. Until a season's play-by-play lineups are published, after the Super Bowl, the pass-play count is an estimate.",
      "pressures ÷ pass plays he was on the field for")
-_e('prepa', "How many points his hurries, hits and sacks take away from the offense, for every pass play he was on the field for.",
-     "A sack is worth far more than a hurry, and a pressure count treats them the same. This gives each its value, then allows for how easily the quarterbacks and lines he faced give up pressure. Of all the EPA numbers for defenders it is the one that repeats best from year to year. Until a season's play-by-play lineups are published, after the Super Bowl, the pass-play count is an estimate.",
+_e('rushepa', "How many points his hurries, hits and sacks take away from the offense, for every pass play he was on the field for.",
+     "A sack is worth far more than a hurry, and a pressure count treats them the same. This gives each its value, then allows for how easily the quarterbacks and lines he faced give up pressure. Sacks come and go, so his pressure rate is the better guide to next season; this is what his rushing was worth in this one. Until a season's play-by-play lineups are published, after the Super Bowl, the pass-play count is an estimate.",
      "(0.16 × hurries + 0.40 × hits + 1.63 × sacks) ÷ pass plays he was on the field for, less what the offenses he faced give up to everyone")
 _e('prsshr', "Out of all his team's pressures in the games he played, the share that were his.",
      "Tells you whether he is the pass rush or one part of it.",
@@ -863,7 +863,7 @@ _e('rstoprate', "How often he makes a run stop, out of the running plays he was 
      "The fair version of the row above for a man who does not play every snap. Until a season's play-by-play lineups are published, after the Super Bowl, the run-play count is an estimate.",
      "run stops ÷ run plays he was on the field for")
 _e('rsepa', "How many points his tackles take away on running plays that fail, for every running play he was on the field for.",
-     "A stop on third and one is worth more than a stop on first and ten, and this knows it. When several men are credited they share it. It counts only the stops, not the runs that got past him, and it is not adjusted: which offenses he faced turned out not to matter. Until a season's play-by-play lineups are published, after the Super Bowl, the run-play count is an estimate.",
+     "A stop on third and one is worth more than a stop on first and ten, and this knows it. When several men are credited they share it. It counts only the stops, not the runs that got past him, and it is not adjusted: allowing for the offenses he faced hardly moved it. Until a season's play-by-play lineups are published, after the Super Bowl, the run-play count is an estimate.",
      "EPA lost by the offense on runs he helped stop, shared with the other tacklers ÷ run plays he was on the field for")
 _e('rtkdepth', "How far the runner had got when he made the tackle, on average.",
      "A defensive tackle should be making tackles at the line. A safety making them seven yards downfield is cleaning up after somebody else. Compare only with players at his own position. Lower is better.",
