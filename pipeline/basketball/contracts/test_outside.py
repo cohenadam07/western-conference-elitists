@@ -1,4 +1,4 @@
-"""test_outside.py — the nightly Fanspo check (B449) and the runs a trade or signing starts (B450).
+"""test_outside.py — the nightly Fanspo check (B449) and the runs a trade or signing starts (B454).
 
     python3 test_outside.py"""
 import datetime as dt

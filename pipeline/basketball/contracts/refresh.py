@@ -38,7 +38,7 @@ STATUS = os.path.expanduser('~/Basketball-Savant/contracts_work/status.txt')
 PY = sys.executable
 PAGE_AGE_H = '2'            # a run reads every page again unless it is from this run or the one it retries
 def run(cmd):
-    # B450: the plist's 12-hour page cache gave the three-hourly runs the morning's pages again
+    # B454: the plist's 12-hour page cache gave the three-hourly runs the morning's pages again
     r = subprocess.run([PY] + cmd, cwd=HERE, capture_output=True, text=True, env={**os.environ, 'CT_MAX_AGE_H': PAGE_AGE_H})
     return r.returncode, (r.stdout + r.stderr)[-2000:]
 

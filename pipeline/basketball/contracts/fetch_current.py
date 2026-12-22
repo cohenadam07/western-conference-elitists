@@ -240,7 +240,7 @@ def main(step):
         d.setdefault('espn', {})
         d['espn_teams'] = d.get('espn_teams') or espn_teams()
         d['hr'] = d.get('hr') or {}
-        for k, u in HR.items():                     # B450: read once a day; they had been read only when the checkout was made
+        for k, u in HR.items():                     # B454: read once a day; they had been read only when the checkout was made
             c, b = get(u, delay=6, max_age_h=20)
             d['hr'][k] = {'url': u, 'status': c}
         for season, u in rookie_options.TRACKERS.items():     # B410: read again each night until every option is decided
