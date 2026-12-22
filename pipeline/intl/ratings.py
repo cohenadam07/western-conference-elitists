@@ -103,28 +103,42 @@ def test(df, seed=7):
             "mae_net": round(float(np.mean(err_b)), 3) if err_b else None}
 
 
+def records(meta):
+    """{team: gp, w, l, d, luck} from the final scores (the season's games table, what games.json shows): every
+    game counts, whether or not its box or its possessions can be rated. A EuroCup two-leg tie can end a leg
+    level: that is a draw (d), not a loss.
+
+    luck: wins (a draw is half) above a Pythagorean expectation on points (exponent 13.91, the NBA's; FIBA
+    scoring is close enough that the exponent's choice moves luck by < 1 win a season)."""
+    out = {}
+    for m in (meta or {}).values():
+        h, a = m["home"], m["away"]
+        hs, as_ = m["teams"][h]["score"], m["teams"][a]["score"]
+        for t, pf, pa in ((h, hs, as_), (a, as_, hs)):
+            r = out.setdefault(t, {"gp": 0, "w": 0, "l": 0, "d": 0, "pf": 0, "pa": 0})
+            r["gp"] += 1
+            r["w" if pf > pa else "l" if pf < pa else "d"] += 1
+            r["pf"] += pf
+            r["pa"] += pa
+    for r in out.values():
+        f, g = float(r["pf"]) ** 13.91, float(r["pa"]) ** 13.91
+        r["luck"] = r["w"] + r["d"] / 2 - r["gp"] * f / (f + g) if f + g else None
+    return out
+
+
 def build(league, lbl):
     df = game_table(league, lbl)
     if df is None or df.empty:
         return None
     r, lg, h, lt = fit(df)
     raw = df.groupby("team").agg(pts=("pts", "sum"), opp=("opp_pts", "sum"), poss=("poss", "sum"),
-                                 opp_poss=("opp_poss", "sum"), gp=("gid", "nunique"),
-                                 w=("pts", lambda s: 0))
-    wins = df.assign(win=(df.pts > df.opp_pts).astype(int)).groupby("team").win.sum()
+                                 opp_poss=("opp_poss", "sum"))
     r["ortg"] = 100 * raw.pts / raw.poss
     r["drtg"] = 100 * raw.opp / raw.opp_poss
     r["raw_net"] = r.ortg - r.drtg
-    r["gp"] = raw.gp
-    r["w"] = wins
-    r["l"] = r.gp - r.w
     # schedule strength: mean adjusted net of opponents, game-weighted
     opp_net = df.opp.map(r.net)
     r["sos"] = opp_net.groupby(df.team).mean()
-    # luck: actual win% minus a Pythagorean expectation on points (exponent 13.91, the NBA's; FIBA
-    # scoring is close enough that the exponent's choice moves luck by < 1 win a season)
-    pyth = raw.pts ** 13.91 / (raw.pts ** 13.91 + raw.opp ** 13.91)
-    r["luck"] = (r.w / r.gp - pyth) * r.gp
     return {"table": r, "league_eff": lg, "home_per100": h, "tempo": lt, "test": test(df)}
 
 

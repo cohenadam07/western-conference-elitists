@@ -75,6 +75,8 @@ def counts(df, gt=True):
     poss = df.poss.astype(float)
     dposs = df.dposs.astype(float)
     mins = df["min"].astype(float)
+    unknown = mins.isna()              # he played, and nothing says for how long (rebuild.py)
+    mins = mins.fillna(0.0)
     if not gt:
         gp, gd = df.g_poss.astype(float), df.g_dposs.astype(float)
         frac = np.where(poss + dposs > 0, (gp + gd) / (poss + dposs).replace(0, np.nan), 0.0)
@@ -122,15 +124,19 @@ def counts(df, gt=True):
         c["tm_poss"] = c.tm_poss - g("tm_garbage_poss")
         c["tm_opp_poss"] = c.tm_opp_poss - g("tm_opp_garbage_poss")
     c["pbp_poss"] = poss.where(~df.est_poss, 0.0)
+    if unknown.any():
+        # the game is his (games, PIR a game, the log); no rate can be taken over it, so its counts stay out of them
+        c.loc[unknown, c.columns.difference(["games", "pir"])] = 0.0
     return c
 
 
-def shot_counts(shots, lbl):
-    """{eid: {zone_m/zone_a, n_loc, dist, fb, ast3, ast_m, uast_m}} from rebuilt shots."""
+def shot_counts(shots, lbl, gt=True):
+    """{eid: {zone_m/zone_a, n_loc, dist, fb, ast3, ast_m, uast_m}} from rebuilt shots; gt=False leaves out the
+    shots taken in garbage time, as counts() does."""
     out = {}
     for s in shots or []:
         e = s.get("eid")
-        if not e:
+        if not e or (not gt and s.get("garbage")):
             continue
         d = out.setdefault(e, {})
         z, m = Z.zone(s.get("x"), s.get("y"), s["three"], lbl)
@@ -139,8 +145,10 @@ def shot_counts(shots, lbl):
             d[z + "_m"] = d.get(z + "_m", 0) + s["made"]
             d["n_loc"] = d.get("n_loc", 0) + 1
             d["dist"] = d.get("dist", 0.0) + m
-            d["fb"] = d.get("fb", 0) + bool(Z.tags(s)[0])
-        if s["made"]:
+            if not s.get("no_order") and not s.get("no_seconds"):
+                d["n_ord"] = d.get("n_ord", 0) + 1
+                d["fb"] = d.get("fb", 0) + bool(Z.tags(s)[0])
+        if s["made"] and not s.get("no_order"):
             d["fgm_pbp"] = d.get("fgm_pbp", 0) + 1
             if s.get("ast"):
                 d["ast_m"] = d.get("ast_m", 0) + 1
@@ -195,7 +203,7 @@ def rates(t):
     if "n_loc" in t:
         r["rim_freq"] = _r(t.get("rim_a", 0), t.n_loc, 100)
         r["mid_freq"] = _r(t.get("smid_a", 0) + t.get("lmid_a", 0), t.n_loc, 100)
-        r["tr_freq"] = _r(t.get("fb", 0), t.n_loc, 100)
+        r["tr_freq"] = _r(t.get("fb", 0), t.get("n_ord", 0), 100)
         r["sdist"] = _r(t.get("dist", 0), t.n_loc)
         r["uast"] = _r(t.get("uast_m", 0), t.pbp_poss)
         r["three_ast"] = _r(t.get("ast3", 0), t.get("fg3m_pbp", 0), 100)
@@ -218,7 +226,10 @@ def player_table(league, lbl, gt=True, df=None, shots=None, by=("eid",)):
         c[k] = df[k].values
     t = c.groupby(list(by)).sum(numeric_only=True)
     if shots is not None and by == ("eid",):
-        sc = pd.DataFrame.from_dict(shot_counts(shots, lbl), orient="index")
+        # shots of the games his other rates come from: not one the box has no minutes for, nor one it does not have him in
+        his = set(zip(df["eid"], df["gid"], df["min"].notna()))
+        shots = [s for s in shots if (s.get("eid"), s.get("gid"), True) in his]
+        sc = pd.DataFrame.from_dict(shot_counts(shots, lbl, gt), orient="index")
         t = t.join(sc, how="left").fillna({k: 0 for k in sc.columns})
     r = rates(t)
     return t, r

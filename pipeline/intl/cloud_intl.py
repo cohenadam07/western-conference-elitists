@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
 from intl import config as C  # noqa: E402
+from intl import identity as ID  # noqa: E402
 from intl import leagues as L  # noqa: E402
 from intl import net  # noqa: E402
 from intl import season as SZ  # noqa: E402
@@ -123,6 +124,10 @@ def refresh(site):
     for lg, lbl in pairs:
         args += [lg, lbl]
     run(*args)
+    twins = ID.same_man_public(os.path.join(site, "public", "intl"))
+    if twins:
+        raise SystemExit(f"::error::one name and one birthdate under two ids: {twins}. Nothing is published until each "
+                         "pair is ruled on in pipeline/intl/manual/same_player.csv (same or apart)")
     done, _ = finals()
     idx = json.load(__import__("gzip").open(os.path.join(site, "public", "intl", "index.json.gz")))
     b = {"last_ok": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "games": sorted(g for g in done if g not in failed),   # a pending game is tried again next run
