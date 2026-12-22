@@ -1,31 +1,31 @@
-21 seasons, 321,327 second-half stints, garbage time 4.3% of possessions
+21 seasons, 319,748 second-half stints, garbage time 4.2% of possessions
 
-season RAPM, scored on raw: chosen 0.0776
-   league rates  0.0728   chosen better by +0.0049 (se 0.0008), in 20 of 21 seasons
-   unadjusted    0.0780   chosen better by -0.0004 (se 0.0008), in 9 of 21 seasons
-   no garbage    0.0765   chosen better by +0.0012 (se 0.0004), in 17 of 21 seasons
+season RAPM, scored on raw: chosen 0.0791
+   league rates  0.0741   chosen better by +0.0050 (se 0.0008), in 20 of 21 seasons
+   unadjusted    0.0796   chosen better by -0.0005 (se 0.0008), in 9 of 21 seasons
+   no garbage    0.0778   chosen better by +0.0013 (se 0.0004), in 18 of 21 seasons
 
-season RAPM, scored on adj: chosen 0.0840
-   league rates  0.0801   chosen better by +0.0039 (se 0.0006), in 20 of 21 seasons
-   unadjusted    0.0833   chosen better by +0.0007 (se 0.0008), in 12 of 21 seasons
-   no garbage    0.0824   chosen better by +0.0016 (se 0.0004), in 16 of 21 seasons
+season RAPM, scored on adj: chosen 0.0866
+   league rates  0.0826   chosen better by +0.0040 (se 0.0006), in 20 of 21 seasons
+   unadjusted    0.0859   chosen better by +0.0007 (se 0.0008), in 12 of 21 seasons
+   no garbage    0.0849   chosen better by +0.0017 (se 0.0004), in 17 of 21 seasons
 
-season RAPM, scored on raw_nogarb: chosen 0.0807
-   league rates  0.0756   chosen better by +0.0052 (se 0.0008), in 20 of 21 seasons
-   unadjusted    0.0815   chosen better by -0.0008 (se 0.0008), in 9 of 21 seasons
-   no garbage    0.0806   chosen better by +0.0001 (se 0.0004), in 10 of 21 seasons
+season RAPM, scored on raw_nogarb: chosen 0.0822
+   league rates  0.0769   chosen better by +0.0053 (se 0.0008), in 20 of 21 seasons
+   unadjusted    0.0831   chosen better by -0.0009 (se 0.0008), in 9 of 21 seasons
+   no garbage    0.0819   chosen better by +0.0002 (se 0.0004), in 11 of 21 seasons
 
-3-year RAPM, scored on raw: chosen 0.0897
-   league rates  0.0860   chosen better by +0.0037 (se 0.0007), in 20 of 21 seasons
-   unadjusted    0.0887   chosen better by +0.0010 (se 0.0005), in 14 of 21 seasons
-   no garbage    0.0884   chosen better by +0.0013 (se 0.0003), in 18 of 21 seasons
+3-year RAPM, scored on raw: chosen 0.0913
+   league rates  0.0875   chosen better by +0.0038 (se 0.0007), in 20 of 21 seasons
+   unadjusted    0.0904   chosen better by +0.0009 (se 0.0006), in 12 of 21 seasons
+   no garbage    0.0900   chosen better by +0.0013 (se 0.0003), in 19 of 21 seasons
 
-3-year RAPM, scored on adj: chosen 0.0972
-   league rates  0.0946   chosen better by +0.0026 (se 0.0006), in 19 of 21 seasons
-   unadjusted    0.0952   chosen better by +0.0019 (se 0.0007), in 14 of 21 seasons
-   no garbage    0.0955   chosen better by +0.0017 (se 0.0004), in 16 of 21 seasons
+3-year RAPM, scored on adj: chosen 0.1001
+   league rates  0.0975   chosen better by +0.0026 (se 0.0006), in 19 of 21 seasons
+   unadjusted    0.0982   chosen better by +0.0019 (se 0.0007), in 15 of 21 seasons
+   no garbage    0.0984   chosen better by +0.0017 (se 0.0004), in 16 of 21 seasons
 
-3-year RAPM, scored on raw_nogarb: chosen 0.0929
-   league rates  0.0890   chosen better by +0.0040 (se 0.0007), in 20 of 21 seasons
-   unadjusted    0.0921   chosen better by +0.0008 (se 0.0006), in 12 of 21 seasons
-   no garbage    0.0926   chosen better by +0.0003 (se 0.0004), in 11 of 21 seasons
+3-year RAPM, scored on raw_nogarb: chosen 0.0946
+   league rates  0.0905   chosen better by +0.0041 (se 0.0007), in 20 of 21 seasons
+   unadjusted    0.0939   chosen better by +0.0007 (se 0.0006), in 11 of 21 seasons
+   no garbage    0.0942   chosen better by +0.0004 (se 0.0003), in 12 of 21 seasons
