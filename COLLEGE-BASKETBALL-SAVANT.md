@@ -54,6 +54,11 @@ and `build.py` stopped at the index once finished seasons carried `final` (B59).
 **A man ESPN lists as not playing whose plays say he did gets his line from the plays** (B310): RJ Luis Jr. in LSU-ULM,
 Nov 18, 2026, 11 points. The sanity check still names any shots by a man with no line and stops at four.
 
+**A man listed in both teams' boxes is read once, for his own team** (B420): 15 games since 2009-10, six of them with both
+teams whole in both boxes. His team is the one whose season roster has him, else the one he shoots for in the plays.
+**A line ESPN writes twice, under two men, is read once** (B421): 18 team-games. The copy goes only where the plays never
+have him and the box then equals the final score and a full game's minutes. Both are in `normalize.py`, tests in `test_b420.py`.
+
 **Known gaps:** six of LIU's 2018-19 games stay under ESPN's second id for it, so LIU is short of them that season. ESPN has
 no LIU box for them, and with them counted 97.91% of the season's games have a box that adds up; the site needs 98%.
 
