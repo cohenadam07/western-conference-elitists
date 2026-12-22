@@ -106,7 +106,7 @@ def main():
 # One row too many: Wesley Matthews spent 2009-10 with Utah and joined Portland in July 2010; ESPN has a second 2003-04 figure for
 # Ron Artest in Indiana, and the other one ($5,473,684) is his next season's ($6,157,895) less its 12.5% raise.
 NOT_HIS = {('matthwe02', '2009-10', 'POR', 457_588), ('artesro01', '2003-04', 'IND', 2_676_000),
-           ('jetereu01', '2010-11', 'DET', 473_604)}           # Pooh Jeter's one season was Sacramento's
+           ('jetereu01', '2010-11', 'DET', 473_604), ('name:eugene jeter', '2010-11', 'DET', 473_604)}           # Pooh Jeter's one season was Sacramento's
 
 # Told by hand, where the season totals cannot (paid without playing, or a nickname): his seasons before and after carry on the pay.
 HAND = {('name:ron artest', None): 'artesro01', ('name:pooh jeter', None): 'jetereu01', ('name:predrag danilovic', None): 'danilsa01', ('name:aleksandar pavlovic', None): 'pavloal01',
