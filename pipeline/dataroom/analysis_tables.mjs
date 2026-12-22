@@ -76,6 +76,9 @@ function readGames(season) {
 }
 
 // ---- nba.player_game_onoff ---------------------------------------------------------------------
+// B409: a man the coaching build has no NBA id for is "e<ESPN id>" in the stints. That is not a number, and as NaN it
+// was stored as one; his row keeps an empty player_id.
+export const nbaId = (p) => { const n = Number(p); return Number.isInteger(n) ? n : null }
 const ids = (v) => (Array.isArray(v) ? v : typeof v === 'string' ? JSON.parse(v) : [])
 
 function readOnOff(season) {
@@ -119,7 +122,7 @@ function readOnOff(season) {
     if (G.date && (!through || G.date > through)) through = G.date
     for (const P of G.players.values()) {
       const mine = P.side === 'h' ? G.h : G.a, theirs = P.side === 'h' ? G.a : G.h
-      rows.push([gameId, G.gid, G.nba, G.date, type, Number(P.id), P.side === 'h' ? G.home : G.away, P.side === 'h' ? G.away : G.home, P.side === 'h',
+      rows.push([gameId, G.gid, G.nba, G.date, type, nbaId(P.id), P.side === 'h' ? G.home : G.away, P.side === 'h' ? G.away : G.home, P.side === 'h',
         P.n, Math.round(P.sec * 10) / 10, P.po, P.pd, P.pf, P.pa, P.pf - P.pa, Math.round(G.sec * 10) / 10, mine[0], theirs[0], mine[1], theirs[1],
         okOf.get(`${k}|${P.side === 'h' ? G.home : G.away}`) ?? null])
     }
