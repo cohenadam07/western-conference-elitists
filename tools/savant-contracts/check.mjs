@@ -289,3 +289,15 @@ test('Gary Trent Jr.: one season under contract, three on the cap as dead money'
   assert.equal(d.free_agency.team_rights, null)
   assert.ok(d.apron.some((a) => /can't be traded/.test(a.text)) && !d.apron.some((a) => /take back|combined/.test(a.text)))
 })
+
+test('nba.salaries says what its rows are: a traded player mostly has one, so teams are added up from team_payroll (B353)', () => {
+  const src = readFileSync(new URL('../../pipeline/basketball/contracts/build_tab.py', import.meta.url), 'utf8')
+  const row = src.match(/'salaries': \{'row': "([^"]+)"/)[1]
+  assert.doesNotMatch(row, /traded players have a row per team/)
+  assert.match(row, /one row for most players, traded ones included/)
+  assert.match(row, /use team_payroll/)
+  // the case it was found on: Monta Ellis, traded to Milwaukee in March 2012, has one row, on Golden State
+  const d = JSON.parse(readFileSync(new URL('../../public/contracts/data/salaries/2011-12.json', import.meta.url), 'utf8'))
+  const at = (k) => d.columns.indexOf(k)
+  assert.deepEqual(d.rows.filter((r) => r[at('player')] === 'Monta Ellis').map((r) => r[at('team')]), ['GSW'])
+})

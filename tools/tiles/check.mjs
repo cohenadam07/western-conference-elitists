@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
-import { gather } from '../../scripts/lib/tile-data.mjs'
+import { gather, ufc } from '../../scripts/lib/tile-data.mjs'
 import { buildSavantApi } from '../../scripts/lib/savant-api.mjs'
 import { readAllSavantSlots, readValueModel } from '../../scripts/lib/savant-value.mjs'
 
@@ -94,6 +94,18 @@ test('the homepage draws a fact on each of those tiles, sorted under six headers
   const heads = [...jsx.matchAll(/<h2 className="gh g-[a-z]+"><span>([^<]+)<\/span>/g)].map((m) => m[1])
   assert.deepEqual(heads, ['NBA', 'NFL', 'College', 'UFC', 'Games', 'Read'])
   assert.equal(jsx.split('<a className="card ').length - 1, 18, 'a tile went missing') // 18 with International Savant (Dec 2, 2026)
+})
+
+test('UFC: a card already fought is never the next card (B353)', () => {
+  const cards = json('ufc-savant-data.json').upcoming.cards
+  const at = (iso) => ufc(ROOT, new Date(iso))
+  const first = cards[0].date
+  assert.equal(at(`${first}T17:00:00Z`).date, first, 'on the day, it is still next')
+  const night = new Date(Date.parse(`${first}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)
+  assert.equal(at(`${night}T03:00:00Z`).date, first, 'and that night, 3am UTC')
+  const next = cards.find((c) => c.date > first)
+  assert.equal(at(`${night}T17:00:00Z`)?.date, next?.date, 'the day after, it is the one after it')
+  assert.equal(at('2099-01-01T12:00:00Z'), null, 'none left: no fact, never an old one')
 })
 
 test('International Savant: the first registry league\'s top teams, as its front file and team table state them', () => {
