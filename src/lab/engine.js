@@ -36,7 +36,27 @@ export function loadJson(url) {
 
 export const loadIndex = () => loadJson('/lab-data/index.json')
 export const loadMeta = (sport) => loadJson(`/lab-data/${sport}/meta.json`)
-export const loadSeason = (sport, entity, season) => loadJson(`/lab-data/${sport}/${entity}/${season}.json.gz`)
+const wholeSeason = new Map()
+// `more`: also the stats an entity keeps in a second file (E.more: NBA's per-$1M stats), fetched only when one is in use
+export function loadSeason(sport, entity, season, more) {
+  const at = `/lab-data/${sport}/${entity}/${season}`, base = loadJson(at + '.json.gz')
+  if (!more || !more.seasons.includes(season)) return base
+  const key = at + more.name
+  if (!wholeSeason.has(key)) {
+    const p = Promise.all([base, loadJson(`${at}.${more.name}.json.gz`)]).then(([d, x]) => withMore(d, x))
+    p.catch(() => wholeSeason.delete(key))
+    wholeSeason.set(key, p)
+  }
+  return wholeSeason.get(key)
+}
+export const withMore = (d, x) => ({ ...d, more: true, v: { ...d.v, ...x.v }, lo: { ...d.lo, ...x.lo }, ord: { ...d.ord, ...x.ord } })
+// Which second file a view needs, if any: a stat in it shown, charted or inside one of the reader's own stats.
+export function moreFor(E, keys, customs = []) {
+  const m = E.more
+  if (!m) return null
+  const mine = customs.filter((c) => keys.includes(c.key)).flatMap((c) => (c.kind === 'formula' ? String(c.expr || '').toLowerCase().match(/[a-z_][a-z0-9_]*/g) || [] : (c.parts || []).map((p) => p.key)))
+  return [...keys, ...mine].some((k) => String(k).startsWith(m.prefix)) ? m : null
+}
 
 // ---- numbers ------------------------------------------------------------------------------
 
@@ -83,6 +103,13 @@ function signed(v, dp, plus, strip) {
   return (v < 0 ? '\u2212' : plus ? '+' : '') + body
 }
 
+// A number on a chart's axis: as the stat prints it, except round dollars, which drop the decimal ($20M, $0).
+export function axis(stat, v) {
+  if (stat.unit !== 'usd' && stat.unit !== 'usds') return stat.fmt(v)
+  const a = Math.abs(v)
+  return a < 500 ? '$0' : a >= 1e6 && a % 1e6 < 1 ? (v < 0 ? '\u2212' : '') + '$' + Math.round(a / 1e6) + 'M' : fmt('usd', v)
+}
+
 // The pages' fmt(): how each unit prints.
 export function fmt(unit, v, pct) {
   if (miss(v)) return '—'
@@ -123,6 +150,12 @@ export function fmt(unit, v, pct) {
     case 'gsgn': return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)).toLocaleString('en-US')
     case 'x100': return (v * 100).toFixed(1)
     case 'gnum': return Math.round(v).toLocaleString('en-US')
+    // NBA salaries and worth, as NBA Savant's leaderboard prints them, and what each $1M bought (savant-paid-tab.js amount())
+    case 'usd': case 'usds': {
+      const a = Math.abs(v), t = '$' + (a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : Math.round(a / 1e3) + 'K')
+      return (unit === 'usds' ? (v >= 0 ? '+' : '\u2212') : v < 0 ? '\u2212' : '') + t
+    }
+    case 'per1m': { const a = Math.abs(v); return (v < 0 && a >= 0.005 ? '\u2212' : '') + (a >= 100 ? Math.round(a).toLocaleString('en-US') : a >= 1 ? a.toFixed(1) : a >= 0.005 ? a.toFixed(2) : '0') }
     case 'money': return '$' + (v / 1e6).toFixed(1) + 'M'
     case 'custom': return Math.abs(v) >= 100 ? (+v).toFixed(0) : Math.abs(v) >= 10 ? (+v).toFixed(1) : (+v).toFixed(2)
   }
@@ -254,10 +287,20 @@ export function makeRanker(d, stats, opts) {
   const settledOn = (key) => settled && d.in_progress && d.est && d.est[key] && window === 'season'
   function lowerOf(key) { const c = customDefs.get(key); if (c) return false; const s = byKey.get(key); return !!(s && s.lower) }
 
+  // ord: where a row sorts and ranks when that is not its value (a loss per $1M ranks by the size of the loss)
+  const ordCache = new Map()
+  function order(key) {
+    if (!ordCache.has(key)) {
+      const col = values(key), by = window === 'season' && !customDefs.has(key) && d.ord && d.ord[key]
+      ordCache.set(key, by && col ? col.map((x, i) => (miss(by[i]) ? x : by[i])) : col)
+    }
+    return ordCache.get(key)
+  }
+
   function sortedPool(key, pool, cohort) {
     const id = key + '|' + pool + (pool === 'cohort' ? '' : '')
     if (pool !== 'cohort' && poolCache.has(id)) return poolCache.get(id)
-    const col = values(key)
+    const col = order(key)
     const out = {}
     if (col) {
       if (pool === 'cohort') {
@@ -295,7 +338,7 @@ export function makeRanker(d, stats, opts) {
   }
 
   function pct(key, i, pool, cohort) {
-    const col = values(key)
+    const col = order(key)
     if (!col || miss(col[i]) || outOf(key).has(i)) return null
     // stored percentiles (International): used as published, raw values only
     if (pool !== 'cohort' && d.pc && d.pc[pool] && d.pc[pool][key] && !settledOn(key)) return d.pc[pool][key][i]
@@ -335,7 +378,7 @@ export function makeRanker(d, stats, opts) {
     return out
   }
 
-  return { values, pct, lowerOf, byKey }
+  return { values, order, pct, lowerOf, byKey }
 }
 
 // Filters: everything the reader narrowed to. Returns row indexes.

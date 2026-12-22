@@ -16,7 +16,7 @@ import '../lab/lab.css'
 import usePageMeta from '../lib/usePageMeta.js'
 import {
   MAX_CUSTOMS, SPORT_NAMES, SPORT_ORDER, bestThree, blendDefaults, blendable, colorAt, csvNumber, decodeState, earlierValue,
-  encodeState, faceOf, filterRows, fmt, loadIndex, loadMeta, loadSeason, lowSet, makeRanker, miss, norm, ordinal, parseFormula,
+  encodeState, faceOf, filterRows, fmt, loadIndex, loadMeta, loadSeason, lowSet, makeRanker, miss, moreFor, norm, ordinal, parseFormula,
   rowFinder, rowWith, saveCustom, seasonTag, spread, toCSV, trackedIn, withIds,
 } from '../lab/engine.js'
 import { Bars, Defs, Dumbbell, POS_COLORS, RollChart, Scatter, Spark, Swarm, Trend } from '../lab/charts.jsx'
@@ -382,14 +382,16 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     if (mode === 'chart' && ct === 'dumbbell') out.add(E.seasons.includes(st.s1) ? st.s1 : E.seasons[E.seasons.indexOf(season) + 1] || season)
     return [...out]
   }, [seasonsIn.join(), mode, ct, st.s1]) // eslint-disable-line react-hooks/exhaustive-deps
+  const second = moreFor(E, [rank, ...cols, ...(scatter ? [xk, yk] : [])], customs)
+  const has = (s) => files[s] && (!second || files[s].more || !second.seasons.includes(s))
   useEffect(() => {
     let live = true
-    need.filter((s) => !files[s]).forEach((s) => loadSeason(sport, entity, s)
+    need.filter((s) => !has(s)).forEach((s) => loadSeason(sport, entity, s, second)
       .then((d) => { if (live) setFiles((f) => ({ ...f, [s]: d })) })
       .catch((e) => { if (live) setLoadErr(e.message) }))
     return () => { live = false }
-  }, [need.join()]) // eslint-disable-line react-hooks/exhaustive-deps
-  const ready = need.every((s) => files[s])
+  }, [need.join(), second]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = need.every(has)
 
   const rankers = useMemo(() => {
     const out = {}
@@ -417,9 +419,10 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     for (const s of seasonsIn) {
       const col = rankers[s] && rankers[s].values(rank)
       if (!col) continue
-      for (const i of cohortBySeason[s]) if (!miss(col[i])) out.push({ s, i, v: col[i] })
+      const by = rankers[s].order(rank)
+      for (const i of cohortBySeason[s]) if (!miss(col[i])) out.push({ s, i, v: col[i], o: by[i] })
     }
-    out.sort((a, b) => (lower ? a.v - b.v : b.v - a.v))
+    out.sort((a, b) => (lower ? a.o - b.o : b.o - a.o))
     return out
   }, [ready, rankers, cohortBySeason, rank]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -826,14 +829,15 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
   useEffect(() => {
     if (custom || !prev.length) return
     let live = true
-    Promise.all(prev.map((s) => loadSeason(sport, entity, s).catch(() => null))).then((arr) => {
+    const more = moreFor(E, [rank])
+    Promise.all(prev.map((s) => loadSeason(sport, entity, s, more).catch(() => null))).then((arr) => {
       if (!live) return
       const out = {}
       arr.forEach((d, j) => { if (d) out[prev[j]] = { d, r: makeRanker(d, E.stats, {}) } })
       setHist(out)
     })
     return () => { live = false }
-  }, [prev.join(), sport, entity, custom]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [prev.join(), sport, entity, custom, moreFor(E, [rank])]) // eslint-disable-line react-hooks/exhaustive-deps
   const histIdx = useMemo(() => Object.fromEntries(Object.entries(hist).map(([s, h]) => [s, rowFinder(h.d)])), [hist])
   const spark = (id, pos) => {
     if (custom) return null
@@ -1024,7 +1028,7 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
   const stat = (k) => ({ ...byKey.get(k), fmt: fmtOf(k) })
   const [q, setQ] = useState('')
   const [boxRef, boxW] = useWidth()
-  const width = Math.max(320, Math.min(1180, boxW || 860))
+  const width = Math.max(280, Math.min(1180, boxW || 860))
   const narrow = width < 600
   if (shareChartRef) shareChartRef.current = null
 
@@ -1325,14 +1329,15 @@ function TrendView({ home, posOnly, E, st, set, sport, entity, rank, byKey, stat
   const [q, setQ] = useState('')
   useEffect(() => {
     let live = true
-    Promise.all(seasons.map((s) => loadSeason(sport, entity, s).then((d) => [s, d]).catch(() => [s, null]))).then((arr) => {
+    const more = moreFor(E, [rank])
+    Promise.all(seasons.map((s) => loadSeason(sport, entity, s, more).then((d) => [s, d]).catch(() => [s, null]))).then((arr) => {
       if (!live) return
       const o = {}
       for (const [s, d] of arr) if (d) o[s] = { d, r: makeRankerCache(d, E.stats) }
       setData(o)
     })
     return () => { live = false }
-  }, [seasons.join(), sport, entity]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [seasons.join(), sport, entity, moreFor(E, [rank])]) // eslint-disable-line react-hooks/exhaustive-deps
   const custom = byKey.get(rank).custom
   const names = {}
   const series = ids.map((id) => ({

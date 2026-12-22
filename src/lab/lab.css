@@ -189,7 +189,7 @@
 .lab-face.team > img { top: 8%; left: 8%; width: 84%; height: 84%; transform: none; object-fit: contain; }
 
 /* phone list */
-.lab-list { display: grid; }
+.lab-list { display: grid; grid-template-columns: minmax(0, 1fr); }
 .lab-lrow { border-bottom: 1px solid var(--line2); }
 .lab-lmain { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 14px; background: none; border: 0; text-align: left; cursor: pointer; color: var(--ink); }
 .lab-rkn { font: 500 12px var(--mono); color: var(--faint2); width: 18px; text-align: center; flex: none; }
