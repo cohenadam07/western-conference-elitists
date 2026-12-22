@@ -175,10 +175,9 @@ def running_score(plays, home, away):
     plays sit under the wrong period altogether ("Orlando full timeout", 291210026: 10:02 of the 1st at 75-69). Read as
     they came, the score jumped up and back and both jumps landed on whoever had the ball: possessions worth -71 to +70.
 
-    So the score is the points of the plays themselves plus what the stamps say beyond them, the gap. A gap that stays is
-    a basket ESPN left out of the plays (or one it took back); one that comes and goes is a stamp out of place. Which is
-    which: the path of gaps with the fewest stamps off it, a change of gap costing GAP_CHANGE stamps (gap_path). The last
-    play's score is always the stamp's own."""
+    So the score is the points of the plays themselves plus what the stamps say beyond them, the gap. A gap that opens and
+    stays is a basket ESPN left out of the plays; one that comes and goes is a stamp out of place (gap_path tells them
+    apart). The last play's score is always the stamp's own."""
     own, after, gaps = [0, 0], [], ([], [])
     for p in plays:
         stamped = p.get("score_home") is not None and p.get("score_away") is not None
@@ -196,24 +195,26 @@ def running_score(plays, home, away):
     return out, unlogged
 
 
-# Checked against the quarter scores ESPN prints for 227 games whose quarters depend on it (454 team lines): the stamps as
-# they came give 277 right, a change costing 8 stamps 369, 20 to 60 between 396 and 403.
-GAP_CHANGE = 30
+GAP_BACK = 60       # what it costs, in stamps left off the path, to take a gap back or to open one of more than a basket
+
+
+def gap_step(u, v):
+    """A gap grows by 1 to 3 points whenever ESPN leaves a basket out, and some games leave out ten, so that costs next to
+    nothing. It has no reason to shrink, or to grow by more at once, unless a stamp is out of place."""
+    return 0 if u == v else 1 if 0 < v - u <= 3 else GAP_BACK
 
 
 def gap_path(gaps):
-    """The gap that holds at each play: gaps[i] is the one its stamp shows (None: no stamp). It starts at 0 and ends on the
-    last stamp's; in between, the path that leaves the fewest stamps off it, a change counting as GAP_CHANGE of them."""
+    """The gap that holds at each play: gaps[i] is the one its stamp shows (None: no stamp). It starts from 0 and ends on
+    the last stamp's; in between, the path with the lowest sum of stamps off it and steps (gap_step)."""
     shown = [i for i, d in enumerate(gaps) if d is not None]
     values = sorted({0, *(gaps[i] for i in shown)})
     if len(values) == 1:
         return [0] * len(gaps)
-    cost, came_from = {v: GAP_CHANGE * (v != 0) for v in values}, []
+    cost, came_from = {v: GAP_BACK * 99 * (v != 0) for v in values}, []
     for i, d in enumerate(gaps):
-        best = min(values, key=lambda v: (cost[v], abs(v)))
-        step = {v: best if i and cost[best] + GAP_CHANGE < cost[v] else v for v in values}
-        cost = {v: min(cost[v], cost[best] + GAP_CHANGE if i else cost[v]) + (d is not None and d != v) * (len(gaps) * 99 if i == shown[-1] else 1)
-                for v in values}
+        step = {v: min(values, key=lambda u: (cost[u] + gap_step(u, v), u != v, abs(u))) for v in values}
+        cost = {v: cost[u] + gap_step(u, v) + (d is not None and d != v) * (len(gaps) * 99 if i == shown[-1] else 1) for v, u in step.items()}
         came_from.append(step)
     v, path = min(values, key=lambda v: (cost[v], abs(v))), []
     for step in reversed(came_from):

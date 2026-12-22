@@ -194,6 +194,13 @@ class B279RunningScore(unittest.TestCase):
         self.assertEqual(score, [(2, 0)] + [(2, 2)] * 44)
         self.assertEqual([i for i, x in enumerate(unlogged) if any(x)], [1])
 
+    def test_baskets_left_out_one_after_another_each_count_where_they_are_missing(self):
+        P = self.play       # made up: ESPN leaves out two baskets, ten plays apart, and nothing takes either back
+        plays = [P("H", 92, True, 2, 2, 0)] + [P("A", 155, False, 0, 2, 2)] * 10 + [P("A", 155, False, 0, 2, 4)] * 40
+        score, unlogged = GF.running_score(plays, "H", "A")
+        self.assertEqual(score, [(2, 0)] + [(2, 2)] * 10 + [(2, 4)] * 40)
+        self.assertEqual([(i, x) for i, x in enumerate(unlogged) if any(x)], [(1, (0, 2)), (11, (0, 2))])
+
     def test_the_quarters_are_the_ones_espn_prints(self):
         q = {k: t["q_pts"] for k, t in GF.game(espn("400828544"))["team"].items()}       # MIL at NOP, Jan 23 2016
         self.assertEqual(q, {"NOP": [22, 30, 32, 32], "MIL": [23, 28, 23, 25]})

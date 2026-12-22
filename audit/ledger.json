@@ -892,13 +892,13 @@
     },
     {
       "id": "nba.coaching_decisions points per possession; NBA Coaching Savant after-timeout, end-of-quarter, clutch, halftime and run numbers",
-      "definition": "The points of a possession are the points of the plays in it. The running score is those points plus what ESPN's stamped score holds beyond them, and such a gap counts only when it stays (a basket ESPN left out): the path of gaps that leaves the fewest stamps off it, a change of gap costing 30 stamps. 1 to 3 points like that go to the team with the ball; a correction, or a larger gap, moves the score and no possession. Until Dec 22 2026 the stamp was read as it came, and plays filed out of order made possessions worth -71 to +70.",
+      "definition": "The points of a possession are the points of the plays in it. The running score is those points plus what ESPN's stamped score holds beyond them, and such a gap counts when it opens and stays (a basket ESPN left out), not when it comes and goes: the path that leaves the fewest stamps off it, where opening a gap of 1 to 3 more points costs 1 stamp and any other change 60. 1 to 3 points like that go to the team with the ball; a correction, or a larger gap, moves the score and no possession. Until Dec 22 2026 the stamp was read as it came, and plays filed out of order made possessions worth -71 to +70.",
       "covers": "2002-03 on, games whose play-by-play covers them",
       "inputs": "ESPN play-by-play",
       "second_calc": "every possession compared before and after in 320 games of 10 seasons (every 40th): final scores and the list of possessions the same in all; points changed in 221 of 55,745 possessions; outside 0 to 4 went from 43 to 8, all 5 points (a missed and-one rebounded and scored on again)",
       "totals": "quarters add up to the final score",
       "cases": "pipeline/basketball/tests_b275.py B279RunningScore; ESPN 291210026 (UTA 120, ORL 111), 280118021 (PHX 115, MIN 95)",
-      "outside": "the quarter scores ESPN prints, in 227 games whose quarters depend on it (454 team lines): 403 the same, 277 with the stamps as they came",
+      "outside": "the quarter scores ESPN prints, in 679 games whose quarters depend on it (1,358 team lines): 1,236 the same, 829 with the stamps as they came, and 3 that were the same are not any more; on the 452 of those games the rule was not written from, 828 of 904, 552 before, 2 lost. Known limits: the ESPN cache does not keep the printed quarter scores, so no build checks against them; the 3 lost lines are NOP at TOR Nov 13 2015 (NOP, 1st and 2nd), PHX at HOU Nov 17 2007 (HOU, 1st and 2nd: the plays of the 1st add up to 30, ESPN prints 28) and BOS at ORL Nov 29 2015 (ORL, a basket placed just after half time instead of just before)",
       "gate": "refresh_live.points_check: a possession below 0 or above 8 points stops the publish, every season under --standing",
       "checks": [
         "pipeline/basketball/coaching/gamefile.py",
