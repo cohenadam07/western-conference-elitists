@@ -251,6 +251,21 @@ def build_style(year, g):
 
 STYLE_KEYS = ('pass_rate', 'early_pass', 'proe', 'shotgun', 'nohuddle', 'sec_play',
               'plays_g', 'off_epa', 'def_epa', 'st_epa', 'go_rate', 'go_oe', 'fourths', 'two_pt')
+# The first season the source recorded what a number is made of; before it the number is left
+# blank, never zero.
+#   sec_play  in 1999 one clock is repeated for a whole drive (84% of plays carry the clock of
+#             the play before) and in 2000 for 31 whole games; 2.2% in 2001. What is left of the
+#             gaps read 17.6 seconds for the league in 1999 and 27.4 to 29.5 in every season since,
+#             and made Norv Turner the fastest coach on the board (B325).
+#   nohuddle  no snap is marked in 2000 or 2001, one in 1999 and 23 in 2002, against over 300 in
+#             2003 (B326).
+TRACKED_FROM = {'sec_play': 2001, 'nohuddle': 2003}
+
+
+def tracked(key, year):
+    return year >= TRACKED_FROM.get(key, 0)
+
+
 D4_SUM = ('d4_n', 'd4_go', 'd4_dg', 'd4_dg_go', 'd4_pg', 'd4_pg_go', 'd4_pk', 'd4_pk_go',
           'd4_dk', 'd4_dk_go', 'd4_bad')
 D4_KEYS = D4_SUM + ('d4_lost', 'd4_grid', 'd4_worst')
@@ -414,7 +429,8 @@ def main():
             row['waa'] = rnd((e['w'] + 0.5 * e['t'] + e['pw']) - e['exp_w'], 2)
         for t in teams:
             for k, v in style.get((coach, yr, canon(t)), {}).items():     # rows are keyed by the play-by-play's code
-                row[k] = rnd(v, 3) if isinstance(v, float) else v
+                if tracked(k, yr):
+                    row[k] = rnd(v, 3) if isinstance(v, float) else v
             for k, v in dec.get((coach, yr, canon(t)), {}).items():
                 row[k] = v
         # the units his team fielded while he was the head coach, whoever called them

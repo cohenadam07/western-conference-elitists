@@ -159,6 +159,19 @@ class MovedClubs(unittest.TestCase):
             shutil.rmtree(d)
 
 
+class NotTracked(unittest.TestCase):
+    def test_tempo_starts_in_2001(self):
+        """B325"""
+        import coaches as C
+        self.assertEqual([C.tracked('sec_play', y) for y in (1999, 2000, 2001, 2025)], [False, False, True, True])
+
+    def test_no_huddle_starts_in_2003(self):
+        """B326"""
+        import coaches as C
+        self.assertEqual([C.tracked('nohuddle', y) for y in (1999, 2002, 2003, 2025)], [False, False, True, True])
+        self.assertTrue(C.tracked('shotgun', 1999))
+
+
 class DataRoom(unittest.TestCase):
     """The nfl tables: B265, B269, B271, B273."""
 
