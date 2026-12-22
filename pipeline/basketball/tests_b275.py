@@ -103,5 +103,12 @@ class B277SeasonInProgress(unittest.TestCase):
         self.assertEqual({r["opp_playoff"] for r in self.bos(66, field[:4])}, {None})      # half the field: not known yet
 
 
+class B287AfterTimeouts(unittest.TestCase):
+    def test_the_words_leave_out_what_the_number_leaves_out(self):
+        # cts.game_management puts the last two minutes under own_late and opp_late, which only Late-game ATO reads
+        for key in ("ato", "ato_vs", "ato_d"):
+            self.assertIn("outside the last two minutes of the fourth and overtime", CF.BY_KEY[key]["what"], key)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,7 @@ async function loadSeason(season){
   const rb = document.getElementById('rotbody'), pb = document.getElementById('pairbody'), qb = document.getElementById('quadbody'), mb = document.getElementById('mvibody');
   if (!rb) return;
   const srow = COACH.seasons.find(s => s.season === season && s.rotation);
-  const why = state.mode !== 'career' && !COACH.seasons.find(s => s.season === state.mode && s.rotation) ? `no play-by-play for ${state.mode} (the rotation data begins in 2002-03)${srow ? `; showing ${srow.season} instead` : ''}` : null;
+  const why = state.mode !== 'career' && !modeRow().rotation ? `no play-by-play for ${modeRow().season} (the rotation data begins in 2002-03)${srow ? `; showing ${srow.season} instead` : ''}` : null;
   if (!srow) { for (const el of [rb, pb, qb, mb]) el.innerHTML = `<div class="empty">${why || 'no play-by-play seasons for him (the rotation data begins in 2002-03)'}</div>`; return; }
   const key = `${srow.team}-${season}`;
   rb.innerHTML = '<div class="empty">loading the season…</div>';
