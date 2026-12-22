@@ -44,6 +44,12 @@ const reg = HAVE ? read('registry') : { stats: [], groups: [] }
 const byKey = Object.fromEntries(reg.stats.map((s) => [s.key, s]))
 const LS = []                                    // every published league-season: { L, s, doc }
 for (const L of idx.leagues) for (const s of L.seasons || []) if (existsSync(path.join(INTL, L.key, s.season, 'players.json.gz'))) LS.push({ L, s, doc: read(`${L.key}/${s.season}/players`) })
+// The attempts a shot zone needs (B305), written out again: python3 pipeline/intl/settle.py zones, Dec 22 2026.
+const ZONE_SETTLE = {
+  euroleague: { rim_fg: 56.2, smid_fg: 125.9, lmid_fg: 94.4, c3_fg: 56.2, ab3_fg: 266.1, rim_freq: 8.4, mid_freq: 15.8 },
+  eurocup: { rim_fg: 47.3, smid_fg: 141.3, lmid_fg: 33.5, c3_fg: 56.2, ab3_fg: 70.8, rim_freq: 8.9, mid_freq: 20.0 },
+  nextgen: { rim_fg: 59.6, smid_fg: 89.1, lmid_fg: 631.0, c3_fg: 18.8, ab3_fg: 316.2, rim_freq: 16.8, mid_freq: 15.0 },
+}
 const MIN_POOL = 20                              // spec §11 step 8: no pool under 20 (pipeline/intl/config.py MIN_POOL)
 
 // ---- the contract's arithmetic, written out again here ----------------------------------------
@@ -272,7 +278,7 @@ test('every profile value, percentile, pool and flag is the file\'s, or the cont
           if (want.pool_players != null) { assert.equal(r.pool_players, want.pool_players, `${tag}: pool size`); worked++ }
           // the settle point: low only below it, and the likely value scaled as the value is
           const i = doc.stats.indexOf(r.key)
-          const k = doc.settle ? (doc.settle[st.settle] ?? doc.settle[st.key] ?? null) : null
+          const k = doc.settle ? (doc.settle[st.settle] ?? doc.settle[st.key] ?? (ZONE_SETTLE[L.key] || {})[st.key] ?? null) : null
           assert.equal(r.settle_point, k, `${tag}: settle point`)
           assert.equal(r.low_sample, k != null && p.n[i] != null && p.n[i] < k, `${tag}: low sample`)
           if (r.low_sample && p.likely[i] != null) assert.equal(r.likely_to_settle_at, two(scale(st, p.likely[i], per, p.poss, p.min)), `${tag}: likely`)

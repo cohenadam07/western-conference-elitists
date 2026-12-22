@@ -31,6 +31,15 @@ const PAGE = `${SITE}/international-savant`
 const SOURCE = 'International Savant, Western Conference Elitists (wcehoops.com)'
 const SEASON_RE = /^\d{4}-\d{2}$/
 const SHARDS_DEFAULT = 64
+// Attempts a shot-zone stat needs before it stops reading as a small sample (B305). Measured, not chosen: the files'
+// other settle points come from pipeline/intl/settle.py, and this is the same method on the zones
+// (python3 pipeline/intl/settle.py zones, seasons through 2025-26). Used only where the file has no settle point.
+// EuroCup corner threes never settle on their own 656 pairs, so that one is the EuroLeague's.
+const ZONE_SETTLE = {
+  euroleague: { rim_fg: 56.2, smid_fg: 125.9, lmid_fg: 94.4, c3_fg: 56.2, ab3_fg: 266.1, rim_freq: 8.4, mid_freq: 15.8 },
+  eurocup: { rim_fg: 47.3, smid_fg: 141.3, lmid_fg: 33.5, c3_fg: 56.2, ab3_fg: 70.8, rim_freq: 8.9, mid_freq: 20.0 },
+  nextgen: { rim_fg: 59.6, smid_fg: 89.1, lmid_fg: 631.0, c3_fg: 18.8, ab3_fg: 316.2, rim_freq: 16.8, mid_freq: 15.0 },
+}
 const MODES = ['adjusted', 'raw', 'with_garbage_time']
 const PERS = [75, 100, 40]
 const ZONE_STAT = (z) => `${z}_fg`          // the registry's zone stats are <zone>_fg: their labels name the zones
@@ -238,7 +247,7 @@ export function statRow(ctx, st) {
   }
   const v = valueOf(P, i, mode)
   const n = num(P.n[i])
-  const kSettle = doc.settle ? (doc.settle[st.settle] ?? doc.settle[st.key] ?? null) : null
+  const kSettle = doc.settle ? (doc.settle[st.settle] ?? doc.settle[st.key] ?? (ZONE_SETTLE[L.key] || {})[st.key] ?? null) : null
   const low = kSettle != null && n != null && n < kSettle
   // On/off's settle point is beyond the measuring grid and beyond any season: said as "beyond", not "at".
   const beyond = kSettle != null && (doc.settle_beyond || []).includes(st.settle ?? st.key)

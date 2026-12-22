@@ -57,6 +57,16 @@ STATS = {
 }
 
 
+# Shot zones (B305): made ÷ taken in the zone, and the two shares of located shots. fit_zones() measures them the
+# same way; api/_intl.js ZONE_SETTLE holds the answer.
+ZONES = {
+    "rim_fg": (("rim_m",), ("rim_a",), "FGA there"), "smid_fg": (("smid_m",), ("smid_a",), "FGA there"),
+    "lmid_fg": (("lmid_m",), ("lmid_a",), "FGA there"), "c3_fg": (("c3_m",), ("c3_a",), "FGA there"),
+    "ab3_fg": (("ab3_m",), ("ab3_a",), "FGA there"),
+    "rim_freq": (("rim_a",), ("n_loc",), "located shots"), "mid_freq": (("smid_a", "lmid_a"), ("n_loc",), "located shots"),
+}
+
+
 ONOFF = {"onoff": "on-court possessions", "onoff_luck": "on-court possessions"}
 
 
@@ -174,6 +184,50 @@ def fit(league, seasons, log=print):
     return out
 
 
+def fit_zones(league, seasons, log=print):
+    """k for the shot-zone stats: fit()'s split (last WINDOW games against the games before), its sample rules, its
+    prior (the position mean) and its out-of-sample choice, over the located shots. The larger record must be at
+    least half his shots there, as in fit(); under 200 pairs there is no k of its own (build() borrows)."""
+    pairs = {k: ([], [], [], []) for k in ZONES}
+    for lbl in seasons:
+        df, shots = A.frame(league, lbl), A.load(league, lbl, "shots")
+        if df is None or df.empty or not shots:
+            continue
+        df = df.sort_values(["eid", "date", "gid"]).reset_index(drop=True)
+        rank = df.groupby("eid").cumcount(ascending=False)
+        late = set(zip(df.eid[rank < window(league)], df.gid[rank < window(league)]))
+        poss = df.groupby("eid").poss.sum()
+        part = [pd.DataFrame.from_dict(A.shot_counts([s for s in shots if ((s.get("eid"), s.get("gid")) in late) == last], lbl),
+                                       orient="index") for last in (True, False)]
+        cols = sorted({c for _, (n, d, _) in ZONES.items() for c in n + d})
+        ids = part[0].index.intersection(part[1].index)
+        Lw, F = (t.reindex(index=ids, columns=cols).fillna(0.0) for t in part)
+        pos = {e: v[1] for e, v in P.load(league, lbl).items()}
+        enough = poss.reindex(ids) >= (QUAL if window(league) > 2 else 60)
+        for key, (n, d, _) in ZONES.items():
+            n1, n2, d1, d2 = Lw[list(n)].sum(axis=1), F[list(n)].sum(axis=1), Lw[list(d)].sum(axis=1), F[list(d)].sum(axis=1)
+            ok = (d1 > 0) & (d2 >= MIN_FIRST * (d1 + d2)) & enough
+            if not ok.any():
+                continue
+            ps = pd.Series([pos.get(e, "Wing") for e in ids[ok]], index=ids[ok])
+            prior = ps.map(((n1 + n2) / (d1 + d2))[ok].groupby(ps).mean())
+            for box, v in zip(pairs[key], (d1[ok], (n1 / d1)[ok], (n2 / d2)[ok], prior)):
+                box += list(v)
+    out = {}
+    for key, cols in pairs.items():
+        nw, vw, vf, pri = (np.array(c, float) for c in cols)
+        if len(nw) < 200:
+            out[key] = {"k": None, "pairs": int(len(nw)), "unit": ZONES[key][2]}
+            continue
+        k, e = best_k(nw, vw, vf, pri)
+        out[key] = {"k": k, "pairs": int(len(nw)), "rmse_raw": round(100 * rmse(vw, vf), 2), "rmse_k": round(100 * e, 2),
+                    "rmse_prior_only": round(100 * rmse(pri, vf), 2), "unit": ZONES[key][2]}
+        if k >= K_GRID[-1]:
+            out[key]["beyond"] = True
+        log(f"{league:10} {key:8} {json.dumps(out[key])}")
+    return out
+
+
 def fit_onoff(league, seasons, cache, log=print):
     """k for on/off over on-court possessions; same split, same out-of-sample choice, prior = position mean."""
     halves = {s: onoff_rows(league, s) for s in seasons}
@@ -244,4 +298,8 @@ def likely(x, n, k, prior):
 
 
 if __name__ == "__main__":
-    build()
+    if sys.argv[1:] == ["zones"]:            # prints, writes nothing
+        for l in L.published():
+            fit_zones(l["key"], [s for s in L.season_labels(l["key"]) if A.load(l["key"], s, "shots")])
+    else:
+        build()
