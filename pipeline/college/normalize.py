@@ -88,6 +88,60 @@ def roster_ids(season):
     return _ROST[season]
 
 
+_SIDE = {}
+
+
+def roster_side(season):
+    """{ESPN player id: the team ids whose CBBD roster has him}."""
+    if season not in _SIDE:
+        m = {}
+        for (t, _n), i in roster_ids(season).items():
+            m.setdefault(i, set()).add(t)
+        _SIDE[season] = m
+    return _SIDE[season]
+
+
+def one_side(players, plays, season, teams):
+    """Take a man listed in both teams' boxes out of the box he does not belong to. -> rows taken out.
+
+    B420 (Dec 22 2026): in some games ESPN's box lists the other team's men under a team as well, line for line. Both
+    boxes held both teams in five games of 2016-17 and one of 2019-20 (Coastal Carolina v Southern Utah, 400915928: 151 points
+    and 400 minutes a side, final 83-68), and one box did in Kennesaw State's 401719238 (136 points for 72). Those
+    boxes read as eight overtimes, twice the shots, and one team's men on the other's page. His team is the one whose
+    season roster has him, else the one he shoots for in this game's play-by-play, else, for one man left over, the
+    one with which both boxes add up to the final score (J-Mychal Reese, Texas A&M v Houston, 400496893).
+    Nothing says, or it says both: both rows stay, and the game's box fails its gate, as before."""
+    sides = {}
+    for p in players:
+        sides.setdefault(p["eid"], set()).add(p["team"])
+    twice = {i for i, t in sides.items() if len(t) > 1}
+    if not twice:
+        return 0
+    rost = roster_side(season)
+    shoots = {}
+    for p in plays:
+        if p["shooting"] and p["ath"] and p["team"]:
+            shoots.setdefault(p["ath"][0], set()).add(p["team"])
+    n = len(players)
+    for i in twice:
+        for said in (rost.get(i, set()), shoots.get(i, set())):
+            mine = sides[i] & said
+            if len(mine) == 1:
+                players[:] = [p for p in players if p["eid"] != i or p["team"] in mine]
+                twice = twice - {i}
+                break
+    if len(twice) == 1:
+        i = next(iter(twice))
+        fits = []
+        for t in sides[i]:
+            rows = [p for p in players if p["eid"] != i or p["team"] == t]
+            if all(sum(p["pts"] for p in rows if p["team"] == k and not p["dnp"]) == v["score"] for k, v in teams.items()):
+                fits.append(rows)
+        if len(fits) == 1:
+            players[:] = fits[0]
+    return n - len(players)
+
+
 def fill_missing(summary, players, plays, teams, season):
     """ESPN has deleted some athlete records: the box row is blank, no id, name or stats, yet the
     team totals still count him and the play-by-play text still names him. In 2021-22 that touched
@@ -251,6 +305,7 @@ def normalize(summary, gid, ev, season):
                       "scoring": bool(p.get("scoringPlay")), "shooting": bool(p.get("shootingPlay")), "value": p.get("scoreValue") or 0,
                       "pts_att": p.get("pointsAttempted") or 0, "x": x, "y": y,
                       "ath": [pp["athlete"]["id"] for pp in p.get("participants") or [] if pp.get("athlete")]})
+    one_side(players, plays, season, teams)     # the other team's men listed in a team's box too (B420)
     filled = fill_missing(summary, players, plays, teams, season)
     SP.apply(players, plays)   # one man under two ESPN ids is read as one (same_player.json, B60)
     gi = summary.get("gameInfo") or {}
