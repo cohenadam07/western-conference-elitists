@@ -26,7 +26,7 @@ import build  # noqa: E402
 
 
 GATES = 5                # the tests named "gate:" in check.mjs; one missing is a failure
-DEAL_GATES = 2           # and the ones named "new deal gate:"
+DEAL_GATES = 3           # and the ones named "new deal gate:"
 ALARM = "NBA Savant Value tab held back: "
 DEAL_ALARM = "NBA Savant new-deal forecast held back: "
 

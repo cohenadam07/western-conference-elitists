@@ -1,5 +1,5 @@
-// api/_value.js: what an NBA player is paid, what his play is worth, what a new deal would be worth, and any stat per $1M
-// of pay: NBA Savant's Value tab, for the AI connector (nba_contract_value).
+// api/_value.js: what an NBA player is paid, what his play is worth, what the whole contract and a new deal are worth, and any
+// stat per $1M of pay: NBA Savant's Value tab, for the AI connector (nba_contract_value).
 //
 // WHAT IT READS: savant-api/contract/v1 (scripts/lib/savant-api-contract.mjs), written at build time by the page's own
 // public/savant-paid.js. Nothing is priced here.
@@ -38,18 +38,19 @@ export function dollars(v) {
 const plus = (v) => (v > 0 ? '+' : '') + dollars(v)
 const amount = (v) => { const a = Math.abs(v); return neg(v, a >= 100 ? thousands(Math.round(a)) : a >= 1 ? a.toFixed(1) : a === 0 ? '0' : a >= 0.005 ? a.toFixed(2) : a.toPrecision(1)) }
 const SHOW = {
-  salary: dollars, worth: dollars, worthvorp: dollars, worthnow: dollars, surplus: plus, moneyleft: dollars, capshare: (v) => `${v.toFixed(1)}%`, surplusrank: (v) => ordinal(v), yrsleft: String,
+  salary: dollars, worth: dollars, worthvorp: dollars, worthnow: dollars, surplus: plus, moneyleft: dollars, moneysure: dollars, dealnet: plus, dealworth: dollars, extnet: plus, capshare: (v) => `${v.toFixed(1)}%`, surplusrank: (v) => ordinal(v), yrsleft: String,
   deal1: dollars, deal2: dollars, deal3: dollars, deal4: dollars, deal5: dollars, nextmin: (v) => v.toFixed(1), nextlvl: (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1), reading: String,
 }
 const cut = (t) => t.replace(/\s+The model’s view, not a verdict\.$/, '')
 const DEALS = ['deal1', 'deal2', 'deal3', 'deal4', 'deal5']
+const WHOLE = ['dealnet', 'dealworth', 'extnet', 'moneysure']
 const READ = { gap: 'a real gap', even: 'too close to call', apart: 'the two methods disagree' }
 const POS = { guard: 'Guard', g: 'Guard', wing: 'Wing', w: 'Wing', forward: 'Forward', f: 'Forward', center: 'Center', c: 'Center', big: 'Center', b: 'Center' }
 
 // ---- the stat asked for -----------------------------------------------------------------------
 const SAID = {
-  value: 'worth', 'contract value': 'worth', 'market value': 'worth', 'fair salary': 'worth', surplus: 'surplus', 'surplus value': 'surplus', 'worth pay': 'surplus', 'best contract': 'surplus', 'best contracts': 'surplus', 'best value': 'surplus', 'worst contracts': 'surplus', 'worst contract': 'surplus', 'worst value': 'surplus', bargain: 'surplus', bargains: 'surplus',
-  reading: 'surplus', surplusrank: 'surplus', 'cap share': 'capshare', cap_share: 'capshare', 'new deal': 'deal3', 'new contract': 'deal3', 'next contract': 'deal3', 'next deal': 'deal3', extension: 'deal3', 'years left': 'yrsleft', 'money left': 'moneyleft',
+  value: 'worth', 'contract value': 'worth', 'market value': 'worth', 'fair salary': 'worth', surplus: 'surplus', 'surplus value': 'surplus', 'worth pay': 'surplus', 'best value': 'surplus', 'worst value': 'surplus', bargain: 'surplus', bargains: 'surplus',
+  reading: 'surplus', surplusrank: 'surplus', 'cap share': 'capshare', cap_share: 'capshare', 'new deal': 'deal3', 'new contract': 'deal3', 'next contract': 'deal3', 'next deal': 'deal3', 'new extension': 'deal3', 'next extension': 'deal3', extension: 'extnet', extensions: 'extnet', 'signed extension': 'extnet', 'best contract': 'dealnet', 'best contracts': 'dealnet', 'worst contract': 'dealnet', 'worst contracts': 'dealnet', 'whole contract': 'dealnet', 'full contract': 'dealnet', 'entire contract': 'dealnet', 'contract surplus': 'dealnet', 'rest of contract': 'dealnet', 'guaranteed money': 'moneysure', guaranteed: 'moneysure', 'years left': 'yrsleft', 'money left': 'moneyleft',
 }
 const PER_SAID = { threes: 'tp3', 'three pointers': 'tp3', '3 pointers': 'tp3', '3pm': 'tp3', '3s': 'tp3', twos: 'tp2', 'free throws': 'ft', ftm: 'ft', 'free throw attempts': 'fta', points: 'pts', rebounds: 'reb75', assists: 'ast75', steals: 'stl', blocks: 'blk', stocks: 'stk75', turnovers: 'tov75', minutes: 'mpg', games: 'avail', dunks: 'dunk75', drives: 'drv' }
 const bare = (t) => norm(t).replace(/^pm /, '').replace(/\b(per|for each|for every|a) (1 ?m(illion|il)?|million|mil|dollars?)( dollars)?( (of|in) (pay|salary))?\b/g, '').replace(/\s+/g, ' ').trim()
@@ -101,7 +102,8 @@ const poolsOf = (meta, file) => ({ similar_pay: `the ${meta.peers} players paid 
 async function player(args, meta, season) {
   const row = await resolvePlayer(args.player, season), id = String(row.id), file = await files.load(`seasons/${season}.json`)
   const i = file.players.findIndex((p) => p.id === id), q = file.players[i], live = season === meta.current
-  const D = live ? await files.load('deals.json').catch((e) => { if (e.missing) return null; throw e }) : null, deal = D && D.players[id]
+  const ahead = (name) => (live ? files.load(name).catch((e) => { if (e.missing) return null; throw e }) : null)
+  const [D, W] = await Promise.all([ahead('deals.json'), ahead('whole.json')]), deal = D && D.players[id], whole = W && W.players[id]
   if (!q && !deal) throw new SavantError(`${row.name} has no salary on file for ${season}, so there is nothing to price. That does not mean he was unpaid: two-way contracts do not count on the cap, and early seasons have gaps. Try another season, or nba_player_career for every salary on file.`)
   const s = { season, player: { id, name: row.name, team: q ? q.team : row.team, position: q ? q.pos : row.pos }, numbers: [], notes: [] }, L = [], rules = ['The model’s view']
   const add = (key, value, more) => { if (value != null) s.numbers.push(moneyOf(meta, key, value, more)) }
@@ -124,6 +126,22 @@ async function player(args, meta, season) {
       rules.push('Worth looks back, a new deal looks ahead')
     } else s.notes.push(noWorth(meta, file, q))
   } else s.notes.push(`No ${season} salary is on file for him, so there is no worth or per-$1M number. A new deal is still priced.`)
+
+  if (whole && !whole.none) {
+    const w = whole, close = w.miss && Math.abs(w.net) < w.miss, part = (x) => ({ from: x.from, to: x.to, pays: x.pay, worth: x.worth, worth_minus_pay: x.net, display: plus(x.net) })
+    add('dealnet', w.net, { rank: w.rank, of: W.contracts, seasons: w.n, from: w.from, to: w.to, ...(w.miss ? { usual_miss: w.miss, ...(close ? { reading_means: READ.even } : {}) } : {}) })
+    add('dealworth', w.worth); add('moneysure', w.sure); if (w.ext) add('extnet', w.ext.net, { from: w.ext.from, to: w.ext.to })
+    s.whole_contract = { ...part(w), rank: w.rank, of: W.contracts, guaranteed: w.sure, ...(w.ext ? { deal_he_is_on: part(w.now), extension_not_started: part(w.ext) } : {}),
+      seasons: w.years.map(([y, pays, worth, counts, who, stays, owed]) => ({ season: y, pays, worth, counts_for: counts, ...(who ? { option: who === 'm' ? 'both sides must agree' : who === 'p' ? 'player option' : owed == null ? 'team option' : 'not fully guaranteed', chance_it_is_played: who === 'm' ? null : stays, ...(owed != null ? { guaranteed: owed } : {}) } : {}) })),
+      ...(w.later ? { worth_after_this_season: { forecast: w.later[0], one_in_ten_under: w.later[1], one_in_ten_over: w.later[2] } } : {}), cap_assumed: W.caps }
+    if (w.n > 1) {
+      L.push(`His whole contract, ${w.from} to ${w.to}: ${dollars(w.pay)} to pay, and the model has him worth ${dollars(w.worth)} over those seasons. With options counted that is ${plus(w.net)} for his team, ${ordinal(w.rank)} of ${W.contracts} contracts.${close ? ` That is inside the usual miss over that many seasons (${dollars(w.miss)}), so it is too close to call.` : ''}`)
+      if (w.ext) L.push(`${dollars(w.ext.pay)} of it is an extension that has not started (${w.ext.from} to ${w.ext.to}), worth ${dollars(w.ext.worth)}: ${plus(w.ext.net)}. The deal he is on: ${plus(w.now.net)}.`)
+      if (w.years.some((y) => y[4])) rules.push('Options')
+      rules.push('Best and worst contracts')
+    }
+    if (w.unsure) s.notes.push(`Sources disagree on whether ${dollars(w.unsure)} of his contract is guaranteed. It is counted as guaranteed.`)
+  } else if (whole) s.notes.push(`He has ${whole.none} seasons left and too little NBA time lately to forecast, so his whole contract is not priced.`)
 
   if (deal) {
     const near = Object.keys(meta.moves).filter((k) => Math.abs(deal.moves[2][k] || 0) >= 50000).sort((a, b) => Math.abs(deal.moves[2][b]) - Math.abs(deal.moves[2][a]))
@@ -186,6 +204,18 @@ async function board(args, meta, season) {
     if (f.note) notes.push(f.note)
     rules.splice(0, 1, 'Per $1M is about volume', 'Stay inside one season', 'Rookie and minimum deals', 'Missed games')
     if (rows.some((r) => r.value < 0)) rules.push('Below zero')
+  } else if (WHOLE.includes(f.money)) {
+    if (!live) throw new SavantError(`${g.label} is worked out for the season under way only (${meta.current}). For one past season use "surplus" (worth minus pay).`)
+    const W = await files.load('whole.json').catch((e) => { if (e.missing) throw new SavantError('Whole contracts are held back right now, until the season has enough games or a failed check passes. Worth and salaries still work.'); throw e })
+    const known = new Map(file.players.map((q) => [q.id, q]))
+    for (const [id, w] of Object.entries(W.players)) {
+      const q = known.get(id), v = w.none ? null : { dealnet: w.net, dealworth: w.worth, moneysure: w.sure, extnet: w.ext ? w.ext.net : null }[f.money]
+      if (!q || v == null || !inPool(q)) continue
+      const x = f.money === 'extnet' ? w.ext : w
+      rows.push({ q, order: v, value: v, display: SHOW[f.money](v), pays: x.pay, worth: x.worth, from: x.from, to: x.to, ...(w.ext && f.money !== 'extnet' ? { extension_counted: true } : {}), ...(f.money === 'dealnet' && w.miss && Math.abs(v) < w.miss ? { reading_means: READ.even, reading: 'even' } : {}) })
+    }
+    if (!pos && !team && f.money === 'dealnet' && rows.length < W.contracts) notes.push(`${W.contracts - rows.length} more contracts are priced, for players with no games yet this season; ask for one by name.`)
+    rules.push('Best and worst contracts', 'Options', 'Rookie and minimum deals', 'Not in any of it')
   } else if (/^(deal|next)/.test(f.money)) {
     if (!live) throw new SavantError(`${g.label} is priced in the season under way only (${meta.current}).`)
     const D = await files.load('deals.json').catch((e) => { if (e.missing) throw new SavantError('New-deal prices are held back right now, until the season has enough games or a failed check passes. Worth and salaries still work.'); throw e })
@@ -196,7 +226,7 @@ async function board(args, meta, season) {
       const v = f.money === 'nextmin' ? d.seasons[0][1] : f.money === 'nextlvl' ? d.seasons[0][2] : d.years[n][0]
       rows.push({ q, order: v, value: v, display: SHOW[f.money](v), ...(f.money.startsWith('deal') ? { low: d.years[n][1], high: d.years[n][2], range: `${low(file, D, d.years[n][1])} to ${dollars(d.years[n][2])}` } : {}) })
     }
-    notes.push(`In ${D.cap_season} dollars, at a ${D.cap_set ? '' : 'projected '}${dollars(D.cap)} cap. Players with no ${season} salary on file (free agents, two-way contracts) are left out of the list.`)
+    notes.push(`Each season is priced at the cap it will be played under: ${D.cap_set ? '' : 'a projected '}${dollars(D.cap)} in ${D.cap_season}, then ${(100 * D.cap_growth).toFixed(1)}% more a year. Players with no ${season} salary on file (free agents, two-way contracts) are left out of the list.`)
     rules.push('Worth looks back, a new deal looks ahead')
   } else {
     const get = { salary: (q) => q.salary, capshare: (q) => +((100 * q.salary) / file.cap).toFixed(2), yrsleft: (q) => q.left && q.left[0], moneyleft: (q) => q.left && q.left[1] }[f.money] || ((q) => q[f.money])
@@ -217,7 +247,7 @@ async function board(args, meta, season) {
   if (team && team.note) notes.push(team.note)
   const s = { season, stat: { key: f.per ? f.per.key : f.money, label: g.label, unit: g.unit, ...words(g) }, order: down ? 'most first' : 'least first', total, players, notes, read_this: rulesFor(meta, rules), ...(f.per ? { pools: poolsOf(meta, file) } : {}) }
   const L = [`${g.label}, ${season}${file.in_progress ? ' (season under way)' : ''}${pos ? `, ${pos}s` : ''}${team ? `, ${team.name}` : ''}, ${s.order}. ${total} players.`,
-    ...players.map((p) => `${p.rank}. ${p.name} (${p.team}): ${p.display}${p.range ? `, range ${p.range}` : ''}${f.per && !f.per.more_is_worse ? `, ${p.similar_pay_percentile == null ? 'no' : ordinal(p.similar_pay_percentile)} percentile against similar pay` : ''}${p.reading && p.reading !== 'gap' ? ` [${p.reading_means}]` : ''}${f.money === 'salary' ? '' : `; paid ${dollars(p.salary)}`}${p.kind_of_deal ? `, ${p.kind_of_deal} deal` : ''}`),
+    ...players.map((p) => `${p.rank}. ${p.name} (${p.team}): ${p.display}${p.range ? `, range ${p.range}` : ''}${f.per && !f.per.more_is_worse ? `, ${p.similar_pay_percentile == null ? 'no' : ordinal(p.similar_pay_percentile)} percentile against similar pay` : ''}${p.reading && p.reading !== 'gap' ? ` [${p.reading_means}]` : ''}${f.money === 'salary' ? '' : p.pays != null ? `; ${dollars(p.pays)} to pay, worth ${dollars(p.worth)}, ${p.from === p.to ? p.from : `${p.from} to ${p.to}`}${p.extension_counted ? ', extension counted' : ''}` : `; paid ${dollars(p.salary)}`}${p.kind_of_deal ? `, ${p.kind_of_deal} deal` : ''}`),
     '', `What it means: ${cut(g.what)} How: ${g.how} Use it for: ${g.use} What it can't say: ${g.not}${g.also ? ` ${g.also}` : ''}`]
   return done(s, L, meta, file, URL)
 }
@@ -250,10 +280,10 @@ export async function contractValue(args) {
 // One line a player for a season (worth/<season>.json), or null where the season has none.
 const lines = async (season) => { try { return await files.load(`worth/${season}.json`) } catch (e) { if (e.missing) return null; throw e } }
 
-/** savant_query: a season's { id -> { worth, surplus, deal3 } }, empty where the season has none. A file that does not load throws. */
+/** savant_query: a season's { id -> { worth, surplus, deal3, dealnet } }, empty where the season has none. A file that does not load throws. */
 export async function valuesOf(season) {
   const d = await lines(season)
-  return new Map(Object.entries((d && d.players) || {}).map(([id, [worth, , surplus, , , deal3]]) => [id, { worth, surplus, deal3 }]))
+  return new Map(Object.entries((d && d.players) || {}).map(([id, [worth, , surplus, , , deal3, , , dealnet]]) => [id, { worth, surplus, deal3, dealnet }]))
 }
 export async function meaningOf(key) {
   const g = (await files.load('meta.json')).money[key]
@@ -264,13 +294,14 @@ export async function meaningOf(key) {
 export async function valueLine(id, season) {
   const d = await lines(season).catch(() => null), q = d && d.players[String(id)]
   if (!q) return null
-  const [worth, vorp, surplus, miss, reading, deal, lo, hi] = q
+  const [worth, vorp, surplus, miss, reading, deal, lo, hi, net, left, over, rank, to, ext] = q
   const structured = {
     ...(worth != null ? { worth, worth_by_vorp: vorp, worth_minus_pay: surplus, usual_miss: miss, reading: READ[reading] } : {}), ...(deal != null ? { new_3_year_deal_a_year: deal, new_deal_low: lo, new_deal_high: hi } : {}),
-    means: 'A model’s estimates. Worth is this season’s play at the going price; a new deal is the seasons ahead. nba_contract_value has the meanings, the range and any stat per $1M.',
+    ...(net != null ? { whole_contract_worth_minus_pay: net, whole_contract_pays: left, whole_contract_worth: over, whole_contract_through: to, whole_contract_rank: rank, ...(ext != null ? { extension_not_started_worth_minus_pay: ext } : {}) } : {}),
+    means: 'A model’s estimates. Worth is this season’s play at the going price; the whole contract is every season left on it, extensions counted; a new deal is the seasons ahead. nba_contract_value has the meanings, the range and any stat per $1M.',
   }
   const gap = reading === 'apart' ? 'the two methods disagree about him' : `${dollars(Math.abs(surplus))} ${surplus > 0 ? 'more' : 'less'} than his pay${reading === 'even' ? ', too close to call' : ''}`
-  return { structured, text: `${worth != null ? `The model has his ${season} play worth ${dollars(worth)} (${dollars(vorp)} by VORP): ${gap}. ` : ''}${deal != null ? `A new 3-year deal: ${dollars(deal)} a year, range ${lo < d.minimum ? `the ${dollars(d.minimum)} minimum` : dollars(lo)} to ${dollars(hi)}. ` : ''}Estimates, not verdicts; nba_contract_value says what each means.` }
+  return { structured, text: `${worth != null ? `The model has his ${season} play worth ${dollars(worth)} (${dollars(vorp)} by VORP): ${gap}. ` : ''}${net != null && to !== season ? `His whole contract, through ${to}: ${dollars(left)} to pay, worth ${dollars(over)}, ${plus(net)} for his team with options counted (${ordinal(rank)} in the league)${ext != null ? `; ${plus(ext)} of that is an extension that has not started` : ''}. ` : ''}${deal != null ? `A new 3-year deal: ${dollars(deal)} a year, range ${lo < d.minimum ? `the ${dollars(d.minimum)} minimum` : dollars(lo)} to ${dollars(hi)}. ` : ''}Estimates, not verdicts; nba_contract_value says what each means.` }
 }
 
 const any = z.record(z.string(), z.any())
@@ -280,17 +311,17 @@ export const tools = [
     config: {
       title: 'NBA contract value',
       description:
-        'What an NBA player is paid, what his play is worth, what a new 1 to 5-year deal would be worth, and any counting stat per $1M of pay. With a player, his numbers; with only a stat, a leaderboard; with neither, what every number means. Each number comes with its meaning, use and limits: follow read_this. Estimates, so say "the model has him at" with the range, never overpaid or underpaid as fact.',
+        'What an NBA player is paid, what his play is worth, whether his whole contract is good or bad (every season left, signed extensions counted), what a new 1 to 5-year deal would be worth, and any counting stat per $1M. With a player, his numbers; with only a stat, a leaderboard; with neither, what every number means. Each number comes with its meaning, use and limits: follow read_this. Estimates, so say "the model has him at" with the range, never overpaid or underpaid as fact.',
       inputSchema: {
         player: z.string().trim().max(80).optional().describe('Name or id.'),
-        stat: z.string().trim().max(200).optional().describe('worth, surplus (worth minus pay), deal1 to deal5 (new deal, a year), salary; or a stat for its per-$1M number, e.g. "pts". With a player, several, by commas.'),
+        stat: z.string().trim().max(200).optional().describe('dealnet (whole contract, worth minus pay: best and worst contracts), extnet (extension not started), surplus (this season, worth minus pay), worth, deal1 to deal5 (new deal, a year), salary; or a stat per $1M, e.g. "pts". With a player, several, by commas.'),
         season: z.string().trim().max(12).optional().describe('e.g. "2025-26". Default: now. Worth from 2005-06.'),
         position: z.string().trim().max(10).optional().describe('Guard, Wing, Forward or Center.'),
         team: z.string().trim().max(40).optional().describe('e.g. "BOS".'),
         order: z.enum(['high', 'low']).optional().describe('Default high.'),
         top: z.number().int().min(1).max(50).optional().describe('Default 15.'),
       },
-      outputSchema: { season: z.string(), ...Object.fromEntries(['player', 'stat', 'new_deal', 'pools', 'seasons', 'how_it_tested', 'order', 'total', 'numbers', 'stats', 'players', 'money', 'per_1m', 'what_moves_a_new_deal'].map((k) => [k, z.any().optional()])), read_this: z.array(z.string()), notes: z.array(z.string()), url: z.string(), data_as_of: z.string(), source: z.string() },
+      outputSchema: { season: z.string(), ...Object.fromEntries(['player', 'stat', 'whole_contract', 'new_deal', 'pools', 'seasons', 'how_it_tested', 'order', 'total', 'numbers', 'stats', 'players', 'money', 'per_1m', 'what_moves_a_new_deal'].map((k) => [k, z.any().optional()])), read_this: z.array(z.string()), notes: z.array(z.string()), url: z.string(), data_as_of: z.string(), source: z.string() },
       annotations: { title: 'NBA contract value', ...READ_ONLY },
     },
     run: (args) => contractValue(args),

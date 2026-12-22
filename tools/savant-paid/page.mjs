@@ -143,23 +143,19 @@ test('what the card says about him: rookie deals, the whole league, the address,
   assert.deepEqual(p.errors, [])
 })
 
-test('a new deal: the length, what he is already owed, what moves it, the older seasons and the board', async () => {
+test('a new deal: the length, what moves it, the older seasons and the board', async () => {
   const F = JSON.parse(file('contract-value/forecast.json'))
   const p = await visit('?p=203999&tab=value'), top = () => p.words(p.d.getElementById('pvDealTop'))
   await p.until('#pvStats .pv-row'); p.w.setSeason(NOW)
   if (F.wait) return assert.match(p.words(), /starts once teams have played 10 games/)
   await p.until('#pvDealTop')
-  const say = (n) => '$' + ((F.players[203999].w.slice(0, n).reduce((a, b) => a + b, 0) / n * F.cap.cap) / 1e6).toFixed(1) + 'M'
+  const say = (n) => '$' + (F.players[203999].w.slice(0, n).reduce((a, b, i) => a + b * F.caps[i], 0) / n / 1e6).toFixed(1) + 'M'
   assert.ok(top().startsWith(`Jokić: a new 3-year deal is worth about ${say(3)} a year.`), top())
   assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy').length, 5); assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy.out').length, 2)
   p.tap('[data-pv=deal][data-v="1"]')
   assert.ok(top().startsWith(`Jokić: a new 1-year deal is worth about ${say(1)}.`), top()); assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy.out').length, 4)
   assert.equal(p.d.querySelector('[data-pv=deal][data-v="1"]').getAttribute('aria-pressed'), 'true')
   p.tap('[data-pv=deal][data-v="3"]')
-  // what he is owed is the Contract tab's own figure
-  const owed = JSON.parse(file('contracts/p/203999.json')).years.filter((y) => y.season >= F.from && y.salary)
-  assert.equal((p.words(p.d.getElementById('pvDeal')).match(/Owed \$/g) || []).length, owed.length)
-  if (owed.length) assert.ok(p.words(p.d.getElementById('pvDeal')).includes(`Owed $${(owed[0].salary / 1e6).toFixed(1)}M`))
   assert.match(p.words(p.d.getElementById('pvDeal')), /Age\d+ now, against the same player at 27−\$/)
   assert.ok(p.d.querySelectorAll('.pv-look tbody tr').length >= 12)
   // one live card in 25, the shortest and the longest deal: whole sentences and numbers
@@ -168,7 +164,7 @@ test('a new deal: the length, what he is already owed, what moves it, the older 
     await p.until(() => p.d.getElementById('pvDealTop') && p.w.location.search.startsWith(`?p=${x.id}&`) && !/Loading pay/.test(p.words()), x.name)
     for (const n of ['1', '5']) {
       p.tap(`[data-pv=deal][data-v="${n}"]`)
-      assert.ok(!/NaN|undefined|null|Infinity|\[object|-\$/.test(p.words(p.d.querySelector('.pv-o0'))), x.name)
+      for (const c of p.d.querySelectorAll('.pv-o0,.pv-o3')) assert.ok(!/NaN|undefined|null|Infinity|\[object|-\$/.test(p.words(c)), `${x.name}: ${p.words(c)}`)
       assert.match(top(), /is worth about (the minimum|\$[\d.]+[MK]( a year)?)\./)
     }
   }
@@ -185,6 +181,42 @@ test('a new deal: the length, what he is already owed, what moves it, the older 
   assert.match(l.d.getElementById('lbHint').textContent, /A new deal is priced on what he should do in the seasons after this one/)
   l.w.LB.season = '2024-25'; l.w.lbRender()
   await l.until(() => /for the season under way only/.test(l.d.getElementById('lbHint').textContent), 'the older board')
+  assert.deepEqual(l.errors, [])
+})
+
+test('the whole contract: what is left on it, an extension that has not started, and the best and worst lists', async () => {
+  const F = JSON.parse(file('contract-value/forecast.json'))
+  if (F.wait || !F.terms) return
+  const m = (v) => '$' + (v / 1e6).toFixed(1) + 'M', cur = JSON.parse(file('savant-current.json')).data[NOW].players
+  // somebody with an extension waiting: Poeltl for as long as his is
+  const id = (F.terms[1627751]?.x ? 1627751 : +Object.keys(F.terms).find((k) => F.terms[k].x && F.players[k] && cur.some((q) => String(q.id) === k))), t = F.terms[id]
+  const p = await visit(`?p=${id}&tab=value`), card = () => p.words(p.d.getElementById('pvWhole'))
+  await p.until('#pvStats .pv-row'); p.w.setSeason(NOW); await p.until('#pvWhole')
+  const pay = t.y.reduce((a, y) => a + y[0], 0)
+  assert.ok(card().includes(m(pay)) && /to his team, \d+(st|nd|rd|th) of \d+ contracts/.test(card()), card())
+  assert.equal(p.d.querySelectorAll('#pvWhole .pv-dy').length, t.y.length)
+  assert.equal(p.d.querySelectorAll('#pvWhole .pv-parts li').length, 2); assert.equal(p.d.querySelectorAll('#pvWhole .t').length, 1)
+  assert.match(card(), /His extension, not started yet/); assert.ok(card().includes(`pays ${m(t.y.slice(t.x).reduce((a, y) => a + y[0], 0))}`), card())
+  assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(card()), card())
+  // the page's first card, above this season and the new deal
+  assert.ok(p.d.querySelector('#vtab .pv-o0').contains(p.d.getElementById('pvWhole')))
+  // the lists: worst first, then best, then without the deals the league prices; a tap opens the player
+  const list = () => [...p.d.querySelectorAll('#pvList .pv-peer')], dollars = (x) => +x.replace(/[^\d.]/g, '') * (/−/.test(x) ? -1 : 1), net = (b) => dollars(b.querySelector('.m b').textContent)
+  const down = list().slice(0, 10).map(net); assert.ok(down.length === 10 && down.every((x, i) => x < 0 && (!i || x >= down[i - 1])), down.join())
+  assert.equal(list().filter((b) => b.classList.contains('me')).length, 1, 'he is in the list, wherever he stands')
+  p.tap('[data-pv=end][data-v=best]')
+  const up = list().slice(0, 10).map(net); assert.ok(up.every((x, i) => x > 0 && (!i || x <= up[i - 1])), up.join())
+  assert.equal(p.d.querySelector('[data-pv=end][data-v=best]').getAttribute('aria-pressed'), 'true')
+  p.tap('[data-pv=who][data-v=own]')
+  const own = list().slice(0, 10).map(net); assert.ok(own[0] <= up[0] && own.every((x, i) => x > 0 && (!i || x <= own[i - 1])), own.join())
+  const go = list().find((b) => !b.disabled && !b.classList.contains('me')).dataset.go; p.tap(`#pvList [data-go="${go}"]`)
+  await p.until(() => p.w.location.search.startsWith(`?p=${go}&`), 'the player tapped')
+  assert.deepEqual(p.errors, [])
+  // the leaderboard, worst first from its address
+  const l = await visit('#lb?r=dealnet&c=moneyleft,dealworth&o=rev'), col = () => [...l.d.querySelectorAll('#lbTable tr')].slice(1).map((r) => dollars(r.querySelectorAll('td')[2].textContent))
+  await l.until('#lbTable .lb-name')
+  assert.ok(col().length === 25 && col().every((x, i, a) => x < 0 && (!i || x >= a[i - 1])), col().join())
+  assert.match(l.d.getElementById('lbHint').textContent, /every season left on it, this one included/)
   assert.deepEqual(l.errors, [])
 })
 

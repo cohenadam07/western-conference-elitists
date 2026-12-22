@@ -6,7 +6,7 @@
 //   1. the salary files, read straight, for every player and season
 //   2. the Python second calculation the Value tab is checked by (tools/savant-paid/second.py), for this season and six
 //      older ones: worth, this season alone, and every per-$1M number
-//   3. forecast.json, added up here, for the new deals
+//   3. forecast.json, added up here, for the new deals; tools/savant-paid/whole.py for whole contracts
 //   4. the payroll files and the tax line, and four teams worked by hand
 //   5. a blank is a blank: no salary on file, less than a minimum salary, a season held back, a payroll missing a man
 //   6. a loss per $1M ranks behind every gain, by its size; the second file is fetched only when one of its stats is used
@@ -76,7 +76,7 @@ test('worth and every per-$1M number equal the second calculation in Python', as
   assert.ok(checked > 200000, `${checked} per-$1M numbers`)
 })
 
-test('new-deal prices: the yearly shares averaged, times the cap that season is priced on', () => {
+test('new-deal prices: the yearly shares, each times its own season\'s cap, averaged', () => {
   const d = one(NOW)
   let n = 0
   d.id.forEach((id, i) => {
@@ -84,7 +84,7 @@ test('new-deal prices: the yearly shares averaged, times the cap that season is 
     for (const y of [1, 2, 3, 4, 5]) {
       const v = d.v['deal' + y]?.[i]
       if (!f) { assert.equal(v ?? null, null, `${id} has a price and no forecast`); continue }
-      near(v, (f.w.slice(0, y).reduce((a, b) => a + b, 0) / y) * FORE.cap.cap, FORE.cap.cap * 1e-4, `${id} ${y} years`)
+      near(v, f.w.slice(0, y).reduce((a, b, k) => a + b * FORE.caps[k], 0) / y, FORE.cap.cap * 1e-4, `${id} ${y} years`)
       n++
     }
     if (f) { assert.equal(d.v.nextmin[i], f.m[0]); assert.equal(d.v.nextlvl[i], f.l[0]) }
@@ -115,6 +115,22 @@ test('team payrolls are the ones on file, and a payroll missing a man is blank',
   const d = teams.files['team/2023-24.json.gz'], i = d.id.indexOf('GSW')
   assert.equal(d.v.payroll[i], 206814776); assert.equal(d.v.overtax[i], 41520776); assert.equal(d.v.payperwin[i], 4495973)
   near(d.v.taxbill[i], 176.9e6, 0.1e6, 'Golden State tax bill')
+})
+
+test('whole contracts: the second calculation in Python, for every player with a card', async () => {
+  const d = one(NOW), { players } = JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/whole.py')], { maxBuffer: 1 << 26 })).stdout)
+  let n = 0
+  d.id.forEach((id, i) => {
+    const q = players[id], ok = q && q.pool && !q.none, v = (k) => d.v[k]?.[i] ?? null
+    if (!ok) { for (const k of ['dealnet', 'dealworth', 'extnet', 'moneysure']) assert.equal(v(k), null, `${id} ${k}`); return }
+    n++
+    near(v('dealnet'), q.net, 1000, `${id} net`); near(v('dealworth'), q.worth, 1000, `${id} worth`); near(v('moneysure'), q.owed, 1000, `${id} guaranteed`)
+    if (q.ext == null) assert.equal(v('extnet'), null, id); else near(v('extnet'), q.ext, 1000, `${id} extension`)
+  })
+  assert.ok(n > 350, `${n} contracts`)
+  const [best, worst] = ['Best contracts', 'Worst contracts'].map((x) => E.presets.find((p) => p.name === x))
+  assert.ok(best.rank === 'dealnet' && !best.rev && worst.rank === 'dealnet' && worst.rev, 'the two lists')
+  for (const s of E.seasons) if (s !== NOW) assert.equal(one(s).v.dealnet, undefined, s)
 })
 
 test('by hand: Jokic, Curry and Tatum in 2026-27', () => {

@@ -285,7 +285,7 @@ function Start({ sport, meta, entity, E, set }) {
           <h2>Ideas to start with</h2>
           <div className="lab-popgrid">
             {ideas.map((p) => (
-              <button key={p.name} type="button" className="lab-popcard" onClick={() => set({ e: entity, r: p.rank, c: p.cols, pos: p.pos || null, amax: p.ageMax || null, mpg: p.min || null }, true)}>
+              <button key={p.name} type="button" className="lab-popcard" onClick={() => set({ e: entity, r: p.rank, c: p.cols, pos: p.pos || null, amax: p.ageMax || null, mpg: p.min || null, rev: p.rev ? '1' : null }, true)}>
                 <b>{p.name}</b>
                 <small>{SPORT_NAMES[sport]} · {E.label} · Leaderboard</small>
               </button>
@@ -590,7 +590,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const basisTok = <SelTok value={basis} onChange={(v) => set({ b: v === home ? null : v })} options={bases.map(([k, l]) => [k, basisWord(k, l)])} />
   const ideaList = mode === 'lb' ? E.presets : E.charts.map((c) => ({ name: c[2], x: c[0], y: c[1] }))
   const ideaOn = (p) => (mode === 'lb'
-    ? !flip && p.rank === rank && (p.pos || 'All') === (posReq ? p.pos || curPos : curPos) && (p.ageMax || null) === toNum(st.amax) && (p.min || null) === toNum(st.mpg)
+    ? flip === !!p.rev && p.rank === rank && (p.pos || 'All') === (posReq ? p.pos || curPos : curPos) && (p.ageMax || null) === toNum(st.amax) && (p.min || null) === toNum(st.mpg)
     : scatter && p.x === xk && p.y === yk)
 
   return (
@@ -613,7 +613,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
           <span>Ideas:</span>
           {ideaList.map((p) => (
             <button key={p.name} type="button" className={'lab-idea' + (ideaOn(p) ? ' on' : '')} onClick={() => {
-              if (mode === 'lb') set({ r: p.rank, c: p.cols, pos: p.pos || null, amax: p.ageMax || null, mpg: p.min || null, rev: null, t: null })
+              if (mode === 'lb') set({ r: p.rank, c: p.cols, pos: p.pos || null, amax: p.ageMax || null, mpg: p.min || null, rev: p.rev ? '1' : null, t: null })
               else set({ ct: null, x: p.x, y: p.y, t: null })
             }}>{p.name}</button>
           ))}

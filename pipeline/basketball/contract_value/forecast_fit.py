@@ -247,6 +247,62 @@ def deals(b, w):
     return pd.DataFrame(out)
 
 
+BUCKETS = (0, 0.015, 0.03, 0.05, 0.08, 0.12, 0.17, 0.24, 2)      # forecasts, as shares of the cap
+
+
+def news(b, w):
+    """How far what is said of a season moves before the summer it is decided in: {seasons of news: [[forecast, spread], ...]}.
+    An option is picked up or turned down on what is known then, not on what is known now."""
+    row = {k: i for i, k in enumerate(zip(b.id, b.y))}
+    out = {}
+    for h in range(1, F.AHEAD):
+        then = np.array([row.get((i, y + h), -1) for i, y in zip(b.id, b.y)])
+        ok = (then >= 0) & ~np.isnan(w[:, h]) & ~np.isnan(w[then, 0])
+        x, y = w[ok, h], w[then[ok], 0]
+        out[h] = []
+        for lo, hi in zip(BUCKETS, BUCKETS[1:]):
+            m = (x >= lo) & (x < hi)
+            if m.sum() >= 40:
+                out[h].append([round(float(np.median(x[m])), 4), round(float((y[m] - x[m]).std()), 4), int(m.sum())])
+    return out
+
+
+def span(b, w, real):
+    """Contracts with seasons still to come, priced the summer after each season played on them, against what those seasons went
+    on to be worth: the forecast, next to saying he goes on being worth what he just was. Shares of the cap, pay taken off."""
+    ids = {}
+    folder = os.path.join(F.ROOT, "public", "contracts", "p")
+    for f in os.listdir(folder):
+        c = F.load("public", "contracts", "p", f)
+        if c.get("br_id"):
+            ids[c["br_id"]] = int(c["id"])
+    row, caps, out = {k: i for i, k in enumerate(zip(b.id, b.y))}, {}, []
+
+    def share(q):
+        return q["pay"] / caps.setdefault(q["season"], F.load("public", "contracts", "s", q["season"] + ".json")["cap"])
+    for c in F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
+        ss = [q for q in c["seasons"] if q.get("pay")]
+        for j, q in enumerate(ss[:-1]):
+            t = int(q["season"][:4])
+            i, was = row.get((ids.get(c["br_id"]), t)), row.get((ids.get(c["br_id"]), t - 1))
+            later = [(int(z["season"][:4]) - t - 1, z) for z in ss[j + 1:]]
+            if i is None or was is None or np.isnan(real[was, 0]) or any(h >= F.AHEAD or np.isnan(w[i, h]) or np.isnan(real[i, h]) for h, _ in later):
+                continue
+            pay = sum(share(z) for _, z in later)
+            out.append({"t": t, "n": len(later), "said": sum(w[i, h] for h, _ in later) - pay, "flat": len(later) * real[was, 0] - pay, "was": sum(real[i, h] for h, _ in later) - pay})
+    d = pd.DataFrame(out)
+
+    def score(x):
+        r = {k: [round(float(np.corrcoef(x[k], x.was)[0, 1]), 3), round(rms(x[k] - x.was), 4), round(float((x[k] - x.was).abs().median()), 4)] for k in ("said", "flat")}
+        return {"contracts": len(x), **r, "lean": round(float((x.said - x.was).mean()), 4)}
+    ends = {}
+    for k in ("said", "flat"):
+        low = d.sort_values(k).groupby("t").head(10).was
+        high = d.sort_values(k, ascending=False).groupby("t").head(10).was
+        ends[k] = {"worst_10_below_zero": round(float((low < 0).mean()), 3), "worst_10": round(float(low.mean()), 4), "best_10_above_zero": round(float((high > 0).mean()), 3), "best_10": round(float(high.mean()), 4)}
+    return {"from": F.season(int(d.t.min())), "to": F.season(int(d.t.max())), "all": score(d), "two_or_more": score(d[d.n >= 2]), "three_or_more": score(d[d.n >= 3]), "each_summer": ends}
+
+
 def after_injury(b, o, ms):
     """Is the forecast fair after each kind of long absence? Minutes a team game he went on to play, less those forecast, for
     men who play 18 or more when they can: {kind: {"all"/"since_2017": {seasons ahead: [players, mean, standard error]}}}."""
@@ -407,15 +463,17 @@ def main(folder):
     for k in range(1, F.AHEAD + 1):
         ok = ~np.isnan(w[:, :k]).any(1) & ~np.isnan(real[:, :k]).any(1)
         x, y = w[ok, :k].mean(1), real[ok, :k].mean(1)
-        rows_, edges = [], [0, 0.015, 0.03, 0.05, 0.08, 0.12, 0.17, 0.24, 2]
-        for lo, hi in zip(edges, edges[1:]):
+        rows_ = []
+        for lo, hi in zip(BUCKETS, BUCKETS[1:]):
             m = (x >= lo) & (x < hi)
             if m.sum() >= 40:
-                rows_.append([round(float(v), 4) for v in (np.median(x[m]), np.quantile(y[m], 0.1), np.quantile(y[m], 0.9))] + [int(m.sum())])
+                rows_.append([round(float(v), 4) for v in (np.median(x[m]), np.quantile(y[m], 0.1), np.quantile(y[m], 0.9))] + [int(m.sum()), round(float(np.median(np.abs(y[m] - x[m]))), 4)])
         for i in range(1, len(rows_)):                       # a better forecast never has a lower end that is lower
             rows_[i][1], rows_[i][2] = max(rows_[i][1], rows_[i - 1][1]), max(rows_[i][2], rows_[i - 1][2])
         model["range"][k] = rows_
         tests.setdefault("turned_out", {})[k] = {"players": int(ok.sum()), "forecast": round(float(x.mean()), 4), "was": round(float(y.mean()), 4), "r": round(float(np.corrcoef(x, y)[0, 1]), 3)}
+    model["news"] = news(b, w)
+    tests["span"] = span(b, w, real)
     # does it lean for one kind of player? What was forecast and what he turned out to be worth, season by season ahead
     tests["groups"] = {}
     for name, who in (("under 24", b.age < 24), ("24 to 27", (b.age >= 24) & (b.age < 28)), ("28 to 31", (b.age >= 28) & (b.age < 32)), ("32 and up", b.age >= 32)):
@@ -427,7 +485,8 @@ def main(folder):
                     t_[h + 1] = [round(float(w[m, h].mean()), 4), round(float(raw[m, h].mean()), 4), int(m.sum())]
             tests["groups"][f"{name}, {size}"] = t_
     model["tested"] = {"teams": tests["team"][1], "bpm": tests["team"]["bpm_alone"], "savant": tests["team"]["savant_value_alone"], "minutes": [tests["minutes"][1]["miss"], tests["minutes"][1]["same_as_last_year"]],
-                       "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last)}
+                       "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last),
+                       "span": {k: tests["span"][k] for k in ("from", "to", "all", "each_summer")}}
     tests["look"] = look(d, last)
     tests["rapm_none"] = rapm_none(b)
     tests["after_injury"] = after_injury(b, o, ms)

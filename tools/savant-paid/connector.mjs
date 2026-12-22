@@ -102,19 +102,41 @@ test('every player, every number, in four seasons: the answers are the second ca
 })
 
 test('a new deal: the forecast, added up here, with its range', async () => {
-  const doc = file(NOW), C = FORE.cap.cap
+  const doc = file(NOW), C = FORE.caps
   for (const q of doc.players.filter((x) => FORE.players[x.id]).slice(0, 120)) {
     const a = await ask({ player: q.id }), p = FORE.players[q.id]
     for (const n of [1, 2, 3, 4, 5]) {
-      const x = of(a, 'deal' + n), want = p.w.slice(0, n).reduce((t, v) => t + v, 0) / n
-      near(x.value, want * C, 1, `${q.name} ${n} years`)
+      const x = of(a, 'deal' + n), want = p.w.slice(0, n).reduce((t, v, i) => t + v * C[i], 0) / n
+      near(x.value, want, 1, `${q.name} ${n} years`)
       assert.ok(x.low <= x.value && x.value <= x.high && x.range, `${q.name} ${n}: ${x.low} ${x.value} ${x.high}`)
     }
     near(of(a, 'nextmin').value, p.m[0], 1e-9, q.name); near(of(a, 'nextlvl').value, p.l[0], 1e-9, q.name)
-    for (const m of a.new_deal.moves_a_3_year_price) { const k = Object.keys(G.MOVES).find((z) => G.MOVES[z][0] === m.what); near(m.dollars_a_year, (p.if[k].slice(0, 3).reduce((t, v) => t + v, 0) / 3) * C, 1, `${q.name} ${k}`) }
+    for (const m of a.new_deal.moves_a_3_year_price) { const k = Object.keys(G.MOVES).find((z) => G.MOVES[z][0] === m.what); near(m.dollars_a_year, p.if[k].slice(0, 3).reduce((t, v, i) => t + v * C[i], 0) / 3, 1, `${q.name} ${k}`) }
   }
   const old = await ask({ stat: 'deal3', season: '2024-25' })
   assert.ok(old.bad && old.text.includes(NOW), old.text)
+})
+
+test('the whole contract: the second calculation in Python, the parts, and the lists from both ends', async () => {
+  const { players } = JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/whole.py')], { maxBuffer: 1 << 26 })).stdout), doc = file(NOW)
+  const mine = doc.players.filter((q) => players[q.id]?.pool && !players[q.id].none), some = mine.filter((q, i) => players[q.id].ext != null || i % 5 === 0)
+  assert.ok(some.length > 80 && some.some((q) => players[q.id].ext != null))
+  for (const q of some) {
+    const a = await ask({ player: q.id }), w = players[q.id], x = a.whole_contract
+    near(of(a, 'dealnet').value, w.net, 1000, q.name); near(of(a, 'dealworth').value, w.worth, 1000, q.name); near(of(a, 'moneysure').value, w.owed, 1000, q.name); near(x.pays, w.pay, 2, q.name)
+    assert.equal(x.rank, w.rank, q.name); assert.deepEqual(x.seasons.map((s) => s.season), w.seasons, q.name)
+    x.seasons.forEach((s, i) => { near(s.counts_for, w.counts[i], 1000, `${q.name} ${s.season}`); assert.equal(!!s.option, w.stays[i] != null || s.option === 'both sides must agree', `${q.name} ${s.season}`) })
+    if (w.ext != null) { near(of(a, 'extnet').value, w.ext, 1000, q.name); near(x.extension_not_started.worth_minus_pay + x.deal_he_is_on.worth_minus_pay, x.worth_minus_pay, 2, q.name); assert.match(a.text, /is an extension that has not started/) }
+    if (w.seasons.length > 1) assert.ok(a.text.includes('His whole contract, ') && a.read_this.some((r) => r.startsWith('Best and worst contracts')), q.name)
+  }
+  const order = [...mine].sort((a, b) => players[b.id].net - players[a.id].net).map((q) => q.name)
+  const best = await ask({ stat: 'best contracts', top: 10 }), worst = await ask({ stat: 'worst contracts', top: 10 })
+  assert.deepEqual(best.players.map((p) => p.name), order.slice(0, 10)); assert.deepEqual(worst.players.map((p) => p.name), order.slice(-10).reverse())
+  assert.ok(best.stat.key === 'dealnet' && best.total === mine.length && /extension counted/.test(best.text + worst.text))
+  const ext = await ask({ stat: 'extension', order: 'low' }); assert.ok(ext.stat.key === 'extnet' && ext.total === mine.filter((q) => players[q.id].ext != null).length && ext.players.every((p) => p.from > NOW), ext.text)
+  const old = await ask({ stat: 'best contracts', season: '2015-16' }); assert.ok(old.bad && /surplus/.test(old.text), old.text)
+  const card = await ask({ player: order.at(-1) }, 'nba_get_player_profile'); near(card.contract_value.whole_contract_worth_minus_pay, players[mine.find((q) => q.name === order.at(-1)).id].net, 1000, 'on his card'); assert.match(card.text, /His whole contract, through/)
+  const q = await ask({ dataset: 'nba_players', sort: { by: 'whole_contract', order: 'low' }, limit: 3 }, 'savant_query'); assert.ok(!q.bad && order.slice(-3).reverse().every((n) => q.text.includes(n)) && q.text.includes(G.MONEY.dealnet.not), q.text)
 })
 
 test('every number goes out with its meaning, and the words are the guide\'s', async () => {
@@ -136,7 +158,7 @@ test('questions as people ask them', async () => {
   const to = async (stat, key, more = {}) => { const a = await ask({ stat, top: 3, ...more }); assert.ok(!a.bad, `${stat}: ${a.text}`); assert.equal(a.stat.key, key, stat); return a }
   for (const [q, k] of [['worth', 'worth'], ['Worth minus pay', 'surplus'], ['surplus value', 'surplus'], ['new deal', 'deal3'], ['next contract', 'deal3'], ['new 5-year deal', 'deal5'], ['4 year contract', 'deal4'], ['cap share', 'capshare'], ['pts', 'pts'], ['Points per $1M', 'pts'], ['points per million', 'pts'],
     ['pm_blk', 'blk'], ['Blocks / 75', 'blk'], ['3-pointers per $1M', 'tp3'], ['VORP per $1M', 'vorp'], ['assists', 'ast75'], ['steals per $1 million of salary', 'stl']]) await to(q, k)
-  const worst = await to('worst contracts', 'surplus'), best = await to('best contracts', 'surplus')
+  const worst = await to('worst contracts', 'dealnet'), best = await to('best contracts', 'dealnet')
   assert.ok(worst.players[0].value < 0 && best.players[0].value > 0 && worst.order === 'least first')
   const pct = await to('ast', 'ast75'); assert.ok(pct.notes.some((n) => /counted by the same thing/.test(n)))        // assist % is counted by assists
   const no = await ask({ stat: 'rapm3' }); assert.ok(no.bad && /no per-\$1M number\. Three seasons/.test(no.text), no.text)

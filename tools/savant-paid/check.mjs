@@ -14,7 +14,8 @@
 //   6. the season under way counts the last three too: worked by hand, a cold start costs less than it does on this season
 //      alone, a finished season stands by itself, and the weights are the ones past.py measured
 //   7. what a new deal is worth (forecast.json) equals a second calculation in another language (deal.mjs) for every player;
-//      the price adds up to a league's pay; getting older never helps; each learned number is the one the tests scored
+//      the price adds up to a league's pay; getting older never helps; each learned number is the one the tests scored;
+//      and so does what every contract is worth from this season to its last (whole.py), with options worked by hand
 //   8. model.json is what build.py writes, its price is GM Savant's, and a stale or broken input is caught
 // The tests named "gate:" and "new deal gate:" are the ones the nightly refresh runs before it commits
 // (contract_value/gate.py).
@@ -482,6 +483,114 @@ test('new deal gate: everyone is there, nothing is out of range, and nobody gain
     }
   }
 })
+// ---- the whole contract: every season left, an extension that has not started and every option counted
+const wholeTwice = async () => JSON.parse(await new Promise((done, no) => execFile('python3', [path.join(ROOT, 'tools', 'savant-paid', 'whole.py')], { maxBuffer: 1 << 26 }, (e, out, err) => (e ? no(new Error(err || e)) : done(out)))))
+function wholeDiffer(W, two) {
+  const bad = [], off = (id, k, a, b, tol) => { if (!(Math.abs(a - b) <= tol)) bad.push(`${id} ${k}: ${a} against ${b}`) }
+  let n = 0
+  for (const [id, d] of Object.entries(W.by)) {
+    const q = two.players[id]
+    if (!q || !!d.none !== !!q.none) { bad.push(`${id}: ${d.none ? 'no forecast' : 'priced'} against ${q ? (q.none ? 'no forecast' : 'priced') : 'nothing'}`); continue }
+    if (d.none) continue
+    n++
+    if (d.years.map((y) => y.season).join() !== q.seasons.join()) { bad.push(`${id}: ${d.years.map((y) => y.season)} against ${q.seasons}`); continue }
+    // sums run to hundreds of millions; the page's formula and the grid agree to a few hundred dollars
+    for (const k of ['net', 'pay', 'worth', 'owed']) off(id, k, d[k], q[k], 1000)
+    d.years.forEach((y, i) => { off(id, y.season, y.counts, q.counts[i], 1000); if (q.stays[i] != null) off(id, `${y.season} stays`, y.stays, q.stays[i], 0.004) })
+    if (!d.ext !== (q.ext == null)) bad.push(`${id}: an extension in one and not the other`); else if (d.ext) off(id, 'extension', d.ext.net, q.ext, 1000)
+    if (d.miss) off(id, 'miss', d.miss, q.miss, 1000)
+    if (d.rank !== q.rank) bad.push(`${id}: ${d.rank} against ${q.rank}`)
+  }
+  for (const [id, q] of Object.entries(two.players)) if (q.pool && !W.by[id]) bad.push(`${id}: left out`)
+  return { bad, n }
+}
+test('new deal gate: every whole contract, worked out again from the contract file', async (t) => {
+  if (!ready(t)) return
+  const S = season(NOW)
+  if (S.early || !S.all.some((r) => r.worth != null)) return
+  const W = SP.wholeDeals(S, FORE), two = await wholeTwice(), { bad, n } = wholeDiffer(W, two)
+  assert.deepEqual(bad.slice(0, 8), [], `${bad.length} differ`)
+  assert.ok(n > 350 && n === W.list.length, `${n} contracts`)
+  for (const id of W.list) {
+    const d = W.by[id], sum = (k) => d.years.reduce((a, y) => a + y[k], 0)
+    assert.ok(Math.abs(sum('counts') - d.net) < 1 && Math.abs(sum('pay') - d.pay) < 1 && Math.abs(sum('worth') - d.worth) < 1 && d.owed <= d.pay + 1, id)
+    if (d.ext) assert.ok(d.ext.from > NOW && Math.abs(d.now.net + d.ext.net - d.net) < 1 && Math.abs(d.now.pay + d.ext.pay - d.pay) < 1, `${id}: the two parts add up`)
+    d.years.forEach((y, i) => { if (y.who === 'm') assert.ok(Math.abs(y.counts + d.years.slice(i + 1).reduce((a, z) => a + z.counts, 0)) < 1, id); if (y.who) assert.ok(i > 0 && (y.who === 'm' || (y.stays >= 0 && y.stays <= 1)), id) })
+  }
+  assert.ok(W.list.every((id, i) => !i || W.by[id].net <= W.by[W.list[i - 1]].net), 'most to least')
+  // a pay moved by a million, an option the other way round, and an extension's start: each is noticed
+  const id = W.list.find((k) => W.by[k].ext && W.by[k].n > 2), hurt = (f) => { const F = structuredClone(FORE); f(F.terms[id]); return wholeDiffer(SP.wholeDeals({ ...S, _deals: null }, F), two).bad.length }
+  assert.ok(hurt((q) => { q.y[1][0] += 1e6 }) && hurt((q) => { q.y[q.y.length - 1] = [q.y.at(-1)[0], 'm'] }) && hurt((q) => { q.x++ }), 'a wrong term went by')
+})
+
+/* By hand. Caps 100 now, then 100 a season. He is worth 20, 15, 10 and paid 10, 15, 10; forecasts move by 0.05 of the cap in a season
+   of news, and the season has not begun, so a choice made next summer is one season of news away. Worth and pay are level in
+   both later seasons, so an option there is worth 0.05 x 100 x 0.39894 (the average of the good half of a bell curve): 1.9947 a side. */
+test('a whole contract: options, guarantees and an extension, by hand', () => {
+  const S = { live: true, season: '2026-27', cap: 100, rows: { 1: { worth: 0.2, dollars: 10 } } }
+  const F = (y, more = {}) => ({ games: 0, caps: [100, 100, 100, 100, 100], news: { 1: [[0.1, 0.05], [0.2, 0.05]], 2: [[0.1, 0.05], [0.2, 0.05]] }, range: { 1: [[0.1, 0.05, 0.2, 9, 0.03], [0.3, 0.1, 0.5, 9, 0.04]], 2: [[0.1, 0.05, 0.2, 9, 0.03], [0.3, 0.1, 0.5, 9, 0.04]] }, players: { 1: { w: [0.15, 0.1, 0.1, 0.1, 0.1], if: {} } }, terms: { 1: { y, ...more } } })
+  const near = (a, b, say) => assert.ok(Math.abs(a - b) < 1e-4, `${say}: ${a} against ${b}`), of = (...a) => SP.wholeDeal(S, F(...a), 1), half = 5 * 0.3989423
+  const plain = of([[10], [15], [10]])
+  near(plain.net, 10, 'plain'); near(plain.pay, 35, 'pay'); near(plain.worth, 45, 'worth'); near(plain.owed, 35, 'owed'); assert.equal(plain.ext, undefined)
+  const team = of([[10], [15, 't']]), his = of([[10], [15, 'p']]), both = of([[10], [15, 'm']])
+  near(team.net, 10 + half, 'team option'); near(his.net, 10 - half, 'player option'); near(both.net, 10, 'mutual')
+  near(team.years[1].stays, 0.5, 'team stays'); near(his.years[1].stays, 0.5, 'he stays'); near(team.owed, 10, 'nothing owed past this season')
+  // 6 of it guaranteed: letting him go costs 6, so keeping him only has to beat that. E[max(X, -6)] with X spread 5 about 0
+  const z = 6 / 5, bell = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI)      // normal table: 0.8849 below 1.2
+  near(of([[10], [15, 't', 6]]).net, 10 - 6 + 6 * 0.8849303 + 5 * bell, 'part guaranteed'); near(of([[10], [15, 't', 6]]).owed, 16, 'the guarantee is owed')
+  // a bad season behind a team option can be walked away from, so it takes the good season before it down only a little
+  const bad = of([[10], [15], [60, 't']]); assert.ok(bad.net > 9.99 && bad.net < 10.01 && bad.years[2].stays < 1e-6, `${bad.net}`)
+  const ext = of([[10], [15], [40]], { x: 2, unsure: 7 })
+  near(ext.now.net, 10, 'the deal he is on'); near(ext.ext.net, -30, 'the extension'); near(ext.net, -20, 'together'); assert.equal(ext.unsure, 7); assert.deepEqual([ext.ext.from, ext.ext.to], ['2028-29', '2028-29'])
+  assert.deepEqual(SP.wholeDeal(S, { ...F([[10], [15]]), players: {} }, 1), { none: true, n: 2 })
+  assert.equal(SP.wholeDeal({ ...S, live: false }, F([[10], [15]]), 1), null, 'the season under way only')
+  assert.equal(SP.wholeDeal(S, { ...F([[10]]), terms: undefined }, 1), null, 'held back')
+})
+
+test('what is left on a contract: declined options, extensions, guarantees, by hand', () => {
+  const code = `
+import sys, json
+sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'pipeline', 'basketball', 'contract_value'))})
+from terms import seasons_left as f
+y = lambda s, p, **k: dict({"season": s, "salary": p}, **k)
+A = [y("2025-26", 9), y("2026-27", 10), y("2027-28", 20, option="player"), y("2028-29", 30, option="team")]
+print(json.dumps([
+  f(A, "2026-27", None, {}, None),
+  f(A, "2026-27", "2027-28", {}, None),
+  f(A, "2026-27", None, {"2028-29": {"salary": 30, "declined": True}}, None),
+  f(A, "2026-27", None, {"2028-29": {"salary": 60, "declined": True}}, None),
+  f([y("2026-27", 10), y("2027-28", 20, option="team", option_status="exercised Oct 2026")], "2026-27", None, {}, None),
+  f([y("2026-27", 10), y("2027-28", 20, guarantee="partially guaranteed")], "2026-27", None, {}, 14),
+  f([y("2026-27", 10), y("2027-28", 20)], "2026-27", None, {"2027-28": {"salary": 20, "guaranteed": 5}}, None),
+  f([y("2026-27", 10), y("2028-29", 20)], "2026-27", None, {}, None)]))`
+  const r = spawnSync('python3', ['-c', code], { encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(JSON.parse(r.stdout), [
+    [[10, '', null], [20, 'p', null], [30, 't', null]],
+    [[10, '', null], [20, '', null], [30, 't', null]],      // an extension was signed on top of his option
+    [[10, '', null], [20, 'p', null]],                       // declined: that season is not there
+    [[10, '', null], [20, 'p', null], [30, 't', null]],      // the report was about another salary, so it does not count
+    [[10, '', null], [20, '', null]],                        // already picked up
+    [[10, '', null], [20, 't', 4]],                          // 14 guaranteed in all, 10 of it this season
+    [[10, '', null], [20, 't', 5]],
+    [[10, '', null]],                                        // a gap ends it
+  ])
+  // every reported term names its source and matches a salary on file, so none has gone stale
+  const T = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'terms_reported.json')).terms
+  for (const q of T) assert.ok(/^https:\/\//.test(q.source) && q.salary > 0 && (q.option || q.declined || q.guaranteed != null), `${q.player} ${q.season}`)
+  if (NOW !== '2026-27') return
+  // Poeltl: Toronto's extension starts in 2027-28 at $27.3M and only $5M of 2029-30 is guaranteed
+  assert.deepEqual(FORE.terms['1627751'], { y: [[19500000], [27300000], [29484000], [27300000, 't', 5000000]], x: 1, ...(FORE.terms['1627751'].k ? { k: FORE.terms['1627751'].k } : {}) })
+})
+
+test('whole contracts on past ones: it beat saying he stays as he was, and it does not lean', () => {
+  const T = LEARNED.tested.span, a = T.all
+  assert.ok(a.contracts > 1000 && a.said[0] > a.flat[0] && a.said[1] < a.flat[1] && a.said[2] < a.flat[2] && Math.abs(a.lean) < 0.005, JSON.stringify(a))
+  assert.ok(T.each_summer.said.worst_10_below_zero >= T.each_summer.flat.worst_10_below_zero && T.each_summer.said.best_10_above_zero >= T.each_summer.flat.best_10_above_zero)
+  assert.deepEqual(FORE.news, LEARNED.news, 'how far a forecast moves is the one measured')
+  if (FORE.caps) { assert.equal(FORE.caps[0], FORE.cap.cap); FORE.caps.forEach((c, i) => { if (i) assert.ok(Math.abs(c / FORE.caps[i - 1] - 1 - FORE.grow) < 1e-4) }); assert.ok(Math.abs(FORE.caps[0] / season(NOW).cap - 1 - FORE.grow) < 1e-4, 'the cap grows as the league projects it to next season') }
+})
+
 test('a new deal: draft slot fades out, and why he missed games moves his minutes, by hand', () => {
   // after one season the slot counts in full, after two two thirds, after four nothing
   const flat = { level: { at: 0, by: { pick: 1 } }, minutes: { at: 0.5, by: {} }, most: 0.8 }, one = (exp, lp = 1.5) => {
@@ -632,9 +741,11 @@ print(json.dumps(F.rapm([1641705, 5], [${NOWY}, ${NOWY}]).tolist()).replace('NaN
   assert.deepEqual(JSON.parse(out.stdout), [rapmOf('1641705', NOWY - 1), [null, null]])
 })
 test('a new deal: the length chosen, the range around it, and what moves it', () => {
-  const F = { players: { 1: { w: [0.3, 0.2, 0.1, 0.1, 0.1], if: { age: [-0.03, -0.06, -0.09, 0, 0] } } }, range: { 1: [[0.01, 0, 0.02], [0.2, 0.1, 0.25]], 2: [[0.2, 0.1, 0.3], [0.3, 0.2, 0.4]], 3: [[0.1, 0.02, 0.2], [0.3, 0.12, 0.4]] } }
+  const F = { players: { 1: { w: [0.3, 0.2, 0.1, 0.1, 0.1], if: { age: [-0.03, -0.06, -0.09, 0, 0] } } }, caps: [100, 110, 120, 130, 140], range: { 1: [[0.01, 0, 0.02, 1, 0.01], [0.2, 0.1, 0.25, 1, 0.02]], 2: [[0.2, 0.1, 0.3, 1, 0.03], [0.3, 0.2, 0.4, 1, 0.04]], 3: [[0.1, 0.02, 0.2, 1, 0.02], [0.3, 0.12, 0.4, 1, 0.04]] } }
   const q = SP.newDeal(F, 1, 3), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} ${b}`)
   near(q.worth, 0.2); near(q.lo, 0.07); near(q.hi, 0.3); near(q.by.age, -0.06)
+  // in dollars, each season under its own cap: (30 + 22 + 12) / 3; the range and what moves it keep their proportions
+  near(q.dollars, 64 / 3); near(q.from, 0.07 * (64 / 3) / 0.2); near(q.to, 0.3 * (64 / 3) / 0.2); near(q.byDollars.age, (-3 - 6.6 - 10.8) / 3)
   near(SP.newDeal(F, 1, 2).lo, 0.15)
   near(SP.newDeal(F, 1, 1).hi, 0.375)      // better than any before him: the top group's miss, in proportion
   assert.equal(SP.newDeal(F, 2, 1), null)

@@ -5,8 +5,9 @@
 //                                                     percentile against the ~40 closest salaries (p) and all of them (l), and
 //                                                     the share of his season its table covers where that is not all (cover), and
 //                                                     whose total is close, not exact, because the card's rate is rounded (rough)
-//   dist/savant-api/contract/v1/worth/<season>.json    one line a player: worth and a 3-year deal, for his card and savant_query
+//   dist/savant-api/contract/v1/worth/<season>.json    one line a player: worth, a 3-year deal and the whole contract, for his card and savant_query
 //   dist/savant-api/contract/v1/deals.json             what a new deal of 1 to 5 years is worth, for the season under way
+//   dist/savant-api/contract/v1/whole.json             every season left on each contract, extensions and options counted
 //
 // Nothing is worked out in a new way. The numbers are the page's own public/savant-paid.js, run at build time on the files
 // the tab reads (lab-contracts.mjs openMoney), and the words are public/savant-paid-guide.js, which the tab and WCE Lab show
@@ -85,21 +86,30 @@ export function buildContractApi({ publicDir, html, only = null }) {
   // a new deal: the season under way only, once the forecast is in and not held back
   let deals = null
   if (fore && fore.players && !fore.hold && !fore.wait && fore.season === now) {
-    const C = fore.cap.cap, d = (x) => Math.round(x * C)
-    deals = { season: fore.season, from: fore.from, cap: C, cap_season: fore.cap.season, cap_set: fore.cap.set, players: {} }
+    const C = fore.cap.cap, $ = Math.round
+    deals = { season: fore.season, from: fore.from, cap: C, cap_season: fore.cap.season, cap_set: fore.cap.set, caps: fore.caps, cap_growth: fore.grow, players: {} }
     for (const id of Object.keys(fore.players)) {
       const p = fore.players[id]
-      deals.players[id] = { years: YEARS.map((n) => { const q = SP.newDeal(fore, id, n); return [d(q.worth), d(q.lo), d(q.hi)] }), seasons: p.w.map((w, i) => [d(w), p.m[i], p.l[i]]), age: p.age, pick: p.pick,
-        moves: YEARS.map((n) => { const by = SP.newDeal(fore, id, n).by; return Object.fromEntries(Object.keys(GUIDE.MOVES).filter((k) => by[k] != null).map((k) => [k, d(by[k])])) }) }
+      deals.players[id] = { years: YEARS.map((n) => { const q = SP.newDeal(fore, id, n); return [$(q.dollars), $(q.from), $(q.to)] }), seasons: p.w.map((w, i) => [$(w * fore.caps[i]), p.m[i], p.l[i]]), age: p.age, pick: p.pick,
+        moves: YEARS.map((n) => { const by = SP.newDeal(fore, id, n).byDollars; return Object.fromEntries(Object.keys(GUIDE.MOVES).filter((k) => by[k] != null).map((k) => [k, $(by[k])])) }) }
     }
+  }
+  // the whole contract: every season left on it, this one first
+  let whole = null
+  if (deals && fore.terms) {
+    const S = M.seasonOf(now), W = SP.wholeDeals(S, fore), $ = Math.round, part = (x) => ({ from: x.from, to: x.to, pay: $(x.pay), worth: $(x.worth), net: $(x.net) })
+    whole = { season: now, contracts: W.list.length, caps: fore.caps, cap_growth: fore.grow, players: {} }
+    for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
+      ...(w.ext ? { now: part(w.now), ext: part(w.ext) } : {}), years: w.years.map((y) => [y.season, $(y.pay), $(y.worth), $(y.counts), ...(y.who ? [y.who, +y.stays?.toFixed(3) || 0, y.owed] : [])]) }
   }
   const T = model.tested, F = fore?.tested
   const meta = { schema: 1, product: 'NBA Savant, Value tab', url: 'https://wcehoops.com/nba-savant', generated: M.DATA.generated, through: M.DATA.current?.through || null, current: now, seasons: Object.keys(seasons), priced_from: model.priced_from, peers: SP.PEERS,
     rules: GUIDE.RULES.map(([name, text]) => ({ name, text })), money: GUIDE.MONEY, moves: GUIDE.MOVES, stats,
     not_per_1m: metrics.filter((m) => SP.STATS[m.key] && !SP.counts(m.key)).map((m) => ({ key: m.key, card: m.label, why: GUIDE.why(m.key, labelOf), ...(SP.STATS[m.key][0] === 'same' ? { same_as: SP.STATS[m.key][1] } : {}) })),
     tested: { worth: `On ${T.deals.toLocaleString('en-US')} negotiated contracts since 2006, the season before’s worth was within 2.5% of the cap of the new salary ${Math.round(100 * T.within)}% of the time.`,
-      ...(F ? { new_deal: `On ${F.deals[0].toLocaleString('en-US')} negotiated contracts, half its first-year prices were within ${(100 * F.deals[1]).toFixed(1)}% of the cap of what the player signed for.` } : {}) } }
-  return { meta, seasons, deals }
+      ...(F ? { new_deal: `On ${F.deals[0].toLocaleString('en-US')} negotiated contracts, half its first-year prices were within ${(100 * F.deals[1]).toFixed(1)}% of the cap of what the player signed for.` } : {}),
+      ...(F?.span ? { whole_contract: `On ${F.span.all.contracts.toLocaleString('en-US')} past contracts (${F.span.from} to ${F.span.to}), half the forecasts of the seasons left, added up, were within ${(100 * F.span.all.said[2]).toFixed(1)}% of one season’s cap of what the players went on to be worth. Of each summer’s 10 lowest, ${Math.round(100 * F.span.each_summer.said.worst_10_below_zero)}% came out below zero.` } : {}) } }
+  return { meta, seasons, deals, whole }
 }
 
 export function writeContractApi({ publicDir, dist, only = null }) {
@@ -113,11 +123,14 @@ export function writeContractApi({ publicDir, dist, only = null }) {
   for (const [s, doc] of Object.entries(out.seasons)) {
     const deals = out.deals && out.deals.season === s ? out.deals : null, by = Object.fromEntries(doc.players.filter((q) => q.worth != null).map((q) => [q.id, [q.worth, q.worthvorp, q.surplus, q.miss, q.reading]]))
     if (deals) for (const [id, d] of Object.entries(deals.players)) by[id] = [...(by[id] || Array(5).fill(null)), ...d.years[2]]
+    // then the whole contract: worth minus pay, pay, worth, its place, and the same for an extension that has not started
+    if (deals && out.whole) for (const [id, w] of Object.entries(out.whole.players)) if (!w.none) by[id] = [...(by[id] || []), ...Array(8).fill(null)].slice(0, 8).concat([w.net, w.pay, w.worth, w.rank, w.to, w.ext ? w.ext.net : null])
     if (!Object.keys(by).length) continue
     const b = Buffer.from(JSON.stringify({ schema: 1, season: s, ...(deals ? { minimum: Math.round((doc.floor / doc.cap) * deals.cap) } : {}), players: Object.fromEntries(Object.entries(by).map(([id, a]) => [id, tail(a)])) }))
     raw += b.length; files.push([`worth/${s}.json`, b])
   }
   if (out.deals) { const b = Buffer.from(JSON.stringify({ schema: 1, ...out.deals })); raw += b.length; files.push(['deals.json', b]) }
+  if (out.whole) { const b = Buffer.from(JSON.stringify({ schema: 1, ...out.whole })); raw += b.length; files.push(['whole.json', b]) }
   const root = path.join(dist, CONTRACT_BASE)
   if (existsSync(root)) rmSync(root, { recursive: true, force: true })
   for (const d of ['seasons', 'worth']) mkdirSync(path.join(root, d), { recursive: true })

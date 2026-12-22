@@ -516,7 +516,8 @@
 
   /* A new deal of `years` seasons, from next season on: what he would be worth a year, as a share of the cap, and how far
      such forecasts have missed: 1 in 10 landed under `lo`, 1 in 10 over `hi` (contract_value/forecast.py works out the
-     seasons, forecast_fit.py the misses). null when he has no forecast. */
+     seasons, forecast_fit.py the misses). null when he has no forecast. `dollars`, `from` and `to` are the same in money, a year:
+     every season at the cap it will be played under (F.caps), so they grow the way real contracts do. */
   function newDeal(F, id, years) {
     var p = F && F.players && F.players[id];
     if (!p) return null;
@@ -529,10 +530,85 @@
     while (i < n && a[i][0] < w) i++;
     var by = {};
     Object.keys(p['if']).forEach(function (k) { by[k] = mean(p['if'][k]); });
-    return {worth: w, lo: Math.min(at(1), w), hi: Math.max(at(2), w), by: by, player: p};
+    var lo = Math.min(at(1), w), hi = Math.max(at(2), w), d = dollarsOf(F, p.w, years), byD = {};
+    Object.keys(p['if']).forEach(function (k) { byD[k] = dollarsOf(F, p['if'][k], years); });
+    return {worth: w, lo: lo, hi: hi, dollars: d, from: d * lo / w, to: d * hi / w, by: by, byDollars: byD, miss: d * years * between(a, w, 4) / w, player: p};
+  }
+  // shares of the cap, season by season, as dollars a year
+  function dollarsOf(F, shares, years) { var t = 0, i; for (i = 0; i < years; i++) t += shares[i] * F.caps[i]; return t / years; }
+  // a table's column k at x, read between its rows; past the last one, in proportion
+  function between(a, x, k) {
+    var i = 1, n = a.length - 1;
+    if (x <= a[0][0]) return a[0][k];
+    if (x >= a[n][0]) return a[n][k] * x / a[n][0];
+    while (a[i][0] < x) i++;
+    return a[i - 1][k] + (a[i][k] - a[i - 1][k]) * (x - a[i - 1][0]) / (a[i][0] - a[i - 1][0]);
   }
 
-  var api = {STATS: STATS, newDeal: newDeal, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
+  // ---- the whole contract: every season left on it, an extension that has not started included
+  function bell(z) { return Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI); }
+  function under(z) {          // the share of a normal curve below z (the complementary error function, to about 1 part in 10 million)
+    var x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.5 * x);
+    var e = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return z > 0 ? 1 - e / 2 : e / 2;
+  }
+  // the average of x, counted only when it is above zero, when x is known give or take `sd`
+  function upside(x, sd) { return sd > 0 ? x * under(x / sd) + sd * bell(x / sd) : Math.max(x, 0); }
+  /* How far his forecast for a season moves in `ahead` seasons of news (F.news), as a share of the cap. The square of it grows evenly
+     between the seasons measured, from nothing today; past the last one it stays there. */
+  function spread(F, w, ahead) {
+    var at = function (h) { return h ? between(F.news[h], w, 1) : 0; }, top = Object.keys(F.news).length, h = Math.min(ahead, top), i = Math.floor(h), a = at(i), b = i < top ? at(i + 1) : a;
+    return Math.sqrt(a * a + (h - i) * (b * b - a * a));
+  }
+  /* Everything left on his contract, this season first, to the team that holds it. S: season(...) for the season under way;
+     F: forecast.json. null when this season has no price for him; `none` when a later season has no forecast.
+       years   {season, cap, pay, worth, who, owed, counts, stays, ext}: pay and worth in that season's dollars; `counts` is what
+               the season adds or takes away. Worth minus pay, except when somebody can end it first:
+                 "t" the team's option, or a season it can cancel: it keeps him only if he is worth the money, or owes `owed`
+                 "p" his option: he stays only if he would not be worth more elsewhere, so it can only cost the team (at most `owed`, if set)
+                 "m" both must agree: nothing
+               The choice is made later, on what is known then, so it is priced over how far forecasts move by that summer. `stays`: how likely.
+       pay, worth   all the seasons added up       net   what they count for, added up       owed   what the team pays whatever happens
+       now, ext     the same three for the deal he is on and for an extension that has not started
+       miss         half of forecasts like it missed the seasons after this one by more than `miss` */
+  function wholeDeal(S, F, id) {
+    var r = S.rows[id], t = F && F.terms && F.terms[id], p = F && F.players && F.players[id];
+    if (!S.live || !r || r.worth == null || !F || !F.terms) return null;
+    var rows = t ? t.y : [[r.dollars]], n = rows.length, y0 = +S.season.slice(0, 4), left = 1 - F.games / 82, x = t && t.x || 0;
+    if (n > 1 && !p) return {none: true, n: n};
+    var ys = rows.map(function (q, i) {
+      var c = i ? F.caps[i - 1] : S.cap;
+      return {season: (y0 + i) + '-' + String((y0 + i + 1) % 100).padStart(2, '0'), cap: c, pay: i ? q[0] : r.dollars, worth: (i ? p.w[i - 1] : r.worth) * c, who: i && q[1] || '', owed: i && q[2] != null ? q[2] : null, ext: !!x && i >= x};
+    });
+    for (var i = n - 1, V = 0, was; i >= 0; i--) {
+      var y = ys[i], g = y.worth - y.pay + V, sd = y.who && y.who !== 'm' ? spread(F, y.worth / y.cap, i - 1 + left) * y.cap : 0, o = y.owed || 0;
+      was = V;
+      if (y.who === 't') { V = upside(g + o, sd) - o; y.stays = under((g + o) / sd); }
+      else if (y.who === 'p') { V = y.owed == null ? -upside(-g, sd) : upside(g + o, sd) - o - upside(g, sd); y.stays = under(-g / sd); }
+      else V = y.who === 'm' ? 0 : g;
+      y.counts = V - was;
+    }
+    var sum = function (k, a) { return a.reduce(function (z, q) { return z + q[k]; }, 0); }, part = function (a) { return {n: a.length, from: a[0].season, to: a[a.length - 1].season, pay: sum('pay', a), worth: sum('worth', a), net: sum('counts', a)}; };
+    var out = part(ys);
+    out.years = ys; out.options = ys.some(function (q) { return q.who; });
+    out.owed = ys.reduce(function (z, q) { return z + (q.who ? q.owed || 0 : q.pay); }, 0);
+    if (x) { out.now = part(ys.slice(0, x)); out.ext = part(ys.slice(x)); }
+    if (t && t.unsure) out.unsure = t.unsure;
+    if (n > 1) { var q = newDeal(F, id, n - 1); out.miss = q.miss; out.later = {worth: q.dollars * (n - 1), lo: q.from * (n - 1), hi: q.to * (n - 1)}; }
+    return out;
+  }
+  /* Every contract in the league, most to least for its team: {by: {id: deal}, list: [ids]}, each with its place, `rank`. The pool is
+     every salary of a full season's minimum or more this season whose later seasons can all be priced. */
+  function wholeDeals(S, F) {
+    if (S._deals && S._deals.F === F) return S._deals;
+    var by = {}, list = [], was = null;
+    S.pool.forEach(function (r) { var d = wholeDeal(S, F, r.id); if (d) { by[r.id] = d; if (!d.none) list.push(r.id); } });
+    list.sort(function (a, b) { return by[b].net - by[a].net || a - b; });
+    list.forEach(function (id, i) { var d = by[id]; d.rank = was && Math.abs(was.net - d.net) < 1 ? was.rank : i + 1; was = d; });
+    return (S._deals = {F: F, by: by, list: list});
+  }
+
+  var api = {STATS: STATS, newDeal: newDeal, wholeDeal: wholeDeal, wholeDeals: wholeDeals, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
     statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, withPast: withPast, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

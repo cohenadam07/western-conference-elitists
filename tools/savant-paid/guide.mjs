@@ -70,7 +70,7 @@ test('every money number the site and the connector show has an entry', () => {
   for (const [k, g] of [...Object.entries(G.MONEY), ...Object.entries(G.TEAM)]) whole(g, k)
   const site = readFileSync(path.join(PUB, 'savant-paid-tab.js'), 'utf8')
   const board = [...site.matchAll(/\{key: '(\w+)', label: '([^']+)', unit: 'usds?', group: 'Contract'/g)]
-  assert.equal(board.length, 5)
+  assert.equal(board.length, 9)
   for (const [, k, label] of board) assert.equal(G.MONEY[k]?.label, label, `the leaderboard calls ${k} "${label}"`)
   assert.deepEqual(FIXED.map((f) => f[0]).filter((k) => !G.MONEY[k]), [], 'in WCE Lab without an entry')
   assert.deepEqual(TEAM_MONEY.map((t) => t.key).sort(), Object.keys(G.TEAM).sort())
@@ -84,7 +84,7 @@ test('no name stands for two numbers, and nothing reads as a verdict', () => {
   assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), [])
   for (const [name, text] of G.RULES) { sentence(text, name); if (name !== 'The model’s view') assert.doesNotMatch(text, /overpaid|underpaid|bargain|steal\b/i, name) }
   for (const g of [...Object.values(G.MONEY), ...Object.values(G.TEAM), ...PER.map((x) => x[1])]) assert.doesNotMatch(`${g.what} ${g.how} ${g.use} ${g.not}`, /overpaid|underpaid|bargain|should (buy|sell|trade)/i, g.label)
-  for (const k of ['worth', 'worthvorp', 'worthnow', 'surplus', 'deal1', 'deal3', 'deal5']) assert.ok(G.MONEY[k].what.includes(G.VIEW), `${k} does not say it is the model's view`)
+  for (const k of ['worth', 'worthvorp', 'worthnow', 'surplus', 'deal1', 'deal3', 'deal5', 'dealnet', 'dealworth', 'extnet']) assert.ok(G.MONEY[k].what.includes(G.VIEW), `${k} does not say it is the model's view`)
 })
 
 test('the facts in the words are the ones in the code', () => {

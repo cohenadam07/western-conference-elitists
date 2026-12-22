@@ -19,6 +19,9 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
   4. Price: share of the cap = minutes x (a + price x level). The price of a point is GM Savant's (market_price.json);
      a is set so that the last finished season's league is worth what the league was paid. Never below the lowest minimum.
 
+The file also carries what the whole-contract numbers on the tab need (savant-paid.js, wholeDeal): the cap each season is priced
+at, what is left on every contract (terms.py), and how far a forecast moves before an option has to be decided ("news").
+
 forecast_model.json holds every learned number; this file only applies them, nightly, to the cards as they are. Part way
 through a season the older seasons keep more weight, by how much of this one is left, and minutes and games are read over
 his team's last 82 games.
@@ -40,6 +43,7 @@ MODEL = os.path.join(HERE, "forecast_model.json")
 INJURIES = os.path.join(HERE, "injuries.json")
 sys.path.insert(0, os.path.join(ROOT, "tools", "savant-value"))
 sys.path.insert(0, HERE)
+import terms as TERMS  # noqa: E402
 import value as SV  # noqa: E402
 from injuries import WORDS  # noqa: E402
 
@@ -354,6 +358,13 @@ def cap_ahead(ids, s):
     raise ValueError(f"no salary cap on file for {s}")
 
 
+def caps_ahead(cap, s):
+    """The cap in each season forecast: the next one as cap_ahead has it, then the same rate of growth every year after it."""
+    now = load("public", "contracts", "s", s + ".json")["cap"]
+    grow = cap["cap"] / now
+    return [round(cap["cap"] * grow ** h) for h in range(AHEAD)], round(grow - 1, 5)
+
+
 def absences(f, i, y):
     """What the card says about the games he missed: [[first year of the season, why, games]] for each long absence in the last
     three seasons, and [None, "", games] for the short ones with the knee, back or Achilles when they come to 10 or more."""
@@ -400,8 +411,10 @@ def main():
             o["s"] = [[round(float(getattr(p, "f_" + k) + getattr(p, "mu_" + k)), 3), round(float(getattr(p, "mu_" + k)), 3),
                        round(100 * getattr(p, "n0_" + k) / getattr(p, "ev_" + k)) if getattr(p, "ev_" + k) > 0 else None] for k in SHOWN]
             players[str(p.id)] = o
-        out = {"season": season(y), "games": round(part * 82), "from": season(y + 1), "made_from": stamp(), "cap": cap_ahead(contracts, season(y + 1)), "price": {k: round(v, 7) if isinstance(v, float) else v for k, v in price.items()},
-               "stats": SHOWN, "back": {k: LOOK[k][2] for k in SHOWN}, "range": model["range"], "tested": model["tested"],
+        cap = cap_ahead(contracts, season(y + 1))
+        caps, grow = caps_ahead(cap, season(y))
+        out = {"season": season(y), "games": round(part * 82), "from": season(y + 1), "made_from": stamp(), "cap": cap, "caps": caps, "grow": grow, "price": {k: round(v, 7) if isinstance(v, float) else v for k, v in price.items()},
+               "stats": SHOWN, "back": {k: LOOK[k][2] for k in SHOWN}, "range": model["range"], "news": model["news"], "terms": TERMS.terms(season(y)), "tested": model["tested"],
                "after": {k: v for k, v in model["recovery"].items() if any(k == a[1] for p in players.values() for a in p.get("out", []))}, "players": players}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

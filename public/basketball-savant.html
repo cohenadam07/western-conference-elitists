@@ -1022,6 +1022,13 @@ body:not(.pv-open) #pvSeason{display:none}
 .pv-years{flex-wrap:nowrap;gap:5px;margin-bottom:14px}.pv-years button{flex:1 1 0;min-width:0;padding:0 2px;font-family:var(--body);font-size:14px;letter-spacing:0}
 .pv-yr.pv-dy{padding:7px 0;border-top:1px solid var(--line)}
 .pv-dy small{grid-column:1/-1;font-family:var(--body);font-weight:400;font-size:13.5px;line-height:1.35;color:var(--muted)}
+#pvWhole .pv-lead{margin-bottom:8px}
+.pv-net{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:15px;line-height:1.35}.pv-net b{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--navy)}.pv-net b.neg{color:var(--red)}
+.pv-parts{list-style:none;margin:14px 0 0;padding:0}
+.pv-parts li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.pv-parts small{display:block;font-size:13.5px;line-height:1.35;color:var(--muted)}.pv-parts b{flex:none;font-family:var(--mono);font-weight:600}
+.pv-dy .t{grid-column:1/-1;font-family:var(--body);font-weight:600;font-size:14px;color:var(--navy)}
+.pv-peer .m b.neg{color:var(--red)}
 .pv-dy.out .d,.pv-dy.out .g,.pv-dy.out>span:first-child{opacity:.45}
 .pv-h4{font-family:var(--body);font-weight:600;font-size:15px;margin:16px 0 4px}
 .pv-why{list-style:none;margin:0;padding:0}
@@ -8693,7 +8700,7 @@ function wireHome(){
 /* ===================== Leaderboards ===================== */
 var LB={season:null,window:'season',rankKey:'pts',cols:['ts','usg','ast','reb75','bpm'],
   pos:'All',team:'',ageMin:null,ageMax:null,expMin:null,expMax:null,minMpg:0,qualOnly:true,
-  topN:25,basis:'cohort',display:'value',showAllCols:false,est:'settled'};
+  topN:25,basis:'cohort',display:'value',showAllCols:false,est:'settled',rev:false};      // rev: the other end first
 var LB_MAXCOLS=6;
 var LB_COMMON=['pts','ts','tp3','ast','reb75','usg','stl','blk','bpm'];  // shown by default; rest behind "More"
 var LB_PRESETS=[
@@ -8713,9 +8720,9 @@ function lbVal(p,key){ return lbPer(key)?svPaid.val(p,key):lbSettling()?settleVa
 /* a stat with no last-10 version keeps its full-season number on a Last 10 board, and its column says so (B215) */
 function lbWhole(key){ return lbPer(key)?LB.window!=='season':LB.window!=='season'&&!!(byKey(key)||{}).ct||typeof wholeOnly==='function'&&wholeOnly(key,LB.window); }
 function lbEligible(){
-  var ps=lbSeasonPlayers(),out=[];
+  var ps=lbSeasonPlayers(),out=[],everyone=!!(byKey(LB.rankKey)||{}).everyone;      // a contract counts however little he has played
   for(var i=0;i<ps.length;i++){ var p=ps[i];
-    if(LB.qualOnly&&!p.qualified) continue;
+    if(LB.qualOnly&&!p.qualified&&!everyone) continue;
     if(LB.pos!=='All'&&p.pos!==LB.pos) continue;
     if(LB.team&&p.team!==LB.team) continue;
     var age=parseFloat(p.age);
@@ -8747,7 +8754,7 @@ function lbEncode(){                                   // full config -> shareab
   add('pos',LB.pos==='All'?'':LB.pos); add('tm',LB.team);
   add('amin',LB.ageMin); add('amax',LB.ageMax); add('xmin',LB.expMin); add('xmax',LB.expMax);
   add('smin',LB.salMin); add('smax',LB.salMax);                       // $M, the filter savant-contract.js adds
-  add('mpg',LB.minMpg||''); add('n',LB.topN===25?'':LB.topN); add('e',LB.est==='raw'?'raw':''); add('b',LB.basis==='cohort'?'':LB.basis); add('d',LB.display==='value'?'':LB.display);
+  add('mpg',LB.minMpg||''); add('n',LB.topN===25?'':LB.topN); add('e',LB.est==='raw'?'raw':''); add('b',LB.basis==='cohort'?'':LB.basis); add('d',LB.display==='value'?'':LB.display); add('o',LB.rev?'rev':'');
   return '#lb'+(q.length?'?'+q.join('&'):'');
 }
 function lbSyncURL(){ try{ history.replaceState(null,'',location.pathname+lbEncode()); }catch(e){} }      // no ?p= beside it
@@ -8763,7 +8770,7 @@ function lbParseHash(){
   LB.expMin=pr.xmin?parseFloat(pr.xmin):null; LB.expMax=pr.xmax?parseFloat(pr.xmax):null;
   LB.salMin=pr.smin?parseFloat(pr.smin):null; LB.salMax=pr.smax?parseFloat(pr.smax):null;
   LB.minMpg=pr.mpg?parseFloat(pr.mpg):0; if(pr.n) LB.topN=parseInt(pr.n,10)||25;
-  LB.basis=['league','age','agepos'].indexOf(pr.b)>=0?pr.b:'cohort'; LB.display=pr.d==='pct'||pr.d==='per'?pr.d:'value'; LB.est=pr.e==='raw'?'raw':'settled';
+  LB.basis=['league','age','agepos'].indexOf(pr.b)>=0?pr.b:'cohort'; LB.display=pr.d==='pct'||pr.d==='per'?pr.d:'value'; LB.est=pr.e==='raw'?'raw':'settled'; LB.rev=pr.o==='rev';
   document.querySelectorAll('#lbBasis button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.basis); });
   document.querySelectorAll('#lbDisplay button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.display); });
   document.querySelectorAll('#lbEst button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.est); });
@@ -8775,6 +8782,7 @@ function lbCaption(){
   if(LB.pos!=='All') bits.push(LB.pos+'s');
   if(LB.team) bits.push(LB.team);
   if(LB.minMpg>0) bits.push(LB.minMpg+'+ mpg');
+  if(LB.rev) bits.push(rm&&rm.lower?'highest first':'lowest first');
   return (rm?lbLabel(rm):'Leaderboard')+' — '+bits.join(' · ');
 }
 async function lbExportPNG(){                          // same flow as the card's exportCard: native share sheet, download fallback
@@ -8826,7 +8834,7 @@ function lbRender(){
         : LB.basis==='league'
         ? 'Colors and percentiles rank each player against the whole league that season. '
         : 'Colors and percentiles rank each player against the filtered group above — your cohort. ')
-    + 'Deep red = strong, deep blue = weak. Click a column to rank by it; click a player for their card.'
+    + 'Deep red = strong, deep blue = weak. Click a column to rank by it, and again to put the other end first; click a player for their card.'
     + (lbSettling()?' Season in progress: ◆ marks a number still settling, shown where it is likely to land (switch to Raw to see it as is).':''); }
   var estSeg=document.getElementById('lbEstWrap'); if(estSeg) estSeg.hidden=lbPer()||!(LB.window==='season'&&settleLive(LB.season));
   var cohort=lbEligible(), rm=byKey(LB.rankKey);
@@ -8842,9 +8850,10 @@ function lbRender(){
   if(rwhy){ host.innerHTML='<tr><td class="lb-empty">'+rm.label+', '+LB.season+': '+whEsc(rwhy)+'</td></tr>'; return; }
   var rows=[]; for(var i=0;i<cohort.length;i++){ var rv=lbVal(cohort[i],LB.rankKey); if(!miss(rv)) rows.push({p:cohort[i],rv:rv}); }
   var up=rm&&(lbPer(rm.key)?svPaid.bad(rm.key):rm.lower); rows.forEach(function(r){ r.o=lbOrd(r.p,LB.rankKey); });
+  if(LB.rev) up=!up;
   rows.sort(function(a,b){ return up? a.o-b.o : b.o-a.o; });
   var top=rows.slice(0,LB.topN);
-  var th='<tr><th class="lb-rank">#</th><th>Player</th><th class="num active" data-k="'+(rm?rm.key:'')+'" title="ranking by this">'+(rm?lbLabel(rm)+(lbWhole(rm.key)?' (full season)':''):'')+'</th>'+
+  var th='<tr><th class="lb-rank">#</th><th>Player</th><th class="num active" data-k="'+(rm?rm.key:'')+'" title="ranking by this, '+(LB.rev?'the other end first':'best first')+'. Click to turn it around" aria-sort="'+(up?'ascending':'descending')+'">'+(rm?lbLabel(rm)+(lbWhole(rm.key)?' (full season)':'')+(LB.rev?' ▲':' ▼'):'')+'</th>'+
     cols.map(function(m){var w=notYet(m,LB.season)||(m.ext?extWithheld(m.key,LB.season):null); return '<th class="num'+(w?' wh':'')+'" data-k="'+m.key+'" title="'+(w?whEsc(w):'click to rank by this')+'">'+lbLabel(m)+(lbWhole(m.key)?' (full season)':'')+(w?' ⓘ':'')+'</th>';}).join('')+'</tr>';
   if(!top.length){ host.innerHTML=th+'<tr><td class="lb-empty" colspan="'+(3+cols.length)+'">No players match these filters.</td></tr>'; return; }
   var cell=function(p,m,extra){
@@ -8864,7 +8873,7 @@ function lbRender(){
   }).join('');
   host.innerHTML=th+body;
   host.querySelectorAll('.lb-name').forEach(function(el){ el.onclick=function(){ pickHome(el.dataset.id,false); }; });
-  host.querySelectorAll('th[data-k]').forEach(function(el){ el.onclick=function(){ LB.rankKey=el.dataset.k; var r=document.getElementById('lbRank'); if(r)r.value=LB.rankKey; lbRender(); }; });
+  host.querySelectorAll('th[data-k]').forEach(function(el){ el.onclick=function(){ LB.rev=el.dataset.k===LB.rankKey&&!LB.rev; LB.rankKey=el.dataset.k; var r=document.getElementById('lbRank'); if(r)r.value=LB.rankKey; lbRender(); }; });
   lbSyncURL();
 }
 function lbOpt(id,items,valf,txtf,cur){ var s=document.getElementById(id); if(!s) return;
@@ -8908,7 +8917,7 @@ function lbBuildControls(){
   var pr=document.getElementById('lbPresets');
   if(pr){ pr.innerHTML=LB_PRESETS.map(function(p,i){return '<button class="lb-preset" type="button" data-i="'+i+'">'+p.name+'</button>';}).join('');
     pr.querySelectorAll('.lb-preset').forEach(function(el){ el.onclick=function(){ var pp=LB_PRESETS[+el.dataset.i];
-      LB.rankKey=pp.rankKey; LB.cols=pp.cols.slice(); LB.pos=pp.pos||'All'; LB.display=pp.display||(LB.display==='per'?'value':LB.display); if(pp.window) LB.window=pp.window;
+      LB.rankKey=pp.rankKey; LB.cols=pp.cols.slice(); LB.pos=pp.pos||'All'; LB.display=pp.display||(LB.display==='per'?'value':LB.display); if(pp.window) LB.window=pp.window; LB.rev=!!pp.rev;
       document.querySelectorAll('#lbDisplay button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.display); });
       lbBuildControls(); lbRender(); }; }); }
   var pos=document.getElementById('lbPos'); if(pos)pos.value=LB.pos;
@@ -8929,7 +8938,7 @@ function wireLB(){
   var bind=function(id,fn){ var el=document.getElementById(id); if(el) el.onchange=fn; };
   bind('lbSeason',function(e){ LB.season=e.target.value; LB.team=''; lbBuildControls(); lbRender(); });
   bind('lbWindow',function(e){ LB.window=e.target.value; lbRender(); });
-  bind('lbRank',function(e){ LB.rankKey=e.target.value; lbRender(); });
+  bind('lbRank',function(e){ LB.rankKey=e.target.value; LB.rev=false; lbRender(); });
   bind('lbPos',function(e){ LB.pos=e.target.value; lbRender(); });
   bind('lbTeam',function(e){ LB.team=e.target.value; lbRender(); });
   bind('lbTopN',function(e){ LB.topN=parseInt(e.target.value,10)||25; lbRender(); });

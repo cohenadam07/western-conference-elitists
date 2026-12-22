@@ -28,21 +28,24 @@ const four = (x) => (x === 0 ? 0 : +x.toPrecision(4))
 const label = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`
 
 export const MONEY_GROUP = 'Contract'
-const TAB = 'WCE Value tab (savant-paid.js)', NEW = 'WCE new-deal forecast (contract_value/forecast.py)'
+const TAB = 'WCE Value tab (savant-paid.js)', NEW = 'WCE new-deal forecast (contract_value/forecast.py)', WHOLE = 'WCE whole-contract value (savant-paid.js wholeDeals)'
 // [key, sub, unit, context, first season, source]; what each one means is in public/savant-paid-guide.js
 export const FIXED = [
   ['salary', 'Salary', 'usd', true, '1984-85', 'The Contract tab'], ['capshare', 'Salary', 'pct1', true, '1984-85', 'The Contract tab'],
   ['yrsleft', 'Salary', 'num0', true, 'live', 'The Contract tab'], ['moneyleft', 'Salary', 'usd', true, 'live', 'The Contract tab'],
   ['worth', 'Worth', 'usd', false, '2005-06', TAB], ['worthvorp', 'Worth', 'usd', false, '2005-06', TAB], ['worthnow', 'Worth', 'usd', false, '2005-06', TAB], ['surplus', 'Worth', 'usds', false, '2005-06', TAB],
   ...[1, 2, 3, 4, 5].map((n) => ['deal' + n, 'New deal', 'usd', false, 'live', NEW]),
+  ['dealnet', 'Whole contract', 'usds', false, 'live', WHOLE], ['dealworth', 'Whole contract', 'usd', false, 'live', WHOLE], ['extnet', 'Whole contract', 'usds', false, 'live', WHOLE], ['moneysure', 'Whole contract', 'usd', true, 'live', WHOLE],
   ['nextmin', 'New deal', 'num1', true, 'live', NEW], ['nextlvl', 'New deal', 'snum', false, 'live', NEW],
 ]
 export const PRESETS = [
+  { name: 'Best contracts', rank: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'surplus'] },
+  { name: 'Worst contracts', rank: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'surplus'] },
   { name: 'Most for the money', rank: 'surplus', cols: ['worth', 'salary', 'mpg', 'pts', 'bpm'] },
   { name: 'Worth on a new deal', rank: 'deal3', cols: ['deal1', 'salary', 'yrsleft', 'mpg', 'bpm'] },
   { name: 'Points per $1M', rank: 'pm_pts', cols: ['salary', 'pm_reb75', 'pm_ast75', 'pm_stk75', 'pm_tp3'] },
 ]
-export const CHARTS = [['salary', 'worth', 'Whose play is worth more than his pay?'], ['moneyleft', 'deal3', 'Who has a big deal left, and what would a new one be worth?']]
+export const CHARTS = [['moneyleft', 'dealworth', 'Which contracts are worth more than what is left on them?'], ['salary', 'worth', 'Whose play is worth more than his pay?'], ['moneyleft', 'deal3', 'Who has a big deal left, and what would a new one be worth?']]
 
 /* The Value tab's files, and its numbers for one season as the page works them out (SavantPaid.season). `config` is
    readPageConfig()'s: the card's stats and position fixes. Used here and for the connector's files (savant-api-contract.mjs). */
@@ -99,16 +102,22 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
       put('yrsleft', i, c.current.years_left); put('moneyleft', i, c.current.dollars_left)
     })
     if (live && fore && fore.players && fore.season === season) d.id.forEach((id, i) => {
-      for (const k of [1, 2, 3, 4, 5]) { const q = SP.newDeal(fore, id, k); if (q) put('deal' + k, i, Math.round(q.worth * fore.cap.cap)) }
+      for (const k of [1, 2, 3, 4, 5]) { const q = SP.newDeal(fore, id, k); if (q) put('deal' + k, i, Math.round(q.dollars)) }
       const p = fore.players[id]
       if (p) { put('nextmin', i, p.m[0]); put('nextlvl', i, p.l[0]) }
     })
-    if (held(season)) { for (const s of stats) if (s.sub === 'Worth' || s.sub === 'Per $1M') (d.wh ||= {})[s.key] = 'These numbers failed a check overnight, so they are held back until they pass.'; continue }
+    if (held(season)) { for (const s of stats) if (s.sub === 'Worth' || s.sub === 'Whole contract' || s.sub === 'Per $1M') (d.wh ||= {})[s.key] = 'These numbers failed a check overnight, so they are held back until they pass.'; continue }
     const S = seasonOf(season)
     if (!S.ranks) {
       d.xp = { ...d.xp, salary: d.id.map((_, i) => i), capshare: d.id.map((_, i) => i) }
       for (const s of stats) if (s.sub === 'Per $1M') (d.wh ||= {})[s.key] = `Only ${S.pool.length} salaries are on file for ${season}, too few to compare.`
       continue
+    }
+    if (live && fore && fore.terms && fore.season === season && !fore.hold && !fore.wait) for (const [id, w] of Object.entries(SP.wholeDeals(S, fore).by)) {
+      const i = at.get(id)
+      if (i == null || w.none) continue
+      put('dealnet', i, Math.round(w.net)); put('dealworth', i, Math.round(w.worth)); put('moneysure', i, Math.round(w.owed))
+      if (w.ext) put('extnet', i, Math.round(w.ext.net))
     }
     const paid = S.all.map((r) => [r, at.get(r.id)]).filter(([r, i]) => i != null && r.pay >= model.floor)
     const low = (k, i, to = d) => ((to.lo ||= {})[k] ||= []).push(i)
