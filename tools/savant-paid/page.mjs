@@ -2,7 +2,7 @@
 // jsdom at phone width with the published files, clicked through, and with files missing, late or held back.
 //   node --test tools/savant-paid/page.mjs        (part of npm run check:savant-paid)
 
-import { after, test } from 'node:test'
+import { afterEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -18,7 +18,8 @@ const html = file('basketball-savant.html').replace(/<script\b[^>]*\bsrc="([^"]+
 })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const open = []
-after(() => open.forEach((w) => w.close()))
+// closed as each test ends: every page holds all the seasons, and a dozen open at once ran past the 4 GB the checks allow
+afterEach(() => open.splice(0).forEach((w) => w.close()))
 
 /* `swap(path)` may answer a request in the file's place: undefined = the file, null = not found, an Error = the network
    failed, a promise = late. */
