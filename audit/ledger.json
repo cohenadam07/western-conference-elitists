@@ -431,19 +431,6 @@
       "bugs": ["B31", "B32"]
     },
     {
-      "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, consensus_rank, at_time_note)",
-      "definition": "A draft class is graded as it turned out only once its first season is over (July 1 after it); before that turned_out is null with turned_out_note 'too early'. A pick past a consensus board is unranked: consensus_rank null, the math keeps the first rank past the board (consensus_rank_math), the row is flagged 'unranked (board lists N)', and its note says so (frozen notes reworded, grades kept).",
-      "covers": "Every draft graded against a consensus board (2008 on); the 2026 class (60 picks)",
-      "inputs": "boards.json (consensus boards), draft rows, projections",
-      "second_calc": "checks_bug_squash_4.py reads each draft's board size from out/boards.json and the ranks in every note: 0 past the board (68 before)",
-      "totals": "2026 class: 0 of 60 with a turned-out grade (60 before, 36 of them exactly 0); 56 picks unranked across all boards, all flagged",
-      "cases": "Darryn Peterson No. 2: at the time +70.7, turned out -371.1 -> too early; Caleb Wilson No. 4 and Kingston Flemings No. 7, both +109.3 at the time (both took the consensus best available: the pick-range average, wave4-questions.md item 7)",
-      "outside": "The 2026 consensus board lists 44 players (boards.json, two sources)",
-      "gate": "None at publish; checks_bug_squash_4.py on a built output",
-      "checks": ["pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/grade.py", "pipeline/basketball/gm/consensus.py"],
-      "bugs": ["B36"]
-    },
-    {
       "id": "NBA GM Savant scouting report text (card report; nba_get_gm_profile)",
       "definition": "The report is written from the card's numbers and must agree with them: titles name the team's titles in his spell and his credited share; shared credit lists the splits in the sentence; totals round half-up as the page and connector do; a trade label names players first, the most valuable career first, then picks.",
       "covers": "Every GM card",
@@ -458,12 +445,12 @@
     },
     {
       "id": "NBA GM Savant ranking pool (ranked, seasons_counted, rank_note; boards)",
-      "definition": "A spell is ranked only with two or more finished seasons in charge, each run for at least half its games; a season is finished once its July has come. Otherwise its number is shown, not ranked: 'too early to rank' while it runs, 'too short to rank' once it has ended. Unranked spells are listed apart (index 'unranked'; the connector's not_ranked); the boards stay ranked-only. Per-season value counts the season in progress by games played out of 82.",
-      "covers": "Every GM spell, 1979-80 on: 212 ranked spells (Dec 8 build)",
+      "definition": "A spell is ranked when the GM was in charge for at least one game or made a move, on what he has done so far (a total, so a short job can only add so much). Under two finished seasons (each run for at least half its games; a season is finished once its July has come) it is ranked and flagged 'short', and the page shows its length. With no games and no moves it is listed apart (index 'unranked'; the connector's not_ranked). The per-season comparison lines and the habits keep the two-finished-season pool, and say so.",
+      "covers": "Every GM spell, 1979-80 on: 285 ranked, 8 listed apart (Dec 9 2026 as-of build)",
       "inputs": "games.json, credit segments",
-      "second_calc": "checks_bug_squash_4.py: no ranked card with fewer than two counted seasons; every unranked spell listed and none on a ranked board; tools/bug-squash/wave4.mjs runs the page's unrankedRows",
-      "totals": "Active board 20 ranked plus 11 unranked, every head in office today (2 before: Ainge and Wallace only, while B30 left 4 teams with anyone in charge); 81 unranked spells listed",
-      "cases": "Austin Ainge (from June 2025): ranked 54th percentile -> too early to rank; Jonathan Wallace the same",
+      "second_calc": "checks_bug_squash_4.py: ranked exactly when games or moves exist; every short job flagged; the three boards against the cards; every GM in office on the active board; tools/savant-gm/tap.mjs the same on the page",
+      "totals": "Active board 31, every head in office (20 before Dec 22 2026); 285 + 8 = 293 spells",
+      "cases": "Bobby Webster, Toronto, 1.3 seasons: unranked -> 86th percentile; Bob Myers, Philadelphia, April to June 2026, no games or moves: listed apart",
       "outside": "Ainge named Utah's president June 2, 2025 (one finished season, 2025-26)",
       "gate": "None at publish; checks_bug_squash_4.py",
       "checks": ["pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/gm5.py", "tools/bug-squash/wave4.mjs"],
@@ -485,7 +472,7 @@
     {
       "id": "NBA GM Savant tax_paid and nba.team_payroll.tax_bill, tax_bill_basis",
       "definition": "The tax bill shown is the league's published bill where reported_taxpayers.json has one ('reported', or 'reported (estimate)' where the source is an estimate), else the bill computed from the CBA at the share the league charged that season (2019-20: 85.4%) ('computed'). tax_owed stays the CBA computation.",
-      "covers": "2001-02 on (tax seasons); published bills for 54 team-seasons",
+      "covers": "2001-02 on (tax seasons); published bills for 136 team-seasons, every payer since 2005-06",
       "inputs": "team_payroll_history.json (build_history.py), reported_taxpayers.json",
       "second_calc": "Hand computation of the CBA bill from Team Salary and the tax brackets: LAC 2023-24 $142,409,186 (with Primo) v reported $142.4M; GSW 2018-19 $51,547,961 v $51.5M (B40 agent's worksheet)",
       "totals": "taxcheck.py flags any published bill off by more than the larger of 1% and $0.5M (it was 10%)",
@@ -858,7 +845,7 @@
    "second_calc": "test_rulings.py sums Milwaukee's dead-money rows and compares them with cap_outlook.json, to the dollar",
    "totals": "15,200,000 + 16,400,000 + 16,400,000 + 16,000,000 = 64,000,000, the original deal; Milwaukee's total for each season is unchanged, only the split between committed and dead money moves",
    "cases": "pipeline/basketball/contracts/test_rulings.py; tools/savant-contracts/check.mjs (his page)",
-   "outside": "Hoops Rumors, citing Spotrac, has $37.7M, $37.7M and $37.3M of dead money for Trent and Damian Lillard together; ours is $38.9M, $38.9M and $38.5M. Not reconciled: Spotrac's season-by-season figures for Trent were not found",
+   "outside": "Hoops Rumors, citing Spotrac, has $37.7M, $37.7M and $37.3M of dead money for Trent and Damian Lillard together; ours matches since Lillard's set-off was counted (B451): $16.4M, $16.4M and $16.0M for Trent and $21,311,053 a season for Lillard",
    "gate": "npm run check:bug-squash and check:savant-contracts",
    "checks": [
     "pipeline/basketball/contracts/test_rulings.py",
@@ -1248,7 +1235,7 @@
   {
    "id": "nba.salaries player_id, 1984-85 to 2025-26 (Contract tab, Leaderboard salary column, savant_sql): which man a salary belongs to",
    "definition": "A salary row carries the NBA id of the man it paid. Names are compared without accents, dots, apostrophes or a suffix; a name only proposes, and his seasons and teams decide (season_teams.json against Basketball-Reference's season totals). A row filed under a man who never played for that team goes to the one man of the same name who played for it that season and has no salary there (Hot Rod Williams, whom the lists also print as John Williams). Two men who fit, or none: no id, listed in data/unlinked_salaries.json with why.",
-   "covers": "19,147 salary rows, 1984-85 to 2025-26; 352 carry no id (738 before)",
+   "covers": "19,144 salary rows, 1984-85 to 2025-26; 209 carry no id (738 before B375, 352 after it; find_ids.py links the rest, B446)",
    "inputs": "data/salaries_history.json, season_teams.json, moved_player_ids.json, contracts_current.json, nba_api's static player list, Basketball-Reference season totals (GM Savant's facts)",
    "second_calc": "The 90 men's regular-season games by team from nba.player_games (NBA.com game logs), which the matching never reads: every row given an id is a team he played for that season, pay after a dated waiver, or one of eight signings checked by hand (test_player_ids.py NO_GAMES). Minutes agree with Basketball-Reference's within 7 for every man, season and team",
    "totals": "384 rows gain an id and 3 are corrected (Jeff Taylor, Charlotte 2012-15, had a 1980s namesake's); no salary, team or payroll total moves; 320 player-seasons join the salary leaderboards. Ten more rows change hands between namesakes (Hot Rod Williams 5, Clifford Robinson 3, Gerald Henderson 1, Eugene Jeter 1): John Williams's 1993-94 falls from $4,886,000 to $1,100,000, and five team-seasons' salary lists become complete",
@@ -1483,6 +1470,308 @@
     "B402"
    ]
   },
+    {
+      "id": "NBA GM Savant decision grades (nba.gm_decisions at_time, turned_out: trades, signings, re-signings, departures, waivers)",
+      "definition": "What a move brought until the player left. As it turned out: his Savant value, wherever a trade sent him, until he left as a free agent, was waived or released, or went in a sign-and-trade; seasons not played yet by the chance he is still there; picks and draft rights before a first season at the slot's average (from the 2014 draft, on the days around it, at what that class offered: own row) by the chance a team still has the player; in less out, up to ten seasons, 5% a year. At the time: the projection that day, each season by the chance, as known then, that he is still there. A re-signing shows the value kept, a departure or waiver what his next team got: shown, not added. Draft grades keep the first ten seasons anywhere (own row).",
+      "covers": "Every decision since 1979-80; at the time from 1985. Every grade was redone once on Dec 22 2026 at Adam's request (at_time_regrade.json, 2.0.0); the earlier ones are kept in frozen_at_time.json ('was'). Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight; before 2005-06 contracts are not on file and the average chance of keeping such a player is used.",
+      "inputs": "The transaction ledger, model_seasons.json (Savant value, minutes by team), proj-1.1, instream-1.1, picks-1.0, control_versions.json, the Contract tab's control file (2005-06 on), sign_and_trades.json (78 published sign-and-trades, 2005 on; before 2005, ESPN's text)",
+      "second_calc": "tests_until_left.py adds up each finished stay season by season and team by team, walking the ledger forward: 11,562 stays, 0 differ (Dec 22 2026). 507 more, where a team waived a man and took him back the same season, cannot be split between his two stays and are left out",
+      "totals": "conserve.py: the credits of all a team's decisions, with the moves no one decided, equal what its players produced in all 1,292 team-seasons since 1980-81. The sides of every trade sum to zero",
+      "cases": "tests_until_left.py: Leonard to Toronto 2018 (one season of him against three of DeRozan; tests_pay_class.py: nine players traded under contract who had been read as signed and traded), Davis to the Lakers 2019, James to Miami 2010 (sign-and-trade)",
+      "outside": "No one publishes a grade like it. Against what players went on to do until they left, 1985 on: day-of trade grades miss by 269 points where the earlier ones missed by 295, signings by 86 (101), re-signings by 185 (207); the average signing was projected at 45 and is now at 27, against 19 produced",
+      "gate": "conserve.py stops the refresh; grade.py leakage recomputes 300 at-the-time trades with every later season deleted (0 differ); snapshots.fitted refuses a model fitted by other rules; tests_until_left.py turns the light red",
+      "bugs": ["B240", "B440", "B441", "B442: two December 2026 trades. The Clippers and Nuggets trade (Aaron Gordon for Rui Hachimura and others) was missing, and Brooklyn's Porter trade was missing four picks. Entered from Hoops Rumors and NBA.com until Basketball-Reference's page has them (facts.PRESS_TRADES)"],
+      "checks": ["pipeline/basketball/gm/tests_until_left.py", "pipeline/basketball/gm/tests_pay_class.py", "pipeline/basketball/gm/tests_called_off.py", "pipeline/basketball/gm/conserve.py", "pipeline/basketball/gm/test_gm.py", "pipeline/basketball/gm/grade.py"]
+    },
+    {
+      "id": "NBA GM Savant league penalties (nba_gm.spells penalties)",
+      "definition": "What a ruling for breaking the salary cap rules took from the team, in Savant points, valued on the ruling's day. Picks: each forfeited first at the slot that team was expected to have, season by season over the player's first ten, by the chance a team still has the man taken there, 5% a year, no ten-year cut-off. Cap room with no player: each season's dead pay at what contracts of that share of the cap gave a season on average. The fine and suspensions are listed, not scored. What the player gave the team is shown beside it, never netted.",
+      "covers": "Two rulings: the Clippers over Kawhi Leonard (Sept 2 2026, five firsts, 2029 to 2033) and the Bucks over Gary Trent Jr. (Dec 19 2026, own 2031 and 2032 firsts, $48.8 million of cap room in 2027-30). Earlier punishments (Minnesota and Joe Smith, 2000; tampering seconds) are not graded.",
+      "inputs": "penalties.json and forfeits.json, by hand from the league's announcements; picks-1.0; control_versions.json; graded contracts since 2005-06; model_seasons.json",
+      "second_calc": "tests_penalties.py takes each pick from the pick curve again and bounds it: no less than its first four seasons, no more than all ten",
+      "totals": "The parts add to the grade; the forfeits in penalties.json are exactly those in forfeits.json, and each pick's last ledger row is the forfeit",
+      "cases": "The league's numbers: five firsts and $30 million; two firsts, $15 million and $64 million on the cap; Trent's chance of being a Buck is 0 from 2027-28 on, and was above 0 the day before the ruling",
+      "outside": "No one publishes a grade like it. Terms read on NBA.com's announcements, each beside a second report",
+      "gate": "penalties.py stops the refresh when a forfeited pick has no value on the day; tests_penalties.py turns the light red. GM Value Added loses the picks once, through the ledger; the penalty's own grade is never added to it",
+      "bugs": ["B242"],
+      "checks": ["pipeline/basketball/gm/tests_penalties.py", "pipeline/basketball/gm/tests_ownpicks.py"]
+    },
+    {
+      "id": "NBA GM Savant trails (page card, Trades tab: big_moves trail points; the executive tree)",
+      "definition": "Points beside a player: what he produced for this team from the season he arrived to the season he left (each season's Savant value by the team's share of his minutes), seasons played so far, no projection. A stay ends with the first move out; a free agent the same team signs back within 120 days never left. A family link: a source puts one person under another in the front office, and the boss stayed at least 45 days after the hire.",
+      "covers": "The six biggest trades and drafts of every job, followed up to five trades deep, by whoever ran the team. A trade reached twice is told once. The page folds pieces that gave under 20 points and left nothing. Family links are few before the 2000s",
+      "inputs": "ledger events, model_seasons.json, season minutes by team; staff hires in ESPN's transactions, facts.UNDER",
+      "second_calc": "tests_trails.py adds up every seventh move's stays again from model_seasons.json, within 0.11 points",
+      "totals": "Every piece ends one way only (still here, gone with a reason, or traded), and dates run forward",
+      "cases": "Boston's 2015 trade for Isaiah Thomas reaches Kyrie Irving; the Harden trade reaches Adams, Lamb, Martin and Kenrich Williams; no link from Lon Babby to Steve Kerr, who had left",
+      "outside": "None compared: no source publishes points by stay",
+      "gate": "tests_trails.py turns the light red",
+      "bugs": ["found Dec 22 2026, not numbered: four family links to a boss already gone, and two misspelled names"],
+      "checks": ["pipeline/basketball/gm/tests_trails.py"]
+    },
+    {
+      "id": "NBA GM Savant trade web (page, Trade web tab: trades, moves, chains, points of a stay)",
+      "definition": "A stay is one player, pick or swap right in one team's hands, from the way it came to the way it went; a used pick carries on as its player. A move is a piece whose holder differs before and after a trade: a piece routed through a third team is one move, one that came straight back is none. The longest chain is the longest run of trades by one team, each sending out a piece the one before brought in, that ends in something the team has today. Points are those of the stay, as in the trails.",
+      "covers": "Every trade on file since July 1979. Cash, exceptions, considerations and staff are not pieces. Many traded picks before about 2015 are on file without whose they were, and say so",
+      "inputs": "ledger_events.json, ledger_assets.json, model_seasons.json, season minutes by team",
+      "second_calc": "tests_web.py counts each team's pieces in and out of every trade from the raw events, walks the joined trades outward, finds every team's longest chain by another method and adds up every ninth stay's points again",
+      "totals": "Each move ends exactly one stay and begins exactly one; each stay has one way in and one way out, dates forward",
+      "cases": "Trevor Ariza 11 trades; Kevin Garnett in Boston July 2007 to July 2013; the Harden trade, five pieces for four",
+      "outside": "Ariza's 11 trades, the record, as press reports after March 2021 have it (fansided.com/2021/03/18/trevor-ariza-traded-nba-history)",
+      "gate": "tradeweb.py stops the build if a move has no stay; tests_web.py turns the light red",
+      "bugs": ["none found"],
+      "checks": ["pipeline/basketball/gm/tests_web.py"]
+    },
+    {
+      "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, turned_out_field, field_average, field_basis, consensus_rank, at_time_note)",
+      "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: from the 2014 draft, a first-round pick is what classes.py expected of him that night less what his slot offered in that class (own row); before that, second rounds and players with no board, against the consensus board as before. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
+      "covers": "Every graded pick, 1980 on; boards 2008 on; 2,557 picks have a next-five comparison",
+      "inputs": "boards.json (consensus boards), Basketball-Reference draft pages, player-season value, the pick curves",
+      "second_calc": "tests_ownpicks.py rebuilds both from the row's own parts (outcome less slot_expected; outcome less the mean of the five listed), within 0.2; checks_bug_squash_4.py reads each board's size and the ranks in every note",
+      "totals": "The slot grade is the one GM Value Added and titles already used, so conservation is unchanged: 1,292 of 1,292 team-seasons balance",
+      "cases": "Serge Ibaka No. 24 2008: -545 -> +557, next five +289 (DeAndre Jordan alone set the old grade); Anthony Bennett No. 1 2013: +0.5 -> -955, next five -405; Darko Milicic No. 2 2003: -818, next five -1,175; the 2026 class too early on both (tests_ownpicks.py)",
+      "outside": "The boards are archived ESPN, DraftExpress and others (boards.json sources); no outside pick grade on this scale exists",
+      "gate": "tests_ownpicks.py built and checks_bug_squash_4.py after each refresh (red on failure)",
+      "checks": ["pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/grade.py", "pipeline/basketball/gm/consensus.py"],
+      "bugs": ["B36"]
+    },
+    {
+      "id": "NBA GM Savant picks owned (picks_owned; the picks inside inherited, left and GM Value Added)",
+      "definition": "The first- and second-round picks of the seven drafts ahead a team holds on a day: its own until the ledger's first move of each, plus those traded to it. A pick no draft used is off the books on its draft day; one the league took away, from the ruling (forfeits.json). A note that says only 'a swap' is a right to swap, not a pick, priced on its own row. A protection in a pick's notes counts only if it is about that pick's own year.",
+      "covers": "Every handover since 1979-80 and today's 30 teams",
+      "inputs": "ledger events, Basketball-Reference draft pages (each slot's original team), forfeits.json",
+      "second_calc": "tests_ownpicks.py recounts every future pick straight from the events: same holder for all 420",
+      "totals": "420 picks in the next seven drafts (30 teams x 2 rounds x 7): each held by exactly one team, but seven forfeited (the Clippers' five, the Bucks' two), held by none; what one GM leaves is valued on the same days, with the same weights, as what the next inherits",
+      "cases": "Brooklyn to Boston, July 12 2013 (own 2014, 2016, 2018 firsts); New York to Brooklyn, July 6 2024 (own 2027, 2029, 2031; 2028 a swap); Brooklyn and Houston, June 26 2024 (Houston ends with Dallas's and Phoenix's 2029 firsts); Milwaukee to Portland, Sept 27 2023 (2029; 2028 and 2030 swaps); the Clippers' five firsts, Sept 2 2026 (tests_ownpicks.py)",
+      "outside": "RealGM's future-pick page (read Dec 21, 2026) against 30 traded firsts from 2027 to 2033 on a Dec 9 build. It is how the Clippers' forfeits and the June 2024 Brooklyn-Houston 2029 firsts were found (both fixed). What still differs: Cleveland's 2031, traded again Dec 16",
+      "gate": "gm5.py picks_gate stops the build, so nothing publishes, if any of the 420 has no holder or two",
+      "checks": ["pipeline/basketball/gm/ownpicks.py", "pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/gm5.py", "pipeline/basketball/gm/ledger.py"],
+      "bugs": ["found Dec 22 2026, not numbered: own picks uncounted; never-conveyed picks still owned; nine swaps and one Brooklyn-Houston pick on the wrong books; the Clippers' forfeited firsts; the Bucks' (B242)", "B443: a note about Milwaukee's 2023 pick (top-14 protected) was read as protection on its 2027 first, held by Atlanta, and priced it near nothing. Found by the pick ledger, fixed Dec 22, 2026", "B445: two firsts on the wrong books. What Philadelphia owes Brooklyn is its 2028 first, not 2027 (its 2026 one went to Oklahoma City); the 2028 first Boston got in July 2026 is the Clippers', not Philadelphia's. Fixed Dec 22, 2026 (facts.PICK_IS)"]
+    },
+    {
+      "id": "NBA GM Savant habits (page card, Style tab: rate, league, percentile)",
+      "definition": "How often a GM did each of six things per finished season in charge: trades, first-round picks sent out in trades, first-round picks brought in by trades, signings with waivers and releases, own players re-signed or extended, players let go in free agency. Each decision counts by the GM's share of the credit; a season counts by the GM's share of the team's games. The league number is everyone's count over everyone's shares in those same seasons, weighted by the GM's share of each. The percentile is where rate minus league falls. It says how much, not how well.",
+      "covers": "Finished seasons since 1979-80; pool: every GM job with at least two finished seasons' worth of games in charge",
+      "inputs": "gm_decisions (type, date, credit), decision assets, gm_seasons shares",
+      "second_calc": "tests_habits.py recounts trades, signings, re-signings and players let go from the published Data Room tables with separate code; rate within 0.06 plus 2%, league within 0.25 (credit is rounded in the tables)",
+      "totals": "Every pool percentile runs from 0 to at least 97; the pool count on the page equals the cards that carry habits",
+      "cases": "pipeline/basketball/gm/tests_habits.py (hand-made decisions: shares, seasons, firsts counted in trades only)",
+      "outside": "none found that counts moves per GM; the transactions themselves are checked against outside sources in the rows above",
+      "gate": "gm-savant-cloud.yml runs tests_habits.py built before publishing; a failure stops the publish",
+      "checks": ["pipeline/basketball/gm/tests_habits.py"],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant how the roster was built (page card, Roster tab: built; how, since on each player)",
+      "definition": "Each player a front office holds on the valuation day, by how the team got the player for the current stay: drafted (or traded for within 30 days after being drafted), traded for, signed as a free agent or off waivers, or other (on the roster when the record opens, expansion draft). Shares are of the projected value already listed for each player; draft picks still to be used are their own share.",
+      "covers": "Every GM job with a portfolio: today for active GMs, the day of the handover for finished ones",
+      "inputs": "ledger_trees asset events; the card's own left list values",
+      "second_calc": "tests_habits.py adds the parts and compares them with the last point of the portfolio line, for every active GM",
+      "totals": "The parts sum to the value of the front office's players and picks today, within 2 points",
+      "cases": "pipeline/basketball/gm/tests_habits.py (Gilgeous-Alexander traded for July 10 2019; Holmgren and Jalen Williams drafted June 23 2022)",
+      "outside": "The hand cases use the public dates of the Paul George trade and the 2022 draft",
+      "gate": "gm-savant-cloud.yml runs tests_habits.py built before publishing; a failure stops the publish",
+      "checks": ["pipeline/basketball/gm/tests_habits.py"],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant title chance by season (page card and front page: title_chances)",
+      "definition": "The team's chance of the title each season a GM was in charge, as the title model rates it from regular-season strength; the same number nba.gm_seasons carries, not a new model.",
+      "covers": "1979-80 to today; the season under way is the title model's projection and is drawn hatched",
+      "inputs": "titles.py season title chances",
+      "second_calc": "tests_habits.py compares every season on every card with nba.gm_seasons",
+      "totals": "Every chance is between 0 and 1; a season with no rating is left out, never shown as zero",
+      "cases": "pipeline/basketball/gm/tests_habits.py",
+      "outside": "The title model's own check: chances in a season add to one title",
+      "gate": "gm-savant-cloud.yml runs tests_habits.py built before publishing; a failure stops the publish",
+      "checks": ["pipeline/basketball/gm/tests_habits.py"],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant trades after pay (page: after_pay, after_pay_at_time; Trades tab)",
+      "definition": "What a side of a trade got beyond what the salaries it took on would have bought: each player's value while the contract he was traded on lasts, less the points his pay above the minimum buys at the going price (all pay above the minimum on that era's negotiated contracts divided by all points they were projected to give). Picks count four rookie-scale seasons at 120% of the slot's scale. Beside the trade grade, never added to it.",
+      "covers": "Trades from July 2005, 2,141 of 2,394 sides (Dec 22 2026). Left out with the reason: sign-and-trades, a contract or salary not on file, a pick with no year. Not priced: luxury tax, aprons, cash, swap rights, and re-signing the player later",
+      "inputs": "out/gm_decisions.json, the Contract tab's salaries_history.json, contracts_current.json, cba_thresholds.json and gm_feed/contract_grades.json",
+      "second_calc": "tests_pay_class.py refigures the cost of more than 100 one-season players from the salary file alone (it caught players without an NBA id priced against a rookie's minimum, fixed before release)",
+      "totals": "Both sides add to zero in all 994 trades where every side has a figure; the average negotiated contract is worth zero",
+      "cases": "Harden to Houston 2012: +494 on the day but -23 after pay, because only the season left on his rookie deal counts there; Shaquille O'Neal to Phoenix 2008; Paul to the Clippers 2011",
+      "outside": "none published on this scale. At the time against how it turned out (to June 2022): r 0.57, right side 81% of 217 when 100 or more apart",
+      "gate": "trade_pay.py stops the refresh when a trade does not add to zero; tests_pay_class.py turns the light red",
+      "checks": ["pipeline/basketball/gm/trade_pay.py", "pipeline/basketball/gm/tests_pay_class.py"],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant class value of a first-round pick (class_factor; the at-the-time grade of first-round picks from 2014)",
+      "definition": "What each slot offered in its own draft: at the time only, the average of what the men on the boards around that slot were expected to give in five seasons, from consensus board, college box impact (or efficiency overseas, on one scale), age, steals, blocks, wingspan over height and vertical, as a multiple of the ordinary slot, held between 0.25 and 2.5. Fitted only on earlier drafts.",
+      "covers": "First rounds of 2014 to 2026. Future picks and second rounds stay at the ordinary slot. Second-round fits, size, reach, usage and free throws were tried and added nothing",
+      "inputs": "prospects.json (510 first-rounders, 2010 to 2026, as known on draft night), boards, pick curves",
+      "second_calc": "tests_pay_class.py rebuilds the table and checks each draft was fitted on earlier ones only",
+      "totals": "Typical miss over 360 first-rounders, 2014 to 2025: 268.0 points at the ordinary slot, 262.7 by class (better in 9 of 12 drafts), 254.0 for the man himself: a small, real edge, and the page says so",
+      "cases": "No. 1 picks against the ordinary: Williamson 2019 2.50, Flagg 2025 2.19, Wembanyama 2023 1.42, Risacher 2024 0.82, Cunningham 2021 0.50",
+      "outside": "none published on this scale",
+      "gate": "tests_pay_class.py turns the light red; classes.py writes nothing when the class values do not beat the ordinary slot",
+      "checks": ["pipeline/basketball/gm/classes.py", "pipeline/basketball/gm/tests_pay_class.py"],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant what the job came with (page card, Overview: market rank, team worth, stars signed before)",
+      "definition": "Context beside the grade, never in it. Market: rank of the team's market by TV homes. Team worth: published valuation, for people in office. Stars signed before: free agents projected at 300 points or more who came from another team in the ten years before the job began.",
+      "covers": "Markets: US teams (Toronto is not measured by Nielsen and shows a dash). Worth: the latest valuation. Stars: jobs with enough earlier seasons on file",
+      "inputs": "markets.json (sources inside), out/gm_decisions.json",
+      "second_calc": "tests_pay_class.py recounts Oklahoma City's stars from the decision log and its ranks from the published lists",
+      "totals": "Ranks run 1 to 29 for markets and 1 to 30 for worth",
+      "cases": "Oklahoma City: 27th largest market, 20th in worth, one star signed from 1996 to 2006",
+      "outside": "markets.json holds the published lists it was read from",
+      "gate": "tests_pay_class.py turns the light red",
+      "checks": ["pipeline/basketball/gm/context.py", "pipeline/basketball/gm/tests_pay_class.py"],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant swap rights (swap and owe assets in trades, books and the pick ledger)",
+      "definition": "What a right to swap picks is worth: in each of 1,000 simulated drafts from the pick model, the slot the holder may take against the slot he gives, on that day's pick curve, never below nothing; averaged. Once the draft is held, the slot taken less the slot given, or nothing if not used. The team that owes it loses the same. Swaps were worth zero until 2.0.0.",
+      "covers": "Every right on file since 1996. Two have terms no source makes clear and stay at nothing, marked. Old trades that name a swap no trade page lists are missing",
+      "inputs": "swaps.json (terms, sources, corrections to the trade pages), lottery.py's simulated drafts, the pick curves, Basketball-Reference draft pages",
+      "second_calc": "tests_swaps.py prices every open plain first-round right again from the two teams' separate slot chances, with no shared draft: within a tenth or 6 points",
+      "totals": "Over every pair of teams, drafts 1992 to 2026 (26,076 a horizon): priced 131.6 against 131.5 that followed on February 1, 132.0 against 132.5 a season ahead, 134.1 against 134.4 three seasons ahead; the 95% range of the gap includes zero each time. Three seasons ahead it cannot tell one pair from another (its miss is no smaller than one price for all), and the page says so",
+      "cases": "Boston on Brooklyn 2017: No. 1 for No. 27; Philadelphia on Sacramento 2017: No. 3 for No. 5; Atlanta on Brooklyn 2015: No. 15 for No. 29; Houston on the Clippers 2023: No. 20 for No. 30; the Lakers 2023 and Miami 2012 rights, not used",
+      "outside": "The slots actually swapped, from the draft pages and the reports linked in swaps.json",
+      "gate": "conserve.py stops the refresh when a point is credited twice; tests_swaps.py turns the light red",
+      "checks": ["pipeline/basketball/gm/swaps.py", "pipeline/basketball/gm/tests_swaps.py", "pipeline/basketball/gm/conserve.py"],
+      "bugs": ["none: rights had no value before"]
+    },
+    {
+      "id": "NBA GM Savant pick ledger (page card, Roster and cap: Every future pick; pick_ledger)",
+      "definition": "Every first- and second-round pick of the next seven drafts a team holds, has sent away or has lost to a ruling, and every right to swap: whose pick, projected value today (the card's own pick value; a swap right at swaps.py's price, plus for its holder and minus for the team that owes it), terms as the source's trade line gives them, and each move.",
+      "covers": "420 picks (30 teams, 2 rounds, 7 drafts), each once, and the open rights to swap. Unnamed choices between picks have no value of their own; two rights whose terms no source makes clear carry none; terms are only as full as the source; an owner the source does not name is marked",
+      "inputs": "out/ledger_assets.json, out/ledger_events.json, forfeits.json, build_page.value_of",
+      "second_calc": "tests_pickledger.py: held values against picks_owned; every pick sent matched to the pick received",
+      "totals": "420 picks each placed once; every team's own fourteen kept, sent or taken; swap values add to zero over the league",
+      "cases": "Philadelphia 2028 to Brooklyn, top-8 protected (Feb 10, 2022); New York 2027, 2029 and 2031 to Brooklyn (July 6, 2024); Milwaukee 2029 to Portland (Sept 27, 2023); the Clippers' five firsts taken Sept 2, 2026",
+      "outside": "the league's ruling, linked on the page; Basketball-Reference's own trade lines, quoted on the page",
+      "gate": "a pick with no holder and no ruling stops build_page.py; tests_pickledger.py turns the light red",
+      "checks": ["pipeline/basketball/gm/pickledger.py", "pipeline/basketball/gm/tests_pickledger.py", "tools/savant-gm/check.mjs", "tools/savant-gm/tap.mjs"],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant season ranks (page card, Overview: Season by season; season_ranks)",
+      "definition": "Value created in one season: points above an average team on the floor (margin with 30% of opponents' shooting luck taken out, at the page's points per margin point), plus the change from one July 1 to the next in what the team's players and picks were projected to be worth that day (ten seasons, 5% a year). Ranked from the highest among every team that season.",
+      "covers": "Every team-season since 1979-80 (22 teams then, 30 since 2004-05). The season under way runs to today, its margin so far read as a full season's, and is marked so far. A GM of part of a season carries his share",
+      "inputs": "out/ game margins and luck (gm5.ADJ), gm5.holdings, build_page.value_of",
+      "second_calc": "tests_season_ranks.py: the floor from the Data Room's gm_seasons, the books from the portfolio charts on the cards, the places by sorting",
+      "totals": "A finished season's floor points add to zero over the league (2019-20 only when weighted by games, since teams played 63 to 75); a franchise's changes add to its last books less its first",
+      "cases": "The 1995-96 Bulls, 2007-08 Celtics and 2024-25 Thunder first on the floor; Dallas 2024-25 bottom five; Oklahoma City 2023-24 first",
+      "outside": "none publishes this number",
+      "gate": "a team with no books on either day stops build_page.py; tests_season_ranks.py turns the light red",
+      "checks": ["pipeline/basketball/gm/season_ranks.py", "pipeline/basketball/gm/tests_season_ranks.py", "tools/savant-gm/check.mjs", "tools/savant-gm/tap.mjs"],
+      "bugs": ["none: a new number"]
+    },
+    {
+      "id": "NBA GM Savant executive tree (links between front offices)",
+      "definition": "A link: a sourced front-office job at a team, with years, held while another person on file was in charge there for at least 90 certain days. Clipped to the boss's days.",
+      "covers": "People on file since 1979-80; far from complete, see limits",
+      "inputs": "exec_links.json, facts.py UNDER, out/fo_events.json (ESPN), out/gm_tenures.json",
+      "second_calc": "tests_exec_links.py works out each overlap again by months from gm_tenures.json",
+      "totals": "220 links; 88 of 208 people have a boss on file, 27 of 33 with an open job",
+      "cases": "Presti under Buford, Langdon under Marks, Horst under Hammond, Kupchak under West, Saunders under McHale",
+      "outside": "ESPN's transactions feed confirms the start day of links that rest on it (unless clipped to the day the boss took over)",
+      "gate": "tests_exec_links.py in checks.sh",
+      "checks": ["pipeline/basketball/gm/tests_exec_links.py"],
+      "bugs": ["none: added links"]
+    },
+    {
+      "id": "NBA GM Savant luxury tax and aprons (tax_line, move_tax)",
+      "definition": "Each season's published luxury tax bill times the GM's share of its games, also as a share of that season's cap; title chance in the taxed seasons; seasons finished over each apron from 2023-24. move_tax: the season's bill less the bill without that one trade or signing. Beside GM Value Added, never in it.",
+      "covers": "2005-06 to 2025-26, 149 GM jobs, 136 payer team-seasons; 5,031 of 11,014 moves",
+      "inputs": "reported_taxpayers.json, team_payroll_history.json, salaries_history.json, cba_thresholds.json, title_odds.json, gm_decisions.json",
+      "second_calc": "tests_taxline.py: a hand-written rate table on 26 published payrolls gives the published bills and every shown move on those teams within its range",
+      "totals": "Season sums within $0.15M of Forbes' totals for 17 seasons; cards never add to more than the league paid",
+      "cases": "Leonard LAC 2021-22, Durant and Irving trades 2023, Ball CLE 2026, Westbrook extension 2017, John Wall 2023, Dinwiddie sign-and-trade 2021, Myers GSW",
+      "outside": "Forbes, Sports Business Classroom, Hoops Rumors, HoopsHype; frozen picks against a published tracker",
+      "gate": "tests_taxline.py turns the light red",
+      "checks": ["pipeline/basketball/gm/tests_taxline.py", "pipeline/basketball/contracts/test_tax.py"],
+      "bugs": ["B444: a team that paid in three of four years and then got under the line had its avoided bill priced at the first-time rate (Denver, July 8, 2025: $31M, now $64M). Found by review and fixed before release, Dec 22, 2026"]
+    },
+    {
+      "id": "nba.salaries: who a salary belongs to (nba_id, br_id)",
+      "definition": "The salaries player_ids.py (B375, the row above) could not link. GM Savant's resolver, kept only where the NBA id played a season the Basketball-Reference id played; a misspelled name goes to the one player on that team that season with no salary there; the rest are listed by hand, matched by the pay before and after (find_ids.HAND).",
+      "covers": "Every salary row since 1984-85. 209 rows have no NBA id: people who never played, or names that could not be told apart",
+      "inputs": "data/salaries_history.json, the season totals, GM Savant's resolver (grade.nba_id)",
+      "second_calc": "test_people_and_max.py: one NBA id holds one player and one player one id, over every row; the resolver agrees with 3,121 of the 3,122 links the names had already made",
+      "totals": "143 more rows given an id than B375 alone, 138 of them filed under a misspelled or older name, 3 dropped (Matthews at Portland 2009-10, a second Artest figure 2003-04, Jeter at Detroit 2010-11). Since 1996-97 one row worth 5% of the cap has no player, named in the test",
+      "cases": "Jimmy Butler 2015-16, Dominique Wilkins 1993-94, Manu Ginobili 2002-03, Ron Artest 2003-04, Hot Rod Williams 1996-97 (test_people_and_max.py)",
+      "outside": "none compared",
+      "gate": "check:bug-squash runs test_people_and_max.py",
+      "checks": [
+        "pipeline/basketball/contracts/find_ids.py",
+        "pipeline/basketball/contracts/test_people_and_max.py"
+      ],
+      "bugs": [
+        "B446: Jimmy Butler, J.R. Smith, Marcus Morris and others had no NBA id on their salaries, so rankings and prices left them out. Reported by the contract-stats thread, fixed Dec 22, 2026"
+      ]
+    },
+    {
+      "id": "Contract thresholds: max_salary (cba_thresholds.json), and max_deal in GM Savant's contract grades",
+      "definition": "The most a player with 0-6, 7-9 or 10+ years could be paid in a contract's first season. Published figures for 2000-01 and 2005-06 to 2016-17, when the league worked them out on a different cap from the published one; 25, 30 and 35% of the published cap (or the 1999 agreement's $9, $11 and $14 million) otherwise.",
+      "covers": "1998-99 to 2026-27",
+      "inputs": "RealGM's salary cap history; the 1999, 2005, 2011, 2017 and 2023 agreements",
+      "second_calc": "The salaries themselves: in eight of those seasons two or more players are paid the 0-6 year figure to the dollar (test_people_and_max.py)",
+      "totals": "The old figures were 3 to 12% too high from 2005-06 to 2016-17. 26 maximum deals of 2014 to 2016 had been counted as ordinary contracts in the going price of a point",
+      "cases": "Butler 2015 ($16,407,500), Durant 2016 ($26,540,100), Hayward 2014 ($14,746,000)",
+      "outside": "The Salary Cap FAQ's table gives the same 18 figures for 2005-06 to 2010-11",
+      "gate": "check:bug-squash runs test_people_and_max.py",
+      "checks": [
+        "pipeline/basketball/contracts/build_thresholds.py",
+        "pipeline/basketball/contracts/test_people_and_max.py"
+      ],
+      "bugs": [
+        "B447: maximums for 2000-01 and 2005-06 to 2016-17 were set at 25/30/35% of the published cap. Reported by the contract-stats thread, fixed Dec 22, 2026"
+      ]
+    },
+    {
+      "id": "Contracts: maximum deals signed before the cap was set, and trade bonuses (contracts_current.json, max_deals.py)",
+      "definition": "A deal whose first season is 25, 30 or 35% of a cap the league had only projected, signed before the real cap was set, with later seasons rising 8% or 5% of the first, is rebuilt from the real cap: the same share of it, or 105% of his last salary where that is more, and the same raises. A reported trade bonus the lists leave out is added for the seasons it covers.",
+      "covers": "2026-27 on. Dec 22, 2026: seven maximum extensions (Doncic, Adebayo, Fox, Banchero, Holmgren, Jalen Williams, Embiid) and Jaylen Brown's trade bonus",
+      "inputs": "data/cap_projections.json (caps the league projected, with links), cba_thresholds.json (the cap as set, NBA release), data/trade_bonuses.json, his last salary",
+      "second_calc": "ShamSports' Embiid figures for all three seasons equal the rebuilt ones to the dollar; Brown's three seasons match in PhillyVoice and ShamSports",
+      "totals": "First seasons move by $114,248 to $657,622. Team payrolls: Philadelphia up $543,374; the Lakers, Heat and Spurs down $311,700, the Magic $259,750",
+      "cases": "Fox $49,800,000 to $49,488,300; Banchero $41,500,000 to $41,240,250; Embiid $58,100,000 to $57,985,752 (105% rule); Brown $57,078,728 to $57,736,350",
+      "outside": "Hoops Rumors' 2026-27 maximum salary table ($41,240,250, $49,488,300, $57,736,350 and the raises after them) names six of the seven extensions with the column each falls in",
+      "gate": "build_contracts.py stops the nightly refresh if any deal is still priced off a replaced cap; check:bug-squash runs test_max_deals.py",
+      "checks": [
+        "pipeline/basketball/contracts/max_deals.py",
+        "pipeline/basketball/contracts/test_max_deals.py"
+      ],
+      "bugs": [
+        "B448: seven maximum extensions were priced off the projected $166.0M cap, as Basketball-Reference and ESPN still list them, and Brown's trade bonus was missing. Found by the contract-stats thread, fixed Dec 22, 2026"
+      ]
+    },
+    {
+      "id": "Contracts: each season's salary against outside figures (contracts_current.json, splits.py, charges.py, outside_check.py)",
+      "definition": "A season's cap hit as published. Where a source printed the yearly salaries they replace Basketball-Reference's; where only a deal's total is known the years are marked an estimate. A waived player counts what his old team still owes after set-off, stretch or days worked, and an option turned down counts nothing. A maximum on a cap not set yet is the same share of the league's newest projection.",
+      "covers": "2026-27 on. Dec 22, 2026: 33 deals with published or estimated splits, 3 maximums on a projected cap, 5 deals with later seasons added, 13 waived-player or ended-contract charges",
+      "inputs": "Hoops Rumors, ESPN and team reports, linked in data/reported_splits.json and data/reported_charges.json; the minimum scale; cap_projections.json",
+      "second_calc": "outside_check.py reads all 30 Fanspo payroll pages each night and compares this season to the dollar and later seasons to their rounding. Fanspo is a check, never a source, and its figures are not stored",
+      "totals": "1,081 of 1,112 salaries match (991 of 1,094 before); each of the other 31 has its reason on file. All 30 team payrolls are within $270,000 of Fanspo's",
+      "cases": "Coby White $26,811,594, $24,666,667, $22,521,739; Lillard's Milwaukee charge $22,516,603 to $21,311,053; DeRozan's Sacramento charge $3,333,333 a season; Tony Bradley 44 of 174 days, $619,394",
+      "outside": "Fanspo, all 30 teams, Dec 22, 2026; reported Milwaukee dead money ($37.7M, $37.7M, $37.3M) equals ours",
+      "gate": "The Control Room's NBA salary check is amber while a gap has no reason on file or the pages could not be read, and red when the salaries are over two days old. check:bug-squash runs test_splits.py, test_charges.py and test_outside.py",
+      "checks": [
+        "pipeline/basketball/contracts/splits.py",
+        "pipeline/basketball/contracts/charges.py",
+        "pipeline/basketball/contracts/outside_check.py",
+        "pipeline/basketball/contracts/test_splits.py",
+        "pipeline/basketball/contracts/test_charges.py",
+        "pipeline/basketball/contracts/test_outside.py",
+        "pipeline/basketball/contracts/test_contracts.py"
+      ],
+      "bugs": [
+        "B449: 35 deals had Basketball-Reference's guessed yearly split, and some had bonuses left out or counted wrongly. Fixed Dec 22, 2026",
+        "B454: a trade or signing waited for the nightly refresh. moves.py starts one within hours. Fixed Dec 22, 2026",
+        "B451: 13 waived-player charges or ended contracts were missing or wrong. Fixed Dec 22, 2026",
+        "B452: Drew Peterson (CHI) was entered under Darryn Peterson's id (UTA), which kept Chicago's payroll marked incomplete. Fixed Dec 22, 2026",
+        "B453: after GM Savant 2.0.0's first refresh two of its checks could not find the season's game tables, so the light went red with the numbers right. Fixed Dec 22, 2026"
+      ]
+    },
     {
       "id": "nba.coaching_decisions points per possession; NBA Coaching Savant after-timeout, end-of-quarter, clutch, halftime and run numbers",
       "definition": "The points of a possession are the points of the plays in it. The running score is those points plus what ESPN's stamped score holds beyond them, and such a gap counts when it opens and stays (a basket ESPN left out), not when it comes and goes: the path that leaves the fewest stamps off it, where opening a gap of 1 to 3 more points costs 1 stamp and any other change 60. 1 to 3 points like that go to the team with the ball; a correction, or a larger gap, moves the score and no possession. Until Dec 22 2026 the stamp was read as it came, and plays filed out of order made possessions worth -71 to +70.",

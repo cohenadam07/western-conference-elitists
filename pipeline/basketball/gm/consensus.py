@@ -1,23 +1,30 @@
 """
-consensus.py — draft picks graded against the consensus board (boards.py), not the slot.
+consensus.py — draft picks against the consensus board (boards.py).
+
+As it turned out, a pick is graded against its slot (grade.drafts). Beside that grade, the field: the next players he
+could have taken instead (field()). Until Dec 2026 the grade was against one man, the best available on the board, so a
+good pick could lose hundreds of points to one late star (Serge Ibaka, No. 24 in 2008, graded -644: DeAndre Jordan, taken
+35th, led the board).
 
 At each pick, the best available is the highest consensus-ranked player not yet chosen. For a pick:
-  as it turned out   the chosen player's outcome minus the best available's (ten seasons, 5% a year, any team: the
-                     outcome a drafting grade has always used)
+  the field          the average outcome of the next FIELD players on the board (ten seasons, 5% a year, any team), or,
+                     in a draft without two boards or with fewer than FIELD_MIN left on the board, of the next FIELD
+                     players drafted
   at the time        EV(chosen's consensus rank) - EV(best available's rank): a reach is a small minus, the best
                      available is zero. EV is a curve by consensus rank fit only on earlier board drafts, each earlier
                      player valued as he could be on this draft day (seasons played so far plus the projection as of
                      the day). With fewer than two earlier board drafts the slot curve stands in.
-  easy picks         taking the best available is credited what an average GM gave up in the same spot: how often GMs
-                     deviated in comparable spots (pick range, how split the boards were) x the typical cost of their
-                     deviations, both fit only on earlier board drafts.
-Drafts without two boards keep the slot grade.
+  easy picks         at the time, taking the best available is credited what an average GM gave up in the same spot: how
+                     often GMs deviated in comparable spots (pick range, how split the boards were) x the typical cost of
+                     their deviations, both fit only on earlier board drafts.
+Drafts without two boards have no grade at the time.
 """
 import collections, json, math, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 BOARDS = json.load(open(os.path.join(OUT, 'boards.json'))) if os.path.exists(os.path.join(OUT, 'boards.json')) else {}
+FIELD, FIELD_MIN = 5, 3        # how many of the next players a pick is set beside, and the fewest worth an average
 PICK_BUCKETS = ((1, 1), (2, 3), (4, 10), (11, 20), (21, 30), (31, 45), (46, 60))
 
 
@@ -120,7 +127,7 @@ class Grader:
         key = ('spots', Y)
         if key in self.cache:
             return self.cache[key]
-        cells = collections.defaultdict(lambda: {'n': 0, 'dev': 0, 'cost_ev': 0.0, 'cost_to': 0.0})
+        cells = collections.defaultdict(lambda: {'n': 0, 'dev': 0, 'cost_ev': 0.0})
         for y2 in sorted(int(k) for k in BOARDS if int(k) < Y and BOARDS[k]['n_sources'] >= 2):
             for ov, br, r, bpa, rb, sp, team in self.walk(y2, D[y2]['picks']) or []:
                 for k in self.keys(ov, sp):
@@ -129,7 +136,6 @@ class Grader:
                     if br != bpa:
                         c['dev'] += 1
                         c['cost_ev'] += self.ev(y2, D[y2]['date'], D, rb) - self.ev(y2, D[y2]['date'], D, r)
-                        c['cost_to'] += self.outcome(bpa, y2) - self.outcome(br, y2)      # as it turned out: hindsight on earlier drafts
         self.cache[key] = cells
         return cells
 
@@ -176,18 +182,38 @@ class Grader:
         return self.cache[key]
 
     def easy_credit(self, Y, day, D, ov, sp):
-        """(at the time, as it turned out, rate, n, prior): what an average GM gave up in this spot by not taking the
+        """(at the time, rate, n, prior): what an average GM gave up in this spot by not taking the
         best available: the deviation rate x the mean cost of the deviations (the spot's own, once it has two, else
         the pick range's)."""
         cells = self.spots(Y, day, D)
         k, _ = self.prior(Y, day, D, bucket(ov))
         rate, c, n = self.rate_in(cells, ov, sp, k)
         if rate is None or not c['dev']:
-            return 0.0, 0.0, 0.0, n, k
-        return rate * c['cost_ev'] / c['dev'], rate * c['cost_to'] / c['dev'], rate, n, k
+            return 0.0, 0.0, n, k
+        return rate * c['cost_ev'] / c['dev'], rate, n, k
 
     def name(self, br, Y, D):
         return next((nm for rnd, ov, team, b, nm in D[Y]['picks'] if b == br), br)
+
+    # ---- who else he could have taken
+    def field(self, Y, picks):
+        """{overall: {'basis', 'players': [(br, name, outcome)], 'average'}}: at each pick, the next FIELD players on the
+        consensus board (the highest-ranked still available besides the man chosen), else the next FIELD drafted."""
+        picks = sorted((p for p in picks if p[3] and p[1] <= 60), key=lambda p: p[1])
+        name = {p[3]: p[4] for p in picks}
+        b = BOARDS.get(str(Y))
+        rank = {c['br']: c['rank'] for c in b['consensus']} if b and b['n_sources'] >= 2 else {}
+        out, gone = {}, set()
+        for i, (rnd, ov, team, br, nm) in enumerate(picks):
+            gone.add(br)
+            alt = sorted((x for x in rank if x not in gone), key=lambda x: (rank[x], x))[:FIELD]
+            basis = 'the next on the consensus board'
+            if len(alt) < FIELD_MIN:
+                alt, basis = [p[3] for p in picks[i + 1:i + 1 + FIELD]], 'the next drafted'
+            if len(alt) >= FIELD_MIN:
+                rows = [(x, name.get(x, x), self.outcome(x, Y)) for x in alt]
+                out[ov] = {'basis': basis, 'players': rows, 'average': sum(v for _, _, v in rows) / len(rows)}
+        return out
 
     # ---- one draft
     def grade(self, Y, D):
@@ -198,22 +224,19 @@ class Grader:
         stand_in = self.ev_curve(Y, day, D) is None
         out = {}
         for ov, br, r, bpa, rb, sp, team in w:
-            co, bo = self.outcome(br, Y), self.outcome(bpa, Y) if bpa else 0.0
             n_board = len(BOARDS[str(Y)]['consensus'])
             # B36 (Dec 2026): a player off the board is unranked, not "rank 45" (the board lists 44); the math keeps the
             # first rank past the board, and the row is flagged low-confidence (grade.drafts)
             shown = lambda x: f'rank {x}' if x <= n_board else f'unranked (board lists {n_board})'
             if br == bpa:
-                at, to, rate, n, k = self.easy_credit(Y, day, D, ov, sp)
+                at, rate, n, k = self.easy_credit(Y, day, D, ov, sp)
                 note = (f'took the consensus best available ({shown(r)}); credited what an average GM gave up in this spot: '
                         f'GMs deviated {rate:.0%} of the time in comparable spots ({n} earlier picks)' if n else
                         f'took the consensus best available ({shown(r)}); no earlier board drafts to measure an average GM against, so zero')
             else:
                 at = self.ev(Y, day, D, r) - self.ev(Y, day, D, rb)
-                to = co - bo
                 note = f"consensus {shown(r)}; the best available was {shown(rb)}"
             out[ov] = {'grade_basis': 'consensus', 'consensus_rank': r, 'best_available': bpa, 'best_available_rank': rb, 'board_size': n_board,
-                       'boards_split': round(sp, 2), 'at_time': at, 'turned_out': to, 'board_note': note, 'easy': br == bpa,
-                       'chosen_outcome': co, 'bpa_outcome': bo,
+                       'boards_split': round(sp, 2), 'at_time': at, 'board_note': note, 'easy': br == bpa,
                        'ev_curve': 'slot curve stands in (fewer than two earlier board drafts)' if stand_in else 'consensus-rank curve, earlier board drafts'}
         return out

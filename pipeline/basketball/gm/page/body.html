@@ -1,87 +1,167 @@
 <body class="view-home">
-<nav class="sv-tabs" aria-label="NBA GM Savant sections"><a class="sv-tab on" href="#" data-tab="gms">GMs</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#tree" data-tab="tree">The tree</a><a class="sv-tab" href="#method" data-tab="method">How it works</a></nav>
+<nav class="sv-tabs" aria-label="NBA GM Savant sections"><a class="sv-tab on" href="#" data-tab="gms">Front offices</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#web" data-tab="web">Trade web</a><a class="sv-tab" href="#tree" data-tab="tree">The tree</a><a class="sv-tab" href="#method" data-tab="method">How it works</a></nav>
 <div class="wrap">
   <header class="top">
-    <div>
-      <div class="brandwrap"><a class="wce" href="/" aria-label="WCE Hoops home">WCE</a><div><div class="brand-word">NBA GM <span>Savant</span></div>
-      <div style="margin-top:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="eyebrow-pill">Every NBA GM, 1979-80 on</span><span class="vchip" id="ver" title="Version">v1.1.0</span><a class="backlink" href="/nba-savant">NBA Savant</a><a class="backlink" href="/nba-coaching-savant">NBA Coaching Savant</a></div></div></div>
-    </div>
-    <div class="search"><label for="q" class="sr">Find a GM</label><input id="q" type="search" placeholder="Find a GM — Presti, Riley, Ainge…" autocomplete="off" aria-controls="res"/><div class="results" id="res" role="listbox" hidden></div></div>
+    <div class="brandwrap"><a class="wce" href="/" aria-label="WCE Hoops home">WCE</a><a class="brand-word" href="#">NBA GM <span>Savant</span></a><span class="vchip" id="ver" title="Version">v2.0.0</span></div>
+    <div class="search"><label for="q" class="sr">Find a GM or a team</label><input id="q" type="search" placeholder="Find a GM or a team" autocomplete="off" aria-controls="res"/><div class="results" id="res" role="listbox" hidden></div></div>
   </header>
-  <details class="salbanner" id="salaries" hidden><summary><b>Salaries are coming in v1.1.0.</b> <span class="sb-more">Until then value is counted without what it cost. See which numbers they will change</span></summary><ul id="salList"></ul></details>
 
-  <!-- home -->
+  <!-- the front page -->
   <section id="home">
-    <div class="lede">
-      <h1 class="disp">Every front office, judged like a fund manager.</h1>
-      <p>GM Value Added is what a GM's teams did on the floor above an average GM in his seat, plus the value of the roster and picks he handed on, minus what he was handed. Points reward good teams; the goal is titles, so every GM also gets <b>expected titles added</b>, the same sum in titles, and a <b>blend</b> of the two you can tune. Every decision gets two grades: <b>at the time</b>, with only what was known that day, and <b>how it turned out</b>. Luck is kept apart, and so is shared credit.</p>
-      <p class="whatsnew"><b>What's new (v1.1.0):</b> salaries, from 2005-06. What a GM inherited and left behind counts each later season by the chance the team still controls the player, and both sides of a handover are valued the same day, so GM Value Added moves for nearly every tenure. Beside it: every signing, re-signing and extension graded against what it cost, payroll, tax and dead money for each tenure, and a cap outlook for every GM in office. The full list is in How it works. <span id="through"></span></p>
+    <div class="hero" id="hero">
+      <svg class="hero-court" viewBox="0 0 400 460" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="8" y="8" width="384" height="444" rx="6"/><circle cx="200" cy="452" r="66"/><rect x="140" y="300" width="120" height="152"/><rect x="164" y="300" width="72" height="152"/><circle cx="200" cy="300" r="60"/><circle cx="200" cy="230" r="46"/><path d="M8 230h384"/></svg>
+      <div class="hero-in">
+        <h1 class="hero-title">NBA GM <em>Savant</em></h1>
+        <p class="hero-tag">Every front office since 1979-80, judged on what was known the day of each move and on how it turned out.</p>
+        <div class="search"><label for="homeq" class="sr">Find a GM or a team</label><input id="homeq" type="search" placeholder="Search any GM or team" autocomplete="off" aria-controls="homeRes"/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><div class="results" id="homeRes" role="listbox" hidden></div></div>
+        <div class="teams" id="teams"></div>
+        <p class="teams-lab" id="teamNote">Pick a team to see who runs it now.</p>
+      </div>
     </div>
-    <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Points and titles, blended</h2><div class="seg" id="homeSeg"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">Active</button><button aria-pressed="false" data-v="at_time">At the time</button></div></div>
-      <div class="ctl"><div class="seg" id="homeMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blended</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Expected titles</button></div>
-      <div class="blendctl" id="homeBlendCtl"><span class="bl-end">Wins only</span><input type="range" id="homeBlend" min="0" max="100" step="1" value="50" aria-label="Weight on titles, from wins only to titles only"><span class="bl-end">Titles only</span> <button class="ib" type="button" data-x="lambda" aria-expanded="false" aria-label="What is the blend?">i</button><span class="ts bl-note" id="homeBlendNote"></span></div></div>
-      <p class="sub" id="homePool"></p>
+    <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Who makes teams better</h2></div>
+      <div class="ctl"><div class="seg" id="homeSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="homeMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
+      <p class="sub">Percentiles are against every GM job since 1979-80.</p>
       <div id="homeBoard"></div>
+      <p class="cap" id="homePool"></p>
     </div>
+    <p class="cap"><b>What's new in v2.0.0.</b> A new page. Each front office opens on an overview, with its draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Any two front offices can be set side by side, each season has a rank, and every pick owned or owed in the next seven drafts is listed with its terms. Every past move is graded again: a trade or signing now counts a player only until he leaves. The full list is in <a href="#method">How it works</a>. <span id="through"></span></p>
   </section>
 
   <!-- one GM -->
   <section id="card" hidden>
     <div class="id">
-      <div class="id-head"><div class="headwrap"><div class="initials" id="ini"></div></div>
-        <div class="id-headtext"><div class="id-name" id="name"></div><div class="id-meta" id="meta"></div><div class="chips" id="spellChips" style="margin:10px 0 0"></div></div></div>
-      <p class="photocredit" id="photoCredit"></p>
-      <div class="note" id="report"></div>
+      <div class="id-head"><div class="id-mark" id="ini"></div>
+        <div><h1 class="id-name" id="name"></h1><div class="id-meta" id="meta"></div><p class="cap" id="missing" hidden></p><p class="photocredit" id="photoCredit"></p><div class="chips" id="spellChips" hidden></div></div>
+        <div class="place" id="place"></div></div>
+      <div class="ctabs" id="ctabs" role="tablist" aria-label="This GM"></div>
     </div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">GM Value Added</h2><span class="since" id="gvaSince"></span></div>
-      <div id="gva"></div>
-      <p class="cap inh-note" id="inhNote" hidden></p>
-      <div class="tiles" id="gvaTiles" style="margin-top:12px"></div>
-      <div id="rates" style="margin-top:12px"></div>
-      <div id="splits"></div>
+
+    <div class="pane" id="p-over" role="tabpanel">
+      <div class="col wide"><p class="lead" id="lead"></p>
+        <p class="cap inh-note" id="inhNote" hidden></p>
+        <details class="fold"><summary>The full written report</summary><p id="report"></p></details></div>
+      <div class="col wide"><div class="ph"><h2 class="col-h">Where the job ranks</h2><span class="since" id="gvaSince"></span></div>
+        <div id="tbars"></div><div id="gva"></div></div>
+      <div class="col wide"><h2 class="col-h">How the number adds up</h2><p class="sub" id="sumNote"></p>
+        <div class="sum" id="sum"></div>
+        <details class="fold"><summary>Other ways to count it</summary><div class="facts" id="gvaTiles"></div><div id="rates"></div></details>
+        <div id="splits"></div></div>
+      <div class="col wide" id="srPanel" hidden><h2 class="col-h">Season by season</h2> <button class="ib" type="button" data-x="season_rank" aria-expanded="false" aria-label="How is a season ranked?">i</button>
+        <p class="sub">The value each season added, ranked among every team that year: what the team did on the floor, plus how much its players and picks gained or lost from one July to the next, as projected then.</p>
+        <p class="lead" id="srLead"></p><div id="sr"></div><button class="more" type="button" id="srMore" hidden></button></div>
+      <div class="col wide" id="penPanel" hidden><h2 class="col-h">The league's penalty</h2> <button class="ib" type="button" data-x="penalty" aria-expanded="false" aria-label="How is a penalty graded?">i</button><div id="pen"></div></div>
+      <div class="col wide" id="setPanel" hidden><h2 class="col-h">What the job came with</h2><p class="sub">For context. None of it is in the grade.</p><div class="facts" id="setTiles"></div></div>
+      <div class="col wide"><h2 class="col-h">The whole tenure</h2> <button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?">i</button>
+        <p class="sub">Top: what every player and pick on the books was worth, ten seasons ahead. Bottom: the team's title chance each season. The numbers mark the moves listed below.</p>
+        <div class="chartwrap"><svg class="ch" id="port" role="img" aria-label="Value on the books and title chance, season by season"></svg><div class="tip" id="tip" hidden></div></div>
+        <div class="key" id="portLegend"></div>
+        <div class="two" id="topMoves" style="margin-top:18px"></div></div>
+      <div class="col wide"><h2 class="col-h">Where the value came from</h2>
+        <p class="sub">Points a season, as it turned out. Each line is one GM job of two or more finished seasons; the thick one is this one. {{repeat_short}} (see How it works), so read these as what happened, not as talent. Skills overlap and don't add up to GM Value Added.</p>
+        <div id="skills"></div></div>
+      <div class="col wide"><h2 class="col-h">Titles</h2><p class="sub" id="titleNote"></p><div class="facts" id="titleTiles"></div></div>
+      <div class="col wide"><h2 class="col-h">What nobody could control</h2><p class="sub">Luck is measured and kept out of GM Value Added. Lottery from 1985, playoffs from 1979-80.</p><div class="facts" id="luck"></div></div>
     </div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">Titles</h2><span class="since">title chances from 1979-80</span></div><div id="tbars"></div><div class="tiles" id="titleTiles" style="margin-top:12px"></div><p class="cap" id="titleNote"></p></div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">Luck, kept apart</h2><span class="since">lottery from 1985, playoffs from 1979-80</span></div><div class="tiles" id="luck"></div></div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">What happened, skill by skill</h2><span class="since">1979-80 on</span></div>
-      <p class="sub">{{repeat_sentence}} (see How it works), so these are shown as what happened, in Savant points, without percentiles. Skills overlap, so they don't add up to GM Value Added.</p>
-      <div id="skills"></div></div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">Did the portfolio grow while he ran it?</h2><button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?">i</button><span class="since">ten seasons ahead, 5% a year</span></div>
-      <div class="chartwrap"><svg id="port" role="img" aria-label="Portfolio value over time"></svg><div class="tip" id="tip" hidden></div></div>
-      <div class="legend" id="portLegend"></div></div>
-    <div class="panels">
-      <div class="col wide"><div class="ph"><h2 class="col-h">Inherited</h2><button class="ib" type="button" data-x="lists" aria-expanded="false" aria-label="What is this list?">i</button><span id="inhSoon"></span><span class="since" id="inhDay"></span></div><div id="inh"></div></div>
-      <div class="col wide"><div class="ph"><h2 class="col-h">Left behind</h2><button class="ib" type="button" data-x="lists" aria-expanded="false" aria-label="What is this list?">i</button><span id="leftSoon"></span><span class="since" id="leftDay"></span></div><div id="left"></div></div>
+
+    <div class="pane" id="p-draft" role="tabpanel" hidden>
+      <div class="col wide"><p class="lead" id="draftLead"></p></div>
+      <div class="col wide" id="draftChart"><h2 class="col-h">Every pick, by slot</h2> <button class="ib" type="button" data-x="drafting" aria-expanded="false" aria-label="How is a pick graded?">i</button>
+        <p class="sub">Height is how much the player produced in his first ten seasons, for any team, against what that slot usually produces. Tap a dot for the pick.</p>
+        <div class="chartwrap"><svg class="ch" id="dc" height="340" role="img" aria-label="Every pick by slot"></svg><div class="tip" data-for="dc" hidden></div></div></div>
+      <div class="col wide"><div class="two" id="pickLists"></div></div>
+      <div class="col wide" id="passedPanel"><h2 class="col-h">Who was still there</h2> <button class="ib" type="button" data-x="passed" aria-expanded="false" aria-label="Who he passed on">i</button><div id="passed"></div></div>
+      <div class="col wide" id="dstylePanel"><h2 class="col-h">How he drafts</h2><div id="dstyle"></div></div>
     </div>
-    <div class="col wide" id="activePanel" hidden><div class="ph"><h2 class="col-h">Today's roster</h2><span class="since">2026-27</span></div><div class="tiles" id="activeTiles"></div><div id="capOut"></div><div id="picks"></div></div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">His biggest moves, and where they led</h2><span class="since">trades and drafts</span></div><div id="moves"></div></div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">Every decision</h2><span class="since" id="logSince"></span></div>
-      <div class="chips" id="logFilter"></div><p class="cap" id="logNote" hidden></p><div class="scroll"><table class="t" id="log"></table></div><p class="sub" id="logMore"></p></div>
+
+    <div class="pane" id="p-trades" role="tabpanel" hidden>
+      <div class="col wide"><p class="lead" id="tradeLead"></p><div class="facts" id="payTiles"></div></div>
+      <div class="col wide" id="tradeChart"><h2 class="col-h">Good call, or good result?</h2> <button class="ib" type="button" data-x="trades_at" aria-expanded="false" aria-label="What at the time means">i</button>
+        <p class="sub">Right: the trade looked good with only what was known that day. Up: it worked out. Points, each player counted until he left the team that got him; distances are square roots, so the small ones can be read. Tap a dot for the trade.</p>
+        <div class="chartwrap"><svg class="ch" id="ts" height="440" role="img" aria-label="Every trade, at the time against how it turned out"></svg><div class="tip" data-for="ts" hidden></div></div></div>
+      <div class="col wide"><div class="two" id="tradeLists"></div><div id="windows"></div></div>
+      <div class="col wide"><h2 class="col-h">The biggest moves, and where they led</h2><p class="sub">Each piece that came back, followed until it left the team: what it gave the team in points, how it left, and what it was traded for. Pieces that gave the most come first.</p><div id="moves"></div></div>
+    </div>
+
+    <div class="pane" id="p-roster" role="tabpanel" hidden>
+      <div class="col wide" id="builtPanel"><h2 class="col-h" id="builtH"></h2> <button class="ib" type="button" data-x="built" aria-expanded="false" aria-label="How is this worked out?">i</button><p class="sub" id="leftDay"></p>
+        <p class="lead" id="builtLead"></p><div class="mix" id="mix"></div><div class="key" id="mixKey"></div>
+        <div id="left" style="margin-top:18px"></div></div>
+      <div class="col wide" id="activePanel" hidden><h2 class="col-h">The bill</h2><div id="capOut"></div></div>
+      <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?">i</button><p class="lead" id="pickLead"></p>
+        <p class="sub">In points, at today's expected value. Hollow bars are picks sent away or a swap the team owes. Tap a pick for its terms and how it moved.</p>
+        <div class="seg" id="pickSeg" aria-label="Which round"><button aria-pressed="true" data-v="1">Firsts</button><button aria-pressed="false" data-v="2">Seconds</button></div>
+        <div class="two" id="picks" data-show="1"></div></div>
+      <div class="col wide" id="capPanel"><h2 class="col-h">Managing the cap</h2><div class="facts" id="capTiles"></div><div id="capman"></div></div>
+      <div class="col wide"><h2 class="col-h">On the books on day one</h2> <button class="ib" type="button" data-x="lists" aria-expanded="false" aria-label="What is this list?">i</button><p class="sub" id="inhDay"></p><div id="inh"></div></div>
+    </div>
+
+    <div class="pane" id="p-style" role="tabpanel" hidden>
+      <div class="col wide"><h2 class="col-h">Habits</h2> <button class="ib" type="button" data-x="habits" aria-expanded="false" aria-label="How are habits measured?">i</button>
+        <p class="sub" id="habitNote"></p><div id="habits"></div><p class="cap" id="styleNote"></p></div>
+    </div>
+
+    <div class="pane" id="p-log" role="tabpanel" hidden>
+      <div class="col wide"><div class="ph"><h2 class="col-h">Every decision</h2><span class="since" id="logSince"></span></div>
+        <div class="chips" id="logFilter"></div><p class="cap" id="logNote" hidden></p><div class="scroll"><table class="t cards" id="log"></table></div><button class="more" type="button" id="logNext" hidden></button><p class="sub" id="logMore" style="margin-top:12px"></p></div>
+    </div>
+  </section>
+
+  <!-- two front offices, side by side -->
+  <section id="compare" hidden>
+    <div class="col wide vs"><h1 class="col-h">Side by side</h1>
+      <div class="vheads" id="vsHeads"></div>
+      <div class="search" id="vsFind" hidden><label for="vsq" class="sr">Find a GM or a team to compare</label><input id="vsq" type="search" autocomplete="off" aria-controls="vsRes"/><div class="results" id="vsRes" role="listbox" hidden></div></div>
+      <div class="vbar" id="vsBar" aria-hidden="true" hidden></div>
+      <div id="vsRows"></div><p class="cap" id="vsNote"></p></div>
   </section>
 
   <section id="leaders" hidden>
-    <div class="col wide"><div class="ph"><h2 class="col-h" id="lbH">Points and titles, blended: the board</h2><div class="seg" id="lbSeg"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">Active</button><button aria-pressed="false" data-v="at_time">At the time</button></div></div>
-      <div class="ctl"><div class="seg" id="lbMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blended</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Expected titles</button></div>
-      <div class="blendctl" id="lbBlendCtl"><span class="bl-end">Wins only</span><input type="range" id="lbBlend" min="0" max="100" step="1" value="50" aria-label="Weight on titles, from wins only to titles only"><span class="bl-end">Titles only</span> <button class="ib" type="button" data-x="lambda" aria-expanded="false" aria-label="What is the blend?">i</button><span class="ts bl-note" id="lbBlendNote"></span></div></div>
-      <p class="sub" id="lbPool"></p><div class="scroll"><table class="t" id="lb"></table></div></div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">Skill boards</h2><select id="skillSel" aria-label="Skill"></select></div><p class="sub" id="skillNote"></p><div id="skillBoard"></div></div>
+    <div class="ltabs" id="ltabs" role="tablist" aria-label="Leaders"><button type="button" role="tab" data-v="rank" aria-controls="l-rank">Rankings</button><button type="button" role="tab" data-v="skills" aria-controls="l-skills">By skill</button><button type="button" role="tab" data-v="trades" aria-controls="l-trades">Trades: good or lucky</button></div>
+    <div class="col wide" id="l-rank" role="tabpanel"><h2 class="col-h" id="lbH">The full rankings</h2>
+      <div class="ctl"><div class="seg" id="lbSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">In office</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="lbMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
+      <details class="fold blendctl" id="lbBlendCtl"><summary>Weigh wins against titles</summary>
+        <input type="range" id="lbBlend" min="0" max="100" step="1" value="50" aria-label="Weight on titles, from wins only to titles only">
+        <div class="bl-ends"><span>Wins only</span><span>Titles only</span></div><p class="cap"><span id="lbBlendNote"></span> <button class="ib" type="button" data-x="lambda" aria-expanded="false" aria-label="What is the blend?">i</button></p></details>
+      <p class="sub">Everyone is ranked on what they have done so far, against every GM job since 1979-80.</p>
+      <table class="t board full" id="lb"></table><button class="more" type="button" id="lbMore" hidden></button><p class="cap" id="lbPool"></p></div>
+    <div class="col wide" id="l-skills" role="tabpanel" hidden><h2 class="col-h">One skill at a time</h2>
+      <label class="pick"><span>Skill</span><select id="skillSel"></select></label>
+      <div class="ctl"><div class="seg" id="skWho" aria-label="Which front offices"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">In office</button></div><div class="seg" id="skEnd" aria-label="Which end"><button aria-pressed="true" data-v="best">Best</button><button aria-pressed="false" data-v="worst">Worst</button></div></div>
+      <p class="sub" id="skillNote"></p><div id="skillBoard"></div><button class="more" type="button" id="skMore" hidden></button></div>
+    <div class="col wide" id="l-trades" role="tabpanel" hidden><h2 class="col-h">Good traders and lucky ones</h2>
+      <p class="sub">Right: looked good on the day. Up: worked out. Tap a dot for the GM.</p><div class="chartwrap"><svg class="ch" id="cs" height="480" role="img" aria-label="Each GM's trades, at the time against how they turned out"></svg><div class="tip" data-for="cs" hidden></div></div><p class="cap" id="callsNote"></p>
+      <div class="ctl"><div class="seg" id="csWho" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button></div></div>
+      <div id="callsList"></div><button class="more" type="button" id="csMore" hidden></button></div>
+  </section>
+
+  <section id="web" hidden>
+    <div class="col wide"><h2 class="col-h">The trade web</h2> <button class="ib" type="button" data-x="web" aria-expanded="false" aria-label="What is the trade web?">i</button>
+      <p class="sub" id="webSub">Every trade since 1979. A dot is a trade. A line is one player or pick going to a new team.</p>
+      <div class="webgrid"><div class="webside">
+        <div class="webbar" id="webBar"><button class="chip" type="button" id="webBack" hidden>All teams</button><div class="webnow"><button class="chip" type="button" id="webOld" aria-label="The trade before" hidden>‹</button><div id="webNow"></div><button class="chip" type="button" id="webNew" aria-label="The trade after" hidden>›</button></div><div class="search"><label for="webq" class="sr">Find a player or a team in the trade web</label><input id="webq" type="search" placeholder="Follow a player" autocomplete="off" aria-controls="webRes"/><div class="results" id="webRes" hidden></div></div></div>
+        <div class="webbox" id="webBox"><canvas id="webCanvas" aria-hidden="true"></canvas><div id="webTeams"></div><div class="tip" id="webTip" hidden></div></div>
+        <div class="webtime" id="webTime"><button class="chip" type="button" id="webPlay">Play</button><input type="range" id="webYear" aria-label="Show trades through this year"><b id="webYearN"></b><span class="webzoom"><button class="chip" type="button" id="webOut" aria-label="Zoom out" disabled>−</button><button class="chip" type="button" id="webIn" aria-label="Zoom in">+</button></span></div>
+        <div class="key" id="webKey"></div></div>
+        <div id="webCard" aria-live="polite"></div></div></div>
   </section>
 
   <section id="tree" hidden>
-    <div class="col wide"><div class="ph"><h2 class="col-h">The executive tree</h2><button class="ib" type="button" data-x="tree" aria-expanded="false" aria-label="What is the executive tree?">i</button><span class="since">from the record, sourced</span></div>
-      <p class="sub">Who worked under whom before running a team of his own. Each link names its source.</p><div id="treeList"></div></div>
+    <div class="col wide"><h2 class="col-h">The executive tree</h2> <button class="ib" type="button" data-x="tree" aria-expanded="false" aria-label="What is the executive tree?">i</button>
+      <p class="sub">Who worked under whom. Each boss is at the top, with the people who worked under them below, down the line.</p><label class="find"><span class="ts">Find a name</span><input id="treeFind" type="search" autocomplete="off" placeholder="Scott Perry"></label><div id="treeList"></div></div>
   </section>
 
   <section id="method" hidden>
-    <div class="col wide"><div class="ph"><h2 class="col-h">How it works</h2></div><div id="notes"></div></div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">Changelog</h2></div><div id="changelog"></div></div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">Is it skill? The repeatability tests</h2><button class="ib" type="button" data-x="repeat" aria-expanded="false" aria-label="What is the repeatability test?">i</button></div>
+    <div class="col wide"><h2 class="col-h">How it works</h2>
+      <p class="lead" style="margin-bottom:14px">GM Value Added is what a GM's teams did on the floor above an average team, plus the value of the roster and picks handed on, minus what was there on day one. Expected titles added is the same sum counted in titles, and the blend puts the two together.</p><div id="notes"></div></div>
+    <div class="col wide"><h2 class="col-h">Is it skill?</h2> <button class="ib" type="button" data-x="repeat" aria-expanded="false" aria-label="What is the repeatability test?">i</button>
       <p class="sub">Each person's decisions are split in half five ways and the halves correlated across people. A skill repeats when the correlation's 95% interval stays above zero. "Smallest it can detect" is the smallest true correlation the test would find four times in five.</p>
-      <div class="scroll"><table class="t" id="rep"></table></div></div>
+      <div class="scroll"><table class="t cards" id="rep"></table></div></div>
+    <div class="col wide"><h2 class="col-h">Changelog</h2><div id="changelog"></div></div>
   </section>
 
   <div class="expl" id="expl" role="dialog" aria-label="Explainer" hidden></div>
   <footer class="foot">
-    <p><b>NBA GM Savant</b> <span id="footVer">v1.1.0</span> · Sources: Basketball-Reference (executives, transactions, drafts, team totals), ESPN transactions, NBA.com player movement and team releases, Hoops Rumors, Wikipedia (dated with its references), press coverage for pick protections, and WCE's own Savant value and NBA Coaching Savant. Grades are the model's view, not a verdict.</p>
+    <p><b>NBA GM Savant</b> <span id="footVer">v2.0.0</span> · See also <a href="/nba-savant">NBA Savant</a> and <a href="/nba-coaching-savant">NBA Coaching Savant</a> · Sources: Basketball-Reference (executives, transactions, drafts, team totals), ESPN transactions, NBA.com player movement and team releases, Hoops Rumors, Wikipedia (dated with its references), press coverage for pick protections, and WCE's own Savant value and NBA Coaching Savant. Grades are the model's view, not a verdict.</p>
     <p><a href="/#ai">Ask it through the WCE AI connector</a> (nba_search_gms, nba_get_gm_profile, nba_gm_leaders, nba_gm_decisions, nba_gm_asset_tree) · Data Room through the same connector: nba gm_tenures, assets, asset_events, gm_decisions, gm_seasons</p>
   </footer>
 </div>

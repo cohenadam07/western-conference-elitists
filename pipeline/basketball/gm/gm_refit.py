@@ -9,8 +9,12 @@ written and the run fails, which lights the Control Room. Otherwise the new poin
 version it names.
 
     python3 gm_refit.py [--season T]      # T = the season that just ended (default: this year after July 1)
+    python3 gm_refit.py --upgrade         # when the code's model rules are newer than the fitted versions (proj.VERSION,
+                                          # instream.VERSION): refit every season's version by the new rules, each still on
+                                          # the seasons up to its own only; the old files are kept in out/models/<version>/.
+                                          # Every refresh asks (gm_update.py); it does nothing when they agree. About 5 minutes.
 """
-import datetime as dt, json, os, re, subprocess, sys
+import datetime as dt, glob, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(HERE, 'out', 'models')
@@ -31,7 +35,28 @@ def proj_rmse():
     return round(sum(vals) / len(vals), 3)
 
 
+def upgrade():
+    import instream, proj
+    for kind, script, want in (('proj', 'proj.py', proj.VERSION), ('instream', 'instream.py', instream.VERSION)):
+        have = {f: json.load(open(f))['version'] for f in sorted(glob.glob(os.path.join(MODELS, f'{kind}_[0-9]*.json')))}
+        old = {f: v for f, v in have.items() if not v.startswith(want + '@')}
+        if not old:
+            continue
+        last = max(int(re.search(r'_(\d+)\.json$', f).group(1)) for f in have)
+        for f, v in old.items():                         # copied, not moved: a run cut short refits them again
+            keep = os.path.join(MODELS, v.split('@')[0])
+            os.makedirs(keep, exist_ok=True)
+            shutil.copy2(f, keep)
+        run(script, 'fit', env={'GM_LAST_COMPLETE': str(last)})
+        still = [f for f in old if not json.load(open(f))['version'].startswith(want + '@')]
+        if still:
+            raise SystemExit(f'{len(still)} {kind} versions were not refitted, e.g. {still[0]}')
+        print(f'{len(old)} {kind} versions refitted by {want}, through {last}')
+
+
 def main():
+    if '--upgrade' in sys.argv:
+        return upgrade()
     t = dt.date.today()
     T = int(sys.argv[sys.argv.index('--season') + 1]) if '--season' in sys.argv else (t.year if t.month >= 7 else t.year - 1)
     log = json.load(open(LOG)) if os.path.exists(LOG) else []
