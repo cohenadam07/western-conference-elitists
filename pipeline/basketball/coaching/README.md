@@ -50,6 +50,9 @@ cd ~/Basketball-Savant && PYTHONPATH=<repo>/pipeline/basketball python3 <repo>/p
 python3 process.py 2002-03 2026-27               # ~10 minutes the first time; skips seasons already read
 python3 registry.py
 python3 build.py                                 # ~2 minutes; writes public/bcs and out/bcs/bundles
+python3 withwithout.py 2002-03 2025-26           # NBA Savant's With/Without files (public/bcs/ww), from the same games and
+                                                 # ids: run it whenever past seasons are processed again (B284: left out of the
+                                                 # Dec 19 to 22 rebuilds, they were still October's)
 python3 heads.py                                 # photos -> public/bcs/heads.json; first run ~30 minutes (Basketball-Reference), then seconds; --refresh re-asks about the season in progress
 bash publish_bundles.sh                          # the saved bundles -> branch bcs-bundles, for the cloud's merge mode
 python3 refresh_live.py --standing               # before committing past seasons' public/bcs/data to main: every
