@@ -3,11 +3,10 @@ gm5.py — Module 5: the GM numbers.
 
 A spell is one person credited at one team, start to end. For each:
   GM Value Added = value produced while he ran the team (the team's season value times his credit weight on each
-                   game date) + the value of what he left (every player and pick held on his last day, the
-                   team's own future picks included (ownpicks.py), projected as
-                   of that day) - the value of what he inherited (the same on his first day). Ten seasons, at 5%
-                   a year, with 0% and 10% shown. A player who never played and was drafted more than a season
-                   earlier is worth nothing (a stash).
+                   game date) + the value of what he left (every player and pick held on his last day, the team's own
+                   future picks included (ownpicks.py), projected as of that day) - the value of what
+                   he inherited (the same on his first day). Ten seasons, at 5% a year, with 0% and 10% shown. A player
+                   who never played and was drafted more than a season earlier is worth nothing (a stash).
 Skills are cuts of the graded decisions (each grade times his credit weight). Repeatability: each person's
 decisions split by date into halves; the halves' per-decision rates correlated across people, with a 95%
 interval. A skill whose interval includes zero is labeled "describes what happened" and gets no percentile.
@@ -298,14 +297,19 @@ def realized_seasons(a, d, team):
             for y, v in vals if y0 <= y < y0 + GR.HORIZON]
 
 
+OWN_SEASONS = 10000
+
+
 def realized_rates(assets, d, team, by=None):
-    """As pv_rates, valued at what the team actually got from the assets."""
+    """As pv_rates, valued at what the team actually got from the assets. In by, the team's own unmoved picks are kept
+    apart (OWN_SEASONS + season): they stay at their expected value, so their titles do too."""
     y0 = GR.season_of(d)
     tot = {r: 0.0 for r in RATES}
     for a in assets:
+        apart = OWN_SEASONS if by is not None and own_unmoved(a, d) else 0
         for y, v in realized_seasons(a, d, team):
             if by is not None:
-                by[y] += v
+                by[apart + y] += v
             for r in RATES:
                 tot[r] += v / (1 + r) ** (y - y0)
     return tot
@@ -397,9 +401,10 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
     (each played season's title chance less 1/N, times his share of its games; the season in progress at today's
     projected chance) + the titles of what he left - the titles of what he inherited: the roster's share of the team's
     expected titles by its share of the team's player value, season by season (titlecurve.rate_level_*: projected as of
-    the day for "at the time"; the played seasons, then today's projection, for "as it turned out"). Titles won,
-    expected titles and their gap (playoff luck) count played seasons only. inh, left, inh_to, left_to: [(value by season,
-    day, share)], one for each day he took charge or gave it up (handovers)."""
+    the day for "at the time"; the played seasons, then today's projection, for "as it turned out", but the team's
+    own unmoved picks as projected that day, like their points). Titles won, expected titles and their gap (playoff luck)
+    count played seasons only. inh, left, inh_to, left_to: [(value by season, day, share)], one for each day he took
+    charge or gave it up (handovers)."""
     import titlecurve as TC
     above = expected = won = 0.0
     team_won = 0
@@ -434,7 +439,9 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
     def real(by, day):
         y0 = GR.season_of(day)
         lv = league_value(GR.TODAY)
-        return sum(v * GR.w(y, y0) * (TC.rate_level_played(team, y, TEAMVAL.get((team, y), 0.0)) if y <= TC.LAST_PLAYED
+        own = {y - OWN_SEASONS: v for y, v in by.items() if y > OWN_SEASONS}      # the team's own picks: as projected that day
+        by = {y: v for y, v in by.items() if y < OWN_SEASONS}
+        return proj(own, day, False) + sum(v * GR.w(y, y0) * (TC.rate_level_played(team, y, TEAMVAL.get((team, y), 0.0)) if y <= TC.LAST_PLAYED
                                       else TC.rate_level_projected(team, y, lv, today=True)) for y, v in by.items())
     inh_at = sum(w * proj(by, d, False) for by, d, w in inh)
     left_at = sum(w * proj(by, d, d == GR.TODAY) for by, d, w in left)
