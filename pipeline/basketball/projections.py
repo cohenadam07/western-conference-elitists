@@ -466,6 +466,20 @@ def team_windows(sched, today, days=7):
     return out
 
 
+def team_games(sched, today):
+    """tricode -> [[date, opponent, home?], ...], the one table the Fantasy tab and the connector build next-7, this
+    fantasy week, back-to-backs and Lock-In from. It starts on the Monday of last week, not today (B373): the readers
+    take the file's first game as opening night, so a file that began today made the week start today and lost the
+    week's games already played. Every reader counts a game as still to come only from its own today on."""
+    since = today - dt.timedelta(days=today.weekday() + 7)
+    out = defaultdict(list)
+    for gid, d, h, a in sorted(sched, key=lambda g: g[1]):
+        if d >= since:
+            out[h].append([d.isoformat(), a, 1])
+            out[a].append([d.isoformat(), h, 0])
+    return dict(out)
+
+
 # ---------------------------------------------------------------- injuries
 def sleeper_injuries():
     """{(normalized name, team): status} from Sleeper's player file (fetched once per run;
@@ -643,13 +657,6 @@ def build(season=None):
             games_left=team_w["left"], next7=team_w["next7"], b2b=team_w["b2b"],
             status=status, play=play, y3=y3, log=recent, slp=slp,
         )
-    # every team's remaining games, [date, opponent, home?]: the page builds next-7, this
-    # fantasy week, back-to-backs and Lock-In game sequences from this one table
-    team_sched = defaultdict(list)
-    for gid, d, h, a in sorted(sched, key=lambda g: g[1]):
-        if d >= today:
-            team_sched[h].append([d.isoformat(), a, 1])
-            team_sched[a].append([d.isoformat(), h, 0])
     # the newest game the projections were built on (the connector's "data as of"; `generated` is
     # when this ran), read off the season file the same refresh just wrote
     through = None
@@ -660,7 +667,7 @@ def build(season=None):
     payload = dict(season=season, generated=dt.datetime.now(dt.timezone.utc).isoformat(), today=today.isoformat(),
                    **({"through": through} if through else {}),
                    **({"no_salaries": no_salaries} if no_salaries else {}),       # the refresh's alarm (fantasy_gate)
-                   log_cols=[c.lower() for c in LOG_COLS], players=players, sched=dict(team_sched), ww_inv=WW_INV,
+                   log_cols=[c.lower() for c in LOG_COLS], players=players, sched=team_games(sched, today), ww_inv=WW_INV,
                    method="projections.py: Marcel 5/4/3 history, regressed to position with settle-point k, aged; in season blended with this season at the same k. Backtest: out/projections_report.txt")
     s = json.dumps(payload, separators=(",", ":"))
     import safe_io

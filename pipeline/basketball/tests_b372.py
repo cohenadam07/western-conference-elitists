@@ -95,5 +95,32 @@ class Availability(unittest.TestCase):
             self.assertIn("counts as 0 of 82 when an NBA team paid him that season", line)
 
 
+class Week(unittest.TestCase):
+    """B373, over a made-up schedule: XXX plays Mon Dec 14, Mon Dec 21 (at home) and Wed Dec 23; ZZZ Sun Dec 13."""
+    SCHED = [("1", dt.date(2026, 12, 13), "ZZZ", "YYY"), ("2", dt.date(2026, 12, 14), "YYY", "XXX"),
+             ("4", dt.date(2026, 12, 23), "ZZZ", "XXX"), ("3", dt.date(2026, 12, 21), "XXX", "YYY")]
+
+    def test_the_weeks_earlier_games_stay_in_the_file(self):
+        for day in (21, 22, 25, 27):
+            t = P.team_games(self.SCHED, dt.date(2026, 12, day))
+            self.assertEqual(t["XXX"], [["2026-12-14", "YYY", 0], ["2026-12-21", "YYY", 1], ["2026-12-23", "ZZZ", 0]], day)
+            self.assertEqual(t["ZZZ"], [["2026-12-23", "XXX", 1]])                  # two weeks back: gone
+
+    def test_games_left_is_from_today(self):
+        """The file's own counts come from team_windows, over the whole schedule."""
+        w = P.team_windows(self.SCHED, dt.date(2026, 12, 22))["XXX"]
+        self.assertEqual((w["left"], w["next7"]), (1, ["2026-12-23"]))
+
+    def test_the_real_build_writes_it(self):
+        today = dt.date.today()
+        mon = today - dt.timedelta(days=today.weekday())
+        t = B.Fantasy()
+        with mock.patch.object(P, "sleeper_injuries", lambda: None):
+            real = P.team_games
+            seen = {}
+            with mock.patch.object(P, "team_games", lambda s, d: seen.setdefault("t", real([("9", mon, "XXX", "YYY")], d))):
+                self.assertEqual(t.build(t.index())["sched"]["XXX"], [[mon.isoformat(), "YYY", 1]])
+
+
 if __name__ == "__main__":
     unittest.main()
