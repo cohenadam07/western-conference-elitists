@@ -3,13 +3,14 @@ one game in memory at a time (B402, Dec 2026).
 
     python3 pipeline/basketball/tools/recount_pbp.py ~/Basketball-Savant/espn-cache <out dir> 2025-26            # one season
     python3 pipeline/basketball/tools/recount_pbp.py ~/Basketball-Savant/espn-cache <out dir> 2025-26 2002-03    # all 24
-        [--expect tech,hang,flag,g_5pf,g_q1_2pf] [--into-seed]
+        [--expect tech,hang,flag,pf,g_5pf,g_q1_2pf] [--into-seed]
 
 The same counts as tools/b43_from_cache.py (espn_history.py's loop, id map and output; the same games of the Mac's ESPN
 cache; any network read raises), which holds a whole season of games and the whole archive. This reads each game, counts
-it and lets it go. It writes to <out dir> and prints, against the seed, which counters moved and for how many men; with
---expect, any other counter moving, or a man appearing or going, is an error. --into-seed copies the files over the seed
-and records the rules (seed_rules.write): only with every finished season counted and --expect met.
+it and lets it go. It sets the personal fouls in the plays beside the box score's for each man, writes to <out dir> and
+prints, against the seed, which counters moved and for how many men; with --expect, any other counter moving, or a man
+appearing or going, is an error. --into-seed copies the files over the seed and records the rules (seed_rules.write):
+only with every finished season counted and --expect met.
 """
 import argparse
 import datetime as dt
@@ -41,15 +42,16 @@ def names_only(o):
 
 
 def game_ids(cache_dir, season):
-    """The season's final regular-season games, in b43_from_cache's order (date, then id)."""
-    end = min(S.season_dates(season)[1], dt.date.today()).isoformat()
+    """The season's final regular-season games, in b43_from_cache's order (date, then id), through espn_history's June 30."""
+    end = min(S.season_dates(season)[1], dt.date(int(season[:4]) + 1, 6, 30), dt.date.today()).isoformat()
     index = json.load(open(os.path.join(cache_dir, "index.json")))
     return [g for d, g in sorted((v[0], g) for g, v in index.items() if v[0] <= end and v[1] in (2, None))]
 
 
 def season(name, cache_dir, players):
-    """({nba id: counters}, games counted, names not matched)."""
-    stubs = []
+    """({nba id: counters}, games counted, names not matched, {ESPN id: [fouls in the plays, in the box]}, games
+    where a side's box has no fouls)."""
+    stubs, fouls, blank = [], defaultdict(lambda: [0, 0]), set()
 
     def games():
         for gid in game_ids(cache_dir, name):
@@ -59,14 +61,25 @@ def season(name, cache_dir, players):
                 stubs.append({"players": [{k: p[k] for k in ("eid", "name", "team")} for p in g["players"]]})
                 yield g
 
-    counts = P.season_counts(games(), T.parse_game)
+    def beside_the_box(g, one):
+        """Skips a side whose box score has no fouls at all, as ESPN's has in about 165 games of some seasons (2012-13)."""
+        box, side = {p["eid"]: p for p in g["players"]}, Counter()
+        for p in box.values():
+            side[p["team"]] += p.get("pf") or 0
+        for eid, p in box.items():
+            if g.get("plays") and side[p["team"]]:
+                fouls[eid][0] += one.get(eid, {}).get("pf", 0)
+                fouls[eid][1] += p.get("pf") or 0
+        blank.update(g["gid"] for t in side if not side[t])
+
+    counts = P.season_counts(games(), T.parse_game, beside_the_box)
     idmap, miss = H.idmap_for(stubs, players)
     out = defaultdict(lambda: defaultdict(float))
     for eid, cnt in counts.items():
         if idmap.get(eid) is not None:
             for k, v in cnt.items():
                 out[idmap[eid]][k] += v
-    return {str(k): {kk: round(vv, 4) for kk, vv in v.items()} for k, v in out.items()}, len(stubs), miss
+    return {str(k): {kk: round(vv, 4) for kk, vv in v.items()} for k, v in out.items()}, len(stubs), miss, fouls, blank
 
 
 def moved(old, new):
@@ -96,11 +109,13 @@ def main(argv=None):
     bad = []
     for s in todo:
         t0 = time.time()
-        new, n, miss = season(s, os.path.join(os.path.expanduser(a.cache), s), data.get(s, {}).get("players", []))
+        new, n, miss, fouls, blank = season(s, os.path.join(os.path.expanduser(a.cache), s), data.get(s, {}).get("players", []))
         json.dump(new, open(os.path.join(a.out, f"{s}.json"), "w"), separators=(",", ":"))
         c, only = moved(json.load(open(os.path.join(SEED, f"{s}.json"))), new)
         print(f"{s}: {n} games, {len(new)} players, {len(miss)} unmapped, {time.time() - t0:.0f}s, "
               f"peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1e6 if sys.platform == 'darwin' else 1e3):.0f} MB; "
+              f"personal fouls {sum(x for x, _ in fouls.values()):,.0f} in the plays, {sum(y for _, y in fouls.values()):,.0f} in the box, "
+              f"the same for {sum(x == y for x, y in fouls.values())} of {len(fouls)} men ({len(blank)} games' box has none); "
               f"men moved: {dict(c.most_common()) or 'none'}" + (f"; only in one: {len(only)}" if only else ""), flush=True)
         if a.expect and (set(c) - want or only):
             bad.append(s)

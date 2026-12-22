@@ -1,6 +1,7 @@
 """B402 (Dec 2026): a double technical is one ESPN play (type 30) naming both men, and was counted for neither: Dillon Brooks'
 2025-26 read 16 where ESPN's own season total has 20 (16 + 4 doubles). Hanging on the rim (33) was counted as a flagrant and a
-personal foul, and a flagrant 2 (31) as neither. Real games from the ESPN cache.
+personal foul, a flagrant 2 (31) as neither, a taunting technical (27) as nothing, and foul trouble missed the second man of a
+double personal foul and the clear-path, away-from-the-play and inbound fouls. Real games from the ESPN cache.
 
     python3 pipeline/basketball/tests_b402.py
 """
@@ -68,14 +69,33 @@ class HangingAndFlagrants(unittest.TestCase):
             c = self.as_type(t)
             self.assertEqual((c.get("hang", 0), c["flag"]), (0, 1), t)
 
-    def test_personal_fouls_are_what_the_box_charges(self):
-        self.assertIn(31, P.PERSONAL_FOUL_IDS)
-        self.assertNotIn(33, P.PERSONAL_FOUL_IDS)
+    def test_a_taunting_technical_is_a_technical(self):
+        c = by_name(fixture("400278184"))["Quincy Acy"]           # Jan 2 2013; ESPN's totals have them (Stephenson 2013-14: 14 = 8 + 4 + 2)
+        self.assertEqual(c["tech"], 1)
 
     def test_the_words(self):
         m = XC.BY_KEY["tech"]
         self.assertIn("double technical", m["what"])
         self.assertIn("hanging on the rim", m["formula"])
+
+
+class PersonalFouls(unittest.TestCase):
+    """Every man's personal fouls in the plays are the box score's."""
+
+    def test_whole_games(self):
+        for gid, why in (("240115026", "double personal foul, Raja Bell and Eddie Jones"), ("400974437", "inbound foul"),
+                         ("400278184", "taunting technical, not a personal"), ("401909327", "double technical, not a personal")):
+            g = fixture(gid)
+            c = P.game_counts(g, T.parse_game(g))
+            self.assertEqual({p["name"]: c[p["eid"]].get("pf", 0) for p in g["players"]}, {p["name"]: p["pf"] or 0 for p in g["players"]}, why)
+
+    def test_each_kind(self):
+        for tid, charged in ((31, 1), (32, 1), (37, 1), (38, 1), (39, 1), (40, 1), (41, 1), (46, 1), (257, 1), (33, 0), (27, 0), (29, 0), (34, 0),
+                             (35, 0), (48, 0)):
+            g = fixture("401071433")
+            before = by_name(g)["Jaren Jackson Jr."]["pf"]        # hanging (33) in the feed: not in it
+            next(p for p in g["plays"] if str(p["tid"]) == "33")["tid"] = str(tid)
+            self.assertEqual(by_name(g)["Jaren Jackson Jr."]["pf"] - before, charged, tid)
 
 
 class Recount(unittest.TestCase):
@@ -114,6 +134,7 @@ class Recount(unittest.TestCase):
         for k, v in got.items():
             self.assertEqual({a: b for a, b in v.items() if b}, want[k])
         self.assertIn("men moved: none", said)
+        self.assertIn("personal fouls 39 in the plays, 39 in the box, the same for 26 of 26 men (0 games' box has none)", said)
 
     def test_only_the_expected_counters_may_move(self):
         def no_tech(seed):
