@@ -1,0 +1,1004 @@
+{
+ "about": "swaps.py: the terms of every pick-swap right that are more than \"the holder may take the other team's own pick for its own\" (the rule for a right not listed here), and the corrections to how the trade pages list them",
+ "fields": {
+  "take / give": "the pick the holder may take, and the one it gives: a team's own pick, or the best, worst or next to worst of several",
+  "protected": "the right (or that pick) is off if the team's pick lands in the top N",
+  "only_top": "only if it lands in the top N",
+  "how": "right: booked as a swap right, in place of the picks the page lists (drop); paired: the page lists two whole picks and the ledger keeps them, but the right is what is priced on the day; pick: a whole pick, not a swap",
+  "used": "[the slot taken, the slot given]",
+  "unnamed": "the page does not name the player taken with the pick",
+  "unused": "the source says it was not used",
+  "add": "missing from Basketball-Reference",
+  "give none": "the holder gives nothing back",
+  "would": "the slots it would have come to, had it not been given back",
+  "back": "the day the right was given back",
+  "unpriced": "terms not clear: worth nothing here, and said so"
+ },
+ "rights": [
+  {
+   "trade": "2005-10-04",
+   "year": 2007,
+   "round": 1,
+   "from": "NYK",
+   "to": "CHI",
+   "how": "right",
+   "used": [
+    9,
+    23
+   ],
+   "drop": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "listed as two picks changing hands"
+  },
+  {
+   "trade": "2011-02-22",
+   "year": 2016,
+   "round": 1,
+   "from": "NYK",
+   "to": "DEN",
+   "how": "paired",
+   "used": [
+    7,
+    9
+   ],
+   "source": "Basketball-Reference, the trade",
+   "why": "listed as two picks; New York had already sent the No. 9 on to Toronto, so the ledger keeps the two picks"
+  },
+  {
+   "trade": "2012-07-11",
+   "year": 2016,
+   "round": 2,
+   "from": "BRK",
+   "to": "LAC",
+   "how": "paired",
+   "used": [
+    33,
+    55
+   ],
+   "source": "Basketball-Reference, the trade",
+   "why": "\"Right to swap 2016 2nd-rd picks became #33 for #55\""
+  },
+  {
+   "trade": "2015-07-09",
+   "year": 2017,
+   "round": 1,
+   "from": "SAC",
+   "to": "PHI",
+   "how": "right",
+   "used": [
+    3,
+    5
+   ],
+   "drop": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"76ers exercised right to swap picks in 2017 NBA Draft, taking #3 overall pick and sending back #5 overall pick\""
+  },
+  {
+   "trade": "2015-07-09",
+   "year": 2019,
+   "round": 2,
+   "from": "NYK",
+   "to": "ORL",
+   "how": "paired",
+   "used": [
+    33,
+    47
+   ],
+   "source": "Basketball-Reference, the trade",
+   "why": "\"ORL has rights to swap 2nd round picks in 2019\""
+  },
+  {
+   "trade": "2018-02-08",
+   "year": 2022,
+   "round": 2,
+   "from": "DET",
+   "to": "CHI",
+   "how": "paired",
+   "used": [
+    33,
+    49
+   ],
+   "undo": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "Detroit had the \"duty to swap\": the right was Chicago's, and it brought the No. 33"
+  },
+  {
+   "trade": "2019-07-07",
+   "year": 2022,
+   "round": 2,
+   "from": "CHI",
+   "to": "WAS",
+   "take": [
+    "best",
+    "CHI",
+    "DET"
+   ],
+   "give": "LAL",
+   "how": "paired",
+   "used": [
+    33,
+    38
+   ],
+   "undo": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"right to swap LAL pick for more favorable of CHI and DET\"; used: the No. 33 for the No. 38"
+  },
+  {
+   "trade": "2019-07-10",
+   "year": 2025,
+   "round": 1,
+   "from": "LAC",
+   "to": "OKC",
+   "how": "right",
+   "used": [
+    24,
+    30
+   ],
+   "drop": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"OKC optioned to swap 2025 1st-rd pick\": the No. 30 the page lists the other way is the pick given back"
+  },
+  {
+   "trade": "2020-11-23",
+   "year": 2024,
+   "round": 1,
+   "from": "MIL",
+   "to": "NOP",
+   "how": "right",
+   "used": [
+    21,
+    23
+   ],
+   "drop": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"New Orleans acquires right to swap 2024 1st-rd pick with Milwaukee\""
+  },
+  {
+   "trade": "2021-08-07",
+   "year": 2026,
+   "round": 2,
+   "from": "IND",
+   "to": "SAS",
+   "take": [
+    "worst",
+    "IND",
+    "MIA"
+   ],
+   "give": "SAS",
+   "how": "paired",
+   "used": [
+    44,
+    59
+   ],
+   "undo": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"SAS optioned to swap 2026 2nd-rd pick\": used, the No. 44 for the No. 59"
+  },
+  {
+   "trade": "2022-06-30",
+   "year": 2026,
+   "round": 1,
+   "from": "ATL",
+   "to": "SAS",
+   "how": "right",
+   "used": [
+    20,
+    29
+   ],
+   "drop": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"SAS optioned to swap 2026 1st-rd pick\": the No. 29 the page lists the other way is the pick given back"
+  },
+  {
+   "trade": "2023-02-09",
+   "year": 2023,
+   "round": 1,
+   "from": "LAC",
+   "to": "HOU",
+   "take": [
+    "worst",
+    "LAC",
+    "OKC"
+   ],
+   "give": "MIL",
+   "how": "right",
+   "used": [
+    20,
+    30
+   ],
+   "drop": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "the right was Houston's: it took the Clippers' No. 20 for Milwaukee's No. 30, which it held (the ledger had the right the other way round, not used)"
+  },
+  {
+   "trade": "2023-07-17",
+   "year": 2026,
+   "round": 1,
+   "from": "PHO",
+   "to": "ORL",
+   "take": [
+    "worst",
+    "PHO",
+    "WAS"
+   ],
+   "give": "ORL",
+   "how": "paired",
+   "used": [
+    16,
+    18
+   ],
+   "undo": true,
+   "source": "https://www.hoopsrumors.com/2025/08/traded-first-round-picks-for-2026-nba-draft.html",
+   "why": "\"ORL and PHO 2026 1st-rd picks were swapped\": the right was Orlando's; both picks were traded on before the draft, so the ledger keeps the two picks"
+  },
+  {
+   "trade": "2024-06-26",
+   "year": 2025,
+   "round": 1,
+   "from": "BRK",
+   "to": "HOU",
+   "take": "PHO",
+   "give": [
+    "worst",
+    "HOU",
+    "OKC"
+   ],
+   "how": "right",
+   "used": [
+    10,
+    27
+   ],
+   "drop": true,
+   "source": "https://hoopsrumors.com/2024/06/nets-rockets-officially-complete-swap-of-draft-assets.html",
+   "why": "\"The right to swap\" Houston's or Oklahoma City's 2025 first for Phoenix's, which Brooklyn held"
+  },
+  {
+   "trade": "2025-02-06",
+   "year": 2026,
+   "round": 1,
+   "from": "CLE",
+   "to": "ATL",
+   "take": [
+    "worst",
+    "CLE",
+    {
+     "team": "UTA",
+     "only_top": 8
+    }
+   ],
+   "give": [
+    "worst",
+    "ATL",
+    "SAS"
+   ],
+   "how": "right",
+   "used": [
+    23,
+    29
+   ],
+   "drop": true,
+   "source": "https://www.hoopsrumors.com/2025/08/traded-first-round-picks-for-2026-nba-draft.html",
+   "why": "\"ATL optioned to swap 2026 1st-rd pick\": the right was Atlanta's (the ledger had it the other way round, not used)"
+  },
+  {
+   "trade": "2026-02-03",
+   "year": 2026,
+   "round": 1,
+   "from": "MIN",
+   "to": "DET",
+   "take": {
+    "team": "MIN",
+    "protected": 19
+   },
+   "give": "DET",
+   "how": "right",
+   "used": [
+    21,
+    28
+   ],
+   "drop": true,
+   "source": "https://www.hoopsrumors.com/2025/08/traded-first-round-picks-for-2026-nba-draft.html",
+   "why": "\"DET optioned to swap 2026 1st-rd pick\"; Minnesota's pick protected in the top 19 (the ledger had it the other way round, not used)"
+  },
+  {
+   "trade": "2012-07-11",
+   "year": 2014,
+   "round": 1,
+   "from": "BRK",
+   "to": "ATL",
+   "how": "right",
+   "unused": true,
+   "add": true,
+   "source": "https://thebrooklyngame.com/details-of-joe-johnson-trade-emerge-nets-agreed-to-swap-2014-15-first-round-picks-with-atlanta",
+   "why": "\"the right to swap their 2014 and 2015 first-round picks\"; Basketball-Reference leaves it out. Not used: Atlanta picked 15th, Brooklyn's pick was 17th"
+  },
+  {
+   "trade": "2012-07-11",
+   "year": 2015,
+   "round": 1,
+   "from": "BRK",
+   "to": "ATL",
+   "how": "right",
+   "used": [
+    15,
+    29
+   ],
+   "add": true,
+   "source": "https://thebrooklyngame.com/details-of-joe-johnson-trade-emerge-nets-agreed-to-swap-2014-15-first-round-picks-with-atlanta https://thescore.com/nba/news/762973",
+   "why": "\"they'll pick at No. 15 instead of No. 29\"; Basketball-Reference leaves it out"
+  },
+  {
+   "trade": "2015-07-09",
+   "year": 2016,
+   "round": 1,
+   "from": "SAC",
+   "to": "PHI",
+   "how": "right",
+   "unused": true,
+   "add": true,
+   "source": "https://www.hoopsrumors.com/2015/07/acquire-stauskas-thompson.html",
+   "why": "\"the right to swap first-rounders with the Kings in 2016 and 2017\"; Basketball-Reference leaves 2016 out. Not used: Philadelphia picked first, the Kings' pick was 8th"
+  },
+  {
+   "trade": "1996-07-23",
+   "year": 1997,
+   "round": 1,
+   "from": "DAL",
+   "to": "TOR",
+   "how": "right",
+   "drop": true,
+   "unused": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"swap, was not exercised\"; booked as a whole first"
+  },
+  {
+   "trade": "2008-08-06",
+   "year": 2011,
+   "round": 2,
+   "from": "LAC",
+   "to": "HOU",
+   "how": "right",
+   "used": [
+    38,
+    47
+   ],
+   "unnamed": true,
+   "source": "Basketball-Reference, the trade; https://en.wikipedia.org/w/index.php?title=2011_NBA_draft&oldid=1385434352",
+   "why": "used: the 2011 draft pages show Houston choosing 38th with the Clippers' second and the Clippers 47th with Houston's, though Basketball-Reference's note on the trade says \"swap, not exercised\""
+  },
+  {
+   "trade": "2010-02-18",
+   "year": 2011,
+   "round": 1,
+   "from": "NYK",
+   "to": "HOU",
+   "how": "right",
+   "drop": true,
+   "unused": true,
+   "source": "Basketball-Reference, the trade https://sports.yahoo.com/ys-mcgradyknicks021810.html",
+   "why": "\"swap, not exercised\"; booked as a whole first. \"Protected only for the first pick\"",
+   "take": {
+    "team": "NYK",
+    "protected": 1
+   }
+  },
+  {
+   "trade": "2010-07-10",
+   "year": 2012,
+   "round": 1,
+   "from": "MIA",
+   "to": "CLE",
+   "how": "right",
+   "drop": true,
+   "unused": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"swap, not exercised\"; booked as a whole first"
+  },
+  {
+   "trade": "2011-12-11",
+   "year": 2013,
+   "round": 1,
+   "from": "LAL",
+   "to": "DAL",
+   "how": "right",
+   "drop": true,
+   "unused": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"swap, not exercised\"; booked as a whole first"
+  },
+  {
+   "trade": "2014-01-06",
+   "year": 2015,
+   "round": 1,
+   "from": "CLE",
+   "to": "CHI",
+   "how": "right",
+   "drop": true,
+   "unused": true,
+   "source": "Basketball-Reference, the trade https://www.nba.com/cavaliers/news/deng-trade-140107",
+   "why": "\"conditional swap, did not convey\"; booked as a whole first. The Cavaliers: usable only if their pick was 15th to 30th",
+   "take": {
+    "team": "CLE",
+    "protected": 14
+   }
+  },
+  {
+   "trade": "2015-07-31",
+   "year": 2016,
+   "round": 1,
+   "from": "GSW",
+   "to": "PHI",
+   "take": "GSW",
+   "give": [
+    "worst",
+    "MIA",
+    "OKC"
+   ],
+   "how": "right",
+   "drop": true,
+   "unused": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"right to swap MIA or OKC pick for GSW, not exercised\"; booked as a whole first"
+  },
+  {
+   "trade": "2019-07-06",
+   "year": 2023,
+   "round": 1,
+   "from": "LAL",
+   "to": "NOP",
+   "how": "right",
+   "drop": true,
+   "unused": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"2023 first-round pick was right to swap with LAL\"; booked as a whole first"
+  },
+  {
+   "trade": "2020-11-23",
+   "year": 2026,
+   "round": 1,
+   "from": "MIL",
+   "to": "NOP",
+   "how": "right",
+   "drop": true,
+   "unused": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"New Orleans acquired right to swap 2026 1st-rd pick with Milwaukee, did not convey\"; booked as a whole first"
+  },
+  {
+   "trade": "2021-03-25",
+   "year": 2022,
+   "round": 1,
+   "from": "MIA",
+   "to": "HOU",
+   "how": "right",
+   "drop": true,
+   "unused": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"an opportunity to swap but did not convey\"; booked as a whole first"
+  },
+  {
+   "trade": "2020-11-23",
+   "year": 2025,
+   "round": 1,
+   "from": "MIL",
+   "to": "NOP",
+   "how": "pick",
+   "overall": 19,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"2025 1st-rd pick is MIL own\": the whole pick (No. 19), read as a swap because the 2026 note follows it"
+  },
+  {
+   "trade": "2019-07-10",
+   "year": 2023,
+   "round": 1,
+   "from": "LAC",
+   "to": "OKC",
+   "how": "right",
+   "unused": true,
+   "add": true,
+   "source": "https://www.nba.com/thunder/news/acquisitions-190710",
+   "why": "the Thunder's release: the right to swap firsts with the Clippers in 2023 and 2025; Basketball-Reference leaves 2023 out. Not used: Oklahoma City picked 12th, the Clippers' pick was 20th"
+  },
+  {
+   "trade": "2018-08-02",
+   "year": 2020,
+   "round": 2,
+   "from": "HOU",
+   "to": "DAL",
+   "take": "HOU",
+   "give": "GSW",
+   "source": "Basketball-Reference, the trade"
+  },
+  {
+   "trade": "2019-07-16",
+   "year": 2021,
+   "round": 1,
+   "from": "HOU",
+   "to": "OKC",
+   "take": {
+    "team": "HOU",
+    "protected": 4
+   },
+   "give": [
+    "worst",
+    "OKC",
+    "MIA"
+   ],
+   "source": "Basketball-Reference, the trade https://www.hoopsrumors.com/2019/07/more-details-on-draft-picks-traded-from-rockets-to-thunder.html"
+  },
+  {
+   "trade": "2020-02-06",
+   "year": 2021,
+   "round": 1,
+   "from": "LAC",
+   "to": "NYK",
+   "take": {
+    "team": "LAC",
+    "protected": 4
+   },
+   "give": "NYK",
+   "source": "Basketball-Reference, the trade"
+  },
+  {
+   "trade": "2019-07-16",
+   "year": 2025,
+   "round": 1,
+   "from": "HOU",
+   "to": "OKC",
+   "take": {
+    "team": "HOU",
+    "protected": 10
+   },
+   "give": "OKC",
+   "source": "Basketball-Reference, the trade https://www.hoopsrumors.com/2019/07/more-details-on-draft-picks-traded-from-rockets-to-thunder.html",
+   "why": "Basketball-Reference has it protected in the top 20; Hoops Rumors, correcting its own first report, in the top 10"
+  },
+  {
+   "trade": "2020-02-06",
+   "year": 2023,
+   "round": 2,
+   "from": "HOU",
+   "to": "MEM",
+   "unknown_protection": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"a protected right to swap\": the protection is not stated, so it is priced without it"
+  },
+  {
+   "trade": "2021-01-16",
+   "year": 2025,
+   "round": 1,
+   "from": "BRK",
+   "to": "HOU",
+   "take": "BRK",
+   "give": [
+    "worst",
+    "HOU",
+    "OKC"
+   ],
+   "back": "2024-06-26",
+   "would": [
+    8,
+    27
+   ],
+   "source": "https://hoopsrumors.com/2024/06/nets-rockets-officially-complete-swap-of-draft-assets.html",
+   "why": "given back to Brooklyn on June 26, 2024 (\"Control of their own 2025 first-round pick\")"
+  },
+  {
+   "trade": "2023-07-11",
+   "year": 2024,
+   "round": 1,
+   "from": "PHO",
+   "to": "MEM",
+   "take": [
+    "worst",
+    "PHO",
+    "WAS"
+   ],
+   "give": "MEM",
+   "source": "https://basketball.realgm.com/nba/teams/Phoenix-Suns/23/draft-picks",
+   "why": "Washington chooses first, as in 2030"
+  },
+  {
+   "trade": "2024-02-08",
+   "year": 2026,
+   "round": 1,
+   "from": "PHO",
+   "to": "MEM",
+   "take": [
+    "worst",
+    "PHO",
+    "WAS",
+    "ORL"
+   ],
+   "give": "MEM",
+   "source": "Basketball-Reference, the trade"
+  },
+  {
+   "trade": "2023-11-01",
+   "year": 2027,
+   "round": 1,
+   "from": "LAC",
+   "to": "OKC",
+   "take": "LAC",
+   "give": [
+    "worst",
+    "OKC",
+    {
+     "team": "DEN",
+     "protected": 5
+    }
+   ],
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2026-09-14",
+   "year": 2027,
+   "round": 1,
+   "from": "TOR",
+   "to": "LAC",
+   "take": "TOR",
+   "give": [
+    "worst",
+    "LAC",
+    "OKC",
+    {
+     "team": "DEN",
+     "protected": 5
+    }
+   ],
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2022-02-10",
+   "year": 2028,
+   "round": 1,
+   "from": "BOS",
+   "to": "SAS",
+   "take": {
+    "team": "BOS",
+    "protected": 1
+   },
+   "give": "SAS",
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2026-07-08",
+   "year": 2028,
+   "round": 1,
+   "from": "LAL",
+   "to": "UTA",
+   "take": "LAL",
+   "give": [
+    "best",
+    "UTA",
+    "CLE"
+   ],
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2025-02-06",
+   "year": 2028,
+   "round": 1,
+   "from": "CLE",
+   "to": "ATL",
+   "take": [
+    "worst",
+    "CLE",
+    "UTA"
+   ],
+   "give": "ATL",
+   "how": "right",
+   "add": true,
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed",
+   "why": "RealGM: Atlanta gets the better of its own first and the lesser of Utah's and Cleveland's (Atlanta-Cleveland, Feb. 6, 2025); Basketball-Reference leaves it out"
+  },
+  {
+   "trade": "2023-02-09",
+   "year": 2028,
+   "round": 1,
+   "from": "PHO",
+   "to": "BRK",
+   "take": "PHO",
+   "give": [
+    "worst",
+    "BRK",
+    {
+     "team": "PHI",
+     "protected": 8
+    }
+   ],
+   "source": "https://basketball.realgm.com/nba/teams/New-York-Knicks/20/draft-picks"
+  },
+  {
+   "trade": "2023-06-23",
+   "year": 2028,
+   "round": 1,
+   "from": "PHO",
+   "to": "WAS",
+   "take": [
+    "worst",
+    "PHO",
+    "BRK",
+    {
+     "team": "PHI",
+     "protected": 8
+    }
+   ],
+   "give": "WAS",
+   "source": "https://basketball.realgm.com/nba/teams/Milwaukee-Bucks/16/draft-picks"
+  },
+  {
+   "trade": "2024-07-06",
+   "year": 2028,
+   "round": 1,
+   "from": "NYK",
+   "to": "BRK",
+   "take": "NYK",
+   "give": [
+    "next to worst",
+    "BRK",
+    {
+     "team": "PHI",
+     "protected": 8
+    },
+    "PHO"
+   ],
+   "source": "https://basketball.realgm.com/nba/teams/New-York-Knicks/20/draft-picks"
+  },
+  {
+   "trade": "2025-02-06",
+   "year": 2028,
+   "round": 1,
+   "from": "MIL",
+   "to": "WAS",
+   "take": [
+    "worst",
+    "MIL",
+    "POR"
+   ],
+   "give": [
+    "best",
+    "WAS",
+    [
+     "worst",
+     "PHO",
+     "BRK",
+     {
+      "team": "PHI",
+      "protected": 8
+     }
+    ]
+   ],
+   "how": "right",
+   "drop": true,
+   "source": "https://basketball.realgm.com/nba/teams/Milwaukee-Bucks/16/draft-picks",
+   "why": "\"WAS own swap option with MIL pick (least favorable of POR, MIL picks)\"; booked as Washington's pick going there and back, worth nothing"
+  },
+  {
+   "trade": "2023-11-01",
+   "year": 2029,
+   "round": 1,
+   "from": "LAC",
+   "to": "PHI",
+   "take": {
+    "team": "LAC",
+    "protected": 3
+   },
+   "give": "PHI",
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2025-06-15",
+   "year": 2029,
+   "round": 1,
+   "from": "ORL",
+   "to": "MEM",
+   "take": {
+    "team": "ORL",
+    "protected": 2
+   },
+   "give": "MEM",
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2026-07-10",
+   "year": 2029,
+   "round": 1,
+   "from": "MIN",
+   "to": "CHO",
+   "take": {
+    "team": "MIN",
+    "only_top": 5
+   },
+   "give": [
+    "worst",
+    "CHO",
+    "CLE",
+    "UTA"
+   ],
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2023-07-11",
+   "year": 2030,
+   "round": 1,
+   "from": "PHO",
+   "to": "MEM",
+   "take": [
+    "worst",
+    "PHO",
+    "WAS"
+   ],
+   "give": "MEM",
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2024-06-26",
+   "year": 2030,
+   "round": 1,
+   "from": "MIN",
+   "to": "SAS",
+   "take": {
+    "team": "MIN",
+    "protected": 1
+   },
+   "give": [
+    "best",
+    "SAS",
+    "DAL"
+   ],
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2026-07-06",
+   "year": 2030,
+   "round": 1,
+   "from": "MIA",
+   "to": "MIL",
+   "take": "MIA",
+   "give": [
+    "worst",
+    "MIL",
+    "POR"
+   ],
+   "source": "https://basketball.realgm.com/nba/teams/Milwaukee-Bucks/16/draft-picks"
+  },
+  {
+   "trade": "2026-07-10",
+   "year": 2030,
+   "round": 1,
+   "from": "MIN",
+   "to": "CHO",
+   "take": [
+    "worst",
+    {
+     "team": "MIN",
+     "protected": 1
+    },
+    [
+     "best",
+     "SAS",
+     "DAL"
+    ]
+   ],
+   "give": "CHO",
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2024-06-27",
+   "year": 2030,
+   "round": 2,
+   "from": "NOP",
+   "to": "ORL",
+   "how": "right",
+   "drop": true,
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/summary/2030",
+   "why": "\"2030 2nd round pick is a right to swap\"; booked as a whole second"
+  },
+  {
+   "trade": "2024-06-27",
+   "year": 2031,
+   "round": 2,
+   "from": "NOP",
+   "to": "ORL",
+   "how": "right",
+   "drop": true,
+   "source": "Basketball-Reference, the trade",
+   "why": "\"2031 2nd round pick is a right to swap\"; booked as a whole second"
+  },
+  {
+   "trade": "2025-07-06",
+   "year": 2031,
+   "round": 2,
+   "from": "HOU",
+   "to": "ATL",
+   "take": {
+    "team": "HOU",
+    "only_top": 25
+   },
+   "give": "ATL",
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed"
+  },
+  {
+   "trade": "2025-07-06",
+   "year": 2031,
+   "round": 2,
+   "from": "IND",
+   "to": "MEM",
+   "take": [
+    "worst",
+    "IND",
+    "MIA"
+   ],
+   "give": "MEM",
+   "source": "https://basketball.realgm.com/nba/teams/Miami-Heat/15/draft-picks"
+  },
+  {
+   "trade": "2026-06-24",
+   "year": 2028,
+   "round": 2,
+   "from": "IND",
+   "to": "CHI",
+   "take": [
+    "best",
+    "IND",
+    "PHO"
+   ],
+   "give": "CHI",
+   "how": "right",
+   "add": true,
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed",
+   "why": "RealGM: Chicago-Indiana, June 24, 2026; Basketball-Reference leaves it out"
+  },
+  {
+   "trade": "2026-06-24",
+   "year": 2030,
+   "round": 2,
+   "from": "IND",
+   "to": "CHI",
+   "how": "right",
+   "add": true,
+   "source": "https://basketball.realgm.com/nba/draft/future_drafts/detailed",
+   "why": "RealGM: Chicago-Indiana, June 24, 2026; Basketball-Reference leaves it out"
+  },
+  {
+   "trade": "2026-02-05",
+   "year": 2031,
+   "round": 2,
+   "from": "MIN",
+   "to": "CHI",
+   "take": [
+    "best",
+    "MIN",
+    "GSW"
+   ],
+   "give": "none",
+   "source": "https://basketball.realgm.com/nba/teams/Minnesota-Timberwolves/17/draft-picks",
+   "why": "Chicago gets the better of Minnesota's own second and Golden State's (Minnesota had the right to swap for it), and gives nothing back"
+  },
+  {
+   "trade": "2026-07-08",
+   "year": 2032,
+   "round": 2,
+   "from": "MEM",
+   "to": "DET",
+   "unpriced": true,
+   "source": "https://basketball.realgm.com/nba/teams/Washington-Wizards/30/draft-picks",
+   "why": "the two sources do not agree on whose right this is"
+  },
+  {
+   "trade": "2026-12-03",
+   "year": 2032,
+   "round": 2,
+   "from": "NOP",
+   "to": "PHO",
+   "take": "NOP",
+   "give": [
+    "worst",
+    "HOU",
+    "PHO"
+   ],
+   "source": "facts.py PRESS_TRADES (Hoops Rumors)"
+  }
+ ]
+}

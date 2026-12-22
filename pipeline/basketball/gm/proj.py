@@ -31,7 +31,7 @@ def GroupKFold(n):
 HERE = os.path.dirname(os.path.abspath(__file__))
 VKEY = os.environ.get('GM_VALUE', 'valuer')      # valuer: era footing (each season scaled to the all-season league total); value82: raw
 OUT = os.path.join(HERE, 'out')
-VERSION = 'proj-1.0'
+VERSION = 'proj-1.1'            # 1.1 (Dec 2026): how good he is when he plays, apart from how much he played last season
 K = int(os.environ.get('GM_K', 10))
 BANDS = [(0, 21), (22, 23), (24, 25), (26, 27), (28, 29), (30, 31), (32, 33), (34, 99)]
 LAST_COMPLETE = int(os.environ.get('GM_LAST_COMPLETE', 2026))   # 2025-26; the season in progress is never a target (gm_refit.py moves it)
@@ -45,8 +45,10 @@ def table():
     return rows, by
 
 
-def feats(by_p, y):
-    """Features for a player as of the end of season y (his row in y exists)."""
+def feats(by_p, y, base=False):
+    """Features for a player as of the end of season y (his row in y exists). base: 1.0's inputs only, without the
+    healthy() ones: what the in-season model starts from (instream.py; there the season so far already says whether he
+    is back, and the healthy inputs made its errors no smaller)."""
     r0 = by_p[y]
     r1, r2 = by_p.get(y - 1), by_p.get(y - 2)
     age = int(r0['age']) if r0['age'] is not None else 26        # whole years: 25.93 is 25
@@ -60,11 +62,30 @@ def feats(by_p, y):
     for a, b in BANDS:
         inb = 1.0 if a <= age <= b else 0.0
         x += [inb, inb * v0]
-    return x
+    return x if base else x + healthy(r0, r1, r2)
 
 
-NAMES = ['v0', 'v1', 'v2', 'poss0', 'poss1', 'played1', 'played2', 'yrs', 'log_pick', 'undrafted', 'pre1979'] + \
+def healthy(r0, r1, r2):
+    """How good he is when he plays, apart from how much of last season he played (1.1). Until then a season's value was
+    the only measure, so a star who missed one read as a player in decline: Kawhi Leonard after 9 games in 2017-18. Of
+    players worth 80+ points a season when healthy who missed about half of the last one, 1.0 projected about 17
+    points too few for the next season; out of sample (each season predicted from earlier ones only) this takes out most of it and
+    lowers the error over every player.
+      rate      value per 100 possessions over three seasons, each earlier one counting 0.7 of the next, pulled toward
+                replacement by 800 possessions
+      load      his fullest season of the three, in thousands of possessions
+      rate x load, and rate x the possessions he fell short of it last season"""
+    rs = (r0, r1, r2)
+    v = sum(w * r[VKEY] for w, r in zip(RECENT, rs) if r)
+    p = sum(w * r['poss82'] for w, r in zip(RECENT, rs) if r)
+    rate, load = 100 * v / (p + PULL), max(r['poss82'] for r in rs if r) / 1000
+    return [rate, load, rate * load * 10, rate * (load - r0['poss82'] / 1000) * 10]
+
+
+RECENT, PULL = (1, 0.7, 0.49), 800
+BASE_NAMES = ['v0', 'v1', 'v2', 'poss0', 'poss1', 'played1', 'played2', 'yrs', 'log_pick', 'undrafted', 'pre1979'] + \
         [f'{n}_{a}-{b}' for a, b in BANDS for n in ('age', 'v0xage')]
+NAMES = BASE_NAMES + ['rate3', 'load3', 'healthy', 'missed']
 
 
 def pairs(by, k, last=LAST_COMPLETE):

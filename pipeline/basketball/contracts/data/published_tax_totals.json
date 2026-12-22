@@ -1,0 +1,141 @@
+{
+ "note": "Published luxury tax totals, the check on every bill in reported_taxpayers.json: each season's bills must add up to the league's published total for it, and each franchise's to its published all-time total. Facts and links only.",
+ "season_totals": {
+  "source": "https://www.forbes.com/sites/markdeeks/2022/07/01/a-complete-history-of-nba-luxury-tax-payments-20012022/",
+  "by_season": {
+   "2002-03": 173313440,
+   "2003-04": 157212990,
+   "2005-06": 71642951,
+   "2006-07": 55564006,
+   "2007-08": 92454198,
+   "2008-09": 87352665,
+   "2009-10": 111075358,
+   "2010-11": 72772681,
+   "2011-12": 31971788,
+   "2012-13": 70566010,
+   "2013-14": 151630809,
+   "2014-15": 41486404,
+   "2015-16": 117234989,
+   "2016-17": 28406533,
+   "2017-18": 115388546,
+   "2018-19": 156666606,
+   "2019-20": 10143106,
+   "2020-21": 160009546,
+   "2021-22": 481021386
+  }
+ },
+ "franchise_totals_through_2021_22": {
+  "source": "https://www.forbes.com/sites/markdeeks/2022/07/01/a-complete-history-of-nba-luxury-tax-payments-20012022/",
+  "by_team": {
+   "GSW": 337841573,
+   "BKN": 297855872,
+   "NYK": 248542987,
+   "CLE": 179622897,
+   "LAL": 171795994,
+   "DAL": 150530433,
+   "LAC": 117898859,
+   "POR": 109148302,
+   "OKC": 106443551,
+   "MIL": 57565881,
+   "MIA": 52903034,
+   "BOS": 50632705,
+   "PHI": 47312039,
+   "ORL": 38951508,
+   "TOR": 31962799,
+   "UTA": 30851888,
+   "SAC": 30518745,
+   "MIN": 25155044,
+   "DEN": 21157439,
+   "SAS": 17513321,
+   "PHX": 15632239,
+   "MEM": 11297452,
+   "IND": 8889087,
+   "CHI": 8130677,
+   "WAS": 6990177,
+   "HOU": 5632243,
+   "ATL": 4382199,
+   "DET": 756627,
+   "CHA": 0,
+   "NOP": 0
+  }
+ },
+ "payments_through_2021_22": {
+  "source": "https://www.forbes.com/sites/markdeeks/2022/07/01/a-complete-history-of-nba-luxury-tax-payments-20012022/",
+  "by_team": {
+   "GSW": 5,
+   "BKN": 7,
+   "NYK": 10,
+   "CLE": 7,
+   "LAL": 11,
+   "DAL": 9,
+   "LAC": 6,
+   "POR": 6,
+   "OKC": 5,
+   "MIL": 3,
+   "MIA": 7,
+   "BOS": 8,
+   "PHI": 4,
+   "ORL": 3,
+   "TOR": 3,
+   "UTA": 4,
+   "SAC": 2,
+   "MIN": 4,
+   "DEN": 3,
+   "SAS": 6,
+   "PHX": 4,
+   "MEM": 2,
+   "IND": 3,
+   "CHI": 2,
+   "WAS": 1,
+   "HOU": 2,
+   "ATL": 2,
+   "DET": 1,
+   "CHA": 0,
+   "NOP": 0
+  }
+ },
+ "franchise_totals_through_2022_23": {
+  "source": "https://ca.sports.yahoo.com/news/ranking-nba-teams-time-luxury-213405710.html",
+  "by_team": {
+   "GSW": 501550833,
+   "BKN": 310786219,
+   "LAC": 258201679,
+   "LAL": 207731219,
+   "DAL": 207223704,
+   "MIL": 141487261,
+   "BOS": 120610902,
+   "PHX": 69069147,
+   "DEN": 38459952
+  }
+ },
+ "franchise_totals_through_2011_12": {
+  "source": "https://sports.yahoo.com/nba-teams-paid-most-luxury-taxes-since-tax-144115533--nba.html",
+  "by_team": {
+   "NYK": 195288145,
+   "DAL": 150530433,
+   "POR": 89052474,
+   "LAL": 84417253,
+   "BOS": 46094213
+  }
+ },
+ "before_2005_06": {
+  "sources": [
+   "https://www.shamsports.com/2009/11/a-brief-history-of-luxury-tax.html",
+   "https://www.shamsports.com/2014/02/a-short-sharp-examination-of-how-paying.html"
+  ],
+  "note": "the two seasons before the bills on file, used only in the subtractions",
+  "bills": {
+   "2002-03": {
+    "POR": 51971000,
+    "NYK": 24371000,
+    "SAS": 187000
+   },
+   "2003-04": {
+    "NYK": 39867214,
+    "POR": 28846436,
+    "DAL": 25031932,
+    "BOS": 1600000
+   }
+  }
+ }
+}
