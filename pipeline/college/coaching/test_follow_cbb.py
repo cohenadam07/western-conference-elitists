@@ -31,7 +31,7 @@ def trip(kind, pts, ato=0, caller=0, clutch=0):
 def season(G, rosters=None, **more):
     who = {g["gid"]: {g["home"]: "coach-" + g["home"], g["away"]: "coach-" + g["away"]} for g in G}
     nets = {t: dict(net=0.0, adjo=100.0, adjd=100.0, tempo=70.0) for g in G for t in (g["home"], g["away"]) if t not in g["non_d1"]}
-    C = dict(games=G, who=who, nets=nets, margin=(11.0, 3.0, 0.95), spread_slope=0.15, expect={}, rosters=rosters or {}, lines={}, by_date={}, spend={}, res_b=None, **more)
+    C = dict(games=G, who=who, nets=nets, margin=(11.0, 3.0, 0.95), spread_slope=0.15, expect={}, rosters=rosters or {}, lines={}, by_date={}, spend={}, res_b=None, **{"conf": {}, **more})
     return CT.season("2017-18", C)[0]
 
 
@@ -46,6 +46,45 @@ class D1Games(unittest.TestCase):
         self.assertEqual(v["clutch_net"], [100.0, 11])
         self.assertEqual(v["ato_vs"], [0.0, 10])
         self.assertEqual(v["winpct"], [100.0, 2])                                         # the record keeps every game
+
+
+class ConferenceRecord(unittest.TestCase):
+    """B319: A and B share a conference: two league games, a November meeting and the conference tournament."""
+    REC = {"A": [1, 1], "B": [1, 1], "Z": [0, 0]}
+
+    def games(self):
+        return [game("1", "2017-11-20", "A", "B", 70, 60, conf=1, neutral=True, note="MAUI INVITATIONAL"), game("2", "2018-01-10", "A", "B", 70, 60, conf=1),
+                game("3", "2018-02-10", "B", "A", 70, 60, conf=1), game("4", "2018-03-08", "A", "B", 70, 60, conf=1, neutral=True, note="BIG EAST TOURNAMENT - FINAL"),
+                game("5", "2017-12-10", "A", "Z", 70, 60)]
+
+    def run_(self, rec, G=None):
+        import confrec as CR
+        G = G or self.games()
+        with mock.patch.object(CR, "records", lambda s, log=print: rec):
+            got = GM.conference("2017-18", G, log=lambda m: None)
+        return G, got
+
+    def test_the_tournament_and_the_november_meeting_are_not_in_it(self):
+        G, rec = self.run_(self.REC)
+        self.assertEqual([g["conf"] for g in G], [0, 1, 1, 2, 0])
+        a = season(G, conf=rec)[("A", "coach-A")]
+        self.assertEqual((a["w"], a["l"], a["cw"], a["cl"]), (4, 1, 1, 1))                 # 3-1 in conference before
+        self.assertEqual([x[4] for x in a["games"]], [0, 1, 1, 1, 0])                       # the tournament stays in the conference split
+        self.assertEqual((a["splits"]["conf:conf"]["g"], a["splits"]["conf:nonconf"]["g"]), (3, 2))
+
+    def test_half_a_season_counts_his_own_and_no_standings_is_blank(self):
+        G, rec = self.run_(self.REC)
+        who = {g["gid"]: {g["home"]: "x", g["away"]: "x"} for g in G}
+        who["2"]["A"] = "first"
+        nets = {t: dict(net=0.0, tempo=70.0) for t in "ABZ"}
+        C = dict(games=G, who=who, nets=nets, margin=(11.0, 3.0, 0.95), spread_slope=0.15, expect={}, rosters={}, lines={}, by_date={}, spend={}, res_b=None, conf=rec)
+        out = CT.season("2017-18", C)[0]
+        self.assertEqual([(out[("A", c)]["cw"], out[("A", c)]["cl"]) for c in ("first", "x")], [(1, 0), (0, 1)])
+        self.assertEqual((season(self.games(), conf={})[("A", "coach-A")]["cw"]), None)
+
+    def test_it_stops_when_the_standings_say_something_else(self):
+        with self.assertRaises(SystemExit):
+            self.run_({"A": [9, 9], "B": [9, 9], "Z": [0, 0]})
 
 
 if __name__ == "__main__":

@@ -283,10 +283,11 @@ def pass_one(s, I):
     ts_rows = {k.split("|")[0]: v for k, v in reg["seasons"].items() if k.endswith("|" + s)}
     if has_games(s):
         G = GM.load(s)
+        conf = GM.conference(s, G, s == CURRENT, log)
         prev = RS.season_label(RS.year_of(s) - 1)
         C = dict(games=G, who=who, nets=nets.get(s, {}), margin=X.margin_model(s, nets), spread_slope=I["curve"].slope, expect=exp,
                  rosters=rows_by_team, lines=X.extra_lines(s), by_date=CT.ratings_by_date(G, nets.get(prev, {})),
-                 spend=I["spend"].get(s, {}), res_b=I["res_b"]["b"])
+                 spend=I["spend"].get(s, {}), res_b=I["res_b"]["b"], conf=conf)
         cts_out, league = CT.season(s, C)
         ats = X.spread_record(G, C["lines"], I["curve"])
         B["league"] = league
