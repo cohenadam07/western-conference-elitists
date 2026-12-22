@@ -117,7 +117,9 @@ def season_days(season):
 # 2026). Every one is a game its own id does not hold. Not 2011-12 and 2012-13: eight of those nine 6446 games are
 # also there under 112358.
 TWO_IDS = {"6446": dict(id="112358", abbr="LIU", name="Long Island University Sharks", loc="Long Island University", color="50c9f7", alt="ffbf00", conf="19")}
-TWO_IDS_SEASONS = {f"{y}-{str(y + 1)[2:]}" for y in range(2013, 2019)}
+# 2018-19 is left as published: ESPN has no box for LIU in the six, and with them counted 97.91% of that season's games
+# have a box that adds up, under the 98% it needs to be on the site (config.BOX_GATE; 98.02% without them).
+TWO_IDS_SEASONS = {f"{y}-{str(y + 1)[2:]}" for y in range(2013, 2018)}
 
 
 def one_id(season, summary):
@@ -155,11 +157,18 @@ def event_row(e, key, conf=None):
     return row
 
 
-def conf_game(flag, teams):
+FLAG_ALONE_UNTIL = "2025-26"
+
+
+def conf_game(flag, teams, season=None):
     """A conference game: ESPN's flag, and both teams in the same conference. In 2024-25 and 2025-26 the
     flag never once marked two teams of different conferences (0 of 7,306 flagged finals), so the second
     half changes nothing there; since Nov 2026 ESPN sets the flag on every game, and it is what keeps
-    Duke-Army a non-conference game."""
+    Duke-Army a non-conference game. Through 2025-26 the flag stands alone: ESPN lists some teams of 2009-10
+    and 2010-11 in a conference they joined later, and asking for one conference dropped 735 real conference
+    games of those two seasons (Austin Peay read 1-1 in the OVC, not 11-7; the B319 gate caught it Dec 22 2026)."""
+    if season and season <= FLAG_ALONE_UNTIL:
+        return bool(flag) and len(teams) == 2
     cs = [t.get("conf") for t in teams]
     return bool(flag) and len(cs) == 2 and bool(cs[0]) and cs[0] == cs[1]
 

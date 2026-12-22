@@ -330,6 +330,20 @@ class B310(unittest.TestCase):
 
 
 
+class ConfGameFlag(unittest.TestCase):
+    def test_espns_flag_stands_alone_in_a_finished_season_and_needs_one_conference_since(self):
+        two = [{"conf": "20"}, {"conf": "35"}]
+        self.assertTrue(E.conf_game(True, two, "2009-10"))
+        self.assertFalse(E.conf_game(False, two, "2009-10"))
+        self.assertFalse(E.conf_game(True, two, "2026-27"))
+        self.assertFalse(E.conf_game(True, two))
+        self.assertTrue(E.conf_game(True, [{"conf": "2"}, {"conf": "2"}], "2026-27"))
+
+    def test_2018_19_keeps_lius_second_id_apart_until_its_boxes_exist(self):
+        self.assertNotIn("2018-19", E.TWO_IDS_SEASONS)
+        self.assertIn("2017-18", E.TWO_IDS_SEASONS)
+
+
 class B331(unittest.TestCase):
     """LIU's games under ESPN's second id for it are LIU's."""
 
