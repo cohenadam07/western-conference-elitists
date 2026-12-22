@@ -530,16 +530,18 @@ function ctlKey(el){
   return k.map(function(x){return '[data-'+x.replace(/[A-Z]/g,function(c){return '-'+c.toLowerCase();})+'="'+CSS.escape(el.dataset[x])+'"]';}).join('');
 }
 function render(){
-  var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement);pending=[];
+  var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement),home=false;pending=[];
   if(h.indexOf('team-')===0){var a=h.slice(5).split('/');p=vTeam(a[0],a[1]);}
   else if(h==='teams')p=vTeams();
   else if(h==='leaders')p=vLeaders();
   else if(h==='all-savant')p=vAllSavant();
   else if(h==='compare')p=vCompare();
   else if(h.indexOf('player-')===0){var b=h.slice(7).split('/');p=vPlayer(b[0],b[1]);}
-  else p=vHome();
+  else{home=true;p=vHome();}
+  if(!home)document.body.classList.remove('view-home');   // the "What is CBB Savant?" panel is for the Players screen
   p.then(function(r){
     if(my!==rid)return;
+    document.body.classList.toggle('view-home',home);
     $('#view').innerHTML=r.html;pending.forEach(function(f){f();});
     document.querySelectorAll('.nav a').forEach(function(x){x.setAttribute('aria-current',x.dataset.k===r.cur?'page':'false');});
     var si=IDX.seasons.filter(function(x){return x.season===S.season;})[0]||{};

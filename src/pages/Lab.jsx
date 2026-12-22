@@ -15,8 +15,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import '../lab/lab.css'
 import usePageMeta from '../lib/usePageMeta.js'
 import {
-  SPORT_NAMES, SPORT_ORDER, colorAt, decodeState, encodeState, faceOf, filterRows, fmt, loadIndex, loadMeta,
-  loadSeason, makeRanker, miss, norm, ordinal, parseFormula, toCSV, trackedIn, lowSet,
+  MAX_CUSTOMS, SPORT_NAMES, SPORT_ORDER, bestThree, blendDefaults, blendable, colorAt, csvNumber, decodeState, earlierValue,
+  encodeState, faceOf, filterRows, fmt, loadIndex, loadMeta, loadSeason, lowSet, makeRanker, miss, norm, ordinal, parseFormula,
+  rowFinder, rowWith, saveCustom, seasonTag, spread, toCSV, trackedIn, withIds,
 } from '../lab/engine.js'
 import { Bars, Defs, Dumbbell, POS_COLORS, RollChart, Scatter, Spark, Swarm, Trend } from '../lab/charts.jsx'
 import { renderShare } from '../lab/share.js'
@@ -333,7 +334,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const seasonsIn = multi ? E.seasons.filter((s) => s >= multi && s <= season).slice(0, 30) : [season]
   const sLab = (s) => (E.seasonLabels && E.seasonLabels[s]) || s
   const win = E.windows && E.windows.includes(st.w) && season === E.seasons[0] && !multi ? st.w : 'season'
-  const customs = useMemo(() => (Array.isArray(st.cx) ? st.cx : []).map((c, i) => ({ ...c, key: 'my' + (i + 1) })), [st.cx])
+  const customs = useMemo(() => withIds(st.cx).map((c) => ({ ...c, key: 'my' + c.k })), [st.cx])
   const statList = useMemo(() => [
     ...customs.map((c) => ({ key: c.key, label: c.name || 'My stat ' + c.key.slice(2), group: 'mine', sub: 'Your stats', unit: c.kind === 'blend' ? 'num1' : 'custom', custom: c, lower: false, what: c.kind === 'blend' ? 'Your blend: a weighted average of percentiles, 0 to 100.' : 'Your formula: ' + c.expr })),
     ...E.stats,
@@ -474,7 +475,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
   const csv = () => {
     const ks = [rank, ...cols]
     const head = ['Rank', 'Name', 'Team', 'Position', 'Season', ...ks.flatMap((k) => [byKey.get(k).label, byKey.get(k).label + ' percentile'])]
-    const body = ranked.map((r, n) => { const p = rowInfo(r); return [n + 1, p.name, p.team, p.pos, r.s, ...ks.flatMap((k) => { const v = valOf(r.s, k, r.i); return [miss(v) ? '' : fmtOf(k)(v), pctOf(r.s, k, r.i) ?? ''] })] })
+    const body = ranked.map((r, n) => { const p = rowInfo(r); return [n + 1, p.name, p.team, p.pos, r.s, ...ks.flatMap((k) => { const v = valOf(r.s, k, r.i); return [csvNumber(byKey.get(k).unit, v), pctOf(r.s, k, r.i) ?? ''] })] })
     const blob = new Blob([toCSV(head, body)], { type: 'text/csv' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -620,7 +621,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
               <button type="button" className="lab-linkbtn" onClick={() => set({ r: c.key })}><b>{c.name}</b></button>
               <span className="lab-faint">{c.kind === 'blend' ? c.parts.map((p) => `${p.w}× ${(byKey.get(p.key) || {}).label}`).join(' + ') : c.expr}</span>
               <button type="button" className="lab-x" aria-label={'Edit ' + c.name} onClick={() => setBuilder({ ...c, idx: i })}>edit</button>
-              <button type="button" className="lab-x" aria-label={'Remove ' + c.name} onClick={() => { const cx = st.cx.filter((_, j) => j !== i); set({ cx, r: rank === c.key ? null : rank, c: cols.filter((k) => k !== c.key) }) }}><Icon n="x" /></button>
+              <button type="button" className="lab-x" aria-label={'Remove ' + c.name} onClick={() => set({ cx: withIds(st.cx).filter((_, j) => j !== i), r: rank === c.key ? null : rank, c: cols.filter((k) => k !== c.key), ...(st.x === c.key ? { x: null } : {}), ...(st.y === c.key ? { y: null } : {}) })}><Icon n="x" /></button>
             </span>
           ))}
         </div>
@@ -649,7 +650,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
             )}
             {mode === 'lb' && <SelBtn label="Show" value={st.n === 'all' ? 'all' : String(topN)} onChange={(v) => set({ n: v === '25' ? null : v })} options={[['10', 'Top 10'], ['25', 'Top 25'], ['50', 'Top 50'], ['100', 'Top 100'], ['all', 'Everyone']]} />}
             <button type="button" className={'lab-btn' + (more ? ' on' : '')} aria-expanded={more} onClick={() => setMore(!more)}><Icon n="filter" />Filters{nFilters > 0 && <em className="lab-count">{nFilters}</em>}</button>
-            <button type="button" className="lab-btn mine" onClick={() => setBuilder({})}><Icon n="spark" />Invent a stat</button>
+            <button type="button" className="lab-btn mine" disabled={customs.length >= MAX_CUSTOMS} title={customs.length >= MAX_CUSTOMS ? `You have ${MAX_CUSTOMS}, the most one link holds. Remove one to invent another.` : undefined} onClick={() => setBuilder({})}><Icon n="spark" />Invent a stat</button>
             {scatter && <button type="button" className="lab-btn" onClick={() => setFull(true)}><Icon n="full" />Full screen</button>}
             <ShareMenu onPick={share} onCopy={copyLink} onCsv={mode === 'lb' ? csv : null} />
             {shareMsg && <span className="lab-msg" role="status">{shareMsg}</span>}
@@ -735,11 +736,9 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
         <CustomBuilder init={builder} stats={E.stats} posOnly={posReq}
           onClose={() => setBuilder(null)}
           onSave={(c) => {
-            const list = Array.isArray(st.cx) ? st.cx.slice() : []
             const clean = c.kind === 'blend' ? { name: c.name, kind: 'blend', pool: c.pool, parts: c.parts } : { name: c.name, kind: 'formula', expr: c.expr }
-            let idx
-            if (builder.idx != null) { list[builder.idx] = clean; idx = builder.idx } else { list.push(clean); idx = list.length - 1 }
-            set({ cx: list.slice(0, 6), r: 'my' + (idx + 1), m: null })
+            const saved = saveCustom(st.cx, clean, builder.idx)
+            if (saved) set({ cx: saved.cx, r: saved.key, m: null })
             setBuilder(null)
           }} />
       )}
@@ -835,12 +834,10 @@ function Table({ home, E, files, ranked, rank, cols, byKey, topN, display, pctOf
     })
     return () => { live = false }
   }, [prev.join(), sport, entity, custom]) // eslint-disable-line react-hooks/exhaustive-deps
-  const histIdx = useMemo(() => { const o = {}; for (const [s, h] of Object.entries(hist)) { const m = new Map(); h.d.id.forEach((id, i) => { m.set(id + '|' + h.d.pos[i], i); if (!m.has(id)) m.set(id, i) }); o[s] = m } return o }, [hist])
-  // keyed by id and position (CFB lists a returner twice: his slot, and RET), else by id alone:
-  // a player whose position changed between seasons still has those seasons
+  const histIdx = useMemo(() => Object.fromEntries(Object.entries(hist).map(([s, h]) => [s, rowFinder(h.d)])), [hist])
   const spark = (id, pos) => {
     if (custom) return null
-    const pts = prev.map((s) => { const h = hist[s]; if (!h) return null; const m = histIdx[s]; const i = m.has(id + '|' + pos) ? m.get(id + '|' + pos) : m.get(id); return i == null ? null : h.r.pct(rank, i, home) })
+    const pts = prev.map((s) => { const h = hist[s]; if (!h) return null; const i = histIdx[s](id, pos); return i == null ? null : h.r.pct(rank, i, home) })
     const i0 = d0 ? d0.id.findIndex((x, k) => x === id && d0.pos[k] === pos) : -1
     pts.push(i0 >= 0 ? makeRankerCache(files[season], E.stats).pct(rank, i0, home) : null)
     return pts
@@ -1037,7 +1034,7 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
     return out
   }, [cohortBySeason])
 
-  const nameOf = (r) => { const p = rowInfo(r); return { ...p, short: short(p.name) + (multi ? " '" + r.s.slice(5) : ''), sub: [p.team, p.pos, multi ? r.s : null].filter(Boolean).join(' · ') } }
+  const nameOf = (r) => { const p = rowInfo(r); return { ...p, short: short(p.name) + (multi ? ' ' + seasonTag(r.s) : ''), sub: [p.team, p.pos, multi ? r.s : null].filter(Boolean).join(' · ') } }
 
   let body = null
   if (ct === 'scatter') {
@@ -1068,22 +1065,25 @@ function ChartView({ home, posOnly, E, st, set, files, ranked, rank, byKey, pctO
         : ranked.length > 25 && <div className="lab-barsmore">All {ranked.length.toLocaleString()} shown</div>}
     </>
   } else if (ct === 'swarm') {
-    const pts = ranked.slice(0, 600).map((r) => ({ ...nameOf(r), x: r.v, pct: pctOf(r.s, rank, r.i) }))
+    const drawn = spread(ranked, 600)
+    const pts = [...new Set([...ranked.slice(0, 5), ...ranked.filter((r) => hl.has(rowInfo(r).id)), ...drawn])].map((r) => ({ ...nameOf(r), x: r.v, pct: pctOf(r.s, rank, r.i) }))
     const auto = new Set([...hl, ...ranked.slice(0, 5).map((r) => rowInfo(r).id)])
-    body = <Swarm svgRef={chartRef} width={width} height={narrow ? 320 : 260} pts={pts} stat={stat(rank)} highlight={auto} onPick={onPick} />
+    body = <>
+      <Swarm svgRef={chartRef} width={width} height={narrow ? 320 : 260} pts={pts} stat={stat(rank)} highlight={auto} onPick={onPick} />
+      {pts.length < ranked.length && <div className="lab-barsmore">{pts.length.toLocaleString()} of {ranked.length.toLocaleString()} drawn, spread evenly from first to last</div>}
+    </>
   } else if (ct === 'dumbbell') {
     const from = E.seasons.includes(st.s1) ? st.s1 : E.seasons[E.seasons.indexOf(season) + 1] || season
     const d1 = files[from]
     const r1 = rankers[from]
     const rows = []
     if (d1 && r1) {
-      const ix = new Map(d1.id.map((id, i) => [id, i]))
-      const c1 = r1.values(rank)
+      const was = earlierValue(d1, r1.values(rank), st.all !== '1')
       for (const r of ranked) {
         const p = rowInfo(r)
-        const j = ix.get(p.id)
-        if (j == null || !c1 || miss(c1[j])) continue
-        rows.push({ ...nameOf(r), a: c1[j], b: r.v })
+        const a = was(p.id, p.pos)
+        if (a == null) continue
+        rows.push({ ...nameOf(r), a, b: r.v })
       }
       const lower = byKey.get(rank).lower
       rows.sort((a, b) => Math.abs(b.b - b.a) - Math.abs(a.b - a.a))
@@ -1315,8 +1315,8 @@ function TrendView({ home, posOnly, E, st, set, sport, entity, rank, byKey, stat
   const [data, setData] = useState({})
   const svTop = useMemo(() => { // default: the three most valuable this season, not three small samples
     const d = data[season]; if (!d) return null
-    const col = d.r.values(byKey.has('sv') ? 'sv' : rank); if (!col) return null
-    return col.map((v, i) => [v, i]).filter(([v, i]) => !miss(v) && d.d.q[i] && (!posOnly || d.d.pos[i] === posOnly)).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, i]) => d.d.id[i])
+    const k = byKey.has('sv') ? 'sv' : rank, col = d.r.values(k)
+    return col && bestThree(d.d, col, byKey.get(k).lower, posOnly)
   }, [data, season, posOnly]) // eslint-disable-line react-hooks/exhaustive-deps
   const ids = (st.hl && st.hl.length ? st.hl : svTop || ranked.slice(0, 3).map((r) => rowInfo(r).id)).slice(0, 6)
   const span = Math.min(E.seasons.length, toNum(st.yrs) || 10)
@@ -1328,7 +1328,7 @@ function TrendView({ home, posOnly, E, st, set, sport, entity, rank, byKey, stat
     Promise.all(seasons.map((s) => loadSeason(sport, entity, s).then((d) => [s, d]).catch(() => [s, null]))).then((arr) => {
       if (!live) return
       const o = {}
-      for (const [s, d] of arr) if (d) o[s] = { d, r: makeRankerCache(d, E.stats), ix: new Map(d.id.map((id, i) => [id, i])) }
+      for (const [s, d] of arr) if (d) o[s] = { d, r: makeRankerCache(d, E.stats) }
       setData(o)
     })
     return () => { live = false }
@@ -1340,9 +1340,9 @@ function TrendView({ home, posOnly, E, st, set, sport, entity, rank, byKey, stat
     name: '',
     points: seasons.map((s) => {
       const h = data[s]; if (!h) return { season: s, v: null }
-      const i = h.ix.get(id); if (i == null) return { season: s, v: null }
-      names[id] = h.d.name[i]
       const col = custom ? null : h.r.values(rank)
+      const i = rowWith(h.d, col, id, posOnly); if (i == null) return { season: s, v: null }
+      names[id] = h.d.name[i]
       return { season: s, v: col ? col[i] : null, pct: custom ? null : h.r.pct(rank, i, home), low: (h.d.lo[rank] || []).includes(i) }
     }),
   })).map((s) => ({ ...s, name: names[s.id] || s.id }))
@@ -1444,10 +1444,11 @@ function CustomBuilder({ init, stats, posOnly, onClose, onSave }) {
   const [kind, setKind] = useState(init.kind || 'blend')
   const [name, setName] = useState(init.name || '')
   const [pool, setPool] = useState(posOnly ? 'pos' : init.pool || 'league')
-  const [parts, setParts] = useState(init.parts || [{ key: 'ts', w: 1 }, { key: 'usg', w: 1 }].filter((p) => stats.some((s) => s.key === p.key)))
+  const [parts, setParts] = useState(init.parts || blendDefaults(stats))
   const [expr, setExpr] = useState(init.expr || '')
   const [q, setQ] = useState('')
   const byKey = new Map(stats.map((s) => [s.key, s]))
+  const menu = blendable(stats) // a link made before may hold a context stat: it is shown, not swapped for another name
   let error = null
   if (kind === 'formula' && expr) { try { parseFormula(expr, (k) => byKey.has(k)) } catch (e) { error = e.message } }
   const can = name.trim() && (kind === 'blend' ? parts.length > 0 : expr && !error)
@@ -1469,14 +1470,14 @@ function CustomBuilder({ init, stats, posOnly, onClose, onSave }) {
             {parts.map((p, i) => (
               <div key={i} className="lab-part">
                 <select value={p.key} onChange={(e) => setParts(parts.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)))}>
-                  {stats.filter((s) => !s.ctx).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+                  {(menu.some((s) => s.key === p.key) || !byKey.has(p.key) ? menu : [byKey.get(p.key), ...menu]).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
                 </select>
                 <input type="range" min="1" max="5" value={p.w} onChange={(e) => setParts(parts.map((x, j) => (j === i ? { ...x, w: +e.target.value } : x)))} aria-label="Weight" />
                 <span className="lab-w">×{p.w}</span>
                 <button type="button" className="lab-x" aria-label="Remove" onClick={() => setParts(parts.filter((_, j) => j !== i))}><Icon n="x" /></button>
               </div>
             ))}
-            {parts.length < 8 && <button type="button" className="lab-linkbtn" onClick={() => setParts([...parts, { key: stats.find((s) => !s.ctx).key, w: 1 }])}>+ Add a stat</button>}
+            {parts.length < 8 && <button type="button" className="lab-linkbtn" onClick={() => setParts([...parts, { key: menu[0].key, w: 1 }])}>+ Add a stat</button>}
             {!posOnly && <div className="lab-inline">
               <span className="lab-faint">Percentiles vs</span>
               <div className="lab-seg sm" role="group">
