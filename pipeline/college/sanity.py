@@ -23,7 +23,7 @@ season file, over qualified players:
 Team files: a team's points per game, pace and record add up, and every assist pair is a teammate.
 
     python3 sanity.py [S...] [--public DIR]     the seasons the index lists (default), exit 1 on a problem
-    python3 sanity.py --selftest                break the last finished season five ways in memory: each must be caught
+    python3 sanity.py --selftest                break the last finished season six ways in memory: each must be caught
     npm run check:cbb-sanity                    the selftest, then every season on the repo's public/
 
 Run in cloud_run.sh's audit gate (nothing publishes on a failure) and at the end of full_build.sh.
@@ -61,8 +61,11 @@ HARD = {"ts": (0, 150), "efg": (0, 150), "late_efg": (0, 150), "ftr": (0, 1000),
         "sos": (-100, 100), "def_faced": (0, 200), "xefg": (0, 150), "shotmk": (-150, 150), "sdist": (0, 94), "onoff": (-300, 300), "onoff_luck": (-300, 300),
         "rapm": (-100, 100), "rapm_o": (-100, 100), "rapm_d": (-100, 100), "bi": (-100, 100), "height": (60, 96), "weight": (120, 400)}
 # samples estimated from minutes shares in box-score seasons (aggregate.py): one can dip below zero for a man
-# who made more baskets than his share of the team's; the rate then shows no value, so this only warns
-ESTIMATED = {"n_astd", "n_orbd", "n_drbd", "n_blkd"}
+# who made more baskets than his share of the team's. The rate must then show no value (checked), so this only
+# warns, with garbage time out and in (the same count with _g)
+# sample -> the rate that divides by it (AST/TO is counted assists over counted turnovers; it only borrows n_astd
+# to say when it settles)
+ESTIMATED = {"n_astd": "ast_pct", "n_orbd": "orb_pct", "n_drbd": "drb_pct", "n_blkd": "blk_pct"}
 PLAUSIBLE_N = 100       # BOUNDS (what the game allows in practice) apply once the stat's own sample reaches this
 # rule changes the drift test would flag, rightly: the season and the stats they moved
 RULE_CHANGES = {"2015-16": {"pace", "def_faced", "sos"},                                          # 30-second shot clock
@@ -200,7 +203,12 @@ def check_season(season, doc, ref, reg, idx_row):
     for k, v in N.items():
         if isinstance(v, list):
             neg = [i for i, x in enumerate(v) if ok(x) and x < 0]
-            if neg and k in ESTIMATED:
+            base, sides = (k[:-2], ("rg", "ag")) if k.endswith("_g") else (k, ("r", "a"))      # _g: garbage time in
+            if neg and base in ESTIMATED:
+                rate = V.get(ESTIMATED[base]) or {}
+                shown = [doc["players"][i][1] for i in neg if any(ok((rate.get(c) or [None] * n)[i]) for c in sides)]
+                if shown:
+                    probs.append(f"{season}: {ESTIMATED[base]} shown on a negative sample ({k}): {', '.join(shown[:3])}")
                 facts.setdefault("warnings", []).append(f"sample {k} (an estimate) negative for {len(neg)} players; their rate shows no value")
             elif neg:
                 probs.append(f"{season}: sample {k} negative for {len(neg)} players")
@@ -243,7 +251,7 @@ def check_teams(season, public):
 
 
 def selftest(public):
-    """Break a real season file five ways in memory; each must be caught, and the untouched file must pass."""
+    """Break a real season file six ways in memory; each must be caught, and the untouched file must pass."""
     import copy
     reg, idx = load(public, "registry.json"), load(public, "index.json")
     rows = {x["season"]: x for x in idx["seasons"]}
@@ -266,7 +274,20 @@ def selftest(public):
     broken("three-point % emptied (a stat that went missing)", lambda d: d["values"]["fg3"].__setitem__("r", [None] * len(d["players"])))
     broken("rebound % halved for everyone", scale("drb_pct", 0.5))
     broken("one player's free-throw % at 140", lambda d: d["values"]["ft"]["r"].__setitem__(next(i for i, p in enumerate(d["players"]) if p[11]), 140.0))
-    print("FAIL selftest" if fails else "OK selftest: five breaks caught, the clean file passes")
+    def under_zero(show):
+        def f(d):
+            i = next(i for i, p in enumerate(d["players"]) if ok(d["values"]["ast_pct"]["rg"][i]))
+            d["samples"]["n_astd_g"][i] = -1
+            for c in ("rg", "ag"):
+                d["values"]["ast_pct"][c][i] = 12.0 if show else None
+        return f
+    broken("an assist % shown on a negative estimated sample, garbage time in", under_zero(True))
+    d = copy.deepcopy(doc)
+    under_zero(False)(d)
+    p, _ = check_season(s, d, ref, reg, rows[s])
+    if p:
+        fails.append(f"a negative estimated sample with no rate shown must only warn: {p[:2]}")
+    print("FAIL selftest" if fails else "OK selftest: six breaks caught, the clean file passes")
     for f in fails:
         print("  " + f)
     return 1 if fails else 0

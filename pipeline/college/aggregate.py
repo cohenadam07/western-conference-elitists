@@ -66,6 +66,32 @@ def id_collisions(pg):
     return out
 
 
+# ESPN ids whose box scores put two men under one name, and the school of the man ESPN's athlete record names. His
+# games there are his own and stay; the other man has no id of his own on ESPN, so he has no page. Each checked by
+# hand (Dec 21 2026): the school's games alone give his known season (Yurtseven 5.9 and 13.5 points a game at NC
+# State, Lawson 13.4 and 16.6 at South Carolina); added together the site showed Yurtseven in 53 games for Tulane.
+SHARED_ID_TEAM = {
+    "66768": "152",       # Omer Yurtseven, NC State 2016-18. Tulane's number 5 carries his id
+    "4067017": "2579",    # A.J. Lawson, South Carolina 2018-21. McNeese's A.J. Lawson (number 12) carries it in 2019-21
+}
+
+
+def one_man_per_id(pg, season):
+    """Rows under an ESPN id shared by two men: the named man's own school's where that is known (SHARED_ID_TEAM),
+    otherwise none, since no row beats a wrong one."""
+    clash = id_collisions(pg)
+    if not clash:
+        return pg
+    e, t = pg.eid.astype(str), pg.team.astype(str)
+    kept = sorted(c for c in clash if ((e == c) & (t == SHARED_ID_TEAM.get(c))).any())
+    out = sorted(clash - set(kept))
+    if kept:
+        print(f"{season}: ESPN id shared by two players, kept at his own school only: {', '.join(kept)}")
+    if out:
+        print(f"{season}: ESPN id shared by two players on different teams at once, left out: {', '.join(out)}")
+    return pg[~e.isin(clash) | (e.isin(kept) & (t == e.map(SHARED_ID_TEAM)))].copy()
+
+
 def frame(season):
     d = os.path.join(SZ.OUT, season)
     pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
@@ -81,10 +107,7 @@ def frame(season):
     for c in ("date", "neutral", "confgame", "stype", "note", "pbp_ok", "lineup_ok", "non_d1"):
         pg[c] = pg.gid.map(G[c])
     pg = pg[pg["min"].gt(0) | pg.sec.gt(0)].copy()
-    clash = id_collisions(pg)
-    if clash:                              # two men under one ESPN id: no row beats a wrong one
-        print(f"{season}: ESPN id shared by two players on different teams at once, left out: {', '.join(sorted(clash))}")
-        pg = pg[~pg.eid.astype(str).isin(clash)].copy()
+    pg = one_man_per_id(pg, season)
     pg["box_ok"] = pg.gid.map(G.box_ok).fillna(False).astype(bool)
     if season in BOX_TIER:                 # box scores only, and only the ones that add up
         pg = pg[pg.box_ok].copy()

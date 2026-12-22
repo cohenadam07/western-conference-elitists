@@ -451,5 +451,53 @@ class B132Tie(unittest.TestCase):
             self.assertFalse(math.isnan(out["ast_pct"]["A"]), name)
 
 
+class LocalIndexRow(unittest.TestCase):
+    """A build on the Mac takes the season in progress's index row from the published index. The published row has
+    "final" since B59 (Dec 19 2026) and main() writes its own, so the two met in one dict() and the build died at
+    its last step, after 25 minutes."""
+
+    def test_no_field_main_writes_itself(self):
+        import ast
+        import gzip
+        import json
+        import os
+        import tempfile
+        import build as B
+        src = open(B.__file__).read()
+        call = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "dict"
+                    and {"season", "through", "qualified"} <= {k.arg for k in n.keywords} and None in {k.arg for k in n.keywords})
+        own = {k.arg for k in call.keywords if k.arg}
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "cbb"))
+            row = dict({k: 1 for k in own}, season="2026-27", tier="full", games=9)
+            with gzip.open(os.path.join(d, "cbb", "index.json.gz"), "wt") as fh:
+                json.dump({"seasons": [row]}, fh)
+            got = B.published_tracked(d, "2026-27")
+        self.assertEqual(got, {"tier": "full", "games": 9}, "the published row must carry only what main() does not write")
+
+
+class SharedId(unittest.TestCase):
+    """One ESPN id on two men at once: the man ESPN's record names keeps his own school's games (Omer Yurtseven at NC
+    State, not the 53 games the site added up with Tulane's); an id nobody has checked is left out whole."""
+
+    def rows(self, eid, teams):
+        import pandas as pd
+        return pd.DataFrame([dict(eid=eid, team=t, date=f"2017-01-{d:02d}", pts=p) for t, p in teams for d in range(1, 9)])
+
+    def test_each_case(self):
+        import pandas as pd
+        import aggregate as A
+        solo = self.rows("1", [("9", 4)])
+        moved = pd.DataFrame([dict(eid="2", team=t, date=f"2017-{m}-{d:02d}", pts=1) for t, m in (("9", "01"), ("8", "02")) for d in range(1, 9)])
+        pg = pd.concat([solo, moved, self.rows("66768", [("152", 6), ("2655", 17)]), self.rows("3", [("7", 1), ("6", 2)])], ignore_index=True)
+        got = A.one_man_per_id(pg, "2016-17").groupby(["eid", "team"]).size().to_dict()
+        self.assertEqual(got, {("1", "9"): 8, ("2", "9"): 8, ("2", "8"): 8, ("66768", "152"): 8})
+
+    def test_a_season_with_no_clash_is_untouched(self):
+        import aggregate as A
+        pg = self.rows("66768", [("152", 6)])
+        self.assertIs(A.one_man_per_id(pg, "2016-17"), pg)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -20,7 +20,7 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `season.py` | Every game of a season, the game-level gates, the season gates |
 | `audit_onoff.py` | The on/off audit: possessions and on-court points add to 5 x the team's, the stints agree with the rows (in garbage time and out), the possession log puts each possession's points on its own ten; `npm run check:audit-cbb-onoff`, the publish gate in `cloud_run.sh`, and the Mac's: `full_build.sh` stops on it and neither bundle step writes a bundle from tables that fail it |
 | `identity.py` | Who everyone is: one source per field |
-| `aggregate.py` | One formula per stat. `rates()` serves seasons, splits and games alike |
+| `aggregate.py` | One formula per stat. `rates()` serves seasons, splits and games alike. `one_man_per_id()`: when ESPN puts two men under one id, the man its record names keeps his own school's games (`SHARED_ID_TEAM`, checked by hand); an id not in that list is left out |
 | `ratings.py` | Our team ratings, the market's, and the walk-forward test |
 | `adjust.py` | Opponent adjustment and the transfer test that picks the method |
 | `positions.py` | Guard, wing, big: box estimate, height and listing blended, plus a size rule. `relabel` puts every player on the published scales and cuts (what `full_build.sh` runs); without it the script chooses them anew, which needs NBA Savant's old three positions |

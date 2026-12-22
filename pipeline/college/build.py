@@ -995,6 +995,9 @@ def cloud_owns_current(public):
             and os.environ.get("CBB_LOCAL_CURRENT") != "1")
 
 
+INDEX_OWN = ("season", "through", "players", "qualified", "context", "final")
+
+
 def published_tracked(public, season):
     """The season's tracked fields as the published index has them (the cloud's), for a local build."""
     try:
@@ -1002,7 +1005,9 @@ def published_tracked(public, season):
     except (OSError, ValueError):
         return None
     row = next((r for r in idx.get("seasons", []) if r.get("season") == season), None)
-    return {k: v for k, v in row.items() if k not in ("season", "through", "players", "qualified", "context")} if row else None
+    # INDEX_OWN: main() works these out itself. "final" joined them on Dec 19 2026 (B59) and was not left out here, so
+    # every local build stopped at its last step, the index (dict() got multiple values for 'final').
+    return {k: v for k, v in row.items() if k not in INDEX_OWN} if row else None
 
 
 def main():
