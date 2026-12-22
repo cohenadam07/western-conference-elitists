@@ -14,6 +14,8 @@ What this module adds for a season still being played:
   * the schedule that is left (resume.Season only knew finished games);
   * conference leaders standing in for champions until the title games are played, the Power 4
     by their published tiebreakers (tiebreak.py), every seat that needed one flagged;
+  * the finished title games: they count in the resume, as in every past season (resume.Season keeps the
+    title games' week), and no later game does (Army-Navy, bowls, the playoff itself);
   * the simulator with those tiebreakers inside it: in each of 20,000 seasons the two title-game
     teams of each Power 4 league are whoever the rulebook sends.
 
@@ -86,12 +88,16 @@ class Live:
         self.hfa, self.sigma = float(w.hfa.iloc[0]), float(w.sigma.iloc[0])
         self.tau = {int(k): float(v) for k, v in state["tau"].items()}
         self.has_ccg = {c: True for c in sorted(set(self.conf)) if "Independent" not in c}
+        # the title games' week, in the shape team_games() reads: finished games there count in the resume
+        t = self.title_rows
+        self.title_rows = t.assign(hi=t.home.map(self.ix).fillna(-1).astype(int), ai=t.away.map(self.ix).fillna(-1).astype(int),
+                                   site=np.where(t.neutral_site.fillna(False), 0, 1), hwin=t.home_margin > 0)
         # a title game ESPN has already filled in (after the regular season): its pairing, and its result once played
         self.known = {}
         for r in self.title_rows.itertuples():
             if r.home in self.ix and r.away in self.ix and r.home_conf == r.away_conf and r.home_conf in self.has_ccg:
                 res = None if not r.final else (r.home_margin > 0)
-                self.known[r.home_conf] = (self.ix[r.home], self.ix[r.away], res)
+                self.known[r.home_conf] = (self.ix[r.home], self.ix[r.away], res, int(r.site))
 
     def team_games(self, games):
         a = pd.DataFrame({"t": games.hi, "o": games.ai, "site": games.site, "won": games.hwin, "fw": games.fw, "gid": games.game_id})
@@ -127,7 +133,7 @@ class Live:
             mem, loc, res, cg = self.conf_frame(c)
             w, l = (res > 0).sum(1), (res < 0).sum(1)
             if c in self.known:
-                a, b, r = self.known[c]
+                a, b, r, _ = self.known[c]
                 first, second = (a, b) if r in (None, True) else (b, a)
                 out[c] = dict(first=int(first), second=int(second), how={}, set=True, champion=None if r is None else int(first))
             elif c in P4:
@@ -161,7 +167,7 @@ class Live:
 
     # ---------------------------------------------------------------- resume table
     def resume(self):
-        tg = self.team_games(self.played)
+        tg = pd.concat([self.team_games(self.played), self.team_games(self.title_rows[self.title_rows.final])], ignore_index=True)
         p, B = bubble_probs(self.R, self.hfa, self.sigma, tg.o.to_numpy(), tg.site.to_numpy())
         tg = tg.assign(p=p)
         rows = []
@@ -230,7 +236,7 @@ class Live:
             if not len(mem):
                 continue
             if c in self.known:
-                a, b, r = self.known[c]
+                a, b, r, site = self.known[c]
                 t1, t2 = np.full(n, a), np.full(n, b)
             else:
                 cols = np.where(fut_conf & (fut_c == c))[0]
@@ -269,14 +275,14 @@ class Live:
                     else:
                         o = np.argsort(-key, axis=1)
                         t1, t2 = mem[o[:, 0]], mem[o[:, 1]]
-                r = None
+                r, site = None, 0
             if r is None:
                 w1 = (Rs[rows, t1] - Rs[rows, t2] + rng.normal(0, sigma, n)) > 0
             else:
                 w1 = np.full(n, bool(r))
             champ[c] = np.where(w1, t1, t2)
-            for me, other, won in ((t1, t2, w1), (t2, t1, ~w1)):      # one more game on both resumes
-                pb = norm.cdf((B - Rb[other]) / sigma)
+            for me, other, won, at in ((t1, t2, w1, site), (t2, t1, ~w1, -site)):      # one more game on both resumes
+                pb = norm.cdf((B - Rb[other] + hfa * at) / sigma)
                 W = wins[rows, me] + won
                 wins[rows, me] = W
                 score[rows, me] = (1 - pb) * GE[me, np.minimum(W, maxg)] + pb * GE[me, np.clip(W - 1, 0, maxg)]
@@ -376,8 +382,65 @@ def test():
     champs4["Pac-12"] = 16
     assert 16 in [t for _, t, _ in select(order, champs4, conf4, 2023)]
     assert 16 not in [t for _, t, _ in select(order, champs4, conf4, 2026)]
+    after_title_games()
     assert champ_week(2025) == 1352 and champ_week(2023) == 1247 and champ_week(2019) == 1039
     print("playoff: all rule tests pass")
+
+
+def after_title_games():
+    """The days between the title games and the end of the season, on a made-up league: every team, rating and
+    score here is invented. Twenty teams in five conferences, a round robin in each, then the title games."""
+    confs = ["ACC", "Big Ten", "Big 12", "SEC", "Sun Belt"]
+    teams = pd.DataFrame([dict(season=2026, team_id=100 * c + k, school=f"Made-up {n} {k}", conference=n, division=None)
+                          for c, n in enumerate(confs) for k in range(4)])
+    conf = dict(zip(teams.team_id, teams.conference))
+    rating = {t: 20.0 - 6 * (t % 100) - t // 100 for t in teams.team_id}
+    games = []
+
+    def add(day, home, away, margin, neutral=False, season_type=2, title=False):
+        games.append(dict(game_id=len(games) + 1, season=2026, date=pd.Timestamp(day, tz="UTC"), week=1, season_type=season_type,
+                          home=home, away=away, home_conf=conf[home], away_conf=conf[away], home_fbs=True, away_fbs=True,
+                          neutral_site=neutral, conference_game=conf[home] == conf[away] and not title, final=margin is not None,
+                          home_margin=np.nan if margin is None else float(margin), home_pts=30.0, away_pts=30.0 - (margin or 0)))
+
+    for c in range(5):
+        for week, pairs in enumerate((((0, 1), (2, 3)), ((0, 2), (1, 3)), ((0, 3), (1, 2)))):
+            for a, b in pairs:
+                add(f"2026-10-{3 + 7 * week:02d}", 100 * c + a, 100 * c + b, 7)      # the better team wins each one
+    week_before = len(games)
+    for c in range(5):                                                # each second-placed team upsets the leader, 0 v 1
+        add("2026-12-05", 100 * c, 100 * c + 1, -3 if c < 4 else None, neutral=c < 3, title=True)
+    add("2026-12-12", 2, 102, 10, neutral=True)                       # the week after, as Army-Navy is
+    add("2026-12-19", 3, 103, 10, season_type=3)                      # a bowl
+    weekly = pd.DataFrame([dict(season=2026, fw=99999, team=t, rating=r, off=r, st=0.0, hfa=2.5, sigma=16.0, **{"def": 0.0}) for t, r in rating.items()])
+    state = {"tau": {str(k): 3.0 for k in range(13)}}
+
+    def live(rows):
+        return Live(2026, state, games=pd.DataFrame(rows), weekly=weekly, fbs=teams)
+
+    before = live(games[:week_before]).resume()[0].set_index("team")
+    S = live(games)
+    r, _ = S.resume()
+    now, lead = r.set_index("team"), S.leaders()
+    for c, n in enumerate(confs):
+        won, lost = 100 * c + 1, 100 * c
+        if c == 4:                                                    # its title game is set, not played: nothing to count yet
+            assert lead[n]["champion"] is None and lead[n]["set"]
+            assert (now.wins[won], now.losses[won], now.wins[lost], now.losses[lost]) == (2, 1, 3, 0)
+            continue
+        assert S.teams[lead[n]["champion"]] == won
+        assert (before.wins[won], before.losses[won]) == (2, 1) and (before.wins[lost], before.losses[lost]) == (3, 0)
+        assert (now.wins[won], now.losses[won]) == (3, 1), f"the {n} champion's title-game win is not in its record"
+        assert (now.wins[lost], now.losses[lost]) == (3, 1), f"the {n} title-game loss is not in the loser's record"
+        assert now.resume[won] < before.resume[won] and now.resume[lost] > before.resume[lost]
+    for t in (2, 102, 3, 103):                                        # the later game and the bowl count for nobody
+        assert (now.wins[t], now.losses[t]) == (before.wins[t], before.losses[t])
+    # with every title game played nothing is left to simulate: every simulated season is the field itself
+    games[week_before + 4].update(final=True, home_margin=-3.0)
+    S = live(games)
+    r, _ = S.resume()
+    odds, _ = S.simulate(50)
+    assert {S.teams[t] for _, t, _ in S.field(r, S.leaders())} == set(odds.team[odds.p_field == 1.0]) and odds.p_field.isin([0.0, 1.0]).all()
 
 
 def main(argv):

@@ -23,15 +23,27 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from metrics import (METRICS, POS_PANELS, POS_LABEL, GROUP_LABEL, HEADLINE, WEAK_DIMS,
                      QUALIFY, QUALIFY_FALLBACK, TIER_SINCE, DENOMS, DENOM_CORE)
 from teams import TEAMS, ERA, CANON, canon
+from tracked import NO_TARGETS
 from seasons import seasons as season_list_from_env
+import award
 import extras as E
 import roles_agg
-from play_callers import NAME_FIXES
+from play_callers import fix_head_coaches
 
 RAW = os.environ.get('NFL_RAW', 'raw')
 AGG = os.environ.get('NFL_AGG', 'agg')
 OUT = os.environ.get('NFL_OUT', 'football-savant-data.json')
 SEASONS = season_list_from_env()
+# A kicker's distances come as '52;56'. In a file where nobody has two, pandas would read the column as numbers, and
+# 54.0 is not a distance the card can take apart; so they are always read as text (B267).
+KICK_LISTS = {c: str for c in ('fg_made_list', 'fg_missed_list', 'fg_blocked_list')}
+
+
+def read_lines(path, **k):
+    """nflverse's stat lines, a season's or a week's."""
+    return pd.read_csv(path, low_memory=False, dtype=KICK_LISTS, **k)
+
+
 REG_WEEKS = 18            # the regular season is 17 games over 18 weeks (2021 on)
 
 MBY = {m['key']: m for m in METRICS}
@@ -516,6 +528,9 @@ def load_records():
         return {}
     g = pd.read_csv(p, low_memory=False)
     g = g[g.home_score.notna() & g.away_score.notna()]
+    # the schedule names the fired man for the rest of a season he did not finish, and
+    # misspells two others; NFL Coaching Savant corrects both, and a card reads the same list (B265)
+    g = fix_head_coaches(g)
     rec = defaultdict(lambda: dict(w=0, l=0, t=0, pf=0, po=None, coach=None))
     ROUND = {'WC': 'Lost wild card', 'DIV': 'Lost divisional',
              'CON': 'Lost conference championship', 'SB': 'Lost Super Bowl'}
@@ -528,9 +543,7 @@ def load_records():
             k = (canon(team), yr)
             e = rec[k]
             if isinstance(coach, str):
-                # the schedule misspells two coaches; NFL Coaching Savant already corrects them,
-                # and a card's link to his coach breaks if this side does not
-                e['coach'] = NAME_FIXES.get(coach, coach)
+                e['coach'] = coach            # the last game's: the man who finished the season
             if r.game_type == 'REG':
                 if own > opp:
                     e['w'] += 1
@@ -563,7 +576,7 @@ ACCOLADE_STATS = [
 ]
 
 
-def season_accolades(df):
+def season_accolades(df, y=None):
     """Top-10 league finishes for one season, keyed by player id.
 
     Ranked across the whole league rather than inside a position, because that is what the
@@ -572,7 +585,7 @@ def season_accolades(df):
     out = defaultdict(list)
     blank = _untracked_cols(df.to_dict('records'))
     for col, label in ACCOLADE_STATS:
-        if col not in df.columns or col in blank:
+        if col not in df.columns or col in blank or (col == 'targets' and y in NO_TARGETS):
             continue
         vals = pd.to_numeric(df[col], errors='coerce').fillna(0)
         if vals.max() <= 0:
@@ -951,6 +964,8 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
                  frec=None, ex=None, lg=None, live=False):
     m, d = {}, {}
     ex = ex or {}
+    if y in NO_TARGETS:         # the handful of targets on file is not a count of anything (B390)
+        r = dict(r, targets=None)
     # A lineman in a season the participation file has not been published for - which is
     # every season while it is being played - gets his on-field rows from his share of
     # each game's snaps instead (extras.py). Marked, so the on/off rows stay blank: with no
@@ -1014,7 +1029,9 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
         py_ = num(r.get('passing_yards'), 0) or 0
         ptd = num(r.get('passing_tds'), 0) or 0
         pint = num(r.get('passing_interceptions'), 0) or 0
-        syl = num(r.get('sack_yards_lost'), 0) or 0
+        # the source writes the yards lost as a negative number (-281 is 281 yards lost), so
+        # taking it away as written gave them back (B264). The sign is dropped, not trusted.
+        syl = abs(num(r.get('sack_yards_lost'), 0) or 0)
         cmp_ = num(r.get('completions'), 0) or 0
         m['cmppct'] = cmp_ / att * 100.0
         m['ypa'] = py_ / att
@@ -1044,6 +1061,7 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
                 d['td3'] = qb['td3']
             if qb.get('rz_db'):
                 m['rztd'] = qb['rz_td'] / qb['rz_db'] * 100.0
+                d['rzdb'] = qb['rz_db']           # this and the two below: what a career weighs the rate by (B268)
         q = qbr.get((bio_id(r), y))
         if q is not None:
             m['qbr'] = q
@@ -1138,6 +1156,7 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
             m['ex20'] = rush['ex20'] / n * 100.0
             if rush.get('rz_car'):
                 m['rztdcar'] = rush['rz_td'] / rush['rz_car'] * 100.0
+                d['rzcar'] = rush['rz_car']
         if y >= TIER_SINCE[5]:
             v = num(ng.get('rus_rush_yards_over_expected_per_att'))
             if v is not None:
@@ -1177,6 +1196,16 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
             m['recg'] = rcp0 / G
             m['recy'] = recy0 / G
         m['yprec'] = recy0 / rcp0
+    if y >= TIER_SINCE[2] and rec and rec.get('rec'):
+        # Both are per catch, so they need catches and not targets: from 2006 to 2008 the
+        # source has the yards after the catch and no target counts, and asking for a target
+        # first left every receiver of those three seasons without either row (B270).
+        m['yacrec'] = rec['yac'] / rec['rec']
+        # Yards before catch is where he was standing when it arrived, which
+        # is air yards on the balls he caught. PFR charts the same thing from
+        # 2018; this agrees with it to r = 0.997 on 2025 and reaches back to
+        # the first season air yards were recorded.
+        m['ybcr'] = rec['ay_c'] / rec['rec']
     if tgt >= 1:
         d['tgt'] = tgt
         rcp = rcp0
@@ -1223,13 +1252,6 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
             if y >= TIER_SINCE[2]:
                 m['adotr'] = rec['ay'] / n
                 m['deeptgt'] = rec['deep'] / n * 100.0
-                if rec.get('rec'):
-                    m['yacrec'] = rec['yac'] / rec['rec']
-                    # Yards before catch is where he was standing when it arrived, which
-                    # is air yards on the balls he caught. PFR charts the same thing from
-                    # 2018; this agrees with it to r = 0.997 on 2025 and reaches back to
-                    # the first season air yards were recorded.
-                    m['ybcr'] = rec['ay_c'] / rec['rec']
             if y >= TIER_SINCE[3]:
                 # The rating his quarterback earns throwing at him. It needs incompletions
                 # attributed to a receiver, which the gamebooks start doing in 2012.
@@ -1338,6 +1360,7 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
         pat_a = num(r.get('pat_att'), 0) or 0
         if pat_a:
             m['patpct'] = (num(r.get('pat_made'), 0) or 0) / pat_a * 100.0
+            d['pata'] = pat_a
         made50 = miss50 = 0
         over = under = 0.0
         for lst, is_made in ((r.get('fg_made_list'), True), (r.get('fg_missed_list'), False)):
@@ -1354,8 +1377,14 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
                     if p is not None:
                         over += (1.0 if is_made else 0.0) - p
                         under += 1
+        # A blocked try is an attempt he did not make, in this rate as in his plain FG%
+        # (B267). It stays out of FG over expected, whose curve is made and missed kicks.
+        blk = r.get('fg_blocked_list')
+        miss50 += sum(1 for x in (blk.split(';') if isinstance(blk, str) else [])
+                      if x.strip().isdigit() and int(x) >= 50)
         if made50 + miss50:
             m['fg50'] = made50 / (made50 + miss50) * 100.0
+            d['fga50'] = made50 + miss50      # what a career or a window weighs it by (B268)
         if under:
             m['fgoe'] = over / under
     pa_ = num(r.get('pt_att'), 0) or 0
@@ -1434,7 +1463,8 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
     # ------------------------------------------------------------------ value
     epa_tot = sum(num(r.get(k), 0) or 0 for k in
                   ('passing_epa', 'rushing_epa', 'receiving_epa'))
-    if epa_tot:
+    # A quarterback's throws are all on file. Everyone else's total leans on his targets.
+    if epa_tot and (pos == 'QB' or y not in NO_TARGETS):
         m['epatot'] = epa_tot
     fp = num(r.get('fantasy_points_ppr'))
     if pos == 'K':
@@ -1816,15 +1846,14 @@ def main():
     for y in SEASONS:
         p = os.path.join(RAW, 'reg_%d.csv' % y)
         if os.path.exists(p):
-            regs[y] = pd.read_csv(p, low_memory=False)
+            regs[y] = read_lines(p)
     # The FG curve's pooled fallback wants every season on disk, not just the ones being
     # built — a one-season refresh in September has a dozen kicks from 55 to learn from.
     curve_regs = dict(regs)
     for y in range(1999, max(SEASONS) + 1):
         p = os.path.join(RAW, 'reg_%d.csv' % y)
         if y not in curve_regs and os.path.exists(p):
-            curve_regs[y] = pd.read_csv(p, usecols=['fg_made_list', 'fg_missed_list'],
-                                        low_memory=False)
+            curve_regs[y] = read_lines(p, usecols=['fg_made_list', 'fg_missed_list'])
     pmake = fg_curve(curve_regs)
 
     contracts = E.load_contracts(RAW)
@@ -1846,7 +1875,7 @@ def main():
         fqb_a, frush_a, frec_a = load_ftn(y)
         line_a = load_line(y)
         wteams = load_weekteams(y, ids_y)
-        accos = season_accolades(df.reset_index(drop=True))
+        accos = season_accolades(df.reset_index(drop=True), y)
         onf_a, onf_teams = load_onfield(y)
         starts_a = load_starts(y, ids_y)
         full_games = 17 if y >= 2021 else 16
@@ -1932,6 +1961,8 @@ def main():
                         for k, v in d.items() if v},
                 qualified=qualified,
             )
+            if 'anya' in m:
+                rec_out['awin'] = {'anya': rnd(award.anya_as_fitted(r), 4)}
             if gid in wteams:
                 rec_out['tms'] = wteams[gid]      # every team he appeared for, in order
             # Traded but not yet on the field for his new club: the stat table still has
@@ -2060,7 +2091,6 @@ def main():
 
     # Savant value: the one number the All-Savant Team is picked on. It needs every
     # position's whole pool, so it is stamped on after the last player is built.
-    import award
     print('Savant value on', award.stamp(out), 'player-seasons', flush=True)
 
     # Career awards, if awards.py has been run. They are career-level and keyed by player

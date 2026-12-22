@@ -459,6 +459,9 @@ var MIN_SEASONS=3;
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function _norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+/* "5/5": playoff seasons over the seasons they are counted across. The season being played is
+   in neither until its playoff field has played (coaches.py unsettled_season, B327). */
+function poOf(car){ var n=car.po_n==null?car.seasons:car.po_n; return n?car.po+'/'+n:'—'; }
 function miss(v){return v==null||(typeof v==='number'&&!isFinite(v));}
 
 /* The same blue-to-red diverging scale the player tool uses, so a notch means the
@@ -510,9 +513,9 @@ var METRICS=[
     "The bluntest measure there is, and the one everybody keeps. It says nothing about the roster he was handed, which is what the two rows below it are for.",
     "(wins + half of ties) ÷ games"),
   M('porate','Playoff rate','Record','pct1',false,
-    "The share of his seasons that ended in the playoffs.",
+    "The share of his seasons that ended in the playoffs. The season being played is left out until its playoff field has played.",
     "Getting in is most of the job — once you are in, a single game can end anybody's year. A coach who makes it two years in three is doing something durable.",
-    "seasons reaching the playoffs ÷ seasons coached"),
+    "seasons reaching the playoffs ÷ seasons coached, leaving out one still being played"),
   M('waa','Wins above expectation','Record','sgn1',false,
     "Wins beyond what the betting market expected of his teams.",
     "This is the closest thing to a fair test of a coach. The spread already prices in how good his roster was thought to be, so beating it repeatedly is the part that is actually him rather than his talent.",
@@ -559,7 +562,7 @@ var METRICS=[
     "fourth downs gone for ÷ fourth downs, neutral situations"),
   M('sec_play','Tempo','Style','sec',true,
     "Seconds between his snaps.",
-    "How fast he plays. Fewer seconds means a quicker tempo, so the notches are flipped and a long bar is a fast offence.",
+    "How fast he plays. Fewer seconds means a quicker tempo, so the notches are flipped and a long bar is a fast offence. Available from 2001.",
     "average seconds between consecutive snaps, neutral situations"),
   M('shotgun','Shotgun rate','Style','pct1',false,
     "How often his quarterback lines up in shotgun.",
@@ -567,7 +570,7 @@ var METRICS=[
     "shotgun snaps ÷ plays, neutral situations"),
   M('nohuddle','No-huddle rate','Style','pct1',false,
     "How often he skips the huddle.",
-    "Tempo as a weapon: no-huddle stops the defence substituting and wears it down.",
+    "Tempo as a weapon: no-huddle stops the defence substituting and wears it down. Available from 2003.",
     "no-huddle snaps ÷ plays, neutral situations"),
   M('plays_g','Plays per game','Style','num1',false,
     "How many offensive plays his teams run per game.",
@@ -703,7 +706,7 @@ function renderCoach(name){
       +statCell('RECORD',rec)
       +statCell('WIN %',car.winpct==null?'—':car.winpct.toFixed(1)+'%')
       +statCell('PLAYOFFS',prec)
-      +statCell('PLAYOFF YEARS',car.po+'/'+car.seasons)
+      +statCell('PLAYOFF YEARS',poOf(car))
       +(car.waa!=null?statCell('WINS VS EXPECTED',fmt('sgn1',car.waa)):'')
     +'</div>'
     +'<div class="badges">'+badges(c,car)+'</div>'
@@ -1918,13 +1921,13 @@ function renderLeaders(){
      board('Most wins','w',function(c){return c.w+'–'+c.l;},false)
     +board('Wins above expectation','waa',function(c){return fmt('sgn1',c.waa);},false,
            'Wins beyond what the closing spread implied — the fairest single test here.')
-    +board('Playoff rate','porate',function(c){return c.porate.toFixed(0)+'% ('+c.po+'/'+c.seasons+')';},false)
+    +board('Playoff rate','porate',function(c){return c.porate.toFixed(0)+'% ('+poOf(c)+')';},false)
     +board('Most aggressive on fourth down','go_oe',function(c){return fmt('sgn1',c.go_oe);},false,
            'Versus what the league does in the same spot, in competitive game states.')
     +board('Most pass-happy','proe',function(c){return fmt('sgn1',c.proe);},false,
            'Pass rate over expected, 2006 on.')
     +board('Fastest tempo','sec_play',function(c){return c.sec_play.toFixed(1)+'s';},true,
-           'Seconds between snaps in neutral situations.')
+           'Seconds between snaps in neutral situations, 2001 on.')
     +d4Board()
     +unitBoard('O','motion','Most pre-snap motion','pct1',false)
     +unitBoard('D','blitz','Blitz-happiest defence','pct1',false)

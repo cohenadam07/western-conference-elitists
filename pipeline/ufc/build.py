@@ -84,13 +84,27 @@ def age_at(dob, date):
     return b.year - a.year - ((b.month, b.day) < (a.month, a.day))
 
 
+# ------------------------------------------------------------------ the order fights happened in
+def set_card_order(events, fights):
+    """f['bout'] = 0 for the first bout of the night, from the card: an event lists its main event first, on both
+    sources. It matters on the 1994-1999 tournament nights, when a man fought up to four times."""
+    for ev in events.values():
+        ids = ev.get('fights') or []
+        for i, fid in enumerate(reversed(ids)):
+            if fid in fights:
+                fights[fid]['bout'] = i
+
+def fight_order(f):
+    return (f.get('date') or '0000', f.get('event') or '', f.get('bout', 0), f['id'])
+
+
 # ------------------------------------------------------------------ Elo
 def run_elo(fights):
     """Walk every fight in order. Writes pre-fight ratings onto each fighter row (x['elo'])
     and returns {fighter id: final rating}."""
     K = 32.0
     R = defaultdict(lambda: 1500.0)
-    order = sorted(fights.values(), key=lambda f: (f.get('date') or '0000', f['event'], f['id']))
+    order = sorted(fights.values(), key=fight_order)
     for f in order:
         a, b = f['f']
         if not a['id'] or not b['id']:
@@ -156,7 +170,8 @@ def aggregate(rows, fighter, asof):
     for r in rows:
         S['secs'] += r['secs']
         if not r['stats']:
-            continue
+            continue                                        # no stats on file: cage time, but not a minute any rate can count
+        S['statsecs'] += r['secs']
         for k in ('ss', 'ssa', 'oss', 'ossa', 'kd', 'okd', 'td', 'tda', 'otd', 'otda', 'sub', 'rev',
                   'head', 'body', 'leg', 'dist', 'clinch', 'ground'):
             if r.get(k) is not None:
@@ -169,12 +184,14 @@ def aggregate(rows, fighter, asof):
                 S[f'r{rr}secs'] += secs
                 if ss is not None: S[f'r{rr}ss'] += ss
                 if oss is not None: S[f'r{rr}oss'] += oss
-    mins = S['secs'] / 60.0
+    mins = S['secs'] / 60.0                                 # cage time
+    smins = S['statsecs'] / 60.0                            # the part of it with stats on file: what every rate is over
     wins = sum(1 for r in rows if r['res'] == 'W')
     losses = sum(1 for r in rows if r['res'] == 'L')
     kow = sum(1 for r in rows if r['res'] == 'W' and r['kind'] == 'KO')
     subw = sum(1 for r in rows if r['res'] == 'W' and r['kind'] == 'SUB')
     kol = sum(1 for r in rows if r['res'] == 'L' and r['kind'] == 'KO')
+    kolt = sum(1 for r in rows if r['stats'] and r['res'] == 'L' and r['kind'] == 'KO')      # over strikes absorbed: the same fights
     subl = sum(1 for r in rows if r['res'] == 'L' and r['kind'] == 'SUB')
     r1fin = sum(1 for r in rows if r['res'] == 'W' and r['kind'] in ('KO', 'SUB') and r['rnd'] == 1)
     dec = sum(1 for r in rows if r['kind'] == 'DEC')
@@ -192,36 +209,36 @@ def aggregate(rows, fighter, asof):
         n=n, min=rnd(mins, 2), avgtime=rnd(safe(mins, n), 2), act=rnd(n / years, 2),
         winpct=rnd(safe(wins, wins + losses, 100), 1),
         elo=None, sos=rnd(sum(elos) / len(elos), 0) if elos else None,
-        slpm=rnd(safe(S['ss'], mins)), sapm=rnd(safe(S['oss'], mins)),
-        diff=rnd(safe(S['ss'] - S['oss'], mins)) if mins else None,
-        pace=rnd(safe(S['ss'] + S['oss'], mins)),
+        slpm=rnd(safe(S['ss'], smins)), sapm=rnd(safe(S['oss'], smins)),
+        diff=rnd(safe(S['ss'] - S['oss'], smins)) if smins else None,
+        pace=rnd(safe(S['ss'] + S['oss'], smins)),
         sacc=rnd(safe(S['ss'], S['ssa'], 100), 1), sdef=rnd(100 - safe(S['oss'], S['ossa'], 100), 1) if S['ossa'] else None,
-        kd15=rnd(safe(S['kd'], mins, 15)), kd100=rnd(safe(S['kd'], S['ss'], 100)),
-        kdabs15=rnd(safe(S['okd'], mins, 15)),
+        kd15=rnd(safe(S['kd'], smins, 15)), kd100=rnd(safe(S['kd'], S['ss'], 100)),
+        kdabs15=rnd(safe(S['okd'], smins, 15)),
         headshr=rnd(safe(S['head'], S['ss'], 100), 1) if S['n_head'] else None,
         bodyshr=rnd(safe(S['body'], S['ss'], 100), 1) if S['n_body'] else None,
         legshr=rnd(safe(S['leg'], S['ss'], 100), 1) if S['n_leg'] else None,
         distshr=rnd(safe(S['dist'], S['ss'], 100), 1) if S['n_dist'] else None,
         clinchshr=rnd(safe(S['clinch'], S['ss'], 100), 1) if S['n_clinch'] else None,
         groundshr=rnd(safe(S['ground'], S['ss'], 100), 1) if S['n_ground'] else None,
-        td15=rnd(safe(S['td'], mins, 15)), tdacc=rnd(safe(S['td'], S['tda'], 100), 1),
+        td15=rnd(safe(S['td'], smins, 15)), tdacc=rnd(safe(S['td'], S['tda'], 100), 1),
         tddef=rnd(100 - safe(S['otd'], S['otda'], 100), 1) if S['otda'] else None,
         ctrl15=rnd(safe(S['ctrl'] / 60.0, ctrlmin, 15), 2) if have_ctrl else None,
         ctrldiff=rnd(safe((S['ctrl'] - S['octrl']) / 60.0, ctrlmin, 15), 2) if have_ctrl else None,
         ctrlabs15=rnd(safe(S['octrl'] / 60.0, ctrlmin, 15), 2) if have_ctrl else None,
-        sub15=rnd(safe(S['sub'], mins, 15)), rev15=rnd(safe(S['rev'], mins, 15)),
+        sub15=rnd(safe(S['sub'], smins, 15)), rev15=rnd(safe(S['rev'], smins, 15)),
         finrate=rnd(safe(kow + subw, wins, 100), 1), kowin=rnd(safe(kow, n, 100), 1),
         subwin=rnd(safe(subw, n, 100), 1), r1fin=rnd(safe(r1fin, n, 100), 1),
         finloss=rnd(safe(kol + subl, n, 100), 1),
-        koloss100=rnd(safe(kol, S['oss'], 100), 2) if S['oss'] else None,
+        koloss100=rnd(safe(kolt, S['oss'], 100), 2) if S['oss'] else None,
         decrate=rnd(safe(dec, n, 100), 1),
         r1out=rnd(r1out), r2out=rnd(safe(S['r2ss'], r2min)), r3out=rnd(r3out),
         fade=rnd(r3out / r1out, 2) if (r1out and r3out is not None and r1min >= 5 and r3min >= 5) else None,
         r3abs=rnd(safe(S['r3oss'], r3min)),
     )
-    d = dict(n=n, min=rnd(mins, 1), ssa=S['ssa'], ss=S['ss'], oppssa=S['ossa'], oppss=S['oss'],
+    d = dict(n=n, min=rnd(mins, 1), smin=rnd(smins, 1), ssa=S['ssa'], ss=S['ss'], oppssa=S['ossa'], oppss=S['oss'],
              tda=S['tda'], opptda=S['otda'], wins=wins, losses=losses,
-             r1min=rnd(r1min, 1), r3min=rnd(r3min, 1),
+             r1min=rnd(r1min, 1), r2min=rnd(r2min, 1), r3min=rnd(r3min, 1), ctrlmin=rnd(ctrlmin, 1),
              rn=sum(1 for r in rows if r['rounds']))    # fights the round-by-round stats rest on (one from ESPN may have none)
     # the strike map: landed/attempted by target and by position, his and absorbed
     sm = dict(
@@ -273,11 +290,14 @@ def aggregate(rows, fighter, asof):
 def title_reigns(fights, rankings, latest):
     """Reconstruct every UFC title reign from the title-fight record.
     Returns {fighter id: [reign, ...]} with reign = dict(div, start, end|None, days, defenses,
-    how='lost'|'vacated'|'current', interim=bool). A reign ends when the champion loses the
+    how='lost'|'vacated'|'current'|'undated', interim=bool). A reign ends when the champion loses the
     belt, or when the next title fight in the division happens without him (he vacated or
     was stripped — the true date is unknown, so the next title fight's date is used).
     The official rankings settle the present: if UFC.com lists a different champion (or
-    none), the derived reign is closed as vacated at the data's latest date."""
+    none), the derived reign is closed as vacated at the data's latest date. A division the
+    rankings do not have at all (the 1990s Superfight belt, women's featherweight) has no
+    champion today, and no fight says when its last one stopped being champion: that reign gets
+    end='unknown', how='undated' and no length."""
     by_div = defaultdict(list)
     for f in fights.values():
         wc = (f.get('wc') or '').lower()
@@ -292,7 +312,7 @@ def title_reigns(fights, rankings, latest):
     reigns = defaultdict(list)
     champ_now = {}
     for (div, interim), fl in by_div.items():
-        fl.sort(key=lambda f: (f['date'], f['id']))
+        fl.sort(key=fight_order)
         champ, cur = None, None
         def close(how, date):
             nonlocal champ, cur
@@ -350,11 +370,34 @@ def title_reigns(fights, rankings, latest):
         if div in lists and (not official or _norm_name(official) != _norm_name(FNAME.get(pid, ''))):
             cur['end'] = latest; cur['how'] = 'vacated'
             cur['days'] = (datetime.strptime(latest, '%Y-%m-%d') - datetime.strptime(cur['start'], '%Y-%m-%d')).days
+        elif lists and div not in lists:
+            cur['end'] = 'unknown'; cur['how'] = 'undated'       # days stays None: not tracked
         else:
             cur['days'] = (datetime.strptime(latest, '%Y-%m-%d') - datetime.strptime(cur['start'], '%Y-%m-%d')).days
     return reigns
 
+
+def belt_days(reigns, latest):
+    """Calendar days with at least one of these belts: a day with two counts once. None when no reign has a known
+    length (an undated one is left out, not guessed)."""
+    total, upto = None, None
+    for r in sorted((r for r in reigns if r['days'] is not None), key=lambda r: r['start']):
+        a, b = (datetime.strptime(x, '%Y-%m-%d') for x in (r['start'], r['end'] or latest))
+        a = max(a, upto) if upto else a
+        total = (total or 0) + max(0, (b - a).days)
+        upto = max(upto, b) if upto else b
+    return total
+
 FNAME = {}
+
+
+def pro_record(bio, rows, fights):
+    """[W, L, D, NC]. ESPN's record has no no-contests, so a fighter on it keeps ufcstats' older count (espn_fights.py):
+    the no contests of his fights that came from ESPN are added. None (a debutant: not tracked) stays None."""
+    rec = bio.get('rec')
+    if not rec or bio.get('rec_src') != 'espn' or len(rec) < 4 or rec[3] is None:
+        return rec
+    return rec[:3] + [rec[3] + sum(1 for r in rows if r['res'] == 'NC' and fights[r['id']].get('src') == 'espn')]
 
 
 # ------------------------------------------------------------------ official rankings
@@ -401,7 +444,8 @@ def attach_rankings(out_f, rankings):
             items.append((0, lst['champion']))
         if lst.get('interim'):
             items.append((0.5, lst['interim']))
-        items += [(i + 1, nm) for i, nm in enumerate(lst.get('ranked', []))]
+        for i, x in enumerate(lst.get('ranked', [])):
+            items.append(tuple(x) if isinstance(x, (list, tuple)) else (i + 1, x))     # a file from before Dec 22 2026: names only
         for n, nm in items:
             e = find(nm, div)
             if not e:
@@ -490,6 +534,7 @@ def main():
             f['date'] = events[f['event']]['date']
     fights = {k: v for k, v in fights.items() if v.get('date') and len(v['f']) == 2 and all(x['id'] for x in v['f'])}
 
+    set_card_order(events, fights)
     final_elo = run_elo(fights)
     latest = max(f['date'] for f in fights.values())
     active_cut = (datetime.strptime(latest, '%Y-%m-%d') - timedelta(days=30.4 * ACTIVE_MONTHS)).strftime('%Y-%m-%d')
@@ -500,7 +545,7 @@ def main():
         for i in range(2):
             by_f[f['f'][i]['id']].append(fighter_fight(f, i))
     for pid in by_f:
-        by_f[pid].sort(key=lambda r: (r['date'], r['id']))
+        by_f[pid].sort(key=lambda r: fight_order(fights[r['id']]))
 
     for pid, bio in fighters.items():
         FNAME[pid] = bio.get('name', '')
@@ -516,7 +561,7 @@ def main():
         entry = dict(
             id=pid, name=name, nick=bio.get('nick') or '', ht=bio.get('ht'), wt=bio.get('wt'),
             reach=bio.get('reach'), stance=bio.get('stance'), dob=bio.get('dob'),
-            rec=bio.get('rec'), h=heads.get(pid), last=last, first=rows[0]['date'],
+            rec=pro_record(bio, rows, fights), h=heads.get(pid), last=last, first=rows[0]['date'],
             **({'rec_src': bio['rec_src']} if bio.get('rec_src') else {}),
             active=last >= active_cut, age=age_at(bio.get('dob'), latest),
             w={}, log=[], belts=sorted(reigns.get(pid, []), key=lambda r: r['start']),
@@ -540,7 +585,7 @@ def main():
             m['elo'] = round(final_elo[pid])
             undisputed = [r for r in reigns.get(pid, []) if not r['interim']]
             if undisputed:
-                m['beltdays'] = sum(r['days'] or 0 for r in undisputed)
+                m['beltdays'] = belt_days(undisputed, latest)
                 m['defenses'] = sum(r['defenses'] for r in undisputed)
             q = QUALIFY[wkey]
             qualified = d['n'] >= q[0] and (d['min'] or 0) >= q[1] and div is not None

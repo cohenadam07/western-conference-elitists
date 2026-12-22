@@ -58,6 +58,10 @@ class H(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(b)
 
 
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128        # the default 5 resets connections when a view asks for 16 files on a busy machine
+
+
 def jload(rel):
     return json.load(gzip.open(os.path.join(ROOT, "intl", rel + ".json.gz")))
 
@@ -138,7 +142,7 @@ def allowed(key, before):
 
 
 def main():
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv = Server(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}/international-savant"
     fails, changes = [], 0

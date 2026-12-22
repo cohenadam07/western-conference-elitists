@@ -29,6 +29,11 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import frame_rows, write_table, newest  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'football'))
+from ftn_charted import charted_only  # noqa: E402
+from play_callers import fix_head_coaches  # noqa: E402
+from teams import canon  # noqa: E402
+from tracked import NO_TARGETS, dropback  # noqa: E402
 
 RAW = os.environ.get('NFL_RAW', os.path.join(os.path.dirname(__file__), '..', 'football', 'raw'))
 OUT = os.environ.get('DATAROOM_HOSTED', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'out', 'dataroom'))
@@ -83,6 +88,21 @@ FTN = [
     ('created_reception', 'is_created_reception'), ('trick_play', 'is_trick_play'),
 ]
 PLAY_COLUMNS = [c for c, _ in PBP] + [c for c, _ in PART] + [c for c, _ in FTN]
+# A count of 0 men is not a count: nobody was charted on that play (B269).
+ZERO_IS_BLANK = ('box', 'pass_rushers', 'ftn_box', 'ftn_rushers')
+# Seasons in which the source never filled a column in. It writes 0 there, or a handful of stray
+# numbers (67 targets in the whole of 2006), so the column is blank in them (B269). The
+# dictionary says the same (NFL_BOX_SINCE); a column not listed is filled in from 1999.
+UNTRACKED_PLAYS = {'no_huddle': range(1999, 2003), 'qb_hit': range(2003, 2006)}
+UNTRACKED_BOX = {
+    'targets': NO_TARGETS, 'target_share': NO_TARGETS, 'receiving_epa': NO_TARGETS,
+    'receiving_air_yards': range(1999, 2009), 'air_yards_share': range(1999, 2009),
+    'passing_air_yards': range(1999, 2006), 'receiving_yac': range(1999, 2006),
+    'tackles_for_loss': range(2003, 2012), 'qb_hits': range(2003, 2006),
+}
+# A play the source gave no play_type is still a play if it is flagged as one of these.
+PLAY_FLAGS = ('pass_attempt', 'rush_attempt', 'sack', 'field_goal_attempt', 'extra_point_attempt', 'punt_attempt',
+              'kickoff_attempt')
 DIGITS = {'wp': 4, 'wpa': 4, 'cp': 3, 'xpass': 3}
 BOOL_COLS = {'goal_to_go', 'success', 'first_down', 'touchdown', 'qb_dropback', 'pass_attempt', 'complete_pass',
              'sack', 'qb_hit', 'scramble', 'interception', 'rush_attempt', 'fumble_lost', 'kneel', 'spike',
@@ -112,15 +132,22 @@ def _bool01(s):
 
 
 def load_plays(y):
-    want = sorted({src for _, src in PBP})
+    want = sorted({src for _, src in PBP} | set(PLAY_FLAGS))
     import pyarrow.parquet as pq
     have = set(pq.ParquetFile(_pbp_path(y)).schema_arrow.names)
     p = pd.read_parquet(_pbp_path(y), columns=[c for c in want if c in have])
     for c in want:
         if c not in p.columns:
             p[c] = None
-    # Rows with no play_type are timeouts, quarter ends and game ends: no snap, no EPA.
-    p = p[p.play_type.notna()].copy()
+    # Rows with no play_type are timeouts, quarter ends and game ends: no snap, no EPA. Except in
+    # 1999 and 2000, where a real play with a penalty tacked on after it has none either, and left
+    # out 880 plays, 221 completions among them (B273). Those are kept, play_type blank as the source
+    # has it, and so is their EPA where the source only wrote a 0.
+    flagged = (p[list(PLAY_FLAGS)].apply(pd.to_numeric, errors='coerce') == 1).any(axis=1)
+    p = p[p.play_type.notna() | flagged].copy()
+    noepa = p.play_type.isna() & (pd.to_numeric(p.epa, errors='coerce').abs() < 1e-9)
+    p.loc[noepa, ['epa', 'qb_epa', 'success']] = np.nan
+    p['qb_dropback'] = dropback(p)          # 1999 to 2005 leave most scrambles out (B391)
     out = pd.DataFrame({dst: p[src].values for dst, src in PBP})
 
     part = _maybe_csv(os.path.join(RAW, 'part', f'part_{y}.csv'), os.path.join(RAW, f'part_{y}.csv')) if y >= 2016 else None
@@ -134,6 +161,7 @@ def load_plays(y):
         out[dst] = out[src] if src in out.columns else None
     ftn = _maybe_csv(os.path.join(RAW, f'ftn_{y}.csv'), os.path.join(RAW, 'ftn', f'ftn_{y}.csv')) if y >= 2022 else None
     if ftn is not None:
+        ftn = charted_only(ftn, f'Data Room nfl/plays {y}')     # an uncharted game is null, not 0 (B324)
         ftn = ftn.rename(columns={'nflverse_game_id': 'game_id', 'nflverse_play_id': 'play_id'})
         keep = ['game_id', 'play_id'] + [src for _, src in FTN if src in ftn.columns]
         ftn = ftn[keep].drop_duplicates(['game_id', 'play_id'])
@@ -146,6 +174,11 @@ def load_plays(y):
               'yards_gained', 'penalty_yards', 'game_seconds_left', 'box', 'pass_rushers', 'blitzers', 'ftn_rushers', 'ftn_box',
               'kick_distance'):
         out[c] = pd.to_numeric(out[c], errors='coerce').astype('Float64').astype(object).where(out[c].notna(), None)
+    for c in ZERO_IS_BLANK:
+        out[c] = out[c].map(lambda v: None if v is None or v == 0 else v).astype(object)
+    for c, ys in UNTRACKED_PLAYS.items():
+        if y in ys:
+            out[c] = None
     out['date'] = out['date'].astype(str).str.slice(0, 10)
     out = out.sort_values(['date', 'game_id', 'play_id'], kind='mergesort').reset_index(drop=True)
     return out[PLAY_COLUMNS]
@@ -200,7 +233,7 @@ def build_games(y, plays_path=None):
     plays = pd.DataFrame(doc['rows'], columns=doc['columns'])
     tal = team_game_tallies(plays)
     sch = pd.read_csv(SCHED, low_memory=False)
-    sch = sch[sch.season == y]
+    sch = fix_head_coaches(sch[sch.season == y])         # the man who coached the game, not the one fired before it (B265)
     rows = []
     T = {(r.game_id, r.tm): r for r in tal.itertuples(index=False)}
     # The schedule writes the franchise as it was (STL, SD, OAK); play-by-play, and so Football
@@ -209,7 +242,7 @@ def build_games(y, plays_path=None):
     for g in sch.itertuples(index=False):
         if pd.isna(g.home_score) or pd.isna(g.away_score):
             continue            # not played yet
-        cg = codes.get(g.game_id, {'home': g.home_team, 'away': g.away_team})
+        cg = codes.get(g.game_id, {'home': canon(g.home_team), 'away': canon(g.away_team)})   # a game with no plays (B271)
         for side in ('home', 'away'):
             other = 'away' if side == 'home' else 'home'
             team, opp = cg[side], cg[other]
@@ -304,8 +337,9 @@ def build_player_games(y, wk_path=None):
     sch = sch[(sch.season == y) & (sch.game_type == 'REG')]
     gid = {}
     for g in sch.itertuples(index=False):
-        gid[(g.home_team, int(g.week))] = (g.game_id, str(g.gameday)[:10])
-        gid[(g.away_team, int(g.week))] = (g.game_id, str(g.gameday)[:10])
+        # the weekly lines use today's code (LV), the schedule the club's code then (OAK) (B271)
+        gid[(canon(g.home_team), int(g.week))] = (g.game_id, str(g.gameday)[:10])
+        gid[(canon(g.away_team), int(g.week))] = (g.game_id, str(g.gameday)[:10])
     names = _names(y)
     wp = _weekly_players(y)
     mkeys = sorted({k for p in wp.values() for k in (p.get('m') or {})})
@@ -327,7 +361,7 @@ def build_player_games(y, wk_path=None):
             row = [g[0], 'REG', w, g[1], pid, nm, pos or b.get('position'), team, o.lstrip('@'), home]
             for c, srcs in BOX:
                 if c in boxcols:
-                    v = next((b.get(s) for s in srcs if s in b), None)
+                    v = None if y in UNTRACKED_BOX.get(c, ()) else next((b.get(s) for s in srcs if s in b), None)
                     row.append(v)
             m, dd = p.get('m') or {}, p.get('d') or {}
             row += [(m.get(k) or [None] * len(p['w']))[i] if k in m else None for k in mkeys]

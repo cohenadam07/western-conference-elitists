@@ -24,7 +24,7 @@ import WHATS_NEW from 'virtual:whats-new'
 // `to` is a page of this app, `href` a page the build writes (or a place on this one).
 const STANDING = [
   { text: 'Ask Claude about any player: add the WCE connector', href: '#ai' },
-  { text: 'Flappy Hoops: 28 cities, and races with up to 8 friends', to: '/hoops' },
+  { text: 'Flappy Hoops: 30 cities, and races with up to 8 friends', to: '/hoops' },
   { text: 'NBA Savant: a page for every player since 1979-80', href: '/player' },
   { text: 'NFL Savant: refreshed every day of the NFL season', href: '/nfl-savant' },
   { text: 'UFC Savant: every fighter since 1993, updated after each card', href: '/ufc-savant' },

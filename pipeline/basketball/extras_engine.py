@@ -12,6 +12,7 @@ metric added here has its explainer in the site repo's tools/savant-explainers/e
 """
 import math
 from collections import defaultdict
+import pandas as pd
 import savant_engine as E
 import savant_config as C
 
@@ -173,8 +174,23 @@ def playtype_pools(players):
 def playtype_meta(players):
     """What the page and the connector need to explain a play-type panel: the two cutoffs,
     the NBA's own floor, what the percentile is ranked against, and the pool sizes."""
-    return dict(sample_flag=SAMPLE_FLAG, pool_min=POOL_MIN, nba_min_poss=PT_NBA_MIN_POSS,
+    return dict(sample_flag=SAMPLE_FLAG, pool_min=POOL_MIN, nba_min_poss=PT_NBA_MIN_POSS, short_games=PT_SHORT,
                 basis="league", pools=playtype_pools(players))
+
+
+PT_SHORT = 3            # a panel this many games behind his box scores is only the feed's day or two of lag; past it, say so
+
+
+def playtype_games(counted, logs):
+    """B322: {player: [[team, games in the play-type table, games he played], ...]}, in the order he played for them.
+    A man traded in December had only his old team's rows for weeks, and nothing on the card said so. `counted` is
+    {player: {team: GP}} from Synergy (the same GP on each of his types); `logs` the player game logs."""
+    played = defaultdict(dict)
+    gl = logs[logs["MIN"].astype(float) > 0].sort_values("GAME_DATE")
+    for (pid, team), gids in gl.groupby(["PLAYER_ID", "TEAM_ABBREVIATION"], sort=False)["GAME_ID"]:
+        played[int(pid)][team] = gids.nunique()
+    return {pid: [[t, int(teams.get(t, 0)), int(played[pid].get(t, 0))] for t in dict.fromkeys([*played[pid], *teams])]
+            for pid, teams in counted.items()}
 
 
 def apply_playtypes(season, players, live=False):
@@ -184,12 +200,14 @@ def apply_playtypes(season, players, live=False):
 
     The percentile is the NBA's for a finished season, and ours when `live` (the season in
     progress) — see SAMPLE_FLAG above. A live percentile can be None, which the page and the
-    connector show as no percentile rather than as a zero."""
+    connector show as no percentile rather than as a zero. A live panel also carries the games it covers, p["ptg"]
+    (playtype_games)."""
     from nba_api.stats.endpoints import synergyplaytypes as S
     import synergy_ids
     from playtype_shares import player_shares
     by_id = {p["id"]: p for p in players}
     rows = defaultdict(list)            # a traded player has one row per team and type
+    counted = defaultdict(dict)
     for t in PLAY_TYPES:
         try:
             df = E.call(S.SynergyPlayTypes, dict(season=season, season_type_all_star=C.SEASON_TYPE,
@@ -200,6 +218,10 @@ def apply_playtypes(season, players, live=False):
         df = synergy_ids.fix(df, season)     # rows filed under an id the NBA's tables don't know
         for _, r in df.iterrows():
             rows[int(r["PLAYER_ID"])].append((r.get("TEAM_ID"), t, r.get("POSS"), r.get("POSS_PCT"), r.get("PPP"), r.get("PERCENTILE")))
+            gp = pd.to_numeric(r.get("GP"), errors="coerce")
+            if live and r.get("TEAM_ABBREVIATION") and gp == gp:
+                mine = counted[int(r["PLAYER_ID"])]
+                mine[r["TEAM_ABBREVIATION"]] = max(mine.get(r["TEAM_ABBREVIATION"], 0), int(gp))
     # n_types only when every table came: with one missing, its possessions are not an unlisted type's (B217)
     n_types = len(PLAY_TYPES) if len({x[1] for v in rows.values() for x in v}) == len(PLAY_TYPES) else None
     got = {pid: player_shares(v, n_types) for pid, v in rows.items()}
@@ -210,6 +232,12 @@ def apply_playtypes(season, players, live=False):
             p["pt"] = types
             n += 1
     if live:
+        try:
+            for pid, games in playtype_games(counted, load_game_logs(season)).items():
+                if (by_id.get(pid) or {}).get("pt"):
+                    by_id[pid]["ptg"] = games
+        except Exception as e:  # noqa: the panel stands without its game counts
+            print(f"  play types: the games they cover could not be counted ({repr(e)[:80]})")
         pool = defaultdict(list)
         for p in players:
             for t, v in (p.get("pt") or {}).items():

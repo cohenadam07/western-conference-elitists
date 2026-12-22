@@ -130,6 +130,17 @@ Savant's archive, which needs every season's play-by-play.
   chart is pressure, hurries, and any defender's name, so pressure rate faced, the pass-rush
   pressure rows and the whole coverage panel still wait for PFR, and nothing here pretends
   otherwise.
+- **`ftn_charted.py`** — which games in the FTN file have actually been charted. FTN posts a
+  game's play list before the charting, and those blank rows once read as zeros (B324, Dec
+  2026). `ftn_agg`, `splits` and the Data Room's `nfl.py` all read the file through it; an
+  uncharted game is left out and named in the refresh log.
+- **`tracked.py`** — what the older play-by-play does not say. From 2003 to 2008 an incompletion
+  does not name its receiver, so nothing built on targets is tracked there; before 2006 most
+  scrambles lack the dropback flag, and `dropback()` puts it back.
+- **`patch_b264.py`**, **`check_b264.py`** — one-off, December 2026. nflverse has revised its
+  expected points since the archive was built, so a full rebuild moves thousands of numbers
+  nobody looked at. The patch put the fixes into the finished seasons field by field, and the
+  check works the results out again from the raw plays. Neither is part of a refresh.
 - **`pfr_week.py`** — the fix for that wait. PFR's season file only gains a season once it
   is over, but nflverse also posts the same charting week by week (`advstats_week_*`,
   fetched as `raw/advw_<kind>_<y>.csv`). For a season the season file doesn't have yet,

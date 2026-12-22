@@ -48,6 +48,7 @@ from intl import season as SZ  # noqa: E402
 from intl import settle as ST  # noqa: E402
 from intl import xfg as XF  # noqa: E402
 from intl import zones as Z  # noqa: E402
+from intl.sources import euroleague as el  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUBLIC = os.path.normpath(os.path.join(HERE, "..", "..", "public", "intl"))
@@ -153,6 +154,11 @@ def families(gates, fit):
             "shots": full and bool(gates.get("pass_shotfile")) and bool(fit and fit.get("pass"))}
 
 
+def no_seconds(gates):
+    """The feed stamps whole minutes only (2007-08 to 2010-11), so six seconds after a change of hands cannot be told."""
+    return (gates.get("whole_minutes") or 0) > 0.5
+
+
 def minor_of(person, league, lbl=None):
     """Under 18 today: no headshot, not indexed, flagged as a minor.
     A trusted birthdate decides. Without one (none on file, or one identity.age_check does not trust: a
@@ -178,19 +184,22 @@ def season_frame(league, lbl, people, model, rapm_mod, links):
     if df is None or df.empty:
         return None
     gates = json.load(open(os.path.join(SZ.OUT, league, lbl, "gates.json")))
+    if gates.get("pass_poss") is False:
+        raise SystemExit(f"{league} {lbl}: rebuilt possessions are {gates['poss_ratio']['season']} of the box formula's; nothing published")
     shots = A.load(league, lbl, "shots") or []
     fit = Z.fit(shots, lbl) if shots else None
     fam = families(gates, fit)
     t, raw = A.player_table(league, lbl, gt=False, df=df, shots=shots if fam["shots"] else None)
-    _, raw_gt = A.player_table(league, lbl, gt=True, df=df)
+    t_all, raw_gt = A.player_table(league, lbl, gt=True, df=df, shots=shots if fam["shots"] else None)
     method = AJ.chosen()
     adj_vals, sched = AJ.values(league, lbl, method=method, gt=False)
     pos = P.load(league, lbl)
     st = ST.load(league)
     # extras
     if fam["shots"] and model:
-        sm = XF.shotmaking(league, lbl, model)
-        raw["shotmk"] = pd.Series({e: v[0] for e, v in sm.items()})
+        for table, gt in ((raw, False), (raw_gt, True)):
+            sm = XF.shotmaking(league, lbl, model, gt=gt)
+            table["shotmk"] = pd.Series({e: v[0] for e, v in sm.items()}, dtype=float)
     rp = {}
     if rapm_mod is not None:
         try:
@@ -217,8 +226,9 @@ def season_frame(league, lbl, people, model, rapm_mod, links):
     teams_of = main.groupby("eid").team.apply(list)
     starts = df.groupby("eid").starter.sum()
     gp = df.groupby("eid").gid.nunique()
-    return {"df": df, "t": t, "raw": raw, "raw_gt": raw_gt, "adj": adj_vals, "sched": sched, "pos": pos, "settle": st,
-            "fam": fam, "gates": gates, "fit": fit, "team_of": team_of, "teams_of": teams_of, "gp": gp, "gs": starts,
+    gp_min = df[df["min"].notna()].groupby("eid").gid.nunique()      # games whose minutes are known (rebuild.py)
+    return {"df": df, "t": t, "min_all": t_all["min"], "raw": raw, "raw_gt": raw_gt, "adj": adj_vals, "sched": sched, "pos": pos, "settle": st,
+            "fam": fam, "gates": gates, "fit": fit, "team_of": team_of, "teams_of": teams_of, "gp": gp, "gp_min": gp_min, "gs": starts,
             "ratings": rt, "shots": shots, "method": method, "rapm": rp}
 
 
@@ -275,6 +285,8 @@ def build_season(league, lbl, people, model, rapm_mod, links):
     bucket = pd.Series({e: (sf["pos"].get(e) or [None, None])[1] for e in ids})
     keys = [s.key for s in C.STATS]
     tracked = {s.key: fam.get(s.family, False) for s in C.STATS}
+    if no_seconds(sf["gates"]):
+        tracked["tr_freq"] = False
     # pools
     pool_info = {}
     pos_n = bucket[q].value_counts().to_dict()
@@ -364,13 +376,16 @@ def build_season(league, lbl, people, model, rapm_mod, links):
             lk.append(likely)
         tm = sf["team_of"].get(e)
         img = None if minor else seas.get("img")
+        gp, timed = int(sf["gp"].get(e, 0)), int(sf["gp_min"].get(e, 0))
         players.append({
             "id": pid, "name": display_name(per) if per.get("name") else display_name({"name": sf["df"][sf["df"].eid == e].name.iloc[0]}),
             "team": tm, "teams": sf["teams_of"].get(e, [tm]), "pos": bucket.get(e), "listed": seas.get("pos"),
             "nat": per.get("nat"), "iso": F.iso(per.get("nat")), "nat_name": per.get("nat_name"),
             "age": r1(age, 1), "ht": per.get("ht"), "wt": per.get("wt"), "minor": bool(minor), "img": img,
-            "gp": int(sf["gp"].get(e, 0)), "gs": int(sf["gs"].get(e, 0)), "min": r1(sf["t"]["min"].get(e), 1),
-            "poss": r1(sf["t"].poss.get(e), 1), "q": bool(q.get(e)),
+            "gp": gp, "gs": int(sf["gs"].get(e, 0)), "min": r1(sf["t"]["min"].get(e), 1) if timed else None,
+            "min_all": r1(sf["min_all"].get(e), 1) if timed else None,   # minutes played; min goes with poss (garbage time out) for per 40
+            **({"gp_min": timed} if timed < gp else {}),                 # minutes a game is over these
+            "poss": r1(sf["t"].poss.get(e), 1) if timed else None, "q": bool(q.get(e)),
             "raw": rawv, "adj": adjv, "gt": gtv, "n": nv, "likely": lk,
             "pc": {p: [None if rawv[i] is None else (pc[p].get(e) or {}).get(k) for i, k in enumerate(keys)] for p in POOLS},
             "links": (links or {}).get(pid) or {},
@@ -495,17 +510,13 @@ def team_files(league, lbl, out, people):
     return sizes
 
 
-def _int(v):
-    """int, or None for a missing count (a box-only team the ratings could not fit gives NaN)."""
-    return None if v is None or v != v else int(v)
-
-
 def teams_file(league, lbl, out):
     sf = out["sf"]
     rt = sf["ratings"]
     tm = pd.DataFrame(A.load(league, lbl, "team") or [])
     meta = A.load(league, lbl, "games") or {}
     names = {}
+    records = RT.records(meta)
     for m in meta.values():
         for code, t in (m.get("teams") or {}).items():
             names[code] = {"name": t.get("name"), "short": t.get("short"), "abbr": t.get("abbr")}
@@ -527,7 +538,7 @@ def teams_file(league, lbl, out):
         drb = x.dreb / max(1, x.dreb + x.opp_oreb)
         oftr = x.opp_fta / max(1, x.opp_fga)
         r = rt["table"].loc[team] if rt is not None and team in rt["table"].index else None
-        roster = [[p["id"], p["min"]] for p in out["players"] if p["team"] == team]
+        roster = [[p["id"], p["min_all"]] for p in out["players"] if p["team"] == team]
         roster.sort(key=lambda z: -(z[1] or 0))
         # shot diet from the rebuilt shots
         diet = {}
@@ -540,12 +551,13 @@ def teams_file(league, lbl, out):
                     zs[z] += 1
                     n += 1
             diet = {z: r1(100 * zs[z] / n) for z in Z.ZONES} if n else {}
-        rows.append({"team": team, **names.get(team, {}), "gp": _int(r.gp) if r is not None else None,
-                     "w": _int(r.w) if r is not None else None, "l": _int(r.l) if r is not None else None,
+        rec = records[team]
+        rows.append({"team": team, **names.get(team, {}), "gp": rec["gp"], "w": rec["w"], "l": rec["l"],
+                     **({"d": rec["d"]} if rec["d"] else {}),
                      "adjo": r1(r.adjo) if r is not None else None, "adjd": r1(r.adjd) if r is not None else None,
                      "net": r1(r.net) if r is not None else None, "ortg": r1(r.ortg) if r is not None else None,
                      "drtg": r1(r.drtg) if r is not None else None, "tempo": r1(r.tempo) if r is not None else None,
-                     "sos": r1(r.sos) if r is not None else None, "luck": r1(r.luck) if r is not None else None,
+                     "sos": r1(r.sos) if r is not None else None, "luck": r1(rec["luck"]),
                      "four": {"efg": r1(100 * efg), "tov": r1(100 * tovp), "orb": r1(100 * orb), "ftr": r1(100 * ftr),
                               "oefg": r1(100 * oefg), "otov": r1(100 * otov), "drb": r1(100 * drb), "oftr": r1(100 * oftr)},
                      "diet": diet, "roster": roster})
@@ -593,11 +605,19 @@ def drops_of(sf):
         if not fam["pbp"]:
             d.append(f"play-by-play stats, on/off, lineups and RAPM dropped: the season's play-by-play matched the "
                      f"official box on {pc('box')} of player-games (the gate is 99%)")
+        elif g.get("court_held"):
+            d.append("lineups, on/off and RAPM not published: the game clock they need was wrong in the league's feed and "
+                     "has been repaired, and RAPM has not been fitted on it yet")
         elif not fam["court"]:
             d.append(f"lineups, on/off and RAPM dropped: five on the floor in {pc('five')} of team-games and stint "
                      f"minutes within a minute of the box on {pc('minutes')} of player-games (the gates are 95%)")
         if not fam["shots"]:
             d.append("shot maps dropped: the season's coordinates failed the zone fit")
+        if no_seconds(g):
+            d.append("transition share of shots not tracked: the feed's clock has whole minutes only")
+        n = len(g.get("poss_from_box") or [])
+        if n:
+            d.append(f"possessions estimated from the box score in {n} game{'' if n == 1 else 's'} whose play-by-play has no usable order")
     return d
 
 
@@ -613,7 +633,7 @@ def careers_and_people(pubs):
             c["name"], c["nat"], c["iso"], c["minor"] = p["name"], p["nat"], p["iso"], p["minor"] or c.get("minor", False)
             c["links"] = p["links"]
             c["seasons"].append({"league": league, "season": lbl, "team": p["team"], "pos": p["pos"], "gp": p["gp"],
-                                 "min": p["min"], "poss": p["poss"], "age": p["age"], "q": p["q"],
+                                 "min": p["min"], "min_all": p.get("min_all"), "poss": p["poss"], "age": p["age"], "q": p["q"],
                                  **{k: p["raw"][ix[k]] for k in ("pts", "ts", "ast", "reb", "usg", "fg3", "bi", "rapm", "pir") if k in ix},
                                  "pc": {k: p["pc"]["pos"][ix[k]] for k in ("pts", "ts", "ast", "reb", "usg", "fg3", "bi", "rapm") if k in ix}})
     shards = defaultdict(dict)
@@ -628,7 +648,10 @@ def careers_and_people(pubs):
         idx.append([pid, c["name"], c["iso"], last["league"], last["season"], last["team"], int(bool(c.get("minor"))), last["pos"],
                     sorted({s["league"] for s in c["seasons"]})])
     idx.sort(key=lambda r: r[1])
-    write("people", {"cols": ["id", "name", "iso", "league", "season", "team", "minor", "pos", "leagues"], "people": idx})
+    # ids retired by manual/same_player.csv -> the id he keeps, so an old link still opens his card
+    moved = {ID.wid("euroleague", o): ID.wid("euroleague", n) for o, n in sorted(el.same_player().items())}
+    write("people", {"cols": ["id", "name", "iso", "league", "season", "team", "minor", "pos", "leagues"], "people": idx,
+                     "moved": {o: n for o, n in moved.items() if n in car}})
     return car
 
 
@@ -743,7 +766,7 @@ def draft_file(pubs, links):
             stats.append([k, s.label, s.unit, round(v * C.PER_DISPLAY, 1) if s.unit == "per" else v, me["pc"]["pos"][ix[k]],
                           bool(me["n"][ix[k]] is not None and (o["settle"].get(s.settle) or 0) > (me["n"][ix[k]] or 0))])
         out[did] = {"id": pid, "league": lg, "league_name": L.LEAGUES[lg]["name"], "season": lbl, "team": me["team"],
-                    "gp": me["gp"], "min": me["min"], "pos": me["pos"], "pool": lab, "per": C.PER_DISPLAY, "stats": stats,
+                    "gp": me["gp"], "min": me["min_all"] if me.get("min_all") is not None else me["min"], "pos": me["pos"], "pool": lab, "per": C.PER_DISPLAY, "stats": stats,
                     "url": f"/international-savant?league={lg}&season={lbl}&p={pid}"}
     return write("draft", {"note": "International Savant numbers for NBA Draft Savant prospects. Percentiles are vs "
                                    "International Savant's own pool, not the draft class.", "by_draft": out,

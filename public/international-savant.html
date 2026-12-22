@@ -375,10 +375,12 @@ img.mini{background:var(--raised)}
 .mxl small{font-family:var(--fig);font-size:12px;color:var(--muted);min-width:64px;text-align:right}
 @media (max-width:640px){.mxw{display:none}.mxl{display:block}}
 .sel::placeholder{color:var(--faint)}
+/* the "What is International Savant?" panel the site build adds */
+.wce-about{--ink:var(--text);--line:var(--border);--mono:var(--fig);--disp:var(--brand);--body:var(--font)}
 </style>
 <script src="/wce-nav.js" defer></script>
 </head>
-<body>
+<body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
 <header class="tb">
   <div class="wrap">
@@ -404,6 +406,9 @@ img.mini{background:var(--raised)}
   </div>
 </header>
 <main class="view" id="view" aria-live="polite"><div class="wrap"><p class="empty">Loading…</p></div></main>
+<!-- the site build (scripts/lib/seo-build.mjs) puts the "What is International Savant?" panel straight before the next wrap; it shows on the Overview only (body.view-home) -->
+<div id="home"></div>
+<div class="wrap"></div>
 <footer class="foot">
   <div class="wrap">
     <p class="big" aria-hidden="true">International Savant</p>
@@ -421,7 +426,7 @@ img.mini{background:var(--raised)}
 var $=function(s,r){return (r||document).querySelector(s);};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
 var BASE='/intl/',cache={};
-var IDX=null,REG=null,BYK={},PEOPLE=[],PBY={},LG={},CN={};
+var IDX=null,REG=null,BYK={},PEOPLE=[],PBY={},MOVED={},LG={},CN={};
 var S={};
 var MIN_POOL=20;              // spec §11 step 8: no pool under 20 (the pipeline's C.MIN_POOL)
 var STATE_KEYS=['view','league','season','p','team','country','stat','pool','per','adj','gt','lpos','lmin','sort','lsz','ww'];
@@ -446,6 +451,13 @@ function ord(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]
 function fx(v,d){return ok(v)?(+v).toFixed(d==null?1:d):'—';}
 function sgn(v,d){d=d==null?1:d;if(!ok(v))return '—';if(Math.abs(v)<0.5*Math.pow(10,-d))return (0).toFixed(d);return (v>0?'+':'−')+Math.abs(v).toFixed(d);}
 function perF(per,poss,min){return per==='100'?100:per==='40'?(ok(poss)&&ok(min)&&min>0?poss/min*40:null):75;}
+// minutes played, garbage time and all (min_all); min goes with poss, garbage time out, and only sets the per 40 rates
+function minsOf(x){return ok(x.min_all)?x.min_all:x.min;}
+// gp_min: the games whose minutes the box or the play-by-play has, sent only when that is not every game
+function mpgNote(p){var g=ok(p.gp_min)?p.gp_min:p.gp;
+  if(!g||!ok(minsOf(p)))return 'not listed in the box score';
+  return fx(minsOf(p)/g,1)+' a game'+(g<p.gp?' in the '+g+' with minutes listed':'');}
+function wl(x){return x.w+'–'+x.l+(x.d?'–'+x.d:'');}
 function perLabel(per){return per==='40'?'per 40 min':'per '+per;}
 function suffix(s){return /in metres/.test(s.what||'')?' m':'';}
 function fmtV(s,v,c){
@@ -857,7 +869,7 @@ function rollSVG(logs,C,per,title,W){
 
 /* ---------- the player card ---------- */
 function vPlayer(){
-  var id=S.p,pe=PBY[id];
+  var id=S.p=MOVED[S.p]||S.p,pe=PBY[id];   // a retired id (one man, two codes) opens the card he keeps
   return load(shardOf(id)).catch(function(){return {};}).then(function(sh0){
     var car=sh0[id]||null,seas=(car&&car.seasons)||[];
     var lk=S.league,sn=S.season;
@@ -897,7 +909,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
     '<span>'+esc(l.name+' '+sn)+'</span><span><b>'+esc(p.pos||'No position bucket yet')+'</b>'+(p.listed?' (listed '+esc(p.listed.toLowerCase())+')':'')+'</span>'+
     (p.minor?'<span>Under 18: no photo</span>':'')+'</div>'+(chips?'<div class="links">'+chips+'</div>':'')+'</div></section>'+ribbon;
   // KPIs: the season's sample
-  h+='<div class="kpis"><div><span>Games</span><b>'+p.gp+'</b><small>'+p.gs+' started</small></div><div><span>Minutes</span><b>'+fx(p.min,0)+'</b><small>'+fx(p.gp?p.min/p.gp:null,1)+' a game</small></div><div><span>Possessions</span><b>'+fx(p.poss,0)+'</b><small>on the floor</small></div><div><span>Pool</span><b>'+(p.q?'Qualified':'Not yet')+'</b><small>'+(p.q?'in the percentile pools':'shown against qualified players')+'</small></div></div>';
+  h+='<div class="kpis"><div><span>Games</span><b>'+p.gp+'</b><small>'+p.gs+' started</small></div><div><span>Minutes</span><b>'+fx(minsOf(p),0)+'</b><small>'+mpgNote(p)+'</small></div><div><span>Possessions</span><b>'+fx(p.poss,0)+'</b><small>on the floor, garbage time out</small></div><div><span>Pool</span><b>'+(p.q?'Qualified':'Not yet')+'</b><small>'+(p.q?'in the percentile pools':'shown against qualified players')+'</small></div></div>';
   // controls
   var poolOpts=(l.pools||['position']).map(function(k){var key=k==='position'?'pos':k;return [key,{pos:'Position',raw:'Position, raw',all:'All positions',age:'Same age'}[key]||k];});
   var cl=seas.length?seas.map(function(x){return x.league;}).filter(function(x,i,a){return a.indexOf(x)===i&&LG[x];}):[lk];
@@ -932,7 +944,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
       '<div><div class="tw"><table class="tbl"><thead><tr><th>Zone</th><th class="r">FGM–FGA</th><th class="r">FG%</th><th class="r">Share</th><th class="r">Pool FG%</th><th class="r">Pct</th></tr></thead><tbody>'+
       zk.map(function(z){var a=ch.z[z]||[0,0],i=d.stats.indexOf(z+'_fg'),s=BYK[z+'_fg'],pc=i>=0?p.pc[m.pool==='all'?'all':'pos'][i]:null;
         return '<tr><td>'+esc(s?s.label:z)+'</td><td class="r">'+a[1]+'–'+a[0]+'</td><td class="r">'+(a[0]?(a[1]/a[0]*100).toFixed(1):'—')+'</td><td class="r">'+(tot?(a[0]/tot*100).toFixed(0)+'%':'—')+'</td><td class="r">'+fx(zav[z],1)+'</td><td class="r">'+(ok(pc)?pcChip(pc):'<span class="mut">—</span>')+'</td></tr>';}).join('')+
-      '</tbody></table></div><p class="note">Pool FG%: '+esc(poolLabel(d,p,{pool:'pos',adj:false,gt:false},sn).replace(/, raw/,''))+', attempts-weighted. The zones are WCE’s, drawn on FIBA geometry from the league’s shot coordinates.</p></div></div>';
+      '</tbody></table></div><p class="note">Pool FG%: '+esc(poolLabel(d,p,{pool:'pos',adj:false,gt:false},sn).replace(/, raw/,''))+', attempts-weighted. His shots here include garbage time; the pool and his percentile leave it out. The zones are WCE’s, drawn on FIBA geometry from the league’s shot coordinates.</p></div></div>';
   }
   h+='</section>';
   // splits
@@ -946,7 +958,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
     var pr=function(v,x){var f=perF(m.per,x.poss,x.min);return ok(v)&&f!=null?(v*f).toFixed(1):'—';};
     h+='<div class="tw"><table class="tbl"><thead><tr><th class="pin">Split</th><th class="r">G</th><th class="r">Min</th><th class="r">Pts</th><th class="r">Ast</th><th class="r">Reb</th><th class="r">TS%</th><th class="r">eFG%</th><th class="r">3P%</th><th class="r">FT%</th><th class="r">TOV%</th><th class="r">USG%</th><th class="r">STL%</th><th class="r">BLK%</th><th class="r">'+esc(l.pir_label)+'</th><th class="r">On/off</th></tr></thead><tbody>'+
       order.map(function(k){var x=sp[k];return '<tr><td class="pin">'+esc(lab(k))+'</td><td class="r">'+x.gp+'</td><td class="r">'+fx(x.min,0)+'</td><td class="r">'+pr(x.pts,x)+'</td><td class="r">'+pr(x.ast,x)+'</td><td class="r">'+pr(x.reb,x)+'</td><td class="r">'+fx(x.ts,1)+'</td><td class="r">'+fx(x.efg,1)+'</td><td class="r">'+fx(x.fg3,1)+'</td><td class="r">'+fx(x.ft,1)+'</td><td class="r">'+fx(x.tov_pct,1)+'</td><td class="r">'+fx(x.usg,1)+'</td><td class="r">'+fx(x.stl_pct,1)+'</td><td class="r">'+fx(x.blk_pct,1)+'</td><td class="r">'+fx(x.pir,1)+'</td><td class="r">'+sgn(x.onoff,1)+'</td></tr>';}).join('')+
-      '</tbody></table></div><p class="note">Points, assists and rebounds '+esc(perLabel(m.per))+'; the rest are rates. '+esc(l.pir_label)+' per game. On/off is net per 100, raw.</p>';
+      '</tbody></table></div><p class="note">Points, assists and rebounds '+esc(perLabel(m.per))+'; the rest are rates. Garbage time is included. '+esc(l.pir_label)+' per game. On/off is net per 100, raw.</p>';
   }
   h+='</section>';
   // game log and rolling chart
@@ -968,7 +980,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
     var ck=['pts','ts','ast','reb','usg','fg3'];
     h+='<div class="tw"><table class="tbl"><thead><tr><th class="pin">Season</th><th>Comp</th><th>Team</th><th>Pos</th><th class="r">Age</th><th class="r">G</th><th class="r">Min</th>'+ck.map(function(k){return '<th class="r">'+esc(BYK[k]?BYK[k].label:k)+'</th>';}).join('')+'<th class="r">PIR</th></tr></thead><tbody>'+
       seas.slice().reverse().map(function(x){var cur=x.league===lk&&x.season===sn,L2=LG[x.league],cc={per:m.per,poss:x.poss,min:x.min};
-        return '<tr'+(cur?' class="me"':'')+'><td class="pin num"><a href="'+esc(href({p:p.id,league:x.league,season:x.season}))+'">'+esc(x.season)+'</a></td><td>'+esc(L2?L2.short:x.league)+'</td><td>'+esc(x.team||'')+'</td><td>'+esc(x.pos||'—')+'</td><td class="r">'+fx(x.age,1)+'</td><td class="r">'+x.gp+'</td><td class="r">'+fx(x.min,0)+'</td>'+
+        return '<tr'+(cur?' class="me"':'')+'><td class="pin num"><a href="'+esc(href({p:p.id,league:x.league,season:x.season}))+'">'+esc(x.season)+'</a></td><td>'+esc(L2?L2.short:x.league)+'</td><td>'+esc(x.team||'')+'</td><td>'+esc(x.pos||'—')+'</td><td class="r">'+fx(x.age,1)+'</td><td class="r">'+x.gp+'</td><td class="r">'+fx(minsOf(x),0)+'</td>'+
         ck.map(function(k){var s=BYK[k];return '<td class="r">'+(s?esc(fmtV(s,x[k],cc)):'—')+(x.pc&&ok(x.pc[k])?pcChip(x.pc[k]):'')+'</td>';}).join('')+'<td class="r">'+fx(x.pir,1)+'</td></tr>';}).join('')+
       '</tbody></table></div><p class="note">Small numbers are percentiles in each season’s default pool (same competition, season and position, schedule-adjusted). Points and assists '+esc(perLabel(m.per))+'. PIR is each league’s own rating, per game.'+(lnk.nba||lnk.cbb?' NBA and D1 seasons live on the linked cards above.':'')+'</p>';
   }
@@ -1006,7 +1018,7 @@ function vPlayers(){
     document.title='Players · '+l.name+' '+sn+' | International Savant';
     var pos=S.lpos||'all',srt=S.sort||'min';
     var rows=d.players.filter(function(p){return pos==='all'||p.pos===pos;});
-    var get=function(p,k){if(k==='name')return p.name;if(k==='team')return teamName(tm,p.team,true);if(k==='min'||k==='gp'||k==='age'||k==='poss')return p[k];var i=ix(k);return i<0?null:valOf(p,i,m);};
+    var get=function(p,k){if(k==='name')return p.name;if(k==='team')return teamName(tm,p.team,true);if(k==='min')return minsOf(p);if(k==='gp'||k==='age'||k==='poss')return p[k];var i=ix(k);return i<0?null:valOf(p,i,m);};
     rows=sortBy(rows,srt,get);
     var buckets=Object.keys(((l.seasons.filter(function(x){return x.season===sn;})[0]||{}).pool_n)||{});
     var cols=['pts','ts','ast','reb','usg','pir'].filter(function(k){return ix(k)>=0;});
@@ -1016,7 +1028,7 @@ function vPlayers(){
     h+='<section class="sec">'+sh('Every player',sn+' · values '+(m.adj?'schedule-adjusted where the stat has it':'raw'))+'<div class="tw"><table class="tbl" id="ptbl"><thead><tr>'+
       '<th class="pin"><button type="button" data-sort="name"'+(srt.replace(/^-/,'')==='name'?' aria-sort="ascending"':'')+'>Player</button></th>'+thS('team','Team',srt)+'<th>Pos</th>'+thS('age','Age',srt,1,'Age on Feb 1')+thS('gp','G',srt,1)+thS('min','Min',srt,1)+
       cols.map(function(k){var s=BYK[k];return thS(k,k==='pir'?l.pir_label:s.label,srt,1,s.unit==='per'?perLabel(m.per):'');}).join('')+'</tr></thead><tbody>'+
-      rows.map(function(p){var c={per:m.per,poss:p.poss,min:p.min};return '<tr data-f="'+esc(norm(p.name+' '+teamName(tm,p.team)+' '+p.team))+'"><td class="pin"><span class="who">'+face(p)+'<a class="nm" href="'+esc(href({p:p.id,league:lk,season:sn,view:null}))+'">'+esc(p.name)+'</a></span></td><td>'+esc(teamName(tm,p.team,true))+'</td><td>'+esc(p.pos||'—')+'</td><td class="r">'+fx(p.age,1)+'</td><td class="r">'+p.gp+'</td><td class="r">'+fx(p.min,0)+'</td>'+
+      rows.map(function(p){var c={per:m.per,poss:p.poss,min:p.min};return '<tr data-f="'+esc(norm(p.name+' '+teamName(tm,p.team)+' '+p.team))+'"><td class="pin"><span class="who">'+face(p)+'<a class="nm" href="'+esc(href({p:p.id,league:lk,season:sn,view:null}))+'">'+esc(p.name)+'</a></span></td><td>'+esc(teamName(tm,p.team,true))+'</td><td>'+esc(p.pos||'—')+'</td><td class="r">'+fx(p.age,1)+'</td><td class="r">'+p.gp+'</td><td class="r">'+fx(minsOf(p),0)+'</td>'+
         cols.map(function(k){var i=ix(k);return '<td class="r">'+esc(fmtV(BYK[k],valOf(p,i,m),c))+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></section></div>';
     $('#view').innerHTML=h;
     var pf=$('#pf');pf.addEventListener('input',function(){var q=norm(pf.value);$$('#ptbl tbody tr').forEach(function(tr){tr.hidden=q&&tr.dataset.f.indexOf(q)<0;});});
@@ -1038,9 +1050,9 @@ function vTeams(){
     var h='<div class="wrap"><h1 class="vtitle">Teams</h1><p class="vsub">'+esc(l.name+' '+sn+': '+t.teams.length+' teams. Ratings are points per 100 possessions, adjusted for opponents and home court (home court is worth '+sgn(t.home_per100,2)+' per 100 this season, fitted).')+'</p>'+
       '<div class="ctls">'+leagueCtl(lk,sn)+'</div>';
     h+='<section class="sec">'+sh('All teams',sn+' · adjusted ratings, four factors, shot diet')+'<div class="tw"><table class="tbl"><thead><tr><th class="r">#</th>'+
-      '<th class="pin"><button type="button" data-sort="team">Team</button></th>'+thS('wl','W–L',srt,1)+thS('net','Net',srt,1,'Adjusted net per 100')+thS('adjo','Adj O',srt,1)+thS('adjd','Adj D',srt,1,'Lower is better')+thS('ortg','ORtg',srt,1)+thS('drtg','DRtg',srt,1)+thS('tempo','Pace',srt,1,'Possessions per 40 minutes')+thS('sos','SOS',srt,1,'Schedule strength: average adjusted net of opponents')+thS('luck','Luck',srt,1,'Wins above what the point margins say')+
+      '<th class="pin"><button type="button" data-sort="team">Team</button></th>'+thS('wl','W–L',srt,1,'From the final scores; a third number is draws (a EuroCup two-leg tie can end a leg level)')+thS('net','Net',srt,1,'Adjusted net per 100')+thS('adjo','Adj O',srt,1)+thS('adjd','Adj D',srt,1,'Lower is better')+thS('ortg','ORtg',srt,1)+thS('drtg','DRtg',srt,1)+thS('tempo','Pace',srt,1,'Possessions per 40 minutes')+thS('sos','SOS',srt,1,'Schedule strength: average adjusted net of opponents')+thS('luck','Luck',srt,1,'Wins above what the point margins say')+
       F.map(function(f){return thS(f[0],f[1],srt,1);}).join('')+D.map(function(z){return thS(z[0],(ZS[z[0]]||z[1])+' %',srt,1,z[1]+': share of the team’s shots');}).join('')+'</tr></thead><tbody>'+
-      rows.map(function(x){return '<tr><td class="r mut">'+rk[x.team]+'</td><td class="pin"><a class="nm" href="'+esc(href({team:x.team,league:lk,season:sn,view:null}))+'">'+esc(x.short||x.name)+'</a></td><td class="r">'+x.w+'–'+x.l+'</td><td class="r">'+sgn(x.net,1)+'</td><td class="r">'+fx(x.adjo,1)+'</td><td class="r">'+fx(x.adjd,1)+'</td><td class="r">'+fx(x.ortg,1)+'</td><td class="r">'+fx(x.drtg,1)+'</td><td class="r">'+fx(x.tempo,1)+'</td><td class="r">'+sgn(x.sos,1)+'</td><td class="r">'+sgn(x.luck,1)+'</td>'+
+      rows.map(function(x){return '<tr><td class="r mut">'+rk[x.team]+'</td><td class="pin"><a class="nm" href="'+esc(href({team:x.team,league:lk,season:sn,view:null}))+'">'+esc(x.short||x.name)+'</a></td><td class="r">'+wl(x)+'</td><td class="r">'+sgn(x.net,1)+'</td><td class="r">'+fx(x.adjo,1)+'</td><td class="r">'+fx(x.adjd,1)+'</td><td class="r">'+fx(x.ortg,1)+'</td><td class="r">'+fx(x.drtg,1)+'</td><td class="r">'+fx(x.tempo,1)+'</td><td class="r">'+sgn(x.sos,1)+'</td><td class="r">'+sgn(x.luck,1)+'</td>'+
         F.map(function(f){return '<td class="r">'+fx(x.four&&x.four[f[0]],1)+'</td>';}).join('')+D.map(function(z){return '<td class="r">'+fx(x.diet&&x.diet[z[0]],1)+'</td>';}).join('')+'</tr>';}).join('')+
       '</tbody></table></div><p class="note">'+(t.test?esc('Held-out check: the adjusted ratings predicted '+t.test.n+' game margins with a mean absolute error of '+t.test.mae_adj+' points, against '+t.test.mae_net+' for plain net rating. '):'')+'Select a column to sort.</p></section></div>';
     $('#view').innerHTML=h;
@@ -1054,7 +1066,7 @@ function vTeam(){
     document.title=x.name+' · '+l.name+' '+sn+' | International Savant';
     var rank=function(k,lower){var s=t.teams.slice().sort(function(a,b){return lower?a[k]-b[k]:b[k]-a[k];});return s.indexOf(x)+1;};
     var by={};d.players.forEach(function(p){by[p.id]=p;});
-    var h='<div class="wrap"><h1 class="vtitle">'+esc(x.name)+'</h1><p class="vsub">'+esc(l.name+' '+sn+' · '+x.w+'–'+x.l+' · through '+dshort((seasonInfo(lk,sn)||{}).through))+'</p>';
+    var h='<div class="wrap"><h1 class="vtitle">'+esc(x.name)+'</h1><p class="vsub">'+esc(l.name+' '+sn+' · '+wl(x)+' · through '+dshort((seasonInfo(lk,sn)||{}).through))+'</p>';
     h+='<div class="kpis">'+[['Adjusted net',sgn(x.net,1),ord(rank('net'))+' of '+t.teams.length],['Adjusted offense',fx(x.adjo,1),ord(rank('adjo'))],['Adjusted defense',fx(x.adjd,1),ord(rank('adjd',1))+', lower is better'],['Pace',fx(x.tempo,1),'possessions per 40'],['Schedule',sgn(x.sos,1),'opponents’ net'],['Luck',sgn(x.luck,1),'wins vs margins']].map(function(k){return '<div><span>'+esc(k[0])+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></div>';}).join('')+'</div>';
     // roster strip
     var pir=d.stats.indexOf('pir');
@@ -1144,7 +1156,7 @@ function vLeaders(){
       '<p class="poolline">Percentiles <b>'+esc(pl)+'</b>'+(s.lower?'; lower is better, so the percentile is flipped':'')+'. n is the stat’s own sample ('+esc(s.n==='poss'||s.unit==='per'?'possessions':String(s.n).replace(/^n_/,''))+').</p>';
     var poolFor=function(p){return pos==='all'?'all':'pos';};
     h+='<section class="sec">'+sh('Top '+(show.length<all?show.length+' of ':'')+all,sn+' · '+(s.unit==='per'?perLabel(m.per)+' · ':'')+(m.gt?'garbage time in':m.adj?'adjusted where the stat has it':'raw'))+'<div class="tw"><table class="tbl"><thead><tr><th class="r">#</th><th class="pin">Player</th><th>Team</th><th>Pos</th><th class="r">'+esc(s.key==='pir'?l.pir_label:s.label)+'</th><th class="r">Pct</th><th class="r">n</th><th class="r">G</th><th class="r">Min</th></tr></thead><tbody>'+
-      show.map(function(p,j){var mm={pool:poolFor(p),adj:m.adj,gt:m.gt,per:m.per},pc=p.q?pctFor(d,p,i,mm):null;return '<tr><td class="r mut">'+(j+1)+'</td><td class="pin"><span class="who">'+face(p)+'<a class="nm" href="'+esc(href({p:p.id,league:lk,season:sn,view:null,stat:null,lpos:null,lmin:null,sort:null}))+'">'+esc(p.name)+'</a></span></td><td>'+esc(p.team)+'</td><td>'+esc(p.pos||'—')+'</td><td class="r">'+esc(fmtV(s,valOf(p,i,m),{per:m.per,poss:p.poss,min:p.min}))+'</td><td class="r">'+(ok(pc)?pcChip(pc):'<span class="mut" title="'+(p.q?'no pool value':'not qualified')+'">—</span>')+'</td><td class="r">'+fx(p.n[i],0)+'</td><td class="r">'+p.gp+'</td><td class="r">'+fx(p.min,0)+'</td></tr>';}).join('')+
+      show.map(function(p,j){var mm={pool:poolFor(p),adj:m.adj,gt:m.gt,per:m.per},pc=p.q?pctFor(d,p,i,mm):null;return '<tr><td class="r mut">'+(j+1)+'</td><td class="pin"><span class="who">'+face(p)+'<a class="nm" href="'+esc(href({p:p.id,league:lk,season:sn,view:null,stat:null,lpos:null,lmin:null,sort:null}))+'">'+esc(p.name)+'</a></span></td><td>'+esc(p.team)+'</td><td>'+esc(p.pos||'—')+'</td><td class="r">'+esc(fmtV(s,valOf(p,i,m),{per:m.per,poss:p.poss,min:p.min}))+'</td><td class="r">'+(ok(pc)?pcChip(pc):'<span class="mut" title="'+(p.q?'no pool value':'not qualified')+'">—</span>')+'</td><td class="r">'+fx(p.n[i],0)+'</td><td class="r">'+p.gp+'</td><td class="r">'+fx(minsOf(p),0)+'</td></tr>';}).join('')+
       '</tbody></table></div>'+(show.length<all?'<button type="button" class="more" data-set="sort" data-v="all">Show all '+all+'</button>':'')+(rows.length?'':'<p class="empty">No player meets that minimum.</p>')+'</section></div>';
     $('#view').innerHTML=h;
   });
@@ -1166,10 +1178,10 @@ function vCountry(){
       var h='<div class="wrap"><h1 class="vtitle" style="display:flex;align-items:center;gap:16px">'+(iso?'<img src="'+BASE+'flags/'+esc(iso)+'.svg" alt="" width="64" height="48" style="width:64px;height:48px;object-fit:cover">':'')+esc(nm)+'</h1><p class="vsub">'+esc(people+' players across '+ks.length+' league-season'+(ks.length===1?'':'s')+' on file.')+'</p>'+
         '<div class="ctls">'+perCtl()+'</div>';
       ks.forEach(function(k,j){var lk=k.split('/')[0],sn=k.split('/')[1],l=LG[lk],d=fs[j][0],tm=fs[j][1].by,ix=function(s){return d.stats.indexOf(s);};
-        var rows=list.filter(function(r){return r[1]===lk&&r[2]===sn;}).map(function(r){return by[k+'/'+r[0]];}).filter(Boolean).filter(function(p,i2,a){return a.indexOf(p)===i2;}).sort(function(a,b){return b.min-a.min;});
+        var rows=list.filter(function(r){return r[1]===lk&&r[2]===sn;}).map(function(r){return by[k+'/'+r[0]];}).filter(Boolean).filter(function(p,i2,a){return a.indexOf(p)===i2;}).sort(function(a,b){return minsOf(b)-minsOf(a);});
         var cols=['pts','ts','ast','reb','pir'].filter(function(s){return ix(s)>=0;});
         h+='<section class="sec">'+sh(l.name+' '+sn,rows.length+' players · '+perLabel(m.per))+'<div class="tw"><table class="tbl"><thead><tr><th class="pin">Player</th><th>Team</th><th>Pos</th><th class="r">Age</th><th class="r">G</th><th class="r">Min</th>'+cols.map(function(s){return '<th class="r">'+esc(s==='pir'?l.pir_label:BYK[s].label)+'</th>';}).join('')+'</tr></thead><tbody>'+
-          rows.map(function(p){var c={per:m.per,poss:p.poss,min:p.min};return '<tr><td class="pin"><span class="who">'+face(p)+'<a class="nm" href="'+esc(href({p:p.id,league:lk,season:sn,country:null}))+'">'+esc(p.name)+'</a></span></td><td>'+esc(teamName(tm,p.team,true))+'</td><td>'+esc(p.pos||'—')+'</td><td class="r">'+fx(p.age,1)+'</td><td class="r">'+p.gp+'</td><td class="r">'+fx(p.min,0)+'</td>'+
+          rows.map(function(p){var c={per:m.per,poss:p.poss,min:p.min};return '<tr><td class="pin"><span class="who">'+face(p)+'<a class="nm" href="'+esc(href({p:p.id,league:lk,season:sn,country:null}))+'">'+esc(p.name)+'</a></span></td><td>'+esc(teamName(tm,p.team,true))+'</td><td>'+esc(p.pos||'—')+'</td><td class="r">'+fx(p.age,1)+'</td><td class="r">'+p.gp+'</td><td class="r">'+fx(minsOf(p),0)+'</td>'+
             cols.map(function(s){var i=ix(s),pc=p.pc&&p.pc.pos?p.pc.pos[i]:null;return '<td class="r">'+esc(fmtV(BYK[s],valOf(p,i,m),c))+(s!=='pir'&&ok(pc)?pcChip(pc):'')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div><p class="note">Small numbers: each player’s percentile in his default pool (same competition, season and position, schedule-adjusted; all positions where no position bucket exists yet).</p></section>';});
       if(!ks.length)h+='<p class="empty">No players from '+esc(nm)+' in the seasons on file.</p>';
       h+='<section class="sec">'+sh('Other countries','Every league on file')+'<div class="chips">'+cg.slice(0,24).map(function(c){return countryChip(c,c===grp);}).join('')+'</div></section></div>';
@@ -1183,6 +1195,7 @@ var busy=0;
 function navCurrent(v){$$('.tnav a').forEach(function(a){if(a.dataset.go===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 function render(){
   var my=++busy,v=S.p?'player':S.team?'team':S.country?'country':(S.view||'front'),fn={player:vPlayer,team:vTeam,country:vCountry,players:vPlayers,teams:vTeams,leaders:vLeaders,front:vFront}[v]||vFront;
+  document.body.classList.toggle('view-home',fn===vFront);
   navCurrent(v==='player'||v==='country'?'players':v==='team'?'teams':v);
   if(v!=='player')setRobots(false);
   if(v==='front')document.title='International Savant: international basketball on percentile bars | Western Conference Elitists';
@@ -1229,12 +1242,14 @@ var sb=$('#sbtn');
 sb.addEventListener('click',function(){var p=$('#spanel'),open=p.hidden;p.hidden=!open;sb.setAttribute('aria-expanded',String(open));if(open)$('#tq').focus();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSearch();});
 readURL();
+if(S.p||S.team||S.country||(S.view&&S.view!=='front'))document.body.classList.remove('view-home');
 Promise.all([load('index'),load('registry'),load('people')]).then(function(a){
   IDX=a[0];REG=a[1];
   IDX.leagues.forEach(function(l){LG[l.key]=l;});
   REG.stats.forEach(function(s){BYK[s.key]=s;});
   var C={};(a[2].cols||[]).forEach(function(k,i){C[k]=i;});
   PEOPLE=a[2].people.map(function(r){var o={id:r[C.id],name:r[C.name],iso:r[C.iso],league:r[C.league],season:r[C.season],team:r[C.team],minor:!!r[C.minor],pos:r[C.pos],_n:norm(r[C.name])};PBY[o.id]=o;return o;});
+  MOVED=a[2].moved||{};
   $('#ver').textContent='International Savant '+IDX.version+' · built '+dshort(IDX.built)+', games through '+dshort(IDX.through)+'.';
   if(IDX.credit)$('#credit').textContent=IDX.credit;
   wireSearch($('#tq'),$('#tres'));
