@@ -539,6 +539,9 @@ def fantasy_gate(alarm, proj, doc, season):
         off = [p["name"] for i, p in men.items() if card.get(str(i), p["pos"]) != p["pos"]]
         if off:
             alarm(f"fantasy positions: {len(off)} player(s) with another position than their card, e.g. {', '.join(off[:4])}")
+        if proj.get("no_salaries"):
+            alarm(f"fantasy availability: no salaries for {', '.join(proj['no_salaries'])}, so a season a paid man missed "
+                  "is left out of his availability instead of counting as 0 of 82 (B372)")
     except Exception as e:  # noqa
         alarm(f"fantasy positions: the check failed ({repr(e)[:160]})")
 
