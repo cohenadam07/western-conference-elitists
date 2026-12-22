@@ -994,6 +994,24 @@
    "bugs": [
     "B404"
    ]
+  },
+  {
+   "id": "nba-free-throw-assists-2024-25",
+   "definition": "Free-throw assists / 75, Assist-to-pass %, Assist points created / 75 and Points created / 75 (NBA Savant) all count free-throw assists. They are shown only for seasons whose passing table has them: at least 2 for every 100 assists, league-wide. Deflections / 75 is shown from 2016-17, the first season with a full hustle table.",
+   "covers": "NBA regular seasons 2013-14 on (passing), 2016-17 on (deflections). Left out: the four passing stats in 2024-25 (166 free-throw assists, 65,311 assists); deflections in 2015-16 (223 for the league, 147 players).",
+   "inputs": "NBA.com player tracking, Passing: FT_AST, AST, AST_PTS_CREATED, AST_TO_PASS_PCT_ADJ, PASSES_MADE. NBA.com hustle stats: DEFLECTIONS.",
+   "second_calc": "Points created for each assist: 2.43 in 2024-25 against 2.56 the seasons before and after, the gap the missing free throws leave.",
+   "totals": "Free-throw assists for each assist: .046 to .118 in every other season 2013-14 to 2025-26. Deflections: 30,859 to 42,794 a season from 2016-17.",
+   "cases": "tests_b401.py runs the engine's pass on six seasons' real shares and its deflection lines on 2015-16 and 2016-17; b405_compare.mjs runs the page's compare row.",
+   "outside": "None found.",
+   "gate": "ext_engine.SANITY leaves the stats out of any build whose table lacks free-throw assists; ext_config.LEFT_OUT keeps 2024-25 out of the published files, with the reason.",
+   "checks": [
+    "pipeline/basketball/tests_b401.py",
+    "tools/bug-squash/b405_compare.mjs"
+   ],
+   "bugs": [
+    "B405"
+   ]
   }
   ]
 }

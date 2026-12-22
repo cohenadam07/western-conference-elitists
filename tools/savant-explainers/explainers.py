@@ -131,7 +131,7 @@ E = {
             source=f"{NBA} matchup tracking, 2017-18 on.", sample="Hatched under 100 shots defended."),
  "defl": dict(what="Deflections per 75: tipped passes and dribbles. The best single hustle indicator of defensive playmaking.",
             formula="Deflections/75 = DEFLECTIONS ÷ POSS × 75 (full season only; the NBA doesn't split hustle stats by recent games)",
-            source=f"{NBA} hustle stats, 2015-16 on.", sample="Hatched under 300 possessions."),
+            source=f"{NBA} hustle stats, 2016-17 on (the 2015-16 table holds a handful of games).", sample="Hatched under 300 possessions."),
  # ---- physical
  "height": dict(what="Height as listed by the league.", formula="Listed height in inches, shown as feet and inches (rounded to the nearest inch).",
             source=f"{NBA} player bio stats.", sample="None."),

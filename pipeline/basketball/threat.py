@@ -14,7 +14,7 @@ never re-derived here; tsa is the sample the card's ts carries). Three parts:
               efficiency alone (77 player-seasons, 2017-18 to 2025-26, in a season's top 60
               with below-average Points / 75); pae weighs the efficiency by the volume it was on.
     Creation  ast (Assist %), potast (Potential assists / 75), astpts75 (Assist points
-              created / 75), top75 (Time of possession / 75; left out in 2024-25 and
+              created / 75; left out in 2024-25, whose table has no free-throw assists), top75 (Time of possession / 75; left out in 2024-25 and
               2025-26, when the NBA's time of possession runs long: ext_config.LEFT_OUT)
     Overall   obpm (Offensive BPM) and, from 2025-26, gravity: the average of gravonp and
               gravoni (on-ball perimeter and interior). Off-ball gravity is spacing, not
@@ -67,7 +67,7 @@ MIN_RECIPE = 30
 # about twice as hard.
 K = {"score": 251, "create": 84, "overall": 316}
 K_EQUAL = {"score": 251, "create": 84, "overall": 211}
-LEFT_OUT = {"top75": {"2024-25", "2025-26"}}        # = ext_config.LEFT_OUT, for the inputs here (tests_b401.py)
+LEFT_OUT = {"top75": {"2024-25", "2025-26"}, "astpts75": {"2024-25"}}        # = ext_config.LEFT_OUT, for the inputs here (tests_b401.py)
 
 
 def pool_line(team_games=None):

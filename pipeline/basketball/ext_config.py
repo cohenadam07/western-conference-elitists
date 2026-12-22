@@ -507,7 +507,7 @@ EXT_METRICS = [
       "Points / 75 × (TS% − league TS%)), Creation (Assist %, potential assists / 75, assist points created / 75, time of possession / 75) and "
       "Overall (Offensive BPM and, from 2025-26, on-ball gravity, net of Scoring). Shown as a percentile; the number is an average z-score.",
       f"{MAT} (who guarded whom, partial possessions), 2017-18 on; the threat inputs are NBA Savant's own stats (OBPM from {BRF}). "
-      f"{NBA_NOTE} {SEASON_ONLY} Time of possession is left out of 2024-25 and 2025-26, when the NBA published it broken.",
+      f"{NBA_NOTE} {SEASON_ONLY} Time of possession is left out of 2024-25 and 2025-26, when the NBA published it broken. Assist points created are left out of 2024-25, whose free-throw assists are missing.",
       "Hatched under 560 matchup possessions.", beside="mtch", lead="pct", parts=("mtchc_score", "mtchc_create")),
     M("mtchc_score", "Matchup difficulty: scoring part", "def", "Matchups & help", "num2", 600, False, "match", False, "2017-18",
       "The scoring threat of the players he guards: mtchc's Scoring part alone. High for defenders who take the other team's best scorers.",
@@ -516,7 +516,7 @@ EXT_METRICS = [
     M("mtchc_create", "Matchup difficulty: creation part", "def", "Matchups & help", "num2", 500, False, "match", False, "2017-18",
       "The creation threat of the players he guards: mtchc's Creation part alone. High for defenders who chase the other team's playmakers.",
       "Σ (each opponent's Creation part × possessions he guarded him) ÷ Σ possessions. Creation = Assist %, potential assists / 75, assist points created / 75 and time of possession / 75, z-scored within the season and shrunk by minutes.",
-      f"{MAT}, 2017-18 on. {NBA_NOTE} {SEASON_ONLY} Time of possession is left out of 2024-25 and 2025-26.", "Hatched under 500 matchup possessions.", scope="board"),
+      f"{MAT}, 2017-18 on. {NBA_NOTE} {SEASON_ONLY} Time of possession is left out of 2024-25 and 2025-26, assist points created out of 2024-25.", "Hatched under 500 matchup possessions.", scope="board"),
     M("mtchc_overall", "Matchup difficulty: overall part", "def", "Matchups & help", "num2", 1200, False, "match", False, "2017-18",
       "The overall-impact threat of the players he guards: mtchc's Overall part (Offensive BPM and on-ball gravity, net of scoring).",
       "Σ (each opponent's Overall part × possessions he guarded him) ÷ Σ possessions; mtchc = (scoring + creation + overall) ÷ 3.",
@@ -742,6 +742,10 @@ LEFT_OUT = {(k, "2024-25"): _COLUMN.format(s="2024-25") for k in ("drvft", "drvp
 # B404 (Dec 2026): the 2025-26 table the NBA re-published by Oct 2026 has somebody holding the ball 47.9 of every 48 minutes.
 LEFT_OUT.update({(k, "2025-26"): "The NBA's 2025-26 time of possession adds up to 47.9 of every 48 minutes, with no time left for passes, shots "
                                  "and loose balls (41 to 42 in 2013-14 to 2023-24), so the season is left blank." for k in ("top75", "spt")})
+# B405 (Dec 2026): free-throw assists are missing from the 2024-25 passing table (166 for the league, 5,429 the season after),
+# and these three count them: assist-to-pass %, and the points his assists created, alone and with his own.
+LEFT_OUT.update({(k, "2024-25"): "The NBA's 2024-25 passing table is missing free-throw assists, which this stat counts, so the season is left blank."
+                 for k in ("astpass", "astpts75", "ptsc75")})
 for _m in EXT_METRICS:
     _m["source"] += "".join(" " + why.replace("so the season", "so that season") for (k, s), why in sorted(LEFT_OUT.items()) if k == _m["key"])
 

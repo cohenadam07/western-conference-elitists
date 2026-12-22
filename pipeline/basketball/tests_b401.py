@@ -78,5 +78,42 @@ class TimeOfPossession(unittest.TestCase):
         self.assertEqual({(k, s) for k, ss in TH.LEFT_OUT.items() for s in ss}, {x for x in XC.LEFT_OUT if x[0] in TH.EXT_INPUTS})
 
 
+class PassingWithoutFreeThrowAssists(unittest.TestCase):
+    # free-throw assists for each assist, league-wide
+    SHARE = {"2013-14": 0.118, "2017-18": 0.0468, "2018-19": 0.0462, "2023-24": 0.0843, "2024-25": 0.0025, "2025-26": 0.0825}
+    COUNT_THEM = {"ftast75", "astpass", "astpts75", "ptsc75"}
+
+    def table(self, share):
+        return dict(PASSES_MADE=3000, AST=1000, FT_AST=1000 * share, SECONDARY_AST=100, POTENTIAL_AST=1800, AST_PTS_CREATED=2500, AST_TO_PASS_PCT_ADJ=0.4)
+
+    def test_the_four_that_count_them_go_and_the_rest_stay(self):
+        for s, share in self.SHARE.items():
+            m, _ = nba_pass(s, Passing=self.table(share))
+            self.assertEqual(self.COUNT_THEM & set(m), set() if s == "2024-25" else self.COUNT_THEM, s)
+            self.assertLessEqual({"pass75", "secast75", "astconv"}, set(m), s)
+
+    def test_a_finished_season_loses_its_published_numbers_and_says_why(self):
+        kept, why = finished("2024-25", ftast75=0.1, astpass=9.0, astpts75=12.0, ptsc75=30.0, pass75=60.0)
+        self.assertEqual(kept, {"pass75"})
+        for k in ("astpass", "astpts75", "ptsc75"):
+            self.assertIn("missing free-throw assists", why[k])
+        self.assertEqual(finished("2025-26", astpass=9.0)[0], {"astpass"})
+
+
+class Deflections(unittest.TestCase):
+    def test_not_read_before_the_first_full_season(self):
+        """The engine's own lines, run on a made-up hustle table: 2015-16 is not tracked, 2016-17 is."""
+        import savant_config as C
+        src = open(os.path.join(HERE, "savant_engine.py")).read()
+        i = src.index("    # defl: deflections / 75")
+        block = "\n".join(x[4:] for x in src[i:src.index("    # grav: ", i)].splitlines())
+        for s, want in (("2015-16", False), ("2016-17", True)):
+            ns = dict(C=C, season=s, universe={1: {"m": {}}}, unavailable=set(), adv_season=pd.DataFrame([dict(poss=5000)], index=[1]),
+                      track_poss=E.track_poss, load_hustle=lambda season: pd.DataFrame([dict(DEFLECTIONS=200)], index=[1]))
+            exec(block, ns)
+            self.assertEqual("defl" in ns["universe"][1]["m"], want, s)
+            self.assertEqual("defl" in ns["unavailable"], not want, s)
+
+
 if __name__ == "__main__":
     unittest.main()

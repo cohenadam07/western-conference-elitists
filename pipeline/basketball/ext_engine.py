@@ -256,9 +256,10 @@ def nba_pass(season, players, live=False, log=print):
             put(pid, "secast75", _per75(_g(r, "SECONDARY_AST"), ps), ps, 2)
             if "FT_AST" not in broken:
                 put(pid, "ftast75", _per75(_g(r, "FT_AST"), ps), ps, 2)
-            apc = _g(r, "AST_PTS_CREATED")
+            # without the free-throw assists, the points his assists made and the adjusted assist-to-pass % are short too
+            apc = _g(r, "AST_PTS_CREATED") if "FT_AST" not in broken else None
             put(pid, "astpts75", _per75(apc, ps), ps)
-            if passes:
+            if passes and "FT_AST" not in broken:
                 put(pid, "astpass", 100 * (_g(r, "AST_TO_PASS_PCT_ADJ") or 0), passes)
             if pot and not bad:
                 put(pid, "astconv", 100 * (ast or 0) / pot, pot)
