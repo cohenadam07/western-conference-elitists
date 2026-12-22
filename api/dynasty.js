@@ -20,7 +20,7 @@
 //
 // KEYS
 //   dyn:rating           ZSET  pid -> rating (the live price)
-//   dyn:prev             HASH  pid -> rating snapshot, rolled once a day (movement arrows)
+//   dyn:prev             HASH  pid -> the rating he was listed at, written once (movement arrows)
 //   dyn:streak           HASH  pid -> signed run of extreme finishes (+first / -last)
 //   dyn:seen             HASH  pid -> times shown (sample size behind a price)
 //   dyn:n                STR   all-time pick count
@@ -179,7 +179,7 @@ async function ensureSeeded(req) {
     chunk.forEach((p) => {
       zadd.push(String(p.rating), String(p.id))
       // only seed a baseline for players who have none, or an existing asset would have its
-      // 24h reference quietly reset to today and show flat when it had actually moved
+      // listing price quietly reset to today and show flat when it had actually moved
       if (!hasPrev.has(String(p.id))) { hset.push(String(p.id), String(p.rating)); anyPrev = true }
     })
     await pipe(anyPrev ? [zadd, hset] : [zadd])
@@ -215,7 +215,7 @@ async function readBoard(limit) {
       seen: Number(N[id] || 0),
     })
   }
-  // rank movement needs yesterday's ORDER, not just yesterday's price
+  // rank movement needs the ORDER at listing, not just the price at listing
   const prevOrder = Object.keys(P).sort((a, b) => Number(P[b]) - Number(P[a]))
   const prevRank = {}
   prevOrder.forEach((id, i) => { prevRank[id] = i + 1 })
@@ -311,7 +311,39 @@ function uniqueName(name, roster, self) {
   return name
 }
 
-// Settle a room: one consensus, one Elo update, weighted as described at LOBBY_W_CAP.
+// The one write that settles a round, as a single script. Members poll every second, so several
+// requests can find the same round over at the same moment, and each works out the result; only
+// the first to get here may count it. The check (still live, still this round) and every write
+// happen in one step inside the store, so no second request can slip between them, and a function
+// that dies has written either all of it or nothing, in which case the next poll settles.
+//   KEYS  room, dyn:rating, dyn:seen, dyn:streak, dyn:n, dyn:recent
+//   ARGV  round, result, room ttl, tape entry ('' = nothing to price), tape length,
+//         then id, move, new streak for each player
+// Returns 1 if this call settled the round, 0 if it was already settled.
+const SETTLE = `
+if redis.call('HGET', KEYS[1], 'status') ~= 'live' or redis.call('HGET', KEYS[1], 'round') ~= ARGV[1] then return 0 end
+redis.call('HSET', KEYS[1], 'status', 'settled', 'result', ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+if ARGV[4] ~= '' then
+  for i = 6, #ARGV, 3 do
+    redis.call('ZINCRBY', KEYS[2], ARGV[i + 1], ARGV[i])
+    redis.call('HINCRBY', KEYS[3], ARGV[i], 1)
+    redis.call('HSET', KEYS[4], ARGV[i], ARGV[i + 2])
+  end
+  redis.call('INCR', KEYS[5])
+  redis.call('LPUSH', KEYS[6], ARGV[4])
+  redis.call('LTRIM', KEYS[6], 0, ARGV[5])
+end
+return 1`
+
+async function commitSettle(code, round, result, tape = '', moves = []) {
+  const keys = [lobK(code), 'dyn:rating', 'dyn:seen', 'dyn:streak', 'dyn:n', 'dyn:recent']
+  return Number(await redis(['EVAL', SETTLE, String(keys.length), ...keys,
+    String(round), JSON.stringify(result), String(LOBBY_TTL), tape, String(RECENT_KEEP - 1), ...moves])) === 1
+}
+
+// Settle a room: one consensus, one Elo update, weighted as described at LOBBY_W_CAP. Returns
+// null when another request settled this round first.
 // Deliberately a single application rather than one per member — n members re-answering the
 // same question is not n independent results, which is the same reasoning behind the daily
 // group's damping further down.
@@ -324,11 +356,7 @@ async function settleLobby(code, group, orders, meta = {}) {
       ballots: [], tally: {},
       moved: group.map((id) => ({ id, delta: 0, rating: null })),
     }
-    await pipe([
-      ['HSET', lobK(code), 'status', 'settled', 'result', JSON.stringify(empty)],
-      ['EXPIRE', lobK(code), LOBBY_TTL],
-    ])
-    return { result: empty }
+    return (await commitSettle(code, meta.round || 0, empty)) ? { result: empty } : null
   }
   const { consensus, pts, agreement } = borda(orders, group)
   const weight = lobbyWeight(orders.length, agreement)
@@ -345,22 +373,19 @@ async function settleLobby(code, group, orders, meta = {}) {
   const delta = eloUpdates(consensus, ratings, streaks, seenCounts)
   Object.keys(delta).forEach((k) => { delta[k] *= weight })
 
-  const cmds = []
+  const moves = []
+  let tape = ''
   // A room that could not agree has produced no information, so it writes nothing at all —
   // no rating change, no streak flip, no seen count. It still gets its result screen.
   if (weight > 0) {
     consensus.forEach((id, idx) => {
-      cmds.push(['ZINCRBY', 'dyn:rating', delta[id].toFixed(4), id])
-      cmds.push(['HINCRBY', 'dyn:seen', id, 1])
       const prev = Number(streaks[id] || 0)
       let next = 0
       if (idx === 0) next = prev > 0 ? prev + 1 : 1
       else if (idx === GROUP - 1) next = prev < 0 ? prev - 1 : -1
-      cmds.push(['HSET', 'dyn:streak', id, String(Math.max(-STREAK_CAP * 2, Math.min(STREAK_CAP * 2, next)))])
+      moves.push(id, delta[id].toFixed(4), String(Math.max(-STREAK_CAP * 2, Math.min(STREAK_CAP * 2, next))))
     })
-    cmds.push(['INCR', 'dyn:n'])
-    cmds.push(['LPUSH', 'dyn:recent', JSON.stringify({ order: consensus, ts: Date.now(), lobby: code })])
-    cmds.push(['LTRIM', 'dyn:recent', 0, RECENT_KEEP - 1])
+    tape = JSON.stringify({ order: consensus, ts: Date.now(), lobby: code })
   }
   // How many people put each player in each slot. The consensus line says what the room
   // decided; this says how lopsided that decision was — a 4-0 first place and a 2-1-1 read
@@ -377,10 +402,7 @@ async function settleLobby(code, group, orders, meta = {}) {
       id, delta: Math.round(delta[id] || 0), rating: Math.round(ratings[id] + (delta[id] || 0)),
     })),
   }
-  cmds.push(['HSET', lobK(code), 'status', 'settled', 'result', JSON.stringify(result)])
-  cmds.push(['EXPIRE', lobK(code), LOBBY_TTL])
-  await pipe(cmds)
-  return { result }
+  return (await commitSettle(code, result.round, result, tape, moves)) ? { result } : null
 }
 
 // ---------------------------------------------------------------- matchmaking
@@ -620,13 +642,20 @@ export default async function handler(req, res) {
           uid: u, name: roster[u] || 'Anonymous', order: o.split(','),
         }))
         const settled = await settleLobby(code, group, orders, { abstained, round, ballots })
-        res.status(200).json({
-          ok: true, code, group, round, status: 'settled', host: m.host === uid,
-          roster, submitted: Object.keys(subs), abstained,
-          youAbstained: abstained.includes(uid), minToStart: LOBBY_MIN_START,
-          roundMs: LOBBY_ROUND_MS, ...settled,
-        })
-        return
+        if (settled) {
+          res.status(200).json({
+            ok: true, code, group, round, status: 'settled', host: m.host === uid,
+            roster, submitted: Object.keys(subs), abstained,
+            youAbstained: abstained.includes(uid), minToStart: LOBBY_MIN_START,
+            roundMs: LOBBY_ROUND_MS, ...settled,
+          })
+          return
+        }
+        // Another request got there first: read the room again and answer with what it wrote.
+        m = unflatten(await redis(['HGETALL', lobK(code)]))
+        round = Number(m.round || 0)
+        subs = unflatten(await redis(['HGETALL', lobK(code, ':s' + round)]))
+        group = m.group ? String(m.group).split(',') : []
       }
 
       const stored = m.result ? JSON.parse(m.result) : null

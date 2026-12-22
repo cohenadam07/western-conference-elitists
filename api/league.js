@@ -36,13 +36,19 @@ async function redis(cmd) {
   } catch { return null }
 }
 
+// An empty dictionary is a platform that did not answer, not a platform with no players. It is
+// never kept, here or in Redis (and one kept earlier is not believed): it would turn every
+// league into one with no rosters for a day. The caller says it could not reach the platform.
+const isEmpty = (v) => !v || !Object.keys(v).length
+
 async function cached(key, ttl, build) {
   if (mem.has(key)) return mem.get(key)
   const hit = await redis(['GET', key])
   if (hit) {
-    try { const v = JSON.parse(hit); mem.set(key, v); return v } catch { /* rebuild */ }
+    try { const v = JSON.parse(hit); if (!isEmpty(v)) { mem.set(key, v); return v } } catch { /* rebuild */ }
   }
   const v = await build()
+  if (isEmpty(v)) return v
   mem.set(key, v)
   await redis(['SET', key, JSON.stringify(v), 'EX', ttl])
   return v
@@ -100,6 +106,7 @@ async function sleeper(code, leagueId) {
     sleeperDict(),
   ])
   if (!rosters || !rosters.length) return { error: 'no-league' }
+  if (isEmpty(dict)) return { error: 'no-players' }
   const owner = {}
   for (const u of users || []) owner[u.user_id] = u.display_name || u.username
   const teams = rosters.map((r) => ({
@@ -134,6 +141,7 @@ async function fantrax(code) {
     fantraxDict(),
   ])
   if (!res || res.error) return { error: 'no-league' }
+  if (isEmpty(dict)) return { error: 'no-players' }
   const src = res.rosters || res
   const teams = []
   for (const tid in src) {

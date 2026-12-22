@@ -562,7 +562,7 @@ var METRICS=[
     "fourth downs gone for ÷ fourth downs, neutral situations"),
   M('sec_play','Tempo','Style','sec',true,
     "Seconds between his snaps.",
-    "How fast he plays. Fewer seconds means a quicker tempo, so the notches are flipped and a long bar is a fast offence.",
+    "How fast he plays. Fewer seconds means a quicker tempo, so the notches are flipped and a long bar is a fast offence. Available from 2001.",
     "average seconds between consecutive snaps, neutral situations"),
   M('shotgun','Shotgun rate','Style','pct1',false,
     "How often his quarterback lines up in shotgun.",
@@ -570,7 +570,7 @@ var METRICS=[
     "shotgun snaps ÷ plays, neutral situations"),
   M('nohuddle','No-huddle rate','Style','pct1',false,
     "How often he skips the huddle.",
-    "Tempo as a weapon: no-huddle stops the defence substituting and wears it down.",
+    "Tempo as a weapon: no-huddle stops the defence substituting and wears it down. Available from 2003.",
     "no-huddle snaps ÷ plays, neutral situations"),
   M('plays_g','Plays per game','Style','num1',false,
     "How many offensive plays his teams run per game.",
@@ -1927,7 +1927,7 @@ function renderLeaders(){
     +board('Most pass-happy','proe',function(c){return fmt('sgn1',c.proe);},false,
            'Pass rate over expected, 2006 on.')
     +board('Fastest tempo','sec_play',function(c){return c.sec_play.toFixed(1)+'s';},true,
-           'Seconds between snaps in neutral situations.')
+           'Seconds between snaps in neutral situations, 2001 on.')
     +d4Board()
     +unitBoard('O','motion','Most pre-snap motion','pct1',false)
     +unitBoard('D','blitz','Blitz-happiest defence','pct1',false)

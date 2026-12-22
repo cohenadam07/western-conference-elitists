@@ -460,11 +460,16 @@ test('the rules that live inline in the pages are still there', () => {
   pin(sources.dynastyApiJs, 'configured: true, seeded: rows.length > 0, total, board: rows,', 'the board answer')
   pin(sources.dynastyApiJs, "['HINCRBY', 'dyn:seen', id, 1]", 'what "seen" counts')
 
-  // Why the tool leaves out the page's "24h" change: the snapshot it is measured against is
-  // written in one place only, when a player is first listed, and never rolled. If this
-  // fails, someone added the daily roll, and the change can be reported after all.
+  // The page's change column: the price it is measured against is written in one place only,
+  // when a player is first listed, and never rolled. If the next two fail, someone added a
+  // daily roll, and the page's wording has to change with it.
   assert.equal(sources.dynastyApiJs.split("'dyn:prev'").length - 1, 3, "api/dynasty.js touches 'dyn:prev' somewhere new")
   assert.equal((sources.dynastyApiJs.match(/\['HSET', 'dyn:prev'\]/g) || []).length, 1, 'dyn:prev is now written in more than one place')
+  // So the page has to call it what it is, everywhere it shows it (B250).
+  assert.doesNotMatch(pages.dynasty, /24h|24 hours|daily snapshot|once a day,|YET TODAY|right now —/i, 'Dynasty.jsx calls the change since listing a daily one')
+  pin(pages.dynasty, '<span className="dyn-label text-right">Since listing</span>', 'the change column')
+  pin(pages.dynasty, 'SINCE EACH PLAYER WAS LISTED', 'the movers heading')
+  for (const label of ['Top gainer', 'Top loser']) assert.equal(pages.dynasty.split(`<Stat label="${label} · since listing"`).length - 1, 2, `${label}: both places say since when`)
 
   // What the banner shows, and how it is gathered: the tool's list is this one minus uploads.
   pin(pages.home, 'const recent = pickRecent(WHATS_NEW.items).map((it) => ({ text: label(it), tag: stamp(it), fresh: it.fresh, to: it.to, href: it.href }))', 'how the banner picks its lines')
@@ -489,7 +494,7 @@ test('the rules that live inline in the pages are still there', () => {
   pin(pages.dynasty, "const qs = new URLSearchParams({ platform, code: code.trim() })", 'what the Dynasty page asks /api/league for')
   pin(pages.dynasty, "if (leagueId) qs.set('league', leagueId)", 'how the Dynasty page picks a league')
   pin(pages.dynasty, 'fetch(`/api/league?${qs}`)', 'the league reader')
-  for (const said of ["'no-user': 'No Sleeper user with that username.'", "'no-leagues': 'That account has no NBA leagues we can see.'", "'no-league': 'Could not read that league. If it is private, paste your roster instead.'", "'empty': 'That league came back with no rosters yet.'", "'bad-code': 'That does not look like a valid code.'", "}[j.error] || 'Could not reach that league. Paste your roster instead.')"]) pin(pages.dynasty, said, 'what the Dynasty page says when a league cannot be read')
+  for (const said of ["'no-user': 'No Sleeper user with that username.'", "'no-leagues': 'That account has no NBA leagues we can see.'", "'no-league': 'Could not read that league. If it is private, paste your roster instead.'", "'empty': 'That league came back with no rosters yet.'", "'bad-code': 'That does not look like a valid code.'", "'no-players': 'Could not reach that platform’s player list just now. Try again in a minute, or paste your roster.'", "}[j.error] || 'Could not reach that league. Paste your roster instead.')"]) pin(pages.dynasty, said, 'what the Dynasty page says when a league cannot be read')
   pin(pages.dynasty, '? `Best possible lineup for each team at ${leagueRanks.slots.join(\' / \')} — every roster is optimised, not taken as currently set, so this compares ceilings rather than who remembered to set their lineup.`', 'what the lineup order means')
   pin(pages.dynasty, ": 'Every rostered player, summed. Measures accumulated equity, which rewards depth a starting lineup never plays.'}", 'what the roster order means')
   pin(pages.dynasty, '{[...leagueRanks.teams].sort((a, b) => b[rankMode] - a[rankMode]).map((t, i, arr) => {', 'the two orders')
@@ -1467,6 +1472,22 @@ test('what\'s new is the banner\'s list, uploads aside, picked by the banner\'s 
   console.log(`      ${moments} moments, ${lines} banner lines compared with the banner's own pickRecent, label and stamp`)
 })
 
+// ---- 5c. Comp Chain's daily streak (B255) ------------------------------------------------
+
+test('Comp Chain shows a streak only while it is alive (B255)', async () => {
+  const { dayBefore, dayKey, liveStreak } = await import('../../src/lib/dailyStreak.js')
+  const now = new Date(2026, 11, 22, 0, 5)                     // five past midnight, the reader's own time
+  assert.deepEqual([dayKey(now), dayBefore(now)], ['2026-12-22', '2026-12-21'])
+  assert.equal(liveStreak({ streak: 6, lastDaily: '2026-12-22' }, now), 6, 'won today')
+  assert.equal(liveStreak({ streak: 6, lastDaily: '2026-12-21' }, now), 6, 'won yesterday, today still to play')
+  assert.equal(liveStreak({ streak: 6, lastDaily: '2026-12-20' }, now), 0, 'missed a day')
+  assert.equal(liveStreak({ streak: 0, lastDaily: null }, now), 0, 'never played')
+  assert.equal(dayBefore(new Date(2027, 0, 1)), '2026-12-31')
+  const page = read('src/pages/CompChain.jsx')
+  assert.ok(page.includes('const streak = liveStreak(stats)'), 'Comp Chain no longer works out whether the streak is alive')
+  assert.equal(page.split('stats.streak').length - 1, 0, 'Comp Chain shows the saved streak without checking it is alive')
+})
+
 // ---- 5d. a fan's fantasy league ----------------------------------------------------------
 
 // Dynasty.jsx's own code for a connected league, lifted out of the page and run as it is:
@@ -1584,6 +1605,44 @@ test('a connected league is valued the way the Dynasty page values it, every tea
   assert.ok(platformCalls.length > 0)
   reset()
   console.log(`      ${cases.length} leagues, ${teams} teams and ${players.toLocaleString('en-US')} players valued the same way as the page's own code`)
+})
+
+test('a rostered player is never priced as another man with his surname (B248)', () => {
+  const seed = json('public/dynasty/players.json').players
+  const latest = json('public/savant-current.json')
+  const season = Object.keys(latest.data).sort().pop()
+  const now = latest.data[season].players
+  const src = read('api/_site.js')
+  const at = src.indexOf('function priceList(')
+  const connector = vm.runInNewContext(`(${src.slice(at, closingBrace(src, src.indexOf('{', at)) + 1)})`, { String, Math, Set, Array, Object })
+  // Each line is a team of its own, so no line hides behind another. The page and the connector must agree on every one.
+  const price = (lines) => {
+    const page = pageLeague({ teams: lines.map((l, i) => ({ id: i, name: `Team ${i}`, players: [l].flat() })) }, [{ id: seed[0].id, rating: seed[0].rating, rank: 1 }]).teams
+    return lines.map((l, i) => {
+      const mine = JSON.parse(JSON.stringify(connector([l].flat(), seed, [], () => 1)))
+      same(mine.hits.map((h) => h.name).sort(), page[i].hits.map((h) => h.name).sort(), `${l}: the page and the connector find the same man`)
+      same(mine.misses, page[i].misses, `${l}: and miss the same`)
+      return { ids: mine.hits.map((h) => h.id), names: mine.hits.map((h) => h.name), misses: mine.misses }
+    })
+  }
+  // Every player in the season's file: himself, or nobody.
+  const listed = new Set(seed.map((p) => String(p.id)))
+  const wrong = []
+  let found = 0
+  price(now.map((p) => p.name)).forEach(({ ids: [got] }, i) => {
+    const id = String(now[i].id)
+    if (got === id) found++
+    if (got ? got !== id : listed.has(id)) wrong.push(now[i].name)
+  })
+  assert.deepEqual(wrong, [], 'priced as someone else, or on the list and not found')
+  assert.ok(found > 300, `${found} players found`)
+  // The names other sites use for listed players, and a surname on its own, still work.
+  for (const [line, who] of [['Alex Sarr', 'Alexandre Sarr'], ['Nic Claxton', 'Nicolas Claxton'], ['Nick Claxton', 'Nicolas Claxton'], ['Ronald Holland II', 'Ron Holland II'], ['Bub Carrington', 'Carlton Carrington'], ['Gilgeous-Alexander', 'Shai Gilgeous-Alexander'], ['PG Tyrese Maxey', 'Tyrese Maxey']]) {
+    assert.ok(seed.some((p) => p.name === who), `${who} is on the list`)
+    same(price([line])[0].names, [who], line)
+  }
+  same(price([['Harrison Barnes', 'Scottie Barnes']])[0], { ids: [String(seed.find((p) => p.name === 'Scottie Barnes').id)], names: ['Scottie Barnes'], misses: ['Harrison Barnes'] }, 'he is reported as not listed')
+  console.log(`      ${now.length} players of ${season} looked up by name, ${found} on the board, none as another man`)
 })
 
 // ---- 6. the files, the protocol, and the origin being down ---------------------------

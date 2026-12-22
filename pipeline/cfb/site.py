@@ -465,6 +465,13 @@ def playoff_doc(X):
         S = PO.Live(y, X.state, games=X.g_all, weekly=X.weekly,
                     fbs=X.fbs.reset_index().rename(columns={"team": "team_id"}).assign(season=y))
         r, B = S.resume()
+        # the publish gate: every record is the finished regular season and title games, counted again from the schedule
+        g = X.g_all[X.g_all.final.astype(bool) & (X.g_all.season_type == 2)]
+        g = g[PO.fw_of(g.date) <= PO.champ_week(y)]
+        n = pd.concat([g.home, g.away]).value_counts()
+        off = [int(x.team) for x in r.itertuples() if x.wins + x.losses != int(n.get(x.team, 0))]
+        if off:
+            raise SystemExit(f"playoff {y}: the resume leaves out finished games of teams {off[:10]}")
         lead = S.leaders()
         fld = S.field(r, lead)
         odds, tb = S.simulate()

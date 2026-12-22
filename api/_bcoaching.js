@@ -239,7 +239,7 @@ function managementBlock(idx, p) {
   const S = p.seasons.filter((s) => s.management)
   const L = ['Game management (2002-03 on; challenges 2019-20 on)']
   if (!S.length) { L.push('No play-by-play seasons for him.'); return { structured: null, lines: L } }
-  const keys = ['to_g', 'to_run', 'unused', 'run_stop', 'ato', 'ato_vs', 'ato_late', 'ato_d', 'halftime', 'ch_g', 'ch_success', 'ch_q4', 'foul_up3', 'two41', 'eoq', 'chase', 'adv_to', 'clutch_net']
+  const keys = ['to_g', 'to_run', 'run_answer', 'unused', 'run_stop', 'ato', 'ato_vs', 'ato_late', 'ato_d', 'halftime', 'ch_g', 'ch_success', 'ch_q4', 'foul_up3', 'two41', 'eoq', 'chase', 'adv_to', 'clutch_net']
   const stats = []
   for (const k of keys) {
     const s = idx.stats.find((x) => x.key === k), v = p.career.stats[k]

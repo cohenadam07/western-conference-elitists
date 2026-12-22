@@ -217,6 +217,10 @@ function inProgress(meta, p) {
   return hc || calls ? { season: cur.season, through_week: cur.week, hc: !!hc } : null
 }
 
+// The season being played is no miss until its playoff field is settled: po_n is there while it isn't (B327).
+export const reachedLine = (h) => (h.po_n === 0 ? 'no finished season yet'
+  : `reached the playoffs in ${h.po} of ${h.po_n == null ? plural(h.seasons, 'season') : plural(h.po_n, 'finished season')}`)
+
 function headCoach(meta, p, notes) {
   const h = p.hc
   const structured = {
@@ -240,7 +244,8 @@ function headCoach(meta, p, notes) {
   const L = []
   L.push(`Head coach ${span(h.first, h.last)} (${h.teams.join(', ')}), ${plural(h.seasons, 'season')}.`)
   const sb = h.sb || h.sbLost ? ` Super Bowls: won ${h.sb}, lost ${h.sbLost}.` : ''
-  L.push(`Regular season ${record(h.w, h.l, h.t)}${h.winpct == null ? '' : ` (${h.winpct.toFixed(1)}%)`}. Playoffs ${h.pw}–${h.pl}; reached the playoffs in ${h.po} of ${plural(h.seasons, 'season')}.${sb}${h.bestWins == null ? '' : ` Best season: ${plural(h.bestWins, 'win')}.`}`)
+  const reached = reachedLine(h)
+  L.push(`Regular season ${record(h.w, h.l, h.t)}${h.winpct == null ? '' : ` (${h.winpct.toFixed(1)}%)`}. Playoffs ${h.pw}–${h.pl}; ${reached}.${sb}${h.bestWins == null ? '' : ` Best season: ${plural(h.bestWins, 'win')}.`}`)
   if (h.waa != null) L.push(`Wins vs expected: ${display('sgn1', h.waa)} (wins beyond what the closing betting spreads implied, added up over his career).`)
   const shared = SHARED[p.name]
   if (shared && shared.when(h.rows)) say(notes, L, shared.note)
@@ -669,7 +674,7 @@ export async function coachProfile({ coach, group = 'all', season }) {
   if (live) {
     structured.season_in_progress = { season: live.season, through_week: live.through_week }
     const note = live.hc
-      ? `${live.season} is counted through week ${live.through_week} of its regular season. It still counts as one of his seasons: in the season count, in the playoff rate, and toward the ${rules.minSeasons}-season line for ranking.`
+      ? `${live.season} is counted through week ${live.through_week} of its regular season. It still counts as one of his seasons: ${p.hc.po_n == null ? 'in the season count, in the playoff rate, and' : 'in the season count and'} toward the ${rules.minSeasons}-season line for ranking${p.hc.po_n == null ? '' : ', but not in the playoff rate until its playoff field is settled'}.`
       : `His ${live.season} play-calling is counted through week ${live.through_week} of the regular season.`
     say(notes, L, note)
   }

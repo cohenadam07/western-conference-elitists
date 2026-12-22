@@ -60,7 +60,7 @@ NFL_PLAYS = {
     'posteam_score': C('Offense\'s score before the play', 'points', NFLV, 1999),
     'defteam_score': C('Defense\'s score before the play', 'points', NFLV, 1999),
     'play_type': C('pass, run, punt, field_goal, kickoff, extra_point, qb_kneel, qb_spike or no_play (a penalty with no play)', 'text', NFLV, 1999,
-                   'A scramble is play_type run with scramble = 1; a sack is play_type pass with sack = 1'),
+                   'A scramble is play_type run with scramble = 1; a sack is play_type pass with sack = 1. Blank on 880 plays of 1999 and 2000 that had a penalty after them: use the pass_attempt, rush_attempt and sack flags there'),
     'yards_gained': C('Yards gained on the play', 'yards', NFLV, 1999),
     'epa': C('Expected points added', 'points', NFLV, 1999),
     'qb_epa': C('EPA credited to the quarterback: as epa, except a completion fumbled away after the catch is not charged to him. NFL Savant\'s EPA per dropback uses this', 'points', NFLV, 1999),
@@ -70,11 +70,11 @@ NFL_PLAYS = {
     'first_down': flag('Gained a first down', NFLV, 1999),
     'touchdown': flag('A touchdown was scored on the play (by either side; td_team says whose)', NFLV, 1999),
     'td_team': C('Team that scored the touchdown', 'team', NFLV, 1999),
-    'qb_dropback': flag('A dropback: a pass, a sack or a scramble', NFLV, 1999),
+    'qb_dropback': flag('A dropback: a pass, a sack or a scramble. nflverse leaves most scrambles of 1999 to 2005 unflagged; WCE flags them', NFLV, 1999),
     'pass_attempt': flag('nflverse pass attempt flag (counts sacks; use play_type = pass and sack = 0 for attempts in the box score)', NFLV, 1999),
     'complete_pass': flag('Completed pass', NFLV, 1999),
     'sack': flag('Sack', NFLV, 1999),
-    'qb_hit': flag('Quarterback hit', NFLV, 1999),
+    'qb_hit': flag('Quarterback hit', NFLV, 1999, 'Not recorded 2003 to 2005: blank'),
     'scramble': flag('Quarterback scramble', NFLV, 1999),
     'interception': flag('Interception', NFLV, 1999),
     'rush_attempt': flag('nflverse rush attempt flag', NFLV, 1999),
@@ -87,7 +87,7 @@ NFL_PLAYS = {
     'passer': C('Passer name', 'text', NFLV, 1999),
     'rusher_id': C('Ball carrier (gsis id)', 'id', NFLV, 1999),
     'rusher': C('Ball carrier name', 'text', NFLV, 1999),
-    'receiver_id': C('Targeted receiver (gsis id)', 'id', NFLV, 1999),
+    'receiver_id': C('Targeted receiver (gsis id). Blank on almost every incompletion of 2003 to 2008, so a catch rate cannot be worked out there', 'id', NFLV, 1999),
     'receiver': C('Targeted receiver name', 'text', NFLV, 1999),
     'passing_yards': C('Passing yards credited on the play', 'yards', NFLV, 1999),
     'rushing_yards': C('Rushing yards credited on the play', 'yards', NFLV, 1999),
@@ -104,7 +104,7 @@ NFL_PLAYS = {
     'run_location': C('left, middle or right', 'text', NFLV, 1999),
     'run_gap': C('end, tackle or guard (none for middle)', 'text', NFLV, 1999),
     'shotgun': flag('Snap in shotgun', NFLV, 1999),
-    'no_huddle': flag('No huddle', NFLV, 1999),
+    'no_huddle': flag('No huddle', NFLV, 2003, 'Not recorded before 2003: blank'),
     'penalty': flag('A penalty was called on the play', NFLV, 1999),
     'penalty_team': C('Team penalized', 'team', NFLV, 1999),
     'penalty_type': C('Penalty', 'text', NFLV, 1999),
@@ -123,8 +123,8 @@ NFL_PLAYS = {
                    'Participation is published after the season (since 2023), so the season in progress has none'),
     'off_personnel': C('Offensive personnel, e.g. "1 RB, 1 TE, 3 WR"', 'text', PART, 2016, 'Not in the season in progress'),
     'def_personnel': C('Defensive personnel, e.g. "4 DL, 2 LB, 5 DB"', 'text', PART, 2016, 'Not in the season in progress'),
-    'box': C('Defenders in the box', 'count', PART, 2016, 'Not in the season in progress; ftn_box has the FTN count from 2022'),
-    'pass_rushers': C('Pass rushers', 'count', PART, 2016, 'Not in the season in progress'),
+    'box': C('Defenders in the box', 'count', PART, 2016, 'Not in the season in progress; ftn_box has the FTN count from 2022. Blank where nobody counted'),
+    'pass_rushers': C('Pass rushers', 'count', PART, 2016, 'Not in the season in progress. Blank where nobody counted, runs included'),
     'pressure': flag('The quarterback was pressured', PART, 2016, 'Not in the season in progress'),
     'time_to_throw': C('Seconds from snap to throw', 'seconds', PART, 2016, 'Not in the season in progress'),
     'coverage': C('Coverage shell (COVER_0 to COVER_6, 2_MAN, ...)', 'text', PART, 2018, 'Not in the season in progress'),
@@ -135,8 +135,8 @@ NFL_PLAYS = {
     'qb_location': C('U (under center), S (shotgun) or P (pistol)', 'text', FTNS, 2022),
     'out_of_pocket': flag('Quarterback threw or was sacked outside the pocket', FTNS, 2022),
     'blitzers': C('Blitzers (rushers beyond the defensive line)', 'count', FTNS, 2022),
-    'ftn_rushers': C('Pass rushers, as FTN counts them', 'count', FTNS, 2022),
-    'ftn_box': C('Defenders in the box, as FTN counts them', 'count', FTNS, 2022),
+    'ftn_rushers': C('Pass rushers, as FTN counts them', 'count', FTNS, 2022, 'Blank where nobody counted, runs included'),
+    'ftn_box': C('Defenders in the box, as FTN counts them', 'count', FTNS, 2022, 'Blank where nobody counted'),
     'drop': flag('Dropped pass', FTNS, 2022), 'catchable': flag('Catchable ball', FTNS, 2022),
     'contested': flag('Contested catch opportunity', FTNS, 2022), 'throw_away': flag('Throwaway', FTNS, 2022),
     'int_worthy': flag('Interception-worthy throw', FTNS, 2022), 'created_reception': flag('Reception the receiver created', FTNS, 2022),
@@ -187,7 +187,7 @@ NFL_PG_HEAD = {
 }
 NFL_BOX = {
     'completions': 'Completions', 'attempts': 'Pass attempts', 'passing_yards': 'Passing yards', 'passing_tds': 'Passing touchdowns',
-    'interceptions': 'Interceptions thrown', 'sacks_taken': 'Sacks taken', 'sack_yards': 'Yards lost to sacks', 'passing_air_yards': 'Air yards on attempts',
+    'interceptions': 'Interceptions thrown', 'sacks_taken': 'Sacks taken', 'sack_yards': 'Yards lost to sacks, written as a negative number,', 'passing_air_yards': 'Air yards on attempts',
     'passing_epa': 'EPA on his passes (nflverse)', 'carries': 'Carries', 'rushing_yards': 'Rushing yards', 'rushing_tds': 'Rushing touchdowns',
     'rushing_epa': 'EPA on his carries (nflverse)', 'targets': 'Targets', 'receptions': 'Receptions', 'receiving_yards': 'Receiving yards',
     'receiving_tds': 'Receiving touchdowns', 'receiving_air_yards': 'Air yards on his targets', 'receiving_yac': 'Yards after the catch',
@@ -195,7 +195,15 @@ NFL_BOX = {
     'fumbles_lost': 'Fumbles lost', 'tackles_solo': 'Solo tackles', 'tackle_assists': 'Assisted tackles', 'tackles_for_loss': 'Tackles for loss',
     'def_sacks': 'Sacks', 'qb_hits': 'Quarterback hits', 'def_interceptions': 'Interceptions', 'passes_defended': 'Passes defended',
     'forced_fumbles': 'Forced fumbles', 'fg_made': 'Field goals made', 'fg_att': 'Field goal attempts', 'pat_made': 'Extra points made',
-    'pat_att': 'Extra point attempts', 'fantasy_points': 'Standard fantasy points (nflverse)', 'fantasy_points_ppr': 'PPR fantasy points (nflverse)',
+    'pat_att': 'Extra point attempts', 'fantasy_points': 'Standard fantasy points (nflverse), kicking not included,', 'fantasy_points_ppr': 'PPR fantasy points (nflverse), kicking not included,',
+}
+# first season the column is filled in, and the gap where there is one (nfl.py UNTRACKED_BOX)
+NFL_BOX_SINCE = {
+    'targets': (1999, 'Not recorded 2003 to 2008: blank'), 'target_share': (1999, 'Not recorded 2003 to 2008: blank'),
+    'receiving_epa': (1999, 'Blank 2003 to 2008: incompletions do not name the receiver, so only his catches could be counted'),
+    'receiving_air_yards': (2009, 'Not recorded before 2009: blank'), 'air_yards_share': (2009, 'Not recorded before 2009: blank'),
+    'passing_air_yards': (2006, 'Not recorded before 2006: blank'), 'receiving_yac': (2006, 'Not recorded before 2006: blank'),
+    'tackles_for_loss': (1999, 'Not recorded 2003 to 2011: blank'), 'qb_hits': (1999, 'Not recorded 2003 to 2005: blank'),
 }
 
 
@@ -204,7 +212,7 @@ def nfl_player_games():
     import metrics as M
     cols = dict(NFL_PG_HEAD)
     for k, v in NFL_BOX.items():
-        cols[k] = C(v + ' in the game', 'count' if 'share' not in k else 'rate (0-1)', 'nflverse weekly player stats (the box line)', 1999)
+        cols[k] = C(v + ' in the game', 'count' if 'share' not in k else 'rate (0-1)', 'nflverse weekly player stats (the box line)', *NFL_BOX_SINCE.get(k, (1999,)))
     units = {'num0': 'count', 'num1': 'number', 'num2': 'number', 'num3': 'number', 'pct0': 'percent', 'pct1': 'percent', 'epa': 'points',
              'yds': 'yards', 'sec': 'seconds', 'ft': 'feet'}
     for m in M.METRICS:
@@ -216,17 +224,21 @@ def nfl_player_games():
         cols[m['key']] = C(what, units.get(m['unit'], m['unit']), 'NFL Savant (WCE)', m.get('since', 1999), cav)
     denoms = dict(M.DENOMS, td3='third-down dropbacks')   # td3 is written by build.py but not in DENOMS
     for k, v in denoms.items():
+        if k in ('rzdb', 'rzcar', 'pata'):               # weekly.CAREER_WEIGHTS: the season card has them, a game line doesn't
+            continue
         cols['n_' + k] = C(f'Sample behind the rates: {v} in the game', 'count', 'NFL Savant (WCE)', 1999,
                            'Written only where the season card writes it (dropbacks only on a line with a pass attempt)')
     return cols
 
 
 # ---------------------------------------------------------------- NBA
+# B263: a join on team alone lost 82 to 328 team-games a season, 1996-97 to 2012-13, without a word
+NBA_CODES = 'The code that season: NJN, SEA, VAN, CHH, NOH and NOK before 2013-14. nba.games writes those games BKN, OKC, MEM, CHA and NOP, so join the two on season and game_id, not on team'
 NBA_PG = {
     'game_id': C('Game id: the NBA\'s 10-digit id; in the season in progress ESPN\'s event id (the cloud refresh reads ESPN)', 'id', NBA, '1996-97'),
     'date': C('Game date', 'YYYY-MM-DD', NBA, '1996-97'),
     'player_id': C('NBA person id (the id nba_get_player_profile takes)', 'id', NBA, '1996-97'), 'player': C('Player', 'text', NBA, '1996-97'),
-    'team': C('His team', 'team', NBA, '1996-97'), 'opponent': C('Opponent', 'team', NBA, '1996-97'), 'home': flag('Home game', NBA, '1996-97'),
+    'team': C('His team', 'team', NBA, '1996-97', NBA_CODES), 'opponent': C('Opponent', 'team', NBA, '1996-97', NBA_CODES), 'home': flag('Home game', NBA, '1996-97'),
     'result': C('W or L', 'text', NBA, '1996-97'), 'min': C('Minutes played', 'minutes', NBA, '1996-97'),
     **{k: C(v, 'count', NBA, '1996-97') for k, v in {
         'pts': 'Points', 'fgm': 'Field goals made', 'fga': 'Field goal attempts', 'fg3m': 'Threes made', 'fg3a': 'Three-point attempts',
@@ -246,7 +258,7 @@ NBA_SHOTS = {
     'game_id': C('Game id, as in player_games (ESPN\'s event id in the season in progress)', 'id', NBA, '1996-97'),
     'date': C('Game date', 'YYYY-MM-DD', NBA, '1996-97'),
     'player_id': C('Shooter (NBA person id)', 'id', NBA, '1996-97'), 'player': C('Shooter', 'text', NBA, '1996-97'),
-    'team': C('Shooter\'s team', 'team', NBA, '1996-97'), 'opponent': C('Opponent', 'team', NBA, '1996-97'), 'home': flag('Shooter\'s team at home', NBA, '1996-97'),
+    'team': C('Shooter\'s team', 'team', NBA, '1996-97', NBA_CODES), 'opponent': C('Opponent', 'team', NBA, '1996-97', NBA_CODES), 'home': flag('Shooter\'s team at home', NBA, '1996-97'),
     'period': C('Period (5+ = overtime)', 'period', NBA, '1996-97'), 'clock': C('Clock left in the period', 'M:SS', NBA, '1996-97'),
     'seconds_left': C('Seconds left in the period', 'seconds', NBA, '1996-97'), 'event_id': C('NBA play-by-play event number', 'id', NBA, '1996-97'),
     'made': flag('Made', NBA, '1996-97'), 'value': C('2 or 3', 'points', NBA, '1996-97'),

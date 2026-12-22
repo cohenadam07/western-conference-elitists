@@ -2028,6 +2028,13 @@ function sampleOf(p,m){
    pretending the number covers his whole career. */
 var CAREER='career';
 var CAREER_SUM={g:1,starts:1,epatot:1,wpa:1,tdoe:1,fgwpa:1,sav:1};
+/* From 2003 to 2008 an incompletion does not say who it was thrown to, so nobody but a quarterback has these totals
+   for those seasons (B390). A career that runs through them has no total: the seasons left would add up to a number
+   that is not his career, and it would be ranked against careers that are whole. */
+var SUM_GAP={stats:{epatot:1,wpa:1,tdoe:1},from:2003,to:2008};
+function sumGap(key,pos,ss){
+  return !!SUM_GAP.stats[key]&&pos!=='QB'&&ss.some(function(s){ var y=yearOf(s); return y>=SUM_GAP.from&&y<=SUM_GAP.to; });
+}
 var CAREER_MAX={fglong:1,posver:1,maxair:1};
 var CAREER_CONST={ht:1,wt:1,forty:1,vert:1,broad:1,cone:1,shuttle:1,bench:1,spdscore:1,apy:1,capshr:1};
 /* How much volume a career needs before it joins the ranking pool: the season qualifying
@@ -2084,7 +2091,8 @@ function careerRow(id){
       }
       continue;
     }
-    var acc=0, wt=0, n=0, lo=null, hi=null, seen=[];
+    if(sumGap(key,out.pos,ss)) continue;
+    var acc=0, wt=0, dn=0, n=0, lo=null, hi=null, seen=[];
     for(var j=0;j<ss.length;j++){
       var s=ss[j], r=e.rows[s];
       if(!r) continue;
@@ -2096,15 +2104,17 @@ function careerRow(id){
         if(lo==null||(m.lower?v<lo:v>lo)) lo=v;
         n++; seen.push(s); continue;
       }
-      var w=(r.d||{})[m.den];
+      /* a rate made of part of his sample is weighed by that part: 50+ yard FG% by his long
+         tries, not by all his kicks (B268). What makes it settled is still m.den. */
+      var w=(r.d||{})[m.wden||m.den];
       if(miss(w)||w<=0) continue;                  // no weight, no vote
-      acc+=v*w; wt+=w; n++; seen.push(s);
+      acc+=v*w; wt+=w; dn+=r.d[m.den]||0; n++; seen.push(s);
     }
     if(!n) continue;
     var val;
     if(CAREER_SUM[key]) val=acc;
     else if(CAREER_MAX[key]) val=lo;
-    else if(wt>0){ val=acc/wt; out.dw[key]=wt; }
+    else if(wt>0){ val=acc/wt; out.dw[key]=dn; }
     else continue;
     out.m[key]=val;
     out.cov[key]=[n, seen[0], seen[seen.length-1]];
@@ -3374,7 +3384,7 @@ function renderFieldMap(){
     var cap = isGap
       ? 'Where his carries went, by gap. Shading is scaled to his own busiest gap, so it reads within this player, not across players.'
       : ('Where the ball was '+(kind==='qb'?'thrown':'aimed')+', by depth and direction. '
-         +'Air yards are charted from 2006 on; shading is scaled to his own hottest cell.');
+         +(kind==='qb'?'Air yards are charted from 2006 on':'Targets are charted from 2009 on')+'; shading is scaled to his own hottest cell.');
     el.innerHTML='<div class="fm-head"><div><h2 class="col-h">'+title+'</h2>'
       +'<div class="col-cap">'+cap+' · '+when+' · '+commas(rec.n)+' '+(isGap?'carries':(kind==='qb'?'attempts':'targets'))+'</div></div>'
       +'<div class="fm-modes" role="group" aria-label="Map mode">'
@@ -5710,6 +5720,11 @@ var TEAM_MBY={};
 TEAM_METRICS.forEach(function(t){ TEAM_MBY[t[0]]={key:t[0],label:t[1],unit:t[2],lower:t[3],f:t[4]}; });
 var TSTAT_CACHE={};
 /* {team: {key: value}} plus, per key, the sorted league values the ranks are read from. */
+/* Seasons the source cannot support a team number in (B393). Before 2006 a hit on the quarterback is only written
+   down when it was a sack, so the rate was the sack rate. From 2003 to 2008 only a catch names its receiver, so yards
+   per target was yards per catch. */
+var TEAM_GAPS={o_hit:[1999,2005],d_hit:[1999,2005],d_wr:[2003,2008],d_te:[2003,2008],d_rbt:[2003,2008]};
+function teamUntracked(key,season){ var g=TEAM_GAPS[key]; return !!g&&+season>=g[0]&&+season<=g[1]; }
 function teamStats(season){
   if(TSTAT_CACHE[season]) return TSTAT_CACHE[season];
   var blk=(DATA.data[season]||{}).tm, out={teams:{},pool:{}};
@@ -5717,7 +5732,7 @@ function teamStats(season){
   Object.keys(blk).forEach(function(t){
     var e=blk[t], row={};
     if(!e.o||!e.d) return;
-    TEAM_METRICS.forEach(function(tm){ var v=tm[4](e); if(v!=null&&isFinite(v)) row[tm[0]]=v; });
+    TEAM_METRICS.forEach(function(tm){ var v=teamUntracked(tm[0],season)?null:tm[4](e); if(v!=null&&isFinite(v)) row[tm[0]]=v; });
     row.g=e.g; out.teams[t]=row;
   });
   TEAM_METRICS.forEach(function(tm){
@@ -5770,7 +5785,7 @@ function lbRenderTeams(){
   var t=document.getElementById('lbTable'), ts=teamStats(LB.season), tm=TEAM_MBY[LB.rank];
   var teams=Object.keys(ts.teams).filter(function(k){ return ts.teams[k][LB.rank]!=null; });
   if(!tm||!teams.length){
-    t.innerHTML='<tbody><tr><td class="lb-empty">No team totals on file for '+esc(LB.season)+' yet.</td></tr></tbody>';
+    t.innerHTML='<tbody><tr><td class="lb-empty">'+(tm&&teamUntracked(LB.rank,LB.season)?esc(tm.label)+' is not tracked in '+esc(LB.season)+'.':'No team totals on file for '+esc(LB.season)+' yet.')+'</td></tr></tbody>';
     document.getElementById('lbHint').textContent='';
     lbSyncURL(); return;
   }
@@ -5818,6 +5833,7 @@ function fillTeams(){
     +ts.map(function(t){return '<option value="'+t+'"'+(t===curTeam?' selected':'')+'>'+esc(teamName(t,season))+'</option>';}).join('');
 }
 function teamStatRow(season,t,key,label){
+  if(teamUntracked(key,season)) return '<div class="tm-stat"><span>'+esc(label)+'</span><b style="color:var(--faint)">not tracked</b></div>';
   var r=teamRank(season,t,key); if(!r) return '';
   var dk=onColorIsDark(r.pct);
   return '<div class="tm-stat"><span>'+esc(label)+'</span><b>'+esc(fmt(TEAM_MBY[key].unit,r.v))+'</b>'

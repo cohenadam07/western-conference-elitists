@@ -438,7 +438,7 @@ test('every fighter opens by the tool\'s link, and the page shows what the profi
     const belts = [...head.matchAll(/<span class="belt-lab">([^<]*)(?:<span class="defs"[^>]*>[^<]*<\/span>)?<small>([^<]*)<\/small><\/span><span class="belt-bar">.*?<\/span><span class="belt-len">([^<]*)<\/span>/g)].map((m) => [unesc(m[1]), unesc(m[2]), m[3]].join(' | '))
     const reigns = (s.title_reigns || []).map((b) => [
       `${b.division}${b.interim ? ' interim' : ''} champion`,
-      `${date(b.start)} – ${b.end ? date(b.end) : 'present'} · ${b.ended}${b.defenses ? ` · ${b.defenses} defense${b.defenses > 1 ? 's' : ''}` : ''}`,
+      `${date(b.start)} – ${b.end === 'unknown' ? 'end unknown' : b.end ? date(b.end) : 'present'} · ${b.ended}${b.defenses ? ` · ${b.defenses} defense${b.defenses > 1 ? 's' : ''}` : ''}`,
       b.length,
     ].join(' | '))
     assert.deepEqual(belts.sort(), reigns.sort(), `${f.name}: title reigns`)
@@ -1384,5 +1384,20 @@ test('what is written to disk is what was built, and stays small', () => {
     assert.ok(r.bytes < BUDGET, `the UFC API files grew to ${(r.bytes / 1048576).toFixed(2)} MB, over the ${BUDGET / 1048576} MB budget`)
   } finally {
     rmSync(dist, { recursive: true, force: true })
+  }
+})
+
+test('B292: a reign with no end date has an unknown length, never 0 days', async () => {
+  const D = JSON.parse(readFileSync(new URL('../../public/ufc-savant-data.json', import.meta.url), 'utf8'))
+  const list = Object.values(D.fighters).filter((f) => (f.belts || []).some((b) => b.how === 'undated'))
+  assert.ok(list.length)
+  for (const f of list) {
+    const none = f.belts.every((b) => b.days == null)
+    const p = await call('ufc_get_fighter_profile', { fighter: f.id })
+    assert.match(p.text, /to an unknown date, length not known, \d+ defenses?/)
+    assert.doesNotMatch(p.text, /\(0 days\)|to unknown/)
+    const m = await call('ufc_matchup', { fighter_a: f.id, fighter_b: list.find((x) => x !== f)?.id || Object.values(D.fighters).find((x) => !x.belts).id })
+    assert.equal(m.structured.fighters[0].days_as_champion, none ? null : f.w.career.m.beltdays)
+    assert.match(m.text.split('\n').find((l) => l.startsWith('- Time as champion')), none ? /: length not known/ : /leaves out 1 of unknown length/)
   }
 })
