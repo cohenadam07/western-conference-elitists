@@ -222,11 +222,13 @@ def nfl_player_games():
 
 
 # ---------------------------------------------------------------- NBA
+# B263: a join on team alone lost 82 to 328 team-games a season, 1996-97 to 2012-13, without a word
+NBA_CODES = 'The code that season: NJN, SEA, VAN, CHH, NOH and NOK before 2013-14. nba.games writes those games BKN, OKC, MEM, CHA and NOP, so join the two on season and game_id, not on team'
 NBA_PG = {
     'game_id': C('Game id: the NBA\'s 10-digit id; in the season in progress ESPN\'s event id (the cloud refresh reads ESPN)', 'id', NBA, '1996-97'),
     'date': C('Game date', 'YYYY-MM-DD', NBA, '1996-97'),
     'player_id': C('NBA person id (the id nba_get_player_profile takes)', 'id', NBA, '1996-97'), 'player': C('Player', 'text', NBA, '1996-97'),
-    'team': C('His team', 'team', NBA, '1996-97'), 'opponent': C('Opponent', 'team', NBA, '1996-97'), 'home': flag('Home game', NBA, '1996-97'),
+    'team': C('His team', 'team', NBA, '1996-97', NBA_CODES), 'opponent': C('Opponent', 'team', NBA, '1996-97', NBA_CODES), 'home': flag('Home game', NBA, '1996-97'),
     'result': C('W or L', 'text', NBA, '1996-97'), 'min': C('Minutes played', 'minutes', NBA, '1996-97'),
     **{k: C(v, 'count', NBA, '1996-97') for k, v in {
         'pts': 'Points', 'fgm': 'Field goals made', 'fga': 'Field goal attempts', 'fg3m': 'Threes made', 'fg3a': 'Three-point attempts',
@@ -246,7 +248,7 @@ NBA_SHOTS = {
     'game_id': C('Game id, as in player_games (ESPN\'s event id in the season in progress)', 'id', NBA, '1996-97'),
     'date': C('Game date', 'YYYY-MM-DD', NBA, '1996-97'),
     'player_id': C('Shooter (NBA person id)', 'id', NBA, '1996-97'), 'player': C('Shooter', 'text', NBA, '1996-97'),
-    'team': C('Shooter\'s team', 'team', NBA, '1996-97'), 'opponent': C('Opponent', 'team', NBA, '1996-97'), 'home': flag('Shooter\'s team at home', NBA, '1996-97'),
+    'team': C('Shooter\'s team', 'team', NBA, '1996-97', NBA_CODES), 'opponent': C('Opponent', 'team', NBA, '1996-97', NBA_CODES), 'home': flag('Shooter\'s team at home', NBA, '1996-97'),
     'period': C('Period (5+ = overtime)', 'period', NBA, '1996-97'), 'clock': C('Clock left in the period', 'M:SS', NBA, '1996-97'),
     'seconds_left': C('Seconds left in the period', 'seconds', NBA, '1996-97'), 'event_id': C('NBA play-by-play event number', 'id', NBA, '1996-97'),
     'made': flag('Made', NBA, '1996-97'), 'value': C('2 or 3', 'points', NBA, '1996-97'),

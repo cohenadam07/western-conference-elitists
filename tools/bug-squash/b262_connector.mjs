@@ -76,3 +76,11 @@ test('B262: a man with under 5 games is too few to compare, and only he is', asy
   }
   assert.ok(few, 'nobody on the list has under 5 games')
 })
+
+test('B263: both sides of the join say how they write an old team', async () => {
+  const d = JSON.parse(gunzipSync(readFileSync(path.join(PUB, 'dataroom/dictionary.json.gz')))).sports.nba
+  for (const [t, c] of [['player_games', 'team'], ['player_games', 'opponent'], ['shots', 'team'], ['shots', 'opponent']]) assert.match(d[t].columns[c].caveat, /NJN.*season and game_id/, `${t}.${c}`)
+  const { MORE } = await import('../../pipeline/dataroom/analysis_tables.mjs')
+  const g = MORE(() => 0)['nba.games'].dictionary
+  for (const c of ['home', 'away']) assert.match(g[c].caveat, /BKN.*season and game_id/, c)
+})
