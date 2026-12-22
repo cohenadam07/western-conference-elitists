@@ -216,8 +216,43 @@ def build_plays(y):
     else:
         d["has_part"] = False
     d = finish(d)
+    check_gains(d, y)
     d.to_parquet(WORK / f"plays_{y}.parquet", index=False)
     return d
+
+
+# ESPN's statYardage is not always what the offence gained (B381): on an interception it is the return, and on an
+# incompletion with a penalty it is the penalty (UConn at Virginia, Sep 16 2017: "Personal Foul (11131 Yards)").
+MAX_GAIN = 99                   # no play from scrimmage gains more than the field
+PAST_GOAL_SHARE = 0.002         # plays that gain more than the field they had, by a yard or more: ESPN's wrong start
+                                # spots. 0.06% at most in any season 2009-2026; more than this means a feed changed
+
+
+def gains(d):
+    """d.yards as the yards the offence gained on the play. ESPN's own number stays in `stat_yards` (on an
+    interception, the return). Needs cat, the text and the raw flags; finish() calls it for both routes."""
+    d["stat_yards"] = pd.to_numeric(d.yards, errors="coerce")
+    y = d.stat_yards.astype(float).copy()
+    sc = d.cat.isin(["rush", "pass"])
+    low = d.text.fillna("").str.lower().str.split("(original play", n=1, regex=False).str[0]
+    y[sc & d.f_int] = 0.0
+    y[sc & (d.cat == "pass") & ~d.f_comp & ~d.f_sack & low.str.contains(r"\bincomplete\b|\bintercepted\b", regex=True)] = 0.0
+    y[sc & (y.abs() > MAX_GAIN)] = np.nan           # not a gain, and nothing says what it was: left out
+    d["yards"] = y
+    return d
+
+
+def check_gains(d, season):
+    """The gate on gains: a turnover or an incompletion gains nothing, and plays do not gain more than the field
+    they had. Stops the build (nothing is published) when ESPN's yardage has changed its meaning."""
+    s = d[d.cat.isin(["rush", "pass"]) & ~d.f_pen_noplay]
+    bad = int((s.f_int & (s.yards != 0)).sum()) + int((s.yards.abs() > MAX_GAIN).sum())
+    if bad:
+        raise SystemExit(f"{season}: {bad} plays credit the offence with an interception's return or an impossible gain")
+    past = int((s.yards > s.ytg + 1).sum())
+    if past > max(10, PAST_GOAL_SHARE * len(s)):
+        raise SystemExit(f"{season}: {past} of {len(s)} plays gain more than the field they had")
+    return past
 
 
 def finish(d):
@@ -235,6 +270,7 @@ def finish(d):
     cat[scrim & d.f_pass.to_numpy()] = "pass"          # dropbacks: attempts + sacks
     cat[(t == "Penalty").to_numpy() & scrim] = "penalty"
     d["cat"] = cat
+    d = gains(d)
     txt = d.text.fillna("").str.lower()
     d["f_spike"] = txt.str.contains("spike", regex=False) & (d.cat == "pass")
     d["f_kneel"] = d.f_kneel | (txt.str.contains("kneel", regex=False) & (d.cat == "rush"))
