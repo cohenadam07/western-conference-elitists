@@ -48,7 +48,37 @@ STATS = {
     "dunk70": ("dunk_m", "pposs", 1, "possessions"), "pbm70": ("pb_m", "pposs", 1, "possessions"), "trpts70": ("tr_pts", "pposs", 1, "possessions"),
     "astrim70": ("ast_rim", "pposs", 1, "possessions"), "ast3_70": ("ast_three", "pposs", 1, "possessions"), "astpts70": ("astpts", "pposs", 1, "possessions"),
     "tr_fg": ("tr_m", "tr_a", 100, "transition FGA"),
+    # 1.7.0: how his shots are spread, measured on their own. Three of the four used three-point rate's settle point and
+    # shot quality used eFG%'s, though a shot's quality swings far less than whether it goes in.
+    "tr_freq": ("tr_a", "n_fg", 100, "FGA"), "sdist": ("dist", "loc_a", 1, "located shots"),
+    "late_share": ("late_a", "clk_a", 100, "shots with an estimated clock"), "xefg": ("xe_sum", "xe_n", 100, "located shots"),
 }
+SHOT_SUMS = ("late_a", "clk_a", "xe_sum", "xe_n")
+
+
+def shot_sums(season, df):
+    """Per player-game, from the shots themselves (D1 games with play-by-play, garbage time out): shots with an
+    estimated clock and the late ones, located shots and the eFG% an average shooter would post on them."""
+    import build as B
+    import season as SZ
+    import xfg as X
+    ok, out = set(df[df.pbp_ok].gid), []
+    p = os.path.join(SZ.OUT, season, "shots.pkl")
+    if os.path.exists(p):
+        S = pd.read_pickle(p)
+        if "t_in" in S.columns:
+            S = S[S.gid.isin(ok) & (S.g == 0) & S.eid.notna()].copy()
+            S["t_in"] = pd.to_numeric(S.t_in, errors="coerce")
+            S = S[S.t_in.notna()]
+            out.append(pd.DataFrame({"gid": S.gid, "eid": S.eid.astype(str), "late_a": (S.t_in >= B.LATE_CLOCK).astype(float), "clk_a": 1.0}))
+        if os.path.exists(X.MODEL):
+            _, S = X.apply(season)
+            if len(S):
+                S = S[S.gid.isin(ok) & S.g.fillna(0).eq(0)]
+                out.append(pd.DataFrame({"gid": S.gid, "eid": S.eid.astype(str), "xe_sum": S.xp * (1 + 0.5 * S.three.astype(float)), "xe_n": 1.0}))
+    if not out:
+        return pd.DataFrame(columns=list(SHOT_SUMS))
+    return pd.concat(out).groupby(["gid", "eid"]).sum().reindex(columns=list(SHOT_SUMS))
 
 
 def rows(season):
@@ -59,6 +89,9 @@ def rows(season):
     c["Tu"] = c.Tfga + 0.475 * c.Tfta + c.Ttov
     c["n_fg"] = c.rim_a + c.pnt_a + c.mid_a + c.c3_a + c.ab3_a
     c["astpts"] = 2 * c.astp + c.ast_three
+    sh = shot_sums(season, df).reindex(pd.MultiIndex.from_arrays([df.gid, df.eid.astype(str)]))
+    for k in SHOT_SUMS:
+        c[k] = np.nan_to_num(pd.to_numeric(sh[k], errors="coerce").values.astype(float)) if k in sh else 0.0
     c["e"] = df.eid.values
     c["rank"] = df.groupby("eid").cumcount(ascending=False).values
     last = c[c["rank"] < WINDOW].groupby("e").sum()

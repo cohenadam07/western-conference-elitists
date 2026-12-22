@@ -64,6 +64,9 @@ KNOWN_ID_GAPS = {
     "401819860": "one man in the play-by-play, not in the box", "401823555": "one man in the play-by-play, not in the box",
     "401919780": "2026-27, Nov 2: ESPN id 4075245 (team 2330) takes 2 shots in the play-by-play and has no box row all season",
 }
+# A man the plays name and the box doesn't is ESPN's gap: he has no row, so no published number is wrong. A few
+# in a season warn; more is a broken feed or a broken join and stops the publish (as sanity.py's EMPTY_BOX_MAX).
+UNBOXED_MAX = 3
 
 
 def verdict(probs, what):
@@ -120,11 +123,11 @@ def check_tables(season):
     P = P.assign(gid=P.gid.astype(str), eid=P.eid.astype(str)).set_index(["gid", "eid"])
     G = pd.read_pickle(os.path.join(d, "games.pkl"))
     d1 = set(G[G.non_d1 == 0].gid.astype(str))
-    off = 0
+    off, unboxed = 0, set()
     for k in KEYS:
         facts[f"known_id_gap_{k}"] = 0
     for g, pre in ((0, "c_"), (1, "g_")):
-        s = sc.xs(g, level="g") if g in sc.index.get_level_values("g") else sc.iloc[0:0]
+        s = sc.xs(g, level="g") if g in sc.index.get_level_values("g") else sc.iloc[0:0].droplevel("g")
         for k in KEYS:
             col = pre + k
             if col not in P:
@@ -140,11 +143,16 @@ def check_tables(season):
             facts[f"known_id_gap_{k}"] += int(extra[known].sum())
             extra = extra[~known]
             bad = (have - want).abs() > 1e-9
-            off += int(bad.sum()) + int((extra != 0).sum())
+            off += int(bad.sum())
+            unboxed |= {(gid, eid) for (gid, eid), v in extra.items() if v}
             for (gid, eid), v in have[bad].head(3).items():
                 probs.append(f"{season} game {gid}, player {eid}: {col} is {v:g} on his row, the shots give {want[(gid, eid)]:g}")
-            if (extra != 0).any():
-                probs.append(f"{season}: {int((extra != 0).sum())} player-games have {k} in the shots and no row")
+    if len(unboxed) > UNBOXED_MAX:
+        off += len(unboxed)
+        probs.append(f"{season}: {len(unboxed)} player-games have shots in the plays and no row (at most {UNBOXED_MAX}), e.g. {sorted(unboxed)[:3]}")
+    elif unboxed:
+        facts["unboxed_player_games"] = len(unboxed)
+        print(f"::warning::{season}: shots in the plays by men with no box row: " + ", ".join(f"player {e} in game {g}" for g, e in sorted(unboxed)))
     facts["player_game_mismatches"] = off
     # shot types and locations that cannot be: a three called a dunk, tip or layup is the play text's names
     # leaking into the type (a "Dunkley" made every shot a dunk until 1.7.0); a shot on the hoop is ESPN's
@@ -164,7 +172,7 @@ def check_tables(season):
             probs.append(f"{season}: {int((parts < -1e-9).sum())} player-games with more rim and three assists than assists")
     # ranges, D1 games with play-by-play, garbage time out, per team-game
     ok = set(G[(G.non_d1 == 0) & G.pbp_ok].gid.astype(str))
-    s0 = sc.xs(0, level="g") if 0 in sc.index.get_level_values("g") else sc.iloc[0:0]
+    s0 = sc.xs(0, level="g") if 0 in sc.index.get_level_values("g") else sc.iloc[0:0].droplevel("g")
     s0 = s0[s0.index.get_level_values("gid").isin(ok)]
     tg = 2 * max(1, len(ok))
     for k, (lo, hi) in RANGES.items():
@@ -250,7 +258,7 @@ def check_published(season, public):
     G = pd.read_pickle(os.path.join(d, "games.pkl"))
     ok = set(G[(G.non_d1 == 0) & G.pbp_ok].gid.astype(str))
     sc = shot_counts(season)
-    s0 = sc.xs(0, level="g") if 0 in sc.index.get_level_values("g") else sc.iloc[0:0]
+    s0 = sc.xs(0, level="g") if 0 in sc.index.get_level_values("g") else sc.iloc[0:0].droplevel("g")
     s0 = s0[s0.index.get_level_values("gid").isin(ok)]
     # the card leaves out a player-game whose box shows no minutes and no seconds (aggregate.frame), even when
     # the play-by-play has him: ESPN's 0:00 for a man who played. So does this.

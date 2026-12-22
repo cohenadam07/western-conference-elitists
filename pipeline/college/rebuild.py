@@ -1122,6 +1122,7 @@ def _rebuild_game(g, need=None, reseed=True):
                             box(shooter, "mid_ast")
                     else:
                         box(shooter, "uast_m")
+                    last_change = None               # the next possession is an inbound: not transition for anyone
                     made_pending = (team, clock, shooter)
                     if cur_p is not None:
                         cur_p["made_at"] = clock

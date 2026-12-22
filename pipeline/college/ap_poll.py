@@ -47,8 +47,17 @@ def fetch(season):
     rows, _ = CC.get("/rankings", season=int(season[:4]) + 1)
     out = sorted({(str(r["pollDate"])[:10], ids[r["teamId"]], int(r["ranking"])) for r in rows
                   if str(r.get("pollType", "")).lower().startswith("ap") and r.get("ranking") and r.get("teamId") in ids and r.get("pollDate")})
+    old = json.load(open(path(season))) if os.path.exists(path(season)) else []
+    if len(out) < len(old):               # polls are only ever added: a short answer is the feed's, not the season's
+        print(f"::warning::{season}: CBBD gave {len(out)} AP poll rows where {len(old)} are on file; keeping the file")
+        return old
+    if not out:
+        print(f"::warning::{season}: CBBD gave no AP polls")
+        return out
     os.makedirs(DIR, exist_ok=True)
-    json.dump([list(x) for x in out], open(path(season), "w"))
+    with open(path(season) + ".tmp", "w") as fh:
+        json.dump([list(x) for x in out], fh)
+    os.replace(path(season) + ".tmp", path(season))
     weeks = sorted({x[0] for x in out})
     print(f"{season}: {len(weeks)} AP polls, {len(out)} rows")
     # every poll has 25 teams (ties can add one), and polls come weekly: a gap means CBBD lacks a week,
