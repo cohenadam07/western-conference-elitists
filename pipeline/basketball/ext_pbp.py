@@ -7,7 +7,8 @@ when). Output is a dict of per-player counters, summed over a season by `season_
 
 Counted here (and nowhere else in the pipeline):
   fouls drawn on shots (the free-throw shooter after a shooting foul), and-ones, offensive
-  fouls, take fouls, technicals, flagrants, defensive 3 seconds, games in foul trouble;
+  fouls, take fouls, technicals (a double is one for each man), hanging technicals, flagrants,
+  defensive 3 seconds, games in foul trouble;
   turnovers by kind (bad pass, lost ball, travel, offensive foul, 3 seconds, shot clock, out
   of bounds, other), live-ball turnovers (a steal on the play);
   steals by kind (interceptions off bad passes, strips off lost balls);
@@ -28,10 +29,18 @@ from collections import defaultdict
 SHOOTING_FOULS = {44, 21}                 # Shooting Foul, Shooting Block
 OFFENSIVE_FOULS = {42, 24}                # Offensive Foul, Offensive Charge
 TAKE_FOULS = {22, 257}                    # Personal Take Foul, Transition Take Foul
-TECHNICALS = {35}
+TECHNICALS = {35, 27}                     # Technical, Taunting Technical (2010-11 to 2017-18; in ESPN's own totals)
+DOUBLE_TECH = 30                          # one play for two men, "Double technical foul: A and B": one on each (B402)
+HANGING_TECH = {33}                       # hanging on the rim: a technical that is no flagrant, no personal foul, and not in
+#                                           the NBA's or ESPN's count of a man's technicals, so counted apart ("hang")
 DEF3SEC = {29}
-FLAGRANTS = {32, 33}
-PERSONAL_FOUL_IDS = {21, 22, 23, 24, 32, 33, 36, 42, 43, 44, 45, 257}
+FLAGRANTS = {31, 32}                      # type 2, type 1
+# Charged as personal fouls, each type tested against the box score's fouls over every game 2002-03 to 2026-27 (men whose
+# one foul of a doubtful type is all that is left to explain): flagrant 2 (31) 149 of 154, clear path (37) 652 of 669,
+# punching (38) 2 of 2, elbow (39) 3 of 4, away from the play (40) 1,163 of 1,202, inbound (41) 200 of 210, untyped "foul"
+# (46, "No Foul") 11 of 11. Not charged: hanging (33) 0 of 149, and every other technical.
+DOUBLE_FOUL = 36                          # one play for two men, a personal on each: 280 of 297 first men, 282 of 293 second
+PERSONAL_FOUL_IDS = {21, 22, 23, 24, 31, 32, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 257, DOUBLE_FOUL}
 TOV_KIND = {
     62: "badpass", 90: "badpass", 63: "lostball", 87: "lostball", 64: "travel",
     84: "offfoul", 67: "threesec", 70: "shotclock", 86: "oob", 65: "handle", 66: "handle",
@@ -216,6 +225,10 @@ def game_counts(g, parsed):
             else:
                 last_gain[other] = ("dead", per, clock)
         else:
+            if tid == DOUBLE_TECH:
+                for a in dict.fromkeys(ath):
+                    if a in team_of:
+                        c[a]["tech"] += 1
             if actor and team_of.get(actor) == team:
                 if tid in SHOOTING_FOULS:
                     c[actor]["sf_comm"] += 1
@@ -232,14 +245,20 @@ def game_counts(g, parsed):
                     c[actor]["take"] += 1
                 if tid in TECHNICALS:
                     c[actor]["tech"] += 1
+                if tid in HANGING_TECH:
+                    c[actor]["hang"] += 1
                 if tid in DEF3SEC:
                     c[actor]["def3"] += 1
                 if tid in FLAGRANTS:
                     c[actor]["flag"] += 1
-                if tid in PERSONAL_FOUL_IDS:
-                    pf_game[actor] += 1
+            if tid in PERSONAL_FOUL_IDS:
+                on = [a for a in ath[:1] if team_of.get(a) == team]
+                if tid == DOUBLE_FOUL:
+                    on = [a for a in dict.fromkeys(ath) if a in team_of]
+                for a in on:
+                    pf_game[a] += 1
                     if per == 1:
-                        pf_q1[actor] += 1
+                        pf_q1[a] += 1
         # clutch +/-: every point scored in clutch time, to everyone on the floor
         sh, sa = p.get("score_home"), p.get("score_away")
         if sh is not None and sa is not None:
@@ -255,6 +274,7 @@ def game_counts(g, parsed):
 
     # --- foul trouble (per game flags)
     for a, n in pf_game.items():
+        c[a]["pf"] += n                       # not shown: the check against the box score (tools/recount_pbp.py)
         c[a]["g_5pf"] += 1 if n >= 5 else 0
     for a, n in pf_q1.items():
         c[a]["g_q1_2pf"] += 1 if n >= 2 else 0
@@ -325,8 +345,8 @@ def game_counts(g, parsed):
     return c
 
 
-def season_counts(games, parse):
-    """Sum game_counts over a season. `parse` is espn_tables.parse_game."""
+def season_counts(games, parse, each=None):
+    """Sum game_counts over a season. `parse` is espn_tables.parse_game; `each(game, counts)` sees every game's own."""
     from espn_source import without_repeats
     tot = defaultdict(_blank)
     for g in games:
@@ -335,7 +355,10 @@ def season_counts(games, parse):
             parsed = parse(g)
         except Exception:  # noqa
             continue
-        for a, cnt in game_counts(g, parsed).items():
+        one = game_counts(g, parsed)
+        if each:
+            each(g, one)
+        for a, cnt in one.items():
             t = tot[a]
             for k, v in cnt.items():
                 t[k] += v

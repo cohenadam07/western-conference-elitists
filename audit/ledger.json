@@ -1415,6 +1415,61 @@
     "B360"
    ]
   },
+  {
+   "id": "nba-play-by-play-coverage",
+   "definition": "Games ESPN's play-by-play has nothing for, or under 90% of the box score's field-goal attempts for, by season. NBA Savant's play-by-play stats are made from the games that are there; Technicals is a count, so it runs short in those seasons.",
+   "covers": "NBA regular seasons 2002-03 to 2026-27. None / part: 2002-03 0/267 of 1,189, 2003-04 14/3, 2004-05 0/13, 2005-06 1/7, 2006-07 8/5, 2007-08 2/3, 2015-16 1/3. One or two part games in 2009-10, 2010-11, 2013-14, 2017-18 and 2022-23; none in the rest, 2019-20 included. Every finished season is counted to its last regular-season game by nba.games (B423): 2019-20 now has all 1,059, the 88 seeding games of July 30 to August 14 2020 included and the play-in game of August 15 not.",
+   "inputs": "ESPN's box scores and plays for every regular-season game (the Mac's copy, read only).",
+   "second_calc": "Personal fouls in the plays against the box score: 79.6% in 2002-03 where shots give 79.8%, 98.1% and 98.4% in 2003-04, 98.7% and 98.9% in 2006-07.",
+   "totals": "Games a season match the schedule (1,189, 1,230, 990, 1,229, 1,059, 1,080). 2015-16 also has 312 games, all before March 2016, short five or more shots: 1.8% of the season's shots.",
+   "cases": "2004-02-07: the six games of that night with no plays at all. PHI at DAL, 2003-01-04, is listed twice and once empty: not a missing game.",
+   "outside": "Games in the plays against the NBA's games played, men with 40 or more: within one for 99% or more in every season from 2008-09. LeBron James 2019-20 67, Damian Lillard 66.",
+   "gate": "tests_b406.py holds the page's text to ext_config.PBP_SHORT; tests_b423.py holds every season's calendar to nba.games and its counts to games played.",
+   "checks": [
+    "pipeline/basketball/tests_b406.py",
+    "pipeline/basketball/tests_b423.py"
+   ],
+   "bugs": [
+    "B406",
+    "B423"
+   ]
+  },
+  {
+   "id": "nba-technicals",
+   "definition": "Technicals (NBA Savant): technical fouls called on a player in the season, his half of a double technical included. Not counted, as ESPN's season totals and the NBA's running count leave them out: hanging on the rim, flopping, defensive three seconds, delay of game. A call the NBA later rescinds is still counted, and a call on a man not in that game's box score is not.",
+   "covers": "NBA regular seasons 2002-03 on, from ESPN's play-by-play. Runs short where plays are missing (nba-play-by-play-coverage). Every finished season was counted again on Dec 22 2026: 15,954 technicals became 19,948 over the 24 seasons, for 2,609 player seasons, none lower; with the 2020 seeding games (B423) 20,004.",
+   "inputs": "ESPN play types 35 (technical), 27 (taunting technical, 2010-11 to 2017-18) and 30 (double technical, both names). 33 (hanging) is kept as its own counter; 31 and 32 are flagrants and personal fouls.",
+   "second_calc": "A separate count of the 2025-26 plays by name: 110 double technicals, 215 more technicals for 146 men (552 to 767).",
+   "totals": "By the box scores of every game 2002-03 to 2026-27, a flagrant 2 is a personal foul for 149 of 154 men and a hanging technical for 0 of 149 (nba-foul-trouble).",
+   "cases": "2025-26, here and in ESPN's season totals: Brooks 20 and 20 (was 16), Doncic 17 and 17 (14), Green 13 and 13 (12), Suggs 9 and 9 and Murphy 6 and 6 with a hanging technical each, Nurkic and Toppin 0 and 0 with one each. Taunting: Lance Stephenson 2013-14, 14 and 14 (8 + 4 doubles + 2). One short of ESPN with no play to show for it: Isaiah Stewart 12 and 13, Grayson Allen 3 and 4, Dwight Howard 2016-17 12 and 13.",
+   "outside": "ESPN season totals (above). The NBA's count for Brooks was 17: 21 calls (one in a game he sat out in street clothes) less four rescinded, by press reports; his Apr 5 2026 double technical was reported as his 18th before it was rescinded, so the league's count includes doubles. NBA Rule 12 calls hanging on the rim a non-unsportsmanlike technical.",
+   "gate": "tests_b43.py fails while the seed was counted under other rules; tools/recount_pbp.py --expect stops if any other counter moves.",
+   "checks": [
+    "pipeline/basketball/tests_b402.py",
+    "pipeline/basketball/tests_b43.py"
+   ],
+   "bugs": [
+    "B402"
+   ]
+  },
+  {
+   "id": "nba-foul-trouble",
+   "definition": "Foul-trouble rate (NBA Savant): the share of a player's games in which he was charged five or more personal fouls. Personal fouls are the ones the box score charges: both men of a double personal foul, flagrants, clear path, away from the play, inbound, punching and elbow fouls included; technicals of every kind, hanging on the rim included, are not.",
+   "covers": "NBA regular seasons 2002-03 on, from ESPN's play-by-play; hatched under 20 games. Runs short where plays are missing (nba-play-by-play-coverage).",
+   "inputs": "ESPN play types 21 to 24, 31, 32, 36 to 46 and 257, charged to the first man named, and to both for 36 (double personal foul).",
+   "second_calc": "Each man's personal fouls in the plays against the box score's, whole seasons (tools/recount_pbp.py prints it): 2025-26 48,836 and 48,845, the same for 571 of 591 men; 2024-25 45,745 and 45,746; 2010-11 50,932 and 50,945; within 0.5% every season but 2017-18 (42,134 and 42,649) and 2002-03 (41,335 and 51,730, plays missing). In 2017-18 ESPN has almost no personal blocks; 91 came through with no play type and are not counted.",
+   "totals": "Counting the kinds that were left out moved 597 of 11,910 player seasons, 552 more five-foul games on 35,786; at 20 games or more by 1.4 points at the median and 5.0 at most, three games at most. (Before the 2020 seeding games were added, B423.)",
+   "cases": "Whole games where every man matches his box: Jan 15 2004 with Bell and Jones's double personal foul, an inbound foul in 2017-18, a taunting technical in 2012-13, a double technical in 2025-26.",
+   "outside": "The kinds were tested against ESPN's box scores for every game: double personal 280 of 297 first men and 282 of 293 second, clear path 652 of 669, away from the play 1,163 of 1,202, inbound 200 of 210, hanging 0 of 149, taunting 0 of 13. ESPN's box has no fouls at all in 161 to 166 games a season from 2012-13 to 2017-18; those are left out of the comparison, not of the stat.",
+   "gate": "tests_b43.py fails while the seed was counted under other rules; tests_b402.py holds whole games to their box scores.",
+   "checks": [
+    "pipeline/basketball/tests_b402.py",
+    "pipeline/basketball/tests_b43.py"
+   ],
+   "bugs": [
+    "B402"
+   ]
+  },
     {
       "id": "NBA GM Savant decision grades (nba.gm_decisions at_time, turned_out: trades, signings, re-signings, departures, waivers)",
       "definition": "What a move brought until the player left. As it turned out: his Savant value, wherever a trade sent him, until he left as a free agent, was waived or released, or went in a sign-and-trade; seasons not played yet by the chance he is still there; picks and draft rights before a first season at the slot's average (from the 2014 draft, on the days around it, at what that class offered: own row) by the chance a team still has the player; in less out, up to ten seasons, 5% a year. At the time: the projection that day, each season by the chance, as known then, that he is still there. A re-signing shows the value kept, a departure or waiver what his next team got: shown, not added. Draft grades keep the first ten seasons anywhere (own row).",
