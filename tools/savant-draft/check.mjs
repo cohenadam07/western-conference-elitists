@@ -620,6 +620,39 @@ test('eFG, 3-point %, 3-point rate and 2-point % agree on every card', () => {
   assert.deepEqual(['dybantsa', 'peterson'].map(two), [56.8, 48.7]) // 259 of 456 and 93 of 191 in his games
 })
 
+test('assists over turnovers match his games', () => {
+  let checked = 0
+  for (const { p, g, ast, tov, pts } of college) {
+    const ratio = v(p, 'ator')
+    if (ratio == null || !tov || (p.line.ppg != null && Math.abs(p.line.ppg - pts / g) > 0.3)) continue
+    // The typed ratios run 0.06 above ours; 0.25 covers that and a missing game.
+    assert.ok(Math.abs(ratio - ast / tov) <= 0.25, `${p.name}: ${ratio}, but ${ast} assists and ${tov} turnovers are ${(ast / tov).toFixed(2)}`)
+    checked++
+  }
+  assert.ok(checked > 150, `only ${checked} checked`)
+})
+
+test('no rate on a card is his per-game figure, and Peterson finishes like himself', () => {
+  // Zach Edey's assist rate read 2.1%: his assists per game are 2.0. A rate that is really a
+  // per-game figure is far under what his minutes make possible.
+  const files = new Map()
+  let checked = 0
+  for (const { p, season, g, pts } of college) {
+    if (p.draft_year < 2021 || (p.line.ppg != null && Math.abs(p.line.ppg - pts / g) > 0.3)) continue
+    if (!files.has(season)) files.set(season, cbb(`s/${season}`))
+    const s = files.get(season)
+    const at = s.players.findIndex((x) => plainName(x[1]) === plainName(p.name) && s.players.filter((y) => y[1] === x[1]).length === 1)
+    if (at < 0) continue
+    for (const [key, ours, slack] of [['ast', 'ast_pct', 3], ['stl', 'stl_pct', 0.5], ['blk', 'blk_pct', 1], ['rimfg', 'rim_fg', 10]]) {
+      const [a, b] = [v(p, key), s.values[ours]?.rg?.[at]]
+      if (a == null || b == null) continue
+      assert.ok(Math.abs(a - b) <= slack, `${p.name} ${key}: ${a} on the card, ${b} in CBB Savant`)
+      checked++
+    }
+  }
+  assert.ok(checked > 450, `only ${checked} checked`)
+})
+
 // ---- the tools -----------------------------------------------------------------------
 
 const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)))

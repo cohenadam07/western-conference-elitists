@@ -207,8 +207,8 @@ PROSPECTS = [
     ),
     bpm_torvik=20.1, usg_torvik=None,
     scouting="The class's best analytic profile: elite efficiency at high usage (.653 TS%), the "
-      "class-best impact number (18.7 BPM Sports-Reference / 20.1 Torvik), strong stocks (3.2% "
-      "STL, 3.8% BLK), elite turnover economy (8.1% TOV%), and hub-level passing for a big (26.4% "
+      "class-best impact number (18.7 BPM Sports-Reference / 20.1 Torvik), strong stocks (2.5% "
+      "STL, 2.2% BLK), elite turnover economy (8.1% TOV%), and hub-level passing for a big (26.4% "
       "AST%). Swept every NCAA National Player of the Year award as a freshman. The flags are "
       "modest run-jump athleticism (35\" vertical) and positional size (6'8.25\") for a franchise "
       "big - the highest floor in the class, ceiling capped mostly by role fit.",
