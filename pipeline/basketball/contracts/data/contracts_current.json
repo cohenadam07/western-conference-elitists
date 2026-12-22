@@ -21146,7 +21146,7 @@
    "nba_id": 1629029,
    "id_matched_by": "season roster (namematch)",
    "br_id": "doncilu01",
-   "guaranteed_remaining": 103584000,
+   "guaranteed_remaining": 102935664,
    "how_signed": null,
    "espn_id": "3945274",
    "team": "LAL",
@@ -21169,13 +21169,13 @@
     {
      "season": "2026-27",
      "team": "LAL",
-     "cap_hit": 49800000,
+     "cap_hit": 49488300,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_supported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -21190,33 +21190,34 @@
       }
      ],
      "detail": {
-      "gap": 0.006,
-      "used_for_totals": "ESPN (cap hit)",
-      "rule_supported": {
-       "evidence": "2027-28 is 53,784,000: BR's figure is within the 8% raise limit of it; ESPN's is not",
-       "was": {
-        "ESPN": 49500000,
-        "Basketball-Reference": 49800000,
-        "gap": 0.006
-       }
-      }
+      "rule_match": [
+       "maximum 30% of the 2026-27 cap"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 49800000
      },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
-     "tax_figure": 49800000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 49488300,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)",
      "contract_total_confirmed": false
     },
     {
      "season": "2027-28",
      "team": "LAL",
-     "cap_hit": 53784000,
+     "cap_hit": 53447364,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -21225,22 +21226,34 @@
        "url": "https://www.basketball-reference.com/contracts/LAL.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 2)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 53784000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 53784000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 53447364,
      "contract_total_confirmed": false
     },
     {
      "season": "2028-29",
      "team": "LAL",
-     "cap_hit": 57768000,
+     "cap_hit": 57406428,
      "cash": null,
      "option": "player",
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -21249,10 +21262,22 @@
        "url": "https://www.basketball-reference.com/contracts/LAL.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 3)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 57768000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 57768000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 57406428,
      "contract_total_confirmed": false,
      "option_deadline": "2028-06-29"
     }
@@ -24995,7 +25020,7 @@
    "nba_id": 1628389,
    "id_matched_by": "season roster (namematch)",
    "br_id": "adebaba01",
-   "guaranteed_remaining": 103584000,
+   "guaranteed_remaining": 102935664,
    "how_signed": null,
    "espn_id": "4066261",
    "team": "MIA",
@@ -25018,13 +25043,13 @@
     {
      "season": "2026-27",
      "team": "MIA",
-     "cap_hit": 49800000,
+     "cap_hit": 49488300,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "rule_supported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -25039,32 +25064,33 @@
       }
      ],
      "detail": {
-      "gap": 0.006,
-      "used_for_totals": "ESPN (cap hit)",
-      "rule_supported": {
-       "evidence": "BR's figure fits the raise rule in every later season; ESPN's does not",
-       "was": {
-        "ESPN": 49500000,
-        "Basketball-Reference": 49800000,
-        "gap": 0.006
-       }
-      }
+      "rule_match": [
+       "maximum 30% of the 2026-27 cap"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 49800000
      },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list (supported by the CBA rule checks)",
-     "tax_figure": 49800000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 49488300,
      "tax_figure_basis": "Basketball-Reference team list (what the tax counts at season end)"
     },
     {
      "season": "2027-28",
      "team": "MIA",
-     "cap_hit": 53784000,
+     "cap_hit": 53447364,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -25073,21 +25099,33 @@
        "url": "https://www.basketball-reference.com/contracts/MIA.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 2)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 53784000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 53784000
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 53447364
     },
     {
      "season": "2028-29",
      "team": "MIA",
-     "cap_hit": 57768000,
+     "cap_hit": 57406428,
      "cash": null,
      "option": "player",
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -25096,10 +25134,22 @@
        "url": "https://www.basketball-reference.com/contracts/MIA.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 3)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 57768000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 57768000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 57406428,
      "option_deadline": "2028-06-29"
     }
    ],
@@ -32886,7 +32936,7 @@
    "nba_id": 1631114,
    "id_matched_by": "season roster (namematch)",
    "br_id": "willija06",
-   "guaranteed_remaining": 240700000,
+   "guaranteed_remaining": 239193450,
    "how_signed": null,
    "espn_id": "4593803",
    "team": "OKC",
@@ -32909,13 +32959,13 @@
     {
      "season": "2026-27",
      "team": "OKC",
-     "cap_hit": 41500000,
+     "cap_hit": 41240250,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "two_source",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -32929,22 +32979,34 @@
        "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/25/roster"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum 25% of the 2026-27 cap"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 41500000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "ESPN cap hit = Basketball-Reference team list",
-     "tax_figure": 41500000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 41240250,
      "contract_total_confirmed": false
     },
     {
      "season": "2027-28",
      "team": "OKC",
-     "cap_hit": 44820000,
+     "cap_hit": 44539470,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -32953,22 +33015,34 @@
        "url": "https://www.basketball-reference.com/contracts/OKC.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 2)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 44820000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 44820000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 44539470,
      "contract_total_confirmed": false
     },
     {
      "season": "2028-29",
      "team": "OKC",
-     "cap_hit": 48140000,
+     "cap_hit": 47838690,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -32977,22 +33051,34 @@
        "url": "https://www.basketball-reference.com/contracts/OKC.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 3)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 48140000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 48140000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 47838690,
      "contract_total_confirmed": false
     },
     {
      "season": "2029-30",
      "team": "OKC",
-     "cap_hit": 51460000,
+     "cap_hit": 51137910,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -33001,22 +33087,34 @@
        "url": "https://www.basketball-reference.com/contracts/OKC.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 4)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 51460000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 51460000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 51137910,
      "contract_total_confirmed": false
     },
     {
      "season": "2030-31",
      "team": "OKC",
-     "cap_hit": 54780000,
+     "cap_hit": 54437130,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -33025,10 +33123,22 @@
        "url": "https://www.basketball-reference.com/contracts/OKC.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 5)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 54780000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 54780000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 54437130,
      "contract_total_confirmed": false
     }
    ],
@@ -33049,7 +33159,7 @@
    "nba_id": 1631096,
    "id_matched_by": "season roster (namematch)",
    "br_id": "holmgch01",
-   "guaranteed_remaining": 240700000,
+   "guaranteed_remaining": 239193450,
    "how_signed": null,
    "espn_id": "4433255",
    "team": "OKC",
@@ -33072,13 +33182,13 @@
     {
      "season": "2026-27",
      "team": "OKC",
-     "cap_hit": 41500000,
+     "cap_hit": 41240250,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "two_source",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -33092,22 +33202,34 @@
        "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/25/roster"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum 25% of the 2026-27 cap"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 41500000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "ESPN cap hit = Basketball-Reference team list",
-     "tax_figure": 41500000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 41240250,
      "contract_total_confirmed": false
     },
     {
      "season": "2027-28",
      "team": "OKC",
-     "cap_hit": 44820000,
+     "cap_hit": 44539470,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -33116,22 +33238,34 @@
        "url": "https://www.basketball-reference.com/contracts/OKC.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 2)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 44820000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 44820000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 44539470,
      "contract_total_confirmed": false
     },
     {
      "season": "2028-29",
      "team": "OKC",
-     "cap_hit": 48140000,
+     "cap_hit": 47838690,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -33140,22 +33274,34 @@
        "url": "https://www.basketball-reference.com/contracts/OKC.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 3)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 48140000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 48140000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 47838690,
      "contract_total_confirmed": false
     },
     {
      "season": "2029-30",
      "team": "OKC",
-     "cap_hit": 51460000,
+     "cap_hit": 51137910,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -33164,22 +33310,34 @@
        "url": "https://www.basketball-reference.com/contracts/OKC.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 4)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 51460000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 51460000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 51137910,
      "contract_total_confirmed": false
     },
     {
      "season": "2030-31",
      "team": "OKC",
-     "cap_hit": 54780000,
+     "cap_hit": 54437130,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -33188,10 +33346,22 @@
        "url": "https://www.basketball-reference.com/contracts/OKC.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 5)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 54780000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 54780000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 54437130,
      "contract_total_confirmed": false
     }
    ],
@@ -34991,7 +35161,7 @@
    "nba_id": 1631094,
    "id_matched_by": "season roster (namematch)",
    "br_id": "banchpa01",
-   "guaranteed_remaining": 185920000,
+   "guaranteed_remaining": 184756320,
    "how_signed": null,
    "espn_id": "4432573",
    "team": "ORL",
@@ -35014,13 +35184,13 @@
     {
      "season": "2026-27",
      "team": "ORL",
-     "cap_hit": 41500000,
+     "cap_hit": 41240250,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "two_source",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -35034,22 +35204,34 @@
        "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/19/roster"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum 25% of the 2026-27 cap"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 41500000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "ESPN cap hit = Basketball-Reference team list",
-     "tax_figure": 41500000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 41240250,
      "contract_total_confirmed": false
     },
     {
      "season": "2027-28",
      "team": "ORL",
-     "cap_hit": 44820000,
+     "cap_hit": 44539470,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -35058,22 +35240,34 @@
        "url": "https://www.basketball-reference.com/contracts/ORL.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 2)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 44820000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 44820000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 44539470,
      "contract_total_confirmed": false
     },
     {
      "season": "2028-29",
      "team": "ORL",
-     "cap_hit": 48140000,
+     "cap_hit": 47838690,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -35082,22 +35276,34 @@
        "url": "https://www.basketball-reference.com/contracts/ORL.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 3)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 48140000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 48140000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 47838690,
      "contract_total_confirmed": false
     },
     {
      "season": "2029-30",
      "team": "ORL",
-     "cap_hit": 51460000,
+     "cap_hit": 51137910,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -35106,22 +35312,34 @@
        "url": "https://www.basketball-reference.com/contracts/ORL.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 4)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 51460000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 51460000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 51137910,
      "contract_total_confirmed": false
     },
     {
      "season": "2030-31",
      "team": "ORL",
-     "cap_hit": 54780000,
+     "cap_hit": 54437130,
      "cash": null,
      "option": "player",
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -35130,10 +35348,22 @@
        "url": "https://www.basketball-reference.com/contracts/ORL.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 5)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 54780000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 54780000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 54437130,
      "contract_total_confirmed": false,
      "option_deadline": "2030-06-29"
     }
@@ -36386,7 +36616,7 @@
    "nba_id": 203954,
    "id_matched_by": "season roster (namematch)",
    "br_id": "embiijo01",
-   "guaranteed_remaining": 120848000,
+   "guaranteed_remaining": 120610364,
    "how_signed": null,
    "espn_id": "3059318",
    "team": "PHI",
@@ -36409,13 +36639,13 @@
     {
      "season": "2026-27",
      "team": "PHI",
-     "cap_hit": 58100000,
+     "cap_hit": 57985752,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "two_source",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -36429,21 +36659,33 @@
        "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/20/roster"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum: 105% of his last salary, more than 35% of the 2026-27 cap"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 58100000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "ESPN cap hit = Basketball-Reference team list",
-     "tax_figure": 58100000
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 57985752
     },
     {
      "season": "2027-28",
      "team": "PHI",
-     "cap_hit": 62748000,
+     "cap_hit": 62624612,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -36452,21 +36694,33 @@
        "url": "https://www.basketball-reference.com/contracts/PHI.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 2)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 62748000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 62748000
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 62624612
     },
     {
      "season": "2028-29",
      "team": "PHI",
-     "cap_hit": 67396000,
+     "cap_hit": 67263472,
      "cash": null,
      "option": "player",
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -36475,10 +36729,22 @@
        "url": "https://www.basketball-reference.com/contracts/PHI.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 3)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 67396000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 67396000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 67263472,
      "option_deadline": "2028-06-29"
     }
    ],
@@ -36489,7 +36755,7 @@
    "nba_id": 1627759,
    "id_matched_by": "season roster (namematch)",
    "br_id": "brownja02",
-   "guaranteed_remaining": 183045576,
+   "guaranteed_remaining": 185018442,
    "how_signed": null,
    "espn_id": "3917376",
    "team": "PHI",
@@ -36516,7 +36782,7 @@
     {
      "season": "2026-27",
      "team": "PHI",
-     "cap_hit": 57078728,
+     "cap_hit": 57736350,
      "cash": null,
      "option": null,
      "guarantee": null,
@@ -36525,6 +36791,16 @@
      "verification": "two_source",
      "marker": null,
      "sources": [
+      {
+       "source": "PhillyVoice",
+       "value": 57736350,
+       "url": "https://www.phillyvoice.com/sixers-officially-allowed-negotiate-contract-extension-jaylen-brown-mike-gansey-joel-embiid-tyrese-maxey/"
+      },
+      {
+       "source": "ShamSports",
+       "value": 57736350,
+       "url": "https://www.shamsports.com/salaries/philadelphia-76ers/"
+      },
       {
        "source": "Basketball-Reference",
        "value": 57078728,
@@ -36536,56 +36812,88 @@
        "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/20/roster"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": null,
+      "trade_bonus": "His trade bonus was applied when Boston sent him to Philadelphia; it lifts 2026-27 to the maximum, 35% of the cap",
+      "listed": 57078728
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "ESPN cap hit = Basketball-Reference team list",
-     "tax_figure": 57078728
+     "figure_basis": "with his trade bonus: PhillyVoice and ShamSports agree to the dollar",
+     "tax_figure": 57736350
     },
     {
      "season": "2027-28",
      "team": "PHI",
-     "cap_hit": 61015192,
+     "cap_hit": 61672814,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "two_source",
      "marker": null,
      "sources": [
+      {
+       "source": "PhillyVoice",
+       "value": 57736350,
+       "url": "https://www.phillyvoice.com/sixers-officially-allowed-negotiate-contract-extension-jaylen-brown-mike-gansey-joel-embiid-tyrese-maxey/"
+      },
+      {
+       "source": "ShamSports",
+       "value": 57736350,
+       "url": "https://www.shamsports.com/salaries/philadelphia-76ers/"
+      },
       {
        "source": "Basketball-Reference",
        "value": 61015192,
        "url": "https://www.basketball-reference.com/contracts/PHI.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": null,
+      "trade_bonus": "His trade bonus was applied when Boston sent him to Philadelphia; it lifts 2026-27 to the maximum, 35% of the cap",
+      "listed": 61015192
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 61015192
+     "figure_basis": "with his trade bonus: PhillyVoice and ShamSports agree to the dollar",
+     "tax_figure": 61672814
     },
     {
      "season": "2028-29",
      "team": "PHI",
-     "cap_hit": 64951656,
+     "cap_hit": 65609278,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "two_source",
      "marker": null,
      "sources": [
+      {
+       "source": "PhillyVoice",
+       "value": 57736350,
+       "url": "https://www.phillyvoice.com/sixers-officially-allowed-negotiate-contract-extension-jaylen-brown-mike-gansey-joel-embiid-tyrese-maxey/"
+      },
+      {
+       "source": "ShamSports",
+       "value": 57736350,
+       "url": "https://www.shamsports.com/salaries/philadelphia-76ers/"
+      },
       {
        "source": "Basketball-Reference",
        "value": 64951656,
        "url": "https://www.basketball-reference.com/contracts/PHI.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": null,
+      "trade_bonus": "His trade bonus was applied when Boston sent him to Philadelphia; it lifts 2026-27 to the maximum, 35% of the cap",
+      "listed": 64951656
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 64951656
+     "figure_basis": "with his trade bonus: PhillyVoice and ShamSports agree to the dollar",
+     "tax_figure": 65609278
     }
    ],
    "contract_check": null
@@ -42672,7 +42980,7 @@
    "nba_id": 1628368,
    "id_matched_by": "season roster (namematch)",
    "br_id": "foxde01",
-   "guaranteed_remaining": 223104000,
+   "guaranteed_remaining": 221707584,
    "how_signed": null,
    "espn_id": "4066259",
    "team": "SAS",
@@ -42695,13 +43003,13 @@
     {
      "season": "2026-27",
      "team": "SAS",
-     "cap_hit": 49800000,
+     "cap_hit": 49488300,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "two_source",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -42715,22 +43023,34 @@
        "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/24/roster"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum 30% of the 2026-27 cap"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 49800000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "ESPN cap hit = Basketball-Reference team list",
-     "tax_figure": 49800000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 49488300,
      "contract_total_confirmed": false
     },
     {
      "season": "2027-28",
      "team": "SAS",
-     "cap_hit": 53784000,
+     "cap_hit": 53447364,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -42739,22 +43059,34 @@
        "url": "https://www.basketball-reference.com/contracts/SAS.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 2)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 53784000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 53784000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 53447364,
      "contract_total_confirmed": false
     },
     {
      "season": "2028-29",
      "team": "SAS",
-     "cap_hit": 57768000,
+     "cap_hit": 57406428,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -42763,22 +43095,34 @@
        "url": "https://www.basketball-reference.com/contracts/SAS.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 3)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 57768000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 57768000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 57406428,
      "contract_total_confirmed": false
     },
     {
      "season": "2029-30",
      "team": "SAS",
-     "cap_hit": 61752000,
+     "cap_hit": 61365492,
      "cash": null,
      "option": null,
      "guarantee": null,
      "dead_money": false,
      "two_way": false,
-     "verification": "reported",
+     "verification": "rule_confirmed",
      "marker": null,
      "sources": [
       {
@@ -42787,10 +43131,22 @@
        "url": "https://www.basketball-reference.com/contracts/SAS.html"
       }
      ],
-     "detail": {},
+     "detail": {
+      "rule_match": [
+       "maximum contract from 2026-27, 8% raises (year 4)"
+      ],
+      "projected_cap": {
+       "caps": [
+        166000000
+       ],
+       "cap": 164961000,
+       "source": "https://www.hoopsrumors.com/2025/09/nba-increases-salary-cap-projection-for-2026-27.html"
+      },
+      "listed": 61752000
+     },
      "as_of": "2026-12-21",
-     "figure_basis": "Basketball-Reference team list",
-     "tax_figure": 61752000,
+     "figure_basis": "the CBA maximum on the cap as set; the lists still price it off a projected cap",
+     "tax_figure": 61365492,
      "contract_total_confirmed": false
     }
    ],

@@ -37,6 +37,7 @@ import espn_dead_money  # noqa: E402
 import rookie_options  # noqa: E402
 import rulings  # noqa: E402
 import br_crosswalk  # noqa: E402
+import max_deals  # noqa: E402
 import trades  # noqa: E402
 
 SEASON = '2026-27'
@@ -633,6 +634,8 @@ def main():
                                            'as_of': AS_OF}]})
     split_hand_checks(contracts)
     rulings.apply(contracts, AS_OF, SEASON)
+    for m in max_deals.apply(contracts, TH, SEASON):               # B428: maximums off a projected cap, trade bonuses
+        print(f"maximum deals: {m['player']} ({m['team']}) {m['season']}: {m['was']:,} -> {m['now']:,} ({m['why']})")
     options_rep = declined_options(contracts, raw)
     ESPN_DEAD.extend(espn_dead_money.apply(contracts))
     switch_status()
@@ -648,6 +651,9 @@ def main():
     twice = trades.counted_twice(contracts, SEASON, LAST_TRADE)
     if twice:
         sys.exit('STOPPED: a contract counted on two teams (B104): ' + '; '.join(twice))
+    old_cap = max_deals.stale(contracts, TH)
+    if old_cap:
+        sys.exit('STOPPED: priced off a cap the league has replaced (B428): ' + '; '.join(old_cap))
 
 
 # ---- nightly rule (Adam, Nov 25 2026): ESPN lags summer moves. A 2026-27 dispute on a player with a move in this

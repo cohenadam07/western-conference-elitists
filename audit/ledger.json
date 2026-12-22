@@ -1401,6 +1401,24 @@
       "bugs": [
         "B427: maximums for 2000-01 and 2005-06 to 2016-17 were set at 25/30/35% of the published cap. Reported by the contract-stats thread, fixed Dec 22, 2026"
       ]
+    },
+    {
+      "id": "Contracts: maximum deals signed before the cap was set, and trade bonuses (contracts_current.json, max_deals.py)",
+      "definition": "A deal whose first season is 25, 30 or 35% of a cap the league had only projected, signed before the real cap was set, with later seasons rising 8% or 5% of the first, is rebuilt from the real cap: the same share of it, or 105% of his last salary where that is more, and the same raises. A reported trade bonus the lists leave out is added for the seasons it covers.",
+      "covers": "2026-27 on. Dec 22, 2026: seven maximum extensions (Doncic, Adebayo, Fox, Banchero, Holmgren, Jalen Williams, Embiid) and Jaylen Brown's trade bonus",
+      "inputs": "data/cap_projections.json (caps the league projected, with links), cba_thresholds.json (the cap as set, NBA release), data/trade_bonuses.json, his last salary",
+      "second_calc": "ShamSports' Embiid figures for all three seasons equal the rebuilt ones to the dollar; Brown's three seasons match in PhillyVoice and ShamSports",
+      "totals": "First seasons move by $114,248 to $657,622. Team payrolls: Philadelphia up $543,374; the Lakers, Heat and Spurs down $311,700, the Magic $259,750",
+      "cases": "Fox $49,800,000 to $49,488,300; Banchero $41,500,000 to $41,240,250; Embiid $58,100,000 to $57,985,752 (105% rule); Brown $57,078,728 to $57,736,350",
+      "outside": "Hoops Rumors' 2026-27 maximum salary table ($41,240,250, $49,488,300, $57,736,350 and the raises after them) names six of the seven extensions with the column each falls in",
+      "gate": "build_contracts.py stops the nightly refresh if any deal is still priced off a replaced cap; check:bug-squash runs test_max_deals.py",
+      "checks": [
+        "pipeline/basketball/contracts/max_deals.py",
+        "pipeline/basketball/contracts/test_max_deals.py"
+      ],
+      "bugs": [
+        "B428: seven maximum extensions were priced off the projected $166.0M cap, as Basketball-Reference and ESPN still list them, and Brown's trade bonus was missing. Found by the contract-stats thread, fixed Dec 22, 2026"
+      ]
     }
   ]
 }
