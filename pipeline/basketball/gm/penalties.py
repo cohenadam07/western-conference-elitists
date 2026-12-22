@@ -4,8 +4,7 @@ league's announcements): what the cap circumvention cost the team, beside what t
 
   picks      each forfeited first at what its holder could expect that day: the pick model's value for the original team,
              season by season, by the chance a team still has the man taken there (control_model.pick_weights, as every
-             traded pick is graded), 5% a year. Every one of his first ten seasons counts, whenever the draft is: a
-             ten-season window from the ruling, as in GM Value Added, would drop most of a 2033 pick (`in_window` is that part)
+             traded pick is graded), 5% a year. Every one of his first ten seasons counts, whenever the draft is
   dead cap   cap room taken up with no player for it: each season at what players paid that share of the cap have given
              on average (contract_grades.json: every graded season within one point of the cap either side)
   the grade  minus both. A fine is dollars, with no points; a suspension is said, not scored.
@@ -13,7 +12,8 @@ league's announcements): what the cap circumvention cost the team, beside what t
              he would have done, or where, without the arrangement.
 
 GM Value Added is not charged twice: the picks leave the team's books on the ruling's day (forfeits.json), so what the GM
-holds or leaves already falls by `in_window`, and dead cap is money, which GM Value Added never counts.
+holds or leaves already falls by the picks' value, at today's keep rates (tests_penalties.py: within 3%), and dead cap is
+money, which GM Value Added never counts. A player barred from the team stops counting there too (control_model.barred).
 
     python3 penalties.py      # prints each ruling
 """
@@ -37,7 +37,7 @@ def picks(r):
             raise SystemExit(f"FAIL: penalties.json: {aid} has no value on {r['date']} (is it in forfeits.json?)")
         wt = CM.pick_weights(aid, r['date'], GR.pv, M)
         by = {y: v * wt.get(y, 0.0) * GR.w(y, y0) for y, v in s.items()}
-        out.append({'year': year, 'owner': owner, 'value': round(sum(by.values()), 1), 'in_window': round(sum(v for y, v in by.items() if y < y0 + GR.HORIZON), 1)})
+        out.append({'year': year, 'owner': owner, 'value': round(sum(by.values()), 1)})
     return out
 
 
@@ -73,7 +73,7 @@ def graded():
         if r['date'] > GR.TODAY:
             continue
         p, d, g = picks(r), dead_cap(r), gave(r)
-        out.append({**r, 'picks': p, 'dead_cap': d, 'picks_value': round(sum(x['value'] for x in p), 1), 'in_window': round(sum(x['in_window'] for x in p), 1),
+        out.append({**r, 'picks': p, 'dead_cap': d, 'picks_value': round(sum(x['value'] for x in p), 1),
                     'dead_value': round(sum(x['value'] for x in d), 1), 'grade': round(-sum(x['value'] for x in p + d), 1), 'gave': g, 'gave_total': round(sum(g.values()), 1)})
     return out
 

@@ -33,7 +33,15 @@ class Penalties(unittest.TestCase):
                 disc = [v * 1.05 ** (y0 - x['year'] - k) for k, v in enumerate(by, 1)]
                 self.assertGreater(x['value'], sum(disc[:4]) - 0.2, x)
                 self.assertLess(x['value'], sum(disc), x)
-                self.assertLessEqual(x['in_window'], x['value'], x)
+
+    def test_gm_value_added_loses_the_same_picks(self):
+        """What the team held that morning, as GM Value Added counts it (gm5.weighted), was worth the bill's picks."""
+        import gm5
+        for p in OUT.values():
+            y0 = GR.season_of(p['date'])
+            for x in p['picks']:
+                held = sum(v / 1.05 ** (y - y0) for y, v in gm5.weighted(f"pick:{x['year']}:1:{x['owner']}", p['date'], p['team'])[0])
+                self.assertAlmostEqual(held / x['value'], 1, delta=0.03, msg=x)
 
     def test_the_bill_adds_up(self):
         for p in OUT.values():

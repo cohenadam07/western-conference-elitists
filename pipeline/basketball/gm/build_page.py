@@ -270,7 +270,7 @@ NOTES = [
     ('Decision grades', 'Decision grades use Savant player value, which undersells defenders, until RAPM is part of Savant value.'),
     ('What a move counts', 'A trade or a signing counts each player only until he leaves: as a free agent, on waivers, or in a sign-and-trade. Traded on, he still counts, and what came back for him is the next trade. Re-signed, he still counts, and the re-signing gets its own grade beside it, not added. Draft picks are the exception: the first ten seasons count wherever they were played, because the grade is about who was picked. Points can miss what a title was worth, so expected titles are shown beside them.'),
     ('Defense before 2007-08', 'Savant value before 2007-08 counts defense only through steals, blocks and rebounds.'),
-    ('League penalties', "When the league punishes a team for breaking the salary cap rules, the ruling gets its own grade: the picks taken away, at what each could be expected to bring on the day, and cap room taken up with no player for it, at what players paid that share of the cap usually give. The fine is dollars, so it has no points. The picks also leave the team's books that day, so GM Value Added already counts the part of them within ten seasons; the ruling is not added again."),
+    ('League penalties', "When the league punishes a team for breaking the salary cap rules, the ruling gets its own grade: the picks taken away, at what each could be expected to bring on the day, and cap room taken up with no player for it, at what players paid that share of the cap usually give. The fine is dollars, so it has no points. The picks also leave the team's books that day, so GM Value Added already counts them; the ruling is not added again."),
     ('Expected control', 'What a GM inherited and left counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
     ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. Against cost (from 2005-06) it does not repeat, so it has no percentile.'),
     ('Skills', f"{repeat_sentence()} (repeatability tests on this page), so skills are shown as what happened, without percentiles. Skills overlap, so they don't add up to GM Value Added."),
@@ -412,8 +412,8 @@ PENALTIES = penalties.graded()
 def penalty_card(p):
     """One league ruling for the page and the connector: the bill, part by part, and what the player gave the team."""
     vid = GR.vid_of(p['player'])
-    return {k: p[k] for k in ('id', 'date', 'label', 'what', 'responsible', 'player_name', 'fine', 'suspended', 'picks_value', 'dead_value', 'grade', 'in_window', 'gave_total', 'sources')} | {
-        'picks': [{'label': f"{x['year']} first" + ('' if x['owner'] == p['team'] else f", from {team_name(x['owner'], p['date'])}"), 'value': x['value']} for x in p['picks']],
+    return {k: p[k] for k in ('id', 'date', 'label', 'what', 'responsible', 'player_name', 'fine', 'suspended', 'picks_value', 'dead_value', 'grade', 'gave_total', 'sources')} | {
+        'picks': [{'label': f"{x['year']} first" + ('' if x['owner'] == p['team'] else f", from the {team_name(x['owner'], p['date'])}"), 'value': x['value']} for x in p['picks']],
         'dead_cap': [{'season': f"{x['season'] - 1}-{x['season'] % 100:02d}", 'pay': x['pay'], 'value': x['value']} for x in p['dead_cap']],
         'gave_seasons': [f"{int(y) - 1}-{int(y) % 100:02d}" for y in p['gave']], 'player_id': vid if isinstance(vid, int) else None}
 
