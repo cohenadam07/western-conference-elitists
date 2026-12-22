@@ -324,7 +324,7 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
         if (Object.keys(w).length) row.w = w
       }
       // Carried over untouched; meta.extras says what each one is.
-      for (const k of ['comps', 'wcomps', 'wflaws', 'guard', 'role', 'pt', 'ww', 'posx', 'birthdate']) {
+      for (const k of ['comps', 'wcomps', 'wflaws', 'guard', 'role', 'pt', 'ptg', 'ww', 'posx', 'birthdate']) {
         if (p[k] != null && !(Array.isArray(p[k]) && !p[k].length)) row[k] = p[k]
       }
       // the league's honours that season, in the page's order (accolades())
@@ -431,6 +431,7 @@ export function buildSavantApi({ data, html, valueModel = null, allSavantSlots =
       w: 'Latest season only. The same m and low for each rolling window (l10, l25, l75), ranked against the same window for everyone else.',
       aw: 'The league\'s honours that season (MVP, All-NBA, All-Star, Champion and so on), as codes in prestige order; meta.awards has the words. Absent when he won none.',
       pt: 'Play types (Synergy), recent seasons: by type, [share of his possessions %, points per possession, percentile, possessions]. On a finished season the percentile is the NBA\'s, among every player who ran that type. On the season in progress it is ours, among the players with play_types.sample_flag+ possessions of that type (league-wide, not by position), and is null when his own sample or that pool is too thin. The NBA publishes a player\'s play type only once he has play_types.nba_min_poss possessions of it, so a type under that is missing, not zero.',
+      ptg: 'Season in progress only: the games behind pt, as [team, games in the NBA\'s play-type table, games he played] for each of his teams. When it is more than play_types.short_games behind, say which games pt covers.',
       ww: 'With and without: for teammates he shared a season with, his per-game line in the games they played together (w) and apart (wo), with games each way (gw, gwo).',
       settle: 'Season in progress only: for stats whose sample is still smaller than the stat needs, [where the number is likely to settle, league percentile, position percentile], each percentile among every qualified player\'s same estimate. The estimate blends his number with his position\'s average, moved toward his own last season. Quote the actual number as what he has done and this as where it is headed.',
     },

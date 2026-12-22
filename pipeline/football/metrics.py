@@ -14,6 +14,9 @@ One row per bar the tool can draw. Read the fields as:
   tier   era gate: the metric is hidden in seasons that never tracked it
   den    which denominator governs its sample size (see DENOMS)
   thr    how much of that denominator before the number stops wobbling
+  wden   what seasons are weighed by when they are added into a career or a window, where that
+         is not `den`. 50+ yard FG% qualifies on all his kicks and is made only of his long ones.
+         Third downs, the red zone and extra points are the same.
   pos    which positional cohorts the row applies to
   est    'live' when the row is an estimate while a season is being played and a true count
          once it is over (see extras.py: the participation file posts in February). The
@@ -75,7 +78,9 @@ DENOMS.update({
     'opsnap': 'pass-play snaps', 'dpsnap': 'pass-play snaps', 'drsnap': 'run-play snaps',
     'rtk': 'run tackles', 'ptk': 'tackles after a catch', 'skn': 'sacks',
     'kr': 'kick returns', 'pr': 'punt returns', 'retn': 'returns', 'ko': 'kickoffs',
-    'fgaout': 'outdoor field goal attempts', 'gaprun': 'runs to his gap',
+    'fgaout': 'outdoor field goal attempts', 'fga50': '50+ yard field goal attempts', 'pata': 'extra point attempts',
+    'td3': 'third- and fourth-down dropbacks', 'rzdb': 'red-zone dropbacks', 'rzcar': 'red-zone carries',
+    'gaprun': 'runs to his gap',
 })
 
 SKILL = ['QB', 'RB', 'WR', 'TE']
@@ -93,7 +98,7 @@ ALL = ['QB', 'RB', 'WR', 'TE', 'OL', 'OT', 'OG', 'OC',
        'ED', 'DI', 'LB', 'CB', 'S', 'K', 'P']
 
 
-def M(key, label, grp, sub, layer, unit, pos, tier=1, den='g', thr=0, lower=False, est=None):
+def M(key, label, grp, sub, layer, unit, pos, tier=1, den='g', thr=0, lower=False, est=None, wden=None):
     # `exp` (explain.py) is the single source of truth for a metric's prose: what it is,
     # why it matters, and the formula. There is deliberately no second caveat field —
     # anything worth saying belongs in the explanation a reader actually opens.
@@ -102,6 +107,8 @@ def M(key, label, grp, sub, layer, unit, pos, tier=1, den='g', thr=0, lower=Fals
                since=TIER_SINCE[tier], exp=EXPLAIN[key])
     if est:
         row['est'] = est
+    if wden:
+        row['wden'] = wden
     return row
 
 
@@ -214,8 +221,8 @@ METRICS = [
     M('epazone',  'EPA / dropback vs zone coverage', 'pass', 'By situation', 'output', 'num3', ['QB'], tier=6, den='zonedb', thr=120),
     M('epadbng',  'EPA / dropback, game in doubt', 'pass', 'By situation', 'output', 'num3', ['QB'], den='ngdb', thr=150),
     M('fddb',     'First-down rate',     'pass', 'Situational', 'output', 'pct1', ['QB'], den='db', thr=200),
-    M('td3conv',  'Third/fourth-down conversion', 'pass', 'Situational', 'output', 'pct1', ['QB'], den='db', thr=80),
-    M('rztd',     'Red-zone TD rate',    'pass', 'Situational', 'output', 'pct1', ['QB'], den='db', thr=60),
+    M('td3conv',  'Third/fourth-down conversion', 'pass', 'Situational', 'output', 'pct1', ['QB'], den='db', thr=80, wden='td3'),
+    M('rztd',     'Red-zone TD rate',    'pass', 'Situational', 'output', 'pct1', ['QB'], den='db', thr=60, wden='rzdb'),
     M('ppd',      'Points / drive',      'pass', 'Drives', 'output', 'num2', ['QB'], den='drv', thr=60),
     M('tddrv',    'Touchdown drive rate', 'pass', 'Drives', 'output', 'pct1', ['QB'], den='drv', thr=60),
     M('to3',      'Three-and-out rate',  'pass', 'Drives', 'output', 'pct1', ['QB'], den='drv', thr=60, lower=True),
@@ -258,7 +265,7 @@ METRICS = [
     M('ypcout',   'Yards / carry outside', 'rush', 'Direction', 'output', 'num2', ['RB'], den='carout', thr=40),
     M('srout',    'Success rate outside', 'rush', 'Direction', 'output', 'pct1', ['RB'], den='carout', thr=40),
     M('fdcar',    'First-down rate',     'rush', 'Situational', 'output', 'pct1', ['RB', 'QB'], den='car', thr=100),
-    M('rztdcar',  'Red-zone TD rate',    'rush', 'Situational', 'output', 'pct1', ['RB'], den='car', thr=30),
+    M('rztdcar',  'Red-zone TD rate',    'rush', 'Situational', 'output', 'pct1', ['RB'], den='car', thr=30, wden='rzcar'),
     M('fumrate',  'Fumble rate',         'rush', 'Situational', 'output', 'pct1', ['RB', 'QB'], den='car', thr=250, lower=True),
     M('syconv',   'Short-yardage conversion rate', 'rush', 'Situational', 'output', 'pct1', ['RB', 'QB'], den='sy', thr=20),
     M('snkconv',  'Sneak conversion rate', 'rush', 'Situational', 'output', 'pct1', ['QB'], tier=7, den='snk', thr=10),
@@ -433,10 +440,10 @@ METRICS = [
     # ---------------------------------------------------------------- kicking
     M('fgpct',    'Field goal %',        'kick', 'Kicking', 'output', 'pct1', ['K'], den='fga', thr=25),
     M('fgoe',     'FG over expected / att', 'kick', 'Kicking', 'expected', 'num2', ['K'], den='fga', thr=25),
-    M('fg50',     '50+ yard FG %',       'kick', 'Kicking', 'output', 'pct1', ['K'], den='fga', thr=40),
+    M('fg50',     '50+ yard FG %',       'kick', 'Kicking', 'output', 'pct1', ['K'], den='fga', thr=40, wden='fga50'),
     M('fglong',   'Longest field goal',  'kick', 'Kicking', 'context', 'num0', ['K']),
     M('fga',      'FG attempts / game',  'kick', 'Kicking', 'context', 'num1', ['K']),
-    M('patpct',   'Extra point %',       'kick', 'Kicking', 'output', 'pct1', ['K'], den='g', thr=10),
+    M('patpct',   'Extra point %',       'kick', 'Kicking', 'output', 'pct1', ['K'], den='g', thr=10, wden='pata'),
     M('fgoeout',  'FG over expected, outdoors', 'kick', 'Kicking', 'expected', 'num2', ['K'], den='fgaout', thr=20),
     M('fgwpa',    'Field goal win probability added', 'kick', 'Kicking', 'output', 'num2', ['K']),
     M('kotb',     'Kickoff touchback rate', 'kick', 'Kickoffs', 'output', 'pct1', ['K', 'P'], den='ko', thr=30),

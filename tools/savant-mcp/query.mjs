@@ -33,6 +33,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { writeAll } from '../../scripts/lib/savant-api.mjs'
+import { buildFootballApi } from '../../scripts/lib/savant-api-football.mjs'
 import { startStore } from './redis.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -54,8 +55,10 @@ const NFL_FULL = nflMeta.seasons.find((s) => !nflSeason(s).week)
 
 const json200 = (res, body) => { res.writeHead(200, { 'content-type': 'application/json', connection: 'close' }); res.end(body) }
 const html200 = (res) => { res.writeHead(200, { 'content-type': 'text/html', connection: 'close' }); res.end('<!doctype html><title>WCE</title>') }
+let salariesDown = false                            // the Contract tab's season files answer 503
 const cdn = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0])
+  if (salariesDown && url.startsWith('/contracts/s/')) { res.writeHead(503, { connection: 'close' }); return res.end('down') }
   if (/^\/(savant-ext|contracts)\/[\w/.-]+\.json$/.test(url)) {
     const f = path.join(ROOT, 'public', url)
     return existsSync(f) ? json200(res, readFileSync(f)) : html200(res)
@@ -565,6 +568,26 @@ test('NFL reads at most 8 seasons a call; group examples follow the order asked;
   assert.match(a.filters[0], /between 9 and 30/)
 })
 
+test('salaries that did not load are never read as no salary (B254)', async () => {
+  const bySalary = { dataset: 'nba_players', season: FULL, where: [{ stat: 'salary', op: 'gte', value: 20000000 }], limit: 5 }
+  const down = /Contract tab data could not be loaded right now\. Try again in a minute/
+  core.clearCache()
+  salariesDown = true
+  try {
+    await refused(bySalary, down)
+    await refused({ dataset: 'nba_players', season: FULL, sort: { by: 'cap_share', order: 'high' } }, down)
+    await refused({ dataset: 'nba_players', season: FULL, group_by: 'team', summarize: [{ fn: 'sum', stat: 'salary' }] }, down)
+    // a question that has nothing to do with salaries is still answered
+    assert.ok((await ask({ dataset: 'nba_players', season: FULL, sort: { by: 'bpm' }, limit: 5 })).rows.length === 5)
+  } finally {
+    salariesDown = false
+    core.clearCache()
+  }
+  assert.ok((await ask(bySalary)).rows.length > 0, 'back once the file loads')
+  // a season with no file (salaries start in 1984-85) is no failure: an empty answer, as before
+  if (nbaMeta.seasons.includes('1983-84')) assert.equal((await ask({ ...bySalary, season: '1983-84' })).matching, 0)
+})
+
 test('salary and cap_share (the Contract tab): fields that filter and sort, equal to the tab\'s own file', async () => {
   const sal = JSON.parse(readFileSync(path.join(ROOT, 'public', 'contracts', 's', `${FULL}.json`), 'utf8')).players
   const out = await ask({ dataset: 'nba_players', season: FULL, where: [{ stat: 'salary', op: 'gte', value: 20000000 }], sort: { by: 'salary', order: 'high' }, limit: 100 })
@@ -580,4 +603,41 @@ test('salary and cap_share (the Contract tab): fields that filter and sort, equa
   for (let i = 1; i < out.rows.length; i++) assert.ok(out.rows[i - 1].salary >= out.rows[i].salary, 'sorted by salary, highest first')
   const ls = await keyedClient.callTool({ name: 'savant_query', arguments: { dataset: 'nba_players', list_stats: true } })
   assert.match(ls.content.map((c) => c.text).join('\n'), /salary \(Salary that season/)
+})
+
+// B417: the five NFL rates that qualify on one count and are made of part of it. Made-up players, taken
+// through the real file builder and the real tool: 1 for 1 with the bigger workload, and 9 for 19.
+test('NFL: a red-zone, third-down, extra-point or 50+ yard rate is weighed by those tries', async () => {
+  const parts = {
+    td3conv: ['QB', 'td3', 'db', 'third- and fourth-down dropbacks'], rztd: ['QB', 'rzdb', 'db', 'red-zone dropbacks'],
+    rztdcar: ['RB', 'rzcar', 'car', 'red-zone carries'], patpct: ['K', 'pata', 'g', 'extra point attempts'],
+    fg50: ['K', 'fga50', 'fga', '50+ yard field goal attempts'],
+  }
+  const cfg = JSON.parse(readFileSync(path.join(ROOT, 'public/football-savant-current.json'), 'utf8')).cfg
+  const players = []
+  for (const [key, [pos, tries, den, words]] of Object.entries(parts)) {
+    cfg.metrics.find((m) => m.key === key).wden = tries
+    cfg.denoms[tries] = words
+    const man = (n, v, all, some) => ({ id: `made-up-${key}-${n}`, name: `Made Up ${key} ${n}`, team: 'GB', pos, rawpos: pos, qualified: true, m: { g: 10, [key]: v }, d: { g: 10, [den]: all, [tries]: some } })
+    players.push(man(1, 100, 90, 1), man(2, 900 / 19, 10, 19))
+  }
+  const built = buildFootballApi({ html: readFileSync(path.join(ROOT, 'public/football-savant.html'), 'utf8'),
+    data: { seasons: ['2024'], generated: '2026-01-01', cfg, awards: {}, data: { 2024: { players, tm: {}, lg: {} } } } })
+  const meta = JSON.parse(JSON.stringify(built.meta))
+  const file = JSON.parse(JSON.stringify(built.seasons['2024']))
+  const ds = Q.DATASETS.nfl_players
+  const real = { loadMeta: ds.loadMeta, season: ds.season }
+  ds.loadMeta = async () => meta
+  ds.season = async (_, season) => ({ season, file, ext: null, rows: file.players, inProgress: false, week: null })
+  try {
+    for (const [key, [pos, , , words]] of Object.entries(parts)) {
+      const out = await ask({ dataset: 'nfl_players', season: '2024', position: pos, group_by: 'position', min_group_size: 1, summarize: [{ fn: 'weighted_mean', stat: key }] })
+      const a = out.groups[0].aggregates[0]
+      assert.ok(Math.abs(a.value - 50) < 1e-6, `${key}: 10 of 20 reads ${a.value}`)
+      assert.equal(a.weighting, `weighted by ${words}`)
+      assert.equal(a.over, 2)
+    }
+  } finally {
+    Object.assign(ds, real)
+  }
 })

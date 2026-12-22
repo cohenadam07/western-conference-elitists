@@ -134,7 +134,7 @@ T = {
      formula="Sum over the next three seasons of (projected per-game value x 82 x availability), weighted 1 / 0.8 / 0.6, minus replacement. The weights discount later seasons for the extra uncertainty; they are a choice, not fitted.",
      source=PROJ, sample="Three-year projections ride on average age curves; young players' ranges are wide."),
  "fx_dyn_crowd": dict(what="The crowd's price: each player's rank on the WCE Dynasty board, set by thousands of four-player head-to-head picks, and the trade value that rank implies.",
-     formula="Elo ratings from every pick (each four-player ranking = six pairwise results). Value = 10,000 x e^(-rank / 40), calibrated so a star beats a pile of role players but two good players can beat one.",
+     formula="Elo ratings from every pick (each four-player ranking = six pairwise results). Value = 10,000 x e^(-(rank - 1) / 40), so first place is worth 10,000 and players on the same rating share one value; calibrated so a star beats a pile of role players but two good players can beat one.",
      source="wcehoops.com/dynasty (api/dynasty.js, src/lib/dynastyValue.js).", sample="Players with few picks move a lot; the board shows how many times each was seen."),
  "fx_dyn_gap": dict(what="Where our model and the crowd disagree. Model + means we rank him higher than the crowd does (buy); Crowd + means the crowd is higher (sell, or the crowd knows something we don't).",
      formula="Gap = crowd rank - model rank. Flagged when it is at least 15 places and at least 35% of the better of the two ranks.",

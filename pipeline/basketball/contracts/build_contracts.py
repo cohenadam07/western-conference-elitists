@@ -34,6 +34,7 @@ from diskguard import guard  # noqa: E402
 from releases import get  # noqa: E402
 import namematch  # noqa: E402
 import espn_dead_money  # noqa: E402
+import rookie_options  # noqa: E402
 import rulings  # noqa: E402
 import br_crosswalk  # noqa: E402
 import trades  # noqa: E402
@@ -78,7 +79,7 @@ def parse_notes(notes):
     f = {'options': {}, 'guarantee': {}, 'events': []}
     for n in notes:
         d = date_in(n)
-        m = re.match(r'Signed (\d+)-yr/\$([\d.]+)([MK]) (rookie scale |veteran )?(contract|extension|contract extension)', n)
+        m = re.match(r'Signed (\d+)-yr/\$([\d.]+)([MK]) (rookie scale |veteran )?(contract extension|contract|extension)', n)
         if m:
             total = float(m.group(2)) * (1e6 if m.group(3) == 'M' else 1e3)
             kind = 'extension' if 'extension' in m.group(5) else ('rookie_scale' if m.group(4) == 'rookie scale ' else 'contract')
@@ -193,6 +194,15 @@ def rookie_scale_signing(br_id, signed, team):
     later = signed[:4] != drafted['date'][:4]
     return ("a first-round pick's first contract, with the team holding his draft rights (GM Savant's ledger)"
             + (f', signed after he was stashed (drafted {drafted["date"][:4]})' if later else '') + ': the rookie scale')
+
+
+def extension_unnoted(sign, check, seasons):
+    """B376: Basketball-Reference's notes hold only his rookie contract, while the seasons it lists run into the extension
+    Hoops Rumors' tracker reports (Keyonte George: a rookie deal to 2026-27, then 2027-28 to 2031-32). Such a record is
+    an extension, as it is for a player whose note names one. -> the basis in words, or None."""
+    if sign.get('kind') == 'rookie_scale' and check and seasons and seasons[0] < check['starts'] <= seasons[-1]:
+        return f"Hoops Rumors' extension tracker (starts {check['starts']}); Basketball-Reference's notes have only his rookie contract"
+    return None
 
 
 def draft_picks():
@@ -318,6 +328,26 @@ def hr_extensions(raw):
                                                'projected': int(pv.group(1).replace(',', '')) if pv else None,
                                                'starts': f'{st.group(1)}-{st.group(2)}' if st else None}
     return out
+
+
+def declined_options(contracts, raw):
+    """B410: rookie-scale options turned down for next season leave their contracts. Stops the refresh (nothing is published,
+    the Control Room's contracts-refresh light goes red) if the tracker is missing, unreadable or names an unknown player."""
+    season = plus(SEASON, 1)
+    url = rookie_options.TRACKERS.get(season)
+    if not url:
+        print(f'rookie options: no tracker on file for {season} (rookie_options.py TRACKERS)')
+        return None
+    c, b = get(url, offline=True)
+    if c != 200:
+        sys.exit(f"STOPPED: the {season} rookie-option tracker has not been read (B410; last answer {raw['hr'].get('rookie_options', {}).get('status')}): {url}")
+    try:
+        rep = rookie_options.apply(contracts, raw['br'], rookie_options.parse(b.decode('utf8', 'replace'), season), season, url)
+    except ValueError as e:
+        sys.exit(f'STOPPED: rookie options (B410): {e}')
+    print(f"rookie options {season}: {len(rep['declined'])} declined, {sum(x['was_listed'] for x in rep['declined'])} still listed by Basketball-Reference and taken off"
+          + ''.join(f"; {k.replace('_', ' ')}: {', '.join(rep[k])}" for k in ('held', 'open', 'not_on_tracker') if rep[k]))
+    return rep
 
 
 def tag(espn, br, rules, espn_shift, espn_stale=False):
@@ -517,6 +547,9 @@ def main():
                         if srow['season'] in span:
                             srow['contract_total_confirmed'] = check['agree']
             sign = next((e for e in ev if e['kind'] in ('contract', 'extension', 'rookie_scale', 'minimum', 'two_way', 'rest_of_season')), {})
+            unnoted = extension_unnoted(sign, check, [r['season'] for r in seasons])
+            if unnoted:
+                sign = {'kind': 'extension'}          # its date is not on file
             if not seasons:                               # a BR note with no money owed: not a contract (reported separately)
                 notes_only.append({'player': p['name'], 'team': team, 'nba_id': nba_id, 'events': ev, 'url': t['url']})
                 continue
@@ -561,7 +594,7 @@ def main():
                     how_signed, 'veteran (exception amount)' if how_signed else 'not stated')
                 type_basis = 'inferred from the salary (CBA amount)' if how_signed else None
             else:
-                type_basis = retired_basis or rookie_basis or ('inferred from the salary (CBA amount)' if amount_guess else
+                type_basis = retired_basis or rookie_basis or unnoted or ('inferred from the salary (CBA amount)' if amount_guess else
                                               how_basis if rep and how_basis and how_basis.startswith('reported') else 'Basketball-Reference note')
             for r in seasons:                                     # option deadlines from the engine (Art. XII s.4, VIII s.1(a))
                 if r['option'] in ('player', 'team'):
@@ -600,11 +633,12 @@ def main():
                                            'as_of': AS_OF}]})
     split_hand_checks(contracts)
     rulings.apply(contracts, AS_OF, SEASON)
+    options_rep = declined_options(contracts, raw)
     ESPN_DEAD.extend(espn_dead_money.apply(contracts))
     switch_status()
     os.makedirs(DATA, exist_ok=True)
     json.dump({'season': SEASON, 'as_of': AS_OF, 'calendar': cal_url and {'url': cal_url, 'regular_season': [s0.isoformat(), s1.isoformat()]},
-               'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'trade_moves': TRADE_MOVES,
+               'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'trade_moves': TRADE_MOVES, 'rookie_options': options_rep,
                'last_trades': {k: {x: v[x] for x in ('from', 'to', 'date')} for k, v in LAST_TRADE.items()}, 'unmatched_names': unmatched, 'espn_without_br_row': espn_only},
               open(os.path.join(DATA, 'contracts_current.json'), 'w'), indent=1)
     team_totals(contracts)

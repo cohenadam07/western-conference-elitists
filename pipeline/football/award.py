@@ -485,6 +485,27 @@ def facet_scores(pool, M, spec, shrink=True, seen=None):
     return out
 
 
+def anya_as_fitted(r):
+    """ANY/A as it was worked out until Dec 2026, from a row of the season table: the yards lost
+    to sacks are negative there and were subtracted, which added them. That is the number the
+    weights in award_weights.json were fitted on (1999-2024), so it is the one they are given
+    here, and only here; the card, the boards and the comps have the right one (B264). Drop
+    this, and `awin`, the next time `fit` is run."""
+    def n(k):
+        try:
+            v = float(r.get(k))
+        except (TypeError, ValueError):
+            return 0.0
+        return v if math.isfinite(v) else 0.0
+    return ((n('passing_yards') + 20 * n('passing_tds') - 45 * n('passing_interceptions') - n('sack_yards_lost'))
+            / max(n('attempts') + n('sacks_suffered'), 1))
+
+
+def as_fitted(p):
+    """A row with the award's own inputs (`awin`) laid over the stats it shows."""
+    return dict(p, m=dict(p['m'], **p['awin'])) if p.get('awin') else p
+
+
 def season_values(players, M, W):
     """{id: (value, games' worth of snaps, {facet: points a game against an average man})}."""
     res = {}
@@ -492,7 +513,7 @@ def season_values(players, M, W):
     shares = W.get('share')
     for p in players:
         if p.get('qualified'):
-            by.setdefault(p['pos'], []).append(p)
+            by.setdefault(p['pos'], []).append(as_fitted(p))
     for pos, pool in by.items():
         spec = W['pos'].get(group(pos))
         if not spec or len(pool) < MIN_POOL:

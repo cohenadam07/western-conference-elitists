@@ -42,6 +42,12 @@
 // reader of the live manifest gets. A season whose bytes did not change keeps its name and release; one written
 // before Dec 4 has no `asset` and is still read under its old name, parquetName().
 //
+// LONG IDS (B397, Dec 2026). A whole number past 2^53 is rounded the moment JavaScript reads it, so two plays could
+// share one id. One is refused, in any column: its source must write it as text (pipeline/dataroom/common.py refuses to
+// write it too). When a source states a column is text (src.types) and the season written holds it as text, but the
+// stored schema still has a number, --widen changes that one column's type on purpose: every season is written again,
+// under the same guards as any other widen, the old values held to the new ones as the numbers they were stored as.
+//
 // Disk and memory: one season at a time, written and checked, then dropped.
 
 import { createHash } from 'node:crypto'
@@ -49,7 +55,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { DuckDBInstance } from '@duckdb/node-api'
-import { SOURCES, releaseHosted, sourceFor, sourceSha } from './parquet_sources.mjs'
+import { SOURCES, TEXT_IDS, releaseHosted, sourceFor, sourceSha } from './parquet_sources.mjs'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const MANIFEST = path.join(ROOT, 'public/dataroom/parquet.json.gz')
@@ -171,6 +177,9 @@ function append(appender, kind, v) {
   }
 }
 
+// A whole number JavaScript cannot hold exactly: it was rounded when the JSON was read.
+const rounded = (v) => typeof v === 'number' && Number.isInteger(v) && !Number.isSafeInteger(v)
+
 // Check a value fits the stored kind before it is written (a refresh must not change a type).
 function fits(kind, v) {
   if (v === null || v === undefined) return true
@@ -187,6 +196,7 @@ export async function writeSeason(con, { sport, table, season, columns, rows, ki
   const k = prepend ? ['VARCHAR', ...columns.map((c) => kinds[c])] : columns.map((c) => kinds[c])
   for (let j = 0; j < columns.length; j++) {
     const kind = kinds[columns[j]]
+    for (let i = 0; i < rows.length; i++) if (rounded(rows[i][j])) throw new Error(`${key} ${season}: column ${columns[j]} holds a whole number over 2^53 (${rows[i][j]}), already rounded. Its source must write it as text.`)
     for (let i = 0; i < rows.length; i++) if (!fits(kind || 'VARCHAR', rows[i][j])) throw new Error(`${key} ${season}: column ${columns[j]} holds ${JSON.stringify(rows[i][j])}, which is not ${kind}. Widen the stored schema (--all) on purpose.`)
   }
   await con.run('DROP TABLE IF EXISTS stage')
@@ -201,10 +211,12 @@ export async function writeSeason(con, { sport, table, season, columns, rows, ki
   }
   ap.closeSync()
   const sortCols = (sort || SORT[key] || DEFAULT_SORT).filter((c) => columns.includes(c))
+  // an id kept as text sorts as the whole number it spells: shorter first, then digit by digit
+  const by = (c) => ((TEXT_IDS[key] || []).includes(c) && kinds[c] === 'VARCHAR' ? `length(${q(c)}), ${q(c)}` : q(c))
   const select = all.map((c, j) => (k[j] === 'DATE' ? `CAST(${q(c)} AS DATE) AS ${q(c)}` : q(c))).join(', ')
   mkdirSync(path.dirname(out), { recursive: true })
   const tmp = `${out}.tmp`
-  await con.run(`COPY (SELECT ${select} FROM stage${sortCols.length ? ` ORDER BY ${sortCols.map(q).join(', ')}` : ''}) TO '${tmp.replace(/'/g, "''")}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE ${ROW_GROUP})`)
+  await con.run(`COPY (SELECT ${select} FROM stage${sortCols.length ? ` ORDER BY ${sortCols.map(by).join(', ')}` : ''}) TO '${tmp.replace(/'/g, "''")}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE ${ROW_GROUP})`)
   await con.run('DROP TABLE stage')
 
   // Read it back and hold it to the JSON (the JSON's checksum first, so its lines are gone before the read).
@@ -265,7 +277,8 @@ async function main() {
       const t = await src.read(s)
       const local = inferKinds(t.columns, t.rows)
       const grown = t.columns.filter((c) => c !== 'season' && (!(c in has) || (!has[c] && local[c])))
-      if (grown.length) { console.log(`${key}: new or newly filled columns ${grown.join(', ')}; every season is written again`); all = true; widened = true; seasons = [...new Set([...(await src.seasons()), ...seasons])].sort(); break }
+      const text = t.columns.filter((c) => has[c] && has[c] !== 'VARCHAR' && local[c] === 'VARCHAR' && src.types && src.types[c] === 'VARCHAR')
+      if (grown.length || text.length) { console.log(`${key}: ${[grown.length ? `new or newly filled columns ${grown.join(', ')}` : '', text.length ? `now stored as text: ${text.join(', ')}` : ''].filter(Boolean).join('; ')}; every season is written again`); all = true; widened = true; seasons = [...new Set([...(await src.seasons()), ...seasons])].sort(); break }
     }
   }
   if (all || !entry) {
@@ -307,7 +320,8 @@ async function main() {
   const kinds = Object.fromEntries(entry.columns)
   const names = entry.columns.map(([c]) => c)
   if (widened) {
-    const moved = before.columns.filter(([c, k]) => k && kinds[c] !== k).map(([c, k]) => `${c} from ${k} to ${kinds[c] || 'no column'}`)
+    const stated = (c) => src.types && src.types[c] === 'VARCHAR' && kinds[c] === 'VARCHAR'   // a source that says a column is text
+    const moved = before.columns.filter(([c, k]) => k && kinds[c] !== k && !stated(c)).map(([c, k]) => `${c} from ${k} to ${kinds[c] || 'no column'}`)
     if (moved.length) throw new Error(`${key}: the schema change would store ${moved.join(', ')}, and every season with it; nothing was written, and the manifest is as it was (a new type for a column is a rewrite of its own: --all)`)
     if (releaseHosted(sport, table)) {
       const held = holdWidened(before, { seasons, asked })
@@ -319,7 +333,7 @@ async function main() {
       console.log(`${key}: ${held.list.length} season${held.list.length === 1 ? '' : 's'} the schema change adds hold the same rows and values in the columns they had`)
     }
   }
-  let bad = 0
+  let bad = 0, firstBad = null
   const wrote = []
   for (const s of seasons) {
     const t = await src.read(s)
@@ -342,12 +356,12 @@ async function main() {
       const src_sha = sourceSha(sport, table, s)
       entry.seasons[s] = { rows: r.rows, bytes: r.bytes, sha256: r.sha256, file_sha256: r.fileSha, through: t.through || through || null, col_bytes: r.colBytes, ...(src_sha ? { src_sha } : {}), ...(asset ? { asset } : {}), ...(release ? { release } : {}) }
       console.log(`${key} ${s}: ${r.rows} rows, ${(r.bytes / 1e6).toFixed(2)} MB, checksum ok`)
-    } catch (e) { console.error(`::warning::${e.message}`); bad++ }
+    } catch (e) { console.error(`::warning::${e.message}`); firstBad ??= e.message; bad++ }
   }
   if (widened && bad) {
     // all or nothing: a half-rewritten table would mix two schemas, and the seasons that failed would drop out
     for (const f of wrote) rmSync(f, { force: true })
-    console.error(`::warning::${key}: the schema change failed on ${bad} season${bad === 1 ? '' : 's'}; nothing was kept, and the manifest is as it was`)
+    console.error(`::warning::${key}: the schema change failed on ${bad} season${bad === 1 ? '' : 's'}; nothing was kept, and the manifest is as it was${firstBad ? `. The first: ${firstBad}` : ''}`)
     con.closeSync?.()
     process.exitCode = 1
     return

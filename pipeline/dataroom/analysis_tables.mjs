@@ -227,6 +227,9 @@ const def = (definition, unit, source, first_season, caveat = null) => ({ defini
 const BCSRC = 'NBA Coaching Savant (WCE, from play-by-play: the NBA\'s through the last finished season, ESPN\'s in the season in progress)'
 const GAME_ID = 'The id nba.player_games and nba.shots use for this game: the NBA\'s 10-digit id in finished seasons, ESPN\'s event id in the season in progress. Null for playoff and play-in games (those two tables are regular season only).'
 
+// B263: the coaching files name a franchise by its code now; the game logs by the code of the season
+const CODES = 'The franchise\'s code now, in every season: BKN, OKC, MEM, CHA and NOP. nba.player_games and nba.shots write the code of the season (NJN, SEA, VAN, CHH, NOH, NOK before 2013-14), so join them on season and game_id, not on team.'
+
 export const MORE = (start) => ({
   'nba.games': {
     row: 'game (both ids, game type, teams, score)',
@@ -240,8 +243,8 @@ export const MORE = (start) => ({
       nba_gid: def('The NBA\'s 10-digit game id (002 regular season, 004 playoffs).', 'id', BCSRC, '1996-97', 'Null for play-in games.'),
       type: def('RS regular season, PO playoffs, PI play-in.', 'text', BCSRC, '1996-97'),
       phase: def('Part of the season: first10, pre_asb, post_asb, last10, play_in, playoffs.', 'text', BCSRC, '1996-97'),
-      home: def('Home team (at a neutral site, the team the play-by-play lists as home).', 'team', BCSRC, '1996-97'),
-      away: def('Away team.', 'team', BCSRC, '1996-97'),
+      home: def('Home team (at a neutral site, the team the play-by-play lists as home).', 'team', BCSRC, '1996-97', CODES),
+      away: def('Away team.', 'team', BCSRC, '1996-97', CODES),
       home_poss: def('Home team\'s possessions, counted from the play-by-play.', 'possessions', BCSRC, '2002-03', 'Null before 2002-03.'),
       away_poss: def('Away team\'s possessions, counted from the play-by-play.', 'possessions', BCSRC, '2002-03', 'Null before 2002-03.'),
       neutral: def('Neutral site.', 'flag', BCSRC, '1996-97'),
