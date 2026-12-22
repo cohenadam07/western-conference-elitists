@@ -130,6 +130,10 @@ Savant's archive, which needs every season's play-by-play.
   chart is pressure, hurries, and any defender's name, so pressure rate faced, the pass-rush
   pressure rows and the whole coverage panel still wait for PFR, and nothing here pretends
   otherwise.
+- **`ftn_charted.py`** — which games in the FTN file have actually been charted. FTN posts a
+  game's play list before the charting, and those blank rows once read as zeros (B324, Dec
+  2026). `ftn_agg`, `splits` and the Data Room's `nfl.py` all read the file through it; an
+  uncharted game is left out and named in the refresh log.
 - **`pfr_week.py`** — the fix for that wait. PFR's season file only gains a season once it
   is over, but nflverse also posts the same charting week by week (`advstats_week_*`,
   fetched as `raw/advw_<kind>_<y>.csv`). For a season the season file doesn't have yet,

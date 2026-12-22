@@ -27,6 +27,7 @@ import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seasons import seasons as season_list_from_env
+from ftn_charted import charted_only
 import pandas as pd
 
 RAW = os.environ.get("NFL_RAW", "raw")
@@ -49,7 +50,8 @@ FLAGS = ['is_play_action', 'is_rpo', 'is_motion', 'is_no_huddle', 'is_screen_pas
 
 def _bool(s):
     """FTN ships booleans as TRUE/FALSE strings through CSV and as real bools through
-    parquet; either way an unanswered cell is False, not missing."""
+    parquet; either way an unanswered cell is False, not missing. That is only true of a game
+    somebody charted, so run_season leaves the others out first (ftn_charted.py)."""
     return s.astype(str).str.upper().isin(['TRUE', '1'])
 
 
@@ -216,7 +218,7 @@ def run_season(year):
     ppath = os.path.join(RAW, 'pbp', 'pbp_%d.parquet' % year)
     if not os.path.exists(fpath) or not os.path.exists(ppath):
         return None
-    ftn = pd.read_csv(fpath, low_memory=False)
+    ftn = charted_only(pd.read_csv(fpath, low_memory=False), 'ftn_agg %d' % year)
     have = pd.read_parquet(ppath, columns=None, engine='pyarrow')
     pbp = have[[c for c in PBP_COLS if c in have.columns]].copy()
     del have
