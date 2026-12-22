@@ -630,6 +630,19 @@
       "gate": "ball_screens.gate in ext_engine.nba_pass and teams_engine.build_teams: any failed check publishes none of the season's ball-screen stats, writes the reason into the season file (withheld) and raises the run's alarm ($SAVANT_ALARMS), which fails the workflow's Alarms step and lights /control red",
       "checks": ["tools/savant-ballscreens/test_ball_screens.py", "tools/savant-ballscreens/check.mjs", "pipeline/basketball/ball_screens.py"],
       "bugs": ["none"]
+    },
+    {
+      "id": "Early reads on NBA and CBB Coaching Savant (career.stats[key].early and seasons[].early)",
+      "definition": "Where a coach (or a stat) short of the ranked line would land among the coaches who are ranked: his average season placement (NBA careers), his career value (CBB careers) or his season value, placed with the page's midrank rule (1 to 99) in the ranked coaches' sorted figures. He is never added to the pool, so no ranked percentile, pool size or board moves. Drawn hatched and labelled an early read.",
+      "covers": "NBA: every coach with games from 1996-97; CBB: every coach with stats from 2009-10. Pools are the existing ones: ranked careers (NBA 3+ seasons and 150+ games, CBB 3+ seasons and 75+ games, each stat at its settle point) and each season's ranked coaches.",
+      "inputs": "the same season values and percentiles the pages already publish; nothing new is fetched",
+      "second_calc": "tools/savant-bcoaching/check.mjs and tools/savant-cbcoaching/check.mjs recount every season early read in JavaScript from the published pages alone",
+      "totals": "never beside a percentile for the same stat; integer 1 to 99; no coach of the season in progress is left with a blank career bar",
+      "cases": "pipeline/basketball/coaching/test_early_reads.py and pipeline/college/coaching/test_early_reads.py: a rookie at 102 against 100, 104, 108 and 112 (lower is better) is 75th; the pool stays at four; a pool of one gives nothing",
+      "outside": "none: it is a placement in WCE's own pools",
+      "gate": "the two check suites and the Bug checks workflow",
+      "checks": ["tools/savant-bcoaching/check.mjs", "tools/savant-cbcoaching/check.mjs", "pipeline/basketball/coaching/test_early_reads.py", "pipeline/college/coaching/test_early_reads.py"],
+      "bugs": ["none"]
     }
   ]
 }
