@@ -6,9 +6,9 @@
 (function () {
   'use strict';
   if (typeof METRICS === 'undefined' || !window.SavantPaid) return;
-  var SP = window.SavantPaid, MODEL = null, SAL = {}, DONE = {}, VALUES = {}, CON = {};
+  var SP = window.SavantPaid, MODEL = null, FORE, SAL = {}, DONE = {}, VALUES = {}, CON = {};
   var open = false, drawn = null, arrive = false,      // arrive: a link straight to this tab, which on a phone starts at the tabs
-    UI = {view: 'per', pool: 'peer', group: 'main', q: '', subs: {}, pick: null};
+    UI = {deal: '3', view: 'per', pool: 'peer', group: 'main', q: '', subs: {}, pick: null};
   var MAIN = ['pts', 'reb75', 'ast75', 'stk75', 'mpg', 'tp3', 'bpm', 'vorp', 'ws48'];
   var KNOWN = ['pts', 'reb75', 'ast75', 'stl', 'blk', 'tp3', 'tp2', 'ft', 'mpg', 'potast', 'ppaint', 'bpm', 'vorp', 'ws48'];      // the stats a fan knows, for his highest and lowest
   var GROUPS = [['main', 'Main'], ['off', 'Offense'], ['reb', 'Rebounding'], ['def', 'Defense'], ['val', 'Impact'], ['ctx', 'Role and body']];
@@ -40,6 +40,9 @@
   // ------------------------------------------------------------------ loading and working out a season
   function needModel() { return MODEL ? Promise.resolve(MODEL) : get('/contract-value/model.json').then(function (m) { if (!m) throw new Error('model'); return (MODEL = m); }); }
   function needSal(s) { if (!(s in SAL)) SAL[s] = get('/contracts/s/' + s + '.json').then(function (j) { return (SAL[s] = j); }, function (e) { delete SAL[s]; throw e; }); return Promise.resolve(SAL[s]); }
+  // what each player would be worth on a new deal (contract_value/forecast.py); null when it can't be had, and the rest shows without it
+  function needFore() { return FORE !== undefined ? Promise.resolve(FORE) : get('/contract-value/forecast.json').then(function (f) { return (FORE = f); }, function () { return null; }); }
+  function dealable() { return !!(FORE && FORE.players && live(FORE.season)); }
   function valuesOf(s) {
     if (!VALUES[s]) VALUES[s] = VALUE_MODEL && window.SavantValue ? SavantValue.season(rowsOf(s), VALUE_MODEL, astPosOf) : null;
     return VALUES[s];
@@ -129,6 +132,65 @@
     var a = r.mix.slice(1).map(function (x, i) { return [i ? S.past[i] : 'last season', Math.round(100 * x)]; }).filter(function (x) { return x[1] >= 1; });
     return 'Worth counts his past seasons too, because ' + r.g + ' games are too few to settle a shooting percentage. The evidence on him is <b>' + Math.max(1, Math.round(100 * r.mix[0])) + '% this season</b>'
       + a.map(function (x, i) { return (i === a.length - 1 && a.length > 1 ? ' and ' : ', ') + x[1] + '% ' + esc(x[0]); }).join('') + '. ';
+  }
+  /* What he would be worth on a new deal from next season on. The season under way only. */
+  var LOOKS = {sh3: 'tp3', sh2: 'tp2', ft: 'ft', a3: 'tp3a', usg: 'usg', ast: 'ast', tov75: 'tov75', oreb: 'oreb', dreb: 'dreb', stl: 'stl', blk: 'blk', onoff: 'onoffadj', mpg: 'mpg'};
+  function dealCard(id, d) {
+    if (FORE && FORE.hold) return card('pv-o0', head('On a new deal') + '<p class="pv-pool">This forecast failed a check overnight, so it is held back until it passes.</p>');
+    if (FORE && FORE.wait) return card('pv-o0', head('On a new deal') + '<p class="pv-pool">What he would be worth on a new deal starts once teams have played ' + SP.MIN_GAMES + ' games.</p>');
+    if (!dealable() || !SP.newDeal(FORE, id, 1)) return '';
+    return card('pv-o0', '<div id="pvDealTop" aria-live="polite">' + dealTop(id) + '</div><div class="pv-seg pv-years" role="group" aria-label="Length of the deal">'
+      + [1, 2, 3, 4, 5].map(function (n) { return seg('deal', String(n), n + (n > 1 ? ' years' : ' year')); }).join('') + '</div><div id="pvDeal">' + dealBody(id, d) + '</div>' + dealHow(id));
+  }
+  function dealTop(id) {
+    var n = +UI.deal, q = SP.newDeal(FORE, id, n), C = FORE.cap.cap, low = q.worth < 1.25 * MODEL.floor, none = q.lo < MODEL.floor;
+    var t = last(nameOf(id)) + ': a new ' + n + '-year deal is worth ' + (low ? 'about the minimum' : 'about ' + $M(q.worth * C) + (n > 1 ? ' a year' : '')) + '.';
+    var max = Math.max(q.hi, 0.05) * 1.04, X = function (v) { return (100 * Math.min(1, v / max)).toFixed(2); };
+    return '<p class="pv-lead">' + esc(t).replace(/\d-year/, '<span class="pv-nb">$&</span>') + '</p><div class="pv-range" role="img" aria-label="Likely range ' + $M(q.lo * C) + ' to ' + $M(q.hi * C) + ', forecast ' + $M(q.worth * C) + '"><u style="left:' + X(q.lo) + '%;width:' + (X(q.hi) - X(q.lo)).toFixed(2) + '%"></u><i style="left:' + X(q.worth) + '%"></i></div>'
+      + '<div class="pv-ends"><span>' + (none ? 'under ' + $M(MODEL.floor * C) : $M(q.lo * C)) + '</span><span>' + $M(q.hi * C) + '</span></div>'
+      + '<p class="pv-pool">Of past players forecast like this, 1 in 10 ended up ' + (none ? 'worth less than a minimum salary' : 'worth less than <b>' + $M(q.lo * C) + '</b>' + (n > 1 ? ' a year' : '')) + ', and 1 in 10 more than <b>' + $M(q.hi * C) + '</b>. The model’s view, not a verdict.</p>';
+  }
+  function dealBody(id, d) {
+    var n = +UI.deal, q = SP.newDeal(FORE, id, n), p = q.player, C = FORE.cap.cap, y0 = +FORE.from.slice(0, 4), h = '';
+    var ss = p.w.map(function (w, i) {
+      var s = (y0 + i) + '-' + String((y0 + i + 1) % 100).padStart(2, '0');
+      var c = d && !d.then ? (d.years || []).filter(function (y) { return y.season === s && y.salary && !y.two_way && !y.dead_money; })[0] : null;
+      return {s: s, w: w * C, pay: c ? c.salary : null, opt: c && c.option && !/^exercised/.test(c.option_status || '') ? c.option : null, min: 10 * Math.round(8.2 * p.m[i])};
+    });
+    var max = Math.max.apply(null, ss.map(function (x) { return Math.max(x.w, x.pay || 0); })) * 1.04, X = function (v) { return (100 * v / max).toFixed(2); }, paid = ss.some(function (x) { return x.pay; });
+    h += '<div class="pv-key"><span><i></i>Worth</span>' + (paid ? '<span><i class="p"></i>Already owed</span>' : '') + '</div>' + ss.map(function (x, i) {
+      var a = Math.min(x.w, x.pay || x.w), few = x.min < 250;
+      return '<div class="pv-yr pv-dy' + (i < n ? '' : ' out') + '"><span>' + x.s + '</span><span class="d" role="img" aria-label="worth ' + $M(x.w) + (x.pay ? ', already owed ' + $M(x.pay) : '') + '">'
+        + (x.pay ? '<u class="' + (x.w < x.pay ? 'neg' : '') + '" style="left:' + X(a) + '%;width:' + X(Math.abs(x.w - x.pay)) + '%"></u><s style="left:' + X(x.pay) + '%"></s>' : '') + '<q style="left:' + X(x.w) + '%"></q></span><span class="g">' + $M(x.w) + '</span>'
+        + '<small>' + (few ? 'Likely to play little or not at all' : 'About ' + x.min.toLocaleString('en-US') + ' minutes') + (x.pay ? '. Owed ' + $M(x.pay) + (x.opt ? ' (' + esc(x.opt) + ' option)' : '') : '') + '</small></div>';
+    }).join('');
+    if (q.worth > 0.35) h += '<p class="pv-pool">His price is above what any new contract can start at: 35% of the cap, ' + $M(0.35 * C) + '.</p>';
+    var e = PIDX[id], me = e && (rowsOf(FORE.season).filter(function (x) { return String(x.id) === id; })[0] || e.ref), pick = p.pick, by = q.by, rows = [];
+    var add = function (k, name, note, only) { var v = by[k] * C; if (Math.abs(v) >= 1e6 && (!only || v < 0)) rows.push([v, name, note]); };
+    add('age', 'Age', Math.floor(p.age) + ' now, against the same player at 27');
+    add('health', 'Missed games', 'against playing 90% of games lately', true);
+    add('height', 'Height', (me && me.m && me.m.height ? esc(show(byKey('height'), me.m.height.season.v, null)) : 'his') + ', against the average ' + esc(me && me.pos ? me.pos.toLowerCase() : 'player at his position'));
+    add('draft', 'Draft slot', (pick ? 'No. ' + pick : 'undrafted') + ', against a No. 30 pick');
+    rows.sort(function (a, b) { return Math.abs(b[0]) - Math.abs(a[0]); });
+    if (rows.length) h += '<h4 class="pv-h4">What moves his number' + (n > 1 ? ', a year' : '') + '</h4><ul class="pv-why">' + rows.map(function (x) { return '<li><span>' + x[1] + '<small>' + x[2] + '</small></span><b>' + (x[0] > 0 ? '+' : '') + $M(x[0]) + '</b></li>'; }).join('') + '</ul>';
+    return h + '<p class="pv-pool">In ' + esc(FORE.cap.season) + ' dollars, at ' + (FORE.cap.set ? 'the' : 'a projected') + ' ' + $M(C, 0) + ' cap, for every season shown. If the cap grows after that, so does what he is worth.</p>';
+  }
+  function dealHow(id) {
+    var p = FORE.players[id], T = FORE.tested, me = rowsOf(FORE.season).filter(function (x) { return String(x.id) === id; })[0];
+    var rows = FORE.stats.map(function (k, i) {
+      var x = p.s[i], m = byKey(LOOKS[k]), c = me && me.m[LOOKS[k]] && me.m[LOOKS[k]].season;
+      return m && x[2] != null ? '<tr><th scope="row">' + esc(m.label) + '</th><td>' + (c && c.v != null && x[2] ? esc(show(m, c.v, null)) : '–') + '</td><td><b>' + esc(show(m, x[0], null)) + '</b></td><td>' + x[2] + '%</td></tr>' : '';
+    }).join('');
+    return (rows ? '<details class="pv-sub"><summary><span>How far back each stat looks</span></summary><p class="pv-pool">Each stat goes back as far as it needs to before it predicts the next season. Three-point shooting takes a whole career. How often he shoots settles in weeks. “Expected” also leans toward the average at his position until there is enough evidence.</p>'
+      + '<table class="pv-look"><thead><tr><th scope="col">Stat</th><th scope="col">This season</th><th scope="col">Expected</th><th scope="col">Evidence from this season</th></tr></thead><tbody>' + rows + '</tbody></table></details>' : '')
+      + '<details class="pv-sub"><summary><span>What a new deal is priced on</span></summary><ul class="pv-notes pv-priced">'
+      + ['<b>How good he will be.</b> His settled stats, how many threes, shots and free throws he takes, his results on the floor, and how much his coaches play him.',
+        '<b>Where he is headed.</b> Age, season by season. For young players, draft slot too.',
+        '<b>His size.</b> Height, and every stat is read against players at his position.',
+        '<b>How much he will play.</b> Minutes and missed games over three seasons, age, weight, and the chance he is out of the league by then.',
+        '<b>The market.</b> What teams have paid for a point, the same price GM Savant uses, and next season’s cap.'].map(function (t) { return '<li>' + t + '</li>'; }).join('')
+      + '<li><b>Left out,</b> because we have no reliable data: medical reports, how his game holds up in the playoffs, fit with a team, and money he brings in off the court.</li></ul>'
+      + '<p class="pv-pool"><b>How it tested.</b> Every season since ' + esc(T.from) + ' was forecast using only what was known the summer before. Given who played, it guessed all ' + T.teams.teams + ' teams’ point margins to within ' + T.teams.miss.toFixed(1) + ' points per 100 possessions, against ' + T.bpm.miss.toFixed(1) + ' for BPM alone. On ' + T.deals[0].toLocaleString('en-US') + ' real contracts, with no maximum or minimum deals, half its first-year prices were within ' + (100 * T.deals[1]).toFixed(1) + '% of the cap (about ' + $M(T.deals[1] * FORE.cap.cap) + ') of what the player signed for. It prices stars about ' + (100 * T.stars).toFixed(0) + '% of the cap higher than teams have paid.</p></details>';
   }
   function payCard(S, r) {      // before 2005-06: what he was paid, and why no worth
     var share = (100 * r.pay).toFixed(1) + '% of the cap';
@@ -362,18 +424,19 @@
     drawn = w;
     seasons(w.id, w.s);
     if (!DONE[w.s] || CON[w.id] === undefined || CON[w.id] && CON[w.id].then) el.innerHTML = '<p class="pv-none">Loading pay and play…</p>';
-    Promise.all([work(w.s), contract(w.id).catch(function () { return null; })]).then(function (g) {
+    Promise.all([work(w.s), contract(w.id).catch(function () { return null; }), live(w.s) ? needFore() : null]).then(function (g) {
       if (!same(w)) return;
       var S = g[0], r = S && S.rows[w.id];
       if (held(w.s)) { el.innerHTML = card('pv-o1', '<p class="pv-lead">Held back for now.</p><p class="pv-pool">' + HELD + ' The Contract tab has his salary.</p>'); return; }
+      var deal = live(w.s) ? dealCard(w.id, g[1]) : '';
       if (!r) {
-        el.innerHTML = card('pv-o1', '<p class="pv-lead">No salary on file for ' + esc(w.s) + '.</p><p class="pv-pool">' + (S ? 'A two-way or short deal does not count on the cap, and older seasons have gaps. ' : '') + 'Without what he was paid there is nothing to divide by. The Contract tab lists the seasons on file.</p>');
+        el.innerHTML = deal + card('pv-o1', '<p class="pv-lead">No salary on file for ' + esc(w.s) + '.</p><p class="pv-pool">' + (S ? 'A two-way or short deal does not count on the cap, and older seasons have gaps. ' : '') + 'Without what he was paid there is nothing to divide by. The Contract tab lists the seasons on file.</p>');
         return;
       }
       fresh(S);
       var priced = r.worth != null;
       var one = priced ? verdictCard(S, r) : payCard(S, r), sc = scatterCard(S, r), ca = priced ? careerCard() : '', st = statsCard(S, r), top = topCard(S, r), next = '<div id="pvNext"></div>', how = howCard(S, r);
-      el.innerHTML = '<p class="pv-none" id="pvAlone" hidden>Value shows one player at a time. Open Profile to compare.</p>' + (wide() ? '<div class="pv-grid"><div class="pv-col">' + one + sc + ca + '</div><div class="pv-col">' + st + top + next + how + '</div></div>' : '<div class="pv-col">' + one + st + sc + top + ca + next + how + '</div>')
+      el.innerHTML = '<p class="pv-none" id="pvAlone" hidden>Value shows one player at a time. Open Profile to compare.</p>' + (wide() ? '<div class="pv-grid"><div class="pv-col">' + deal + one + sc + ca + '</div><div class="pv-col">' + st + top + next + how + '</div></div>' : '<div class="pv-col">' + deal + one + st + sc + top + ca + next + how + '</div>')
         + '<p class="pv-foot">Salaries as on the Contract tab. Stats: NBA Savant' + (S.live && DATA.current.through ? ', through ' + new Date(DATA.current.through + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : '') + '.</p>';
       alone();
       if (arrive) { arrive = false; if (!wide()) document.querySelector('.ptabs').scrollIntoView(); }
@@ -394,6 +457,11 @@
   }
   // the card can compare players; this tab can't
   function alone() { var e = by('pvAlone'); if (e) e.hidden = !(typeof cmp !== 'undefined' && cmp.length); }
+  function redeal() {         // only the length of the deal changed
+    var w = now(); if (!w || !by('pvDeal')) return;
+    by('pvDealTop').innerHTML = dealTop(w.id); by('pvDeal').innerHTML = dealBody(w.id, CON[w.id]);
+    panel().querySelectorAll('[data-pv=deal]').forEach(function (b) { b.setAttribute('aria-pressed', String(UI.deal === b.dataset.v)); });
+  }
   function stats() {          // only the stat list changed
     var w = now(), S = w && DONE[w.s], r = S && S.rows[w.id], el = by('pvStats');
     if (!r || !el) return;
@@ -435,6 +503,7 @@
     if (t.id === 'ptabValue') return setOpen(true);
     if (t.id) { if (open) { open = false; mark(); } return; }          // the other two tabs open themselves
     if (t.dataset.go) { selectPlayer(asId(t.dataset.go)); window.scrollTo(0, 0); return; }
+    if (t.dataset.pv === 'deal') { UI.deal = t.dataset.v; return redeal(); }
     if (t.dataset.pv) { UI[t.dataset.pv] = t.dataset.v; if (t.dataset.pv === 'group') { UI.q = ''; by('pvQ').value = ''; } return stats(); }
     var s = t.parentNode.querySelector('.pv-say'), on = s.hidden;
     s.hidden = !on; t.setAttribute('aria-expanded', String(on));
@@ -455,27 +524,35 @@
   try { if (new URLSearchParams(location.search).get('tab') === 'value') { arrive = true; setOpen(true); } } catch (err) { /* old browsers: the Profile tab */ }
 
   // ------------------------------------------------------------------ the leaderboard
-  /* Two new columns, and a third way to show any board: per $1M of pay. A stat that can't be divided keeps its own number. */
+  /* Worth columns, and a third way to show any board: per $1M of pay. A stat that can't be divided keeps its own number. */
   [{key: 'worth', label: 'Worth', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'worthnow', label: 'Worth, this season alone', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
-    {key: 'surplus', label: 'Worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true}].forEach(function (m) { if (!byKey(m.key)) METRICS.push(m); });
+    {key: 'surplus', label: 'Worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'deal1', label: 'Worth next season', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true},
+    {key: 'deal3', label: 'Worth a year, new 3-year deal', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true}].forEach(function (m) { if (!byKey(m.key)) METRICS.push(m); });
   if (typeof LB_PRESETS !== 'undefined') {
     LB_PRESETS.push({name: 'Most for the money', rankKey: 'surplus', cols: ['worth', 'salary', 'mpg', 'pts', 'bpm'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Worth on a new deal', rankKey: 'deal3', cols: ['deal1', 'salary', 'bpm', 'mpg', 'pts'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Points per $1M', rankKey: 'pts', cols: ['salary', 'reb75', 'ast75', 'stk75', 'tp3'], pos: 'All', display: 'per', window: 'season'});
   }
   function used() { return [LB.rankKey].concat(LB.cols); }
-  function needs() { return LB.display === 'per' || used().some(function (k) { return k === 'worth' || k === 'surplus' || k === 'worthnow'; }); }
+  function needs() { return LB.display === 'per' || used().some(function (k) { return k === 'worth' || k === 'surplus' || k === 'worthnow'; }) || deals(); }
+  function deals() { return used().some(function (k) { return k === 'deal1' || k === 'deal3'; }); }
   var MARKED = {};
   function board() { return DONE[LB.season]; }
   function markBoard(S) {        // worth and surplus as the board's own columns
     if (!S || MARKED[S.season]) return;
     MARKED[S.season] = 1;
+    if (S.live && dealable()) rowsOf(S.season).forEach(function (p) {
+      [1, 3].forEach(function (n) { var q = SP.newDeal(FORE, String(p.id), n); if (q) p.m['deal' + n] = {season: {v: q.worth * FORE.cap.cap, n: null}}; });
+    });
     S.all.forEach(function (r) { if (r.p && r.worth != null && r.pay >= MODEL.floor) { r.p.m.worth = {season: {v: r.worth * S.cap, n: null}}; r.p.m.worthnow = {season: {v: (r.alone || r).worth * S.cap, n: null}}; r.p.m.surplus = {season: {v: (r.worth - r.pay) * S.cap, n: null}}; } });
   }
   // the board's hint line is the page's; this adds what worth is while a worth column is up
   function explain() {
     var h = by('lbHint');
     if (h && used().some(function (k) { return k === 'worth' || k === 'surplus' || k === 'worthnow'; })) h.textContent += ' Worth is what his play would cost at the going price of a point, by Savant value.' + (live(LB.season) ? ' While the season is under way it counts his last three too, at less weight.' : '') + ' Salaries under a full season’s minimum are left out. The model’s view, not a verdict.';
+    if (h && deals()) h.textContent += dealable() && live(LB.season) ? ' A new deal is priced on what he should do in the seasons after this one, in ' + FORE.cap.season + ' dollars. The model’s view, not a verdict.' : ' What a new deal is worth is worked out for the season under way only.';
   }
   var _lb = window.lbRender;
   window.lbRender = function () {
@@ -483,7 +560,7 @@
     if (needs() && s in DONE && !DONE[s]) { var h0 = by('lbTable'); if (h0) h0.innerHTML = '<tr><td class="lb-empty">' + (held(s) ? HELD : 'No salaries are on file for ' + esc(s) + '. They start in 1984-85.') + '</td></tr>'; lbSyncURL(); return; }
     if (!needs() || s in DONE) { if (needs()) { markBoard(DONE[s]); if (DONE[s]) fresh(DONE[s]); } var x = _lb.apply(self, args); explain(); return x; }
     var host = by('lbTable'); if (host) host.innerHTML = '<tr><td class="lb-empty">Loading ' + esc(s) + ' salaries…</td></tr>';
-    work(s).then(function () { if (LB.season === s) window.lbRender(); }, function () { if (LB.season === s && host) host.innerHTML = '<tr><td class="lb-empty">Salaries could not be loaded. Try again in a moment.</td></tr>'; });
+    Promise.all([work(s), live(s) ? needFore() : null]).then(function () { if (LB.season === s) window.lbRender(); }, function () { if (LB.season === s && host) host.innerHTML = '<tr><td class="lb-empty">Salaries could not be loaded. Try again in a moment.</td></tr>'; });
   };
   // the ranks here and on the card leave out less than a full season's minimum: $30K for a week tops everything
   function cellOf(p, k) { var S = board(), r = S && S.rows[p.id]; if (!r || r.pay < MODEL.floor) return null; var x = SP.perMillion(S, k).by[p.id]; return x || null; }

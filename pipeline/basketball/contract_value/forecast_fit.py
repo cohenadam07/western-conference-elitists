@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""
+forecast_fit.py: learns and tests forecast.py's numbers (writes forecast_model.json and forecast_tests.json).
+
+Run once a year, when a season has finished and GM Savant's price of a point has been refitted for it.
+
+  look      how far back each stat should look: a season back counts d as much as the one after it, and the average at his
+            position counts as K attempts (or possessions). Picked on next seasons through 2014-15, scored on 2015-16 on.
+  level     points per 100 against an average player at his position, for each of the next five seasons. One ridge
+            regression with four things to answer to at once: every team's net rating that season given who played (weight
+            3 a team), and each player's own on/off (1), BPM (0.5) and Savant value (0.3), by how much he played.
+  minutes   share of his team's minutes. Out of the league is zero.
+  test      every season from 2008-09 is forecast by a model that has seen nothing later than the season before it.
+            Three outside answers: the net rating of every team, his minutes, and the salary of every negotiated deal that
+            was not a maximum (gm_feed/contract_grades.json). The price of a point is GM Savant's, not fitted here.
+  range     how far those forecasts missed: 1 player in 10 did worse than the low end, 1 in 10 better than the high end.
+
+The box scores are the Data Room's player_games tables (release assets), as past.py downloads them.
+
+  python3 pipeline/basketball/contract_value/forecast_fit.py /tmp/player_games          about 40 seconds
+  python3 pipeline/basketball/contract_value/forecast_fit.py draft                      rebuilds draft.json from the seed
+"""
+import collections
+import glob
+import gzip
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+import forecast as F
+
+TASKS = {"team": 3.0, "onoff": 1.0, "bpm": 0.5, "rate": 0.3}
+RIDGE = 20.0
+ROLE = 0.0991            # what a point of minutes share flatters on/off by (Savant value's own gamma)
+TEST = 2008              # the first season forecast in the tests
+DEAL_FIRST = 2009
+
+
+def draft():
+    picks = {}
+    for f in sorted(glob.glob(os.path.join(F.ROOT, "pipeline", "basketball", "seed", "*.json.gz"))):
+        with gzip.open(f, "rt", encoding="utf-8") as h:
+            x = json.load(h)
+        if isinstance(x, dict) and "PERSON_ID" in x and "DRAFT_NUMBER" in x and len(x["PERSON_ID"]) > 1000:
+            for i, p in x["PERSON_ID"].items():
+                n = x["DRAFT_NUMBER"][i]
+                if n and n == n:
+                    picks[int(p)] = int(float(n))
+    seen = {int(p["id"]) for name in ("savant-data.json", "savant-current.json") for s, b in F.load("public", name)["data"].items() if s >= F.FIRST for p in b["players"]}
+    note = "Overall draft pick by NBA player id, from the NBA's PlayerIndex (pipeline/basketball/seed). A player who is not here went undrafted. Built by forecast_fit.py draft; add each June's class before the season."
+    with open(os.path.join(F.HERE, "draft.json"), "w", encoding="utf-8") as h:
+        json.dump({"note": note, "picks": {str(k): picks[k] for k in sorted(picks) if k in seen}}, h, separators=(",", ":"))
+
+
+def teams(folder, last):
+    """Every team's net rating per 100 and every player's minutes for it, from the box scores."""
+    net, mins = {}, []
+    for y in range(2003, last + 1):
+        with gzip.open(os.path.join(folder, F.season(y) + ".json.gz"), "rt", encoding="utf-8") as f:
+            t = json.load(f)
+        c = {k: i for i, k in enumerate(t["columns"])}
+        side, foe, on = collections.defaultdict(lambda: [0, 0]), {}, collections.Counter()
+        for r in t["rows"]:
+            k = (r[c["game_id"]], r[c["team"]])
+            side[k][0] += r[c["pts"]] or 0
+            side[k][1] = max(side[k][1], r[c["team_poss"]] or 0)
+            foe[k] = (r[c["game_id"]], r[c["opponent"]])
+            on[(r[c["player_id"]], k[1])] += r[c["min"]] or 0
+        s = collections.defaultdict(lambda: [0, 0])
+        for k, (pts, poss) in side.items():
+            if foe[k] in side:
+                s[k[1]][0] += pts - side[foe[k]][0]
+                s[k[1]][1] += (poss + side[foe[k]][1]) / 2
+        net.update({(y, k): 100 * a / b for k, (a, b) in s.items()})
+        mins += [(y, i, t_, m) for (i, t_), m in on.items() if m]
+    return net, pd.DataFrame(mins, columns=["y", "id", "team", "m"])
+
+
+def outcomes(b, d, last):
+    k_ = d.assign(bc=d.bp - F.at(d.assign(v=d.bp * d.poss).groupby(["y", "pos"])[["v", "poss"]].sum().pipe(lambda g: g.v / g.poss), d.y, d.pos).values).set_index(["id", "y"])
+    out = []
+    for h in range(1, F.AHEAD + 1):
+        q = F.at(k_, b.id, b.y + h)
+        o = pd.DataFrame({"known": (b.y + h <= last).values, "poss": q.poss.fillna(0).values, "rate": q.rate.fillna(0).values, "bpm": q.bp.fillna(0).values, "bc": q.bc.fillna(0).values,
+                          "onoff": q.oo.fillna(0).values, "ow": np.where(q.oo.notna(), q.ow.fillna(0), 0), "ms": (q["min"] / (48 * q.G)).fillna(0).values})
+        out.append(o)
+    return out
+
+
+class Level:
+    """The four-way regression for one season ahead."""
+    def __init__(s, b, o, h, net, mins):
+        x = F.level_inputs(b)
+        s.names, v = list(x.columns), x.values.astype(float)
+        s.w = np.where(o.known, o.poss / (o.poss + 2000), 0)
+        ref = np.maximum(s.w, 0.01)
+        s.mean = np.average(v, axis=0, weights=ref)
+        s.sd = np.sqrt(np.average((v - s.mean) ** 2, axis=0, weights=ref))
+        s.sd[s.sd == 0] = 1
+        s.z = np.c_[(v - s.mean) / s.sd, np.zeros((len(v), 2))]      # the last two: newcomers' share of the minutes, and their draft slots
+        s.year = b.y.values + h
+        s.tasks = [(o.rate.values, s.w, TASKS["rate"]), (o.bpm.values, s.w, TASKS["bpm"]),
+                   (o.onoff.values - ROLE * 100 * (o.ms.values - 0.22), np.where(o.ow > 0, o.ow / (o.ow + 800), 0), TASKS["onoff"])]
+        keys = [k for k in net if k[0] >= 2004]
+        at = {k: i for i, k in enumerate(keys)}
+        m = mins[mins.y >= 2004].copy()
+        m["t"] = [at[k] for k in zip(m.y, m.team)]
+        m["sh"] = 5 * m.m / m.t.map(m.groupby("t").m.sum())
+        m["row"] = F.at(pd.Series(np.arange(len(b)), index=pd.MultiIndex.from_arrays([b.id, s.year])), m.id, m.y).values
+        lp = b.drop_duplicates("id").set_index("id").lp
+        a = np.zeros((len(keys), s.z.shape[1]))
+        old, new = m[m.row.notna()], m[m.row.isna()]
+        np.add.at(a, old.t.values, s.z[old.row.values.astype(int)] * old.sh.values[:, None])
+        np.add.at(a[:, -2], new.t.values, new.sh.values)
+        np.add.at(a[:, -1], new.t.values, new.sh.values * lp.reindex(new.id).fillna(1.1).values)
+        s.ty = np.array([k[0] for k in keys])
+        s.a = a - pd.DataFrame(a).groupby(s.ty).transform("mean").values
+        s.net = np.array([net[k] for k in keys])
+        s.before = np.array([net.get((k[0] - 1, k[1]), 0.0) for k in keys])
+
+    def fit(s, before):
+        """Coefficients from outcomes in seasons earlier than `before`."""
+        n = s.z.shape[1]
+        h, g = np.eye(n) * RIDGE, np.zeros(n)
+        h[-1, -1] = h[-2, -2] = 1
+        t = s.ty < before
+        h += TASKS["team"] * s.a[t].T @ s.a[t]
+        g += TASKS["team"] * s.a[t].T @ s.net[t]
+        for y, w, much in s.tasks:
+            w = np.where(s.year < before, w, 0)
+            q = s.z - np.average(s.z, axis=0, weights=w)
+            h += much * (q * w[:, None]).T @ q
+            g += much * (q * w[:, None]).T @ (y - np.average(y, weights=w))
+        return np.linalg.solve(h, g)
+
+    def plain(s, c):
+        by = c[:-2] / s.sd
+        return {"at": float(-(s.mean * by).sum()), "by": dict(zip(s.names, map(float, by)))}
+
+
+def ridge(x, y, use):
+    v, t = x.values.astype(float), y[use]
+    mean, sd = v[use].mean(0), v[use].std(0)
+    sd[sd == 0] = 1
+    z = (v[use] - mean) / sd
+    by = np.linalg.solve(z.T @ z + RIDGE * np.eye(z.shape[1]), z.T @ (t - t.mean())) / sd
+    return {"at": float(t.mean() - (mean * by).sum()), "by": dict(zip(x.columns, map(float, by)))}
+
+
+def rms(e):
+    return float(np.sqrt(np.mean(np.square(e))))
+
+
+def look(d, last):
+    """How far back: for each stat, the d and K that guess next season best, and what other look-backs miss by."""
+    out = {}
+    for k in F.LOOK:
+        x = d[["id", "y", "pos", k, k + "_n"]].set_axis(["id", "y", "pos", "v", "n"], axis=1)
+        x = x.assign(v=pd.to_numeric(x.v), n=pd.to_numeric(x.n).fillna(0))
+        x = x[x.v.notna() & (x.n > 0) & (x.y <= last)]
+        g = x.assign(vn=x.v * x.n).groupby(["y", "pos"])[["vn", "n"]].sum()
+        x["c"] = x.v - F.at(g.vn / g.n, x.y, x.pos).values
+        z = x.set_index(["id", "y"])[["c", "n"]]
+        x = x[x.y >= 2000]
+        lag = [F.at(z, x.id, x.y - j).fillna(0).values for j in range(1, F.BACK + 1)]
+        use = sum(q[:, 1] for q in lag[:3]) > 0
+        med = float(x.n.median())
+        y, w, tr = x.c.values[use], (x.n / (x.n + med)).values[use], (x.y <= 2014).values[use]
+        lag = [q[use] for q in lag]
+
+        def guess(back, own, upto=F.BACK):
+            a, n = 0.0, own
+            for j, q in enumerate(lag[:upto]):
+                a, n = a + back ** j * q[:, 1] * q[:, 0], n + back ** j * q[:, 1]
+            return a / np.where(n > 0, n, 1)
+        miss = lambda e, m: float(np.sqrt((w[m] * (y[m] - e[m]) ** 2).sum() / w[m].sum()))  # noqa: E731
+        owns = med * np.array([0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3])
+        best = lambda backs, upto=F.BACK: min((miss(guess(b, o, upto), tr), b, o) for b in backs for o in owns)  # noqa: E731
+        one, all_ = best([1.0], 1), best(np.arange(0.05, 1.01, 0.05))
+        used = F.LOOK[k][2:]
+        out[k] = {"best": [round(float(all_[1]), 2), round(all_[2])], "used": list(used), "miss": {"average": round(miss(np.zeros(len(y)), ~tr), 4), "last_season": round(miss(guess(one[1], one[2], 1), ~tr), 4),
+                  "best": round(miss(guess(all_[1], all_[2]), ~tr), 4), "used": round(miss(guess(*used), ~tr), 4)}}
+    return out
+
+
+def deals(b, w):
+    """Every negotiated deal that was not a maximum: his first salary, and the average, against the forecast made before it."""
+    ids = {}
+    folder = os.path.join(F.ROOT, "public", "contracts", "p")
+    for f in os.listdir(folder):
+        c = F.load("public", "contracts", "p", f)
+        if c.get("br_id"):
+            ids[c["br_id"]] = int(c["id"])
+    row = {k: i for i, k in enumerate(zip(b.id, b.y))}
+    caps, out = {}, []
+    for c in F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
+        a = c["seasons"][0]
+        y = int(a["season"][:4])
+        i = row.get((ids.get(c["br_id"]), y - 1))
+        if a["type"] != "negotiated" or c["max_deal"] or i is None or y < DEAL_FIRST or np.isnan(w[i, 0]):
+            continue
+        ss = [s for s in c["seasons"] if s["type"] == "negotiated" and 0 < int(s["season"][:4]) - y + 1 <= F.AHEAD]
+        pay = [s["pay"] / caps.setdefault(s["season"], F.load("public", "contracts", "s", s["season"] + ".json")["cap"]) for s in ss]
+        at_ = [int(s["season"][:4]) - y for s in ss]
+        if any(np.isnan(w[i, k]) for k in at_):
+            continue
+        out.append({"y": y, "first": pay[0], "w1": w[i, 0], "avg": float(np.mean(pay)), "w": float(np.mean([w[i, k] for k in at_]))})
+    return pd.DataFrame(out)
+
+
+def main(folder):
+    last = int(F.load("public", "contract-value", "model.json")["last_finished"][:4])
+    floor = F.load("public", "contract-value", "model.json")["floor"]
+    d = F.cards(until=F.season(last))
+    b = F.settled(d)
+    net, mins = teams(folder, last)
+    o = outcomes(b, d, last)
+    price = F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "market_price.json")["price_by_season"]
+    n = len(b)
+    model = {"note": "Built by pipeline/basketball/contract_value/forecast_fit.py; do not edit by hand.", "last_finished": F.season(last), "ahead": []}
+    lev, ms = (np.full((n, F.AHEAD), np.nan) for _ in range(2))
+    tests = {"team": {}, "minutes": {}}
+    for h in range(1, F.AHEAD + 1):
+        q = o[h - 1]
+        L = Level(b, q, h, net, mins)
+        team = np.full(len(L.net), np.nan)
+        for t in range(TEST, last + 1 + h):                 # past the last season: its own model, for the seasons not played yet
+            c = L.fit(min(t, last + 1))
+            now = L.year == t
+            lev[now, h - 1] = L.z[now] @ c
+            team[L.ty == t] = L.a[L.ty == t] @ c
+        ok = ~np.isnan(team)
+        x, y = team[ok], L.net[ok]
+        rest = lambda v: v - np.polyval(np.polyfit(L.before[ok], v, 1), L.before[ok])  # noqa: E731
+        tests["team"][h] = {"teams": int(ok.sum()), "r": round(float(np.corrcoef(x, y)[0, 1]), 3), "miss": round(rms(y - x), 3), "r_beyond_last_rating": round(float(np.corrcoef(rest(x), rest(y))[0, 1]), 3)}
+        lv = np.nan_to_num(lev[:, h - 1])
+        # minutes are learned on levels as they would have been forecast; the first years use the full fit
+        early = L.year < TEST
+        full = L.fit(last + 1)
+        lv[early] = L.z[early] @ full
+        u = F.minutes_inputs(b, lv)
+        for t in range(TEST, last + 1 + h):
+            use = (L.year < min(t, last + 1)) & q.known.values
+            now = L.year == t
+            ms[now, h - 1] = np.clip(F.line(u[now], ridge(u, q.ms.values, use)), 0, q.ms.values[use].max())
+        m = (L.year >= TEST) & q.known.values
+        tests["minutes"][h] = {"players": int(m.sum()), "miss": round(48 * rms(ms[m, h - 1] - q.ms.values[m]), 2), "same_as_last_year": round(48 * rms(b.ms0.values[m] - q.ms.values[m]), 2)}
+        use = q.known.values
+        model["ahead"].append({"level": L.plain(full), "minutes": ridge(u, q.ms.values, use), "most": round(float(q.ms.values[use].max()), 4)})
+    # yardsticks for the team test: the same regression with one input
+    for name, col in (("bpm_alone", "bp"), ("savant_value_alone", "rt")):
+        L = Level(b, o[0], 1, net, mins)
+        k = L.names.index(col)
+        z = np.zeros_like(L.z)
+        z[:, k] = L.z[:, k]
+        a = np.zeros_like(L.a)
+        a[:, [k, -2, -1]] = L.a[:, [k, -2, -1]]
+        L.z, L.a = z, a
+        p = np.concatenate([L.a[L.ty == t] @ L.fit(t) for t in range(TEST, last + 1)])
+        y = np.concatenate([L.net[L.ty == t] for t in range(TEST, last + 1)])
+        tests["team"][name] = {"r": round(float(np.corrcoef(p, y)[0, 1]), 3), "miss": round(rms(y - p), 3)}
+    model["price"] = F.pricing(d, model)
+    # the money, as it would have been said the summer before
+    w = np.full((n, F.AHEAD), np.nan)
+    real, raw = np.full((n, F.AHEAD), np.nan), np.full((n, F.AHEAD), np.nan)
+    for t in range(DEAL_FIRST, last + 2):
+        now = (b.y == t - 1).values
+        s = F.season(min(t, last))
+        point = price[s]["price_share_per_point"]
+        a = (F.pays(s) - point * F.FULL * np.nansum(ms[now, 0] * lev[now, 0])) / np.nansum(ms[now, 0])
+        w[now] = F.worth(lev[now], ms[now], {"a": a, "point": point}, floor)
+        for h in range(F.AHEAD):
+            q = o[h]
+            k = now & q.known.values
+            did = (q.rate.values + q.bc.values) / 2
+            sh = q.poss.values / (q.poss.values + 900)
+            real[k, h] = F.worth(did[k] * sh[k], q.ms.values[k], {"a": a, "point": point}, 0.0)
+            raw[k, h] = q.ms.values[k] * (a + point * F.FULL * did[k])
+    t = deals(b, w)
+    e1, e = np.abs(t.w1 - t["first"]), np.abs(t.w - t.avg)
+    top = t.w1 >= 0.12
+    tests["deals"] = {"deals": len(t), "from": F.season(DEAL_FIRST), "first_season": {"r": round(float(np.corrcoef(t.w1, t["first"])[0, 1]), 3), "median_miss": round(float(e1.median()), 4), "within_2_5": round(float((e1 <= 0.025).mean()), 3), "lean": round(float((t.w1 - t["first"]).mean()), 4)},
+                      "whole_deal": {"r": round(float(np.corrcoef(t.w, t.avg)[0, 1]), 3), "median_miss": round(float(e.median()), 4), "within_2_5": round(float((e <= 0.025).mean()), 3)},
+                      "over_12": {"deals": int(top.sum()), "lean": round(float((t.w1 - t["first"])[top].mean()), 4)}}
+    # the range: 1 in 10 below, 1 in 10 above, by what was forecast and how many seasons
+    model["range"] = {}
+    for k in range(1, F.AHEAD + 1):
+        ok = ~np.isnan(w[:, :k]).any(1) & ~np.isnan(real[:, :k]).any(1)
+        x, y = w[ok, :k].mean(1), real[ok, :k].mean(1)
+        rows_, edges = [], [0, 0.015, 0.03, 0.05, 0.08, 0.12, 0.17, 0.24, 2]
+        for lo, hi in zip(edges, edges[1:]):
+            m = (x >= lo) & (x < hi)
+            if m.sum() >= 40:
+                rows_.append([round(float(v), 4) for v in (np.median(x[m]), np.quantile(y[m], 0.1), np.quantile(y[m], 0.9))] + [int(m.sum())])
+        for i in range(1, len(rows_)):                       # a better forecast never has a lower end that is lower
+            rows_[i][1], rows_[i][2] = max(rows_[i][1], rows_[i - 1][1]), max(rows_[i][2], rows_[i - 1][2])
+        model["range"][k] = rows_
+        tests.setdefault("turned_out", {})[k] = {"players": int(ok.sum()), "forecast": round(float(x.mean()), 4), "was": round(float(y.mean()), 4), "r": round(float(np.corrcoef(x, y)[0, 1]), 3)}
+    # does it lean for one kind of player? What was forecast and what he turned out to be worth, season by season ahead
+    tests["groups"] = {}
+    for name, who in (("under 24", b.age < 24), ("24 to 27", (b.age >= 24) & (b.age < 28)), ("28 to 31", (b.age >= 28) & (b.age < 32)), ("32 and up", b.age >= 32)):
+        for size, much in (("everyone", 0.0), ("forecast at 15% of the cap or more", 0.15)):
+            t_ = {}
+            for h in range(F.AHEAD):
+                m = who.values & (w[:, 0] >= much) & ~np.isnan(real[:, h]) & ~np.isnan(w[:, h])
+                if m.sum() >= 25:
+                    t_[h + 1] = [round(float(w[m, h].mean()), 4), round(float(raw[m, h].mean()), 4), int(m.sum())]
+            tests["groups"][f"{name}, {size}"] = t_
+    model["tested"] = {"teams": tests["team"][1], "bpm": tests["team"]["bpm_alone"], "savant": tests["team"]["savant_value_alone"], "minutes": [tests["minutes"][1]["miss"], tests["minutes"][1]["same_as_last_year"]],
+                       "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last)}
+    tests["look"] = look(d, last)
+    tests["note"] = "Built by forecast_fit.py; do not edit by hand. Every forecast scored here came from a model that had seen nothing later than the season before it."
+
+    def tidy(v):
+        return {k: tidy(x) for k, x in v.items()} if isinstance(v, dict) else [tidy(x) for x in v] if isinstance(v, list) else float(f"{v:.8g}") if isinstance(v, float) else v
+    for name, v in (("forecast_model.json", model), ("forecast_tests.json", tests)):
+        with open(os.path.join(F.HERE, name), "w", encoding="utf-8") as f:
+            f.write(json.dumps(tidy(v), indent=1) + "\n")
+    print(json.dumps({k: tests[k] for k in ("team", "minutes", "deals", "turned_out")}, indent=1))
+    print(json.dumps(model["price"]), json.dumps(model["range"][3]))
+    for k, v in tests["look"].items():
+        print(f"{k:6}", v)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    draft() if sys.argv[1] == "draft" else main(sys.argv[1])

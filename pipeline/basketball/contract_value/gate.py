@@ -10,6 +10,9 @@ card's own per-game line. If one fails, or the check can't run:
   * a line goes to the run's alarms, so the job fails after the publish and /control turns red
     (the rest of NBA Savant is not this check's business and publishes as usual)
 
+What he would be worth on a new deal (forecast.py, forecast.json) has a gate of its own: it is rebuilt from the same stats,
+worked out a second time in another language (tools/savant-paid/deal.mjs), and if that fails only that card is held back.
+
   python3 pipeline/basketball/contract_value/gate.py            exits 0 when the numbers pass, 1 when they are held
 """
 import json
@@ -23,12 +26,15 @@ import build  # noqa: E402
 
 
 GATES = 5                # the tests named "gate:" in check.mjs; one missing is a failure
+DEAL_GATES = 2           # and the ones named "new deal gate:"
 ALARM = "NBA Savant Value tab held back: "
+DEAL_ALARM = "NBA Savant new-deal forecast held back: "
 
 
-def write(model):
-    os.makedirs(os.path.dirname(build.OUT), exist_ok=True)
-    with open(build.OUT, "w", encoding="utf-8") as f:
+def write(model, out=None):
+    out = out or build.OUT
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
         f.write(json.dumps(model, separators=(",", ":"), ensure_ascii=False) + "\n")
 
 
@@ -36,24 +42,24 @@ def season_now():
     return build.load(build.ROOT, "public", "savant-current.json")["seasons"][0]
 
 
-def check():
+def check(name="gate: ", gates=GATES):
     """What failed, in a line, or None."""
-    p = subprocess.run(["node", "--test", "--test-reporter=tap", "--test-name-pattern=^gate: ",
+    p = subprocess.run(["node", "--test", "--test-reporter=tap", f"--test-name-pattern=^{name}",
                         os.path.join("tools", "savant-paid", "check.mjs")],
-                       cwd=build.ROOT, capture_output=True, text=True, timeout=300)
+                       cwd=build.ROOT, capture_output=True, text=True, timeout=300, env={**os.environ, "SAVANT_GATE": "1"})
     bad = [x.split(" - ", 1)[-1] for x in p.stdout.splitlines() if x.startswith("not ok")]
-    ran = sum(1 for x in p.stdout.splitlines() if x.startswith("ok ") and "# SKIP" not in x and "gate: " in x)
-    if p.returncode == 0 and not bad and ran == GATES:
+    ran = sum(1 for x in p.stdout.splitlines() if x.startswith("ok ") and "# SKIP" not in x and f" - {name}" in x)
+    if p.returncode == 0 and not bad and ran == gates:
         return None
     return "; ".join(bad)[:300] if bad else f"the check did not run ({ran} tests, exit {p.returncode})"
 
 
-def clear():
+def clear(alarm=ALARM):
     """An earlier pass of this same run may have raised the alarm; the numbers are back, so take it down."""
     f = os.environ.get("SAVANT_ALARMS")
     if f and os.path.exists(f):
         with open(f, encoding="utf-8") as h:
-            keep = [x for x in h if not x.startswith(ALARM)]
+            keep = [x for x in h if not x.startswith(alarm)]
         with open(f, "w", encoding="utf-8") as h:
             h.writelines(keep)
 
@@ -79,13 +85,39 @@ def run(check=check):
         write(model)
     except Exception as e:                      # noqa: BLE001
         why += f" (and it could not be held back: {repr(e)[:120]})"
-    print(f"::error::Value tab held back: {why}")
+    raise_alarm(ALARM, why)
+    return 1
+
+
+def raise_alarm(alarm, why):
+    print(f"::error::{alarm}{why}")
     if os.environ.get("SAVANT_ALARMS"):
-        clear()                                 # one line, however often a run tries
+        clear(alarm)                            # one line, however often a run tries
         with open(os.environ["SAVANT_ALARMS"], "a", encoding="utf-8") as f:
-            f.write(f"{ALARM}{why}\n")
+            f.write(f"{alarm}{why}\n")
+
+
+def forecast_again():
+    import forecast                             # pandas: only this half needs it
+    return forecast.main()
+
+
+def run_deals(make=forecast_again, check=lambda: check("new deal gate: ", DEAL_GATES), out=None):
+    """The new-deal forecast: made, checked, and held back by itself when it fails."""
+    try:
+        make()
+        why = check()
+    except Exception as e:                      # noqa: BLE001
+        why = repr(e)[:300]
+    if why is None:
+        print("New-deal forecast: the numbers pass")
+        clear(DEAL_ALARM)
+        return 0
+    raise_alarm(DEAL_ALARM, why)
+    write({"season": season_now(), "hold": why}, out or os.path.join(os.path.dirname(build.OUT), "forecast.json"))
     return 1
 
 
 if __name__ == "__main__":
-    sys.exit(run())
+    a, b = run(), run_deals()
+    sys.exit(a or b)

@@ -990,6 +990,26 @@ body:not(.pv-open) #pvSeason{display:none}
 .pv-how summary{display:flex;align-items:center;min-height:44px;font-family:var(--disp);font-weight:500;font-size:18px;cursor:pointer;list-style:none}
 .pv-how summary::-webkit-details-marker{display:none}
 .pv-how p{margin:0 0 10px}
+#pvDealTop .pv-lead{margin-bottom:12px}.pv-nb{white-space:nowrap}
+.pv-range{position:relative;height:14px;border-radius:7px;background:var(--track);margin-top:4px}
+.pv-range u{position:absolute;top:0;bottom:0;border-radius:7px;background:repeating-linear-gradient(135deg,#8FA2BC 0 3px,#B9C3D0 3px 7px)}
+.pv-range i{position:absolute;top:-4px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--navy);border:3px solid var(--surface);box-sizing:border-box}
+.pv-ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:6px}
+.pv-years{flex-wrap:nowrap;gap:5px;margin-bottom:14px}.pv-years button{flex:1 1 0;min-width:0;padding:0 2px;font-family:var(--body);font-size:14px;letter-spacing:0}
+.pv-yr.pv-dy{padding:7px 0;border-top:1px solid var(--line)}
+.pv-dy small{grid-column:1/-1;font-family:var(--body);font-weight:400;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.pv-dy.out .d,.pv-dy.out .g,.pv-dy.out>span:first-child{opacity:.45}
+.pv-h4{font-family:var(--body);font-weight:600;font-size:15px;margin:16px 0 4px}
+.pv-why{list-style:none;margin:0;padding:0}
+.pv-why li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.pv-why small{display:block;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.pv-why b{flex:none;font-family:var(--mono);font-weight:600}
+.pv-look{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 12px}
+.pv-look th,.pv-look td{padding:8px 0 8px 8px;border-top:1px solid var(--line);text-align:right;font-family:var(--mono);font-weight:400}
+.pv-look b{font-weight:600}
+.pv-look tbody th{font-family:var(--body);text-align:left;padding-left:0}
+.pv-look thead th{border:0;font-family:var(--body);font-size:13px;line-height:1.25;color:var(--muted);vertical-align:bottom}.pv-look thead th:first-child{text-align:left;padding-left:0}
+.pv-priced{margin-top:0}
 .pv-foot{font-size:13px;color:var(--muted);margin:12px 2px 0}
 @media (min-width:900px){.pv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pv-card{padding:18px 20px}.pv-lead{font-size:32px}}
 #pvNext:empty{display:none}

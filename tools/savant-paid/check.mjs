@@ -13,8 +13,11 @@
 //   5. the edges: a man paid who never played, a stat nobody tracked, losses, ties, thin seasons
 //   6. the season under way counts the last three too: worked by hand, a cold start costs less than it does on this season
 //      alone, a finished season stands by itself, and the weights are the ones past.py measured
-//   7. model.json is what build.py writes, its price is GM Savant's, and a stale or broken input is caught
-// The tests named "gate:" are the ones the nightly refresh runs before it commits (contract_value/gate.py).
+//   7. what a new deal is worth (forecast.json) equals a second calculation in another language (deal.mjs) for every player;
+//      the price adds up to a league's pay; getting older never helps; each learned number is the one the tests scored
+//   8. model.json is what build.py writes, its price is GM Savant's, and a stale or broken input is caught
+// The tests named "gate:" and "new deal gate:" are the ones the nightly refresh runs before it commits
+// (contract_value/gate.py).
 // No network, no keys. Needs python3 with numpy (tools/savant-value/value.py uses it).
 
 import { test } from 'node:test'
@@ -26,6 +29,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-value.js'
 import '../../public/savant-paid.js'
+import { LOOK, ahead, history, price, stands } from './deal.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PUB = path.join(ROOT, 'public')
@@ -416,6 +420,112 @@ test('a broken input is caught', async () => {
   assert.equal(unbalanced(S).length, 0)
 })
 
+// ------------------------------------------------------------------ a new deal
+const FORE = json('contract-value', 'forecast.json'), LEARNED = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'forecast_model.json'))
+const TESTS = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'forecast_tests.json')), PICKS = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'draft.json')).picks
+const NOWY = +NOW.slice(0, 4)
+let PAST
+const cards = () => (PAST ||= history({ players: (s) => (NOWFILE.data[s] || OLD.data[s]).players, values: (rows) => SV.season(rows, VALUE, posOf), posOf, last: NOWY, live: NOWY }))
+const teamGames = () => { const a = [...cards().by.values()].map((m) => m.get(NOWY)?.games).filter(Boolean).sort((x, y) => x - y), h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 }
+const now = (id, change = {}) => { const b = stands(cards(), id, NOWY, Math.min(teamGames() / 82, 1), PICKS[id]); return b && { ...b, ...change } }
+const worths = (b) => ahead(b, LEARNED).map((q) => Math.max(price(q, LEARNED.price), MODEL.floor))
+// after a merge the two files can be from different nights; the nightly gate (SAVANT_GATE) never lets that by
+const TOGETHER = FORE.made_from === NOWFILE.generated
+const ready = (t) => { if (process.env.SAVANT_GATE) assert.ok(TOGETHER, 'forecast.json was not made from tonight\'s stats'); if (FORE.wait) { assert.ok(teamGames() < SP.MIN_GAMES); return false } if (!TOGETHER) t.diagnostic(`forecast.json is from ${FORE.made_from}, the stats from ${NOWFILE.generated}: compared loosely`); return true }
+
+test('new deal gate: every forecast, worked out again', (t) => {
+  if (!ready(t)) return
+  assert.equal(FORE.season, NOW)
+  const tol = TOGETHER ? [0.00011, 0.0101, 0.101] : [0.08, 3, 12], bad = []
+  for (const [id, p] of Object.entries(FORE.players)) {
+    const b = now(+id) || now(id)
+    if (!b) { bad.push(`${id}: no cards`); continue }
+    const q = ahead(b, LEARNED), w = worths(b)
+    w.forEach((x, i) => { if (Math.abs(x - p.w[i]) > tol[0] || Math.abs(q[i].level - p.l[i]) > tol[1] || Math.abs(48 * q[i].minutes - p.m[i]) > tol[2]) bad.push(`${id} season ${i + 1}: ${x} ${q[i].level} ${48 * q[i].minutes} against ${p.w[i]} ${p.l[i]} ${p.m[i]}`) })
+    if (!TOGETHER) continue
+    const f = (c) => worths({ ...b, ...c }), was = { age: f({ age: 27, exp: b.exp - (b.age - 27) }), draft: f({ lp: Math.log(30) - 3.2 }) }
+    for (const k in was) was[k].forEach((x, i) => { if (Math.abs(w[i] - x - p.if[k][i]) > tol[0]) bad.push(`${id} ${k}: ${w[i] - x} against ${p.if[k][i]}`) })
+    FORE.stats.forEach((k, i) => {
+      const x = b.s[k], a = p.s[i]
+      if (Math.abs(x.off + x.mean - a[0]) > 0.0006 || Math.abs(x.mean - a[1]) > 0.0006 || (a[2] == null) !== !x.evidence || (a[2] != null && Math.abs((100 * x.now) / x.evidence - a[2]) > 0.501)) bad.push(`${id} ${k}: ${x.off + x.mean} ${(100 * x.now) / x.evidence}% against ${a}`)
+    })
+  }
+  assert.deepEqual(bad.slice(0, 8), [], `${bad.length} differ`)
+})
+test('new deal gate: everyone is there, nothing is out of range, and nobody gains by a birthday past 30', (t) => {
+  if (!ready(t)) return
+  const ids = Object.keys(FORE.players)
+  if (TOGETHER) for (const p of NOWFILE.data[NOW].players) if (cards().by.get(p.id)?.has(NOWY)) assert.ok(FORE.players[p.id], `${p.name} has no forecast`)
+  assert.ok(ids.length >= 350 && ids.length < 700, `${ids.length} players`)
+  for (const id of ids) {
+    const p = FORE.players[id]
+    assert.ok(p.w.length === 5 && p.w.every((x) => x >= MODEL.floor && x < 0.8), `${id} ${p.w}`)
+    assert.ok(p.m.every((x) => x >= 0 && x <= 42) && p.l.every((x) => Math.abs(x) < 16), id)
+  }
+  // no team's cap could hold a league priced like this if the total drifted: next season's league is worth about what this one is paid
+  const league = ids.reduce((s, id) => s + FORE.players[id].w[0], 0)
+  assert.ok(league > 26 && league < 42, `next season's league is worth ${league} caps`)
+  for (const id of ids) {
+    const b = now(+id) || now(id)
+    let was = null
+    for (let age = 30; age <= 38; age++) {
+      const w = worths({ ...b, age, exp: b.exp + age - b.age })
+      if (was) w.forEach((x, i) => assert.ok(x - was[i] < 0.0125, `${id}: turning ${age} adds ${x - was[i]} of the cap in season ${i + 1}`))
+      was = w
+    }
+  }
+})
+test('a new deal, one stat and one price worked by hand', () => {
+  // two seasons of threes: 40% on 100 this season, 30% on 200 the last, position average 35% in both. Last season's 200 count
+  // 95% each: (100 x 5 - 190 x 5) / (41 + 100 + 190) = -1.36 points, so 33.64%, with 34% of the evidence from this season
+  const card = (y, v, n) => [y, { pos: 'Guard', p: { age: 25, exp: 3 }, of: () => null, games: 82, min: 0, gp: 0, stat: { sh3: [v, n] } }]
+  const H = { by: new Map([[1, new Map([card(2025, 40, 100), card(2024, 30, 200)])]]), tall: {}, mean: (y, pos, k) => (k === 'sh3' ? 35 : 0) }
+  const x = stands(H, 1, 2025, 1, 30).s.sh3
+  assert.ok(Math.abs(x.off + 450 / 331) < 1e-9 && Math.abs(x.now / x.evidence - 100 / 290) < 1e-9)
+  // with half the season left, last season is half a season nearer: it counts 0.95 to the 0.75
+  assert.ok(Math.abs(stands(H, 1, 2025, 0.5, 30).s.sh3.evidence - 100 - 200 * 0.95 ** 0.75) < 1e-9)
+  // half of every game at 2 points per 100 above average: .5 x (.2162 + .0008336 x 81.8688 x 2) = 17.6% of the cap
+  assert.ok(Math.abs(price({ minutes: 0.5, level: 2 }, { a: 0.2162, point: 0.0008336 }) - 0.17635) < 1e-4)
+})
+test('a new deal: the length chosen, the range around it, and what moves it', () => {
+  const F = { players: { 1: { w: [0.3, 0.2, 0.1, 0.1, 0.1], if: { age: [-0.03, -0.06, -0.09, 0, 0] } } }, range: { 1: [[0.01, 0, 0.02], [0.2, 0.1, 0.25]], 2: [[0.2, 0.1, 0.3], [0.3, 0.2, 0.4]], 3: [[0.1, 0.02, 0.2], [0.3, 0.12, 0.4]] } }
+  const q = SP.newDeal(F, 1, 3), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} ${b}`)
+  near(q.worth, 0.2); near(q.lo, 0.07); near(q.hi, 0.3); near(q.by.age, -0.06)
+  near(SP.newDeal(F, 1, 2).lo, 0.15)
+  near(SP.newDeal(F, 1, 1).hi, 0.375)      // better than any before him: the top group's miss, in proportion
+  assert.equal(SP.newDeal(F, 2, 1), null)
+  assert.equal(SP.newDeal(null, 1, 1), null)
+})
+test('a new deal: the learned numbers are the ones that were tested, and the price adds up to the league it came from', () => {
+  assert.equal(LEARNED.last_finished, MODEL.last_finished, 'run forecast_fit.py for the season that finished')
+  assert.equal(LEARNED.price.point, MODEL.seasons[MODEL.last_finished].price, "the price of a point is GM Savant's")
+  if (!FORE.wait) assert.deepEqual([FORE.tested, FORE.range], [LEARNED.tested, LEARNED.range])
+  assert.deepEqual(LEARNED.tested.deals, [TESTS.deals.deals, TESTS.deals.first_season.median_miss, TESTS.deals.first_season.within_2_5])
+  // the league of the last finished season, forecast from the one before: worth what it was paid
+  const y = +MODEL.last_finished.slice(0, 4), H = cards(), pay = json('contracts', 's', MODEL.last_finished + '.json')
+  const all = [...H.by.keys()].map((id) => stands(H, id, y - 1, 1, PICKS[id])).filter(Boolean).reduce((s, b) => s + price(ahead(b, LEARNED)[0], LEARNED.price), 0)
+  const paid = Object.values(pay.players).reduce((s, v) => s + (v[0] || 0), 0) / pay.cap
+  assert.ok(Math.abs(all / paid - 1) < 1e-4, `${all} against ${paid}`)
+  // it earned its place: closer than one rating alone, on teams and on minutes, and no lean on real contracts
+  const T = TESTS.team
+  assert.ok(T[1].teams >= 500 && T[1].miss < T.bpm_alone.miss && T[1].miss < T.savant_value_alone.miss)
+  for (const h of [1, 2, 3, 4, 5]) assert.ok(TESTS.minutes[h].miss < TESTS.minutes[h].same_as_last_year)
+  assert.ok(TESTS.deals.deals > 1400 && TESTS.deals.first_season.r > 0.74 && Math.abs(TESTS.deals.first_season.lean) < 0.003)
+  // and each stat's look-back is within a hair of the best one for it, and beats last season alone
+  const py = text('pipeline', 'basketball', 'contract_value', 'forecast.py')
+  for (const k in LOOK) {
+    const m = TESTS.look[k].miss
+    assert.ok(m.used <= m.best * 1.002 && m.used < m.last_season && m.used < m.average, k)
+    assert.deepEqual(TESTS.look[k].used, LOOK[k].slice(2), k)
+    assert.match(py, new RegExp(`"${k}": \\([^)]*, 0?\\.?${String(LOOK[k][2]).replace(/^0\./, '')}0?, ${LOOK[k][3]}\\)`), k)
+  }
+})
+test('a new deal: every first-year player drafted has his slot on file', () => {
+  const rookies = NOWFILE.data[NOW].players.filter((p) => !OLD.seasons.some((s) => OLD.data[s].players.some((q) => q.id === p.id)))
+  const have = rookies.filter((p) => PICKS[p.id]).length
+  assert.ok(rookies.length < 20 || have >= 35, `${have} of ${rookies.length} rookies have a draft slot: run forecast_fit.py draft`)
+})
+
 test("gate: model.json is what build.py writes, and the price is GM Savant's", () => {
   const r = spawnSync('python3', [path.join(ROOT, 'pipeline/basketball/contract_value/build.py'), '--check'], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stdout + r.stderr)
@@ -437,12 +547,22 @@ build.OUT = sys.argv[1]
 alarms = lambda: open(os.environ['SAVANT_ALARMS']).read()
 print([gate.run(lambda: 'the totals differ'), json.load(open(build.OUT)).get('hold'), alarms(), gate.run(lambda: None), json.load(open(build.OUT)).get('hold'), alarms()])
 def broken(): raise OSError('no node')
-print([gate.run(broken), json.load(open(build.OUT))['hold']['why']])`
+print([gate.run(broken), json.load(open(build.OUT))['hold']['why']])
+f = os.path.join(os.path.dirname(build.OUT), 'forecast.json')
+ok = lambda: open(f, 'w').write('{"players":{}}')
+print([gate.run_deals(ok, lambda: '3 differ'), json.load(open(f)), alarms(), gate.run_deals(ok, lambda: None), json.load(open(f)), alarms()])
+print([gate.run_deals(broken, lambda: None), json.load(open(f))['hold']])`
   writeFileSync(alarms, 'somebody else\n')
   const r = spawnSync('python3', ['-c', code, out], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, SAVANT_ALARMS: alarms } })
-  const [one, two] = r.stdout.split('\n').filter((x) => x.startsWith('['))
+  const [one, two, three, four] = r.stdout.split('\n').filter((x) => x.startsWith('['))
   assert.equal(one, `[1, {'season': '${NOW}', 'why': 'the totals differ'}, 'somebody else\\nNBA Savant Value tab held back: the totals differ\\n', 0, None, 'somebody else\\n']`, r.stderr)
   assert.equal(two, `[1, "OSError('no node')"]`, 'a check that cannot run has not passed')
+  // the new-deal card is held by itself: the tab's own alarm (raised just above) stays, and the other way round
+  const tab = "somebody else\\nNBA Savant Value tab held back: OSError(\'no node\')\\n"
+  assert.equal(three.replace(/\\'/g, "'").replace(/"/g, "'"), `[1, {'season': '${NOW}', 'hold': '3 differ'}, '${tab}NBA Savant new-deal forecast held back: 3 differ\\n', 0, {'players': {}}, '${tab}']`, r.stderr)
+  assert.equal(four, `[1, "OSError('no node')"]`)
+  assert.ok(/FORE\.hold/.test(text('public', 'savant-paid-tab.js')) && /git add [^\n]*(\\\n[^\n]*)*contract-value\/forecast\.json/.test(text('pipeline', 'basketball', 'cloud_run.sh')), 'the page reads the hold, and the bot commits the file')
+  assert.equal(text('tools', 'savant-paid', 'check.mjs').match(/^test\('new deal gate: /gm).length, +text('pipeline', 'basketball', 'contract_value', 'gate.py').match(/^DEAL_GATES = (\d+)/m)[1])
   assert.ok(/MODEL\.hold\.season === s/.test(text('public', 'savant-paid-tab.js')), 'the page reads the hold')
   const sh = text('pipeline', 'basketball', 'cloud_run.sh')
   assert.ok(sh.indexOf('cloud_publish.py stage') < sh.indexOf('contract_value/gate.py') && sh.indexOf('contract_value/gate.py') < sh.indexOf('git add public/savant-current.json'), 'the gate runs between the build and the commit')

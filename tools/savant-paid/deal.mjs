@@ -1,0 +1,95 @@
+// A second calculation of what every player would be worth on a new deal, one player at a time and in another language than
+// pipeline/basketball/contract_value/forecast.py, from the same cards and the same learned numbers (forecast_model.json).
+// check.mjs compares the two, for every player. Savant value's rate comes from the page's own savant-value.js.
+
+// stat: [where it is on the card, what counts as its evidence, a season back counts, evidence worth as much as the average]
+export const LOOK = {
+  ts: ['ts', 'own', 0.5, 266], sh3: ['tp3', 'own', 0.95, 41], sh2: ['tp2', 'own', 0.55, 213], ft: ['ft', 'own', 0.55, 40],
+  a3: ['tp3a', 'poss', 0.25, 437], fta: ['fta', 'poss', 0.15, 109], tsa: [(c) => c.shots, 'poss', 0.25, 219], usg: ['usg', 'poss', 0.25, 219],
+  ast: ['ast', 'poss', 0.45, 437], tov75: ['tov75', 'poss', 0.45, 665], oreb: ['oreb', 'poss', 0.45, 1094], dreb: ['dreb', 'poss', 0.5, 656],
+  stl: ['stl', 'poss', 0.7, 1094], blk: ['blk', 'poss', 0.55, 437], onoff: ['onoffadj', 'both', 0.65, 1112],
+  mpg: [(c) => (c.gp ? c.min / c.gp : null), 'gp', 0.2, 11], rt: [(c) => c.rate, 'poss', 0.45, 1108],
+  bp: [(c) => (c.of('bpm') == null ? null : Math.min(18, Math.max(-15, c.of('bpm')))), 'poss', 0.35, 443],
+}
+const GAMES = { 1998: 50, 2011: 66, 2019: 72, 2020: 72 }
+const label = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`
+const above = (v, t) => Math.max(v - t, 0)
+
+/* Every card since 1996-97 by player and year. `players(season)` gives a season's rows, `values(rows)` its Savant values. */
+export function history({ players, values, posOf, last, live }) {
+  const by = new Map(), tall = {}, means = {}
+  for (let y = 1996; y <= last; y++) {
+    const rows = players(label(y)), value = values(rows)
+    for (const p of rows) {
+      const v = value.get(p.id)
+      if (!v) continue
+      const cell = (k) => p.m?.[k]?.season || {}, of = (k) => cell(k).v ?? null
+      const c = { y, p, pos: posOf(p), of, rate: v.rate, poss: cell('pts').n || 0, min: cell('onoffadj').n || cell('minshare').n || 0, gp: cell('avail').n || 0, own: (k) => cell(k).n || 0 }
+      c.games = y === live && of('avail') ? Math.max(Math.round((100 * c.gp) / of('avail')), c.gp, 1) : GAMES[y] || 82
+      c.shots = of('ts') && of('pts') != null ? (of('pts') * 100) / 75 / (2 * of('ts')) : 0
+      const off = c.min && of('minshare') && of('onoffadj') != null ? Math.max((100 * c.min) / of('minshare') - c.min, 1) : 0
+      c.both = off ? (c.min * off) / (c.min + off) : 0
+      c.stat = {}
+      for (const [k, [where, n]] of Object.entries(LOOK)) {
+        const x = typeof where === 'function' ? where(c) : of(where), m = n === 'own' ? c.own(where) : c[n]
+        if (x == null || !(m > 0)) continue
+        c.stat[k] = [x, m]
+        const t = (means[`${y} ${c.pos} ${k}`] ||= [0, 0])
+        t[0] += x * m; t[1] += m
+      }
+      if (of('height') != null) (tall[c.pos] ||= []).push(of('height'))
+      if (!by.has(p.id)) by.set(p.id, new Map())
+      by.get(p.id).set(y, c)
+    }
+  }
+  for (const k in tall) { const a = tall[k].sort((x, y) => x - y), h = a.length >> 1; tall[k] = a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 }
+  return { by, tall, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
+}
+
+/* One player as he stands after year `y`, `part` of which has been played. null when he has not played in three years. */
+export function stands(H, id, y, part, pick) {
+  const mine = H.by.get(id), year = mine && [y, y - 1, y - 2].find((q) => mine.has(q))
+  if (year == null) return null
+  const c = mine.get(year), gap = y - year, s = {}
+  for (const [k, [, , back, k0]] of Object.entries(LOOK)) {
+    let sum = 0, n = k0, now = 0
+    for (let j = 0; j < 8; j++) {
+      const q = mine.get(y - j), x = q?.stat[k]
+      if (!x) continue
+      const w = x[1] * back ** (j ? j - (1 - part) / 2 : 0)
+      sum += w * (x[0] - H.mean(y - j, q.pos, k)); n += w
+      if (!j) now = w
+    }
+    s[k] = { off: sum / n, mean: H.mean(y, c.pos, k), evidence: n - k0, now }
+  }
+  const raw = [0, 1, 2, 3].map((j) => { const q = mine.get(y - j); return q ? { ms: q.min / (48 * q.games), gs: q.gp / q.games, mp: q.min / Math.max(q.gp, 1), in: 1 } : { ms: 0, gs: 0, mp: 0, in: 0 } })
+  const lately = [0, 1, 2].map((j) => { const a = raw[j], b = raw[j + 1]; return part < 1 && b.in ? { in: a.in, ...Object.fromEntries(['ms', 'gs', 'mp'].map((k) => [k, part * a[k] + (1 - part) * b[k]])) } : a })
+  return { id, s, lately, played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
+}
+
+/* His level and minutes in each of the next five seasons. */
+export function ahead(b, model) {
+  const s = b.s, off = (k) => s[k].off, a = b.age, young = above(23, a), old = above(a, 30), older = above(a, 34), [n0, n1, n2] = b.lately
+  const know = Math.log(s.rt.evidence + 500), pickYoung = b.lp * above(26, a)
+  const x = {
+    ...Object.fromEntries(['tsa', 'usg', 'ast', 'tov75', 'oreb', 'dreb', 'stl', 'blk', 'a3', 'fta', 'onoff', 'bp', 'rt'].map((k) => [k, off(k)])),
+    eff: 2 * (off('tsa') + s.tsa.mean) * off('ts'), sh3: off('sh3') * Math.max(off('a3') + s.a3.mean, 0), ft: off('ft') * Math.max(off('fta') + s.fta.mean, 0),
+    age: a - 27, young, old, older, pick: b.lp, pick_young: pickYoung, exp: b.exp, mpg: off('mpg'), games: (n0.gs + 0.45 * n1.gs + 0.2 * n2.gs) / 1.65, sample: know,
+    young_usg: young * off('usg'), young_bp: young * off('bp'), old_bp: old * off('bp'), old_stl: old * off('stl'), old_fta: old * off('fta'),
+    star: above(off('bp'), 2), superstar: above(off('bp'), 4), height: b.ht - 79, Wing: +(b.pos === 'Wing'), Forward: +(b.pos === 'Forward'), Center: +(b.pos === 'Center'),
+  }
+  const line = (m, v) => Object.entries(m.by).reduce((t, [k, w]) => { if (!(k in v)) throw new Error(`no input ${k}`); return t + w * v[k] }, m.at)
+  return model.ahead.map((h) => {
+    const level = line(h.level, x), good = Math.max(level, 0)
+    const u = {
+      ms0: n0.ms, ms1: n1.ms, ms2: n2.ms, in0: n0.in, in1: n1.in, in2: n2.in, mp0: n0.mp, mp1: n1.mp, gs0: n0.gs, gs1: n1.gs, gs2: n2.gs, low: above(0.2, n0.ms),
+      age: a - 27, young, old, older, young_ms: young * n0.ms, old_ms: old * n0.ms, older_ms: older * n0.ms, level, good, poor: Math.min(level + 3, 0),
+      level_ms: level * n0.ms, level_old: level * old, sample: know, level_sample: level * know, good_old: Math.min(good, 3) * old,
+      pick: b.lp, pick_young: pickYoung, exp: Math.min(b.exp, 12), pick_new: b.lp * above(5, b.exp), height: b.ht - 79, weight: (b.wt - 215) / 10, weight_old: ((b.wt - 215) / 10) * old,
+    }
+    return { level, minutes: Math.min(Math.max(line(h.minutes, u), 0), h.most) }
+  })
+}
+
+const HUNDREDS = (82 * 48 * 2.08) / 100      // possessions, in hundreds, for a man who never sits
+export const price = (q, p) => q.minutes * (p.a + p.point * HUNDREDS * q.level)

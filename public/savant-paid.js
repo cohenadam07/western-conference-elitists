@@ -498,7 +498,25 @@
     return Math.abs(r.worth - v) > 0.05 || across ? 'apart' : side(r.worth) ? 'gap' : 'even';
   }
 
-  var api = {STATS: STATS, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
+  /* A new deal of `years` seasons, from next season on: what he would be worth a year, as a share of the cap, and how far
+     such forecasts have missed: 1 in 10 landed under `lo`, 1 in 10 over `hi` (contract_value/forecast.py works out the
+     seasons, forecast_fit.py the misses). null when he has no forecast. */
+  function newDeal(F, id, years) {
+    var p = F && F.players && F.players[id];
+    if (!p) return null;
+    var mean = function (a) { return a.slice(0, years).reduce(function (t, v) { return t + v; }, 0) / years; };
+    var w = mean(p.w), a = F.range[years], n = a.length - 1, i = 1, at = function (k) {
+      if (w <= a[0][0]) return a[0][k];
+      if (w >= a[n][0]) return a[n][k] * w / a[n][0];      // better than any of them: the same miss, in proportion
+      return a[i - 1][k] + (a[i][k] - a[i - 1][k]) * (w - a[i - 1][0]) / (a[i][0] - a[i - 1][0]);
+    };
+    while (i < n && a[i][0] < w) i++;
+    var by = {};
+    Object.keys(p['if']).forEach(function (k) { by[k] = mean(p['if'][k]); });
+    return {worth: w, lo: Math.min(at(1), w), hi: Math.max(at(2), w), by: by, player: p};
+  }
+
+  var api = {STATS: STATS, newDeal: newDeal, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
     statPer: statPer, statFor: statFor, reading: reading, usualMiss: usualMiss, withPast: withPast, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

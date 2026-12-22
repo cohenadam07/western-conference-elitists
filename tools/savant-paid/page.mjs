@@ -52,7 +52,7 @@ async function visit(query, swap = () => undefined) {
   return { w, d, errors, until, tap, row, pick, words }
 }
 const NOW = Object.keys(JSON.parse(file('savant-current.json')).data)[0]
-const lead = (p) => p.d.querySelector('#vtab .pv-lead')?.textContent || ''
+const lead = (p) => p.d.querySelector('#vtab .pv-o1 .pv-lead')?.textContent || ''
 
 test('Jokić, 2025-26: the card, every group, both views, both pools, the search', async () => {
   const p = await visit('?p=203999&tab=value')
@@ -105,7 +105,7 @@ test('a season he missed, a two-way player, the 1990s, and the other tabs', asyn
 })
 
 test('what the card says about him: rookie deals, the whole league, the address, comparing', async () => {
-  const p = await visit('?p=201939&tab=value'), says = () => p.d.querySelector('#vtab .pv-notes')?.textContent || ''
+  const p = await visit('?p=201939&tab=value'), says = () => p.d.querySelector('#vtab .pv-o1 .pv-notes')?.textContent || ''
   const at = async (id) => { p.w.selectPlayer(id); await p.until(() => p.d.getElementById('pvStats') && p.w.location.search === `?p=${id}&tab=value` && !/Loading pay/.test(p.words()), id); return says() }
   await p.until('#pvStats .pv-row'); p.w.setSeason(NOW)
   if (NOW !== '2026-27') return      // the players below are named for that season
@@ -136,6 +136,51 @@ test('what the card says about him: rookie deals, the whole league, the address,
   assert.deepEqual(p.errors, [])
 })
 
+test('a new deal: the length, what he is already owed, what moves it, the older seasons and the board', async () => {
+  const F = JSON.parse(file('contract-value/forecast.json'))
+  const p = await visit('?p=203999&tab=value'), top = () => p.words(p.d.getElementById('pvDealTop'))
+  await p.until('#pvStats .pv-row'); p.w.setSeason(NOW)
+  if (F.wait) return assert.match(p.words(), /starts once teams have played 10 games/)
+  await p.until('#pvDealTop')
+  const say = (n) => '$' + ((F.players[203999].w.slice(0, n).reduce((a, b) => a + b, 0) / n * F.cap.cap) / 1e6).toFixed(1) + 'M'
+  assert.ok(top().startsWith(`Jokić: a new 3-year deal is worth about ${say(3)} a year.`), top())
+  assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy').length, 5); assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy.out').length, 2)
+  p.tap('[data-pv=deal][data-v="1"]')
+  assert.ok(top().startsWith(`Jokić: a new 1-year deal is worth about ${say(1)}.`), top()); assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy.out').length, 4)
+  assert.equal(p.d.querySelector('[data-pv=deal][data-v="1"]').getAttribute('aria-pressed'), 'true')
+  p.tap('[data-pv=deal][data-v="3"]')
+  // what he is owed is the Contract tab's own figure
+  const owed = JSON.parse(file('contracts/p/203999.json')).years.filter((y) => y.season >= F.from && y.salary)
+  assert.equal((p.words(p.d.getElementById('pvDeal')).match(/Owed \$/g) || []).length, owed.length)
+  if (owed.length) assert.ok(p.words(p.d.getElementById('pvDeal')).includes(`Owed $${(owed[0].salary / 1e6).toFixed(1)}M`))
+  assert.match(p.words(p.d.getElementById('pvDeal')), /Age\d+ now, against the same player at 27−\$/)
+  assert.ok(p.d.querySelectorAll('.pv-look tbody tr').length >= 12)
+  // one live card in 25, the shortest and the longest deal: whole sentences and numbers
+  for (const x of JSON.parse(file('savant-current.json')).data[NOW].players.filter((_, i) => i % 25 === 0)) {
+    p.w.selectPlayer(x.id)
+    await p.until(() => p.d.getElementById('pvDealTop') && p.w.location.search.startsWith(`?p=${x.id}&`) && !/Loading pay/.test(p.words()), x.name)
+    for (const n of ['1', '5']) {
+      p.tap(`[data-pv=deal][data-v="${n}"]`)
+      assert.ok(!/NaN|undefined|null|Infinity|\[object|-\$/.test(p.words(p.d.querySelector('.pv-o0'))), x.name)
+      assert.match(top(), /is worth about (the minimum|\$[\d.]+[MK]( a year)?)\./)
+    }
+  }
+  // a finished season is what it was: no forecast on it
+  p.w.selectPlayer(203999); p.w.setSeason('2024-25')
+  await p.until(() => /2024-25/.test(p.d.getElementById('pvPoolText')?.textContent || ''), 'the older season')
+  assert.ok(!p.d.querySelector('.pv-o0'))
+  assert.deepEqual(p.errors, [])
+  // the board: best first, and nothing for a season that is over
+  const l = await visit('#lb?r=deal3&c=deal1,salary')
+  const first = () => [...l.d.querySelectorAll('#lbTable tr')].slice(1).map((r) => +r.querySelectorAll('td')[2].textContent.replace(/[^\d.]/g, ''))
+  await l.until('#lbTable .lb-name')
+  assert.ok(first().length === 25 && first().every((x, i, a) => x > 0 && (!i || x <= a[i - 1])), first().join())
+  assert.match(l.d.getElementById('lbHint').textContent, /A new deal is priced on what he should do in the seasons after this one/)
+  l.w.LB.season = '2024-25'; l.w.lbRender()
+  await l.until(() => /for the season under way only/.test(l.d.getElementById('lbHint').textContent), 'the older board')
+  assert.deepEqual(l.errors, [])
+})
+
 test('files missing, late or held back: nothing false is shown', async () => {
   // the More stats fail to load: the drive stats that live there are absent, not zero
   const a = await visit('?p=2544&tab=value', (f) => (/^savant-ext\/s\//.test(f) ? new Error('offline') : undefined))
@@ -156,6 +201,14 @@ test('files missing, late or held back: nothing false is shown', async () => {
   assert.ok(!c.d.querySelector('#pvStats') && !/\$\d/.test(c.words()))
   const l = await visit('#lb?r=surplus&c=worth', (f) => (f === 'contract-value/model.json' ? held : undefined))
   await l.until(() => /held back until they pass/.test(l.d.getElementById('lbTable').textContent), 'the hold on the board')
+  // the new-deal forecast held back, not started, or not there: the rest of the tab stands
+  for (const [f, says] of [[{ season: NOW, hold: 'test' }, /failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, /starts once teams have played 10 games/], [null, null], [new Error('offline'), null]]) {
+    const n = await visit('?p=2544&tab=value', (x) => (x === 'contract-value/forecast.json' ? f : undefined))
+    await n.until('#pvStats .pv-row')
+    if (says) assert.match(n.words(n.d.querySelector('.pv-o0')), says); else assert.ok(!n.d.querySelector('.pv-o0'))
+    assert.ok(!n.d.getElementById('pvDealTop') && /paid \$/.test(n.words()))
+    assert.deepEqual(n.errors, [])
+  }
   // Savant value fails to load: the pay stands, and the page says what is missing
   const e = await visit('?p=2544&tab=value', (f) => (f === 'savant-value.json' ? null : undefined))
   await e.until('#vtab .pv-lead')
