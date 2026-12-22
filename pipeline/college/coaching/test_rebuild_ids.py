@@ -190,5 +190,51 @@ class McNeese(unittest.TestCase):
         self.assertTrue(any("never equals" in x["why"] for x in r["review"]))
 
 
+class SecondTenure(unittest.TestCase):
+    """B339: a head stint Wikipedia does not link again. The stints and season tables are the men's own articles'."""
+    P = {t: dict(team=n, article=a, seasons=[], coach_list=[]) for t, n, a in (("2464", "Northern Arizona Lumberjacks", "Northern Arizona Lumberjacks men's basketball"),
+                                                                                ("2169", "Delaware State Hornets", "Delaware State Hornets men's basketball"),
+                                                                                ("61", "Georgia Bulldogs", "Georgia Bulldogs basketball"))}
+    NAMES = {"2464": dict(name="Northern Arizona", full="Northern Arizona Lumberjacks"), "2169": dict(name="Delaware State", full="Delaware State Hornets"),
+             "61": dict(name="Georgia", full="Georgia Bulldogs")}
+
+    def st(self, team, title, a, b, role="head", interim=False):
+        return {"team": team, "team_title": title, "from": a, "to": b, "role": role, "interim": interim}
+
+    def seasons(self, name, stints, records=(), games=None):
+        bio = {name: dict(name=name, resolved_title=name, born=None, birthplace=None, source_url="own", stints=stints, records=[list(x) for x in records])}
+        return built(bio=bio, games=games, programs=self.P, names=self.NAMES)
+
+    def adras(self, **kw):
+        return self.seasons("Mike Adras", [self.st("Northern Arizona (assistant)", "Northern Arizona Lumberjacks men's basketball", 1992, 1999, "assistant"),
+                                           self.st("Northern Arizona", None, 1999, 2011)], **kw)
+
+    def test_the_whole_tenure_is_his(self):
+        r = self.adras()
+        self.assertEqual((len(r["seasons"]), r["seasons"]["2464|2002-03"][0]["coach"], r["seasons"]["2464|2002-03"][0]["src"]), (12, "mike-adras", ["own"]))
+
+    def test_a_season_his_own_table_leaves_out(self):
+        r = self.adras(records=[("1999-00", "Northern Arizona", 20, 11), ("2001-02", "Northern Arizona", 14, 14)])        # a made-up table
+        self.assertNotIn("2464|2000-01", r["seasons"])
+        self.assertIn("2464|2001-02", r["seasons"])
+
+    def test_a_role_the_parse_lost_and_an_interim_stint(self):
+        stints = [self.st("Northern Arizona ()", None, 1999, 2011), self.st("Northern Arizona (interim HC)", None, 2011, 2012, interim=True)]     # made up
+        self.assertEqual(self.seasons("Mike Adras", stints)["seasons"], {})
+
+    def test_a_record_that_is_not_the_games_is_held(self):
+        walker = [self.st("Delaware State (asst.)", "Delaware State Hornets men's basketball", 2000, 2013, "assistant"), self.st("Delaware State", None, 2016, 2018)]
+        table = [("2016-17", "Delaware State", 10, 22), ("2017-18", "Delaware State", 3, 25)]
+        gl = lambda w, l: {"2169": [(f"{i:03d}", str(i), i < w) for i in range(w + l)]}
+        r = self.seasons("Keith Walker", walker, table, {"2016-17": gl(10, 22), "2017-18": gl(4, 28)})
+        self.assertEqual(sorted(r["seasons"]), ["2169|2016-17"])
+        self.assertTrue(any(x["season"] == "2017-18" and "not the games'" in x["why"] for x in r["review"]))
+
+    def test_part_of_a_season_is_held(self):
+        r = self.seasons("Ralph Jordan", [self.st("Georgia", "Georgia Bulldogs men's basketball", 1947, 1950)],
+                         [("1947-48", "Georgia", 18, 10), ("1948-49", "Georgia", 17, 13), ("1949-50", "Georgia", 4, 2)])
+        self.assertEqual(sorted(r["seasons"]), ["61|1947-48", "61|1948-49"])
+
+
 if __name__ == "__main__":
     unittest.main()

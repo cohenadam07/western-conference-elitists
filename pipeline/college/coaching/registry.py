@@ -328,26 +328,64 @@ def stint_teams(b, art, byname):
     return out
 
 
-def bio_heads(BIO, P):
-    """{(team id, season): [(name, title, source url)]} from coach biographies' head stints whose team
-    links to the program's article: the fallback for team-seasons no other source covers."""
-    art = {}
-    for tid, x in P.items():
-        if x.get("article"):
-            art[x["article"]] = tid
-            art[x["article"].replace(" men's basketball", " basketball")] = tid
-    out = defaultdict(list)
+def bio_heads(BIO, P, names=None, by_school=None):
+    """{(team id, season): [(name, title, source url)]} from coach biographies' head stints at the program: the
+    fallback for team-seasons no other source covers. B339: a stint with no link counts too, by its school
+    (stint_teams), so a second tenure at a school does. Not an interim one, which is part of a season; not a season D1
+    did not list the team; and not a season the article's own season table leaves out between two it has (no team). A stint
+    whose role did not survive the parse ("Queens ()") is no head stint. by_school: a set that takes the (team id,
+    season) only an unlinked stint gives."""
+    art, byname, listed = program_titles(P), schools_by_name(names), d1_lists()
+    was = {v for x in P.values() if x.get("article") for v in (x["article"], x["article"].replace(" men's basketball", " basketball"))}
+    joined_d1 = {}                       # a school D1's first list lacks: its first listed season, less 2020-21's odd games
+    for s in sorted(listed)[1:]:
+        for t in listed[s] - listed[min(listed)]:
+            if s != "2020-21":
+                joined_d1.setdefault(t, s)
+    out, read = defaultdict(list), set()
     for title, b in BIO.items():
-        for st in b.get("stints") or []:
-            if st.get("role") != "head" or st.get("from") is None:
+        page = b.get("resolved_title") or title
+        if page in read:                 # two titles that redirect to one article: its stints once
+            continue
+        read.add(page)
+        table = {x[0] for x in b.get("records") or []}
+        for st, tid in stint_teams(b, art, byname):
+            if st.get("role") != "head" or st.get("from") is None or "()" in (st.get("team") or ""):
                 continue
-            tid = art.get(st.get("team_title") or "")
-            if not tid:
+            if not st.get("team_title") and (st.get("interim") or "(" in school_key(st["team"])):
                 continue
-            to = st.get("to") or 2027
-            for y in range(st["from"], to):
-                out[(tid, f"{y}-{str(y + 1)[2:]}")].append((b.get("name") or title, b.get("resolved_title") or title, b.get("source_url")))
+            for y in range(st["from"], st.get("to") or CURRENT_END):
+                s = f"{y}-{str(y + 1)[2:]}"
+                if st.get("team_title") not in was:
+                    if tid not in listed.get(s, {tid}) or s < joined_d1.get(tid, ""):
+                        continue
+                    if s not in table and any(x < s for x in table) and any(x > s for x in table):
+                        continue
+                    if by_school is not None:
+                        by_school.add((tid, s))
+                out[(tid, s)].append((b.get("name") or title, page, b.get("source_url")))
     return out
+
+
+def article_doubt(b, season, gl, listed=False):
+    """Why a season with no source but the man's own article is left without a coach, or None (B339). A record his
+    article gives for it must be the one his games give (Delaware State's 2017-18: Keith Walker's article has 3-25, the
+    games are 4-28); two lines for the season, or
+    under half the games of his nearest season there, say he coached part of it (Georgia 1949-50, 4-2). listed: the
+    program's own coach list has him that season, a second source, and a record a game apart is then no doubt."""
+    own = [x for x in (b or {}).get("records") or [] if x[0] == season]
+    if len(own) > 1:
+        return "his article gives the season two lines"
+    if not own or season == SEASONS[-1]:
+        return None
+    n = own[0][2] + own[0][3]
+    near = sorted((x for x in b["records"] if x[0] != season and x[1] == own[0][1]), key=lambda x: (abs(int(x[0][:4]) - int(season[:4])), x[0]))
+    if near and 2 * n < near[0][2] + near[0][3]:
+        return "his article's record is part of a season"
+    won = sum(1 for g in gl or [] if g[2])
+    if gl and not listed and (won, len(gl) - won) != tuple(own[0][2:]):
+        return "his article's record is not the games'"
+    return None
 
 
 def team_names():
@@ -497,8 +535,9 @@ def build(log=print):
         P[tid]["seasons"] = [r for r in (P[tid].get("seasons") or []) if valid_name(r.get("coach"))]
     for tid in WS:
         WS[tid] = {k: v for k, v in WS[tid].items() if valid_name(v.get("coach"))}
-    BH = bio_heads(BIO, P)
     names = team_names()
+    BS = set()
+    BH = bio_heads(BIO, P, names, BS)
     games = season_games()
     coaches = {}
     by_title, by_key = {}, defaultdict(set)
@@ -568,6 +607,12 @@ def build(log=print):
             elif pr:
                 rows = [dict(name=r["coach"], title=r.get("coach_title"), w=r.get("w"), l=r.get("l"), interim=bool(r.get("interim")), src=[r["source_url"]], unconfirmed=True) for r in pr]
             elif BH.get((tid, s)):
+                line = {nkey(c["coach"]) for c in (P.get(tid) or {}).get("coach_list") or [] if None not in (c.get("from"), c.get("to")) and c["from"] <= int(s[:4]) < c["to"]}
+                why = [(n, article_doubt(next((b for ti, b in BIO.items() if (b.get("resolved_title") or ti) == t_), None), s, (games.get(s) or {}).get(tid), nkey(n) in line))
+                       for n, t_, u in BH[(tid, s)][:2] if (tid, s) in BS]
+                if any(w for _, w in why):
+                    review.append(dict(team=tid, season=s, why="only his own article names the coach, and " + "; ".join(w for _, w in why if w), coaches=[n for n, _ in why], src=BH[(tid, s)][0][2]))
+                    continue
                 rows = [dict(name=n, title=t_, w=None, l=None, interim=False, src=[u], unconfirmed=True, how="biography") for n, t_, u in BH[(tid, s)][:2]]
             if not rows:
                 continue
