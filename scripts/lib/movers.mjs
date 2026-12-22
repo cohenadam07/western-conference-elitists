@@ -23,8 +23,6 @@ export const SNAP_DIR = path.join('data', 'savant-snapshots')
 const UTM = 'utm_source=newsletter&utm_medium=email&utm_campaign=weekly-board'
 
 const isOutcome = (r) => r.layer === 'output' && ['off', 'reb', 'def', 'val'].includes(r.group)
-const NOT_A_PERCENT = new Set(['bpm', 'obpm', 'dbpm']) // see player-pages.mjs
-const shown = (r) => (NOT_A_PERCENT.has(r.key) && r.unit === 'sgn' ? r.text.replace(/%$/, '') : r.text)
 
 /** Where every player in the current season stands right now. */
 export function takeSnapshot(eng, slugs) {
@@ -37,7 +35,7 @@ export function takeSnapshot(eng, slugs) {
   for (const p of eng.playersOf(season)) {
     if (!p.qualified) continue
     const m = {}
-    for (const r of eng.profile(p, season)) if (isOutcome(r) && r.league != null) m[r.key] = [shown(r), r.league, r.stable ? 1 : 0]
+    for (const r of eng.profile(p, season)) if (isOutcome(r) && r.league != null) m[r.key] = [r.text, r.league, r.stable ? 1 : 0]
     players[String(p.id)] = { n: p.name, t: p.team, s: slugs.get(p.id), m }
   }
   return {

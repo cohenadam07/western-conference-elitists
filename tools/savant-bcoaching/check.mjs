@@ -256,6 +256,49 @@ test('the page script parses and still ends by starting itself', async () => {
   for (const f of ['renderRotation', 'renderPairs', 'renderQuadrant', 'renderMVI', 'renderManagement', 'renderSplits', 'renderDevelopment', 'renderStaff', 'openTree']) assert.ok(src.includes(`function ${f}(`), f)
 })
 
+// B287: Bernie Bickerstaff left Denver 13 games into 1996-97 and finished it in Washington. The picker found a season by its
+// year alone, so Washington's row opened Denver. Every season row of every coach has to open itself.
+test('every season in the picker opens its own row, two teams in one season too', async () => {
+  const html = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
+  const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); return html.slice(i, html.indexOf(b, i)) }
+  const src = cut('async function openCoach', 'const liveMode') + cut('function careerRows', 'function peakOf') + (html.includes('const keyOf') ? cut('const keyOf', 'async function openCoach') : '')
+  const run = new Function('page', `const state = {}, TABS = [['overview']], cmp = [], BASE = ''; let COACH = page
+    const el = { style: {} }, document = { body: { dataset: {} }, getElementById: () => el }, window = { scrollTo() {}, scrollY: 0 }
+    const location = { hash: '' }, history = { replaceState: (a, b, h) => { location.hash = h } }, syncTabs = () => {}, renderCoach = () => {}
+    ${src}
+    return { open: async (h) => { await openCoach(COACH.id, h); return modeRow() }, pick: (k) => { pickSeason(k); return [location.hash.slice(1), modeRow()] }, rows: careerRows }`)
+  let two = 0
+  for (const p of Object.values(pages)) {
+    const page = run(p), season = (s) => [s.season, s.team, s.w, s.l]
+    for (const r of page.rows()) {
+      if (!r.has) continue
+      const s = p.seasons.find((x) => x.season === r.season && x.team === r.team)
+      const [hash, picked] = page.pick(r.key ?? r.season)
+      assert.deepEqual(season(picked), season(s), `${p.name} ${r.season} ${r.team}: the chart and the picker`)
+      assert.deepEqual(season(await page.open(hash)), season(s), `${p.name} ${r.season} ${r.team}: its link`)
+    }
+    if (new Set(p.seasons.map((s) => s.season)).size < p.seasons.length) two++
+    // a link from before, with the season alone, still opens the season it did
+    for (const s of p.seasons) assert.equal((await page.open(`c=${p.id}&season=${s.season}`)).season, s.season)
+  }
+  assert.ok(two >= 1, 'no coach with two teams in a season to try')
+})
+
+// B288 and B330: what a row says when its number is not only his, and when a man's games are short of what he played
+test('a shared season and a season with games missing say so', () => {
+  const html = readFileSync(path.join(PUB, 'basketball-coaching-savant.html'), 'utf8')
+  const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); return html.slice(i, html.indexOf(b, i)) }
+  const s = { key: 'defl', label: 'Deflections', kind: 'much', thr: 41 }, v = { v: 14.14, n: 43, pct: 60 }
+  const row = new Function('esc', 'miss', 'gradeColor', 'muchColor', 'tipAttr', 'statTip', 'fmt', 'pnumAt', 'dotsHTML', 'statBtn', 'liveMode', 'COACH',
+    cut('const rowTag', '// compare: the way') + 'return rowHTML')((x) => x, ...Array(11).fill(() => ''))
+  assert.match(row(s, v, { whole_team: ['defl'] }), /the team's whole season/)
+  assert.doesNotMatch(row(s, v, { whole_team: [] }), /whole season/)
+  assert.doesNotMatch(row(s, v, null), /whole season/)
+  const games = new Function(cut('const gamesRead', 'const clockAt') + 'return gamesRead')()
+  assert.equal(games(68, { g: 82, rotation: { games: 69 } }), '68 of the 69 games we can read (82 played)')
+  assert.equal(games(68, { g: 82, rotation: { games: 82 } }), '68 games')
+})
+
 // Adam, Dec 21 2026: a pop-up opens once the pointer has stayed a little, never on the way past.
 // The tooltip code of both coach pages runs here on a stand-in page with a clock turned by hand.
 for (const page of ['basketball-coaching-savant.html', 'college-basketball-coaching-savant.html']) {

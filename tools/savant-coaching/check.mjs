@@ -109,6 +109,10 @@ const pctText = (p) => (p == null ? '·' : String(p))
 const spanOf = (a, b) => (a === b ? String(a) : `${a}–${b}`)
 const ordered = (groups, metrics) => groups.flatMap((g) => metrics.filter((m) => m.group === g))
 
+// "5/6" on the page: playoff seasons over the seasons they are counted across, which leaves out
+// a season whose playoff field has not all played (B327). Files older than the count have none.
+const playoffYears = (name) => { const c = page.ctx.COACHES[name].career; const n = c.po_n ?? c.seasons; return n ? `${c.po}/${n}` : '—' }
+
 let compared = 0
 const same = (a, b, msg) => { compared++; assert.equal(a, b, msg) }
 const sameDeep = (a, b, msg) => { compared++; assert.deepEqual(a, b, msg) }
@@ -305,6 +309,19 @@ function checkStyleMatch(drawn, name, calls) {
   }
 }
 
+test('B327: the season being played is not a missed playoffs, on the card or the board', () => {
+  const cur = structuredClone(current)
+  const name = Object.keys(cur.coaches).find((n) => cur.coaches[n].career.seasons >= 4)
+  const car = cur.coaches[name].career
+  Object.assign(car, { po: car.seasons - 1, po_n: car.seasons - 1, porate: 100 })
+  const drawn = openPage(data, cur).coach(name)
+  assert.equal(strip(drawn).get('PLAYOFF YEARS'), `${car.po}/${car.seasons - 1}`)
+  // his first season, still being played: no rate to show, and no 0/0
+  Object.assign(car, { po: 0, po_n: 0, porate: null })
+  assert.equal(strip(openPage(data, cur).coach(name)).get('PLAYOFF YEARS'), '—')
+  assert.ok(html.includes("c.porate.toFixed(0)+'% ('+poOf(c)+')'"), 'the Playoff rate board prints the same count')
+})
+
 test('every head coach: what the page draws is what the files hold', () => {
   const rules = meta.rules
   const names = Object.keys(plain(page.ctx.COACHES))
@@ -323,7 +340,7 @@ test('every head coach: what the page draws is what the files hold', () => {
     same(st.get('RECORD'), `${h.w}–${h.l}${h.t ? `–${h.t}` : ''}`, `${name}: record`)
     same(st.get('WIN %'), h.winpct == null ? '—' : `${h.winpct.toFixed(1)}%`, `${name}: win %`)
     same(st.get('PLAYOFFS'), `${h.pw}–${h.pl}`, `${name}: playoff record`)
-    same(st.get('PLAYOFF YEARS'), `${h.po}/${h.seasons}`, `${name}: playoff years`)
+    same(st.get('PLAYOFF YEARS'), playoffYears(name), `${name}: playoff years`)
     same(st.get('WINS VS EXPECTED'), h.waa == null ? undefined : fmt('sgn1', h.waa), `${name}: wins vs expected`)
 
     // The badges.
@@ -601,7 +618,7 @@ test('every Leaders board is the page\'s: its ten as drawn, and the rest in the 
       const v = b.kind === 'unit' ? units[r.unit].m[b.key] : coaches[r.name].career[b.key]
       same(r.value, v, `${where} ${r.name}: value`)
       const c = b.kind === 'unit' ? null : coaches[r.name].career
-      const printed = { w: () => `${c.w}–${c.l}`, porate: () => `${c.porate.toFixed(0)}% (${c.po}/${c.seasons})`, sec_play: () => `${c.sec_play.toFixed(1)}s`, d4_lost_g: () => `${c.d4_lost_g.toFixed(2)} WP/g` }[b.key]
+      const printed = { w: () => `${c.w}–${c.l}`, porate: () => `${c.porate.toFixed(0)}% (${playoffYears(r.name)})`, sec_play: () => `${c.sec_play.toFixed(1)}s`, d4_lost_g: () => `${c.d4_lost_g.toFixed(2)} WP/g` }[b.key]
       same(r.display, printed ? printed() : fmt(b.kind === 'unit' ? 'pct1' : 'sgn1', v), `${where} ${r.name}: as printed`)
       if (b.kind === 'unit') same(r.sure, units[r.unit].sure !== false, `${where} ${r.name}: confirmed`)
       rows++
@@ -830,7 +847,7 @@ test('a profile says what the files hold and what the page draws, for every coac
       )
       // The record line, built from what the page's strip prints.
       const strp = strip(page.coach(row.name))
-      assert.ok(text.includes(`Regular season ${strp.get('RECORD')} (${strp.get('WIN %')}). Playoffs ${strp.get('PLAYOFFS')}; reached the playoffs in ${h.po} of ${h.seasons} season`), `${where}: the record line`)
+      assert.ok(text.includes(`Regular season ${strp.get('RECORD')} (${strp.get('WIN %')}). Playoffs ${strp.get('PLAYOFFS')}; ${h.po_n === 0 ? 'no finished season yet' : `reached the playoffs in ${h.po} of ${h.po_n ?? h.seasons} ${h.po_n == null ? 'season' : 'finished season'}`}`), `${where}: the record line`)
       assert.ok(text.includes(`Wins vs expected: ${strp.get('WINS VS EXPECTED')} `), `${where}: wins vs expected`)
 
       // Every ranked stat: the file's value and percentile, the page's printed value, the pool.
@@ -1045,6 +1062,20 @@ test('each part of a profile can be asked for alone, and every answer fits its s
   assert.equal(old.structured.play_calling, null)
 })
 
+test('B327: the connector leaves a season still being played out of the playoff rate, and says so', () => {
+  const cur = structuredClone(current)
+  const name = Object.keys(cur.coaches).find((n) => cur.coaches[n].career.seasons >= 4)
+  const car = cur.coaches[name].career
+  Object.assign(car, { po: car.seasons - 1, po_n: car.seasons - 1, porate: 100 })
+  const h = build(data, cur).profiles.people[name].hc
+  assert.deepEqual([h.po, h.po_n], [car.seasons - 1, car.seasons - 1])
+  assert.ok(api.reachedLine(h).includes(`reached the playoffs in ${h.po} of ${h.po_n} finished season`))
+  assert.ok(api.reachedLine({ ...h, po: 0, po_n: 0 }).includes('no finished season yet'))
+  // settled: the count is every season again, and is not sent
+  Object.assign(car, { po_n: car.seasons })
+  assert.equal(build(data, cur).profiles.people[name].hc.po_n, undefined)
+})
+
 test('the cautions that apply to one coach reach the answer', async () => {
   // Two men, one page: the answer does not pass the sum off as one career.
   const mora = await run(profile, { coach: 'Jim Mora' })
@@ -1070,7 +1101,9 @@ test('the cautions that apply to one coach reach the answer', async () => {
   const active = Object.entries(people).find(([, p]) => p.hc && p.hc.last === meta.current.season && p.hc.seasons === meta.rules.minSeasons)
   if (active) {
     const r = await run(profile, { coach: active[0], group: 'career' })
-    assert.match(r.text, /It still counts as one of his seasons: in the season count, in the playoff rate, and toward the 3-season line for ranking\./)
+    assert.match(r.text, active[1].hc.po_n == null
+      ? /It still counts as one of his seasons: in the season count, in the playoff rate, and toward the 3-season line for ranking\./
+      : /It still counts as one of his seasons: in the season count and toward the 3-season line for ranking, but not in the playoff rate until its playoff field is settled\./)
   }
 })
 

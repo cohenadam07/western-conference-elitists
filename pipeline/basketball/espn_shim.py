@@ -179,7 +179,8 @@ class Shim:
             bundle, note = TW.load_bundle(self.tracking_dir, self.season, self.mac_through)
             self._win = TW.Windows(
                 TW.box_games(self.t), bundle, lambda name, params: self.frames(name, params, [0])[0],
-                lambda name, params: read_seed_key(self.tracking_dir, E._key(name, params, 0)) if self.tracking_dir else None, note)
+                lambda name, params: read_seed_key(self.tracking_dir, E._key(name, params, 0)) if self.tracking_dir else None, note,
+                mirror=self.mirror.answer if self.mirror is not None else None)
         return self._win
 
     # ---------------- dispatch ----------------
@@ -204,6 +205,7 @@ class Shim:
                     raise NotInCloud(f"{name} needs stats.nba.com (not reachable from the cloud)")
                 self.memo[key] = {0: df}
                 return self.memo[key]
+            src = "mac"
             for fr in frames:
                 df = read_seed_key(self.tracking_dir, E._key(name, params, fr)) if self.tracking_dir else None
                 mirror_newer = bool(self.mirror and self.mirror.updated and
@@ -226,7 +228,7 @@ class Shim:
                             md = None
                     if md is not None:
                         LOG.append(f"from the mirror {name}")
-                        out[fr] = md
+                        out[fr], src = md, "mirror"
                         continue
                 if df is None:
                     LOG.append(f"unavailable {name}")
@@ -234,7 +236,7 @@ class Shim:
                 LOG.append(f"from the Mac {name}")
                 out[fr] = df
             if win:                             # each row's own possessions: the games it covers
-                out[0] = win.season(name, params, out[0])
+                out[0] = win.season(name, params, out[0], src)
             self.memo[key] = out
             return out
         builder = getattr(self, "b_" + name, None)

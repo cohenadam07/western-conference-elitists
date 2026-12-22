@@ -2130,7 +2130,10 @@ function careerRow(id){
     if(pp.indexOf('Won Super Bowl')===0) rings.push(s);
     else if(pp==='Lost Super Bowl') sbLost.push(s);
     if(pp&&pp!=='Missed the playoffs') po++;
-    if(r.team&&!tseen[r.team]){ tseen[r.team]=1; teams.push(r.team); }
+    /* every club he played for that season, not only the one he finished it with (B274) */
+    (r.tms&&r.tms.length?r.tms:[r.team]).forEach(function(t){
+      if(t&&!tseen[t]){ tseen[t]=1; teams.push(t); }
+    });
   });
   out.rec=[W,L,T]; out.rings=rings; out.sbLost=sbLost; out.poyears=po; out.teams=teams;
 
@@ -2719,6 +2722,19 @@ function roleLabel(p){
     'Depth chart, '+curSeason+': '+(behind?('listed '+ordinal(r)+' at '+w+' at his best'):('a starter at '+w))
     +'. This is the order the depth chart lists the position in, not how much he plays.'];
 }
+/* A supplemental-draft pick is numbered inside its own round (Ahmad Brooks, 2006: round 3,
+   pick 1), so printed like the others it reads as a top pick. Past round one the number
+   gives it away: no regular second round starts before pick 21. In round one it cannot, so
+   the four men on file who were taken there are named. (B328) */
+var SUPP_FIRST={'00-0018441':1,'00-0017121':1,'00-0011601':1,'00-0001907':1}; /* Steve Young, Steve Walsh, Rob Moore, Dave Brown */
+function isSupplemental(p){ return !!SUPP_FIRST[p.id]||(p.dr>1&&p.dp>0&&p.dp<=20); }
+function draftBadge(p){
+  var supp=isSupplemental(p);
+  return '<span class="acco'+(p.dr===1?' major':'')+'" title="'
+    +esc((supp?'Taken in the '+(p.dy?p.dy+' ':'')+'supplemental draft, round '+p.dr
+             :'Drafted '+(p.dy||'')+' — round '+p.dr+', pick '+(p.dp||'?'))+(p.dt?' by '+p.dt:''))
+    +'">Rd '+p.dr+' · '+(supp?'supplemental':'#'+(p.dp||'?'))+'</span>';
+}
 function draftBadges(p){
   var out=[];
   if(p.acc){
@@ -2731,7 +2747,7 @@ function draftBadges(p){
         +(lead?(wk?'★ Leads NFL · ':'★ Led NFL · '):ordSuffix(a.r)+' · ')+esc(a.s)+'</span>');
     });
   }
-  if(p.dr) out.push('<span class="acco'+(p.dr===1?' major':'')+'" title="'+esc('Drafted '+(p.dy||'')+' — round '+p.dr+', pick '+(p.dp||'?')+(p.dt?' by '+p.dt:''))+'">Rd '+p.dr+' · #'+(p.dp||'?')+'</span>');
+  if(p.dr) out.push(draftBadge(p));
   else if(p.udfa) out.push('<span class="acco" title="Went undrafted">Undrafted</span>');
   if(p.exp===0) out.push('<span class="acco major" title="Rookie season">Rookie</span>');
   /* Where the depth chart lists him (2025 on). The first thing a public source has ever
@@ -3014,9 +3030,7 @@ function careerRecord(r){
 /* Career badges: the season badges don't translate, so this is its own short row. */
 function careerBadges(r){
   var out=[];
-  if(r.dr) out.push('<span class="acco'+(r.dr===1?' major':'')+'" title="'
-    +esc('Drafted '+(r.dy||'')+' — round '+r.dr+', pick '+(r.dp||'?')+(r.dt?' by '+r.dt:''))
-    +'">Rd '+r.dr+' · #'+(r.dp||'?')+'</span>');
+  if(r.dr) out.push(draftBadge(r));
   else out.push('<span class="acco" title="Went undrafted">Undrafted</span>');
   if(!r.poolOK) out.push('<span class="acco" title="His career volume is below the bar this '
     +'page uses to enter the ranking pool, so his bars draw but he does not set anyone else\'s '
@@ -4368,10 +4382,12 @@ function drawWeekly(el,key,m){
         if(i<0||col[i]==null){
           var g=i>=0?{sl:f.t[i]?slate(f.t[i],w):''}:missed(w), sl=g.sl||'';
           var bye=sl==='BYE';
+          /* a game FTN hasn't charted is waiting, not empty (weekly.py names them) */
+          var wait=i>=0&&m.tier===7&&(((idx.uncharted||{})[String(w)]||[]).indexOf(f.t[i])>=0);
           pts.push({kind:'gap', lab:'W'+w, w:w,
                     sub:bye?'bye':oshow(i>=0?(f.o[i]||''):(sl||'')),
                     gapLab:bye?'BYE':(i>=0?'·':(g.between?'–':'DNP')),
-                    why:bye?'Bye week':(i>=0?'Played, but no '+m.label.toLowerCase()+' reading'
+                    why:bye?'Bye week':wait?'Not charted yet':(i>=0?'Played, but no '+m.label.toLowerCase()+' reading'
                                            :(g.between?'Between teams ('+g.between+')':'Did not play')),
                     opp:i>=0?f.o[i]:sl});
           continue;
@@ -5694,6 +5710,11 @@ var TEAM_MBY={};
 TEAM_METRICS.forEach(function(t){ TEAM_MBY[t[0]]={key:t[0],label:t[1],unit:t[2],lower:t[3],f:t[4]}; });
 var TSTAT_CACHE={};
 /* {team: {key: value}} plus, per key, the sorted league values the ranks are read from. */
+/* Seasons the source cannot support a team number in (B393). Before 2006 a hit on the quarterback is only written
+   down when it was a sack, so the rate was the sack rate. From 2003 to 2008 only a catch names its receiver, so yards
+   per target was yards per catch. */
+var TEAM_GAPS={o_hit:[1999,2005],d_hit:[1999,2005],d_wr:[2003,2008],d_te:[2003,2008],d_rbt:[2003,2008]};
+function teamUntracked(key,season){ var g=TEAM_GAPS[key]; return !!g&&+season>=g[0]&&+season<=g[1]; }
 function teamStats(season){
   if(TSTAT_CACHE[season]) return TSTAT_CACHE[season];
   var blk=(DATA.data[season]||{}).tm, out={teams:{},pool:{}};
@@ -5701,7 +5722,7 @@ function teamStats(season){
   Object.keys(blk).forEach(function(t){
     var e=blk[t], row={};
     if(!e.o||!e.d) return;
-    TEAM_METRICS.forEach(function(tm){ var v=tm[4](e); if(v!=null&&isFinite(v)) row[tm[0]]=v; });
+    TEAM_METRICS.forEach(function(tm){ var v=teamUntracked(tm[0],season)?null:tm[4](e); if(v!=null&&isFinite(v)) row[tm[0]]=v; });
     row.g=e.g; out.teams[t]=row;
   });
   TEAM_METRICS.forEach(function(tm){
@@ -5754,7 +5775,7 @@ function lbRenderTeams(){
   var t=document.getElementById('lbTable'), ts=teamStats(LB.season), tm=TEAM_MBY[LB.rank];
   var teams=Object.keys(ts.teams).filter(function(k){ return ts.teams[k][LB.rank]!=null; });
   if(!tm||!teams.length){
-    t.innerHTML='<tbody><tr><td class="lb-empty">No team totals on file for '+esc(LB.season)+' yet.</td></tr></tbody>';
+    t.innerHTML='<tbody><tr><td class="lb-empty">'+(tm&&teamUntracked(LB.rank,LB.season)?esc(tm.label)+' is not tracked in '+esc(LB.season)+'.':'No team totals on file for '+esc(LB.season)+' yet.')+'</td></tr></tbody>';
     document.getElementById('lbHint').textContent='';
     lbSyncURL(); return;
   }
@@ -5802,6 +5823,7 @@ function fillTeams(){
     +ts.map(function(t){return '<option value="'+t+'"'+(t===curTeam?' selected':'')+'>'+esc(teamName(t,season))+'</option>';}).join('');
 }
 function teamStatRow(season,t,key,label){
+  if(teamUntracked(key,season)) return '<div class="tm-stat"><span>'+esc(label)+'</span><b style="color:var(--faint)">not tracked</b></div>';
   var r=teamRank(season,t,key); if(!r) return '';
   var dk=onColorIsDark(r.pct);
   return '<div class="tm-stat"><span>'+esc(label)+'</span><b>'+esc(fmt(TEAM_MBY[key].unit,r.v))+'</b>'

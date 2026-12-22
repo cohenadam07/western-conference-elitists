@@ -382,6 +382,28 @@ test('the Fantasy tab and the connector value players the same way', async () =>
   assert.ok(Math.abs(a.ev - b.ev) < 1e-6 && JSON.stringify(a.th) === JSON.stringify(b.th), 'Lock-In thresholds')
 })
 
+test('the crowd price on the Fantasy tab and the connector is the Dynasty page\'s own (B253)', async () => {
+  const { buildScale, displayValue } = await import('../../src/lib/dynastyValue.js')
+  const { crowdPrices } = await import('../../api/_fantasy.js')
+  const sandbox = { window: {}, document: { readyState: 'loading', addEventListener() {} }, Intl, Date, Math, JSON, console }
+  sandbox.window = sandbox
+  vm.createContext(sandbox)
+  vm.runInContext(readFileSync(path.join(ROOT, 'public', 'savant-fantasy.js'), 'utf8'), sandbox)
+  // the seed list's own ratings, as a board that has just been listed: long blocks of equal ratings at the tail
+  const seed = JSON.parse(readFileSync(path.join(ROOT, 'public', 'dynasty', 'players.json'), 'utf8')).players
+  const board = seed.map((p) => ({ id: String(p.id), rating: Math.round(p.rating) })).sort((a, b) => b.rating - a.rating).map((r, i) => ({ ...r, rank: i + 1 }))
+  assert.ok(new Set(board.map((r) => r.rating)).size < board.length, 'the list has equal ratings to share')
+  const scale = buildScale(board.map((r) => r.rating))
+  const tab = sandbox.svFantasy.crowdPrices(board), api = crowdPrices(board)
+  for (const r of board) {
+    const want = { rank: r.rank, value: displayValue(scale, r.rating) }
+    assert.deepEqual(api.get(r.id), want, `the connector, rank ${r.rank}`)
+    assert.deepEqual({ ...tab[r.id] }, want, `the Fantasy tab, rank ${r.rank}`)
+  }
+  assert.equal(api.get(board[0].id).value, 10000, 'first on the board')
+  assert.equal(crowdPrices(null).size, 0, 'no board, no prices')
+})
+
 test('every label on the Fantasy, Teams and Lineups tabs opens a full explainer', () => {
   // Keys are data-k attributes and xk()/th() calls in the tab scripts; each must be in EXPL with all four fields.
   const page = readFileSync(path.join(ROOT, 'public', 'basketball-savant.html'), 'utf8')
