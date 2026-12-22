@@ -131,6 +131,13 @@ test('the rotation and timeout habits recount from the Data Room tables, every c
   for (const season of [...new Set(Object.values(pages).flatMap((p) => p.seasons.map((s) => s.season)))].filter((s) => s >= '2002-03').sort()) {
     const stints = group(rowsOf('stints', season), (s) => s.gid)
     const runs = group(rowsOf('decisions', season).filter((d) => d.kind === 'run_against' && +d.b > 7), (d) => `${d.gid} ${d.team}`)
+    // On a game night the stints file goes up once the slate is all in (cloud_run.sh), so until then
+    // tonight's games are on the page and not in the table. A team with one waits for that file; a
+    // game missing from any night the table already covers is still a failure.
+    const slate = rowsOf('games', season).filter((g) => g.type === 'RS' && g.stints_ok)
+    const newest = slate.filter((g) => stints.has(g.gid)).reduce((d, g) => (g.date > d ? g.date : d), '')
+    const waiting = new Set(slate.filter((g) => !stints.has(g.gid) && g.date > newest).map((g) => g.team))
+    assert.ok(!waiting.size || season === index.meta.current, `${season}: a finished season is missing stints`)
     const tally = new Map()
     const add = (who, key, v) => { const k = `${who} ${key}`, t = tally.get(k) || [0, 0]; tally.set(k, [t[0] + v, t[1] + 1]) }
     for (const g of rowsOf('games', season)) {
@@ -152,6 +159,7 @@ test('the rotation and timeout habits recount from the Data Room tables, every c
       if (close) add(who, 'late_swaps', swaps)
     }
     for (const [id, p] of Object.entries(pages)) for (const s of p.seasons) if (s.season === season) for (const key of HABITS) {
+      if (waiting.has(s.team) && key !== 'run_answer') continue
       const t = tally.get(`${s.team} ${id} ${key}`), got = s.values[key]
       if (!t) { assert.equal(got, undefined, `${id} ${season} ${key}: a value with no games`); continue }
       assert.ok(got && got[1] === t[1] && Math.abs(got[0] - t[0] / t[1]) < 0.0002, `${id} ${season} ${s.team} ${key}: page ${got}, tables ${t[0] / t[1]} over ${t[1]}`)
