@@ -51,8 +51,11 @@ Also a "vs AP Top 25" split (the poll of the week the game was played) and, on t
 **Two faults in the Mac's full build, on `main` since December:** `positions.py` stopped on NBA Savant's four positions,
 and `build.py` stopped at the index once finished seasons carried `final` (B59). The cloud's nightly run uses neither path.
 
-**Known gaps:** ESPN's box for LSU-ULM (Nov 18, 2026) lists RJ Luis Jr. as not playing while its plays give him 11
-points, so his line there is empty; the sanity check names such players and stops at four.
+**A man ESPN lists as not playing whose plays say he did gets his line from the plays** (B310): RJ Luis Jr. in LSU-ULM,
+Nov 18, 2026, 11 points. The sanity check still names any shots by a man with no line and stops at four.
+
+**Known gaps:** six of LIU's 2018-19 games stay under ESPN's second id for it, so LIU is short of them that season. ESPN has
+no LIU box for them, and with them counted 97.91% of the season's games have a box that adds up; the site needs 98%.
 
 # College Basketball Savant 1.6.0 and 1.6.1
 
