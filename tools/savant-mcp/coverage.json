@@ -786,7 +786,7 @@
         "nba_coaching_leaders",
         "savant_dictionary"
       ],
-      "note": "The front page ranks this season's coaches on one stat; nba.coaching_seasons and nba.coaching_careers in the Data Room hold the same values for every coach."
+      "note": "The front page ranks this season's coaches on one stat. nba_coaching_leaders returns the page's Leaders boards, nba_get_coach_profile one coach's stats; a full this-season ranking on any stat is not in the connector yet."
     },
     "page:basketball-coaching-savant.html#renderApart": {
       "tools": [
