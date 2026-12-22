@@ -84,13 +84,27 @@ def age_at(dob, date):
     return b.year - a.year - ((b.month, b.day) < (a.month, a.day))
 
 
+# ------------------------------------------------------------------ the order fights happened in
+def set_card_order(events, fights):
+    """f['bout'] = 0 for the first bout of the night, from the card: an event lists its main event first, on both
+    sources. It matters on the 1994-1999 tournament nights, when a man fought up to four times."""
+    for ev in events.values():
+        ids = ev.get('fights') or []
+        for i, fid in enumerate(reversed(ids)):
+            if fid in fights:
+                fights[fid]['bout'] = i
+
+def fight_order(f):
+    return (f.get('date') or '0000', f.get('event') or '', f.get('bout', 0), f['id'])
+
+
 # ------------------------------------------------------------------ Elo
 def run_elo(fights):
     """Walk every fight in order. Writes pre-fight ratings onto each fighter row (x['elo'])
     and returns {fighter id: final rating}."""
     K = 32.0
     R = defaultdict(lambda: 1500.0)
-    order = sorted(fights.values(), key=lambda f: (f.get('date') or '0000', f['event'], f['id']))
+    order = sorted(fights.values(), key=fight_order)
     for f in order:
         a, b = f['f']
         if not a['id'] or not b['id']:
@@ -298,7 +312,7 @@ def title_reigns(fights, rankings, latest):
     reigns = defaultdict(list)
     champ_now = {}
     for (div, interim), fl in by_div.items():
-        fl.sort(key=lambda f: (f['date'], f['id']))
+        fl.sort(key=fight_order)
         champ, cur = None, None
         def close(how, date):
             nonlocal champ, cur
@@ -520,6 +534,7 @@ def main():
             f['date'] = events[f['event']]['date']
     fights = {k: v for k, v in fights.items() if v.get('date') and len(v['f']) == 2 and all(x['id'] for x in v['f'])}
 
+    set_card_order(events, fights)
     final_elo = run_elo(fights)
     latest = max(f['date'] for f in fights.values())
     active_cut = (datetime.strptime(latest, '%Y-%m-%d') - timedelta(days=30.4 * ACTIVE_MONTHS)).strftime('%Y-%m-%d')
@@ -530,7 +545,7 @@ def main():
         for i in range(2):
             by_f[f['f'][i]['id']].append(fighter_fight(f, i))
     for pid in by_f:
-        by_f[pid].sort(key=lambda r: (r['date'], r['id']))
+        by_f[pid].sort(key=lambda r: fight_order(fights[r['id']]))
 
     for pid, bio in fighters.items():
         FNAME[pid] = bio.get('name', '')

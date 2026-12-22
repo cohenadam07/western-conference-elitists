@@ -810,6 +810,34 @@ class Record(unittest.TestCase):
         self.assertIsNone(rec(rec=None))
 
 
+class CardOrder(unittest.TestCase):
+    def test_a_tournament_final_comes_last(self):                                  # B295: UFC 10, Don Frye. Ids in the wrong order on purpose
+        def f(i, w, l):
+            return {'id': i, 'event': 'e', 'date': '1996-07-12', 'method': 'KO/TKO', 'f': [{'id': w, 'res': 'W'}, {'id': l, 'res': 'L'}]}
+        fights = {i: f(i, w, l) for i, w, l in [('a-final', 'coleman', 'frye'), ('b-semi', 'frye', 'johnston'), ('c-quarter', 'frye', 'hall')]}
+        build.set_card_order({'e': {'fights': ['a-final', 'b-semi', 'c-quarter']}}, fights)      # a card lists its main event first
+        self.assertEqual([x['id'] for x in sorted(fights.values(), key=build.fight_order)], ['c-quarter', 'b-semi', 'a-final'])
+        build.run_elo(fights)
+        frye = [next(x['elo'] for x in fights[i]['f'] if x['id'] == 'frye') for i in ('c-quarter', 'b-semi', 'a-final')]
+        self.assertEqual(frye[0], 1500)
+        self.assertLess(frye[1], frye[2])                                          # he reaches the final rated on both wins
+
+    def test_nobody_on_file_fights_again_the_night_he_lost(self):
+        events, fights = scrape.load('events'), scrape.load('fights')
+        build.set_card_order(events, fights)
+        out, again, nights = {}, [], set()
+        for f in sorted((f for f in fights.values() if (f.get('date') or '9') < '2000'), key=build.fight_order):
+            for x in f['f']:
+                k = (f['event'], x['id'])
+                if k in out:
+                    nights.add(f['event'])
+                    if out[k] == 'L':
+                        again.append((f['date'], x['name']))
+                out[k] = x['res']
+        self.assertEqual(again, [])
+        self.assertGreater(len(nights), 15)
+
+
 class Freshness(unittest.TestCase):
     up = {'confirmed': '2026-12-10T13:00Z', 'espn_last_event': {'name': 'UFC Fight Night: Adesanya vs Kopylov', 'date': '2026-12-05'}}
 

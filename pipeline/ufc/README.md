@@ -60,7 +60,8 @@ and Elo: every per-minute rate, and its sample, is over the minutes with stats o
 **Fight time.** From the round format: `3 Rnd (5-5-5)` + round 2 at 3:10 = 8:10. Early
 "No Time Limit" cards use the recorded time.
 
-**Elo.** K = 32, ×1.25 for a finish, every UFC fight in date order, 1500 to start. The
+**Elo.** K = 32, ×1.25 for a finish, every UFC fight in the order it happened (date, then place on the
+card, which settles the one-night tournaments of the 1990s), 1500 to start. The
 pre-fight rating of each man is stored on the fight (`f[i].elo`) so the log and the
 strength-of-schedule metric can use "as he was that night".
 
