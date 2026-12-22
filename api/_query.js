@@ -97,7 +97,10 @@ const nba = {
   },
   async season(meta, season, metrics) {
     const file = await nbaMod.loadSeason(season)
-    const sal = await salariesOf(season)                      // the Contract tab's salaries (one small file a season)
+    // the Contract tab's salaries (one small file a season); if they do not load, only a question about them is refused
+    let sal = null
+    let salaryError = null
+    try { sal = await salariesOf(season) } catch (e) { salaryError = e }
     for (const r of file.players) {
       const v = sal && sal.players ? sal.players[String(r.id)] : null
       r._salary = v ? v[0] : null
@@ -109,7 +112,7 @@ const nba = {
       const xf = await loadExtSeason(season)
       if (xf) { ext = extCells(xf, file, 'season', meta.metrics.filter((m) => m.ext)); withheld = xf.withheld || {} }
     }
-    return { season, file, ext, withheld, rows: file.players, inProgress: !!file.in_progress, week: null }
+    return { season, file, ext, withheld, salaryError, rows: file.players, inProgress: !!file.in_progress, week: null }
   },
   // [value, primary pct, secondary pct, low sample] for a player and a stat, or null
   cell(s, r, m) {
@@ -430,6 +433,9 @@ export async function query(args = {}) {
   const thinStats = [...new Map([...where.filter((c) => c.metric).map((c) => c.metric), ...(!group && sortSpec.metric ? [sortSpec.metric] : [])].map((m) => [m.key, m])).values()]
   if (args.exclude_low_sample) notes.push(`Left out: player-seasons below the stabilization threshold on ${thinStats.length ? thinStats.map((m) => m.label).join(', ') : 'the stats filtered or sorted on (none here, so nothing was left out)'}.`)
   const loaded = await loadAll(seasons, (season) => ds.season(meta, season, uniq))
+  // salaries that did not load are not "no salary" (B254): no answer beats one with players missing from it
+  const noSalaries = loaded.find((s) => s.salaryError)
+  if (noSalaries && [...where, ...summarize, sortSpec].some((x) => x.field === 'salary' || x.field === 'cap_share')) throw noSalaries.salaryError
   // an addition withheld in a season (nobody has it; ext_files.withheld): say why, not a silent blank
   for (const m of uniq.filter((x) => x.ext)) {
     const wh = loaded.filter((s) => s.withheld && s.withheld[m.key])

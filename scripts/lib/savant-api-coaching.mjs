@@ -562,6 +562,8 @@ export function buildCoachingApi({ data, current = null, html, through = null })
         winpct: car.winpct ?? null,
         pw: car.pw, pl: car.pl,
         po: car.po,
+        // seasons whose playoff field is settled, where that is not all of them (B327)
+        ...(car.po_n != null && car.po_n !== car.seasons ? { po_n: car.po_n } : {}),
         sb: car.sb,
         // The page's badges: Super Bowls reached and lost, and his best regular season.
         sbLost: c.seasons.filter((s) => s.best === 4 && !s.sb).length,
@@ -757,7 +759,7 @@ export function buildCoachingApi({ data, current = null, html, through = null })
     unitMetrics: page.unitMetrics,
     unitPools: ranked,
     row: {
-      hc: 'Head-coaching record. w, l, t are regular season; pw, pl playoffs; po seasons that reached the playoffs; sb Super Bowls won; sbLost Super Bowls reached and lost; waa wins above what the closing spreads implied.',
+      hc: 'Head-coaching record. w, l, t are regular season; pw, pl playoffs; po seasons that reached the playoffs, of po_n where a season in progress is left out; sb Super Bowls won; sbLost Super Bowls reached and lost; waa wins above what the closing spreads implied.',
       'hc.m': 'Career stats by key: [value, percentile]. Present only for a coach the page ranks. A stat that is absent has no value on the page; it is not zero.',
       'hc.part': 'For a career stat that some of his seasons do not carry: how many of his seasons it is averaged over.',
       'hc.d4': 'Fourth-down decisions scored by the nfl4th model. small is true under the small-sample line.',

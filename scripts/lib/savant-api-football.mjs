@@ -150,7 +150,7 @@ export function readPage(html) {
       throw new Error(`AST.${side} in ${PAGE} is no longer a list of [position, slot, count]`)
     }
   }
-  return { cohortWord, panelFloor, gaps, line, lowMatch: +low[1], roleWord, roleOk, roleStarters, noCarry, ast, teamMetrics, career, seasonOnly }
+  return { cohortWord, panelFloor, gaps, line, lowMatch: +low[1], roleWord, roleOk, roleStarters, noCarry, ast, teamMetrics, teamGaps: literal(html, 'TEAM_GAPS'), career, seasonOnly }
 }
 
 // The page's roleSpot() and roleLabel(): what its depth-chart badge says about a man, or
@@ -300,6 +300,9 @@ export function teamCoaches(coaching = {}, alias = {}) {
   for (const y of Object.values(out)) for (const list of Object.values(y)) list.sort((a, b) => a[1] - b[1] || a[2] - b[2])
   return out
 }
+
+// Taken in the first round of a supplemental draft: Steve Young, Steve Walsh, Rob Moore, Dave Brown. The page's SUPP_FIRST.
+const SUPP_FIRST = new Set(['00-0018441', '00-0017121', '00-0011601', '00-0001907'])
 
 export function buildFootballApi({ data, current = null, html, through = null, coaching = null }) {
   if (!data || !data.data || typeof data.data !== 'object') throw new Error('football-savant-data.json: expected { data, cfg }')
@@ -681,6 +684,8 @@ export function buildFootballApi({ data, current = null, html, through = null, c
     const theirs = teamMeta.map((t) => t[0]).join(' ')
     if (mine !== theirs) throw new Error(`TEAM_METRICS in ${PAGE} changed (${theirs}); the slicer has ${mine}`)
   }
+  // The page's teamUntracked(): a season the source cannot support that number in (B393)
+  const teamUntracked = (k, s) => { const g = page.teamGaps[k]; return !!g && +s >= g[0] && +s <= g[1] }
   const LOWER = Object.fromEntries(teamMeta.map((t) => [t[0], t[3]]))
   const TEAM_UNITS = [['Offense', ['QB', 'RB', 'WR', 'TE', 'OT', 'OG', 'OC', 'OL']], ['Defense', ['ED', 'DI', 'LB', 'CB', 'S']], ['Specialists', ['K', 'P']]]
   const LINE_ORDER = { LT: 0, LG: 1, C: 2, RG: 3, RT: 4 }
@@ -694,7 +699,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       const e = blk.tm[t]
       if (!e.o || !e.d) continue
       const row = {}
-      for (const [k, f] of TEAM_METRICS) { const v = f(e); if (v != null && Number.isFinite(v)) row[k] = v }
+      for (const [k, f] of TEAM_METRICS) { const v = teamUntracked(k, season) ? null : f(e); if (v != null && Number.isFinite(v)) row[k] = v }
       stats[t] = { g: e.g, row }
     }
     const pool = {}
@@ -848,7 +853,8 @@ export function buildFootballApi({ data, current = null, html, through = null, c
         if (pp.indexOf('Won Super Bowl') === 0) rings.push(s)
         else if (pp === 'Lost Super Bowl') sbLost.push(s)
         if (pp && pp !== 'Missed the playoffs') po++
-        if (r.team && !tseen[r.team]) { tseen[r.team] = 1; teams.push(r.team) }
+        // every club he played for that season, not only the one he finished it with (B274)
+        for (const t of r.tms && r.tms.length ? r.tms : [r.team]) if (t && !tseen[t]) { tseen[t] = 1; teams.push(t) }
       }
       Object.assign(out, { rec: [W, L, T], rings, sbLost, poyears: po, teams })
       const accm = {}
@@ -1009,7 +1015,11 @@ export function buildFootballApi({ data, current = null, html, through = null, c
       // the depth-chart badge as the page words it: null where the page shows none
       const role = roleOf(p, page, cfg.posLabel)
       if (role) row.role = role
-      if (p.dr) row.draft = { round: p.dr, pick: p.dp ?? null, year: p.dy ?? null, team: p.dt ?? null }
+      if (p.dr) {
+        row.draft = { round: p.dr, pick: p.dp ?? null, year: p.dy ?? null, team: p.dt ?? null }
+        // a supplemental pick is numbered inside its own round: the page's isSupplemental() (B328)
+        if (SUPP_FIRST.has(p.id) || (p.dr > 1 && p.dp > 0 && p.dp <= 20)) row.draft.supplemental = true
+      }
       else if (p.udfa) row.udfa = true
       // The counts a card is built on, plus the sample behind any row that is short of its
       // line (a reader needs "40 of 60 play-action dropbacks" to quote that row honestly).
@@ -1143,7 +1153,7 @@ export function buildFootballApi({ data, current = null, html, through = null, c
     // Every club's name, by the code the data keeps (era names are in era)
     teamNames: Object.fromEntries(Object.entries(cfg.teams || {}).filter(([t]) => !(cfg.alias && cfg.alias[t])).map(([t, v]) => [t, v[0]])),
     // The team page's and team leaderboards' stats, in the page's order
-    teamStats: page.teamMetrics.map(([key, label, unit, lower]) => ({ key, label, unit, lowerIsBetter: lower })),
+    teamStats: page.teamMetrics.map(([key, label, unit, lower]) => ({ key, label, unit, lowerIsBetter: lower, notTracked: page.teamGaps[key] })),
     // Savant value (the stat `sav`): what the All-Savant Team is picked on. For each
     // position, the parts of the job it is built from, in the order a row's `val` lists them.
     value: cfg.award ? {
