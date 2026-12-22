@@ -51,7 +51,7 @@ function versus() {
   const d = (s) => s.detail || {}, skill = (name, k, f, xs, t) => { const v = S.map(f); return row(name, k, v.map((q, i) => a(q, i, t && t(S[i]))), { draw: strip2(xs, ...v.map((q, i) => (q == null ? null : q / n[i]))) }); };
   const tr = (s) => (d(s).trades && d(s).trades.n ? d(s).trades : {}), many = (s) => (v) => `${sgn(v)} in all, ${tr(s).n} trade${tr(s).n === 1 ? '' : 's'}`;
   const atTime = ((IDX.skills.trades || { rows: [] }).rows).filter((r) => r.at_time != null && r.seasons >= 2).map((r) => r.at_time / r.seasons).sort((p, q) => p - q);
-  const pay = VS.map(afterPay), basis = (s) => (s.active ? 'on projection' : 'as it turned out');
+  const pay = VS.map(afterPay), basis = (s) => (s.active ? 'so far' : 'as it turned out');
   const done = (s) => (s.season_ranks || []).filter((r) => !r.so_far), c = (s) => s.context || {};
   const top10 = each((s) => { const L = done(s); return L.length ? { n: L.filter((r) => r.rank <= 10).length / L.length, v: `${L.filter((r) => r.rank <= 10).length} of ${L.length}`, t: ((q) => `best ${ord(q.rank)}, ${seasonOf(q.season)}`)(L.reduce((p, r) => (r.rank <= p.rank ? r : p))) } : { v: '—', t: 'no finished season' }; });
   const G = [
@@ -75,7 +75,7 @@ function versus() {
       row('Stars signed before', 'context', each((s) => ({ v: c(s).stars_before == null ? '—' : c(s).stars_before, t: c(s).stars_before == null ? 'counted for jobs from 2001-02 on' : `average team ${c(s).stars_average}` })), { plain: true })],
   ];
   $('vsRows').innerHTML = G.map(([h, sub, rows]) => `<h3 class="sh">${h}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}${rows}`).join('');
-  $('vsNote').textContent = `The higher of the two is in bold where higher is better.${S[0].active === S[1].active ? '' : ' One job is finished and counted as it turned out; the other is still going and rests on projection. The at the time row puts both on projection.'}${S.some((s) => s.short) ? ' A job under two finished seasons can still move a long way.' : ''}`;
+  $('vsNote').textContent = `The higher of the two is in bold where higher is better.${S[0].active === S[1].active ? '' : ' One job is finished and counted as it turned out; the other is still going and counts what has happened so far, with the seasons ahead on projection. The at the time row puts both on projection.'}${S.some((s) => s.short) ? ' A job under two finished seasons can still move a long way.' : ''}`;
 }
 function vsStart() {
   search('vsq', 'vsRes', (f) => { const k = +$('vsFind').dataset.k; location.hash = vsHash(...VS.map((x, i) => (i === k ? f : vsPart(x)))); });

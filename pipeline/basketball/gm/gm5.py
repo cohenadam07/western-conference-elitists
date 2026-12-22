@@ -413,6 +413,9 @@ def skill_of(d):
     return []
 
 
+SO_FAR = 'as it has turned out so far (still in office)'
+
+
 # ---------------------------------------------------------------- titles (titlecurve.py; titles.py has the model)
 def spell_titles(team, segs, active, inh, left, inh_to, left_to):
     """Expected titles added, the same formula as the points: expected titles above an average team's while he ran it
@@ -466,16 +469,12 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
     res = {'titles_produced_above_average': round(above, 4), 'titles_expected': round(expected, 4), 'titles_won': round(won, 4), 'titles_team_won': round(team_won),
            'playoff_luck': round(won - expected, 4), 'titles_inherited_at_time': round(inh_at, 4), 'titles_left_at_time': round(left_at, 4),
            'titles_added_at_time': round(above + left_at - inh_at, 4)}
-    if inh_to is not None:
-        inh_to = sum(w * real(by, d) for by, d, w in inh_to)
-        left_to = sum(w * real(by, d) for by, d, w in left_to)
-        res.update({'titles_inherited_turned_out': round(inh_to, 4), 'titles_left_turned_out': round(left_to, 4),
-                    'titles_added_turned_out': round(above + left_to - inh_to, 4)})
-        res['titles_added'] = res['titles_added_turned_out']
-        res['titles_inherited'], res['titles_left'] = res['titles_inherited_turned_out'], res['titles_left_turned_out']
-    else:
-        res['titles_added'] = res['titles_added_at_time']
-        res['titles_inherited'], res['titles_left'] = res['titles_inherited_at_time'], res['titles_left_at_time']
+    inh_to = sum(w * real(by, d) for by, d, w in inh_to)
+    left_to = left_at if active else sum(w * real(by, d) for by, d, w in left_to)      # still in office: today's roster, on projection
+    res.update({'titles_inherited_turned_out': round(inh_to, 4), 'titles_left_turned_out': round(left_to, 4),
+                'titles_added_turned_out': round(above + left_to - inh_to, 4)})
+    res['titles_added'] = res['titles_added_turned_out']
+    res['titles_inherited'], res['titles_left'] = res['titles_inherited_turned_out'], res['titles_left_turned_out']
     res['titles_by_season'] = {str(y): round(v, 4) for y, v in above_by.items()}
     return res
 
@@ -543,10 +542,13 @@ def main():
             return tot, bys, early
         inh, b_inh, e0 = total(INH[n_], pv_rates)
         left, b_left, e1 = total(LEFT[n_], pv_rates)
-        inh_to = left_to = b_inh_to = b_left_to = None
-        # as it turned out (finished tenures): what he inherited and left, at what it went on to produce
-        if not active:
-            inh_to, b_inh_to, _ = total(INH[n_], realized_rates, True)
+        # as it turned out: what he inherited and left, at what it went on to produce. A GM still in office too (B458): the
+        # seasons played since he took over have turned out, the rest is today's projection; what he would leave is today's
+        # roster, on today's projection either way.
+        inh_to, b_inh_to, _ = total(INH[n_], realized_rates, True)
+        if active:
+            left_to, b_left_to = left, b_left
+        else:
             left_to, b_left_to, _ = total(LEFT[n_], realized_rates, True)
         tt = spell_titles(team, segs, active, b_inh, b_left, b_inh_to, b_left_to)
         seasons = max(1e-9, sum(len([x for x in season_games(team, y) if weight_on(segs, x) > 0]) / (max(1, len(season_games(team, y))) if finished(y) else FULL_SEASON)
@@ -572,13 +574,15 @@ def main():
             wt = sum(p['weight'] for p in d['credit']['people'] if TID.get(p['tenure_id'], {}).get('person_id', p['tenure_id']) == pid)
             if wt:
                 by_person_dec[pid].append((d, wt))
-        # The headline: a finished tenure as it turned out (what he inherited and left at what it went on to produce), an
-        # active one on projection (nothing has turned out yet). Both versions are kept for every tenure that has them.
-        hi, hl = (inh, left) if active else (inh_to, left_to)
+        # The headline: every tenure as it turned out (what he inherited and left at what it went on to produce), one still
+        # running as it has so far. The version on projection is kept beside it. Until B458 (Dec 22 2026) a GM in office was
+        # charged for what he inherited as it looked the day he took over, so what a player he was handed became counted as
+        # his own work: Jon Horst was 6th with Giannis Antetokounmpo's prime charged at a 22-year-old's projection.
+        hi, hl = inh_to, left_to
         rate = lambda x: {str(r): round(x(r), 1) for r in RATES}
         rows.append({'person_id': pid, 'person': NAME.get(pid, pid), 'team': team, 'start': start, 'end': None if active else end, 'active': active,
                      'seasons': round(seasons, 2), 'produced': round(prod, 1),
-                     'headline_basis': 'projected (still in office)' if active else 'as it turned out',
+                     'headline_basis': SO_FAR if active else 'as it turned out',
                      'inherited': rate(lambda r: hi[r]), 'left': rate(lambda r: hl[r]),
                      'gmva_original': {str(r): round(gmva[r], 1) for r in RATES},          # the spec's formula: Data Room only
                      'gm_value_added': rate(lambda r: pm + hl[r] - hi[r]),     # the headline: luck-adjusted margin
@@ -586,11 +590,11 @@ def main():
                      'produced_margin_adj': round(pm, 1),
                      'gm_value_added_at_time': rate(lambda r: pm + left[r] - inh[r]),   # on projection, every tenure
                      'inherited_at_time': rate(lambda r: inh[r]), 'left_at_time': rate(lambda r: left[r]),
-                     'gm_value_added_turned_out': None if active else rate(lambda r: pm + left_to[r] - inh_to[r]),
-                     'inherited_turned_out': None if active else rate(lambda r: inh_to[r]),
-                     'left_turned_out': None if active else rate(lambda r: left_to[r]),
+                     'gm_value_added_turned_out': rate(lambda r: pm + left_to[r] - inh_to[r]),
+                     'inherited_turned_out': rate(lambda r: inh_to[r]),
+                     'left_turned_out': rate(lambda r: left_to[r]),
                      # the days behind the headline, and behind the at-the-time version
-                     'valued_on': {'inherited': [[d if active else t, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d if active else t, round(w, 4)] for d, w, t in LEFT[n_]]},
+                     'valued_on': {'inherited': [[t, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d if active else t, round(w, 4)] for d, w, t in LEFT[n_]]},
                      'valued_on_at_time': {'inherited': [[d, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d, round(w, 4)] for d, w, t in LEFT[n_]]},
                      'ranked': (rk := seasons > 0.001 or bool(decs)), 'seasons_counted': counted, 'short': counted < MIN_SEASONS,
                      'rank_note': None if rk else 'no games or moves while in charge',

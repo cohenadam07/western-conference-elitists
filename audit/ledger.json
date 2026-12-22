@@ -414,8 +414,10 @@
       "cases": "pipeline/basketball/gm/tests_bug_squash_4.py B30 (season follows the build day; a stale count; newcomer and incumbent; dated departure line; staleness light)",
       "outside": "Masai Ujiri's Toronto exit dated June 27, 2025 (nba.com, 'Raptors part ways with Masai Ujiri'); Presti's start June 7, 2007",
       "gate": "credit.gate stops the night (no one in charge of a team today); gm_update.py exit 2 'warning: ... executive pages N days behind' (shows red: the Control Room has no amber)",
-      "checks": ["pipeline/basketball/gm/tests_bug_squash_4.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/credit.py", "pipeline/basketball/gm/tenures.py"],
-      "bugs": ["B30"]
+      "checks": ["pipeline/basketball/gm/tests_bug_squash_4.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/credit.py", "pipeline/basketball/gm/tenures.py",
+        "pipeline/basketball/gm/tests_fo_news.py"],
+      "bugs": ["B30",
+        "B459: a firing waited for ESPN's transactions list, so Jon Horst (fired Dec 22, 2026) still showed in charge. fo_news.py reads five outlets every two hours; a change counts once two report it. Fixed Dec 22, 2026"]
     },
     {
       "id": "NBA GM Savant credit by date (nba.gm_decisions.credited; nba.gm_seasons.share)",
@@ -1934,6 +1936,60 @@
    "bugs": [
     "B396"
    ]
-  }
+  },
+    {
+      "id": "NBA GM Savant GM Value Added and expected titles added, a GM in office (nba.gm_seasons and nba.gm_spells: inherited, left, gm_value_added, titles_added, blended)",
+      "definition": "Produced (luck-adjusted margin above average while in charge) plus what is on the books today, on projection, minus what he took over as it turned out: what the team got from each inherited player and pick over ten seasons from that day at 5% a year, seasons not played yet on projection. Finished tenures use the same rule on both ends. The at-the-time figure values what he took over as projected on his first day",
+      "covers": "Every tenure since 1979-80; ranks name their pool (every tenure, or GMs in office)",
+      "inputs": "The transaction ledger, Savant value by season, the projection and pick models, the title model",
+      "second_calc": "tests_in_office.py: what one GM left equals what the next inherited, within 0.11 points and 0.0002 titles, whether or not the next is still in office; the parts add up to the total",
+      "totals": "A trade's sides and a handover's sides add to zero (conserve.py)",
+      "cases": "Jon Horst: Giannis Antetokounmpo's seasons in Milwaukee since 2017-18, added up by hand from the value table",
+      "outside": "None: no public source publishes this number",
+      "gate": "check:savant-gm fails if a GM in office has no as-it-turned-out figure; gm-savant-cloud.yml runs tests_in_office.py on the state it built",
+      "checks": [
+        "pipeline/basketball/gm/tests_in_office.py",
+        "tools/savant-gm/check.mjs"
+      ],
+      "bugs": [
+        "B458: a GM in office was charged for what he inherited as projected on his first day, a finished one as it turned out, so Jon Horst ranked 6th of 31 with most of Giannis Antetokounmpo's prime counted as his own work. Fixed Dec 22, 2026"
+      ]
+    },
+    {
+      "id": "NBA GM Savant contract grades (nba.gm_decisions contract grade: at signing, as it turned out; contract_grades.json)",
+      "definition": "Per season: the pay the market model predicts for his projected value, age, position and length, minus his pay, in points at that summer's price, added over every season the deal covers. An extension counts from the season it starts. An option or guarantee still open counts the way the side that holds it would use it, on what was projected that day. As it turned out covers finished seasons only",
+      "covers": "Negotiated, maximum and minimum signings and extensions since 2005-06. A season past the five the projection covers is left out",
+      "inputs": "Contract files, GM Savant's projection on the signing day, cap figures and the league's projections",
+      "second_calc": "tests_contract_grades.py: seasons add up to the grade; nothing unplayed counts as turned out. Same sign as the Value tab's forecast (PR 289, a separate model of today's worth) in 78% of 248 contract seasons more than $5 million apart",
+      "totals": "Each night no more than 1% of contracts may lose a grade, and no more than 2% may move 10 points with nothing new played (contract_grades.gate)",
+      "cases": "Poeltl 2027-28 for three, Mikal Bridges 2026-27 for four, Durant 2026-27 for two, Mitchell 2027-28 for four, McDaniels 2029-30 for one, Booker 2028-29 for two",
+      "outside": "First season, length and total against Hoops Rumors' extension trackers",
+      "gate": "contract_grades.gate stops the refresh; check:bug-squash runs tests_contract_grades.py",
+      "checks": [
+        "pipeline/basketball/gm/contract_grades.py",
+        "pipeline/basketball/gm/tests_contract_grades.py"
+      ],
+      "bugs": [
+        "B457: an extension that had not started was graded with no pay taken off (Jakob Poeltl's showed +267), and a deal running past last season on part of its pay. Fixed Dec 22, 2026"
+      ]
+    },
+    {
+      "id": "nba.salaries option and guaranteed (Contract tab, cap outlook): options and guarantees reported since a deal was signed",
+      "definition": "Who holds an option on a season, whether it was used, and the dollars guaranteed, from Basketball-Reference's notes, then Hoops Rumors' option lists and trackers, then single reports kept with their links",
+      "covers": "Contracts on file for 2026-27 and later",
+      "inputs": "Basketball-Reference, Hoops Rumors, contracts/data/reported_terms.json",
+      "second_calc": "Every night each player's guaranteed total is compared with Basketball-Reference's own; a gap is listed (reported_terms.guarantee_gap), never filled in",
+      "totals": "A guarantee is never above the season's salary",
+      "cases": "test_reported_terms.py",
+      "outside": "Basketball-Reference's guaranteed totals: 16 players differ on Dec 22, 2026, each listed",
+      "gate": "check:bug-squash runs test_reported_terms.py; a term whose salary no longer matches the report is held back",
+      "checks": [
+        "pipeline/basketball/contracts/reported_terms.py",
+        "pipeline/basketball/contracts/test_reported_terms.py"
+      ],
+      "bugs": [
+        "B456: options and partial guarantees reported since signing were missing. Fixed Dec 22, 2026"
+      ]
+    }
   ]
 }

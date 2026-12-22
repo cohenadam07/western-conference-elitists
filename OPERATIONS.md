@@ -115,6 +115,15 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   `reported_charges.json` (waived players); if ours is right, say why in `outside_known.json`. An entry stops applying by
   itself once the lists change. Red means the salaries are over two days old, so the Mac's nightly refresh has stopped.
   Spotrac and SalarySwish don't allow automated reading; leave them.
+- **Options and guarantees (B456).** The nightly contract refresh reads Hoops Rumors' trackers (`contracts/reported_terms.py`)
+  and lists, in the build's print and in `contracts_current.json` under `reported_terms.guarantee_gap`, each player whose
+  guaranteed total still differs from Basketball-Reference's. Look for a published report and add it to
+  `contracts/data/reported_terms.json` with its link. Don't guess: a gap with no report stays listed. Basketball-Reference
+  can be the one behind (Dorian Finney-Smith's 2027-28).
+- **Front-office news.** `gm-front-office.yml` reads five outlets' feeds every two hours (`gm/fo_news.py`). A hiring or
+  firing counts once two of them report it, and that starts a GM Savant run; one outlet alone is held and shown. Amber:
+  one outlet's report has stood alone for two days. Red: fewer than two feeds could be read. To correct one, edit `gm/fo_news.json` by hand. A team
+  whose GM left and has no successor on file gives GM Savant's "open vacancy" warning (above) until one is named.
 
 - **RAPM (NBA Savant).** Every line starts "RAPM:" or "3-year RAPM". The fit for the season in progress failed one of its
   checks (`rapm_live.py`: too few games pass the play-by-play checks, the second calculation disagrees, or the code

@@ -8,7 +8,7 @@ gm_update.py — Module 8: NBA GM Savant keeps itself current. One pass of the u
                   naming one of its players within three days, or, for a trade of picks only, an ESPN line or a WCE
                   news headline naming both teams. Until then it is held out of the ledger (ledger_hold.json) and
                   listed in pending.json; anything still unconfirmed after 48 hours is a warning for the Control Room.
-  3. front office ESPN lines and WCE news headlines about hires, firings and title changes in basketball operations
+  3. front office the outlets' headlines (fo_news.py), ESPN lines and WCE news headlines about hires, firings and title changes in basketball operations
                   open a tenure with its source (fo_pending.json, "pending confirmation"); it confirms itself when a
                   second source agrees. Coach hires come from Coaching Savant's own files.
   4. rebuild      ledger, credit, grades (GM_FREEZE=1: at-the-time grades are frozen once written; lottery odds and
@@ -250,6 +250,21 @@ def front_office(asof, now):
                     rec['confirmations'].append(h['url'])
         if rec['confirmations']:
             rec['status'] = 'confirmed'
+    # B459: what two outlets have reported (fo_news.py reads their feeds every two hours). It counts at once, on the day of
+    # the first report; ESPN's own line for the same change, days later, is then the same record, not a second one.
+    import fo_news
+    for f in fo_news.counted(fo_news.load(), asof):
+        if f['kind'] == 'starts' and (f['team'], norm(f['person'])) in known:
+            continue
+        same = [k for k, r in fo.items() if r['team'] == f['team'] and r['kind'] == f['kind'] and norm(r['person']) == norm(f['person'])
+                and abs((dt.date.fromisoformat(r['date']) - dt.date.fromisoformat(f['date'])).days) <= 30]
+        first = min([f['date']] + [fo[k]['date'] for k in same])
+        seen = min([fo[k]['first_seen'] for k in same] + [now])
+        for k in same:
+            del fo[k]
+        fo[f"{f['team']}|{norm(f['person'])}|{f['kind']}|{first}"] = {
+            'team': f['team'], 'person': f['person'], 'kind': f['kind'], 'date': first, 'line': f['reports'][0]['title'], 'source': f['reports'][0]['url'],
+            'first_seen': seen, 'status': 'confirmed', 'confirmations': [q['url'] for q in f['reports'][1:]]}
     json.dump(fo, open(FO, 'w'), indent=0)
     return [r for r in fo.values() if r['status'] != 'confirmed']
 
@@ -276,7 +291,7 @@ def code_hash():
 def contract_files():
     """The Contract tab's files the numbers read (salary_slots.FILES): a refresh of theirs is news here."""
     import salary_slots as SAL
-    return [sha(os.path.join(SAL.DATA, f)) for f in SAL.FILES.values()] + [sha(os.path.join(SAL.DATA, '..', 'cba_thresholds.json'))]
+    return [sha(os.path.join(SAL.DATA, f)) for f in [*SAL.FILES.values(), 'contracts_current.json']] + [sha(os.path.join(SAL.DATA, '..', 'cba_thresholds.json'))]
 
 
 def fingerprints(date):
@@ -345,6 +360,7 @@ def rebuild(asof, light, full=False, offline=False):
         run('credit.py', env)
     else:
         print('  ledger and credit: no new transaction or front-office change, kept', flush=True)
+    run('contract_grades.py', env)                   # every deal on file against its pay; a gate stops the night if finished seasons moved
     out = run('grade.py', env)
     for line in out.splitlines():
         if line.startswith('incremental:') or line.startswith('duplicates'):

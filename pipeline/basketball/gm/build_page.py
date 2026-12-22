@@ -80,7 +80,7 @@ def dump(obj, path):
     raw = json.dumps(obj, separators=(',', ':'), default=str, ensure_ascii=False, allow_nan=False).encode('utf8')   # NaN is not JSON: a browser would refuse the file
     with open(path + '.gz', 'wb') as f:
         f.write(gzip.compress(raw, 9, mtime=0))
-VERSION = '2.0.0'
+VERSION = '2.0.1'
 # the page's changelog (How it works); the site's What's New entry is src/data/updates.json
 CHANGELOG = [
     ('1.0.0', '2026-11-24', 'Launch: every NBA GM since 1979-80 on points (GM Value Added) and titles (expected titles added), blended with a slider; every decision graded at the time and as it turned out, with luck and shared credit kept apart; asset trees, the executive tree, the Data Room tables and five connector tools; nightly updates.'),
@@ -120,6 +120,9 @@ CHANGELOG = [
      'League penalties have their own grade, the picks taken away and cap room with no player for it, beside what the player gave the team: the Clippers\' ruling over Kawhi Leonard (September 2026) and the Bucks\' over Gary Trent Jr. (December 2026). Milwaukee\'s own 2031 and 2032 firsts are off its books, and Trent\'s contract ends this season. '
      'New: the trade web, every trade since 1979 in one picture. Tap a team to bring its trades to the middle, a dot to light up what led to a trade and what came of it, or follow one player from team to team. '
      'The trees are redrawn: under a front office\'s biggest moves, each piece that came back is followed until it left the team, with the points it gave, how it left and what it was traded for; the executive tree is drawn as families, with a name search. Four of its links, to a boss already gone when the hire was made, are removed, and 145 sourced ones are added.'),
+    ('2.0.1', '2026-12-22', 'Rankings: every GM is now charged for what he took over as it turned out. Until now a GM in office was charged only what his inherited roster was projected to give on his first day, so Jon Horst was not charged for most of what Giannis Antetokounmpo became, while a finished tenure always was. '
+     'Contracts: a deal is graded on every season it covers, those still to come too, and an extension from the season it starts, against its pay. Until now an extension that had not started showed the value kept with no pay taken off. Options and guarantees reported since a deal was signed are read each night. '
+     'Front offices: hirings and firings are read from the news every two hours, and count once two outlets report the same one. Milwaukee let Jon Horst go on December 22, 2026.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -819,10 +822,10 @@ def main():
             card['portfolio'] = series
             last = portfolio_dates(r)[-1]
             # the lists, on the day the value is taken (his first handover in, his last out) and on the headline's basis:
-            # as it turned out for a finished tenure, projected for an active one
-            fn = value_of if r['active'] else value_to
+            # what he inherited as it turned out; what he left the same, or on today's projection while he is still in office (B458)
             card['lists_on'], own = {}, {}
             for side in ('inherited', 'left'):              # the day most of it changed hands (a tie: the last)
+                fn = value_of if r['active'] and side == 'left' else value_to
                 ev = sorted(r['valued_on'][side], key=lambda x: (round(x[1], 2), x[0]))[-1:]
                 card[f'{side}_list'] = []
                 own[side] = sum(w_ * v for d_, w_ in r['valued_on'][side] for v, a in fn(H[(d_, r['team'])], d_, r['team']) if gm5.own_unmoved(a, d_))
@@ -939,10 +942,10 @@ def main():
             os.remove(os.path.join(PUB, 'g', f))
     idx = {'meta': {'version': VERSION, 'team_aliases': TCODE.ALIASES, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'points_per_win': GR.POINTS_PER_WIN,
-                    'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; finished ones as they turned out, active ones on projection)',
+                    'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each as it turned out, or has so far)',
                     'pool_active': f'GMs in office now ({len(vals_act)})',
                     'pool_at_time': f'every GM spell, all on projection ({len(vals_at)} spells)',
-                    'headline_rule': 'finished tenures as they turned out; active GMs on projection',
+                    'headline_rule': 'every tenure as it turned out; a GM still in office as it has so far, the seasons ahead on projection',
                     'discount_implied': None if DISCOUNT_IMPLIED is None else round(DISCOUNT_IMPLIED, 3), 'discount_trades': DISCOUNT_N,
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
                     'first_pick_curve_drafts': '%d-%s' % (FIRST_CURVE['drafts'][0], str(FIRST_CURVE['drafts'][-1])[2:]),
@@ -1087,9 +1090,9 @@ def scouting(name, r, card, det, decs):
         s.append(f"{name} ran {ran} {span}: {r['rank_note']}, so there is nothing of his to rank.")
     prod, net = r['produced_margin_adj'], r['left'][K] - r['inherited'][K]
     if abs(prod) > abs(net):
-        s.append(f"Most of it is what the team did on the floor while he ran it ({fmt(prod)} on luck-adjusted margin); what he left against what he inherited adds {fmt(net)}.")
+        s.append(f"Most of it is what the team did on the floor while he ran it ({fmt(prod)} on luck-adjusted margin); what he {'holds today' if r['active'] else 'left'} against what he inherited adds {fmt(net)}.")
     else:
-        s.append(f"Most of it is the roster he handed on: {rnd(r['left'][K]):,d} left against {rnd(r['inherited'][K]):,d} inherited ({fmt(net)}), with {fmt(prod)} from the team's luck-adjusted margin.")
+        s.append(f"Most of it is the roster: {rnd(r['left'][K]):,d} {'on the books today' if r['active'] else 'left'} against {rnd(r['inherited'][K]):,d} inherited ({fmt(net)}), with {fmt(prod)} from the team's luck-adjusted margin.")
     won, exp = r.get('titles_won', 0), r.get('titles_expected', 0)
     if won >= 0.5 or exp >= 0.05:
         wn = f"{won:.0f}" if abs(won - round(won)) < 0.05 else f"{won:.1f}"

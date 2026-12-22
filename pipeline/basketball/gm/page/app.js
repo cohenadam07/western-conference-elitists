@@ -174,7 +174,10 @@ function teamGrid() {
   IDX.people.forEach((p) => p.spells.forEach((s) => { if (s.active) (now[code3(s.team)] = now[code3(s.team)] || []).push({ ...s, file: p.file, name: p.name }); }));
   $('teams').innerHTML = Object.keys(NBA_ID).sort((a, b) => TEAM[a].localeCompare(TEAM[b])).map((t) => {
     const r = (now[t] || [])[0];
-    return r ? `<a href="#g=${encodeURIComponent(r.file)}" aria-label="${esc(TEAM[t])}: ${esc(r.name)}">${mark(r)}</a>` : '';
+    if (r) return `<a href="#g=${encodeURIComponent(r.file)}" aria-label="${esc(TEAM[t])}: ${esc(r.name)}">${mark(r)}</a>`;
+    // nobody in charge (the Bucks, Dec 22 2026): the team stays, and opens the front office it had last
+    const p = IDX.people.flatMap((q) => q.spells.filter((s) => s.end && code3(s.team) === t).map((s) => ({ ...s, file: q.file, name: q.name }))).sort((x, y) => (x.end < y.end ? 1 : -1))[0];
+    return p ? `<a href="#g=${encodeURIComponent(p.file)}" aria-label="${esc(TEAM[t])}: job open, last run by ${esc(p.name)}">${mark(p)}</a>` : '';
   }).join('');
   // a mouse or the keyboard on a team names who runs it, in the line underneath
   const note = $('teamNote'), rest = note.textContent, say = (e) => { const a = e.target.closest('a'); note.textContent = a ? a.getAttribute('aria-label') : rest; };
@@ -262,7 +265,7 @@ function card() {
   $('spellChips').innerHTML = g.spells.length > 1 ? g.spells.map((x, i) => `<button class="chip" aria-pressed="${i === SPELL}" data-i="${i}">${esc(x.team_name || x.team)} ${span(x)}</button>`).join('') : '';
   const B = IDX.boards.all, at = B.findIndex((r) => r.file === CURFILE && r.team === s.team && r.start === s.start);
   $('place').innerHTML = s.pct_blended == null || at < 0 ? `<b>Not ranked</b><p>${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>`
-    : `<b>${ord(at + 1)}</b><p>of ${B.length} GM jobs since 1979-80, wins and titles blended${s.active ? ', on projection' : ''}${s.short ? `, on ${shortFor(s)}` : ''}</p>${track(s.pct_blended)}`;
+    : `<b>${ord(at + 1)}</b><p>of ${B.length} GM jobs since 1979-80, wins and titles blended${s.active ? ', so far' : ''}${s.short ? `, on ${shortFor(s)}` : ''}</p>${track(s.pct_blended)}`;
   $('place').innerHTML += `<a class="chip cmp" href="${vsHash(CURFILE + (SPELL === mainJob(g) ? '' : `@${jobKey(s)}`), '')}">Compare with another GM</a>`;
   $('ctabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}">${l}</button>`).join('');
   over(s); titles(s); skills(s); draftTab(s); tradeTab(s); roster(s); styleTab(s); moves(s); log();
@@ -296,7 +299,7 @@ function over(s) {
   $('inhNote').hidden = !s.inherited_note;
   $('report').textContent = s.report;
   penalty(s); setting(s); SRN = 8; seasons(s);
-  $('gvaSince').textContent = `${s.active ? 'On projection, still in office' : 'As it turned out'}`;
+  $('gvaSince').textContent = `${s.active ? 'So far, still in office' : 'As it turned out'}`;
   const pool = `against ${poolOf('all')}`;
   $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>` :
     pbar(s.pct_blended, 'Wins and titles, blended', sgn(s.blended), `one title = ${Math.round(lam()).toLocaleString('en-US')} points`, 'blended') +
@@ -312,9 +315,9 @@ function over(s) {
   $('sum').innerHTML = parts.map((p, i) => `<div class="x"><div>${p[0]} ${info(p[3])}<span class="ts">${p[2]}</span></div>${bar(...seg[i], p[1] < 0 ? 'neg' : '')}<div class="rv">${sgn(p[1])}</div></div>`).join('') +
     `<div class="x tot"><div>GM Value Added ${info('gva')}<span class="ts">${sgn(s.gm_value_added_per_season)} a season over ${s.seasons.toFixed(1)} seasons</span></div>${bar(0, c, '')}<div class="rv">${sgn(s.gm_value_added[K])}</div></div>`;
   $('gvaTiles').innerHTML = fact('Per season', sgn(s.gm_value_added_per_season), `${s.seasons.toFixed(1)} seasons`, 'per_season') + fact('Player-value line', sgn(s.gm_value_added_player[K]), 'production as Savant player value', 'player_line') +
-    (s.active ? '' : fact('At the time', sgn(s.gm_value_added_at_time[K]), `inherited ${num(s.inherited_at_time[K])}, left ${num(s.left_at_time[K])}, as projected`, 'gva_at_time'));
+    (s.gm_value_added_at_time == null ? '' : fact('At the time', sgn(s.gm_value_added_at_time[K]), `inherited ${num(s.inherited_at_time[K])}, left ${num(s.left_at_time[K])}, as projected`, 'gva_at_time'));
   $('rates').innerHTML = `<div class="scroll"><table class="t" style="margin-top:12px"><tr><th>Discount a year ${info('rates')}</th><th>0%</th><th>5% (headline)</th><th>10%</th><th>20%</th></tr>
-    <tr><td>GM Value Added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr>${s.active ? '' : `
+    <tr><td>GM Value Added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr>${s.gm_value_added_at_time == null ? '' : `
     <tr><td>At the time ${info('gva_at_time')}</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added_at_time[k])}</td>`).join('')}</tr>`}</table></div>`;
   const sp = s.splits.length ? `<p class="cap"><b>Shared credit.</b> ${info('shared')} ${s.splits.slice(0, 6).map((q) => `${q.from} to ${q.to}: ${q.people.map((p) => `${esc(p[0])} ${Math.round(p[1] * 100)}%`).join(', ')} (${esc(q.why)})`).join('; ')}${s.splits.length > 6 ? `; and ${s.splits.length - 6} more` : ''}.</p>` : '';
   const ov = s.leads_over.length ? `<p class="cap">Ran the team over ${s.leads_over.map(esc).join(', ')} (shown under this GM, not counted).</p>` : '';
@@ -349,8 +352,8 @@ function titles(s) {
   if (!s.title_chances) $('titleNote').textContent = 'Title chances from 1979-80.';
   $('titleTiles').innerHTML = fact('Titles won', tw(s.titles_won), 'share of each title season', 'titles_won') + fact('Expected titles', tn(s.titles_expected), 'the same seasons, as the model rated them', 'titles_expected') +
     fact('Expected titles added', tt(s.titles_added), 'above an average GM, plus left minus inherited', 'titles_added') + fact('While in charge', tt(s.titles_produced_above_average), 'title chances above an average team', 'titles_produced') +
-    fact('Left behind', tn(s.titles_left), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'titles_left') + fact('Inherited', tn(s.titles_inherited), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'titles_left') +
-    (s.active ? '' : fact('At the time', tt(s.titles_added_at_time), `inherited ${tn(s.titles_inherited_at_time)}, left ${tn(s.titles_left_at_time)}, as projected`, 'titles_at_time'));
+    fact('Left behind', tn(s.titles_left), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'titles_left') + fact('Inherited', tn(s.titles_inherited), `${s.active ? 'as it has turned out so far' : 'as it turned out'}, ten seasons`, 'titles_left') +
+    (s.titles_added_at_time == null ? '' : fact('At the time', tt(s.titles_added_at_time), `inherited ${tn(s.titles_inherited_at_time)}, left ${tn(s.titles_left_at_time)}, as projected`, 'titles_at_time'));
   const L = s.detail.luck || {};
   $('luck').innerHTML = fact('Playoff luck', tt(s.playoff_luck), 'titles won minus expected titles', 'playoff_luck') + fact('Lottery', sgn(L.lottery), "the team's own pick against its odds", 'lottery') +
     fact('Games missed', num(L.games_missed_value), "value lost to players' absences", 'games_missed') + fact('Grade gap', sgn(L.grade_gap), 'how it turned out minus at the time', 'grade_gap');
@@ -564,7 +567,7 @@ function roster(s) {
   }
   $('left').innerHTML = lst(s.left_list);
   $('inhDay').textContent = onDay(s.lists_on.inherited);
-  $('inh').innerHTML = (s.active ? '<p class="cap">Still in office, so this is what the roster was projected to be worth on that day. The previous GM\'s card shows what it went on to produce, so the two figures differ.</p>' : '') + lst(s.inherited_list);
+  $('inh').innerHTML = (s.active ? '<p class="cap">What each player and pick has produced since that day, plus what is still projected. A player he was handed who became a star counts against him in full, not as his own find.</p>' : '') + lst(s.inherited_list);
   $('activePanel').hidden = !(s.active && s.cap_outlook && s.cap_outlook.length);
   $('capOut').innerHTML = s.active ? outlook(s.cap_outlook) : ''; if ($('billT')) cards('billT');
   ledger(s);
@@ -638,7 +641,7 @@ function outlook(rows) {
   const part = (r, k) => (r.incomplete && r.partial.includes(k) ? tip(why(r), `<i class="ring"></i>${r[k] ? `at least ${money(r[k])}` : 'not yet reported'}`, 'wait') : money(r[k]));
   const cell = (r) => r.incomplete ? tip(why(r), `<i class="ring"></i>${esc(r.status || 'not settled yet')}`, 'wait') : r.lines.status === 'not set yet' ? '<span class="na">lines not set yet</span>' : `${esc(r.status || '')}${r.cap_space ? `, ${money(r.cap_space)} of space` : ''}${r.over_tax_by ? `, ${money(r.over_tax_by)} over the tax` : ''}`;
   return `<p class="sub">Commitments on file, this season and the next two ${info('cap')}</p><div class="scroll"><table class="t bill cards" id="billT"><tr><th>Season</th><th>Committed</th><th>Dead money</th><th>Options</th><th>Cap</th><th>Where that stands</th><th>With options</th></tr>` +
-    rows.map((r) => `<tr><td>${r.season}</td><td>${part(r, 'committed')}</td><td>${part(r, 'dead_money')}</td><td>${money(r.player_options + r.team_options)}</td>` +
+    rows.map((r) => `<tr><td>${r.season}</td><td>${part(r, 'committed')}</td><td>${part(r, 'dead_money')}</td><td>${money(r.player_options + r.team_options + (r.mutual_options || 0))}</td>` +
       `<td>${r.lines.cap ? money(r.lines.cap) + (r.lines.status === 'projected' ? ' <span class="ts">projected</span>' : '') : '—'}</td><td>${cell(r)}</td><td>${r.incomplete ? tip(why(r), `<i class="ring"></i>${esc(r.status_with_options || 'not settled yet')}`, 'wait') : esc(r.status_with_options || '—')}</td></tr>`).join('') +
     `</table></div><p class="cap">${esc(rows[0].note[0].toUpperCase() + rows[0].note.slice(1))}.${rows.filter((r) => r.lines.status === 'projected').map((r) => ` ${r.season} lines are projected: ${esc(r.lines.basis)} (reported ${r.lines.reported}).`).join('')}</p>`;
 }

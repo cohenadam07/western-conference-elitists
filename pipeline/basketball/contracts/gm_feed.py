@@ -234,6 +234,12 @@ def control(T):
             cur, last = found, l
         return out
 
+    # the season an extension starts, as reported: the player -> {the season he signed it in: its first season}. A maximum
+    # extension can start with no jump to find it by (Devin Booker, July 2025: it starts in 2028-29, B457)
+    starts = defaultdict(dict)
+    for e in (CUR.get('reported_terms') or {}).get('extensions', []):
+        starts[e['br_id']][e['signed_in']] = e['start']
+
     def contract_left(b, t, date, seq):
         """How many of the chain's seasons the contract in force on `date` covers."""
         tms = [u for _, u in seq]
@@ -266,6 +272,12 @@ def control(T):
             # re-signing: that season; an extension: a later one), else the first season after the signing
             # (a step while that team still paid him the season before, or within three seasons of the signing: not one
             # seasons after a later trade, Chris Paul, 2013 to 2018)
+            told = starts[b].get(f'{sy}-{(sy + 1) % 100:02d}') if b in starts else None
+            if told:
+                if told in seq[1:]:
+                    cut = min(cut, seq.index(told))
+                if told >= seq[0]:
+                    continue
             step = next((k for k in from_s if k and (tms[k - 1] == u or int(seq[k][:4]) <= sy + 3) and seq[k] not in rk and stepped(b, seq[k - 1], seq[k], tms[k - 1], tms[k])), None)
             if step is None and not after:
                 continue
@@ -451,7 +463,7 @@ def cap_outlook(T):
             if s['season'] not in seasons or not s['cap_hit'] or s['two_way']:
                 continue
             # an option already picked up is committed (the season in progress, or past its deadline: build_tab's own status)
-            k = 'dead_money' if s['dead_money'] else 'committed' if s.get('option') not in ('player', 'team') \
+            k = 'dead_money' if s['dead_money'] else 'committed' if s.get('option') not in ('player', 'team', 'mutual') \
                 or str(status.get(s['season']) or '').startswith('exercised') else f"{s['option']}_option"
             by[c['team']][s['season']][k] += s['cap_hit']
     out = {}
@@ -460,7 +472,7 @@ def cap_outlook(T):
         for s in seasons:
             ln, c = lines(s), ss[s]
             total = c['committed'] + c['dead_money']           # options not yet exercised are shown apart
-            with_opts = total + c['player_option'] + c['team_option']
+            with_opts = total + c['player_option'] + c['team_option'] + c['mutual_option']
             gone = TEAMS27[team]['missing'] if s == SEASON and not TEAMS27[team].get('complete', True) else None
             if gone:                 # a listed player has no salary: no total, no line and no space (complete.py)
                 kinds = {x.get('kind') for x in gone}
@@ -468,14 +480,14 @@ def cap_outlook(T):
                                   # what is on file, and which of the two columns still lacks someone: always read as "at least"
                                   'committed': c['committed'], 'dead_money': c['dead_money'], 'at_least': total,
                                   'partial': [k for k, n in (('committed', kinds - {'left'}), ('dead_money', kinds & {'left'})) if n],
-                                  'player_options': c['player_option'], 'team_options': c['team_option'],
+                                  'player_options': c['player_option'], 'team_options': c['team_option'], 'mutual_options': c['mutual_option'],
                                   'total': None, 'total_with_options': None, 'lines': ln, 'cap_space': None, 'over_tax_by': None,
                                   'status': at_least(status_of(total, ln)), 'status_with_options': at_least(status_of(with_opts, ln)),
                                   'note': 'commitments on file only: cap holds, unsigned draft picks and future signings are not '
                                           'counted (full cap sheets come later)'})
                 continue
             out[team].append({'season': s, 'committed': c['committed'], 'dead_money': c['dead_money'],
-                              'player_options': c['player_option'], 'team_options': c['team_option'],
+                              'player_options': c['player_option'], 'team_options': c['team_option'], 'mutual_options': c['mutual_option'],
                               'total': total, 'total_with_options': with_opts, 'lines': ln,
                               'cap_space': max(ln['cap'] - total, 0) if ln.get('cap') else None,
                               'over_tax_by': (total - ln['tax']) if ln.get('tax') and total > ln['tax'] else 0 if ln.get('tax') else None,

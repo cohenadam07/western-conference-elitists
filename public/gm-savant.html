@@ -501,7 +501,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 <wce-loading boot cover for="deep" at="107px" kind="head tabs bars*2 chart" label="Loading NBA GM Savant"></wce-loading>
 <div class="wrap">
   <header class="top">
-    <div class="brandwrap"><a class="wce" href="/" aria-label="WCE Hoops home">WCE</a><a class="brand-word" href="#">NBA GM <span>Savant</span></a><span class="vchip" id="ver" title="Version">v2.0.0</span></div>
+    <div class="brandwrap"><a class="wce" href="/" aria-label="WCE Hoops home">WCE</a><a class="brand-word" href="#">NBA GM <span>Savant</span></a><span class="vchip" id="ver" title="Version">v2.0.1</span></div>
     <div class="search"><label for="q" class="sr">Find a GM or a team</label><input id="q" type="search" placeholder="Find a GM or a team" autocomplete="off" aria-controls="res"/><div class="results" id="res" role="listbox" hidden></div></div>
   </header>
 
@@ -524,7 +524,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
       <div id="homeBoard"><wce-loading boot for="home" plain size="sm" kind="board" label="Loading the rankings">Loading…</wce-loading></div>
       <p class="cap" id="homePool"></p>
     </div>
-    <p class="cap"><b>What's new in v2.0.0.</b> A new page. Each front office opens on an overview, with its draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Any two front offices can be set side by side, each season has a rank, and every pick owned or owed in the next seven drafts is listed with its terms. Every past move is graded again: a trade or signing now counts a player only until he leaves. The full list is in <a href="#method">How it works</a>. <span id="through"></span></p>
+    <p class="cap"><b>What's new in v2.0.1.</b> Every GM is charged for the roster he took over as it turned out, not as it looked on his first day, so a star he inherited no longer counts as his own work. Contracts are graded on every season they cover, extensions included. <b>v2.0.0:</b> a new page. Each front office opens on an overview, with its draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Any two front offices can be set side by side, each season has a rank, and every pick owned or owed in the next seven drafts is listed with its terms. Every past move is graded again: a trade or signing now counts a player only until he leaves. The full list is in <a href="#method">How it works</a>. <span id="through"></span></p>
   </section>
 
   <!-- one GM -->
@@ -661,7 +661,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 
   <div class="expl" id="expl" role="dialog" aria-label="Explainer" hidden></div>
   <footer class="foot">
-    <p><b>NBA GM Savant</b> <span id="footVer">v2.0.0</span> · See also <a href="/nba-savant">NBA Savant</a> and <a href="/nba-coaching-savant">NBA Coaching Savant</a> · Sources: Basketball-Reference (executives, transactions, drafts, team totals), ESPN transactions, NBA.com player movement and team releases, Hoops Rumors, Wikipedia (dated with its references), press coverage for pick protections, and WCE's own Savant value and NBA Coaching Savant. Grades are the model's view, not a verdict.</p>
+    <p><b>NBA GM Savant</b> <span id="footVer">v2.0.1</span> · See also <a href="/nba-savant">NBA Savant</a> and <a href="/nba-coaching-savant">NBA Coaching Savant</a> · Sources: Basketball-Reference (executives, transactions, drafts, team totals), ESPN transactions, NBA.com player movement and team releases, Hoops Rumors, Wikipedia (dated with its references), press coverage for pick protections, and WCE's own Savant value and NBA Coaching Savant. Grades are the model's view, not a verdict.</p>
     <p><a href="/#ai">Ask it through the WCE AI connector</a> (nba_search_gms, nba_get_gm_profile, nba_gm_leaders, nba_gm_decisions, nba_gm_asset_tree) · Data Room through the same connector: nba gm_tenures, assets, asset_events, gm_decisions, gm_seasons</p>
   </footer>
 </div>
@@ -671,9 +671,9 @@ const EXPL = {
  "gva": {
   "title": "GM Value Added",
   "what": "How much value a GM created for his team compared with an average GM sitting in the same chair.",
-  "how": "Three parts, added up. Produced: how much better than an average team his teams played while he ran them. Plus what he left behind, minus what he inherited: the value of every player and pick on the books the day he handed the team on and the day he took it over, ten seasons ahead, each later season worth 5% less than the one before and weighted by the chance the team still controls the player. The 5% is a choice: a middle-of-the-road rate, because teams value winning sooner, and contract data couldn't measure it. It matters little at the top: between 3% and 8% the board barely changes (rank correlation 0.99 or higher, same top four), though mid-table GMs can shift up to about 25 places, so read exact mid-table ranks loosely. For a finished tenure that value is what the team actually got: a player's production for the team, then what he was traded for, and a pick at its slot's expectation once it was used. For an active GM nothing has turned out yet, so it is our models' projection. The at-the-time version, on projection for every tenure, is shown beside it.",
+  "how": "Three parts, added up. Produced: how much better than an average team his teams played while he ran them. Plus what he left behind, minus what he inherited: the value of every player and pick on the books the day he handed the team on and the day he took it over, ten seasons ahead, each later season worth 5% less than the one before and weighted by the chance the team still controls the player. The 5% is a choice: a middle-of-the-road rate, because teams value winning sooner, and contract data couldn't measure it. It matters little at the top: between 3% and 8% the board barely changes (rank correlation 0.99 or higher, same top four), though mid-table GMs can shift up to about 25 places, so read exact mid-table ranks loosely. What he inherited is what the team went on to get from it, for every GM: a player's production for the team, then what he was traded for, and a pick at its slot's expectation once it was used. What he left is the same for a finished tenure. A GM still in office has handed nothing on, so it is what is on the books today, on our models' projection. Seasons not played yet are projected. The at-the-time version, with what he inherited as it looked on his first day, is shown beside it.",
   "data": "Team scoring margins from every game since 1979-80, Savant player value, our projection and pick models, and a ledger of every transaction (Basketball-Reference, ESPN, NBA.com, press).",
-  "limits": "Production uses the team's margin, which includes the coach's work. It counts value, not salary: payroll, tax and what deals cost are shown beside it, so a GM who spent heavily is not marked down for it. Everyone is ranked on what he has done so far: it is a total, so a short job can only have added so much, and it is labelled with its length. Finished and active tenures rank in one pool, the finished ones with hindsight and the active ones on projection; a recently finished tenure is still partly projection. Hindsight cuts both ways: inheriting a young star who became great counts against a GM."
+  "limits": "Production uses the team's margin, which includes the coach's work. It counts value, not salary: payroll, tax and what deals cost are shown beside it, so a GM who spent heavily is not marked down for it. Everyone is ranked on what he has done so far: it is a total, so a short job can only have added so much, and it is labelled with its length. Finished and active tenures rank in one pool, on one rule: what each took over counts as it turned out. For a GM still in office, or one who left lately, the seasons ahead are projection. Hindsight cuts both ways: a GM who inherited a young star who became great is not credited for him, and one who inherited players who faded is not charged for what they were thought to be."
  },
  "pct": {
   "title": "Percentile",
@@ -713,7 +713,7 @@ const EXPL = {
  "inherited": {
   "title": "Inherited",
   "what": "The value of the roster and picks he was handed on his first day.",
-  "how": "As Left behind, on his first day. Subtracted, so a GM is not credited for talent that was already there. When what he took over is at least twice everything else in his number combined (his production and what he left), the card names the inherited players who made up most of it. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis. For an active GM it is the projection on that day, while the previous GM's card shows what the roster went on to produce, so those two figures differ.",
+  "how": "As Left behind, on his first day. Subtracted, so a GM is not credited for talent that was already there. When what he took over is at least twice everything else in his number combined (his production and what he left), the card names the inherited players who made up most of it. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis.",
   "data": "As Left behind.",
   "limits": "Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened."
  },
@@ -860,7 +860,7 @@ const EXPL = {
  "lists": {
   "title": "Inherited and left behind, player by player",
   "what": "The players and picks behind the Inherited and Left behind numbers.",
-  "how": "Each asset's value on that day on the headline's basis, ten seasons ahead at 5%: for a finished tenure, what the team got from it (its production for the team, then what it was traded for; a pick at its slot once used); for an active GM, our models' projection. Seasons not played yet are weighted by expected control (see Left behind). The biggest fourteen shown, dated the day the value is taken. Years left under contract are the contract on file that day.",
+  "how": "Each asset's value on that day on the headline's basis, ten seasons ahead at 5%. Inherited: what the team got from it (its production for the team, then what it was traded for; a pick at its slot once used). Left behind: the same for a finished tenure; for an active GM, our models' projection of what is on the books today. Seasons not played yet are weighted by expected control (see Left behind). The biggest fourteen shown, dated the day the value is taken. Years left under contract are the contract on file that day.",
   "data": "As Inherited and Left behind.",
   "limits": "In July and August the free agents a team could still keep are counted in the projected lists. The at-the-time figures, as projected on the day, are in the At the time numbers."
  },
@@ -1014,7 +1014,7 @@ const EXPL = {
  "titles_added": {
   "title": "Expected titles added",
   "what": "GM Value Added counted in titles instead of points: how many more titles his teams were in position to win than an average GM in his seat.",
-  "how": "Three parts, as in the points. While he ran the team: each season's title chance minus an average team's share (one divided by the number of teams), times his share of the season. Plus the titles of the roster he left, minus those of the roster he inherited: for each later season, those players' share of the team's player value times the team's title chance, ten seasons ahead, each 5% less than the one before. Finished tenures as it turned out, active ones on projection.",
+  "how": "Three parts, as in the points. While he ran the team: each season's title chance minus an average team's share (one divided by the number of teams), times his share of the season. Plus the titles of the roster he left, minus those of the roster he inherited: for each later season, those players' share of the team's player value times the team's title chance, ten seasons ahead, each 5% less than the one before. The inherited roster counts as it turned out for every GM; the roster left counts as it turned out for a finished tenure, and on projection for a GM still in office.",
   "data": "Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket (1979-80 to 2025-26): the regular season from the luck-adjusted strength the points use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. For seasons not yet played, a curve of title chance against projected strength fit on earlier seasons.",
   "limits": "A title chance is the model's, not hindsight: it does not know who got hurt in May. An average team's chance is well below its share, because titles go to the best teams, so GMs of average teams come out a little below zero. Salaries are not in it yet."
  },
@@ -1028,7 +1028,7 @@ const EXPL = {
  "titles_left": {
   "title": "Titles left behind and inherited",
   "what": "The titles that the roster and picks on the books were in position to win over the next ten seasons, on his last day (left behind) and his first (inherited).",
-  "how": "For each later season: those players' share of the team's player value times the team's title chance that season, each season 5% less than the one before. As it turned out for a finished tenure; on projection (the projected roster against the league that day) for an active GM and for the at-the-time version.",
+  "how": "For each later season: those players' share of the team's player value times the team's title chance that season, each season 5% less than the one before. As it turned out for what every GM inherited and for what a finished tenure left; on projection (the projected roster against the league that day) for what a GM still in office has today and for the at-the-time version.",
   "data": "The transaction ledger, Savant player value, our projections and the title model.",
   "limits": "Like the points, hindsight cuts both ways: inheriting a young star who became a champion counts against a GM, and leaving one counts for him."
  },
@@ -1086,7 +1086,7 @@ const EXPL = {
   "what": "How much more his signings were worth than what they were paid, in Savant points.",
   "how": "A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.",
   "data": "Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value.",
-  "limits": "From 2005-06: earlier signings are judged without salaries. Seasons through 2025-26 only, so a deal still running is graded on the part already played. Max deals grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile."
+  "limits": "From 2005-06: earlier signings are judged without salaries. Every season of a deal counts at signing, those still to come too, an extension from the season it starts. An option or a guarantee still open counts the way the side that holds it would use it, on what was projected the day he signed. As it turned out covers the seasons finished so far, so a deal that has not started has no such grade yet. Max deals grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile."
  },
  "cost_resign": {
   "title": "Re-signing and extensions against cost",
@@ -1782,7 +1782,7 @@ function versus() {
   const d = (s) => s.detail || {}, skill = (name, k, f, xs, t) => { const v = S.map(f); return row(name, k, v.map((q, i) => a(q, i, t && t(S[i]))), { draw: strip2(xs, ...v.map((q, i) => (q == null ? null : q / n[i]))) }); };
   const tr = (s) => (d(s).trades && d(s).trades.n ? d(s).trades : {}), many = (s) => (v) => `${sgn(v)} in all, ${tr(s).n} trade${tr(s).n === 1 ? '' : 's'}`;
   const atTime = ((IDX.skills.trades || { rows: [] }).rows).filter((r) => r.at_time != null && r.seasons >= 2).map((r) => r.at_time / r.seasons).sort((p, q) => p - q);
-  const pay = VS.map(afterPay), basis = (s) => (s.active ? 'on projection' : 'as it turned out');
+  const pay = VS.map(afterPay), basis = (s) => (s.active ? 'so far' : 'as it turned out');
   const done = (s) => (s.season_ranks || []).filter((r) => !r.so_far), c = (s) => s.context || {};
   const top10 = each((s) => { const L = done(s); return L.length ? { n: L.filter((r) => r.rank <= 10).length / L.length, v: `${L.filter((r) => r.rank <= 10).length} of ${L.length}`, t: ((q) => `best ${ord(q.rank)}, ${seasonOf(q.season)}`)(L.reduce((p, r) => (r.rank <= p.rank ? r : p))) } : { v: '—', t: 'no finished season' }; });
   const G = [
@@ -1806,7 +1806,7 @@ function versus() {
       row('Stars signed before', 'context', each((s) => ({ v: c(s).stars_before == null ? '—' : c(s).stars_before, t: c(s).stars_before == null ? 'counted for jobs from 2001-02 on' : `average team ${c(s).stars_average}` })), { plain: true })],
   ];
   $('vsRows').innerHTML = G.map(([h, sub, rows]) => `<h3 class="sh">${h}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}${rows}`).join('');
-  $('vsNote').textContent = `The higher of the two is in bold where higher is better.${S[0].active === S[1].active ? '' : ' One job is finished and counted as it turned out; the other is still going and rests on projection. The at the time row puts both on projection.'}${S.some((s) => s.short) ? ' A job under two finished seasons can still move a long way.' : ''}`;
+  $('vsNote').textContent = `The higher of the two is in bold where higher is better.${S[0].active === S[1].active ? '' : ' One job is finished and counted as it turned out; the other is still going and counts what has happened so far, with the seasons ahead on projection. The at the time row puts both on projection.'}${S.some((s) => s.short) ? ' A job under two finished seasons can still move a long way.' : ''}`;
 }
 function vsStart() {
   search('vsq', 'vsRes', (f) => { const k = +$('vsFind').dataset.k; location.hash = vsHash(...VS.map((x, i) => (i === k ? f : vsPart(x)))); });
@@ -1995,7 +1995,10 @@ function teamGrid() {
   IDX.people.forEach((p) => p.spells.forEach((s) => { if (s.active) (now[code3(s.team)] = now[code3(s.team)] || []).push({ ...s, file: p.file, name: p.name }); }));
   $('teams').innerHTML = Object.keys(NBA_ID).sort((a, b) => TEAM[a].localeCompare(TEAM[b])).map((t) => {
     const r = (now[t] || [])[0];
-    return r ? `<a href="#g=${encodeURIComponent(r.file)}" aria-label="${esc(TEAM[t])}: ${esc(r.name)}">${mark(r)}</a>` : '';
+    if (r) return `<a href="#g=${encodeURIComponent(r.file)}" aria-label="${esc(TEAM[t])}: ${esc(r.name)}">${mark(r)}</a>`;
+    // nobody in charge (the Bucks, Dec 22 2026): the team stays, and opens the front office it had last
+    const p = IDX.people.flatMap((q) => q.spells.filter((s) => s.end && code3(s.team) === t).map((s) => ({ ...s, file: q.file, name: q.name }))).sort((x, y) => (x.end < y.end ? 1 : -1))[0];
+    return p ? `<a href="#g=${encodeURIComponent(p.file)}" aria-label="${esc(TEAM[t])}: job open, last run by ${esc(p.name)}">${mark(p)}</a>` : '';
   }).join('');
   // a mouse or the keyboard on a team names who runs it, in the line underneath
   const note = $('teamNote'), rest = note.textContent, say = (e) => { const a = e.target.closest('a'); note.textContent = a ? a.getAttribute('aria-label') : rest; };
@@ -2083,7 +2086,7 @@ function card() {
   $('spellChips').innerHTML = g.spells.length > 1 ? g.spells.map((x, i) => `<button class="chip" aria-pressed="${i === SPELL}" data-i="${i}">${esc(x.team_name || x.team)} ${span(x)}</button>`).join('') : '';
   const B = IDX.boards.all, at = B.findIndex((r) => r.file === CURFILE && r.team === s.team && r.start === s.start);
   $('place').innerHTML = s.pct_blended == null || at < 0 ? `<b>Not ranked</b><p>${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>`
-    : `<b>${ord(at + 1)}</b><p>of ${B.length} GM jobs since 1979-80, wins and titles blended${s.active ? ', on projection' : ''}${s.short ? `, on ${shortFor(s)}` : ''}</p>${track(s.pct_blended)}`;
+    : `<b>${ord(at + 1)}</b><p>of ${B.length} GM jobs since 1979-80, wins and titles blended${s.active ? ', so far' : ''}${s.short ? `, on ${shortFor(s)}` : ''}</p>${track(s.pct_blended)}`;
   $('place').innerHTML += `<a class="chip cmp" href="${vsHash(CURFILE + (SPELL === mainJob(g) ? '' : `@${jobKey(s)}`), '')}">Compare with another GM</a>`;
   $('ctabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}">${l}</button>`).join('');
   over(s); titles(s); skills(s); draftTab(s); tradeTab(s); roster(s); styleTab(s); moves(s); log();
@@ -2117,7 +2120,7 @@ function over(s) {
   $('inhNote').hidden = !s.inherited_note;
   $('report').textContent = s.report;
   penalty(s); setting(s); SRN = 8; seasons(s);
-  $('gvaSince').textContent = `${s.active ? 'On projection, still in office' : 'As it turned out'}`;
+  $('gvaSince').textContent = `${s.active ? 'So far, still in office' : 'As it turned out'}`;
   const pool = `against ${poolOf('all')}`;
   $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>` :
     pbar(s.pct_blended, 'Wins and titles, blended', sgn(s.blended), `one title = ${Math.round(lam()).toLocaleString('en-US')} points`, 'blended') +
@@ -2133,9 +2136,9 @@ function over(s) {
   $('sum').innerHTML = parts.map((p, i) => `<div class="x"><div>${p[0]} ${info(p[3])}<span class="ts">${p[2]}</span></div>${bar(...seg[i], p[1] < 0 ? 'neg' : '')}<div class="rv">${sgn(p[1])}</div></div>`).join('') +
     `<div class="x tot"><div>GM Value Added ${info('gva')}<span class="ts">${sgn(s.gm_value_added_per_season)} a season over ${s.seasons.toFixed(1)} seasons</span></div>${bar(0, c, '')}<div class="rv">${sgn(s.gm_value_added[K])}</div></div>`;
   $('gvaTiles').innerHTML = fact('Per season', sgn(s.gm_value_added_per_season), `${s.seasons.toFixed(1)} seasons`, 'per_season') + fact('Player-value line', sgn(s.gm_value_added_player[K]), 'production as Savant player value', 'player_line') +
-    (s.active ? '' : fact('At the time', sgn(s.gm_value_added_at_time[K]), `inherited ${num(s.inherited_at_time[K])}, left ${num(s.left_at_time[K])}, as projected`, 'gva_at_time'));
+    (s.gm_value_added_at_time == null ? '' : fact('At the time', sgn(s.gm_value_added_at_time[K]), `inherited ${num(s.inherited_at_time[K])}, left ${num(s.left_at_time[K])}, as projected`, 'gva_at_time'));
   $('rates').innerHTML = `<div class="scroll"><table class="t" style="margin-top:12px"><tr><th>Discount a year ${info('rates')}</th><th>0%</th><th>5% (headline)</th><th>10%</th><th>20%</th></tr>
-    <tr><td>GM Value Added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr>${s.active ? '' : `
+    <tr><td>GM Value Added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr>${s.gm_value_added_at_time == null ? '' : `
     <tr><td>At the time ${info('gva_at_time')}</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added_at_time[k])}</td>`).join('')}</tr>`}</table></div>`;
   const sp = s.splits.length ? `<p class="cap"><b>Shared credit.</b> ${info('shared')} ${s.splits.slice(0, 6).map((q) => `${q.from} to ${q.to}: ${q.people.map((p) => `${esc(p[0])} ${Math.round(p[1] * 100)}%`).join(', ')} (${esc(q.why)})`).join('; ')}${s.splits.length > 6 ? `; and ${s.splits.length - 6} more` : ''}.</p>` : '';
   const ov = s.leads_over.length ? `<p class="cap">Ran the team over ${s.leads_over.map(esc).join(', ')} (shown under this GM, not counted).</p>` : '';
@@ -2170,8 +2173,8 @@ function titles(s) {
   if (!s.title_chances) $('titleNote').textContent = 'Title chances from 1979-80.';
   $('titleTiles').innerHTML = fact('Titles won', tw(s.titles_won), 'share of each title season', 'titles_won') + fact('Expected titles', tn(s.titles_expected), 'the same seasons, as the model rated them', 'titles_expected') +
     fact('Expected titles added', tt(s.titles_added), 'above an average GM, plus left minus inherited', 'titles_added') + fact('While in charge', tt(s.titles_produced_above_average), 'title chances above an average team', 'titles_produced') +
-    fact('Left behind', tn(s.titles_left), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'titles_left') + fact('Inherited', tn(s.titles_inherited), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'titles_left') +
-    (s.active ? '' : fact('At the time', tt(s.titles_added_at_time), `inherited ${tn(s.titles_inherited_at_time)}, left ${tn(s.titles_left_at_time)}, as projected`, 'titles_at_time'));
+    fact('Left behind', tn(s.titles_left), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'titles_left') + fact('Inherited', tn(s.titles_inherited), `${s.active ? 'as it has turned out so far' : 'as it turned out'}, ten seasons`, 'titles_left') +
+    (s.titles_added_at_time == null ? '' : fact('At the time', tt(s.titles_added_at_time), `inherited ${tn(s.titles_inherited_at_time)}, left ${tn(s.titles_left_at_time)}, as projected`, 'titles_at_time'));
   const L = s.detail.luck || {};
   $('luck').innerHTML = fact('Playoff luck', tt(s.playoff_luck), 'titles won minus expected titles', 'playoff_luck') + fact('Lottery', sgn(L.lottery), "the team's own pick against its odds", 'lottery') +
     fact('Games missed', num(L.games_missed_value), "value lost to players' absences", 'games_missed') + fact('Grade gap', sgn(L.grade_gap), 'how it turned out minus at the time', 'grade_gap');
@@ -2385,7 +2388,7 @@ function roster(s) {
   }
   $('left').innerHTML = lst(s.left_list);
   $('inhDay').textContent = onDay(s.lists_on.inherited);
-  $('inh').innerHTML = (s.active ? '<p class="cap">Still in office, so this is what the roster was projected to be worth on that day. The previous GM\'s card shows what it went on to produce, so the two figures differ.</p>' : '') + lst(s.inherited_list);
+  $('inh').innerHTML = (s.active ? '<p class="cap">What each player and pick has produced since that day, plus what is still projected. A player he was handed who became a star counts against him in full, not as his own find.</p>' : '') + lst(s.inherited_list);
   $('activePanel').hidden = !(s.active && s.cap_outlook && s.cap_outlook.length);
   $('capOut').innerHTML = s.active ? outlook(s.cap_outlook) : ''; if ($('billT')) cards('billT');
   ledger(s);
@@ -2459,7 +2462,7 @@ function outlook(rows) {
   const part = (r, k) => (r.incomplete && r.partial.includes(k) ? tip(why(r), `<i class="ring"></i>${r[k] ? `at least ${money(r[k])}` : 'not yet reported'}`, 'wait') : money(r[k]));
   const cell = (r) => r.incomplete ? tip(why(r), `<i class="ring"></i>${esc(r.status || 'not settled yet')}`, 'wait') : r.lines.status === 'not set yet' ? '<span class="na">lines not set yet</span>' : `${esc(r.status || '')}${r.cap_space ? `, ${money(r.cap_space)} of space` : ''}${r.over_tax_by ? `, ${money(r.over_tax_by)} over the tax` : ''}`;
   return `<p class="sub">Commitments on file, this season and the next two ${info('cap')}</p><div class="scroll"><table class="t bill cards" id="billT"><tr><th>Season</th><th>Committed</th><th>Dead money</th><th>Options</th><th>Cap</th><th>Where that stands</th><th>With options</th></tr>` +
-    rows.map((r) => `<tr><td>${r.season}</td><td>${part(r, 'committed')}</td><td>${part(r, 'dead_money')}</td><td>${money(r.player_options + r.team_options)}</td>` +
+    rows.map((r) => `<tr><td>${r.season}</td><td>${part(r, 'committed')}</td><td>${part(r, 'dead_money')}</td><td>${money(r.player_options + r.team_options + (r.mutual_options || 0))}</td>` +
       `<td>${r.lines.cap ? money(r.lines.cap) + (r.lines.status === 'projected' ? ' <span class="ts">projected</span>' : '') : '—'}</td><td>${cell(r)}</td><td>${r.incomplete ? tip(why(r), `<i class="ring"></i>${esc(r.status_with_options || 'not settled yet')}`, 'wait') : esc(r.status_with_options || '—')}</td></tr>`).join('') +
     `</table></div><p class="cap">${esc(rows[0].note[0].toUpperCase() + rows[0].note.slice(1))}.${rows.filter((r) => r.lines.status === 'projected').map((r) => ` ${r.season} lines are projected: ${esc(r.lines.basis)} (reported ${r.lines.reported}).`).join('')}</p>`;
 }

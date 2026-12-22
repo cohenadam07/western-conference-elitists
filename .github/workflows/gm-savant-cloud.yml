@@ -96,6 +96,7 @@ jobs:
           # habits, how the roster was built and title chances, each worked out a second way (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_habits.py built || rc=1
           # each season's rank and the pick ledger, each worked out a second way from the built pages
+          python3 -W ignore pipeline/basketball/gm/tests_in_office.py || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_season_ranks.py built || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_pickledger.py built || rc=1
           exit $rc

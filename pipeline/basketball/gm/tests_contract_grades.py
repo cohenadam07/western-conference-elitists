@@ -1,0 +1,101 @@
+"""
+tests_contract_grades.py: extensions and running contracts graded on every season they cover (B457).
+
+The rules on made-up seasons, the night's gate, and hand-checked deals in the grades on file. Seconds; no network.
+
+    python3 tests_contract_grades.py
+"""
+import gzip
+import json
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+C = os.path.join(HERE, '..', 'contracts')
+sys.path[:0] = [HERE, C]
+import contract_grades as CG  # noqa: E402
+import gm_model as GM  # noqa: E402
+import salary_slots as SAL  # noqa: E402
+
+FEED = os.path.join(C, 'data', 'gm_feed')
+GRADES = json.load(open(os.path.join(FEED, 'contract_grades.json')))
+BY = {(c['br_id'], c['signed']): c for c in GRADES['contracts']}
+
+
+class Rules(unittest.TestCase):
+    def test_an_option_goes_the_way_of_the_side_that_holds_it(self):
+        g = lambda v, how, dollars=None: GM.counted(v, {'open': how, 'guaranteed': dollars}, 100_000)
+        self.assertEqual([g(50, 'team'), g(-50, 'team')], [50, 0])                 # a team keeps a good season and drops a bad one
+        self.assertEqual([g(50, 'player'), g(-50, 'player')], [0, -50])            # a player leaves a cheap one and takes a rich one
+        self.assertEqual([g(50, 'mutual'), g(-50, 'mutual')], [0, 0])
+        self.assertEqual([g(-90, 'guarantee', 5_000_000), g(-30, 'guarantee', 5_000_000), g(-90, 'guarantee')], [-50, -30, 0])      # waived: only what was guaranteed is owed
+        self.assertEqual([g(50, None), g(-50, None)], [50, -50])
+
+    def test_what_is_still_open(self):
+        now = GM.M.nxt(GM.M.LAST_DONE)
+        later = GM.M.nxt(now)
+        self.assertIsNone(GM.still_open({'season': now, 'option': 'team', 'guarantee': None}))      # this season's option was used
+        self.assertEqual(GM.still_open({'season': later, 'option': 'player', 'guarantee': None}), 'player')
+        self.assertEqual(GM.still_open({'season': later, 'option': None, 'guarantee': 'partially guaranteed ($5,000,000)'}), 'guarantee')
+        self.assertIsNone(GM.still_open({'season': later, 'option': None, 'guarantee': 'guaranteed'}))
+
+    def test_caps_to_come(self):
+        proj = json.load(open(os.path.join(C, 'data', 'cap_projections.json')))['seasons']
+        s = max(proj)
+        self.assertEqual(GM.cap_ahead(s), GM.M.cap(s) or proj[s]['salary_cap'])
+        a, b = GM.cap_ahead(s), GM.cap_ahead(GM.M.nxt(s))
+        self.assertTrue(1.0 < b / a <= 1.10, b / a)                                # never more than the cap may rise in a year
+
+
+class Gate(unittest.TestCase):
+    deal = lambda self, i, g=10.0, done=2: {'br_id': f'p{i}', 'team': 'X', 'signed': '2024-07-06', 'grade_turned_out': g, 'seasons_done': done}
+
+    def test_the_same_grades_pass(self):
+        old = [self.deal(i) for i in range(100)]
+        self.assertEqual(CG.gate(old + [self.deal(200, None, 0)], old), [])
+
+    def test_a_missing_input_stops_it(self):
+        old = [self.deal(i) for i in range(100)]
+        self.assertIn('lost their grade', CG.gate(old[:97], old)[0])
+        self.assertIn('moved more than', CG.gate([self.deal(i, 10 if i > 4 else 90) for i in range(100)], old)[0])
+
+    def test_a_season_that_finished_is_not_a_move(self):
+        self.assertEqual(CG.gate([self.deal(i, 90, 3) for i in range(100)], [self.deal(i) for i in range(100)]), [])
+
+
+class OnFile(unittest.TestCase):
+    def test_hand_checked_deals(self):
+        """First season, length and total as reported (Hoops Rumors' extension trackers)."""
+        for br, day, start, years, pay in (('poeltja01', '2025-07-07', 2027, 3, 84_084_000), ('bridgmi01', '2025-08-01', 2026, 4, 150_000_000),
+                                           ('duranke01', '2025-10-19', 2026, 2, 90_000_000), ('mitchdo01', '2026-07-08', 2027, 4, 275_968_000),
+                                           ('mcdanja02', '2026-10-19', 2029, 1, 40_000_000), ('bookede01', '2025-07-10', 2028, 2, None)):      # his maximum moves with the cap
+            seasons = [f'{y}-{str(y + 1)[2:]}' for y in range(start, start + years)]
+            c = BY[(br, day)]
+            self.assertEqual([s['season'] for s in c['seasons']], seasons, br)
+            if pay:
+                self.assertLess(abs(sum(s['pay'] for s in c['seasons']) - pay), 1000, br)
+
+    def test_nothing_that_has_not_started_has_turned_out(self):
+        last = GM.M.LAST_DONE
+        n = 0
+        for c in GRADES['contracts']:
+            done = [s for s in c['seasons'] if s['season'] <= last]
+            self.assertEqual(c['grade_turned_out'] is None, not c['seasons_done'], c['player'])
+            self.assertLessEqual(c['seasons_done'], len(done), c['player'])
+            self.assertTrue(all(s.get('to_come') for s in c['seasons'] if s['season'] > last), c['player'])
+            self.assertLess(abs(sum(s['grade'] for s in c['seasons']) - c['grade']), 0.06 * len(c['seasons']) + 0.1, c['player'])
+            n += any(s.get('to_come') for s in c['seasons'])
+        self.assertGreater(n, 200)
+
+    def test_an_extension_starts_when_it_was_said_to(self):
+        rows = {(r['br_id'], r['date'], r['season']): r['seasons_under_contract'] for r in json.load(gzip.open(os.path.join(FEED, 'control.json.gz')))['rows']}
+        self.assertEqual(rows[('bookede01', '2025-07-10', '2028-29')], 2)           # the feed had 2026-27, on the contract he already had
+        self.assertEqual(rows[('bookede01', '2022-07-06', '2024-25')], 4)
+        self.assertEqual(SAL.extension_start('player:bookede01', 'PHO', '2025-07-10'), 2029)
+        self.assertEqual(SAL.extension_start('player:poeltja01', 'TOR', '2025-07-07'), 2028)
+        self.assertIsNone(SAL.extension_start('player:nobody99', 'TOR', '2025-07-07'))
+
+
+if __name__ == '__main__':
+    unittest.main()

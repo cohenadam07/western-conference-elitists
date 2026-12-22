@@ -8,7 +8,8 @@ The Contract tab's files (pipeline/basketball/contracts), read only from CONTRAC
 <repo>/pipeline/basketball/contracts/data):
     salaries_history.json, team_payroll_history.json      cap hits, Team Salary, tax, dead money
     gm_feed/control.json.gz                               contracts: seasons left, through trades
-    gm_feed/contract_grades.json                          the market model's grade of each contract
+    gm_feed/contract_grades.json                          the market model's grade of each contract (contract_grades.py makes
+                                                          tonight's in out/, so a new deal is graded the night it is on file)
     gm_feed/apron_status, coverage, cap_outlook           cap line, complete team-seasons, the next three seasons
 AVAILABLE needs the files and ENABLED; without them every function returns its fields as None.
 Nothing here reads Front Office (cap_engine, contracts_2026_27.json and the rest are never touched).
@@ -50,8 +51,20 @@ TESTING = os.environ.get('GM_SALARIES') == '1'
 AVAILABLE = (ENABLED or TESTING) and FILES_PRESENT
 
 
-def _load(key):
+NIGHTLY = os.path.join(HERE, 'out', 'contract_grades.json')         # contract_grades.py's, from tonight's contracts
+
+
+def path_of(key):
+    """Where a file is read from: the contract grades from the night's own copy, unless the one in the repo is newer."""
     p = os.path.join(DATA, FILES[key])
+    if key != 'grades' or 'CONTRACTS_DATA' in os.environ or not os.path.exists(NIGHTLY):
+        return p
+    new, old = json.load(open(NIGHTLY)), json.load(open(p))
+    return NIGHTLY if (new.get('rules') or 0, new.get('as_of') or '') >= (old.get('rules') or 0, old.get('as_of') or '') else p
+
+
+def _load(key):
+    p = path_of(key)
     return json.load(gzip.open(p) if p.endswith('.gz') else open(p))
 
 
@@ -162,6 +175,18 @@ def _control_on(br, team, day):
             return r['seasons_under_contract'] + start - y, r
     used = max(0, y - start)
     return max(0, r['seasons_under_contract'] - used), r
+
+
+def extension_start(asset, team, day):
+    """The first season (its end year) of the extension a player signed with a team on a day, from the contract feed, or None."""
+    br = _pid(asset)
+    if not AVAILABLE or not br:
+        return None
+    import datetime as dt
+    on = dt.date.fromisoformat(day)
+    got = [r for t in {_team(team, _y(day)), _team(team, _y(day) + 1)} for r in _data()['control'].get(br, [])
+           if r['team'] == t and r.get('season') and abs((dt.date.fromisoformat(r['date']) - on).days) <= 7 and int(r['season'][:4]) + 1 > _y(day)]
+    return min(int(r['season'][:4]) + 1 for r in got) if got else None
 
 
 def contract_grade(d):

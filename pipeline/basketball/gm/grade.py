@@ -889,9 +889,9 @@ def expected(aid, team, day, new_deal=False):
     return {y: v * wt.get(y, 0.0) for y, v in s.items()}, early, m
 
 
-def expected_total(aid, team, day, y0, new_deal=False):
+def expected_total(aid, team, day, y0, new_deal=False, first=0):
     s, early, m = expected(aid, team, day, new_deal)
-    return sum(v * w(y, y0) for y, v in s.items() if y0 <= y < y0 + HORIZON), early, m
+    return sum(v * w(y, y0) for y, v in s.items() if max(y0, first) <= y < y0 + HORIZON), early, m
 
 
 def trade_parts(tx, team, day):
@@ -919,7 +919,17 @@ def at_seasons(d):
     if d['type'] in ('trade', 'sign-and-trade'):
         return stream_sum([(sg, tuple(s.items())) for sg, s, _, _ in trade_parts(d['tx'], d['team'], d['agreed'])])
     gone = d['type'] in ('waiver', 'release', 'left in free agency')
-    return stream_sum([(-1 if gone else 1, tuple(expected(d['asset'], d['team'], d['agreed'], gone)[0].items()))])
+    first = extension_starts(d['asset'], d['team'], d['agreed'])[0] if d['type'] == 'extension' else 0
+    return stream_sum([(-1 if gone else 1, tuple((y, v) for y, v in expected(d['asset'], d['team'], d['agreed'], gone)[0].items() if y >= first))])
+
+
+def extension_starts(aid, team, day):
+    """(the first season an extension covers, by its end year, whether the contract file says so). Until it starts he is under the
+    contract he had, so what he gives before then is not what the extension kept (B457: Jakob Poeltl's July 2025 extension starts
+    in 2027-28, and two seasons already paid for counted in it). Not on file: the season after the one it was signed in."""
+    import salary_slots as SAL
+    s = SAL.extension_start(aid, team, day)
+    return (s, True) if s else (season_of(day) + 1, False)
 
 
 def own_from(aid, d, team, games_after=None):
@@ -1239,6 +1249,10 @@ def drafts():
     return out
 
 
+# beside every re-signing and extension: its value is what the team kept, whatever he costs; the grade against cost has the pay
+KEPT_NOTE = 'value kept, whatever he costs: see his grade against cost'
+
+
 def roster_moves():
     """Signings, claims, waivers, releases, inferred lapses; re-signings and extensions from the transaction text."""
     out = []
@@ -1289,7 +1303,7 @@ def roster_moves():
                 lc.append('the departure is inferred (no transaction; the Contract tab will date it)')
                 lc.append('pending the Contract tab: whether the team could have kept him (a free agent may simply leave)')
             if k == 're-sign':
-                lc.append('pending the Contract tab: value retained, not value over what he was paid')
+                lc.append(KEPT_NOTE)
             if sign > 0 and before == team and k != 're-sign':
                 lc.append('already his team\'s: credited to the move that brought him (his draft, or the trade)')
             out.append({'type': typ, 'contract': e.get('contract'), 'rights': e.get('rights'), 'team': team, 'date': d, 'agreed': d, 'asset': aid, 'player': A.get(aid, {}).get('name'),
@@ -1309,16 +1323,20 @@ def roster_moves():
         y0 = season_of(r['date'])
         typ = 'extension' if r['kind'] == 'extend' else 're-signing'
         sid = stable_id({'type': typ, 'team': r['to'], 'agreed': r['date'], 'asset': aid})
-        at, early, model = at_time_of(sid, lambda: expected_total(aid, r['to'], r['date'], y0))
+        first, filed = extension_starts(aid, r['to'], r['date']) if typ == 'extension' else (y0, True)
+        at, early, model = at_time_of(sid, lambda: expected_total(aid, r['to'], r['date'], y0, first=first))
         ev = EV.get(aid, [])
         p_ = max((k for k, (d_, i_, e_) in enumerate(ev) if d_ <= r['date']), default=None)
-        kept = turned_out(sid, lambda: held(aid, p_)) if p_ is not None else ()
+        kept = turned_out(sid, lambda: tuple((y, v) for y, v in held(aid, p_) if y >= first)) if p_ is not None else ()
         KEPT[sid] = kept
         to = horizon(kept, y0) if p_ is not None else 0.0   # value kept: shown, not added
+        waits = first > NOW_SEASON                          # nothing of it has turned out yet
         out.append({'type': typ, 'team': r['to'], 'date': r['date'], 'agreed': r['date'], 'asset': aid, 'additive': False,
-                    'player': r['players'][0]['name'], 'at_time': None if early or at is None else round(at, 1), 'turned_out': round(to, 1),
+                    'player': r['players'][0]['name'], 'at_time': None if early or at is None else round(at, 1), 'turned_out': None if waits else round(to, 1),
                     'at_time_note': 'not enough earlier data' if early else None, 'models': [model] if model else [],
-                    'low_confidence': ['pending the Contract tab: value retained, not value over what he was paid'],
+                    **({'starts': f'{first - 1}-{str(first)[2:]}'} if typ == 'extension' else {}),
+                    **({'turned_out_note': f'too early: the extension starts in {first - 1}-{str(first)[2:]}'} if waits else {}),
+                    'low_confidence': [KEPT_NOTE] + ([] if filed else ['its first season is not on file: counted from the season after he signed']),
                     'credit': credit(r['to'], r['date']), 'source': r['source']})
     return out
 

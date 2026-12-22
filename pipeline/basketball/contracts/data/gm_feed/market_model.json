@@ -1,12 +1,12 @@
 {
- "note": "gm_model.py \u2014 Module 6: the market model behind the cost-adjusted grade (Adam, Nov 25 2026). Light: about a minute.\n\nEvery negotiated signing since 2005-06 on GM Savant's ledger, with the value GM Savant projected for each of its\nseasons on the signing day (gm_market.projected_at_signing), the player's age and position, and the contract's\nlength. Each contract-season predicts pay as a share of that season's cap. Three models:\n  line        the era line in use until now: share = floor + price x projected value (pooled).\n  regression  share = a_t + p_t x projected value + age + age^2 + length + contract year (+ position, kept only if\n              it lowers out-of-sample error); a_t and p_t are the signing summer's own market (the 2016 cap-spike\n              summer is its own), shrunk toward the pooled values by a ridge penalty.\n  comps       the five nearest contracts by projected value, age and length, nearer summers weighted more; the\n              prediction is their pay share in the same contract year (else their average).\n  tobit       the regression with max deals as censored observations: a max salary means the market would pay at\n              least that, not exactly that (Adam, Nov 25). Chosen when its out-of-sample error is no worse.\nOut of sample, two ways, for every signing summer from 2008-09:\n  forecast    trained on earlier summers only: a summer's own market is unknown.\n  grading     trained on earlier summers plus the other contracts of the same summer (five folds), never the\n              contract itself or anything later: what the market that summer paid for such a player.\nFit rows: verified salaries, negotiated (no rookie-scale or minimum season), max deals left out (they sit at a\nceiling). Max deal: a first season at or within a dollar of the max for his years of service. Seasons that belong\nto an extension are not the signing's: a first-round pick's rookie-deal seasons, and seasons from a salary jump of\nmore than 25%.\n\nThe grade (per season): (the chosen model's predicted pay, floored at his minimum salary and uncapped above, minus\nactual pay) / that season's marginal price (dollars per point from the model's p_t), summed over the contract.\nRookie-scale seasons are left out: the draft grade already counts that value. Minimum deals stay in. Known gap:\nLeBron James's 2021 extension is not on file and raised him within one contract's limits, so his 2018 signing\ncounts 2022-23. \"What the market would pay\" is the\nsame prediction capped at his max and floored at his minimum, for context. Each graded contract keeps its five\nclosest comparable contracts (the comps search) so the tab can show them.",
+ "note": "gm_model.py \u2014 Module 6: the market model behind the cost-adjusted grade (Adam, Nov 25 2026). Light: about a minute.\n\nEvery negotiated signing since 2005-06 on GM Savant's ledger, with the value GM Savant projected for each of its\nseasons on the signing day (gm_market.projected_at_signing), the player's age and position, and the contract's\nlength. Each contract-season predicts pay as a share of that season's cap. Three models:\n  line        the era line in use until now: share = floor + price x projected value (pooled).\n  regression  share = a_t + p_t x projected value + age + age^2 + length + contract year (+ position, kept only if\n              it lowers out-of-sample error); a_t and p_t are the signing summer's own market (the 2016 cap-spike\n              summer is its own), shrunk toward the pooled values by a ridge penalty.\n  comps       the five nearest contracts by projected value, age and length, nearer summers weighted more; the\n              prediction is their pay share in the same contract year (else their average).\n  tobit       the regression with max deals as censored observations: a max salary means the market would pay at\n              least that, not exactly that (Adam, Nov 25). Chosen when its out-of-sample error is no worse.\nOut of sample, two ways, for every signing summer from 2008-09:\n  forecast    trained on earlier summers only: a summer's own market is unknown.\n  grading     trained on earlier summers plus the other contracts of the same summer (five folds), never the\n              contract itself or anything later: what the market that summer paid for such a player.\nFit rows: verified salaries, negotiated (no rookie-scale or minimum season), max deals left out (they sit at a\nceiling). Max deal: a first season at or within a dollar of the max for his years of service. Seasons that belong\nto an extension are not the signing's: a first-round pick's rookie-deal seasons, and seasons from a salary jump of\nmore than 25%.\n\nThe grade (per season): (the chosen model's predicted pay, floored at his minimum salary and uncapped above, minus\nactual pay) / that season's marginal price (dollars per point from the model's p_t), summed over the contract.\nRookie-scale seasons are left out: the draft grade already counts that value. Minimum deals stay in. Known gap:\nLeBron James's 2021 extension is not on file and raised him within one contract's limits, so his 2018 signing\ncounts 2022-23. \"What the market would pay\" is the\nsame prediction capped at his max and floored at his minimum, for context. Each graded contract keeps its five\nclosest comparable contracts (the comps search) so the tab can show them.\n\nSeasons to come (B457, Dec 22, 2026). Every season on file counts, not only those played: until then a deal running past\nthe last finished season was graded on part of its pay, and an extension that had not started on none of it. A season\nwhose cap is not set is priced on the league's projection, and after the last projection on the cap's average growth over\nthe last ten set seasons. An option or a guarantee still open counts as the side that holds it would use it, on what was\nprojected the day he signed: a team option no worse than zero, a player option no better, a mutual option zero, and a\nseason not fully guaranteed no worse than its guaranteed money. A season past the five the projection covers is left out\n('not_projected'). The models are still fitted on finished seasons, plus the season in progress for deals signed for it.\n'grade_turned_out' covers the seasons finished so far.",
  "out_of_sample": {
   "line | grading": {
-   "rows": 1616,
+   "rows": 1627,
    "rmse_share": 0.0525,
-   "mae_share": 0.0407,
-   "median_abs_dollars": 3014746,
-   "bias_share": -0.0031,
+   "mae_share": 0.0408,
+   "median_abs_dollars": 3030335,
+   "bias_share": -0.0029,
    "by_era_rmse": {
     "2005-11": 0.0396,
     "2011-17": 0.0519,
@@ -15,24 +15,24 @@
    }
   },
   "comps | grading": {
-   "rows": 1616,
-   "rmse_share": 0.0489,
+   "rows": 1627,
+   "rmse_share": 0.0488,
    "mae_share": 0.0349,
-   "median_abs_dollars": 2192257,
-   "bias_share": -0.0035,
+   "median_abs_dollars": 2225476,
+   "bias_share": -0.0037,
    "by_era_rmse": {
-    "2005-11": 0.0359,
-    "2011-17": 0.0484,
-    "2017-23": 0.0501,
-    "2023-26": 0.0568
+    "2005-11": 0.0337,
+    "2011-17": 0.0481,
+    "2017-23": 0.0508,
+    "2023-26": 0.0562
    }
   },
   "line | forecast": {
-   "rows": 1616,
+   "rows": 1627,
    "rmse_share": 0.0529,
-   "mae_share": 0.0409,
-   "median_abs_dollars": 2980596,
-   "bias_share": -0.0036,
+   "mae_share": 0.041,
+   "median_abs_dollars": 3030295,
+   "bias_share": -0.0035,
    "by_era_rmse": {
     "2005-11": 0.0402,
     "2011-17": 0.0526,
@@ -41,63 +41,63 @@
    }
   },
   "comps | forecast": {
-   "rows": 1616,
-   "rmse_share": 0.0477,
-   "mae_share": 0.0349,
-   "median_abs_dollars": 2317568,
-   "bias_share": -0.0045,
+   "rows": 1627,
+   "rmse_share": 0.0475,
+   "mae_share": 0.0348,
+   "median_abs_dollars": 2316722,
+   "bias_share": -0.0046,
    "by_era_rmse": {
     "2005-11": 0.0371,
     "2011-17": 0.0485,
     "2017-23": 0.0479,
-    "2023-26": 0.0531
+    "2023-26": 0.052
    }
   },
   "regression | grading": {
-   "rows": 1616,
-   "rmse_share": 0.0445,
-   "mae_share": 0.033,
-   "median_abs_dollars": 2205740,
-   "bias_share": -0.0021,
+   "rows": 1627,
+   "rmse_share": 0.0444,
+   "mae_share": 0.0331,
+   "median_abs_dollars": 2293990,
+   "bias_share": -0.0019,
    "by_era_rmse": {
-    "2005-11": 0.0311,
-    "2011-17": 0.044,
-    "2017-23": 0.0465,
-    "2023-26": 0.0504
+    "2005-11": 0.0317,
+    "2011-17": 0.0441,
+    "2017-23": 0.0462,
+    "2023-26": 0.0498
    }
   },
   "tobit (max deals censored) | grading": {
-   "rows": 1616,
-   "rmse_share": 0.0443,
-   "mae_share": 0.0334,
-   "median_abs_dollars": 2248624,
-   "bias_share": 0.0005,
+   "rows": 1627,
+   "rmse_share": 0.0447,
+   "mae_share": 0.0336,
+   "median_abs_dollars": 2224018,
+   "bias_share": 0.0004,
    "by_era_rmse": {
-    "2005-11": 0.031,
-    "2011-17": 0.0435,
-    "2017-23": 0.047,
-    "2023-26": 0.0489
+    "2005-11": 0.0309,
+    "2011-17": 0.0443,
+    "2017-23": 0.0471,
+    "2023-26": 0.0491
    }
   },
   "regression | forecast": {
-   "rows": 1616,
+   "rows": 1627,
    "rmse_share": 0.046,
    "mae_share": 0.033,
-   "median_abs_dollars": 2139859,
-   "bias_share": -0.0092,
+   "median_abs_dollars": 2177189,
+   "bias_share": -0.0091,
    "by_era_rmse": {
     "2005-11": 0.0305,
     "2011-17": 0.0467,
     "2017-23": 0.0477,
-    "2023-26": 0.051
+    "2023-26": 0.0509
    }
   },
   "tobit (max deals censored) | forecast": {
-   "rows": 1616,
+   "rows": 1627,
    "rmse_share": 0.0457,
-   "mae_share": 0.0328,
-   "median_abs_dollars": 2115085,
-   "bias_share": -0.0094,
+   "mae_share": 0.0329,
+   "median_abs_dollars": 2122266,
+   "bias_share": -0.0092,
    "by_era_rmse": {
     "2005-11": 0.0305,
     "2011-17": 0.0467,
@@ -111,44 +111,44 @@
  "ridge_lambda": 30,
  "ridge_lambda_oos_rmse": {
   "10": 0.0447,
-  "30": 0.0443,
+  "30": 0.0445,
   "100": 0.0447,
-  "300": 0.0448
+  "300": 0.0449
  },
  "squared_term_kept": false,
  "by_deal_type": {
   "regression": {
    "negotiated": {
-    "seasons": 2873,
-    "mean": 1.8,
-    "median": 17.8
+    "seasons": 3324,
+    "mean": 0.6,
+    "median": 17.0
    },
    "minimum": {
-    "seasons": 428,
-    "mean": 36.7,
-    "median": 34.8
+    "seasons": 489,
+    "mean": 39.7,
+    "median": 36.5
    },
    "max": {
-    "seasons": 264,
-    "mean": -168.0,
-    "median": -173.9
+    "seasons": 378,
+    "mean": -181.6,
+    "median": -184.1
    }
   },
   "tobit (max deals censored)": {
    "negotiated": {
-    "seasons": 2873,
-    "mean": 5.0,
-    "median": 16.5
+    "seasons": 3324,
+    "mean": 4.3,
+    "median": 15.9
    },
    "minimum": {
-    "seasons": 428,
-    "mean": 28.5,
-    "median": 24.3
+    "seasons": 489,
+    "mean": 31.1,
+    "median": 26.6
    },
    "max": {
-    "seasons": 264,
-    "mean": -118.4,
-    "median": -124.8
+    "seasons": 378,
+    "mean": -132.8,
+    "median": -136.1
    }
   }
  },
@@ -171,9 +171,13 @@
   "2020-21": 102133,
   "2021-22": 100785,
   "2022-23": 108660,
-  "2023-24": 97215,
-  "2024-25": 146734,
-  "2025-26": 93004
+  "2023-24": 94656,
+  "2024-25": 147054,
+  "2025-26": 92982,
+  "2026-27": 104353,
+  "2027-28": 103044,
+  "2028-29": 103044,
+  "2029-30": 103044
  },
  "known_gap": "LeBron James's 2021 extension (2022-23 on) is not on file and raised him within one contract's limits, so his 2018 signing's grade counts 2022-23"
 }

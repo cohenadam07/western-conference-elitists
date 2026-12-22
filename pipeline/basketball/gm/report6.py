@@ -141,7 +141,7 @@ for r in want[:10]:
     for d, wt in decs:
         at = '   n/a' if d.get('at_time') is None else f"{d['at_time']:+6.0f}"
         lc = ' [low confidence]' if d['low_confidence'] and d['type'] in ('trade', 'sign-and-trade', 'draft') else ''
-        w(f"     {d['agreed']} {at} | {d['turned_out']:+6.0f}{'' if wt == 1 else f'  (credit {wt:.2f})'}  {label(d)}{lc}")
+        w(f"     {d['agreed']} {at} | {(d.get('turned_out') or 0):+6.0f}{'' if wt == 1 else f'  (credit {wt:.2f})'}  {label(d)}{lc}")
 w('')
 
 # ---------------------------------------------------------------- gaps by era

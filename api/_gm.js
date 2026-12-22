@@ -64,15 +64,15 @@ function spellCard(s) {
     seasons_counted: s.seasons_counted ?? null, rank_note: s.rank_note || null, titles_team_won: s.titles_team_won ?? null, early_era: !!s.early_era,
     gm_value_added: s.gm_value_added, per_season: s.gm_value_added_per_season, percentile_all: s.pct_all, percentile_active: s.pct_active,
     player_value_line: s.gm_value_added_player[K], produced: s.produced_margin_adj, inherited: s.inherited[K], left: s.left[K],
-    // finished tenures: what he inherited and left at what it went on to produce (the headline values them as projected)
+    // what the headline's inherited and left are valued on
     headline_basis: s.headline_basis,
-    // finished tenures: the headline is as it turned out; this is the same on projection (active GMs: the headline itself)
-    at_the_time: s.active ? null : { gm_value_added: s.gm_value_added_at_time[K], inherited: s.inherited_at_time[K], left: s.left_at_time[K] },
+    // the headline is as it turned out (so far, for a GM in office); this is the same on projection
+    at_the_time: { gm_value_added: s.gm_value_added_at_time[K], inherited: s.inherited_at_time[K], left: s.left_at_time[K] },
     valued_on: s.valued_on ?? null, luck: s.detail && s.detail.luck ? { lottery: s.detail.luck.lottery, games_missed_value: s.detail.luck.games_missed_value, grade_gap: s.detail.luck.grade_gap } : null,
     skills: s.detail && s.detail.drafting ? { drafting_over_slot: s.detail.drafting.over_slot, picks: s.detail.drafting.picks, trades_turned_out: s.detail.trades.turned_out, trades_at_time: s.detail.trades.at_time, trades: s.detail.trades.n,
       free_agency: s.detail.free_agency.stars + s.detail.free_agency.role, role_players: s.detail.role_players, re_signing: s.detail.re_signing, development: s.detail.development.value_over_projection, coach_hiring: s.detail.coach_hiring } : null,
     shared_credit: s.splits.map((x) => ({ from: x.from, to: x.to, people: x.people.map((p) => ({ name: p[0], weight: p[1] })), why: x.why })),
-    titles: { expected_titles_added: s.titles_added, at_the_time: s.active ? null : s.titles_added_at_time, while_in_charge: s.titles_produced_above_average, left: s.titles_left, inherited: s.titles_inherited,
+    titles: { expected_titles_added: s.titles_added, at_the_time: s.titles_added_at_time, while_in_charge: s.titles_produced_above_average, left: s.titles_left, inherited: s.titles_inherited,
       titles_won: s.titles_won, expected_titles: s.titles_expected, playoff_luck: s.playoff_luck, blended: s.blended, blended_percentile: s.pct_blended, titles_percentile: s.pct_titles },
     salaries: pickNull(s, SAL_SPELL),
     ...((s.penalties || []).length ? { league_penalties: s.penalties } : {}),
@@ -87,11 +87,12 @@ export async function gmProfile({ gm }) {
   const spells = g.spells.map(spellCard)
   const structured = { gm: { id: r.file, name: g.name, url: gmUrl(r.file) }, spells, worked_under: g.under.map((u) => ({ under: u.under, team: u.team, from: u.from, to: u.to, title: u.title })),
     pool_all: idx.meta.pool_all, pool_active: idx.meta.pool_active, salaries: idx.meta.salaries || null, notes: idx.meta.notes.map(([k, v]) => `${k}: ${v}`), data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
-  const L = [`${g.name}, NBA GM Savant (${gmUrl(r.file)}). GM Value Added = production above an average GM (margin, 30% of opponents' shooting luck out) + what he left - what he inherited, in ${POINTS}; finished tenures as they turned out, active ones on projection.`]
+  const L = [`${g.name}, NBA GM Savant (${gmUrl(r.file)}). GM Value Added = production above an average GM (margin, 30% of opponents' shooting luck out) + what he left - what he inherited, in ${POINTS}; each tenure as it turned out, or has so far.`]
   for (const s of spells) {
     L.push(`${s.team_name} ${span(s)}: ${sgn(s.gm_value_added[K])} (${sgn(s.per_season)} a season; ${s.ranked ? `${ordinal(s.percentile_all)} percentile vs ${idx.meta.pool_all}` : `${s.rank_note || 'not ranked'}`}); produced ${sgn(s.produced)}, left ${sgn(s.left)}, inherited ${sgn(s.inherited)}; player-value line ${sgn(s.player_value_line)}; at 0/10/20%: ${['0.0', '0.1', '0.2'].map((k) => sgn(s.gm_value_added[k])).join(' / ')}.`)
-    L.push(s.at_the_time ? `  That headline is as it turned out (what he inherited and left at what it went on to produce). At the time, on projection: ${sgn(s.at_the_time.gm_value_added)}; inherited ${sgn(s.at_the_time.inherited)}, left ${sgn(s.at_the_time.left)}.`
-      : '  Still in office: the headline values what he inherited and leaves on projection.')
+    // files written before the first refresh with B458 still hold the projection
+    if ((s.headline_basis || '').startsWith('projected')) L.push('  Still in office: the headline values what he inherited and leaves on projection.')
+    else L.push(`  That headline is as it turned out${s.active ? ' so far: still in office, so what he holds today is on projection' : ''} (what he inherited${s.active ? '' : ' and left'} at what it went on to produce). At the time, on projection: ${sgn(s.at_the_time.gm_value_added)}; inherited ${sgn(s.at_the_time.inherited)}, left ${sgn(s.at_the_time.left)}.`)
     if (s.skills) L.push(`  What happened (no percentile: ${(idx.meta.repeat_sentence || 'no skill repeats').replace(/^Only/, 'only')}): drafting ${sgn(s.skills.drafting_over_slot)} over the slot (${s.skills.picks} picks); trades ${sgn(s.skills.trades_turned_out)} as they turned out, ${sgn(s.skills.trades_at_time)} at the time (${s.skills.trades}); free agency ${sgn(s.skills.free_agency)}; re-signing ${sgn(s.skills.re_signing)} (may reflect the stars he had); development ${sgn(s.skills.development)} (shared with the coach).`)
     L.push(`  Titles: expected titles added ${tt(s.titles.expected_titles_added)}${s.titles.blended_percentile == null ? '' : ` (${ordinal(s.titles.titles_percentile)} pct)`}; won ${s.titles.titles_won.toFixed(1)} against ${s.titles.expected_titles.toFixed(2)} expected (playoff luck ${tt(s.titles.playoff_luck)}); blended ${sgn(s.titles.blended)}${s.titles.blended_percentile == null ? '' : ` (${ordinal(s.titles.blended_percentile)} pct)`}.`)
     if (s.luck) L.push(`  Luck, apart: lottery ${sgn(s.luck.lottery)}, games missed ${sgn(-s.luck.games_missed_value)}, grade gap ${sgn(s.luck.grade_gap)}.`)

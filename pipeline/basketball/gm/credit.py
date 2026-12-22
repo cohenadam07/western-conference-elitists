@@ -669,7 +669,11 @@ def main():
     fp = os.path.join(OUT, 'fo_pending.json')
     for r in (json.load(open(fp)).values() if os.path.exists(fp) else []):
         if r['kind'] == 'starts':
-            co.append({'tenure_id': f"auto:{norm(r['person']).replace(' ', '')}:{r['team']}:{r['date'][:4]}", 'person_id': 'auto:' + norm(r['person']).replace(' ', ''),
+            if any(t['team'] == r['team'] and same_person(t['person'], r['person']) and (t['end'] is None or t['end'] >= r['date']) for t in T + co):
+                continue                              # Basketball-Reference has him there by now: one tenure, not two
+            # a man who has run a team before keeps his one page
+            pid = next((t['person_id'] for t in T + co if same_person(t['person'], r['person'])), 'auto:' + norm(r['person']).replace(' ', ''))
+            co.append({'tenure_id': f"auto:{norm(r['person']).replace(' ', '')}:{r['team']}:{r['date'][:4]}", 'person_id': pid,
                        'person': r['person'], 'team': r['team'], 'title': None, 'role': 'shared', 'start': r['date'], 'start_precision': 'day', 'start_line': r['line'],
                        'end': None, 'end_precision': 'active', 'end_line': None, 'flags': [], 'under': [], 'kind': 'auto', 'status': r['status'],
                        'sources': [r['source']] + r['confirmations']})

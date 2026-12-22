@@ -34,6 +34,7 @@ from diskguard import guard  # noqa: E402
 from releases import get  # noqa: E402
 import namematch  # noqa: E402
 import espn_dead_money  # noqa: E402
+import reported_terms  # noqa: E402
 import rookie_options  # noqa: E402
 import splits  # noqa: E402
 import charges  # noqa: E402
@@ -353,6 +354,30 @@ def declined_options(contracts, raw):
     return rep
 
 
+def reported_options(contracts, raw):
+    """B456: the options and guarantees Basketball-Reference's notes leave out. Stops the refresh if a page is missing or a
+    line cannot be read, as declined_options does: an option shown as money owed is a wrong payroll."""
+    def page(url):
+        c, b = get(url, offline=True)
+        if c != 200:
+            sys.exit(f'STOPPED: a page of options and guarantees has not been read (B456): {url}')
+        return b.decode('utf8', 'replace')
+    try:
+        lists = {s: (u, reported_terms.parse_list(page(u), s)) for s, u in reported_terms.LISTS.items() if s > SEASON}
+        trackers = [(u, reported_terms.parse_tracker(page(u))) for u in (raw['hr'][k]['url'] for k in ('extensions', 'extensions_2025'))]
+    except ValueError as e:
+        sys.exit(f'STOPPED: options and guarantees (B456): {e}')
+    if plus(SEASON, 1) not in lists:
+        print(f'options: no free-agent list on file for {plus(SEASON, 1)} (reported_terms.py LISTS)')
+    rep = reported_terms.apply(contracts, lists, trackers, reported_terms.load(), SEASON)
+    print(f"options and guarantees Basketball-Reference leaves out: {len(rep['added'])} options, {len(rep['guarantees'])} guarantees; "
+          f"{len(rep['settled'])} old options settled by an extension"
+          + ''.join(f"; {k.replace('_', ' ')}: {', '.join(rep[k])}" for k in ('held', 'not_ours') if rep[k])
+          + ''.join(f"; {x['player']} {x['season']}: ours {x['ours']:,}, listed {x['listed']:,}" for x in rep['salary_differs'])
+          + ''.join(f"; {x['player']}: {x['ours']:,} guaranteed here, {x['basketball_reference']:,} on Basketball-Reference" for x in rep['guarantee_gap']))
+    return rep
+
+
 def tag(espn, br, rules, espn_shift, espn_stale=False):
     """-> (tag, chosen cap hit, cash, marker, detail)."""
     hits = [k for k, v in rules.items() if v in (espn, br)]
@@ -649,11 +674,12 @@ def main():
     guessed = splits.estimated(contracts, AS_OF)
     print(f"yearly split only estimated: {len(guessed)} ({', '.join(guessed)})")
     options_rep = declined_options(contracts, raw)
+    terms_rep = reported_options(contracts, raw)
     ESPN_DEAD.extend(espn_dead_money.apply(contracts))
     switch_status()
     os.makedirs(DATA, exist_ok=True)
     json.dump({'season': SEASON, 'as_of': AS_OF, 'calendar': cal_url and {'url': cal_url, 'regular_season': [s0.isoformat(), s1.isoformat()]},
-               'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'trade_moves': TRADE_MOVES, 'rookie_options': options_rep,
+               'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'trade_moves': TRADE_MOVES, 'rookie_options': options_rep, 'reported_terms': terms_rep,
                'last_trades': {k: {x: v[x] for x in ('from', 'to', 'date')} for k, v in LAST_TRADE.items()}, 'unmatched_names': unmatched, 'espn_without_br_row': espn_only},
               open(os.path.join(DATA, 'contracts_current.json'), 'w'), indent=1)
     team_totals(contracts)

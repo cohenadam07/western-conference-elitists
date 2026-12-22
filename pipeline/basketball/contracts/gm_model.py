@@ -28,7 +28,17 @@ counts 2022-23. "What the market would pay" is the
 same prediction capped at his max and floored at his minimum, for context. Each graded contract keeps its five
 closest comparable contracts (the comps search) so the tab can show them.
 
-    python3 gm_model.py      -> data/gm_feed/market_model.json, data/gm_feed/contract_grades.json
+Seasons to come (B457, Dec 22, 2026). Every season on file counts, not only those played: until then a deal running past
+the last finished season was graded on part of its pay, and an extension that had not started on none of it. A season
+whose cap is not set is priced on the league's projection, and after the last projection on the cap's average growth over
+the last ten set seasons. An option or a guarantee still open counts as the side that holds it would use it, on what was
+projected the day he signed: a team option no worse than zero, a player option no better, a mutual option zero, and a
+season not fully guaranteed no worse than its guaranteed money. A season past the five the projection covers is left out
+('not_projected'). The models are still fitted on finished seasons, plus the season in progress for deals signed for it.
+'grade_turned_out' covers the seasons finished so far.
+
+    python3 gm_model.py      -> data/gm_feed/market_model.json, data/gm_feed/contract_grades.json (needs GM_CACHE, the game
+                                tables; GM Savant's nightly rebuild runs it into its own out/: ../gm/contract_grades.py)
 """
 import contextlib
 import io
@@ -76,7 +86,9 @@ def build(T):
     out = []
     import datetime as dt
     signed = M.signed_seasons(T)
-    for sg in signed + extensions(T, signed):
+    deals = signed + extensions(T, signed)
+    ahead(T, deals)
+    for sg in deals:
         if sg['date'] < f'{FIRST[:4]}-07-01':
             continue
         seasons = [r for r in sg['seasons'] if r['season'] not in rookie.get(sg['br_id'], set())]   # extension split
@@ -97,13 +109,16 @@ def build(T):
             or len(seasons)
         s0 = seasons[0]['season']
         yos = sum(1 for x in T.yos_seasons(sg['br_id']) if x < s0)
-        mx = M.max_for(s0, yos)
+        yos += max(0, season_year(s0) - season_year(M.nxt(max([M.LAST_DONE, *T.yos_seasons(sg['br_id'])]))))      # the seasons between now and its start
+        mx = bound(M.max_for, s0, yos)
         max_deal = bool(mx and seasons[0]['cap_hit'] and seasons[0]['cap_hit'] >= mx - 1)
-        rows_k = []
+        rows_k, beyond = [], []
         for k, r in enumerate(seasons):
             s = r['season']
             y = season_year(s) + 1
-            c = M.cap(s)
+            c = cap_ahead(s)
+            if s > M.LAST_DONE and s not in pr and r['cap_hit']:
+                beyond.append(s)
             if not c or s not in pr or not r['cap_hit'] or (r.get('detail') or {}).get('dead_money'):
                 continue
             det = r.get('detail') or {}
@@ -111,14 +126,114 @@ def build(T):
             rows_k.append({'season': s, 'k': k + 1, 'pay': r['cap_hit'], 'share': r['cap_hit'] / c, 'cap': c,
                            'proj': pr[s], 'realized': M._PID.g.VAL.get((M._PID.g.vid_of(f"player:{sg['br_id']}"), y), 0.0) if s <= M.LAST_DONE else None, 'verified': r['verification'] in M.VERIFIED and not det.get('two_way'),
                            'rule_set': M.rule_set([r]), 'yos': yos + k,
+                           'ahead': s > M.LAST_DONE, 'open': still_open(r), 'guaranteed': r.get('guaranteed'),
                            'rookie_scale': any(m.startswith('rookie scale') for m in rm),
                            'minimum': any(m.startswith('minimum') for m in rm)})
         if not rows_k:
             continue
         out.append({'player': name.get(sg['br_id'], sg['br_id']), 'br_id': sg['br_id'], 'team': sg['team'], 'date': sg['date'], 'kind': sg.get('kind', 'signing'),
                     'summer': sg['start'], 'age': round(float(age), 1), 'pos': last.get('pos'), 'length': int(length),
-                    'max_deal': max_deal, 'proj_mean': float(np.mean([x['proj'] for x in rows_k])), 'rows': rows_k})
+                    'max_deal': max_deal, 'proj_mean': float(np.mean([x['proj'] for x in rows_k])), 'rows': rows_k,
+                    'not_projected': beyond})
     return out
+
+
+def cap_ahead(s):
+    """A season's cap: set, else the league's projection, else the last of those grown at the average yearly rate of the
+    last ten set caps."""
+    if M.cap(s):
+        return M.cap(s)
+    if not CAPS:
+        proj = {k: v['salary_cap'] for k, v in json.load(open(os.path.join(HERE, 'data', 'cap_projections.json')))['seasons'].items()}
+        done = sorted(k for k in M.TH if M.cap(k))
+        CAPS.update(proj=proj, set=done[-1], last=max([done[-1], *proj]), growth=(M.cap(done[-1]) / M.cap(done[-11])) ** 0.1)
+    if s in CAPS['proj']:
+        return CAPS['proj'][s]
+    base = CAPS['last']
+    return int(round((CAPS['proj'].get(base) or M.cap(base)) * CAPS['growth'] ** (season_year(s) - season_year(base)))) if s > base else None
+
+
+CAPS = {}
+
+
+def bound(fn, s, yos):
+    """max_for or min_for a season; one with no figures yet at the last set season's share of the cap."""
+    v = fn(s, yos)
+    if v or s <= M.LAST_DONE:
+        return v
+    last = max(k for k in M.TH if M.cap(k))
+    v = fn(last, yos)
+    return int(round(v / M.cap(last) * cap_ahead(s))) if v else None
+
+
+def still_open(r):
+    """What can still end this season's pay: 'player', 'team' or 'mutual' option, 'guarantee', or None. The season in
+    progress is settled."""
+    if r['season'] <= M.nxt(M.LAST_DONE):
+        return None
+    return r.get('option') or ('guarantee' if str(r.get('guarantee') or '').startswith(('not', 'partially')) else None)
+
+
+def counted(g, r, per_point):
+    """A season's grade as it counts: an open option or guarantee as the side that holds it would use it."""
+    if r['open'] == 'team':
+        return max(0.0, g)
+    if r['open'] == 'player':
+        return min(0.0, g)
+    if r['open'] == 'mutual':
+        return 0.0
+    if r['open'] == 'guarantee':
+        return max(-(r['guaranteed'] or 0) / per_point, g)
+    return g
+
+
+def ahead(T, deals):
+    """Adds the seasons to come to each deal, in place, and the deals that start after the last finished season: which
+    seasons from the control feed (a contract's seasons, through any trade), what they pay from the current contracts."""
+    import datetime as dt
+    pay = {}
+    for c in T.CUR['contracts']:
+        for r in c['seasons']:
+            if c.get('br_id') and r['season'] > M.LAST_DONE and r['cap_hit'] and not r['dead_money'] and not r['two_way']:
+                pay[(c['br_id'], r['season'], r['team'])] = {**r, 'nba_id': c.get('nba_id'),
+                                                            'detail': {**(r['detail'] or {}), 'rule_match': as_list((r['detail'] or {}).get('rule_match'))}}
+    day = dt.date.fromisoformat
+    near = lambda a, b: abs((day(a) - day(b)).days) <= 7
+    signs = {b: [e for e in evs if e['kind'] in ('sign', 're-sign') and e.get('contract') in M.SIGN_KINDS] for b, evs in T.LEDGER.items()}
+    for b, rs in M.control_rows().items():
+        for r in rs:
+            if r['status'] != 'available' or not r.get('through') or r['through'] <= M.LAST_DONE:
+                continue
+            rows = {}
+            for k, t in enumerate(r['teams']):
+                x = pay.get((b, M.nxt(r['season'], k), t))
+                if x:
+                    rows[x['season']] = x
+            if not rows:
+                continue
+            mine = [sg for sg in deals if sg['br_id'] == b and sg['team'] == r['team'] and near(sg['date'], r['date'])]
+            if mine:                                      # a deal already running: its seasons to come follow on
+                sg = mine[0]
+                s = M.nxt(sg['seasons'][-1]['season'])
+                while s in rows and len(sg['seasons']) < 6 and s > M.LAST_DONE:
+                    sg['seasons'] = sg['seasons'] + [rows[s]]
+                    s = M.nxt(s)
+                continue
+            if r['season'] <= M.LAST_DONE or r['season'] not in rows:
+                continue
+            ext = r.get('event') == 'extension (GM Savant record)'
+            if not ext and not any(near(e['date'], r['date']) and tm(e['to']) == r['team'] for e in signs.get(b, [])):
+                continue                                  # a draft pick's deal, a two-way, a waiver claim, or a date nobody recorded
+            deals.append({'br_id': b, 'team': r['team'], 'date': r['date'], 'start': r['season'], 'seasons': [rows[s] for s in sorted(rows)],
+                          'max_deal': False, **({'kind': 'extension'} if ext else {})})
+
+
+def tm(code):
+    return {'BRK': 'BKN', 'CHO': 'CHA', 'PHO': 'PHX'}.get(code, code)
+
+
+def as_list(x):
+    return x if isinstance(x, list) else [x] if x else []
 
 
 def extensions(T, signed):
@@ -151,7 +266,9 @@ def extensions(T, signed):
 
 def fit_rows(cs, censored=False):
     """Verified, negotiated contract-seasons; with censored, max deals too (their pay only bounds the market's)."""
-    return [(c, r) for c in cs if c['kind'] == 'signing' and (censored or not c['max_deal']) for r in c['rows'] if r['verified'] and not r['rule_set']]
+    new = M.nxt(M.LAST_DONE)                              # the season in progress: only for the deals signed for it
+    return [(c, r) for c in cs if c['kind'] == 'signing' and (censored or not c['max_deal']) for r in c['rows'] if r['verified'] and not r['rule_set']
+            and (not r['ahead'] or r['season'] == new == c['rows'][0]['season'])]
 
 
 # ------------------------------------------------------------------ models
@@ -385,13 +502,15 @@ def grade(cs, preds, price_model, comps_by_contract):
             price = m.price(c['summer'], r['proj']) if m else None
             if not price or price <= 0:
                 continue
-            hi, lo = M.max_for(r['season'], r['yos']), M.min_for(r['season'], r['yos'])
+            hi, lo = bound(M.max_for, r['season'], r['yos']), bound(M.min_for, r['season'], r['yos'])
             pred = v * r['cap']
             pred = max(pred, lo) if lo else pred                       # the market can pay no less than his minimum
             ctx = min(pred, hi) if hi else pred
             rows.append({'season': r['season'], 'type': deal_type(c, r), 'pay': r['pay'], 'projected': round(r['proj'], 1), 'realized': None if r['realized'] is None else round(r['realized'], 1),
                          'predicted_pay': int(round(pred)), 'market_would_pay': int(round(ctx)),
-                         'price_per_point': int(round(price * r['cap'])), 'grade': round((pred - r['pay']) / (price * r['cap']), 1)})
+                         'price_per_point': int(round(price * r['cap'])), 'grade': round(counted((pred - r['pay']) / (price * r['cap']), r, price * r['cap']), 1),
+                         **({'to_come': True} if r['ahead'] else {}), **({'open': r['open']} if r['open'] else {})})
+        done = [x for x in rows if x['realized'] is not None]
         if rows:
             out.append({'player': c['player'], 'br_id': c['br_id'], 'team': c['team'], 'signed': c['date'], 'kind': c['kind'], 'age': c['age'],
                         'pos': c['pos'], 'length': c['length'], 'max_deal': c['max_deal'], 'seasons': rows,
@@ -399,7 +518,8 @@ def grade(cs, preds, price_model, comps_by_contract):
                         'market_would_pay': sum(x['market_would_pay'] for x in rows),
                         'grade': round(sum(x['grade'] for x in rows), 1),
                         # as it turned out: the same, with what he went on to produce in place of the projection
-                        'grade_turned_out': round(sum(x['grade'] + x['realized'] - x['projected'] for x in rows), 1) if all(x['realized'] is not None for x in rows) else None,
+                        'grade_turned_out': round(sum(x['grade'] + x['realized'] - x['projected'] for x in done), 1) if done else None,
+                        'seasons_done': len(done), **({'not_projected': c['not_projected']} if c['not_projected'] else {}),
                         'comps': comps_by_contract.get(id(c), [])})
     return out
 
@@ -413,7 +533,10 @@ def by_type(G):
     return out
 
 
-def main():
+RULES = 2                                                 # what the grade counts: 2 since B457 (every season on file, not only those finished)
+
+
+def main(OUT=OUT):
     global SQUARE
     with contextlib.redirect_stdout(io.StringIO()):
         import build_tab as T
@@ -473,7 +596,7 @@ def main():
                'known_gap': "LeBron James's 2021 extension (2022-23 on) is not on file and raised him within one contract's limits, "
                             "so his 2018 signing's grade counts 2022-23"},
               open(os.path.join(OUT, 'market_model.json'), 'w'), indent=1)
-    json.dump({'model': best, 'contracts': G}, open(os.path.join(OUT, 'contract_grades.json'), 'w'))
+    json.dump({'model': best, 'rules': RULES, 'as_of': T.AS_OF, 'contracts': G}, open(os.path.join(OUT, 'contract_grades.json'), 'w'))
     G.sort(key=lambda g: g['grade'])
     f = lambda g: (f"{g['player']} | {g['team']} {g['signed'][:4]} | {g['seasons'][0]['season']}-{g['seasons'][-1]['season'][5:]} "
                    f"({len(g['seasons'])}) | {g['grade']:+.0f} | pay ${g['pay'] / 1e6:.1f}M vs predicted ${g['predicted_pay'] / 1e6:.1f}M "

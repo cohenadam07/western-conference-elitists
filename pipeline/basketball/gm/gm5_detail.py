@@ -283,7 +283,7 @@ def detail(sp):
                         'role': round(sum(d['turned_out'] * w for d, w in sg if not star(d)), 1), 'value_per_dollar': 'pending the Contract tab'},
         'role_players': round(sum(d['turned_out'] * w for d, w in sg if d.get('contract') in ('two-way', '10-day', 'exhibit 10'))
                               + sum(d['turned_out'] * w for d, w in drg if d['round'] == 2), 1),
-        're_signing': round(sum(d['turned_out'] * w for d, w in decs if d['type'] in ('re-signing', 'extension')), 1),
+        're_signing': round(sum((d['turned_out'] or 0) * w for d, w in decs if d['type'] in ('re-signing', 'extension')), 1),
         'development': {'value_over_projection': dev, 'player_seasons': dev_n, 'note': 'shared with the coach'},
         'coach_hiring': round(sum((d['turned_out'] or 0) * w for d, w in decs if d['type'] in ('coach hire', 'coach firing')), 1),
         'luck': {'lottery': round(sum(x['luck'] for x in luck), 1), 'lottery_draws': luck, 'games_missed_value': games_missed(sp),
