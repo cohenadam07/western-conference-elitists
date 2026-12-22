@@ -211,7 +211,7 @@ def identity(gs, team, rows):
 SPLITS = {
     "opp_tier": ("opp_tier_prior", lambda r: r.get("opp_tier_prior")),
     "opp_final": ("opponent by season-end strength", lambda r: None if r.get("opp_net_final") is None else "top" if r["opp_net_final"] >= 3 else "bottom" if r["opp_net_final"] <= -3 else "middle"),
-    "opp_playoff": ("vs playoff teams", lambda r: "playoff" if r.get("opp_playoff") else "lottery"),
+    "opp_playoff": ("vs playoff teams", lambda r: None if r.get("opp_playoff") is None else "playoff" if r["opp_playoff"] else "lottery"),
     "home": ("home / away", lambda r: "neutral" if r.get("neutral") else "home" if r["home"] else "away"),
     "rest": ("rest days", lambda r: None if r.get("rest_days") is None else "b2b" if r["rest_days"] == 0 else "1 day" if r["rest_days"] == 1 else "2 days" if r["rest_days"] == 2 else "3+ days"),
     "rest_adv": ("rest advantage", lambda r: None if r.get("rest_days") is None or r.get("opp_rest_days") is None else "more" if r["rest_days"] > r["opp_rest_days"] else "less" if r["rest_days"] < r["opp_rest_days"] else "same"),

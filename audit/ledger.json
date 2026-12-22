@@ -851,6 +851,61 @@
    "bugs": [
     "B243"
    ]
-  }
+  },
+    {
+      "id": "NBA Coaching Savant career values of stats counted over some of his games (close-game win %, closes with four of his best five, answers an 8-0 run, late lineup swaps, and the context gaps: top ten, back-to-back, road, without regulars, trailing at the half, as the favourite)",
+      "definition": "The season values averaged over his seasons inside the stat's window, each weighted by the games (or runs) it was counted over, and the career sample is their sum. So the career close-game win % is his close wins over his close games. Until Dec 22 2026 each season weighed all his games and the sample read all his games.",
+      "covers": "every coach with a season page, 1996-97 on (each stat from its own first season)",
+      "inputs": "season values and samples from modules.season_values",
+      "second_calc": "tests_b275.py adds the close wins and close games of every published season row and divides: equal to modules.career for all 191 coaches with one, to 3 decimals",
+      "totals": "the career sample equals the sum of the season samples",
+      "cases": "pipeline/basketball/tests_b275.py B275Careers (22 of 40 by hand, made-up seasons; every published career)",
+      "outside": "none: the season rows behind it are the NBA's game logs",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B275"
+      ]
+    },
+    {
+      "id": "nba.coaching_games phase and opp_playoff; NBA Coaching Savant splits by season phase and against playoff teams",
+      "definition": "phase: a team's first ten regular-season games, its last ten, and the games before and after the all-star break between them. While the regular season is on, the last ten are games 73 to 82; once a play-in or playoff game is played, they are the last ten the team played (66 games in 2011-12). opp_playoff: whether the opponent played a playoff game that season, null until 16 teams have.",
+      "covers": "1996-97 on",
+      "inputs": "the NBA's game logs (registry.game_logs)",
+      "second_calc": "tests_b275.py: made-up schedules of 28, 66, 75 and 82 games",
+      "totals": "at most ten first10 and ten last10 a team-season",
+      "cases": "pipeline/basketball/tests_b275.py B277SeasonInProgress",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/context.py",
+        "pipeline/basketball/coaching/cts.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B277"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant Wins above the spread, career value (page, connector, Leaders board)",
+      "definition": "The sum of his season totals from 2015-16 on, each the games he won minus the wins the closing spreads implied. Until Dec 22 2026 the career showed the average of the season totals beside the words \"added up\". The percentile ranks his seasons against each season's coaches and did not change.",
+      "covers": "2015-16 on, games with a line",
+      "inputs": "season values (build.py w_spread, games with a closing line)",
+      "second_calc": "tests_b275.py adds the published season values of every coach page and compares: equal to 3 decimals for every career with a line",
+      "totals": "career = sum of its seasons",
+      "cases": "pipeline/basketball/tests_b275.py B329AddedUp; JJ Redick +17.6 (shown +6.0), Doc Rivers +22.3 (shown +2.4) from the published seasons on Dec 22 2026",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B329"
+      ]
+    }
   ]
 }
