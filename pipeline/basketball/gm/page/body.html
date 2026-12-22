@@ -120,11 +120,11 @@
 
   <section id="web" hidden>
     <div class="col wide"><h2 class="col-h">The trade web</h2> <button class="ib" type="button" data-x="web" aria-expanded="false" aria-label="What is the trade web?">i</button>
-      <p class="sub" id="webSub">Every trade since 1979. A dot is a trade, a line is a player or pick that changed teams.</p>
+      <p class="sub" id="webSub">Every trade since 1979. A dot is a trade. A line is one player or pick going to a new team.</p>
       <div class="webgrid"><div class="webside">
-        <div class="webbar"><button class="chip" type="button" id="webBack" hidden>All teams</button><div class="search"><label for="webq" class="sr">Find a player or a team in the trade web</label><input id="webq" type="search" placeholder="Follow a player" autocomplete="off" aria-controls="webRes"/><div class="results" id="webRes" hidden></div></div></div>
+        <div class="webbar" id="webBar"><button class="chip" type="button" id="webBack" hidden>All teams</button><div class="webnow"><button class="chip" type="button" id="webOld" aria-label="The trade before" hidden>‹</button><div id="webNow"></div><button class="chip" type="button" id="webNew" aria-label="The trade after" hidden>›</button></div><div class="search"><label for="webq" class="sr">Find a player or a team in the trade web</label><input id="webq" type="search" placeholder="Follow a player" autocomplete="off" aria-controls="webRes"/><div class="results" id="webRes" hidden></div></div></div>
         <div class="webbox" id="webBox"><canvas id="webCanvas" aria-hidden="true"></canvas><div id="webTeams"></div><div class="tip" id="webTip" hidden></div></div>
-        <div class="webtime"><button class="chip" type="button" id="webPlay">Play</button><input type="range" id="webYear" aria-label="Show trades through this year"><b id="webYearN"></b></div>
+        <div class="webtime" id="webTime"><button class="chip" type="button" id="webPlay">Play</button><input type="range" id="webYear" aria-label="Show trades through this year"><b id="webYearN"></b><span class="webzoom"><button class="chip" type="button" id="webOut" aria-label="Zoom out" disabled>−</button><button class="chip" type="button" id="webIn" aria-label="Zoom in">+</button></span></div>
         <div class="key" id="webKey"></div></div>
         <div id="webCard" aria-live="polite"></div></div></div>
   </section>

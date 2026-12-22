@@ -133,6 +133,29 @@ for (const width of [375, 768, 1280]) {
   }
   await page.close()
 }
+// The trade web: a line says who it is when clicked, and the picture zooms in and back out without moving the page
+for (const width of [375, 1280]) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } })
+  page.on('pageerror', (e) => errors.push(`web ${width}: ${e.message}`))
+  await page.route('**/*', serve)
+  await page.goto('http://gm.test/gm-savant.html#web')
+  await page.waitForSelector('#webCard .chain')
+  await page.waitForTimeout(3500)
+  const box = await page.locator('#webCanvas').boundingBox()
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(300)
+  const tip = await page.locator('#webTip').innerText()
+  ok(/\S+[\s\S]* to [\s\S]*, [A-Z][a-z]{2} (19|20)\d\d/.test(tip) && await page.locator('#webTip button').count() === 2, `${width}px, trade web: a clicked line names the piece, both teams and the month (${tip.split('\n')[0]})`)
+  const near = () => page.evaluate(() => [document.getElementById('webBox').classList.contains('near'), window.scrollY, document.scrollingElement.scrollWidth - window.innerWidth])
+  const y = (await near())[1]
+  await page.click('#webIn'); await page.waitForTimeout(900)
+  const [zoomed, , wide] = await near()
+  ok(zoomed && wide <= 0, `${width}px, trade web: zooms in inside its own frame`)
+  await page.click('#webOut'); await page.waitForTimeout(900)
+  ok(!(await near())[0] && Math.abs((await near())[1] - y) < 200, `${width}px, trade web: zooms back out to the whole picture`)
+  await page.close()
+}
+
 await browser.close()
 ok(!errors.length, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`)
 console.log(`\n${pass} passed, ${fail} failed`)

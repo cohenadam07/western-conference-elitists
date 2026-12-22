@@ -760,7 +760,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#csMore')) { STATE.cs = Infinity; calls(); }
   if (e.target.closest('#logNext')) { LOGN += logStep(); log(); }
   if (e.target.closest('#homeMore')) { STATE.home.n = Infinity; home(); }
-  if (!e.target.closest('.chartwrap')) document.querySelectorAll('.tip').forEach((x) => { x.hidden = true; });
+  if (!e.target.closest('.chartwrap')) document.querySelectorAll('.tip:not(#webTip)').forEach((x) => { x.hidden = true; });
 });
 load('index.json').then((idx) => {
   IDX = idx;
