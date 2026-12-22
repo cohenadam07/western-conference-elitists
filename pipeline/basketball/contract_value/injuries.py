@@ -14,6 +14,10 @@ four piles, counted from the box scores against his team's schedule:
 
 Shorter absences with anything else are left out: they say nothing beyond the minutes they cost.
 
+A torn ACL, Achilles or knee tendon costs about a year whenever it happens, so WHEN it happened says how much of the next
+season goes too. "torn" keeps, for each season, everyone who had torn one and had not played since when it ended (or tonight),
+with the day: his last game before it, or the day it was reported when that was after the season (the playoffs, the summer).
+
 Reasons: through 2024-25, two public copies of the Pro Sports Transactions injury log (only the counts made from them are kept
 here). For 2025-26 on, the NBA's official injury reports on the dates in injury_reports.json, and every night from Dec 22 2026
 ESPN's list of open injuries.
@@ -80,6 +84,7 @@ WORDS = {k: w for k, w, _ in KINDS}
 HEALS = {"acl", "knee_ligament", "leg_break", "ankle", "foot", "achilles", "hamstring", "calf", "thigh", "hip", "back", "shoulder", "arm", "other"}
 LASTS = {"achilles_tear", "tendon_tear", "meniscus", "knee_surgery", "knee", "head", "chest", "clot", "illness"}
 SERIOUS = {"achilles_tear", "acl", "tendon_tear", "meniscus", "knee_surgery", "leg_break"}      # enough on its own to miss the season after
+TEARS = {"acl", "achilles_tear", "tendon_tear"}
 NAGS = {"achilles_tear", "achilles", "tendon_tear", "meniscus", "knee_surgery", "knee", "back"}
 # names the logs and reports write another way
 ALSO = {"wes matthews": "wesley matthews", "james mcadoo": "james michael mcadoo", "moe harkless": "maurice harkless", "maybyner hilario": "nene", "ron artest": "metta world peace",
@@ -247,6 +252,23 @@ def whole(events, before, first, last, count):
     return out
 
 
+def tears(played, events, before, first, last):
+    """{id: the day} for everyone with a tear on file since his last game. `played`: {id: his last game this season}."""
+    out = {}
+    for i, e in events.items():
+        was = played.get(i) or before.get(i)
+        if was is None:
+            continue
+        a = next((a for a, _, k in e if k in TEARS and was <= a <= dt.date(first.year + 1, 9, 30)), None)
+        if a is None or (first - a).days > 480:
+            continue
+        # reported in the season: the day is his last game. Not played at all this season: hurt before it began, whenever it was
+        # listed. Reported after the season's last game (in April or later; before that `last` is only last night): that day
+        over = a > last and last.year > first.year and last.month >= 4
+        out[i] = a if over else was if i in played else min(a, first)
+    return out
+
+
 def pack(s):
     """Only players with something on file: {id: [heals, lasts, nags, sat, [[kind, games], ...]]}."""
     return {str(i): v["n"] + ([v["long"]] if v["long"] else []) for i, v in sorted(s.items()) if any(v["n"])}
@@ -257,7 +279,10 @@ def add_season(rows, teams, events, before):
     s = season(rows, teams, events, before)
     count = sorted(len(v) for v in teams.values())[len(teams) // 2]
     s.update({i: v for i, v in whole(events, before, dates[0], dates[-1], count).items() if i not in s})
-    return s, count
+    played = {}
+    for i, _, _, d in rows:
+        played[i] = max(played.get(i, d), d)
+    return s, count, dated(tears(played, events, before, dates[0], dates[-1]))
 
 
 def last_games(seasons, y):
@@ -278,7 +303,7 @@ def save(data):
 
 NOTE = ("Built by pipeline/basketball/contract_value/injuries.py; do not edit by hand. seasons: {first year of the season: {NBA id: [games missed in one long absence with an injury that "
         "heals, in one long absence with one that lasts, in short absences with the knee, back or Achilles, with no injury on file, [[kind, games] for each long absence]]}}. "
-        "games: his team's games so far. open: ESPN's list of open injuries by night, the last 400 days, {id: [[first night listed, last night, kind]]}. last: each player's last game "
+        "torn: {season: {id: the day}} for players with a torn ACL, Achilles or knee tendon who had not played since. games: his team's games so far. open: ESPN's list of open injuries by night, the last 400 days, {id: [[first night listed, last night, kind]]}. last: each player's last game "
         "before this season; this: in it. names: theirs.")
 
 
@@ -294,12 +319,12 @@ def build(folder, logs):
     for i, e in (old.get("open") or {}).items():
         events[int(i)] |= {(day(a), day(b), k) for a, b, k in e}
     events = {i: in_order(e) for i, e in events.items()}
-    top, seasons, count = max(rows), {}, 0
+    top, seasons, torn, count = max(rows), {}, {}, 0
     for y in range(FIRST, top + 1):
-        s, count = add_season(*read[y], events, last_games(rows, y))
+        s, count, torn[str(y)] = add_season(*read[y], events, last_games(rows, y))
         seasons[str(y)] = pack(s)
     save({"note": NOTE, "live": top, "games": count, "open": old.get("open", {}), "last": dated(last_games({y: r for y, r in rows.items() if y >= top - 3}, top)),
-          "this": dated(last_games({top: rows[top]}, top + 1)), "names": named(r for y in range(top - 3, top + 1) for r in rows.get(y, ())), "seasons": seasons})
+          "this": dated(last_games({top: rows[top]}, top + 1)), "names": named(r for y in range(top - 3, top + 1) for r in rows.get(y, ())), "torn": torn, "seasons": seasons})
     print("no match for", sum(people.missing.values()), "lines, most often", people.missing.most_common(8))
 
 
@@ -381,7 +406,7 @@ def tonight(folder=None, listed=espn_open, today=None):
         events[int(i)] |= {(day(a), day(b), k) for a, b, k in e}
     for i, e in report_events(people).items():
         events[i] |= e
-    s, data["games"] = add_season(rows, teams, {i: in_order(e) for i, e in events.items()}, {int(i): day(d) for i, d in data["last"].items()})
+    s, data["games"], data.setdefault("torn", {})[str(y)] = add_season(rows, teams, {i: in_order(e) for i, e in events.items()}, {int(i): day(d) for i, d in data["last"].items()})
     data["seasons"][str(y)] = pack(s)
     data["this"] = dated(last_games({y: rows}, y + 1))
     save(data)

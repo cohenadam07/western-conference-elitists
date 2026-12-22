@@ -46,7 +46,10 @@ export function history({ players, values, posOf, last, live, missed }) {
   for (const k in tall) { const a = tall[k].sort((x, y) => x - y), h = a.length >> 1; tall[k] = a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 }
   // games missed for each kind of reason, as a share of that season (injuries.json)
   const lost = (id, y) => { const v = missed?.seasons[y]?.[id], n = y === missed?.live ? missed.games : GAMES[y] || 82; return Object.fromEntries(['heals', 'lasts', 'nags', 'sat'].map((k, i) => [k, v ? Math.min(v[i] / Math.max(n, 1), 1) : 0])) }
-  return { by, tall, lost, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
+  // share of the season after `y` still to miss with a torn ACL, Achilles or knee tendon: it takes a year from the day
+  const DAY = 864e5, start = (q) => Date.UTC(q, ...(q === 2011 ? [11, 25] : q === 2020 ? [11, 22] : [9, 21])), end = (q) => Date.UTC(q + 1, ...(q === 2020 ? [4, 16] : [3, 12]))
+  const torn = (id, y) => { const day = missed?.torn?.[y]?.[id]; return day ? Math.min(Math.max((Date.parse(day) + 365 * DAY - start(y + 1)) / (end(y + 1) - start(y + 1)), 0), 1) : 0 }
+  return { by, tall, lost, torn, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
 }
 
 /* One player as he stands after year `y`, `part` of which has been played. null when he has not played in three years. */
@@ -67,11 +70,11 @@ export function stands(H, id, y, part, pick) {
   }
   const raw = [0, 1, 2, 3].map((j) => { const q = mine.get(y - j); return q ? { ms: q.min / (48 * q.games), gs: q.gp / q.games, mp: q.min / Math.max(q.gp, 1), in: 1, ...H.lost?.(id, y - j) } : { ms: 0, gs: 0, mp: 0, in: 0, ...H.lost?.(id, y - j) } })
   const lately = [0, 1, 2].map((j) => { const a = raw[j], b = raw[j + 1]; return part < 1 && b.in ? { in: a.in, ...Object.fromEntries(['ms', 'gs', 'mp', ...WHY].map((k) => [k, part * (a[k] || 0) + (1 - part) * (b[k] || 0)])) } : a })
-  return { id, s, lately, played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
+  return { id, s, lately, torn: H.torn?.(id, y) || 0, played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
 }
 
 /* The same man had he not missed a game. */
-export const unhurt = (b) => ({ ...b, lately: b.lately.map((n) => { const g = n.in ? Math.max(n.gs, 0.9) : n.gs; return { ...n, heals: 0, lasts: 0, nags: 0, sat: 0, gs: g, ms: n.gs > 0 ? (n.ms * g) / Math.max(n.gs, 0.01) : n.ms } }) })
+export const unhurt = (b) => ({ ...b, torn: 0, lately: b.lately.map((n) => { const g = n.in ? Math.max(n.gs, 0.9) : n.gs; return { ...n, heals: 0, lasts: 0, nags: 0, sat: 0, gs: g, ms: n.gs > 0 ? (n.ms * g) / Math.max(n.gs, 0.01) : n.ms } }) })
 
 /* His level and minutes in each of the next five seasons. */
 export function ahead(b, model) {
@@ -89,15 +92,15 @@ export function ahead(b, model) {
   let before = Infinity
   return model.ahead.map((h) => {
     const level = line(h.level, x), good = Math.max(level, 0)
-    const minutes = ([n0, n1, n2], a) => { const old = above(a, 30), older = above(a, 34), all = [n0, n1, n2], long = lostTo(all, 'heals') + lostTo(all, 'lasts'); return line(h.minutes, {
-      long, long_big: long * (play * 48 - 20) / 10, heals: lostTo(all, 'heals'), nags: lostTo(all, 'nags'), sat: lostTo(all, 'sat'),
+    const minutes = ([n0, n1, n2], a, torn) => { const old = above(a, 30), older = above(a, 34), all = [n0, n1, n2], long = lostTo(all, 'heals') + lostTo(all, 'lasts'); return line(h.minutes, {
+      torn: torn * play, long, long_big: long * (play * 48 - 20) / 10, heals: lostTo(all, 'heals'), nags: lostTo(all, 'nags'), sat: lostTo(all, 'sat'),
       ms0: n0.ms, ms1: n1.ms, ms2: n2.ms, in0: n0.in, in1: n1.in, in2: n2.in, mp0: n0.mp, mp1: n1.mp, gs0: n0.gs, gs1: n1.gs, gs2: n2.gs, low: above(0.2, n0.ms),
       age: a - 27, young, old, older, young_ms: young * n0.ms, old_ms: old * n0.ms, older_ms: older * n0.ms, level, good, poor: Math.min(level + 3, 0),
       level_ms: level * n0.ms, level_old: level * old, sample: know, level_sample: level * know, good_old: Math.min(good, 3) * old,
       pick: slot, exp: Math.min(b.exp, 12), height: b.ht - 79, weight: (b.wt - 215) / 10, weight_old: ((b.wt - 215) / 10) * old,
     }) }
     // an injury never adds minutes, nor does a birthday past 30, and from 32 on no season has more of them than the one before
-    const m = Math.min(Math.max(Math.min(...[a, Math.min(a, 34), Math.min(a, 30)].flatMap((x) => [minutes(b.lately, x), minutes(fit, x)])), 0), h.most)
+    const m = Math.min(Math.max(Math.min(...[a, Math.min(a, 34), Math.min(a, 30)].flatMap((x) => [minutes(b.lately, x, b.torn || 0), minutes(fit, x, 0)])), 0), h.most)
     before = a >= 32 ? Math.min(m, before) : m
     return { level, minutes: before }
   })

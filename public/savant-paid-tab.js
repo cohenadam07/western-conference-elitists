@@ -156,7 +156,26 @@
       if (x[0] == null) return 'short absences with the knee, back or Achilles, ' + x[2] + ' games in three seasons';
       return x[1] + ', ' + x[2] + ' games ' + (x[0] === y ? 'this season' : x[0] === y - 1 ? 'last season' : 'in ' + x[0] + '-' + String((x[0] + 1) % 100).padStart(2, '0'));
     }).join('; ');
+    if (p.torn) t += '. A tear like his takes about a year, so he is expected to miss ' + (p.torn[1] >= 0.995 ? 'all' : Math.max(1, Math.round(100 * p.torn[1])) + '%') + ' of next season';
     return t ? esc(t.charAt(0).toUpperCase() + t.slice(1)) : 'Against playing 90% of games lately';
+  }
+  /* What each long absence of his did to the players who had it before him, at his age and at any age. */
+  function before(p) {
+    var y = +FORE.season.slice(0, 4), mine = {};
+    (p.out || []).forEach(function (x) {
+      var t = x[0] != null && FORE.after && FORE.after[x[1]], k = t && t.all && JSON.stringify(t.all);
+      if (!k) return;
+      var q = mine[k] = mine[k] || {t: t, what: x[1], games: 0, from: x[0]};
+      q.games += x[2]; q.from = Math.min(q.from, x[0]);      // a tear can cost the end of one season and the start of the next
+    });
+    var all = Object.keys(mine).map(function (k) { return mine[k]; }).sort(function (a, b) { return b.games - a.games; }).slice(0, 2);
+    if (!all.length) return '';
+    return '<details class="pv-sub pv-before"><summary><span>What his ' + (all.length > 1 ? 'injuries' : 'injury') + ' did to players before him</span></summary>' + all.map(function (q) {
+      var a = p.age - (y - q.from), age = a < 25 ? 'under 25' : a < 29 ? '25 to 28' : '29 or older', own = q.t[age], b = own || q.t.all, n = b[0][0];
+      var tr = function (name, t) { return '<tr><th scope="row">' + name + '<small>' + t[0][0] + ' players</small></th>' + t.map(function (c) { var v = Math.round(100 * c[1]); return '<td>' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%</td>'; }).join('') + '</tr>'; };
+      return '<h4 class="pv-h4">' + esc(cap1(q.what) + (/^(torn|broken|sore)|surgery|sprain|clot|illness/.test(q.what) ? '' : ' injury')) + '</h4><table class="pv-look"><thead><tr><th scope="col">Hurt at</th><th scope="col">Next season</th><th scope="col">Second</th><th scope="col">Third</th></tr></thead><tbody>'
+        + (own ? tr(age, own) : '') + tr('Any age', q.t.all) + '</tbody></table><p class="pv-pool">By the third season ' + Math.round(100 * b[2][2]) + '% of ' + (own ? 'the players hurt ' + (age === 'under 25' ? '' : 'at ') + age : 'them') + ' were in the league, against ' + Math.round(100 * b[2][3]) + '% of healthy players like them.' + (n < 20 ? ' ' + n + ' players is a small group, so read it loosely.' : '') + '</p>';
+    }).join('') + '<p class="pv-pool">Total minutes in the seasons after, against the 20 healthy players most like each of them in age, minutes and level the year before. Everyone here missed 20 games or more in a row and had been playing 15 minutes a game. None of this is taken off his price a second time: the forecast already counts his age, the games he missed and how much he has played since.</p></details>';
   }
   function dealBody(id, d) {
     var n = +UI.deal, q = SP.newDeal(FORE, id, n), p = q.player, C = FORE.cap.cap, y0 = +FORE.from.slice(0, 4), h = '';
@@ -189,14 +208,14 @@
       var x = p.s[i], m = byKey(LOOKS[k]), c = me && me.m[LOOKS[k]] && me.m[LOOKS[k]].season;
       return m && x[2] != null ? '<tr><th scope="row">' + esc(m.label) + '</th><td>' + (c && c.v != null && x[2] ? esc(show(m, c.v, null)) : '–') + '</td><td><b>' + esc(show(m, x[0], null)) + '</b></td><td>' + x[2] + '%</td></tr>' : '';
     }).join('');
-    return (rows ? '<details class="pv-sub"><summary><span>How far back each stat looks</span></summary><p class="pv-pool">Each stat goes back as far as it needs to before it predicts the next season. Three-point shooting takes a whole career. How often he shoots rests mostly on this season and last. “Expected” also leans toward the average at his position until there is enough evidence.</p>'
+    return before(p) + (rows ? '<details class="pv-sub"><summary><span>How far back each stat looks</span></summary><p class="pv-pool">Each stat goes back as far as it needs to before it predicts the next season. Three-point shooting takes a whole career. How often he shoots rests mostly on this season and last. “Expected” also leans toward the average at his position until there is enough evidence.</p>'
       + '<table class="pv-look"><thead><tr><th scope="col">Stat</th><th scope="col">This season</th><th scope="col">Expected</th><th scope="col">Evidence from this season</th></tr></thead><tbody>' + rows + '</tbody></table></details>' : '')
       + '<details class="pv-sub"><summary><span>What a new deal is priced on</span></summary><ul class="pv-notes pv-priced">'
       + ['<b>How good he will be.</b> His settled stats, how many threes, shots and free throws he takes, his results on the floor, and how much his coaches play him.',
         '<b>Where he is headed.</b> Age, season by season. Draft slot counts for three seasons, less each time. After that, what he has done in the NBA already says everything his slot could.',
         '<b>His size.</b> Height, and every stat is read against players at his position.',
         '<b>How much he will play.</b> Minutes over three seasons, age, weight, and the chance he is out of the league by then.',
-        '<b>Why he missed games.</b> One long absence, even a torn Achilles or ACL, mostly comes back for a player who had a big role. Knee, back and Achilles trouble that keeps returning is what predicts more missed games.',
+        '<b>Why he missed games.</b> One long absence, even a torn Achilles or ACL, mostly comes back for a player who had a big role. A torn ACL, Achilles or knee tendon takes about a year at any age, so one torn in March costs most of the next season too. Knee, back and Achilles trouble that keeps returning is what predicts more missed games.',
         '<b>The market.</b> What teams have paid for a point, the same price GM Savant uses, and next season’s cap.'].map(function (t) { return '<li>' + t + '</li>'; }).join('')
       + '<li><b>Tested and left out.</b> College stats and one-year trends told us nothing more once a player had two NBA seasons. A bonus for rare types, like centers who shoot threes, made the forecasts worse: there are few of them, but they have not helped teams win more than their other numbers say.</li>'
       + '<li><b>Left out,</b> because we have no reliable data: medical reports, how his game holds up in the playoffs, fit with a team, and money he brings in off the court.</li></ul>'

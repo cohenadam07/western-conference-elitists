@@ -488,6 +488,13 @@ test('a new deal: draft slot fades out, and why he missed games moves his minute
   near(m(hurt('nags', 0)), 0.45); near(m(hurt('nags', 1)), 0.475); near(m(hurt('nags', 2)), 0.4875)
   near(m(hurt('heals', 0)), 0.5)                 // and no injury adds minutes, whatever the line says
   near(m(unhurt(hurt('nags', 0))), 0.5)
+  // a knee ligament torn on January 20 2026: back January 20 2027, 91 days into a season of 173, so 52.6% of it gone, by a man who
+  // plays half of every game: .526 x .5 x -.8 = -.2104 of the minutes. Torn in October it costs nothing of the next season
+  const H = history({ players: () => [], values: () => new Map(), posOf: () => 'Guard', last: 1995, live: 2026, missed: { seasons: {}, torn: { 2025: { 1: '2026-01-20', 2: '2025-10-21', 3: '2026-06-22' } } } })
+  near(H.torn(1, 2025), 91 / 173); near(H.torn(2, 2025), 0); near(H.torn(3, 2025), 1); near(H.torn(4, 2025), 0)
+  const tear = { ...out, minutes: { at: 0.5, by: { torn: -0.8 } } }
+  near(ahead({ ...one(5), torn: 91 / 173 }, { ahead: [tear] })[0].minutes, 0.5 - (91 / 173) * 0.4)
+  near(ahead({ ...one(5), torn: 1 }, { ahead: [{ ...tear, minutes: { at: 0.5, by: { torn: 0.8 } } }] })[0].minutes, 0.5)
 })
 test('injuries: the piles, the reasons and the nightly update, on seasons made up for it', () => {
   const code = `import sys, json, datetime as dt, gzip, os, tempfile
@@ -498,8 +505,14 @@ teams = {'AAA': [D(n) for n in range(60)]}
 def row(i, gone): return [(i, f'Player {i}', 'AAA', D(n)) for n in range(60) if n not in gone]
 rows = row(1, range(10, 35)) + row(2, range(10, 35)) + row(3, range(10, 16)) + row(4, range(10, 16)) + row(5, range(10, 16)) + row(6, ())
 ev = {1: [(D(10), None, 'acl')], 2: [(D(9), None, 'achilles_tear')], 3: [(D(11), D(11), 'knee')], 4: [(D(10), None, 'ankle')], 7: [(D(3), D(3), 'achilles_tear')], 8: [(D(-300), None, 'ankle')]}
-s, count = J.add_season(rows, teams, ev, {7: D(-90), 8: D(-90)})
+s, count, torn = J.add_season(rows, teams, ev, {7: D(-90), 8: D(-90)})
 print(json.dumps([count, {str(k): [v['n'], v['long']] for k, v in sorted(s.items())}]))
+print(json.dumps({str(k): str(v) for k, v in sorted(torn.items())}))
+# who still has a tear to come back from when the season ends, and since when
+last = D(59); G = dt.date(2027, 6, 1)
+e = {1: [(D(21), None, 'acl')], 2: [(D(21), None, 'acl')], 3: [(G, G, 'achilles_tear')], 4: [(D(-20), None, 'tendon_tear')], 5: [(D(21), None, 'meniscus')], 6: [(D(-300), None, 'acl')]}
+end = dt.date(2027, 4, 11)
+print(json.dumps({str(k): str(v) for k, v in sorted(J.tears({1: D(20), 2: D(50), 3: end, 5: D(20)}, e, {4: D(-90), 6: D(-310)}, D(0), end).items())}))
 print(json.dumps([J.kind(x) for x in ('torn left Achillles tendon', 'surgery to repair torn ACL in right knee', 'sore left knee', 'returned to lineup', 'rest', 'fractured left foot', 'strained right hamstring')]))
 # the nightly pass: tonight's box scores and list; then a list that can't be read; then no box scores at all
 d = tempfile.mkdtemp(); J.OUT = os.path.join(d, 'injuries.json'); J.REPORTS = os.path.join(d, 'reports.json')
@@ -511,15 +524,48 @@ with gzip.open(os.path.join(d, 'nba-player_games-2026-27.json.gz'), 'wt') as f:
 def broken(): raise OSError('no list')
 a = J.tonight(d, lambda: [('Player B', 'arm'), ('Old Hand', 'acl')], D(28)); one = json.load(open(J.OUT))
 b = J.tonight(d, broken, D(29)); two = json.load(open(J.OUT))
-before = open(J.OUT).read(); c = J.tonight(os.path.join(d, 'nothing')); print(json.dumps([a, one['games'], one['seasons'], one['open'], b, two['seasons'] == one['seasons'], c, open(J.OUT).read() == before]))`
+before = open(J.OUT).read(); c = J.tonight(os.path.join(d, 'nothing')); print(json.dumps([a, one['games'], one['seasons'], one['open'], b, two['seasons'] == one['seasons'], c, one['torn'], open(J.OUT).read() == before]))`
   const r = spawnSync('python3', ['-c', code], { cwd: ROOT, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
-  const [a, b, c] = r.stdout.trim().split('\n').filter((x) => x.startsWith('[')).map((x) => JSON.parse(x))
+  const [a, t1, t2, b, c] = r.stdout.trim().split('\n').filter((x) => /^[[{]/.test(x)).map((x) => JSON.parse(x))
   assert.deepEqual(a, [60, { 1: [[25, 0, 0, 0], [['acl', 25]]], 2: [[0, 25, 0, 0], [['achilles_tear', 25]]], 3: [[0, 0, 6, 0], []], 4: [[0, 0, 0, 0], []], 5: [[0, 0, 0, 6], []], 6: [[0, 0, 0, 0], []], 7: [[0, 60, 0, 0], [['achilles_tear', 60]]] }])
   assert.deepEqual(b, ['achilles_tear', 'acl', 'knee', null, 'rest', 'leg_break', 'hamstring'])
+  // the two who came back this season are not on it; the one who tore his Achilles before it began is, from the opening night
+  assert.deepEqual(t1, { 7: '2026-10-20' })
+  // out since his last game; back already; hurt in the playoffs, and hurt in the summer before: on the day it was reported;
+  // a meniscus is not a tear that costs a year; and one from two years back is long healed
+  assert.deepEqual(t2, { 1: '2026-11-29', 3: '2027-06-01', 4: '2026-09-10' })
   // 24 straight games out with a hand injury on tonight's list; a man who has not played all season, on it with his knee; one
   // nobody lists is out of the league; and the season before is left as it was
-  assert.deepEqual(c, [true, 30, { 2025: { 9: [1, 0, 0, 0] }, 2026: { 2: [24, 0, 0, 0, [['arm', 24]]], 9: [30, 0, 0, 0, [['acl', 30]]] } }, { 2: [['2026-12-15', '2026-12-15', 'arm']], 9: [['2026-12-15', '2026-12-15', 'acl']] }, true, true, false, true])
+  assert.deepEqual(c, [true, 30, { 2025: { 9: [1, 0, 0, 0] }, 2026: { 2: [24, 0, 0, 0, [['arm', 24]]], 9: [30, 0, 0, 0, [['acl', 30]]] } }, { 2: [['2026-12-15', '2026-12-15', 'arm']], 9: [['2026-12-15', '2026-12-15', 'acl']] }, true, true, false, { 2026: { 9: '2026-10-20' } }, true])
+})
+test('what each long absence did to the players before him, worked out again', () => {
+  // everyone at the end of a season he played in, from 2009-10 on, with the kinds of long absence he had the season after
+  const last = LEARNED.last_finished.slice(0, 4), H = cards(), kinds = (id, y) => (MISSED.seasons[y]?.[id]?.[4] || []).map((x) => x[0]), all = []
+  const share = (id, y) => { const c = H.by.get(id).get(y); return c ? c.min / (48 * c.games) : 0 }
+  for (const [id, mine] of H.by) for (const y of mine.keys()) if (y >= 2009 && y < last) {
+    const b = stands(H, id, y, 1, null), n = b.lately[0]
+    all.push({ id, y, age: b.age + 1, at: [b.age / 3, (n.ms * 48) / 6, n.mp / 6, b.s.bp.off / 1.5], mp: n.mp, next: kinds(id, y + 1), now: kinds(id, y) })
+  }
+  const table = (group, h, [lo, hi]) => {
+    const well = all.filter((q) => !q.next.length && q.y + 1 + h <= last), t = [0, 0, 0, 0, 0]
+    for (const p of all) {
+      if (p.mp < 15 || p.y + 1 + h > last || p.age < lo || p.age >= hi || !p.next.some((k) => group.includes(k)) || p.now.some((k) => group.includes(k))) continue
+      const like = well.filter((q) => q.id !== p.id).map((q) => [q.at.reduce((s, v, i) => s + (v - p.at[i]) ** 2, 0), share(q.id, q.y + 1 + h)]).sort((a, b) => a[0] - b[0]).slice(0, 20)
+      const his = share(p.id, p.y + 1 + h)
+      t[0]++; t[1] += his; t[2] += like.reduce((s, q) => s + q[1], 0) / 20; t[3] += his > 0; t[4] += like.filter((q) => q[1] > 0).length / 20
+    }
+    return [t[0], t[1] / t[2] - 1, t[3] / t[0], t[4] / t[0]]
+  }
+  for (const [words, group] of [['torn ACL', ['acl']], ['torn Achilles', ['achilles_tear']], ['knee surgery', ['knee_surgery', 'meniscus']], ['hand or arm', ['arm']]])
+    for (const [age, span] of [['all', [0, 99]], ['25 to 28', [25, 29]], ['29 or older', [29, 99]]])
+      LEARNED.recovery[words][age].forEach((row, i) => table(group, i + 1, span).forEach((x, j) => assert.ok(Math.abs(x - row[j]) < 0.0051, `${words}, ${age}, season ${i + 1}: ${row} against ${x}`)))
+  // the card shows them for the injuries its players had, and only those
+  if (!FORE.wait) {
+    const had = new Set(Object.values(FORE.players).flatMap((p) => (p.out || []).map((x) => x[1])))
+    for (const k in FORE.after) assert.deepEqual([had.has(k), FORE.after[k]], [true, LEARNED.recovery[k]], k)
+    for (const k of had) assert.ok(!LEARNED.recovery[k] || FORE.after[k], k)
+  }
 })
 test('injuries: the seasons on file are real ones we can check, and the nightly job keeps them', () => {
   const S = MISSED.seasons, long = (y, id) => (S[y]?.[id]?.[4] || []).map((x) => x.join(' '))

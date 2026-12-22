@@ -14,6 +14,8 @@ Run once a year, when a season has finished and GM Savant's price of a point has
             Three outside answers: the net rating of every team, his minutes, and the salary of every negotiated deal that
             was not a maximum (gm_feed/contract_grades.json). The price of a point is GM Savant's, not fitted here.
   injuries  whether the minutes forecast is fair after each kind of long absence, all of them and since 2017 alone.
+  recovery  what each kind of long absence did to the players who had it, by age: their minutes in the three seasons after it
+            against the 20 healthy players most like each of them the season before. Shown on the card; not an input.
   slot      what draft slot still says once a player has an NBA record, after each season.
   range     how far those forecasts missed: 1 player in 10 did worse than the low end, 1 in 10 better than the high end.
 
@@ -40,6 +42,10 @@ ROLE = 0.0991            # what a point of minutes share flatters on/off by (Sav
 TEST = 2008              # the first season forecast in the tests
 WHY = 2012               # minutes are learned from seasons since the injury log is good, once there are enough of them
 DEAL_FIRST = 2009
+TOGETHER = [("acl",), ("achilles_tear",), ("knee_surgery", "meniscus"), ("knee_ligament",), ("knee",), ("leg_break",), ("foot",), ("ankle",), ("back",), ("hip",), ("shoulder",), ("arm",),
+            ("hamstring", "calf", "thigh")]              # kinds of long absence that are looked at as one
+AGES = (("under 25", 0, 25), ("25 to 28", 25, 29), ("29 or older", 29, 99))
+LIKE, FEWEST = 20, 8     # healthy players each hurt one is held against; fewest hurt players a row is given for
 
 
 def draft():
@@ -238,6 +244,42 @@ def after_injury(b, o, ms):
     return out
 
 
+def recovery(b, d, last):
+    """{kind: {"all" or an age: [[players, minutes against men like them, share still playing, the same for men like them], ...]}},
+    a row for each of the three seasons after the one he was hurt in. Players: 15 minutes a game or more the season before.
+    Like him: nearest in age (3 years), minutes a team game (6), minutes a game (6) and settled BPM (1.5), and no long absence
+    in the season he was hurt in."""
+    seasons = F.load("pipeline", "basketball", "contract_value", "injuries.json")["seasons"]
+    long = lambda i, y: {k for k, _ in ((seasons.get(str(y), {}).get(str(i)) or [0] * 4) + [[]])[4]}  # noqa: E731
+    next_ = [long(i, y + 1) for i, y in zip(b.id, b.y)]
+    x = np.c_[b.age / 3, b.ms0 * 48 / 6, b.mp0 / 6, b.f_bp / 1.5]
+    here = (b.here0 == 1).values & (b.y >= 2009).values
+    ms = d.assign(ms=d["min"] / (48 * d.G)).set_index(["id", "y"]).ms
+    ms = [F.at(ms, b.id, b.y + 1 + h).fillna(0).values for h in (1, 2, 3)]
+    ids, years, age = b.id.values, b.y.values, b.age.values + 1
+    out = {}
+    for kinds in TOGETHER:
+        hurt = [n for n in np.flatnonzero(here & (b.mp0 >= 15).values) if next_[n] & set(kinds) and not long(ids[n], years[n]) & set(kinds)]
+        table = {}
+        for h in (1, 2, 3):
+            known = years + 1 + h <= last
+            well = np.flatnonzero(here & known & np.array([not k for k in next_]))
+            rows = []
+            for n in hurt:
+                if known[n]:
+                    like = well[ids[well] != ids[n]]
+                    like = like[np.argsort(((x[like] - x[n]) ** 2).sum(1), kind="stable")[:LIKE]]
+                    rows.append((age[n], ms[h - 1][n], ms[h - 1][like].mean(), (ms[h - 1][like] > 0).mean()))
+            rows = np.array(rows).reshape(-1, 4)
+            for name, lo, hi in (("all", 0, 99),) + AGES:
+                r = rows[(rows[:, 0] >= lo) & (rows[:, 0] < hi)]
+                if len(r) >= FEWEST and len(table.get(name, [])) == h - 1:
+                    table.setdefault(name, []).append([len(r), round(float(r[:, 1].sum() / r[:, 2].sum() - 1), 3), round(float((r[:, 1] > 0).mean()), 3), round(float(r[:, 3].mean()), 3)])
+        for k in kinds:
+            out[F.WORDS[k]] = {name: t for name, t in table.items() if len(t) == 3}
+    return out
+
+
 def slot_or_record(b, o):
     """How long draft slot says something his NBA record doesn't: share of the differences in what drafted players were worth
     over the next three seasons (minutes x points above 2 below average) that is explained by slot and age alone, by his
@@ -367,6 +409,7 @@ def main(folder):
                        "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last)}
     tests["look"] = look(d, last)
     tests["after_injury"] = after_injury(b, o, ms)
+    model["recovery"] = recovery(b, d, last)
     tests["slot_or_record"] = slot_or_record(b, o)
     tests["note"] = "Built by forecast_fit.py; do not edit by hand. Every forecast scored here came from a model that had seen nothing later than the season before it."
 

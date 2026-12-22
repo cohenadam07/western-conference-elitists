@@ -13,7 +13,8 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      team's net rating, given who played, together with his own later on/off, BPM and Savant value.
   3. How much he will play: the same kind of regression on minutes, games, why he missed the games he missed (injuries.py),
      age, level, draft slot (first three seasons only), height and weight. A player who is out of the league plays zero,
-     so the risk of that is inside the number. An injury never adds minutes: he gets back what he missed at the most.
+     so the risk of that is inside the number. A torn ACL, Achilles or knee tendon he is not back from counts by the day it
+     happened: a year from then, however much of the next season that takes. An injury never adds minutes: he gets back what he missed at the most.
   4. Price: share of the cap = minutes x (a + price x level). The price of a point is GM Savant's (market_price.json);
      a is set so that the last finished season's league is worth what the league was paid. Never below the lowest minimum.
 
@@ -23,6 +24,7 @@ his team's last 82 games.
 
   python3 pipeline/basketball/contract_value/forecast.py        about 5 seconds, run by gate.py every night
 """
+import datetime as dt
 import json
 import os
 import sys
@@ -45,6 +47,10 @@ BACK = 8                          # seasons a stat may look back, this one inclu
 AHEAD = 5                         # seasons forecast
 PILES = ("heals", "lasts", "nags", "sat")      # why games were missed, as injuries.py sorts them
 SLOT = 3                          # seasons draft slot counts for, less each time: past them his own record says it all
+# days from a torn ACL, Achilles or knee tendon to the first game back: 368 in the middle of the 82 long recoveries on file, and
+# about the same at every age
+BACK_IN = 365
+OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons not played from Oct 21 to Apr 12
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
 FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
 # stat -> (where it is on the card, its sample, a season back counts, sample that counts as much as the average)
@@ -122,6 +128,18 @@ def missed(ids, years):
     return np.minimum(np.array(got, float).reshape(-1, len(PILES)) / np.maximum(n, 1)[:, None], 1)
 
 
+def torn(ids, years):
+    """Share of the season after each of these he should still miss with a tear he had not come back from."""
+    f = load("pipeline", "basketball", "contract_value", "injuries.json")["torn"]
+    out = np.zeros(len(ids))
+    for n, (i, y) in enumerate(zip(ids, years)):
+        day = f.get(str(y), {}).get(str(i))
+        if day:
+            first, last = dt.date(y + 1, *OPENS.get(y + 1, (10, 21))), dt.date(y + 2, *CLOSES.get(y + 1, (4, 12)))
+            out[n] = min(max((dt.date.fromisoformat(day) + dt.timedelta(BACK_IN) - first).days / (last - first).days, 0), 1)
+    return out
+
+
 def settled(d, part=1.0, only=None):
     """One row per player and season he could be signed after: everything known about him then, settled.
     A player who missed the season (or two) still has a row. `part`: how much of the last season has been played.
@@ -158,6 +176,7 @@ def settled(d, part=1.0, only=None):
     lag = [at(t, b.id, b.y - j).fillna(0).reset_index(drop=True) for j in range(4)]
     for j in range(4):
         lag[j][list(PILES)] = missed(b.id, b.y - j)
+    b = b.copy()                               # in one piece again after so many new columns
     for c in ("ms", "gs", "mp", "here") + PILES:
         for j in range(3):
             a, older = lag[j][c].values, lag[j + 1][c].values
@@ -165,6 +184,7 @@ def settled(d, part=1.0, only=None):
                 been = lag[j + 1].here.values > 0
                 a = np.where(now & been, part * a + (1 - part) * older, a) if c != "here" else a
             b[f"{c}{j}"] = a
+    b["torn"] = torn(b.id, b.y)
     return b
 
 
@@ -212,6 +232,7 @@ def minutes_inputs(b, level):
     x["long"] = out["heals"] + out["lasts"]
     x["long_big"] = x.long * (play * 48 - 20) / 10
     x["heals"], x["nags"], x["sat"] = out["heals"], out["nags"], out["sat"]
+    x["torn"] = b.torn * play
     x["height"], x["weight"], x["weight_old"] = b.ht - 79, (b.wt - 215) / 10, (b.wt - 215) / 10 * old
     return x
 
@@ -228,7 +249,7 @@ def healthy(b):
         g = b[f"gs{j}"]
         full = np.where(b[f"here{j}"] > 0, np.maximum(g, 0.9), g)
         c[f"gs{j}"], c[f"ms{j}"] = full, b[f"ms{j}"] * np.where(g > 0, full / g.clip(lower=0.01), 1)
-    return b.assign(**c)
+    return b.assign(torn=0.0, **c)
 
 
 def minutes_of(b, level, m):
@@ -338,11 +359,14 @@ def main():
             out_ = absences(why, p.id, y)
             if out_:
                 o["out"] = out_
+            if p.torn > 0:
+                o["torn"] = [why["torn"][str(y)][str(p.id)], round(float(p.torn), 3)]
             o["s"] = [[round(float(getattr(p, "f_" + k) + getattr(p, "mu_" + k)), 3), round(float(getattr(p, "mu_" + k)), 3),
                        round(100 * getattr(p, "n0_" + k) / getattr(p, "ev_" + k)) if getattr(p, "ev_" + k) > 0 else None] for k in SHOWN]
             players[str(p.id)] = o
         out = {"season": season(y), "games": round(part * 82), "from": season(y + 1), "made_from": stamp(), "cap": cap_ahead(contracts, season(y + 1)), "price": {k: round(v, 7) if isinstance(v, float) else v for k, v in price.items()},
-               "stats": SHOWN, "back": {k: LOOK[k][2] for k in SHOWN}, "range": model["range"], "tested": model["tested"], "players": players}
+               "stats": SHOWN, "back": {k: LOOK[k][2] for k in SHOWN}, "range": model["range"], "tested": model["tested"],
+               "after": {k: v for k, v in model["recovery"].items() if any(k == a[1] for p in players.values() for a in p.get("out", []))}, "players": players}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n")
