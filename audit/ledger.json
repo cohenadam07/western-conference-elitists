@@ -870,6 +870,24 @@
    "bugs": [
     "B319"
    ]
+  },
+  {
+   "id": "CBB Savant game log, Results and cbb.player_games: which games are in them",
+   "definition": "Game log: every line in ESPN's box with minutes, seconds on the floor, or any counting stat. Minutes are ESPN's; where ESPN lists none for a whole team they are not tracked (empty), never 0. A line with no time is in no rate. Results: every final in the games table, whether or not the player lines passed the box check. box_games: [this team's games with player lines on file, its games].",
+   "covers": "Every CBB Savant season. Before 2022-23 a game whose player lines do not add up to the final is left out of player lines, and the page says how many are on file",
+   "inputs": "season.py's pg.pkl and games.pkl",
+   "second_calc": "Results against the published games file, team by team; a kept game's player points against its final",
+   "totals": "App State v Dartmouth (401920238) 83 to 85, its final; Michigan 76, Florida State 58 (401310874) from no lines to 76 and 58",
+   "cases": "pipeline/college/test_b310_b321.py B314 and B321",
+   "outside": "ESPN's box scores for the 21 team-games with no minutes",
+   "gate": "npm run check:bug-squash",
+   "checks": [
+    "pipeline/college/test_b310_b321.py"
+   ],
+   "bugs": [
+    "B314",
+    "B321"
+   ]
   }
   ]
 }

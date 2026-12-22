@@ -555,6 +555,18 @@ def split_rows(d, team_rank, net):
     return keys, tourn, top50
 
 
+def team_results(G):
+    """{team: [its games in date order]}, from the games table, one row a final: [gid, date, opponent, home, neutral,
+    points, opponent's points, non-D1, postseason, overtimes, clean lineups]. B321 (Dec 22 2026): these came from the
+    player lines, and a season on box scores alone keeps none for a game whose lines do not add up to the final, so
+    VCU 2018-19 (25-8) listed 17 of its 33 games and nothing said so."""
+    out = defaultdict(list)
+    for r in G.reset_index().sort_values(["date", "gid"]).itertuples():
+        for team, opp, home, pts, opp_pts in ((r.home, r.away, 1, r.hs, r.as_), (r.away, r.home, 0, r.as_, r.hs)):
+            out[team].append([r.gid, r.date, opp, home, int(r.neutral), int(pts), int(opp_pts), int(r.non_d1 > 0), int(r.stype == 3), int(r.ot), int(bool(r.lineup_ok))])
+    return out
+
+
 def team_files(season, gen, ctx, public, log):
     pg, d, ids, ident, pos = ctx["pg"], ctx["d"], ctx["ids"], ctx["ident"], ctx["pos"]
     G = pd.read_pickle(os.path.join(SZ.OUT, season, "games.pkl")).set_index("gid")
@@ -566,9 +578,9 @@ def team_files(season, gen, ctx, public, log):
     names = ids["teams"]
     size = 0
     months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr"]
-    for team, g in pg.groupby("team"):
-        if team not in teams:
-            continue
+    results, by_team = team_results(G), pg.groupby("team")
+    for team in sorted(teams):          # every team in the table, one with no player line on file too (Iona 2009-10)
+        g = by_team.get_group(team) if team in by_team.groups else pg.iloc[:0]
         gd = g.sort_values(["date", "gid"])
         men = gd.groupby("eid")["min"].sum().sort_values(ascending=False)
         no_min = set(men.index) - set(gd[gd.min_ok].eid)      # every game of his is one without minutes: not tracked
@@ -626,11 +638,7 @@ def team_files(season, gen, ctx, public, log):
                 if "month" in v:
                     v["month"].sort(key=lambda r: months.index(r[0]) if r[0] in months else 9)
         # results
-        res = []
-        T_rows = gd.drop_duplicates("gid")
-        for r in T_rows.itertuples():
-            gm = G.loc[r.gid]
-            res.append([r.gid, r.date, r.tm_opp, int(r.tm_home), int(gm.neutral), int(r.tm_pts), int(r.tm_opp_pts), int(gm.non_d1 > 0), int(gm.stype == 3), int(gm.ot), int(bool(gm.lineup_ok))])
+        res = results[team]
         L = lu.get(team) or {}
         map_ids = lambda lst: [ix.get(e, -1) for e in lst]  # noqa: E731
         units = {}
@@ -638,7 +646,7 @@ def team_files(season, gen, ctx, public, log):
             units[n] = [dict(r, ids=map_ids(r["ids"])) for r in rows]
         fives = [[map_ids(f[0])] + f[1:] for f in (L.get("fives") or [])]
         doc = dict(season=season, team=team, name=names.get(team, {}).get("loc"), generated=gen, roster=[[e, (ident.get(e) or {}).get("name") or ids["names"].get(e), (pos.get(e) or [None, None])[1], (ident.get(e) or {}).get("cls"), None if e in no_min else rnd(men[e], 0)] for e in roster],
-                   results=res, log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"))
+                   results=res, box_games=[int(gd.gid.nunique()), len(res)], log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"))
         size += jdump(os.path.join(public, "cbb", "t", season, f"{team}.json"), doc)
     log(f"{season}: t/ {len(teams)} teams, {size / 1e6:.1f} MB")
     return size

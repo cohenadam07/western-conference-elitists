@@ -252,5 +252,31 @@ class B314(unittest.TestCase):
             self.assertEqual(sorted(zip(e.gid[~e.timed], e.eid[~e.timed])), [("g1", "brief"), ("g2", "brief"), ("g2", "star")])
 
 
+
+class B321(unittest.TestCase):
+    """Results list every game, and the file says how many have player lines."""
+
+    # A's second game fails the box check (a man ESPN deleted); C's only game does, so C has no player line at all
+    SCHED = [("g1", "2019-01-05", "A", "B", 10, 6, True), ("g2", "2019-01-09", "B", "A", 70, 72, False), ("g3", "2019-01-12", "C", "A", 60, 50, False)]
+    LINES = [line("g1", "A", "star", 40, 10), line("g1", "B", "foe", 40, 6), line("g2", "A", "star", 40, 30), line("g3", "C", "lost", 40, 9)]
+
+    def test_all_the_games(self):
+        with season_on_disk(self.SCHED, self.LINES, ["test"]) as tmp:
+            d = team_file(tmp, "A")
+            self.assertEqual([r[:9] for r in d["results"]], [["g1", "2019-01-05", "B", 1, 0, 10, 6, 0, 0], ["g2", "2019-01-09", "B", 0, 0, 72, 70, 0, 0],
+                                                             ["g3", "2019-01-12", "C", 0, 0, 50, 60, 0, 0]])          # one game before
+            self.assertEqual(d["box_games"], [1, 3])
+            self.assertEqual([len(v) for v in d["log"].values()], [1])       # nobody's missing game is filled in
+
+    def test_a_team_with_no_player_line_has_a_page(self):
+        with season_on_disk(self.SCHED, self.LINES, ["test"]) as tmp:
+            d = team_file(tmp, "C")
+            self.assertEqual((len(d["results"]), d["roster"], d["log"], d["box_games"]), (1, [], {}, [0, 1]))
+
+    def test_a_full_season_is_not_short(self):
+        with season_on_disk(self.SCHED[:1], self.LINES[:2]) as tmp:
+            self.assertEqual(team_file(tmp, "A")["box_games"], [1, 1])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
