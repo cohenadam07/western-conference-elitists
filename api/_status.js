@@ -246,6 +246,18 @@ export const JOBS = [
     cadence: 'Nightly. Red when a file main\'s Data Room index (or the live deployment\'s) names is missing from its release or holds other bytes, or a release is nearly full; names which.',
   },
   {
+    // 36 h, not the usual 30: its 27 scheduled runs from Nov 24 to Dec 21 2026 were up to 31.8 h apart (median 23.9),
+    // and three of the gaps were over 30, so 30 would have called a healthy job late. A skipped day still shows.
+    id: 'dataroom-health', name: 'Data Room rows add up', lane: 'github', product: 'connector',
+    workflow: 'dataroom-health.yml', maxAgeH: 36, tz: 'UTC', cron: ['23 14 * * *'],
+    cadence: 'Daily. Red when the basketball Data Room\'s rows don\'t add up (shots against box scores, a player-game twice, points against the final score), or a season filter lets another season in.',
+  },
+  {
+    id: 'sparse-checkout-check', name: 'Partial checkouts', lane: 'github', product: 'site',
+    workflow: 'sparse-checkout-check.yml', maxAgeH: null, tz: 'UTC', cron: [],
+    cadence: 'Whenever code or a workflow changes on main. Red when a job that checks out only some files is missing one it needs. (Pull requests show it on themselves.)',
+  },
+  {
     id: 'bug-checks', name: 'Bug checks', lane: 'github', product: 'site',
     workflow: 'bug-checks.yml', maxAgeH: null, tz: 'UTC', cron: [],
     cadence: 'Whenever code changes on main: every test written in the Dec 2026 bug squash. Red the first time one fails. (Pull requests show it on themselves.)',

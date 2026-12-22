@@ -1,276 +1,863 @@
 {
-"fetched": "2026-12-21",
+"fetched": "2026-12-22",
 "released": "2026-12-12",
 "lists": {
 "HW": {
 "champion": "Ciryl Gane",
 "interim": null,
 "ranked": [
-"Tom Aspinall",
-"Alexander Volkov",
-"Alex Pereira",
-"Josh Hokit",
-"Sergei Pavlovich",
-"Curtis Blaydes",
-"Johnny Walker",
-"Rizvan Kuniev",
-"Waldo Cortes-Acosta",
-"Vitor Petrino",
-"Serghei Spivac",
-"Ante Delija",
-"Valter Walker",
-"Tyrell Fortune",
+[
+1,
+"Tom Aspinall"
+],
+[
+2,
+"Alexander Volkov"
+],
+[
+3,
+"Alex Pereira"
+],
+[
+4,
+"Josh Hokit"
+],
+[
+5,
+"Sergei Pavlovich"
+],
+[
+6,
+"Curtis Blaydes"
+],
+[
+7,
+"Johnny Walker"
+],
+[
+8,
+"Rizvan Kuniev"
+],
+[
+9,
+"Waldo Cortes-Acosta"
+],
+[
+10,
+"Vitor Petrino"
+],
+[
+11,
+"Serghei Spivac"
+],
+[
+12,
+"Ante Delija"
+],
+[
+13,
+"Valter Walker"
+],
+[
+14,
+"Tyrell Fortune"
+],
+[
+15,
 "Derrick Lewis"
+]
 ]
 },
 "LHW": {
 "champion": "Carlos Ulberg",
 "interim": null,
 "ranked": [
-"Magomed Ankalaev",
-"Navajo Stirling",
-"Jiří Procházka",
-"Alex Pereira",
-"Khalil Rountree Jr.",
-"Dominick Reyes",
-"Paulo Costa",
-"Bogdan Guskov",
-"Azamat Murzakanov",
-"Robert Whittaker",
-"Jan Błachowicz",
-"Abdul-Rakhman Yakhyaev",
-"Alonzo Menifield",
-"Reinier de Ridder",
+[
+1,
+"Magomed Ankalaev"
+],
+[
+2,
+"Navajo Stirling"
+],
+[
+3,
+"Jiří Procházka"
+],
+[
+4,
+"Alex Pereira"
+],
+[
+5,
+"Khalil Rountree Jr."
+],
+[
+6,
+"Dominick Reyes"
+],
+[
+7,
+"Paulo Costa"
+],
+[
+8,
+"Bogdan Guskov"
+],
+[
+9,
+"Azamat Murzakanov"
+],
+[
+10,
+"Robert Whittaker"
+],
+[
+11,
+"Jan Błachowicz"
+],
+[
+12,
+"Abdul-Rakhman Yakhyaev"
+],
+[
+13,
+"Alonzo Menifield"
+],
+[
+14,
+"Reinier de Ridder"
+],
+[
+15,
 "Nikita Krylov"
+]
 ]
 },
 "MW": {
 "champion": "Sean Strickland",
 "interim": null,
 "ranked": [
-"Khamzat Chimaev",
-"Dricus du Plessis",
-"Nassourdine Imavov",
-"Brendan Allen",
-"Caio Borralho",
-"Joe Pyfer",
-"Gregory Rodrigues",
-"Anthony Hernandez",
-"Christian Leroy Duncan",
-"Roman Kopylov",
-"Ikram Aliskerov",
-"Abusupiyan Magomedov",
-"Israel Adesanya",
-"Bo Nickal",
+[
+1,
+"Khamzat Chimaev"
+],
+[
+2,
+"Dricus du Plessis"
+],
+[
+3,
+"Nassourdine Imavov"
+],
+[
+4,
+"Brendan Allen"
+],
+[
+5,
+"Caio Borralho"
+],
+[
+6,
+"Joe Pyfer"
+],
+[
+7,
+"Gregory Rodrigues"
+],
+[
+8,
+"Anthony Hernandez"
+],
+[
+9,
+"Christian Leroy Duncan"
+],
+[
+10,
+"Roman Kopylov"
+],
+[
+11,
+"Ikram Aliskerov"
+],
+[
+12,
+"Abusupiyan Magomedov"
+],
+[
+13,
+"Israel Adesanya"
+],
+[
+14,
+"Bo Nickal"
+],
+[
+15,
 "Sharabutdin Magomedov"
+]
 ]
 },
 "WW": {
 "champion": "Islam Makhachev",
 "interim": null,
 "ranked": [
-"Ian Machado Garry",
-"Carlos Prates",
-"Michael Morales",
-"Jack Della Maddalena",
-"Gabriel Bonfim",
-"Sean Brady",
-"Belal Muhammad",
-"Leon Edwards",
-"Mike Malott",
-"Kamaru Usman",
-"Uroš Medić",
-"Yaroslav Amosov",
-"Joaquin Buckley",
-"Kevin Holland",
+[
+1,
+"Ian Machado Garry"
+],
+[
+2,
+"Carlos Prates"
+],
+[
+3,
+"Michael Morales"
+],
+[
+4,
+"Jack Della Maddalena"
+],
+[
+5,
+"Gabriel Bonfim"
+],
+[
+6,
+"Sean Brady"
+],
+[
+7,
+"Belal Muhammad"
+],
+[
+8,
+"Leon Edwards"
+],
+[
+9,
+"Mike Malott"
+],
+[
+10,
+"Kamaru Usman"
+],
+[
+11,
+"Uroš Medić"
+],
+[
+12,
+"Yaroslav Amosov"
+],
+[
+13,
+"Joaquin Buckley"
+],
+[
+14,
+"Kevin Holland"
+],
+[
+15,
 "Daniel Rodriguez"
+]
 ]
 },
 "LW": {
 "champion": "Justin Gaethje",
 "interim": null,
 "ranked": [
-"Ilia Topuria",
-"Arman Tsarukyan",
-"Charles Oliveira",
-"Diego Lopes",
-"Paddy Pimblett",
-"Max Holloway",
-"Benoît Saint Denis",
-"Quillan Salkilld",
-"Maurício Ruffy",
-"Salahdine Parnasse",
-"Mateusz Gamrot",
-"Tom Nolan",
-"Rafael Fiziev",
-"Dan Hooker",
+[
+1,
+"Ilia Topuria"
+],
+[
+2,
+"Arman Tsarukyan"
+],
+[
+3,
+"Charles Oliveira"
+],
+[
+4,
+"Diego Lopes"
+],
+[
+5,
+"Paddy Pimblett"
+],
+[
+6,
+"Max Holloway"
+],
+[
+7,
+"Benoît Saint Denis"
+],
+[
+8,
+"Quillan Salkilld"
+],
+[
+9,
+"Maurício Ruffy"
+],
+[
+10,
+"Salahdine Parnasse"
+],
+[
+11,
+"Mateusz Gamrot"
+],
+[
+12,
+"Tom Nolan"
+],
+[
+13,
+"Rafael Fiziev"
+],
+[
+14,
+"Dan Hooker"
+],
+[
+15,
 "Renato Moicano"
+]
 ]
 },
 "FW": {
 "champion": "Alexander Volkanovski",
 "interim": null,
 "ranked": [
-"Movsar Evloev",
-"Diego Lopes",
-"Lerone Murphy",
-"Jean Silva",
-"Kevin Vallejos",
-"Aljamain Sterling",
-"Arnold Allen",
-"Yair Rodríguez",
-"Youssef Zalal",
-"Steve Garcia",
-"Aaron Pico",
-"Patrício Pitbull",
-"Pat Sabatini",
-"David Onama",
+[
+1,
+"Movsar Evloev"
+],
+[
+2,
+"Diego Lopes"
+],
+[
+3,
+"Lerone Murphy"
+],
+[
+4,
+"Jean Silva"
+],
+[
+5,
+"Kevin Vallejos"
+],
+[
+6,
+"Aljamain Sterling"
+],
+[
+7,
+"Arnold Allen"
+],
+[
+8,
+"Yair Rodríguez"
+],
+[
+9,
+"Youssef Zalal"
+],
+[
+10,
+"Steve Garcia"
+],
+[
+11,
+"Aaron Pico"
+],
+[
+12,
+"Patrício Pitbull"
+],
+[
+13,
+"Pat Sabatini"
+],
+[
+14,
+"David Onama"
+],
+[
+15,
 "Josh Emmett"
+]
 ]
 },
 "BW": {
 "champion": "Petr Yan",
 "interim": null,
 "ranked": [
-"Merab Dvalishvili",
-"Sean O'Malley",
-"Song Yadong",
-"Umar Nurmagomedov",
-"Mario Bautista",
-"Cory Sandhagen",
-"Payton Talbott",
-"David Martínez",
-"Aiemann Zahabi",
-"Raul Rosas Jr.",
-"Marlon Vera",
-"Raoni Barcelos",
+[
+1,
+"Merab Dvalishvili"
+],
+[
+2,
+"Sean O'Malley"
+],
+[
+3,
+"Song Yadong"
+],
+[
+4,
+"Umar Nurmagomedov"
+],
+[
+5,
+"Mario Bautista"
+],
+[
+6,
+"Cory Sandhagen"
+],
+[
+7,
+"Payton Talbott"
+],
+[
+8,
+"David Martínez"
+],
+[
+9,
+"Aiemann Zahabi"
+],
+[
+10,
+"Raul Rosas Jr."
+],
+[
+11,
+"Marlon Vera"
+],
+[
+12,
+"Deiveson Figueiredo"
+],
+[
+12,
+"Marcus McGhee"
+],
+[
+14,
+"Raoni Barcelos"
+],
+[
+15,
 "Bryce Mitchell"
+]
 ]
 },
 "FLW": {
 "champion": "Joshua Van",
 "interim": null,
 "ranked": [
-"Manel Kape",
-"Alexandre Pantoja",
-"Brandon Royval",
-"Tatsuro Taira",
-"Kyoji Horiguchi",
-"Lone'er Kavanagh",
-"Brandon Moreno",
-"Asu Almabayev",
-"Amir Albazi",
-"Ramazan Temirov",
-"Tim Elliott",
-"Steve Erceg",
-"Su Mudaerji",
-"Tagir Ulanbekov",
+[
+1,
+"Manel Kape"
+],
+[
+2,
+"Alexandre Pantoja"
+],
+[
+3,
+"Brandon Royval"
+],
+[
+4,
+"Tatsuro Taira"
+],
+[
+5,
+"Kyoji Horiguchi"
+],
+[
+6,
+"Lone'er Kavanagh"
+],
+[
+7,
+"Brandon Moreno"
+],
+[
+8,
+"Asu Almabayev"
+],
+[
+9,
+"Amir Albazi"
+],
+[
+10,
+"Ramazan Temirov"
+],
+[
+11,
+"Tim Elliott"
+],
+[
+12,
+"Steve Erceg"
+],
+[
+13,
+"Su Mudaerji"
+],
+[
+14,
+"Tagir Ulanbekov"
+],
+[
+15,
 "Alex Perez"
+]
 ]
 },
 "WBW": {
 "champion": "Kayla Harrison",
 "interim": null,
 "ranked": [
-"Amanda Nunes",
-"Joselyne Edwards",
-"Julianna Peña",
-"Ailín Pérez",
-"Luana Santos",
-"Yana Santos",
-"Beatriz Mesquita",
-"Michelle Montague",
-"Raquel Pennington",
-"Karol Rosa",
-"Jacqueline Cavalcanti",
-"Nora Cornolle",
-"Alice Pereira",
-"Chelsea Chandler",
+[
+1,
+"Amanda Nunes"
+],
+[
+2,
+"Joselyne Edwards"
+],
+[
+3,
+"Julianna Peña"
+],
+[
+4,
+"Ailín Pérez"
+],
+[
+5,
+"Luana Santos"
+],
+[
+6,
+"Yana Santos"
+],
+[
+7,
+"Beatriz Mesquita"
+],
+[
+8,
+"Michelle Montague"
+],
+[
+9,
+"Raquel Pennington"
+],
+[
+10,
+"Karol Rosa"
+],
+[
+11,
+"Jacqueline Cavalcanti"
+],
+[
+12,
+"Nora Cornolle"
+],
+[
+13,
+"Alice Pereira"
+],
+[
+14,
+"Chelsea Chandler"
+],
+[
+15,
 "Melissa Croden"
+]
 ]
 },
 "WFLW": {
-"champion": null,
+"champion": "Natália Silva",
 "interim": null,
 "ranked": [
-"Valentina Shevchenko",
-"Alexa Grasso",
-"Manon Fiorot",
-"Jasmine Jasudavicius",
-"Erin Blanchfield",
-"Rose Namajunas",
-"Maycee Barber",
-"Wang Cong",
-"Tracy Cortez",
-"Miranda Maverick",
-"Karine Silva",
-"Casey O'Neill",
-"Eduarda Moura",
-"Regina Tarín",
+[
+1,
+"Valentina Shevchenko"
+],
+[
+2,
+"Alexa Grasso"
+],
+[
+3,
+"Manon Fiorot"
+],
+[
+4,
+"Jasmine Jasudavicius"
+],
+[
+5,
+"Erin Blanchfield"
+],
+[
+6,
+"Rose Namajunas"
+],
+[
+7,
+"Maycee Barber"
+],
+[
+8,
+"Wang Cong"
+],
+[
+9,
+"Tracy Cortez"
+],
+[
+10,
+"Miranda Maverick"
+],
+[
+11,
+"Karine Silva"
+],
+[
+12,
+"Casey O'Neill"
+],
+[
+13,
+"Eduarda Moura"
+],
+[
+14,
+"Regina Tarín"
+],
+[
+15,
 "Gabriella Fernandes"
+]
 ]
 },
 "WSW": {
 "champion": "Mackenzie Dern",
 "interim": null,
 "ranked": [
-"Zhang Weili",
-"Tatiana Suarez",
-"Denise Gomes",
-"Gillian Robertson",
-"Fatima Kline",
-"Yan Xiaonan",
-"Loopy Godínez",
-"Alexia Thainara",
-"Tabatha Ricci",
-"Amanda Lemos",
-"Jéssica Andrade",
-"Piera Rodríguez",
-"Amanda Ribas",
-"Angela Hill",
+[
+1,
+"Zhang Weili"
+],
+[
+2,
+"Tatiana Suarez"
+],
+[
+3,
+"Denise Gomes"
+],
+[
+4,
+"Gillian Robertson"
+],
+[
+5,
+"Fatima Kline"
+],
+[
+6,
+"Yan Xiaonan"
+],
+[
+7,
+"Loopy Godínez"
+],
+[
+8,
+"Alexia Thainara"
+],
+[
+9,
+"Tabatha Ricci"
+],
+[
+10,
+"Amanda Lemos"
+],
+[
+11,
+"Jéssica Andrade"
+],
+[
+12,
+"Piera Rodríguez"
+],
+[
+13,
+"Amanda Ribas"
+],
+[
+14,
+"Angela Hill"
+],
+[
+15,
 "Mizuki Inoue"
+]
 ]
 },
 "P4P_M": {
 "champion": null,
 "interim": null,
 "ranked": [
-"Islam Makhachev",
-"Alexander Volkanovski",
-"Petr Yan",
-"Justin Gaethje",
-"Ilia Topuria",
-"Joshua Van",
-"Ciryl Gane",
-"Tom Aspinall",
-"Sean Strickland",
-"Alex Pereira",
-"Merab Dvalishvili",
-"Khamzat Chimaev",
-"Arman Tsarukyan",
-"Diego Lopes",
+[
+1,
+"Islam Makhachev"
+],
+[
+2,
+"Alexander Volkanovski"
+],
+[
+3,
+"Petr Yan"
+],
+[
+4,
+"Justin Gaethje"
+],
+[
+5,
+"Ilia Topuria"
+],
+[
+6,
+"Joshua Van"
+],
+[
+7,
+"Ciryl Gane"
+],
+[
+8,
+"Tom Aspinall"
+],
+[
+9,
+"Sean Strickland"
+],
+[
+10,
+"Alex Pereira"
+],
+[
+11,
+"Merab Dvalishvili"
+],
+[
+12,
+"Khamzat Chimaev"
+],
+[
+13,
+"Arman Tsarukyan"
+],
+[
+14,
+"Diego Lopes"
+],
+[
+15,
 "Carlos Ulberg"
+]
 ]
 },
 "P4P_F": {
 "champion": null,
 "interim": null,
 "ranked": [
-"Kayla Harrison",
-"Valentina Shevchenko",
-"Zhang Weili",
-"Natália Silva",
-"Mackenzie Dern",
-"Alexa Grasso",
-"Amanda Nunes",
-"Manon Fiorot",
-"Tatiana Suarez",
-"Jasmine Jasudavicius",
-"Erin Blanchfield",
-"Julianna Peña",
-"Rose Namajunas",
-"Denise Gomes",
+[
+1,
+"Kayla Harrison"
+],
+[
+2,
+"Valentina Shevchenko"
+],
+[
+3,
+"Zhang Weili"
+],
+[
+4,
+"Natália Silva"
+],
+[
+5,
+"Mackenzie Dern"
+],
+[
+6,
+"Alexa Grasso"
+],
+[
+7,
+"Amanda Nunes"
+],
+[
+8,
+"Manon Fiorot"
+],
+[
+9,
+"Tatiana Suarez"
+],
+[
+10,
+"Jasmine Jasudavicius"
+],
+[
+11,
+"Erin Blanchfield"
+],
+[
+12,
+"Julianna Peña"
+],
+[
+13,
+"Rose Namajunas"
+],
+[
+14,
+"Denise Gomes"
+],
+[
+15,
 "Joselyne Edwards"
+]
 ]
 }
 }
