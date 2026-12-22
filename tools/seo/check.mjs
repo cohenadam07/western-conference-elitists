@@ -75,8 +75,12 @@ test('the "What is X?" panel is on each tool, once, between the landing screen a
     const body = html.search(/<body[\s>]/i)
     const home = html.indexOf('id="home"', body)
     const panel = html.indexOf('<section class="wce-about')
-    const wrap = html.indexOf('<div class="wrap"', body)
+    const wrap = html.indexOf('<div class="wrap"', home)
     assert.ok(home > body && panel > home && wrap > panel, `${file}: the panel is not between the landing screen and the tool. The page's layout has changed: see brandTool() in seo-build.mjs`)
+
+    // Never inside the page's header, its footer or the part it redraws, where it would be cut off or wiped.
+    const inside = (open, close) => { const from = html.lastIndexOf(open, panel); return from > body && html.indexOf(close, from) > panel }
+    assert.ok(!inside('<header', '</header>') && !inside('<footer', '</footer>') && !inside('id="view"', '</div>'), `${file}: the panel is inside the header, the footer or the view`)
 
     const section = html.slice(panel, html.indexOf('</section>', panel))
     const words = text(section)
@@ -91,9 +95,14 @@ test('the "What is X?" panel is on each tool, once, between the landing screen a
 
     // The panel is only for the landing screen. Each tool marks that screen with one of these
     // classes on <body>; if a tool stops using it, the panel would never show.
-    assert.match(html, /<body class="(home-open|view-home)"/, `${file}: the landing screen is no longer marked on <body>`)
+    const marked = html.match(/<body class="(home-open|view-home)"/)
+    assert.ok(marked, `${file}: the landing screen is no longer marked on <body>`)
+    // and the page takes the mark off when a reader leaves that screen, or the panel sits under every player
+    const src = read(PUBLIC, file)
+    assert.ok(new RegExp(`classList\\.(remove|toggle)\\('${marked[1]}'`).test(src) || /document\.body\.className\s*=/.test(src), `${file}: nothing takes ${marked[1]} off <body>`)
     // Nothing in public/ is edited: the nightly data pipelines rewrite those files.
-    assert.ok(!read(PUBLIC, file).includes('wce-about'), `${file}: the panel was written into public/`)
+    // (a page may style the panel, as CFB Savant's does; it may not carry one)
+    assert.ok(!src.includes(ABOUT_MARK) && !/(class|id)="wce-about/.test(src), `${file}: the panel was written into public/`)
   }
 })
 

@@ -55,6 +55,8 @@ body{margin:0;padding-top:env(safe-area-inset-top)}
 .conf.firm{background:transparent;padding:0;color:var(--muted)}
 .tag.gold{background:#F4ECDA;color:#6B531C}
 .tbl td.hon{color:var(--muted);font-size:12px;white-space:nowrap}
+/* the "What is CBB Savant?" panel the site build adds */
+.wce-about{--ink:var(--text);--line:var(--border);--mono:var(--fig);--disp:var(--brand);--body:var(--font)}
 .ast{--ink:var(--text);--line:var(--border);--navy:#22395A;--gold:#C2A263;--faint:var(--faint);--disp:var(--brand);--body:var(--font);width:100%;margin:18px 0 0;opacity:1;animation:none;text-align:left}
 a.ast-card{text-decoration:none}
 a.ast-card:hover{text-decoration:none}

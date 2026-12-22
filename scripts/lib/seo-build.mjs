@@ -190,10 +190,12 @@ function brandTool(html, file) {
     : html.replace(/<\/title>/, `</title>\n${desc}`)
   if (!html.includes('application/ld+json')) html = html.replace(/<\/head>/i, `${toolJsonLd(file)}\n</head>`)
   // The panel goes between the landing screen and the tool itself: straight before the first
-  // <div class="wrap"> in the body.
+  // <div class="wrap"> after the landing screen (id="home"). International Savant has one in its
+  // header too, where the panel would be cut off (B351).
   if (!html.includes(ABOUT_MARK)) {
     const body = html.search(/<body[\s>]/i)
-    const at = body === -1 ? -1 : html.indexOf('<div class="wrap"', body)
+    const home = body === -1 ? -1 : html.indexOf('id="home"', body)
+    const at = home === -1 ? -1 : html.indexOf('<div class="wrap"', home)
     if (at === -1) console.error(`\n  seo: no place found for the about panel in ${file} — the page ships without it\n`)
     else html = html.slice(0, at) + toolAbout(file) + html.slice(at)
   }
