@@ -39,10 +39,9 @@
 // picked by the banner's own rules at the moment of asking, from whats-new.json.
 //
 // TWO THINGS THE DYNASTY PAGE SHOWS THAT THIS DOES NOT
-//   - Its "24h" change. The snapshot it compares against is only ever written when a player
-//     is first listed, so the figure is the move since listing, not since yesterday.
-//   - Position, team and age. They come from the list the board was seeded with, which
-//     nothing refreshes, so they go out of date.
+//   - Its "since listing" change: how far a price has moved since the player was first listed.
+//   - Position, team and age. The build refreshes the page's own copy of them (B249); the list
+//     read here is the one the board was seeded with.
 // The value itself is the page's: the board's order priced on the curve in
 // src/lib/dynastyValue.js. The curve's two constants are read at build time; the check runs
 // that module against this file's arithmetic.
@@ -812,13 +811,19 @@ function bestLineup(players, slots) {
 }
 
 // A roster's names against the Dynasty Exchange list: case, punctuation, accents and a Jr.
-// ignored, the surname alone when only one listed player has it. A name it cannot place is
-// reported, not dropped. A listed player the board does not carry is priced at his opening
+// ignored, the surname alone when only one listed player has it and the line gives no other
+// first name (B248: Harrison Barnes was priced as Scottie). A name it cannot place is reported,
+// not dropped. A listed player the board does not carry is priced at his opening
 // rating.
 function priceList(entries, seed, rows, value) {
   const key = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()
     .replace(/ (jr|sr|ii|iii|iv|v)$/, '')
+  const alias = { 'bub carrington': 'carlton carrington', 'nick claxton': 'nicolas claxton' }
+  const sameMan = (k, full) => {
+    const a = k.split(' ')[0], b = full.split(' ')[0]
+    return full.endsWith(' ' + k) || k.endsWith(' ' + full) || a.startsWith(b) || b.startsWith(a)
+  }
   const idx = {}
   const bySurname = {}
   for (const pl of seed) {
@@ -837,10 +842,10 @@ function priceList(entries, seed, rows, value) {
     const platformPos = typeof entry === 'string' ? [] : (entry.pos || [])
     const k = key(String(raw).replace(/^\s*\d+[.)]?\s*/, ''))
     if (!k) continue
-    let pl = idx[k]
+    let pl = idx[k] || idx[alias[k]]
     if (!pl) {
       const cands = bySurname[k.split(' ').slice(-1)[0]] || []
-      if (cands.length === 1) pl = cands[0]
+      if (cands.length === 1 && sameMan(k, key(cands[0].name))) pl = cands[0]
     }
     if (!pl) { misses.push(raw); continue }
     if (seenIds.has(String(pl.id))) continue

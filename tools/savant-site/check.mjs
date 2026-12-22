@@ -1607,6 +1607,44 @@ test('a connected league is valued the way the Dynasty page values it, every tea
   console.log(`      ${cases.length} leagues, ${teams} teams and ${players.toLocaleString('en-US')} players valued the same way as the page's own code`)
 })
 
+test('a rostered player is never priced as another man with his surname (B248)', () => {
+  const seed = json('public/dynasty/players.json').players
+  const latest = json('public/savant-current.json')
+  const season = Object.keys(latest.data).sort().pop()
+  const now = latest.data[season].players
+  const src = read('api/_site.js')
+  const at = src.indexOf('function priceList(')
+  const connector = vm.runInNewContext(`(${src.slice(at, closingBrace(src, src.indexOf('{', at)) + 1)})`, { String, Math, Set, Array, Object })
+  // Each line is a team of its own, so no line hides behind another. The page and the connector must agree on every one.
+  const price = (lines) => {
+    const page = pageLeague({ teams: lines.map((l, i) => ({ id: i, name: `Team ${i}`, players: [l].flat() })) }, [{ id: seed[0].id, rating: seed[0].rating, rank: 1 }]).teams
+    return lines.map((l, i) => {
+      const mine = JSON.parse(JSON.stringify(connector([l].flat(), seed, [], () => 1)))
+      same(mine.hits.map((h) => h.name).sort(), page[i].hits.map((h) => h.name).sort(), `${l}: the page and the connector find the same man`)
+      same(mine.misses, page[i].misses, `${l}: and miss the same`)
+      return { ids: mine.hits.map((h) => h.id), names: mine.hits.map((h) => h.name), misses: mine.misses }
+    })
+  }
+  // Every player in the season's file: himself, or nobody.
+  const listed = new Set(seed.map((p) => String(p.id)))
+  const wrong = []
+  let found = 0
+  price(now.map((p) => p.name)).forEach(({ ids: [got] }, i) => {
+    const id = String(now[i].id)
+    if (got === id) found++
+    if (got ? got !== id : listed.has(id)) wrong.push(now[i].name)
+  })
+  assert.deepEqual(wrong, [], 'priced as someone else, or on the list and not found')
+  assert.ok(found > 300, `${found} players found`)
+  // The names other sites use for listed players, and a surname on its own, still work.
+  for (const [line, who] of [['Alex Sarr', 'Alexandre Sarr'], ['Nic Claxton', 'Nicolas Claxton'], ['Nick Claxton', 'Nicolas Claxton'], ['Ronald Holland II', 'Ron Holland II'], ['Bub Carrington', 'Carlton Carrington'], ['Gilgeous-Alexander', 'Shai Gilgeous-Alexander'], ['PG Tyrese Maxey', 'Tyrese Maxey']]) {
+    assert.ok(seed.some((p) => p.name === who), `${who} is on the list`)
+    same(price([line])[0].names, [who], line)
+  }
+  same(price([['Harrison Barnes', 'Scottie Barnes']])[0], { ids: [String(seed.find((p) => p.name === 'Scottie Barnes').id)], names: ['Scottie Barnes'], misses: ['Harrison Barnes'] }, 'he is reported as not listed')
+  console.log(`      ${now.length} players of ${season} looked up by name, ${found} on the board, none as another man`)
+})
+
 // ---- 6. the files, the protocol, and the origin being down ---------------------------
 
 test('files are fetched once and reused; when the site is down every tool says so plainly', async () => {
