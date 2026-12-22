@@ -160,6 +160,8 @@ def season_gates(gates, want_pbp):
     sf = sum(1 for g in pg if abs(g["shotfile_fgm"] - g["box_fgm"]) < 0.5)
     s["shotfile"] = {"ok": sf, "of": len(pg), "share": round(sf / len(pg), 4) if pg else None}
     s["poss_from_box"] = [g["gid"] for g in pg if g.get("poss_from_box")]
+    nc = sum(g.get("clocked", 0) for g in pg)
+    s["whole_minutes"] = round(sum(g.get("whole_minutes", 0) for g in pg) / nc, 4) if nc else None
     own = [g for g in pg if not g.get("poss_from_box")]      # the games whose possessions are the play-by-play's
     pr = [g["poss_ratio"] for g in own if g.get("poss_ratio")]
     pr.sort()
@@ -194,6 +196,6 @@ if __name__ == "__main__":
         t = time.time()
         s = run(lg, lbl)
         print(lg, lbl, json.dumps({k: s.get(k) for k in ("games", "tier", "box", "five", "minutes", "shotfile",
-                                                            "poss_ratio", "poss_from_box", "assist_link", "clean_games", "team_minutes",
+                                                            "poss_ratio", "poss_from_box", "whole_minutes", "assist_link", "clean_games", "team_minutes",
                                                             "pass_box", "pass_court", "pass_shotfile", "unknown_kinds")}),
               f"{time.time() - t:.0f}s", flush=True)

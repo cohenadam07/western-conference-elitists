@@ -142,7 +142,7 @@ STATS = [
     R("three_ast", "Assisted threes", "Context", "context", "pct1", "Share of his made threes that someone assisted.",
       "Assisted 3PM ÷ 3PM", PBP, HOW, family="pbp", settle="fg3", n="n_fg3a"),
     R("tr_freq", "Transition share", "Context", "context", "pct1", "Share of his shots taken within 6 seconds of the ball changing hands.",
-      "Transition FGA ÷ located FGA. The 6 seconds were measured against the league's own fast-break flag (92% agreement)", PBP, HOW, family="shots", settle="tpar", n="n_loc"),
+      "Transition FGA ÷ located FGA. The 6 seconds were measured against the league's own fast-break flag (92% agreement). Not tracked before 2011-12, when the feed's clock has whole minutes only", PBP, HOW, family="shots", settle="tpar", n="n_loc"),
     R("sdist", "Shot distance", "Context", "context", "num1", "Average distance of his shots, in metres.",
       "Total metres ÷ located FGA", LOC, HOW, family="shots", settle="tpar", n="n_loc"),
     R("pir", "League PIR", "Context", "context", "num1",

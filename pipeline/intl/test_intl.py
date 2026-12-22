@@ -208,7 +208,7 @@ def play(n, team, eid, kind, clock, period=1, minute=1, made=None):
 
 
 class Clocks(unittest.TestCase):
-    """B394: the feed's wrong minutes."""
+    """B394, B395: the feed's wrong minutes, and the seasons whose clock has no seconds."""
 
     def clocks(self, plays):
         el.fix_clocks(plays)
@@ -232,6 +232,24 @@ class Clocks(unittest.TestCase):
         self.assertEqual(plays[0]["team"], "JMA")
         other_game = [play(0, "CCC", "X0", "fg2", 500.0), play(1, "BBB", "V0", "fg2", 490.0)]
         self.assertIsNone(el.fix_team_codes(other_game, ("JMA", "BBB"), men), "another game's plays are nobody's here")
+
+    def test_a_clock_that_stands_still_says_nothing_of_transition(self):
+        # real shape: Next Gen 2012-13 game 12, every play of a minute stamped 10:59, so 92% of its shots read as transition
+        def game(clock):
+            shots = [{"eid": "H0", "gid": "G", "period": 1 + i // 30, "clock": clock(i), "x": 0.0, "y": 100.0, "three": False, "made": False,
+                      "since_change": 1.0} for i in range(120)]
+            gate = {}
+            R.stuck_clock(shots, gate)
+            return gate["same_clock"], A.shot_counts(shots, "2012-13")["H0"]
+        same, c = game(lambda i: 599.0 - 60 * (i % 30 // 3))
+        self.assertEqual((same, c["n_loc"], c.get("n_ord"), c.get("fb")), (1.0, 120, None, None))
+        same, c = game(lambda i: 599.0 - 19 * (i % 30))
+        self.assertEqual((same, c["n_loc"], c["n_ord"], c["fb"]), (0.0, 120, 120, 120))
+
+    def test_a_clock_without_seconds_is_told(self):
+        from intl import build as B
+        self.assertTrue(B.no_seconds({"whole_minutes": 0.99}))
+        self.assertFalse(B.no_seconds({"whole_minutes": 0.03}) or B.no_seconds({"tier": "box"}))
 
 
 class NoPossessions(unittest.TestCase):

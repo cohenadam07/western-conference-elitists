@@ -145,7 +145,7 @@ def shot_counts(shots, lbl, gt=True):
             d[z + "_m"] = d.get(z + "_m", 0) + s["made"]
             d["n_loc"] = d.get("n_loc", 0) + 1
             d["dist"] = d.get("dist", 0.0) + m
-            if not s.get("no_order"):
+            if not s.get("no_order") and not s.get("no_seconds"):
                 d["n_ord"] = d.get("n_ord", 0) + 1
                 d["fb"] = d.get("fb", 0) + bool(Z.tags(s)[0])
         if s["made"] and not s.get("no_order"):

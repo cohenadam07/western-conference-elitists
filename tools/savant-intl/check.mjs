@@ -615,6 +615,17 @@ test('possessions are real ones: no season of teams or men runs far from the box
   assert.deepEqual(off, [])
 })
 
+test('transition share is tracked only where the clock has seconds, and is a share a team can run (B395)', { skip }, () => {
+  const off = []
+  for (const { L, s, doc } of REBUILT) {
+    const i = doc.stats.indexOf('tr_freq')
+    if (Number(s.season.slice(0, 4)) < 2011 && doc.tracked.tr_freq) off.push(`${L.key} ${s.season}: tracked on whole minutes`)
+    const v = doc.players.filter((p) => p.q && p.raw[i] != null).map((p) => p.raw[i])
+    if (doc.tracked.tr_freq ? !v.length || v.reduce((a, b) => a + b, 0) / v.length > 25 : v.length) off.push(`${L.key} ${s.season}: ${v.length} men, average ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}`)
+  }
+  assert.deepEqual(off, [])
+})
+
 test("the pipeline's own rules, on made-up games", () => {
   const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl/test_intl.py')], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)

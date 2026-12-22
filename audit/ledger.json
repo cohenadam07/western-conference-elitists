@@ -962,6 +962,24 @@
    ]
   },
   {
+   "id": "intl.player_stats.tr_freq (Transition share)",
+   "definition": "Share of his located shots taken within 6 seconds of the ball changing hands.",
+   "covers": "2011-12 on, without the games whose clock stands still between minutes (about 90, most in EuroCup and Next Gen 2011-12 to 2014-15). Not tracked from 2007-08 to 2010-11, when the feed's clock has whole minutes only",
+   "inputs": "the play-by-play's clock",
+   "second_calc": "season averages on the page: check.mjs stops above 25%",
+   "totals": "every game's plays are counted for whole minutes, and a season with more than half is not tracked; a game with half its shots on the very clock of another shot is left out (a sound game has 2 to 5%)",
+   "cases": "test_intl.py: a game stamped 10:59 on every play of a minute (the shape of Next Gen 2012-13 game 12)",
+   "outside": "the league's own fast-break flag on made shots, 92% agreement (measured on 2026-27)",
+   "gate": "npm run check:savant-intl",
+   "checks": [
+    "pipeline/intl/test_intl.py",
+    "tools/savant-intl/check.mjs"
+   ],
+   "bugs": [
+    "B395"
+   ]
+  },
+  {
    "id": "intl possessions in a game whose play-by-play has no usable order",
    "definition": "When both teams' rebuilt possessions together are more than 10% off the box formula, the game takes the formula's, shared by minutes, and gives no garbage time, stint, transition or assisted-shot data. A club the play-by-play calls by another code is read as that club when its men are that club's.",
    "covers": "about 60 games, 2007-08 to 2018-19, listed in each season's gates and counted in its notes on the page",

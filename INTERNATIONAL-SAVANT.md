@@ -196,7 +196,11 @@ Every Next Gen season from 2016-17 on passes, except 2018-19.** The failures:
   - On the repaired clock EuroCup 2011-12 to 2014-15 and Next Gen 2013-14 and 2014-15 pass the lineup gates (stint
     minutes match the box on 98 to 99% of player-games; it was 9 to 13%). Their lineups, on/off and RAPM are held back
     (`COURT_HELD` in config.py) until RAPM is fitted on them and checked.
-  - From 2007-08 to 2010-11 the feed has whole minutes only, in all three competitions. Lineups can't be rebuilt.
+  - From 2007-08 to 2010-11 the feed has whole minutes only, in all three competitions. Lineups can't be rebuilt, and
+    transition share (a shot within six seconds of the ball changing hands) is not tracked (B395).
+  - About 90 games from 2011-12 on, most of them in EuroCup and Next Gen to 2014-15, have a clock that stands still
+    between minutes (Next Gen 2012-13 game 12 reads 10:59 on every play of a minute). They are told by half their shots
+    or more sharing another shot's clock, and stay out of transition share (`stuck_clock` in rebuild.py).
 - **Games with no usable order of plays** (B396). When a game's rebuilt possessions are more than 10% off the box
   formula's, the game takes the formula's, as every game before play-by-play does, and gives no stint, transition or
   assisted-shot data. They are listed in `gates.json` (`poss_from_box`) and counted in the season's notes on the page.

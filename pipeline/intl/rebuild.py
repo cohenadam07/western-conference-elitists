@@ -23,12 +23,13 @@ Garbage time is Bill James's safe lead at the start of each possession, in secon
 stay in totals and leave the default percentiles.
 """
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 PERIOD_S, OT_S = 600.0, 300.0
 SHOTS = {"fg2", "fg3"}
 ACTIONS = {"fg2", "fg3", "ft", "oreb", "dreb", "ast", "tov", "stl", "blk", "blkd", "foul", "fdrawn"}
 PF_KINDS = {"foul"}            # personal fouls on the box; technicals (foul_t) are not (measured, README)
+STUCK = 0.5                   # share of a game's shots with the very clock of another shot: over it, the clock has no seconds
 POSS_OFF = 0.10                # both teams' rebuilt possessions this far from the box formula's are not possessions
 BOXK = ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "ast", "stl", "blk", "tov", "pf")
 
@@ -456,6 +457,8 @@ def rebuild_game(g, zone_fn=None):
     gate["poss"] = team_poss
     gate["poss_est"] = {t: round(est[t], 1) for t in teams}
     gate["poss_ratio"] = round(sum(team_poss.values()) / max(1.0, sum(est.values())), 4)
+    clocks = [p["clock"] for p in plays if p["clock"] is not None and p["kind"] in ACTIONS]
+    gate["clocked"], gate["whole_minutes"] = len(clocks), sum(1 for c in clocks if c % 60 == 0)
 
     # ---- stints: maximal runs of possessions with the same ten on the floor at the possession's FIRST
     # event. (Keyed on everyone who touched it, a substitution mid-possession made six or seven a side,
@@ -578,10 +581,22 @@ def rebuild_game(g, zone_fn=None):
                           "team_tov": g.get("team_box", {}).get(t, {}).get("tov", 0)})
     plog = [{"team": x["team"], "start": x["start"], "period": x["period"], "t0": x["t0"], "t1": x["t1"],
              "pts": x["pts"], "garbage": x["garbage"], "margin": x["margin"]} for x in poss]
+    stuck_clock(shots, gate)
     out = {"rows": rows, "team": team_rows, "stints": st_rows, "shots": shots, "poss": plog, "gate": gate}
     if abs(gate["poss_ratio"] - 1) > POSS_OFF:
         return poss_from_box(g, out)
     return out
+
+
+def stuck_clock(shots, gate):
+    """Marks the shots of a game whose clock stands still between minutes (JT12_12: 10:59 on every play of a minute), as
+    well as the seasons of whole minutes: how long after a change of hands a shot came cannot be told. A sound game has
+    2 to 5% of its shots on the clock of another, a stuck one 50 to 100%."""
+    at = Counter((s["period"], s["clock"]) for s in shots if s.get("clock") is not None)
+    gate["same_clock"] = round(sum(n for n in at.values() if n > 1) / max(1, sum(at.values())), 3)
+    if gate["same_clock"] >= STUCK:
+        for s in shots:
+            s.update(no_seconds=True, since_change=None)
 
 
 def poss_from_box(g, r):

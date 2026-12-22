@@ -154,6 +154,11 @@ def families(gates, fit):
             "shots": full and bool(gates.get("pass_shotfile")) and bool(fit and fit.get("pass"))}
 
 
+def no_seconds(gates):
+    """The feed stamps whole minutes only (2007-08 to 2010-11), so six seconds after a change of hands cannot be told."""
+    return (gates.get("whole_minutes") or 0) > 0.5
+
+
 def minor_of(person, league, lbl=None):
     """Under 18 today: no headshot, not indexed, flagged as a minor.
     A trusted birthdate decides. Without one (none on file, or one identity.age_check does not trust: a
@@ -280,6 +285,8 @@ def build_season(league, lbl, people, model, rapm_mod, links):
     bucket = pd.Series({e: (sf["pos"].get(e) or [None, None])[1] for e in ids})
     keys = [s.key for s in C.STATS]
     tracked = {s.key: fam.get(s.family, False) for s in C.STATS}
+    if no_seconds(sf["gates"]):
+        tracked["tr_freq"] = False
     # pools
     pool_info = {}
     pos_n = bucket[q].value_counts().to_dict()
@@ -606,6 +613,8 @@ def drops_of(sf):
                      f"minutes within a minute of the box on {pc('minutes')} of player-games (the gates are 95%)")
         if not fam["shots"]:
             d.append("shot maps dropped: the season's coordinates failed the zone fit")
+        if no_seconds(g):
+            d.append("transition share of shots not tracked: the feed's clock has whole minutes only")
         n = len(g.get("poss_from_box") or [])
         if n:
             d.append(f"possessions estimated from the box score in {n} game{'' if n == 1 else 's'} whose play-by-play has no usable order")
