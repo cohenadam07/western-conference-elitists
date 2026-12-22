@@ -927,6 +927,24 @@
       "bugs": [
         "B281"
       ]
+    },
+    {
+      "id": "nba.coaching_games missing and missing_impact; NBA Coaching Savant Without regulars and the regulars-missing split",
+      "definition": "missing: which of the team's eight most-used men of the season did not play that game, from 20 days before his first game for the team to 20 days after his last, and not while his own games say he was elsewhere: he played for another team that day, or neither his game before it nor his game after it was for this team. missing_impact: the sum of their BPM. Until Dec 22 2026 a traded man stayed missing for his old team for up to 20 days after he had played for the new one.",
+      "covers": "2002-03 on",
+      "inputs": "ESPN box scores and play-by-play, NBA Savant BPM",
+      "second_calc": "the published rotation table: no man on the list has already played for another team and not come back",
+      "totals": "at most eight a game",
+      "cases": "pipeline/basketball/tests_b275.py B278Missing",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/context.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B278"
+      ]
     }
   ]
 }

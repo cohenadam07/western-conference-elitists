@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import unittest
+from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -202,6 +203,33 @@ class B281Starters(unittest.TestCase):
         for t in g["team"].values():
             self.assertEqual(set(t["starters"]), set(g["stints"][0][side[t["home"]]]))
             self.assertEqual({k for k, p in g["players"].items() if p["starter"] and p["team"] == t["espn"]}, set(t["starters"]))
+
+
+class B278Missing(unittest.TestCase):
+    """A regular who had already played for another team was still "missing" for his old one, for up to 20 days."""
+
+    def test_when_he_is_with_another_team(self):
+        # made up: eight games for AAA to Feb 1, then BBB from Feb 7
+        his = [("2026-01-20", "AAA"), ("2026-02-01", "AAA"), ("2026-02-07", "BBB"), ("2026-02-10", "BBB")]
+        for date, team, gone in (("2026-01-25", "AAA", False), ("2026-02-03", "AAA", False), ("2026-02-07", "AAA", True), ("2026-02-08", "AAA", True),
+                                 ("2026-02-20", "AAA", True), ("2026-01-22", "BBB", True), ("2026-02-05", "BBB", False), ("2026-02-08", "BBB", False)):
+            self.assertEqual(CX.with_another_team(his, team, date), gone, (date, team))
+        self.assertFalse(CX.with_another_team([], "AAA", "2026-01-01"))
+
+    def test_the_games_table(self):
+        # made up: "x" plays three games for AAA, is traded, plays for CCC on Feb 7 and is not AAA's to miss on Feb 8
+        def g(gid, date, home, away, on):
+            box = defaultdict(float)
+            team = lambda t, h: dict(espn=t, home=h, pts=100, opp_pts=99, poss=0, opp_poss=0, box=box, starters=[], stint_pts=100, diet={}, trans=[0, 0], lead_max=0, deficit_max=0, sec_leading=0, q_pts=[25] * 4, clutch={})  # noqa: E731
+            return dict(gid=gid, date=date, home=home, away=away, stype=2, periods=4, team={home: team(home, True), away: team(away, False)},
+                        players={p: dict(team=t, dnp=False, sec=600.0) for p, t in on.items()}, stints=[], poss=[], pbp_ok=False)
+        games = [g("1", "2026-01-28", "AAA", "BBB", {"x": "AAA", "y": "AAA"}), g("2", "2026-02-01", "AAA", "BBB", {"x": "AAA", "y": "AAA"}),
+                 g("3", "2026-02-03", "AAA", "BBB", {"y": "AAA"}), g("4", "2026-02-07", "CCC", "BBB", {"x": "CCC"}), g("5", "2026-02-08", "AAA", "BBB", {"y": "AAA"})]
+        logs = [dict(gid="n" + x["gid"], date=x["date"], team=t, opp=o, home=t == x["home"], wl="W" if t == x["home"] else "L", pts=100, pm=1, type="RS")
+                for x in games for t, o in ((x["home"], x["away"]), (x["away"], x["home"]))]
+        rows = CX.build("2025-26", logs, dict(games=games), lambda r: "c", {"x": 4.0}, {}, log=lambda *a: None)
+        self.assertEqual({r["date"]: (r["missing"], r["missing_impact"]) for r in rows if r["team"] == "AAA"},
+                         {"2026-01-28": ([], 0), "2026-02-01": ([], 0), "2026-02-03": (["x"], 4.0), "2026-02-08": ([], 0)})
 
 
 if __name__ == "__main__":
