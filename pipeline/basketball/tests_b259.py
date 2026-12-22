@@ -1,12 +1,14 @@
-"""B259, B260: "Year N" one too high, and age 0 for waived men.
+"""B259, B260, B261: "Year N" one too high, age 0 for waived men, and a Fantasy tab with no forwards.
 
     python3 -W ignore pipeline/basketball/tests_b259.py
 
-The people are real: ESPN's `experience.years` as its rosters gave it on Dec 22 2026, and each man's 2025-26 card.
+The people are real: ESPN's `experience.years` as its rosters gave it on Dec 22 2026, and each man's 2025-26 card. The
+box-score lines in the Fantasy test are made up.
 """
 import datetime as dt
 import json
 import os
+import re
 import sys
 import tempfile
 import types
@@ -20,6 +22,7 @@ sys.path.insert(0, HERE)
 
 import cloud_refresh as CR  # noqa: E402
 import espn_shim as SH  # noqa: E402
+import projections as P  # noqa: E402
 import savant_engine as E  # noqa: E402
 
 S = "2026-27"
@@ -117,6 +120,77 @@ class Cards(unittest.TestCase):
         self.assertEqual(said, [])
         CR.cards_gate({}, S, self.cards, said.append)
         self.assertIn("the check failed", said[0])
+
+
+GIANNIS, ANT, FLAGG, LATE = 203507, 1630162, 1642843, 77
+
+
+def line(pid, date, **k):
+    return dict(dict(PLAYER_ID=pid, GAME_DATE=pd.Timestamp(date), MIN=30, FGM=8, FGA=16, FG3M=2, FG3A=5, FTM=3, FTA=4, OREB=1,
+                     DREB=5, REB=6, AST=4, STL=1, BLK=1, TOV=2, PTS=21, DD2=0, TD3=0), **k)
+
+
+class Fantasy(unittest.TestCase):
+    """projections.build, the refresh's own call, over four men. The NBA lists Giannis as F, so the three-label bucket
+    says Wing; his card says Forward."""
+    def build(self, index):
+        first = pd.DataFrame([line(9, f"2025-11-{d:02d}", REB=9, DREB=8) for d in range(1, 11)]       # last year's rookies:
+                             + [line(8, f"2025-11-{d:02d}", REB=3, DREB=2) for d in range(1, 11)]     # a forward, a wing
+                             + [line(GIANNIS, f"2025-11-{d:02d}") for d in range(1, 11)])
+        old = pd.DataFrame([line(GIANNIS, f"2024-11-{d:02d}") for d in range(1, 11)])
+        games = {"2024-25": old, "2025-26": first}
+        hist = {s: {int(p): P.totals(g) for p, g in gl.groupby("PLAYER_ID")} for s, gl in games.items()}
+        roster = pd.DataFrame([dict(PERSON_ID=p, PLAYER_FIRST_NAME=n, PLAYER_LAST_NAME="X", TEAM_ABBREVIATION="XXX", POSITION=q,
+                                    FROM_YEAR=y, DRAFT_NUMBER=1)
+                               for p, n, q, y in ((GIANNIS, "Giannis", "F", 2013), (ANT, "Ant", "G", 2020), (FLAGG, "Rook", "F", 2026),
+                                                  (LATE, "Nocard", "C", 2026))])
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "out"))
+            with open(os.path.join(d, "out", "current.json"), "w") as f:         # what this refresh just wrote
+                json.dump(dict(through="2026-12-21", data={S: dict(players=[dict(id=FLAGG, pos="Forward"), dict(id=ANT, pos="Guard")])}), f)
+            os.chdir(d)
+            try:
+                with mock.patch.multiple(P, load_history=lambda s: (hist, games), position_age_index=lambda s: index,
+                                         fit_aging=lambda *a: {}, schedule=lambda s: [], team_windows=lambda *a: {},
+                                         sleeper_injuries=lambda: None), \
+                        mock.patch.object(E, "call", lambda *a, **k: roster), mock.patch.object(E, "load_index", mock.Mock(side_effect=OSError)):
+                    P.build(S)
+                return json.load(open(P.OUT))
+            finally:
+                os.chdir(cwd)
+
+    def index(self):
+        return {GIANNIS: {"2024-25": ("Forward", 30, "1994-12-06"), "2025-26": ("Forward", 31, "1994-12-06")},
+                9: {"2025-26": ("Forward", 20, None)}, 8: {"2025-26": ("Wing", 20, None)}}
+
+    def test_his_cards_position(self):
+        men = self.build(self.index())["players"]
+        self.assertEqual({p["name"].split()[0]: p["pos"] for p in men.values()},
+                         {"Giannis": "Forward", "Ant": "Guard", "Rook": "Forward", "Nocard": "Center"})
+
+    def test_a_newcomers_starting_rates_stay(self):
+        """A rookie the NBA lists as F still starts from the wings' average (3 rebounds in 30 minutes, 3.6 per 36)."""
+        r = self.build(self.index())["players"][str(FLAGG)]
+        self.assertAlmostEqual(r["pre"]["reb"] / r["pre"]["min"] * 36, 3.6, 2)
+
+    def test_the_gate(self):
+        doc = dict(data={S: dict(players=[dict(id=GIANNIS, name="Giannis", pos="Forward")])})
+        three = {"1": dict(name="A", pos="Guard"), "2": dict(name="B", pos="Wing"), "3": dict(name="C", pos="Center"),
+                 str(GIANNIS): dict(name="Giannis", pos="Wing")}
+        said = []
+        CR.fantasy_gate(said.append, dict(players=three), doc, S)
+        self.assertIn("nobody is a Forward", said[0])
+        self.assertIn("1 player(s) with another position than their card, e.g. Giannis", said[1])
+        said = []
+        three[str(GIANNIS)]["pos"] = "Forward"
+        CR.fantasy_gate(said.append, dict(players=three), doc, S)
+        self.assertEqual(said, [])
+
+    def test_the_gate_knows_the_pages_filter(self):
+        page = open(os.path.join(HERE, "..", "..", "public", "savant-fantasy.js")).read()
+        got = re.search(r"id=\"fxPos\">'\+\[([^\]]*)\]", page).group(1)
+        self.assertEqual([x.strip("' ") for x in got.split(",")], ["All", *CR.FANTASY_POSITIONS])
 
 
 if __name__ == "__main__":

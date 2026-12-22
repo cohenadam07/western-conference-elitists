@@ -852,6 +852,23 @@
     "B259",
     "B260"
    ]
+  },
+  {
+   "id": "NBA fantasy positions (Fantasy tab filter, nba_fantasy_rankings position)",
+   "definition": "the position on his card: this season's, else his newest season's (Guard, Wing, Forward or Center); for a man with no card yet, the NBA's listing, which has no Forward. A newcomer's starting rates are still picked by the NBA's listing, as before",
+   "covers": "every projected player, season in progress",
+   "inputs": "out/current.json of the same refresh, public/savant-data.json and savant-current.json, the player index",
+   "second_calc": "cloud_refresh.fantasy_gate compares each man's position with his card's in the published file",
+   "totals": "no group is empty. Before, Dec 22 2026: 245 guards, 182 wings, 105 centers, no forwards, and 162 of 532 men with another position than their card",
+   "cases": "pipeline/basketball/tests_b259.py (Fantasy): Giannis a Forward, a rookie's rates unchanged",
+   "outside": "none: the labels are ours",
+   "gate": "cloud_refresh.fantasy_gate: an empty group or a man whose position is not his card's turns the run and /control red (the refresh still publishes)",
+   "checks": [
+    "pipeline/basketball/tests_b259.py"
+   ],
+   "bugs": [
+    "B261"
+   ]
   }
   ]
 }

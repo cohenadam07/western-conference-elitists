@@ -521,6 +521,25 @@ def cards_gate(doc, season, cards, alarm):
         alarm(f"years and ages: the check failed ({repr(e)[:160]})")
 
 
+FANTASY_POSITIONS = ("Guard", "Wing", "Forward", "Center")     # the Fantasy tab's filter (public/savant-fantasy.js)
+
+
+def fantasy_gate(alarm, proj, doc, season):
+    """B261: every position the Fantasy tab filters by has players, and a man's position there is the one on his card."""
+    try:
+        men = proj["players"]
+        have = {p["pos"] for p in men.values()}
+        gone = [g for g in FANTASY_POSITIONS if g not in have]
+        if men and (gone or have - set(FANTASY_POSITIONS)):
+            alarm(f"fantasy positions: nobody is a {' or '.join(gone) or '-'}; labels in the file: {', '.join(sorted(have))}")
+        card = {str(p["id"]): p["pos"] for p in ((doc or {}).get("data", {}).get(season) or {}).get("players", [])}
+        off = [p["name"] for i, p in men.items() if card.get(str(i), p["pos"]) != p["pos"]]
+        if off:
+            alarm(f"fantasy positions: {len(off)} player(s) with another position than their card, e.g. {', '.join(off[:4])}")
+    except Exception as e:  # noqa
+        alarm(f"fantasy positions: the check failed ({repr(e)[:160]})")
+
+
 def shares_gate(alarm, season, players=None, out_dir=None, teams=None):
     """playtype_shares.py (B214, B217): a team's play-type shares add to about 100, nobody's to more, and a share is
     never 0 beside real possessions. `players`: the season's list, with the panels under `out_dir`; `teams`: the
@@ -760,6 +779,7 @@ def main():
             import projections as P
             E.FRESH_SEASON = season
             P.build(season)
+            fantasy_gate(alarm, json.load(open(P.OUT)), json.load(open(R.OUT)) if rc == 0 and os.path.exists(R.OUT) else None, season)
         except Exception as e:  # noqa
             print(f"  projections failed: {repr(e)[:120]}")
     if "teams" not in skip:
