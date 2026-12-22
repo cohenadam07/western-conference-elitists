@@ -123,6 +123,23 @@ test('the homepage has its own HTML, and unknown URLs get the bare shell', () =>
   assert.match(read(dist, '404.html'), /<meta name="robots" content="noindex" \/>/)
 })
 
+test('every Savant page is in the product list, and no tool lists itself (B247)', () => {
+  // By address, from the map of every tool page (CLEAN), so a new one cannot be left out.
+  const list = graph(read(dist, 'index.html')).find((n) => n['@type'] === 'ItemList').itemListElement
+  for (const [file, c] of Object.entries(CLEAN)) {
+    assert.ok(PRODUCTS.some((p) => p.href === c.path), `${file}: ${c.path} is missing from PRODUCTS`)
+    assert.ok(list.some((i) => i.url === SITE + c.path), `${c.path} is missing from the homepage's structured list`)
+  }
+  assert.ok(list.some((i) => i.url === `${SITE}/dynasty`), 'the Dynasty Exchange is missing from the homepage\'s structured list')
+  assert.deepEqual(list.map((i) => i.position), list.map((_, i) => i + 1), 'the list is not numbered from 1')
+  for (const file of Object.keys(TOOLS)) {
+    const html = read(dist, file)
+    const more = html.slice(html.indexOf('<ul class="wce-about-more">'), html.indexOf('</section>', html.indexOf('<ul class="wce-about-more">')))
+    assert.ok(more.includes('More from WCE'), `${file}: no "More from WCE" list`)
+    assert.ok(!more.includes(`href="${CLEAN[file].path}"`), `${file}: its "More from WCE" list links to itself`)
+  }
+})
+
 test('every static page arrives with text, and its tags match what the page sets once it runs', () => {
   assert.ok(read(ROOT, 'index.html').includes('<div id="root"></div>'), 'index.html: the root div has changed shape, so no page gets first-paint text (withFallback in seo-build.mjs)')
   const sources = readdirSync(path.join(ROOT, 'src', 'pages')).map((f) => read(ROOT, 'src', 'pages', f)).join('\n')
