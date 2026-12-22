@@ -9,6 +9,7 @@ Reads, per season, whatever exists and builds what it can from it:
   <seed>/shots/         every field-goal attempt, reduced to per-player counts (ext_shots)
   seed/ext-pbp/         ESPN play-by-play counts (espn_history.py), in this repo
   seed/ext-br/          Basketball Reference's play-by-play table (br_ext.py), in this repo
+  seed/ext-rapm/        RAPM, both numbers with their ranges and breakdowns (rapm.py), in this repo
 and the season's players from public/savant-data.json (the same rows, ids and positions the
 card shows). Per-75 stats divide by the possessions behind the card's own per-75 bars (the
 archive's points-per-75 sample), so every /75 number on a card shares one denominator.
@@ -78,6 +79,7 @@ def build_season(season, archive_players, seed, public, log=print):
     shots = XS.load(os.path.join(seed, "shots", f"{season}.json")) if seed else None
     pbp = _load_json(os.path.join(REPO_SEED, "ext-pbp", f"{season}.json"))
     br = _load_json(os.path.join(REPO_SEED, "ext-br", f"{season}.json"))
+    rapm = _load_json(os.path.join(REPO_SEED, "ext-rapm", f"{season}.json"))
     pbp = {int(k): v for k, v in pbp.items()} if pbp else None
     br = {int(k): v for k, v in br.items()} if br else None
     if shots:
@@ -85,7 +87,7 @@ def build_season(season, archive_players, seed, public, log=print):
 
     del XF.MISSES[:]
     got = XE.apply_all(season, players, live=False, shots_agg=shots, pbp_counts=pbp, br_rows=br,
-                       log=lambda *_: None)
+                       log=lambda *_: None, rapm_doc=rapm)
     vals, panels = XFL.split(players)
     doc = XFL.season_doc(season, vals, ["season"], why=BSC.WHY.get(season))   # a failed ball-screen check says so
     # stats only the Mac makes (mtchc, mhunt) keep their published values; B84
