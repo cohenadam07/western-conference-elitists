@@ -377,10 +377,23 @@ if __name__ == "__main__" and len(__import__("sys").argv) == 1:
 ATHLETE = "https://sports.core.api.espn.com/v2/sports/football/leagues/college-football/athletes/{}"
 
 
+def dropped_ids(raw):
+    """The dropped ids on one season's roster whose kept id is not there too: the id each man had that season."""
+    on = set(pd.to_numeric(pd.Series(raw), errors="coerce").dropna().astype(int))
+    return sorted(a for a, b in same_player.MAP.items() if a in on and b not in on)
+
+
+def of_season(e, y):
+    """early_positions.parquet for one season, by player: that season's own record where there is one."""
+    return e[e.season.isin([0, y])].sort_values("season", kind="stable").drop_duplicates("pid", keep="last").set_index("pid")
+
+
 def early_positions():
     """The 2009-2012 rosters carry no position at all ("-" for every player), so a position comes from ESPN's
     athlete record: its listing for the man's career, not for that season (Bruce Irvin, a defensive end at West
     Virginia in 2010, is listed LB). Asked once per player with a graded play, cached like every ESPN response.
+    A man joined from two ids (same_player.py) has two records. A season he was rostered under the dropped id reads that
+    one (`season` is set): Desmond Scott was a running back at Duke in 2010 and a receiver under his next id.
     Writes work/early_positions.parquet; numbers.people reads it for those seasons."""
     from .espn_http import get_json, pmap
     from . import config as C
@@ -393,7 +406,12 @@ def early_positions():
     rows = []
     for a, d in zip(ids, docs):
         p = d.get("position") or {}
-        rows.append(dict(pid=a, pos=p.get("abbreviation"), weight=d.get("weight"), height=d.get("height"), name=d.get("displayName")))
+        rows.append(dict(pid=a, season=0, pos=p.get("abbreviation"), weight=d.get("weight"), height=d.get("height"), name=d.get("displayName")))
+    old = [(y, a) for y in C.EARLY for a in dropped_ids(pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet", columns=["athlete_id"]).athlete_id)]
+    for (y, a), d in zip(old, pmap(lambda v: get_json(ATHLETE.format(v[1]), f"ath_{v[1]}"), old)):
+        p = (d.get("position") or {}).get("abbreviation")
+        if p and p != "-":
+            rows.append(dict(pid=same_player.MAP[a], season=y, pos=p, weight=d.get("weight"), height=d.get("height"), name=d.get("displayName")))
     t = pd.DataFrame(rows)
     t.to_parquet(WORK / "early_positions.parquet", index=False)
     print(f"{len(t)} players asked; with a position {int(t.pos.notna().sum())}; by position {t.pos.value_counts().head(14).to_dict()}")

@@ -205,6 +205,16 @@ class OneManOneId(unittest.TestCase):
             e = " ".join(p["evidence"])
             self.assertTrue(re.search(r"Both are at|\.(com|org|edu)|transfer portal has his move|NFL's player file", e), p["name"])
 
+    def test_an_early_season_keeps_the_position_of_the_id_he_had_then(self):
+        """Desmond Scott: a running back at Duke in 2010 and 2011 (501066), a receiver in 2012 (482757)."""
+        from pipeline.cfb import identity as I
+        self.assertEqual(M.MAP[501066], 482757)
+        self.assertEqual(I.dropped_ids(["501066", "7", None]), [501066])
+        self.assertEqual(I.dropped_ids(["501066", "482757"]), [])
+        e = pd.DataFrame([dict(pid=482757, season=0, pos="WR"), dict(pid=482757, season=2010, pos="RB"), dict(pid=7, season=0, pos="QB")])
+        self.assertEqual(I.of_season(e, 2010).pos.to_dict(), {482757: "RB", 7: "QB"})
+        self.assertEqual(I.of_season(e, 2012).pos.to_dict(), {482757: "WR", 7: "QB"})
+
     def test_a_rebuild_keeps_a_published_accent(self):
         from pipeline.cfb.build import spelled
         with tempfile.TemporaryDirectory() as t:

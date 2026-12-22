@@ -146,7 +146,8 @@ def people(y):
         p = pd.read_parquet(WORK / "player_seasons.parquet")
         p = p[p.season == y].copy()
         if y in C.EARLY:                 # no positions on those rosters: ESPN's athlete record (identity.early_positions)
-            e = pd.read_parquet(WORK / "early_positions.parquet").set_index("pid")
+            from .identity import of_season
+            e = of_season(pd.read_parquet(WORK / "early_positions.parquet"), y)
             p["pos"] = p.pid.map(e.pos).where(p.pid.map(e.pos).notna(), p.pos)
             for c in ("weight", "height"):
                 p[c] = p[c].where(p[c].notna(), p.pid.map(pd.to_numeric(e[c], errors="coerce")))
