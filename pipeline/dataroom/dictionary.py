@@ -60,7 +60,7 @@ NFL_PLAYS = {
     'posteam_score': C('Offense\'s score before the play', 'points', NFLV, 1999),
     'defteam_score': C('Defense\'s score before the play', 'points', NFLV, 1999),
     'play_type': C('pass, run, punt, field_goal, kickoff, extra_point, qb_kneel, qb_spike or no_play (a penalty with no play)', 'text', NFLV, 1999,
-                   'A scramble is play_type run with scramble = 1; a sack is play_type pass with sack = 1'),
+                   'A scramble is play_type run with scramble = 1; a sack is play_type pass with sack = 1. Blank on 880 plays of 1999 and 2000 that had a penalty after them: use the pass_attempt, rush_attempt and sack flags there'),
     'yards_gained': C('Yards gained on the play', 'yards', NFLV, 1999),
     'epa': C('Expected points added', 'points', NFLV, 1999),
     'qb_epa': C('EPA credited to the quarterback: as epa, except a completion fumbled away after the catch is not charged to him. NFL Savant\'s EPA per dropback uses this', 'points', NFLV, 1999),

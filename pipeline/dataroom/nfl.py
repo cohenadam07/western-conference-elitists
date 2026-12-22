@@ -86,6 +86,9 @@ FTN = [
     ('created_reception', 'is_created_reception'), ('trick_play', 'is_trick_play'),
 ]
 PLAY_COLUMNS = [c for c, _ in PBP] + [c for c, _ in PART] + [c for c, _ in FTN]
+# A play the source gave no play_type is still a play if it is flagged as one of these.
+PLAY_FLAGS = ('pass_attempt', 'rush_attempt', 'sack', 'field_goal_attempt', 'extra_point_attempt', 'punt_attempt',
+              'kickoff_attempt')
 DIGITS = {'wp': 4, 'wpa': 4, 'cp': 3, 'xpass': 3}
 BOOL_COLS = {'goal_to_go', 'success', 'first_down', 'touchdown', 'qb_dropback', 'pass_attempt', 'complete_pass',
              'sack', 'qb_hit', 'scramble', 'interception', 'rush_attempt', 'fumble_lost', 'kneel', 'spike',
@@ -115,15 +118,21 @@ def _bool01(s):
 
 
 def load_plays(y):
-    want = sorted({src for _, src in PBP})
+    want = sorted({src for _, src in PBP} | set(PLAY_FLAGS))
     import pyarrow.parquet as pq
     have = set(pq.ParquetFile(_pbp_path(y)).schema_arrow.names)
     p = pd.read_parquet(_pbp_path(y), columns=[c for c in want if c in have])
     for c in want:
         if c not in p.columns:
             p[c] = None
-    # Rows with no play_type are timeouts, quarter ends and game ends: no snap, no EPA.
-    p = p[p.play_type.notna()].copy()
+    # Rows with no play_type are timeouts, quarter ends and game ends: no snap, no EPA. Except in
+    # 1999 and 2000, where a real play with a penalty tacked on after it has none either, and left
+    # out 880 plays, 221 completions among them (B273). Those are kept, play_type blank as the source
+    # has it, and so is their EPA where the source only wrote a 0.
+    flagged = (p[list(PLAY_FLAGS)].apply(pd.to_numeric, errors='coerce') == 1).any(axis=1)
+    p = p[p.play_type.notna() | flagged].copy()
+    noepa = p.play_type.isna() & (pd.to_numeric(p.epa, errors='coerce').abs() < 1e-9)
+    p.loc[noepa, ['epa', 'qb_epa', 'success']] = np.nan
     out = pd.DataFrame({dst: p[src].values for dst, src in PBP})
 
     part = _maybe_csv(os.path.join(RAW, 'part', f'part_{y}.csv'), os.path.join(RAW, f'part_{y}.csv')) if y >= 2016 else None

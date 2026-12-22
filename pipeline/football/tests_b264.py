@@ -229,6 +229,15 @@ class DataRoom(unittest.TestCase):
         pq.write_table(pa.Table.from_pylist([dict(base, play_id=i + 1, **r) for i, r in enumerate(rows)]),
                        os.path.join(self.d, 'pbp', f'pbp_{y}.parquet'))
 
+    def test_a_real_play_without_a_play_type_is_kept(self):
+        self.plays(1999, [dict(play_type='pass', pass_attempt=1.0, epa=0.4, qb_epa=0.4), dict(pass_attempt=1.0, complete_pass=1.0),
+                          dict(rush_attempt=1.0, epa=0.7), {}, dict(extra_point_attempt=1.0, epa=0.1)])
+        t = self.N.load_plays(1999)
+        self.assertEqual(list(t.play_id), [1, 2, 3, 5])                  # the timeout is not a play
+        self.assertEqual(int(t.complete_pass.sum()), 1)
+        self.assertTrue(pd.isna(t.epa[1]))                               # a written 0 is no EPA
+        self.assertEqual(t.epa[2], 0.7)
+
     def schedule(self, y, day='-09-12', home='OAK'):
         pd.DataFrame([dict(season=y, game_type='REG', week=1, gameday=f'{y}{day}', game_id=f'{y}_01_KC_{home}', home_team=home,
                            away_team='KC', home_score=20, away_score=17, home_coach='Fired Man', away_coach='Andy Reid', spread_line=1,
