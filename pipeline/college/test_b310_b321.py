@@ -25,6 +25,7 @@ import aggregate as A  # noqa: E402
 import build as B  # noqa: E402
 import confrec as CR  # noqa: E402
 import context as CX  # noqa: E402
+import normalize as N  # noqa: E402
 
 
 def gz(path):
@@ -276,6 +277,53 @@ class B321(unittest.TestCase):
     def test_a_full_season_is_not_short(self):
         with season_on_disk(self.SCHED[:1], self.LINES[:2]) as tmp:
             self.assertEqual(team_file(tmp, "A")["box_games"], [1, 1])
+
+
+
+# ---------------------------------------------------------------- a made-up ESPN summary
+KEYS = ["minutes", "points", "fieldGoalsMade-fieldGoalsAttempted", "threePointFieldGoalsMade-threePointFieldGoalsAttempted", "freeThrowsMade-freeThrowsAttempted",
+        "rebounds", "assists", "turnovers", "steals", "blocks", "offensiveRebounds", "defensiveRebounds", "fouls"]
+
+
+def athlete(eid, name, mins=None, pts=0, fg="0-0"):
+    a = {"athlete": {"id": eid, "displayName": name}, "didNotPlay": mins is None}
+    return dict(a, stats=[] if mins is None else [str(mins), str(pts), fg, "0-0", "0-0"] + ["0"] * 8)
+
+
+def summary(home, away, box, plays=(), totals=None):
+    """home and away: (team id, points). box: {team id: [athlete()]}. totals: {team id: (points, "fgm-fga")}."""
+    side = lambda t, w: {"homeAway": w, "score": str(t[1]), "team": {"id": t[0], "displayName": "Team " + t[0], "location": "Team " + t[0]}}  # noqa: E731
+    tot = lambda t: ["", str((totals or {})[t][0]), (totals or {})[t][1], "0-0", "0-0"] + ["0"] * 8 if t in (totals or {}) else []  # noqa: E731
+    return {"header": {"competitions": [{"neutralSite": False, "conferenceCompetition": False, "competitors": [side(home, "home"), side(away, "away")]}]},
+            "boxscore": {"players": [{"team": {"id": t}, "statistics": [{"keys": KEYS, "totals": tot(t), "athletes": men}]} for t, men in box.items()]},
+            "plays": [{"id": str(i), "sequenceNumber": str(i), "type": {"id": tid}, "text": tx, "period": {"number": 1}, "clock": {"displayValue": "10:00"}, "team": {"id": t},
+                       "homeScore": 0, "awayScore": 0, "scoringPlay": "makes" in tx, "shootingPlay": True, "scoreValue": 2, "pointsAttempted": 2,
+                       "participants": [{"athlete": {"id": e}}]} for i, (tid, t, e, tx) in enumerate(plays)]}
+
+
+def event(gid, date, home, away, conf=("4", "8")):
+    return {"id": gid, "date": date, "stype": 2, "note": "", "tourn": None, "teams": [{"id": home, "conf": conf[0]}, {"id": away, "conf": conf[1]}]}
+
+
+class B310(unittest.TestCase):
+    """ESPN lists a man as "did not play" and its own play-by-play has him scoring (RJ Luis Jr., LSU 401917982)."""
+
+    PLAYS = [("558", "A", "2", "Sam Out makes jumper"), ("558", "A", "2", "Sam Out makes jumper"), ("558", "A", "2", "Sam Out misses jumper"), ("558", "A", "1", "Joe In makes jumper")]
+
+    def men(self, team_pts, shots="1-1"):
+        s = summary(("A", 14), ("B", 9), {"A": [athlete("1", "Joe In", 185, 10, "5-9"), athlete("2", "Sam Out"), athlete("3", "Bench Man")], "B": [athlete("4", "Foe", 200, 9, "4-9")]},
+                    self.PLAYS, {"A": (team_pts, shots), "B": (9, "4-9")})
+        return {p["eid"]: (p["dnp"], p["min"], p["pts"], p["fgm"], p["fga"]) for p in N.normalize(s, "g", event("g", "2026-11-18", "A", "B"), "2099-00")["players"]}
+
+    def test_he_gets_the_line_the_play_by_play_has(self):
+        # the team's shooting totals leave him out as LSU's did, its points do not
+        m = self.men(14, "5-9")
+        self.assertEqual(m["2"], (False, 15.0, 4.0, 2.0, 3.0))          # (True, 0, 0, 0, 0) before
+        self.assertEqual(m["3"], (True, 0.0, 0.0, 0.0, 0.0))            # no shot of his: he stays out
+
+    def test_nothing_is_filled_when_the_points_do_not_add_up(self):
+        for pts in (10, 13, 15):
+            self.assertTrue(self.men(pts, "5-9")["2"][0], pts)
 
 
 if __name__ == "__main__":
