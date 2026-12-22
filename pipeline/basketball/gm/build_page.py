@@ -10,7 +10,7 @@ build_page.py — Module 7: the files NBA GM Savant's page, connector and Data R
   data/<table>/<season>.json + data/dictionary.json   the Data Room: gm_tenures, assets, asset_events, gm_decisions,
                         gm_seasons ("all" for the two without a season)
 
-Percentiles: the headline only, against every ranked spell (two or more finished seasons in charge, each at least half his, 1979-80 on) and against
+Percentiles: the headline only, against every ranked spell (anyone in charge for a game or a move, 1979-80 on) and against
 active GMs. Skills get no percentile: none repeats (repeat6.py), and re-signing waits for salaries.
 
     python3 build_page.py      # after grade.py, gm5.py, gm5_detail.py, repeat6.py
@@ -581,7 +581,7 @@ def main():
             key = (r['person_id'], r['team'], r['start'])
             det = DET.get(key, {})
             ranked_ = r['ranked']
-            card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'seasons_counted', 'rank_note', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
+            card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'seasons_counted', 'short', 'rank_note', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
                                       'gm_value_added_per_season', 'produced_margin_adj', 'produced_above_average', 'inherited', 'left', 'luck_gap',
                                       'gm_value_added_turned_out', 'inherited_turned_out', 'left_turned_out', 'headline_basis',
                                       'gm_value_added_at_time', 'inherited_at_time', 'left_at_time',
@@ -681,7 +681,7 @@ def main():
         bl = (lambda r: blend(r[key][K], r['titles_added_at_time'])) if at else (lambda r: r['blended'])
         rows = sorted(rows, key=lambda r: -bl(r))              # ranked by the blend at the default
         vals = vals if vals is not None else vals_all
-        return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'],
+        return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'], 'short': r['short'],
                  'gva': r[key][K], 'per_season': round(r[key][K] / max(r['seasons'], 0.25), 1), 'player_line': r['gm_value_added_player'][K],
                  'at_the_time': r['gm_value_added_at_time'][K], 'headline': r['gm_value_added'][K], 'basis': r['headline_basis'], 'rates': r[key], 'pct_all': pct(r[key][K], vals),
                  'active': r['active'], 'titles_added': r['titles_added_at_time'] if at else r['titles_added'], 'titles_won': r['titles_won'], 'titles_expected': r['titles_expected'],
@@ -689,8 +689,7 @@ def main():
     vals_at = sorted(r['gm_value_added_at_time'][K] for r in ranked)
 
     def unranked_board(rows):
-        # B38: under two counted seasons, listed apart with no percentile, so no reader of the ranked boards (the page
-        # and the connector rank those arrays themselves) can give them one. Still in office first, then the rest.
+        # in charge with no games and no moves: listed apart with no percentile, since there is nothing of his to rank
         return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']),
                  'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'], 'seasons_counted': r['seasons_counted'],
                  'rank_note': r['rank_note'], 'active': r['active'], 'gva': r['gm_value_added'][K], 'blended': r['blended']}
@@ -705,8 +704,8 @@ def main():
                 rows.append({'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'active': r['active'], 'value': v}
                             | ({'at_time': det['trades']['at_time'], 'n': det['trades']['n'], 'seasons': r['seasons']} if sk == 'trades' else {}))
         skills[sk] = {'label': label, 'verdict': verdict(sk), 'rows': sorted(rows, key=lambda x: -x['value'])}
-    # each skill a season, over every ranked spell: the lines behind a GM's own on his page
-    spread = {k: sorted(round(v / max(r['seasons'], 0.5), 1) for r in ranked for v in [f(DET.get((r['person_id'], r['team'], r['start']), {}))]
+    # each skill a season, over every spell of two or more finished seasons: the lines behind a GM's own on his page
+    spread = {k: sorted(round(v / max(r['seasons'], 0.5), 1) for r in ranked if not r['short'] for v in [f(DET.get((r['person_id'], r['team'], r['start']), {}))]
                         if v is not None and not (k == 'coach' and (r['end'] or '9') < COACH_FROM)) for k, f in SPREAD.items()}
     passes, repeating = REPEAT_PASSES, REPEATING
     live = {did(d) for d in D}
@@ -720,9 +719,9 @@ def main():
             os.remove(os.path.join(PUB, 'g', f))
     idx = {'meta': {'version': VERSION, 'team_aliases': TCODE.ALIASES, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'points_per_win': GR.POINTS_PER_WIN,
-                    'pool_all': f'every GM spell of two or more finished seasons in charge, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; finished ones as they turned out, active ones on projection)',
-                    'pool_active': f'active GMs with two or more finished seasons in charge ({len(vals_act)})',
-                    'pool_at_time': f'every GM spell of two or more finished seasons in charge, all on projection ({len(vals_at)} spells)',
+                    'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; finished ones as they turned out, active ones on projection)',
+                    'pool_active': f'GMs in office now ({len(vals_act)})',
+                    'pool_at_time': f'every GM spell, all on projection ({len(vals_at)} spells)',
                     'headline_rule': 'finished tenures as they turned out; active GMs on projection',
                     'discount_implied': None if DISCOUNT_IMPLIED is None else round(DISCOUNT_IMPLIED, 3), 'discount_trades': DISCOUNT_N,
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
@@ -864,7 +863,7 @@ def scouting(name, r, card, det, decs):
         s.append(f"{name} ran {ran} {span} and added {fmt(gva)} points of value against an average GM in his seat ({fmt(ps)} a season), "
                  f"{ordinal(rank)} of {len(pool)} spells ({ordinal(card['pct_all'])} percentile).")
     else:
-        s.append(f"{name} ran {ran} {span}: {r['rank_note']} (under two finished seasons in charge), so his number ({fmt(gva)}) is shown but not ranked.")
+        s.append(f"{name} ran {ran} {span}: {r['rank_note']}, so there is nothing of his to rank.")
     prod, net = r['produced_margin_adj'], r['left'][K] - r['inherited'][K]
     if abs(prod) > abs(net):
         s.append(f"Most of it is what the team did on the floor while he ran it ({fmt(prod)} on luck-adjusted margin); what he left against what he inherited adds {fmt(net)}.")

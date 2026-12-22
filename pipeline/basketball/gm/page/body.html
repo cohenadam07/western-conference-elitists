@@ -20,8 +20,9 @@
     </div>
     <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Who makes teams better</h2></div>
       <div class="ctl"><div class="seg" id="homeSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="homeMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
-      <p class="sub" id="homePool"></p>
+      <p class="sub">Percentiles are against every GM job since 1979-80.</p>
       <div id="homeBoard"></div>
+      <p class="cap" id="homePool"></p>
     </div>
     <p class="cap"><b>What's new in v2.0.0.</b> A new page. Each front office opens on an overview, with its draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. The full list is in <a href="#method">How it works</a>. <span id="through"></span></p>
   </section>
@@ -93,18 +94,27 @@
 
     <div class="pane" id="p-log" role="tabpanel" hidden>
       <div class="col wide"><div class="ph"><h2 class="col-h">Every decision</h2><span class="since" id="logSince"></span></div>
-        <div class="chips" id="logFilter"></div><p class="cap" id="logNote" hidden></p><div class="scroll"><table class="t" id="log"></table></div><p class="sub" id="logMore" style="margin-top:12px"></p></div>
+        <div class="chips" id="logFilter"></div><p class="cap" id="logNote" hidden></p><div class="scroll"><table class="t cards" id="log"></table></div><button class="more" type="button" id="logNext" hidden></button><p class="sub" id="logMore" style="margin-top:12px"></p></div>
     </div>
   </section>
 
   <section id="leaders" hidden>
-    <div class="col wide"><div class="ph"><h2 class="col-h" id="lbH">The full board</h2></div>
+    <div class="ltabs" id="ltabs" role="tablist" aria-label="Leaders"><button type="button" role="tab" data-v="rank" aria-controls="l-rank">Rankings</button><button type="button" role="tab" data-v="skills" aria-controls="l-skills">By skill</button><button type="button" role="tab" data-v="trades" aria-controls="l-trades">Trades: good or lucky</button></div>
+    <div class="col wide" id="l-rank" role="tabpanel"><h2 class="col-h" id="lbH">The full rankings</h2>
       <div class="ctl"><div class="seg" id="lbSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">In office</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="lbMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
-      <div class="blendctl" id="lbBlendCtl"><span class="bl-end">Wins only</span><input type="range" id="lbBlend" min="0" max="100" step="1" value="50" aria-label="Weight on titles, from wins only to titles only"><span class="bl-end">Titles only</span> <button class="ib" type="button" data-x="lambda" aria-expanded="false" aria-label="What is the blend?">i</button><span class="ts bl-note" id="lbBlendNote"></span></div>
-      <p class="sub" id="lbPool" style="margin-top:8px"></p><div class="scroll"><table class="t" id="lb"></table></div><button class="more" type="button" id="lbMore" hidden></button></div>
-    <div class="col wide" id="callsPanel"><h2 class="col-h">Good traders and lucky ones</h2>
-      <p class="sub" id="callsNote"></p><div class="chartwrap"><svg class="ch" id="cs" height="520" role="img" aria-label="Each GM's trades, at the time against how they turned out"></svg><div class="tip" data-for="cs" hidden></div></div></div>
-    <div class="col wide"><div class="ph"><h2 class="col-h">One skill at a time</h2><select id="skillSel" aria-label="Skill"></select></div><p class="sub" id="skillNote"></p><div id="skillBoard" class="two"></div></div>
+      <details class="fold blendctl" id="lbBlendCtl"><summary>Weigh wins against titles</summary>
+        <input type="range" id="lbBlend" min="0" max="100" step="1" value="50" aria-label="Weight on titles, from wins only to titles only">
+        <div class="bl-ends"><span>Wins only</span><span>Titles only</span></div><p class="cap"><span id="lbBlendNote"></span> <button class="ib" type="button" data-x="lambda" aria-expanded="false" aria-label="What is the blend?">i</button></p></details>
+      <p class="sub">Everyone is ranked on what they have done so far, against every GM job since 1979-80.</p>
+      <table class="t board full" id="lb"></table><button class="more" type="button" id="lbMore" hidden></button><p class="cap" id="lbPool"></p></div>
+    <div class="col wide" id="l-skills" role="tabpanel" hidden><h2 class="col-h">One skill at a time</h2>
+      <label class="pick"><span>Skill</span><select id="skillSel"></select></label>
+      <div class="ctl"><div class="seg" id="skWho" aria-label="Which front offices"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">In office</button></div><div class="seg" id="skEnd" aria-label="Which end"><button aria-pressed="true" data-v="best">Best</button><button aria-pressed="false" data-v="worst">Worst</button></div></div>
+      <p class="sub" id="skillNote"></p><div id="skillBoard"></div><button class="more" type="button" id="skMore" hidden></button></div>
+    <div class="col wide" id="l-trades" role="tabpanel" hidden><h2 class="col-h">Good traders and lucky ones</h2>
+      <p class="sub">Right: looked good on the day. Up: worked out. Tap a dot for the GM.</p><div class="chartwrap"><svg class="ch" id="cs" height="480" role="img" aria-label="Each GM's trades, at the time against how they turned out"></svg><div class="tip" data-for="cs" hidden></div></div><p class="cap" id="callsNote"></p>
+      <div class="ctl"><div class="seg" id="csWho" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button></div></div>
+      <div id="callsList"></div><button class="more" type="button" id="csMore" hidden></button></div>
   </section>
 
   <section id="tree" hidden>
@@ -117,7 +127,7 @@
       <p class="lead" style="margin-bottom:14px">GM Value Added is what a GM's teams did on the floor above an average team, plus the value of the roster and picks handed on, minus what was there on day one. Expected titles added is the same sum counted in titles, and the blend puts the two together.</p><div id="notes"></div></div>
     <div class="col wide"><h2 class="col-h">Is it skill?</h2> <button class="ib" type="button" data-x="repeat" aria-expanded="false" aria-label="What is the repeatability test?">i</button>
       <p class="sub">Each person's decisions are split in half five ways and the halves correlated across people. A skill repeats when the correlation's 95% interval stays above zero. "Smallest it can detect" is the smallest true correlation the test would find four times in five.</p>
-      <div class="scroll"><table class="t" id="rep"></table></div></div>
+      <div class="scroll"><table class="t cards" id="rep"></table></div></div>
     <div class="col wide"><h2 class="col-h">Changelog</h2><div id="changelog"></div></div>
   </section>
 

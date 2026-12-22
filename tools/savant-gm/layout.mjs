@@ -37,9 +37,9 @@ for (const width of [375, 768, 1280]) {
   const page = await browser.newPage({ viewport: { width, height: width < 600 ? 812 : 900 } })
   page.on('pageerror', (e) => errors.push(`${width}: ${e.message}`))
   await page.route('**/*', serve)
-  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#lb'], ['a GM card (Jerry Krause)', '#g=krausje99x&tab=log', '#log']]) {
+  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#lb'], ['leaders by skill', '#leaders-skills', '#skillBoard'], ['leaders, trades', '#leaders-trades', '#callsList'], ['a GM card (Jerry Krause)', '#g=krausje99x&tab=log', '#log']]) {
     await page.goto('http://gm.test/gm-savant.html' + hash)
-    await page.waitForSelector(`${sel} tr td`, { timeout: 15000 }).catch(() => null)
+    await page.waitForSelector(`${sel} .gl, ${sel} tr td`, { timeout: 15000 }).catch(() => null)
     await page.waitForTimeout(400)
     const r = await page.evaluate((sel) => {
       const doc = document.scrollingElement
@@ -74,9 +74,9 @@ for (const width of [375, 768, 1280]) {
       }
       return out
     }, sel)
+    const card = where === 'a GM card (Jerry Krause)'
     ok(r.pageScroll <= 0, `${width}px, ${where}: the page never scrolls sideways (${r.pageScroll}px)`)
-    if (where !== 'home') ok(r.tables.length > 0, `${width}px, ${where}: ${r.tables.length} table(s) found`)
-    const board = where !== 'a GM card (Jerry Krause)'
+    if (card && width > 640) ok(r.tables.length > 0, `${width}px, ${where}: ${r.tables.length} table(s) found`)
     if (where === 'home') {
       const b = await page.evaluate(() => {
         const rows = [...document.querySelectorAll('#homeBoard tr.link')], W = window.innerWidth
@@ -89,12 +89,27 @@ for (const width of [375, 768, 1280]) {
       ok(b.thin >= 20, `${width}px, home: the percentile bars are thick (${b.thin}px)`)
       ok(!b.small, `${width}px, home: every team, switch and tab is big enough to tap (${b.small} too small)`)
     }
-    for (const [i, t] of r.tables.entries()) {
+    // Adam, Dec 21 2026 ("weird scrolling, not enough room for your finger"): Leaders never scrolls sideways at any width, and on a phone no
+    // table does; what a phone shows is readable (12px or more) and can be tapped (40px or more)
+    if (where.startsWith('leaders') || width < 641) {
+      const m = await page.evaluate((sel) => {
+        const box = document.querySelector(sel).closest('.col'), W = window.innerWidth, seen = (el) => { const q = el.getBoundingClientRect(); return q.width > 1 && q.height > 1 }
+        const all = [...box.querySelectorAll('*')].filter(seen)
+        const own = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+        return { side: all.filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1).length,
+          off: all.filter((el) => !el.closest('svg') && own(el) && (el.getBoundingClientRect().right > W + 1 || el.getBoundingClientRect().left < -1)).length,
+          tiny: all.filter((el) => own(el) && !el.closest('svg, .ib, sup') && parseFloat(getComputedStyle(el).fontSize) < 12).map((el) => el.className || el.tagName).slice(0, 4),
+          small: [...document.querySelectorAll('.ltabs button, .seg button, .more, .pick select, .fold summary, #lbBlend, .rm')].filter((x) => seen(x) && x.getBoundingClientRect().height < (W < 641 ? 40 : 34)).map((x) => x.id || x.className || x.textContent) }
+      }, sel)
+      ok(!m.side && !m.off, `${width}px, ${where}: nothing scrolls sideways or runs off the screen (${m.side} scrollers, ${m.off} cut off)`)
+      ok(!m.tiny.length, `${width}px, ${where}: all text is 12px or more (${m.tiny.join(', ') || 'none smaller'})`)
+      ok(!m.small.length, `${width}px, ${where}: every switch is big enough to tap (${m.small.join(', ') || 'none small'})`)
+    }
+    if (card && width > 640) for (const [i, t] of r.tables.entries()) {
       const tag = `${width}px, ${where}, table ${i + 1}${t.wide ? ' (wider than its panel)' : ''}`
       ok(t.insideCard, `${tag}: its scroll panel stays inside the card`)
       ok(t.scrolls, `${tag}: scrolls sideways`)
       ok(t.lastVisible, `${tag}: the last column scrolls fully into view`)
-      if (board) ok(t.numsShown.length === 2 && t.numsShown.every((x) => x.right <= 1), `${tag}: the first two number columns are in view before scrolling (${t.numsShown.map((x) => `${x.name} ${x.right <= 1 ? 'in view' : `${x.right}px past the edge`}`).join(', ')})`)
       if (t.wide) ok(t.pinned, `${tag}: the first column stays pinned while scrolling ("${t.pinnedLabel}")`)
     }
     if (SHOTS) {
