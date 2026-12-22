@@ -452,6 +452,19 @@
       ]
     },
     {
+      "id": "NBA GM Savant trails (page card, Trades tab: big_moves trail points; the executive tree)",
+      "definition": "Points beside a player: what he produced for this team from the season he arrived to the season he left (each season's Savant value by the team's share of his minutes), seasons played so far, no projection. A stay ends with the first move out; a free agent the same team signs back within 120 days never left. A family link: a source puts one person under another in the front office, and the boss stayed at least 45 days after the hire.",
+      "covers": "The six biggest trades and drafts of every job, followed up to five trades deep, by whoever ran the team. A trade reached twice is told once. The page folds pieces that gave under 20 points and left nothing. Family links are few before the 2000s",
+      "inputs": "ledger events, model_seasons.json, season minutes by team; staff hires in ESPN's transactions, facts.UNDER",
+      "second_calc": "tests_trails.py adds up every seventh move's stays again from model_seasons.json, within 0.11 points",
+      "totals": "Every piece ends one way only (still here, gone with a reason, or traded), and dates run forward",
+      "cases": "Boston's 2015 trade for Isaiah Thomas reaches Kyrie Irving; the Harden trade reaches Adams, Lamb, Martin and Kenrich Williams; no link from Lon Babby to Steve Kerr, who had left",
+      "outside": "None compared: no source publishes points by stay",
+      "gate": "tests_trails.py turns the light red",
+      "bugs": ["found Dec 22 2026, not numbered: four family links to a boss already gone, and two misspelled names"],
+      "checks": ["pipeline/basketball/gm/tests_trails.py"]
+    },
+    {
       "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, turned_out_field, field_average, field_basis, consensus_rank, at_time_note)",
       "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: against the consensus board, unchanged and frozen. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
       "covers": "Every graded pick, 1980 on; boards 2008 on; 2,557 picks have a next-five comparison",

@@ -80,6 +80,8 @@ jobs:
           # what a move brought until the player left, added up a second way, and the hand-checked trades (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_until_left.py || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_penalties.py || rc=1
+          # the trails of the biggest moves and the front-office families, on the built pages
+          python3 -W ignore pipeline/basketball/gm/tests_trails.py built || rc=1
           # habits, how the roster was built and title chances, each worked out a second way (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_habits.py built || rc=1
           exit $rc

@@ -276,12 +276,12 @@ function pane() {
 // a league ruling: what it took, line by line, then what the player it was about gave the team
 function penalty(s) {
   const P = s.penalties || [], usd = (v) => `$${(v / 1e6).toFixed(1).replace(/\.0$/, '')} million`;
-  const line = (a, b, v) => `<div class="pl"><div>${esc(a)}${b ? `<span class="ts">${esc(b)}</span>` : ''}</div><b class="v ${sgcls(v)}">${sgn(v)}</b></div>`;
+  const line = (a, b, v) => `<div class="bl"><div>${esc(a)}${b ? `<span class="ts">${esc(b)}</span>` : ''}</div><b class="v ${sgcls(v)}">${sgn(v)}</b></div>`;
   $('penPanel').hidden = !P.length;
   $('pen').innerHTML = P.map((p) => {
     const d = p.dead_cap, g = p.gave_seasons, wins = Math.round(Math.abs(p.grade) / IDX.meta.points_per_win);
     return `<p class="lead">${esc(p.label)}. It cost ${num(Math.abs(p.grade))} points, about ${wins} wins spread over the years ahead.</p><p class="cap">${esc(p.what)}</p>
-    <div class="bill">${p.picks.map((x) => line(x.label, '', -x.value)).join('')}${d.length ? line('Cap room with no player', `${usd(d.reduce((t, x) => t + x.pay, 0))}, ${d[0].season} to ${d[d.length - 1].season}`, -p.dead_value) : ''}<div class="pl tot"><div>What it cost</div><b class="v neg">${sgn(p.grade)}</b></div>
+    <div class="bill">${p.picks.map((x) => line(x.label, '', -x.value)).join('')}${d.length ? line('Cap room with no player', `${usd(d.reduce((t, x) => t + x.pay, 0))}, ${d[0].season} to ${d[d.length - 1].season}`, -p.dead_value) : ''}<div class="bl tot"><div>What it cost</div><b class="v neg">${sgn(p.grade)}</b></div>
     ${line(`What ${p.player_name} gave the team`, `${g[0]} to ${g[g.length - 1]}`, p.gave_total)}</div>
     <p class="cap">Also a ${usd(p.fine)} fine. Suspended: ${esc(p.suspended)}. ${esc(p.responsible)} GM Value Added already counts the picks, which left the team's books that day${d.length ? ', but not the cap room' : ''}. ${p.sources.map((u, i) => `<a href="${esc(u)}" rel="noopener">Source${p.sources.length > 1 ? ` ${i + 1}` : ''}</a>`).join(', ')}.</p>`;
   }).join('');
@@ -584,15 +584,43 @@ function draftStyle(ds) {
     (ds.deviations ? `, ${ds.mean_reach > 0 ? 'reaching' : 'falling'} ${Math.abs(ds.mean_reach)} board places on average; those picks${ds.hit_rate == null ? ': too early to say how they did' : ` beat the average of the next five on the board ${Math.round(100 * ds.hit_rate)}% of the time, ${sgn(ds.deviation_value)} in all`}` : '') +
     `. ${info('fit')} Talent and fit, ${esc(ds.fit_label)}: ${c('talent picks', ds.talent)}; ${c('fit picks', ds.fit)}; ${c('other passes', ds.other)}.`;
 }
-function node(a) {
-  const name = a.player_id ? pl(a.player_id, a.label) : (a.became_id ? `${esc(a.label.split(' -> ')[0])} → ${pl(a.became_id, (a.label.split(' -> ')[1] || '').split(' (#')[0])}` : esc(a.label));
-  const kids = (a.then || []).map((st) => `<li><span class="how">${st.how === 'became' ? 'became' : `traded to ${esc(st.to)}`} on ${esc(st.date)}${st.sent_with.length ? `, with ${st.sent_with.map((x) => esc(x.label)).join('; ')}` : ''}</span><ul>${st.got.map((g) => `<li>${node(g)}</li>`).join('')}</ul></li>`).join('');
-  return kids ? `<details><summary>${name}</summary><ul>${kids}</ul></details>` : `<span class="leafname">${name}</span>`;
+// ---- what became of a move: each thing he got, followed until it left the team, and what came back for it
+const mon = (d) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+const kidsOf = (n) => (n.trade && n.trade.got) || [];
+const all = (n) => [n, ...kidsOf(n).flatMap(all)];
+const best = (n) => Math.max(...all(n).map((x) => Math.abs(x.points || 0) + (x.here ? 1 : 0)));
+const small = (n) => best(n) < 20 && !all(n).some((x) => x.here);     // under 20 points anywhere down the line, and nothing left of it
+const inOrder = (L) => L.slice().sort((a, b) => best(b) - best(a));
+const plain = (n) => (n.player_id ? pl(n.player_id, n.name) : esc(n.name));
+const listed = (L) => (L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}` : L[0] || '');
+function piece(n, end) {
+  const t = n.trade, y0 = n.from.slice(0, 4), y1 = (n.to || '').slice(0, 4);
+  const when = n.here ? `since ${y0}` : !y1 || y1 === y0 ? y0 : `${y0} to ${y1}`;
+  const how = n.here ? `<b class="here">${n.kind === 'player' ? 'still on the team' : 'still owned'}</b>` : t ? (kidsOf(n).length ? '' : `traded to ${esc(t.to)}${t.told ? ', in a trade shown on this page' : ''}`) : esc(n.fate || '');
+  const sub = [n.via ? `from the ${esc(n.via).replace(/^(the )?/, '')}` : '', when, how].filter(Boolean).join(' · ');
+  return `<li><div class="pc"><div><span class="pn">${plain(n)}</span><span class="ts">${sub}</span></div>${n.kind === 'player' && Math.round(n.points) ? `<b class="v ${sgcls(n.points)}">${sgn(n.points)}</b>` : ''}</div>${kidsOf(n).length ? step(t, end) : ''}</li>`;
+}
+function step(t, end) {
+  const also = t.with.filter((w) => !/^(cash|exception|cons)/.test(w));
+  return `<div class="st"><p class="sh"><b>${mon(t.date)}</b> Traded to the ${esc(t.to)}${also.length ? ` with ${esc(listed(also))}` : ''}${end && t.date > end ? ' (by the next front office)' : ''}, for:</p>${pieces(t.got, end)}</div>`;
+}
+function pieces(L, end) {
+  const real = L.filter((n) => ['player', 'pick', 'swap'].includes(n.kind)), big = inOrder(real.filter((n) => !small(n))), rest = real.filter(small);
+  const less = rest.length ? `<li class="less">${big.length ? 'Also ' : ''}${listed(rest.map(plain))}: little or nothing for the team</li>` : '';
+  return `<ul class="tl">${big.map((n) => piece(n, end)).join('')}${less || (big.length ? '' : '<li class="less">Nothing that played</li>')}</ul>`;
+}
+function stands(T, end) {
+  const left = [...new Set(T.got.flatMap(all).filter((n) => n.here).map((n) => n.name))];
+  return left.length ? `Still with the team from it: ${left.length > 6 ? `${left.slice(0, 5).map(esc).join(', ')} and ${left.length - 5} more` : listed(left.map(esc))}.` : 'Nothing from it is left on the team.';
 }
 function moves(s) {
-  $('moves').innerHTML = s.big_moves.length ? s.big_moves.map((m) => `<div class="move"><div class="mh"><span class="md">${esc(m.date)}</span> ${esc(m.label)}</div>
-    <div class="mg">At the time <b>${m.at_time == null ? 'not graded' : sgn(m.at_time)}</b> · how it turned out <b>${m.turned_out == null ? (m.turned_out_note ? 'too early' : 'not graded') : sgn(m.turned_out)}</b> · expected titles <b>${td3(m.titles_turned_out)}</b> ${info('dec_titles')} · blended <b>${sgn(m.blended)}</b>${m.weight < 1 ? ` · his share ${Math.round(m.weight * 100)}%` : ''}${wonWith(m)}</div>
-    ${m.tree ? `<div class="tree">${m.tree.gave.length ? `<div class="gave">Gave: ${m.tree.gave.map((a) => (a.player_id ? pl(a.player_id, a.label) : esc(a.label.replace(' -> ', ' → ')))).join(', ')}</div>` : ''}<ul>${m.tree.got.map((a) => `<li>${node(a)}</li>`).join('')}</ul></div>` : ''}</div>`).join('') : '<p class="cap">No trades or drafts credited to him.</p>';
+  const end = s.active ? null : s.end;
+  $('moves').innerHTML = s.big_moves.length ? s.big_moves.map((m, i) => {
+    const T = m.trail, g = (l, v) => `<div><span class="ts">${l}</span><b class="v ${sgcls(v)}">${v == null ? '—' : sgn(v)}</b></div>`;
+    return `<div class="move"><p class="mh"><span class="md">${mon(m.date)}</span>${T && T.gave.length ? `Gave up ${listed(T.gave.map(plain))}` : esc(m.label)}</p>
+    <div class="mg">${g('At the time', m.at_time)}${g('How it turned out', m.turned_out)}${m.weight < 1 ? `<div><span class="ts">His share</span><b>${Math.round(m.weight * 100)}%</b></div>` : ''}</div>${wonWith(m)}
+    ${T ? `<p class="cap">${stands(T, end)}</p><details class="follow"${i ? '' : ' open'}><summary>${T.gave.length ? 'What came back, and what became of it' : 'What came next'}</summary>${pieces(T.got, end)}</details>` : ''}</div>`;
+  }).join('') : '<p class="cap">No trades or drafts credited to him.</p>';
 }
 function boardNote(d) {
   const f = d.turned_out_field == null ? '' : `; ${sgn(d.turned_out_field)} against the average of the next five (${esc(d.field_basis)}${(d.field || []).length ? `: ${d.field.map((x) => esc(x.player || x)).join(', ')}` : ''}) ${info('field')}`;
@@ -625,11 +653,33 @@ function log() {
 }
 
 // ---------------------------------------------------------------- tree, method
+// families: a boss, the people who worked under him, and the people who worked under them. Two bosses at once are one branch
+function families() {
+  const P = new Map(IDX.people.map((p) => [p.name, p])), ties = new Map(), units = new Map();
+  IDX.tree.forEach((e) => { const k = `${e.junior}|${e.team}`, t = ties.get(k) || { ...e, bosses: [] }; if (!t.bosses.includes(e.senior)) t.bosses.push(e.senior); if (e.from < t.from) Object.assign(t, { from: e.from, how: e.how, source: e.source }); ties.set(k, t); });
+  ties.forEach((t) => { const k = t.bosses.sort().join('|'); units.set(k, [...(units.get(k) || []), t]); });
+  const under = (name) => [...units].filter(([k]) => k.split('|').includes(name)).flatMap(([, L]) => L);
+  const grow = (t, seen) => ({ ...t, ran: P.has(t.junior), kids: seen.includes(t.junior) ? [] : under(t.junior).map((u) => grow(u, [...seen, t.junior])) });
+  const count = (n) => new Set(n.flatMap(function f(x) { return [...(x.ran ? [x.junior] : []), ...x.kids.flatMap(f)]; })).size;
+  const juniors = new Set(IDX.tree.map((e) => e.junior));
+  return { P, list: [...units].filter(([k]) => !k.split('|').some((n) => juniors.has(n))).map(([k, L]) => { const kids = L.map((t) => grow(t, k.split('|'))); return { bosses: k.split('|'), kids, n: count(kids) }; }).sort((a, b) => b.n - a.n || b.kids.length - a.kids.length || (a.bosses[0] < b.bosses[0] ? -1 : 1)) };
+}
+let FAM = null;
 function treeTab() {
-  const by = {};
-  IDX.tree.forEach((e) => { (by[e.senior] = by[e.senior] || []).push(e); });
-  const file = (n) => (IDX.people.find((p) => p.name === n) || {}).file;
-  $('treeList').innerHTML = Object.keys(by).sort().map((s) => `<div class="lrow tr"><span class="sen">${file(s) ? gmLink(file(s), s) : esc(s)}</span><span>${by[s].map((e) => `${file(e.junior) ? gmLink(file(e.junior), e.junior) : esc(e.junior)} <span class="ts">(${esc(e.team)} ${yr(e.from)}, ${esc(e.how)}, <a href="${esc(e.source)}">source</a>)</span>`).join('; ')}</span></div>`).join('');
+  FAM = FAM || families();
+  const { P, list } = FAM, q = $('treeFind').value.trim().toLowerCase();
+  const who = (n) => (P.has(n) ? gmLink(P.get(n).file, n) : esc(n));
+  const ran = (n) => (P.get(n) ? P.get(n).spells.map((s) => `${esc(s.team_name || s.team)} ${s.end && yr(s.start) === yr(s.end) ? yr(s.end) : span(s)}`).join(', ') : '');
+  const kid = (t) => `<li><div class="pn">${who(t.junior)}</div><span class="ts">${esc(t.how[0].toUpperCase() + t.how.slice(1))}, ${esc(team(t.team))}, from ${yr(t.from)} · <a href="${esc(t.source)}" rel="noopener">source</a></span>${t.ran ? `<span class="ran">Ran the ${ran(t.junior)}</span>` : ''}${t.kids.length ? kids(t.kids, `Worked under ${esc(t.junior)}`) : ''}</li>`;
+  const kids = (L, head) => {
+    const A = L.filter((t) => t.ran || t.kids.length).sort((a, b) => (a.from < b.from ? -1 : 1)), B = L.filter((t) => !A.includes(t));
+    return `<div class="st"><p class="sh">${head}</p><ul class="tl">${A.map(kid).join('')}${B.length ? `<li class="less">${A.length ? 'Also ' : ''}${B.map((t) => `${esc(t.junior)} (<a href="${esc(t.source)}" rel="noopener">${esc(team(t.team))} ${yr(t.from)}</a>)`).join(', ')}: ${B.length > 1 ? 'have' : 'has'} not run a team</li>` : ''}</ul></div>`;
+  };
+  const text = (f) => [...f.bosses, ...f.kids.flatMap(function g(t) { return [t.junior, ...t.kids.flatMap(g)]; })].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const shown = list.filter((f) => !q || text(f).includes(q.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))), main = shown.filter((f) => f.n), none = shown.filter((f) => !f.n);
+  const fam = (f, open) => `<details class="fam"${open ? ' open' : ''}><summary><b>${esc(f.bosses.join(' and '))}</b><span class="ts">${f.n ? `${f.n} ${f.n === 1 ? 'person' : 'people'} below also ran a team` : `${f.kids.length} on staff, none ran a team`}</span></summary>
+    ${f.bosses.map((b) => `<p class="ran">${f.bosses.length > 1 ? `${who(b)} ran` : 'Ran'} the ${ran(b)}${f.bosses.length > 1 ? '' : ` · ${gmLink(P.get(b).file, 'full page')}`}</p>`).join('')}${kids(f.kids, `Worked under ${esc(f.bosses.join(' and '))}`)}</details>`;
+  $('treeList').innerHTML = !shown.length ? '<p class="cap">No link on file for that name.</p>' : `<div class="fams">${main.map((f, i) => fam(f, q || i < 2)).join('')}</div>` + (none.length ? (q ? none.map((f) => fam(f, true)).join('') : `<details class="fold"><summary>${none.length} more, whose staff never ran a team</summary><div class="fams">${none.map((f) => fam(f, false)).join('')}</div></details>`) : '');
 }
 function method() {
   $('notes').innerHTML = IDX.meta.notes.map(([k, v]) => `<div class="lrow"><span class="sen">${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
@@ -718,6 +768,7 @@ load('index.json').then((idx) => {
   teamGrid();
   seg('homeSeg', home); seg('lbSeg', rankings); seg('skWho', skillView); seg('skEnd', skillView); seg('csWho', calls);
   controls('home', () => home()); controls('lb', () => rankings());
+  $('treeFind').addEventListener('input', treeTab);
   $('skillSel').addEventListener('change', () => { STATE.sk = 15; skillView(); });
   $('ltabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.v === 'rank' ? 'leaders' : `leaders-${b.dataset.v}`; });
   search('q', 'res'); search('homeq', 'homeRes');

@@ -253,10 +253,10 @@
  },
  "tree": {
   "title": "The executive tree",
-  "what": "Who worked under whom before running a team of his own.",
+  "what": "Who worked under whom in NBA front offices, drawn as families.",
   "how": "A link is drawn when a source puts one person under another in a team's front office.",
   "data": "Team releases, ESPN, Hoops Rumors, Wikipedia; each link names its source.",
-  "limits": "Assistant roles are thinly reported before the 2000s."
+  "limits": "Only links a source states are drawn, so many are missing, more of them before the 2000s."
  },
  "graded_by": {
   "title": "Graded by",

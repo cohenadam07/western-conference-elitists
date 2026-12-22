@@ -110,7 +110,8 @@ CHANGELOG = [
      'Tested on what happened next, since 1985: trade grades on the day miss by 276 points where they missed by 307, signings by 84 (101), and signings are no longer graded at more than twice what they bring (average on the day 45, now 23; brought 19). The earlier grades are kept on file. '
      'What changes: 459 of 4,230 trade sides flip sign as they turned out and 275 at the time, most of them small. Toronto\'s 2018 trade for Kawhi Leonard, +1,096 to -584 (one season of him against three of DeMar DeRozan), with the title it won shown beside it; Minnesota\'s 2018 trade of Jimmy Butler, -1,318 to +527; Miami\'s LeBron James sign-and-trade, +3,478 to +1,740; the Lakers\' trade for Anthony Davis, -1,661 to -883; the Clippers\' trade for Chris Paul, +2,826 to +3,346, now the best on file. '
      'GM Value Added moves by 28 points on average. Popovich and Presti still lead both boards; the biggest rises are Jeff Peterson (Hornets) +466, Ben Tenzer (Nuggets) +364 and Bryson Graham (Bulls) +337. '
-     'League penalties have their own grade, the picks taken away and cap room with no player for it, beside what the player gave the team: the Clippers\' ruling over Kawhi Leonard (September 2026) and the Bucks\' over Gary Trent Jr. (December 2026). Milwaukee\'s own 2031 and 2032 firsts are off its books, and Trent\'s contract ends this season.'),
+     'League penalties have their own grade, the picks taken away and cap room with no player for it, beside what the player gave the team: the Clippers\' ruling over Kawhi Leonard (September 2026) and the Bucks\' over Gary Trent Jr. (December 2026). Milwaukee\'s own 2031 and 2032 firsts are off its books, and Trent\'s contract ends this season. '
+     'The trees are redrawn: under a front office\'s biggest moves, each piece that came back is followed until it left the team, with the points it gave, how it left and what it was traded for; the executive tree is drawn as families, with a name search. Four of its links, to a boss already gone when the hire was made, are removed.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -466,6 +467,111 @@ def tree(node, since, holder, depth=3, seen=None, came_in=None):
     return out
 
 
+OUT_KINDS = {'waive': 'waived', 'release': 'released', 'retired': 'retired', 'expansion': 'lost in the expansion draft', 'forfeited': 'taken by the league',
+             'never conveyed': 'never came', 'swap exercised': 'used', 'swap not exercised': 'not used', 'sale': 'sold'}
+SAME_HOLD = 120                                          # days: a free agent his team signs back by then never left
+TRAIL_DEPTH = 5
+
+
+def piece(aid):
+    """An asset's name in a trail: a pick by its year and round, whose it was where that is known."""
+    a = GR.A.get(aid, {})
+    if a.get('kind') == 'pick':
+        r = {1: 'first', 2: 'second'}.get(a.get('round'), f"round-{a.get('round')} pick")
+        return f"{a.get('year') or 'undated'} {r}" + (f" ({TCODE.pick_code(a['original_owner'], a.get('year'))})" if a.get('original_owner') else '')
+    if a.get('kind') == 'swap':
+        return f"right to swap {a.get('year')} {({1: 'firsts', 2: 'seconds'}).get(a.get('round'), 'picks')}"
+    return asset_label(aid)
+
+
+def stay_points(aid, team, since, until):
+    """What a player has produced for the team from the season of `since` to that of `until`, seasons played so far."""
+    vid = GR.vid_of(aid)
+    return round(sum(GR.VAL.get((vid, y), 0.0) * GR.SHARE.get((vid, y), {}).get(team, 0.0) for y in range(GR.season_of(since), min(GR.season_of(until), GR.NOW_SEASON) + 1)), 1)
+
+
+def trail(aid, pos, team, seen, depth=TRAIL_DEPTH):
+    """What became of an asset the team took in at EV[aid][pos]: how long it stayed, what it gave the team, how it left and,
+    in a trade, what came back (each followed the same way). A trade is told once: a second asset in it says so."""
+    ev = GR.EV.get(aid, [])
+    a = GR.A.get(aid, {})
+    n = {'name': piece(aid), 'kind': a.get('kind'), 'from': ev[pos][0]}
+    if pid_num(aid):
+        n['player_id'] = pid_num(aid)
+    k = next((k for k in range(pos + 1, len(ev)) if ev[k][2]['from'] == team and ev[k][2]['to'] != team and ev[k][2]['kind'] not in ('repair', 'opening')
+              and ev[k][2].get('tx') != ev[pos][2].get('tx')), None)
+    while k is not None and ev[k][2]['kind'] == 'lapsed (inferred)' and k + 1 < len(ev) and ev[k + 1][2]['to'] == team \
+            and (dt.date.fromisoformat(ev[k + 1][0]) - dt.date.fromisoformat(ev[k][0])).days <= SAME_HOLD:
+        k = next((j for j in range(k + 2, len(ev)) if ev[j][2]['from'] == team and ev[j][2]['to'] != team and ev[j][2]['kind'] not in ('repair', 'opening')), None)
+    e = ev[k][2] if k is not None else None
+    if e and e['kind'] == 'swap exercised':               # the right was used: the pick it brought takes its place
+        b = next((x['asset'] for x in GR.BYTX[e['tx']] if x['to'] == team and x['from'] != team and x['kind'] == 'swap exercised'), None)
+        if b:
+            g = trail(b, at(b, e['tx'], team), team, seen, depth)
+            return g | {'via': f"{n['name']}, used" + (f": {g['via']}" if g.get('via') else '')}
+    if e and e['kind'] == 'conveyed':                     # the pick was used: the man taken takes its place
+        b = f"player:{a.get('became')}"
+        j = next((j for j, x in enumerate(GR.EV.get(b, [])) if x[2]['kind'] == 'drafted' and x[2]['to'] == team), None)
+        via = f"{n['name']}, No. {a['overall']}" if a.get('overall') else n['name']
+        if j is not None:
+            return trail(b, j, team, seen, depth) | {'via': via}
+        return n | {'to': e['date'], 'fate': f"used on {a['became_name']}, No. {a['overall']}" if a.get('became_name') else 'used'}
+    if a.get('kind') == 'player':
+        n['points'] = stay_points(aid, team, ev[pos][0], e['date'] if e else GR.TODAY)
+    if not e:
+        if a.get('kind') == 'player':                     # a man with no season on file and no exit: the source never said when he went
+            on = GR.active(GR.vid_of(aid)) or GR.season_of(ev[pos][0]) >= GR.CUR
+            return n | ({'here': True} if on else {'fate': 'left, no date on file'})
+        return n | ({'here': True} if a.get('kind') in ('pick', 'swap') and (a.get('year') or 9999) >= GR.CUR else {})
+    n['to'] = e['date']
+    if e['kind'] != 'trade':
+        return n | {'fate': OUT_KINDS.get(e['kind'], 'left as a free agent')}
+    tx = e['tx']
+    sent = [x['asset'] for x in GR.BYTX[tx] if x['from'] == team and x['to'] != team and x['kind'] == 'trade' and x['asset'] != aid]
+    got = [x['asset'] for x in GR.BYTX[tx] if x['to'] == team and x['from'] != team and x['kind'] == 'trade']
+    n['trade'] = {'date': e['date'], 'to': team_name(e['to'], e['date']) if (e['to'], GR.season_of(e['date'])) in TEAM_NAMES else e['to'], 'with': [piece(x) for x in sent]}
+    if tx in seen:
+        n['trade']['told'] = True
+    elif depth > 1:
+        seen.add(tx)
+        n['trade']['got'] = []
+        for x in got:                                     # (a trade the source lists again when its terms changed: once)
+            j = at(x, tx, team)
+            if (x, ev_stay(x, j, team)) not in seen:
+                seen.add((x, ev_stay(x, j, team)))
+                n['trade']['got'].append(trail(x, j, team, seen, depth - 1))
+    else:
+        n['trade']['cut'] = [piece(x) for x in got]
+    return n
+
+
+def ev_stay(aid, j, team):
+    """The start of the stay an arrival belongs to: an arrival undone and redone within two weeks is one."""
+    ev = GR.EV[aid]
+    k = next((k for k in range(j) if ev[k][2]['to'] == team and ev[k][2]['from'] != team and (dt.date.fromisoformat(ev[j][0]) - dt.date.fromisoformat(ev[k][0])).days <= 14), j)
+    return ev[k][0]
+
+
+def at(aid, tx, team):
+    return next(k for k, x in enumerate(GR.EV[aid]) if x[2].get('tx') == tx and x[2]['to'] == team)
+
+
+def move_trail(d):
+    """The same move for the page: what he gave, and the trail of each thing he got, the biggest first."""
+    if d['type'] in ('trade', 'sign-and-trade'):
+        seen = {d['tx']}
+        got = [trail(a, at(a, d['tx'], d['team']), d['team'], seen) for a in sorted(d['in'], key=lambda a: -(GR.pv_total(a, d['date'], GR.season_of(d['date']))[0] or 0))]
+        worth = lambda a: -(GR.pv_total(a, d['date'], GR.season_of(d['date']))[0] or 0)
+        gave = [a for a in sorted(d['out'], key=worth) if GR.A.get(a, {}).get('kind') in ('player', 'pick', 'swap')]
+        return {'gave': [{'name': piece(a) + (f" (became {GR.A[a]['became_name']})" if GR.A.get(a, {}).get('became_name') else ''), 'player_id': pid_num(a)} for a in gave], 'got': got}
+    if d['type'] == 'draft' and d.get('player_id'):
+        aid = next((a for a, x in GR.A.items() if x.get('kind') == 'player' and GR.pid_of(a) == d['player_id']), None)
+        arrivals = [j for j, x in enumerate(GR.EV.get(aid, [])) if x[2]['to'] == d['team'] and x[2]['from'] != d['team']]
+        j = arrivals[0] if arrivals else None             # (his draft; or, where his rights came by trade, that trade)
+        return {'gave': [], 'got': [trail(aid, j, d['team'], set())]} if j is not None else None
+    return None
+
+
 def move_tree(d):
     """For a trade: each asset he got, and what the team did with it after. For a draft pick: the player, and after."""
     if d['type'] in ('trade', 'sign-and-trade'):
@@ -695,7 +801,7 @@ def main():
             big = sorted([x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft')], key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:6]
             card['big_moves'] = [{'id': did(d), 'date': d['agreed'], 'label': decision_label(d), 'at_time': d['at_time'], 'turned_out': d['turned_out'], 'turned_out_note': d.get('turned_out_note'), 'weight': w,
                                   'titles_at_time': d.get('titles_at_time'), 'titles_turned_out': d.get('titles_turned_out'), 'won': titles_with(d), 'blended': blend(d['turned_out'], d.get('titles_turned_out')),
-                                  'tree': move_tree(d)} for d, w in big]
+                                  'tree': move_tree(d), 'trail': move_trail(d)} for d, w in big]
             card['marks'] = [{'date': d['agreed'], 'label': decision_label(d)[:90], 'turned_out': round((d['turned_out'] or 0) * w, 1)} for d, w in
                              sorted(decs, key=lambda x: -abs((x[0]['turned_out'] or 0) * x[1]))[:10]]
             if r['active']:

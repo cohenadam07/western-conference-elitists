@@ -23,6 +23,7 @@ table, confidence, and the executive tree.
 
     python3 credit.py      # -> out/gm_tenures.json, out/gm_credit.json, out/gm_tree.json, a summary
 """
+import unicodedata
 import collections
 import datetime as dt
 import json
@@ -451,6 +452,9 @@ def confidence(t, flagged):
     return 'likely'
 
 
+WEEKS_UNDER = 45          # days a boss must have stayed after the hire for the link to mean anything
+
+
 def tree(T, co, E):
     """(junior, senior, team, from, how, source)."""
     edges = []
@@ -469,7 +473,17 @@ def tree(T, co, E):
         for t in all_t:
             if t['team'] == f and lo_of(t) <= e['date'] <= hi_of(t) and norm(t['person']) != norm(m.group(1)):
                 edges.append({'junior': m.group(1), 'senior': t['person'], 'team': f, 'from': e['date'], 'how': m.group(2), 'source': e['source']})
-    return edges
+    # one spelling a person (the feed writes Arturas Karnisovas and Pete D'Allesandro), and no link to a boss already
+    # gone, or gone within weeks: the hire was his successor's, or the successor (Phoenix 2010, Lon Babby after Steve Kerr)
+    plain = lambda n: unicodedata.normalize('NFD', n).encode('ascii', 'ignore').decode().lower().replace("d'allesandro", "d'alessandro")
+    name = {plain(t['person']): t['person'] for t in co + T}
+    out = []
+    for x in edges:
+        x['junior'] = name.get(plain(x['junior']), x['junior'])
+        left = max([hi_of(t) or '9999-12-31' for t in all_t if t['person'] == x['senior'] and t['team'] == x['team'] and lo_of(t) <= x['from']], default='9999-12-31')
+        if x['junior'] != x['senior'] and left >= shift(x['from'], WEEKS_UNDER):
+            out.append(x)
+    return out
 
 
 def coaches():

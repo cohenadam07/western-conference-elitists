@@ -213,8 +213,8 @@ svg.ch text.halo{stroke:#fff;stroke-width:4px;paint-order:stroke}
 .mv.yr{grid-template-columns:42px minmax(0,1fr) auto}
 .mv .ts{display:block}
 .bill{margin:10px 0}
-.pl{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}.pl .ts{display:block}
-.pl.tot{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);font-weight:600}.pl.tot+.pl{border-top:0}
+.bl{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}.bl .ts{display:block}
+.bl.tot{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);font-weight:600}.bl.tot+.bl{border-top:0}
 .champ{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--ink);border-left:3px solid #C2A263;padding-left:7px}
 .mv .y{font-family:var(--mono);font-size:12.5px;color:var(--muted);line-height:1.6}
 .mv .v{font-family:var(--mono);font-size:14px;font-weight:600;white-space:nowrap}
@@ -230,10 +230,27 @@ svg.ch text.halo{stroke:#fff;stroke-width:4px;paint-order:stroke}
 .lrow .sen{font-weight:600;min-width:190px;max-width:190px}
 .move{border-top:1px solid var(--line);padding:14px 0}.move:first-child{border-top:none}
 .mh{font-size:15px;font-weight:600;line-height:1.4}.md{font-family:var(--mono);font-weight:400;font-size:12.5px;color:var(--muted);margin-right:6px}
-.mg{font-size:13px;color:var(--muted);margin:3px 0 8px}.mg b{color:var(--ink);font-family:var(--mono);font-weight:500}
-.tree{font-size:13.5px}.tree ul{list-style:none;margin:0;padding-left:16px;border-left:1px solid var(--line)}.tree li{margin:3px 0}
-.tree summary{cursor:pointer;min-height:26px}
-.tree .how{font-size:12px;color:var(--muted)}.gave{color:var(--muted);margin-bottom:3px}
+.mg{display:flex;gap:26px;font-size:13px;color:var(--muted);margin:8px 0}.mg b{color:var(--ink);font-family:var(--mono);font-weight:500}
+.mg>div{display:flex;flex-direction:column}
+.follow{max-width:760px}
+.tl{list-style:none;margin:0;padding:0}
+.tl>li{padding:10px 0;border-top:1px solid var(--line)}.tl>li:first-child{border-top:0}
+.pc{display:flex;justify-content:space-between;align-items:baseline;gap:14px}.pc .ts{display:block;margin-top:1px}
+.pn{font-size:15px;font-weight:600;line-height:1.35}.pc .v{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.here{color:var(--navy);font-weight:600}.less{font-size:13px;line-height:1.5;color:var(--muted)}
+.st{margin:8px 0 0 3px;padding-left:14px;border-left:2px solid #C2A263}
+.sh{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}.sh b{color:var(--ink);font-weight:600}
+.follow>summary,.fam>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none;font-weight:600;color:var(--navy);font-size:14.5px}
+.follow>summary::-webkit-details-marker,.fam>summary::-webkit-details-marker{display:none}
+.follow>summary::after,.fam>summary::after{content:"+";margin-left:auto;padding-left:12px;font-family:var(--mono);color:var(--muted)}
+.follow[open]>summary::after,.fam[open]>summary::after{content:"\2212"}
+.fam{border-top:1px solid var(--line);padding:4px 0}.fam[open]{padding-bottom:18px}
+.fam>summary{flex-wrap:wrap;column-gap:10px;min-height:52px;position:relative;padding-right:28px}.fam>summary::after{position:absolute;right:0}
+.fam>summary .ts{flex-basis:100%;font-weight:400;margin-top:-4px;padding-bottom:6px}
+@media(min-width:900px){.fams{display:grid;grid-template-columns:1fr 1fr;gap:0 44px;align-items:start}}
+.fam>summary b{font-family:var(--serif,'Newsreader',serif);font-size:20px;font-weight:600;color:var(--ink)}
+.ran{display:block;margin:2px 0 0;font-size:13.5px;line-height:1.45}
+.find{display:block;margin:14px 0 6px}.find input{display:block;width:100%;max-width:420px;height:44px;margin-top:4px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:16px var(--body,'IBM Plex Sans',sans-serif)}
 a.pl,a.gl{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(34,57,90,.25)}a.pl:hover,a.gl:hover{color:var(--red)}
 .foot{margin-top:28px;padding-top:14px;border-top:1px solid #D6D4CF;font-size:13px;color:var(--muted)}
 .foot a{color:var(--navy)}
