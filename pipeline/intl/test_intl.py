@@ -125,6 +125,24 @@ class OneManOneId(unittest.TestCase):
         self.assertNotRegex(text, r"\d{4}-\d{2}-\d{2}|\b(19|20)\d\d(?!-\d\d\b)\b", "no date, no birth year")
 
 
+def meta(*games):
+    return {f"G{i}": {"home": h, "away": a, "teams": {h: {"score": hs}, a: {"score": as_}}} for i, (h, hs, a, as_) in enumerate(games)}
+
+
+class Records(unittest.TestCase):
+    """B301: a team's record is its final scores."""
+
+    def test_every_final_counts_and_a_level_leg_is_a_draw(self):
+        r = RT.records(meta(("AAA", 91, "BBB", 91), ("AAA", 20, "BBB", 0), ("CCC", 70, "AAA", 80)))
+        self.assertEqual({t: (x["gp"], x["w"], x["l"], x["d"]) for t, x in r.items()},
+                         {"AAA": (3, 2, 0, 1), "BBB": (2, 0, 1, 1), "CCC": (1, 0, 1, 0)})
+
+    def test_luck_is_wins_above_the_points(self):
+        r = RT.records(meta(("AAA", 81, "BBB", 80), ("BBB", 80, "AAA", 81), ("AAA", 60, "BBB", 62), ("BBB", 79, "AAA", 79)))
+        self.assertAlmostEqual(r["AAA"]["luck"] + r["BBB"]["luck"], 0, places=9)
+        self.assertGreater(r["AAA"]["luck"], 0.4)      # 2-1-1 on level points
+
+
 def season_files(rows, team, shots=None):
     d = os.path.join(SZ.OUT, "eurocup", "2024-25")
     os.makedirs(d, exist_ok=True)

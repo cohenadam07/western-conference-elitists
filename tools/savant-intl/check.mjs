@@ -529,6 +529,16 @@ test('one man has one id: no two ids share a name and an age that can be one bir
   for (const [o, n] of Object.entries(moved)) { assert.ok(retired.has(o)); assert.ok(read('people').people.some((r) => r[0] === n), `${o} -> ${n}`) }
 })
 
+test("a team's record is its final scores, draws and all (B301)", { skip }, () => {
+  const off = []
+  for (const { L, s } of REBUILT) {
+    const g = read(`${L.key}/${s.season}/games`), c = Object.fromEntries(g.cols.map((k, i) => [k, i])), R = {}
+    for (const x of g.games) for (const [t, a, b] of [[x[c.home], x[c.hs], x[c.as]], [x[c.away], x[c.as], x[c.hs]]]) { const r = (R[t] ||= { gp: 0, w: 0, l: 0, d: 0 }); r.gp++; r[a > b ? 'w' : a < b ? 'l' : 'd']++ }
+    for (const t of read(`${L.key}/${s.season}/teams`).teams) { const r = R[t.team]; if (t.gp !== r.gp || t.w !== r.w || t.l !== r.l || (t.d || 0) !== r.d) off.push(`${L.key} ${s.season} ${t.team}: shows ${t.w}-${t.l}-${t.d || 0}, played ${r.w}-${r.l}-${r.d}`) }
+  }
+  assert.deepEqual(off, [])
+})
+
 test("the pipeline's own rules, on made-up games", () => {
   const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl/test_intl.py')], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)

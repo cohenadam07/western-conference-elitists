@@ -496,17 +496,13 @@ def team_files(league, lbl, out, people):
     return sizes
 
 
-def _int(v):
-    """int, or None for a missing count (a box-only team the ratings could not fit gives NaN)."""
-    return None if v is None or v != v else int(v)
-
-
 def teams_file(league, lbl, out):
     sf = out["sf"]
     rt = sf["ratings"]
     tm = pd.DataFrame(A.load(league, lbl, "team") or [])
     meta = A.load(league, lbl, "games") or {}
     names = {}
+    records = RT.records(meta)
     for m in meta.values():
         for code, t in (m.get("teams") or {}).items():
             names[code] = {"name": t.get("name"), "short": t.get("short"), "abbr": t.get("abbr")}
@@ -541,12 +537,13 @@ def teams_file(league, lbl, out):
                     zs[z] += 1
                     n += 1
             diet = {z: r1(100 * zs[z] / n) for z in Z.ZONES} if n else {}
-        rows.append({"team": team, **names.get(team, {}), "gp": _int(r.gp) if r is not None else None,
-                     "w": _int(r.w) if r is not None else None, "l": _int(r.l) if r is not None else None,
+        rec = records[team]
+        rows.append({"team": team, **names.get(team, {}), "gp": rec["gp"], "w": rec["w"], "l": rec["l"],
+                     **({"d": rec["d"]} if rec["d"] else {}),
                      "adjo": r1(r.adjo) if r is not None else None, "adjd": r1(r.adjd) if r is not None else None,
                      "net": r1(r.net) if r is not None else None, "ortg": r1(r.ortg) if r is not None else None,
                      "drtg": r1(r.drtg) if r is not None else None, "tempo": r1(r.tempo) if r is not None else None,
-                     "sos": r1(r.sos) if r is not None else None, "luck": r1(r.luck) if r is not None else None,
+                     "sos": r1(r.sos) if r is not None else None, "luck": r1(rec["luck"]),
                      "four": {"efg": r1(100 * efg), "tov": r1(100 * tovp), "orb": r1(100 * orb), "ftr": r1(100 * ftr),
                               "oefg": r1(100 * oefg), "otov": r1(100 * otov), "drb": r1(100 * drb), "oftr": r1(100 * oftr)},
                      "diet": diet, "roster": roster})

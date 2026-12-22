@@ -82,7 +82,8 @@ Nothing from International Savant may feed Edge Lab or any betting feature.
   (the page's thin tick), `pc.all` all positions, `pc.age` the same age ±0.5. A pool label's `{pos}`
   is the player's bucket, lower case. `likely` is where a stat below its settle point is likely to
   settle; the bar is hatched when `n < settle[key]`.
-- `<league>/<season>/teams.json`, `games.json`, `team/<TEAM>.json` (logs with `log_cols`, splits,
+- `<league>/<season>/teams.json` (`gp`, `w`, `l` and `luck` from the final scores in `games.json`; `d` only for a
+  team with a draw: a EuroCup two-leg tie can end a leg level), `games.json`, `team/<TEAM>.json` (logs with `log_cols`, splits,
   charts `{z:{zone:[fga,fgm]}, bins:[[bx,by,fga,fgm]]}` in `grid_cm` squares, lineups).
 - `people.json` (search), `countries.json`, `movers.json`, `front.json`, `careers/NN.json` (64
   shards by `md5(id)[:4] % 64`).

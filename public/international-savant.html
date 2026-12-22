@@ -446,6 +446,7 @@ function ord(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]
 function fx(v,d){return ok(v)?(+v).toFixed(d==null?1:d):'—';}
 function sgn(v,d){d=d==null?1:d;if(!ok(v))return '—';if(Math.abs(v)<0.5*Math.pow(10,-d))return (0).toFixed(d);return (v>0?'+':'−')+Math.abs(v).toFixed(d);}
 function perF(per,poss,min){return per==='100'?100:per==='40'?(ok(poss)&&ok(min)&&min>0?poss/min*40:null):75;}
+function wl(x){return x.w+'–'+x.l+(x.d?'–'+x.d:'');}
 function perLabel(per){return per==='40'?'per 40 min':'per '+per;}
 function suffix(s){return /in metres/.test(s.what||'')?' m':'';}
 function fmtV(s,v,c){
@@ -1038,9 +1039,9 @@ function vTeams(){
     var h='<div class="wrap"><h1 class="vtitle">Teams</h1><p class="vsub">'+esc(l.name+' '+sn+': '+t.teams.length+' teams. Ratings are points per 100 possessions, adjusted for opponents and home court (home court is worth '+sgn(t.home_per100,2)+' per 100 this season, fitted).')+'</p>'+
       '<div class="ctls">'+leagueCtl(lk,sn)+'</div>';
     h+='<section class="sec">'+sh('All teams',sn+' · adjusted ratings, four factors, shot diet')+'<div class="tw"><table class="tbl"><thead><tr><th class="r">#</th>'+
-      '<th class="pin"><button type="button" data-sort="team">Team</button></th>'+thS('wl','W–L',srt,1)+thS('net','Net',srt,1,'Adjusted net per 100')+thS('adjo','Adj O',srt,1)+thS('adjd','Adj D',srt,1,'Lower is better')+thS('ortg','ORtg',srt,1)+thS('drtg','DRtg',srt,1)+thS('tempo','Pace',srt,1,'Possessions per 40 minutes')+thS('sos','SOS',srt,1,'Schedule strength: average adjusted net of opponents')+thS('luck','Luck',srt,1,'Wins above what the point margins say')+
+      '<th class="pin"><button type="button" data-sort="team">Team</button></th>'+thS('wl','W–L',srt,1,'From the final scores; a third number is draws (a EuroCup two-leg tie can end a leg level)')+thS('net','Net',srt,1,'Adjusted net per 100')+thS('adjo','Adj O',srt,1)+thS('adjd','Adj D',srt,1,'Lower is better')+thS('ortg','ORtg',srt,1)+thS('drtg','DRtg',srt,1)+thS('tempo','Pace',srt,1,'Possessions per 40 minutes')+thS('sos','SOS',srt,1,'Schedule strength: average adjusted net of opponents')+thS('luck','Luck',srt,1,'Wins above what the point margins say')+
       F.map(function(f){return thS(f[0],f[1],srt,1);}).join('')+D.map(function(z){return thS(z[0],(ZS[z[0]]||z[1])+' %',srt,1,z[1]+': share of the team’s shots');}).join('')+'</tr></thead><tbody>'+
-      rows.map(function(x){return '<tr><td class="r mut">'+rk[x.team]+'</td><td class="pin"><a class="nm" href="'+esc(href({team:x.team,league:lk,season:sn,view:null}))+'">'+esc(x.short||x.name)+'</a></td><td class="r">'+x.w+'–'+x.l+'</td><td class="r">'+sgn(x.net,1)+'</td><td class="r">'+fx(x.adjo,1)+'</td><td class="r">'+fx(x.adjd,1)+'</td><td class="r">'+fx(x.ortg,1)+'</td><td class="r">'+fx(x.drtg,1)+'</td><td class="r">'+fx(x.tempo,1)+'</td><td class="r">'+sgn(x.sos,1)+'</td><td class="r">'+sgn(x.luck,1)+'</td>'+
+      rows.map(function(x){return '<tr><td class="r mut">'+rk[x.team]+'</td><td class="pin"><a class="nm" href="'+esc(href({team:x.team,league:lk,season:sn,view:null}))+'">'+esc(x.short||x.name)+'</a></td><td class="r">'+wl(x)+'</td><td class="r">'+sgn(x.net,1)+'</td><td class="r">'+fx(x.adjo,1)+'</td><td class="r">'+fx(x.adjd,1)+'</td><td class="r">'+fx(x.ortg,1)+'</td><td class="r">'+fx(x.drtg,1)+'</td><td class="r">'+fx(x.tempo,1)+'</td><td class="r">'+sgn(x.sos,1)+'</td><td class="r">'+sgn(x.luck,1)+'</td>'+
         F.map(function(f){return '<td class="r">'+fx(x.four&&x.four[f[0]],1)+'</td>';}).join('')+D.map(function(z){return '<td class="r">'+fx(x.diet&&x.diet[z[0]],1)+'</td>';}).join('')+'</tr>';}).join('')+
       '</tbody></table></div><p class="note">'+(t.test?esc('Held-out check: the adjusted ratings predicted '+t.test.n+' game margins with a mean absolute error of '+t.test.mae_adj+' points, against '+t.test.mae_net+' for plain net rating. '):'')+'Select a column to sort.</p></section></div>';
     $('#view').innerHTML=h;
@@ -1054,7 +1055,7 @@ function vTeam(){
     document.title=x.name+' · '+l.name+' '+sn+' | International Savant';
     var rank=function(k,lower){var s=t.teams.slice().sort(function(a,b){return lower?a[k]-b[k]:b[k]-a[k];});return s.indexOf(x)+1;};
     var by={};d.players.forEach(function(p){by[p.id]=p;});
-    var h='<div class="wrap"><h1 class="vtitle">'+esc(x.name)+'</h1><p class="vsub">'+esc(l.name+' '+sn+' · '+x.w+'–'+x.l+' · through '+dshort((seasonInfo(lk,sn)||{}).through))+'</p>';
+    var h='<div class="wrap"><h1 class="vtitle">'+esc(x.name)+'</h1><p class="vsub">'+esc(l.name+' '+sn+' · '+wl(x)+' · through '+dshort((seasonInfo(lk,sn)||{}).through))+'</p>';
     h+='<div class="kpis">'+[['Adjusted net',sgn(x.net,1),ord(rank('net'))+' of '+t.teams.length],['Adjusted offense',fx(x.adjo,1),ord(rank('adjo'))],['Adjusted defense',fx(x.adjd,1),ord(rank('adjd',1))+', lower is better'],['Pace',fx(x.tempo,1),'possessions per 40'],['Schedule',sgn(x.sos,1),'opponents’ net'],['Luck',sgn(x.luck,1),'wins vs margins']].map(function(k){return '<div><span>'+esc(k[0])+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></div>';}).join('')+'</div>';
     // roster strip
     var pir=d.stats.indexOf('pir');
