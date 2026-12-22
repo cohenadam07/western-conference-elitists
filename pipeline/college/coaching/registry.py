@@ -736,7 +736,32 @@ def moves(reg, bio):
     twice, twice_held = twice_moves(reg, out, bio)
     out.update(twice)
     out.update(inside_moves(reg, out, bio))
+    out.update(born_moves(reg, out))
     return out, held + plain_held + twice_held
+
+
+def born_moves(reg, done=None):
+    """{id: linked id} for one man under his formal first name (B335). ESPN's 2026-27 line is "Anfernee Hardaway", the
+    program's list has "Penny Hardaway", and no nickname rule joins the two, so he had a second card for the season in
+    progress. A card with no article joins a linked one when both have the same full birthdate and surname, each has a
+    season at the same team, they never share a season, and it is the only such card."""
+    dn, co = done or {}, reg["coaches"]
+    at = defaultdict(set)
+    for k, rows in reg["seasons"].items():
+        for r in rows:
+            at[dn.get(r["coach"], r["coach"])].add(tuple(k.split("|", 1)))
+    same = defaultdict(list)
+    for cid, c in co.items():
+        if cid not in dn and re.fullmatch(r"\d{4}-\d{2}-\d{2}", c.get("born") or ""):
+            same[(c["born"], _name_parts(c.get("name"))[1])].append(cid)
+    out = {}
+    for ids in same.values():
+        for a in sorted(i for i in ids if not co[i].get("wiki")):
+            to = [b for b in ids if co[b].get("wiki") and {t for t, _ in at[a]} & {t for t, _ in at[b]}
+                  and not {s for _, s in at[a]} & {s for _, s in at[b]}]
+            if len(to) == 1:
+                out[a] = to[0]
+    return out
 
 
 def inside_moves(reg, done=None, bio=None):
