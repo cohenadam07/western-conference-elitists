@@ -129,13 +129,48 @@ def season_events(season, refetch_days=3, workers=6, log=print):
 
 def counts(g):
     """Does the NBA count this game? Real franchises only (old names included), no All-Star
-    Weekend, no NBA Cup final."""
+    Weekend, no NBA Cup final. B157 (Dec 2026): the first final, Dec 9 2023 (Lakers-Pacers,
+    401607495), is "NBA In-Season Tournament Championship" in ESPN's note, before the event was
+    renamed the NBA Cup; matching only "cup championship" let it into the 2023-24 index as a
+    regular-season game, so both teams had 83 in NBA Coaching's rotation, stints and decisions
+    (espn_source.counts_in_season had the same gap, B101)."""
     teams = S.NBA_TEAMS | OLD_TEAMS
     if g["home"] not in teams or g["away"] not in teams:
         return False
-    if "cup championship" in (g.get("note") or "").lower():
+    note = (g.get("note") or "").lower()
+    if "cup championship" in note or "in-season tournament championship" in note:
         return False
     return True
+
+
+def settle_index(season, log=print):
+    """B157: hold a season's saved index to counts() without fetching anything. A finished season's index is
+    written once, by fetch(), so a game let in by an older counts() stayed in it (the 2023 In-Season Tournament
+    final). Reads each indexed game's saved file, drops the games counts() refuses, and writes index.json again
+    only if one was dropped. A game file that is missing or unreadable is kept, as fetch() would have it.
+    Touches no game file. -> the game ids dropped."""
+    p = os.path.join(CACHE_ROOT, season, "index.json")
+    if not os.path.exists(p):
+        return []
+    idx = json.load(open(p))
+    drop = []
+    for g in sorted(idx):
+        path = os.path.join(CACHE_ROOT, season, "games", f"{g}.json.gz")
+        try:
+            with gzip.open(path, "rt") as fh:
+                n = json.load(fh)
+        except Exception:  # noqa
+            continue
+        if not counts(n):
+            drop.append(g)
+    if drop:
+        for g in drop:
+            idx.pop(g)
+        with open(p + ".tmp", "w") as fh:
+            json.dump(idx, fh)
+        os.replace(p + ".tmp", p)
+        log(f"{season}: {len(drop)} game(s) the NBA does not count taken out of the saved index: {', '.join(drop[:5])} (B157)")
+    return drop
 
 
 def extras(summary):

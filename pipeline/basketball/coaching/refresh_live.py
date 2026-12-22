@@ -386,10 +386,15 @@ LIVE_TAIL_DAYS = 14     # how long the season in progress may run past the regis
 # What the files held on Dec 10 2026, less a margin: fewer means a column, kind or folder was renamed and a check went
 # quiet (review of Dec 10). Held every night with the check, and by tests_standing.Published.
 STANDING_MINIMUMS = {"game seasons": 31, "season averages": 24, "challenge seasons": 8, "challenges": 8000,
-                     "coach pages": 400, "ranked tempo control": 90, "pre-1996-97 head coaches": 215}
+                     "coach pages": 400, "ranked tempo control": 90, "pre-1996-97 head coaches": 215,
+                     "files matched to the games": 75}
+
+# B157 (Dec 2026): the one game the coaching files held that the season's games file does not, on Dec 19 2026: the
+# 2023 In-Season Tournament final, which the NBA does not count, until 2023-24 is processed again (espn_games.counts).
+KNOWN_EXTRA_GAMES = {("2023-24", "401607495"): "B157"}
 
 
-def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS, in_progress=None, minimums=None):
+def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS, in_progress=None, minimums=None, known_games=KNOWN_EXTRA_GAMES):
     """Item 2a of Phase 3 (Dec 2026): the fixed bugs whose only check was a test run by hand, held on the published
     files of every season. Each bound was measured on the Dec 10 2026 files; the measurement and the bug's own value
     are written beside it.
@@ -428,7 +433,12 @@ def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS, in_progress=
       * B25: every ranked career tempo control (tempo_ctl) between 0 and 100%. 6.0 to 84.8 over 95 ranked coaches
         (unranked small samples run to 175). The bug: Bill Cartwright 197.2, ranked.
       * B28: every head coach whose first season is before 1996-97 has Basketball-Reference season rows before
-        1996-97. All 215 do. The bug: Season by season empty for every one of them."""
+        1996-97. All 215 do. The bug: Season by season empty for every one of them.
+      * B157: every game id in a season's rotation, stints and decisions files (2002-03 on) is a game of that season's
+        games file. On Dec 19 2026 all are but one, 75 files: the 2023 In-Season Tournament final (401607495), which
+        the NBA does not count and the games file leaves out, in 2023-24's three (Lakers and Pacers with 83 games).
+        While the games file has team-games without a game id (B26: the season in progress, before registry.py reads
+        its newest nights), as many unmatched games as those are a note."""
     import collections
     import datetime
     import glob
@@ -493,6 +503,43 @@ def standing_check(public, live=None, known=KNOWN_CHALLENGE_FAULTS, in_progress=
         slow = sum(1 for p in pace if p < 80)
         if slow > 0.02 * len(rs):
             fault(s_, f"{s_}: {slow} of {len(rs)} team-games with pace under 80 (more than 2%) (B17)")
+    extra_seen = set()
+    for gp in sorted(glob.glob(os.path.join(public, "bcs", "data", "games", "*.json.gz"))):
+        s_ = os.path.basename(gp)[:7]
+        if s_ < "2002-03":
+            continue                                # no ESPN game ids before 2002-03
+        d = load(gp)
+        if "gid" not in d["columns"]:
+            continue                                # said above, with the games file's other columns
+        gi = d["columns"].index("gid")
+        held = {r[gi] for r in d["rows"] if r[gi]}
+        bare = sum(1 for r in d["rows"] if not r[gi])  # team-games without a game id yet: B26 says so, and its games
+        for kind in ("rotation", "stints", "decisions"):
+            p = os.path.join(public, "bcs", "data", kind, f"{s_}.json.gz")
+            if not os.path.exists(p):
+                continue
+            f = load(p)
+            if "gid" not in f["columns"]:
+                fault(s_, f"{s_}: {kind} file has no gid column (renamed?), so its games cannot be matched (B157)")
+                continue
+            covered["files matched to the games"] += 1
+            fi = f["columns"].index("gid")
+            extra = sorted({r[fi] for r in f["rows"]} - held)
+            if extra and len(extra) <= bare:      # cannot be told from these (the season in progress, before registry.py)
+                notes.append(f"{s_}: {len(extra)} game(s) in the {kind} file, no more than the {bare} team-game(s) the games "
+                             f"file holds without a game id, so not matched until it has them (B26)")
+                extra = []
+            for g in [g for g in extra if (s_, g) in known_games]:
+                if (s_, g) not in extra_seen:
+                    notes.append(f"known ({known_games[(s_, g)]}): {s_} {g} is in the coaching files and not the games "
+                                 f"file (a game the NBA does not count), until {s_} is processed again")
+                extra_seen.add((s_, g))
+            extra = [g for g in extra if (s_, g) not in known_games]
+            if extra:
+                fault(s_, f"{s_}: {len(extra)} game(s) in the {kind} file that the season's games file does not hold, e.g. "
+                          f"{extra[0]}: a game the NBA does not count, such as a Cup final? (B157)")
+    for k in sorted(set(known_games) - extra_seen):
+        notes.append(f"{known_games[k]}'s known game {k} is gone: take it out of KNOWN_EXTRA_GAMES")
     seen = set()
 
     def known_case(k, what):

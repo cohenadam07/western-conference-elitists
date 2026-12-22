@@ -8,10 +8,10 @@ Basketball Savant v2.2.0, live on wcehoops.com from Oct 20, 2026. The numbers be
 
 ## The team
 
-- **Shape:** Guard, Guard, Wing, Wing, Big, every season back to 1979-80.
-- **Positions** are Basketball Savant's own (Guard, Wing or Big, the same group a player is ranked in on his card). The page's manual overrides apply, so Luka Dončić counts as a guard.
+- **Shape:** two guards, two forwards and a center through 2022-23; the five highest values whatever the position from 2023-24 (the rules by era are under Slots, below).
+- **Positions** are Basketball Savant's own (Guard, Wing, Forward or Center since 2.12.0, the same group a player is ranked in on his card). The page's manual overrides apply, so Luka Dončić counts as a guard.
 - **Who is eligible:** players who qualify for that season's percentile pools. For a finished season that is 20+ games at 15+ minutes. In season the games bar is pro-rated, and in opening week one game qualifies.
-- **Picking:** sort each position by Savant value. The 1st team takes the top two guards, top two wings and top big. The 2nd team takes the next best at each spot.
+- **Picking:** the 1st team is the most Savant value those slots allow among eligible players, and the 2nd team the most among the rest.
 - **On the landing page:** the newest season is shown once its teams have played 10 games (median team). Until then the landing shows the last full season with a note, and the new season is in the picker from night one.
 - **The honour:** a player on either team when the season is over gets "All-Savant 1st" or "All-Savant 2nd" with that season's other honours. It appears on his card, the career-arc tips, the share image, and his player page header and season table. A season in progress counts as over once its teams have played 82. Before that it is a standing, not an honour: the card shows nothing, and the AI connector says "so far".
 
@@ -139,7 +139,7 @@ All of it is learned by `tools/savant-value/value.py fit`. It was learned on 200
 - **Slots** follow the league's rules by era since 2.9.0 (Nov 2026): 2 guards, 2 forwards and a center through 2022-23,
   eligible at a slot with 30% of his minutes there (Basketball Reference's estimate from 1996-97, its listed position
   before, which is one position per player, so nobody is dual-eligible before 1996-97); positionless from 2023-24. The value
-  itself is still measured against Guard, Wing or Big. Cutoffs from 20% to 50% were tested and land within four picks of each
+  itself is still measured against his position on his card (Guard, Wing, Forward or Center). Cutoffs from 20% to 50% were tested and land within four picks of each
   other (research/all-savant-positions); the 65-game rule was not adopted, missed games simply cost value.
 - **Early in a season** the team is a running total on small samples, which is why the landing waits for 10 games and the honour waits for the full season.
 

@@ -114,6 +114,52 @@ def _measure(params):
     return params.get("measure_type_detailed_defense") or params.get("measure_type_simple") or "Base"
 
 
+def crossings(stints):
+    """B204: the possessions of a parsed game that ran over a substitution, as (offense, the stints it touched).
+
+    `poss` is credited to the stint a possession ended in and `poss_any` to every stint it touched, so a stint
+    with one more of the second than the first had a possession still open when its ten men changed. Read from the
+    stints, not kept by the parser: the finished seasons' seed is tied to the parser's code (seed_rules.py), and
+    nothing about how a possession is counted changes here."""
+    out, live = [], None
+    for s in stints:
+        if live and live[2] != s.period:
+            raise ValueError(f"a possession is open across periods {live[2]} and {s.period}")
+        if live:
+            if any(t["poss_any"] for t in s.t.values()):
+                live[1].append(s)
+            if any(t["poss"] for t in s.t.values()):
+                out.append((live[0], live[1]))
+                live = None
+        left = [t for t, y in s.t.items() if y["poss_any"] != y["poss"]]
+        if left and not live:
+            live = (left[0], [s], s.period)
+    if live:
+        raise ValueError("the last stint left a possession open")
+    return out
+
+
+def unit_repeats(pg, team, combos):
+    """B204 (Dec 2026): the possessions each of a team's units is counted for more than once when its stints'
+    `poss_any` are added up: {unit: [its own offense, the opponent's]}. A possession that runs over a
+    substitution credits every stint it touched; a unit on the floor in k of those stints was on for one
+    possession, not k. `combos(stint)` gives the units on the floor in a stint.
+
+    Found Dec 21 2026: pairs of 2026-27 ran at a pace near 107 where the league's was 98 (Castle and Wembanyama
+    1,331 possessions in 599 minutes, 1,221 by the possessions that ended with them on), so every offensive and
+    defensive rating on the Lineups tab read about 8% low."""
+    out = {}
+    for offense, stints in crossings(pg["stints"]):
+        seen = {}
+        for s in stints:
+            for c in combos(s):
+                seen[c] = seen.get(c, 0) + 1
+        for c, k in seen.items():
+            if k > 1:
+                out.setdefault(c, [0, 0])[0 if offense == team else 1] += k - 1
+    return out
+
+
 class Shim:
     def __init__(self, season, tables, seed_dir, seed_index=None, tracking_dir=None, mirror=None, mac_through=None):
         self.season = season
@@ -123,6 +169,18 @@ class Shim:
         self.mirror = mirror               # mirror.Mirror: the public mirror, the fallback when the Mac is off
         self.mac_through = mac_through     # "YYYY-MM-DD": the last game day the Mac's copy covers
         self.memo = {}
+        self._win = None
+
+    def windows(self):
+        """track_windows.Windows (B212): a player's own last N games in the NBA's tracking tables, or None when there
+        are no games to line them up with (the tests' bare shims)."""
+        if self._win is None and getattr(self.t, "parsed", None) and hasattr(self.t, "player_games"):
+            import track_windows as TW
+            bundle, note = TW.load_bundle(self.tracking_dir, self.season, self.mac_through)
+            self._win = TW.Windows(
+                TW.box_games(self.t), bundle, lambda name, params: self.frames(name, params, [0])[0],
+                lambda name, params: read_seed_key(self.tracking_dir, E._key(name, params, 0)) if self.tracking_dir else None, note)
+        return self._win
 
     # ---------------- dispatch ----------------
     def frames(self, name, params, frames):
@@ -137,6 +195,15 @@ class Shim:
             # mirror answers what it covers (season totals of the main tracking, hustle and
             # offensive play-type tables); otherwise the stats are left out.
             out = {}
+            import track_windows as TW
+            win = self.windows() if TW.family(name, params) and list(frames) == [0] else None
+            if win and TW.last_n(params):       # his last N games, not his team's (B212)
+                df = win.window(name, params)
+                if df is None:
+                    LOG.append(f"unavailable {name}")
+                    raise NotInCloud(f"{name} needs stats.nba.com (not reachable from the cloud)")
+                self.memo[key] = {0: df}
+                return self.memo[key]
             for fr in frames:
                 df = read_seed_key(self.tracking_dir, E._key(name, params, fr)) if self.tracking_dir else None
                 mirror_newer = bool(self.mirror and self.mirror.updated and
@@ -166,6 +233,8 @@ class Shim:
                     raise NotInCloud(f"{name} needs stats.nba.com (not reachable from the cloud)")
                 LOG.append(f"from the Mac {name}")
                 out[fr] = df
+            if win:                             # each row's own possessions: the games it covers
+                out[0] = win.season(name, params, out[0])
             self.memo[key] = out
             return out
         builder = getattr(self, "b_" + name, None)
@@ -648,11 +717,14 @@ class Shim:
                 continue
             o = g["away"] if team == g["home"] else g["home"]
             gid = str(g["gid"])
-            for s in x["stints"]:
+
+            def combos(s):
                 five = [self.t.idmap.get(str(a)) for a in s.on.get(team, ())]
                 if None in five or len(five) != 5:
-                    continue
-                for combo in (combinations(sorted(five), n) if n < 5 else [tuple(sorted(five))]):
+                    return ()
+                return combinations(sorted(five), n) if n < 5 else (tuple(sorted(five)),)
+            for s in x["stints"]:
+                for combo in combos(s):
                     u = units.get(combo)
                     if u is None:
                         u = units[combo] = {"sec": 0.0, "team": T.Tally(), "opp": T.Tally(), "g": set()}
@@ -661,6 +733,10 @@ class Shim:
                     u["opp"].add(s.t[o])
                     if s.seconds > 0:
                         u["g"].add(gid)
+            # B204: a possession over a substitution is one possession for a unit that stayed on
+            for combo, (own, opps) in unit_repeats(x, team, combos).items():
+                units[combo]["team"]["poss_any"] -= own
+                units[combo]["opp"]["poss_any"] -= opps
         self.memo[key] = units
         return units
 

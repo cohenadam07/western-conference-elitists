@@ -40,6 +40,14 @@ def main():
     if fixed:
         print(f"  names: {fixed} player-seasons kept with their accented spelling")
         data = json.dumps(d, separators=(",", ":"), allow_nan=True)
+    # B117: a finished season's player sits under the team of his last game that season (season_teams.json, from the
+    # NBA's game logs), not the player index's team, which is his team when the index was read (for a retired man the
+    # team NBA.com files his career under: Michael Jordan's 2001-02 read Chicago).
+    import season_teams
+    moved = season_teams.apply(d)
+    if moved:
+        print(f"  teams: {len(moved)} finished player-seasons put under the team of their last game (B117)")
+        data = json.dumps(d, separators=(",", ":"), allow_nan=True)
     # Season honours. Optional: the page degrades to no accolades if awards_fetch.py has not
     # been run, rather than failing the build over a file that needs a home connection.
     if os.path.exists(AWARDS):

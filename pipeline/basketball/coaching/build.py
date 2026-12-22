@@ -13,6 +13,7 @@ season), ranks every stat in its pool, builds careers, fingerprints, comps, the 
 effect, the tree, the Leaders boards and the scouting reports, and writes the site's files:
 
   public/bcs/index.json           coach list, leaders, tree, league trends, meta, dictionary
+  public/bcs/board.json           the front page's board and which stats follow a coach (board.py)
   public/bcs/c/<coach>.json       one coach's page
   public/bcs/t/<team>-<season>.json.gz   a team-season: rotation maps, pair matrix, units, minutes vs impact
   public/bcs/data/<table>/<season>.json.gz  the Data Room (games, stints, units, rotation, decisions)
@@ -36,6 +37,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import archive as A  # noqa: E402
+import board as BD  # noqa: E402
+import habits as HB  # noqa: E402
 import config as CF  # noqa: E402
 import context as CX  # noqa: E402
 import cts as CT  # noqa: E402
@@ -49,7 +52,7 @@ import units as UN  # noqa: E402
 import coach_tree_nba as TREE  # noqa: E402
 import savant_config as SC  # noqa: E402
 
-VERSION = "1.0.2"
+VERSION = "1.2.0"
 OUT = os.environ.get("BCS_OUT") or os.path.expanduser("~/Basketball-Savant/out/bcs")
 PUBLIC = os.path.join(HERE, "..", "..", "..", "public")
 MD.AGING = SC.AGING
@@ -575,6 +578,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
     for season, b in bundles.items():
         lgc = MD.league_context(list(b["cts"].values()))
         b["lgc"] = lgc
+        habits = HB.season([os.path.join(out, "data"), os.path.join(public, "bcs", "data")], season) if season >= HB.FIRST else {}
         for (team, coach), c in b["cts"].items():
             R, E = c["results"], c.get("expect") or {}
             g = R["g"]
@@ -604,6 +608,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                     mins = sum(x["min"] for x in used) or 1.0
                     c.setdefault("rotation", {})["left_table"] = round(sum(x["min"] * (best - x["proj"]) for x in used) / mins, 2)
             vals = MD.season_values(c, lgc)
+            vals.update(habits.get((team, coach), {}))
             values[(season, team, coach)] = vals
             games_of[(season, team, coach)] = g
             cts_index[(season, team, coach)] = c
@@ -666,6 +671,8 @@ def pass_two(bundles, reg, odds, public, out, seasons):
         return MD.qualifies_for(key, careers[slug].get(key), (slug, key) in stat_ok, line_share(slug) if key in CF.MARKET_STATS else 1.0)
     placements = MD.season_placements(values, games_of, cur)
     career_pct, season_avg, pools = MD.career_season_ranks({slug: by_coach[slug] for slug in eligible}, values, placements, games_of, first_of, qualifies)
+    # coaches (and stats) short of those lines: placed against the same pool, never in it
+    early = MD.early_reads(by_coach, values, placements, games_of, first_of, career_pct)
     log(f"career pool: {len(eligible)} coaches with {CF.MIN_CAREER_SEASONS}+ seasons and {CF.MIN_CAREER_GAMES}+ games since {data_first}; "
         f"each stat ranked inside its own window: his average season percentile, ranked among the stat's pool")
     # ---- fingerprints and comps
@@ -814,6 +821,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             season_rows.append(dict(season=season, team=team, g=R["g"], w=R["w"], l=R["l"], pg=R["pg"], pw=R["pw"], pl=R["pl"], rounds=R["rounds"], title=champ.get((season, team)) == k,
                                     net=R["net"], adj_net=R["adj_net"], exp=E, values=values[k], pct=season_pct.get(k, {}), ranked=games_of[k] >= CF.MIN_SEASON_GAMES and season != cur,
                                     live_pct=live_pct.get(k) or None, live_pools=(live_pools if live_pct.get(k) else None),
+                                    early={key: p for key, p in placements.get(k, {}).items() if key not in season_pct.get(k, {}) and key not in live_pct.get(k, {})},
                                     rotation=cc.get("rotation"), management=cc.get("management"), splits=cc.get("splits"), identity=cc.get("identity"), mvi=cc.get("mvi"),
                                     units=cc.get("units"), playoffs=cc.get("playoffs"), development=cc.get("development"), staff=cc.get("staff"), nba=cc.get("nba"),
                                     in_progress=season == live))
@@ -859,7 +867,8 @@ def pass_two(bundles, reg, odds, public, out, seasons):
             assistant=[dict(season=r["season"], team=r["franchise"] or r["team"], lg=r["lg"], role=r["role"], heads=sorted(h for h in heads_by_ts.get((r["season"], r["franchise"]), ()) if h != slug) if r.get("franchise") else []) for r in c["ast"]] + [dict(season=x["season"], team=x["team"], lg="NBA", role=x["role"], heads=x["heads"], src=x["src"]) for x in staff_index.get(slug, []) if not any(r["season"] == x["season"] and (r["franchise"] or r["team"]) == x["team"] for r in c["ast"])],
             stints=stints, seasons=season_rows,
             acting=sorted(acting_by.get(slug, []), key=lambda x: x["first"]),
-            career=dict(eligible=slug in eligible, stats={k: dict(v=v[0], n=v[1], seasons=v[2], pct=cp.get(k), avg=ca.get(k), pool=pools.get(k) or None, first=first_of(k)) for k, v in cv.items()},
+            career=dict(eligible=slug in eligible, stats={k: dict(v=v[0], n=v[1], seasons=v[2], pct=cp.get(k), avg=ca.get(k), pool=pools.get(k) or None, first=first_of(k),
+                                                                           **({"early": early[slug][k]} if k in early.get(slug, {}) else {})) for k, v in cv.items()},
                         g=sum(games_of[k] for k in keys), w=sum(cts_index[k]["results"]["w"] for k in keys), l=sum(cts_index[k]["results"]["l"] for k in keys),
                         pw=sum(cts_index[k]["results"]["pw"] for k in keys), pl=sum(cts_index[k]["results"]["pl"] for k in keys),
                         po_seasons=sum(1 for k in keys if cts_index[k]["results"]["pg"]), titles=sum(1 for k in keys if champ.get((k[0], k[1])) == k),
@@ -1040,6 +1049,7 @@ def pass_two(bundles, reg, odds, public, out, seasons):
                  trends=trends, league=league, teams={k: dict(name=TM.NAMES[k], color=TM.COLORS[k]) for k in TM.NAMES}, stats=dictionary["stats"], groups=CF.GROUPS, group_labels=CF.GROUP_LABELS, fingerprint=CF.FINGERPRINT,
                  team_seasons=sorted(f"{k[1]}-{k[0]}" for k in values if k[0] >= "2002-03"), produced=sorted(((coaches[h]["name"], h, sorted(coaches[s]["name"] for s in v)) for h, v in produced.items()), key=lambda x: -len(x[2]))[:40])
     dump(os.path.join(public, "bcs", "index.json"), clean(index))
+    BD.write(public)
     dump(os.path.join(out, "data", "dictionary.json"), clean(dictionary))
     dump(os.path.join(out, "data", "coaches.json"), clean(dict(coaches={s: {k: v for k, v in c.items() if k not in ("hc", "ast")} | dict(hc=c["hc"], ast=c["ast"]) for s, c in coaches.items()},
                                                                tenures=reg["tenures"], staff=reg["staff"], fixes=reg["fixes"], tree=tree_nodes)))

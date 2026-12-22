@@ -437,6 +437,115 @@ def defender_gate(doc, season, out_dir, alarm):
         alarm(f"closest-defender check failed ({repr(e)[:160]})")
 
 
+def windows_gate(doc, season, out_dir, alarm, win=None):
+    """track_windows.py (B212): a player's last 10, 25 and 75 are his own last games in every tracking stat, counts and
+    possessions alike. `win`: the shim's track_windows.Windows, whose rows are checked too. Published either way; a
+    failure of the check itself is an alarm too, never a failed refresh."""
+    try:
+        import track_windows as TW
+        if win is not None:
+            if win.summary():
+                print(f"  {win.summary()}")
+            if win.used and not win.bundle:
+                print(f"::warning::tracking windows: {win.note}; a player whose last games aren't an NBA row has no value there")
+            if win.off:
+                alarm(f"tracking windows: {len(win.off)} row(s) that don't cover the player's window, e.g. {'; '.join(win.off[:3])}")
+        import ext_files as XFL
+        p = XFL.season_path(out_dir, season)
+        for msg in TW.check(doc, json.load(open(p)) if os.path.exists(p) else None, season):
+            alarm(f"tracking windows: {msg}")
+    except Exception as e:  # noqa
+        alarm(f"tracking windows: the check failed ({repr(e)[:160]})")
+
+
+def shares_gate(alarm, season, players=None, out_dir=None, teams=None):
+    """playtype_shares.py (B214, B217): a team's play-type shares add to about 100, nobody's to more, and a share is
+    never 0 beside real possessions. `players`: the season's list, with the panels under `out_dir`; `teams`: the
+    path of the team file. Published either way."""
+    try:
+        import ext_files as XFL
+        import playtype_shares as PS
+        panels = XFL.panels_path(out_dir, season) if out_dir else None
+        msgs = PS.check_players([(p["name"], p.get("pt")) for p in players or []], "offense")
+        if panels and os.path.exists(panels):
+            who = {str(p["id"]): p["name"] for p in players or []}
+            msgs += PS.check_players([(who.get(i, i), (v or {}).get("dpt"))
+                                      for i, v in json.load(open(panels))["players"].items()], "defense")
+        if teams:
+            msgs += PS.check_teams(json.load(open(teams))["data"][season]["teams"])
+        if msgs:
+            alarm(f"play-type shares: {len(msgs)} problem(s): " + "; ".join(msgs[:6]))
+    except Exception as e:  # noqa
+        alarm(f"play-type shares: the check failed ({repr(e)[:160]})")
+
+
+def floor_gate(tables, alarm):
+    """B154: a man ESPN's box gives 2 minutes or more, whom the plays name, with under 30 seconds in the stints
+    (espn_tables.floor_gaps): the stints dropped him, and his play-by-play stats, on/off and lineups are short.
+    Published either way; a failure of the check itself is an alarm too."""
+    try:
+        gaps = [x for pg in tables.parsed for x in T.floor_gaps(pg)]
+        if gaps:
+            alarm(f"{len(gaps)} player-game(s) where ESPN's box has 2+ minutes and the plays name the man, but the "
+                  "stints put him on the floor under 30 seconds: " + "; ".join(
+                      f"{n} ({t}, ESPN game {gid}, {d}): {m:g} min in the box, {sec} s in the stints" for gid, d, n, t, m, sec, _ in gaps[:10]))
+        else:
+            print(f"  floor check: every man with 2+ box minutes whom the plays name is on the floor ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"floor check failed ({repr(e)[:160]})")
+
+
+def sat_gate(tables, alarm):
+    """B159: a man ESPN's box has not playing whom the stints put on the floor, though no play but a substitution
+    names him (espn_tables.sat_gaps): a substitution named the wrong man, and his team's fives are wrong from there.
+    Published either way; a failure of the check itself is an alarm too."""
+    try:
+        gaps = [x for pg in tables.parsed for x in T.sat_gaps(pg)]
+        if gaps:
+            alarm(f"{len(gaps)} player-game(s) where ESPN's box has a man not playing and the stints put him on the "
+                  "floor: " + "; ".join(f"{n} ({t}, ESPN game {gid}, {d}): {sec} s in the stints" for gid, d, n, t, sec in gaps[:10]))
+        else:
+            print(f"  did-not-play check: no man the box has not playing is on the floor ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"did-not-play check failed ({repr(e)[:160]})")
+
+
+def halves_gate(tables, alarm):
+    """B155: a substitution ESPN logged with one name blank that the plays could not settle, in a team whose stint
+    minutes then miss the box by more than a minute (espn_tables.unsettled_halves): that team's fives may be
+    wrong from there. Published either way; a failure of the check itself is an alarm too."""
+    try:
+        bad = [x for pg in tables.parsed for x in T.unsettled_halves(pg)]
+        if bad:
+            alarm(f"{len(bad)} substitution(s) with a blank name the plays could not settle, and the team's minutes "
+                  "miss the box: " + "; ".join(
+                      f"{t}, ESPN game {gid} ({d}), period {per} at {clk:g} s: "
+                      + ", ".join(f"{n} {s} stint min of {m:g}" for n, m, s in off[:3]) for gid, d, t, per, clk, off in bad[:10]))
+        else:
+            print(f"  blank-name substitutions: every one settled, or the minutes match the box ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"blank-name substitution check failed ({repr(e)[:160]})")
+
+
+def minutes_gate(tables, alarm):
+    """B156: a man whose stint minutes miss ESPN's box by more than 3 minutes (espn_tables.minutes_gaps): the fives
+    are wrong somewhere in his game, and his play-by-play stats, on/off and lineups with them. Published either
+    way; a failure of the check itself is an alarm too."""
+    try:
+        fixed = [pg for pg in tables.parsed if pg.get("repairs")]
+        if fixed:       # B158: changes the plays allow, made where ESPN's box minutes agree
+            print(f"  substitutions read again where ESPN's box agrees (B158): {sum(len(pg['repairs']) for pg in fixed)}"
+                  f" in {len(fixed)} game(s)")
+        gaps = [x for pg in tables.parsed for x in T.minutes_gaps(pg)]
+        if gaps:
+            alarm(f"{len(gaps)} player-game(s) whose stint minutes miss ESPN's box by more than 3 minutes: " + "; ".join(
+                f"{n} ({t}, ESPN game {gid}, {d}): {m:g} min in the box, {s:g} in the stints" for gid, d, n, t, m, s in gaps[:10]))
+        else:
+            print(f"  minutes check: every man's stint minutes are within 3 of ESPN's box ({len(tables.parsed)} games)")
+    except Exception as e:  # noqa
+        alarm(f"minutes check failed ({repr(e)[:160]})")
+
+
 def report_short(log, alarm):
     """B45: a mirror answer with fewer numbers than the Mac's copy was set aside (espn_shim); the data is right
     tonight, but the fallback for a night the Mac is off is broken, so it is an alarm."""
@@ -489,6 +598,10 @@ def main():
         print(f"::error::{len(bad)} team-game(s) whose box score does not add up to ESPN's final score; nothing published")
         return 5
     print(f"  box-score gate: every team-game's player points equal ESPN's final score ({2 * len(games)} team-games)")
+    floor_gate(tables, alarm)
+    sat_gate(tables, alarm)
+    halves_gate(tables, alarm)
+    minutes_gate(tables, alarm)
     if tables.standins:
         alarm(f"{len(tables.standins)} player(s) with no NBA id kept under a stand-in id, no card: "
               + ", ".join(f"{n} ({t}, ESPN {e})" for e, n, t, _ in tables.standins))
@@ -544,6 +657,8 @@ def main():
         safe_io.write_text(R.OUT, R.strict_json(d))
         blank_gate(d, season, "out", alarm)
         defender_gate(d, season, "out", alarm)
+        windows_gate(d, season, "out", alarm, shim._win)
+        shares_gate(alarm, season, d["data"][season]["players"], "out")
     if SH.LOG:
         un = sorted({x for x in SH.LOG if x.startswith("unavailable")})
         if un:
@@ -590,7 +705,9 @@ def main():
             os.makedirs(os.path.join("out", "site"), exist_ok=True)
             TE.build_current(os.path.join("out", "site"), season)
         except Exception as e:  # noqa
-            print(f"  teams failed: {repr(e)[:120]}")
+            alarm(f"teams or lineups failed; a table that failed keeps its last published copy: {repr(e)[:200]}")
+        else:
+            shares_gate(alarm, season, teams=os.path.join("out", "site", "savant-teams-current.json"))
     return rc
 
 

@@ -12,6 +12,7 @@ system-fit tables, and writes the site's files:
 
   (every file is gzipped on disk as .json.gz; vercel.json serves /cbcs/<path>.json from it, College Savant's rule)
   public/cbcs/index.json                       coaches, leaders, tree, league, stats registry, meta
+  public/cbcs/board.json                       the front page's board and which stats follow a coach (board.py)
   public/cbcs/c/<coach>.json                   one coach's page
   public/cbcs/t/<team>-<season>.json.gz        a team-season's Rotation Map, pairs, units, minutes vs rate
   public/cbcs/data/<table>/<season>.json.gz    the Data Room: games, stints, units, rotation, decisions, roster_moves
@@ -51,12 +52,14 @@ import fit as FT  # noqa: E402
 import games as GM  # noqa: E402
 import modules as MD  # noqa: E402
 import registry as RG  # noqa: E402
+import board as BD  # noqa: E402
+import habits as HB  # noqa: E402
 import changes as CH  # noqa: E402
 import rosters as RS  # noqa: E402
 import rotation as RT  # noqa: E402
 import units as UN  # noqa: E402
 
-VERSION = "1.0.2"
+VERSION = "1.2.0"
 OUT = RS.OUT
 PUBLIC = os.path.join(HERE, "..", "..", "..", "public")
 CURRENT = "2026-27"
@@ -174,6 +177,13 @@ def inputs():
     I = {}
     I["reg"] = RG.load()
     MOVED.clear(); MOVED.update(I["reg"].get("moved") or {})
+    REMOVED.clear(); REMOVED.update(I["reg"].get("removed") or {})
+    ONE_COACH.clear(); ONE_COACH.update(one_coach(I["reg"]))
+    D1_TEAMS.clear(); D1_TEAMS.update(I["reg"].get("names") or {})
+    LEFT_D1.clear()
+    for k in I["reg"].get("left_d1") or {}:
+        t, s = k.split("|", 1)
+        LEFT_D1.setdefault(s, set()).add(t)
     I["changes"] = CH.apply(I["reg"])
     I["carried"] = carry_current(I["reg"], I["changes"])
     I["R"] = RS.load()
@@ -242,6 +252,18 @@ def resources_line(I):
     x, y = np.array(xs), np.array(ys)
     b = float((x * y).sum() / (x * x).sum()) if len(x) else 0.0
     return dict(b=round(b, 3), n=len(x), r=round(float(np.corrcoef(x, y)[0, 1]), 3) if len(x) > 2 else None)
+
+
+def season_games(r):
+    """B194: the games that count for a season's record, or None when the season's own listed record stands. ESPN keeps a
+    school's games only against D1 teams, so a season it played outside D1 counts a few: UC San Diego's 2002-03 (7-21, a
+    Division II season) has 2 games there, both lost, and Florida Gulf Coast's 2006-07 (27-6) has 3. When the games are
+    under half of the season's listed record, the listed record is the season's, as it is for the seasons ESPN has none.
+    B195: so it is when the registry found ESPN short of a season that two pages give alike (registry.short_games)."""
+    g = r.get("games")
+    if g and r.get("w") is not None and r.get("l") is not None and (2 * g[2] < r["w"] + r["l"] or r.get("listed_record")):
+        return None
+    return g
 
 
 def main_coach(rows):
@@ -363,12 +385,31 @@ def pass_one(s, I):
         apx = I["ap"].get(s, {}).get(t)
         if apx and "exp" not in c:
             c["exp"] = dict(ap_pre=apx.get("pre"), ap_peak=apx.get("peak"), ap_final=apx.get("final"))
-    # ncaa appearances count
-    for k, c in B["cts"].items():
-        tn = c.get("tournament")
-        if tn is not None:
-            put(c["values"], "ncaa_rate", 100.0 if tn.get("seed") else 0.0, 1)
-    # percentiles
+    ncaa_rate(B)
+    HB.add(B)
+    rank_season(B)
+    B["data"]["roster_moves"] = data_roster(s, I)
+    return B
+
+
+def ncaa_rate(B):
+    """Whether each coach's season reached the NCAA Tournament, in place: 100 or 0 once that season has a field, and no
+    value in a season without one. Until Dec 2026 every coach read 0% from November to Selection Sunday, and 2019-20,
+    whose tournament was cancelled, counted as a miss in every career. True if a value came off."""
+    field = any((c.get("tournament") or {}).get("seed") for c in B["cts"].values())
+    dropped = False
+    for c in B["cts"].values():
+        if field and c.get("tournament") is not None:
+            put(c["values"], "ncaa_rate", 100.0 if c["tournament"].get("seed") else 0.0, 1)
+        elif not field:
+            dropped = c["values"].pop("ncaa_rate", None) is not None or dropped
+    return dropped
+
+
+def rank_season(B):
+    """A season's percentiles, pools and medians over its coach-team-seasons, in place: pass one's last step, and
+    again on a stored bundle that lost some of them (drop_removed, B162)."""
+    s = B["season"]
     games = {k: c["g"] for k, c in B["cts"].items()}
     vals = {k: c["values"] for k, c in B["cts"].items()}
     pools = {}
@@ -392,8 +433,16 @@ def pass_one(s, I):
         if xs:
             med[key] = round(statistics.median(xs), 3)
     B["league"].update(pools=pools, median=med)
-    B["data"]["roster_moves"] = data_roster(s, I)
-    return B
+
+
+def early_season(B):
+    """Each coach-team-season's early reads: the stats it is not ranked on, placed against the season's ranked
+    coaches and never added to them (MD.early_reads). Pass two's step, not pass one's, so the stored bundles of
+    past seasons get them too."""
+    cts = B["cts"]
+    early = MD.early_reads({k: c["values"] for k, c in cts.items()}, {k: (c.get("live_pct") if c.get("in_progress") else c.get("pct")) or {} for k, c in cts.items()})
+    for k, c in cts.items():
+        c["early"] = early.get(k, {})
 
 
 def put(v, key, val, n):
@@ -650,12 +699,116 @@ def save_bundle(B):
 
 
 MOVED = {}          # registry.load()'s old id -> kept id (B108), applied to every stored bundle
+REMOVED = set()     # registry.load()'s ids that name no person or two men (B128), taken out of every stored bundle
+ONE_COACH = {}      # (season, team) -> the one coach registry.load() gives that team-season (B183)
+D1_TEAMS = set()    # the teams the site has a name for (B185): a stored coach-team-season at any other is a non-D1 team's
+LEFT_D1 = {}        # {season: {team}} the seasons after a school left D1 (B190, registry.left_d1)
+
+
+def drop_non_d1(b):
+    """B185 (Dec 2026): a stored bundle without its non-D1 teams' coach-team-seasons (Dave Bliss's Southwestern
+    Christian, "3238"; registry.non_d1), in place, with their team files; their Data Room rows keep the games with no
+    coach on record, as drop_removed does. Each played 1 to 5 games against D1 teams a season, too few to be ranked,
+    so the season is ranked again only if one was. -> [(team, coach)]"""
+    if not D1_TEAMS:
+        return []
+    after = LEFT_D1.get(b.get("season")) or set()     # B190: and a school's seasons after it left D1
+    out = sorted(k for k in b["cts"] if k[0] not in D1_TEAMS or k[0] in after)
+    ranked = any(b["cts"][k].get("ranked") for k in out)
+    for k in out:
+        del b["cts"][k]
+    for t in [t for t in (b.get("tfiles") or {}) if t not in D1_TEAMS or t in after]:
+        del b["tfiles"][t]
+    for d in (b.get("data") or {}).values():
+        cols = d.get("cols") or []
+        if "coach" in cols and "team" in cols:
+            i, j = cols.index("coach"), cols.index("team")
+            for row in d["rows"]:
+                if row[j] not in D1_TEAMS or row[j] in after:
+                    row[i] = None
+    if ranked:
+        rank_season(b)
+    return out
+
+
+def one_coach(reg):
+    """{(season, team): coach} for every team-season registry.load() gives exactly one coach."""
+    out = {}
+    for k, rows in reg["seasons"].items():
+        if len(rows) == 1:
+            t, s = k.split("|", 1)
+            out[(s, t)] = rows[0]["coach"]
+    return out
+
+
+def follow_rows(b):
+    """B183 (Dec 2026): a stored bundle's coach-team-season whose coach no longer coaches that team-season goes to the
+    one man registry.load() now gives it, in place, with its team-file entry and its rows in the Data Room tables;
+    -> [(team, old coach, new coach)]. remap_text moves an id the registry folds into another (B108), but the moves
+    that go a season at a time (stint_rows, coach_list_fill) change the rows and leave the id: Bethune-Cookman's
+    2009-10, Clifford Reed's by his article, kept its stats under the id of Oregon State's 1910-11 Clifford Reed, and
+    Niagara's 2009-10 and 2010-11, Joe Mihalich's by the program's coach list, kept theirs under "Niagara University
+    Purple Eagles" (B167), which drop_removed then took away. Run before drop_removed. A team-season with two
+    coaches, or with one who already has an entry there, is left: its games cannot be split again from a bundle."""
+    s = b["season"]
+    re_ = {}
+    for t, c in list(b["cts"]):
+        one = ONE_COACH.get((s, t))
+        if one and c != one and (t, one) not in b["cts"] and (t, one) not in re_.values():
+            re_[(t, c)] = (t, one)
+    for k, (t, one) in re_.items():
+        v = b["cts"].pop(k)
+        b["cts"][(t, one)] = dict(v, coach=one) if "coach" in v else v
+        by = (b.get("tfiles") or {}).get(t)
+        if by and k[1] in by and one not in by:
+            by[one] = by.pop(k[1])
+    for d in (b.get("data") or {}).values():
+        cols = d.get("cols") or []
+        if "coach" in cols and "team" in cols:
+            i, j = cols.index("coach"), cols.index("team")
+            for row in d["rows"]:
+                if (row[j], row[i]) in re_:
+                    row[i] = re_[(row[j], row[i])][1]
+    return sorted((t, c, one) for (t, c), (_, one) in re_.items())
+
+
+def drop_removed(b):
+    """A stored bundle without the coaches registry.clean removed (B128), in place: their coach-team-seasons and
+    team-file entries go, and the Data Room tables keep the games with no coach on record. A bundle built before
+    the clean-up still holds them ("Lamar Cardinals", Lamar's coach for 2003-04 to 2010-11 and 2019-20 to 2021-22;
+    "Chris Holtmann/Jake Diebler", Ohio State 2023-24), until its season is built again."""
+    if not REMOVED:
+        return b
+    n = len(b["cts"])
+    b["cts"] = {k: v for k, v in b["cts"].items() if k[1] not in REMOVED}
+    if len(b["cts"]) < n:
+        # B162 (Dec 2026): the season's percentiles were ranked with them in the pool ("Lamar Cardinals" 2019-20 was
+        # one of 2019-20's coaches), so every coach's stored percentile there could be a point off the published values
+        # and the pools counted a man who never existed. Ranked again, as pass one does, without them.
+        rank_season(b)
+    for by in (b.get("tfiles") or {}).values():
+        for c in [c for c in by if c in REMOVED]:
+            del by[c]
+    for d in (b.get("data") or {}).values():
+        if "coach" in (d.get("cols") or []):
+            i = d["cols"].index("coach")
+            for row in d["rows"]:
+                if row[i] in REMOVED:
+                    row[i] = None
+    return b
 
 
 def load_bundle(s):
     text = gzip.open(bundle_path(s)).read().decode()
     b = json.loads(RG.remap_text(text, MOVED) if MOVED else text)
     b["cts"] = {tuple(k.split("|", 1)): v for k, v in b["cts"].items()}
+    if ONE_COACH:
+        follow_rows(b)
+    drop_non_d1(b)
+    b = drop_removed(b)
+    stale = [ncaa_rate(b), HB.add(b)]    # built before a season without a field had no rate, or before the habits of 1.2.0
+    if any(stale):
+        rank_season(b)
     return b
 
 
@@ -666,6 +819,7 @@ def pass_two(bundles, I, public):
     names = I["names"]
     cts_all = {}
     for s, B in bundles.items():
+        early_season(B)
         for k, c in B["cts"].items():
             cts_all[(s,) + k] = c
     by_coach = defaultdict(list)
@@ -679,6 +833,7 @@ def pass_two(bundles, I, public):
         if len({c["season"] for c in stat_seasons}) >= CF.MIN_CAREER_SEASONS and sum(c["g"] for c in stat_seasons) >= CF.MIN_CAREER_GAMES:
             eligible.add(cid)
     cpct, cpools = MD.career_percentiles(careers, eligible)
+    cearly = MD.early_reads(careers, cpct)                  # short careers, placed against that pool, never in it
     # ------------------------------------------------ fingerprints and comps
     season_pcts = {(c["season"], c["team"], c["coach"]): c["pct"] for c in cts_all.values()}
     keys_by = defaultdict(list)
@@ -694,11 +849,11 @@ def pass_two(bundles, I, public):
     for key, rows in reg["seasons"].items():
         t, s = key.split("|")
         for r in rows:
-            g = r.get("games")
+            g = season_games(r)
             nc = (I["ncaa"].get(s, {}).get("teams") or {}).get(t) if len(rows) == 1 or r["coach"] == main_coach(rows) else None
             records[r["coach"]].append(dict(season=s, team=t, w=g[3] if g else r.get("w"), l=g[4] if g else r.get("l"), g=g[2] if g else None,
                                             interim=r["interim"], confirmed=r["confirmed"], src=r["src"][:3], split=bool(r.get("split") or r.get("split_unknown")),
-                                            vacated=bool(r.get("vacated")), seed=(nc or {}).get("seed"), ncaa=(nc or {}).get("result"), ncaa_w=(nc or {}).get("wins")))
+                                            vacated=bool(r.get("vacated")) and s != CURRENT, seed=(nc or {}).get("seed"), ncaa=(nc or {}).get("result"), ncaa_w=(nc or {}).get("wins")))
             head_ts[(s, t)].append(r["coach"])
     first_hc = {cid: min(x["season"] for x in rs) for cid, rs in records.items()}
     ast = assistant_stints(I, coaches)
@@ -746,7 +901,7 @@ def pass_two(bundles, I, public):
         if not rs and cid not in ast:
             continue
         cv = careers.get(cid, {})
-        stats = {k: dict(v=x[0], n=x[1], seasons=x[2], pct=cpct.get(cid, {}).get(k), pool=cpools.get(k), **({"sum": x[3]} if len(x) > 3 else {})) for k, x in cv.items()}
+        stats = {k: dict(v=x[0], n=x[1], seasons=x[2], pct=cpct.get(cid, {}).get(k), pool=cpools.get(k), **({"sum": x[3]} if len(x) > 3 else {}), **({"early": cearly[cid][k]} if k in cearly.get(cid, {}) else {})) for k, x in cv.items()}
         tot_w = sum(x["w"] or 0 for x in rs)
         # B129 (Dec 2026): seasons with a W-L on file. The totals add up only those, and until then nothing said so:
         # Jay Wright read 519-197 over 28 seasons (his 7 at Hofstra have no record here; the books say 642-282) and
@@ -806,6 +961,9 @@ def pass_two(bundles, I, public):
     # an id merged into another (B108) keeps a page that sends its links to the kept one
     for old_id, kept in sorted(MOVED.items()):
         dump(os.path.join(public, "cbcs", "c", f"{old_id}.json.gz"), dict(id=old_id, moved_to=kept, name=coaches.get(kept, {}).get("name")), gz=True)
+    # and an id that named no person or two men (B128) keeps a page that says so
+    for cid, x in sorted((reg.get("removed") or {}).items()):
+        dump(os.path.join(public, "cbcs", "c", f"{cid}.json.gz"), dict(id=cid, removed=x["why"], name=x["name"]), gz=True)
     # ------------------------------------------------ leaders
     leaders = leader_boards(careers, cpct, cpools, eligible, coaches, bundles, next_hc, I)
     produced = sorted(([coaches[c]["name"], c, [coaches[k]["name"] for k in kids[c] if k in coaches]] for c in kids if c in coaches), key=lambda x: (-len(x[2]), x[1]))[:40]
@@ -819,6 +977,7 @@ def pass_two(bundles, I, public):
     idx = dict(meta=meta, moved=dict(sorted(MOVED.items())), coaches=sorted(idx_rows, key=lambda r: (-r["all_g"], r["id"])), leaders=leaders, tree=dict(nodes=nodes, roots=roots[:60], note=meta["tree_note"]),
                trends=trends, league={s: {k: v for k, v in L.items()} for s, L in league.items()}, teams={t: v for t, v in names.items()},
                stats=CF.STATS, groups=CF.GROUPS, group_labels=CF.GROUP_LABELS, fingerprint=CF.FINGERPRINT, produced=produced, next_hc=next_hc[:60])
+    people_hold(idx_rows, programs_table(I, records, bundles), names)
     dump(os.path.join(public, "cbcs", "index.json.gz"), idx, gz=True)
     # team-season files
     for s, B in bundles.items():
@@ -847,6 +1006,7 @@ def pass_two(bundles, I, public):
             if r["season"] >= "2009-10":
                 ts_links[f"{r['team']}|{r['season']}"].append([cid, coaches[cid]["name"], bool(r["interim"])])
     dump(os.path.join(public, "cbcs", "links.json.gz"), dict(ts=ts_links, note="CBB Coaching Savant's head coach of record per team-season"), gz=True)
+    BD.write(public)
     log(f"wrote {len(idx_rows)} coach files, {sum(len(B['tfiles']) for B in bundles.values())} team-season files")
     return idx
 
@@ -950,6 +1110,19 @@ def staff_counts_hold(doc):
         raise SystemExit(f"{doc['id']}: " + "; ".join(bad))
 
 
+def people_hold(idx_rows, programs, names):
+    """The refresh gate for B128: every coach in the index names one person (not a placeholder such as "No coach",
+    not his own program such as "Lamar Cardinals", not two men such as "Chris Holtmann/Jake Diebler"), and no
+    team-season of the programs table credits one coach twice. Either stops the build, and the site keeps the last
+    good files."""
+    bad = [f'{r["id"]} "{r["name"]}"' for r in idx_rows
+           if RG.not_a_person(r["name"]) or RG.joined(r["name"]) or any(RG.not_a_person(r["name"], names.get(t)) for t in r.get("teams") or [])]
+    seen = Counter((r[0], r[1], r[2]) for r in programs["rows"] if r[2] is not None)
+    bad += [f"{c} twice in {t} {s}" for (s, t, c), n in sorted(seen.items()) if n > 1]
+    if bad:
+        raise SystemExit(f"coaches that name no one person, or one coach twice in a season (B128): {len(bad)}: " + "; ".join(bad[:8]))
+
+
 def mentor_role(m, coaches, I):
     under = next((u for u in m.get("under") or [] if u[0] == m["mentor"]), None)
     if not under:
@@ -990,7 +1163,7 @@ def season_row(c, I, bundles):
     L = bundles[s]["league"]
     return dict(season=s, team=c["team"], g=c["g"], w=c["w"], l=c["l"], cw=c.get("cw"), cl=c.get("cl"),
                 net=(c["values"].get("net") or [None])[0], exp=exp_block(c.get("exp"), I["E"].get(f"{s}|{c['team']}")), values=c["values"], pct=c.get("pct"), ranked=c.get("ranked"),
-                live_pct=c.get("live_pct"), live_pools=c.get("live_pools"), in_progress=c.get("in_progress"),
+                live_pct=c.get("live_pct"), live_pools=c.get("live_pools"), in_progress=c.get("in_progress"), early=c.get("early") or {},
                 rotation=c.get("rotation"), management=management_block(c, L), splits=c.get("splits"), identity=identity_block(c),
                 development=c.get("development"), roster=c.get("roster"), tournament=c.get("tournament"), resources=c.get("resources"),
                 staff=staff_rows(I, c), first=c["games"][0][0] if c.get("games") else None, last=c["games"][-1][0] if c.get("games") else None)
@@ -1247,6 +1420,17 @@ def programs_table(I, records, bundles):
             e = I["E"].get(f"{s}|{t}") or {}
             rows.append([s, t, cid, r["w"], r["l"], r["interim"], r["confirmed"], r.get("seed"), r.get("ncaa"), ap.get("pre"), ap.get("peak"), ap.get("final"),
                          I["spend"].get(s, {}).get(t), I["nets"].get(s, {}).get(t, {}).get("net"), e.get("exp_net"), r["src"][0] if r["src"] else None])
+    # B128: a season the program's list gives no person for (or two men in one name) keeps its row, with no coach
+    for key, rs in (I["reg"].get("uncoached") or {}).items():
+        t, s = key.split("|", 1)
+        for r in rs:
+            ap = I["ap"].get(s, {}).get(t) or {}
+            e = I["E"].get(f"{s}|{t}") or {}
+            nc = (I["ncaa"].get(s, {}).get("teams") or {}).get(t) or {}
+            g = season_games(r)
+            rows.append([s, t, None, g[3] if g else r["w"], g[4] if g else r["l"], bool(r.get("interim")), bool(r.get("confirmed")), nc.get("seed"), nc.get("result"),
+                         ap.get("pre"), ap.get("peak"), ap.get("final"), I["spend"].get(s, {}).get(t), I["nets"].get(s, {}).get(t, {}).get("net"), e.get("exp_net"),
+                         r["src"][0] if r["src"] else None])
     rows.sort(key=lambda r: (r[0], r[1]))
     return dict(cols=["season", "team", "coach", "w", "l", "interim", "confirmed", "ncaa_seed", "ncaa_result", "ap_pre", "ap_peak", "ap_final", "spend_pct",
                       "adj_net", "exp_net_roster", "source_url"], rows=rows)

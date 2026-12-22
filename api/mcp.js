@@ -129,6 +129,7 @@
 // its own check beside it in tools/.
 
 import { McpServer, createMcpHandler, isLegacyRequest } from '@modelcontextprotocol/server'
+import { z } from 'zod'
 import { NodeStreamableHTTPServerTransport, toNodeHandler } from '@modelcontextprotocol/node'
 import { SavantError } from './_core.js'
 import { FOUNDING, checkKey } from './_keys.js'
@@ -205,7 +206,7 @@ function keyIn(req) {
   }
 }
 
-const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.13.1' }
+const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.14.2' }
 
 // Claude's client keeps only the first 4,096 characters of a server's instructions (Nov 25 2026: the text
 // was cut at "...listed as not tracked rat", character 4,096). So the rules a model must follow come first,
@@ -253,6 +254,10 @@ async function answer(run) {
   }
 }
 
+// An nba_ or cbb_ tool that takes a team can carry teamNote's ask, so its output schema has to allow it.
+export const withTeamNote = ({ name, config }) => (/^(nba|cbb)_/.test(name) && config.inputSchema?.team && config.outputSchema
+  ? { ...config, outputSchema: { ...config.outputSchema, team_note: z.string().optional() } } : config)
+
 // `key` is what checkKey made of the address: { state, id }.
 export function buildServer(key = { state: 'none' }) {
   const withAnalysis = analysisFor(key)
@@ -270,7 +275,7 @@ export function buildServer(key = { state: 'none' }) {
   const sections = [...listed, [checkTool(listed.flat())]]
   for (const section of sections) {
     for (const tool of section) {
-      server.registerTool(tool.name, tool.config, async (args) => {
+      server.registerTool(tool.name, withTeamNote(tool), async (args) => {
         // The tally is written while the tool runs, not after it, so it adds no wait of its
         // own; it cannot fail the call and gives up after 700 ms (api/_usage.js). A keyed
         // call is counted for its key in the same write.
@@ -280,7 +285,8 @@ export function buildServer(key = { state: 'none' }) {
         // "Oklahoma" is the Thunder and the Sooners: say which one this is, and to ask if unclear.
         const t0 = result.content && result.content[0]
         // On an error too: a bare shared name always gets the ask, whatever else went wrong (Nov 2026).
-        if (t0) { const n = teamNote(tool.name, args); if (n) t0.text = `${n}\n\n${t0.text}` }
+        // In both halves: many apps show the model only the structured one (B206, Dec 2026).
+        if (t0) { const n = teamNote(tool.name, args); if (n) { t0.text = `${n}\n\n${t0.text}`; if (result.structuredContent) result.structuredContent = { ...result.structuredContent, team_note: n } } }
         if (t0 && result.isError && args && args.team && /^No (D1 )?team (found|matches)/.test(t0.text)) { const n = notFoundNote(tool.name); if (n) t0.text += ` ${n}` }
         await counted
         if (result.isError) await count([`e:${tool.name}`])

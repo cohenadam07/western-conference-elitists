@@ -106,6 +106,35 @@ def career_percentiles(careers, eligible):
     return out, pools
 
 
+def place(pool_sorted, v):
+    """Where v falls in a sorted pool: the midrank percentile 1..99 pct_rank gives a member."""
+    n = len(pool_sorted)
+    lo = bisect.bisect_left(pool_sorted, v)
+    hi = bisect.bisect_right(pool_sorted, v)
+    return int(min(99, max(1, round(100.0 * (lo + 0.5 * (hi - lo)) / n))))
+
+
+def early_reads(values, ranked):
+    """{id: {key: pct}}: where a coach who is not ranked on a stat would land among those who are.
+    values: {id: {key: (value, ...)}}; ranked: {id: {key: pct}}, the percentiles already given. He is not added
+    to the pool, so nobody else's percentile and no pool size moves. Serves a season (coach-team-seasons
+    short of the games or the settle point) and careers (short of three seasons) alike. The page fills his
+    bar with it, hatched and called an early read (Adam, Dec 21 2026)."""
+    def signed(key, v):
+        return -v if CF.BY_KEY[key]["lower"] else v
+    pools = defaultdict(list)
+    for i, d in ranked.items():
+        for key in d:
+            pools[key].append(signed(key, values[i][key][0]))
+    pools = {key: sorted(xs) for key, xs in pools.items() if len(xs) >= 2}
+    out = defaultdict(dict)
+    for i, vals in values.items():
+        for key, x in vals.items():
+            if key in pools and x[0] is not None and x[1] and key not in ranked.get(i, {}):
+                out[i][key] = place(pools[key], signed(key, x[0]))
+    return out
+
+
 def fingerprints(season_pcts, coach_keys, games):
     fp = {}
     for cid, keys in coach_keys.items():

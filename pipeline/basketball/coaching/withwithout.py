@@ -127,8 +127,10 @@ def game_rows(g):
     fixed = 0
     box = {p["eid"]: p for p in g["players"]}
     box_pts = sum(p.get("pts") or 0 for p in box.values())
-    own = sum(s.t[t]["pts"] for s in parsed["stints"] for t in (home, away) if t in s.t)     # every stint's, as gamefile counts
-    trust = adds_up(g, box_pts, own)
+    own_by_team = tuple(sum(s.t[t]["pts"] for s in parsed["stints"] if t in s.t) for t in (home, away))   # every stint's, as gamefile counts
+    own = sum(own_by_team)
+    by_team = tuple(sum(p.get("pts") or 0 for p in box.values() if p.get("team") == t) for t in (home, away))
+    trust = adds_up(g, box_pts, own, by_team, own_by_team)     # team by team (B151)
     for eid, p in box.items():
         if not trust or (not p.get("min") and not any(p.get(k) for k in BOX)):
             continue
@@ -160,7 +162,7 @@ def game_rows(g):
                       final_missed=missed, final_wrong=wrong)
 
 
-def adds_up(g, box_pts, own):
+def adds_up(g, box_pts, own, by_team=None, own_by_team=None):
     """Whether ESPN's box score adds up to the game's final score (blank boxes, all zeros, never do), the final
     read three ways, any within 2 of the box (B149, Dec 2026). Until then it was the last play ESPN lists, which
     is not always the final:
@@ -173,10 +175,20 @@ def adds_up(g, box_pts, own):
     29,574 games of 31,305: the 28,134 the last listed score alone took, and 1,440 more; none it took is lost.
     Measured and set aside: time order (espn_tables.chronological) alone loses 10 that the list took, old games
     with a play filed at the end by mistake (a score of 151 at 0:00 of the 4th after a 181 final, 230412017),
-    and the highest score alone loses the 3 baskets taken back."""
-    scores = [(p["score_home"] or 0) + (p["score_away"] or 0) for p in g["plays"] if p.get("score_home") is not None]
-    finals = ((scores[-1], max(scores)) if scores else ()) + (own,)
-    return box_pts > 0 and any(f > 0 and abs(box_pts - f) <= 2 for f in finals)
+    and the highest score alone loses the 3 baskets taken back.
+    B151 (Dec 2026): with by_team, the box's (home, away) points, the same reading must also be within 2 of each team's
+    (own_by_team: the plays' own points per team). A box that gives one team's points to the other, or that has one
+    team 4 up and the other 2 down, added up to the final and was trusted: 10 games of the 31,305 cached (2002-03 to
+    2005-06; ORL-TOR Nov 12 2002, 221112019, box 109-115 against plays that end 111-111). Nothing is trusted that was not."""
+    rows = [((p["score_home"] or 0), (p["score_away"] or 0)) for p in g["plays"] if p.get("score_home") is not None]
+    top = max((h + a for h, a in rows), default=None)
+    finals = (([rows[-1]] + [r for r in rows if sum(r) == top]) if rows else []) + [own_by_team or (own,)]
+
+    def near(f):
+        if sum(f) <= 0 or abs(box_pts - sum(f)) > 2:
+            return False
+        return by_team is None or len(f) != 2 or all(abs(b - x) <= 2 for b, x in zip(by_team, f))
+    return box_pts > 0 and any(near(f) for f in finals)
 
 
 def alarm(msg, log=print):

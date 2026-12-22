@@ -356,6 +356,22 @@ def adjusted_without_raw(V):
     return out
 
 
+def no_ghosts(V):
+    """An adjusted value whose raw value is empty is no value: taken out, in place. Returns how many.
+    B224 (Dec 2026): the seasons finished before B132's fix still hold them (Zach Edey 2023-24: 34.1% from three,
+    54th percentile, on no attempts) until each is rebuilt, and every build makes the career rows, percentiles and
+    comps of all seasons from those files. Keyed on the raw value alone: a rounded sample of 0 can sit under a real one."""
+    n = 0
+    for v in V.values():
+        for raw, adj in (("r", "a"), ("rg", "ag")):
+            if adj in v and raw in v:
+                for i, (x, y) in enumerate(zip(v[raw], v[adj])):
+                    if x is None and y is not None:
+                        v[adj][i] = None
+                        n += 1
+    return n
+
+
 def adjusted_tables(d, keys, gt, method="mult"):
     """The winner of adjust.py's transfer test: mult, or reg (the regression's player terms)."""
     c = AJ.columns(d, gt)
@@ -459,7 +475,7 @@ def player_season(season, gen, public, teams_cache, log):
     # B102: every sample twice, garbage time out (the default) and in ("_g"), so the toggle moves the
     # attempts a reader sees with the percentage they belong to. Before, the counts were always "out".
     for sfx, tb, tot in (("", tb_nog, tot_nog), ("_g", tb_all.reindex(idx), tot_all)):
-        for k in ("poss", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg"):
+        for k in ("poss", "poss_pbp", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg"):
             N[k + sfx] = [rnd(x, 0) for x in tb[k].values]
         N["dposs" + sfx] = [rnd(tot.dposs.get(e), 0) for e in idx]
         N["n_tsa" + sfx] = [rnd(2 * (float(tot.fga.get(e, 0)) + 0.475 * float(tot.fta.get(e, 0))), 0) for e in idx]
@@ -865,6 +881,9 @@ def main():
         p = os.path.join(public, "cbb", "s", f"{s}.json.gz")
         if os.path.exists(p):
             d = lite(public, s)
+            gone = no_ghosts(d["values"])
+            if gone:
+                log(f"{s}: {gone} adjusted values with no raw value left out of careers and comps (B224; a rebuild of the season ends them)")
             docs[s] = {"P": d["players"], "V": d["values"], "through": d["through"]}
     careers(docs, public, log)
     seen, tn = {}, {}

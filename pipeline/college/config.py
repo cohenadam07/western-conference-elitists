@@ -90,7 +90,7 @@ STATS = [
     R("ts", "True shooting %", "Scoring", "skill", "pct1", "Scoring efficiency with threes and free throws counted at their worth.", "Points ÷ 2(FGA + 0.475 FTA). College's free-throw factor is 0.475", ESPN, "Settles over shooting chances.", n="n_tsa"),
     R("efg", "Effective FG%", "Scoring", "skill", "pct1", "Field-goal percentage with a three worth one and a half twos.", "(FGM + 0.5 3PM) ÷ FGA", ESPN, "", n="n_fga"),
     R("fg2", "2-point FG%", "Scoring", "skill", "pct1", "Accuracy inside the arc.", "2PM ÷ 2PA", ESPN, "", n="n_fg2a"),
-    R("uast70", "Unassisted makes", "Scoring", "skill", "per", "Baskets made with nobody credited for setting them up: self-created scoring.", "Unassisted FGM ÷ possessions", PBP, PER, family="pbp", settle="pts", n="poss"),
+    R("uast70", "Unassisted makes", "Scoring", "skill", "per", "Baskets made with nobody credited for setting them up: self-created scoring.", "Unassisted FGM ÷ possessions, both from the games whose play-by-play passed", PBP, PER, family="pbp", settle="pts", n="poss"),
     # ---------------------------------------------------------------- Shooting
     R("fg3", "3-point %", "Shooting", "skill", "pct1", "Accuracy from three. College 3P% barely repeats, so below the settle point the bar is hatched and the diamond shows where the player is likely to settle.", "3PM ÷ 3PA", ESPN, "The prior comes from FT% and how often the player shoots threes.", n="n_fg3a"),
     R("ft", "Free-throw %", "Shooting", "skill", "pct1", "Accuracy at the line, the best single clue to a player's shooting touch.", "FTM ÷ FTA", ESPN, "", n="n_fta"),

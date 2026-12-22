@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-18",
+"as_of": "2026-12-21",
 "teams": {
 "ATL": [
 {
@@ -892,12 +892,25 @@
 "IND": [
 {
 "season": "2026-27",
+"incomplete": true,
+"missing": [
+{
+"player": "Blake Wesley",
+"short": "new deal, salary not yet reported",
+"reason": "signed for the rest of the season on 2026-12-20; no source gives its salary, and a rest-of-season deal need not be the minimum",
+"since": "2026-12-20"
+}
+],
 "committed": 206299932,
 "dead_money": 0,
+"at_least": 206299932,
+"partial": [
+"committed"
+],
 "player_options": 0,
 "team_options": 0,
-"total": 206299932,
-"total_with_options": 206299932,
+"total": null,
+"total_with_options": null,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -905,10 +918,10 @@
 "first_apron": 209015000,
 "second_apron": 221686000
 },
-"cap_space": 0,
-"over_tax_by": 5871932,
-"status": "over the tax",
-"status_with_options": "over the tax",
+"cap_space": null,
+"over_tax_by": null,
+"status": "at least over the tax",
+"status_with_options": "at least over the tax",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
@@ -1308,8 +1321,8 @@
 },
 {
 "season": "2027-28",
-"committed": 86818374,
-"dead_money": 23183270,
+"committed": 70418374,
+"dead_money": 39583270,
 "player_options": 4000000,
 "team_options": 0,
 "total": 110001644,
@@ -1347,8 +1360,8 @@
 },
 {
 "season": "2028-29",
-"committed": 30746149,
-"dead_money": 22516603,
+"committed": 14346149,
+"dead_money": 38916603,
 "player_options": 29115990,
 "team_options": 25066407,
 "total": 53262752,

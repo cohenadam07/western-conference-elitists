@@ -126,7 +126,10 @@ export const tools = [
         }
         const r = await (await lazyRoom()).savantDictionary(args.dictionary)
         if (!args.dictionary.table) {
+          const { missingList } = await lazyRoom()
           const extra = Object.entries(m.tables).filter(([k, v]) => v.analysis_only && (!args.dictionary.sport || k.startsWith(`${args.dictionary.sport}.`)))
+          // both halves of the answer: many apps hand the model only the structured half (B206)
+          if (extra.length) r.structured.analysis_only_tables = Object.fromEntries(extra.map(([k, v]) => { const ss = Object.keys(v.seasons).sort(); return [k, { row: v.row, seasons: ss.length ? `${ss[0]} to ${ss[ss.length - 1]}` : null, ...(missingList(ss).length ? { missing_seasons: missingList(ss) } : {}) }] }))
           if (extra.length) r.text += `\n\nAlso for savant_sql only: ${extra.map(([k, v]) => `${k} (one row per ${v.row})`).join('; ')}.`
         }
         return r

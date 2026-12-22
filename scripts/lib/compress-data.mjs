@@ -40,6 +40,7 @@ import { gzipSync } from 'node:zlib'
 // Only files big enough to be worth it, and only ones fetched as whole documents.
 export const COMPRESSED = [
   'bcs/index.json',
+  'bcs/board.json',
   'savant-data.json',
   'football-savant-data.json',
   'ufc-savant-data.json',
