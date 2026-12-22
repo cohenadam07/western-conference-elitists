@@ -1272,10 +1272,10 @@ export function buildNflCallers({ dist }) {
 //
 // One row per spell in charge of a team (public/gms/g/<file>.json.gz), every spell since
 // 1979-80 in one pool. The page ranks GM Value Added, the title blend and expected titles
-// added against the ranked spells (two or more finished seasons) with its own rule, the
+// added against the ranked spells (anyone in charge for a game or a move) with its own rule, the
 // share of the pool strictly below over n - 1, 0 to 100 (`rule: 'below'`); those are stored
 // and passed through. Every other number on the card is ranked here the same way against the
-// same spells. A spell under the line keeps its numbers and is not ranked, as on the page.
+// same spells. A spell with neither is not ranked, as on the page.
 const GM_STATS = [
   ['gva', 'GM Value Added', 'GM Value Added', 'gsgn', 'Savant points added against an average GM in his seat: what his teams produced (luck-adjusted), plus what he left minus what he inherited. 5% a year discount; projected while still in office.', (s) => s.gm_value_added && s.gm_value_added['0.05'], 'pct_all'],
   ['per_season', 'Per season', 'GM Value Added', 'gsgn', 'GM Value Added divided by his seasons in charge.', (s) => s.gm_value_added_per_season],
@@ -1290,7 +1290,7 @@ const GM_STATS = [
   ['titles_won', 'Titles won', 'Titles', 'num2', 'Titles won, his share of each title season.', (s) => s.titles_won],
   ['titles_expected', 'Expected titles', 'Titles', 'num2', 'The titles the model expected from the same seasons.', (s) => s.titles_expected],
   ['playoff_luck', 'Playoff luck', 'Titles', 'us2', 'Titles won minus expected titles.', (s) => s.playoff_luck],
-  ['drafting', 'Drafting', 'Decisions', 'gsgn', 'Value of his picks against the consensus board where there is one, else against the slot, as they turned out.', (s) => s.detail && s.detail.drafting ? s.detail.drafting.over_slot : null],
+  ['drafting', 'Drafting', 'Decisions', 'gsgn', 'Value of his picks against what their slots usually produce, as they turned out.', (s) => s.detail && s.detail.drafting ? s.detail.drafting.over_slot : null],
   ['second_round', 'Second-round finds', 'Decisions', 'gsgn', 'Value found after pick 30.', (s) => s.detail && s.detail.drafting ? s.detail.drafting.second_round_finds : null],
   ['undrafted', 'Undrafted finds', 'Decisions', 'gsgn', 'Undrafted signings that worked.', (s) => s.detail && s.detail.undrafted_finds],
   ['trades', 'Trades, as they turned out', 'Decisions', 'gsgn', 'His trades, valued as they turned out.', (s) => s.detail && s.detail.trades ? s.detail.trades.turned_out : null],
@@ -1362,7 +1362,7 @@ export function buildNbaGms({ publicDir }) {
     posWord: 'Status',
     bases: [['league', 'Every ranked spell'], ['cohort', 'Your filters']],
     pool: 'every ranked GM spell since 1979-80',
-    qualify: 'Ranked: two or more finished seasons in charge; a shorter spell shows its numbers, unranked. Percentiles are the share of ranked spells below him (0 to 100), as on the GM cards. One row per spell with a team. Grey bars are money (how much, not how good).',
+    qualify: 'Ranked: everyone in charge for a game or a move, on what he has done so far. Percentiles are the share of ranked spells below him (0 to 100), as on the GM cards. One row per spell with a team. Grey bars are money (how much, not how good).',
     groups: ['GM Value Added', 'Titles', 'Decisions', 'Luck', 'Money'],
     filters: ['team', 'pos', 'exp', 'min'],
     expLabel: 'Seasons in charge',

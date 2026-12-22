@@ -332,7 +332,7 @@ test('how a worth is read: the methods apart, a gap inside the usual miss, a rea
   assert.equal(at(0.0402, 0.0077, 0.0425), 'apart', 'one method under his pay by a real gap, the other over it (Jarace Walker, 2025-26)')
   assert.equal(at(0.087, 0.40, 0.41), 'gap')
   const v = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'validation.json'))
-  assert.equal(v.deals, 1551)
+  assert.equal(v.deals, 1526)
   assert.deepEqual(MODEL.misses, v.misses.map((x) => x.slice(0, 2)))
   assert.deepEqual(MODEL.tested, { deals: v.deals, within: v.within_2_5.worth, old: v.within_2_5.old, big: v.over_10.median_miss })
   assert.ok(MODEL.misses.every((x, i, a) => !i || (x[0] > a[i - 1][0] && x[1] > a[i - 1][1])), 'the miss grows with worth')

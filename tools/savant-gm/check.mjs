@@ -45,7 +45,8 @@ test('the index lists every GM once and every GM has a file', () => {
   assert.equal(new Set(ids).size, ids.length, 'a GM is listed twice')
   for (const p of index.people) assert.ok(pages[p.file], `no file for ${p.name}`)
   assert.ok(index.people.length > 200, 'the index should hold every front-office head since 1979-80 (211 in November 2026)')
-  assert.equal(index.meta.version, '1.1.0')
+  // 2.0.0 is the code's version; 1.1.0 and 1.2.0 are what the files may say until the first refresh after it merges
+  assert.ok(['1.1.0', '1.2.0', '2.0.0'].includes(index.meta.version), `version ${index.meta.version}`)
   // the version pill and the footer say it before the data loads too
   const page = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
   for (const id of ['ver', 'footVer']) assert.match(page, new RegExp(`id="${id}"[^>]*>v${index.meta.version.replaceAll('.', '\\.')}<`), `${id} before the data loads`)
@@ -67,6 +68,18 @@ test('the Data Room decision tables are in a fixed order: agreed, then id, ids u
     }
   }
   assert.ok(seen.size > 30000, `only ${seen.size} decisions in the Data Room tables`)
+})
+
+// Dec 22, 2026: a team's own picks no trade had named were listed as "None"
+test('every player and pick on a card has a name', () => {
+  for (const [file, g] of Object.entries(pages)) {
+    for (const s of g.spells) {
+      for (const k of ['inherited_list', 'left_list', 'picks_owned']) {
+        for (const a of s[k] || []) assert.ok(a.label && !/^(None|null|undefined)$/.test(a.label), `${file}: ${k} lists ${a.id} as ${a.label}`)
+      }
+      for (const p of s.portfolio) assert.ok(p.top.every((x) => x && x !== 'None'), `${file}: portfolio ${p.date} names an asset ${p.top}`)
+    }
+  }
 })
 
 test('every file is valid JSON with no NaN, and every decision is whole', () => {
@@ -128,6 +141,33 @@ test('the boards are in order and point at real spells', () => {
     }
     if (board === 'active') assert.ok(rows.every((r) => r.end == null), 'the active board lists a GM no longer in office')
   }
+})
+
+// Dec 22, 2026: each season's place among the teams that year, and every pick a team owns or owes
+test('every tenure carries its season ranks, and a season is its floor plus its books', (t) => {
+  if (index.meta.version !== '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+  for (const g of Object.values(pages)) for (const s of g.spells) {
+    assert.ok(Array.isArray(s.season_ranks), `${g.name} ${s.team}: no season ranks`)
+    for (const r of s.season_ranks) {
+      assert.ok(r.rank >= 1 && r.rank <= r.of && r.of >= 22 && r.of <= 30, `${g.name} ${r.season}: ${r.rank} of ${r.of}`)
+      assert.ok(Math.abs(r.value - r.floor - r.books) < 0.11 && Math.abs(r.books - (r.closed - r.opened)) < 0.11, `${g.name} ${r.season}: the parts do not add up`)
+      if (r.so_far) assert.ok(s.active && r === s.season_ranks.at(-1), `${g.name} ${r.season}: only an active GM's last season is under way`)
+    }
+  }
+})
+
+test('the pick ledger places all 420 picks once, and only on front offices in charge now', (t) => {
+  if (index.meta.version !== '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+  const held = [], taken = new Set(), seen = new Map()       // two people can share a team (Denver): one ledger, the same on both cards
+  for (const g of Object.values(pages)) for (const s of g.spells) {
+    assert.equal(!!s.pick_ledger, !!s.active, `${g.name} ${s.team}: a ledger where there should be none, or none where there should be`)
+    if (!s.pick_ledger) continue
+    if (seen.has(s.team)) { assert.deepEqual(s.pick_ledger, seen.get(s.team), `${s.team}: two cards, two ledgers`); continue }
+    seen.set(s.team, s.pick_ledger)
+    for (const r of s.pick_ledger.rows) if (['own', 'from'].includes(r.kind)) held.push(r.id); else if (r.kind === 'taken') taken.add(r.id)
+  }
+  assert.equal(new Set(held).size, held.length, 'a pick is held twice')
+  assert.equal(new Set([...held, ...taken]).size, 420, 'thirty teams, two rounds, seven drafts')
 })
 
 test('a photo always carries its credit line', () => {

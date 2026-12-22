@@ -50,6 +50,13 @@
  },
   {
     "date": "2026-12-22",
+    "product": "NBA GM Savant",
+    "version": "2.0.0",
+    "text": "A new page, drawn to match NBA Savant. The front offices in charge now are up front with every team a tap away, and each GM opens on an overview with draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Every past move is graded again: a trade or signing now counts a player only until he leaves, and the grades on the day come from sharper projections. Trades since July 2005 also show their value after pay, luxury tax has its own line, and each team's future picks and pick swaps count, listed one by one. Set any two GMs side by side, or follow every trade since 1979 in the trade web. The league's penalties over Kawhi Leonard and Gary Trent Jr. are graded on their own. Every front office is ranked, from its first day",
+    "href": "/nba-gm-savant"
+  },
+  {
+    "date": "2026-12-22",
     "product": "WCE connector",
     "version": "3.14.0",
     "text": "The WCE connector now thinks like a basketball analyst: for the NBA and college it picks how many seasons to use, separates skill from a hot month, explains what's driving a player's numbers, and judges who fits next to whom",

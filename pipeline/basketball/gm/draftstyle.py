@@ -4,8 +4,8 @@ draft with two or more boards.
 
   deviation   he passed on the consensus best available; how far: the chosen player's board rank minus the best
               available's (a reach is positive)
-  success     each deviation against the player he passed on: a hit when the chosen player's first ten seasons beat
-              the best available's; the total is the sum of those differences (the drafting grade, as it turned out)
+  success     each deviation against the field, the next five on the board (consensus.field): a hit when the chosen
+              player's first ten seasons beat their average; the total is the sum of those differences
   fit/talent  inferred from roster needs at Guard, Wing and Big. On draft day his roster's minutes from the season just
               ended (players he still held), by position, against the league's share at each position that season;
               the position furthest below the league's share is the one his roster lacked. A talent pick takes the
@@ -71,7 +71,7 @@ def main():
                                  'fit_class': cls, 'lacking': lacking, 'chosen_pos': cp, 'best_available_pos': bp,
                                  'roster_share': {p: round(mine[p] / tot, 3) for p in POS} if tot else None,
                                  'minutes_for_team': round(played), 'minutes_seasons': max(0, seen),
-                                 'hit': (d['turned_out'] > 0) if dev and d['turned_out'] is not None else None}
+                                 'hit': (d['turned_out_field'] > 0) if dev and d.get('turned_out_field') is not None else None}
     json.dump(out, open(os.path.join(OUT, 'gm_draft_style.json'), 'w'), indent=0)
     c = collections.Counter(v['fit_class'] for v in out.values())
     print('board picks', len(out), dict(c), '| no lacking position', sum(1 for v in out.values() if v['lacking'] is None))

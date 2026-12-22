@@ -75,6 +75,28 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_b65.py || rc=1
           # B71: held transactions released only on a second source; its real-table cases read the built tenures
           python3 -W ignore pipeline/basketball/gm/tests_held.py || rc=1
+          # each team's own picks, forfeits, swaps, and draft grades against the slot and the next five (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_ownpicks.py built || rc=1
+          # what a move brought until the player left, added up a second way, and the hand-checked trades (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_until_left.py || rc=1
+          # called-off trades, trades listed twice, draft-night order (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_called_off.py || rc=1
+          # sign-and-trades by evidence, picks priced by class, trades after pay (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_pay_class.py || rc=1
+          python3 -W ignore pipeline/basketball/gm/tests_penalties.py || rc=1
+          # what a right to swap picks is worth, priced a second way; the tax bills against the published ones; who worked for whom
+          python3 -W ignore pipeline/basketball/gm/tests_swaps.py || rc=1
+          python3 -W ignore pipeline/basketball/gm/tests_taxline.py || rc=1
+          python3 -W ignore pipeline/basketball/gm/tests_exec_links.py || rc=1
+          # the trails of the biggest moves and the front-office families, on the built pages
+          python3 -W ignore pipeline/basketball/gm/tests_trails.py built || rc=1
+          # the trade web, counted again from the ledger
+          python3 -W ignore pipeline/basketball/gm/tests_web.py built || rc=1
+          # habits, how the roster was built and title chances, each worked out a second way (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_habits.py built || rc=1
+          # each season's rank and the pick ledger, each worked out a second way from the built pages
+          python3 -W ignore pipeline/basketball/gm/tests_season_ranks.py built || rc=1
+          python3 -W ignore pipeline/basketball/gm/tests_pickledger.py built || rc=1
           exit $rc
       - name: Control Room check-in
         if: always()
