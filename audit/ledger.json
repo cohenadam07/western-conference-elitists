@@ -834,6 +834,25 @@
    "bugs": [
     "B243"
    ]
+  },
+  {
+   "id": "CBB Savant play context (team page, cbb_play_context, cbb_shot_chart, cbb_player_splits shot clock and clutch)",
+   "definition": "Possession starts, transition, after own timeouts, clutch, shot clock and shot charts, own and allowed, garbage time out: games between two Division I teams whose play-by-play passed the season's shooting check (games.pkl non_d1 = 0 and pbp_ok). The rotation map keeps non-D1 games and says so; cbb.possessions keeps every logged game.",
+   "covers": "2025-26 and the season in progress. Pools: D1 teams with 5+ mapped games or 300+ possessions, that season",
+   "inputs": "season.py's poss.pkl, shots.pkl and games.pkl, rebuilt from ESPN's play-by-play",
+   "second_calc": "tools/savant-cbb/context.mjs counts each team's possessions and points again from the published cbb.possessions rows against D1 opponents and holds them to the card, every team and season",
+   "totals": "Starts add up to possessions, and the D1 teams' possessions to the league's",
+   "cases": "pipeline/college/test_b310_b321.py B311 and B318 (made-up games through context.build). Real rows, Dec 22 2026: Montana State 2026-27 transition 94 trips and 101 points (was 123 and 161); Jah'Likai King (Little Rock) 115 shots (his chart read 144, his season's box scores 134)",
+   "outside": "None: no free source publishes these counts",
+   "gate": "npm run check:savant-cbb",
+   "checks": [
+    "pipeline/college/test_b310_b321.py",
+    "tools/savant-cbb/context.mjs"
+   ],
+   "bugs": [
+    "B311",
+    "B318"
+   ]
   }
   ]
 }

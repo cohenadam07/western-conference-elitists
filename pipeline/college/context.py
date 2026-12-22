@@ -1,7 +1,9 @@
 """
 context.py — play context for CBB Savant (Nov 2026): what the box score can't say.
 
-From one season's working files (rebuilt/<season>/shots.pkl, poss.pkl, stints.json.gz) it writes:
+From one season's working files (rebuilt/<season>/shots.pkl, poss.pkl, stints.json.gz) it writes the files
+below. Every count is of games between two D1 teams whose play-by-play passed its check, but for the rotation
+map and the Data Room's possessions, which keep the games against non-D1 teams (B311, B318, Dec 2026):
 
   public/cbb/ctx/<season>/<team>.json   the team's play context and each player's:
       starts      possessions by how they began (after a made basket, a defensive rebound, a steal,
@@ -102,6 +104,11 @@ def pbp_shots(S, G):
     if S is None or G is None:
         return S
     return S[S.gid.astype(str).isin(set(G.gid[G.pbp_ok.astype(bool)].astype(str)))]
+
+
+def d1_gids(G):
+    """The games between two Division I teams."""
+    return set(G.gid[G.non_d1 == 0].astype(str))
 
 
 def load(season):
@@ -236,7 +243,7 @@ def build(season, public=PUBLIC, log=print):
     S = pbp_shots(S, G)
     rot, games, used = rotation(stints) if stints else ({}, {}, {})
     teams = set(rot)
-    has_pbp = S is not None and P is not None and len(P) > 0
+    has_pbp = S is not None and P is not None and G is not None and len(P) > 0
     dates = {}
     if G is not None:
         dates = dict(zip(G.gid.astype(str), G.date.astype(str)))
@@ -254,17 +261,23 @@ def build(season, public=PUBLIC, log=print):
         home = dict(zip(G.gid, G.home)) if G is not None else {}
         away = dict(zip(G.gid, G.away)) if G is not None else {}
         P["opp"] = [away.get(g) if t == home.get(g) else home.get(g) for g, t in zip(P.gid, P.team)]
+        # B311 (Dec 22 2026): the card says "D1 games", and these frames held the games against non-D1 teams too:
+        # Montana State's transition read 1.309 a possession, 72nd of 365, where its D1 games say 1.074, about
+        # 294th. The Data Room's possessions table (`every`) keeps all games, as its rows name the opponent.
+        every = P
+        teams |= set(P[P.g == 0].team.unique())
+        d1g = d1_gids(G)
+        S, P = S[S.gid.astype(str).isin(d1g)], P[P.gid.astype(str).isin(d1g)]
         Pn = P[P.g == 0]
-        teams |= set(Pn.team.unique())
     d1 = None
     tp = os.path.join(public, "cbb", "teams", f"{season}.json.gz")
     if os.path.exists(tp):
         d1 = {r["id"] for r in json.loads(gzip.decompress(open(tp, "rb").read()))["teams"]}
-    league = {"season": season, "through": through, "pbp": has_pbp}
+    league = {"season": season, "through": through, "pbp": has_pbp, "scope": "d1"}     # which games the counts hold (B311)
     left_map = left_out(season, used, G)
     team_docs = {}
     if has_pbp:
-        # league baselines: D1 teams' own possessions and shots (games against non-D1 opponents count)
+        # league baselines: D1 teams' own possessions and shots, in games against each other
         Ld = Pn if d1 is None else Pn[Pn.team.isin(d1)]
         Sd = S if d1 is None else S[S.team.isin(d1)]
         lb = bins(Sd)
@@ -326,7 +339,7 @@ def build(season, public=PUBLIC, log=print):
             doc["players"] = pl
             # the Data Room rows
             rows = []
-            for r in P[P.team == team].itertuples(index=False):
+            for r in every[every.team == team].itertuples(index=False):
                 rows.append([str(r.gid), dates.get(str(r.gid)), r.opp, int(r.period), r1(r.start), r1(r.end), r1(r.first) if r.first == r.first else None, r.kind, ["none", "media", ["team", "own", "opponent"][int(r.ato_by)]][int(r.ato)], int(r.pts), int(r.g), int(r.clutch), int(r.margin), list(r.five), list(r.dfive)])
             jdump(os.path.join(public, "cbb", "pos", season, f"{team}.json"), {"season": season, "team": team, "through": through,
                   "cols": ["gid", "date", "opp", "period", "start", "end", "first_action", "start_kind", "timeout_before", "pts", "garbage", "clutch", "margin", "five", "opp_five"], "rows": rows})

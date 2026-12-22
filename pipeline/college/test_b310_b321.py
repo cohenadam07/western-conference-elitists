@@ -71,5 +71,33 @@ class B318(unittest.TestCase):
         self.assertEqual(sum(b[2] for b in self.read("ctx", "2026-27", "league.json")["bins"]), 14)
 
 
+class B311(unittest.TestCase):
+    """"D1 games" on the play context card means D1 games; the Data Room's possessions keep every game."""
+
+    def setUp(self):
+        # A: 10 trips worth 1 against B, and 5 worth 2 against a team that is not D1
+        self.read = context(shot("d1", "A", "B", "man", 10, 0) + shot("non", "A", "X", "man", 5),
+                            poss("d1", "A", 10, 1) + poss("d1", "B", 10, 1) + poss("non", "A", 5, 2, clutch=1) + poss("non", "X", 5, 0),
+                            [("d1", "2026-11-20", "A", "B", 0, True), ("non", "2026-11-10", "A", "X", 1, True)])
+
+    def test_the_card_counts_d1_games(self):
+        d = self.read("ctx", "2026-27", "A.json")
+        self.assertEqual(d["poss"], [10, 10, 10, 10])
+        self.assertEqual(d["transition"]["own"], [10, 10, 10])            # 1.00 a trip; 15 and 20, 1.33, before
+        self.assertEqual(d["starts"]["own"]["dreb"], [10, 10])
+        self.assertEqual(d["clutch"], {"own": [0, 0], "opp": [0, 0], "games": 0})
+        self.assertEqual(d["players"]["man"]["fga"], 10)
+        self.assertEqual(sum(b[2] for b in d["shots"]["own"]), 10)
+
+    def test_the_league_is_its_teams(self):
+        L = self.read("ctx", "2026-27", "league.json")
+        self.assertEqual((L["poss"], L["scope"]), ([20, 20], "d1"))
+        self.assertEqual(sum(b[2] for b in L["bins"]), 10)
+
+    def test_the_data_room_keeps_every_game(self):
+        rows = self.read("pos", "2026-27", "A.json")["rows"]
+        self.assertEqual((len(rows), {r[2] for r in rows}), (15, {"B", "X"}))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
