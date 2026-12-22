@@ -129,7 +129,24 @@ const readOnce = (rel) => JSON.parse(readFileSync(path.join(PUB, rel), 'utf8')) 
 const extSeason = (season) => { try { return readOnce(`savant-ext/s/${season}.json`) } catch { return null } }
 const MAT = 'NBA.com stats (stats.nba.com) matchup data (LeagueSeasonMatchups: who guarded whom, partial possessions)'
 const MTCHC_FORMULA = 'average threat of the players he guarded, weighted by matchup possessions; threat = mean of three parts (Scoring: Points / 75 and points above league-average efficiency; Creation: Assist %, potential assists / 75, assist points created / 75, time of possession / 75; Overall: Offensive BPM and, from 2025-26, on-ball gravity, net of Scoring), each z-scored within the season against 500+ minute players and shrunk toward average by minutes / (minutes + k)'
+const PBP = 'ESPN play-by-play (who was on the floor for every possession), regular season, garbage time included; NBA Savant (pipeline/basketball/rapm.py)'
+const RAPM_IS = 'points per 100 possessions against the league\'s average possession, from one ridge regression over every stretch with the same ten players on the floor: each player pulled toward the average player by 1,500 possessions on offense and 3,000 on defense, home court taken out, threes and free throws counted at the shooter\'s own rate that season'
+const R3 = 'this season at full weight, last season at half, the one before at a quarter'
+const RAPM_CAVEAT = 'Read it with its range (the _moe column): two players whose ranges overlap a lot are not clearly different, and players who almost always share the floor are hard to tell apart. A game is left out when its play-by-play misses the final score by more than 2 points or has more than two minutes with nothing logged.'
+const rapmDict = (k, name, over, first, low) => ({
+  [k]: { definition: `${name}: ${RAPM_IS}; ${over}. ${/^o/.test(k) ? 'The offensive half.' : /^d/.test(k) ? 'The defensive half: positive means fewer points allowed.' : 'Offense plus defense.'}`, unit: 'points per 100 possessions', source: PBP, first_season: first, caveat: `${RAPM_CAVEAT} ${low}` },
+  [`${k}_moe`]: { definition: `Half the width of the 90% range for his true ${name}: the range is ${k} plus or minus this.`, unit: 'points per 100 possessions', source: PBP, first_season: first, caveat: 'The model\'s own error, 1.645 standard errors: it holds if the model is right.' },
+})
+const RAPM_KEYS = ['rapm3', 'orapm3', 'drapm3', 'rapm1', 'orapm1', 'drapm1']
 const DICTIONARY = {
+  ...rapmDict('rapm3', '3-year RAPM', R3, '2005-06', 'Low sample under 4,000 possessions (rapm3_poss).'),
+  ...rapmDict('orapm3', '3-year RAPM on offense', R3, '2005-06', 'Low sample under 3,000 offensive possessions.'),
+  ...rapmDict('drapm3', '3-year RAPM on defense', R3, '2005-06', 'Low sample under 7,000 defensive possessions.'),
+  ...rapmDict('rapm1', 'Season RAPM', 'this season alone', '2003-04', 'Low sample under 3,000 possessions (rapm1_poss); the 3-year number is the steadier one.'),
+  ...rapmDict('orapm1', 'Season RAPM on offense', 'this season alone', '2003-04', 'Low sample under 2,100 offensive possessions.'),
+  ...rapmDict('drapm1', 'Season RAPM on defense', 'this season alone', '2003-04', 'Always a low sample: it needs about 7,000 defensive possessions and nobody plays that many in a season.'),
+  rapm3_poss: { definition: 'Possessions behind 3-year RAPM: the average of his offensive and defensive possessions over the three seasons, unweighted.', unit: 'possessions', source: PBP, first_season: '2005-06', caveat: 'Only games that pass the play-by-play checks.' },
+  rapm1_poss: { definition: 'Possessions behind Season RAPM: the average of his offensive and defensive possessions this season.', unit: 'possessions', source: PBP, first_season: '2003-04', caveat: 'Only games that pass the play-by-play checks.' },
   mtch: { definition: 'Matchup difficulty: the scoring level of the players he guarded, the possession-weighted average of their season points per game.', unit: 'points per game', source: MAT, first_season: '2017-18', caveat: 'Context for his defense, not a measure of it. 2024-25 and 2025-26 are rebuilt from the NBA\'s revised matchup tables (Nov 2026). Hatched on the page under 530 matchup possessions.' },
   mtchc: { definition: `Matchup difficulty (creation-weighted): the ${MTCHC_FORMULA}.`, unit: 'average z-score (0 = a league-average assignment; qualified defenders run about -0.1 to +0.4)', source: `${MAT}; threat inputs are NBA Savant's own stats`, first_season: '2017-18', caveat: 'Describes how hard his assignments are, not how well he defends them. Bigs who guard scoring bigs rank lower because bigs create less: compare bigs with bigs. Low sample under 560 matchup possessions; settles around 1,600. mtchc = (mtchc_score + mtchc_create + mtchc_overall) / 3.' },
   mtchc_score: { definition: 'The Scoring part of mtchc: the possession-weighted average Scoring part (Points / 75 and points above league-average efficiency) of the players he guarded.', unit: 'average z-score', source: MAT, first_season: '2017-18', caveat: 'Low sample under 600 matchup possessions.' },
@@ -144,7 +161,7 @@ const DICTIONARY = {
 export const EXTRA = {
   'nba.player_seasons': {
     row: 'player-season (NBA Savant)',
-    note: "NBA Savant's player-seasons as the page holds them (public/savant-data.json and savant-current.json): pos is the page's position group (Guard, Wing, Forward or Center; three groups, with Big for both, until NBA Savant 2.12.0 in Dec 2026), qualified the page's flag (20+ games at 15+ minutes), and ppg/rpg/apg/mpg its per-game line. mtch, mtchc, its three parts and matchup_poss are the page's matchup-difficulty stats, and mhunt, its two parts and mhunt_note its isolation targeting (a context stat), 2017-18 on (null before, and for a player who guarded no one); the dictionary defines each. Join to nba.player_games on season and player_id.",
+    note: "NBA Savant's player-seasons as the page holds them (public/savant-data.json and savant-current.json): pos is the page's position group (Guard, Wing, Forward or Center; three groups, with Big for both, until NBA Savant 2.12.0 in Dec 2026), qualified the page's flag (20+ games at 15+ minutes), and ppg/rpg/apg/mpg its per-game line. mtch, mtchc, its three parts and matchup_poss are the page's matchup-difficulty stats, and mhunt, its two parts and mhunt_note its isolation targeting (a context stat), 2017-18 on (null before, and for a player who guarded no one). rapm3 is 3-year RAPM (2005-06 on) and rapm1 Season RAPM (2003-04 on), with their halves (orapm, drapm), 90% ranges (_moe) and possessions (_poss). The dictionary defines each. Join to nba.player_games on season and player_id.",
     dictionary: DICTIONARY,
     seasons: async () => {
       const d = readJson('savant-data.json'), c = readJson('savant-current.json')
@@ -154,13 +171,15 @@ export const EXTRA = {
       const d = readJson('savant-data.json'), c = readJson('savant-current.json')
       const src = (c.data[season] || d.data[season])
       const ext = extSeason(season)
-      const at = ext ? Object.fromEntries(['mtchc', 'mtchc_score', 'mtchc_create', 'mtchc_overall', 'mhunt', 'mhunt_faced', 'mhunt_exp'].map((k) => [k, ext.keys.indexOf(k)])) : {}
+      const at = ext ? Object.fromEntries(['mtchc', 'mtchc_score', 'mtchc_create', 'mtchc_overall', 'mhunt', 'mhunt_faced', 'mhunt_exp', ...RAPM_KEYS, ...RAPM_KEYS.map((k) => `${k}_moe`)].map((k) => [k, ext.keys.indexOf(k)])) : {}
       const cell = (p, k) => { const r = ext && (ext.players[String(p.id)] || {}).season; const c = r && at[k] >= 0 ? r[at[k]] : null; return c || null }
-      const columns = ['player_id', 'player', 'team', 'pos', 'age', 'exp', 'qualified', 'ppg', 'rpg', 'apg', 'mpg', 'mtch', 'mtchc', 'mtchc_score', 'mtchc_create', 'mtchc_overall', 'matchup_poss', 'mhunt', 'mhunt_faced', 'mhunt_exp', 'mhunt_note']
+      const columns = ['player_id', 'player', 'team', 'pos', 'age', 'exp', 'qualified', 'ppg', 'rpg', 'apg', 'mpg', 'mtch', 'mtchc', 'mtchc_score', 'mtchc_create', 'mtchc_overall', 'matchup_poss', 'mhunt', 'mhunt_faced', 'mhunt_exp', 'mhunt_note',
+        ...RAPM_KEYS.flatMap((k) => [k, `${k}_moe`]), 'rapm3_poss', 'rapm1_poss']
       const rows = (src.players || []).map((p) => [p.id, p.name, p.team ?? null, p.pos ?? null, p.age ?? null, p.exp ?? null, p.qualified === true, p.line?.ppg ?? null, p.line?.rpg ?? null, p.line?.apg ?? null, p.line?.mpg ?? null,
         p.m?.mtch?.season?.v ?? null, cell(p, 'mtchc')?.[0] ?? null, cell(p, 'mtchc_score')?.[0] ?? null, cell(p, 'mtchc_create')?.[0] ?? null, cell(p, 'mtchc_overall')?.[0] ?? null,
         cell(p, 'mtchc')?.[1] ?? p.m?.mtch?.season?.n ?? null,
-        cell(p, 'mhunt')?.[0] ?? null, cell(p, 'mhunt_faced')?.[0] ?? null, cell(p, 'mhunt_exp')?.[0] ?? null, cell(p, 'mhunt')?.[2] ?? null])
+        cell(p, 'mhunt')?.[0] ?? null, cell(p, 'mhunt_faced')?.[0] ?? null, cell(p, 'mhunt_exp')?.[0] ?? null, cell(p, 'mhunt')?.[2] ?? null,
+        ...RAPM_KEYS.flatMap((k) => [cell(p, k)?.[0] ?? null, cell(p, `${k}_moe`)?.[0] ?? null]), cell(p, 'rapm3')?.[1] ?? null, cell(p, 'rapm1')?.[1] ?? null])
       return { columns, rows, through: (c.data[season] && c.through) || null }
     },
   },

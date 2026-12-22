@@ -5,4 +5,5 @@ pandas>=2.2
 numpy>=2.0
 scikit-learn==1.9.0
 joblib
+scipy>=1.13       # rapm.py's solver; scikit-learn brings it anyway
 requests
