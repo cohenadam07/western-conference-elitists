@@ -281,7 +281,7 @@ NBA_SHOTS = {
 
 # ---------------------------------------------------------------- CFB
 CFB_PLAYS = {
-    'game_id': C('ESPN game id', 'id', CFBS, 2014), 'play_id': C('ESPN play id', 'id', CFBS, 2014), 'drive_id': C('ESPN drive id', 'id', CFBS, 2014),
+    'game_id': C('ESPN game id', 'id', CFBS, 2014), 'play_id': C('ESPN play id, as text: most have 18 digits, more than a number keeps exactly. One play of one game', 'id', CFBS, 2014), 'drive_id': C('ESPN drive id', 'id', CFBS, 2014),
     'season_type': C('2 regular season, 3 postseason', 'code', CFBS, 2014), 'week': C('Week', 'week', CFBS, 2014),
     'date': C('Game date (Eastern)', 'YYYY-MM-DD', CFBS, 2014), 'period': C('Quarter (5+ = overtime)', 'quarter', CFBS, 2014),
     'secs_left_half': C('Seconds left in the half', 'seconds', CFBS, 2014), 'secs_left_game': C('Seconds left in regulation', 'seconds', CFBS, 2014),

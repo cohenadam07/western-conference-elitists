@@ -93,6 +93,19 @@
       "bugs": ["B51"]
     },
     {
+      "id": "cfb.plays.play_id",
+      "definition": "ESPN's id for the play, as text, every digit. One play of one game. Kept as text because most have 18 digits, and a reader in JavaScript rounds a whole number over 2^53.",
+      "covers": "2014 on, every play of cfb.plays (savant_data, savant_sql, savant_analyze)",
+      "inputs": "The play frame CFB Savant's own tables are summed from (pipeline.cfb.playergame.prepare_plays)",
+      "second_calc": "All 13 published seasons read in Python, which holds every digit: 1,738,199 plays, no id twice in a game. The Parquet copies as published on Dec 22 2026, read in SQL: 2014 136,474 plays with 83,915 ids, 2025 141,107 with 129,505, 2026 140,371 with 140,335",
+      "totals": "Plays in a season = different (game_id, play_id) pairs in it",
+      "cases": "pipeline/dataroom/test_cfb_play_ids.py: four made-up neighbours a decimal cannot tell apart; tools/dataroom/widen.test.sh case 6: three made-up seasons from decimals to text; tools/dataroom/check.mjs: a filter on one long id",
+      "outside": "None (ESPN's own id)",
+      "gate": "pipeline/dataroom/common.py and parquet.mjs refuse a whole number over 2^53 in any table; tools/dataroom/health.mjs daily (hard)",
+      "checks": ["pipeline/dataroom/test_cfb_play_ids.py", "tools/dataroom/widen.test.sh", "tools/dataroom/health.mjs"],
+      "bugs": ["B397"]
+    },
+    {
       "id": "savant_sql: a season filter",
       "definition": "WHERE season = ... reads that season's file and only its rows, whatever the shape of the query.",
       "covers": "Every Data Room table, every sport",
