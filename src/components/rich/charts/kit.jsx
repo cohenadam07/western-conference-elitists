@@ -1,6 +1,7 @@
 // Shared pieces for the interactive article charts: sizing, scales, ticks, colors, the
 // tooltip and the frame every chart sits in (title, caption, source, and a data-table view).
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Loading, { loadFetch } from '../../Loading.jsx'
 
 // Player identity colors. Validated as a set (scripts in the dataviz method): blue, orange and
 // green pass every all-pairs check on white; violet joins them only where series are adjacent
@@ -84,7 +85,7 @@ export function useJson(url) {
   useEffect(() => {
     if (!url) return
     let alive = true
-    fetch(url)
+    loadFetch(url)
       .then((r) => {
         if (!r.ok) throw new Error(`${r.status}`)
         return r.json()
@@ -97,6 +98,9 @@ export function useJson(url) {
   }, [url])
   return state
 }
+
+// The frame a chart shows while its numbers arrive.
+export const ChartLoading = () => <Loading kind="chart" size="sm" label="Loading the chart" />
 
 // A floating label that follows the pointer inside a chart.
 export function Tip({ x, y, w, children }) {

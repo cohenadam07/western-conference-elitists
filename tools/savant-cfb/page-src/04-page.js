@@ -6,7 +6,7 @@ var S={asView:(function(){try{return localStorage.getItem('cfb-as-view')==='list
 var $=function(s,r){return (r||document).querySelector(s);};
 var HEAD='https://a.espncdn.com/i/headshots/college-football/players/full/';
 var LOGO='https://a.espncdn.com/i/teamlogos/ncaa/500/';
-function load(p){if(!cache[p])cache[p]=fetch(API+p).then(function(r){if(!r.ok)throw new Error(p+' '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p).then(function(r){if(!r.ok)throw new Error(p+' '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function mix(a,b,t){return a.map(function(v,i){return Math.round(v+(b[i]-v)*t);});}
 function col(p){var L=[28,78,134],Md=[194,192,182],H=[188,58,44];var c=p<50?mix(L,Md,p/50):mix(Md,H,(p-50)/50);return 'rgb('+c.join(',')+')';}
@@ -562,6 +562,8 @@ document.addEventListener('change',function(e){var t=e.target;
   else if(t.id==='lbstat'){S.lbStat=t.value;render(true);}});
 
 /* ---------- routing ---------- */
+/* the skeleton for the page being opened (public/wce-load.js) */
+function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:h==='all-savant'?['title five','Loading the All-Savant team']:['title rows*2','Loading '+(h==='teams'?'every team':h==='leaders'?'the leaders':'this season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
 var seq=0;
 function render(keep){
   var h=location.hash.replace(/^#/,'')||'home',m,view,key='home',small=true,my=++seq;
@@ -579,12 +581,13 @@ function render(keep){
   document.querySelectorAll('#tabs a').forEach(function(a){if(a.dataset.k===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');var base=a.getAttribute('href').replace(/\/\d{4}$/,'');a.setAttribute('href',base+(S.season!==IDX.current&&base!=='#home'?'/'+S.season:''));});
   $('#season').value=String(want&&/^player-/.test(h)?want:S.season);
   var v=$('#view'),sy=window.scrollY;
-  if(!keep)v.innerHTML='<p class="empty">Loading…</p>';
-  view.then(function(html){if(my!==seq)return;v.innerHTML=html;if(keep)window.scrollTo(0,sy);else if(small)window.scrollTo(0,Math.min(window.scrollY,$('#hero').offsetTop));})
+  if(!keep)v.innerHTML=waiting(h);
+  view.then(function(html){if(my!==seq)return;v.innerHTML=html;if(window.wceLoad)wceLoad.ready();if(keep)window.scrollTo(0,sy);else if(small)window.scrollTo(0,Math.min(window.scrollY,$('#hero').offsetTop));})
     .catch(function(e){if(my!==seq)return;console.error(e);v.innerHTML='<p class="empty">That page could not load. Check the address, or refresh to try again.</p>';});}
 window.addEventListener('hashchange',function(){render();});
 (function(){var bg=$('#herobg'),ph='CFB SAVANT · ',s='';for(var i=0;i<7;i++)s+='<div>'+(i%2?'&nbsp;&nbsp;&nbsp;&nbsp;':'')+new Array(9).join(ph)+'</div>';bg.innerHTML=s;
   [['left:3%;top:22px;width:80px;height:80px;border-radius:50%;background:#0F6E5C;transform:rotate(-8deg)'],['left:13%;top:128px;width:110px;height:50px;border-radius:10px;background:#BC3A2C;transform:rotate(9deg)'],['left:23%;top:30px;width:56px;height:56px;background:#FFD25A;transform:rotate(14deg)'],['right:4%;top:26px;width:96px;height:96px;border-radius:50%;background:#5B2A86;transform:rotate(6deg)'],['right:15%;top:134px;width:118px;height:46px;border-radius:26px;background:#C2561C;transform:rotate(-11deg)'],['right:25%;top:18px;width:50px;height:50px;background:#7A1F2B;transform:rotate(-18deg)']].forEach(function(c){var e=document.createElement('div');e.className='cp';e.setAttribute('aria-hidden','true');e.setAttribute('data-tilt','');e.style.cssText=c[0];$('#hero').insertBefore(e,$('#hero .in'));});})();
+if(window.wceLoad)wceLoad.plan(['registry','index','search','honours'].map(function(f){return API+f+'.json';}).concat([API+'s/*'],/^#player-/.test(location.hash)?[API+'p/*',[API+'t/*',2e5],API+'x/*']:/^#(team|playoff)/.test(location.hash)?[API+'teams/*']:[API+'allsavant/*']));
 Promise.all([load('registry.json'),load('index.json'),load('search.json'),load('honours.json').catch(function(){return {};})]).then(function(a){
   REG=a[0];IDX=a[1];SEARCH=a[2];HON=a[3]||{};REG.stats.forEach(function(s){BYK[s.key]=s;});
   SEARCH.teams.forEach(function(t){TEAMK[t[0]]=t;});

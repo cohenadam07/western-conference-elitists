@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import Loading from './components/Loading.jsx'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
 import Navbar from './components/Navbar.jsx'
@@ -68,9 +69,9 @@ function App() {
           <Route path="/comp-chain" element={<CompChain />} />
           <Route path="/dynasty" element={<Dynasty />} />
           <Route path="/analytics" element={<AnalyticsArchive />} />
-          <Route path="/lab" element={<Suspense fallback={null}><Lab /></Suspense>} />
-          <Route path="/inbox" element={<Suspense fallback={null}><Inbox /></Suspense>} /> {/* private: contact messages + list health */}
-          <Route path="/edge" element={<Suspense fallback={null}><EdgeLab /></Suspense>} /> {/* private: Edge Lab */}
+          <Route path="/lab" element={<Suspense fallback={<Loading kind="title cards" label="Loading WCE Lab" className="app-load" />}><Lab /></Suspense>} />
+          <Route path="/inbox" element={<Suspense fallback={<Loading kind="rows" label="Loading the inbox" className="app-load" />}><Inbox /></Suspense>} /> {/* private: contact messages + list health */}
+          <Route path="/edge" element={<Suspense fallback={<Loading kind="rows" label="Loading Edge Lab" className="app-load" />}><EdgeLab /></Suspense>} /> {/* private: Edge Lab */}
           <Route path="*" element={<NotFound />} />
           </Routes>
         </div>

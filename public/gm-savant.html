@@ -70,6 +70,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .hero .search{width:100%;max-width:544px;z-index:20}
 .hero .search input{width:100%;font-size:18px;padding:15px 20px 15px 52px;border-radius:16px;box-shadow:0 14px 36px -16px rgba(34,57,90,.3)}
 .hero .search svg{position:absolute;left:19px;top:50%;width:21px;height:21px;margin-top:-10px;color:var(--faint);pointer-events:none}
+.hero-load{margin-top:30px}
 .teams{display:grid;grid-template-columns:repeat(15,44px);gap:6px;justify-content:center;margin-top:28px}
 .teams a{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:background .15s,transform .15s}
 .teams a:hover{background:var(--surface);transform:translateY(-2px)}
@@ -411,7 +412,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 /* the trade web */
 .webgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 32px}
 .webbar{display:flex;gap:10px;align-items:center;margin:0 0 10px}.webbar .search{flex:1;max-width:340px}.webbar .search input{width:100%}.webbar .chip,.webtime .chip{min-height:42px}
-.webbox{position:relative;width:100%}
+.webbox{position:relative;width:100%}#webWait{position:absolute;inset:0;display:grid;align-content:center;padding:0 14px}
 #webCanvas{display:block;width:100%}
 .wt{position:absolute;left:0;top:0;padding:0;border:0;background:none;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:opacity .2s}
 .wt .logo{width:24px;height:24px}.wt .shield{font-size:12px;letter-spacing:-.03em;border-radius:50%}.wt:hover{background:rgba(34,57,90,.08)}.wt.off{opacity:.28}
@@ -491,10 +492,12 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
   .vheads,.vbar,.v2{gap:0 18px}.vn{font-size:23px}.vm .logo,.vm .shield{width:44px;height:44px}.vt{font-size:13px}.vh .chip{min-height:42px}
 }
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <nav class="sv-tabs" aria-label="NBA GM Savant sections"><a class="sv-tab on" href="#" data-tab="gms">Front offices</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#web" data-tab="web">Trade web</a><a class="sv-tab" href="#tree" data-tab="tree">The tree</a><a class="sv-tab" href="#method" data-tab="method">How it works</a></nav>
+<wce-loading boot cover for="deep" at="47px" kind="head tabs bars*2 chart" label="Loading NBA GM Savant"></wce-loading>
 <div class="wrap">
   <header class="top">
     <div class="brandwrap"><a class="wce" href="/" aria-label="WCE Hoops home">WCE</a><a class="brand-word" href="#">NBA GM <span>Savant</span></a><span class="vchip" id="ver" title="Version">v2.0.0</span></div>
@@ -509,6 +512,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
         <h1 class="hero-title">NBA GM <em>Savant</em></h1>
         <p class="hero-tag">Every front office since 1979-80, judged on what was known the day of each move and on how it turned out.</p>
         <div class="search"><label for="homeq" class="sr">Find a GM or a team</label><input id="homeq" type="search" placeholder="Search any GM or team" autocomplete="off" aria-controls="homeRes"/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><div class="results" id="homeRes" role="listbox" hidden></div></div>
+        <wce-loading boot for="home" class="hero-load" kind="logos" label="Loading every front office since 1979-80">Loading…</wce-loading>
         <div class="teams" id="teams"></div>
         <p class="teams-lab" id="teamNote">Pick a team to see who runs it now.</p>
       </div>
@@ -516,7 +520,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
     <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Who makes teams better</h2></div>
       <div class="ctl"><div class="seg" id="homeSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="homeMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
       <p class="sub">Percentiles are against every GM job since 1979-80.</p>
-      <div id="homeBoard"></div>
+      <div id="homeBoard"><wce-loading boot for="home" plain size="sm" kind="board" label="Loading the rankings">Loading…</wce-loading></div>
       <p class="cap" id="homePool"></p>
     </div>
     <p class="cap"><b>What's new in v2.0.0.</b> A new page. Each front office opens on an overview, with its draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Any two front offices can be set side by side, each season has a rank, and every pick owned or owed in the next seven drafts is listed with its terms. Every past move is graded again: a trade or signing now counts a player only until he leaves. The full list is in <a href="#method">How it works</a>. <span id="through"></span></p>
@@ -1574,9 +1578,11 @@ function homeCard() {
 // ---- the tab
 function webTab(h) {
   if (!WEB) {
-    $('webCard').innerHTML = '<p class="cap">Loading every trade since 1979.</p>';
-    return load('web.json').then((D) => { WEB = webData(D); const r = $('webYear'); r.min = 1979; r.max = WEB.end; r.step = 'any'; r.value = WEB.end; if (!$('web').hidden) webTab(location.hash.slice(4)); })
-      .catch((e) => { $('webCard').innerHTML = `<p class="cap">The trade web could not be loaded (${esc(e.message)}). Try again in a minute.</p>`; });
+    // The meter sits in the empty web itself: on a phone the card below it is off the screen.
+    if (!$('webWait')) $('webBox').insertAdjacentHTML('beforeend', '<div id="webWait"><wce-loading size="sm" label="Loading every trade since 1979">Loading…</wce-loading></div>');
+    const up = () => $('webWait')?.remove();
+    return load('web.json').then((D) => { up(); WEB = webData(D); const r = $('webYear'); r.min = 1979; r.max = WEB.end; r.step = 'any'; r.value = WEB.end; if (!$('web').hidden) webTab(location.hash.slice(4)); })
+      .catch((e) => { up(); $('webCard').innerHTML = `<p class="cap">The trade web could not be loaded (${esc(e.message)}). Try again in a minute.</p>`; });
   }
   const q = Object.fromEntries(h.replace(/^=/, 'team=').split('&').filter(Boolean).map((x) => x.split('=').map(decodeURIComponent))), was = SEL.team;
   SEL = {};
@@ -1741,7 +1747,7 @@ function compare(q) {
   if (!a) a = IDX.boards.active[0].file;
   if (!b) b = beside(...a.split('@'));
   const one = (p) => { const [file, key] = p.split('@'); return load(`g/${file}.json`).then((g) => { let i = key ? g.spells.findIndex((s) => jobKey(s) === key) : -1; if (i < 0) i = mainJob(g); return { file, g, i, s: g.spells[i] }; }); };
-  return Promise.all([one(a), one(b)]).then((v) => { if (location.hash.slice(1, 8) !== 'compare') return; VS = v; versus(); })
+  return covered('head bars*2', 'Loading both front offices', Promise.all([one(a), one(b)])).then((v) => { if (location.hash.slice(1, 8) !== 'compare') return; VS = v; versus(); })
     .catch(() => { VS = []; $('vsHeads').innerHTML = `<p class="cap vx">Those two could not be loaded. <a href="#compare">Start again</a>.</p>`; $('vsBar').hidden = true; $('vsRows').innerHTML = ''; });
 }
 // one skill a season over every job, with a line for each of the two
@@ -1908,7 +1914,9 @@ const vpd = (v) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Ma
 
 let IDX = null, CUR = null, CURFILE = null, SPELL = 0, LOGTYPE = 'all', TAB = 'over';
 const cache = {};
-const load = (p) => (cache[p] = cache[p] || fetch(`${BASE}/${p}`).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); }));
+// the shared loader (public/wce-load.js): a cover for the time a front office's file takes to arrive
+const covered = (kind, label, wait) => { const off = window.wceLoad ? wceLoad.cover(kind, label, '47px') : () => {}; return wait.finally(off); };
+const load = (p) => (cache[p] = cache[p] || (window.wceLoad ? wceLoad.fetch : fetch)(`${BASE}/${p}`).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); }));
 
 // ---------------------------------------------------------------- home and leaders
 // Ranked by the blend at the default: points + lambda x expected titles added, lambda set so each accounts for half of
@@ -2053,7 +2061,7 @@ const TABS = [['over', 'Overview'], ['draft', 'Draft'], ['trades', 'Trades'], ['
 function show(file, tab) {
   TAB = TABS.some((t) => t[0] === tab) ? tab : 'over';
   if (CUR && CURFILE === file) { view('card'); return pane(); }
-  return load(`g/${file}.json`).then((g) => { CUR = g; CURFILE = file; SPELL = g.spells.findIndex((s) => s.active); if (SPELL < 0) SPELL = g.spells.length - 1; LOGTYPE = 'all'; card(); })
+  return covered('head tabs bars*2 chart', 'Loading every move he made', load(`g/${file}.json`)).then((g) => { CUR = g; CURFILE = file; SPELL = g.spells.findIndex((s) => s.active); if (SPELL < 0) SPELL = g.spells.length - 1; LOGTYPE = 'all'; card(); })
     .catch((e) => { view('card'); CUR = CURFILE = null; ['ini', 'meta', 'photoCredit', 'place', 'ctabs'].forEach((k) => { $(k).innerHTML = ''; }); $('spellChips').hidden = true; document.querySelectorAll('.pane').forEach((p) => { p.hidden = true; }); $('name').textContent = 'Not found'; $('missing').hidden = false; $('missing').textContent = `That front office could not be loaded (${e.message}). Search for a GM or a team above.`; });
 }
 const fact = (l, v, sub, k) => `<div class="tile"><div class="tl">${l} ${info(k)}</div><div class="tv">${v}</div><div class="ts">${sub}</div></div>`;
@@ -2652,6 +2660,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#homeMore')) { STATE.home.n = Infinity; home(); }
   if (!e.target.closest('.chartwrap')) document.querySelectorAll('.tip:not(#webTip)').forEach((x) => { x.hidden = true; });
 });
+if (window.wceLoad) wceLoad.plan(['/gms/index.json', ...(/^#g=/.test(location.hash) ? [`/gms/g/${location.hash.slice(3).split('&')[0]}.json`] : /^#web/.test(location.hash) ? ['/gms/web.json'] : [])]);
 load('index.json').then((idx) => {
   IDX = idx;
   $('ver').textContent = $('footVer').textContent = 'v' + idx.meta.version;
@@ -2671,8 +2680,8 @@ load('index.json').then((idx) => {
   window.addEventListener('resize', () => { if (window.innerWidth === w0) return; w0 = window.innerWidth; if (!$('card').hidden && CUR) pane(); else if (!$('l-trades').hidden && !$('leaders').hidden) calls(); });
   webStart(); vsStart();
   window.addEventListener('hashchange', route);
-  route();
-}).catch((e) => { $('homeBoard').innerHTML = `<p class="cap">NBA GM Savant's data could not be loaded (${esc(e.message)}). Try again in a minute.</p>`; });
+  return Promise.resolve(route()).then(() => { if (window.wceLoad) wceLoad.ready(); });
+}).catch((e) => { if (window.wceLoad) wceLoad.fail("NBA GM Savant's data could not be loaded. Try again in a minute."); $('homeBoard').innerHTML = `<p class="cap">NBA GM Savant's data could not be loaded (${esc(e.message)}). Try again in a minute.</p>`; });
 </script>
 </body>
 </html>

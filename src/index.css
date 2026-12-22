@@ -1316,3 +1316,6 @@ body {
 .sw-intro-bar { height: 3px; background: var(--dyn-line); border-radius: 2px; overflow: hidden; }
 .sw-intro-bar i { display: block; height: 100%; background: var(--dyn-gold); transform-origin: left; animation: sw-drain linear forwards; }
 @keyframes sw-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* a lazy page's first load (src/components/Loading.jsx) */
+.app-load { max-width: 1080px; margin: 0 auto; padding: 40px 20px 80px; }

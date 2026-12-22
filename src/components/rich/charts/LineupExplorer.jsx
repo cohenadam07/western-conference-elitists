@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DataTable, Frame, PLAYER_COLOR, Seg, Slider, useJson } from './kit.jsx'
+import { ChartLoading, DataTable, Frame, PLAYER_COLOR, Seg, Slider, useJson } from './kit.jsx'
 
 const CORE = ['Fox', 'Castle', 'Harper', 'Wemby', 'Vassell', 'Champagnie', 'K. Johnson', 'Barnes', 'Kornet']
 const signed = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`
@@ -10,7 +10,7 @@ export default function LineupExplorer({ base, data, title, caption, source }) {
   const [part, setPart] = useState('rs')
   const [inc, setInc] = useState([])
   const [minMin, setMinMin] = useState(10)
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const units = (d[`${part}${size}`] || []).filter((u) => u.min >= minMin && inc.every((p) => u.p.includes(p)))
   const rows = units.map((u) => ({
     players: u.p.map((n) => n.replace(/^[A-Z]\. /, '')).join(' · '),

@@ -672,10 +672,12 @@ table.t tr.on td{background:var(--raised)}
 /* the low-sample clock after a value: the row's tag already says "low sample", and under a unit it hangs alone */
 .row.un .rv::after{content:none}
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<wce-loading boot cover for="deep" kind="head tabs bars*2" label="Loading CBB Coaching Savant"></wce-loading>
 <div class="app">
   <a class="brand" href="#" aria-label="CBB Coaching Savant, home">
     <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect class="mk-bg" x="0" y="0" width="28" height="28" rx="7"/><line class="mk-tr" x1="6" y1="10" x2="22" y2="10"/><line class="mk-tr" x1="6" y1="18" x2="22" y2="18"/><circle class="mk-b" cx="10" cy="10" r="2.6"/><circle class="mk-a" cx="18.5" cy="18" r="3.2"/></svg>
@@ -699,7 +701,7 @@ table.t tr.on td{background:var(--raised)}
   <main class="main">
     <div class="view">
   <section class="home" id="home">
-    <div id="board"></div>
+    <div id="board"><wce-loading boot for="home" kind="tabs board" label="Loading every Division I coach">Loading…</wce-loading></div>
     <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
   </section>
   <section class="leadview" id="leadview">
@@ -782,7 +784,7 @@ const ord = n => { const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(
 const QN = ['1st','2nd','3rd','4th'];
 const teamName = (k) => IDX.teams[k]?.name || k;
 const teamColor = k => IDX.teams[k]?.color ? '#' + IDX.teams[k].color : '#22395A';
-const fetchJSON = async (p) => { const r = await fetch(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
+const fetchJSON = async (p) => { const r = await (window.wceLoad ? wceLoad.fetch : fetch)(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
 const nameOf = id => (IDX.tree.nodes[id]?.name) || (IDX.coaches.find(c => c.id === id)?.name) || id;
 // the surname, never a suffix (CBB Savant's surname(), savant-cbb.js): "Patrick Ngongba II" is Ngongba, not II
 const LAST_SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
@@ -982,7 +984,9 @@ function route(){
   renderBoard();
   if (!was) window.scrollTo(0, 0);
 }
-async function init(){
+async function start(){
+  const one = /^#c=([^&]+)/.exec(location.hash);
+  if (window.wceLoad) wceLoad.plan([`${BASE}/index.json`, `${BASE}/heads.json`, `${BASE}/board.json`, ...(one ? [`${BASE}/c/${one[1]}.json`] : [])]);
   [IDX, HEADS, BOARD] = await Promise.all([fetchJSON(`${BASE}/index.json`), fetchJSON(`${BASE}/heads.json`).catch(() => null), fetchJSON(`${BASE}/board.json`).catch(() => null)]);
   for (const s of IDX.stats) STATS[s.key] = s;
   const m = IDX.meta;
@@ -991,8 +995,10 @@ async function init(){
   renderHome();
   wireSearch();
   window.addEventListener('hashchange', route);
-  route();
+  await route();
+  if (window.wceLoad) wceLoad.ready();
 }
+function init(){ start().catch(e => { console.error(e); if (window.wceLoad) wceLoad.fail(); }); }
 // ---------------------------------------------------------------- home
 function pairText(pr){
   if (!pr) return 'The lineup pairings were not tested in this build.';
@@ -1107,7 +1113,7 @@ const lineupCards = () => `<div class="col wide" id="rotation"><h2 class="col-h"
   `<div class="col wide" id="pairs"><h2 class="col-h">Who he plays together</h2><p class="since">2023-24 on · above the diagonal: share of the row's minutes with the column; below: net together, pulled toward the team by 1,800 possessions (CBB Savant's pair constant) · hover a cell</p><div id="pairbody"></div></div>` +
   `<div class="col wide" id="quad"><h2 class="col-h">Is he playing his best groups?</h2><p class="since">2023-24 on · five-man units with 10+ minutes: minutes against a projection from the five men's Savant rates · ${IDX.meta.fits.parts?.validated ? 'validated out of sample' : '<b>unvalidated</b>: out of sample it barely beat the team\'s own net'} · hover a dot</p><div id="quadbody"></div></div>` +
   `<div class="col wide" id="mvi"><h2 class="col-h">Who he trusts</h2><p class="since">2013-14 on · minutes per game against Savant rate, with D1's fair-minutes line that season · hover a dot</p><div id="mvibody"></div></div>`;
-const moneyCard = () => `<div class="col wide" id="resources"><h2 class="col-h">Did he win with money, or without it?</h2><p class="since">every D1 program-season: men's basketball spending percentile (EADA) against net above the roster model; his seasons ringed · from 2021-22 NIL and collective money is not in EADA, so read those seasons as weaker · hover a dot</p><div id="resbody"><div class="empty">loading the programs…</div></div></div>`;
+const moneyCard = () => `<div class="col wide" id="resources"><h2 class="col-h">Did he win with money, or without it?</h2><p class="since">every D1 program-season: men's basketball spending percentile (EADA) against net above the roster model; his seasons ringed · from 2021-22 NIL and collective money is not in EADA, so read those seasons as weaker · hover a dot</p><div id="resbody"><wce-loading size="sm" panel kind="chart" label="Loading the programs">Loading…</wce-loading></div></div>`;
 const TAB_BODY = {
   overview: sr => COACH.seasons.length ? panels(renderApart(sr), panelHTML('results', 'Results', sr)) + renderCareerChart() + renderScouting(sr) + renderArrival() : renderCareerChart() + renderStaff(sr) + renderSeasons(),
   system: sr => panels(panelHTML('offense', 'Offensive habits', sr), panelHTML('defense', 'Defensive habits', sr)) + renderDiet(sr, 'o') + renderDiet(sr, 'd') + renderDrift() + renderComps(sr),
@@ -1765,7 +1771,7 @@ async function openCoach(id, hash){
   syncTabs('coaches');
   const el = document.getElementById('coach');
   if (!COACH || COACH.id !== id) {
-    el.innerHTML = '<div class="col wide"><div class="empty">loading…</div></div>';
+    el.innerHTML = '<wce-loading kind="head tabs bars*2" label="Loading his career">Loading…</wce-loading>';
     try { COACH = await fetchJSON(`${BASE}/c/${encodeURIComponent(id)}.json`); }
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
     // one man under two ids was merged (B108): an old link goes on to the kept id
@@ -2018,7 +2024,7 @@ async function loadSeason(season){
   if (!anyT) { for (const el of [rb, pb, qb, mb]) el.innerHTML = '<div class="empty">no season with games for him</div>'; return; }
   const row = srow || anyT;
   const key = `${row.team}-${row.season}`;
-  rb.innerHTML = '<div class="empty">loading the season…</div>';
+  rb.innerHTML = '<wce-loading size="sm" panel kind="board" label="Loading the season">Loading…</wce-loading>';
   try {
     const file = TCACHE[key] || (TCACHE[key] = await fetchJSON(`${BASE}/t/${key}.json`));
     const entry = (file.coaches || []).find(e => e.coach === COACH.id);

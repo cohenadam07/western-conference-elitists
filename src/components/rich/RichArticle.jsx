@@ -2,6 +2,7 @@
 // data beside it in public/articles/<slug>/data/. Loaded lazily from ArticleDetail, so none of
 // this (KaTeX included) reaches a reader who never opens one of these pieces.
 import { useEffect, useMemo } from 'react'
+import Loading from '../Loading.jsx'
 import 'katex/dist/katex.min.css'
 import './rich.css'
 import { useJson } from './charts/kit.jsx'
@@ -47,7 +48,7 @@ export default function RichArticle({ article }) {
   if (error) {
     return <p className="rich-p">This piece didn't load. Refresh the page to try again.</p>
   }
-  if (!body) return <div className="rich-loading" aria-busy="true">Loading the full piece…</div>
+  if (!body) return <Loading kind="text" label="Loading the full piece" className="mt-10" />
 
   const posters = body.posters || {}
   const render = (b, i) => {

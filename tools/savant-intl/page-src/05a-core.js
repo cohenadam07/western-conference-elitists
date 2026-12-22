@@ -14,7 +14,7 @@ var KEEP=['league','season','pool','per','adj','gt'];
 var DEF={pool:'pos',per:'75',adj:'1',gt:'0'};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function load(p){if(!cache[p])cache[p]=fetch(BASE+p+'.json').then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(BASE+p+'.json').then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
 function ok(v){return typeof v==='number'&&isFinite(v);}
 
 /* ---------- numbers ---------- */
