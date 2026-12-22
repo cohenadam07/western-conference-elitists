@@ -144,6 +144,22 @@ test('every static page arrives with text, and its tags match what the page sets
   assert.ok(PAGES.find((p) => p.path === '/dynasty').title.startsWith('Dynasty Exchange'), '/dynasty: the title must lead with the name')
 })
 
+test('the site says how many Flappy Hoops cities there are, and the game agrees (B246)', () => {
+  // The game's own "every city" line: "EVERY CITY · 30 OF 30", read out as "All thirty worlds finished".
+  const game = read(PUBLIC, 'flappy-hoops', 'index.html')
+  const n = Number((game.match(/EVERY CITY · (\d+) OF \1\b/) || [])[1])
+  const word = (game.match(/aria-label="All ([a-z-]+) worlds finished"/) || [])[1]
+  assert.ok(n > 0 && word, 'the game no longer says how many cities it has')
+  const said = [
+    ['src/components/Gateway.jsx', `${word} NBA cities, nine holes in each`],
+    ['src/pages/Home.jsx', `Flappy Hoops: ${n} cities`],
+    ['scripts/lib/seo-content.mjs', `${word} NBA cities, nine holes in each`],
+    ['scripts/lib/seo-build.mjs', `${word} cities, nine holes each`],
+    ['src/pages/FlappyHoops.jsx', `${word} cities`],
+  ]
+  for (const [file, words] of said) assert.ok(read(ROOT, file).toLowerCase().includes(words.toLowerCase()), `${file} should say "${words}"`)
+})
+
 test('an article arrives with its text', () => {
   const dir = path.join(ROOT, 'src', 'data', 'articles')
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {
