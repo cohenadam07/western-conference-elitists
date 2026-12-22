@@ -2130,7 +2130,10 @@ function careerRow(id){
     if(pp.indexOf('Won Super Bowl')===0) rings.push(s);
     else if(pp==='Lost Super Bowl') sbLost.push(s);
     if(pp&&pp!=='Missed the playoffs') po++;
-    if(r.team&&!tseen[r.team]){ tseen[r.team]=1; teams.push(r.team); }
+    /* every club he played for that season, not only the one he finished it with (B274) */
+    (r.tms&&r.tms.length?r.tms:[r.team]).forEach(function(t){
+      if(t&&!tseen[t]){ tseen[t]=1; teams.push(t); }
+    });
   });
   out.rec=[W,L,T]; out.rings=rings; out.sbLost=sbLost; out.poyears=po; out.teams=teams;
 

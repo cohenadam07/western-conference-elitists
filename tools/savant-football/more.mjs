@@ -488,6 +488,18 @@ test('every career on file is the page\'s career row: every stat, every career p
   assert.equal(brady.structured.super_bowls_won.length, 7)
   assert.ok(brady.structured.awards.mvp >= 3 && brady.structured.stats.length > 30)
 })
+test('B274: a career lists every club a man played for, the ones he left mid-season too', () => {
+  load()
+  let split = 0
+  for (const e of page.data.data ? Object.values(page.data.data).flatMap((s) => s.players) : []) {
+    if (!e.tms || e.tms.length < 2) continue
+    split++
+    const teams = page.career(e.id).teams
+    for (const t of e.tms) assert.ok(teams.includes(t), `${e.name}: ${t} is missing from his career (${teams.join(', ')})`)
+  }
+  assert.ok(split > 1000, `only ${split} split seasons on file`)
+})
+
 test('a game log is the page\'s weekly chart: every game\'s number, its level, the bye weeks, the best and last game', async () => {
   load()
   const root = readJson('football-weekly/index.json')
