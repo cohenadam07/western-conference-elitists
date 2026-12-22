@@ -34,6 +34,7 @@ from diskguard import guard  # noqa: E402
 from releases import get  # noqa: E402
 import namematch  # noqa: E402
 import espn_dead_money  # noqa: E402
+import rookie_options  # noqa: E402
 import rulings  # noqa: E402
 import br_crosswalk  # noqa: E402
 import trades  # noqa: E402
@@ -329,6 +330,26 @@ def hr_extensions(raw):
     return out
 
 
+def declined_options(contracts, raw):
+    """B410: rookie-scale options turned down for next season leave their contracts. Stops the refresh (nothing is published,
+    the Control Room's contracts-refresh light goes red) if the tracker is missing, unreadable or names an unknown player."""
+    season = plus(SEASON, 1)
+    url = rookie_options.TRACKERS.get(season)
+    if not url:
+        print(f'rookie options: no tracker on file for {season} (rookie_options.py TRACKERS)')
+        return None
+    c, b = get(url, offline=True)
+    if c != 200:
+        sys.exit(f"STOPPED: the {season} rookie-option tracker has not been read (B410; last answer {raw['hr'].get('rookie_options', {}).get('status')}): {url}")
+    try:
+        rep = rookie_options.apply(contracts, raw['br'], rookie_options.parse(b.decode('utf8', 'replace'), season), season, url)
+    except ValueError as e:
+        sys.exit(f'STOPPED: rookie options (B410): {e}')
+    print(f"rookie options {season}: {len(rep['declined'])} declined, {sum(x['was_listed'] for x in rep['declined'])} still listed by Basketball-Reference and taken off"
+          + ''.join(f"; {k.replace('_', ' ')}: {', '.join(rep[k])}" for k in ('held', 'open', 'not_on_tracker') if rep[k]))
+    return rep
+
+
 def tag(espn, br, rules, espn_shift, espn_stale=False):
     """-> (tag, chosen cap hit, cash, marker, detail)."""
     hits = [k for k, v in rules.items() if v in (espn, br)]
@@ -612,11 +633,12 @@ def main():
                                            'as_of': AS_OF}]})
     split_hand_checks(contracts)
     rulings.apply(contracts, AS_OF, SEASON)
+    options_rep = declined_options(contracts, raw)
     ESPN_DEAD.extend(espn_dead_money.apply(contracts))
     switch_status()
     os.makedirs(DATA, exist_ok=True)
     json.dump({'season': SEASON, 'as_of': AS_OF, 'calendar': cal_url and {'url': cal_url, 'regular_season': [s0.isoformat(), s1.isoformat()]},
-               'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'trade_moves': TRADE_MOVES,
+               'contracts': contracts, 'notes_only': notes_only, 'espn_errors': errors, 'trade_moves': TRADE_MOVES, 'rookie_options': options_rep,
                'last_trades': {k: {x: v[x] for x in ('from', 'to', 'date')} for k, v in LAST_TRADE.items()}, 'unmatched_names': unmatched, 'espn_without_br_row': espn_only},
               open(os.path.join(DATA, 'contracts_current.json'), 'w'), indent=1)
     team_totals(contracts)

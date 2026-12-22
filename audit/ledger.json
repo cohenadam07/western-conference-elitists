@@ -1069,6 +1069,25 @@
    "bugs": [
     "B380"
    ]
+  },
+  {
+   "id": "Contract tab: a rookie-scale option the team turned down",
+   "definition": "A rookie-scale option season leaves a contract when Hoops Rumors' tracker marks the option Declined and Basketball-Reference's notes record no pick-up of it (or record it as declined). The notes' silence is used only while they record every pick-up the tracker lists; if they record a pick-up of a declined option, the contract is left alone and the man is listed as held.",
+   "covers": "the 59 rookie-scale options for 2027-28: 48 exercised, 7 declined, 4 gone with a waived contract. Nothing before 2027-28",
+   "inputs": "Hoops Rumors' tracker (rookie_options.py TRACKERS), Basketball-Reference's team contract pages and their notes",
+   "second_calc": "both directions, by Basketball-Reference id: all 59 men are on file, no team option on a rookie-scale deal for 2027-28 is missing from the tracker, the notes date a 2026 pick-up for all 48 exercised and for none of the 7. Each of the six teams' 2027-28 commitments (cap_outlook.json) falls by exactly the season removed",
+   "totals": "6 men lose a 2027-28 season, $39,518,611 in all (Salaun CHA, Holmes DEN, Williams MIN, Johnson NOP, Dadiet NYK, Collier UTA); Topic (OKC) had already lost his; no 2026-27 payroll moves",
+   "cases": "pipeline/basketball/contracts/test_rookie_options.py: the seven declined, Edgecombe (exercised), Dillingham (waived)",
+   "outside": "the tracker's option figures match Basketball-Reference's to $1 for 53 of the 54 men still listed at a salary; Edgecombe's differs by $120 (Basketball-Reference's is kept)",
+   "gate": "build_contracts.py stops the refresh (nothing is published, contracts-refresh goes red) if the tracker is missing or unreadable, a man on it is not that player on Basketball-Reference, or the notes lack a pick-up the tracker lists",
+   "checks": [
+    "pipeline/basketball/contracts/test_rookie_options.py",
+    "pipeline/basketball/contracts/rookie_options.py",
+    "pipeline/basketball/contracts/build_contracts.py"
+   ],
+   "bugs": [
+    "B410"
+   ]
   }
   ]
 }
