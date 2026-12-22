@@ -8,9 +8,9 @@
 // pool, rounded no further than the answer shows. Derived numbers (a difference, a rank inside a group
 // the assistant made) are checked through a tool that returns them, such as savant_query or savant_sql.
 //
-// Rules held by tools/savant-mcp/checknumbers.mjs:
+// Rules held by tools/savant-mcp/checknumbers.mjs and tools/bug-squash/b215_connector.mjs:
 //   - a value passes only if the data, rounded to the places the answer shows, equals it;
-//   - a percentile passes only in the pool the answer names; a percentile that is right in another pool
+//   - a percentile passes only in the pool the answer names (its position is read before "all" or "league"); one right in another pool
 //     fails and says which pool it belongs to; a percentile with no pool passes only with a note;
 //   - a stat that is not tracked, or not in the result, is "not found", never a pass;
 //   - the source tool runs with its own argument checks, once per distinct call, at most MAX_RUNS.
@@ -36,125 +36,261 @@ export function parseClaim(v) {
 const roundTo = (x, places) => Math.round(x * 10 ** places + (x >= 0 ? 1e-9 : -1e-9)) / 10 ** places
 const same = (claim, actual) => Number.isFinite(actual) && roundTo(actual, claim.places) === roundTo(claim.n, claim.places)
 
-// A value matches as written, or as a share written as a percent (.574 true shooting as "57.4%").
+// A value matches as written, or as a share written as a percent (.574 true shooting as "57.4%"). B216 (Dec 2026): a
+// percent is compared in percent units. "0.7%" passed for .663, because .663 rounds to 0.7 before the sign is read.
+const SHARE = /^[-+]?0?\.\d{3,}$|^[-+]?1\.0{3,}$/
 function valueMatch(claim, rec) {
-  const shown = parseClaim(rec.display ?? rec.shown)
-  const candidates = [rec.value, shown && shown.n].filter((x) => typeof x === 'number')
-  if (candidates.some((x) => same(claim, x))) return 'exact'
-  if (claim.percent && candidates.some((x) => Math.abs(x) <= 1 && same(claim, x * 100))) return 'as a percent'
-  return null
+  const text = String(rec.display ?? rec.shown ?? '').trim().replace(/[−–]/g, '-')
+  const shown = parseClaim(text), v = typeof rec.value === 'number' ? rec.value : null
+  const share = shown ? !shown.percent && SHARE.test(text) : v != null && Math.abs(v) <= 1
+  if (claim.percent) {
+    if (shown && shown.percent) {
+      // the value behind "57.4%" can be kept as 57.42 or as .5742
+      const fine = v == null ? null : [v, v * 100].find((x) => Math.abs(x - shown.n) <= 0.5 * 10 ** -shown.places + 1e-6)
+      return [shown.n, fine].some((x) => same(claim, x)) ? 'exact' : null
+    }
+    if (share) {
+      if ([v, shown && shown.n].some((x) => typeof x === 'number' && same(claim, x * 100))) return 'as a percent'
+      return !shown && claim.places === 1 && v === claim.n ? 'unmarked' : null      // 0.7 in a field with no sign may be 0.7%
+    }
+  }
+  if (share && claim.places === 0 && claim.n !== v) return null                     // "1" is not .663, however it rounds
+  return [v, shown && shown.n].some((x) => same(claim, x)) ? 'exact' : null
 }
 
-// The pools a record carries: league_percentile -> league, position_percentile -> position, percentile -> the
-// result's basis ("cohort") or "shown".
-function poolsOf(rec, root) {
-  const out = {}
-  for (const [k, v] of Object.entries(rec)) {
-    if (typeof v !== 'number') continue
-    if (k === 'percentile') out[norm((typeof rec.pool === 'string' && rec.pool) || root.basis || (typeof root.pool === 'string' && root.pool) || 'shown')] = v
-    else if (k.endsWith('_percentile')) out[norm(k.slice(0, -'_percentile'.length))] = v
+// ---- the pools ---------------------------------------------------------------------------------
+// The pools a record carries, as { key, label, v }: league_percentile -> league, position_percentile -> position,
+// savant_query's pct_position -> position, percentile -> the pool the row or the result names, else its basis ("cohort").
+// CBB and CFB name theirs in pool.name and give the percentile before the opponent adjustment beside it (B216).
+const poolText = (p) => (typeof p === 'string' ? p : p && typeof p === 'object' ? p.name === 'position' || p.name === 'all' ? null : p.name || p.short_label || p.label || null : null)
+const RAW = 'before adjustment'
+function poolsOf(h, root, args = {}) {
+  const { rec, path } = h
+  const out = []
+  const put = (key, v, label) => { if (typeof v === 'number') out.push({ key: norm(key), label: label || key, v }) }
+  const position = [rec, ...[...path].reverse()].map((o) => o.position).find((x) => typeof x === 'string') || (root.player && root.player.position) || null
+  const named = root.pools && root.pools.position_label
+  const label = (k) => (k === 'position' ? named || position || 'position'
+    : k === 'pool' ? (root.pools && root.pools.selected && root.pools.selected.label) || 'pool'
+      : root.pools && root.pools[k] && root.pools[k].label ? root.pools[k].label
+        : /^(season|all time)$/.test(k) && (named || position) ? `${named || position}, ${k}` : k)
+  if (h.kind === 'field') {
+    // a field with its percentiles beside it: bpm, bpm_position_percentile
+    for (const [k, v] of Object.entries(h.holder)) {
+      const m = k.startsWith(`${h.field}_`) && k.endsWith('_percentile') && k.slice(h.field.length + 1, -'_percentile'.length)
+      if (m) put(m, v, label(norm(m)))
+    }
+    return out
   }
+  for (const [k, v] of Object.entries(rec)) {
+    if (k === 'percentile') {
+      let text = poolText(rec.pool) || (root.basis ? null : poolText(root.pool))
+      let key = text || root.basis || 'shown'
+      if (!text && root.basis === 'cohort') {
+        // the filters made the cohort: a position alone is that position, and no filter at all is the league
+        const cut = ['team', 'age_min', 'age_max', 'exp_min', 'exp_max', 'min_mpg'].some((x) => args[x] != null) || args.qualified_only === false
+        const at = root.position && root.position !== 'All' ? root.position : null
+        text = cut ? 'cohort' : at ? `${at}s` : 'league'
+        key = 'cohort'
+      } else if (!text && !root.basis && typeof root.position === 'string' && !/^all$/i.test(root.position)) text = `${root.position}s`      // nfl_leaderboard
+      put(key, v, text || key)
+    } else if (k.endsWith('_percentile')) put(k.slice(0, -'_percentile'.length), v, label(norm(k.slice(0, -'_percentile'.length))))
+    else if (k.startsWith('pct_')) put(k.slice(4), v, label(norm(k.slice(4))))
+  }
+  const main = out.find((x) => 'percentile' in rec && x.v === rec.percentile)
+  if (main && typeof rec.before_adjustment === 'number') out.push({ key: RAW, label: `${main.label}, raw`, v: rec.before_adjustment })
   return out
 }
 
-// "vs guards", "league-wide", "among NBA wings", "position" -> the pool key it names, if any.
+// What a pool's words say: whose position, or the whole league; and what else narrows it.
+const POSITIONS = [['guard', /\bguards?\b/], ['wing', /\bwings?\b/], ['forward', /\bforwards?\b/], ['center', /\bcent(er|re)s?\b/], ['big', /\bbigs?\b/],
+  ['qb', /\b(qbs?|quarterbacks?)\b/], ['rb', /\b(rbs?|running backs?)\b/], ['wr', /\b(wrs?|wide receivers?|receivers?)\b/], ['te', /\b(tes?|tight ends?)\b/],
+  ['ol', /\b(ol|ot|og|oc|offensive (line(men|man)?|tackles?|guards?|centers?))\b/], ['cb', /\b(cbs?|cornerbacks?|corners?)\b/], ['s', /\b(safety|safeties)\b/], ['lb', /\b(lbs?|linebackers?)\b/],
+  ['ed', /\b(ed|edge( rushers?| defenders?)?)\b/], ['di', /\b(di|dts?|dl|interior|defensive (line(men|man)?|tackles?))\b/], ['k', /\bkickers?\b/], ['p', /\bpunters?\b/]]
+const CONFERENCE = /\b(acc|sec|a 10|big (?:east|sky|south|ten|12|west)|caa|cusa|ivy|maac|mac|meac|mvc|nec|ovc|pac 12|patriot|socon|southland|swac|sun belt|wcc|wac|mountain west|horizon|asun|summit|america east|american|conference)\b/
+function wordsOf(text) {
+  let t = ` ${norm(text)} `
+  const conf = (t.match(CONFERENCE) || [])[1] || null
+  if (conf) t = t.replace(CONFERENCE, ' ')                    // "Big Ten" is not bigs
+  const allTime = /\ball time\b|\bever\b|\bin history\b|\bevery season\b/.test(t)
+  t = t.replace(/\ball time\b|\bevery season\b/g, ' ')
+  const positions = POSITIONS.filter(([, re]) => re.test(t)).map(([k]) => k)
+  const age = /\bage\b|\byears? olds?\b/.test(t) ? (t.match(/\b(\d\d) years? olds?\b/) || [])[1] || 'his' : null
+  return {
+    positions, any: !positions.length && /\bpositions?\b|\bpeers\b/.test(t) && !/\ball positions\b/.test(t),
+    league: /\b(league|nba|nfl|fbs|d1|division i|ncaa|all|every|everyone|everybody|whole|entire|overall|qualified)\b/.test(t),
+    allTime, age, conf, high: /\bhigh major\b/.test(t), raw: /\braw\b|\bunadjusted\b|\bbefore (the )?(opponent )?adjustment\b/.test(t), adjusted: /\badjusted\b/.test(t) && !/\bunadjusted\b/.test(t),
+    seasons: [...t.matchAll(/\b(\d{4}) (\d\d)\b(?! on\b)/g)].map((m) => `${m[1]}-${m[2]}`),
+  }
+}
+const FILLER = new Set('vs versus against among amongst the a an of in at to for his her their this that these all every other player players qualified pool percentile compared with wide season'.split(' '))
+
+// "vs guards", "league-wide", "among all centers", "position" -> the pool it names. null: none named; undefined: not one
+// of these. The position is read before the league ("among all centers" is the centers), and what narrows a pool (his
+// age, a conference, all-time) has to be said by the answer too.
 function poolNamed(asked, pools, root) {
   if (!asked) return null
-  const a = norm(asked)
-  const label = root.pools && root.pools.position_label ? norm(root.pools.position_label) : null
-  const words = (s) => s.split(' ')
-  for (const key of Object.keys(pools)) {
-    if (a.includes(key) || words(key).every((w) => a.includes(w))) return key
-    if (key === 'position' && label && (a.includes(label) || a.includes(label.replace(/s$/, '')))) return key
-    if (key === 'league' && /\b(all|whole|every)\b/.test(a) && !/position|guard|wing|big/.test(a)) return key
-  }
-  return undefined
+  const a = norm(asked), A = wordsOf(asked)
+  const exact = pools.find((p) => p.key === a || norm(p.label) === a)
+  if (exact) return exact
+  const isPos = A.any || A.positions.length > 0
+  const fits = pools.filter((p) => {
+    const P = wordsOf(`${p.label} ${p.key === 'all time' ? 'all time' : ''}`)
+    if (p.key === RAW ? !A.raw : A.raw !== P.raw && (A.raw || A.adjusted)) return false
+    if (!!A.age !== !!P.age || (A.age > '' && A.age !== 'his' && P.age !== 'his' && A.age !== P.age)) return false
+    if (!!A.conf !== !!P.conf || (A.conf && ![A.conf, P.conf].includes('conference') && A.conf !== P.conf)) return false
+    if (A.high !== P.high || A.allTime !== P.allTime) return false
+    const seasons = P.seasons.length ? P.seasons : /^\d{4}-\d\d$/.test(root.season || '') ? [root.season] : []
+    if (!A.allTime && !P.age && A.seasons.length && seasons.length && !A.seasons.some((x) => seasons.includes(x))) return false
+    const pIsPos = p.key === 'position' || P.any || P.positions.length > 0
+    if (isPos) return pIsPos && (A.any || !P.positions.length ? A.any : A.positions.some((x) => P.positions.includes(x)))
+    if (A.league) return !pIsPos && P.league
+    const left = a.split(' ').filter((w) => !FILLER.has(w)), has = new Set([...norm(p.label).split(' '), ...p.key.split(' ')])
+    return left.length ? left.every((w) => has.has(w)) || p.key.split(' ').every((w) => a.split(' ').includes(w)) : p.key === 'season' && /\bseason\b/.test(a)
+  })
+  return fits[0]
 }
 
-// Every object in a result, with the names of the objects around it (a leaderboard row sits in a list; a
-// player's stat sits under the player).
-function* walk(x, path = []) {
-  if (Array.isArray(x)) { for (const v of x) yield* walk(v, path); return }
+// ---- finding the stat, and whose it is ---------------------------------------------------------
+// Every object in a result, with the objects around it (a leaderboard row sits in a list; a player's stat sits under
+// the player).
+function* walk(x, path = [], list = null) {
+  if (Array.isArray(x)) { for (const v of x) yield* walk(v, path, x); return }
   if (!x || typeof x !== 'object') return
-  yield { rec: x, path }
-  for (const v of Object.values(x)) if (v && typeof v === 'object') yield* walk(v, [...path, x])
+  yield { rec: x, path, list }
+  for (const v of Object.values(x)) if (v && typeof v === 'object') yield* walk(v, [...path, x], list)
 }
 
-const NAMEY = ['name', 'player', 'team', 'id', 'fighter', 'coach', 'school', 'abbr']
-const whoOf = (o) => NAMEY.map((k) => o[k]).filter((v) => typeof v === 'string' || typeof v === 'number').map((v) => norm(String(v)))
-const isWho = (o, who) => whoOf(o).some((v) => v === who || (who.length > 3 && v.includes(who)))
+const text = (v) => typeof v === 'string' || typeof v === 'number'
+const pickNames = (o, keys) => keys.map((k) => o[k]).filter(text).map((v) => norm(String(v))).filter(Boolean)
+// The names that make a record somebody's (a row, a comp, a five-man unit), and the ones that only describe him (his team).
+const unitOf = (o) => ['names', 'players'].map((k) => o[k]).find((v) => Array.isArray(v) && v.length && v.every((x) => typeof x === 'string')) || null
+const NAMED = ['name', 'player', 'fighter'], ABOUT = ['team', 'coach', 'school', 'abbr']
+const isNamed = (o) => NAMED.some((k) => typeof o[k] === 'string') || !!unitOf(o)
+const nameOf = (o) => (unitOf(o) ? unitOf(o).join(' / ') : String(NAMED.map((k) => o[k]).find((v) => typeof v === 'string') || ABOUT.map((k) => o[k]).find(text) || ''))
+const SUBJECT = ['player', 'team', 'fighter', 'coach', 'prospect', 'gm']
+const ROW = ['season', 'group', 'split', 'type', 'month', 'fn', 'date']
+const rowOf = (chain) => [...chain].reverse().flatMap((o) => ROW.map((k) => o[k]).filter(text)).join(' ') || null
 
-// The records in a result that hold `stat` (for `who`, when the result lists many).
+// 2 for the name itself, 1 for part of it, 0 for neither. "D. Bane" in a unit answers to "Desmond Bane".
+const nameFits = (names, w) => (names.includes(w) ? 2 : w.length > 3 && names.some((v) => v.includes(w)) ? 1 : 0)
+function unitFits(unit, who) {
+  const men = unit.map((x) => norm(x).split(' '))
+  const parts = String(who).split(/\s*(?:\/|,|&|\+|\band\b)\s*/i).map((x) => norm(x).split(' ')).filter((x) => x[0])
+  const is = (m, q) => m.slice(1).join(' ') === q.slice(1).join(' ') ? m[0][0] === q[0][0] : q.length === 1 && m.slice(1).includes(q[0])
+  return parts.length && parts.every((q) => men.some((m) => is(m, q))) ? (parts.length === men.length ? 2 : 1) : 0
+}
+
+// The records in a result that hold `stat` (for `who`, when the result lists many), each with the record it belongs to.
 export function findStat(root, stat, who) {
   const s = norm(stat)
   const w = who ? norm(who) : null
-  const rootStat = root.stat && typeof root.stat === 'object' ? [root.stat.key, root.stat.label].map(norm) : []
+  // a board says its one stat at the top: { key, label }, or a key and a label side by side
+  const rootStat = root.stat && typeof root.stat === 'object' ? [root.stat.key, root.stat.label] : typeof root.stat === 'string' ? [root.stat, root.label] : []
+  const onBoard = rootStat.filter((x) => typeof x === 'string').map(norm).includes(s)
+  // and a table names its columns: "Net rating" is net
+  const column = Array.isArray(root.columns) ? root.columns.find((c) => c && typeof c === 'object' && c.label && norm(c.label) === s) : null
+  const is = (k) => norm(k) === s || (column && k === column.key)
+  const subjects = SUBJECT.map((k) => root[k]).filter((x) => x && (typeof x === 'object' ? !Array.isArray(x) : typeof x === 'string'))
+  const subjectNames = subjects.flatMap((x) => (typeof x === 'string' ? [norm(x)] : pickNames(x, [...NAMED, ...ABOUT, 'id'])))
   const hits = []
-  for (const { rec, path } of walk(root)) {
-    if (w && !isWho(rec, w) && !path.some((p) => p !== root && isWho(p, w))) continue
-    if ([rec.key, rec.label, rec.stat].some((k) => typeof k === 'string' && norm(k) === s) && 'value' in rec) hits.push({ rec, path, kind: 'stat' })
-    else if (rootStat.includes(s) && 'value' in rec && rec !== root.stat && (!w || isWho(rec, w))) hits.push({ rec, path, kind: 'stat' })
+  for (const { rec, path, list } of walk(root)) {
+    if ([rec.key, rec.label, rec.stat].some((k) => typeof k === 'string' && norm(k) === s) && 'value' in rec && rec !== root) { hits.push({ rec, path, list, kind: 'stat' }); continue }
+    if (onBoard && 'value' in rec && rec !== root.stat && rec !== root && isNamed(rec)) { hits.push({ rec, path, list, kind: 'stat' }); continue }
+    // a career series: { key, label, seasons: [{ season, value }] }
+    const over = path[path.length - 1]
+    if (over && over !== root && !('value' in over) && 'value' in rec && [over.key, over.label].some((k) => typeof k === 'string' && norm(k) === s)) { hits.push({ rec, path, list, kind: 'stat' }); continue }
+    const k = Object.keys(rec).find((k) => is(k) && (text(rec[k]) || (rec[k] && typeof rec[k] === 'object' && 'value' in rec[k])))
+    if (!k || (rec === root && rootStat.includes(rec[k]))) continue
+    // savant_query and the CBB career: stats.ts = { value, pct_position }
+    if (typeof rec[k] === 'object') hits.push({ rec: rec[k], path: [...path, rec], list, kind: 'stat' })
+    else hits.push({ rec: { value: rec[k], display: typeof rec[k] === 'string' ? rec[k] : undefined }, path: [...path, rec], list, kind: 'field', holder: rec, field: k })
+  }
+  const out = []
+  for (const h of hits) {
+    const chain = [h.rec, ...[...h.path].reverse()].filter((o) => o !== root)
+    const owner = chain.find(isNamed) || null
+    const own = !owner || subjects.includes(owner)             // the result's own subject, not a comp or a teammate
+    const about = own ? null : owner
+    const hit = { ...h, owner: about, row: rowOf(chain), subject: own && subjects.length > 0 }
+    if (!w) { out.push(hit); continue }
+    const soft = chain.flatMap((o) => pickNames(o, ABOUT)), row = chain.flatMap((o) => pickNames(o, ROW))
+    hit.fit = about ? Math.max(nameFits(pickNames(about, [...NAMED, 'id']), w), unitOf(about) ? unitFits(unitOf(about), who) : 0)
+      : Math.max(nameFits(subjectNames, w), nameFits(soft, w), row.includes(w) || norm(hit.row) === w ? 2 : 0)
+    if (hit.fit) out.push(hit)
+  }
+  const best = w ? out.filter((h) => h.fit === Math.max(...out.map((x) => x.fit))) : out
+  // A stat's own record (with its percentiles) before a bare field of the same name.
+  return [...best.filter((h) => h.kind === 'stat'), ...best.filter((h) => h.kind !== 'stat')]
+}
+
+// One record against the claim: its verdict, and the words for it.
+function weigh(check, claim, h, root) {
+  const { rec } = h
+  const pools = poolsOf(h, root, check.args || {})
+  const actual = { value: rec.value ?? null, display: rec.display ?? rec.shown ?? null, percentiles: Object.fromEntries(pools.map((p) => [p.key, p.v])) }
+  if (rec.low_sample) actual.low_sample = true
+  const notes = []
+  let ok = true
+  const how = claim ? valueMatch(claim, rec) : null
+  if (claim) {
+    if (!how) { ok = false; notes.push(`The data says ${actual.display ?? rec.value}, not ${check.value}.`) }
+    else if (how === 'as a percent') notes.push(`Same number, written as a percent (the data shows ${actual.display ?? rec.value}).`)
+    else if (how === 'unmarked') notes.push(`The data shows ${rec.value} with no percent sign: make sure it is a percent, not a share.`)
+  }
+  if (check.percentile != null) {
+    const p = parseClaim(check.percentile)
+    if (!p || !pools.length) { ok = false; notes.push(pools.length ? `"${check.percentile}" is not a percentile.` : 'This result has no percentile for that stat.') }
     else {
-      const k = Object.keys(rec).find((k) => norm(k) === s && (typeof rec[k] === 'number' || typeof rec[k] === 'string'))
-      if (k) hits.push({ rec: { value: rec[k], display: rec[k] }, path: [...path, rec], kind: 'field' })
+      const named = poolNamed(check.pool, pools, root)
+      const matching = pools.filter((x) => Math.round(x.v) === Math.round(p.n))
+      if (named) {
+        if (Math.round(named.v) !== Math.round(p.n)) {
+          ok = false
+          notes.push(matching.length ? `${p.n} is the ${matching.map((x) => x.key).join(' or ')} percentile; ${named.key} is ${named.v}.` : `The ${named.key} percentile is ${named.v}, not ${p.n}.`)
+        }
+      } else if (check.pool) {
+        ok = false; notes.push(`"${check.pool}" is not one of this result's pools (${pools.map((x) => (norm(x.label) !== x.key ? `${x.key}: ${x.label}` : x.label)).join('; ')}).`)
+      } else if (!matching.length) {
+        ok = false; notes.push(`No pool has ${p.n}: ${pools.map((x) => `${x.key} ${x.v}`).join(', ')}.`)
+      } else notes.push(`Name the pool: ${p.n} is the ${matching.map((x) => x.key).join(' or ')} percentile.`)
     }
   }
-  // A stat's own record (with its percentiles) before a bare field of the same name.
-  return [...hits.filter((h) => h.kind === 'stat'), ...hits.filter((h) => h.kind !== 'stat')]
+  if (rec.low_sample) notes.push('Low sample: the answer must say so.')
+  return { ...h, ok, how, actual, notes }
 }
 
 function judge(check, root) {
   const out = { stat: check.stat, who: check.who || null, claimed: { value: check.value ?? null, percentile: check.percentile ?? null, pool: check.pool || null } }
-  const notTracked = Array.isArray(root.not_tracked) && root.not_tracked.some((t) => norm(typeof t === 'string' ? t : t.key || t.label) === norm(check.stat))
-  if (notTracked) return { ...out, verdict: 'not tracked', note: 'The data lists this stat as not tracked for this season: say so, never a number.' }
-  const hits = findStat(root, check.stat, check.who)
-  if (!hits.length) return { ...out, verdict: 'not found', note: `No "${check.stat}"${check.who ? ` for ${check.who}` : ''} in what ${check.tool} returns for these arguments. Use the stat's key or label as the result writes it.` }
-  // Without who, only the result's own subject counts: the shallowest records, and never one row among many
-  // (a leaderboard's rows, a profile's comps), where a wrong number could match someone else's.
-  let pool = hits
-  if (!check.who) {
-    const depth = Math.min(...hits.map((h) => h.path.length))
-    pool = hits.filter((h) => h.path.length === depth)
-    const owners = new Set(pool.map((h) => whoOf(h.rec).join('|')).filter(Boolean))
-    if (owners.size > 1) return { ...out, verdict: 'not found', note: `Several rows in this result hold "${check.stat}": say whose with who.` }
+  const NOT_TRACKED = { ...out, verdict: 'not tracked', note: 'The data lists this stat as not tracked for this season: say so, never a number.' }
+  if (Array.isArray(root.not_tracked) && root.not_tracked.some((t) => norm(typeof t === 'string' ? t : t.key || t.label) === norm(check.stat))) return NOT_TRACKED
+  let pool = findStat(root, check.stat, check.who)
+  if (!pool.length) return { ...out, verdict: 'not found', note: `No "${check.stat}"${check.who ? ` for ${check.who}` : ''} in what ${check.tool} returns for these arguments. Use the stat's key or label as the result writes it.` }
+  // The result's own subject before anyone listed under him (a profile's comps), and his shallowest records. With no
+  // subject and no who, one row among many could match a wrong number to someone else's: the answer has to say whose.
+  const shallowest = (hs) => { const depth = Math.min(...hs.map((h) => h.path.length)); return hs.filter((h) => h.path.length === depth) }
+  const his = pool.filter((h) => h.subject)
+  if (his.length) pool = shallowest(his)
+  else if (!check.who) pool = shallowest(pool)
+  const keyOf = (h) => (h.owner ? `${h.owner.id ?? ''}|${nameOf(h.owner)}` : h.subject ? 'subject' : pickNames([h.rec, ...h.path].find((o) => o !== root && pickNames(o, ABOUT).length) || {}, ABOUT).join('|') || h.row || '')
+  // rows of one list with nothing on them to tell one from another
+  const blind = pool.filter((h) => h.list && !h.owner && !h.row)
+  if (blind.some((h, i) => blind.some((x, k) => k > i && x.list === h.list && x.holder !== h.holder))) return { ...out, verdict: 'not found', note: `Several rows in this result hold "${check.stat}" and nothing on them says which is which: check it through a call that returns the one row.` }
+  const owners = new Map(pool.map((h) => [keyOf(h), h]))
+  if (owners.size > 1) {
+    const names = [...owners.values()].map((h) => (h.owner ? nameOf(h.owner) : h.row)).filter(Boolean)
+    return { ...out, verdict: 'not found', note: check.who ? `"${check.who}" fits ${owners.size} rows here (${names.slice(0, 6).join('; ')}${names.length > 6 ? '; ...' : ''}): name one in full.` : `Several rows in this result hold "${check.stat}": say whose with who.` }
   }
-  // A stat can sit in more than one record (season and recent window, a card and its contract): the one whose value matches wins.
+  if (pool.every((h) => h.rec.value == null && (h.rec.tracked === false || /not tracked/i.test(h.rec.display || '')))) return NOT_TRACKED
   const claim = check.value == null ? null : parseClaim(check.value)
   if (check.value != null && !claim) return { ...out, verdict: 'not found', note: `"${check.value}" is not a number this tool can read.` }
-  const scored = pool.map((h) => ({ ...h, how: claim ? valueMatch(claim, h.rec) : 'exact' }))
-  const ranked = check.percentile != null ? [...scored.filter((h) => Object.keys(poolsOf(h.rec, root)).length), ...scored.filter((h) => !Object.keys(poolsOf(h.rec, root)).length)] : scored
-  const pick = ranked.find((h) => h.how) || ranked[0]
-  const rec = pick.rec
-  const pools = poolsOf(rec, root)
-  const actual = { value: rec.value ?? null, display: rec.display ?? rec.shown ?? null, percentiles: pools }
-  if (rec.low_sample) actual.low_sample = true
-  const notes = []
-  let ok = true
-  if (claim) {
-    if (!pick.how) { ok = false; notes.push(`The data says ${actual.display ?? rec.value}, not ${check.value}.`) }
-    else if (pick.how === 'as a percent') notes.push(`Same number, written as a percent (the data shows ${actual.display ?? rec.value}).`)
-  }
-  if (check.percentile != null) {
-    const p = parseClaim(check.percentile)
-    const keys = Object.keys(pools)
-    if (!p || !keys.length) { ok = false; notes.push(keys.length ? `"${check.percentile}" is not a percentile.` : 'This result has no percentile for that stat.') }
-    else {
-      const named = poolNamed(check.pool, pools, root)
-      const matching = keys.filter((k) => Math.round(pools[k]) === Math.round(p.n))
-      if (named) {
-        if (Math.round(pools[named]) !== Math.round(p.n)) {
-          ok = false
-          notes.push(matching.length ? `${p.n} is the ${matching.join(' or ')} percentile; ${named} is ${pools[named]}.` : `The ${named} percentile is ${pools[named]}, not ${p.n}.`)
-        }
-      } else if (check.pool) {
-        ok = false; notes.push(`"${check.pool}" is not one of this result's pools (${keys.join(', ')}).`)
-      } else if (!matching.length) {
-        ok = false; notes.push(`No pool has ${p.n}: ${keys.map((k) => `${k} ${pools[k]}`).join(', ')}.`)
-      } else notes.push(`Name the pool: ${p.n} is the ${matching.join(' or ')} percentile.`)
-    }
-  }
-  if (rec.low_sample) notes.push('Low sample: the answer must say so.')
-  return { ...out, verdict: ok ? 'pass' : 'wrong', actual, ...(notes.length ? { note: notes.join(' ') } : {}) }
+  // A stat can sit in more than one of his records (a season each, a card and its contract). The value and the percentile
+  // have to come from the same one; where rows differ, the one that matched is named, never passed in silence.
+  const scored = pool.map((h) => weigh(check, claim, h, root))
+  const pick = scored.find((h) => h.ok) || scored.find((h) => h.how && Object.keys(h.actual.percentiles).length) || scored.find((h) => h.how) || scored.find((h) => Object.keys(h.actual.percentiles).length) || scored[0]
+  const rows = [...new Set(scored.map((h) => h.row).filter(Boolean))]
+  if (rows.length > 1) pick.notes.push(pick.ok ? `That is the ${pick.row} row, one of ${rows.length} here: make sure the answer says so.` : `Compared with ${rows.length} rows (${rows.slice(0, 4).join(', ')}${rows.length > 4 ? ', ...' : ''}); the closest is ${pick.row}.`)
+  return { ...out, verdict: pick.ok ? 'pass' : 'wrong', actual: pick.actual, ...(pick.notes.length ? { note: pick.notes.join(' ') } : {}) }
 }
 
 export function checkTool(available) {
