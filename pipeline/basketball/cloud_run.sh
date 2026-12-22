@@ -86,7 +86,7 @@ run_once() {
   # The coaching files. Only after a good coaching pass: a failed one may have written some
   # files and not others, and the last good set online beats a mixed one.
   if [ $BCS_OK = 1 ]; then
-    git add public/bcs/index.json public/bcs/c public/bcs/t public/bcs/ww "public/bcs/data/games" "public/bcs/data/decisions" "public/bcs/data/units" public/bcs/data/coaches.json public/bcs/data/dictionary.json 2>/dev/null
+    git add public/bcs/index.json public/bcs/board.json public/bcs/c public/bcs/t public/bcs/ww "public/bcs/data/games" "public/bcs/data/decisions" "public/bcs/data/units" public/bcs/data/coaches.json public/bcs/data/dictionary.json 2>/dev/null
     # The two big Data Room tables (stints, rotation: ~2 MB a season by April) go once the
     # night's slate is all in (and on the morning rebuilds), not on every pass mid-slate, so the
     # repo doesn't take ~5 copies a night; they are never more than a slate behind the games table.

@@ -8,7 +8,7 @@ function renderComps(sr){
   const fpBlock = fp && Object.keys(fp).length >= 6 ? `<div id="fpplate"><h3 class="sub">What his teams look like</h3><p class="since">tendencies only, as season percentiles${sr ? ` in ${sr.season}` : ' averaged over his career'} · overlay: <span id="fpwho"></span> · hover a row</p>
     <div class="tabs">${mentor ? `<button class="tab" data-fp="${mentor}">mentor: ${esc(COACH.lineage.mentor_name)}</button>` : ''}${cs.slice(0, 3).map((c) => `<button class="tab" data-fp="${c[0]}">${esc(c[3])}</button>`).join('')}</div>
     <div class="fp" id="fpbody"></div><div class="legend2"><span><span class="sw" style="background:#22395A;border-radius:50%"></span>${esc(COACH.name)}</span><span><span class="sw" style="background:#BC3A2C;border-radius:50%"></span>overlay (career)</span><span>left: less of it · right: more of it</span></div></div>` : '';
-  return `<div class="col wide"><h2 class="col-h">Who coaches like him</h2><p class="since">nearest on the fingerprint, among the career pool · "closer than X% of pairs"</p><div class="grid2"><div>${list}</div><div>${fpBlock}</div></div></div>`;
+  return `<div class="col wide"><h2 class="col-h">Who coaches like him</h2><p class="since">nearest on the fingerprint, among the career pool · "closer than X% of pairs"</p><div class="grid2 likes"><div>${list}</div><div>${fpBlock}</div></div></div>`;
 }
 async function drawFingerprint(otherId, sr){
   const body = document.getElementById('fpbody'); if (!body) return;
