@@ -9,10 +9,11 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      average at his position that season, pulled toward that average by the stat's own settling point.
   2. How good he will be, in points per 100 possessions against an average player at his position. A ridge regression for
      each of the next five seasons on the settled stats, how many threes and shots he takes, his BPM, Savant value and
-     on/off, age, draft slot, height, and how much he plays. It is taught on what his NEXT teams did with him: every
+     on/off, age, draft slot (his first three seasons only), height, and how much he plays. It is taught on what his NEXT teams did with him: every
      team's net rating, given who played, together with his own later on/off, BPM and Savant value.
-  3. How much he will play: the same kind of regression on minutes, games, age, level, draft slot, height and weight.
-     A player who is out of the league plays zero, so the risk of that is inside the number.
+  3. How much he will play: the same kind of regression on minutes, games, why he missed the games he missed (injuries.py),
+     age, level, draft slot (first three seasons only), height and weight. A player who is out of the league plays zero,
+     so the risk of that is inside the number. An injury never adds minutes: he gets back what he missed at the most.
   4. Price: share of the cap = minutes x (a + price x level). The price of a point is GM Savant's (market_price.json);
      a is set so that the last finished season's league is worth what the league was paid. Never below the lowest minimum.
 
@@ -33,12 +34,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "public", "contract-value", "forecast.json")
 MODEL = os.path.join(HERE, "forecast_model.json")
+INJURIES = os.path.join(HERE, "injuries.json")
 sys.path.insert(0, os.path.join(ROOT, "tools", "savant-value"))
+sys.path.insert(0, HERE)
 import value as SV  # noqa: E402
+from injuries import WORDS  # noqa: E402
 
 FIRST = "1996-97"                 # the first season with counted possessions
 BACK = 8                          # seasons a stat may look back, this one included
 AHEAD = 5                         # seasons forecast
+PILES = ("heals", "lasts", "nags", "sat")      # why games were missed, as injuries.py sorts them
+SLOT = 3                          # seasons draft slot counts for, less each time: past them his own record says it all
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
 FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
 # stat -> (where it is on the card, its sample, a season back counts, sample that counts as much as the average)
@@ -49,6 +55,7 @@ LOOK = {
     "stl": ("stl", "poss", 0.70, 1094), "blk": ("blk", "poss", 0.55, 437), "onoff": ("onoffadj", "ow", 0.65, 1112),
     "mpg": (None, "gp", 0.20, 11), "rt": (None, "poss", 0.45, 1108), "bp": ("bpm", "poss", 0.35, 443),
 }
+SHORT = {1998: 50, 2011: 66, 2019: 72, 2020: 72}      # seasons that were not 82 games
 
 
 def load(*p):
@@ -69,7 +76,6 @@ def cards(until=None):
     beta = [beta_of["intercept"]] + [beta_of["beta"][f] for f in feats]
     if SV._FIX is None:
         SV._FIX = SV.pos_fix()
-    games = {"1998-99": 50, "2011-12": 66, "2019-20": 72, "2020-21": 72}
     picks = load("pipeline", "basketball", "contract_value", "draft.json")["picks"]
     out = []
     for s in sorted(data):
@@ -84,7 +90,7 @@ def cards(until=None):
                 continue
             cell = lambda k: ((p.get("m") or {}).get(k) or {}).get("season") or {}  # noqa: E731
             rate, _ = SV.rate_of(r, beta, feats, beta_of["K"], beta_of["gamma"], beta_of["credit"])
-            g = games.get(s, 82)
+            g = SHORT.get(int(s[:4]), 82)
             if live and cell("avail").get("v"):
                 g = max(round(100 * r["gp"] / cell("avail")["v"]), r["gp"], 1)
             tsa = r["pts100"] / (2 * r["ts"]) if r["ts"] and r["pts100"] is not None else 0.0
@@ -106,6 +112,14 @@ def cards(until=None):
 
 def at(frame, ids, years):
     return frame.reindex(pd.MultiIndex.from_arrays([ids, years]))
+
+
+def missed(ids, years):
+    """Share of each season he missed for each kind of reason: players x piles."""
+    f = load("pipeline", "basketball", "contract_value", "injuries.json")
+    n = np.array([f["games"] if y == f["live"] else SHORT.get(y, 82) for y in years], float)
+    got = [f["seasons"].get(str(y), {}).get(str(i), (0, 0, 0, 0))[:4] for i, y in zip(ids, years)]
+    return np.minimum(np.array(got, float).reshape(-1, len(PILES)) / np.maximum(n, 1)[:, None], 1)
 
 
 def settled(d, part=1.0, only=None):
@@ -141,8 +155,10 @@ def settled(d, part=1.0, only=None):
                 b["n0_" + k] = w
         b["f_" + k], b["ev_" + k], b["mu_" + k] = top_ / n, n - own, at(mean, b.y, b.pos).values
     t = d.assign(ms=d["min"] / (48 * d.G), gs=d.gp / d.G, mp=d["min"] / d.gp.clip(lower=1), here=1.0).set_index(["id", "y"])[["ms", "gs", "mp", "here"]]
-    lag = [at(t, b.id, b.y - j).fillna(0) for j in range(4)]
-    for c in ("ms", "gs", "mp", "here"):
+    lag = [at(t, b.id, b.y - j).fillna(0).reset_index(drop=True) for j in range(4)]
+    for j in range(4):
+        lag[j][list(PILES)] = missed(b.id, b.y - j)
+    for c in ("ms", "gs", "mp", "here") + PILES:
         for j in range(3):
             a, older = lag[j][c].values, lag[j + 1][c].values
             if part < 1:                       # his team's last 82 games: this season's, then the end of the one before
@@ -150,6 +166,11 @@ def settled(d, part=1.0, only=None):
                 a = np.where(now & been, part * a + (1 - part) * older, a) if c != "here" else a
             b[f"{c}{j}"] = a
     return b
+
+
+def slot(b):
+    """Draft slot, in full after one season, a third less after each one more, gone after the fourth."""
+    return b.lp * np.clip((SLOT + 1 - b.exp) / SLOT, 0, 1)
 
 
 def level_inputs(b):
@@ -160,8 +181,8 @@ def level_inputs(b):
     x["ft"] = b.f_ft * (b.f_fta + b.mu_fta).clip(lower=0)
     young, old = np.maximum(23 - a, 0), np.maximum(a - 30, 0)
     x["age"], x["young"], x["old"], x["older"] = a - 27, young, old, np.maximum(a - 34, 0)
-    x["pick"], x["pick_young"], x["exp"] = b.lp, b.lp * np.maximum(26 - a, 0), b.exp
-    x["mpg"], x["games"], x["sample"] = b.f_mpg, (b.gs0 + 0.45 * b.gs1 + 0.2 * b.gs2) / 1.65, np.log(b.ev_rt + 500)
+    x["pick"], x["exp"] = slot(b), b.exp
+    x["mpg"], x["sample"] = b.f_mpg, np.log(b.ev_rt + 500)
     x["young_usg"], x["young_bp"], x["old_bp"], x["old_stl"], x["old_fta"] = young * b.f_usg, young * b.f_bp, old * b.f_bp, old * b.f_stl, old * b.f_fta
     x["star"], x["superstar"] = np.maximum(b.f_bp - 2, 0), np.maximum(b.f_bp - 4, 0)
     x["height"] = b.ht - 79
@@ -183,7 +204,14 @@ def minutes_inputs(b, level):
     # a good player keeps his minutes longer. Counted up to +3 only: past that there are too few old stars to learn from,
     # and an uncapped line had the very best gaining minutes with every birthday
     x["good_old"] = np.minimum(x.good, 3) * old
-    x["pick"], x["pick_young"], x["exp"], x["pick_new"] = b.lp, b.lp * np.maximum(26 - a, 0), np.minimum(b.exp, 12), b.lp * np.maximum(5 - b.exp, 0)
+    x["pick"], x["exp"] = slot(b), np.minimum(b.exp, 12)
+    # games missed, by why, the last season counting most, as shares of a season times how much he plays when he can.
+    # long: one absence of 20 games or more. long_big: the same for a man who plays more than 20 minutes: he gets most of them back
+    play = (b.f_mpg + b.mu_mpg) / 48
+    out = {k: (b[k + "0"] + b[k + "1"] / 2 + b[k + "2"] / 4) * play for k in PILES}
+    x["long"] = out["heals"] + out["lasts"]
+    x["long_big"] = x.long * (play * 48 - 20) / 10
+    x["heals"], x["nags"], x["sat"] = out["heals"], out["nags"], out["sat"]
     x["height"], x["weight"], x["weight_old"] = b.ht - 79, (b.wt - 215) / 10, (b.wt - 215) / 10 * old
     return x
 
@@ -193,15 +221,40 @@ def line(x, m):
     return m["at"] + sum(x[k].values.astype(float) * c for k, c in m["by"].items())
 
 
+def healthy(b):
+    """The same player had he not missed a game: at least 90% of the games in each season he played, at his own minutes a game."""
+    c = {f"{k}{j}": 0.0 for k in PILES for j in range(3)}
+    for j in range(3):
+        g = b[f"gs{j}"]
+        full = np.where(b[f"here{j}"] > 0, np.maximum(g, 0.9), g)
+        c[f"gs{j}"], c[f"ms{j}"] = full, b[f"ms{j}"] * np.where(g > 0, full / g.clip(lower=0.01), 1)
+    return b.assign(**c)
+
+
+def minutes_of(b, level, m):
+    """Minutes before they are held between zero and the most anyone plays. Two things they may not say: that missing games got
+    him more of them, or that a birthday past 30 did (the lines bend at 30 and 34, so those two ages are all there is to try)."""
+    out = np.full(len(b), np.inf)
+    for x in (b, healthy(b)):
+        for age in (b.age, b.age.clip(upper=34), b.age.clip(upper=30)):
+            out = np.minimum(out, line(minutes_inputs(x.assign(age=age), level), m))
+    return out
+
+
+def no_later_rise(b, now, before):
+    """From 32 on, no season is forecast for more minutes than the one before it: too few men that old play on for a
+    regression a season to keep that straight by itself."""
+    return now if before is None else np.where(b.age >= 32, np.fmin(now, before), now)
+
+
 def ahead(b, model):
     """Level and share of his team's minutes for each of the next five seasons: two arrays, players x seasons."""
     lev, mins = [], []
     x = level_inputs(b)
     for h in model["ahead"]:
         v = line(x, h["level"])
-        u = minutes_inputs(b, v)
         lev.append(v)
-        mins.append(np.clip(line(u, h["minutes"]), 0, h["most"]))
+        mins.append(no_later_rise(b, np.clip(minutes_of(b, v, h["minutes"]), 0, h["most"]), mins[-1] if mins else None))
     return np.array(lev).T, np.array(mins).T
 
 
@@ -245,6 +298,15 @@ def cap_ahead(ids, s):
     raise ValueError(f"no salary cap on file for {s}")
 
 
+def absences(f, i, y):
+    """What the card says about the games he missed: [[first year of the season, why, games]] for each long absence in the last
+    three seasons, and [None, "", games] for the short ones with the knee, back or Achilles when they come to 10 or more."""
+    rows = [(q, f["seasons"].get(str(q), {}).get(str(i))) for q in (y, y - 1, y - 2)]
+    out = [[q, WORDS[k], n] for q, v in rows if v and len(v) > 4 for k, n in v[4]]
+    short = sum(v[2] for _, v in rows if v)
+    return out + ([[None, "", short]] if short >= 10 else [])
+
+
 def main():
     model = json.load(open(MODEL, encoding="utf-8"))
     floor = load("public", "contract-value", "model.json")["floor"]
@@ -264,15 +326,18 @@ def main():
         # what one thing is worth to him: the same forecast with only that thing changed
         same = {}
         same["age"] = ahead(b.assign(age=27.0, exp=b.exp - (b.age - 27)), model)
-        same["health"] = ahead(b.assign(**{f"gs{j}": np.where(b[f"here{j}"] > 0, np.maximum(b[f"gs{j}"], 0.9), b[f"gs{j}"]) for j in range(3)},
-                                        **{f"ms{j}": b[f"ms{j}"] * np.where(b[f"gs{j}"] > 0, np.maximum(b[f"gs{j}"], 0.9) / b[f"gs{j}"].clip(lower=0.01), 1) for j in range(3)}), model)
+        same["health"] = ahead(healthy(b), model)
         same["height"] = ahead(b.assign(ht=b.groupby("pos").ht.transform("mean")), model)
         same["draft"] = ahead(b.assign(lp=np.log(30) - 3.2), model)
         r = lambda v, n=4: [round(float(q), n) for q in v]  # noqa: E731
+        why = load("pipeline", "basketball", "contract_value", "injuries.json")
         players = {}
         for i, p in enumerate(b.itertuples()):
             o = {"w": r(w[i]), "l": r(lev[i], 2), "m": r(mins[i] * 48, 1), "age": round(float(p.age), 1), "pick": int(p.pick) if p.pick > 0 else None}
             o["if"] = {k: r(w[i] - worth(v[0][i], v[1][i], price, floor)) for k, v in same.items()}
+            out_ = absences(why, p.id, y)
+            if out_:
+                o["out"] = out_
             o["s"] = [[round(float(getattr(p, "f_" + k) + getattr(p, "mu_" + k)), 3), round(float(getattr(p, "mu_" + k)), 3),
                        round(100 * getattr(p, "n0_" + k) / getattr(p, "ev_" + k)) if getattr(p, "ev_" + k) > 0 else None] for k in SHOWN]
             players[str(p.id)] = o

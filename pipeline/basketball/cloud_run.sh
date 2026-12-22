@@ -85,7 +85,7 @@ run_once() {
     echo "::error::coaching refresh skipped: no bcs-bundles branch (run the full build on the Mac and push it)"
   fi
   git add public/savant-current.json public/savant-proj.json public/savant-teams-current.json \
-          public/lineups public/savant-ext public/contract-value/model.json public/contract-value/forecast.json data/savant-refresh.json $BB/seed/espn_ids.json
+          public/lineups public/savant-ext public/contract-value/model.json public/contract-value/forecast.json $BB/contract_value/injuries.json data/savant-refresh.json $BB/seed/espn_ids.json
   # The coaching files. Only after a good coaching pass: a failed one may have written some
   # files and not others, and the last good set online beats a mixed one.
   if [ $BCS_OK = 1 ]; then

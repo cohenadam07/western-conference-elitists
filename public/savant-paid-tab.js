@@ -150,6 +150,14 @@
       + '<div class="pv-ends"><span>' + (none ? 'under ' + $M(MODEL.floor * C) : $M(q.lo * C)) + '</span><span>' + $M(q.hi * C) + '</span></div>'
       + '<p class="pv-pool">Of past players forecast like this, 1 in 10 ended up ' + (none ? 'worth less than a minimum salary' : 'worth less than <b>' + $M(q.lo * C) + '</b>' + (n > 1 ? ' a year' : '')) + ', and 1 in 10 more than <b>' + $M(q.hi * C) + '</b>. The model’s view, not a verdict.</p>';
   }
+  /* Why he missed games, from the injury reports: the long absences of the last three seasons, then the short knee, back and Achilles ones. */
+  function outs(p) {
+    var y = +FORE.season.slice(0, 4), t = (p.out || []).map(function (x) {
+      if (x[0] == null) return 'short absences with the knee, back or Achilles, ' + x[2] + ' games in three seasons';
+      return x[1] + ', ' + x[2] + ' games ' + (x[0] === y ? 'this season' : x[0] === y - 1 ? 'last season' : 'in ' + x[0] + '-' + String((x[0] + 1) % 100).padStart(2, '0'));
+    }).join('; ');
+    return t ? esc(t.charAt(0).toUpperCase() + t.slice(1)) : 'Against playing 90% of games lately';
+  }
   function dealBody(id, d) {
     var n = +UI.deal, q = SP.newDeal(FORE, id, n), p = q.player, C = FORE.cap.cap, y0 = +FORE.from.slice(0, 4), h = '';
     var ss = p.w.map(function (w, i) {
@@ -168,9 +176,9 @@
     var e = PIDX[id], me = e && (rowsOf(FORE.season).filter(function (x) { return String(x.id) === id; })[0] || e.ref), pick = p.pick, by = q.by, rows = [];
     var add = function (k, name, note, only) { var v = by[k] * C; if (Math.abs(v) >= 1e6 && (!only || v < 0)) rows.push([v, name, note]); };
     add('age', 'Age', Math.floor(p.age) + ' now, against the same player at 27');
-    add('health', 'Missed games', 'against playing 90% of games lately', true);
+    add('health', 'Missed games', outs(p), true);
     add('height', 'Height', (me && me.m && me.m.height ? esc(show(byKey('height'), me.m.height.season.v, null)) : 'his') + ', against the average ' + esc(me && me.pos ? me.pos.toLowerCase() : 'player at his position'));
-    add('draft', 'Draft slot', (pick ? 'No. ' + pick : 'undrafted') + ', against a No. 30 pick');
+    add('draft', 'Draft slot', (pick ? 'No. ' + pick : 'undrafted') + ', against a No. 30 pick. It stops counting after his third season');
     rows.sort(function (a, b) { return Math.abs(b[0]) - Math.abs(a[0]); });
     if (rows.length) h += '<h4 class="pv-h4">What moves his number' + (n > 1 ? ', a year' : '') + '</h4><ul class="pv-why">' + rows.map(function (x) { return '<li><span>' + x[1] + '<small>' + x[2] + '</small></span><b>' + (x[0] > 0 ? '+' : '') + $M(x[0]) + '</b></li>'; }).join('') + '</ul>';
     return h + '<p class="pv-pool">In ' + esc(FORE.cap.season) + ' dollars, at ' + (FORE.cap.set ? 'the' : 'a projected') + ' ' + $M(C, 0) + ' cap, for every season shown. If the cap grows after that, so does what he is worth.</p>';
@@ -185,10 +193,12 @@
       + '<table class="pv-look"><thead><tr><th scope="col">Stat</th><th scope="col">This season</th><th scope="col">Expected</th><th scope="col">Evidence from this season</th></tr></thead><tbody>' + rows + '</tbody></table></details>' : '')
       + '<details class="pv-sub"><summary><span>What a new deal is priced on</span></summary><ul class="pv-notes pv-priced">'
       + ['<b>How good he will be.</b> His settled stats, how many threes, shots and free throws he takes, his results on the floor, and how much his coaches play him.',
-        '<b>Where he is headed.</b> Age, season by season. For young players, draft slot too.',
+        '<b>Where he is headed.</b> Age, season by season. Draft slot counts for three seasons, less each time. After that, what he has done in the NBA already says everything his slot could.',
         '<b>His size.</b> Height, and every stat is read against players at his position.',
-        '<b>How much he will play.</b> Minutes and missed games over three seasons, age, weight, and the chance he is out of the league by then.',
+        '<b>How much he will play.</b> Minutes over three seasons, age, weight, and the chance he is out of the league by then.',
+        '<b>Why he missed games.</b> One long absence, even a torn Achilles or ACL, mostly comes back for a player who had a big role. Knee, back and Achilles trouble that keeps returning is what predicts more missed games.',
         '<b>The market.</b> What teams have paid for a point, the same price GM Savant uses, and next season’s cap.'].map(function (t) { return '<li>' + t + '</li>'; }).join('')
+      + '<li><b>Tested and left out.</b> College stats and one-year trends told us nothing more once a player had two NBA seasons. A bonus for rare types, like centers who shoot threes, made the forecasts worse: there are few of them, but they have not helped teams win more than their other numbers say.</li>'
       + '<li><b>Left out,</b> because we have no reliable data: medical reports, how his game holds up in the playoffs, fit with a team, and money he brings in off the court.</li></ul>'
       + '<p class="pv-pool"><b>How it tested.</b> Every season since ' + esc(T.from) + ' was forecast using only what was known the summer before. Given who played, it guessed all ' + T.teams.teams + ' teams’ point margins to within ' + T.teams.miss.toFixed(1) + ' points per 100 possessions, against ' + T.bpm.miss.toFixed(1) + ' for BPM alone. On ' + T.deals[0].toLocaleString('en-US') + ' real contracts, with no maximum or minimum deals, half its first-year prices were within ' + (100 * T.deals[1]).toFixed(1) + '% of the cap (about ' + $M(T.deals[1] * FORE.cap.cap) + ') of what the player signed for. It prices stars about ' + (100 * T.stars).toFixed(0) + '% of the cap higher than teams have paid.</p></details>';
   }

@@ -13,11 +13,13 @@ Run once a year, when a season has finished and GM Savant's price of a point has
   test      every season from 2008-09 is forecast by a model that has seen nothing later than the season before it.
             Three outside answers: the net rating of every team, his minutes, and the salary of every negotiated deal that
             was not a maximum (gm_feed/contract_grades.json). The price of a point is GM Savant's, not fitted here.
+  injuries  whether the minutes forecast is fair after each kind of long absence, all of them and since 2017 alone.
+  slot      what draft slot still says once a player has an NBA record, after each season.
   range     how far those forecasts missed: 1 player in 10 did worse than the low end, 1 in 10 better than the high end.
 
 The box scores are the Data Room's player_games tables (release assets), as past.py downloads them.
 
-  python3 pipeline/basketball/contract_value/forecast_fit.py /tmp/player_games          about 40 seconds
+  python3 pipeline/basketball/contract_value/forecast_fit.py /tmp/player_games          about 25 seconds
   python3 pipeline/basketball/contract_value/forecast_fit.py draft                      rebuilds draft.json from the seed
 """
 import collections
@@ -36,6 +38,7 @@ TASKS = {"team": 3.0, "onoff": 1.0, "bpm": 0.5, "rate": 0.3}
 RIDGE = 20.0
 ROLE = 0.0991            # what a point of minutes share flatters on/off by (Savant value's own gamma)
 TEST = 2008              # the first season forecast in the tests
+WHY = 2012               # minutes are learned from seasons since the injury log is good, once there are enough of them
 DEAL_FIRST = 2009
 
 
@@ -150,6 +153,12 @@ def ridge(x, y, use):
     return {"at": float(t.mean() - (mean * by).sum()), "by": dict(zip(x.columns, map(float, by)))}
 
 
+def recent(b, use):
+    """The rows minutes are learned from: 2012-13 on. The first tests, with fewer than 900 of those behind them, use every season."""
+    late = use & (b.y >= WHY).values
+    return late if late.sum() >= 900 else use
+
+
 def rms(e):
     return float(np.sqrt(np.mean(np.square(e))))
 
@@ -211,6 +220,50 @@ def deals(b, w):
     return pd.DataFrame(out)
 
 
+def after_injury(b, o, ms):
+    """Is the forecast fair after each kind of long absence? Minutes a team game he went on to play, less those forecast, for
+    men who play 18 or more when they can: {kind: {"all"/"since_2017": {seasons ahead: [players, mean, standard error]}}}."""
+    seasons = F.load("pipeline", "basketball", "contract_value", "injuries.json")["seasons"]
+    had = [{q[0] for q in (seasons.get(str(y), {}).get(str(i)) or [0] * 4 + [[]])[4:5] for q in q} for i, y in zip(b.id, b.y)]
+    regular = (b.f_mpg + b.mu_mpg >= 18).values & (b.y >= 2011).values
+    out = {}
+    for k in sorted(set().union(*had)):
+        m0 = np.array([k in h for h in had]) & regular
+        for name, since in (("all", 2011), ("since_2017", 2017)):
+            for h in (1, 2, 3):
+                m = m0 & (b.y >= since).values & o[h - 1].known.values & ~np.isnan(ms[:, h - 1])
+                if m.sum() >= 15:
+                    e = 48 * (o[h - 1].ms.values[m] - ms[m, h - 1])
+                    out.setdefault(F.WORDS[k], {}).setdefault(name, {})[h] = [int(m.sum()), round(float(e.mean()), 1), round(float(e.std() / np.sqrt(m.sum())), 1)]
+    return out
+
+
+def slot_or_record(b, o):
+    """How long draft slot says something his NBA record doesn't: share of the differences in what drafted players were worth
+    over the next three seasons (minutes x points above 2 below average) that is explained by slot and age alone, by his
+    record alone, and by both, after each number of seasons. Each fifth of the players is guessed from the other four."""
+    y, known = 0, np.ones(len(b), bool)
+    for q in o[:3]:
+        did = (q.rate.values + q.bc.values) / 2 * q.poss.values / (q.poss.values + 900)
+        y, known = y + q.ms.values * (did + 2), known & q.known.values
+    base = known & (b.pick > 0).values & (b.age < 32).values & (b.y >= 2000).values
+    level = F.level_inputs(b).drop(columns="pick")
+    record = pd.concat([level, F.minutes_inputs(b, F.line(level, ridge(level, o[0].rate.values, base))).drop(columns="pick").add_prefix("m_")], axis=1)
+    slot = pd.DataFrame({"lp": b.lp, "lp2": b.lp ** 2, "age": b.age})
+    out = {}
+    for e in range(1, 9):
+        m = base & (b.exp.round() == e).values
+        r = []
+        for x in (slot, record, pd.concat([record, slot[["lp", "lp2"]]], axis=1)):
+            p = np.full(len(b), np.nan)
+            for k in range(5):
+                now = m & (b.id.values % 5 == k)
+                p[now] = F.line(x[now], ridge(x, y, m & ~now))
+            r.append(round(float(1 - np.mean((y[m] - p[m]) ** 2) / np.var(y[m])), 3))
+        out[e] = [int(m.sum())] + r
+    return out
+
+
 def main(folder):
     last = int(F.load("public", "contract-value", "model.json")["last_finished"][:4])
     floor = F.load("public", "contract-value", "model.json")["floor"]
@@ -243,12 +296,13 @@ def main(folder):
         lv[early] = L.z[early] @ full
         u = F.minutes_inputs(b, lv)
         for t in range(TEST, last + 1 + h):
-            use = (L.year < min(t, last + 1)) & q.known.values
+            use = recent(b, (L.year < min(t, last + 1)) & q.known.values)
             now = L.year == t
-            ms[now, h - 1] = np.clip(F.line(u[now], ridge(u, q.ms.values, use)), 0, q.ms.values[use].max())
+            ms[now, h - 1] = np.clip(F.minutes_of(b[now], lv[now], ridge(u, q.ms.values, use)), 0, q.ms.values[use].max())
+            ms[now, h - 1] = F.no_later_rise(b[now], ms[now, h - 1], ms[now, h - 2] if h > 1 else None)
         m = (L.year >= TEST) & q.known.values
         tests["minutes"][h] = {"players": int(m.sum()), "miss": round(48 * rms(ms[m, h - 1] - q.ms.values[m]), 2), "same_as_last_year": round(48 * rms(b.ms0.values[m] - q.ms.values[m]), 2)}
-        use = q.known.values
+        use = recent(b, q.known.values)
         model["ahead"].append({"level": L.plain(full), "minutes": ridge(u, q.ms.values, use), "most": round(float(q.ms.values[use].max()), 4)})
     # yardsticks for the team test: the same regression with one input
     for name, col in (("bpm_alone", "bp"), ("savant_value_alone", "rt")):
@@ -312,6 +366,8 @@ def main(folder):
     model["tested"] = {"teams": tests["team"][1], "bpm": tests["team"]["bpm_alone"], "savant": tests["team"]["savant_value_alone"], "minutes": [tests["minutes"][1]["miss"], tests["minutes"][1]["same_as_last_year"]],
                        "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last)}
     tests["look"] = look(d, last)
+    tests["after_injury"] = after_injury(b, o, ms)
+    tests["slot_or_record"] = slot_or_record(b, o)
     tests["note"] = "Built by forecast_fit.py; do not edit by hand. Every forecast scored here came from a model that had seen nothing later than the season before it."
 
     def tidy(v):

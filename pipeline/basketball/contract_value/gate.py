@@ -99,6 +99,11 @@ def raise_alarm(alarm, why):
 
 def forecast_again():
     import forecast                             # pandas: only this half needs it
+    import injuries
+    try:                                        # who is hurt tonight: without it, last night's file stands
+        injuries.tonight()
+    except Exception as e:                      # noqa: BLE001
+        print(f"::warning::injuries.json was not brought up to date: {repr(e)[:200]}")
     return forecast.main()
 
 
