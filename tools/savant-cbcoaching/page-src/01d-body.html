@@ -1,7 +1,7 @@
 </style>
 <script src="/wce-nav.js" defer></script>
 </head>
-<body class="view-home anim">
+<body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
 <div class="app">
   <a class="brand" href="#" aria-label="CBB Coaching Savant, home">
@@ -19,26 +19,26 @@
     <div class="search">
       <svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><path d="m9.5 9.5 3.5 3.5"/></svg>
       <label class="vh" for="q">Search a head coach or assistant</label>
-      <input id="q" type="search" placeholder="Search a head coach or assistant…" autocomplete="off">
+      <input id="q" type="search" placeholder="Find a coach" autocomplete="off">
       <div id="results" class="results" hidden></div>
     </div>
   </div>
   <main class="main">
     <div class="view">
-  <div class="chips" id="chips" role="group" aria-label="Trending coaches"></div>
-
   <section class="home" id="home">
-    <div class="col wide" id="homeintro"></div>
-    <div class="col wide" id="leadersplate"><h2 class="col-h">Leaders</h2><p class="since" id="lead-since"></p><div class="grid3" id="leaders"></div></div>
+    <div id="board"></div>
+    <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
+  </section>
+  <section class="leadview" id="leadview">
+    <div class="col wide" id="leadersplate"><h2 class="col-h">Leaders</h2><p class="since" id="lead-since"></p><div class="grid3" id="leadgrid"></div></div>
     <div class="col wide"><h2 class="col-h">The league, season by season</h2><p class="since">2009-10 on; game management 2013-14 on, the Rotation Map 2023-24 on, challenges 2025-26 on · D1 medians, every coach-season with 15+ games · hover a point for the season</p><div class="grid3" id="trends"></div></div>
     <div class="col wide"><h2 class="col-h">The staffs that produced head coaches</h2><p class="since">from Wikipedia's team-season staffs and coach biographies, each row linked</p><div id="produced" class="small"></div></div>
-    <div class="col wide"><h2 class="col-h">Rising assistants<span class="q">context, not credit</span></h2><p class="since">current D1 assistants who have never been a D1 head coach: the staffs they have been on and how those teams did</p><div id="nexthc" class="small"></div></div>
-    <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
+    <div class="col wide"><h2 class="col-h">Rising assistants</h2><p class="since">context, not credit · current D1 assistants who have never been a D1 head coach: the staffs they have been on and how those teams did</p><div id="nexthc" class="small"></div></div>
   </section>
   <section class="coach" id="coach"></section>
   <section class="treeview" id="treeview"></section>
     </div>
-    <div class="wrap"><p class="foot"><span id="srcpill">live data</span> · <span id="verchip" title="Built by pipeline/college/coaching/build.py"></span> · Data: ESPN play-by-play and box scores, CollegeBasketballData, Wikipedia, the U.S. Department of Education (EADA); player and team numbers from <a href="/cbb-savant">CBB Savant</a>. Model outputs are the model's view, not a verdict.</p></div>
+    <div class="wrap"><div class="foot" id="foot"><p><span id="srcpill">Live data</span> <span id="verchip" title="Built by pipeline/college/coaching/build.py"></span></p><p>Data: ESPN play-by-play and box scores, CollegeBasketballData, Wikipedia, the U.S. Department of Education (EADA), and the player and team numbers on <a href="/cbb-savant">CBB Savant</a>. School logos from ESPN. Model outputs are the model's view, not a verdict.</p></div></div>
   </main>
 </div>
 <div id="tip" role="tooltip"></div>
