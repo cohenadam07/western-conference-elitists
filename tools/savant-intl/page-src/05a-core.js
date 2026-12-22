@@ -6,7 +6,7 @@
 var $=function(s,r){return (r||document).querySelector(s);};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
 var BASE='/intl/',cache={};
-var IDX=null,REG=null,BYK={},PEOPLE=[],PBY={},LG={},CN={};
+var IDX=null,REG=null,BYK={},PEOPLE=[],PBY={},MOVED={},LG={},CN={};
 var S={};
 var MIN_POOL=20;              // spec §11 step 8: no pool under 20 (the pipeline's C.MIN_POOL)
 var STATE_KEYS=['view','league','season','p','team','country','stat','pool','per','adj','gt','lpos','lmin','sort','lsz','ww'];
@@ -31,6 +31,13 @@ function ord(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]
 function fx(v,d){return ok(v)?(+v).toFixed(d==null?1:d):'—';}
 function sgn(v,d){d=d==null?1:d;if(!ok(v))return '—';if(Math.abs(v)<0.5*Math.pow(10,-d))return (0).toFixed(d);return (v>0?'+':'−')+Math.abs(v).toFixed(d);}
 function perF(per,poss,min){return per==='100'?100:per==='40'?(ok(poss)&&ok(min)&&min>0?poss/min*40:null):75;}
+// minutes played, garbage time and all (min_all); min goes with poss, garbage time out, and only sets the per 40 rates
+function minsOf(x){return ok(x.min_all)?x.min_all:x.min;}
+// gp_min: the games whose minutes the box or the play-by-play has, sent only when that is not every game
+function mpgNote(p){var g=ok(p.gp_min)?p.gp_min:p.gp;
+  if(!g||!ok(minsOf(p)))return 'not listed in the box score';
+  return fx(minsOf(p)/g,1)+' a game'+(g<p.gp?' in the '+g+' with minutes listed':'');}
+function wl(x){return x.w+'–'+x.l+(x.d?'–'+x.d:'');}
 function perLabel(per){return per==='40'?'per 40 min':'per '+per;}
 function suffix(s){return /in metres/.test(s.what||'')?' m':'';}
 function fmtV(s,v,c){

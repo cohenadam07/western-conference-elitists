@@ -187,13 +187,29 @@ Every Next Gen season from 2016-17 on passes, except 2018-19.** The failures:
   differences across a handful of games, not a mapping bug, so the 99% gate was kept. Play-by-play stats,
   on/off, lineups and RAPM are dropped; shots are kept.
 - **EuroCup 2007-08 to 2014-15 and Next Gen 2007-08 to 2015-16.**
-  - The feeds' game clocks are scrambled. In one EuroCup 2013-14 game the second quarter runs 11:00 →
-    10:07 → 10:55.
-  - Stint minutes match the box on only 9–13% of player-games, and in 2011-15 lineups hold for 10–23% of
-    team-games. Lineups can't be rebuilt.
-  - The box-from-play-by-play family passes where the box gate does, and on/off, lineups and RAPM are dropped.
+  - The feeds' game clocks are wrong after the first quarter: only the seconds hold. In one EuroCup 2013-14 game
+    the second quarter runs 11:00 → 10:07 → 10:55. Read as it stood, the clock cost these seasons about one
+    possession in seven, so per-75 stats and team ratings ran high (EuroCup 2012-13 averaged 127 points per 100).
+  - Repaired Dec 22 2026 (B394) from the feed's MINUTE field, which agrees with the clock on every play of the
+    sound seasons (`sources/euroleague.py`, `fix_clocks`). Possessions are now 0.96 to 0.99 of the box formula's,
+    as EuroLeague's are in the same years.
+  - On the repaired clock EuroCup 2011-12 to 2014-15 and Next Gen 2013-14 and 2014-15 pass the lineup gates (stint
+    minutes match the box on 98 to 99% of player-games; it was 9 to 13%). Their lineups, on/off and RAPM are held back
+    (`COURT_HELD` in config.py) until RAPM is fitted on them and checked.
+  - From 2007-08 to 2010-11 the feed has whole minutes only, in all three competitions. Lineups can't be rebuilt, and
+    transition share (a shot within six seconds of the ball changing hands) is not tracked (B395).
+  - About 90 games from 2011-12 on, most of them in EuroCup and Next Gen to 2014-15, have a clock that stands still
+    between minutes (Next Gen 2012-13 game 12 reads 10:59 on every play of a minute). They are told by half their shots
+    or more sharing another shot's clock, and stay out of transition share (`stuck_clock` in rebuild.py).
+- **Games with no usable order of plays** (B396). When a game's rebuilt possessions are more than 10% off the box
+  formula's, the game takes the formula's, as every game before play-by-play does, and gives no stint, transition or
+  assisted-shot data. They are listed in `gates.json` (`poss_from_box`) and counted in the season's notes on the page.
+  Seen: a whole game filed under one minute, another game's plays, plays out of order. A season more than 5% off over
+  its other games stops the build.
 - **EuroLeague 2007-08 to 2010-11.** Stint minutes match on only 76–82% of player-games, and 2007-08 lineups
   on only 67%. On/off, lineups and RAPM are dropped.
+- **Next Gen 2008-09.** Seven Unicaja games call the club JAM in the play-by-play and JMA in the box; read as one club
+  since Dec 22 2026 (B396).
 - **Next Gen 2018-19.** Eight games of the Valencia tournament (JTV18) carry another game's play-by-play
   (0 of ~21 box lines match), so 89.9% on every gate. Box only.
 - **2010-11 shots** (all three competitions) are dropped. The coordinate fit puts only 92–96% of threes beyond
@@ -249,9 +265,17 @@ The full table is in the appendix.
 
 - **Links:** NBA 1,034, CBB 1,330, Draft 124.
 - **Near-misses held back:** NBA 104, CBB 644, Draft 15 (`out/intl/identity/match_log.json`).
-- **Manual fixes:** `pipeline/intl/manual/id_fixes.csv` has its header only; nothing needed a hand fix.
-- **People:** 12,927 (254 box-only additions). One duplicate person code (Gary Browne, 015182 vs 009911) is
-  remapped in the adapter.
+- **Manual fixes:** `pipeline/intl/manual/id_fixes.csv` has its header only; no product link needed a hand fix.
+- **People:** 12,927 codes (254 box-only additions), 12,897 people. One duplicate person code (Gary Browne,
+  015182 vs 009911) is remapped in the adapter.
+- **Thirty codes were a second code for a man already on file** (`pipeline/intl/manual/same_player.csv`, B300,
+  Dec 22). The engine gave him a new one at a new club or a new spelling, so his career was cut in two. Each
+  retired code is filed under the one his newest games carry, and an old link opens the card he keeps. The list
+  holds codes and names, never a birthdate. The gate: a new pair with one name and one birthdate stops the full
+  build (exact dates) and the nightly refresh (published ages) until it is ruled "same" or "apart" there.
+- **Impossible heights and weights are not listed** (B307, Dec 22). The feed has typing slips (2 cm, 77 cm, 10 kg,
+  206 kg). Outside 150 to 240 cm or 45 to 180 kg nothing is shown, never a guess at the value meant. Ten values
+  go, on nine players; the smallest and largest real ones on file are 160 and 229 cm, 50 and 143 kg.
 - **Four codes held two people** (`pipeline/intl/manual/code_reuse.csv`, split in the adapter). The engine gave a
   junior's code to a pro later, and its person record now names the pro. The live play-by-play kept the
   game-time names, so each mismatch was checked against them (22,929 code-seasons, 39 disagreements, all but

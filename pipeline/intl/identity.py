@@ -21,10 +21,14 @@ box's name and no bio.
 """
 import csv
 import datetime as dt
+import gzip
 import json
 import os
+import re
 import sys
+import unicodedata
 from collections import defaultdict
+from itertools import combinations
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -66,6 +70,30 @@ def age_today(bdate, today=None):
     return (t - b).days / 365.2425
 
 
+# What a person can measure. The feed has typing slips (heights of 2, 19 and 77 cm, weights of 10 and 206 kg):
+# a value outside the range is not listed, never a guess at the one meant. Real players on file run from 160 to
+# 229 cm and from 50 to 143 kg, so the range drops none of them.
+HT_CM = (150, 240)
+WT_KG = (45, 180)
+
+
+def possible(v, band):
+    """The feed's height or weight as a whole number, or None when it is missing or no person measures that."""
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if band[0] <= n <= band[1] else None
+
+
+def drop_impossible(people):
+    """Take impossible heights and weights off, wherever they came from (an older cloud bundle carries some)."""
+    for p in people.values():
+        for k, band in (("ht", HT_CM), ("wt", WT_KG)):
+            if p.get(k) is not None and possible(p[k], band) is None:
+                del p[k]
+
+
 def collect(only_year=None):
     """{wce_intl_id: person} from every league-season's people list and box rows (the cloud passes
     only_year: the seasons in progress)."""
@@ -85,20 +113,21 @@ def collect(only_year=None):
                         continue
                     if pc in (el.code_reuse().get((lg["key"], lbl)) or {}):
                         continue                 # that season's man under this code is someone else: split
+                    retired = pc in el.same_player()     # one man under two codes: filed under the kept one
+                    pc = el.same_player().get(pc, pc)
                     i = wid("euroleague", pc)
                     p = people.setdefault(i, {"id": i, "source": "euroleague", "code": pc, "seasons": {}})
                     yr = L.year_of(lbl)
-                    if yr >= p.get("_yr", -1):
+                    if yr > p.get("_yr", -1) or (yr == p["_yr"] and not retired):
                         p["_yr"] = yr
                         p["name"] = per.get("name") or p.get("name")
                         p["passport"] = " ".join(x for x in (per.get("passportName"), per.get("passportSurname")) if x) or None
                         p["abbr"] = per.get("abbreviatedName")
                         if per.get("birthDate"):
                             p["bdate"] = per["birthDate"][:10]
-                        if per.get("height"):
-                            p["ht"] = int(per["height"])
-                        if per.get("weight"):
-                            p["wt"] = int(per["weight"])
+                        for f, k, band in (("height", "ht", HT_CM), ("weight", "wt", WT_KG)):
+                            if possible(per.get(f), band) is not None:
+                                p[k] = possible(per[f], band)
                         for f, k in (("country", "nat"), ("birthCountry", "born")):
                             c = per.get(f) or {}
                             if c.get("code"):
@@ -127,7 +156,6 @@ def add_box_only(people):
             p = os.path.join(SZ.OUT, lg["key"], lbl, "rows.json.gz")
             if not os.path.exists(p):
                 continue
-            import gzip
             for r in json.load(gzip.open(p)):
                 i = wid("euroleague", r["eid"])
                 if i not in people:
@@ -139,6 +167,78 @@ def add_box_only(people):
                     added += 1
                 people[i]["seasons"].setdefault(f"{lg['key']}/{lbl}", {}).setdefault("played", True)
     return added
+
+
+# ------------------------------------------------------------------ one man, one id
+
+def by_kept_id(d, pick=None):
+    """{id: value} with every retired id (manual/same_player.csv) filed under the id he keeps. Where both ids
+    have a value the kept id's wins, or pick(both)."""
+    out = dict(d)
+    for old, new in el.same_player().items():
+        o, n = wid("euroleague", old), wid("euroleague", new)
+        if o in out:
+            v = out.pop(o)
+            out[n] = v if n not in out else pick(out[n], v) if pick else out[n]
+    return out
+
+
+def name_key(name):
+    """'LUO, HANCHEN' and 'Hanchen Luo' alike: accents, case, punctuation and word order aside."""
+    s = "".join(ch for ch in unicodedata.normalize("NFD", name or "") if not unicodedata.combining(ch))
+    return " ".join(sorted(re.sub(r"[^a-z0-9]+", " ", s.lower()).split()))
+
+
+def reviewed_pairs():
+    """Pairs of ids a person has already ruled on in manual/same_player.csv, either way."""
+    if not os.path.exists(el.SAME_PLAYER):
+        return set()
+    with open(el.SAME_PLAYER, newline="") as f:
+        return {frozenset((wid("euroleague", r["code"]), wid("euroleague", r["kept_code"]))) for r in csv.DictReader(f)}
+
+
+def same_man(rows, reviewed=None):
+    """The gate: [(id, id, name)] for every two ids with one name whose birthdates can be the same day and that
+    nobody has ruled on. rows: {id: (name, earliest, latest)}, the birth date's bounds as day numbers (equal when
+    the date itself is known)."""
+    reviewed = reviewed_pairs() if reviewed is None else reviewed
+    by = defaultdict(list)
+    for i, (name, lo, hi) in rows.items():
+        if name_key(name) and lo is not None:
+            by[name_key(name)].append((i, name, lo, hi))
+    out = []
+    for g in by.values():
+        g.sort()
+        out += [(a[0], b[0], a[1]) for a, b in combinations(g, 2)
+                if max(a[2], b[2]) <= min(a[3], b[3]) and frozenset((a[0], b[0])) not in reviewed]
+    return sorted(out)
+
+
+def same_man_private(people):
+    """The full build: exact birthdates."""
+    day = lambda p: dt.date.fromisoformat(p["bdate"][:10]).toordinal() if p.get("bdate") else None  # noqa: E731
+    return same_man({i: (p.get("name"), day(p), day(p)) for i, p in people.items()})
+
+
+def same_man_public(root):
+    """The published files (the cloud has no old birthdates): the bounds each published age puts on his birth
+    date, narrowed by every season he has. An age to 0.1 leaves 37 days a season, so a new pair can also be two
+    namesakes: rule on it in manual/same_player.csv, "same" or "apart"."""
+    rows = {}
+    for lg in L.published():
+        for lbl in L.season_labels(lg["key"]):
+            f = os.path.join(root, lg["key"], lbl, "players.json.gz")
+            if not os.path.exists(f):
+                continue
+            ref = dt.date(L.year_of(lbl) + 1, 2, 1).toordinal()
+            with gzip.open(f) as fh:
+                for p in json.load(fh)["players"]:
+                    if p.get("age") is None:
+                        continue
+                    lo, hi = ref - (p["age"] + 0.055) * 365.2425, ref - (p["age"] - 0.055) * 365.2425
+                    n, a, b = rows.get(p["id"], (p["name"], lo, hi))
+                    rows[p["id"]] = (n, max(a, lo), min(b, hi))
+    return same_man(rows)
 
 
 def report(people):
@@ -204,7 +304,8 @@ def write_xwalk(people, links=None):
         for i in sorted(people):
             p = people[i]
             lk = links.get(i) or {}
-            w.writerow([p["source"], p["code"], i, lk.get("nba") or "", lk.get("cbb") or "", lk.get("draft") or ""])
+            for code in [p["code"]] + sorted(c for c, k in el.same_player().items() if p["source"] == "euroleague" and k == p["code"]):
+                w.writerow([p["source"], code, i, lk.get("nba") or "", lk.get("cbb") or "", lk.get("draft") or ""])
 
 
 CARRY = os.path.join(ID_OUT, "carry.json")   # in the cloud bundle: verdicts, ages and bio fields; never a birthdate
@@ -246,6 +347,12 @@ def apply_carry(people):
     if not os.path.exists(CARRY):
         return
     u = json.load(open(CARRY))
+    # a bundle from before a merge still files him under the retired id
+    u["age_withheld"] = by_kept_id(u.get("age_withheld") or {})
+    u["youth_last"] = by_kept_id(u.get("youth_last") or {}, max)
+    for k in ("ages", "bio"):
+        if (u.get("current") or {}).get(k):
+            u["current"][k] = by_kept_id(u["current"][k])
     for i, p in people.items():
         if i in u.get("age_withheld", {}) and not p.get("age_withheld"):
             p["age_withheld"] = u["age_withheld"][i]
@@ -274,6 +381,7 @@ def build(links=None, only_year=None):
             people[i]["youth_last"] = y
     else:
         apply_carry(people)
+        drop_impossible(people)
     os.makedirs(ID_OUT, exist_ok=True)
     with open(os.path.join(ID_OUT, "people.json"), "w") as f:      # private: has birthdates
         json.dump(people, f)
@@ -316,7 +424,7 @@ def link(people=None, log=print):
 
 def load_links():
     p = os.path.join(ID_OUT, "links.json")
-    return json.load(open(p)) if os.path.exists(p) else {}
+    return by_kept_id(json.load(open(p))) if os.path.exists(p) else {}
 
 
 if __name__ == "__main__":
@@ -329,5 +437,9 @@ if __name__ == "__main__":
     link(people)
     print("people", rep["people"], "box-only added", rep["box_only_added"], "flags ok", rep["flags_ok"], rep["flag_problems"])
     print("bad ages", len(rep["bad_age"]), rep["bad_age"][:10])
+    twins = same_man_private(people)
     low = {k: v for k, v in rep["coverage"].items() if v["bdate_share"] < 0.97 or v["ht_share"] < 0.9}
     print("seasons under 97% birthdate or 90% height:", json.dumps(low)[:1500])
+    if twins:
+        print(f"one name and one birthdate under two ids, not ruled on in manual/same_player.csv: {twins}")
+        sys.exit(1)

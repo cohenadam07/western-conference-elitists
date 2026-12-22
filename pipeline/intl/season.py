@@ -13,6 +13,8 @@ Season gates (spec step 4), each reported with its share:
     stint minutes within 1 minute of box minutes for >= 95% of player-games
     made shots in the shot file = box FGM on >= 99% of games
     (three-point actions beyond the fitted line >= 99%: zones.py, after the fit)
+    possessions within 5% of the box formula over the season's games: build.py stops if not, since every
+    per-possession stat stands on them (a game more than 10% off already takes the formula's, rebuild.py)
 A season that fails keeps its box stats and drops on/off, lineups and RAPM ("court" family off).
 A season whose coordinates fail (zones.py) also drops shot maps ("shots" family off).
 
@@ -27,12 +29,13 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from intl import config as C  # noqa: E402
 from intl import leagues as L  # noqa: E402
 from intl import rebuild as R  # noqa: E402
 from intl.sources import euroleague as el  # noqa: E402
 
 OUT = os.environ.get("INTL_OUT") or os.path.expanduser("~/Basketball-Savant/out/intl")
-GATES = {"box": 0.99, "five": 0.95, "minutes": 0.95, "shotfile": 0.99, "team_minutes": 0.99}
+GATES = {"box": 0.99, "five": 0.95, "minutes": 0.95, "shotfile": 0.99, "team_minutes": 0.99, "poss": 0.05}
 GAME_FIVE = 0.98
 GAME_MINUTES = 0.90
 
@@ -56,6 +59,8 @@ def game_clean(gt):
         return False
     five_ok = all(v >= GAME_FIVE for v in (gt.get("five") or {}).values())
     mins_ok = gt.get("minutes_players", 0) and gt["minutes_within"] / gt["minutes_players"] >= GAME_MINUTES
+    if gt.get("poss_from_box"):
+        return False
     return bool(gt.get("seeds_ok") and five_ok and mins_ok and not gt.get("box_minutes_defect"))
 
 
@@ -98,6 +103,8 @@ def run(league, lbl, save=True):
         poss += [dict(x, gid=g["gid"]) for x in r["poss"]]
         gates.append(gt)
     summary = season_gates(gates, want_pbp)
+    if summary["pass_court"] and lbl in C.COURT_HELD.get(league, ()):
+        summary["pass_court"], summary["court_held"] = False, True
     summary.update({"league": league, "season": lbl, "games": len(gates), "missing_box": missing_box,
                     "unknown_kinds": unknown, "id_remaps": remaps, "built": time.strftime("%Y-%m-%d %H:%M")})
     if save:
@@ -152,14 +159,19 @@ def season_gates(gates, want_pbp):
     s["minutes"] = {"within": mw, "of": mp, "share": round(mw / mp, 4) if mp else None}
     sf = sum(1 for g in pg if abs(g["shotfile_fgm"] - g["box_fgm"]) < 0.5)
     s["shotfile"] = {"ok": sf, "of": len(pg), "share": round(sf / len(pg), 4) if pg else None}
-    pr = [g["poss_ratio"] for g in pg if g.get("poss_ratio")]
+    s["poss_from_box"] = [g["gid"] for g in pg if g.get("poss_from_box")]
+    nc = sum(g.get("clocked", 0) for g in pg)
+    s["whole_minutes"] = round(sum(g.get("whole_minutes", 0) for g in pg) / nc, 4) if nc else None
+    own = [g for g in pg if not g.get("poss_from_box")]      # the games whose possessions are the play-by-play's
+    pr = [g["poss_ratio"] for g in own if g.get("poss_ratio")]
     pr.sort()
     s["poss_ratio"] = {"median": pr[len(pr) // 2] if pr else None,
                        "within_2pct_season": None}
-    tot_p = sum(sum(g["poss"].values()) for g in pg)
-    tot_e = sum(sum(g["poss_est"].values()) for g in pg)
+    tot_p = sum(sum(g["poss"].values()) for g in own)
+    tot_e = sum(sum(g["poss_est"].values()) for g in own)
     s["poss_ratio"]["season"] = round(tot_p / tot_e, 4) if tot_e else None
     s["poss_ratio"]["within_2pct_season"] = bool(tot_e and abs(tot_p / tot_e - 1) <= 0.02)
+    s["pass_poss"] = not (len(own) >= 20 and abs(tot_p / tot_e - 1) > GATES["poss"])
     a = sum(g["assists"] for g in pg)
     al = sum(g["assists_linked"] + g.get("assists_ft", 0) for g in pg)
     s["assist_link"] = {"linked": al, "of": a, "share": round(al / a, 4) if a else None}
@@ -184,6 +196,6 @@ if __name__ == "__main__":
         t = time.time()
         s = run(lg, lbl)
         print(lg, lbl, json.dumps({k: s.get(k) for k in ("games", "tier", "box", "five", "minutes", "shotfile",
-                                                            "poss_ratio", "assist_link", "clean_games", "team_minutes",
+                                                            "poss_ratio", "poss_from_box", "whole_minutes", "assist_link", "clean_games", "team_minutes",
                                                             "pass_box", "pass_court", "pass_shotfile", "unknown_kinds")}),
               f"{time.time() - t:.0f}s", flush=True)

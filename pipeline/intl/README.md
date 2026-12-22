@@ -74,17 +74,24 @@ Nothing from International Savant may feed Edge Lab or any betting feature.
 - `<league>/<season>/players.json`: `{league, season, tier, families, stats:[keys], tracked:{key:bool},
   pools:{pos|raw|all|age:{label, n, widened}}, settle:{key:k}, adjust_method, per_display, drops,
   players:[{id, name, team, teams, pos, listed, nat, iso, nat_name, age, ht, wt, minor, img, gp, gs,
-  min, poss, q, raw:[…], adj:[…], gt:[…], n:[…], likely:[…], pc:{pos,raw,all,age:[…]}, links}]}`.
+  min, min_all, poss, q, raw:[…], adj:[…], gt:[…], n:[…], likely:[…], pc:{pos,raw,all,age:[…]}, links}]}`.
   Arrays align with `stats`. Per-possession stats (`unit: per`) are stored per possession: ×75 for
-  per 75, ×100 for per 100, ×(poss ÷ min × 40) for per 40 minutes. `raw` excludes garbage time; `gt`
-  includes it. `adj` is the schedule-adjusted value where the stat has one. `pc.pos` is the default
+  per 75, ×100 for per 100, ×(poss ÷ min × 40) for per 40 minutes. `min_all` is the minutes he played, as the
+  box has them: show this one. `min` and `poss` are garbage time out and only go together, for per 40 (the
+  careers files carry both; team rosters, movers and draft.json carry minutes played). `raw` excludes garbage time
+  from every stat, shot zones and shot making included; `gt` includes it. `adj` is the schedule-adjusted value where the stat has one. `pc.pos` is the default
   pool (same competition, season and position, schedule-adjusted), `pc.raw` the same pool unadjusted
   (the page's thin tick), `pc.all` all positions, `pc.age` the same age ±0.5. A pool label's `{pos}`
   is the player's bucket, lower case. `likely` is where a stat below its settle point is likely to
   settle; the bar is hatched when `n < settle[key]`.
-- `<league>/<season>/teams.json`, `games.json`, `team/<TEAM>.json` (logs with `log_cols`, splits,
+- `<league>/<season>/teams.json` (`gp`, `w`, `l` and `luck` from the final scores in `games.json`; `d` only for a
+  team with a draw: a EuroCup two-leg tie can end a leg level), `games.json`, `team/<TEAM>.json` (logs with `log_cols`, splits,
   charts `{z:{zone:[fga,fgm]}, bins:[[bx,by,fga,fgm]]}` in `grid_cm` squares, lineups).
-- `people.json` (search), `countries.json`, `movers.json`, `front.json`, `careers/NN.json` (64
+- A game log's `min` and `poss` are null for a man the box has playing with no minutes when the play-by-play cannot
+  say how long. The game counts (games, PIR a game, the log); no rate is taken over it. Such a player carries
+  `gp_min`, the games whose minutes are known: divide by it for minutes a game. With none known, `min`, `min_all`
+  and `poss` are null.
+- `people.json` (search; `moved` is retired id -> the id he keeps, from `manual/same_player.csv`), `countries.json`, `movers.json`, `front.json`, `careers/NN.json` (64
   shards by `md5(id)[:4] % 64`).
 
 ## Full rebuild on the Mac
