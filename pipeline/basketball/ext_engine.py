@@ -44,6 +44,7 @@ WIN = {m["key"]: m["win"] for m in XC.EXT_METRICS}
 # Set by cloud_refresh.py. On the Mac (LANE "mac") only the NBA's tables are requested, because
 # that run exists to upload them; the cloud (LANE "cloud") builds every family.
 LANE = "mac"
+RAPM_SOURCE = None       # cloud: rapm_live.Live, callable(season) -> rapm.py's document for the season in progress, or None
 PBP_SOURCE = None        # cloud: callable(season) -> {nba id: ext_pbp counters} from ESPN's games
 
 
@@ -1049,6 +1050,41 @@ def logs_pass(season, players, live=False):
     return n
 
 
+# ===================================================================== RAPM (rapm.py)
+RAPM_KEYS = {"season_fit": ("rapm1", "orapm1", "drapm1"), "rapm3": ("rapm3", "orapm3", "drapm3")}
+
+
+def rapm_pass(season, players, doc):
+    """Both RAPM numbers, their ranges and the breakdown panel, from rapm.py's document for the season
+    (seed/ext-rapm/<season>.json for a finished one). The document's numbers are stored to two decimals and add up as
+    stored, so nothing is rounded again here: offense + defense is the total, and the panel's steps give the bar's number.
+    The sample is possessions: offensive, defensive, or their average for the total."""
+    if not doc:
+        return 0
+    if doc.get("season") != season:
+        raise ValueError(f"RAPM document is for {doc.get('season')}, not {season}")
+    at = {c: i for i, c in enumerate(doc["cols"])}
+    done = set()
+    for part, (kt, ko, kd) in RAPM_KEYS.items():
+        rows = (doc.get(part) or {}).get("players") or {}
+        for p in players:
+            r = rows.get(str(p["id"]))
+            if not r:
+                continue
+            g = lambda c: r[at[c]]  # noqa: E731,B023
+            po, pd_ = g("poss_o"), g("poss_d")
+            _put(p, kt, "season", g("o") + g("d"), round((po + pd_) / 2), 2)
+            _put(p, ko, "season", g("o"), po, 2)
+            _put(p, kd, "season", g("d"), pd_, 2)
+            for k, c, n in ((kt, "moe_t", round((po + pd_) / 2)), (ko, "moe_o", po), (kd, "moe_d", pd_)):
+                _put(p, k + "_moe", "season", g(c), n, 2)
+            steps = {e: [g(f"{e}_{s}") for s in ("margin", "teammates", "opponents", "pull")] for e in "od"}
+            if all(v is not None for e in "od" for v in steps[e]):
+                p.setdefault("rp", {})["s" if part == "season_fit" else "y3"] = {**steps, "n": [po, pd_], "moe": g("moe_t")}
+            done.add(p["id"])
+    return len(done)
+
+
 # ===================================================================== all of it
 def live_shots(season):
     """Shot counts for the season in progress from every team's shot chart (ESPN-built in the
@@ -1078,7 +1114,14 @@ def apply_live(season, players, log=print):
         br = br_ext.rows(season, players, live=True)
     except Exception as e:  # noqa
         log(f"  ext Basketball Reference: failed ({repr(e)[:80]})")
-    out = apply_all(season, players, live=True, shots_agg=shots, pbp_counts=pbp, br_rows=br, log=log)
+    # RAPM's own checks and what happens when one fails are in rapm_live.py: a document that comes back has passed them
+    rapm = RAPM_SOURCE(season) if RAPM_SOURCE else None
+    out = apply_all(season, players, live=True, shots_agg=shots, pbp_counts=pbp, br_rows=br, log=log, rapm_doc=rapm)
+    if RAPM_SOURCE:
+        ok = not str(out.get("RAPM")).startswith("failed")
+        if not ok:
+            RAPM_SOURCE.alarm(f"RAPM: tonight's fit could not be put on the players ({out['RAPM']})")
+        RAPM_SOURCE.finish(season, players, rapm if ok else None, RAPM_KEYS)
     if not br and pbp:
         try:
             log(f"  ext Basketball Reference unreachable: {br_fallback_pass(season, players, pbp, True)} players from ESPN play-by-play instead")
@@ -1087,13 +1130,14 @@ def apply_live(season, players, log=print):
     return out
 
 def apply_all(season, players, live=False, shots_agg=None, pbp_counts=None, br_rows=None, log=print,
-              families=("nba", "shots", "pbp", "br", "logs")):
+              families=("nba", "shots", "pbp", "br", "logs", "rapm"), rapm_doc=None):
     out = {}
     for fam, name, fn in (("nba", "NBA tables", lambda: nba_pass(season, players, live, log=lambda *_: None)),
                           ("shots", "shot counts", lambda: shots_pass(season, players, shots_agg, live)),
                           ("pbp", "play-by-play", lambda: pbp_pass(season, players, pbp_counts, live)),
                           ("br", "Basketball Reference", lambda: br_pass(season, players, br_rows, live)),
-                          ("logs", "game logs", lambda: logs_pass(season, players, live))):
+                          ("logs", "game logs", lambda: logs_pass(season, players, live)),
+                          ("rapm", "RAPM", lambda: rapm_pass(season, players, rapm_doc))):
         if fam not in families:
             continue
         try:
