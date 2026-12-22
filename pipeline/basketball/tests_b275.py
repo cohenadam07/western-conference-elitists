@@ -188,5 +188,21 @@ class B279RunningScore(unittest.TestCase):
         self.assertEqual(R.points_check({"games": [dict(g, pbp_ok=False)]}), [])
 
 
+class B281Starters(unittest.TestCase):
+    """ESPN's box flags no starters in many games of 2004-05 and 2005-06 (here MIA at MEM, Nov 2 2005): the five at
+    the tip started."""
+
+    def test_no_starter_flagged(self):
+        raw = espn("251102029")
+        self.assertEqual([p["name"] for p in raw["players"] if p.get("starter")], [])
+        g = GF.game(raw)
+        for t in g["team"].values():
+            self.assertEqual(len(t["starters"]), 5)
+        side = {True: 3, False: 4}
+        for t in g["team"].values():
+            self.assertEqual(set(t["starters"]), set(g["stints"][0][side[t["home"]]]))
+            self.assertEqual({k for k, p in g["players"].items() if p["starter"] and p["team"] == t["espn"]}, set(t["starters"]))
+
+
 if __name__ == "__main__":
     unittest.main()

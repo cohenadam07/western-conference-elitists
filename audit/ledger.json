@@ -908,6 +908,25 @@
       "bugs": [
         "B279"
       ]
+    },
+    {
+      "id": "nba.coaching_games starters and starters_same, nba.coaching_rotation starter; NBA Coaching Savant Starters' minutes, All-bench minutes and starting-five splits",
+      "definition": "The starters are the five ESPN's box score flags. Where it flags fewer than five (hundreds of team-games of 2004-05 and 2005-06, Miami's and Indiana's most of all), they are the five men on the floor at the tip. starters_same is null unless both games have five. Until Dec 22 2026 such a game counted as zero starter minutes and all bench.",
+      "covers": "2002-03 on",
+      "inputs": "ESPN box score and play-by-play",
+      "second_calc": "the five of the first stint of the same game",
+      "totals": "five starters a side in every game whose play-by-play covers it",
+      "cases": "pipeline/basketball/tests_b275.py B281Starters (MIA at MEM, Nov 2 2005)",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/gamefile.py",
+        "pipeline/basketball/coaching/context.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B281"
+      ]
     }
   ]
 }

@@ -275,6 +275,13 @@ def game(g, cfg=CFG):
     for p in g["players"]:
         if p.get("starter"):
             starters[p["team"]].add(p["eid"])
+    # B281 (Dec 2026): ESPN's box flags no starters in hundreds of team-games of 2004-05 and 2005-06 (Miami's and
+    # Indiana's most of all), and every second of those games read as all bench. The five on the floor at the tip started.
+    tip = next((s for s in stints_out if s.period == 1 and s.start == 720.0), None)
+    for t, flagged in starters.items():
+        five = {e for e in tip.on.get(t, ()) if e is not None} if tip else set()
+        if len(flagged) < 5 and len(five) == 5:
+            starters[t] = five
 
     def margin_view(team):
         return score[team] - score[opp_e[team]]

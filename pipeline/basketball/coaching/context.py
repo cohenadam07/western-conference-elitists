@@ -283,7 +283,7 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
                 r["missing"] = missing
                 r["missing_impact"] = round(sum(x for x in (impact.get(pid) for pid in missing) if x is not None), 1)
                 r["starters"] = t["starters"]
-                r["starters_same"] = (set(t["starters"]) == set(prev_start)) if prev_start else None
+                r["starters_same"] = (set(t["starters"]) == set(prev_start)) if len(prev_start or ()) == len(t["starters"]) == 5 else None
                 prev_start = t["starters"]
             else:
                 # before ESPN: the NBA's box from the log is not kept here; possessions by formula come from the logs' columns later
