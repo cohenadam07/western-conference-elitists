@@ -144,8 +144,8 @@ def run(pw, width, tag):
     report['every_number'] = len(p.query_selector_all('.panels .row'))
     report['hovers'] = hov
     # compare: add a second coach through the search box
-    if page.locator('#idMore').is_visible():       # on a phone the card's extras open on request
-        page.click('#idMore')
+    if p.locator('#idMore').is_visible():       # on a phone the card's extras open on request
+        p.click('#idMore')
     p.click('#cmpAdd'); p.fill('#q', 'popovich'); p.wait_for_timeout(400); p.keyboard.press('Enter'); p.wait_for_timeout(1500)
     report['compare_rows'] = len(p.query_selector_all('.row.nochart .cbar'))
     p.screenshot(path=f'{OUT}/{tag}-compare.png', full_page=False)
