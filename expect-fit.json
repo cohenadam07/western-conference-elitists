@@ -2,13 +2,13 @@
  "headline": true,
  "vs_last": {
   "n": 4588,
-  "baseline_rmse": 7.035030598850855,
-  "ours_rmse": 6.264867381961532
+  "baseline_rmse": 7.035201295883996,
+  "ours_rmse": 6.267811024540327
  },
  "vs_ap": {
   "n": 301,
-  "baseline_rmse": 5.874184913905018,
-  "ours_rmse": 5.800791391311855
+  "baseline_rmse": 5.8749493530038706,
+  "ours_rmse": 5.799011601177803
  },
  "seasons": [
   "2010-11",
@@ -42,68 +42,68 @@
   "2025-26"
  ],
  "k_shrink": 300.0,
- "spread_slope": 0.1551899028369621,
- "spread_n": 58993,
+ "spread_slope": 0.1551095385296234,
+ "spread_n": 59015,
  "lines": {
   "returning": [
-   0.958,
-   0.9618,
-   -0.2336
+   0.9551,
+   0.9616,
+   -0.233
   ],
   "transfer": [
-   0.4266,
-   0.7127,
-   -0.0486,
-   0.0415
+   0.4167,
+   0.7126,
+   -0.0459,
+   0.0422
   ],
   "returning_role": [
    0.1287,
    0.7673,
    0.0085,
-   0.0268
+   0.027
   ],
   "transfer_role": [
-   0.3405,
-   0.2801,
+   0.3404,
+   0.2805,
    0.0109,
-   -0.0498
+   -0.0499
   ],
   "hs_rate": [
-   8.8091,
-   1.8347
+   8.8086,
+   1.8354
   ],
   "hs_role": [
-   0.7429,
-   0.0875
+   0.7428,
+   0.0874
   ]
  },
  "means": {
-  "returning": 0.746,
+  "returning": 0.744,
   "hs": -1.091,
-  "intl": -2.346,
-  "juco": -1.094,
-  "transfer": 0.129,
-  "hs_unrated": -2.11
+  "intl": -2.35,
+  "juco": -1.096,
+  "transfer": 0.124,
+  "hs_unrated": -2.109
  },
  "roles": {
-  "hs": 0.25,
+  "hs": 0.251,
   "intl": 0.227,
   "juco": 0.267,
   "hs_unrated": 0.222
  },
  "n": {
-  "returning": 29949,
+  "returning": 29945,
   "transfer": 6936,
   "hs_rated": 2736
  },
  "team_line": [
-  1.7892,
-  1.6702,
-  3.7187,
-  5.5657,
-  9.4656,
-  -20.4832,
-  0.903
+  1.8001,
+  1.6605,
+  3.7166,
+  5.5818,
+  9.4526,
+  -20.4978,
+  0.9032
  ],
  "note": "Leave-one-season-out: each season's expectation is fitted without it. RMSE in points per 100 possessions of team net."
 }

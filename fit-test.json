@@ -1,27 +1,27 @@
 {
- "n": 2857,
- "rmse_fit": 3.5418015859979026,
- "rmse_roster_model": 3.5216155665844533,
+ "n": 2882,
+ "rmse_fit": 3.5407670536753395,
+ "rmse_roster_model": 3.5215214058411406,
  "folds": {
   "2021-22": {
-   "n": 417,
-   "slope_on_fit": 0.708
+   "n": 421,
+   "slope_on_fit": 0.748
   },
   "2022-23": {
-   "n": 448,
-   "slope_on_fit": 0.652
+   "n": 453,
+   "slope_on_fit": 0.635
   },
   "2023-24": {
-   "n": 529,
-   "slope_on_fit": 0.524
+   "n": 537,
+   "slope_on_fit": 0.568
   },
   "2024-25": {
-   "n": 685,
-   "slope_on_fit": 0.698
+   "n": 695,
+   "slope_on_fit": 0.732
   },
   "2025-26": {
-   "n": 778,
-   "slope_on_fit": 0.876
+   "n": 776,
+   "slope_on_fit": 0.951
   }
  },
  "slope_positive_every_fold": true,
