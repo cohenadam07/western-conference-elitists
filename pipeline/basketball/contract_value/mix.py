@@ -140,8 +140,10 @@ def raw(y):
 @functools.lru_cache(None)
 def usual():
     """What a man's minutes a game say of him before his box score does: [[level, for each minute a game], ...] for the three ratings, from
-    every season of 1,500 possessions or more. How many games he played says nothing here."""
-    v = np.array([r for y in book() for r in raw(y).values() if r[0] >= 1500 and not np.isnan(r).any()])
+    every finished season of 1,500 possessions or more (the one under way would move every past season's rating a hair each night).
+    How many games he played says nothing here."""
+    done = [int(s[:4]) for s in F.load("public", "savant-data.json")["data"]]
+    v = np.array([r for y in book() if y in done for r in raw(y).values() if r[0] >= 1500 and not np.isnan(r).any()])
     x = np.c_[np.ones(len(v)), v[:, 1] / v[:, 2]]
     return np.linalg.solve(x.T @ x, x.T @ v[:, 3:]).T
 

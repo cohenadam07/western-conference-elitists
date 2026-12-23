@@ -91,6 +91,8 @@ function differences(S, two, only) {
     if (w && ![r.worth, r.worthVorp, r.lo, r.hi].every((x, i) => near(x, w[i], 1e-7))) say(`${r.id} worth ${[r.worth, r.worthVorp, r.lo, r.hi]} against ${w}`)
     const own = two.alone?.[r.id]
     if (!!own !== !!r.alone || (own && !(near(r.alone.worth, own[0], 1e-7) && near(r.alone.worthVorp, own[1], 1e-7)))) say(`${r.id} this season alone ${r.alone?.worth} against ${own}`)
+    const all = two.full?.[r.id]
+    if (!!all !== (r.full != null) || (all && !(near(r.full, all[0], 1e-7) && r.fullLow === all[1]))) say(`${r.id} worth over a full season ${r.full} against ${all}`)
     const up = two.title?.[r.id]
     if (!!up !== !!r.title || (up && !(near(r.title.odds, up[0], 1e-7) && near(r.title.minutes, up[1], 1e-6) && r.title.rank === up[2] && near(r.title.lo, up[3], 1e-7) && near(r.title.hi, up[4], 1e-7)))) say(`${r.id} championship value ${r.title && [r.title.odds, r.title.minutes, r.title.rank]} against ${up}`)
     const lv = two.level?.[r.id], lk = two.likely?.[r.id]
@@ -124,8 +126,8 @@ function differences(S, two, only) {
 }
 /* Where the league's worth misses the league's pay, by more than a thousandth of a percent of it. */
 function unbalanced(S) {
-  const pay = S.all.reduce((t, r) => t + r.pay, 0), w = S.all.reduce((t, r) => t + r.worth, 0), v = S.all.reduce((t, r) => t + r.worthVorp, 0)
-  return [w, v].filter((x) => Math.abs(x / pay - 1) > 1e-5)
+  const pay = S.all.reduce((t, r) => t + r.pay, 0), w = S.all.reduce((t, r) => t + r.worth, 0), v = S.all.reduce((t, r) => t + r.worthVorp, 0), f = S.all.reduce((t, r) => t + (r.full || 0), 0)
+  return [w, v, f].filter((x) => Math.abs(x / pay - 1) > 1e-5)
 }
 
 test('every stat on the card says what it counts, or why it cannot be divided', () => {
@@ -240,6 +242,17 @@ test('how good he is, by hand: the parts against his position, then a game of th
   const m = { mix: { off: 2 } }, r = { of: a.of, games82: 82, min: 82 * 32 }, l = SP.level(m, r)
   near9(l.game, 3.5); near9(SP.level(m, { ...r, games82: 41, min: 41 * 32 }).game, 3.5); assert.ok(Math.abs(l.hi - 3.5 - 1.70873541) < 1e-7 && Math.abs(3.5 - l.lo - 1.70873541) < 1e-7)
   assert.equal(SP.level(m, { of: a.of, games82: 0, min: 0 }), null)
+})
+
+/* Worked by hand. Four men paid 30%, 20%, 5% and 5% of the cap. One played 82 games and 2,000 minutes and added nothing over a replacement, one 41
+   games, 1,000 minutes and 100 points, one 10.25 games and 100 minutes, one none. At 82 games: 2,000 minutes; 2,000 and 200 points; 400 minutes (four times
+   what he did, never eight). 200 points at .0004 are .08, so .52 is left for 4,400 minutes: .236364, .316364 and .047273, and they add to .6. */
+test('worth over a full season, by hand: missed games out, the league still worth its payroll, a man who has not played left blank', () => {
+  const rows = [[82, 2000, 0, 0.3], [41, 1000, 100, 0.2], [10.25, 100, 0, 0.05], [0, 0, 0, 0.05]].map(([games82, min, val, pay]) => ({ games82, gp: games82, g: 82, min, val, pay }))
+  SP.fullSeason(rows, { price: 0.0004 }, 0.0077)
+  rows.slice(0, 3).forEach((r, i) => assert.ok(Math.abs(r.full - [0.52 * 2000 / 4400, 0.52 * 2000 / 4400 + 0.08, 0.52 * 400 / 4400][i]) < 1e-7, `${i}: ${r.full}`))
+  assert.equal(rows[3].full, null)
+  assert.deepEqual(rows.map((r) => r.fullLow), [false, false, true, false])
 })
 
 test('lineups move a man off his box score only as far as they can show, by hand, and a cold start is softened by his past', () => {

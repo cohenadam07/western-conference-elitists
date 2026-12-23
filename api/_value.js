@@ -39,7 +39,7 @@ const plus = (v) => (v > 0 ? '+' : '') + dollars(v)
 const amount = (v) => { const a = Math.abs(v); return neg(v, a >= 100 ? thousands(Math.round(a)) : a >= 1 ? a.toFixed(1) : a === 0 ? '0' : a >= 0.005 ? a.toFixed(2) : a.toPrecision(1)) }
 const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)} points`
 const SHOW = {
-  salary: dollars, worth: dollars, worthvorp: dollars, worthnow: dollars, titleodds: signed, homeodds: signed, addpg: signed, surplus: plus, moneyleft: dollars, moneysure: dollars, dealnet: plus, dealworth: dollars, extnet: plus, capshare: (v) => `${v.toFixed(1)}%`, surplusrank: (v) => ordinal(v), yrsleft: String,
+  salary: dollars, worth: dollars, worthvorp: dollars, worthnow: dollars, worthfull: dollars, titleodds: signed, homeodds: signed, addpg: signed, surplus: plus, moneyleft: dollars, moneysure: dollars, dealnet: plus, dealworth: dollars, extnet: plus, capshare: (v) => `${v.toFixed(1)}%`, surplusrank: (v) => ordinal(v), yrsleft: String,
   deal1: dollars, deal2: dollars, deal3: dollars, deal4: dollars, deal5: dollars, nextmin: (v) => v.toFixed(1), nextlvl: (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1), reading: String,
 }
 const pc = (v) => (v < 1 ? 'under 1%' : `${Math.round(v)}%`)
@@ -51,7 +51,7 @@ const POS = { guard: 'Guard', g: 'Guard', wing: 'Wing', w: 'Wing', forward: 'For
 
 // ---- the stat asked for -----------------------------------------------------------------------
 const SAID = {
-  value: 'worth', 'contract value': 'worth', 'market value': 'worth', 'fair salary': 'worth', surplus: 'surplus', 'surplus value': 'surplus', 'worth pay': 'surplus', 'best value': 'surplus', 'worst value': 'surplus', bargain: 'surplus', bargains: 'surplus',
+  value: 'worth', 'contract value': 'worth', 'market value': 'worth', 'fair salary': 'worth', 'full season': 'worthfull', 'full season worth': 'worthfull', 'full season value': 'worthfull', surplus: 'surplus', 'surplus value': 'surplus', 'worth pay': 'surplus', 'best value': 'surplus', 'worst value': 'surplus', bargain: 'surplus', bargains: 'surplus',
   best: 'addpg', 'best player': 'addpg', 'best players': 'addpg', 'how good': 'addpg', 'per game': 'addpg', 'points added': 'addpg', rating: 'addpg', level: 'addpg',
   'own team': 'homeodds', 'his team\'s title odds': 'homeodds', 'his own team\'s title chance': 'homeodds', 'team title odds': 'homeodds',
   championship: 'titleodds', championships: 'titleodds', title: 'titleodds', titles: 'titleodds', 'title odds': 'titleodds', 'title value': 'titleodds', 'title chance': 'titleodds', 'win a title': 'titleodds', 'win a championship': 'titleodds',
@@ -119,7 +119,7 @@ async function player(args, meta, season) {
     L.push(`${who}: paid ${dollars(q.salary)}, ${((100 * q.salary) / file.cap).toFixed(1)}% of the cap${q.left && q.left[0] != null ? `, ${q.left[0]} season${q.left[0] === 1 ? '' : 's'} left${q.left[1] != null ? ` for ${dollars(q.left[1])}` : ''}, this one and options included` : ''}. ${q.games ?? '—'} of his team's ${q.of ?? '—'} games.`)
     if (q.worth != null) {
       const miss = q.miss, side = q.surplus > 0 ? 'more' : 'less'
-      add('worth', q.worth, { usual_miss: miss, ...(q.likely ? { likely_low: q.likely[0], likely_high: q.likely[1] } : {}) }); add('worthvorp', q.worthvorp); add('worthnow', q.worthnow)
+      add('worth', q.worth, { usual_miss: miss, ...(q.likely ? { likely_low: q.likely[0], likely_high: q.likely[1] } : {}) }); add('worthvorp', q.worthvorp); add('worthnow', q.worthnow); add('worthfull', q.worthfull, q.worthfull_low ? { low_sample: true } : {})
       add('surplus', q.surplus, { usual_miss: miss, reading: q.reading, reading_means: READ[q.reading] }); add('surplusrank', q.rank, { of: file.salaries })
       L.push(`The model has his play worth ${dollars(q.worth)}${q.worthvorp != null ? ` (his box score, then what his lineups did beyond it) and ${dollars(q.worthvorp)} by VORP alone` : ''}: ${dollars(Math.abs(q.surplus))} ${side} than his pay, ${ordinal(q.rank)} of ${file.salaries} by that gap. `
         + (q.reading === 'apart' ? 'The two methods disagree about him, so give both and lean on neither.' : q.reading === 'even' ? `That is inside the model's usual miss at his level (${dollars(miss)}), so it is too close to call.` : `That is bigger than the model's usual miss at his level (${dollars(miss)}).`))
@@ -144,6 +144,7 @@ async function player(args, meta, season) {
         }
       }
       if (file.in_progress && q.mix) L.push(`That counts this season for ${q.mix[0]}% and ${file.past.map((x, k) => (q.mix[k + 1] ? `${x} for ${q.mix[k + 1]}%` : null)).filter(Boolean).join(', ')}. On this season alone it is ${dollars(q.worthnow)}.`)
+      if (q.worthfull != null) L.push(`Over a full season, with him and everyone else on all 82 games, he would be worth ${dollars(q.worthfull)}${q.worthfull_low ? `. He played ${q.games} of ${q.of} games, so that is a low sample` : ''}.`)
       if (q.reading === 'apart') rules.push('Two methods')
       if (q.deal) { rules.push('Rookie and minimum deals'); s.player.kind_of_deal = q.deal === 'rookie' ? 'rookie scale' : 'minimum'; L.push(`He is on a ${s.player.kind_of_deal} contract, whose pay the league sets.`) }
       if (q.games < 0.8 * q.of) rules.push('Missed games')
@@ -255,12 +256,12 @@ async function board(args, meta, season) {
     notes.push(`Each season is priced at the cap it will be played under: ${D.cap_set ? '' : 'a projected '}${dollars(D.cap)} in ${D.cap_season}, then ${(100 * D.cap_growth).toFixed(1)}% more a year. Players with no ${season} salary on file (free agents, two-way contracts) are left out of the list.`)
     rules.push('Worth looks back, a new deal looks ahead')
   } else {
-    const get = { salary: (q) => q.salary, capshare: (q) => +((100 * q.salary) / file.cap).toFixed(2), yrsleft: (q) => q.left && q.left[0], moneyleft: (q) => q.left && q.left[1] }[f.money] || ((q) => q[f.money])
+    const get = { salary: (q) => q.salary, capshare: (q) => +((100 * q.salary) / file.cap).toFixed(2), yrsleft: (q) => q.left && q.left[0], moneyleft: (q) => q.left && q.left[1], worthfull: (q) => (q.worthfull_low ? null : q.worthfull) }[f.money] || ((q) => q[f.money])
     for (const q of file.players) {
       const v = inPool(q) && ((f.money !== 'addpg' && f.money !== 'homeodds') || q.level?.[0] != null) ? get(q) : null
-      if (v != null) rows.push({ q, order: v, value: v, display: SHOW[f.money](v), ...(f.money === 'addpg' ? { worth: q.worth, championship_value: q.titleodds, minutes_a_game: q.level[2], low: q.level[3], high: q.level[4], range: `${signed(q.level[3])} to ${signed(q.level[4])}`, ...(q.games < 0.6 * q.of ? { low_sample: true } : {}) } : {}), ...(f.money === 'titleodds' ? { worth: q.worth, title_rank: q.title[0], low: q.title[4], high: q.title[5], ...(q.games < 0.6 * q.of ? { low_sample: true } : {}) } : {}), ...(f.money === 'homeodds' ? { championship_value: q.titleodds, team_chance_now: q.home[0], team_chance_without_him: q.home[1], low: q.home[2], high: q.home[3], ...(q.home[6] ? { out_until: q.home[6] } : {}), ...(q.games < 0.6 * q.of ? { low_sample: true } : {}) } : {}), ...(f.money === 'surplus' || f.money === 'worth' ? { usual_miss: q.miss, reading: q.reading, reading_means: READ[q.reading] } : {}) })
+      if (v != null) rows.push({ q, order: v, value: v, display: SHOW[f.money](v), ...(f.money === 'addpg' ? { worth: q.worth, championship_value: q.titleodds, minutes_a_game: q.level[2], low: q.level[3], high: q.level[4], range: `${signed(q.level[3])} to ${signed(q.level[4])}`, ...(q.games < 0.6 * q.of ? { low_sample: true } : {}) } : {}), ...(f.money === 'worthfull' ? { worth: q.worth, ...(q.games < 0.6 * q.of ? { low_sample: true } : {}) } : {}), ...(f.money === 'titleodds' ? { worth: q.worth, title_rank: q.title[0], low: q.title[4], high: q.title[5], ...(q.games < 0.6 * q.of ? { low_sample: true } : {}) } : {}), ...(f.money === 'homeodds' ? { championship_value: q.titleodds, team_chance_now: q.home[0], team_chance_without_him: q.home[1], low: q.home[2], high: q.home[3], ...(q.home[6] ? { out_until: q.home[6] } : {}), ...(q.games < 0.6 * q.of ? { low_sample: true } : {}) } : {}), ...(f.money === 'surplus' || f.money === 'worth' ? { usual_miss: q.miss, reading: q.reading, reading_means: READ[q.reading] } : {}) })
     }
-    if (!rows.length && ['worth', 'worthvorp', 'worthnow', 'surplus', 'titleodds', 'addpg'].includes(f.money)) throw new SavantError(noWorth(meta, file))
+    if (!rows.length && ['worth', 'worthvorp', 'worthnow', 'worthfull', 'surplus', 'titleodds', 'addpg'].includes(f.money)) throw new SavantError(noWorth(meta, file))
     if (!rows.length && f.money === 'homeodds') throw new SavantError(live ? 'Title chances are held back right now, until every team has played 10 games or a failed check passes.' : `${g.label} is for the season under way only (${meta.current}). Championship value covers past seasons.`)
     if (!rows.length && !live && /left$/.test(f.money)) throw new SavantError(`${g.label} is on file for the season under way only (${meta.current}).`)
     if (f.money === 'surplus' || f.money.startsWith('worth')) rules.push('Two methods', 'Rookie and minimum deals', 'Missed games', ...(file.in_progress ? ['The season under way'] : []), 'Worth looks back, a new deal looks ahead')

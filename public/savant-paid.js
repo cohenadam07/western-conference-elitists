@@ -361,6 +361,15 @@
     });
     return out;
   }
+  /* Worth over a full season: every man on all 82 games at the level and minutes he plays, the league still worth what it is paid. So
+     it compares players with the missed games taken out, and a man who hardly sits comes out a little under his worth. Fewer than
+     FULL_LEAST games (on an 82-game footing) are never stretched further than that many are. null when he has not played;
+     `fullLow` when he has played under a quarter of his team's games: shown with a warning, never ranked. */
+  var FULL_LEAST = 20.5;
+  function fullSeason(rows, P, floor) {
+    var all = rows.map(function (r) { var k = r.games82 > 0 ? 82 / Math.max(r.games82, FULL_LEAST) : 0; return {pay: r.pay, min: r.min * k, val: r.val * k}; }), b = balance(all, P.price, floor);
+    rows.forEach(function (r, i) { r.full = all[i].min > 0 ? b.w(all[i]) : null; r.fullLow = r.full != null && r.gp < 0.25 * r.g; });
+  }
   /* Price a season: worth, how far the price itself could move it (lo, hi) and the second opinion (worthVorp) for every
      salary, from each row's minutes, points and VORP on an 82-game footing. */
   function appraise(rows, P, floor) {
@@ -485,6 +494,7 @@
       a = appraise(rows, P, model.floor);
       rows.forEach(function (r, i) { var o = a.out[i]; r.worth = o.worth; r.lo = o.lo; r.hi = o.hi; if (o.worthVorp != null) r.worthVorp = o.worthVorp; });
       out.minute = a.c;
+      fullSeason(rows, P, model.floor);
       rows.forEach(function (r) {
         r.title = title(model, r); r.level = level(model, r);
         if (r.of && r.per) { var w = swing(model) * r.per * P.price; r.likely = [Math.max(model.floor, r.worth - w), Math.max(model.floor, r.worth + w)]; }
@@ -746,7 +756,7 @@
   }
 
   var api = {STATS: STATS, PARTS: PARTS, newDeal: newDeal, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
-    statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
+    statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

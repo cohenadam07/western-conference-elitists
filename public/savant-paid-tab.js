@@ -106,7 +106,7 @@
   }
 
   function verdictCard(S, r) {
-    var C = S.cap, v = SP.reading(r, MODEL, S.live), max = Math.max(r.pay, r.worth, r.worthVorp || 0, r.gp ? r.alone.worth : 0) * C, n = [], k = kindOf(S.season, r.id);
+    var C = S.cap, v = SP.reading(r, MODEL, S.live), max = Math.max(r.pay, r.worth, r.full || 0, r.worthVorp || 0, r.gp ? r.alone.worth : 0) * C, n = [], k = kindOf(S.season, r.id);
     var miss = r.g - r.gp, now = S.live;
     r.cap = C; r.live = now;
     if (r.gp && !few(r) && v === 'apart') {
@@ -119,14 +119,9 @@
     if (r.rank && r.gp) n.push('<b>' + ordinal(r.rank) + ' of ' + S.pool.length + '</b> in worth minus pay.');
     if (now && r.gp && r.mix) {
       // under way: he is priced on the season as it should end, the games so far and a guess at the rest
-      var full = Math.max(MODEL.floor, (S.minute * r.min + S.price.price * r.val) * 82 / r.games82), ends = Math.round(r.games82);
-      n.push('He has played ' + r.gp + ' of ' + r.g + ' games and is priced on about <b>' + ends + ' of 82</b> by the end.' + (ends < 78 && (full - r.worth) * C > 1e6 ? ' Playing all 82 at this level would be worth <b>' + $M(full * C) + '</b>.' : ''));
-    } else if (r.gp && miss > 0) {
-      var enough = r.mix && r.mix[0] < 1 || r.gp >= 10 && r.gp >= 0.4 * r.g;
-      var whole = enough && r.gp < 0.9 * r.g ? Math.max(MODEL.floor, (S.minute * r.min + S.price.price * r.val) * 82 / r.games82) : null;
-      if (whole && (whole - r.worth) * C > 1e6) n.push((few(r) ? 'Missed games count against worth, because the salary is paid either way. At' : 'He ' + (now ? 'has missed' : 'missed') + ' ' + miss + ' of ' + r.g + ' games. At') + ' the same level in every game he would be worth <b>' + $M(whole * C) + '</b>.');
-      else if (r.gp < 0.8 * r.g) n.push(few(r) ? 'Missed games count against worth, because the salary is paid either way.' : 'He ' + (now ? 'has missed' : 'missed') + ' ' + miss + ' of ' + r.g + ' games, and missed games count against worth.');
-    }
+      n.push('He has played ' + r.gp + ' of ' + r.g + ' games. Worth prices him on about <b>' + Math.round(r.games82) + ' of 82</b> by the end.');
+    } else if (r.gp && miss > 0 && r.gp < 0.8 * r.g) n.push('He ' + (now ? 'has missed' : 'missed') + ' ' + miss + ' of ' + r.g + ' games, and missed games count against worth, because the salary is paid either way.');
+    if (r.full != null) n.push('<b>Worth over a full season</b> puts him, and everyone else, on all 82 games at the level and minutes he plays.' + (r.full < r.worth - 1e-9 ? ' He misses fewer games than most, so everyone else gains more from it and he comes out under his worth.' : '') + (r.fullLow ? ' <b>Low sample:</b> he ' + (now ? 'has played ' : 'played ') + r.gp + ' of ' + r.g + ' games.' : ''));
     if (k === 'rookie') n.push('On a <b>rookie deal</b>. The league sets that pay by draft slot, so good young players nearly always play above it.');
     if (k === 'minimum') n.push('On a <b>minimum deal</b>. The league sets that pay by years of service.');
     if (r.pay < MODEL.floor) n.push('Less than a full season’s minimum salary, so he is left out of the league ranks here.');
@@ -136,6 +131,7 @@
     if (h.some(function (y) { return y.tag === 'disputed'; })) n.push('Our sources disagree on this salary, so read the gap loosely.');
     var both = r.mix ? r.mix[0] < 1 : !!r.gp && Math.abs(r.alone.worth - r.worth) * C >= 1e5;
     return card('pv-o1', '<p class="pv-lead">' + esc(line(r, v)) + '</p>' + money('Paid', r.pay * C, max, 'pv-paid') + money('Worth', r.worth * C, max, 'pv-worth')
+      + (r.full != null ? money('Worth over a full season', r.full * C, max, 'pv-alone') : '')
       + (r.worthVorp != null ? money('Worth, by VORP alone (box score)', r.worthVorp * C, max, 'pv-vorp') : '')
       + (both ? money('On this season alone', r.alone.worth * C, max, 'pv-alone') : '')
       + (now && r.gp ? '<p class="pv-pool">' + (r.mix && both ? mixText(S, r) : 'Through his team’s ' + r.g + ' games, at a full-season rate. ' + (r.mix ? 'He has no earlier NBA season to lean on, so this moves a lot. ' : 'These numbers still move a lot. ')) + 'The model’s view, not a verdict.</p>' : '<p class="pv-pool">The model’s view, not a verdict.</p>')
@@ -566,7 +562,7 @@
   function meanings(S) {
     var G = words();
     if (!G) return '';
-    var ks = ['addpg', 'titleodds'].concat(S.live && HOME && HOME.teams ? ['homeodds'] : [], ['worth', 'worthvorp'], S.past ? ['worthnow'] : [], ['surplus'], S.live && dealable() ? ['dealnet', 'deal3'] : []);
+    var ks = ['addpg', 'titleodds'].concat(S.live && HOME && HOME.teams ? ['homeodds'] : [], ['worth', 'worthvorp'], ['worthfull'], S.past ? ['worthnow'] : [], ['surplus'], S.live && dealable() ? ['dealnet', 'deal3'] : []);
     return '<details class="pv-how"><summary>What each number means</summary>' + ks.map(function (k) {
       var m = G.MONEY[k];
       return '<p><b>' + esc(k === 'deal3' ? 'A new deal' : m.label) + '.</b> ' + esc(m.what.replace(' ' + G.VIEW, '')) + ' <b>Use it for:</b> ' + esc(m.use.charAt(0).toLowerCase() + m.use.slice(1)) + ' <b>It can’t say:</b> ' + esc(m.not.charAt(0).toLowerCase() + m.not.slice(1)) + '</p>';
@@ -724,6 +720,7 @@
     {key: 'addpg', label: 'Points added per game', unit: 'snum', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'titleodds', label: 'Championship value', unit: 'snum', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'homeodds', label: 'Title chance he adds to his team', unit: 'snum', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true},
+    {key: 'worthfull', label: 'Worth over a full season', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'worthnow', label: 'Worth, this season alone', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'surplus', label: 'Worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'dealnet', label: 'Whole contract, worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true, everyone: true},
@@ -735,6 +732,7 @@
     {key: 'deal3', label: 'New 3-year deal, a year', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true}].forEach(function (m) { if (!byKey(m.key)) METRICS.push(m); });
   if (typeof LB_PRESETS !== 'undefined') {
     LB_PRESETS.push({name: 'How good, per game', rankKey: 'addpg', cols: ['titleodds', 'worth', 'mpg', 'usg', 'bpm'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Worth over a full season', rankKey: 'worthfull', cols: ['worth', 'salary', 'addpg', 'mpg', 'avail'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Best contracts', rankKey: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'surplus'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worst contracts', rankKey: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'surplus'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Most for the money', rankKey: 'surplus', cols: ['worth', 'salary', 'mpg', 'pts', 'bpm'], pos: 'All', display: 'value', window: 'season'});
@@ -744,7 +742,7 @@
     LB_PRESETS.push({name: 'Points per $1M', rankKey: 'pts', cols: ['salary', 'reb75', 'ast75', 'stk75', 'tp3'], pos: 'All', display: 'per', window: 'season'});
   }
   function used() { return [LB.rankKey].concat(LB.cols); }
-  function priced(k) { return k === 'worth' || k === 'surplus' || k === 'worthnow' || k === 'titleodds' || k === 'addpg' || k === 'homeodds'; }
+  function priced(k) { return k === 'worth' || k === 'surplus' || k === 'worthnow' || k === 'worthfull' || k === 'titleodds' || k === 'addpg' || k === 'homeodds'; }
   function needs() { return LB.display === 'per' || used().some(priced) || deals(); }
   var AHEAD = {deal1: 1, deal3: 1, dealnet: 2, dealworth: 2, moneyleft: 2, yrsleft: 2, extnet: 2};
   function deals() { return used().some(function (k) { return AHEAD[k]; }); }
@@ -761,7 +759,7 @@
       p.m.dealnet = {season: {v: d.net, n: null}}; p.m.dealworth = {season: {v: d.worth, n: null}}; p.m.moneyleft = {season: {v: d.salary, n: null}}; p.m.yrsleft = {season: {v: d.n, n: null}};
       if (d.ext) p.m.extnet = {season: {v: d.ext.net, n: null}};
     });
-    S.all.forEach(function (r) { if (r.p && r.worth != null && r.pay >= MODEL.floor) { r.p.m.worth = {season: {v: r.worth * S.cap, n: null}}; r.p.m.worthnow = {season: {v: (r.alone || r).worth * S.cap, n: null}}; r.p.m.surplus = {season: {v: (r.worth - r.pay) * S.cap, n: null}}; if (r.title) r.p.m.titleodds = {season: {v: 100 * r.title.odds, n: null}}; if (r.level && r.level.rank) r.p.m.addpg = {season: {v: r.level.game, n: null}}; if (r.home && r.home.rank) r.p.m.homeodds = {season: {v: 100 * r.home.odds, n: null}}; } });
+    S.all.forEach(function (r) { if (r.p && r.worth != null && r.pay >= MODEL.floor) { r.p.m.worth = {season: {v: r.worth * S.cap, n: null}}; r.p.m.worthnow = {season: {v: (r.alone || r).worth * S.cap, n: null}}; if (r.full != null && !r.fullLow) r.p.m.worthfull = {season: {v: r.full * S.cap, n: null}}; r.p.m.surplus = {season: {v: (r.worth - r.pay) * S.cap, n: null}}; if (r.title) r.p.m.titleodds = {season: {v: 100 * r.title.odds, n: null}}; if (r.level && r.level.rank) r.p.m.addpg = {season: {v: r.level.game, n: null}}; if (r.home && r.home.rank) r.p.m.homeodds = {season: {v: 100 * r.home.odds, n: null}}; } });
   }
   // the board's hint line is the page's; this adds what worth is while a worth column is up
   function explain() {
@@ -769,6 +767,7 @@
     if (h && used().indexOf('titleodds') >= 0) h.textContent += ' Championship value is how many points a contender’s title chance would rise with him in an average player’s place.';
     if (h && used().indexOf('homeodds') >= 0) h.textContent += ' Title chance he adds to his team is how many points of its chance this season would go without him, so it is near zero for anyone on a team that is not in the race. This season only.';
     if (h && used().indexOf('addpg') >= 0) h.textContent += ' Points added per game is what his team gains in a game he plays, over an average player at his position. Missed games don’t count against it. Neighbors are close: see the likely range on his card.';
+    if (h && used().indexOf('worthfull') >= 0) h.textContent += ' Worth over a full season puts everyone on all 82 games at the level and minutes he plays. Men under a quarter of their team’s games are left out.';
     if (h && used().some(priced)) h.textContent += ' Worth is what his play would cost at the going price of a point.' + (live(LB.season) ? ' While the season is under way it counts his last three too, at less weight.' : '') + ' Salaries under a full season’s minimum are left out. The model’s view, not a verdict.';
     if (h && deals()) h.textContent += !(dealable() && live(LB.season)) ? ' Contracts and new deals are priced for the season under way only.' : (wholes() ? ' A whole contract is every season left on it, this one included: what he should be worth less what it pays, each as a share of that season’s cap and put in today’s dollars, with options counted for whoever holds them and extensions that have not started counted too. Money left is what the contract says.' : '') + (used().some(function (k) { return AHEAD[k] === 1; }) ? ' A new deal is priced on what he should do in the seasons after this one.' : '') + ' The model’s view, not a verdict.';
   }
