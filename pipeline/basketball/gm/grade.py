@@ -878,10 +878,11 @@ def _held(aid, pos):
     return tuple((y, v if y < NOW_SEASON else v * wt.get(y, 0.0)) for y, v in r)
 
 
-def career_held(aid, day, career):
-    """A drafted player's career (by season) until the hold that began with his draft ended."""
+def career_held(aid, day, career, pos=None):
+    """A drafted player's career (by season) until the hold that began with his draft (or at EV[aid][pos]) ended."""
     ev = EV.get(aid, [])
-    pos = next((k for k, x in enumerate(ev) if x[2]['kind'] == 'drafted' and x[0] == day), None)
+    if pos is None:
+        pos = next((k for k, x in enumerate(ev) if x[2]['kind'] == 'drafted' and x[0] == day), None)
     end = hold_ends(aid, pos) if pos is not None else None
     if end is not None:
         return stream_sum([(1, career), (-1, R(aid, end))])
@@ -889,6 +890,23 @@ def career_held(aid, day, career):
         return career
     wt = _cm().on_the_day(aid, ev[-1][2]['to'], TODAY)
     return tuple((y, v if y < NOW_SEASON else v * wt.get(y, 0.0)) for y, v in career)
+
+
+def kept_held(aid, pos):
+    """What keeping a player brought, from his hold at EV[aid][pos] until it ended. A drafted man's hold began with his draft rights,
+    which are worth the slot (the draft grade carries the rest of him), so his is read from his seasons: Stephen Curry's 2021
+    extension counted as nothing before Dec 23, 2026 (B493)."""
+    rw = in_rights(aid, pos)
+    if not rw:
+        return held(aid, pos)
+    pid, vid, (y, _, dd) = pid_of(aid), vid_of(aid), rw
+    car = collections.Counter({y_: VAL[(vid, y_)] for y_ in range(y + 1, NOW_SEASON + 1) if (vid, y_) in VAL})
+    if active(vid) or active(pid):
+        for y_, v_ in pv(aid, TODAY)[0].items():
+            if y_ >= NOW_SEASON:
+                car[y_] += v_
+        mark_live()
+    return career_held(aid, dd, tuple(sorted(car.items())), pos)
 
 
 def expected(aid, team, day, new_deal=False):
@@ -1339,7 +1357,7 @@ def roster_moves():
                 # A re-signing's value kept (what letting him walk would have cost) is shown, not added.
                 st = ()
                 if k == 're-sign':
-                    kept = turned_out(sid, lambda: held(aid, pos))
+                    kept = turned_out(sid, lambda: kept_held(aid, pos))
                     additive, retained = False, horizon(kept, y0)
                     KEPT[sid] = kept
             elif sign > 0:
@@ -1384,7 +1402,7 @@ def roster_moves():
         at, early, model = at_time_of(sid, lambda: expected_total(aid, r['to'], r['date'], y0, first=first))
         ev = EV.get(aid, [])
         p_ = max((k for k, (d_, i_, e_) in enumerate(ev) if d_ <= r['date']), default=None)
-        kept = turned_out(sid, lambda: tuple((y, v) for y, v in held(aid, p_) if y >= first)) if p_ is not None else ()
+        kept = turned_out(sid, lambda: tuple((y, v) for y, v in kept_held(aid, p_) if y >= first)) if p_ is not None else ()
         KEPT[sid] = kept
         to = horizon(kept, y0) if p_ is not None else 0.0   # value kept: shown, not added
         waits = first > NOW_SEASON                          # nothing of it has turned out yet

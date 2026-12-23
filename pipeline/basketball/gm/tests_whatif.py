@@ -160,11 +160,34 @@ class BestAndWorst(unittest.TestCase):
         self.assertEqual((best['worst'][0]['type'], best['worst'][0]['asset']), ('left in free agency', 'player:jamesle01'))
 
     def test_by_itself(self):
-        """Desmond Bane for Memphis: what he gave from 2020-21 on less the slot's average and the luck in the pick. The trade that sent him on is not his."""
-        j = job('Zach Kleiman')
-        i = move(j, type='draft', player='Desmond Bane')
+        """Immanuel Quickley for New York: what he gave until the trade to Toronto (December 2023), then what he was worth that day,
+        less the slot's average. What he became in Toronto is the trade's to answer for, so his drafting is behind signing Jalen Brunson."""
+        j = job('Leon Rose')
+        i, k = move(j, type='draft', player='Immanuel Quickley'), next(k for k, d in enumerate(j.moves) if d['type'] == 'trade' and 'player:quickim01' in d['out'])
+        a, day = 'player:quickim01', j.moves[k]['agreed']
+        went = dict(G.held(a, next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == 'NYK' and x[2]['kind'] == 'trade')))
+        then = G.expected(a, 'NYK', day)[0]
+        q = 1 - LUCK[j.moves[i]['decision_id']]['same']
+        want = sum(j.P.get(y, 0) * (j.m[i]['v'].get(y, 0) + q * (then.get(y, 0) - went.get(y, 0))) for y in range(2021, 2040))
+        self.assertAlmostEqual(j.alone(i)[0], want, delta=1)
+        self.assertLess(sum(then.values()), sum(went.values()))
+        self.assertEqual(self.top(j)[0]['best'][0].get('player'), 'Jalen Brunson')
+
+    def test_one_deal(self):
+        """Quickley was drafted for New York in a trade: the page lists the two as one move, at the sum of both."""
+        j = job('Leon Rose')
+        i = move(j, type='draft', player='Immanuel Quickley')
+        k = next(k for k, d in enumerate(j.moves) if d['type'] == 'trade' and 'player:quickim01' in d['in'])
+        rows = {x[0]: x[1] for side in self.top(j)[1].values() for x in side}
+        self.assertNotIn(i, rows)
+        self.assertAlmostEqual(rows[k], j.alone(i)[0] + j.alone(k)[0], delta=0.2)
+
+    def test_kept_all_along(self):
+        """A man still there counts all he gave: nothing is added or taken for a trade that never came."""
+        j = job('Rafael Stone')
+        i = move(j, type='draft', player='Alperen Şengün')
+        self.assertNotIn(i, {k for k, v in j.passed_on.items() if v})
         self.assertAlmostEqual(j.alone(i)[0], sum(v * j.P.get(y, 0) for y, v in j.m[i]['v'].items()), delta=0.01)
-        self.assertGreater(j.alone(i)[0], 1000)
 
     def test_a_man_is_listed_once(self):
         for j in JOBS:

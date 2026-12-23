@@ -125,6 +125,36 @@ class Holds(unittest.TestCase):
         self.assertLess(c['turned_out'], -1000)                                          # the grade still shows what he was worth
         self.assertGreater(sum(v for _, v in S.get(c['decision_id'], [])), -100)         # the books do not charge him twice
 
+    def test_keeping_a_man_he_drafted(self):
+        """B493: a man still on the team that drafted him was graded, when it kept him, at what was left of his draft slot. Every such
+        deal's stream is his own seasons from the one it starts in, up to the one he left in (his part of that one is in the grade)."""
+        n, off = 0, []
+        for d in D:
+            ev = G.EV.get(d.get('asset'), [])
+            k = max((k for k, x in enumerate(ev) if x[0] <= d['agreed']), default=None)
+            if d['type'] not in ('extension', 're-signing') or d.get('first_deal') or k is None or not G.in_rights(d['asset'], k):
+                continue
+            left = next((x[0] for m, x in enumerate(ev) if m > k and (x[2]['kind'] in OUT_KINDS or G.signed_and_traded(d['asset'], m))), '9999-07-01')
+            st, y0 = dict(K[d['decision_id']]), G.season_of(d['agreed'])
+            first = G.extension_starts(d['asset'], d['team'], d['agreed'])[0] if d['type'] == 'extension' else y0
+            for y in range(max(first, y0 + 1), min(G.season_of(left), G.NOW_SEASON)):
+                n += 1
+                if abs(st.get(y, 0) - (G.VAL.get((G.vid_of(d['asset']), y)) or 0)) > 0.01:
+                    off.append((d['player'], d['agreed'], y))
+        print(f'{n} seasons of men kept by the team that drafted them, {len(off)} differ')
+        self.assertGreater(n, 200)
+        self.assertEqual(off, [], f'{len(off)}: {off[:8]}')
+
+    def test_curry_2021(self):
+        """His 2021 extension ran from 2022-23 and counted for nothing: it is his seasons from then."""
+        d = next(d for d in D if d['type'] == 'extension' and d.get('player') == 'Stephen Curry' and d['agreed'][:4] == '2021')
+        V = lambda y: G.VAL[(G.vid_of('player:curryst01'), y)]
+        st = dict(K[d['decision_id']])
+        self.assertEqual(min(st), 2023)
+        for y in range(2023, G.NOW_SEASON):
+            self.assertAlmostEqual(st[y], V(y), delta=0.01)
+        self.assertGreater(d['turned_out'], 600)
+
     def test_sides_mirror(self):
         by = collections.defaultdict(float)
         for d in D:

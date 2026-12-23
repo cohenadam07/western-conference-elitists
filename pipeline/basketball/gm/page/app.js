@@ -289,7 +289,7 @@ function bestWorst(s) {
   const row = (m) => `<div class="mv"><span class="pin">${no(m)}</span><div>${esc(clip(m.short || m.label, 170))}<span class="ts">${yr(m.date)}${m.at_time == null ? '' : `. On the day: ${sgn(m.at_time)} wins`}</span></div><b class="v ${sgcls(m.points)}">${sgn(m.points)}<i>wins</i><span class="t2">${tt(m.titles)}<i>titles</i></span></b></div>`;
   const col = (h, X, none) => `<div><h3 class="sh">${h}</h3>${X.map(row).join('') || `<p class="cap">${none}</p>`}</div>`;
   $('bw').innerHTML = col('Best', T.best, 'No move has helped yet.') + col('Worst', T.worst, 'No move has hurt.');
-  $('bwNote').innerHTML = `What each one did for his score by itself, later moves left standing. ${info('whatif')} <a class="pl" href="#g=${encodeURIComponent(CURFILE)}&tab=whatif" data-tabgo="whatif">Take a move out, with all that came of it, and see his rank</a>`;
+  $('bwNote').innerHTML = `What each one did for his score by itself. A player he later traded counts at what he was worth that day. ${info('whatif')} <a class="pl" href="#g=${encodeURIComponent(CURFILE)}&tab=whatif" data-tabgo="whatif">Take a move out, with all that came of it, and see his rank</a>`;
 }
 function over(s) {
   const n = last(CUR.name), K = '0.05', inh = s.inherited[K], lef = s.left[K], prod = s.produced_margin_adj, luck = s.pick_luck ? s.pick_luck[K] : 0, gva = s.gm_value_added[K];
@@ -301,7 +301,7 @@ function over(s) {
   bestWorst(s); penalty(s); setting(s); SRN = 8; seasons(s);
   // each part, running, to the total
   const parts = [['On the floor while he ran it', prod, 'wins above an average team, with some opponents’ shooting luck taken out', 'produced'], [s.active ? 'What the team holds today' : 'What he left behind', lef, 'players and picks, ten seasons ahead', 'left'], ['What he took over', -inh, 'players and picks on day one, counted against', 'inherited'],
-    ...(s.pick_luck ? [['Luck in the draft', -luck, luck >= 0 ? 'the lottery, and picks anyone would have made: taken out' : 'lost in the lottery or on picks anyone would have made: given back', 'pick_luck']] : [])];
+    ...(s.pick_luck ? [['Luck in the draft', -luck, `${luck >= 0 ? 'the lottery, and picks anyone would have made' : 'lost in the lottery or on picks anyone would have made'}${s.pick_luck_most ? `, mostly ${esc(s.pick_luck_most.player)}` : ''}: ${luck >= 0 ? 'taken out' : 'given back'}`, 'pick_luck']] : [])];
   let c = 0; const seg = parts.map((p) => { const a = c; c += p[1]; return [a, c]; });
   const lo = Math.min(0, ...seg.flat()), hi = Math.max(0, ...seg.flat()), x = (v) => (v - lo) / ((hi - lo) || 1) * 100;
   const bar = (a, b, cls) => `<div class="trk"><u style="left:${x(0)}%"></u><i class="${cls}" style="left:${x(Math.min(a, b))}%;width:${Math.max(0.4, Math.abs(b - a) / ((hi - lo) || 1) * 100)}%"></i></div>`;

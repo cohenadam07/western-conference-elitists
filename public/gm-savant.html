@@ -2357,16 +2357,16 @@ function penalty(s) {
     <p class="cap">Also a ${usd(p.fine)} fine. Suspended: ${esc(p.suspended)}. ${esc(p.responsible)} His wins added already count the picks, which left the team's books that day${d.length ? ', but not the cap room' : ''}. ${p.sources.map((u, i) => `<a href="${esc(u)}" rel="noopener">Source${p.sources.length > 1 ? ` ${i + 1}` : ''}</a>`).join(', ')}.</p>`;
   }).join('');
 }
-// his best and worst moves: how much his score would fall, or rise, without each (whatif.py, top). The numbers are on the tenure chart too
+// his best and worst moves: how much his score would fall, or rise, without each one alone (whatif.py, top). The numbers are on the tenure chart too
 const pinned = (s) => { const T = s.top_moves; return !T ? [] : [...T.best.map((m) => ({ ...m, up: true })), ...T.worst].sort((a, b) => (a.date < b.date ? -1 : 1)); };
 function bestWorst(s) {
   const T = s.top_moves, L = pinned(s), no = (m) => L.findIndex((x) => x.date === m.date && x.label === m.label) + 1;
   $('bwPanel').hidden = !L.length;
   if (!L.length) return;
-  const row = (m) => `<div class="mv"><span class="pin">${no(m)}</span><div>${esc(clip(m.label, 170))}<span class="ts">${yr(m.date)}${m.at_time == null ? '' : `. On the day: ${sgn(m.at_time)} wins`}</span></div><b class="v ${sgcls(m.points)}">${sgn(m.points)}<i>wins</i><span class="t2">${tt(m.titles)}<i>titles</i></span></b></div>`;
+  const row = (m) => `<div class="mv"><span class="pin">${no(m)}</span><div>${esc(clip(m.short || m.label, 170))}<span class="ts">${yr(m.date)}${m.at_time == null ? '' : `. On the day: ${sgn(m.at_time)} wins`}</span></div><b class="v ${sgcls(m.points)}">${sgn(m.points)}<i>wins</i><span class="t2">${tt(m.titles)}<i>titles</i></span></b></div>`;
   const col = (h, X, none) => `<div><h3 class="sh">${h}</h3>${X.map(row).join('') || `<p class="cap">${none}</p>`}</div>`;
   $('bw').innerHTML = col('Best', T.best, 'No move has helped yet.') + col('Worst', T.worst, 'No move has hurt.');
-  $('bwNote').innerHTML = `What his score would lose, or gain, without each one and the later moves that used what it brought. ${info('whatif')} <a class="pl" href="#g=${encodeURIComponent(CURFILE)}&tab=whatif" data-tabgo="whatif">Take any move out and see his rank</a>`;
+  $('bwNote').innerHTML = `What each one did for his score by itself, later moves left standing. ${info('whatif')} <a class="pl" href="#g=${encodeURIComponent(CURFILE)}&tab=whatif" data-tabgo="whatif">Take a move out, with all that came of it, and see his rank</a>`;
 }
 function over(s) {
   const n = last(CUR.name), K = '0.05', inh = s.inherited[K], lef = s.left[K], prod = s.produced_margin_adj, luck = s.pick_luck ? s.pick_luck[K] : 0, gva = s.gm_value_added[K];

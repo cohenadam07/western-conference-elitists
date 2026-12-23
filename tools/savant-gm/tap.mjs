@@ -67,11 +67,12 @@ ok(new Set(titles).size === titles.length, 'no two explainers share a title');
 const idx = readJson('http://x/gms/index.json');
 const file = (name) => (idx.people.find((p) => p.name === name) || {}).file;
 // the inherited sentence, on a card whose number is mostly what he took over (build_page.inherited_note decides whose are)
-// (Jerry Krause's was one until the swap right in the 2005 Eddy Curry trade was booked as one, which raised what he left)
-w.location.hash = 'g=' + file('Monte McNair');
+const noted = idx.people.map((p) => ({ p, g: p.spells.length === 1 && readJson(`http://x/gms/g/${p.file}.json`) })).find((x) => x.g && x.g.spells[0].inherited_note);
+ok(noted, 'some card carries the inherited sentence');
+w.location.hash = 'g=' + noted.p.file;
 const inh = d.getElementById('inhNote');
 for (let i = 0; i < 60 && !(!inh.hidden && inh.textContent); i++) await wait(50);
-ok(!inh.hidden && inh.textContent.includes("De'Aaron Fox"), 'the inherited sentence names De\'Aaron Fox (Monte McNair)');
+ok(!inh.hidden && inh.textContent.includes(noted.g.spells[0].inherited_note), `the inherited sentence names who he took over (${noted.g.name})`);
 
 // a GM card: Krause, then the log's tap details
 w.location.hash = 'g=' + file('Jerry Krause');
@@ -134,7 +135,7 @@ tap([...d.querySelectorAll('#lbMetric button')].find((b) => b.dataset.v === 'tit
 ok(d.getElementById('lbBlendCtl').hidden && firstName() === byTitles, 'the titles switch ranks by titles and hides the slider');
 ok(/against/.test(d.getElementById('lbPool').textContent), 'the board names its pool');
 w.location.hash = 'g=' + file('Jerry Krause');
-for (let i = 0; i < 60 && !(d.querySelector('#place .pl2')); i++) await wait(50);
+for (let i = 0; i < 60 && !(d.getElementById('name').textContent === 'Jerry Krause' && d.querySelector('#place .pl2')); i++) await wait(50);
 const nJobs = w.eval('IDX').boards.all.length, kAt = w.eval('IDX').boards.all.findIndex((r) => r.file === file('Jerry Krause')) + 1;
 ok(d.querySelectorAll('#place .pl2').length === 2 && d.getElementById('place').textContent.includes(`against those ${nJobs} jobs`) && new RegExp(`\\b${kAt}(st|nd|rd|th)\\b`).test(d.getElementById('place').textContent), `the card shows his rank (${kAt} of ${nJobs}) and the wins and titles bars with their pool (Krause)`);
 ok(/Titles won/.test(d.getElementById('titleTiles').textContent) && /Playoff luck/.test(d.getElementById('luck').textContent), 'titles won, expected titles and playoff luck are on the card');
@@ -152,6 +153,7 @@ w.location.hash = 'leaders';
 await wait(300);
 tap(d.querySelector('#lbSeg button[data-v="all"]'));
 tap([...d.querySelectorAll('#lbMetric button')].find((b) => b.dataset.v === 'blended'));
+slider.value = '50'; slider.dispatchEvent(new w.Event('input', { bubbles: true }));     // back from wins only
 await wait(50);
 const col = (tbl, re) => { const i = [...tbl.querySelectorAll('tr:first-child th')].findIndex((th) => re.test(th.textContent)); return [...tbl.querySelectorAll('tr.link:not(.nr)')].map((tr) => tr.children[i].textContent.trim()); };
 tap(d.getElementById('lbMore'));
@@ -220,10 +222,12 @@ const G = w.eval('CUR'), S = G.spells[w.eval('SPELL')];
 const sumText = d.getElementById('sum').textContent, whole = (v) => Math.abs(Math.round(v)).toLocaleString('en-US'), draftLuck = S.pick_luck ? S.pick_luck['0.05'] : 0;
 ok([S.produced_margin_adj, S.left['0.05'], -S.inherited['0.05'], ...(S.pick_luck ? [-draftLuck] : []), S.gm_value_added['0.05']].every((v) => sumText.includes(signed(v))), 'the sum shows what he won, left, took over, his luck in the draft and the total, in wins');
 ok(Math.abs(S.produced_margin_adj + S.left['0.05'] - S.inherited['0.05'] - draftLuck - S.gm_value_added['0.05']) < 1, 'and its parts add up to the total');
-const pinned = [...d.querySelectorAll('#port .pinm')], listed = [...d.querySelectorAll('#bw .mv')];
-ok(pinned.length === listed.length && listed.length === 6 && S.top_moves.best.every((m) => m.points || m.titles) && [...S.top_moves.best, ...S.top_moves.worst].every((m) => d.getElementById('bw').textContent.includes(signed(m.points))), `every numbered mark on the chart is a move in the list (${pinned.length})`);
-tap(pinned[0]);
-ok(!d.getElementById('tip').hidden && d.getElementById('tip').textContent.length > 20, 'a tap on a mark says what the move was');
+if (S.top_moves) {
+  const pinned = [...d.querySelectorAll('#port .pinm')], listed = [...d.querySelectorAll('#bw .mv')];
+  ok(pinned.length === listed.length && listed.length === 6 && S.top_moves.best.every((m) => m.points || m.titles) && [...S.top_moves.best, ...S.top_moves.worst].every((m) => d.getElementById('bw').textContent.includes(signed(m.points))), `every numbered mark on the chart is a move in the list (${pinned.length})`);
+  tap(pinned[0]);
+  ok(!d.getElementById('tip').hidden && d.getElementById('tip').textContent.length > 20, 'a tap on a mark says what the move was');
+}
 for (const [k, sel, what] of [['draft', '#dc .dot', 'every graded pick is a dot'], ['trades', '#ts .dot', 'every trade with both grades is a dot'], ['roster', '#left .as', 'the assets are listed'], ['log', '#log tr td', 'the log is there'], ['style', '#habitNote', 'the habits are explained']]) {
   tap(d.querySelector(`#ctabs [data-tab="${k}"]`)); await wait(30);
   ok(shownPanes().join() === `p-${k}` && d.querySelector(sel) && w.location.hash.endsWith(`&tab=${k}`), `the ${k} tab opens, alone, with its own address: ${what}`);

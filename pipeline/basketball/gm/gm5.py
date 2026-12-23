@@ -483,11 +483,11 @@ def titles_moved(team, y, d):
 
 def pick_luck(team, segs, decs):
     """What the lottery and the obvious picks in his decisions [(decision, his weight)] brought him, out of his score: {'points': {rate:},
-    'lottery': {rate:}, 'titles':}. A season he ran the team counts whole, like its margin; one after he left is discounted from the
+    'lottery': {rate:}, 'titles':, 'most': the player behind at least half of it, or None}. A season he ran the team counts whole, like its margin; one after he left is discounted from the
     day he left, like what he left. Titles: its share of the team's value times the titles that season counts for, the split what he left and
     took over are counted by (with it less without it would hand Tim Duncan all of five titles, and Parker, Ginobili and the coach none)."""
     last = min(GR.season_of(segs[-1][1]), GR.NOW_SEASON)
-    pts, lot, by = {r: 0.0 for r in RATES}, {r: 0.0 for r in RATES}, collections.Counter()
+    pts, lot, by, whose = {r: 0.0 for r in RATES}, {r: 0.0 for r in RATES}, collections.Counter(), collections.Counter()
     for d, wt in decs:
         L = PICK_LUCK.get(d.get('decision_id'))
         for k in ('pick', 'lottery') if L else ():
@@ -496,10 +496,12 @@ def pick_luck(team, segs, decs):
                 for r in RATES:
                     x = wt * v / (1 + r) ** max(0, y - last)
                     pts[r] += x
+                    whose[d.get('player')] += x if r == 0.05 else 0.0
                     if k == 'lottery':
                         lot[r] += x
     tit = sum(v * GR.w(max(y, last), last) * title_rate(team, y) for y, v in by.items())
-    return {'points': pts, 'lottery': lot, 'titles': tit}
+    top = max(whose, key=lambda p: whose[p] * pts[0.05], default=None)
+    return {'points': pts, 'lottery': lot, 'titles': tit, 'most': {'player': top, 'points': round(whose[top], 1)} if top and whose[top] * pts[0.05] >= pts[0.05] ** 2 / 2 and abs(pts[0.05]) >= 100 else None}
 
 
 def spell_titles(team, segs, active, inh, left, inh_to, left_to, luck=0.0):
@@ -672,7 +674,7 @@ def main():
                      'inherited': rate(lambda r: hi[r]), 'left': rate(lambda r: hl[r]),
                      'gmva_original': {str(r): round(gmva[r], 1) for r in RATES},          # the spec's formula: Data Room only
                      'gm_value_added': rate(lambda r: pm + hl[r] - hi[r] - lk[r]),     # the headline: luck-adjusted margin
-                     'pick_luck': rate(lambda r: lk[r]), 'lottery_luck': rate(lambda r: luck['lottery'][r]),
+                     'pick_luck_most': luck['most'], 'pick_luck': rate(lambda r: lk[r]), 'lottery_luck': rate(lambda r: luck['lottery'][r]),
                      'gm_value_added_player': rate(lambda r: prod_above + hl[r] - hi[r] - lk[r]),   # second line: player value
                      'produced_margin_adj': round(pm, 1),
                      'gm_value_added_at_time': rate(lambda r: pm + left[r] - inh[r]),   # on projection, every tenure

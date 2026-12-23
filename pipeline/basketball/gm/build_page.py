@@ -856,7 +856,7 @@ def main():
             card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'seasons_counted', 'short', 'rank_note', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
                                       'gm_value_added_per_season', 'produced_margin_adj', 'produced_above_average', 'inherited', 'left', 'luck_gap',
                                       'gm_value_added_turned_out', 'inherited_turned_out', 'left_turned_out', 'headline_basis',
-                                      'gm_value_added_at_time', 'inherited_at_time', 'left_at_time', 'pick_luck', 'lottery_luck', 'titles_pick_luck',
+                                      'gm_value_added_at_time', 'inherited_at_time', 'left_at_time', 'pick_luck', 'pick_luck_most', 'lottery_luck', 'titles_pick_luck',
                                       'titles_added', 'titles_added_at_time', 'titles_added_turned_out', 'titles_produced_above_average', 'titles_expected', 'titles_won', 'titles_team_won',
                                       'playoff_luck', 'titles_inherited', 'titles_left', 'titles_inherited_at_time', 'titles_left_at_time', 'blended', 'titles_by_season') if k in r}
             if shown_start(r) != r['start']:
@@ -1168,7 +1168,7 @@ def scouting(name, r, card, det, decs):
         s.append(f"Most of it is the roster: {wins(r['left'][K], '')} wins {'on the books today' if r['active'] else 'left'} against {wins(r['inherited'][K], '')} inherited ({wins(net)}), with {wins(prod)} from the team's luck-adjusted margin.")
     lk = r['pick_luck'][K]
     if abs(lk) >= 3 * GR.POINTS_PER_WIN:
-        s.append(f"The lottery and picks any GM would have made {'brought him' if lk > 0 else 'cost him'} {wins(abs(lk), '')} wins, which are {'taken out' if lk > 0 else 'given back'}.")
+        s.append(f"The lottery and picks any GM would have made {'brought him' if lk > 0 else 'cost him'} {wins(abs(lk), '')} wins{f", mostly {r['pick_luck_most']['player']}" if r.get('pick_luck_most') else ''}, which are {'taken out' if lk > 0 else 'given back'}.")
     won, exp = r.get('titles_won', 0), r.get('titles_expected', 0)
     if won >= 0.5 or exp >= 0.05:
         wn = f"{won:.0f}" if abs(won - round(won)) < 0.05 else f"{won:.1f}"

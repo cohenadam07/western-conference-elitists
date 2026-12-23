@@ -182,6 +182,7 @@ class Job:
                 worth, seasons = pieces(GR, d)
                 tot = sum(worth.values())
                 m['n'], m['p'] = [], [(js, worth.get(a, 0.0) / tot if tot else 1 / len(worth), mine(seasons.get(a))) for a, js in need.items()]
+                m['sent'] = list(need)
             self.m.append(m)
 
     def score(self, out):
@@ -203,10 +204,43 @@ class Job:
     def given_up(self, by):
         return -sum(v * self.P[y] for y, v in by.items()), sum(float(np.interp(v, GRID, self.T[y])) for y, v in by.items() if y in self.T)
 
-    def alone(self, i):
-        """(points, titles) one move brought by itself: what its players gave until they left for nothing, less what those it sent
-        went on to give. A later trade of a man it brought is that trade's to answer for."""
-        p, t = self.given_up(self.m[i]['v'])
+    @functools.cached_property
+    def passed_on(self):
+        """{move: {season: what to add to its stream}}: a man or a pick it brought that this GM traded on counts, from that day, at what
+        he was worth then and not at what he became elsewhere (Immanuel Quickley's Toronto seasons are the OG Anunoby trade's to
+        answer for, not his drafting's). Of a drafted man, only the part of him that is not luck (pickluck.py)."""
+        import gm5, grade as GR
+        out = collections.defaultdict(collections.Counter)
+        for k, m in enumerate(self.m):
+            d = self.moves[k]
+            if not m.get('p'):
+                continue
+            sent = pieces(GR, d)[1]
+            for (js, _, went), a in zip(m['p'], m['sent']):
+                if not sent.get(a):                              # signed and traded: he left on a new deal, not by this trade
+                    continue
+                then = GR.expected(a, d['team'], d['agreed'])[0]
+                brought = set(js)
+                while any(self.moves[j]['type'] in RETAIN and set(self.m[j]['n']) - brought for j in brought):       # kept since: the move that
+                    brought |= {i for j in brought if self.moves[j]['type'] in RETAIN for i in self.m[j]['n']}       # brought him too
+                if any(self.moves[j]['type'] == 'draft' for j in brought):   # drafted by him in a trade that went through later: the
+                    brought = {j for j in brought if self.moves[j]['type'] not in TRADES}                            # draft carries him
+                for j in brought:
+                    q = 1 - gm5.PICK_LUCK.get(self.moves[j]['decision_id'], {}).get('same', 0.0) if self.moves[j]['type'] == 'draft' else 1.0
+                    for y in set(then) | set(went):
+                        if self.P.get(y) and (self.moves[j]['type'] not in RETAIN or y in self.m[j]['v']):          # a kept man counts while that deal runs
+                            out[j][y] += q * (then.get(y, 0.0) - went.get(y, 0.0))
+        return out
+
+    def alone(self, *moves):
+        """(points, titles) one move (or two that were one deal) brought by itself: what its players gave until they left for nothing or were traded on, what those
+        traded on were worth that day, less what those it sent went on to give."""
+        by = collections.Counter()
+        for i in moves:
+            for st in (self.m[i]['v'], self.passed_on.get(i, {})):
+                for y, v in st.items():
+                    by[y] += v
+        p, t = self.given_up(by)
         return -p, -t
 
 
@@ -305,14 +339,19 @@ def top(j, lam, moves):
     """{'best': [[place in moves, points, titles, the grade on the day]], 'worst': [...]}: the moves that did most for his score, each by
     itself (Job.alone). Counted with all that hangs on them, the best three were often links of one chain: the pick, the trade that brought the pick and
     the trade that sent the player on (Presti's Serge Ibaka). A man is listed once: keeping him is not a move beside getting him, and keeping him twice
-    is listed for the time it did most."""
+    is listed for the time it did most. A man drafted for him in a trade is one deal with it: what he gave is the draft's in the books and what was
+    sent for him is the trade's (Kawhi Leonard for George Hill)."""
     got = {f"player:{d['player_br']}" if d['type'] == 'draft' else a for d in j.moves if d['type'] not in RETAIN + LET_GO for a in (d['in'] if d['type'] in TRADES else [d.get('asset')])}
+    deal = {k: i for k, d in enumerate(j.moves) if d['type'] == 'draft' for i in j.m[k]['n']
+            if j.moves[i]['type'] in TRADES and f"player:{d['player_br']}" in j.moves[i]['in'] and not moves[i].get('h')}
     rows, kept = [], {}
     for i, m in enumerate(moves):
         d = j.moves[i]
+        if i in deal:
+            continue
         if m.get('h') or d['type'] in RETAIN and d['asset'] in got:
             continue
-        p, t = j.alone(i)
+        p, t = j.alone(i, *(k for k, x in deal.items() if x == i))
         row = (p + lam * t, i, round(p, 1), round(t, 4), d.get('at_time'))
         if d['type'] not in RETAIN:
             rows.append(row)
