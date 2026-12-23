@@ -25,6 +25,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -44,6 +45,12 @@ const reg = HAVE ? read('registry') : { stats: [], groups: [] }
 const byKey = Object.fromEntries(reg.stats.map((s) => [s.key, s]))
 const LS = []                                    // every published league-season: { L, s, doc }
 for (const L of idx.leagues) for (const s of L.seasons || []) if (existsSync(path.join(INTL, L.key, s.season, 'players.json.gz'))) LS.push({ L, s, doc: read(`${L.key}/${s.season}/players`) })
+// The attempts a shot zone needs (B305), written out again: python3 pipeline/intl/settle.py zones, Dec 22 2026.
+const ZONE_SETTLE = {
+  euroleague: { rim_fg: 94.4, smid_fg: 141.3, lmid_fg: 100.0, c3_fg: 89.1, ab3_fg: 398.1, rim_freq: 15.8, mid_freq: 18.8 },
+  eurocup: { rim_fg: 70.8, smid_fg: 266.1, lmid_fg: 42.2, c3_fg: 89.1, ab3_fg: 75.0, rim_freq: 23.7, mid_freq: 29.9 },
+  nextgen: { rim_fg: 63.1, smid_fg: 105.9, lmid_fg: 100.0, c3_fg: 37.6, ab3_fg: 595.7, rim_freq: 22.4, mid_freq: 15.8 },
+}
 const MIN_POOL = 20                              // spec §11 step 8: no pool under 20 (pipeline/intl/config.py MIN_POOL)
 
 // ---- the contract's arithmetic, written out again here ----------------------------------------
@@ -80,7 +87,7 @@ function expected(L, doc, p, st, { pool, mode, per }) {
   else if (widened(doc, b)) lb = doc.pools.pos.widened_label
   else lb = doc.pools[adj ? 'pos' : 'raw'].label
   lb = lb.replace(/\{pos\}/g, String(b || 'player').toLowerCase())
-  if (!adj) lb = lb.replace('schedule-adjusted', 'raw')
+  if (!adj || !doc.players.some((x) => x.adj[i] != null)) lb = lb.replace('schedule-adjusted', 'raw')      // B306: a stat with no adjusted version is raw
   if (gt) lb = lb.replace(', raw', ', raw with garbage time')
   out.pool = lb
   // the file's number where it has one (no bucket: the all-positions pool, which the contract says it is)
@@ -272,7 +279,7 @@ test('every profile value, percentile, pool and flag is the file\'s, or the cont
           if (want.pool_players != null) { assert.equal(r.pool_players, want.pool_players, `${tag}: pool size`); worked++ }
           // the settle point: low only below it, and the likely value scaled as the value is
           const i = doc.stats.indexOf(r.key)
-          const k = doc.settle ? (doc.settle[st.settle] ?? doc.settle[st.key] ?? null) : null
+          const k = doc.settle ? (doc.settle[st.settle] ?? doc.settle[st.key] ?? (ZONE_SETTLE[L.key] || {})[st.key] ?? null) : null
           assert.equal(r.settle_point, k, `${tag}: settle point`)
           assert.equal(r.low_sample, k != null && p.n[i] != null && p.n[i] < k, `${tag}: low sample`)
           if (r.low_sample && p.likely[i] != null) assert.equal(r.likely_to_settle_at, two(scale(st, p.likely[i], per, p.poss, p.min)), `${tag}: likely`)
@@ -285,6 +292,31 @@ test('every profile value, percentile, pool and flag is the file\'s, or the cont
   }
   console.log(`      ${checked} profile values held to the files across ${LS.length} league-seasons; ${worked} percentiles worked out as the page does`)
   assert.ok(checked > 100)
+})
+
+test('a zone percentage on a few attempts is flagged, and a stat with no adjusted version is not called adjusted (B305, B306)', { skip }, async () => {
+  for (const { L, s, doc } of LS.filter((x) => x.doc.tracked.c3_fg)) {
+    const { s: out, text } = await call('intl_leaderboard', { stat: 'c3_fg', league: L.key, season: s.season, limit: 100 })
+    for (const r of out.rows) { assert.equal(r.low_sample, r.sample < ZONE_SETTLE[L.key].c3_fg, `${r.name}, ${r.sample} corner threes`); assert.doesNotMatch(r.pool || '', /schedule-adjusted/) }
+    assert.match(text.split('\n')[0], /raw \(no schedule-adjusted version of this stat\)/)
+    assert.doesNotMatch(text, /, schedule-adjusted,/)
+  }
+  const { L, s } = LS[0]
+  for (const [stat, word] of [['pir', /raw \(no schedule/], ['pts', /positions, schedule-adjusted, per 75/]]) assert.match((await call('intl_leaderboard', { stat, league: L.key, season: s.season })).text, word)
+})
+
+test('minutes are the minutes played, draws show, a retired id opens the man it became', { skip }, async () => {
+  for (const { L, s, doc } of LS.filter((_, i) => i % 9 === 0)) {
+    const p = doc.players.find((x) => x.q)
+    const { s: out, text } = await call('intl_get_player_profile', { player: p.id, league: L.key, season: s.season })
+    assert.equal(out.player.minutes, p.min_all ?? p.min)
+    assert.ok(text.includes(`${p.min_all ?? p.min} minutes`))
+  }
+  for (const { L, s } of LS) for (const t of read(`${L.key}/${s.season}/teams`).teams.filter((x) => x.d)) {
+    const { s: out, text } = await call('intl_team_profile', { team: t.team, league: L.key, season: s.season })
+    assert.equal(out.team.d, t.d); assert.ok(text.includes(`: ${t.w}-${t.l}-${t.d}.`), text.slice(0, 120))
+  }
+  for (const [old, id] of Object.entries(read('people').moved || {}).slice(0, 5)) assert.equal((await call('intl_player_career', { player: old })).s.player.id, id)
 })
 
 test('a stat a season did not track is "not tracked", never zero', { skip }, async () => {
@@ -491,13 +523,151 @@ test('no answer carries a birthdate, a birth field, or an image of an under-18',
   console.log(`      ${outputs.length} answers swept`)
 })
 
+// 5b. The files against themselves (Dec 22 2026, B300 to B304 and B307): each number below is worked out a second way,
+// from the game logs and the final scores. A season built before then has no min_all; only the season in progress may
+// still be one (the next refresh rebuilds it), and it is named.
+const newest = LS.map((x) => x.s.season).sort().at(-1)
+const REBUILT = LS.filter(({ doc }) => doc.players.some((p) => p.min_all != null))
+test('every finished season is on the current build', { skip }, () => {
+  const old = LS.filter((x) => !REBUILT.includes(x))
+  if (old.length) console.log(`      waiting for the next refresh: ${old.map((x) => `${x.L.key} ${x.s.season}`).join(', ')}`)
+  assert.deepEqual(old.filter((x) => x.s.season !== newest).map((x) => `${x.L.key} ${x.s.season}`), [])
+})
+
+test('heights and weights are ones a person can have (B307)', { skip }, () => {
+  const bad = REBUILT.flatMap(({ L, s, doc }) => doc.players.filter((p) => (p.ht != null && (p.ht < 150 || p.ht > 240)) || (p.wt != null && (p.wt < 45 || p.wt > 180))).map((p) => `${p.name} ${L.key} ${s.season}: ${p.ht} cm, ${p.wt} kg`))
+  assert.deepEqual(bad, [])
+})
+
+test('one man has one id: no two ids share a name and an age that can be one birthdate (B300)', { skip }, () => {
+  const csv = readFileSync(path.join(ROOT, 'pipeline/intl/manual/same_player.csv'), 'utf8').trim().split('\n').slice(1).map((l) => l.match(/("[^"]*"|[^,]*)(,|$)/g).map((x) => x.replace(/,$/, '').replace(/^"|"$/g, '')))
+  const ruled = new Set(csv.map((r) => [`el${r[0]}`, `el${r[2]}`].sort().join(' ')))
+  const retired = new Set(csv.filter((r) => r[4] === 'same').map((r) => `el${r[0]}`))
+  const key = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ')
+  const men = new Map()                          // id -> name and the range of birth years his published ages allow
+  for (const { s, doc } of LS) for (const p of doc.players) {
+    assert.ok(!retired.has(p.id), `${p.id} ${p.name} ${s.season}: a retired id is still published`)
+    if (p.age == null) continue
+    const at = +s.season.slice(0, 4) + 1, m = men.get(p.id) || { name: p.name, lo: -Infinity, hi: Infinity }
+    m.lo = Math.max(m.lo, at - p.age - 0.055); m.hi = Math.min(m.hi, at - p.age + 0.055); men.set(p.id, m)
+  }
+  const by = new Map()
+  for (const [id, m] of men) by.set(key(m.name), [...(by.get(key(m.name)) || []), { id, ...m }])
+  const pairs = []
+  for (const g of by.values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (Math.max(g[i].lo, g[j].lo) <= Math.min(g[i].hi, g[j].hi) && !ruled.has([g[i].id, g[j].id].sort().join(' '))) pairs.push(`${g[i].name}: ${g[i].id}, ${g[j].id}`)
+  assert.deepEqual(pairs, [], 'rule on each pair in pipeline/intl/manual/same_player.csv')
+  const moved = read('people').moved || {}
+  for (const [o, n] of Object.entries(moved)) { assert.ok(retired.has(o)); assert.ok(read('people').people.some((r) => r[0] === n), `${o} -> ${n}`) }
+})
+
+test("a team's record is its final scores, draws and all (B301)", { skip }, () => {
+  const off = []
+  for (const { L, s } of REBUILT) {
+    const g = read(`${L.key}/${s.season}/games`), c = Object.fromEntries(g.cols.map((k, i) => [k, i])), R = {}
+    for (const x of g.games) for (const [t, a, b] of [[x[c.home], x[c.hs], x[c.as]], [x[c.away], x[c.as], x[c.hs]]]) { const r = (R[t] ||= { gp: 0, w: 0, l: 0, d: 0 }); r.gp++; r[a > b ? 'w' : a < b ? 'l' : 'd']++ }
+    for (const t of read(`${L.key}/${s.season}/teams`).teams) { const r = R[t.team]; if (t.gp !== r.gp || t.w !== r.w || t.l !== r.l || (t.d || 0) !== r.d) off.push(`${L.key} ${s.season} ${t.team}: shows ${t.w}-${t.l}-${t.d || 0}, played ${r.w}-${r.l}-${r.d}`) }
+  }
+  assert.deepEqual(off, [])
+})
+
+test('minutes shown are the box minutes: his game logs add up to them (B302, B303)', { skip }, () => {
+  const off = []
+  let n = 0
+  for (const { L, s, doc } of REBUILT) {
+    const min = {}, gp = {}, timed = {}
+    // every team file, not teams.json's list: Next Gen 2021-22 has a select side (NGS) with a file and no row there
+    for (const f of readdirSync(path.join(INTL, L.key, s.season, 'team'))) {
+      const T = read(`${L.key}/${s.season}/team/${f.replace('.json.gz', '')}`), m = T.log_cols.indexOf('min')
+      for (const [id, rows] of Object.entries(T.logs)) { gp[id] = (gp[id] || 0) + rows.length; min[id] = (min[id] || 0) + rows.reduce((a, r) => a + (r[m] || 0), 0); timed[id] = (timed[id] || 0) + rows.filter((r) => r[m] != null).length }
+    }
+    for (const t of read(`${L.key}/${s.season}/teams`).teams) {
+      const ros = Object.fromEntries(t.roster)
+      for (const p of doc.players) if (p.team === t.team && ros[p.id] !== p.min_all) off.push(`${L.key} ${s.season} ${p.name}: roster ${ros[p.id]}, card ${p.min_all}`)
+    }
+    for (const p of doc.players) {
+      n++
+      // a game with no minutes on record is not a game of 0 minutes: it stays out of minutes a game, and a man with nothing else has none
+      if ((p.gp_min ?? p.gp) !== timed[p.id] || (p.min_all == null) !== !timed[p.id] || (p.min == null) !== !timed[p.id]) off.push(`${L.key} ${s.season} ${p.name}: ${p.gp_min ?? p.gp} of ${p.gp} games with minutes, logs have ${timed[p.id]}; shows ${p.min_all}`)
+      if (p.gp !== gp[p.id] || Math.abs(p.min_all - min[p.id]) > 0.05 * p.gp + 0.06 || p.min > p.min_all + 0.11) off.push(`${L.key} ${s.season} ${p.name}: ${p.gp} games ${p.min_all} min (${p.min} for rates), logs ${gp[p.id]} games ${(min[p.id] || 0).toFixed(1)}`)
+    }
+  }
+  assert.deepEqual(off.slice(0, 20), [], `${off.length} of ${n}`)
+  // euroleaguebasketball.net's own totals would do here too; this one game is the find itself (EuroCup 2024-25 game 106)
+  const T = read('eurocup/2024-25/players').players.find((p) => p.id === 'el009299')
+  const log = read(`eurocup/2024-25/team/${T.team}`), r = log.logs.el009299.find((x) => x[0] === 'U2024_106')
+  assert.ok(r, 'Mantas Rubstavicius started EuroCup 2024-25 game 106')
+  assert.deepEqual([r[log.log_cols.indexOf('min')], r[log.log_cols.indexOf('pts')]], [26.7, 19])
+})
+
+test('shot zones leave garbage time out as every other stat does, and the toggle puts it back (B304)', { skip }, () => {
+  const over = []
+  const far = [], GAME_207 = new Set(['Dante Calabria', 'Iker Iturbe'])
+  let zones = 0, back = 0, men = 0
+  for (const { L, s, doc } of REBUILT) {
+    if (!doc.families.shots) continue
+    const at = (k) => doc.stats.indexOf(k), [c3, ab3, f3, rim] = ['c3_fg', 'ab3_fg', 'fg3', 'rim_fg'].map(at)
+    for (const p of doc.players) {
+      men++
+      const more = (p.n[c3] || 0) + (p.n[ab3] || 0) - (p.n[f3] || 0)
+      if (more > 2.11 && !GAME_207.has(p.name)) far.push(`${L.key} ${s.season} ${p.name}: ${p.n[c3]} + ${p.n[ab3]} threes by zone, ${p.n[f3]} in 3P%`)
+      if (more > 0.11) over.push(`${L.key} ${s.season} ${p.name}: ${p.n[c3]} + ${p.n[ab3]} threes by zone, ${p.n[f3]} in 3P%`)
+      if (doc.families.pbp && p.raw[rim] != null) { zones++; if (p.gt[rim] != null) back++ }
+    }
+  }
+  // The league's play-by-play has an attempt or two more than its box for a few men: 24 of 18,492, traced one by one Dec 22
+  // 2026 (18 by one, 4 by two). The other two are in EuroCup 2007-08 game 207, whose plays match no man's box. With garbage
+  // time left in it was 8,297 men and up to 25 attempts.
+  assert.deepEqual(far, [])
+  assert.ok(over.length <= men * 0.002, `${over.length} of ${men}: ${over.slice(0, 20).join('; ')}`)
+  // seasons whose box fails its gate have no garbage-time toggle: the page turns it off for every stat
+  if (zones) assert.equal(back, zones, 'rim FG% with garbage time in')
+})
+
+test('possessions are real ones: no season of teams or men runs far from the box formula (B394, B396)', { skip }, () => {
+  // Limits set on the finished seasons rebuilt Dec 22 2026, against the same seasons with the feed's wrong clocks:
+  //   a team's tempo         60.4 to 91.6                      27.8 to 57 at the low end in seven broken seasons
+  //   points a possession    0.856 to 1.123 a season           1.157 to 1.229 in EuroCup 2011-12 to 2014-15
+  //   top qualified steal %  13.0 (Next Gen 2004-05)           15.8 and 242.9 in Next Gen 2018-19 and 2008-09
+  //   men outside 50 to 95 possessions per 40   3.1% a season  4.5 to 18.8% in EuroCup 2012-13, Next Gen 2011-15 and 2018-19
+  // The season in progress has too few games for them; build.py's own 5% gate covers it.
+  const off = []
+  for (const { L, s, doc } of REBUILT.filter((x) => x.s.season !== newest)) {
+    const at = (k) => doc.stats.indexOf(k), name = `${L.key} ${s.season}`
+    const tempo = read(`${L.key}/${s.season}/teams`).teams.filter((x) => x.tempo != null)
+    assert.ok(tempo.length, `${name}: no team has a tempo`)
+    for (const x of tempo) if (x.tempo < 60 || x.tempo > 93) off.push(`${name} ${x.team}: tempo ${x.tempo}`)
+    const p = doc.players.filter((x) => x.poss && x.raw[at('pts')] != null).reduce((a, x) => [a[0] + x.raw[at('pts')] * x.poss, a[1] + x.poss], [0, 0])
+    const ppp = 5 * p[0] / p[1]
+    if (!(ppp >= 0.85 && ppp <= 1.15)) off.push(`${name}: ${ppp.toFixed(3)} points a possession`)
+    for (const x of doc.players) if (x.q && x.raw[at('stl_pct')] > 15) off.push(`${name} ${x.name}: steal % ${x.raw[at('stl_pct')]}`)
+    const per40 = doc.players.filter((x) => x.q && x.min && x.poss).map((x) => 40 * x.poss / x.min), odd = per40.filter((v) => v < 50 || v > 95).length
+    if (odd > per40.length * 0.04) off.push(`${name}: ${odd} of ${per40.length} men outside 50 to 95 possessions per 40`)
+  }
+  assert.deepEqual(off, [])
+})
+
+test('transition share is tracked only where the clock has seconds, and is a share a team can run (B395)', { skip }, () => {
+  const off = []
+  for (const { L, s, doc } of REBUILT) {
+    const i = doc.stats.indexOf('tr_freq')
+    if (Number(s.season.slice(0, 4)) < 2011 && doc.tracked.tr_freq) off.push(`${L.key} ${s.season}: tracked on whole minutes`)
+    const v = doc.players.filter((p) => p.q && p.raw[i] != null).map((p) => p.raw[i])
+    if (doc.tracked.tr_freq ? !v.length || v.reduce((a, b) => a + b, 0) / v.length > 25 : v.length) off.push(`${L.key} ${s.season}: ${v.length} men, average ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}`)
+  }
+  assert.deepEqual(off, [])
+})
+
+test("the pipeline's own rules, on made-up games", () => {
+  const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl/test_intl.py')], { encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+})
+
 // 6. The page's in-page controls keep the view. tools/savant-intl/controls.py drives Chrome over every
 // view (player, players, team, teams, leaders, country, front), changes every dropdown and toggle once
 // and checks that the view, the player or team and the other settings survive, and that Back and Forward
 // still work. Added Dec 2 2026 after every control sent you to the front page. Needs Playwright for
 // Python with Chrome; without it the test says so and skips rather than passing quietly.
 test('the page: every dropdown and toggle keeps the view and its settings; back and forward work', { skip, timeout: 900000 }, async (t) => {
-  const { spawnSync } = await import('node:child_process')
   const r = spawnSync('python3', [path.join(ROOT, 'tools/savant-intl/controls.py'), path.join(ROOT, 'public')], { encoding: 'utf8', timeout: 900000 })
   if (r.status === 3) return t.skip('Playwright for Python is not installed (pip install playwright): the browser walk did not run')
   const out = `${r.stdout || ''}${r.stderr || ''}`

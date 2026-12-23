@@ -51,6 +51,7 @@ These are the values on the live pages; read `:root` in `public/basketball-coach
 - Percentile bars and stat cells: `public/basketball-savant.html`.
 - Tiles, tabs, pills, legends, scroll panels, leader rows: `public/basketball-coaching-savant.html`.
 - Court and shot maps: Basketball Savant's heatmaps.
+- Anything that loads: the WCE meter and a skeleton from `public/wce-load.js` (see `LOADING.md`). No spinners, no bare "Loading…".
 - Headshots from ESPN where they exist; the initials badge in team colors where they don't. Never a broken image.
 
 ## Charts

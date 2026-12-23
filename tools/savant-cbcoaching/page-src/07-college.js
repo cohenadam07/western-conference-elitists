@@ -96,7 +96,7 @@ async function openCoach(id, hash){
   syncTabs('coaches');
   const el = document.getElementById('coach');
   if (!COACH || COACH.id !== id) {
-    el.innerHTML = '<div class="col wide"><div class="empty">loading…</div></div>';
+    el.innerHTML = '<wce-loading kind="head tabs bars*2" label="Loading his career">Loading…</wce-loading>';
     try { COACH = await fetchJSON(`${BASE}/c/${encodeURIComponent(id)}.json`); }
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
     // one man under two ids was merged (B108): an old link goes on to the kept id
@@ -349,7 +349,7 @@ async function loadSeason(season){
   if (!anyT) { for (const el of [rb, pb, qb, mb]) el.innerHTML = '<div class="empty">no season with games for him</div>'; return; }
   const row = srow || anyT;
   const key = `${row.team}-${row.season}`;
-  rb.innerHTML = '<div class="empty">loading the season…</div>';
+  rb.innerHTML = '<wce-loading size="sm" panel kind="board" label="Loading the season">Loading…</wce-loading>';
   try {
     const file = TCACHE[key] || (TCACHE[key] = await fetchJSON(`${BASE}/t/${key}.json`));
     const entry = (file.coaches || []).find(e => e.coach === COACH.id);

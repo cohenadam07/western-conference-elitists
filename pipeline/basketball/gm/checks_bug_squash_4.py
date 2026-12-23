@@ -172,26 +172,24 @@ check('B37 trade totals in the report round as the page rounds them', not bad, '
 pg = [d for d in person('Sam Presti')['decisions'] if d['date'] == '2019-07-10' and d['type'] == 'trade']
 check('B37 the Paul George trade names Shai Gilgeous-Alexander', bool(pg) and 'Shai Gilgeous-Alexander' in pg[0]['label'], pg[0]['label'] if pg else 'missing')
 
-# B38: ranked only with two finished seasons, each at least half his
-early = [(n, c) for n, c in cards if c['ranked'] and (c.get('seasons_counted') or 0) < 2]
-check('B38 nobody ranked on under two finished seasons', not early and all('seasons_counted' in c for _, c in cards), '; '.join(f"{n} {c['team']}" for n, c in early[:5]))
-# (named Ainge and Wallace until the review of #138; each reaches two finished seasons in time, so the rule is checked on
-# whoever is in office with fewer today)
-act = {r['name'] for r in idx['boards']['active']} if 'active' in idx['boards'] else set()
-un = idx.get('unranked') or []
-unn = {r['name'] for r in un if r['active']}
-ys = [(n, c) for n, c in cards if c['active'] and (c.get('seasons_counted') or 0) < 2]
-young = {n for n, c in ys}
-check(f'B38 heads in office under two finished seasons listed "too early to rank", none on the ranked active board ({len(young)})',
-      young <= unn and not (young & act) and all(r['rank_note'] == 'too early to rank' for r in un if r['active'])
-      and all(not c['ranked'] and c.get('rank_note') == 'too early to rank' for n, c in ys), sorted(young)[:6])
+# B38, changed Dec 22 2026 (Adam: rank everyone on what they have done so far). A job is ranked if he was in charge for a game
+# or made a move; under two finished seasons it is ranked and labelled short; with neither it is listed apart.
 spells = [(p['name'], s) for p in idx['people'] for s in p['spells']]
-miss = [(n, s['team'], s['start']) for n, s in spells if not s['ranked'] and not any(r['name'] == n and r['team'] == s['team'] and r['start'] == s['start'] for r in un)]
-on_ranked = [r['name'] for b in ('all', 'active', 'at_time') for r in idx['boards'][b] if (r['name'], r['team'], r['start']) in {(n, s['team'], s['start']) for n, s in spells if not s['ranked']}]
-check('B38 every spell under two counted seasons is listed unranked, none on a ranked board', bool(un) and not miss and not on_ranked,
-      f'{len(un)} listed; missing {miss[:3]}; on a ranked board {on_ranked[:3]}')
-act_all = {n for n, s in spells if s['active']}
-check('B38 every active GM appears on the active board or the unranked list', act_all <= (act | unn), sorted(act_all - act - unn)[:5])
+key = lambda n, r: (n, r['team'], r['start'])
+un = idx.get('unranked') or []
+listed = {key(r['name'], r) for r in un}
+boards = {b: {key(r['name'], r) for r in idx['boards'][b]} for b in ('all', 'active', 'at_time')}
+wrong = [n for n, c in cards if c['ranked'] != (c['seasons'] > 0.001 or c['n_decisions'] > 0)]
+check('B38 ranked exactly when in charge for a game or a move', not wrong, wrong[:5])
+wrong = [n for n, c in cards if c['short'] != (c['seasons_counted'] < 2)]
+check('B38 every job under two finished seasons is labelled short', not wrong and any(c['short'] for _, c in cards), wrong[:5])
+want = {key(n, s) for n, s in spells if s['ranked']}
+check('B38 every ranked job is on the full boards, every other listed apart', boards['all'] == boards['at_time'] == want and listed == {key(n, s) for n, s in spells} - want
+      and all(r['rank_note'] == 'no games or moves while in charge' for r in un), f"{len(want)} ranked, {len(un)} apart")
+now = {key(n, s) for n, s in spells if s['active']}
+check('B38 every GM in office is ranked', boards['active'] == now, sorted(now ^ boards['active'])[:5])
+noone = [n for n, c in cards if c['ranked'] and (c['pct_all'] is None or c['pct_blended'] is None)]
+check('B38 every ranked card has its percentiles', not noone, noone[:5])
 
 # B39: the code the team played under
 rows = idx['boards']['all']

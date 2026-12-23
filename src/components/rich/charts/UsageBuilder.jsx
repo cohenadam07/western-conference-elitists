@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { C, Frame, playerColor, scale, useJson, useWidth } from './kit.jsx'
+import { ChartLoading, C, Frame, playerColor, scale, useJson, useWidth } from './kit.jsx'
 
 export default function UsageBuilder({ base, data, initial = [], title, caption, source }) {
   const { data: d } = useJson(`${base}/${data}`)
   const [pick, setPick] = useState(initial)
   const [ref, w] = useWidth()
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const roster = d.roster.filter((r) => r.usg != null)
   const chosen = pick.map((s) => roster.find((r) => r.short === s)).filter(Boolean)
   const total = chosen.reduce((a, r) => a + r.usg, 0)

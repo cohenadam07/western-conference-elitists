@@ -76,11 +76,13 @@ var FX={view:'rank', punt:[], fmt:'points', preset:'sleeper', scope:'ros', basis
 function save(){ lsSet('sv-fx',{punt:FX.punt,fmt:FX.fmt,preset:FX.preset,scope:FX.scope,basis:FX.basis,teams:FX.teams,roster:FX.roster,
   custom:FX.custom,streamWin:FX.streamWin,lockIds:FX.lock.ids}); }
 
+/* the shared progress meter and skeleton (public/wce-load.js) */
+function waitHtml(kind,label){ return '<wce-loading kind="'+kind+'" label="'+label+'">'+label+'…</wce-loading>'; }
 var P={data:null, loading:null, crowd:null, crowdLoading:null};
 function loadProj(){
   if(P.data) return Promise.resolve(P.data);
   if(P.loading) return P.loading;
-  P.loading=fetch('savant-proj.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; })
+  P.loading=(window.wceLoad?wceLoad.fetch:fetch)('savant-proj.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; })
     .then(function(d){ if(d&&d.players){ prepProj(d); P.data=d; } return P.data; }).catch(function(){ return null; });
   return P.loading;
 }
@@ -533,7 +535,7 @@ var VIEWS=[['rank','Rankings'],['dyn','Dynasty'],['trade','Trade'],['stream','St
 var SCOPES=[['ros','Rest of season'],['next7','Next 7 days'],['week','This week'],['pre','Full season (preseason)'],['dyn','Dynasty (3 seasons)']];
 function openFantasy(){
   var v=$('svFx');
-  if(!P.data){ v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">Fantasy</h1><div class="sv-sub">Loading projections…</div></div></div>';
+  if(!P.data){ v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">Fantasy</h1></div></div>'+waitHtml('tabs rows','Loading projections');
     loadProj().then(function(d){ if(!d){ v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">Fantasy</h1><div class="sv-sub sv-warn">Projections aren’t available right now. They rebuild with every refresh; try again shortly.</div></div></div>'; return; }
       renderFx(); });
     return;
@@ -684,7 +686,7 @@ function viewRank(sec){
 /* ---- Dynasty: our 3-season model next to the crowd board */
 function viewDyn(sec){
   var rows=valued('dyn','total',FX.fmt), crowd=P.crowd;
-  if(!crowd){ sec.innerHTML=settingsHtml({noScope:true,noBasis:true})+'<p class="sv-note">Loading the crowd board…</p>'; loadCrowd().then(function(){ if(FX.view==='dyn') renderFx(); }); return; }
+  if(!crowd){ sec.innerHTML=settingsHtml({noScope:true,noBasis:true})+''+waitHtml('rows','Loading the crowd board'); loadCrowd().then(function(){ if(FX.view==='dyn') renderFx(); }); return; }
   var ranked=rows.map(function(r){ var c=crowd[String(r.p.id)]; return {r:r,c:c}; }).filter(function(x){ return x.c||x.r.rank<=250; });
   var mode=FX.dynMode||'all';
   var list=ranked.filter(function(x){

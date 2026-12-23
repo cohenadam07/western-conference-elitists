@@ -1,0 +1,282 @@
+{
+ "note": "What a waived player still counts, and contracts the lists should have dropped (charges.py, B451). 'listed' is what the lists show, {} when they leave him out; 'counts' is what is on the team's cap, 0 for nothing. An entry stops applying once a list shows another figure. Facts and links only.",
+ "charges": [
+  {
+   "player": "Nicolas Batum",
+   "nba_id": 201587,
+   "br_id": "batumni01",
+   "team": "LAC",
+   "waived": "2026-06-29",
+   "listed": {
+    "2026-27": 5881680
+   },
+   "counts": {
+    "2026-27": 0
+   },
+   "fact": "The Clippers turned down his $5.88 million option in June and he has retired",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/06/clippers-exercise-brook-lopezs-option-pass-on-bogdanovic-batum.html",
+     "dated": "2026-06"
+    }
+   ]
+  },
+  {
+   "player": "Pat Connaughton",
+   "nba_id": 1626192,
+   "br_id": "connapa01",
+   "team": "CHA",
+   "waived": "2026-10-16",
+   "listed": {
+    "2026-27": 3815861
+   },
+   "counts": {
+    "2026-27": 0
+   },
+   "fact": "His salary was not guaranteed and Charlotte waived him before the season, so nothing counts",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/10/hornets-waive-pat-connaughton.html",
+     "dated": "2026-10"
+    }
+   ]
+  },
+  {
+   "player": "Haywood Highsmith",
+   "nba_id": 1629312,
+   "br_id": "highsha01",
+   "team": "PHX",
+   "waived": "2026-08-12",
+   "listed": {
+    "2026-27": 1000000
+   },
+   "counts": {
+    "2026-27": 0
+   },
+   "fact": "The $1 million guarantee did not count: his contract protected the Suns over his knee (Bobby Marks)",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/08/contract-details-highsmith-watford-beal-pedulla-smith.html",
+     "dated": "2026-08"
+    }
+   ]
+  },
+  {
+   "player": "Pete Nance",
+   "nba_id": 1631250,
+   "br_id": "nancepe01",
+   "team": "MIL",
+   "waived": "2026-10-17",
+   "listed": {
+    "2026-27": 2537526
+   },
+   "counts": {
+    "2026-27": 0
+   },
+   "fact": "Milwaukee waived his non-guaranteed deal before the season and brought him back on a two-way contract, which does not count",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/10/bucks-re-sign-pete-nance-to-two-way-contract.html",
+     "dated": "2026-10"
+    }
+   ],
+   "two_way": 678882
+  },
+  {
+   "player": "Jordan Hawkins",
+   "nba_id": 1641722,
+   "br_id": "hawkijo01",
+   "team": "MEM",
+   "waived": "2026-10-02",
+   "listed": {
+    "2026-27": 7021895
+   },
+   "counts": {
+    "2026-27": 6343013
+   },
+   "fact": "He gave up $678,882 of his $7,021,895 in a buyout (Bobby Marks)",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/10/bulls-jordan-hawkins-agree-to-two-way-contract.html",
+     "dated": "2026-10"
+    }
+   ]
+  },
+  {
+   "player": "Damian Lillard",
+   "nba_id": 203081,
+   "br_id": "lillada01",
+   "team": "MIL",
+   "waived": "2025-07-07",
+   "listed": {
+    "2026-27": 22516603,
+    "2027-28": 22516603,
+    "2028-29": 22516603,
+    "2029-30": 22516603
+   },
+   "counts": {
+    "2026-27": 21311053,
+    "2027-28": 21311053,
+    "2028-29": 21311053,
+    "2029-30": 21311053
+   },
+   "fact": "His stretched pay, less what Portland paying him takes off it: half of $14,104,000 above the one-year minimum of $2,048,494, spread over five seasons. With Gary Trent Jr. it makes the $37.7M, $37.7M and $37.3M reported",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/12/bucks-found-guilty-of-salary-cap-circumvention.html",
+     "dated": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "player": "Tony Bradley",
+   "nba_id": 1628396,
+   "br_id": "bradlto01",
+   "team": "UTA",
+   "waived": "2026-11-30",
+   "listed": {
+    "2026-27": 2449421
+   },
+   "counts": {
+    "2026-27": 619394
+   },
+   "fact": "44 of 174 days of a non-guaranteed minimum deal that counts $2,449,421 for a full season: Oct 20 to the end of waivers, Dec 2",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/10/jazz-claim-tony-bradley-off-waivers.html",
+     "dated": "2026-10"
+    },
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/11/jazz-to-sign-cam-thomas-waive-tony-bradley.html",
+     "dated": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "player": "DeMar DeRozan",
+   "nba_id": 201942,
+   "br_id": "derozde01",
+   "team": "SAC",
+   "waived": "2026-07-06",
+   "listed": {},
+   "counts": {
+    "2026-27": 3333333,
+    "2027-28": 3333333,
+    "2028-29": 3333333
+   },
+   "fact": "His $10 million guarantee, stretched over three seasons",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/08/kings-to-drop-below-tax-line-by-stretching-derozans-salary.html",
+     "dated": "2026-08"
+    }
+   ]
+  },
+  {
+   "player": "Jonas Valančiūnas",
+   "nba_id": 202685,
+   "br_id": "valanjo01",
+   "team": "DEN",
+   "waived": "2026-07-08",
+   "listed": {},
+   "counts": {
+    "2026-27": 666667,
+    "2027-28": 666667,
+    "2028-29": 666667
+   },
+   "fact": "His $2 million guarantee, stretched over three seasons",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/08/nuggets-to-use-stretch-provision-on-jonas-valanciunas.html",
+     "dated": "2026-08"
+    }
+   ]
+  },
+  {
+   "player": "Dwight Powell",
+   "nba_id": 203939,
+   "br_id": "poweldw01",
+   "team": "DAL",
+   "waived": "2026-10-19",
+   "listed": {},
+   "counts": {
+    "2026-27": 1000000
+   },
+   "fact": "The $1 million of his minimum deal that was guaranteed",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/10/mavericks-to-waive-dwight-powell.html",
+     "dated": "2026-10"
+    }
+   ]
+  },
+  {
+   "player": "Kam Jones",
+   "nba_id": 1642880,
+   "br_id": "joneska03",
+   "team": "CHI",
+   "waived": "2026-06-30",
+   "listed": {},
+   "counts": {
+    "2026-27": 1075459
+   },
+   "fact": "The part of his salary that was guaranteed",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/06/bulls-to-guarantee-leonard-miller-waive-kam-jones.html",
+     "dated": "2026-06-30"
+    }
+   ]
+  },
+  {
+   "player": "Orlando Robinson",
+   "nba_id": 1631115,
+   "br_id": "robinor01",
+   "team": "CHI",
+   "waived": "2026-11-23",
+   "listed": {},
+   "counts": {
+    "2026-27": 211257
+   },
+   "fact": "14 days of his minimum salary",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/11/bulls-waive-orlando-robinson.html",
+     "dated": "2026-11"
+    }
+   ]
+  },
+  {
+   "player": "Dalen Terry",
+   "nba_id": 1631207,
+   "br_id": "terryda01",
+   "team": "OKC",
+   "waived": "2026-11-08",
+   "listed": {},
+   "counts": {
+    "2026-27": 105629
+   },
+   "fact": "7 days of a non-guaranteed minimum deal, $2,625,627 for a full season: Nov 4 to the end of waivers, Nov 10",
+   "sources": [
+    {
+     "source": "Hoops Rumors",
+     "url": "https://www.hoopsrumors.com/2026/11/thunder-notes-terry-peavy-caruso-mara-westbrook.html",
+     "dated": "2026-11"
+    }
+   ]
+  }
+ ]
+}

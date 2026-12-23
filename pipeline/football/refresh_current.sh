@@ -52,6 +52,8 @@ echo "== on-field aggregates (skips if participation isn't published yet)"
 python3 onfield_agg.py $BOTH
 echo "== depth-chart roles (slot corner, linebacker spots; 2025 on)"
 python3 roles_agg.py $BOTH
+echo "== adjusted EPA (skips a season its yearly state was not built for)"
+python3 adjepa/season.py "$Y"
 
 # Last season's true pass-play snap counts correct this season's estimates, player by
 # player. They ride in the shipped archive, so the refresh never needs last season's raw
@@ -66,6 +68,12 @@ NFL_MAPS="$PUB/football-maps" python3 maps.py
 
 echo "== build -> public/football-savant-current.json"
 NFL_OUT="$PUB/football-savant-current.json" python3 build.py
+
+# A second calculation of adjusted EPA, from the raw files by other code. It stops the refresh, and turns the Control
+# Room red, when the two disagree or a number is out of range; nothing has been committed yet, so the site keeps
+# yesterday's file.
+echo "== check adjusted EPA"
+python3 adjepa/check.py "$Y" "$PUB/football-savant-current.json"
 
 # This season's photos. Every other season's are kept from the last full run; a failure
 # here keeps yesterday's file rather than stopping the refresh.

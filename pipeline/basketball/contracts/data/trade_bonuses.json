@@ -1,0 +1,34 @@
+{
+ "note": "Trade bonuses reported for a deal that Basketball-Reference and ESPN list without them. 'before' is what they list; once a list shows anything else the entry no longer applies (max_deals.py, B448). Facts and links only.",
+ "deals": [
+  {
+   "player": "Jaylen Brown",
+   "br_id": "brownja02",
+   "team": "PHI",
+   "fact": "His trade bonus was applied when Boston sent him to Philadelphia; it lifts 2026-27 to the maximum, 35% of the cap",
+   "basis": "with his trade bonus: PhillyVoice and ShamSports agree to the dollar",
+   "before": {
+    "2026-27": 57078728,
+    "2027-28": 61015192,
+    "2028-29": 64951656
+   },
+   "with_bonus": {
+    "2026-27": 57736350,
+    "2027-28": 61672814,
+    "2028-29": 65609278
+   },
+   "sources": [
+    {
+     "source": "PhillyVoice",
+     "url": "https://www.phillyvoice.com/sixers-officially-allowed-negotiate-contract-extension-jaylen-brown-mike-gansey-joel-embiid-tyrese-maxey/",
+     "dated": "2026-07-26"
+    },
+    {
+     "source": "ShamSports",
+     "url": "https://www.shamsports.com/salaries/philadelphia-76ers/",
+     "dated": "read 2026-12-22"
+    }
+   ]
+  }
+ ]
+}

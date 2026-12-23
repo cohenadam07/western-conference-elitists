@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { C, Frame, PLAYER_COLOR, Seg, Tip, scale, ticks, useJson, useWidth } from './kit.jsx'
+import { ChartLoading, C, Frame, PLAYER_COLOR, Seg, Tip, scale, ticks, useJson, useWidth } from './kit.jsx'
 
 // Ordered categories (how close the nearest defender was): one hue, light to dark.
 const BUCKETS = [
@@ -13,7 +13,7 @@ export default function Distance({ base, data, title, caption, source }) {
   const [ref, w] = useWidth()
   const [view, setView] = useState('share')
   const [hover, setHover] = useState(null)
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const rows = d.players.map((p) => {
     const tot = p.tight[1] + p.open[1] + p.wide[1]
     const pct = (b) => (b[1] ? (100 * b[0]) / b[1] : null)

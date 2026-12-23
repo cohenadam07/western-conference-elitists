@@ -433,10 +433,12 @@ html.fslock,html.fslock body{overflow:hidden}
 .home,.leadview,.coach,.treeview{display:none}
 body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.view-tree .treeview{display:block}
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<wce-loading boot cover for="deep" kind="head tabs bars*2" label="Loading NBA Coaching Savant"></wce-loading>
 <main class="wrap">
   <header class="mast">
     <h1><a href="#">NBA Coaching <em>Savant</em></a></h1>
@@ -445,7 +447,7 @@ body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.vie
   </header>
 
   <section class="home" id="home">
-    <div id="board"></div>
+    <div id="board"><wce-loading boot for="home" kind="tabs board" label="Loading every coach since 1946-47">Loading…</wce-loading></div>
     <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
   </section>
   <section class="leadview" id="leadview">
@@ -514,7 +516,7 @@ const ord = n => { const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(
 const QN = ['1st','2nd','3rd','4th'];
 const teamName = (k) => IDX.teams[k]?.name || k;
 const teamColor = k => IDX.teams[k]?.color || '#22395A';
-const fetchJSON = async (p) => { const r = await fetch(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
+const fetchJSON = async (p) => { const r = await (window.wceLoad ? wceLoad.fetch : fetch)(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
 const nameOf = id => (IDX.tree.nodes[id]?.name) || (IDX.coaches.find(c => c.id === id)?.name) || id;
 // the surname, never a suffix (as CBB Savant's surname() and CBB Coaching Savant): "Jaren Jackson Jr." is Jackson, not Jr.
 const LAST_SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
@@ -724,7 +726,9 @@ function route(){
   renderBoard();
   if (!was) window.scrollTo(0, 0);
 }
-async function init(){
+async function start(){
+  const one = /^#c=([^&]+)/.exec(location.hash);
+  if (window.wceLoad) wceLoad.plan([`${BASE}/index.json`, `${BASE}/heads.json`, `${BASE}/board.json`, ...(one ? [`${BASE}/c/${one[1]}.json`] : [])]);
   [IDX, HEADS, BOARD] = await Promise.all([fetchJSON(`${BASE}/index.json`), fetchJSON(`${BASE}/heads.json`).catch(() => null), fetchJSON(`${BASE}/board.json`).catch(() => null)]);
   for (const s of IDX.stats) STATS[s.key] = s;
   const m = IDX.meta;
@@ -733,8 +737,10 @@ async function init(){
   renderHome();
   wireSearch();
   window.addEventListener('hashchange', route);
-  route();
+  await route();
+  if (window.wceLoad) wceLoad.ready();
 }
+function init(){ start().catch(e => { console.error(e); if (window.wceLoad) wceLoad.fail(); }); }
 // ---------------------------------------------------------------- home
 function renderHome(){
   const m = IDX.meta;
@@ -842,7 +848,7 @@ async function openCoach(id, hash){
   syncTabs('coaches');
   const el = document.getElementById('coach');
   if (!COACH || COACH.id !== id) {
-    el.innerHTML = '<div class="col wide"><div class="empty">loading…</div></div>';
+    el.innerHTML = '<wce-loading kind="head tabs bars*2" label="Loading his career">Loading…</wce-loading>';
     try { COACH = await fetchJSON(`${BASE}/c/${encodeURIComponent(id)}.json`); }
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
     cmp = cmp.filter(c => c !== id);
@@ -1281,7 +1287,7 @@ async function loadSeason(season){
   const why = state.mode !== 'career' && !modeRow().rotation ? `no play-by-play for ${modeRow().season} (the rotation data begins in 2002-03)${srow ? `; showing ${srow.season} instead` : ''}` : null;
   if (!srow) { for (const el of [rb, pb, qb, mb]) el.innerHTML = `<div class="empty">${why || 'no play-by-play seasons for him (the rotation data begins in 2002-03)'}</div>`; return; }
   const key = `${srow.team}-${season}`;
-  rb.innerHTML = '<div class="empty">loading the season…</div>';
+  rb.innerHTML = '<wce-loading size="sm" panel kind="board" label="Loading the season">Loading…</wce-loading>';
   try {
     const file = TCACHE[key] || (TCACHE[key] = await fetchJSON(`${BASE}/t/${key}.json`));
     const entry = (file.coaches || []).find(e => e.coach === COACH.id);

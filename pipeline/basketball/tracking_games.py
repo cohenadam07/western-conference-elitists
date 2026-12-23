@@ -42,8 +42,16 @@ found by bisection, fetched again and the settled day checked again (at most REP
 otherwise through each recent day, newest first. The bundle stops at the last day that checks out and
 names the game days it held back (saved or not), fetched and checked again next run. A settled day that
 still fails fails the night: nothing new is published (the last published version stays, and its
-`through` says how old it is). The published `through` can move back a few days when NBA.com corrects a
-day it had already matched; the days come back once its season totals catch up.
+`through` says how old it is).
+
+A DAY THAT ALREADY MATCHED (B450, Dec 22 2026). At 5:13 ET every total through Dec 20 matched. At 11:04 the same
+days, fetched again, came back with different hustle numbers for Dec 15, 18 and 20 while the season totals
+still agreed with the 5:13 rows: 62 totals off from Dec 15 on, and six good days went out of the table. So
+the rows of every recent day that passes are kept beside it (PASSED), and when a new check stops short of a day
+that has passed before, the days after the stop are gone through in order: the new rows first, then, for
+the tables that are off, the rows that passed (keep_passed). Either way the season must match exactly
+through that day, so a real correction still wins and an old row never stands on its own word. The cloud
+also never replaces the table with one that ends earlier (pipeline/dataroom/nba.py).
 
 TRADED PLAYERS. NBA.com's season tables can list a player once for each team (Dec 19 2026, Terance Mann:
 12 games for one, 1 for the other, then a single row of 13 half an hour later), so the check adds a
@@ -58,6 +66,7 @@ import gzip
 import json
 import os
 import random
+import shutil
 import sys
 import time
 
@@ -69,6 +78,7 @@ TRIES = 4
 BLOCKED = 6
 REDO = 3
 WEEK = 7
+PASSED = "passed"    # in a day's folder: its tables as they were when the season last matched through it (B450)
 REPAIRS = 3          # older days a night may find off and fetch again (B150)
 
 # The tables asked for each day: (file name, nba_api module, class, extra params)
@@ -444,6 +454,53 @@ def first_off(a, days, tables):
     return days[lo]
 
 
+def save_passed(a):
+    """After a check that passed: keep a copy of every recent day it covered (B450)."""
+    today = getattr(a, "today", None) or _today()
+    days = saved_days(a.root, a.season)
+    for d in sorted(recent(days, today)):
+        if d > a.result["through"]:
+            continue
+        folder = os.path.join(a.root, a.season, d)
+        new, old = os.path.join(folder, PASSED + ".new"), os.path.join(folder, PASSED)
+        shutil.rmtree(new, ignore_errors=True)
+        os.makedirs(new)
+        for name, *_ in TABLES:
+            shutil.copyfile(os.path.join(folder, name + ".json.gz"), os.path.join(new, name + ".json.gz"))
+        shutil.rmtree(old, ignore_errors=True)
+        os.replace(new, old)
+
+
+def keep_passed(a, days, res):
+    """`res` passed, but only through a day before one that has passed on an earlier run. Go through the `days`
+    after it, oldest first: check the season through each with its new rows and, when that fails, with the rows that
+    passed before for the tables that are off. Stops at the first day neither matches (its new rows stay).
+    Returns the last check that passed; `kept` names the days and tables whose earlier rows stand."""
+    kept = {}
+    for d in days:
+        cmd_check(a, through=d)
+        if not a.result.get("ok"):
+            folder = os.path.join(a.root, a.season, d)
+            swap = {}
+            for t in a.result.get("tables_off") or []:
+                live, old = os.path.join(folder, t + ".json.gz"), os.path.join(folder, PASSED, t + ".json.gz")
+                if os.path.exists(old) and _load(old)["rows"] != _load(live)["rows"]:
+                    with open(live, "rb") as f:
+                        swap[t] = f.read()
+                    shutil.copyfile(old, live)
+            if swap:
+                cmd_check(a, through=d)
+            if not a.result.get("ok"):
+                for t, raw in swap.items():
+                    with open(os.path.join(folder, t + ".json.gz"), "wb") as f:
+                        f.write(raw)
+                break
+            kept[d] = sorted(swap)
+            log(f"  {d}: NBA.com's new rows ({', '.join(kept[d])}) do not add up to its season totals; the rows that passed before do, and stand")
+        res = a.result
+    return dict(res, kept=kept) if kept else res
+
+
 def settle(a):
     """nightly's check (B150): the newest day first. When that fails, the newest settled day (older than
     every recent one): if that fails too, NBA.com has corrected an older game, so the first day off is
@@ -463,6 +520,10 @@ def settle(a):
     past = [d for d in a.every if d < today]
 
     def passed(cut, res):
+        after = [d for d in reversed(new) if d > cut]
+        if any(os.path.isdir(os.path.join(a.root, a.season, d, PASSED)) for d in after):
+            res = keep_passed(a, after, res)
+            cut = res["through"]
         held = [d for d in past if d > cut]
         if held:
             unsaved = [d for d in held if d not in days]
@@ -517,6 +578,11 @@ def cmd_nightly(a):
     except Exception as e:  # noqa
         a.result = {"ok": False, "why": f"check failed: {repr(e)[:160]}"}
         log(f"  check failed ({repr(e)[:160]})")
+    if a.result.get("ok"):
+        try:
+            save_passed(a)
+        except OSError as e:
+            log(f"  the days that passed were not kept for the next run ({repr(e)[:160]})")
     return cmd_bundle(a) or (0 if a.result.get("ok") else 1)
 
 

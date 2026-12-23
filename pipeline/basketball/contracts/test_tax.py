@@ -210,8 +210,8 @@ class GmSavantBill(unittest.TestCase):
     def test_an_official_bill_is_reported_and_no_bill_is_computed(self):
         dal = season('DAL', 2012)                                         # the league's 2011-12 list, to the dollar
         self.assertEqual((dal.get('tax_bill'), dal.get('tax_bill_basis')), (2_738_843, 'reported'))
-        gsw = season('GSW', 2023)                                         # a taxpayer with no published bill
-        self.assertEqual((gsw.get('tax_bill'), gsw.get('tax_bill_basis')), (gsw['tax_owed'], 'computed'))
+        gsw = season('GSW', 2023)                                         # Sports Business Classroom's figure, to the dollar
+        self.assertEqual((gsw.get('tax_bill'), gsw.get('tax_bill_basis')), (163_153_075, 'reported'))
         from tax_bills import tax_bill                                    # 2019-20: the league charged 85.4% (every listed
         rl = {'charged_share': 0.854, 'teams': ['X'], 'complete_list': True}   # team that season has a published bill)
         self.assertEqual(tax_bill(rl, 'X', 1_000_000), (854_000, 'computed'))
@@ -220,6 +220,34 @@ class GmSavantBill(unittest.TestCase):
         self.assertEqual((mil.get('tax_bill'), mil.get('tax_bill_basis')), (0, 'reported list: no tax'))
         self.assertEqual(tax_bill({'teams': ['X']}, 'Y', 1_000), (1_000, 'computed'))   # a list not called complete: computed
 
+
+
+class EveryBill(unittest.TestCase):
+    """The published bills on file against two published totals of their own (published_tax_totals.json)."""
+    REP = json.load(open(os.path.join(HERE, 'data', 'reported_taxpayers.json')))['seasons']
+    TOT = json.load(open(os.path.join(HERE, 'data', 'published_tax_totals.json')))
+
+    def test_every_listed_payer_has_a_bill(self):
+        for s, r in self.REP.items():
+            self.assertTrue(r['complete_list'], s)
+            self.assertEqual(set(r['teams']), set(r['bills']), s)
+            self.assertTrue(set(r.get('estimates') or []) <= set(r['teams']), s)
+
+    def test_each_season_against_the_leagues_total(self):
+        got = [(s, sum(self.REP[s]['bills'].values()) - v) for s, v in self.TOT['season_totals']['by_season'].items() if s in self.REP]
+        self.assertEqual(len(got), 17)
+        self.assertEqual([x for x in got if abs(x[1]) > 150_000], [])
+
+    def test_how_many_times_each_franchise_paid(self):
+        """Forbes counts from 2002-03, so ours from 2005-06 can only be as many or fewer."""
+        for t, n in self.TOT['payments_through_2021_22']['by_team'].items():
+            self.assertLessEqual(sum(t in r['teams'] for s, r in self.REP.items() if s <= '2021-22'), n, t)
+
+    def test_an_estimate_is_called_one(self):
+        from tax_bills import tax_bill
+        r = self.REP['2009-10']
+        self.assertEqual(tax_bill(r, 'BOS', 0), (16_100_000, 'reported (estimate)'))
+        self.assertEqual(tax_bill(r, 'LAL', 0), (21_430_778, 'reported'))
 
 
 class FilledBills(unittest.TestCase):

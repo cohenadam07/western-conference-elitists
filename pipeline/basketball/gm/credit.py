@@ -23,6 +23,7 @@ table, confidence, and the executive tree.
 
     python3 credit.py      # -> out/gm_tenures.json, out/gm_credit.json, out/gm_tree.json, a summary
 """
+import unicodedata
 import collections
 import datetime as dt
 import json
@@ -451,6 +452,9 @@ def confidence(t, flagged):
     return 'likely'
 
 
+WEEKS_UNDER = 45          # days a boss must have stayed after the hire for the link to mean anything
+
+
 def tree(T, co, E):
     """(junior, senior, team, from, how, source)."""
     edges = []
@@ -469,7 +473,30 @@ def tree(T, co, E):
         for t in all_t:
             if t['team'] == f and lo_of(t) <= e['date'] <= hi_of(t) and norm(t['person']) != norm(m.group(1)):
                 edges.append({'junior': m.group(1), 'senior': t['person'], 'team': f, 'from': e['date'], 'how': m.group(2), 'source': e['source']})
-    return edges
+    # one spelling a person (the feed writes Arturas Karnisovas and Pete D'Allesandro), and no link to a boss already
+    # gone, or gone within weeks: the hire was his successor's, or the successor (Phoenix 2010, Lon Babby after Steve Kerr)
+    plain = lambda n: unicodedata.normalize('NFD', n).encode('ascii', 'ignore').decode().lower().replace("d'allesandro", "d'alessandro").replace('warkentian', 'warkentien')
+    name = {plain(t['person']): t['person'] for t in co + T}
+    out = []
+    for x in edges:
+        x['junior'] = name.get(plain(x['junior']), x['junior'])
+        left = max([hi_of(t) or '9999-12-31' for t in all_t if t['person'] == x['senior'] and t['team'] == x['team'] and lo_of(t) <= x['from']], default='9999-12-31')
+        if x['junior'] != x['senior'] and left >= shift(x['from'], WEEKS_UNDER):
+            out.append(x)
+    return out + read_links(out)
+
+
+def read_links(have):
+    """The links read from a page: exec_links.json (jobs before a man ran a team), then facts.UNDER (No. 2s with a source).
+    One already in the tree from the same time or earlier (same two people, same team) is not added again."""
+    rows = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'exec_links.json')))['links']
+    new = [{**{k: x[k] for k in ('junior', 'senior', 'team', 'from', 'to')}, 'how': x['title'], 'source': x['source'], **({'junior_id': x['junior_id']} if x.get('junior_id') else {})} for x in rows]
+    new += [{'junior': u['person'], 'senior': u['under'], 'team': u['team'], 'from': u['start'], 'to': u['end'], 'how': u['title'], 'source': u['source']} for u in facts.UNDER]
+    out = []
+    for x in new:
+        if not any((e['junior'], e['senior'], e['team']) == (x['junior'], x['senior'], x['team']) and e['from'][:len(x['from'])] <= x['from'] for e in have + out):
+            out.append(x)
+    return out
 
 
 def coaches():
@@ -688,6 +715,11 @@ def main():
         t['coach_id'] = stem if stem in CIDS else (cmap.get(norm(t['person'])) if t['kind'] == 'co' else None)
         t['weights'] = sorted({p['weight'] for segs in credit.get(t['team'], []) for p in segs['people'] if p['tenure_id'] == t['tenure_id']})
     edges = tree(T, co, E)
+    for e in edges:                                    # two people share a boss's name (the two Mike Dunleavys): the one who ran this team
+        same = {t['person_id'] for t in allt if t['person'] == e['senior'] and t['credited'] and t['person_id'] and not t['person_id'].startswith('espn:')}
+        here = {t['person_id'] for t in allt if t['person'] == e['senior'] and t['team'] == e['team'] and t['person_id'] in same}
+        if len(same) > 1 and len(here) == 1:
+            e['senior_id'] = here.pop()
     json.dump(allt, open(os.path.join(OUT, 'gm_tenures.json'), 'w'), indent=0)
     json.dump(credit, open(os.path.join(OUT, 'gm_credit.json'), 'w'), indent=0)
     json.dump(edges, open(os.path.join(OUT, 'gm_tree.json'), 'w'), indent=0)

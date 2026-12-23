@@ -1,0 +1,88 @@
+{
+ "about": "League rulings against a front office for breaking the salary cap rules (penalties.py). By hand, from the league's announcements. The picks are also in forfeits.json, which takes them off the team's books; here each ruling gets a grade of its own: what was taken away, set beside what the player it was about gave the team.",
+ "rulings": [
+  {
+   "id": "penalty:LAC:2026-09-02",
+   "team": "LAC",
+   "date": "2026-09-02",
+   "person_id": "frankla99x",
+   "player": "player:leonaka01",
+   "player_name": "Kawhi Leonard",
+   "label": "Lost five first-round picks over Kawhi Leonard's outside deals",
+   "what": "The league found the Clippers set up $18 million in endorsement deals for Leonard in 2020 with three companies that did business with the team, then helped arrange his $48 million deal with Aspiration, also a team sponsor, and paid personal expenses for him and his family.",
+   "responsible": "The investigators named three people most responsible: owner Steve Ballmer, business president Gillian Zucker and Lawrence Frank, who carried the demands from Leonard's side and approved the expenses.",
+   "picks": [
+    [
+     2029,
+     "IND"
+    ],
+    [
+     2030,
+     "LAC"
+    ],
+    [
+     2031,
+     "LAC"
+    ],
+    [
+     2032,
+     "LAC"
+    ],
+    [
+     2033,
+     "LAC"
+    ]
+   ],
+   "fine": 30000000,
+   "suspended": "Frank, six months without pay; Ballmer and Zucker, a year each",
+   "dead_cap": [],
+   "barred_from": null,
+   "sources": [
+    "https://www.nba.com/news/nba-investigation-findings-la-clippers",
+    "https://ca-times.brightspotcdn.com/66/ac/3d4b78124f408cb83fb5095a05f7/report-of-independent-investigators-concerning-the-la-clippers-and-kawhi-leonard.pdf"
+   ]
+  },
+  {
+   "id": "penalty:MIL:2026-12-19",
+   "team": "MIL",
+   "date": "2026-12-19",
+   "person_id": "horstjo01x",
+   "player": "player:trentga02",
+   "player_name": "Gary Trent Jr.",
+   "label": "Lost two first-round picks over Gary Trent Jr.'s contract",
+   "what": "The league found the Bucks promised Trent a bigger deal the next summer if he took a discount for 2025-26, then paid it: four years and $64 million in July 2026. His contract was cut to this season, he can't be traded or brought back, and all $64 million still counts against the Bucks' cap through 2029-30.",
+   "responsible": "The league said Jon Horst proposed, negotiated and made the agreement.",
+   "picks": [
+    [
+     2031,
+     "MIL"
+    ],
+    [
+     2032,
+     "MIL"
+    ]
+   ],
+   "fine": 15000000,
+   "suspended": "Horst, without pay through August 31, 2027",
+   "dead_cap": [
+    [
+     2028,
+     16400000
+    ],
+    [
+     2029,
+     16400000
+    ],
+    [
+     2030,
+     16000000
+    ]
+   ],
+   "barred_from": 2028,
+   "sources": [
+    "https://www.nba.com/news/nba-announces-penalties-milwaukee-bucks",
+    "https://www.cbssports.com/nba/news/gary-trent-jr-bucks-salary-cap-circumvention/"
+   ]
+  }
+ ]
+}
