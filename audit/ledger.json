@@ -2138,6 +2138,24 @@
       "bugs": [
         "B418"
       ]
+    },
+    {
+      "id": "NBA Coaching Savant and nba.coaching_* tables: who played, where ESPN's plays log a man under another man's name (B471)",
+      "definition": "A man counts for a team only with minutes there. Where the box score has a man with minutes and no play, and the plays name for his team a man with no box line, the plays are read as the first man's if his minutes then come out at the box's within 1.5 (or his points and rebounds are the box's exactly) and the team's men are closer to their box minutes. Each has to fit one other and no more; otherwise the game stays as logged. NBA Savant's own past-season counts and RAPM are not under this rule.",
+      "covers": "2002-03 on; 63 games in 25 seasons (26 of 2002-03, 3 of 2003-04, 6 of 2004-05, 22 of 2005-06, 1 of 2017-18, 4 of 2018-19, 1 of 2021-22)",
+      "inputs": "ESPN box scores and play-by-play",
+      "second_calc": "every team's roster against Basketball-Reference's season totals pages, 2002-03 to 2022-23, by a separate script; from 2023-24, against ESPN's own box minutes",
+      "totals": "nine team-seasons of 2003-04 to 2005-06 had a man who never played for the team; none does now",
+      "cases": "pipeline/basketball/tests_b471.py Misnamed: Melvin Sanders logged as Jason Williams (SAS, Nov 9 2005), Matt Barnes as Rod Strickland (LAC, Jan 19 2004), Moochie Norris as Terence Morris (HOU, Nov 5 2002); left alone: HOU, Nov 27 2002, and IND, 2012-13, whose box has no minutes",
+      "outside": "Basketball-Reference season totals",
+      "gate": "none of its own: the standing check and the pages check run on every refresh",
+      "checks": [
+        "pipeline/basketball/coaching/misnamed.py",
+        "pipeline/basketball/tests_b471.py"
+      ],
+      "bugs": [
+        "B471"
+      ]
     }
   ]
 }
