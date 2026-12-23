@@ -9,11 +9,21 @@ import gzip
 import json
 import os
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 C = os.path.join(HERE, '..', 'contracts')
 sys.path[:0] = [HERE, C]
+# gm_model asks where GM Savant's working files are as it loads. They are not in git and no test here reads them, so on a
+# machine without them (Bug checks) it is pointed at an empty ledger.
+try:
+    import gm_path
+    gm_path.out()
+except SystemExit:
+    os.environ['GM_OUT'] = tempfile.mkdtemp()
+    with open(os.path.join(os.environ['GM_OUT'], 'ledger_events.json'), 'w') as f:
+        f.write('[]')
 import contract_grades as CG  # noqa: E402
 import gm_model as GM  # noqa: E402
 import salary_slots as SAL  # noqa: E402
