@@ -2004,7 +2004,8 @@
       "cases": "tests_whatif.py: Memphis without Desmond Bane (the extension and the 2025 trade fall, the 2020 trade stands), Miami without Dwyane Wade, a throw-in that does not undo a trade",
       "outside": "None: no public source publishes this number",
       "gate": "gm-savant-cloud.yml runs tests_whatif.py on what it built and turns the light red",
-      "checks": ["pipeline/basketball/gm/tests_whatif.py"]
+      "checks": ["pipeline/basketball/gm/tests_whatif.py"],
+      "bugs": ["Caught by the second calculation before it shipped: a draft pick whose rights came in a draft-night trade did not take the later moves with it (Desmond Bane), and a player lost to an expansion draft or a ledger repair was taken off twice (Gerald Wallace, 2004). Both fixed Dec 23, 2026"]
     },
     {
       "id": "NBA GM Savant GM Value Added and expected titles added, a GM in office (nba.gm_seasons and nba.gm_spells: inherited, left, gm_value_added, titles_added, blended)",
