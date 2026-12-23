@@ -399,7 +399,7 @@ async function settleLobby(code, group, orders, meta = {}) {
     voters: orders.length, abstained: meta.abstained || [], round: meta.round || 0,
     ballots: meta.ballots || [], tally,
     moved: consensus.map((id) => ({
-      id, delta: Math.round(delta[id] || 0), rating: Math.round(ratings[id] + (delta[id] || 0)),
+      id, delta: Math.round(delta[id] || 0) + 0, rating: Math.round(ratings[id] + (delta[id] || 0)),
     })),
   }
   return (await commitSettle(code, result.round, result, tape, moves)) ? { result } : null
