@@ -327,6 +327,10 @@ lists them and `{sport: 'intl', table}` gives every column (what, unit, source, 
 
 - **One file a season, every league in it**, sorted by `league` first: filter `league` as well as `season`. Club codes repeat
   across leagues, so joins go on league, season and the id. Leagues and seasons come only from `public/intl/index.json.gz`.
+- **Replaced past seasons of release-hosted tables** (`cfb.plays`, `nfl.plays`, `nfl.player_games`, `nba.shots`, `nba.player_games`,
+  B487): the manifest keeps the checksum of the published file each Parquet copy was made from (`src_sha`). When the
+  catalog names another file, the next publish writes that season's copy again. Copies from before Dec 2026 have none,
+  so each run holds up to 5 seasons a table to their source (`PARQUET_RELEASE_LOOKS`) and logs how many are left.
 - **Stated types** (`types` on each table, honoured by `parquet.mjs`): possessions are whole in a play-by-play season and
   fractional where they are estimated from the box, and settle points arrive with a later build; inferring from the first
   season would have fixed a type the next one could not fit.

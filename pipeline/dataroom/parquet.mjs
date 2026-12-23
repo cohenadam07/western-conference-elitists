@@ -55,7 +55,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { DuckDBInstance } from '@duckdb/node-api'
-import { SOURCES, TEXT_IDS, releaseHosted, sourceFor, sourceSha } from './parquet_sources.mjs'
+import { SOURCES, TEXT_IDS, releaseHosted, releaseSha, sourceFor, sourceSha } from './parquet_sources.mjs'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const MANIFEST = path.join(ROOT, 'public/dataroom/parquet.json.gz')
@@ -353,7 +353,7 @@ async function main() {
       const same = prev[s] && prev[s].file_sha256 === r.fileSha
       const release = same ? prev[s].release : process.env.PARQUET_RELEASE && process.env.PARQUET_RELEASE !== 'dataroom' ? process.env.PARQUET_RELEASE : undefined
       const asset = same ? prev[s].asset : versionedName(sport, table, s, r.fileSha)
-      const src_sha = sourceSha(sport, table, s)
+      const src_sha = sourceSha(sport, table, s) || releaseSha(sport, table, s)
       entry.seasons[s] = { rows: r.rows, bytes: r.bytes, sha256: r.sha256, file_sha256: r.fileSha, through: t.through || through || null, col_bytes: r.colBytes, ...(src_sha ? { src_sha } : {}), ...(asset ? { asset } : {}), ...(release ? { release } : {}) }
       console.log(`${key} ${s}: ${r.rows} rows, ${(r.bytes / 1e6).toFixed(2)} MB, checksum ok`)
     } catch (e) { console.error(`::warning::${e.message}`); firstBad ??= e.message; bad++ }
