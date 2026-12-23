@@ -28,3 +28,5 @@ out/wiki_events.json
 out/boards.json
 # the title model's standings, schedules and playoff series (titles_data.py): parsed from fetched pages, same rule
 out/playoff_data.json
+# whose pick each traded pick was (pick_owner.py): rebuilt each night from the files above
+out/pick_owner.json

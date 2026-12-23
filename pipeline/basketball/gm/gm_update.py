@@ -360,6 +360,7 @@ def rebuild(asof, light, full=False, offline=False):
         run('credit.py', env)
     else:
         print('  ledger and credit: no new transaction or front-office change, kept', flush=True)
+    run('pick_owner.py', env)                        # whose pick each traded pick was (a second or two)
     run('contract_grades.py', env)                   # every deal on file against its pay; a gate stops the night if finished seasons moved
     out = run('grade.py', env)
     for line in out.splitlines():

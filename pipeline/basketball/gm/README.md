@@ -102,6 +102,8 @@ Rules worth knowing:
 | `season_ranks.py` | each season's value created (floor + change in the books, July 1 to July 1) and its rank that year |
 | `pickledger.py` | every first and second a team owns or owes in the next seven drafts: whose, value, terms, how it moved |
 | `control_model.py` | expected control: the chance a team still has a player each season ahead; `control_versions.json` holds it as fitted by each season's end |
+| `pick_owner.py` | whose pick each traded first- and second-round pick was: two sources, with the standings as the check |
+| `pick_terms.json` | protections of traded first-rounders year by year, each with its source and words |
 | `snapshots.py` | point-in-time projections for every ledger decision, with the model version and inputs |
 
 A model whose rules change is refitted for every season by `gm_refit.py --upgrade` (each refresh asks), old files kept in

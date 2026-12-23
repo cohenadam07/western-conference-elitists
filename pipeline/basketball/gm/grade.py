@@ -349,6 +349,12 @@ for _e in E:
 
 def pv_pick_seasons(a, as_of):
     owner, prot = SN.pick_inputs(a, as_of, DRAFT_DATE.get(a.get('year')))
+    dd = DRAFT_DATE.get(a['year'], f"{a['year']}-06-25")
+    if owner and (dt.date.fromisoformat(dd) - dt.date.fromisoformat(as_of)).days > 28:
+        lad = SN.terms_as_of(a, as_of)
+        if lad:
+            s = SN.ladder_value(lad, owner, as_of)
+            return s['seasons'], s
     s = SN.pick_value(a['year'], a.get('round') or 1, owner, as_of, prot)
     # in the last four weeks before the draft the order is set and the boards are out: the class counts (classes.py)
     f, dd, ov = 1.0, DRAFT_DATE.get(a['year']), a.get('overall')
@@ -1133,7 +1139,7 @@ def trades():
             KEPT.setdefault(sid, st)
             to = horizon(st, y0)
             lc = low_conf(tx, ins + [a for a, _ in outs], t['date'])
-            if t['date'] < '2017-01-01' and any(a.startswith('pick:') and not (A.get(a, {}).get('notes')) and A.get(a, {}).get('year')
+            if t['date'] < '2017-01-01' and any(a.startswith('pick:') and not (A.get(a, {}).get('notes') or a in SN.TERMS) and A.get(a, {}).get('year')
                                                 and t['date'] < f"{A[a]['year']}-06-01" for a in ins + [a for a, _ in outs]):   # a future pick, terms not in our sources
                 lc.append('a pick traded before 2017 with protections unknown')
             if any(a.startswith('swap:') and 'low confidence' in str(A.get(a, {}).get('basis')) for a in ins + [a for a, _ in outs]):

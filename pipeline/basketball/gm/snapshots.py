@@ -21,7 +21,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 sys.path.insert(0, os.path.join(HERE, '..'))
-import proj, lottery, instream  # noqa: E402
+import proj, lottery, instream, pick_owner  # noqa: E402
 from br_crosswalk import canonical_id  # noqa: E402
 from tenures import franchise  # noqa: E402
 
@@ -30,6 +30,9 @@ G = json.load(open(os.path.join(OUT, 'games.json')))
 SEASON_END = {int(s[:4]) + 1: max(d for v in t.values() for d in v) for s, t in G.items()}   # last regular-season game
 LR = lottery.results()
 WD = json.load(open(os.path.join(OUT, 'wiki_drafts.json')))
+OWNERS = pick_owner.load()
+DRAFTS = {2020: '2020-11-18', 2021: '2021-07-29'}                  # the two drafts not held in late June
+TERMS = json.load(open(os.path.join(HERE, 'pick_terms.json')))      # protections year by year, as traded (B475)
 LFITS = json.load(open(os.path.join(OUT, 'models', 'lottery.json')))
 FITS = {int(k): tuple(v) for k, v in LFITS['fits'].items()}
 M = LFITS['m']
@@ -182,7 +185,7 @@ def protection(a, as_of):
 
 def pick_inputs(a, as_of, draft_date=None):
     """(original owner, top-N protection) of a pick as known on the date: the owner once a source has said it, or the
-    trade's own "XXX own" note up to the date; the draft page only after the draft."""
+    trade's own "XXX own" note up to the date; then the draft page, after the draft; then pick_owner.py."""
     notes = ' '.join(notes_as_of(a, as_of))
     m = protection(a, as_of)
     owner = a.get('original_owner') if (a.get('owner_known') or '') <= as_of else None
@@ -194,7 +197,50 @@ def pick_inputs(a, as_of, draft_date=None):
     if not owner and a.get('overall') and str(a.get('year')) in WD and dd <= as_of:
         v = WD[str(a['year'])]['picks'].get(str(a['overall']))
         owner = (v['from'] or v['team']) if v else None
+    if not owner:
+        owner = (OWNERS.get(a.get('id')) or {}).get('team')      # both sides knew whose pick it was, even where the trade's text does not say (B474)
     return owner, m
+
+
+def terms_as_of(a, as_of):
+    """The pick's protection year by year as it stood on the day: {year: (first slot that goes, last slot that goes)}, and how many
+    second-round picks the holder gets if it never goes. None where pick_terms.json has nothing for it."""
+    t = [x for x in TERMS.get(a.get('id'), []) if (x.get('from') or '') <= as_of]
+    if not t:
+        return None
+    t = max(t, key=lambda x: x.get('from') or '')
+    ys = {int(y): tuple(v) for y, v in t['years'].items() if DRAFTS.get(int(y), f'{y}-06-22') >= as_of}
+    return (ys, t.get('else_seconds') or 0) if ys else None
+
+
+@lru_cache(maxsize=1024)
+def draft_paths(years, as_of):
+    return lottery.paths(LR, FITS, M, years, as_of, n=500, seed=years[0])
+
+
+def ladder_value(ladder, owner, as_of):
+    """A protected pick as its holder saw it: in each path the first year its slot is outside the protection, it goes, at that slot;
+    never, and it is the second-round picks promised instead, if any. In calendar seasons, since the year it goes is not known."""
+    ys, seconds = ladder
+    T = origin(as_of) or 1985
+    cm, early = cmodel(T)
+    BK = cm['by_season_after_draft']
+    P = draft_paths(tuple(sorted(ys)), as_of)
+    out, went = collections.defaultdict(float), collections.Counter()
+    for p in P:
+        for Y in sorted(ys):
+            slot = p[Y].index(owner) + 1 if owner in p[Y] else None
+            if slot and ys[Y][0] <= slot <= ys[Y][1]:
+                went[Y] += 1
+                for k in range(len(BK)):
+                    out[Y + 1 + k] += BK[k][slot - 1] / len(P)
+                break
+        else:
+            for k in range(len(BK) if seconds else 0):
+                out[max(ys) + 1 + k] += seconds * float(np.mean(BK[k][30:60])) / len(P)
+    return {'as_of': as_of, 'basis': 'slot by year under the pick\'s own protection', 'p_convey': round(sum(went.values()) / len(P), 3),
+            'p_by_year': {y: round(c / len(P), 3) for y, c in sorted(went.items())}, 'expected_v10': round(sum(out.values()), 1),
+            'seasons': {y: round(v, 1) for y, v in sorted(out.items())}, 'model': cm['version'] + ' + ' + LFITS['version'], 'early_era': early}
 
 
 def pick_value(Y, rnd, owner, as_of, protected_top=None):

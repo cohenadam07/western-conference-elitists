@@ -133,9 +133,9 @@ SCHEDULED = {1999: 50, 2012: 66, 2021: 72}     # lockout and pandemic schedules,
 SEASON_END = {1999: '1999-05-06', 2012: '2012-04-27', 2020: '2020-08-15', 2021: '2021-05-17'}   # regular seasons that ran past April
 
 
-def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, banned_first=None, orders=None):
+def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, banned_first=None, orders=None, carry=None):
     """Slot distribution of every team's own first-round pick in draft Y, as of a date (orders: a list to collect each
-    simulated draft's teams in pick order, so that two teams' slots can be read together: swaps.py). Draft years after 2029
+    simulated draft's teams in pick order, so that two teams' slots can be read together: swaps.py; carry: paths()). Draft years after 2029
     use the 2027-29 rules (the NBA has not set later ones): the result says so (rules_flag)."""
     rng = np.random.default_rng(seed)
     season = R.get(Y)
@@ -166,13 +166,22 @@ def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, banned_first=None
         W0[f], N0[f] = record(season[f], as_of) if season and f in season else (0, 0)
     left_ = {f: 0 if over else max(0, games - N0[f]) for f in teams}
     slots = {f: np.zeros(61) for f in teams}
-    for _ in range(n):
+    for i in range(n):
         final = {}
         for f in teams:
             mu, s = prior[f]
             if N0[f]:
                 mu = (m * mu + W0[f]) / (m + N0[f]); s = s * math.sqrt(m / (m + N0[f]))
-            p = min(max(float(rng.normal(mu, s)), 0.05), 0.95)      # np.clip on one number, 500 x 30 times a call, was half the time
+            if carry is None:
+                draw = float(rng.normal(mu, s))
+            else:                                                    # this path's deviation last year, carried into this one
+                Z, c = carry
+                z = rng.standard_normal()
+                if (i, f) in Z:
+                    z = c * Z[(i, f)] + math.sqrt(1 - c * c) * z
+                Z[(i, f)] = z
+                draw = mu + s * z
+            p = min(max(draw, 0.05), 0.95)      # np.clip on one number, 500 x 30 times a call, was half the time
             final[f] = W0[f] + rng.binomial(left_[f], p) + rng.random() * 1e-3
         order = sorted(teams, key=lambda f: final[f])
         lot = order[:max(0, len(order) - 16)]
@@ -182,6 +191,23 @@ def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, banned_first=None
         for s_, f in enumerate(picks, 1):
             slots[f][s_] += 1
     return {f: v / n for f, v in slots.items()}
+
+
+def paths(R, fits, m, years, as_of, n=500, seed=0):
+    """The same simulation carried over several drafts: [{year: teams in pick order}, ...], one entry a path. A team that is bad
+    one year is likelier to be bad the next, so a pick kept under its protection this year is a better pick next year; the
+    slot chances of each year on its own are simulate()'s (the yearly deviations share the one-season correlation rho_1)."""
+    rng = np.random.default_rng(seed)
+    years = sorted(years)
+    r = fits[1][0]
+    Z, out = {}, [dict() for _ in range(n)]
+    for i, Y in enumerate(years):
+        gap = Y - years[i - 1] if i else 1
+        orders = []
+        simulate(R, fits, m, Y, as_of, n=n, seed=int(rng.integers(1 << 31)), orders=orders, carry=(Z, r ** gap))
+        for p, o in zip(out, orders):
+            p[Y] = o
+    return out
 
 
 def evaluate():

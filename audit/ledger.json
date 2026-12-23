@@ -2047,6 +2047,26 @@
       "bugs": [
         "B456: options and partial guarantees reported since signing were missing. Fixed Dec 22, 2026"
       ]
+    },
+    {
+     "id": "NBA GM Savant traded-pick price (the at-the-time grade of a trade with a pick in it: whose pick, on what terms)",
+     "definition": "A traded pick is priced as that team's pick: the chance of each slot, from its record on the day and that year's lottery rules, times what the slot is worth. Under a protection, year by year: in each of 500 simulated paths it goes the first year its slot is outside the protection, or becomes the second-round picks promised. A pick whose team no source settles keeps the average slot of its round; one whose terms are unknown is priced as unprotected and marked low confidence",
+     "covers": "First- and second-round picks traded since 1979-80. Terms year by year for 88 first-rounders used from 1997 to 2016; later picks carry theirs in the trade notes",
+     "inputs": "Wikipedia's draft pages, our own trade record, final standings (pick_owner.py); Pro Sports Transactions' draft pages, nbadraft.net's yearly lists of traded picks, Hoops Rumors (pick_terms.json, a source and the words on each)",
+     "second_calc": "tests_picks.py: two sources that agree on the team, the standings that neither used as the third; the carried paths against the one-year simulation, slot by slot",
+     "totals": "Every pick with terms went at a slot its terms allow, except three explained in the test (one protection lifted, two picks that went home)",
+     "cases": "Irving 2011 (Clippers), Aldridge 2006 (New York), Jaylen Brown 2016 (Brooklyn), Fultz 2017 (Brooklyn), Tatum 2017 (Sacramento), Payton 1990 (Seattle's own, back from Golden State), Pippen 1987 (New York), Milicic 2003 (Memphis)",
+     "outside": "What the slot turned out to be worth, all traded firsts since 1981: average miss 157 with the average slot, 123 with the team; on the picks with terms 173, 151, and 107 with both",
+     "gate": "tests_picks.py: the miss must stay a fifth below the average slot's",
+     "checks": [
+      "pipeline/basketball/gm/pick_owner.py",
+      "pipeline/basketball/gm/pick_terms.json",
+      "pipeline/basketball/gm/tests_picks.py"
+     ],
+     "bugs": [
+      "B474: before about 2020 a traded pick was priced as the average pick of its round, because the source rarely spells out whose it was (447 of 575 first-rounders priced). Fixed Dec 23, 2026",
+      "B475: a protected pick was priced as if it could go only in the year it did, and most protections before 2017 were unknown. Fixed Dec 23, 2026"
+     ]
     }
   ]
 }
