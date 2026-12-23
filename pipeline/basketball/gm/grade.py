@@ -1609,20 +1609,23 @@ def leakage(sample=300, seed=11):
     rng = np.random.default_rng(seed)
     tr = [d for d in D if d['type'] == 'trade' and d['at_time'] is not None]
     pick = [tr[i] for i in rng.choice(len(tr), min(sample, len(tr)), replace=False)]
-    full_by = SN.BY
-    bad = 0
-    for d in pick:
-        T = SN.origin(d['agreed'])
-        cut = {k: {y: r for y, r in v.items() if y <= (T or 0)} for k, v in full_by.items()}
-        SN.BY = {k: v for k, v in cut.items() if v}
-        pv.cache_clear()
+    full_by, bad, last = SN.BY, 0, None
+    memory = (pv, SN._moves, SN._gives, SN.rosters, SN._outlook_rows, SN.outlook_fit, SN.outlook)      # all of it read the full record
+    for T, d in sorted(((SN.origin(d['agreed']) or 0, d) for d in pick), key=lambda x: x[0]):
+        if T != last:
+            last = T
+            cut = {k: {y: r for y, r in v.items() if y <= T} for k, v in full_by.items()}
+            SN.BY = {k: v for k, v in cut.items() if v}
+            for f in memory:
+                f.cache_clear()
         y0 = season_of(d['agreed'])
         val = sum(sg * sum(v * w(y, y0) for y, v in s.items() if y0 <= y < y0 + HORIZON) for sg, s, _, _ in trade_parts(d['tx'], d['team'], d['agreed']))
         if abs(round(val, 1) - d['at_time']) > 1e-9:
             bad += 1
             print('   mismatch', d['tx'], d['team'], d['at_time'], round(val, 1))
     SN.BY = full_by
-    pv.cache_clear()
+    for f in memory:
+        f.cache_clear()
     print(f'leakage test: {len(pick)} at-the-time trade grades recomputed with every later season deleted; mismatches: {bad}')
     return bad
 

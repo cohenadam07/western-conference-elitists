@@ -46,9 +46,9 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much better than an average team his teams played while he ran them.
 
-**How it's calculated.** How much his teams outscored their opponents per game, turned into points. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). Each point of margin is worth 59.6 points, times the share of the season's games he ran.
+**How it's calculated.** How much his teams outscored their opponents per game, turned into points. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). Each point of margin is worth 74.4 points, times the share of the season's games he ran.
 
-**The data.** Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 59.6 is measured: how much player value a point of margin is worth across every team-season.
+**The data.** Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 74.4 is measured: how much player value a point of margin is worth across every team-season.
 
 **Limits.** Margin includes coaching, health and schedule. The season in progress counts as far as it has gone, and early-season luck adjustments are noisy.
 
@@ -90,7 +90,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** As GM Value Added.
 
-**Limits.** No rate is 'right'. Trades of one pick for a later pick in the same round imply about 31% a year, but that rests on only 6 trades.
+**Limits.** No rate is 'right'. Trades of one pick for a later pick in the same round imply about 35% a year, but that rests on only 5 trades.
 
 ## Shared credit
 
@@ -486,7 +486,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** One number for a GM that counts both the good teams he built and the titles those teams were in position to win.
 
-**How it's calculated.** GM Value Added in points, plus expected titles added times 4,557 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.
+**How it's calculated.** GM Value Added in points, plus expected titles added times 5,150 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.
 
 **The data.** GM Value Added and expected titles added, both from the same luck-adjusted team strength.
 
@@ -496,7 +496,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How many points one expected title is worth in the blend.
 
-**How it's calculated.** The default, 4,557 points a title (about 144 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.
+**How it's calculated.** The default, 5,150 points a title (about 162 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.
 
 **The data.** Every GM spell in NBA GM Savant, finished and active.
 
@@ -558,9 +558,9 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** Each season's title chance from the model, times his share of that season, added up. Played seasons only, the same seasons as titles won.
 
-**The data.** The title model, checked out of sample: predicted and actual titles agree by bucket, and it beats "the best record wins" by 38% on Brier score.
+**The data.** The title model, checked out of sample: predicted and actual titles agree by bucket, and it beats "the best record wins" by 41% on Brier score.
 
-**Limits.** The model rates a team by its regular season and, in the playoffs, a little of its preseason projection, so a team that got healthy, or added a star at the deadline, can be better in the playoffs than it shows. Teams the model gave a 15-30% chance won 13 titles against 13.3 expected (59 teams since 1983-84).
+**Limits.** The model rates a team by its regular season and, in the playoffs, a little of its preseason projection, so a team that got healthy, or added a star at the deadline, can be better in the playoffs than it shows. Teams the model gave a 15-30% chance won 9 titles against 13.1 expected (62 teams since 1983-84).
 
 ## Playoff luck
 
@@ -586,7 +586,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The decision's points plus its expected titles at the default rate.
 
-**How it's calculated.** How it turned out, in points, plus expected titles as it turned out times 4,557.
+**How it's calculated.** How it turned out, in points, plus expected titles as it turned out times 5,150.
 
 **The data.** The two grades beside it.
 
@@ -636,7 +636,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** What his payrolls cost in luxury tax, how good the taxed teams were, and which seasons ended over an apron, the lines above the tax that take away ways to add players.
 
-**How it's calculated.** Tax: the league's bill for each season times his share of that season's games. Share of a cap: each bill divided by that season's salary cap, added up. Title chance: from replaying the season, averaged over the taxed ones. Aprons: team salary at the last regular-season game against that season's lines, from 2023-24. Over the first apron a team could not use the full mid-level or the bi-annual exception, take in a player by sign-and-trade, or sign most highly paid players waived in season; in 2023-24 it could take back 110% of the salary it traded, and since 2024-25 no more than it sent. Over the second it also lost every mid-level exception and, since 2024-25, could not combine salaries or send cash in a trade, and its first-round pick seven drafts later is frozen.
+**How it's calculated.** Tax: the league's bill for each season times his share of that season's games. Share of a cap: each bill divided by that season's salary cap, added up. Title chance: from replaying the season, averaged over the taxed ones. Aprons: team salary at the last regular-season game against that season's lines, from 2023-24. Over the first apron a team could not use the full mid-level or the bi-annual exception, take in a player by sign-and-trade, or sign most highly paid players waived in season; in 2023-24 it could take back 110% of the salary it traded, and since 2024-25 no more than it sent. Over the second it also lost every mid-level exception and, since 2024-25, could not combine salaries or send cash in a trade, and its first-round pick seven drafts later is frozen. What the lost tools were worth to teams under both aprons, by day-of grade: signings with the mid-level about 38 points a team a season since 2017-18, players taken in by sign-and-trade about 14 since 2010-11, so about 52 points for each season over the second apron. That already shows up as weaker moves, so it is not taken off his grade again.
 
 **The data.** Published tax bills and the complete list of payers for each season (Forbes, Sports Business Classroom, Hoops Rumors), and the Contract tab's payrolls and lines.
 

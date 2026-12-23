@@ -204,7 +204,7 @@ await open('Sam Presti', '#capOut table');
 const capRows = [...d.querySelectorAll('#capOut table tr')].slice(1);
 ok(capRows.length === 3 && /2026-27/.test(capRows[0].textContent) && /\$\d/.test(capRows[0].textContent), 'an active GM shows the cap outlook: this season and the next two (Sam Presti)');
 ok(/projected/.test(d.getElementById('capOut').textContent) && /cap holds/i.test(d.getElementById('capOut').textContent), 'the outlook says what is projected and what it leaves out');
-ok(/Still in office/.test(d.getElementById('inh').textContent), 'an active GM\'s inherited list carries its note');
+ok(/What each player and pick has produced since that day, plus what is still projected/.test(d.getElementById('inh').textContent), 'an active GM\'s inherited list carries its note');
 for (const n of ['Sam Presti', 'Mitch Kupchak', 'Scott Perry', 'Red Auerbach']) { await open(n, '#skills'); ok(!/\b(null|undefined|NaN)\b/.test(d.getElementById('card').textContent), `no null, undefined or NaN anywhere on the card (${n})`); }
 
 // 2.0.0: the card's tabs. One is open at a time, each opens by a tap and by its own address, and holds what it says
@@ -238,7 +238,7 @@ w.location.hash = 'g=nobody';
 for (let i = 0; i < 60 && d.getElementById('missing').hidden; i++) await wait(50);
 ok(d.getElementById('name').textContent === 'Not found' && !shownPanes().length, 'an unknown GM says so and shows no empty panels');
 await open('Sam Presti', '#skills .strip');
-ok(shownPanes().join() === 'p-over' && d.getElementById('missing').hidden && d.querySelectorAll('#ctabs [data-tab]').length === 6, 'and the next GM opens whole');
+ok(shownPanes().join() === 'p-over' && d.getElementById('missing').hidden && d.querySelectorAll('#ctabs [data-tab]').length === 7 && /What if/.test(d.getElementById('ctabs').textContent), 'and the next GM opens whole');
 
 // Dec 22, 2026: each season's rank, two front offices side by side, and every pick owned or owed
 const text = (sel, root = d) => [...root.querySelectorAll(sel)].map((x) => x.textContent), signed = (v) => (Math.round(v) < 0 ? '\u2212' : '+') + Math.round(Math.abs(v)).toLocaleString('en-US'), xs = (root) => [...root.querySelectorAll('.ib')].filter((b) => !EXPL[b.dataset.x]).map((b) => b.dataset.x);

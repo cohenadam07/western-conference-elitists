@@ -121,16 +121,16 @@ class Built(unittest.TestCase):
         R = lambda t, y: self.rows[(t, y)][0]
         # the best floor of its season: 1995-96 Bulls (72-10), 2007-08 Celtics (66-16), 2024-25 Thunder (68-14)
         self.assertEqual([R(*k)['floor_rank'] for k in (('CHI', 1996), ('BOS', 2008), ('OKC', 2025))], [1, 1, 1])
-        # Dallas 2024-25 traded Luka Doncic: in the bottom five, on the books and not on the floor, even with Cooper Flagg, picked first that
-        # June and priced by his own class (28th or lower at the ordinary value of a No. 1)
+        # Dallas 2024-25 traded Luka Doncic: in the bottom third, for the books far more than the floor, even with Cooper Flagg, picked first that
+        # June (on the rating of Dec 23, 2026 his pick alone is worth 1,536: 24th of 30 with him; bottom five on the rating before)
         d = R('DAL', 2025)
-        self.assertTrue(d['rank'] >= 26 and d['books_rank'] >= 26 and d['floor_rank'] < 25)
-        # champions spending their players' best years: the Celtics' books shrank in 2007-08, first on the floor and mid-table in all
+        self.assertTrue(d['rank'] >= 21 and d['books_rank'] >= 21 and d['floor_rank'] < 25 and d['books'] < 5 * d['floor'] < 0)
+        # champions spending their players' best years: the Celtics' books shrank in 2007-08, first on the floor and not in all
         b = R('BOS', 2008)
-        self.assertTrue(b['books'] < 0 and 10 <= b['rank'] <= 20)
-        # Oklahoma City 2023-24, and its three printed figures added by hand
+        self.assertTrue(b['books'] < 0 and b['books_rank'] > 10 and b['rank'] > 1)
+        # Oklahoma City 2023-24, second on the floor and third on the books, and its three printed figures added by hand
         o = R('OKC', 2024)
-        self.assertEqual(o['rank'], 1)
+        self.assertEqual((o['rank'], o['floor_rank'], o['books_rank']), (2, 2, 3))
         self.assertAlmostEqual(o['floor'] + o['closed'] - o['opened'], o['value'], delta=0.21)
 
 

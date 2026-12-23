@@ -768,8 +768,8 @@ const EXPL = {
  "produced": {
   "title": "Produced",
   "what": "How much better than an average team his teams played while he ran them.",
-  "how": "How much his teams outscored their opponents per game, turned into points. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). Each point of margin is worth 59.6 points, times the share of the season's games he ran.",
-  "data": "Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 59.6 is measured: how much player value a point of margin is worth across every team-season.",
+  "how": "How much his teams outscored their opponents per game, turned into points. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). Each point of margin is worth 74.4 points, times the share of the season's games he ran.",
+  "data": "Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 74.4 is measured: how much player value a point of margin is worth across every team-season.",
   "limits": "Margin includes coaching, health and schedule. The season in progress counts as far as it has gone, and early-season luck adjustments are noisy."
  },
  "left": {
@@ -798,7 +798,7 @@ const EXPL = {
   "what": "GM Value Added with future value weighted four ways.",
   "how": "Each later season of projected value counts 0%, 5% (the headline), 10% or 20% less than the one before. Higher rates favor GMs who won now over GMs who stocked the future.",
   "data": "As GM Value Added.",
-  "limits": "No rate is 'right'. Trades of one pick for a later pick in the same round imply about 31% a year, but that rests on only 6 trades."
+  "limits": "No rate is 'right'. Trades of one pick for a later pick in the same round imply about 35% a year, but that rests on only 5 trades."
  },
  "shared": {
   "title": "Shared credit",
@@ -1076,14 +1076,14 @@ const EXPL = {
  "blended": {
   "title": "Blended",
   "what": "One number for a GM that counts both the good teams he built and the titles those teams were in position to win.",
-  "how": "GM Value Added in points, plus expected titles added times 4,557 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.",
+  "how": "GM Value Added in points, plus expected titles added times 5,150 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.",
   "data": "GM Value Added and expected titles added, both from the same luck-adjusted team strength.",
   "limits": "The rate is a choice, not a measurement: it says how much a title is worth against regular-season strength, and reasonable people differ. Move the slider to see how much the order depends on it."
  },
  "lambda": {
   "title": "The blend, and the slider",
   "what": "How many points one expected title is worth in the blend.",
-  "how": "The default, 4,557 points a title (about 144 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.",
+  "how": "The default, 5,150 points a title (about 162 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.",
   "data": "Every GM spell in NBA GM Savant, finished and active.",
   "limits": "Percentiles on the board follow the slider: they rank the number you are looking at, against the pool named above the table."
  },
@@ -1126,8 +1126,8 @@ const EXPL = {
   "title": "Expected titles",
   "what": "How many titles his teams should have won, given how good they were, in the seasons he ran them.",
   "how": "Each season's title chance from the model, times his share of that season, added up. Played seasons only, the same seasons as titles won.",
-  "data": "The title model, checked out of sample: predicted and actual titles agree by bucket, and it beats \"the best record wins\" by 38% on Brier score.",
-  "limits": "The model rates a team by its regular season and, in the playoffs, a little of its preseason projection, so a team that got healthy, or added a star at the deadline, can be better in the playoffs than it shows. Teams the model gave a 15-30% chance won 13 titles against 13.3 expected (59 teams since 1983-84)."
+  "data": "The title model, checked out of sample: predicted and actual titles agree by bucket, and it beats \"the best record wins\" by 41% on Brier score.",
+  "limits": "The model rates a team by its regular season and, in the playoffs, a little of its preseason projection, so a team that got healthy, or added a star at the deadline, can be better in the playoffs than it shows. Teams the model gave a 15-30% chance won 9 titles against 13.1 expected (62 teams since 1983-84)."
  },
  "playoff_luck": {
   "title": "Playoff luck",
@@ -1146,7 +1146,7 @@ const EXPL = {
  "dec_blended": {
   "title": "A decision, blended",
   "what": "The decision's points plus its expected titles at the default rate.",
-  "how": "How it turned out, in points, plus expected titles as it turned out times 4,557.",
+  "how": "How it turned out, in points, plus expected titles as it turned out times 5,150.",
   "data": "The two grades beside it.",
   "limits": "The rate is the GM-level default; a single decision is not ranked on it."
  },
@@ -1181,7 +1181,7 @@ const EXPL = {
  "tax_line": {
   "title": "Luxury tax and aprons",
   "what": "What his payrolls cost in luxury tax, how good the taxed teams were, and which seasons ended over an apron, the lines above the tax that take away ways to add players.",
-  "how": "Tax: the league's bill for each season times his share of that season's games. Share of a cap: each bill divided by that season's salary cap, added up. Title chance: from replaying the season, averaged over the taxed ones. Aprons: team salary at the last regular-season game against that season's lines, from 2023-24. Over the first apron a team could not use the full mid-level or the bi-annual exception, take in a player by sign-and-trade, or sign most highly paid players waived in season; in 2023-24 it could take back 110% of the salary it traded, and since 2024-25 no more than it sent. Over the second it also lost every mid-level exception and, since 2024-25, could not combine salaries or send cash in a trade, and its first-round pick seven drafts later is frozen.",
+  "how": "Tax: the league's bill for each season times his share of that season's games. Share of a cap: each bill divided by that season's salary cap, added up. Title chance: from replaying the season, averaged over the taxed ones. Aprons: team salary at the last regular-season game against that season's lines, from 2023-24. Over the first apron a team could not use the full mid-level or the bi-annual exception, take in a player by sign-and-trade, or sign most highly paid players waived in season; in 2023-24 it could take back 110% of the salary it traded, and since 2024-25 no more than it sent. Over the second it also lost every mid-level exception and, since 2024-25, could not combine salaries or send cash in a trade, and its first-round pick seven drafts later is frozen. What the lost tools were worth to teams under both aprons, by day-of grade: signings with the mid-level about 38 points a team a season since 2017-18, players taken in by sign-and-trade about 14 since 2010-11, so about 52 points for each season over the second apron. That already shows up as weaker moves, so it is not taken off his grade again.",
   "data": "Published tax bills and the complete list of payers for each season (Forbes, Sports Business Classroom, Hoops Rumors), and the Contract tab's payrolls and lines.",
   "limits": "From 2005-06; a season in progress has no bill yet. Some bills, mostly 2009-10, 2010-11 and since 2023-24, are published estimates, marked about. A hard cap a team took on during a season is not on file, so it is not shown. A bigger bill has not meant a better team: among teams that paid, its size and their title chance barely move together. The owner decides much of this. It is context, not part of GM Value Added."
  },
