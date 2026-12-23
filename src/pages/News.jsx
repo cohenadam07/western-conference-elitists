@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import Loading, { loadFetch } from '../components/Loading.jsx'
 import { useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader.jsx'
 import usePageMeta from '../lib/usePageMeta.js'
@@ -186,7 +187,7 @@ export default function News() {
 
   useEffect(() => {
     let alive = true
-    fetch('/news.json', { cache: 'no-cache' })
+    loadFetch('/news.json', { cache: 'no-cache' })
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.json()
@@ -260,7 +261,7 @@ export default function News() {
         <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-muted">{BLURB[tab]}</p>
 
         {status === 'loading' && (
-          <p className="py-24 text-center font-mono-tight text-sm text-faint">Loading the wire…</p>
+          <Loading kind="rows" label="Loading the wire" className="mt-10" />
         )}
 
         {status === 'error' && (

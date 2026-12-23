@@ -33,7 +33,7 @@
 .lab-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); border-radius: 2px; }
 .lab-tabs button:disabled { color: var(--faint2); cursor: default; }
 .lab-soon { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; margin-left: 6px; }
-.lab-loading, .lab-empty { color: var(--mut); padding: 36px 0; text-align: center; font-size: 15px; }
+.lab-empty { color: var(--mut); padding: 36px 0; text-align: center; font-size: 15px; }
 .lab-error { color: var(--red); font-size: 14px; }
 .lab-faint { color: var(--mut); font-size: 13px; }
 

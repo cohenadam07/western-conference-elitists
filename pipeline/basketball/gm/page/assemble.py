@@ -36,7 +36,7 @@ def fill(text, esc_json=False):
     return text
 
 
-page = head + '<style>\n' + open(os.path.join(H, 'style.css')).read() + '</style>\n<script src="/wce-nav.js" defer></script>\n</head>\n' + \
+page = head + '<style>\n' + open(os.path.join(H, 'style.css')).read() + '</style>\n<script src="/wce-load.js"></script>\n<script src="/wce-nav.js" defer></script>\n</head>\n' + \
     fill(open(os.path.join(H, 'body.html')).read()) + '\n<script>\n' + 'const EXPL = ' + fill(open(os.path.join(H, 'explainers.json')).read().strip(), True) + ';\n' + \
     ''.join(open(os.path.join(H, f)).read() for f in ('web.js', 'compare.js', 'app.js')) + '</script>\n</body>\n</html>\n'
 open(os.path.join(ROOT, 'public', 'gm-savant.html'), 'w').write(page)

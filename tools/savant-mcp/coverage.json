@@ -648,9 +648,6 @@
     "page:gm-savant.html#openExpl": {
       "excluded": "The stat explainers: the page's help text. nba_get_gm_profile returns the same notes on how every number is made."
     },
-    "page:gm-savant.html#openSoon": {
-      "excluded": "A \"salaries coming\" badge opening the page's banner at its line: nba_get_gm_profile returns the same list (salaries.changes) and says salaries are not in yet."
-    },
     "page:gm-savant.html#openTip": {
       "excluded": "Tap-to-read details on the page (a grade's model version, a low-confidence reason, a frozen date): nba_gm_decisions returns the same fields."
     },

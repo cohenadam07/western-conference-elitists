@@ -29,7 +29,7 @@
   function show(m, v, p) {
     return String(fmt(m.unit === 'word' ? 'pct1' : m.unit, v, p)).replace(/^-(0(\.0+)?%?)$/, '$1').replace(/^-/, '−');
   }
-  function get(url) { return fetch(url).then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }); }
+  function get(url) { return (window.wceLoad ? wceLoad.fetch : fetch)(url).then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }); }
   function live(s) { return !!(DATA.current && DATA.current.season === s); }
   function rowsOf(s) { return (DATA.data[s] || {players: []}).players; }
   function nameOf(id) { var e = PIDX[id]; return e ? e.ref.name : 'A player who has not played yet'; }
@@ -402,7 +402,7 @@
       var on = id in UI.subs ? UI.subs[id] : !out;      // the first one with anything in it opens
       out += '<details class="pv-sub" data-sub="' + esc(id) + '"' + (on ? ' open' : '') + '><summary><span>' + esc(s) + '</span><small>' + h.length + '</small></summary>' + h.join('') + sameLine(bySub[s]) + '</details>';
     });
-    return (out || (extKnown(S.season) ? tell : '')) + (ext || extKnown(S.season) ? '' : '<p class="pv-none">Loading the rest of the stats…</p>');
+    return (out || (extKnown(S.season) ? tell : '')) + (ext || extKnown(S.season) ? '' : '<wce-loading kind="rows" size="sm" label="Loading the rest of his stats">Loading the rest of the stats…</wce-loading>');
   }
   function seg(name, v, t) { return '<button type="button" data-pv="' + name + '" data-v="' + v + '" aria-pressed="' + (UI[name] === v) + '">' + t + '</button>'; }
   function poolText(S, r, body) {
@@ -551,7 +551,7 @@
     if (!el || !w) return;
     drawn = w;
     seasons(w.id, w.s);
-    if (!DONE[w.s] || CON[w.id] === undefined || CON[w.id] && CON[w.id].then) el.innerHTML = '<p class="pv-none">Loading pay and play…</p>';
+    if (!DONE[w.s] || CON[w.id] === undefined || CON[w.id] && CON[w.id].then) el.innerHTML = '<wce-loading kind="title tiles rows" size="sm" label="Loading his pay and his play">Loading pay and play…</wce-loading>';
     Promise.all([work(w.s), contract(w.id).catch(function () { return null; }), live(w.s) ? needFore() : null, needWords()]).then(function (g) {
       if (!same(w)) return;
       var S = g[0], r = S && S.rows[w.id];
@@ -700,7 +700,7 @@
     var self = this, args = arguments, s = LB.season;
     if (needs() && s in DONE && !DONE[s]) { var h0 = by('lbTable'); if (h0) h0.innerHTML = '<tr><td class="lb-empty">' + (held(s) ? HELD : 'No salaries are on file for ' + esc(s) + '. They start in 1984-85.') + '</td></tr>'; lbSyncURL(); return; }
     if (!needs() || s in DONE) { if (needs()) { markBoard(DONE[s]); if (DONE[s]) fresh(DONE[s]); } var x = _lb.apply(self, args); explain(); return x; }
-    var host = by('lbTable'); if (host) host.innerHTML = '<tr><td class="lb-empty">Loading ' + esc(s) + ' salaries…</td></tr>';
+    var host = by('lbTable'); if (host) host.innerHTML = '<tr><td class="lb-empty"><wce-loading kind="rows" size="sm" label="Loading ' + esc(s) + ' salaries">Loading ' + esc(s) + ' salaries…</wce-loading></td></tr>';
     Promise.all([work(s), live(s) ? needFore() : null]).then(function () { if (LB.season === s) window.lbRender(); }, function () { if (LB.season === s && host) host.innerHTML = '<tr><td class="lb-empty">Salaries could not be loaded. Try again in a moment.</td></tr>'; });
   };
   // the ranks here and on the card leave out less than a full season's minimum: $30K for a week tops everything

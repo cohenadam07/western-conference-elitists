@@ -9,6 +9,7 @@
 // still here, behind Filters, Share and the stat picker.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Loading from '../components/Loading.jsx'
 import { createPortal, flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -144,7 +145,7 @@ export default function Lab() {
           ))}
         </nav>
         {err && <p className="lab-error">The Lab could not load its data ({err}). Try again in a minute.</p>}
-        {!err && !E && <p className="lab-loading">Loading…</p>}
+        {!err && !E && <Loading kind={atStart ? 'title cards' : 'tabs rows'} label="Loading WCE Lab" />}
         {E && atStart && <Start key={sport} sport={sport} meta={meta} entity={entity} E={E} set={set} />}
         {E && !atStart && <Builder key={sport + entity} sport={sport} meta={meta} entity={entity} E={E} st={st} set={set} entityKeys={entityKeys} />}
       </div>
@@ -715,7 +716,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
         )}
 
         {loadErr && <p className="lab-error">Could not load a season ({loadErr}).</p>}
-        {!ready && !loadErr && <p className="lab-loading">Loading {need.join(', ')}…</p>}
+        {!ready && !loadErr && <Loading kind={mode === 'lb' ? 'rows' : 'chart'} label={`Loading ${need.join(', ')}`} />}
         {ready && mode === 'lb' && (
           <Table {...{ home, E, files, ranked: listed, flip, ends, rank, cols, byKey, topN, display, pctOf, valOf, fmtOf, rowInfo, multi, season, sport, entity, win, narrow, shareRef }}
             onSort={(k) => set({ r: k, c: [rank, ...cols.filter((x) => x !== k)].slice(0, MAX_COLS) })}
@@ -1253,7 +1254,7 @@ function RollView({ E, st, set, sport, season, files, ranked, rowInfo, chartRef,
     return <p className="lab-empty">Rolling charts cover {index.seasons[index.seasons.length - 1]} to {s0}. {s0 && <button type="button" className="lab-linkbtn" onClick={() => set({ s: s0 })}>Show {s0}</button>}</p>
   }
   if (err) return <p className="lab-error">Could not load the games ({err}).</p>
-  if (!ready || !cal) return <p className="lab-loading">Loading every game of {seasons.join(', ') || season}…</p>
+  if (!ready || !cal) return <Loading kind="chart" label={`Loading every game of ${seasons.join(', ') || season}`} />
 
   const xTicks = byGames ? gameTicks : narrow ? cal.ticks.filter((_, j) => j % 2 === 0) : cal.ticks
   // a stat a season does not record: say so, never draw it as zero

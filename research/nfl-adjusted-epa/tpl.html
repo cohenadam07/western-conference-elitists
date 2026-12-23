@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adjusted EPA preview</title>
+<meta name="claude:search" content="Preview of an adjusted expected points added (EPA) metric for NFL quarterbacks and running backs, 2013 to 2026. Pick a season, see plain EPA against adjusted EPA for every qualified player, and tap a player to see what was added or taken away for defense, situation, weather, receivers and line.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ECEBE8;--sf:#fff;--sunk:#F6F5F2;--ink:#191B1F;--mut:#4E535B;--line:#E1E0DC;--track:#E9E8E4;--navy:#22395A;--gold:#C2A263;--red:#BC3A2C;--blue:#1C4E86}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:820px;margin:0 auto;padding:18px 16px 56px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:32px}h1::after,h2::after{content:"";display:block;width:56px;height:3px;background:var(--gold);margin-top:8px}
+h2{font-size:25px;margin-top:40px}
+p{margin:10px 0;max-width:66ch}
+.mono,select,.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.ctl{display:flex;gap:8px;margin:14px 0 8px}
+.ctl button,select{min-height:44px;border:1px solid #c9c7c0;background:var(--sf);color:var(--ink);font-size:16px;border-radius:6px;padding:0 12px;cursor:pointer}
+.ctl button{flex:1 1 auto;white-space:nowrap;padding:0 9px;font-family:inherit;font-weight:500}.ctl button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pool{font-size:14px;color:var(--mut);margin:0 0 10px}
+.key{display:flex;gap:16px;font-size:14px;color:var(--mut);margin:0 0 6px;flex-wrap:wrap}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.o{border:2px solid var(--mut);background:var(--sf)}
+#list{background:var(--sf);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+details{border-top:1px solid var(--line)}details:first-child{border:0}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:10px 12px}
+summary::-webkit-details-marker{display:none}
+.rk{font-size:15px;color:var(--mut)}.nm{font-weight:600}.nm small{font-weight:400;color:var(--mut);font-size:13px;margin-left:5px}
+.v{font-size:16px;font-weight:600;text-align:right}.mv{grid-column:3;font-size:13px;color:var(--mut);text-align:right;min-width:62px}
+.tr{grid-column:2;height:18px;position:relative}
+.tr::before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:var(--track)}
+.tr b{position:absolute;top:7px;height:4px;background:#b9b7af}.tr i{position:absolute;top:3px;width:12px;height:12px;border-radius:50%;margin-left:-6px}
+.tr u{position:absolute;top:2px;bottom:2px;width:1px;background:#a9a79f}
+.in{background:var(--sunk);padding:10px 12px 14px;border-top:1px solid var(--line)}
+.w{display:grid;grid-template-columns:128px minmax(0,1fr) 56px;gap:8px;align-items:center;min-height:30px;font-size:14px}
+.w .t{height:16px;position:relative}.w .t::before{content:"";position:absolute;left:50%;top:-7px;bottom:-7px;width:1px;background:#bdbbb3}
+.w .t b{position:absolute;top:0;bottom:0;border-radius:2px}.w .num{text-align:right}
+.tot{font-weight:600;border-top:1px solid #cfcdc6;margin-top:4px;padding-top:4px}
+.in p{font-size:14px;color:var(--mut);margin:8px 0 0}
+.f{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:10px;align-items:center;min-height:32px;font-size:15px}
+.f b{display:block;height:16px;background:var(--navy);border-radius:2px;min-width:2px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px;gap:8px;font-size:15px;padding:9px 0;border-top:1px solid #cfcdc6;align-items:center}
+.cmp.h{border:0;font-size:14px;color:var(--mut)}.cmp .num{text-align:right;font-weight:600}
+li{margin:6px 0}ul{padding-left:20px;margin:10px 0}
+.src{font-size:14px;color:var(--mut);margin-top:36px;border-top:1px solid #cfcdc6;padding-top:12px}
+@media(max-width:380px){.w{grid-template-columns:108px minmax(0,1fr) 52px}}
+</style></head><body><main>
+<h1>EPA with the help taken out</h1>
+<p id="lead">Plain EPA already knows down, distance and field position. This version also strips out the defense, the situation, the weather, the receivers and the line. Tap a name to see why he moved.</p>
+<div class="ctl"><button id="bq" aria-pressed="true">Quarterbacks</button><button id="br" aria-pressed="false">Running backs</button><select id="yr" aria-label="Season"></select></div>
+<p class="pool" id="pool"></p>
+<div class="key"><span><i class="o"></i>Plain EPA</span><span><i style="background:var(--red)"></i>Adjusted (red is better, blue is worse)</span></div>
+<div id="list"></div>
+<h2>What turned out to matter</h2>
+<p>Each factor was pulled out of the quarterback model, one at a time, then scored on 185,000 dropbacks the model had not seen (2018 to 2026). Longer bar: predictions got worse without it.</p>
+<div id="fac"></div>
+<p>No measurable effect at all: home field, rest days, short weeks, travel, body clock, the referee, the stadium, a tired defense, or the quarterback being listed on the injury report. All of those are left out. The line's bar is tiny for quarterbacks, so treat that adjustment as the softest one.</p>
+<h2>Does it beat plain EPA?</h2>
+<p>The fair test is players who changed teams, because their old teammates stopped helping. How well did each number line up with his plain EPA the next year? 1.00 is perfect, 0 is no link.</p>
+<div class="cmp h"><span>Changed teams</span><span class="num">Plain</span><span class="num">Adjusted</span></div>
+<div class="cmp"><span>Quarterbacks (66 cases, 100+ dropbacks)</span><span class="num">0.22</span><span class="num">0.28</span></div>
+<div class="cmp"><span>Running backs (56 cases, 100+ carries)</span><span class="num">-0.03</span><span class="num">0.09</span></div>
+<ul><li>These are small groups, so read them as encouraging, not proven.</li><li>For players who stay put, plain EPA forecasts next year as well or better, because the same teammates keep helping. Adjusted EPA answers a different question: how much was him.</li><li>Receivers are not here. The same recipe made their number worse, so it did not earn a spot.</li></ul>
+<h2>What it leaves alone</h2>
+<ul><li>Sacks, time to throw, throw depth and yards after the catch stay with the quarterback. Those are partly his doing.</li><li>Play-callers are not removed. The data can't cleanly split a coach from his quarterback.</li><li>Every season here is noisy. The "give or take" on each card is one standard error.</li></ul>
+<p class="src">Preview, December 22, 2026. The model's view, not a verdict. Regular season, 2013 to 2026 (through December 21). Lineups come from play-by-play participation for 2016 to 2025, and from each game's snap shares for 2013 to 2015 and 2026. Past seasons use nflverse's current expected-points values, so plain EPA can differ a little from the live page. Data: nflverse, FTN Data, Pro Football Reference snap counts, OverTheCap.</p>
+</main>
+<script>
+{
+const D=/*DATA*/;
+const L={pass:['Defenses faced','Game situation','Weather','Play design','Receivers','Offensive line'],run:['Defenses faced','Game situation','Weather','Play design','Blockers and receivers','Offensive line','Quarterback threat']};
+const $=i=>document.getElementById(i),f=(v,s)=>{const x=v/1000;return (v<0?'-':s?'+':'')+Math.abs(x).toFixed(3).replace(/^0/,'0')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const col=p=>{const a=[28,78,134],m=[194,192,182],b=[188,58,44],q=p<.5?p*2:(p-.5)*2,x=p<.5?a:m,y=p<.5?m:b;return `rgb(${x.map((v,i)=>Math.round(v+(y[i]-v)*q))})`};
+let m='pass',y=2026;const ys=[...new Set(D.pass.map(r=>r[1]))].sort((a,b)=>b-a);
+$('yr').innerHTML=ys.map(v=>`<option>${v}</option>`).join('');
+const rank=(R,k)=>{const s=[...R].sort((a,b)=>b[k]-a[k]);return new Map(s.map((r,i)=>[r,i+1]))};
+function draw(){
+ const R=D[m].filter(r=>r[1]===y),N=L[m].length,A=5+N,S=A+1,ra=rank(R,A),rr=rank(R,4),all=R.flatMap(r=>[r[4],r[A]]),lo=Math.min(...all,0),hi=Math.max(...all),X=v=>2+96*(v-lo)/(hi-lo);
+ const u=m==='pass'?'dropback':'carry',us=m==='pass'?'dropbacks':'carries';
+ $('pool').textContent=`${y}${y===2026?', through December 21':''}. ${R.length} ${m==='pass'?'quarterbacks':'running backs'} with ${m==='pass'?200:100}+ ${us}. EPA per ${u}, ranked by the adjusted number.`;
+ $('list').innerHTML=[...R].sort((a,b)=>ra.get(a)-ra.get(b)).map(r=>{const d=rr.get(r)-ra.get(r),c=col(R.length>1?1-(ra.get(r)-1)/(R.length-1):1),a=X(r[4]),b=X(r[A]);
+  const mx=Math.max(40,...r.slice(5,A).map(Math.abs));
+  return `<details><summary><span class="rk num">${ra.get(r)}</span><span class="nm">${esc(r[0])}<small>${esc(r[2])}</small></span><span class="v num">${f(r[A],1)}</span><span class="tr"><u style="left:${X(0)}%"></u><b style="left:${Math.min(a,b)}%;width:${Math.abs(a-b)}%"></b><i class="o" style="left:${a}%"></i><i style="left:${b}%;background:${c}"></i></span><span class="mv">${d?(d>0?'▲ ':'▼ ')+Math.abs(d)+(Math.abs(d)>1?' spots':' spot'):'same'}</span></summary>
+  <div class="in"><div class="w"><span>Plain EPA (${rr.get(r)}${['th','st','nd','rd'][(rr.get(r)%100>10&&rr.get(r)%100<14)?0:rr.get(r)%10]||'th'})</span><span></span><span class="num">${f(r[4],1)}</span></div>${L[m].map((n,i)=>{const v=r[5+i],w=50*Math.abs(v)/mx;return `<div class="w"><span>${n}</span><span class="t"><b style="${v<0?'right':'left'}:50%;width:${w}%;background:${v<0?'var(--blue)':'var(--red)'}"></b></span><span class="num">${f(v,1)}</span></div>`}).join('')}<div class="w tot"><span>Adjusted</span><span></span><span class="num">${f(r[A],1)}</span></div><p>${r[3]} ${us}. Give or take ${f(r[S])}. A plus means he had it harder than average, a minus means he had help.</p></div></details>`}).join('');
+}
+$('bq').onclick=()=>set('pass');$('br').onclick=()=>set('run');$('yr').onchange=e=>{y=+e.target.value;draw()};
+function set(k){m=k;$('bq').setAttribute('aria-pressed',k==='pass');$('br').setAttribute('aria-pressed',k==='run');draw()}
+const F=[['Down, distance, field',.265],['Defense faced',.098],['Weather',.022],['Receivers',.017],['Play design',.014],['Coverage and blitz',.013],['Score and clock',.012],['Tempo and formation',.009],['Box count',.009],['Offensive line',.002]];
+$('fac').innerHTML=F.map(([n,v])=>`<div class="f"><span>${n}</span><b style="width:${100*v/.265}%"></b></div>`).join('');
+draw();
+}
+</script></body></html>

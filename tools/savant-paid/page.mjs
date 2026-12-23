@@ -14,7 +14,7 @@ const file = (f) => readFileSync(path.join(PUB, f), 'utf8')
 // the page with its own scripts written in, so jsdom runs them in order; the site menu and outside libraries stay out
 const html = file('basketball-savant.html').replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g, (all, src) => {
   const f = src.replace(/\?.*/, '').replace(/^\//, '')
-  return /^https?:/.test(src) || f === 'wce-nav.js' || !existsSync(path.join(PUB, f)) ? '' : `<script>${file(f)}</script>`
+  return /^https?:/.test(src) || f === 'wce-nav.js' || !existsSync(path.join(PUB, f)) ? '' : `<script>${file(f).replace(/<\/script/g, '<\\/script')}</script>`
 })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const open = []

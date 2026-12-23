@@ -228,6 +228,7 @@ METRICS = [
     M('to3',      'Three-and-out rate',  'pass', 'Drives', 'output', 'pct1', ['QB'], den='drv', thr=60, lower=True),
     M('sosp',     'Pass defenses faced', 'pass', 'Schedule', 'context', 'num3', ['QB'], den='db', thr=100, lower=True),
     M('epadbadj', 'EPA / dropback, opponent-adjusted', 'pass', 'Schedule', 'output', 'num3', ['QB'], den='db', thr=200),
+    M('epadbx',   'Adjusted EPA / dropback', 'pass', 'Schedule', 'output', 'num3', ['QB'], tier=4, den='db', thr=200),
 
     # ---------------------------------------------------------------- rushing
     M('car',      'Carries / game',      'rush', 'Volume', 'context', 'num1', ['RB', 'QB', 'WR', 'TE']),
@@ -259,6 +260,7 @@ METRICS = [
     M('ypcst',    'Yards / carry vs stacked boxes', 'rush', 'Context', 'output', 'num2', ['RB'], tier=7, den='carst', thr=30),
     M('sosr',     'Run defenses faced',  'rush', 'Context', 'context', 'num3', ['RB'], den='car', thr=80, lower=True),
     M('epacaradj','EPA / carry, opponent-adjusted', 'rush', 'Context', 'output', 'num3', ['RB'], den='car', thr=120),
+    M('epacarx',  'Adjusted EPA / carry', 'rush', 'Context', 'output', 'num3', ['RB'], tier=4, den='car', thr=120),
     M('outrate',  'Outside run rate',    'rush', 'Direction', 'ingredient', 'pct1', ['RB'], den='car', thr=100),
     M('ypcin',    'Yards / carry inside', 'rush', 'Direction', 'output', 'num2', ['RB'], den='carin', thr=60),
     M('srin',     'Success rate inside', 'rush', 'Direction', 'output', 'pct1', ['RB'], den='carin', thr=60),
@@ -282,6 +284,7 @@ METRICS = [
     M('ypsnap',   'Yards / snap',        'rec', 'Opportunity', 'output', 'num2', PASSC, tier=4, den='snap', thr=200),
     M('tpps',     'Targets / pass-play snap', 'rec', 'Opportunity', 'ingredient', 'pct1', PASSC, tier=5, den='opsnap', thr=150, est='live'),
     M('ypps',     'Yards / pass-play snap', 'rec', 'Opportunity', 'output', 'num2', PASSC, tier=5, den='opsnap', thr=150, est='live'),
+    M('epasnx',   'Adjusted EPA / pass-play snap', 'rec', 'Opportunity', 'output', 'num3', PASSC, tier=5, den='opsnap', thr=150, est='live'),
     M('frshr',    'First-read target share', 'rec', 'Opportunity', 'context', 'pct1', PASSC, tier=7, den='g', thr=6),
     M('ydshr',    'Share of team receiving yards', 'rec', 'Opportunity', 'context', 'pct1', PASSC, den='g', thr=6),
     M('tdshr',    'Share of team receiving TDs', 'rec', 'Opportunity', 'context', 'pct1', PASSC, den='g', thr=10),
@@ -388,6 +391,7 @@ METRICS = [
     M('qbkd',     'QB knockdowns / game', 'prsh', 'Pressure', 'output', 'num2', FRONT, tier=6, den='g', thr=8),
     M('hits',     'QB hits / game',      'prsh', 'Pressure', 'output', 'num2', FRONT, den='g', thr=8),
     M('prod',     'Pass-rush productivity', 'prsh', 'Pressure', 'output', 'num2', FRONT, tier=6, den='dsnap', thr=250),
+    M('rushepa',  'Pass-rush EPA saved / pass-play snap', 'prsh', 'Pressure', 'output', 'num3', FRONT, tier=6, den='dpsnap', thr=250, est='live'),
     M('blitz',    'Blitzes / game',      'prsh', 'Pressure', 'context', 'num1', ['LB', 'CB', 'S'], tier=6, den='g', thr=8),
     M('blitzrate','Blitz rate',          'prsh', 'Pressure', 'context', 'pct1', ['LB', 'CB', 'S'], tier=6, den='dpsnap', thr=150, est='live'),
     M('sk',       'Sacks / game',        'prsh', 'Finishing', 'output', 'num2', FRONT, den='g', thr=16),
@@ -410,6 +414,7 @@ METRICS = [
     M('mtklpct',  'Missed tackle %',     'rdef', 'Reliability', 'output', 'pct1', DEF, tier=6, den='dsnap', thr=250, lower=True),
     M('rstop',    'Run stops / game',    'rdef', 'Stops', 'output', 'num2', DEF, den='g', thr=8),
     M('rstoprate','Run-stop rate',       'rdef', 'Stops', 'output', 'pct1', DEF, tier=5, den='drsnap', thr=120, est='live'),
+    M('rsepa',    'Run-stop EPA saved / run-play snap', 'rdef', 'Stops', 'output', 'num3', DEF, tier=5, den='drsnap', thr=150, est='live'),
     M('rtkdepth', 'Average depth of run tackle', 'rdef', 'Stops', 'output', 'num2', DEF, den='rtk', thr=25, lower=True),
     M('havoc',    'Havoc rate',          'rdef', 'Stops', 'output', 'pct1', DEF, tier=4, den='dsnap', thr=250),
     M('passshr',  'Pass-play share of his snaps', 'rdef', 'Role', 'context', 'pct1', DEF, tier=5, den='dsnap', thr=250),
@@ -426,6 +431,7 @@ METRICS = [
     M('ratall',   'Passer rating allowed', 'cov', 'Coverage', 'output', 'num1', COV, tier=6, den='ctgt', thr=50, lower=True),
     M('yacall',   'YAC allowed / completion', 'cov', 'Coverage', 'output', 'num2', COV, tier=6, den='ctgt', thr=50, lower=True),
     M('ycovsnap', 'Yards allowed / coverage snap', 'cov', 'Coverage', 'output', 'num2', COV, tier=6, den='dpsnap', thr=150, lower=True, est='live'),
+    M('covepa',   'Adjusted EPA allowed / coverage snap', 'cov', 'Coverage', 'output', 'num3', COV, tier=6, den='dpsnap', thr=250, lower=True, est='live'),
     M('airall',   'Air yards allowed / completion', 'cov', 'Coverage', 'context', 'num1', COV, tier=6, den='ctgt', thr=50, lower=True),
     M('tdall',    'Touchdowns allowed / game', 'cov', 'Coverage', 'output', 'num2', COV, tier=6, den='g', thr=12, lower=True),
     M('tkyac',    'Yards after catch at his tackles', 'cov', 'Coverage', 'output', 'num2', COV, tier=2, den='ptk', thr=20, lower=True),
@@ -445,6 +451,7 @@ METRICS = [
     M('fga',      'FG attempts / game',  'kick', 'Kicking', 'context', 'num1', ['K']),
     M('patpct',   'Extra point %',       'kick', 'Kicking', 'output', 'pct1', ['K'], den='g', thr=10, wden='pata'),
     M('fgoeout',  'FG over expected, outdoors', 'kick', 'Kicking', 'expected', 'num2', ['K'], den='fgaout', thr=20),
+    M('fgpax',    'Field goal points over expected / att', 'kick', 'Kicking', 'expected', 'num3', ['K'], tier=4, den='fga', thr=25),
     M('fgwpa',    'Field goal win probability added', 'kick', 'Kicking', 'output', 'num2', ['K']),
     M('kotb',     'Kickoff touchback rate', 'kick', 'Kickoffs', 'output', 'pct1', ['K', 'P'], den='ko', thr=30),
     M('kodist',   'Kickoff distance',    'kick', 'Kickoffs', 'ingredient', 'num1', ['K', 'P'], den='ko', thr=30),
@@ -456,6 +463,7 @@ METRICS = [
     M('pretr',    'Return rate allowed', 'kick', 'Punting', 'output', 'pct1', ['P'], den='punt', thr=40, lower=True),
     M('pretyds',  'Return yards allowed / punt', 'kick', 'Punting', 'output', 'num2', ['P'], den='punt', thr=40, lower=True),
     M('pepa',     'EPA / punt',          'kick', 'Punting', 'output', 'num3', ['P'], den='punt', thr=40),
+    M('pepax',    'Adjusted EPA / punt', 'kick', 'Punting', 'output', 'num3', ['P'], tier=4, den='punt', thr=40),
     M('punts',    'Punts / game',        'kick', 'Punting', 'context', 'num1', ['P']),
 
     # ---------------------------------------------------------------- value

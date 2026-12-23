@@ -94,7 +94,9 @@ const vpd = (v) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Ma
 
 let IDX = null, CUR = null, CURFILE = null, SPELL = 0, LOGTYPE = 'all', TAB = 'over';
 const cache = {};
-const load = (p) => (cache[p] = cache[p] || fetch(`${BASE}/${p}`).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); }));
+// the shared loader (public/wce-load.js): a cover for the time a front office's file takes to arrive
+const covered = (kind, label, wait) => { const off = window.wceLoad ? wceLoad.cover(kind, label, Math.max(60, document.querySelector('.sv-tabs').getBoundingClientRect().bottom) + 'px') : () => {}; return wait.finally(off); };
+const load = (p) => (cache[p] = cache[p] || (window.wceLoad ? wceLoad.fetch : fetch)(`${BASE}/${p}`).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); }));
 
 // ---------------------------------------------------------------- home and leaders
 // Ranked by the blend at the default: points + lambda x expected titles added, lambda set so each accounts for half of
@@ -239,7 +241,7 @@ const TABS = [['over', 'Overview'], ['draft', 'Draft'], ['trades', 'Trades'], ['
 function show(file, tab) {
   TAB = TABS.some((t) => t[0] === tab) ? tab : 'over';
   if (CUR && CURFILE === file) { view('card'); return pane(); }
-  return load(`g/${file}.json`).then((g) => { CUR = g; CURFILE = file; SPELL = g.spells.findIndex((s) => s.active); if (SPELL < 0) SPELL = g.spells.length - 1; LOGTYPE = 'all'; card(); })
+  return covered('head tabs bars*2 chart', 'Loading every move he made', load(`g/${file}.json`)).then((g) => { CUR = g; CURFILE = file; SPELL = g.spells.findIndex((s) => s.active); if (SPELL < 0) SPELL = g.spells.length - 1; LOGTYPE = 'all'; card(); })
     .catch((e) => { view('card'); CUR = CURFILE = null; ['ini', 'meta', 'photoCredit', 'place', 'ctabs'].forEach((k) => { $(k).innerHTML = ''; }); $('spellChips').hidden = true; document.querySelectorAll('.pane').forEach((p) => { p.hidden = true; }); $('name').textContent = 'Not found'; $('missing').hidden = false; $('missing').textContent = `That front office could not be loaded (${e.message}). Search for a GM or a team above.`; });
 }
 const fact = (l, v, sub, k) => `<div class="tile"><div class="tl">${l} ${info(k)}</div><div class="tv">${v}</div><div class="ts">${sub}</div></div>`;
@@ -838,6 +840,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#homeMore')) { STATE.home.n = Infinity; home(); }
   if (!e.target.closest('.chartwrap')) document.querySelectorAll('.tip:not(#webTip)').forEach((x) => { x.hidden = true; });
 });
+if (window.wceLoad) wceLoad.plan(['/gms/index.json', ...(/^#g=/.test(location.hash) ? [`/gms/g/${location.hash.slice(3).split('&')[0]}.json`] : /^#web/.test(location.hash) ? ['/gms/web.json'] : [])]);
 load('index.json').then((idx) => {
   IDX = idx;
   $('ver').textContent = $('footVer').textContent = 'v' + idx.meta.version;
@@ -857,5 +860,5 @@ load('index.json').then((idx) => {
   window.addEventListener('resize', () => { if (window.innerWidth === w0) return; w0 = window.innerWidth; if (!$('card').hidden && CUR) pane(); else if (!$('l-trades').hidden && !$('leaders').hidden) calls(); });
   webStart(); vsStart();
   window.addEventListener('hashchange', route);
-  route();
-}).catch((e) => { $('homeBoard').innerHTML = `<p class="cap">NBA GM Savant's data could not be loaded (${esc(e.message)}). Try again in a minute.</p>`; });
+  return Promise.resolve(route()).then(() => { if (window.wceLoad) wceLoad.ready(); });
+}).catch((e) => { if (window.wceLoad) wceLoad.fail("NBA GM Savant's data could not be loaded. Try again in a minute."); $('homeBoard').innerHTML = `<p class="cap">NBA GM Savant's data could not be loaded (${esc(e.message)}). Try again in a minute.</p>`; });

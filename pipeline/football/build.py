@@ -13,14 +13,14 @@ Design notes worth keeping:
     stabilization thresholds are expressed in. Together they are what a bar needs.
   * Comps and weakness comps ARE precomputed, because they need the whole league at once.
 """
-import csv, json, math, os, re, sys, datetime
+import csv, gzip, json, math, os, re, sys, datetime
 from collections import defaultdict
 
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from metrics import (METRICS, POS_PANELS, POS_LABEL, GROUP_LABEL, HEADLINE, WEAK_DIMS,
+from metrics import (COV, DEF, FRONT, PASSC, METRICS, POS_PANELS, POS_LABEL, GROUP_LABEL, HEADLINE, WEAK_DIMS,
                      QUALIFY, QUALIFY_FALLBACK, TIER_SINCE, DENOMS, DENOM_CORE)
 from teams import TEAMS, ERA, CANON, canon
 from tracked import NO_TARGETS
@@ -731,6 +731,55 @@ def load_ftn(y):
                 acc[pid][k] += float(v or 0)
         return acc
     return roll(j.get('qb', [])), roll(j.get('rush', [])), roll(j.get('rec', []))
+
+
+# position, kind in the adjepa files, the stat, and the plain one it starts from
+ADJUSTED = (('QB', 'pass', 'epadbx', 'epadb'), ('RB', 'run', 'epacarx', 'epacar'), ('P', 'punt', 'pepax', 'pepa'))
+# {stat: (kind, positions, the count its total is divided by)}
+OTHERS = {'epasnx': ('route', PASSC, 'opsnap'), 'rushepa': ('rush', FRONT, 'dpsnap'), 'covepa': ('cov', COV, 'dpsnap'),
+          'rsepa': ('stop', DEF, 'drsnap'), 'fgpax': ('kick', ['K'], None)}
+
+
+def load_adjusted(y, finished=False):
+    """Adjusted EPA (adjepa/). 2013 on. For the stats that start from one already on the card, {position: {player: (stat,
+    plain stat, {what was taken out: EPA per play})}}; for the rest, {stat: {player: [count, total, {part}]}}.
+
+    The season being played comes from adjepa/season.py. A finished one comes from the yearly build, whose file is in
+    the repository. Absent for a season neither covers, and then the stat simply is not set."""
+    p = os.path.join(AGG, 'adjepa_%d.json' % y)
+    if os.path.exists(p) and not finished:
+        with open(p) as f:
+            j = json.load(f)
+    else:
+        with gzip.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'adjepa', 'past.json.gz'), 'rt') as f:
+            j = json.load(f).get(str(y)) or {}
+    rows = {}
+    for pos, kind, key, plain in ADJUSTED:
+        rows.setdefault(pos, {}).update({gid: (key, plain, v[2]) for gid, v in (j.get(kind) or {}).items()})
+    rows.update({key: j.get(kind) or {} for key, (kind, _, _) in OTHERS.items()})
+    return rows
+
+
+def add_adjusted(rec, rows):
+    """His adjusted EPA is the plain EPA on his card plus each part, so the card's own numbers add up to it."""
+    key, plain, parts = (rows.get(rec['pos']) or {}).get(rec['id']) or (None, None, None)
+    if key and rec['m'].get(plain) is not None:
+        rec['ax'] = {k: rnd(v, 4) for k, v in parts.items()}
+        rec['m'][key] = rnd(rec['m'][plain] + sum(rec['ax'].values()), 4)
+    for key, (kind, pos, den) in OTHERS.items():
+        have = rows.get(key) or {}
+        # On the field and never thrown to, or in on no stop, is a true zero. In the charted ones and the kicks, a man
+        # who is not there was not seen, and gets nothing.
+        n, total, parts = have.get(rec['id']) or ((0, 0, {}) if have and kind in ('route', 'stop') else (0, 0, None))
+        by = rec['d'].get(den) if den else n
+        if rec['pos'] not in pos or not by or parts is None:
+            continue
+        # A receiver's parts are totals over his targets, so they are spread over his snaps like the EPA itself. The
+        # others are already per snap or per kick.
+        parts = {k: rnd(v / by if kind == 'route' else v, 4) for k, v in parts.items()}
+        rec['m'][key] = rnd(rnd(total / by, 4) + sum(parts.values()), 4)
+        if parts:
+            rec.setdefault('axs', {})[key] = parts
 
 
 def load_line(y):
@@ -1874,6 +1923,7 @@ def main():
         qb_a, rush_a, rec_a, pen_a = load_pbp(y)
         fqb_a, frush_a, frec_a = load_ftn(y)
         line_a = load_line(y)
+        adjusted = load_adjusted(y)
         wteams = load_weekteams(y, ids_y)
         accos = season_accolades(df.reset_index(drop=True), y)
         onf_a, onf_teams = load_onfield(y)
@@ -1961,6 +2011,7 @@ def main():
                         for k, v in d.items() if v},
                 qualified=qualified,
             )
+            add_adjusted(rec_out, adjusted)
             if 'anya' in m:
                 rec_out['awin'] = {'anya': rnd(award.anya_as_fitted(r), 4)}
             if gid in wteams:

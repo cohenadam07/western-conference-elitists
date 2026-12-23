@@ -257,9 +257,9 @@
     askedFor = asked;
     noCardNote(asked, id).then(function () { if (CACHE[id] && shownFor === id) draw(CACHE[id]); });
     if (CACHE[id]) { draw(CACHE[id]); return; }
-    el.innerHTML = '<div class="ct-load">loading contract…</div>';
+    el.innerHTML = '<wce-loading kind="rows" size="sm" label="Loading his contract">Loading contract…</wce-loading>';
     var metaP = META ? Promise.resolve(META) : fetch('/contracts/meta.json').then(function (r) { return r.json(); }).then(function (m) { META = m; return m; });
-    metaP.then(function () { return fetch('/contracts/p/' + id + '.json'); }).then(function (r) {
+    metaP.then(function () { return (window.wceLoad ? wceLoad.fetch : fetch)('/contracts/p/' + id + '.json'); }).then(function (r) {
       if (r.status === 404) return null;
       if (!r.ok) throw new Error(r.status);
       return r.json();
