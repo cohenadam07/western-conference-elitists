@@ -24,6 +24,7 @@ import re
 import numpy as np
 import pandas as pd
 from .paths import RAW, WORK
+from . import same_player
 
 KEYS = ["game_id", "team", "pid"]
 
@@ -55,6 +56,36 @@ def _credit_ids(frame, cols, team_col, **vals):
     if not parts:
         return None
     return pd.concat(parts, ignore_index=True).groupby(KEYS).sum().reset_index()
+
+
+# The box score leaves "inside 20" and "touchbacks" at nought for nearly every punter in these seasons (B386): Braden Mann
+# pinned Mississippi State at its 11 on Oct 27 2018 and the box says none. There they are counted from the plays.
+PUNT_BOX_EMPTY = [2009, 2010, 2011, 2012, 2015, 2016, 2017, 2018, 2019, 2020]
+IN20_RANGE = (0.20, 0.50)       # share of a season's punts inside the 20: 31% to 34% in every season the box has it
+
+
+def punts_placed(d):
+    """One row per punter-game: punts that ended inside the 20, and touchbacks, as the box score counts them (the ball
+    dead short of the 20 after any return; no touchback, no block). In the seasons the box has both, this gives the box's
+    number for 97% of punter-games inside the 20 and 99% of touchbacks."""
+    q = d[(d.cat == "punt") & d.punter.notna()]
+    txt = q.text.fillna("").str.lower()
+    tb = txt.str.contains("touchback", regex=False)
+    spot = q.ytg - q.yds_punted
+    end = spot + q.yds_punt_ret.fillna(0.0)
+    short = (spot > 0) & (spot < 20) & (end < 20) & ~tb & ~txt.str.contains("blocked", regex=False) & ~q.ptype.str.contains("Blocked", regex=False)
+    return pd.DataFrame({"game_id": q.game_id, "team": q.off, "pid": q.punter.astype("int64"), "n_in20": short.astype(float),
+                         "n_tb": tb.astype(float)}).groupby(KEYS).sum().reset_index()
+
+
+def check_punts(pbx, y):
+    """Stops a season whose inside-20 punts are not there: an empty column reads as a punter who never pinned anyone."""
+    n = pbx.bp_punts.sum()
+    if n < 500:
+        return
+    r = pbx.bp_in20.sum() / n
+    if not IN20_RANGE[0] <= r <= IN20_RANGE[1]:
+        raise SystemExit(f"{y}: {r:.1%} of punts inside the 20 in the box scores (31% to 34% in a normal season): the column is empty or wrong")
 
 
 def extend(d, k, out, y, filt):
@@ -203,6 +234,7 @@ def extend(d, k, out, y, filt):
     dfn["has_box"] = dfn.has_box.fillna(False).astype(bool)
     # box: interception return yards (every season) and solo tackles (from 2024)
     pb = pd.read_parquet(RAW / "espn_cfb_player_box" / f"player_box_{y}.parquet")
+    pb = same_player.box(pb, y)
     pb = pb[pb.game_id.isin(set(d.game_id))].copy()
     pb["pid"] = pd.to_numeric(pb.athlete_id, errors="coerce")
     pb = pb[pb.pid.notna()]
@@ -236,6 +268,7 @@ def extend(d, k, out, y, filt):
     # his team in that game: the box score's, else the roster's
     tb = pb.drop_duplicates(["game_id", "pid"]).set_index(["game_id", "pid"]).team
     ros = pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet", columns=["team_id", "athlete_id"])
+    ros = same_player.roster(ros, y)
     ros = ros.assign(pid=pd.to_numeric(ros.athlete_id, errors="coerce"), team=pd.to_numeric(ros.team_id, errors="coerce")).dropna(subset=["pid", "team"])
     rteam = ros.drop_duplicates("pid").set_index(ros.drop_duplicates("pid").pid.astype("int64")).team.astype("int64")
     pen["team"] = tb.reindex(pd.MultiIndex.from_frame(pen[["game_id", "pid"]])).to_numpy()
@@ -337,5 +370,11 @@ def extend(d, k, out, y, filt):
     pr = pd.DataFrame({"game_id": pu.game_id, "team": pu.off, "pid": pu.punter.astype("int64"), "p_n": 1.0,
                        "p_ret_yds": pu.yds_punt_ret.fillna(0.0)}).groupby(KEYS).sum().reset_index()
     pbx = pp.groupby(KEYS)[["bp_punts", "bp_in20", "bp_tb", "bp_yds"]].sum(min_count=1).reset_index()
+    if y in PUNT_BOX_EMPTY:
+        pbx = pbx.merge(punts_placed(d), on=KEYS, how="left")
+        for dst, own in (("bp_in20", "n_in20"), ("bp_tb", "n_tb")):
+            pbx[dst] = pbx[own].fillna(0.0).clip(upper=pbx.bp_punts)
+        pbx = pbx.drop(columns=["n_in20", "n_tb"])
+    check_punts(pbx, y)
     out["pbox"] = pr.merge(pbx, on=KEYS, how="left")
     return out

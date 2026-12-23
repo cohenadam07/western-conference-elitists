@@ -23,6 +23,7 @@ from . import expand, fourth
 from .paths import WORK
 
 _CACHE = {}
+STUCK_CLOCK = 0.2
 C_SUM = ["c_ok", "c_db", "c_rush", "c_att", "c_press", "c_hur", "c_sack", "c_airok", "c_air0", "c_cair", "c_yacok", "c_yac0", "c_deep",
          "c_behind", "c_shotgun", "c_uc", "c_nh", "c_shotgun_epa", "c_uc_epa", "c_nh_epa", "c_press_epa", "c_clean", "c_clean_epa"]
 for _s in ("l", "m", "r"):
@@ -38,8 +39,13 @@ def prepare(d, y, games):
     # seconds to the next snap (same game and half), outside the two-minute drill
     nxt = d.groupby(["game_id", "halfb"]).secs_half.shift(-1)
     gap = (d.secs_half - nxt).clip(lower=0, upper=60)
-    d["pace_s"] = np.where(d.sc & ~d.twomin & gap.notna(), gap, 0.0)
-    d["pace_n"] = d.sc & ~d.twomin & gap.notna()
+    # a snap that carries the clock of the one before it is a clock nobody logged, not a play in 0 seconds: a game
+    # with more than one in five is left out of the pace (B387)
+    ok = d.sc & ~d.twomin & gap.notna()
+    stuck = (ok & (gap == 0)).groupby(d.game_id).transform("sum") / ok.groupby(d.game_id).transform("sum").clip(lower=1)
+    ok &= stuck <= STUCK_CLOCK
+    d["pace_s"] = np.where(ok, gap, 0.0)
+    d["pace_n"] = ok
     d["expl_pass"] = d.is_pass & d.expl              # teamgame.outcomes, split by kind
     d["expl_rush"] = d.is_rush & d.expl
     d["tm_epa"] = np.where(d.twomin, d.epa0, 0.0)
