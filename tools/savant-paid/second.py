@@ -439,7 +439,7 @@ def with_past(season, men, G, model):
         # the games he has played, then the ones left: how many of those, and at how many minutes
         of = full - G[i] if G[i] < full else 0
         share, before = min(q.n["avail"] / G[i], 1), min(came[0].get(i, 0) * per[0] / 82, 1) if mins[0].get(i) else 0
-        plays = L[0] + L[1] * share + (G[i] / full) * (L[2] + L[3] * share) + (L[4] + before * (L[5] + L[6] * share) if before else 0) + L[7] * max(ages[i] - 30, 0)
+        plays = L[0] + L[1] * share + (G[i] / full) * (L[2] + L[3] * share) + L[4] * max(ages[i] - 30, 0)
         plays, each, so_far = min(1, max(0, plays)), now / q.n["avail"], share * 82 * G[i] / full
         later = each if not before else (so_far * each + model["past"]["hold"] * mins[0][i] / came[0][i]) / (so_far + model["past"]["hold"])
         games = so_far + 82 * of / full * plays

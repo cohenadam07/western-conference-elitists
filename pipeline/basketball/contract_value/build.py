@@ -3,7 +3,7 @@ build.py: the small file behind NBA Savant's Value tab (public/contract-value/mo
 
 The tab works everything out in the browser from files the page already has (stats, salaries, the Savant value
 model). This file carries the few things that are not on the site: what a point of Savant value costs each season
-(contracts/data/gm_feed/market_price.json, the price GM Savant uses, never a second one), each season's Savant value
+(point.json, one price for the whole tab, checked against real contracts by point.py), each season's Savant value
 total per team (gm/out/era_scale.json, so a point means the same in every season), how many games a team played in
 the short seasons, which finished seasons a player spent on a rookie-scale or minimum salary, how far worth usually lands
 from the next contract (validate.py), how much past seasons count while a season is under way (past.py),
@@ -12,13 +12,16 @@ what games started count in his rating and how far a man lands from it (mix.py),
   python3 pipeline/basketball/contract_value/build.py            writes the file
   python3 pipeline/basketball/contract_value/build.py --check    exits 1 when the committed file is not what this builds
 
-Run it when market_price.json, era_scale.json or a finished season's salaries change. tools/savant-paid/check.mjs runs
+Run it when point.json, era_scale.json or a finished season's salaries change. tools/savant-paid/check.mjs runs
 --check, so a stale file fails the suite. No network, no keys.
 """
 import json
 import os
 import sys
 from collections import defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import point  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -68,21 +71,16 @@ def kinds(history, players, season_now, last, first):
 
 
 def build():
-    mp = load(CT, "data", "gm_feed", "market_price.json")
     era = load(ROOT, "pipeline", "basketball", "gm", "out", "era_scale.json")
-    price = mp["price_by_season"]
-    pooled = mp["max_excluded"]["by_era"]
-    priced = sorted(s for s, p in price.items() if p["priced"])
+    price = point.by_season()
+    priced = sorted(price)
     last = priced[-1]
     now = f"{int(last[:4]) + 1}-{(int(last[2:4]) + 2) % 100:02d}"
     seasons = {}
     for s in priced + [now]:
         src = s if s in price else last                 # the season under way borrows the last three seasons' price
-        p, e = price[src], pooled[price[src]["era"]]["pooled"]
-        lo, hi = (x / e["dollars_per_point_2026_27_cap"] for x in e["interval_2026_27_cap"])
         seasons[s] = {
-            "price": round(p["price_share_per_point"], 9),
-            "lo": round(p["price_share_per_point"] * lo, 9), "hi": round(p["price_share_per_point"] * hi, 9),
+            **{k: price[src][1][k] for k in ("price", "lo", "hi")},
             "era": round(era["reference_total_per_team_season"] / era["per_team_season"][src], 6),
         }
         if src != s:

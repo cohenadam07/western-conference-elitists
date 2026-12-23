@@ -498,12 +498,12 @@
     return out;
   }
   /* His season as it should look when it is over, on 82 games: the games he has played as they were, then the ones left. He plays a
-     share of those read from how much of this season and the last one he has played, how far along it is, and his age past 30; his
+     share of those read from how much of this season he has played, how far along it is, and his age past 30, never from last season's injuries; his
      minutes a game move from last season's to this one's, `hold` games of it counting as much as all of last season (past.py). */
   function seasonTime(p, gp, g, min, full, last, per, past) {
     var now = Math.min(1, gp / g), part = Math.min(1, g / full), had = last ? Math.min(1, (games(last) || 0) * per / 82) : 0, was = had && minutes(last) || 0, B = past.rest, mpg = min / gp, seen = 82 * part * now;
     if (!was) had = 0;
-    var x = [1, now, part, now * part, had ? 1 : 0, had, had * now, Math.max((p.age == null ? 27 : p.age) - 30, 0)], go = 0;
+    var x = [1, now, part, now * part, Math.max((p.age == null ? 27 : p.age) - 30, 0)], go = 0;
     x.forEach(function (v, i) { go += v * B[i]; });
     go = Math.max(0, Math.min(1, go));
     var then = had ? was / games(last) + seen / (seen + past.hold) * (mpg - was / games(last)) : mpg;

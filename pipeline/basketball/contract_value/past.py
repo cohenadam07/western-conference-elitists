@@ -14,8 +14,9 @@ count 0.4 and 0.16 of that. The smallest weight within half a percent of the bes
 counts for as much as the evidence allows. The weights are picked on the first ten seasons and then scored on the rest.
 
 Playing time is not blended. The games already played are what they were, and only the ones left are a guess: a straight
-line in how many of his team's games he has played so far, how many he played last season, how far along the season is and
-how far past 30 he is (LINE). His minutes a game from here start at last season's and move to this one's, HOLD games of it
+line in how many of his team's games he has played so far, how far along the season is and how far past 30 he is (LINE).
+How many he played last season was in it until later that day: without it the miss is the same, and smaller for men back from a
+lost season (Adam: "I don't think we can really predict games played"). His minutes a game from here start at last season's and move to this one's, HOLD games of it
 counting as much as all of last season. Until Dec 23, 2026 his past seasons' minutes were mixed into the games he had
 already played too, so a man back from a lost season was docked for it even when he had hardly missed a game (Tatum: 26 of
 29 played, priced on 62 of 82). The line is learned on the first ten seasons and scored on the rest, beside that blend.
@@ -177,10 +178,10 @@ def box_part(r):
     return sum(v for k, v in r["parts"].items() if k != "floor")
 
 
-def line(now, part, last, age):
-    """What the share of the games left he plays is read from. now, last: the share of his team's games he has played so far and
-    played last season (0: he did not play). part: how much of the season is gone."""
-    return [1, now, part, now * part, float(last > 0), last, last * now, max(age - 30, 0)]
+def line(now, part, age):
+    """What the share of the games left he plays is read from. now: the share of his team's games he has played so far. part: how
+    much of the season is gone."""
+    return [1, now, part, now * part, max(age - 30, 0)]
 
 
 def one(season):
@@ -227,7 +228,7 @@ def per_season(model, season):
 
 def ahead(x, by):
     """His share of the games left, and his minutes per team game over them."""
-    go = min(max(sum(a * b for a, b in zip(by, line(x["now"], x["part"], x["last"], x["age"]))), 0), 1)
+    go = min(max(sum(a * b for a, b in zip(by, line(x["now"], x["part"], x["age"]))), 0), 1)
     seen = 82 * x["part"] * x["now"]
     return go, go * (x["mpg"] if x["was"] is None else x["was"] + seen / (seen + HOLD) * (x["mpg"] - x["was"]))
 
@@ -250,7 +251,7 @@ def score(runs, kind, seasons):
 
 def learn_rest(runs, seasons):
     men = [x for s, _, _, time, _ in runs if s in seasons for by in time.values() for x in by.values()]
-    X = np.array([line(x["now"], x["part"], x["last"], x["age"]) for x in men])
+    X = np.array([line(x["now"], x["part"], x["age"]) for x in men])
     return [round(float(b), 4) for b in np.linalg.lstsq(X, np.array([x["games"] for x in men]), rcond=None)[0]]
 
 
