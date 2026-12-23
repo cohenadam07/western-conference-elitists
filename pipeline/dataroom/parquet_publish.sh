@@ -46,6 +46,9 @@ CHECK_MAX_ROWS="${PARQUET_CHECK_MAX_ROWS:-400000}"
 # kept that is held to its source once: RELEASE_LOOKS a table a run, since each is a download, newest first. One that
 # still holds its source only gets the checksum added; no file is written or uploaded for it.
 RELEASE_LOOKS="${PARQUET_RELEASE_LOOKS:-5}"
+# and no new one is started once a run has spent this many seconds on them: the download is 4 seconds or 150, by the
+# connection. The log names what is left, and the next run goes on from there.
+RELEASE_LOOK_SECONDS="${PARQUET_RELEASE_LOOK_SECONDS:-90}"
 # GitHub holds 1,000 files a release, and an upload past that fails. Every new file (a new season, or a new version of
 # one) goes to the first Data Room release with room for this run's files (push.sh dr_pick_release: PARQUET_RELEASES,
 # default "dataroom dataroom-2 dataroom-3", and PARQUET_RELEASE_ROOM, default 900), and its manifest entry names the
@@ -92,7 +95,8 @@ import { EXTRA, releaseHosted, releaseSha, sourceSha } from './pipeline/dataroom
 import { gunzipSync } from 'node:zlib'; import { readFileSync } from 'node:fs'
 const cat = JSON.parse(gunzipSync(readFileSync('public/dataroom/catalog.json.gz')))
 const man = readManifest(process.env.PARQUET_PLAN_MANIFEST || undefined)
-const [sport, only, maxFiles, maxMb, perRowDefault, maxStale, maxCheckRows, maxLooks] = process.argv.slice(1)
+const [sport, only, maxFiles, maxMb, perRowDefault, maxStale, maxCheckRows, maxLooks, lookSeconds] = process.argv.slice(1)
+let lookMs = 0
 const seen = [], unseen = []         // release-hosted seasons first held to their source now, and those left for a later run
 const changed = {}, unchecked = []   // changed: table -> [seasons, the first one's reason]
 const extra = Object.keys(EXTRA).filter((k) => k.startsWith(sport + '.')).map((k) => k.split('.')[1])
@@ -149,13 +153,18 @@ for (const t of tables) {
     } catch (e) { unchecked.push(key + ' ' + s + ' (' + String(e.message || e).replace(/\s+/g, ' ').slice(0, 80) + ')') }
   }
   looks.reverse()
+  let looked = 0
   for (const [s, file] of looks.slice(0, +maxLooks)) {
+    if (lookMs >= lookSeconds * 1000) break
+    looked++
+    const t0 = Date.now()
     try {
       const why = await sourceChanged(sport, t, s, man.tables[key])
       if (why) { stale.push([0, t, s]); (changed[key] = changed[key] || [[], why])[0].push(s) } else seen.push([t, s, file])
     } catch (e) { unchecked.push(key + ' ' + s + ' (' + String(e.message || e).replace(/\s+/g, ' ').slice(0, 80) + ')') }
+    lookMs += Date.now() - t0
   }
-  if (looks.length > +maxLooks) unseen.push(key + ' ' + (looks.length - maxLooks))
+  if (looks.length > looked) unseen.push(key + ' ' + (looks.length - looked))
   if (skipped) unchecked.push(key + ' (over ' + maxCheckRows + ' rows a season, not read)')
   rows.push([t, cur, missing])
 }
@@ -174,7 +183,7 @@ if (unseen.length) console.log('#UNSEEN ' + unseen.join(', '))
 console.log('#UNCHECKED ' + unchecked.length + ' ' + (unchecked.join('; ') || 'none'))
 console.log('#FRESH ' + (over ? rows.filter(([t, cur]) => !((man.tables[sport + '.' + t] || {}).seasons || {})[cur]).length : fresh))
 console.log('#BACKFILL ' + files + ' ' + Math.round(bytes) + ' ' + (over ? 1 : 0) + ' ' + (detail.join('; ') || 'none'))
-process.exit(0)" "$SPORT" "$ONLY" "$BACKFILL_MAX_FILES" "$BACKFILL_MAX_MB" "$BACKFILL_BYTES_PER_ROW" "$STALE_MAX_FILES" "$CHECK_MAX_ROWS" "$RELEASE_LOOKS" 2>"$OUT/plan.err")
+process.exit(0)" "$SPORT" "$ONLY" "$BACKFILL_MAX_FILES" "$BACKFILL_MAX_MB" "$BACKFILL_BYTES_PER_ROW" "$STALE_MAX_FILES" "$CHECK_MAX_ROWS" "$RELEASE_LOOKS" "$RELEASE_LOOK_SECONDS" 2>"$OUT/plan.err")
 # The plan's last line is #BACKFILL. Without it the plan died (out of memory, an exception, a kill): until Dec 2026 that
 # read as "no tables", the run wrote nothing, not even the season in progress, and checked in a success.
 if ! grep -q '^#BACKFILL ' <<< "$PLAN"; then

@@ -259,9 +259,16 @@ test('a copy never held to its source is held to it once, newest first, within t
   assert.match(wrong.out, /first: its values differ from its source/)
 })
 
+test('no first look is started once the run has spent its seconds on them, and the log names what is left', () => {
+  const none = planCfb((ss, past) => { for (const x of past) delete ss[x].src_sha }, { PARQUET_RELEASE_LOOK_SECONDS: '0' })
+  assert.deepEqual(none.seasons, [none.cur])
+  assert.doesNotMatch(none.out, /for the first time/)
+  assert.match(none.out, new RegExp(`left for the next runs: cfb\\.plays ${none.past.length}$`, 'm'))
+})
+
 test('a season just held to its source keeps the checksum of its file, and nothing else of its entry moves', () => {
   const sh = readFileSync(path.join(ROOT, 'pipeline/dataroom/parquet_publish.sh'), 'utf8')
-  const block = sh.slice(sh.indexOf('if [ -n "$SEEN" ]; then\n  node'), sh.indexOf('while read -r t seasons; do\n  [ -n "$t" ] || continue\n  [ "${REFUSED'))
+  const block = sh.slice(sh.indexOf('keep_seen() {'), sh.indexOf('while read -r t seasons; do\n  [ -n "$t" ] || continue\n  [ "${REFUSED')) + 'keep_seen plays; keep_seen games'
   assert.match(block, /writeManifest\(m\)/)
   const MAN = path.join(ROOT, 'public/dataroom/parquet.json.gz'), keep = readFileSync(MAN)
   try {
