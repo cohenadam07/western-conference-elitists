@@ -123,7 +123,9 @@ CHANGELOG = [
      'League penalties have their own grade, the picks taken away and cap room with no player for it, beside what the player gave the team: the Clippers\' ruling over Kawhi Leonard (September 2026) and the Bucks\' over Gary Trent Jr. (December 2026). Milwaukee\'s own 2031 and 2032 firsts are off its books, and Trent\'s contract ends this season. '
      'New: the trade web, every trade since 1979 in one picture. Tap a team to bring its trades to the middle, a dot to light up what led to a trade and what came of it, or follow one player from team to team. '
      'The trees are redrawn: under a front office\'s biggest moves, each piece that came back is followed until it left the team, with the points it gave, how it left and what it was traded for; the executive tree is drawn as families, with a name search. Four of its links, to a boss already gone when the hire was made, are removed, and 145 sourced ones are added.'),
-    ('2.0.1', '2026-12-22', 'Rankings: every GM is now charged for what he took over as it turned out. Until now a GM in office was charged only what his inherited roster was projected to give on his first day, so Jon Horst was not charged for most of what Giannis Antetokounmpo became, while a finished tenure always was. '
+    ('2.0.1', '2026-12-23', 'Everything is in wins and titles. Points are gone from the page: 31.7 of them were one win. '
+     'Rankings: three changes. Luck in the draft comes out: a GM gets little credit for winning the lottery, or for a first pick any GM would have made, such as Tim Duncan or Victor Wembanyama. A roster handed over counts half as it looked that day and half as it turned out, for every GM; until now a finished job was judged on hindsight alone, and a GM in office was not charged for what the stars he inherited became. And titles count half as won and half as expected, where only the chances counted before. '
+     'Every GM\'s page now opens on his three best and three worst moves, by how much his score leans on each. '
      'Contracts: a deal is graded on every season it covers, those still to come too, and an extension from the season it starts, against its pay. Until now an extension that had not started showed the value kept with no pay taken off. Stars now cost more per point than other players in the price a deal is held against, as they do in what teams pay, so the best players\' maximum deals look less like overpays. Options and guarantees reported since a deal was signed are read each night. '
      'Title chances: how much a team\'s preseason projection counts in the playoffs is now an average of every weight tested, by how well each has done, instead of the single best one. The old choice could jump on a small change in the data and take a past season\'s chances with it. Out of sample since 1989-90 the new one rates the champions better (log score 1.79 against 1.83). '
      'Front offices: hirings and firings are read from the news every two hours, and count once two outlets report the same one. Milwaukee let Jon Horst go on December 22, 2026. '
@@ -290,25 +292,28 @@ def _calib():
 
 
 NOTES = [
+    ('Wins', f'Everything on this page is in wins. Players are valued in points above a freely available player; {GR.POINTS_PER_WIN} points have been worth one win. The connector and the Data Room keep the points, and call wins added GM Value Added.'),
     ('Production', "Production is the team's scoring margin, with opponents' three-point and free-throw shooting moved 30%% of the way to the league average (Basketball-Reference opponent totals; 30%% is the share that best predicts a team's second half from its first, measured out of sample: the rest of opponents' shooting persists, more like defense than luck), at %.1f value points per point of margin, measured. Margin includes coaching." % gm5.ADJ_TO_VALUE),
     ('The player-value line', 'The second line counts production as player value above the league average team instead of margin.'),
     ('Player value', "A player's value is points above a replacement-level player at his position, on the same rating as the Value tab: his box score that season (BPM and Savant value), then what his lineups did beyond it over that season and the five before."),
     ('What we expect of a player', 'What a player is expected to give comes from three seasons of value and minutes, his age, how good he is when healthy, his best recent season (counted more the younger he is), how much of the offense runs through him, how much he has played, and, during a season, how he has played and how much he has missed. A torn ACL, Achilles or knee tendon counts, and so does a whole season sat out. Each past grade uses only what was known that day.'),
-    ('What a move counts', 'A trade or a signing counts each player only until he leaves: as a free agent, on waivers, or in a sign-and-trade. Traded on, he still counts, and what came back for him is the next trade. Re-signed, he still counts, and the re-signing gets its own grade beside it, not added. Draft picks are the exception: the first ten seasons count wherever they were played, because the grade is about who was picked. Points can miss what a title was worth, so expected titles are shown beside them.'),
+    ('What a move counts', 'A trade or a signing counts each player only until he leaves: as a free agent, on waivers, or in a sign-and-trade. Traded on, he still counts, and what came back for him is the next trade. Re-signed, he still counts, and the re-signing gets its own grade beside it, not added. Draft picks are the exception: the first ten seasons count wherever they were played, because the grade is about who was picked. Wins can miss what a title was worth, so titles are shown beside them.'),
     ('Before 2005-06', "Lineups start in 2005-06. Before that a player's value is his box score alone, which undersells defenders."),
-    ('League penalties', "When the league punishes a team for breaking the salary cap rules, the ruling gets its own grade: the picks taken away, at what each could be expected to bring on the day, and cap room taken up with no player for it, at what players paid that share of the cap usually give. The fine is dollars, so it has no points. The picks also leave the team's books that day, so GM Value Added already counts them; the ruling is not added again."),
-    ('Expected control', 'What a GM inherited and left counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
+    ('League penalties', "When the league punishes a team for breaking the salary cap rules, the ruling gets its own grade: the picks taken away, at what each could be expected to bring on the day, and cap room taken up with no player for it, at what players paid that share of the cap usually give. The fine is dollars, so it has no wins. The picks also leave the team's books that day, so wins added already counts them; the ruling is not added again."),
+    ('Expected control', 'A roster handed over counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
     ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. Against cost (from 2005-06) it does not repeat, so it has no percentile.'),
-    ('Skills', f"{repeat_sentence()} (repeatability tests on this page), so skills are shown as what happened, without percentiles. Skills overlap, so they don't add up to GM Value Added."),
+    ('Skills', f"{repeat_sentence()} (repeatability tests on this page), so skills are shown as what happened, without percentiles. Skills overlap, so they don't add up to wins added."),
     ('Early era', 'Before 1985 there were not enough earlier seasons to grade a decision at the time; drafts before 1990 are graded on how they turned out only.'),
     ('Protections', 'Pick protections before 2017 are hand-filled from press coverage for the biggest trades; elsewhere an unknown protection makes the at-the-time grade low confidence.'),
     ('Transactions before 2000', "Moves before 2000 come from Basketball-Reference, checked against who actually played for each team."),
-    ('Salaries', 'GM Value Added counts value, not salary. Beside it, from 2005-06: what each signing and re-signing cost against what the market paid that summer, payroll, luxury tax, dead money, the seasons over the tax and aprons, and a cap outlook for every active GM. Earlier seasons are judged without salaries. Salaries come from the Contract tab, verified there.'),
+    ('Salaries', 'Wins added counts value, not salary. Beside it, from 2005-06: what each signing and re-signing cost against what the market paid that summer, payroll, luxury tax, dead money, the seasons over the tax and aprons, and a cap outlook for every active GM. Earlier seasons are judged without salaries. Salaries come from the Contract tab, verified there.'),
     ('Shared credit', 'Credit is split where two people ran the team at once or the handover date is not known; a No. 2 is shown under his lead and not counted.'),
-    ('Titles', f"Expected titles come from simulating every season since 1979-80 on its real schedule, seeding, play-in and bracket, the regular season from the same strength as the points (30% of opponents' shooting luck taken out), the playoffs from the raw margin blended with each team's preseason projection (it won an out-of-sample test against the luck-adjusted rating and other versions); the chances add up to one each season and beat \"best record wins\" by {_skill():.0f}% on Brier score. Expected titles added follows the points: titles above an average team's while he ran it, plus the titles of the roster he left, minus those of the roster he inherited."),
-    ('The blend', f"Blended = points + {LAM:,.0f} x expected titles added: at that rate points and titles each account for half of the spread across every GM spell, so one title = {LAM:,.0f} points (about {LAM / GR.POINTS_PER_WIN:.0f} wins). The slider moves from wins only to titles only."),
-    ('Decision titles', "A decision's expected titles are with it minus without it, season by season, with the team moved along the measured curve from player value to margin (more value on a strong team buys less margin); a GM's are his teams' title chances shared out. The two answer different questions, so decisions' titles do not add up to a GM's."),
-    ('Playoff luck', 'Titles won minus expected titles: how much the bounces, injuries and matchups of the playoffs gave or took. It sits with the other luck and is not part of expected titles added.'),
+    ('Titles', f"Expected titles come from simulating every season since 1979-80 on its real schedule, seeding, play-in and bracket, the regular season from the same strength as the wins (30% of opponents' shooting luck taken out), the playoffs from the raw margin blended with each team's preseason projection (it won an out-of-sample test against the luck-adjusted rating and other versions); the chances add up to one each season and beat \"best record wins\" by {_skill():.0f}% on Brier score. Titles added follows the wins: titles above an average team's while he ran it, plus the titles of the roster he left, minus those of the roster he inherited and of his luck in the draft. A season's titles count half as won and half as expected; champions have won again a little more often than their chances said (12 titles against 8.0 expected in the seasons after a title), which supports counting the winning and does not fix how much."),
+    ('The blend', f"GMs are ranked on wins added plus {LAM / GR.POINTS_PER_WIN:.0f} wins for each title added: at that rate wins and titles each account for half of the spread across every GM job. The slider on Leaders moves from wins only to titles only. In the connector and the Data Room the same sum is in points ({GR.POINTS_PER_WIN} to a win, {LAM:,.0f} to a title)."),
+    ('Decision titles', "A decision's expected titles are with it minus without it, season by season, with the team moved along the measured curve from player value to margin (more value on a strong team buys less margin); a GM's are his teams' titles shared out. The two answer different questions, so decisions' titles do not add up to a GM's."),
+    ('Playoff luck', 'Titles won minus expected titles: how much the bounces, injuries and matchups of the playoffs gave or took. Half of it is in titles added, because half of each season counts as won or lost.'),
+    ('Hindsight', 'A roster handed over counts half as it looked that day and half as it turned out. Judged only on what came later, a GM gets credit for what his successor did with it; judged only on the day, he gets none for seeing what others missed. Tested on 126 people: neither end, nor anything between, predicted their later moves better, so the half is a choice.'),
+    ('Luck in the draft', 'Two kinds come out of the score. The lottery: what the slot his pick landed in is worth, less what the record that earned it was worth before the draw (from 1985). And obvious picks: the more certain that any GM would have taken the same man, by the draft boards of the time, the less of what he became above his slot is credited. Where fewer than two boards are on file, only a first pick a source calls certain counts as one: Olajuwon, Ewing, Duncan, LeBron James and Griffin. A pick traded for on draft night has no such luck.'),
     ('Built for the playoffs', 'Tested and not used: neither the share of a team\'s value in its top seven or eight players nor the share in its top two or three stars predicted playoff games beyond its season strength, out of sample.'),
     ('Discount', f'Ten seasons of projected value, 5% a year; 0%, 10% and 20% are shown. Trades of one pick for a later pick in the same round imply about {100 * (DISCOUNT_IMPLIED or 0):.0f}% a year (median of {DISCOUNT_N} trades), so the rate is a choice, not a measurement.'),
 ]
@@ -697,6 +702,16 @@ def value_to(aids, d, team):
     return sorted(out, reverse=True)
 
 
+def value_counted(aids, d, team):
+    """The headline's basis for a roster handed over: gm5.THEN of value_of (as it looked that day), the rest of value_to (as it
+    turned out). An asset both agree is worth nothing is left out."""
+    v = collections.Counter()
+    for part, rows in ((gm5.THEN, value_of(aids, d, team)), (1 - gm5.THEN, value_to(aids, d, team))):
+        for x, a in rows:
+            v[a] += part * x
+    return sorted(((round(x, 1), a) for a, x in v.items() if abs(x) > 0.25), reverse=True)
+
+
 def inherited_note(name, card, own):
     """One sentence when what he took over drives his number: inherited is at least twice everything else in it combined
     (his production and what he left). Every GM takes over and leaves his team's own future picks, so they are out of
@@ -821,6 +836,15 @@ def main():
         return worth_on[(d, team)]
     SEASON_ROWS = season_ranking(floor, {(t, d): round(sum(v for v, a in valued(d, t)), 1) for d, t in edge_days})
     PICKS = pick_ledger({t: H[(GR.TODAY, t)] for t in gm5.TEAMS_NOW})
+    # What if: each move's part of the score (whatif.py); the best and worst of them open his page and his line on the boards
+    words = {d['decision_id']: (move_short(d), decision_label(d)) for d in D if d.get('decision_id')}
+    what = whatif.pages(words, lambda r: f"{TCODE.canon(r['team'])}|{shown_start(r)}")
+
+    def top_moves(r, side=None):
+        w = what.get(r['person_id'], {}).get('jobs', {}).get(f"{TCODE.canon(r['team'])}|{shown_start(r)}")
+        full = lambda x: {'date': w['moves'][x[0]]['d'], 'type': w['moves'][x[0]]['t'], 'label': w['moves'][x[0]].get('f') or w['moves'][x[0]]['l'], 'short': w['moves'][x[0]]['l'], 'points': x[1], 'titles': x[2], 'at_time': x[3]}
+        return w and {k: [full(x) for x in w['top'][k]] for k in ('best', 'worst')}
+
     people = []
     for pid, spells in sorted(by_person.items(), key=lambda x: x[1][0]['person']):
         name = spells[0]['person']
@@ -832,7 +856,7 @@ def main():
             card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'seasons_counted', 'short', 'rank_note', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
                                       'gm_value_added_per_season', 'produced_margin_adj', 'produced_above_average', 'inherited', 'left', 'luck_gap',
                                       'gm_value_added_turned_out', 'inherited_turned_out', 'left_turned_out', 'headline_basis',
-                                      'gm_value_added_at_time', 'inherited_at_time', 'left_at_time',
+                                      'gm_value_added_at_time', 'inherited_at_time', 'left_at_time', 'pick_luck', 'lottery_luck', 'titles_pick_luck',
                                       'titles_added', 'titles_added_at_time', 'titles_added_turned_out', 'titles_produced_above_average', 'titles_expected', 'titles_won', 'titles_team_won',
                                       'playoff_luck', 'titles_inherited', 'titles_left', 'titles_inherited_at_time', 'titles_left_at_time', 'blended', 'titles_by_season') if k in r}
             if shown_start(r) != r['start']:
@@ -859,10 +883,10 @@ def main():
             card['portfolio'] = series
             last = portfolio_dates(r)[-1]
             # the lists, on the day the value is taken (his first handover in, his last out) and on the headline's basis:
-            # what he inherited as it turned out; what he left the same, or on today's projection while he is still in office (B458)
+            # half as it looked that day and half as it turned out, or today's projection for what a GM still in office holds (value_counted)
             card['lists_on'], own = {}, {}
             for side in ('inherited', 'left'):              # the day most of it changed hands (a tie: the last)
-                fn = value_of if r['active'] and side == 'left' else value_to
+                fn = value_of if r['active'] and side == 'left' else value_counted
                 ev = sorted(r['valued_on'][side], key=lambda x: (round(x[1], 2), x[0]))[-1:]
                 card[f'{side}_list'] = []
                 own[side] = sum(w_ * v for d_, w_ in r['valued_on'][side] for v, a in fn(H[(d_, r['team'])], d_, r['team']) if gm5.own_unmoved(a, d_))
@@ -906,6 +930,7 @@ def main():
             card['tax_line'] = tax_line(r, decs)
             if card['tax_line']:
                 card['tax_paid'] = card['tax_line']['tax_paid']          # every billed season, not only those whose every salary is on file
+            card['top_moves'] = top_moves(r)
             card['report'] = scouting(name, r, card, det, decs)
             cards.append(card)
         log = [{'id': did(d), 'date': d['agreed'], 'official': d['date'], 'type': d['type'], 'team': d['team'], 'team_name': team_name(d['team'], d['agreed']), 'label': decision_label(d), 'weight': w,
@@ -945,7 +970,8 @@ def main():
                  'gva': r[key][K], 'per_season': round(r[key][K] / max(r['seasons'], 0.25), 1), 'player_line': r['gm_value_added_player'][K],
                  'at_the_time': r['gm_value_added_at_time'][K], 'headline': r['gm_value_added'][K], 'basis': r['headline_basis'], 'rates': r[key], 'pct_all': pct(r[key][K], vals),
                  'active': r['active'], 'titles_added': r['titles_added_at_time'] if at else r['titles_added'], 'titles_won': r['titles_won'], 'titles_expected': r['titles_expected'],
-                 'playoff_luck': r['playoff_luck'], 'blended': bl(r)} for r in (rows[:n] if n else rows)]
+                 'playoff_luck': r['playoff_luck'], 'blended': bl(r),
+                 **({} if at else {k: t[k][0]['short'] for t in [top_moves(r) or {}] for k in ('best', 'worst') if t.get(k)})} for r in (rows[:n] if n else rows)]
     vals_at = sorted(r['gm_value_added_at_time'][K] for r in ranked)
 
     def unranked_board(rows):
@@ -977,9 +1003,7 @@ def main():
     for f in os.listdir(os.path.join(PUB, 'g')):       # a card from an earlier build whose GM has a new id is nobody's page
         if f.endswith('.json.gz') and f[:-8] not in {p['file'] for p in people}:
             os.remove(os.path.join(PUB, 'g', f))
-    # What if: each move's part of the score, a file a GM, read when that tab opens
-    words = {d['decision_id']: (move_short(d), decision_label(d)) for d in D if d.get('decision_id')}
-    what = whatif.pages(words, lambda r: f"{TCODE.canon(r['team'])}|{shown_start(r)}")
+    # What if: a file a GM, read when that tab opens
     for pid, w in what.items():
         dump(w, os.path.join(PUB, 'whatif', f'{safe(pid)}.json'))
     for f in os.listdir(os.path.join(PUB, 'whatif')):
@@ -988,10 +1012,10 @@ def main():
     dump(class_outlook.build(GR), os.path.join(PUB, 'class-outlook.json'))        # beside the future picks, in no grade
     idx = {'meta': {'version': VERSION, 'team_aliases': TCODE.ALIASES, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'apron_cost': {k: round(v, 1) for k, v in apron_cost.main().items()}, 'points_per_win': GR.POINTS_PER_WIN,
-                    'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each as it turned out, or has so far)',
+                    'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each on what it has done, or has so far)',
                     'pool_active': f'GMs in office now ({len(vals_act)})',
                     'pool_at_time': f'every GM spell, all on projection ({len(vals_at)} spells)',
-                    'headline_rule': 'every tenure as it turned out; a GM still in office as it has so far, the seasons ahead on projection',
+                    'headline_rule': 'what the team did, plus what he left less what he took over, each half as it looked that day and half as it has turned out (what a GM in office holds is on projection), less the luck of the lottery and of picks anyone would have made',
                     'discount_implied': None if DISCOUNT_IMPLIED is None else round(DISCOUNT_IMPLIED, 3), 'discount_trades': DISCOUNT_N,
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
                     'first_pick_curve_drafts': '%d-%s' % (FIRST_CURVE['drafts'][0], str(FIRST_CURVE['drafts'][-1])[2:]),
@@ -1088,8 +1112,11 @@ def rnd(v):
     return math.floor(v + 0.5)
 
 
-def fmt(v):
-    return f'{rnd(v):+,d}'
+def wins(v, sign='+'):
+    """Points as wins, the way the page prints them (app.js, sgn): one decimal under ten."""
+    w = abs(v) / GR.POINTS_PER_WIN
+    t = f'{rnd(w):,d}' if w >= 9.95 else f'{rnd(w * 10) / 10:.1f}'
+    return t if not sign or t == '0.0' else ('+' if v > 0 else '-') + t
 
 
 def spell_seasons(r):
@@ -1129,16 +1156,19 @@ def scouting(name, r, card, det, decs):
     ran = TCODE.era_span(r['team'], r['start'], r['end'])             # B39: "ran SEA 1986–1994", not "ran OKC"
     if r['ranked']:
         pool = [x for x in SP if x['ranked']]
-        rank = 1 + sum(1 for x in pool if x['gm_value_added'][K] > gva)
-        s.append(f"{name} ran {ran} {span} and added {fmt(gva)} points of value against an average GM in his seat ({fmt(ps)} a season), "
-                 f"{ordinal(rank)} of {len(pool)} spells ({ordinal(card['pct_all'])} percentile).")
+        rank = 1 + sum(1 for x in pool if x['blended'] > r['blended'])
+        s.append(f"{name} ran {ran} {span} and added {wins(gva)} wins ({wins(ps)} a season) and {r['titles_added']:+.2f} titles against an average GM in his seat, "
+                 f"{ordinal(rank)} of {len(pool)} GM jobs on the two together.")
     else:
         s.append(f"{name} ran {ran} {span}: {r['rank_note']}, so there is nothing of his to rank.")
     prod, net = r['produced_margin_adj'], r['left'][K] - r['inherited'][K]
     if abs(prod) > abs(net):
-        s.append(f"Most of it is what the team did on the floor while he ran it ({fmt(prod)} on luck-adjusted margin); what he {'holds today' if r['active'] else 'left'} against what he inherited adds {fmt(net)}.")
+        s.append(f"Most of it is what the team did on the floor while he ran it ({wins(prod)} wins on luck-adjusted margin); what he {'holds today' if r['active'] else 'left'} against what he inherited adds {wins(net)}.")
     else:
-        s.append(f"Most of it is the roster: {rnd(r['left'][K]):,d} {'on the books today' if r['active'] else 'left'} against {rnd(r['inherited'][K]):,d} inherited ({fmt(net)}), with {fmt(prod)} from the team's luck-adjusted margin.")
+        s.append(f"Most of it is the roster: {wins(r['left'][K], '')} wins {'on the books today' if r['active'] else 'left'} against {wins(r['inherited'][K], '')} inherited ({wins(net)}), with {wins(prod)} from the team's luck-adjusted margin.")
+    lk = r['pick_luck'][K]
+    if abs(lk) >= 3 * GR.POINTS_PER_WIN:
+        s.append(f"The lottery and picks any GM would have made {'brought him' if lk > 0 else 'cost him'} {wins(abs(lk), '')} wins, which are {'taken out' if lk > 0 else 'given back'}.")
     won, exp = r.get('titles_won', 0), r.get('titles_expected', 0)
     if won >= 0.5 or exp >= 0.05:
         wn = f"{won:.0f}" if abs(won - round(won)) < 0.05 else f"{won:.1f}"
@@ -1146,35 +1176,28 @@ def scouting(name, r, card, det, decs):
         # B37 (Dec 2026): "His teams won 3 titles" for Popovich, whose Spurs won 5: 3 is his credited share (shared credit)
         won_s = (f"His teams won {tw} title{'s' if tw != 1 else ''}; he is credited with {wn} of them (shared credit)" if tw > won + 0.05
                  else f"His teams won {wn} title{'s' if wn != '1' else ''}")
-        s.append(f"{won_s}, against {exp:.1f} expected (playoff luck {r['playoff_luck']:+.1f}); "
-                 f"counted in titles, he added {r['titles_added']:+.2f} expected titles against an average GM.")
-    if r['ranked'] and (card['pct_all'] or 0) <= 10 and won >= 1:
+        s.append(f"{won_s}, against {exp:.1f} expected (playoff luck {r['playoff_luck']:+.1f}).")
+    if r['ranked'] and (card['pct_blended'] or 0) <= 25 and won >= 1:
         il = card.get('inherited_list', [])
         inh = [a['label'] for a in il[:3] if il and a['value'] >= max(500, 0.2 * il[0]['value'])]
         ws = worst_stretch(spell_seasons(r))
         why = []
         if inh and r['inherited'][K] > 2000:
-            why.append(f"he inherited {' and '.join(inh)}, whose later production counts against him (what he inherited: {rnd(r['inherited'][K]):,d})")
+            why.append(f"he inherited {' and '.join(inh)}, which counts against him ({wins(r['inherited'][K], '')} wins in all)")
         if ws:
-            why.append(f"his teams from {season_label(ws[0][0])} to {season_label(ws[-1][0])} played below average ({fmt(sum(p for _, p in ws))})")
+            why.append(f"his teams from {season_label(ws[0][0])} to {season_label(ws[-1][0])} played below average ({wins(sum(p for _, p in ws))} wins)")
         if why:
-            s.append(f"The low rank despite the titles: {'; and '.join(why)}.")
+            s.append(f"The low rank despite the title{'s' if won >= 1.5 else ''}: {'; and '.join(why)}.")
     if det:
         dr, tr = det['drafting'], det['trades']
         if dr['picks'] >= 5:
-            s.append(f"His {dr['picks']} picks came out {fmt(dr['over_slot'])} against their slots" + (f"; the one that got away was {dr['passed_on'][0]['passed_on']}, taken {ordinal(dr['passed_on'][0]['their_slot'])}, after {last} chose {dr['passed_on'][0]['took']}." if dr.get('passed_on') else '.'))
+            s.append(f"His {dr['picks']} picks came out {wins(dr['over_slot'])} wins against their slots" + (f"; the one that got away was {dr['passed_on'][0]['passed_on']}, taken {ordinal(dr['passed_on'][0]['their_slot'])}, after {last} chose {dr['passed_on'][0]['took']}." if dr.get('passed_on') else '.'))
         if tr['n'] >= 5:
-            s.append(f"His {tr['n']} trades graded {fmt(tr['at_time'])} at the time and {fmt(tr['turned_out'])} as they turned out.")
-        lot = det['luck']['lottery']
-        if abs(lot) >= 100:
-            s.append(f"The lottery {'helped' if lot > 0 else 'cost'} him {abs(lot):,.0f} points against his odds.")
-    moves = [x for x in decs if x[0]['type'] in ('trade', 'sign-and-trade', 'draft', 'signing')]   # re-signings wait for salaries
-    best = max(moves, key=lambda x: (x[0]['turned_out'] or 0) * x[1], default=None)
-    worst = min(moves, key=lambda x: (x[0]['turned_out'] or 0) * x[1], default=None)
-    if best and (best[0]['turned_out'] or 0) > 300:
-        s.append(f"Best move ({best[0]['agreed'][:4]}, {fmt(best[0]['turned_out'] * best[1])}): {decision_label(best[0]).rstrip('.')}.")
-    if worst and (worst[0]['turned_out'] or 0) < -300:
-        s.append(f"Costliest ({worst[0]['agreed'][:4]}, {fmt(worst[0]['turned_out'] * worst[1])}): {decision_label(worst[0]).rstrip('.')}.")
+            s.append(f"His {tr['n']} trades graded {wins(tr['at_time'])} wins at the time and {wins(tr['turned_out'])} as they turned out.")
+    for k, head in (('best', 'Best move'), ('worst', 'Costliest')):
+        m = ((card.get('top_moves') or {}).get(k) or [None])[0]
+        if m and abs(m['points'] + LAM * m['titles']) > 300:
+            s.append(f"{head} ({m['date'][:4]}, {wins(m['points'])} wins and {m['titles']:+.2f} titles to his score): {m['label'].rstrip('.')}.")
     if card['splits']:
         # B37: "listed below" pointed at nothing wherever the report is read without the page (the connector): name them
         sp = card['splits']

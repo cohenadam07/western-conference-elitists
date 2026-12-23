@@ -2178,7 +2178,7 @@
     },
     {
       "id": "NBA GM Savant What if (gms/whatif: a GM's score, points, titles added and rank with moves taken out, or with only some kept)",
-      "definition": "The GM's own score less what the moves taken out brought: their points by season, at his share of each season he ran the team and at 5% a year in what he left, and the change in the team's title chance with those points gone. A trade out: he keeps what he sent. A draft pick out: the slot's average. A signing out: a freely available player (zero). A re-signing or extension out: the player leaves for nothing when the deal before it ended. A release out: he stays. Later moves that used what it brought go too; a later trade only if half or more of what he sent, by its worth that day, is gone. Everyone else's score stays as it is",
+      "definition": "The GM's own score less what the moves taken out brought: their points by season, at his share of each season he ran the team and at 5% a year in what he left, and the change in the team's title chance with those points gone. A trade out: he keeps what he sent. A draft pick out: the slot's average, less the luck in the draft that is out of his score already. A signing out: a freely available player (zero). A re-signing or extension out: the player leaves for nothing when the deal before it ended. A release out: he stays. Later moves that used what it brought go too; a later trade only if half or more of what he sent, by its worth that day, is gone. Everyone else's score stays as it is. The best and worst moves at the top of a GM's page are ranked by what each brought by itself: what its players gave until they left for nothing, less what those it sent went on to give; a man is listed once",
       "covers": "Every ranked GM job since 1979-80; the rank's pool is the GMs in office, or every job for a finished one. Coaching hires are not in it (never in the ranking). Not a forecast of what the team would have done instead: the page says so",
       "inputs": "The conserved decision streams (conserve.py), the title curve (titlecurve.py), the handover books (gm5.py)",
       "second_calc": "tests_whatif.py: every draft pick, signing and player-only trade of six GMs taken out, worked out again from each player's season totals with the team: 694 moves, 0 off by more than a point in any season (Dec 23, 2026). The page's own sums (page/whatif.js) against Python's on the built files, every move and all of them",
@@ -2186,26 +2186,50 @@
       "cases": "tests_whatif.py: Memphis without Desmond Bane (the extension and the 2025 trade fall, the 2020 trade stands), Miami without Dwyane Wade, a throw-in that does not undo a trade",
       "outside": "None: no public source publishes this number",
       "gate": "gm-savant-cloud.yml runs tests_whatif.py on what it built and turns the light red",
-      "checks": ["pipeline/basketball/gm/tests_whatif.py"],
-      "bugs": ["Caught by the second calculation before it shipped: a draft pick whose rights came in a draft-night trade did not take the later moves with it (Desmond Bane), and a player lost to an expansion draft or a ledger repair was taken off twice (Gerald Wallace, 2004). Both fixed Dec 23, 2026"]
+      "checks": [
+        "pipeline/basketball/gm/tests_whatif.py"
+      ],
+      "bugs": [
+        "Caught by the second calculation before it shipped: a draft pick whose rights came in a draft-night trade did not take the later moves with it (Desmond Bane), and a player lost to an expansion draft or a ledger repair was taken off twice (Gerald Wallace, 2004). Both fixed Dec 23, 2026"
+      ]
     },
     {
-      "id": "NBA GM Savant GM Value Added and expected titles added, a GM in office (nba.gm_seasons and nba.gm_spells: inherited, left, gm_value_added, titles_added, blended)",
-      "definition": "Produced (luck-adjusted margin above average while in charge) plus what is on the books today, on projection, minus what he took over as it turned out: what the team got from each inherited player and pick over ten seasons from that day at 5% a year, seasons not played yet on projection. Finished tenures use the same rule on both ends. The at-the-time figure values what he took over as projected on his first day",
+      "id": "NBA GM Savant GM Value Added (the page: Wins added) and titles added (nba.gm_seasons and nba.gm_spells: inherited, left, pick_luck, gm_value_added, titles_added, blended)",
+      "definition": "Produced (luck-adjusted margin above average while in charge) plus what he left, minus what he took over, minus his luck in the draft (own row). Left and taken over: every player and pick on the books that day, ten seasons at 5% a year, each counted half as projected that day and half as it turned out (seasons not played yet on projection by expected control); what a GM in office holds today is on projection. Titles: the same sum in titles, each season counted half as won and half as its chance, against one divided by the number of teams. The page shows points divided by 31.7 as wins. The rank: points plus titles at the rate that makes each half of the spread across every job. The two halves are choices, not measurements: no weight of either predicted 126 people's later moves better than another",
       "covers": "Every tenure since 1979-80; ranks name their pool (every tenure, or GMs in office)",
       "inputs": "The transaction ledger, player value by season, the projection and pick models, the title model",
-      "second_calc": "tests_in_office.py: what one GM left equals what the next inherited, within 0.11 points and 0.0002 titles, whether or not the next is still in office; the parts add up to the total",
+      "second_calc": "tests_in_office.py and tests_pickluck.py: the parts add up to the total, points and titles, for every job; what one GM left equals what the next inherited, within 0.11 points and 0.0002 titles. check.mjs repeats the sum at four discount rates on the built pages",
       "totals": "A trade's sides and a handover's sides add to zero (conserve.py)",
       "cases": "Jon Horst: Giannis Antetokounmpo's seasons in Milwaukee since 2017-18, added up by hand from the value table",
       "outside": "None: no public source publishes this number",
       "gate": "check:savant-gm fails if a GM in office has no as-it-turned-out figure; gm-savant-cloud.yml runs tests_in_office.py on the state it built",
       "checks": [
         "pipeline/basketball/gm/tests_in_office.py",
+        "pipeline/basketball/gm/tests_pickluck.py",
         "tools/savant-gm/check.mjs"
       ],
       "bugs": [
         "B458: a GM in office was charged for what he inherited as projected on his first day, a finished one as it turned out, so Jon Horst ranked 6th of 31 with most of Giannis Antetokounmpo's prime counted as his own work. Fixed Dec 22, 2026",
-        "B476: the season in progress counted as a full one (the margin so far read as a season's, about 82 games, after 22 played), while the games still to come were also in what a GM in office leaves; titles the same way. Up to 563 points (Scott Perry), up to 7 places of 31. Now both count by the share of the schedule played. Found building What if; fixed Dec 23, 2026"
+        "B476: the season in progress counted as a full one (the margin so far read as a season's, about 82 games, after 22 played), while the games still to come were also in what a GM in office leaves; titles the same way. Up to 563 points (Scott Perry), up to 7 places of 31. Now both count by the share of the schedule played. Found building What if; fixed Dec 23, 2026",
+        "Dec 23, 2026, not a bug but a change of method (Adam: \"It's not good enough yet\"): until then everything was judged on hindsight alone, titles counted only as chances (Jerry West's four titles were worth little), and a GM kept all of what a pick anyone would have made became"
+      ]
+    },
+    {
+      "id": "NBA GM Savant luck in the draft (nba.gm_spells pick_luck, lottery_luck, titles_pick_luck; page: Luck in the draft)",
+      "definition": "Taken out of GM Value Added. The obvious pick: the chance another GM in that spot takes the same man, times what he gave above what the slot usually gives, by season until he left for nothing. The chance: how often GMs took the best man left on the consensus board, the second best and so on, by pick range and by whether the boards agreed, a small group mixed with its wider one (5 picks' worth). A first pick every board had first, or that a source calls certain (sure_picks.json, five), is taken first (n + 0.5) / (n + 1) of the time, n the first picks the boards agreed on, all taken first so far. The lottery: the value of the slot landed on, less that of every slot by its chance on May 1, for the pick's own user. Seasons after he left the team count at 5% a year less from his last day. In titles: the same points as a share of the team's value that season, times the titles it counts for",
+      "covers": "Every draft pick of every GM since 1980; lottery 1985 on. Without a board, the average chance for that pick range. A pick bought on draft night has none",
+      "inputs": "Consensus boards (boards.json), the draft list, the lottery odds of each year, player value by season, the pick curve",
+      "second_calc": "tests_pickluck.py: the boards the first picks agreed on counted again from the board file; Victor Wembanyama's seasons from the value table; every San Antonio pick under Brian Wright added up to his card's figure",
+      "totals": "For every job the headline is produced plus left minus inherited minus this, at 0, 5, 10 and 20% a year",
+      "cases": "Wembanyama 2023, LeBron James 2003 (ends when he leaves in 2010), Anthony Davis 2012 (a trade does not end it), Greg Oden 2007 (a bust is forgiven in part), David Robinson 1987 and Anthony Bennett 2013 (not certain)",
+      "outside": "The five certain picks each carry a source in sure_picks.json",
+      "gate": "gm-savant-cloud.yml runs tests_pickluck.py on the state it built and turns the light red",
+      "checks": [
+        "pipeline/basketball/gm/tests_pickluck.py",
+        "tools/savant-gm/check.mjs"
+      ],
+      "bugs": [
+        "Caught before it shipped, Dec 23, 2026: the share of a man's seasons his team had was read from a stream already net of the slot, so Wembanyama's luck came out about 500 points low. Found by the hand-worked Wembanyama case"
       ]
     },
     {

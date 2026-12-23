@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>NBA GM Savant — WCE Hoops</title>
-<meta name="description" content="Every NBA general manager since 1979-80, judged like a fund manager: GM Value Added, every decision graded at the time and as it turned out, luck and shared credit kept apart."/>
+<meta name="description" content="Every NBA general manager since 1979-80, judged like a fund manager: wins and titles added, every decision graded at the time and as it turned out, luck and shared credit kept apart."/>
 <meta name="theme-color" content="#22395A"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -131,7 +131,7 @@ table.board .who{display:grid;grid-template-columns:24px 40px 1fr;gap:12px;align
 .who .rk{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right}
 .who a.gl{font-size:16px;font-weight:600;border:0;color:var(--ink);line-height:1.2}
 .who .ts{display:block;line-height:1.3;white-space:normal}
-table.board .bar{width:34%;min-width:170px}
+table.board .bar{width:18%;min-width:130px}
 table.board .early{font-family:var(--body);text-align:left}
 .nw{white-space:nowrap}
 table.board .sc{font-size:15px;font-weight:600}
@@ -299,7 +299,6 @@ a.pl,a.gl{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(34
 .bl-ends{display:flex;justify-content:space-between;max-width:520px;font-size:14px;color:var(--muted)}
 .pick{display:block;margin:4px 0 14px;max-width:460px}.pick span{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px}
 .pick select{width:100%;min-height:50px;font-size:17px;font-weight:600;padding:0 14px}
-table.full .bar{width:22%;min-width:180px}table.full .ex{display:none}table.full th.x{white-space:normal;max-width:96px}
 .lr{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr) 84px;gap:18px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .lr:hover{background:var(--sunk)}
 .lr .who{display:grid;grid-template-columns:24px 40px 1fr;gap:12px;align-items:center}
@@ -319,7 +318,6 @@ td.tn{white-space:nowrap}
   .place{grid-column:1/-1}
   .two{grid-template-columns:minmax(0,1fr)}
   .two>div+div>h3.sh{margin-top:26px}
-  table.board .sp,table.board .won{display:none}
 }
 @media (max-width:640px){
   .wrap{padding:12px 12px 48px}
@@ -344,17 +342,7 @@ td.tn{white-space:nowrap}
   .as{grid-template-columns:minmax(0,1fr) 24% 52px;gap:10px}
   table.t td.dl{min-width:230px}
   .ib{width:20px;height:20px}
-  /* the board on a phone: the bar goes under the name, nothing scrolls sideways */
-  table.board thead{display:none}
-  table.board,table.board tbody{display:block}
-  table.board tr.link{display:grid;grid-template-columns:1fr auto;padding:12px 0;border-bottom:1px solid var(--line)}
-  table.board tr.link td{border:0;padding:0}
-  table.board .who{grid-template-columns:22px 34px 1fr;gap:9px;min-width:0}
-  table.board .who .logo,table.board .who .shield{width:34px;height:34px}
-  table.board tr.link td.bar{grid-column:1/-1;grid-row:2;width:auto;min-width:0;padding:8px 0 0 31px}
-  table.board tr.link td.early{padding-left:74px;padding-top:2px}
-  table.board tr.link td.sc{align-self:center;padding-left:8px}
-  table.board tr.gap{display:block}table.board tr.gap td{display:block;padding:24px 0 6px;border:0}
+  /* the board on a phone: name, then wins and titles beside it, then the bar and his best and worst move. Nothing scrolls sideways */
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -363,20 +351,6 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 .strip .rv .ts,.strip .ts{white-space:nowrap}
 
 #log .rm{display:none}
-/* Leaders on anything narrower than a laptop: name and score, then the bar, then the other numbers in a line */
-@media (max-width:1000px){
-  table.full thead,table.full td.x{display:none}
-  table.full,table.full tbody{display:block}
-  table.full tr.link{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:14px 0;border-bottom:1px solid var(--line)}
-  table.full tr.link td{border:0;padding:0}
-  table.full .who{min-width:0}
-  table.full tr.link td.sc{align-self:center;padding-left:10px;font-size:18px}
-  table.full tr.link td.bar{grid-column:1/-1;grid-row:2;width:auto;min-width:0;padding:10px 0 0}
-  table.full tr.link td.early{padding:2px 0 0 88px}
-  table.full td.ex{display:grid!important;grid-column:1/-1;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:9px!important;font-size:15px;text-align:left}
-  table.full td.ex i{display:block;font:400 12.5px/1.3 var(--body);color:var(--muted)}
-  table.full tr.gap{display:block}table.full tr.gap td{display:block;padding:26px 0 6px;border:0}
-}
 @media (max-width:640px){
   .ltabs{gap:0;justify-content:space-between;position:relative}
   .ltabs button{font-size:14.5px}
@@ -541,13 +515,46 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 .wi-z .chip{white-space:nowrap}
 .wi-bar{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:8px 8px 8px 16px;background:#fff;border:1px solid #D4D1CB;border-radius:12px;box-shadow:0 6px 20px rgba(25,27,31,.14)}
 .wi-bar[hidden]{display:none}.wi-bar b{font-size:18px}.wi-bar .g{color:#1F7A4D}.wi-bar .b{color:#BC3A2C}
+
+/* the board: one score bar with a line at an average GM, wins and titles beside the name */
+table.board th.bar{width:18%}table.board .sc i,table.board .who .wn{font-style:normal}
+table.board .sc i{display:none}table.board .sc.dim{color:var(--muted);font-weight:500}
+table.board td.bw{font-family:var(--body);font-size:13px;line-height:1.4;text-align:left;white-space:normal;min-width:250px;max-width:360px}table.board th.bw{text-align:left}
+.bw span{display:block;overflow-wrap:anywhere}.bw i{font-style:normal;font-weight:600;color:var(--navy)}.bw span+span{margin-top:2px}.bw span+span i{color:#80602A}
+table.board .who .wn{display:none}
+.dv.sb{height:16px;background:var(--track);overflow:hidden}.dv.sb u{position:absolute;top:0;bottom:0;width:1px;background:var(--slate);z-index:1}
+@media (max-width:1000px){
+  table.board thead{display:none}table.board,table.board tbody{display:block}
+  table.board tr.link{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:14px 0;border-bottom:1px solid var(--line);column-gap:12px}
+  table.board tr.link td{border:0;padding:0}
+  table.board .who{min-width:0;grid-template-columns:22px 38px minmax(0,1fr);gap:9px}
+  table.board .who .wn{display:inline}
+  table.board tr.link td:first-child{grid-row:1/3}
+  table.board tr.link td.sc{grid-column:2;grid-row:1;align-self:end;font-size:18px;line-height:1.25}
+  table.board tr.link td.s2{grid-row:2;align-self:start;font-size:14px}
+  table.board .sc i{display:inline;font:400 12.5px/1 var(--body);color:var(--muted)}
+  table.board td.won{display:none}
+  table.board tr.link td.bar{grid-column:1/-1;grid-row:3;width:auto;min-width:0;padding:10px 0 0}
+  table.board tr.link td.bw{grid-column:1/-1;grid-row:4;max-width:none;min-width:0;padding-top:8px}
+  table.board tr.link td.early{grid-row:3;padding:2px 0 0 78px}
+  table.board tr.gap{display:block}table.board tr.gap td{display:block;padding:26px 0 6px;border:0}
+}
+/* one GM: rank, two percentile bars, best and worst moves, folded sheets */
+.place b span{font-family:var(--body);font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0}
+.pl2s{display:grid;gap:10px}.pl2>div:first-child{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:4px}
+.place .pl2 b{font-family:var(--mono);font-size:16px;font-weight:600;letter-spacing:0}.place p.pp{margin:8px 0 12px;font-size:12.5px}
+#bw .v{text-align:right}#bw .v i,.wi-list b i{font:400 12.5px/1 var(--body);color:var(--muted);margin-left:4px}#bw .t2,.wi-list b span{display:block;font-size:13px;font-weight:500;margin-top:2px}
+details.sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px}details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary .col-h{margin:0}details.sec>summary::after{content:"+";font-family:var(--mono);font-size:20px;color:var(--muted)}details.sec[open]>summary::after{content:"\2212"}
+details.sec[open]>summary{margin-bottom:12px}
+@media (max-width:640px){.sv-tabs{gap:20px}.ctabs{gap:18px}}
 </style>
 <script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
-<nav class="sv-tabs" aria-label="NBA GM Savant sections"><a class="sv-tab on" href="#" data-tab="gms">Front offices</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#web" data-tab="web">Trade web</a><a class="sv-tab" href="#tree" data-tab="tree">The tree</a><a class="sv-tab" href="#method" data-tab="method">How it works</a></nav>
+<nav class="sv-tabs" aria-label="NBA GM Savant sections"><a class="sv-tab on" href="#" data-tab="gms">GMs</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#web" data-tab="web">Trade web</a><a class="sv-tab" href="#tree" data-tab="tree">Tree</a><a class="sv-tab" href="#method" data-tab="method">Method</a></nav>
 <wce-loading boot cover for="deep" at="107px" kind="head tabs bars*2 chart" label="Loading NBA GM Savant"></wce-loading>
 <div class="wrap">
   <header class="top">
@@ -569,12 +576,12 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
       </div>
     </div>
     <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Who makes teams better</h2></div>
-      <div class="ctl"><div class="seg" id="homeSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="homeMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
-      <p class="sub">Percentiles are against every GM job since 1979-80.</p>
+      <div class="ctl"><div class="seg" id="homeSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="homeMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Both</button><button aria-pressed="false" data-v="points">Wins</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
+      <p class="sub">Wins and titles added, against an average GM in the same chair. Luck in the draft is taken out.</p>
       <div id="homeBoard"><wce-loading boot for="home" plain size="sm" kind="board" label="Loading the rankings">Loading…</wce-loading></div>
       <p class="cap" id="homePool"></p>
     </div>
-    <p class="cap"><b>What's new in v2.0.1.</b> Every GM is charged for the roster he took over as it turned out, not as it looked on his first day, so a star he inherited no longer counts as his own work. Contracts are graded on every season they cover, extensions included. <b>v2.0.0:</b> a new page. Each front office opens on an overview, with its draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Any two front offices can be set side by side, each season has a rank, and every pick owned or owed in the next seven drafts is listed with its terms. Every past move is graded again: a trade or signing now counts a player only until he leaves. The full list is in <a href="#method">How it works</a>. <span id="through"></span></p>
+    <p class="cap"><b>What's new in v2.0.1.</b> Everything is in wins and titles. Winning the lottery, or taking the player anyone would have taken, no longer counts as skill. A roster handed over is judged half on how it looked that day and half on how it turned out. Every GM's page opens on his best and worst moves, and a new What if tab takes any of them away. The full list is in <a href="#method">Method</a>. <span id="through"></span></p>
   </section>
 
   <!-- one GM -->
@@ -590,27 +597,26 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
       <div class="col wide"><p class="lead" id="lead"></p>
         <p class="cap inh-note" id="inhNote" hidden></p>
         <details class="fold"><summary>The full written report</summary><p id="report"></p></details></div>
-      <div class="col wide"><div class="ph"><h2 class="col-h">Where the job ranks</h2><span class="since" id="gvaSince"></span></div>
-        <div id="tbars"></div><div id="gva"></div></div>
-      <div class="col wide"><h2 class="col-h">How the number adds up</h2><p class="sub" id="sumNote"></p>
+      <div class="col wide" id="bwPanel" hidden><h2 class="col-h">Best and worst moves</h2><p class="sub" id="bwNote"></p><div class="two" id="bw"></div></div>
+      <div class="col wide"><h2 class="col-h">How it adds up</h2><p class="sub">In wins, against an average GM.</p>
         <div class="sum" id="sum"></div>
         <details class="fold"><summary>Other ways to count it</summary><div class="facts" id="gvaTiles"></div><div id="rates"></div></details>
         <div id="splits"></div></div>
       <div class="col wide" id="srPanel" hidden><h2 class="col-h">Season by season</h2> <button class="ib" type="button" data-x="season_rank" aria-expanded="false" aria-label="How is a season ranked?">i</button>
-        <p class="sub">The value each season added, ranked among every team that year: what the team did on the floor, plus how much its players and picks gained or lost from one July to the next, as projected then.</p>
+        <p class="sub">The value each season added, ranked among every team that year: what the team did on the floor, plus how much its players and picks gained or lost from one July to the next, as projected then. In wins.</p>
         <p class="lead" id="srLead"></p><div id="sr"></div><button class="more" type="button" id="srMore" hidden></button></div>
       <div class="col wide" id="penPanel" hidden><h2 class="col-h">The league's penalty</h2> <button class="ib" type="button" data-x="penalty" aria-expanded="false" aria-label="How is a penalty graded?">i</button><div id="pen"></div></div>
-      <div class="col wide" id="setPanel" hidden><h2 class="col-h">What the job came with</h2><p class="sub">For context. None of it is in the grade.</p><div class="facts" id="setTiles"></div></div>
       <div class="col wide"><h2 class="col-h">The whole tenure</h2> <button class="ib" type="button" data-x="portfolio" aria-expanded="false" aria-label="What is the portfolio?">i</button>
-        <p class="sub">Top: what every player and pick on the books was worth, ten seasons ahead. Bottom: the team's title chance each season. The numbers mark the moves listed below.</p>
+        <p class="sub">Top: what every player and pick on the books was worth in wins, ten seasons ahead. Bottom: the team's title chance each season. The numbers mark his best and worst moves, listed above.</p>
         <div class="chartwrap"><svg class="ch" id="port" role="img" aria-label="Value on the books and title chance, season by season"></svg><div class="tip" id="tip" hidden></div></div>
         <div class="key" id="portLegend"></div>
-        <div class="two" id="topMoves" style="margin-top:18px"></div></div>
-      <div class="col wide"><h2 class="col-h">Where the value came from</h2>
-        <p class="sub">Points a season, as it turned out. Each line is one GM job of two or more finished seasons; the thick one is this one. No skill repeats as it turned out (see How it works), so read these as what happened, not as talent. Skills overlap and don't add up to GM Value Added.</p>
-        <div id="skills"></div></div>
-      <div class="col wide"><h2 class="col-h">Titles</h2><p class="sub" id="titleNote"></p><div class="facts" id="titleTiles"></div></div>
-      <div class="col wide"><h2 class="col-h">What nobody could control</h2><p class="sub">Luck is measured and kept out of GM Value Added. Lottery from 1985, playoffs from 1979-80.</p><div class="facts" id="luck"></div></div>
+</div>
+      <details class="col wide sec"><summary><h2 class="col-h">Where the value came from</h2></summary>
+        <p class="sub">Wins a season, as it turned out. Each line is one GM job of two or more finished seasons; the thick one is this one. No skill repeats as it turned out (see Method), so read these as what happened, not as talent. Skills overlap and don't add up to wins added.</p>
+        <div id="skills"></div></details>
+      <details class="col wide sec"><summary><h2 class="col-h">Titles</h2></summary><p class="sub" id="titleNote"></p><div class="facts" id="titleTiles"></div></details>
+      <details class="col wide sec"><summary><h2 class="col-h">Luck</h2></summary><p class="sub">The lottery and picks any GM would have made are taken out of his number. Half of playoff luck stays in, because he did win those titles, or did not. The last two are shown only. Lottery from 1985, playoffs from 1979-80.</p><div class="facts" id="luck"></div></details>
+      <details class="col wide sec" id="setPanel" hidden><summary><h2 class="col-h">What the job came with</h2></summary><p class="sub">For context. None of it is in the grade.</p><div class="facts" id="setTiles"></div></details>
     </div>
 
     <div class="pane" id="p-draft" role="tabpanel" hidden>
@@ -626,10 +632,10 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
     <div class="pane" id="p-trades" role="tabpanel" hidden>
       <div class="col wide"><p class="lead" id="tradeLead"></p><div class="facts" id="payTiles"></div></div>
       <div class="col wide" id="tradeChart"><h2 class="col-h">Good call, or good result?</h2> <button class="ib" type="button" data-x="trades_at" aria-expanded="false" aria-label="What at the time means">i</button>
-        <p class="sub">Right: the trade looked good with only what was known that day. Up: it worked out. Points, each player counted until he left the team that got him; distances are square roots, so the small ones can be read. Tap a dot for the trade.</p>
+        <p class="sub">Right: the trade looked good with only what was known that day. Up: it worked out. Wins, each player counted until he left the team that got him; distances are square roots, so the small ones can be read. Tap a dot for the trade.</p>
         <div class="chartwrap"><svg class="ch" id="ts" height="440" role="img" aria-label="Every trade, at the time against how it turned out"></svg><div class="tip" data-for="ts" hidden></div></div></div>
       <div class="col wide"><div class="two" id="tradeLists"></div><div id="windows"></div></div>
-      <div class="col wide"><h2 class="col-h">The biggest moves, and where they led</h2><p class="sub">Each piece that came back, followed until it left the team: what it gave the team in points, how it left, and what it was traded for. Pieces that gave the most come first.</p><div id="moves"></div></div>
+      <div class="col wide"><h2 class="col-h">The biggest moves, and where they led</h2><p class="sub">Each piece that came back, followed until it left the team: what it gave the team in wins, how it left, and what it was traded for. Pieces that gave the most come first.</p><div id="moves"></div></div>
     </div>
 
     <div class="pane" id="p-roster" role="tabpanel" hidden>
@@ -638,7 +644,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
         <div id="left" style="margin-top:18px"></div></div>
       <div class="col wide" id="activePanel" hidden><h2 class="col-h">The bill</h2><div id="capOut"></div></div>
       <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?">i</button><p class="lead" id="pickLead"></p>
-        <p class="sub">In points, at today's expected value. Hollow bars are picks sent away or a swap the team owes. Tap a pick for its terms and how it moved.</p>
+        <p class="sub">In wins, at today's expected value. Hollow bars are picks sent away or a swap the team owes. Tap a pick for its terms and how it moved.</p>
         <div class="seg" id="pickSeg" aria-label="Which round"><button aria-pressed="true" data-v="1">Firsts</button><button aria-pressed="false" data-v="2">Seconds</button></div>
         <div class="two" id="picks" data-show="1"></div>
         <div id="classOut" hidden></div></div>
@@ -687,11 +693,11 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
   <section id="leaders" hidden>
     <div class="ltabs" id="ltabs" role="tablist" aria-label="Leaders"><button type="button" role="tab" data-v="rank" aria-controls="l-rank">Rankings</button><button type="button" role="tab" data-v="skills" aria-controls="l-skills">By skill</button><button type="button" role="tab" data-v="trades" aria-controls="l-trades">Trades: good or lucky</button></div>
     <div class="col wide" id="l-rank" role="tabpanel"><h2 class="col-h" id="lbH">The full rankings</h2>
-      <div class="ctl"><div class="seg" id="lbSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">In office</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="lbMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
+      <div class="ctl"><div class="seg" id="lbSeg" aria-label="Which front offices"><button aria-pressed="false" data-v="active">In office</button><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="lbMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Both</button><button aria-pressed="false" data-v="points">Wins</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
       <details class="fold blendctl" id="lbBlendCtl"><summary>Weigh wins against titles</summary>
         <input type="range" id="lbBlend" min="0" max="100" step="1" value="50" aria-label="Weight on titles, from wins only to titles only">
         <div class="bl-ends"><span>Wins only</span><span>Titles only</span></div><p class="cap"><span id="lbBlendNote"></span> <button class="ib" type="button" data-x="lambda" aria-expanded="false" aria-label="What is the blend?">i</button></p></details>
-      <p class="sub">Everyone is ranked on what they have done so far, against every GM job since 1979-80.</p>
+      <p class="sub">Everyone is ranked on what they have done so far, against an average GM in the same chair.</p>
       <table class="t board full" id="lb"></table><button class="more" type="button" id="lbMore" hidden></button><p class="cap" id="lbPool"></p></div>
     <div class="col wide" id="l-skills" role="tabpanel" hidden><h2 class="col-h">One skill at a time</h2>
       <label class="pick"><span>Skill</span><select id="skillSel"></select></label>
@@ -721,7 +727,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 
   <section id="method" hidden>
     <div class="col wide"><h2 class="col-h">How it works</h2>
-      <p class="lead" style="margin-bottom:14px">GM Value Added is what a GM's teams did on the floor above an average team, plus the value of the roster and picks handed on, minus what was there on day one. Expected titles added is the same sum counted in titles, and the blend puts the two together.</p><div id="notes"></div></div>
+      <p class="lead" style="margin-bottom:14px">Wins added is what a GM's teams won above an average team, plus the players and picks he left, minus the ones he took over, minus his luck in the draft. Titles added is the same sum counted in titles. GMs are ranked on the two together.</p><div id="notes"></div></div>
     <div class="col wide"><h2 class="col-h">Is it skill?</h2> <button class="ib" type="button" data-x="repeat" aria-expanded="false" aria-label="What is the repeatability test?">i</button>
       <p class="sub">Each person's decisions are split in half five ways and the halves correlated across people. A skill repeats when the correlation's 95% interval stays above zero. "Smallest it can detect" is the smallest true correlation the test would find four times in five.</p>
       <div class="scroll"><table class="t cards" id="rep"></table></div></div>
@@ -738,44 +744,44 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 <script>
 const EXPL = {
  "gva": {
-  "title": "GM Value Added",
-  "what": "How much value a GM created for his team compared with an average GM sitting in the same chair.",
-  "how": "Three parts, added up. Produced: how much better than an average team his teams played while he ran them. Plus what he left behind, minus what he inherited: the value of every player and pick on the books the day he handed the team on and the day he took it over, ten seasons ahead, each later season worth 5% less than the one before and weighted by the chance the team still controls the player. The 5% is a choice: a middle-of-the-road rate, because teams value winning sooner, and contract data couldn't measure it. It matters little at the top: between 3% and 8% the board barely changes (rank correlation 0.99 or higher, same top four), though mid-table GMs can shift up to about 25 places, so read exact mid-table ranks loosely. What he inherited is what the team went on to get from it, for every GM: a player's production for the team, then what he was traded for, and a pick at its slot's expectation once it was used. What he left is the same for a finished tenure. A GM still in office has handed nothing on, so it is what is on the books today, on our models' projection. Seasons not played yet are projected. The at-the-time version, with what he inherited as it looked on his first day, is shown beside it.",
+  "title": "Wins added",
+  "what": "How many more wins a GM was worth to his team than an average GM in the same chair. The connector and the Data Room call it GM Value Added and count it in points, 31.7 to a win.",
+  "how": "Four parts, added up. What his teams won above an average team while he ran them. Plus the players and picks he left, minus the ones he took over: everything on the books that day, ten seasons ahead, each season worth 5% less than the one before and counted by the chance the team still has the player. Each of those counts half as it looked that day and half as it turned out. (A GM still in office has handed nothing on, so what he holds today is on projection.) Minus his luck in the draft: the lottery, and picks any GM would have made. The half is a choice. Judged only on hindsight, a GM gets credit for what his successor did with a player; judged only on the day, he gets none for seeing what others missed. We tested every weight on how 126 people's later moves went and none was better than another. The 5% is a choice too.",
   "data": "Team scoring margins from every game since 1979-80, player value, our projection and pick models, and a ledger of every transaction (Basketball-Reference, ESPN, NBA.com, press).",
-  "limits": "Production uses the team's margin, which includes the coach's work. It counts value, not salary: payroll, tax and what deals cost are shown beside it, so a GM who spent heavily is not marked down for it. Everyone is ranked on what he has done so far: it is a total, so a short job can only have added so much, and it is labelled with its length. Finished and active tenures rank in one pool, on one rule: what each took over counts as it turned out. For a GM still in office, or one who left lately, the seasons ahead are projection. Hindsight cuts both ways: a GM who inherited a young star who became great is not credited for him, and one who inherited players who faded is not charged for what they were thought to be."
+  "limits": "Winning on the floor includes the coach's work. It counts value, not salary: payroll, tax and what deals cost are shown beside it. It is a total, so a short job can only have added so much, and it is labelled with its length. For a GM in office, or one who left lately, the seasons ahead are projection."
  },
  "pct": {
-  "title": "Percentile",
-  "what": "Where his GM Value Added ranks among every GM spell since 1979-80, on what each has done so far (or among active GMs, on the second bar).",
-  "how": "The share of spells with a lower number. 50th is the middle; 90th means he beat nine in ten.",
-  "data": "Every ranked spell in NBA GM Savant; the pool is named on the bar.",
-  "limits": "A spell is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out (see How it works)."
+  "title": "Percentiles",
+  "what": "Where he ranks among every GM job since 1979-80, on what each has done so far.",
+  "how": "The share of jobs with a lower number. 50th is the middle; 90th means he beat nine in ten.",
+  "data": "Every ranked job in NBA GM Savant.",
+  "limits": "A job is one person at one team, so a GM who ran two teams has two ranks. Skills have no percentile. No skill repeats as it turned out (see Method)."
  },
  "per_season": {
   "title": "Per season",
-  "what": "GM Value Added divided by the seasons he was in charge.",
-  "how": "Total GM Value Added ÷ seasons in charge (partial seasons count by the share of games he ran).",
-  "data": "As GM Value Added.",
-  "limits": "Short spells swing hard: one great or terrible roster on the way in or out moves a two-season number a lot."
+  "what": "Wins added divided by the seasons he was in charge.",
+  "how": "Wins added ÷ seasons in charge (a partial season counts by the share of games he ran).",
+  "data": "As Wins added.",
+  "limits": "Short jobs swing hard: one great or terrible roster on the way in or out moves a two-season number a lot."
  },
  "season_rank": {
   "title": "Season by season",
   "what": "How much value a front office added in one season, and where that ranked among the teams playing that year.",
-  "how": "Two parts, in points. On the floor: the team's scoring margin above average, with part of opponents' shooting luck taken out, as in GM Value Added. Players and picks: what everything on the books was projected to be worth on July 1 after the season, less the same on July 1 before it, ten seasons ahead at 5% a year. The sum is ranked against every team that season: 22 in 1979-80, 30 since 2004-05.",
+  "how": "Two parts, in wins. On the floor: the team's scoring margin above average, with part of opponents' shooting luck taken out, as in Wins added. Players and picks: what everything on the books was projected to be worth on July 1 after the season, less the same on July 1 before it, ten seasons ahead at 5% a year. The sum is ranked against every team that season: 22 in 1979-80, 30 since 2004-05.",
   "data": "Game results, the transaction ledger, and the projection and pick models as fitted on each date.",
   "limits": "A season runs from July 1 to June 30, so a June draft belongs to the season it closes. The rank is the team's: someone who ran part of a season carries the share shown. It judges each summer by what could be expected then, so it does not add up to a finished job's headline, which counts how things turned out. A champion can rank low when its players' best years were being used up. The season under way counts only the games played so far, and will move."
  },
  "produced": {
   "title": "Produced",
   "what": "How much better than an average team his teams played while he ran them.",
-  "how": "How much his teams outscored their opponents per game, turned into points. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). Each point of margin is worth 74.4 points, times the share of the season's games he ran.",
+  "how": "How much his teams outscored their opponents per game, turned into wins. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). A point of margin all season is worth 74.4 points of player value, 31.7 of them to a win, times the share of the season's games he ran.",
   "data": "Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 74.4 is measured: how much player value a point of margin is worth across every team-season.",
   "limits": "Margin includes coaching, health and schedule. The season in progress counts as far as it has gone, and early-season luck adjustments are noisy."
  },
  "left": {
   "title": "Left behind",
-  "what": "The value of the roster and picks he handed to the next GM. For an active GM, who hasn't handed the team on yet, it is the projected value of his current roster, and it updates nightly.",
-  "how": "Every player and pick on the books that day, the team's own picks in the next seven drafts included, ten seasons ahead (5% a year). For a finished tenure: what the team actually got, with seasons not played yet weighted by expected control, except that the team's own picks stay at what they were expected to bring that day: where the team finishes next and whom it takes are the next GM's doing. For an active GM: the projected value of the players and picks on the books today, weighted by the chance the team still controls them (his share of it where two people run the team); it is recalculated with each nightly refresh. Each later season is weighted by the chance the team still controls the player then: 1 while his contract runs (a contract follows him through trades; a sign-and-trade ends it), then the yearly rate at which teams have kept players like him (projected value, age, seasons in the league, restricted or unrestricted, time with the team), and the average curve by years ahead where his contract is not on file. A pick counts in full through its first-round rookie deal, then at the same rates. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis.",
+  "what": "The players and picks he handed to the next GM, in wins. A GM still in office has handed nothing on, so it is what is on the books today, and it updates nightly.",
+  "how": "Every player and pick on the books that day, the team's own picks in the next seven drafts included, ten seasons ahead (5% a year). For a finished job, half is what they were projected to give that day and half is what the team actually got, with seasons not played yet weighted by expected control. In the second half the team's own picks stay at what they were expected to bring that day: where the team finishes next and whom it takes are the next GM's doing. For a GM in office: the projected value of the players and picks on the books today, weighted by the chance the team still controls them (his share of it where two people run the team); it is recalculated with each nightly refresh. Each later season is weighted by the chance the team still controls the player then: 1 while his contract runs (a contract follows him through trades; a sign-and-trade ends it), then the yearly rate at which teams have kept players like him (projected value, age, seasons in the league, restricted or unrestricted, time with the team), and the average curve by years ahead where his contract is not on file. A pick counts in full through its first-round rookie deal, then at the same rates. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis.",
   "data": "The transaction ledger; player value for seasons played; our projection and pick models for seasons not played yet.",
   "limits": "Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened. Projections are the model's view on that day."
  },
@@ -787,17 +793,17 @@ const EXPL = {
   "limits": "Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened."
  },
  "player_line": {
-  "title": "Player-value line",
-  "what": "GM Value Added with production measured a second way: the team's total player value above the league average, instead of its margin.",
-  "how": "Same inherited and left; production is his players' value added up, above an average team's, by his share of each season. A player's value is points above a replacement-level player at his position, on the same rating as the Value tab: his box score that season (BPM and Savant value), then what his lineups did beyond it over that season and the five before.",
+  "title": "On what players did",
+  "what": "Wins added with production measured a second way: the team's total player value above the league average, instead of its margin.",
+  "how": "Same inherited and left; production is his players' value added up, above an average team's, by his share of each season. A player's value is what he gave above a freely available player at his position, turned into wins, on the same rating as the Value tab: his box score that season (BPM and Savant value), then what his lineups did beyond it over that season and the five before.",
   "data": "Player value for every player-season since 1979-80 (NBA Savant; play-by-play lineups from 2005-06).",
   "limits": "Lineups start in 2005-06. Before that a player's value is his box score alone, which undersells defenders. The headline uses margin, which counts everything. Where the two lines disagree, defense or coaching is usually why."
  },
  "rates": {
   "title": "Discount a year",
-  "what": "GM Value Added with future value weighted four ways.",
+  "what": "Wins added with future value weighted four ways.",
   "how": "Each later season of projected value counts 0%, 5% (the headline), 10% or 20% less than the one before. Higher rates favor GMs who won now over GMs who stocked the future.",
-  "data": "As GM Value Added.",
+  "data": "As Wins added.",
   "limits": "No rate is 'right'. Trades of one pick for a later pick in the same round imply about 35% a year, but that rests on only 5 trades."
  },
  "shared": {
@@ -809,10 +815,10 @@ const EXPL = {
  },
  "lottery": {
   "title": "Lottery luck",
-  "what": "How much the draft lottery helped or hurt him with his own first-round pick.",
-  "how": "The value of the slot his pick landed in, minus the average value of the slots his pre-lottery odds gave him. The windfall of landing a top pick stays here: taking the obvious player with it earns little under Drafting.",
-  "data": "The NBA's lottery odds in force each year (from 1985), our pick-value curve.",
-  "limits": "Only his own pick; picks owed to him by other teams are not counted here."
+  "what": "What the draft lottery gave him or took from him. It is taken out of his score.",
+  "how": "What the slot he picked in was worth, less what the record that earned the pick was worth on May 1, before the draw. It counts for whoever used the pick, because the draw was luck either way. A pick bought on draft night has none.",
+  "data": "The lottery odds in force each year (from 1985), our pick-value curve.",
+  "limits": "A season after he left counts less the later it is, like everything else he left."
  },
  "games_missed": {
   "title": "Games missed",
@@ -825,7 +831,7 @@ const EXPL = {
   "title": "Grade gap",
   "what": "How far his decisions turned out from how they looked when he made them.",
   "how": "The sum of each decision's how-it-turned-out grade minus its at-the-time grade, by his share.",
-  "data": "Every graded decision in his spell.",
+  "data": "Every graded decision in this job.",
   "limits": "Positive means things broke his way more than expected, which can be luck or a judgment the model could not see."
  },
  "drafting": {
@@ -854,7 +860,7 @@ const EXPL = {
   "what": "Whether his trades returned more than they cost, looking back.",
   "how": "For each trade: the value of what came in minus the value of what went out, over what each side of the deal actually got hold of, up to ten seasons ahead at 5%. A player counts until he leaves as a free agent, is waived, or goes in a sign-and-trade; if he is traded on, he still counts until one of those happens, and what came back for him is the next trade's credit. So a star who walks after one season counts for one season, not for what he then does elsewhere, and re-signing him keeps him counting. Every season ahead is weighted by the chance he is still there. A pick, or a man traded before his first season, is worth what its slot usually brings while a team still has the player (who was chosen there is the drafting team's grade). In a sign-and-trade, the player counts for what his new team got.",
   "data": "The transaction ledger, player value, our projection and pick models for seasons not yet played.",
-  "limits": "The grade is value for value: salary taken on and sent out, and dead money, are shown beside it from 2005-06, not counted in it. It counts points, not trophies: a one-year star who wins a title can lose on points and still win on titles, which are shown beside the points. Unconveyed future picks are valued by our pick model as of today."
+  "limits": "The grade is value for value: salary taken on and sent out, and dead money, are shown beside it from 2005-06, not counted in it. It counts wins, not trophies: a one-year star who wins a title can lose on wins and still gain on titles, which are shown beside them. Unconveyed future picks are valued by our pick model as of today."
  },
  "trades_at": {
   "title": "Trades, at the time",
@@ -894,7 +900,7 @@ const EXPL = {
  "coach": {
   "title": "Results under his coaches",
   "what": "How many more games his teams won than their rosters' talent said, under the head coaches he hired.",
-  "how": "For each coach he hired: the coach's wins above his roster's talent while he had the job, at 31.7 points per win. A coach who takes over during a season has the rest of that season measured against what such takeovers usually bring, because teams that change coaches then are having bad years. The total is then held close to zero until he has coached there for years: it keeps about 9% after a season and a half, a quarter after five seasons and half after fifteen, because one season swings about 8 wins on luck, health and players improving, while what lasts differs by only about 2 wins a season from coach to coach. A firing has no grade of its own: the coach who followed is graded as a hire.",
+  "how": "For each coach he hired: the coach's wins above his roster's talent while he had the job. A coach who takes over during a season has the rest of that season measured against what such takeovers usually bring, because teams that change coaches then are having bad years. The total is then held close to zero until he has coached there for years: it keeps about 9% after a season and a half, a quarter after five seasons and half after fifteen, because one season swings about 8 wins on luck, health and players improving, while what lasts differs by only about 2 wins a season from coach to coach. A firing has no grade of its own: the coach who followed is graded as a hire.",
   "data": "NBA Coaching Savant's wins above roster talent.",
   "limits": "This is what happened, not a rating of how well he picks coaches. Tested on every coaching change since 2002-03, wins above talent do not carry over: not from one season to the next, and not from a coach's last team to his next one. So there is no at-the-time grade. Wins above talent can also include players improving, luck and health. On a very talented roster most of the winning is credited to the players, so a coach like Steve Kerr can look modest here. It is the number on this page we trust least, and it is not added to his ranking. Scored from 2002-03 on; earlier moves are shown, not scored."
  },
@@ -922,23 +928,23 @@ const EXPL = {
  "portfolio": {
   "title": "The portfolio",
   "what": "The value of everything his team held, from his first day to his last.",
-  "how": "Every player and pick on the books, projected ten seasons ahead at 5% a year and weighted by expected control, measured each summer and each February. The numbered marks are the six moves that did most, as they turned out. Below it, the team's title chance each season.",
+  "how": "Every player and pick on the books, projected ten seasons ahead at 5% a year and weighted by expected control, measured each summer and each February. The numbered marks are his three best and three worst moves. Below it, the team's title chance each season.",
   "data": "The transaction ledger, our projection and pick models as of each date.",
   "limits": "A projection, so it moves with every season played. It counts value, not salary."
  },
  "lists": {
   "title": "Inherited and left behind, player by player",
   "what": "The players and picks behind the Inherited and Left behind numbers.",
-  "how": "Each asset's value on that day on the headline's basis, ten seasons ahead at 5%. Inherited: what the team got from it (its production for the team, then what it was traded for; a pick at its slot once used). Left behind: the same for a finished tenure; for an active GM, our models' projection of what is on the books today. Seasons not played yet are weighted by expected control (see Left behind). The biggest fourteen shown, dated the day the value is taken. Years left under contract are the contract on file that day.",
+  "how": "Each player's and pick's worth on that day, in wins, ten seasons ahead at 5% a year. For what a GM took over, and what a finished job left: half as projected that day, half as it turned out (what he gave the team, then what he was traded for; a pick at its slot once used). For a GM in office: our projection of what is on the books today. Seasons not played yet are weighted by expected control (see Left behind). The 20 most valuable are shown. Years left are on the contract on file that day.",
   "data": "As Inherited and Left behind.",
-  "limits": "In July and August the free agents a team could still keep are counted in the projected lists. The at-the-time figures, as projected on the day, are in the At the time numbers."
+  "limits": "In July and August the free agents a team could still keep are counted."
  },
  "built": {
   "title": "How the roster was built",
   "what": "Where the value on the books came from: the draft, trades, signings, or picks still to be used.",
   "how": "Each player is counted by the way the team last got him. One traded for within 30 days of being drafted counts as drafted, and re-signing a player who was already there is not a new arrival. Each is weighed by his value over the next ten seasons, the same value the list shows. The share of this season's minutes counts players whose latest arrival came after the GM's first day.",
   "data": "The transaction ledger, our projections, and this season's minutes.",
-  "limits": "The whole book is counted, not only the 20 listed. A few players were already on a roster when the record starts; they are shown as other. For a finished job the value is what the team went on to get from each of them."
+  "limits": "The whole book is counted, not only the 20 listed. A few players were already on a roster when the record starts; they are shown as other. For a finished job each counts half as it looked the day he left and half as it turned out."
  },
  "picks": {
   "title": "Every future pick",
@@ -966,7 +972,7 @@ const EXPL = {
   "what": "What a ruling for breaking the salary cap rules cost the team.",
   "how": "Each first-round pick taken away counts at what it could be expected to bring on the day of the ruling: the value of the slot that team was likely to have, season by season, by the chance a team still has the man taken there, 5% a year. All of his first ten seasons count, however far off the draft is. Cap room taken up with no player for it counts at what players paid that share of the cap have usually given. The player's own production is set beside the bill.",
   "data": "The league's announcements, the pick model, graded contracts since 2005-06.",
-  "limits": "What the player gave is not credit for the arrangement: no one can say what he would have done without it. The fine is dollars, so it carries no points. GM Value Added is not charged twice: the picks leave the team's books on the day, and cap room is money, which it never counts."
+  "limits": "What the player gave is not credit for the arrangement: no one can say what he would have done without it. The fine is dollars, so it carries no wins. Wins added is not charged twice: the picks leave the team's books on the day, and cap room is money, which it never counts."
  },
  "at_time": {
   "title": "At the time",
@@ -992,7 +998,7 @@ const EXPL = {
  "low_conf": {
   "title": "Low confidence",
   "what": "A grade that rests on something we could not confirm, or on a small sample.",
-  "how": "Set when the decision depends on a reconstructed transaction, an unknown pick protection before 2017, a free agent's departure dated from his last game, or a player who had played fewer than 2,000 NBA possessions in three seasons and was worth 50 points or more that day.",
+  "how": "Set when the decision depends on a reconstructed transaction, an unknown pick protection before 2017, a free agent's departure dated from his last game, or a player who had played fewer than 2,000 NBA possessions in three seasons and was worth about a win and a half or more that day.",
   "data": "The ledger's repair log and its sources.",
   "limits": "Tap the label for the reason."
  },
@@ -1006,7 +1012,7 @@ const EXPL = {
  "web": {
   "title": "The trade web",
   "what": "Every trade between two teams since the summer of 1979, joined by the players, picks and swap rights in them. Each team is a cluster and each dot in it is one of its trades, the oldest in the middle. A line between teams is one piece changing hands. A line inside a team runs from the trade that brought a piece in to the trade that sent it out, so following those lines is following an asset tree.",
-  "how": "Each piece is followed from the way it came to a team to the way it left. A pick that was used carries on as the player it became. The points beside a player are his player value for that team from the season he came to the season he left. The longest chain is the longest run of trades, each sending out a piece the one before brought in, that ends in something the team has today.",
+  "how": "Each piece is followed from the way it came to a team to the way it left. A pick that was used carries on as the player it became. The wins beside a player are what he gave above a freely available player for that team from the season he came to the season he left. The longest chain is the longest run of trades, each sending out a piece the one before brought in, that ends in something the team has today.",
   "data": "The same ledger as every grade here: Basketball-Reference and ESPN transactions, NBA.com player movement, and draft results.",
   "limits": "A link means the piece was part of the trade, not that it was worth the whole return: most trades have other pieces in them too. Cash, exceptions and considerations are not followed. Before about 2015 a traded pick is often filed without whose pick it was. Free agents who signed elsewhere end a line, even when a team kept their rights."
  },
@@ -1025,11 +1031,11 @@ const EXPL = {
   "limits": "A correction to the data behind a grade (a player matched to the wrong history, a pick booked wrongly) also re-grades it once."
  },
  "gva_at_time": {
-  "title": "GM Value Added, at the time",
-  "what": "GM Value Added with what he inherited and left valued as our models projected them on those days, for every tenure.",
+  "title": "All as it looked at the time",
+  "what": "Wins added with what he took over and left valued only as our models projected them on those days, and his luck in the draft left in.",
   "how": "Produced (as in the headline), plus the projected value of what he left on his last day, minus what he inherited on his first, ten seasons ahead at 5% a year and weighted by the chance the team still controls each player, from models fit only on seasons before each day.",
-  "data": "As GM Value Added, with the projection and pick models as of each day.",
-  "limits": "It judges what he handed on by what could be expected then, not by what it became. For active GMs it is the headline."
+  "data": "As Wins added, with the projection and pick models as of each day.",
+  "limits": "It judges what he handed on by what could be expected then, not by what it became."
  },
  "board": {
   "title": "The board",
@@ -1057,7 +1063,7 @@ const EXPL = {
   "what": "Credit for keeping a young player that an average GM would sometimes have traded away, and lost value doing so.",
   "how": "A little credit each time he kept a young player whom GMs in his spot have often traded away, and lost value doing it. It counts every player 24 or younger on his books when a trade deadline or an offseason opened and still there when it closed: how often teams traded players of that age and projection in earlier seasons, times the value they lost when they did. As it turned out from those trades' turned-out grades, at the time from their at-the-time grades. The deadline is the 30 days up to each season's last in-season trade; the offseason runs from the last game to the next opener.",
   "data": "The transaction ledger, our projections, every earlier season's trades.",
-  "limits": "A comparison with an average GM, not value that moved, so it is not part of GM Value Added. GMs rarely trade young players with high projections, so each hold earns a little; a team with more good young players has more chances. A cell with too few earlier trades falls back to players with a similar projection at any age. The season in progress has no deadline yet."
+  "limits": "A comparison with an average GM, not value that moved, so it is not part of wins added. GMs rarely trade young players with high projections, so each hold earns a little; a team with more good young players has more chances. A cell with too few earlier trades falls back to players with a similar projection at any age. The season in progress has no deadline yet."
  },
  "deviation": {
   "title": "Draft style: picks off the board",
@@ -1074,42 +1080,42 @@ const EXPL = {
   "limits": "Inferred from roster needs: nothing here says what the front office intended. Positions are coarse, and a roster's need can change by trade before the season starts."
  },
  "blended": {
-  "title": "Blended",
-  "what": "One number for a GM that counts both the good teams he built and the titles those teams were in position to win.",
-  "how": "GM Value Added in points, plus expected titles added times 5,150 points. At that rate the two halves spread GMs out equally across every GM spell since 1979-80, so neither drowns out the other. The slider changes the rate, from wins only to titles only.",
-  "data": "GM Value Added and expected titles added, both from the same luck-adjusted team strength.",
+  "title": "Overall",
+  "what": "The number GMs are ranked on: wins and titles together.",
+  "how": "Wins added, plus 96 wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.",
+  "data": "Wins added and titles added.",
   "limits": "The rate is a choice, not a measurement: it says how much a title is worth against regular-season strength, and reasonable people differ. Move the slider to see how much the order depends on it."
  },
  "lambda": {
-  "title": "The blend, and the slider",
-  "what": "How many points one expected title is worth in the blend.",
-  "how": "The default, 5,150 points a title (about 162 wins), is set so that points and titles each account for half of the spread across every GM spell. The slider runs from wins only (points alone) through the default in the middle to titles only (expected titles added alone). Each position in between is a different rate, shown beside it.",
-  "data": "Every GM spell in NBA GM Savant, finished and active.",
-  "limits": "Percentiles on the board follow the slider: they rank the number you are looking at, against the pool named above the table."
+  "title": "Wins against titles",
+  "what": "How many wins one title counts as in the ranking.",
+  "how": "The default, 96 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.",
+  "data": "Every GM job in NBA GM Savant, finished and active.",
+  "limits": "It is a choice, not a measurement. Move the slider to see how much the order depends on it."
  },
  "titles_added": {
-  "title": "Expected titles added",
-  "what": "GM Value Added counted in titles instead of points: how many more titles his teams were in position to win than an average GM in his seat.",
-  "how": "Three parts, as in the points. While he ran the team: each season's title chance minus an average team's share (one divided by the number of teams), times his share of the season. Plus the titles of the roster he left, minus those of the roster he inherited: for each later season, those players' share of the team's player value times the team's title chance, ten seasons ahead, each 5% less than the one before. The inherited roster counts as it turned out for every GM; the roster left counts as it turned out for a finished tenure, and on projection for a GM still in office.",
-  "data": "Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket (1979-80 to 2025-26): the regular season from the luck-adjusted strength the points use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. For seasons not yet played, a curve of title chance against projected strength fit on earlier seasons.",
-  "limits": "A title chance is the model's, not hindsight: it does not know who got hurt in May. An average team's chance is well below its share, because titles go to the best teams, so GMs of average teams come out a little below zero. Salaries are not in it yet."
+  "title": "Titles added",
+  "what": "The same sum as wins added, counted in titles.",
+  "how": "While he ran the team, each season's titles minus an average team's share (one divided by the number of teams). A season counts half as won and half as the model rated its chance. Plus the titles of the roster he left, minus those of the roster he took over (those players' share of the team's value times the season's titles, ten seasons ahead, half as it looked and half as it turned out), minus the titles of his luck in the draft.",
+  "data": "Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket (1979-80 to 2025-26): the regular season from the luck-adjusted strength the wins use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. For seasons not yet played, a curve of title chance against projected strength fit on earlier seasons.",
+  "limits": "Until December 2026 only the chance counted, so a GM who won four titles as a slight underdog got little for them. Champions have won again a little more often than their chances said (12 titles against 8.0 expected in the seasons right after one), which supports counting the winning and does not fix how much: the half is a choice. An average team's chance is well below its share, because titles go to the best teams, so GMs of average teams come out a little below zero."
  },
  "titles_produced": {
   "title": "Titles while he ran it",
-  "what": "How far his teams' title chances were above an average team's, season by season, added up.",
-  "how": "For each season: the team's title chance minus one divided by the number of teams, times the share of the season he was in charge. The season in progress counts at today's projected chance for the games played so far.",
-  "data": "The title model: every season replayed thousands of times on its real schedule and bracket, the regular season from each team's margin with 30% of its opponents' shooting luck taken out (the same strength as the points), the playoffs from its raw margin blended with its preseason projection.",
-  "limits": "A bad team and a lottery team count alike (both near zero chance), so tanking well and tanking badly look the same here; the points tell them apart."
+  "what": "How far his teams' titles, half as won and half as expected, were above an average team's, season by season, added up.",
+  "how": "For each season: half the title if they won it plus half its chance, minus one divided by the number of teams, times the share of the season he was in charge. The season in progress counts at today's projected chance for the games played so far.",
+  "data": "The title model: every season replayed thousands of times on its real schedule and bracket, the regular season from each team's margin with 30% of its opponents' shooting luck taken out (the same strength as the wins), the playoffs from its raw margin blended with its preseason projection.",
+  "limits": "A bad team and a lottery team count alike (both near zero chance), so tanking well and tanking badly look the same here; the wins tell them apart."
  },
  "titles_left": {
   "title": "Titles left behind and inherited",
   "what": "The titles that the roster and picks on the books were in position to win over the next ten seasons, on his last day (left behind) and his first (inherited).",
-  "how": "For each later season: those players' share of the team's player value times the team's title chance that season, each season 5% less than the one before. As it turned out for what every GM inherited and for what a finished tenure left; on projection (the projected roster against the league that day) for what a GM still in office has today and for the at-the-time version.",
+  "how": "For each later season: those players' share of the team's player value times the team's title chance that season, each season 5% less than the one before. Half as projected that day and half as it turned out; on projection alone for what a GM still in office has today.",
   "data": "The transaction ledger, player value, our projections and the title model.",
-  "limits": "Like the points, hindsight cuts both ways: inheriting a young star who became a champion counts against a GM, and leaving one counts for him."
+  "limits": "Like the wins, hindsight cuts both ways: inheriting a young star who became a champion counts against a GM, and leaving one counts for him."
  },
  "titles_at_time": {
-  "title": "Expected titles added, at the time",
+  "title": "Titles added, at the time",
   "what": "The same sum, with what he inherited and left valued as they could be seen on the day.",
   "how": "Each roster's projected strength against the league that day, put through the title curve fit only on seasons that had finished by then.",
   "data": "Point-in-time projections and title curves; nothing later is read (the leakage test deletes every later season and gets the same numbers).",
@@ -1120,7 +1126,7 @@ const EXPL = {
   "what": "Championships his teams won while he ran them.",
   "how": "One for each title, times his share of that season (a title split with a co-lead, or a season he took over midway, counts in part).",
   "data": "The NBA Finals results, 1979-80 on.",
-  "limits": "Shared credit splits a title the same way it splits points."
+  "limits": "Shared credit splits a title the same way it splits wins."
  },
  "titles_expected": {
   "title": "Expected titles",
@@ -1134,19 +1140,19 @@ const EXPL = {
   "what": "Titles won minus expected titles: what the bounces, injuries and matchups of the playoffs gave him or took away.",
   "how": "Titles won minus expected titles, over the same seasons.",
   "data": "The title model and the Finals results.",
-  "limits": "It sits with the other luck and is not part of expected titles added. Some of it may not be luck: a team built for the playoffs could beat its regular-season rating. We tested two versions of \"built for the playoffs\", the share of value in the top seven or eight players and the share in the top two or three stars, and neither held up out of sample."
+  "limits": "Half of it is in titles added, because half of each season counts as won or lost. Some of it may not be luck: a team built for the playoffs could beat its regular-season rating. We tested two versions of \"built for the playoffs\", the share of value in the top seven or eight players and the share in the top two or three stars, and neither held up out of sample."
  },
  "dec_titles": {
   "title": "A decision's expected titles",
   "what": "How many titles a decision added, or cost.",
-  "how": "The team's title chances with the decision minus its chances without it, season by season. Without it the team is weaker (or stronger) by the margin the decision's points were worth to it; extra value buys less margin on a team that is already strong. Played seasons are replayed with every other team and bounce unchanged; seasons ahead, and every season at the time, use the projected title curve. Ten seasons, 5% less each. A draft pick is measured against an average pick at its slot.",
+  "how": "The team's title chances with the decision minus its chances without it, season by season. Without it the team is weaker (or stronger) by the margin what the decision brought was worth to it; extra value buys less margin on a team that is already strong. Played seasons are replayed with every other team and bounce unchanged; seasons ahead, and every season at the time, use the projected title curve. Ten seasons, 5% less each. A draft pick is measured against an average pick at its slot.",
   "data": "The decision's grade by season, and the title model.",
-  "limits": "A different question from a GM's expected titles added, which shares out his teams' chances, so decisions' titles do not add up to it. A point counts most on a contender: a star taken from one costs far more titles than the same points on a weak team."
+  "limits": "A different question from a GM's titles added, which shares out his teams' chances, so decisions' titles do not add up to it. A win counts most on a contender: a star taken from one costs far more titles than the same wins on a weak team."
  },
  "dec_blended": {
-  "title": "A decision, blended",
-  "what": "The decision's points plus its expected titles at the default rate.",
-  "how": "How it turned out, in points, plus expected titles as it turned out times 5,150.",
+  "title": "Wins and titles together",
+  "what": "What the decision did for wins, plus its titles at the default rate.",
+  "how": "How it turned out, in wins, plus 96 wins for each title as it turned out.",
   "data": "The two grades beside it.",
   "limits": "The rate is the GM-level default; a single decision is not ranked on it."
  },
@@ -1159,15 +1165,15 @@ const EXPL = {
  },
  "cost_fa": {
   "title": "Free agency against cost",
-  "what": "How much more his signings were worth than what they were paid, in points.",
-  "how": "A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. Stars cost more per point than other players: between about 8% and 25% of the cap the price is steeper, and a max deal is read as \"worth at least this much\". At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.",
+  "what": "How much more his signings were worth than what they were paid, in wins.",
+  "how": "A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. Stars cost more for each win than other players: between about 8% and 25% of the cap the price is steeper, and a max deal is read as \"worth at least this much\". At signing: the pay the model predicts minus his actual pay, turned into wins at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.",
   "data": "Verified salaries from the Contract tab; GM Savant's projection on the day he signed; player value.",
   "limits": "From 2005-06: earlier signings are judged without salaries. Every season of a deal counts at signing, those still to come too, an extension from the season it starts. An option or a guarantee still open counts the way the side that holds it would use it, on what was projected the day he signed. As it turned out covers the seasons finished so far, so a deal that has not started has no such grade yet. Max deals still grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile."
  },
  "cost_resign": {
   "title": "Re-signing and extensions against cost",
-  "what": "How much more the players he kept were worth than what keeping them cost, in points.",
-  "how": "As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract.",
+  "what": "How much more the players he kept were worth than what keeping them cost, in wins.",
+  "how": "As Free agency against cost, for re-signings and extensions: the wins the market would have had to be paid for, minus the wins his pay bought, over the contract.",
   "data": "As Free agency against cost; extensions from GM Savant's record.",
   "limits": "From 2005-06, and through 2025-26. Most max deals are re-signings or extensions, and max deals grade below zero on average (see Free agency against cost). Some extensions are not on file (LeBron James, 2021). It does not repeat from one half of a GM's deals to the other, so it has no percentile."
  },
@@ -1176,14 +1182,14 @@ const EXPL = {
   "what": "What his waivers and buyouts left owed, and the cap space he did not use. For the luxury tax and the aprons, see Luxury tax and aprons.",
   "how": "Season by season, by his share of each. Dead money created: what his waivers and releases left on the cap. Unused space: the cap minus team salary at the last regular-season game, when that is above zero.",
   "data": "The Contract tab's team payrolls and the salary cap by season.",
-  "limits": "Only seasons from 2005-06 whose every salary is on file; the seasons are listed. Payrolls are what is on file at season's end, not what they were in July. The owner decides much of this, and it is context, not part of GM Value Added."
+  "limits": "Only seasons from 2005-06 whose every salary is on file; the seasons are listed. Payrolls are what is on file at season's end, not what they were in July. The owner decides much of this, and it is context, not part of wins added."
  },
  "tax_line": {
   "title": "Luxury tax and aprons",
   "what": "What his payrolls cost in luxury tax, how good the taxed teams were, and which seasons ended over an apron, the lines above the tax that take away ways to add players.",
-  "how": "Tax: the league's bill for each season times his share of that season's games. Share of a cap: each bill divided by that season's salary cap, added up. Title chance: from replaying the season, averaged over the taxed ones. Aprons: team salary at the last regular-season game against that season's lines, from 2023-24. Over the first apron a team could not use the full mid-level or the bi-annual exception, take in a player by sign-and-trade, or sign most highly paid players waived in season; in 2023-24 it could take back 110% of the salary it traded, and since 2024-25 no more than it sent. Over the second it also lost every mid-level exception and, since 2024-25, could not combine salaries or send cash in a trade, and its first-round pick seven drafts later is frozen. What the lost tools were worth to teams under both aprons, by day-of grade: signings with the mid-level about 38 points a team a season since 2017-18, players taken in by sign-and-trade about 14 since 2010-11, so about 52 points for each season over the second apron. That already shows up as weaker moves, so it is not taken off his grade again.",
+  "how": "Tax: the league's bill for each season times his share of that season's games. Share of a cap: each bill divided by that season's salary cap, added up. Title chance: from replaying the season, averaged over the taxed ones. Aprons: team salary at the last regular-season game against that season's lines, from 2023-24. Over the first apron a team could not use the full mid-level or the bi-annual exception, take in a player by sign-and-trade, or sign most highly paid players waived in season; in 2023-24 it could take back 110% of the salary it traded, and since 2024-25 no more than it sent. Over the second it also lost every mid-level exception and, since 2024-25, could not combine salaries or send cash in a trade, and its first-round pick seven drafts later is frozen. What the lost tools were worth to teams under both aprons, by day-of grade: signings with the mid-level about 1.2 wins a team a season since 2017-18, players taken in by sign-and-trade about 0.4 since 2010-11, so about 1.6 wins for each season over the second apron. That already shows up as weaker moves, so it is not taken off his grade again.",
   "data": "Published tax bills and the complete list of payers for each season (Forbes, Sports Business Classroom, Hoops Rumors), and the Contract tab's payrolls and lines.",
-  "limits": "From 2005-06; a season in progress has no bill yet. Some bills, mostly 2009-10, 2010-11 and since 2023-24, are published estimates, marked about. A hard cap a team took on during a season is not on file, so it is not shown. A bigger bill has not meant a better team: among teams that paid, its size and their title chance barely move together. The owner decides much of this. It is context, not part of GM Value Added."
+  "limits": "From 2005-06; a season in progress has no bill yet. Some bills, mostly 2009-10, 2010-11 and since 2023-24, are published estimates, marked about. A hard cap a team took on during a season is not on file, so it is not shown. A bigger bill has not meant a better team: among teams that paid, its size and their title chance barely move together. The owner decides much of this. It is context, not part of wins added."
  },
  "move_tax": {
   "title": "Tax a move added",
@@ -1193,10 +1199,10 @@ const EXPL = {
   "limits": "That one season only, not later years of the contract. Each move is taken alone, so moves do not add up to the bill. It assumes no other player was signed instead. Not known for 2020-21, when every bill was cut, for an extension whose pay starts later, for a salary not on file, or where the team was too close to the line to say. Not part of any grade."
  },
  "value_per_dollar": {
-  "title": "Value per dollar",
-  "what": "Points above an average team for each $1 million of payroll.",
-  "how": "For a GM: his teams' points above an average team divided by their payroll, over his seasons with every salary on file. For a decision: what it turned out to be worth divided by the salary it committed.",
-  "data": "The Contract tab's payrolls and salaries; GM Savant's points.",
+  "title": "Value for money",
+  "what": "Wins above an average team for each $10 million of payroll.",
+  "how": "For a GM: his teams' wins above an average team divided by their payroll, over his seasons with every salary on file. For a decision: what it turned out to be worth divided by the salary it committed.",
+  "data": "The Contract tab's payrolls and salaries; GM Savant's wins.",
   "limits": "From 2005-06. A dollar bought less as the cap rose, so compare GMs of the same years."
  },
  "habits": {
@@ -1206,17 +1212,10 @@ const EXPL = {
   "data": "The transaction ledger: trades, first-round picks in and out, signings with waivers and releases, re-signings with extensions, and players who left as free agents.",
   "limits": "More is neither better nor worse. We tested these habits on the 38 people who ran two or more teams, and none carried over reliably from one job to the next, so they describe the job, not the person."
  },
- "title_chance": {
-  "title": "Title chance by season",
-  "what": "The team's chance of winning the title each season this GM was in charge. The taller the bar, the better the chance; dark bars are 10% or more.",
-  "how": "Each season is simulated on its real schedule, seeding and bracket from how good every team was. The season under way is the model's projection, drawn hatched.",
-  "data": "Game results since 1979-80 and our title model.",
-  "limits": "It rates the team, whoever built it, and is not split when a job was shared. The last 20 seasons are drawn on the board; the GM's page has every one."
- },
  "after_pay": {
   "title": "Trades after pay",
   "what": "What a trade brought beyond what the salaries in it would have bought.",
-  "how": "Each player's value while his contract lasts, less the points his pay above the minimum buys at the going price: all pay above the minimum on that era's negotiated contracts, divided by all the points they were projected to give. The average contract is worth zero, and so is a replacement player on the minimum. Picks count four rookie-scale seasons against the pay of their slot. The two sides of a trade add up to zero.",
+  "how": "Each player's value while his contract lasts, less the wins his pay above the minimum buys at the going price: all pay above the minimum on that era's negotiated contracts, divided by all the wins they were projected to give. The average contract is worth zero, and so is a replacement player on the minimum. Picks count four rookie-scale seasons against the pay of their slot. The two sides of a trade add up to zero.",
   "data": "Salaries, contract lengths and rookie scales from the Contract tab; values from the trade's own grade.",
   "limits": "Trades from July 2005. It stops when the contract does, so re-signing a star is not in it. The contract is the seasons he played out, so a later opt-out is a little hindsight. A man who had never signed counts four seasons at his draft slot's rookie pay. Left out: trades with a sign-and-trade or a contract not on file. Cash and rights to swap picks count nothing here. Luxury tax and apron limits are not priced in; the tax a move added is shown on its own. It stands beside the trade grade and is not added to it."
  },
@@ -1225,21 +1224,35 @@ const EXPL = {
   "what": "No. 1 is not worth the same every year. From 2014, a first-round slot is priced on who was in that class.",
   "how": "Each first-rounder is valued from what was known on draft night: the boards, college box impact (or efficiency overseas), age, steals, blocks, wingspan over height and vertical. A slot is worth what the man the boards ranked there was worth, never less than the next one. It is used for grades at the time only: how a pick or a trade turned out is measured against the usual value of the slot. Each draft is priced only on the drafts before it.",
   "data": "NBA Draft Savant, International Savant, Basketball-Reference for national leagues, archived pre-draft boards.",
-  "limits": "It is a small edge, and not a certain one: a typical miss of 286 points over five seasons against 290 for one price every year, better in 9 of 12 drafts. Stats are missing for some players, who count as average there. Second rounds and earlier drafts use the ordinary slot value."
+  "limits": "It is a small edge, and not a certain one: a typical miss of 9.0 wins over five seasons against 9.1 for one price every year, better in 9 of 12 drafts. Stats are missing for some players, who count as average there. Second rounds and earlier drafts use the ordinary slot value."
  },
  "context": {
   "title": "What the job came with",
   "what": "The market, the team's worth, and how many top free agents of other teams had signed there in the ten years before him.",
-  "how": "A top free agent is one projected at 300 or more points on the day he signed. Players who came by sign-and-trade are not counted. Market is today's TV homes; worth is shown for teams with a GM in office.",
+  "how": "A top free agent is one projected to give at least 9.5 wins on the day he signed. Players who came by sign-and-trade are not counted. Market is today's TV homes; worth is shown for teams with a GM in office.",
   "data": "Nielsen TV homes, 2025-26; Forbes team values, January 2026; signings since 1996-97.",
   "limits": "Bigger markets did sign more of them (a correlation of 0.45), but a team's own past says little about its next few years. None of this is in any grade."
  },
  "whatif": {
   "title": "What if",
   "what": "His score and rank with some of his moves taken out, or with only the moves you keep. Every other GM stays as he is.",
-  "how": "Each move is worth what its players gave the team, season by season. Take a move out and those points go: from the seasons he ran the team, from what he left behind, and from the title chance each year. A trade out means he keeps what he sent and never gets what came back. A draft pick out means the average player at that slot. A signing out means a freely available player. A re-signing or extension out means the player leaves for nothing when the deal before it ended. A release out means the player stays. Later moves that used what it brought go out too: the extension of a player he never got, the pick a trade brought in. A later trade falls only if half or more of what he sent, by its worth that day, is missing; otherwise it stands without that piece.",
+  "how": "Each move is worth what its players gave the team, season by season. Take a move out and those wins go: from the seasons he ran the team, from what he left behind, and from the title chance each year. A trade out means he keeps what he sent and never gets what came back. A draft pick out means the average player at that slot (the luck in the pick is out of his score already). A signing out means a freely available player. A re-signing or extension out means the player leaves for nothing when the deal before it ended. A release out means the player stays. Later moves that used what it brought go out too: the extension of a player he never got, the pick a trade brought in. A later trade falls only if half or more of what he sent, by its worth that day, is missing; otherwise it stands without that piece.",
   "data": "The same grades, titles and transaction record as the rest of his page.",
   "limits": "It cannot say what the team would have done instead, how other players' minutes would have changed, or whether a better or worse record would have moved his draft picks. So read it as how much of his record rests on a move, not as another history. With most moves out, the players he inherited leave as their deals end and nobody good replaces them, which makes the score a floor. Coaching hires are not here because they are not in the ranking."
+ },
+ "pick_luck": {
+  "title": "Luck in the draft",
+  "what": "What the lottery gave him, and what he gained or lost by making a pick that nearly any GM would have made. It is taken out of his score.",
+  "how": "An obvious pick: the chance that another GM in his spot takes the same man, times what the man gave above what that slot usually brings, until he left for nothing. (A trade does not end it: the team got his worth back, and the trade is graded on its own.) The chance comes from the draft boards of the time: how often GMs took the best man left, the second best, and so on, by how early the pick was and whether the boards agreed. A first pick every board had first counts as about 92% obvious, so a GM who took Victor Wembanyama keeps about 8% of what he becomes. In titles it is the same wins as a share of the team that season, times the title it won or its chance. It works both ways: a bust anyone would have picked is mostly forgiven. The lottery: see Lottery luck.",
+  "data": "The consensus boards (2008 and 2010-2026). Where fewer than two boards are on file, a first pick counts as certain only if a source from the time or since says so: Olajuwon 1984, Ewing 1985, Duncan 1997, LeBron James 2003, Griffin 2009.",
+  "limits": "Without a board, another GM is assumed to take the same man as often as boards usually agree with a pick in that range, about two in five at No. 1. So an obvious pick from the 1980s and 1990s that no source calls certain keeps too much credit."
+ },
+ "gva_turned_out": {
+  "title": "All as it turned out",
+  "what": "Wins added with what he took over and left judged wholly on hindsight, and his luck in the draft left in.",
+  "how": "What his teams won above an average team, plus what the team went on to get from what he left, minus what it went on to get from what he took over.",
+  "data": "As Wins added.",
+  "limits": "A GM gets credit here for what his successors did with his players. Seasons not played yet are projected."
  }
 };
 // ---------------------------------------------------------------- the trade web
@@ -1280,7 +1293,7 @@ function webData(D) {
 }
 // a team's nickname on a day, and a piece's points with the team they were for written under them
 const nick = (c, day) => club(c, day).match(/Trail Blazers$|\S+$/)[0];
-const gave = (v, who) => (Math.round(v || 0) ? `<b class="v ${sgcls(v)}">${sgn(v)}<i>for the ${esc(who)}</i></b>` : '');
+const gave = (v, who) => (sgn(v || 0) !== '0' ? `<b class="v ${sgcls(v)}">${sgn(v)}<i>for the ${esc(who)}</i></b>` : '');
 const club = (c, day) => { const L = WEB.D.names[c], y = +day.slice(0, 4) + (day.slice(5, 7) >= '07' ? 1 : 0); let nm = L[0][1]; L.forEach(([f, x]) => { if (f <= y) nm = x; }); return nm; };
 const the = (c, day) => `the ${esc(club(c, day))}`;
 const nameOf = (a) => WEB.A[a][0];
@@ -1627,7 +1640,7 @@ function webNode(i, seen, depth) {      // a stay in the shape the trails on a G
 function tradeCard(t, c) {
   const [, date, extra] = WEB.T[t], S = WEB.S, seen = new Set([t]), got = (WEB.into.get(`${t}|${c}`) || []).map((i) => webNode(i, seen, 3)), sent = WEB.out.get(`${t}|${c}`) || [], teams = teamsIn(t), { B, F } = lineage(t, c);
   const src = (i) => { const p = S.t0[i], nm = `${nameOf(S.out[i])}${S.in[i] !== S.out[i] ? ` (the ${nameOf(S.in[i])})` : ''}`; return `<li><span class="pn">${follow(S.out[i], nm)}</span><span class="ts">${p >= 0 ? `from the ${go(p, c, mon(WEB.T[p][1]))} trade with ${listed(others(p, c).map((d) => the(d, WEB.T[p][1])))}` : `${esc(S.came[i])}${S.from[i] && !/1979|on file/.test(S.came[i]) ? `, ${mon(S.from[i])}` : ''}`}</span></li>`; };
-  return `<h3 class="wh">${mon(date)}</h3><div class="legs">${teams.map((k) => `<div class="leg"><b>${esc(club(k, date))} got</b>${gotBy(t, k).length ? `<ul>${gotBy(t, k).map((a) => { const x = (WEB.into.get(`${t}|${k}`) || []).find((n) => S.in[n] === a), o = x == null ? a : S.out[x]; return `<li class="pc"><span>${follow(a, nameOf(a))}${o !== a ? `<span class="ts">became ${esc(nameOf(o))}</span>` : ''}</span>${x == null ? '' : gave(S.pts[x], nick(k, date))}</li>`; }).join('')}</ul>` : '<p class="less">No player or pick.</p>'}</div>`).join('')}</div><p class="cap">A plus or minus is the points above replacement a piece gave the team named under it, until that team moved on from him.</p>${extra.length ? `<p class="ts">Also in the trade: ${listed(extra.map((x) => ({ cons: 'other considerations', staff: 'a coach or executive', exception: 'a trade exception' }[x] || x)))}.</p>` : ''}
+  return `<h3 class="wh">${mon(date)}</h3><div class="legs">${teams.map((k) => `<div class="leg"><b>${esc(club(k, date))} got</b>${gotBy(t, k).length ? `<ul>${gotBy(t, k).map((a) => { const x = (WEB.into.get(`${t}|${k}`) || []).find((n) => S.in[n] === a), o = x == null ? a : S.out[x]; return `<li class="pc"><span>${follow(a, nameOf(a))}${o !== a ? `<span class="ts">became ${esc(nameOf(o))}</span>` : ''}</span>${x == null ? '' : gave(S.pts[x], nick(k, date))}</li>`; }).join('')}</ul>` : '<p class="less">No player or pick.</p>'}</div>`).join('')}</div><p class="cap">A plus or minus is the wins above a replacement player a piece gave the team named under it, until that team moved on from him.</p>${extra.length ? `<p class="ts">Also in the trade: ${listed(extra.map((x) => ({ cons: 'other considerations', staff: 'a coach or executive', exception: 'a trade exception' }[x] || x)))}.</p>` : ''}
     ${teams.length > 1 ? `<div class="chips" style="margin-top:14px">${teams.map((k) => `<button class="chip" type="button" aria-pressed="${k === c}" data-t="${t}" data-c="${k}">${esc(team(k))}'s side</button>`).join('')}</div>` : ''}
     <p class="cap">${B.size > 1 || F.size > 1 ? `Lit up: ${[B.size > 1 && `${count(B.size - 1, 'earlier trade')} that led here`, F.size > 1 && `${count(F.size - 1, 'later trade')} that came out of it`].filter(Boolean).join(', and ')}.` : 'No other trade leads here or comes out of it.'}</p>
     <h3 class="sh2">What ${the(c, date)} got, and what became of it</h3>${got.length ? pieces(got) : '<p class="less">No player or pick.</p>'}
@@ -1745,7 +1758,7 @@ function webStart() {
   };
   const show = (html, [x, y], act) => { const T = $('webTip'); T.innerHTML = html; T.classList.toggle('act', !!act); T.hidden = false; const w = T.offsetWidth, h = T.offsetHeight; T.style.left = Math.max(0, Math.min(PIC.W - w, x - w / 2)) + 'px'; T.style.top = (y + 18 + h > PIC.H ? Math.max(0, y - h - 14) : y + 18) + 'px'; };
   const clear = () => { $('webTip').hidden = true; if (PICK) { PICK = null; wake(); } };
-  const lineText = (e) => { const v = Math.round(e.v); return `<b>${esc(nameOf(e.a))}</b><br>${esc(club(e.from, WEB.T[e.t][1]))} to ${esc(club(e.to, WEB.T[e.t][1]))}, ${mon(WEB.T[e.t][1])}${v ? `<br><span class="ts">Gave the ${esc(nick(e.to, WEB.T[e.t][1]))} ${sgn(v)} points</span>` : ''}`; };
+  const lineText = (e) => { const v = Math.round(e.v); return `<b>${esc(nameOf(e.a))}</b><br>${esc(club(e.from, WEB.T[e.t][1]))} to ${esc(club(e.to, WEB.T[e.t][1]))}, ${mon(WEB.T[e.t][1])}${sgn(v) !== '0' ? `<br><span class="ts">Gave the ${esc(nick(e.to, WEB.T[e.t][1]))} ${sgn(v)} wins</span>` : ''}`; };
   const tap = (e) => {
     if (!WEB) return; const p = xy(e), touch = e.pointerType !== 'mouse', nd = dotAt(p, touch ? 20 : 13); clear();
     if (nd) return webGo(tradeHash(nd.t, nd.c));
@@ -1865,31 +1878,31 @@ function versus() {
   const d = (s) => s.detail || {}, skill = (name, k, f, xs, t) => { const v = S.map(f); return row(name, k, v.map((q, i) => a(q, i, t && t(S[i]))), { draw: strip2(xs, ...v.map((q, i) => (q == null ? null : q / n[i]))) }); };
   const tr = (s) => (d(s).trades && d(s).trades.n ? d(s).trades : {}), many = (s) => (v) => `${sgn(v)} in all, ${tr(s).n} trade${tr(s).n === 1 ? '' : 's'}`;
   const atTime = ((IDX.skills.trades || { rows: [] }).rows).filter((r) => r.at_time != null && r.seasons >= 2).map((r) => r.at_time / r.seasons).sort((p, q) => p - q);
-  const pay = VS.map(afterPay), basis = (s) => (s.active ? 'so far' : 'as it turned out');
+  const pay = VS.map(afterPay);
   const done = (s) => (s.season_ranks || []).filter((r) => !r.so_far), c = (s) => s.context || {};
   const top10 = each((s) => { const L = done(s); return L.length ? { n: L.filter((r) => r.rank <= 10).length / L.length, v: `${L.filter((r) => r.rank <= 10).length} of ${L.length}`, t: ((q) => `best ${ord(q.rank)}, ${seasonOf(q.season)}`)(L.reduce((p, r) => (r.rank <= p.rank ? r : p))) } : { v: '—', t: 'no finished season' }; });
   const G = [
-    ['Where the jobs rank', `Percentiles are against ${poolOf('all')}.`,
-      row('Wins and titles, blended', 'blended', each((s) => rank(s.pct_blended, sgn(s.blended), basis(s)))) +
-      row('GM Value Added', 'gva', each((s) => rank(s.pct_all, sgn(s.gm_value_added[K]), `${sgn(s.gm_value_added_per_season)} a season`))) +
-      row('Expected titles added', 'titles_added', each((s) => rank(s.pct_titles, tt(s.titles_added), ''))) +
-      row('GM Value Added, at the time', 'gva_at_time', each((s) => ({ n: s.gm_value_added_at_time[K], v: sgn(s.gm_value_added_at_time[K]), t: 'both on projection' }))) +
+    ['Where the jobs rank', `Percentiles are against ${poolOf('all')}. The top line ranks the two together.`,
+      row('Overall', 'blended', each((s, i, x) => { const B = IDX.boards.all, at = B.findIndex((r) => r.file === x.file && r.team === s.team && r.start === s.start) + 1; return at ? { n: -at, v: ord(at), t: `of ${B.length} GM jobs` } : { v: 'Not ranked', t: '' }; })) +
+      row('Wins added', 'gva', each((s) => rank(s.pct_all, sgn(s.gm_value_added[K]), `${sgn(s.gm_value_added_per_season)} a season`))) +
+      row('Titles added', 'titles_added', each((s) => rank(s.pct_titles, tt(s.titles_added), ''))) +
+      row('Wins added, at the time', 'gva_at_time', each((s) => ({ n: s.gm_value_added_at_time[K], v: sgn(s.gm_value_added_at_time[K]), t: 'both on projection' }))) +
       row('Seasons in the top ten', 'season_rank', top10)],
-    ['Where the value came from', 'Points a season. On the lines, each grey mark is one GM job of two or more seasons and the dashes are zero.',
+    ['Where the value came from', 'Wins a season. On the lines, each grey mark is one GM job of two or more seasons and the dashes are zero.',
       skill('Drafting', 'drafting', (s) => (d(s).drafting && d(s).drafting.picks ? d(s).drafting.over_slot : null), X.drafting, (s) => (v) => `${sgn(v)} in all, ${d(s).drafting.picks} pick${d(s).drafting.picks === 1 ? '' : 's'}`) +
       skill('Trades, at the time', 'trades_at', (s) => tr(s).at_time, atTime, many) + skill('Trades, turned out', 'trades_out', (s) => tr(s).turned_out, X.trades, many) +
       row('Trades, after pay', 'after_pay', pay.map((p, i) => p && a(p.v, i, (v) => `${sgn(v)} in all, ${p.n} trades from July 2005`) || { v: '—', t: 'counted from July 2005' })) +
       skill('Free agency', 'fa', (s) => (d(s).free_agency ? d(s).free_agency.stars + d(s).free_agency.role : null), X.fa)],
     ['Titles', '', row('Titles won', 'titles_won', each((s) => ({ n: s.titles_won, v: tw(s.titles_won), t: `of ${tn(s.titles_expected)} expected` }))) +
       row('Playoff luck', 'playoff_luck', each((s) => ({ v: tt(s.playoff_luck), t: 'won minus expected' })), { plain: true })],
-    ['What the job came with', 'For context. None of it is in the grade but the roster and picks, which are counted against GM Value Added.',
+    ['What the job came with', 'For context. None of it is in the grade but the roster and picks, which are counted against wins added.',
       row('Seasons in charge', 'per_season', each((s) => ({ v: s.seasons.toFixed(1), t: s.active ? 'so far' : '' })), { plain: true }) +
-      row('Roster and picks on day one', 'inherited', each((s) => ({ v: num(s.inherited[K]), t: `points, ${basis(s)}` })), { plain: true }) +
+      row('Roster and picks on day one', 'inherited', each((s) => ({ v: num(s.inherited[K]), t: 'wins, ten seasons ahead' })), { plain: true }) +
       row('Market', 'context', each((s) => ({ v: c(s).market_rank ? ord(c(s).market_rank) : '—', t: c(s).market_rank ? `largest of ${c(s).market_of}` : 'not measured by Nielsen' })), { plain: true }) +
       row('Stars signed before', 'context', each((s) => ({ v: c(s).stars_before == null ? '—' : c(s).stars_before, t: c(s).stars_before == null ? 'counted for jobs from 2001-02 on' : `average team ${c(s).stars_average}` })), { plain: true })],
   ];
   $('vsRows').innerHTML = G.map(([h, sub, rows]) => `<h3 class="sh">${h}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}${rows}`).join('');
-  $('vsNote').textContent = `The higher of the two is in bold where higher is better.${S[0].active === S[1].active ? '' : ' One job is finished and counted as it turned out; the other is still going and counts what has happened so far, with the seasons ahead on projection. The at the time row puts both on projection.'}${S.some((s) => s.short) ? ' A job under two finished seasons can still move a long way.' : ''}`;
+  $('vsNote').textContent = `The higher of the two is in bold where higher is better.${S[0].active === S[1].active ? '' : ' One job is finished; the other is still going and counts what has happened so far, with the seasons ahead on projection. The at the time row puts both on projection.'}${S.some((s) => s.short) ? ' A job under two finished seasons can still move a long way.' : ''}`;
 }
 function vsStart() {
   search('vsq', 'vsRes', (f) => { const k = +$('vsFind').dataset.k; location.hash = vsHash(...VS.map((x, i) => (i === k ? f : vsPart(x)))); });
@@ -1915,8 +1928,8 @@ function whatIf(s) {
     const d = D.jobs[key];
     if (!d || !d.moves.length) { $('wiNone').textContent = 'No graded moves in this job.'; return; }
     WI = { file, key, d: { ...d, grid: D.grid }, s, only: false, on: new Set(), sel: null, zoom: 1, mid: 0.5, n: 6 };
-    const alone = (i) => wiSum(new Set([i])).score;
-    d.moves.forEach((m, i) => { m.w = -alone(i); });       // what the score loses without this one move, the rest as they are
+    // what the score loses without a move and the later ones that used what it brought, the rest as they are
+    d.moves.forEach((m, i) => { const r = m.h ? { score: 0, pts: 0, tit: 0 } : wiSum(wiDown(new Set([i]))); m.w = -r.score; m.a = -r.pts; m.b = -r.tit; });
     WI.show = d.moves.map((_, i) => i).filter((i) => !d.moves[i].h);
     WI.big = WI.show.slice().sort((a, b) => Math.abs(d.moves[b].w) - Math.abs(d.moves[a].w));
     WI.sel = WI.big[0];
@@ -1963,7 +1976,7 @@ function wiDraw() {
     : pick.length ? one ? `If ${nm} had not ${low(one)}`.replace('had not left in free agency: ', 'had not let walk: ') : `${nm} without ${shown} of his ${W.show.length} moves` : `${nm} as he is. Tap a move to take it out.`;
   const at = (v) => 100 * (W.pool.length + 1 - v) / Math.max(1, W.pool.length);
   $('wiRank').innerHTML = `<div class="wi-r"><b>${ord(now)}</b><span class="ts">now</span></div><span class="wi-a" aria-hidden="true">→</span><div class="wi-r new ${rank < now ? 'up' : rank > now ? 'dn' : ''}"><b>${ord(rank)}</b><span class="ts">${rank === now ? 'no change' : `${rank < now ? '▲ up' : '▼ down'} ${Math.abs(rank - now)}`}</span></div>
-    <div class="wi-f"><span>Score <b>${sgn(s.blended)}</b> → <b>${sgn(score)}</b></span><span>Points <b>${sgn(s.gm_value_added['0.05'])}</b> → <b>${sgn(s.gm_value_added['0.05'] + r.pts)}</b></span><span>Titles added <b>${tt(s.titles_added)}</b> → <b>${tt(s.titles_added + r.tit)}</b></span></div>`;
+    <div class="wi-f"><span>Wins added <b>${sgn(s.gm_value_added['0.05'])}</b> → <b>${sgn(s.gm_value_added['0.05'] + r.pts)}</b></span><span>Titles added <b>${tt(s.titles_added)}</b> → <b>${tt(s.titles_added + r.tit)}</b></span></div>`;
   $('wiTrack').innerHTML = `<i class="a" style="left:${at(now)}%"></i><i class="b" style="left:${at(rank)}%"></i>`; $('wiOf').textContent = `of ${B.length} ${whom}, everyone else as they are`;
   // the one move his place leans on most: out by itself, with what falls with it, it moves him the furthest
   if (!W.lean) W.lean = W.show.map((i) => { const v = s.blended + wiSum(wiDown(new Set([i]))).score; return { i, r: wiRank(v), by: Math.abs(v - s.blended) }; }).sort((p, q) => Math.abs(q.r - now) - Math.abs(p.r - now) || q.by - p.by)[0];
@@ -1975,7 +1988,7 @@ function wiDraw() {
   const kinds = [['trade', 'Trades'], ['draft', 'Draft picks'], ['signing', 'Signings'], ['re-signing', 'Re-signings and extensions']];
   $('wiAll').innerHTML = kinds.map(([k, l]) => { const ids = W.show.filter((i) => wiFam(M[i].t) === k); if (!ids.length) return ''; const set = ids.every((i) => W.on.has(i)); return `<button class="chip" type="button" data-k="${k}" aria-pressed="${set}">${l} ${ids.length}</button>`; }).join('');
   $('wiAllL').textContent = W.only ? 'Keep all of one kind' : 'Take out all of one kind';
-  $('wiList').innerHTML = W.big.slice(0, W.n).map((i) => { const m = M[i], o = out.has(i); return `<li class="${o ? 'out' : ''}"><button type="button" class="wi-t" role="switch" aria-checked="${!o}" data-i="${i}" aria-label="${esc(clip(m.l, 90))}"><i></i></button><button type="button" class="wi-l" data-s="${i}"><span class="wi-n">${esc(clip(m.l, 92))}</span><span class="ts">${m.d.slice(0, 4)} · ${wiKind[m.t] || cap1(m.t)}</span></button><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲' : '▼'} ${sgn(m.w)}</b></li>`; }).join('');
+  $('wiList').innerHTML = W.big.slice(0, W.n).map((i) => { const m = M[i], o = out.has(i); return `<li class="${o ? 'out' : ''}"><button type="button" class="wi-t" role="switch" aria-checked="${!o}" data-i="${i}" aria-label="${esc(clip(m.l, 90))}"><i></i></button><button type="button" class="wi-l" data-s="${i}"><span class="wi-n">${esc(clip(m.l, 92))}</span><span class="ts">${m.d.slice(0, 4)} · ${wiKind[m.t] || cap1(m.t)}</span></button><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲' : '▼'} ${sgn(m.a)}<i>wins</i><span>${tt(m.b)}<i>titles</i></span></b></li>`; }).join('');
   $('wiMore').hidden = W.n >= W.big.length;
 }
 const wiFam = (t) => ({ 'sign-and-trade': 'trade', extension: 're-signing', 'waiver claim': 'signing' }[t] || t);
@@ -2006,11 +2019,10 @@ function wiCard(out) {
   const W = WI, M = W.d.moves, i = W.sel, m = M[i], o = out.has(i), at = W.show.indexOf(i);
   const link = (W.only ? wiUp(new Set([i])) : wiDown(new Set([i]))); link.delete(i);
   const L = [...link].filter((j) => !M[j].h).sort((p, q) => Math.abs(M[q].w) - Math.abs(M[p].w));
-  const all = W.only ? 0 : -wiSum(wiDown(new Set([i]))).score;
   const say = W.only ? `${o ? 'Adding it also adds' : 'It came with'} ${L.length === 1 ? 'the move' : `the ${L.length} moves`} that brought what he sent or kept` : `${o ? 'Out with it' : 'Taking it out also undoes'}${o ? ':' : ''} ${L.length === 1 ? 'one later move' : `${L.length} later moves`} that used what it brought`;
   $('wiCard').innerHTML = `<div class="wi-h"><button class="chip" type="button" data-go="-1" aria-label="The move before"${at <= 0 ? ' disabled' : ''}>‹</button><span class="ts">${esc(m.d)} · ${wiKind[m.t] || cap1(m.t)}</span><button class="chip" type="button" data-go="1" aria-label="The next move"${at >= W.show.length - 1 ? ' disabled' : ''}>›</button></div>
-    <p class="wi-m">${esc(clip(m.f || m.l, 240))}</p><p class="wi-v"><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲ Helped' : '▼ Hurt'} ${sgn(m.w)}</b> <span class="ts">on his score, by itself</span>${L.length && !W.only && Math.round(all) !== Math.round(m.w) ? `<br><b class="${all >= 0 ? 'g' : 'b'}">${all >= 0 ? '▲' : '▼'} ${sgn(all)}</b> <span class="ts">with what hangs on it</span>` : ''}</p>
-    ${L.length ? `<details class="fold"><summary>${say}</summary><ul>${L.slice(0, 12).map((j) => `<li>${M[j].d.slice(0, 4)}: ${esc(clip(M[j].l, 110))} (${sgn(M[j].w)})</li>`).join('')}${L.length > 12 ? `<li>and ${L.length - 12} smaller ones</li>` : ''}</ul></details>` : ''}
+    <p class="wi-m">${esc(clip(m.f || m.l, 240))}</p><p class="wi-v"><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲ Helped' : '▼ Hurt'}: ${both(m.a, m.b)}</b>${L.length && !W.only ? ' <span class="ts">with what hangs on it</span>' : ''}</p>
+    ${L.length ? `<details class="fold"><summary>${say}</summary><ul>${L.slice(0, 12).map((j) => `<li>${M[j].d.slice(0, 4)}: ${esc(clip(M[j].l, 110))} (${both(M[j].a, M[j].b)})</li>`).join('')}${L.length > 12 ? `<li>and ${L.length - 12} smaller ones</li>` : ''}</ul></details>` : ''}
     <button class="wi-go${o ? ' back' : ''}" type="button">${o ? (W.only ? 'Keep this move' : 'Put it back') : 'Take it out'}</button><p class="cap">Without it, ${wiGone(m)}.</p>`;
 }
 // the title chance each season he was in charge: as it was, and at the strength left
@@ -2065,15 +2077,21 @@ function classOutlook() {
 }
 'use strict';
 // NBA GM Savant — reads /gms/index.json and /gms/g/<gm>.json (pipeline/basketball/gm/build_page.py).
-// Only the headline carries a percentile, always with its pool. Skills are what happened, in Savant
-// points, with no percentile: none repeats (How it works). Grades are the model's view, not a verdict.
+// Only the headline carries a percentile, always with its pool. Skills are what happened, in wins,
+// with no percentile: none repeats (Method). Grades are the model's view, not a verdict.
 const BASE = '/gms';
 const SAVANT = '/nba-savant?p=';
 const COACH = '/nba-coaching-savant#c=';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sgn = (v) => { if (v == null) return '—'; const n = Math.round(Math.abs(v)); return (n ? (v > 0 ? '+' : '−') : '') + n.toLocaleString('en-US'); };
-const num = (v) => (v == null ? '—' : Math.round(v).toLocaleString('en-US'));
+// Every value in the data is in points; the page shows wins, one decimal under ten (points_per_win is measured, in the index).
+const PPW = () => IDX.meta.points_per_win;
+const wins = (v) => { const w = Math.abs(v) / PPW(); return w >= 9.95 ? Math.round(w).toLocaleString('en-US') : w < 0.05 ? '0' : w.toFixed(1); };
+const sgn = (v) => { if (v == null) return '—'; const w = wins(v); return (w === '0' ? '' : v > 0 ? '+' : '−') + w; };
+const num = (v) => (v == null ? '—' : (v < 0 && wins(v) !== '0' ? '−' : '') + wins(v));
+const whole = (v) => (v == null ? '—' : Math.round(v).toLocaleString('en-US'));
+// a move, or a job, in both: "+12 wins, +0.30 titles"
+const both = (p, t) => `${sgn(p)} wins, ${tt(t)} titles`;
 const ord = (n) => (n == null ? '—' : n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')));
 const yr = (d) => (d ? d.slice(0, 4) : 'today');
 // titles: two decimals, three below a tenth (a single decision's share of a title is often small)
@@ -2118,9 +2136,6 @@ function mark(r) {
 document.addEventListener('error', (e) => { const i = e.target; if (i.tagName === 'IMG' && i.dataset.code) { const s = document.createElement('span'); s.className = 'shield'; s.textContent = i.dataset.code; i.replaceWith(s); } }, true);
 // a thick bar, filled to the percentile and colored by it, the number on the bar
 const track = (p, t, c) => `<div class="track"><div class="fill${c || ''}" style="width:${Math.max(p, 1)}%;background-color:${pctColor(p)}"></div><span class="pnum${p < 24 || (p > 30 && p < 72) ? ' out' : ''}" style="${p < 24 ? `left:calc(${Math.max(p, 1)}% + 8px)` : `right:calc(${100 - p}% + 9px)`}">${t || ord(p)}</span></div>`;
-function pbar(p, label, value, pool, k) {
-  return `<div class="row"><div class="rl"><div class="name">${esc(label)} ${info(k)}</div><div class="tag">${esc(pool)}</div></div>${track(p)}<div class="rv">${value}</div></div>`;
-}
 const sgcls = (v) => (v == null ? '' : v < 0 ? 'neg' : 'pos');
 // tap-to-open explainers (EXPL is page/explainers.json, inlined by assemble.py)
 const info = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?">i</button>` : '');
@@ -2155,7 +2170,7 @@ function closeExpl() { const pop = $('expl'); pop.hidden = true; document.queryS
 const pl = (id, name) => (id ? `<a class="pl" href="${SAVANT}${encodeURIComponent(id)}">${esc(name)}</a>` : esc(name));
 const gmLink = (file, name) => `<a class="gl" href="#g=${encodeURIComponent(file)}">${esc(name)}</a>`;
 const money = (v) => (v == null ? '—' : `$${(v / 1e6).toFixed(1)}M`);
-const vpd = (v) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`);
+const vpd = (v) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 10 / PPW()).toFixed(1)}`);      // wins for each $10M
 
 let IDX = null, CUR = null, CURFILE = null, SPELL = 0, LOGTYPE = 'all', TAB = 'over';
 const cache = {};
@@ -2176,63 +2191,46 @@ function score(r, metric, p) {
   return r.gva + lamAt(p) * r.titles_added;
 }
 const shown = (v, metric, p) => (metric === 'titles' || (metric === 'blended' && p >= 100) ? tt(v) : sgn(v));
-function pctIn(v, xs) { const lo = xs.filter((x) => x < v).length; return Math.round(100 * lo / Math.max(1, xs.length - 1)); }
 // a job under two finished seasons is ranked on what it has done so far, and says how long that is
 const shortFor = (r) => r.seasons < 0.05 ? 'days' : `${r.seasons.toFixed(1)} seasons${r.active ? ' so far' : ''}`;
 // the front office cell every board shares: place, logo, name, team and years
-const who = (r, i) => `<div class="who"><span class="rk">${i}</span>${mark(r)}<span>${gmLink(r.file, r.name)}<span class="ts">${esc(r.team_name || r.team)}, <span class="nw">${span(r)}</span>${r.short ? ` <span class="nw short">· ${shortFor(r)}</span>` : ''}</span></span></div>`;
-// the full board. A wide screen has a column for each number; a narrow one puts the same numbers in a line under the bar
-function boardTable(rows, n, which, st, pool) {
-  const at = which === 'at_time', m = st.metric, p = st.p;
-  const xs = pool.map((r) => score(r, m, p));
-  const name = m === 'points' ? 'Points' : m === 'titles' ? 'Expected titles added' : p >= 100 ? 'Titles only' : p <= 0 ? 'Wins only' : 'Blended points';
-  const key = m === 'points' ? (at ? 'gva_at_time' : 'gva') : m === 'titles' ? 'titles_added' : 'blended';
-  const cols = [m !== 'points' && ['Points', at ? 'gva_at_time' : 'gva', (r) => sgn(r.gva)], m !== 'titles' && ['Expected titles added', 'titles_added', (r) => tt(r.titles_added)],
-    ['Titles won', 'titles_won', (r) => tw(r.titles_won)], ['Expected titles', 'titles_expected', (r) => tn(r.titles_expected)], ['Playoff luck', 'playoff_luck', (r) => tt(r.playoff_luck)]].filter(Boolean);
-  return `<thead><tr><th>Front office</th><th style="text-align:left">Percentile ${info('pct')}</th><th>${name} ${info(key)}</th>${cols.map((c) => `<th class="x">${c[0]} ${info(c[1])}</th>`).join('')}<th class="ex"></th></tr></thead><tbody>` +
-    rows.slice(0, n).map((r, i) => { const v = score(r, m, p); return `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1)}</td><td class="bar">${track(pctIn(v, xs))}</td><td class="sc">${shown(v, m, p)}</td>${cols.map((c) => `<td class="x tn">${c[2](r)}</td>`).join('')}` +
-      `<td class="ex"><span><i>${m === 'points' ? 'Titles added' : 'Points'}</i>${m === 'points' ? tt(r.titles_added) : sgn(r.gva)}</span><span><i>Titles won</i>${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></span><span><i>Playoff luck</i>${tt(r.playoff_luck)}</span></td></tr>`; }).join('');
+const who = (r, i, won) => `<div class="who"><span class="rk">${i}</span>${mark(r)}<span>${gmLink(r.file, r.name)}<span class="ts">${esc(r.team_name || r.team)}, <span class="nw">${span(r)}</span>${won ? ` <span class="nw wn">· ${titlesWon(r)}</span>` : ''}${r.short ? ` <span class="nw short">· ${shortFor(r)}</span>` : ''}</span></span></div>`;
+// his score against the ones shown: right of the line is better than an average GM, left is worse
+const dbar = (v, lo, hi) => { const x = (z) => 100 * (z - lo) / ((hi - lo) || 1), a = x(Math.min(0, v)), b = x(Math.max(0, v)); return `<div class="dv sb"><u style="left:${x(0)}%"></u><i class="${v < 0 ? 'neg' : ''}" style="left:${a}%;width:${Math.max(0.6, b - a)}%"></i></div>`; };
+const titlesWon = (r) => (r.titles_won ? `${tw(r.titles_won)} title${r.titles_won === 1 ? '' : 's'}` : 'no titles');
+// one board for the front page and Leaders. A wide screen has a column for each number; a phone puts them beside the name
+function boardTable(rows, n, which, st) {
+  const at = which === 'at_time', m = st.metric, p = st.p, V = rows.map((r) => score(r, m, p)), lo = Math.min(0, ...V), hi = Math.max(0, ...V);
+  const k = at ? 'gva_at_time' : 'gva', said = rows.some((r) => r.best || r.worst), mv = (r, q, l) => (r[q] ? `<span><i>${l}</i> ${esc(clip(r[q], 74))}</span>` : '');
+  return `<thead><tr><th>Front office</th><th class="bar"><span class="sr">Score</span></th><th>Wins added ${info(k)}</th><th>Titles added ${info('titles_added')}</th><th class="won">Titles won, of expected ${info('titles_expected')}</th>${said ? '<th class="bw">Best and worst move</th>' : ''}</tr></thead><tbody>` +
+    rows.slice(0, n).map((r, i) => `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1, true)}</td><td class="bar">${dbar(V[i], lo, hi)}</td><td class="sc${m === 'titles' ? ' dim' : ''}">${sgn(r.gva)}<i> wins</i></td><td class="sc s2${m === 'points' ? ' dim' : ''}">${tt(r.titles_added)}<i> titles</i></td>` +
+      `<td class="won">${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></td>${said ? `<td class="bw">${mv(r, 'best', 'Best')}${mv(r, 'worst', 'Worst')}</td>` : ''}</tr>`).join('');
 }
 const jobs = (t) => t.replace(/\bspell(s?)\b/g, 'job$1');       // the data's word is spell; the page says job
 const poolOf = (which) => jobs(which === 'at_time' ? IDX.meta.pool_at_time : which === 'active' ? IDX.meta.pool_active : IDX.meta.pool_all);
 function ranked(which, st) {
-  const pool = IDX.boards[which === 'at_time' ? 'at_time' : 'all'];
-  const rows = IDX.boards[which].slice().sort((a, b) => score(b, st.metric, st.p) - score(a, st.metric, st.p));
-  return { rows, pool };
+  return IDX.boards[which].slice().sort((a, b) => score(b, st.metric, st.p) - score(a, st.metric, st.p));
 }
 function blendNote(k) {
   const st = STATE[k];
   $(k + 'BlendCtl').hidden = st.metric !== 'blended';
   const p = st.p;
-  $(k + 'BlendNote').textContent = p <= 0 ? 'Wins only: ranked by points.' : p >= 100 ? 'Titles only: ranked by expected titles added.'
-    : `One title = ${Math.round(lamAt(p)).toLocaleString('en-US')} points${p === 50 ? ' (the default: points and titles each half of the spread)' : ` (default ${Math.round(lam()).toLocaleString('en-US')})`}.`;
+  $(k + 'BlendNote').textContent = p <= 0 ? 'Ranked by wins added alone.' : p >= 100 ? 'Ranked by titles added alone.'
+    : `One title counts as ${whole(lamAt(p) / PPW())} wins${p === 50 ? ' (the default: wins and titles each make half of the spread)' : ` (default ${whole(lam() / PPW())})`}.`;
 }
 function poolLine(which, st) {
-  const what = st.metric === 'points' ? 'GM Value Added' : st.metric === 'titles' ? 'expected titles added' : 'the blend';
-  return `Ranked by ${what}; percentiles of ${what} against ${which === 'active' ? poolOf('all') : poolOf(which)}. Points: ${IDX.meta.points_per_win} = one win; titles: expected titles, seasons ${IDX.meta.titles.seasons}.`;
+  const what = st.metric === 'points' ? 'wins added' : st.metric === 'titles' ? 'titles added' : 'wins and titles together';
+  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}, against an average GM in the same chair. Titles, seasons ${IDX.meta.titles.seasons}.`;
 }
 const seasonOf = (y) => `${+y - 1}-${String(y).slice(2)}`;
-const spellOf = (r) => { const p = IDX.people.find((x) => x.file === r.file); return p ? p.spells.find((s) => s.team === r.team && s.start === r.start) || {} : {}; };
 const place = (v) => v == null ? '—' : v < 0.0005 ? '0%' : v < 0.01 ? 'under 1%' : `${Math.round(100 * v)}%`;
 // the last season played out; a later one is the model's projection, drawn hatched
 const playedTo = () => +IDX.meta.titles.seasons.slice(-7, -3) + 1;
-function spark(tc) {
-  const e = Object.entries(tc || {}).slice(-20);
-  if (!e.length) return '';
-  const best = e.reduce((a, b) => (b[1] > a[1] ? b : a));
-  return `<div class="spark" role="img" aria-label="Title chance by season, best ${place(best[1])} in ${seasonOf(best[0])}">${e.map(([y, v]) => `<i class="${v >= 0.1 ? 'hi' : ''}${+y > playedTo() ? ' pj' : ''}" style="height:${Math.max(4, Math.min(100, v / 0.45 * 100)).toFixed(0)}%"></i>`).join('')}</div>`;
-}
 function home(which) {
   which = which || document.querySelector('#homeSeg [aria-pressed="true"]').dataset.v;
-  const st = STATE.home, { rows, pool } = ranked(which, st), xs = pool.map((r) => score(r, st.metric, 50));
+  const st = STATE.home, rows = ranked(which, st), n = which === 'active' ? rows.length : Math.min(st.n, rows.length);
   $('homePool').textContent = poolLine(which, st);
-  const unit = st.metric === 'titles' ? 'Titles added' : st.metric === 'points' ? 'GM Value Added' : 'Blended points';
-  const key = st.metric === 'titles' ? 'titles_added' : st.metric === 'points' ? (which === 'at_time' ? 'gva_at_time' : 'gva') : 'blended';
-  const row = (r, i) => { const v = score(r, st.metric, 50), pc = pctIn(v, xs);
-    return `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1)}</td><td class="bar">${track(pc)}</td><td class="sc">${shown(v, st.metric, 50)}</td><td class="won">${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></td><td class="sp">${spark(spellOf(r).title_chances)}</td></tr>`; };
-  const n = which === 'active' ? rows.length : Math.min(st.n, rows.length);
-  $('homeBoard').innerHTML = `<table class="t board"><thead><tr><th>Front office</th><th style="text-align:left">Percentile ${info('pct')}</th><th>${unit} ${info(key)}</th><th class="won">Titles won, of expected ${info('titles_expected')}</th><th class="sp">Title chance by season ${info('title_chance')}</th></tr></thead><tbody>${rows.slice(0, n).map(row).join('')}` +
-    `</tbody></table>${n < rows.length ? `<button class="more" type="button" id="homeMore">Show all ${rows.length}</button>` : ''}`;
+  $('homeBoard').innerHTML = `<table class="t board">${boardTable(rows, n, which, st)}</tbody></table>${n < rows.length ? `<button class="more" type="button" id="homeMore">Show all ${rows.length}</button>` : ''}`;
 }
 function teamGrid() {
   const now = {};
@@ -2259,11 +2257,11 @@ function leaders(v) {
   ({ rank: rankings, skills: skillView, trades: calls })[v]();
 }
 function rankings() {
-  const which = pressed('lbSeg'), st = STATE.lb, { rows, pool } = ranked(which, st);
+  const which = pressed('lbSeg'), st = STATE.lb, rows = ranked(which, st);
   blendNote('lb');
   $('lbPool').textContent = poolLine(which, st);
   const all = rows.length <= st.n;
-  $('lb').innerHTML = boardTable(rows, st.n, which, st, pool) + (all ? unrankedRows(which) : '') + '</tbody>';
+  $('lb').innerHTML = boardTable(rows, st.n, which, st) + (all ? unrankedRows(which) : '') + '</tbody>';
   $('lbMore').hidden = all;
   $('lbMore').textContent = `Show all ${rows.length}`;
 }
@@ -2274,14 +2272,14 @@ function skillView() {
   const s = IDX.skills[sel.value], now = pressed('skWho') === 'active', worst = pressed('skEnd') === 'worst';
   const rows = s.rows.filter((r) => !now || r.active), max = Math.max(...rows.map((r) => Math.abs(r.value)), 1), n = STATE.sk;
   if (worst) rows.reverse();
-  $('skillNote').innerHTML = `${esc(cap1(s.verdict))} ${info(SKILL_X[sel.value])}. Points, as it turned out, weighted by share of the credit; ${rows.length} GM jobs${now ? ', in office now' : ''}.`;
+  $('skillNote').innerHTML = `${esc(cap1(s.verdict))} ${info(SKILL_X[sel.value])}. Wins, as it turned out, weighted by share of the credit; ${rows.length} GM jobs${now ? ', in office now' : ''}.`;
   $('skillBoard').innerHTML = rows.slice(0, n).map((r, i) => `<div class="lr" data-g="${esc(r.file)}">${who(r, i + 1)}<b class="v">${sgn(r.value)}</b><div class="lbar"><i class="${r.value < 0 ? 'neg' : ''}" style="width:${Math.max(0.5, Math.abs(r.value) / max * 100)}%"></i></div></div>`).join('');
   $('skMore').hidden = rows.length <= n; $('skMore').textContent = `Show all ${rows.length}`;
 }
 // every GM's trades in one job, a season: at the time against how they turned out (needs the 2.0.0 files)
 function calls() {
   const rows = (IDX.skills.trades || { rows: [] }).rows.filter((r) => r.n >= 20 && r.at_time != null);
-  $('callsNote').textContent = !rows.length ? 'Arrives with the next refresh of the data.' : `Points a season from every trade in one job. Coloured dots are in office now: navy came out ahead, gold behind. Distances are square roots, so the middle can be read. ${rows.length} jobs with 20 or more trades, seasons to come at today's projection.`;
+  $('callsNote').textContent = !rows.length ? 'Arrives with the next refresh of the data.' : `Wins a season from every trade in one job. Coloured dots are in office now: navy came out ahead, gold behind. Distances are square roots, so the middle can be read. ${rows.length} jobs with 20 or more trades, seasons to come at today's projection.`;
   if (!rows.length) return;
   const J = rows.map((r) => ({ ...r, a: r.at_time / r.seasons, o: r.value / r.seasons }));
   const P = J.map((r) => ({ a: r.a, o: r.o, n: r.name, t: `<b>${esc(r.name)}</b>, ${esc(r.team_name || r.team)}<br>${r.n} trades`, dim: !r.active })).sort((a, b) => b.dim - a.dim);
@@ -2305,7 +2303,7 @@ function controls(k, redraw) {
 }
 
 // ---------------------------------------------------------------- one GM
-const TABS = [['over', 'Overview'], ['draft', 'Draft'], ['trades', 'Trades'], ['roster', 'Roster and cap'], ['style', 'Style'], ['whatif', 'What if'], ['log', 'Every decision']];
+const TABS = [['over', 'Overview'], ['draft', 'Draft'], ['trades', 'Trades'], ['roster', 'Roster'], ['style', 'Style'], ['whatif', 'What if'], ['log', 'All moves']];
 function show(file, tab) {
   TAB = TABS.some((t) => t[0] === tab) ? tab : 'over';
   if (CUR && CURFILE === file) { view('card'); return pane(); }
@@ -2329,8 +2327,10 @@ function card() {
   $('spellChips').hidden = g.spells.length < 2;
   $('spellChips').innerHTML = g.spells.length > 1 ? g.spells.map((x, i) => `<button class="chip" aria-pressed="${i === SPELL}" data-i="${i}">${esc(x.team_name || x.team)} ${span(x)}</button>`).join('') : '';
   const B = IDX.boards.all, at = B.findIndex((r) => r.file === CURFILE && r.team === s.team && r.start === s.start);
+  const A = IDX.boards.active, now = s.active ? A.findIndex((r) => r.file === CURFILE && r.team === s.team && r.start === s.start) + 1 : 0, two = (l, v, p, k) => `<div class="pl2"><div><span>${l} ${info(k)}</span><b>${v}</b></div>${track(p)}</div>`;
   $('place').innerHTML = s.pct_blended == null || at < 0 ? `<b>Not ranked</b><p>${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>`
-    : `<b>${ord(at + 1)}</b><p>of ${B.length} GM jobs since 1979-80, wins and titles blended${s.active ? ', so far' : ''}${s.short ? `, on ${shortFor(s)}` : ''}</p>${track(s.pct_blended)}`;
+    : `<b>${now ? `${ord(now)} <span>of ${A.length} in office</span>` : `${ord(at + 1)} <span>of ${B.length} since 1979-80</span>`}</b><p>${now ? `${ord(at + 1)} of ${B.length} GM jobs since 1979-80${s.short ? `, on ${shortFor(s)}` : ''}` : 'Every GM job, on wins and titles together'}</p>` +
+      `<div class="pl2s">${two('Wins added', sgn(s.gm_value_added['0.05']), s.pct_all, 'gva')}${two('Titles added', tt(s.titles_added), s.pct_titles, 'titles_added')}</div><p class="pp">Percentiles ${info('pct')} are against those ${B.length} jobs.</p>`;
   $('place').innerHTML += `<a class="chip cmp" href="${vsHash(CURFILE + (SPELL === mainJob(g) ? '' : `@${jobKey(s)}`), '')}">Compare with another GM</a>`;
   $('ctabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}">${l}</button>`).join('');
   over(s); titles(s); skills(s); draftTab(s); tradeTab(s); roster(s); styleTab(s); moves(s); log();
@@ -2350,40 +2350,45 @@ function penalty(s) {
   const line = (a, b, v) => `<div class="bl"><div>${esc(a)}${b ? `<span class="ts">${esc(b)}</span>` : ''}</div><b class="v ${sgcls(v)}">${sgn(v)}</b></div>`;
   $('penPanel').hidden = !P.length;
   $('pen').innerHTML = P.map((p) => {
-    const d = p.dead_cap, g = p.gave_seasons, wins = Math.round(Math.abs(p.grade) / IDX.meta.points_per_win);
-    return `<p class="lead">${esc(p.label)}. It cost ${num(Math.abs(p.grade))} points, about ${wins} wins spread over the years ahead.</p><p class="cap">${esc(p.what)}</p>
+    const d = p.dead_cap, g = p.gave_seasons;
+    return `<p class="lead">${esc(p.label)}. It cost about ${num(Math.abs(p.grade))} wins, spread over the years ahead.</p><p class="cap">${esc(p.what)}</p>
     <div class="bill">${p.picks.map((x) => line(x.label, '', -x.value)).join('')}${d.length ? line('Cap room with no player', `${usd(d.reduce((t, x) => t + x.pay, 0))}, ${d[0].season} to ${d[d.length - 1].season}`, -p.dead_value) : ''}<div class="bl tot"><div>What it cost</div><b class="v neg">${sgn(p.grade)}</b></div>
     ${line(`What ${p.player_name} gave the team`, `${g[0]} to ${g[g.length - 1]}`, p.gave_total)}</div>
-    <p class="cap">Also a ${usd(p.fine)} fine. Suspended: ${esc(p.suspended)}. ${esc(p.responsible)} GM Value Added already counts the picks, which left the team's books that day${d.length ? ', but not the cap room' : ''}. ${p.sources.map((u, i) => `<a href="${esc(u)}" rel="noopener">Source${p.sources.length > 1 ? ` ${i + 1}` : ''}</a>`).join(', ')}.</p>`;
+    <p class="cap">Also a ${usd(p.fine)} fine. Suspended: ${esc(p.suspended)}. ${esc(p.responsible)} His wins added already count the picks, which left the team's books that day${d.length ? ', but not the cap room' : ''}. ${p.sources.map((u, i) => `<a href="${esc(u)}" rel="noopener">Source${p.sources.length > 1 ? ` ${i + 1}` : ''}</a>`).join(', ')}.</p>`;
   }).join('');
 }
+// his best and worst moves: how much his score would fall, or rise, without each (whatif.py, top). The numbers are on the tenure chart too
+const pinned = (s) => { const T = s.top_moves; return !T ? [] : [...T.best.map((m) => ({ ...m, up: true })), ...T.worst].sort((a, b) => (a.date < b.date ? -1 : 1)); };
+function bestWorst(s) {
+  const T = s.top_moves, L = pinned(s), no = (m) => L.findIndex((x) => x.date === m.date && x.label === m.label) + 1;
+  $('bwPanel').hidden = !L.length;
+  if (!L.length) return;
+  const row = (m) => `<div class="mv"><span class="pin">${no(m)}</span><div>${esc(clip(m.label, 170))}<span class="ts">${yr(m.date)}${m.at_time == null ? '' : `. On the day: ${sgn(m.at_time)} wins`}</span></div><b class="v ${sgcls(m.points)}">${sgn(m.points)}<i>wins</i><span class="t2">${tt(m.titles)}<i>titles</i></span></b></div>`;
+  const col = (h, X, none) => `<div><h3 class="sh">${h}</h3>${X.map(row).join('') || `<p class="cap">${none}</p>`}</div>`;
+  $('bw').innerHTML = col('Best', T.best, 'No move has helped yet.') + col('Worst', T.worst, 'No move has hurt.');
+  $('bwNote').innerHTML = `What his score would lose, or gain, without each one and the later moves that used what it brought. ${info('whatif')} <a class="pl" href="#g=${encodeURIComponent(CURFILE)}&tab=whatif" data-tabgo="whatif">Take any move out and see his rank</a>`;
+}
 function over(s) {
-  const n = last(CUR.name), K = '0.05', inh = s.inherited[K], lef = s.left[K], prod = s.produced_margin_adj, wins = Math.round(Math.abs(prod) / IDX.meta.points_per_win);
-  $('lead').innerHTML = `${esc(n)} took over ${num(inh)} points of players and picks and ${s.active ? 'now holds' : 'handed on'} ${num(lef)}. In between, the team${s.active ? ' has' : ''} won about ${num(wins)} ${prod >= 0 ? 'more' : 'fewer'} games than an average team would have, with ${s.titles_won ? tw(s.titles_won) : 'no'} title${s.titles_won === 1 ? '' : 's'} won against ${s.titles_expected == null ? '—' : s.titles_expected.toFixed(1)} expected.`;
+  const n = last(CUR.name), K = '0.05', inh = s.inherited[K], lef = s.left[K], prod = s.produced_margin_adj, luck = s.pick_luck ? s.pick_luck[K] : 0, gva = s.gm_value_added[K];
+  const ts = s.titles_won ? `won ${tw(s.titles_won)} title${s.titles_won === 1 ? '' : 's'}` : 'won no title';
+  $('lead').innerHTML = `${esc(n)}’s teams${s.active ? ' have' : ''} won ${num(Math.abs(prod))} ${prod >= 0 ? 'more' : 'fewer'} games than an average team would have, and ${ts} against ${s.titles_expected == null ? '—' : s.titles_expected.toFixed(1)} expected. ${esc(n)} took over players and picks worth ${num(inh)} wins and ${s.active ? 'now holds' : 'handed on'} ${num(lef)}.`;
   $('inhNote').innerHTML = s.inherited_note ? `${esc(s.inherited_note)} ${info('inherited')}` : '';
   $('inhNote').hidden = !s.inherited_note;
   $('report').textContent = s.report;
-  penalty(s); setting(s); SRN = 8; seasons(s);
-  $('gvaSince').textContent = `${s.active ? 'So far, still in office' : 'As it turned out'}`;
-  const pool = `against ${poolOf('all')}`;
-  $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>` :
-    pbar(s.pct_blended, 'Wins and titles, blended', sgn(s.blended), `one title = ${Math.round(lam()).toLocaleString('en-US')} points`, 'blended') +
-    pbar(s.pct_titles, 'Expected titles added', tt(s.titles_added), 'the same sum, counted in titles', 'titles_added');
-  $('gva').innerHTML = s.pct_all == null ? '' : pbar(s.pct_all, 'GM Value Added', sgn(s.gm_value_added[K]), 'in points', 'gva') +
-    (s.pct_active != null ? pbar(s.pct_active, 'GM Value Added, in office now', sgn(s.gm_value_added[K]), `vs ${IDX.meta.pool_active}`, 'pct') : '') + `<p class="cap">Percentiles ${esc(pool)}.</p>`;
-  // inherited, produced, left: the three add up to the headline
-  const parts = [['Taken over on day one', -inh, 'the roster and picks inherited, counted against', 'inherited'], ['What the team did', prod, 'luck-adjusted margin above an average team', 'produced'], [s.active ? 'What the team holds today' : 'What was left behind', lef, 'players and picks, ten seasons ahead', 'left']];
+  bestWorst(s); penalty(s); setting(s); SRN = 8; seasons(s);
+  // each part, running, to the total
+  const parts = [['On the floor while he ran it', prod, 'wins above an average team, with some opponents’ shooting luck taken out', 'produced'], [s.active ? 'What the team holds today' : 'What he left behind', lef, 'players and picks, ten seasons ahead', 'left'], ['What he took over', -inh, 'players and picks on day one, counted against', 'inherited'],
+    ...(s.pick_luck ? [['Luck in the draft', -luck, luck >= 0 ? 'the lottery, and picks anyone would have made: taken out' : 'lost in the lottery or on picks anyone would have made: given back', 'pick_luck']] : [])];
   let c = 0; const seg = parts.map((p) => { const a = c; c += p[1]; return [a, c]; });
   const lo = Math.min(0, ...seg.flat()), hi = Math.max(0, ...seg.flat()), x = (v) => (v - lo) / ((hi - lo) || 1) * 100;
   const bar = (a, b, cls) => `<div class="trk"><u style="left:${x(0)}%"></u><i class="${cls}" style="left:${x(Math.min(a, b))}%;width:${Math.max(0.4, Math.abs(b - a) / ((hi - lo) || 1) * 100)}%"></i></div>`;
-  $('sumNote').textContent = `In points; about ${IDX.meta.points_per_win} are worth one win.`;
   $('sum').innerHTML = parts.map((p, i) => `<div class="x"><div>${p[0]} ${info(p[3])}<span class="ts">${p[2]}</span></div>${bar(...seg[i], p[1] < 0 ? 'neg' : '')}<div class="rv">${sgn(p[1])}</div></div>`).join('') +
-    `<div class="x tot"><div>GM Value Added ${info('gva')}<span class="ts">${sgn(s.gm_value_added_per_season)} a season over ${s.seasons.toFixed(1)} seasons</span></div>${bar(0, c, '')}<div class="rv">${sgn(s.gm_value_added[K])}</div></div>`;
-  $('gvaTiles').innerHTML = fact('Per season', sgn(s.gm_value_added_per_season), `${s.seasons.toFixed(1)} seasons`, 'per_season') + fact('Player-value line', sgn(s.gm_value_added_player[K]), 'production as Savant player value', 'player_line') +
-    (s.gm_value_added_at_time == null ? '' : fact('At the time', sgn(s.gm_value_added_at_time[K]), `inherited ${num(s.inherited_at_time[K])}, left ${num(s.left_at_time[K])}, as projected`, 'gva_at_time'));
-  $('rates').innerHTML = `<div class="scroll"><table class="t" style="margin-top:12px"><tr><th>Discount a year ${info('rates')}</th><th>0%</th><th>5% (headline)</th><th>10%</th><th>20%</th></tr>
-    <tr><td>GM Value Added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr>${s.gm_value_added_at_time == null ? '' : `
-    <tr><td>At the time ${info('gva_at_time')}</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added_at_time[k])}</td>`).join('')}</tr>`}</table></div>`;
+    `<div class="x tot"><div>Wins added ${info('gva')}<span class="ts">${sgn(s.gm_value_added_per_season)} a season over ${s.seasons.toFixed(1)} seasons</span></div>${bar(0, c, '')}<div class="rv">${sgn(gva)}</div></div>`;
+  $('gvaTiles').innerHTML = fact('On what players did', sgn(s.gm_value_added_player[K]), 'wins, from player value instead of the team’s margin', 'player_line') +
+    (s.gm_value_added_at_time == null ? '' : fact('All as it looked at the time', sgn(s.gm_value_added_at_time[K]), `took over ${num(s.inherited_at_time[K])}, left ${num(s.left_at_time[K])}`, 'gva_at_time')) +
+    (s.gm_value_added_turned_out == null ? '' : fact('All as it turned out', sgn(s.gm_value_added_turned_out[K]), `took over ${num(s.inherited_turned_out[K])}, left ${num(s.left_turned_out[K])}`, 'gva_turned_out'));
+  $('rates').innerHTML = `<div class="scroll"><table class="t" style="margin-top:12px"><tr><th>Discount a year ${info('rates')}</th><th>0%</th><th>5% (used)</th><th>10%</th><th>20%</th></tr>
+    <tr><td>Wins added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr></table></div>`;
   const sp = s.splits.length ? `<p class="cap"><b>Shared credit.</b> ${info('shared')} ${s.splits.slice(0, 6).map((q) => `${q.from} to ${q.to}: ${q.people.map((p) => `${esc(p[0])} ${Math.round(p[1] * 100)}%`).join(', ')} (${esc(q.why)})`).join('; ')}${s.splits.length > 6 ? `; and ${s.splits.length - 6} more` : ''}.</p>` : '';
   const ov = s.leads_over.length ? `<p class="cap">Ran the team over ${s.leads_over.map(esc).join(', ')} (shown under this GM, not counted).</p>` : '';
   const und = (CUR.under || []).length ? `<p class="cap">Also worked under: ${CUR.under.map((u) => `${esc(u.under)} (${esc(u.team_name || u.team)} ${yr(u.from)}–${yr(u.to)}${u.title ? `, ${esc(u.title)}` : ''})`).join('; ')}.</p>` : '';
@@ -2416,12 +2421,13 @@ function titles(s) {
   $('titleNote').textContent = best && best[1] >= 0.01 ? `The best team was ${seasonOf(best[0])}, with a ${place(best[1])} chance of the title.` : 'No season with a real title chance.';
   if (!s.title_chances) $('titleNote').textContent = 'Title chances from 1979-80.';
   $('titleTiles').innerHTML = fact('Titles won', tw(s.titles_won), 'share of each title season', 'titles_won') + fact('Expected titles', tn(s.titles_expected), 'the same seasons, as the model rated them', 'titles_expected') +
-    fact('Expected titles added', tt(s.titles_added), 'above an average GM, plus left minus inherited', 'titles_added') + fact('While in charge', tt(s.titles_produced_above_average), 'title chances above an average team', 'titles_produced') +
-    fact('Left behind', tn(s.titles_left), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'titles_left') + fact('Inherited', tn(s.titles_inherited), `${s.active ? 'as it has turned out so far' : 'as it turned out'}, ten seasons`, 'titles_left') +
+    fact('Titles added', tt(s.titles_added), 'against an average GM: what he left and won, less what he took over and his luck in the draft', 'titles_added') + fact('While in charge', tt(s.titles_produced_above_average), 'above an average team, half as won, half as expected', 'titles_produced') +
+    fact('Left behind', tn(s.titles_left), `${s.active ? 'projected' : 'half as it looked, half as it turned out'}, ten seasons`, 'titles_left') + fact('Inherited', tn(s.titles_inherited), 'half as it looked, half as it turned out, ten seasons', 'titles_left') +
     (s.titles_added_at_time == null ? '' : fact('At the time', tt(s.titles_added_at_time), `inherited ${tn(s.titles_inherited_at_time)}, left ${tn(s.titles_left_at_time)}, as projected`, 'titles_at_time'));
   const L = s.detail.luck || {};
-  $('luck').innerHTML = fact('Playoff luck', tt(s.playoff_luck), 'titles won minus expected titles', 'playoff_luck') + fact('Lottery', sgn(L.lottery), "the team's own pick against its odds", 'lottery') +
-    fact('Games missed', num(L.games_missed_value), "value lost to players' absences", 'games_missed') + fact('Grade gap', sgn(L.grade_gap), 'how it turned out minus at the time', 'grade_gap');
+  $('luck').innerHTML = fact('Playoff luck', tt(s.playoff_luck), 'titles won minus expected titles', 'playoff_luck') +
+    (s.lottery_luck ? fact('Lottery', sgn(s.lottery_luck['0.05']), 'wins, from where his picks landed against his record', 'lottery') + fact('Obvious picks', sgn(s.pick_luck['0.05'] - s.lottery_luck['0.05']), 'wins, from picks any GM would have made', 'pick_luck') : fact('Lottery', sgn(L.lottery), 'wins, the team’s own pick against its odds', 'lottery')) +
+    fact('Games missed', num(L.games_missed_value), 'wins lost while players were out', 'games_missed') + fact('Grade gap', sgn(L.grade_gap), 'wins, how his moves turned out less how they looked', 'grade_gap');
 }
 // one skill, a season, against every ranked job (IDX.spread; a file from before 2.0.0 has none, and shows the number alone)
 function strip(xs, v) {
@@ -2453,14 +2459,6 @@ function skills(s) {
 
 // ---------------------------------------------------------------- charts
 const grid = '#E9E8E4', INK = '#191B1F', NAVY = '#22395A', PICKS = '#C2A263', NEG = '#B48A3C';
-// the moves that did most, each once, in order: numbered on the line and listed below it
-function topMoves(s) {
-  const seen = new Set(), out = [];
-  for (const d of inSpell(s).filter((q) => q.turned_out != null && !/^coach/.test(q.type)).map((q) => ({ ...q, v: q.turned_out * q.weight })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v))) {
-    if (out.length < 6 && !seen.has(d.label)) { seen.add(d.label); out.push(d); }
-  }
-  return out.sort((a, b) => (a.date < b.date ? -1 : 1));
-}
 const clip = (t, n) => {        // never inside a name's brackets
   if (t.length <= n) return t;
   let c = t.slice(0, n - 1).replace(/[,\s]+\S*$/, '');
@@ -2468,16 +2466,13 @@ const clip = (t, n) => {        // never inside a name's brackets
   return `${c}…`;
 };
 function timeline(s) {
-  const svg = $('port'), P = s.portfolio, W = Math.max(300, width(svg)), top = topMoves(s), small = W < 600;
-  const li = (h, k) => h.map((d, i) => `<div class="mv"><span class="pin">${k + i + 1}</span><div>${esc(clip(d.label, 150))}<span class="ts">${yr(d.date)}. At the time: ${d.at_time == null ? 'not graded' : sgn(d.at_time)}</span>${wonWith(d)}</div><b class="v ${sgcls(d.v)}">${sgn(d.v)}</b></div>`).join('');
-  const half = Math.ceil(top.length / 2);
-  $('topMoves').innerHTML = `<div>${li(top.slice(0, half), 0)}</div><div>${li(top.slice(half), half)}</div>`;
+  const svg = $('port'), P = s.portfolio, W = Math.max(300, width(svg)), top = pinned(s), small = W < 600;
   if (!P || P.length < 2) { svg.innerHTML = ''; svg.setAttribute('height', 0); $('portLegend').innerHTML = '<span>Not enough history yet to draw.</span>'; return; }
   const E = Object.entries(s.title_chances || {}), H = E.length ? 390 : 250, L = 48, R = 10, T = 30, B = 226;
   const t = (d) => Date.parse(d), a = t(P[0].date), z = Math.max(t(P[P.length - 1].date), E.length ? t(`${E[E.length - 1][0]}-06-30`) : 0), m = Math.max(...P.map((p) => p.value), 1) * 1.08;
   const x = (d) => L + (W - L - R) * (t(d) - a) / Math.max(1, z - a), y = (v) => B - v / m * (B - T);
   const area = (f, g) => 'M' + P.map((p) => `${x(p.date).toFixed(1)},${y(f(p)).toFixed(1)}`).join('L') + 'L' + P.slice().reverse().map((p) => `${x(p.date).toFixed(1)},${y(g(p)).toFixed(1)}`).join('L') + 'Z';
-  const step = [100, 250, 500, 1000, 2000, 4000].find((q) => m / q <= 5) || 5000;
+  const step = PPW() * ([5, 10, 25, 50, 100, 200].find((q) => m / PPW() / q <= 5) || 250);
   let h = '<defs><pattern id="pj" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#E9E8E4"/><rect width="2" height="5" fill="#7C8796"/></pattern></defs>';
   for (let v = 0; v < m; v += step) h += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${grid}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${num(v)}</text>`;
   h += `<path d="${area((p) => p.players, () => 0)}" fill="${NAVY}"/><path d="${area((p) => p.players + p.picks, (p) => p.players)}" fill="${PICKS}"/>`;
@@ -2503,8 +2498,8 @@ function timeline(s) {
   });
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H); svg.innerHTML = h;
   const tp = $('tip'), put = (X, html) => { tp.innerHTML = html; tp.hidden = false; tp.style.left = Math.max(0, Math.min(W - 250, X + 12)) + 'px'; tp.style.top = '40px'; };
-  const pt = (r) => { const p = P[+r.dataset.p]; put(x(p.date), `<b>${p.date}</b><br>${num(p.value)} in all: players ${num(p.players)}, picks ${num(p.picks)}<br><span class="ts">${p.top.map(esc).join(', ')}</span>`); };
-  const mv = (r) => { const d = top[+r.dataset.m]; put(x(d.date), `<b>${esc(d.date)}</b><br>${esc(clip(d.label, 160))}<br><span class="ts">Turned out ${sgn(d.v)}</span>`); };
+  const pt = (r) => { const p = P[+r.dataset.p]; put(x(p.date), `<b>${p.date}</b><br>${num(p.value)} wins in all: players ${num(p.players)}, picks ${num(p.picks)}<br><span class="ts">${p.top.map(esc).join(', ')}</span>`); };
+  const mv = (r) => { const d = top[+r.dataset.m]; put(x(d.date), `<b>${esc(d.date)}</b><br>${esc(clip(d.label, 160))}<br><span class="ts">To his score: ${both(d.points, d.titles)}</span>`); };
   svg.querySelectorAll('.hit').forEach((r) => { r.addEventListener('mouseenter', () => pt(r)); r.addEventListener('click', (e) => { e.stopPropagation(); pt(r); }); });
   svg.querySelectorAll('.pinm').forEach((r) => { r.addEventListener('mouseenter', () => mv(r)); r.addEventListener('click', (e) => { e.stopPropagation(); mv(r); }); });
   svg.onmouseleave = () => { tp.hidden = true; };
@@ -2536,7 +2531,7 @@ function dots(id, P, W) {      // a tap or a hover on a dot says what it is
 function scatter(id, P, labs, unit = '') {
   const svg = $(id), W = Math.max(300, width(svg)), H = +svg.getAttribute('height'), mx = Math.max(...P.map((p) => Math.abs(p.a)), 1) * 1.12, my = Math.max(...P.map((p) => Math.abs(p.o)), 1) * 1.12;
   const root = (v, m) => Math.sign(v) * Math.sqrt(Math.abs(v) / m), x = (v) => W / 2 + root(v, mx) * (W / 2 - 14), y = (v) => H / 2 - root(v, my) * (H / 2 - 30);
-  const steps = (m) => { const all = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000].filter((q) => q < m * 0.9), out = []; for (const q of all.reverse()) if (!out.length || q <= out[out.length - 1] / 4) out.push(q); return out.slice(0, W < 600 ? 2 : 3); };
+  const steps = (m) => { const all = [0.5, 1, 2, 5, 10, 25, 50, 100, 250].map((q) => q * PPW()).filter((q) => q < m * 0.9), out = []; for (const q of all.reverse()) if (!out.length || q <= out[out.length - 1] / 4) out.push(q); return out.slice(0, W < 600 ? 2 : 3); };
   let h = '';
   steps(mx).forEach((q) => [q, -q].forEach((v) => { h += `<line x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="22" y2="${H - 34}" stroke="${grid}"/><text x="${x(v).toFixed(1)}" y="${H - 21}" text-anchor="middle">${sgn(v)}</text>`; }));
   steps(my).forEach((q) => [q, -q].forEach((v) => { h += `<line x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${grid}"/><text class="halo" x="2" y="${(y(v) - 4).toFixed(1)}">${sgn(v)}</text>`; }));
@@ -2553,7 +2548,7 @@ const pickName = (d) => d.label.replace(/^Drafted /, '').replace(/ at No\. \d+.*
 const picksOf = (s) => inSpell(s).filter((d) => d.type === 'draft' && slotOf(d));
 function draftTab(s) {
   const D = picksOf(s), J = D.filter((d) => d.turned_out != null), dr = s.detail.drafting || {}, good = J.filter((d) => d.turned_out > 0).length;
-  $('draftLead').textContent = !D.length ? 'No draft picks credited in this job.' : `${D.length} pick${D.length === 1 ? '' : 's'}. ${J.length ? `${good} of the ${J.length} that can be judged beat what the slot usually produces, ${sgn(J.reduce((a, d) => a + d.turned_out * d.weight, 0))} points in all.` : 'None can be judged yet.'}${dr.over_field == null ? '' : ` Against the next five players on the board, ${sgn(dr.over_field)}.`}`;
+  $('draftLead').textContent = !D.length ? 'No draft picks credited in this job.' : `${D.length} pick${D.length === 1 ? '' : 's'}. ${J.length ? `${good} of the ${J.length} that can be judged beat what the slot usually produces, ${sgn(J.reduce((a, d) => a + d.turned_out * d.weight, 0))} wins in all.` : 'None can be judged yet.'}${dr.over_field == null ? '' : ` Against the next five players on the board, ${sgn(dr.over_field)}.`}`;
   $('draftChart').hidden = J.length < 2;
   const by = J.slice().sort((a, b) => b.turned_out - a.turned_out), row = (d) => `<div class="mv yr"><span class="y">${yr(d.date)}</span><div><b>${d.player_id ? pl(d.player_id, pickName(d)) : esc(pickName(d))}</b><span class="ts">No. ${slotOf(d)}. At the time: ${d.at_time == null ? 'no board' : sgn(d.at_time)}</span></div><b class="v ${sgcls(d.turned_out)}">${sgn(d.turned_out)}</b></div>`;
   $('pickLists').parentNode.hidden = !J.length;
@@ -2568,7 +2563,7 @@ function draftChart(s) {
   const D = picksOf(s).filter((d) => d.turned_out != null);
   if (D.length < 2) return;
   const svg = $('dc'), W = Math.max(300, width(svg)), H = 360, L = 50, hi = Math.max(...D.map((d) => d.turned_out), 100) * 1.1, lo = Math.min(...D.map((d) => d.turned_out), -100) * 1.15, m = (hi - lo) / 2, x = (q) => L + 8 + (W - L - 20) * (q - 1) / 59, y = (v) => 24 + (hi - v) / (hi - lo) * (H - 64), small = W < 600;
-  const step = [100, 250, 500, 1000, 2000].find((q) => m / q <= 3) || 2500; let h = '';
+  const step = PPW() * ([5, 10, 25, 50, 100].find((q) => m / PPW() / q <= 3) || 150); let h = '';
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) h += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? grid : '#8A93A0'}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v ? sgn(v) : 'slot'}</text>`;
   [1, 10, 20, 30, 40, 50, 60].forEach((q) => { h += `<text x="${x(q)}" y="${H - 8}" text-anchor="middle">${q === 1 ? 'Pick 1' : q}</text>`; });
   const P = D.map((d) => ({ tip: `<b>${esc(pickName(d))}</b>, No. ${slotOf(d)} in ${yr(d.date)}<br><span class="ts">${sgn(d.turned_out)} against the slot${d.turned_out_field == null ? '' : `, ${sgn(d.turned_out_field)} against the next five`}</span>` }));
@@ -2590,7 +2585,7 @@ function tradeTab(s) {
   const D = tradesOf(s).filter((d) => d.at_time != null && d.turned_out != null), all = tradesOf(s).length, d = s.detail.trades || {}, by = D.slice().sort((a, b) => b.turned_out - a.turned_out);
   $('tradeLead').textContent = !all ? 'No trades credited in this job.' : `${all} trade${all === 1 ? '' : 's'}${D.length ? `, ${D.length} with both grades. ${D.filter((q) => q.at_time > 0).length} looked good on the day; ${D.filter((q) => q.turned_out > 0).length} came out ahead.` : ', none with both grades.'}`;
   $('tradeChart').hidden = D.length < 3;
-  const row = (q) => `<div class="mv yr"><span class="y">${yr(q.date)}</span><div>${esc(clip(q.label.replace(/^Traded /, ''), 170))}<span class="ts">At the time: ${sgn(q.at_time)}${Math.abs(q.titles_turned_out || 0) >= 0.1 ? `. Expected titles: ${td3(q.titles_turned_out)}` : ''}${q.after_pay == null ? '' : `<br>After pay, while the contracts ran: ${q.after_pay_at_time == null ? '' : `${sgn(q.after_pay_at_time)} at the time, `}${sgn(q.after_pay)} as it turned out`}</span>${wonWith(q)}</div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}</b></div>`;
+  const row = (q) => `<div class="mv yr"><span class="y">${yr(q.date)}</span><div>${esc(clip(q.label.replace(/^Traded /, ''), 170))}<span class="ts">At the time: ${sgn(q.at_time)}${Math.abs(q.titles_turned_out || 0) >= 0.1 ? `. Titles: ${td3(q.titles_turned_out)}` : ''}${q.after_pay == null ? '' : `<br>After pay, while the contracts ran: ${q.after_pay_at_time == null ? '' : `${sgn(q.after_pay_at_time)} at the time, `}${sgn(q.after_pay)} as it turned out`}</span>${wonWith(q)}</div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}</b></div>`;
   const P = tradesOf(s).filter((q) => q.after_pay != null), add = (k) => P.reduce((a, q) => a + (q[k] || 0) * q.weight, 0);
   $('payTiles').innerHTML = P.length ? fact('After pay, at the time', sgn(add('after_pay_at_time')), `${P.length} of ${all} trades, from July 2005`, 'after_pay') + fact('After pay, turned out', sgn(add('after_pay')), 'value beyond what the salaries would have bought', 'after_pay') : '';
   $('tradeLists').innerHTML = `<div><h3 class="sh">Paid off</h3>${by.filter((q) => q.turned_out > 0).slice(0, 5).map(row).join('') || '<p class="cap">None yet.</p>'}</div><div><h3 class="sh">Cost the team</h3>${by.filter((q) => q.turned_out < 0).slice(-5).reverse().map(row).join('') || '<p class="cap">None yet.</p>'}</div>`;
@@ -2638,7 +2633,7 @@ function roster(s) {
   ledger(s);
   const cm = capMan(s.cap_management, s.tax_line) + taxLine(s.tax_line);
   $('capPanel').hidden = s.value_per_dollar == null && !cm;
-  $('capTiles').innerHTML = s.value_per_dollar == null ? '' : fact('Value per dollar', vpd(s.value_per_dollar), 'points for each $1M of payroll', 'value_per_dollar') + fact('Payroll', money(s.payroll_per_season), 'a season, by share of the job', 'cap_management') +
+  $('capTiles').innerHTML = s.value_per_dollar == null ? '' : fact('Value for money', vpd(s.value_per_dollar), 'wins for each $10M of payroll', 'value_per_dollar') + fact('Payroll', money(s.payroll_per_season), 'a season, by share of the job', 'cap_management') +
     fact('Tax paid', money(s.tax_paid), 'by share of the job', 'tax_line') + fact('Dead money', money(s.dead_money), 'on the cap, by share of the job', 'cap_management');
   $('capman').innerHTML = cm;
 }
@@ -2656,7 +2651,7 @@ function pickRow(r, m, mine) {
     (r.terms || []).length ? `<p><b>Terms.</b> ${r.terms.length > 1 || !(r.lines || []).length ? `${esc(capt(codes(r.terms.join('; '))))}.` : ''}${(r.lines || []).length ? ` The trade line${r.lines.length > 1 ? 's say' : ' says'}: ${r.lines.map((x) => `“${esc(x[1])}” (${mon(x[0])})`).join('; ')}.` : ''}</p>` : had || r.kind === 'owed' ? (r.path && r.path.length ? '<p><b>Terms.</b> The trade line gives none, which is not a promise that there are none.</p>' : '') : '',
     r.kind === 'taken' ? `<p>${esc(cap1(r.why))}. <a href="${esc(r.source)}" rel="noopener">Source</a></p>` : '',
     (r.path || []).length ? `<p><b>How it moved.</b> ${r.path.map((x) => `${pt(x[0])}: ${T(x[1])} to ${T(x[2])}`).join('. ')}.${deal ? ` ${T(mine)} ${got ? 'sent' : 'got'} ${esc(deal)} in that deal.` : ''}</p>` : '',
-    /^swap/.test(r.kind) ? `<p>${r.kind === 'swap' ? T(mine) : T(who)} can trade ${one}-round picks with ${r.kind === 'swap' ? T(who) : T(mine)} in ${r.year} if it wants the other one.${r.value == null ? ' Its terms are not clear, so it is worth nothing here.' : ` Worth ${num(Math.abs(r.value))} points to ${r.kind === 'swap' ? T(mine) : T(who)}: what the better pick is expected to bring over its own.`}</p>` : '',
+    /^swap/.test(r.kind) ? `<p>${r.kind === 'swap' ? T(mine) : T(who)} can trade ${one}-round picks with ${r.kind === 'swap' ? T(who) : T(mine)} in ${r.year} if it wants the other one.${r.value == null ? ' Its terms are not clear, so it is worth nothing here.' : ` Worth ${num(Math.abs(r.value))} wins to ${r.kind === 'swap' ? T(mine) : T(who)}: what the better pick is expected to bring over its own.`}</p>` : '',
     r.sure === false ? `<p>The source does not say whose pick this is. It is counted as ${T(r.kind === 'owed' ? mine : who)}’s, the first team to send it.</p>` : '',
     r.value == null && (had || r.kind === 'owed') ? '<p>The model has no value for this pick yet.</p>' : '',
     r.tx && r.kind !== 'own' ? `<p><a class="gl" href="#web=${mine}&t=${encodeURIComponent(r.tx.slice(3))}">See the trade</a></p>` : ''].filter(Boolean).join('');
@@ -2670,7 +2665,7 @@ function ledger(s) {
   if (!P) return;
   const of = (k, r) => P.rows.filter((x) => k.includes(x.kind) && x.round === r).length, held = ['own', 'from'], n = (k, w) => `${k || 'no'} ${w[k === 1 ? 0 : 1]}`, years = [...new Set(P.rows.map((r) => r.year))];
   const away = ['owed', 'taken'], a1 = P.rows.filter((r) => away.includes(r.kind) && r.round === 1 && (r.kind === 'owed' || r.team === mine)).length, a2 = of(['owed'], 2);
-  $('pickLead').textContent = `On the books for the next seven drafts: ${n(of(held, 1), RD[1])} and ${n(of(held, 2), RD[2])}, worth ${num(P.held)} points, ${ord(P.rank)} of ${P.of} teams. Of its own seven of each, ${n(7 - a1, RD[1])} and ${n(7 - a2, RD[2])} are left.`;
+  $('pickLead').textContent = `On the books for the next seven drafts: ${n(of(held, 1), RD[1])} and ${n(of(held, 2), RD[2])}, worth ${num(P.held)} wins, ${ord(P.rank)} of ${P.of} teams. Of its own seven of each, ${n(7 - a1, RD[1])} and ${n(7 - a2, RD[2])} are left.`;
   $('picks').innerHTML = [1, 2].map((q) => { const R = P.rows.filter((r) => r.round === q), m = Math.max(...R.map((r) => r.value || 0), 1);
     return `<div data-r="${q}"><h3 class="sh">${cap1(RD[q][1])}</h3>${years.map((y) => { const Y = R.filter((r) => r.year === y); return Y.length ? `<div class="yrs"><h4>${y}</h4><div>${Y.map((r) => pickRow(r, m, mine)).join('')}</div></div>` : ''; }).join('')}</div>`; }).join('');
   pickRound(pressed('pickSeg'));
@@ -2712,7 +2707,7 @@ function outlook(rows) {
 }
 function draftStyle(ds) {
   if (!ds) return '';
-  const c = (k, x) => `${k} ${x.n}${x.n ? ` (${sgn(x.value_over_slot)} over the slot on average, ${x.minutes_per_season_for_team == null ? 'no minutes yet' : num(x.minutes_per_season_for_team) + ' minutes a season for his team'})` : ''}`;
+  const c = (k, x) => `${k} ${x.n}${x.n ? ` (${sgn(x.value_over_slot)} over the slot on average, ${x.minutes_per_season_for_team == null ? 'no minutes yet' : whole(x.minutes_per_season_for_team) + ' minutes a season for his team'})` : ''}`;
   return `Off the consensus board ${info('deviation')} on ${Math.round(100 * ds.deviation_rate)}% of ${ds.board_picks} board picks` +
     (ds.deviations ? `, ${ds.mean_reach > 0 ? 'reaching' : 'falling'} ${Math.abs(ds.mean_reach)} board places on average; those picks${ds.hit_rate == null ? ': too early to say how they did' : ` beat the average of the next five on the board ${Math.round(100 * ds.hit_rate)}% of the time, ${sgn(ds.deviation_value)} in all`}` : '') +
     `. ${info('fit')} Talent and fit, ${esc(ds.fit_label)}: ${c('talent picks', ds.talent)}; ${c('fit picks', ds.fit)}; ${c('other passes', ds.other)}.`;
@@ -2732,7 +2727,7 @@ function piece(n, end) {
   const when = n.here ? `since ${y0}` : !y1 || y1 === y0 ? y0 : `${y0} to ${y1}`;
   const how = n.here ? `<b class="here">${n.kind === 'player' ? 'still on the team' : 'still owned'}</b>` : t ? (kidsOf(n).length ? '' : `traded to ${esc(t.to)}${t.told ? ', in a trade shown on this page' : ''}${t.more || ''}`) : esc(n.fate || '');
   const sub = [n.via ? `from the ${esc(n.via).replace(/^(the )?/, '')}` : '', when, how].filter(Boolean).join(' · ');
-  return `<li><div class="pc"><div><span class="pn">${plain(n)}</span><span class="ts">${sub}</span></div>${n.kind === 'player' && Math.round(n.points) ? `<b class="v ${sgcls(n.points)}">${sgn(n.points)}${n.who || WHO ? `<i>for the ${esc(n.who || WHO)}</i>` : ''}</b>` : ''}</div>${kidsOf(n).length ? step(t, end) : ''}</li>`;
+  return `<li><div class="pc"><div><span class="pn">${plain(n)}</span><span class="ts">${sub}</span></div>${n.kind === 'player' && sgn(n.points) !== '0' ? `<b class="v ${sgcls(n.points)}">${sgn(n.points)}${n.who || WHO ? `<i>for the ${esc(n.who || WHO)}</i>` : ''}</b>` : ''}</div>${kidsOf(n).length ? step(t, end) : ''}</li>`;
 }
 function step(t, end) {
   const also = t.with.filter((w) => !/^(cash|exception|cons)/.test(w));
@@ -2781,7 +2776,7 @@ function log() {
   const sal = D.some((d) => d.salary_cost != null);
   $('logNote').innerHTML = LOGTYPE === 'left in free agency' ? `Players whose rights ended and who signed elsewhere ${info('left_fa')}.` : '';
   $('logNote').hidden = !$('logNote').innerHTML;
-  $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Blended ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Value per $1M</th><th>Dead money</th><th>Years under contract</th><th>Against cost, at signing ${info('cost_fa')}</th><th>Against cost, turned out ${info('cost_fa')}</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, LOGN).map((d) => `<tr>
+  $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Wins and titles together ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Wins per $10M</th><th>Dead money</th><th>Years under contract</th><th>Against cost, at signing ${info('cost_fa')}</th><th>Against cost, turned out ${info('cost_fa')}</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, LOGN).map((d) => `<tr>
     <td>${esc(d.date)}</td><td>${esc(d.team_name || d.team)}</td><td class="dl">${d.player_id && !d.label.includes(' traded ') ? pl(d.player_id, d.label) : esc(d.label.length > 140 ? d.label.slice(0, 137) + '…' : d.label)}${d.coach_id ? ` <a href="${COACH}${encodeURIComponent(d.coach_id)}">coach</a>` : ''}${d.type === 'left in free agency' ? ` ${info('left_fa')}` : ''}${d.type === 'draft' ? ` <span class="ts">${boardNote(d)}</span>` : ''}${d.low_confidence.length ? ` ${tip(d.low_confidence.join('; '), 'low confidence', 'lc')}${info('low_conf')}` : ''}<button class="rm" type="button" aria-expanded="false">All the numbers</button></td>
     <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}</td><td>${d.turned_out == null && d.turned_out_note ? (d.turned_out_note.startsWith('too early') ? `<span class="na">too early</span>` : d.turned_out_note.startsWith('no grade of its own') ? tip(d.turned_out_note, `<span class="na">${/the pick$/.test(d.turned_out_note) ? 'with the pick' : 'with the trade'}</span>`) : tip(d.turned_out_note, '<span class="na">—</span>')) : sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td><td>${d.cost_grade == null ? '—' : sgn(d.cost_grade)}</td><td>${d.cost_grade_turned_out == null ? '—' : sgn(d.cost_grade_turned_out)}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
   cards('log'); $('logNext').hidden = rows.length <= LOGN; $('logNext').textContent = 'Show more';
@@ -2896,6 +2891,8 @@ document.addEventListener('click', (e) => {
   if (c) { SPELL = +c.dataset.i; card(); }
   const f = e.target.closest('#logFilter .chip');
   if (f) { LOGTYPE = f.dataset.t; LOGN = logStep(); log(); }
+  const tg = e.target.closest('[data-tabgo]');
+  if (tg) { e.preventDefault(); $(`t-${tg.dataset.tabgo}`).click(); window.scrollTo({ top: $('ctabs').offsetTop - 60, behavior: 'auto' }); return; }
   const t = e.target.closest('#ctabs button');
   if (t) { TAB = t.dataset.tab; history.replaceState(null, '', `#g=${CURFILE}${TAB === 'over' ? '' : `&tab=${TAB}`}`); pane(); }
   if (e.target.closest('#lbMore')) { STATE.lb.n = Infinity; rankings(); }

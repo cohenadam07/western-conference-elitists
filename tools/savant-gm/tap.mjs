@@ -38,6 +38,8 @@ const w = dom.window, d = w.document;
 const tap = (el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
 const pop = () => d.getElementById('expl');
 const EXPL = w.eval('EXPL');
+// the page counts in wins: one decimal under ten, whole from there; the data is in points
+const inWins = (v) => { const x = Math.abs(v) / w.eval('IDX').meta.points_per_win; return x >= 9.95 ? String(Math.round(x)) : x < 0.05 ? '0' : x.toFixed(1); }, signed = (v) => (inWins(v) === '0' ? '' : v > 0 ? '+' : '\u2212') + inWins(v);
 
 for (let i = 0; i < 50 && !d.querySelector('#homeBoard tr.link'); i++) await wait(50);
 ok(d.querySelector('#homeBoard tr.link'), `the home board loads at ${W}px`);
@@ -108,7 +110,7 @@ ok(homeName() === w.eval('IDX').boards.all[0].name, `all-time, it leads with ${h
 tap(d.getElementById('homeMore'));
 ok(d.querySelectorAll('#homeBoard tr.link').length === w.eval('IDX').boards.all.length, 'and "show all" shows every one');
 tap([...d.querySelectorAll('#homeMetric button')].find((b) => b.dataset.v === 'titles'));
-ok(homeName() === w.eval('IDX').boards.all.slice().sort((a, b) => b.titles_added - a.titles_added)[0].name, 'the titles switch ranks the front page by expected titles added');
+ok(homeName() === w.eval('IDX').boards.all.slice().sort((a, b) => b.titles_added - a.titles_added)[0].name, 'the titles switch ranks the front page by titles added');
 ok(/against/.test(d.getElementById('homePool').textContent), 'the front page names its pool');
 // a team's name finds its GMs, whoever runs it now first; accents don't matter
 const hq = d.getElementById('homeq'); hq.value = 'boston'; hq.dispatchEvent(new w.Event('input', { bubbles: true }));
@@ -124,27 +126,28 @@ ok(blendTop === w.eval('IDX').boards.all[0].name, `the full board opens ranked b
 const slider = d.getElementById('lbBlend');
 slider.value = '100'; slider.dispatchEvent(new w.Event('input', { bubbles: true }));
 const byTitles = w.eval('IDX').boards.all.slice().sort((a, b) => b.titles_added - a.titles_added)[0].name;
-ok(firstName() === byTitles && /Titles only/.test(d.getElementById('lbBlendNote').textContent), `the slider at titles only ranks by expected titles added (${firstName()})`);
+ok(firstName() === byTitles && /titles added alone/.test(d.getElementById('lbBlendNote').textContent), `the slider at titles only ranks by titles added (${firstName()})`);
 slider.value = '0'; slider.dispatchEvent(new w.Event('input', { bubbles: true }));
 const byPoints = w.eval('IDX').boards.all.slice().sort((a, b) => b.gva - a.gva)[0].name;
-ok(firstName() === byPoints, `the slider at wins only ranks by points (${firstName()})`);
+ok(firstName() === byPoints, `the slider at wins only ranks by wins (${firstName()})`);
 tap([...d.querySelectorAll('#lbMetric button')].find((b) => b.dataset.v === 'titles'));
-ok(d.getElementById('lbBlendCtl').hidden && firstName() === byTitles, 'the expected-titles switch ranks by titles and hides the slider');
+ok(d.getElementById('lbBlendCtl').hidden && firstName() === byTitles, 'the titles switch ranks by titles and hides the slider');
 ok(/against/.test(d.getElementById('lbPool').textContent), 'the board names its pool');
 w.location.hash = 'g=' + file('Jerry Krause');
-for (let i = 0; i < 60 && !(d.querySelector('#tbars .row')); i++) await wait(50);
-ok(d.querySelector('#tbars .row') && /against every GM job/.test(d.getElementById('gva').textContent), 'the card shows the blend and titles bars with their pool (Krause)');
+for (let i = 0; i < 60 && !(d.querySelector('#place .pl2')); i++) await wait(50);
+const nJobs = w.eval('IDX').boards.all.length, kAt = w.eval('IDX').boards.all.findIndex((r) => r.file === file('Jerry Krause')) + 1;
+ok(d.querySelectorAll('#place .pl2').length === 2 && d.getElementById('place').textContent.includes(`against those ${nJobs} jobs`) && new RegExp(`\\b${kAt}(st|nd|rd|th)\\b`).test(d.getElementById('place').textContent), `the card shows his rank (${kAt} of ${nJobs}) and the wins and titles bars with their pool (Krause)`);
 ok(/Titles won/.test(d.getElementById('titleTiles').textContent) && /Playoff luck/.test(d.getElementById('luck').textContent), 'titles won, expected titles and playoff luck are on the card');
 const hdr = d.querySelector('#log tr').textContent;
-ok(/Titles, turned out/.test(hdr) && /Blended/.test(hdr), 'every decision row carries expected titles and the blend');
-const ibs2 = [...d.querySelectorAll('#tbars .ib, #titleTiles .ib, #luck .ib')];
+ok(/Titles, turned out/.test(hdr) && /together|Overall|both/i.test(hdr), `every decision row carries titles, and wins and titles together (${hdr})`);
+const ibs2 = [...d.querySelectorAll('#place .ib, #titleTiles .ib, #luck .ib')];
 const wrong2 = ibs2.filter((b) => { tap(b); const bad = pop().hidden || !pop().querySelector('.xh').textContent.startsWith(EXPL[b.dataset.x].title); tap(b); return bad; }).map((b) => b.dataset.x);
 ok(ibs2.length >= 6 && !wrong2.length, `every titles explainer on the card opens its own entry (${ibs2.length}; wrong: ${wrong2.join(', ') || 'none'})`);
 const wide = [...d.querySelectorAll('.blendctl input')].every((x) => x.getAttribute('aria-label'));
 ok(wide, 'the slider has a label');
 
 // number formats on the boards (1.0.1): titles won whole, or one decimal with a shared-credit marker; every other
-// titles column always to two decimals; points whole
+// titles column always to two decimals; wins whole from ten, one decimal under
 w.location.hash = 'leaders';
 await wait(300);
 tap(d.querySelector('#lbSeg button[data-v="all"]'));
@@ -154,10 +157,12 @@ const col = (tbl, re) => { const i = [...tbl.querySelectorAll('tr:first-child th
 tap(d.getElementById('lbMore'));
 ok(d.querySelectorAll('#lb tr.link').length === w.eval('IDX').boards.all.length + w.eval('IDX').unranked.length && d.getElementById('lbMore').hidden, 'the full board shows every job, ranked or not');
 const boards = [...d.querySelectorAll('#lb')];
-const won = boards.flatMap((t) => col(t, /^Titles won/)), exp = boards.flatMap((t) => col(t, /^Expected titles added/)), xt = boards.flatMap((t) => col(t, /^Expected titles\b(?! added)/)), luck = boards.flatMap((t) => col(t, /^Playoff luck/)), pts = boards.flatMap((t) => col(t, /^Points/));
+const wonOf = boards.flatMap((t) => col(t, /^Titles won/)), won = wonOf.map((v) => v.split(' of ')[0].trim()), xt = wonOf.map((v) => v.split(' of ')[1]), exp = boards.flatMap((t) => col(t, /^Titles added/)).map((v) => v.replace(/ titles$/, '')), pts = boards.flatMap((t) => col(t, /^Wins added/)).map((v) => v.replace(/ wins$/, ''));
 ok(won.length >= 20 && won.every((v) => /^\d+$|^\d+\.\d\*$/.test(v)), `titles won are whole, or one decimal with the shared marker (${[...new Set(won)].slice(0, 8).join(' ')})`);
-ok([...exp, ...xt, ...luck].every((v) => /^[+−]?\d+\.\d{2}$/.test(v)) && exp.length >= 20, `expected titles added, expected titles and playoff luck are always two decimals (${exp.slice(0, 4).join(' ')})`);
-ok(pts.every((v) => /^[+−]?[\d,]+$/.test(v)), 'points are whole');
+ok(exp.every((v) => /^[+−]?\d+\.\d{2}$/.test(v)) && xt.every((v) => /^\d+\.\d{1,2}$/.test(v)) && exp.length >= 20, `titles added are always two decimals, titles expected one or two (${exp.slice(0, 4).join(' ')}; ${xt.slice(0, 3).join(' ')})`);
+const topRow = w.eval('IDX').boards.all[0];
+ok(pts.length >= 20 && pts.every((v) => /^([+−]\d\.\d|[+−]\d{2,3}|0)$/.test(v)) && pts[0] === signed(topRow.gva), `wins are whole from ten and to one decimal under it (${pts.slice(0, 4).join(' ')})`);
+if (topRow.best) ok(d.querySelector('#lb tr.link .bw').textContent.includes(topRow.best.slice(0, 40)), 'each row names his best and worst move');
 // everyone in office is ranked, a short job says how long it is, and the two other Leaders views open at their own addresses
 const act = w.eval('IDX').boards.active, inOffice = w.eval('IDX').people.flatMap((p) => p.spells).filter((s) => s.active).length;
 ok(act.length === inOffice && act.some((r) => r.short), `every GM in office is ranked (${act.length})`);
@@ -212,11 +217,11 @@ await open('Sam Presti', '#skills .strip');
 const shownPanes = () => [...d.querySelectorAll('.pane')].filter((p) => !p.hidden).map((p) => p.id);
 ok(shownPanes().join() === 'p-over', `a card opens on its overview, one tab at a time (${shownPanes()})`);
 const G = w.eval('CUR'), S = G.spells[w.eval('SPELL')];
-const sumText = d.getElementById('sum').textContent, whole = (v) => Math.abs(Math.round(v)).toLocaleString('en-US');
-ok([S.inherited['0.05'], S.produced_margin_adj, S.left['0.05'], S.gm_value_added['0.05']].every((v) => sumText.includes(whole(v))), 'the sum shows inherited, produced, left and the total');
-ok(Math.abs(S.produced_margin_adj + S.left['0.05'] - S.inherited['0.05'] - S.gm_value_added['0.05']) < 1, 'and its three parts add up to the total');
-const pinned = [...d.querySelectorAll('#port .pinm')], listed = [...d.querySelectorAll('#topMoves .mv')];
-ok(pinned.length === listed.length && listed.length === 6, `every numbered mark on the chart is a move in the list (${pinned.length})`);
+const sumText = d.getElementById('sum').textContent, whole = (v) => Math.abs(Math.round(v)).toLocaleString('en-US'), draftLuck = S.pick_luck ? S.pick_luck['0.05'] : 0;
+ok([S.produced_margin_adj, S.left['0.05'], -S.inherited['0.05'], ...(S.pick_luck ? [-draftLuck] : []), S.gm_value_added['0.05']].every((v) => sumText.includes(signed(v))), 'the sum shows what he won, left, took over, his luck in the draft and the total, in wins');
+ok(Math.abs(S.produced_margin_adj + S.left['0.05'] - S.inherited['0.05'] - draftLuck - S.gm_value_added['0.05']) < 1, 'and its parts add up to the total');
+const pinned = [...d.querySelectorAll('#port .pinm')], listed = [...d.querySelectorAll('#bw .mv')];
+ok(pinned.length === listed.length && listed.length === 6 && S.top_moves.best.every((m) => m.points || m.titles) && [...S.top_moves.best, ...S.top_moves.worst].every((m) => d.getElementById('bw').textContent.includes(signed(m.points))), `every numbered mark on the chart is a move in the list (${pinned.length})`);
 tap(pinned[0]);
 ok(!d.getElementById('tip').hidden && d.getElementById('tip').textContent.length > 20, 'a tap on a mark says what the move was');
 for (const [k, sel, what] of [['draft', '#dc .dot', 'every graded pick is a dot'], ['trades', '#ts .dot', 'every trade with both grades is a dot'], ['roster', '#left .as', 'the assets are listed'], ['log', '#log tr td', 'the log is there'], ['style', '#habitNote', 'the habits are explained']]) {
@@ -241,7 +246,7 @@ await open('Sam Presti', '#skills .strip');
 ok(shownPanes().join() === 'p-over' && d.getElementById('missing').hidden && d.querySelectorAll('#ctabs [data-tab]').length === 7 && /What if/.test(d.getElementById('ctabs').textContent), 'and the next GM opens whole');
 
 // Dec 22, 2026: each season's rank, two front offices side by side, and every pick owned or owed
-const text = (sel, root = d) => [...root.querySelectorAll(sel)].map((x) => x.textContent), signed = (v) => (Math.round(v) < 0 ? '\u2212' : '+') + Math.round(Math.abs(v)).toLocaleString('en-US'), xs = (root) => [...root.querySelectorAll('.ib')].filter((b) => !EXPL[b.dataset.x]).map((b) => b.dataset.x);
+const text = (sel, root = d) => [...root.querySelectorAll(sel)].map((x) => x.textContent), xs = (root) => [...root.querySelectorAll('.ib')].filter((b) => !EXPL[b.dataset.x]).map((b) => b.dataset.x);
 const SR = S.season_ranks.slice().reverse();
 ok(text('#sr .pnum').length === 8 && /So far/.test(text('#sr .srow')[0]) && !/So far/.test(text('#sr .srow')[1]), 'the seasons open on the latest eight, the one under way marked');
 tap(d.getElementById('srMore'));
@@ -256,8 +261,8 @@ const inCharge = w.eval('IDX').boards.active, nx = inCharge[inCharge.findIndex((
 ok(!d.getElementById('compare').hidden && d.getElementById('card').hidden && V[0].g.name === 'Sam Presti' && V[1].file === nx.file, `it opens on him and the next on the board (${V[1].g.name})`);
 V = await versus('compare=prestsa99x,moreyda99x');
 const rowOf = (name) => [...d.querySelectorAll('#vsRows .vr')].find((r) => r.querySelector('.name').textContent.replace(/\s*i$/, '').trim() === name), vals = (name) => text('.vc .rv', rowOf(name));
-const wants = { 'GM Value Added': (x) => signed(x.gm_value_added['0.05']), 'GM Value Added, at the time': (x) => signed(x.gm_value_added_at_time['0.05']), Drafting: (x) => signed(x.detail.drafting.over_slot / x.seasons), 'Trades, at the time': (x) => signed(x.detail.trades.at_time / x.seasons),
-  'Trades, turned out': (x) => signed(x.detail.trades.turned_out / x.seasons), 'Free agency': (x) => signed((x.detail.free_agency.stars + x.detail.free_agency.role) / x.seasons), 'Seasons in charge': (x) => x.seasons.toFixed(1), 'Roster and picks on day one': (x) => whole(x.inherited['0.05']) };
+const wants = { 'Wins added': (x) => signed(x.gm_value_added['0.05']), 'Wins added, at the time': (x) => signed(x.gm_value_added_at_time['0.05']), Drafting: (x) => signed(x.detail.drafting.over_slot / x.seasons), 'Trades, at the time': (x) => signed(x.detail.trades.at_time / x.seasons),
+  'Trades, turned out': (x) => signed(x.detail.trades.turned_out / x.seasons), 'Free agency': (x) => signed((x.detail.free_agency.stars + x.detail.free_agency.role) / x.seasons), 'Seasons in charge': (x) => x.seasons.toFixed(1), 'Roster and picks on day one': (x) => inWins(x.inherited['0.05']) };
 for (const [k, f] of Object.entries(wants)) ok(vals(k).join() === V.map((x) => f(x.s)).join(), `side by side, ${k.toLowerCase()}: both figures are the cards' own (${vals(k).join(' and ')})`);
 ok(['Trades, after pay', 'Titles won', 'Market', 'Seasons in the top ten'].every(rowOf) && /under|going|projection/.test(d.getElementById('vsNote').textContent), 'after pay, titles, the market and the season ranks are there, and a finished job beside one still going says so');
 ok([...d.querySelectorAll('#vsRows .vr')].every((r) => r.querySelectorAll('.vc').length === 2 && r.querySelectorAll('.vc.up').length <= 1) && !xs(d.getElementById('compare')).length && !/\b(null|undefined|NaN)\b/.test(d.getElementById('compare').textContent), 'every row has two sides, one in bold at most, a real explainer, and no null or NaN');
@@ -273,7 +278,7 @@ ok(/could not be loaded/.test(d.getElementById('vsHeads').textContent) && !d.que
 for (const who of [nx.name, ...['LAC', 'BKN', 'OKC'].map((t) => inCharge.find((r) => r.team === t).name)]) {
   await open(who, '#picks .pk');
   const L = w.eval('CUR').spells[w.eval('SPELL')].pick_ledger, lead = d.getElementById('pickLead').textContent, n = (r) => L.rows.filter((x) => ['own', 'from'].includes(x.kind) && x.round === r).length;
-  ok(d.querySelectorAll('#picks .pk').length === L.rows.length && lead.includes(whole(L.held)) && lead.includes(`: ${n(1)} first`), `every pick owned or owed is a row (${who}: ${L.rows.length})`);
+  ok(d.querySelectorAll('#picks .pk').length === L.rows.length && lead.includes(inWins(L.held)) && lead.includes(`: ${n(1)} first`), `every pick owned or owed is a row (${who}: ${L.rows.length})`);
   ok(!/\b(null|undefined|NaN)\b/.test(d.getElementById('picksPanel').textContent), `and none reads null (${who})`);
 }
 

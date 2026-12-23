@@ -369,7 +369,8 @@ def rebuild(asof, light, full=False, offline=False):
     run('conserve.py', env)                          # no point credited twice: a failure stops the night
     # holding and draft style feed skills; the title model (odds, projected curves) and each decision's titles, whose
     # conservation check also stops the night; trades after pay (both sides must add up to zero, or it stops)
-    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py', 'trade_pay.py', 'taxline.py'):
+    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py', 'trade_pay.py', 'taxline.py',
+              'pickluck.py'):           # pickluck.py: what the lottery and obvious picks gave, which gm5.py takes out
         run(s, env)
     if full or not os.path.exists(os.path.join(OUT, 'swaps_report.json')):
         run('swaps.py', env)                         # weekly: how the price of a swap right did on every draft since held

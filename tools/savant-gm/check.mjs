@@ -99,16 +99,17 @@ test('every file is valid JSON with no NaN, and every decision is whole', () => 
 })
 
 // ---- 2. the numbers -------------------------------------------------------------------------
-test('GM Value Added is production plus what he left minus what he inherited, at every rate', () => {
-  let n = 0
+test('GM Value Added is production plus what he left minus what he inherited minus his luck in the draft, at every rate', () => {
+  let n = 0, lucky = 0
   for (const g of Object.values(pages)) {
     for (const s of g.spells) {
       if (!s.gm_value_added) continue
       for (const k of RATES) {
-        const left = s.left[k], inh = s.inherited[k]
+        const left = s.left[k], inh = s.inherited[k], luck = s.pick_luck ? s.pick_luck[k] : 0
+        if (luck) lucky++
         // production is undiscounted within the spell (what the team did then); the edges are discounted
-        assert.ok(Math.abs(s.gm_value_added[k] - (s.produced_margin_adj + left - inh)) < 0.6, `${g.name} ${s.team}: headline at ${k}`)
-        assert.ok(Math.abs(s.gm_value_added_player[k] - (s.produced_above_average + left - inh)) < 0.6, `${g.name} ${s.team}: player line at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added[k] - (s.produced_margin_adj + left - inh - luck)) < 0.6, `${g.name} ${s.team}: headline at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added_player[k] - (s.produced_above_average + left - inh - luck)) < 0.6, `${g.name} ${s.team}: player line at ${k}`)
         assert.ok(Math.abs(s.gm_value_added_at_time[k] - (s.produced_margin_adj + s.left_at_time[k] - s.inherited_at_time[k])) < 0.6, `${g.name} ${s.team}: at the time at ${k}`)
         if (s.end == null && index.meta.version < '2.0.1') {       // the files until the first refresh with B458
           assert.equal(s.gm_value_added[k], s.gm_value_added_at_time[k], `${g.name}: an active GM's headline was his projection`)
@@ -116,13 +117,16 @@ test('GM Value Added is production plus what he left minus what he inherited, at
         }
         assert.ok(Math.abs(s.gm_value_added_turned_out[k] - (s.produced_margin_adj + s.left_turned_out[k] - s.inherited_turned_out[k])) < 0.6, `${g.name} ${s.team}: as it turned out at ${k}`)
         // B458: one rule for everyone. Until Dec 22 2026 a GM in office was charged for what he inherited as projected on his first day
-        assert.equal(s.gm_value_added[k], s.gm_value_added_turned_out[k], `${g.name} ${s.team}: the headline is as it turned out`)
+        // Since Dec 23 2026 what he took over and left count half as they looked that day and half as they turned out
+        if (s.pick_luck) for (const x of ['left', 'inherited']) assert.ok(Math.abs(s[x][k] - (s[`${x}_at_time`][k] + s[`${x}_turned_out`][k]) / 2) < 0.11, `${g.name} ${s.team}: ${x} is not half and half at ${k}`)
+        else assert.equal(s.gm_value_added[k], s.gm_value_added_turned_out[k], `${g.name} ${s.team}: the headline is as it turned out`)
         if (s.end == null) assert.equal(s.left[k], s.left_at_time[k], `${g.name}: what a GM in office holds is today's roster, on projection`)
       }
       n++
     }
   }
   assert.ok(n > 250, `only ${n} spells carry a headline`)
+  if (index.boards.all[0].best) assert.ok(lucky > 500, `only ${lucky} headlines have any luck in the draft taken out`)
 })
 
 test('the boards are in order and point at real spells', () => {

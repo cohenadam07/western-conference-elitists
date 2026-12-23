@@ -15,9 +15,10 @@ The sums. The conserved streams (grade.py, checked by conserve.py) say what each
 season's add up, with the moves no one decided, to what the team's players produced. GM Value Added is margin while he was in
 charge plus what he left less what he inherited, so a move's part of it is its stream over his seasons, at his share, and its
 stream after them as "left" counts it: 5% a year from the day he left. A re-signing or an extension moves nothing in the
-conserved books (the points belong to the move that brought the man), so what it kept counts only while that move stands.
-Titles do not add up move by move, so they are read off the team's own curve each season at the strength it would have had with
-all the points taken out together (titlecurve.py). What he inherited does not change.
+conserved books (the points belong to the move that brought the man), so what it kept counts only while that move stands. A pick
+counts without its luck (pickluck.py), as in the score. Titles do not add up move by move, so they are read off the team's own
+curve each season at the strength it would have had with all the points taken out together (titlecurve.py, gm5.counted_at). What
+he inherited does not change.
 
     python3 whatif.py        # after gm5.py and titles_dec.py -> out/whatif_report.txt; build_page.py writes the page's files (gms/whatif/)
 """
@@ -116,12 +117,15 @@ class Job:
             done = gm5.played_share(team, y)
             if y <= TC.LAST_PLAYED:
                 P[y] += share
-                T[y] += share * -np.array([TC.delta_played(team, y, p) for p in GRID])
+                T[y] += share * -np.array([gm5.titles_moved(team, y, TC.delta_played(team, y, p)) for p in GRID])
             elif r['active']:
                 P[y] += gm5.weight_on(segs, GR.TODAY)                              # so far in the margin, the rest in what he leaves
                 T[y] += share * done * -np.array([TC.delta_projected(team, y, p, today=True)[0] for p in GRID])
             else:
                 P[y] += share * done
+        # what he left is on the books as it turned out; the score counts half of it as it looked that day, so each season
+        # of it is scaled to what the score counts (gm5.THEN)
+        cp, ct = book.get('counts', (1.0, 1.0))
         for by, day, w in book['left']:
             yl = GR.season_of(day)
             lv = gm5.LEAGUE_AVG[max(z for z in gm5.LEAGUE_AVG if z <= TC.LAST_PLAYED)]
@@ -129,13 +133,13 @@ class Job:
                 rest = 1 - gm5.played_share(team, yl, None if day >= GR.TODAY else day) if y == yl else 1.0
                 disc = w * GR.w(y, yl)
                 if not (r['active'] and y == now):
-                    P[y] += disc * rest
+                    P[y] += disc * rest * cp
                 L = by.get(str(y), 0.0)
                 if y <= TC.LAST_PLAYED:
                     c, tot = TC.realized(team, y), gm5.TEAMVAL.get((team, y), 0.0)
                     if not c or tot <= 0:
                         continue
-                    E = np.array([c['E'] - TC.delta_played(team, y, p) for p in GRID])
+                    E = np.array([gm5.counted_at(c, c['E'] - TC.delta_played(team, y, p)) for p in GRID])     # the titles that season counts for
                     q = g * rest
                 else:
                     c = TC.projected(team, y, today=True)
@@ -150,7 +154,7 @@ class Job:
                 left = np.clip((L - q) / np.maximum(tot - q, 1.0), 0.0, max(1.0, own))
                 left[np.array(GRID) == 0] = own
                 base = own * float(np.interp(0, g, E))
-                T[y] += disc * (left * E - base)
+                T[y] += disc * ct * (left * E - base)
         self.P, self.T = P, T
         # the title chance in each season he ran the team, with points taken out: what the page draws
         self.C = {}
@@ -170,6 +174,9 @@ class Job:
             if d['type'] not in LET_GO:
                 for y, v in left_undecided(GR, d):
                     st[y] -= v
+            for part in ('pick', 'lottery'):                    # his luck in the pick is out of the score already (pickluck.py), so it is not given up again
+                for y, v in gm5.PICK_LUCK.get(d['decision_id'], {}).get(part, ()):
+                    st[int(y)] -= v
             m = {'k': kept, 'v': mine(st.items()), 'n': sorted({j for js in need.values() for j in js})}
             if d['type'] in TRADES and need:
                 worth, seasons = pieces(GR, d)
@@ -191,7 +198,16 @@ class Job:
                     if any(j in out for j in js):                # the trade stands without this piece: he no longer gives it up
                         for y, v in st.items():
                             by[y] -= v
+        return self.given_up(by)
+
+    def given_up(self, by):
         return -sum(v * self.P[y] for y, v in by.items()), sum(float(np.interp(v, GRID, self.T[y])) for y, v in by.items() if y in self.T)
+
+    def alone(self, i):
+        """(points, titles) one move brought by itself: what its players gave until they left for nothing, less what those it sent
+        went on to give. A later trade of a man it brought is that trade's to answer for."""
+        p, t = self.given_up(self.m[i]['v'])
+        return -p, -t
 
 
 WORTH = {}                                 # out/whatif_worth.json: {decision id: {'at': its grade that day, 'w': {asset: worth}}}. A day's worth does not
@@ -279,7 +295,31 @@ def page_job(j, lam, label):
         moves.append({'d': d['agreed'], 't': d['type'], 'l': say, **({'f': full} if full != say else {}), 'n': m['n'], 'v': v, **({'k': 1} if m['k'] else {}), **({'p': [[k, round(w, 3), f(st)] for k, w, st in m['p']]} if m.get('p') else {}),
                       **({'h': 2} if same_deal(j, i) else {'h': 1} if not say or not v else {})})    # h: not listed; 2, goes with the move that brought him
     f = lambda T: {str(y): [round(float(x), 5) for x in v] for y, v in sorted(T.items())}
-    return {'P': P, 'T': f(j.T), 'C': f(j.C), 'lam': lam, 'moves': moves}
+    return {'P': P, 'T': f(j.T), 'C': f(j.C), 'lam': lam, 'moves': moves, 'top': top(j, lam, moves)}
+
+
+SHOWN = 3                                  # moves listed on each side at the top of a GM's page
+
+
+def top(j, lam, moves):
+    """{'best': [[place in moves, points, titles, the grade on the day]], 'worst': [...]}: the moves that did most for his score, each by
+    itself (Job.alone). Counted with all that hangs on them, the best three were often links of one chain: the pick, the trade that brought the pick and
+    the trade that sent the player on (Presti's Serge Ibaka). A man is listed once: keeping him is not a move beside getting him, and keeping him twice
+    is listed for the time it did most."""
+    got = {f"player:{d['player_br']}" if d['type'] == 'draft' else a for d in j.moves if d['type'] not in RETAIN + LET_GO for a in (d['in'] if d['type'] in TRADES else [d.get('asset')])}
+    rows, kept = [], {}
+    for i, m in enumerate(moves):
+        d = j.moves[i]
+        if m.get('h') or d['type'] in RETAIN and d['asset'] in got:
+            continue
+        p, t = j.alone(i)
+        row = (p + lam * t, i, round(p, 1), round(t, 4), d.get('at_time'))
+        if d['type'] not in RETAIN:
+            rows.append(row)
+        elif d['asset'] not in kept or abs(row[0]) > abs(kept[d['asset']][0]):
+            kept[d['asset']] = row
+    rows = sorted(rows + list(kept.values()), key=lambda x: (-x[0], x[1]))
+    return {'best': [list(x[1:]) for x in rows if x[0] > 0][:SHOWN], 'worst': [list(x[1:]) for x in rows[::-1] if x[0] < 0][:SHOWN]}
 
 
 def _pages(args):

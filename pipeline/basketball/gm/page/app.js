@@ -1,14 +1,20 @@
 'use strict';
 // NBA GM Savant — reads /gms/index.json and /gms/g/<gm>.json (pipeline/basketball/gm/build_page.py).
-// Only the headline carries a percentile, always with its pool. Skills are what happened, in Savant
-// points, with no percentile: none repeats (How it works). Grades are the model's view, not a verdict.
+// Only the headline carries a percentile, always with its pool. Skills are what happened, in wins,
+// with no percentile: none repeats (Method). Grades are the model's view, not a verdict.
 const BASE = '/gms';
 const SAVANT = '/nba-savant?p=';
 const COACH = '/nba-coaching-savant#c=';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sgn = (v) => { if (v == null) return '—'; const n = Math.round(Math.abs(v)); return (n ? (v > 0 ? '+' : '−') : '') + n.toLocaleString('en-US'); };
-const num = (v) => (v == null ? '—' : Math.round(v).toLocaleString('en-US'));
+// Every value in the data is in points; the page shows wins, one decimal under ten (points_per_win is measured, in the index).
+const PPW = () => IDX.meta.points_per_win;
+const wins = (v) => { const w = Math.abs(v) / PPW(); return w >= 9.95 ? Math.round(w).toLocaleString('en-US') : w < 0.05 ? '0' : w.toFixed(1); };
+const sgn = (v) => { if (v == null) return '—'; const w = wins(v); return (w === '0' ? '' : v > 0 ? '+' : '−') + w; };
+const num = (v) => (v == null ? '—' : (v < 0 && wins(v) !== '0' ? '−' : '') + wins(v));
+const whole = (v) => (v == null ? '—' : Math.round(v).toLocaleString('en-US'));
+// a move, or a job, in both: "+12 wins, +0.30 titles"
+const both = (p, t) => `${sgn(p)} wins, ${tt(t)} titles`;
 const ord = (n) => (n == null ? '—' : n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')));
 const yr = (d) => (d ? d.slice(0, 4) : 'today');
 // titles: two decimals, three below a tenth (a single decision's share of a title is often small)
@@ -53,9 +59,6 @@ function mark(r) {
 document.addEventListener('error', (e) => { const i = e.target; if (i.tagName === 'IMG' && i.dataset.code) { const s = document.createElement('span'); s.className = 'shield'; s.textContent = i.dataset.code; i.replaceWith(s); } }, true);
 // a thick bar, filled to the percentile and colored by it, the number on the bar
 const track = (p, t, c) => `<div class="track"><div class="fill${c || ''}" style="width:${Math.max(p, 1)}%;background-color:${pctColor(p)}"></div><span class="pnum${p < 24 || (p > 30 && p < 72) ? ' out' : ''}" style="${p < 24 ? `left:calc(${Math.max(p, 1)}% + 8px)` : `right:calc(${100 - p}% + 9px)`}">${t || ord(p)}</span></div>`;
-function pbar(p, label, value, pool, k) {
-  return `<div class="row"><div class="rl"><div class="name">${esc(label)} ${info(k)}</div><div class="tag">${esc(pool)}</div></div>${track(p)}<div class="rv">${value}</div></div>`;
-}
 const sgcls = (v) => (v == null ? '' : v < 0 ? 'neg' : 'pos');
 // tap-to-open explainers (EXPL is page/explainers.json, inlined by assemble.py)
 const info = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?">i</button>` : '');
@@ -90,7 +93,7 @@ function closeExpl() { const pop = $('expl'); pop.hidden = true; document.queryS
 const pl = (id, name) => (id ? `<a class="pl" href="${SAVANT}${encodeURIComponent(id)}">${esc(name)}</a>` : esc(name));
 const gmLink = (file, name) => `<a class="gl" href="#g=${encodeURIComponent(file)}">${esc(name)}</a>`;
 const money = (v) => (v == null ? '—' : `$${(v / 1e6).toFixed(1)}M`);
-const vpd = (v) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`);
+const vpd = (v) => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 10 / PPW()).toFixed(1)}`);      // wins for each $10M
 
 let IDX = null, CUR = null, CURFILE = null, SPELL = 0, LOGTYPE = 'all', TAB = 'over';
 const cache = {};
@@ -111,63 +114,46 @@ function score(r, metric, p) {
   return r.gva + lamAt(p) * r.titles_added;
 }
 const shown = (v, metric, p) => (metric === 'titles' || (metric === 'blended' && p >= 100) ? tt(v) : sgn(v));
-function pctIn(v, xs) { const lo = xs.filter((x) => x < v).length; return Math.round(100 * lo / Math.max(1, xs.length - 1)); }
 // a job under two finished seasons is ranked on what it has done so far, and says how long that is
 const shortFor = (r) => r.seasons < 0.05 ? 'days' : `${r.seasons.toFixed(1)} seasons${r.active ? ' so far' : ''}`;
 // the front office cell every board shares: place, logo, name, team and years
-const who = (r, i) => `<div class="who"><span class="rk">${i}</span>${mark(r)}<span>${gmLink(r.file, r.name)}<span class="ts">${esc(r.team_name || r.team)}, <span class="nw">${span(r)}</span>${r.short ? ` <span class="nw short">· ${shortFor(r)}</span>` : ''}</span></span></div>`;
-// the full board. A wide screen has a column for each number; a narrow one puts the same numbers in a line under the bar
-function boardTable(rows, n, which, st, pool) {
-  const at = which === 'at_time', m = st.metric, p = st.p;
-  const xs = pool.map((r) => score(r, m, p));
-  const name = m === 'points' ? 'Points' : m === 'titles' ? 'Expected titles added' : p >= 100 ? 'Titles only' : p <= 0 ? 'Wins only' : 'Blended points';
-  const key = m === 'points' ? (at ? 'gva_at_time' : 'gva') : m === 'titles' ? 'titles_added' : 'blended';
-  const cols = [m !== 'points' && ['Points', at ? 'gva_at_time' : 'gva', (r) => sgn(r.gva)], m !== 'titles' && ['Expected titles added', 'titles_added', (r) => tt(r.titles_added)],
-    ['Titles won', 'titles_won', (r) => tw(r.titles_won)], ['Expected titles', 'titles_expected', (r) => tn(r.titles_expected)], ['Playoff luck', 'playoff_luck', (r) => tt(r.playoff_luck)]].filter(Boolean);
-  return `<thead><tr><th>Front office</th><th style="text-align:left">Percentile ${info('pct')}</th><th>${name} ${info(key)}</th>${cols.map((c) => `<th class="x">${c[0]} ${info(c[1])}</th>`).join('')}<th class="ex"></th></tr></thead><tbody>` +
-    rows.slice(0, n).map((r, i) => { const v = score(r, m, p); return `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1)}</td><td class="bar">${track(pctIn(v, xs))}</td><td class="sc">${shown(v, m, p)}</td>${cols.map((c) => `<td class="x tn">${c[2](r)}</td>`).join('')}` +
-      `<td class="ex"><span><i>${m === 'points' ? 'Titles added' : 'Points'}</i>${m === 'points' ? tt(r.titles_added) : sgn(r.gva)}</span><span><i>Titles won</i>${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></span><span><i>Playoff luck</i>${tt(r.playoff_luck)}</span></td></tr>`; }).join('');
+const who = (r, i, won) => `<div class="who"><span class="rk">${i}</span>${mark(r)}<span>${gmLink(r.file, r.name)}<span class="ts">${esc(r.team_name || r.team)}, <span class="nw">${span(r)}</span>${won ? ` <span class="nw wn">· ${titlesWon(r)}</span>` : ''}${r.short ? ` <span class="nw short">· ${shortFor(r)}</span>` : ''}</span></span></div>`;
+// his score against the ones shown: right of the line is better than an average GM, left is worse
+const dbar = (v, lo, hi) => { const x = (z) => 100 * (z - lo) / ((hi - lo) || 1), a = x(Math.min(0, v)), b = x(Math.max(0, v)); return `<div class="dv sb"><u style="left:${x(0)}%"></u><i class="${v < 0 ? 'neg' : ''}" style="left:${a}%;width:${Math.max(0.6, b - a)}%"></i></div>`; };
+const titlesWon = (r) => (r.titles_won ? `${tw(r.titles_won)} title${r.titles_won === 1 ? '' : 's'}` : 'no titles');
+// one board for the front page and Leaders. A wide screen has a column for each number; a phone puts them beside the name
+function boardTable(rows, n, which, st) {
+  const at = which === 'at_time', m = st.metric, p = st.p, V = rows.map((r) => score(r, m, p)), lo = Math.min(0, ...V), hi = Math.max(0, ...V);
+  const k = at ? 'gva_at_time' : 'gva', said = rows.some((r) => r.best || r.worst), mv = (r, q, l) => (r[q] ? `<span><i>${l}</i> ${esc(clip(r[q], 74))}</span>` : '');
+  return `<thead><tr><th>Front office</th><th class="bar"><span class="sr">Score</span></th><th>Wins added ${info(k)}</th><th>Titles added ${info('titles_added')}</th><th class="won">Titles won, of expected ${info('titles_expected')}</th>${said ? '<th class="bw">Best and worst move</th>' : ''}</tr></thead><tbody>` +
+    rows.slice(0, n).map((r, i) => `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1, true)}</td><td class="bar">${dbar(V[i], lo, hi)}</td><td class="sc${m === 'titles' ? ' dim' : ''}">${sgn(r.gva)}<i> wins</i></td><td class="sc s2${m === 'points' ? ' dim' : ''}">${tt(r.titles_added)}<i> titles</i></td>` +
+      `<td class="won">${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></td>${said ? `<td class="bw">${mv(r, 'best', 'Best')}${mv(r, 'worst', 'Worst')}</td>` : ''}</tr>`).join('');
 }
 const jobs = (t) => t.replace(/\bspell(s?)\b/g, 'job$1');       // the data's word is spell; the page says job
 const poolOf = (which) => jobs(which === 'at_time' ? IDX.meta.pool_at_time : which === 'active' ? IDX.meta.pool_active : IDX.meta.pool_all);
 function ranked(which, st) {
-  const pool = IDX.boards[which === 'at_time' ? 'at_time' : 'all'];
-  const rows = IDX.boards[which].slice().sort((a, b) => score(b, st.metric, st.p) - score(a, st.metric, st.p));
-  return { rows, pool };
+  return IDX.boards[which].slice().sort((a, b) => score(b, st.metric, st.p) - score(a, st.metric, st.p));
 }
 function blendNote(k) {
   const st = STATE[k];
   $(k + 'BlendCtl').hidden = st.metric !== 'blended';
   const p = st.p;
-  $(k + 'BlendNote').textContent = p <= 0 ? 'Wins only: ranked by points.' : p >= 100 ? 'Titles only: ranked by expected titles added.'
-    : `One title = ${Math.round(lamAt(p)).toLocaleString('en-US')} points${p === 50 ? ' (the default: points and titles each half of the spread)' : ` (default ${Math.round(lam()).toLocaleString('en-US')})`}.`;
+  $(k + 'BlendNote').textContent = p <= 0 ? 'Ranked by wins added alone.' : p >= 100 ? 'Ranked by titles added alone.'
+    : `One title counts as ${whole(lamAt(p) / PPW())} wins${p === 50 ? ' (the default: wins and titles each make half of the spread)' : ` (default ${whole(lam() / PPW())})`}.`;
 }
 function poolLine(which, st) {
-  const what = st.metric === 'points' ? 'GM Value Added' : st.metric === 'titles' ? 'expected titles added' : 'the blend';
-  return `Ranked by ${what}; percentiles of ${what} against ${which === 'active' ? poolOf('all') : poolOf(which)}. Points: ${IDX.meta.points_per_win} = one win; titles: expected titles, seasons ${IDX.meta.titles.seasons}.`;
+  const what = st.metric === 'points' ? 'wins added' : st.metric === 'titles' ? 'titles added' : 'wins and titles together';
+  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}, against an average GM in the same chair. Titles, seasons ${IDX.meta.titles.seasons}.`;
 }
 const seasonOf = (y) => `${+y - 1}-${String(y).slice(2)}`;
-const spellOf = (r) => { const p = IDX.people.find((x) => x.file === r.file); return p ? p.spells.find((s) => s.team === r.team && s.start === r.start) || {} : {}; };
 const place = (v) => v == null ? '—' : v < 0.0005 ? '0%' : v < 0.01 ? 'under 1%' : `${Math.round(100 * v)}%`;
 // the last season played out; a later one is the model's projection, drawn hatched
 const playedTo = () => +IDX.meta.titles.seasons.slice(-7, -3) + 1;
-function spark(tc) {
-  const e = Object.entries(tc || {}).slice(-20);
-  if (!e.length) return '';
-  const best = e.reduce((a, b) => (b[1] > a[1] ? b : a));
-  return `<div class="spark" role="img" aria-label="Title chance by season, best ${place(best[1])} in ${seasonOf(best[0])}">${e.map(([y, v]) => `<i class="${v >= 0.1 ? 'hi' : ''}${+y > playedTo() ? ' pj' : ''}" style="height:${Math.max(4, Math.min(100, v / 0.45 * 100)).toFixed(0)}%"></i>`).join('')}</div>`;
-}
 function home(which) {
   which = which || document.querySelector('#homeSeg [aria-pressed="true"]').dataset.v;
-  const st = STATE.home, { rows, pool } = ranked(which, st), xs = pool.map((r) => score(r, st.metric, 50));
+  const st = STATE.home, rows = ranked(which, st), n = which === 'active' ? rows.length : Math.min(st.n, rows.length);
   $('homePool').textContent = poolLine(which, st);
-  const unit = st.metric === 'titles' ? 'Titles added' : st.metric === 'points' ? 'GM Value Added' : 'Blended points';
-  const key = st.metric === 'titles' ? 'titles_added' : st.metric === 'points' ? (which === 'at_time' ? 'gva_at_time' : 'gva') : 'blended';
-  const row = (r, i) => { const v = score(r, st.metric, 50), pc = pctIn(v, xs);
-    return `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1)}</td><td class="bar">${track(pc)}</td><td class="sc">${shown(v, st.metric, 50)}</td><td class="won">${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></td><td class="sp">${spark(spellOf(r).title_chances)}</td></tr>`; };
-  const n = which === 'active' ? rows.length : Math.min(st.n, rows.length);
-  $('homeBoard').innerHTML = `<table class="t board"><thead><tr><th>Front office</th><th style="text-align:left">Percentile ${info('pct')}</th><th>${unit} ${info(key)}</th><th class="won">Titles won, of expected ${info('titles_expected')}</th><th class="sp">Title chance by season ${info('title_chance')}</th></tr></thead><tbody>${rows.slice(0, n).map(row).join('')}` +
-    `</tbody></table>${n < rows.length ? `<button class="more" type="button" id="homeMore">Show all ${rows.length}</button>` : ''}`;
+  $('homeBoard').innerHTML = `<table class="t board">${boardTable(rows, n, which, st)}</tbody></table>${n < rows.length ? `<button class="more" type="button" id="homeMore">Show all ${rows.length}</button>` : ''}`;
 }
 function teamGrid() {
   const now = {};
@@ -194,11 +180,11 @@ function leaders(v) {
   ({ rank: rankings, skills: skillView, trades: calls })[v]();
 }
 function rankings() {
-  const which = pressed('lbSeg'), st = STATE.lb, { rows, pool } = ranked(which, st);
+  const which = pressed('lbSeg'), st = STATE.lb, rows = ranked(which, st);
   blendNote('lb');
   $('lbPool').textContent = poolLine(which, st);
   const all = rows.length <= st.n;
-  $('lb').innerHTML = boardTable(rows, st.n, which, st, pool) + (all ? unrankedRows(which) : '') + '</tbody>';
+  $('lb').innerHTML = boardTable(rows, st.n, which, st) + (all ? unrankedRows(which) : '') + '</tbody>';
   $('lbMore').hidden = all;
   $('lbMore').textContent = `Show all ${rows.length}`;
 }
@@ -209,14 +195,14 @@ function skillView() {
   const s = IDX.skills[sel.value], now = pressed('skWho') === 'active', worst = pressed('skEnd') === 'worst';
   const rows = s.rows.filter((r) => !now || r.active), max = Math.max(...rows.map((r) => Math.abs(r.value)), 1), n = STATE.sk;
   if (worst) rows.reverse();
-  $('skillNote').innerHTML = `${esc(cap1(s.verdict))} ${info(SKILL_X[sel.value])}. Points, as it turned out, weighted by share of the credit; ${rows.length} GM jobs${now ? ', in office now' : ''}.`;
+  $('skillNote').innerHTML = `${esc(cap1(s.verdict))} ${info(SKILL_X[sel.value])}. Wins, as it turned out, weighted by share of the credit; ${rows.length} GM jobs${now ? ', in office now' : ''}.`;
   $('skillBoard').innerHTML = rows.slice(0, n).map((r, i) => `<div class="lr" data-g="${esc(r.file)}">${who(r, i + 1)}<b class="v">${sgn(r.value)}</b><div class="lbar"><i class="${r.value < 0 ? 'neg' : ''}" style="width:${Math.max(0.5, Math.abs(r.value) / max * 100)}%"></i></div></div>`).join('');
   $('skMore').hidden = rows.length <= n; $('skMore').textContent = `Show all ${rows.length}`;
 }
 // every GM's trades in one job, a season: at the time against how they turned out (needs the 2.0.0 files)
 function calls() {
   const rows = (IDX.skills.trades || { rows: [] }).rows.filter((r) => r.n >= 20 && r.at_time != null);
-  $('callsNote').textContent = !rows.length ? 'Arrives with the next refresh of the data.' : `Points a season from every trade in one job. Coloured dots are in office now: navy came out ahead, gold behind. Distances are square roots, so the middle can be read. ${rows.length} jobs with 20 or more trades, seasons to come at today's projection.`;
+  $('callsNote').textContent = !rows.length ? 'Arrives with the next refresh of the data.' : `Wins a season from every trade in one job. Coloured dots are in office now: navy came out ahead, gold behind. Distances are square roots, so the middle can be read. ${rows.length} jobs with 20 or more trades, seasons to come at today's projection.`;
   if (!rows.length) return;
   const J = rows.map((r) => ({ ...r, a: r.at_time / r.seasons, o: r.value / r.seasons }));
   const P = J.map((r) => ({ a: r.a, o: r.o, n: r.name, t: `<b>${esc(r.name)}</b>, ${esc(r.team_name || r.team)}<br>${r.n} trades`, dim: !r.active })).sort((a, b) => b.dim - a.dim);
@@ -240,7 +226,7 @@ function controls(k, redraw) {
 }
 
 // ---------------------------------------------------------------- one GM
-const TABS = [['over', 'Overview'], ['draft', 'Draft'], ['trades', 'Trades'], ['roster', 'Roster and cap'], ['style', 'Style'], ['whatif', 'What if'], ['log', 'Every decision']];
+const TABS = [['over', 'Overview'], ['draft', 'Draft'], ['trades', 'Trades'], ['roster', 'Roster'], ['style', 'Style'], ['whatif', 'What if'], ['log', 'All moves']];
 function show(file, tab) {
   TAB = TABS.some((t) => t[0] === tab) ? tab : 'over';
   if (CUR && CURFILE === file) { view('card'); return pane(); }
@@ -264,8 +250,10 @@ function card() {
   $('spellChips').hidden = g.spells.length < 2;
   $('spellChips').innerHTML = g.spells.length > 1 ? g.spells.map((x, i) => `<button class="chip" aria-pressed="${i === SPELL}" data-i="${i}">${esc(x.team_name || x.team)} ${span(x)}</button>`).join('') : '';
   const B = IDX.boards.all, at = B.findIndex((r) => r.file === CURFILE && r.team === s.team && r.start === s.start);
+  const A = IDX.boards.active, now = s.active ? A.findIndex((r) => r.file === CURFILE && r.team === s.team && r.start === s.start) + 1 : 0, two = (l, v, p, k) => `<div class="pl2"><div><span>${l} ${info(k)}</span><b>${v}</b></div>${track(p)}</div>`;
   $('place').innerHTML = s.pct_blended == null || at < 0 ? `<b>Not ranked</b><p>${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>`
-    : `<b>${ord(at + 1)}</b><p>of ${B.length} GM jobs since 1979-80, wins and titles blended${s.active ? ', so far' : ''}${s.short ? `, on ${shortFor(s)}` : ''}</p>${track(s.pct_blended)}`;
+    : `<b>${now ? `${ord(now)} <span>of ${A.length} in office</span>` : `${ord(at + 1)} <span>of ${B.length} since 1979-80</span>`}</b><p>${now ? `${ord(at + 1)} of ${B.length} GM jobs since 1979-80${s.short ? `, on ${shortFor(s)}` : ''}` : 'Every GM job, on wins and titles together'}</p>` +
+      `<div class="pl2s">${two('Wins added', sgn(s.gm_value_added['0.05']), s.pct_all, 'gva')}${two('Titles added', tt(s.titles_added), s.pct_titles, 'titles_added')}</div><p class="pp">Percentiles ${info('pct')} are against those ${B.length} jobs.</p>`;
   $('place').innerHTML += `<a class="chip cmp" href="${vsHash(CURFILE + (SPELL === mainJob(g) ? '' : `@${jobKey(s)}`), '')}">Compare with another GM</a>`;
   $('ctabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}">${l}</button>`).join('');
   over(s); titles(s); skills(s); draftTab(s); tradeTab(s); roster(s); styleTab(s); moves(s); log();
@@ -285,40 +273,45 @@ function penalty(s) {
   const line = (a, b, v) => `<div class="bl"><div>${esc(a)}${b ? `<span class="ts">${esc(b)}</span>` : ''}</div><b class="v ${sgcls(v)}">${sgn(v)}</b></div>`;
   $('penPanel').hidden = !P.length;
   $('pen').innerHTML = P.map((p) => {
-    const d = p.dead_cap, g = p.gave_seasons, wins = Math.round(Math.abs(p.grade) / IDX.meta.points_per_win);
-    return `<p class="lead">${esc(p.label)}. It cost ${num(Math.abs(p.grade))} points, about ${wins} wins spread over the years ahead.</p><p class="cap">${esc(p.what)}</p>
+    const d = p.dead_cap, g = p.gave_seasons;
+    return `<p class="lead">${esc(p.label)}. It cost about ${num(Math.abs(p.grade))} wins, spread over the years ahead.</p><p class="cap">${esc(p.what)}</p>
     <div class="bill">${p.picks.map((x) => line(x.label, '', -x.value)).join('')}${d.length ? line('Cap room with no player', `${usd(d.reduce((t, x) => t + x.pay, 0))}, ${d[0].season} to ${d[d.length - 1].season}`, -p.dead_value) : ''}<div class="bl tot"><div>What it cost</div><b class="v neg">${sgn(p.grade)}</b></div>
     ${line(`What ${p.player_name} gave the team`, `${g[0]} to ${g[g.length - 1]}`, p.gave_total)}</div>
-    <p class="cap">Also a ${usd(p.fine)} fine. Suspended: ${esc(p.suspended)}. ${esc(p.responsible)} GM Value Added already counts the picks, which left the team's books that day${d.length ? ', but not the cap room' : ''}. ${p.sources.map((u, i) => `<a href="${esc(u)}" rel="noopener">Source${p.sources.length > 1 ? ` ${i + 1}` : ''}</a>`).join(', ')}.</p>`;
+    <p class="cap">Also a ${usd(p.fine)} fine. Suspended: ${esc(p.suspended)}. ${esc(p.responsible)} His wins added already count the picks, which left the team's books that day${d.length ? ', but not the cap room' : ''}. ${p.sources.map((u, i) => `<a href="${esc(u)}" rel="noopener">Source${p.sources.length > 1 ? ` ${i + 1}` : ''}</a>`).join(', ')}.</p>`;
   }).join('');
 }
+// his best and worst moves: how much his score would fall, or rise, without each one alone (whatif.py, top). The numbers are on the tenure chart too
+const pinned = (s) => { const T = s.top_moves; return !T ? [] : [...T.best.map((m) => ({ ...m, up: true })), ...T.worst].sort((a, b) => (a.date < b.date ? -1 : 1)); };
+function bestWorst(s) {
+  const T = s.top_moves, L = pinned(s), no = (m) => L.findIndex((x) => x.date === m.date && x.label === m.label) + 1;
+  $('bwPanel').hidden = !L.length;
+  if (!L.length) return;
+  const row = (m) => `<div class="mv"><span class="pin">${no(m)}</span><div>${esc(clip(m.short || m.label, 170))}<span class="ts">${yr(m.date)}${m.at_time == null ? '' : `. On the day: ${sgn(m.at_time)} wins`}</span></div><b class="v ${sgcls(m.points)}">${sgn(m.points)}<i>wins</i><span class="t2">${tt(m.titles)}<i>titles</i></span></b></div>`;
+  const col = (h, X, none) => `<div><h3 class="sh">${h}</h3>${X.map(row).join('') || `<p class="cap">${none}</p>`}</div>`;
+  $('bw').innerHTML = col('Best', T.best, 'No move has helped yet.') + col('Worst', T.worst, 'No move has hurt.');
+  $('bwNote').innerHTML = `What each one did for his score by itself, later moves left standing. ${info('whatif')} <a class="pl" href="#g=${encodeURIComponent(CURFILE)}&tab=whatif" data-tabgo="whatif">Take a move out, with all that came of it, and see his rank</a>`;
+}
 function over(s) {
-  const n = last(CUR.name), K = '0.05', inh = s.inherited[K], lef = s.left[K], prod = s.produced_margin_adj, wins = Math.round(Math.abs(prod) / IDX.meta.points_per_win);
-  $('lead').innerHTML = `${esc(n)} took over ${num(inh)} points of players and picks and ${s.active ? 'now holds' : 'handed on'} ${num(lef)}. In between, the team${s.active ? ' has' : ''} won about ${num(wins)} ${prod >= 0 ? 'more' : 'fewer'} games than an average team would have, with ${s.titles_won ? tw(s.titles_won) : 'no'} title${s.titles_won === 1 ? '' : 's'} won against ${s.titles_expected == null ? '—' : s.titles_expected.toFixed(1)} expected.`;
+  const n = last(CUR.name), K = '0.05', inh = s.inherited[K], lef = s.left[K], prod = s.produced_margin_adj, luck = s.pick_luck ? s.pick_luck[K] : 0, gva = s.gm_value_added[K];
+  const ts = s.titles_won ? `won ${tw(s.titles_won)} title${s.titles_won === 1 ? '' : 's'}` : 'won no title';
+  $('lead').innerHTML = `${esc(n)}’s teams${s.active ? ' have' : ''} won ${num(Math.abs(prod))} ${prod >= 0 ? 'more' : 'fewer'} games than an average team would have, and ${ts} against ${s.titles_expected == null ? '—' : s.titles_expected.toFixed(1)} expected. ${esc(n)} took over players and picks worth ${num(inh)} wins and ${s.active ? 'now holds' : 'handed on'} ${num(lef)}.`;
   $('inhNote').innerHTML = s.inherited_note ? `${esc(s.inherited_note)} ${info('inherited')}` : '';
   $('inhNote').hidden = !s.inherited_note;
   $('report').textContent = s.report;
-  penalty(s); setting(s); SRN = 8; seasons(s);
-  $('gvaSince').textContent = `${s.active ? 'So far, still in office' : 'As it turned out'}`;
-  const pool = `against ${poolOf('all')}`;
-  $('tbars').innerHTML = s.pct_blended == null ? `<p class="cap">${esc(cap1(s.rank_note || 'nothing to rank'))}.</p>` :
-    pbar(s.pct_blended, 'Wins and titles, blended', sgn(s.blended), `one title = ${Math.round(lam()).toLocaleString('en-US')} points`, 'blended') +
-    pbar(s.pct_titles, 'Expected titles added', tt(s.titles_added), 'the same sum, counted in titles', 'titles_added');
-  $('gva').innerHTML = s.pct_all == null ? '' : pbar(s.pct_all, 'GM Value Added', sgn(s.gm_value_added[K]), 'in points', 'gva') +
-    (s.pct_active != null ? pbar(s.pct_active, 'GM Value Added, in office now', sgn(s.gm_value_added[K]), `vs ${IDX.meta.pool_active}`, 'pct') : '') + `<p class="cap">Percentiles ${esc(pool)}.</p>`;
-  // inherited, produced, left: the three add up to the headline
-  const parts = [['Taken over on day one', -inh, 'the roster and picks inherited, counted against', 'inherited'], ['What the team did', prod, 'luck-adjusted margin above an average team', 'produced'], [s.active ? 'What the team holds today' : 'What was left behind', lef, 'players and picks, ten seasons ahead', 'left']];
+  bestWorst(s); penalty(s); setting(s); SRN = 8; seasons(s);
+  // each part, running, to the total
+  const parts = [['On the floor while he ran it', prod, 'wins above an average team, with some opponents’ shooting luck taken out', 'produced'], [s.active ? 'What the team holds today' : 'What he left behind', lef, 'players and picks, ten seasons ahead', 'left'], ['What he took over', -inh, 'players and picks on day one, counted against', 'inherited'],
+    ...(s.pick_luck ? [['Luck in the draft', -luck, luck >= 0 ? 'the lottery, and picks anyone would have made: taken out' : 'lost in the lottery or on picks anyone would have made: given back', 'pick_luck']] : [])];
   let c = 0; const seg = parts.map((p) => { const a = c; c += p[1]; return [a, c]; });
   const lo = Math.min(0, ...seg.flat()), hi = Math.max(0, ...seg.flat()), x = (v) => (v - lo) / ((hi - lo) || 1) * 100;
   const bar = (a, b, cls) => `<div class="trk"><u style="left:${x(0)}%"></u><i class="${cls}" style="left:${x(Math.min(a, b))}%;width:${Math.max(0.4, Math.abs(b - a) / ((hi - lo) || 1) * 100)}%"></i></div>`;
-  $('sumNote').textContent = `In points; about ${IDX.meta.points_per_win} are worth one win.`;
   $('sum').innerHTML = parts.map((p, i) => `<div class="x"><div>${p[0]} ${info(p[3])}<span class="ts">${p[2]}</span></div>${bar(...seg[i], p[1] < 0 ? 'neg' : '')}<div class="rv">${sgn(p[1])}</div></div>`).join('') +
-    `<div class="x tot"><div>GM Value Added ${info('gva')}<span class="ts">${sgn(s.gm_value_added_per_season)} a season over ${s.seasons.toFixed(1)} seasons</span></div>${bar(0, c, '')}<div class="rv">${sgn(s.gm_value_added[K])}</div></div>`;
-  $('gvaTiles').innerHTML = fact('Per season', sgn(s.gm_value_added_per_season), `${s.seasons.toFixed(1)} seasons`, 'per_season') + fact('Player-value line', sgn(s.gm_value_added_player[K]), 'production as Savant player value', 'player_line') +
-    (s.gm_value_added_at_time == null ? '' : fact('At the time', sgn(s.gm_value_added_at_time[K]), `inherited ${num(s.inherited_at_time[K])}, left ${num(s.left_at_time[K])}, as projected`, 'gva_at_time'));
-  $('rates').innerHTML = `<div class="scroll"><table class="t" style="margin-top:12px"><tr><th>Discount a year ${info('rates')}</th><th>0%</th><th>5% (headline)</th><th>10%</th><th>20%</th></tr>
-    <tr><td>GM Value Added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr>${s.gm_value_added_at_time == null ? '' : `
-    <tr><td>At the time ${info('gva_at_time')}</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added_at_time[k])}</td>`).join('')}</tr>`}</table></div>`;
+    `<div class="x tot"><div>Wins added ${info('gva')}<span class="ts">${sgn(s.gm_value_added_per_season)} a season over ${s.seasons.toFixed(1)} seasons</span></div>${bar(0, c, '')}<div class="rv">${sgn(gva)}</div></div>`;
+  $('gvaTiles').innerHTML = fact('On what players did', sgn(s.gm_value_added_player[K]), 'wins, from player value instead of the team’s margin', 'player_line') +
+    (s.gm_value_added_at_time == null ? '' : fact('All as it looked at the time', sgn(s.gm_value_added_at_time[K]), `took over ${num(s.inherited_at_time[K])}, left ${num(s.left_at_time[K])}`, 'gva_at_time')) +
+    (s.gm_value_added_turned_out == null ? '' : fact('All as it turned out', sgn(s.gm_value_added_turned_out[K]), `took over ${num(s.inherited_turned_out[K])}, left ${num(s.left_turned_out[K])}`, 'gva_turned_out'));
+  $('rates').innerHTML = `<div class="scroll"><table class="t" style="margin-top:12px"><tr><th>Discount a year ${info('rates')}</th><th>0%</th><th>5% (used)</th><th>10%</th><th>20%</th></tr>
+    <tr><td>Wins added</td>${['0.0', '0.05', '0.1', '0.2'].map((k) => `<td>${sgn(s.gm_value_added[k])}</td>`).join('')}</tr></table></div>`;
   const sp = s.splits.length ? `<p class="cap"><b>Shared credit.</b> ${info('shared')} ${s.splits.slice(0, 6).map((q) => `${q.from} to ${q.to}: ${q.people.map((p) => `${esc(p[0])} ${Math.round(p[1] * 100)}%`).join(', ')} (${esc(q.why)})`).join('; ')}${s.splits.length > 6 ? `; and ${s.splits.length - 6} more` : ''}.</p>` : '';
   const ov = s.leads_over.length ? `<p class="cap">Ran the team over ${s.leads_over.map(esc).join(', ')} (shown under this GM, not counted).</p>` : '';
   const und = (CUR.under || []).length ? `<p class="cap">Also worked under: ${CUR.under.map((u) => `${esc(u.under)} (${esc(u.team_name || u.team)} ${yr(u.from)}–${yr(u.to)}${u.title ? `, ${esc(u.title)}` : ''})`).join('; ')}.</p>` : '';
@@ -351,12 +344,13 @@ function titles(s) {
   $('titleNote').textContent = best && best[1] >= 0.01 ? `The best team was ${seasonOf(best[0])}, with a ${place(best[1])} chance of the title.` : 'No season with a real title chance.';
   if (!s.title_chances) $('titleNote').textContent = 'Title chances from 1979-80.';
   $('titleTiles').innerHTML = fact('Titles won', tw(s.titles_won), 'share of each title season', 'titles_won') + fact('Expected titles', tn(s.titles_expected), 'the same seasons, as the model rated them', 'titles_expected') +
-    fact('Expected titles added', tt(s.titles_added), 'above an average GM, plus left minus inherited', 'titles_added') + fact('While in charge', tt(s.titles_produced_above_average), 'title chances above an average team', 'titles_produced') +
-    fact('Left behind', tn(s.titles_left), `${s.active ? 'projected' : 'as it turned out'}, ten seasons`, 'titles_left') + fact('Inherited', tn(s.titles_inherited), `${s.active ? 'as it has turned out so far' : 'as it turned out'}, ten seasons`, 'titles_left') +
+    fact('Titles added', tt(s.titles_added), 'against an average GM: what he left and won, less what he took over and his luck in the draft', 'titles_added') + fact('While in charge', tt(s.titles_produced_above_average), 'above an average team, half as won, half as expected', 'titles_produced') +
+    fact('Left behind', tn(s.titles_left), `${s.active ? 'projected' : 'half as it looked, half as it turned out'}, ten seasons`, 'titles_left') + fact('Inherited', tn(s.titles_inherited), 'half as it looked, half as it turned out, ten seasons', 'titles_left') +
     (s.titles_added_at_time == null ? '' : fact('At the time', tt(s.titles_added_at_time), `inherited ${tn(s.titles_inherited_at_time)}, left ${tn(s.titles_left_at_time)}, as projected`, 'titles_at_time'));
   const L = s.detail.luck || {};
-  $('luck').innerHTML = fact('Playoff luck', tt(s.playoff_luck), 'titles won minus expected titles', 'playoff_luck') + fact('Lottery', sgn(L.lottery), "the team's own pick against its odds", 'lottery') +
-    fact('Games missed', num(L.games_missed_value), "value lost to players' absences", 'games_missed') + fact('Grade gap', sgn(L.grade_gap), 'how it turned out minus at the time', 'grade_gap');
+  $('luck').innerHTML = fact('Playoff luck', tt(s.playoff_luck), 'titles won minus expected titles', 'playoff_luck') +
+    (s.lottery_luck ? fact('Lottery', sgn(s.lottery_luck['0.05']), 'wins, from where his picks landed against his record', 'lottery') + fact('Obvious picks', sgn(s.pick_luck['0.05'] - s.lottery_luck['0.05']), 'wins, from picks any GM would have made', 'pick_luck') : fact('Lottery', sgn(L.lottery), 'wins, the team’s own pick against its odds', 'lottery')) +
+    fact('Games missed', num(L.games_missed_value), 'wins lost while players were out', 'games_missed') + fact('Grade gap', sgn(L.grade_gap), 'wins, how his moves turned out less how they looked', 'grade_gap');
 }
 // one skill, a season, against every ranked job (IDX.spread; a file from before 2.0.0 has none, and shows the number alone)
 function strip(xs, v) {
@@ -388,14 +382,6 @@ function skills(s) {
 
 // ---------------------------------------------------------------- charts
 const grid = '#E9E8E4', INK = '#191B1F', NAVY = '#22395A', PICKS = '#C2A263', NEG = '#B48A3C';
-// the moves that did most, each once, in order: numbered on the line and listed below it
-function topMoves(s) {
-  const seen = new Set(), out = [];
-  for (const d of inSpell(s).filter((q) => q.turned_out != null && !/^coach/.test(q.type)).map((q) => ({ ...q, v: q.turned_out * q.weight })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v))) {
-    if (out.length < 6 && !seen.has(d.label)) { seen.add(d.label); out.push(d); }
-  }
-  return out.sort((a, b) => (a.date < b.date ? -1 : 1));
-}
 const clip = (t, n) => {        // never inside a name's brackets
   if (t.length <= n) return t;
   let c = t.slice(0, n - 1).replace(/[,\s]+\S*$/, '');
@@ -403,16 +389,13 @@ const clip = (t, n) => {        // never inside a name's brackets
   return `${c}…`;
 };
 function timeline(s) {
-  const svg = $('port'), P = s.portfolio, W = Math.max(300, width(svg)), top = topMoves(s), small = W < 600;
-  const li = (h, k) => h.map((d, i) => `<div class="mv"><span class="pin">${k + i + 1}</span><div>${esc(clip(d.label, 150))}<span class="ts">${yr(d.date)}. At the time: ${d.at_time == null ? 'not graded' : sgn(d.at_time)}</span>${wonWith(d)}</div><b class="v ${sgcls(d.v)}">${sgn(d.v)}</b></div>`).join('');
-  const half = Math.ceil(top.length / 2);
-  $('topMoves').innerHTML = `<div>${li(top.slice(0, half), 0)}</div><div>${li(top.slice(half), half)}</div>`;
+  const svg = $('port'), P = s.portfolio, W = Math.max(300, width(svg)), top = pinned(s), small = W < 600;
   if (!P || P.length < 2) { svg.innerHTML = ''; svg.setAttribute('height', 0); $('portLegend').innerHTML = '<span>Not enough history yet to draw.</span>'; return; }
   const E = Object.entries(s.title_chances || {}), H = E.length ? 390 : 250, L = 48, R = 10, T = 30, B = 226;
   const t = (d) => Date.parse(d), a = t(P[0].date), z = Math.max(t(P[P.length - 1].date), E.length ? t(`${E[E.length - 1][0]}-06-30`) : 0), m = Math.max(...P.map((p) => p.value), 1) * 1.08;
   const x = (d) => L + (W - L - R) * (t(d) - a) / Math.max(1, z - a), y = (v) => B - v / m * (B - T);
   const area = (f, g) => 'M' + P.map((p) => `${x(p.date).toFixed(1)},${y(f(p)).toFixed(1)}`).join('L') + 'L' + P.slice().reverse().map((p) => `${x(p.date).toFixed(1)},${y(g(p)).toFixed(1)}`).join('L') + 'Z';
-  const step = [100, 250, 500, 1000, 2000, 4000].find((q) => m / q <= 5) || 5000;
+  const step = PPW() * ([5, 10, 25, 50, 100, 200].find((q) => m / PPW() / q <= 5) || 250);
   let h = '<defs><pattern id="pj" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#E9E8E4"/><rect width="2" height="5" fill="#7C8796"/></pattern></defs>';
   for (let v = 0; v < m; v += step) h += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${grid}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${num(v)}</text>`;
   h += `<path d="${area((p) => p.players, () => 0)}" fill="${NAVY}"/><path d="${area((p) => p.players + p.picks, (p) => p.players)}" fill="${PICKS}"/>`;
@@ -438,8 +421,8 @@ function timeline(s) {
   });
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H); svg.innerHTML = h;
   const tp = $('tip'), put = (X, html) => { tp.innerHTML = html; tp.hidden = false; tp.style.left = Math.max(0, Math.min(W - 250, X + 12)) + 'px'; tp.style.top = '40px'; };
-  const pt = (r) => { const p = P[+r.dataset.p]; put(x(p.date), `<b>${p.date}</b><br>${num(p.value)} in all: players ${num(p.players)}, picks ${num(p.picks)}<br><span class="ts">${p.top.map(esc).join(', ')}</span>`); };
-  const mv = (r) => { const d = top[+r.dataset.m]; put(x(d.date), `<b>${esc(d.date)}</b><br>${esc(clip(d.label, 160))}<br><span class="ts">Turned out ${sgn(d.v)}</span>`); };
+  const pt = (r) => { const p = P[+r.dataset.p]; put(x(p.date), `<b>${p.date}</b><br>${num(p.value)} wins in all: players ${num(p.players)}, picks ${num(p.picks)}<br><span class="ts">${p.top.map(esc).join(', ')}</span>`); };
+  const mv = (r) => { const d = top[+r.dataset.m]; put(x(d.date), `<b>${esc(d.date)}</b><br>${esc(clip(d.label, 160))}<br><span class="ts">To his score: ${both(d.points, d.titles)}</span>`); };
   svg.querySelectorAll('.hit').forEach((r) => { r.addEventListener('mouseenter', () => pt(r)); r.addEventListener('click', (e) => { e.stopPropagation(); pt(r); }); });
   svg.querySelectorAll('.pinm').forEach((r) => { r.addEventListener('mouseenter', () => mv(r)); r.addEventListener('click', (e) => { e.stopPropagation(); mv(r); }); });
   svg.onmouseleave = () => { tp.hidden = true; };
@@ -471,7 +454,7 @@ function dots(id, P, W) {      // a tap or a hover on a dot says what it is
 function scatter(id, P, labs, unit = '') {
   const svg = $(id), W = Math.max(300, width(svg)), H = +svg.getAttribute('height'), mx = Math.max(...P.map((p) => Math.abs(p.a)), 1) * 1.12, my = Math.max(...P.map((p) => Math.abs(p.o)), 1) * 1.12;
   const root = (v, m) => Math.sign(v) * Math.sqrt(Math.abs(v) / m), x = (v) => W / 2 + root(v, mx) * (W / 2 - 14), y = (v) => H / 2 - root(v, my) * (H / 2 - 30);
-  const steps = (m) => { const all = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000].filter((q) => q < m * 0.9), out = []; for (const q of all.reverse()) if (!out.length || q <= out[out.length - 1] / 4) out.push(q); return out.slice(0, W < 600 ? 2 : 3); };
+  const steps = (m) => { const all = [0.5, 1, 2, 5, 10, 25, 50, 100, 250].map((q) => q * PPW()).filter((q) => q < m * 0.9), out = []; for (const q of all.reverse()) if (!out.length || q <= out[out.length - 1] / 4) out.push(q); return out.slice(0, W < 600 ? 2 : 3); };
   let h = '';
   steps(mx).forEach((q) => [q, -q].forEach((v) => { h += `<line x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="22" y2="${H - 34}" stroke="${grid}"/><text x="${x(v).toFixed(1)}" y="${H - 21}" text-anchor="middle">${sgn(v)}</text>`; }));
   steps(my).forEach((q) => [q, -q].forEach((v) => { h += `<line x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${grid}"/><text class="halo" x="2" y="${(y(v) - 4).toFixed(1)}">${sgn(v)}</text>`; }));
@@ -488,7 +471,7 @@ const pickName = (d) => d.label.replace(/^Drafted /, '').replace(/ at No\. \d+.*
 const picksOf = (s) => inSpell(s).filter((d) => d.type === 'draft' && slotOf(d));
 function draftTab(s) {
   const D = picksOf(s), J = D.filter((d) => d.turned_out != null), dr = s.detail.drafting || {}, good = J.filter((d) => d.turned_out > 0).length;
-  $('draftLead').textContent = !D.length ? 'No draft picks credited in this job.' : `${D.length} pick${D.length === 1 ? '' : 's'}. ${J.length ? `${good} of the ${J.length} that can be judged beat what the slot usually produces, ${sgn(J.reduce((a, d) => a + d.turned_out * d.weight, 0))} points in all.` : 'None can be judged yet.'}${dr.over_field == null ? '' : ` Against the next five players on the board, ${sgn(dr.over_field)}.`}`;
+  $('draftLead').textContent = !D.length ? 'No draft picks credited in this job.' : `${D.length} pick${D.length === 1 ? '' : 's'}. ${J.length ? `${good} of the ${J.length} that can be judged beat what the slot usually produces, ${sgn(J.reduce((a, d) => a + d.turned_out * d.weight, 0))} wins in all.` : 'None can be judged yet.'}${dr.over_field == null ? '' : ` Against the next five players on the board, ${sgn(dr.over_field)}.`}`;
   $('draftChart').hidden = J.length < 2;
   const by = J.slice().sort((a, b) => b.turned_out - a.turned_out), row = (d) => `<div class="mv yr"><span class="y">${yr(d.date)}</span><div><b>${d.player_id ? pl(d.player_id, pickName(d)) : esc(pickName(d))}</b><span class="ts">No. ${slotOf(d)}. At the time: ${d.at_time == null ? 'no board' : sgn(d.at_time)}</span></div><b class="v ${sgcls(d.turned_out)}">${sgn(d.turned_out)}</b></div>`;
   $('pickLists').parentNode.hidden = !J.length;
@@ -503,7 +486,7 @@ function draftChart(s) {
   const D = picksOf(s).filter((d) => d.turned_out != null);
   if (D.length < 2) return;
   const svg = $('dc'), W = Math.max(300, width(svg)), H = 360, L = 50, hi = Math.max(...D.map((d) => d.turned_out), 100) * 1.1, lo = Math.min(...D.map((d) => d.turned_out), -100) * 1.15, m = (hi - lo) / 2, x = (q) => L + 8 + (W - L - 20) * (q - 1) / 59, y = (v) => 24 + (hi - v) / (hi - lo) * (H - 64), small = W < 600;
-  const step = [100, 250, 500, 1000, 2000].find((q) => m / q <= 3) || 2500; let h = '';
+  const step = PPW() * ([5, 10, 25, 50, 100].find((q) => m / PPW() / q <= 3) || 150); let h = '';
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) h += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? grid : '#8A93A0'}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v ? sgn(v) : 'slot'}</text>`;
   [1, 10, 20, 30, 40, 50, 60].forEach((q) => { h += `<text x="${x(q)}" y="${H - 8}" text-anchor="middle">${q === 1 ? 'Pick 1' : q}</text>`; });
   const P = D.map((d) => ({ tip: `<b>${esc(pickName(d))}</b>, No. ${slotOf(d)} in ${yr(d.date)}<br><span class="ts">${sgn(d.turned_out)} against the slot${d.turned_out_field == null ? '' : `, ${sgn(d.turned_out_field)} against the next five`}</span>` }));
@@ -525,7 +508,7 @@ function tradeTab(s) {
   const D = tradesOf(s).filter((d) => d.at_time != null && d.turned_out != null), all = tradesOf(s).length, d = s.detail.trades || {}, by = D.slice().sort((a, b) => b.turned_out - a.turned_out);
   $('tradeLead').textContent = !all ? 'No trades credited in this job.' : `${all} trade${all === 1 ? '' : 's'}${D.length ? `, ${D.length} with both grades. ${D.filter((q) => q.at_time > 0).length} looked good on the day; ${D.filter((q) => q.turned_out > 0).length} came out ahead.` : ', none with both grades.'}`;
   $('tradeChart').hidden = D.length < 3;
-  const row = (q) => `<div class="mv yr"><span class="y">${yr(q.date)}</span><div>${esc(clip(q.label.replace(/^Traded /, ''), 170))}<span class="ts">At the time: ${sgn(q.at_time)}${Math.abs(q.titles_turned_out || 0) >= 0.1 ? `. Expected titles: ${td3(q.titles_turned_out)}` : ''}${q.after_pay == null ? '' : `<br>After pay, while the contracts ran: ${q.after_pay_at_time == null ? '' : `${sgn(q.after_pay_at_time)} at the time, `}${sgn(q.after_pay)} as it turned out`}</span>${wonWith(q)}</div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}</b></div>`;
+  const row = (q) => `<div class="mv yr"><span class="y">${yr(q.date)}</span><div>${esc(clip(q.label.replace(/^Traded /, ''), 170))}<span class="ts">At the time: ${sgn(q.at_time)}${Math.abs(q.titles_turned_out || 0) >= 0.1 ? `. Titles: ${td3(q.titles_turned_out)}` : ''}${q.after_pay == null ? '' : `<br>After pay, while the contracts ran: ${q.after_pay_at_time == null ? '' : `${sgn(q.after_pay_at_time)} at the time, `}${sgn(q.after_pay)} as it turned out`}</span>${wonWith(q)}</div><b class="v ${sgcls(q.turned_out)}">${sgn(q.turned_out)}</b></div>`;
   const P = tradesOf(s).filter((q) => q.after_pay != null), add = (k) => P.reduce((a, q) => a + (q[k] || 0) * q.weight, 0);
   $('payTiles').innerHTML = P.length ? fact('After pay, at the time', sgn(add('after_pay_at_time')), `${P.length} of ${all} trades, from July 2005`, 'after_pay') + fact('After pay, turned out', sgn(add('after_pay')), 'value beyond what the salaries would have bought', 'after_pay') : '';
   $('tradeLists').innerHTML = `<div><h3 class="sh">Paid off</h3>${by.filter((q) => q.turned_out > 0).slice(0, 5).map(row).join('') || '<p class="cap">None yet.</p>'}</div><div><h3 class="sh">Cost the team</h3>${by.filter((q) => q.turned_out < 0).slice(-5).reverse().map(row).join('') || '<p class="cap">None yet.</p>'}</div>`;
@@ -573,7 +556,7 @@ function roster(s) {
   ledger(s);
   const cm = capMan(s.cap_management, s.tax_line) + taxLine(s.tax_line);
   $('capPanel').hidden = s.value_per_dollar == null && !cm;
-  $('capTiles').innerHTML = s.value_per_dollar == null ? '' : fact('Value per dollar', vpd(s.value_per_dollar), 'points for each $1M of payroll', 'value_per_dollar') + fact('Payroll', money(s.payroll_per_season), 'a season, by share of the job', 'cap_management') +
+  $('capTiles').innerHTML = s.value_per_dollar == null ? '' : fact('Value for money', vpd(s.value_per_dollar), 'wins for each $10M of payroll', 'value_per_dollar') + fact('Payroll', money(s.payroll_per_season), 'a season, by share of the job', 'cap_management') +
     fact('Tax paid', money(s.tax_paid), 'by share of the job', 'tax_line') + fact('Dead money', money(s.dead_money), 'on the cap, by share of the job', 'cap_management');
   $('capman').innerHTML = cm;
 }
@@ -591,7 +574,7 @@ function pickRow(r, m, mine) {
     (r.terms || []).length ? `<p><b>Terms.</b> ${r.terms.length > 1 || !(r.lines || []).length ? `${esc(capt(codes(r.terms.join('; '))))}.` : ''}${(r.lines || []).length ? ` The trade line${r.lines.length > 1 ? 's say' : ' says'}: ${r.lines.map((x) => `“${esc(x[1])}” (${mon(x[0])})`).join('; ')}.` : ''}</p>` : had || r.kind === 'owed' ? (r.path && r.path.length ? '<p><b>Terms.</b> The trade line gives none, which is not a promise that there are none.</p>' : '') : '',
     r.kind === 'taken' ? `<p>${esc(cap1(r.why))}. <a href="${esc(r.source)}" rel="noopener">Source</a></p>` : '',
     (r.path || []).length ? `<p><b>How it moved.</b> ${r.path.map((x) => `${pt(x[0])}: ${T(x[1])} to ${T(x[2])}`).join('. ')}.${deal ? ` ${T(mine)} ${got ? 'sent' : 'got'} ${esc(deal)} in that deal.` : ''}</p>` : '',
-    /^swap/.test(r.kind) ? `<p>${r.kind === 'swap' ? T(mine) : T(who)} can trade ${one}-round picks with ${r.kind === 'swap' ? T(who) : T(mine)} in ${r.year} if it wants the other one.${r.value == null ? ' Its terms are not clear, so it is worth nothing here.' : ` Worth ${num(Math.abs(r.value))} points to ${r.kind === 'swap' ? T(mine) : T(who)}: what the better pick is expected to bring over its own.`}</p>` : '',
+    /^swap/.test(r.kind) ? `<p>${r.kind === 'swap' ? T(mine) : T(who)} can trade ${one}-round picks with ${r.kind === 'swap' ? T(who) : T(mine)} in ${r.year} if it wants the other one.${r.value == null ? ' Its terms are not clear, so it is worth nothing here.' : ` Worth ${num(Math.abs(r.value))} wins to ${r.kind === 'swap' ? T(mine) : T(who)}: what the better pick is expected to bring over its own.`}</p>` : '',
     r.sure === false ? `<p>The source does not say whose pick this is. It is counted as ${T(r.kind === 'owed' ? mine : who)}’s, the first team to send it.</p>` : '',
     r.value == null && (had || r.kind === 'owed') ? '<p>The model has no value for this pick yet.</p>' : '',
     r.tx && r.kind !== 'own' ? `<p><a class="gl" href="#web=${mine}&t=${encodeURIComponent(r.tx.slice(3))}">See the trade</a></p>` : ''].filter(Boolean).join('');
@@ -605,7 +588,7 @@ function ledger(s) {
   if (!P) return;
   const of = (k, r) => P.rows.filter((x) => k.includes(x.kind) && x.round === r).length, held = ['own', 'from'], n = (k, w) => `${k || 'no'} ${w[k === 1 ? 0 : 1]}`, years = [...new Set(P.rows.map((r) => r.year))];
   const away = ['owed', 'taken'], a1 = P.rows.filter((r) => away.includes(r.kind) && r.round === 1 && (r.kind === 'owed' || r.team === mine)).length, a2 = of(['owed'], 2);
-  $('pickLead').textContent = `On the books for the next seven drafts: ${n(of(held, 1), RD[1])} and ${n(of(held, 2), RD[2])}, worth ${num(P.held)} points, ${ord(P.rank)} of ${P.of} teams. Of its own seven of each, ${n(7 - a1, RD[1])} and ${n(7 - a2, RD[2])} are left.`;
+  $('pickLead').textContent = `On the books for the next seven drafts: ${n(of(held, 1), RD[1])} and ${n(of(held, 2), RD[2])}, worth ${num(P.held)} wins, ${ord(P.rank)} of ${P.of} teams. Of its own seven of each, ${n(7 - a1, RD[1])} and ${n(7 - a2, RD[2])} are left.`;
   $('picks').innerHTML = [1, 2].map((q) => { const R = P.rows.filter((r) => r.round === q), m = Math.max(...R.map((r) => r.value || 0), 1);
     return `<div data-r="${q}"><h3 class="sh">${cap1(RD[q][1])}</h3>${years.map((y) => { const Y = R.filter((r) => r.year === y); return Y.length ? `<div class="yrs"><h4>${y}</h4><div>${Y.map((r) => pickRow(r, m, mine)).join('')}</div></div>` : ''; }).join('')}</div>`; }).join('');
   pickRound(pressed('pickSeg'));
@@ -647,7 +630,7 @@ function outlook(rows) {
 }
 function draftStyle(ds) {
   if (!ds) return '';
-  const c = (k, x) => `${k} ${x.n}${x.n ? ` (${sgn(x.value_over_slot)} over the slot on average, ${x.minutes_per_season_for_team == null ? 'no minutes yet' : num(x.minutes_per_season_for_team) + ' minutes a season for his team'})` : ''}`;
+  const c = (k, x) => `${k} ${x.n}${x.n ? ` (${sgn(x.value_over_slot)} over the slot on average, ${x.minutes_per_season_for_team == null ? 'no minutes yet' : whole(x.minutes_per_season_for_team) + ' minutes a season for his team'})` : ''}`;
   return `Off the consensus board ${info('deviation')} on ${Math.round(100 * ds.deviation_rate)}% of ${ds.board_picks} board picks` +
     (ds.deviations ? `, ${ds.mean_reach > 0 ? 'reaching' : 'falling'} ${Math.abs(ds.mean_reach)} board places on average; those picks${ds.hit_rate == null ? ': too early to say how they did' : ` beat the average of the next five on the board ${Math.round(100 * ds.hit_rate)}% of the time, ${sgn(ds.deviation_value)} in all`}` : '') +
     `. ${info('fit')} Talent and fit, ${esc(ds.fit_label)}: ${c('talent picks', ds.talent)}; ${c('fit picks', ds.fit)}; ${c('other passes', ds.other)}.`;
@@ -667,7 +650,7 @@ function piece(n, end) {
   const when = n.here ? `since ${y0}` : !y1 || y1 === y0 ? y0 : `${y0} to ${y1}`;
   const how = n.here ? `<b class="here">${n.kind === 'player' ? 'still on the team' : 'still owned'}</b>` : t ? (kidsOf(n).length ? '' : `traded to ${esc(t.to)}${t.told ? ', in a trade shown on this page' : ''}${t.more || ''}`) : esc(n.fate || '');
   const sub = [n.via ? `from the ${esc(n.via).replace(/^(the )?/, '')}` : '', when, how].filter(Boolean).join(' · ');
-  return `<li><div class="pc"><div><span class="pn">${plain(n)}</span><span class="ts">${sub}</span></div>${n.kind === 'player' && Math.round(n.points) ? `<b class="v ${sgcls(n.points)}">${sgn(n.points)}${n.who || WHO ? `<i>for the ${esc(n.who || WHO)}</i>` : ''}</b>` : ''}</div>${kidsOf(n).length ? step(t, end) : ''}</li>`;
+  return `<li><div class="pc"><div><span class="pn">${plain(n)}</span><span class="ts">${sub}</span></div>${n.kind === 'player' && sgn(n.points) !== '0' ? `<b class="v ${sgcls(n.points)}">${sgn(n.points)}${n.who || WHO ? `<i>for the ${esc(n.who || WHO)}</i>` : ''}</b>` : ''}</div>${kidsOf(n).length ? step(t, end) : ''}</li>`;
 }
 function step(t, end) {
   const also = t.with.filter((w) => !/^(cash|exception|cons)/.test(w));
@@ -716,7 +699,7 @@ function log() {
   const sal = D.some((d) => d.salary_cost != null);
   $('logNote').innerHTML = LOGTYPE === 'left in free agency' ? `Players whose rights ended and who signed elsewhere ${info('left_fa')}.` : '';
   $('logNote').hidden = !$('logNote').innerHTML;
-  $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Blended ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Value per $1M</th><th>Dead money</th><th>Years under contract</th><th>Against cost, at signing ${info('cost_fa')}</th><th>Against cost, turned out ${info('cost_fa')}</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, LOGN).map((d) => `<tr>
+  $('log').innerHTML = `<tr><th>Date</th><th>Team</th><th>Decision</th><th>At the time ${info('at_time')}</th><th>How it turned out ${info('turned_out')}</th><th>Titles, at the time ${info('dec_titles')}</th><th>Titles, turned out ${info('dec_titles')}</th><th>Wins and titles together ${info('dec_blended')}</th>${sal ? `<th>Cost</th><th>Cap hit</th><th>Wins per $10M</th><th>Dead money</th><th>Years under contract</th><th>Against cost, at signing ${info('cost_fa')}</th><th>Against cost, turned out ${info('cost_fa')}</th>` : ''}<th>His share ${info('share')}</th><th>Graded by ${info('graded_by')}</th></tr>` + rows.slice(0, LOGN).map((d) => `<tr>
     <td>${esc(d.date)}</td><td>${esc(d.team_name || d.team)}</td><td class="dl">${d.player_id && !d.label.includes(' traded ') ? pl(d.player_id, d.label) : esc(d.label.length > 140 ? d.label.slice(0, 137) + '…' : d.label)}${d.coach_id ? ` <a href="${COACH}${encodeURIComponent(d.coach_id)}">coach</a>` : ''}${d.type === 'left in free agency' ? ` ${info('left_fa')}` : ''}${d.type === 'draft' ? ` <span class="ts">${boardNote(d)}</span>` : ''}${d.low_confidence.length ? ` ${tip(d.low_confidence.join('; '), 'low confidence', 'lc')}${info('low_conf')}` : ''}<button class="rm" type="button" aria-expanded="false">All the numbers</button></td>
     <td>${tip(d.at_time_note || (d.models || []).join(', '), d.at_time == null ? '<span class="na">—</span>' : sgn(d.at_time))}</td><td>${d.turned_out == null && d.turned_out_note ? (d.turned_out_note.startsWith('too early') ? `<span class="na">too early</span>` : d.turned_out_note.startsWith('no grade of its own') ? tip(d.turned_out_note, `<span class="na">${/the pick$/.test(d.turned_out_note) ? 'with the pick' : 'with the trade'}</span>`) : tip(d.turned_out_note, '<span class="na">—</span>')) : sgn(d.turned_out)}</td><td class="tn">${td3(d.titles_at_time)}</td><td class="tn">${td3(d.titles_turned_out)}</td><td>${sgn(d.blended_turned_out)}</td>${sal ? `<td>${money(d.salary_cost)}</td><td>${money(d.cap_hit)}</td><td>${vpd(d.value_per_dollar)}</td><td>${money(d.dead_money)}</td><td>${d.years_of_control ?? '—'}</td><td>${d.cost_grade == null ? '—' : sgn(d.cost_grade)}</td><td>${d.cost_grade_turned_out == null ? '—' : sgn(d.cost_grade_turned_out)}</td>` : ''}<td>${d.weight < 1 ? Math.round(d.weight * 100) + '%' : ''}</td><td class="gb">${tip(`Graded by ${(d.models || []).join(', ') || 'no model'}; grade version ${d.grade_version || ''}${d.frozen_on ? `; frozen ${d.frozen_on}` : ''}`, esc((d.models || []).join(', ') || '—') + (d.frozen_on ? ` · frozen ${esc(d.frozen_on)}` : ''))}</td></tr>`).join('');
   cards('log'); $('logNext').hidden = rows.length <= LOGN; $('logNext').textContent = 'Show more';
@@ -831,6 +814,8 @@ document.addEventListener('click', (e) => {
   if (c) { SPELL = +c.dataset.i; card(); }
   const f = e.target.closest('#logFilter .chip');
   if (f) { LOGTYPE = f.dataset.t; LOGN = logStep(); log(); }
+  const tg = e.target.closest('[data-tabgo]');
+  if (tg) { e.preventDefault(); $(`t-${tg.dataset.tabgo}`).click(); window.scrollTo({ top: $('ctabs').offsetTop - 60, behavior: 'auto' }); return; }
   const t = e.target.closest('#ctabs button');
   if (t) { TAB = t.dataset.tab; history.replaceState(null, '', `#g=${CURFILE}${TAB === 'over' ? '' : `&tab=${TAB}`}`); pane(); }
   if (e.target.closest('#lbMore')) { STATE.lb.n = Infinity; rankings(); }

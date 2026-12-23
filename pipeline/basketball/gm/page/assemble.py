@@ -8,7 +8,7 @@ head = '''<!DOCTYPE html>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>NBA GM Savant — WCE Hoops</title>
-<meta name="description" content="Every NBA general manager since 1979-80, judged like a fund manager: GM Value Added, every decision graded at the time and as it turned out, luck and shared credit kept apart."/>
+<meta name="description" content="Every NBA general manager since 1979-80, judged like a fund manager: wins and titles added, every decision graded at the time and as it turned out, luck and shared credit kept apart."/>
 <meta name="theme-color" content="#22395A"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,7 +23,7 @@ FILL = {'value_per_margin_point': f"{meta['value_per_margin_point']:.1f}", 'poin
         'discount_trades': str(meta.get('discount_trades', 0)), 'repeat_sentence': meta['repeat_sentence'], 'repeat_short': meta['repeat_sentence'].split(';')[0],
         'first_curve_drafts': meta['first_pick_curve_drafts'], 'board_drafts': meta['board_drafts'], 'board_sources': meta['board_sources'],
         'lambda': f"{meta['titles']['lambda']:,.0f}", 'wins_per_title': f"{meta['titles']['wins_per_title']:.0f}",
-        **{'apron_' + k: f"{meta['apron_cost'][v]:.0f}" for k, v in (('mid', 'mid_level'), ('sat', 'sign_and_trade'), ('total', 'total'))},
+        **{'apron_' + k: f"{meta['apron_cost'][v] / meta['points_per_win']:.1f}" for k, v in (('mid', 'mid_level'), ('sat', 'sign_and_trade'), ('total', 'total'))},
         'title_seasons': meta['titles']['seasons'], 'title_skill': f"{meta['titles']['brier_skill_vs_best_record']:.0f}",
         **{f'cal_15_30_{k}': f'{v:g}' for k, v in next(b for b in meta['titles']['calibration'] if b['lo'] == 15).items() if k in ('teams', 'expected', 'won')}}
 

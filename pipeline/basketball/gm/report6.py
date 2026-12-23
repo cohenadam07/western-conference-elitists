@@ -50,7 +50,7 @@ ranked = [r for r in SP if r['ranked']]
 w('GM SAVANT, MODULE 6: REVIEW REPORT')
 w(f'{len(SP)} spells (a person credited at one team); {len(ranked)} ranked (two or more seasons in charge). Headline: GM Value Added = '
   'value produced above an average GM in his seat (the league average team that season taken off) + what he left - what he '
-  'inherited; ten seasons, 5% a year. Points: 31.7 = one win. The spec formula (no average taken off) stays in the Data Room only.')
+  'inherited (each half as it looked, half as it turned out) - his luck in the draft; ten seasons, 5% a year. Points: 31.7 = one win. The spec formula (no average taken off) stays in the Data Room only.')
 w('')
 for label, pool in (('ALL-TIME', ranked), ('ACTIVE', [r for r in ranked if r['active']])):
     pool = sorted(pool, key=lambda r: -r['gm_value_added'][K])

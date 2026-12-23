@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PUB = os.path.join(HERE, '..', '..', '..', 'public', 'gms')
 LAST = G.NOW_SEASON - 1
 SPELLS = json.load(open(os.path.join(G.OUT, 'gm_spells.json')))
+LUCK = json.load(open(os.path.join(G.OUT, 'gm_pick_luck.json')))
 WHO = ('Pat Riley', 'Sean Marks', 'Zach Kleiman', 'Rafael Stone', 'Leon Rose', 'Koby Altman')
 JOBS = [j for j in W.jobs({r['person_id'] for r in SPELLS if r['active'] and r['person'] in WHO}) if j.r['active']]
 REAL = ('player:', 'pick:', 'swap:')
@@ -90,6 +91,9 @@ def by_hand(j, i, out):
                 want.update(here(a, team, d['agreed']))
     if first['type'] == 'draft':
         want.update({y: -v for y, v in G.slot_held(*G.rights_window(f"player:{first['player_br']}", first['date']))})
+    for k in out:                                                 # luck in the draft is out of the score already, so taking the pick out does not take it again
+        for part in ('pick', 'lottery'):
+            want.update({y: -v for y, v in LUCK.get(j.moves[k]['decision_id'], {}).get(part, ())})
     return want
 
 
@@ -135,11 +139,37 @@ class ByHand(unittest.TestCase):
         self.assertIn(i, W.fall(set(brought), j.m))
 
     def test_wade(self):
-        """Riley without Wade gives up more than half a title and falls from the top five."""
+        """Riley without Wade gives up more than half a title and about 85 wins (his luck in that lottery is out of the score already)."""
         j = job('Pat Riley')
         p, t = j.score(W.fall({move(j, type='draft', player='Dwyane Wade')}, j.m))
-        self.assertLess(p, -3000)
+        self.assertAlmostEqual(p, -2766, delta=300)
         self.assertLess(t, -0.5)
+
+
+class BestAndWorst(unittest.TestCase):
+    """The three best and worst at the top of a GM's page: each by itself, and a man listed once."""
+    @staticmethod
+    def top(j):
+        t = W.top(j, W.load('gm_titles_meta.json')['lambda'], [{'h': 1} if W.same_deal(j, i) else {} for i in range(len(j.moves))])
+        return {k: [j.moves[x[0]] for x in v] for k, v in t.items()}, t
+
+    def test_riley(self):
+        best, _ = self.top(job('Pat Riley'))
+        self.assertEqual(best['best'][0].get('player'), 'Dwyane Wade')
+        self.assertIn('player:jamesle01', best['best'][1]['in'])
+        self.assertEqual((best['worst'][0]['type'], best['worst'][0]['asset']), ('left in free agency', 'player:jamesle01'))
+
+    def test_by_itself(self):
+        """Desmond Bane for Memphis: what he gave from 2020-21 on less the slot's average and the luck in the pick. The trade that sent him on is not his."""
+        j = job('Zach Kleiman')
+        i = move(j, type='draft', player='Desmond Bane')
+        self.assertAlmostEqual(j.alone(i)[0], sum(v * j.P.get(y, 0) for y, v in j.m[i]['v'].items()), delta=0.01)
+        self.assertGreater(j.alone(i)[0], 1000)
+
+    def test_a_man_is_listed_once(self):
+        for j in JOBS:
+            who = [m.get('player') or m.get('asset') for side in self.top(j)[0].values() for m in side if m['type'] not in W.TRADES + W.LET_GO]
+            self.assertEqual(len(who), len(set(who)), j.r['person'])
 
 
 class Rules(unittest.TestCase):

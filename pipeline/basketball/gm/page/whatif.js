@@ -11,8 +11,8 @@ function whatIf(s) {
     const d = D.jobs[key];
     if (!d || !d.moves.length) { $('wiNone').textContent = 'No graded moves in this job.'; return; }
     WI = { file, key, d: { ...d, grid: D.grid }, s, only: false, on: new Set(), sel: null, zoom: 1, mid: 0.5, n: 6 };
-    const alone = (i) => wiSum(new Set([i])).score;
-    d.moves.forEach((m, i) => { m.w = -alone(i); });       // what the score loses without this one move, the rest as they are
+    // what the score loses without a move and the later ones that used what it brought, the rest as they are
+    d.moves.forEach((m, i) => { const r = m.h ? { score: 0, pts: 0, tit: 0 } : wiSum(wiDown(new Set([i]))); m.w = -r.score; m.a = -r.pts; m.b = -r.tit; });
     WI.show = d.moves.map((_, i) => i).filter((i) => !d.moves[i].h);
     WI.big = WI.show.slice().sort((a, b) => Math.abs(d.moves[b].w) - Math.abs(d.moves[a].w));
     WI.sel = WI.big[0];
@@ -59,7 +59,7 @@ function wiDraw() {
     : pick.length ? one ? `If ${nm} had not ${low(one)}`.replace('had not left in free agency: ', 'had not let walk: ') : `${nm} without ${shown} of his ${W.show.length} moves` : `${nm} as he is. Tap a move to take it out.`;
   const at = (v) => 100 * (W.pool.length + 1 - v) / Math.max(1, W.pool.length);
   $('wiRank').innerHTML = `<div class="wi-r"><b>${ord(now)}</b><span class="ts">now</span></div><span class="wi-a" aria-hidden="true">→</span><div class="wi-r new ${rank < now ? 'up' : rank > now ? 'dn' : ''}"><b>${ord(rank)}</b><span class="ts">${rank === now ? 'no change' : `${rank < now ? '▲ up' : '▼ down'} ${Math.abs(rank - now)}`}</span></div>
-    <div class="wi-f"><span>Score <b>${sgn(s.blended)}</b> → <b>${sgn(score)}</b></span><span>Points <b>${sgn(s.gm_value_added['0.05'])}</b> → <b>${sgn(s.gm_value_added['0.05'] + r.pts)}</b></span><span>Titles added <b>${tt(s.titles_added)}</b> → <b>${tt(s.titles_added + r.tit)}</b></span></div>`;
+    <div class="wi-f"><span>Wins added <b>${sgn(s.gm_value_added['0.05'])}</b> → <b>${sgn(s.gm_value_added['0.05'] + r.pts)}</b></span><span>Titles added <b>${tt(s.titles_added)}</b> → <b>${tt(s.titles_added + r.tit)}</b></span></div>`;
   $('wiTrack').innerHTML = `<i class="a" style="left:${at(now)}%"></i><i class="b" style="left:${at(rank)}%"></i>`; $('wiOf').textContent = `of ${B.length} ${whom}, everyone else as they are`;
   // the one move his place leans on most: out by itself, with what falls with it, it moves him the furthest
   if (!W.lean) W.lean = W.show.map((i) => { const v = s.blended + wiSum(wiDown(new Set([i]))).score; return { i, r: wiRank(v), by: Math.abs(v - s.blended) }; }).sort((p, q) => Math.abs(q.r - now) - Math.abs(p.r - now) || q.by - p.by)[0];
@@ -71,7 +71,7 @@ function wiDraw() {
   const kinds = [['trade', 'Trades'], ['draft', 'Draft picks'], ['signing', 'Signings'], ['re-signing', 'Re-signings and extensions']];
   $('wiAll').innerHTML = kinds.map(([k, l]) => { const ids = W.show.filter((i) => wiFam(M[i].t) === k); if (!ids.length) return ''; const set = ids.every((i) => W.on.has(i)); return `<button class="chip" type="button" data-k="${k}" aria-pressed="${set}">${l} ${ids.length}</button>`; }).join('');
   $('wiAllL').textContent = W.only ? 'Keep all of one kind' : 'Take out all of one kind';
-  $('wiList').innerHTML = W.big.slice(0, W.n).map((i) => { const m = M[i], o = out.has(i); return `<li class="${o ? 'out' : ''}"><button type="button" class="wi-t" role="switch" aria-checked="${!o}" data-i="${i}" aria-label="${esc(clip(m.l, 90))}"><i></i></button><button type="button" class="wi-l" data-s="${i}"><span class="wi-n">${esc(clip(m.l, 92))}</span><span class="ts">${m.d.slice(0, 4)} · ${wiKind[m.t] || cap1(m.t)}</span></button><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲' : '▼'} ${sgn(m.w)}</b></li>`; }).join('');
+  $('wiList').innerHTML = W.big.slice(0, W.n).map((i) => { const m = M[i], o = out.has(i); return `<li class="${o ? 'out' : ''}"><button type="button" class="wi-t" role="switch" aria-checked="${!o}" data-i="${i}" aria-label="${esc(clip(m.l, 90))}"><i></i></button><button type="button" class="wi-l" data-s="${i}"><span class="wi-n">${esc(clip(m.l, 92))}</span><span class="ts">${m.d.slice(0, 4)} · ${wiKind[m.t] || cap1(m.t)}</span></button><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲' : '▼'} ${sgn(m.a)}<i>wins</i><span>${tt(m.b)}<i>titles</i></span></b></li>`; }).join('');
   $('wiMore').hidden = W.n >= W.big.length;
 }
 const wiFam = (t) => ({ 'sign-and-trade': 'trade', extension: 're-signing', 'waiver claim': 'signing' }[t] || t);
@@ -102,11 +102,10 @@ function wiCard(out) {
   const W = WI, M = W.d.moves, i = W.sel, m = M[i], o = out.has(i), at = W.show.indexOf(i);
   const link = (W.only ? wiUp(new Set([i])) : wiDown(new Set([i]))); link.delete(i);
   const L = [...link].filter((j) => !M[j].h).sort((p, q) => Math.abs(M[q].w) - Math.abs(M[p].w));
-  const all = W.only ? 0 : -wiSum(wiDown(new Set([i]))).score;
   const say = W.only ? `${o ? 'Adding it also adds' : 'It came with'} ${L.length === 1 ? 'the move' : `the ${L.length} moves`} that brought what he sent or kept` : `${o ? 'Out with it' : 'Taking it out also undoes'}${o ? ':' : ''} ${L.length === 1 ? 'one later move' : `${L.length} later moves`} that used what it brought`;
   $('wiCard').innerHTML = `<div class="wi-h"><button class="chip" type="button" data-go="-1" aria-label="The move before"${at <= 0 ? ' disabled' : ''}>‹</button><span class="ts">${esc(m.d)} · ${wiKind[m.t] || cap1(m.t)}</span><button class="chip" type="button" data-go="1" aria-label="The next move"${at >= W.show.length - 1 ? ' disabled' : ''}>›</button></div>
-    <p class="wi-m">${esc(clip(m.f || m.l, 240))}</p><p class="wi-v"><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲ Helped' : '▼ Hurt'} ${sgn(m.w)}</b> <span class="ts">on his score, by itself</span>${L.length && !W.only && Math.round(all) !== Math.round(m.w) ? `<br><b class="${all >= 0 ? 'g' : 'b'}">${all >= 0 ? '▲' : '▼'} ${sgn(all)}</b> <span class="ts">with what hangs on it</span>` : ''}</p>
-    ${L.length ? `<details class="fold"><summary>${say}</summary><ul>${L.slice(0, 12).map((j) => `<li>${M[j].d.slice(0, 4)}: ${esc(clip(M[j].l, 110))} (${sgn(M[j].w)})</li>`).join('')}${L.length > 12 ? `<li>and ${L.length - 12} smaller ones</li>` : ''}</ul></details>` : ''}
+    <p class="wi-m">${esc(clip(m.f || m.l, 240))}</p><p class="wi-v"><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲ Helped' : '▼ Hurt'}: ${both(m.a, m.b)}</b>${L.length && !W.only ? ' <span class="ts">with what hangs on it</span>' : ''}</p>
+    ${L.length ? `<details class="fold"><summary>${say}</summary><ul>${L.slice(0, 12).map((j) => `<li>${M[j].d.slice(0, 4)}: ${esc(clip(M[j].l, 110))} (${both(M[j].a, M[j].b)})</li>`).join('')}${L.length > 12 ? `<li>and ${L.length - 12} smaller ones</li>` : ''}</ul></details>` : ''}
     <button class="wi-go${o ? ' back' : ''}" type="button">${o ? (W.only ? 'Keep this move' : 'Put it back') : 'Take it out'}</button><p class="cap">Without it, ${wiGone(m)}.</p>`;
 }
 // the title chance each season he was in charge: as it was, and at the strength left

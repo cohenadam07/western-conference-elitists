@@ -21,10 +21,12 @@ class InOffice(unittest.TestCase):
     def test_one_rule_for_everyone(self):
         for s in S:
             who = f"{s['person']} {s['team']} {s['start']}"
-            self.assertEqual(s['inherited'], s['inherited_turned_out'], who)
-            self.assertEqual(s['left'], s['left_at_time'] if s['active'] else s['left_turned_out'], who)
-            self.assertAlmostEqual(s['gm_value_added'][R], s['produced_margin_adj'] + s['left'][R] - s['inherited'][R], delta=0.21, msg=who)
-            self.assertAlmostEqual(s['titles_added'], s['titles_produced_above_average'] + s['titles_left'] - s['titles_inherited'], delta=0.0003, msg=who)
+            for x in ('inherited', 'left'):                          # half as it looked, half as it turned out (Dec 23 2026), in office or not
+                self.assertAlmostEqual(s[x][R], (s[f'{x}_at_time'][R] + s[f'{x}_turned_out'][R]) / 2, delta=0.11, msg=who)
+            if s['active']:                                          # what he holds today has not turned out
+                self.assertEqual(s['left'], s['left_at_time'], who)
+            self.assertAlmostEqual(s['gm_value_added'][R], s['produced_margin_adj'] + s['left'][R] - s['inherited'][R] - s['pick_luck'][R], delta=0.21, msg=who)
+            self.assertAlmostEqual(s['titles_added'], s['titles_produced_above_average'] + s['titles_left'] - s['titles_inherited'] - s['titles_pick_luck'], delta=0.0004, msg=who)
 
     def test_what_one_leaves_the_next_inherits(self):
         """The same roster on the same day has one value, whether the man who took it over is still there or not."""
@@ -46,10 +48,11 @@ class InOffice(unittest.TestCase):
         V = {y: GR.VAL.get((GR.vid_of('player:antetgi01'), y), 0.0) for y in range(2018, gone)}
         played = sum(v * 1.05 ** (2017 - y) for y, v in V.items())
         h = next(s for s in S if s['person'] == 'Jon Horst')
-        print('Giannis by season', {y: round(v, 1) for y, v in V.items()}, 'to 2017:', round(played, 1), '| inherited', h['inherited'][R], 'at the time', h['inherited_at_time'][R])
+        print('Giannis by season', {y: round(v, 1) for y, v in V.items()}, 'to 2017:', round(played, 1), '| as it turned out', h['inherited_turned_out'][R], 'at the time', h['inherited_at_time'][R])
         self.assertGreater(played, 2500)
-        self.assertGreater(h['inherited'][R], h['inherited_at_time'][R] + 1000)
-        self.assertGreater(h['titles_inherited'], h['titles_inherited_at_time'] + 0.3)
+        self.assertGreater(h['inherited_turned_out'][R], h['inherited_at_time'][R] + 1000)
+        self.assertGreater(h['inherited'][R], h['inherited_at_time'][R] + 500)
+        self.assertGreater(h['titles_inherited_turned_out'], h['titles_inherited_at_time'] + 0.3)
 
 
 if __name__ == '__main__':

@@ -119,7 +119,7 @@ table.board .who{display:grid;grid-template-columns:24px 40px 1fr;gap:12px;align
 .who .rk{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right}
 .who a.gl{font-size:16px;font-weight:600;border:0;color:var(--ink);line-height:1.2}
 .who .ts{display:block;line-height:1.3;white-space:normal}
-table.board .bar{width:34%;min-width:170px}
+table.board .bar{width:18%;min-width:130px}
 table.board .early{font-family:var(--body);text-align:left}
 .nw{white-space:nowrap}
 table.board .sc{font-size:15px;font-weight:600}
@@ -287,7 +287,6 @@ a.pl,a.gl{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(34
 .bl-ends{display:flex;justify-content:space-between;max-width:520px;font-size:14px;color:var(--muted)}
 .pick{display:block;margin:4px 0 14px;max-width:460px}.pick span{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px}
 .pick select{width:100%;min-height:50px;font-size:17px;font-weight:600;padding:0 14px}
-table.full .bar{width:22%;min-width:180px}table.full .ex{display:none}table.full th.x{white-space:normal;max-width:96px}
 .lr{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr) 84px;gap:18px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .lr:hover{background:var(--sunk)}
 .lr .who{display:grid;grid-template-columns:24px 40px 1fr;gap:12px;align-items:center}
@@ -307,7 +306,6 @@ td.tn{white-space:nowrap}
   .place{grid-column:1/-1}
   .two{grid-template-columns:minmax(0,1fr)}
   .two>div+div>h3.sh{margin-top:26px}
-  table.board .sp,table.board .won{display:none}
 }
 @media (max-width:640px){
   .wrap{padding:12px 12px 48px}
@@ -332,17 +330,7 @@ td.tn{white-space:nowrap}
   .as{grid-template-columns:minmax(0,1fr) 24% 52px;gap:10px}
   table.t td.dl{min-width:230px}
   .ib{width:20px;height:20px}
-  /* the board on a phone: the bar goes under the name, nothing scrolls sideways */
-  table.board thead{display:none}
-  table.board,table.board tbody{display:block}
-  table.board tr.link{display:grid;grid-template-columns:1fr auto;padding:12px 0;border-bottom:1px solid var(--line)}
-  table.board tr.link td{border:0;padding:0}
-  table.board .who{grid-template-columns:22px 34px 1fr;gap:9px;min-width:0}
-  table.board .who .logo,table.board .who .shield{width:34px;height:34px}
-  table.board tr.link td.bar{grid-column:1/-1;grid-row:2;width:auto;min-width:0;padding:8px 0 0 31px}
-  table.board tr.link td.early{padding-left:74px;padding-top:2px}
-  table.board tr.link td.sc{align-self:center;padding-left:8px}
-  table.board tr.gap{display:block}table.board tr.gap td{display:block;padding:24px 0 6px;border:0}
+  /* the board on a phone: name, then wins and titles beside it, then the bar and his best and worst move. Nothing scrolls sideways */
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -351,20 +339,6 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 .strip .rv .ts,.strip .ts{white-space:nowrap}
 
 #log .rm{display:none}
-/* Leaders on anything narrower than a laptop: name and score, then the bar, then the other numbers in a line */
-@media (max-width:1000px){
-  table.full thead,table.full td.x{display:none}
-  table.full,table.full tbody{display:block}
-  table.full tr.link{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:14px 0;border-bottom:1px solid var(--line)}
-  table.full tr.link td{border:0;padding:0}
-  table.full .who{min-width:0}
-  table.full tr.link td.sc{align-self:center;padding-left:10px;font-size:18px}
-  table.full tr.link td.bar{grid-column:1/-1;grid-row:2;width:auto;min-width:0;padding:10px 0 0}
-  table.full tr.link td.early{padding:2px 0 0 88px}
-  table.full td.ex{display:grid!important;grid-column:1/-1;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:9px!important;font-size:15px;text-align:left}
-  table.full td.ex i{display:block;font:400 12.5px/1.3 var(--body);color:var(--muted)}
-  table.full tr.gap{display:block}table.full tr.gap td{display:block;padding:26px 0 6px;border:0}
-}
 @media (max-width:640px){
   .ltabs{gap:0;justify-content:space-between;position:relative}
   .ltabs button{font-size:14.5px}
@@ -529,3 +503,36 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 .wi-z .chip{white-space:nowrap}
 .wi-bar{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:8px 8px 8px 16px;background:#fff;border:1px solid #D4D1CB;border-radius:12px;box-shadow:0 6px 20px rgba(25,27,31,.14)}
 .wi-bar[hidden]{display:none}.wi-bar b{font-size:18px}.wi-bar .g{color:#1F7A4D}.wi-bar .b{color:#BC3A2C}
+
+/* the board: one score bar with a line at an average GM, wins and titles beside the name */
+table.board th.bar{width:18%}table.board .sc i,table.board .who .wn{font-style:normal}
+table.board .sc i{display:none}table.board .sc.dim{color:var(--muted);font-weight:500}
+table.board td.bw{font-family:var(--body);font-size:13px;line-height:1.4;text-align:left;white-space:normal;min-width:250px;max-width:360px}table.board th.bw{text-align:left}
+.bw span{display:block;overflow-wrap:anywhere}.bw i{font-style:normal;font-weight:600;color:var(--navy)}.bw span+span{margin-top:2px}.bw span+span i{color:#80602A}
+table.board .who .wn{display:none}
+.dv.sb{height:16px;background:var(--track);overflow:hidden}.dv.sb u{position:absolute;top:0;bottom:0;width:1px;background:var(--slate);z-index:1}
+@media (max-width:1000px){
+  table.board thead{display:none}table.board,table.board tbody{display:block}
+  table.board tr.link{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:14px 0;border-bottom:1px solid var(--line);column-gap:12px}
+  table.board tr.link td{border:0;padding:0}
+  table.board .who{min-width:0;grid-template-columns:22px 38px minmax(0,1fr);gap:9px}
+  table.board .who .wn{display:inline}
+  table.board tr.link td:first-child{grid-row:1/3}
+  table.board tr.link td.sc{grid-column:2;grid-row:1;align-self:end;font-size:18px;line-height:1.25}
+  table.board tr.link td.s2{grid-row:2;align-self:start;font-size:14px}
+  table.board .sc i{display:inline;font:400 12.5px/1 var(--body);color:var(--muted)}
+  table.board td.won{display:none}
+  table.board tr.link td.bar{grid-column:1/-1;grid-row:3;width:auto;min-width:0;padding:10px 0 0}
+  table.board tr.link td.bw{grid-column:1/-1;grid-row:4;max-width:none;min-width:0;padding-top:8px}
+  table.board tr.link td.early{grid-row:3;padding:2px 0 0 78px}
+  table.board tr.gap{display:block}table.board tr.gap td{display:block;padding:26px 0 6px;border:0}
+}
+/* one GM: rank, two percentile bars, best and worst moves, folded sheets */
+.place b span{font-family:var(--body);font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0}
+.pl2s{display:grid;gap:10px}.pl2>div:first-child{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:4px}
+.place .pl2 b{font-family:var(--mono);font-size:16px;font-weight:600;letter-spacing:0}.place p.pp{margin:8px 0 12px;font-size:12.5px}
+#bw .v{text-align:right}#bw .v i,.wi-list b i{font:400 12.5px/1 var(--body);color:var(--muted);margin-left:4px}#bw .t2,.wi-list b span{display:block;font-size:13px;font-weight:500;margin-top:2px}
+details.sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px}details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary .col-h{margin:0}details.sec>summary::after{content:"+";font-family:var(--mono);font-size:20px;color:var(--muted)}details.sec[open]>summary::after{content:"\2212"}
+details.sec[open]>summary{margin-bottom:12px}
+@media (max-width:640px){.sv-tabs{gap:20px}.ctabs{gap:18px}}
