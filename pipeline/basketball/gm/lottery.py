@@ -224,9 +224,9 @@ def draws(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, ceiling=None, carry=
     return teams, draw(finish, rules_year(Y, as_of), rng, ceiling and ceiling(teams)), finish + 1
 
 
-def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None):
+def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, ahead=None):
     """{team: the chance of each slot for its own first-round pick} in draft Y, as of a date."""
-    teams, slot, _ = draws(R, fits, m, Y, as_of, n, seed, teams)
+    teams, slot, _ = draws(R, fits, m, Y, as_of, n, seed, teams, ahead=ahead)
     return {f: np.bincount(slot[:, i], minlength=61) / n for i, f in enumerate(teams)}
 
 

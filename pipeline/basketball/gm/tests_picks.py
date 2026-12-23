@@ -67,7 +67,7 @@ class Terms(unittest.TestCase):
         """Second calculation: a year's slot chances from the carried paths match simulate()'s own, team by team."""
         P = SN.draft_paths((2013, 2014, 2015), '2012-07-11')
         for Y in (2013, 2015):
-            d = lottery.simulate(SN.LR, SN.FITS, SN.M, Y, '2012-07-11', n=4000, seed=9)
+            d = lottery.simulate(SN.LR, SN.FITS, SN.M, Y, '2012-07-11', n=4000, seed=9, ahead=SN.outlook(Y, '2012-07-11'))
             for t in ('TOR', 'MIA', 'CHO'):
                 self.assertAlmostEqual(P[Y][1][:, P[Y][0].index(t)].mean(), float((d[t] * np.arange(61)).sum()), delta=.6)
 

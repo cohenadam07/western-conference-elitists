@@ -163,7 +163,7 @@ class RosterOnTheDay(unittest.TestCase):
         before, after = SN.outlook(2015, '2014-07-10')['CLE'][0], SN.outlook(2015, '2014-07-12')['CLE'][0]
         self.assertLess(before, 0.46)
         self.assertGreater(after, before + 0.08)
-        self.assertLess(SN.outlook(2015, '2014-07-12')['MIA'][0], SN.outlook(2015, '2014-07-10')['MIA'][0] - 0.05)
+        self.assertLess(SN.outlook(2015, '2014-07-10')['MIA'][0], SN.outlook(2015, '2014-06-25')['MIA'][0] - 0.10)        # he opted out: a free agent from June 30
 
     def test_only_what_was_known(self):
         import snapshots as SN

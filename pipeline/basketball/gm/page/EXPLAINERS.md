@@ -8,7 +8,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** Three parts, added up. Produced: how much better than an average team his teams played while he ran them. Plus what he left behind, minus what he inherited: the value of every player and pick on the books the day he handed the team on and the day he took it over, ten seasons ahead, each later season worth 5% less than the one before and weighted by the chance the team still controls the player. The 5% is a choice: a middle-of-the-road rate, because teams value winning sooner, and contract data couldn't measure it. It matters little at the top: between 3% and 8% the board barely changes (rank correlation 0.99 or higher, same top four), though mid-table GMs can shift up to about 25 places, so read exact mid-table ranks loosely. What he inherited is what the team went on to get from it, for every GM: a player's production for the team, then what he was traded for, and a pick at its slot's expectation once it was used. What he left is the same for a finished tenure. A GM still in office has handed nothing on, so it is what is on the books today, on our models' projection. Seasons not played yet are projected. The at-the-time version, with what he inherited as it looked on his first day, is shown beside it.
 
-**The data.** Team scoring margins from every game since 1979-80, Savant player value, our projection and pick models, and a ledger of every transaction (Basketball-Reference, ESPN, NBA.com, press).
+**The data.** Team scoring margins from every game since 1979-80, player value, our projection and pick models, and a ledger of every transaction (Basketball-Reference, ESPN, NBA.com, press).
 
 **Limits.** Production uses the team's margin, which includes the coach's work. It counts value, not salary: payroll, tax and what deals cost are shown beside it, so a GM who spent heavily is not marked down for it. Everyone is ranked on what he has done so far: it is a total, so a short job can only have added so much, and it is labelled with its length. Finished and active tenures rank in one pool, on one rule: what each took over counts as it turned out. For a GM still in office, or one who left lately, the seasons ahead are projection. Hindsight cuts both ways: a GM who inherited a young star who became great is not credited for him, and one who inherited players who faded is not charged for what they were thought to be.
 
@@ -46,9 +46,9 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much better than an average team his teams played while he ran them.
 
-**How it's calculated.** How much his teams outscored their opponents per game, turned into Savant points. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). Each point of margin is worth 59.6 Savant points, times the share of the season's games he ran.
+**How it's calculated.** How much his teams outscored their opponents per game, turned into points. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). Each point of margin is worth 59.6 points, times the share of the season's games he ran.
 
-**The data.** Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 59.6 is measured: how much Savant value a point of margin is worth across every team-season.
+**The data.** Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 59.6 is measured: how much player value a point of margin is worth across every team-season.
 
 **Limits.** Margin includes coaching, health and schedule. The season in progress counts as far as it has gone, and early-season luck adjustments are noisy.
 
@@ -58,7 +58,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** Every player and pick on the books that day, the team's own picks in the next seven drafts included, ten seasons ahead (5% a year). For a finished tenure: what the team actually got, with seasons not played yet weighted by expected control, except that the team's own picks stay at what they were expected to bring that day: where the team finishes next and whom it takes are the next GM's doing. For an active GM: the projected value of the players and picks on the books today, weighted by the chance the team still controls them (his share of it where two people run the team); it is recalculated with each nightly refresh. Each later season is weighted by the chance the team still controls the player then: 1 while his contract runs (a contract follows him through trades; a sign-and-trade ends it), then the yearly rate at which teams have kept players like him (projected value, age, seasons in the league, restricted or unrestricted, time with the team), and the average curve by years ahead where his contract is not on file. A pick counts in full through its first-round rookie deal, then at the same rates. Valued the day charge of the team changed hands. When no source dates a handover, the days in between are shared: decisions are split, and so is the roster, half at the first day and half at the last. Where the shared days end within 15 days after opening night, the at-the-time figure is taken the day before it, and the as-it-turned-out figure on the last shared day, so a player drafted in those days counts for what he became, shared like his draft. What one GM left always equals what the next inherited, on the same basis.
 
-**The data.** The transaction ledger; Savant value for seasons played; our projection and pick models for seasons not played yet.
+**The data.** The transaction ledger; player value for seasons played; our projection and pick models for seasons not played yet.
 
 **Limits.** Contract lengths are the seasons actually played out, so a player's later opt-out or waiver shortens the contract it is read from: some hindsight in the at-the-time values. Option history before 2026-27 is not on file. The rates are an average: a star who always re-signed is counted below what happened. Projections are the model's view on that day.
 
@@ -74,13 +74,13 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Player-value line
 
-**What it is.** GM Value Added with production measured a second way: the team's total Savant player value above the league average, instead of its margin.
+**What it is.** GM Value Added with production measured a second way: the team's total player value above the league average, instead of its margin.
 
-**How it's calculated.** Same inherited and left; production is the sum of his players' Savant value above an average team, by his share of each season.
+**How it's calculated.** Same inherited and left; production is his players' value added up, above an average team's, by his share of each season. A player's value is points above a replacement-level player at his position, on the same rating as the Value tab: his box score that season (BPM and Savant value), then what his lineups did beyond it over that season and the five before.
 
-**The data.** Savant player value for every player-season since 1979-80.
+**The data.** Player value for every player-season since 1979-80 (NBA Savant; play-by-play lineups from 2005-06).
 
-**Limits.** Savant value undersells defenders (before 2007-08 it counts defense only through steals, blocks and rebounds), which is why the headline uses margin. Where the two lines disagree, defense or coaching is usually why.
+**Limits.** Lineups start in 2005-06. Before that a player's value is his box score alone, which undersells defenders. The headline uses margin, which counts everything. Where the two lines disagree, defense or coaching is usually why.
 
 ## Discount a year
 
@@ -138,7 +138,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** As it turned out: the chosen player's first ten seasons (any team, 5% a year) minus the average for that pick number, in every draft. Beside it, the same player against the average of the next five he could have taken (see The next five). At the time: where two or more pre-draft big boards exist (2008 and 2010-2026), the value expected at the chosen player's board rank minus at the best available's, from a curve fit only on earlier drafts, so a reach is a small minus. From 2014, a first-rounder is instead valued on what was known about him that night (boards, stats, age, measurements) against what his slot offered in that class (see What this pick was worth in this draft). Taking the best available earns what an average GM gave up in the same spot (see Easy picks). A pick made for a trade partner on draft night counts for the team that held it when the season began.
 
-**The data.** Basketball-Reference draft pages, Savant value, and archived big boards: NBADraft.net Big Board (17), ESPN Best Available (9), Tankathon Big Board (9), DraftExpress Top 100 (8), DraftExpress mock (1).
+**The data.** Basketball-Reference draft pages, player value, and archived big boards: NBADraft.net Big Board (17), ESPN Best Available (9), Tankathon Big Board (9), DraftExpress Top 100 (8), DraftExpress mock (1).
 
 **Limits.** Drafts without two boards have no grade at the time. Slot averages from 1990 on use a pick curve fit only on earlier drafts; earlier ones use the first curve, fit on the 1980-85 drafts, so they are judged partly against themselves. The 1979 draft is not graded. A strong draft lifts every pick in it, which the comparison with the next five allows for. The boards rank only the players who were drafted that year: a player who went undrafted is never the best available. Landing a high pick is lottery luck, not drafting.
 
@@ -168,7 +168,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** For each trade: the value of what came in minus the value of what went out, over what each side of the deal actually got hold of, up to ten seasons ahead at 5%. A player counts until he leaves as a free agent, is waived, or goes in a sign-and-trade; if he is traded on, he still counts until one of those happens, and what came back for him is the next trade's credit. So a star who walks after one season counts for one season, not for what he then does elsewhere, and re-signing him keeps him counting. Every season ahead is weighted by the chance he is still there. A pick, or a man traded before his first season, is worth what its slot usually brings while a team still has the player (who was chosen there is the drafting team's grade). In a sign-and-trade, the player counts for what his new team got.
 
-**The data.** The transaction ledger, Savant value, our projection and pick models for seasons not yet played.
+**The data.** The transaction ledger, player value, our projection and pick models for seasons not yet played.
 
 **Limits.** The grade is value for value: salary taken on and sent out, and dead money, are shown beside it from 2005-06, not counted in it. It counts points, not trophies: a one-year star who wins a title can lose on points and still win on titles, which are shown beside the points. Unconveyed future picks are valued by our pick model as of today.
 
@@ -188,7 +188,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** The value each signed player produced until he left (free agency, a waiver or a sign-and-trade; a trade passes him on), up to ten seasons ahead at 5%. Seasons not played yet count by the chance he is still there. What the deals cost is graded on its own, in Free agency against cost.
 
-**The data.** The transaction ledger, Savant value.
+**The data.** The transaction ledger, player value.
 
 **Limits.** On its own this rewards signing good players, not signing them well.
 
@@ -208,7 +208,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** Each re-signed or extended player's value from then until he left, up to ten seasons at 5%: the value kept by not letting him go. It is shown, not added: the move that brought him in already counts it. A signing counts as a re-signing when his team held his rights just before. A drafted player's first contract is not one: it is part of the pick (or of the trade that brought his draft rights), which already has the grade, so it gets none of its own.
 
-**The data.** The transaction ledger, Savant value.
+**The data.** The transaction ledger, player value.
 
 **Limits.** This rewards having stars to re-sign, so it is on its own scale and gets no percentile. Against cost (its own row) it does not repeat either.
 
@@ -218,7 +218,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** Each season, while he was in charge, that a player he acquired spent with his team: the player's value minus the projection made when he was acquired. His successors' seasons are theirs.
 
-**The data.** Point-in-time projections, Savant value.
+**The data.** Point-in-time projections, player value.
 
 **Limits.** Shared with the coach and the player himself.
 
@@ -248,7 +248,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** Value over ten seasons, his pick against the best of the next ten.
 
-**The data.** Draft pages, Savant value.
+**The data.** Draft pages, player value.
 
 **Limits.** Hindsight. It says what happened, not that the pick was a mistake at the time.
 
@@ -348,7 +348,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** What the decision actually brought: what came in minus what went out, each until the player left (free agency, a waiver, a sign-and-trade), plus projections for seasons not yet played, by the chance he is still there; up to ten seasons ahead at 5%. A re-signing shows the value it kept, and a departure or a waiver what his next team got; neither is added to the totals. A draft pick is the exception: his first ten seasons count wherever he played them, because the grade is about who was picked.
 
-**The data.** Savant value, the transaction ledger.
+**The data.** Player value, the transaction ledger.
 
 **Limits.** Recent decisions are mostly projection.
 
@@ -364,9 +364,9 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Low confidence
 
-**What it is.** A grade that rests on something we could not confirm.
+**What it is.** A grade that rests on something we could not confirm, or on a small sample.
 
-**How it's calculated.** Set when the decision depends on a reconstructed transaction, an unknown pick protection before 2017, or a free agent's departure dated from his last game.
+**How it's calculated.** Set when the decision depends on a reconstructed transaction, an unknown pick protection before 2017, a free agent's departure dated from his last game, or a player who had played fewer than 2,000 NBA possessions in three seasons and was worth 50 points or more that day.
 
 **The data.** The ledger's repair log and its sources.
 
@@ -386,7 +386,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** Every trade between two teams since the summer of 1979, joined by the players, picks and swap rights in them. Each team is a cluster and each dot in it is one of its trades, the oldest in the middle. A line between teams is one piece changing hands. A line inside a team runs from the trade that brought a piece in to the trade that sent it out, so following those lines is following an asset tree.
 
-**How it's calculated.** Each piece is followed from the way it came to a team to the way it left. A pick that was used carries on as the player it became. The points beside a player are his Savant value for that team from the season he came to the season he left. The longest chain is the longest run of trades, each sending out a piece the one before brought in, that ends in something the team has today.
+**How it's calculated.** Each piece is followed from the way it came to a team to the way it left. A pick that was used carries on as the player it became. The points beside a player are his player value for that team from the season he came to the season he left. The longest chain is the longest run of trades, each sending out a piece the one before brought in, that ends in something the team has today.
 
 **The data.** The same ledger as every grade here: Basketball-Reference and ESPN transactions, NBA.com player movement, and draft results.
 
@@ -438,7 +438,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** His first ten seasons (any team, 5% a year) minus the average of the five highest-ranked players still on the consensus board. Where a draft has no board, or fewer than three were left on it, the next five players drafted stand in. It uses an average so that one late star does not decide the grade.
 
-**The data.** The consensus boards (2008 and 2010-2026), Basketball-Reference draft pages, Savant value.
+**The data.** The consensus boards (2008 and 2010-2026), Basketball-Reference draft pages, player value.
 
 **Limits.** Hindsight. The next five drafted are the players other teams wanted most at that point, not a ranking. Blank where fewer than three players were left, and until a class has played a full season.
 
@@ -468,7 +468,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** Every pick in a draft with two or more boards. A pass: he took someone other than the best available; how far: the board places between them. A hit: the player he took did better over ten seasons than the average of the next five on the board. The total is the sum of those differences.
 
-**The data.** The consensus boards (2008 and 2010-2026), Savant value.
+**The data.** The consensus boards (2008 and 2010-2026), player value.
 
 **Limits.** Only drafts with boards, so a GM before 2008 has none. Hindsight: a pass that missed can still have been a fair bet.
 
@@ -528,7 +528,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** For each later season: those players' share of the team's player value times the team's title chance that season, each season 5% less than the one before. As it turned out for what every GM inherited and for what a finished tenure left; on projection (the projected roster against the league that day) for what a GM still in office has today and for the at-the-time version.
 
-**The data.** The transaction ledger, Savant player value, our projections and the title model.
+**The data.** The transaction ledger, player value, our projections and the title model.
 
 **Limits.** Like the points, hindsight cuts both ways: inheriting a young star who became a champion counts against a GM, and leaving one counts for him.
 
@@ -598,23 +598,23 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** The ledger dates it at the close of his last season with the team, once a whole later season passes with no games for it and no other move. The grade is what his next team got from him until he left there, against the team that lost him, up to ten seasons ahead at 5% a year. It is shown, not added: whatever brought him in stopped counting the day he left.
 
-**The data.** The transaction ledger and Savant player value.
+**The data.** The transaction ledger and player value.
 
 **Limits.** We cannot see whether the team made him an offer, or whether he would have taken one, so this is not called a choice to let him walk. What keeping him would have cost is not graded.
 
 ## Free agency against cost
 
-**What it is.** How much more his signings were worth than what they were paid, in Savant points.
+**What it is.** How much more his signings were worth than what they were paid, in points.
 
 **How it's calculated.** A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. Stars cost more per point than other players: between about 8% and 25% of the cap the price is steeper, and a max deal is read as "worth at least this much". At signing: the pay the model predicts minus his actual pay, turned into points at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.
 
-**The data.** Verified salaries from the Contract tab; GM Savant's projection on the day he signed; Savant value.
+**The data.** Verified salaries from the Contract tab; GM Savant's projection on the day he signed; player value.
 
 **Limits.** From 2005-06: earlier signings are judged without salaries. Every season of a deal counts at signing, those still to come too, an extension from the season it starts. An option or a guarantee still open counts the way the side that holds it would use it, on what was projected the day he signed. As it turned out covers the seasons finished so far, so a deal that has not started has no such grade yet. Max deals still grade below zero on average because max-deal players are paid more than their projections predict, not because the projections sell stars short: checked against what the top 10% went on to produce, the projections run slightly high, and for max-deal players they land on target. It does not repeat from one half of a GM's deals to the other, so it has no percentile.
 
 ## Re-signing and extensions against cost
 
-**What it is.** How much more the players he kept were worth than what keeping them cost, in Savant points.
+**What it is.** How much more the players he kept were worth than what keeping them cost, in points.
 
 **How it's calculated.** As Free agency against cost, for re-signings and extensions: the points the market would have had to be paid for, minus the points his pay bought, over the contract.
 
@@ -654,7 +654,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Value per dollar
 
-**What it is.** Savant points above an average team for each $1 million of payroll.
+**What it is.** Points above an average team for each $1 million of payroll.
 
 **How it's calculated.** For a GM: his teams' points above an average team divided by their payroll, over his seasons with every salary on file. For a decision: what it turned out to be worth divided by the salary it committed.
 
@@ -700,7 +700,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** NBA Draft Savant, International Savant, Basketball-Reference for national leagues, archived pre-draft boards.
 
-**Limits.** It is a small edge, and not a certain one: a typical miss of 263 points over five seasons against 268 for one price every year, better in 9 of 12 drafts. Stats are missing for some players, who count as average there. Second rounds and earlier drafts use the ordinary slot value.
+**Limits.** It is a small edge, and not a certain one: a typical miss of 286 points over five seasons against 290 for one price every year, better in 9 of 12 drafts. Stats are missing for some players, who count as average there. Second rounds and earlier drafts use the ordinary slot value.
 
 ## What the job came with
 

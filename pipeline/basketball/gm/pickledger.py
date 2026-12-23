@@ -114,9 +114,10 @@ FROZEN_FROM, AHEAD, WATCH = 2025, 7, 4       # the first season the rule held at
 
 
 def frozen(team, year, over):
-    """A team that ends a season over the second apron cannot trade its first seven drafts on (2023 labor deal, from 2024-25). Over it again in two
+    """A team that ends a season over the second apron cannot trade its first-round pick seven drafts ahead (2023 labor deal, from 2024-25). Over it again in two
     of the next four seasons, the pick goes to the end of the round; under it in three of them, it is free again. {season, again, clear} while it
-    is frozen, else None. over: {(season, team): whether it ended that season over the second apron}, finished seasons only."""
+    is frozen, else None (Hoops Rumors, 'Tax Aprons', January 2025; its list of September 8, 2026 names the same four picks as this: Boston, Minnesota
+    and Phoenix 2032, Cleveland 2033). over: {(season, team): whether it ended that season over the second apron}, finished seasons only."""
     y = year - AHEAD
     if y < FROZEN_FROM or not over.get((y, team)):
         return None
