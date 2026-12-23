@@ -630,8 +630,13 @@ function renderFits(){
 }
 
 // ---------------------------------------------------------------- every season
-// no conference record: a team ESPN's standings leave out (UC San Diego's first two seasons), and every season before 2013-14
-function confRec(s){ return s.cw != null ? `${s.cw}–${s.cl}` : '<span style="color:var(--faint)">not tracked</span>'; }
+// no conference record: a season before 2013-14, or a team ESPN's standings leave out whose games do not prove one (UC San
+// Diego 2020-21). A proven count is shown and marked (UC San Diego 2021-22)
+function confRec(s){ return s.cw != null ? `${s.cw}–${s.cl}${s.conf_src === 'games' ? '†' : ''}` : '<span style="color:var(--faint)">not tracked</span>'; }
+function confNote(S){
+  const c = S.filter(s => s.conf_src === 'games');
+  return c.length ? `<p class="since">† conference record counted from the games, because ESPN's standings leave the team out: ${c.map(s => `${esc(teamName(s.team))} ${s.season}`).join(', ')}</p>` : '';
+}
 function renderSeasons(){
   const S = COACH.seasons;
   const recTable = rows => `<div class="scroll"><table class="t"><thead><tr><th>season</th><th>team</th><th>W</th><th>L</th><th>NCAA</th><th></th><th style="text-align:left">source</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.season}</td><td>${esc(tAbbr(r.team))}</td><td>${r.w ?? ''}</td><td>${r.l ?? ''}</td><td>${r.seed ? `${r.seed} seed, ${esc(ROUND_L[r.ncaa] || r.ncaa || '')}` : ''}</td><td>${r.interim ? '<span class="pill">interim</span>' : ''}${r.confirmed ? '' : ' <span class="pill">unconfirmed</span>'}${r.vacated ? ' <span class="pill">vacated on record</span>' : ''}</td><td style="text-align:left">${(r.src || []).slice(0, 2).map((u, i) => `<a href="${esc(u)}" rel="noopener">${u.includes('wikipedia') ? 'Wikipedia' : 'ESPN'}${i ? ' 2' : ''} ↗</a>`).join(' ')}</td></tr>`).join('')}</tbody></table></div>`;
@@ -639,7 +644,7 @@ function renderSeasons(){
   const row = s => { const e = s.exp || {}, v = s.values || {}, p = s.ranked ? s.pct : s.live_pct, r = COACH.records.find(x => x.season === s.season && x.team === s.team) || {}; return `<tr class="link${state.mode === s.season ? ' on' : ''}" data-pick="${s.season}"><td>${s.season}${s.in_progress ? ' <span class="pill">live</span>' : ''}</td><td>${esc(tAbbr(s.team))}</td><td>${s.w}–${s.l}</td><td>${confRec(s)}</td><td>${r.seed ? `${r.seed}, ${r.ncaa}` : ''}</td><td>${signed(s.net)}${pcell('net', p)}</td><td>${e.exp_net != null ? signed(e.exp_net) : '—'}</td><td>${v.w_roster ? signed(v.w_roster[0]) : '—'}${pcell('w_roster', p)}</td><td>${e.ap_pre ? '#' + e.ap_pre : '—'}</td><td>${e.ap_final ? '#' + e.ap_final : '—'}</td><td>${v.stability ? fmt('pct1', v.stability[0]) : '—'}</td><td>${v.depth10 ? v.depth10[0].toFixed(1) : '—'}</td><td>${v.to_g ? v.to_g[0].toFixed(1) : '—'}</td><td>${v.ato ? v.ato[0].toFixed(2) : '—'}</td><td>${v.pace ? v.pace[0].toFixed(1) : '—'}</td><td>${v.tr_min ? fmt('pct1', v.tr_min[0]) : '—'}</td><td>${v.spend_pct ? Math.round(v.spend_pct[0]) : '—'}</td><td>${s.staff?.length || '—'}</td></tr>`; };
   const older = COACH.records.filter(r => !S.find(s => s.season === r.season && s.team === r.team));
   return `<div class="col wide" id="seasons"><h2 class="col-h">Every season</h2><p class="since">coloured numbers are percentiles among that season's D1 head coaches with ${IDX.meta.rules.min_season_games}+ games · click a season to view it everywhere above</p>
-    ${S.length ? `<div class="scroll"><table class="t"><thead><tr><th>season</th><th>team</th><th>record</th><th>conf</th><th>NCAA</th><th>net</th><th>roster exp net</th><th>vs roster</th><th>AP pre</th><th>AP final</th><th>on script</th><th>depth</th><th>TO/g</th><th>ATO ppp</th><th>tempo</th><th>transfer min</th><th>spend pct</th><th>staff</th></tr></thead><tbody>${S.slice().reverse().map(row).join('')}</tbody></table></div>` : ''}
+    ${S.length ? `<div class="scroll"><table class="t"><thead><tr><th>season</th><th>team</th><th>record</th><th>conf</th><th>NCAA</th><th>net</th><th>roster exp net</th><th>vs roster</th><th>AP pre</th><th>AP final</th><th>on script</th><th>depth</th><th>TO/g</th><th>ATO ppp</th><th>tempo</th><th>transfer min</th><th>spend pct</th><th>staff</th></tr></thead><tbody>${S.slice().reverse().map(row).join('')}</tbody></table></div>${confNote(S)}` : ''}
     <h3 class="lead-h" style="margin-top:14px">The record, every season on file</h3><p class="since">head coach of record per team-season, each row with its source; interims and unconfirmed rows tagged · ${esc(IDX.meta.credit)}</p>${recTable(COACH.records.slice().reverse())}</div>`;
 }
 

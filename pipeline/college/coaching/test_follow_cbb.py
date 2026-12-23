@@ -102,6 +102,22 @@ class ConferenceRecord(unittest.TestCase):
                 self.assertEqual(u["splits"]["conf:conf"]["g"], 6)
                 self.assertEqual((a["cw"], a["cl"]), (1, 1))                                # nobody else's record moves
 
+    def test_a_left_out_team_with_a_proven_count_shows_it_as_counted(self):
+        league = [game(f"u{i}", f"2018-01-{11 + i}", "U", "AB"[i % 2], 70 if i < 2 else 60, 65, conf=1) for i in range(6)]
+        with mock.patch.object(GM, "COUNTED", {"2017-18": {"U": [2, 4], "A": [9, 9]}}):      # A is in the standings: never counted
+            G, got = self.run_({**self.REC, "U": [0, 0]}, self.games() + league)
+            out = season(G, conf=got)
+            u, a = out[("U", "coach-U")], out[("A", "coach-A")]
+            self.assertEqual((u["cw"], u["cl"], u["conf_src"]), (2, 4, "games"))
+            self.assertEqual((a["cw"], a["cl"], "conf_src" in a), (1, 1, False))
+            with self.assertRaises(SystemExit):                                              # a league game short of the school's record
+                self.run_({**self.REC, "U": [0, 0]}, self.games() + league[:-1] + [game("u5", "2018-01-16", "U", "B", 60, 65)] + [game("u6", "2018-01-20", "U", "A", 90, 65, conf=1)])
+        G, got = self.run_({**self.REC, "U": [0, 0]}, self.games() + league)
+        self.assertNotIn("U", got)                                                           # not proven: no record
+
+    def test_only_uc_san_diegos_second_season_is_proven(self):
+        self.assertEqual(GM.COUNTED, {"2021-22": {"28": [7, 11]}})
+
     def test_a_team_yet_to_play_a_league_game_is_0_0(self):
         G, got = self.run_(self.REC)
         self.assertEqual((got["Z"], season(G, conf=got)[("Z", "coach-Z")]["cw"]), ([0, 0], 0))

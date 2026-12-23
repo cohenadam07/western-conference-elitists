@@ -341,10 +341,10 @@ def season(s, C):
         for name, x in D["splits"].items():
             splits[name] = dict(g=x[0], w=x[1], l=x[2], net=round(x[3] / x[4], 1) if x[4] else None, pace=round(x[5] / x[0], 1) if x[0] else None)
         # B319: the conference record is ESPN's standings' for a coach who had every game (they count forfeits), his own
-        # conference games' for part of a season, and blank for a team the standings do not list
+        # conference games' for part of a season, and blank for a team the standings do not list (games.counted: from its games)
         rec = C["conf"].get(k[0])
-        cw, cl = (None, None) if rec is None else rec if D["g"] == sum(1 for g in G if k[0] in (g["home"], g["away"])) else (D["cw"], D["cl"])
-        out[k] = dict(season=s, team=k[0], coach=k[1], g=D["g"], w=D["w"], l=D["l"], cw=cw, cl=cl, values=v, splits=splits,
+        cw, cl = (None, None) if rec is None else rec[:2] if D["g"] == sum(1 for g in G if k[0] in (g["home"], g["away"])) else (D["cw"], D["cl"])
+        out[k] = dict(season=s, team=k[0], coach=k[1], g=D["g"], w=D["w"], l=D["l"], cw=cw, cl=cl, **({"conf_src": rec[2]} if rec and len(rec) > 2 else {}), values=v, splits=splits,
                       games=D["games"], decisions=D["decisions"],
                       management=dict(ato_n=int(A["ato"][1]), ato_late_n=int(A["ato_late"][1]), to=int(A["to_g"][0]), ch=int(A["ch_g"][0]),
                                       ch_won=int(A["ch_success"][0] / 100) if A["ch_success"][1] else 0, run_to=int(A["run_stop"][1]),

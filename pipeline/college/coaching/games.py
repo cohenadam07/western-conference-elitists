@@ -252,11 +252,34 @@ def census(season, recs):
                 lines=round(sum(1 for g in d1 if (g.get("line") or {}).get("spread") is not None) / max(1, len(d1)), 4))
 
 
+# A team ESPN's standings leave out has no standings record. Where every league game it played is in our games and the
+# count is the school's own published record, the count is shown, marked as counted: {season: {team: the school's record}}.
+# UC San Diego 2020-21 is not here: ESPN flags two games as league games (Jan 9 v UC Irvine, Jan 31 at UC Riverside) that
+# the school lists as non-conference, so our count is 4-10 where the school has 4-8. ucsdtritons.com, read Dec 22 2026.
+COUNTED = {"2021-22": {"28": [7, 11]}}
+
+
+def counted(season, G, kind, rec):
+    """The COUNTED records of a season's teams the standings do not have, from our league games -> {team: [w, l, "games"]}.
+    Stops when the count is no longer the school's."""
+    out = {}
+    for t, want in COUNTED.get(season, {}).items():
+        if t in rec:
+            continue
+        won = [(g["hs"] > g["as_"]) == (g["home"] == t) for g in G if kind[g["gid"]] == 1 and t in (g["home"], g["away"])]
+        got = [sum(won), len(won) - sum(won)]
+        if got != want:
+            raise SystemExit(f"{season}: team {t}'s league games in our files make {got[0]}-{got[1]}, the school's record is {want[0]}-{want[1]}")
+        out[t] = [*got, "games"]
+    return out
+
+
 def conference(season, G, live=False, log=print):
     """Each game's "conf" by ESPN's standings, in place: 0 no, 1 a conference game, 2 a conference tournament game (B319,
     confrec.py, as CBB Savant counts them). ESPN flags the conference tournament and two members meeting in November
     too. -> {team id: [conference wins, losses]} as the standings have them, {} when there are none to read; a team they
-    leave out, or list 0-0 over a league schedule, is not in it (B319, UC San Diego 2021-22). Stops when
+    leave out, or list 0-0 over a league schedule, is not in it (B319), unless
+    counted() has its record: [wins, losses, "games"]. Stops when
     our games and the standings disagree for more teams than CBB Savant's own build allows."""
     import confrec as CR
     import pandas as pd
@@ -269,7 +292,8 @@ def conference(season, G, live=False, log=print):
         raise SystemExit(f"{season}: our conference games and ESPN's standings disagree for {len(off)} of {len(rec)} teams (team, ours, ESPN's): {off[:6]} (B319)")
     for g in G:
         g["conf"] = kind[g["gid"]]
-    return CR.shown(F, kind, rec)
+    rec = CR.shown(F, kind, rec)
+    return {**rec, **counted(season, G, kind, rec)}
 
 
 def load(season):

@@ -1156,7 +1156,7 @@ def exp_block(x, e):
 def season_row(c, I, bundles):
     s = c["season"]
     L = bundles[s]["league"]
-    return dict(season=s, team=c["team"], g=c["g"], w=c["w"], l=c["l"], cw=c.get("cw"), cl=c.get("cl"),
+    return dict(season=s, team=c["team"], g=c["g"], w=c["w"], l=c["l"], cw=c.get("cw"), cl=c.get("cl"), **({"conf_src": c["conf_src"]} if c.get("conf_src") else {}),
                 net=(c["values"].get("net") or [None])[0], exp=exp_block(c.get("exp"), I["E"].get(f"{s}|{c['team']}")), values=c["values"], pct=c.get("pct"), ranked=c.get("ranked"),
                 live_pct=c.get("live_pct"), live_pools=c.get("live_pools"), in_progress=c.get("in_progress"), early=c.get("early") or {},
                 rotation=c.get("rotation"), management=management_block(c, L), splits=c.get("splits"), identity=identity_block(c),

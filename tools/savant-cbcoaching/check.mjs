@@ -629,6 +629,12 @@ test('the season chart sets his wins against the roster over his own games, and 
   assert.equal(confRec({ cw: 12, cl: 4 }), '12–4')
   assert.equal(confRec({ cw: 0, cl: 0 }), '0–0')                                                               // before league play
   assert.match(confRec({ cw: null, cl: null }), />not tracked</)
+  // counted from the games where ESPN's standings leave the team out: marked in the table, and the note says why
+  const { confNote } = new Function(`const esc = x => x, teamName = x => 'Made-up ' + x; ${fn('confNote')}; return { confNote }`)()
+  assert.equal(confRec({ cw: 7, cl: 11, conf_src: 'games' }), '7–11†')
+  assert.match(confNote([{ season: '2021-22', team: 'T', conf_src: 'games' }, { season: '2022-23', team: 'T' }]), /† conference record counted from the games, because ESPN's standings leave the team out: Made-up T 2021-22</)
+  assert.equal(confNote([{ season: '2022-23', team: 'T' }]), '')
+  assert.ok(/confNote\(S\)/.test(fn('renderSeasons')), 'the note is under the table')
 })
 
 // Adam, Dec 21 2026: a coach's bars fill from his first season, an early read against the ranked coaches. The
