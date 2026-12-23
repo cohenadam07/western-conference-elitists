@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import espn_tables as T  # noqa: E402
+import misnamed as MN  # noqa: E402
 import teams as TM  # noqa: E402
 
 NICKNAMES = {"Hawks": "ATL", "Celtics": "BOS", "Nets": "BKN", "Hornets": "CHA", "Bulls": "CHI", "Cavaliers": "CLE", "Mavericks": "DAL",
@@ -236,7 +237,7 @@ def gap_path(gaps, whole=False):
 
 def game(g, cfg=CFG):
     repeats = T.box_repeats(g)             # B148: a man ESPN's box lists twice, once (espn_source.box_repeats)
-    g = T.without_repeats(g)
+    g = MN.renamed(T.without_repeats(g))   # B471: a man whose plays carry another man's name
     home_e, away_e = g["home"], g["away"]
     home, away = TM.franchise(home_e), TM.franchise(away_e)
     side = {home_e: "h", away_e: "a"}

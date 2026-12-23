@@ -1,6 +1,7 @@
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
 <nav class="sv-tabs" aria-label="NBA GM Savant sections"><a class="sv-tab on" href="#" data-tab="gms">Front offices</a><a class="sv-tab" href="#leaders" data-tab="leaders">Leaders</a><a class="sv-tab" href="#web" data-tab="web">Trade web</a><a class="sv-tab" href="#tree" data-tab="tree">The tree</a><a class="sv-tab" href="#method" data-tab="method">How it works</a></nav>
+<wce-loading boot cover for="deep" at="107px" kind="head tabs bars*2 chart" label="Loading NBA GM Savant"></wce-loading>
 <div class="wrap">
   <header class="top">
     <div class="brandwrap"><a class="wce" href="/" aria-label="WCE Hoops home">WCE</a><a class="brand-word" href="#">NBA GM <span>Savant</span></a><span class="vchip" id="ver" title="Version">v2.0.0</span></div>
@@ -15,6 +16,7 @@
         <h1 class="hero-title">NBA GM <em>Savant</em></h1>
         <p class="hero-tag">Every front office since 1979-80, judged on what was known the day of each move and on how it turned out.</p>
         <div class="search"><label for="homeq" class="sr">Find a GM or a team</label><input id="homeq" type="search" placeholder="Search any GM or team" autocomplete="off" aria-controls="homeRes"/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><div class="results" id="homeRes" role="listbox" hidden></div></div>
+        <wce-loading boot for="home" class="hero-load" kind="logos" label="Loading every front office since 1979-80">Loading…</wce-loading>
         <div class="teams" id="teams"></div>
         <p class="teams-lab" id="teamNote">Pick a team to see who runs it now.</p>
       </div>
@@ -22,7 +24,7 @@
     <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Who makes teams better</h2></div>
       <div class="ctl"><div class="seg" id="homeSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="homeMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
       <p class="sub">Percentiles are against every GM job since 1979-80.</p>
-      <div id="homeBoard"></div>
+      <div id="homeBoard"><wce-loading boot for="home" plain size="sm" kind="board" label="Loading the rankings">Loading…</wce-loading></div>
       <p class="cap" id="homePool"></p>
     </div>
     <p class="cap"><b>What's new in v2.0.0.</b> A new page. Each front office opens on an overview, with its draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Any two front offices can be set side by side, each season has a rank, and every pick owned or owed in the next seven drafts is listed with its terms. Every past move is graded again: a trade or signing now counts a player only until he leaves. The full list is in <a href="#method">How it works</a>. <span id="through"></span></p>

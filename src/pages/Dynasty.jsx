@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Loading, { loadFetch } from '../components/Loading.jsx'
 import usePageMeta from '../lib/usePageMeta.js'
 import { buildScale, displayValue } from '../lib/dynastyValue.js'
 import DynastySwipe, { SWIPE_MODES } from './DynastySwipe.jsx'
@@ -324,7 +325,7 @@ export default function Dynasty() {
   }, [seed])
 
   useEffect(() => {
-    fetch(SEED_URL).then((r) => (r.ok ? r.json() : null)).then(setSeed).catch(() => setSeed(null))
+    loadFetch(SEED_URL).then((r) => (r.ok ? r.json() : null)).then(setSeed).catch(() => setSeed(null))
   }, [])
 
   const loadBoard = useCallback(() => {
@@ -1412,9 +1413,9 @@ export default function Dynasty() {
 
           <div className="p-5">
             {!group && !result && (
-              <p className="dyn-mono py-6 text-center text-[11px] text-[var(--dyn-faint)]">
-                {live ? 'LOADING THE BOOK…' : 'THE BOOK IS CLOSED WHILE THE PRICING FEED IS OFFLINE.'}
-              </p>
+              live ? <Loading kind="rows" size="sm" label="Loading the book" /> : (
+                <p className="dyn-mono py-6 text-center text-[11px] text-[var(--dyn-faint)]">THE BOOK IS CLOSED WHILE THE PRICING FEED IS OFFLINE.</p>
+              )
             )}
             {group && !result && (
               <>

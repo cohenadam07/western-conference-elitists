@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Loading from '../components/Loading.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
 import SubscribeForm from '../components/SubscribeForm.jsx'
@@ -87,17 +88,7 @@ export default function Newsletter() {
 
           <div className="mt-10" aria-busy={loading}>
             {loading ? (
-              <ul className="divide-y divide-line border-y border-line" aria-label="Loading past issues">
-                {[0, 1, 2].map((i) => (
-                  <li key={i} className="flex flex-col gap-3 py-6 sm:flex-row sm:gap-10">
-                    <span className="h-3 w-24 animate-pulse rounded-sm bg-line" />
-                    <span className="flex flex-1 flex-col gap-2">
-                      <span className="h-5 w-3/5 animate-pulse rounded-sm bg-line" />
-                      <span className="h-3 w-4/5 animate-pulse rounded-sm bg-line-soft" />
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <Loading kind="rows" size="sm" label="Loading past issues" />
             ) : issues.length === 0 ? (
               <div className="rounded-md border border-dashed border-line bg-surface/60 px-7 py-10 text-center">
                 <p className="text-display text-xl text-ink">Nothing in the archive yet.</p>

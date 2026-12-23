@@ -38,6 +38,7 @@ import json
 import numpy as np
 import pandas as pd
 from .paths import RAW, WORK, OUT
+from . import same_player
 
 SEASONS = [2025, 2026]
 GAME_MIN = 0.80          # a game below this share of charted plays is left out of Tier B
@@ -76,6 +77,7 @@ class Roster:
     def __init__(self, y):
         r = pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet", columns=["team_id", "athlete_id", "athlete_display_name", "jersey"])
         b = pd.read_parquet(RAW / "espn_cfb_player_box" / f"player_box_{y}.parquet", columns=["team_id", "athlete_id", "athlete_name", "jersey"])
+        r, b = same_player.roster(r, y), same_player.box(b, y)
         b = b.rename(columns={"athlete_name": "athlete_display_name"})
         r["src"], b["src"] = 1, 0
         r = pd.concat([b, r], ignore_index=True)
@@ -156,6 +158,7 @@ def season(y):
                                                               "f_sack", "f_comp", "f_att", "f_int", "f_kneel", "f_spike", "f_pen_noplay",
                                                               "period", "week", "season_type", "tk1", "tk2", "ast1", "ast2", "pdef1", "pts"])
     x = pd.read_parquet(WORK / f"xtra_{y}.parquet", columns=["play_id", "text", "pen1"])
+    x["pen1"] = same_player.canon(x.pen1, y)
     d = p.merge(x, on="play_id", how="left")
     d["text"] = d.text.fillna("")
     d = d[d.off.notna() & d.deff.notna()].copy()

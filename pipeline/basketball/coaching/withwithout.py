@@ -41,6 +41,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 import espn_games as G  # noqa: E402
 import espn_tables as T  # noqa: E402
 import gamefile as GF  # noqa: E402
+import misnamed as MN  # noqa: E402
 import process as P  # noqa: E402
 import teams as TM  # noqa: E402
 
@@ -59,6 +60,7 @@ def _zone(s):
 def game_rows(g):
     """One game -> {team: [unit rows]}, plus how much had to be moved to reconcile it."""
     g = T.without_repeats(g)    # B148: the box below must be parse_game's, a man ESPN lists twice once
+    g = MN.renamed(g)           # B471: as gamefile reads it
     parsed = T.parse_game(g)
     shots = parsed["shots"]
     team_of = parsed["team_of"]

@@ -210,7 +210,7 @@ def parser_version():
     import hashlib
     h = hashlib.sha1()
     here = os.path.dirname(os.path.abspath(__file__))
-    for f in ("gamefile.py", os.path.join("..", "espn_tables.py"), os.path.join("..", "ext_pbp.py")):
+    for f in ("gamefile.py", "misnamed.py", os.path.join("..", "espn_tables.py"), os.path.join("..", "ext_pbp.py")):
         with open(os.path.join(here, f), "rb") as fh:
             h.update(fh.read())
     import inspect                      # the NBA-id join is part of what a season file holds (Dec 2026)

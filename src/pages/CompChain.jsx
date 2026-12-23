@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Loading from '../components/Loading.jsx'
 import GRAPH from '../data/compChain.json'
 import usePageMeta from '../lib/usePageMeta.js'
 import { pickCelebration } from '../lib/celebrations.js'
@@ -490,7 +491,7 @@ export default function CompChain() {
             {!won && mode === 'daily' && !submitted && <p className="mt-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/40">Solve today&rsquo;s daily to post your score.</p>}
 
             <div className="mt-4">
-              {board.status === 'loading' && !board.entries.length && <div className="py-4 text-center font-mono text-[11px] text-white/40">Loading today&rsquo;s standings…</div>}
+              {board.status === 'loading' && !board.entries.length && <Loading kind="rows" size="sm" skin="book" label="Loading today’s standings" />}
               {board.status === 'error' && <div className="py-4 text-center font-mono text-[11px] text-[#f0a89f]">Leaderboard unavailable right now.</div>}
               {board.entries.length > 0 && (
                 <ol className="space-y-1">

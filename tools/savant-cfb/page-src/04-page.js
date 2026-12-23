@@ -6,7 +6,7 @@ var S={asView:(function(){try{return localStorage.getItem('cfb-as-view')==='list
 var $=function(s,r){return (r||document).querySelector(s);};
 var HEAD='https://a.espncdn.com/i/headshots/college-football/players/full/';
 var LOGO='https://a.espncdn.com/i/teamlogos/ncaa/500/';
-function load(p){if(!cache[p])cache[p]=fetch(API+p).then(function(r){if(!r.ok)throw new Error(p+' '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p).then(function(r){if(!r.ok)throw new Error(p+' '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function mix(a,b,t){return a.map(function(v,i){return Math.round(v+(b[i]-v)*t);});}
 function col(p){var L=[28,78,134],Md=[194,192,182],H=[188,58,44];var c=p<50?mix(L,Md,p/50):mix(Md,H,(p-50)/50);return 'rgb('+c.join(',')+')';}
@@ -135,6 +135,7 @@ function pcard(d,r,i,lead){var c=tcolor(d,r.team);
 /* ---------- player ---------- */
 function shard(id){return load('p/'+('0'+(Math.abs(id)%100)).slice(-2)+'.json').then(function(d){return d[String(id)]||null;}).catch(function(){return null;});}
 function vPlayer(id,want){
+  id=(SEARCH.moved&&SEARCH.moved[id])||id; /* a link to the second id ESPN once gave him (pipeline/cfb/same_player.json) */
   return Promise.all([shard(id),load('s/'+IDX.current+'.json')]).then(function(a){
     var P=a[0]||{bio:{},seasons:[]},cur=a[1],seasons=P.seasons.map(function(r){return r[0];});
     var inCur=cur.players.some(function(p){return p[C.id]===id;});
@@ -268,7 +269,7 @@ function vTeams(){
     h+='</tbody></table></div><div class="pad"><p class="note">Power is WCE\'s rating in points per game against an average FBS team, split into offense, defense and special teams. Résumé is the playoff résumé rank: wins and losses against the schedule, never margin. Schedule is how often the bubble team (the 12th-best by power) would have lost these games. Turnover margin behaves like luck: it takes about 33 games to be half signal. Talent is WCE\'s own, computed from the recruiting stars and class ranks of the players on each roster'+(function(k){return !k.tracked?'; it is not tracked before '+k.from+', when recruit ratings cover only the younger classes on a roster':', ranked among the '+k.of+' teams with a rated recruit on the roster';})(M.talent(D,0))+'. Returning is the share of last season\'s offensive touches and tackles still on the roster. Tap a column to sort.</p></div></section>';
     h+='<section class="stk sm"><div class="pad"><h3 style="font-size:24px;color:var(--field)">What each team stat means</h3>';
     var gs=[];ts.forEach(function(s){if(gs.indexOf(s.group)<0)gs.push(s.group);});
-    gs.forEach(function(g){h+='<details class="ex"><summary>'+esc(g)+'</summary>';ts.filter(function(s){return s.group===g;}).forEach(function(s){h+='<div class="exi"><strong>'+esc(s.label)+'.</strong> '+esc(s.what)+'<div class="meta">'+(s.verdict==='luck'?'Labeled luck. ':s.verdict==='context'?'Context. ':s.verdict==='hatched'?'Noisy early in a season. ':'')+(s.adj?'Opponent-adjusted. ':'')+'Source: ESPN play-by-play and team box scores, valued by WCE\'s expected-points model. From '+s.start+'.</div></div>';});h+='</details>';});
+    gs.forEach(function(g){h+='<details class="ex"><summary>'+esc(g)+'</summary>';ts.filter(function(s){return s.group===g;}).forEach(function(s){h+='<div class="exi"><strong>'+esc(s.label)+'.</strong> '+esc(s.what)+'<div class="meta">'+(s.verdict==='luck'?'Labeled luck. ':s.verdict==='context'?'Context. ':s.verdict==='hatched'?'Noisy early in a season. ':'')+(s.adj?'Opponent-adjusted. ':'')+'Source: ESPN play-by-play and team box scores, valued by WCE\'s expected-points model. '+(s.last?s.start+' to '+s.last+'.':'From '+s.start+'.')+'</div></div>';});h+='</details>';});
     return h+'</div></section>';});}
 function teamsMap(D){if(!D._m){D._m={};D.teams.forEach(function(r){var k=TEAMK[r[T.id]];D._m[String(r[T.id])]=[r[T.school],r[T.abbr],r[T.conf],k?k[6]:null,k?k[7]:null,k?k[5]:null];});}return D._m;}
 function vTeam(id,want){
@@ -301,7 +302,7 @@ function vTeam(id,want){
     var gs=[];REG.team_stats.forEach(function(s){if(gs.indexOf(s.group)<0)gs.push(s.group);});
     gs.forEach(function(g){h+='<div class="grp"><div class="hd"><h3>'+esc(g)+'</h3>'+(g==='Turnovers'?'<span class="tg tg-ctx">mostly luck</span>':'')+'</div><div class="rows">';
       REG.team_stats.filter(function(s){return s.group===g;}).forEach(function(s){var x=M.teamRow(D,s,ti,S.tAdj);
-        var rr=s.start&&y<s.start?{tracked:false,reason:'not tracked before '+s.start}:x?{tracked:true,pct:x.pct,shown:x.shown,hatched:s.verdict==='hatched'||s.verdict==='luck',rank:x.rank,of:x.of}:{tracked:true,none:true,reason:'no value'};
+        var rr=s.start&&y<s.start?{tracked:false,reason:'not tracked before '+s.start}:s.last&&y>s.last?{tracked:false,reason:'not tracked after '+s.last}:x?{tracked:true,pct:x.pct,shown:x.shown,hatched:s.verdict==='hatched'||s.verdict==='luck',rank:x.rank,of:x.of}:{tracked:true,none:true,reason:'no value'};
         var st={label:s.label,lower:s.lower,verdict:s.verdict==='luck'?'context':s.verdict,note:'',tier:s.tier};
         h+=prow(st,rr,g==='Turnovers'?'Context':g);});
       h+='</div></div>';});
@@ -562,6 +563,8 @@ document.addEventListener('change',function(e){var t=e.target;
   else if(t.id==='lbstat'){S.lbStat=t.value;render(true);}});
 
 /* ---------- routing ---------- */
+/* the skeleton for the page being opened (public/wce-load.js) */
+function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:h==='all-savant'?['title five','Loading the All-Savant team']:['title rows*2','Loading '+(h==='teams'?'every team':h==='leaders'?'the leaders':'this season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
 var seq=0;
 function render(keep){
   var h=location.hash.replace(/^#/,'')||'home',m,view,key='home',small=true,my=++seq;
@@ -579,12 +582,13 @@ function render(keep){
   document.querySelectorAll('#tabs a').forEach(function(a){if(a.dataset.k===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');var base=a.getAttribute('href').replace(/\/\d{4}$/,'');a.setAttribute('href',base+(S.season!==IDX.current&&base!=='#home'?'/'+S.season:''));});
   $('#season').value=String(want&&/^player-/.test(h)?want:S.season);
   var v=$('#view'),sy=window.scrollY;
-  if(!keep)v.innerHTML='<p class="empty">Loading…</p>';
-  view.then(function(html){if(my!==seq)return;v.innerHTML=html;if(keep)window.scrollTo(0,sy);else if(small)window.scrollTo(0,Math.min(window.scrollY,$('#hero').offsetTop));})
+  if(!keep)v.innerHTML=waiting(h);
+  view.then(function(html){if(my!==seq)return;v.innerHTML=html;if(window.wceLoad)wceLoad.ready();if(keep)window.scrollTo(0,sy);else if(small)window.scrollTo(0,Math.min(window.scrollY,$('#hero').offsetTop));})
     .catch(function(e){if(my!==seq)return;console.error(e);v.innerHTML='<p class="empty">That page could not load. Check the address, or refresh to try again.</p>';});}
 window.addEventListener('hashchange',function(){render();});
 (function(){var bg=$('#herobg'),ph='CFB SAVANT · ',s='';for(var i=0;i<7;i++)s+='<div>'+(i%2?'&nbsp;&nbsp;&nbsp;&nbsp;':'')+new Array(9).join(ph)+'</div>';bg.innerHTML=s;
   [['left:3%;top:22px;width:80px;height:80px;border-radius:50%;background:#0F6E5C;transform:rotate(-8deg)'],['left:13%;top:128px;width:110px;height:50px;border-radius:10px;background:#BC3A2C;transform:rotate(9deg)'],['left:23%;top:30px;width:56px;height:56px;background:#FFD25A;transform:rotate(14deg)'],['right:4%;top:26px;width:96px;height:96px;border-radius:50%;background:#5B2A86;transform:rotate(6deg)'],['right:15%;top:134px;width:118px;height:46px;border-radius:26px;background:#C2561C;transform:rotate(-11deg)'],['right:25%;top:18px;width:50px;height:50px;background:#7A1F2B;transform:rotate(-18deg)']].forEach(function(c){var e=document.createElement('div');e.className='cp';e.setAttribute('aria-hidden','true');e.setAttribute('data-tilt','');e.style.cssText=c[0];$('#hero').insertBefore(e,$('#hero .in'));});})();
+if(window.wceLoad)wceLoad.plan(['registry','index','search','honours'].map(function(f){return API+f+'.json';}).concat([API+'s/*'],/^#player-/.test(location.hash)?[API+'p/*',[API+'t/*',2e5],API+'x/*']:/^#(team|playoff)/.test(location.hash)?[API+'teams/*']:[API+'allsavant/*']));
 Promise.all([load('registry.json'),load('index.json'),load('search.json'),load('honours.json').catch(function(){return {};})]).then(function(a){
   REG=a[0];IDX=a[1];SEARCH=a[2];HON=a[3]||{};REG.stats.forEach(function(s){BYK[s.key]=s;});
   SEARCH.teams.forEach(function(t){TEAMK[t[0]]=t;});

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { C, Frame, PLAYER_COLOR, Seg, Slider, useJson, useWidth } from './kit.jsx'
+import { ChartLoading, C, Frame, PLAYER_COLOR, Seg, Slider, useJson, useWidth } from './kit.jsx'
 
 const LINEUPS = {
   last: { label: "Last season's starters", five: ['Fox', 'Castle', 'Vassell', 'Champagnie', 'Wemby'] },
@@ -43,7 +43,7 @@ export default function SpacingCourt({ base, data, title, caption, source }) {
     if (d) for (const r of d.roster) o[r.short] = edits[r.short] ?? r.wop ?? 35
     return o
   }, [d, edits])
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const five = LINEUPS[lu].five
   const drv = five.includes(driver) ? driver : five.find((p) => DRIVERS.includes(p))
   const res = solve(five, drv, wop, q, v0, v1)
