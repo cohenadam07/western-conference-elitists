@@ -167,7 +167,7 @@ class BestAndWorst(unittest.TestCase):
         a, day = 'player:quickim01', j.moves[k]['agreed']
         went = dict(G.held(a, next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == 'NYK' and x[2]['kind'] == 'trade')))
         then = G.expected(a, 'NYK', day)[0]
-        q = 1 - LUCK[j.moves[i]['decision_id']]['same']
+        q = 1 - LUCK.get(j.moves[i]['decision_id'], {}).get('same', 0)
         want = sum(j.P.get(y, 0) * (j.m[i]['v'].get(y, 0) + q * (then.get(y, 0) - went.get(y, 0))) for y in range(2021, 2040))
         self.assertAlmostEqual(j.alone(i)[0], want, delta=1)
         self.assertLess(sum(then.values()), sum(went.values()))

@@ -173,6 +173,7 @@ for (const width of [375, 1280]) {
   const tip = await page.locator('#webTip').innerText()
   ok(/\S+[\s\S]* to [\s\S]*, [A-Z][a-z]{2} (19|20)\d\d/.test(tip) && await page.locator('#webTip button').count() === 2, `${width}px, trade web: a clicked line names the piece, both teams and the month (${tip.split('\n')[0]})`)
   const near = () => page.evaluate(() => [document.getElementById('webBox').classList.contains('near'), window.scrollY, document.scrollingElement.scrollWidth - window.innerWidth])
+  await page.locator('#webIn').scrollIntoViewIfNeeded()             // (the click below would scroll to it: only what the page does counts)
   const y = (await near())[1]
   await page.click('#webIn'); await page.waitForTimeout(900)
   const [zoomed, , wide] = await near()

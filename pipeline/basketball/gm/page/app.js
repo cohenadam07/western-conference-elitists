@@ -294,7 +294,7 @@ function bestWorst(s) {
 function over(s) {
   const n = last(CUR.name), K = '0.05', inh = s.inherited[K], lef = s.left[K], prod = s.produced_margin_adj, luck = s.pick_luck ? s.pick_luck[K] : 0, gva = s.gm_value_added[K];
   const ts = s.titles_won ? `won ${tw(s.titles_won)} title${s.titles_won === 1 ? '' : 's'}` : 'won no title';
-  $('lead').innerHTML = `${esc(n)}’s teams${s.active ? ' have' : ''} won ${num(Math.abs(prod))} ${prod >= 0 ? 'more' : 'fewer'} games than an average team would have, and ${ts} against ${s.titles_expected == null ? '—' : s.titles_expected.toFixed(1)} expected. ${esc(n)} took over players and picks worth ${num(inh)} wins and ${s.active ? 'now holds' : 'handed on'} ${num(lef)}.`;
+  $('lead').innerHTML = `${esc(n)}’s teams${s.active ? ' have' : ''} won ${num(Math.abs(prod))} ${prod >= 0 ? 'more' : 'fewer'} games than an average team would have, and ${ts} against ${s.titles_expected == null ? '—' : s.titles_expected.toFixed(1)} expected. ${esc(n)} took over players and picks worth ${num(inh)} wins and ${s.active ? 'now holds' : 'handed on'} ${num(lef)}.${s.pick_luck_most && Math.abs(luck) >= 10 * PPW() ? ` Luck in the draft, mostly ${esc(s.pick_luck_most.player)}, ${luck > 0 ? 'brought' : 'cost'} him ${num(Math.abs(luck))} wins, which are left out of his score.` : ''}`;
   $('inhNote').innerHTML = s.inherited_note ? `${esc(s.inherited_note)} ${info('inherited')}` : '';
   $('inhNote').hidden = !s.inherited_note;
   $('report').textContent = s.report;
