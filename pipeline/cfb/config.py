@@ -309,6 +309,24 @@ for (_k, _lab, _p, _unit) in CX.TEAM_POS:
 TEAM_TIER = {k: "1.0" for k, *_ in TEAM_STATS}
 TEAM_TIER.update({t[0]: t[3] for t in CX.TEAM_X})
 TEAM_TIER.update({t[0]: "A" for t in CX.TEAM_POS})
+# The seasons a team stat can be trusted in, where that is not every season (B387, B388). Outside them it is not tracked,
+# never a number: {stat: (first season, last season or None)}.
+#   sec_play            before 2024 one snap in two carries the clock of the snap before it
+#   two_rate, two_conv  before 2014 the text gives the try after 27 to 106 touchdowns a season (5,700 to 6,400 a full season since)
+#   to_g, to_late       from 2021 ESPN also writes television timeouts under a team's name: halves with four or more for
+#                       one team (the rules allow three) go from under 2% to 4% in 2021 and 31% in 2026
+TEAM_YEARS = {"sec_play": (2024, None), "two_rate": (2014, None), "two_conv": (2014, None), "to_g": (FIRST_SEASON, 2020), "to_late": (FIRST_SEASON, 2020)}
+
+
+def team_first(key):
+    return 2025 if TEAM_TIER.get(key) == "B" else TEAM_YEARS.get(key, (FIRST_SEASON, None))[0]
+
+
+def team_tracked(key, y):
+    last = TEAM_YEARS.get(key, (None, None))[1]
+    return y >= team_first(key) and (last is None or y <= last)
+
+
 TEAM_ADJ = {"off_epa", "def_epa", "off_sr", "def_sr", "off_epa_db", "def_epa_db", "off_epa_rush", "def_epa_rush", "off_pass_sr",
             "def_pass_sr", "off_rush_sr", "def_rush_sr", "off_expl_rate", "def_expl_rate", "off_stuff", "def_stuff", "off_ly",
             "def_ly", "off_sack", "def_sack", "def_qb", "def_rb", "def_wr", "def_te"}

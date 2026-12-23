@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { C, Frame, PLAYER_COLOR, Tip, XAxis, YAxis, scale, ticks, useJson, useWidth } from './kit.jsx'
+import { ChartLoading, C, Frame, PLAYER_COLOR, Tip, XAxis, YAxis, scale, ticks, useJson, useWidth } from './kit.jsx'
 
 const SHORT = { 'Stephon Castle': 'Castle', 'Dylan Harper': 'Harper', "De'Aaron Fox": 'Fox' }
 // Harper and Fox sit at the same turnover rate a few points of assist rate apart, so their
@@ -16,7 +16,7 @@ export default function Scatter({ base, data, title, caption, source }) {
   const { data: d } = useJson(`${base}/${data}`)
   const [ref, w] = useWidth()
   const [hover, setHover] = useState(null)
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const pts = d.points.filter((p) => p.ast != null && p.tov != null)
   const h = Math.min(440, Math.max(320, w * 0.62))
   const m = { l: 46, r: 16, t: 14, b: 46 }

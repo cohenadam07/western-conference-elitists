@@ -17,7 +17,7 @@ function compare(q) {
   if (!a) a = IDX.boards.active[0].file;
   if (!b) b = beside(...a.split('@'));
   const one = (p) => { const [file, key] = p.split('@'); return load(`g/${file}.json`).then((g) => { let i = key ? g.spells.findIndex((s) => jobKey(s) === key) : -1; if (i < 0) i = mainJob(g); return { file, g, i, s: g.spells[i] }; }); };
-  return Promise.all([one(a), one(b)]).then((v) => { if (location.hash.slice(1, 8) !== 'compare') return; VS = v; versus(); })
+  return covered('head bars*2', 'Loading both front offices', Promise.all([one(a), one(b)])).then((v) => { if (location.hash.slice(1, 8) !== 'compare') return; VS = v; versus(); })
     .catch(() => { VS = []; $('vsHeads').innerHTML = `<p class="cap vx">Those two could not be loaded. <a href="#compare">Start again</a>.</p>`; $('vsBar').hidden = true; $('vsRows').innerHTML = ''; });
 }
 // one skill a season over every job, with a line for each of the two

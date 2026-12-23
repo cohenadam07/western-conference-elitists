@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { C, Frame, PLAYER_COLOR, Seg, Tip, XAxis, YAxis, ord, placeLabels, scale, ticks, useJson, useWidth } from './kit.jsx'
+import { ChartLoading, C, Frame, PLAYER_COLOR, Seg, Tip, XAxis, YAxis, ord, placeLabels, scale, ticks, useJson, useWidth } from './kit.jsx'
 
 const STORY = { PRRollman: 'good', Cut: 'good', Isolation: 'bad', Postup: 'bad' }
 
@@ -9,7 +9,7 @@ export default function PlayTypes({ base, data, title, caption, source }) {
   const [sel, setSel] = useState('PRRollman')
   const [hover, setHover] = useState(null)
   const [ref, w] = useWidth()
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const pts = view === 'spurs' ? d.spurs : d.wemby
   const league = view === 'spurs' && sel ? d.league[sel] || [] : []
   const allX = [...pts.map((p) => p.freq), ...league.map((p) => p.freq)]

@@ -433,10 +433,12 @@ html.fslock,html.fslock body{overflow:hidden}
 .home,.leadview,.coach,.treeview{display:none}
 body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.view-tree .treeview{display:block}
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<wce-loading boot cover for="deep" kind="head tabs bars*2" label="Loading NBA Coaching Savant"></wce-loading>
 <main class="wrap">
   <header class="mast">
     <h1><a href="#">NBA Coaching <em>Savant</em></a></h1>
@@ -445,7 +447,7 @@ body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.vie
   </header>
 
   <section class="home" id="home">
-    <div id="board"></div>
+    <div id="board"><wce-loading boot for="home" kind="tabs board" label="Loading every coach since 1946-47">Loading…</wce-loading></div>
     <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
   </section>
   <section class="leadview" id="leadview">

@@ -58,11 +58,12 @@ def box_interceptions(df):
     whenever the box has an interceptions row for that team-game; the play-level credit is the fallback.
     """
     from .paths import RAW
+    from . import same_player
     parts = []
     for y in sorted(df.season.unique()):
         b = pd.read_parquet(RAW / "espn_cfb_player_box" / f"player_box_{y}.parquet",
                             columns=["game_id", "team_id", "athlete_id", "category", "interceptions"])
-        b = b[b.category == "interceptions"]
+        b = same_player.box(b[b.category == "interceptions"], int(y))
         b = b.assign(pid=pd.to_numeric(b.athlete_id, errors="coerce"), bi=pd.to_numeric(b.interceptions, errors="coerce")).dropna(subset=["pid"])
         b["pid"] = b.pid.astype("int64")
         b["team"] = b.team_id.astype("int64")

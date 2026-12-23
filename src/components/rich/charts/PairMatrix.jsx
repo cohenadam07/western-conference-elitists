@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { C, Frame, Seg, Tip, diverging, textOn, useJson, useWidth } from './kit.jsx'
+import { ChartLoading, C, Frame, Seg, Tip, diverging, textOn, useJson, useWidth } from './kit.jsx'
 
 const MODES = [
   { value: 'net', label: 'Raw' },
@@ -12,7 +12,7 @@ export default function PairMatrix({ base, data, players, title, caption, source
   const [mode, setMode] = useState('est')
   const [hover, setHover] = useState(null)
   const [ref, w] = useWidth()
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const pair = (a, b) => d.rs2.find((u) => u.p.includes(a) && u.p.includes(b))
   const n = players.length
   const narrow = w < 520

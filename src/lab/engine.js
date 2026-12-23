@@ -25,7 +25,7 @@ async function readMaybeGz(res) {
 
 export function loadJson(url) {
   if (cache.has(url)) return cache.get(url)
-  const p = fetch(url).then((r) => {
+  const p = (globalThis.window?.wceLoad ? window.wceLoad.fetch : fetch)(url).then((r) => {
     if (!r.ok) throw new Error(`${url}: ${r.status}`)
     return readMaybeGz(r)
   })

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1a2740">
 <title>Flappy Hoops 2 (test page)</title>
+<meta name="fh-build" content="72f2a7e58828">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-title" content="Flappy Hoops 2">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,12 +18,9 @@
   ['getItem', 'setItem', 'removeItem'].forEach(function (n) { var f = S[n]; S[n] = function (k) { arguments[0] = P + k; return f.apply(this, arguments); }; });
   var go = window.fetch; window.fetch = function (u) { return String(u && u.url || u).indexOf('/api/') === 0 ? Promise.reject(new TypeError('no server on the test page')) : go.apply(this, arguments); };
 })();</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/flappy-hoops-2/assets/index-Bw2UgGvb.js"></script>
+  <script type="module" crossorigin src="/flappy-hoops-2/assets/index-zQSh5sUW.js"></script>
   <link rel="modulepreload" crossorigin href="/flappy-hoops-2/assets/phaser-BTGbtjln.js">
-  <link rel="stylesheet" crossorigin href="/flappy-hoops-2/assets/index-DbZFPXxC.css">
+  <link rel="stylesheet" crossorigin href="/flappy-hoops-2/assets/index-ladX2V9v.css">
 </head>
 <body>
 <div id="app">
@@ -107,7 +105,7 @@
   <div id="title" class="title tt">
     <div class="tt-top">
       <div class="tt-brandbox"><h1 class="logo tt-logo"><span class="logo-a">FLAPPY</span><span class="logo-b">HOOPS</span></h1><div class="tt-done hidden" id="tDone" aria-label="All thirty worlds finished"><i></i><b>EVERY CITY · 30 OF 30</b></div></div>
-      <div class="tt-right"><button class="title-acct" id="tAcct"><span class="acct-dot"></span><span id="tAcctT">SIGN IN</span></button><button class="title-fs hidden" id="tFull" title="Full screen (F)"><span class="fs-t">FULL SCREEN</span><span class="fs-ic"></span></button></div>
+      <div class="tt-right"><button class="tt-net hidden" id="tNet"></button><button class="title-acct" id="tAcct"><span class="acct-dot"></span><span id="tAcctT">SIGN IN</span></button><button class="title-fs hidden" id="tFull" title="Full screen (F)"><span class="fs-t">FULL SCREEN</span><span class="fs-ic"></span></button></div>
     </div>
     <div class="tt-bug" id="tBug" aria-live="polite"><b>NOW PLAYING</b><span id="tBugT"></span></div>
     <div class="tt-pick hidden" id="tPick" role="dialog" aria-label="Pick a city and a hole">
