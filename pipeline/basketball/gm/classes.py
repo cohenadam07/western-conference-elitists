@@ -14,6 +14,11 @@ Point in time: draft Y is fitted only on the drafts before it, each earlier play
 played and the projection of the day). The first draft with four before it is 2014; earlier drafts keep the ordinary curve, and so do
 second rounds and drafts still to come.
 
+Earlier than draft night (tested Dec 23, 2026, Adam's question; scripts in the project's gm-redesign/class-strength): the average miss on a slot
+2014-2025 is 277.5 with no class at all, 278.8 or 277.6 with a class strength read from college play through Dec 20, 277.9 to 279.5 through
+Feb 1, and 279.1 with the whole draft's strength as known on draft night. What helps on draft night is who is at the slot, not how
+strong the class is as a whole. High school rankings (ESPN, 2007 on) a year out: no link to what a class became. So no factor before the last four weeks.
+
     python3 classes.py          # -> pick_classes.json (committed), out/classes_report.txt
 """
 import collections, json, math, os, sys

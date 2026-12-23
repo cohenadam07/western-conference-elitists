@@ -26,7 +26,6 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 VERSION = 'swaps-1.0'
-DRAWS = 1000
 NONE = 99                      # no pick: a protected one, or one that is not there to be taken
 RIGHTS = json.load(open(os.path.join(HERE, 'swaps.json')))['rights']
 
@@ -63,18 +62,9 @@ def slots_of(expr, slot):
 
 @lru_cache(maxsize=1024)
 def drafts(Y, as_of):
-    """{team: its first-round slot in each simulated draft}: snapshots.slot_dist's simulation, kept draft by draft."""
-    SN, orders = _sn(), []
-    first = None
-    if Y == 2027 and '2026' in SN.WD and as_of >= SN.LOTTERY_2026:
-        v = SN.WD['2026']['picks'].get('1')
-        first = (v['from'] or v['team']) if v else None
-    SN.lottery.simulate(SN.LR, SN.FITS, SN.M, Y, as_of, n=DRAWS, seed=Y, banned_first=first, orders=orders)
-    at = {t: np.zeros(DRAWS, int) for t in orders[0]}
-    for i, o in enumerate(orders):
-        for s, t in enumerate(o, 1):
-            at[t][i] = s
-    return at
+    """{team: its first-round slot in each simulated draft}: snapshots.draft_draws, the pick prices' own draws."""
+    teams, slot, _ = _sn().draft_draws(Y, as_of)
+    return {t: slot[:, i] for i, t in enumerate(teams)}
 
 
 # ------------------------------------------------------------------ the value on a day
@@ -230,7 +220,7 @@ def evaluate():
                     own.setdefault(v['from'] or v['team'], int(ov))
             at = drafts(Y, as_of)
             V = {t: c[np.minimum(s, 30) - 1] for t, s in at.items() if t in own}
-            H = {t: np.bincount(np.minimum(at[t], 30), minlength=31)[1:] / DRAWS for t in V}
+            H = {t: np.bincount(np.minimum(at[t], 30), minlength=31)[1:] / len(at[t]) for t in V}
             up = np.maximum(c[:, None] - c[None, :], 0.0)
             for a, b in itertools.permutations(V, 2):
                 P.append(np.maximum(V[a] - V[b], 0).mean()); S.append(max(0.0, V[a].mean() - V[b].mean())); I.append(H[a] @ up @ H[b])

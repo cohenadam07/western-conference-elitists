@@ -67,9 +67,9 @@ class Terms(unittest.TestCase):
         """Second calculation: a year's slot chances from the carried paths match simulate()'s own, team by team."""
         P = SN.draft_paths((2013, 2014, 2015), '2012-07-11')
         for Y in (2013, 2015):
-            d = lottery.simulate(SN.LR, SN.FITS, SN.M, Y, '2012-07-11', n=500, seed=9)
+            d = lottery.simulate(SN.LR, SN.FITS, SN.M, Y, '2012-07-11', n=4000, seed=9)
             for t in ('TOR', 'MIA', 'CHO'):
-                self.assertAlmostEqual(np.mean([p[Y].index(t) + 1 for p in P]), float((d[t] * np.arange(61)).sum()), delta=1.8)
+                self.assertAlmostEqual(P[Y][1][:, P[Y][0].index(t)].mean(), float((d[t] * np.arange(61)).sum()), delta=.6)
 
     def test_a_ladder_adds_up(self):
         """Unprotected for one year is the plain price; protection can only lower it; a second chance can only raise it."""
@@ -105,6 +105,68 @@ class Prices(unittest.TestCase):
             new.append(abs(p['expected_v10'] - worth))
         self.assertGreater(len(new), 80)
         self.assertLess(np.mean(new), .8 * np.mean(old), (np.mean(old), np.mean(new)))
+
+
+class Lottery(unittest.TestCase):
+    N = 100000
+
+    def draw(self, Y, T=30, ceiling=None):
+        return lottery.draw(np.tile(np.arange(T), (self.N, 1)), Y, np.random.default_rng(3), ceiling)
+
+    def test_published_odds(self):
+        """The chance of the first pick, against the odds the NBA publishes: 2010 (1,000 combinations), 2020, and 2027's 37 balls."""
+        for Y, odds in ((2010, [25, 19.9, 15.6, 11.9, 8.8, 6.3, 4.3, 2.8, 1.7, 1.1, .8, .7, .6, .5]), (2020, [14, 14, 14, 12.5, 10.5, 9, 7.5, 6, 4.5, 3, 2, 1.5, 1, .5]),
+                        (2027, [100 * b / 37 for b in [2] * 3 + [3] * 7 + [2] * 4 + [1] * 2])):
+            s = self.draw(Y)
+            for i, o in enumerate(odds):
+                self.assertAlmostEqual(100 * (s[:, i] == 1).mean(), o, delta=.45, msg=(Y, i + 1))
+            self.assertTrue((s[:, len(odds):] == np.arange(len(odds) + 1, 31)).all(), Y)          # everyone after picks by record
+        self.assertAlmostEqual((self.draw(2020)[:, 0] == 5).mean(), .479, delta=.01)               # the worst team falls to fifth
+        self.assertAlmostEqual((self.draw(2010)[:, 0] == 4).mean(), .357, delta=.01)
+
+    def test_the_draw_against_a_plain_one(self):
+        """Second calculation: 2027's draw, ball by ball in a loop, gives the same average slot for each of the 16."""
+        rng, w = np.random.default_rng(5), np.array([2] * 3 + [3] * 7 + [2] * 4 + [1] * 2, float)
+        got = np.zeros((12000, 16))
+        for g in got:
+            left = list(range(16))
+            for k in range(16):
+                need = [i for i in left if i < 3]
+                i = need[0] if need and k >= 12 - len(need) else left[int(np.searchsorted(np.cumsum(w[left]), rng.random() * w[left].sum()))]
+                left.remove(i); g[i] = k + 1
+        s = self.draw(2027)
+        self.assertLess(np.abs(got.mean(axis=0) - s[:, :16].mean(axis=0)).max(), .15)
+        self.assertEqual(s[:, :3].max(), 12)
+
+    def test_who_may_not_pick_high(self):
+        c = np.ones((self.N, 30), int); c[:, 0] = 2; c[:, 4] = 6; c[:, 5] = 6
+        s = self.draw(2027, ceiling=c)
+        self.assertEqual([s[:, 0].min(), s[:, 4].min(), s[:, 5].min()], [2, 6, 6])
+        self.assertTrue((np.sort(s, axis=1) == np.arange(1, 31)).all())
+        self.assertEqual(lottery.ceilings(np.array([1, 2, 3, 1, 7]), np.array([9, 5, 6, 2, 1])).tolist(), [2, 6, 1, 6, 1])
+
+    def test_2027_as_reported(self):
+        """Washington (first in 2026) cannot be first in 2027; Utah (fifth in 2025, second in 2026) no higher than sixth: ESPN, May 28, 2026."""
+        d = SN.slot_dist(2027, '2026-12-20')
+        self.assertEqual((d['WAS'][1], d['UTA'][:6].sum()), (0, 0))
+        self.assertTrue(d['WAS'][2] > 0 and d['UTA'][6] > .1)
+        self.assertGreater(SN.slot_dist(2027, '2026-05-27')['UTA'][:6].sum(), .2)                  # nobody knew the day before
+        t, s, _ = SN.lottery_paths('2026-12-20')[2028]
+        t7, s7, _ = SN.lottery_paths('2026-12-20')[2027]
+        i, j = t.index('IND'), t7.index('IND')
+        self.assertEqual(s[s7[:, j] <= 5, i].min(), 6)                                              # fifth in 2026: twice more is not allowed
+        self.assertTrue(all(not ((s7[:, t7.index(f)] == 1) & (s[:, t.index(f)] == 1)).any() for f in t))
+
+    def test_the_order_once_it_is_set(self):
+        """Anthony Davis to the Lakers, June 2019: the fourth pick was known to be the fourth pick (B478); the second round goes by record."""
+        self.assertEqual(SN.slot_dist(2019, '2019-06-16')['LAL'][4], 1)
+        self.assertLess(SN.slot_dist(2019, '2019-02-06')['LAL'][4], .2)
+        first = SN.pick_value(2017, 1, 'BRK', '2017-06-19', None, 1)                                # Fultz for Tatum, four days before the draft
+        cm, _ = SN.cmodel(SN.origin('2017-06-19'))
+        self.assertAlmostEqual(first['expected_v10'], sum(c[0] for c in cm['by_season_after_draft']), delta=.1)
+        self.assertLess(SN.pick_value(2017, 1, 'BRK', '2017-02-19', None, 1)['expected_v10'], .9 * first['expected_v10'])
+        d = SN.slot_dist(2027, '2026-12-20', 2)
+        self.assertTrue(all(v[:31].sum() == 0 for v in d.values()))
 
 
 if __name__ == '__main__':

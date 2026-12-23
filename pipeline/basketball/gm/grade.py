@@ -355,7 +355,7 @@ def pv_pick_seasons(a, as_of):
         if lad:
             s = SN.ladder_value(lad, owner, as_of)
             return s['seasons'], s
-    s = SN.pick_value(a['year'], a.get('round') or 1, owner, as_of, prot)
+    s = SN.pick_value(a['year'], a.get('round') or 1, owner, as_of, prot, a.get('overall'))
     # in the last four weeks before the draft the order is set and the boards are out: the class counts (classes.py)
     f, dd, ov = 1.0, DRAFT_DATE.get(a['year']), a.get('overall')
     if dd and ov and ov <= 30 and 0 <= (dt.date.fromisoformat(dd) - dt.date.fromisoformat(as_of)).days <= 28:

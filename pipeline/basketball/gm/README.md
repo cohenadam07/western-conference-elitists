@@ -97,7 +97,7 @@ Rules worth knowing:
 | `model_data.py` | every player-season with its Savant value (via tools/savant-value/value.py), on an 82-game footing too |
 | `proj.py` | the projection model: P(in the league) x E[value | in the league], five seasons ahead; `eval` (out of sample, split by player), `fit` (one version per season, fit only on outcomes through it) |
 | `picks.py` | the pick value curve: log-linear in slot, the latest five complete drafts (chosen by forward-chained tests); one version per season |
-| `lottery.py` | where an unconveyed pick lands: measured team-strength regression, in-season blend (m = 20 games), each era's lottery rules, protections |
+| `lottery.py` | where an unconveyed pick lands: measured team-strength regression, in-season blend (m = 20 games), each era's lottery rules as known on the day, protections; 4,000 simulated drafts, the years from 2027 drawn one after another because of who may not pick high twice or three times running. Class strength is not in a price until the last four weeks before the draft: high school rankings and college play by Dec 20 or Feb 1 were tested and did not make prices better (docstring of `classes.py`) |
 | `instream.py` | the in-season version (1996-97 on): last season's inputs plus the season so far, each rate less the league's to that date (1.1) |
 | `whatif.py` | the What if tab: a GM's score with moves taken out, or only some kept (`gms/whatif/<gm>.json`); `tests_whatif.py` works them out again from the season totals |
 | `season_ranks.py` | each season's value created (floor + change in the books, July 1 to July 1) and its rank that year |

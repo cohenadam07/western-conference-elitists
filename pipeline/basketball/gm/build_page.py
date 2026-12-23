@@ -127,7 +127,9 @@ CHANGELOG = [
      'Front offices: hirings and firings are read from the news every two hours, and count once two outlets report the same one. Milwaukee let Jon Horst go on December 22, 2026. '
      'Coaches: a coach\'s wins count once, in his own hire. Until now the firing before it counted them too. A hire is held close to zero until the coach has been there for years, a takeover during a season is measured against what such takeovers usually bring, and there is no grade at the time, because a coach\'s record has not predicted his next job. The line is now called results under his coaches. '
      'What if: a new tab on every GM\'s page. Take a move out, or keep only the ones you pick, and see his score, his rank and his title chances without it. His moves are on a timeline, the ones that helped above the line and the ones that hurt below it. '
-     'This season: the games played so far had been counted as a full season for a GM in office, on top of the games still to come. Only the games played count now.'),
+     'This season: the games played so far had been counted as a full season for a GM in office, on top of the games still to come. Only the games played count now. '
+     'Traded picks: a pick is priced as the team\'s it came from, on its own protections year by year, and under the lottery rules approved by that day. From the 2027 draft that is the new lottery: 16 teams, nearly even odds, and no team\'s pick first two years running or in the top five three years running. '
+     'A pick traded after the lottery is priced at the slot everyone knew it had.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))

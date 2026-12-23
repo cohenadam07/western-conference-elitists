@@ -296,11 +296,11 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** Every first- and second-round pick of the next seven drafts (as far ahead as the league lets a team trade) that the team holds, has sent away or has lost to a league ruling, with its projected value, plus the rights to swap.
 
-**How it's calculated.** Our pick model: what the slots a pick could land in usually bring, given the projected strength of the team it comes from and the lottery rules, ten seasons at 5% a year. The rank compares the total each of the 30 teams holds.
+**How it's calculated.** Our pick model: what the slots a pick could land in usually bring, given the projected strength of the team it comes from and the lottery, played out 4,000 times, ten seasons at 5% a year. From 2027 the NBA draws 16 teams with nearly even odds, and no team's pick can be first two years running or in the top five three years running. The rank compares the total each of the 30 teams holds.
 
-**The data.** The transaction ledger, checked so that each of the 420 picks has exactly one holder unless the league took it; the terms as Basketball-Reference's trade lines give them; the NBA's lottery rules (2027 as announced; later years assume the current rules).
+**The data.** The transaction ledger, checked so that each of the 420 picks has exactly one holder unless the league took it; the terms as Basketball-Reference's trade lines give them; the NBA's lottery rules (approved in May 2026 for the 2027 to 2029 drafts; we assume the same after that).
 
-**Limits.** Terms are only as full as the source: it often says a pick is the less favorable of two without saying which two. A numbered protection on a first is in the value; a condition or a choice between picks is not, so those picks are valued as the named team's own. A right to swap is worth what the better pick is expected to bring over the holder's own, and the team that owes it is charged the same. Rights over an unproven team years ahead are priced close to alike, because no one can see that far.
+**Limits.** Terms are only as full as the source: it often says a pick is the less favorable of two without saying which two. A numbered protection on a first is in the value; a condition or a choice between picks is not, so those picks are valued as the named team's own. A right to swap is worth what the better pick is expected to bring over the holder's own, and the team that owes it is charged the same. Rights over an unproven team years ahead are priced close to alike, because no one can see that far. How strong a class looks is not in the value until the last four weeks before its draft: we tested high school rankings and college play during the season, and neither made pick values more accurate.
 
 ## Cap outlook
 
@@ -701,3 +701,13 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 **The data.** Nielsen TV homes, 2025-26; Forbes team values, January 2026; signings since 1996-97.
 
 **Limits.** Bigger markets did sign more of them (a correlation of 0.45), but a team's own past says little about its next few years. None of this is in any grade.
+
+## What if
+
+**What it is.** His score and rank with some of his moves taken out, or with only the moves you keep. Every other GM stays as he is.
+
+**How it's calculated.** Each move is worth what its players gave the team, season by season. Take a move out and those points go: from the seasons he ran the team, from what he left behind, and from the title chance each year. A trade out means he keeps what he sent and never gets what came back. A draft pick out means the average player at that slot. A signing out means a freely available player. A re-signing or extension out means the player leaves for nothing when the deal before it ended. A release out means the player stays. Later moves that used what it brought go out too: the extension of a player he never got, the pick a trade brought in. A later trade falls only if half or more of what he sent, by its worth that day, is missing; otherwise it stands without that piece.
+
+**The data.** The same grades, titles and transaction record as the rest of his page.
+
+**Limits.** It cannot say what the team would have done instead, how other players' minutes would have changed, or whether a better or worse record would have moved his draft picks. So read it as how much of his record rests on a move, not as another history. With most moves out, the players he inherited leave as their deals end and nobody good replaces them, which makes the score a floor. Coaching hires are not here because they are not in the ranking.

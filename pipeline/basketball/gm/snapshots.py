@@ -31,6 +31,7 @@ SEASON_END = {int(s[:4]) + 1: max(d for v in t.values() for d in v) for s, t in 
 LR = lottery.results()
 WD = json.load(open(os.path.join(OUT, 'wiki_drafts.json')))
 OWNERS = pick_owner.load()
+DRAWS = 4000                      # simulated drafts behind a pick's price: a price moves by about 1% from one set of draws to another
 DRAFTS = {2020: '2020-11-18', 2021: '2021-07-29'}                  # the two drafts not held in late June
 TERMS = json.load(open(os.path.join(HERE, 'pick_terms.json')))      # protections year by year, as traded (B475)
 LFITS = json.load(open(os.path.join(OUT, 'models', 'lottery.json')))
@@ -149,16 +150,50 @@ def project(pid, as_of, draft=None):
             'model': f'undrafted-average@{T}', 'early_era': (T or 0) < 1992}
 
 
-LOTTERY_2026 = '2026-05-10'        # the winner of the No. 1 pick may not win the next lottery (the rules from 2027)
+ORDER_SET = {2020: '2020-10-21', 2021: '2021-07-01', 2026: '2026-05-10'}     # the draft order is known from then (the lottery is drawn): other years May 31, after every one of them
+
+
+def order_set(y, as_of):
+    return ORDER_SET.get(y, f'{y}-05-31') <= as_of
+
+
+@lru_cache(maxsize=256)
+def own_slots(y, rnd=1):
+    """{team: where its own pick of the round came in draft y} (a traded pick counts for the team it came from; one team twice: neither)."""
+    n = collections.defaultdict(list)
+    for ov, v in ((WD.get(str(y)) or {}).get('picks') or {}).items():
+        if v['round'] == rnd and (v['from'] or v['team']):
+            n[v['from'] or v['team']].append(int(ov))
+    return {t: s[0] for t, s in n.items() if len(s) == 1}
+
+
+@lru_cache(maxsize=256)
+def lottery_paths(as_of):
+    """The drafts still to be drawn on the day, many times over, under the rules from 2027: who may not be first, or in the top five, depends
+    on the drafts before, so they are drawn year after year (B477)."""
+    first = next(y for y in range(int(as_of[:4]), int(as_of[:4]) + 2) if not order_set(y, as_of))
+    return lottery.paths(LR, FITS, M, range(first, first + 8), as_of, n=DRAWS, seed=first, before=lambda y: own_slots(y) if order_set(y, as_of) else {})
+
+
+@lru_cache(maxsize=2048)
+def draft_draws(Y, as_of):
+    """lottery.draws of draft Y as of the day."""
+    if lottery.rules_year(Y, as_of) >= 2027 and Y in lottery_paths(as_of):
+        return lottery_paths(as_of)[Y]
+    return lottery.draws(LR, FITS, M, Y, as_of, n=DRAWS, seed=Y)
 
 
 @lru_cache(maxsize=4096)
-def slot_dist(Y, as_of):
-    first = None
-    if Y == 2027 and '2026' in WD and as_of >= LOTTERY_2026:            # nobody knew before then who would win it
-        v = WD['2026']['picks'].get('1')
-        first = (v['from'] or v['team']) if v else None      # 2026's first pick: barred from first again (NBA release)
-    return lottery.simulate(LR, FITS, M, Y, as_of, n=500, seed=Y, banned_first=first)
+def slot_dist(Y, as_of, rnd=1):
+    """{team: the chance of each overall slot for its own pick of the round}. Once the order is set, it is that slot (B478: a pick traded in
+    draft week was priced as if the lottery were still to come). The second round goes by record: the lottery does not touch it."""
+    teams, slot, place = draft_draws(Y, as_of)
+    known = own_slots(Y, rnd) if order_set(Y, as_of) else {}
+    out = {}
+    for i, t in enumerate(teams):
+        s = np.full(1, known[t]) if t in known else slot[:, i] if rnd == 1 else len(teams) + place[:, i]
+        out[t] = np.bincount(np.minimum(s, 60), minlength=61) / len(s)
+    return out
 
 
 def notes_as_of(a, as_of):
@@ -215,7 +250,11 @@ def terms_as_of(a, as_of):
 
 @lru_cache(maxsize=1024)
 def draft_paths(years, as_of):
-    return lottery.paths(LR, FITS, M, years, as_of, n=500, seed=years[0])
+    if all(lottery.rules_year(Y, as_of) >= 2027 for Y in years):
+        P = lottery_paths(as_of)
+        if all(Y in P for Y in years):
+            return P
+    return lottery.paths(LR, FITS, M, years, as_of, n=DRAWS, seed=years[0])
 
 
 def ladder_value(ladder, owner, as_of):
@@ -226,30 +265,38 @@ def ladder_value(ladder, owner, as_of):
     cm, early = cmodel(T)
     BK = cm['by_season_after_draft']
     P = draft_paths(tuple(sorted(ys)), as_of)
-    out, went = collections.defaultdict(float), collections.Counter()
-    for p in P:
-        for Y in sorted(ys):
-            slot = p[Y].index(owner) + 1 if owner in p[Y] else None
-            if slot and ys[Y][0] <= slot <= ys[Y][1]:
-                went[Y] += 1
-                for k in range(len(BK)):
-                    out[Y + 1 + k] += BK[k][slot - 1] / len(P)
-                break
-        else:
-            for k in range(len(BK) if seconds else 0):
-                out[max(ys) + 1 + k] += seconds * float(np.mean(BK[k][30:60])) / len(P)
-    return {'as_of': as_of, 'basis': 'slot by year under the pick\'s own protection', 'p_convey': round(sum(went.values()) / len(P), 3),
-            'p_by_year': {y: round(c / len(P), 3) for y, c in sorted(went.items())}, 'expected_v10': round(sum(out.values()), 1),
+    n = DRAWS
+    out, went, open_ = collections.defaultdict(float), {}, np.ones(n, bool)
+    for Y in sorted(ys):
+        teams, slots, _ = P[Y]
+        if owner not in teams:
+            continue
+        set_ = own_slots(Y).get(owner) if order_set(Y, as_of) else None
+        slot = np.full(n, set_) if set_ else slots[:, teams.index(owner)]
+        goes = open_ & (slot >= ys[Y][0]) & (slot <= ys[Y][1])
+        open_ = open_ & ~goes
+        if goes.any():
+            went[Y] = float(goes.mean())
+            for k in range(len(BK)):
+                out[Y + 1 + k] += float(np.asarray(BK[k])[slot[goes] - 1].sum()) / n
+    if seconds and open_.any():
+        for k in range(len(BK)):
+            out[max(ys) + 1 + k] += seconds * float(np.mean(BK[k][30:60])) * float(open_.mean())
+    return {'as_of': as_of, 'basis': 'slot by year under the pick\'s own protection', 'p_convey': round(sum(went.values()), 3),
+            'p_by_year': {y: round(c, 3) for y, c in sorted(went.items())}, 'expected_v10': round(sum(out.values()), 1),
             'seasons': {y: round(v, 1) for y, v in sorted(out.items())}, 'model': cm['version'] + ' + ' + LFITS['version'], 'early_era': early}
 
 
-def pick_value(Y, rnd, owner, as_of, protected_top=None):
+def pick_value(Y, rnd, owner, as_of, protected_top=None, overall=None):
+    """overall: the pick's number, used only once the order is set (order_set)."""
     T = origin(as_of) or 1985
     cm, early = cmodel(T)
-    if not owner or Y < 1980:
+    if overall and Y >= 1980 and rnd in (1, 2) and order_set(Y, as_of):
+        dist, basis, protected_top = np.bincount([min(overall, 60)], minlength=61).astype(float), 'the draft order was set', None
+    elif not owner or Y < 1980:
         dist, basis = None, 'original owner unknown: the average slot of the round'
     else:
-        dist = slot_dist(Y, as_of).get(owner)
+        dist = slot_dist(Y, as_of, 2 if rnd == 2 else 1).get(owner)
         basis = 'slot distribution as of the date'
     BK = cm['by_season_after_draft']
     curve = np.array([0.0] + [sum(BK[k][s_] for k in range(len(BK))) for s_ in range(60)])   # ten seasons after the draft, undiscounted
@@ -266,8 +313,6 @@ def pick_value(Y, rnd, owner, as_of, protected_top=None):
     else:
         d = np.array(dist)
         n = len(d) - 1
-        if rnd == 2:
-            d = np.concatenate([[0.0] * 31, d[1:31]])[:61]   # a second-round pick sits 30 slots later
         conv = lottery.convey(d, protected_top) if protected_top and rnd == 1 else 1.0
         dd = d.copy()
         if protected_top and rnd == 1:
@@ -301,7 +346,7 @@ def build():
             snaps.append(s)
         elif aid.startswith('pick:') and e['kind'] == 'trade' and a.get('year') and a['year'] >= 1980:
             owner, prot = pick_inputs(a, d)
-            s = pick_value(a['year'], a.get('round') or 1, owner, d, prot)
+            s = pick_value(a['year'], a.get('round') or 1, owner, d, prot, a.get('overall'))
             s.update(asset=aid, event='trade', tx=e.get('tx'))
             snaps.append(s)
     json.dump(snaps, open(os.path.join(OUT, 'snapshots.json'), 'w'))

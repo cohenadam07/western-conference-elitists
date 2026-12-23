@@ -491,6 +491,45 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
   .srow{grid-template-columns:62px minmax(0,1fr) 56px;gap:4px 10px;padding:11px 0}.srow .sn{grid-column:1/-1}
   .vheads,.vbar,.v2{gap:0 18px}.vn{font-size:23px}.vm .logo,.vm .shield{width:44px;height:44px}.vt{font-size:13px}.vh .chip{min-height:42px}
 }
+
+/* what if: moves out, or only some of them kept */
+.wi-say{font-family:var(--disp);font-size:20px;line-height:1.25;margin:16px 0 8px;min-height:2.5em;overflow-wrap:anywhere}
+.wi-rank{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.wi-r b{display:block;font-size:34px;line-height:1;font-weight:600}
+.wi-r.up b,.wi .g,.wi-list .g{color:#1F7A4D}.wi-r.dn b,.wi .b,.wi-list .b{color:var(--red)}
+.ch .k.g{fill:#1F7A4D}.ch .k.b{fill:var(--red)}
+.wi-a{font-size:22px;color:var(--faint)}
+.wi-f{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:var(--muted)}
+.wi-f b{color:var(--ink);font-family:var(--mono);font-weight:500}
+.wi-track{position:relative;height:6px;border-radius:3px;background:var(--track);margin:16px 7px 0}
+.wi-track i{position:absolute;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid #8A93A0;background:var(--surface);transition:left .35s}
+.wi-track i.b{background:var(--navy);border-color:var(--surface);box-shadow:0 0 0 1px var(--navy)}
+#wiSvg{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;margin-top:10px}
+.wi-z{display:flex;align-items:center;gap:8px;margin-top:6px}
+.wi-z .chip,.wi-h .chip{min-width:44px;min-height:44px;font-size:18px;justify-content:center}
+.wi-z #wiReset{margin-left:auto;font-size:14px}
+.wi .chip:disabled{opacity:.4;cursor:default}
+.wi-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin-top:12px;background:var(--sunk)}
+.wi-h{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:center}
+.wi-m{font-weight:600;margin:10px 0 4px;overflow-wrap:anywhere}
+.wi-v{margin:0 0 8px}
+.wi-card ul{margin:4px 0 8px;padding-left:18px;font-size:13px;color:var(--muted)}
+.wi-go{display:block;width:100%;min-height:48px;border-radius:10px;border:1px solid var(--navy);background:var(--navy);color:#fff;font-weight:600;font-size:16px;margin-top:8px}
+.wi-go.back{background:var(--surface);color:var(--navy)}
+.wi-list{list-style:none;margin:10px 0 0;padding:0}
+.wi-list li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0}
+.wi-list li>b{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.wi-list .out .wi-n{text-decoration:line-through;color:var(--muted)}
+.wi-l{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 0;min-height:44px;font-size:14px;line-height:1.35}
+.wi-l span{display:block;overflow-wrap:anywhere}
+.wi-t{flex:none;width:52px;height:44px;border:0;background:none;padding:0;display:flex;align-items:center}
+.wi-t i{display:block;width:46px;height:26px;border-radius:13px;background:#8A93A0;position:relative;transition:background .2s}
+.wi-t i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.wi-t[aria-checked="true"] i{background:var(--navy)}.wi-t[aria-checked="true"] i::after{transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.wi-track i,.wi-t i,.wi-t i::after{transition:none}}
+.wi-z .chip{white-space:nowrap}
+.wi-bar{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:8px 8px 8px 16px;background:#fff;border:1px solid #D4D1CB;border-radius:12px;box-shadow:0 6px 20px rgba(25,27,31,.14)}
+.wi-bar[hidden]{display:none}.wi-bar b{font-size:18px}.wi-bar .g{color:#1F7A4D}.wi-bar .b{color:#BC3A2C}
 </style>
 <script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
@@ -598,6 +637,23 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
     <div class="pane" id="p-style" role="tabpanel" hidden>
       <div class="col wide"><h2 class="col-h">Habits</h2> <button class="ib" type="button" data-x="habits" aria-expanded="false" aria-label="How are habits measured?">i</button>
         <p class="sub" id="habitNote"></p><div id="habits"></div><p class="cap" id="styleNote"></p></div>
+    </div>
+
+    <div class="pane" id="p-whatif" role="tabpanel" hidden>
+      <div class="cap" id="wiNone"></div>
+      <div id="wiBody" hidden>
+        <div class="col wide wi"><h2 class="col-h">What if he had not made that move?</h2> <button class="ib" type="button" data-x="whatif" aria-expanded="false" aria-label="How does this work?">i</button>
+          <div class="seg" id="wiMode" aria-label="What a tap does"><button aria-pressed="true" data-v="out">Take moves out</button><button aria-pressed="false" data-v="only">Keep only some</button></div>
+          <div aria-live="polite"><p class="wi-say" id="wiSay"></p><div class="wi-rank" id="wiRank"></div></div>
+          <div class="wi-track" id="wiTrack" aria-hidden="true"></div><p class="cap" id="wiOf"></p>
+          <div id="wiChart"><svg class="ch" id="wiSvg" height="300" role="img" aria-label="His moves over time. Moves above the line helped, moves below it hurt. The same moves are in the list below."></svg>
+            <div class="wi-z"><button class="chip" type="button" id="wiOutZ" aria-label="Zoom out">−</button><button class="chip" type="button" id="wiIn" aria-label="Zoom in">+</button><span class="ts" id="wiPan">Drag to see other years</span><button class="chip" type="button" id="wiReset">Start over</button></div></div>
+          <div class="wi-card" id="wiCard"></div></div>
+        <div class="col wide"><h2 class="col-h">His biggest moves</h2><p class="sub" id="wiAllL"></p><div class="chips" id="wiAll"></div><ul class="wi-list" id="wiList"></ul><button class="more" type="button" id="wiMore">Show more</button></div>
+        <div class="col wide" id="wiSeaP"><h2 class="col-h">Title chance, season by season</h2><svg class="ch" id="wiSea" height="150" role="img"></svg><div class="key"><span><i style="--c:#B9C0CA"></i>As it was</span><span><i style="--c:#22395A"></i>In this what-if</span></div></div>
+        <div class="col wide"><p class="cap" style="margin:0">This takes out a move and the later ones that used what it brought. It cannot say what the team would have done instead, so an empty spot goes to a freely available player. Coaching hires are not here, because they are not in the ranking.</p></div>
+        <div class="wi-bar" id="wiBar" hidden><span id="wiBarT"></span><button class="chip" type="button" id="wiReset2">Start over</button></div>
+      </div>
     </div>
 
     <div class="pane" id="p-log" role="tabpanel" hidden>
@@ -874,9 +930,9 @@ const EXPL = {
  "picks": {
   "title": "Every future pick",
   "what": "Every first- and second-round pick of the next seven drafts (as far ahead as the league lets a team trade) that the team holds, has sent away or has lost to a league ruling, with its projected value, plus the rights to swap.",
-  "how": "Our pick model: what the slots a pick could land in usually bring, given the projected strength of the team it comes from and the lottery rules, ten seasons at 5% a year. The rank compares the total each of the 30 teams holds.",
-  "data": "The transaction ledger, checked so that each of the 420 picks has exactly one holder unless the league took it; the terms as Basketball-Reference's trade lines give them; the NBA's lottery rules (2027 as announced; later years assume the current rules).",
-  "limits": "Terms are only as full as the source: it often says a pick is the less favorable of two without saying which two. A numbered protection on a first is in the value; a condition or a choice between picks is not, so those picks are valued as the named team's own. A right to swap is worth what the better pick is expected to bring over the holder's own, and the team that owes it is charged the same. Rights over an unproven team years ahead are priced close to alike, because no one can see that far."
+  "how": "Our pick model: what the slots a pick could land in usually bring, given the projected strength of the team it comes from and the lottery, played out 4,000 times, ten seasons at 5% a year. From 2027 the NBA draws 16 teams with nearly even odds, and no team's pick can be first two years running or in the top five three years running. The rank compares the total each of the 30 teams holds.",
+  "data": "The transaction ledger, checked so that each of the 420 picks has exactly one holder unless the league took it; the terms as Basketball-Reference's trade lines give them; the NBA's lottery rules (approved in May 2026 for the 2027 to 2029 drafts; we assume the same after that).",
+  "limits": "Terms are only as full as the source: it often says a pick is the less favorable of two without saying which two. A numbered protection on a first is in the value; a condition or a choice between picks is not, so those picks are valued as the named team's own. A right to swap is worth what the better pick is expected to bring over the holder's own, and the team that owes it is charged the same. Rights over an unproven team years ahead are priced close to alike, because no one can see that far. How strong a class looks is not in the value until the last four weeks before its draft: we tested high school rankings and college play during the season, and neither made pick values more accurate."
  },
  "cap": {
   "title": "Cap outlook",
@@ -1157,6 +1213,13 @@ const EXPL = {
   "how": "A top free agent is one projected at 300 or more points on the day he signed. Players who came by sign-and-trade are not counted. Market is today's TV homes; worth is shown for teams with a GM in office.",
   "data": "Nielsen TV homes, 2025-26; Forbes team values, January 2026; signings since 1996-97.",
   "limits": "Bigger markets did sign more of them (a correlation of 0.45), but a team's own past says little about its next few years. None of this is in any grade."
+ },
+ "whatif": {
+  "title": "What if",
+  "what": "His score and rank with some of his moves taken out, or with only the moves you keep. Every other GM stays as he is.",
+  "how": "Each move is worth what its players gave the team, season by season. Take a move out and those points go: from the seasons he ran the team, from what he left behind, and from the title chance each year. A trade out means he keeps what he sent and never gets what came back. A draft pick out means the average player at that slot. A signing out means a freely available player. A re-signing or extension out means the player leaves for nothing when the deal before it ended. A release out means the player stays. Later moves that used what it brought go out too: the extension of a player he never got, the pick a trade brought in. A later trade falls only if half or more of what he sent, by its worth that day, is missing; otherwise it stands without that piece.",
+  "data": "The same grades, titles and transaction record as the rest of his page.",
+  "limits": "It cannot say what the team would have done instead, how other players' minutes would have changed, or whether a better or worse record would have moved his draft picks. So read it as how much of his record rests on a move, not as another history. With most moves out, the players he inherited leave as their deals end and nobody good replaces them, which makes the score a floor. Coaching hires are not here because they are not in the ranking."
  }
 };
 // ---------------------------------------------------------------- the trade web
@@ -1819,6 +1882,142 @@ function vsStart() {
   });
   $('vsHeads').addEventListener('change', (e) => { const j = e.target.closest('.vj'); if (!j) return; const k = +j.dataset.k; location.hash = vsHash(...VS.map((x, i) => vsPart(i === k ? { ...x, i: +j.value, s: x.g.spells[+j.value] } : x))); });
 }
+// ---------------------------------------------------------------- what if: the score with moves out, or with only some of them (whatif.py has the sums)
+let WI = null;
+const wiAt = (T, v) => { const G = WI.d.grid, step = G[1] - G[0], k = Math.max(0, Math.min(G.length - 1.0001, (v - G[0]) / step)), i = Math.floor(k); return T[i] + (T[i + 1] - T[i]) * (k - i); };
+function whatIf(s) {
+  const key = `${s.team}|${s.start}`;
+  if (WI && WI.file === CURFILE && WI.key === key) return wiDraw();
+  WI = null; $('wiBody').hidden = true; $('wiNone').hidden = false; $('wiNone').innerHTML = '<wce-loading size="sm" kind="bars chart" label="Loading his moves">Loading his moves…</wce-loading>';
+  const file = CURFILE;
+  load(`whatif/${file}.json`).then((D) => {
+    if (CURFILE !== file) return;
+    const d = D.jobs[key];
+    if (!d || !d.moves.length) { $('wiNone').textContent = 'No graded moves in this job.'; return; }
+    WI = { file, key, d: { ...d, grid: D.grid }, s, only: false, on: new Set(), sel: null, zoom: 1, mid: 0.5, n: 6 };
+    const alone = (i) => wiSum(new Set([i])).score;
+    d.moves.forEach((m, i) => { m.w = -alone(i); });       // what the score loses without this one move, the rest as they are
+    WI.show = d.moves.map((_, i) => i).filter((i) => !d.moves[i].h);
+    WI.big = WI.show.slice().sort((a, b) => Math.abs(d.moves[b].w) - Math.abs(d.moves[a].w));
+    WI.sel = WI.big[0];
+    $('wiBody').hidden = false; $('wiNone').hidden = true; wiDraw();
+  }).catch(() => { $('wiNone').textContent = 'His moves did not load. Try again in a minute.'; });
+}
+// everything that falls with these moves (whatif.py, fall): what cannot do without them, and a trade that loses half or more of what he sent
+const wiDown = (set) => {
+  const out = new Set(set), M = WI.d.moves;
+  for (let more = true; more;) { more = false; M.forEach((m, i) => { if (!out.has(i) && (m.n.some((j) => out.has(j)) || (m.p || []).reduce((a, [js, w]) => a + (js.some((j) => out.has(j)) ? w : 0), 0) >= 0.4999)) { out.add(i); more = true; } }); }
+  return out;
+};
+// everything these moves need
+const wiUp = (set) => { const out = new Set(set), q = [...set]; while (q.length) { const m = WI.d.moves[q.pop()]; [...m.n, ...(m.p || []).flatMap((x) => x[0])].forEach((k) => { if (!out.has(k)) { out.add(k); q.push(k); } }); } return out; };
+// the moves that are out now
+const wiOut = () => { if (!WI.only) return wiDown(WI.on); const keep = wiUp(WI.on); WI.d.moves.forEach((m, i) => { if (m.h === 2 && m.n.every((j) => keep.has(j))) keep.add(i); }); return new Set(WI.d.moves.map((_, i) => i).filter((i) => !keep.has(i))); };
+function wiSum(out) {
+  const { P, T, moves, lam } = WI.d, by = {};
+  out.forEach((i) => { const m = moves[i]; if (m.k && m.n.some((j) => out.has(j))) return; m.v.forEach(([y, v]) => { by[y] = (by[y] || 0) + v; }); });
+  moves.forEach((m, i) => { if (m.p && !out.has(i)) m.p.forEach(([js, , st]) => { if (js.some((j) => out.has(j))) st.forEach(([y, v]) => { by[y] = (by[y] || 0) - v; }); }); });   // the trade stands without that piece
+  let pts = 0, tit = 0;
+  Object.entries(by).forEach(([y, v]) => { pts -= v * (P[y] || 0); if (T[y]) tit += wiAt(T[y], v); });
+  return { pts, tit, by, score: pts + lam * tit };
+}
+const wiRank = (v) => 1 + WI.pool.filter((x) => x > v).length;
+const wiKind = { trade: 'Trade', draft: 'Draft pick', signing: 'Signing', 're-signing': 'Re-signing', extension: 'Extension', waiver: 'Release', release: 'Release', 'left in free agency': 'Let walk', 'waiver claim': 'Claim', 'sign-and-trade': 'Sign-and-trade' };
+const wiGone = (m) => ({ trade: 'he keeps what he sent and never gets what came back', 'sign-and-trade': 'he keeps what he sent and never gets what came back', draft: 'he takes what that slot usually brings instead', signing: 'the spot goes to a freely available player', 'waiver claim': 'the spot goes to a freely available player',
+  're-signing': 'the player leaves for nothing when the deal before it ended', extension: 'the player leaves for nothing when the deal before it ended' }[m.t] || 'he stays, and plays as he did where he went next');
+function wiFlip(i) {
+  const W = WI, out = wiOut(), isOut = out.has(i);
+  if (!W.only) { if (!isOut) W.on.add(i); else { const up = wiUp(new Set([i])); [...W.on].forEach((j) => { if (up.has(j)) W.on.delete(j); }); } }
+  else if (isOut) W.on.add(i);
+  else { const down = wiDown(new Set([i])); [...W.on].forEach((j) => { if (down.has(j)) W.on.delete(j); }); }
+  W.sel = i; wiDraw();
+}
+function wiDraw() {
+  const W = WI, { d, s } = W, M = d.moves, out = wiOut(), r = wiSum(out), row = (b) => b.file === CURFILE && b.team === s.team && b.start === s.start;
+  const B = s.active ? IDX.boards.active : IDX.boards.all, now = B.findIndex(row) + 1;
+  W.pool = B.filter((b) => !row(b)).map((b) => b.blended);
+  const score = s.blended + r.score, rank = out.size ? wiRank(score) : now, whom = s.active ? 'GMs in charge now' : 'GM jobs since 1979-80', shown = W.show.filter((i) => out.has(i)).length;
+  $('wiMode').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.v === 'only') === W.only));
+  const nm = last(CUR.name), low = (m) => clip(m.l[0].toLowerCase() + m.l.slice(1), 80), pick = [...W.on], one = pick.length === 1 ? M[pick[0]] : null;
+  $('wiSay').textContent = W.only ? (pick.length ? one && W.show.length - shown === 1 ? `${nm} with one move: ${low(one)}` : `${nm} with only ${W.show.length - shown} of his ${W.show.length} moves` : `${nm} with none of his moves. Tap one to add it.`)
+    : pick.length ? one ? `If ${nm} had not ${low(one)}`.replace('had not left in free agency: ', 'had not let walk: ') : `${nm} without ${shown} of his ${W.show.length} moves` : `${nm} as he is. Tap a move to take it out.`;
+  const at = (v) => 100 * (W.pool.length + 1 - v) / Math.max(1, W.pool.length);
+  $('wiRank').innerHTML = `<div class="wi-r"><b>${ord(now)}</b><span class="ts">now</span></div><span class="wi-a" aria-hidden="true">→</span><div class="wi-r new ${rank < now ? 'up' : rank > now ? 'dn' : ''}"><b>${ord(rank)}</b><span class="ts">${rank === now ? 'no change' : `${rank < now ? '▲ up' : '▼ down'} ${Math.abs(rank - now)}`}</span></div>
+    <div class="wi-f"><span>Score <b>${sgn(s.blended)}</b> → <b>${sgn(score)}</b></span><span>Points <b>${sgn(s.gm_value_added['0.05'])}</b> → <b>${sgn(s.gm_value_added['0.05'] + r.pts)}</b></span><span>Titles added <b>${tt(s.titles_added)}</b> → <b>${tt(s.titles_added + r.tit)}</b></span></div>`;
+  $('wiTrack').innerHTML = `<i class="a" style="left:${at(now)}%"></i><i class="b" style="left:${at(rank)}%"></i>`; $('wiOf').textContent = `of ${B.length} ${whom}, everyone else as they are`;
+  $('wiReset').disabled = !W.on.size;
+  $('wiBar').hidden = !W.on.size; $('wiBarT').innerHTML = `${esc(nm)} <b>${ord(now)}</b> → <b class="${rank < now ? 'g' : rank > now ? 'b' : ''}">${ord(rank)}</b>${rank === now ? '' : ` <span class="ts">${rank < now ? '▲ up' : '▼ down'} ${Math.abs(rank - now)}</span>`}`;
+  wiChart(out); wiCard(out); wiSeasons(r.by);
+  const kinds = [['trade', 'Trades'], ['draft', 'Draft picks'], ['signing', 'Signings'], ['re-signing', 'Re-signings and extensions']];
+  $('wiAll').innerHTML = kinds.map(([k, l]) => { const ids = W.show.filter((i) => wiFam(M[i].t) === k); if (!ids.length) return ''; const set = ids.every((i) => W.on.has(i)); return `<button class="chip" type="button" data-k="${k}" aria-pressed="${set}">${l} ${ids.length}</button>`; }).join('');
+  $('wiAllL').textContent = W.only ? 'Keep all of one kind' : 'Take out all of one kind';
+  $('wiList').innerHTML = W.big.slice(0, W.n).map((i) => { const m = M[i], o = out.has(i); return `<li class="${o ? 'out' : ''}"><button type="button" class="wi-t" role="switch" aria-checked="${!o}" data-i="${i}" aria-label="${esc(clip(m.l, 90))}"><i></i></button><button type="button" class="wi-l" data-s="${i}"><span class="wi-n">${esc(clip(m.l, 92))}</span><span class="ts">${m.d.slice(0, 4)} · ${wiKind[m.t] || cap1(m.t)}</span></button><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲' : '▼'} ${sgn(m.w)}</b></li>`; }).join('');
+  $('wiMore').hidden = W.n >= W.big.length;
+}
+const wiFam = (t) => ({ 'sign-and-trade': 'trade', extension: 're-signing', 'waiver claim': 'signing' }[t] || t);
+// time runs across; up is a move that helped, down one that hurt; square roots, so small moves can still be seen
+function wiChart(out) {
+  const W = WI, M = W.d.moves, svg = $('wiSvg'), w = Math.max(290, width(svg)), H = 300, L = 8, R = 8, mid = 150, t = (x) => Date.parse(x), ids = W.show;
+  const a0 = t(M[ids[0]].d) - 6e9, z0 = t(M[ids[ids.length - 1]].d) + 6e9, len = (z0 - a0) / W.zoom, half = 0.5 / W.zoom;
+  W.mid = Math.max(half, Math.min(1 - half, W.mid));
+  const a = a0 + (W.mid - half) * (z0 - a0), x = (q) => L + (w - L - R) * (t(q) - a) / len, m = Math.max(...ids.map((i) => Math.abs(M[i].w)), 1), y = (v) => mid - Math.sign(v) * Math.sqrt(Math.abs(v) / m) * 112;
+  const y0 = +new Date(a).getFullYear(), y1 = +new Date(a + len).getFullYear(), every = Math.max(1, Math.ceil((y1 - y0 + 1) / (w / 46)));
+  let h = '';
+  for (let k = y0 + 1; k <= y1; k++) { const X = x(`${k}-01-01`); if (X < 14 || X > w - 14) continue; if ((k - y0) % every === 0) h += `<line x1="${X}" x2="${X}" y1="18" y2="${H - 22}" stroke="#ECEBE8"/><text x="${X}" y="${H - 6}" text-anchor="middle">${every > 1 || w < 500 ? `'${String(k).slice(2)}` : k}</text>`; }
+  h += `<text class="k g" x="${L}" y="12">▲ Helped</text><text class="k b" x="${L}" y="${H - 26}">▼ Hurt</text>`;
+  W.pts = [];
+  const lab = new Set(ids.filter((i) => x(M[i].d) >= 0 && x(M[i].d) <= w).sort((p, q) => Math.abs(M[q].w) - Math.abs(M[p].w)).slice(0, 40));
+  ids.slice().sort((p, q) => (p === W.sel) - (q === W.sel) || Math.abs(M[p].w) - Math.abs(M[q].w)).forEach((i) => {
+    const v = M[i].w, X = x(M[i].d), Y = y(v); if (X < -8 || X > w + 8) return;
+    const o = out.has(i), big = lab.has(i), c = v >= 0 ? '#1F7A4D' : '#BC3A2C', r = i === W.sel ? 8 : big ? 5.5 : 2.6;
+    W.pts.push([i, X, Y, big]);
+    if (big || i === W.sel) h += `<line x1="${X.toFixed(1)}" x2="${X.toFixed(1)}" y1="${mid}" y2="${Y.toFixed(1)}" stroke="${o ? '#B9BDC3' : c}" stroke-width="${i === W.sel ? 2.5 : 1.5}"${o ? ' stroke-dasharray="3 3"' : ''}/>`;
+    h += `<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${r}" fill="${o ? '#fff' : c}" stroke="${i === W.sel ? '#191B1F' : o ? '#8A93A0' : '#fff'}" stroke-width="${i === W.sel ? 2 : 1.2}"/>`;
+  });
+  h += `<line x1="0" x2="${w}" y1="${mid}" y2="${mid}" stroke="#191B1F"/>`;
+  svg.setAttribute('viewBox', `0 0 ${w} ${H}`); svg.setAttribute('height', H); svg.innerHTML = h; W.w = w;
+  $('wiIn').disabled = W.zoom >= 16; $('wiOutZ').disabled = W.zoom <= 1; $('wiPan').hidden = W.zoom <= 1;
+}
+function wiCard(out) {
+  const W = WI, M = W.d.moves, i = W.sel, m = M[i], o = out.has(i), at = W.show.indexOf(i);
+  const link = (W.only ? wiUp(new Set([i])) : wiDown(new Set([i]))); link.delete(i);
+  const L = [...link].filter((j) => !M[j].h).sort((p, q) => Math.abs(M[q].w) - Math.abs(M[p].w));
+  const all = W.only ? 0 : -wiSum(wiDown(new Set([i]))).score;
+  const say = W.only ? `${o ? 'Adding it also adds' : 'It came with'} ${L.length === 1 ? 'the move' : `the ${L.length} moves`} that brought what he sent or kept` : `${o ? 'Out with it' : 'Taking it out also undoes'}${o ? ':' : ''} ${L.length === 1 ? 'one later move' : `${L.length} later moves`} that used what it brought`;
+  $('wiCard').innerHTML = `<div class="wi-h"><button class="chip" type="button" data-go="-1" aria-label="The move before"${at <= 0 ? ' disabled' : ''}>‹</button><span class="ts">${esc(m.d)} · ${wiKind[m.t] || cap1(m.t)}</span><button class="chip" type="button" data-go="1" aria-label="The next move"${at >= W.show.length - 1 ? ' disabled' : ''}>›</button></div>
+    <p class="wi-m">${esc(clip(m.f || m.l, 240))}</p><p class="wi-v"><b class="${m.w >= 0 ? 'g' : 'b'}">${m.w >= 0 ? '▲ Helped' : '▼ Hurt'} ${sgn(m.w)}</b> <span class="ts">on his score, by itself</span>${L.length && !W.only && Math.round(all) !== Math.round(m.w) ? `<br><b class="${all >= 0 ? 'g' : 'b'}">${all >= 0 ? '▲' : '▼'} ${sgn(all)}</b> <span class="ts">with what hangs on it</span>` : ''}</p>
+    ${L.length ? `<details class="fold"><summary>${say}</summary><ul>${L.slice(0, 12).map((j) => `<li>${M[j].d.slice(0, 4)}: ${esc(clip(M[j].l, 110))} (${sgn(M[j].w)})</li>`).join('')}${L.length > 12 ? `<li>and ${L.length - 12} smaller ones</li>` : ''}</ul></details>` : ''}
+    <button class="wi-go${o ? ' back' : ''}" type="button">${o ? (W.only ? 'Keep this move' : 'Put it back') : 'Take it out'}</button><p class="cap">Without it, ${wiGone(m)}.</p>`;
+}
+// the title chance each season he was in charge: as it was, and at the strength left
+function wiSeasons(by) {
+  const C = WI.d.C, ys = Object.keys(C).sort(), svg = $('wiSea'), w = Math.max(290, width(svg)), H = 150, base = 122, gap = (w - 4) / Math.max(1, ys.length), bw = Math.min(16, gap * 0.36);
+  const v = ys.map((y) => { const z = wiAt(C[y], 0), q = by[y] ? wiAt(C[y], by[y]) : z; return [y, z, Math.max(0, q)]; }), m = Math.max(0.1, ...v.flatMap((q) => q.slice(1))), every = Math.max(1, Math.ceil(30 / gap));
+  $('wiSeaP').hidden = !ys.length; if (!ys.length) return;
+  svg.setAttribute('viewBox', `0 0 ${w} ${H}`); svg.setAttribute('height', H);
+  const top = v.reduce((p, q) => (Math.max(q[1], q[2]) > Math.max(p[1], p[2]) ? q : p));
+  svg.innerHTML = v.map(([y, p, q], i) => { const X = 2 + gap * (i + 0.5), h = (z) => Math.max(1.5, z / m * 96); return `<rect x="${X - bw - 1}" y="${base - h(p)}" width="${bw}" height="${h(p)}" rx="2" fill="#B9C0CA"/><rect x="${X + 1}" y="${base - h(q)}" width="${bw}" height="${h(q)}" rx="2" fill="#22395A"/>${(ys.length - 1 - i) % every === 0 ? `<text x="${X}" y="${base + 17}" text-anchor="middle">'${y.slice(2)}</text>` : ''}${y === top[0] ? `<text class="k" x="${Math.max(16, Math.min(w - 16, X))}" y="${base - h(Math.max(p, q)) - 5}" text-anchor="middle">${place(Math.max(p, q))}</text>` : ''}`; }).join('') + `<line x1="0" x2="${w}" y1="${base}" y2="${base}" stroke="#C9CBCE"/>`;
+  svg.setAttribute('aria-label', `Title chance by season, as it was and in this what-if: ${v.map((q) => `${seasonOf(q[0])} ${place(q[1])} and ${place(q[2])}`).join('; ')}`);
+}
+function wiStart() {
+  $('wiMode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !WI) return; WI.only = b.dataset.v === 'only'; WI.on = new Set(); wiDraw(); });
+  ['wiReset', 'wiReset2'].forEach((k) => $(k).addEventListener('click', () => { WI.on = new Set(); wiDraw(); }));
+  $('wiAll').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const ids = WI.show.filter((i) => wiFam(WI.d.moves[i].t) === b.dataset.k), all = ids.every((i) => WI.on.has(i)); ids.forEach((i) => (all ? WI.on.delete(i) : WI.on.add(i))); wiDraw(); });
+  $('wiMore').addEventListener('click', () => { WI.n += 12; wiDraw(); });
+  $('wiList').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i) { const i = +b.dataset.i; wiFlip(i); const n = $('wiList').querySelector(`[data-i="${i}"]`); if (n) n.focus({ preventScroll: true }); } else { WI.sel = +b.dataset.s; wiDraw(); $('wiChart').scrollIntoView({ block: 'nearest' }); } });
+  $('wiCard').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('wi-go')) return wiFlip(WI.sel); const k = WI.show.indexOf(WI.sel) + +b.dataset.go; if (WI.show[k] != null) { WI.sel = WI.show[k]; wiSee(); wiDraw(); } });
+  const zoom = (f) => { WI.zoom = Math.max(1, Math.min(16, WI.zoom * f)); wiSee(true); wiDraw(); };
+  $('wiIn').addEventListener('click', () => zoom(2)); $('wiOutZ').addEventListener('click', () => zoom(0.5));
+  // a tap takes the nearest move; a sideways drag moves along the years; up and down still scrolls the page
+  const svg = $('wiSvg'); let p = null;
+  svg.addEventListener('pointerdown', (e) => { p = { x: e.clientX, y: e.clientY, mid: WI.mid, moved: false }; });
+  svg.addEventListener('pointermove', (e) => { if (!p) return; const dx = e.clientX - p.x; if (Math.abs(dx) > 8) p.moved = true; if (p.moved && WI.zoom > 1) { WI.mid = p.mid - dx / WI.w / WI.zoom; wiChart(wiOut()); } });
+  const up = (e) => { const q = p; p = null; if (!q || q.moved || e.type === 'pointercancel') return; const b = svg.getBoundingClientRect(), k = WI.w / b.width, X = (e.clientX - b.left) * k, Y = (e.clientY - b.top) * k;
+    const near = WI.pts.map(([i, x, y, big]) => [i, Math.hypot(x - X, y - Y) - (big ? 8 : 0)]).sort((m, n) => m[1] - n[1])[0]; if (near && near[1] < 34) { WI.sel = near[0]; wiDraw(); } };
+  svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); svg.addEventListener('pointerleave', () => { p = null; });
+}
+// keep the chosen move in view when the years are zoomed
+function wiSee(centre) { const M = WI.d.moves, a = Date.parse(M[WI.show[0]].d), z = Date.parse(M[WI.show[WI.show.length - 1]].d), at = (Date.parse(M[WI.sel].d) - a) / Math.max(1, z - a); if (centre || Math.abs(at - WI.mid) > 0.42 / WI.zoom) WI.mid = at; }
 'use strict';
 // NBA GM Savant — reads /gms/index.json and /gms/g/<gm>.json (pipeline/basketball/gm/build_page.py).
 // Only the headline carries a percentile, always with its pool. Skills are what happened, in Savant
@@ -2061,7 +2260,7 @@ function controls(k, redraw) {
 }
 
 // ---------------------------------------------------------------- one GM
-const TABS = [['over', 'Overview'], ['draft', 'Draft'], ['trades', 'Trades'], ['roster', 'Roster and cap'], ['style', 'Style'], ['log', 'Every decision']];
+const TABS = [['over', 'Overview'], ['draft', 'Draft'], ['trades', 'Trades'], ['roster', 'Roster and cap'], ['style', 'Style'], ['whatif', 'What if'], ['log', 'Every decision']];
 function show(file, tab) {
   TAB = TABS.some((t) => t[0] === tab) ? tab : 'over';
   if (CUR && CURFILE === file) { view('card'); return pane(); }
@@ -2098,7 +2297,7 @@ function pane() {
   const s = CUR.spells[SPELL];
   TABS.forEach(([k]) => { $('p-' + k).hidden = k !== TAB; const b = $('t-' + k); b.setAttribute('aria-selected', k === TAB); b.tabIndex = k === TAB ? 0 : -1; });
   document.querySelectorAll('.tip').forEach((t) => { t.hidden = true; });
-  ({ over: () => { timeline(s); skills(s); }, draft: () => draftChart(s), trades: () => tradeChart(s) }[TAB] || (() => {}))();
+  ({ over: () => { timeline(s); skills(s); }, draft: () => draftChart(s), trades: () => tradeChart(s), whatif: () => whatIf(s) }[TAB] || (() => {}))();
 }
 // a league ruling: what it took, line by line, then what the player it was about gave the team
 function penalty(s) {
@@ -2670,7 +2869,7 @@ load('index.json').then((idx) => {
   $('ver').textContent = $('footVer').textContent = 'v' + idx.meta.version;
   $('through').textContent = `Decisions through ${idx.meta.through}.`;
   teamGrid();
-  seg('homeSeg', home); seg('lbSeg', rankings); seg('skWho', skillView); seg('skEnd', skillView); seg('csWho', calls); seg('pickSeg', pickRound);
+  wiStart(); seg('homeSeg', home); seg('lbSeg', rankings); seg('skWho', skillView); seg('skEnd', skillView); seg('csWho', calls); seg('pickSeg', pickRound);
   controls('home', () => home()); controls('lb', () => rankings());
   $('treeFind').addEventListener('input', treeTab);
   $('skillSel').addEventListener('change', () => { STATE.sk = 15; skillView(); });
