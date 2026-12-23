@@ -942,6 +942,63 @@
    ]
   },
   {
+   "id": "NFL Savant adjusted EPA (epadbx, epacarx)",
+   "definition": "His EPA per dropback (quarterbacks) or per carry (running backs) plus what the defense and its coordinator, his teammates on the field, his line, the situation, and for passers the play design and weather, were worth against an average play that season. The effects come from one ridge regression per play type, on every play since 2013; the line, and for carries everyone who blocks, is rated on pressure or line yards in other games. His own play-caller and leftover team effect are not taken out.",
+   "covers": "Quarterbacks and running backs, 2013 on, regular season. Play design is charted from 2022. Not tracked before 2013, or for a season whose yearly state has not been built",
+   "inputs": "nflverse play-by-play, participation (2016 on, after the season), snap counts, FTN charting, contracts, draft, schedules; play_callers.py",
+   "second_calc": "adjepa/check.py reads the raw files with its own code and solves the effects one family at a time: every man of 2026 with 50 plays agrees within .0001 EPA a play. For 2013 to 2025 (Dec 22 2026) all 20 million entries of the plays table were rebuilt by separate code, 0 differ, and the fit was solved again by a different method, 0 differ",
+   "totals": "The parts on each card add up to the number, and each part averages zero over the season's plays; no part moves a man with 50 plays more than .15. Scrambling who played takes the teammate, line and quarterback parts to nothing on unseen plays",
+   "cases": "tests_adjepa.py: a two-defense league solved on paper, with and without an opinion from past seasons; Peyton Manning 2013, Patrick Mahomes 2018, Justin Fields 2022, Saquon Barkley 2024, Jared Goff 2025",
+   "outside": "ESPN's own opponent adjustment (QBR less raw QBR) agrees with our defense part at .56 over 506 quarterback seasons. Nobody publishes the whole number",
+   "gate": "refresh_current.sh runs adjepa/check.py after the build and before the commit: a failure stops the refresh and turns the Control Room red. It also fails when snap counts are missing for a quarter of team games after week 2, or put more than 11.5 men on a side. pipeline/football/tests_adjepa.py is in check:bug-squash",
+   "checks": [
+    "pipeline/football/adjepa/check.py",
+    "pipeline/football/tests_adjepa.py",
+    "pipeline/football/adjepa/validate.py"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "NFL Savant adjusted EPA for receivers and defenders (epasnx, covepa, rushepa, rsepa)",
+   "definition": "epasnx: EPA of the throws that went to him, less what the defense, the situation, the play design and the weather were worth against an average target to his position that season, over the pass plays he was on the field for; his quarterback is not taken out. covepa: -.731 a target, +.503 a catch, +.073 a yard, +1.515 a touchdown, -2.933 an interception, on the targets he was charted on, less how good the passing games he faced were and the weather, over his pass snaps. rushepa: .16 a hurry, .40 a hit, 1.63 a sack, less how easily the offenses he faced give up pressure, over his pass snaps. rsepa: the EPA lost by the offense on the called runs he tackled that lost EPA, shared between the men credited, over his run snaps; nothing is taken out",
+   "covers": "Regular season. Receivers, tight ends and backs 2016 on; coverage and pass rush 2018 on (when the charting starts); run stops 2016 on. Each man is ranked against his position. Not tracked for a season whose yearly state has not been built",
+   "inputs": "nflverse play-by-play, participation, snap counts, FTN charting, Pro Football Reference advanced defense, draft, schedules; play_callers.py",
+   "second_calc": "adjepa/check.py works all four out from the raw files with its own code on every refresh: every man of 2026 agrees within .0001 a snap. For 2013 to 2025 the counts and plain totals of every man were added up again from the raw files (research/nfl-adjusted-epa/positions/past.py)",
+   "totals": "The parts on each card add up to the number, and a receiver's parts average zero over the season's targets to his position. The event values explain 77% of what the targets were worth in EPA",
+   "cases": "tests_adjepa.py (OtherPositions): a charted game worked by hand, a man the lineups miss, a game not charted yet, a shared tackle, a receiver's parts",
+   "outside": "Nobody publishes these. The raw counts are Pro Football Reference's and nflverse's own",
+   "gate": "refresh_current.sh runs adjepa/check.py after the build and before the commit: a player who differs, a missing kind of number, or a card that does not show the checked number stops the refresh and turns the Control Room red. tests_adjepa.py is in check:bug-squash",
+   "checks": [
+    "pipeline/football/adjepa/check.py",
+    "pipeline/football/tests_adjepa.py",
+    "pipeline/football/adjepa/validate.py"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "NFL Savant adjusted EPA for punters and kickers (pepax, fgpax)",
+   "definition": "pepax: his EPA per punt less what the spot, the weather and the return team were worth. fgpax: points from field goals over what an average kicker of that year makes from the same distances in the same weather, per try, blocked kicks left out; the chance of a make comes from one logistic curve in distance, year and weather",
+   "covers": "Regular season, 2013 on. Punters against punters, kickers against kickers. Not tracked before 2013",
+   "inputs": "nflverse play-by-play (spot, distance, result, wind, temperature, roof, surface)",
+   "second_calc": "adjepa/check.py works both out from the raw files with its own code on every refresh: every man of 2026 agrees within .0001 a kick, and every man of 2013 to 2025 agrees within .0001",
+   "totals": "The parts on each card add up to the number, and a punter's parts average zero over the season's punts",
+   "cases": "tests_adjepa.py (OtherPositions): a make and a miss indoors, a make in the wind, a block",
+   "outside": "On unseen seasons the kicking curve predicts makes as well as nflverse's own (log loss .3763 against .3764)",
+   "gate": "refresh_current.sh runs adjepa/check.py after the build and before the commit: a player who differs, a missing kind of number, or a card that does not show the checked number stops the refresh and turns the Control Room red. tests_adjepa.py is in check:bug-squash",
+   "checks": [
+    "pipeline/football/adjepa/check.py",
+    "pipeline/football/tests_adjepa.py",
+    "pipeline/football/adjepa/validate.py"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
    "id": "NFL Savant ANY/A (card anya, game lines, same-point baselines; nfl.player_games.anya)",
    "definition": "(passing yards + 20 x passing touchdowns - 45 x interceptions - yards lost to sacks) / (attempts + sacks), regular season. nflverse writes yards lost to sacks as a negative number; they are always taken off, never added. The All-Savant score alone still reads the figure as it was before (row field awin), because its weights were fitted on that.",
    "covers": "Every passer, 1999 on, regular season; ranked among qualified quarterbacks of the season or of all seasons since 1999",

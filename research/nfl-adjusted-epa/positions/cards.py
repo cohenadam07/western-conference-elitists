@@ -1,0 +1,8 @@
+import json,sys; sys.path.insert(0,'/tmp/w/pos'); import pandas as pd,numpy as np; from evalu import w
+D=json.load(open('/home/user/western-conference-elitists/public/football-savant-data.json'))['data']; D={**D,'2026':json.load(open('/tmp/w/cur3.json'))['data']['2026']}
+R=[(p['id'],int(y),p['name'],p['pos'],p['team'],p['m'],p['d'],p.get('axs') or {},p.get('ax') or {}) for y in D for p in D[y]['players'] if int(y)>=2013]
+for k,den,mn,ps,cmp in(('epasnx','opsnap',150,('WR','TE','RB'),'ypps'),('rushepa','dpsnap',250,('ED','DI','LB'),'prsspass'),('covepa','dpsnap',250,('CB','S','LB'),'ratall'),('rsepa','drsnap',150,('ED','DI','LB','CB','S'),'rstoprate'),('pepax','punt',40,('P',),'pepa'),('fgpax','fga',20,('K',),'fgoe')):
+    for s in ps:
+        t=pd.DataFrame([(i,y,nm,tm,m[k],m.get(cmp),d[den],sum((a.get(k) or {}).values()) if k!='pepax' else sum(b.values())) for i,y,nm,p,tm,m,d,a,b in R if p==s and k in m and d.get(den,0)>=mn],columns=['i','y','nm','tm','v','c','n','ax']); t['pl']=t.v-t.ax; u=t.assign(y=t.y+1).merge(t,on=['i','y'],suffixes=('0','1')); n=np.minimum(u.n0,u.n1); mv=u[u.tm0!=u.tm1]; q=u.dropna(subset=['c0','c1'])
+        print(k,s,len(u),'repeats %.2f (plain %.2f), moved %.2f (%d), %s %.2f | spread %.4f, most moved by adjusting %.4f | vs %s %.2f'%(w(u.v0,u.v1,n),w(u.pl0,u.pl1,n),w(mv.v0,mv.v1,np.minimum(mv.n0,mv.n1)),len(mv),cmp,w(q.c0,q.c1,np.minimum(q.n0,q.n1)),t.v.std(),t.ax.abs().max(),cmp,t.v.corr(t.c)))
+    t=pd.DataFrame([(y,nm,p,m[k]) for i,y,nm,p,tm,m,d,a,b in R if k in m and d.get(den,0)>=mn],columns=list('ynpv')).sort_values('v'); print('   ',t.head(3).values.tolist(),t.tail(3).values.tolist())
