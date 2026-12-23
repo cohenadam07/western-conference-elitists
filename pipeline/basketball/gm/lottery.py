@@ -173,10 +173,11 @@ SCHEDULED = {1999: 50, 2012: 66, 2021: 72}     # lockout and pandemic schedules,
 SEASON_END = {1999: '1999-05-06', 2012: '2012-04-27', 2020: '2020-08-15', 2021: '2021-05-17'}   # regular seasons that ran past April
 
 
-def draws(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, ceiling=None, carry=None):
+def draws(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, ceiling=None, carry=None, ahead=None):
     """(teams, slot of each one's own first, place of each by record alone) in n simulated drafts of year Y, as of a date: two arrays, (draws,
     teams), slots from 1. The second round goes by record. ceiling(teams): draw's; carry: paths(). Draft years after 2029 use the 2027-29
-    rules (the NBA has not set later ones): the result says so (rules_flag)."""
+    rules (the NBA has not set later ones): the result says so (rules_flag). ahead: {team: (win%, sd)} expected of that season on the day from more
+    than the last record (snapshots.outlook: the roster too); without it, the last record alone."""
     rng = np.random.default_rng(seed)
     season = R.get(Y)
     teams = teams or sorted(season) if season else sorted(R[max(R)])
@@ -195,6 +196,8 @@ def draws(R, fits, m, Y, as_of, n=2000, seed=0, teams=None, ceiling=None, carry=
             prior[f] = (0.5 + r_k * (last[0] - 0.5), s_k)
         else:
             prior[f] = (0.5, fits[7][1])
+        if ahead and f in ahead:
+            prior[f] = ahead[f]
     # The season's length as scheduled, not as many games as the data happens to hold: a season still being played
     # (the current one, or any season seen from a date inside it) would otherwise be simulated as a 15- or 50-game
     # season, and the grade of a 2019 trade would move with how far into 2026 the data ran. Once the regular season's
@@ -227,7 +230,7 @@ def simulate(R, fits, m, Y, as_of, n=2000, seed=0, teams=None):
     return {f: np.bincount(slot[:, i], minlength=61) / n for i, f in enumerate(teams)}
 
 
-def paths(R, fits, m, years, as_of, n=2000, seed=0, before=None):
+def paths(R, fits, m, years, as_of, n=2000, seed=0, before=None, ahead=None):
     """The same simulation carried over several drafts: {year: draws()}, row i of every year being one path. A team that is bad
     one year is likelier to be bad the next, so a pick kept under its protection this year is a better pick next year; the
     slot chances of each year on its own are simulate()'s (the yearly deviations share the one-season correlation rho_1).
@@ -245,7 +248,7 @@ def paths(R, fits, m, years, as_of, n=2000, seed=0, before=None):
         return np.tile([b.get(f, 99) for f in teams], (n, 1))
     for i, Y in enumerate(years):
         gap = Y - years[i - 1] if i else 1
-        out[Y] = draws(R, fits, m, Y, as_of, n=n, seed=int(rng.integers(1 << 31)), carry=(Z, r ** gap),
+        out[Y] = draws(R, fits, m, Y, as_of, n=n, seed=int(rng.integers(1 << 31)), carry=(Z, r ** gap), ahead=ahead and ahead(Y),
                        ceiling=(lambda t, Y=Y: ceilings(was(Y - 1, t), was(Y - 2, t))) if before else None)
     return out
 

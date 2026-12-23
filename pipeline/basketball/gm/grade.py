@@ -335,7 +335,7 @@ def pv_player_seasons(pid, as_of, team_hint=None, draft=None):
         y = base + k
         f = cf
         if ys and y == ys:
-            f = cf * ((1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0]) if isinstance(pid, int) and ys >= 1997 else 0.5)
+            f = cf * (1 - SN.season_share(ys, as_of))          # a season under way: the games still to come
         out[y] = v * f
     return out, snap
 
@@ -1041,9 +1041,28 @@ def career_total(pid, y0, proj_id=None, draft=None):
 
 
 # ---------------------------------------------------------------- confidence and credit
+LEANS = 50                          # points (about a win and a half): below it a small sample moves nothing anyone would notice
+
+
+def small_sample(aid, date):
+    """'small sample: ...' where a player the grade that day leans on had barely played: under proj.ENOUGH possessions over his last three seasons
+    and the one under way. None for a man who had not played yet: he is priced at his draft slot, an average by design."""
+    pid = pid_of(aid)
+    bp, T, ys = SN.BY.get(pid, {}), SN.origin(date), SN.in_season(date)
+    if not T:
+        return None
+    n = sum(r['poss82'] for y, r in bp.items() if T - 3 < y <= T)
+    if n < SN.proj.ENOUGH and ys and ys >= 1997 and isinstance(pid, int):
+        xs = SN.instream.std(SN.instream.shared(), pid, ys, date)
+        n += 1000 * xs[SN.instream.STD_NAMES.index('poss_k')] if xs else 0
+    if not 0 < n < SN.proj.ENOUGH or abs(pv_total(aid, date, season_of(date))[0] or 0) < LEANS:
+        return None
+    return f"small sample: {A.get(aid, {}).get('name') or 'he'} had played {n:,.0f} NBA possessions in three seasons, so the grade that day leans on an average as much as on him"
+
+
 def low_conf(tx, assets, date):
-    why = []
-    if tx in REP_TX:
+    why = [x for x in (small_sample(a, date) for a in assets if a.startswith('player:')) if x]
+    if tx and tx in REP_TX:
         why.append('a repaired ledger event in this transaction')
     for a in assets:
         if any(lo <= date <= hi for lo, hi in REP_ASSET.get(a, [])):
@@ -1374,7 +1393,7 @@ def roster_moves():
                     'at_time_note': 'not enough earlier data' if early else None, 'models': [model] if model else [],
                     **({'starts': f'{first - 1}-{str(first)[2:]}'} if typ == 'extension' else {}),
                     **({'turned_out_note': f'too early: the extension starts in {first - 1}-{str(first)[2:]}'} if waits else {}),
-                    'low_confidence': [KEPT_NOTE] + ([] if filed else ['its first season is not on file: counted from the season after he signed']),
+                    'low_confidence': low_conf(None, [aid], r['date']) + [KEPT_NOTE] + ([] if filed else ['its first season is not on file: counted from the season after he signed']),
                     'credit': credit(r['to'], r['date']), 'source': r['source']})
     return out
 

@@ -119,7 +119,7 @@ class Job:
                 T[y] += share * -np.array([TC.delta_played(team, y, p) for p in GRID])
             elif r['active']:
                 P[y] += gm5.weight_on(segs, GR.TODAY)                              # so far in the margin, the rest in what he leaves
-                T[y] += share * done * -np.array([TC.delta_projected(team, y, p * (1 - done), today=True)[0] for p in GRID])
+                T[y] += share * done * -np.array([TC.delta_projected(team, y, p, today=True)[0] for p in GRID])
             else:
                 P[y] += share * done
         for by, day, w in book['left']:
@@ -137,7 +137,6 @@ class Job:
                         continue
                     E = np.array([c['E'] - TC.delta_played(team, y, p) for p in GRID])
                     q = g * rest
-                    f = 1.0
                 else:
                     c = TC.projected(team, y, today=True)
                     if not c:
@@ -145,14 +144,13 @@ class Job:
                     tot = c['held'] + max(0.0, lv - c['mean_held'])
                     if tot <= 0:
                         continue
-                    f = 1 - gm5.played_share(team, y) if y == now else 1.0
-                    q = g * f
-                    E = np.array([c['chance'] - TC.delta_projected(team, y, p, today=True)[0] for p in q])
+                    q = g * rest
+                    E = np.array([c['chance'] - TC.delta_projected(team, y, p, today=True)[0] for p in GRID])
                 own = L / tot
                 left = np.clip((L - q) / np.maximum(tot - q, 1.0), 0.0, max(1.0, own))
                 left[np.array(GRID) == 0] = own
                 base = own * float(np.interp(0, g, E))
-                T[y] += disc * f * (left * E - base)
+                T[y] += disc * (left * E - base)
         self.P, self.T = P, T
         # the title chance in each season he ran the team, with points taken out: what the page draws
         self.C = {}
@@ -162,8 +160,8 @@ class Job:
                 if c and P.get(y):
                     self.C[y] = [c['E'] - TC.delta_played(team, y, p) for p in GRID]
             elif r['active'] and TC.projected(team, y, today=True):
-                f, c = 1 - gm5.played_share(team, y), TC.projected(team, y, today=True)
-                self.C[y] = [c['chance'] - TC.delta_projected(team, y, p * f, today=True)[0] for p in GRID]
+                c = TC.projected(team, y, today=True)
+                self.C[y] = [c['chance'] - TC.delta_projected(team, y, p, today=True)[0] for p in GRID]
         self.m = []
         for d, need in zip(decs, links(decs, became)):
             kept = d['type'] in RETAIN + LET_GO

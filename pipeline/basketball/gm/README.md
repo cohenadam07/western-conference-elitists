@@ -94,11 +94,12 @@ Rules worth knowing:
 
 | file | what |
 |---|---|
-| `model_data.py` | every player-season with its Savant value (via tools/savant-value/value.py), on an 82-game footing too |
-| `proj.py` | the projection model: P(in the league) x E[value | in the league], five seasons ahead; `eval` (out of sample, split by player), `fit` (one version per season, fit only on outcomes through it) |
-| `picks.py` | the pick value curve: log-linear in slot, the latest five complete drafts (chosen by forward-chained tests); one version per season |
-| `lottery.py` | where an unconveyed pick lands: measured team-strength regression, in-season blend (m = 20 games), each era's lottery rules as known on the day, protections; 4,000 simulated drafts, the years from 2027 drawn one after another because of who may not pick high twice or three times running. Class strength is not in a price until the last four weeks before the draft: high school rankings and college play by Dec 20 or Feb 1 were tested and did not make prices better (docstring of `classes.py`) |
-| `instream.py` | the in-season version (1996-97 on): last season's inputs plus the season so far, each rate less the league's to that date (1.1) |
+| `model_data.py` | every player-season with its value (rating.py: the Value tab's player rating; Savant value via tools/savant-value/value.py is part of it), on an 82-game footing too |
+| `rating.py` | the rating itself: this season's box score plus what his lineups did beyond it over six seasons (docstring: how it was tested against Savant value alone); `tests_rating.py` |
+| `proj.py` | the projection model: P(in the league) x E[value | in the league], ten seasons ahead, from three seasons of value and minutes, age, how good he is when he plays, room to grow (his best season, by the years he is short of 27), usage, and a torn ACL, Achilles or knee tendon (1.2), and how little he has played (1.3: under 750 possessions, men said to be worth 79 gave 37); a man who has sat out whole seasons has his own model; `eval` (out of sample, split by player), `fit` (one version per season, fit only on outcomes through it) |
+| `picks.py` | the pick value curve: log-linear in slot, the latest eight complete drafts (chosen by forward-chained tests); one version per season |
+| `lottery.py` | where an unconveyed pick lands: measured team-strength regression, in-season blend (m = 20 games), each era's lottery rules as known on the day, protections; for this season's pick and the next, the roster on the day beside the last record (`snapshots.outlook`: own firsts since 1994 missed by 3 to 11% less, better in 16 to 26 of 31 drafts by time of year; nothing beyond); 4,000 simulated drafts, the years from 2027 drawn one after another because of who may not pick high twice or three times running. Class strength is not in a price until the last four weeks before the draft: high school rankings and college play by Dec 20 or Feb 1 were tested and did not make prices better (docstring of `classes.py`) |
+| `instream.py` | the in-season version (1996-97 on): last season's inputs plus the season so far, each rate less the league's to that date, the games he has missed, men back from a missed season (1.2), and what he is giving this season, his box score read as player value and pulled toward his last three (1.3: a real leap or fall used to be believed only half; error for the rest of the season down 10% by Dec 20 and 18% by Feb 1, out of sample). The season under way counts only for its games still to come (B482) |
 | `class_outlook.py` | how each draft class since 2014 has played, how it looked before its draft (college play for age, the WCE board) and what is known of the next one (`class_next.json`, by hand, drops out by its own date), to `gms/class-outlook.json`; in no grade. `tests_class_outlook.py` works it out again |
 | `college_box.py` | puts CBB Savant's box impact on each first-rounder in `prospects.json`, one scale for every draft (B480); run once a year after the draft's men are added, then `classes.py` |
 | `whatif.py` | the What if tab: a GM's score with moves taken out, or only some kept (`gms/whatif/<gm>.json`); `tests_whatif.py` works them out again from the season totals |
@@ -150,7 +151,7 @@ Re-signings (Module 5 fix): a signing by the team that held his rights just befo
 weighted by stake, per spell; minimum detectable correlation at 80% power) -> `out/gm_repeatability.*`.
 `report6.py` -> `out/review_report.txt`. Headline is GM Value Added above an average GM (`gm_value_added`, ranked
 with two or more seasons); the spec formula is `gmva_original` (Data Room only); `gm_value_added_margin` takes
-production from game margin (56 value points per margin point, measured) instead of player value.
+production from game margin (73 value points per margin point, measured) instead of player value.
 Fixes in this module: inverted zero-game tenures (credit.repair_inverted), sourced hierarchy beats an undated
 handover, unplayed first-rounders valued from their slot, left/inherited valued at the edges of full charge, the
 pre-2017 unknown-protections flag on every future pick.

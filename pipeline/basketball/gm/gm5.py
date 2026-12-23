@@ -110,10 +110,10 @@ for (team, y), v in TEAMVAL.items():
 LEAGUE_AVG = {y: float(np.mean(v)) for y, v in LEAGUE_AVG.items()}
 
 
-# Team results: mean game margin by team-season. Savant value above the league average tracks margin at about 56
-# value points per point of margin in every era (1980s 56, 1990s 55, 2000-07 57, 2008-25 56; correlation 0.80 in each),
-# so margin x 56 is the same scale. It counts what player value misses: defense before 2007-08, fit, coaching.
-MARGIN_TO_VALUE = 56.0
+# Team results: mean game margin by team-season. Player value above the league average tracks margin at about 73
+# value points per point of margin (1980s 74, 1990s 72, 2000-07 79, 2008-15 75, 2016-26 67; correlation 0.97 to 0.98 in each;
+# with Savant value alone 56, and 0.80), so margin x 73 is the same scale. It counts what player value misses: fit, coaching.
+MARGIN_TO_VALUE = 73.0
 _R = json.load(open(os.path.join(OUT, 'results.json')))
 MARGIN = {}
 for _k, _teams in _R.items():
@@ -313,8 +313,7 @@ def realized_seasons(a, d, team):
     y0 = GR.season_of(d)
     if own_unmoved(a, d):
         return weighted(a, d, team)[0]
-    g = season_games(team, y0)
-    after = (sum(1 for x in g if x >= d) / len(g)) if g else 1.0
+    after = 1 - played_share(team, y0, d) if season_games(team, y0) else 1.0
     with controlled():
         vals = GR.rv(a, team, d)
     return [(y, v * after if y == y0 and a.startswith('player:') and not GR.rights_window(a, d) else v)
@@ -466,8 +465,8 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
 
     def proj(by, day, today):
         y0, lv = GR.season_of(day), league_value(day)
-        rest = 1 - played_share(team, y0, None if day >= GR.TODAY else day)                  # B476: a season under way is his to hand on only for the games left
-        return sum(v * GR.w(y, y0) * (rest if y == y0 else 1.0) * TC.rate_level_projected(team, y, lv, as_of=day, today=today) for y, v in by.items())
+        # a season under way is his to hand on only for the games left: the projection counts no more than those (B476, B482)
+        return sum(v * GR.w(y, y0) * TC.rate_level_projected(team, y, lv, as_of=day, today=today) for y, v in by.items())
 
     def real(by, day):
         y0 = GR.season_of(day)
@@ -475,7 +474,7 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
         own = {y - OWN_SEASONS: v for y, v in by.items() if y > OWN_SEASONS}      # the team's own picks: as projected that day
         by = {y: v for y, v in by.items() if y < OWN_SEASONS}
         return proj(own, day, False) + sum(v * GR.w(y, y0) * (TC.rate_level_played(team, y, TEAMVAL.get((team, y), 0.0)) if y <= TC.LAST_PLAYED
-                                      else TC.rate_level_projected(team, y, lv, today=True) * (1 - played_share(team, y) if y == GR.NOW_SEASON else 1.0)) for y, v in by.items())
+                                      else TC.rate_level_projected(team, y, lv, today=True)) for y, v in by.items())
     inh_at = sum(w * proj(by, d, False) for by, d, w in inh)
     left_at = sum(w * proj(by, d, d == GR.TODAY) for by, d, w in left)
     res = {'titles_produced_above_average': round(above, 4), 'titles_expected': round(expected, 4), 'titles_won': round(won, 4), 'titles_team_won': round(team_won),

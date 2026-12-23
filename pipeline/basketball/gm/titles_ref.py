@@ -7,7 +7,7 @@ titles_ref.py — what the title model needs from the rosters (imports gm5, so o
    holdings (players and picks, gm5.holdings) are projected season by season for ten seasons with the point-in-time
    snapshots (gm5.asset_seasons: the models as of that day, a second-round stash at nothing). A team's projected
    strength in a season is the sum; relative to the league is that minus the league's mean on the same day.
-2. Each team-season's players by value (Savant value times his share of the team's minutes), for the top-heavy test.
+2. Each team-season's players by value (player value times his share of the team's minutes), for the top-heavy test.
 3. The scale from luck-adjusted margin to value points (gm5.ADJ_TO_VALUE).
 
     python3 titles_ref.py     # -> out/title_refs.json
@@ -72,6 +72,7 @@ def main():
     tv = {str(y): {t: sorted((round(x, 1) for x in xs), reverse=True)[:15] + [round(sum(xs), 1)] for t, xs in d.items()}
           for y, d in vals.items()}
     res = {'adj_to_value': gm5.ADJ_TO_VALUE, 'horizon': HORIZON, 'today': GR.TODAY, 'refs': out,
+           'played': {t: round(gm5.played_share(t, GR.NOW_SEASON), 4) for t in teams_on(GR.NOW_SEASON)},      # of this season's games
            'team_values': tv, 'team_values_note': 'per team-season: the top 15 players by value (value x share of the team\'s minutes), then the team total'}
     tmp = os.path.join(OUT, 'title_refs.json.tmp')
     json.dump(res, open(tmp, 'w'), separators=(',', ':'))

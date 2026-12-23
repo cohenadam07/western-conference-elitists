@@ -61,6 +61,10 @@ function wiDraw() {
   $('wiRank').innerHTML = `<div class="wi-r"><b>${ord(now)}</b><span class="ts">now</span></div><span class="wi-a" aria-hidden="true">→</span><div class="wi-r new ${rank < now ? 'up' : rank > now ? 'dn' : ''}"><b>${ord(rank)}</b><span class="ts">${rank === now ? 'no change' : `${rank < now ? '▲ up' : '▼ down'} ${Math.abs(rank - now)}`}</span></div>
     <div class="wi-f"><span>Score <b>${sgn(s.blended)}</b> → <b>${sgn(score)}</b></span><span>Points <b>${sgn(s.gm_value_added['0.05'])}</b> → <b>${sgn(s.gm_value_added['0.05'] + r.pts)}</b></span><span>Titles added <b>${tt(s.titles_added)}</b> → <b>${tt(s.titles_added + r.tit)}</b></span></div>`;
   $('wiTrack').innerHTML = `<i class="a" style="left:${at(now)}%"></i><i class="b" style="left:${at(rank)}%"></i>`; $('wiOf').textContent = `of ${B.length} ${whom}, everyone else as they are`;
+  // the one move his place leans on most: out by itself, with what falls with it, it moves him the furthest
+  if (!W.lean) W.lean = W.show.map((i) => { const v = s.blended + wiSum(wiDown(new Set([i]))).score; return { i, r: wiRank(v), by: Math.abs(v - s.blended) }; }).sort((p, q) => Math.abs(q.r - now) - Math.abs(p.r - now) || q.by - p.by)[0];
+  const ln = W.lean, m1 = M[ln.i];
+  $('wiLean').innerHTML = ln.r === now ? `No single move decides his place: he is ${ord(now)} without any one of them.` : `His place leans most on one move: ${esc(low(m1))} (${m1.d.slice(0, 4)}). Without it he would be <b class="${ln.r > now ? 'b' : 'g'}">${ord(ln.r)}</b>, not ${ord(now)}. <button class="chip" type="button" id="wiLeanB">See it</button>`;
   $('wiReset').disabled = !W.on.size;
   $('wiBar').hidden = !W.on.size; $('wiBarT').innerHTML = `${esc(nm)} <b>${ord(now)}</b> → <b class="${rank < now ? 'g' : rank > now ? 'b' : ''}">${ord(rank)}</b>${rank === now ? '' : ` <span class="ts">${rank < now ? '▲ up' : '▼ down'} ${Math.abs(rank - now)}</span>`}`;
   wiChart(out); wiCard(out); wiSeasons(r.by);
@@ -120,6 +124,7 @@ function wiStart() {
   ['wiReset', 'wiReset2'].forEach((k) => $(k).addEventListener('click', () => { WI.on = new Set(); wiDraw(); }));
   $('wiAll').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const ids = WI.show.filter((i) => wiFam(WI.d.moves[i].t) === b.dataset.k), all = ids.every((i) => WI.on.has(i)); ids.forEach((i) => (all ? WI.on.delete(i) : WI.on.add(i))); wiDraw(); });
   $('wiMore').addEventListener('click', () => { WI.n += 12; wiDraw(); });
+  $('wiLean').addEventListener('click', (e) => { if (!e.target.closest('button')) return; WI.sel = WI.lean.i; wiSee(true); wiDraw(); $('wiCard').scrollIntoView({ block: 'nearest' }); });
   $('wiList').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i) { const i = +b.dataset.i; wiFlip(i); const n = $('wiList').querySelector(`[data-i="${i}"]`); if (n) n.focus({ preventScroll: true }); } else { WI.sel = +b.dataset.s; wiDraw(); $('wiChart').scrollIntoView({ block: 'nearest' }); } });
   $('wiCard').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('wi-go')) return wiFlip(WI.sel); const k = WI.show.indexOf(WI.sel) + +b.dataset.go; if (WI.show[k] != null) { WI.sel = WI.show[k]; wiSee(); wiDraw(); } });
   const zoom = (f) => { WI.zoom = Math.max(1, Math.min(16, WI.zoom * f)); wiSee(true); wiDraw(); };

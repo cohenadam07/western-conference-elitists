@@ -36,6 +36,20 @@ class Terms(unittest.TestCase):
         self.assertEqual(P.all_terms(a, 'AAA')[0], ['the more favorable of AAA and CCC'])
 
 
+class Frozen(unittest.TestCase):
+    def test_the_rule(self):
+        over = {(2025, 'AAA'): True, (2025, 'BBB'): False, (2024, 'CCC'): True}
+        self.assertEqual(P.frozen('AAA', 2032, over), {'season': '2024-25', 'again': 0, 'clear': 0})
+        self.assertIsNone(P.frozen('AAA', 2031, over))                          # only the first seven drafts on
+        self.assertIsNone(P.frozen('BBB', 2032, over))
+        self.assertIsNone(P.frozen('CCC', 2031, over))                          # the rule began with 2024-25
+        self.assertEqual(P.frozen('AAA', 2032, over | {(2026, 'AAA'): False, (2027, 'AAA'): True}), {'season': '2024-25', 'again': 1, 'clear': 1})
+        self.assertIsNone(P.frozen('AAA', 2032, over | {(y, 'AAA'): False for y in (2026, 2027, 2028)}))              # under it three of four: free again
+        self.assertIn('one more of the next 2 seasons', P.freeze_words({'season': '2024-25', 'again': 1, 'clear': 1}, 300, 170))
+        self.assertIn('about 130 points', P.freeze_words({'season': '2024-25', 'again': 1, 'clear': 1}, 300, 170))
+        self.assertIn('moved to the end', P.freeze_words({'season': '2024-25', 'again': 2, 'clear': 0}, 300, 170))
+
+
 class Rules(unittest.TestCase):
     """Teams AAA, BBB, CCC and the 2030 draft alone. AAA's first went to BBB; BBB may swap seconds with CCC; the league took CCC's first."""
     def setUp(self):

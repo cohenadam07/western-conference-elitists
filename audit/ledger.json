@@ -1680,9 +1680,9 @@
   },
     {
       "id": "NBA GM Savant decision grades (nba.gm_decisions at_time, turned_out: trades, signings, re-signings, departures, waivers)",
-      "definition": "What a move brought until the player left. As it turned out: his Savant value, wherever a trade sent him, until he left as a free agent, was waived or released, or went in a sign-and-trade; seasons not played yet by the chance he is still there; picks and draft rights before a first season at the slot's average (from the 2014 draft, on the days around it, at what that class offered: own row) by the chance a team still has the player; in less out, up to ten seasons, 5% a year. At the time: the projection that day, each season by the chance, as known then, that he is still there. A drafted player's first contract has no grade of its own: it is part of the pick, or of the trade that brought his draft rights. A re-signing shows the value kept, a departure or waiver what his next team got: shown, not added. Draft grades keep the first ten seasons anywhere (own row).",
+      "definition": "What a move brought until the player left. As it turned out: his player value (own row), wherever a trade sent him, until he left as a free agent, was waived or released, or went in a sign-and-trade; seasons not played yet by the chance he is still there; picks and draft rights before a first season at the slot's average (from the 2014 draft, on the days around it, at what that class offered: own row) by the chance a team still has the player; in less out, up to ten seasons, 5% a year. At the time: the projection that day, each season by the chance, as known then, that he is still there. A drafted player's first contract has no grade of its own: it is part of the pick, or of the trade that brought his draft rights. A re-signing shows the value kept, a departure or waiver what his next team got: shown, not added. Draft grades keep the first ten seasons anywhere (own row).",
       "covers": "Every decision since 1979-80; at the time from 1985. Every grade was redone once on Dec 22 2026 at Adam's request (at_time_regrade.json, 2.0.0); the earlier ones are kept in frozen_at_time.json ('was'). Contract lengths are the seasons played out, so a later opt-out or waiver is a little hindsight; before 2005-06 contracts are not on file and the average chance of keeping such a player is used.",
-      "inputs": "The transaction ledger, model_seasons.json (Savant value, minutes by team), proj-1.1, instream-1.1, picks-1.0, control_versions.json, the Contract tab's control file (2005-06 on), sign_and_trades.json (78 published sign-and-trades, 2005 on; before 2005, ESPN's text)",
+      "inputs": "The transaction ledger, model_seasons.json (player value, minutes by team), proj-1.3, instream-1.4, picks-1.1, control_versions.json, the Contract tab's control file (2005-06 on), sign_and_trades.json (78 published sign-and-trades, 2005 on; before 2005, ESPN's text)",
       "second_calc": "tests_until_left.py adds up each finished stay season by season and team by team, walking the ledger forward: 11,562 stays, 0 differ (Dec 22 2026). 507 more, where a team waived a man and took him back the same season, cannot be split between his two stays and are left out",
       "totals": "conserve.py: the credits of all a team's decisions, with the moves no one decided, equal what its players produced in all 1,292 team-seasons since 1980-81. The sides of every trade sum to zero",
       "cases": "tests_until_left.py: Leonard to Toronto 2018 (one season of him against three of DeRozan; tests_pay_class.py: nine players traded under contract who had been read as signed and traded), Davis to the Lakers 2019, James to Miami 2010 (sign-and-trade)",
@@ -2173,7 +2173,7 @@
       "id": "NBA GM Savant GM Value Added and expected titles added, a GM in office (nba.gm_seasons and nba.gm_spells: inherited, left, gm_value_added, titles_added, blended)",
       "definition": "Produced (luck-adjusted margin above average while in charge) plus what is on the books today, on projection, minus what he took over as it turned out: what the team got from each inherited player and pick over ten seasons from that day at 5% a year, seasons not played yet on projection. Finished tenures use the same rule on both ends. The at-the-time figure values what he took over as projected on his first day",
       "covers": "Every tenure since 1979-80; ranks name their pool (every tenure, or GMs in office)",
-      "inputs": "The transaction ledger, Savant value by season, the projection and pick models, the title model",
+      "inputs": "The transaction ledger, player value by season, the projection and pick models, the title model",
       "second_calc": "tests_in_office.py: what one GM left equals what the next inherited, within 0.11 points and 0.0002 titles, whether or not the next is still in office; the parts add up to the total",
       "totals": "A trade's sides and a handover's sides add to zero (conserve.py)",
       "cases": "Jon Horst: Giannis Antetokounmpo's seasons in Milwaukee since 2017-18, added up by hand from the value table",
@@ -2245,6 +2245,40 @@
     "B477: from the 2027 draft the lottery drew 14 teams, not 16, without the rule against three top-five picks running, and a pick traded before May 28, 2026 was priced on rules nobody knew yet. Fixed Dec 23, 2026",
     "B478: a first traded between the lottery and the draft was priced as if the lottery were still to come (Fultz for Tatum, June 2017: the first pick priced at 832, worth 1,058 that day), and second-round picks as if the lottery ordered them. Fixed Dec 23, 2026"
      ]
+    },
+    {
+      "id": "NBA GM Savant player value (model_seasons.json: what every grade, inheritance and projection counts players in)",
+      "definition": "Points above a replacement-level player at his position (the 25th percentile of qualified men) that season: possessions times a rating per 100. The rating is his box score that season (BPM and Savant value, offense and defense apart) plus, from 2005-06, what his lineups did beyond that box score over six seasons, each one back at half; weights from the Value tab's mix.json. Every season scaled to the same league total a team",
+      "covers": "Every player-season 1979-80 on, regular season; before 2005-06 the box score alone; the season in progress as played so far",
+      "inputs": "public/contract-value/court/<season>.json, pipeline/basketball/contract_value/mix.json, the NBA Savant cards (BPM, Savant value, minutes, position)",
+      "second_calc": "tests_rating.py works values out again from the court files and the box part from the cards, by different code, to the rounding",
+      "totals": "Each season's league total a team equals the reference within 0.1%; teams added up go with their margin at r .97 or better (1,314 team-seasons)",
+      "cases": "tests_rating.py: named seasons by hand, and the best seasons on file",
+      "outside": "Out of sample against team results: this season's team net rating missed by 3.29 per 100 against 3.69 with Savant value alone (better in 20 of 20 seasons since 2006-07, and 24 of 24 on the box score alone before); a season ahead 3.80 against 4.00 (19 of 20)",
+      "gate": "gm-savant-cloud.yml runs tests_rating.py on the state it built",
+      "checks": [
+        "pipeline/basketball/gm/tests_rating.py"
+      ],
+      "bugs": [
+        "none"
+      ]
+    },
+    {
+      "id": "NBA GM Savant player forecast (proj-1.3, instream-1.4: expected value one to ten seasons ahead)",
+      "definition": "The chance he is in the league times what he gives if he is, each season ahead, as known that day. Inputs: three seasons of value and minutes, age, how good he is when he plays, his best season by the years he is short of 27, usage, draft slot, a torn ACL, Achilles or knee tendon; a man out for whole seasons has his own model. During a season (1996-97 on) also the season so far: rates, games missed, and what it comes to as player value. The season under way counts for the share of its game days still to come",
+      "covers": "Every player on every decision day since 1979-80; the version used was fitted only on seasons finished by then",
+      "inputs": "model_seasons.json, the Data Room's player-game tables, contract_value/injuries.json (2010-11 on)",
+      "second_calc": "tests_rating.py: growth and pace inputs by hand; the same numbers with every later season removed; what players have given and are still to give this season adds up to a season",
+      "totals": "Every version file carries the inputs the code gives it (1985 to 2026)",
+      "cases": "Kevin Durant after a season missed, Klay Thompson's injury day, tests_rating.py",
+      "outside": "Out of sample, by player: this season's error 44.1 to 39.8 points at Dec 20 and 41.3 to 33.9 at Feb 1 with what he is giving now; games missed took 3.5% and 5.7% off before that",
+      "gate": "gm-savant-cloud.yml runs tests_rating.py; gm_refit.py refuses a yearly refit that is worse",
+      "checks": [
+        "pipeline/basketball/gm/tests_rating.py"
+      ],
+      "bugs": [
+        "B482: as of today, projections left out the season being played (the day after the last game on file counted as after the season), and counted it as a whole season on top of the games already played. Cooper Flagg was read off his rookie year in December 2026. Found while rebuilding on the new rating; fixed Dec 23, 2026"
+      ]
     }
   ]
 }

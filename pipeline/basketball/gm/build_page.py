@@ -130,7 +130,11 @@ CHANGELOG = [
      'What if: a new tab on every GM\'s page. Take a move out, or keep only the ones you pick, and see his score, his rank and his title chances without it. His moves are on a timeline, the ones that helped above the line and the ones that hurt below it. '
      'This season: the games played so far had been counted as a full season for a GM in office, on top of the games still to come. Only the games played count now. '
      'Traded picks: a pick is priced as the team\'s it came from, on its own protections year by year, and under the lottery rules approved by that day. From the 2027 draft that is the new lottery: 16 teams, nearly even odds, and no team\'s pick first two years running or in the top five three years running. '
-     'A pick traded after the lottery is priced at the slot everyone knew it had.'),
+     'A pick traded after the lottery is priced at the slot everyone knew it had. For this season\'s pick and the next, the price reads the team\'s roster that day as well as its record. '
+     'Player value: every grade now counts players on the same rating as the Value tab, his box score plus what his lineups did beyond it. Added up by team it goes with results far more closely than before (correlation .97 against .80). '
+     'Forecasts: what a player is expected to give now reads his room to grow, how much runs through him, serious injuries, the games he has missed, how little he has played, and what he is giving this season. Values as of today had left out the season being played. '
+     'Draft picks: a drafted player\'s first contract is part of the pick, not a second grade. A pick the league has frozen because its team ended a season over the second apron says so. '
+     'Small samples: a grade that leaned on a player who had barely played says so.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -286,10 +290,11 @@ def _calib():
 
 NOTES = [
     ('Production', "Production is the team's scoring margin, with opponents' three-point and free-throw shooting moved 30%% of the way to the league average (Basketball-Reference opponent totals; 30%% is the share that best predicts a team's second half from its first, measured out of sample: the rest of opponents' shooting persists, more like defense than luck), at %.1f value points per point of margin, measured. Margin includes coaching." % gm5.ADJ_TO_VALUE),
-    ('The player-value line', 'The second line counts production as Savant player value above the league average team instead of margin.'),
-    ('Decision grades', 'Decision grades use Savant player value, which undersells defenders, until RAPM is part of Savant value.'),
+    ('The player-value line', 'The second line counts production as player value above the league average team instead of margin.'),
+    ('Player value', "A player's value is points above a replacement-level player at his position, on the same rating as the Value tab: his box score that season (BPM and Savant value), then what his lineups did beyond it over that season and the five before."),
+    ('What we expect of a player', 'What a player is expected to give comes from three seasons of value and minutes, his age, how good he is when healthy, his best recent season (counted more the younger he is), how much of the offense runs through him, how much he has played, and, during a season, how he has played and how much he has missed. A torn ACL, Achilles or knee tendon counts, and so does a whole season sat out. Each past grade uses only what was known that day.'),
     ('What a move counts', 'A trade or a signing counts each player only until he leaves: as a free agent, on waivers, or in a sign-and-trade. Traded on, he still counts, and what came back for him is the next trade. Re-signed, he still counts, and the re-signing gets its own grade beside it, not added. Draft picks are the exception: the first ten seasons count wherever they were played, because the grade is about who was picked. Points can miss what a title was worth, so expected titles are shown beside them.'),
-    ('Defense before 2007-08', 'Savant value before 2007-08 counts defense only through steals, blocks and rebounds.'),
+    ('Before 2005-06', "Lineups start in 2005-06. Before that a player's value is his box score alone, which undersells defenders."),
     ('League penalties', "When the league punishes a team for breaking the salary cap rules, the ruling gets its own grade: the picks taken away, at what each could be expected to bring on the day, and cap room taken up with no player for it, at what players paid that share of the cap usually give. The fine is dollars, so it has no points. The picks also leave the team's books that day, so GM Value Added already counts them; the ruling is not added again."),
     ('Expected control', 'What a GM inherited and left counts each later season by the chance the team still controls the player: 1 under contract (through any trade), then the rate at which teams have kept players like him. Both sides of a handover are valued the same day. Contract lengths are the seasons played out, so a later opt-out or waiver shortens them.'),
     ('Re-signing', 'Re-signings are credited with the value of the player kept, so the number may reflect the stars he had. Against cost (from 2005-06) it does not repeat, so it has no percentile.'),
@@ -365,7 +370,7 @@ CAREER = {}
 
 
 def career_value(aid):
-    """A player's whole career in Savant value (the order a trade's assets are named in), cached."""
+    """A player's whole career in player value (the order a trade's assets are named in), cached."""
     if not CAREER:
         for (vid, y), v in GR.VAL.items():
             CAREER[vid] = CAREER.get(vid, 0.0) + (v or 0.0)
@@ -665,7 +670,16 @@ def pick_ledger(held):
     """Every team's picks and swap rights of the next seven drafts (pickledger.py). held: {team: [assets]} today."""
     vals = {a: v for t in held for v, a in value_of(held[t], GR.TODAY, t) if a.startswith(('pick:', 'swap:'))}
     forfeits = json.load(open(os.path.join(HERE, 'forfeits.json')))['forfeits']
-    return pickledger.build(GR.A, GR.EV, GR.BYTX, held, vals, piece, lambda a, d: GR.pv_total(a, d, GR.season_of(d))[0] or 0, forfeits, sorted(held), gm5.NEXT_DRAFT, GR.TODAY)
+    ap = json.load(open(os.path.join(ROOT, 'pipeline', 'basketball', 'contracts', 'data', 'gm_feed', 'apron_status.json')))['teams']
+    over = {(int(k[:4]) + 1, gm5.franchise(k[8:]) or k[8:]): v['apron_status'] == 'over the second apron' for k, v in ap.items() if v['apron_status'] and int(k[:4]) + 1 < GR.NOW_SEASON}
+
+    def last(year, team, value):
+        """What that first would be worth as the last pick of its round: its value today by the ratio of the two over the same ten seasons."""
+        worth = lambda by: sum(x / 1.05 ** (k - GR.NOW_SEASON) for k, x in enumerate(by, year + 1) if k < GR.NOW_SEASON + GR.HORIZON)
+        own = worth(GR.SN.pick_value(year, 1, team, GR.TODAY)['by_season'])
+        end = worth([c[29] for c in GR.SN.cmodel(GR.SN.origin(GR.TODAY))[0]['by_season_after_draft']])
+        return value * end / own if value and own else None
+    return pickledger.build(GR.A, GR.EV, GR.BYTX, held, vals, piece, lambda a, d: GR.pv_total(a, d, GR.season_of(d))[0] or 0, forfeits, sorted(held), gm5.NEXT_DRAFT, GR.TODAY, over=over, last=last)
 
 
 def value_to(aids, d, team):
@@ -1231,7 +1245,7 @@ DICT = {
         'type': ('text', 'trade, draft, signing, re-signing, extension, left in free agency (his rights ended and he signed elsewhere: whether the team made an offer is not known), waiver, release, waiver claim, sign-and-trade, coach hire, coach firing', ''),
         'team': ('code', 'the deciding team', ''), 'credited': ('text', 'person:weight, " | " between', 'credit table'),
         'at_time': ('points', 'value of the decision with only what was known that day (up to ten seasons, 5%, each by the chance the player is still there)', 'point-in-time model, version in models'),
-        'turned_out': ('points', 'what it brought until each player left (free agency, waiver, sign-and-trade), plus projection by the chance he is still there; drafts: the first ten seasons anywhere, less the slot', 'Savant value, era footing'),
+        'turned_out': ('points', 'what it brought until each player left (free agency, waiver, sign-and-trade), plus projection by the chance he is still there; drafts: the first ten seasons anywhere, less the slot', 'player value (rating.py), era footing'),
         'at_time_note': ('text', 'why there is no at-the-time grade, when there is none (coach hires and firings have none; a drafted player\'s first contract has neither grade: it is part of the pick, or of the trade that brought his draft rights)', ''), 'low_confidence': ('text', 'reasons, " | " between', ''),
         'models': ('text', 'model versions behind the at-the-time grade', ''), 'grade_version': ('text', 'grading code version', ''), 'label': ('text', 'what happened', ''),
         'grade_basis': ('text', 'drafts: what the at_time grade is against: consensus (the best available on the consensus board) or slot (no consensus board for that draft: no at_time grade). turned_out is against the slot in every draft', 'boards.py: archived big boards'),
@@ -1256,7 +1270,7 @@ DICT = {
     'gm_seasons': ('one person at one team in one season', {
         'person_id': ('id', 'the person', ''), 'person': ('text', 'name', ''), 'team': ('code', 'team', ''), 'share': ('share', 'his credit weight over the season\'s games', ''),
         'produced_margin': ('points', 'margin with 30% of opponents\' shooting luck taken out x value per margin point x share', 'Basketball-Reference opponent totals'),
-        'produced_player_value': ('points', 'team Savant value above the league average x share', ''), 'decisions': ('int', 'decisions credited to him', ''),
+        'produced_player_value': ('points', 'team player value above the league average x share', ''), 'decisions': ('int', 'decisions credited to him', ''),
         'turned_out': ('points', 'his decisions\' how-it-turned-out grades x his weight', ''), 'at_time': ('points', 'the same, at the time', ''),
         'title_chance': ('share', 'the team\'s chance of the title that season (played seasons; the season in progress on today\'s projection)', 'titles.py: the season simulated'),
         'title_chance_average_team': ('share', 'the same team replayed at league-average strength', 'titles.py'),
