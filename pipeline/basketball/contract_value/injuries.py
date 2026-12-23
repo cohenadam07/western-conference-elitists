@@ -385,6 +385,8 @@ def tonight(folder=None, listed=espn_open, today=None):
         raise ValueError(f"the box scores are {y}'s and injuries.json is already on {data['live']}")
     now = today or dt.datetime.now(dt.timezone.utc).date()
     here = named(rows)
+    if y == data["live"] and len(here) < 0.9 * len(data["this"]):      # a cut or stand-in file would have everyone else hurt all year
+        raise ValueError(f"the box scores have {len(here)} players, and {len(data['this'])} have played this season")
     data["names"] = {**{i: n for i, n in data["names"].items() if i in data["last"]}, **here}
     people = People({y: rows}).also({i: n for i, n in data["names"].items() if i in data["last"]}, data["last"])
     try:

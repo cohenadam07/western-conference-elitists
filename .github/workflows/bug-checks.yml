@@ -123,11 +123,6 @@ jobs:
 
       - name: The bug-squash tests
         run: npm run check:bug-squash
-      # NBA Savant's Value tab: every per-$1M number and every worth against a second calculation (the nightly refresh runs
-      # the season under way through the same suite: pipeline/basketball/contract_value/gate.py)
-      - name: The Value tab
-        if: always()
-        run: npm run check:savant-paid
       # the Control Room's own tests, B93 among them: its built scripts hold nothing their sources lack
       - name: The Control Room
         if: always()
@@ -181,11 +176,42 @@ jobs:
           python3 -W ignore pipeline/dataroom/test_tracking_games.py || bad=1
           exit $bad
 
+  # On its own machine since Dec 23 2026: behind the bug-squash tests, a slow machine ran past the 35 minutes with every test passed.
+  # NBA Savant's Value tab: every per-$1M number and every worth against a second calculation (the nightly refresh runs
+  # the season under way through the same suite: pipeline/basketball/contract_value/gate.py)
+  value-tab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install --quiet "numpy>=2.0" "pandas>=2.2"
+      - run: npm run check:savant-paid
+
+  # one light for both: green only when both are
+  report:
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [checks, value-tab]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: .github/scripts
       - name: Control Room check-in
-        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         continue-on-error: true
         timeout-minutes: 2
         env:
           WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/control-room.sh bug-checks "${{ job.status }}"
+        run: bash .github/scripts/control-room.sh bug-checks "${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || 'success' }}"

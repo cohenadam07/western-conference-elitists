@@ -2,7 +2,7 @@
 """
 forecast_fit.py: learns and tests forecast.py's numbers (writes forecast_model.json and forecast_tests.json).
 
-Run once a year, when a season has finished and GM Savant's price of a point has been refitted for it.
+Run once a year, when a season has finished and point.py has been run for it.
 
   look      how far back each stat should look: a season back counts d as much as the one after it, and the average at his
             position counts as K attempts (or possessions). Picked on next seasons through 2014-15, scored on 2015-16 on.
@@ -18,7 +18,7 @@ Run once a year, when a season has finished and GM Savant's price of a point has
             before it, held to the most he was allowed. And whether a star wins more than the same points spread out (star_wins.py).
   injuries  whether the minutes forecast is fair after each kind of long absence, all of them and since 2017 alone.
   tear      how far under his forecast level a man plays the season after a torn ACL, Achilles or knee tendon.
-  under_way what the rest of a season holds for a man part way through it, and the minutes forecast made then (forecast.as_it_will_end).
+  under_way what the rest of a season holds for a man part way through it, and the minutes forecast made then (forecast.SO_FAR), and what his own injuries say about the games he will play (games).
   recovery  what each kind of long absence did to the players who had it, by age: their minutes in the three seasons after it
             against the 20 healthy players most like each of them the season before. Shown on the card; not an input.
   slot      what draft slot still says once a player has an NBA record, after each season.
@@ -462,8 +462,9 @@ def after_tear(b, q, lev, last):
 
 
 def under_way(b, o, model, folder):
-    """A season part played (F.as_it_will_end): what the rest of it holds, learned after 14, 21, 28, 41 and 55 games of every season since 2006-07. Then
-    the minutes forecast made at each of those points, both ways, against what he went on to play over the next three seasons."""
+    """A season part played: how many games of it say as much of his minutes a game from there as all of the last one (F.SO_FAR), after 14, 21, 28, 41 and
+    55 games of every season since 2006-07. Then the minutes forecast made at each of those points against what he went on to play over the next
+    three seasons, with his role of this season alone and moved toward it from last season's."""
     row, at_, seen = {(int(i), int(y)): n for n, (i, y) in enumerate(zip(b.id, b.y))}, (14, 21, 28, 41, 55), []
     for y in sorted(set(b.y[b.y >= 2006])):
         with gzip.open(os.path.join(folder, F.season(int(y)) + ".json.gz"), "rt", encoding="utf-8") as f:
@@ -484,33 +485,64 @@ def under_way(b, o, model, folder):
                     seen.append((k, n, min(q / done, 1), m / q, done / all_, min(left / (all_ - done), 1), (everyone.m[i] - m) / left if left else np.nan))
     z = pd.DataFrame(seen, columns=["k", "n", "now", "mpg", "part", "rest", "rest_mpg"])
     q = b.loc[z.k].reset_index(drop=True)
-    x = np.c_[np.ones(len(z)), z.now, q.gs1, np.maximum(q.age - 30, 0)]
-    best = np.linalg.lstsq(x, z.rest, rcond=None)[0]
     m = (z.rest_mpg.notna() & (q.mp1 > 0)).values
     games, w = (z.now * z.part * 82).values[m], (z.rest * (1 - z.part)).values[m]
     pull = min(range(31), key=lambda k: (w * (z.rest_mpg.values[m] - q.mp1.values[m] - games / (games + k) * (z.mpg.values - q.mp1.values)[m]) ** 2).sum())
-    out = {"best": [round(float(v), 4) for v in best], "used": list(F.REST), "best_minutes": pull, "used_minutes": F.REST_MINUTES, "miss": {}}
+    out = {"best": pull, "used": F.SO_FAR, "miss": {}}
+    # the reasons he missed games, spread over the season in proportion to the games missed by then
     part, share = z.part.values, np.clip((1 - z.now) * z.part / np.maximum(1 - q.gs0, 0.02), 0, 1).values
     lag = [pd.DataFrame({k: q[f"{k}{j}"] for k in ("ms", "gs", "mp", "here") + F.PILES}) for j in range(3)]
     lag[0] = lag[0].assign(gs=z.now, mp=z.mpg, ms=z.now * z.mpg / 48, **{k: lag[0][k] * share / part for k in F.PILES})
-    end, fit = F.as_it_will_end(lag, q.age.values, part), np.where(q.exp > 1, np.clip((z.now.values - F.PLAYS[0]) / (F.PLAYS[1] - F.PLAYS[0]), 0, 1), 0)
-    old, new = {}, {}
-    for k in ("ms", "gs", "mp") + F.PILES:
-        for j in (0, 1):
-            old[f"{k}{j}"] = np.where(lag[j + 1].here > 0, part * lag[j][k] + (1 - part) * lag[j + 1][k], lag[j][k])
-            new[f"{k}{j}"] = fit * np.asarray(end.get((k, j), lag[j][k])) + (1 - fit) * old[f"{k}{j}"]
+    r = F.roles(lag, q.y.values)
+    prior = (q.exp > 1).values & (r[1]["in"] > 0)
+    seen = {"role": 82 * part * r[0]["could"], "can": 82 * part * z.now.values}
+    now = {"role0": r[0]["role"], "can0": z.mpg.values}
+    used = {c: np.where(prior, before + seen[c[:-1]] / (seen[c[:-1]] + F.SO_FAR) * (now[c] - before), now[c]) for c, before in (("role0", r[1]["role"]), ("can0", r[1]["mp"]))}
     regular = np.maximum(np.maximum(q.mp0, q.mp1), q.mp2).values >= 26
     groups = {"everyone": np.ones(len(z), bool), "regulars": regular, "lost_last_season_playing_now": regular & (q.gs1 < 0.5).values & (q.gs2 >= 0.5).values & (z.now >= 0.75).values,
-              "rookies": (q.exp <= 1).values & (z.now >= 0.75).values & (z.mpg >= 20).values, "lost_all_of_last_season_playing_now": regular & (q.exp > 1).values & (q.here1 == 0).values & (z.now >= 0.75).values, "healthy_both": regular & (q.gs1 >= 0.8).values & (z.now >= 0.8).values}
+              "rookies": (q.exp <= 1).values & (z.now >= 0.75).values & (z.mpg >= 20).values, "healthy_both": regular & (q.gs1 >= 0.8).values & (z.now >= 0.8).values}
     for name, who in groups.items():
         out["miss"][name] = {"players": int(who.sum())}
-        for way, cols in (("last_82_games", old), ("used", new)):
-            r = []
+        for way, cols in (("this_season_alone", now), ("used", used)):
+            e_ = []
             for h in range(3):
                 level = np.nan_to_num(F.line(F.level_inputs(q), model["ahead"][h]["level"]))
                 e = 48 * (o[h].ms.values[z.k] - np.clip(F.minutes_of(q.assign(**cols), level, model["ahead"][h]["minutes"]), 0, model["ahead"][h]["most"]))[who & o[h].known.values[z.k]]
-                r.append([round(float(e.mean()), 2), round(rms(e), 2)])
-            out["miss"][name][way] = r
+                e_.append([round(float(e.mean()), 2), round(rms(e), 2)])
+            out["miss"][name][way] = e_
+    return out
+
+
+def games(b, d, last):
+    """How much of who plays how many games can be told ahead, one to five seasons out: men who play 20 minutes a game and are still in the
+    league, each season guessed from the ones before it. normal: age, minutes a game and draft slot alone. own: with his games and injuries of the last
+    three seasons beside them. repeat: with the repeat-injury mark instead. Share of the differences explained, and the usual miss in games."""
+    gs = d.assign(g=d.gp / d.G).set_index(["id", "y"])[["g"]]
+    age = b.age.values.astype(float)
+    base = np.c_[age, np.maximum(age - 30, 0), b.can0, F.slot(b)]
+    own = np.c_[base, b[[f"{k}{j}" for k in ("gs",) + F.PILES for j in range(3)] + ["torn"]].values]
+    out = {}
+    for h in range(1, F.AHEAD + 1):
+        y = F.at(gs, b.id, b.y + h).g.fillna(0).values
+        row = {}
+        for name, x in (("normal", base), ("own", own), ("repeat", np.c_[base, b.rep])):
+            use = ((b.can0 >= 20) & (b.y >= WHY - 2) & (b.y + h <= last)).values & (y > 0) & ~np.isnan(x.astype(float)).any(1)
+            said, was = [], []
+            for t in range(WHY + 4, last + 1):
+                learn, now = use & (b.y + h < t).values, use & (b.y + h == t).values
+                if learn.sum() >= 300 and now.sum():
+                    m = ridge(pd.DataFrame(x, columns=[f"x{i}" for i in range(x.shape[1])]), y, learn)
+                    said += list(m["at"] + x[now].astype(float) @ np.array(list(m["by"].values())))
+                    was += list(y[now])
+            said, was = np.array(said), np.array(was)
+            row[name] = {"explained": round(float(1 - np.mean((was - said) ** 2) / was.var()), 3), "miss_games": round(82 * float(np.abs(was - said).mean()), 1)}
+        out[h] = {"players": len(was), "played": round(82 * float(was.mean())), **row}
+    # what the repeat-injury mark says: games in the next three seasons, out of the league counted as none
+    reg, out["repeat_games"] = ((b.can0 >= 20) & (b.y >= WHY)).values, []
+    for h in (1, 2, 3):
+        y = F.at(gs, b.id, b.y + h).g.fillna(0).values
+        k = reg & (b.y + h <= last).values
+        out["repeat_games"].append([int((k & (b.rep == 1)).sum()), round(82 * float(y[k & (b.rep == 1)].mean())), round(82 * float(y[k & (b.rep == 0)].mean()))])
     return out
 
 
@@ -614,7 +646,7 @@ def main(folder):
     b = F.settled(d)
     net, mins = teams(folder, last)
     o = outcomes(b, d, last)
-    price = F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "market_price.json")["price_by_season"]
+    price = F.PT.by_season()
     n = len(b)
     model = {"note": "Built by pipeline/basketball/contract_value/forecast_fit.py; do not edit by hand.", "last_finished": F.season(last), "ahead": []}
     lev, ms = (np.full((n, F.AHEAD), np.nan) for _ in range(2))
@@ -668,7 +700,7 @@ def main(folder):
     for t in range(DEAL_FIRST, last + 2):
         now = (b.y == t - 1).values
         s = F.season(min(t, last))
-        point = price[s]["price_share_per_point"]
+        point = price[s][1]["price"]
         a = (F.pays(s) - point * F.FULL * np.nansum(ms[now, 0] * lev[now, 0])) / np.nansum(ms[now, 0])
         w[now] = F.worth(lev[now], ms[now], {"a": a, "point": point}, floor)
         for h in range(F.AHEAD):
@@ -722,7 +754,8 @@ def main(folder):
                 if m.sum() >= 25:
                     t_[h + 1] = [round(float(w[m, h].mean()), 4), round(float(raw[m, h].mean()), 4), int(m.sum())]
             tests["groups"][f"{name}, {size}"] = t_
-    model["tested"] = {"teams": tests["team"][1], "bpm": tests["team"]["bpm_alone"], "savant": tests["team"]["savant_value_alone"], "minutes": [tests["minutes"][1]["miss"], tests["minutes"][1]["same_as_last_year"]],
+    tests["games"] = games(b, d, last)
+    model["tested"] = {"games": [tests["games"][1]["players"], tests["games"][1]["own"]["explained"], *tests["games"]["repeat_games"][0]], "teams": tests["team"][1], "bpm": tests["team"]["bpm_alone"], "savant": tests["team"]["savant_value_alone"], "minutes": [tests["minutes"][1]["miss"], tests["minutes"][1]["same_as_last_year"]],
                        "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last),
                        "star": {"premium": model["star"], "from": F.season(STAR_FROM), **tests["star"]["unseen"], "games": sum(v["games"] for v in tests["star"]["wins"].values())},
                        "young": [tests["growth"]["young starters"][2][0], *tests["growth"]["usage of 24% or more"][3][:4]],
@@ -730,6 +763,10 @@ def main(folder):
     tests["look"] = look(d, last)
     tests["rapm_none"] = rapm_none(b)
     tests["after_injury"] = after_injury(b, o, ms)
+    # the kinds he comes back from worse than forecast by more than luck: said on the card, and not in the price (a knee line in
+    # the minutes, tested Dec 23 2026, left those men missed by as much as before)
+    model["leans"] = {k: [v["all"][1][0], v["all"][1][1]] for k, v in tests["after_injury"].items()
+                      if any(abs(e) >= 3 * se for q in v.values() for _, e, se in q.values())}
     tests["under_way"] = under_way(b, o, model, folder)
     model["recovery"] = recovery(b, d, last)
     tests["slot_or_record"] = slot_or_record(b, o)

@@ -82,7 +82,7 @@ def run(check=check):
     if why is None:
         print("Value tab: the numbers pass")
         if season_now() not in model["seasons"]:
-            print(f"::warning::Value tab: {season_now()} has no price yet, so no worth is shown. Refit market_price.json, then run build.py")
+            print(f"::warning::Value tab: {season_now()} has no price yet, so no worth is shown. Add the finished season to point.json's last era, run point.py, then build.py")
         clear()
         return 0
     try:
