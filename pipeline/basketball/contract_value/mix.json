@@ -1,0 +1,72 @@
+{
+ "note": "Built by pipeline/basketball/contract_value/mix.py; do not edit by hand.",
+ "learned": [
+  "2004-05",
+  "2025-26"
+ ],
+ "player_seasons": 7100,
+ "team_seasons": 660,
+ "weights": {
+  "rate": 0.3233,
+  "bpm": 0.1537,
+  "orapm": 0.4192,
+  "drapm": 0.7611,
+  "starts": 0.0135
+ },
+ "sure": {
+  "rate": 7.0,
+  "bpm": 4.1,
+  "orapm": 5.4,
+  "drapm": 16.2,
+  "starts": 6.7
+ },
+ "tests": {
+  "seasons": 17,
+  "from": "2009-10",
+  "to": "2025-26",
+  "mix": {
+   "team": 2.757,
+   "on_off": 5.184
+  },
+  "rate": {
+   "team": 3.045,
+   "on_off": 5.242,
+   "mix_better": 17
+  },
+  "bpm": {
+   "team": 2.892,
+   "on_off": 5.339,
+   "mix_better": 14
+  },
+  "rapm": {
+   "team": 2.891,
+   "on_off": 5.253,
+   "mix_better": 14
+  },
+  "without_rate": {
+   "team": 2.749,
+   "on_off": 5.213,
+   "mix_better": 9
+  },
+  "without_bpm": {
+   "team": 2.8,
+   "on_off": 5.176,
+   "mix_better": 13
+  },
+  "without_orapm": {
+   "team": 2.778,
+   "on_off": 5.202,
+   "mix_better": 11
+  },
+  "without_drapm": {
+   "team": 2.901,
+   "on_off": 5.244,
+   "mix_better": 14
+  },
+  "without_starts": {
+   "team": 2.786,
+   "on_off": 5.194,
+   "mix_better": 12
+  }
+ }
+}

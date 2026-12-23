@@ -185,6 +185,7 @@ test('when the overnight check fails, worth and per-$1M go blank with the reason
   const pub = path.join(dist, 'held', 'public')
   mkdirSync(path.join(pub, 'contract-value'), { recursive: true })
   for (const f of readdirSync(PUB)) if (f !== 'contract-value') symlinkSync(path.join(PUB, f), path.join(pub, f))
+  symlinkSync(path.join(PUB, 'contract-value', 'court'), path.join(pub, 'contract-value', 'court'))
   writeFileSync(path.join(pub, 'contract-value', 'model.json'), JSON.stringify({ ...MODEL, hold: { season: NOW, why: 'test' } }))
   const said = [], held = buildNbaLab({ publicDir: pub, dist, warn: (m) => said.push(m) }), d = held.files[`player/${NOW}.json.gz`]
   assert.ok(d.v.salary && !d.v.worth && !held.files[`player/${NOW}.per1m.json.gz`])

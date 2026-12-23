@@ -23,6 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build  # noqa: E402
+import mix  # noqa: E402
 
 
 GATES = 5                # the tests named "gate:" in check.mjs; one missing is a failure
@@ -69,6 +70,7 @@ def run(check=check):
     try:
         model = json.loads(build.text())
         write(model)
+        mix.write(season_now())                 # tonight's RAPM and starts, two of the five things worth reads
         why = check()
     except Exception as e:                      # noqa: BLE001: a check that can't run has not passed
         why = repr(e)[:300]

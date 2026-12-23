@@ -59,11 +59,12 @@ function rowsOf(s) {
   }
   return (ROWS[s] = rows)
 }
+const courtOf = (s) => (existsSync(path.join(PUB, 'contract-value', 'court', s + '.json')) ? json('contract-value', 'court', s + '.json') : null)
 const DONE = {}
 function make(s, change) {
   let rows = rowsOf(s), sal = json('contracts', 's', s + '.json')
   if (change) { rows = structuredClone(rows); change(rows, sal) }
-  return SP.season({ season: s, players: rows, sal, model: MODEL, live: s === NOW, value: MODEL.seasons[s] ? SV.season(rows, VALUE, posOf) : null, past: s === NOW ? pastOf(s) : null })
+  return SP.season({ season: s, players: rows, sal, model: MODEL, live: s === NOW, value: MODEL.seasons[s] ? SV.season(rows, VALUE, posOf) : null, court: courtOf(s), past: s === NOW ? pastOf(s) : null })
 }
 // the three seasons before, as the page hands them over (savant-paid-tab.js pastOf)
 const before = (s, i) => `${+s.slice(0, 4) - i}-${String((+s.slice(0, 4) - i + 1) % 100).padStart(2, '0')}`
@@ -216,14 +217,41 @@ test("five players worked by hand from ESPN's totals", () => {
   assert.equal(SP.statPer(S, 'tp3', '203497').total, 0, 'no threes is none, not "not tracked"')
 })
 
-test('worth, worked by hand from the published pieces: Jokić and Wembanyama, 2025-26', () => {
-  // worth = rate per minute x minutes + price of a point x Savant value (the value fixture value.py wrote)
-  const S = season('2025-26'), P = MODEL.seasons['2025-26'], fix = JSON.parse(text('tools', 'savant-value', 'expected.json')).seasons['2025-26'].values
-  for (const [id, , pay, c] of HAND.filter((h) => ['203999', '1641705'].includes(h[0]))) {
-    const w = S.minute * c.mpg + P.price * P.era * fix[id][1]
-    assert.ok(Math.abs(S.rows[id].worth - w) < 1e-6, `${id}: ${S.rows[id].worth} against ${w}`)
-    assert.equal(S.rows[id].pay, pay / S.cap)
+/* Worked by hand. Two guards on 1,000 and 3,000 possessions. Averages by possession: rate (4 x 1000 + 0 x 3000) / 4000 = 1,
+   BPM 2, RAPM on offense 0.5, on defense -0.5, starts 25. With weights .5, .2, .4, .8, .01 the first one is
+   .5 x 3 + .2 x 6 + .4 x 1.5 + .8 x 1.5 + .01 x 75 = 5.25 above average, and the second a third of that below it: -1.75. */
+test('five measures together, by hand', () => {
+  const P = (id, n, bpm) => ({ id, pos: 'Guard', m: { bpm: { season: { v: bpm, n } }, pts: { season: { v: 20, n } } } })
+  const men = [P(1, 1000, 8), P(2, 3000, 0)], val = new Map([[1, { rate: 4, pos: 'Guard', q: true }], [2, { rate: 0, pos: 'Guard', q: true }]])
+  const w = { rate: 0.5, bpm: 0.2, orapm: 0.4, drapm: 0.8, starts: 0.01 }, near9 = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} against ${b}`)
+  const n = SP.mixed(men, val, { 1: [2, 1, 100], 2: [0, -1, 0] }, w), a = n.get(1), b = n.get(2)
+  near9(a.rate, 5.25); near9(b.rate, -1.75)
+  near9(a.repl, 0)                                     // a quarter of the way from -1.75 to 5.25
+  near9(a.value, 52.5); near9(b.value, -52.5)          // 5.25 a hundred on 1,000 possessions, -1.75 on 3,000
+  // nothing on file for one of the five is the average, not a zero rating
+  near9(SP.mixed(men, val, { 1: [2, null, 100], 2: [0, -1, 0] }, w).get(1).of.drapm, 0)
+})
+
+test("worth's five weights are the learned ones, and each part adds up to the worth on the page", () => {
+  const M = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'mix.json'))
+  assert.deepEqual(MODEL.mix.weights, M.weights)
+  for (const s of [NOW, '2025-26']) {
+    const S = season(s)
+    let n = 0
+    for (const r of S.all) {
+      const m = SP.madeOf(S, r)
+      if (!m) { assert.ok(!(r.worth > 0) || !r.of, `${s} ${r.id}`); continue }
+      const sum = m.average + m.parts.reduce((t, x) => t + x.v, 0)
+      assert.ok(m.floor ? sum < r.worth && Math.abs(r.worth - MODEL.floor) < 1e-9 : Math.abs(sum - r.worth) < 1e-9, `${s} ${r.id}: ${sum} against ${r.worth}`)
+      assert.ok(m.average > 0 || m.floor || r.min < 300, `${s} ${r.id}: an average player worth ${m.average}`); n++
+    }
+    assert.ok(n > 300, `${s}: ${n}`)
   }
+})
+
+test('without the file of RAPM and starts nothing claims a worth, and per $1M still works', () => {
+  const s = '2025-26', rows = rowsOf(s), S = SP.season({ season: s, players: rows, sal: json('contracts', 's', s + '.json'), model: MODEL, live: false, value: SV.season(rows, VALUE, posOf), court: null })
+  assert.ok(S.all.every((r) => r.worth === undefined && r.rank === undefined) && SP.statPer(S, 'pts', '203999').per > 30)
 })
 
 test('the edges', () => {
@@ -307,7 +335,7 @@ test('opening night: no worth until every team has played ten games, and the per
     const rows = structuredClone(rowsOf(NOW)), names = [...new Set(rows.map((p) => p.team))].slice(0, teams)
     const kept = rows.filter((p) => names.includes(p.team) && p.m.avail?.season.n)
     for (const p of kept) p.m.avail.season = { v: 100, n: games }
-    const S = SP.season({ season: NOW, players: kept, sal: json('contracts', 's', NOW + '.json'), model: MODEL, live: true, value: SV.season(kept, VALUE, posOf) })
+    const S = SP.season({ season: NOW, players: kept, sal: json('contracts', 's', NOW + '.json'), model: MODEL, live: true, value: SV.season(kept, VALUE, posOf), court: courtOf(NOW) })
     assert.equal(S.early, games < 10, `${teams} teams, ${games} games`)
     assert.equal(S.all.some((r) => r.worth != null), games >= 10 && !!MODEL.seasons[NOW])
     assert.ok(SP.statPer(S, 'pts', String(kept.find((p) => S.rows[p.id]).id)).per >= 0)
@@ -376,7 +404,7 @@ test('the season under way: a cold start moves worth, but by less than it moves 
       if (p.m.vorp?.season?.v != null) p.m.vorp.season.v /= 3
       if (change) change(p)
     }
-    return SP.season({ season: s, players: rows, sal, model: MODEL, live: true, value: SV.season(rows, VALUE, posOf), past: pastOf(s) })
+    return SP.season({ season: s, players: rows, sal, model: MODEL, live: true, value: SV.season(rows, VALUE, posOf), court: courtOf(s), past: pastOf(s) })
   }
   const S = early(), C = early((p) => { if (String(p.id) === id) p.m.ts.season.v -= 0.1 }), a = S.rows[id], b = C.rows[id]
   assert.equal(S.live, true)

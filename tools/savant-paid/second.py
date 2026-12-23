@@ -246,12 +246,59 @@ def fitter():
     return _VALUE
 
 
-def values(season):
+def lineups(season):
+    """{id: (offense, defense, % of games started this season)}: the latest 3-year RAPM as of a season, read from the More stats files, not from the page's own."""
+    y, out = int(season[:4]), {}
+    for back in range(3):
+        try:
+            x = read("savant-ext", "s", f"{y - back}-{(y - back + 1) % 100:02d}.json")
+        except FileNotFoundError:
+            continue
+        if y - back < 2005 or "orapm3" not in x["keys"]:
+            continue
+        for i, p in x["players"].items():
+            cells = dict(zip(x["keys"], p.get("season") or []))
+            if i not in out and cells.get("orapm3") and cells.get("drapm3"):
+                out[i] = (cells["orapm3"][0], cells["drapm3"][0])
+    try:
+        x = read("savant-ext", "s", season + ".json")
+    except FileNotFoundError:
+        return {}
+    begun = {i: dict(zip(x["keys"], p.get("season") or [])).get("startp") for i, p in x["players"].items()}
+    return {i: (*out.get(i, (None, None)), (begun.get(i) or [None])[0]) for i in {*out, *begun}}
+
+
+def graded(rs, season, weights):
+    """The five together: {id: (points per 100, the replacement at his position)}. rs have Savant value's rate already."""
+    court = lineups(season)
+    table = {}
+    for r in rs:
+        if r.get("rate") is not None and r["poss"]:
+            o, d, starts = court.get(str(r["id"]), (None, None, None))
+            table[str(r["id"])] = (r["pos"], r["poss"], bool(r["q"]), {"rate": r["rate"], "bpm": r.get("bpm"), "orapm": o, "drapm": d, "starts": starts})
+    score = dict.fromkeys(table, 0.0)
+    for pos in {t[0] for t in table.values()}:
+        for k, w in weights.items():
+            here = {i: (t[1], t[3][k]) for i, t in table.items() if t[0] == pos and t[3][k] is not None}
+            usual = sum(n * x for n, x in here.values()) / sum(n for n, _ in here.values()) if here else 0
+            for i, (_, x) in here.items():
+                score[i] += w * (x - usual)
+    out = {}
+    for pos in {t[0] for t in table.values()}:
+        q = sorted(score[i] for i, t in table.items() if t[0] == pos and t[2])
+        at = (len(q) - 1) / 4
+        base = q[int(at)] * (1 - at % 1) + q[min(int(at) + 1, len(q) - 1)] * (at % 1) if q else 0.0
+        out.update({i: (score[i], base) for i, t in table.items() if t[0] == pos})
+    return out
+
+
+def values(season, weights):
     V, rows = fitter()
     rs = rows[season]
     V.season_features(rs)
     V.apply_season(rs, read("savant-value.json"))
-    return {str(r["id"]): r["value"] for r in rs if r.get("value") is not None}
+    G = graded(rs, season, weights)
+    return {str(r["id"]): (G[str(r["id"])][0] - G[str(r["id"])][1]) * r["poss"] / 100 for r in rs if str(r["id"]) in G}
 
 
 def earlier(season, n=3):
@@ -266,6 +313,8 @@ def sample(V, r, k):
     """(how many of them there are, the number itself) for one stat of one value.py row; shots = attempts per 100 possessions."""
     if k == "shots":
         return (r["poss"], r["pts100"] / (2 * r["ts"])) if r["pts100"] is not None and r["ts"] and r["poss"] else (0, 0)
+    if k == "bpm":
+        return (r["poss"], r["bpm"]) if r.get("bpm") is not None and r["poss"] else (0, 0)
     if k == "onoff":
         w = V.onoff_w(r)
         return (w, r["onoff"]) if w else (0, 0)
@@ -275,7 +324,7 @@ def sample(V, r, k):
 def together(V, rows, before, weights):
     """This season's rows with past ones counted in at `weights`: each stat's surplus over his position's average, summed
     over the seasons, then put back on this season's average. before = [rows of last season, two ago, three ago]."""
-    fields = SHARED + ["shots", "onoff"]
+    fields = SHARED + ["shots", "onoff", "bpm"]
 
     def usual(rs):
         num, den = Counter(), Counter()
@@ -310,7 +359,7 @@ def together(V, rows, before, weights):
 
 
 def with_past(season, men, G, model):
-    """{id: (minutes, Savant points, VORP before its scale)} on 82 games, with his last three seasons counted in."""
+    """{id: (minutes, points by the five together, VORP before its scale)} on 82 games, with his last three seasons counted in."""
     V, rows = fitter()
     W, M = model["past"]["rate"], model["past"]["minutes"]
     old = [rows.get(s, []) for s in earlier(season)]
@@ -318,6 +367,7 @@ def with_past(season, men, G, model):
     rs = together(V, rows[season], old, W)
     V.season_features(rs)
     V.apply_season(rs, read("savant-value.json"))
+    G4 = graded(rs, season, model["mix"]["weights"])
     lines = [{str(r["id"]): r for r in o} for o in old]
     held = archive()["data"]
     mins = [{str(p["id"]): (p["m"].get("minshare") or {}).get("season", {}).get("n") or 0 for p in held.get(s, {"players": []})["players"]} for s in earlier(season)]
@@ -326,11 +376,11 @@ def with_past(season, men, G, model):
         i = str(r["id"])
         q = men.get(i)
         now = q.n.get("minshare") if q else None
-        if i not in G or r.get("rate") is None or not now or not q.n.get("avail"):
+        if i not in G or i not in G4 or not now or not q.n.get("avail"):
             continue
         his = [j for j in range(3) if i in mins[j]]
         minutes = 82 * (now + sum(M[j] * mins[j][i] * per[j] for j in his)) / (G[i] + 82 * sum(M[j] for j in his))
-        points = (r["rate"] - r["repl"]) / 100 * r["poss"] / now * minutes
+        points = (G4[i][0] - G4[i][1]) / 100 * r["poss"] / now * minutes
         vorp = None
         if "vorp" in q.v:
             had = [j for j in his if lines[j].get(i) and lines[j][i]["vorp"] is not None]
@@ -373,7 +423,7 @@ def work(season):
 
     price = model["seasons"].get(season)
     if price and out["ranks"] and not early:
-        val = values(season)
+        val = values(season, model["mix"]["weights"])
         mins = {i: (men[i].n.get("minshare") or 0) * 82 / G[i] if i in men else 0 for i in dollars}
         scaled = {i: val.get(i, 0) * price["era"] * 82 / G[i] if i in men else 0 for i in dollars}
         have = [i for i, q in men.items() if "vorp" in q.v and i in val]

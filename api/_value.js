@@ -116,7 +116,7 @@ async function player(args, meta, season) {
       const miss = q.miss, side = q.surplus > 0 ? 'more' : 'less'
       add('worth', q.worth, { usual_miss: miss }); add('worthvorp', q.worthvorp); if (file.in_progress) add('worthnow', q.worthnow)
       add('surplus', q.surplus, { usual_miss: miss, reading: q.reading, reading_means: READ[q.reading] }); add('surplusrank', q.rank, { of: file.salaries })
-      L.push(`The model has his play worth ${dollars(q.worth)}${q.worthvorp != null ? ` by Savant value and ${dollars(q.worthvorp)} by VORP` : ''}: ${dollars(Math.abs(q.surplus))} ${side} than his pay, ${ordinal(q.rank)} of ${file.salaries} by that gap. `
+      L.push(`The model has his play worth ${dollars(q.worth)}${q.worthvorp != null ? ` (Savant value, BPM, RAPM and starts together) and ${dollars(q.worthvorp)} by VORP alone` : ''}: ${dollars(Math.abs(q.surplus))} ${side} than his pay, ${ordinal(q.rank)} of ${file.salaries} by that gap. `
         + (q.reading === 'apart' ? 'The two methods disagree about him, so give both and lean on neither.' : q.reading === 'even' ? `That is inside the model's usual miss at his level (${dollars(miss)}), so it is too close to call.` : `That is bigger than the model's usual miss at his level (${dollars(miss)}).`))
       if (file.in_progress && q.mix) L.push(`That counts this season for ${q.mix[0]}% and ${file.past.map((x, k) => (q.mix[k + 1] ? `${x} for ${q.mix[k + 1]}%` : null)).filter(Boolean).join(', ')}. On this season alone it is ${dollars(q.worthnow)}.`)
       if (q.reading === 'apart') rules.push('Two methods')

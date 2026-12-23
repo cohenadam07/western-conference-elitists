@@ -58,6 +58,7 @@ export function openMoney({ publicDir, config }) {
   const value = (rows) => SV.season(rows, weights, posOf)
   const held = (s) => !!(model.hold && model.hold.season === s)
   const salaries = (s) => { const f = path.join(publicDir, 'contracts', 's', s + '.json'); return existsSync(f) ? json(f) : null }
+  const court = (s) => { const f = path.join(publicDir, 'contract-value', 'court', s + '.json'); return existsSync(f) ? json(f) : null }
   /* null with no salaries on file. Call it once a season: it lays the More stats over the card's, as the page does once their file is in. */
   const seasonOf = (s) => {
     const sal = salaries(s), rows = rowsOf(s), live = s === now, y = +s.slice(0, 4)
@@ -68,7 +69,7 @@ export function openMoney({ publicDir, config }) {
       for (const p of rows) (x.players[p.id]?.season || []).forEach((c, i) => { if (c) (p.m[x.keys[i]] ||= {}).season = c[2] ? { v: c[0], n: c[1], note: c[2] } : { v: c[0], n: c[1] } })
     }
     const past = live ? { seasons: [1, 2, 3].map((i) => ({ season: label(y - i), players: rowsOf(label(y - i)) })), value, posOf } : null
-    return SP.season({ season: s, players: rows, sal, model, live, value: model.seasons[s] ? value(rows) : null, past })
+    return SP.season({ season: s, players: rows, sal, model, live, value: model.seasons[s] ? value(rows) : null, court: court(s), past })
   }
   return { model, fore, DATA, now, posOf, rowsOf, held, salaries, seasonOf, paidStats: config.cfg.metrics.filter((m) => SP.counts(m.key)) }
 }

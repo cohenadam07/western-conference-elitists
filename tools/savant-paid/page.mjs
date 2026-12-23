@@ -121,7 +121,7 @@ test('what the card says about him: rookie deals, the whole league, the address,
   for (const id of [201939, 1630578]) assert.doesNotMatch(await at(id), /rookie deal/, String(id))
   assert.match(await at(1641705), /On a rookie deal/)
   // the season under way: his past seasons are in, how much is said, and this season alone sits beside it
-  await at(203999); assert.match(p.words(p.d.querySelector('.pv-o1')), /On this season alone, by Savant value\s*\$[\d.]+M\s*Worth counts his past seasons too, because \d+ games are too few to settle a shooting percentage\. The evidence on him is \d+% this season, \d+% last season/)
+  await at(203999); assert.match(p.words(p.d.querySelector('.pv-o1')), /On this season alone\s*\$[\d.]+M\s*Worth counts his past seasons too, because \d+ games are too few to settle a shooting percentage\. The evidence on him is \d+% this season, \d+% last season/)
   assert.match(p.words(p.d.querySelector('.pv-how')), /The season under way\..*one last season 30%, two seasons ago 12% and three ago 5%/)
   // next season's option: "if" only while it is still open (Tristan da Silva's, Tre Jones's, Towns's; the contract file decides)
   for (const id of [1641783, 1630200, 1626157]) {
