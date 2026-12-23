@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { C, Frame, PLAYER_COLOR, Seg, Slider, Tip, YAxis, scale, ticks, useJson, useWidth } from './kit.jsx'
+import { ChartLoading, C, Frame, PLAYER_COLOR, Seg, Slider, Tip, YAxis, scale, ticks, useJson, useWidth } from './kit.jsx'
 
 const STATS = {
   '3P%': { made: 2, att: 3, lg: 36.0, fmt: (v) => `${v.toFixed(1)}%` },
@@ -34,7 +34,7 @@ export default function Trend({ base, data, title, caption, source }) {
       return { who, pts }
     })
   }, [d, stat, win])
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const all = series.flatMap((s) => s.pts)
   if (!all.length) return null
   const S = STATS[stat]

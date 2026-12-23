@@ -26,9 +26,8 @@ function offenders(file) {
   return out
 }
 
-// The GM page's draft line ("went 21th") is the contract work's to change (GM code belongs there); it is
-// listed so a new one anywhere fails, and so this tells you to take it off the list once it is fixed.
-const KNOWN = { 'gm-savant.html': 1 }
+// Pages with a known typed "th", and how many. Empty since GM Savant 2.0.0 fixed its draft line ("went 21th").
+const KNOWN = {}
 
 test('no page writes a percentile or rank as a number plus a typed "th"', () => {
   const files = readdirSync(PUB).filter((f) => f.endsWith('.html') || f.endsWith('.js')).map((f) => path.join(PUB, f))

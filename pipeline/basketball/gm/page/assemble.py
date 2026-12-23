@@ -1,10 +1,7 @@
-"""assemble.py — public/gm-savant.html from Coaching Savant's styles (so the two read as one tool), extra.css, body.html and app.js."""
+"""assemble.py — public/gm-savant.html from style.css, body.html, explainers.json, web.js, compare.js and app.js."""
 import os, re
 H = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(H, '..', '..', '..', '..'))
-coach = open(os.path.join(ROOT, 'public', 'basketball-coaching-savant.html')).read()
-css = re.search(r'<style>(.*?)</style>', coach, re.S).group(1)
-css = re.sub(r"BASKETBALL COACHING SAVANT — (?:Basketball|NBA) Savant's page, for head coaches\.", "NBA GM SAVANT — styles copied from NBA Coaching Savant (itself NBA Savant's), so the pages read as one tool.", css)
 head = '''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,7 +20,7 @@ import gzip, json
 meta = json.loads(gzip.open(os.path.join(ROOT, 'public', 'gms', 'index.json.gz')).read())['meta']
 FILL = {'value_per_margin_point': f"{meta['value_per_margin_point']:.1f}", 'points_per_win': f"{meta['points_per_win']}",
         'discount_implied_pct': f"{round(100 * meta['discount_implied'])}" if meta.get('discount_implied') is not None else 'no measurable',
-        'discount_trades': str(meta.get('discount_trades', 0)), 'repeat_sentence': meta['repeat_sentence'],
+        'discount_trades': str(meta.get('discount_trades', 0)), 'repeat_sentence': meta['repeat_sentence'], 'repeat_short': meta['repeat_sentence'].split(';')[0],
         'first_curve_drafts': meta['first_pick_curve_drafts'], 'board_drafts': meta['board_drafts'], 'board_sources': meta['board_sources'],
         'lambda': f"{meta['titles']['lambda']:,.0f}", 'wins_per_title': f"{meta['titles']['wins_per_title']:.0f}",
         'title_seasons': meta['titles']['seasons'], 'title_skill': f"{meta['titles']['brier_skill_vs_best_record']:.0f}",
@@ -39,9 +36,9 @@ def fill(text, esc_json=False):
     return text
 
 
-page = head + '<style>' + css + open(os.path.join(H, 'extra.css')).read() + '</style>\n<script src="/wce-nav.js" defer></script>\n</head>\n' + \
+page = head + '<style>\n' + open(os.path.join(H, 'style.css')).read() + '</style>\n<script src="/wce-load.js"></script>\n<script src="/wce-nav.js" defer></script>\n</head>\n' + \
     fill(open(os.path.join(H, 'body.html')).read()) + '\n<script>\n' + 'const EXPL = ' + fill(open(os.path.join(H, 'explainers.json')).read().strip(), True) + ';\n' + \
-    open(os.path.join(H, 'app.js')).read() + '</script>\n</body>\n</html>\n'
+    ''.join(open(os.path.join(H, f)).read() for f in ('web.js', 'compare.js', 'app.js')) + '</script>\n</body>\n</html>\n'
 open(os.path.join(ROOT, 'public', 'gm-savant.html'), 'w').write(page)
 # the review copy, from the same filled text the page carries (so what is read is what ships)
 E = json.loads(fill(open(os.path.join(H, 'explainers.json')).read(), True))

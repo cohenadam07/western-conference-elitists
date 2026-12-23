@@ -402,7 +402,10 @@ test('end to end: bad input is turned away', async () => {
   const dealt = await call('GET', { action: 'swipe-deal' })
   const bad = (body) => call('POST', { action: 'swipe-submit' }, { nonce: dealt.nonce, uid: 'tester03', ...body })
   assert.equal((await bad({ uid: 'x' })).code, 400)
-  assert.equal((await bad({ steps: [[board[0], board[1], 1, 1]] })).code, 400)
+  // two players he was not dealt. Not simply the board's first two: now and then the random deal holds both.
+  const held = new Set([dealt.start, ...dealt.deck].map(String))
+  const [a, b] = board.filter((id) => !held.has(String(id)))
+  assert.equal((await bad({ steps: [[a, b, 1, 1]] })).code, 400)
   assert.equal((await call('POST', { action: 'swipe-submit' }, { nonce: 'nosuchdeck123', uid: 'tester03', steps: [[1, 2, 1, 1]] })).code, 409)
   assert.equal((await call('GET', { action: 'swipe-me', uid: '../etc' })).code, 400)
 })

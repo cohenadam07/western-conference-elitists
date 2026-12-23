@@ -14,12 +14,14 @@ import numpy as np
 import pandas as pd
 from .paths import RAW, WORK, OUT
 from . import config as C
+from . import same_player
 
 TOL = 0.02
 
 
 def box(y, cat, cols):
     b = pd.read_parquet(RAW / "espn_cfb_player_box" / f"player_box_{y}.parquet")
+    b = same_player.box(b, y)
     b = b[b.category == cat]
     return {c: pd.to_numeric(b[c], errors="coerce") for c in cols}, b
 

@@ -120,6 +120,7 @@ class Grades(unittest.TestCase):
     def setUpClass(cls):
         cls.D = load('gm_decisions.json')
         cls.S = load('decision_streams.json')
+        cls.K = load('decision_kept_streams.json')
 
     def test_conservation(self):
         import conserve
@@ -128,8 +129,9 @@ class Grades(unittest.TestCase):
     def test_trades_zero_sum(self):
         by = collections.defaultdict(collections.Counter)
         for d in self.D:
-            if d['type'] in ('trade', 'sign-and-trade') and d['decision_id'] in self.S:
-                for y, v in self.S[d['decision_id']]:
+            # the grade's own stream: in the conserved one a man sent out in a sign-and-trade counts nothing (2.0.0)
+            if d['type'] in ('trade', 'sign-and-trade') and d['decision_id'] in self.K:
+                for y, v in self.K[d['decision_id']]:
                     by[d['tx']][y] += v
         off = {tx: max(abs(v) for v in c.values()) for tx, c in by.items() if c and max(abs(v) for v in c.values()) > 0.5}
         self.assertEqual(off, {}, f'{len(off)} trades whose sides do not net to zero')
@@ -229,6 +231,15 @@ class Replay(unittest.TestCase):
         self.assertRegex(r, r'at-the-time grades identical (\d+) of \1;')
         for f in ('frozen_at_time', 'frozen_titles_at_time'):
             self.assertRegex(r, f + r'\.json: stored grades of the decisions that exist identical (\d+) of \1;')
+
+
+class Baselines(unittest.TestCase):
+    def test_role_signings_have_their_own_baseline(self):
+        """A 10-day deal is measured against that season's 10-day deals, never the average signing (B241)."""
+        import gm5
+        base = {'type': 'signing', 'agreed': '2024-01-10'}
+        kinds = [gm5.kind_of({**base, 'contract': c}) for c in (None, 'two-way', '10-day', 'exhibit 10')]
+        self.assertEqual(len(set(kinds)), 4)
 
 
 if __name__ == '__main__':

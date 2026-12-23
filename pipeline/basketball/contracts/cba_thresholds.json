@@ -2727,19 +2727,17 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 9000000,
-     "7-9": 11000000,
+     "0-6": 9658000,
+     "7-9": 11589000,
      "10+": 14000000
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "1999",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap, 105% of prior salary, or $9/$11/$14 million",
-     "pdf_page": null,
-     "url": "https://atlhawksfanatic.github.io/research/CBA/1999-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history"
     },
     "higher_tiers": null,
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -4436,19 +4434,17 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 12375000,
-     "7-9": 14850000,
-     "10+": 17325000
+     "0-6": 12000000,
+     "7-9": 14400000,
+     "10+": 16800000
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2005",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap, 105% of prior salary, or $9/$11/$14 million",
-     "pdf_page": null,
-     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history; the same figures in the Salary Cap FAQ (cbafaq.com/salarycap05.htm)"
     },
     "higher_tiers": null,
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -4773,19 +4769,17 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 13283750,
-     "7-9": 15940500,
-     "10+": 18597250
+     "0-6": 12455000,
+     "7-9": 14946000,
+     "10+": 17437000
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2005",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap, 105% of prior salary, or $9/$11/$14 million",
-     "pdf_page": null,
-     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history; the same figures in the Salary Cap FAQ (cbafaq.com/salarycap05.htm)"
     },
     "higher_tiers": null,
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -5107,19 +5101,17 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 13907500,
-     "7-9": 16689000,
-     "10+": 19470500
+     "0-6": 13041250,
+     "7-9": 15649500,
+     "10+": 18257750
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2005",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap, 105% of prior salary, or $9/$11/$14 million",
-     "pdf_page": null,
-     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history; the same figures in the Salary Cap FAQ (cbafaq.com/salarycap05.htm)"
     },
     "higher_tiers": null,
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -5441,19 +5433,17 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 14670000,
-     "7-9": 17604000,
-     "10+": 20538000
+     "0-6": 13758000,
+     "7-9": 16509600,
+     "10+": 19261200
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2005",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap, 105% of prior salary, or $9/$11/$14 million",
-     "pdf_page": null,
-     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history; the same figures in the Salary Cap FAQ (cbafaq.com/salarycap05.htm)"
     },
     "higher_tiers": null,
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -5775,19 +5765,17 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 14425000,
-     "7-9": 17310000,
-     "10+": 20195000
+     "0-6": 13520500,
+     "7-9": 16224600,
+     "10+": 18928700
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2005",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap, 105% of prior salary, or $9/$11/$14 million",
-     "pdf_page": null,
-     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history; the same figures in the Salary Cap FAQ (cbafaq.com/salarycap05.htm)"
     },
     "higher_tiers": null,
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -6109,19 +6097,17 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 14511000,
-     "7-9": 17413200,
-     "10+": 20315400
+     "0-6": 13603750,
+     "7-9": 16324500,
+     "10+": 19045250
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2005",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap, 105% of prior salary, or $9/$11/$14 million",
-     "pdf_page": null,
-     "url": "https://atlhawksfanatic.github.io/research/CBA/2005-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history; the same figures in the Salary Cap FAQ (cbafaq.com/salarycap05.htm)"
     },
     "higher_tiers": null,
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -6468,21 +6454,19 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 14511000,
-     "7-9": 17413200,
-     "10+": 20315400
+     "0-6": 12922194,
+     "7-9": 15506632,
+     "10+": 18091071
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2011",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap or 105% of prior salary",
-     "pdf_page": null,
-     "url": "https://cosmic-s3.imgix.net/3d8ade10-8e11-11e9-875d-3d44e94ae33f-2011-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history"
     },
     "higher_tiers": {
-     "5th_year_30pct": 17413200
+     "5th_year_30pct": 15506632
     },
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -6821,21 +6805,19 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 14511000,
-     "7-9": 17413200,
-     "10+": 20315400
+     "0-6": 13668750,
+     "7-9": 16402500,
+     "10+": 19136250
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2011",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap or 105% of prior salary",
-     "pdf_page": null,
-     "url": "https://cosmic-s3.imgix.net/3d8ade10-8e11-11e9-875d-3d44e94ae33f-2011-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history"
     },
     "higher_tiers": {
-     "5th_year_30pct": 17413200
+     "5th_year_30pct": 16402500
     },
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -7174,21 +7156,19 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 14669750,
-     "7-9": 17603700,
-     "10+": 20537650
+     "0-6": 13701250,
+     "7-9": 16441500,
+     "10+": 19181750
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2011",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap or 105% of prior salary",
-     "pdf_page": null,
-     "url": "https://cosmic-s3.imgix.net/3d8ade10-8e11-11e9-875d-3d44e94ae33f-2011-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history"
     },
     "higher_tiers": {
-     "5th_year_30pct": 17603700
+     "5th_year_30pct": 16441500
     },
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -7527,21 +7507,19 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 15766250,
-     "7-9": 18919500,
-     "10+": 22072750
+     "0-6": 14746000,
+     "7-9": 17695200,
+     "10+": 20644400
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2011",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap or 105% of prior salary",
-     "pdf_page": null,
-     "url": "https://cosmic-s3.imgix.net/3d8ade10-8e11-11e9-875d-3d44e94ae33f-2011-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history"
     },
     "higher_tiers": {
-     "5th_year_30pct": 18919500
+     "5th_year_30pct": 17695200
     },
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -7880,21 +7858,19 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 17500000,
-     "7-9": 21000000,
-     "10+": 24500000
+     "0-6": 16407500,
+     "7-9": 19689000,
+     "10+": 22970500
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2011",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap or 105% of prior salary",
-     "pdf_page": null,
-     "url": "https://cosmic-s3.imgix.net/3d8ade10-8e11-11e9-875d-3d44e94ae33f-2011-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history"
     },
     "higher_tiers": {
-     "5th_year_30pct": 21000000
+     "5th_year_30pct": 19689000
     },
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {
@@ -8233,21 +8209,19 @@
    },
    "max_salary": {
     "value": {
-     "0-6": 23535750,
-     "7-9": 28242900,
-     "10+": 32950050
+     "0-6": 22116750,
+     "7-9": 26540100,
+     "10+": 30963450
     },
-    "status": "computed",
+    "status": "reported",
     "source": {
-     "cba": "2011",
-     "section": "Art. II s.7(a): greater of 25/30/35% of the cap or 105% of prior salary",
-     "pdf_page": null,
-     "url": "https://cosmic-s3.imgix.net/3d8ade10-8e11-11e9-875d-3d44e94ae33f-2011-NBA-NBPA-Collective-Bargaining-Agreement.pdf"
+     "url": "https://basketball.realgm.com/nba/info/salary_cap",
+     "kind": "RealGM salary cap history"
     },
     "higher_tiers": {
-     "5th_year_30pct": 28242900
+     "5th_year_30pct": 26540100
     },
-    "note": "a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
+    "note": "worked out on a different cap figure from the published Salary Cap; a player can exceed his tier at 105% of his prior salary (player-specific; in cba_engine)"
    },
    "rookie_scale": {
     "picks": {

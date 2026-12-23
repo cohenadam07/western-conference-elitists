@@ -208,6 +208,7 @@ const loadPage = (archiveData, currentData) => vm.runInNewContext(`(function (AR
   ${grabVar('AST')}
   ${grabVar('AST_PEERS')}
   ${grabLine('var AST_RANK=')}
+  ${grabVar('AX_PLAIN')}
   ${FUNCTIONS.map(grabFunction).join('\n  ')}
   // Career mode is out of scope; these are only ever reached through it.
   function careerRow() { throw new Error('career row asked for'); }

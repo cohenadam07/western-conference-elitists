@@ -239,11 +239,10 @@ def main(step):
         d.setdefault('br', {})
         d.setdefault('espn', {})
         d['espn_teams'] = d.get('espn_teams') or espn_teams()
-        if not d.get('hr'):                         # a fresh checkout (the launchd job's): the trackers too
-            d['hr'] = {}
-            for k, u in HR.items():
-                c, b = get(u, delay=6)
-                d['hr'][k] = {'url': u, 'status': c}
+        d['hr'] = d.get('hr') or {}
+        for k, u in HR.items():                     # B454: read once a day; they had been read only when the checkout was made
+            c, b = get(u, delay=6, max_age_h=20)
+            d['hr'][k] = {'url': u, 'status': c}
         for season, u in rookie_options.TRACKERS.items():     # B410: read again each night until every option is decided
             c, b = get(u, delay=6)
             if c == 200 and not rookie_options.settled(b.decode('utf8', 'replace'), season):
