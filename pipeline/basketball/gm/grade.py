@@ -1266,6 +1266,23 @@ def drafts():
 
 # beside every re-signing and extension: its value is what the team kept, whatever he costs; the grade against cost has the pay
 KEPT_NOTE = 'value kept, whatever he costs: see his grade against cost'
+WITH_PICK = 'no grade of its own: his first contract is part of the pick'
+WITH_TRADE = 'no grade of its own: his first contract is part of the trade that brought his draft rights'
+
+
+def first_deal(aid, pos):
+    """Why a man's first contract after his draft has no grade of its own, or None for any other move (B481, Adam, Dec 23, 2026: "why are
+    we grading draft picks double?"). It is the first signing on file since he was drafted, by the team that held his rights, before he
+    had played in the NBA, whether days or years after the draft (Jokic 2015). His rights came with the pick or a trade, which has the grade."""
+    ev = EV[aid]
+    d, _, e = ev[pos]
+    k = max((i for i in range(pos) if ev[i][2]['kind'] == 'drafted'), default=None)
+    if e['kind'] != 're-sign' or k is None or ev[pos - 1][2]['to'] != e['to'] or any(x[2]['kind'] in ('sign', 'claim', 're-sign') for x in ev[k + 1:pos]):
+        return None
+    vid, y0 = vid_of(aid), season_of(d)
+    if any(VAL.get((vid, y)) is not None for y in range(int(ev[k][0][:4]) + 1, y0)):          # he played first: an old record that lacks his first deal
+        return None
+    return WITH_PICK if ev[k][2]['to'] == e['to'] else WITH_TRADE
 
 
 def roster_moves():
@@ -1289,6 +1306,12 @@ def roster_moves():
             y0 = season_of(d)
             typ = {'sign': 'signing', 'claim': 'waiver claim', 're-sign': 're-signing', 'waive': 'waiver', 'release': 'release', 'lapsed (inferred)': 'left in free agency'}[k]
             sid = stable_id({'type': typ, 'team': team, 'agreed': d, 'asset': aid})
+            why = first_deal(aid, pos)
+            if why:
+                out.append({'type': typ, 'contract': e.get('contract'), 'rights': e.get('rights'), 'first_deal': True, 'team': team, 'date': d, 'agreed': d, 'asset': aid,
+                            'player': A.get(aid, {}).get('name'), 'additive': False, 'at_time': None, 'turned_out': None, 'at_time_note': why, 'turned_out_note': why,
+                            'models': [], 'low_confidence': low_conf(e.get('tx'), [aid], d), 'credit': credit(team, d), 'source': e.get('source')})
+                continue
             at, early, model = at_time_of(sid, lambda: expected_total(aid, team, d, y0, sign < 0))
             additive, retained = True, None
             if sign > 0 and before == team:
@@ -1631,6 +1654,8 @@ def freeze(D):
         print(f'frozen: {len(carried)} stored at-the-time grades carried to the new id of their decision (decision_ids_moved.json)')
     drift = 0
     for d in D:
+        if d.get('first_deal'):                # not graded (B481); what was stored for it before stays in the file, read by nothing
+            continue
         f = F.get(d['decision_id'])
         b = regrade_due(d['decision_id']) if f else None
         if b:

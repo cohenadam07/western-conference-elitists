@@ -392,8 +392,8 @@ def decision_label(d):
         return d['text']
     verb = {'signing': 'Signed', 're-signing': 'Re-signed', 'extension': 'Extended', 'left in free agency': 'Left in free agency:', 'waiver': 'Waived', 'release': 'Released',
             'waiver claim': 'Claimed'}.get(d['type'], d['type'])
-    # a drafted player's first contract: his team held his rights, so it is graded as a re-signing, but nobody re-signed him
-    if d['type'] == 're-signing' and (d.get('asset') or '').startswith('player:') and GR.rights_window(d['asset'], d['agreed']):
+    # a drafted player's first contract: his team held his rights, so it is on file as a re-signing, but nobody re-signed him (B481: no grade of its own)
+    if d.get('first_deal'):
         verb = 'Signed draft pick'
     return f"{verb} {d.get('player') or d.get('asset')}"
 
@@ -1232,7 +1232,7 @@ DICT = {
         'team': ('code', 'the deciding team', ''), 'credited': ('text', 'person:weight, " | " between', 'credit table'),
         'at_time': ('points', 'value of the decision with only what was known that day (up to ten seasons, 5%, each by the chance the player is still there)', 'point-in-time model, version in models'),
         'turned_out': ('points', 'what it brought until each player left (free agency, waiver, sign-and-trade), plus projection by the chance he is still there; drafts: the first ten seasons anywhere, less the slot', 'Savant value, era footing'),
-        'at_time_note': ('text', 'why there is no at-the-time grade, when there is none (coach hires and firings have none)', ''), 'low_confidence': ('text', 'reasons, " | " between', ''),
+        'at_time_note': ('text', 'why there is no at-the-time grade, when there is none (coach hires and firings have none; a drafted player\'s first contract has neither grade: it is part of the pick, or of the trade that brought his draft rights)', ''), 'low_confidence': ('text', 'reasons, " | " between', ''),
         'models': ('text', 'model versions behind the at-the-time grade', ''), 'grade_version': ('text', 'grading code version', ''), 'label': ('text', 'what happened', ''),
         'grade_basis': ('text', 'drafts: what the at_time grade is against: consensus (the best available on the consensus board) or slot (no consensus board for that draft: no at_time grade). turned_out is against the slot in every draft', 'boards.py: archived big boards'),
         'consensus_rank': ('int', 'drafts: the chosen player\'s consensus rank among that draft\'s players', 'boards.py'),

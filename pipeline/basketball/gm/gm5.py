@@ -400,6 +400,8 @@ ROLE_CONTRACTS = ('two-way', '10-day', 'exhibit 10')
 def skill_of(d):
     """Which skill a decision feeds, and its per-decision value under each grade."""
     t = d['type']
+    if d.get('first_deal'):                           # a drafted man's first contract is the pick's, not a re-signing (B481)
+        return []
     if t == 'draft':
         st = d.get('style') or {}
         return ['drafting'] + (['second-round finds'] if d.get('round') == 2 else []) + \

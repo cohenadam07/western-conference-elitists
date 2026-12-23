@@ -206,7 +206,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The value of the players he kept.
 
-**How it's calculated.** Each re-signed or extended player's value from then until he left, up to ten seasons at 5%: the value kept by not letting him go. It is shown, not added: the move that brought him in already counts it. A signing counts as a re-signing when his team held his rights just before (his previous contract or draft rights).
+**How it's calculated.** Each re-signed or extended player's value from then until he left, up to ten seasons at 5%: the value kept by not letting him go. It is shown, not added: the move that brought him in already counts it. A signing counts as a re-signing when his team held his rights just before. A drafted player's first contract is not one: it is part of the pick (or of the trade that brought his draft rights), which already has the grade, so it gets none of its own.
 
 **The data.** The transaction ledger, Savant value.
 

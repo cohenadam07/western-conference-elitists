@@ -264,6 +264,8 @@ def same_deal(j, i):
     """A drafted man's first contract: part of drafting him, or of trading for him that summer, not a move of its own on the page."""
     import grade as GR
     m = j.moves[i]
+    if m.get('first_deal'):
+        return True
     drafted = m['type'] == 're-signing' and next((d for d, _, e in GR.EV.get(m['asset'], []) if e['kind'] == 'drafted'), None)
     return bool(drafted) and 0 <= days(drafted, m['agreed']) < SAME_DEAL
 

@@ -100,6 +100,48 @@ class PickClasses(unittest.TestCase):
         self.assertGreater(n, 380)
 
 
+class FirstContracts(unittest.TestCase):
+    """B481 (Adam, Dec 23, 2026: "why are we grading draft picks double?"): a pick is graded once."""
+    R = [d for d in D.values() if d['type'] == 're-signing']
+
+    def of(self, br, day):
+        return next(d for d in self.R if d['asset'] == f'player:{br}' and d['agreed'] == day)
+
+    def test_by_hand(self):
+        for br, day, why in (('flaggco01', '2025-07-02', G.WITH_PICK), ('wembavi01', '2023-07-01', G.WITH_PICK), ('holmgch01', '2022-07-01', G.WITH_PICK),
+                             ('jokicni01', '2015-07-12', G.WITH_PICK)):                  # Jokic: a year in Serbia first
+            d = self.of(br, day)
+            self.assertEqual((d['at_time'], d['turned_out'], d['at_time_note']), (None, None, why), br)
+        self.assertGreater(self.of('jokicni01', '2018-07-09')['turned_out'], 0)          # his second contract is a re-signing
+
+    def test_every_one_a_second_way(self):
+        """From each man's draft, his signings and his first NBA season: the first signing by the team that held his rights, before he played."""
+        want = set()
+        for a, ev in G.EV.items():
+            if not a.startswith('player:'):
+                continue
+            days, first = [e['date'] for _, _, e in ev if e['kind'] == 'drafted'], None
+            if not days:
+                continue
+            for _, _, e in ev:
+                if e['date'] >= days[-1] and e['kind'] in ('sign', 're-sign', 'claim', 'waive', 'release'):
+                    first = e                                             # cut before he signed (Carl Henry, 1984): taking him back is a new decision
+                    break
+            played = [y for (v, y), x in G.VAL.items() if v == G.vid_of(a) and x is not None and y > int(days[-1][:4])] if first and first['kind'] == 're-sign' else []
+            if first and first['kind'] == 're-sign' and not any(y < G.season_of(first['date']) for y in played):
+                want.add((a, first['date']))
+        got = {(d['asset'], d['agreed']) for d in self.R if d.get('first_deal')}
+        self.assertEqual(got, want)
+        self.assertGreater(len(got), 700)
+
+    def test_in_no_total(self):
+        import gm5, habits
+        for d in self.R:
+            if d.get('first_deal'):
+                self.assertEqual((gm5.skill_of(d), dict(habits.counts(d, G.A)), d['additive']), ([], {}, False))
+        self.assertEqual([d['player'] for d in self.R if d.get('first_deal') and d.get('titles_turned_out')], [])
+
+
 class AfterPay(unittest.TestCase):
     def test_contracts_as_signed_that_day(self):
         """Not run on into a later deal (first five), and carried through an extension already signed (last two)."""

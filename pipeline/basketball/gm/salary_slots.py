@@ -208,7 +208,7 @@ def costs(decisions):
     two records describe counts once)."""
     out, seen = [], set()
     for d in sorted(decisions, key=lambda d: (d['agreed'], d['type'] != 'signing')):
-        g = contract_grade(d)
+        g = None if d.get('first_deal') else contract_grade(d)        # a rookie's first contract is the pick's (B481)
         if not g or id(g) in seen:
             continue
         seen.add(id(g))

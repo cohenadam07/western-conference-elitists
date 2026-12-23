@@ -25,6 +25,8 @@ DRAFT_WINDOW = 30        # days after the draft: a rookie traded for in them was
 def counts(d, assets):
     """{habit: how many} in one decision."""
     out = collections.Counter()
+    if d.get('first_deal'):                  # signing his own draft pick keeps nobody (B481)
+        return out
     if TYPE.get(d['type']):
         out[TYPE[d['type']]] += 1
     if TYPE.get(d['type']) == 'trades':
