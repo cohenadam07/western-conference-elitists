@@ -66,6 +66,12 @@ def total(stream, y0):
 
 
 class Holds(unittest.TestCase):
+    def test_this_season_has_a_team(self):
+        """B472: a man who has played this season has a team, even where the season totals do not have him yet; without
+        one, his games were credited to the team he left in the summer."""
+        none = [r['name'] for r in G.ROWS if r['y'] == G.NOW_SEASON and (r['id'], r['y']) in G.VAL and not G.SHARE.get((r['id'], r['y']))]
+        self.assertEqual(none, [])
+
     def test_second_calculation(self):
         n, off = 0, []
         for aid, ev in G.EV.items():

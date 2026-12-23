@@ -243,6 +243,15 @@ def _nba_id_any(br):
 SHARE = {}
 for (_b, _y), _sh in _SHARE_BR.items():
     SHARE[(_nba_id_any(_b), _y)] = _sh
+# The season in progress: his value comes from NBA Savant and his minutes by team from the season totals, which can be a day
+# or more behind. A man who has played since the totals were read had a value and no team, so the team he left in the
+# summer was credited it (B472: Tobias Harris's first four games for San Antonio went to Detroit, 1.3 points). His row
+# in NBA Savant names his team: all of it is that team's until the totals have him.
+for _r in ROWS:
+    if _r['y'] == NOW_SEASON and _r.get('team') and not SHARE.get((_r['id'], NOW_SEASON)):
+        _f = franchise(_r['team'])
+        if _f:
+            SHARE[(_r['id'], NOW_SEASON)] = {_f: 1.0}
 # a career NBA Savant splits (seasons before 1996-97 under "br:<id>", later ones under the NBA id): one career here, in
 # realized value and in the history a projection reads (snapshots.BY: without it, a projection made before 1996-97 of
 # a player now known by his NBA id saw no seasons at all, Glen Rice in 1995; and Micheal Ray Richardson, whose name
