@@ -499,6 +499,24 @@ test('the profile quotes the page: career stats and the current season\'s, value
   }
 })
 
+// Will Wade's 2023-24 read +8.4 above the roster, the whole team's figure, where the page said +6.1; in season the
+// block stopped at the last bundle push.
+test('the roster line is his own games, in both halves, as the page has it', async () => {
+  const far = []
+  for (const c of index.coaches) for (const s of pages[c.id].seasons) { const v = s.values.w_roster; if (v && Math.abs((s.exp?.w_roster ?? 99) - v[0]) >= 0.2) far.push([c.id, s.season]) }
+  const pick = [...far.filter(([, s]) => s !== index.meta.current), ...far.filter(([, s]) => s === index.meta.current).slice(0, 6), ['bill-self', '2018-19']]
+  assert.ok(pick.some(([id, s]) => id === 'will-wade' && s === '2023-24'), 'Will Wade 2023-24 is one of them')
+  for (const [id, season] of pick) {
+    const sr = pages[id].seasons.find((x) => x.season === season), v = sr.values.w_roster, r = await call('cbb_get_coach_profile', { coach: id, season, group: 'identity' })
+    assert.ok(!r.isError, r.text.slice(0, 200))
+    const x = r.structuredContent.season.expectation, line = r.text.split('\n').find((l) => l.startsWith('Roster model'))
+    assert.ok(Math.abs(x.w_roster - v[0]) < 0.006 && Math.abs(x.exp_w - (sr.w - v[0])) < 0.006 && x.exp_games === v[1], `${id} ${season}: ${JSON.stringify(x)} against ${v}`)
+    const said = line?.match(/ ([\d.]+) expected wins in his (\d+) games; ([+−-]?[\d.]+) above the roster/)
+    assert.ok(said, `${id} ${season}: ${line}`)
+    assert.ok(Math.abs(+said[1] - x.exp_w) < 0.0501 && +said[2] === v[1] && Math.abs(+said[3].replace('−', '-') - x.w_roster) < 0.0501, `${id} ${season}: ${line}`)
+  }
+})
+
 test('Leaders and the tree are the index\'s own', async () => {
   const r = await call('cbb_coaching_leaders', { board: 'all', limit: 10 })
   assert.ok(!r.isError)
