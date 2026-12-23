@@ -679,10 +679,10 @@ test('BPM is its two halves on every card, and one scale in every class', () => 
     const [b, o, d] = ['bpm', 'obpm', 'dbpm'].map((k) => v(p, k))
     if (b == null && o == null && d == null) continue
     assert.ok(b != null && o != null && d != null, `${p.name}: BPM ${b}, offense ${o}, defense ${d}: one is missing`)
-    assert.ok(Math.abs(b - o - d) <= 0.35, `${p.name}: BPM ${b} is not ${o} plus ${d}`)
+    assert.ok(Math.abs(b - o - d) <= 0.15, `${p.name}: BPM ${b} is not ${o} plus ${d}`)
     whole++
   }
-  assert.ok(whole > 420, `only ${whole} checked`)
+  assert.ok(whole > 440, `only ${whole} checked`)
   const bpm = (id) => ['bpm', 'obpm', 'dbpm'].map((k) => v(data.players.find((p) => p.id === id), k))
   assert.deepEqual(['stirtz', 'kessler', 'jaquez', 'suggs'].map(bpm), [[9.1, 7.2, 1.9], [13.2, 5.9, 7.4], [9.5, 6.1, 3.5], [8.5, 4.3, 4.2]])
 

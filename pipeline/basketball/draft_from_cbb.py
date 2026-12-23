@@ -18,11 +18,12 @@ every build, so a wrong number typed in later is caught too.
     twop    eFG, 3-point %, 3-point rate and 2-point % must agree (three of them give the fourth).
     ator    assists over turnovers must match his games.
     rates   assist, steal, block and rim-finishing rates far from ours.
-    bpm     BPM must be its offensive half plus its defensive half. The typed classes held DraftBallr's
-            "BPM+" column, which is another stat, in place of BPM on 73 cards and in all three rows on some
-            (B480). draft_bpm.json holds the three as printed on his DraftBallr page (Barttorvik's own
-            numbers, the source the scraped classes use) and replaces what was typed. Three that do not
-            add up and are not in that file are emptied.
+    bpm     BPM must be its offensive half plus its defensive half. About 70 typed cards held
+            DraftBallr's "BPM+" column, which is another stat, in place of BPM, some in all three rows
+            (B480). draft_bpm.json holds the three as printed on his DraftBallr page (Barttorvik's
+            numbers) for every college man of every class, the scraped ones too, so all are one column
+            of one source. A new man goes in that file; three that do not add up and are not in it are
+            emptied.
     sos     schedule strength: CBB Savant's rank of the school, one number per school.
 
 The replacement is CBB Savant's own figure over all his minutes against Division I teams (its "rg"
@@ -44,7 +45,7 @@ SOS_FROM = 2026              # the first class with a schedule rank
 TYPED_FROM = 2021            # the hand-typed classes; before them the rates are Barttorvik's own
 
 BPM_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "draft_bpm.json")
-BPM_OFF = 0.35               # each of the three is rounded on its own; the widest honest gap is 0.23
+BPM_OFF = 0.15               # the page cuts each of the three to one decimal, so they can miss by 0.1
 
 # The names one school goes by on the cards, on Barttorvik and in CBB Savant
 ALIASES = {"unc": "north carolina", "connecticut": "uconn", "pitt": "pittsburgh", "mississippi": "ole miss",
