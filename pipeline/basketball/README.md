@@ -22,7 +22,7 @@ cdn.nba.com refuse cloud servers, so:
 Not reachable from the cloud: the NBA's tracking, Synergy and hustle tables (drives, potential
 assists, self-created, rim protection, deflections, gravity, matchups, play types, and what is
 built on them). The Mac fetches those when it's awake: `publish_tracking.sh` (launchd
-`com.wcehoops.basketball-savant-tracking`, 4:30 and 10:30am ET and on wake) runs
+`com.wcehoops.basketball-savant-tracking`, 4:30 and 10:30am ET and on wake; offline, it waits for the internet) runs
 `export_tracking.py` and force-pushes just those tables to the `tracking-data` branch, which
 starts a cloud run that uses them. The Mac never writes the site's files, so the two can't
 overwrite each other; the season file's `tracking.through` says how current they are.
