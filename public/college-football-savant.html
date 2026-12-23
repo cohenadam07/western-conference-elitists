@@ -421,6 +421,7 @@ function pcard(d,r,i,lead){var c=tcolor(d,r.team);
 /* ---------- player ---------- */
 function shard(id){return load('p/'+('0'+(Math.abs(id)%100)).slice(-2)+'.json').then(function(d){return d[String(id)]||null;}).catch(function(){return null;});}
 function vPlayer(id,want){
+  id=(SEARCH.moved&&SEARCH.moved[id])||id; /* a link to the second id ESPN once gave him (pipeline/cfb/same_player.json) */
   return Promise.all([shard(id),load('s/'+IDX.current+'.json')]).then(function(a){
     var P=a[0]||{bio:{},seasons:[]},cur=a[1],seasons=P.seasons.map(function(r){return r[0];});
     var inCur=cur.players.some(function(p){return p[C.id]===id;});
@@ -554,7 +555,7 @@ function vTeams(){
     h+='</tbody></table></div><div class="pad"><p class="note">Power is WCE\'s rating in points per game against an average FBS team, split into offense, defense and special teams. Résumé is the playoff résumé rank: wins and losses against the schedule, never margin. Schedule is how often the bubble team (the 12th-best by power) would have lost these games. Turnover margin behaves like luck: it takes about 33 games to be half signal. Talent is WCE\'s own, computed from the recruiting stars and class ranks of the players on each roster'+(function(k){return !k.tracked?'; it is not tracked before '+k.from+', when recruit ratings cover only the younger classes on a roster':', ranked among the '+k.of+' teams with a rated recruit on the roster';})(M.talent(D,0))+'. Returning is the share of last season\'s offensive touches and tackles still on the roster. Tap a column to sort.</p></div></section>';
     h+='<section class="stk sm"><div class="pad"><h3 style="font-size:24px;color:var(--field)">What each team stat means</h3>';
     var gs=[];ts.forEach(function(s){if(gs.indexOf(s.group)<0)gs.push(s.group);});
-    gs.forEach(function(g){h+='<details class="ex"><summary>'+esc(g)+'</summary>';ts.filter(function(s){return s.group===g;}).forEach(function(s){h+='<div class="exi"><strong>'+esc(s.label)+'.</strong> '+esc(s.what)+'<div class="meta">'+(s.verdict==='luck'?'Labeled luck. ':s.verdict==='context'?'Context. ':s.verdict==='hatched'?'Noisy early in a season. ':'')+(s.adj?'Opponent-adjusted. ':'')+'Source: ESPN play-by-play and team box scores, valued by WCE\'s expected-points model. From '+s.start+'.</div></div>';});h+='</details>';});
+    gs.forEach(function(g){h+='<details class="ex"><summary>'+esc(g)+'</summary>';ts.filter(function(s){return s.group===g;}).forEach(function(s){h+='<div class="exi"><strong>'+esc(s.label)+'.</strong> '+esc(s.what)+'<div class="meta">'+(s.verdict==='luck'?'Labeled luck. ':s.verdict==='context'?'Context. ':s.verdict==='hatched'?'Noisy early in a season. ':'')+(s.adj?'Opponent-adjusted. ':'')+'Source: ESPN play-by-play and team box scores, valued by WCE\'s expected-points model. '+(s.last?s.start+' to '+s.last+'.':'From '+s.start+'.')+'</div></div>';});h+='</details>';});
     return h+'</div></section>';});}
 function teamsMap(D){if(!D._m){D._m={};D.teams.forEach(function(r){var k=TEAMK[r[T.id]];D._m[String(r[T.id])]=[r[T.school],r[T.abbr],r[T.conf],k?k[6]:null,k?k[7]:null,k?k[5]:null];});}return D._m;}
 function vTeam(id,want){
@@ -587,7 +588,7 @@ function vTeam(id,want){
     var gs=[];REG.team_stats.forEach(function(s){if(gs.indexOf(s.group)<0)gs.push(s.group);});
     gs.forEach(function(g){h+='<div class="grp"><div class="hd"><h3>'+esc(g)+'</h3>'+(g==='Turnovers'?'<span class="tg tg-ctx">mostly luck</span>':'')+'</div><div class="rows">';
       REG.team_stats.filter(function(s){return s.group===g;}).forEach(function(s){var x=M.teamRow(D,s,ti,S.tAdj);
-        var rr=s.start&&y<s.start?{tracked:false,reason:'not tracked before '+s.start}:x?{tracked:true,pct:x.pct,shown:x.shown,hatched:s.verdict==='hatched'||s.verdict==='luck',rank:x.rank,of:x.of}:{tracked:true,none:true,reason:'no value'};
+        var rr=s.start&&y<s.start?{tracked:false,reason:'not tracked before '+s.start}:s.last&&y>s.last?{tracked:false,reason:'not tracked after '+s.last}:x?{tracked:true,pct:x.pct,shown:x.shown,hatched:s.verdict==='hatched'||s.verdict==='luck',rank:x.rank,of:x.of}:{tracked:true,none:true,reason:'no value'};
         var st={label:s.label,lower:s.lower,verdict:s.verdict==='luck'?'context':s.verdict,note:'',tier:s.tier};
         h+=prow(st,rr,g==='Turnovers'?'Context':g);});
       h+='</div></div>';});
