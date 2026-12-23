@@ -5,7 +5,7 @@
         makes saved at the rim) is turned back into a season total and divided by his salary. A stat that doesn't add
         up over a season (a height, a speed, an average distance) can't be divided; it is ranked against the players
         paid like him instead, and the tab says so. STATS below says which is which, for every stat, and in words.
-     2. What was his play worth? Points above replacement (six measures read together, contract_value/mix.py) at the price teams have paid for a point,
+     2. What was his play worth? Points above replacement (one rating: his box score, and what his lineups did beyond it, contract_value/mix.py) at the price teams have paid for a point,
         plus a price per minute set so the whole league's worth adds up to the whole league's pay.
 
    tools/savant-paid/check.mjs holds it to a second calculation in Python (tools/savant-paid/second.py), to the
@@ -135,6 +135,7 @@
   var AREA3 = {c3pct: 'ab3pct', ab3pct: 'c3pct'};
   var PEERS = 40;            // how many of the closest salaries make "paid like him"
   var MIN_POOL = 200;        // salaries on file before a season can rank anybody (1986-87 has 49, 1994-95 has 10)
+  var LEVEL_MIN = 800;   // minutes on an 82-game footing, past seasons counted: fewer and he is not ranked on how good he is
   var MIN_GAMES = 10;        // games every team must have played before a season under way has a worth
   var MIN_RANK = 10;         // players with a number before a percentile means anything
 
@@ -332,26 +333,26 @@
     return {players: rows, mix: mix};
   }
 
-  /* How good each player was, for the price of a contract: six things together (contract_value/mix.py). Savant value's rate,
-     BPM, his latest 3-year RAPM on offense and on defense, the share of his games he started, and how good his teammates were (it
-     comes off, for men with little of the offense: in full at FADE[0]% usage, not at all from FADE[1]%), each as its distance from the average at his position (every
-     possession counts), times what it counts for; one he has none of counts as average. `repl` is the 25th percentile of the
-     qualified players at his position, as in Savant value.
-       val   SavantValue.season(...) on these players     court  {id: [RAPM on offense, on defense, % started, teammates]}, /contract-value/court/<season>.json */
-  var PARTS = ['rate', 'bpm', 'orapm', 'drapm', 'starts', 'beside'], FADE = [18, 26];
-  function fade(usage) { return usage == null ? 0 : Math.max(0, Math.min(1, (FADE[1] - usage) / (FADE[1] - FADE[0]))); }
-  function mixed(players, val, court, weights) {
-    var sum = {}, out = new Map(), rows = [];
+  /* How good each player is, points per 100 possessions (contract_value/mix.py): what his box scores say (this season and the
+     three before it, less each year back), what his lineups did beyond that, and a little for the share of his games he
+     started. Each is his distance from the average at his position (every possession counts); one he has none of counts as
+     average. `repl` is the 25th percentile of the qualified players at his position, as in Savant value.
+       val    SavantValue.season(...) on these players: his position and who qualifies
+       court  {id: [box score, lineups beyond it, % started, and the first two again on this season alone]},
+              /contract-value/court/<season>.json                                 alone  true to read those last two */
+  var PARTS = ['box', 'more', 'starts'];
+  function mixed(players, val, court, weights, alone) {
+    var sum = {}, out = new Map(), rows = [], W = {box: 1, more: 1, starts: weights.starts};
     players.forEach(function (p) {
       var v = val.get(p.id), n = poss(p); if (!v || !n) return;
-      var q = court[p.id] || [], x = {rate: v.rate, bpm: V(p, 'bpm'), orapm: q[0], drapm: q[1], starts: q[2], beside: q[3] == null ? null : q[3] * fade(V(p, 'usg'))}, g = sum[v.pos] = sum[v.pos] || {};
+      var q = court[p.id] || [], x = {box: q[alone ? 3 : 0], more: q[alone ? 4 : 1], starts: q[2]}, g = sum[v.pos] = sum[v.pos] || {};
       PARTS.forEach(function (k) { if (x[k] == null) return; var c = g[k] = g[k] || [0, 0]; c[0] += n * x[k]; c[1] += n; });
       rows.push({id: p.id, v: v, n: n, x: x});
     });
     var by = {};
     rows.forEach(function (r) {
       var g = sum[r.v.pos], of = {}; r.rate = 0;
-      PARTS.forEach(function (k) { of[k] = r.x[k] == null ? 0 : weights[k] * (r.x[k] - g[k][0] / g[k][1]); r.rate += of[k]; });
+      PARTS.forEach(function (k) { of[k] = r.x[k] == null ? 0 : W[k] * (r.x[k] - g[k][0] / g[k][1]); r.rate += of[k]; });
       r.of = of; if (r.v.q) (by[r.v.pos] = by[r.v.pos] || []).push(r.rate);
     });
     Object.keys(by).forEach(function (k) { by[k].sort(function (a, b) { return a - b; }); });
@@ -373,16 +374,62 @@
     }
     return {c: b.c, out: out};
   }
+  function good(r) { return PARTS.reduce(function (t, k) { return t + r.of[k]; }, 0); }
+  /* Eight in ten men are within this of their rating a season later, points per 100 (company_check.py off()). */
+  function swing(model) { return 1.2815515655446 * model.mix.off; }
+  /* How good he is, a game: the points his team gains in a game he plays, over an average player at his position in the same minutes.
+     lo and hi hold eight in ten. */
+  function level(model, r) {
+    if (!r.of || !(r.games82 > 0)) return null;
+    var g = good(r), k = r.min / r.games82 / 48, w = swing(model);
+    return {game: g * k, per100: g, minutes: 48 * k, lo: (g - w) * k, hi: (g + w) * k};
+  }
   /* Championship value: how much likelier a contender would be to win the title with him in an average player's place
-     (contract_value/title_value.py). His six measures per 100, over the minutes he would play in a playoff game, are points a game;
+     (contract_value/title_value.py). His rating over the minutes he would play in a playoff game is points a game;
      the model's curve is a contender's title chance with that many points added. null when he has not played.
-       odds   the change in title chance, a share (0.16 is 16 points)     points  what he adds a playoff game     minutes  he would play in one */
+       odds   the change in title chance, a share (0.16 is 16 points)     points  what he adds a playoff game     minutes  he would play in one
+       lo, hi the same if he is really as far off his rating as one man in ten is, each way */
   function title(model, r) {
     var T = model.titles; if (!T || !r.of || !(r.games82 > 0)) return null;
-    var good = PARTS.reduce(function (t, k) { return t + r.of[k]; }, 0), share = Math.min(1, r.games82 / 82), b = T.minutes, C = T.curve, mid = (C.length - 1) / 2;
-    var mins = Math.max(0, Math.min(T.most, b[0] + b[1] * share + b[2] * share * r.min / r.games82 + b[3] * Math.max(-T.hold, Math.min(T.hold, good))));
-    var pts = good * mins / 48, x = Math.max(0, Math.min(C.length - 1, mid + pts / T.step)), i = Math.min(Math.floor(x), C.length - 2);
-    return {odds: C[i] + (x - i) * (C[i + 1] - C[i]) - C[mid], points: pts, minutes: mins, good: good, base: C[mid]};
+    var share = Math.min(1, r.games82 / 82), b = T.minutes, C = T.curve, mid = (C.length - 1) / 2;
+    var at = function (g) {
+      var mins = Math.max(0, Math.min(T.most, b[0] + b[1] * share + b[2] * share * r.min / r.games82 + b[3] * Math.max(-T.hold, Math.min(T.hold, g))));
+      var pts = g * mins / 48, x = Math.max(0, Math.min(C.length - 1, mid + pts / T.step)), i = Math.min(Math.floor(x), C.length - 2);
+      return {odds: C[i] + (x - i) * (C[i + 1] - C[i]) - C[mid], points: pts, minutes: mins, good: g, base: C[mid]};
+    };
+    var o = at(good(r)), w = swing(model); o.lo = at(o.good - w).odds; o.hi = at(o.good + w).odds;
+    return o;
+  }
+  /* What he adds to HIS OWN team's title chance, this season, from tonight (contract_value/own_title.py). H is
+     /contract-value/own.json: each team's odds as things stand, and again with so many points a game taken away. Taken away is
+     what a team has lost when a man like him sat, over the minutes he plays. Championship value (title, above) is the same
+     player on a contender instead. Sets r.home on every row, once: null with no games on his team's books.
+       now, without  the team's chance as things stand, and with him out for the rest of it     odds  the difference
+       lo, hi        the same at the ends of his likely range      back  the day he is due, when he is out now
+       gone          out for the season: nothing of the chance is his */
+  var CITY = {ATL: 'Atlanta', BKN: 'Brooklyn', BOS: 'Boston', CHA: 'Charlotte', CHI: 'Chicago', CLE: 'Cleveland', DAL: 'Dallas', DEN: 'Denver', DET: 'Detroit', GSW: 'Golden State', HOU: 'Houston', IND: 'Indiana', LAC: 'the Clippers', LAL: 'the Lakers', MEM: 'Memphis',
+    MIA: 'Miami', MIL: 'Milwaukee', MIN: 'Minnesota', NOP: 'New Orleans', NYK: 'New York', OKC: 'Oklahoma City', ORL: 'Orlando', PHI: 'Philadelphia', PHX: 'Phoenix', POR: 'Portland', SAC: 'Sacramento', SAS: 'San Antonio', TOR: 'Toronto', UTA: 'Utah', WAS: 'Washington'};
+  function homeTitles(S, H) {
+    if (S._home && S._home.H === H) return S._home;
+    var by = {}, list = [], ok = H && H.teams && H.season === S.season;
+    S.all.forEach(function (r) {
+      var T = ok && r.level && r.p && H.teams[r.p.team], back = T && H.back[r.id], gone = back === null, C = T && T.without[back || ''];
+      r.home = null; if (!T || (!gone && !C)) return;
+      var left = function (game) {
+        var x = Math.max(0, Math.min(C.length - 1, (H.game * game + H.minutes * r.level.minutes / 48 - H.from) / H.step)), i = Math.min(Math.floor(x), C.length - 2);
+        return C[i] + (x - i) * (C[i + 1] - C[i]);
+      };
+      var o = r.home = {team: r.p.team, now: T.odds, gone: gone, back: back || null, without: gone ? T.odds : left(r.level.game), odds: 0, lo: 0, hi: 0};
+      if (!gone) { o.odds = o.now - o.without; o.lo = o.now - left(r.level.lo); o.hi = o.now - left(r.level.hi); }
+      by[r.id] = o; if (!gone && r.level.rank) list.push(r);
+    });
+    placed(list, function (r) { return r.home; }, 'odds');
+    return (S._home = {H: H, by: by, n: list.length});
+  }
+  /* Rank these rows' `of(row)[key]`, most first; a tie is a tie. */
+  function placed(rows, of, key) {
+    var a = rows.map(of).sort(function (x, y) { return y[key] - x[key]; });
+    a.forEach(function (o, i) { o.rank = i && Math.abs(a[i - 1][key] - o[key]) < 1e-9 ? a[i - 1].rank : i + 1; o.of = a.length; });
   }
   function spreadOf(a) { var m = a.reduce(function (x, y) { return x + y; }, 0) / a.length; return Math.sqrt(a.reduce(function (x, y) { return x + (y - m) * (y - m); }, 0) / a.length); }
 
@@ -392,14 +439,14 @@
        value    SavantValue.season(...), or null: no worth then, per-$1M only
        court    /contract-value/court/<season>.json: with none, no worth
        past     for a season under way: {seasons: [{season, players}] (last season first), value: rows -> SavantValue.season(rows), posOf}
-     While the season is under way worth counts the past seasons, and `alone` keeps what this season says by itself. Once
-     every game is played the season stands on its own: by then the past adds nothing to a guess at his next contract. */
+     How good he is always counts the seasons before; `alone` keeps what this season says by itself. While the season is under
+     way his minutes and games count them too. Once every game is played, those are what they were. */
   function season(opt) {
     var s = opt.season, sal = opt.sal, model = opt.model, live = !!opt.live, cap = sal.cap;
     // finished seasons are 82 games but for the short ones; 2019-20 stopped with teams anywhere from 63 to 75 games in
     var byId = {}, uneven = (model.uneven || []).indexOf(s) >= 0, tg = live || uneven ? teamGames(opt.players) : null, full = (model.games || {})[s] || 82;
     opt.players.forEach(function (p) { byId[p.id] = p; });
-    var value = opt.value && opt.court && model.mix ? mixed(opt.players, opt.value, opt.court, model.mix.weights) : null;
+    var value = opt.value && opt.court && model.mix ? mixed(opt.players, opt.value, opt.court, model.mix.weights, true) : null;
     var P = model.seasons[s] || null, rows = [], R = {};
     Object.keys(sal.players).forEach(function (id) {
       var dollars = sal.players[id][0], p = byId[id] || null;
@@ -419,21 +466,32 @@
     out.early = live && (each.length < 30 || Math.min.apply(null, each) < MIN_GAMES);
     ['ts', 'efg'].forEach(function (k) { out.lg[k] = leagueRate(opt.players, k); });
     if (P && value && out.ranks && !out.early) {
-      // the second opinion: VORP, spread the way the six together are, at the same price
+      // the second opinion: VORP, spread the way the rating is, at the same price
       var have = opt.players.filter(function (p) { return V(p, 'vorp') != null && value.get(p.id); });
       var k = have.length ? spreadOf(have.map(function (p) { return value.get(p.id).value; })) / spreadOf(have.map(function (p) { return V(p, 'vorp'); })) : null;
       if (k) rows.forEach(function (r) { if (r.vorp != null) r.valVorp = r.vorp * k * P.era * 82 / r.g; });
       var a = appraise(rows, P, model.floor), past = out.live && opt.past && model.past;
+      rows.forEach(function (r, i) { r.alone = {worth: a.out[i].worth, worthVorp: a.out[i].worthVorp, min: r.min, val: r.val}; });
       if (past) {
-        rows.forEach(function (r, i) { r.alone = {worth: a.out[i].worth, worthVorp: a.out[i].worthVorp, min: r.min, val: r.val}; });
         countPast(out, rows, opt, model, P);
-        a = appraise(rows, P, model.floor);
         out.past = opt.past.seasons.map(function (h) { return h.season; });
+      } else {
+        // his minutes were what they were; how good he is still counts the seasons before
+        var whole = mixed(opt.players, opt.value, opt.court, model.mix.weights), was = function (m) { return spreadOf(have.map(function (p) { return m.get(p.id).value; })); }, more = have.length ? was(whole) / was(value) : 1;
+        rows.forEach(function (r) {
+          var v = r.p && whole.get(r.p.id); if (v) { r.val = (v.rate - v.repl) * r.per; r.of = v.of; r.raw = v.value; }
+          if (r.valVorp != null) r.valVorp *= more;
+        });
       }
+      a = appraise(rows, P, model.floor);
       rows.forEach(function (r, i) { var o = a.out[i]; r.worth = o.worth; r.lo = o.lo; r.hi = o.hi; if (o.worthVorp != null) r.worthVorp = o.worthVorp; });
       out.minute = a.c;
-      var up = rows.filter(function (r) { return (r.title = title(model, r)); }).sort(function (x, y) { return y.title.odds - x.title.odds; });
-      up.forEach(function (r, i) { r.title.rank = i && Math.abs(up[i - 1].title.odds - r.title.odds) < 1e-9 ? up[i - 1].title.rank : i + 1; r.title.of = up.length; });
+      rows.forEach(function (r) {
+        r.title = title(model, r); r.level = level(model, r);
+        if (r.of && r.per) { var w = swing(model) * r.per * P.price; r.likely = [Math.max(model.floor, r.worth - w), Math.max(model.floor, r.worth + w)]; }
+      });
+      placed(rows.filter(function (r) { return r.title; }), function (r) { return r.title; }, 'odds');
+      placed(rows.filter(function (r) { return r.level && r.min >= LEVEL_MIN; }), function (r) { return r.level; }, 'game');
       // the same gap is the same rank (two men on one salary, both worth the floor)
       var gap = function (r) { return Math.round((r.worth - r.pay) * 1e9); }, was = null;
       pool.slice().sort(function (x, y) { return gap(y) - gap(x); }).forEach(function (r, i) { r.rank = was && gap(was) === gap(r) ? was.rank : i + 1; was = r; });
@@ -663,8 +721,8 @@
     return (S._deals = {F: F, by: by, list: list});
   }
 
-  var api = {STATS: STATS, newDeal: newDeal, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
-    statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, title: title, withPast: withPast, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
+  var api = {STATS: STATS, PARTS: PARTS, newDeal: newDeal, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
+    statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

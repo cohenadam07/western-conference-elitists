@@ -4,10 +4,10 @@ title_value.py: what a player adds to a contender's chance of winning the title 
 
 Worth counts every point the same, on a bad team or a great one. Titles don't work that way: the playoffs shorten the bench, so
 the best men play more of the minutes, and a team near the top gains more from the next few points than an ordinary one does.
-So championship value takes the same six measures as worth (mix.py) and asks a different question: put him on a contender in
+So championship value takes the same rating as worth (mix.py) and asks a different question: put him on a contender in
 place of an average player at his position. How much likelier is a title?
 
-  1. points a game   his six measures (points per 100 possessions against the average at his position), over the minutes he would
+  1. points a game   his rating (points per 100 possessions against the average at his position), over the minutes he would
                      play in a playoff game. The minutes are learned here, from every man who played 20 or more games for a playoff team
                      since 2004-05: his minutes a game, how many of the season's games he played, and how good he was
   2. title odds      those points added to a contender's strength, through the title model GM Savant uses (gm/titles.py): the
@@ -37,7 +37,7 @@ sys.path.insert(0, HERE)
 import forecast as F  # noqa: E402
 import mix  # noqa: E402
 
-FIRST = 2004               # the first season with lineups, starts and RAPM behind the six measures
+FIRST = 2004               # the first season with lineups, starts and ratings behind it
 HOLD = 4                   # past 4 points either way, being better buys no more playoff minutes
 MOST = 42                  # minutes a game, at the most
 LAST_GAMES = 20            # regular-season games for that team to be counted
@@ -75,7 +75,7 @@ def solve(x, y):
 def men(last):
     """Everyone in a playoff team's regular-season rotation, with his season and what he then played."""
     d, m = mix.everyone(), F.load("pipeline", "basketball", "contract_value", "mix.json")
-    x = mix.ratings(d, tuple(m["five"].values()))
+    x = mix.ratings(d, m["start"])
     d = d.assign(v=x[list(m["weights"])].values @ np.array(list(m["weights"].values())))
     r = pd.DataFrame([z for y in range(FIRST, last + 1) for z in rotation(y)], columns=["id", "y", "team", "played"])
     r = r.merge(d[["id", "y", "v", "min", "gp", "G", "pos"]], on=["id", "y"])

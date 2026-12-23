@@ -85,18 +85,21 @@ test('no name stands for two numbers, and nothing reads as a verdict', () => {
   assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), [])
   for (const [name, text] of G.RULES) { sentence(text, name); if (name !== 'The model’s view') assert.doesNotMatch(text, /overpaid|underpaid|bargain|steal\b/i, name) }
   for (const g of [...Object.values(G.MONEY), ...Object.values(G.TEAM), ...PER.map((x) => x[1])]) assert.doesNotMatch(`${g.what} ${g.how} ${g.use} ${g.not}`, /overpaid|underpaid|bargain|should (buy|sell|trade)/i, g.label)
-  for (const k of ['worth', 'titleodds', 'worthvorp', 'worthnow', 'surplus', 'deal1', 'deal3', 'deal5', 'dealnet', 'dealworth', 'extnet']) assert.ok(G.MONEY[k].what.includes(G.VIEW), `${k} does not say it is the model's view`)
+  for (const k of ['worth', 'addpg', 'titleodds', 'homeodds', 'worthvorp', 'worthnow', 'surplus', 'deal1', 'deal3', 'deal5', 'dealnet', 'dealworth', 'extnet']) assert.ok(G.MONEY[k].what.includes(G.VIEW), `${k} does not say it is the model's view`)
 })
 
 test('the facts in the words are the ones in the code', () => {
   const pct = (x) => `${+(100 * x).toFixed(2)}%`
   assert.ok(G.MONEY.surplusrank.how.includes(pct(MODEL.floor)) && rule('Blank is not zero').includes(pct(MODEL.floor)), `the minimum is ${pct(MODEL.floor)}`)
-  for (const w of MODEL.past.rate) assert.ok(G.MONEY.worth.how.includes(String(+w.toFixed(2))), `a past season counts ${w}`)
+  for (const w of MODEL.past.rate) assert.ok(G.MONEY.addpg.how.includes(String(+w.toFixed(2))), `a past season counts ${w}`)
+  { const T = JSON.parse(readFileSync(new URL('../../pipeline/basketball/contract_value/own_tests.json', import.meta.url), 'utf8')).after_28_games, b = T.off['1.5'], e = Math.floor(b.favorites_expected)
+    assert.ok(G.MONEY.homeodds.not.includes(`In ${T.seasons} past seasons, 28 games in, favorites won ${b.favorites_won} titles where this said ${e} or ${e + 1}.`), `favorites won ${b.favorites_won} against ${b.favorites_expected}`) }
   const miss = MODEL.misses, lo = 100 * miss[0][1], hi = 100 * miss.at(-1)[1]
   const [, a, b] = G.MONEY.reading.how.match(/from about ([\d.]+)% of the cap at the bottom to ([\d.]+)% at the top/)
   assert.ok(Math.abs(a - lo) <= 0.15 && Math.abs(b - hi) <= 0.6, `the usual miss runs from ${lo} to ${hi}`)
   const stars = Object.values(FORE.players).filter((p) => p.l[0] >= 3).length
   assert.ok(stars >= 12 && stars <= 30, `"about 20 players a season are forecast at +3 or better": ${stars} now`)
-  assert.equal(MODEL.priced_from, G.MONEY.worth.since)
+  assert.equal(MODEL.priced_from, G.MONEY.worth.since); assert.equal(MODEL.priced_from, G.MONEY.addpg.since)
+  assert.ok(G.MONEY.addpg.how.includes(`Ranked from ${SP.LEVEL_MIN} minutes`))
   for (const n of [1, 2, 3, 4, 5]) assert.ok(FORE.range[n], `no range for ${n} years`)
 })

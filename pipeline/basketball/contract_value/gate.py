@@ -13,6 +13,9 @@ card's own per-game line. If one fails, or the check can't run:
 What he would be worth on a new deal (forecast.py, forecast.json) has a gate of its own: it is rebuilt from the same stats,
 worked out a second time in another language (tools/savant-paid/deal.mjs), and if that fails only that card is held back.
 
+Each team's title chance, with and without its players (own_title.py, own.json), has a third: played out again on other random
+numbers by tools/savant-paid/own.py. If that fails, only those lines are held back.
+
   python3 pipeline/basketball/contract_value/gate.py            exits 0 when the numbers pass, 1 when they are held
 """
 import json
@@ -28,8 +31,10 @@ import mix  # noqa: E402
 
 GATES = 5                # the tests named "gate:" in check.mjs; one missing is a failure
 DEAL_GATES = 3           # and the ones named "new deal gate:"
+OWN_GATES = 2            # and the ones named "own title gate:"
 ALARM = "NBA Savant Value tab held back: "
 DEAL_ALARM = "NBA Savant new-deal forecast held back: "
+OWN_ALARM = "NBA Savant team title chances held back: "
 
 
 def write(model, out=None):
@@ -70,7 +75,7 @@ def run(check=check):
     try:
         model = json.loads(build.text())
         write(model)
-        mix.write(season_now())                 # tonight's RAPM and starts, three of the six things worth reads (his teammates' five are in there)
+        mix.write(season_now())                 # tonight's ratings: box scores, what lineups did beyond them, games started
         why = check()
     except Exception as e:                      # noqa: BLE001: a check that can't run has not passed
         why = repr(e)[:300]
@@ -109,22 +114,35 @@ def forecast_again():
     return forecast.main()
 
 
-def run_deals(make=forecast_again, check=lambda: check("new deal gate: ", DEAL_GATES), out=None):
-    """The new-deal forecast: made, checked, and held back by itself when it fails."""
+def own_again():
+    import own_title
+    return own_title.write()
+
+
+def alone(make, check, alarm, name, said):
+    """A part with a gate of its own: made, checked, and held back by itself when it fails."""
     try:
         make()
         why = check()
     except Exception as e:                      # noqa: BLE001
         why = repr(e)[:300]
     if why is None:
-        print("New-deal forecast: the numbers pass")
-        clear(DEAL_ALARM)
+        print(f"{said}: the numbers pass")
+        clear(alarm)
         return 0
-    raise_alarm(DEAL_ALARM, why)
-    write({"season": season_now(), "hold": why}, out or os.path.join(os.path.dirname(build.OUT), "forecast.json"))
+    raise_alarm(alarm, why)
+    write({"season": season_now(), "hold": why}, os.path.join(os.path.dirname(build.OUT), name))
     return 1
 
 
+def run_deals(make=forecast_again, check=lambda: check("new deal gate: ", DEAL_GATES)):
+    return alone(make, check, DEAL_ALARM, "forecast.json", "New-deal forecast")
+
+
+def run_own(make=own_again, check=lambda: check("own title gate: ", OWN_GATES)):
+    return alone(make, check, OWN_ALARM, "own.json", "Team title chances")
+
+
 if __name__ == "__main__":
-    a, b = run(), run_deals()
-    sys.exit(a or b)
+    a, b, c = run(), run_deals(), run_own()      # the last reads tonight's ratings and injuries
+    sys.exit(a or b or c)

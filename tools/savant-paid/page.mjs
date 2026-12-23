@@ -121,8 +121,11 @@ test('what the card says about him: rookie deals, the whole league, the address,
   for (const id of [201939, 1630578]) assert.doesNotMatch(await at(id), /rookie deal/, String(id))
   assert.match(await at(1641705), /On a rookie deal/)
   // the season under way: his past seasons are in, how much is said, and this season alone sits beside it
-  await at(203999); assert.match(p.words(p.d.querySelector('.pv-crown')), /^Championship value\s*\+\d+\.\d pts\s*\d+(st|nd|rd|th) of \d+\. Put him on a contender in an average center’s place and its chance of a title goes from \d+% to about \d+%\.$/)
-  assert.match(p.words(p.d.querySelector('.pv-made')), /The company he keeps/)
+  await at(203999); assert.match(p.words(p.d.querySelector('.pv-crown')), /^Championship value\s*\+\d+\.\d pts\s*\d+(st|nd|rd|th) of \d+\. Put him on a contender in an average center’s place and its chance of a title goes from \d+% to about \d+%, likely between \d+% and \d+%\. Missed games lower this one\.$/)
+  { const H = JSON.parse(file('contract-value/own.json'))
+    if (H.teams) assert.match(p.words(p.d.querySelector('.pv-home')), /^Denver’s title chance this season\s*(\d+%|under 1%)\s*(Too low for one player to change much\.|Without him the rest of the way, about (\d+%|under 1%)\. That is \+\d+\.\d pts he adds, \d+(st|nd|rd|th) in the league, likely \+?\d+\.\d to \+\d+\.\d\.)/) }
+  assert.match(p.words(p.d.querySelector('.pv-good')), /^How good he is\s*\+\d+\.\d\s*points a game, \d+(st|nd|rd|th) of \d+\s*likely \+\d+\.\d to \+\d+\.\d/)
+  assert.match(p.words(p.d.querySelector('.pv-made')), /His lineups beyond it/)
   assert.match(p.words(p.d.querySelector('.pv-o1')), /On this season alone\s*\$[\d.]+M\s*Worth counts his past seasons too, because \d+ games are too few to settle a shooting percentage\. The evidence on him is \d+% this season, \d+% last season/)
   assert.match(p.words(p.d.querySelector('.pv-how')), /The season under way\..*one last season 30%, two seasons ago 12% and three ago 5%/)
   // next season's option: "if" only while it is still open (Tristan da Silva's, Tre Jones's, Towns's; the contract file decides)
@@ -249,6 +252,13 @@ test('files missing, late or held back: nothing false is shown', async () => {
     await n.until('#pvStats .pv-row')
     if (says) assert.match(n.words(n.d.querySelector('.pv-o0')), says); else assert.ok(!n.d.querySelector('.pv-o0'))
     assert.ok(!n.d.getElementById('pvDealTop') && /paid \$/.test(n.words()))
+    assert.deepEqual(n.errors, [])
+  }
+  // each team's title chance held back, not started, or not there: the line says so or is gone, and championship value stands
+  for (const [f, says] of [[{ season: NOW, hold: 'test' }, /title chance failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, null], [new Error('offline'), null]]) {
+    const n = await visit('?p=2544&tab=value', (x) => (x === 'contract-value/own.json' ? f : undefined))
+    await n.until('#pvStats .pv-row')
+    assert.ok(!n.d.querySelector('.pv-home') && n.d.querySelector('.pv-crown')); if (says) assert.match(n.words(n.d.querySelector('.pv-good')), says)
     assert.deepEqual(n.errors, [])
   }
   // Savant value fails to load: the pay stands, and the page says what is missing

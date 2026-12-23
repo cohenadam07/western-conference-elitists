@@ -51,9 +51,11 @@ export function history({ players, values, posOf, last, live, missed, rapm, play
   // share of the season after `y` still to miss with a torn ACL, Achilles or knee tendon: it takes a year from the day
   const DAY = 864e5, start = (q) => Date.UTC(q, ...(q === 2011 ? [11, 25] : q === 2020 ? [11, 22] : [9, 21])), end = (q) => Date.UTC(q + 1, ...(q === 2020 ? [4, 16] : [3, 12]))
   const torn = (id, y) => { const day = missed?.torn?.[y]?.[id]; return day ? Math.min(Math.max((Date.parse(day) + 365 * DAY - start(y + 1)) / (end(y + 1) - start(y + 1)), 0), 1) : 0 }
+  // 1 when he lost 20 games in a row of season `y` to one, or was not back from one when it ended
+  const tore = (id, y) => +(!!missed?.torn?.[y]?.[id] || (missed?.seasons[y]?.[id]?.[4] || []).some(([k]) => ['acl', 'achilles_tear', 'tendon_tear'].includes(k)))
   // minutes a game his coaches added in his last three playoffs (playoffs.json), an older one counting for less
   const po = (id, y) => { const f = playoffs || {}, top = f[y] ? y : y - 1; return [1, 0.7, 0.49].reduce((t, w, j) => t + w * (f[top - j]?.[id] || 0), 0) / 3 }
-  return { by, tall, lost, torn, po, rapm, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
+  return { by, tall, lost, torn, tore, po, rapm, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
 }
 
 /* One player as he stands after year `y`, `part` of which has been played. null when he has not played in three years. */
@@ -73,17 +75,24 @@ export function stands(H, id, y, part, pick) {
     s[k] = { off: sum / n, mean: H.mean(y, c.pos, k), evidence: n - k0, now }
   }
   const raw = [0, 1, 2, 3].map((j) => { const q = mine.get(y - j); return q ? { ms: q.min / (48 * q.games), gs: q.gp / q.games, mp: q.min / Math.max(q.gp, 1), in: 1, ...H.lost?.(id, y - j) } : { ms: 0, gs: 0, mp: 0, in: 0, ...H.lost?.(id, y - j) } })
-  const lately = [0, 1, 2].map((j) => { const a = raw[j], b = raw[j + 1]; return part < 1 && b.in ? { in: a.in, ...Object.fromEntries(['ms', 'gs', 'mp', ...WHY].map((k) => [k, part * (a[k] || 0) + (1 - part) * (b[k] || 0)])) } : a })
+  // his team's last 82 games: this season's, then the end of the one before
+  const rolling = [0, 1, 2].map((j) => { const a = raw[j], b = raw[j + 1]; return part < 1 && b.in ? { in: a.in, ...Object.fromEntries(['ms', 'gs', 'mp', ...WHY].map((k) => [k, part * (a[k] || 0) + (1 - part) * (b[k] || 0)])) } : a })
+  // a man who has played this season so far is read as it should look when it ends instead: all the way from 80% of its games, not at all to 40% or for a rookie
+  const [t, u] = raw, trust = part < 1 && (c.p.exp ?? 5) + gap > 1 ? Math.min(above(t.gs, 0.4) / 0.4, 1) : 0
+  const go = Math.min(Math.max(0.2034 + 0.587 * t.gs + 0.087 * u.gs - 0.0086 * above(c.p.age == null ? 27 : c.p.age + gap, 30), 0), 1), games = 82 * part * t.gs
+  const a_game = u.mp > 0 ? (games * t.mp + 5 * u.mp) / (games + 5) : t.mp, played = part * t.gs + (1 - part) * go, ms = (part * t.gs * t.mp + (1 - part) * go * a_game) / 48
+  const ending = [{ gs: played, ms, mp: (48 * ms) / Math.max(played, 0.01), ...Object.fromEntries(WHY.map((k) => [k, part * (t[k] || 0)])) }, raw[1], raw[2]]
+  const lately = rolling.map((n, j) => ({ in: n.in, ...Object.fromEntries(['ms', 'gs', 'mp', ...WHY].map((k) => [k, trust * (ending[j][k] || 0) + (1 - trust) * (n[k] || 0)])) }))
   // this season's RAPM counts for as much of the season as has been played; the rest is the last one before it, or what men like him had
   const fresh = H.rapm?.(id, y), began = H.rapm?.(id, y - 1) || H.rapm?.(id, y - 2)
-  return { id, s, lately, torn: H.torn?.(id, y) || 0, po: H.po?.(id, y) || 0, own: !!(fresh || began), rapm: [0, 1].map((n) => { const was = began ? began[n] : NO_RAPM[n][0] + NO_RAPM[n][1] * s.bp.off + NO_RAPM[n][2] * s.onoff.off; return fresh ? part * fresh[n] + (1 - part) * was : was }), played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
+  return { id, s, lately, torn: H.torn?.(id, y) || 0, tear: H.tore?.(id, y) || 0, po: H.po?.(id, y) || 0, own: !!(fresh || began), rapm: [0, 1].map((n) => { const was = began ? began[n] : NO_RAPM[n][0] + NO_RAPM[n][1] * s.bp.off + NO_RAPM[n][2] * s.onoff.off; return fresh ? part * fresh[n] + (1 - part) * was : was }), played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
 }
 
 /* The same man with the RAPM and on/off his BPM usually comes with. No change when he has no RAPM of his own. */
 export const boxOnly = (b) => (b.own ? { ...b, rapm: [-0.137 + 0.513 * b.s.bp.off, 0.018 + 0.131 * b.s.bp.off], s: { ...b.s, onoff: { ...b.s.onoff, off: 0.403 + 0.675 * b.s.bp.off } } } : b)
 
 /* The same man had he not missed a game. */
-export const unhurt = (b) => ({ ...b, torn: 0, lately: b.lately.map((n) => { const g = n.in ? Math.max(n.gs, 0.9) : n.gs; return { ...n, heals: 0, lasts: 0, nags: 0, sat: 0, gs: g, ms: n.gs > 0 ? (n.ms * g) / Math.max(n.gs, 0.01) : n.ms } }) })
+export const unhurt = (b) => ({ ...b, torn: 0, tear: 0, lately: b.lately.map((n) => { const g = n.in ? Math.max(n.gs, 0.9) : n.gs; return { ...n, heals: 0, lasts: 0, nags: 0, sat: 0, gs: g, ms: n.gs > 0 ? (n.ms * g) / Math.max(n.gs, 0.01) : n.ms } }) })
 
 /* His level and minutes in each of the next five seasons. */
 export function ahead(b, model) {
@@ -111,7 +120,7 @@ export function ahead(b, model) {
     // an injury never adds minutes, nor does a birthday past 30, and from 32 on no season has more of them than the one before
     const m = Math.min(Math.max(Math.min(...[a, Math.min(a, 34), Math.min(a, 30)].flatMap((x) => [minutes(b.lately, x, b.torn || 0), minutes(fit, x, 0)])), 0), h.most)
     before = a >= 32 ? Math.min(m, before) : m
-    return { level, minutes: before }
+    return { level: level + (h.tear || 0) * (b.tear || 0), minutes: before }      // `tear`: not all the way back, the season after one
   })
 }
 

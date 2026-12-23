@@ -122,6 +122,10 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   "run forecast_fit.py for the season that finished". Who missed games and why (`contract_value/injuries.json`) is brought up
   to date by the same gate every night, from the night's box scores and ESPN's open injuries; "injuries.json was not brought
   up to date" is a warning, not a failure: last night's file stands.
+- **Team title chances held back (NBA Savant).** "NBA Savant team title chances held back: ..." is the third gate, on each team's title
+  chance this season with and without its players (`contract_value/own_title.py`, `public/contract-value/own.json`). Only that line is
+  hidden, and the next run that passes brings it back. "The schedule does not give every team 82 games" means ESPN moved or dropped a
+  game: run `own_title.py schedule` to read it again. Once a year, after the Finals: `own_title.py test`, and the sentence the guide test asks for.
 - **NBA salary check.** Every night `contracts/outside_check.py` compares our salaries with Fanspo's 30 payroll pages. It is a
   check, never a source: don't copy a Fanspo figure. "N to look up" (amber) names players whose gap has no reason on
   file. Find a published report, then add it to `contracts/data/reported_splits.json` (yearly salaries) or

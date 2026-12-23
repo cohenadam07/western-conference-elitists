@@ -63,8 +63,8 @@ const of = (a, k) => a.numbers.find((x) => x.key === k)
 const file = (s) => JSON.parse(gunzipSync(readFileSync(path.join(dist, 'savant-api/contract/v1/seasons', s + '.json.gz'))))
 
 test('every player, every number, in four seasons: the answers are the second calculation in Python', async () => {
-  const run = async (s) => JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/second.py'), s], { maxBuffer: 1 << 28 })).stdout)[s]
-  const seasons = [NOW, '2025-26', '2015-16', '1997-98'], two = await Promise.all(seasons.map(run))
+  const run = async (s) => JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/second.py'), ...s], { maxBuffer: 1 << 28 })).stdout)
+  const seasons = [NOW, '2025-26', '2015-16', '1997-98'], got = Object.assign({}, ...(await Promise.all([seasons.slice(0, 1), seasons.slice(1)].map(run)))), two = seasons.map((s) => got[s])
   let n = 0
   for (const [i, s] of seasons.entries()) {
     const T = two[i], sal = J(PUB, 'contracts', 's', s + '.json'), keys = Object.keys(T.per), doc = file(s)
@@ -76,12 +76,17 @@ test('every player, every number, in four seasons: the answers are the second ca
       assert.equal(of(a, 'salary').value, sal.players[q.id][0], `${s} ${q.name}`)
       const w = T.worth?.[q.id], full = q.salary / sal.cap >= MODEL.floor
       if (w && full) {
-        near(of(a, 'worth').value, w[0] * sal.cap, 1, `${s} ${q.name} worth`); near(of(a, 'worthvorp').value, w[1] * sal.cap, 1, `${s} ${q.name} by VORP`)
+        // $2: the ratings are on file to seven decimals, which is up to $1 of a season's worth, and each answer is rounded to a dollar
+        near(of(a, 'worth').value, w[0] * sal.cap, 2, `${s} ${q.name} worth`); near(of(a, 'worthvorp').value, w[1] * sal.cap, 2, `${s} ${q.name} by VORP`)
         near(of(a, 'surplus').value, w[0] * sal.cap - q.salary, 2, `${s} ${q.name} worth minus pay`); assert.equal(of(a, 'surplusrank').value, T.rank[q.id], `${s} ${q.name} rank`)
-        if (T.alone?.[q.id]) near(of(a, 'worthnow').value, T.alone[q.id][0] * sal.cap, 1, `${s} ${q.name} this season alone`)
+        if (T.alone?.[q.id]) near(of(a, 'worthnow').value, T.alone[q.id][0] * sal.cap, 2, `${s} ${q.name} this season alone`)
         const up = T.title?.[q.id], o = of(a, 'titleodds'); assert.equal(!!up, !!o, `${s} ${q.name} championship value`)
-        if (up) { near(o.value, 100 * up[0], 0.0051, `${s} ${q.name} championship value`); assert.equal(o.rank, up[2], `${s} ${q.name} championship rank`); near(o.playoff_minutes, up[1], 0.051, q.name) }
-        n += 5
+        if (up) { near(o.value, 100 * up[0], 0.0051, `${s} ${q.name} championship value`); assert.equal(o.rank, up[2], `${s} ${q.name} championship rank`); near(o.playoff_minutes, up[1], 0.051, q.name); near(o.likely_low, 100 * up[3], 0.051, q.name); near(o.likely_high, 100 * up[4], 0.051, q.name) }
+        const lv = T.level?.[q.id], g = of(a, 'addpg'); assert.equal(!!lv, !!g, `${s} ${q.name} how good`)
+        if (lv) { near(g.value, lv[0], 0.0051, `${s} ${q.name} how good`); assert.equal(g.rank ?? null, lv[4], `${s} ${q.name} how good, rank`); near(g.likely_low, lv[1], 0.0051, q.name); near(g.likely_high, lv[2], 0.0051, q.name) }
+        const hm = T.home?.[q.id], h = of(a, 'homeodds'); assert.equal(!!hm && hm[0] != null, !!h, `${s} ${q.name} his own team`)
+        if (h) { near(h.value, 100 * hm[0], 0.0051, `${s} ${q.name} his own team`); near(h.likely_low, 100 * hm[1], 0.051, q.name); near(h.likely_high, 100 * hm[2], 0.051, q.name); near(h.team_chance_now, 100 * hm[3], 0.051, q.name); assert.equal(h.rank ?? null, hm[4], `${s} ${q.name} his own team, rank`) }
+        n += 6
       } else assert.equal(of(a, 'worth'), undefined, `${s} ${q.name} has a worth here only`)
       for (const x of a.stats) {
         const t = full && q.games ? T.per[x.key]?.[q.id] : null
@@ -160,7 +165,7 @@ test('every number goes out with its meaning, and the words are the guide\'s', a
 
 test('questions as people ask them', async () => {
   const to = async (stat, key, more = {}) => { const a = await ask({ stat, top: 3, ...more }); assert.ok(!a.bad, `${stat}: ${a.text}`); assert.equal(a.stat.key, key, stat); return a }
-  for (const [q, k] of [['worth', 'worth'], ['Worth minus pay', 'surplus'], ['surplus value', 'surplus'], ['new deal', 'deal3'], ['next contract', 'deal3'], ['new 5-year deal', 'deal5'], ['4 year contract', 'deal4'], ['cap share', 'capshare'], ['Championship value', 'titleodds'], ['title odds', 'titleodds'], ['pts', 'pts'], ['Points per $1M', 'pts'], ['points per million', 'pts'],
+  for (const [q, k] of [['worth', 'worth'], ['Worth minus pay', 'surplus'], ['surplus value', 'surplus'], ['new deal', 'deal3'], ['next contract', 'deal3'], ['new 5-year deal', 'deal5'], ['4 year contract', 'deal4'], ['cap share', 'capshare'], ['Championship value', 'titleodds'], ['title odds', 'titleodds'], ['his team\'s title odds', 'homeodds'], ['Title chance he adds to his team', 'homeodds'], ['best players', 'addpg'], ['points added per game', 'addpg'], ['pts', 'pts'], ['Points per $1M', 'pts'], ['points per million', 'pts'],
     ['pm_blk', 'blk'], ['Blocks / 75', 'blk'], ['3-pointers per $1M', 'tp3'], ['VORP per $1M', 'vorp'], ['assists', 'ast75'], ['steals per $1 million of salary', 'stl']]) await to(q, k)
   const worst = await to('worst contracts', 'dealnet'), best = await to('best contracts', 'dealnet')
   assert.ok(worst.players[0].value < 0 && best.players[0].value > 0 && worst.order === 'least first')
@@ -235,5 +240,10 @@ test('a season that failed the overnight check: salaries and the reason, and no 
     assert.match(a.text, /failed a check overnight/)
     await assert.rejects(() => contractValue({ stat: 'worth' }), /failed a check overnight/)
     await assert.rejects(() => contractValue({ stat: 'deal3' }), /held back/)
+    // the title chances held back by themselves: his card says nothing of them, the board says why, championship value stands
+    writeFileSync(path.join(pub, 'contract-value', 'model.json'), JSON.stringify(MODEL)); writeFileSync(path.join(pub, 'contract-value', 'own.json'), JSON.stringify({ season: NOW, hold: 'test' })); writeContractApi({ publicDir: pub, dist: out, only: [NOW] })
+    const again = await import('../../api/_value.js?own'), one = await again.contractValue({ player: 'Jayson Tatum' })
+    assert.ok(!one.structured.numbers.some((x) => x.key === 'homeodds') && one.structured.numbers.some((x) => x.key === 'titleodds'))
+    await assert.rejects(() => again.contractValue({ stat: 'homeodds' }), /held back right now/)
   } finally { serve = dist; rmSync(pub, { recursive: true, force: true }); rmSync(out, { recursive: true, force: true }) }
 })

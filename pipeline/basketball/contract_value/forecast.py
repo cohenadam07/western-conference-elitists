@@ -60,6 +60,12 @@ from injuries import WORDS  # noqa: E402
 FIRST = "1996-97"                 # the first season with counted possessions
 BACK = 8                          # seasons a stat may look back, this one included
 AHEAD = 5                         # seasons forecast
+# a season under way: how a man who has played 80% of its games is read (as_it_will_end), one who has played 40% or fewer (his team's last 82 games),
+# and the share of the games left he will play: [at, by his share so far, by last season's share, by each year past 30]
+PLAYS = (0.4, 0.8)
+REST = (0.2034, 0.587, 0.087, -0.0086)
+REST_MINUTES = 5         # games of this season that say as much of his minutes a game from here as all of the last one
+TEARS = {"acl", "achilles_tear", "tendon_tear"}
 PILES = ("heals", "lasts", "nags", "sat")      # why games were missed, as injuries.py sorts them
 SLOT = 3                          # seasons draft slot counts for, less each time: past them his own record says it all
 # days from a torn ACL, Achilles or knee tendon to the first game back: 368 in the middle of the 82 long recoveries on file, and
@@ -173,6 +179,26 @@ def torn(ids, years):
     return out
 
 
+def tore(ids, years):
+    """1 for a man who lost 20 games in a row or more of each of these seasons to a torn ACL, Achilles or knee tendon, or was not back from one."""
+    f = load("pipeline", "basketball", "contract_value", "injuries.json")
+    why = lambda i, y: {q[0] for q in (f["seasons"].get(str(y), {}).get(str(i), ()) or ())[4:5] for q in q}  # noqa: E731
+    return np.array([float(bool(why(i, y) & TEARS) or str(i) in f["torn"].get(str(y), {})) for i, y in zip(ids, years)])
+
+
+def as_it_will_end(lag, age, part):
+    """This season as it should look when it is over, for a man who has played it so far: the games he will play from here (REST), at a minutes
+    a game between last season's and this one's. Until Dec 23, 2026 a season under way was filled up with the end of the one before it, so a man who lost last season
+    and has not missed a game since was still charged with two thirds of it (Adam: "maybe there's one down season but then they get back to baseline")."""
+    n, was = lag[0], lag[1]
+    go = np.clip(REST[0] + REST[1] * n.gs + REST[2] * was.gs + REST[3] * np.maximum(age - 30, 0), 0, 1).values
+    seen = n.gs.values * part * 82
+    mp = np.where(was.mp > 0, was.mp + seen / (seen + REST_MINUTES) * (n.mp - was.mp), n.mp)
+    gs = part * n.gs.values + (1 - part) * go
+    ms = (part * n.gs.values * n.mp.values + (1 - part) * go * mp) / 48
+    return {("gs", 0): gs, ("ms", 0): ms, ("mp", 0): 48 * ms / np.maximum(gs, 0.01), **{(k, 0): part * n[k].values for k in PILES}}
+
+
 def rapm(ids, years, since=0):
     """His latest 3-year RAPM as of each season: offense and defense, points per 100. A season back at a time, two at most, when
     there is none yet (a new season before its first fit, a season missed); nan when he has none (settled fills it in). `since` 1 leaves
@@ -227,14 +253,17 @@ def settled(d, part=1.0, only=None):
     for j in range(4):
         lag[j][list(PILES)] = missed(b.id, b.y - j)
     b = b.copy()                               # in one piece again after so many new columns
+    so_far = as_it_will_end(lag, b.age.values, part) if part < 1 else {}
+    fit = np.where(b.exp > 1, np.clip((lag[0].gs.values - PLAYS[0]) / (PLAYS[1] - PLAYS[0]), 0, 1), 0)      # a rookie has nothing to be read against
     for c in ("ms", "gs", "mp", "here") + PILES:
         for j in range(3):
             a, older = lag[j][c].values, lag[j + 1][c].values
-            if part < 1:                       # his team's last 82 games: this season's, then the end of the one before
+            if part < 1 and c != "here":       # his team's last 82 games: this season's, then the end of the one before
                 been = lag[j + 1].here.values > 0
-                a = np.where(now & been, part * a + (1 - part) * older, a) if c != "here" else a
+                last82 = np.where(been, part * a + (1 - part) * older, a)
+                a = np.where(now, fit * so_far.get((c, j), a) + (1 - fit) * last82, a)
             b[f"{c}{j}"] = a
-    b["torn"] = torn(b.id, b.y)
+    b["torn"], b["tear"] = torn(b.id, b.y), tore(b.id, b.y)
     b["po"] = playoffs(b.id, b.y)
     b[["rapm_o", "rapm_d"]] = rapm(b.id, b.y)
     b["rapm_own"] = b.rapm_o.notna()
@@ -312,7 +341,7 @@ def healthy(b):
         g = b[f"gs{j}"]
         full = np.where(b[f"here{j}"] > 0, np.maximum(g, 0.9), g)
         c[f"gs{j}"], c[f"ms{j}"] = full, b[f"ms{j}"] * np.where(g > 0, full / g.clip(lower=0.01), 1)
-    return b.assign(torn=0.0, **c)
+    return b.assign(torn=0.0, tear=0.0, **c)
 
 
 def lost_one(b, level):
@@ -339,12 +368,13 @@ def no_later_rise(b, now, before):
 
 
 def ahead(b, model):
-    """Level and share of his team's minutes for each of the next five seasons: two arrays, players x seasons."""
+    """Level and share of his team's minutes for each of the next five seasons: two arrays, players x seasons. The season after a torn ACL,
+    Achilles or knee tendon he is not all the way back to his level (model "tear"); past that no such mark holds up."""
     lev, mins = [], []
     x = level_inputs(b)
     for h in model["ahead"]:
         v = line(x, h["level"])
-        lev.append(v)
+        lev.append(v + h.get("tear", 0.0) * b.tear.values)
         mins.append(no_later_rise(b, np.clip(minutes_of(b, v, h["minutes"]), 0, h["most"]), mins[-1] if mins else None))
     return np.array(lev).T, np.array(mins).T
 

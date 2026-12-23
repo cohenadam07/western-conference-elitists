@@ -303,7 +303,7 @@ def save(data):
 
 NOTE = ("Built by pipeline/basketball/contract_value/injuries.py; do not edit by hand. seasons: {first year of the season: {NBA id: [games missed in one long absence with an injury that "
         "heals, in one long absence with one that lasts, in short absences with the knee, back or Achilles, with no injury on file, [[kind, games] for each long absence]]}}. "
-        "torn: {season: {id: the day}} for players with a torn ACL, Achilles or knee tendon who had not played since. games: his team's games so far. open: ESPN's list of open injuries by night, the last 400 days, {id: [[first night listed, last night, kind]]}. last: each player's last game "
+        "torn: {season: {id: the day}} for players with a torn ACL, Achilles or knee tendon who had not played since. games: his team's games so far. open: ESPN's list of open injuries by night, the last 400 days, {id: [[first night listed, last night, kind]]}. back: the day ESPN expects each of them back, as of tonight. last: each player's last game "
         "before this season; this: in it. names: theirs.")
 
 
@@ -352,7 +352,7 @@ def fetch(u):
 
 
 def espn_open():
-    """[(name, kind)] ESPN lists as out tonight."""
+    """[(name, kind, the day it expects him back or None)] ESPN lists as out tonight."""
     with concurrent.futures.ThreadPoolExecutor(8) as p:
         teams = list(p.map(lambda t: fetch(f"{ESPN}teams/{t}/injuries?limit=100"), range(1, 31)))
         items = list(p.map(fetch, [i["$ref"] for t in teams for i in t["items"]]))
@@ -363,7 +363,7 @@ def espn_open():
         d = i.get("details") or {}
         k = kind(" ".join(str(d.get(x) or "") for x in ("side", "type", "detail")).replace("Not Specified", ""))
         if k:
-            out.append((n, k))
+            out.append((n, k, d.get("returnDate")))
     if len(out) < 5:
         raise ValueError(f"only {len(out)} open injuries: not believed")
     return out
@@ -388,16 +388,20 @@ def tonight(folder=None, listed=espn_open, today=None):
     data["names"] = {**{i: n for i, n in data["names"].items() if i in data["last"]}, **here}
     people = People({y: rows}).also({i: n for i, n in data["names"].items() if i in data["last"]}, data["last"])
     try:
-        for name, k in listed():
+        back = {}
+        for name, k, *when in listed():
             i = people.find(name, y)
             if i is None:
                 continue
+            if when and when[0]:
+                back[str(i)] = when[0]
             mine = data["open"].setdefault(str(i), [])
             same = next((e for e in mine if e[2] == k and (now - day(e[1])).days <= 10), None)
             if same:
                 same[1] = now.isoformat()
             else:
                 mine.append([now.isoformat(), now.isoformat(), k])
+        data["back"] = back
     except Exception as x:  # noqa: BLE001
         print(f"injuries: ESPN's list could not be read ({repr(x)[:80]}); the reasons already on file stand")
     data["open"] = {i: e for i, e in ((i, [q for q in e if (now - day(q[1])).days <= 400]) for i, e in data["open"].items()) if e}

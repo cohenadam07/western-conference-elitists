@@ -6,81 +6,76 @@
  ],
  "player_seasons": 7100,
  "team_seasons": 660,
+ "start": [
+  0.6628,
+  0.903,
+  0.2151,
+  0.125
+ ],
  "weights": {
-  "rate": 0.3127,
-  "bpm": 0.1734,
-  "orapm": 0.4227,
-  "drapm": 0.79,
-  "starts": 0.0132,
-  "beside": -0.2292
- },
- "five": {
-  "rate": 0.3233,
-  "bpm": 0.1537,
-  "orapm": 0.4192,
-  "drapm": 0.7611,
-  "starts": 0.0135
+  "off": 0.8952,
+  "def": 1.0234,
+  "starts": 0.0037
  },
  "sure": {
-  "rate": 7.0,
-  "bpm": 4.9,
-  "orapm": 5.6,
-  "drapm": 16.3,
-  "starts": 6.7,
-  "beside": -2.9
+  "off": 21.9,
+  "def": 22.1,
+  "starts": 2.2
  },
  "tests": {
   "seasons": 17,
   "from": "2009-10",
   "to": "2025-26",
   "mix": {
-   "team": 2.776,
-   "on_off": 5.179
+   "team": 2.74,
+   "on_off": 5.197
   },
   "rate": {
-   "team": 3.045,
-   "on_off": 5.242,
-   "mix_better": 17
+   "team": 3.054,
+   "on_off": 5.243,
+   "mix_better": 15,
+   "lineups_better": 17
   },
   "bpm": {
-   "team": 2.892,
-   "on_off": 5.339,
-   "mix_better": 14
+   "team": 2.88,
+   "on_off": 5.349,
+   "mix_better": 14,
+   "lineups_better": 17
   },
   "rapm": {
-   "team": 2.891,
-   "on_off": 5.253,
-   "mix_better": 12
+   "team": 2.899,
+   "on_off": 5.256,
+   "mix_better": 11,
+   "lineups_better": 17
   },
-  "without_rate": {
-   "team": 2.769,
-   "on_off": 5.206,
-   "mix_better": 8
+  "before": {
+   "team": 2.744,
+   "on_off": 5.194,
+   "mix_better": 6,
+   "lineups_better": 14
   },
-  "without_bpm": {
-   "team": 2.821,
-   "on_off": 5.171,
-   "mix_better": 13
+  "without_off": {
+   "team": 3.099,
+   "on_off": 5.345,
+   "mix_better": 14,
+   "lineups_better": 17
   },
-  "without_orapm": {
-   "team": 2.8,
-   "on_off": 5.197,
-   "mix_better": 10
-  },
-  "without_drapm": {
-   "team": 2.905,
-   "on_off": 5.244,
-   "mix_better": 12
+  "without_def": {
+   "team": 3.198,
+   "on_off": 5.32,
+   "mix_better": 16,
+   "lineups_better": 17
   },
   "without_starts": {
-   "team": 2.799,
-   "on_off": 5.19,
-   "mix_better": 12
-  },
-  "without_beside": {
-   "team": 2.757,
-   "on_off": 5.184,
-   "mix_better": 6
+   "team": 2.753,
+   "on_off": 5.2,
+   "mix_better": 13,
+   "lineups_better": 7
   }
- }
+ },
+ "off": [
+  2.2,
+  2.3,
+  2.1
+ ]
 }

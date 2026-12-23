@@ -74,9 +74,10 @@ def main():
                     "median_miss": round(st.median(abs(r["worth"] - r["next"]) for r in rows if r["worth"] >= 0.1), 4)},
         "misses": bins,
     }
+    text = json.dumps(out, indent=1, default=lambda v: v.item()) + "\n"      # numpy's numbers as plain ones
     with open(os.path.join(HERE, "validation.json"), "w", encoding="utf-8") as f:
-        f.write(json.dumps(out, indent=1) + "\n")
-    print(json.dumps(out))
+        f.write(text)
+    print(text)
 
 
 if __name__ == "__main__":

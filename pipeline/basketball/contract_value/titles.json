@@ -1,10 +1,10 @@
 {
  "note": "Built by pipeline/basketball/contract_value/title_value.py; do not edit by hand.",
  "minutes": [
-  3.53818,
-  -9.88661,
-  1.17814,
-  1.07758
+  3.79316,
+  -11.19059,
+  1.21472,
+  0.96669
  ],
  "hold": 4,
  "most": 42,
@@ -38,7 +38,7 @@
   "players": 5309,
   "from": "2004-05",
   "to": "2025-26",
-  "minutes_miss": 8.56,
+  "minutes_miss": 8.6,
   "minutes_miss_without_how_good": 8.73
  }
 }

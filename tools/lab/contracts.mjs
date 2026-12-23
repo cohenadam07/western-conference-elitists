@@ -44,7 +44,7 @@ test('every salary is the one on file, and nobody without one has a number', () 
       const mine = sal?.players[id]?.[0] || null
       assert.equal(d.v.salary?.[i] ?? null, mine, `${s} ${id}`)
       if (mine) { seen++; near(d.v.capshare[i], (100 * mine) / sal.cap, 0.00501, `${s} ${id} share`) }
-      if (!mine || mine / sal.cap < MODEL.floor) for (const k of ['worth', 'worthnow', 'surplus', 'worthvorp', 'titleodds']) assert.equal(d.v[k]?.[i] ?? null, null, `${s} ${id} ${k}`)
+      if (!mine || mine / sal.cap < MODEL.floor) for (const k of ['worth', 'worthnow', 'surplus', 'worthvorp', 'titleodds', 'homeodds', 'addpg']) assert.equal(d.v[k]?.[i] ?? null, null, `${s} ${id} ${k}`)
       if (!mine || mine / sal.cap < MODEL.floor) assert.equal(per(s)?.v.pm_pts?.[i] ?? null, null, `${s} ${id} per $1M`)
     })
   }
@@ -52,8 +52,8 @@ test('every salary is the one on file, and nobody without one has a number', () 
 })
 
 test('worth and every per-$1M number equal the second calculation in Python', async () => {
-  const run = async (q) => JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/second.py'), q], { maxBuffer: 1 << 28 })).stdout)
-  const two = Object.assign({}, ...(await Promise.all([NOW, ...OLDER].map(run))))
+  const run = async (q) => JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/second.py'), ...q], { maxBuffer: 1 << 28 })).stdout)
+  const two = Object.assign({}, ...(await Promise.all([[NOW], OLDER].map(run))))          // two at once: each holds six seasons of lineups in memory
   let checked = 0
   for (const [s, t] of Object.entries(two)) {
     const d = one(s), x = per(s), cap = J(PUB, 'contracts', 's', s + '.json').cap
@@ -62,6 +62,8 @@ test('worth and every per-$1M number equal the second calculation in Python', as
         near(d.v.worth[i], t.worth[id][0] * cap, 60, `${s} ${id} worth`)
         near(d.v.surplus[i], t.worth[id][0] * cap - d.v.salary[i], 60, `${s} ${id} worth minus pay`)
         assert.equal(d.v.titleodds?.[i] != null, !!t.title[id], `${s} ${id} championship value`); if (t.title[id]) near(d.v.titleodds[i], 100 * t.title[id][0], 0.0051, `${s} ${id} championship value`)
+        { const l = t.level[id]; assert.equal(d.v.addpg?.[i] != null, !!l && l[4] != null, `${s} ${id} how good`); if (l && l[4] != null) near(d.v.addpg[i], l[0], 0.0051, `${s} ${id} how good`) }
+        { const h = t.home?.[id]; assert.equal(d.v.homeodds?.[i] != null, !!h && h[4] != null, `${s} ${id} his own team`); if (h && h[4] != null) near(d.v.homeodds[i], 100 * h[0], 0.0051, `${s} ${id} his own team`) }
         if (t.worth[id][1] != null) near(d.v.worthvorp[i], t.worth[id][1] * cap, 60, `${s} ${id} worth by VORP`)
         near(d.v.worthnow[i], (t.alone?.[id] ? t.alone[id][0] : t.worth[id][0]) * cap, 60, `${s} ${id} this season alone`)
       }
