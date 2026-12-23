@@ -652,8 +652,8 @@ def value_of(aids, d, team):
 
 def season_floor():
     """{(team, season): what the team did on the floor above an average team, in points}: gm5.produced_margin's number for
-    a whole season, every team."""
-    return {(t, y): gm5.ADJ[(t, y)] * gm5.ADJ_TO_VALUE for t, y in gm5.ADJ if y <= GR.NOW_SEASON and gm5.season_games(t, y)}
+    a whole season, or for the part of this one played (B476), every team."""
+    return {(t, y): gm5.ADJ[(t, y)] * gm5.ADJ_TO_VALUE * gm5.played_share(t, y) for t, y in gm5.ADJ if y <= GR.NOW_SEASON and gm5.season_games(t, y)}
 
 
 def season_ranking(floor, books):

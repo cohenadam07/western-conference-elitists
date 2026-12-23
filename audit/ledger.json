@@ -1722,7 +1722,7 @@
       "outside": "none publishes this number",
       "gate": "a team with no books on either day stops build_page.py; tests_season_ranks.py turns the light red",
       "checks": ["pipeline/basketball/gm/season_ranks.py", "pipeline/basketball/gm/tests_season_ranks.py", "tools/savant-gm/check.mjs", "tools/savant-gm/tap.mjs"],
-      "bugs": ["none: a new number"]
+      "bugs": ["B476, second part: the season in progress counted as a full one here too (Atlanta 70 points off on Dec 20). The check caught it once the tables beside it were right; fixed Dec 23, 2026", "none: a new number"]
     },
     {
       "id": "NBA GM Savant executive tree (links between front offices)",
