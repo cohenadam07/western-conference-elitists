@@ -2140,6 +2140,25 @@
       ]
     },
     {
+      "id": "NBA Coaching Savant Wins above talent (w_talent) and expected wins (exp_net, exp_w82, exp_w); GM Savant coach hires and firings read w_talent",
+      "definition": "Wins per 82 less the wins his team's talent expects. Talent is the previous season's BPM of every man who played for the team under him, weighted by his previous role. Expected net rating is a straight line on talent, fitted on every team-season with 41+ games, the season in question left out; expected wins are a straight line on net rating. A team's net going into both lines is the net its page shows: points and possessions over the same games, those whose play-by-play covers them. Until Dec 2026 it was the margin of every game over the possessions of the covered ones (B470).",
+      "covers": "2003-04 on for the career boards, 2002-03 on by season; 718 team-seasons in the fit",
+      "inputs": "NBA Coaching game rows (points, possessions), men with minutes in the stints, the NBA Savant archive's BPM of the season before, draft slots",
+      "second_calc": "every team's net going into the fit added up again from the game rows (build.net_mismatches), within 0.05; the line and the wins refitted by a separate script, within 0.01 of every page",
+      "totals": "line net = 0.57 + 0.72 x talent, wins = 41.0 + 2.46 x net, against 0.61 + 0.76 and 2.27 on the mixed nets; correlation of net with wins 0.966 against 0.958. Scaling the full margin to a per-game pace instead moves no team-season by more than 0.13 wins (median 0.02)",
+      "cases": "pipeline/basketball/tests_b470.py TalentLine: Golden State 2015-16, 47 covered games of 82, goes in at +8.75 (was +18.25)",
+      "outside": "none publishes this figure",
+      "gate": "build.pass_two stops the build, writing nothing, when any team's net going into the fit is not the net of its own games",
+      "checks": [
+        "pipeline/basketball/coaching/build.py",
+        "pipeline/basketball/coaching/expect.py",
+        "pipeline/basketball/tests_b470.py"
+      ],
+      "bugs": [
+        "B470"
+      ]
+    },
+    {
       "id": "NBA Coaching Savant and nba.coaching_* tables: who played, where ESPN's plays log a man under another man's name (B471)",
       "definition": "A man counts for a team only with minutes there. Where the box score has a man with minutes and no play, and the plays name for his team a man with no box line, the plays are read as the first man's if his minutes then come out at the box's within 1.5 (or his points and rebounds are the box's exactly) and the team's men are closer to their box minutes. Each has to fit one other and no more; otherwise the game stays as logged. NBA Savant's own past-season counts and RAPM are not under this rule.",
       "covers": "2002-03 on; 63 games in 25 seasons (26 of 2002-03, 3 of 2003-04, 6 of 2004-05, 22 of 2005-06, 1 of 2017-18, 4 of 2018-19, 1 of 2021-22)",
