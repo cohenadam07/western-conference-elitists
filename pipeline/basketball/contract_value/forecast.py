@@ -28,7 +28,12 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      so on average they end up above it, high-usage starters most of all. A down year counts for less the younger he is: his best
      minutes of the last three seasons are in it too. How far, for each season ahead, is learned from what players that young went
      on to be worth, the ones who washed out counted at zero.
-  6. The star premium. Points count the same in the standings whoever scores them, but teams pay more for each one when it comes
+  6. Players most like him (trees.json.gz). Lines on each stat miss what only shows in combinations: an old star who still shoots ages
+     nothing like one who lived at the rim. So half of what each season is worth comes from TREES decision trees that sort every
+     player-season since 2008-09 by the same inputs and by the number the lines above came to, and answer with what the ones who ended up
+     beside him went on to be worth. Scored season by season on what neither had seen, the two together were closer than the lines alone in
+     nearly every one, most of all for stars past 30.
+  7. The star premium. Points count the same in the standings whoever scores them, but teams pay more for each one when it comes
      from a player worth over 12% of the cap: nobody can play six men at once, and there are few of those players. Measured on
      what they signed for since 2011, held to the maximum each was allowed; it stops growing at 25%, where maximums hide the rest.
 
@@ -41,7 +46,9 @@ this one's, and a season under way counts as lost only by the games already miss
 
   python3 pipeline/basketball/contract_value/forecast.py        about 5 seconds, run by gate.py every night
 """
+import base64
 import datetime as dt
+import gzip
 import json
 import os
 import sys
@@ -53,6 +60,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "public", "contract-value", "forecast.json")
 MODEL = os.path.join(HERE, "forecast_model.json")
+TREES_FILE = os.path.join(HERE, "trees.json.gz")
 INJURIES = os.path.join(HERE, "injuries.json")
 PLAYOFFS = os.path.join(HERE, "playoffs.json")
 sys.path.insert(0, os.path.join(ROOT, "tools", "savant-value"))
@@ -85,6 +93,7 @@ BOX = {"rapm_o": (-0.137, 0.513), "rapm_d": (0.018, 0.131), "f_onoff": (0.403, 0
 OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons not played from Oct 21 to Apr 12
 GROWN = 27                        # the age growth is over by
 STAR = (0.12, 0.25)               # shares of the cap the star premium starts and stops growing at
+TREES, TOGETHER = 60, 0.5          # trees for each season ahead, and how much they count for
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
 FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
 # stat -> (where it is on the card, its sample, a season back counts, sample that counts as much as the average)
@@ -412,12 +421,61 @@ def starred(w, much):
     return w + much * (np.clip(w, *STAR) - STAR[0])
 
 
-def valued(b, lev, mins, model, floor):
-    """What each season is worth as a share of the cap: the price, growth, then the star premium. And the premium alone."""
+def tree_inputs(b):
+    """What the trees sort by: everything the lines are given, his level being his settled BPM and Savant value, and his weight."""
+    x = level_inputs(b)
+    x["now"], x["pounds"] = (b.f_bp + b.f_rt) / 2, b.wt.astype(float)
+    for k, v in minutes_inputs(b, x.now).items():
+        if k not in x:
+            x[k] = v
+    return x
+
+
+def steps(x, cuts):
+    """Each input as the number of its cut points at or below it."""
+    return np.array([np.searchsorted(c, x[k].values.astype(float), side="right") for k, c in cuts.items()], np.int64).T
+
+
+_TREES = {}
+
+
+def trees():
+    """trees.json.gz: the cut points of every input ("line" last: what the lines say), and for each season ahead the trees end to end.
+    A node is an input, a cut (go left when his step is at or below it), and how far on the right branch starts; the left one is next. Input
+    255 is an end, and its answer is in `say`, in ten-thousandths of the cap."""
+    if not _TREES:
+        with gzip.open(TREES_FILE, "rt", encoding="utf-8") as f:
+            t = json.load(f)
+        raw = lambda q, kind: np.frombuffer(base64.b64decode(q), kind).astype(np.int64)  # noqa: E731
+        _TREES.update(cuts={k: np.array(v) for k, v in t["cuts"].items()},
+                      ahead=[{"starts": np.array(h["starts"]), "by": raw(h["by"], "u1"), "cut": raw(h["cut"], "u1"), "right": raw(h["right"], "<u2"), "say": raw(h["say"], "<i2")} for h in t["ahead"]])
+    return _TREES
+
+
+def like_him(b, w, forest):
+    """What the trees say each season is worth, given what the lines said: players x seasons."""
+    x, out = steps(tree_inputs(b), {k: c for k, c in forest["cuts"].items() if k != "line"}), []
+    for h, t in enumerate(forest["ahead"]):
+        z = np.c_[x, np.searchsorted(forest["cuts"]["line"], w[:, h], side="right")]
+        at_ = np.repeat(t["starts"][None], len(b), 0)
+        who = np.arange(len(b))[:, None]
+        while True:
+            by = t["by"][at_]
+            if (by == 255).all():
+                break
+            left = z[who, np.minimum(by, z.shape[1] - 1)] <= t["cut"][at_]
+            at_ = np.where(by == 255, at_, np.where(left, at_ + 1, at_ + t["right"][at_]))
+        out.append(t["say"][at_].mean(1) / 1e4)
+    return np.array(out).T
+
+
+def valued(b, lev, mins, model, floor, forest=None):
+    """What each season is worth as a share of the cap: the price, growth, the players most like him, then the star premium. And the premium alone."""
     w = worth(lev, mins, model["price"], floor)
     grown = np.maximum(w + np.array([growth_inputs(b, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
-    out = starred(grown, model["star"])
-    return out, out - grown
+    both = np.maximum((1 - TOGETHER) * grown + TOGETHER * like_him(b, grown, forest or trees()), floor)
+    out = starred(both, model["star"])
+    return out, out - both
 
 
 def pays(s):

@@ -136,6 +136,7 @@ test('the whole contract: the second calculation in Python, the parts, and the l
     assert.equal(x.rank, w.rank, q.name); assert.deepEqual(x.seasons.map((s) => s.season), w.seasons, q.name)
     x.seasons.forEach((s, i) => { near(s.counts_for, w.counts[i], 1000, `${q.name} ${s.season}`); assert.equal(!!s.option, w.stays[i] != null || s.option === 'both sides must agree', `${q.name} ${s.season}`) })
     if (w.ext != null) { near(of(a, 'extnet').value, w.ext, 1000, q.name); near(x.extension_not_started.worth_minus_pay + x.deal_he_is_on.worth_minus_pay, x.worth_minus_pay, 2, q.name); assert.match(a.text, /is an extension that has not started/) }
+    assert.equal(x.if_he_never_misses_a_game == null, w.every == null, q.name); if (w.every != null) { near(x.if_he_never_misses_a_game, w.every, 1000, q.name); assert.match(a.text, /If he never missed a game/) }
     if (w.seasons.length > 1) assert.ok(a.text.includes('His whole contract, ') && a.read_this.some((r) => r.startsWith('Best and worst contracts')), q.name)
   }
   const order = [...mine].sort((a, b) => players[b.id].net - players[a.id].net).map((q) => q.name)

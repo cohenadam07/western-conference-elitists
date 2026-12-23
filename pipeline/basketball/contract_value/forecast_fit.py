@@ -14,6 +14,8 @@ Run once a year, when a season has finished and point.py has been run for it.
             Three outside answers: the net rating of every team, his minutes, and the salary of every negotiated deal that
             was not a maximum (gm_feed/contract_grades.json). The price of a point is GM Savant's, not fitted here.
   growth    how far players under 27 end up above minutes times level, for each season ahead (forecast.growth_inputs).
+  trees     the second opinion (forecast.like_him, trees.json.gz): decision trees on what every player was going into a summer and on what the
+            lines said of him, learned each summer from the ones before. Counts for half from the first summer with 900 behind it.
   star      how much more teams pay for each point of a star: every deal since 2011, first salary against the forecast made
             before it, held to the most he was allowed. And whether a star wins more than the same points spread out (star_wins.py).
   injuries  whether the minutes forecast is fair after each kind of long absence, all of them and since 2017 alone.
@@ -26,11 +28,12 @@ Run once a year, when a season has finished and point.py has been run for it.
 
 The box scores are the Data Room's player_games tables (release assets), as past.py downloads them.
 
-  python3 pipeline/basketball/contract_value/forecast_fit.py /tmp/player_games          about 25 seconds
+  python3 pipeline/basketball/contract_value/forecast_fit.py /tmp/player_games          about 2 minutes (needs scikit-learn)
   python3 pipeline/basketball/contract_value/forecast_fit.py draft                      rebuilds draft.json from the seed
   python3 pipeline/basketball/contract_value/forecast_fit.py playoffs                   rebuilds playoffs.json from the rotation files, once a
                                                                                         season's playoffs are over
 """
+import base64
 import bisect
 import collections
 import glob
@@ -275,6 +278,69 @@ def growth(b, w, raw, last):
                 out[now, h] = np.maximum(w[now, h] + x[now] @ learn(x[use], y[use]), 0)
         model.append(learn(x[ok], y[ok]))
     return model, out
+
+
+LEAF = 12                # fewest players a tree may end on
+
+
+def cut_points(v):
+    """Up to 250 places to cut an input: half where the players are, half evenly over its range, so that the few best are told apart too.
+    Never on a value anyone has."""
+    u = np.unique(np.round(v[~np.isnan(v)], 7))
+    if len(u) > 251:
+        mid = (u[1:] + u[:-1]) / 2
+        want = np.r_[np.quantile(v, np.linspace(0, 1, 127)[1:-1]), np.linspace(u[0], u[-1], 127)[1:-1]]
+        return np.unique(mid[np.clip(np.searchsorted(mid, want), 0, len(mid) - 1)])
+    return (u[1:] + u[:-1]) / 2
+
+
+def grow_trees(x, y):
+    """TREES trees on inputs already in steps, end to end, as forecast.trees() has them. Only this yearly fit needs scikit-learn."""
+    from sklearn.ensemble import ExtraTreesRegressor
+    m = ExtraTreesRegressor(F.TREES, min_samples_leaf=LEAF, max_features=0.4, random_state=1, n_jobs=-1).fit(x, y)
+    out = {k: [] for k in ("starts", "by", "cut", "right", "say")}
+    for e in m.estimators_:
+        t = e.tree_
+        end = t.children_left < 0
+        assert (t.children_left[~end] == np.flatnonzero(~end) + 1).all()
+        out["starts"].append(sum(map(len, out["by"])))
+        out["by"].append(np.where(end, 255, t.feature))
+        out["cut"].append(np.where(end, 0, np.floor(t.threshold)))
+        out["right"].append(np.where(end, 0, t.children_right - np.arange(len(end))))
+        out["say"].append(np.where(end, np.round(t.value[:, 0, 0] * 1e4), 0))
+    return {k: np.array(v) if k == "starts" else np.concatenate(v).astype(np.int64) for k, v in out.items()}
+
+
+def second_opinion(b, w, raw, last):
+    """The trees for the seasons to come, and the forecasts with them in it as each summer would have had them."""
+    x = F.tree_inputs(b)
+    cuts = {**{k: cut_points(x[k].values.astype(float)) for k in x}, "line": cut_points(w[~np.isnan(w)])}
+    z = F.steps(x, {k: c for k, c in cuts.items() if k != "line"})
+    out, forest, alone = w.copy(), [], np.full_like(w, np.nan)
+    for h in range(F.AHEAD):
+        v, ok = np.c_[z, np.searchsorted(cuts["line"], w[:, h], side="right")], ~np.isnan(w[:, h]) & ~np.isnan(raw[:, h])
+        for t in range(TEST, last + 2):
+            now, use = (b.y == t - 1).values & ~np.isnan(w[:, h]), ok & (b.y + h + 1 <= t - 1).values
+            if use.sum() >= 900 and now.any():
+                said = F.like_him(b[now], w[now][:, [h]], {"cuts": cuts, "ahead": [grow_trees(v[use], raw[use, h])]})[:, 0]
+                alone[now, h], out[now, h] = said, (1 - F.TOGETHER) * w[now, h] + F.TOGETHER * said
+        forest.append(grow_trees(v[ok], raw[ok, h]))
+    return {"cuts": cuts, "ahead": forest}, out, alone
+
+
+def closer(b, w, both, alone, raw):
+    """How much closer the two together were than the lines alone, by who and how far ahead: [players, miss of the lines, of the trees, of both,
+    seasons both was closer in, seasons], before the star premium."""
+    now, a = ((b.f_bp + b.f_rt) / 2).values, b.age.values
+    out = {}
+    for name, who in (("everyone", now > -99), ("stars 27 to 29", (now >= 2.5) & (a >= 27) & (a < 30)), ("stars 30 and up", (now >= 2.5) & (a >= 30)), ("stars under 27", (now >= 2.5) & (a < 27))):
+        rows = []
+        for h in range(F.AHEAD):
+            m = who & ~np.isnan(alone[:, h]) & ~np.isnan(raw[:, h])
+            e, y = [raw[m, h] - v[m, h] for v in (w, alone, both)], b.y.values[m]
+            rows.append([int(m.sum()), *(round(rms(v), 4) for v in e), sum(rms(e[2][y == t]) < rms(e[0][y == t]) for t in np.unique(y)), len(np.unique(y))])
+        out[name] = rows
+    return out
 
 
 def signed(b, w):
@@ -714,6 +780,9 @@ def main(folder):
     model["growth"], base = [list(map(float, c)) for c in growth(b, w, raw, last)[0]], w
     w = growth(b, base, raw, last)[1]
     tests["growth"] = grew(b, base, w, raw)
+    lines = w
+    forest, w, alone = second_opinion(b, lines, raw, last)
+    tests["trees"] = closer(b, lines, w, alone, raw)
     model["star"], stars, tests["star"] = star(signed(b, w))
     tests["star"]["wins"] = star_wins.study(b, lev)
     much = np.array([stars.get(y + 1, 0.0) for y in b.y])[:, None]
@@ -759,6 +828,7 @@ def main(folder):
                        "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last),
                        "star": {"premium": model["star"], "from": F.season(STAR_FROM), **tests["star"]["unseen"], "games": sum(v["games"] for v in tests["star"]["wins"].values())},
                        "young": [tests["growth"]["young starters"][2][0], *tests["growth"]["usage of 24% or more"][3][:4]],
+                       "trees": tests["trees"],
                        "span": {k: tests["span"][k] for k in ("from", "to", "all", "each_summer")}}
     tests["look"] = look(d, last)
     tests["rapm_none"] = rapm_none(b)
@@ -777,7 +847,12 @@ def main(folder):
     for name, v in (("forecast_model.json", model), ("forecast_tests.json", tests)):
         with open(os.path.join(F.HERE, name), "w", encoding="utf-8") as f:
             f.write(json.dumps(tidy(v), indent=1) + "\n")
-    print(json.dumps({k: tests[k] for k in ("team", "minutes", "deals", "turned_out")}, indent=1))
+    pack = lambda v, kind: base64.b64encode(v.astype(kind).tobytes()).decode()  # noqa: E731
+    text = json.dumps({"note": "The second opinion in forecast.py (trees). Built by forecast_fit.py; do not edit by hand.", "cuts": {k: [float(f"{q:.12g}") for q in c] for k, c in forest["cuts"].items()},
+                       "ahead": [{"starts": t["starts"].tolist(), "by": pack(t["by"], "u1"), "cut": pack(t["cut"], "u1"), "right": pack(t["right"], "<u2"), "say": pack(t["say"], "<i2")} for t in forest["ahead"]]})
+    with open(F.TREES_FILE, "wb") as f:
+        f.write(gzip.compress(text.encode(), mtime=0))
+    print(json.dumps({k: tests[k] for k in ("team", "minutes", "deals", "turned_out", "trees")}, indent=1))
     print(json.dumps(model["price"]), json.dumps(model["range"][3]))
     for k, v in tests["look"].items():
         print(f"{k:6}", v)
