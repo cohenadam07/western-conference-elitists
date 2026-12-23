@@ -40,7 +40,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** Game results, the transaction ledger, and the projection and pick models as fitted on each date.
 
-**Limits.** A season runs from July 1 to June 30, so a June draft belongs to the season it closes. The rank is the team's: someone who ran part of a season carries the share shown. It judges each summer by what could be expected then, so it does not add up to a finished job's headline, which counts how things turned out. A champion can rank low when its players' best years were being used up. The season under way counts the margin so far as a full season's and will move.
+**Limits.** A season runs from July 1 to June 30, so a June draft belongs to the season it closes. The rank is the team's: someone who ran part of a season carries the share shown. It judges each summer by what could be expected then, so it does not add up to a finished job's headline, which counts how things turned out. A champion can rank low when its players' best years were being used up. The season under way counts only the games played so far, and will move.
 
 ## Produced
 

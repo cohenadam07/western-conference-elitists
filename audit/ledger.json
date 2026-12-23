@@ -1714,7 +1714,7 @@
     {
       "id": "NBA GM Savant season ranks (page card, Overview: Season by season; season_ranks)",
       "definition": "Value created in one season: points above an average team on the floor (margin with 30% of opponents' shooting luck taken out, at the page's points per margin point), plus the change from one July 1 to the next in what the team's players and picks were projected to be worth that day (ten seasons, 5% a year). Ranked from the highest among every team that season.",
-      "covers": "Every team-season since 1979-80 (22 teams then, 30 since 2004-05). The season under way runs to today, its margin so far read as a full season's, and is marked so far. A GM of part of a season carries his share",
+      "covers": "Every team-season since 1979-80 (22 teams then, 30 since 2004-05). The season under way runs to today, its margin counted for the share of the schedule played, and is marked so far. A GM of part of a season carries his share",
       "inputs": "out/ game margins and luck (gm5.ADJ), gm5.holdings, build_page.value_of",
       "second_calc": "tests_season_ranks.py: the floor from the Data Room's gm_seasons, the books from the portfolio charts on the cards, the places by sorting",
       "totals": "A finished season's floor points add to zero over the league (2019-20 only when weighted by games, since teams played 63 to 75); a franchise's changes add to its last books less its first",
@@ -1722,7 +1722,7 @@
       "outside": "none publishes this number",
       "gate": "a team with no books on either day stops build_page.py; tests_season_ranks.py turns the light red",
       "checks": ["pipeline/basketball/gm/season_ranks.py", "pipeline/basketball/gm/tests_season_ranks.py", "tools/savant-gm/check.mjs", "tools/savant-gm/tap.mjs"],
-      "bugs": ["B476, second part: the season in progress counted as a full one here too (Atlanta 70 points off on Dec 20). The check caught it once the tables beside it were right; fixed Dec 23, 2026", "none: a new number"]
+      "bugs": ["B476, second part: the season in progress counted as a full one here too (Atlanta 70 points off on Dec 20). The check caught it once the tables beside it were right; fixed Dec 23, 2026"]
     },
     {
       "id": "NBA GM Savant executive tree (links between front offices)",

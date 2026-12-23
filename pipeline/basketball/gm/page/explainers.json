@@ -25,7 +25,7 @@
   "what": "How much value a front office added in one season, and where that ranked among the teams playing that year.",
   "how": "Two parts, in points. On the floor: the team's scoring margin above average, with part of opponents' shooting luck taken out, as in GM Value Added. Players and picks: what everything on the books was projected to be worth on July 1 after the season, less the same on July 1 before it, ten seasons ahead at 5% a year. The sum is ranked against every team that season: 22 in 1979-80, 30 since 2004-05.",
   "data": "Game results, the transaction ledger, and the projection and pick models as fitted on each date.",
-  "limits": "A season runs from July 1 to June 30, so a June draft belongs to the season it closes. The rank is the team's: someone who ran part of a season carries the share shown. It judges each summer by what could be expected then, so it does not add up to a finished job's headline, which counts how things turned out. A champion can rank low when its players' best years were being used up. The season under way counts the margin so far as a full season's and will move."
+  "limits": "A season runs from July 1 to June 30, so a June draft belongs to the season it closes. The rank is the team's: someone who ran part of a season carries the share shown. It judges each summer by what could be expected then, so it does not add up to a finished job's headline, which counts how things turned out. A champion can rank low when its players' best years were being used up. The season under way counts only the games played so far, and will move."
  },
  "produced": {
   "title": "Produced",
