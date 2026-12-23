@@ -70,8 +70,12 @@ class Coaches(unittest.TestCase):
         t = {(d['coach'], d['agreed'][:4]): d for d in HIRES if d['team'] == 'MIL'}
         self.assertFalse(t['Mike Budenholzer', '2018']['took_over_midseason'])
         self.assertTrue(t['Doc Rivers', '2024']['took_over_midseason'])
-        self.assertAlmostEqual(t['Mike Budenholzer', '2018']['turned_out'], 1536.2 * BUD / (BUD + 15), delta=2)
-        self.assertAlmostEqual(t['Adrian Griffin', '2023']['turned_out'], 83.1 * GRI / (GRI + 15), delta=1)
+        # Their wins above talent per 82 on the pages: 16.75, 14.75, 6.77, 7.38, 9.04 and 5.0; 16.71, 14.63, 6.68, 7.32, 8.91 and 4.82 once
+        # Coaching Savant counts points and possessions from the same games (B470). Any other number is a change nobody has checked.
+        bud, gri = {5.0: (1536.2, 83.1), 4.82: (1524.4, 80.1)}[next(
+            s['exp']['w_talent'] for p, _ in PAGES.values() if p['name'] == 'Adrian Griffin' for s in p['seasons'] if s['team'] == 'MIL')]
+        self.assertAlmostEqual(t['Mike Budenholzer', '2018']['turned_out'], bud * BUD / (BUD + 15), delta=2)
+        self.assertAlmostEqual(t['Adrian Griffin', '2023']['turned_out'], gri * GRI / (GRI + 15), delta=1)
 
     def test_how_much_lasts(self):
         """The 15 seasons: a one-way random-effects split of wins above talent into what differs from spell to spell and what

@@ -66,7 +66,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(GRADES['model'], m['chosen'])
 
     def test_the_value_tab_learns_from_finished_seasons_only(self):
-        """B485: the list holds seasons to come too; NBA Savant's fit reads none of them, and no deal is lost that has a finished one."""
+        """B489: the list holds seasons to come too; NBA Savant's fit reads none of them, and no deal is lost that has a finished one."""
         sys.path.insert(0, os.path.join(C, '..', 'contract_value'))
         import forecast
         D = forecast.past_deals()
