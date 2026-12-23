@@ -62,6 +62,7 @@ export function buildContractApi({ publicDir, html, only = null }) {
       doc.players.push({ id: String(p.id), name: p.name, team: p.team, pos: M.posOf(p), salary: sal.players[p.id][0], games: r ? r.gp : null, of: r ? r.g : null, ...(r && S.live ? { paid: Math.round(r.paid) } : {}), ...(con && con.salary ? { left: [con.years_left, con.dollars_left] } : {}),
         ...(kind ? { deal: kind } : {}),
         ...(w ? { worth: dollars(r.worth), worthvorp: dollars(r.worthVorp), worthnow: dollars((r.alone || r).worth), surplus: dollars(r.worth - r.pay), rank: r.rank, reading: SP.reading(r, model, S.live), miss: dollars(SP.usualMiss(r.worth, model, S.live)) } : {}),
+        ...(w && r.title ? { titleodds: +(100 * r.title.odds).toFixed(2), title: [r.title.rank, r.title.of, +r.title.minutes.toFixed(1), Math.round(100 * r.title.base)] } : {}),
         ...(both ? { mix: r.mix.map((x) => Math.round(100 * x)) } : {}) })
     }
     const at = new Map(S ? S.pool.map((r, i) => [r.id, i]) : []), near = S && S.ranks ? doc.players.map((q) => SP.peers(S, q.id).map((z) => at.get(z.id))) : []
@@ -127,6 +128,8 @@ export function writeContractApi({ publicDir, dist, only = null }) {
     if (deals && out.whole) for (const [id, w] of Object.entries(out.whole.players)) if (!w.none) by[id] = [...(by[id] || []), ...Array(8).fill(null)].slice(0, 8).concat([w.net, w.pay, w.worth, w.rank, w.to, w.ext ? w.ext.net : null])
     // and a mark when his forecast rests more on the average player than on his own play
     if (deals) for (const [id, d] of Object.entries(deals.players)) if (d.own < SP.OWN) by[id] = [...by[id], ...Array(14).fill(null)].slice(0, 14).concat([1])
+    // last, championship value
+    for (const q of doc.players) if (q.titleodds != null) by[q.id] = [...by[q.id], ...Array(15).fill(null)].slice(0, 15).concat([q.titleodds])
     if (!Object.keys(by).length) continue
     const b = Buffer.from(JSON.stringify({ schema: 1, season: s, ...(deals ? { minimum: Math.round((doc.floor / doc.cap) * deals.cap) } : {}), players: Object.fromEntries(Object.entries(by).map(([id, a]) => [id, tail(a)])) }))
     raw += b.length; files.push([`worth/${s}.json`, b])

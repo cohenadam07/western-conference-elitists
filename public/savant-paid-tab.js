@@ -40,7 +40,7 @@
   // ------------------------------------------------------------------ loading and working out a season
   function needModel() { return MODEL ? Promise.resolve(MODEL) : get('/contract-value/model.json').then(function (m) { if (!m) throw new Error('model'); return (MODEL = m); }); }
   function needSal(s) { if (!(s in SAL)) SAL[s] = get('/contracts/s/' + s + '.json').then(function (j) { return (SAL[s] = j); }, function (e) { delete SAL[s]; throw e; }); return Promise.resolve(SAL[s]); }
-  // RAPM and games started, two of the five things worth reads that the card's own file doesn't carry (contract_value/mix.py)
+  // RAPM, games started and teammates: things worth reads that the card's own file doesn't carry (contract_value/mix.py)
   var COURT = {};
   function needCourt(s) { if (s < '2005-06') return Promise.resolve(null); if (!(s in COURT)) COURT[s] = get('/contract-value/court/' + s + '.json').then(function (j) { return (COURT[s] = j); }, function (e) { delete COURT[s]; throw e; }); return Promise.resolve(COURT[s]); }
   // what each player would be worth on a new deal (contract_value/forecast.py); null when it can't be had, and the rest shows without it
@@ -131,13 +131,22 @@
       + (r.worthVorp != null ? money('Worth, by VORP alone (box score)', r.worthVorp * C, max, 'pv-vorp') : '')
       + (both ? money('On this season alone', r.alone.worth * C, max, 'pv-alone') : '')
       + (now && r.gp ? '<p class="pv-pool">' + (both ? mixText(S, r) : 'Through his team’s ' + r.g + ' games, at a full-season rate. ' + (r.mix ? 'He has no earlier NBA season to lean on, so this moves a lot. ' : 'These numbers still move a lot. ')) + 'The model’s view, not a verdict.</p>' : '<p class="pv-pool">The model’s view, not a verdict.</p>')
+      + crown(r)
       + (n.length ? '<ul class="pv-notes"><li>' + n.join('</li><li>') + '</li></ul>' : '') + made(S, r));
   }
-  /* What his worth is made of: an average player in his minutes, then the five things worth reads. */
+  /* Championship value: what he would do for a contender's title odds (savant-paid.js title). */
+  function crown(r) {
+    var t = r.title; if (!t || r.pay < MODEL.floor) return '';
+    var to = Math.round(100 * (t.base + t.odds)), pos = String(astPosOf(r.p) || 'player').toLowerCase();
+    return '<div class="pv-crown"><div class="pv-l"><span>Championship value</span><b>' + points(t.odds) + '</b></div><p class="pv-pool">' + ordinal(t.rank) + ' of ' + t.of + '. Put him on a contender in an average ' + esc(pos) + '’s place and its chance of a title goes from ' + Math.round(100 * t.base) + '% to about <b>' + (to < 1 ? 'under 1' : to) + '%</b>.'
+      + (few(r) ? ' He has missed a lot of games, so take it loosely.' : '') + '</p></div>';
+  }
+  function points(x) { var v = (100 * x).toFixed(1); return (x < 0 && +v ? '−' : '+') + v.replace('-', '') + ' pts'; }
+  /* What his worth is made of: an average player in his minutes, then the six things worth reads. */
   function made(S, r) {
     var m = SP.madeOf(S, r); if (!m) return '';
     var pos = String(astPosOf(r.p) || 'player').toLowerCase(), N = {rate: ['Savant value', 'His box score, and how his team did with him on the floor'], bpm: ['BPM', 'His box score, held to how good his team was'],
-      orapm: ['RAPM on offense', 'Points his teams gained with him on the floor over three seasons, whoever else was out there'], drapm: ['RAPM on defense', 'Points his teams saved, counted the same way'], starts: ['Games started', 'What his coach sees that the ratings don’t']};
+      orapm: ['RAPM on offense', 'Points his teams gained with him on the floor over three seasons, whoever else was out there'], drapm: ['RAPM on defense', 'Points his teams saved, counted the same way'], starts: ['Games started', 'What his coach sees that the ratings don’t'], beside: ['The company he keeps', 'Role players beside good teammates come down a little, beside weak ones up. It fades out for players who carry the offense']};
     var li = function (name, note, v, sign) { return '<li><span>' + name + '<small>' + note + '</small></span><b>' + (sign && v > 0 ? '+' : '') + $M(v * S.cap) + '</b></li>'; };
     return '<details class="pv-sub"><summary><span>What his worth is made of</span></summary><ul class="pv-why pv-made">' + li('An average ' + esc(pos), 'In his minutes', m.average)
       + m.parts.map(function (x) { return li(N[x.k][0], N[x.k][1], x.v, true); }).join('') + '</ul><p class="pv-pool">Each is against the average ' + esc(pos) + ', on a full season. '
@@ -492,7 +501,7 @@
     if (need > 0) h += '<div class="pv-need">' + rs.map(function (z) {
       var v = Math.max(0, z.r.val), w = 100 * v / top;
       return '<div class="r"><span>' + esc(z.S.season) + '</span><div class="pv-t"><i style="width:' + Math.max(v ? 1 : 0, w).toFixed(2) + '%"></i><u style="left:' + (100 * need / top).toFixed(2) + '%"></u><em style="' + (w > 20 ? 'left:8px;color:#fff' : 'left:' + w.toFixed(2) + '%;margin-left:7px') + '">' + neg(Math.round(z.r.val)) + '</em></div></div>';
-    }).join('') + '</div><p class="pv-pool">Red line: the ' + need + ' he needs. Bars: the points he added on an 82-game season, by worth’s five measures' + (rs[rs.length - 1].S.live ? ', this year with his past seasons counted in' : '') + '.</p>';
+    }).join('') + '</div><p class="pv-pool">Red line: the ' + need + ' he needs. Bars: the points he added on an 82-game season, by worth’s six measures' + (rs[rs.length - 1].S.live ? ', this year with his past seasons counted in' : '') + '.</p>';
     return h;
   }
   function pc(x) { return Math.round(100 * x) + '%'; }
@@ -503,8 +512,9 @@
     return card('pv-o7', '<details class="pv-how"><summary>How this is figured</summary>'
       + '<p><b>Per $1M.</b> Each stat is turned back into a season total and divided by his salary' + (S.live ? ', counting the part paid so far (' + r.g + ' of his team’s 82 games)' : '') + '. A height, a speed or an average can’t be divided that way, so it is ranked as it is, next to what players paid like him usually have. “His regular stats” shows every stat that way.</p>'
       + '<p><b>Paid like him</b> means about 40 of the closest salaries, by ratio: more when salaries tie. The whole league means every salary of at least 0.77% of the cap, about a full season at the minimum.</p>'
-      + '<p><b>Worth.</b> First, how many points he adds above a replacement. Five things are read together, each against the average at his position: Savant value, BPM, RAPM on offense, RAPM on defense, and how often his coach starts him. How much each one counts was learned from what happened the season after, never from pay: which teams won, and how teams did with each player on the floor. Given who played, this came within ' + MODEL.mix.tested.teams.toFixed(1) + ' points per 100 possessions of a team’s margin the next season, against ' + MODEL.mix.tested.alone.toFixed(1) + ' for Savant value alone, and it was closer in ' + MODEL.mix.tested.better + ' of ' + MODEL.mix.tested.seasons + ' seasons. We tried all 196 stats we have, curves, and machine learning on top of it, and none of it was reliably better.</p><p>Each point is then priced at what teams have paid for a point they expected when they signed free agents (' + $each(p.price * S.cap) + ' in ' + esc(S.season) + from + '), the same price GM Savant uses. Minutes are worth something too, even at replacement level. Their price is set so the whole league’s worth adds up to the whole league’s pay, so this is a comparison: the dollars above pay across the league equal the dollars below it.</p>'
+      + '<p><b>Worth.</b> First, how many points he adds above a replacement. Six things are read together, each against the average at his position: Savant value, BPM, RAPM on offense, RAPM on defense, how often his coach starts him, and how good the teammates beside him were. How much each one counts was learned from what happened the season after, never from pay: which teams won, and how teams did with each player on the floor. Given who played, this came within ' + MODEL.mix.tested.teams.toFixed(1) + ' points per 100 possessions of a team’s margin the next season, against ' + MODEL.mix.tested.alone.toFixed(1) + ' for Savant value alone, and it was closer in ' + MODEL.mix.tested.better + ' of ' + MODEL.mix.tested.seasons + ' seasons. We tried all 196 stats we have, curves, and machine learning on top of it, and none of it was reliably better.</p><p><b>Good teammates.</b> Role players borrow some credit from the men beside them: the season after, those who had played beside good teammates came in below their ratings. So that part comes off, about a quarter point per 100 for each point his teammates are better than average. It counts in full for players who use 18% of the offense or less and is gone at 26%, because players who carry the offense showed no sign of it.</p><p>Each point is then priced at what teams have paid for a point they expected when they signed free agents (' + $each(p.price * S.cap) + ' in ' + esc(S.season) + from + '), the same price GM Savant uses. Minutes are worth something too, even at replacement level. Their price is set so the whole league’s worth adds up to the whole league’s pay, so this is a comparison: the dollars above pay across the league equal the dollars below it.</p>'
       + (S.past ? '<p><b>The season under way.</b> A few months say little about shooting, so worth is priced on this season and his last three together. A possession now counts in full, one last season ' + pc(MODEL.past.rate[0]) + ', two seasons ago ' + pc(MODEL.past.rate[1]) + ' and three ago ' + pc(MODEL.past.rate[2]) + '. Playing time leans on the past less (' + MODEL.past.minutes.map(pc).join(', ') + '), because health and roles change faster than skill. We tested this on past seasons stopped after ' + MODEL.past.tested.games + ' games: counting past seasons, its miss on the rest of the year was ' + Math.round(100 * (1 - MODEL.past.tested.with_past / MODEL.past.tested.alone)) + '% smaller (' + esc(MODEL.past.tested.from) + ' to ' + esc(MODEL.past.tested.to) + '). Once a season ends it stands on its own. The per-$1M counts are always one season.</p>' : '')
+      + '<p><b>Championship value.</b> The same six measures, asked a different question: what would he do for a team trying to win a title? First his minutes in a playoff game, learned from everyone in a playoff team’s rotation since 2004-05. Then the points he would add over an average player at his position in them, and what those points do to the title odds of a contender: the eight strongest teams in each season from ' + esc(MODEL.titles.seasons[0]) + ' to ' + esc(MODEL.titles.seasons[1]) + ', with every season replayed 10,000 times. It ranks stars higher than worth does for two reasons. An average player’s minutes count for nothing here, and the best players play more in the playoffs. 16 of the 21 champions from 2005-06 to 2025-26 had one of that season’s ten best by this number.</p>'
       + '<p><b>How far to trust it.</b> The price of a point is an estimate: that alone would put him anywhere from ' + $M(r.lo * S.cap) + ' to ' + $M(r.hi * S.cap) + '. The method matters more, which is why VORP sits beside it.</p>'
       + '<p>We checked it against ' + T.deals.toLocaleString('en-US') + ' negotiated contracts since 2006, with no minimum or maximum deals. Last season’s worth, as a share of the cap, landed within 2.5 points of the new salary’s share ' + Math.round(100 * T.within) + '% of the time. Guessing his old salary’s share does that ' + Math.round(100 * T.old) + '% of the time. For players worth over 10% of the cap the typical miss was ' + (100 * T.big).toFixed(0) + ' points. The point price comes from some of the same deals.</p>'
       + '<p>Missed games count against worth, because the salary is paid either way. Salaries are the ones on the Contract tab.</p></details>' + meanings(S));
@@ -513,7 +523,7 @@
   function meanings(S) {
     var G = words();
     if (!G) return '';
-    var ks = ['worth', 'worthvorp'].concat(S.past ? ['worthnow'] : [], ['surplus'], S.live && dealable() ? ['dealnet', 'deal3'] : []);
+    var ks = ['worth', 'titleodds', 'worthvorp'].concat(S.past ? ['worthnow'] : [], ['surplus'], S.live && dealable() ? ['dealnet', 'deal3'] : []);
     return '<details class="pv-how"><summary>What each number means</summary>' + ks.map(function (k) {
       var m = G.MONEY[k];
       return '<p><b>' + esc(k === 'deal3' ? 'A new deal' : m.label) + '.</b> ' + esc(m.what.replace(' ' + G.VIEW, '')) + ' <b>Use it for:</b> ' + esc(m.use.charAt(0).toLowerCase() + m.use.slice(1)) + ' <b>It can’t say:</b> ' + esc(m.not.charAt(0).toLowerCase() + m.not.slice(1)) + '</p>';
@@ -668,6 +678,7 @@
   // ------------------------------------------------------------------ the leaderboard
   /* Worth columns, and a third way to show any board: per $1M of pay. A stat that can't be divided keeps its own number. */
   [{key: 'worth', label: 'Worth', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'titleodds', label: 'Championship value', unit: 'snum', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'worthnow', label: 'Worth, this season alone', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'surplus', label: 'Worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'dealnet', label: 'Whole contract, worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true, everyone: true},
@@ -681,11 +692,13 @@
     LB_PRESETS.push({name: 'Best contracts', rankKey: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'surplus'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worst contracts', rankKey: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'surplus'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Most for the money', rankKey: 'surplus', cols: ['worth', 'salary', 'mpg', 'pts', 'bpm'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Championship value', rankKey: 'titleodds', cols: ['worth', 'salary', 'mpg', 'usg', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worth on a new deal', rankKey: 'deal3', cols: ['deal1', 'salary', 'bpm', 'mpg', 'pts'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Points per $1M', rankKey: 'pts', cols: ['salary', 'reb75', 'ast75', 'stk75', 'tp3'], pos: 'All', display: 'per', window: 'season'});
   }
   function used() { return [LB.rankKey].concat(LB.cols); }
-  function needs() { return LB.display === 'per' || used().some(function (k) { return k === 'worth' || k === 'surplus' || k === 'worthnow'; }) || deals(); }
+  function priced(k) { return k === 'worth' || k === 'surplus' || k === 'worthnow' || k === 'titleodds'; }
+  function needs() { return LB.display === 'per' || used().some(priced) || deals(); }
   var AHEAD = {deal1: 1, deal3: 1, dealnet: 2, dealworth: 2, moneyleft: 2, yrsleft: 2, extnet: 2};
   function deals() { return used().some(function (k) { return AHEAD[k]; }); }
   function wholes() { return used().some(function (k) { return AHEAD[k] === 2; }); }
@@ -700,12 +713,13 @@
       p.m.dealnet = {season: {v: d.net, n: null}}; p.m.dealworth = {season: {v: d.worth, n: null}}; p.m.moneyleft = {season: {v: d.pay, n: null}}; p.m.yrsleft = {season: {v: d.n, n: null}};
       if (d.ext) p.m.extnet = {season: {v: d.ext.net, n: null}};
     });
-    S.all.forEach(function (r) { if (r.p && r.worth != null && r.pay >= MODEL.floor) { r.p.m.worth = {season: {v: r.worth * S.cap, n: null}}; r.p.m.worthnow = {season: {v: (r.alone || r).worth * S.cap, n: null}}; r.p.m.surplus = {season: {v: (r.worth - r.pay) * S.cap, n: null}}; } });
+    S.all.forEach(function (r) { if (r.p && r.worth != null && r.pay >= MODEL.floor) { r.p.m.worth = {season: {v: r.worth * S.cap, n: null}}; r.p.m.worthnow = {season: {v: (r.alone || r).worth * S.cap, n: null}}; r.p.m.surplus = {season: {v: (r.worth - r.pay) * S.cap, n: null}}; if (r.title) r.p.m.titleodds = {season: {v: 100 * r.title.odds, n: null}}; } });
   }
   // the board's hint line is the page's; this adds what worth is while a worth column is up
   function explain() {
     var h = by('lbHint');
-    if (h && used().some(function (k) { return k === 'worth' || k === 'surplus' || k === 'worthnow'; })) h.textContent += ' Worth is what his play would cost at the going price of a point.' + (live(LB.season) ? ' While the season is under way it counts his last three too, at less weight.' : '') + ' Salaries under a full season’s minimum are left out. The model’s view, not a verdict.';
+    if (h && used().indexOf('titleodds') >= 0) h.textContent += ' Championship value is how many points a contender’s title chance would rise with him in an average player’s place.';
+    if (h && used().some(priced)) h.textContent += ' Worth is what his play would cost at the going price of a point.' + (live(LB.season) ? ' While the season is under way it counts his last three too, at less weight.' : '') + ' Salaries under a full season’s minimum are left out. The model’s view, not a verdict.';
     if (h && deals()) h.textContent += !(dealable() && live(LB.season)) ? ' Contracts and new deals are priced for the season under way only.' : (wholes() ? ' A whole contract is every season left on it, this one included: what he should be worth less what it pays, with options counted for whoever holds them and extensions that have not started counted too.' : '') + (used().some(function (k) { return AHEAD[k] === 1; }) ? ' A new deal is priced on what he should do in the seasons after this one.' : '') + ' The model’s view, not a verdict.';
   }
   var _lb = window.lbRender;

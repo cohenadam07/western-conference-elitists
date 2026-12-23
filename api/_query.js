@@ -81,6 +81,7 @@ const nba = {
     // the Value tab's estimates (api/_value.js): read only when a question names one, and their meaning goes in the notes
     worth: { label: 'Worth, $: what his play would cost at the going price of a point, a model\'s estimate (2005-06 on)', get: (r) => (r._value ? r._value.worth ?? null : null), money: 'worth' },
     worth_minus_pay: { label: 'Worth minus salary, $ (2005-06 on)', get: (r) => (r._value ? r._value.surplus ?? null : null), money: 'surplus' },
+    championship_value: { label: 'Championship value: points a contender\'s title chance would rise with him in an average player\'s place, a model\'s estimate (2005-06 on)', get: (r) => (r._value ? r._value.titleodds ?? null : null), money: 'titleodds' },
     new_deal: { label: 'What a new 3-year deal would be worth, $ a year, a model\'s estimate (season under way only)', get: (r) => (r._value ? r._value.deal3 ?? null : null), money: 'deal3' },
     whole_contract: { label: 'Whole contract, worth minus pay, $: every season left, signed extensions counted (season under way only)', get: (r) => (r._value ? r._value.dealnet ?? null : null), money: 'dealnet' },
   }),

@@ -70,7 +70,7 @@ def run(check=check):
     try:
         model = json.loads(build.text())
         write(model)
-        mix.write(season_now())                 # tonight's RAPM and starts, two of the five things worth reads
+        mix.write(season_now())                 # tonight's RAPM and starts, three of the six things worth reads (his teammates' five are in there)
         why = check()
     except Exception as e:                      # noqa: BLE001: a check that can't run has not passed
         why = repr(e)[:300]

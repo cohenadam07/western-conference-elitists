@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """
-mix.py: how good a player was, for the price of a contract. Four ratings and his coach's trust together (writes contract_value/mix.json and
+mix.py: how good a player was, for the price of a contract. Four ratings, his coach's trust and the company he keeps (writes contract_value/mix.json and
 public/contract-value/court/<season>.json).
 
 Worth used to read Savant value alone. That paid too much for steals: men who live on them signed for about 4.5% of the cap less
-than they were priced at. One rating always has a blind spot, so worth now adds five things, each as its distance from the average
+than they were priced at. One rating always has a blind spot, so worth now adds six things, each as its distance from the average
 at his position that season:
 
   Savant value's rate      the box score, and what happened with him on the floor
   BPM                      the box score, held to how good his team was
   RAPM on offense, RAPM on defense    three seasons of lineups, no box score at all: who his teams did better with
   games started, % of games    what his coach sees that the ratings don't: with the four held level, starters' teams did better
+  good teammates           role players only: how good the four men beside him were (these five, lineup by lineup, this season
+                           and the three before it). Comes off. Men with little of the offense and good teammates did worse the
+                           year after than their ratings said, wherever they played; men who carry the offense did not. It
+                           counts in full at 18% usage and less, and is gone at 26% (company_check.py: the same thing in
+                           650,000 stretches of play)
 
 The weights are learned on what came NEXT, never on pay: every team's net rating given its players' season before, and every
 player's on/off the season after (less what playing a lot flatters it). Age, position, how much he played and newcomers are held
@@ -26,6 +31,7 @@ against men who live on steals, boosted trees and a random-feature network. None
   write(season)                                               the night's RAPM and starts for the page (gate.py)
 """
 import functools
+import gzip
 import json
 import os
 import sys
@@ -37,8 +43,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import forecast as F  # noqa: E402
 
-RATINGS = ("rate", "bpm", "orapm", "drapm", "starts")
+FIVE = ("rate", "bpm", "orapm", "drapm", "starts")
+RATINGS = FIVE + ("beside",)
 MANY = len(RATINGS)
+FADE = (18, 26)            # usage: the teammates count in full up to the first, not at all from the second
 FIRST = 2005               # the first season with a price, and the first with a 3-year RAPM
 ROLE = 0.0991              # what a point of minutes share flatters on/off by (Savant value's own gamma)
 TEAM = 3.0                 # a team's season against one player's on/off, as in forecast_fit.py
@@ -63,12 +71,72 @@ def started(season):
 
 
 def court(season):
-    """{player id: [RAPM on offense, on defense, % of games started]}: his latest 3-year RAPM as of that season (forecast.py's rule:
-    up to two seasons back), and this season's starts. None where there is none."""
+    """{player id: [RAPM on offense, on defense, % of games started, how good his teammates were]}: his latest 3-year RAPM as of that
+    season (forecast.py's rule: up to two seasons back), this season's starts, and beside(). None where there is none."""
     ids = players("savant-current.json").get(season) or players("savant-data.json")[season]
     got = F.rapm(ids, [int(season[:4])] * len(ids))
-    num, st = lambda v: None if v is None or np.isnan(v) else round(float(v), 2), started(season)  # noqa: E731
-    return {str(i): [num(o), num(q), num(st.get(i))] for i, (o, q) in zip(ids, got)}
+    num, st = lambda v, n=2: None if v is None or np.isnan(v) else round(float(v), n), started(season)  # noqa: E731
+    with open(os.path.join(HERE, "mix.json"), encoding="utf-8") as f:
+        near = beside(int(season[:4]), tuple(json.load(f)["five"].values()))
+    return {str(i): [num(o), num(q), num(st.get(i)), num(near.get(i), 7)] for i, (o, q) in zip(ids, got)}
+
+
+@functools.lru_cache(None)
+def everyone():
+    d = F.cards()
+    return d.assign(bpm=d.bp)[d.poss > 0].reset_index(drop=True)
+
+
+@functools.lru_cache(None)
+def fives(weights):
+    """{season: {player id: his five measures together}}, points per 100 against the average at his position."""
+    d = everyone()
+    v = ratings(d).values @ np.array(weights)
+    return {int(y): dict(zip(d.id[k], v[k])) for y, k in d.groupby("y").groups.items()}
+
+
+@functools.lru_cache(None)
+def company(y, weights):
+    """{player id: (possessions, how good the four men beside him were on them)} over one regular season's lineups."""
+    f = os.path.join(F.ROOT, "public", "bcs", "data", "stints", F.season(y) + ".json.gz")
+    if not os.path.exists(f):
+        return {}
+    with gzip.open(f, "rt", encoding="utf-8") as h:
+        t = json.load(h)
+    with gzip.open(f.replace("stints", "games"), "rt", encoding="utf-8") as h:
+        g = json.load(h)
+    c, k = {q: i for i, q in enumerate(t["columns"])}, {q: i for i, q in enumerate(g["columns"])}
+    regular, good, out = {r[k["gid"]] for r in g["rows"] if r[k["type"]] == "RS"}, fives(weights).get(y, {}), {}
+    for r in t["rows"]:
+        n = ((r[c["poss_home"]] or 0) + (r[c["poss_away"]] or 0)) / 2
+        if not n or r[c["gid"]] not in regular:
+            continue
+        for five in (r[c["home5"]], r[c["away5"]]):
+            if len(five or []) != 5:
+                continue
+            v = [good.get(i, 0.0) for i in five]
+            for i, own in zip(five, v):
+                a = out.setdefault(i, [0.0, 0.0])
+                a[0] += n
+                a[1] += n * (sum(v) - own) / 4
+    return {i: (n, s / n) for i, (n, s) in out.items()}
+
+
+def beside(y, weights):
+    """How good his teammates on the floor were: this season and the three before it, counted as worth counts them (past.json)."""
+    look = [1.0, *F.load("pipeline", "basketball", "contract_value", "past.json")["rate"]]
+    seen = [company(y - h, weights) for h in range(len(look))]
+    out = {}
+    for i in seen[0]:
+        n = [w * s[i][0] if i in s else 0.0 for w, s in zip(look, seen)]
+        out[i] = sum(q * s[i][1] for q, s in zip(n, seen) if q) / sum(n)
+    return out
+
+
+def fade(usage):
+    """How much of it comes off: all of it for a man with little of the offense, none for one who carries it."""
+    u = pd.to_numeric(usage).fillna(FADE[1]).values.astype(float)
+    return np.clip((FADE[1] - u) / (FADE[1] - FADE[0]), 0, 1)
 
 
 def write(season):
@@ -78,14 +146,16 @@ def write(season):
         f.write(json.dumps(court(season), separators=(",", ":")) + "\n")
 
 
-def ratings(d):
-    """Each as a distance from the average at his position that season (possessions count); 0 when he has none."""
+def ratings(d, five=None):
+    """The five; with `five`, what each of them counts, the company he keeps as well. Each as a distance from the average at his position that season (possessions count); 0 when he has none."""
     d = d.reset_index(drop=True)
     x = pd.DataFrame({"rate": d.rate, "bpm": pd.to_numeric(d.bpm)})
     r = F.rapm(d.id.values, d.y.values)
     x["orapm"], x["drapm"] = np.array(r, float).T
     x["starts"] = [started(F.season(int(y))).get(int(i), np.nan) for i, y in zip(d.id, d.y)]
-    for k in RATINGS:
+    if five:
+        x["beside"] = [beside(int(y), five).get(int(i), np.nan) for i, y in zip(d.id, d.y)] * fade(d.usg)
+    for k in x.columns:
         g = pd.DataFrame({"y": d.y, "pos": d.pos, "v": x[k] * d.poss, "n": d.poss.where(x[k].notna())}).groupby(["y", "pos"])[["v", "n"]].transform("sum")
         x[k] = (x[k] - g.v / g.n.where(g.n > 0)).fillna(0)
     return x
@@ -104,11 +174,11 @@ def level(d):
 
 
 class Mix:
-    def __init__(s, d, net, mins):
+    def __init__(s, d, net, mins, five=None):
         d = d[d.poss > 0].reset_index(drop=True)
-        x = ratings(d)
+        x = ratings(d, five).reindex(columns=RATINGS, fill_value=0.0)
         use = (d.poss > 1000).values
-        s.sd = x[use].std().values
+        s.sd = x[use].std().where(lambda q: q > 0, 1.0).values
         x, by = np.c_[x.values / s.sd, level(d)], pd.MultiIndex.from_arrays([d.id, d.y])
         s.raw, s.d = x[:, :MANY], d
         n = F.at(d.set_index(["id", "y"]), d.id, d.y + 1).reset_index(drop=True)
@@ -162,7 +232,10 @@ def main(folder):
     last = max(int(k[:4]) for k in F.load("public", "savant-data.json")["data"])
     d = F.cards(until=F.season(last))
     d["bpm"] = d.bp
-    q = Mix(d, *T.teams(folder, last))
+    teams = T.teams(folder, last)
+    five = Mix(d, *teams)                                       # the five alone first: they say how good his teammates were
+    five = {k: v for k, v in five.weights(five.fit(five.seasons, FIVE)).items() if k in FIVE}
+    q = Mix(d, *teams, tuple(five.values()))
     miss = lambda r, i: round(float(np.sqrt(sum(v[i] for v in r.values()) / sum(v[i + 1] for v in r.values()))), 3)  # noqa: E731
     full = q.test()
     tests = {"seasons": len(full), "from": F.season(min(full)), "to": F.season(max(full)), "mix": {"team": miss(full, 0), "on_off": miss(full, 2)}}
@@ -173,7 +246,7 @@ def main(folder):
     c, n = q.fit(q.seasons), len(q.seasons)
     err = np.sqrt((n - 1) / n * ((drop - drop.mean(0)) ** 2).sum(0))
     out = {"note": "Built by pipeline/basketball/contract_value/mix.py; do not edit by hand.", "learned": [F.season(q.seasons[0]), F.season(last)],
-           "player_seasons": int(len(q.y)), "team_seasons": int(len(q.net)), "weights": q.weights(c),
+           "player_seasons": int(len(q.y)), "team_seasons": int(len(q.net)), "weights": q.weights(c), "five": five,
            "sure": {k: round(float(a / b), 1) for k, a, b in zip(RATINGS, c, err)}, "tests": tests}
     with open(os.path.join(HERE, "mix.json"), "w", encoding="utf-8") as f:
         f.write(json.dumps(out, indent=1) + "\n")

@@ -89,6 +89,8 @@ function differences(S, two, only) {
     if (w && ![r.worth, r.worthVorp, r.lo, r.hi].every((x, i) => near(x, w[i], 1e-7))) say(`${r.id} worth ${[r.worth, r.worthVorp, r.lo, r.hi]} against ${w}`)
     const own = two.alone?.[r.id]
     if (!!own !== !!r.alone || (own && !(near(r.alone.worth, own[0], 1e-7) && near(r.alone.worthVorp, own[1], 1e-7)))) say(`${r.id} this season alone ${r.alone?.worth} against ${own}`)
+    const up = two.title?.[r.id]
+    if (!!up !== !!r.title || (up && !(near(r.title.odds, up[0], 1e-7) && near(r.title.minutes, up[1], 1e-6) && r.title.rank === up[2]))) say(`${r.id} championship value ${r.title && [r.title.odds, r.title.minutes, r.title.rank]} against ${up}`)
     if ((r.rank ?? null) !== (two.rank?.[r.id] ?? null)) say(`${r.id} rank ${r.rank} against ${two.rank?.[r.id]}`)
     if (S.ranks && SP.peers(S, r.id).map((x) => x.id).sort().join() !== [...two.peers[r.id]].sort().join()) say(`${r.id}: other players paid like him`)
   }
@@ -221,7 +223,7 @@ test("five players worked by hand from ESPN's totals", () => {
 /* Worked by hand. Two guards on 1,000 and 3,000 possessions. Averages by possession: rate (4 x 1000 + 0 x 3000) / 4000 = 1,
    BPM 2, RAPM on offense 0.5, on defense -0.5, starts 25. With weights .5, .2, .4, .8, .01 the first one is
    .5 x 3 + .2 x 6 + .4 x 1.5 + .8 x 1.5 + .01 x 75 = 5.25 above average, and the second a third of that below it: -1.75. */
-test('five measures together, by hand', () => {
+test('six measures together, by hand', () => {
   const P = (id, n, bpm) => ({ id, pos: 'Guard', m: { bpm: { season: { v: bpm, n } }, pts: { season: { v: 20, n } } } })
   const men = [P(1, 1000, 8), P(2, 3000, 0)], val = new Map([[1, { rate: 4, pos: 'Guard', q: true }], [2, { rate: 0, pos: 'Guard', q: true }]])
   const w = { rate: 0.5, bpm: 0.2, orapm: 0.4, drapm: 0.8, starts: 0.01 }, near9 = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} against ${b}`)
@@ -229,11 +231,47 @@ test('five measures together, by hand', () => {
   near9(a.rate, 5.25); near9(b.rate, -1.75)
   near9(a.repl, 0)                                     // a quarter of the way from -1.75 to 5.25
   near9(a.value, 52.5); near9(b.value, -52.5)          // 5.25 a hundred on 1,000 possessions, -1.75 on 3,000
-  // nothing on file for one of the five is the average, not a zero rating
+  // teammates: at 18% usage they count in full, at 22% by half, at 26% not at all. The first man's were +2 a hundred, the second's +2 too
+  const used = [[P(1, 1000, 8), 18], [P(2, 3000, 0), 26]].map(([p, u]) => ({ ...p, m: { ...p.m, usg: { season: { v: u, n: 1 } } } })), k = { ...w, beside: -0.25 }
+  const t = SP.mixed(used, val, { 1: [2, 1, 100, 2], 2: [0, -1, 0, 2] }, k)
+  near9(t.get(1).of.beside, -0.375); near9(t.get(2).of.beside, 0.125); near9(t.get(1).rate, 4.875)      // 2 and 0, average .5: 1.5 x -.25 and -.5 x -.25
+  used[0].m.usg.season.v = 22; near9(SP.mixed(used, val, { 1: [2, 1, 100, 2], 2: [0, -1, 0, 2] }, k).get(1).of.beside, -0.1875)
+  // nothing on file for one of the six is the average, not a zero rating
   near9(SP.mixed(men, val, { 1: [2, null, 100], 2: [0, -1, 0] }, w).get(1).of.drapm, 0)
 })
 
-test("worth's five weights are the learned ones, and each part adds up to the worth on the page", () => {
+/* By hand. Minutes = 4 - 10 x share + 1.2 x share x minutes a game + 1 x how good (4 at the most). 30 a game in all 82, +6: 4 - 10 + 36 + 4 = 34.
+   6 points per 100 over 34 of 48 minutes is 4.25 a game. On a curve of 10, 20, 40, 70% at 0, 2, 4, 6 points, 4.25 is 43.75%: 33.75 points more. */
+test('championship value, by hand', () => {
+  const T = { minutes: [4, -10, 1.2, 1], hold: 4, most: 42, step: 2, curve: [0, 0.02, 0.05, 0.1, 0.2, 0.4, 0.7] }, of = (x) => ({ rate: x, bpm: 0, orapm: 0, drapm: 0, starts: 0, beside: 0 })
+  const go = (x, games, mpg) => SP.title({ titles: T }, { of: of(x), games82: games, min: games * mpg }), a = go(6, 82, 30), near9 = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, `${x} against ${y}`)
+  near9(a.minutes, 34); near9(a.points, 4.25); near9(a.odds, 0.3375); near9(a.base, 0.1)
+  near9(go(0, 82, 30).odds, 0)                                        // an average player at his position changes nothing
+  near9(go(-6, 82, 30).points, -6 * 26 / 48)                          // a man this far below plays less, and costs
+  near9(go(6, 41, 30).minutes, 4 - 5 + 18 + 4)                        // half the season missed
+  near9(go(40, 82, 40).minutes, 42); near9(go(40, 82, 40).odds, 0.6)  // held at 42 minutes and at the curve's end
+  assert.equal(SP.title({ titles: T }, { of: of(3), games82: 0, min: 0 }), null); assert.equal(SP.title({}, { of: of(3), games82: 82, min: 2000 }), null)
+})
+
+test('championship value: the curve is GM Savant\'s, better always helps, and past champions had one of the best', () => {
+  const T = MODEL.titles, O = JSON.parse(text('pipeline', 'basketball', 'gm', 'out', 'title_odds.json')).seasons, F = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'titles.json'))
+  for (const k of ['minutes', 'curve', 'hold', 'most', 'step', 'teams']) assert.deepEqual(T[k], F[k], k)
+  // the average of the eight strongest teams of ten seasons, added up again here
+  const ten = Object.keys(O).filter((s) => O[s].champion).sort().slice(-10), grids = ten.flatMap((s) => Object.values(O[s].teams).sort((a, b) => b.rating - a.rating).slice(0, 8).map((t) => t.grid))
+  assert.equal(grids.length, T.teams)
+  T.curve.forEach((x, i) => assert.ok(Math.abs(x - grids.reduce((t, g) => t + g[i], 0) / grids.length) < 1e-6, `point ${i}`))
+  let had = 0
+  for (const s of Object.keys(MODEL.seasons).filter((x) => x !== NOW)) {
+    const S = season(s), r = S.all.filter((x) => x.title)
+    for (const x of r) assert.ok(x.title.odds > -T.curve[8] - 1e-9 && x.title.odds < 0.8 && x.title.minutes >= 0 && x.title.minutes <= T.most && Math.sign(x.title.points) === (x.title.minutes ? Math.sign(x.title.good) : 0), `${s} ${x.id}`)
+    if (r.some((x) => x.p.team === O[s].champion && x.title.rank <= 10)) had++
+    if (!OLDER.includes(s)) delete DONE[s]
+  }
+  assert.equal(had, 16)        // the page says 16 of 21; another count means its words are out of date
+  assert.equal(Object.keys(MODEL.seasons).length - 1, 21)
+})
+
+test("worth's six weights are the learned ones, and each part adds up to the worth on the page", () => {
   const M = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'mix.json'))
   assert.deepEqual(MODEL.mix.weights, M.weights)
   for (const s of [NOW, '2025-26']) {

@@ -7,7 +7,7 @@ model). This file carries the few things that are not on the site: what a point 
 total per team (gm/out/era_scale.json, so a point means the same in every season), how many games a team played in
 the short seasons, which finished seasons a player spent on a rookie-scale or minimum salary, how far worth usually lands
 from the next contract (validate.py), how much past seasons count while a season is under way (past.py),
-and what each of the four ratings in worth counts (mix.py).
+what each of the six things in worth counts (mix.py), and how points become title odds (title_value.py).
 
   python3 pipeline/basketball/contract_value/build.py            writes the file
   python3 pipeline/basketball/contract_value/build.py --check    exits 1 when the committed file is not what this builds
@@ -88,7 +88,7 @@ def build():
         if src != s:
             seasons[s]["borrowed"] = src
     v = load(HERE, "validation.json")
-    q, mix = load(HERE, "past.json"), load(HERE, "mix.json")
+    q, mix, odds = load(HERE, "past.json"), load(HERE, "mix.json"), load(HERE, "titles.json")
     players = {}
     d = os.path.join(ROOT, "public", "contracts", "p")
     for f in os.listdir(d):
@@ -100,10 +100,12 @@ def build():
         # validate.py: the usual miss by worth, and the three figures the page quotes
         "misses": [x[:2] for x in v["misses"]],
         "tested": {"deals": v["deals"], "within": v["within_2_5"]["worth"], "old": v["within_2_5"]["old"], "big": v["over_10"]["median_miss"]},
-        # mix.py: what each of the four ratings counts, and what the page says of the test
+        # mix.py: what each of the six counts, and what the page says of the test
         "mix": {"weights": mix["weights"], "learned": mix["learned"],
                 "tested": {"seasons": mix["tests"]["seasons"], "teams": mix["tests"]["mix"]["team"], "alone": mix["tests"]["rate"]["team"],
                            "better": mix["tests"]["rate"]["mix_better"]}},
+        # title_value.py: his playoff minutes, and what points do to a contender's title odds
+        "titles": {k: odds[k] for k in ("minutes", "hold", "most", "curve", "step", "teams", "seasons")},
         # past.py: what a possession (rate) or a game (minutes) one, two and three seasons ago counts while a season is under way
         "past": {"rate": q["rate"], "minutes": q["minutes"], "misses": [x[:2] for x in q["misses"]],
                  "tested": {"games": q["deals"]["at_games"], "deals": q["deals"]["with_past"]["deals"], "alone": q["check"]["rate"]["games"][str(q["deals"]["at_games"])]["alone"],

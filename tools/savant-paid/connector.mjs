@@ -79,7 +79,9 @@ test('every player, every number, in four seasons: the answers are the second ca
         near(of(a, 'worth').value, w[0] * sal.cap, 1, `${s} ${q.name} worth`); near(of(a, 'worthvorp').value, w[1] * sal.cap, 1, `${s} ${q.name} by VORP`)
         near(of(a, 'surplus').value, w[0] * sal.cap - q.salary, 2, `${s} ${q.name} worth minus pay`); assert.equal(of(a, 'surplusrank').value, T.rank[q.id], `${s} ${q.name} rank`)
         if (T.alone?.[q.id]) near(of(a, 'worthnow').value, T.alone[q.id][0] * sal.cap, 1, `${s} ${q.name} this season alone`)
-        n += 4
+        const up = T.title?.[q.id], o = of(a, 'titleodds'); assert.equal(!!up, !!o, `${s} ${q.name} championship value`)
+        if (up) { near(o.value, 100 * up[0], 0.0051, `${s} ${q.name} championship value`); assert.equal(o.rank, up[2], `${s} ${q.name} championship rank`); near(o.playoff_minutes, up[1], 0.051, q.name) }
+        n += 5
       } else assert.equal(of(a, 'worth'), undefined, `${s} ${q.name} has a worth here only`)
       for (const x of a.stats) {
         const t = full && q.games ? T.per[x.key]?.[q.id] : null
@@ -158,7 +160,7 @@ test('every number goes out with its meaning, and the words are the guide\'s', a
 
 test('questions as people ask them', async () => {
   const to = async (stat, key, more = {}) => { const a = await ask({ stat, top: 3, ...more }); assert.ok(!a.bad, `${stat}: ${a.text}`); assert.equal(a.stat.key, key, stat); return a }
-  for (const [q, k] of [['worth', 'worth'], ['Worth minus pay', 'surplus'], ['surplus value', 'surplus'], ['new deal', 'deal3'], ['next contract', 'deal3'], ['new 5-year deal', 'deal5'], ['4 year contract', 'deal4'], ['cap share', 'capshare'], ['pts', 'pts'], ['Points per $1M', 'pts'], ['points per million', 'pts'],
+  for (const [q, k] of [['worth', 'worth'], ['Worth minus pay', 'surplus'], ['surplus value', 'surplus'], ['new deal', 'deal3'], ['next contract', 'deal3'], ['new 5-year deal', 'deal5'], ['4 year contract', 'deal4'], ['cap share', 'capshare'], ['Championship value', 'titleodds'], ['title odds', 'titleodds'], ['pts', 'pts'], ['Points per $1M', 'pts'], ['points per million', 'pts'],
     ['pm_blk', 'blk'], ['Blocks / 75', 'blk'], ['3-pointers per $1M', 'tp3'], ['VORP per $1M', 'vorp'], ['assists', 'ast75'], ['steals per $1 million of salary', 'stl']]) await to(q, k)
   const worst = await to('worst contracts', 'dealnet'), best = await to('best contracts', 'dealnet')
   assert.ok(worst.players[0].value < 0 && best.players[0].value > 0 && worst.order === 'least first')

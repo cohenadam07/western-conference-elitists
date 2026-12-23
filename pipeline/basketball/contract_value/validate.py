@@ -43,7 +43,7 @@ def main():
             ids[d["br_id"]] = str(d["id"])
     deals = load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]
     caps = lambda s: load("public", "contracts", "s", s + ".json")["cap"]  # noqa: E731
-    S.KEYS = []                                     # worth only: no need to count every stat here
+    S.KEYS, S.beside = [], lambda *_: {}            # worth only: no need to count or rank every stat here
     done, rows = {}, []
     for c in deals:
         a = c["seasons"][0]

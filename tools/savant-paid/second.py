@@ -10,12 +10,13 @@ savant-value.js.
   python3 tools/savant-paid/second.py 2026-27 2015-16        one JSON object on stdout, by season
 """
 import bisect
+import gzip
 import importlib.util
 import json
 import math
 import os
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUB = os.path.join(HERE, "..", "..", "public")
@@ -246,8 +247,8 @@ def fitter():
     return _VALUE
 
 
-def lineups(season):
-    """{id: (offense, defense, % of games started this season)}: the latest 3-year RAPM as of a season, read from the More stats files, not from the page's own."""
+def lineups(season, company=True):
+    """{id: (offense, defense, % of games started this season, his teammates)}: the latest 3-year RAPM as of a season, read from the More stats files, not from the page's own."""
     y, out = int(season[:4]), {}
     for back in range(3):
         try:
@@ -265,17 +266,72 @@ def lineups(season):
     except FileNotFoundError:
         return {}
     begun = {i: dict(zip(x["keys"], p.get("season") or [])).get("startp") for i, p in x["players"].items()}
-    return {i: (*out.get(i, (None, None)), (begun.get(i) or [None])[0]) for i in {*out, *begun}}
+    near = alongside(season) if company else {}
+    return {i: (*out.get(i, (None, None)), (begun.get(i) or [None])[0], near.get(i)) for i in {*out, *begun}}
 
 
-def graded(rs, season, weights):
-    """The five together: {id: (points per 100, the replacement at his position)}. rs have Savant value's rate already."""
-    court = lineups(season)
+_FIVE, _FLOOR = {}, {}
+
+
+def alone(season):
+    """{id: his five measures together that season, his teammates left out}, for saying how good the men beside somebody were."""
+    if season not in _FIVE:
+        V, rows = fitter()
+        rs = [dict(r) for r in rows[season]]
+        V.season_features(rs)
+        V.apply_season(rs, read("savant-value.json"))
+        five = json.load(open(os.path.join(HERE, "..", "..", "pipeline", "basketball", "contract_value", "mix.json"), encoding="utf-8"))["five"]
+        for r in rs:                                # a few minutes can leave a BPM of -52 or +44: held between -15 and 18
+            r["bpm"] = None if r.get("bpm") is None else min(max(r["bpm"], -15), 18)
+        _FIVE[season] = {i: v for i, (v, _) in graded(rs, season, five, False).items()}
+    return _FIVE[season]
+
+
+def floor_time(season):
+    """{id: [possessions, possessions x the sum of his four teammates' five measures]}, regular season, lineup by lineup."""
+    if season not in _FLOOR:
+        table = lambda kind: json.load(gzip.open(os.path.join(PUB, "bcs", "data", kind, season + ".json.gz"), "rt", encoding="utf-8"))  # noqa: E731
+        try:
+            stints, games = table("stints"), table("games")
+        except FileNotFoundError:
+            return {}
+        kinds = {g["gid"]: g["type"] for g in (dict(zip(games["columns"], r)) for r in games["rows"])}
+        good, have = alone(season), defaultdict(lambda: [0.0, 0.0])
+        for s in (dict(zip(stints["columns"], r)) for r in stints["rows"]):
+            half = (s["poss_home"] or 0) / 2 + (s["poss_away"] or 0) / 2
+            if kinds.get(s["gid"]) != "RS" or half == 0:
+                continue
+            for men in (s["home5"] or [], s["away5"] or []):
+                if len(men) == 5:
+                    for man in men:
+                        have[str(man)][0] += half
+                        have[str(man)][1] += half * sum(good.get(str(x), 0) for x in men if x != man)
+        _FLOOR[season] = have
+    return _FLOOR[season]
+
+
+def alongside(season):
+    """How good the average man beside him was, this season and three back at past.json's weights."""
+    w = json.load(open(os.path.join(HERE, "..", "..", "pipeline", "basketball", "contract_value", "past.json"), encoding="utf-8"))["rate"]
+    now, out = floor_time(season), {}
+    old = [(k, floor_time(s)) for k, s in zip(w, earlier(season))]
+    for i, (n, total) in now.items():
+        for k, t in old:
+            if i in t:
+                n, total = n + k * t[i][0], total + k * t[i][1]
+        out[i] = total / n / 4
+    return out
+
+
+def graded(rs, season, weights, company=True):
+    """The six together, or the first five without `company`: {id: (points per 100, the replacement at his position)}. rs have Savant value's rate already."""
+    court = lineups(season, company)
     table = {}
     for r in rs:
         if r.get("rate") is not None and r["poss"]:
-            o, d, starts = court.get(str(r["id"]), (None, None, None))
-            table[str(r["id"])] = (r["pos"], r["poss"], bool(r["q"]), {"rate": r["rate"], "bpm": r.get("bpm"), "orapm": o, "drapm": d, "starts": starts})
+            o, d, starts, near = court.get(str(r["id"]), (None, None, None, None))
+            little = min(max((26 - r["usg"]) / 8, 0), 1) if r.get("usg") is not None else 0
+            table[str(r["id"])] = (r["pos"], r["poss"], bool(r["q"]), {"rate": r["rate"], "bpm": r.get("bpm"), "orapm": o, "drapm": d, "starts": starts, "beside": None if near is None else near * little})
     score = dict.fromkeys(table, 0.0)
     for pos in {t[0] for t in table.values()}:
         for k, w in weights.items():
@@ -292,13 +348,27 @@ def graded(rs, season, weights):
     return out
 
 
+def crown(T, good, minutes, games):
+    """(title odds he adds to a contender, minutes a playoff game): his points per 100 above average, his minutes and games on an 82-game footing."""
+    one, by_share, by_minutes, by_good = T["minutes"]
+    share = min(games / 82, 1)
+    court = one + share * (by_share + by_minutes * minutes / games) + by_good * sorted((-T["hold"], good, T["hold"]))[1]
+    court = sorted((0, court, T["most"]))[1]
+    edge = T["step"] * (len(T["curve"]) - 1) / 2
+    marks = [-edge + T["step"] * j for j in range(len(T["curve"]))]
+    at = sorted((-edge, court / 48 * good, edge))[1]
+    j = max(bisect.bisect_left(marks, at), 1)
+    left, right = T["curve"][j - 1], T["curve"][j]
+    return right - (right - left) * (marks[j] - at) / T["step"] - T["curve"][marks.index(0)], court
+
+
 def values(season, weights):
     V, rows = fitter()
     rs = rows[season]
     V.season_features(rs)
     V.apply_season(rs, read("savant-value.json"))
     G = graded(rs, season, weights)
-    return {str(r["id"]): (G[str(r["id"])][0] - G[str(r["id"])][1]) * r["poss"] / 100 for r in rs if str(r["id"]) in G}
+    return {str(r["id"]): (G[str(r["id"])][0] - G[str(r["id"])][1]) * r["poss"] / 100 for r in rs if str(r["id"]) in G}, {i: x[0] for i, x in G.items()}
 
 
 def earlier(season, n=3):
@@ -359,7 +429,7 @@ def together(V, rows, before, weights):
 
 
 def with_past(season, men, G, model):
-    """{id: (minutes, points by the five together, VORP before its scale)} on 82 games, with his last three seasons counted in."""
+    """{id: (minutes, points by the six together, VORP before its scale, how good he was per 100, games)} on 82 games, with his last three seasons counted in."""
     V, rows = fitter()
     W, M = model["past"]["rate"], model["past"]["minutes"]
     old = [rows.get(s, []) for s in earlier(season)]
@@ -367,10 +437,11 @@ def with_past(season, men, G, model):
     rs = together(V, rows[season], old, W)
     V.season_features(rs)
     V.apply_season(rs, read("savant-value.json"))
+    rs = [r for r in rs if r["pts100"] is not None]          # not one shot in any of the seasons: a minute or two, left out
     G4 = graded(rs, season, model["mix"]["weights"])
     lines = [{str(r["id"]): r for r in o} for o in old]
     held = archive()["data"]
-    mins = [{str(p["id"]): (p["m"].get("minshare") or {}).get("season", {}).get("n") or 0 for p in held.get(s, {"players": []})["players"]} for s in earlier(season)]
+    mins, came = ([{str(p["id"]): (p["m"].get(k) or {}).get("season", {}).get("n") or 0 for p in held.get(s, {"players": []})["players"]} for s in earlier(season)] for k in ("minshare", "avail"))
     out = {}
     for r in rs:
         i = str(r["id"])
@@ -385,7 +456,8 @@ def with_past(season, men, G, model):
         if "vorp" in q.v:
             had = [j for j in his if lines[j].get(i) and lines[j][i]["vorp"] is not None]
             vorp = (q.v["vorp"] + sum(W[j] * lines[j][i]["vorp"] for j in had)) / (now + sum(W[j] * mins[j][i] for j in had)) * minutes
-        out[i] = (minutes, points, vorp)
+        games = 82 * (q.n["avail"] + sum(M[j] * came[j][i] * per[j] for j in his)) / (G[i] + 82 * sum(M[j] for j in his))
+        out[i] = (minutes, points, vorp, G4[i][0], games)
     return out
 
 
@@ -423,7 +495,7 @@ def work(season):
 
     price = model["seasons"].get(season)
     if price and out["ranks"] and not early:
-        val = values(season, model["mix"]["weights"])
+        val, good = values(season, model["mix"]["weights"])
         mins = {i: (men[i].n.get("minshare") or 0) * 82 / G[i] if i in men else 0 for i in dollars}
         scaled = {i: val.get(i, 0) * price["era"] * 82 / G[i] if i in men else 0 for i in dollars}
         have = [i for i, q in men.items() if "vorp" in q.v and i in val]
@@ -436,16 +508,20 @@ def work(season):
             _, W2 = solve(pay, mins, {i: alt[i] * price["price"] for i in dollars}, floor)
             return c, W, {i: [W[i], W2[i], min(W[i], ends[0][i], ends[1][i]), max(W[i], ends[0][i], ends[1][i])] for i in dollars}
 
+        came = {i: (men[i].n.get("avail") or 0) * 82 / G[i] if i in men else 0 for i in dollars}
         c, W, worth = four()
         if live and min(games.values()) < full:               # under way: past seasons count, and this one alone is kept beside it
             out["alone"] = {i: x[:2] for i, x in worth.items()}
             both = with_past(season, men, G, model)
             k = sd([x[1] for x in both.values() if x[2] is not None]) / sd([x[2] for x in both.values() if x[2] is not None])
-            for i, (m, pts, vorp) in both.items():
+            for i, (m, pts, vorp, good[i], came[i]) in both.items():
                 mins[i], scaled[i] = m, pts * price["era"]
                 alt[i] = vorp * k * price["era"] if vorp is not None else scaled[i]
             c, W, worth = four()
         out["minute"] = c
+        up = {i: crown(model["titles"], good[i], mins[i], came[i]) for i in dollars if i in good and came[i] > 0}
+        order = sorted(-round(x[0], 9) for x in up.values())
+        out["title"] = {i: [*x, bisect.bisect_left(order, -round(x[0], 9)) + 1] for i, x in up.items()}
         out["total"] = [sum(pay.values()), sum(W.values())]
         out["worth"] = worth
         short = {i: round(pay[i] - W[i], 9) for i in pool}

@@ -44,7 +44,7 @@ test('every salary is the one on file, and nobody without one has a number', () 
       const mine = sal?.players[id]?.[0] || null
       assert.equal(d.v.salary?.[i] ?? null, mine, `${s} ${id}`)
       if (mine) { seen++; near(d.v.capshare[i], (100 * mine) / sal.cap, 0.00501, `${s} ${id} share`) }
-      if (!mine || mine / sal.cap < MODEL.floor) for (const k of ['worth', 'worthnow', 'surplus', 'worthvorp']) assert.equal(d.v[k]?.[i] ?? null, null, `${s} ${id} ${k}`)
+      if (!mine || mine / sal.cap < MODEL.floor) for (const k of ['worth', 'worthnow', 'surplus', 'worthvorp', 'titleodds']) assert.equal(d.v[k]?.[i] ?? null, null, `${s} ${id} ${k}`)
       if (!mine || mine / sal.cap < MODEL.floor) assert.equal(per(s)?.v.pm_pts?.[i] ?? null, null, `${s} ${id} per $1M`)
     })
   }
@@ -61,6 +61,7 @@ test('worth and every per-$1M number equal the second calculation in Python', as
       if (d.v.worth?.[i] != null) {
         near(d.v.worth[i], t.worth[id][0] * cap, 60, `${s} ${id} worth`)
         near(d.v.surplus[i], t.worth[id][0] * cap - d.v.salary[i], 60, `${s} ${id} worth minus pay`)
+        assert.equal(d.v.titleodds?.[i] != null, !!t.title[id], `${s} ${id} championship value`); if (t.title[id]) near(d.v.titleodds[i], 100 * t.title[id][0], 0.0051, `${s} ${id} championship value`)
         if (t.worth[id][1] != null) near(d.v.worthvorp[i], t.worth[id][1] * cap, 60, `${s} ${id} worth by VORP`)
         near(d.v.worthnow[i], (t.alone?.[id] ? t.alone[id][0] : t.worth[id][0]) * cap, 60, `${s} ${id} this season alone`)
       }

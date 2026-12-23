@@ -85,7 +85,7 @@ test('no name stands for two numbers, and nothing reads as a verdict', () => {
   assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), [])
   for (const [name, text] of G.RULES) { sentence(text, name); if (name !== 'The model’s view') assert.doesNotMatch(text, /overpaid|underpaid|bargain|steal\b/i, name) }
   for (const g of [...Object.values(G.MONEY), ...Object.values(G.TEAM), ...PER.map((x) => x[1])]) assert.doesNotMatch(`${g.what} ${g.how} ${g.use} ${g.not}`, /overpaid|underpaid|bargain|should (buy|sell|trade)/i, g.label)
-  for (const k of ['worth', 'worthvorp', 'worthnow', 'surplus', 'deal1', 'deal3', 'deal5', 'dealnet', 'dealworth', 'extnet']) assert.ok(G.MONEY[k].what.includes(G.VIEW), `${k} does not say it is the model's view`)
+  for (const k of ['worth', 'titleodds', 'worthvorp', 'worthnow', 'surplus', 'deal1', 'deal3', 'deal5', 'dealnet', 'dealworth', 'extnet']) assert.ok(G.MONEY[k].what.includes(G.VIEW), `${k} does not say it is the model's view`)
 })
 
 test('the facts in the words are the ones in the code', () => {
