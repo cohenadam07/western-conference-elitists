@@ -101,6 +101,8 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_in_office.py || rc=1
           # What if: moves taken out, worked out again from the season totals, and the page's own sums against Python's
           python3 -W ignore pipeline/basketball/gm/tests_whatif.py || rc=1
+          # how draft classes have played and looked before their drafts, each worked out again from the season files (B480)
+          python3 -W ignore pipeline/basketball/gm/tests_class_outlook.py || rc=1
           # coach hires: counted once, held toward zero, added up again from Coaching Savant's pages
           python3 -W ignore pipeline/basketball/gm/tests_coaches.py || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_season_ranks.py built || rc=1

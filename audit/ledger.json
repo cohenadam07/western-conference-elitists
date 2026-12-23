@@ -1661,16 +1661,16 @@
     },
     {
       "id": "NBA GM Savant class value of a first-round pick (class_factor; the at-the-time grade of first-round picks from 2014)",
-      "definition": "What each slot offered in its own draft: at the time only, the average of what the men on the boards around that slot were expected to give in five seasons, from consensus board, college box impact (or efficiency overseas, on one scale), age, steals, blocks, wingspan over height and vertical, as a multiple of the ordinary slot, held between 0.25 and 2.5. Fitted only on earlier drafts.",
+      "definition": "What each slot offered in its own draft: at the time only, the average of what the men on the boards around that slot were expected to give in five seasons, from consensus board, college box impact (CBB Savant's, counted by minutes over minutes plus 200; or efficiency overseas, on one scale), age, steals, blocks, wingspan over height and vertical, as a multiple of the ordinary slot, held between 0.25 and 2.5. Fitted only on earlier drafts.",
       "covers": "First rounds of 2014 to 2026. Future picks and second rounds stay at the ordinary slot. Second-round fits, size, reach, usage and free throws were tried and added nothing",
-      "inputs": "prospects.json (510 first-rounders, 2010 to 2026, as known on draft night), boards, pick curves",
-      "second_calc": "tests_pay_class.py rebuilds the table and checks each draft was fitted on earlier ones only",
-      "totals": "Typical miss over 360 first-rounders, 2014 to 2025: 268.0 points at the ordinary slot, 262.7 by class (better in 9 of 12 drafts), 254.0 for the man himself: a small, real edge, and the page says so",
-      "cases": "No. 1 picks against the ordinary: Williamson 2019 2.50, Flagg 2025 2.19, Wembanyama 2023 1.42, Risacher 2024 0.82, Cunningham 2021 0.50",
+      "inputs": "prospects.json (510 first-rounders, 2010 to 2026, as known on draft night; the college number from public/cbb/s by college_box.py, 53 of 429 estimated from BPM: the drafts of 2012 and 2013, whose seasons CBB Savant lacks, and P.J. Hairston), boards, pick curves",
+      "second_calc": "tests_pay_class.py rebuilds the table and checks each draft was fitted on earlier ones only; tests_class_outlook.py makes the college number again and compares its scale across years",
+      "totals": "Typical miss over 360 first-rounders, 2014 to 2025: 282.6 points at the ordinary slot, 277.3 by class (better in 8 of 12 drafts), 264.9 for the man himself: a small, real edge, and the page says so",
+      "cases": "No. 1 picks against the ordinary: Williamson 2019 2.50, Flagg 2025 1.89, Wembanyama 2023 1.52, Risacher 2024 0.90, Cunningham 2021 0.65",
       "outside": "none published on this scale",
       "gate": "tests_pay_class.py turns the light red; classes.py writes nothing when the class values do not beat the ordinary slot",
-      "checks": ["pipeline/basketball/gm/classes.py", "pipeline/basketball/gm/tests_pay_class.py"],
-      "bugs": ["none: a new number"]
+      "checks": ["pipeline/basketball/gm/classes.py", "pipeline/basketball/gm/college_box.py", "pipeline/basketball/gm/tests_pay_class.py", "pipeline/basketball/gm/tests_class_outlook.py"],
+      "bugs": ["B480: the college number was NBA Draft Savant's BPM, which changes source after the 2020 draft and reads about 1.5 lower from 2022 on, so recent prospects looked worse than they were. Now one source for every draft, with short seasons counted for less"]
     },
     {
       "id": "NBA GM Savant what the job came with (page card, Overview: market rank, team worth, stars signed before)",
@@ -1994,6 +1994,19 @@
     "B396"
    ]
   },
+    {
+      "id": "NBA GM Savant class outlook (gms/class-outlook: how each draft class has played, how it looked before its draft, and what is known of the next)",
+      "definition": "Play: what a class gave in its first five seasons, a man's negative total counted as none, two ways averaged (the player value every grade uses, and VORP), each as a percent above or below the average class since 2014. A class inside its five seasons is estimated by a straight line through how the finished classes since 2000 stood at the same point. Before the draft: the rank of the mean, over its top ten picks who played college ball, of CBB Savant's box impact (counted by minutes over minutes plus 200, the rest at the average) less 0.5 for each year of age over 19.5; only where seven of the ten did. WCE board: the men it graded A- or better. Next class: place on public boards, our read of their play, and the chance of a top-14 pick, by hand and dated. In no grade and no pick value.",
+      "covers": "Classes since 2014 whose rookie season is over; before-the-draft ranks for 2014 to 2022, 2025 and 2026 (2023 and 2024 had five and six college men); WCE boards of 2025 and 2026; the list for 2027 until February 5, 2027",
+      "inputs": "the ledger's drafted players, the player value table and projections, VORP (public/savant-data.json, savant-current.json), prospects.json, wce_boards.json, class_next.json",
+      "second_calc": "tests_class_outlook.py adds up each class again from the season tables, works the straight line by hand, and ranks the classes again from NBA Draft Savant's ages and CBB Savant's season files",
+      "totals": "Each measure averages to zero over the classes shown; the two agree at r 0.91. A year of age is worth 0.45 (value) and 0.53 (VORP) of box impact on 305 first-rounders of 2010 to 2021, 80% ranges 0.33 to 0.56 and 0.42 to 0.66; with it a man is read at r 0.37 and 0.33 on drafts not seen, 0.31 and 0.25 without",
+      "cases": "2018 first (Doncic, Gilgeous-Alexander, Young); 2025 second so far after one season; 2019 last; 2023 not ranked before its draft (Wembanyama, Henderson and both Thompsons played no college ball); Flagg the only A+ on the WCE board",
+      "outside": "VORP is Basketball-Reference's. No published five-season class ranking on this scale was found to compare",
+      "gate": "tests_class_outlook.py turns the light red; an old list of prospects drops out by its own date",
+      "checks": ["pipeline/basketball/gm/class_outlook.py", "pipeline/basketball/gm/tests_class_outlook.py"],
+      "bugs": ["none on the live page: a new number. B480 (Draft Savant's BPM changes source) was found while building it"]
+    },
     {
       "id": "NBA GM Savant What if (gms/whatif: a GM's score, points, titles added and rank with moves taken out, or with only some kept)",
       "definition": "The GM's own score less what the moves taken out brought: their points by season, at his share of each season he ran the team and at 5% a year in what he left, and the change in the team's title chance with those points gone. A trade out: he keeps what he sent. A draft pick out: the slot's average. A signing out: a freely available player (zero). A re-signing or extension out: the player leaves for nothing when the deal before it ended. A release out: he stays. Later moves that used what it brought go too; a later trade only if half or more of what he sent, by its worth that day, is gone. Everyone else's score stays as it is",

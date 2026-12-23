@@ -3,8 +3,11 @@
 The pick curve (picks.py) gives every No. 1 the same value. Here each first-rounder of a draft gets the first five seasons a man like
 him went on to give: a ridge regression on what was known on draft night (prospects.json): where he went and where the boards had him,
 college box impact and age (counted for more the higher he went), wingspan over height, vertical, steals, blocks, whether he played
-college at all. For those who played abroad, box-score efficiency there stands in for the college number, each measured against its
-own kind (one weight for both: too few came from abroad to learn a second). Size, reach, usage and free throws added nothing.
+college at all. College box impact is CBB Savant's, one scale for every draft (college_box.py): NBA Draft Savant's BPM changes source
+after the 2020 draft and reads about a point and a half lower from 2022 on (B480). It counts by minutes over minutes plus 200, so 69
+minutes of James Wiseman say little (the miss on a man falls from 270.0 to 265.5; 100 to 400 do as well). For those who played abroad,
+box-score efficiency there stands in for the college number, each measured against its own kind (one weight for both: too few came from
+abroad to learn a second). Size, reach, usage and free throws added nothing.
 
 A slot's class value is the value of the man the boards ranked there, never less than the next slot's (the team on the clock could have
 taken him too). class_factor() is that over the ordinary value of the slot from the same drafts. Grades at the time read it: a trade of
@@ -27,8 +30,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 FILE = os.path.join(HERE, 'pick_classes.json')
-VERSION = 'classes-1.0'
+VERSION = 'classes-1.1'
 FIRST, SEASONS, RIDGE, SLOTS = 2014, 5, 100, 30
+STEADY = 200                           # minutes of college play at which his number counts for half
 LIMITS = (0.25, 2.5)                   # a class can be worth a quarter to two and a half times an ordinary one, no more
 STEEP = ('production', 'age')          # these count for more at the top of a draft
 PLAIN = ('reach_over_height', 'vertical', 'steals', 'blocks')
@@ -40,14 +44,19 @@ def players():
 
 def _raw(x, slot):
     """His inputs, None where not measured."""
-    f = {k: x.get(k) for k in STEEP + PLAIN + ('bpm', 'pro_impact')}
+    f = {k: x.get(k) for k in STEEP + PLAIN + ('box', 'pro_impact')}
     f['board'] = math.log(x['board']) - math.log(slot) if x.get('board') else None
     return f
 
 
+def weight(x):
+    """How much of a college season to believe: its minutes over themselves plus STEADY. All of it where they are not known."""
+    return x['box_min'] / (x['box_min'] + STEADY) if x.get('box_min') else 1.0
+
+
 def scale(rows):
     s = {}
-    for k in PLAIN + ('age', 'board', 'bpm', 'pro_impact'):
+    for k in PLAIN + ('age', 'board', 'box', 'pro_impact'):
         v = [r[k] for r in (_raw(x, x['pick']) for x in rows) if r[k] is not None]
         s[k] = (float(np.mean(v)), float(np.std(v)) or 1.0)
     return s
@@ -57,7 +66,7 @@ def design(rows, slots, s):
     out = []
     for x, k in zip(rows, slots):
         r = {a: 0.0 if v is None else (v - s[a][0]) / s[a][1] for a, v in _raw(x, k).items() if a != 'production'}
-        r['production'] = r['bpm'] if x.get('bpm') is not None else r['pro_impact']
+        r['production'] = r['box'] * weight(x) if x.get('box') is not None else r['pro_impact']
         out.append([1.0, math.log(k), 0.0 if x['college'] else 1.0, r['board']] + [r[a] for a in PLAIN] + [r[a] * (3.4 - math.log(k)) for a in STEEP])
     return np.array(out)
 

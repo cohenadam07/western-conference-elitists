@@ -24,6 +24,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 PUB = os.path.join(ROOT, 'public', 'gms')
 import gm5  # noqa: E402
 import gm5_detail  # noqa: E402  (each season's trade deadline)
+import class_outlook  # noqa: E402  (how draft classes have played, and what is known of the next)
 import context  # noqa: E402  (his market, the team's worth, and whether stars had been signing there)
 import habits  # noqa: E402  (what he does more of, and how today's roster arrived)
 import ledger_trees as LT  # noqa: E402
@@ -969,6 +970,7 @@ def main():
     for f in os.listdir(os.path.join(PUB, 'whatif')):
         if f.endswith('.json.gz') and f[:-8] not in {safe(x) for x in what}:
             os.remove(os.path.join(PUB, 'whatif', f))
+    dump(class_outlook.build(GR), os.path.join(PUB, 'class-outlook.json'))        # beside the future picks, in no grade
     idx = {'meta': {'version': VERSION, 'team_aliases': TCODE.ALIASES, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'points_per_win': GR.POINTS_PER_WIN,
                     'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each as it turned out, or has so far)',

@@ -209,6 +209,13 @@
   "data": "The transaction ledger, checked so that each of the 420 picks has exactly one holder unless the league took it; the terms as Basketball-Reference's trade lines give them; the NBA's lottery rules (approved in May 2026 for the 2027 to 2029 drafts; we assume the same after that).",
   "limits": "Terms are only as full as the source: it often says a pick is the less favorable of two without saying which two. A numbered protection on a first is in the value; a condition or a choice between picks is not, so those picks are valued as the named team's own. A right to swap is worth what the better pick is expected to bring over the holder's own, and the team that owes it is charged the same. Rights over an unproven team years ahead are priced close to alike, because no one can see that far. How strong a class looks is not in the value until the last four weeks before its draft: we tested high school rankings and college play during the season, and neither made pick values more accurate."
  },
+ "classes": {
+  "title": "How draft classes have played",
+  "what": "Each draft class since 2014 on what its players have given in their first five seasons, how it looked before its draft, and what is known of the next one. It is in no grade and no pick value.",
+  "how": "Play is read two ways and averaged: the player value every grade here uses, and VORP, each against the average class since 2014. A class still inside its five seasons is estimated from how older classes stood at the same point. Before the draft, a class is ranked on what its top 10 picks did in college: box impact, with less weight on a short season and half a point taken off for each year of age over 19 and a half, which is what first-round picks from 2010 to 2021 went on to show a year is worth. It is ranked only if at least seven of the ten played college ball.",
+  "data": "Our player values; VORP from Basketball-Reference; college play from CBB Savant; ages from NBA Draft Savant; grades from the WCE big boards, 2025 on; the public big boards named with the list.",
+  "limits": "College numbers are a weak guide to a whole class, and men who played abroad or in the G League are not in them. After one season, how a class has played is still a rough guide to where it ends up. No strength is given for the next class: of ten readings we tried in December on past drafts, none told a strong class from a weak one better than luck would. The model's view, not a verdict."
+ },
  "cap": {
   "title": "Cap outlook",
   "what": "His books from here: what is already committed this season and the next two, against the cap, tax and apron lines.",

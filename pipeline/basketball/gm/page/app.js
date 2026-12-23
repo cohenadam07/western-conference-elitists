@@ -277,7 +277,7 @@ function pane() {
   const s = CUR.spells[SPELL];
   TABS.forEach(([k]) => { $('p-' + k).hidden = k !== TAB; const b = $('t-' + k); b.setAttribute('aria-selected', k === TAB); b.tabIndex = k === TAB ? 0 : -1; });
   document.querySelectorAll('.tip').forEach((t) => { t.hidden = true; });
-  ({ over: () => { timeline(s); skills(s); }, draft: () => draftChart(s), trades: () => tradeChart(s), whatif: () => whatIf(s) }[TAB] || (() => {}))();
+  ({ over: () => { timeline(s); skills(s); }, draft: () => draftChart(s), trades: () => tradeChart(s), roster: classOutlook, whatif: () => whatIf(s) }[TAB] || (() => {}))();
 }
 // a league ruling: what it took, line by line, then what the player it was about gave the team
 function penalty(s) {

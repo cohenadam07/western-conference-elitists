@@ -1,4 +1,4 @@
-"""assemble.py — public/gm-savant.html from style.css, body.html, explainers.json, web.js, compare.js, whatif.js and app.js."""
+"""assemble.py — public/gm-savant.html from style.css, body.html, explainers.json, web.js, compare.js, whatif.js, outlook.js and app.js."""
 import os, re
 H = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(H, '..', '..', '..', '..'))
@@ -38,7 +38,7 @@ def fill(text, esc_json=False):
 
 page = head + '<style>\n' + open(os.path.join(H, 'style.css')).read() + '</style>\n<script src="/wce-load.js"></script>\n<script src="/wce-nav.js" defer></script>\n</head>\n' + \
     fill(open(os.path.join(H, 'body.html')).read()) + '\n<script>\n' + 'const EXPL = ' + fill(open(os.path.join(H, 'explainers.json')).read().strip(), True) + ';\n' + \
-    ''.join(open(os.path.join(H, f)).read() for f in ('web.js', 'compare.js', 'whatif.js', 'app.js')) + '</script>\n</body>\n</html>\n'
+    ''.join(open(os.path.join(H, f)).read() for f in ('web.js', 'compare.js', 'whatif.js', 'outlook.js', 'app.js')) + '</script>\n</body>\n</html>\n'
 open(os.path.join(ROOT, 'public', 'gm-savant.html'), 'w').write(page)
 # the review copy, from the same filled text the page carries (so what is read is what ships)
 E = json.loads(fill(open(os.path.join(H, 'explainers.json')).read(), True))

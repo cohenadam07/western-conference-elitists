@@ -468,6 +468,16 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 .pk.owed .rv,.pk.owed .pw>b,.pk.taken .pw>b,.pk.swap-against .pw>b{color:var(--muted)}
 .pd{padding:0 0 12px 38px;font-size:13.5px;line-height:1.5;color:var(--muted)}.pd p{margin:0 0 6px}.pd b{color:var(--ink);font-weight:600}.pd .gl{display:inline-flex;align-items:center;min-height:40px;border:0;font-weight:600}
 
+/* how draft classes have played, and the next one */
+#classOut{margin-top:26px;border-top:3px solid var(--gold);padding-top:14px}#classOut>h3.sh{display:inline;font-size:22px;margin:0}#classOut .cl{margin:8px 0 10px;font-size:15px;line-height:1.5;max-width:820px}
+.cy{display:grid;grid-template-columns:52px minmax(0,1fr) 66px;gap:4px 12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line)}
+.cy .sy{font:500 15px var(--mono)}.cy .rv{font-size:15px}
+.cz{grid-column:1/-1;position:relative;height:16px;border-radius:3px;background:linear-gradient(var(--faint),var(--faint)) 50% 0/1px 100% no-repeat var(--track);overflow:hidden}
+.cz i{position:absolute;top:0;bottom:0;background-color:var(--navy)}.cz .up{left:50%}.cz .dn{right:50%;background-color:var(--neg)}.cz .sofar{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.42) 0 3px,transparent 3px 7px)}
+.cm{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.cm .pw{grid-column:1/-1}.cm .pw>.ts:first-of-type{display:inline}.cm .rv{font-size:15px}
+.cd{border-top:1px solid var(--line);padding-top:12px}.cd p{margin:0 0 8px}
+@media(min-width:861px){.cy{grid-template-columns:60px minmax(0,1fr) 320px 70px}.cy .cz{grid-column:3;grid-row:1}.cy .rv{grid-column:4;grid-row:1}.cy{align-items:center}.cm{grid-template-columns:minmax(0,1fr) 320px 56px}.cm .pw{grid-column:1}}
+
 /* two front offices, side by side */
 .vheads,.vbar,.v2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}
 .vh{border-top:4px solid var(--navy);padding-top:14px;display:flex;flex-direction:column;align-items:flex-start}.vh+.vh{border-color:var(--gold)}
@@ -629,7 +639,8 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
       <div class="col wide" id="picksPanel" hidden><h2 class="col-h">Every future pick</h2> <button class="ib" type="button" data-x="picks" aria-expanded="false" aria-label="What are these picks?">i</button><p class="lead" id="pickLead"></p>
         <p class="sub">In points, at today's expected value. Hollow bars are picks sent away or a swap the team owes. Tap a pick for its terms and how it moved.</p>
         <div class="seg" id="pickSeg" aria-label="Which round"><button aria-pressed="true" data-v="1">Firsts</button><button aria-pressed="false" data-v="2">Seconds</button></div>
-        <div class="two" id="picks" data-show="1"></div></div>
+        <div class="two" id="picks" data-show="1"></div>
+        <div id="classOut" hidden></div></div>
       <div class="col wide" id="capPanel"><h2 class="col-h">Managing the cap</h2><div class="facts" id="capTiles"></div><div id="capman"></div></div>
       <div class="col wide"><h2 class="col-h">On the books on day one</h2> <button class="ib" type="button" data-x="lists" aria-expanded="false" aria-label="What is this list?">i</button><p class="sub" id="inhDay"></p><div id="inh"></div></div>
     </div>
@@ -933,6 +944,13 @@ const EXPL = {
   "how": "Our pick model: what the slots a pick could land in usually bring, given the projected strength of the team it comes from and the lottery, played out 4,000 times, ten seasons at 5% a year. From 2027 the NBA draws 16 teams with nearly even odds, and no team's pick can be first two years running or in the top five three years running. The rank compares the total each of the 30 teams holds.",
   "data": "The transaction ledger, checked so that each of the 420 picks has exactly one holder unless the league took it; the terms as Basketball-Reference's trade lines give them; the NBA's lottery rules (approved in May 2026 for the 2027 to 2029 drafts; we assume the same after that).",
   "limits": "Terms are only as full as the source: it often says a pick is the less favorable of two without saying which two. A numbered protection on a first is in the value; a condition or a choice between picks is not, so those picks are valued as the named team's own. A right to swap is worth what the better pick is expected to bring over the holder's own, and the team that owes it is charged the same. Rights over an unproven team years ahead are priced close to alike, because no one can see that far. How strong a class looks is not in the value until the last four weeks before its draft: we tested high school rankings and college play during the season, and neither made pick values more accurate."
+ },
+ "classes": {
+  "title": "How draft classes have played",
+  "what": "Each draft class since 2014 on what its players have given in their first five seasons, how it looked before its draft, and what is known of the next one. It is in no grade and no pick value.",
+  "how": "Play is read two ways and averaged: the player value every grade here uses, and VORP, each against the average class since 2014. A class still inside its five seasons is estimated from how older classes stood at the same point. Before the draft, a class is ranked on what its top 10 picks did in college: box impact, with less weight on a short season and half a point taken off for each year of age over 19 and a half, which is what first-round picks from 2010 to 2021 went on to show a year is worth. It is ranked only if at least seven of the ten played college ball.",
+  "data": "Our player values; VORP from Basketball-Reference; college play from CBB Savant; ages from NBA Draft Savant; grades from the WCE big boards, 2025 on; the public big boards named with the list.",
+  "limits": "College numbers are a weak guide to a whole class, and men who played abroad or in the G League are not in them. After one season, how a class has played is still a rough guide to where it ends up. No strength is given for the next class: of ten readings we tried in December on past drafts, none told a strong class from a weak one better than luck would. The model's view, not a verdict."
  },
  "cap": {
   "title": "Cap outlook",
@@ -2018,6 +2036,26 @@ function wiStart() {
 }
 // keep the chosen move in view when the years are zoomed
 function wiSee(centre) { const M = WI.d.moves, a = Date.parse(M[WI.show[0]].d), z = Date.parse(M[WI.show[WI.show.length - 1]].d), at = (Date.parse(M[WI.sel].d) - a) / Math.max(1, z - a); if (centre || Math.abs(at - WI.mid) > 0.42 / WI.zoom) WI.mid = at; }
+// ---------------------------------------------------------------- how draft classes have played, and what is known of the next (class_outlook.py has the numbers)
+const longDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+function classOutlook() {
+  const box = $('classOut');
+  if (box.dataset.on || $('picksPanel').hidden) return;
+  box.dataset.on = 1;
+  load('class-outlook.json').then((D) => {
+    const top = Math.max(...D.classes.map((c) => Math.abs(c.play)), 1), names = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
+    const say = (v) => (v ? `${v > 0 ? '+' : '−'}${Math.abs(v)}%` : 'average');
+    const early = (c) => { const b = c.before; return [b && b.rank ? `Before the draft: ${ord(b.rank)} of ${b.of}` : b ? `Before the draft: not ranked, ${b.rated} of the top 10 played college ball` : '', c.wce ? `WCE board: ${c.wce.map(([g, n]) => `${n.map(esc).join(', ')} ${g.replace('-', '−')}`).join('; ')}` : ''].filter(Boolean).map((t) => `<span class="ts">${t}</span>`).join(''); };
+    const row = (c) => `<div class="cy"><b class="sy">${c.year}</b><div class="pw">${esc(c.best.join(', '))}${early(c)}</div><b class="rv">${say(c.play)}</b><div class="cz"><i class="${c.play < 0 ? 'dn' : 'up'}${c.final ? '' : ' sofar'}" style="width:${Math.abs(c.play) / top * 50}%"></i></div></div>`;
+    const [a, b] = D.classes, N = D.next, so = (c) => (c.final ? '' : ' so far');
+    const past = `<details class="fold"><summary>How past classes have played</summary><p class="sub">What each class gave in its first five seasons, against the average class since ${D.first}. Striped bars are classes still inside those five seasons. Before the draft: its top 10 picks’ college play, adjusted for age.</p>${D.classes.map(row).join('')}${D.waiting.map((c) => `<div class="cy"><b class="sy">${c.year}</b><div class="pw">Rated on play once its rookie season is over${early(c)}</div></div>`).join('')}</details>`;
+    const man = (p) => `<div class="cm"><div class="pw"><b>${esc(p.name)}</b> <span class="ts">${esc(p.where)}</span><span class="ts">Boards ${ord(p.board)} · Our numbers ${p.ours || 'not enough to go on'}</span></div><div class="track"><div class="fill" style="width:${p.lottery}%;background:var(--navy)"></div></div><b class="rv">${p.lottery >= 90 ? '90%+' : `${p.lottery}%`}</b></div>`;
+    const diff = (t, x, w) => `<p><b>${t}</b> ${esc(names(x.names))}. Players like this ${w} ${x.went} times in ${x.of}.</p>`;
+    const men = !N || !N.players ? '' : `<details class="fold"><summary>${N.year}: who could go in the lottery</summary><p class="sub">Chance of a top-14 pick. Boards is the place on ${N.boards.length} public big boards, averaged. Our numbers is what CBB Savant says of their play through ${longDay(N.through)}.</p>${N.players.map(man).join('')}<div class="cd">${diff('We are higher on', N.higher, 'went in the lottery')}${diff('We are lower on', N.lower, 'still went')}</div><p class="cap">Boards: ${N.boards.map(esc).join(', ')}.</p></details>`;
+    box.innerHTML = `<h3 class="sh">${N ? `The ${N.year} class: too early to call` : 'How draft classes have played'}</h3> ${info('classes')}<p class="cl">${N ? `${esc(N.line)} ` : ''}Since ${D.first} the ${a.year} class has given the most${so(a)}, then ${b.year}${so(b)}.</p>${men}${past}`;
+    box.hidden = false;
+  }).catch(() => { delete box.dataset.on; });                // the picks stand without it
+}
 'use strict';
 // NBA GM Savant — reads /gms/index.json and /gms/g/<gm>.json (pipeline/basketball/gm/build_page.py).
 // Only the headline carries a percentile, always with its pool. Skills are what happened, in Savant
@@ -2297,7 +2335,7 @@ function pane() {
   const s = CUR.spells[SPELL];
   TABS.forEach(([k]) => { $('p-' + k).hidden = k !== TAB; const b = $('t-' + k); b.setAttribute('aria-selected', k === TAB); b.tabIndex = k === TAB ? 0 : -1; });
   document.querySelectorAll('.tip').forEach((t) => { t.hidden = true; });
-  ({ over: () => { timeline(s); skills(s); }, draft: () => draftChart(s), trades: () => tradeChart(s), whatif: () => whatIf(s) }[TAB] || (() => {}))();
+  ({ over: () => { timeline(s); skills(s); }, draft: () => draftChart(s), trades: () => tradeChart(s), roster: classOutlook, whatif: () => whatIf(s) }[TAB] || (() => {}))();
 }
 // a league ruling: what it took, line by line, then what the player it was about gave the team
 function penalty(s) {

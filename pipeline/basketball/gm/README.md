@@ -99,6 +99,8 @@ Rules worth knowing:
 | `picks.py` | the pick value curve: log-linear in slot, the latest five complete drafts (chosen by forward-chained tests); one version per season |
 | `lottery.py` | where an unconveyed pick lands: measured team-strength regression, in-season blend (m = 20 games), each era's lottery rules as known on the day, protections; 4,000 simulated drafts, the years from 2027 drawn one after another because of who may not pick high twice or three times running. Class strength is not in a price until the last four weeks before the draft: high school rankings and college play by Dec 20 or Feb 1 were tested and did not make prices better (docstring of `classes.py`) |
 | `instream.py` | the in-season version (1996-97 on): last season's inputs plus the season so far, each rate less the league's to that date (1.1) |
+| `class_outlook.py` | how each draft class since 2014 has played, how it looked before its draft (college play for age, the WCE board) and what is known of the next one (`class_next.json`, by hand, drops out by its own date), to `gms/class-outlook.json`; in no grade. `tests_class_outlook.py` works it out again |
+| `college_box.py` | puts CBB Savant's box impact on each first-rounder in `prospects.json`, one scale for every draft (B480); run once a year after the draft's men are added, then `classes.py` |
 | `whatif.py` | the What if tab: a GM's score with moves taken out, or only some kept (`gms/whatif/<gm>.json`); `tests_whatif.py` works them out again from the season totals |
 | `season_ranks.py` | each season's value created (floor + change in the books, July 1 to July 1) and its rank that year |
 | `pickledger.py` | every first and second a team owns or owes in the next seven drafts: whose, value, terms, how it moved |

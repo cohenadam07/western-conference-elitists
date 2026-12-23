@@ -456,6 +456,16 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 .pk.owed .rv,.pk.owed .pw>b,.pk.taken .pw>b,.pk.swap-against .pw>b{color:var(--muted)}
 .pd{padding:0 0 12px 38px;font-size:13.5px;line-height:1.5;color:var(--muted)}.pd p{margin:0 0 6px}.pd b{color:var(--ink);font-weight:600}.pd .gl{display:inline-flex;align-items:center;min-height:40px;border:0;font-weight:600}
 
+/* how draft classes have played, and the next one */
+#classOut{margin-top:26px;border-top:3px solid var(--gold);padding-top:14px}#classOut>h3.sh{display:inline;font-size:22px;margin:0}#classOut .cl{margin:8px 0 10px;font-size:15px;line-height:1.5;max-width:820px}
+.cy{display:grid;grid-template-columns:52px minmax(0,1fr) 66px;gap:4px 12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line)}
+.cy .sy{font:500 15px var(--mono)}.cy .rv{font-size:15px}
+.cz{grid-column:1/-1;position:relative;height:16px;border-radius:3px;background:linear-gradient(var(--faint),var(--faint)) 50% 0/1px 100% no-repeat var(--track);overflow:hidden}
+.cz i{position:absolute;top:0;bottom:0;background-color:var(--navy)}.cz .up{left:50%}.cz .dn{right:50%;background-color:var(--neg)}.cz .sofar{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.42) 0 3px,transparent 3px 7px)}
+.cm{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.cm .pw{grid-column:1/-1}.cm .pw>.ts:first-of-type{display:inline}.cm .rv{font-size:15px}
+.cd{border-top:1px solid var(--line);padding-top:12px}.cd p{margin:0 0 8px}
+@media(min-width:861px){.cy{grid-template-columns:60px minmax(0,1fr) 320px 70px}.cy .cz{grid-column:3;grid-row:1}.cy .rv{grid-column:4;grid-row:1}.cy{align-items:center}.cm{grid-template-columns:minmax(0,1fr) 320px 56px}.cm .pw{grid-column:1}}
+
 /* two front offices, side by side */
 .vheads,.vbar,.v2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}
 .vh{border-top:4px solid var(--navy);padding-top:14px;display:flex;flex-direction:column;align-items:flex-start}.vh+.vh{border-color:var(--gold)}
