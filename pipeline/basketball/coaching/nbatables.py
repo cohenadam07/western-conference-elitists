@@ -127,6 +127,11 @@ def hustle(season):
         out[key] = dict(screen_ast100=per100(_f(r.get("SCREEN_ASSISTS"))), screen_pts100=per100(_f(r.get("SCREEN_AST_PTS"))), defl100=per100(_f(r.get("DEFLECTIONS"))),
                         charges100=per100(_f(r.get("CHARGES_DRAWN"))), off_box100=per100(_f(r.get("OFF_BOXOUTS"))), def_box100=per100(_f(r.get("DEF_BOXOUTS"))),
                         contested100=per100(_f(r.get("CONTESTED_SHOTS"))), loose100=per100(_f(r.get("LOOSE_BALLS_RECOVERED"))))
+    # B282 (Dec 2026): a count that is 0 for every team was not kept that season (box outs in 2016-17), not a zero
+    for k in {k for r in out.values() for k in r}:
+        if not any(r[k] for r in out.values()):
+            for r in out.values():
+                r[k] = None
     return out
 
 

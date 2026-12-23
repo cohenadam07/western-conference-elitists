@@ -194,11 +194,11 @@ class B17Parser(unittest.TestCase):
     def test_fingerprint_covers_the_shared_parser(self):
         import process as P
         h = hashlib.sha1()
-        for f in ("coaching/gamefile.py", "espn_tables.py", "ext_pbp.py"):
+        for f in ("coaching/gamefile.py", "coaching/misnamed.py", "espn_tables.py", "ext_pbp.py"):
             h.update(open(os.path.join(HERE, f), "rb").read())
         import inspect                                    # and the NBA-id join (class NbaJoin)
         import espn_source as ES                          # and the box's repeated rows (B148), with namematch whole
-        for fn in (P.nba_game_index, P.join_nba_ids, ES.box_repeats, ES.without_repeats):
+        for fn in (P.nba_game_index, P.join_nba_ids, P.nba_finals, P.hold_to_final, ES.box_repeats, ES.without_repeats):
             h.update(inspect.getsource(fn).encode())
         h.update(repr(ES._LINE).encode())
         h.update(open(os.path.join(HERE, "namematch.py"), "rb").read())

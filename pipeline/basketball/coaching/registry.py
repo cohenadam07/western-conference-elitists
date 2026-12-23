@@ -564,6 +564,24 @@ def build_staff(coaches, nba, seasons, skip=()):
     return {s: {fr: sorted(v.values(), key=lambda x: x["name"]) for fr, v in t.items()} for s, t in staff.items()}
 
 
+def drop_elsewhere(staff, coaches):
+    """`staff` (build_staff) without the rows only the NBA's table has for a man Basketball-Reference has on another
+    team that same season, as assistant or head coach. B285 (Dec 2026): the NBA's table for a season is sometimes the
+    next season's staff, and a team that kept its head coach passes staff_mismatches: Darko Rajakovic was on Memphis's
+    2019-20 staff there while he worked for Phoenix, which put him under Taylor Jenkins (4 seasons, one of them that one)
+    instead of Billy Donovan (4). Applied to a registry written before it too (build.main)."""
+    at = defaultdict(set)
+    for slug, c in coaches.items():
+        for r in c["ast"] + c["hc"]:
+            if r.get("franchise") and r.get("lg", "NBA") == "NBA":
+                at[(slug, r["season"])].add(r["franchise"])
+
+    def elsewhere(r, season, team):
+        there = at.get((r.get("id"), season))
+        return r["src"] == ["nba"] and bool(there) and team not in there
+    return {s: {fr: [r for r in rows if not elsewhere(r, s, fr)] for fr, rows in t.items()} for s, t in staff.items()}
+
+
 def known_moves():
     """GM Savant's hand-checked coaching moves (gm/coach_moves.py MOVES: each dated from the club's announcement), loaded
     from its file so no path is changed for the rest of this module."""
@@ -628,7 +646,7 @@ def main(log=print):
     skip = staff_mismatches(nba, coaches, tenures)
     log(f"NBA staff tables left out, head coach not of record: {len(skip)} of {sum(len(t) for t in nba.values())} "
         f"({', '.join(f'{s} {fr}' for s, fr in sorted(skip)[:8])}{', ...' if len(skip) > 8 else ''})")
-    staff = build_staff(coaches, nba, seasons, skip)
+    staff = drop_elsewhere(build_staff(coaches, nba, seasons, skip), coaches)
     # head coach per team-season from the NBA table, as a cross-check on the BR assignment
     cross = []
     for s, teams_ in nba.items():

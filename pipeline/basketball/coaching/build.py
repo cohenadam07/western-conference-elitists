@@ -361,6 +361,7 @@ def pass_one(seasons, reg, public, out, refresh=None):
                 raise SystemExit(f"{season}: no schedule and no ESPN games for the season being refreshed; nothing to publish")
             continue
         games = proc["games"] if proc else []
+        CT.mark_timeouts(games)
         arch, prev_arch = A.players(season), A.players(season_label(year - 1))
         impact = {k: v["bpm"] for k, v in arch.items() if v.get("bpm") is not None}
         names = {k: v["name"] for k, v in arch.items()}
@@ -403,21 +404,23 @@ def pass_one(seasons, reg, public, out, refresh=None):
                 for pid, p in g["players"].items():
                     if p["team"] == esp and not p["dnp"] and p["sec"] > 0:
                         roster.add(pid); mins[pid] += p["sec"] / 60.0
+            share = 1.0
             if not roster:
                 # before the play-by-play: the archive's team field (one team per player)
                 ab = TM.nba_abbr(team, year)
                 roster = {pid for pid, p in arch.items() if p.get("team") == ab}
                 mins = {pid: (arch[pid].get("min") or 0) for pid in roster}
+                share = len(rws) / max(1, sum(1 for r in rows if r["team"] == team and r["type"] == "RS"))
             talent, parts = X.team_talent(season, roster, A.players, slots, priors) if roster else (None, [])
             c["expect"] = dict(talent=talent, parts=len(parts), rookies=sum(1 for p in parts if p["src"].startswith("rookie")))
-            c["development"] = MD.development(season, mins, arch, prev_arch)
+            c["development"] = MD.development(season, mins, arch, prev_arch, share)
             tr = [r for r in rws if r.get("h1_margin") is not None and r["h1_margin"] < 0 and r.get("q3_margin") is not None and r.get("q4_margin") is not None]
             c["trail_second_half"] = round(sum(r["q3_margin"] + r["q4_margin"] for r in tr) / len(tr), 2) if tr else None
             fav = [r["margin"] + r["spread"] for r in rws if r.get("spread") is not None and r["spread"] < 0]
             dog = [r["margin"] + r["spread"] for r in rws if r.get("spread") is not None and r["spread"] > 0]
             c["fav_vs_dog"] = round(sum(fav) / len(fav) - sum(dog) / len(dog), 2) if fav and dog else None
             if key in rot_rs:
-                rot_rs[key]["overplay"] = MD.overplay(rot_rs[key]["rows"], impact, fair)
+                rot_rs[key]["overplay"] = MD.overplay(rot_rs[key]["rows"], impact, fair, rot_rs[key]["games"])
                 c.setdefault("rotation", {})["overplay"] = rot_rs[key]["overplay"]
             c["staff"] = reg["staff"].get(season, {}).get(team, [])
         # Data Room tables that need nothing league-wide
@@ -498,7 +501,7 @@ def write_decisions(out, season, games, who_g):
                     data.append([g["gid"], g["date"], team, opp, coach, "challenge", c["per"], c["clock"], c["margin"], c["result"], c["timeout_lost"], c["text"], None, None])
             for r in g["runs"]:
                 if r["team"] == esp:
-                    data.append([g["gid"], g["date"], team, opp, coach, "run_against", r["per"], None, r["margin"], r["size"], r["final"], r["timeout"], r["to_size"], r["next_opp"]])
+                    data.append([g["gid"], g["date"], team, opp, coach, "run_against", r["per"], None, r["margin"], r["size"], r["final"], r["timeout"] if tm.get("to_logged", True) else None, r["to_size"], r["next_opp"]])
             for f in g["foul_up3"]:
                 if f["team"] == esp:
                     data.append([g["gid"], g["date"], team, opp, coach, "up3", f["per"], f["clock"], 3, f["fouled"], f["pts_allowed"], None, None, None])
@@ -514,7 +517,7 @@ def write_decisions(out, season, games, who_g):
                         data.append([g["gid"], g["date"], team, opp, coach, "foul_trouble", per, clock, None, pid, n, sat, None, None])
     dump(os.path.join(out, "data", "decisions", f"{season}.json.gz"), dict(table="decisions", season=season, through=_through(g["date"] for g in games), columns=cols, rows=data,
          legend={"timeout": "a: full/short, b: opponent run at the call, c: own/opp ball, d: points on the first possession after, e: [opp points, possessions] over the next five",
-                 "challenge": "a: result, b: timeout lost, c: text", "run_against": "a: size at detection, b: final size, c: timeout called, d: size at the timeout, e: [opp points, possessions] after the decision point",
+                 "challenge": "a: result, b: timeout lost, c: text", "run_against": "a: size at detection, b: final size, c: timeout called (null where ESPN logs none of the team's timeouts: SAC, Dec 28 2007 to 2011-12), d: size at the timeout, e: [opp points, possessions] after the decision point",
                  "up3": "a: fouled before a shot, b: points allowed", "two_for_one": "a: got another possession", "end_of_period": "clock: seconds left at the start; a: points, b: how it ended, c: another possession followed",
                  "foul_trouble": "a: player id, b: fouls, c: seconds sat after it"}), gz=True)
 
@@ -534,24 +537,53 @@ def write_rotation_table(out, season, rot_rs, rot_po, names):
 
 
 # ---------------------------------------------------------------- pass two
+def talent_points(bundles):
+    """[(season, team, talent, net, wins, games)] of every team-season with 41+ games: what the talent line is fitted on.
+
+    The net is the one the page shows: points and possessions over the same games, those with a play-by-play that covers
+    them (cts.results). Until Dec 2026 (B470) it was the margin of every game over the possessions of the covered ones,
+    so a team with 47 covered games of 82 counted nearly double: Golden State 2015-16 went in at +18.25, its net +8.75.
+    Scaling the full margin to a per-game pace instead moves no wins above talent by more than 0.13 (median 0.02,
+    718 team-seasons), and needs a pace for games that have none; so the covered games stand for the season."""
+    acc = defaultdict(lambda: [0.0, 0, 0.0, 0.0, 0])           # (season, team) -> [talent*g, g, points over the covered games, their poss, w]
+    for season, b in bundles.items():
+        for (team, _), c in b["cts"].items():
+            R, E = c["results"], c.get("expect") or {}
+            if E.get("talent") is None or not R["g"] or R["net"] is None or not R.get("poss_avg"):
+                continue
+            ts = acc[(season, team)]
+            ts[0] += E["talent"] * R["g"]; ts[1] += R["g"]; ts[2] += R["net"] * R["poss_avg"] / 100.0; ts[3] += R["poss_avg"]; ts[4] += R["w"]
+    return [(season, team, ts[0] / ts[1], 100.0 * ts[2] / ts[3], ts[4], ts[1]) for (season, team), ts in acc.items() if ts[1] >= 41 and ts[3]]
+
+
+def net_mismatches(pts, bundles, tol=0.05):
+    """The team-seasons whose net going into the talent line is not the net of their own games, added up again from the
+    game rows (every regular-season game with possessions, points over possessions). tol is rounding."""
+    real = defaultdict(lambda: [0.0, 0.0])
+    want = {(p[0], p[1]) for p in pts}
+    for season, b in bundles.items():
+        used = {k for k, c in b["cts"].items() if (c.get("expect") or {}).get("talent") is not None}
+        for r in b["rows"]:
+            if (season, r["team"]) in want and r["type"] == "RS" and r.get("poss") and r.get("opp_poss") and (r["team"], r.get("coach")) in used:
+                x = real[(season, r["team"])]
+                x[0] += r["pts"] - (r["opp_pts"] or 0); x[1] += (r["poss"] + r["opp_poss"]) / 2.0
+    out = []
+    for season, team, _, net, _, _ in pts:
+        m, p = real[(season, team)]
+        own = 100.0 * m / p if p else None
+        if own is None or abs(net - own) > tol:
+            out.append(f"{team} {season} {net:+.2f}, its games {'none' if own is None else f'{own:+.2f}'}")
+    return out
+
+
 def pass_two(bundles, reg, odds, public, out, seasons):
     coaches = reg["coaches"]
     cur = current_season()
     # ---- the talent line
-    pts = []
-    team_season = defaultdict(lambda: [0.0, 0, 0.0, 0.0, 0])   # (season, team) -> [talent*g, g, pts-opp, poss, w]
-    for season, b in bundles.items():
-        for (team, coach), c in b["cts"].items():
-            R, E = c["results"], c.get("expect") or {}
-            if E.get("talent") is None or not R["g"] or R["net"] is None:
-                continue
-            if not R.get("poss_avg"):
-                continue
-            ts = team_season[(season, team)]
-            ts[0] += E["talent"] * R["g"]; ts[1] += R["g"]; ts[2] += (R["pts"] - R["opp_pts"]); ts[3] += R["poss_avg"]; ts[4] += R["w"]
-    for (season, team), ts in team_season.items():
-        if ts[1] >= 41 and ts[3]:
-            pts.append((season, team, ts[0] / ts[1], 100.0 * ts[2] / ts[3], ts[4], ts[1]))
+    pts = talent_points(bundles)
+    wrong = net_mismatches(pts, bundles)
+    if wrong:                       # B470: a fit on nets no team had puts every wins-above-talent off; nothing is written
+        raise SystemExit("the talent line: a team's net rating is not its own (B470): " + "; ".join(wrong[:10]))
     talent = X.fit(pts) if len(pts) > 60 else None
     log(f"talent line: {talent}")
     # per-season leave-one-out coefficients for honest expectations
@@ -1108,6 +1140,7 @@ def main():
     else:
         seasons = [season_label(y) for y in range(1996, int(cur[:4]) + 1)]
     reg = json.load(open(os.path.join(a.out, "registry.json")))
+    reg["staff"] = RG.drop_elsewhere(reg["staff"], reg["coaches"])
     odds_raw = json.load(open(os.path.join(a.out, "preseason_odds.json"))) if os.path.exists(os.path.join(a.out, "preseason_odds.json")) else {}
     odds = {s: dict(by_team={r["team"]: r["win_total"] for r in v["rows"] if r.get("team") and r.get("win_total") is not None}, source=v.get("source")) for s, v in odds_raw.items()}
     log(f"=== NBA Coaching Savant build {VERSION}, {seasons[0]}..{seasons[-1]} ({dt.datetime.now():%Y-%m-%d %H:%M})")

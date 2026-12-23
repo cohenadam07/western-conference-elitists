@@ -143,7 +143,7 @@ test('the rotation and timeout habits recount from the Data Room tables, every c
     for (const g of rowsOf('games', season)) {
       if (g.type !== 'RS') continue
       const who = `${g.team} ${g.coach}`
-      for (const r of runs.get(`${g.gid} ${g.team}`) || []) add(who, 'run_answer', r.c ? 100 : 0)
+      for (const r of runs.get(`${g.gid} ${g.team}`) || []) if (r.c !== null) add(who, 'run_answer', r.c ? 100 : 0)   // null: ESPN logs none of his team's timeouts (B280)
       const all = (stints.get(g.gid) || []).filter((s) => s.start > s.end && new Set(s.home === g.team ? s.home5 : s.away5).size === 5)   // on the floor for some time, five different men (B146: 32 stints of 2004-05 name one twice)
       if (!g.stints_ok || !all.length) continue
       const fives = all.map((s) => (s.home === g.team ? s.home5 : s.away5))

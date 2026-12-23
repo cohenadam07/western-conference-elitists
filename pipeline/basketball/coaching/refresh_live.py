@@ -321,6 +321,12 @@ def check_data_room(public, season):
             print(f"::error::NBA Coaching Savant box score {season}: {p}")
         return 4
     print(f"  box score {season}: no man listed twice that the plays cannot settle (B148)")
+    problems = points_check(proc)
+    if problems:
+        for p in problems[:20]:
+            print(f"::error::NBA Coaching Savant possessions {season}: {p}")
+        return 4
+    print(f"  possessions {season}: every one is worth 0 to {POSS_MAX} points (B279)")
     problems = rotation_check(os.path.join(public, "bcs", "data", "rotation", f"{season}.json.gz"),
                               os.path.join(public, "bcs", "data", "stints", f"{season}.json.gz"))
     if problems:
@@ -971,12 +977,12 @@ def standing_cli(public, out, minimums=STANDING_MINIMUMS):
     sides, n = sides_all(out)
     for line in sides:
         print(f"PROBLEM: {line}")
-    print(f"sides check: {len(sides)} problem(s) over {n} processed season(s) under {out} (B145, B148)")
+    print(f"sides check: {len(sides)} problem(s) over {n} processed season(s) under {out} (B145, B148, B279)")
     return 1 if r["problems"] or sides else 0
 
 
 def sides_all(out):
-    """sides_check and repeats_check (B148) on every season the build has processed (<out>/games/<season>.json.gz),
+    """sides_check, repeats_check (B148) and points_check (B279) on every season the build has processed (<out>/games/<season>.json.gz),
     for `--standing`.
     The nightly refresh checks only the season it rebuilds, and B145 lived in past seasons: the Dec 9 2026
     files held 104 seats in 23 games of 2012-13 and 3 in one 2002-03 playoff game, which only the Mac's full
@@ -994,6 +1000,7 @@ def sides_all(out):
             d = json.load(fh)
         got = sides_check(d)
         rep = repeats_check(d)                  # B148, in the same pass over the file
+        pts = points_check(d)                   # B279
         checked += 1
         del d
         s_ = os.path.basename(f)[:7]
@@ -1003,6 +1010,9 @@ def sides_all(out):
         problems += [f"{s_}: {x} (B148)" for x in rep[:20]]
         if len(rep) > 20:
             problems.append(f"{s_}: and {len(rep) - 20} more box repeats the plays cannot settle (B148)")
+        problems += [f"{s_}: {x} (B279)" for x in pts[:20]]
+        if len(pts) > 20:
+            problems.append(f"{s_}: and {len(pts) - 20} more impossible possessions (B279)")
     return problems, checked
 
 
@@ -1017,6 +1027,23 @@ def repeats_check(proc):
         for es in (g.get("box_repeats") or {}).get("undecided") or []:
             out.append(f"game {g.get('gid')} ({g.get('date')}): ESPN ids {', '.join(str(e) for e in es)} have one box line, "
                        "and the plays do not name exactly one of them")
+    return out
+
+
+POSS_MAX = 8        # an and-one missed, rebounded and scored on again is 5 or 6; the most in 25 seasons is 8 (POR v GSW, Dec 29 2018: five free throws on three technicals and a flagrant, then a three)
+
+
+def points_check(proc):
+    """B279: no possession is worth less than nothing or more than a trip can hold, in every game whose play-by-play
+    covers it. Until Dec 2026 ESPN's stamped score was read as it came, and 911 games held possessions worth -71 to
+    +70: they went into the points after a timeout, at the end of a quarter and after a run."""
+    out = []
+    for g in (proc or {}).get("games", []):
+        if g.get("pbp_ok") is False:
+            continue
+        for q in g.get("poss") or []:
+            if not 0 <= q[4] <= POSS_MAX:
+                out.append(f"game {g.get('gid')} ({g.get('date')}): a {q[0]} possession worth {q[4]} points, period {q[1]}")
     return out
 
 

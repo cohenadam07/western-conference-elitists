@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import espn_tables as T  # noqa: E402
+import misnamed as MN  # noqa: E402
 import teams as TM  # noqa: E402
 
 NICKNAMES = {"Hawks": "ATL", "Celtics": "BOS", "Nets": "BKN", "Hornets": "CHA", "Bulls": "CHI", "Cavaliers": "CLE", "Mavericks": "DAL",
@@ -84,8 +85,13 @@ FT_LAST = {97: True, 99: True, 102: True}
 FT_KEEP = T.FT_KEEP_BALL
 FT_TECH = {103}
 SHOOTING_FOULS = {44, 21}
-PERSONAL_FOULS = {21, 22, 23, 24, 32, 33, 36, 40, 42, 43, 44, 45, 257, 37}   # charged to a player; 29/35 are technicals
-TECHNICALS = {35, 30}
+# Charged to a man as a personal foul, by what his box score counts (ESPN boxes, 2002-03 to 2026-27, B418, Dec 2026: men with one
+# such play and nothing else in doubt). Flagrant 2 (31) 306 of 323, inbound (41) 647 of 687, punching (38) and elbow (39)
+# 9 of 12; away from the play (40) and clear path (37) as before. Hanging on the rim (33) is a technical: 0 of 333.
+PERSONAL_FOULS = {21, 22, 23, 24, 31, 32, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 257}
+DOUBLE_FOUL = {36}                         # one play for two men, a personal on each (734 of 774 second men)
+TECHNICALS = {35}
+DOUBLE_TECH = {30}                         # one play for two men, a technical on each (NBA Savant's rule, B402)
 FLAGRANT2 = {31}
 TAKE_FOULS = {22, 257}
 HEAVE = {282}
@@ -160,9 +166,78 @@ def pick_core_odds(odds):
             "ou": statistics.median(ous) if ous else None}
 
 
+def own_points(p):
+    """The points a play says it scored: 1 for a free throw, else the basket's value."""
+    if not p["scoring"]:
+        return 0
+    return 1 if int(p["tid"] or 0) in FT_IDS else int(p["value"] or (3 if (p["pts_att"] or 0) == 3 else 2))
+
+
+def running_score(plays, home, away, box=None):
+    """[(home, away)] after each play, and [(home, away)] of it that no play accounts for (B279).
+
+    ESPN stamps every play with a running score, and in time order the stamps do not always run: a timeout carries the
+    score from before the basket at its clock, a basket logged late leaves the plays after it on the old score, and some
+    plays sit under the wrong period altogether ("Orlando full timeout", 291210026: 10:02 of the 1st at 75-69). Read as
+    they came, the score jumped up and back and both jumps landed on whoever had the ball: possessions worth -71 to +70.
+
+    So the score is the points of the plays themselves plus what the stamps say beyond them, the gap. A gap that opens and
+    stays is a basket ESPN left out of the plays; one that comes and goes is a stamp out of place (gap_path tells them
+    apart), and the last play's score is the stamp's own.
+
+    Unless the plays add up to the team's box score (`box`: {team: points}): then nothing is missing and the score is the
+    plays' own to the end. Some logs end on stamps from long before (MIA at UTA, Jan 15 2004: 64-64 in a 97-85 game,
+    B408). In 55,736 covered team-games of 2002-03 to 2025-26 the plays add up to the box, and in every one the box is the
+    NBA's final score; the last stamp is not in 266."""
+    own, after, gaps = [0, 0], [], ([], [])
+    for p in plays:
+        stamped = p.get("score_home") is not None and p.get("score_away") is not None
+        for k, (t, key) in enumerate(((home, "score_home"), (away, "score_away"))):
+            if p["team"] == t:
+                own[k] += own_points(p)
+            gaps[k].append(int(p[key]) - own[k] if stamped else None)
+        after.append(tuple(own))
+    paths = [gap_path(g, whole=bool(box) and box.get(t) == n) for t, n, g in zip((home, away), own, gaps)]
+    out, unlogged, now = [], [], (0, 0)
+    for o, gap in zip(after, zip(*paths)):
+        out.append((o[0] + gap[0], o[1] + gap[1]))
+        unlogged.append((gap[0] - now[0], gap[1] - now[1]))
+        now = gap
+    return out, unlogged
+
+
+GAP_BACK = 60       # what it costs, in stamps left off the path, to take a gap back or to open one of more than a basket
+
+
+def gap_step(u, v):
+    """A gap grows by 1 to 3 points whenever ESPN leaves a basket out, and some games leave out ten, so that costs next to
+    nothing. It has no reason to shrink, or to grow by more at once, unless a stamp is out of place."""
+    return 0 if u == v else 1 if 0 < v - u <= 3 else GAP_BACK
+
+
+def gap_path(gaps, whole=False):
+    """The gap that holds at each play: gaps[i] is the one its stamp shows (None: no stamp). It starts from 0 and ends on
+    the last stamp's; in between, the path with the lowest sum of stamps off it and steps (gap_step). `whole`: the plays add
+    up to the box, so it ends on 0 and is never below it (a basket filed late can open one, a stale stamp cannot)."""
+    shown = [i for i, d in enumerate(gaps) if d is not None]
+    values = sorted({0, *(gaps[i] for i in shown if not whole or gaps[i] > 0)})
+    if len(values) == 1:
+        return [0] * len(gaps)
+    cost, came_from = {v: GAP_BACK * 99 * (v != 0) for v in values}, []
+    for i, d in enumerate(gaps):
+        step = {v: min(values, key=lambda u: (cost[u] + gap_step(u, v), u != v, abs(u))) for v in values}
+        cost = {v: cost[u] + gap_step(u, v) + (d is not None and d != v) * (len(gaps) * 99 if i == shown[-1] and not whole else 1) for v, u in step.items()}
+        came_from.append(step)
+    v, path = 0 if whole else min(values, key=lambda v: (cost[v], abs(v))), []
+    for step in reversed(came_from):
+        path.append(v)
+        v = step[v]
+    return path[::-1]
+
+
 def game(g, cfg=CFG):
     repeats = T.box_repeats(g)             # B148: a man ESPN's box lists twice, once (espn_source.box_repeats)
-    g = T.without_repeats(g)
+    g = MN.renamed(T.without_repeats(g))   # B471: a man whose plays carry another man's name
     home_e, away_e = g["home"], g["away"]
     home, away = TM.franchise(home_e), TM.franchise(away_e)
     side = {home_e: "h", away_e: "a"}
@@ -233,6 +308,13 @@ def game(g, cfg=CFG):
     for p in g["players"]:
         if p.get("starter"):
             starters[p["team"]].add(p["eid"])
+    # B281 (Dec 2026): ESPN's box flags no starters in hundreds of team-games of 2004-05 and 2005-06 (Miami's and
+    # Indiana's most of all), and every second of those games read as all bench. The five on the floor at the tip started.
+    tip = next((s for s in stints_out if s.period == 1 and s.start == 720.0), None)
+    for t, flagged in starters.items():
+        five = {e for e in tip.on.get(t, ()) if e is not None} if tip else set()
+        if len(flagged) < 5 and len(five) == 5:
+            starters[t] = five
 
     def margin_view(team):
         return score[team] - score[opp_e[team]]
@@ -284,6 +366,10 @@ def game(g, cfg=CFG):
 
     last_ended = None
     flips = 0
+    box_pts = defaultdict(float)
+    for b in g["players"]:
+        box_pts[b["team"]] += b.get("pts") or 0
+    stamped, unlogged = running_score(plays, home_e, away_e, box_pts)
     for i, p in enumerate(plays):
         tid = int(p["tid"] or 0)
         per, clock, team = p["period"], p["clock"], p["team"]
@@ -301,34 +387,33 @@ def game(g, cfg=CFG):
             last_ended["end"] = None
             cur, offense = last_ended, last_ended["team"]
             last_ended = None
-        # score bookkeeping from ESPN's running score. A scoring play by a side that does not
+        # score bookkeeping from the running score (running_score). A scoring play by a side that does not
         # hold the possession in progress (a stray sequence) hands it the ball first.
-        sh, sa = p.get("score_home"), p.get("score_away")
-        dh = da = 0
-        if sh is not None and sa is not None:
-            sh, sa = int(sh), int(sa)
-            dh, da = sh - score[home_e], sa - score[away_e]
-            if (dh or da) and team in side and tid not in FT_TECH and (_fg(p, tid) or tid in FT_IDS) and (cur is None or cur["team"] != team):
-                flips += cur is not None
-                change(team, per, sec, "flip", last_change or "dead")
-            if dh or da:
-                m0 = score[home_e] - score[away_e]
-                if m0 > 0:
-                    lead[home_e][2] += sec - last_margin_abs
-                elif m0 < 0:
-                    lead[away_e][2] += sec - last_margin_abs
-                last_margin_abs = sec
-                score[home_e], score[away_e] = sh, sa
-                m = sh - sa
-                margin_at.append((sec, m))
-                lead[home_e][0] = max(lead[home_e][0], m); lead[home_e][1] = min(lead[home_e][1], m)
-                lead[away_e][0] = max(lead[away_e][0], -m); lead[away_e][1] = min(lead[away_e][1], -m)
-                for t, d in ((home_e, dh), (away_e, da)):
-                    if d:
-                        q_pts[t][per] += d
-                        if cur is not None and cur["team"] == t:
-                            cur["pts"] += d
-                        note_points(t, d, sec, per)
+        sh, sa = stamped[i]
+        dh, da = sh - score[home_e], sa - score[away_e]
+        if (dh or da) and team in side and tid not in FT_TECH and (_fg(p, tid) or tid in FT_IDS) and (cur is None or cur["team"] != team):
+            flips += cur is not None
+            change(team, per, sec, "flip", last_change or "dead")
+        if dh or da:
+            m0 = score[home_e] - score[away_e]
+            if m0 > 0:
+                lead[home_e][2] += sec - last_margin_abs
+            elif m0 < 0:
+                lead[away_e][2] += sec - last_margin_abs
+            last_margin_abs = sec
+            score[home_e], score[away_e] = sh, sa
+            m = sh - sa
+            margin_at.append((sec, m))
+            lead[home_e][0] = max(lead[home_e][0], m); lead[home_e][1] = min(lead[home_e][1], m)
+            lead[away_e][0] = max(lead[away_e][0], -m); lead[away_e][1] = min(lead[away_e][1], -m)
+            for t, d, x in ((home_e, dh, unlogged[i][0]), (away_e, da, unlogged[i][1])):
+                if d:
+                    q_pts[t][per] += d
+                    if not 0 <= x <= 3:     # taken back, or more than one basket nobody logged: whose ball it was is not known
+                        d -= x
+                    if cur is not None and cur["team"] == t:
+                        cur["pts"] += d
+                    note_points(t, d, sec, per)
         w = wp.get(p.get("pid"))
         if w is not None:
             wp_line.append((sec, w))
@@ -517,8 +602,14 @@ def game(g, cfg=CFG):
                     offense = other
                 if cur is not None and cur["team"] == other and tid not in SHOOTING_FOULS:
                     cur["fouled"] = cur.get("fouled", 0) + 1
+                if tid in DOUBLE_FOUL and len(ath) > 1 and ath[1] != actor and ath[1] in team_of:
+                    fouls[ath[1]].append((per, clock, sec, tid))
+                    team_box[team_of[ath[1]]]["pf"] += 1
             if actor and tid in TECHNICALS:
                 techs[actor] += 1
+            if tid in DOUBLE_TECH:
+                for a in dict.fromkeys(ath):
+                    techs[a] += 1
             if actor and tid in FLAGRANT2:
                 techs[actor] += 2
     if cur is not None:
@@ -637,9 +728,10 @@ def game(g, cfg=CFG):
         for per, clock, fsec, tid in fl:
             n += 1
             if in_trouble(per, n):
-                # how long he sat after it: the first off-floor gap starting within 90 s
+                # how long he sat after it: the first off-floor gap starting within 90 s. A flagrant 2 sends him off,
+                # so what follows is nobody's choice and is left empty
                 sat = None
-                for k, (a0, a1) in enumerate(iv):
+                for k, (a0, a1) in enumerate(iv if tid not in FLAGRANT2 else ()):
                     if a0 <= fsec <= a1 + 1e-6:
                         if a1 - fsec <= 90:
                             nxt = iv[k + 1][0] if k + 1 < len(iv) else end_abs
@@ -783,10 +875,10 @@ def game(g, cfg=CFG):
     # (LAL-GSW, Oct 21 2026: 130 against 127). When ESPN drops a basket the stints come up short: 35
     # team-games of 2016-17 and 244 of 2004-05 are covered without adding up (measured Dec 2026); none of
     # 2025-26 or 2026-27 after B12, B13 and the twice-logged plays. The refresh and the Data Room's health
-    # check hold every stints_ok game to its final score.
-    box_pts, box_fgm = defaultdict(float), defaultdict(float)
+    # check hold every stints_ok game to its final score. ESPN's box is empty in about 1,000 games, and holds nothing:
+    # process.hold_to_final then asks the NBA's final score (B408).
+    box_fgm = defaultdict(float)
     for b in g["players"]:
-        box_pts[b["team"]] += b.get("pts") or 0
         box_fgm[b["team"]] += b.get("fgm") or 0
     covered = sum(s.seconds for s in stints_out)
     # the plays' own points (the stints'), not ESPN's running score, which ends a basket off the plays, the box

@@ -1991,6 +1991,247 @@
    "bugs": [
     "B396"
    ]
-  }
+  },
+    {
+      "id": "nba.coaching_decisions points per possession; NBA Coaching Savant after-timeout, end-of-quarter, clutch, halftime and run numbers",
+      "definition": "The points of a possession are the points of the plays in it. The running score is those points plus what ESPN's stamped score holds beyond them, and such a gap counts when it opens and stays (a basket ESPN left out), not when it comes and goes: the path that leaves the fewest stamps off it, where opening a gap of 1 to 3 more points costs 1 stamp and any other change 60. 1 to 3 points like that go to the team with the ball; a correction, or a larger gap, moves the score and no possession. Until Dec 22 2026 the stamp was read as it came, and plays filed out of order made possessions worth -71 to +70.",
+      "covers": "2002-03 on, games whose play-by-play covers them",
+      "inputs": "ESPN play-by-play",
+      "second_calc": "every possession compared before and after in 320 games of 10 seasons (every 40th): final scores and the list of possessions the same in all; points changed in 221 of 55,745 possessions; outside 0 to 4 went from 43 to 8, all 5 points (a missed and-one rebounded and scored on again)",
+      "totals": "quarters add up to the final score",
+      "cases": "pipeline/basketball/tests_b275.py B279RunningScore; ESPN 291210026 (UTA 120, ORL 111), 280118021 (PHX 115, MIN 95)",
+      "outside": "the quarter scores ESPN prints, in 679 games whose quarters depend on it (1,358 team lines): 1,282 the same, 829 with the stamps as they came, and 6 that were the same are not any more. On the 452 of those games the rule was not written from, 856 of 904, 552 before. Known limits: the ESPN cache does not keep the printed quarter scores, so no build checks against them; the 6 lost lines are HOU v PHX Nov 17 2007 (the plays of the 1st add up to 30, ESPN prints 28), SAS at OKC Dec 17 2012, SAS v CLE Mar 16 2013, MIL at MIA Apr 21 2013, NOP at TOR Nov 13 2015 and ORL v BOS Nov 29 2015, each one basket on the other side of a quarter end",
+      "gate": "refresh_live.points_check: a possession below 0 or above 8 points stops the publish, every season under --standing",
+      "checks": [
+        "pipeline/basketball/coaching/gamefile.py",
+        "pipeline/basketball/coaching/refresh_live.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B279"
+      ]
+    },
+    {
+      "id": "nba.coaching_games starters and starters_same, nba.coaching_rotation starter; NBA Coaching Savant Starters' minutes, All-bench minutes and starting-five splits",
+      "definition": "The starters are the five ESPN's box score flags. Where it flags fewer than five (hundreds of team-games of 2004-05 and 2005-06, Miami's and Indiana's most of all), they are the five men on the floor at the tip. starters_same is null unless both games have five. Until Dec 22 2026 such a game counted as zero starter minutes and all bench.",
+      "covers": "2002-03 on",
+      "inputs": "ESPN box score and play-by-play",
+      "second_calc": "the five of the first stint of the same game",
+      "totals": "five starters a side in every game whose play-by-play covers it",
+      "cases": "pipeline/basketball/tests_b275.py B281Starters (MIA at MEM, Nov 2 2005)",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/gamefile.py",
+        "pipeline/basketball/coaching/context.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B281"
+      ]
+    },
+    {
+      "id": "nba.coaching_games missing and missing_impact; NBA Coaching Savant Without regulars and the regulars-missing split",
+      "definition": "missing: which of the team's eight most-used men of the season did not play that game, from 20 days before his first game for the team to 20 days after his last, and not while his own games say he was elsewhere: he played for another team that day, or neither his game before it nor his game after it was for this team. missing_impact: the sum of their BPM. Until Dec 22 2026 a traded man stayed missing for his old team for up to 20 days after he had played for the new one.",
+      "covers": "2002-03 on",
+      "inputs": "ESPN box scores and play-by-play, NBA Savant BPM",
+      "second_calc": "the published rotation table: no man on the list has already played for another team and not come back",
+      "totals": "at most eight a game",
+      "cases": "pipeline/basketball/tests_b275.py B278Missing",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/context.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B278"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant timeout stats (to_g, to_run, run_answer, unused, adv_to, run_stop) where ESPN logs no timeouts",
+      "definition": "A team with ten covered games in a row and none of its own timeouts in ESPN's play-by-play has them missing from the feed, and those games are left out of every number about its coach's timeouts; the season has no value when no game is left. nba.coaching_decisions run_against c is null there. to_g and adv_to are averaged over, and weighted in a career by, the games whose timeouts are logged. Until Dec 22 2026 Sacramento's coaches from Dec 28 2007 to 2011-12 read 0.0 timeouts a game, 8 left over and 0% of runs answered.",
+      "covers": "2002-03 on; only Sacramento, 366 covered games of 2007-08 to 2011-12, is affected",
+      "inputs": "ESPN play-by-play",
+      "second_calc": "count of team-games with no timeout by season: 0 to 2 a season outside Sacramento's, none in a row of three",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B280TimeoutsNotLogged",
+      "outside": "none",
+      "gate": "npm run check:savant-bcoaching recounts run_answer from the Data Room tables",
+      "checks": [
+        "pipeline/basketball/coaching/cts.py",
+        "pipeline/basketball/coaching/build.py",
+        "pipeline/basketball/coaching/habits.py",
+        "pipeline/basketball/coaching/modules.py",
+        "tools/savant-bcoaching/check.mjs"
+      ],
+      "bugs": [
+        "B280"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant Offensive box outs per 100 (off_box)",
+      "definition": "100 x offensive box outs / possessions, the team's whole season, from 2017-18. A hustle count that is 0 for all thirty teams was not kept that season and is null. Until Dec 22 2026 2016-17 showed 0.00 and the 50th percentile for every coach, and careers averaged it in.",
+      "covers": "2017-18 on",
+      "inputs": "NBA LeagueHustleStatsTeam (OFF_BOXOUTS)",
+      "second_calc": "the NBA's table itself: OFF_BOXOUTS, DEF_BOXOUTS and BOX_OUTS are 0 for all 30 teams in 2016-17",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B282BoxOuts",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/nbatables.py",
+        "pipeline/basketball/coaching/config.py"
+      ],
+      "bugs": [
+        "B282"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant Overplayed minutes (overplay)",
+      "definition": "Sum over the men above the league's fair-minutes line of (minutes per game above it x games played), divided by the team games the Rotation Map covers. Until Dec 22 2026 it was divided by the busiest man's games, so teams with nobody playing every game read too high.",
+      "covers": "2002-03 on",
+      "inputs": "rotation rows, NBA Savant BPM, the season's fair-minutes line",
+      "second_calc": "published team files: Chauncey Billups 2021-22, busiest man 64 games of 82, 55.17 x 64 / 82 = 43.06",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B283Overplay",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/modules.py",
+        "pipeline/basketball/coaching/build.py"
+      ],
+      "bugs": [
+        "B283"
+      ]
+    },
+    {
+      "id": "nba.coaching_staff and the coaching tree: staffs by team-season",
+      "definition": "Basketball-Reference's assistant stints merged with the NBA's staff table. A row only the NBA's table has is left out when Basketball-Reference has the man on another team that same season (18 assistants, 5 head coaches, 2000-01 to 2022-23), as a table whose head coach is not of record already was. The mentor is the head coach he served under for the most seasons up to his first head job.",
+      "covers": "1946-47 on; NBA tables 1996-97 on",
+      "inputs": "Basketball-Reference coach pages; NBA CommonTeamRoster",
+      "second_calc": "mentors worked out with and without those rows: one changes, Darko Rajakovic, from Taylor Jenkins to Billy Donovan (4 seasons, Oklahoma City 2015-16 to 2018-19)",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B285Staff",
+      "outside": "his coaches' association bio: Phoenix 2019-20, Memphis from 2020",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/registry.py",
+        "pipeline/basketball/coaching/build.py"
+      ],
+      "bugs": [
+        "B285"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant Timeouts left over (unused)",
+      "definition": "Mean of (full timeouts allowed - full timeouts he used) in games decided by five or fewer with no garbage time. Seven allowed from 2017-18; six before, when a team also had 20-second timeouts, which are not counted. Until Dec 22 2026 eight were allowed before 2017-18 and only the full ones taken off, so every season before it read about two too high.",
+      "covers": "2002-03 on",
+      "inputs": "ESPN play-by-play timeouts (full, short)",
+      "second_calc": "published nba.coaching_decisions: in regulation games decided by five or fewer, 582 of 610 teams used six full or fewer in 2005-06 and 594 of 604 in 2010-11",
+      "totals": "none",
+      "cases": "pipeline/basketball/tests_b275.py B286TimeoutsLeft",
+      "outside": "news reports of the July 2017 rule change (six full timeouts and 20-second ones before it, seven since)",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/cts.py",
+        "pipeline/basketball/coaching/config.py"
+      ],
+      "bugs": [
+        "B286"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant Beats the aging curve (aging, aging_young): the sample before 2002-03",
+      "definition": "The value is unchanged. Before the play-by-play (1997-98 to 2001-02) the minutes behind it are the team's whole season, so when men shared a season each now carries his share of the team's games as his sample, which is what a career weighs it by. Until Dec 22 2026 each carried all of it.",
+      "covers": "1997-98 to 2001-02, team-seasons with more than one coach",
+      "inputs": "NBA Savant archive minutes and BPM percentiles, the schedule",
+      "second_calc": "Bill Bertka, Lakers 1998-99: 1 of 50 games, 10,739 minutes",
+      "totals": "the shares of a team's coaches add to 1",
+      "cases": "pipeline/basketball/tests_b275.py B288AgingWeight",
+      "outside": "none",
+      "gate": "npm run check:bug-squash",
+      "checks": [
+        "pipeline/basketball/coaching/build.py",
+        "pipeline/basketball/coaching/modules.py"
+      ],
+      "bugs": [
+        "B288"
+      ]
+    },
+    {
+      "id": "nba.coaching_games pbp_ok (B408); every NBA Coaching Savant number counted from the plays",
+      "definition": "A game counts as covered when its plays fill the clock and each side's points in the plays are no more than 2 short of ESPN's box, and, since Dec 22 2026, no more than 2 short of the NBA's final score: ESPN's box is empty in about 1,000 games and could not say. Where the plays add up to the box, they are the score to the end, whatever the last stamp says.",
+      "covers": "2002-03 on",
+      "inputs": "ESPN play-by-play and box; the NBA's LeagueGameLog final scores",
+      "second_calc": "every covered team-game of 2002-03 to 2025-26 against the NBA final: in 55,736 the plays add up to the box and all 55,736 are the final score (the last stamp is not in 266); 119 team-games in 83 games were 3 to 22 points short, all with an empty box: 2015-16 62 games, 2012-13 16, 2014-15 2, 2017-18 2, 2016-17 1",
+      "totals": "plays = box = final score in the 55,736",
+      "cases": "pipeline/basketball/tests_b275.py B408TheEndOfTheLog; MIA at UTA Jan 15 2004 (85-97, last stamp 64-64)",
+      "outside": "the NBA's final scores",
+      "gate": "process.hold_to_final, when a season is read",
+      "checks": [
+        "pipeline/basketball/coaching/gamefile.py",
+        "pipeline/basketball/coaching/process.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B408"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant fouls: Fouls per 100 (pf100), foul trouble (sit_q1, the foul_trouble rows of nba.coaching_decisions), fouled out and ejected (B418)",
+      "definition": "A personal foul is a play the box score charges to a man: shooting, personal, offensive, loose ball, take, clear path, away from the play, inbound, punching, elbow, flagrant 1 and flagrant 2, and a double personal for both men named. Hanging on the rim and the other technicals are not. A man is sent off by a flagrant 2 or two technicals, his half of a double technical included. What follows a flagrant 2 is not counted as time his coach sat him.",
+      "covers": "2002-03 on, from ESPN's play-by-play",
+      "inputs": "ESPN play types 21-24, 31, 32, 36-45, 257 (personals), 35 and 30 (technicals)",
+      "second_calc": "box score fouls of every man with exactly one play of a type in doubt, 2002-03 to 2026-27: flagrant 2 charged 306 of 323, second man of a double personal 734 of 774, inbound 647 of 687, hanging on the rim 0 of 333",
+      "totals": "men whose fouls equal the box, 2003-04, 2010-11, 2018-19 and 2025-26: 118,895 of 119,932 before, 119,189 after (300 mended, 6 lost); possessions and scores unchanged",
+      "cases": "pipeline/basketball/tests_b275.py B418Fouls: Bell 5 and Jones 6 (MIA at UTA, Jan 15 2004), Shumpert 3 (Oct 17 2017), Jackson Jr. 6 (Jan 30 2019)",
+      "outside": "ESPN's box scores; 22 of the 27 men newly read as sent off in those four seasons have an ejection play of their own",
+      "gate": "none of its own: the standing check and the pages check run on every refresh",
+      "checks": [
+        "pipeline/basketball/coaching/gamefile.py",
+        "pipeline/basketball/tests_b275.py"
+      ],
+      "bugs": [
+        "B418"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant Wins above talent (w_talent) and expected wins (exp_net, exp_w82, exp_w); GM Savant coach hires and firings read w_talent",
+      "definition": "Wins per 82 less the wins his team's talent expects. Talent is the previous season's BPM of every man who played for the team under him, weighted by his previous role. Expected net rating is a straight line on talent, fitted on every team-season with 41+ games, the season in question left out; expected wins are a straight line on net rating. A team's net going into both lines is the net its page shows: points and possessions over the same games, those whose play-by-play covers them. Until Dec 2026 it was the margin of every game over the possessions of the covered ones (B470).",
+      "covers": "2003-04 on for the career boards, 2002-03 on by season; 718 team-seasons in the fit",
+      "inputs": "NBA Coaching game rows (points, possessions), men with minutes in the stints, the NBA Savant archive's BPM of the season before, draft slots",
+      "second_calc": "every team's net going into the fit added up again from the game rows (build.net_mismatches), within 0.05; the line and the wins refitted by a separate script, within 0.01 of every page",
+      "totals": "line net = 0.57 + 0.72 x talent, wins = 41.0 + 2.46 x net, against 0.61 + 0.76 and 2.27 on the mixed nets; correlation of net with wins 0.966 against 0.958. Scaling the full margin to a per-game pace instead moves no team-season by more than 0.13 wins (median 0.02)",
+      "cases": "pipeline/basketball/tests_b470.py TalentLine: Golden State 2015-16, 47 covered games of 82, goes in at +8.75 (was +18.25)",
+      "outside": "none publishes this figure",
+      "gate": "build.pass_two stops the build, writing nothing, when any team's net going into the fit is not the net of its own games",
+      "checks": [
+        "pipeline/basketball/coaching/build.py",
+        "pipeline/basketball/coaching/expect.py",
+        "pipeline/basketball/tests_b470.py"
+      ],
+      "bugs": [
+        "B470"
+      ]
+    },
+    {
+      "id": "NBA Coaching Savant and nba.coaching_* tables: who played, where ESPN's plays log a man under another man's name (B471)",
+      "definition": "A man counts for a team only with minutes there. Where the box score has a man with minutes and no play, and the plays name for his team a man with no box line, the plays are read as the first man's if his minutes then come out at the box's within 1.5 (or his points and rebounds are the box's exactly) and the team's men are closer to their box minutes. Each has to fit one other and no more; otherwise the game stays as logged. NBA Savant's own past-season counts and RAPM are not under this rule.",
+      "covers": "2002-03 on; 63 games in 25 seasons (26 of 2002-03, 3 of 2003-04, 6 of 2004-05, 22 of 2005-06, 1 of 2017-18, 4 of 2018-19, 1 of 2021-22)",
+      "inputs": "ESPN box scores and play-by-play",
+      "second_calc": "every team's roster against Basketball-Reference's season totals pages, 2002-03 to 2022-23, by a separate script; from 2023-24, against ESPN's own box minutes",
+      "totals": "nine team-seasons of 2003-04 to 2005-06 had a man who never played for the team; none does now",
+      "cases": "pipeline/basketball/tests_b471.py Misnamed: Melvin Sanders logged as Jason Williams (SAS, Nov 9 2005), Matt Barnes as Rod Strickland (LAC, Jan 19 2004), Moochie Norris as Terence Morris (HOU, Nov 5 2002); left alone: HOU, Nov 27 2002, and IND, 2012-13, whose box has no minutes",
+      "outside": "Basketball-Reference season totals",
+      "gate": "none of its own: the standing check and the pages check run on every refresh",
+      "checks": [
+        "pipeline/basketball/coaching/misnamed.py",
+        "pipeline/basketball/tests_b471.py"
+      ],
+      "bugs": [
+        "B471"
+      ]
+    }
   ]
 }

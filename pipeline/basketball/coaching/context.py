@@ -102,6 +102,33 @@ PBP_COLUMNS = ("poss opp_poss pace ortg drtg efg tov_pct orb_pct ftr fg3r ast_pc
                "h1_margin q3_margin q4_margin comeback blown clutch").split()
 
 
+def appearances(games):
+    """{player id: [(date, franchise)] in order}, every regular-season, play-in and playoff game he was on the floor in."""
+    out = defaultdict(list)
+    for g in games:
+        if g.get("stype") not in (2, 3, 5):
+            continue
+        side = {t["espn"]: team for team, t in g["team"].items()}
+        for pid, p in g["players"].items():
+            if not p["dnp"] and p["sec"] > 0 and p["team"] in side:
+                out[pid].append((g["date"], side[p["team"]]))
+    for v in out.values():
+        v.sort()
+    return out
+
+
+def with_another_team(played, team, date):
+    """B278 (Dec 2026): his games say he was not with `team` on `date`: he played for another team that day, or neither
+    his game before it nor his game after it was for `team`. James Harden was a missing Clipper on Feb 8 2026, days after
+    his first game elsewhere. A man between his last game for one team and his first for the next could be with either, so he
+    stays on the list of the team he is a regular of."""
+    if any(d == date and t != team for d, t in played):
+        return True
+    before = [t for d, t in played if d < date][-1:]
+    after = [t for d, t in played if d > date][:1]
+    return bool(before + after) and team not in before + after
+
+
 def index_by_nba(games):
     """NBA game id -> its ESPN game. Two ESPN games for one NBA game (DAL-PHI, Jan 4 2003: 230104006 and
     an empty 400222658): the one with more stints, not the last one read (B17, Dec 2026)."""
@@ -159,8 +186,9 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
         by_team[r["team"]].append(r)
 
     # regulars for availability: the eight most-used men for the team this season, with the span they were with it
-    regulars = {}
+    regulars, played = {}, {}
     if processed:
+        played = appearances(processed["games"])
         secs = defaultdict(float)
         span = {}
         for g in processed["games"]:
@@ -278,12 +306,12 @@ def build(season, logs, processed, who, impact, archive, prev_min=None, log=prin
                 for pid, (d0, d1) in reg.items():
                     p = g["players"].get(pid)
                     with_team = d0 <= r["date"] <= d1 or (abs((_date(r["date"]) - _date(d0)).days) <= 20 or abs((_date(d1) - _date(r["date"])).days) <= 20)
-                    if with_team and (p is None or p["dnp"] or p["sec"] <= 0):
+                    if with_team and (p is None or p["dnp"] or p["sec"] <= 0) and not with_another_team(played.get(pid, ()), team, r["date"]):
                         missing.append(pid)
                 r["missing"] = missing
                 r["missing_impact"] = round(sum(x for x in (impact.get(pid) for pid in missing) if x is not None), 1)
                 r["starters"] = t["starters"]
-                r["starters_same"] = (set(t["starters"]) == set(prev_start)) if prev_start else None
+                r["starters_same"] = (set(t["starters"]) == set(prev_start)) if len(prev_start or ()) == len(t["starters"]) == 5 else None
                 prev_start = t["starters"]
             else:
                 # before ESPN: the NBA's box from the log is not kept here; possessions by formula come from the logs' columns later
