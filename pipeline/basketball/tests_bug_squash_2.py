@@ -194,7 +194,7 @@ class B17Parser(unittest.TestCase):
     def test_fingerprint_covers_the_shared_parser(self):
         import process as P
         h = hashlib.sha1()
-        for f in ("coaching/gamefile.py", "espn_tables.py", "ext_pbp.py"):
+        for f in ("coaching/gamefile.py", "coaching/misnamed.py", "espn_tables.py", "ext_pbp.py"):
             h.update(open(os.path.join(HERE, f), "rb").read())
         import inspect                                    # and the NBA-id join (class NbaJoin)
         import espn_source as ES                          # and the box's repeated rows (B148), with namematch whole
