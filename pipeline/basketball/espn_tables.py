@@ -646,8 +646,15 @@ def _one_sub(on_t, tin, tout, rest, team, team_of, entering=()):
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
 
 
+# A man ESPN's old play-by-play names by a first name his box line does not have, so no initial matches (B409).
+# "Emanuel Ginobili" (a second id, 2903) is Manu Ginobili (272) in two games, SAS v ATL Nov 15 and v HOU Nov 17
+# 2005: the box's one Ginobili, 29 and 33 minutes, whose own id the plays never use.
+_PLAY_NAMES = {("emanuel", "ginobili"): ["manu", "ginobili"]}
+
+
 def _name_tokens(name):
-    return [t for t in re.sub(r"[^a-z ]", " ", (name or "").lower()).split() if t not in _SUFFIXES]
+    t = [t for t in re.sub(r"[^a-z ]", " ", (name or "").lower()).split() if t not in _SUFFIXES]
+    return _PLAY_NAMES.get(tuple(t), t)
 
 
 def _roster(g):

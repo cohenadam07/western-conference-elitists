@@ -76,6 +76,9 @@ function readGames(season) {
 }
 
 // ---- nba.player_game_onoff ---------------------------------------------------------------------
+// B409: a man the coaching build has no NBA id for is "e<ESPN id>" in the stints. That is not a number, and as NaN it
+// was stored as one; his row keeps an empty player_id.
+export const nbaId = (p) => { const n = Number(p); return Number.isInteger(n) ? n : null }
 const ids = (v) => (Array.isArray(v) ? v : typeof v === 'string' ? JSON.parse(v) : [])
 
 function readOnOff(season) {
@@ -119,7 +122,7 @@ function readOnOff(season) {
     if (G.date && (!through || G.date > through)) through = G.date
     for (const P of G.players.values()) {
       const mine = P.side === 'h' ? G.h : G.a, theirs = P.side === 'h' ? G.a : G.h
-      rows.push([gameId, G.gid, G.nba, G.date, type, Number(P.id), P.side === 'h' ? G.home : G.away, P.side === 'h' ? G.away : G.home, P.side === 'h',
+      rows.push([gameId, G.gid, G.nba, G.date, type, nbaId(P.id), P.side === 'h' ? G.home : G.away, P.side === 'h' ? G.away : G.home, P.side === 'h',
         P.n, Math.round(P.sec * 10) / 10, P.po, P.pd, P.pf, P.pa, P.pf - P.pa, Math.round(G.sec * 10) / 10, mine[0], theirs[0], mine[1], theirs[1],
         okOf.get(`${k}|${P.side === 'h' ? G.home : G.away}`) ?? null])
     }
@@ -254,6 +257,9 @@ export const MORE = (start) => ({
     row: 'player-game, on-court totals from the stints',
     note: 'One row per player per game, 2002-03 on, summed from nba.coaching_stints: counted possessions on the floor each way (not the box-score estimate in nba.player_games), the score while he was on, and his team\'s game totals, so off-court is team minus on. Regular season, play-in and playoffs (type). On-court net per 100 = 100 * (pts_for_on / poss_off_on - pts_against_on / poss_def_on). Join nba.player_games on season, game_id and player_id (regular season). Games without stints (nba.games.has_stints false) are absent, not zero. The stints cover every second of a game but not always every point or possession (see team_pts): totals here run about one possession a game under nba.games.',
     sort: ['date', 'team', 'player_id'],
+    // Published as DOUBLE since the table began (the rows with no id were NaN). Every id is whole now, and a schema read
+    // from the rows again would say BIGINT, which the widen guard refuses: the published type is stated (B409).
+    types: { player_id: 'DOUBLE' },
     seasons: async () => seasonsIn(`${BCS}/stints`),
     read: async (season) => readOnOff(season),
     dictionary: {

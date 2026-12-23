@@ -1,16 +1,16 @@
 {
  "about": "the rules seed/ext-pbp was counted under (seed_rules.py, tests_b43.py)",
- "fingerprint": "e133b1933575d878",
+ "fingerprint": "f6ceba123f40bf11",
  "made": "2026-12-22",
  "made_by": "tools/recount_pbp.py",
  "parts": {
-  "espn_alias": "3cbbbbfa515ff01c8ed9e2da51e06afc19bc83f8aa9f1618edaa5d342026c0af",
+  "espn_alias": "e107bdd32f81321bf6cdfc7d93a36a1787797ec72e7e2ae3b3d6d86f2845cd89",
   "espn_history": "2f807b79def097f2ab566b4d95026847c52d2b21e81ca15e178eae8ac3b7d12e",
   "espn_source.box_repeats": "9d4af5c2a66a83be6b78b4681073b290c645c6bb1dc4366cfdee9fcca696f4c0",
   "espn_source.counts_in_season": "29d9c8ee843c43f1422824e5d4a28a5b38dc23f598a8116c5a5d2436b9216391",
   "espn_source.nba_abbr": "06107944e5d42858a2e088bb59993439aa0ca15de800aac37ff6f11426627acc",
   "espn_source.without_repeats": "cd0cbc2de12314ed50faac66e74252ce1397ede796a9bde5711a071749bd68fc",
-  "espn_tables": "fe4000962bb83a7cae69b0bce9db3667158238ab1861cb7d85d5f5046e84f8f5",
+  "espn_tables": "e57312bb659d73c834a64755f68c6cc1839d32b6f92e18bd13d828e4cf497c89",
   "ext_pbp": "35cbc5441a11af26ef0fa71c90432cea85daeeac5fa51b1a86fa9540fc42451a",
   "namematch": "f3ee12b6c80827961307a5efd439fd1b1f807d4dd482f69ba4cf08af0eba2dee",
   "seed/espn_aliases.json": "2d6a02c6be925311508677e6ddede8d22a31deb4d42a2792690632bc191229c4"

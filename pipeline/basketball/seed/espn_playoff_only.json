@@ -1,0 +1,87 @@
+{
+  "_about": "Men who played only in a season's playoffs, by season: ESPN athlete id -> NBA person id (B409, Dec 2026). NBA Savant's cards are the regular season's, so these men have none and the matching leaves them under a stand-in id. Read by coaching/process.py after every other rule (espn_alias.playoff_only). `evidence` says why the NBA id is his: the same ESPN id matched to that NBA id on his cards of other seasons, or the NBA's own table for the team. Add one only with that.",
+  "2012-13": {
+    "2819": {
+      "nba": 101204,
+      "espn_name": "Dwayne Jones II",
+      "nba_name": "Dwayne Jones",
+      "team": "GSW",
+      "playoff_games": 2,
+      "evidence": "ESPN id 2819 is matched to 101204 on his cards of 5 other seasons, 2005-06 to 2009-10"
+    },
+    "532": {
+      "nba": 1503,
+      "espn_name": "Tracy McGrady",
+      "nba_name": "Tracy McGrady",
+      "team": "SAS",
+      "playoff_games": 6,
+      "evidence": "ESPN id 532 is matched to 1503 on his cards of 10 other seasons, 2002-03 to 2011-12"
+    }
+  },
+  "2015-16": {
+    "2423": {
+      "nba": 2748,
+      "espn_name": "Dorell Wright",
+      "nba_name": "Dorell Wright",
+      "team": "MIA",
+      "playoff_games": 5,
+      "evidence": "ESPN id 2423 is matched to 2748 on his cards of 11 other seasons, 2004-05 to 2014-15"
+    },
+    "2282117": {
+      "nba": 204066,
+      "espn_name": "John Holland",
+      "nba_name": "John Holland",
+      "team": "BOS",
+      "playoff_games": 1,
+      "evidence": "ESPN id 2282117 is matched to 204066 on his cards of 2 other seasons, 2017-18 to 2018-19"
+    }
+  },
+  "2017-18": {
+    "4000": {
+      "nba": 201951,
+      "espn_name": "Ty Lawson",
+      "nba_name": "Ty Lawson",
+      "team": "WAS",
+      "playoff_games": 5,
+      "evidence": "ESPN id 4000 is matched to 201951 on his cards of 8 other seasons, 2009-10 to 2016-17"
+    }
+  },
+  "2019-20": {
+    "3133874": {
+      "nba": 1629121,
+      "espn_name": "Jaylen Adams",
+      "nba_name": "Jaylen Adams",
+      "team": "POR",
+      "playoff_games": 3,
+      "evidence": "ESPN id 3133874 is matched to 1629121 on his cards of 2 other seasons, 2018-19 to 2020-21"
+    }
+  },
+  "2021-22": {
+    "4231914": {
+      "nba": 1630492,
+      "espn_name": "Luca Vildoza",
+      "nba_name": "Luca Vildoza",
+      "team": "MIL",
+      "playoff_games": 7,
+      "evidence": "He has no other NBA season. The NBA's own on/off table for Milwaukee, 2021-22, lists \"Vildoza, Luca\" as 1630492, and so does his contract page (public/contracts/p/1630492.json, Milwaukee)"
+    }
+  },
+  "2022-23": {
+    "3913220": {
+      "nba": 1629610,
+      "espn_name": "DaQuan Jeffries",
+      "nba_name": "DaQuan Jeffries",
+      "team": "NYK",
+      "playoff_games": 2,
+      "evidence": "ESPN id 3913220 is matched to 1629610 on his cards of 6 other seasons, 2019-20 to 2025-26"
+    },
+    "6474": {
+      "nba": 202684,
+      "espn_name": "Tristan Thompson",
+      "nba_name": "Tristan Thompson",
+      "team": "LAL",
+      "playoff_games": 6,
+      "evidence": "ESPN id 6474 is matched to 202684 on his cards of 13 other seasons, 2011-12 to 2024-25"
+    }
+  }
+}

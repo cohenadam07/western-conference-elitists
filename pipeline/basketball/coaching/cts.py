@@ -21,7 +21,10 @@ import rotation as RO
 import units as UN
 
 RUN_SIZES = [(6, 7), (8, 9), (10, 99)]
-ERA_TIMEOUTS = lambda year: 7 if year >= 2017 else 8  # noqa: E731  a team's full timeouts in a game (2017-18 rule change)
+# A team's full timeouts in a game: seven since the 2017-18 rule change; six before it, beside the 20-second ones, which
+# ESPN logs apart ("short") and `unused` does not count. Until Dec 2026 it allowed 8 before, the two kinds together, and
+# took only the full ones off, so everyone read about two too many left (B286).
+ERA_TIMEOUTS = lambda year: 7 if year >= 2017 else 6  # noqa: E731
 
 
 def _div(a, b, k=100.0, nd=2):
@@ -57,6 +60,32 @@ def covered(g):
     return g.get("pbp_ok") is not False
 
 
+NO_TIMEOUTS = 10
+
+
+def mark_timeouts(games):
+    """B280 (Dec 2026): g["team"][team]["to_logged"] = False where ESPN's plays leave a team's timeouts out. They have none of
+    Sacramento's from Dec 28 2007 to the end of 2011-12, and its coaches read as men who never called one (Paul
+    Westphal 0.0 a game, 8 left over). A team with ten covered games in a row and no timeout is not a team that calls
+    none: no other has gone three (2002-03 to 2025-26)."""
+    by = defaultdict(list)
+    for g in games:
+        if covered(g):
+            for team in g["team"]:
+                by[team].append(g)
+    for team, gs in by.items():
+        gs.sort(key=lambda g: g["date"])
+        run = []
+        for g in gs + [None]:
+            if g is not None and not any(t["team"] == g["team"][team]["espn"] for t in g["timeouts"]):
+                run.append(g)
+                continue
+            if len(run) >= NO_TIMEOUTS:
+                for x in run:
+                    x["team"][team]["to_logged"] = False
+            run = []
+
+
 def results(rows):
     rs = [r for r in rows if r["type"] == "RS"]
     po = [r for r in rows if r["type"] == "PO"]
@@ -87,7 +116,7 @@ def results(rows):
 
 def game_management(gs, team, rows_by_gid, year):
     """Timeouts, runs, after-timeout plays, challenges, halves, late game, clutch for one CTS."""
-    to_n = to_run = unused = close_finishes = adv = 0
+    to_n = to_run = unused = close_finishes = adv = to_games = 0
     ato = defaultdict(lambda: [0.0, 0])        # key -> [pts, poss]
     hc = [0.0, 0]
     runs = {k: {"to": [0.0, 0, 0], "no": [0.0, 0, 0]} for k in RUN_SIZES}   # pts, poss, events
@@ -106,7 +135,9 @@ def game_management(gs, team, rows_by_gid, year):
         to_run += sum(1 for t in mine if t["run"] >= 6)
         adv += sum(1 for t in mine if t["advance"])
         final = tm["pts"] - tm["opp_pts"]
-        if abs(final) <= 5 and g.get("garbage_from") is None:
+        logged = tm.get("to_logged", True)              # B280: his timeouts are on file, so what he did with them counts
+        to_games += logged
+        if logged and abs(final) <= 5 and g.get("garbage_from") is None:
             close_finishes += 1
             used_full = sum(1 for t in mine if t["kind"] == "full")
             unused += max(0, ERA_TIMEOUTS(year) - used_full)
@@ -120,7 +151,7 @@ def game_management(gs, team, rows_by_gid, year):
             if q[0] == espn and q[5] in ("make", "dead") and q[7] is None:
                 hc[0] += q[4]; hc[1] += 1
         for r in g["runs"]:
-            if r["team"] != espn:
+            if r["team"] != espn or not logged:
                 continue
             for lo, hi in RUN_SIZES:
                 if lo <= r["size"] <= hi:
@@ -158,7 +189,7 @@ def game_management(gs, team, rows_by_gid, year):
     for k, v in runs.items():
         run_out[f"{k[0]}-{k[1] if k[1] < 99 else ''}"] = dict(to_ppp=_div(v["to"][0], v["to"][1], 1.0, 3), to_n=v["to"][2], no_ppp=_div(v["no"][0], v["no"][1], 1.0, 3), no_n=v["no"][2])
     return dict(
-        to_g=round(to_n / n, 2), to_run_share=_div(to_run, to_n, 1.0, 3), unused_close=_div(unused, close_finishes, 1.0, 2), close_finishes=close_finishes, adv_to=adv,
+        to_games=to_games, to_g=_div(to_n, to_games, 1.0), to_run_share=_div(to_run, to_n, 1.0, 3), unused_close=_div(unused, close_finishes, 1.0, 2), close_finishes=close_finishes, adv_to=adv if to_games else None,
         ato_own=_div(ato["own"][0], ato["own"][1], 1.0, 3), ato_own_n=ato["own"][1], ato_opp=_div(ato["opp"][0], ato["opp"][1], 1.0, 3), ato_opp_n=ato["opp"][1],
         ato_late=_div(ato["own_late"][0], ato["own_late"][1], 1.0, 3), ato_late_n=ato["own_late"][1], hc_ppp=_div(hc[0], hc[1], 1.0, 3),
         runs=run_out, challenges=dict(ch), ch_g=round(ch["n"] / n, 3), ch_success=_div(ch["overturned"], ch["n"] - ch["unknown"], 1.0, 3) if ch["n"] - ch["unknown"] else None,
