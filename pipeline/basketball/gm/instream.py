@@ -2,7 +2,7 @@
 instream.py — season-to-date performance as a projection input for decisions made during a season,
 1996-97 on (the Data Room's player-games table), using only games played before the decision date.
 
-The in-season model is the projection model's inputs as of the last completed season (proj.feats base), plus
+The in-season model is the projection model's inputs as of the last completed season (proj.feats), plus
 the season so far: the share of his team's games he has missed (1.2: until then a star out since October was still
 projected for 63 points and gave 48), share of the season played, games and minutes, per-100-possession rates (points, assists,
 turnovers, rebounds, steals, blocks, shots, free throws, threes), true shooting and usage, and
@@ -164,8 +164,8 @@ def std(PGD, pid, y, as_of):
 def inputs(bp, y, xs, ys):
     """Everything the in-season model reads: a player last seen in season y (last season, or the one before when he sat it out), and xs, his
     season so far (std) in season ys."""
-    x = proj.feats({k: v for k, v in bp.items() if k <= y}, y, base=True)
-    h = x[proj.BASE_NAMES.index('healthy')] / 10
+    x = proj.feats({k: v for k, v in bp.items() if k <= y}, y)
+    h = x[proj.NAMES.index('healthy')] / 10
     miss = 1 - min(1.0, xs[1] / (xs[0] * TEAM_GAMES.get(ys, 82))) if xs[0] > 0 else 0.0
     back = float(y < ys - 1)
     return x + xs + [miss, miss * xs[0], h * miss, h * miss * xs[0], back, back * h / 10]
@@ -197,9 +197,9 @@ def pace(x, w):
     pace alone; and how far it is from what he was. Without it a real leap or fall was believed only half: rates and minutes were read one by one,
     never as what they come to (Cooper Flagg in December 2026, read near his rookie year while giving nearly four times it)."""
     x = np.asarray(x, float)
-    s = {n: x[..., len(proj.BASE_NAMES) + STD_NAMES.index(n)] for n in ('share', 'poss_k', 'played')}
-    was, load = x[..., proj.BASE_NAMES.index('rate3')], x[..., proj.BASE_NAMES.index('load3')]
-    rate = w[0] + x[..., [len(proj.BASE_NAMES) + c for c in WORTH_COLS]] @ np.asarray(w[1:])
+    s = {n: x[..., len(proj.NAMES) + STD_NAMES.index(n)] for n in ('share', 'poss_k', 'played')}
+    was, load = x[..., proj.NAMES.index('rate3')], x[..., proj.NAMES.index('load3')]
+    rate = w[0] + x[..., [len(proj.NAMES) + c for c in WORTH_COLS]] @ np.asarray(w[1:])
     share, poss = np.maximum(s['share'], 0.02), 1000 * s['poss_k'] * s['played']
     now = (rate * poss + was * PACE_PULL) / (poss + PACE_PULL)
     at_pace = s['poss_k'] / share
@@ -231,7 +231,7 @@ def rows(by, PGD, cuts=CUTS, last=proj.LAST_COMPLETE, first=1997):
                     xs = std(PGD, pid, y, f'{y - 1 if cut[:2] in ("10", "11", "12") else y}-{cut}')
                     y0 = last_seen(bp, y, xs)
                     if y0 is not None:
-                        out.append((pid, y, proj.feats({k: v for k, v in bp.items() if k <= y0}, y0, base=True), inputs(bp, y0, xs, y)))
+                        out.append((pid, y, proj.feats({k: v for k, v in bp.items() if k <= y0}, y0), inputs(bp, y0, xs, y)))
     return _ROWS[key]
 
 
@@ -271,7 +271,7 @@ def fit_all():
     only = os.environ.get('GM_FIT_ONLY')
     for T in ([int(only)] if only else range(2001, proj.LAST_COMPLETE + 1)):
         w = worth(by, PGD, T)
-        ver = {'version': f'{VERSION}@{T}', 'fit_through_season_end': T, 'features': proj.BASE_NAMES + STD_NAMES + MISS_NAMES + PACE_NAMES, 'worth': [float(v) for v in w], 'k': {}}
+        ver = {'version': f'{VERSION}@{T}', 'fit_through_season_end': T, 'features': proj.NAMES + STD_NAMES + MISS_NAMES + PACE_NAMES, 'worth': [float(v) for v in w], 'k': {}}
         for k in range(1, proj.K + 1):
             XA, XB, inn, val, grp = pairs(by, PGD, k, last=T, w=w)
             if len(val) < 500:

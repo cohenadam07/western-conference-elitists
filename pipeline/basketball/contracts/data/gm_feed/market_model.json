@@ -3,106 +3,106 @@
  "out_of_sample": {
   "line | grading": {
    "rows": 1627,
-   "rmse_share": 0.0486,
+   "rmse_share": 0.0485,
    "mae_share": 0.0377,
-   "median_abs_dollars": 2723952,
-   "bias_share": -0.0029,
+   "median_abs_dollars": 2729209,
+   "bias_share": -0.0026,
    "by_era_rmse": {
     "2005-11": 0.0388,
-    "2011-17": 0.0479,
-    "2017-23": 0.0511,
-    "2023-26": 0.0514
+    "2011-17": 0.0478,
+    "2017-23": 0.0509,
+    "2023-26": 0.0515
    }
   },
   "comps | grading": {
    "rows": 1627,
    "rmse_share": 0.0447,
-   "mae_share": 0.0323,
-   "median_abs_dollars": 2207441,
-   "bias_share": -0.0046,
+   "mae_share": 0.0324,
+   "median_abs_dollars": 2209342,
+   "bias_share": -0.0045,
    "by_era_rmse": {
     "2005-11": 0.0345,
     "2011-17": 0.0454,
-    "2017-23": 0.0453,
-    "2023-26": 0.0488
+    "2017-23": 0.0454,
+    "2023-26": 0.0494
    }
   },
   "line | forecast": {
    "rows": 1627,
-   "rmse_share": 0.049,
-   "mae_share": 0.038,
-   "median_abs_dollars": 2687361,
-   "bias_share": -0.0034,
+   "rmse_share": 0.0489,
+   "mae_share": 0.0379,
+   "median_abs_dollars": 2689909,
+   "bias_share": -0.0031,
    "by_era_rmse": {
     "2005-11": 0.0395,
-    "2011-17": 0.0487,
-    "2017-23": 0.0513,
-    "2023-26": 0.0516
+    "2011-17": 0.0486,
+    "2017-23": 0.0511,
+    "2023-26": 0.0517
    }
   },
   "comps | forecast": {
    "rows": 1627,
-   "rmse_share": 0.0459,
-   "mae_share": 0.0335,
-   "median_abs_dollars": 2234565,
-   "bias_share": -0.0048,
+   "rmse_share": 0.0458,
+   "mae_share": 0.0334,
+   "median_abs_dollars": 2231897,
+   "bias_share": -0.0047,
    "by_era_rmse": {
     "2005-11": 0.0369,
-    "2011-17": 0.0468,
+    "2011-17": 0.0466,
     "2017-23": 0.0466,
-    "2023-26": 0.0482
+    "2023-26": 0.0485
    }
   },
   "regression | grading": {
    "rows": 1627,
    "rmse_share": 0.0417,
    "mae_share": 0.0308,
-   "median_abs_dollars": 2115271,
+   "median_abs_dollars": 2104224,
    "bias_share": -0.0008,
    "by_era_rmse": {
     "2005-11": 0.0328,
     "2011-17": 0.0404,
-    "2017-23": 0.0436,
-    "2023-26": 0.0469
+    "2017-23": 0.0435,
+    "2023-26": 0.0472
    }
   },
   "tobit (max deals censored) | grading": {
    "rows": 1627,
    "rmse_share": 0.0424,
    "mae_share": 0.0317,
-   "median_abs_dollars": 2192839,
+   "median_abs_dollars": 2177819,
    "bias_share": 0.0034,
    "by_era_rmse": {
     "2005-11": 0.0346,
-    "2011-17": 0.0405,
-    "2017-23": 0.0453,
-    "2023-26": 0.046
+    "2011-17": 0.0404,
+    "2017-23": 0.0452,
+    "2023-26": 0.0462
    }
   },
   "regression | forecast": {
    "rows": 1627,
-   "rmse_share": 0.0438,
-   "mae_share": 0.0308,
-   "median_abs_dollars": 1940697,
-   "bias_share": -0.0088,
+   "rmse_share": 0.0437,
+   "mae_share": 0.0307,
+   "median_abs_dollars": 1941948,
+   "bias_share": -0.0086,
    "by_era_rmse": {
     "2005-11": 0.0336,
-    "2011-17": 0.0444,
-    "2017-23": 0.045,
-    "2023-26": 0.047
+    "2011-17": 0.0443,
+    "2017-23": 0.0448,
+    "2023-26": 0.0472
    }
   },
   "tobit (max deals censored) | forecast": {
    "rows": 1627,
-   "rmse_share": 0.0436,
+   "rmse_share": 0.0435,
    "mae_share": 0.0305,
-   "median_abs_dollars": 1828003,
-   "bias_share": -0.0089,
+   "median_abs_dollars": 1818618,
+   "bias_share": -0.0087,
    "by_era_rmse": {
     "2005-11": 0.0336,
-    "2011-17": 0.0444,
-    "2017-23": 0.0445,
-    "2023-26": 0.0471
+    "2011-17": 0.0443,
+    "2017-23": 0.0444,
+    "2023-26": 0.0472
    }
   }
  },
@@ -117,13 +117,13 @@
  },
  "price_shape": "star",
  "price_shape_oos_rmse": {
-  "straight": 0.05751,
-  "square": 0.05684,
-  "star": 0.05566
+  "straight": 0.05726,
+  "square": 0.0566,
+  "star": 0.0555
  },
  "chosen_on_oos_rmse": {
-  "regression": 0.05705,
-  "tobit (max deals censored)": 0.05566
+  "regression": 0.05685,
+  "tobit (max deals censored)": 0.0555
  },
  "by_deal_type": {
   "regression": {
@@ -135,29 +135,29 @@
    "minimum": {
     "seasons": 489,
     "mean": 34.3,
-    "median": 30.7
+    "median": 30.6
    },
    "max": {
     "seasons": 380,
-    "mean": -94.9,
-    "median": -99.9
+    "mean": -95.5,
+    "median": -101.3
    }
   },
   "tobit (max deals censored)": {
    "negotiated": {
     "seasons": 3322,
     "mean": 8.8,
-    "median": 16.3
+    "median": 16.2
    },
    "minimum": {
     "seasons": 489,
-    "mean": 30.3,
-    "median": 26.6
+    "mean": 30.1,
+    "median": 26.0
    },
    "max": {
     "seasons": 380,
-    "mean": -64.9,
-    "median": -65.8
+    "mean": -65.8,
+    "median": -67.1
    }
   }
  },
@@ -169,24 +169,24 @@
   "2009-10": 81026,
   "2010-11": 76833,
   "2011-12": 62002,
-  "2012-13": 72116,
-  "2013-14": 112475,
-  "2014-15": 122942,
-  "2015-16": 110083,
-  "2016-17": 123086,
-  "2017-18": 141413,
-  "2018-19": 100100,
-  "2019-20": 119814,
-  "2020-21": 107214,
-  "2021-22": 117943,
-  "2022-23": 138417,
-  "2023-24": 119432,
-  "2024-25": 179968,
-  "2025-26": 104513,
-  "2026-27": 120262,
-  "2027-28": 110284,
-  "2028-29": 110284,
-  "2029-30": 110284
+  "2012-13": 72400,
+  "2013-14": 112554,
+  "2014-15": 123072,
+  "2015-16": 111567,
+  "2016-17": 123283,
+  "2017-18": 141550,
+  "2018-19": 100644,
+  "2019-20": 121835,
+  "2020-21": 107280,
+  "2021-22": 118010,
+  "2022-23": 138094,
+  "2023-24": 118760,
+  "2024-25": 179758,
+  "2025-26": 102495,
+  "2026-27": 119933,
+  "2027-28": 110299,
+  "2028-29": 110299,
+  "2029-30": 110299
  },
  "known_gap": "LeBron James's 2021 extension (2022-23 on) is not on file and raised him within one contract's limits, so his 2018 signing's grade counts 2022-23"
 }

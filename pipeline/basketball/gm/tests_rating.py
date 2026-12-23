@@ -86,7 +86,7 @@ class Forecast(unittest.TestCase):
         return json.load(open(os.path.join(HERE, 'out', 'models', f'{kind}_{T}.json')))
 
     def test_every_version_reads_what_the_code_gives_it(self):
-        for kind, first, n, want in (('proj', 1985, len(proj.NAMES), proj.VERSION), ('instream', 2001, len(proj.BASE_NAMES + instream.STD_NAMES + instream.MISS_NAMES + instream.PACE_NAMES), instream.VERSION)):
+        for kind, first, n, want in (('proj', 1985, len(proj.NAMES), proj.VERSION), ('instream', 2001, len(proj.NAMES + instream.STD_NAMES + instream.MISS_NAMES + instream.PACE_NAMES), instream.VERSION)):
             for T in range(first, 2027):
                 m = self.m(kind, T)
                 self.assertEqual((m['version'], m['fit_through_season_end'], {len(k['mu']) for k in m['k'].values()}), (f'{want}@{T}', T, {n}))
@@ -108,6 +108,29 @@ class Forecast(unittest.TestCase):
         day = next(d for i, d in proj.injuries()[2019].items() if i == 202691)                            # Klay Thompson, June 13, 2019
         self.assertEqual((proj.is_torn(202691, 2019, '2019-06-13'), proj.is_torn(202691, 2019, '2019-07-06')), (day < '2019-06-13', True))
 
+    def test_a_tear_is_a_share_of_the_healthy_forecast(self):
+        import snapshots as SN
+        class Flat:                                                                                         # everyone is forecast 100 a season
+            def predict(self, x):
+                return [1.0], [100.0]
+        men = [p for p in proj.injuries()[2019] if 2019 in BY.get(p, {})]
+        gave = [BY[p][2019 + k][proj.VKEY] if 2019 + k in BY[p] else 0.0 for p in men for k in (1, 2)]
+        old = proj.injuries
+        proj.injuries = lambda: {2019: dict.fromkeys(men, '2019-05-01')}
+        try:
+            got = proj.torn_shares(BY, {1: Flat(), 2: Flat()}, 2021)
+            none = proj.torn_shares(BY, {1: Flat(), 2: Flat()}, 2019)
+        finally:
+            proj.injuries = old
+        n = 100 * len(men)
+        self.assertEqual(got, [round((sum(g) + proj.TORN_PULL) / (n + proj.TORN_PULL), 4) for g in (gave[::2], gave[1::2])])
+        self.assertEqual(none, [1.0, 1.0])                                                                  # nothing had come of any of them yet
+        before, after = (SN.project(201142, d)['expected'] for d in ('2019-06-09', '2019-07-07'))           # Kevin Durant tore his Achilles on June 10, 2019
+        first, later = self.m('proj', 2019)['torn']
+        self.assertLess(first, later)
+        for k, (b, x) in enumerate(zip(before[:8], after)):
+            self.assertAlmostEqual(x, b * (later if k else first), delta=0.11)
+
     def test_a_season_sat_out(self):
         import snapshots as SN
         s = SN.project(201142, '2020-11-20')                                                               # Kevin Durant, a season missed
@@ -118,7 +141,7 @@ class Forecast(unittest.TestCase):
         self.assertGreater(back['expected'][0], s['expected'][1])
 
     def test_what_he_is_giving_by_hand(self):
-        names = proj.BASE_NAMES + instream.STD_NAMES + instream.MISS_NAMES
+        names = proj.NAMES + instream.STD_NAMES + instream.MISS_NAMES
         x = [0.0] * len(names)
         for n, v in (('rate3', 2.0), ('load3', 4.0), ('share', 0.25), ('poss_k', 1.5), ('played', 1.0), ('pts100', 10.0)):
             x[names.index(n)] = v

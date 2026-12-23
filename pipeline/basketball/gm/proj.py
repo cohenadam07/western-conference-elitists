@@ -36,7 +36,7 @@ def GroupKFold(n):
 HERE = os.path.dirname(os.path.abspath(__file__))
 VKEY = os.environ.get('GM_VALUE', 'valuer')      # valuer: era footing (each season scaled to the all-season league total); value82: raw
 OUT = os.path.join(HERE, 'out')
-VERSION = 'proj-1.3'            # 1.1 (Dec 2026): how good he is when he plays, apart from how much he played last season; 1.2 (Dec 23): growth, usage, injuries; 1.3 (Dec 23): how little he has played
+VERSION = 'proj-1.4'            # 1.1 (Dec 2026): how good he is when he plays, apart from how much he played last season; 1.2 (Dec 23): growth, usage, injuries; 1.3 (Dec 23): how little he has played; 1.4 (Dec 23): a tear is a share of the healthy forecast
 K = int(os.environ.get('GM_K', 10))
 BANDS = [(0, 21), (22, 23), (24, 25), (26, 27), (28, 29), (30, 31), (32, 33), (34, 99)]
 LAST_COMPLETE = int(os.environ.get('GM_LAST_COMPLETE', 2026))   # 2025-26; the season in progress is never a target (gm_refit.py moves it)
@@ -50,10 +50,8 @@ def table():
     return rows, by
 
 
-def feats(by_p, y, torn=None, base=False):
-    """Features for a player as of the end of season y (his row in y exists). torn: whether he tore an ACL, Achilles or knee tendon and is
-    not back (None: his row of injuries.json, any day). base: without that one, what the in-season model starts from (instream.py; there the
-    season so far already says who is out)."""
+def feats(by_p, y):
+    """Features for a player as of the end of season y (his row in y exists)."""
     r0 = by_p[y]
     r1, r2 = by_p.get(y - 1), by_p.get(y - 2)
     age = int(r0['age']) if r0['age'] is not None else 26        # whole years: 25.93 is 25
@@ -68,11 +66,7 @@ def feats(by_p, y, torn=None, base=False):
         inb = 1.0 if a <= age <= b else 0.0
         x += [inb, inb * v0]
     h = healthy(r0, r1, r2)
-    x += h + growth(age, v0, v1, v2, r0, h[0]) + little(r0, r1, r2, age, dp, yrs)
-    if base:
-        return x
-    t = float(is_torn(r0['id'], y) if torn is None else torn)
-    return x + [1.0 if y >= INJURIES else 0.0, t, t * h[2] / 10]
+    return x + h + growth(age, v0, v1, v2, r0, h[0]) + little(r0, r1, r2, age, dp, yrs)
 
 
 def growth(age, v0, v1, v2, r0, rate):
@@ -104,6 +98,31 @@ def is_torn(pid, y, as_of='9999'):
     return injuries().get(y, {}).get(pid, '9999-99') < as_of if isinstance(pid, int) else False
 
 
+TORN_PULL = 300                 # points: how much forecast it takes before the torn men's own record counts for half
+
+
+def torn_shares(by, ks, T):
+    """[the season he misses most of, every season after]: what men who tore an ACL, Achilles or knee tendon and were not back gave, as a share of
+    what a healthy man like them is forecast to give, from seasons through T; pulled toward 1 by TORN_PULL. Two numbers on purpose (1.4). As
+    inputs of each season's own model (1.2, 1.3) a tear was a different number of points for every season ahead, read off as few as three men at
+    the far ones: Kevin Durant in July 2019 was forecast 111, 107, 49, 44, -29, 32. Each summer from 2014 on, forecast from earlier ones only: the
+    miss falls from 54 to 40 points in the first season, from 63 to 49 in the fourth and fifth, from 48 to 35 past those."""
+    got = [[0.0, 0.0], [0.0, 0.0]]
+    for y, men in injuries().items():
+        for pid in men:
+            bp = by.get(pid, {})
+            if y not in bp:
+                continue
+            x = np.array([feats(bp, y)])
+            for k in range(1, K + 1):
+                if y + k <= T and k in ks:
+                    f = float(ks[k].predict(x)[1][0])
+                    if f > 0:
+                        got[k > 1][0] += f
+                        got[k > 1][1] += bp[y + k][VKEY] if y + k in bp else 0.0
+    return [min(1.0, round((a + TORN_PULL) / (f + TORN_PULL), 4)) for f, a in got]      # a tear never raises a forecast
+
+
 def healthy(r0, r1, r2):
     """How good he is when he plays, apart from how much of last season he played (1.1). Until then a season's value was
     the only measure, so a star who missed one read as a player in decline: Kawhi Leonard after 9 games in 2017-18. Of
@@ -122,14 +141,13 @@ def healthy(r0, r1, r2):
 
 
 RECENT, PULL = (1, 0.7, 0.49), 800
-YOUNG, INJURIES = 27, 2011
+YOUNG = 27
 ENOUGH = 2000                   # possessions; 1,000 and 3,500 tested, no better
 OUT_MAX = 3                     # seasons out in a row the gap model has seen; longer ones are read as this
-BASE_NAMES = ['v0', 'v1', 'v2', 'poss0', 'poss1', 'played1', 'played2', 'yrs', 'log_pick', 'undrafted', 'pre1979'] + \
+NAMES = ['v0', 'v1', 'v2', 'poss0', 'poss1', 'played1', 'played2', 'yrs', 'log_pick', 'undrafted', 'pre1979'] + \
         [f'{n}_{a}-{b}' for a, b in BANDS for n in ('age', 'v0xage')]
-BASE_NAMES += ['rate3', 'load3', 'healthy', 'missed', 'best3', 'best3xyoung', 'drop', 'dropxyoung', 'has_usage', 'usage', 'usagexyoung', 'usagexrate',
+NAMES += ['rate3', 'load3', 'healthy', 'missed', 'best3', 'best3xyoung', 'drop', 'dropxyoung', 'has_usage', 'usage', 'usagexyoung', 'usagexrate',
                'little', 'littlexyoung', 'littlexpick', 'littlexyears', 'littlexyoungxpick']
-NAMES = BASE_NAMES + ['has_injuries', 'torn', 'tornxhealthy']
 GAP_NAMES = ['rate3', 'load3', 'healthy', 'age', 'past31', 'healthyxage', 'healthyxpast31', 'yrs', 'poss0', 'out', 'healthyxout']
 
 
@@ -259,15 +277,18 @@ def fit_all():
     os.makedirs(os.path.join(OUT, 'models'), exist_ok=True)
     only = os.environ.get('GM_FIT_ONLY')            # the yearly refit writes just the new version; old ones never change
     for T in ([int(only)] if only else range(1985, LAST_COMPLETE + 1)):
-        ver = {'version': f'{VERSION}@{T}', 'fit_through_season_end': T, 'features': NAMES, 'k': {}, 'gap_features': GAP_NAMES, 'gap': {}}
+        ver = {'version': f'{VERSION}@{T}', 'fit_through_season_end': T, 'features': NAMES, 'k': {}, 'torn': None, 'gap_features': GAP_NAMES, 'gap': {}}
+        ks = {}
         for k in range(1, K + 1):
             X, inn, val, grp, _ = pairs(by, k, last=T)
             if len(val) < 200:
                 continue
-            ver['k'][k] = dict(Model(hp['C'], hp['alpha']).fit(X, inn, val).dump(), n=len(val))
+            ks[k] = Model(hp['C'], hp['alpha']).fit(X, inn, val)
+            ver['k'][k] = dict(ks[k].dump(), n=len(val))
             X, inn, val, grp, _ = gap_pairs(by, k, last=T)
             if inn.sum() >= 20:
                 ver['gap'][k] = dict(Model(*GAP_HP).fit(X, inn, val).dump(), n=len(val))
+        ver['torn'] = torn_shares(by, ks, T)
         json.dump(ver, open(os.path.join(OUT, 'models', f'proj_{T}.json'), 'w'))
     print('versions', LAST_COMPLETE - 1985 + 1)
 

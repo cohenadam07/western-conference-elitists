@@ -151,15 +151,18 @@ def project(pid, as_of, draft=None):
         gap = T - y            # he did not play in the seasons between his last one and the origin: the gap model, from the season after the origin
         own = gap and mdl.get('gap')
         past = {k: v for k, v in bp.items() if k <= T}
-        x = proj.gap_feats(past, y, gap) if own else proj.feats(past, y, torn=proj.is_torn(pid, y, as_of))
+        x = proj.gap_feats(past, y, gap) if own else proj.feats(past, y)
         out = []
         for k in range(1, proj.K + 1):
             mk = (mdl['gap'] if own else mdl['k']).get(str(k - gap if own else k))
             out.append(_apply(mk, x) if mk else (None, None))
+        torn = None if own or not proj.is_torn(pid, y, as_of) else mdl['torn']      # hurt and not back: a share of what he would give healthy
+        if torn:
+            out = [(p, v * torn[i > 0] if v and v > 0 else v) for i, (p, v) in enumerate(out)]
         early = early or first_era
         return {'player': pid, 'as_of': as_of, 'basis': 'projection', 'origin_season': y, 'seasons_out': gap,
                 'p_in_league': [None if p is None else round(p, 3) for p, v in out], 'expected': [None if v is None else round(v, 1) for p, v in out],
-                'model': mdl['version'], 'early_era': early, 'inputs': dict(zip(proj.GAP_NAMES if own else proj.NAMES, [round(v, 3) for v in x]))}
+                'model': mdl['version'], 'early_era': early, 'torn': torn, 'inputs': dict(zip(proj.GAP_NAMES if own else proj.NAMES, [round(v, 3) for v in x]))}
     if draft:
         cm, early = cmodel(T or 1985)
         slot = min(draft[1], 60)
