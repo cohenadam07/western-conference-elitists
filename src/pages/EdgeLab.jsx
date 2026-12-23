@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import Loading from '../components/Loading.jsx'
 
 /**
  * Edge Lab — private. A forward test of whether WCE's analytics, read by Claude, beat the
@@ -825,7 +826,7 @@ export default function EdgeLab() {
         </div>
 
         {error && <p className="el-error">{error}</p>}
-        {!data && !error && <p className="el-muted">Loading…</p>}
+        {!data && !error && <Loading kind="tiles rows" label="Loading Edge Lab" />}
 
         {s && (
           <p className="el-status">

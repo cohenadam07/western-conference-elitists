@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { C, Frame, PLAYER_COLOR, Seg, Slider, scale, ticks, useJson, useWidth } from './kit.jsx'
+import { ChartLoading, C, Frame, PLAYER_COLOR, Seg, Slider, scale, ticks, useJson, useWidth } from './kit.jsx'
 
 // A beta-binomial style shooting projector. The prior comes from free throws (what his touch
 // says), the evidence is his three-point attempts, and the reader chooses how much the recent
@@ -12,7 +12,7 @@ export default function Projector({ base, data, title, caption, source }) {
   const [wpo, setWpo] = useState(1)
   const [useFt, setUseFt] = useState(true)
   const [ref, w] = useWidth()
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const P = d.players[who]
   const seasons = P.seasons
   const included = seasons.filter((s) => !off[`${who}|${s.season}`])

@@ -398,7 +398,7 @@ test('the rules that live inline in the pages are still there', () => {
   const pin = (source, text, what) => assert.ok(source.includes(text), `${what} changed: expected to find ${JSON.stringify(text)}`)
 
   // News.jsx: where it reads, the tab link, the two cuts, and each field it renders.
-  pin(pages.news, "fetch('/news.json'", 'where the News page reads its items')
+  pin(pages.news, "loadFetch('/news.json'", 'where the News page reads its items')
   pin(pages.news, "searchParams.get('tab') === 'analytics' ? 'analytics' : 'headlines'", 'the News tab link')
   pin(pages.news, "tab === 'analytics' ? data.analytics || [] : data.headlines || []", 'the two News lists')
   pin(pages.news, 'players.slice(0, 3).map', 'the three-chip cut')

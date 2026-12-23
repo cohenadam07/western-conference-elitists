@@ -211,7 +211,7 @@ test('the page still works the way the slicer and this test assume', () => {
     ["if(r.since<2000) notes.push('Control time was not tracked before 2000", 'the era note'],
     ["(m.since>1994?' · tracked since '+m.since:'')", 'which stats count as era-gated'],
     ['function eraOK(m,r){ return !r||!m.since||true; }', 'the page trusting the data to leave untracked stats out'],
-    ['FIGHTS_P=fetch(\'/ufc-savant-fights.json\')', 'the second data file loading only when a fight is opened'],
+    ['FIGHTS_P=(window.wceLoad?wceLoad.fetch:fetch)(\'/ufc-savant-fights.json\')', 'the second data file loading only when a fight is opened'],
   ]
   for (const [code, what] of pinned) assert.ok(html.includes(code), `${what} changed: the page no longer has \`${code}\``)
 
