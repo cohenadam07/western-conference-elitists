@@ -75,16 +75,26 @@ class Gates(unittest.TestCase):
         p = next(x for x in players if x["id"] == pid)
         for k, v in m.items():
             p["m"][k]["v"] = v
-        return p, {k: (old, new) for q, k, old, new, _ in F.correct(players, only=("school", "twop", "ator", "rates")) if q is p}
+        return p, {k: (old, new) for q, k, old, new, _ in F.correct(players, only=("school", "twop", "ator", "rates", "bpm")) if q is p}
 
     def test_the_published_file_passes_every_gate(self):
-        left = [(p["name"], k) for p, k, *_ in F.correct(copy.deepcopy(self.players), only=("school", "twop", "ator", "rates"))]
+        left = [(p["name"], k) for p, k, *_ in F.correct(copy.deepcopy(self.players), only=("school", "twop", "ator", "rates", "bpm"))]
         self.assertEqual(left, [("Bryce Hopkins", "season")])      # flagged for a person, never rewritten
         self.assertEqual(POS.apply(copy.deepcopy(self.players)), [])
 
     def test_a_wrong_number_typed_again_is_replaced(self):
         self.assertEqual(self.run_on("peterson", twop=59.7, rimfg=83.0)[1], {"twop": (59.7, 48.7), "rimfg": (83.0, 59.4)})
         self.assertEqual(self.run_on("boozer", ator=2.9)[1], {"ator": (2.9, 1.64)})
+
+    def test_a_bpm_plus_typed_as_bpm_is_replaced(self):
+        self.assertEqual(self.run_on("kessler", bpm=7.4)[1], {"bpm": (7.4, 13.2)})
+        self.assertEqual(self.run_on("roddy", bpm=3.8, obpm=3.7, dbpm=0.2)[1], {"bpm": (3.8, 10.4), "obpm": (3.7, 8.1), "dbpm": (0.2, 2.3)})
+
+    def test_a_bpm_that_is_not_its_halves_is_emptied_when_nobody_read_his_page(self):
+        p = dict(draft_year=2027, id="nobody", gp=30, m={k: {"v": v, "n": 30} for k, v in dict(bpm=1.2, obpm=5.0, dbpm=2.0).items()})
+        got = {}
+        F._bpm(p, {}, lambda k, v, n, src, where="m": got.update({k: v}))
+        self.assertEqual(got, {"bpm": None, "obpm": None, "dbpm": None})
 
     def test_a_right_number_is_left_alone(self):
         p, changed = self.run_on("dybantsa")

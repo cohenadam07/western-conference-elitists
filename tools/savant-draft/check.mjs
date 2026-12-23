@@ -320,7 +320,7 @@ test('the rules that live inline in the page are still written the way the slice
     ["' Bars use pre-draft college rate stats, shot-location and combine data — never NBA stats;", 'the sentence the profile quotes'],
     ['age:"Decimal age on February 1 of the draft year', 'the page\'s own account of the age figure'],
     ["It is CBB Savant's own rank, from the average adjusted rating of the D1 teams the school played", 'the page\'s account of schedule strength'],
-    ['Source varies by player here', 'the page\'s caution about BPM'],
+    ["Every number is Barttorvik's own BPM for his last college season", 'what the page says BPM is'],
   ]
   for (const [text, what] of pinned) assert.ok(html.includes(text), `${what} changed in draft-savant.html: re-read it, then update the slicer and this line`)
 
@@ -491,6 +491,7 @@ function doctored() {
   const by = (id) => d.players.find((p) => p.id === id)
   const inClass = (year) => d.players.filter((p) => p.draft_year === year)
   by('boozer').m.bpm.v = null                   // has a Torvik figure: the page falls back to it
+  by('boozer').bpm_torvik = 20.1
   const wall = by('john-wall-2010')
   delete wall.m.bpm                             // no cell at all, and a Torvik figure
   wall.bpm_torvik = 3.3
@@ -668,6 +669,45 @@ test('no rate on a card is his per-game figure, and Peterson finishes like himse
     }
   }
   assert.ok(checked > 450, `only ${checked} checked`)
+})
+
+test('BPM is its two halves on every card, and one scale in every class', () => {
+  // The typed classes held DraftBallr's "BPM+" in place of BPM: Kessler's card said 7.4 beside
+  // halves of 6.0 and 7.5, and his BPM is 13.2 (B480).
+  let whole = 0
+  for (const p of data.players) {
+    const [b, o, d] = ['bpm', 'obpm', 'dbpm'].map((k) => v(p, k))
+    if (b == null && o == null && d == null) continue
+    assert.ok(b != null && o != null && d != null, `${p.name}: BPM ${b}, offense ${o}, defense ${d}: one is missing`)
+    assert.ok(Math.abs(b - o - d) <= 0.35, `${p.name}: BPM ${b} is not ${o} plus ${d}`)
+    whole++
+  }
+  assert.ok(whole > 420, `only ${whole} checked`)
+  const bpm = (id) => ['bpm', 'obpm', 'dbpm'].map((k) => v(data.players.find((p) => p.id === id), k))
+  assert.deepEqual(['stirtz', 'kessler', 'jaquez', 'suggs'].map(bpm), [[9.1, 7.2, 1.9], [13.2, 5.9, 7.4], [9.5, 6.1, 3.5], [8.5, 4.3, 4.2]])
+
+  // One scale: against CBB Savant's box impact, which rates every season the same way, the classes
+  // since 2021 must not sit above or below the ones before. The wrong numbers sat 1.6 below.
+  const files = new Map()
+  const men = []
+  for (const { p, season } of college) {
+    if (!files.has(season)) files.set(season, cbb(`s/${season}`))
+    const s = files.get(season)
+    const same = s.players.flatMap((x, i) => (plainName(x[1]) === plainName(p.name) ? [i] : []))
+    const box = same.length === 1 ? s.values.bi.r[same[0]] : null
+    if (box == null || v(p, 'bpm') == null || s.players[same[0]][10] < 300) continue
+    men.push([p, box])
+  }
+  assert.ok(men.length > 350, `only ${men.length} men in both`)
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length
+  const mx = mean(men.map(([, box]) => box))
+  for (const k of ['bpm', 'obpm', 'dbpm']) {
+    const my = mean(men.map(([p]) => v(p, k)))
+    const slope = men.reduce((n, [p, box]) => n + (box - mx) * (v(p, k) - my), 0) / men.reduce((n, [, box]) => n + (box - mx) ** 2, 0)
+    const off = (since) => mean(men.filter(([p]) => (p.draft_year >= 2021) === since).map(([p, box]) => v(p, k) - my - slope * (box - mx)))
+    const gap = off(true) - off(false)
+    assert.ok(Math.abs(gap) < 0.6, `${k} since 2021 sits ${gap.toFixed(2)} from the classes before it, on the same play`)
+  }
 })
 
 test('a pool that mixes two definitions of turnover % ranks nobody on it', () => {
