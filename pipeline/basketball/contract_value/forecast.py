@@ -98,6 +98,14 @@ def load(*p):
         return json.load(f)
 
 
+def past_deals():
+    """GM Savant's contract list (gm_feed/contract_grades.json) with its finished seasons only. It also holds the seasons to come (B457), whose pay may
+    still hang on an option and whose cap may not be set: nothing here learns from those."""
+    c = load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]
+    c = [{**x, "seasons": [s for s in x["seasons"] if not s.get("to_come")]} for x in c]
+    return [x for x in c if x["seasons"]]
+
+
 def season(y):
     return f"{y}-{(y + 1) % 100:02d}"
 

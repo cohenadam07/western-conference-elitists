@@ -59,6 +59,21 @@ class Rules(unittest.TestCase):
                 by.setdefault((c['signed'][:4] if c['signed'][5:] >= '06-15' else None, r['season']), set()).add(r['price_per_point'])
         self.assertLess(max(len(v) for k, v in by.items() if k[0]), 4)
 
+    def test_the_model_is_picked_on_the_deals_it_grades(self):
+        """B484: max deals and extensions counted in the test, the model's max held to what the player could get, and the better of the two kept."""
+        m = json.load(open(os.path.join(FEED, 'market_model.json')))
+        self.assertEqual(m['chosen'], min(m['chosen_on_oos_rmse'], key=m['chosen_on_oos_rmse'].get))
+        self.assertEqual(GRADES['model'], m['chosen'])
+
+    def test_the_value_tab_learns_from_finished_seasons_only(self):
+        """B485: the list holds seasons to come too; NBA Savant's fit reads none of them, and no deal is lost that has a finished one."""
+        sys.path.insert(0, os.path.join(C, '..', 'contract_value'))
+        import forecast
+        D = forecast.past_deals()
+        self.assertFalse([1 for c in D for r in c['seasons'] if r.get('to_come') or r['season'] > GM.M.LAST_DONE])
+        self.assertEqual(len(D), sum(any(not r.get('to_come') for r in c['seasons']) for c in GRADES['contracts']))
+        self.assertEqual(sum(len(c['seasons']) for c in D), sum(not r.get('to_come') for c in GRADES['contracts'] for r in c['seasons']))
+
     def test_what_is_still_open(self):
         now = GM.M.nxt(GM.M.LAST_DONE)
         later = GM.M.nxt(now)

@@ -285,7 +285,7 @@ def signed(b, w):
         c = F.load("public", "contracts", "p", f)
         if c.get("br_id"):
             ids[c["br_id"]] = int(c["id"])
-    for c in F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
+    for c in F.past_deals():
         a = c["seasons"][0]
         y = int(a["season"][:4])
         i = row.get((ids.get(c["br_id"]), y - 1))
@@ -332,7 +332,7 @@ def deals(b, w):
             ids[c["br_id"]] = int(c["id"])
     row = {k: i for i, k in enumerate(zip(b.id, b.y))}
     caps, out = {}, []
-    for c in F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
+    for c in F.past_deals():
         a = c["seasons"][0]
         y = int(a["season"][:4])
         i = row.get((ids.get(c["br_id"]), y - 1))
@@ -357,7 +357,7 @@ def changed_teams(b, d, w, raw):
         if c.get("br_id"):
             ids[c["br_id"]] = int(c["id"])
     team, row, out = dict(zip(zip(d.id, d.y), d.team)), {k: i for i, k in enumerate(zip(b.id, b.y))}, []
-    for c in F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
+    for c in F.past_deals():
         a = c["seasons"][0]
         who, y = ids.get(c["br_id"]), int(a["season"][:4])
         i, was, now = row.get((who, y - 1)), team.get((who, y - 1)), team.get((who, y))
@@ -407,7 +407,7 @@ def span(b, w, real):
 
     def share(q):
         return q["pay"] / caps.setdefault(q["season"], F.load("public", "contracts", "s", q["season"] + ".json")["cap"])
-    for c in F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
+    for c in F.past_deals():
         ss = [q for q in c["seasons"] if q.get("pay")]
         for j, q in enumerate(ss[:-1]):
             t = int(q["season"][:4])

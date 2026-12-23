@@ -299,7 +299,7 @@ def deals(runs, rate, mins):
     for c in load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
         a = c["seasons"][0]
         w = W.get(S.earlier(a["season"], 1)[0], {}).get(ids.get(c["br_id"]))
-        if a["type"] == "negotiated" and not c["max_deal"] and w:
+        if not a.get("to_come") and a["type"] == "negotiated" and not c["max_deal"] and w:
             out.append((w, a["pay"] / load("public", "contracts", "s", a["season"] + ".json")["cap"]))
     return out
 

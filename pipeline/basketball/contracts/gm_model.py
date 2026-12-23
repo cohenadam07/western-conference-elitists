@@ -10,7 +10,8 @@ length. Each contract-season predicts pay as a share of that season's cap. Three
   comps       the five nearest contracts by projected value, age and length, nearer summers weighted more; the
               prediction is their pay share in the same contract year (else their average).
   tobit       the regression with max deals as censored observations: a max salary means the market would pay at
-              least that, not exactly that (Adam, Nov 25). Chosen when its out-of-sample error is no worse.
+              least that, not exactly that (Adam, Nov 25). The one of the two that misses the next summers' pay by less, max
+              deals and extensions counted, is used (B484).
 Out of sample, two ways, for every signing summer from 2008-09:
   forecast    trained on earlier summers only: a summer's own market is unknown.
   grading     trained on earlier summers plus the other contracts of the same summer (five folds), never the
@@ -463,21 +464,21 @@ def score(cs, preds):
             'bias_share': round(float(e.mean()), 4)}
 
 
-def bend_error(cs, shape, lam, use_pos):
-    """How far the model misses each summer's pay, trained on the summers before it: signings and extensions, max deals too,
-    the prediction held to the most the player could be paid (a max deal is missed only from below). -> (root mean squared
-    miss as a share of the cap, {contract-season: squared miss})."""
+def bend_error(cs, shape, lam, use_pos, make=None, censored=True):
+    """How far the model (the tobit unless another is given) misses each summer's pay, trained on the summers before it: signings and
+    extensions, max deals too, the prediction held to the most the player could be paid (a max deal is missed only from below).
+    -> (root mean squared miss as a share of the cap, {contract-season: squared miss})."""
     global SHAPE
     was, SHAPE = SHAPE, shape
     try:
-        rows = fit_rows(cs, True)
+        rows, fit = fit_rows(cs, True), fit_rows(cs, censored)
         ext = [(c, r) for c in cs if c['kind'] == 'extension' for r in c['rows'] if r['verified'] and not r['rule_set'] and not r['rookie_scale'] and not r['ahead']]
         miss = {}
         for s in sorted({c['summer'] for c in cs if c['summer'] >= TEST_FROM}):
             test = [p for p in rows + ext if p[0]['summer'] == s]
             if not test:
                 continue
-            for (c, r), v in zip(test, Tobit(use_pos, lam).fit([p for p in rows if p[0]['summer'] < s]).predict(test)):
+            for (c, r), v in zip(test, (make or Tobit)(use_pos, lam).fit([p for p in fit if p[0]['summer'] < s]).predict(test)):
                 hi = bound(M.max_for, r['season'], r['yos'])
                 top = r['share'] if c['max_deal'] else hi / r['cap'] if hi else np.inf
                 miss[(c['br_id'], c['date'], r['season'])] = float((min(v, top) - r['share']) ** 2)
@@ -624,14 +625,18 @@ def main(OUT=OUT):
         G = grade(cs, allp, price, comps)
         graded[name] = (G, price)
         print(f'{name}: graded {len(G)} | by deal type {by_type(G)} | overpays {np.mean([g["grade"] < 0 for g in G]):.3f}')
-    e_reg, e_tob = res['regression | grading']['rmse_share'], res['tobit (max deals censored) | grading']['rmse_share']
-    best = 'tobit (max deals censored)' if e_tob <= e_reg + 0.0005 else 'regression'
+    # B484: judged on every deal it grades. Until Dec 23, 2026 the test left max deals and extensions out, where the plain regression, which has never
+    # seen a max deal, is at its worst: it could win by .0007 there and price every star too low.
+    whole = {n: round(bend_error(cs, SHAPE, LAM, use_pos, mk, cen)[0], 5) for n, mk, cen in
+             (('regression', Regression, False), ('tobit (max deals censored)', Tobit, True))}
+    best = min(whole, key=whole.get)
+    print('next summers missed by, max deals and extensions counted', whole)
     G, price = graded[best]
     bt = by_type(G)
     print('chosen:', best, '| max-deal mean', bt['max']['mean'], '(well below zero: kept as it is)' if (bt['max']['mean'] or 0) < -50 else '')
     os.makedirs(OUT, exist_ok=True)
     json.dump({'note': __doc__.split('    python3')[0].strip(), 'out_of_sample': res, 'position_kept': use_pos, 'chosen': best,
-               'ridge_lambda': LAM, 'ridge_lambda_oos_rmse': lam_err, 'price_shape': best_bend, 'price_shape_oos_rmse': bends,
+               'ridge_lambda': LAM, 'ridge_lambda_oos_rmse': lam_err, 'price_shape': best_bend, 'price_shape_oos_rmse': bends, 'chosen_on_oos_rmse': whole,
                'by_deal_type': {k: by_type(v[0]) for k, v in graded.items()},
                'marginal_price_by_summer': {s: int(round(m.price(s) * M.cap('2026-27'))) for s, m in price.items()},
                'known_gap': "LeBron James's 2021 extension (2022-23 on) is not on file and raised him within one contract's limits, "

@@ -1888,7 +1888,7 @@
     },
     {
       "id": "NBA GM Savant luxury tax and aprons (tax_line, move_tax)",
-      "definition": "Each season's published luxury tax bill times the GM's share of its games, also as a share of that season's cap; title chance in the taxed seasons; seasons finished over each apron from 2023-24. move_tax: the season's bill less the bill without that one trade or signing. Beside GM Value Added, never in it.",
+      "definition": "Each season's published luxury tax bill times the GM's share of its games, also as a share of that season's cap; title chance in the taxed seasons; seasons finished over each apron from 2023-24. move_tax: the season's bill less the bill without that one trade or signing. What the tools lost over the second apron were worth (apron_cost.py): day-of grade of mid-level signings by teams over the cap and under both aprons, a team a season since 2017-18, plus the net of sign-and-trades taken in since 2010-11, James to Miami left out. Beside GM Value Added, never in it.",
       "covers": "2005-06 to 2025-26, 149 GM jobs, 136 payer team-seasons; 5,031 of 11,014 moves",
       "inputs": "reported_taxpayers.json, team_payroll_history.json, salaries_history.json, cba_thresholds.json, title_odds.json, gm_decisions.json",
       "second_calc": "tests_taxline.py: a hand-written rate table on 26 published payrolls gives the published bills and every shown move on those teams within its range",

@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 PUB = os.path.join(ROOT, 'public', 'gms')
+import apron_cost  # noqa: E402  (what the tools a second-apron team loses were worth)
 import gm5  # noqa: E402
 import gm5_detail  # noqa: E402  (each season's trade deadline)
 import class_outlook  # noqa: E402  (how draft classes have played, and what is known of the next)
@@ -986,7 +987,7 @@ def main():
             os.remove(os.path.join(PUB, 'whatif', f))
     dump(class_outlook.build(GR), os.path.join(PUB, 'class-outlook.json'))        # beside the future picks, in no grade
     idx = {'meta': {'version': VERSION, 'team_aliases': TCODE.ALIASES, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
-                    'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'points_per_win': GR.POINTS_PER_WIN,
+                    'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'apron_cost': {k: round(v, 1) for k, v in apron_cost.main().items()}, 'points_per_win': GR.POINTS_PER_WIN,
                     'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each as it turned out, or has so far)',
                     'pool_active': f'GMs in office now ({len(vals_act)})',
                     'pool_at_time': f'every GM spell, all on projection ({len(vals_at)} spells)',

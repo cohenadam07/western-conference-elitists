@@ -5,6 +5,8 @@
 import json, os, unittest
 
 import numpy as np
+
+import apron_cost as AC
 import taxline as T
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -190,9 +192,24 @@ class Cards(unittest.TestCase):
             self.assertEqual('No luxury tax' in t, not c['tax_paid'])
             self.assertEqual('about' in c['text'][0], bool(c['tax_paid'] and c['estimated']))
 
+    def test_what_the_lost_tools_were_worth(self):
+        """apron_cost.py by hand: two teams under the aprons in 2018-19; one full mid-level signing (+90), one minimum, one with cap space, one by a
+        team over the first apron; one sign-and-trade in 2018, its other side not counted."""
+        lines = {'2018-19': {'mle_taxpayer': {'value': 5_000_000}, 'mle_non_taxpayer': {'value': 8_600_000}}}
+        st = {('BOS', 2019): 'over the tax', ('MIA', 2019): 'over the cap', ('OKC', 2019): 'over the first apron', ('CHI', 2019): 'under the cap'}
+        sg = lambda p, t, v, pay: ({'type': 'signing', 'asset': 'player:' + p, 'team': t, 'date': '2018-07-10', 'at_time': v},
+                                   {'kind': 'signing', 'br_id': p, 'team': t, 'signed': '2018-07-10', 'seasons': [{'pay': pay}]})
+        S = [sg('a', 'BOS', 90, 8_500_000), sg('b', 'BOS', 40, 1_500_000), sg('c', 'MIA', 400, 20_000_000), sg('d', 'OKC', 70, 5_000_000)]
+        tr = [{'type': 'trade', 'tx': 'x', 'team': t, 'date': '2018-07-06', 'at_time': v, 'in': i} for t, v, i in (('MIA', 720, ['player:e']), ('LAC', -50, ['pick:z']))]
+        r = AC.cost([d for d, _ in S] + tr, [c for _, c in S], st, lines, [{'id': 'player:e', 'year': 2018}], 2019)
+        self.assertEqual(r['mid_level'], 45.0)                                                             # 90 over two team-seasons
+        self.assertAlmostEqual(r['sign_and_trade'], 720 / (30 * 9))
+        self.assertAlmostEqual(r['total'], r['mid_level'] + r['sign_and_trade'])
+
     def test_never_in_gm_value_added(self):
         for f in ('gm5.py', 'grade.py', 'credit.py', 'gm5_detail.py', 'titles.py', 'titles_dec.py', 'trade_pay.py'):
             self.assertNotIn('taxline', open(os.path.join(HERE, f)).read(), f)
+            self.assertNotIn('apron_cost', open(os.path.join(HERE, f)).read(), f)
 
 
 if __name__ == '__main__':
