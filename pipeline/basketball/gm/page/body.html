@@ -103,6 +103,23 @@
         <p class="sub" id="habitNote"></p><div id="habits"></div><p class="cap" id="styleNote"></p></div>
     </div>
 
+    <div class="pane" id="p-whatif" role="tabpanel" hidden>
+      <div class="cap" id="wiNone"></div>
+      <div id="wiBody" hidden>
+        <div class="col wide wi"><h2 class="col-h">What if he had not made that move?</h2> <button class="ib" type="button" data-x="whatif" aria-expanded="false" aria-label="How does this work?">i</button>
+          <div class="seg" id="wiMode" aria-label="What a tap does"><button aria-pressed="true" data-v="out">Take moves out</button><button aria-pressed="false" data-v="only">Keep only some</button></div>
+          <div aria-live="polite"><p class="wi-say" id="wiSay"></p><div class="wi-rank" id="wiRank"></div></div>
+          <div class="wi-track" id="wiTrack" aria-hidden="true"></div><p class="cap" id="wiOf"></p>
+          <div id="wiChart"><svg class="ch" id="wiSvg" height="300" role="img" aria-label="His moves over time. Moves above the line helped, moves below it hurt. The same moves are in the list below."></svg>
+            <div class="wi-z"><button class="chip" type="button" id="wiOutZ" aria-label="Zoom out">−</button><button class="chip" type="button" id="wiIn" aria-label="Zoom in">+</button><span class="ts" id="wiPan">Drag to see other years</span><button class="chip" type="button" id="wiReset">Start over</button></div></div>
+          <div class="wi-card" id="wiCard"></div></div>
+        <div class="col wide"><h2 class="col-h">His biggest moves</h2><p class="sub" id="wiAllL"></p><div class="chips" id="wiAll"></div><ul class="wi-list" id="wiList"></ul><button class="more" type="button" id="wiMore">Show more</button></div>
+        <div class="col wide" id="wiSeaP"><h2 class="col-h">Title chance, season by season</h2><svg class="ch" id="wiSea" height="150" role="img"></svg><div class="key"><span><i style="--c:#B9C0CA"></i>As it was</span><span><i style="--c:#22395A"></i>In this what-if</span></div></div>
+        <div class="col wide"><p class="cap" style="margin:0">This takes out a move and the later ones that used what it brought. It cannot say what the team would have done instead, so an empty spot goes to a freely available player. Coaching hires are not here, because they are not in the ranking.</p></div>
+        <div class="wi-bar" id="wiBar" hidden><span id="wiBarT"></span><button class="chip" type="button" id="wiReset2">Start over</button></div>
+      </div>
+    </div>
+
     <div class="pane" id="p-log" role="tabpanel" hidden>
       <div class="col wide"><div class="ph"><h2 class="col-h">Every decision</h2><span class="since" id="logSince"></span></div>
         <div class="chips" id="logFilter"></div><p class="cap" id="logNote" hidden></p><div class="scroll"><table class="t cards" id="log"></table></div><button class="more" type="button" id="logNext" hidden></button><p class="sub" id="logMore" style="margin-top:12px"></p></div>

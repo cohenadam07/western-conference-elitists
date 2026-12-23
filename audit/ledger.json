@@ -1995,6 +1995,18 @@
    ]
   },
     {
+      "id": "NBA GM Savant What if (gms/whatif: a GM's score, points, titles added and rank with moves taken out, or with only some kept)",
+      "definition": "The GM's own score less what the moves taken out brought: their points by season, at his share of each season he ran the team and at 5% a year in what he left, and the change in the team's title chance with those points gone. A trade out: he keeps what he sent. A draft pick out: the slot's average. A signing out: a freely available player (zero). A re-signing or extension out: the player leaves for nothing when the deal before it ended. A release out: he stays. Later moves that used what it brought go too; a later trade only if half or more of what he sent, by its worth that day, is gone. Everyone else's score stays as it is",
+      "covers": "Every ranked GM job since 1979-80; the rank's pool is the GMs in office, or every job for a finished one. Coaching hires are not in it (never in the ranking). Not a forecast of what the team would have done instead: the page says so",
+      "inputs": "The conserved decision streams (conserve.py), the title curve (titlecurve.py), the handover books (gm5.py)",
+      "second_calc": "tests_whatif.py: every draft pick, signing and player-only trade of six GMs taken out, worked out again from each player's season totals with the team: 694 moves, 0 off by more than a point in any season (Dec 23, 2026). The page's own sums (page/whatif.js) against Python's on the built files, every move and all of them",
+      "totals": "Nothing taken out changes nothing",
+      "cases": "tests_whatif.py: Memphis without Desmond Bane (the extension and the 2025 trade fall, the 2020 trade stands), Miami without Dwyane Wade, a throw-in that does not undo a trade",
+      "outside": "None: no public source publishes this number",
+      "gate": "gm-savant-cloud.yml runs tests_whatif.py on what it built and turns the light red",
+      "checks": ["pipeline/basketball/gm/tests_whatif.py"]
+    },
+    {
       "id": "NBA GM Savant GM Value Added and expected titles added, a GM in office (nba.gm_seasons and nba.gm_spells: inherited, left, gm_value_added, titles_added, blended)",
       "definition": "Produced (luck-adjusted margin above average while in charge) plus what is on the books today, on projection, minus what he took over as it turned out: what the team got from each inherited player and pick over ten seasons from that day at 5% a year, seasons not played yet on projection. Finished tenures use the same rule on both ends. The at-the-time figure values what he took over as projected on his first day",
       "covers": "Every tenure since 1979-80; ranks name their pool (every tenure, or GMs in office)",
@@ -2009,7 +2021,8 @@
         "tools/savant-gm/check.mjs"
       ],
       "bugs": [
-        "B458: a GM in office was charged for what he inherited as projected on his first day, a finished one as it turned out, so Jon Horst ranked 6th of 31 with most of Giannis Antetokounmpo's prime counted as his own work. Fixed Dec 22, 2026"
+        "B458: a GM in office was charged for what he inherited as projected on his first day, a finished one as it turned out, so Jon Horst ranked 6th of 31 with most of Giannis Antetokounmpo's prime counted as his own work. Fixed Dec 22, 2026",
+        "B476: the season in progress counted as a full one (the margin so far read as a season's, about 82 games, after 22 played), while the games still to come were also in what a GM in office leaves; titles the same way. Up to 563 points (Scott Perry), up to 7 places of 31. Now both count by the share of the schedule played. Found building What if; fixed Dec 23, 2026"
       ]
     },
     {

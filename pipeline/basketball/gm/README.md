@@ -99,6 +99,7 @@ Rules worth knowing:
 | `picks.py` | the pick value curve: log-linear in slot, the latest five complete drafts (chosen by forward-chained tests); one version per season |
 | `lottery.py` | where an unconveyed pick lands: measured team-strength regression, in-season blend (m = 20 games), each era's lottery rules, protections |
 | `instream.py` | the in-season version (1996-97 on): last season's inputs plus the season so far, each rate less the league's to that date (1.1) |
+| `whatif.py` | the What if tab: a GM's score with moves taken out, or only some kept (`gms/whatif/<gm>.json`); `tests_whatif.py` works them out again from the season totals |
 | `season_ranks.py` | each season's value created (floor + change in the books, July 1 to July 1) and its rank that year |
 | `pickledger.py` | every first and second a team owns or owes in the next seven drafts: whose, value, terms, how it moved |
 | `control_model.py` | expected control: the chance a team still has a player each season ahead; `control_versions.json` holds it as fitted by each season's end |

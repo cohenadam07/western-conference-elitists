@@ -33,6 +33,7 @@ import salary_slots as SAL  # noqa: E402  (null until 1.1.0: SALARY_SLOTS.md)
 import sys  # noqa: E402
 sys.path.insert(0, os.path.dirname(HERE))
 import titlecurve as TC  # noqa: E402
+import whatif  # noqa: E402  (the score with some of his moves out, or only some of them)
 import tradeweb  # noqa: E402  (every trade since 1979, joined by the pieces that moved)
 import team_codes as TCODE  # noqa: E402  (B41: every table and page file in the NBA's codes, BKN CHA PHX)
 from tenures import shift  # noqa: E402
@@ -124,7 +125,9 @@ CHANGELOG = [
      'Contracts: a deal is graded on every season it covers, those still to come too, and an extension from the season it starts, against its pay. Until now an extension that had not started showed the value kept with no pay taken off. Stars now cost more per point than other players in the price a deal is held against, as they do in what teams pay, so the best players\' maximum deals look less like overpays. Options and guarantees reported since a deal was signed are read each night. '
      'Title chances: how much a team\'s preseason projection counts in the playoffs is now an average of every weight tested, by how well each has done, instead of the single best one. The old choice could jump on a small change in the data and take a past season\'s chances with it. Out of sample since 1989-90 the new one rates the champions better (log score 1.79 against 1.83). '
      'Front offices: hirings and firings are read from the news every two hours, and count once two outlets report the same one. Milwaukee let Jon Horst go on December 22, 2026. '
-     'Coaches: a coach\'s wins count once, in his own hire. Until now the firing before it counted them too. A hire is held close to zero until the coach has been there for years, a takeover during a season is measured against what such takeovers usually bring, and there is no grade at the time, because a coach\'s record has not predicted his next job. The line is now called results under his coaches.'),
+     'Coaches: a coach\'s wins count once, in his own hire. Until now the firing before it counted them too. A hire is held close to zero until the coach has been there for years, a takeover during a season is measured against what such takeovers usually bring, and there is no grade at the time, because a coach\'s record has not predicted his next job. The line is now called results under his coaches. '
+     'What if: a new tab on every GM\'s page. Take a move out, or keep only the ones you pick, and see his score, his rank and his title chances without it. His moves are on a timeline, the ones that helped above the line and the ones that hurt below it. '
+     'This season: the games played so far had been counted as a full season for a GM in office, on top of the games still to come. Only the games played count now.'),
 ]
 K = '0.05'
 SP = json.load(open(os.path.join(OUT, 'gm_spells.json')))
@@ -390,6 +393,19 @@ def decision_label(d):
     if d['type'] == 're-signing' and (d.get('asset') or '').startswith('player:') and GR.rights_window(d['asset'], d['agreed']):
         verb = 'Signed draft pick'
     return f"{verb} {d.get('player') or d.get('asset')}"
+
+
+def move_short(d):
+    """A move in a few words, for the What if tab: a trade by the best that came and the best that went, whatever their kind
+    (Miami's 2010 sign-and-trade is LeBron James, not the five picks sent for him)."""
+    if d['type'] not in whatif.TRADES or not (d.get('in') or d.get('out')):
+        return decision_label(d)
+
+    def lead(aids):
+        best = lambda a: career_value(f"player:{GR.A[a]['became'].replace('player:', '')}" if GR.A.get(a, {}).get('became') else a) if a.startswith(('player:', 'pick:')) else -1e9
+        xs = sorted(aids, key=lambda a: -best(a))
+        return short(xs[0]) + (f' and {len(xs) - 1} more' if len(xs) > 1 else '') if xs else 'nothing'
+    return f"Traded for {lead(d['in'])}, sending {lead(d['out'])}" if d.get('in') else f"Traded {lead(d['out'])} for nothing"
 
 
 def asset_label(aid):
@@ -735,6 +751,7 @@ def built_share(sp):
 def main():
     CONTEXT = context.Context(D)
     os.makedirs(os.path.join(PUB, 'g'), exist_ok=True)
+    os.makedirs(os.path.join(PUB, 'whatif'), exist_ok=True)
     os.makedirs(os.path.join(PUB, 'data'), exist_ok=True)
     if not hasattr(GR, 'PID2AID'):
         GR.PID2AID = collections.defaultdict(list)
@@ -942,6 +959,14 @@ def main():
     for f in os.listdir(os.path.join(PUB, 'g')):       # a card from an earlier build whose GM has a new id is nobody's page
         if f.endswith('.json.gz') and f[:-8] not in {p['file'] for p in people}:
             os.remove(os.path.join(PUB, 'g', f))
+    # What if: each move's part of the score, a file a GM, read when that tab opens
+    words = {d['decision_id']: (move_short(d), decision_label(d)) for d in D if d.get('decision_id')}
+    what = whatif.pages(words, lambda r: f"{TCODE.canon(r['team'])}|{shown_start(r)}")
+    for pid, w in what.items():
+        dump(w, os.path.join(PUB, 'whatif', f'{safe(pid)}.json'))
+    for f in os.listdir(os.path.join(PUB, 'whatif')):
+        if f.endswith('.json.gz') and f[:-8] not in {safe(x) for x in what}:
+            os.remove(os.path.join(PUB, 'whatif', f))
     idx = {'meta': {'version': VERSION, 'team_aliases': TCODE.ALIASES, 'generated': dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z', 'through': through, 'games_through': games_through,
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'points_per_win': GR.POINTS_PER_WIN,
                     'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each as it turned out, or has so far)',
@@ -1049,7 +1074,7 @@ def fmt(v):
 
 
 def spell_seasons(r):
-    """[(season, his share of its games, production in points: luck-adjusted margin x value per point x share)]"""
+    """[(season, his share of its games, production in points: luck-adjusted margin x value per point x share, and the part of the season played so far)]"""
     segs = sorted((sg['from'], sg['to'], p['weight']) for sg in CRED.get(r['team'], []) for p in sg['people']
                   if TID.get(p['tenure_id'], {}).get('person_id', p['tenure_id']) == r['person_id'] and sg['to'] >= r['start'] and sg['from'] <= (r['end'] or GR.TODAY))
     out = []
@@ -1059,7 +1084,7 @@ def spell_seasons(r):
             continue
         share = sum(gm5.weight_on(segs, x) for x in dates) / len(dates)
         if share > 0:
-            out.append((y, share, gm5.ADJ.get((r['team'], y), 0) * gm5.ADJ_TO_VALUE * share))
+            out.append((y, share, gm5.ADJ.get((r['team'], y), 0) * gm5.ADJ_TO_VALUE * gm5.played_share(r['team'], y) * share))
     return out
 
 
@@ -1338,7 +1363,7 @@ def dataroom(dec_by):
                 continue
             k = (r['team'], y)
             ds = [(d, w) for d, w in dec_by[r['person_id']] if d['team'] == r['team'] and GR.season_of(d['agreed']) == y]
-            by[season_label(y)].append([r['person_id'], r['person'], r['team'], round(share, 3), round(gm5.ADJ.get(k, 0) * gm5.ADJ_TO_VALUE * share, 1),
+            by[season_label(y)].append([r['person_id'], r['person'], r['team'], round(share, 3), round(gm5.ADJ.get(k, 0) * gm5.ADJ_TO_VALUE * gm5.played_share(*k) * share, 1),
                                         round((gm5.TEAMVAL.get(k, 0) - gm5.LEAGUE_AVG.get(y, 0)) * share, 1), len(ds),
                                         round(sum((d['turned_out'] or 0) * w for d, w in ds), 1), round(sum((d['at_time'] or 0) * w for d, w in ds if d['at_time'] is not None), 1)]
                                        + season_titles(r['team'], y, share) + [SAL.season(r['team'], y)[k] for k in SAL.SEASON_FIELDS])

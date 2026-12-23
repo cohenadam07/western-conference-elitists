@@ -83,6 +83,14 @@ def finished(y):
     return y < GR.NOW_SEASON or GR.TODAY >= f'{y}-07-01'
 
 
+@lru_cache(maxsize=None)
+def played_share(team, y, day=None):
+    """How much of a season's schedule a team has played (before `day`, or so far): 1 for a finished season."""
+    dates = season_games(team, y)
+    full = len(dates) if finished(y) or y < GR.NOW_SEASON else max(FULL_SEASON, len(dates))
+    return sum(1 for d in dates if day is None or d < day) / full if full else 0.0
+
+
 def weight_on(segs, d):
     i = bisect.bisect_right([s[0] for s in segs], d) - 1
     if i >= 0 and segs[i][0] <= d <= segs[i][1]:
@@ -130,13 +138,14 @@ LUCK_MISSING = sorted(k for k in MARGIN if k not in LUCK)
 
 def produced_margin(team, segs, adjusted=True):
     """The headline's production: (luck-adjusted) margin per game x value points per margin point x his share of the
-    season's games. Margin includes coaching (noted on the page)."""
+    season's games. Margin includes coaching (noted on the page). The season in progress counts for the games it has played
+    (B476: until Dec 23 2026 a quarter of a season was credited as a whole one, on top of the games to come in what he would leave)."""
     tot = 0.0
     for y in range(GR.season_of(segs[0][0]), min(GR.season_of(segs[-1][1]), GR.NOW_SEASON) + 1):
         dates = season_games(team, y)
         src = ADJ if adjusted else MARGIN
         if dates and (team, y) in src:
-            tot += src[(team, y)] * (ADJ_TO_VALUE if adjusted else MARGIN_TO_VALUE) * sum(weight_on(segs, d) for d in dates) / len(dates)
+            tot += src[(team, y)] * (ADJ_TO_VALUE if adjusted else MARGIN_TO_VALUE) * played_share(team, y) * sum(weight_on(segs, d) for d in dates) / len(dates)
     return tot
 
 
@@ -420,7 +429,7 @@ SO_FAR = 'as it has turned out so far (still in office)'
 def spell_titles(team, segs, active, inh, left, inh_to, left_to):
     """Expected titles added, the same formula as the points: expected titles above an average team's while he ran it
     (each played season's title chance less 1/N, times his share of its games; the season in progress at today's
-    projected chance) + the titles of what he left - the titles of what he inherited: the roster's share of the team's
+    projected chance, for the games played so far) + the titles of what he left - the titles of what he inherited: the roster's share of the team's
     expected titles by its share of the team's player value, season by season (titlecurve.rate_level_*: projected as of
     the day for "at the time"; the played seasons, then today's projection, for "as it turned out", but the team's
     own unmoved picks as projected that day, like their points). Titles won, expected titles and their gap (playoff luck)
@@ -446,7 +455,7 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
         elif y > TC.LAST_PLAYED:
             p = TC.projected(team, y, today=True)
             if p:
-                above_by[y] = (p['chance'] - 1 / TC.n_teams(y)) * share
+                above_by[y] = (p['chance'] - 1 / TC.n_teams(y)) * share * played_share(team, y)      # B476
     above = sum(above_by.values())
 
     def league_value(day):
@@ -455,7 +464,8 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
 
     def proj(by, day, today):
         y0, lv = GR.season_of(day), league_value(day)
-        return sum(v * GR.w(y, y0) * TC.rate_level_projected(team, y, lv, as_of=day, today=today) for y, v in by.items())
+        rest = 1 - played_share(team, y0, None if day >= GR.TODAY else day)                  # B476: a season under way is his to hand on only for the games left
+        return sum(v * GR.w(y, y0) * (rest if y == y0 else 1.0) * TC.rate_level_projected(team, y, lv, as_of=day, today=today) for y, v in by.items())
 
     def real(by, day):
         y0 = GR.season_of(day)
@@ -463,7 +473,7 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to):
         own = {y - OWN_SEASONS: v for y, v in by.items() if y > OWN_SEASONS}      # the team's own picks: as projected that day
         by = {y: v for y, v in by.items() if y < OWN_SEASONS}
         return proj(own, day, False) + sum(v * GR.w(y, y0) * (TC.rate_level_played(team, y, TEAMVAL.get((team, y), 0.0)) if y <= TC.LAST_PLAYED
-                                      else TC.rate_level_projected(team, y, lv, today=True)) for y, v in by.items())
+                                      else TC.rate_level_projected(team, y, lv, today=True) * (1 - played_share(team, y) if y == GR.NOW_SEASON else 1.0)) for y, v in by.items())
     inh_at = sum(w * proj(by, d, False) for by, d, w in inh)
     left_at = sum(w * proj(by, d, d == GR.TODAY) for by, d, w in left)
     res = {'titles_produced_above_average': round(above, 4), 'titles_expected': round(expected, 4), 'titles_won': round(won, 4), 'titles_team_won': round(team_won),
@@ -518,7 +528,7 @@ def main():
     H = holdings(q)
     print('holdings', len(H), flush=True)
     by_person_dec = collections.defaultdict(list)
-    rows = []
+    rows, books = [], []
     for n_, (pid, team, segs) in enumerate(SP):
         start, end = segs[0][0], segs[-1][1]
         active = end >= shift(GR.TODAY, -1)
@@ -604,6 +614,9 @@ def main():
                      'n_decisions': len(decs), 'shared': any(s[3] in ('co-leads',) for s in segs),
                      'luck_gap': round(sum((d['turned_out'] - d['at_time']) * wt for d, wt in decs if d.get('turned_out') is not None and d.get('at_time') is not None), 1),
                      **tt})
+        # what the headline counts as left, season by season, for whatif.py (own unmoved picks apart, at OWN_SEASONS + season)
+        books.append({'person_id': pid, 'team': team, 'start': start, 'segs': [list(x) for x in segs], 'left': [[{str(y): round(v, 3) for y, v in by.items()}, d, w] for by, d, w in b_left_to]})
+    json.dump(books, open(os.path.join(OUT, 'gm_left.json'), 'w'))
     lam = blend(rows)
     json.dump(rows, open(os.path.join(OUT, 'gm_spells.json'), 'w'), indent=0)
     print('GM Value Added for', len(rows), 'spells', flush=True)
