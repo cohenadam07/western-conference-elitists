@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(HERE, "coaching"))
 import espn_games as G  # noqa: E402
 import espn_history as EH  # noqa: E402
 import espn_tables as T  # noqa: E402
+import misnamed as MN  # noqa: E402
 import rapm_stints as RS  # noqa: E402
 from espn_source import without_repeats  # noqa: E402
 
@@ -30,7 +31,7 @@ OUT = os.environ.get("RAPM_OUT") or os.path.expanduser("~/Basketball-Savant/out/
 
 def game(g):
     """One normalized ESPN game -> its RAPM record, players still under ESPN ids."""
-    g = without_repeats(g)
+    g = MN.renamed(without_repeats(g))   # B488: a man whose plays carry another man's name
     return RS.record(g, T.parse_game(g))
 
 

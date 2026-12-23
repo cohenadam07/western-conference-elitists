@@ -1302,8 +1302,10 @@ class SeasonTables:
         self.log = log
         self.parsed = []
         self.unmapped = set()
+        from coaching import misnamed as MN     # here, not at the top: it reads this module
         for g in games:
             g = without_repeats(g)              # B148 (fetch_season has done it; a caller's own games may not)
+            g = MN.renamed(g)                   # B488: a man whose plays carry another man's name counts as himself
             pg = parse_game(g)
             pg["g"] = g
             self.parsed.append(pg)

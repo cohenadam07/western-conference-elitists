@@ -48,8 +48,9 @@ class Fingerprint(unittest.TestCase):
     def copy(self):
         d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, d)
+        os.makedirs(os.path.join(d, "coaching"))
         for m in R.MODULES + ("espn_source", "seed_rules"):
-            shutil.copy(os.path.join(HERE, m + ".py"), d)
+            shutil.copy(os.path.join(HERE, m + ".py"), os.path.join(d, m + ".py"))
         os.makedirs(os.path.join(d, "seed"))
         for f in R.DATA:
             shutil.copy(os.path.join(HERE, f), os.path.join(d, f))

@@ -24,6 +24,9 @@ import espn_source as S  # noqa: E402
 import espn_tables as T  # noqa: E402
 import ext_pbp as P  # noqa: E402
 
+sys.path.append(os.path.join(HERE, "coaching"))     # last, so nothing here is shadowed by a coaching module
+import misnamed as MN  # noqa: E402
+
 PUBLIC = os.path.join(HERE, "..", "..", "public")
 
 
@@ -114,7 +117,8 @@ def main():
             continue
         players = archive_players(season, data)
         idmap, miss = idmap_for(games, players)
-        counts = P.season_counts(games, T.parse_game)
+        # B488: a man whose plays carry another man's name counts as himself, as NBA Coaching has read him since B471
+        counts = P.season_counts([MN.renamed(g) for g in games], T.parse_game)
         out = defaultdict(lambda: defaultdict(float))
         for eid, cnt in counts.items():
             nid = idmap.get(eid)
