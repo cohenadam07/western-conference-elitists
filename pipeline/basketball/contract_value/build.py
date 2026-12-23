@@ -106,8 +106,8 @@ def build():
                            "better": mix["tests"]["rate"]["mix_better"]}},
         # title_value.py: his playoff minutes, and what points do to a contender's title odds
         "titles": {k: odds[k] for k in ("minutes", "hold", "most", "curve", "step", "teams", "seasons")},
-        # past.py: what a possession (rate) or a game (minutes) one, two and three seasons ago counts while a season is under way
-        "past": {"rate": q["rate"], "minutes": q["minutes"], "misses": [x[:2] for x in q["misses"]],
+        # past.py: what a possession one, two and three seasons ago counts while a season is under way (rate), and what the games left are read from (rest, hold)
+        "past": {"rate": q["rate"], "rest": q["rest"], "hold": q["hold"], "misses": [x[:2] for x in q["misses"]],
                  "tested": {"games": q["deals"]["at_games"], "deals": q["deals"]["with_past"]["deals"], "alone": q["check"]["rate"]["games"][str(q["deals"]["at_games"])]["alone"],
                             "with_past": q["check"]["rate"]["games"][str(q["deals"]["at_games"])]["with_past"], "from": q["checked_on"][0], "to": q["checked_on"][1]}},
         "seasons": seasons,
