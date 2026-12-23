@@ -555,6 +555,9 @@
      such forecasts have missed: 1 in 10 landed under `lo`, 1 in 10 over `hi` (contract_value/forecast.py works out the
      seasons, forecast_fit.py the misses). null when he has no forecast. `dollars`, `from` and `to` are the same in money, a year:
      every season at the cap it will be played under (F.caps), so they grow the way real contracts do. */
+  /* Low sample: less than half of his forecast is his own play, the rest being the average at his position. */
+  var OWN = 50;
+  function thin(F, id) { var p = F && F.players && F.players[id]; return !!p && p.own < OWN; }
   function newDeal(F, id, years) {
     var p = F && F.players && F.players[id];
     if (!p) return null;
@@ -645,7 +648,7 @@
     return (S._deals = {F: F, by: by, list: list});
   }
 
-  var api = {STATS: STATS, newDeal: newDeal, wholeDeal: wholeDeal, wholeDeals: wholeDeals, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
+  var api = {STATS: STATS, newDeal: newDeal, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
     statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, withPast: withPast, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

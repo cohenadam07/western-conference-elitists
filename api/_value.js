@@ -150,6 +150,7 @@ async function player(args, meta, season) {
     s.new_deal = { from: D.from, cap: D.cap, cap_is: D.cap_set ? 'set' : 'projected', seasons: deal.seasons.map((x, n) => ({ season: yearOf(D.from, n), worth: x[0], minutes: x[1], level: x[2] })),
       moves_a_3_year_price: near.map((k) => ({ what: meta.moves[k][0], dollars_a_year: deal.moves[2][k], display: plus(deal.moves[2][k]), against: meta.moves[k][1] })) }
     const y = deal.years[2]
+    if (deal.own < 50) { Object.assign(s.new_deal, { low_sample: true, own_play_percent: deal.own }); s.notes.push(`Low sample: his own NBA play is ${deal.own}% of the evidence behind the new deal${whole && !whole.none ? ' and the whole contract' : ''}. The rest is the average player at his position.`); rules.push('Low sample') }
     L.push(`A new 3-year deal from ${D.from} would be worth ${dollars(y[0])} a year (1 in 10 like him landed under ${low(file, D, y[1])}, 1 in 10 over ${dollars(y[2])}). One year: ${dollars(deal.years[0][0])}. Five: ${dollars(deal.years[4][0])} a year.`
       + (near.length ? ` What moves the 3-year price: ${near.map((k) => `${meta.moves[k][0].toLowerCase()} ${plus(deal.moves[2][k])}`).join(', ')} a year.` : ''))
     const max = 0.35 * D.cap
@@ -212,7 +213,7 @@ async function board(args, meta, season) {
       const q = known.get(id), v = w.none ? null : { dealnet: w.net, dealworth: w.worth, moneysure: w.sure, extnet: w.ext ? w.ext.net : null }[f.money]
       if (!q || v == null || !inPool(q)) continue
       const x = f.money === 'extnet' ? w.ext : w
-      rows.push({ q, order: v, value: v, display: SHOW[f.money](v), pays: x.pay, worth: x.worth, from: x.from, to: x.to, ...(w.ext && f.money !== 'extnet' ? { extension_counted: true } : {}), ...(f.money === 'dealnet' && w.miss && Math.abs(v) < w.miss ? { reading_means: READ.even, reading: 'even' } : {}) })
+      rows.push({ q, order: v, value: v, display: SHOW[f.money](v), pays: x.pay, worth: x.worth, from: x.from, to: x.to, ...(w.ext && f.money !== 'extnet' ? { extension_counted: true } : {}), ...(w.low && f.money !== 'moneysure' ? { low_sample: true } : {}), ...(f.money === 'dealnet' && w.miss && Math.abs(v) < w.miss ? { reading_means: READ.even, reading: 'even' } : {}) })
     }
     if (!pos && !team && f.money === 'dealnet' && rows.length < W.contracts) notes.push(`${W.contracts - rows.length} more contracts are priced, for players with no games yet this season; ask for one by name.`)
     rules.push('Best and worst contracts', 'Options', 'Rookie and minimum deals', 'Not in any of it')
@@ -224,7 +225,7 @@ async function board(args, meta, season) {
       const q = known.get(id)
       if (!q || !inPool(q)) continue
       const v = f.money === 'nextmin' ? d.seasons[0][1] : f.money === 'nextlvl' ? d.seasons[0][2] : d.years[n][0]
-      rows.push({ q, order: v, value: v, display: SHOW[f.money](v), ...(f.money.startsWith('deal') ? { low: d.years[n][1], high: d.years[n][2], range: `${low(file, D, d.years[n][1])} to ${dollars(d.years[n][2])}` } : {}) })
+      rows.push({ q, order: v, value: v, display: SHOW[f.money](v), ...(d.own < 50 ? { low_sample: true } : {}), ...(f.money.startsWith('deal') ? { low: d.years[n][1], high: d.years[n][2], range: `${low(file, D, d.years[n][1])} to ${dollars(d.years[n][2])}` } : {}) })
     }
     notes.push(`Each season is priced at the cap it will be played under: ${D.cap_set ? '' : 'a projected '}${dollars(D.cap)} in ${D.cap_season}, then ${(100 * D.cap_growth).toFixed(1)}% more a year. Players with no ${season} salary on file (free agents, two-way contracts) are left out of the list.`)
     rules.push('Worth looks back, a new deal looks ahead')
@@ -245,9 +246,10 @@ async function board(args, meta, season) {
   const total = rows.length
   const players = rows.slice(0, args.top || 15).map(({ q, order, ...r }, i) => ({ rank: i + 1, id: q.id, name: q.name, team: q.team, position: q.pos, salary: q.salary, ...(q.deal ? { kind_of_deal: q.deal === 'rookie' ? 'rookie scale' : 'minimum' } : {}), ...(q.games != null ? { games: q.games } : {}), ...r }))
   if (team && team.note) notes.push(team.note)
+  if (players.some((p) => p.low_sample)) rules.push('Low sample')
   const s = { season, stat: { key: f.per ? f.per.key : f.money, label: g.label, unit: g.unit, ...words(g) }, order: down ? 'most first' : 'least first', total, players, notes, read_this: rulesFor(meta, rules), ...(f.per ? { pools: poolsOf(meta, file) } : {}) }
   const L = [`${g.label}, ${season}${file.in_progress ? ' (season under way)' : ''}${pos ? `, ${pos}s` : ''}${team ? `, ${team.name}` : ''}, ${s.order}. ${total} players.`,
-    ...players.map((p) => `${p.rank}. ${p.name} (${p.team}): ${p.display}${p.range ? `, range ${p.range}` : ''}${f.per && !f.per.more_is_worse ? `, ${p.similar_pay_percentile == null ? 'no' : ordinal(p.similar_pay_percentile)} percentile against similar pay` : ''}${p.reading && p.reading !== 'gap' ? ` [${p.reading_means}]` : ''}${f.money === 'salary' ? '' : p.pays != null ? `; ${dollars(p.pays)} to pay, worth ${dollars(p.worth)}, ${p.from === p.to ? p.from : `${p.from} to ${p.to}`}${p.extension_counted ? ', extension counted' : ''}` : `; paid ${dollars(p.salary)}`}${p.kind_of_deal ? `, ${p.kind_of_deal} deal` : ''}`),
+    ...players.map((p) => `${p.rank}. ${p.name} (${p.team}): ${p.display}${p.range ? `, range ${p.range}` : ''}${p.low_sample ? ' (low sample)' : ''}${f.per && !f.per.more_is_worse ? `, ${p.similar_pay_percentile == null ? 'no' : ordinal(p.similar_pay_percentile)} percentile against similar pay` : ''}${p.reading && p.reading !== 'gap' ? ` [${p.reading_means}]` : ''}${f.money === 'salary' ? '' : p.pays != null ? `; ${dollars(p.pays)} to pay, worth ${dollars(p.worth)}, ${p.from === p.to ? p.from : `${p.from} to ${p.to}`}${p.extension_counted ? ', extension counted' : ''}` : `; paid ${dollars(p.salary)}`}${p.kind_of_deal ? `, ${p.kind_of_deal} deal` : ''}`),
     '', `What it means: ${cut(g.what)} How: ${g.how} Use it for: ${g.use} What it can't say: ${g.not}${g.also ? ` ${g.also}` : ''}`]
   return done(s, L, meta, file, URL)
 }
@@ -294,14 +296,15 @@ export async function meaningOf(key) {
 export async function valueLine(id, season) {
   const d = await lines(season).catch(() => null), q = d && d.players[String(id)]
   if (!q) return null
-  const [worth, vorp, surplus, miss, reading, deal, lo, hi, net, left, over, rank, to, ext] = q
+  const [worth, vorp, surplus, miss, reading, deal, lo, hi, net, left, over, rank, to, ext, thin] = q
   const structured = {
     ...(worth != null ? { worth, worth_by_vorp: vorp, worth_minus_pay: surplus, usual_miss: miss, reading: READ[reading] } : {}), ...(deal != null ? { new_3_year_deal_a_year: deal, new_deal_low: lo, new_deal_high: hi } : {}),
     ...(net != null ? { whole_contract_worth_minus_pay: net, whole_contract_pays: left, whole_contract_worth: over, whole_contract_through: to, whole_contract_rank: rank, ...(ext != null ? { extension_not_started_worth_minus_pay: ext } : {}) } : {}),
+    ...(thin ? { low_sample: true } : {}),
     means: 'A model’s estimates. Worth is this season’s play at the going price; the whole contract is every season left on it, extensions counted; a new deal is the seasons ahead. nba_contract_value has the meanings, the range and any stat per $1M.',
   }
   const gap = reading === 'apart' ? 'the two methods disagree about him' : `${dollars(Math.abs(surplus))} ${surplus > 0 ? 'more' : 'less'} than his pay${reading === 'even' ? ', too close to call' : ''}`
-  return { structured, text: `${worth != null ? `The model has his ${season} play worth ${dollars(worth)} (${dollars(vorp)} by VORP): ${gap}. ` : ''}${net != null && to !== season ? `His whole contract, through ${to}: ${dollars(left)} to pay, worth ${dollars(over)}, ${plus(net)} for his team with options counted (${ordinal(rank)} in the league)${ext != null ? `; ${plus(ext)} of that is an extension that has not started` : ''}. ` : ''}${deal != null ? `A new 3-year deal: ${dollars(deal)} a year, range ${lo < d.minimum ? `the ${dollars(d.minimum)} minimum` : dollars(lo)} to ${dollars(hi)}. ` : ''}Estimates, not verdicts; nba_contract_value says what each means.` }
+  return { structured, text: `${worth != null ? `The model has his ${season} play worth ${dollars(worth)} (${dollars(vorp)} by VORP): ${gap}. ` : ''}${net != null && to !== season ? `His whole contract, through ${to}: ${dollars(left)} to pay, worth ${dollars(over)}, ${plus(net)} for his team with options counted (${ordinal(rank)} in the league)${ext != null ? `; ${plus(ext)} of that is an extension that has not started` : ''}. ` : ''}${deal != null ? `A new 3-year deal: ${dollars(deal)} a year, range ${lo < d.minimum ? `the ${dollars(d.minimum)} minimum` : dollars(lo)} to ${dollars(hi)}. ` : ''}${thin ? 'Low sample: less than half the evidence behind the new deal and the whole contract is his own NBA play. ' : ''}Estimates, not verdicts; nba_contract_value says what each means.` }
 }
 
 const any = z.record(z.string(), z.any())

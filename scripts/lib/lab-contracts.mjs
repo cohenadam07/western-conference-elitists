@@ -94,6 +94,7 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
     if (!d || !sal) continue
     const live = season === now, n = d.id.length, at = new Map(d.id.map((id, i) => [id, i]))
     const own = { schema: d.schema, sport: 'nba', entity: 'player', season, v: {}, lo: {} }
+    const low = (k, i, to = d) => ((to.lo ||= {})[k] ||= []).push(i)
     const put = (k, i, v, to = d) => { if (v != null && Number.isFinite(v)) (to.v[k] || (to.v[k] = new Array(n).fill(null)))[i] = v }
     for (const [id, [dollars]] of Object.entries(sal.players)) { const i = at.get(id); if (i != null && dollars > 0) { put('salary', i, dollars); put('capshare', i, +((100 * dollars) / sal.cap).toFixed(2)) } }
     if (live) d.id.forEach((id, i) => {
@@ -103,9 +104,9 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
       put('yrsleft', i, c.current.years_left); put('moneyleft', i, c.current.dollars_left)
     })
     if (live && fore && fore.players && fore.season === season) d.id.forEach((id, i) => {
-      for (const k of [1, 2, 3, 4, 5]) { const q = SP.newDeal(fore, id, k); if (q) put('deal' + k, i, Math.round(q.dollars)) }
+      for (const k of [1, 2, 3, 4, 5]) { const q = SP.newDeal(fore, id, k); if (q) { put('deal' + k, i, Math.round(q.dollars)); if (SP.thin(fore, id)) low('deal' + k, i) } }
       const p = fore.players[id]
-      if (p) { put('nextmin', i, p.m[0]); put('nextlvl', i, p.l[0]) }
+      if (p) { put('nextmin', i, p.m[0]); put('nextlvl', i, p.l[0]); if (SP.thin(fore, id)) { low('nextmin', i); low('nextlvl', i) } }
     })
     if (held(season)) { for (const s of stats) if (s.sub === 'Worth' || s.sub === 'Whole contract' || s.sub === 'Per $1M') (d.wh ||= {})[s.key] = 'These numbers failed a check overnight, so they are held back until they pass.'; continue }
     const S = seasonOf(season)
@@ -119,9 +120,9 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
       if (i == null || w.none) continue
       put('dealnet', i, Math.round(w.net)); put('dealworth', i, Math.round(w.worth)); put('moneysure', i, Math.round(w.owed))
       if (w.ext) put('extnet', i, Math.round(w.ext.net))
+      if (SP.thin(fore, id)) for (const k of ['dealnet', 'dealworth', ...(w.ext ? ['extnet'] : [])]) low(k, i)
     }
     const paid = S.all.map((r) => [r, at.get(r.id)]).filter(([r, i]) => i != null && r.pay >= model.floor)
-    const low = (k, i, to = d) => ((to.lo ||= {})[k] ||= []).push(i)
     for (const [r, i] of paid) {
       if (r.worth == null) continue
       put('worth', i, Math.round(r.worth * S.cap)); put('worthnow', i, Math.round((r.alone || r).worth * S.cap)); put('surplus', i, Math.round((r.worth - r.pay) * S.cap))

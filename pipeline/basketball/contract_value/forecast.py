@@ -16,11 +16,14 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      age, level, draft slot (first three seasons only), height and weight. A player who is out of the league plays zero,
      so the risk of that is inside the number. A torn ACL, Achilles or knee tendon he is not back from counts by the day it
      happened: a year from then, however much of the next season that takes. An injury never adds minutes: he gets back what he missed at the most.
+     And whether his coach played him more or less once the playoffs came (playoffs.json), over the last three of them: the one
+     thing about the playoffs that said something about later seasons his regular seasons had not.
   4. Price: share of the cap = minutes x (a + price x level). The price of a point is GM Savant's (market_price.json);
      a is set so that the last finished season's league is worth what the league was paid. Never below the lowest minimum.
   5. Growth, for players under 27. Minutes times level is the middle of what may happen; the ones who break out also play more,
-     so on average they end up above it, high-usage starters most of all. How far, for each season ahead, is learned from what
-     players that young went on to be worth.
+     so on average they end up above it, high-usage starters most of all. A down year counts for less the younger he is: his best
+     minutes of the last three seasons are in it too. How far, for each season ahead, is learned from what players that young went
+     on to be worth, the ones who washed out counted at zero.
   6. The star premium. Points count the same in the standings whoever scores them, but teams pay more for each one when it comes
      from a player worth over 12% of the cap: nobody can play six men at once, and there are few of those players. Measured on
      what they signed for since 2011, held to the maximum each was allowed; it stops growing at 25%, where maximums hide the rest.
@@ -47,6 +50,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "public", "contract-value", "forecast.json")
 MODEL = os.path.join(HERE, "forecast_model.json")
 INJURIES = os.path.join(HERE, "injuries.json")
+PLAYOFFS = os.path.join(HERE, "playoffs.json")
 sys.path.insert(0, os.path.join(ROOT, "tools", "savant-value"))
 sys.path.insert(0, HERE)
 import terms as TERMS  # noqa: E402
@@ -147,6 +151,16 @@ def missed(ids, years):
     return np.minimum(np.array(got, float).reshape(-1, len(PILES)) / np.maximum(n, 1)[:, None], 1)
 
 
+def playoffs(ids, years):
+    """Minutes a game his coaches added (or took away) in his last three playoffs as of each summer: each against his last 41
+    games of that regular season, counted in full from 15 playoff games on, not at all under 4, and a third less a season back.
+    A season whose playoffs are still to come looks at the three before it. Zero for a man who has not been there."""
+    f = load("pipeline", "basketball", "contract_value", "playoffs.json")["seasons"]
+    ids, years = list(ids), [int(y) for y in years]
+    late = [0 if str(y) in f else 1 for y in years]
+    return np.array([sum(0.7 ** j * f.get(str(y - n - j), {}).get(str(i), 0.0) for j in range(3)) / 3 for i, y, n in zip(ids, years, late)])
+
+
 def torn(ids, years):
     """Share of the season after each of these he should still miss with a tear he had not come back from."""
     f = load("pipeline", "basketball", "contract_value", "injuries.json")["torn"]
@@ -221,6 +235,7 @@ def settled(d, part=1.0, only=None):
                 a = np.where(now & been, part * a + (1 - part) * older, a) if c != "here" else a
             b[f"{c}{j}"] = a
     b["torn"] = torn(b.id, b.y)
+    b["po"] = playoffs(b.id, b.y)
     b[["rapm_o", "rapm_d"]] = rapm(b.id, b.y)
     b["rapm_own"] = b.rapm_o.notna()
     for k, (a, bpm, onoff) in RAPM_NONE.items():
@@ -280,6 +295,7 @@ def minutes_inputs(b, level):
     x["long_big"] = x.long * (play * 48 - 20) / 10
     x["heals"], x["nags"], x["sat"] = out["heals"], out["nags"], out["sat"]
     x["torn"] = b.torn * play
+    x["po"], x["young_po"] = b.po, b.po * np.clip(GROWN + 0.5 - b.age, 0, 3) / 3
     x["height"], x["weight"], x["weight_old"] = b.ht - 79, (b.wt - 215) / 10, (b.wt - 215) / 10 * old
     return x
 
@@ -297,6 +313,13 @@ def healthy(b):
         full = np.where(b[f"here{j}"] > 0, np.maximum(g, 0.9), g)
         c[f"gs{j}"], c[f"ms{j}"] = full, b[f"ms{j}"] * np.where(g > 0, full / g.clip(lower=0.01), 1)
     return b.assign(torn=0.0, **c)
+
+
+def lost_one(b, level):
+    """A good young regular who just lost most of a season: under 45% of the games, 27 or younger, 25 minutes a game or more in one
+    of the last three seasons, about average or better, on the floor in one of the last two. The card says how players like him did."""
+    most = np.maximum(np.maximum(b.mp0.values, b.mp1.values), b.mp2.values)
+    return (b.gs0 < 0.45).values & (b.age < 28).values & (most >= 25) & (np.asarray(level) > -0.25) & ((b.here0 + b.here1).values > 0)
 
 
 def minutes_of(b, level, m):
@@ -331,10 +354,12 @@ def worth(lev, mins, price, floor):
 
 
 def growth_inputs(b, w):
-    """What growth is learned on: how young he is (years under 27, six at the most) times his worth, minutes, usage and BPM."""
+    """What growth is learned on: how young he is (years under 27, six at the most) times his worth, minutes, usage and BPM, and
+    times his biggest share of his team's minutes in the last three seasons and how far he is below it now."""
     t = np.clip(GROWN - b.age.values.astype(float), 0, 6)
     plays = t * (b.f_mpg + b.mu_mpg).values / 36
-    return np.array([t * w, plays, plays * b.f_usg.values / 10, plays * b.f_bp.values / 5]).T
+    best = np.maximum(np.maximum(b.ms0.values, b.ms1.values), b.ms2.values)
+    return np.array([t * w, plays, plays * b.f_usg.values / 10, plays * b.f_bp.values / 5, t * best, t * (best - b.ms0.values)]).T
 
 
 def starred(w, much):
@@ -422,18 +447,23 @@ def main():
         same["age"] = b.assign(age=27.0, exp=b.exp - (b.age - 27))
         same["health"] = healthy(b)
         same["height"] = b.assign(ht=b.groupby("pos").ht.transform("mean"))
+        same["playoffs"] = b.assign(po=0.0)
         same["draft"] = b.assign(lp=np.log(30) - 3.2)
         same["floor"] = b.assign(**{k: np.where(b.rapm_own, at_ + by * b.f_bp, b[k]) for k, (at_, by) in BOX.items()})
         same = {k: valued(v, *ahead(v, model), model, floor)[0] for k, v in same.items()}
         r = lambda v, n=4: [round(float(q), n) for q in v]  # noqa: E731
         why = load("pipeline", "basketball", "contract_value", "injuries.json")
-        players = {}
+        players, lost = {}, lost_one(b, lev[:, 0])
         for i, p in enumerate(b.itertuples()):
             o = {"w": r(w[i]), "l": r(lev[i], 2), "m": r(mins[i] * 48, 1), "age": round(float(p.age), 1), "pick": int(p.pick) if p.pick > 0 else None}
             o["if"] = {**{k: r(w[i] - v[i]) for k, v in same.items()}, "star": r(star[i])}
             out_ = absences(why, p.id, y)
             if out_:
                 o["out"] = out_
+            # how much of him is his own play: the rest is still the average at his position (Savant value's settling point)
+            o["own"] = round(100 * float(p.ev_rt / (p.ev_rt + LOOK["rt"][3])))
+            if lost[i]:
+                o["lost"] = 1
             if p.torn > 0:
                 o["torn"] = [why["torn"][str(y)][str(p.id)], round(float(p.torn), 3)]
             o["s"] = [[round(float(getattr(p, "f_" + k) + getattr(p, "mu_" + k)), 3), round(float(getattr(p, "mu_" + k)), 3),
@@ -442,7 +472,7 @@ def main():
         cap = cap_ahead(contracts, season(y + 1))
         caps, grow = caps_ahead(cap, season(y))
         out = {"season": season(y), "games": round(part * 82), "from": season(y + 1), "made_from": stamp(), "cap": cap, "caps": caps, "grow": grow, "price": {k: round(v, 7) if isinstance(v, float) else v for k, v in price.items()},
-               "stats": SHOWN, "back": {k: LOOK[k][2] for k in SHOWN}, "range": model["range"], "news": model["news"], "terms": TERMS.terms(season(y)), "tested": model["tested"],
+               "stats": SHOWN, "back": {k: LOOK[k][2] for k in SHOWN}, "range": model["range"], "news": model["news"], "lost": model["lost"], "moves": model["moves"], "terms": TERMS.terms(season(y)), "tested": model["tested"],
                "after": {k: v for k, v in model["recovery"].items() if any(k == a[1] for p in players.values() for a in p.get("out", []))}, "players": players}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

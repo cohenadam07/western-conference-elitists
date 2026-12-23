@@ -160,6 +160,11 @@
     if (y.owed) return 'Only ' + $M(y.owed) + ' is guaranteed. The chance his team wants the rest: ' + odds(y.stays) + '.';
     return (y.owed === 0 ? 'Not guaranteed' : 'Team option') + ', so it can only help the team: ' + odds(y.stays) + ' likely to keep him.';
   }
+  /* A flag over any price that rests more on the average player than on him. */
+  function lowNote(id) {
+    if (!dealable() || !SP.thin(FORE, id)) return '';
+    return '<p class="pv-low"><b>Low sample</b> His own NBA play is ' + (FORE.players[id].own || 'under 1') + '% of the evidence here. The rest is the average player at his position, so expect this to move.</p>';
+  }
   function wholeCard(S, r) {
     var d = wholeOf(S, r.id), nm = last(nameOf(r.id));
     if (!d || d.n < 2) return '';
@@ -167,7 +172,7 @@
     var all = SP.wholeDeals(S, FORE).list.length, near = Math.abs(d.net) < d.miss, k = kindOf(S.season, r.id), n = [];
     var top = Math.max(d.pay, d.worth), h = '<p class="pv-lead">' + esc(nm) + ': worth ' + $M(d.worth, 0) + ' of the ' + $M(d.pay, 0) + ' left on his contract.</p>';
     if (d.worth > d.pay) h = '<p class="pv-lead">' + esc(nm) + ': ' + $M(d.pay, 0) + ' left on his contract, worth ' + $M(d.worth, 0) + '.</p>';
-    h += '<p class="pv-net"><b class="' + (d.net < 0 ? 'neg' : '') + '">' + gain(d.net) + '</b><span>to his team' + (d.rank ? ', <b style="font:inherit;font-weight:600;color:inherit">' + ordinal(d.rank) + ' of ' + all + '</b> contracts' : '') + '</span></p>';
+    h += lowNote(r.id) + '<p class="pv-net"><b class="' + (d.net < 0 ? 'neg' : '') + '">' + gain(d.net) + '</b><span>to his team' + (d.rank ? ', <b style="font:inherit;font-weight:600;color:inherit">' + ordinal(d.rank) + ' of ' + all + '</b> contracts' : '') + '</span></p>';
     h += money('Left to pay, ' + span(d.from, d.to), d.pay, top, 'pv-paid') + money('Worth over the same seasons', d.worth, top, 'pv-worth');
     if (d.ext) h += '<ul class="pv-parts">' + [['The deal he is on', d.now], ['His extension, not started yet', d.ext]].map(function (x) {
       return '<li><span>' + x[0] + '<small>' + span(x[1].from, x[1].to) + ': pays ' + $M(x[1].pay) + ', worth ' + $M(x[1].worth) + '</small></span><b>' + gain(x[1].net) + '</b></li>';
@@ -207,7 +212,7 @@
     if (UI.end === 'worst') ids = ids.slice().reverse();
     var one = function (id, k) {
       var d = W.by[id], me = id === r.id;
-      return '<button type="button" class="pv-peer' + (me ? ' me' : '') + '" data-go="' + esc(id) + '"' + (me || !PIDX[id] ? ' disabled' : '') + '><span class="k">' + k + '</span>' + face(id, 36) + '<span>' + esc(nameOf(id)) + (d.ext ? '<br><small>extension counted</small>' : '') + '</span><span class="m">' + $M(d.pay, 0) + ' to ' + d.to.slice(0, 2) + d.to.slice(5) + '<br><b class="' + (d.net < 0 ? 'neg' : '') + '">' + gain(d.net) + '</b></span></button>';
+      return '<button type="button" class="pv-peer' + (me ? ' me' : '') + '" data-go="' + esc(id) + '"' + (me || !PIDX[id] ? ' disabled' : '') + '><span class="k">' + k + '</span>' + face(id, 36) + '<span>' + esc(nameOf(id)) + (d.ext || SP.thin(FORE, id) ? '<br><small>' + [d.ext ? 'extension counted' : '', SP.thin(FORE, id) ? 'low sample' : ''].filter(Boolean).join(', ') + '</small>' : '') + '</span><span class="m">' + $M(d.pay, 0) + ' to ' + d.to.slice(0, 2) + d.to.slice(5) + '<br><b class="' + (d.net < 0 ? 'neg' : '') + '">' + gain(d.net) + '</b></span></button>';
     };
     var at = ids.indexOf(r.id);
     return '<p class="pv-pool">What each contract gives or costs its team from this season to its last, options and extensions counted. ' + ids.length + ' contracts' + (UI.who === 'own' ? ', without rookie and minimum deals, whose pay the league sets' : '') + '.</p>' + ids.slice(0, 10).map(function (id, i) { return one(id, i + 1); }).join('') + (at > 9 ? one(r.id, at + 1) : '')
@@ -232,7 +237,7 @@
     var n = +UI.deal, q = SP.newDeal(FORE, id, n), low = q.worth < 1.25 * MODEL.floor, none = q.lo < MODEL.floor;
     var t = last(nameOf(id)) + ': a new ' + n + '-year deal is worth ' + (low ? 'about the minimum' : 'about ' + $M(q.dollars) + (n > 1 ? ' a year' : '')) + '.';
     var max = Math.max(q.hi, 0.05) * 1.04, X = function (v) { return (100 * Math.min(1, v / max)).toFixed(2); };
-    return '<p class="pv-lead">' + esc(t).replace(/\d-year/, '<span class="pv-nb">$&</span>') + '</p><div class="pv-range" role="img" aria-label="Likely range ' + $M(q.from) + ' to ' + $M(q.to) + ', forecast ' + $M(q.dollars) + '"><u style="left:' + X(q.lo) + '%;width:' + (X(q.hi) - X(q.lo)).toFixed(2) + '%"></u><i style="left:' + X(q.worth) + '%"></i></div>'
+    return '<p class="pv-lead">' + esc(t).replace(/\d-year/, '<span class="pv-nb">$&</span>') + '</p>' + lowNote(id) + '<div class="pv-range" role="img" aria-label="Likely range ' + $M(q.from) + ' to ' + $M(q.to) + ', forecast ' + $M(q.dollars) + '"><u style="left:' + X(q.lo) + '%;width:' + (X(q.hi) - X(q.lo)).toFixed(2) + '%"></u><i style="left:' + X(q.worth) + '%"></i></div>'
       + '<div class="pv-ends"><span>' + (none ? 'under ' + $M(MODEL.floor * FORE.cap.cap) : $M(q.from)) + '</span><span>' + $M(q.to) + '</span></div>'
       + '<p class="pv-pool">Of past players forecast like this, 1 in 10 ended up ' + (none ? 'worth less than a minimum salary' : 'worth less than <b>' + $M(q.from) + '</b>' + (n > 1 ? ' a year' : '')) + ', and 1 in 10 more than <b>' + $M(q.to) + '</b>. The model’s view, not a verdict.</p>';
   }
@@ -280,11 +285,15 @@
     add('age', 'Age', Math.floor(p.age) + ' now, against the same player at 27');
     add('floor', 'Beyond his box score', 'How his team does with him on the floor, teammates and opponents held equal (RAPM), against players with stats like his');
     add('health', 'Missed games', outs(p), true);
+    add('playoffs', 'Playoff minutes', 'How his minutes changed when the playoffs started, over his last three. Coaches who trust a player in May keep playing him')
     add('star', 'Star premium', 'Teams pay more for each point when it comes from a player worth over 12% of the cap');
     add('height', 'Height', (me && me.m && me.m.height ? esc(show(byKey('height'), me.m.height.season.v, null)) : 'his') + ', against the average ' + esc(me && me.pos ? me.pos.toLowerCase() : 'player at his position'));
     add('draft', 'Draft slot', (pick ? 'No. ' + pick : 'undrafted') + ', against a No. 30 pick. It stops counting after his third season');
     rows.sort(function (a, b) { return Math.abs(b[0]) - Math.abs(a[0]); });
     if (rows.length) h += '<h4 class="pv-h4">What moves his number' + (n > 1 ? ', a year' : '') + '</h4><ul class="pv-why">' + rows.map(function (x) { return '<li><span>' + x[1] + '<small>' + x[2] + '</small></span><b>' + (x[0] > 0 ? '+' : '') + $M(x[0]) + '</b></li>'; }).join('') + '</ul>';
+    if (p.lost) h += '<p class="pv-pool"><b>Missing a season, at his age.</b> ' + FORE.lost[1][0] + ' good young regulars before him lost most of a season. In their second and third seasons after, they played ' + FORE.lost[1][1].toFixed(1) + ' and ' + FORE.lost[2][1].toFixed(1) + ' more minutes a game than this forecast said, worth about ' + $M(FORE.lost[1][3] * FORE.caps[1]) + ' and ' + $M(FORE.lost[2][3] * FORE.caps[2]) + '. That is a small group, and adding it did not make forecasts better, so it is not in his price. Read the price as possibly a little low.</p>';
+    var V = FORE.moves, by3 = SP.newDeal(FORE, id, 3);
+    if (V && by3.worth > 0.03) h += '<p class="pv-pool"><b>If a new team signs him.</b> ' + V['new'] + ' players who signed with a new team since ' + V.from.slice(0, 4) + ' were worth about ' + $M(-V.gap * C) + ' a year less over three seasons than players at the same price and age who re-signed. Either their own teams knew something or the fit didn’t travel. It is not in his price.</p>';
     return h + '<p class="pv-pool">Each season is priced at the cap it will be played under: ' + (FORE.cap.set ? '' : 'a projected ') + $M(C, 0) + ' in ' + esc(FORE.cap.season) + ', then ' + (100 * FORE.grow).toFixed(1) + '% more every year.</p>';
   }
   function dealHow(id) {
@@ -299,15 +308,19 @@
       + ['<b>How good he will be.</b> His settled stats, how many threes, shots and free throws he takes, and how much his coaches play him.',
         '<b>What he does for his team.</b> RAPM on offense and on defense: how many points the team gains with him on the floor, whoever else is out there. It picks up screens, spacing, passing that leads to the assist, and defense that never shows in a box score.',
         '<b>Where he is headed.</b> Age, season by season. Draft slot counts for three seasons, less each time. After that, what he has done in the NBA already says everything his slot could.',
-        '<b>Room to grow.</b> Players under 27 get extra for the ones who break out, because those players get better and play more at the same time. High-usage starters get the most of it. It shrinks every year and is gone at 27.',
+        '<b>Room to grow.</b> Growth is not a straight line. Players jump at 19 to 21, slow by 23 and are level by about 25, and a big jump one year is partly given back the next. So this reads his age, usage, minutes and level, and his best season of the last three, not only the latest. It is gone at 27. Players who washed out of the league are counted at zero, so it is not learned from the survivors alone.',
         '<b>The star premium.</b> Up to 12% of the cap, teams pay the going price for each point. Above that each 1% of worth has cost them about ' + (1 + T.star.premium).toFixed(1) + '%, because one star is harder to find than two good players. It stops growing at 25% of the cap, where maximum contracts hide what teams would really pay.',
+        '<b>How much of it is him.</b> The fewer possessions he has played, the closer his numbers sit to the average at his position. Under half his own play, the price is marked low sample.',
         '<b>His size.</b> Height, and every stat is read against players at his position.',
-        '<b>How much he will play.</b> Minutes over three seasons, age, weight, and the chance he is out of the league by then.',
+        '<b>How much he will play.</b> Minutes over three seasons, age, weight, and the chance he is out of the league by then. Whether his coaches played him more or less in his last three playoffs counts too: it says how much they will play him later.',
         '<b>Why he missed games.</b> One long absence, even a torn Achilles or ACL, mostly comes back for a player who had a big role. A torn ACL, Achilles or knee tendon takes about a year at any age, so one torn in March costs most of the next season too. Knee, back and Achilles trouble that keeps returning is what predicts more missed games.',
         '<b>The market.</b> What teams have paid for a point, the same price GM Savant uses, and next season’s cap.'].map(function (t) { return '<li>' + t + '</li>'; }).join('')
-      + '<li><b>Tested and left out.</b> College stats and one-year trends told us nothing more once a player had two NBA seasons. A bonus for rare types, like centers who shoot threes, made the forecasts worse: there are few of them, but they have not helped teams win more than their other numbers say.</li>'
+      + '<li><b>Why three past seasons.</b> We tried none to eight. One past season makes this season’s worth miss by about 7% less than none, two take off a little more, and a third or more changes almost nothing. The stats behind a new deal go back up to eight, and three-point shooting a whole career.</li>'
+      + '<li><b>Tested and left out.</b> College stats, one-year trends, look-alike players, machine learning, shooting luck, changes in role and contract years told us nothing more that held up on seasons we kept back. High scorers have aged better past 30 than this expects, but nearly all of that is six or seven stars, so it isn’t in the price.'
+      + ' Skills that gain in the playoffs, such as rebounding and attacking weak defenders, are real but too small to call before a playoff run: pricing them made no forecast better. A bonus for rare types, like centers who shoot threes, made the forecasts worse: there are few of them, but they have not helped teams win more than their other numbers say.</li>'
       + '<li><b>Stars and winning.</b> We checked ' + T.star.games.toLocaleString('en-US') + ' games for a second bonus, in wins. There is none: the same talent wins as much spread over a team as in one star, in the playoffs too. The premium is about price, not about winning more.</li>'
-      + '<li><b>Left out,</b> because we have no reliable data: medical reports, how his game holds up in the playoffs, fit with a team, and money he brings in off the court.</li></ul>'
+      + '<li><b>Fit with teammates.</b> What he does for the men beside him is already in RAPM. We checked every five-man lineup since 2003-04 for anything beyond that. Two lead ball-handlers together score about 1 point per 100 less than their separate numbers say. Two non-shooters cost nothing extra we could measure, though three in a playoff game look costly, on very few minutes. That belongs to a lineup, not to one man, and counting it did not improve forecasts for players who changed teams, so it is not in his price.</li>'
+      + '<li><b>Left out,</b> because we have no reliable data: medical reports, and money he brings in off the court.</li></ul>'
       + '<p class="pv-pool"><b>How it tested.</b> Every season since ' + esc(T.from) + ' was forecast using only what was known the summer before. Given who played, it guessed all ' + T.teams.teams + ' teams’ point margins to within ' + T.teams.miss.toFixed(1) + ' points per 100 possessions, against ' + T.bpm.miss.toFixed(1) + ' for BPM alone. On ' + T.deals[0].toLocaleString('en-US') + ' real contracts, with no maximum or minimum deals, half its first-year prices were within ' + (100 * T.deals[1]).toFixed(1) + '% of the cap (about ' + $M(T.deals[1] * FORE.cap.cap) + ') of what the player signed for. It prices stars about ' + (100 * T.stars).toFixed(0) + '% of the cap higher than teams have paid the ones who signed for less than the maximum. On the ' + T.star.deals + ' best players to sign since ' + esc(T.star.tested_from) + ', maximums included, the star premium cut the average miss from ' + (100 * T.star.miss_without).toFixed(1) + '% of the cap to ' + (100 * T.star.miss).toFixed(1) + '%.</p></details>';
   }
   function payCard(S, r) {      // before 2005-06: what he was paid, and why no worth

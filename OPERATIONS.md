@@ -116,7 +116,7 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   GM Savant's price of a point (`market_price.json`) is refitted for last season and `contract_value/build.py` is run.
 - **The new-deal forecast held back (NBA Savant).** "NBA Savant new-deal forecast held back: ..." is the same gate on what
   a player would be worth on a new deal (`contract_value/forecast.py`). Only that card is hidden, and the next run that
-  passes brings it back. Once a year, after `build.py`: `forecast_fit.py draft` (June's class), then
+  passes brings it back. Once a year, after `build.py`: `forecast_fit.py draft` (June's class), `forecast_fit.py playoffs` (playoff minutes), then
   `forecast_fit.py <folder of player_games tables>`, then `forecast.py`. Until that is done `check:savant-paid` fails on
   "run forecast_fit.py for the season that finished". Who missed games and why (`contract_value/injuries.json`) is brought up
   to date by the same gate every night, from the night's box scores and ESPN's open injuries; "injuries.json was not brought

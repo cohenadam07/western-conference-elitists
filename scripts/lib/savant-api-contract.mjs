@@ -90,7 +90,7 @@ export function buildContractApi({ publicDir, html, only = null }) {
     deals = { season: fore.season, from: fore.from, cap: C, cap_season: fore.cap.season, cap_set: fore.cap.set, caps: fore.caps, cap_growth: fore.grow, players: {} }
     for (const id of Object.keys(fore.players)) {
       const p = fore.players[id]
-      deals.players[id] = { years: YEARS.map((n) => { const q = SP.newDeal(fore, id, n); return [$(q.dollars), $(q.from), $(q.to)] }), seasons: p.w.map((w, i) => [$(w * fore.caps[i]), p.m[i], p.l[i]]), age: p.age, pick: p.pick,
+      deals.players[id] = { years: YEARS.map((n) => { const q = SP.newDeal(fore, id, n); return [$(q.dollars), $(q.from), $(q.to)] }), seasons: p.w.map((w, i) => [$(w * fore.caps[i]), p.m[i], p.l[i]]), age: p.age, pick: p.pick, own: p.own,
         moves: YEARS.map((n) => { const by = SP.newDeal(fore, id, n).byDollars; return Object.fromEntries(Object.keys(GUIDE.MOVES).filter((k) => by[k] != null).map((k) => [k, $(by[k])])) }) }
     }
   }
@@ -99,7 +99,7 @@ export function buildContractApi({ publicDir, html, only = null }) {
   if (deals && fore.terms) {
     const S = M.seasonOf(now), W = SP.wholeDeals(S, fore), $ = Math.round, part = (x) => ({ from: x.from, to: x.to, pay: $(x.pay), worth: $(x.worth), net: $(x.net) })
     whole = { season: now, contracts: W.list.length, caps: fore.caps, cap_growth: fore.grow, players: {} }
-    for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
+    for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...(SP.thin(fore, id) ? { low: 1 } : {}), ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
       ...(w.ext ? { now: part(w.now), ext: part(w.ext) } : {}), years: w.years.map((y) => [y.season, $(y.pay), $(y.worth), $(y.counts), ...(y.who ? [y.who, +y.stays?.toFixed(3) || 0, y.owed] : [])]) }
   }
   const T = model.tested, F = fore?.tested
@@ -125,6 +125,8 @@ export function writeContractApi({ publicDir, dist, only = null }) {
     if (deals) for (const [id, d] of Object.entries(deals.players)) by[id] = [...(by[id] || Array(5).fill(null)), ...d.years[2]]
     // then the whole contract: worth minus pay, pay, worth, its place, and the same for an extension that has not started
     if (deals && out.whole) for (const [id, w] of Object.entries(out.whole.players)) if (!w.none) by[id] = [...(by[id] || []), ...Array(8).fill(null)].slice(0, 8).concat([w.net, w.pay, w.worth, w.rank, w.to, w.ext ? w.ext.net : null])
+    // and a mark when his forecast rests more on the average player than on his own play
+    if (deals) for (const [id, d] of Object.entries(deals.players)) if (d.own < SP.OWN) by[id] = [...by[id], ...Array(14).fill(null)].slice(0, 14).concat([1])
     if (!Object.keys(by).length) continue
     const b = Buffer.from(JSON.stringify({ schema: 1, season: s, ...(deals ? { minimum: Math.round((doc.floor / doc.cap) * deals.cap) } : {}), players: Object.fromEntries(Object.entries(by).map(([id, a]) => [id, tail(a)])) }))
     raw += b.length; files.push([`worth/${s}.json`, b])

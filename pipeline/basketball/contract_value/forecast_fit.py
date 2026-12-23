@@ -26,6 +26,8 @@ The box scores are the Data Room's player_games tables (release assets), as past
 
   python3 pipeline/basketball/contract_value/forecast_fit.py /tmp/player_games          about 25 seconds
   python3 pipeline/basketball/contract_value/forecast_fit.py draft                      rebuilds draft.json from the seed
+  python3 pipeline/basketball/contract_value/forecast_fit.py playoffs                   rebuilds playoffs.json from the rotation files, once a
+                                                                                        season's playoffs are over
 """
 import collections
 import glob
@@ -69,6 +71,31 @@ def draft():
     note = "Overall draft pick by NBA player id, from the NBA's PlayerIndex (pipeline/basketball/seed). A player who is not here went undrafted. Built by forecast_fit.py draft; add each June's class before the season."
     with open(os.path.join(F.HERE, "draft.json"), "w", encoding="utf-8") as h:
         json.dump({"note": note, "picks": {str(k): picks[k] for k in sorted(picks) if k in seen}}, h, separators=(",", ":"))
+
+
+def playoffs():
+    """playoffs.json: for every player who was in a playoff rotation, how many more minutes a game he played there than in the last
+    41 games he played of that regular season. From Coaching Savant's rotation files (who was on the floor, game by game)."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(F.ROOT, "public", "bcs", "data", "rotation", "*.json.gz"))):
+        with gzip.open(f, "rt", encoding="utf-8") as h:
+            t = json.load(h)
+        c = {k: i for i, k in enumerate(t["columns"])}
+        mins = {"RS": collections.defaultdict(list), "PO": collections.defaultdict(list)}
+        for r in t["rows"]:
+            if r[c["kind"]] in mins and str(r[c["pid"]]).isdigit():
+                mins[r[c["kind"]]][str(r[c["pid"]]), r[c["team"]]].append((r[c["date"]], sum(b - a for a, b in r[c["intervals"]]) / 60))
+        there = {}
+        for (i, team), games in mins["PO"].items():
+            before = [m for _, m in sorted(mins["RS"].get((i, team), []))[-41:]]
+            if len(before) >= 20 and len(games) >= 4:
+                there[i] = round((sum(m for _, m in games) / len(games) - sum(before) / len(before)) * min(len(games), 15) / 15, 2)
+        if there:
+            out[os.path.basename(f)[:4]] = {i: there[i] for i in sorted(there, key=int)}
+    note = "Minutes a game each player gained (or lost) in the playoffs against his last 41 games of that regular season, times his playoff games over 15 (15 at the most); players with 4 playoff games and 20 regular-season games for that team. By the year the season began. Built by forecast_fit.py playoffs from public/bcs/data/rotation; run it when a season's playoffs are over."
+    with open(F.PLAYOFFS, "w", encoding="utf-8") as h:
+        json.dump({"note": note, "seasons": out}, h, separators=(",", ":"))
+    print({y: len(v) for y, v in out.items()})
 
 
 def teams(folder, last):
@@ -317,6 +344,33 @@ def deals(b, w):
     return pd.DataFrame(out)
 
 
+def changed_teams(b, d, w, raw):
+    """Players who signed for more than the minimum, at the same forecast and age: how much less those who went to a new team were
+    worth a year over the next three seasons than those who stayed, as a share of the cap, with two standard errors. The same in the
+    summers to 2018 and since."""
+    ids, folder = {}, os.path.join(F.ROOT, "public", "contracts", "p")
+    for f in os.listdir(folder):
+        c = F.load("public", "contracts", "p", f)
+        if c.get("br_id"):
+            ids[c["br_id"]] = int(c["id"])
+    team, row, out = dict(zip(zip(d.id, d.y), d.team)), {k: i for i, k in enumerate(zip(b.id, b.y))}, []
+    for c in F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
+        a = c["seasons"][0]
+        who, y = ids.get(c["br_id"]), int(a["season"][:4])
+        i, was, now = row.get((who, y - 1)), team.get((who, y - 1)), team.get((who, y))
+        if a["type"] == "negotiated" and i is not None and was and now and not np.isnan(w[i, :3] + raw[i, :3]).any():
+            out.append((who, y, was != now, w[i, :3].mean(), b.age.iloc[i], raw[i, :3].mean() - w[i, :3].mean()))
+    t = pd.DataFrame(out, columns=["id", "y", "new", "w", "age", "e"]).drop_duplicates(["id", "y"])
+
+    def gap(t):
+        x = np.c_[t.new, np.ones(len(t)), t.w, t.age].astype(float)
+        g = np.linalg.inv(x.T @ x)
+        c = g @ x.T @ t.e.values
+        s = pd.DataFrame(x * (t.e.values - x @ c)[:, None]).groupby(t.id.values).sum().values
+        return {"new": int(t.new.sum()), "own": int((~t.new).sum()), "from": F.season(int(t.y.min())), "to": F.season(int(t.y.max())), "gap": round(float(c[0]), 4), "give_or_take": round(float(2 * np.sqrt((g @ s.T @ s @ g)[0, 0])), 4)}
+    return {**gap(t), "halves": [gap(t[t.y <= 2018]), gap(t[t.y > 2018])]}
+
+
 BUCKETS = (0, 0.015, 0.03, 0.05, 0.08, 0.12, 0.17, 0.24, 2)      # forecasts, as shares of the cap
 
 
@@ -384,6 +438,19 @@ def grew(b, base, w, raw):
             m = m0 & ~np.isnan(raw[:, h]) & ~np.isnan(w[:, h])
             rows.append([int(m.sum())] + [round(float(v[m, h].mean()), 4) for v in (base, w, raw)] + [round(rms(raw[m, h] - v[m, h]), 4) for v in (base, w)])
         out[name] = rows
+    return out
+
+
+def lost_a_season(b, o, lev, ms, w, raw):
+    """Good young regulars who lost most of a season (F.lost_one), each season ahead: how many, how many minutes a team game they
+    played beyond the forecast with its standard error, and how much more they were worth than it said, as a share of the cap.
+    A lift for them (one number, learned as each summer would have) took away half the lean and left the misses as big, so there
+    is none: the card says what became of players like him instead."""
+    who, out = F.lost_one(b, np.nan_to_num(lev[:, 0])) & (b.y >= GROWTH_FIRST - 1).values, []
+    for h in range(F.AHEAD):
+        m = who & ~np.isnan(raw[:, h]) & ~np.isnan(w[:, h])
+        e = 48 * (o[h].ms.values - ms[:, h])[m]
+        out.append([int(m.sum()), round(float(e.mean()), 1), round(float(e.std(ddof=1) / np.sqrt(m.sum())), 1), round(float((raw - w)[m, h].mean()), 4)])
     return out
 
 
@@ -545,6 +612,7 @@ def main(folder):
     much = np.array([stars.get(y + 1, 0.0) for y in b.y])[:, None]
     plain, w = w, F.starred(w, much)
     real, raw = F.starred(real, much), F.starred(raw, much)
+    model["moves"] = changed_teams(b, d, w, raw)
     no_max = deals(b, plain)                                  # no maximum among these, so the premium can only look too high on them
     t = deals(b, w)
     e1, e = np.abs(t.w1 - t["first"]), np.abs(t.w - t.avg)
@@ -567,6 +635,7 @@ def main(folder):
         model["range"][k] = rows_
         tests.setdefault("turned_out", {})[k] = {"players": int(ok.sum()), "forecast": round(float(x.mean()), 4), "was": round(float(y.mean()), 4), "r": round(float(np.corrcoef(x, y)[0, 1]), 3)}
     model["news"] = news(b, w)
+    model["lost"] = lost_a_season(b, o, lev, ms, w, raw)
     tests["span"] = span(b, w, real)
     # does it lean for one kind of player? What was forecast and what he turned out to be worth, season by season ahead
     tests["groups"] = {}
@@ -604,4 +673,4 @@ def main(folder):
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    draft() if sys.argv[1] == "draft" else main(sys.argv[1])
+    {"draft": draft, "playoffs": playoffs}.get(sys.argv[1], lambda: main(sys.argv[1]))()
