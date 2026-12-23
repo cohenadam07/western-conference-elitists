@@ -165,6 +165,7 @@ const redo = stale.slice(0, +maxStale)
 // oldest season first, newest last: the engine's view takes its columns from the newest file, so a table that gained
 // a column reads as before until the last upload
 for (const [t, cur, missing] of rows) console.log(t + ' ' + [...new Set([...(over ? [] : missing), ...redo.filter((x) => x[1] === t).map((x) => x[2]), cur])].sort().join(' '))
+for (const [t] of rows) { const h = redo.filter((x) => x[1] === t && releaseHosted(sport, t)).map((x) => x[2]); if (h.length) console.log('#HOLD ' + t + ' ' + h.join(',')) }
 console.log('#STALE ' + stale.length + ' ' + redo.length + ' ' + stale.filter((x) => !x[0]).length)
 const ch = Object.entries(changed).map(([k, [ss, why]]) => k + ': ' + ss.length + (ss.length > 1 ? ' (' + ss[0] + ' to ' + ss[ss.length - 1] + ')' : ' (' + ss[0] + ')') + ', first: ' + why)
 console.log('#CHANGED ' + Object.values(changed).reduce((n, [ss]) => n + ss.length, 0) + ' ' + (ch.join('; ') || 'none'))
@@ -235,18 +236,25 @@ for (const s of ss) { if (b && b.seasons[s]) m.tables[k].seasons[s] = b.seasons[
 if (!Object.keys(m.tables[k].seasons).length) delete m.tables[k]
 writeManifest(m)" "$OUT/manifest.before" "$SPORT.$1" "${@:2}"
 }
-# The seasons just held to their source: which published file each copy was made from, so the next run needs no download
-if [ -n "$SEEN" ]; then
+# keep_seen <table>: which published file each copy just held to its source was made from, so the next run needs no
+# download. Only after the table's own write went through: a write that is refused leaves the manifest as it was.
+keep_seen() {
+  local l; l=$(grep "^$1 " <<< "$SEEN") || return 0
   node --input-type=module -e "import { readManifest, writeManifest } from './pipeline/dataroom/parquet.mjs'
 const [sport, seen] = process.argv.slice(1); const m = readManifest()
 for (const l of seen.split('\n')) { const [t, s, sha] = l.split(' '); m.tables[sport + '.' + t].seasons[s].src_sha = sha }
-writeManifest(m)" "$SPORT" "$SEEN" || warn "Parquet: $SPORT: the checksums of the seasons just checked could not be kept; they are checked again next run"
-fi
+writeManifest(m)" "$SPORT" "$l" || warn "Parquet: $SPORT $1: the checksums of the seasons just checked could not be kept; they are checked again next run"
+}
 while read -r t seasons; do
   [ -n "$t" ] || continue
   [ "${REFUSED:-0}" = 1 ] && break        # an upload was refused: nothing more goes up (push.sh dr_put)
+  # A past season of a release-hosted table is named here because its published file changed, not because anybody chose
+  # it, so a schema change in the same run still holds it to the rows and values it had (--hold).
+  hold=$(sed -n "s/^#HOLD $t //p" <<< "$PLAN")
+  wrote=1
   # shellcheck disable=SC2086
-  if ! node pipeline/dataroom/parquet.mjs "$SPORT" "$t" $seasons --widen --out "$OUT" >"$OUT/said" 2>"$OUT/err"; then
+  if ! node pipeline/dataroom/parquet.mjs "$SPORT" "$t" $seasons --widen ${hold:+--hold "$hold"} --out "$OUT" >"$OUT/said" 2>"$OUT/err"; then
+    wrote=0
     warn "Parquet: $SPORT $t was not rewritten in full: $(grep -E '::warning::|Error' "$OUT/err" | tail -1 | cut -c1-300)"
   fi
   grep -E 'every season is written again|the schema change adds hold' "$OUT/said" | sed 's/^/Parquet: /'
@@ -270,6 +278,7 @@ while read -r t seasons; do
   done
   # shellcheck disable=SC2086
   [ -n "$bad" ] && keep_before "$t" $bad
+  [ $wrote = 1 ] && [ -n "$SEEN" ] && keep_seen "$t"
   rm -f "$OUT/$SPORT-$t-"*.parquet
 done <<< "$PAIRS"
 exit 0
