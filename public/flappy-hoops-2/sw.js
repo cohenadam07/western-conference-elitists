@@ -9,23 +9,23 @@
 // saved whole, every file checked against its fingerprint, before it replaces the old one: a download cut off half way
 // leaves the last good copy in place and carries on from there next time.
 const HOME = '/flappy-hoops-2/';           // '/flappy-hoops/'
-const BUILD = '72f2a7e58828';      // changes whenever any file does
+const BUILD = '57971c950720';      // changes whenever any file does
 const FILES = {
  "app2/icon-180.png": "sha256-q4dEdXzKUCdtJPdtQACVsQ4vBqVTbztjOi9zIU2lr+8=",
  "app2/icon-192.png": "sha256-UOiavz8mJFvG731nhonwd3lyDLJTdSai7twbuUflFNQ=",
  "app2/icon-512.png": "sha256-MCoBz5mja6tbP7OHfV8MChH6s4sKG2Sa9MFPiDOuOHI=",
  "app2/manifest.webmanifest": "sha256-EQKYcQOGjQA+dOWq3kPqRn1EQ1Q0sbS71TQMCmsZd8c=",
- "assets/college3d-zDmfdnRe.js": "sha256-hrVMQXv2i5opf0eHxwFkp/BvgryLMuUMvJgQDiZbzpE=",
+ "assets/college3d-BgWAraxG.js": "sha256-dnrwYMxuBTeAOlz9gS/mVuzRZaW6ejISJ3m6gzt8zbE=",
  "assets/fredoka-latin-DM6njrJ3.woff2": "sha256-mdbHjgQ3ENT4PtkHFneXmLewTraQ9z4K0OjzLR8OmMI=",
  "assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2": "sha256-bmGDRDNcxDb/0l3rpPTLWmDKbDpIMuZ/I2ykOSL3Tuo=",
  "assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2": "sha256-zsuPC8WLmWqCi8CiPigU5KzsM/D1Ma31ZcAkjiQgYeE=",
- "assets/index-ladX2V9v.css": "sha256-ASiIc0/f+sz/oWkvxvub37blrYVh2FSmKHBRy46L5+0=",
- "assets/index-zQSh5sUW.js": "sha256-TAwPryit851kFnpUiCJZQjaeJhLZWr5UwwQ2L/LtFqQ=",
+ "assets/index-Cb652LPx.js": "sha256-02xM7JTmEsW0bNskqYKjazkXdS5vUoGQTmLFNy0LEtY=",
+ "assets/index-TNcvNNP9.css": "sha256-W6TpAV5yHplsAyDpLJezlZu/9uhxS+ynIKV/+3Opots=",
  "assets/kit3d-BSGTm3a8.js": "sha256-lZuU/KfG3lj8+loG0GyH36qNBAadrYzhsyGXK6bskag=",
  "assets/phaser-BTGbtjln.js": "sha256-qar5gb/S2ipDgcW7c91QZIl+8HgVAPLip8/HLw/nxPA=",
- "assets/roadtrip3d-B2Al8Xpt.js": "sha256-2VlJ2YIWkR81nducahFymXredYiPYpWd3mqw39pBYKo=",
+ "assets/roadtrip3d-wl3kk_g5.js": "sha256-uFHiDdAzg9qOQggUQ7tiXQO+umt7So6YrDj8kP3UCv8=",
  "assets/three-Bv4WOKc2.js": "sha256-6EoakJnUdWUPORwCnEvnM0OAm1acvIm3JZ0PSToIVPU=",
- "index.html": "sha256-1vefnE4c73X0UDc0u0Kvc2Ntwey1VKV9etuqhvB4Z2Q="
+ "index.html": "sha256-4ntg7fyEHCPvYqMN4ACknGDRd+lOugZW1JDWvyKbRQo="
 };           // { 'assets/index-abc.js': 'sha256-…' }: everything the game can ask for
 const PAGE = 'index.html';
 const WAIT = 3500;                    // how long a page may take to answer before the saved copy opens instead (ms)
@@ -43,7 +43,11 @@ async function getFile(f, sum, older) {
   for (const c of older) { const r = await c.match(url(f)); if (r && r.headers.get(SUM) === sum) return r; }
   // (the browser refuses the answer if its fingerprint is wrong, so an error page or half a file is never saved. The page
   // carries its build's name instead of a fingerprint, since a host may add a tag of its own to it.)
-  const r = await fetch(url(f), { cache: 'no-cache', credentials: 'same-origin', ...(f === PAGE ? {} : { integrity: sum }) });
+  // The page has only just downloaded most of these itself, so take the browser's own copy first: saving is then done in a
+  // moment, before anyone has closed the game again. The fingerprint says whether that copy is the right one.
+  const ask = (cache) => fetch(url(f), { cache, credentials: 'same-origin', ...(f === PAGE ? {} : { integrity: sum }) });
+  let r = f === PAGE ? null : await ask('force-cache').catch(() => null);
+  if (!r || !r.ok) r = await ask('no-cache');
   if (!r.ok) throw new Error(`${f}: ${r.status}`);
   const body = await r.arrayBuffer();
   if (f === PAGE && !new TextDecoder().decode(body).includes(`name="fh-build" content="${BUILD}"`)) throw new Error('the page is from another build');
@@ -66,7 +70,7 @@ async function saveAll() {
 }
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
-  try { await saveAll(); } catch (err) { await tell({ t: 'failed' }); throw err; }
+  try { await saveAll(); } catch (err) { await tell({ t: 'failed', why: String(err && err.message || err).slice(0, 120) }); throw err; }
   await self.skipWaiting();                                         // (it only serves the page when the network can't, so it's safe to start now)
 })()));
 
@@ -80,7 +84,15 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await tell({ t: 'ready' });
 })()));
 
-self.addEventListener('message', (e) => { if (e.data && e.data.fh && e.data.t === 'build' && e.source) e.source.postMessage({ fh: 1, t: 'have', build: BUILD }); });
+// "What have you got?" Look before answering: a phone short of space can throw saved files away. If any are gone, fetch them.
+self.addEventListener('message', (e) => {
+  if (!(e.data && e.data.fh && e.data.t === 'build' && e.source)) return;
+  e.waitUntil((async () => {
+    const mine = await caches.open(CACHE), has = new Set((await mine.keys()).map((q) => q.url));
+    try { if (Object.keys(FILES).some((f) => !has.has(url(f)))) await saveAll(); e.source.postMessage({ fh: 1, t: 'have', build: BUILD }); }
+    catch (err) { e.source.postMessage({ fh: 1, t: 'failed', gone: true, build: BUILD, why: String(err && err.message || err).slice(0, 120) }); }
+  })());
+});
 
 /* ------------------------------------------------------------------ handing it over */
 
