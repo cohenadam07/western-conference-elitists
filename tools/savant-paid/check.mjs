@@ -33,7 +33,7 @@ import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-value.js'
 import '../../public/savant-paid.js'
-import { LOOK, ahead, boxOnly, history, lift, lostOne, price, stands, unhurt, worths } from './deal.mjs'
+import { LOOK, ahead, boxOnly, history, lift, lostOne, price, secondOpinion, stands, unhurt, worths } from './deal.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PUB = path.join(ROOT, 'public')
@@ -554,7 +554,8 @@ const rapmOf = (id, y) => {
 const cards = () => (PAST ||= history({ players: (s) => (NOWFILE.data[s] || OLD.data[s]).players, values: (rows) => SV.season(rows, VALUE, posOf), posOf, last: NOWY, live: NOWY, missed: MISSED, rapm: rapmOf, playoffs: PLAYOFFS.seasons }))
 const teamGames = () => { const a = [...cards().by.values()].map((m) => m.get(NOWY)?.games).filter(Boolean).sort((x, y) => x - y), h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 }
 const now = (id, change = {}) => { const b = stands(cards(), id, NOWY, Math.min(teamGames() / 82, 1), PICKS[id]); return b && { ...b, ...change } }
-const priced = (b) => worths(b, LEARNED, MODEL.floor), shares = (b) => priced(b).map((x) => x.worth)
+const LIKE = secondOpinion(JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'pipeline', 'basketball', 'contract_value', 'trees.json.gz'))).toString('utf8')))
+const priced = (b) => worths(b, LEARNED, MODEL.floor, LIKE), shares = (b) => priced(b).map((x) => x.worth)
 // after a merge the two files can be from different nights; the nightly gate (SAVANT_GATE) never lets that by
 const TOGETHER = FORE.made_from === NOWFILE.generated
 const ready = (t) => { if (process.env.SAVANT_GATE) assert.ok(TOGETHER, 'forecast.json was not made from tonight\'s stats'); if (FORE.wait) { assert.ok(teamGames() < SP.MIN_GAMES); return false } if (!TOGETHER) t.diagnostic(`forecast.json is from ${FORE.made_from}, the stats from ${NOWFILE.generated}: compared loosely`); return true }
@@ -641,6 +642,15 @@ test('new deal gate: every whole contract, worked out again from the contract fi
     d.years.forEach((y, i) => { if (y.who === 'm') assert.ok(Math.abs(y.counts + d.years.slice(i + 1).reduce((a, z) => a + z.counts, 0)) < 1, id); if (y.who) assert.ok(i > 0 && (y.who === 'm' || (y.stays >= 0 && y.stays <= 1)), id) })
   }
   assert.ok(W.list.every((id, i) => !i || W.by[id].net <= W.by[W.list[i - 1]].net), 'most to least')
+  // if he never missed a game: worked out twice too, never under his full-season worth for this season, and there for most regulars
+  let k = 0
+  for (const id of W.list) {
+    const e = SP.wholeDeal(S, FORE, id, true), q = two.players[id].every
+    if (!e || q == null) { assert.ok(!e && q == null, `${id}: ${e && e.net} against ${q}`); continue }
+    k++
+    assert.ok(Math.abs(e.net - q) < 1000 && Math.abs(e.years[0].worth - S.rows[id].full * S.cap) < 1 && e.years.slice(1).every((y, i) => y.worth >= W.by[id].years[i + 1].worth - 1), `${id}: ${e.net} against ${q}`)
+  }
+  assert.ok(k > 80, `${k} contracts`)
   // a pay moved by a million, an option the other way round, and an extension's start: each is noticed
   const id = W.list.find((k) => W.by[k].ext && W.by[k].n > 2), hurt = (f) => { const F = structuredClone(FORE); f(F.terms[id]); return wholeDiffer(SP.wholeDeals({ ...S, _deals: null }, F), two).bad.length }
   assert.ok(hurt((q) => { q.y[1][0] += 1e6 }) && hurt((q) => { q.y[q.y.length - 1] = [q.y.at(-1)[0], 'm'] }) && hurt((q) => { q.x++ }), 'a wrong term went by')
@@ -969,6 +979,32 @@ test('a new deal: the learned numbers are the ones that were tested, and the pri
   for (const q of [N.rapm_o, N.rapm_d, ...Object.values(N.box)]) assert.deepEqual(q.used, q.best)
   for (const q of [N.rapm_o, N.rapm_d]) assert.ok(q.miss.used < q.miss.zero && q.rookies > 500)
 })
+test('a new deal: the players most like him, by hand in both languages and as tested', () => {
+  // two trees. The first: under 30.5 years old is worth 20%; older, 5% when the lines said under 10% and 15% when they said that or more. The second says 10% to all
+  const b64 = (a, wide) => Buffer.from(wide ? new Uint16Array(a).buffer : new Uint8Array(a)).toString('base64')
+  const tree = { cuts: { age: [3.5], line: [0.1] }, ahead: [{ starts: [0, 5], by: b64([0, 255, 1, 255, 255, 255]), cut: b64([0, 0, 0, 0, 0, 0]), right: b64([2, 0, 2, 0, 0, 0], 1), say: b64([0, 2000, 0, 500, 1500, 1000], 1) }] }
+  const S = Object.fromEntries(Object.keys(LOOK).map((k) => [k, { off: 0, mean: k === 'mpg' ? 24 : 0, evidence: 0, now: 0 }]))
+  const him = (age) => ({ s: S, lp: 0, exp: 9, rapm: [0, 0], age, ht: 79, wt: 215, pos: 'Guard', po: 0, lately: [0, 1, 2].map(() => ({ role: 0.5, can: 24, known: 1, idle: 0 })) }), says = secondOpinion(tree)
+  const cases = [[29, 0.3, 0.15], [30.4, 0.1, 0.15], [30.5, 0.09, 0.075], [33, 0.1, 0.125]]
+  for (const [age, line, want] of cases) assert.ok(Math.abs(says(him(age), 0, line) - want) < 1e-12, `${age} ${line}: ${says(him(age), 0, line)}`)
+  // half and half, then the premium: lines 20%, trees 30%
+  assert.ok(Math.abs(lift(0.2, him(30), [0, 0, 0, 0, 0, 0], 0.5, 0.0077, () => 0.3).worth - (0.25 + 0.065)) < 1e-12)
+  const r = spawnSync('python3', ['-c', `import sys, json, numpy as np, pandas as pd
+sys.path.insert(0, 'pipeline/basketball/contract_value')
+import forecast as F
+t = json.loads(sys.argv[1])
+raw = lambda q, k: np.frombuffer(F.base64.b64decode(q), k).astype(int)
+forest = {'cuts': t['cuts'], 'ahead': [{'starts': np.array(h['starts']), 'by': raw(h['by'], 'u1'), 'cut': raw(h['cut'], 'u1'), 'right': raw(h['right'], '<u2'), 'say': raw(h['say'], '<i2')} for h in t['ahead']]}
+F.tree_inputs = lambda b: pd.DataFrame({'age': b.age - 27})
+print(json.dumps([float(F.like_him(pd.DataFrame({'age': [a]}), np.array([[w]]), forest)[0, 0]) for a, w, _ in json.loads(sys.argv[2])]))`, JSON.stringify(tree), JSON.stringify(cases)], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  JSON.parse(r.stdout).forEach((v, i) => assert.ok(Math.abs(v - cases[i][2]) < 1e-12, `${v} against ${cases[i]}`))
+  // it earned its place: closer for everyone in every season ahead and in most years; a good deal closer for stars past 30, three seasons out and more; and no worse for the others
+  const T = TESTS.trees
+  assert.ok(T.everyone.every(([n, lines, , both, won, of]) => n > 4000 && both < lines && won / of > 0.6), JSON.stringify(T.everyone))
+  assert.ok(T['stars 30 and up'].slice(2).every(([n, lines, , both]) => n >= 40 && both < 0.95 * lines))
+  for (const k of ['stars 27 to 29', 'stars under 27']) assert.ok(T[k].reduce((a, v) => a + v[0] * v[3], 0) < 1.02 * T[k].reduce((a, v) => a + v[0] * v[1], 0), k)
+})
 test('a new deal: room to grow and the star premium, by hand and as tested', () => {
   // 24 minutes a game, 24 years old, usage 6 points over his position, settled BPM +2, worth 20% of the cap before either step:
   // 3 years x (-.02 x .2 + 24/36 x (.003 + .002 x .6 + .005 x .4) + .001 x .7 - .002 x (.7 - .5)) = +.0013, then half of the 8.13%
@@ -982,7 +1018,7 @@ test('a new deal: room to grow and the star premium, by hand and as tested', () 
   // nobody 27 or older gains or loses by growth; nothing under 12% of the cap carries a premium; past 25% it stands still
   const flat = { ...LEARNED, growth: LEARNED.growth.map(() => [0, 0, 0, 0, 0, 0]) }, plain = { ...flat, star: 0 }, most = LEARNED.star * 0.13
   for (const b of real) {
-    const w = priced(b), f = worths(b, flat, MODEL.floor), z = worths(b, plain, MODEL.floor)
+    const w = priced(b), f = worths(b, flat, MODEL.floor, LIKE), z = worths(b, plain, MODEL.floor, LIKE)
     w.forEach((x, i) => {
       if (b.age >= 27) assert.equal(x.worth, f[i].worth, b.id)
       const raw = x.worth - x.star

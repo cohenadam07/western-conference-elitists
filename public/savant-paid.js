@@ -706,15 +706,23 @@
        pay, worth   all the seasons added up       net   what they count for, added up       salary   what the contract says, added up
        owed         what the team pays whatever happens, as the contract says it
        now, ext     the same three for the deal he is on and for an extension that has not started
-       miss         half of forecasts like it missed the seasons after this one by more than `miss` */
-  function wholeDeal(S, F, id) {
+       miss         half of forecasts like it missed the seasons after this one by more than `miss`
+     `every`: the same contract if he never missed a game. This season is his worth over a full one, and each later season has the minutes
+     a game he plays now for all 82. The star premium is worked out again on it. A season that already has more minutes keeps them. null
+     for a man under 20 minutes a game, or one with too few games to say. */
+  function everyGame(F, r, p, i) {
+    var star = p['if'].star[i], a = p.w[i] - star, m = p.m[i] / 48, now = r.min / r.games82 / 48, b = a * Math.max(m > 0 ? now / m : 1, 1);
+    return b + F.tested.star.premium * Math.max(Math.min(b, 0.25) - 0.12, 0);
+  }
+  function wholeDeal(S, F, id, every) {
     var r = S.rows[id], t = F && F.terms && F.terms[id], p = F && F.players && F.players[id];
     if (!S.live || !r || r.worth == null || !F || !F.terms) return null;
     var rows = t ? t.y : [[r.dollars]], n = rows.length, y0 = +S.season.slice(0, 4), left = 1 - F.games / 82, x = t && t.x || 0;
     if (n > 1 && !p) return {none: true, n: n};
+    if (every && (n < 2 || r.full == null || r.fullLow || !(r.min >= 20 * r.games82) || p.m.slice(0, n - 1).some(function (m) { return m < 8; }))) return null;
     var ys = rows.map(function (q, i) {
       var c = i ? F.caps[i - 1] : S.cap, k = S.cap / c, d = i ? q[0] : r.dollars;
-      return {season: (y0 + i) + '-' + String((y0 + i + 1) % 100).padStart(2, '0'), cap: c, salary: d, pay: d * k, worth: (i ? p.w[i - 1] : r.worth) * S.cap, who: i && q[1] || '', due: i && q[2] != null ? q[2] : null, owed: i && q[2] != null ? q[2] * k : null, ext: !!x && i >= x};
+      return {season: (y0 + i) + '-' + String((y0 + i + 1) % 100).padStart(2, '0'), cap: c, salary: d, pay: d * k, worth: (every ? (i ? everyGame(F, r, p, i - 1) : r.full) : i ? p.w[i - 1] : r.worth) * S.cap, who: i && q[1] || '', due: i && q[2] != null ? q[2] : null, owed: i && q[2] != null ? q[2] * k : null, ext: !!x && i >= x};
     });
     for (var i = n - 1, V = 0, was; i >= 0; i--) {
       var y = ys[i], g = y.worth - y.pay + V, sd = y.who && y.who !== 'm' ? spread(F, y.worth / S.cap, i - 1 + left) * S.cap : 0, o = y.owed || 0;

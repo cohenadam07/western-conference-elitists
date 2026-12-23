@@ -86,6 +86,43 @@ def contracts(now):
     return out
 
 
+def through(rows, worth, pay, caps, F, to_play):
+    """What the seasons from each one on are worth to the team, and how likely each option season is to be played for it."""
+    values, stays = [0.0] * (len(rows) + 1), [None] * len(rows)
+    for k in reversed(range(len(rows))):
+        gap, who, cut = worth[k] - pay[k] + values[k + 1], rows[k][2], (rows[k][3] or 0) / caps[k]
+        if who == "mutual":
+            values[k] = 0.0
+            continue
+        if who is None:
+            values[k] = gap
+            continue
+        years = min(k - 1 + to_play, len(F["news"]))
+        lo, hi = int(years), min(int(years) + 1, len(F["news"]))
+        var = [(follow(F["news"][str(h)], worth[k], 1) if h else 0) ** 2 for h in (lo, hi)]
+        sd = math.sqrt(var[0] + (years - lo) * (var[1] - var[0]))
+        if who == "player":
+            has = rows[k][3] is not None
+            values[k] = expect(lambda x: 0 if x > 0 else max(x, -cut) if has else x, gap, sd)
+            stays[k] = expect(lambda x: 1 if x < 0 else 0.5 if x == 0 else 0, gap, sd)
+        else:
+            values[k] = expect(lambda x: max(x, -cut), gap, sd)
+            stays[k] = expect(lambda x: 1 if x > -cut else 0.5 if x == -cut else 0, gap, sd)
+    return values, stays
+
+
+def never_out(rows, p, two, i, premium):
+    """His worth each season if he plays all 82 at the minutes a game he plays now; None for a man that can't be said of."""
+    full, ahead = two["full"].get(i), len(rows) - 1
+    if not ahead or not full or full[1] or i not in two["level"] or two["level"][i][3] < 20 or min(p["m"][:ahead]) < 8:
+        return None
+    out = [full[0]]
+    for w, star, m in zip(p["w"][:ahead], p["if"]["star"], p["m"]):
+        base = (w - star) * max(two["level"][i][3] / m, 1)
+        out.append(base + premium * (min(max(base, 0.12), 0.25) - 0.12))
+    return out
+
+
 def main():
     F = second.read("contract-value", "forecast.json")
     now = F["season"]
@@ -102,34 +139,17 @@ def main():
         growth, caps = F["cap"]["cap"] / sal["cap"], [sal["cap"]]
         for _ in rows[1:]:
             caps.append(caps[-1] * growth)
-        worth = [two["worth"][i][0]] + [p["w"][k] for k in range(len(rows) - 1)]
         salary = [d] + [r[1] for r in rows[1:]]
         pay = [a / c for a, c in zip(salary, caps)]
-        values, stays = [0.0] * (len(rows) + 1), [None] * len(rows)
-        for k in reversed(range(len(rows))):
-            gap, who, cut = worth[k] - pay[k] + values[k + 1], rows[k][2], (rows[k][3] or 0) / caps[k]
-            if who == "mutual":
-                values[k] = 0.0
-                continue
-            if who is None:
-                values[k] = gap
-                continue
-            years = min(k - 1 + to_play, len(F["news"]))
-            lo, hi = int(years), min(int(years) + 1, len(F["news"]))
-            var = [(follow(F["news"][str(h)], p["w"][k - 1], 1) if h else 0) ** 2 for h in (lo, hi)]
-            sd = math.sqrt(var[0] + (years - lo) * (var[1] - var[0]))
-            if who == "player":
-                has = rows[k][3] is not None
-                values[k] = expect(lambda x: 0 if x > 0 else max(x, -cut) if has else x, gap, sd)
-                stays[k] = expect(lambda x: 1 if x < 0 else 0.5 if x == 0 else 0, gap, sd)
-            else:
-                values[k] = expect(lambda x: max(x, -cut), gap, sd)
-                stays[k] = expect(lambda x: 1 if x > -cut else 0.5 if x == -cut else 0, gap, sd)
+        worth = [two["worth"][i][0]] + [p["w"][k] for k in range(len(rows) - 1)]
+        values, stays = through(rows, worth, pay, caps, F, to_play)
         now_ = sal["cap"]
         counts = [(values[k] - values[k + 1]) * now_ for k in range(len(rows))]
         x = [r[4] for r in rows]
         out[i] = {"net": values[0] * now_, "pay": sum(pay) * now_, "worth": sum(worth) * now_, "salary": sum(salary), "n": len(rows), "counts": counts, "stays": stays, "owed": sum((r[3] or 0) if r[2] else a for r, a in zip(rows, salary)),
                   "ext": sum(c for c, e in zip(counts, x) if e) if any(x) else None, "pool": d / sal["cap"] >= floor, "seasons": [r[0] for r in rows]}
+        every = never_out(rows, p, two, i, F["tested"]["star"]["premium"])
+        out[i]["every"] = every and through(rows, every, pay, caps, F, to_play)[0][0] * now_
         if p and len(rows) > 1:
             n = len(rows) - 1
             out[i]["miss"] = follow(F["range"][str(n)], sum(p["w"][:n]) / n, 4) * n * now_
