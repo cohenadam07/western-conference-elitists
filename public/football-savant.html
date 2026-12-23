@@ -399,6 +399,12 @@ body.lb-open .wrap,body.lb-open .home{display:none}
   overflow-x:auto;white-space:pre-wrap}
 .expl .caveat{font-size:13px;line-height:1.6;color:var(--muted);border-top:1px solid var(--line);
   padding-top:10px;margin-top:2px}
+.axt{width:100%;max-width:440px;border-collapse:collapse;margin:2px 0 8px;font-size:14px;color:var(--ink)}
+.axt th{font-weight:400;text-align:left;padding:5px 10px 5px 0;border-top:1px solid var(--line)}
+.axt td{font-family:var(--mono);text-align:right;white-space:nowrap;padding:5px 0;border-top:1px solid var(--line)}
+.axt .end th,.axt .end td{font-weight:600}
+.axt tr:first-child th,.axt tr:first-child td{border-top:0}
+.expl p.axn{font-size:13px;color:var(--muted)}
 .expl .src{display:block;margin-top:10px;font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;
   text-transform:uppercase;color:var(--faint)}
 
@@ -1522,7 +1528,7 @@ body{background-color:#1D6B3A;color:var(--ink);
    ========================================================================= */
 var DATA=null, CFG=null, METRICS=[], MBY={}, PIDX={}, NAMES=[];
 var cur=null, curId=null, curSeason=null;
-var VERSION='2.4.0';           // bumped on big releases only, never per deploy
+var VERSION='2.5.0';           // bumped on big releases only, never per deploy
 var baseline='season';        // 'season' | 'all' | 'pace' | 'exp' — who the bars are ranked against
 var formWin=0;                // 0 = the season; 4, 8, 17 = his last that many games
 var cohortMode='pos';         // 'pos' | 'side'
@@ -2285,6 +2291,9 @@ function barRow(m,p,season,pos){
       title='Expected points above a replacement '+posWord(pos,false)+' this season. The parts are each against an average one, so they do not add up to the total: '+vp.join(', ')+'.';
     }
   }
+  /* Adjusted EPA says what it started from; a tap on its name opens each part. */
+  var axFrom=p.ax&&!isCareer(season)&&AX_PLAIN[m.key];
+  if(axFrom&&!miss(p.m[axFrom])) tag+=' · from '+esc(fmt(m.unit,p.m[axFrom]))+' before adjusting';
   /* The second mark: where a number that has not settled is likely to end up. */
   var est=(!smp.ok&&estOn(season))?regressed(p,m,season):null;
   if(est){
@@ -3983,6 +3992,31 @@ function renderGapNote(pos){
 }
 
 /* ================= STAT EXPLAINER ========================================== */
+/* Adjusted EPA, taken apart: the plain number, what each thing around him was worth, and what is left. The parts are on
+   the player as `ax` (pipeline/football/adjepa/) and add up to the number on the bar. */
+var AX_PLAIN={epadbx:'epadb',epacarx:'epacar',pepax:'pepa'};
+/* The rest carry their parts under `axs`, one set a stat, and have no plain row on the card. [first line, note] */
+var AX_ONLY={epasnx:['EPA on his targets / pass-play snap','Plus means he had it harder than an average player at his position that season, so he gets it back. Minus means he had it easier.'],
+  rushepa:['Before adjusting','Plus means the offenses he faced were hard to get pressure on, so he gets it back. Minus means they gave it up easily.'],
+  covepa:['Before adjusting','Minus means he faced better passing games than average, so it comes off what he allowed. Plus means they were worse.'],
+  fgpax:['Next to the distance alone','Plus means he kicked in harder weather than average, so he gets it back.']};
+var AX_LABEL={def:'Defenses and coaches he faced',rec:'His receivers',line:'His line',blk:'Blocking by tight ends, receivers and backs',sit:'Down, distance, score and tempo',
+  play:'Play-action, screens and motion',wx:'Weather',qb:'His quarterback',
+  off:'The offenses he faced',spot:'Where he punted from',ret:'The return teams'};
+function axHTML(key,p){
+  var plain=AX_PLAIN[key], only=AX_ONLY[key], ax=p&&(only?(p.axs||{})[key]:p.ax);
+  if(!(plain||only)||!ax||cmp.length||miss(p.m[key])||(plain&&miss(p.m[plain]))) return '';
+  var from=plain?p.m[plain]:Object.keys(ax).reduce(function(v,k){ return v-ax[k]; },p.m[key]);
+  var sgn=function(v){ return (v<0?'−':'+')+Math.abs(v).toFixed(3); };
+  var rows=Object.keys(ax).map(function(k){
+    var label=AX_LABEL[k]||k;
+    return '<tr><th scope="row">'+esc(label)+'</th><td>'+sgn(ax[k])+'</td></tr>'; }).join('');
+  return '<h4>Where his number comes from</h4><table class="axt">'
+    +'<tr class="end"><th scope="row">'+esc(plain?MBY[plain].label:only[0])+'</th><td>'+sgn(from)+'</td></tr>'+rows
+    +'<tr class="end"><th scope="row">Adjusted</th><td>'+sgn(p.m[key])+'</td></tr></table>'
+    +'<p class="axn">'+(only?only[1]:'Plus means he had it harder than an average '+({epadbx:'quarterback',epacarx:'back',pepax:'punter'})[key]
+    +' that season, so he gets it back. Minus means he had help.')+'</p>';
+}
 function closeExpl(){
   if(openExpl){ var e=document.getElementById(openExpl); if(e) e.remove(); openExpl=null; }
 }
@@ -4002,6 +4036,7 @@ function toggleExpl(rowEl,key){
   el.className='expl'; el.id=id;
   el.innerHTML=
      '<h4>What it is</h4><p>'+esc(x.w||m.label)+'</p>'
+    +axHTML(key,cur)
     +(x.f?'<h4>How it\'s worked out</h4><div class="formula">'+esc(x.f)+'</div>':'')
     +'<h4 class="why">Why it matters</h4><p>'+esc(x.y||'')+'</p>'
     +'<span class="src">'+esc(meta.join(' · '))+'</span>';
@@ -4030,7 +4065,7 @@ function toggleExpl(rowEl,key){
 var chartMode='season';                 // remembered across charts for the session
 var SEASON_TOTAL_ONLY={g:1,avail:1,starts:1,posver:1,comp:1,
   // one opponent is not a schedule, a contract is not a game, and on/off needs a season
-  sosp:1,sosr:1,sospr:1,soso:1,epadbadj:1,epacaradj:1,apy:1,capshr:1,linescore:1,linecont:1,gwo:1,
+  sosp:1,sosr:1,sospr:1,soso:1,epadbadj:1,epacaradj:1,epadbx:1,epacarx:1,epasnx:1,rushepa:1,covepa:1,rsepa:1,fgpax:1,pepax:1,apy:1,capshr:1,linescore:1,linecont:1,gwo:1,
   prsoo:1,epaoo:1,sroo:1,depaoo:1,drsoo:1,dpepaoo:1,passshr:1,manrate:1,epaman:1,epazone:1,yptman:1,yptzone:1,
   // rare events: a game of these is a row of zeros with a one in it
   offsideg:1,rtpg:1,stripsk:1,sk3rd:1,covpen:1,covpenyds:1,penstall:1,penydg:1,pen100:1,dpig:1,dpiyds:1,

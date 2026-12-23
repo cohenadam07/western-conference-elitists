@@ -29,6 +29,7 @@ python3 ftn_agg.py            # FTN charting + pbp -> weekly charted rates (2022
 python3 line_agg.py           # depth charts -> which spot on the line each man played (2001+)
 python3 onfield_agg.py        # participation + pbp -> who was on the field, and what happened
 python3 roles_agg.py          # depth charts -> listed role: slot corner, linebacker spots (2025+)
+python3 adjepa/season.py 2026 # adjusted EPA for the season being played (2013+; see adjepa/README.md)
 NFL_ROUTES=../../public/football-routes python3 route_agg.py   # participation + pbp -> route trees (2016+)
 python3 maps.py               # agg/ -> maps/<season>.json + maps/index.json
 python3 build.py              # everything -> football-savant-data.json
