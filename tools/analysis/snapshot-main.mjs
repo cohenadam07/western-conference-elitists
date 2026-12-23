@@ -1,5 +1,5 @@
 // tools/analysis/snapshot-main.mjs — what main lists, for the "public connector unchanged" test. Run from a
-// checkout of main (git archive origin/main api src/data package.json scripts/lib public/savant-{ww,cbb,cfb}.js)
+// checkout of main (git archive origin/main api src/data package.json scripts/lib public/savant-{ww,cbb,cfb,paid}.js)
 // with node_modules beside it: node snapshot-main.mjs <out.json> <commit>. tools/analysis/check.mjs compares.
 import { writeFileSync } from "node:fs"
 import { createHash } from "node:crypto"

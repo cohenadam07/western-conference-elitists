@@ -294,8 +294,12 @@
     body.classList.toggle('ct-show', on);
   });
   document.addEventListener('keydown', function (e) {
-    if (!e.target || !e.target.matches || !e.target.matches('#ptabProfile, #ptabContract')) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); var b = document.getElementById(e.target.id === 'ptabProfile' ? 'ptabContract' : 'ptabProfile'); b.focus(); b.click(); }
+    if (!e.target || !e.target.matches || !e.target.matches('.ptabs [role="tab"]')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {      // every tab on the card, the Value tab's too
+      e.preventDefault();
+      var all = Array.prototype.slice.call(document.querySelectorAll('.ptabs [role="tab"]'));
+      var b = all[(all.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]; b.focus(); b.click();
+    }
   });
   // follow the card: a new player (or season) reloads the tab while it is open
   var _render = window.render;
@@ -340,10 +344,9 @@
   var _render = window.lbRender;
   if (typeof _render === 'function') {
     window.lbRender = function () {
-      var self = this, args = arguments;
       if (need() && LOADED[LB.season] !== true) {
         var s = LB.season;
-        loadSeason(s).then(function () { LOADED[s] = true; if (LB.season === s) _render.apply(self, args); });
+        loadSeason(s).then(function () { LOADED[s] = true; if (LB.season === s) window.lbRender(); });      // the whole chain: the Value tab adds its own line
         var host = document.getElementById('lbTable'); if (host) host.innerHTML = '<tr><td class="lb-empty">Loading ' + s + ' salaries…</td></tr>';
         return;
       }

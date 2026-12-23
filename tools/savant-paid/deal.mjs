@@ -1,0 +1,142 @@
+// A second calculation of what every player would be worth on a new deal, one player at a time and in another language than
+// pipeline/basketball/contract_value/forecast.py, from the same cards and the same learned numbers (forecast_model.json).
+// check.mjs compares the two, for every player. Savant value's rate comes from the page's own savant-value.js.
+
+// stat: [where it is on the card, what counts as its evidence, a season back counts, evidence worth as much as the average]
+export const LOOK = {
+  ts: ['ts', 'own', 0.5, 266], sh3: ['tp3', 'own', 0.95, 41], sh2: ['tp2', 'own', 0.55, 213], ft: ['ft', 'own', 0.55, 40],
+  a3: ['tp3a', 'poss', 0.25, 437], fta: ['fta', 'poss', 0.15, 109], tsa: [(c) => c.shots, 'poss', 0.25, 219], usg: ['usg', 'poss', 0.25, 219],
+  ast: ['ast', 'poss', 0.45, 437], tov75: ['tov75', 'poss', 0.45, 665], oreb: ['oreb', 'poss', 0.45, 1094], dreb: ['dreb', 'poss', 0.5, 656],
+  stl: ['stl', 'poss', 0.7, 1094], blk: ['blk', 'poss', 0.55, 437], onoff: ['onoffadj', 'both', 0.65, 1112],
+  mpg: [(c) => (c.gp ? c.min / c.gp : null), 'gp', 0.2, 11], rt: [(c) => c.rate, 'poss', 0.45, 1108],
+  bp: [(c) => (c.of('bpm') == null ? null : Math.min(18, Math.max(-15, c.of('bpm')))), 'poss', 0.35, 443],
+}
+// no RAPM on file: what young players with his BPM and on/off had, offense then defense
+const NO_RAPM = [[-0.262, 0.401, 0.237], [0.022, 0.07, 0.195]]
+const GAMES = { 1998: 50, 2011: 66, 2019: 72, 2020: 72 }
+const label = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`
+const WHY = ['heals', 'lasts', 'nags', 'sat']
+const above = (v, t) => Math.max(v - t, 0)
+
+/* Every card since 1996-97 by player and year. `players(season)` gives a season's rows, `values(rows)` its Savant values. */
+export function history({ players, values, posOf, last, live, missed, rapm, playoffs }) {
+  const by = new Map(), tall = {}, means = {}
+  for (let y = 1996; y <= last; y++) {
+    const rows = players(label(y)), value = values(rows)
+    for (const p of rows) {
+      const v = value.get(p.id)
+      if (!v) continue
+      const cell = (k) => p.m?.[k]?.season || {}, of = (k) => cell(k).v ?? null
+      const c = { y, p, pos: posOf(p), of, rate: v.rate, poss: cell('pts').n || 0, min: cell('onoffadj').n || cell('minshare').n || 0, gp: cell('avail').n || 0, own: (k) => cell(k).n || 0 }
+      c.games = y === live && of('avail') ? Math.max(Math.round((100 * c.gp) / of('avail')), c.gp, 1) : GAMES[y] || 82
+      c.shots = of('ts') && of('pts') != null ? (of('pts') * 100) / 75 / (2 * of('ts')) : 0
+      const off = c.min && of('minshare') && of('onoffadj') != null ? Math.max((100 * c.min) / of('minshare') - c.min, 1) : 0
+      c.both = off ? (c.min * off) / (c.min + off) : 0
+      c.stat = {}
+      for (const [k, [where, n]] of Object.entries(LOOK)) {
+        const x = typeof where === 'function' ? where(c) : of(where), m = n === 'own' ? c.own(where) : c[n]
+        if (x == null || !(m > 0)) continue
+        c.stat[k] = [x, m]
+        const t = (means[`${y} ${c.pos} ${k}`] ||= [0, 0])
+        t[0] += x * m; t[1] += m
+      }
+      if (of('height') != null) (tall[c.pos] ||= []).push(of('height'))
+      if (!by.has(p.id)) by.set(p.id, new Map())
+      by.get(p.id).set(y, c)
+    }
+  }
+  for (const k in tall) { const a = tall[k].sort((x, y) => x - y), h = a.length >> 1; tall[k] = a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 }
+  // games missed for each kind of reason, as a share of that season (injuries.json)
+  const lost = (id, y) => { const v = missed?.seasons[y]?.[id], n = y === missed?.live ? missed.games : GAMES[y] || 82; return Object.fromEntries(['heals', 'lasts', 'nags', 'sat'].map((k, i) => [k, v ? Math.min(v[i] / Math.max(n, 1), 1) : 0])) }
+  // share of the season after `y` still to miss with a torn ACL, Achilles or knee tendon: it takes a year from the day
+  const DAY = 864e5, start = (q) => Date.UTC(q, ...(q === 2011 ? [11, 25] : q === 2020 ? [11, 22] : [9, 21])), end = (q) => Date.UTC(q + 1, ...(q === 2020 ? [4, 16] : [3, 12]))
+  const torn = (id, y) => { const day = missed?.torn?.[y]?.[id]; return day ? Math.min(Math.max((Date.parse(day) + 365 * DAY - start(y + 1)) / (end(y + 1) - start(y + 1)), 0), 1) : 0 }
+  // 1 when he lost 20 games in a row of season `y` to one, or was not back from one when it ended
+  const tore = (id, y) => +(!!missed?.torn?.[y]?.[id] || (missed?.seasons[y]?.[id]?.[4] || []).some(([k]) => ['acl', 'achilles_tear', 'tendon_tear'].includes(k)))
+  // minutes a game his coaches added in his last three playoffs (playoffs.json), an older one counting for less
+  const po = (id, y) => { const f = playoffs || {}, top = f[y] ? y : y - 1; return [1, 0.7, 0.49].reduce((t, w, j) => t + w * (f[top - j]?.[id] || 0), 0) / 3 }
+  return { by, tall, lost, torn, tore, po, rapm, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
+}
+
+/* One player as he stands after year `y`, `part` of which has been played. null when he has not played in three years. */
+export function stands(H, id, y, part, pick) {
+  const mine = H.by.get(id), year = mine && [y, y - 1, y - 2].find((q) => mine.has(q))
+  if (year == null) return null
+  const c = mine.get(year), gap = y - year, s = {}
+  for (const [k, [, , back, k0]] of Object.entries(LOOK)) {
+    let sum = 0, n = k0, now = 0
+    for (let j = 0; j < 8; j++) {
+      const q = mine.get(y - j), x = q?.stat[k]
+      if (!x) continue
+      const w = x[1] * back ** (j ? j - (1 - part) / 2 : 0)
+      sum += w * (x[0] - H.mean(y - j, q.pos, k)); n += w
+      if (!j) now = w
+    }
+    s[k] = { off: sum / n, mean: H.mean(y, c.pos, k), evidence: n - k0, now }
+  }
+  const raw = [0, 1, 2, 3].map((j) => { const q = mine.get(y - j); return q ? { ms: q.min / (48 * q.games), gs: q.gp / q.games, mp: q.min / Math.max(q.gp, 1), in: 1, ...H.lost?.(id, y - j) } : { ms: 0, gs: 0, mp: 0, in: 0, ...H.lost?.(id, y - j) } })
+  // his team's last 82 games: this season's, then the end of the one before
+  const rolling = [0, 1, 2].map((j) => { const a = raw[j], b = raw[j + 1]; return part < 1 && b.in ? { in: a.in, ...Object.fromEntries(['ms', 'gs', 'mp', ...WHY].map((k) => [k, part * (a[k] || 0) + (1 - part) * (b[k] || 0)])) } : a })
+  // a man who has played this season so far is read as it should look when it ends instead: all the way from 80% of its games, not at all to 40% or for a rookie
+  const [t, u] = raw, trust = part < 1 && (c.p.exp ?? 5) + gap > 1 ? Math.min(above(t.gs, 0.4) / 0.4, 1) : 0
+  const go = Math.min(Math.max(0.2034 + 0.587 * t.gs + 0.087 * u.gs - 0.0086 * above(c.p.age == null ? 27 : c.p.age + gap, 30), 0), 1), games = 82 * part * t.gs
+  const a_game = u.mp > 0 ? (games * t.mp + 5 * u.mp) / (games + 5) : t.mp, played = part * t.gs + (1 - part) * go, ms = (part * t.gs * t.mp + (1 - part) * go * a_game) / 48
+  const ending = [{ gs: played, ms, mp: (48 * ms) / Math.max(played, 0.01), ...Object.fromEntries(WHY.map((k) => [k, part * (t[k] || 0)])) }, raw[1], raw[2]]
+  const lately = rolling.map((n, j) => ({ in: n.in, ...Object.fromEntries(['ms', 'gs', 'mp', ...WHY].map((k) => [k, trust * (ending[j][k] || 0) + (1 - trust) * (n[k] || 0)])) }))
+  // this season's RAPM counts for as much of the season as has been played; the rest is the last one before it, or what men like him had
+  const fresh = H.rapm?.(id, y), began = H.rapm?.(id, y - 1) || H.rapm?.(id, y - 2)
+  return { id, s, lately, torn: H.torn?.(id, y) || 0, tear: H.tore?.(id, y) || 0, po: H.po?.(id, y) || 0, own: !!(fresh || began), rapm: [0, 1].map((n) => { const was = began ? began[n] : NO_RAPM[n][0] + NO_RAPM[n][1] * s.bp.off + NO_RAPM[n][2] * s.onoff.off; return fresh ? part * fresh[n] + (1 - part) * was : was }), played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
+}
+
+/* The same man with the RAPM and on/off his BPM usually comes with. No change when he has no RAPM of his own. */
+export const boxOnly = (b) => (b.own ? { ...b, rapm: [-0.137 + 0.513 * b.s.bp.off, 0.018 + 0.131 * b.s.bp.off], s: { ...b.s, onoff: { ...b.s.onoff, off: 0.403 + 0.675 * b.s.bp.off } } } : b)
+
+/* The same man had he not missed a game. */
+export const unhurt = (b) => ({ ...b, torn: 0, tear: 0, lately: b.lately.map((n) => { const g = n.in ? Math.max(n.gs, 0.9) : n.gs; return { ...n, heals: 0, lasts: 0, nags: 0, sat: 0, gs: g, ms: n.gs > 0 ? (n.ms * g) / Math.max(n.gs, 0.01) : n.ms } }) })
+
+/* His level and minutes in each of the next five seasons. */
+export function ahead(b, model) {
+  const s = b.s, off = (k) => s[k].off, a = b.age, young = above(23, a), old = above(a, 30), older = above(a, 34), fit = unhurt(b).lately
+  const know = Math.log(s.rt.evidence + 500), slot = b.lp * Math.min(Math.max((4 - b.exp) / 3, 0), 1), play = (off('mpg') + s.mpg.mean) / 48
+  const x = {
+    ...Object.fromEntries(['tsa', 'usg', 'ast', 'tov75', 'oreb', 'dreb', 'stl', 'blk', 'a3', 'fta', 'onoff', 'bp', 'rt'].map((k) => [k, off(k)])),
+    eff: 2 * (off('tsa') + s.tsa.mean) * off('ts'), sh3: off('sh3') * Math.max(off('a3') + s.a3.mean, 0), ft: off('ft') * Math.max(off('fta') + s.fta.mean, 0),
+    age: a - 27, young, old, older, pick: slot, exp: b.exp, mpg: off('mpg'), sample: know,
+    young_usg: young * off('usg'), young_bp: young * off('bp'), old_bp: old * off('bp'), old_stl: old * off('stl'), old_fta: old * off('fta'),
+    rapm_o: b.rapm[0], rapm_d: b.rapm[1], star: above(off('bp'), 2), superstar: above(off('bp'), 4), height: b.ht - 79, Wing: +(b.pos === 'Wing'), Forward: +(b.pos === 'Forward'), Center: +(b.pos === 'Center'),
+  }
+  const line = (m, v) => Object.entries(m.by).reduce((t, [k, w]) => { if (!(k in v)) throw new Error(`no input ${k}`); return t + w * v[k] }, m.at)
+  const lostTo = (seasons, k) => seasons.reduce((t, n, j) => t + (n[k] || 0) / 2 ** j, 0) * play
+  let before = Infinity
+  return model.ahead.map((h) => {
+    const level = line(h.level, x), good = Math.max(level, 0)
+    const minutes = ([n0, n1, n2], a, torn) => { const old = above(a, 30), older = above(a, 34), all = [n0, n1, n2], long = lostTo(all, 'heals') + lostTo(all, 'lasts'); return line(h.minutes, {
+      po: b.po, young_po: (b.po * Math.min(above(27.5, b.age), 3)) / 3, torn: torn * play, long, long_big: long * (play * 48 - 20) / 10, heals: lostTo(all, 'heals'), nags: lostTo(all, 'nags'), sat: lostTo(all, 'sat'),
+      ms0: n0.ms, ms1: n1.ms, ms2: n2.ms, in0: n0.in, in1: n1.in, in2: n2.in, mp0: n0.mp, mp1: n1.mp, gs0: n0.gs, gs1: n1.gs, gs2: n2.gs, low: above(0.2, n0.ms),
+      age: a - 27, young, old, older, young_ms: young * n0.ms, old_ms: old * n0.ms, older_ms: older * n0.ms, level, good, poor: Math.min(level + 3, 0),
+      level_ms: level * n0.ms, level_old: level * old, sample: know, level_sample: level * know, good_old: Math.min(good, 3) * old,
+      pick: slot, exp: Math.min(b.exp, 12), height: b.ht - 79, weight: (b.wt - 215) / 10, weight_old: ((b.wt - 215) / 10) * old,
+    }) }
+    // an injury never adds minutes, nor does a birthday past 30, and from 32 on no season has more of them than the one before
+    const m = Math.min(Math.max(Math.min(...[a, Math.min(a, 34), Math.min(a, 30)].flatMap((x) => [minutes(b.lately, x, b.torn || 0), minutes(fit, x, 0)])), 0), h.most)
+    before = a >= 32 ? Math.min(m, before) : m
+    return { level: level + (h.tear || 0) * (b.tear || 0), minutes: before }      // `tear`: not all the way back, the season after one
+  })
+}
+
+const HUNDREDS = (82 * 48 * 2.08) / 100      // possessions, in hundreds, for a man who never sits
+export const price = (q, p) => q.minutes * (p.a + p.point * HUNDREDS * q.level)
+
+/* What each season is worth as a share of the cap, and how much of it is the star premium. Players under 27 end up above
+   minutes times level by an amount that depends on their worth, minutes, usage, BPM and best season of the last three; the part of a worth between 12% and
+   25% of the cap then costs more than its points. */
+export function lift(w, b, [own, plays, usage, bpm, best, below], premium, floor) {
+  const years = Math.min(above(27, b.age), 6), min = b.s.mpg.off + b.s.mpg.mean, top = Math.max(...b.lately.map((n) => n.ms))
+  const grown = Math.max(w + years * (own * w + (min / 36) * (plays + (usage * b.s.usg.off) / 10 + (bpm * b.s.bp.off) / 5) + best * top + below * (top - b.lately[0].ms)), floor)
+  const star = premium * (grown > 0.25 ? 0.13 : above(grown, 0.12))
+  return { worth: grown + star, star }
+}
+export const worths = (b, model, floor) => ahead(b, model).map((q, i) => lift(Math.max(price(q, model.price), floor), b, model.growth[i], model.star, floor))
+
+/* A good young regular who lost most of a season: the card says how players like him did after. Not in his price. */
+export const lostOne = (b, level) => b.lately[0].gs < 0.45 && b.age < 28 && Math.max(...b.lately.map((n) => n.mp)) >= 25 && level > -0.25 && b.lately[0].in + b.lately[1].in > 0

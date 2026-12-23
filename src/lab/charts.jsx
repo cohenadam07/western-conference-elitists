@@ -2,7 +2,7 @@
 // alone (every mark that matters is labelled), no radar, pie or 3D.
 
 import { useMemo, useState } from 'react'
-import { colorAt, miss, ordinal } from './engine.js'
+import { axis, colorAt, miss, ordinal } from './engine.js'
 
 export const POS_COLORS = { Guard: '#22395A', Wing: '#C2A263', Big: '#BC3A2C', Forward: '#3E7A6E', Center: '#BC3A2C' }
 const posColor = (p) => POS_COLORS[p] || '#22395A'
@@ -82,8 +82,8 @@ export function Scatter({ pts, xs, ys, xLabel, yLabel, width = 860, height = 520
   return (
     <div className="lab-chartbox">
       <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`${yLabel} against ${xLabel}`}>
-        {xt.map((t) => <g key={'x' + t}><line x1={sx(t)} x2={sx(t)} y1={m.t} y2={m.t + H} stroke={LINE} /><text x={sx(t)} y={m.t + H + 16} textAnchor="middle" fontFamily={MONO} fontSize="11" fill={FAINT}>{xs.fmt(t)}</text></g>)}
-        {yt.map((t) => <g key={'y' + t}><line x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} stroke={LINE} /><text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontFamily={MONO} fontSize="11" fill={FAINT}>{ys.fmt(t)}</text></g>)}
+        {xt.map((t) => <g key={'x' + t}><line x1={sx(t)} x2={sx(t)} y1={m.t} y2={m.t + H} stroke={LINE} /><text x={sx(t)} y={m.t + H + 16} textAnchor="middle" fontFamily={MONO} fontSize="11" fill={FAINT}>{axis(xs, t)}</text></g>)}
+        {yt.map((t) => <g key={'y' + t}><line x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} stroke={LINE} /><text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontFamily={MONO} fontSize="11" fill={FAINT}>{axis(ys, t)}</text></g>)}
         <line x1={sx(model.mx)} x2={sx(model.mx)} y1={m.t} y2={m.t + H} stroke="#C2A263" strokeDasharray="4 4" strokeWidth="1.5" />
         <line x1={m.l} x2={m.l + W} y1={sy(model.my)} y2={sy(model.my)} stroke="#C2A263" strokeDasharray="4 4" strokeWidth="1.5" />
         <text x={m.l + W - 4} y={16} textAnchor="end" fontFamily={MONO} fontSize="10" fill={MUTED} letterSpacing=".08em">{(xs.lower ? '' : 'MORE ') + cutLabel(xLabel, 22) + ' →' + (xs.lower ? ' (LOWER IS BETTER)' : '')}</text>
@@ -141,7 +141,7 @@ export function Bars({ rows, stat, width = 860, onPick, svgRef, start = 0 }) {
           return (
             <g key={r.id + (r.season || '') + (r.pos || '')} style={{ cursor: 'pointer' }} onClick={() => onPick && onPick(r)}>
               {i % 2 === 1 && <rect x={0} y={y} width={width} height={rowH} fill="#FAFAFA" />}
-              <text x={8} y={y + 23} fontFamily={MONO} fontSize="11" fill={FAINT}>{start + i + 1}</text>
+              <text x={8} y={y + 23} fontFamily={MONO} fontSize="11" fill={FAINT}>{r.n || start + i + 1}</text>
               <text x={40} y={y + 17} fontFamily={SANS} fontSize="12.5" fontWeight="600" fill={INK}>{fit(r.name, room, 12.5)}</text>
               {r.tag && <text x={40} y={y + 31} fontFamily={MONO} fontSize="10" fill={MUTED}>{fit(r.tag, room, 10)}</text>}
               <rect x={x0} y={y + 8} width={Math.max(2, x1 - x0)} height={rowH - 16} rx="2" fill={colorAt(r.pct)} />
@@ -185,7 +185,7 @@ export function Swarm({ pts, stat, width = 860, height = 260, highlight = new Se
   return (
     <div className="lab-chartbox">
       <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`Distribution of ${stat.label}`}>
-        {ticks.map((t) => <g key={t}><line x1={model.sx(t)} x2={model.sx(t)} y1={m.t} y2={height - m.b} stroke={LINE} /><text x={model.sx(t)} y={height - m.b + 16} textAnchor="middle" fontFamily={MONO} fontSize="11" fill={FAINT}>{stat.fmt(t)}</text></g>)}
+        {ticks.map((t) => <g key={t}><line x1={model.sx(t)} x2={model.sx(t)} y1={m.t} y2={height - m.b} stroke={LINE} /><text x={model.sx(t)} y={height - m.b + 16} textAnchor="middle" fontFamily={MONO} fontSize="11" fill={FAINT}>{axis(stat, t)}</text></g>)}
         {model.placed.map((o) => {
           const hl = highlight.has(o.p.id)
           return <circle key={o.p.id + (o.p.season || '')} cx={o.x} cy={o.y} r={hl ? model.r + 2.5 : model.r} fill={colorAt(o.p.pct)} stroke={hl ? INK : '#fff'} strokeWidth={hl ? 2 : 0.6} style={{ cursor: 'pointer' }}
@@ -235,11 +235,13 @@ export function Dumbbell({ rows, stat, fromLabel, toLabel, width = 860, onPick, 
 
 // ---- trend over seasons ------------------------------------------------------------------
 
+// the name at the end of a line; a phone has room for V. Wembanyama
+const endName = (n, narrow) => { const x = narrow && n.length > 13 ? short2(n) : n, most = narrow ? 14 : 16; return x.length > most ? x.slice(0, most - 1) + '…' : x }
 const LINE_COLORS = ['#22395A', '#BC3A2C', '#C2A263', '#3A6B54', '#6B4E8C', '#1C4E86']
 
 export function Trend({ series, seasons, stat, width = 860, height = 420, svgRef }) {
   const [tip, setTip] = useState(null)
-  const m = { l: 52, r: width < 600 ? 96 : 130, t: 18, b: 40 }
+  const m = { l: 52, r: width < 600 ? 110 : 130, t: 18, b: 40 }
   const W = width - m.l - m.r, H = height - m.t - m.b
   const vals = series.flatMap((s) => s.points.map((p) => p.v)).filter((v) => !miss(v))
   if (!vals.length) return <Empty text="Pick names to see their seasons." />
@@ -248,7 +250,7 @@ export function Trend({ series, seasons, stat, width = 860, height = 420, svgRef
   const sx = (i) => m.l + (seasons.length < 2 ? W / 2 : (i / (seasons.length - 1)) * W)
   const sy = (v) => m.t + H - ((v - lo) / (hi - lo)) * H
   const yt = niceTicks(lo, hi)
-  const every = Math.max(1, Math.ceil(seasons.length / 10))
+  const every = Math.max(1, Math.ceil(seasons.length / 10), Math.ceil((50 * (seasons.length - 1)) / W))      // a season's name needs 50 px
   // End labels: spread apart so tied or close finishes stay readable (14px apart, inside the plot).
   const ends = series.map((s, k) => {
     const pts = s.points.map((p) => ({ ...p, i: seasons.indexOf(p.season) })).filter((p) => p.i >= 0 && !miss(p.v))
@@ -269,8 +271,8 @@ export function Trend({ series, seasons, stat, width = 860, height = 420, svgRef
     <div className="lab-chartbox">
       <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="lab-svg" role="img" aria-label={`${stat.label} by season`}>
         <Defs />
-        {yt.map((t) => <g key={t}><line x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} stroke={LINE} /><text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontFamily={MONO} fontSize="11" fill={FAINT}>{stat.fmt(t)}</text></g>)}
-        {seasons.map((s, i) => (i % every === 0 || i === seasons.length - 1) && <text key={s} x={sx(i)} y={m.t + H + 18} textAnchor="middle" fontFamily={MONO} fontSize="10.5" fill={FAINT}>{s}</text>)}
+        {yt.map((t) => <g key={t}><line x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} stroke={LINE} /><text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontFamily={MONO} fontSize="11" fill={FAINT}>{axis(stat, t)}</text></g>)}
+        {seasons.map((s, i) => (seasons.length - 1 - i) % every === 0 && <text key={s} x={sx(i)} y={m.t + H + 18} textAnchor="middle" fontFamily={MONO} fontSize="10.5" fill={FAINT}>{s}</text>)}
         {series.map((s, k) => {
           const c = s.color || LINE_COLORS[k % LINE_COLORS.length]
           const pts = s.points.map((p) => ({ ...p, i: seasons.indexOf(p.season) })).filter((p) => p.i >= 0 && !miss(p.v))
@@ -284,7 +286,7 @@ export function Trend({ series, seasons, stat, width = 860, height = 420, svgRef
                 onMouseEnter={(e) => setTip({ x: e.nativeEvent.offsetX + 12, y: e.nativeEvent.offsetY + 12, title: s.name + ' · ' + p.season, lines: [`${stat.label}: ${stat.fmt(p.v)}`, p.pct != null ? ordinal(p.pct) + ' percentile' : '', p.low ? 'small sample' : ''] })}
                 onMouseLeave={() => setTip(null)} />)}
               {last && Math.abs(endAt[k] - sy(last.v)) > 2 && <line x1={sx(last.i) + 5} y1={sy(last.v)} x2={sx(last.i) + 9} y2={endAt[k]} stroke={c} strokeWidth="1" />}
-              {last && <text x={sx(last.i) + 10} y={endAt[k] + 4} fontFamily={SANS} fontSize="12" fontWeight="600" fill={c}>{s.name.length > 16 ? s.name.slice(0, 15) + '…' : s.name}</text>}
+              {last && <text x={sx(last.i) + 10} y={endAt[k] + 4} fontFamily={SANS} fontSize="12" fontWeight="600" fill={c}>{endName(s.name, width < 600)}</text>}
             </g>
           )
         })}
@@ -416,7 +418,7 @@ export function RollChart({ series, league, xTicks, breaks = [], stat, focus, wi
             </g>
           )
         })}
-        {yt.map((t) => <g key={t}><line x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} stroke={LINE} /><text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontFamily={MONO} fontSize="11" fill={FAINT}>{stat.fmt(t)}</text></g>)}
+        {yt.map((t) => <g key={t}><line x1={m.l} x2={m.l + W} y1={sy(t)} y2={sy(t)} stroke={LINE} /><text x={m.l - 8} y={sy(t) + 4} textAnchor="end" fontFamily={MONO} fontSize="11" fill={FAINT}>{axis(stat, t)}</text></g>)}
         {xTicks.filter((t) => t.x >= x0 && t.x <= x1).map((t) => <text key={'x' + t.x} x={sx(t.x)} y={m.t + H + 18} textAnchor="middle" fontFamily={MONO} fontSize="10.5" fill={FAINT}>{t.label}</text>)}
         {breaks.filter((b) => b.x > x0 && b.x < x1).map((b) => <g key={'s' + b.x}><line x1={sx(b.x)} x2={sx(b.x)} y1={m.t} y2={m.t + H} stroke={FAINT} strokeDasharray="2 3" /><text x={sx(b.x) + 4} y={m.t + 10} fontFamily={MONO} fontSize="10" fill={MUTED}>{b.label}</text></g>)}
         {league && (() => {

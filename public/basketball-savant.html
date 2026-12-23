@@ -11,7 +11,7 @@
 <style>
 :root{
   --bg:#ECEBE8; --surface:#FFFFFF; --ink:#191B1F; --muted:#4E535B; --faint:#8B9099;
-  --line:#E1E0DC; --track:#E9E8E4;
+  --line:#E1E0DC; --track:#E9E8E4; --sunk:#F6F5F2;
   --navy:#22395A; --gold:#C2A263; --red:#BC3A2C; --accent:#22395A;
   --c-lo:#1C4E86; --c-mid:#C2C0B6; --c-hi:#BC3A2C; --hatch:rgba(20,26,32,.22);
   --disp:'Newsreader',Georgia,serif; --body:'IBM Plex Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
@@ -892,6 +892,13 @@ table.lb-table{border-collapse:collapse;width:100%;min-width:660px}
 .lb-pctv{font-family:var(--mono);font-size:14px;font-weight:600}
 .lb-na{color:var(--faint)}
 .lb-table th.active{color:var(--navy);border-bottom-color:var(--navy)}
+@media(max-width:640px){
+  /* on a phone the ranked number has to be in view: headings wrap and nothing is stretched */
+  table.lb-table{min-width:0}
+  .lb-table th{white-space:normal;letter-spacing:.02em;line-height:1.3;vertical-align:bottom}
+  .lb-table th,.lb-table td{padding-left:7px;padding-right:7px}
+  .lb-name{white-space:normal}
+}
 .lb-dim{opacity:.4;pointer-events:none}
 .lb-empty{padding:44px;text-align:center;color:var(--faint);font-family:var(--mono);font-size:12px}
 .lb-actions{display:flex;gap:8px;margin-top:10px}
@@ -907,13 +914,160 @@ table.lb-table{border-collapse:collapse;width:100%;min-width:660px}
 @media(max-width:640px){.lb-title{font-size:24px}.lb{padding:16px 12px 80px}}
 
 /* Contract tab (savant-contract.js) */
-.ptabs{display:flex;gap:6px;margin:-4px 0 14px}
+.ptabs{display:flex;gap:6px;margin:-4px 0 14px;scroll-margin-top:72px}
 .ptabs button{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
 .ptabs button:hover{border-color:var(--navy);color:var(--ink)}
 .ptabs button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
 .ptabs button:focus-visible,.ct-tag:focus-visible,.ct-rule:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body.ct-open .wrap>#id~*:not(.ptabs):not(#ctab){display:none!important}
 body:not(.ct-open) #ctab{display:none}
+/* Value tab (savant-paid-tab.js) */
+body.pv-open .wrap>#id~*:not(.ptabs):not(#vtab){display:none!important}
+body:not(.pv-open) #vtab{display:none}
+.vtab *{min-width:0}
+.ptabs{flex-wrap:wrap}.ptabl{display:flex;gap:6px}
+#pvSeason{margin-left:auto;min-height:40px;padding:0 6px}
+body:not(.pv-open) #pvSeason{display:none}
+#pvSeason,.pv-find input{font-family:var(--body);font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.pv-grid,.pv-col{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-content:start}
+.pv-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.pv-card .ct-h{margin:0 0 8px;font-size:21px}
+.pv-lead{font-family:var(--disp);font-weight:600;font-size:28px;line-height:1.12;margin:2px 0 14px;text-wrap:balance}
+.pv-pool{font-size:13.5px;line-height:1.45;color:var(--muted);margin:8px 0 12px}
+.pv-pool b{color:var(--ink)}
+.pv-none{font-size:14px;line-height:1.45;color:var(--muted);margin:10px 0}
+.pv-m{margin:0 0 10px}
+.pv-l{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px;color:var(--muted)}
+.pv-l b{font-family:var(--mono);font-weight:600;font-size:20px;color:var(--ink)}
+.pv-t{height:26px;border-radius:6px;background:var(--track);overflow:hidden;position:relative;margin-top:3px}
+.pv-t i{position:absolute;top:0;bottom:0;left:0;border-radius:6px;background:var(--navy)}
+.pv-paid .pv-t i{background:#8E9298}
+.pv-vorp .pv-t{height:14px}.pv-vorp .pv-l b{font-size:15px;font-weight:500}
+.pv-vorp .pv-t i{background:#6F86A6}
+.pv-alone .pv-t{height:8px}.pv-alone .pv-l,.pv-alone .pv-l b{font-size:13px;font-weight:500;color:var(--muted)}
+.pv-alone .pv-t i{background:#8E9298}
+.pv-crown{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
+.pv-crown .pv-l{color:var(--ink)}
+.pv-crown .pv-l b{color:var(--navy)}
+.pv-crown .pv-pool{margin:4px 0 12px}
+.pv-rng{position:relative;height:18px;margin:2px 0 4px;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+.pv-rng i{position:absolute;top:0;bottom:0;width:1px;background:var(--ink)}
+.pv-rng u{position:absolute;top:6px;height:6px;border-radius:3px;background:var(--gold);opacity:.55}
+.pv-rng q{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--navy);quotes:none}
+.pv-rng q::before,.pv-rng q::after{content:none}
+.pv-rl{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;margin:0 0 10px;color:var(--ink)}
+.pv-low{font-size:14px;line-height:1.45;margin:0 0 14px;padding:9px 12px;border-left:3px solid var(--gold);background:rgba(191,155,72,.1)}
+.pv-low b{margin-right:4px}
+.pv-notes{margin:12px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.45}
+.pv-notes li{padding:9px 0;border-top:1px solid var(--line)}
+.pv-notes li:last-child{padding-bottom:0}
+.pv-seg,.pv-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.pv-seg[hidden]{display:none}
+.pv-seg button,.pv-chips button{font-family:var(--mono);font-size:12px;letter-spacing:.02em;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.pv-chips button{font-family:var(--body);font-size:14px;padding:0 12px;letter-spacing:0}
+.pv-seg button:hover,.pv-chips button:hover{border-color:var(--navy);color:var(--ink)}
+.pv-seg button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.pv-small button[aria-pressed="true"],.pv-chips button[aria-pressed="true"]{background:var(--surface);border-color:var(--navy);color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);font-weight:600}
+.pv-find input{width:100%;min-height:44px;padding:0 12px}
+.vtab button:focus-visible,.vtab summary:focus-visible,.vtab input:focus-visible,#pvSeason:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#pvStats{margin-top:6px}
+.pv-row{padding:2px 0 8px}
+.pv-rl{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:40px;padding:4px 0;border:0;background:none;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.3;text-align:left;cursor:pointer}
+.pv-rl small{font-size:13px;color:var(--muted);white-space:nowrap}
+.pv-rl b{flex:none;font-family:var(--mono);font-weight:500;font-size:15px;white-space:nowrap}
+.pv-bar{height:22px;border-radius:6px;background:var(--track);position:relative}
+.pv-bar i{position:absolute;top:0;bottom:0;left:0;border-radius:6px;min-width:4px;box-shadow:inset 0 0 0 1px rgba(20,26,32,.12)}
+.pv-bar.un i{background-image:repeating-linear-gradient(135deg,rgba(20,26,32,.24) 0 2px,transparent 2px 6px)}
+.pv-bar em{position:absolute;top:0;font:600 12px/22px var(--mono)}
+.pv-say{margin-top:8px;padding:10px 12px;background:var(--sunk);border-radius:8px;font-size:14px;line-height:1.5}
+.pv-say[hidden]{display:none}
+.pv-say p{margin:0 0 8px}
+.pv-src{font-size:13px;color:var(--muted)}
+.pv-src p{margin:0 0 6px;overflow-wrap:anywhere}
+.pv-src i{display:block;font-style:normal;font-weight:600;color:var(--ink)}
+.pv-same{font-size:13px;line-height:1.45;color:var(--muted);margin:4px 0 12px}
+.pv-best{list-style:none;margin:10px 0 6px;padding:10px 12px;background:var(--sunk);border-radius:8px;font-size:14px;line-height:1.5}
+.pv-best span{display:block;font-size:13px;color:var(--muted)}
+.pv-best li+li{margin-top:8px}
+.pv-best b{font-family:var(--mono);font-weight:600}
+.pv-sub{border-top:1px solid var(--line)}
+.pv-sub:last-of-type{border-bottom:1px solid var(--line)}
+.pv-sub summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-weight:600;font-size:15px;list-style:none}
+.pv-sub summary::-webkit-details-marker{display:none}
+.pv-sub summary::after,.pv-how summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 auto}
+.pv-sub[open] summary::after,.pv-how[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.pv-sub summary small{font-family:var(--mono);font-weight:400;font-size:12px;color:var(--muted)}
+#pvSc{display:block;width:100%;touch-action:manipulation;cursor:pointer}
+#pvSc text{font-family:var(--mono);font-size:12px;fill:var(--muted)}
+#pvSc .g{stroke:var(--track)}#pvSc .even{stroke:var(--gold);stroke-width:2}
+#pvSc .n{fill:var(--navy);fill-opacity:.8}#pvSc .o{fill:#A9ADB2;fill-opacity:.55}
+#pvSc .me{fill:var(--red);stroke:#fff;stroke-width:2}#pvSc .ring{fill:none;stroke:var(--ink);stroke-width:2}
+#pvSc .l,#pvSc .lm{font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px}#pvSc .lm{fill:var(--red)}
+.pv-face{display:block;flex:none;border-radius:8px;overflow:hidden;background:var(--track)}
+.pv-face img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.pv-pick{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:6px;font-size:15px;line-height:1.35}
+.pv-pick button{margin-left:auto;flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--navy);background:none;color:var(--navy);font-family:var(--body);font-weight:500;font-size:14px;cursor:pointer}
+.pv-peer{display:grid;grid-template-columns:22px 36px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:52px;padding:6px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.25;text-align:left;cursor:pointer}
+.pv-peer:disabled{cursor:default;color:var(--ink)}
+.pv-peer .k{font-family:var(--mono);font-size:14px;color:var(--muted)}
+.pv-peer .m{font-family:var(--mono);font-size:13px;line-height:1.35;text-align:right;color:var(--muted)}
+.pv-peer .m b{color:var(--navy);font-weight:600}
+.pv-peer.me{background:#F6F1E4;margin:0 -8px;padding:6px 8px;width:calc(100% + 16px)}
+.pv-key{display:flex;gap:16px;font-size:13.5px;color:var(--muted);margin:0 0 8px}
+.pv-key span{display:flex;align-items:center;gap:6px}.pv-key .e{margin-left:auto}
+.pv-key i{width:13px;height:13px;border-radius:50%;background:var(--navy)}
+.pv-key i.p,.pv-yr s{background:#fff;border:3px solid #8E9298}
+.pv-yr{display:grid;grid-template-columns:62px minmax(0,1fr) 66px;gap:8px;align-items:center;min-height:34px;font-family:var(--mono);font-size:13px;font-weight:500}
+.pv-yr[aria-current]{background:#F6F1E4;margin:0 -8px;padding:0 8px}
+.pv-yr .d{position:relative;height:20px;margin:0 7px}
+.pv-yr .d::before{content:"";position:absolute;left:0;right:0;top:9.5px;height:1px;background:var(--line)}
+.pv-yr u{position:absolute;top:7px;height:6px;border-radius:3px;background:#B9C3D0}.pv-yr u.neg{background:#E3C0BA}
+.pv-yr s,.pv-yr q{position:absolute;top:3px;width:14px;height:14px;margin-left:-7px;border-radius:50%;box-sizing:border-box;text-decoration:none}
+.pv-yr q{background:var(--navy)}.pv-yr q::before,.pv-yr q::after{content:none}
+.pv-yr .g{text-align:right}
+.pv-need{display:grid;gap:8px;margin:12px 0 0}
+.pv-need .r{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center;font-family:var(--mono);font-size:13px;font-weight:500}
+.pv-need .pv-t{margin:0;overflow:visible}
+.pv-need em{position:absolute;font:600 12px/26px var(--mono)}
+.pv-need u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:var(--red)}
+.pv-how{font-size:15px;line-height:1.5}
+.pv-how summary{display:flex;align-items:center;min-height:44px;font-family:var(--disp);font-weight:500;font-size:18px;cursor:pointer;list-style:none}
+.pv-how summary::-webkit-details-marker{display:none}
+.pv-how p{margin:0 0 10px}
+#pvDealTop .pv-lead{margin-bottom:12px}.pv-nb{white-space:nowrap}
+.pv-range{position:relative;height:14px;border-radius:7px;background:var(--track);margin-top:4px}
+.pv-range u{position:absolute;top:0;bottom:0;border-radius:7px;background:repeating-linear-gradient(135deg,#8FA2BC 0 3px,#B9C3D0 3px 7px)}
+.pv-range i{position:absolute;top:-4px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--navy);border:3px solid var(--surface);box-sizing:border-box}
+.pv-ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:6px}
+.pv-years{flex-wrap:nowrap;gap:5px;margin-bottom:14px}.pv-years button{flex:1 1 0;min-width:0;padding:0 2px;font-family:var(--body);font-size:14px;letter-spacing:0}
+.pv-yr.pv-dy{padding:7px 0;border-top:1px solid var(--line)}
+.pv-dy small{grid-column:1/-1;font-family:var(--body);font-weight:400;font-size:13.5px;line-height:1.35;color:var(--muted)}
+#pvWhole .pv-lead{margin-bottom:8px}
+.pv-net{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:15px;line-height:1.35}.pv-net b{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--navy)}.pv-net b.neg{color:var(--red)}
+.pv-parts{list-style:none;margin:14px 0 0;padding:0}
+.pv-parts li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.pv-parts small{display:block;font-size:13.5px;line-height:1.35;color:var(--muted)}.pv-parts b{flex:none;font-family:var(--mono);font-weight:600}
+.pv-dy .t{grid-column:1/-1;font-family:var(--body);font-weight:600;font-size:14px;color:var(--navy)}
+.pv-peer .m b.neg{color:var(--red)}
+.pv-dy.out .d,.pv-dy.out .g,.pv-dy.out>span:first-child{opacity:.45}
+.pv-h4{font-family:var(--body);font-weight:600;font-size:15px;margin:16px 0 4px}
+.pv-notes+.pv-sub{margin-top:12px}
+.pv-why{list-style:none;margin:0;padding:0}
+.pv-why li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.pv-why small{display:block;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.pv-why b{flex:none;font-family:var(--mono);font-weight:600}
+.pv-look{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 12px}
+.pv-look th,.pv-look td{padding:8px 0 8px 8px;border-top:1px solid var(--line);text-align:right;font-family:var(--mono);font-weight:400}
+.pv-look b{font-weight:600}
+.pv-look tbody th{font-family:var(--body);text-align:left;padding-left:0}
+.pv-look thead th{border:0;font-family:var(--body);font-size:13px;line-height:1.25;color:var(--muted);vertical-align:bottom}.pv-look thead th:first-child{text-align:left;padding-left:0}
+.pv-before h4{margin-top:4px}.pv-look tbody th small{display:block;font-weight:400;color:var(--muted)}
+.pv-priced{margin-top:0}
+.pv-foot{font-size:13px;color:var(--muted);margin:12px 2px 0}
+@media (min-width:900px){.pv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pv-card{padding:18px 20px}.pv-lead{font-size:32px}}
+#pvNext:empty{display:none}
+@media (max-width:899px){.lb-seg button,.lb-preset{min-height:40px}}
+@media (max-width:400px){.ptabs button{padding:0 11px}#pvSeason{padding:0 2px;font-size:15px}}
 .ctab{padding:16px 20px}
 .ct-h{font-family:var(--disp);font-weight:500;font-size:20px;margin:20px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--gold);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .ct-h:first-child{margin-top:0}
@@ -1063,8 +1217,9 @@ body:not(.ct-open) #ctab{display:none}
     <div class="peakflag" id="peakflag" hidden aria-hidden="true">PEAK</div>
     <div class="playbar" id="playbar"></div>
   </div>
-  <div class="ptabs" role="tablist" aria-label="Player card"><button type="button" role="tab" id="ptabProfile" aria-selected="true" aria-controls="id">Profile</button><button type="button" role="tab" id="ptabContract" aria-selected="false" aria-controls="ctab">Contract</button></div>
+  <div class="ptabs"><div class="ptabl" role="tablist" aria-label="Player card"><button type="button" role="tab" id="ptabProfile" aria-selected="true" aria-controls="id">Profile</button><button type="button" role="tab" id="ptabContract" aria-selected="false" aria-controls="ctab">Contract</button><button type="button" role="tab" id="ptabValue" aria-selected="false" aria-controls="vtab">Value</button></div><select id="pvSeason" aria-label="Season"></select></div>
   <div class="col ctab" id="ctab" role="tabpanel" aria-labelledby="ptabContract" hidden></div>
+  <div class="vtab" id="vtab" role="tabpanel" aria-labelledby="ptabValue" hidden></div>
   <div class="col trendchart" id="trendchart" hidden></div>
   <div class="controls">
     <div class="ctl"><span class="ctl-lab">Season</span>
@@ -1135,7 +1290,7 @@ body:not(.ct-open) #ctab{display:none}
     </div>
     <div class="lb-toggles">
       <span>Display</span>
-      <span class="lb-seg" id="lbDisplay"><button type="button" data-v="value" class="on">Values</button><button type="button" data-v="pct">Percentiles</button></span>
+      <span class="lb-seg" id="lbDisplay"><button type="button" data-v="value" class="on">Values</button><button type="button" data-v="pct">Percentiles</button><button type="button" data-v="per">Per $1M</button></span>
       <span id="lbBasisLab">Compare vs</span>
       <span class="lb-seg" id="lbBasis"><button type="button" data-v="cohort" class="on">Cohort</button><button type="button" data-v="league">League</button><button type="button" data-v="age">Same age</button><button type="button" data-v="agepos">Same age + pos</button></span>
       <span id="lbEstWrap" hidden><span>Numbers</span> <span class="lb-seg" id="lbEst"><button type="button" data-v="settled" class="on">Settled</button><button type="button" data-v="raw">Raw</button></span></span>
@@ -5528,6 +5683,7 @@ function prepData(){
 }
 
 const METRICS = CFG.metrics;
+METRICS.forEach(function(m){ if(/^[od]?bpm$/.test(m.key)&&m.unit==='sgn') m.unit='snum'; });   // BPM is points per 100 possessions, not a percentage
 const WINDOWS = CFG.windows;
 let curSeason = null;
 let cur=null, curId=null, pop='league', win='season', band={min:20,max:40};
@@ -5733,6 +5889,7 @@ function fmt(unit,v,pct){
     case 'pct3':return '.'+String(Math.round(v*1000)).padStart(3,'0');
     case 'pct1':return (+v).toFixed(1)+'%';
     case 'usd':return '$'+(Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':Math.round(v/1e3)+'K');   // Contract tab salaries
+    case 'usds':return (v>=0?'+':'\u2212')+'$'+(Math.abs(v)>=1e6?(Math.abs(v)/1e6).toFixed(1)+'M':Math.round(Math.abs(v)/1e3)+'K');   // Value tab: worth minus pay
     case 'num1':return (+v).toFixed(1);
     case 'num2':return (+v).toFixed(2);
     case 'num3':return (v<0?'−':'')+Math.abs(+v).toFixed(3).replace(/^0/,'');
@@ -8150,8 +8307,11 @@ async function exportCard(){
    2.14.0 (Dec 2026): RAPM (pipeline/basketball/rapm.py): 3-year RAPM, the headline, 2005-06 on, and Season RAPM,
    2003-04 on, each with its offense and defense and its 90% range; the RAPM breakdown panel shows the steps to the
    number, which add up exactly. Refit on every refresh (rapm_live.py), checked by a second calculation. Not in
-   Savant value and not in the All-Savant Team. */
-var VERSION='2.14.0';
+   Savant value and not in the All-Savant Team.
+   2.15.0 (Dec 2026): the Value tab on every player's card (savant-paid.js, savant-paid-tab.js): what he was paid
+   beside what his play was worth, every stat per $1M of pay against the 40 players paid closest to him, and his
+   seasons since 2005-06; per $1M, worth and worth minus pay in the Leaderboard Builder. */
+var VERSION='2.15.0';
 function build(){
   const vc=document.getElementById('verchip');
   if(vc){ vc.textContent='v'+VERSION; vc.title='NBA Savant version '+VERSION+'. The number moves on big releases, not on the nightly data refresh.'; }
@@ -8270,6 +8430,7 @@ function logSearch(id){                              // record a real search so 
 function pickHome(id,fromSearch){                    // leave home -> a player (Back returns home)
   if(fromSearch) logSearch(id);
   try{ history.pushState({app:1},'',location.pathname+location.search+'#p'); }catch(e){}
+  document.body.classList.remove('lb-open');              // from a leaderboard: the card takes its place
   hideHome(); selectPlayer(asId(id));
 }
 function skeletonChips(n){
@@ -8522,7 +8683,7 @@ function showHome(){                                 // switch to the home VIEW 
 }
 function hideHome(){ document.body.classList.remove('home-open'); if(window.svClear) window.svClear(); window.scrollTo(0,0); }
 function goHome(){                                  // header wordmark -> home (keep history sane)
-  try{ if(location.hash){ history.pushState(null,'',location.pathname+location.search); } }catch(e){}
+  try{ if(location.hash){ history.pushState(null,'',location.pathname); } }catch(e){}
   showHome();
 }
 function wireHome(){
@@ -8551,7 +8712,9 @@ function wireHome(){
   window.addEventListener('popstate',function(){
     if(window.svRoute&&window.svRoute(location.hash)) return;   // Fantasy / Teams / Lineups tabs (savant-fantasy.js)
     if(location.hash.slice(0,3)==='#lb'){ showLB(true); }
-    else if(location.hash==='#p'){ document.body.classList.remove('home-open'); document.body.classList.remove('lb-open'); }
+    else if(location.hash==='#p'){ document.body.classList.remove('home-open'); document.body.classList.remove('lb-open');
+      var _bp=new URLSearchParams(location.search).get('p');      // the address names a player: show that one
+      if(_bp&&PIDX[_bp]&&String(curId)!==_bp) selectPlayer(asId(_bp)); }
     else { showHome(); }
   });
 }
@@ -8562,7 +8725,7 @@ function wireHome(){
 /* ===================== Leaderboards ===================== */
 var LB={season:null,window:'season',rankKey:'pts',cols:['ts','usg','ast','reb75','bpm'],
   pos:'All',team:'',ageMin:null,ageMax:null,expMin:null,expMax:null,minMpg:0,qualOnly:true,
-  topN:25,basis:'cohort',display:'value',showAllCols:false,est:'settled'};
+  topN:25,basis:'cohort',display:'value',showAllCols:false,est:'settled',rev:false};      // rev: the other end first
 var LB_MAXCOLS=6;
 var LB_COMMON=['pts','ts','tp3','ast','reb75','usg','stl','blk','bpm'];  // shown by default; rest behind "More"
 var LB_PRESETS=[
@@ -8574,14 +8737,17 @@ var LB_PRESETS=[
 function lbSeasonPlayers(){ return (DATA.data[LB.season]||{players:[]}).players; }
 /* While a season is live, the leaderboard ranks on where each number is likely to settle (the
    card's ◆), so a hot week on a small sample doesn't top the board. Raw is one click away. */
-function lbSettling(){ return LB.est!=='raw' && LB.window==='season' && settleLive(LB.season); }
-function lbVal(p,key){ return lbSettling()?settleVal(p,key,LB.season):val(p,key,lbWhole(key)?'season':LB.window); }
+/* Per $1M (savant-paid-tab.js): a stat that counts something shows what each $1M of pay bought; one that can't be divided
+   keeps its own number. Always the full season: pay isn't split by last N games. */
+function lbPer(key){ return LB.display==='per'&&!!window.svPaid&&(key==null||svPaid.counts(key)); }
+function lbSettling(){ return !lbPer() && LB.est!=='raw' && LB.window==='season' && settleLive(LB.season); }
+function lbVal(p,key){ return lbPer(key)?svPaid.val(p,key):lbSettling()?settleVal(p,key,LB.season):val(p,key,lbWhole(key)?'season':LB.window); }
 /* a stat with no last-10 version keeps its full-season number on a Last 10 board, and its column says so (B215) */
-function lbWhole(key){ return typeof wholeOnly==='function'&&wholeOnly(key,LB.window); }
+function lbWhole(key){ return lbPer(key)?LB.window!=='season':LB.window!=='season'&&!!(byKey(key)||{}).ct||typeof wholeOnly==='function'&&wholeOnly(key,LB.window); }
 function lbEligible(){
-  var ps=lbSeasonPlayers(),out=[];
+  var ps=lbSeasonPlayers(),out=[],everyone=!!(byKey(LB.rankKey)||{}).everyone;      // a contract counts however little he has played
   for(var i=0;i<ps.length;i++){ var p=ps[i];
-    if(LB.qualOnly&&!p.qualified) continue;
+    if(LB.qualOnly&&!p.qualified&&!everyone) continue;
     if(LB.pos!=='All'&&p.pos!==LB.pos) continue;
     if(LB.team&&p.team!==LB.team) continue;
     var age=parseFloat(p.age);
@@ -8596,15 +8762,16 @@ function lbEligible(){
   return out;
 }
 function lbLeaguePool(){ return lbSeasonPlayers().filter(function(p){return p.qualified;}); }
-function lbPoolVals(key,src){ var out=[]; for(var i=0;i<src.length;i++){ var v=lbVal(src[i],key); if(!miss(v)) out.push(v); } return out; }
+function lbOrd(p,key){ return lbPer(key)?svPaid.order(p,key):lbVal(p,key); }   // what ranks him: a loss per $1M ranks by its size
+function lbPoolVals(key,src){ var out=[]; for(var i=0;i<src.length;i++){ var v=lbOrd(src[i],key); if(!miss(v)) out.push(v); } return out; }
 function lbPct(p,key,cohort){
-  var m=byKey(key), v=lbVal(p,key); if(miss(v)) return null;
-  if(LB.basis==='age'||LB.basis==='agepos'){               // each row against his own age
+  var m=byKey(key), v=lbOrd(p,key), per=lbPer(key); if(miss(v)) return null;
+  if(!per&&(LB.basis==='age'||LB.basis==='agepos')){               // each row against his own age
     loadAgeIndex();
     return ageInfo(p,LB.season,LB.basis)?pctOf(v,ageVals(key,p,LB.season,LB.basis),m&&m.lower):null;
   }
   var src=LB.basis==='league'?lbLeaguePool():cohort;
-  return pctOf(v,lbPoolVals(key,src),m&&m.lower);
+  return pctOf(v,lbPoolVals(key,src),per?svPaid.bad(key):m&&m.lower);
 }
 function lbEncode(){                                   // full config -> shareable #lb?... hash
   var q=[]; function add(k,v){ if(v!=null&&v!=='') q.push(k+'='+encodeURIComponent(v)); }
@@ -8612,10 +8779,10 @@ function lbEncode(){                                   // full config -> shareab
   add('pos',LB.pos==='All'?'':LB.pos); add('tm',LB.team);
   add('amin',LB.ageMin); add('amax',LB.ageMax); add('xmin',LB.expMin); add('xmax',LB.expMax);
   add('smin',LB.salMin); add('smax',LB.salMax);                       // $M, the filter savant-contract.js adds
-  add('mpg',LB.minMpg||''); add('n',LB.topN===25?'':LB.topN); add('e',LB.est==='raw'?'raw':''); add('b',LB.basis==='cohort'?'':LB.basis); add('d',LB.display==='value'?'':LB.display);
+  add('mpg',LB.minMpg||''); add('n',LB.topN===25?'':LB.topN); add('e',LB.est==='raw'?'raw':''); add('b',LB.basis==='cohort'?'':LB.basis); add('d',LB.display==='value'?'':LB.display); add('o',LB.rev?'rev':'');
   return '#lb'+(q.length?'?'+q.join('&'):'');
 }
-function lbSyncURL(){ try{ history.replaceState(null,'',lbEncode()); }catch(e){} }
+function lbSyncURL(){ try{ history.replaceState(null,'',location.pathname+lbEncode()); }catch(e){} }      // no ?p= beside it
 function lbParseHash(){
   var h=location.hash||'', i=h.indexOf('?'); if(i<0) return;
   var pr={}; h.slice(i+1).split('&').forEach(function(kv){ var a=kv.split('='); if(a[0]) pr[a[0]]=decodeURIComponent(a[1]||''); });
@@ -8628,18 +8795,20 @@ function lbParseHash(){
   LB.expMin=pr.xmin?parseFloat(pr.xmin):null; LB.expMax=pr.xmax?parseFloat(pr.xmax):null;
   LB.salMin=pr.smin?parseFloat(pr.smin):null; LB.salMax=pr.smax?parseFloat(pr.smax):null;
   LB.minMpg=pr.mpg?parseFloat(pr.mpg):0; if(pr.n) LB.topN=parseInt(pr.n,10)||25;
-  LB.basis=['league','age','agepos'].indexOf(pr.b)>=0?pr.b:'cohort'; LB.display=pr.d==='pct'?'pct':'value'; LB.est=pr.e==='raw'?'raw':'settled';
+  LB.basis=['league','age','agepos'].indexOf(pr.b)>=0?pr.b:'cohort'; LB.display=pr.d==='pct'||pr.d==='per'?pr.d:'value'; LB.est=pr.e==='raw'?'raw':'settled'; LB.rev=pr.o==='rev';
   document.querySelectorAll('#lbBasis button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.basis); });
   document.querySelectorAll('#lbDisplay button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.display); });
   document.querySelectorAll('#lbEst button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.est); });
 }
+function lbLabel(m){ return lbPer(m.key)?svPaid.label(m):m.label; }
 function lbCaption(){
   var rm=byKey(LB.rankKey), bits=[LB.season];
   if(LB.window!=='season'&&!(rm&&lbWhole(rm.key))) bits.push(LB.window==='l10'?'Last 10':LB.window==='l25'?'Last 25':'Last 75');
   if(LB.pos!=='All') bits.push(LB.pos+'s');
   if(LB.team) bits.push(LB.team);
   if(LB.minMpg>0) bits.push(LB.minMpg+'+ mpg');
-  return (rm?rm.label:'Leaderboard')+' — '+bits.join(' · ');
+  if(LB.rev) bits.push(rm&&rm.lower?'highest first':'lowest first');
+  return (rm?lbLabel(rm):'Leaderboard')+' — '+bits.join(' · ');
 }
 async function lbExportPNG(){                          // same flow as the card's exportCard: native share sheet, download fallback
   if(typeof html2canvas==='undefined') return;
@@ -8650,7 +8819,7 @@ async function lbExportPNG(){                          // same flow as the card'
     if(document.fonts && document.fonts.ready) await document.fonts.ready;
     shell=document.createElement('div'); shell.className='lb-export-shell';
     shell.innerHTML='<div class="lbx-head"><div class="lbx-title">'+lbCaption()+'</div>'+
-      '<div class="lbx-mode">'+(LB.display==='pct'?'Percentiles':'Values')+' · vs '+({league:'League',age:'Same age',agepos:'Same age + position'}[LB.basis]||'Cohort')+'</div></div>';
+      '<div class="lbx-mode">'+(LB.display==='pct'?'Percentiles':LB.display==='per'?'Per $1M of pay':'Values')+' · vs '+({league:'League',age:'Same age',agepos:'Same age + position'}[LB.basis]||'Cohort')+'</div></div>';
     var wrap=document.createElement('div'); wrap.appendChild(document.getElementById('lbTable').cloneNode(true)); shell.appendChild(wrap);
     var foot=document.createElement('div'); foot.className='lbx-foot'; foot.textContent='wcehoops.com · NBA Savant'; shell.appendChild(foot);
     document.body.appendChild(shell);
@@ -8684,15 +8853,15 @@ function lbRender(){
   var host=document.getElementById('lbTable'); if(!host) return;
   var showPct=LB.display==='pct';
   var hint=document.getElementById('lbHint');
-  if(hint){ hint.textContent=(showPct?'Showing percentiles. ':'Showing raw values, color-coded by percentile. ')
-    + (LB.basis==='age'||LB.basis==='agepos'
+  if(hint){ hint.textContent=(showPct?'Showing percentiles. ':lbPer()?'Showing what each $1M of pay '+(extLive(LB.season)?'so far':'that season')+' bought. A height, a speed or an average can’t be divided and keeps its own number. Players with no salary on file, or less than a full season at the minimum, are left out. ':'Showing raw values, color-coded by percentile. ')
+    + ((LB.basis==='age'||LB.basis==='agepos')&&!lbPer()
         ? 'Colors and percentiles rank each player against his own age'+(LB.basis==='agepos'?' and position':'')+': every qualified player-season at that age on Feb 1, 1996-97 on. '
         : LB.basis==='league'
         ? 'Colors and percentiles rank each player against the whole league that season. '
         : 'Colors and percentiles rank each player against the filtered group above — your cohort. ')
-    + 'Deep red = strong, deep blue = weak. Click a column to rank by it; click a player for their card.'
+    + 'Deep red = strong, deep blue = weak. Click a column to rank by it, and again to put the other end first; click a player for their card.'
     + (lbSettling()?' Season in progress: ◆ marks a number still settling, shown where it is likely to land (switch to Raw to see it as is).':''); }
-  var estSeg=document.getElementById('lbEstWrap'); if(estSeg) estSeg.hidden=!(LB.window==='season'&&settleLive(LB.season));
+  var estSeg=document.getElementById('lbEstWrap'); if(estSeg) estSeg.hidden=lbPer()||!(LB.window==='season'&&settleLive(LB.season));
   var cohort=lbEligible(), rm=byKey(LB.rankKey);
   var cols=LB.cols.filter(function(k){return k!==LB.rankKey;}).map(byKey).filter(Boolean);   // the ranked stat has its own column
   // an addition is ranked only once the whole season's file is in (savant-ext/s/<season>.json)
@@ -8705,18 +8874,20 @@ function lbRender(){
   var rwhy=rm?(notYet(rm,LB.season)||(rm.ext?extWithheld(rm.key,LB.season):null)):null;
   if(rwhy){ host.innerHTML='<tr><td class="lb-empty">'+rm.label+', '+LB.season+': '+whEsc(rwhy)+'</td></tr>'; return; }
   var rows=[]; for(var i=0;i<cohort.length;i++){ var rv=lbVal(cohort[i],LB.rankKey); if(!miss(rv)) rows.push({p:cohort[i],rv:rv}); }
-  rows.sort(function(a,b){ return (rm&&rm.lower)? a.rv-b.rv : b.rv-a.rv; });
+  var up=rm&&(lbPer(rm.key)?svPaid.bad(rm.key):rm.lower); rows.forEach(function(r){ r.o=lbOrd(r.p,LB.rankKey); });
+  if(LB.rev) up=!up;
+  rows.sort(function(a,b){ return up? a.o-b.o : b.o-a.o; });
   var top=rows.slice(0,LB.topN);
-  var th='<tr><th class="lb-rank">#</th><th>Player</th><th class="num active" data-k="'+(rm?rm.key:'')+'" title="ranking by this">'+(rm?rm.label+(lbWhole(rm.key)?' (full season)':''):'')+'</th>'+
-    cols.map(function(m){var w=notYet(m,LB.season)||(m.ext?extWithheld(m.key,LB.season):null); return '<th class="num'+(w?' wh':'')+'" data-k="'+m.key+'" title="'+(w?whEsc(w):'click to rank by this')+'">'+m.label+(lbWhole(m.key)?' (full season)':'')+(w?' ⓘ':'')+'</th>';}).join('')+'</tr>';
+  var th='<tr><th class="lb-rank">#</th><th>Player</th><th class="num active" data-k="'+(rm?rm.key:'')+'" title="ranking by this, '+(LB.rev?'the other end first':'best first')+'. Click to turn it around" aria-sort="'+(up?'ascending':'descending')+'">'+(rm?lbLabel(rm)+(lbWhole(rm.key)?' (full season)':'')+(LB.rev?' ▲':' ▼'):'')+'</th>'+
+    cols.map(function(m){var w=notYet(m,LB.season)||(m.ext?extWithheld(m.key,LB.season):null); return '<th class="num'+(w?' wh':'')+'" data-k="'+m.key+'" title="'+(w?whEsc(w):'click to rank by this')+'">'+lbLabel(m)+(lbWhole(m.key)?' (full season)':'')+(w?' ⓘ':'')+'</th>';}).join('')+'</tr>';
   if(!top.length){ host.innerHTML=th+'<tr><td class="lb-empty" colspan="'+(3+cols.length)+'">No players match these filters.</td></tr>'; return; }
   var cell=function(p,m,extra){
     var v=lbVal(p,m.key), cp=lbPct(p,m.key,cohort);
     if(showPct?cp==null:miss(v)) return '<td class="lb-cell'+extra+'"><span class="lb-na">—</span></td>';
     var est=lbSettling()&&settleEst(p,m.key,LB.season);
-    var txt = (showPct ? cp : fmt(m.unit,v,null))+(est?'<span class="lb-est" title="Still settling: '+fmt(m.unit,val(p,m.key,'season'),null)+' so far on a small sample; shown where it is likely to land">◆</span>':'');
-    var bd=bandOf(p,m,lbWhole(m.key)?'season':LB.window); if(bd!=null&&!showPct) txt+='<span class="pm" title="90% range for his true value: '+bandText(m,+v,+bd)+'">±'+(+bd).toFixed(1)+'</span>';
-    var mm=m, fl=m.ext&&cellNote(p,m.key,lbWhole(m.key)?'season':LB.window)==='floor'&&showPct?'≤':'';
+    var txt = (showPct ? cp : lbPer(m.key)?svPaid.fmt(v):fmt(m.unit,v,null))+(est?'<span class="lb-est" title="Still settling: '+fmt(m.unit,val(p,m.key,'season'),null)+' so far on a small sample; shown where it is likely to land">◆</span>':'');
+    var bd=lbPer(m.key)?null:bandOf(p,m,lbWhole(m.key)?'season':LB.window); if(bd!=null&&!showPct) txt+='<span class="pm" title="90% range for his true value: '+bandText(m,+v,+bd)+'">±'+(+bd).toFixed(1)+'</span>';
+    var mm=lbPer(m.key)&&svPaid.bad(m.key)?{neutral:true}:m, fl=m.ext&&cellNote(p,m.key,lbWhole(m.key)?'season':LB.window)==='floor'&&showPct?'≤':'';
     return '<td class="lb-cell'+extra+'" style="color:'+(mm&&mm.neutral?'var(--ink)':lbTextColor(cp))+';font-weight:600"'+(fl?' title="Under Synergy’s 10-isolation floor: at most this"':'')+'>'+fl+txt+'</td>';
   };
   var body=top.map(function(r,idx){
@@ -8727,7 +8898,7 @@ function lbRender(){
   }).join('');
   host.innerHTML=th+body;
   host.querySelectorAll('.lb-name').forEach(function(el){ el.onclick=function(){ pickHome(el.dataset.id,false); }; });
-  host.querySelectorAll('th[data-k]').forEach(function(el){ el.onclick=function(){ LB.rankKey=el.dataset.k; var r=document.getElementById('lbRank'); if(r)r.value=LB.rankKey; lbRender(); }; });
+  host.querySelectorAll('th[data-k]').forEach(function(el){ el.onclick=function(){ LB.rev=el.dataset.k===LB.rankKey&&!LB.rev; LB.rankKey=el.dataset.k; var r=document.getElementById('lbRank'); if(r)r.value=LB.rankKey; lbRender(); }; });
   lbSyncURL();
 }
 function lbOpt(id,items,valf,txtf,cur){ var s=document.getElementById(id); if(!s) return;
@@ -8771,7 +8942,8 @@ function lbBuildControls(){
   var pr=document.getElementById('lbPresets');
   if(pr){ pr.innerHTML=LB_PRESETS.map(function(p,i){return '<button class="lb-preset" type="button" data-i="'+i+'">'+p.name+'</button>';}).join('');
     pr.querySelectorAll('.lb-preset').forEach(function(el){ el.onclick=function(){ var pp=LB_PRESETS[+el.dataset.i];
-      LB.rankKey=pp.rankKey; LB.cols=pp.cols.slice(); LB.pos=pp.pos||'All';
+      LB.rankKey=pp.rankKey; LB.cols=pp.cols.slice(); LB.pos=pp.pos||'All'; LB.display=pp.display||(LB.display==='per'?'value':LB.display); if(pp.window) LB.window=pp.window; LB.rev=!!pp.rev;
+      document.querySelectorAll('#lbDisplay button').forEach(function(x){ x.classList.toggle('on',x.dataset.v===LB.display); });
       lbBuildControls(); lbRender(); }; }); }
   var pos=document.getElementById('lbPos'); if(pos)pos.value=LB.pos;
   var tn=document.getElementById('lbTopN'); if(tn)tn.value=String(LB.topN);
@@ -8791,7 +8963,7 @@ function wireLB(){
   var bind=function(id,fn){ var el=document.getElementById(id); if(el) el.onchange=fn; };
   bind('lbSeason',function(e){ LB.season=e.target.value; LB.team=''; lbBuildControls(); lbRender(); });
   bind('lbWindow',function(e){ LB.window=e.target.value; lbRender(); });
-  bind('lbRank',function(e){ LB.rankKey=e.target.value; lbRender(); });
+  bind('lbRank',function(e){ LB.rankKey=e.target.value; LB.rev=false; lbRender(); });
   bind('lbPos',function(e){ LB.pos=e.target.value; lbRender(); });
   bind('lbTeam',function(e){ LB.team=e.target.value; lbRender(); });
   bind('lbTopN',function(e){ LB.topN=parseInt(e.target.value,10)||25; lbRender(); });
@@ -8808,7 +8980,7 @@ function showLB(noPush){
   if(LB.season==null) LB.season=defaultSeason();
   document.body.classList.remove('home-open'); if(window.svClear) window.svClear(); document.body.classList.add('lb-open');
   if(noPush){ lbParseHash(); }                         // arriving via shared link / back button — adopt URL state
-  else { try{ history.pushState({lb:1},'','#lb'); }catch(e){} }
+  else { try{ history.pushState({lb:1},'',location.pathname+'#lb'); }catch(e){} }
   window.scrollTo(0,0); lbBuildControls(); lbRender();
 }
 
@@ -8883,9 +9055,9 @@ wirePanelExpl();
   wireHome(); wireLB(); showHome();
   // Deep link: /nba-savant?p=<id> opens that player's card on load
   // (used by the News page player chips). No-op + guarded so it never blocks boot.
-  // A tab's own address wins over a ?p= left beside it (#team=ATL, #teams, #lineups, #fantasy):
+  // A tab's own address wins over a ?p= left beside it (#lb?..., #team=ATL, #teams, #lineups, #fantasy):
   // opening the player first would replace that hash with "#p" before the route below reads it.
-  try{ var _dp=new URLSearchParams(location.search).get('p'); if(_dp&&!/^#(team=|teams|lineups|fantasy)/.test(location.hash)) pickHome(asId(_dp)); }catch(e){}
+  try{ var _dp=new URLSearchParams(location.search).get('p'); if(_dp&&!/^#(lb|team=|teams|lineups|fantasy)/.test(location.hash)) pickHome(asId(_dp)); }catch(e){}
   try{ if(location.hash.slice(0,3)==='#lb') showLB(true); else if(window.svRoute) window.svRoute(location.hash); }catch(e){}
   if(window.wceLoad) wceLoad.ready();
 })();
@@ -8893,5 +9065,7 @@ wirePanelExpl();
 <script src="savant-fantasy.js?v=4"></script>
 <script src="savant-teams.js?v=5"></script>
 <script src="savant-contract.js?v=11"></script>
+<script src="savant-paid.js?v=1"></script>
+<script src="savant-paid-tab.js?v=1"></script>
 </body>
 </html>

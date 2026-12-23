@@ -137,6 +137,7 @@ import { makeLimiter } from './_limit.js'
 import { clientFamily, count } from './_usage.js'
 import { tools as basketball } from './_basketball.js'
 import { tools as basketballLists } from './_basketball-lists.js'
+import { tools as contractValue } from './_value.js'
 import { tools as bcoaching } from './_bcoaching.js'
 import { tools as coaching } from './_coaching.js'
 import { tools as draft } from './_draft.js'
@@ -158,7 +159,7 @@ import { nbaOnly, teamNote, notFoundNote } from './_ambiguous.js'
 import { skillsFor } from './_skills.js'
 import { checkTool } from './_check.js'
 
-const SECTIONS = [basketball, basketballLists, fantasy, bcoaching, gm, football, footballLists, footballGames, coaching, ufc, draft, cbb, cbcoaching, cfb, intl, dataroom, site]
+const SECTIONS = [basketball, basketballLists, contractValue, fantasy, bcoaching, gm, football, footballLists, footballGames, coaching, ufc, draft, cbb, cbcoaching, cfb, intl, dataroom, site]
 const PRO_SECTIONS = [pro]
 export const PRO_TOOLS = PRO_SECTIONS.flat().map((t) => t.name)
 export { ANALYSIS_TOOLS }
@@ -206,18 +207,18 @@ function keyIn(req) {
   }
 }
 
-const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.14.2' }
+const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.15.0' }
 
 // Claude's client keeps only the first 4,096 characters of a server's instructions (Nov 25 2026: the text
 // was cut at "...listed as not tracked rat", character 4,096). So the rules a model must follow come first,
 // the map of the prefixes next, and the key notes last; tools/savant-mcp/instructions.mjs holds every
 // variant (public, key, founder) under 4,096 with room to spare.
 const INSTRUCTIONS = [
-  'Western Conference Elitists (wcehoops.com): sports analytics in the style of Baseball Savant, plus the site\'s own news, articles and rankings.',
+  'Western Conference Elitists (wcehoops.com): sports analytics in the style of Baseball Savant, plus the site\'s news, articles and rankings.',
   'Rules. Some names belong to both an NBA team and a D1 college team: Oklahoma (the Thunder or the Sooners), Memphis, Utah, Houston, Indiana, Miami, Charlotte, Denver, Portland, Washington, Minnesota, Milwaukee and others; when the league is not clear from the person or the conversation, ask them which team they mean before answering; do not assume.',
   'Every percentile belongs to a pool, which each result names. Check every number with wce_check_numbers before sending; never one from memory.',
-  'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results give the date of their data and link the matching wcehoops.com page. Name searches ignore accents and punctuation and tolerate typos.',
-  'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, the 30-team table; nba_team_profile and nba_lineups rate teams and lineups; nba_fantasy_, nba_injury_report and nba_schedule are its fantasy side.',
+  'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results give the date of their data and link the matching page. Name searches ignore accents and punctuation and tolerate typos.',
+  'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, the 30-team table, team and lineup ratings; nba_contract_value: pay, worth, new deals, stats per $1M, each explained; nba_fantasy_, nba_injury_report and nba_schedule are its fantasy side.',
   'NBA Coaching Savant (the nba_ coach and coaching tools): every head coach since 1946-47; Rotation Map, lineups from their parts, timeouts, challenges, wins vs talent and the market, coaching tree.',
   'NBA GM Savant (the nba_ gm tools): every front-office head since 1979-80; GM Value Added, decisions graded then and in hindsight, asset trees.',
   'nba_draft_: NBA Draft Savant, college and pre-draft data on prospects, not NBA stats.',
@@ -227,7 +228,7 @@ const INSTRUCTIONS = [
   'ufc_: UFC Savant: fighters ranked inside their division (or every division of their sex), active and all-time; leaderboard and head-to-head.',
   'intl_: International Savant: EuroLeague (2000-01 on), EuroCup (2002-03 on), Next Gen U18; percentiles within one competition, season and position, schedule-adjusted; per 75; under-18s: age, no image.',
   'wce_: the site: news, articles, draft Big Board, the crowd-priced Dynasty board (nba_fantasy_league values a Sleeper, ESPN or Fantrax league on it), most-searched players, what is new.',
-  'savant_dictionary and savant_data: the WCE Data Room, the rows behind every Savant, with column definitions and data dates, for your own splits.',
+  'savant_dictionary and savant_data: the WCE Data Room, the rows behind every Savant, with column definitions and data dates.',
 ].join(' ')
 
 // One more sentence, by what the address carried. Nothing extra while the store cannot be

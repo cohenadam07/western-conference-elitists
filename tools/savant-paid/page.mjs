@@ -1,0 +1,301 @@
+// The Value tab and the per-$1M leaderboard as a reader gets them: the real basketball-savant.html and its scripts, run in
+// jsdom at phone width with the published files, clicked through, and with files missing, late or held back.
+//   node --test tools/savant-paid/page.mjs        (part of npm run check:savant-paid)
+
+import { afterEach, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { JSDOM, VirtualConsole } from 'jsdom'
+
+const PUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public')
+const file = (f) => readFileSync(path.join(PUB, f), 'utf8')
+// the page with its own scripts written in, so jsdom runs them in order; the site menu and outside libraries stay out
+const html = file('basketball-savant.html').replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g, (all, src) => {
+  const f = src.replace(/\?.*/, '').replace(/^\//, '')
+  return /^https?:/.test(src) || f === 'wce-nav.js' || !existsSync(path.join(PUB, f)) ? '' : `<script>${file(f).replace(/<\/script/g, '<\\/script')}</script>`
+})
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const open = []
+// closed as each test ends: every page holds all the seasons, and a dozen open at once ran past the 4 GB the checks allow
+afterEach(() => open.splice(0).forEach((w) => w.close()))
+
+/* `swap(path)` may answer a request in the file's place: undefined = the file, null = not found, an Error = the network
+   failed, a promise = late. */
+async function visit(query, swap = () => undefined) {
+  const errors = [], vc = new VirtualConsole()
+  vc.on('jsdomError', (e) => { if (e.type !== 'not-implemented' && !/Not implemented/.test(e.message)) errors.push(e.message) })
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/basketball-savant.html' + query, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      w.innerWidth = 375; w.innerHeight = 812
+      w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {} })
+      w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {}
+      w.IntersectionObserver = w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+      // jsdom loads no scripts of its own: the guide's words are the one script the tab adds later
+      const add = w.Node.prototype.appendChild
+      w.Node.prototype.appendChild = function (e) {
+        const r = add.call(this, e), f = e.tagName === 'SCRIPT' && e.src ? new URL(e.src).pathname.slice(1) : ''
+        if (f) setTimeout(() => { if (swap(f) === undefined) { w.eval(file(f)); e.onload() } else e.onerror() })
+        return r
+      }
+      w.fetch = async (url) => {
+        const f = decodeURIComponent(new URL(url, 'http://localhost/').pathname).slice(1)
+        let got = await swap(f)
+        if (got instanceof Error) throw got
+        if (got === undefined) got = existsSync(path.join(PUB, f)) && f ? file(f) : null
+        const body = typeof got === 'string' || got === null ? got : JSON.stringify(got)
+        return { ok: body !== null, status: body === null ? 404 : 200, headers: new w.Headers(), json: async () => w.JSON.parse(body), text: async () => body }
+      }
+    },
+  })
+  const w = dom.window, d = w.document
+  open.push(w)
+  const until = async (sel, what) => { for (let i = 0; i < 600; i++) { const e = typeof sel === 'function' ? sel() : d.querySelector(sel); if (e) return e; await wait(20) } throw new Error(`${what || sel} never came. ${errors.join('; ')}`) }
+  const tap = (s) => (typeof s === 'string' ? d.querySelector(s) : s).dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }))
+  const row = (k) => d.querySelector(`#pvStats .pv-row[data-k="${k}"]`)
+  const pick = (s) => { const e = d.getElementById('pvSeason'); e.value = s; e.dispatchEvent(new w.Event('change', { bubbles: true })) }
+  const words = (e = d.getElementById('vtab')) => e.textContent.replace(/\s+/g, ' ')
+  return { w, d, errors, until, tap, row, pick, words }
+}
+const NOW = Object.keys(JSON.parse(file('savant-current.json')).data)[0]
+const lead = (p) => p.d.querySelector('#vtab .pv-o1 .pv-lead')?.textContent || ''
+
+test('Jokić, 2025-26: the card, every group, both views, both pools, the search', async () => {
+  const p = await visit('?p=203999&tab=value')
+  await p.until('#pvStats .pv-row')
+  p.pick('2025-26')
+  await p.until(() => /\$55\.2M/.test(lead(p)), 'his 2025-26 pay')
+  assert.match(lead(p), /^Jokić: paid \$55\.2M, played like \$\d+\.\dM( to \$\d+\.\dM)?\.$/)
+  // the hand case: 1,799 points for $55.224526M is 32.6 per $1M and $31K a point
+  assert.match(p.words(p.row('pts')), /Points \$31K a point\s*32\.6/)
+  p.tap(p.row('pts').querySelector('.pv-rl'))
+  assert.match(p.words(p.row('pts').querySelector('.pv-say')), /Points: 1,799 in 2025-26, for \$55\.2M\./)
+  await p.until(() => p.w.extReady('2025-26'), 'the More stats')
+  for (const view of ['rate', 'per']) {
+    p.tap(`[data-pv=view][data-v=${view}]`)
+    for (const pool of view === 'per' ? ['league', 'peer'] : [null]) {
+      if (pool) p.tap(`[data-pv=pool][data-v=${pool}]`)
+      for (const g of ['main', 'off', 'reb', 'def', 'val', 'ctx']) {
+        p.tap(`[data-pv=group][data-v=${g}]`)
+        const n = p.d.querySelectorAll('#pvStats .pv-row').length, t = p.d.getElementById('pvStats').innerHTML
+        assert.ok(n >= (g === 'reb' ? 7 : 8), `${view} ${pool} ${g}: ${n} rows`)
+        assert.ok(!/NaN|undefined|Infinity|\[object/.test(t), `${view} ${pool} ${g}`)
+      }
+    }
+  }
+  assert.match(p.words(p.d.getElementById('pvPoolText')), /Bar: percentile against the \d+ players paid closest to him, \$[\d.]+M to \$[\d.]+M, 2025-26\./)
+  const q = p.d.getElementById('pvQ'); q.value = 'deflect'; q.dispatchEvent(new p.w.Event('input', { bubbles: true }))
+  assert.ok(p.row('defl') && p.d.querySelectorAll('#pvStats .pv-row').length < 4)
+  await p.until('#pvCareer .pv-yr'); assert.ok(p.d.querySelectorAll('#pvCareer .pv-yr').length >= 11)
+  assert.deepEqual(p.errors, [])
+})
+
+test('a season he missed, a two-way player, the 1990s, and the other tabs', async () => {
+  const p = await visit('?p=202681&tab=value')          // Kyrie Irving: paid $36.6M in 2025-26 and did not play
+  await p.until('#vtab .pv-lead')
+  assert.ok([...p.d.getElementById('pvSeason').options].some((o) => o.value === '2025-26'), 'the year he missed is in the picker')
+  p.pick('2025-26')
+  await p.until(() => /did not play/.test(lead(p)), 'the season he missed')
+  assert.equal(p.d.getElementById('pvSeason').value, '2025-26')
+  assert.ok(!p.d.querySelector('#pvStats .pv-row') && /nothing to count or rank/.test(p.words()), 'no ranks for a man who did not play')
+  p.w.selectPlayer(893); p.pick('1995-96')              // Michael Jordan
+  await p.until(() => /% of the cap/.test(lead(p)) && p.d.getElementById('pvSeason').value === '1995-96', 'the 1990s card')
+  assert.match(p.words(), /estimate worth from 2005-06 on/)
+  const sal = JSON.parse(file(`contracts/s/${NOW}.json`)).players, none = JSON.parse(file('savant-current.json')).data[NOW].players.find((x) => !sal[x.id])
+  p.w.selectPlayer(none.id); p.w.setSeason(NOW)
+  await p.until(() => /No salary on file/.test(lead(p)), none.name)
+  p.tap('#ptabContract'); assert.ok(p.d.getElementById('vtab').hidden && !p.d.getElementById('ctab').hidden)
+  p.tap('#ptabValue'); assert.ok(!p.d.getElementById('vtab').hidden && p.d.getElementById('ctab').hidden)
+  p.tap('#ptabProfile'); assert.ok(p.d.getElementById('vtab').hidden && p.d.getElementById('ptabProfile').getAttribute('aria-selected') === 'true')
+  assert.deepEqual(p.errors, [])
+})
+
+test('what the card says about him: rookie deals, the whole league, the address, comparing', async () => {
+  const p = await visit('?p=201939&tab=value'), says = () => p.d.querySelector('#vtab .pv-o1 .pv-notes')?.textContent || ''
+  const at = async (id) => { p.w.selectPlayer(id); await p.until(() => p.d.getElementById('pvStats') && p.w.location.search === `?p=${id}&tab=value` && !/Loading pay/.test(p.words()), id); return says() }
+  await p.until('#pvStats .pv-row'); p.w.setSeason(NOW)
+  if (NOW !== '2026-27') return      // the players below are named for that season
+  // veterans whose contract file says extension or rookie scale are not on rookie deals; Wembanyama is until 2027
+  for (const id of [201939, 1630578]) assert.doesNotMatch(await at(id), /rookie deal/, String(id))
+  assert.match(await at(1641705), /On a rookie deal/)
+  // the season under way: his past seasons are in, how much is said, and this season alone sits beside it
+  await at(203999); assert.match(p.words(p.d.querySelector('.pv-crown')), /^Championship value\s*\+\d+\.\d pts\s*\d+(st|nd|rd|th) of \d+\. Put him on a contender in an average center’s place and its chance of a title goes from \d+% to about \d+%, likely between \d+% and \d+%\. Missed games lower this one\.$/)
+  { const H = JSON.parse(file('contract-value/own.json'))
+    if (H.teams) assert.match(p.words(p.d.querySelector('.pv-home')), /^Denver’s title chance this season\s*(\d+%|under 1%)\s*(Too low for one player to change much\.|Without him the rest of the way, about (\d+%|under 1%)\. That is \+\d+\.\d pts he adds, \d+(st|nd|rd|th) in the league, likely \+?\d+\.\d to \+\d+\.\d\.)/) }
+  assert.match(p.words(p.d.querySelector('.pv-good')), /^How good he is\s*\+\d+\.\d\s*points a game, \d+(st|nd|rd|th) of \d+\s*likely \+\d+\.\d to \+\d+\.\d/)
+  assert.match(p.words(p.d.querySelector('.pv-made')), /His lineups beyond it/)
+  assert.match(p.words(p.d.querySelector('.pv-o1')), /On this season alone\s*\$[\d.]+M\s*Worth counts his past seasons too, because \d+ games are too few to settle a shooting percentage\. The evidence on him is \d+% this season, \d+% last season/)
+  assert.match(p.words(p.d.querySelector('.pv-how')), /The season under way\..*one last season 30%, two seasons ago 12% and three ago 5%/)
+  // next season's option: "if" only while it is still open (Tristan da Silva's, Tre Jones's, Towns's; the contract file decides)
+  for (const id of [1641783, 1630200, 1626157]) {
+    const y = JSON.parse(file(`contracts/p/${id}.json`)).years.find((x) => x.season === '2027-28' && x.salary)
+    await at(id); await p.until(() => /What it takes to earn next season/.test(p.words()) || !y, 'next season ' + id)
+    if (y) assert.equal(/ if (the team|he) picks up/.test(p.words()), !!y.option && !/^exercised/.test(y.option_status), y.option + ', ' + y.option_status)
+  }
+  // the whole league means everything on the card: the highest and lowest, and the stats that can't be divided
+  await at(203999); p.tap('[data-pv=group][data-v=main]')
+  const best = () => p.d.querySelector('.pv-best').textContent, a = best(); p.tap('[data-pv=pool][data-v=league]'); assert.notEqual(best(), a)
+  p.tap('[data-pv=group][data-v=reb]'); const bar = () => p.row('dreb').querySelector('.pv-bar em').textContent, b = bar(); p.tap('[data-pv=pool][data-v=peer]'); assert.notEqual(bar(), b)
+  assert.ok(!/-0\.0|[^\w]-\d/.test(p.words(p.d.getElementById('pvStats'))), 'true minus signs, no minus zero')
+  assert.match(p.words(), /Stats marked “usually” can’t be split/)
+  // BPM is points, not a percentage
+  p.tap('[data-pv=view][data-v=rate]'); p.tap('[data-pv=group][data-v=main]'); assert.doesNotMatch(p.words(p.row('bpm').querySelector('.pv-rl')), /%/)
+  p.tap('#ptabProfile'); assert.equal(p.w.location.search, '?p=203999')
+  // the address stays with the card, and a leaderboard's link is only the leaderboard's
+  p.w.selectPlayer(2544); assert.equal(p.w.location.search, '?p=2544')
+  p.w.showLB(); await p.until('#lbTable .lb-name'); assert.equal(p.w.location.search, ''); assert.match(p.w.location.hash, /^#lb\?/)
+  assert.deepEqual(p.errors, [])
+})
+
+test('a new deal: the length, what moves it, the older seasons and the board', async () => {
+  const F = JSON.parse(file('contract-value/forecast.json'))
+  const p = await visit('?p=203999&tab=value'), top = () => p.words(p.d.getElementById('pvDealTop'))
+  await p.until('#pvStats .pv-row'); p.w.setSeason(NOW)
+  if (F.wait) return assert.match(p.words(), /starts once teams have played 10 games/)
+  await p.until('#pvDealTop')
+  const say = (n) => '$' + (F.players[203999].w.slice(0, n).reduce((a, b, i) => a + b * F.caps[i], 0) / n / 1e6).toFixed(1) + 'M'
+  assert.ok(top().startsWith(`Jokić: a new 3-year deal is worth about ${say(3)} a year.`), top())
+  assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy').length, 5); assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy.out').length, 2)
+  p.tap('[data-pv=deal][data-v="1"]')
+  assert.ok(top().startsWith(`Jokić: a new 1-year deal is worth about ${say(1)}.`), top()); assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy.out').length, 4)
+  assert.equal(p.d.querySelector('[data-pv=deal][data-v="1"]').getAttribute('aria-pressed'), 'true')
+  p.tap('[data-pv=deal][data-v="3"]')
+  assert.match(p.words(p.d.getElementById('pvDeal')), /Age\d+ now, against the same player at 27−\$/)
+  assert.ok(p.d.querySelectorAll('.pv-look tbody tr').length >= 12)
+  // one live card in 25, the shortest and the longest deal: whole sentences and numbers
+  for (const x of JSON.parse(file('savant-current.json')).data[NOW].players.filter((_, i) => i % 25 === 0)) {
+    p.w.selectPlayer(x.id)
+    await p.until(() => p.d.getElementById('pvDealTop') && p.w.location.search.startsWith(`?p=${x.id}&`) && !/Loading pay/.test(p.words()), x.name)
+    for (const n of ['1', '5']) {
+      p.tap(`[data-pv=deal][data-v="${n}"]`)
+      for (const c of p.d.querySelectorAll('.pv-o0,.pv-o3')) assert.ok(!/NaN|undefined|null|Infinity|\[object|-\$/.test(p.words(c)), `${x.name}: ${p.words(c)}`)
+      assert.match(top(), /is worth about (the minimum|\$[\d.]+[MK]( a year)?)\./)
+    }
+  }
+  // a finished season is what it was: no forecast on it
+  p.w.selectPlayer(203999); p.w.setSeason('2024-25')
+  await p.until(() => /2024-25/.test(p.d.getElementById('pvPoolText')?.textContent || ''), 'the older season')
+  assert.ok(!p.d.querySelector('.pv-o0'))
+  assert.deepEqual(p.errors, [])
+  // the board: best first, and nothing for a season that is over
+  const l = await visit('#lb?r=deal3&c=deal1,salary')
+  const first = () => [...l.d.querySelectorAll('#lbTable tr')].slice(1).map((r) => +r.querySelectorAll('td')[2].textContent.replace(/[^\d.]/g, ''))
+  await l.until('#lbTable .lb-name')
+  assert.ok(first().length === 25 && first().every((x, i, a) => x > 0 && (!i || x <= a[i - 1])), first().join())
+  assert.match(l.d.getElementById('lbHint').textContent, /A new deal is priced on what he should do in the seasons after this one/)
+  l.w.LB.season = '2024-25'; l.w.lbRender()
+  await l.until(() => /for the season under way only/.test(l.d.getElementById('lbHint').textContent), 'the older board')
+  assert.deepEqual(l.errors, [])
+})
+
+test('the whole contract: what is left on it, an extension that has not started, and the best and worst lists', async () => {
+  const F = JSON.parse(file('contract-value/forecast.json'))
+  if (F.wait || !F.terms) return
+  const m = (v) => '$' + (v / 1e6).toFixed(1) + 'M', cur = JSON.parse(file('savant-current.json')).data[NOW].players
+  // somebody with an extension waiting: Poeltl for as long as his is
+  const id = (F.terms[1627751]?.x ? 1627751 : +Object.keys(F.terms).find((k) => F.terms[k].x && F.players[k] && cur.some((q) => String(q.id) === k))), t = F.terms[id]
+  const p = await visit(`?p=${id}&tab=value`), card = () => p.words(p.d.getElementById('pvWhole'))
+  await p.until('#pvStats .pv-row'); p.w.setSeason(NOW); await p.until('#pvWhole')
+  const pay = t.y.reduce((a, y) => a + y[0], 0)
+  assert.ok(card().includes(m(pay)) && /to his team, \d+(st|nd|rd|th) of \d+ contracts/.test(card()), card())
+  assert.equal(p.d.querySelectorAll('#pvWhole .pv-dy').length, t.y.length)
+  assert.equal(p.d.querySelectorAll('#pvWhole .pv-parts li').length, 2); assert.equal(p.d.querySelectorAll('#pvWhole .t').length, 1)
+  assert.match(card(), /His extension, not started yet/); assert.ok(card().includes(`pays ${m(t.y.slice(t.x).reduce((a, y) => a + y[0], 0))}`), card())
+  assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(card()), card())
+  // the page's first card, above this season and the new deal
+  assert.ok(p.d.querySelector('#vtab .pv-o0').contains(p.d.getElementById('pvWhole')))
+  // the lists: worst first, then best, then without the deals the league prices; a tap opens the player
+  const list = () => [...p.d.querySelectorAll('#pvList .pv-peer')], dollars = (x) => +x.replace(/[^\d.]/g, '') * (/−/.test(x) ? -1 : 1), net = (b) => dollars(b.querySelector('.m b').textContent)
+  const down = list().slice(0, 10).map(net); assert.ok(down.length === 10 && down.every((x, i) => x < 0 && (!i || x >= down[i - 1])), down.join())
+  assert.equal(list().filter((b) => b.classList.contains('me')).length, 1, 'he is in the list, wherever he stands')
+  p.tap('[data-pv=end][data-v=best]')
+  const up = list().slice(0, 10).map(net); assert.ok(up.every((x, i) => x > 0 && (!i || x <= up[i - 1])), up.join())
+  assert.equal(p.d.querySelector('[data-pv=end][data-v=best]').getAttribute('aria-pressed'), 'true')
+  p.tap('[data-pv=who][data-v=own]')
+  const own = list().slice(0, 10).map(net); assert.ok(own[0] <= up[0] && own.every((x, i) => x > 0 && (!i || x <= own[i - 1])), own.join())
+  const go = list().find((b) => !b.disabled && !b.classList.contains('me')).dataset.go; p.tap(`#pvList [data-go="${go}"]`)
+  await p.until(() => p.w.location.search.startsWith(`?p=${go}&`), 'the player tapped')
+  assert.deepEqual(p.errors, [])
+  // the leaderboard, worst first from its address
+  const l = await visit('#lb?r=dealnet&c=moneyleft,dealworth&o=rev'), col = () => [...l.d.querySelectorAll('#lbTable tr')].slice(1).map((r) => dollars(r.querySelectorAll('td')[2].textContent))
+  await l.until('#lbTable .lb-name')
+  assert.ok(col().length === 25 && col().every((x, i, a) => x < 0 && (!i || x >= a[i - 1])), col().join())
+  assert.match(l.d.getElementById('lbHint').textContent, /every season left on it, this one included/)
+  assert.deepEqual(l.errors, [])
+})
+
+test('files missing, late or held back: nothing false is shown', async () => {
+  // the More stats fail to load: the drive stats that live there are absent, not zero
+  const a = await visit('?p=2544&tab=value', (f) => (/^savant-ext\/s\//.test(f) ? new Error('offline') : undefined))
+  await a.until('#pvStats .pv-row')
+  a.tap('[data-pv=group][data-v=off]')
+  await a.until(() => a.w.extKnown(NOW), 'the failed file')
+  assert.ok(a.row('pts') && !a.row('drvpts') && !a.row('drvft') && !a.row('wo3p'))
+  // salaries fail, then come back on the next visit to the tab
+  let down = true
+  const b = await visit('?p=2544&tab=value', (f) => (down && /^contracts\/s\//.test(f) ? new Error('offline') : undefined))
+  await b.until(() => /Pay could not be loaded/.test(b.words()), 'the failure')
+  down = false; b.tap('#ptabProfile'); b.tap('#ptabValue')
+  await b.until('#pvStats .pv-row')
+  // the nightly gate holds the season back: no number anywhere, the reason said, on the card and on the leaderboard
+  const held = { ...JSON.parse(file('contract-value/model.json')), hold: { season: NOW, why: 'test' } }
+  const c = await visit('?p=2544&tab=value', (f) => (f === 'contract-value/model.json' ? held : undefined))
+  await c.until(() => /Held back for now/.test(lead(c)), 'the hold')
+  assert.ok(!c.d.querySelector('#pvStats') && !/\$\d/.test(c.words()))
+  const l = await visit('#lb?r=surplus&c=worth', (f) => (f === 'contract-value/model.json' ? held : undefined))
+  await l.until(() => /held back until they pass/.test(l.d.getElementById('lbTable').textContent), 'the hold on the board')
+  // the new-deal forecast held back, not started, or not there: the rest of the tab stands
+  for (const [f, says] of [[{ season: NOW, hold: 'test' }, /failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, /starts once teams have played 10 games/], [null, null], [new Error('offline'), null]]) {
+    const n = await visit('?p=2544&tab=value', (x) => (x === 'contract-value/forecast.json' ? f : undefined))
+    await n.until('#pvStats .pv-row')
+    if (says) assert.match(n.words(n.d.querySelector('.pv-o0')), says); else assert.ok(!n.d.querySelector('.pv-o0'))
+    assert.ok(!n.d.getElementById('pvDealTop') && /paid \$/.test(n.words()))
+    assert.deepEqual(n.errors, [])
+  }
+  // each team's title chance held back, not started, or not there: the line says so or is gone, and championship value stands
+  for (const [f, says] of [[{ season: NOW, hold: 'test' }, /title chance failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, null], [new Error('offline'), null]]) {
+    const n = await visit('?p=2544&tab=value', (x) => (x === 'contract-value/own.json' ? f : undefined))
+    await n.until('#pvStats .pv-row')
+    assert.ok(!n.d.querySelector('.pv-home') && n.d.querySelector('.pv-crown')); if (says) assert.match(n.words(n.d.querySelector('.pv-good')), says)
+    assert.deepEqual(n.errors, [])
+  }
+  // Savant value fails to load: the pay stands, and the page says what is missing
+  const e = await visit('?p=2544&tab=value', (f) => (f === 'savant-value.json' ? null : undefined))
+  await e.until('#vtab .pv-lead')
+  assert.match(e.words(), /What his play was worth could not be loaded/)
+})
+
+test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', async () => {
+  const p = await visit('#lb?s=2025-26&r=pts&c=salary,tov75,height&d=per')
+  await p.until('#lbTable .lb-name')
+  const cells = () => [...p.d.querySelectorAll('#lbTable tr')].slice(1).map((r) => [...r.querySelectorAll('td')].map((x) => x.textContent.trim()))
+  assert.match(p.d.querySelector('#lbTable tr').textContent, /Points per \$1M/)
+  const got = cells().map((r) => +r[2].replace(/,/g, '')); assert.ok(got.length === 25 && got.every((x, i) => !i || x <= got[i - 1]), 'most points per $1M first')
+  assert.match(p.w.lbEncode(), /d=per/)
+  const press = (name) => p.tap([...p.d.querySelectorAll('#lbPresets .lb-preset')].find((x) => x.textContent === name))
+  p.w.LB.window = 'l10'
+  press('Most for the money')
+  await p.until(() => /Worth minus pay/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
+  assert.equal(p.w.LB.window, 'season')
+  assert.ok(cells().every((r) => /^\+\$[\d.]+M$/.test(r[2]) && /^\$/.test(r[3])))
+  assert.match(p.d.getElementById('lbHint').textContent, /Worth is what his play would cost/)
+  assert.ok(cells().every((r) => !/%/.test(r[6])), 'BPM is points')
+  // pay is a full-season number: on a Last 10 board it stays, and its column says so
+  p.w.LB.window = 'l10'; p.w.lbRender()
+  assert.match(p.d.querySelector('#lbTable tr').textContent, /Worth minus pay \(full season\)/); assert.equal(cells().length, 25)
+  // a season with no salaries: said so, and the copied link still names it
+  p.w.LB.window = 'season'; p.w.LB.season = '1980-81'; p.w.lbRender()
+  await p.until(() => /No salaries are on file for 1980-81/.test(p.d.getElementById('lbTable').textContent), 'the empty season')
+  assert.match(p.w.location.hash, /s=1980-81/)
+  // ranking by a column doesn't show it twice, a part-season salary can't top a per-$1M board, and a name opens the card
+  Object.assign(p.w.LB, { season: '2015-16', display: 'per', rankKey: 'pts', cols: ['pts', 'salary'] }); p.w.lbRender()
+  await p.until(() => cells().length === 25 && cells()[0].length === 4, 'the 2015-16 board')
+  assert.ok(!/Sean Kilpatrick/.test(p.d.getElementById('lbTable').textContent))
+  p.tap('#lbTable .lb-name'); assert.ok(!p.d.body.classList.contains('lb-open') && !p.d.body.classList.contains('home-open'))
+  const q = await visit('#lb?s=2024-25&r=drv&c=drvpts&d=per')      // points on drives: withheld that season
+  await q.until('#lbTable .lb-name')
+  assert.ok([...q.d.querySelectorAll('#lbTable tr')].slice(1).every((r) => r.querySelectorAll('td')[3].textContent.trim() === '—'))
+  assert.deepEqual([...p.errors, ...q.errors], [])
+})

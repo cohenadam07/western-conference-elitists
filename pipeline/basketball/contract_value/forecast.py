@@ -1,0 +1,515 @@
+#!/usr/bin/env python3
+"""
+forecast.py: what a player would be worth on a new deal, season by season (writes public/contract-value/forecast.json).
+
+The Value tab's worth prices the season being played. Signing a player is a bet on the next ones, so this prices those:
+
+  1. Settle every stat. Each looks back as far as it needs to (LOOK, measured in forecast_fit.py): a season back counts
+     nearly in full for 3P%, about half for 2P% and a quarter for shot volume and usage. Everything is a distance from the
+     average at his position that season, pulled toward that average by the stat's own settling point.
+  2. How good he will be, in points per 100 possessions against an average player at his position. A ridge regression for
+     each of the next five seasons on the settled stats, how many threes and shots he takes, his BPM, Savant value and
+     on/off, 3-year RAPM on offense and on defense (rapm.py: his effect with teammates and opponents held constant, which
+     on/off alone cannot separate), age, draft slot (his first three seasons only), height, and how much he plays. It is taught on what his NEXT teams did with him: every
+     team's net rating, given who played, together with his own later on/off, BPM and Savant value.
+  3. How much he will play: the same kind of regression on minutes, games, why he missed the games he missed (injuries.py),
+     age, level, draft slot (first three seasons only), height and weight. A player who is out of the league plays zero,
+     so the risk of that is inside the number. A torn ACL, Achilles or knee tendon he is not back from counts by the day it
+     happened: a year from then, however much of the next season that takes. An injury never adds minutes: he gets back what he missed at the most.
+     And whether his coach played him more or less once the playoffs came (playoffs.json), over the last three of them: the one
+     thing about the playoffs that said something about later seasons his regular seasons had not.
+  4. Price: share of the cap = minutes x (a + price x level). The price of a point is GM Savant's (market_price.json);
+     a is set so that the last finished season's league is worth what the league was paid. Never below the lowest minimum.
+  5. Growth, for players under 27. Minutes times level is the middle of what may happen; the ones who break out also play more,
+     so on average they end up above it, high-usage starters most of all. A down year counts for less the younger he is: his best
+     minutes of the last three seasons are in it too. How far, for each season ahead, is learned from what players that young went
+     on to be worth, the ones who washed out counted at zero.
+  6. The star premium. Points count the same in the standings whoever scores them, but teams pay more for each one when it comes
+     from a player worth over 12% of the cap: nobody can play six men at once, and there are few of those players. Measured on
+     what they signed for since 2011, held to the maximum each was allowed; it stops growing at 25%, where maximums hide the rest.
+
+The file also carries what the whole-contract numbers on the tab need (savant-paid.js, wholeDeal): the cap each season is priced
+at, what is left on every contract (terms.py), and how far a forecast moves before an option has to be decided ("news").
+
+forecast_model.json holds every learned number; this file only applies them, nightly, to the cards as they are. Part way
+through a season the older seasons keep more weight, by how much of this one is left, and minutes and games are read over
+his team's last 82 games.
+
+  python3 pipeline/basketball/contract_value/forecast.py        about 5 seconds, run by gate.py every night
+"""
+import datetime as dt
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+OUT = os.path.join(ROOT, "public", "contract-value", "forecast.json")
+MODEL = os.path.join(HERE, "forecast_model.json")
+INJURIES = os.path.join(HERE, "injuries.json")
+PLAYOFFS = os.path.join(HERE, "playoffs.json")
+sys.path.insert(0, os.path.join(ROOT, "tools", "savant-value"))
+sys.path.insert(0, HERE)
+import terms as TERMS  # noqa: E402
+import value as SV  # noqa: E402
+from injuries import WORDS  # noqa: E402
+
+FIRST = "1996-97"                 # the first season with counted possessions
+BACK = 8                          # seasons a stat may look back, this one included
+AHEAD = 5                         # seasons forecast
+# a season under way: how a man who has played 80% of its games is read (as_it_will_end), one who has played 40% or fewer (his team's last 82 games),
+# and the share of the games left he will play: [at, by his share so far, by last season's share, by each year past 30]
+PLAYS = (0.4, 0.8)
+REST = (0.2034, 0.587, 0.087, -0.0086)
+REST_MINUTES = 5         # games of this season that say as much of his minutes a game from here as all of the last one
+TEARS = {"acl", "achilles_tear", "tendon_tear"}
+PILES = ("heals", "lasts", "nags", "sat")      # why games were missed, as injuries.py sorts them
+SLOT = 3                          # seasons draft slot counts for, less each time: past them his own record says it all
+# days from a torn ACL, Achilles or knee tendon to the first game back: 368 in the middle of the 82 long recoveries on file, and
+# about the same at every age
+BACK_IN = 365
+RAPM_FIRST, RAPM_BACK = 2005, 3      # 3-year RAPM starts in 2005-06; how many seasons back his last one still counts
+# no RAPM on file: what men in their first three seasons with his BPM and on/off had (forecast_fit.py, rapm_none): start, per point of BPM, of on/off
+RAPM_NONE = {"rapm_o": (-0.262, 0.401, 0.237), "rapm_d": (0.022, 0.07, 0.195)}
+# what a player with his box score usually has, a start and so much per point of settled BPM (forecast_fit.py, rapm_none). His RAPM and
+# on/off beyond this are what the team gets from him that his own stats don't show
+BOX = {"rapm_o": (-0.137, 0.513), "rapm_d": (0.018, 0.131), "f_onoff": (0.403, 0.675)}
+OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons not played from Oct 21 to Apr 12
+GROWN = 27                        # the age growth is over by
+STAR = (0.12, 0.25)               # shares of the cap the star premium starts and stops growing at
+POSITIONS = ("Wing", "Forward", "Center")      # against Guard
+FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
+# stat -> (where it is on the card, its sample, a season back counts, sample that counts as much as the average)
+LOOK = {
+    "ts": ("ts", "ts", 0.50, 266), "sh3": ("tp3", "tp3", 0.95, 41), "sh2": ("tp2", "tp2", 0.55, 213), "ft": ("ft", "ft", 0.55, 40),
+    "a3": ("tp3a", "poss", 0.25, 437), "fta": ("fta", "poss", 0.15, 109), "tsa": (None, "poss", 0.25, 219), "usg": ("usg", "poss", 0.25, 219),
+    "ast": ("ast", "poss", 0.45, 437), "tov75": ("tov75", "poss", 0.45, 665), "oreb": ("oreb", "poss", 0.45, 1094), "dreb": ("dreb", "poss", 0.50, 656),
+    "stl": ("stl", "poss", 0.70, 1094), "blk": ("blk", "poss", 0.55, 437), "onoff": ("onoffadj", "ow", 0.65, 1112),
+    "mpg": (None, "gp", 0.20, 11), "rt": (None, "poss", 0.45, 1108), "bp": ("bpm", "poss", 0.35, 443),
+}
+SHORT = {1998: 50, 2011: 66, 2019: 72, 2020: 72}      # seasons that were not 82 games
+
+
+def load(*p):
+    with open(os.path.join(ROOT, *p), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def season(y):
+    return f"{y}-{(y + 1) % 100:02d}"
+
+
+def cards(until=None):
+    """Every player-season since 1996-97, one row each, with Savant value's rate worked out by its own code."""
+    data = load("public", "savant-data.json")["data"]
+    data.update(load("public", "savant-current.json")["data"])
+    beta_of = load("public", "savant-value.json")
+    feats = beta_of["feats"]
+    beta = [beta_of["intercept"]] + [beta_of["beta"][f] for f in feats]
+    if SV._FIX is None:
+        SV._FIX = SV.pos_fix()
+    picks = load("pipeline", "basketball", "contract_value", "draft.json")["picks"]
+    out = []
+    for s in sorted(data):
+        if s < FIRST or (until and s > until):
+            continue
+        ps = data[s]["players"]
+        rs = [SV.row_of(s, p) for p in ps]
+        SV.season_features(rs)
+        live = s == max(data)
+        for r, p in zip(rs, ps):
+            if not r.get("x"):
+                continue
+            cell = lambda k: ((p.get("m") or {}).get(k) or {}).get("season") or {}  # noqa: E731
+            rate, _ = SV.rate_of(r, beta, feats, beta_of["K"], beta_of["gamma"], beta_of["credit"])
+            g = SHORT.get(int(s[:4]), 82)
+            if live and cell("avail").get("v"):
+                g = max(round(100 * r["gp"] / cell("avail")["v"]), r["gp"], 1)
+            tsa = r["pts100"] / (2 * r["ts"]) if r["ts"] and r["pts100"] is not None else 0.0
+            o = {"id": int(p["id"]), "y": int(s[:4]), "name": p["name"], "pos": r["pos"], "team": p.get("team"), "age": p.get("age"), "exp": p.get("exp"),
+                 "ht": cell("height").get("v"), "wt": cell("strength").get("v"), "pick": picks.get(str(p["id"]), 0), "poss": r["poss"], "min": r["min"],
+                 "gp": r["gp"], "G": g, "rate": beta_of["scale"] * rate, "ow": SV.onoff_w(r), "oo": r["onoff"]}
+            for k, (card, n, _, _) in LOOK.items():
+                v = tsa if k == "tsa" else o["rate"] if k == "rt" else (r["min"] / r["gp"] if r["gp"] else None) if k == "mpg" else cell(card).get("v")
+                if k == "bp" and v is not None:
+                    v = min(max(v, -15), 18)
+                o[k] = v
+                o[k + "_n"] = (cell(card).get("n") or 0) if n in ("ts", "tp3", "tp2", "ft") else o[n]
+            out.append(o)
+    d = pd.DataFrame(out)
+    d["ht"] = pd.to_numeric(d.ht).fillna(d.groupby("pos").ht.transform("median")).fillna(79)
+    d["wt"] = pd.to_numeric(d.wt).fillna(215)
+    return d
+
+
+def at(frame, ids, years):
+    return frame.reindex(pd.MultiIndex.from_arrays([ids, years]))
+
+
+def missed(ids, years):
+    """Share of each season he missed for each kind of reason: players x piles."""
+    f = load("pipeline", "basketball", "contract_value", "injuries.json")
+    n = np.array([f["games"] if y == f["live"] else SHORT.get(y, 82) for y in years], float)
+    got = [f["seasons"].get(str(y), {}).get(str(i), (0, 0, 0, 0))[:4] for i, y in zip(ids, years)]
+    return np.minimum(np.array(got, float).reshape(-1, len(PILES)) / np.maximum(n, 1)[:, None], 1)
+
+
+def playoffs(ids, years):
+    """Minutes a game his coaches added (or took away) in his last three playoffs as of each summer: each against his last 41
+    games of that regular season, counted in full from 15 playoff games on, not at all under 4, and a third less a season back.
+    A season whose playoffs are still to come looks at the three before it. Zero for a man who has not been there."""
+    f = load("pipeline", "basketball", "contract_value", "playoffs.json")["seasons"]
+    ids, years = list(ids), [int(y) for y in years]
+    late = [0 if str(y) in f else 1 for y in years]
+    return np.array([sum(0.7 ** j * f.get(str(y - n - j), {}).get(str(i), 0.0) for j in range(3)) / 3 for i, y, n in zip(ids, years, late)])
+
+
+def torn(ids, years):
+    """Share of the season after each of these he should still miss with a tear he had not come back from."""
+    f = load("pipeline", "basketball", "contract_value", "injuries.json")["torn"]
+    out = np.zeros(len(ids))
+    for n, (i, y) in enumerate(zip(ids, years)):
+        day = f.get(str(y), {}).get(str(i))
+        if day:
+            first, last = dt.date(y + 1, *OPENS.get(y + 1, (10, 21))), dt.date(y + 2, *CLOSES.get(y + 1, (4, 12)))
+            out[n] = min(max((dt.date.fromisoformat(day) + dt.timedelta(BACK_IN) - first).days / (last - first).days, 0), 1)
+    return out
+
+
+def tore(ids, years):
+    """1 for a man who lost 20 games in a row or more of each of these seasons to a torn ACL, Achilles or knee tendon, or was not back from one."""
+    f = load("pipeline", "basketball", "contract_value", "injuries.json")
+    why = lambda i, y: {q[0] for q in (f["seasons"].get(str(y), {}).get(str(i), ()) or ())[4:5] for q in q}  # noqa: E731
+    return np.array([float(bool(why(i, y) & TEARS) or str(i) in f["torn"].get(str(y), {})) for i, y in zip(ids, years)])
+
+
+def as_it_will_end(lag, age, part):
+    """This season as it should look when it is over, for a man who has played it so far: the games he will play from here (REST), at a minutes
+    a game between last season's and this one's. Until Dec 23, 2026 a season under way was filled up with the end of the one before it, so a man who lost last season
+    and has not missed a game since was still charged with two thirds of it (Adam: "maybe there's one down season but then they get back to baseline")."""
+    n, was = lag[0], lag[1]
+    go = np.clip(REST[0] + REST[1] * n.gs + REST[2] * was.gs + REST[3] * np.maximum(age - 30, 0), 0, 1).values
+    seen = n.gs.values * part * 82
+    mp = np.where(was.mp > 0, was.mp + seen / (seen + REST_MINUTES) * (n.mp - was.mp), n.mp)
+    gs = part * n.gs.values + (1 - part) * go
+    ms = (part * n.gs.values * n.mp.values + (1 - part) * go * mp) / 48
+    return {("gs", 0): gs, ("ms", 0): ms, ("mp", 0): 48 * ms / np.maximum(gs, 0.01), **{(k, 0): part * n[k].values for k in PILES}}
+
+
+def rapm(ids, years, since=0):
+    """His latest 3-year RAPM as of each season: offense and defense, points per 100. A season back at a time, two at most, when
+    there is none yet (a new season before its first fit, a season missed); nan when he has none (settled fills it in). `since` 1 leaves
+    the season itself out."""
+    f = {}
+    for y in {int(q) - j for q in set(years) for j in range(RAPM_BACK)}:
+        path = os.path.join(ROOT, "public", "savant-ext", "s", season(y) + ".json")
+        if y >= RAPM_FIRST and os.path.exists(path):
+            x = load("public", "savant-ext", "s", season(y) + ".json")
+            at_ = [x["keys"].index(k) for k in ("orapm3", "drapm3") if k in x["keys"]]
+            if len(at_) == 2:
+                rows = {int(i): (p.get("season") or []) for i, p in x["players"].items()}
+                f[y] = {i: (r[at_[0]][0], r[at_[1]][0]) for i, r in rows.items() if len(r) > max(at_) and r[at_[0]] and r[at_[1]]}
+    got = [next((f[y - j][i] for j in range(since, RAPM_BACK) if i in f.get(y - j, ())), (np.nan, np.nan)) for i, y in zip(ids, years)]
+    return np.array(got, float).reshape(-1, 2)
+
+
+def settled(d, part=1.0, only=None):
+    """One row per player and season he could be signed after: everything known about him then, settled.
+    A player who missed the season (or two) still has a row. `part`: how much of the last season has been played.
+    `only`: rows for this season alone."""
+    played = set(zip(d.id, d.y))
+    top = d.y.max()
+    keys = sorted(played | {(i, y + j) for i, y in played for j in (1, 2) if y + j <= top})
+    b = pd.DataFrame([k for k in keys if only is None or k[1] == only], columns=["id", "y"])
+    last = d[["id", "y", "name", "pos", "age", "ht", "wt", "pick", "exp", "team"]].assign(ly=d.y).sort_values("ly")
+    b = pd.merge_asof(b.sort_values("y"), last, on="y", by="id").sort_values(["id", "y"]).reset_index(drop=True)
+    gap = b.y - b.ly
+    b["age"] = (pd.to_numeric(b.age) + gap).fillna(27.0)
+    b["exp"] = pd.to_numeric(b.exp).fillna(5) + gap
+    b["lp"] = np.log(np.where(b.pick > 0, b.pick, 75)) - 3.2
+    now = (b.y == top).values
+    for k, (_, _, back, own) in LOOK.items():
+        x = d[["id", "y", "pos", k, k + "_n"]].set_axis(["id", "y", "pos", "v", "n"], axis=1)
+        x = x.assign(v=pd.to_numeric(x.v), n=pd.to_numeric(x.n).fillna(0))
+        x = x[x.v.notna() & (x.n > 0)]
+        g = x.assign(vn=x.v * x.n).groupby(["y", "pos"])[["vn", "n"]].sum()
+        mean = g.vn / g.n
+        x["c"] = x.v - at(mean, x.y, x.pos).values
+        z = x.set_index(["id", "y"])[["c", "n"]]
+        top_, n = 0.0, float(own)
+        for j in range(BACK):
+            q = at(z, b.id, b.y - j)
+            # part way through a season the older ones are nearer: half the season left is half a season nearer
+            w = back ** (j + np.where(now, (part - 1) / 2, 0.0) if j else 0) * q.n.fillna(0).values
+            top_, n = top_ + w * q.c.fillna(0).values, n + w
+            if j == 0:
+                b["n0_" + k] = w
+        b["f_" + k], b["ev_" + k], b["mu_" + k] = top_ / n, n - own, at(mean, b.y, b.pos).values
+    t = d.assign(ms=d["min"] / (48 * d.G), gs=d.gp / d.G, mp=d["min"] / d.gp.clip(lower=1), here=1.0).set_index(["id", "y"])[["ms", "gs", "mp", "here"]]
+    lag = [at(t, b.id, b.y - j).fillna(0).reset_index(drop=True) for j in range(4)]
+    for j in range(4):
+        lag[j][list(PILES)] = missed(b.id, b.y - j)
+    b = b.copy()                               # in one piece again after so many new columns
+    so_far = as_it_will_end(lag, b.age.values, part) if part < 1 else {}
+    fit = np.where(b.exp > 1, np.clip((lag[0].gs.values - PLAYS[0]) / (PLAYS[1] - PLAYS[0]), 0, 1), 0)      # a rookie has nothing to be read against
+    for c in ("ms", "gs", "mp", "here") + PILES:
+        for j in range(3):
+            a, older = lag[j][c].values, lag[j + 1][c].values
+            if part < 1 and c != "here":       # his team's last 82 games: this season's, then the end of the one before
+                been = lag[j + 1].here.values > 0
+                last82 = np.where(been, part * a + (1 - part) * older, a)
+                a = np.where(now, fit * so_far.get((c, j), a) + (1 - fit) * last82, a)
+            b[f"{c}{j}"] = a
+    b["torn"], b["tear"] = torn(b.id, b.y), tore(b.id, b.y)
+    b["po"] = playoffs(b.id, b.y)
+    b[["rapm_o", "rapm_d"]] = rapm(b.id, b.y)
+    b["rapm_own"] = b.rapm_o.notna()
+    for k, (a, bpm, onoff) in RAPM_NONE.items():
+        b[k] = b[k].fillna(a + bpm * b.f_bp + onoff * b.f_onoff)
+    if part < 1:
+        # a fit with a third of a season in it is worth a third of a full one: the rest is what stood when the season began
+        began = rapm(b.id, b.y, 1)
+        for n, (k, (a, bpm, onoff)) in enumerate(RAPM_NONE.items()):
+            before = np.where(np.isnan(began[:, n]), a + bpm * b.f_bp + onoff * b.f_onoff, began[:, n])
+            b[k] = np.where(now, part * b[k] + (1 - part) * before, b[k])
+    return b
+
+
+def slot(b):
+    """Draft slot, in full after one season, a third less after each one more, gone after the fourth."""
+    return b.lp * np.clip((SLOT + 1 - b.exp) / SLOT, 0, 1)
+
+
+def level_inputs(b):
+    a = b.age
+    x = pd.DataFrame({k: b["f_" + k] for k in ("tsa", "usg", "ast", "tov75", "oreb", "dreb", "stl", "blk", "a3", "fta", "onoff", "bp", "rt")})
+    x["eff"] = 2 * (b.f_tsa + b.mu_tsa) * b.f_ts
+    x["sh3"] = b.f_sh3 * (b.f_a3 + b.mu_a3).clip(lower=0)
+    x["ft"] = b.f_ft * (b.f_fta + b.mu_fta).clip(lower=0)
+    young, old = np.maximum(23 - a, 0), np.maximum(a - 30, 0)
+    x["age"], x["young"], x["old"], x["older"] = a - 27, young, old, np.maximum(a - 34, 0)
+    x["pick"], x["exp"] = slot(b), b.exp
+    x["mpg"], x["sample"] = b.f_mpg, np.log(b.ev_rt + 500)
+    x["young_usg"], x["young_bp"], x["old_bp"], x["old_stl"], x["old_fta"] = young * b.f_usg, young * b.f_bp, old * b.f_bp, old * b.f_stl, old * b.f_fta
+    x["star"], x["superstar"] = np.maximum(b.f_bp - 2, 0), np.maximum(b.f_bp - 4, 0)
+    x["height"] = b.ht - 79
+    x["rapm_o"], x["rapm_d"] = b.rapm_o, b.rapm_d
+    for p in POSITIONS:
+        x[p] = (b.pos == p).astype(float)
+    return x
+
+
+def minutes_inputs(b, level):
+    a = b.age
+    young, old, older = np.maximum(23 - a, 0), np.maximum(a - 30, 0), np.maximum(a - 34, 0)
+    x = pd.DataFrame({"ms0": b.ms0, "ms1": b.ms1, "ms2": b.ms2, "in0": b.here0, "in1": b.here1, "in2": b.here2, "mp0": b.mp0, "mp1": b.mp1,
+                      "gs0": b.gs0, "gs1": b.gs1, "gs2": b.gs2, "low": np.maximum(0.2 - b.ms0, 0)})
+    x["age"], x["young"], x["old"], x["older"] = a - 27, young, old, older
+    x["young_ms"], x["old_ms"], x["older_ms"] = young * b.ms0, old * b.ms0, older * b.ms0
+    s = np.log(b.ev_rt + 500)
+    x["level"], x["good"], x["poor"] = level, np.maximum(level, 0), np.minimum(level + 3, 0)
+    x["level_ms"], x["level_old"], x["sample"], x["level_sample"] = level * b.ms0, level * old, s, level * s
+    # a good player keeps his minutes longer. Counted up to +3 only: past that there are too few old stars to learn from,
+    # and an uncapped line had the very best gaining minutes with every birthday
+    x["good_old"] = np.minimum(x.good, 3) * old
+    x["pick"], x["exp"] = slot(b), np.minimum(b.exp, 12)
+    # games missed, by why, the last season counting most, as shares of a season times how much he plays when he can.
+    # long: one absence of 20 games or more. long_big: the same for a man who plays more than 20 minutes: he gets most of them back
+    play = (b.f_mpg + b.mu_mpg) / 48
+    out = {k: (b[k + "0"] + b[k + "1"] / 2 + b[k + "2"] / 4) * play for k in PILES}
+    x["long"] = out["heals"] + out["lasts"]
+    x["long_big"] = x.long * (play * 48 - 20) / 10
+    x["heals"], x["nags"], x["sat"] = out["heals"], out["nags"], out["sat"]
+    x["torn"] = b.torn * play
+    x["po"], x["young_po"] = b.po, b.po * np.clip(GROWN + 0.5 - b.age, 0, 3) / 3
+    x["height"], x["weight"], x["weight_old"] = b.ht - 79, (b.wt - 215) / 10, (b.wt - 215) / 10 * old
+    return x
+
+
+def line(x, m):
+    """A fitted line: {"at": intercept, "by": {input: coefficient}}."""
+    return m["at"] + sum(x[k].values.astype(float) * c for k, c in m["by"].items())
+
+
+def healthy(b):
+    """The same player had he not missed a game: at least 90% of the games in each season he played, at his own minutes a game."""
+    c = {f"{k}{j}": 0.0 for k in PILES for j in range(3)}
+    for j in range(3):
+        g = b[f"gs{j}"]
+        full = np.where(b[f"here{j}"] > 0, np.maximum(g, 0.9), g)
+        c[f"gs{j}"], c[f"ms{j}"] = full, b[f"ms{j}"] * np.where(g > 0, full / g.clip(lower=0.01), 1)
+    return b.assign(torn=0.0, tear=0.0, **c)
+
+
+def lost_one(b, level):
+    """A good young regular who just lost most of a season: under 45% of the games, 27 or younger, 25 minutes a game or more in one
+    of the last three seasons, about average or better, on the floor in one of the last two. The card says how players like him did."""
+    most = np.maximum(np.maximum(b.mp0.values, b.mp1.values), b.mp2.values)
+    return (b.gs0 < 0.45).values & (b.age < 28).values & (most >= 25) & (np.asarray(level) > -0.25) & ((b.here0 + b.here1).values > 0)
+
+
+def minutes_of(b, level, m):
+    """Minutes before they are held between zero and the most anyone plays. Two things they may not say: that missing games got
+    him more of them, or that a birthday past 30 did (the lines bend at 30 and 34, so those two ages are all there is to try)."""
+    out = np.full(len(b), np.inf)
+    for x in (b, healthy(b)):
+        for age in (b.age, b.age.clip(upper=34), b.age.clip(upper=30)):
+            out = np.minimum(out, line(minutes_inputs(x.assign(age=age), level), m))
+    return out
+
+
+def no_later_rise(b, now, before):
+    """From 32 on, no season is forecast for more minutes than the one before it: too few men that old play on for a
+    regression a season to keep that straight by itself."""
+    return now if before is None else np.where(b.age >= 32, np.fmin(now, before), now)
+
+
+def ahead(b, model):
+    """Level and share of his team's minutes for each of the next five seasons: two arrays, players x seasons. The season after a torn ACL,
+    Achilles or knee tendon he is not all the way back to his level (model "tear"); past that no such mark holds up."""
+    lev, mins = [], []
+    x = level_inputs(b)
+    for h in model["ahead"]:
+        v = line(x, h["level"])
+        lev.append(v + h.get("tear", 0.0) * b.tear.values)
+        mins.append(no_later_rise(b, np.clip(minutes_of(b, v, h["minutes"]), 0, h["most"]), mins[-1] if mins else None))
+    return np.array(lev).T, np.array(mins).T
+
+
+def worth(lev, mins, price, floor):
+    return np.maximum(mins * (price["a"] + price["point"] * FULL * lev), floor)
+
+
+def growth_inputs(b, w):
+    """What growth is learned on: how young he is (years under 27, six at the most) times his worth, minutes, usage and BPM, and
+    times his biggest share of his team's minutes in the last three seasons and how far he is below it now."""
+    t = np.clip(GROWN - b.age.values.astype(float), 0, 6)
+    plays = t * (b.f_mpg + b.mu_mpg).values / 36
+    best = np.maximum(np.maximum(b.ms0.values, b.ms1.values), b.ms2.values)
+    return np.array([t * w, plays, plays * b.f_usg.values / 10, plays * b.f_bp.values / 5, t * best, t * (best - b.ms0.values)]).T
+
+
+def starred(w, much):
+    return w + much * (np.clip(w, *STAR) - STAR[0])
+
+
+def valued(b, lev, mins, model, floor):
+    """What each season is worth as a share of the cap: the price, growth, then the star premium. And the premium alone."""
+    w = worth(lev, mins, model["price"], floor)
+    grown = np.maximum(w + np.array([growth_inputs(b, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
+    out = starred(grown, model["star"])
+    return out, out - grown
+
+
+def pays(s):
+    z = load("public", "contracts", "s", s + ".json")
+    return sum(v[0] or 0 for v in z["players"].values()) / z["cap"]
+
+
+def pricing(d, model):
+    """a and the price of a point, from the last finished season: its league, forecast from the season before it, is worth
+    what it was paid."""
+    y = int(model["last_finished"][:4])
+    b = settled(d[d.y < y], only=y - 1)
+    lev, mins = ahead(b, model)
+    point = load("pipeline", "basketball", "contracts", "data", "gm_feed", "market_price.json")["price_by_season"][season(y)]["price_share_per_point"]
+    a = (pays(season(y)) - point * FULL * float((mins[:, 0] * lev[:, 0]).sum())) / float(mins[:, 0].sum())
+    return {"a": a, "point": point, "season": season(y)}
+
+
+SHOWN = ("sh3", "sh2", "ft", "a3", "usg", "ast", "tov75", "oreb", "dreb", "stl", "blk", "onoff", "mpg")
+
+
+def stamp():
+    """Which night's stats these are (savant-current.json's own time), so a check knows whether the two files belong together."""
+    return load("public", "savant-current.json")["generated"]
+
+
+def cap_ahead(ids, s):
+    """The cap the next season's dollars are shown at: the set figure, or the league's latest projection, as the contract files have it."""
+    for i in ids:
+        f = os.path.join(ROOT, "public", "contracts", "p", f"{i}.json")
+        for q in (load(f).get("years") or []) if os.path.exists(f) else []:
+            if q["season"] == s and q.get("cap_set"):
+                return {"season": s, "cap": q["cap"], "set": True}
+            if q["season"] == s and q.get("share_projected"):
+                return {"season": s, "cap": q["share_projected"]["cap"], "set": False}
+    raise ValueError(f"no salary cap on file for {s}")
+
+
+def caps_ahead(cap, s):
+    """The cap in each season forecast: the next one as cap_ahead has it, then the same rate of growth every year after it."""
+    now = load("public", "contracts", "s", s + ".json")["cap"]
+    grow = cap["cap"] / now
+    return [round(cap["cap"] * grow ** h) for h in range(AHEAD)], round(grow - 1, 5)
+
+
+def absences(f, i, y):
+    """What the card says about the games he missed: [[first year of the season, why, games]] for each long absence in the last
+    three seasons, and [None, "", games] for the short ones with the knee, back or Achilles when they come to 10 or more."""
+    rows = [(q, f["seasons"].get(str(q), {}).get(str(i))) for q in (y, y - 1, y - 2)]
+    out = [[q, WORDS[k], n] for q, v in rows if v and len(v) > 4 for k, n in v[4]]
+    short = sum(v[2] for _, v in rows if v)
+    return out + ([[None, "", short]] if short >= 10 else [])
+
+
+def main():
+    model = json.load(open(MODEL, encoding="utf-8"))
+    floor = load("public", "contract-value", "model.json")["floor"]
+    d = cards()
+    y = int(d.y.max())
+    live = d[d.y == y]
+    part = min(float(live.G.median()) / 82, 1.0)
+    price = model["price"]
+    if part < 10 / 82:
+        out = {"season": season(y), "wait": "fewer than 10 games"}
+    else:
+        contracts = load("public", "contracts", "s", season(y) + ".json")["players"]
+        b = settled(d, part, only=y)
+        b = b[(b.ly == y) | b.id.astype(str).isin(contracts)].reset_index(drop=True)
+        lev, mins = ahead(b, model)
+        w, star = valued(b, lev, mins, model, floor)
+        # what one thing is worth to him: the same forecast with only that thing changed
+        same = {}
+        same["age"] = b.assign(age=27.0, exp=b.exp - (b.age - 27))
+        same["health"] = healthy(b)
+        same["height"] = b.assign(ht=b.groupby("pos").ht.transform("mean"))
+        same["playoffs"] = b.assign(po=0.0)
+        same["draft"] = b.assign(lp=np.log(30) - 3.2)
+        same["floor"] = b.assign(**{k: np.where(b.rapm_own, at_ + by * b.f_bp, b[k]) for k, (at_, by) in BOX.items()})
+        same = {k: valued(v, *ahead(v, model), model, floor)[0] for k, v in same.items()}
+        r = lambda v, n=4: [round(float(q), n) for q in v]  # noqa: E731
+        why = load("pipeline", "basketball", "contract_value", "injuries.json")
+        players, lost = {}, lost_one(b, lev[:, 0])
+        for i, p in enumerate(b.itertuples()):
+            o = {"w": r(w[i]), "l": r(lev[i], 2), "m": r(mins[i] * 48, 1), "age": round(float(p.age), 1), "pick": int(p.pick) if p.pick > 0 else None}
+            o["if"] = {**{k: r(w[i] - v[i]) for k, v in same.items()}, "star": r(star[i])}
+            out_ = absences(why, p.id, y)
+            if out_:
+                o["out"] = out_
+            # how much of him is his own play: the rest is still the average at his position (Savant value's settling point)
+            o["own"] = round(100 * float(p.ev_rt / (p.ev_rt + LOOK["rt"][3])))
+            if lost[i]:
+                o["lost"] = 1
+            if p.torn > 0:
+                o["torn"] = [why["torn"][str(y)][str(p.id)], round(float(p.torn), 3)]
+            o["s"] = [[round(float(getattr(p, "f_" + k) + getattr(p, "mu_" + k)), 3), round(float(getattr(p, "mu_" + k)), 3),
+                       round(100 * getattr(p, "n0_" + k) / getattr(p, "ev_" + k)) if getattr(p, "ev_" + k) > 0 else None] for k in SHOWN]
+            players[str(p.id)] = o
+        cap = cap_ahead(contracts, season(y + 1))
+        caps, grow = caps_ahead(cap, season(y))
+        out = {"season": season(y), "games": round(part * 82), "from": season(y + 1), "made_from": stamp(), "cap": cap, "caps": caps, "grow": grow, "price": {k: round(v, 7) if isinstance(v, float) else v for k, v in price.items()},
+               "stats": SHOWN, "back": {k: LOOK[k][2] for k in SHOWN}, "range": model["range"], "news": model["news"], "lost": model["lost"], "moves": model["moves"], "terms": TERMS.terms(season(y)), "tested": model["tested"],
+               "after": {k: v for k, v in model["recovery"].items() if any(k == a[1] for p in players.values() for a in p.get("out", []))}, "players": players}
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8") as f:
+        f.write(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n")
+    return out
+
+
+if __name__ == "__main__":
+    o = main()
+    print(f"forecast: {len(o.get('players') or {})} players from {o['season']}, {os.path.getsize(OUT):,} bytes")
