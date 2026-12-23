@@ -267,6 +267,12 @@ def team_values(y, D=None):
         out["to_margin"] = {"r": ((a.d_to_box - a.to_box) / g).reindex(teams)}
         fum = a.fum_all + a.d_fum_all
         out["fum_rec"] = {"r": (((a.fum_all - a.fl_box) + a.d_fl_box) / fum.where(fum > 0)).reindex(teams)}
+        # seconds per play from fewer than half a team's games would be those games' pace, not the team's
+        clocked = (tg.pace_n.fillna(0) > 0).groupby(tg.team).mean().reindex(teams)
+        out["sec_play"] = {t: v.where(clocked >= 0.5) for t, v in out["sec_play"].items()}
+        for key in out:
+            if not C.team_tracked(key, y):
+                out[key] = {t: v * np.nan for t, v in out[key].items()}
     return teams, out, a.g.reindex(teams)
 
 
@@ -577,7 +583,7 @@ def registry_doc():
             "card_groups": CX.CARD_GROUPS, "headline": CX.HEADLINE, "cant_see": {k: [[i, CX.TIER_C[i]] for i in v] for k, v in CX.CANT_SEE.items()},
             "tier_b_note": CX.TIER_B_NOTE, "pools_extra": C.POOLS_EXTRA, "team_groups": tg_order,
             "team_stats": [dict(key=k, label=l, group=g, verdict=v, unit=u, lower=lo, what=w, adj=k in C.TEAM_ADJ, tier=C.TEAM_TIER.get(k, "1.0"),
-                                start=2025 if C.TEAM_TIER.get(k) == "B" else C.FIRST_SEASON)
+                                start=C.team_first(k), **({"last": C.TEAM_YEARS[k][1]} if C.TEAM_YEARS.get(k, (0, None))[1] else {}))
                            for k, l, g, v, u, lo, w in C.TEAM_STATS],
             "slots": C.SLOTS, "slot_name": C.SLOT_NAME, "wider": C.WIDER, "wider_name": C.WIDER_NAME, "min_pool": C.MIN_POOL,
             "qual": {k: list(v) for k, v in C.QUAL.items()}, "games_full": C.GAMES_FULL, "power4": C.POWER4,

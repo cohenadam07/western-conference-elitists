@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 from .paths import RAW, WORK
 from .teamgame import scrimmage, success, EXPL_RUSH, EXPL_PASS, MIN_PLAYS
-from . import expand, pgx
+from . import expand, pgx, same_player
 
 SEASONS = [2009, 2010, 2011, 2012] + list(range(2014, 2027))
 
@@ -76,6 +76,7 @@ def prepare_plays(y, games, filt):
     for c in ("ep", "epa", "wp", "garbage_cfbd", "garbage_wp"):
         d[c] = e[c].to_numpy()
     x = pd.read_parquet(WORK / f"xtra_{y}.parquet", columns=["play_id", "text", "pen1", "pen2"])
+    x["pen1"], x["pen2"] = same_player.canon(x.pen1, y), same_player.canon(x.pen2, y)
     d = d.merge(x, on="play_id", how="left")
     d = d[d.game_id.isin(g.game_id) & d.off.notna()].copy()
     n = d[d.cat.isin(["rush", "pass"])].groupby("game_id").size()
@@ -182,6 +183,7 @@ def _season_tables(d, k, y, games, filt):
     cr = pd.concat(parts, ignore_index=True)
     # interceptions named only in the box score
     pb = pd.read_parquet(RAW / "espn_cfb_player_box" / f"player_box_{y}.parquet")
+    pb = same_player.box(pb, y)
     pb = pb[pb.game_id.isin(d.game_id.unique()) & pb.athlete_id.notna()].copy()
     pb["pid"] = pd.to_numeric(pb.athlete_id, errors="coerce")
     pb = pb[pb.pid.notna()]
@@ -247,6 +249,7 @@ def _season_tables(d, k, y, games, filt):
 
 def roster(y):
     r = pd.read_parquet(RAW / "espn_cfb_rosters" / f"cfb_rosters_{y}.parquet")
+    r = same_player.roster(r, y)
     keep = ["season", "team_id", "athlete_id", "position_abbreviation", "position_name", "athlete_display_name", "jersey", "weight",
             "height", "experience_abbreviation", "experience_years", "experience_display_value", "games_rostered",
             "headshot_href", "birth_place_city", "birth_place_state", "cfbd_recruit_ids"]

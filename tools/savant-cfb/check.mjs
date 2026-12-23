@@ -383,6 +383,19 @@ test('1.1.0: charted rows, the returner pool, profile score, weakness comps, NFL
   assert.match(c._text, /A comparison, not a projection\./)
 })
 
+// B384: an old link, or an answer saved in a chat, holds the id ESPN dropped
+test('B384: a player joined from two ESPN ids is found by either one', async (t) => {
+  const s = read('search.json')
+  if (!s.moved) return t.skip('the past-season rebuild that writes the joined ids is not in this tree')
+  const { pairs } = JSON.parse(readFileSync(path.join(ROOT, 'pipeline', 'cfb', 'same_player.json'), 'utf8'))
+  assert.deepEqual(s.moved, Object.fromEntries(pairs.map((p) => [p.drop, p.keep])), 'every joined pair, and no other')
+  assert.ok(!s.players.some((p) => s.moved[p[0]]), 'nobody is listed under a dropped id')
+  // Dorian Mausi: 5193687 is the id ESPN gave him at Auburn
+  const a = await call('cfb_player_career', { player: '5193687' }), b = await call('cfb_player_career', { player: '4573318' })
+  assert.match(JSON.stringify(b), /Mausi/)
+  assert.deepEqual(a, b)
+})
+
 test('the refresh keeps raw ESPN off GitHub', () => {
   const f = path.join(ROOT, '.github', 'workflows', 'college-football-savant-refresh.yml')
   if (!existsSync(f)) return
@@ -461,7 +474,8 @@ test('1.1.1: the notes give each stat\'s real start year, 2009 on for the site',
   const html = readFileSync(path.join(ROOT, 'public', 'college-football-savant.html'), 'utf8')
   assert.ok(!/From 2014\./.test(html), 'every team stat said "From 2014."')
   assert.ok(!/since 2014/.test(html))
-  assert.ok(reg.team_stats.every((s) => s.start === 2009 || s.start === 2025))
+  // 2014: two-point tries; 2024: seconds per play (pipeline/cfb/config.py TEAM_YEARS, B387 and B388); 2025: the charted text
+  assert.ok(reg.team_stats.every((s) => [2009, 2014, 2024, 2025].includes(s.start)))
   // the server instructions lost this line when they were cut to Claude's 4,096 characters (#93, d94442c379);
   // the search tool's description carries it now
   const cfb = readFileSync(path.join(ROOT, 'api', '_cfb.js'), 'utf8')
