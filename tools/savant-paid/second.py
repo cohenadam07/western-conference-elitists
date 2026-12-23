@@ -519,6 +519,10 @@ def work(season):
                 alt[i] = alt[i] * k if i in men and "vorp" in men[i].v else scaled[i]
         c, W, worth = four()
         out["minute"] = c
+        # everyone on all 82 games, a man under a quarter of them on four times what he has done
+        up = {i: 0 if not came[i] or not mins[i] else min(82 / came[i], 4) for i in dollars}
+        _, F = solve(pay, {i: mins[i] * up[i] for i in dollars}, {i: scaled[i] * price["price"] * up[i] for i in dollars}, floor)
+        out["full"] = {i: [F[i], men[i].n["avail"] / G[i] < 0.25] for i in dollars if up[i]}
         # nine in ten men are not this far below their rating a season later, nor nine in ten this far above
         wide = NormalDist().inv_cdf(0.9) * model["mix"]["off"]
         seen = [i for i in dollars if i in good and came[i] > 0]

@@ -80,6 +80,8 @@ test('every player, every number, in four seasons: the answers are the second ca
         near(of(a, 'worth').value, w[0] * sal.cap, 2, `${s} ${q.name} worth`); near(of(a, 'worthvorp').value, w[1] * sal.cap, 2, `${s} ${q.name} by VORP`)
         near(of(a, 'surplus').value, w[0] * sal.cap - q.salary, 2, `${s} ${q.name} worth minus pay`); assert.equal(of(a, 'surplusrank').value, T.rank[q.id], `${s} ${q.name} rank`)
         if (T.alone?.[q.id]) near(of(a, 'worthnow').value, T.alone[q.id][0] * sal.cap, 2, `${s} ${q.name} this season alone`)
+        const all = T.full?.[q.id], f = of(a, 'worthfull'); assert.equal(!!all, !!f, `${s} ${q.name} over a full season`)
+        if (all) { near(f.value, all[0] * sal.cap, 2, `${s} ${q.name} over a full season`); assert.equal(!!f.low_sample, all[1], q.name) }
         const up = T.title?.[q.id], o = of(a, 'titleodds'); assert.equal(!!up, !!o, `${s} ${q.name} championship value`)
         if (up) { near(o.value, 100 * up[0], 0.0051, `${s} ${q.name} championship value`); assert.equal(o.rank, up[2], `${s} ${q.name} championship rank`); near(o.playoff_minutes, up[1], 0.051, q.name); near(o.likely_low, 100 * up[3], 0.051, q.name); near(o.likely_high, 100 * up[4], 0.051, q.name) }
         const lv = T.level?.[q.id], g = of(a, 'addpg'); assert.equal(!!lv, !!g, `${s} ${q.name} how good`)

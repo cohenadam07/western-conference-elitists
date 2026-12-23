@@ -58,9 +58,11 @@ def said(y, rows):
 
 
 def by_minutes(table):
-    """For each of the three, (level, slope): what a man's minutes a game say of him, a straight line through every season of 1,500 possessions."""
+    """For each of the three, (level, slope): what a man's minutes a game say of him, a straight line through every finished season of 1,500 possessions."""
     lines = []
-    seen = [(m / g, x) for y in range(2000, 2100) if cards(y) for n, m, g, x in table(y).values() if n >= 1500 and None not in x]
+    with open(os.path.join(PUB, "savant-data.json"), encoding="utf-8") as h:
+        last = max(int(s[:4]) for s in json.load(h)["data"])
+    seen = [(m / g, x) for y in range(2000, last + 1) if cards(y) for n, m, g, x in table(y).values() if n >= 1500 and None not in x]
     for k in range(3):
         mx, my = (sum(q) / len(seen) for q in ([a for a, _ in seen], [x[k] for _, x in seen]))
         slope = sum((a - mx) * (x[k] - my) for a, x in seen) / sum((a - mx) ** 2 for a, _ in seen)
