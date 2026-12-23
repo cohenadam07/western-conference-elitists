@@ -270,8 +270,7 @@
   /* ---- The season under way, with his last three counted in -------------------------------------------------------
      A few months of shooting say little, so while a season is being played his worth is priced on this season and his
      past ones together. A possession now counts in full; one last season, two and three seasons ago counts model.past.rate
-     of it (0.3, 0.12, 0.05). His playing time is blended the same way with smaller weights (model.past.minutes), because
-     minutes and health change faster than skill. The weights were measured on twenty seasons of box scores
+     of it (0.3, 0.12, 0.05). His playing time is what he has played, then a guess at the games left (seasonTime). Both were measured on twenty seasons of box scores
      (contract_value/past.py): what best guessed the rest of each player's season.
 
      Each stat is pooled before Savant value reads it, so its own luck adjustment sees the bigger sample. A past number
@@ -498,22 +497,33 @@
     }
     return out;
   }
+  /* His season as it should look when it is over, on 82 games: the games he has played as they were, then the ones left. He plays a
+     share of those read from how much of this season and the last one he has played, how far along it is, and his age past 30; his
+     minutes a game move from last season's to this one's, `hold` games of it counting as much as all of last season (past.py). */
+  function seasonTime(p, gp, g, min, full, last, per, past) {
+    var now = Math.min(1, gp / g), part = Math.min(1, g / full), had = last ? Math.min(1, (games(last) || 0) * per / 82) : 0, was = had && minutes(last) || 0, B = past.rest, mpg = min / gp, seen = 82 * part * now;
+    if (!was) had = 0;
+    var x = [1, now, part, now * part, had ? 1 : 0, had, had * now, Math.max((p.age == null ? 27 : p.age) - 30, 0)], go = 0;
+    x.forEach(function (v, i) { go += v * B[i]; });
+    go = Math.max(0, Math.min(1, go));
+    var then = had ? was / games(last) + seen / (seen + past.hold) * (mpg - was / games(last)) : mpg;
+    return {games: 82 * (part * now + (1 - part) * go), min: 82 * (part * now * mpg + (1 - part) * go * then), left: 82 * (1 - part) * go};
+  }
   /* Set each played man's minutes, points and VORP to what this season and his past ones say together. */
   function countPast(S, rows, opt, model, P) {
-    var past = opt.past, posOf = past.posOf || function (p) { return p.pos; }, W = model.past.rate, M = model.past.minutes;
+    var past = opt.past, posOf = past.posOf || function (p) { return p.pos; }, W = model.past.rate, full = (model.games || {})[S.season] || 82;
     var B = withPast(S.players, past.seasons, W, posOf), val = mixed(B.players, past.value(B.players), opt.court, model.mix.weights);
     var H = past.seasons.map(function (h) { var by = {}; (h.players || []).forEach(function (p) { by[p.id] = p; }); return {by: by, per: 82 / ((model.games || {})[h.season] || 82)}; });
     var A = [], Z = [];
     rows.forEach(function (r) {
       var v = r.p && r.gp ? val.get(r.p.id) : null, now = r.p ? minutes(r.p) : null;
       if (!v || !now) return;
-      var min = now, gp = r.gp, of = r.g, one = r.vorp, m1 = now;
+      var one = r.vorp, m1 = now, t = seasonTime(r.p, r.gp, r.g, now, full, H[0] && H[0].by[r.id], H[0] && H[0].per, model.past);
       H.forEach(function (h, i) {
         var q = h.by[r.id]; if (!q) return;
-        min += M[i] * (minutes(q) || 0) * h.per; gp += M[i] * (games(q) || 0) * h.per; of += M[i] * 82;
         if (one != null && V(q, 'vorp') != null) { one += W[i] * V(q, 'vorp'); m1 += W[i] * (minutes(q) || 0); }
       });
-      r.min = 82 * min / of; r.games82 = 82 * gp / of; r.mix = B.mix[r.p.id]; r.of = v.of; r.per = (poss(r.p) || 0) / now * r.min / 100 * P.era;
+      r.min = t.min; r.games82 = t.games; r.mix = B.mix[r.p.id]; r.of = v.of; r.per = (poss(r.p) || 0) / now * r.min / 100 * P.era;
       r.val = (v.rate - v.repl) * r.per;
       r.valVorp = one == null ? null : one / m1 * r.min;
       if (r.valVorp != null) { A.push(r.val); Z.push(r.valVorp); }
@@ -675,13 +685,16 @@
   }
   /* Everything left on his contract, this season first, to the team that holds it. S: season(...) for the season under way;
      F: forecast.json. null when this season has no price for him; `none` when a later season has no forecast.
-       years   {season, cap, pay, worth, who, owed, counts, stays, ext}: pay and worth in that season's dollars; `counts` is what
-               the season adds or takes away. Worth minus pay, except when somebody can end it first:
+     Salaries and the cap rise together, so every season is read as a share of its own cap (Adam: "it should be how they move in percent
+     with the cap") and put back in this season's dollars: 35% of any season's cap is the same money here.
+       years   {season, cap, salary, pay, worth, who, owed, counts, stays, ext}: `salary` is what the contract says, in that season's dollars,
+               and `cap` is that season's cap. Everything else is in this season's dollars. `counts` is what the season adds or takes away. Worth minus pay, except when somebody can end it first:
                  "t" the team's option, or a season it can cancel: it keeps him only if he is worth the money, or owes `owed`
                  "p" his option: he stays only if he would not be worth more elsewhere, so it can only cost the team (at most `owed`, if set)
                  "m" both must agree: nothing
                The choice is made later, on what is known then, so it is priced over how far forecasts move by that summer. `stays`: how likely.
-       pay, worth   all the seasons added up       net   what they count for, added up       owed   what the team pays whatever happens
+       pay, worth   all the seasons added up       net   what they count for, added up       salary   what the contract says, added up
+       owed         what the team pays whatever happens, as the contract says it
        now, ext     the same three for the deal he is on and for an extension that has not started
        miss         half of forecasts like it missed the seasons after this one by more than `miss` */
   function wholeDeal(S, F, id) {
@@ -690,39 +703,50 @@
     var rows = t ? t.y : [[r.dollars]], n = rows.length, y0 = +S.season.slice(0, 4), left = 1 - F.games / 82, x = t && t.x || 0;
     if (n > 1 && !p) return {none: true, n: n};
     var ys = rows.map(function (q, i) {
-      var c = i ? F.caps[i - 1] : S.cap;
-      return {season: (y0 + i) + '-' + String((y0 + i + 1) % 100).padStart(2, '0'), cap: c, pay: i ? q[0] : r.dollars, worth: (i ? p.w[i - 1] : r.worth) * c, who: i && q[1] || '', owed: i && q[2] != null ? q[2] : null, ext: !!x && i >= x};
+      var c = i ? F.caps[i - 1] : S.cap, k = S.cap / c, d = i ? q[0] : r.dollars;
+      return {season: (y0 + i) + '-' + String((y0 + i + 1) % 100).padStart(2, '0'), cap: c, salary: d, pay: d * k, worth: (i ? p.w[i - 1] : r.worth) * S.cap, who: i && q[1] || '', due: i && q[2] != null ? q[2] : null, owed: i && q[2] != null ? q[2] * k : null, ext: !!x && i >= x};
     });
     for (var i = n - 1, V = 0, was; i >= 0; i--) {
-      var y = ys[i], g = y.worth - y.pay + V, sd = y.who && y.who !== 'm' ? spread(F, y.worth / y.cap, i - 1 + left) * y.cap : 0, o = y.owed || 0;
+      var y = ys[i], g = y.worth - y.pay + V, sd = y.who && y.who !== 'm' ? spread(F, y.worth / S.cap, i - 1 + left) * S.cap : 0, o = y.owed || 0;
       was = V;
       if (y.who === 't') { V = upside(g + o, sd) - o; y.stays = under((g + o) / sd); }
       else if (y.who === 'p') { V = y.owed == null ? -upside(-g, sd) : upside(g + o, sd) - o - upside(g, sd); y.stays = under(-g / sd); }
       else V = y.who === 'm' ? 0 : g;
       y.counts = V - was;
     }
-    var sum = function (k, a) { return a.reduce(function (z, q) { return z + q[k]; }, 0); }, part = function (a) { return {n: a.length, from: a[0].season, to: a[a.length - 1].season, pay: sum('pay', a), worth: sum('worth', a), net: sum('counts', a)}; };
+    var sum = function (k, a) { return a.reduce(function (z, q) { return z + q[k]; }, 0); }, part = function (a) { return {n: a.length, from: a[0].season, to: a[a.length - 1].season, salary: sum('salary', a), pay: sum('pay', a), worth: sum('worth', a), net: sum('counts', a)}; };
     var out = part(ys);
     out.years = ys; out.options = ys.some(function (q) { return q.who; });
-    out.owed = ys.reduce(function (z, q) { return z + (q.who ? q.owed || 0 : q.pay); }, 0);
+    out.owed = ys.reduce(function (z, q) { return z + (q.who ? q.due || 0 : q.salary); }, 0);
     if (x) { out.now = part(ys.slice(0, x)); out.ext = part(ys.slice(x)); }
     if (t && t.unsure) out.unsure = t.unsure;
-    if (n > 1) { var q = newDeal(F, id, n - 1); out.miss = q.miss; out.later = {worth: q.dollars * (n - 1), lo: q.from * (n - 1), hi: q.to * (n - 1)}; }
+    if (n > 1) { var q = newDeal(F, id, n - 1); var k = S.cap * (n - 1); out.miss = q.miss / q.dollars * q.worth * S.cap; out.later = {worth: q.worth * k, lo: q.lo * k, hi: q.hi * k}; }
     return out;
   }
   /* Every contract in the league, most to least for its team: {by: {id: deal}, list: [ids]}, each with its place, `rank`. The pool is
-     every salary of a full season's minimum or more this season whose later seasons can all be priced. */
+     every salary of a full season's minimum or more this season whose later seasons can all be priced. A big contract has more to lose
+     or gain, so each also has its place among the ones that pay most like it, `like`: {rank, of, lo, hi, ids}. Those are the PEERS closest by
+     pay a season (by ratio, as peers() has it), ranked on what they count for a season; lo and hi are the least and most they pay one. */
   function wholeDeals(S, F) {
     if (S._deals && S._deals.F === F) return S._deals;
     var by = {}, list = [], was = null;
     S.pool.forEach(function (r) { var d = wholeDeal(S, F, r.id); if (d) { by[r.id] = d; if (!d.none) list.push(r.id); } });
     list.sort(function (a, b) { return by[b].net - by[a].net || a - b; });
     list.forEach(function (id, i) { var d = by[id]; d.rank = was && Math.abs(was.net - d.net) < 1 ? was.rank : i + 1; was = d; });
+    var idOf = new Map(list.map(function (id) { return [by[id], id]; }));
+    list.forEach(function (id) {
+      var me = by[id], a = me.pay / me.n, far = function (d) { return Math.abs(Math.log(d.pay / d.n / a)); };
+      var near = list.filter(function (x) { return x !== id; }).map(function (x) { return by[x]; }).sort(function (x, y) { return far(x) - far(y); });
+      var edge = near.length > PEERS ? far(near[PEERS - 1]) + 1e-9 : Infinity;
+      near = near.filter(function (d) { return far(d) <= edge; });
+      var pays = near.map(function (d) { return d.pay / d.n; });
+      me.like = {rank: 1 + near.filter(function (d) { return d.net / d.n > me.net / me.n + 1; }).length, of: near.length + 1, lo: Math.min.apply(null, pays.concat(a)), hi: Math.max.apply(null, pays.concat(a)), ids: near.map(function (d) { return idOf.get(d); })};
+    });
     return (S._deals = {F: F, by: by, list: list});
   }
 
   var api = {STATS: STATS, PARTS: PARTS, newDeal: newDeal, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
-    statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
+    statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

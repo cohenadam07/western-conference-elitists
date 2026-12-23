@@ -455,6 +455,17 @@ test('past seasons, worked by hand', () => {
   assert.deepEqual([b.m.ts.season, mix.B], [{ v: 0.6, n: 200 }, [1, 0]], 'no past: this season as it is')
 })
 
+/* By hand, with round numbers: he plays 0.2 + 0.5 x his share so far + 0.1 x last season's of the games left. He has played 18 of 20 at 30
+   minutes, and 41 of 82 at 36 last season. Of the 62 left he plays 0.2 + 0.45 + 0.05 = 70%, 43.4, so 61.4 in all. His minutes in them:
+   18 games of this season against a hold of 6, so 36 + 18/24 x (30 - 36) = 31.5, and 18 x 30 + 43.4 x 31.5 = 1,907.1 */
+test('the games left, by hand: what he has played stays as it was, and last season only touches the rest', () => {
+  const m = (min, n) => ({ age: 28, m: { minshare: { season: { v: 50, n: min } }, avail: { season: { v: 50, n } } } }), past = { rest: [0.2, 0.5, 0, 0, 0, 0.1, 0, -0.01], hold: 6 }, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} against ${b}`)
+  const t = SP.seasonTime(m(540, 18), 18, 20, 540, 82, m(1476, 41), 1, past); near(t.games, 61.4); near(t.min, 1907.1)
+  const r = SP.seasonTime(m(540, 18), 18, 20, 540, 82, null, 1, past); near(r.games, 18 + 62 * 0.65); near(r.min, 30 * r.games)       // no last season: this one's minutes
+  near(SP.seasonTime({ ...m(540, 18), age: 40 }, 18, 20, 540, 82, null, 1, past).games, 18 + 62 * 0.55)
+  near(SP.seasonTime(m(2400, 80), 80, 82, 2400, 82, m(1476, 41), 1, past).games, 80)      // the last game played: what they were
+})
+
 test('the season under way: his minutes and games count his past, and it still adds up', () => {
   // 2025-26 cut to a season under way: the same rates on a third of the games
   const s = '2025-26', sal = json('contracts', 's', s + '.json')
@@ -483,14 +494,18 @@ test('the season under way: his minutes and games count his past, and it still a
   assert.ok(S.all.some((r) => r.mix && r.mix[0] === 1))
   assert.ok(season(s).all.every((r) => r.alone && !r.mix), 'a finished season keeps its own minutes')
   const w = MODEL.past
-  assert.ok(w.rate.every((x, i) => x < (i ? w.rate[i - 1] : 0.5)) && w.minutes.every((x, i) => x <= w.rate[i]), 'this season counts the most, and the older the less')
+  assert.ok(w.rate.every((x, i) => x < (i ? w.rate[i - 1] : 0.5)), 'this season counts the most, and the older the less')
 })
 
 test('how much the past counts is what past.py measured, and it held up on the seasons it was not picked on', () => {
   const q = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'past.json'))
-  assert.deepEqual([MODEL.past.rate, MODEL.past.minutes, MODEL.past.misses], [q.rate, q.minutes, q.misses.map((x) => x.slice(0, 2))])
+  assert.deepEqual([MODEL.past.rate, MODEL.past.rest, MODEL.past.hold, MODEL.past.misses], [q.rate, q.rest, q.hold, q.misses.map((x) => x.slice(0, 2))])
   assert.ok(q.picked_on[1] < q.checked_on[0])
-  for (const k of ['rate', 'minutes']) for (const [g, x] of Object.entries(q.check[k].games)) assert.ok(x.with_past < x.alone && x.with_past < 1.01 * x.best, `${k} after ${g} games: ${JSON.stringify(x)}`)
+  for (const k of ['rate']) for (const [g, x] of Object.entries(q.check[k].games)) assert.ok(x.with_past < x.alone && x.with_past < 1.01 * x.best, `${k} after ${g} games: ${JSON.stringify(x)}`)
+  // the games left: closer than this season's own pace and than the blend it replaced, however many are played, and in every season checked
+  const R = q.check.rest
+  for (const [g, x] of Object.entries(R.games)) assert.ok(x.line < x.blend && x.line < x.alone, `the rest after ${g} games: ${JSON.stringify(x)}`)
+  assert.ok(R.better_in[0] === R.better_in[1] && R.better_in[1] >= 10 && R.groups.everyone.line[0] < R.groups.everyone.blend[0] && R.groups.healthy_both.line[0] < 0.95 * R.groups.healthy_both.blend[0], JSON.stringify(R))
   assert.ok(q.deals.with_past.deals > 1400 && q.deals.with_past.r > q.deals.alone.r && q.deals.with_past.median_miss < q.deals.alone.median_miss)
   assert.ok(MODEL.past.misses.every((x, i, a) => !i || (x[0] > a[i - 1][0] && x[1] > a[i - 1][1])), 'the miss grows with worth')
 })
@@ -588,11 +603,12 @@ function wholeDiffer(W, two) {
     n++
     if (d.years.map((y) => y.season).join() !== q.seasons.join()) { bad.push(`${id}: ${d.years.map((y) => y.season)} against ${q.seasons}`); continue }
     // sums run to hundreds of millions; the page's formula and the grid agree to a few hundred dollars
-    for (const k of ['net', 'pay', 'worth', 'owed']) off(id, k, d[k], q[k], 1000)
+    for (const k of ['net', 'pay', 'worth', 'owed', 'salary']) off(id, k, d[k], q[k], 1000)
     d.years.forEach((y, i) => { off(id, y.season, y.counts, q.counts[i], 1000); if (q.stays[i] != null) off(id, `${y.season} stays`, y.stays, q.stays[i], 0.004) })
     if (!d.ext !== (q.ext == null)) bad.push(`${id}: an extension in one and not the other`); else if (d.ext) off(id, 'extension', d.ext.net, q.ext, 1000)
     if (d.miss) off(id, 'miss', d.miss, q.miss, 1000)
     if (d.rank !== q.rank) bad.push(`${id}: ${d.rank} against ${q.rank}`)
+    if (d.like && (d.like.rank !== q.like[0] || d.like.of !== q.like[1])) bad.push(`${id} among pay like his: ${d.like.rank} of ${d.like.of} against ${q.like}`)
   }
   for (const [id, q] of Object.entries(two.players)) if (q.pool && !W.by[id]) bad.push(`${id}: left out`)
   return { bad, n }
@@ -606,7 +622,7 @@ test('new deal gate: every whole contract, worked out again from the contract fi
   assert.ok(n > 350 && n === W.list.length, `${n} contracts`)
   for (const id of W.list) {
     const d = W.by[id], sum = (k) => d.years.reduce((a, y) => a + y[k], 0)
-    assert.ok(Math.abs(sum('counts') - d.net) < 1 && Math.abs(sum('pay') - d.pay) < 1 && Math.abs(sum('worth') - d.worth) < 1 && d.owed <= d.pay + 1, id)
+    assert.ok(Math.abs(sum('counts') - d.net) < 1 && Math.abs(sum('pay') - d.pay) < 1 && Math.abs(sum('worth') - d.worth) < 1 && d.owed <= d.salary + 1 && d.years.every((y) => Math.abs(y.pay / S.cap - y.salary / y.cap) < 1e-9), id)
     if (d.ext) assert.ok(d.ext.from > NOW && Math.abs(d.now.net + d.ext.net - d.net) < 1 && Math.abs(d.now.pay + d.ext.pay - d.pay) < 1, `${id}: the two parts add up`)
     d.years.forEach((y, i) => { if (y.who === 'm') assert.ok(Math.abs(y.counts + d.years.slice(i + 1).reduce((a, z) => a + z.counts, 0)) < 1, id); if (y.who) assert.ok(i > 0 && (y.who === 'm' || (y.stays >= 0 && y.stays <= 1)), id) })
   }
@@ -625,6 +641,10 @@ test('a whole contract: options, guarantees and an extension, by hand', () => {
   const near = (a, b, say) => assert.ok(Math.abs(a - b) < 1e-4, `${say}: ${a} against ${b}`), of = (...a) => SP.wholeDeal(S, F(...a), 1), half = 5 * 0.3989423
   const plain = of([[10], [15], [10]])
   near(plain.net, 10, 'plain'); near(plain.pay, 35, 'pay'); near(plain.worth, 45, 'worth'); near(plain.owed, 35, 'owed'); assert.equal(plain.ext, undefined)
+  // the cap goes 100, 120, 150 and his salary with it: 15 of 100 is 18 of 120, 10 of 100 is 15 of 150. Nothing about the contract changes
+  const up = SP.wholeDeal(S, { ...F([[10], [18], [15]]), caps: [120, 150, 150, 150, 150] }, 1)
+  near(up.net, plain.net, 'a rising cap'); near(up.pay, 35, 'in dollars of now'); near(up.salary, 43, 'as the contract says it'); near(up.miss, plain.miss, 'the miss too'); near(up.later.worth, 25, 'the forecast')
+  const cut = SP.wholeDeal(S, { ...F([[10], [18, 't', 7.2]]), caps: [120, 150, 150, 150, 150] }, 1); near(cut.net, of([[10], [15, 't', 6]]).net, 'a guarantee under a higher cap'); near(cut.owed, 17.2, 'owed, as the contract says it')
   const team = of([[10], [15, 't']]), his = of([[10], [15, 'p']]), both = of([[10], [15, 'm']])
   near(team.net, 10 + half, 'team option'); near(his.net, 10 - half, 'player option'); near(both.net, 10, 'mutual')
   near(team.years[1].stays, 0.5, 'team stays'); near(his.years[1].stays, 0.5, 'he stays'); near(team.owed, 10, 'nothing owed past this season')
@@ -638,6 +658,18 @@ test('a whole contract: options, guarantees and an extension, by hand', () => {
   assert.deepEqual(SP.wholeDeal(S, { ...F([[10], [15]]), players: {} }, 1), { none: true, n: 2 })
   assert.equal(SP.wholeDeal({ ...S, live: false }, F([[10], [15]]), 1), null, 'the season under way only')
   assert.equal(SP.wholeDeal(S, { ...F([[10]]), terms: undefined }, 1), null, 'held back')
+})
+
+test('paid like him: the forty closest by pay a season, ranked on what each counts for a season, by hand', () => {
+  // 60 one-season contracts paying 1.00, 1.01 ... 1.59; every one is worth 1.30, so the less it pays the better it is
+  const rows = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [i + 1, { id: i + 1, worth: 0.013, dollars: 1 + i / 100 }]))
+  const W = SP.wholeDeals({ live: true, season: '2026-27', cap: 100e6 / 1e6, rows, pool: Object.values(rows) }, { games: 0, caps: [], news: {}, range: {}, players: {}, terms: {} })
+  // under a dollar apart counts as level, so in single dollars all are; a million times bigger they are not
+  assert.deepEqual([W.by[1].like.rank, W.by[60].like.rank, W.by[1].like.of], [1, 1, 41])
+  for (const r of Object.values(rows)) r.dollars *= 1e6
+  const B = SP.wholeDeals({ live: true, season: '2026-27', cap: 100e6, rows, pool: Object.values(rows) }, { games: 0, caps: [], news: {}, range: {}, players: {}, terms: {} }).by
+  assert.deepEqual([B[1].like.rank, B[60].like.rank, B[60].rank], [1, 41, 60]); assert.ok(Math.abs(B[1].like.hi - 1.4e6) < 1 && Math.abs(B[60].like.lo - 1.19e6) < 1)
+  assert.ok(!B[30].like.ids.includes(30) && B[30].like.ids.length === 40)
 })
 
 test('what is left on a contract: declined options, extensions, guarantees, by hand', () => {

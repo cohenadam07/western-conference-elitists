@@ -102,10 +102,10 @@ export function buildContractApi({ publicDir, html, only = null }) {
   // the whole contract: every season left on it, this one first
   let whole = null
   if (deals && fore.terms) {
-    const S = M.seasonOf(now), W = SP.wholeDeals(S, fore), $ = Math.round, part = (x) => ({ from: x.from, to: x.to, pay: $(x.pay), worth: $(x.worth), net: $(x.net) })
+    const S = M.seasonOf(now), W = SP.wholeDeals(S, fore), $ = Math.round, part = (x) => ({ from: x.from, to: x.to, salary: $(x.salary), pay: $(x.pay), worth: $(x.worth), net: $(x.net) })
     whole = { season: now, contracts: W.list.length, caps: fore.caps, cap_growth: fore.grow, players: {} }
-    for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...(SP.thin(fore, id) ? { low: 1 } : {}), ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
-      ...(w.ext ? { now: part(w.now), ext: part(w.ext) } : {}), years: w.years.map((y) => [y.season, $(y.pay), $(y.worth), $(y.counts), ...(y.who ? [y.who, +y.stays?.toFixed(3) || 0, y.owed] : [])]) }
+    for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...(w.like ? { like: [w.like.rank, w.like.of, $(w.like.lo), $(w.like.hi)] } : {}), ...(SP.thin(fore, id) ? { low: 1 } : {}), ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
+      ...(w.ext ? { now: part(w.now), ext: part(w.ext) } : {}), years: w.years.map((y) => [y.season, $(y.salary), +(100 * y.pay / S.cap).toFixed(2), +(100 * y.worth / S.cap).toFixed(2), $(y.counts), ...(y.who ? [y.who, +y.stays?.toFixed(3) || 0, y.due] : [])]) }
   }
   const T = model.tested, F = fore?.tested
   const meta = { schema: 1, product: 'NBA Savant, Value tab', url: 'https://wcehoops.com/nba-savant', generated: M.DATA.generated, through: M.DATA.current?.through || null, current: now, seasons: Object.keys(seasons), priced_from: model.priced_from, peers: SP.PEERS,

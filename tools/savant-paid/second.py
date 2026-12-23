@@ -415,7 +415,9 @@ def together(V, rows, before, weights):
 def with_past(season, men, G, model):
     """{id: (minutes, points by his rating, VORP before its scale, how good he was per 100, games, possessions / 100)} on 82 games, with his last three seasons counted in."""
     V, rows = fitter()
-    W, M = model["past"]["rate"], model["past"]["minutes"]
+    W, L = model["past"]["rate"], model["past"]["rest"]
+    ages = {str(p["id"]): p["age"] for f in (archive(), read("savant-current.json")) for p in f["data"].get(season, {"players": []})["players"]}
+    full = model["games"].get(season, 82)
     old = [rows.get(s, []) for s in earlier(season)]
     per = [82 / model["games"].get(s, 82) for s in earlier(season)]
     rs = together(V, rows[season], old, W)
@@ -434,13 +436,19 @@ def with_past(season, men, G, model):
         if i not in G or i not in G4 or not now or not q.n.get("avail"):
             continue
         his = [j for j in range(3) if i in mins[j]]
-        minutes = 82 * (now + sum(M[j] * mins[j][i] * per[j] for j in his)) / (G[i] + 82 * sum(M[j] for j in his))
+        # the games he has played, then the ones left: how many of those, and at how many minutes
+        of = full - G[i] if G[i] < full else 0
+        share, before = min(q.n["avail"] / G[i], 1), min(came[0].get(i, 0) * per[0] / 82, 1) if mins[0].get(i) else 0
+        plays = L[0] + L[1] * share + (G[i] / full) * (L[2] + L[3] * share) + (L[4] + before * (L[5] + L[6] * share) if before else 0) + L[7] * max(ages[i] - 30, 0)
+        plays, each, so_far = min(1, max(0, plays)), now / q.n["avail"], share * 82 * G[i] / full
+        later = each if not before else (so_far * each + model["past"]["hold"] * mins[0][i] / came[0][i]) / (so_far + model["past"]["hold"])
+        games = so_far + 82 * of / full * plays
+        minutes = so_far * each + (games - so_far) * later
         points = (G4[i][0] - G4[i][1]) / 100 * r["poss"] / now * minutes
         vorp = None
         if "vorp" in q.v:
             had = [j for j in his if lines[j].get(i) and lines[j][i]["vorp"] is not None]
             vorp = (q.v["vorp"] + sum(W[j] * lines[j][i]["vorp"] for j in had)) / (now + sum(W[j] * mins[j][i] for j in had)) * minutes
-        games = 82 * (q.n["avail"] + sum(M[j] * came[j][i] * per[j] for j in his)) / (G[i] + 82 * sum(M[j] for j in his))
         out[i] = (minutes, points, vorp, G4[i][0], games, r["poss"] / 100 / now * minutes)
     return out
 
