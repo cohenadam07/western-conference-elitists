@@ -73,7 +73,7 @@ def kinds(history, players, season_now, last, first):
 def free(q):
     """The number, its range, and what the page says of the test: the deals, the average miss, and the smallest miss by wins at any price."""
     T = q["free"]["tested"]["all"]
-    return {**{k: q["free"][k] for k in ("points", "lo", "hi")}, "deals": T["deals"], "miss": T["miss"][str(q["free"]["points"])], "by_wins": min(q["tested"]["all"]["miss"].values())}
+    return {**{k: q["free"][k] for k in ("points", "lo", "hi", "load")}, "deals": T["deals"], "miss": T["miss"][str(q["free"]["points"])], "by_wins": min(q["tested"]["all"]["miss"].values())}
 
 
 def build():

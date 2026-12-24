@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """
-point.py: the two numbers worth takes from real contracts, and the test that they still suit the tab's own rating (point.json).
+point.py: the three numbers worth takes from real contracts, and the test that they still suit the tab's own rating (point.json).
 
 free   By titles, which is worth on the Value tab (title_price.py): points a game an average starter is above a man any team can have.
+load   Beside it: how much further above him a starter is for each point his usage is over his position's.
 eras   By wins, shown beside it: what a point costs. A price belongs to the points it was fitted on. These four came from GM Savant's
        market fit (salary share on the Savant value it projected at signing), and mix.py keeps this tab's rating on Savant value's
        spread, so they fit here too. When GM Savant forecasts better, its forecasts bunch closer together and its price per point goes up to
        match; put on this tab's points, that higher price would only push the best players further above what anyone has been paid.
        So the tab keeps its own, and this file checks it against real contracts instead of copying the other one.
 
-The test: each season's worth solved again with `free` from 2 to 10, and by wins with every price multiplied by .7 to 1.5. Every negotiated deal and every
+The test: each season's worth solved again with `free` from 2 to 10, with `load` from 0 to .24, and by wins with every price multiplied by .7 to 1.5. Every negotiated deal and every
 maximum since 2006 is then set beside the worth of the season before it. A maximum counts as "at least this much": no
 miss when worth is above it. "miss" is the average miss as a share of the cap, "lean" is how far the players worth
 15% of the cap or more sit above their next deal (below, when negative), by era and for all of them. "unseen" takes each era's
 numbers from the other three and says how both prices did on it.
 
-  python3 pipeline/basketball/contract_value/point.py       about a minute and a half; writes the tests, never the numbers
+  python3 pipeline/basketball/contract_value/point.py       about three minutes; writes the tests, never the numbers
 
 Run it when the rating (mix.py) or a finished season's salaries change. check.mjs fails when some other number would
 have missed by over 1% less across all the deals, or when titles are no closer than wins. Both are changed by hand, and then build.py,
@@ -30,7 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 FILE = os.path.join(HERE, "point.json")
 TIMES = (0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5)
-FREE = (2, 3, 4, 4.5, 5, 5.5, 6, 6.5, 7, 8, 10)
+FREE = (2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 8, 10)
+LOADS = (0, 0.04, 0.08, 0.12, 0.16, 0.24)
 STAR = 0.15
 
 
@@ -64,10 +66,11 @@ def again(season):
         setattr(S, f, noted)
     worth = {i: x[0] for i, x in S.work(season)["worth"].items()}
     # the league as it stood at the end of the season, not on its own play alone
-    odds, pay, mins, good, came, floor, *_ = next(a for a, r in reversed(asked["titled"]) if r["worth"] == worth)
-    pts = asked["solve"][-1][0][2]
+    odds, pay, mins, good, came, floor, _, carry, *_ = next(a for a, r in reversed(asked["titled"]) if r["worth"] == worth)
+    pts, free = asked["solve"][-1][0][2], load(FILE)["free"]
     return season, {"wins": {m: S.solve(pay, mins, {i: x * m for i, x in pts.items()}, floor)[1] for m in TIMES},
-                    "titles": {k: S.titled(odds, pay, mins, good, came, floor, k)["worth"] for k in FREE}}
+                    "titles": {k: S.titled(odds, pay, mins, good, came, floor, k, carry)["worth"] for k in FREE},
+                    "loads": {k: S.titled(odds, pay, mins, good, came, floor, free["points"], {i: x * k / free["load"] for i, x in carry.items()})["worth"] for k in LOADS}}
 
 
 def off(r, by, m):
@@ -118,11 +121,13 @@ def main():
     each = {"all": rows, **{e: [r for r in rows if r["era"] == e] for e in out["eras"]}}
     out["tested"] = {k: score(v, "wins", TIMES, 1.0) for k, v in each.items()}
     out["free"]["tested"] = {**{k: score(v, "titles", FREE, out["free"]["points"]) for k, v in each.items()}, "unseen": unseen(rows, out["eras"])}
+    out["free"]["loads"] = {k: score(v, "loads", LOADS, out["free"]["load"]) for k, v in each.items()}
     with open(FILE, "w", encoding="utf-8") as f:
         f.write(json.dumps(out, indent=1) + "\n")
     for k in each:
         print(k, len(each[k]), "by titles", out["free"]["tested"][k]["miss"], "by wins", out["tested"][k]["miss"])
     print(out["free"]["tested"]["unseen"])
+    print("usage", {k: v["miss"] for k, v in out["free"]["loads"].items()})
 
 
 if __name__ == "__main__":

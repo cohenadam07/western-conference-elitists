@@ -370,7 +370,8 @@
      is put on a contender in place of a man any team can have for nothing, and what counts is how much likelier a title gets: the
      points of one great player are worth more than the same points spread over three good ones, because only five play. A title chance costs
      whatever makes the league worth what it is paid. A man who missed games gets the share of it he played.
-       rows   pay, min, games82, and how good he is (of): points per 100 over an average player at his position
+       rows   pay, min, games82, how good he is (of): points per 100 over an average player at his position, and what the share of the offense he carries
+              puts him further above a man any team can have (load): points a game over a starter's minutes, less than nothing for a man who carries little
        free   points a game an average STARTER is above a man any team can have (point.json "free", set on real contracts) */
   var STARTER = 34;
   function priced(rows, floor, T, free) {
@@ -379,7 +380,7 @@
     var rise = function (r, d) {
       if (!(r.min > 0 && r.games82 > 0)) return 0;
       var n = Math.max(r.games82, FULL_LEAST);
-      return (chance(T, ((r.of ? good(r) + d : 0) / 48 + free / STARTER) * r.min / n - free) - base) * n / 82;
+      return (chance(T, ((r.of ? good(r) + d : 0) / 48 + (free + (r.load || 0)) / STARTER) * r.min / n - free) - base) * n / 82;
     };
     var up = rows.map(function (r) { return rise(r, 0); }), at = function (k, j) { return rows[j].min > 0 ? Math.max(floor, k * up[j]) : 0; };
     rows.forEach(function (r) { pay += r.pay; });
@@ -403,7 +404,7 @@
      `fullLow` when he has played under a quarter of his team's games: shown with a warning, never ranked. */
   var FULL_LEAST = 20.5;
   function fullSeason(rows, floor, T, free) {
-    var all = rows.map(function (r) { var k = r.games82 > 0 ? 82 / Math.max(r.games82, FULL_LEAST) : 0; return {pay: r.pay, min: r.min * k, games82: k ? 82 : 0, of: r.of}; }), a = priced(all, floor, T, free);
+    var all = rows.map(function (r) { var k = r.games82 > 0 ? 82 / Math.max(r.games82, FULL_LEAST) : 0; return {pay: r.pay, min: r.min * k, games82: k ? 82 : 0, of: r.of, load: r.load}; }), a = priced(all, floor, T, free);
     rows.forEach(function (r, i) { r.full = all[i].min > 0 ? a.worth[i] : null; r.fullLow = r.full != null && r.gp < 0.25 * r.g; });
   }
   /* Injuries off (Adam, Dec 24, 2026: "what would Jalen Williams be if not for the injury?"): what this season would be worth if nobody had lost
@@ -416,7 +417,7 @@
     var of = function (r) { return F.players[r.id] && F.players[r.id].well; }, by = {}, next = {};
     var a = priced(S.all.map(function (r) {
       var q = of(r), m = r.games82 > 0 ? Math.max(r.min / r.games82, q ? q.n : 0) : 0;
-      return {pay: r.pay, min: 82 * m, games82: m ? 82 : 0, of: r.of};
+      return {pay: r.pay, min: 82 * m, games82: m ? 82 : 0, of: r.of, load: r.load};
     }), S.floor, S.curve, S.titles.free);
     S.all.forEach(function (r, i) { var q = of(r); if (r.games82 > 0) by[r.id] = a.worth[i]; else if (q) { by[r.id] = q.w[0]; next[r.id] = true; } });
     return (S._well = {F: F, by: by, next: next, price: a.k});
@@ -432,7 +433,7 @@
     });
     if (rows.some(function (r) { return r.valVorp != null; })) {
       var bv = priced(rows.map(function (r) {
-        return {pay: r.pay, min: r.min, games82: r.games82, of: r.of && r.valVorp != null && r.per ? {box: good(r) + (r.valVorp - r.val) / r.per, more: 0, starts: 0} : r.of};
+        return {pay: r.pay, min: r.min, games82: r.games82, load: r.load, of: r.of && r.valVorp != null && r.per ? {box: good(r) + (r.valVorp - r.val) / r.per, more: 0, starts: 0} : r.of};
       }), floor, T, F.points);
       out.forEach(function (o, i) { o.worthVorp = bv.worth[i]; });
     }
@@ -518,7 +519,7 @@
       var k = 82 / g, gp = p ? games(p) || 0 : 0, r = {id: String(id), p: p, dollars: dollars, pay: dollars / cap, g: g, gp: gp,
         // paid so far: a season under way has paid the part of the salary its games stand for
         paid: dollars * (live ? Math.min(1, g / 82) : 1),
-        min: p ? (minutes(p) || 0) * k : 0, val: v && P ? v.value * P.era * k : 0, raw: v ? v.value : null, of: v ? v.of : null, per: v && P ? (poss(p) || 0) / 100 * P.era * k : 0, vorp: p ? V(p, 'vorp') : null, games82: gp * k};
+        min: p ? (minutes(p) || 0) * k : 0, val: v && P ? v.value * P.era * k : 0, raw: v ? v.value : null, of: v ? v.of : null, load: v ? model.free.load * ((opt.court[p.id] || [])[5] || 0) : 0, per: v && P ? (poss(p) || 0) / 100 * P.era * k : 0, vorp: p ? V(p, 'vorp') : null, games82: gp * k};
       rows.push(r); R[r.id] = r;
     });
     var pool = rows.filter(function (r) { return r.pay >= model.floor; });
@@ -660,12 +661,14 @@
   }
 
   /* What a worth is made of, as shares of the cap: an average player at his position in the same minutes, what each part of his rating
-     adds or takes off at one price a point, then `titles`: what pricing him by championships instead of wins adds or takes off. They add up
-     to his worth, unless it sits on the minimum (`floor`: then the ones before it add to less, and titles is null). */
+     adds or takes off at one price a point, then the share of the offense he carries (`load`) at that price, then `titles`: what pricing him by
+     championships instead of wins adds or takes off. They add up to his worth, unless it sits on the minimum (`floor`: then the ones before it add
+     to less, and titles is null). */
   function madeOf(S, r) {
     if (r.worth == null || !r.of || !(r.min > 0)) return null;
     var b = S.price.price, parts = PARTS.map(function (k) { return {k: k, v: r.of[k] * r.per * b}; }), sum = parts.reduce(function (t, x) { return t + x.v; }, 0), all = S.minute * r.min + b * r.val, floor = r.worth <= S.floor + 1e-9;
-    return {average: all - sum, parts: parts, floor: floor, titles: floor ? null : r.worth - all};
+    var load = {k: 'load', v: (r.load || 0) * 48 / STARTER * r.per * b};
+    return {average: all - sum, parts: parts.concat(load), floor: floor, titles: floor ? null : r.worth - all - load.v};
   }
   /* How far worth usually lands from the next contract a player signs, at his level of worth: the validation's own misses
      (contract_value/validate.py), read between its points. Bigger for better players. */

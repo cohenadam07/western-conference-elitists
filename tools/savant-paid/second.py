@@ -16,7 +16,7 @@ import math
 import os
 import sys
 from collections import Counter
-from statistics import NormalDist
+from statistics import NormalDist, median
 
 import numpy as np
 
@@ -233,11 +233,11 @@ def solve(pay, mins, pts, floor):
     return c, {i: (max(floor, c * mins[i] + pts[i]) if mins[i] > 0 else 0.0) for i in pay}
 
 
-def titled(odds, pay, mins, good, came, floor, free, more=None):
+def titled(odds, pay, mins, good, came, floor, free, carry, more=None):
     """The league priced by titles: how much likelier a contender's title gets with each man's full season in place of a man anybody can
     have, at the one price for a title chance that keeps the league worth its pay (found by who sits on the floor, no search).
     good: points per 100 over the average at his position; came: games of 82; free: how far that man is under an average starter, who plays 34
-    minutes a game; more: {man: [ratings to price him at besides]}."""
+    minutes a game; carry: {man: points a game in those minutes for the share of the offense he carries}; more: {man: [ratings to price him at besides]}."""
     marks = [odds["step"] * (k - (len(odds["curve"]) - 1) / 2) for k in range(len(odds["curve"]))]
 
     def at(x):
@@ -251,7 +251,7 @@ def titled(odds, pay, mins, good, came, floor, free, more=None):
             return 0.0
         played = max(came[i], 20.5)
         night = mins[i] / played
-        return (at(night * rating / 48 - free * (1 - night / 34)) - at(-free)) * played / 82
+        return (at(night * (rating / 48 + (free + carry.get(i, 0.0)) / 34) - free) - at(-free)) * played / 82
     up, on = {i: lift(i, good.get(i, 0.0)) for i in pay}, [i for i in pay if mins[i] > 0]
     above = {i for i in on if up[i] > 0}
     while True:                          # one more man on the floor each time it finds him there
@@ -308,6 +308,24 @@ def court(season):
         begun = {i: dict(zip(x["keys"], p.get("season") or [])).get("startp") for i, p in x["players"].items()}
         _COURT[season] = {i: (*v, (begun.get(i) or [None])[0]) for i, v in lineups.rating(season, rated).items()}
     return _COURT[season]
+
+
+def carried(season, part):
+    """{id: how much more of the offense he uses than the average at his position}, over eight seasons: one back counts a quarter of the one after it (of
+    a season under way, `part` of it gone, the older ones are that much nearer), and 219 possessions of the average are mixed in."""
+    _, rows = fitter()
+    top, n = Counter(), Counter()
+    for j, s in enumerate([season, *earlier(season, 7)]):
+        seen = [(str(r["id"]), r["pos"], r["poss"], r["usg"]) for r in rows.get(s, []) if s >= "1996-97" and r["usg"] is not None and r["poss"]]
+        plays, by = Counter(), Counter()
+        for _, pos, m, u in seen:
+            plays[pos] += m * u
+            by[pos] += m
+        for i, pos, m, u in seen:
+            w = m * (0.25 ** (j - (1 - part) / 2) if j else 1)
+            top[i] += w * (u - plays[pos] / by[pos])
+            n[i] += w
+    return {i: x / (n[i] + 219) for i, x in top.items()}
 
 
 def home(season, men, level):
@@ -505,6 +523,7 @@ def work(season):
         if q.v.get("avail") and q.n.get("avail") and q.team:
             votes.setdefault(q.team, Counter())[math.floor(100 * q.n["avail"] / q.v["avail"] + 0.5)] += 1
     games = {t: max(c.items(), key=lambda z: (z[1], z[0]))[0] for t, c in votes.items()}
+    gone = median(math.floor(100 * q.n["avail"] / q.v["avail"] + 0.5) for q in men.values() if q.v.get("avail") and q.n.get("avail"))
     mid = sorted(games.values())
     mid = (mid[(len(mid) - 1) // 2] + mid[len(mid) // 2]) / 2 if mid else full
     byteam = live or season == "2019-20"             # stopped in March with the teams on 63 to 75 games
@@ -527,13 +546,14 @@ def work(season):
 
         def four(more=None):
             """Worth, the same with VORP for how good he is, and the least and most that the level of a free player could make it."""
-            by = lambda free, rated, more=None: titled(model["titles"], pay, mins, rated, came, floor, free, more)  # noqa: E731
+            by = lambda free, rated, more=None: titled(model["titles"], pay, mins, rated, came, floor, free, carry, more)  # noqa: E731
             Q, ends = by(model["free"]["points"], good, more), [by(model["free"][e], good)["worth"] for e in ("lo", "hi")]
             vorp = {i: good[i] + (alt[i] - scaled[i]) / each[i] / price["era"] if each[i] else good[i] for i in dollars if i in good}
             W, W2 = Q["worth"], by(model["free"]["points"], vorp)["worth"]
             return Q, W, {i: [W[i], W2[i], min(W[i], ends[0][i], ends[1][i]), max(W[i], ends[0][i], ends[1][i])] for i in dollars}
 
         each = {i: held.get(i, 0) * 82 / G[i] for i in dollars}
+        carry = {i: model["free"]["load"] * u for i, u in carried(season, min(gone / 82, 1) if live else 1).items()}
         came = {i: (men[i].n.get("avail") or 0) * 82 / G[i] if i in men else 0 for i in dollars}
         _, W, worth = four()
         out["alone"] = {i: x[:2] for i, x in worth.items()}
@@ -560,14 +580,14 @@ def work(season):
         out["minute"], out["wins"] = solve(pay, mins, {i: scaled[i] * price["price"] for i in dollars}, floor)
         # everyone on all 82 games, a man under a quarter of them on four times what he has done
         up = {i: 0 if not came[i] or not mins[i] else min(82 / came[i], 4) for i in dollars}
-        F = titled(model["titles"], pay, {i: mins[i] * up[i] for i in dollars}, good, {i: 82 if up[i] else 0 for i in dollars}, floor, model["free"]["points"])["worth"]
+        F = titled(model["titles"], pay, {i: mins[i] * up[i] for i in dollars}, good, {i: 82 if up[i] else 0 for i in dollars}, floor, model["free"]["points"], carry)["worth"]
         out["full"] = {i: [F[i], men[i].n["avail"] / G[i] < 0.25] for i in dollars if up[i]}
         # injuries ignored: every man on 82 games, at the minutes a game he had been getting where those are more (forecast.json, checked in deal.mjs)
         said = read("contract-value", "forecast.json") if live else {}
         if said.get("season") == season and said.get("players"):
             usual = {i: (said["players"].get(i) or {}).get("well", {}) for i in dollars}
             went = [i for i in dollars if came[i] > 0]
-            H = titled(model["titles"], pay, {i: 82 * max(mins[i] / came[i], usual[i].get("n", 0)) if came[i] > 0 else 0 for i in dollars}, good, {i: 82 if came[i] > 0 else 0 for i in dollars}, floor, model["free"]["points"])["worth"]
+            H = titled(model["titles"], pay, {i: 82 * max(mins[i] / came[i], usual[i].get("n", 0)) if came[i] > 0 else 0 for i in dollars}, good, {i: 82 if came[i] > 0 else 0 for i in dollars}, floor, model["free"]["points"], carry)["worth"]
             out["healthy"] = {i: H[i] if i in went else usual[i]["w"][0] for i in dollars if i in went or usual[i]}
         up = {i: [crown(model["titles"], good[i] + x, mins[i], came[i]) for x in (0, -wide, wide)] for i in seen}
         at = placed({i: x[0][0] for i, x in up.items()})

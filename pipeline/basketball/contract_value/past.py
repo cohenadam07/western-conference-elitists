@@ -55,6 +55,7 @@ WAS = (0.1, 0.04, 0.02)               # the blend of minutes used until Dec 23, 
 TRY = (0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1.0)
 CLOSE = 1.005
 LEARN = 10                            # seasons the weights are picked on
+HELD = 219                            # possessions of average usage mixed into his, as mix.py's `carries` has it
 BINS = [0.0, 0.02, 0.04, 0.07, 0.10, 0.15, 1.0]
 
 
@@ -174,6 +175,16 @@ def rated(rows, settle=True):
     return {r["id"]: r for r in rows if r.get("rate") is not None}
 
 
+def over_position(rows):
+    """Each man's usage less the average at his position, every possession counted."""
+    n, top = collections.Counter(), collections.Counter()
+    for r in rows:
+        if r["usg"] is not None:
+            n[r["pos"]] += r["usg_n"]
+            top[r["pos"]] += r["usg_n"] * r["usg"]
+    return [0.0 if r["usg"] is None else (r["usg"] - top[r["pos"]] / n[r["pos"]]) * r["usg_n"] / (r["usg_n"] + HELD) for r in rows]
+
+
 def box_part(r):
     return sum(v for k, v in r["parts"].items() if k != "floor")
 
@@ -207,7 +218,7 @@ def one(season):
                     e[0] += rest[i]["poss"]
                     e[1] += rest[i]["poss"] * (box_part(r) - box_part(rest[i])) ** 2
             if cut == DEALS_AT:
-                worth[a] = {i: (r["rate"], r["repl"]) for i, r in got.items()}
+                worth[a] = {i: (r["rate"], r["repl"], u) for (i, r), u in zip(got.items(), over_position(list(got.values())))}
         time[cut], full = {}, 82 / per_season(model, season)
         for r in now:
             i, later = r["id"], rest.get(r["id"])
@@ -294,7 +305,8 @@ def deals(runs, rate, mins):
         m = {i: 82 * mins(who[i]) if i in worth[rate] and i in who else 0 for i in pay}
         good = {i: worth[rate][i][0] for i in pay if m[i]}
         came = {i: m[i] / who[i]["mpg"] if m[i] else 0 for i in pay}
-        W[season] = S.titled(model["titles"], pay, m, good, came, model["floor"], model["free"]["points"])["worth"]
+        carry = {i: model["free"]["load"] * worth[rate][i][2] for i in good}
+        W[season] = S.titled(model["titles"], pay, m, good, came, model["floor"], model["free"]["points"], carry)["worth"]
     out = []
     for c in load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
         a = c["seasons"][0]

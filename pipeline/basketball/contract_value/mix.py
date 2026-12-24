@@ -294,16 +294,27 @@ def lifted(y, start, seasons=SEASONS, weights=None, pull=PULL, got=None):
 
 
 def court(season):
-    """{player id: [box score, what his lineups did beyond it (for a center, and what shots he defended add), % of games started, and the first
-    two again from this season alone]}, in points per 100 at what offense, defense and shots defended count for. None where there is none."""
+    """{player id: [box score, what his lineups did beyond it (for a center, and what shots he defended add), % of games started, the first two
+    again from this season alone, and how much of the offense he carries (carries)]}. Ratings are points per 100 at what offense, defense and shots
+    defended count for. None where there is none."""
     y, m = int(season[:4]), F.load("pipeline", "basketball", "contract_value", "mix.json")
     ids = players("savant-current.json").get(season) or players("savant-data.json")[season]
     got = {q: five(q) for q in range(max(y - SEASONS + 1, FEED), y + 1)}
     k, st = np.array([m["weights"]["off"], m["weights"]["def"]]), started(season)
     say = lambda v, s: [None, None] if v is None else [round(float(v[:2] @ k), 7), round(float(v[2:] @ k + m["weights"]["saves"] * s), 7)]  # noqa: E731
     whole, alone = lifted(y, m["start"], got=got), lifted(y, m["start"], 1, (1.0,), got=got)
-    s, now = saved(y), saved(y, (1.0,))
-    return {str(i): [*say(whole.get(i), s.get(i, 0)), None if st.get(i) is None else round(float(st[i]), 2), *say(alone.get(i), now.get(i, 0))] for i in ids}
+    s, now, use = saved(y), saved(y, (1.0,)), carries(y)
+    return {str(i): [*say(whole.get(i), s.get(i, 0)), None if st.get(i) is None else round(float(st[i]), 2), *say(alone.get(i), now.get(i, 0)), use.get(int(i))] for i in ids}
+
+
+def carries(y):
+    """{player id: how much more of his team's offense he uses than the average at his position, in points of usage}, settled the way the forecast settles
+    it: a season back counts a quarter of the one after it, and 219 possessions at the average are mixed in. Not in his rating: title_price.py uses it."""
+    d = everyone()
+    last = y == int(d.y.max())
+    part = min(float(d[d.y == y].G.median()) / 82, 1.0) if last else 1.0
+    b = F.settled(d[d.y <= y], part, only=y)
+    return {int(i): round(float(u), 6) for i, u in zip(b.id, b.f_usg)}
 
 
 def write(season):
