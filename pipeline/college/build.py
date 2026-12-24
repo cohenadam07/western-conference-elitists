@@ -38,6 +38,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import adjust as AJ  # noqa: E402
+import ap_poll as AP  # noqa: E402
 from pctile import pct  # noqa: E402  (careers' percentiles as the card prints them, B49)
 import aggregate as A  # noqa: E402
 import allsavant as AS  # noqa: E402
@@ -45,6 +46,7 @@ import cbbd_client as CC  # noqa: E402
 import college_value as CV  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
+import confrec as CR  # noqa: E402
 import ratings as RT  # noqa: E402
 import season as SZ  # noqa: E402
 
@@ -103,8 +105,8 @@ def net_table(season):
     return load_json(os.path.join(HOME, "ref", f"net-{season}.json")) or {}
 
 
-def team_rows(season, G, T, ids, rat, mk, bpi, net):
-    """The all-teams table, from box lines of D1 games."""
+def team_rows(season, G, T, ids, rat, mk, bpi, net, rec):
+    """The all-teams table, from box lines of D1 games. rec: conference records from ESPN's standings (confrec.py)."""
     d1 = G[G.non_d1 == 0].set_index("gid")
     T = T[T.gid.isin(d1.index)].copy()
     T["est"] = T.b_fga - T.b_oreb + T.b_tov + 0.475 * T.b_fta
@@ -129,7 +131,7 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net):
         n = names.get(team, {})
         w = int((g.pts > g.opp_pts).sum())
         l_ = int((g.pts < g.opp_pts).sum())
-        cw = g[g.gid.map(d1.confgame).astype(bool)]
+        every, g = g, g[g.b_fga.gt(0) & g.ob_fga.gt(0)]      # the factors: only games with both teams' box (B331: ESPN has none of LIU's in 30)
         efg = (g.b_fgm.sum() + 0.5 * g.b_fg3m.sum()) / max(1, g.b_fga.sum())
         oefg = (g.ob_fgm.sum() + 0.5 * g.ob_fg3m.sum()) / max(1, g.ob_fga.sum())
         tov = g.b_tov.sum() / max(1, g.est.sum())
@@ -138,6 +140,7 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net):
         drb = g.b_dreb.sum() / max(1, g.b_dreb.sum() + g.ob_oreb.sum())
         ftr = g.b_fta.sum() / max(1, g.b_fga.sum())
         oftr = g.ob_fta.sum() / max(1, g.ob_fga.sum())
+        g = every
         opp_net = float(np.mean([tb[x]["net"] for x in g.opp if x in tb])) if len(g) else None
         # luck: wins above what the game-by-game margin ratings expected, from the adjusted lines
         exp = 0.0
@@ -153,7 +156,7 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net):
         tot = sum(z.get(k, 0) for k in ("rim", "paint", "mid", "c3", "ab3"))
         tao = sum(zop.get(k, 0) for k in ("rim", "paint", "mid", "c3", "ab3"))
         out.append(dict(id=team, abbr=n.get("abbr"), name=n.get("loc") or n.get("name"), full=n.get("name"), conf=n.get("conf"), color=n.get("color"), alt=n.get("alt"), w=w, l=l_,
-                        cw=int((cw.pts > cw.opp_pts).sum()), cl=int((cw.pts < cw.opp_pts).sum()), adjo=rnd(v["adjo"], 1), adjd=rnd(v["adjd"], 1), net=rnd(v["net"], 1), tempo=rnd(v["tempo"], 1),
+                        cw=rec.get(team, (None, None))[0], cl=rec.get(team, (None, None))[1], adjo=rnd(v["adjo"], 1), adjd=rnd(v["adjd"], 1), net=rnd(v["net"], 1), tempo=rnd(v["tempo"], 1),
                         market=rnd((mk or {}).get("teams", {}).get(team), 1), bpi=rnd((bpi.get(team) or {}).get("bpi"), 1), netrank=net.get(team),
                         efg=rnd(100 * efg, 1), oefg=rnd(100 * oefg, 1), tov=rnd(100 * tov, 1), otov=rnd(100 * otov, 1), orb=rnd(100 * orb, 1), drb=rnd(100 * drb, 1), ftr=rnd(100 * ftr, 1), oftr=rnd(100 * oftr, 1),
                         rim=rnd(100 * z.get("rim", 0) / tot, 1) if tot else None, mid=rnd(100 * (z.get("mid", 0) + z.get("paint", 0)) / tot, 1) if tot else None, three=rnd(100 * (z.get("c3", 0) + z.get("ab3", 0)) / tot, 1) if tot else None,
@@ -240,6 +243,149 @@ def onoff_table(season, pg, gt=False):
     a["oo_n"] = a[["on_poss", "off_poss"]].min(axis=1, skipna=False)
     a = a.sort_values("p", ascending=False).drop_duplicates("eid").set_index("eid")
     return a[ONOFF_COLS], lg3, lgft
+
+
+LATE_CLOCK = 20.0        # context.py's "late" bucket: 20 seconds or more since the possession began or the last offensive rebound
+
+
+def late_clock(season, d):
+    """1.7.0: share of a man's shots taken late in the (estimated) shot clock, and his eFG% on them. The feed
+    has no shot clock; each shot's seconds since its possession began or since the last offensive rebound
+    is rebuild.py's estimate (t_in, 2025-26 on). D1 games with play-by-play, garbage time out."""
+    p = os.path.join(SZ.OUT, season, "shots.pkl")
+    if not os.path.exists(p):
+        return pd.DataFrame(columns=["n", "late", "share", "efg"])
+    S = pd.read_pickle(p)
+    if "t_in" not in S.columns:
+        return pd.DataFrame(columns=["n", "late", "share", "efg"])
+    ok = set(d[d.pbp_ok].gid)
+    S = S[S.gid.isin(ok) & (S.g == 0) & S.eid.notna()].copy()
+    S["t_in"] = pd.to_numeric(S.t_in, errors="coerce")
+    S = S[S.t_in.notna()]
+    if not len(S):
+        return pd.DataFrame(columns=["n", "late", "share", "efg"])
+    S["late"] = (S.t_in >= LATE_CLOCK).astype(float)
+    S["lpts"] = S.late * S.made.astype(float) * np.where(S.three.astype(int) == 1, 1.5, 1.0)
+    a = S.groupby(S.eid.astype(str)).agg(n=("late", "size"), late=("late", "sum"), lpts=("lpts", "sum"))
+    a["share"] = 100 * a.late / a.n
+    a["efg"] = 100 * a.lpts / a.late.where(a.late > 0)
+    return a
+
+
+RIM_OFF_FLOOR = 100       # opponent rim tries with him off the floor, below which there is nothing to compare to
+OFF_FLOOR = 150           # the same for the on-court four factors: possessions with him off
+
+
+def rim_protection(season, d):
+    """1.7.0: the opponent at the rim with him on the floor minus off: their FG% there, and the share of their
+    shots taken there. Each D1 shot goes to the possession it was taken in (same game, team and period,
+    started at or before its clock and not ended before it), and so to that possession's defensive five:
+    the ten on/off credits. Clean-lineup D1 games with play-by-play, garbage time out; seasons with the
+    possession log (2025-26 on)."""
+    empty = pd.DataFrame(columns=["rim_fg", "rim_rate", "n"])
+    base = os.path.join(SZ.OUT, season)
+    if not (os.path.exists(os.path.join(base, "shots.pkl")) and os.path.exists(os.path.join(base, "poss.pkl"))):
+        return empty
+    ok = set(d[d.lineup_ok & d.pbp_ok].gid)
+    S = pd.read_pickle(os.path.join(base, "shots.pkl"))
+    P = pd.read_pickle(os.path.join(base, "poss.pkl"))
+    S = S[S.gid.isin(ok) & (S.g == 0)][["gid", "team", "period", "clock", "made", "zone"]].copy()
+    P = P[P.gid.isin(ok) & (P.g == 0)][["gid", "team", "period", "start", "end", "dfive"]].copy()
+    if not len(S) or not len(P):
+        return empty
+    S["k"] = S.gid.astype(str) + "|" + S.team.astype(str) + "|" + S.period.astype(str)
+    P["k"] = P.gid.astype(str) + "|" + P.team.astype(str) + "|" + P.period.astype(str)
+    # clocks run down: a shot at c belongs to the possession with the smallest start >= c
+    S["neg"], P["neg"] = -S.clock.astype(float), -P.start.astype(float)
+    # stable: possessions sharing a start (one can be zero-length) stay in game order, and merge_asof takes the last
+    S, P = S.sort_values("neg", kind="mergesort"), P.sort_values("neg", kind="mergesort")
+    m = pd.merge_asof(S, P[["k", "neg", "end", "dfive"]], on="neg", by="k", direction="backward")
+    m = m[m.dfive.notna() & (m.clock.astype(float) >= m.end.astype(float) - 1e-9)]
+    m = m[[len(f) == 5 for f in m.dfive]]
+    m["rim_a"] = (m.zone == "rim").astype(float)
+    m["rim_m"] = m.rim_a * m.made.astype(float)
+    # who is on which side comes from every player-game row: the box can list 0 minutes for a man the
+    # substitution log has on the floor, and the frame drops those rows
+    PG = pd.read_pickle(os.path.join(base, "pg.pkl"))[["gid", "eid", "team"]]
+    team_of = {(g, str(e)): t for g, e, t in PG[PG.gid.isin(ok)].itertuples(index=False)}
+    rows = []
+    for g, f, ra, rm in zip(m.gid.values, m.dfive.values, m.rim_a.values, m.rim_m.values):
+        for e in f:
+            rows.append((str(e), g, ra, rm))
+    on = pd.DataFrame(rows, columns=["eid", "gid", "rim_a", "rim_m"])
+    on["fga"] = 1.0
+    on["dteam"] = [team_of.get((g, e)) for g, e in zip(on.gid, on.eid)]
+    on = on[on.dteam.notna()]
+    # the opponent's shots in all of the defensive team's clean games: on + off
+    tm = d.drop_duplicates(["gid", "team"])[["gid", "team", "tm_opp"]]
+    dmap = {(g, str(o)): t for g, t, o in tm.itertuples(index=False)}
+    m["dteam"] = [dmap.get((g, str(t))) for g, t in zip(m.gid, m.team)]
+    T = m[m.dteam.notna()].groupby("dteam").agg(fga=("rim_a", "size"), rim_a=("rim_a", "sum"), rim_m=("rim_m", "sum"))
+    a = on.groupby(["eid", "dteam"]).agg(fga=("fga", "sum"), rim_a=("rim_a", "sum"), rim_m=("rim_m", "sum")).reset_index()
+    a = a.join(T.add_prefix("T"), on="dteam")
+    with np.errstate(divide="ignore", invalid="ignore"):
+        on_fg = 100 * a.rim_m / a.rim_a.where(a.rim_a > 0)
+        off_fg = 100 * (a.Trim_m - a.rim_m) / (a.Trim_a - a.rim_a).where(a.Trim_a - a.rim_a > 0)
+        on_rt = 100 * a.rim_a / a.fga.where(a.fga > 0)
+        off_rt = 100 * (a.Trim_a - a.rim_a) / (a.Tfga - a.fga).where(a.Tfga - a.fga > 0)
+    thin = (a.Trim_a - a.rim_a) < RIM_OFF_FLOOR        # too few opponent rim tries with him off to compare against
+    a["rim_fg"], a["rim_rate"], a["n"] = (on_fg - off_fg).where(~thin), (on_rt - off_rt).where(~thin), a.rim_a
+    a = a.sort_values("fga", ascending=False).drop_duplicates("eid").set_index("eid")
+    return a[["rim_fg", "rim_rate", "n"]]
+
+
+FACTOR_KEYS = ("fga", "fgm", "fg3m", "fta", "tov", "oreb", "dreb")
+COURT_FACTORS = ("oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr")
+
+
+def factors(fga, fgm, fg3m, fta, tov, oreb, oppdreb):
+    """The offensive four factors of one side's counts, as percentages (free-throw rate per 100 FGA)."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return dict(efg=100 * (fgm + 0.5 * fg3m) / np.where(fga > 0, fga, np.nan),
+                    tov=100 * tov / np.where(fga + 0.475 * fta + tov > 0, fga + 0.475 * fta + tov, np.nan),
+                    orb=100 * oreb / np.where(oreb + oppdreb > 0, oreb + oppdreb, np.nan),
+                    ftr=100 * fta / np.where(fga > 0, fga, np.nan))
+
+
+def court_factors(season, pg):
+    """1.7.0: the four factors, both ends, with the player on the floor minus off, in the same clean-lineup
+    D1 games and on the same possessions as on/off (the t_ and o_ on-court counts rebuild.py credits to
+    the ten of each possession), garbage time out. Raw, like on/off."""
+    d = pg[(pg.lineup_ok) & (pg.non_d1 == 0)]
+    if not len(d):
+        return pd.DataFrame(columns=list(COURT_FACTORS))
+    z = pd.read_pickle(os.path.join(SZ.OUT, season, "pg.pkl"))
+    z = z[~(z["min"].gt(0) | z.sec.gt(0)) & (z.pos_o + z.pos_d).gt(0) & z.gid.isin(set(d.gid))]
+    cols = ["t_" + k for k in FACTOR_KEYS] + ["o_" + k for k in FACTOR_KEYS]
+    if len(z):
+        d = pd.concat([d, z[["eid", "team", "gid", "pos_o"] + cols].fillna(0.0)], ignore_index=True)
+    on = d[["eid", "team", "pos_o"] + cols].fillna(0.0).groupby(["eid", "team"]).sum()
+    T = pd.read_pickle(os.path.join(SZ.OUT, season, "tg.pkl"))
+    T = T[T.gid.isin(set(d.gid))]
+    x = pd.DataFrame({"gid": T.gid.values, "team": T.team.values, "opp": T.opp.values})
+    for k in FACTOR_KEYS + ("poss",):
+        x[k] = (T["p_" + k] - T["pg_" + k]).values
+    m = x.merge(x.drop(columns=["opp", "poss"]).rename(columns={"team": "opp", **{k: "O" + k for k in FACTOR_KEYS}}), on=["gid", "opp"])
+    tt = m.groupby("team")[list(FACTOR_KEYS) + ["poss"] + ["O" + k for k in FACTOR_KEYS]].sum()
+    a = on.reset_index().join(tt, on="team")
+    g = lambda c: a[c].values.astype(float)  # noqa: E731
+    mine_on = factors(*(g("t_" + k) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")), g("o_dreb"))
+    mine_off = factors(*(g(k) - g("t_" + k) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")), g("Odreb") - g("o_dreb"))
+    them_on = factors(*(g("o_" + k) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")), g("t_dreb"))
+    them_off = factors(*(g("O" + k) - g("o_" + k) for k in ("fga", "fgm", "fg3m", "fta", "tov", "oreb")), g("dreb") - g("t_dreb"))
+    a["oc_efg"] = mine_on["efg"] - mine_off["efg"]
+    a["oc_tov"] = mine_on["tov"] - mine_off["tov"]
+    a["oc_orb"] = mine_on["orb"] - mine_off["orb"]
+    a["oc_ftr"] = mine_on["ftr"] - mine_off["ftr"]
+    a["oc_oefg"] = them_on["efg"] - them_off["efg"]
+    a["oc_otov"] = them_on["tov"] - them_off["tov"]
+    a["oc_drb"] = (100 - them_on["orb"]) - (100 - them_off["orb"])     # his side's defensive rebound %
+    a["oc_oftr"] = them_on["ftr"] - them_off["ftr"]
+    thin = (a["poss"] - a["pos_o"]) < OFF_FLOOR          # he hardly sat: "off" is a handful of possessions
+    for k in COURT_FACTORS:
+        a[k] = a[k].where(~thin)
+    a = a.sort_values("pos_o", ascending=False).drop_duplicates("eid").set_index("eid")
+    return a[list(COURT_FACTORS)]
 
 
 # ---------------------------------------------------------------- lineups
@@ -338,7 +484,9 @@ def lineups(season, lg3, lgft):
 
 
 # ---------------------------------------------------------------- the percentile table
-RAW = [s.key for s in C.STATS if s.key in ("pts", "ts", "efg", "fg2", "fg3", "ft", "uast70", "rim_fg", "pnt_fg", "mid_fg", "c3_fg", "ab3_fg", "ast", "ast_pct", "ast_to", "tov_pct", "orb_pct", "drb_pct", "reb", "stl_pct", "blk_pct", "pf", "usg", "rim_freq", "mid_freq", "tpar", "ftr", "rim_ast", "three_ast", "tr_freq", "sdist")]
+RAW = [s.key for s in C.STATS if s.key in ("pts", "ts", "efg", "fg2", "fg3", "ft", "uast70", "rim_fg", "pnt_fg", "mid_fg", "c3_fg", "ab3_fg", "ast", "ast_pct", "ast_to", "tov_pct", "orb_pct", "drb_pct", "reb", "stl_pct", "blk_pct", "pf", "usg", "rim_freq", "mid_freq", "tpar", "ftr", "rim_ast", "three_ast", "tr_freq", "sdist",
+                                                      "dunk70", "pbm70", "trpts70", "tr_fg", "astrim70", "ast3_70", "astpts70")]
+PER4 = ("pts", "ast", "reb", "pf", "uast70", "dunk70", "pbm70", "trpts70", "astrim70", "ast3_70", "astpts70")   # per possession: 4 decimals
 SAMPLES = {"poss": 0, "dposs": 0, "n_fga": 0, "n_fg3a": 0, "n_fta": 0, "n_u": 0, "n_rim": 0, "n_pnt": 0, "n_mid": 0, "n_c3": 0, "n_ab3": 0, "n_fg": 0}
 
 
@@ -384,7 +532,8 @@ def scale_of(key):
 
 
 def player_season(season, gen, public, teams_cache, log):
-    pg = A.frame(season)
+    every = A.frame(season, untimed=True)       # the game log's rows; the rates are from the ones with time in them (B314)
+    pg = every[every.timed]
     d = pg[pg.non_d1 == 0]
     ids = load_json(os.path.join(SZ.OUT, season, "ids.json"))
     ident = load_json(os.path.join(HOME, "identity", f"{season}.json")) or {}
@@ -416,8 +565,12 @@ def player_season(season, gen, public, teams_cache, log):
     oo, lg3, lgft = onoff_table(season, pg)
     oog, _, _ = onoff_table(season, pg, gt=True)       # B114: the garbage-time toggle reaches on/off
     imp = (load_json(os.path.join(HOME, "impact", f"{season}.json")) or {}).get("players", {})
+    cf = court_factors(season, pg)
+    rp = rim_protection(season, d)
     if not tracked(season)["court"]:         # §3: a season that failed its gate shows no on/off or RAPM
         oo = oo.iloc[0:0] if len(oo) else oo
+        cf = cf.iloc[0:0]
+        rp = rp.iloc[0:0]
         oog = oog.iloc[0:0] if len(oog) else oog
         imp = {e: {"bi": v.get("bi")} for e, v in imp.items()}
     xf = xfg_ = pd.DataFrame()
@@ -435,6 +588,7 @@ def player_season(season, gen, public, teams_cache, log):
                 xf = xfg_
     except Exception as e:  # noqa
         log(f"xfg skipped for {season}: {e}")
+    lc = late_clock(season, d)
     # sos and pace
     opp_net = d.tm_opp.map({t: v["net"] for t, v in rat["teams"].items()}).astype(float)
     sos = (opp_net * d["min"]).groupby(d.eid.values).sum() / d["min"].where(opp_net.notna(), 0).groupby(d.eid.values).sum().replace(0, np.nan)
@@ -445,8 +599,12 @@ def player_season(season, gen, public, teams_cache, log):
 
     for k in RAW:
         src_n = tb_nog.ast_to if k == "ast_to" else tb_nog[k]
-        V[k] = {"r": [rnd(x, 4 if k in ("pts", "ast", "reb", "pf", "uast70") else 2) for x in src_n.values],
-                "rg": [rnd(x, 4 if k in ("pts", "ast", "reb", "pf", "uast70") else 2) for x in tb_all[k].values]}
+        V[k] = {"r": [rnd(x, 4 if k in PER4 else 2) for x in src_n.values],
+                "rg": [rnd(x, 4 if k in PER4 else 2) for x in tb_all[k].values]}
+    if season in C.BOX_TIER:       # a play-by-play stat a box-score season does not track has no value, never a zero
+        for k in RAW:
+            if C.BY_KEY[k].family == "pbp":
+                V[k] = {"r": [None] * len(idx), "rg": [None] * len(idx)}
     for k in adj_keys:
         if k in V:
             s = scale_of(k)
@@ -467,15 +625,23 @@ def player_season(season, gen, public, teams_cache, log):
     for k in ("onoff", "onoff_luck"):
         V[k] = {"r": [rnd(oo[k].get(e, np.nan) if len(oo) else None, 1) for e in idx],
                 "rg": [rnd(oog[k].get(e, np.nan) if len(oog) else None, 1) for e in idx]}
+    V["rimp_fg"] = {"r": [rnd(rp.rim_fg.get(e, np.nan) if len(rp) else None, 1) for e in idx]}
+    V["rimp_rate"] = {"r": [rnd(rp.rim_rate.get(e, np.nan) if len(rp) else None, 1) for e in idx]}
+    for k in COURT_FACTORS:
+        V[k] = {"r": [rnd(cf[k].get(e, np.nan) if len(cf) else None, 1) for e in idx]}
     for k in ("rapm", "rapm_o", "rapm_d", "bi"):
         V[k] = {"r": [rnd((imp.get(e) or {}).get(k), 1) for e in idx]}
     V["shotmk"] = {"r": [rnd(100 * (xf.efg.get(e, np.nan) - xf.xefg.get(e, np.nan)), 1) if len(xf) else None for e in idx],
                    "rg": [rnd(100 * (xfg_.efg.get(e, np.nan) - xfg_.xefg.get(e, np.nan)), 1) if len(xfg_) else None for e in idx]}
+    V["late_share"] = {"r": [rnd(lc.share.get(e, np.nan) if len(lc) else None, 1) for e in idx]}
+    V["late_efg"] = {"r": [rnd(lc.efg.get(e, np.nan) if len(lc) else None, 1) for e in idx]}
+    V["xefg"] = {"r": [rnd(100 * xf.xefg.get(e, np.nan), 1) if len(xf) else None for e in idx],
+                 "rg": [rnd(100 * xfg_.xefg.get(e, np.nan), 1) if len(xfg_) else None for e in idx]}
     N = {}
     # B102: every sample twice, garbage time out (the default) and in ("_g"), so the toggle moves the
     # attempts a reader sees with the percentage they belong to. Before, the counts were always "out".
     for sfx, tb, tot in (("", tb_nog, tot_nog), ("_g", tb_all.reindex(idx), tot_all)):
-        for k in ("poss", "poss_pbp", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg"):
+        for k in ("poss", "poss_pbp", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg", "n_tr"):
             N[k + sfx] = [rnd(x, 0) for x in tb[k].values]
         N["dposs" + sfx] = [rnd(tot.dposs.get(e), 0) for e in idx]
         N["n_tsa" + sfx] = [rnd(2 * (float(tot.fga.get(e, 0)) + 0.475 * float(tot.fta.get(e, 0))), 0) for e in idx]
@@ -492,6 +658,9 @@ def player_season(season, gen, public, teams_cache, log):
     N["on_poss_g"] = [rnd(oog.on_poss.get(e, np.nan) if len(oog) else None, 0) for e in idx]
     N["off_poss_g"] = [rnd(oog.off_poss.get(e, np.nan) if len(oog) else None, 0) for e in idx]
     N["oo_n_g"] = [rnd(oog.oo_n.get(e, np.nan) if len(oog) else None, 0) for e in idx]
+    N["n_clk"] = [rnd(lc.n.get(e, np.nan) if len(lc) else None, 0) for e in idx]
+    N["n_late"] = [rnd(lc.late.get(e, np.nan) if len(lc) else None, 0) for e in idx]
+    N["n_rimd"] = [rnd(rp.n.get(e, np.nan) if len(rp) else None, 0) for e in idx]
     N["n_loc"] = [rnd(xf.n.get(e, np.nan) if len(xf) else None, 0) for e in idx]
     N["n_loc_g"] = [rnd(xfg_.n.get(e, np.nan) if len(xfg_) else None, 0) for e in idx]
     conf = {k: v.get("conf") for k, v in ids["teams"].items()}
@@ -503,6 +672,14 @@ def player_season(season, gen, public, teams_cache, log):
         P.append([e, i.get("name") or ids["names"].get(e), t, (pos.get(e) or [None, None])[1], i.get("cls"), i.get("age"), i.get("ht"), i.get("wt"),
                   int(tot_all.gp.get(e, 0)), int(tot_all.gs.get(e, 0)), rnd(tot_all.mins.get(e), 0), int(ms >= C.QUAL_MIN_SHARE), conf.get(t), int(heads.get(e, 0)), i.get("jersey"),
                   ", ".join(x for x in (i.get("city"), i.get("state") or (i.get("country") if i.get("country") != "USA" else None)) if x) or None, (i.get("rec") or {}).get("stars"), (i.get("rec") or {}).get("rank"), (i.get("rec") or {}).get("hs")])
+    # 1.7.0: height and weight as context bars (the profile already lists them)
+    V["height"] = {"r": [rnd(p[6], 0) if p[6] and 60 <= float(p[6]) <= 96 else None for p in P]}
+    V["weight"] = {"r": [rnd(p[7], 0) if p[7] and 120 <= float(p[7]) <= 400 else None for p in P]}
+    # a stat a season does not track has no value, never a number its data happens to allow (the registry's
+    # start is what the page and the connector say)
+    for st in C.STATS:
+        if st.start and season < st.start and st.key in V:
+            V[st.key] = {k: [None] * len(idx) for k in V[st.key]}
     means = {}
     q = [i for i, p in enumerate(P) if p[11]]
     doc = {"season": season, "through": str(d.date.max()) if len(d) else None, "generated": gen, "cols": ["id", "name", "team", "pos", "cls", "age", "ht", "wt", "gp", "gs", "min", "qual", "conf", "head", "jersey", "hometown", "stars", "recruit_rank", "high_school"],
@@ -516,7 +693,7 @@ def player_season(season, gen, public, teams_cache, log):
         CV.apply_doc(doc, season)
     size = jdump(os.path.join(public, "cbb", "s", f"{season}.json"), doc)
     log(f"{season}: s/ {len(P)} players, {len(q)} qualified, {size / 1e6:.2f} MB")
-    return dict(pg=pg, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)
+    return dict(pg=every, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)
 
 
 # ---------------------------------------------------------------- team-season files
@@ -554,6 +731,38 @@ def split_rows(d, team_rank, net):
     return keys, tourn, top50
 
 
+def assist_pairs(season, d):
+    """1.7.0, the team page's "Who assists whom": {team: {(passer, scorer): [assists, points]}} from shots.pkl,
+    D1 games with play-by-play, garbage time out, teammates only. None for a season without play-by-play."""
+    p = os.path.join(SZ.OUT, season, "shots.pkl")
+    if season in C.BOX_TIER or not os.path.exists(p):
+        return None
+    S = pd.read_pickle(p)
+    ok = set(d[d.pbp_ok].gid)
+    S = S[S.gid.isin(ok) & (S.g == 0) & S.made.astype(bool) & S.ast.notna() & S.eid.notna()]
+    team_of = {(g, str(e)): t for g, e, t in d[["gid", "eid", "team"]].itertuples(index=False)}
+    out = {}
+    for g, t, a, e, three in zip(S.gid, S.team, S.ast, S.eid, S.three):
+        if team_of.get((g, str(a))) != t or team_of.get((g, str(e))) != t:
+            continue
+        x = out.setdefault(t, {}).setdefault((str(a), str(e)), [0, 0])
+        x[0] += 1
+        x[1] += 3 if int(three) else 2
+    return out
+
+
+def team_results(G):
+    """{team: [its games in date order]}, from the games table, one row a final: [gid, date, opponent, home, neutral,
+    points, opponent's points, non-D1, postseason, overtimes, clean lineups]. B321 (Dec 22 2026): these came from the
+    player lines, and a season on box scores alone keeps none for a game whose lines do not add up to the final, so
+    VCU 2018-19 (25-8) listed 17 of its 33 games and nothing said so."""
+    out = defaultdict(list)
+    for r in G.reset_index().sort_values(["date", "gid"]).itertuples():
+        for team, opp, home, pts, opp_pts in ((r.home, r.away, 1, r.hs, r.as_), (r.away, r.home, 0, r.as_, r.hs)):
+            out[team].append([r.gid, r.date, opp, home, int(r.neutral), int(pts), int(opp_pts), int(r.non_d1 > 0), int(r.stype == 3), int(r.ot), int(bool(r.lineup_ok))])
+    return out
+
+
 def team_files(season, gen, ctx, public, log):
     pg, d, ids, ident, pos = ctx["pg"], ctx["d"], ctx["ids"], ctx["ident"], ctx["pos"]
     G = pd.read_pickle(os.path.join(SZ.OUT, season, "games.pkl")).set_index("gid")
@@ -565,20 +774,23 @@ def team_files(season, gen, ctx, public, log):
     names = ids["teams"]
     size = 0
     months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr"]
-    for team, g in pg.groupby("team"):
-        if team not in teams:
-            continue
+    net_ast = assist_pairs(season, d)
+    results, by_team = team_results(G), pg.groupby("team")
+    for team in sorted(teams):          # every team in the table, one with no player line on file too (Iona 2009-10)
+        g = by_team.get_group(team) if team in by_team.groups else pg.iloc[:0]
         gd = g.sort_values(["date", "gid"])
         men = gd.groupby("eid")["min"].sum().sort_values(ascending=False)
+        no_min = set(men.index) - set(gd[gd.min_ok].eid)      # every game of his is one without minutes: not tracked
         roster = list(men.index)
         ix = {e: i for i, e in enumerate(roster)}
+        sx = {str(e): i for e, i in ix.items()}
         log_rows = {}
         for e, x in gd.groupby("eid"):
             rows = []
             for r in x.itertuples():
                 gm = G.loc[r.gid]
                 opp = r.tm_opp
-                rows.append([r.gid, r.date[5:], opp, 1 if r.tm_home else 0, int(gm.neutral), int(r.tm_pts), int(r.tm_opp_pts), rnd(r.min, 0), int(r.b_pts), int(r.b_fgm), int(r.b_fga), int(r.b_fg3m), int(r.b_fg3a),
+                rows.append([r.gid, r.date[5:], opp, 1 if r.tm_home else 0, int(gm.neutral), int(r.tm_pts), int(r.tm_opp_pts), rnd(r.min, 0) if r.min_ok else None, int(r.b_pts), int(r.b_fgm), int(r.b_fga), int(r.b_fg3m), int(r.b_fg3a),
                              int(r.b_ftm), int(r.b_fta), int(r.b_oreb + r.b_dreb), int(r.b_ast), int(r.b_tov), int(r.b_stl), int(r.b_blk), int(r.b_pf), int(r.starter), int(gm.non_d1 > 0), int(gm.stype == 3)])
             log_rows[str(ix[e])] = rows
         # splits
@@ -586,7 +798,9 @@ def team_files(season, gen, ctx, public, log):
         splits = {}
         if len(dd):
             dd["_site"] = np.where(dd.neutral.values, "Neutral", np.where(dd.tm_home.astype(bool).values, "Home", "Road"))
-            dd["_conf"] = np.where(dd.confgame.values.astype(bool), "Conference", "Non-conference")
+            # B319: 2 is a conference tournament game: in the conference row, which then says so
+            ck = dd.gid.map(ctx["conf_kind"]).fillna(0).values
+            dd["_conf"] = np.where(ck > 0, "Conference, tournament included" if (ck == 2).any() else "Conference", "Non-conference")
             dd["_mon"] = pd.to_datetime(dd.date).dt.strftime("%b").values
             dd["_tourn"] = np.where(dd.stype.values == 3, "Postseason", None)
 
@@ -604,6 +818,15 @@ def team_files(season, gen, ctx, public, log):
                     rt = A.rates(A.sumby(sub, gt=True, by=sub.eid.astype(str).values))
                     for e, row in rt.iterrows():
                         splits.setdefault(str(ix[e]), {}).setdefault("quality", []).append([name] + [rnd(row[x], 4 if x in ("pts", "ast", "reb") else 1) for x in SPLIT_STATS])
+            # 1.7.0: vs teams in the AP Top 25 at the time (the last poll on or before the game); a season
+            # without the poll on file shows no such row
+            apr = AP.ranker(season)
+            if apr is not None:
+                sub = dd[[(apr(t, dt) or 99) <= 25 for t, dt in zip(dd.tm_opp, dd.date)]]
+                if len(sub):
+                    rt = A.rates(A.sumby(sub, gt=True, by=sub.eid.astype(str).values))
+                    for e, row in rt.iterrows():
+                        splits.setdefault(str(ix[e]), {}).setdefault("quality", []).append(["vs AP top 25"] + [rnd(row[x], 4 if x in ("pts", "ast", "reb") else 1) for x in SPLIT_STATS])
             for label, col in (("site", "_site"), ("conf", "_conf"), ("month", "_mon"), ("quad", "_q"), ("post", "_tourn")):
                 sub = dd[dd[col].notna()]
                 if not len(sub):
@@ -622,25 +845,24 @@ def team_files(season, gen, ctx, public, log):
                 if "month" in v:
                     v["month"].sort(key=lambda r: months.index(r[0]) if r[0] in months else 9)
         # results
-        res = []
-        T_rows = gd.drop_duplicates("gid")
-        for r in T_rows.itertuples():
-            gm = G.loc[r.gid]
-            res.append([r.gid, r.date, r.tm_opp, int(r.tm_home), int(gm.neutral), int(r.tm_pts), int(r.tm_opp_pts), int(gm.non_d1 > 0), int(gm.stype == 3), int(gm.ot), int(bool(gm.lineup_ok))])
+        res = results[team]
         L = lu.get(team) or {}
         map_ids = lambda lst: [ix.get(e, -1) for e in lst]  # noqa: E731
         units = {}
         for n, rows in (L.get("units") or {}).items():
             units[n] = [dict(r, ids=map_ids(r["ids"])) for r in rows]
         fives = [[map_ids(f[0])] + f[1:] for f in (L.get("fives") or [])]
-        doc = dict(season=season, team=team, name=names.get(team, {}).get("loc"), generated=gen, roster=[[e, (ident.get(e) or {}).get("name") or ids["names"].get(e), (pos.get(e) or [None, None])[1], (ident.get(e) or {}).get("cls"), rnd(men[e], 0)] for e in roster],
-                   results=res, log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"))
+        doc = dict(season=season, team=team, name=names.get(team, {}).get("loc"), generated=gen, roster=[[e, (ident.get(e) or {}).get("name") or ids["names"].get(e), (pos.get(e) or [None, None])[1], (ident.get(e) or {}).get("cls"), None if e in no_min else rnd(men[e], 0)] for e in roster],
+                   results=res, one_box=sorted(gd[gd.one_box].gid.unique()) if "one_box" in gd else [], box_games=[int(gd.gid.nunique()), len(res)], log=log_rows, splits=splits, units=units, fives=fives, team_adj=L.get("team_adj"),
+                   assists=[[sx[a], sx[b], n, p] for (a, b), (n, p) in sorted((net_ast.get(team) or {}).items(), key=lambda kv: (-kv[1][0], -kv[1][1], kv[0]))
+                            if a in sx and b in sx][:15] if net_ast is not None else None)
         size += jdump(os.path.join(public, "cbb", "t", season, f"{team}.json"), doc)
     log(f"{season}: t/ {len(teams)} teams, {size / 1e6:.1f} MB")
     return size
 
 
 # ---------------------------------------------------------------- careers and comps
+RAPM_MIN = 500            # possessions in the pool below which RAPM is a low sample: no percentile, on the card or in a career
 CAREER_STATS = ("value", "pts", "ts", "fg3", "ast_pct", "tov_pct", "orb_pct", "drb_pct", "stl_pct", "blk_pct", "usg", "rapm", "bi")
 
 
@@ -699,7 +921,9 @@ def careers(contexts, public, log):
         P, V = ctx["P"], ctx["V"]
         for pos in ("Guard", "Wing", "Big"):
             q = [i for i, p in enumerate(P) if p[11] and p[3] == pos]
-            ref = {k: [(V[k].get("a") or V[k]["r"])[i] for i in q] for k in CAREER_STATS if k in V}
+            # RAPM's pool is the card's: the men past its floor (career rows read 44th where the card said 40th)
+            deep = lambda i: ((ctx.get("rapm_n") or [0] * len(P))[i] or 0) >= RAPM_MIN  # noqa: E731
+            ref = {k: [(V[k].get("a") or V[k]["r"])[i] for i in q if k != "rapm" or deep(i)] for k in CAREER_STATS if k in V}
             for i, p in enumerate(P):
                 if p[3] != pos:
                     continue
@@ -710,7 +934,7 @@ def careers(contexts, public, log):
                     arr = V[k].get("a") or V[k]["r"]
                     v = arr[i]
                     st = C.BY_KEY[k]
-                    r["v"][k] = [v, pct(ref[k], v, st.lower) if len(ref[k]) >= C.MIN_POOL else None]
+                    r["v"][k] = [v, pct(ref[k], v, st.lower) if len(ref[k]) >= C.MIN_POOL and (k != "rapm" or deep(i)) else None]
                 rows[p[0]].append(r)
                 bio[p[0]] = [p[1], p[6], p[7]]
     # Comps (Nov 2026 rework). Opponent-adjusted rates where a stat has them, plus box impact (how
@@ -769,10 +993,10 @@ def registry(public, gen):
     for s in C.STATS:
         k = settle.get(s.settle) or ({"k": C.ONOFF_SETTLE[s.key], "unit": "possessions on the thinner side"} if s.key in C.ONOFF_SETTLE else {})
         stats.append(dict(key=s.key, label=s.label, group=s.group, kind=s.kind, unit=s.unit, lower=s.lower, sample=s.n, start=s.start, family=s.family,
-                          k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), what=s.what, formula=s.formula, source=s.source, note=s.sample))
+                          k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), floor=C.FLOORS.get(s.key), floor_unit=C.FLOOR_UNIT.get(s.key), settle_sample=C.SETTLE_SAMPLE.get(s.key), what=s.what, formula=s.formula, source=s.source, note=s.sample))
     adj = load_json(os.path.join(HOME, "adjust-test.json")) or {}
     return jdump(os.path.join(public, "cbb", "registry.json"), dict(version=C.VERSION, generated=gen, groups=C.GROUPS, stats=stats, adjusted=adj.get("adjust", []), three_prior=settle.get("_three_prior"),
-                                                                     rapm_early=C.RAPM_EARLY, rapm_final=C.RAPM_FINAL, rapm_pool=C.RAPM_POOL, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=500))
+                                                                     rapm_early=C.RAPM_EARLY, rapm_final=C.RAPM_FINAL, rapm_pool=C.RAPM_POOL, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=RAPM_MIN))
 
 
 def games_lite(public, season):
@@ -804,6 +1028,9 @@ def cloud_owns_current(public):
             and os.environ.get("CBB_LOCAL_CURRENT") != "1")
 
 
+INDEX_OWN = ("season", "through", "players", "qualified", "context", "final")
+
+
 def published_tracked(public, season):
     """The season's tracked fields as the published index has them (the cloud's), for a local build."""
     try:
@@ -811,7 +1038,9 @@ def published_tracked(public, season):
     except (OSError, ValueError):
         return None
     row = next((r for r in idx.get("seasons", []) if r.get("season") == season), None)
-    return {k: v for k, v in row.items() if k not in ("season", "through", "players", "qualified", "context")} if row else None
+    # INDEX_OWN: main() works these out itself. "final" joined them on Dec 19 2026 (B59) and was not left out here, so
+    # every local build stopped at its last step, the index (dict() got multiple values for 'final').
+    return {k: v for k, v in row.items() if k not in INDEX_OWN} if row else None
 
 
 def main():
@@ -862,10 +1091,18 @@ def main():
         if not rat.get("teams"):
             log(f"{s}: no ratings yet; skipped")
             continue
-        rows = team_rows(s, G, T, ids, rat, mk, bpi, net_table(s))
+        rec = CR.records(s, log)
+        kind = CR.kinds(G, rec)
+        off = CR.disagree(G, kind, rec, s == C.CURRENT)
+        log(f"{s}: conference records from ESPN's standings, {len(rec)} teams; our games disagree for {len(off)}")
+        if len(off) > CR.MAX_SHARE * len(rec):
+            raise SystemExit(f"{s}: our conference games and ESPN's standings disagree for {len(off)} of {len(rec)} teams (team, ours, ESPN's): {off[:6]} (B319)")
+        rec = CR.shown(G, kind, rec)
+        rows = team_rows(s, G, T, ids, rat, mk, bpi, net_table(s), rec)
         json.dump({r["id"]: r for r in rows}, open(os.path.join(HOME, "tmp-teams", f"{s}.json"), "w"))
         jdump(os.path.join(public, "cbb", "teams", f"{s}.json"), dict(season=s, generated=gen, teams=rows, lg=rat.get("lg"), tempo=rat.get("lt"), market_home=(mk or {}).get("home"), market_lines=(mk or {}).get("lines")))
         ctx = player_season(s, gen, public, None, log)
+        ctx["conf_kind"] = kind
         team_files(s, gen, ctx, public, log)
         try:                                     # play context (context.py); a failure leaves the rest
             import context as CX
@@ -874,7 +1111,7 @@ def main():
             log(f"::warning::play context for {s} failed: {type(e).__name__}: {e}")
         games = []
         for r in G.itertuples():
-            games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(r.confgame), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower()), int(getattr(r, "lineup_repaired", 0) or 0)])
+            games.append([r.gid, r.date, r.home, r.away, r.hs, r.as_, int(r.neutral), int(kind[r.gid] > 0), int(r.stype == 3), int(r.non_d1 > 0), int(r.ot), rnd(r.spread, 1), rnd(r.total, 1), int(r.pbp_ok), int(r.lineup_ok), int(r.box_ok), int(r.stype == 3 and "national championship" in (r.note or "").lower() and "men's basketball championship" in (r.note or "").lower()), int(getattr(r, "lineup_repaired", 0) or 0)])
         jdump(os.path.join(public, "cbb", "games", f"{s}.json"), dict(season=s, cols=["gid", "date", "home", "away", "home_pts", "away_pts", "neutral", "conf_game", "postseason", "non_d1", "ot", "home_spread", "total", "pbp_ok", "lineup_ok", "box_ok", "title_game", "lineup_repaired"], rows=games))
     docs = {}
     for s in a.seasons:
@@ -884,7 +1121,7 @@ def main():
             gone = no_ghosts(d["values"])
             if gone:
                 log(f"{s}: {gone} adjusted values with no raw value left out of careers and comps (B224; a rebuild of the season ends them)")
-            docs[s] = {"P": d["players"], "V": d["values"], "through": d["through"]}
+            docs[s] = {"P": d["players"], "V": d["values"], "rapm_n": d["samples"].get("rapm_n"), "through": d["through"]}
     careers(docs, public, log)
     seen, tn = {}, {}
     for s, c in docs.items():

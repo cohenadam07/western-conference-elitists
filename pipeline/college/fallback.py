@@ -316,7 +316,11 @@ def ncaa_game(ncaa_id, season, date, home, away, tnames, rosters):
         ath = [eid] if eid else []
         if kind in ("fg", "ft"):
             t = text.lower()
-            typ = "MadeFreeThrow" if kind == "ft" else "DunkShot" if "dunk" in t else "TipShot" if "tip" in t else "LayUpShot" if "layup" in t else "JumpShot"
+            # the shot's own words only: the name before the verb and the "(X assists)" after can hold "dunk"
+            ms = RX_SHOT.match(RX_GLUE.sub(r" \1", text.strip()))
+            sw = re.sub(r"\([^()]*\)", " ", ms.group(3) if ms else "").lower()
+            typ = ("MadeFreeThrow" if kind == "ft" else "DunkShot" if re.search(r"\bdunk", sw) else "TipShot" if re.search(r"\btip", sw)
+                   else "LayUpShot" if re.search(r"\blay[\s-]?up", sw) else "JumpShot")
             val = 1 if kind == "ft" else 3 if "three point" in t else 2
             if kind == "fg" and made and r["second"]:
                 a2 = who_id(team, r["second"])

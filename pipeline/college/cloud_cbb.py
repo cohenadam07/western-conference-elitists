@@ -31,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cbbd_client as CC  # noqa: E402
 import config as C  # noqa: E402
+import confrec as CR  # noqa: E402
 import espn_cbb as E  # noqa: E402
 
 SEASON = os.environ.get("CBB_SEASON") or C.CURRENT
@@ -106,6 +107,7 @@ def refresh(site):
         # finals already held are asked again by the rule (espn_cbb.due), and any named in CBB_REFETCH
         E.pull_summaries(SEASON, seen, wanted=(os.environ.get("CBB_REFETCH") or "").replace(",", " ").split())
         E.write_manifest(os.path.join(site, MANIFEST), SEASON, E.manifest(SEASON, seen))
+        CR.refresh(SEASON)           # ESPN's standings, for the conference records (B319); a failure keeps the last copy
         fails = 0
     except Exception as ex:  # noqa
         fails += 1
@@ -120,6 +122,7 @@ def refresh(site):
     run("heads.py", SEASON)
     run("ratings.py", "build", SEASON)
     run("bpi_pull.py", SEASON)
+    subprocess.run([sys.executable, "-W", "ignore", "ap_poll.py", SEASON], cwd=HERE)   # daily at most; a failure keeps the last copy
     if dt.date.today().month in (12, 1, 2, 3, 4):
         subprocess.run([sys.executable, "-W", "ignore", "netrank.py", SEASON], cwd=HERE)
     subprocess.run([sys.executable, "-c", f"import positions as P;P.apply_cuts('{SEASON}')"], cwd=HERE, check=True)

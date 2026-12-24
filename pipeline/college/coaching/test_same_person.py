@@ -110,5 +110,32 @@ class SeasonInfoboxTitlesGetABiography(unittest.TestCase):
             W.OUT, W.cached_title, W.parse_bio, W.programs = saved
 
 
+class SameBirthdate(unittest.TestCase):
+    """B335: the registry's real rows. ESPN's 2026-27 line gives Penny Hardaway his formal name."""
+
+    def reg(self, **formal):
+        co = {"penny-hardaway": dict(id="penny-hardaway", name="Penny Hardaway", wiki="Penny Hardaway", born="1971-07-18", espn=None, teams=["235"]),
+              "anfernee-hardaway-235": dict(dict(id="anfernee-hardaway-235", name="Anfernee Hardaway", wiki=None, born="1971-07-18", espn="71530", teams=["235"]), **formal)}
+        return dict(coaches=co, names={"235": dict(name="Memphis", full="Memphis Tigers")}, who={"2026-27": {"1": {"235": "anfernee-hardaway-235"}}},
+                    seasons={"235|2025-26": [dict(name="Penny Hardaway", coach="penny-hardaway")], "235|2026-27": [dict(name="Anfernee Hardaway", coach="anfernee-hardaway-235")]})
+
+    def test_one_man_one_card(self):
+        import registry as RG
+        r = self.reg()
+        moved, _ = RG.moves(r, {})
+        self.assertEqual(moved, {"anfernee-hardaway-235": "penny-hardaway"})
+        r = RG.apply_moves(r, moved)
+        self.assertEqual((r["seasons"]["235|2026-27"][0]["coach"], r["who"]["2026-27"]["1"]["235"]), ("penny-hardaway",) * 2)
+        self.assertEqual((r["coaches"]["penny-hardaway"]["name"], r["coaches"]["penny-hardaway"]["espn"]), ("Penny Hardaway", "71530"))
+
+    def test_only_with_the_whole_birthdate_the_surname_and_no_shared_season(self):
+        import registry as RG
+        self.assertEqual(RG.born_moves(self.reg(born="1971")), {})                      # made up: a year alone
+        self.assertEqual(RG.born_moves(self.reg(name="Anfernee Hathaway")), {})         # made up: another surname
+        r = self.reg()
+        r["seasons"]["235|2025-26"].append(dict(name="Anfernee Hardaway", coach="anfernee-hardaway-235"))      # made up: two men that season
+        self.assertEqual(RG.born_moves(r), {})
+
+
 if __name__ == "__main__":
     unittest.main()
