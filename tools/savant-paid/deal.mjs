@@ -96,23 +96,30 @@ export function stands(H, id, y, part, pick) {
   const bad = [0, 1, 2].map((j) => role[j].hurt >= 0.4), torn2 = [0, 1, 2].map((j) => H.tore?.(id, y - j) || 0)
   const repeat = +(bad.filter(Boolean).length - [0, 1].filter((j) => bad[j] && bad[j + 1] && torn2[j] && torn2[j + 1]).length >= 2)
   const lately = rolling.map((n, j) => ({ ...n, role: role[j].role, can: role[j].mp, known: role[j].in, idle: role[j].sat }))
+  // how much he has played: possessions, each season back .45 of the one after it, this one at its pace. A star, all of it from a rating of 3 and
+  // none at 2, has the games he lost hurt counted as played at his role
+  const star = Math.min(above((s.bp.off + s.rt.off) / 2, 2), 1)
+  const proven = [0, 1, 2, 3, 4, 5, 6, 7].reduce((sum, j) => {
+    const filed = j < 3 ? Math.min((raw[j].heals || 0) + (raw[j].lasts || 0) + (raw[j].nags || 0), 1) * star * role[j].role * 82 * 48 * 2.08 : 0
+    return sum + 0.45 ** j * ((mine.get(y - j)?.poss || 0) / (j ? 1 : part) + filed)
+  }, 0)
   // this season's RAPM counts for as much of the season as has been played; the rest is the last one before it, or what men like him had
   const fresh = H.rapm?.(id, y), began = H.rapm?.(id, y - 1) || H.rapm?.(id, y - 2)
-  return { id, s, lately, repeat, torn: H.torn?.(id, y) || 0, tear: H.tore?.(id, y) || 0, po: H.po?.(id, y) || 0, own: !!(fresh || began), rapm: [0, 1].map((n) => { const was = began ? began[n] : NO_RAPM[n][0] + NO_RAPM[n][1] * s.bp.off + NO_RAPM[n][2] * s.onoff.off; return fresh ? part * fresh[n] + (1 - part) * was : was }), played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
+  return { id, s, proven, lately, repeat, torn: H.torn?.(id, y) || 0, tear: H.tore?.(id, y) || 0, po: H.po?.(id, y) || 0, own: !!(fresh || began), rapm: [0, 1].map((n) => { const was = began ? began[n] : NO_RAPM[n][0] + NO_RAPM[n][1] * s.bp.off + NO_RAPM[n][2] * s.onoff.off; return fresh ? part * fresh[n] + (1 - part) * was : was }), played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
 }
 
 /* The same man with the RAPM and on/off his BPM usually comes with. No change when he has no RAPM of his own. */
 export const boxOnly = (b) => (b.own ? { ...b, rapm: [-0.137 + 0.513 * b.s.bp.off, 0.018 + 0.131 * b.s.bp.off], s: { ...b.s, onoff: { ...b.s.onoff, off: 0.403 + 0.675 * b.s.bp.off } } } : b)
 
-/* The same man with nothing torn and no repeat injuries: the games men of his age and role usually play. */
-export const unhurt = (b) => ({ ...b, torn: 0, tear: 0, repeat: 0 })
+/* The same man without the torn ACL, Achilles or knee tendon he is coming back from. */
+export const unhurt = (b) => ({ ...b, tear: 0 })
 
 /* What his minutes are read from, for a level and an age. */
-const forMinutes = (b, level, a, torn, repeat) => {
-  const off = (k) => b.s[k].off, young = above(23, b.age), old = above(a, 30), older = above(a, 34), know = Math.log(b.s.rt.evidence + 500), play = (off('mpg') + b.s.mpg.mean) / 48
+const forMinutes = (b, level, a) => {
+  const off = (k) => b.s[k].off, young = above(23, b.age), old = above(a, 30), older = above(a, 34), know = Math.log(b.proven + 500), play = (off('mpg') + b.s.mpg.mean) / 48
   const [n0, n1, n2] = b.lately, good = Math.max(level, 0)
   return {
-    po: b.po, young_po: (b.po * Math.min(above(27.5, b.age), 3)) / 3, torn: torn * play, repeat: repeat * n0.role, sat: (n0.idle + n1.idle / 2 + n2.idle / 4) * play,
+    po: b.po, young_po: (b.po * Math.min(above(27.5, b.age), 3)) / 3, sat: (n0.idle + n1.idle / 2 + n2.idle / 4) * play,
     role0: n0.role, role1: n1.role, role2: n2.role, in0: n0.known, in1: n1.known, in2: n2.known, mp0: n0.can, mp1: n1.can, low: above(0.2, n0.role),
     age: a - 27, young, old, older, young_role: young * n0.role, old_role: old * n0.role, older_role: older * n0.role, level, good, poor: Math.min(level + 3, 0),
     level_role: level * n0.role, level_old: level * old, sample: know, level_sample: level * know, good_old: Math.min(good, 3) * old,
@@ -124,7 +131,7 @@ const slotOf = (b) => b.lp * Math.min(Math.max((4 - b.exp) / 3, 0), 1)
 /* What his level is read from. */
 function forLevel(b) {
   const s = b.s, off = (k) => s[k].off, a = b.age, young = above(23, a), old = above(a, 30), older = above(a, 34)
-  const know = Math.log(s.rt.evidence + 500)
+  const know = Math.log(b.proven + 500)
   return {
     ...Object.fromEntries(['tsa', 'usg', 'ast', 'tov75', 'oreb', 'dreb', 'stl', 'blk', 'a3', 'fta', 'onoff', 'bp', 'rt'].map((k) => [k, off(k)])),
     eff: 2 * (off('tsa') + s.tsa.mean) * off('ts'), sh3: off('sh3') * Math.max(off('a3') + s.a3.mean, 0), ft: off('ft') * Math.max(off('fta') + s.fta.mean, 0),
@@ -140,9 +147,9 @@ export function ahead(b, model) {
   const line = (m, v) => Object.entries(m.by).reduce((t, [k, w]) => { if (!(k in v)) throw new Error(`no input ${k}`); return t + w * v[k] }, m.at)
   let before = Infinity
   return model.ahead.map((h) => {
-    const level = line(h.level, x), minutes = (a, torn, repeat) => line(h.minutes, forMinutes(b, level, a, torn, repeat))
-    // an injury never adds minutes, nor does a birthday past 30, and from 32 on no season has more of them than the one before
-    const m = Math.min(Math.max(Math.min(...[a, Math.min(a, 34), Math.min(a, 30)].flatMap((x) => [minutes(x, b.torn || 0, b.repeat || 0), minutes(x, 0, 0)])), 0), h.most)
+    const level = line(h.level, x), minutes = (a) => line(h.minutes, forMinutes(b, level, a))
+    // a birthday past 30 never adds minutes, and from 32 on no season has more of them than the one before
+    const m = Math.min(Math.max(Math.min(minutes(a), minutes(Math.min(a, 34)), minutes(Math.min(a, 30))), 0), h.most)
     before = a >= 32 ? Math.min(m, before) : m
     return { level: level + (h.tear || 0) * (b.tear || 0), minutes: before }      // `tear`: not all the way back, the season after one
   })
@@ -158,7 +165,7 @@ export function secondOpinion(t) {
   const names = Object.keys(t.cuts), all = t.ahead.map((h) => ({ starts: h.starts, by: read(h.by), cut: read(h.cut), right: read(h.right, 'u'), say: read(h.say, 'i') }))
   const step = (k, v) => { const c = t.cuts[k]; let lo = 0, hi = c.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c[m] <= v) lo = m + 1; else hi = m } return lo }
   return (b, i, line) => {
-    const now = (b.s.bp.off + b.s.rt.off) / 2, x = { ...forMinutes(b, now, b.age, b.torn || 0, b.repeat || 0), ...forLevel(b), now, pounds: b.wt, line }
+    const now = (b.s.bp.off + b.s.rt.off) / 2, x = { ...forMinutes(b, now, b.age), ...forLevel(b), now, pounds: b.wt, line }
     const steps = names.map((k) => { if (!Number.isFinite(x[k])) throw new Error(`no input ${k}`); return step(k, x[k]) }), h = all[i]
     return h.starts.reduce((sum, n) => { while (h.by(n) !== 255) n += steps[h.by(n)] <= h.cut(n) ? 1 : h.right(n); return sum + h.say(n) }, 0) / h.starts.length / 1e4
   }
@@ -166,14 +173,20 @@ export function secondOpinion(t) {
 
 /* What each season is worth as a share of the cap, and how much of it is the star premium. Players under 27 end up above
    minutes times level by an amount that depends on their worth, minutes, usage, BPM and best season of the last three; the part of a worth between 12% and
-   25% of the cap then costs more than its points. `like` is what the trees say when the lines said w: it counts for half. */
-export function lift(w, b, [own, plays, usage, bpm, best, below], premium, floor, like) {
+   25% of the cap then costs more than its points. `faded` is what the lines took off for the years past 30, and `back` how much of it he gets back.
+   `like` is what the trees say when the lines said w: it counts for a third. */
+export function lift(w, b, [own, plays, usage, bpm, best, below], premium, floor, like, faded = 0, back = 0) {
   const years = Math.min(above(27, b.age), 6), min = b.s.mpg.off + b.s.mpg.mean, top = Math.max(...b.lately.map((n) => n.role))
-  const grown = Math.max(w + years * (own * w + (min / 36) * (plays + (usage * b.s.usg.off) / 10 + (bpm * b.s.bp.off) / 5) + best * top + below * (top - b.lately[0].role)), floor)
-  const both = like ? Math.max((grown + like(grown)) / 2, floor) : grown, star = premium * (both > 0.25 ? 0.13 : above(both, 0.12))
+  const grown = Math.max(w + faded * back + years * (own * w + (min / 36) * (plays + (usage * b.s.usg.off) / 10 + (bpm * b.s.bp.off) / 5) + best * top + below * (top - b.lately[0].role)), floor)
+  const both = like ? Math.max((2 * grown + like(grown)) / 3, floor) : grown, star = premium * (both > 0.25 ? 0.13 : above(both, 0.12))
   return { worth: both + star, star }
 }
-export const worths = (b, model, floor, second) => ahead(b, model).map((q, i) => lift(Math.max(price(q, model.price), floor), b, model.growth[i], model.star, floor, second && ((w) => second(b, i, w))))
+/* The share of his fade past 30 an older player gets back: 1 is all of it, and never more, so no birthday makes anyone worth more. */
+export const givenBack = (b, [all, star]) => Math.max(Math.min(all + (star * above(b.s.bp.off, 2)) / 3, 1), -1)
+export const worths = (b, model, floor, second) => {
+  const said = (x) => ahead(x, model).map((q) => Math.max(price(q, model.price), floor)), ws = said(b), at30 = b.age > 30 ? said({ ...b, age: 30 }) : ws
+  return ws.map((w, i) => lift(w, b, model.growth[i], model.star, floor, second && ((g) => second(b, i, g)), above(at30[i], w), givenBack(b, model.aging[i])))
+}
 
 /* A good young regular who lost most of a season: the card says how players like him did after. Not in his price. */
 export const lostOne = (b, level) => b.lately[0].gs < 0.45 && b.age < 28 && Math.max(...b.lately.map((n) => n.mp)) >= 25 && level > -0.25 && b.lately[0].in + b.lately[1].in > 0

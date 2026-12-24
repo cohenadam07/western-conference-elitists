@@ -14,12 +14,10 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      team's net rating, given who played, together with his own later on/off, BPM and Savant value.
   3. How much he will play: the same kind of regression on his role (minutes a team game in the games he could play), age, level,
      draft slot (first three seasons only), height and weight. A player who is out of the league plays zero, so the risk of that
-     is inside the number. Everyone gets the games men of his age and role usually play. His own injuries are left out, because they said
-     almost nothing (Adam, Dec 23 2026: "I don't think we can really predict games played outside of extreme chronic injuries"): for good
-     starters worth missed by the same 8.17% of the cap a season ahead with them or without, for everyone by 1% more. Two things
-     count. Repeat injuries: 40% or more of the games lost hurt in two of his last three seasons, one tear counted once. They played 37 games the
-     next season, other regulars 59. And a torn ACL, Achilles or knee tendon he is not back from, by the day it
-     happened: a year from then, however much of the next season that takes. Neither may add minutes.
+     is inside the number. Missed games are not forecast for anyone (Adam, Dec 23 2026: "we should just probably stop modeling missed
+     games"): every season ahead is what he is worth when he can play, taught on what players did in the games they could play, and
+     the league priced the same way still adds up to what it is paid. A season lost hurt but for a quarter of its games teaches nothing.
+     Repeat injuries and a tear he is not back from are said on the card and are not in the price.
      And whether his coach played him more or less once the playoffs came (playoffs.json), over the last three of them: the one
      thing about the playoffs that said something about later seasons his regular seasons had not.
   4. Price: share of the cap = minutes x (a + price x level). The price of a point is the Value tab's own (point.json);
@@ -27,15 +25,20 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
   5. Growth, for players under 27. Minutes times level is the middle of what may happen; the ones who break out also play more,
      so on average they end up above it, high-usage starters most of all. A down year counts for less the younger he is: his best
      minutes of the last three seasons are in it too. How far, for each season ahead, is learned from what players that young went
-     on to be worth, the ones who washed out counted at zero.
+     on to be worth, the ones who washed out counted at zero. And aging, past 30: the lines take the same off
+     every older player, and they take too much off the best and too little off the rest. So how much of what they took off is given back,
+     or taken off again, is learned from two numbers, one for everyone and one for how far his BPM is over 2. At most all of it comes back:
+     a birthday never makes anyone worth more.
   6. Players most like him (trees.json.gz). Lines on each stat miss what only shows in combinations: an old star who still shoots ages
-     nothing like one who lived at the rim. So half of what each season is worth comes from TREES decision trees that sort every
+     nothing like one who lived at the rim. So a third of what each season is worth comes from TREES decision trees that sort every
      player-season since 2008-09 by the same inputs and by the number the lines above came to, and answer with what the ones who ended up
-     beside him went on to be worth. Scored season by season on what neither had seen, the two together were closer than the lines alone in
-     nearly every one, most of all for stars past 30.
+     beside him went on to be worth. Scored season by season on what neither had seen, the two together were closer than the lines alone
+     in most of them.
   7. The star premium. Points count the same in the standings whoever scores them, but teams pay more for each one when it comes
      from a player worth over 12% of the cap: nobody can play six men at once, and there are few of those players. Measured on
      what they signed for since 2011, held to the maximum each was allowed; it stops growing at 25%, where maximums hide the rest.
+     It is in the price only when it was clearly closer on summers it had not seen. Since missed games came out (Dec 24 2026) it is
+     not, so it stands at zero: most of what had looked like a premium was teams paying for the seasons stars are healthy.
 
 The file also carries what the whole-contract numbers on the tab need (savant-paid.js, wholeDeal): the cap each season is priced
 at, what is left on every contract (terms.py), and how far a forecast moves before an option has to be decided ("news").
@@ -71,6 +74,7 @@ import value as SV  # noqa: E402
 from injuries import WORDS  # noqa: E402
 
 FIRST = "1996-97"                 # the first season with counted possessions
+PROVEN = 2.0                      # a rating a point above this is a star, whose games lost hurt count as played in how proven he is; none at it or below
 BACK = 8                          # seasons a stat may look back, this one included
 AHEAD = 5                         # seasons forecast
 SO_FAR = 5               # games of a season under way that say as much of his role as all of the last one
@@ -92,8 +96,9 @@ RAPM_NONE = {"rapm_o": (-0.262, 0.401, 0.237), "rapm_d": (0.022, 0.07, 0.195)}
 BOX = {"rapm_o": (-0.137, 0.513), "rapm_d": (0.018, 0.131), "f_onoff": (0.403, 0.675)}
 OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons not played from Oct 21 to Apr 12
 GROWN = 27                        # the age growth is over by
+AGED = 30                         # the age from which how well he ages is learned apart
 STAR = (0.12, 0.25)               # shares of the cap the star premium starts and stops growing at
-TREES, TOGETHER = 60, 0.5          # trees for each season ahead, and how much they count for
+TREES, TOGETHER = 60, 1 / 3        # trees for each season ahead, and how much they count for
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
 FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
 # stat -> (where it is on the card, its sample, a season back counts, sample that counts as much as the average)
@@ -294,6 +299,17 @@ def settled(d, part=1.0, only=None):
         for k in ("role", "in", "hurt", "sat"):
             b[f"{k}{j}"] = r[j][k]
         b[f"can{j}"] = r[j]["mp"]
+    # how much he has played, in possessions, an older season counting for less, a season under way at the pace it is going. A star gets the games
+    # he lost hurt back, at his role: without them a year out made him look like a newer player than he is, and the men it happened to went on to
+    # play one to two and a half minutes a game more than they were said to. Everyone else goes without: a role player often does lose his job that way
+    d_rt = d.set_index(["id", "y"]).poss
+    b["know"], proven = 0.0, np.clip((b.f_bp + b.f_rt).fillna(-9).values / 2 - PROVEN, 0, 1)
+    for j in range(BACK):
+        n = at(d_rt, b.id, b.y - j).fillna(0).values
+        if j < 3:
+            hurt = np.minimum(lag[j][["heals", "lasts", "nags"]].sum(axis=1).values, 1) * (np.where(now, part, 1.0) if j == 0 else 1.0)
+            n = n + proven * hurt * r[j]["role"] * 100 * FULL
+        b["know"] += LOOK["rt"][2] ** j * n / (np.where(now, part, 1.0) if j == 0 else 1.0)
     # one torn ACL, Achilles or knee tendon can take two seasons, and is still one injury
     bad, tear = [r[j]["hurt"] >= REPEAT for j in range(3)], [tore(b.id, b.y - j) > 0 for j in range(3)]
     same = sum((bad[j] & bad[j + 1] & tear[j] & tear[j + 1]).astype(int) for j in range(2))
@@ -327,7 +343,7 @@ def level_inputs(b):
     young, old = np.maximum(23 - a, 0), np.maximum(a - 30, 0)
     x["age"], x["young"], x["old"], x["older"] = a - 27, young, old, np.maximum(a - 34, 0)
     x["pick"], x["exp"] = slot(b), b.exp
-    x["mpg"], x["sample"] = b.f_mpg, np.log(b.ev_rt + 500)
+    x["mpg"], x["sample"] = b.f_mpg, np.log(b.know + 500)
     x["young_usg"], x["young_bp"], x["old_bp"], x["old_stl"], x["old_fta"] = young * b.f_usg, young * b.f_bp, old * b.f_bp, old * b.f_stl, old * b.f_fta
     x["star"], x["superstar"] = np.maximum(b.f_bp - 2, 0), np.maximum(b.f_bp - 4, 0)
     x["height"] = b.ht - 79
@@ -344,7 +360,7 @@ def minutes_inputs(b, level):
                       "low": np.maximum(0.2 - b.role0, 0)})
     x["age"], x["young"], x["old"], x["older"] = a - 27, young, old, older
     x["young_role"], x["old_role"], x["older_role"] = young * b.role0, old * b.role0, older * b.role0
-    s = np.log(b.ev_rt + 500)
+    s = np.log(b.know + 500)
     x["level"], x["good"], x["poor"] = level, np.maximum(level, 0), np.minimum(level + 3, 0)
     x["level_role"], x["level_old"], x["sample"], x["level_sample"] = level * b.role0, level * old, s, level * s
     # a good player keeps his minutes longer. Counted up to +3 only: past that there are too few old stars to learn from,
@@ -353,7 +369,6 @@ def minutes_inputs(b, level):
     x["pick"], x["exp"] = slot(b), np.minimum(b.exp, 12)
     play = (b.f_mpg + b.mu_mpg) / 48
     x["sat"] = (b.sat0 + b.sat1 / 2 + b.sat2 / 4) * play      # games he sat out healthy
-    x["torn"], x["repeat"] = b.torn * play, b.rep * b.role0
     x["po"], x["young_po"] = b.po, b.po * np.clip(GROWN + 0.5 - b.age, 0, 3) / 3
     x["height"], x["weight"], x["weight_old"] = b.ht - 79, (b.wt - 215) / 10, (b.wt - 215) / 10 * old
     return x
@@ -365,8 +380,8 @@ def line(x, m):
 
 
 def healthy(b):
-    """The same player with no repeat injuries and nothing torn: priced on the games men of his age and role usually play."""
-    return b.assign(torn=0.0, tear=0.0, rep=0.0)
+    """The same player without the torn ACL, Achilles or knee tendon he is coming back from."""
+    return b.assign(tear=0.0)
 
 
 def lost_one(b, level):
@@ -377,13 +392,9 @@ def lost_one(b, level):
 
 
 def minutes_of(b, level, m):
-    """Minutes before they are held between zero and the most anyone plays. Two things they may not say: that an injury got
-    him more of them, or that a birthday past 30 did (the lines bend at 30 and 34, so those two ages are all there is to try)."""
-    out = np.full(len(b), np.inf)
-    for x in (b, healthy(b)):
-        for age in (b.age, b.age.clip(upper=34), b.age.clip(upper=30)):
-            out = np.minimum(out, line(minutes_inputs(x.assign(age=age), level), m))
-    return out
+    """Minutes before they are held between zero and the most anyone plays. They may not say that a birthday past 30 got him more of
+    them (the lines bend at 30 and 34, so those two ages are all there is to try)."""
+    return np.min([line(minutes_inputs(b.assign(age=age), level), m) for age in (b.age, b.age.clip(upper=34), b.age.clip(upper=30))], axis=0)
 
 
 def no_later_rise(b, now, before):
@@ -414,7 +425,23 @@ def growth_inputs(b, w):
     t = np.clip(GROWN - b.age.values.astype(float), 0, 6)
     plays = t * (b.f_mpg + b.mu_mpg).values / 36
     best = np.maximum(np.maximum(b.role0.values, b.role1.values), b.role2.values)
-    return np.array([t * w, plays, plays * b.f_usg.values / 10, plays * b.f_bp.values / 5, t * best, t * (best - b.role0.values)]).T
+    out = [t * w, plays, plays * b.f_usg.values / 10, plays * b.f_bp.values / 5, t * best, t * (best - b.role0.values)]
+    return np.array(out).T
+
+
+def at_thirty(b):
+    """The same players with no birthday past 30."""
+    return b.assign(age=b.age.clip(upper=AGED))
+
+
+def aging_inputs(b):
+    """What the share of an older player's fade that is given back is read from."""
+    return np.c_[np.ones(len(b)), np.maximum(b.f_bp.values.astype(float) - 2, 0) / 3]
+
+
+def given_back(b, c):
+    """That share: 1 is all of what the lines took off for his age, 0 none, -1 as much again."""
+    return np.clip(aging_inputs(b) @ np.array(c), -1, 1)
 
 
 def starred(w, much):
@@ -470,9 +497,10 @@ def like_him(b, w, forest):
 
 
 def valued(b, lev, mins, model, floor, forest=None):
-    """What each season is worth as a share of the cap: the price, growth, the players most like him, then the star premium. And the premium alone."""
+    """What each season is worth as a share of the cap: the price, growth and aging, the players most like him, then the star premium. And the premium alone."""
     w = worth(lev, mins, model["price"], floor)
-    grown = np.maximum(w + np.array([growth_inputs(b, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
+    faded = np.maximum(worth(*ahead(at_thirty(b), model), model["price"], floor) - w, 0)
+    grown = np.maximum(w + faded * np.array([given_back(b, c) for c in model["aging"]]).T + np.array([growth_inputs(b, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
     both = np.maximum((1 - TOGETHER) * grown + TOGETHER * like_him(b, grown, forest or trees()), floor)
     out = starred(both, model["star"])
     return out, out - both

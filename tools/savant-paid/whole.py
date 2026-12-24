@@ -111,18 +111,6 @@ def through(rows, worth, pay, caps, F, to_play):
     return values, stays
 
 
-def never_out(rows, p, two, i, premium):
-    """His worth each season if he plays all 82 at the minutes a game he plays now; None for a man that can't be said of."""
-    full, ahead = two["full"].get(i), len(rows) - 1
-    if not ahead or not full or full[1] or i not in two["level"] or two["level"][i][3] < 20 or min(p["m"][:ahead]) < 8:
-        return None
-    out = [full[0]]
-    for w, star, m in zip(p["w"][:ahead], p["if"]["star"], p["m"]):
-        base = (w - star) * max(two["level"][i][3] / m, 1)
-        out.append(base + premium * (min(max(base, 0.12), 0.25) - 0.12))
-    return out
-
-
 def main():
     F = second.read("contract-value", "forecast.json")
     now = F["season"]
@@ -148,8 +136,6 @@ def main():
         x = [r[4] for r in rows]
         out[i] = {"net": values[0] * now_, "pay": sum(pay) * now_, "worth": sum(worth) * now_, "salary": sum(salary), "n": len(rows), "counts": counts, "stays": stays, "owed": sum((r[3] or 0) if r[2] else a for r, a in zip(rows, salary)),
                   "ext": sum(c for c, e in zip(counts, x) if e) if any(x) else None, "pool": d / sal["cap"] >= floor, "seasons": [r[0] for r in rows]}
-        every = never_out(rows, p, two, i, F["tested"]["star"]["premium"])
-        out[i]["every"] = every and through(rows, every, pay, caps, F, to_play)[0][0] * now_
         if p and len(rows) > 1:
             n = len(rows) - 1
             out[i]["miss"] = follow(F["range"][str(n)], sum(p["w"][:n]) / n, 4) * n * now_

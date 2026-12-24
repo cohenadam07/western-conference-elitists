@@ -76,7 +76,7 @@ test('every money number the site and the connector show has an entry', () => {
   assert.deepEqual(TEAM_MONEY.map((t) => t.key).sort(), Object.keys(G.TEAM).sort())
   // two that are not columns in the Lab: a place and a word, for the connector
   assert.deepEqual(Object.keys(G.MONEY).filter((k) => !FIXED.some((f) => f[0] === k)), ['surplusrank', 'reading'])
-  if (FORE.tested) assert.ok(G.RULES.some(([, t]) => t.includes(`about ${(1 + FORE.tested.star.premium).toFixed(1)} times the usual price`)), 'the star premium moved: reword the rule')
+  if (FORE.tested) assert.ok(G.RULES.some(([, t]) => t.includes(FORE.tested.star.premium ? `about ${(1 + FORE.tested.star.premium).toFixed(1)} times the usual price` : 'Stars get no extra')), 'the star premium moved: reword the rule')
   for (const p of Object.values(FORE.players).slice(0, 50)) assert.deepEqual(Object.keys(p.if).filter((k) => !G.MOVES[k]), [], 'moves a price, with no words')
 })
 
