@@ -290,15 +290,17 @@ class BestAndWorst(unittest.TestCase):
             self.assertEqual(j.given_up({}, {y: j.m[i]['tv'][y]}, shared=True)[1], 0)
 
     def test_a_title_season_has_one_rate(self):
-        """Lakers, 2020: a point brings the same part of the title whoever gave it, and no man more than the season counts for (0.56: half a title won,
-        half its chance of 12%). Off the curve, each taken out by himself, Alex Caruso had cost them as much of it as Anthony Davis."""
+        """Lakers, 2020: a point brings the same part of the title whoever gave it, and no man more than the season counts for (0.57: half a title won,
+        half its chance of 13%). Off the curve, each taken out by himself, Alex Caruso had cost them as much of it as Anthony Davis."""
         import titlecurve as TC
         j, c = job('Rob Pelinka'), TC.realized('LAL', 2020)
         vals = {p: G.VAL[(G.vid_of(f'player:{p}'), 2020)] * PS.share(G.vid_of(f'player:{p}'), 2020) for p in ('davisan02', 'jamesle01', 'carusal01', 'greenda02')}
         t = {p: -j.given_up({}, {2020: v}, shared=True)[1] for p, v in vals.items()}
+        self.assertAlmostEqual(c['E'], 0.13, delta=0.02)
+        worth = (1 + c['E']) / 2
         self.assertAlmostEqual(t['greenda02'] / t['carusal01'], vals['greenda02'] / vals['carusal01'], delta=0.001)
-        self.assertAlmostEqual(t['carusal01'], vals['carusal01'] * c['slope'] * 0.56055 / c['E'], delta=0.001)
-        self.assertAlmostEqual(t['davisan02'], 0.56055, delta=0.001)
+        self.assertAlmostEqual(t['carusal01'], vals['carusal01'] * c['slope'] * worth / c['E'], delta=0.001)
+        self.assertAlmostEqual(t['davisan02'], worth, delta=0.001)
         self.assertEqual(t['davisan02'], t['jamesle01'])
 
     def test_let_go_for_the_minimum(self):
