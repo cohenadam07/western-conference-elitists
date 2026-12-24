@@ -33,7 +33,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 REPO = os.environ.get('GITHUB_REPOSITORY', 'cohenadam07/western-conference-elitists')
-RELEASES = (os.environ.get('DATAROOM_RELEASES') or os.environ.get('PARQUET_RELEASES') or 'dataroom dataroom-2 dataroom-3').split()
+RELEASES = (os.environ.get('DATAROOM_RELEASES') or os.environ.get('PARQUET_RELEASES') or 'dataroom dataroom-2 dataroom-3 dataroom-4').split()
 CATALOG = 'public/dataroom/catalog.json.gz'
 MANIFEST = 'public/dataroom/parquet.json.gz'
 KEEP_HOURS = float(os.environ.get('DATAROOM_KEEP_HOURS', '24'))

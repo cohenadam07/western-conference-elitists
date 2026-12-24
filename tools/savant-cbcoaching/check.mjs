@@ -499,6 +499,24 @@ test('the profile quotes the page: career stats and the current season\'s, value
   }
 })
 
+// Will Wade's 2023-24 read +8.4 above the roster, the whole team's figure, where the page said +6.1; in season the
+// block stopped at the last bundle push.
+test('the roster line is his own games, in both halves, as the page has it', async () => {
+  const far = []
+  for (const c of index.coaches) for (const s of pages[c.id].seasons) { const v = s.values.w_roster; if (v && Math.abs((s.exp?.w_roster ?? 99) - v[0]) >= 0.2) far.push([c.id, s.season]) }
+  const pick = [...far.filter(([, s]) => s !== index.meta.current), ...far.filter(([, s]) => s === index.meta.current).slice(0, 6), ['bill-self', '2018-19']]
+  assert.ok(pick.some(([id, s]) => id === 'will-wade' && s === '2023-24'), 'Will Wade 2023-24 is one of them')
+  for (const [id, season] of pick) {
+    const sr = pages[id].seasons.find((x) => x.season === season), v = sr.values.w_roster, r = await call('cbb_get_coach_profile', { coach: id, season, group: 'identity' })
+    assert.ok(!r.isError, r.text.slice(0, 200))
+    const x = r.structuredContent.season.expectation, line = r.text.split('\n').find((l) => l.startsWith('Roster model'))
+    assert.ok(Math.abs(x.w_roster - v[0]) < 0.006 && Math.abs(x.exp_w - (sr.w - v[0])) < 0.006 && x.exp_games === v[1], `${id} ${season}: ${JSON.stringify(x)} against ${v}`)
+    const said = line?.match(/ ([\d.]+) expected wins in his (\d+) games; ([+−-]?[\d.]+) above the roster/)
+    assert.ok(said, `${id} ${season}: ${line}`)
+    assert.ok(Math.abs(+said[1] - x.exp_w) < 0.0501 && +said[2] === v[1] && Math.abs(+said[3].replace('−', '-') - x.w_roster) < 0.0501, `${id} ${season}: ${line}`)
+  }
+})
+
 test('Leaders and the tree are the index\'s own', async () => {
   const r = await call('cbb_coaching_leaders', { board: 'all', limit: 10 })
   assert.ok(!r.isError)
@@ -605,6 +623,36 @@ test('B129: a career record says how many of his seasons it adds up, and a coach
   assert.equal(recLine({ all_w: 264, all_l: 177, all_seasons: 14, all_rec_seasons: 14 }), '264–177, 14 seasons')
   assert.equal(recLine({ all_w: 264, all_l: 177, all_seasons: 14 }), '264–177, 14 seasons')     // an index before the count
   assert.ok(!/\$\{c\.all_w\}–\$\{c\.all_l\}, \$\{c\.all_seasons\} seasons/.test(page) && !/\$\{r\.all_w\}–\$\{r\.all_l\}, \$\{r\.all_seasons\} season/.test(page), 'no W–L over every season left on the page')
+})
+
+// The season chart's hover, tick and bar read the exp block, which is the whole team's: McNeese under Will Wade read
+// +8.4 beside the table's +6.1, and in season the block stops at the last bundle push, behind the record.
+test('the season chart sets his wins against the roster over his own games, and a missing conference record is not 0-0', () => {
+  const page = readFileSync(path.join(ROOT, 'public', 'college-basketball-coaching-savant.html'), 'utf8')
+  const fn = (name) => { const m = page.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n\\}`)); assert.ok(m, `${name} is on the page`); return m[0] }
+  const line = page.match(/function confRec\(s\)\{.*\}/)
+  assert.ok(line, 'confRec is on the page')
+  const { ownRoster, seasonTipHTML, confRec } = new Function(`const miss = v => v == null, signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1), esc = x => x, teamName = x => x, pbox = x => 'p' + x, ROUND_L = {};
+    ${fn('ownRoster')}; ${fn('seasonTipHTML')}; ${line[0]}; return { ownRoster, seasonTipHTML, confRec }`)()
+  const s = { w: 20, l: 4, values: { w_roster: [6, 24] }, exp: { exp_w: 22, w_roster: 8 } }                    // made up: his 24 games of the team's 34
+  const own = ownRoster(s)
+  assert.deepEqual(own, { over: 6, exp_w: 14, g: 24 })
+  const tip = seasonTipHTML({ season: '2023-24', team: 'T', w: 20, l: 4, g: 24, exp: s.exp, own })
+  assert.match(tip, /expected 14\.0 wins \(58\.3%\) → <b>\+6\.0<\/b> above the roster/)
+  assert.doesNotMatch(tip, /22\.0|8\.0/)
+  assert.equal(ownRoster({ w: 3, values: {} }), null)
+  assert.doesNotMatch(seasonTipHTML({ season: '2023-24', team: 'T', w: 3, l: 1, g: 4, exp: s.exp, own: null }), /roster model/)
+  const chart = fn('renderCareerChart')
+  assert.ok(!/exp\?*\.(exp_w|w_roster)/.test(chart) && /r\.own\.exp_w \/ r\.own\.g/.test(chart), 'the tick and the bar use his own games too')
+  assert.equal(confRec({ cw: 12, cl: 4 }), '12–4')
+  assert.equal(confRec({ cw: 0, cl: 0 }), '0–0')                                                               // before league play
+  assert.match(confRec({ cw: null, cl: null }), />not tracked</)
+  // counted from the games where ESPN's standings leave the team out: marked in the table, and the note says why
+  const { confNote } = new Function(`const esc = x => x, teamName = x => 'Made-up ' + x; ${fn('confNote')}; return { confNote }`)()
+  assert.equal(confRec({ cw: 7, cl: 11, conf_src: 'games' }), '7–11†')
+  assert.match(confNote([{ season: '2021-22', team: 'T', conf_src: 'games' }, { season: '2022-23', team: 'T' }]), /† conference record counted from the games, because ESPN's standings leave the team out: Made-up T 2021-22</)
+  assert.equal(confNote([{ season: '2022-23', team: 'T' }]), '')
+  assert.ok(/confNote\(S\)/.test(fn('renderSeasons')), 'the note is under the table')
 })
 
 // Adam, Dec 21 2026: a coach's bars fill from his first season, an early read against the ranked coaches. The
