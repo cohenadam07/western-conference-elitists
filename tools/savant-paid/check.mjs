@@ -573,7 +573,8 @@ const rapmOf = (id, y) => {
   const x = RAPM[y], r = x && x.o >= 0 && x.d >= 0 && x.p[id]?.season
   return r && r[x.o] && r[x.d] ? [r[x.o][0], r[x.d][0], r[x.o][1]] : null
 }
-const cards = () => (PAST ||= history({ players: (s) => (NOWFILE.data[s] || OLD.data[s]).players, values: (rows) => SV.season(rows, VALUE, posOf), posOf, last: NOWY, live: NOWY, missed: MISSED, rapm: rapmOf, playoffs: PLAYOFFS.seasons }))
+const deepOf = (s) => { const f = path.join(PUB, 'savant-ext', 's', `${s}.json`); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null }
+const cards = () => (PAST ||= history({ players: (s) => (NOWFILE.data[s] || OLD.data[s]).players, values: (rows) => SV.season(rows, VALUE, posOf), posOf, last: NOWY, live: NOWY, missed: MISSED, rapm: rapmOf, playoffs: PLAYOFFS.seasons, deeper: deepOf, every: LEARNED.every }))
 const teamGames = () => { const a = [...cards().by.values()].map((m) => m.get(NOWY)?.games).filter(Boolean).sort((x, y) => x - y), h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 }
 const now = (id, change = {}) => { const b = stands(cards(), id, NOWY, Math.min(teamGames() / 82, 1), PICKS[id]); return b && { ...b, ...change } }
 const never = (id) => stands(cards(), id, NOWY, Math.min(teamGames() / 82, 1), PICKS[id], true)

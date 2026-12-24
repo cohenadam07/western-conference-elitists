@@ -63,6 +63,8 @@ import twos
 
 TASKS = {"team": 3.0, "onoff": 1.0, "bpm": 0.5, "rate": 0.3}
 RIDGE = 20.0
+EVERY = {"level": 20000.0, "minutes": 8000.0}      # and on the stats on file (forecast.whole_record), about 200 of them: each moves a forecast a little, none of them much
+TOP = 34 / 48            # minutes forecast past this many count only in part, learned with the line: stars were said to play up to 41 a game
 ROLE = 0.0991            # what a point of minutes share flatters on/off by (Savant value's own gamma)
 TEST = 2008              # the first season forecast in the tests
 WHY = 2012               # minutes are learned from seasons since the injury log is good, once there are enough of them
@@ -161,6 +163,11 @@ def outcomes(b, d, last):
     return out
 
 
+def held_by(names, every):
+    """The ridge on each input: `every` on the stats on file, or so much of it that they say nothing (None)."""
+    return np.array([(every or 1e15) if k.startswith(F.ALL) else RIDGE for k in names])
+
+
 class Level:
     """The four-way regression for one season ahead."""
     def __init__(s, b, o, h, net, mins):
@@ -192,11 +199,10 @@ class Level:
         s.net = np.array([net[k] for k in keys])
         s.before = np.array([net.get((k[0] - 1, k[1]), 0.0) for k in keys])
 
-    def fit(s, before):
-        """Coefficients from outcomes in seasons earlier than `before`."""
+    def fit(s, before, without=False):
+        """Coefficients from outcomes in seasons earlier than `before`. `without`: and a second set, without the stats on file."""
         n = s.z.shape[1]
-        h, g = np.eye(n) * RIDGE, np.zeros(n)
-        h[-1, -1] = h[-2, -2] = 1
+        h, g = np.zeros((n, n)), np.zeros(n)
         t = s.ty < before
         h += TASKS["team"] * s.a[t].T @ s.a[t]
         g += TASKS["team"] * s.a[t].T @ s.net[t]
@@ -205,26 +211,30 @@ class Level:
             q = s.z - np.average(s.z, axis=0, weights=w)
             h += much * (q * w[:, None]).T @ q
             g += much * (q * w[:, None]).T @ (y - np.average(y, weights=w))
-        return np.linalg.solve(h, g)
+        held = [np.r_[held_by(s.names, every), 1, 1] for every in (EVERY["level"], None)]
+        return tuple(np.linalg.solve(h + np.diag(x), g) for x in held) if without else np.linalg.solve(h + np.diag(held[0]), g)
 
     def plain(s, c):
         by = c[:-2] / s.sd
         return {"at": float(-(s.mean * by).sum()), "by": dict(zip(s.names, map(float, by)))}
 
 
-def ridge(x, y, use):
+def ridge(x, y, use, every=RIDGE):
     v, t = x.values.astype(float), y[use]
     mean, sd = v[use].mean(0), v[use].std(0)
     sd[sd == 0] = 1
     z = (v[use] - mean) / sd
-    by = np.linalg.solve(z.T @ z + RIDGE * np.eye(z.shape[1]), z.T @ (t - t.mean())) / sd
+    by = np.linalg.solve(z.T @ z + np.diag(held_by(x.columns, every)), z.T @ (t - t.mean())) / sd
     return {"at": float(t.mean() - (mean * by).sum()), "by": dict(zip(x.columns, map(float, by)))}
 
 
 def minutes_line(x, y, use):
-    """The same for minutes, where more of them in the playoffs may not count against a young player."""
-    m = ridge(x, y, use)
+    """The same for minutes, where more of them in the playoffs may not count against a young player. `top`: past that share of a game, how much of what
+    the line says over it men really played."""
+    m = ridge(x, y, use, EVERY["minutes"])
     m["by"]["young_po"] = max(m["by"]["young_po"], -max(m["by"]["po"], 0.0))
+    over = np.maximum(F.line(x[use], m) - TOP, 0)
+    m["top"] = [TOP, float(np.clip((over * (y[use] - TOP)).sum() / (over**2).sum(), 0, 1))]
     return m
 
 
@@ -236,6 +246,13 @@ def recent(b, use):
 
 def rms(e):
     return float(np.sqrt(np.mean(np.square(e))))
+
+
+def closer_by(before, after, year, who, times=1.0):
+    """Two sets of misses side by side: how many, the typical miss of each, and in how many seasons the second was closer."""
+    e = pd.DataFrame({"a": np.square(before[who]), "b": np.square(after[who]), "y": year[who]}).dropna()
+    by = e.groupby("y")[["a", "b"]].mean()
+    return {"n": len(e), "miss_without": round(times * float(np.sqrt(e.a.mean())), 3), "miss": round(times * float(np.sqrt(e.b.mean())), 3), "closer_in": int((by.b < by.a).sum()), "seasons": len(by)}
 
 
 def look(d, last):
@@ -826,6 +843,7 @@ def slot_or_record(b, o):
         did = (q.rate.values + q.bc.values) / 2 * q.poss.values / (q.poss.values + 900)
         y, known = y + q.ms.values * (did + 2), known & q.known.values
     base = known & (b.pick > 0).values & (b.age < 32).values & (b.y >= 2000).values
+    b = b[[k for k in b.columns if not k.startswith(F.ALL)]]
     level = F.level_inputs(b).drop(columns="pick")
     record = pd.concat([level, F.minutes_inputs(b, F.line(level, ridge(level, o[0].rate.values, base))).drop(columns="pick").add_prefix("m_")], axis=1)
     slot = pd.DataFrame({"lp": b.lp, "lp2": b.lp ** 2, "age": b.age})
@@ -847,23 +865,24 @@ def main(folder):
     last = int(F.load("public", "contract-value", "model.json")["last_finished"][:4])
     floor = F.load("public", "contract-value", "model.json")["floor"]
     d = F.cards(until=F.season(last))
-    b = F.settled(d)
+    b, holds = F.whole_record(d, F.settled(d), until=F.season(last))
     net, mins = teams(folder, last)
     o = outcomes(b, d, last)
     price = F.PT.by_season()
     n = len(b)
-    model = {"note": "Built by pipeline/basketball/contract_value/forecast_fit.py; do not edit by hand.", "last_finished": F.season(last), "ahead": []}
-    lev, ms, lev30, ms30, ms_well, well30 = (np.full((n, F.AHEAD), np.nan) for _ in range(6))
-    b30, well = F.at_thirty(b), F.settled(d, unhurt=True)
-    tests = {"team": {}, "minutes": {}}
+    model = {"note": "Built by pipeline/basketball/contract_value/forecast_fit.py; do not edit by hand.", "last_finished": F.season(last), "every": holds, "ahead": []}
+    lev, ms, lev30, ms30, ms_well, well30, lev_few, ms_few, straight = (np.full((n, F.AHEAD), np.nan) for _ in range(9))
+    b30, well = F.at_thirty(b), F.whole_record(d, F.settled(d, unhurt=True), holds, F.season(last))[0]
+    tests = {"team": {}, "minutes": {}, "every": {"stats": len(holds)}, "top": {}}
     for h in range(1, F.AHEAD + 1):
         q = o[h - 1]
         L = Level(b, q, h, net, mins)
         z30 = np.c_[(F.level_inputs(b30).values.astype(float) - L.mean) / L.sd, np.zeros((n, 2))]
-        team = np.full(len(L.net), np.nan)
+        team, team_few = np.full(len(L.net), np.nan), np.full(len(L.net), np.nan)
         for t in range(TEST, last + 1 + h):                 # past the last season: its own model, for the seasons not played yet
-            c = L.fit(min(t, last + 1))
+            c, few = L.fit(min(t, last + 1), without=True)
             now = L.year == t
+            lev_few[now, h - 1], team_few[L.ty == t] = L.z[now] @ few, L.a[L.ty == t] @ few
             lev[now, h - 1], lev30[now, h - 1] = L.z[now] @ c, z30[now] @ c
             team[L.ty == t] = L.a[L.ty == t] @ c
         ok = ~np.isnan(team)
@@ -875,7 +894,9 @@ def main(folder):
         early = L.year < TEST
         full = L.fit(last + 1)
         lv[early] = L.z[early] @ full
-        u = F.minutes_inputs(b, lv)
+        u, lv_few = F.minutes_inputs(b, lv), np.where(early, L.z @ L.fit(last + 1, without=True)[1], np.nan_to_num(lev_few[:, h - 1]))
+        u_few = F.minutes_inputs(b, lv_few)[[k for k in u if not k.startswith(F.ALL)]]
+        b_few = b[[k for k in b.columns if not k.startswith(F.ALL)]]
         for t in range(TEST, last + 1 + h):
             use = recent(b, (L.year < min(t, last + 1)) & q.known.values)
             now = L.year == t
@@ -883,12 +904,22 @@ def main(folder):
             for who, level, out in ((b, lv, ms), (b30, lev30[:, h - 1], ms30)):
                 out[now, h - 1] = np.clip(F.minutes_of(who[now], level[now], m_), 0, most)
                 out[now, h - 1] = F.no_later_rise(who[now], out[now, h - 1], out[now, h - 2] if h > 1 else None)
+            ms_few[now, h - 1] = F.no_later_rise(b[now], np.clip(F.minutes_of(b_few[now], lv_few[now], minutes_line(u_few, q.ms.values, use)), 0, most), ms_few[now, h - 2] if h > 1 else None)
+            straight[now, h - 1] = np.clip(F.minutes_of(b[now], lv[now], {**m_, "top": [1.0, 1.0]}), 0, most)
             if now.any():
                 for who, level, usual, out in ((well, lv, ms, ms_well), (F.at_thirty(well), lev30[:, h - 1], ms30, well30)):
                     off_ = np.maximum(usual[now, h - 1], np.clip(F.minutes_of(who[now], level[now], m_), 0, most))
                     out[now, h - 1] = F.no_later_rise(who[now], off_, out[now, h - 2] if h > 1 else None)
         use = recent(b, q.known.values)
         model["ahead"].append({"level": L.plain(full), "minutes": minutes_line(u, q.ms.values, use), "most": round(float(q.ms.values[use].max()), 4)})
+        # with the stats on file and without them: teams, players' own ratings, minutes; and the most minutes anyone plays, with the bend and without
+        tests["every"][h] = {"teams": closer_by(L.net - team_few, L.net - team, L.ty, ok)}
+        did, played = (q.rate.values + q.bc.values) / 2, (L.year >= TEST) & q.known.values
+        tests["every"][h]["ratings"] = closer_by(lev_few[:, h - 1] - did, lev[:, h - 1] - did, L.year, played & (q.poss.values >= 1000))
+        tests["every"][h]["minutes"] = closer_by(ms_few[:, h - 1] - q.ms.values, ms[:, h - 1] - q.ms.values, L.year, played, 48)
+        high = played & (straight[:, h - 1] > TOP)
+        tests["top"][h] = closer_by(straight[:, h - 1] - q.ms.values, ms[:, h - 1] - q.ms.values, L.year, high, 48)
+        tests["top"][h] |= {k: round(48 * float((v[high, h - 1] - q.ms.values[high]).mean()), 2) for k, v in (("high_without", straight), ("high", ms))}
         if h == 1:                                          # not all the way back, the season after a tear
             before = lev[:, 0].copy()
             model["ahead"][0]["tear"], lev[:, 0], tests["tear"] = after_tear(b, q, lev[:, 0], last)
