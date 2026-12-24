@@ -283,10 +283,11 @@ def pass_one(s, I):
     ts_rows = {k.split("|")[0]: v for k, v in reg["seasons"].items() if k.endswith("|" + s)}
     if has_games(s):
         G = GM.load(s)
+        conf = GM.conference(s, G, s == CURRENT, log)
         prev = RS.season_label(RS.year_of(s) - 1)
         C = dict(games=G, who=who, nets=nets.get(s, {}), margin=X.margin_model(s, nets), spread_slope=I["curve"].slope, expect=exp,
                  rosters=rows_by_team, lines=X.extra_lines(s), by_date=CT.ratings_by_date(G, nets.get(prev, {})),
-                 spend=I["spend"].get(s, {}), res_b=I["res_b"]["b"])
+                 spend=I["spend"].get(s, {}), res_b=I["res_b"]["b"], conf=conf)
         cts_out, league = CT.season(s, C)
         ats = X.spread_record(G, C["lines"], I["curve"])
         B["league"] = league
@@ -1045,8 +1046,8 @@ def age_at(born, season):
 
 
 def assistant_stints(I, coaches):
-    """{coach id: [(season, team, role, source)]}: team-season infobox staffs, and biography stints whose
-    team links to a D1 program's article (role 'assistant')."""
+    """{coach id: [(season, team, role, source)]}: team-season infobox staffs, and biography stints at a D1
+    program (registry.stint_teams; role 'assistant')."""
     reg = I["reg"]
     by_title = RG.by_title(coaches)
     by_key = defaultdict(list)
@@ -1063,11 +1064,8 @@ def assistant_stints(I, coaches):
                 if cid:
                     out[cid].append((s, t, "assistant", "infobox"))
     P = json.load(open(os.path.join(OUT, "wiki", "programs.json")))
-    art = {}
-    for tid, x in P.items():
-        if x.get("article"):
-            art[x["article"]] = tid
-    BIO = json.load(open(os.path.join(OUT, "wiki", "coaches.json")))
+    art, byname = RG.program_titles(P), RG.schools_by_name(reg.get("names"))
+    BIO = RG.biographies(os.path.join(OUT, "wiki", "coaches.json"))
     read = set()
     for title, b in BIO.items():
         cid = by_title.get(title) or by_title.get(b.get("resolved_title"))
@@ -1077,11 +1075,8 @@ def assistant_stints(I, coaches):
         if (cid, page) in read:      # two titles that redirect to one article: its stints once
             continue
         read.add((cid, page))
-        for st in b.get("stints") or []:
+        for st, tid in RG.stint_teams(b, art, byname):
             if st.get("role") != "assistant" or st.get("from") is None:
-                continue
-            tid = art.get(st.get("team_title") or "")
-            if not tid:
                 continue
             for y in range(st["from"], (st.get("to") or st["from"]) + (0 if st.get("to") and st["to"] > st["from"] else 1)):
                 out[cid].append((f"{y}-{str(y + 1)[2:]}", tid, "assistant", "biography"))
@@ -1161,7 +1156,7 @@ def exp_block(x, e):
 def season_row(c, I, bundles):
     s = c["season"]
     L = bundles[s]["league"]
-    return dict(season=s, team=c["team"], g=c["g"], w=c["w"], l=c["l"], cw=c.get("cw"), cl=c.get("cl"),
+    return dict(season=s, team=c["team"], g=c["g"], w=c["w"], l=c["l"], cw=c.get("cw"), cl=c.get("cl"), **({"conf_src": c["conf_src"]} if c.get("conf_src") else {}),
                 net=(c["values"].get("net") or [None])[0], exp=exp_block(c.get("exp"), I["E"].get(f"{s}|{c['team']}")), values=c["values"], pct=c.get("pct"), ranked=c.get("ranked"),
                 live_pct=c.get("live_pct"), live_pools=c.get("live_pools"), in_progress=c.get("in_progress"), early=c.get("early") or {},
                 rotation=c.get("rotation"), management=management_block(c, L), splits=c.get("splits"), identity=identity_block(c),

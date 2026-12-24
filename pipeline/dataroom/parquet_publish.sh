@@ -42,7 +42,7 @@ STALE_MAX_FILES="${PARQUET_STALE_MAX_FILES:-200}"
 CHECK_MAX_ROWS="${PARQUET_CHECK_MAX_ROWS:-400000}"
 # GitHub holds 1,000 files a release, and an upload past that fails. Every new file (a new season, or a new version of
 # one) goes to the first Data Room release with room for this run's files (push.sh dr_pick_release: PARQUET_RELEASES,
-# default "dataroom dataroom-2 dataroom-3", and PARQUET_RELEASE_ROOM, default 900), and its manifest entry names the
+# default "dataroom dataroom-2 dataroom-3 dataroom-4", and PARQUET_RELEASE_ROOM, default 900), and its manifest entry names the
 # release and the file (parquet.mjs, api/_sql.js). An unchanged file stays where it is.
 # PARQUET_DRY_RUN=1 prints the plan (each table, its seasons, the backfill's files and estimated size) and
 # stops: nothing built, uploaded, reported or changed. PARQUET_DRY_RUN=build also builds the files into a
