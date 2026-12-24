@@ -49,6 +49,34 @@ published 2014 recipe rebuilt on our lineups with our own weights, on the player
 `watchlists.py` repeats the watch-list test from the published files. The other tests need ESPN's recruiting pages,
 opening tips and NBA Savant's player-seasons and are described here, not kept as files.
 
+## Under review: jumbo point guards (December 24, 2026)
+
+Adam objected to the height limit: a 6'8" point guard is still a guard. He is right about this rule. It makes a Wing of
+every listed guard over the limit, 277 player-seasons since 2009-10 (31 this season) of 6'6" or taller with a 20% assist rate,
+Shai Gilgeous-Alexander, Cade Cunningham and Egor Demin among them. Of the 34 who reached the NBA off such a season, 22 are Guards
+there. **`positions.py` still holds the height-only rule. Do not ship it.** The replacement waits for his yes:
+
+- Listed guard: Guard to 6'6", and at any height if he runs the offense; otherwise Wing.
+- Listed forward: Guard to 6'4" (ESPN lists Saben Lee, 6'2", as a forward), Wing to 6'7", Forward to 6'9". At 6'10" or
+  6'11" a Forward if he runs the offense or a true big is on the floor for at least half his minutes; otherwise Center.
+- Listed center: Center, but by height at 6'5" or shorter (ESPN lists Cashmere Wright, 6'0", as a center) and at 6'6" or 6'7" if he
+  runs the offense.
+
+"Runs the offense" is one stat: career assist rate so far, pulled toward 12% by 300 possessions, at 18% or more. "A true
+big" is a listed center, or a bigger listed forward of 6'10" or more, estimated from minutes.
+
+| Guard or not / four groups | NBA, 1,252 | Watch lists, 275 | Recruiting, 4,464 |
+|---|---|---|---|
+| Height only, guards to 6'5" (in the code now) | 88.8 / 71.5 | 94.2 / 80.0 | 91.0 / 74.9 |
+| ESPN's guards at any height, old forwards and centers | 88.5 / 71.9 | 89.5 / 75.6 | 88.3 / 72.8 |
+| **The replacement, guards to 6'6"** | **90.9 / 74.4** | **93.5 / 79.3** | **90.2 / 74.6** |
+| The replacement, guards to 6'5" | 90.6 / 74.1 | 93.8 / 79.6 | 91.3 / 75.6 |
+
+Against the height-only rule in four groups: NBA +3.0 (95% interval +1.3 to +4.7), watch lists -0.7 (-4.0 to +2.5), recruiting
+-0.3 (-1.2 to +0.4). About 40 variants were tried on these same players, so the NBA gain is probably flattered; it
+holds in both halves (+2.3 to 2018-19, +3.9 since). Recruiting is worse since 2019-20 (-1.5, -2.8 to -0.1). 6'5" with the same exception scores a little better with scouts,
+but keeps 23 of the 62 tall listed guards who are Guards in the NBA; 6'6" keeps 54, height only none. About 1% of players change group from one year to the next.
+
 ## Lineup spots
 
 The card also shows the share of his minutes at each spot, 1 to 5, from 2024-25. Nobody records spots. `spots` in

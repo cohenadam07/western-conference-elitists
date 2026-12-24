@@ -87,11 +87,11 @@ class B55(unittest.TestCase):
     def frame(self):
         import pandas as pd
         feats = {"pts": 1.0, "ts": 1.0}
-        rows = [["a", "2024-25", "Big", 21.0, "A", "1", 20.0, 0.60],
-                ["b", "2026-27", "Big", 21.2, "B", "2", 20.0, 0.60],    # A's twin, nine games into the season in progress
-                ["c", "2023-24", "Big", 21.5, "C", "3", 18.0, 0.58],
-                ["d", "2022-23", "Big", 20.5, "D", "4", 10.0, 0.45],
-                ["e", "2026-27", "Big", 21.0, "E", "5", 19.0, 0.59]]
+        rows = [["a", "2024-25", "Center", 21.0, "A", "1", 20.0, 0.60],
+                ["b", "2026-27", "Center", 21.2, "B", "2", 20.0, 0.60],    # A's twin, nine games into the season in progress
+                ["c", "2023-24", "Center", 21.5, "C", "3", 18.0, 0.58],
+                ["d", "2022-23", "Center", 20.5, "D", "4", 10.0, 0.45],
+                ["e", "2026-27", "Center", 21.0, "E", "5", 19.0, 0.59]]
         return pd.DataFrame(rows, columns=["e", "s", "pos", "age", "name", "team"] + list(feats)), feats
 
     def test_no_season_in_progress_in_anyone_s_comps(self):
