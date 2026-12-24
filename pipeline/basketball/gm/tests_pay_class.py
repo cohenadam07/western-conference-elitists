@@ -221,13 +221,23 @@ class AfterPay(unittest.TestCase):
     def test_the_worth_is_the_value_tabs(self):
         """pay_buys.py's worth of a season against title_price.share, the Value tab's own function."""
         import title_price as T
-        W, n = {(y, name): w for y, w, _, name in pay_buys.seasons()}, 0
+        W, n, used = {(y, name): w for y, w, _, name in pay_buys.seasons()}, 0, set()
+        court = {s: json.load(open(os.path.join(HERE, '..', '..', '..', 'public', 'contract-value', 'court', s + '.json'))) for s in ('2005-06', '2015-16', '2025-26')}
         for r in json.load(open(os.path.join(HERE, 'out', 'model_seasons.json'))):
             if r['y'] in (2006, 2016, 2026) and r['gp'] and r['min'] / r['gp'] > 34:
-                want = T.share(r['season'], r['rating'], r['min'] / r['gp'], min(82, 82 * r['gp'] / r['team_games']))
+                want = T.share(r['season'], r['rating'], r['min'] / r['gp'], min(82, 82 * r['gp'] / r['team_games']),
+                               usage=court[r['season']][str(r['id'])][5])
+                used.add(round(court[r['season']][str(r['id'])][5], 2))
                 self.assertAlmostEqual(W[(r['y'], r['name'])], want, places=6)
                 n += 1
         self.assertGreater(n, 60)
+        self.assertGreater(len(used), 50)                                    # the usage is there, not a column of zeros
+
+    def test_who_carries_the_offense_is_on_file(self):
+        """Every season priced has its man's usage in the Value tab's file: none falls back on the average."""
+        rows = [r for r in json.load(open(os.path.join(HERE, 'out', 'model_seasons.json'))) if 2006 <= r['y'] <= 2026 and r['gp']]
+        have = {s: pay_buys.carries(s) for s in {r['season'] for r in rows}}
+        self.assertEqual([(r['name'], r['y']) for r in rows if str(r['id']) not in have[r['season']]], [])
 
     def test_more_pay_buys_more_and_the_minimum_nothing(self):
         for e, pts in P.BUYS.items():
@@ -250,6 +260,7 @@ class ThePriceOfADeal(unittest.TestCase):
         cs, m = GM.build(T), json.load(open(os.path.join(HERE, 'out', 'market_model.json')))
         c = next(x for x in cs if x['br_id'] == 'brunsja01' and x['team'] == 'NYK')
         filed = next(x for x in json.load(open(os.path.join(HERE, 'out', 'contract_grades.json')))['contracts'] if (x['br_id'], x['team'], x['signed']) == ('brunsja01', 'NYK', c['date']))
+        GM.CARRY = m['carry_kept']
         GM.SHAPE = m['price_shape'] if m['price_shape'] != 'straight' else None
         for times in (1, 2):
             for r in c['rows']:
@@ -258,6 +269,27 @@ class ThePriceOfADeal(unittest.TestCase):
             got = GM.Tobit(m['position_kept'], m['ridge_lambda']).fit(rest).predict([(c, r) for r in c['rows']])
             for v, r, x in zip(got, c['rows'], filed['seasons']):
                 self.assertAlmostEqual(v * r['cap'], x['predicted_pay'], delta=2, msg=x['season'])
+
+
+    def test_who_carried_the_offense_by_hand(self):
+        """B508: the usage behind a deal, worked out again from the season totals: three seasons finished before he signed, none after. Jamal Murray
+        signed in September 2024, a year before his extension starts: the season in between is not in it."""
+        rows = json.load(open(os.path.join(HERE, 'out', 'model_seasons.json')))
+        ids = {r['br_id']: r['id'] for r in rows if r['br_id']}
+        filed = {(c['br_id'], c['signed']): c for c in json.load(open(os.path.join(HERE, 'out', 'contract_grades.json')))['contracts']}
+        n = 0
+        for (br, day), last in ((('murraja01', '2024-09-11'), 2024), (('brunsja01', '2022-07-12'), 2022), (('goberru01', '2020-12-20'), 2020), (('cunnica01', '2024-07-10'), 2024)):
+            top = bottom = 0.0
+            for back, weight in enumerate((1, 0.6, 0.36)):
+                for r in (x for x in rows if x['id'] == ids[br] and x['y'] == last - back):
+                    same = [x for x in rows if x['y'] == r['y'] and x['pos'] == r['pos']]
+                    top += weight * r['poss'] * (r['usg'] - sum(x['usg'] * x['poss'] for x in same) / sum(x['poss'] for x in same))
+                    bottom += weight * r['poss']
+            self.assertAlmostEqual(filed[(br, day)]['carry'], top / (bottom + 1000), delta=0.01, msg=br)
+            n += 1
+        self.assertEqual(n, 4)
+        self.assertGreater(filed[('cunnica01', '2024-07-10')]['carry'], 4)
+        self.assertLess(filed[('goberru01', '2020-12-20')]['carry'], 0)
 
 
 class SeasonsLeft(unittest.TestCase):

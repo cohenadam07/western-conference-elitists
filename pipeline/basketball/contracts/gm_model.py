@@ -4,8 +4,8 @@ Every negotiated signing since 2005-06 on GM Savant's ledger, with the value GM 
 seasons on the signing day (gm_market.projected_at_signing), the player's age and position, and the contract's
 length. Each contract-season predicts pay as a share of that season's cap. Three models:
   line        the era line in use until now: share = floor + price x projected value (pooled).
-  regression  share = a_t + p_t x projected value + age + age^2 + length + contract year (+ position, kept only if
-              it lowers out-of-sample error); a_t and p_t are the signing summer's own market (the 2016 cap-spike
+  regression  share = a_t + p_t x projected value + age + age^2 + length + contract year + the share of the offense he
+              carries (CARRY below) (+ position, kept only if it lowers out-of-sample error); a_t and p_t are the signing summer's own market (the 2016 cap-spike
               summer is its own), shrunk toward the pooled values by a ridge penalty.
   comps       the five nearest contracts by projected value, age and length, nearer summers weighted more; the
               prediction is their pay share in the same contract year (else their average).
@@ -66,6 +66,40 @@ def season_year(s):
     return int(s[:4])
 
 
+# ------------------------------------------------------------------ who carries the offense
+# Dec 24, 2026 (B508): two men projected for the same value are not paid the same when the offense runs through one of them, and the model
+# read that as an overpay. Each deal now carries his usage over the average at his position, from the three seasons finished before he signed,
+# possessions of last season counted in full and each one before at FADE, held toward the average by THIN possessions of it. It enters twice,
+# so that carrying more can cost more than carrying less saves. Trained on earlier summers only, the next summer's pay is missed by
+# 0.0480 of the cap against 0.0553 without it, by less in each of the 19 signing years, and by less on max deals, extensions and everyone else
+# taken apart. THIN from 300 to 2,500, FADE from 0.4 to 0.8, a squared term, or a change with age or contract year: all within 0.0003.
+FADE, THIN = 0.6, 1000
+CARRY = True
+
+
+def position_usage(by_pid):
+    """{(season's end year, position): the average usage there, by possessions}"""
+    t = defaultdict(lambda: [0.0, 0.0])
+    for rs in by_pid.values():
+        for r in rs:
+            if r.get('usg') is not None:
+                t[(r['y'], r['pos'])][0] += r['usg'] * r['poss']
+                t[(r['y'], r['pos'])][1] += r['poss']
+    return {k: a / b for k, (a, b) in t.items() if b}
+
+
+def carried(rs, date, usual):
+    """His usage over his position's on the day he signed: only seasons finished by then (a season ends before June here; 2019-20 ran to October)."""
+    last = int(date[:4]) - (date[5:7] < '06')
+    w = [(r['poss'] * FADE ** (last - r['y']), r['usg'] - usual[(r['y'], r['pos'])]) for r in rs if last - 3 < r['y'] <= last and r.get('usg') is not None and r['poss']]
+    return sum(a * b for a, b in w) / (sum(a for a, _ in w) + THIN)
+
+
+def carried_in(r, usual):
+    """The same over one season he went on to play."""
+    return r['poss'] * (r['usg'] - usual[(r['y'], r['pos'])]) / (r['poss'] + THIN) if r and r.get('usg') is not None and r['poss'] else 0.0
+
+
 # ------------------------------------------------------------------ the contracts
 def build(T):
     SN = M.snapshot_index()
@@ -73,6 +107,7 @@ def build(T):
     by_pid = defaultdict(list)
     for p_, ys in M._SNM.BY.items():
         by_pid[p_] = list(ys.values())
+    usual = position_usage(by_pid)
     rookie = {}
     for b in T.FIRST_PICK:
         hist = sorted({(r['season'], r['team']): r for r in T.HIST_BY.get(b, []) if r['cap_hit']
@@ -114,7 +149,7 @@ def build(T):
         yos += max(0, season_year(s0) - season_year(M.nxt(max([M.LAST_DONE, *T.yos_seasons(sg['br_id'])]))))      # the seasons between now and its start
         mx = bound(M.max_for, s0, yos)
         max_deal = bool(mx and seasons[0]['cap_hit'] and seasons[0]['cap_hit'] >= mx - 1)
-        rows_k, beyond = [], []
+        rows_k, beyond, went = [], [], {r['y']: r for r in by_pid[pid]}
         for k, r in enumerate(seasons):
             s = r['season']
             y = season_year(s) + 1
@@ -128,6 +163,8 @@ def build(T):
             rows_k.append({'season': s, 'k': k + 1, 'pay': r['cap_hit'], 'share': r['cap_hit'] / c, 'cap': c,
                            'proj': pr[s], 'realized': M._PID.g.VAL.get((M._PID.g.vid_of(f"player:{sg['br_id']}"), y), 0.0) if s <= M.LAST_DONE else None, 'verified': r['verification'] in M.VERIFIED and not det.get('two_way'),
                            'rule_set': M.rule_set([r]), 'yos': yos + k,
+                           'carry_done': None if s > M.LAST_DONE else carried_in(went.get(y), usual),
+                           'games_done': went[y]['gp'] / went[y]['team_games'] if y in went else 0.0,
                            'ahead': s > M.LAST_DONE, 'open': still_open(r), 'guaranteed': r.get('guaranteed'),
                            'rookie_scale': any(m.startswith('rookie scale') for m in rm),
                            'minimum': any(m.startswith('minimum') for m in rm)})
@@ -135,7 +172,7 @@ def build(T):
             continue
         out.append({'player': name.get(sg['br_id'], sg['br_id']), 'br_id': sg['br_id'], 'team': sg['team'], 'date': sg['date'], 'kind': sg.get('kind', 'signing'),
                     'summer': sg['start'], 'age': round(float(age), 1), 'pos': last.get('pos'), 'length': int(length),
-                    'max_deal': max_deal, 'proj_mean': float(np.mean([x['proj'] for x in rows_k])), 'rows': rows_k,
+                    'carry': round(carried(by_pid[pid], sg['date'], usual), 3), 'max_deal': max_deal, 'proj_mean': float(np.mean([x['proj'] for x in rows_k])), 'rows': rows_k,
                     'not_projected': beyond})
     return out
 
@@ -294,12 +331,14 @@ def bend(proj):
 
 
 def design(pairs, use_pos, summers):
-    """Columns: 1, proj, age, age^2, length, k, [Wing, Big], then per summer: intercept and proj slope (penalised)."""
+    """Columns: 1, proj, age, age^2, length, k, [the bend], [usage over his position's, and the part above it], [Wing, Big], then per summer: intercept and proj slope (penalised)."""
     base, extra = [], []
     idx = {s: i for i, s in enumerate(summers)}
     for c, r in pairs:
         a = (c['age'] - 27) / 4
         row = [1.0, r['proj'] / 100, a, a * a, c['length'] / 5, r['k'] / 5] + ([bend(r['proj'])] if SHAPE else [])
+        if CARRY:
+            row += [c['carry'] / 10, max(c['carry'], 0) / 10]
         if use_pos:
             row += [float(c['pos'] == 'Wing'), float(c['pos'] == 'Big')]
         base.append(row)
@@ -474,6 +513,15 @@ def score(cs, preds):
             'bias_share': round(float(e.mean()), 4)}
 
 
+LEVEL = 0.0002                                            # two shapes this close are the same: the star stretch stays, so a grade doesn't jump on a night's data
+
+
+def shape_kept(bends):
+    """The shape that misses least, but the star stretch unless another beats it by more than LEVEL."""
+    best = min(bends, key=bends.get)
+    return 'star' if bends['star'] - bends[best] <= LEVEL else best
+
+
 def bend_error(cs, shape, lam, use_pos, make=None, censored=True):
     """How far the model (the tobit unless another is given) misses each summer's pay, trained on the summers before it: signings and
     extensions, max deals too, the prediction held to the most the player could be paid (a max deal is missed only from below).
@@ -534,21 +582,31 @@ def predict_all(cs, make, censored):
                 for (cc, r), v in zip(pr, m.predict(pr)):
                     allp[(id(cc), r['k'])] = v
     # what a point costs overall (it turns a dollar gap into points: what that money buys elsewhere): the straight line's, for
-    # everyone. The bend's own slope is near zero for a bench player, and would turn a small overpay into thousands.
-    global SHAPE
-    was, SHAPE = SHAPE, None
+    # everyone. The bend's own slope is near zero for a bench player, and would turn a small overpay into thousands. Usage stays out of it too:
+    # what a point costs is asked of the whole market, not of men who carry the same load.
+    global SHAPE, CARRY
+    was, SHAPE, CARRY = (SHAPE, CARRY), None, False
     try:
         price = {s: make().fit([p for p in rows if p[0]['summer'] <= s]) for s in sorted({c['summer'] for c in cs})}
     finally:
-        SHAPE = was
+        SHAPE, CARRY = was
     return allp, price
 
 
-def grade(cs, preds, price_model, comps_by_contract):
+def load_share(u, m):
+    """What the model pays for carrying that much of the offense, as a share of the cap."""
+    i = 6 + bool(SHAPE)                                    # after 1, proj, age, age^2, length, k and the bend (design)
+    return float(m.beta[i] * u / 10 + m.beta[i + 1] * max(u, 0) / 10) if CARRY else 0.0
+
+
+def grade(cs, preds, price_model, comps_by_contract, load_model=None):
     """Per season: (predicted pay floored at his minimum, uncapped above, minus actual pay) / the marginal price;
     rookie-scale seasons left out (the draft grade counts them). "What the market would pay": the prediction capped
-    at his max and floored at his minimum."""
+    at his max and floored at his minimum. As it turned out, what he went on to produce stands in for the projection, and the share of the
+    offense he went on to carry, over the games he played (against what the market's men play), for the one he had carried."""
     out = []
+    played = [r['games_done'] for c, r in fit_rows(cs, True) if not r['ahead']]
+    usual_games = sum(played) / len(played) if played else 1.0
     for c in cs:
         rows = []
         for r in c['rows']:
@@ -563,19 +621,24 @@ def grade(cs, preds, price_model, comps_by_contract):
             pred = v * r['cap']
             pred = max(pred, lo) if lo else pred                       # the market can pay no less than his minimum
             ctx = min(pred, hi) if hi else pred
+            after = 0.0                                                # points: the load he went on to carry, less the one he was paid for
+            if load_model and r['carry_done'] is not None:
+                then = (v + load_share(r['carry_done'], load_model) * r['games_done'] / usual_games - load_share(c['carry'], load_model)) * r['cap']
+                after = ((max(then, lo) if lo else then) - pred) / (price * r['cap'])
             rows.append({'season': r['season'], 'type': deal_type(c, r), 'pay': r['pay'], 'projected': round(r['proj'], 1), 'realized': None if r['realized'] is None else round(r['realized'], 1),
+                         **({'load_after': round(after, 1)} if r['realized'] is not None else {}),
                          'predicted_pay': int(round(pred)), 'market_would_pay': int(round(ctx)),
                          'price_per_point': int(round(price * r['cap'])), 'grade': round(counted((pred - r['pay']) / (price * r['cap']), r, price * r['cap']), 1),
                          **({'to_come': True} if r['ahead'] else {}), **({'open': r['open']} if r['open'] else {})})
         done = [x for x in rows if x['realized'] is not None]
         if rows:
             out.append({'player': c['player'], 'br_id': c['br_id'], 'team': c['team'], 'signed': c['date'], 'kind': c['kind'], 'age': c['age'],
-                        'pos': c['pos'], 'length': c['length'], 'max_deal': c['max_deal'], 'seasons': rows,
+                        'pos': c['pos'], 'length': c['length'], 'carry': c['carry'], 'max_deal': c['max_deal'], 'seasons': rows,
                         'pay': sum(x['pay'] for x in rows), 'predicted_pay': sum(x['predicted_pay'] for x in rows),
                         'market_would_pay': sum(x['market_would_pay'] for x in rows),
                         'grade': round(sum(x['grade'] for x in rows), 1),
                         # as it turned out: the same, with what he went on to produce in place of the projection
-                        'grade_turned_out': round(sum(x['grade'] + x['realized'] - x['projected'] for x in done), 1) if done else None,
+                        'grade_turned_out': round(sum(x['grade'] + x['realized'] - x['projected'] + x['load_after'] for x in done), 1) if done else None,
                         'seasons_done': len(done), **({'not_projected': c['not_projected']} if c['not_projected'] else {}),
                         'comps': comps_by_contract.get(id(c), [])})
     return out
@@ -594,7 +657,7 @@ RULES = 2                                                 # what the grade count
 
 
 def main(OUT=OUT):
-    global SHAPE
+    global SHAPE, CARRY
     with contextlib.redirect_stdout(io.StringIO()):
         import build_tab as T
     cs = build(T)
@@ -612,8 +675,14 @@ def main(OUT=OUT):
     lam_err = {lam: miss(lambda lam=lam: Regression(use_pos, lam)) for lam in (10, 30, 100, 300)}
     LAM = min(lam_err, key=lam_err.get)
     bends = {k or 'straight': round(bend_error(cs, k, LAM, use_pos)[0], 5) for k in (None, 'square', 'star')}
-    best_bend = min(bends, key=bends.get)
+    best_bend = shape_kept(bends)
     SHAPE = None if best_bend == 'straight' else best_bend
+    CARRY = False
+    load = {'without': round(bend_error(cs, SHAPE, LAM, use_pos)[0], 5)}
+    CARRY = True
+    load['with'] = bends[best_bend]
+    CARRY = load['with'] < load['without']
+    print('who carries the offense: next summers missed by', load, '-> counted' if CARRY else '-> left out')
     print('position', pos_err, '| ridge', lam_err, '-> lambda', LAM, '| shape of the price, next summers missed by', bends, '-> kept', best_bend)
     cands = {'regression': (lambda: Regression(use_pos, LAM), False), 'tobit (max deals censored)': (lambda: Tobit(use_pos, LAM), True)}
     for proto in ('grading', 'forecast'):
@@ -638,7 +707,7 @@ def main(OUT=OUT):
     graded = {}
     for name, (mk, cen) in cands.items():
         allp, price = predict_all(cs, mk, cen)
-        G = grade(cs, allp, price, comps)
+        G = grade(cs, allp, price, comps, mk().fit(fit_rows(cs, cen)))
         graded[name] = (G, price)
         print(f'{name}: graded {len(G)} | by deal type {by_type(G)} | overpays {np.mean([g["grade"] < 0 for g in G]):.3f}')
     # B484: judged on every deal it grades. Until Dec 23, 2026 the test left max deals and extensions out, where the plain regression, which has never
@@ -652,7 +721,7 @@ def main(OUT=OUT):
     print('chosen:', best, '| max-deal mean', bt['max']['mean'], '(well below zero: kept as it is)' if (bt['max']['mean'] or 0) < -50 else '')
     os.makedirs(OUT, exist_ok=True)
     json.dump({'note': __doc__.split('    python3')[0].strip(), 'out_of_sample': res, 'position_kept': use_pos, 'chosen': best,
-               'ridge_lambda': LAM, 'ridge_lambda_oos_rmse': lam_err, 'price_shape': best_bend, 'price_shape_oos_rmse': bends, 'chosen_on_oos_rmse': whole,
+               'ridge_lambda': LAM, 'ridge_lambda_oos_rmse': lam_err, 'price_shape': best_bend, 'price_shape_oos_rmse': bends, 'carry_oos_rmse': load, 'carry_kept': CARRY, 'chosen_on_oos_rmse': whole,
                'by_deal_type': {k: by_type(v[0]) for k, v in graded.items()},
                'marginal_price_by_summer': {s: int(round(m.price(s) * M.cap('2026-27'))) for s, m in price.items()},
                'known_gap': "LeBron James's 2021 extension (2022-23 on) is not on file and raised him within one contract's limits, "

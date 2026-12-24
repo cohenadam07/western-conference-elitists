@@ -52,7 +52,9 @@ class Rules(unittest.TestCase):
         finally:
             GM.SHAPE = was
         m = json.load(open(os.path.join(FEED, 'market_model.json')))
-        self.assertEqual(m['price_shape'], min(m['price_shape_oos_rmse'], key=m['price_shape_oos_rmse'].get))
+        self.assertEqual(m['price_shape'], GM.shape_kept(m['price_shape_oos_rmse']))
+        self.assertLessEqual(m['price_shape_oos_rmse'][m['price_shape']], min(m['price_shape_oos_rmse'].values()) + GM.LEVEL)
+        self.assertEqual([GM.shape_kept({'straight': a, 'square': b, 'star': 0.0480}) for a, b in ((0.0486, 0.0479), (0.0486, 0.0477), (0.0470, 0.0479))], ['star', 'square', 'straight'])
         by = {}                                    # a dollar buys the same points whoever is paid it: one price a summer and season
         for c in GRADES['contracts']:
             for r in c['seasons']:
@@ -64,6 +66,30 @@ class Rules(unittest.TestCase):
         m = json.load(open(os.path.join(FEED, 'market_model.json')))
         self.assertEqual(m['chosen'], min(m['chosen_on_oos_rmse'], key=m['chosen_on_oos_rmse'].get))
         self.assertEqual(GRADES['model'], m['chosen'])
+
+    def test_who_carries_the_offense_counts_only_if_it_helps(self):
+        """B508: counted when the next summers' pay is missed by less with it. A man's usage before he signed is all it may read."""
+        m = json.load(open(os.path.join(FEED, 'market_model.json')))
+        self.assertEqual(m['carry_kept'], m['carry_oos_rmse']['with'] < m['carry_oos_rmse']['without'])
+        rows = [{'y': y, 'usg': u, 'poss': p, 'pos': 'Guard'} for y, u, p in ((2021, 30, 1000), (2022, 24, 2000), (2023, 28, 3000), (2024, 99, 3000))]
+        usual = {(y, 'Guard'): 20 for y in range(2020, 2025)}
+        want = (8 * 3000 + 4 * 2000 * 0.6 + 10 * 1000 * 0.36) / (3000 + 2000 * 0.6 + 1000 * 0.36 + 1000)
+        self.assertAlmostEqual(GM.carried(rows, '2023-07-06', usual), want)
+        self.assertAlmostEqual(GM.carried(rows, '2024-02-10', usual), want)           # in season: that season isn't finished
+        self.assertEqual(GM.carried([], '2023-07-06', usual), 0)
+
+    def test_as_it_turned_out_by_hand(self):
+        """The grade as it turned out is its seasons': the grade, what he gave over the projection, and the load he carried over the one he was paid for."""
+        for c in GRADES['contracts']:
+            done = [r for r in c['seasons'] if r['realized'] is not None]
+            self.assertTrue(all('load_after' in r for r in done) and not any('load_after' in r for r in c['seasons'] if r not in done), c['player'])
+            if done:
+                self.assertAlmostEqual(c['grade_turned_out'], sum(r['grade'] + r['realized'] - r['projected'] + r['load_after'] for r in done), delta=0.06, msg=c['player'])
+        all_ = [r['load_after'] for c in GRADES['contracts'] for r in c['seasons'] if r['realized'] is not None]
+        self.assertLess(abs(sum(all_) / len(all_)), 5)                               # no tilt: what one man adds another loses
+        of = lambda br, day: next(c for c in GRADES['contracts'] if (c['br_id'], c['signed']) == (br, day))
+        self.assertGreater(sum(r['load_after'] for r in of('gilgesh01', '2021-08-06')['seasons'] if r['realized'] is not None), 200)
+        self.assertLess(sum(r['load_after'] for r in of('embiijo01', '2021-08-17')['seasons'] if r['realized'] is not None), -150)
 
     def test_the_value_tab_learns_from_finished_seasons_only(self):
         """B489: the list holds seasons to come too; NBA Savant's fit reads none of them, and no deal is lost that has a finished one."""

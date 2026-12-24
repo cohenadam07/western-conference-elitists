@@ -483,7 +483,7 @@
      "dollars_per_point_2026_27_cap": 81479,
      "r2": 0.391,
      "rmse_share": 0.0713,
-     "rmse_dollars": 4113038,
+     "rmse_dollars": 4113029,
      "cap": 57700000
     },
     "2010-11": {
@@ -498,7 +498,7 @@
      "dollars_per_point_2026_27_cap": 73571,
      "r2": 0.303,
      "rmse_share": 0.0738,
-     "rmse_dollars": 4283877,
+     "rmse_dollars": 4283880,
      "cap": 58044000
     },
     "2011-12": {
@@ -513,7 +513,7 @@
      "dollars_per_point_2026_27_cap": 92655,
      "r2": 0.375,
      "rmse_share": 0.0724,
-     "rmse_dollars": 4200701,
+     "rmse_dollars": 4200702,
      "cap": 58044000
     },
     "2012-13": {
@@ -764,7 +764,7 @@
       0.0005043
      ],
      "error_share_of_cap": 0.0709,
-     "error_dollars_median_abs": 2608033,
+     "error_dollars_median_abs": 2608030,
      "r2_median": 0.349
     },
     "2011-17": {
@@ -1076,7 +1076,7 @@
      "dollars_per_point_2026_27_cap": 77454,
      "r2": 0.333,
      "rmse_share": 0.0673,
-     "rmse_dollars": 3881002,
+     "rmse_dollars": 3880997,
      "cap": 57700000
     },
     "2010-11": {
@@ -1091,7 +1091,7 @@
      "dollars_per_point_2026_27_cap": 72241,
      "r2": 0.285,
      "rmse_share": 0.0679,
-     "rmse_dollars": 3942197,
+     "rmse_dollars": 3942200,
      "cap": 58044000
     },
     "2011-12": {
@@ -1106,7 +1106,7 @@
      "dollars_per_point_2026_27_cap": 74413,
      "r2": 0.285,
      "rmse_share": 0.0674,
-     "rmse_dollars": 3911654,
+     "rmse_dollars": 3911655,
      "cap": 58044000
     },
     "2012-13": {
@@ -1357,7 +1357,7 @@
       0.0004695
      ],
      "error_share_of_cap": 0.068,
-     "error_dollars_median_abs": 2263149,
+     "error_dollars_median_abs": 2263139,
      "r2_median": 0.29
     },
     "2011-17": {
@@ -1439,7 +1439,7 @@
       0.0005436
      ],
      "error_share_of_cap": 0.0722,
-     "error_dollars_median_abs": 2760736,
+     "error_dollars_median_abs": 2760722,
      "r2_median": 0.356
     },
     "2011-17": {

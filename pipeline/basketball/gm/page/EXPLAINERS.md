@@ -46,9 +46,9 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much better than an average team his teams played while he ran them.
 
-**How it's calculated.** How much his teams outscored their opponents per game, turned into wins. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). A point of margin all season is worth 74.4 points of player value, 31.7 of them to a win, times the share of the season's games he ran.
+**How it's calculated.** How much his teams outscored their opponents per game, turned into wins. The margin has 30% of the opponents' three-point and free-throw shooting luck taken out (the share that best predicts a team's second half from its first; the rest persists, more like defense than luck). A point of margin all season is worth 75.0 points of player value, 31.7 of them to a win, times the share of the season's games he ran.
 
-**The data.** Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 74.4 is measured: how much player value a point of margin is worth across every team-season.
+**The data.** Every game's final score; opponents' three-point and free-throw totals from Basketball-Reference's league pages. The 75.0 is measured: how much player value a point of margin is worth across every team-season.
 
 **Limits.** Margin includes coaching, health and schedule. The season in progress counts as far as it has gone, and early-season luck adjustments are noisy.
 
@@ -486,7 +486,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The number GMs are ranked on: wins and titles together.
 
-**How it's calculated.** Wins added, plus 96 wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.
+**How it's calculated.** Wins added, plus 97 wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.
 
 **The data.** Wins added and titles added.
 
@@ -496,7 +496,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How many wins one title counts as in the ranking.
 
-**How it's calculated.** The default, 96 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.
+**How it's calculated.** The default, 97 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.
 
 **The data.** Every GM job in NBA GM Savant, finished and active.
 
@@ -586,7 +586,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** What the decision did for wins, plus its titles at the default rate.
 
-**How it's calculated.** How it turned out, in wins, plus 96 wins for each title as it turned out.
+**How it's calculated.** How it turned out, in wins, plus 97 wins for each title as it turned out.
 
 **The data.** The two grades beside it.
 
@@ -606,7 +606,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much more his signings were worth than what they were paid, in wins.
 
-**How it's calculated.** A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, position and contract length were paid that summer. Stars cost more for each win than other players: between about 8% and 25% of the cap the price is steeper, and a max deal is read as "worth at least this much". At signing: the pay the model predicts minus his actual pay, turned into wins at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.
+**How it's calculated.** A market model, fitted on negotiated signings since 2005-06, says what players with that projected value, age, share of the offense and contract length were paid that summer. The share of the offense is his usage over the three seasons before he signed, against the average at his position: teams pay more for the man the offense runs through. Stars cost more for each win than other players: between about 8% and 25% of the cap the price is steeper, and a max deal is read as "worth at least this much". At signing: the pay the model predicts minus his actual pay, turned into wins at that summer's price, over the contract's seasons (through any trade). As it turned out: the same with what he produced in those seasons in place of the projection, and the share of the offense he went on to carry, over the games he played. Minimum deals count; a season on a rookie-scale deal belongs to the draft grade.
 
 **The data.** Verified salaries from the Contract tab; GM Savant's projection on the day he signed; player value.
 
@@ -636,7 +636,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** What his payrolls cost in luxury tax, how good the taxed teams were, and which seasons ended over an apron, the lines above the tax that take away ways to add players.
 
-**How it's calculated.** Tax: the league's bill for each season times his share of that season's games. Share of a cap: each bill divided by that season's salary cap, added up. Title chance: from replaying the season, averaged over the taxed ones. Aprons: team salary at the last regular-season game against that season's lines, from 2023-24. Over the first apron a team could not use the full mid-level or the bi-annual exception, take in a player by sign-and-trade, or sign most highly paid players waived in season; in 2023-24 it could take back 110% of the salary it traded, and since 2024-25 no more than it sent. Over the second it also lost every mid-level exception and, since 2024-25, could not combine salaries or send cash in a trade, and its first-round pick seven drafts later is frozen. What the lost tools were worth to teams under both aprons, by day-of grade: signings with the mid-level about 1.2 wins a team a season since 2017-18, players taken in by sign-and-trade about 0.4 since 2010-11, so about 1.6 wins for each season over the second apron. That already shows up as weaker moves, so it is not taken off his grade again.
+**How it's calculated.** Tax: the league's bill for each season times his share of that season's games. Share of a cap: each bill divided by that season's salary cap, added up. Title chance: from replaying the season, averaged over the taxed ones. Aprons: team salary at the last regular-season game against that season's lines, from 2023-24. Over the first apron a team could not use the full mid-level or the bi-annual exception, take in a player by sign-and-trade, or sign most highly paid players waived in season; in 2023-24 it could take back 110% of the salary it traded, and since 2024-25 no more than it sent. Over the second it also lost every mid-level exception and, since 2024-25, could not combine salaries or send cash in a trade, and its first-round pick seven drafts later is frozen. What the lost tools were worth to teams under both aprons, by day-of grade: signings with the mid-level about 1.2 wins a team a season since 2017-18, players taken in by sign-and-trade about 0.5 since 2010-11, so about 1.7 wins for each season over the second apron. That already shows up as weaker moves, so it is not taken off his grade again.
 
 **The data.** Published tax bills and the complete list of payers for each season (Forbes, Sports Business Classroom, Hoops Rumors), and the Contract tab's payrolls and lines.
 

@@ -215,12 +215,12 @@ class ByHand(unittest.TestCase):
         self.assertIn(i, W.fall(set(brought), j.m))
 
     def test_wade(self):
-        """Riley without Wade gives up nearly two titles and about 44 wins beyond Wade's pay (his luck in that lottery is out already).
+        """Riley without Wade gives up nearly two titles and about 48 wins beyond Wade's pay (his luck in that lottery is out already).
         By hand, his 13 seasons there gave 1,985 points beyond what his salaries bought, 2004 and 2005 whole; 1,405 with
         the average No. 5 pick's four rookie seasons and the luck out."""
         j = job('Pat Riley')
         p, t = j.score(W.fall({move(j, type='draft', player='Dwyane Wade')}, j.m))
-        self.assertAlmostEqual(p, -1405, delta=60)
+        self.assertAlmostEqual(p, -1514, delta=60)
         self.assertAlmostEqual(t, -1.92, delta=0.2)
 
 
