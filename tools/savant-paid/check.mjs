@@ -33,7 +33,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-value.js'
 import '../../public/savant-paid.js'
-import { HUNDREDS, LOOK, ahead, boxOnly, crowned, givenBack, history, lift, lostOne, price, secondOpinion, stands, unhurt, worths, miss } from './deal.mjs'
+import { HUNDREDS, LOOK, ahead, boxOnly, crowned, givenBack, history, lift, lostOne, miss, played, price, secondOpinion, stands, staysOn, unhurt, worths } from './deal.mjs'
 import { apart, recount } from './twos.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -319,7 +319,7 @@ test('championship value: the curve is GM Savant\'s, better always helps, and pa
     if (r.some((x) => x.p.team === O[s].champion && x.title.rank <= 10)) had++
     if (!OLDER.includes(s)) delete DONE[s]
   }
-  assert.equal(had, 18)        // the page says 18 of 21; another count means its words are out of date
+  assert.equal(had, 17)        // the page says 17 of 21; another count means its words are out of date
   assert.equal(Object.keys(MODEL.seasons).length - 1, 21)
 })
 
@@ -585,11 +585,11 @@ test('new deal gate: every forecast, worked out again', (t) => {
   for (const [id, p] of Object.entries(FORE.players)) {
     const b = now(+id) || now(id)
     if (!b) { bad.push(`${id}: no cards`); continue }
-    const q = ahead(b, LEARNED), w = shares(b)
+    const q = played(b, LEARNED), w = shares(b)
     w.forEach((x, i) => { if (Math.abs(x - p.w[i]) > tol[0] || Math.abs(q[i].level - p.l[i]) > tol[1] || Math.abs(48 * q[i].minutes - p.m[i]) > tol[2]) bad.push(`${id} season ${i + 1}: ${x} ${q[i].level} ${48 * q[i].minutes} against ${p.w[i]} ${p.l[i]} ${p.m[i]}`) })
     if (!TOGETHER) continue
     // with injuries off
-    const u = never(+id) || never(id), off = ahead(unhurt(b), LEARNED, u), worthOff = worths(unhurt(b), LEARNED, MODEL.floor, LIKE, MODEL.titles, u)
+    const u = never(+id) || never(id), off = played(unhurt(b), LEARNED, u), worthOff = worths(unhurt(b), LEARNED, MODEL.floor, LIKE, MODEL.titles, u)
     worthOff.forEach((x, i) => { if (Math.abs(x.worth - p.well.w[i]) > tol[0] || Math.abs(48 * off[i].minutes - p.well.m[i]) > tol[2]) bad.push(`${id} injuries off, season ${i + 1}: ${x.worth} ${48 * off[i].minutes} against ${p.well.w[i]} ${p.well.m[i]}`) })
     if (Math.abs(u.due - p.well.n) > 0.00501) bad.push(`${id} injuries off: ${u.due} minutes a game this season against ${p.well.n}`)
     const f = (c) => shares({ ...b, ...c }), was = { age: f({ age: 27, exp: b.exp - (b.age - 27) }), draft: f({ lp: Math.log(30) - 3.2 }), health: shares(unhurt(b)), floor: shares(boxOnly(b)), playoffs: f({ po: 0 }) }
@@ -784,6 +784,8 @@ print(json.dumps([
 test('whole contracts on past ones: it beat saying he stays as he was, and it does not lean', () => {
   const T = LEARNED.tested.span, a = T.all
   assert.ok(a.contracts > 1000 && a.said[0] > a.flat[0] && a.said[1] < a.flat[1] && a.said[2] < a.flat[2] && Math.abs(a.lean) < 0.005, JSON.stringify(a))
+  // a harder ruler: outcomes held toward what was forecast, not toward the average. Closer than `flat` on that one too, for one season left, two and three
+  for (const k of ['all', 'two_or_more', 'three_or_more']) { const h = TESTS.span.held_to_forecast; assert.ok(h[k].said[0] > h[k].flat[0] && h[k].said[1] < h[k].flat[1], JSON.stringify(h[k])) }
   assert.ok(T.each_summer.said.worst_10_below_zero >= T.each_summer.flat.worst_10_below_zero && T.each_summer.said.best_10_above_zero >= T.each_summer.flat.best_10_above_zero)
   assert.deepEqual(FORE.news, LEARNED.news, 'how far a forecast moves is the one measured')
   if (FORE.caps) { assert.equal(FORE.caps[0], FORE.cap.cap); FORE.caps.forEach((c, i) => { if (i) assert.ok(Math.abs(c / FORE.caps[i - 1] - 1 - FORE.grow) < 1e-4) }); assert.ok(Math.abs(FORE.caps[0] / season(NOW).cap - 1 - FORE.grow) < 1e-4, 'the cap grows as the league projects it to next season') }
@@ -1132,11 +1134,27 @@ print(json.dumps([float(T.chance({'step': 2, 'curve': [0, 0, .2]}, 0, .2))] + [f
   const old = (bp) => ({ ...man, age: 33, s: { ...man.s, bp: { off: bp } } }), back = (bp) => givenBack(old(bp), [-0.4, 1.2])
   is(back(5), 0.8); is(back(1), -0.4); is(back(12), 1)
   is(lift(0.2, old(5), row, same, 0.0077, null, 0.05, back(5)).worth, 0.24); is(lift(0.2, old(1), row, same, 0.0077, null, 0.05, back(1)).worth, 0.18)
+  // and his minutes: half of a game now where the lines at 30 said 60%, .8 of that tenth back, 58%; an average man .4 of it less, 46%. From 32 on no season
+  // has more of them than the one before, and nobody plays less than none
+  const on = (bp, mins = [0.5, 0.52], then = [0.6, 0.66], age = 33) => staysOn({ ...old(bp), age }, mins.map((minutes) => ({ minutes, level: 1 })), then.map((minutes) => ({ minutes })), [[-0.4, 1.2], [-0.4, 1.2]]).map((x) => x.minutes)
+  is(on(5)[0], 0.58); is(on(5)[1], 0.58); is(on(5, undefined, undefined, 31)[1], 0.632); is(on(1)[0], 0.46); is(on(1, [0.01, 0.01])[0], 0)
+  const twoWays = spawnSync('python3', ['-c', `import sys, json, numpy as np, pandas as pd
+sys.path.insert(0, 'pipeline/basketball/contract_value')
+import forecast as F
+b = pd.DataFrame({'age': [33., 31., 33., 33.], 'f_bp': [5., 5., 1., 1.]})
+m, top = np.array([[.5, .52], [.5, .52], [.5, .52], [.01, .01]]), np.array([[.6, .66]] * 4)
+print(json.dumps(F.stays_on(b, m, top, np.array([F.given_back(b, [-.4, 1.2])] * 2).T).tolist()))`], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(twoWays.status, 0, twoWays.stderr)
+  JSON.parse(twoWays.stdout).forEach((v, i) => [on(5), on(5, undefined, undefined, 31), on(1), on(1, [0.01, 0.01])][i].forEach((x, j) => is(v[j], x)))
+  // it earned its place: stars past 30, in minutes, closer than the lines in every season ahead, and nobody else further off
+  for (const h of [1, 2, 3, 4, 5]) { const m = TESTS.minutes[h].stars_past_30; assert.ok(m.players > 100 && m.miss < m.miss_of_the_lines && Math.abs(m.under) < Math.abs(m.under_by_the_lines), JSON.stringify(m)) }
   // growth earned its place on seasons it had not seen
   const S = TESTS.titles, Y = TESTS.growth
   // by titles comes closer than by wins to what players signed for: everyone, those over 6% of the cap, those at the maximum and those under it, in most summers
   for (const k of ['all', 'over_6', 'at_the_maximum', 'under_the_maximum']) assert.ok(S[k].miss < S[k].miss_by_wins && S[k].better_in > 0.6 * S[k].summers, `${k} ${JSON.stringify(S[k])}`)
   assert.ok(S.all.deals > 1400 && S.all.summers >= 15)
+  // and among those signed before opening night, whose first salary is for a whole season
+  assert.ok(S.before_opening_night.all.deals > 1100 && S.before_opening_night.all.miss < S.before_opening_night.all.miss_by_wins)
   assert.deepEqual(LEARNED.tested.titles, { from: S.from, to: S.to, all: S.all, over_6: S.over_6, at_the_maximum: S.at_the_maximum, games: S.wins['regular season'].games + S.wins.playoffs.games })
   for (const t of Object.values(Y)) for (const [n, , , , was, grown] of t) assert.ok(n >= 50 && grown < was)
   // no extra wins from a star: the number is not above zero by more than chance, in the season or in the playoffs

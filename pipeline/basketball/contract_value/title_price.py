@@ -22,7 +22,7 @@ suits the same deals best (`tested` in point.json, `titles` in forecast_tests.js
 doesn't). Nothing is added on top for being a star: over 22,417 games a point from a star won as much as anyone else's, in the
 playoffs too (star_wins.py, tests.titles.wins).
 
-  python3 pipeline/basketball/contract_value/title_price.py      about a minute: every finished season's prices, for GM Savant
+  python3 pipeline/basketball/contract_value/title_price.py      about three minutes: every finished season's prices, for GM Savant
 
 share(season, per100, minutes, games) is the whole thing for one player's season. Run it when point.json, mix.json, titles.json or a
 finished season's salaries change. The page's own sum is `priced` in public/savant-paid.js; the second calculation is titled() in tools/savant-paid/second.py.

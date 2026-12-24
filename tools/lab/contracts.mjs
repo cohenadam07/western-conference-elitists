@@ -130,7 +130,7 @@ test('whole contracts: the second calculation in Python, for every player with a
     if (!ok) { for (const k of ['dealnet', 'dealworth', 'extnet', 'moneysure', 'dealnetwell', 'worthwell']) assert.equal(v(k), null, `${id} ${k}`); return }
     n++
     near(v('dealnet'), q.net, 1000, `${id} net`); near(v('dealworth'), q.worth, 1000, `${id} worth`); near(v('moneysure'), q.owed, 1000, `${id} guaranteed`)
-    near(v('dealnetwell'), well[id].net, 1000, `${id} net, injuries ignored`); if (well[id].seasons.length === 1) near(v('worthwell'), well[id].worth, 1000, `${id} this season, injuries ignored`)
+    near(v('dealnetwell'), well[id].net, 1000, `${id} net, injuries ignored`); near(v('worthwell'), well[id].year, 1000, `${id} this season, injuries ignored`)
     if (q.ext == null) assert.equal(v('extnet'), null, id); else near(v('extnet'), q.ext, 1000, `${id} extension`)
   })
   assert.ok(n > 350, `${n} contracts`)

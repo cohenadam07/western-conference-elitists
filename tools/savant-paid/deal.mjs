@@ -240,13 +240,21 @@ export function lift(w, b, [own, plays, usage, bpm, best, below, all = 0, first 
 }
 /* The share of his fade past 30 an older player gets back: 1 is all of it, and never more, so no birthday makes anyone worth more. */
 export const givenBack = (b, [all, star]) => Math.max(Math.min(all + (star * above(b.s.bp.off, 2)) / 3, 1), -1)
+/* What the best keep of their minutes past 30: the same share of what the lines take off them, learned on minutes. Never more than at 30, nor, from 32
+   on, than the season before. */
+export const staysOn = (b, on, at30, by) => {
+  let before = Infinity
+  return on.map((q, i) => { const m = Math.max(q.minutes + above(at30[i].minutes, q.minutes) * givenBack(b, by[i]), 0); before = b.age >= 32 ? Math.min(m, before) : m; return { ...q, minutes: before } })
+}
+/* His level and minutes in each of the next five seasons, as the card has them. */
+export const played = (b, model, whole) => staysOn(b, ahead(b, model, whole), b.age > 30 ? ahead({ ...b, age: 30 }, model, whole && { ...whole, age: 30 }) : ahead(b, model, whole), model.aging_minutes)
 /* How many points a game a forecast like his misses by: its square goes up with his minutes, to 10 and to 24 a game, and differently for the young. */
 export const miss = (minutes, age, [few, some, fewYoung, someYoung]) => {
   const m = 48 * minutes, young = Math.min(above(27, age), 6) / 6
   return Math.sqrt(Math.max((few + young * fewYoung) * Math.min(m / 10, 1) + (some + young * someYoung) * Math.min(m / 24, 1), 0.01))
 }
 export const worths = (b, model, floor, second, titles, whole) => {
-  const said = (x, z) => ahead(x, model, z).map((q) => Math.max(price(q, model.price), floor)), ws = said(b, whole), on = ahead(b, model, whole), at30 = b.age > 30 ? said({ ...b, age: 30 }, whole && { ...whole, age: 30 }) : ws, him = whole || b
+  const said = (x, z) => ahead(x, model, z).map((q) => Math.max(price(q, model.price), floor)), ws = said(b, whole), on = played(b, model, whole), at30 = b.age > 30 ? said({ ...b, age: 30 }, whole && { ...whole, age: 30 }) : ws, him = whole || b
   return ws.map((w, i) => lift(w, him, model.growth[i], (v) => (titles ? crowned(v, on[i].minutes, titles, model.price, floor, miss(on[i].minutes, b.age, model.price.spread[i])) : v), floor, second && ((g) => second(him, i, g)), above(at30[i], w), givenBack(b, model.aging[i])))
 }
 

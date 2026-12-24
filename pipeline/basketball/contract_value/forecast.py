@@ -28,7 +28,7 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      on to be worth, the ones who washed out counted at zero. And aging, past 30: the lines take the same off
      every older player, and they take too much off the best and too little off the rest. So how much of what they took off is given back,
      or taken off again, is learned from two numbers, one for everyone and one for how far his BPM is over 2. At most all of it comes back:
-     a birthday never makes anyone worth more.
+     a birthday never makes anyone worth more. His minutes are done the same way, with two numbers of their own (stays_on), for step 7.
   6. Players most like him (trees.json.gz). Lines on each stat miss what only shows in combinations: an old star who still shoots ages
      nothing like one who lived at the rim. So a quarter of what each season is worth comes from TREES decision trees that sort every
      player-season since 2008-09 by the same inputs and by the number the lines above came to, and answer with what the ones who ended up
@@ -518,6 +518,15 @@ def given_back(b, c):
     return np.clip(aging_inputs(b) @ np.array(c), -1, 1)
 
 
+def stays_on(b, mins, at30, shares):
+    """His minutes with the same done for them: part of what the lines take off past 30 given back to the best, or taken off again (`shares`, players x
+    seasons ahead). Never more than at 30, and from 32 on never more than the season before."""
+    out = np.maximum(mins + np.maximum(at30 - mins, 0) * shares, 0)
+    for h in range(1, out.shape[1]):
+        out[:, h] = no_later_rise(b, out[:, h], out[:, h - 1])
+    return out
+
+
 THIN = 10                  # minutes a game
 
 
@@ -597,13 +606,16 @@ def like_him(b, w, forest):
 
 
 def valued(b, lev, mins, model, floor, forest=None, unhurt=None):
-    """What each season is worth as a share of the cap: the price, growth and aging, the players most like him, then titles in place of wins. And what that last step added alone."""
+    """What each season is worth as a share of the cap: the price, growth and aging, the players most like him, then titles in place of wins. What that
+    last step added alone. And his minutes, with what the best keep of them past 30."""
     w, him = worth(lev, mins, model["price"], floor), b if unhurt is None else unhurt
-    faded = np.maximum(worth(*ahead(at_thirty(b), model, None if unhurt is None else at_thirty(unhurt)), model["price"], floor) - w, 0)
+    lev30, mins30 = ahead(at_thirty(b), model, None if unhurt is None else at_thirty(unhurt))
+    faded = np.maximum(worth(lev30, mins30, model["price"], floor) - w, 0)
     grown = np.maximum(w + faded * np.array([given_back(b, c) for c in model["aging"]]).T + np.array([growth_inputs(him, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
     both = np.maximum((1 - TOGETHER) * grown + TOGETHER * like_him(him, grown, forest or trees()), floor)
-    out = crowned(both, mins, b.age, model["price"], floor)
-    return out, out - both
+    on = stays_on(b, mins, mins30, np.array([given_back(b, c) for c in model["aging_minutes"]]).T)
+    out = crowned(both, on, b.age, model["price"], floor)
+    return out, out - both, on
 
 
 def pays(s):
@@ -673,7 +685,7 @@ def main():
         b = settled(d, part, only=y)
         b = b[(b.ly == y) | b.id.astype(str).isin(contracts)].reset_index(drop=True)
         lev, mins = ahead(b, model)
-        w, crown = valued(b, lev, mins, model, floor)
+        w, crown, mins = valued(b, lev, mins, model, floor)
         # what one thing is worth to him: the same forecast with only that thing changed
         same = {}
         same["age"] = b.assign(age=27.0, exp=b.exp - (b.age - 27))
@@ -687,7 +699,7 @@ def main():
         # and with injuries off: as if he had not lost a game hurt in the last three seasons, and was not coming back from a tear
         whole = settled(d, part, only=y, unhurt=True).set_index("id").loc[b.id].reset_index()
         lev_, mins_ = ahead(healthy(b), model, whole)
-        w_ = valued(healthy(b), lev_, mins_, model, floor, unhurt=whole)[0]
+        w_, _, mins_ = valued(healthy(b), lev_, mins_, model, floor, unhurt=whole)
         why = load("pipeline", "basketball", "contract_value", "injuries.json")
         players, lost = {}, lost_one(b, lev[:, 0])
         for i, p in enumerate(b.itertuples()):
