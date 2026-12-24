@@ -62,12 +62,30 @@ test('possession starts add up to the possessions, and the league to its teams',
   }
 })
 
+// B311 (Dec 22 2026): the card's label is "D1 games", so its counts are the Data Room's possessions against D1 teams,
+// garbage time out, team by team; the Data Room keeps the other games. A season written before the fix has no
+// `scope` and counted every game: it is held to that until it is rebuilt.
+const againstD1 = (s) => { const d1 = new Set(read(`teams/${s}.json`).teams.map((t) => t.id)); return (opp) => d1.has(String(opp)) }
+test('the play context counts D1 games, the possessions table has them all', () => {
+  for (const s of FULL) {
+    const scoped = read(`ctx/${s}/league.json`).scope === 'd1', d1 = againstD1(s)
+    for (const t of teamsOf(s)) {
+      const pos = read(`pos/${s}/${t}.json`), c = Object.fromEntries(pos.cols.map((k, i) => [k, i]))
+      const rows = pos.rows.filter((r) => !r[c.garbage] && (!scoped || d1(r[c.opp])))
+      assert.deepEqual(read(`ctx/${s}/${t}.json`).poss.slice(0, 2), [rows.length, sum(rows.map((r) => r[c.pts]))], `${s} ${t}`)
+    }
+  }
+})
+
 test('shot bins agree with the shot-clock counts, and players with their team', () => {
   for (const s of FULL) {
     for (const t of teamsOf(s).filter((_, i) => i % 9 === 0)) {
       const d = read(`ctx/${s}/${t}.json`)
-      const bins = sum(d.shots.own.map((b) => b[2])), fga = sum(Object.values(d.clock.own).map((v) => v[0]))
+      const bins = sum(d.shots.own.map((b) => b[2])), clocked = sum(Object.values(d.clock.own).map((v) => v[0]))
+      const fga = Math.max(clocked, sum(Object.values(d.players).map((p) => p.fga || 0)))   // ESPN names no shooter on a shot or two
       assert.ok(bins <= fga && bins >= 0.9 * fga, `${s} ${t}: ${bins} located of ${fga}`)
+      // a shot whose possession has no logged start gets no clock (1.7.0), never a 0: a few in a thousand, no more
+      assert.ok(clocked <= fga && clocked >= 0.98 * fga, `${s} ${t}: ${clocked} of ${fga} shots have a clock`)
       const pb = sum(Object.values(d.players).map((p) => sum((p.shots || []).map((b) => b[2]))))
       assert.ok(Math.abs(pb - bins) <= 0.02 * bins + 2, `${s} ${t}: players ${pb} vs team ${bins}`)
       for (const b of d.shots.own) assert.ok(b[3] <= b[2] && b[0] >= 0 && b[0] < 25 && b[1] >= 0 && b[1] < 21)
@@ -145,10 +163,14 @@ test('the connector says what the files say', async () => {
   const ro = await run('cbb_rotation', { team: t, season: s })
   assert.equal(ro.structured.players.length, Object.keys(d.rotation).length)
   const pos = await (await import('../../api/_dataroom.js')).savantData({ sport: 'cbb', table: 'possessions', team: t, season: s, filters: [{ column: 'garbage', op: 'eq', value: 0 }], limit: 1, offset: 0 })
-  assert.equal(pos.structured.total_matching, d.poss[0], 'the Data Room rows are the possessions counted')
+  const file = read(`pos/${s}/${t}.json`), at = (k) => file.cols.indexOf(k), d1 = againstD1(s)
+  const nonD1 = L.scope === 'd1' ? file.rows.filter((r) => !r[at('garbage')] && !d1(r[at('opp')])).length : 0
+  assert.equal(pos.structured.total_matching - nonD1, d.poss[0], 'the Data Room rows against D1 teams are the possessions counted')
   const pl = Object.entries(d.players).sort((a, b) => b[1].fga - a[1].fga)[0]
   const sp = await run('cbb_player_splits', { player: pl[0], season: s })
-  assert.equal(sum(Object.values(sp.structured.context.shot_clock).map((v) => v.fga)), pl[1].fga)
+  assert.deepEqual(Object.values(sp.structured.context.shot_clock).map((v) => v.fga), Object.values(pl[1].clock).map((v) => v[0]))
+  const clocked = sum(Object.values(pl[1].clock).map((v) => v[0]))
+  assert.ok(clocked <= pl[1].fga && clocked >= 0.97 * pl[1].fga, `${clocked} of his ${pl[1].fga} shots have a clock`)
 })
 
 test('rotation-only seasons answer rotation, and say play context starts later', async () => {

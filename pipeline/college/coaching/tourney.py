@@ -41,11 +41,14 @@ from collections import Counter, defaultdict
 
 import pandas as pd
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import espn_cbb as E  # noqa: E402
+
 HOME = os.path.expanduser("~/Basketball-Savant")
 OUT = os.path.join(os.environ.get("CBCS_OUT") or os.path.join(HOME, "out", "cbcs"), "tourney")
 WIKI = os.path.join(OUT, "wiki")
 RAW = os.path.join(HOME, "espn-cache", "cbb")
-REBUILT = os.path.join(HOME, "out", "cbb", "rebuilt")
+REBUILT = os.path.join(os.environ.get("COLLEGE_HOME") or os.path.join(HOME, "out", "cbb"), "rebuilt")   # rosters.py's rule
 LOG = os.path.join(HOME, "logs", "cbcs-tourney.log")
 UA = {"User-Agent": "wcehoops.com CBB Coaching Savant (research bot; https://wcehoops.com)"}
 ROUNDS = ["FF", "R64", "R32", "S16", "E8", "F4", "NC"]
@@ -226,13 +229,14 @@ def espn_names(season, gids):
         if not os.path.exists(p):
             continue
         d = json.loads(gzip.open(p).read(), strict=False)
+        E.one_id(season, d)          # LIU's First Four of 2018 is under its second id (B331)
         for c in d["header"]["competitions"][0]["competitors"]:
             t = c["team"]
             for k in ("displayName", "location", "shortDisplayName", "nickname", "name"):
                 if t.get(k):
-                    names[c["id"]].add(_norm(t[k]))
+                    names[t["id"]].add(_norm(t[k]))
             if t.get("location") and t.get("name"):
-                names[c["id"]].add(_norm(t["location"] + " " + t["name"]))
+                names[t["id"]].add(_norm(t["location"] + " " + t["name"]))
     return names
 
 
@@ -356,8 +360,9 @@ def season_table(y):
             pa = r.hs if r.home == ta else r.as_
             pb = r.as_ if r.home == ta else r.hs
             d = json.loads(gzip.open(os.path.join(RAW, s, "raw", f"{r.gid}.json.gz")).read(), strict=False)
+            E.one_id(s, d)
             for c in d["header"]["competitions"][0]["competitors"]:
-                espn_seeds.setdefault(c["id"], []).append((r.gid, c.get("rank")))
+                espn_seeds.setdefault(c["team"]["id"], []).append((r.gid, c.get("rank")))
             date, gid = r.date, str(r.gid)
             if sa is not None and sb is not None and {sa, sb} != {int(pa), int(pb)}:
                 mismatches.append(("score", g["round"], g["a"][1], g["b"][1], (sa, sb), (int(pa), int(pb))))

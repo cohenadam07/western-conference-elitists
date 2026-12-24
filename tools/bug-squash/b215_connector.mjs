@@ -248,7 +248,9 @@ test('B218: a CBB board ranks a stat only in a season that tracked it, and other
       const col = doc.values[st.key], has = s >= st.start && !!col && [col.a, col.r].some((c) => c && c.some((v) => v != null))
       const args = { stat: st.key, season: s, limit: 1, min_possessions: 0 }
       if (has) { const r = await ask('cbb_leaderboard', args); assert.ok(r.s.rows.length, `${st.key} ${s}: tracked, and nobody ranked`); ranked++ } else {
-        const r = await refused('cbb_leaderboard', args, new RegExp(`is not tracked in ${s}`)); turned++
+        // a stat added since the season in progress was last published: its season tracks it, and the numbers are on the way
+        const soon = s >= st.start && s === seasons.at(-1) && !col
+        const r = await refused('cbb_leaderboard', args, new RegExp(soon ? `is not in the ${s} numbers yet` : `is not tracked in ${s}`)); turned++
         if (s < st.start) assert.ok(r.text.endsWith(`not tracked in ${s}; from ${st.start}.`), r.text)
       }
     }
