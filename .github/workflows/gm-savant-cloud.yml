@@ -69,6 +69,7 @@ jobs:
         if: always() && (steps.refresh.outputs.rc == '0' || steps.refresh.outputs.rc == '2')
         run: |
           export GM_CACHE="$RUNNER_TEMP/gm-cache"      # the game tables gm_cloud_run.sh fetched: two checks project a player mid-season (B453)
+          export GM_FACTS_ONLY=1      # the minutes the page was built on. Without it a check read tonight's totals page by itself (B505, Dec 24, 2026)
           rc=0
           python3 -W ignore pipeline/basketball/gm/checks_bug_squash_4.py --detail || rc=1
           # B65: every 2026 rookie found by his NBA id and valued by his slot only until he has an NBA season (needs
