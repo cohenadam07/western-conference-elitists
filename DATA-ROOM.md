@@ -55,7 +55,7 @@ college football's charted layer 2025 week 9 on.
   reads at most one season's file of one table (checked).
 - **Every version is its own file (Dec 4, 2026).** A refresh never replaces a file a reader can reach: a season
   whose bytes changed goes up as `<sport>-<table>-<season>.<first 12 hex of its sha256>.json.gz` (or `.parquet`),
-  to the first release with room (`dataroom`, `dataroom-2`, `dataroom-3`), and the catalog (`asset`, `release`)
+  to the first release with room (`dataroom`, `dataroom-2`, `dataroom-3`, `dataroom-4`), and the catalog (`asset`, `release`)
   and the Parquet manifest name it. Seasons last written before Dec 4 keep their old plain names until their next
   refresh. Readers always take the file the index names (`api/_dataroom.js`, `api/_sql.js`,
   `pipeline/dataroom/fetch.py` for GM's download).

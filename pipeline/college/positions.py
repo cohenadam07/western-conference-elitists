@@ -49,6 +49,11 @@ def nba_shares():
     pl = d["data"][d["seasons"][0]]["players"]
     from collections import Counter
     c = Counter(p.get("pos") for p in pl if p.get("pos") in ("Guard", "Wing", "Big") and (p.get("gp") or p.get("g") or 1))
+    if set(c) != {"Guard", "Wing", "Big"}:
+        # NBA Savant went to four positions in 2.12.0 (Dec 18 2026), so its Bigs can't be counted any more. College
+        # keeps three, at the shares its published cuts were solved for; new shares move players everywhere.
+        raise SystemExit("positions.py: NBA Savant no longer has Guard, Wing and Big to take shares from. "
+                         "`positions.py relabel SEASONS` keeps the published cuts; new shares are a decision to make first.")
     n = sum(c.values())
     return {k: v / n for k, v in c.items()}
 
@@ -154,6 +159,20 @@ def apply_cuts(season, log=print):
     log(f"{season}: positions for {len(r)} players ({kept} kept from last season on a thin sample)")
 
 
+def relabel(seasons, log=print):
+    """The seasons the cuts were solved on, labelled again at the published scales, rule and cuts (report.json),
+    without a refit: what `buckets` writes, less the solving."""
+    p = json.load(open(os.path.join(OUT, "report.json")))
+    for season in seasons:
+        r = frame(season)
+        s, b = label(r, p)
+        path = os.path.join(OUT, f"{season}.json")
+        old = json.load(open(path)) if os.path.exists(path) else {}
+        json.dump({e: [round(float(v), 2), x] for e, v, x in zip(r.eid, s, b)}, open(path, "w"), separators=(",", ":"))
+        moved = sum(1 for e, x in zip(r.eid, b) if e in old and old[e][1] != x)
+        log(f"{season}: positions for {len(r)} players at the published cuts ({moved} changed bucket)")
+
+
 def prev_season(season):
     y = int(season[:4]) - 1
     return f"{y}-{str(y + 1)[2:]}"
@@ -176,4 +195,7 @@ def carry_over(season, r, b):
 
 if __name__ == "__main__":
     logf = lambda m: print(str(m)[:1500], flush=True)  # noqa: E731
+    if sys.argv[1:2] == ["relabel"]:
+        relabel(sys.argv[2:], log=logf)
+        sys.exit()
     buckets(sys.argv[1:], log=logf)

@@ -52,6 +52,9 @@ def game_poss(g, t):
     o = g["team"].get(g["away"] if t == g["home"] else g["home"])
     if g["pbp_ok"] and x["poss"] and o and o["poss"]:
         return (x["poss"] + o["poss"]) / 2.0
+    boxes = [y for y in (x, o) if y and y["box"]["fga"]]          # ESPN has no box for LIU in the games it filed under 6446 (B331)
+    if len(boxes) == 1:
+        return box_poss(boxes[0]["box"])
     return (box_poss(x["box"]) + box_poss(o["box"])) / 2.0 if o else box_poss(x["box"])
 
 
@@ -144,7 +147,7 @@ def season(s, C):
             won = pts > opp
             margin = pts - opp
             D["g"] += 1; D["w"] += won; D["l"] += not won
-            if g["conf"]:
+            if g["conf"] == 1:                  # not the conference tournament, 2 (B319)
                 D["cw"] += won; D["cl"] += not won
             poss = game_poss(g, t) or 68.0
             on = nets.get(o, {}).get("net") if o not in g["non_d1"] else None
@@ -219,7 +222,7 @@ def season(s, C):
             # number (Nov 6 2026: counting every game put 2,900 of 4,801 team-seasons off College Savant's
             # eFG% allowed and both rebound rates, and the play-by-play denominator 4,088 off its TOV%).
             bx, ob = g["team"][t]["box"], g["team"][o]["box"] if o in g["team"] else None
-            if ob and bx["fga"] and not g["non_d1"]:
+            if ob and bx["fga"] and ob["fga"] and not g["non_d1"]:
                 op = box_poss(ob) if not g["pbp_ok"] else (g["team"][o]["poss"] or box_poss(ob))
                 for key, num, den in (("fg3r", 100 * bx["fg3a"], bx["fga"]), ("ftr", 100 * bx["fta"], bx["fga"]), ("ast_pct", 100 * bx["ast"], bx["fgm"]),
                                       ("orb_pct", 100 * bx["oreb"], bx["oreb"] + ob["dreb"]), ("drb_pct", 100 * bx["dreb"], bx["dreb"] + ob["oreb"]),
@@ -337,7 +340,11 @@ def season(s, C):
         splits = {}
         for name, x in D["splits"].items():
             splits[name] = dict(g=x[0], w=x[1], l=x[2], net=round(x[3] / x[4], 1) if x[4] else None, pace=round(x[5] / x[0], 1) if x[0] else None)
-        out[k] = dict(season=s, team=k[0], coach=k[1], g=D["g"], w=D["w"], l=D["l"], cw=D["cw"], cl=D["cl"], values=v, splits=splits,
+        # B319: the conference record is ESPN's standings' for a coach who had every game (they count forfeits), his own
+        # conference games' for part of a season, and blank for a team the standings do not list (games.counted: from its games)
+        rec = C["conf"].get(k[0])
+        cw, cl = (None, None) if rec is None else rec[:2] if D["g"] == sum(1 for g in G if k[0] in (g["home"], g["away"])) else (D["cw"], D["cl"])
+        out[k] = dict(season=s, team=k[0], coach=k[1], g=D["g"], w=D["w"], l=D["l"], cw=cw, cl=cl, **({"conf_src": rec[2]} if rec and len(rec) > 2 else {}), values=v, splits=splits,
                       games=D["games"], decisions=D["decisions"],
                       management=dict(ato_n=int(A["ato"][1]), ato_late_n=int(A["ato_late"][1]), to=int(A["to_g"][0]), ch=int(A["ch_g"][0]),
                                       ch_won=int(A["ch_success"][0] / 100) if A["ch_success"][1] else 0, run_to=int(A["run_stop"][1]),
@@ -359,8 +366,11 @@ RATIO_N = {}
 
 
 def missing_value(g, t, roster):
-    """Rotation players (role 0.4+, rate 3+) who did not play: their summed rate, or 0."""
+    """Rotation players (role 0.4+, rate 3+) who did not play: their summed rate, or 0. A game with no lines for the
+    team says nothing about who was out (B331)."""
     played = {p[0] for p in g["players"] if p[1] == t and (p[3] or p[2])}
+    if not played:
+        return 0.0
     v = 0.0
     for r in roster:
         if (r.get("role") or 0) >= 0.4 and (r.get("rate") or 0) >= 3 and r["eid"] not in played:
@@ -452,13 +462,17 @@ def pbp_rows(g, t, home, A, D, allowed, run_base, half_mean, margin, s, coach):
     for b, treated, pts in (run_events(g, t) if tv else ()):
         if treated and b in run_base:
             A["run_stop"][0] += pts - run_base[b]; A["run_stop"][1] += 1
+    # B311 (Dec 2026): the figures CBB Savant's play context also shows (clutch net, after own timeouts, off a steal, off a
+    # defensive rebound) count games between two D1 teams, as it says. So do the three read beside them, late-game ATO,
+    # ATO's dead-ball baseline and after the opponent scores.
+    d1 = not g["non_d1"]
     two = 0
     for p in g.get("poss") or []:
         mine = bool(p[0]) == home
         per, start, end, kind, ato, caller, pts, gar, clutch, mg, first, fk = p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], p[12]
         # clutch keeps the possessions the safe-lead rule also calls garbage (a four- or five-point game in its
         # last seconds), as College Savant's clutch does: they are inside the clutch definition
-        if clutch:
+        if clutch and d1:
             A["clutch_o" if mine else "clutch_d"][0] += pts; A["clutch_o" if mine else "clutch_d"][1] += 1
         if gar:
             continue
@@ -470,13 +484,15 @@ def pbp_rows(g, t, home, A, D, allowed, run_base, half_mean, margin, s, coach):
             A["sec_poss"][0] += start - end; A["sec_poss"][1] += 1
             if first is not None:
                 A["early"][0] += 100 * (start - first <= 10); A["early"][1] += 1
-            if ato == 2 and caller == 1 and tv and play:
+            if ato == 2 and caller == 1 and tv and play and d1:
                 A["ato"][0] += pts; A["ato"][1] += 1
                 if late:
                     A["ato_late"][0] += pts; A["ato_late"][1] += 1
-            if ato == 0 and kind in ("made", "ft") and play:
+            if ato == 0 and kind in ("made", "ft") and play and d1:
                 A["deadball"][0] += pts; A["deadball"][1] += 1
-            if kind == "steal":
+            if not d1:
+                pass
+            elif kind == "steal":
                 A["ppp_stl"][0] += pts; A["ppp_stl"][1] += 1
             elif kind == "dreb":
                 A["ppp_dreb"][0] += pts; A["ppp_dreb"][1] += 1

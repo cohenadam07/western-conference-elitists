@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-24",
+    "product": "Flappy Hoops",
+    "version": "3.2.0",
+    "text": "Plays with no connection. Open it once online, wait for the title to say WORKS OFFLINE, and every hole and the item shop work on a plane or a subway. Tickets and records from offline go in when you're back. Racing friends, Knockout and signing in still need a connection. Bug fixes",
+    "to": "/hoops"
+  },
+  {
     "date": "2026-12-22",
     "product": "NBA GM Savant",
     "version": "2.0.0",
@@ -47,6 +54,13 @@
     "version": "3.14.0",
     "text": "The WCE connector now thinks like a basketball analyst: for the NBA and college it picks how many seasons to use, separates skill from a hot month, explains what's driving a player's numbers, and judges who fits next to whom",
     "href": "/#ai"
+  },
+  {
+    "date": "2026-12-22",
+    "product": "CBB Savant",
+    "version": "1.7.0",
+    "text": "22 new stats on every player card: dunks, putbacks, transition scoring, points created by assists and shot quality from 2022-23, how each team shoots, rebounds and takes care of the ball with him on the floor or off it from 2024-25, and late-clock shooting and rim defense from 2025-26. Plus games against the AP Top 25, and who assists whom on every team page",
+    "href": "/cbb-savant"
   },
   {
     "date": "2026-12-21",

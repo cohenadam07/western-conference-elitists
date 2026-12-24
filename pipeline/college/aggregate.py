@@ -37,6 +37,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cbbd_client as CC  # noqa: E402
+import espn_cbb as E  # noqa: E402
 import season as SZ  # noqa: E402
 from config import BOX_TIER  # noqa: E402
 
@@ -46,7 +47,86 @@ PBPK = ("rim_a", "rim_m", "pnt_a", "pnt_m", "mid_a", "mid_m", "c3_a", "c3_m", "a
 ONK = ("poss", "pts", "fg3a", "fg3m", "fta", "ftm", "oreb", "dreb", "tov", "fga", "fgm")
 
 
-def frame(season):
+CLASH_GAMES = 3      # games each team played inside the other's span before one id on two teams is two men
+
+
+def id_collisions(pg):
+    """ESPN ids that play for two teams at the same time. A player who changes schools mid-season plays
+    for one, then the other; two men sharing an id (seen in 2016-21 box scores) play both schedules at
+    once: CLASH_GAMES games of one team dated inside the other's first-to-last span."""
+    out = set()
+    two = pg.groupby(pg.eid.astype(str)).team.nunique()
+    for e in two[two > 1].index:
+        r = pg[pg.eid.astype(str) == e]
+        span = r.groupby("team").date.agg(["min", "max"])
+        ts = list(span.index)
+        for i in range(len(ts)):
+            for j in range(i + 1, len(ts)):
+                a, b = ts[i], ts[j]
+                da, db = r[r.team == a].date, r[r.team == b].date
+                ina = ((da >= span.loc[b, "min"]) & (da <= span.loc[b, "max"])).sum()
+                inb = ((db >= span.loc[a, "min"]) & (db <= span.loc[a, "max"])).sum()
+                if ina >= CLASH_GAMES or inb >= CLASH_GAMES:
+                    out.add(e)
+    return out
+
+
+# ESPN ids whose box scores put two men under one name, and the schools of the man ESPN's athlete record names. His
+# games there are his own and stay; every other game under the id is the other man's, who has no id of his own on ESPN
+# and so has no page, in the seasons they overlap and in the rest. Each checked by hand (Dec 21 2026): his schools'
+# games alone give his known seasons (Yurtseven 5.9 and 13.5 points a game at NC State, 15.5 at Georgetown; Lawson
+# 13.4, 13.4 and 16.6 at South Carolina). The site had shown Yurtseven at Tulane from age 16, in 53 games in 2016-17.
+SHARED_ID_TEAMS = {
+    "66768": {"152", "46"},    # Omer Yurtseven: NC State 2016-18, Georgetown 2019-20. Tulane's number 5 of 2013-18 carries it
+    "4067017": {"2579"},       # A.J. Lawson: South Carolina 2018-21. The A.J. Lawson of North Texas 2016-18 and McNeese 2019-21 carries it
+}
+
+
+def one_man_per_id(pg, season):
+    """Rows under an ESPN id shared by two men: the named man's at his own schools where those are known
+    (SHARED_ID_TEAMS), otherwise none, since no row beats a wrong one."""
+    e, t = pg.eid.astype(str), pg.team.astype(str)
+    known = sorted(k for k in SHARED_ID_TEAMS if (e == k).any())
+    out = sorted(set(id_collisions(pg)) - set(known))
+    if not known and not out:
+        return pg
+    keep = ~e.isin(out)
+    for k in known:
+        keep &= (e != k) | t.isin(SHARED_ID_TEAMS[k])
+        print(f"{season}: ESPN id {k} is shared by two players: {int(((e == k) & keep).sum())} games kept at his own schools, {int(((e == k) & ~keep).sum())} of the other man's left out")
+    if out:
+        print(f"{season}: ESPN id shared by two players on different teams at once, left out: {', '.join(out)}")
+    return pg[keep].copy()
+
+
+def played(pg, untimed=False):
+    """The player-games of men who played: listed minutes, or seconds on the floor.
+
+    untimed=True also keeps a line ESPN lists with 0 minutes that has something in it, for the game log and the
+    Results, and marks every row: `timed`, and `min_ok` (False where the whole team has no minutes, so his are not
+    tracked rather than 0). A line without time is in no rate: there is nothing to divide by. B314 (Dec 22 2026):
+    KJ Vasser's 2 points for App State (401920238) were on no page, and in 21 finished-season games one team's
+    whole game was gone, Michigan's Sweet 16 win over Florida State among them."""
+    timed = pg["min"].gt(0) | pg.sec.gt(0)
+    if not untimed:
+        return pg[timed].copy()
+    did = pg[["b_" + k for k in BOX]].fillna(0).gt(0).any(axis=1)
+    pg = pg.assign(timed=timed, min_ok=pg["min"].fillna(0).groupby([pg.gid, pg.team]).transform("sum").gt(0))
+    return pg[timed | did].copy()
+
+
+def one_box(pg, G):
+    """Rows of a team whose own lines add up to its points in a D1 game where ESPN has no line at all for the other
+    team: LIU's 30 games under its second id (B331). The game fails the box check, so it is in no rate."""
+    g = G[(G.non_d1 == 0) & ~G.box_ok.astype(bool)]
+    x = pg[pg.gid.isin(g.index)]
+    sides = x.groupby("gid").team.nunique()
+    whole = x.groupby(["gid", "team"]).b_pts.sum() == x.groupby(["gid", "team"]).tm_pts.first()
+    ok = {k for k, v in whole.items() if v and sides[k[0]] == 1}
+    return pd.Series([k in ok for k in zip(pg.gid, pg.team)], index=pg.index)
+
+
+def frame(season, untimed=False):
     d = os.path.join(SZ.OUT, season)
     pg = pd.read_pickle(os.path.join(d, "pg.pkl"))
     G = pd.read_pickle(os.path.join(d, "games.pkl")).set_index("gid")
@@ -60,10 +140,15 @@ def frame(season):
     pg = pg.join(op, on=["gid", "tm_opp"])
     for c in ("date", "neutral", "confgame", "stype", "note", "pbp_ok", "lineup_ok", "non_d1"):
         pg[c] = pg.gid.map(G[c])
-    pg = pg[pg["min"].gt(0) | pg.sec.gt(0)].copy()
+    pg = one_man_per_id(played(pg, untimed), season)
     pg["box_ok"] = pg.gid.map(G.box_ok).fillna(False).astype(bool)
     if season in BOX_TIER:                 # box scores only, and only the ones that add up
-        pg = pg[pg.box_ok].copy()
+        # the game log keeps the one side ESPN has of LIU's games (untimed: in no rate). Four games of 2009-10 and
+        # 2010-11 have the same hole and stay out, as they were
+        pg["one_box"] = one_box(pg, G) if untimed and season in E.TWO_IDS_SEASONS else False
+        pg = pg[pg.box_ok | pg.one_box].copy()
+        if untimed:
+            pg["timed"] = pg.timed & pg.box_ok
         pg["pbp_ok"] = False
         pg["lineup_ok"] = False
     for c in [x for x in pg.columns if x[:2] in ("c_", "g_", "t_", "o_") or x[:3] in ("tg_", "og_")]:
@@ -118,6 +203,11 @@ def counts(df, gt=True):
         if gt:
             a = a + df["g_" + k].values
         c[k] = np.where(pb, a, 0.0)
+    # his assists in the play-by-play (the box's are in "ast"): what the assist splits are shares of
+    a = (df["c_ast"].values.astype(float) if "c_ast" in df else np.zeros(len(df)))
+    if gt and "g_ast" in df:
+        a = a + df["g_ast"].values
+    c["astp"] = np.where(pb, a, 0.0)
     seat = df.seat.values
     so = sd = seat                                        # his seat on offense and on defense
     # possessions: on the floor when we know, his share of the team's estimate when we don't
@@ -205,6 +295,11 @@ def rates(t):
     # whose games failed the play-by-play gate (Joe Sayler, South Dakota State 2026-27: 3.3 unassisted makes per 70
     # where the games they were counted in say 4.1)
     r["dunk70"] = _r(t.dunk_m, t.pposs)
+    r["pbm70"] = _r(t.pb_m, t.pposs)
+    r["trpts70"] = _r(t.tr_pts, t.pposs)
+    r["astrim70"] = _r(t.ast_rim, t.pposs)
+    r["ast3_70"] = _r(t.ast_three, t.pposs)
+    r["astpts70"] = _r(2 * t.astp + t.ast_three, t.pposs)
     r["rim_ast"] = _r(t.rim_ast, t.rim_m, 100)
     r["three_ast"] = _r(t.three_ast, t.c3_m + t.ab3_m, 100)
     r["uast70"] = _r(t.uast_m, t.pposs)
@@ -216,6 +311,7 @@ def rates(t):
     r["n_u"] = u
     r["n_rim"], r["n_pnt"], r["n_mid"], r["n_c3"], r["n_ab3"] = t.rim_a, t.pnt_a, t.mid_a, t.c3_a, t.ab3_a
     r["n_fg"] = fg
+    r["n_tr"] = t.tr_a
     r["poss_pbp"] = t.pposs             # B226: the play-by-play games' possessions, what uast70, dunk70 and pb70 are per
     r["pbpg"] = t.pbpg
     return r
