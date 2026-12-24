@@ -752,12 +752,13 @@
     var at = function (h) { return h ? between(F.news[h], w, 1) : 0; }, top = Object.keys(F.news).length, h = Math.min(ahead, top), i = Math.floor(h), a = at(i), b = i < top ? at(i + 1) : a;
     return Math.sqrt(a * a + (h - i) * (b * b - a * a));
   }
-  /* Everything left on his contract, this season first, to the team that holds it. S: season(...) for the season under way;
+  /* Everything left on his contract from today on, the rest of this season first, to the team that holds it. S: season(...) for the season under way;
      F: forecast.json. null when this season has no price for him; `none` when a later season has no forecast.
      Salaries and the cap rise together, so every season is read as a share of its own cap (Adam: "it should be how they move in percent
      with the cap") and put back in this season's dollars: 35% of any season's cap is the same money here.
-       years   {season, cap, salary, pay, worth, lo, hi, who, owed, counts, stays, ext}: `salary` is what the contract says, in that season's dollars,
-               and `cap` is that season's cap. Everything else is in this season's dollars. `counts` is what the season adds or takes away. `lo` and `hi` hold eight in ten men forecast like him (not on this season).
+       years   {season, cap, salary, pay, worth, rest, lo, hi, who, owed, counts, stays, ext}: `salary` is what the contract says, in that season's dollars,
+               and `cap` is that season's cap. `rest`, on this season: the share of it his team has still to play, and only that much of its pay is in `pay`. Its
+               `worth` is for the games he should still play. Games gone by and money paid are the same whoever holds him tomorrow. Everything else is in this season's dollars. `counts` is what the season adds or takes away. `lo` and `hi` hold eight in ten men forecast like him (not on this season).
                Worth minus pay, except when somebody can end it first:
                  "t" the team's option, or a season it can cancel: it keeps him only if he is worth the money, or owes `owed`
                  "p" his option: he stays only if he would not be worth more elsewhere, so it can only cost the team (at most `owed`, if set)
@@ -765,21 +766,24 @@
                The choice is made later, on what is known then, so it is priced over how far forecasts move by that summer. `stays`: how likely.
        pay, worth   all the seasons added up       net   what they count for, added up       salary   what the contract says, added up
        owed         what the team pays whatever happens, as the contract says it
+       span         the seasons left, this one for its rest           year   what all of this season is worth, the games gone by in it
        now, ext     the same three for the deal he is on and for an extension that has not started
        miss         half of forecasts like it missed the seasons after this one by more than `miss`
      `well`: with injuries off, all of it: healthy() for this season, and what each later one is worth to a man who had not been hurt. `next`: he has
      not played this season, so it is taken at next season's.
-     Seasons after this one are for a man who can play: no missed games are forecast for anyone. This season has the ones he really missed. */
+     Seasons after this one are for a man who can play: no missed games are forecast for anyone. The rest of this one goes by the games he has been
+     missing. */
   function wholeDeal(S, F, id, well) {
     var r = S.rows[id], t = F && F.terms && F.terms[id], p = F && F.players && F.players[id], H = well && healthy(S, F);
     if (!S.live || !r || r.worth == null || !F || !F.terms || (well && !H)) return null;
     var now = H ? H.by[id] : r.worth, later = p && (H ? p.well.w : p.w);
     if (now == null) return null;
     var rows = t ? t.y : [[r.dollars]], n = rows.length, y0 = +S.season.slice(0, 4), left = 1 - F.games / 82, x = t && t.x || 0;
+    var rest = Math.max(r.g == null ? left : 1 - r.g / 82, 1e-6), goes = H || !(r.games82 > 0) ? rest : Math.max(r.games82 - r.gp, 0) / r.games82;
     if (n > 1 && !p) return {none: true, n: n};
     var ys = rows.map(function (q, i) {
-      var c = i ? F.caps[i - 1] : S.cap, k = S.cap / c, d = i ? q[0] : r.dollars, z = i ? likely(F, later[i - 1], i) : null;
-      return {lo: z ? z.lo * S.cap : null, hi: z ? z.hi * S.cap : null, season: (y0 + i) + '-' + String((y0 + i + 1) % 100).padStart(2, '0'), cap: c, salary: d, pay: d * k, worth: (i ? later[i - 1] : now) * S.cap, who: i && q[1] || '', due: i && q[2] != null ? q[2] : null, owed: i && q[2] != null ? q[2] * k : null, ext: !!x && i >= x};
+      var c = i ? F.caps[i - 1] : S.cap, k = S.cap / c, d = i ? q[0] : r.dollars, now_ = i ? 1 : rest, z = i ? likely(F, later[i - 1], i) : null;
+      return {lo: z ? z.lo * S.cap : null, hi: z ? z.hi * S.cap : null, season: (y0 + i) + '-' + String((y0 + i + 1) % 100).padStart(2, '0'), cap: c, salary: d, pay: d * k * now_, worth: (i ? later[i - 1] : now * goes) * S.cap, rest: i ? null : rest, who: i && q[1] || '', due: i && q[2] != null ? q[2] : null, owed: i && q[2] != null ? q[2] * k : null, ext: !!x && i >= x};
     });
     for (var i = n - 1, V = 0, was; i >= 0; i--) {
       var y = ys[i], g = y.worth - y.pay + V, sd = y.who && y.who !== 'm' ? spread(F, y.worth / S.cap, i - 1 + left) * S.cap : 0, o = y.owed || 0;
@@ -791,7 +795,7 @@
     }
     var sum = function (k, a) { return a.reduce(function (z, q) { return z + q[k]; }, 0); }, part = function (a) { return {n: a.length, from: a[0].season, to: a[a.length - 1].season, salary: sum('salary', a), pay: sum('pay', a), worth: sum('worth', a), net: sum('counts', a)}; };
     var out = part(ys);
-    out.years = ys; out.options = ys.some(function (q) { return q.who; });
+    out.years = ys; out.span = n - 1 + rest; out.year = now * S.cap; out.options = ys.some(function (q) { return q.who; });
     out.owed = ys.reduce(function (z, q) { return z + (q.who ? q.due || 0 : q.salary); }, 0);
     if (x) { out.now = part(ys.slice(0, x)); out.ext = part(ys.slice(x)); }
     if (t && t.unsure) out.unsure = t.unsure;
@@ -812,12 +816,12 @@
     list.forEach(function (id, i) { var d = by[id]; d.rank = was && Math.abs(was.net - d.net) < 1 ? was.rank : i + 1; was = d; });
     var idOf = new Map(list.map(function (id) { return [by[id], id]; }));
     list.forEach(function (id) {
-      var me = by[id], a = me.pay / me.n, far = function (d) { return Math.abs(Math.log(d.pay / d.n / a)); };
+      var me = by[id], a = me.pay / me.span, far = function (d) { return Math.abs(Math.log(d.pay / d.span / a)); };
       var near = list.filter(function (x) { return x !== id; }).map(function (x) { return by[x]; }).sort(function (x, y) { return far(x) - far(y); });
       var edge = near.length > PEERS ? far(near[PEERS - 1]) + 1e-9 : Infinity;
       near = near.filter(function (d) { return far(d) <= edge; });
-      var pays = near.map(function (d) { return d.pay / d.n; });
-      me.like = {rank: 1 + near.filter(function (d) { return d.net / d.n > me.net / me.n + 1; }).length, of: near.length + 1, lo: Math.min.apply(null, pays.concat(a)), hi: Math.max.apply(null, pays.concat(a)), ids: near.map(function (d) { return idOf.get(d); })};
+      var pays = near.map(function (d) { return d.pay / d.span; });
+      me.like = {rank: 1 + near.filter(function (d) { return d.net / d.span > me.net / me.span + 1; }).length, of: near.length + 1, lo: Math.min.apply(null, pays.concat(a)), hi: Math.max.apply(null, pays.concat(a)), ids: near.map(function (d) { return idOf.get(d); })};
     });
     return (S[kept] = {F: F, by: by, list: list});
   }

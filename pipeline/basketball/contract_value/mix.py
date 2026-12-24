@@ -3,7 +3,7 @@
 mix.py: how good a player is, in points per 100 possessions (writes contract_value/mix.json and
 public/contract-value/court/<season>.json).
 
-One number, in two steps, and a small third (Adam, Dec 23, 2026: "lineup results over their baseline", so that nothing is counted twice):
+One number, in two steps, and two small ones (Adam, Dec 23, 2026: "lineup results over their baseline", so that nothing is counted twice):
 
   1. His box score. What BPM and Savant value say of him, offense and defense apart: this season and the three before it, an
      earlier possession counting less (past.json). A man with few possessions is held toward what men who play his minutes a game
@@ -11,15 +11,18 @@ One number, in two steps, and a small third (Adam, Dec 23, 2026: "lineup results
   2. What his lineups did beyond it. Every stretch of play of this season and the five before is asked how far its score ran past
      what the box scores of its ten men said it would, and each man gets his share: a ridge regression on what is left over, held
      toward nothing (harder on offense, which is noisier), so a man moves off his box score only as far as his lineups can show. The
-     shooting luck is taken out. Three seasons and one pull for both ends forecast no better on
+     shooting luck is taken out: threes and free throws count as what the five shooting usually make, and on defense so does half of what
+     opponents hit or missed on twos away from the rim (twos.py). Three seasons and one pull for both ends forecast no better on
      any of the tests below; the gain from six is small.
-  3. The share of his games he started: what his coach sees that the rest doesn't. Small.
+  3. For centers, how opponents shoot when he is the man defending the shot (the league's tracking, 2013-14 on, this season and the two before it).
+     Neither a box score nor five men's results give one man all the credit for a rim nobody scores at.
+  4. The share of his games he started: what his coach sees that the rest doesn't. Small.
 
 Each is read as a distance from the average at his position that season. Until Dec 23, 2026 worth added six ratings up (Savant value,
 BPM, RAPM on offense and on defense, starts, good teammates), which counted a box score three times and lineups twice, and let
 a role player keep credit for his teammates. The one number forecasts teams and lineups better with half the parts.
 
-What offense, defense and starts count is learned on what came NEXT, never on pay: every team's net rating given its players' season
+What offense, defense, shots defended and starts count is learned on what came NEXT, never on pay: every team's net rating given its players' season
 before, every player's on/off the season after (less what playing a lot flatters it), and every stretch of play the season
 after, lineup against lineup, where a man can't hide behind his team's total. Each counts for as much as it is precise. Age,
 position, how much he played and newcomers are held level, so a young player's growth is not credited to his stats. Then the whole
@@ -31,7 +34,8 @@ steals, boosted trees and a random-feature network. Dec 24 (Adam: "High end play
 skillsets need to be weighted separately"): 18 versions of a rating of their own for the best players, and offense, defense, lineups and ten skills
 weighted by position at five strengths. None forecast teams better on seasons it had not seen (a miss of 2.742 to 2.773 per 100 for the first, 2.78 to
 2.84 for skills by position, against 2.740). What a star is worth beyond his points is in the price: title_price.py. Dec 23: a bonus for stars, passers or defensive anchors, a charge for being hunted
-on defense, each stat of the box score fading at its own pace, and lineups counted less for men whose own number is shaky, who changed teams or who came back from a lost season.
+on defense, each stat of the box score fading at its own pace, and lineups counted less for men whose own number is shaky, who changed teams or who came back from a lost season. Dec 24 again (Adam: "keep looping until you figure out how to make it as accurate as possible"): credit moved away from men on good teams or beside a star (their
+ratings hold up as well as anyone's when they leave), how much worse a team does without a man than his rating says, matchup difficulty, shots defended for forwards or for everyone.
 
   python3 pipeline/basketball/contract_value/mix.py FOLDER    FOLDER holds the Data Room's player_games files, 2003-04 on. Ten
                                                               minutes. Then: title_value.py, validate.py, build.py
@@ -50,8 +54,9 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import forecast as F  # noqa: E402
+import twos  # noqa: E402
 
-RATINGS = ("off", "def", "starts")
+RATINGS = ("off", "def", "saves", "starts")
 OTHERS = ("rate", "bpm", "orapm", "drapm")      # what it is scored against
 ALL = RATINGS + OTHERS
 MANY = len(ALL)
@@ -59,6 +64,8 @@ PULL = (10000, 6000)       # possessions a man's lineups are held toward his box
 DECAY = 0.5                # a season back, in the lineups
 SEASONS = 6
 THIN = 400                 # possessions of what his minutes a game say of him, in with his own box scores
+TWOS = 0.5                 # how much of opponents' luck on twos away from the rim comes out of a man's defense (twos.py)
+SAVED, SAVES = 300, (1.0, 0.5, 0.25)      # shots defended a center is held toward the average center by, and what this season and the two before count
 LOW = -1.0                 # each way, for a man with nothing on file
 FEED = 2003                # the first season of lineups used
 FIRST = 2005               # the first season with a price
@@ -83,6 +90,33 @@ def started(season):
         return {}
     k = x["keys"].index("startp")
     return {int(i): p["season"][k][0] for i, p in x["players"].items() if len(p.get("season") or []) > k and p["season"][k]}
+
+
+@functools.lru_cache(None)
+def shots_at(season):
+    """{player id: (what opponents shot against their usual with him defending, in points of FG%, below it a minus; how many shots)}."""
+    f = os.path.join(F.ROOT, "public", "savant-ext", "s", season + ".json")
+    x = F.load("public", "savant-ext", "s", season + ".json") if os.path.exists(f) else {"keys": [], "players": {}}
+    if "dfgall" not in x["keys"]:
+        return {}
+    k = x["keys"].index("dfgall")
+    got = {int(i): p["season"][k][:2] for i, p in x["players"].items() if i.isdigit() and len(p.get("season") or []) > k and p["season"][k]}
+    return {i: (float(v), float(n)) for i, (v, n) in got.items() if v is not None and n}
+
+
+def saved(y, weights=SAVES):
+    """{id: points of FG% opponents shoot under their usual with him defending, past the average center}: centers only, held toward that average by SAVED shots."""
+    d = everyone()
+    men, top, n = [int(i) for i in d.id[(d.y == y) & (d.pos == "Center")]], {}, {}
+    for h, w in enumerate(weights):
+        at = shots_at(F.season(y - h))
+        for i in men:
+            if i in at:
+                top[i], n[i] = top.get(i, 0) + w * at[i][1] * at[i][0], n.get(i, 0) + w * at[i][1]
+    if not n:
+        return {}
+    usual = sum(top.values()) / sum(n.values())
+    return {i: -(top[i] - usual * n[i]) / (n[i] + SAVED) for i in n}
 
 
 @functools.lru_cache(None)
@@ -168,7 +202,8 @@ def baseline(y, weights):
 @functools.lru_cache(8)
 def five(y):
     """One regular season's lineups as normal equations over its men (offense first, then defense), the home edge and the league's own
-    level taken out: (ids, matrix, right side). Threes and free throws are counted at what the five on the floor usually make."""
+    level taken out: (ids, matrix, right side, the right side for defense). Threes and free throws are counted at what the five on the floor
+    usually make; the second right side has TWOS of the luck on twos away from the rim out as well."""
     f = os.path.join(F.ROOT, "public", "bcs", "data", "stints", F.season(y) + ".json.gz")
     if not os.path.exists(f):
         return None
@@ -205,7 +240,10 @@ def five(y):
     a = np.bincount((at[:, :, None] * size + at[:, None, :]).ravel(), (np.array(many)[:, None, None] * sign[:, :, None] * sign[:, None, :]).ravel(), size * size).reshape(size, size)
     b = np.bincount(at.ravel(), (np.array(scored)[:, None] * sign).ravel(), size)
     z, w = a[:2 * n, 2 * n:], np.linalg.inv(a[2 * n:, 2 * n:])
-    return list(spot), a[:2 * n, :2 * n] - z @ w @ z.T, b[:2 * n] - z @ w @ b[2 * n:]
+    t = twos.load().get(F.season(y)) or {"men": {}, "home": 0, "all": 0}
+    his = np.array([t["men"].get(str(i), (0, 0)) for i in spot], float).reshape(-1, 2)
+    c = b - TWOS * 100 * np.r_[his[:, 0], -his[:, 1], t["home"], t["all"]]
+    return list(spot), a[:2 * n, :2 * n] - z @ w @ z.T, *(q[:2 * n] - z @ w @ q[2 * n:] for q in (b, c))
 
 
 @functools.lru_cache(None)
@@ -234,36 +272,38 @@ def starts_from():
 
 
 def lifted(y, start, seasons=SEASONS, weights=None, pull=PULL, got=None):
-    """{id: [box score on offense, on defense, what his lineups did beyond it on offense, on defense]}, points per 100, as of season y."""
+    """{id: [box score on offense, on defense, what his lineups did beyond it on offense, on defense]}, points per 100, as of season y.
+    Offense is read off the points as scored, defense off the points less some of the opponents' luck (five)."""
     use = [(DECAY ** h, (got or fives())[y - h]) for h in range(seasons) if y - h >= FEED]
     use = [(w, s) for w, s in use if s]
     if not use:
         return {}
     ids = sorted({i for _, s in use for i in s[0]}, key=str)
     spot, n = {i: k for k, i in enumerate(ids)}, len(ids)
-    a, b = np.zeros((2 * n, 2 * n)), np.zeros(2 * n)
-    for w, (men, m, r) in use:
+    a, b = np.zeros((2 * n, 2 * n)), np.zeros((2 * n, 2))
+    for w, (men, m, *r) in use:
         k = np.array([spot[i] for i in men])
         k = np.r_[k, n + k]
         a[np.ix_(k, k)] += w * m
-        b[k] += w * r
+        b[k] += w * np.column_stack(r)
     v = baseline(y, weights or looks())
     v = np.array([v.get(i, (LOW, LOW, 2 * LOW)) for i in ids])
     box = np.r_[start[0] * v[:, 0] + start[2] * v[:, 2], start[1] * v[:, 1] + start[3] * v[:, 2]]
-    more = np.linalg.solve(a + np.diag(np.repeat(np.array(pull, float), n)), b - a @ box)
-    return {i: np.r_[box[[k, n + k]], more[[k, n + k]]] for i, k in spot.items() if i in book().get(y, {})}
+    more = np.linalg.solve(a + np.diag(np.repeat(np.array(pull, float), n)), b - (a @ box)[:, None])
+    return {i: np.r_[box[[k, n + k]], more[k, 0], more[n + k, 1]] for i, k in spot.items() if i in book().get(y, {})}
 
 
 def court(season):
-    """{player id: [box score, what his lineups did beyond it, % of games started, and the first two again from this season alone]}, in
-    points per 100 at what offense and defense count for. None where there is none."""
+    """{player id: [box score, what his lineups did beyond it (for a center, and what shots he defended add), % of games started, and the first
+    two again from this season alone]}, in points per 100 at what offense, defense and shots defended count for. None where there is none."""
     y, m = int(season[:4]), F.load("pipeline", "basketball", "contract_value", "mix.json")
     ids = players("savant-current.json").get(season) or players("savant-data.json")[season]
     got = {q: five(q) for q in range(max(y - SEASONS + 1, FEED), y + 1)}
     k, st = np.array([m["weights"]["off"], m["weights"]["def"]]), started(season)
-    say = lambda v: [None, None] if v is None else [round(float(v[:2] @ k), 7), round(float(v[2:] @ k), 7)]  # noqa: E731
+    say = lambda v, s: [None, None] if v is None else [round(float(v[:2] @ k), 7), round(float(v[2:] @ k + m["weights"]["saves"] * s), 7)]  # noqa: E731
     whole, alone = lifted(y, m["start"], got=got), lifted(y, m["start"], 1, (1.0,), got=got)
-    return {str(i): [*say(whole.get(i)), None if st.get(i) is None else round(float(st[i]), 2), *say(alone.get(i))] for i in ids}
+    s, now = saved(y), saved(y, (1.0,))
+    return {str(i): [*say(whole.get(i), s.get(i, 0)), None if st.get(i) is None else round(float(st[i]), 2), *say(alone.get(i), now.get(i, 0))] for i in ids}
 
 
 def write(season):
@@ -287,6 +327,8 @@ def ratings(d, start, got=None):
     now = {int(y): lifted(int(y), start, got=got) for y in d.y.unique()}
     v = np.array([now[y].get(i, np.full(4, np.nan)) for i, y in zip(d.id.astype(int), d.y.astype(int))])
     x = pd.DataFrame({"off": v[:, 0] + v[:, 2], "def": v[:, 1] + v[:, 3]})
+    guards = {int(y): saved(int(y)) for y in d.y.unique()}
+    x["saves"] = [guards[y].get(i, 0.0) for i, y in zip(d.id.astype(int), d.y.astype(int))]
     x["starts"] = [started(F.season(int(y))).get(int(i), np.nan) for i, y in zip(d.id, d.y)]
     x["rate"], x["bpm"] = d.rate, pd.to_numeric(d.bpm)
     x["orapm"], x["drapm"] = F.rapm(d.id.values, d.y.values)[:, :2].T
@@ -387,7 +429,7 @@ def main(folder):
     full = q.test()
     tests = {"seasons": len(full), "from": F.season(min(full)), "to": F.season(max(full)), "mix": {"team": miss(full, 0), "on_off": miss(full, 2)}}
     for name, only in (("rate", ("rate",)), ("bpm", ("bpm",)), ("rapm", ("orapm", "drapm")), ("before", OTHERS + ("starts",)),
-                       ("without_off", ("def", "starts")), ("without_def", ("off", "starts")), ("without_starts", ("off", "def"))):
+                       *(("without_" + k, tuple(q for q in RATINGS if q != k)) for k in RATINGS)):
         r = q.test(only)
         tests[name] = {"team": miss(r, 0), "on_off": miss(r, 2), "mix_better": sum(bool(full[t][0] < r[t][0]) for t in full),
                        "lineups_better": sum(bool(full[t][4] < r[t][4]) for t in full)}

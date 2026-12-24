@@ -129,7 +129,7 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
       put('dealnet', i, Math.round(w.net)); put('dealworth', i, Math.round(w.worth)); put('moneysure', i, Math.round(w.owed))
       if (w.ext) put('extnet', i, Math.round(w.ext.net))
       const h = SP.wholeDeals(S, fore, true).by[id]
-      if (h && !h.none) { put('dealnetwell', i, Math.round(h.net)); put('worthwell', i, Math.round(h.years[0].worth)) }
+      if (h && !h.none) { put('dealnetwell', i, Math.round(h.net)); put('worthwell', i, Math.round(h.year)) }
       if (SP.thin(fore, id)) for (const k of ['dealnet', 'dealworth', ...(w.ext ? ['extnet'] : []), ...(h && !h.none ? ['dealnetwell', 'worthwell'] : [])]) low(k, i)
     }
     const paid = S.all.map((r) => [r, at.get(r.id)]).filter(([r, i]) => i != null && r.pay >= model.floor)

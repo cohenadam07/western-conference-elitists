@@ -136,13 +136,15 @@ def every(F, now, two, sal, well=False):
         for _ in rows[1:]:
             caps.append(caps[-1] * growth)
         salary = [d] + [r[1] for r in rows[1:]]
-        pay = [a / c for a, c in zip(salary, caps)]
-        worth = [two["healthy"][i] if well else two["worth"][i][0]] + [w[k] for k in range(len(rows) - 1)]
+        goes, rest = two["rest"][i]           # from today: this season's pay for the games his team has left, and his play in the ones he should be in
+        year = two["healthy"][i] if well else two["worth"][i][0]
+        pay = [a / c * (1 if k else rest) for k, (a, c) in enumerate(zip(salary, caps))]
+        worth = [year * (rest if well or goes is None else goes)] + [w[k] for k in range(len(rows) - 1)]
         values, stays = through(rows, worth, pay, caps, F, to_play)
         now_ = sal["cap"]
         counts = [(values[k] - values[k + 1]) * now_ for k in range(len(rows))]
         x = [r[4] for r in rows]
-        out[i] = {"net": values[0] * now_, "pay": sum(pay) * now_, "worth": sum(worth) * now_, "salary": sum(salary), "n": len(rows), "counts": counts, "stays": stays, "owed": sum((r[3] or 0) if r[2] else a for r, a in zip(rows, salary)),
+        out[i] = {"net": values[0] * now_, "pay": sum(pay) * now_, "worth": sum(worth) * now_, "salary": sum(salary), "n": len(rows), "span": len(rows) - 1 + rest, "year": year * now_, "counts": counts, "stays": stays, "owed": sum((r[3] or 0) if r[2] else a for r, a in zip(rows, salary)),
                   "ext": sum(c for c, e in zip(counts, x) if e) if any(x) else None, "pool": d / sal["cap"] >= floor, "seasons": [r[0] for r in rows]}
         if p and len(rows) > 1:
             n = len(rows) - 1
@@ -153,7 +155,7 @@ def every(F, now, two, sal, well=False):
         if v.get("pool"):
             v["rank"] = 1 + sum(1 for x in ranks if x > v["net"] + 1)
     # his place among the contracts that pay most like his, a season
-    held = [(math.log(v["pay"] / v["n"]), v["net"] / v["n"], i) for i, v in out.items() if v.get("pool")]
+    held = [(math.log(v["pay"] / v["span"]), v["net"] / v["span"], i) for i, v in out.items() if v.get("pool")]
     for at, net, i in held:
         gaps = sorted(abs(at - x) for x, _, j in held if j != i)
         near = [q for x, q, j in held if j != i and abs(at - x) <= gaps[min(39, len(gaps) - 1)] + 1e-9]

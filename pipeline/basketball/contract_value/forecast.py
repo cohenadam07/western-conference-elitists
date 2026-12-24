@@ -28,7 +28,7 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      on to be worth, the ones who washed out counted at zero. And aging, past 30: the lines take the same off
      every older player, and they take too much off the best and too little off the rest. So how much of what they took off is given back,
      or taken off again, is learned from two numbers, one for everyone and one for how far his BPM is over 2. At most all of it comes back:
-     a birthday never makes anyone worth more.
+     a birthday never makes anyone worth more. His minutes are done the same way, with two numbers of their own (stays_on), for step 7.
   6. Players most like him (trees.json.gz). Lines on each stat miss what only shows in combinations: an old star who still shoots ages
      nothing like one who lived at the rim. So a quarter of what each season is worth comes from TREES decision trees that sort every
      player-season since 2008-09 by the same inputs and by the number the lines above came to, and answer with what the ones who ended up
@@ -74,7 +74,8 @@ import value as SV  # noqa: E402
 from injuries import WORDS  # noqa: E402
 
 FIRST = "1996-97"                 # the first season with counted possessions
-PROVEN = 2.0                      # a rating a point above this is a star, whose games lost hurt count as played in how proven he is; none at it or below
+PROVEN = 2.0                      # a rating a point above this is a star, whose games lost hurt count as played in how proven he is; none at it or below. And
+                                  # part way through a season, whose missing possessions so far are filled in at his role before his minutes are read
 BACK = 8                          # seasons a stat may look back, this one included
 AHEAD = 5                         # seasons forecast
 SO_FAR = 5               # games of a season under way that say as much of his role as all of the last one
@@ -372,6 +373,10 @@ def settled(d, part=1.0, only=None, unhurt=False):
             hurt = np.minimum(lag[j][["heals", "lasts", "nags"]].sum(axis=1).values, 1) * (np.where(now, part, 1.0) if j == 0 else 1.0)
             n = n + (lag[j].extra.values * lag[j].usual.values / 48 * (np.where(now, part, 1.0) if j == 0 else 1.0) if unhurt else proven * hurt * r[j]["role"]) * 100 * FULL
         b["know"] += LOOK["rt"][2] ** j * n / (np.where(now, part, 1.0) if j == 0 else 1.0)
+        if j == 0:
+            # and what he is short of a season under way, at his role, for the part still to come: "at its pace" reads 3 games of 30 as a whole season lost.
+            # It counts for a star's minutes and nowhere else (minutes_inputs)
+            b["owed"] = np.where(now, (1 - part) * np.maximum(r[0]["role"] * 100 * FULL - n / part, 0), 0.0)
     # one torn ACL, Achilles or knee tendon can take two seasons, and is still one injury
     bad, tear = [r[j]["hurt"] >= REPEAT for j in range(3)], [tore(b.id, b.y - j) > 0 for j in range(3)]
     same = sum((bad[j] & bad[j + 1] & tear[j] & tear[j + 1]).astype(int) for j in range(2))
@@ -425,7 +430,9 @@ def minutes_inputs(b, level):
                       "low": np.maximum(0.2 - b.role0, 0)})
     x["age"], x["young"], x["old"], x["older"] = a - 27, young, old, older
     x["young_role"], x["old_role"], x["older_role"] = young * b.role0, old * b.role0, older * b.role0
-    s = np.log(b.know + 500)
+    # a star who has played little of the season under way is not less proven for it: forecasts made 15, 30 and 45 games into 2011 to 2024 had such men
+    # at 29.9 minutes, and they played 31.4. Closer for them in 12 of 14 seasons next year and 10 of 13 the year after; worse for anyone below a star
+    s = np.log(b.know + 500 + b.owed * np.clip(level - PROVEN, 0, 1))
     x["level"], x["good"], x["poor"] = level, np.maximum(level, 0), np.minimum(level + 3, 0)
     x["level_role"], x["level_old"], x["sample"], x["level_sample"] = level * b.role0, level * old, s, level * s
     # a good player keeps his minutes longer. Counted up to +3 only: past that there are too few old stars to learn from,
@@ -440,6 +447,8 @@ def minutes_inputs(b, level):
     x["pick_role"], x["pick_new"] = x["pick"] * b.role0, x["pick"] * 1000 / (1000 + b.know)
     x["po"], x["young_po"] = b.po, b.po * np.clip(GROWN + 0.5 - b.age, 0, 3) / 3
     x["height"], x["weight"], x["weight_old"] = b.ht - 79, (b.wt - 215) / 10, (b.wt - 215) / 10 * old
+    # coaches keep the men who carry an offense on the floor longer than their level says
+    x["usg"], x["usg_good"] = b.f_usg, b.f_usg * np.clip(level, 0, 3)
     return x
 
 
@@ -515,6 +524,15 @@ def aging_inputs(b):
 def given_back(b, c):
     """That share: 1 is all of what the lines took off for his age, 0 none, -1 as much again."""
     return np.clip(aging_inputs(b) @ np.array(c), -1, 1)
+
+
+def stays_on(b, mins, at30, shares):
+    """His minutes with the same done for them: part of what the lines take off past 30 given back to the best, or taken off again (`shares`, players x
+    seasons ahead). Never more than at 30, and from 32 on never more than the season before."""
+    out = np.maximum(mins + np.maximum(at30 - mins, 0) * shares, 0)
+    for h in range(1, out.shape[1]):
+        out[:, h] = no_later_rise(b, out[:, h], out[:, h - 1])
+    return out
 
 
 THIN = 10                  # minutes a game
@@ -596,13 +614,16 @@ def like_him(b, w, forest):
 
 
 def valued(b, lev, mins, model, floor, forest=None, unhurt=None):
-    """What each season is worth as a share of the cap: the price, growth and aging, the players most like him, then titles in place of wins. And what that last step added alone."""
+    """What each season is worth as a share of the cap: the price, growth and aging, the players most like him, then titles in place of wins. What that
+    last step added alone. And his minutes, with what the best keep of them past 30."""
     w, him = worth(lev, mins, model["price"], floor), b if unhurt is None else unhurt
-    faded = np.maximum(worth(*ahead(at_thirty(b), model, None if unhurt is None else at_thirty(unhurt)), model["price"], floor) - w, 0)
+    lev30, mins30 = ahead(at_thirty(b), model, None if unhurt is None else at_thirty(unhurt))
+    faded = np.maximum(worth(lev30, mins30, model["price"], floor) - w, 0)
     grown = np.maximum(w + faded * np.array([given_back(b, c) for c in model["aging"]]).T + np.array([growth_inputs(him, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
     both = np.maximum((1 - TOGETHER) * grown + TOGETHER * like_him(him, grown, forest or trees()), floor)
-    out = crowned(both, mins, b.age, model["price"], floor)
-    return out, out - both
+    on = stays_on(b, mins, mins30, np.array([given_back(b, c) for c in model["aging_minutes"]]).T)
+    out = crowned(both, on, b.age, model["price"], floor)
+    return out, out - both, on
 
 
 def pays(s):
@@ -672,7 +693,7 @@ def main():
         b = settled(d, part, only=y)
         b = b[(b.ly == y) | b.id.astype(str).isin(contracts)].reset_index(drop=True)
         lev, mins = ahead(b, model)
-        w, crown = valued(b, lev, mins, model, floor)
+        w, crown, mins = valued(b, lev, mins, model, floor)
         # what one thing is worth to him: the same forecast with only that thing changed
         same = {}
         same["age"] = b.assign(age=27.0, exp=b.exp - (b.age - 27))
@@ -686,7 +707,7 @@ def main():
         # and with injuries off: as if he had not lost a game hurt in the last three seasons, and was not coming back from a tear
         whole = settled(d, part, only=y, unhurt=True).set_index("id").loc[b.id].reset_index()
         lev_, mins_ = ahead(healthy(b), model, whole)
-        w_ = valued(healthy(b), lev_, mins_, model, floor, unhurt=whole)[0]
+        w_, _, mins_ = valued(healthy(b), lev_, mins_, model, floor, unhurt=whole)
         why = load("pipeline", "basketball", "contract_value", "injuries.json")
         players, lost = {}, lost_one(b, lev[:, 0])
         for i, p in enumerate(b.itertuples()):

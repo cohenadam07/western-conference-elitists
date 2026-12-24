@@ -200,12 +200,15 @@ test('the whole contract: what is left on it, an extension that has not started,
   await p.until('#pvStats .pv-row'); p.w.setSeason(NOW); await p.until('#pvWhole')
   const pay = t.y.reduce((a, y) => a + y[0], 0)
   // each season is a share of its own cap, in this season's dollars; the contract's own figures stand beside it
-  const cap = JSON.parse(file(`contracts/s/${NOW}.json`)).cap, now_ = (y, i) => (i ? (y[0] * cap) / F.caps[i - 1] : y[0]), today = t.y.reduce((a, y, i) => a + now_(y, i), 0)
+  const cap = JSON.parse(file(`contracts/s/${NOW}.json`)).cap, now_ = (y, i) => (i ? (y[0] * cap) / F.caps[i - 1] : y[0])
+  // and of this season only what his team still has to pay
+  const left = 1 - p.w.SavantPaid.teamGames(cur)[cur.find((q) => String(q.id) === String(id)).team] / 82, still = (y, i) => now_(y, i) * (i ? 1 : left), today = t.y.reduce((a, y, i) => a + still(y, i), 0)
+  assert.ok(left > 0 && left < 1 && card().includes(`Left to pay from today`) && card().includes(`Only the ${Math.round(100 * left)}% left of it counts`), card())
   assert.ok(card().includes(m(today)) && card().includes('The contract itself says $' + (pay / 1e6).toFixed(0) + 'M') && /to his team, \d+(st|nd|rd|th) of \d+ paid like him\s*Worth \d+% of what he is paid\. .*Among all \d+ contracts he is \d+(st|nd|rd|th)/.test(card()), card())
   t.y.forEach((y, i) => assert.ok(card().includes(`Pays ${((100 * now_(y, i)) / cap).toFixed(1)}% (${m(y[0])})`), `season ${i}: ${card()}`))
   assert.equal(p.d.querySelectorAll('#pvWhole .pv-dy').length, t.y.length)
   assert.equal(p.d.querySelectorAll('#pvWhole .pv-parts li').length, 2); assert.equal(p.d.querySelectorAll('#pvWhole .t').length, 1)
-  assert.match(card(), /His extension, not started yet/); assert.ok(card().includes(`pays ${m(t.y.reduce((a, y, i) => a + (i >= t.x ? now_(y, i) : 0), 0))}`), card())
+  assert.match(card(), /His extension, not started yet/); assert.ok(card().includes(`pays ${m(t.y.reduce((a, y, i) => a + (i >= t.x ? now_(y, i) : 0), 0))}`) && card().includes(`pays ${m(t.y.reduce((a, y, i) => a + (i < t.x ? still(y, i) : 0), 0))}`), card())
   assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(card()), card())
   // the page's first card, above this season and the new deal
   assert.ok(p.d.querySelector('#vtab .pv-o0').contains(p.d.getElementById('pvWhole')))
@@ -228,7 +231,7 @@ test('the whole contract: what is left on it, an extension that has not started,
   const l = await visit('#lb?r=dealnet&c=moneyleft,dealworth&o=rev'), col = () => [...l.d.querySelectorAll('#lbTable tr')].slice(1).map((r) => dollars(r.querySelectorAll('td')[2].textContent))
   await l.until('#lbTable .lb-name')
   assert.ok(col().length === 25 && col().every((x, i, a) => x < 0 && (!i || x >= a[i - 1])), col().join())
-  assert.match(l.d.getElementById('lbHint').textContent, /every season left on it, this one included/)
+  assert.match(l.d.getElementById('lbHint').textContent, /everything left on it from today, the rest of this season included/)
   assert.deepEqual(l.errors, [])
 })
 
