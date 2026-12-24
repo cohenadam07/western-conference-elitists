@@ -218,8 +218,11 @@ test('the whole contract: what is left on it, an extension that has not started,
   // and of this season only what his team still has to pay
   const left = 1 - p.w.SavantPaid.teamGames(cur)[cur.find((q) => String(q.id) === String(id)).team] / 82, still = (y, i) => now_(y, i) * (i ? 1 : left), today = t.y.reduce((a, y, i) => a + still(y, i), 0)
   assert.ok(left > 0 && left < 1 && card().includes(`Left to pay from today`) && card().includes(`Only the ${Math.round(100 * left)}% left of it counts`), card())
-  assert.ok(card().includes(m(today)) && card().includes('The contract itself says $' + (pay / 1e6).toFixed(0) + 'M') && /to his team, \d+(st|nd|rd|th) of \d+ paid like him\s*Worth \d+% of what he is paid\. .*Among all \d+ contracts he is \d+(st|nd|rd|th)/.test(card()), card())
+  assert.ok(card().includes(m(today)) && card().includes('The contract itself says $' + (pay / 1e6).toFixed(0) + 'M') && /to his team, \d+(st|nd|rd|th) of \d+ paid like him\s*Worth \d+% of what he is paid: about \$\d+M a season against \$\d+M\. .*Among all \d+ contracts he is \d+(st|nd|rd|th)/.test(card()), card())
   t.y.forEach((y, i) => assert.ok(card().includes(`Pays ${((100 * now_(y, i)) / cap).toFixed(1)}% (${m(y[0])})`), `season ${i}: ${card()}`))
+  // a minus is not a player worth nothing (Adam, Dec 24 2026: "he's basically worthless?"): what he gives a season stands beside what he is paid for it
+  const [, share, gives, costs] = card().match(/Worth (\d+)% of what he is paid: about \$(\d+)M a season against \$(\d+)M/), seasons = t.y.length - 1 + left
+  assert.ok(Math.abs(costs - today / seasons / 1e6) <= 0.51 && Math.abs(gives - (share / 100) * costs) <= 1, `${gives} and ${costs} a season over ${seasons}`)
   assert.equal(p.d.querySelectorAll('#pvWhole .pv-dy').length, t.y.length)
   assert.equal(p.d.querySelectorAll('#pvWhole .pv-parts li').length, 2); assert.equal(p.d.querySelectorAll('#pvWhole .t').length, 1)
   assert.match(card(), /His extension, not started yet/); assert.ok(card().includes(`pays ${m(t.y.reduce((a, y, i) => a + (i >= t.x ? now_(y, i) : 0), 0))}`) && card().includes(`pays ${m(t.y.reduce((a, y, i) => a + (i < t.x ? still(y, i) : 0), 0))}`), card())
@@ -230,6 +233,7 @@ test('the whole contract: what is left on it, an extension that has not started,
   const list = () => [...p.d.querySelectorAll('#pvList .pv-peer')], dollars = (x) => +x.replace(/[^\d.]/g, '') * (/K/.test(x) ? 0.001 : 1) * (/−/.test(x) ? -1 : 1), net = (b) => dollars(b.querySelector('.m b').textContent)
   const down = list().slice(0, 10).map(net); assert.ok(down.length === 10 && down.every((x, i) => x < 0 && (!i || x >= down[i - 1])), down.join())
   assert.equal(list().filter((b) => b.classList.contains('me')).length, 1, 'he is in the list, wherever he stands')
+  assert.ok(list().every((b) => /^worth −?\$[\d.]+[MK]?/.test(b.querySelector('small').textContent)), 'every contract in the list says what it is worth, not only the difference')
   p.tap('[data-pv=end][data-v=best]')
   const up = list().slice(0, 10).map(net); assert.ok(up.every((x, i) => x > 0 && (!i || x <= up[i - 1])), up.join())
   assert.equal(p.d.querySelector('[data-pv=end][data-v=best]').getAttribute('aria-pressed'), 'true')
@@ -237,7 +241,7 @@ test('the whole contract: what is left on it, an extension that has not started,
   const own = list().slice(0, 10).map(net); assert.ok(own[0] <= up[0] && own.every((x, i) => x > 0 && (!i || x <= own[i - 1])), own.join())
   // against contracts that pay like his: about forty, by the season
   p.tap('[data-pv=who][data-v=like]'); const like = list().slice(0, 10).map(net)
-  assert.ok(like.every((x, i) => !i || x <= like[i - 1]) && /^\$\d+M a season/.test(list()[0].querySelector('.m').textContent) && /4\d contracts paying about what his does/.test(p.words(p.d.getElementById('pvList'))), p.words(p.d.getElementById('pvList')))
+  assert.ok(like.every((x, i) => !i || x <= like[i - 1]) && /worth \$\d+M, paid \$\d+M a year/.test(p.words(list()[0])) && /^a season/.test(list()[0].querySelector('.m').textContent) && /4\d contracts paying about what his does/.test(p.words(p.d.getElementById('pvList'))), p.words(p.d.getElementById('pvList')))
   const go = list().find((b) => !b.disabled && !b.classList.contains('me')).dataset.go; p.tap(`#pvList [data-go="${go}"]`)
   await p.until(() => p.w.location.search.startsWith(`?p=${go}&`), 'the player tapped')
   assert.deepEqual(p.errors, [])

@@ -150,22 +150,28 @@ def teams(folder, last):
     return net, pd.DataFrame(mins, columns=["y", "id", "team", "m"])
 
 
+# what chance alone does to a season's BPM, points per 100 squared times his possessions: 462 of them are as much luck as him (F.TRUST), and men differ by 2.6
+LUCK = 462 * 2.6 ** 2
 LEAST = 0.25             # a season with fewer of its games than this, the rest lost hurt, says nothing about what he is worth when he plays
 
 
 def outcomes(b, d, last):
     """What each player went on to do, one frame for each season ahead. `ms` is his share of his team's minutes in the games he could play,
     so a game lost hurt counts neither for him nor against him, and a season lost nearly whole is not known. Out of the league is zero.
-    `played` is his share of all his team's minutes, missed games and all. `usg` is his usage against the average at his position, held toward it."""
-    usual = d[d.usg.notna()].assign(v=lambda x: x.usg.astype(float) * x.poss).groupby(["y", "pos"])[["v", "poss"]].sum().pipe(lambda g: g.v / g.poss)
-    use = lambda q: pd.to_numeric(q.usg) - F.at(usual, q.index.get_level_values(1), q.pos).values  # noqa: E731
+    `played` is his share of all his team's minutes, missed games and all. `usg` is the usage he is given credit for (F.carried): his usage and his
+    true shooting against the average at his position, each held toward it."""
+    def over(k, by):
+        x = d[d[k].notna() & (d[by] > 0)]
+        usual = x.assign(v=x[k].astype(float) * x[by]).groupby(["y", "pos"])[["v", by]].sum().pipe(lambda g: g.v / g[by])
+        return lambda q: ((pd.to_numeric(q[k]) - F.at(usual, q.index.get_level_values(1), q.pos).values) * q[by] / (q[by] + F.LOOK[k][3])).fillna(0)
+    use, shot = over("usg", "poss"), over("ts", "ts_n")
     k_ = d.assign(bc=d.bp - F.at(d.assign(v=d.bp * d.poss).groupby(["y", "pos"])[["v", "poss"]].sum().pipe(lambda g: g.v / g.poss), d.y, d.pos).values).set_index(["id", "y"])
     role = b.assign(lost=((b.hurt0 > F.OUT_LONG) & (b.gs0 < LEAST)).astype(float), role0=b.role0 * b.here0).set_index(["id", "y"])[["role0", "lost"]]
     out = []
     for h in range(1, F.AHEAD + 1):
         q, r = F.at(k_, b.id, b.y + h), F.at(role, b.id, b.y + h)
         o = pd.DataFrame({"known": (b.y + h <= last).values & ~(r.lost.fillna(0).values > 0), "poss": q.poss.fillna(0).values, "rate": q.rate.fillna(0).values, "bpm": q.bp.fillna(0).values, "bc": q.bc.fillna(0).values,
-                          "usg": (use(q) * q.poss / (q.poss + F.LOOK["usg"][3])).fillna(0).values, "onoff": q.oo.fillna(0).values, "ow": np.where(q.oo.notna(), q.ow.fillna(0), 0), "ms": r.role0.fillna(0).values, "played": (q["min"] / (48 * q.G)).fillna(0).values})
+                          "usg": F.carried(use(q), shot(q)), "onoff": q.oo.fillna(0).values, "ow": np.where(q.oo.notna(), q.ow.fillna(0), 0), "ms": r.role0.fillna(0).values, "played": (q["min"] / (48 * q.G)).fillna(0).values})
         out.append(o)
     return out
 
@@ -598,24 +604,27 @@ def held(q, level=0.0):
 def misses(b, w, ms, o, prices):
     """How far a forecast lands from what he does, in points a game against a man any team can have, for each season ahead: two functions of the
     summer, which know only seasons played by then. The first summers borrow the first ones measured. One is the spread for a regular (F.THIN
-    minutes a game or more), one number a season; the other what it is read from by minutes and age (F.spread)."""
-    e = np.full_like(w, np.nan)
+    minutes a game or more), one number a season; the other what it is read from by minutes and age (F.spread). The hot and cold shooting inside the
+    season he is held to (LUCK) is taken out: every season behind the title odds already has its own."""
+    e, by_luck = np.full_like(w, np.nan), np.zeros_like(w)
+    credit = F.carried(b.f_usg, b.f_ts)
     for y, p in prices.items():
         now = (b.y == y).values
-        e[now] = -F.points_in(w[now], ms[now], p) - (p["free"] + p["load"] * b.f_usg.values[now, None]) * ms[now] * 48 / F.TP.STARTER
+        e[now] = -F.points_in(w[now], ms[now], p) - (p["free"] + p["load"] * credit[now, None]) * ms[now] * 48 / F.TP.STARTER
         for h in range(F.AHEAD):
             q = o[h][now]
             e[now, h] += np.where(q.known.values, (held(q) + (p["free"] + p["load"] * q.usg.values) * 48 / F.TP.STARTER) * q.ms.values, np.nan)
+            by_luck[now, h] = LUCK * q.poss.values / (q.poss.values + 900) ** 2 * q.ms.values ** 2
     big = np.where(48 * ms < F.THIN, np.nan, e)
 
     def seen(y, h, v):
         return (b.y <= max(y - h - 1, int(b.y[~np.isnan(v[:, h])].min()) + 1)).values & ~np.isnan(v[:, h])
 
     def off(y):
-        return [round(float(np.std(big[seen(y, h, big), h])), 3) for h in range(F.AHEAD)]
+        return [round(float(np.sqrt(np.var(big[k, h]) - by_luck[k, h].mean())), 3) for h in range(F.AHEAD) for k in [seen(y, h, big)]]
 
     def spread(y):
-        return [[round(float(c), 4) for c in learn(F.spread_inputs(ms[k, h], b.age.values[k]).T, e[k, h] ** 2)] for h in range(F.AHEAD) for k in [seen(y, h, e)]]
+        return [[round(float(c), 4) for c in learn(F.spread_inputs(ms[k, h], b.age.values[k]).T, e[k, h] ** 2 - by_luck[k, h])] for h in range(F.AHEAD) for k in [seen(y, h, e)]]
     return off, spread
 
 
@@ -1076,14 +1085,15 @@ def main(folder):
     plain, w = w, w.copy()
     real, got, raw, toward = (np.full((n, F.AHEAD), np.nan) for _ in range(4))
     off, spread = misses(b, plain, ms, o, prices)
+    credit = F.carried(b.f_usg, b.f_ts)
     for y, p in prices.items():
         now = (b.y == y).values
         seen = now & ~np.isnan(plain[:, 0])
         p["off"], p["spread"] = off(y), spread(y)
         p["titles"] = 1.0
-        up = F.crowned(plain[seen, :1], ms[seen, :1], b.age[seen], b.f_usg[seen], {**p, "spread": p["spread"][:1]}, -1.0, curve)[:, 0]
+        up = F.crowned(plain[seen, :1], ms[seen, :1], b.age[seen], credit[seen], {**p, "spread": p["spread"][:1]}, -1.0, curve)[:, 0]
         p["titles"] = F.TP.settle(up, plain[seen, 0].sum(), floor, most_paid(b.exp[seen]))
-        w[now] = F.crowned(plain[now], ms[now], b.age[now], b.f_usg[now], p, floor, curve)
+        w[now] = F.crowned(plain[now], ms[now], b.age[now], credit[now], p, floor, curve)
         for h in range(F.AHEAD):                            # what they went on to do: as it was, held back for the possessions behind it, and with the games they missed out
             q, k = o[h], now & o[h].known.values
             did, he, up = (q.rate.values + q.bc.values) / 2, 48 * q.ms.values, lambda x: F.TP.rise(x * he / 48, he, p["free"], curve, 0.0, p["load"] * q.usg.values)  # noqa: B023
@@ -1100,6 +1110,7 @@ def main(folder):
     assert t["miss"] < t["miss_by_wins"] and t["better_in"] > 0.6 * t["summers"], f"the price by titles is no closer to what players sign for: {t}"
     tests["titles"]["before_opening_night"] = {k: v for k, v in titles(signed(b, w, True), signed(b, plain, True)).items() if isinstance(v, dict)}
     tests["titles"]["wins"] = star_wins.study(b, lev)
+    tests["titles"]["missed"] = star_wins.missed(b, lev)
     # a new team against his own: the card says it only while it holds, by more than chance, over all of them and in both halves
     tests["moves"] = changed_teams(b, d, w, raw)
     model["moves"] = tests["moves"] if all(v["gap"] + v["give_or_take"] < 0 for v in (tests["moves"], *tests["moves"]["halves"])) else None

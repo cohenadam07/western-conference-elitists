@@ -310,22 +310,28 @@ def court(season):
     return _COURT[season]
 
 
-def carried(season, part):
-    """{id: how much more of the offense he uses than the average at his position}, over eight seasons: one back counts a quarter of the one after it (of
-    a season under way, `part` of it gone, the older ones are that much nearer), and 219 possessions of the average are mixed in."""
+def carried(season, part, clanks=0.03):
+    """{id: how much more of the offense he uses than the average at his position}, as far as his shooting earns it: all of it from the average true shooting at his
+    position up, none from three points under (`clanks`), a straight line between; less use than the average counts in full. Each over eight seasons: one back counts a
+    quarter of the one after it for usage and half for shooting (of a season under way, `part` of it gone, the older ones are that much nearer), and 219
+    possessions and 266 attempts of the average are mixed in."""
     _, rows = fitter()
-    top, n = Counter(), Counter()
-    for j, s in enumerate([season, *earlier(season, 7)]):
-        seen = [(str(r["id"]), r["pos"], r["poss"], r["usg"]) for r in rows.get(s, []) if s >= "1996-97" and r["usg"] is not None and r["poss"]]
-        plays, by = Counter(), Counter()
-        for _, pos, m, u in seen:
-            plays[pos] += m * u
-            by[pos] += m
-        for i, pos, m, u in seen:
-            w = m * (0.25 ** (j - (1 - part) / 2) if j else 1)
-            top[i] += w * (u - plays[pos] / by[pos])
-            n[i] += w
-    return {i: x / (n[i] + 219) for i, x in top.items()}
+
+    def over(k, by, back, own):
+        top, n = Counter(), Counter()
+        for j, s in enumerate([season, *earlier(season, 7)]):
+            seen = [(str(r["id"]), r["pos"], r[by], r[k]) for r in rows.get(s, []) if s >= "1996-97" and r[k] is not None and r[by]]
+            plays, all_ = Counter(), Counter()
+            for _, pos, m, u in seen:
+                plays[pos] += m * u
+                all_[pos] += m
+            for i, pos, m, u in seen:
+                w = m * (back ** (j - (1 - part) / 2) if j else 1)
+                top[i] += w * (u - plays[pos] / all_[pos])
+                n[i] += w
+        return {i: x / (n[i] + own) for i, x in top.items()}
+    shoots = over("ts", "ts_n", 0.5, 266)
+    return {i: x * min(max(1 + shoots.get(i, 0) / clanks, 0), 1) if x > 0 else x for i, x in over("usg", "poss", 0.25, 219).items()}
 
 
 def home(season, men, level):

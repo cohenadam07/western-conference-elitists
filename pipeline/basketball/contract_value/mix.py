@@ -304,17 +304,18 @@ def court(season):
     say = lambda v, s: [None, None] if v is None else [round(float(v[:2] @ k), 7), round(float(v[2:] @ k + m["weights"]["saves"] * s), 7)]  # noqa: E731
     whole, alone = lifted(y, m["start"], got=got), lifted(y, m["start"], 1, (1.0,), got=got)
     s, now, use = saved(y), saved(y, (1.0,)), carries(y)
-    return {str(i): [*say(whole.get(i), s.get(i, 0)), None if st.get(i) is None else round(float(st[i]), 2), *say(alone.get(i), now.get(i, 0)), use.get(int(i))] for i in ids}
+    return {str(i): [*say(whole.get(i), s.get(i, 0)), None if st.get(i) is None else round(float(st[i]), 2), *say(alone.get(i), now.get(i, 0)), use.get(int(i), 0.0)] for i in ids}
 
 
 def carries(y):
-    """{player id: how much more of his team's offense he uses than the average at his position, in points of usage}, settled the way the forecast settles
-    it: a season back counts a quarter of the one after it, and 219 possessions at the average are mixed in. Not in his rating: title_price.py uses it."""
+    """{player id: how much more of his team's offense he uses than the average at his position, in points of usage, as far as his shooting earns it
+    (forecast.carried)}. Both are settled the way the forecast settles them: a season back counts a quarter of the one after it for usage and half for true
+    shooting, and 219 possessions and 266 attempts at the average are mixed in. Not in his rating: title_price.py uses it."""
     d = everyone()
     last = y == int(d.y.max())
     part = min(float(d[d.y == y].G.median()) / 82, 1.0) if last else 1.0
     b = F.settled(d[d.y <= y], part, only=y)
-    return {int(i): round(float(u), 6) for i, u in zip(b.id, b.f_usg)}
+    return {int(i): round(float(u), 6) for i, u in zip(b.id, F.carried(b.f_usg, b.f_ts))}
 
 
 def write(season):

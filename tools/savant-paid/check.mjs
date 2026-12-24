@@ -33,7 +33,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-value.js'
 import '../../public/savant-paid.js'
-import { HUNDREDS, LOOK, TREES_COUNT, TRUST, ahead, boxOnly, crowned, expected, givenBack, history, lift, lostOne, miss, played, price, secondOpinion, stands, staysOn, unhurt, worths } from './deal.mjs'
+import { HUNDREDS, LOOK, TREES_COUNT, TRUST, ahead, boxOnly, carries, crowned, expected, givenBack, history, lift, lostOne, miss, played, price, secondOpinion, stands, staysOn, unhurt, worths } from './deal.mjs'
 import { apart, recount } from './twos.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -1219,6 +1219,14 @@ print(json.dumps([float(F.spread(np.array([[m / 48]]), np.array([a]), [[1, 2, .5
     // half a point for each point of usage: 4 over his position puts an average starter 2 points further up, 20% against 2%, and 4 under it 2 points down
     const carry = { ...cost, load: 0.5 }; is(crowned(byWins(34 / 48, 0), 34 / 48, ODDS, carry, 0.0077, 0, 4), 0.18); is(crowned(byWins(34 / 48, 0), 34 / 48, ODDS, carry, 0.0077, 0, -4), 0.03)
   }
+  // shots count only as far as he makes them: 8 points of usage over his position at the average true shooting or better is 8, at a point and a half under it 4, at
+  // three points under or worse nothing. Taking fewer than the average counts in full however he shoots
+  const shots = [[8, 0.02, 8], [8, 0, 8], [8, -0.015, 4], [8, -0.03, 0], [8, -0.05, 0], [-5, -0.05, -5], [-5, 0.05, -5], [0, -0.05, 0]], credit = spawnSync('python3', ['-c', `import sys, json
+sys.path.insert(0, 'pipeline/basketball/contract_value')
+import forecast as F
+print(json.dumps(F.carried(*zip(*json.loads(sys.argv[1]))).tolist()))`, JSON.stringify(shots.map((x) => x.slice(0, 2)))], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(credit.status, 0, credit.stderr)
+  shots.forEach(([usage, shoots, want], i) => { is(carries(usage, shoots), want); is(JSON.parse(credit.stdout)[i], want) })
   // what a title chance costs when nobody counts for more than his maximum: .4, .1 and .1 to share 50% of the cap at 1.25 a point, the first held to 25% (.8333 with no
   // maximum). A league that can't reach its payroll stops everything. The maximums: 25% of the cap, 30% from the eighth season, 35% from the eleventh
   const held = spawnSync('python3', ['-c', `import sys, json, numpy as np
@@ -1274,6 +1282,10 @@ print(json.dumps(F.stays_on(b, m, top, np.array([F.given_back(b, [-.4, 1.2])] * 
   for (const t of Object.values(Y)) for (const [n, , , , was, grown] of t) assert.ok(n >= 50 && grown < was)
   // no extra wins from a star: the number is not above zero by more than chance, in the season or in the playoffs
   for (const w of Object.values(S.wins)) assert.ok(w.games > 1000 && w.more_if_a_star - w.give_or_take <= 0, JSON.stringify(w))
+  // when a regular sat, the man behind him was nearer the average than the price has it, which is why the price takes the lowest number contracts allow; a point of
+  // level showed, and a point of usage beyond it did not, which is why shots count only as far as he makes them
+  const M = S.missed, at100 = (LEARNED.price.free * 48) / 34
+  assert.ok(M.cases > 1500 && M.man_behind[0] > 0 && M.man_behind[0] + M.man_behind[1] < at100 && M.for_a_point[0] - M.for_a_point[1] > 0.5 && Math.abs(M.for_usage[0]) < M.for_usage[1], JSON.stringify(M))
 })
 test('a new deal: minutes gained in the playoffs, worked out again and by hand', () => {
   // every player, every playoffs: seconds on the floor in his playoff games against his last 41 regular-season games for that team
@@ -1521,14 +1533,18 @@ test('gate: model.json is what build.py writes, and no other price would suit re
   // point.py: over every deal and maximum since 2006, no other multiple of the price misses by over 1% less
   assert.ok(tested.all.deals > 1500 && tested.all.maximums > 60)
   assert.ok(tested.all.miss['1.0'] <= 1.01 * Math.min(...Object.values(tested.all.miss)), JSON.stringify(tested.all.miss))
-  // by titles: no other level for a man any team can have does either, none inside the range the page shows misses by over 1% more, every era says
-  // about the same number, and each era comes closer by titles than by wins on numbers taken from the other three
+  // by titles: winning says a man any team can have is nearer the average than contracts do (TESTS.titles.missed), so each number is the lowest that contracts
+  // allow, missing by no more than 1% over the best: on all of them, and for that man in every era too. The next one down does not pass. None inside the
+  // range the page shows misses by over 1% more, and each era comes closer by titles than by wins on numbers taken from the other three
   const { points, lo, hi, load, loads: L, tested: T } = free, best = Math.min(...Object.values(T.all.miss))
   assert.deepEqual(MODEL.free, { points, lo, hi, load, deals: T.all.deals, miss: T.all.miss[points], by_wins: Math.min(...Object.values(tested.all.miss)) }); assert.equal(LEARNED.price.free, points); assert.equal(LEARNED.price.load, load)
-  assert.ok(T.all.miss[points] <= 1.001 * best, JSON.stringify(T.all.miss))
+  const allows = (t, m) => t.miss[m] <= 1.01 * Math.min(...Object.values(t.miss)), lowest = (t, ok) => Math.min(...Object.keys(t.all.miss).map(Number).filter(ok))
+  assert.equal(points, lowest(T, (m) => ['all', ...Object.keys(eras)].every((k) => allows(T[k], m))), 'the lowest every era allows')
   // what carrying more of the offense counts for, by the same rule, and each era comes closer with it than without
-  assert.ok(L.all.miss[load] <= 1.001 * Math.min(...Object.values(L.all.miss)) && L.all.miss[load] === T.all.miss[points], JSON.stringify(L.all.miss))
+  assert.equal(load, lowest(L, (m) => allows(L.all, m)), 'the lowest contracts allow'); assert.equal(L.all.miss[load], T.all.miss[points])
   for (const k in eras) assert.ok(L[k].miss[load] < L[k].miss[0], `${k}: usage`)
+  // a poor shooter's extra shots count for less, and contracts are no worse explained for it: the rule in use against shots counted however he shoots
+  assert.ok(free.shots.miss['0.03'] === T.all.miss[points] && free.shots.miss['0.03'] < free.shots.miss['1'], JSON.stringify(free.shots.miss))
   for (const [k, x] of Object.entries(T.all.miss)) assert.equal(+k >= lo && +k <= hi, x <= 1.01 * best, `${k}: ${x} against ${best}`)
   for (const k in eras) assert.ok(T[k].miss[points] <= 1.01 * Math.min(...Object.values(T[k].miss)), k)
   for (const [k, [, titles, , wins]] of Object.entries(T.unseen)) assert.ok(titles < wins, `${k}: ${titles} by titles, ${wins} by wins`)

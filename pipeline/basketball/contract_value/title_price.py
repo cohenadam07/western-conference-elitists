@@ -13,14 +13,17 @@ same. That is right for wins. It is not for titles: five men play, so a contende
                  carries more of the offense than others at his position is a little further above him: LOAD points for each point of usage.
   3. The price   of a title chance is whatever makes the whole league worth what it is paid. A man who missed games gets the share he played.
 
-FREE is set from contracts (point.json "free": 6, one for every season). point.py tries 2 to 10 on every deal since 2006 against the season before
-it. It comes out best at 6 and within 1% of that from 4 to 6.5, which is the range the page shows. A real fill-in is not six points a game worse than an average starter. It is what teams
-pay for a man who can be left on the floor every night, so read it as a price and not as a skill level.
+FREE is point.json's "free": 4.5, one for every season. Until Dec 24, 2026 it was 6, the number that suits contracts best, and shots counted however they
+went in. Adam, on Darius Acuff Jr. as the 7th best contract in the league: "it's all just volume and big minutes". He was right about the price: teams
+overpay for both. When a regular sat out, the man behind him played 1.2 points per 100 under average (star_wins.missed), under 1 a game over a starter's minutes.
+So FREE is the lowest number contracts allow: point.py tries 2 to 10 on every deal since 2006 against the season before it, and 4.5 is the lowest that misses by
+no more than 1% over the best in every era. Over all of them anything from 4 to 6.5 does, which is the range the page shows.
 
 LOAD is the other one (point.json "load": .08 for each point of usage over his position's, held toward it like every rate). Without it a starter who
 finishes few plays was worth as much as one the offense runs through, as long as they rated the same (Adam, Dec 24, 2026: "Davion Mitchell, quikley, etc
-worth more than Lamelo ball?"). Teams pay for the second. point.py tries 0 to .24: .08 and .12
-miss by least and are level, and .08 is the one that beats none at all in every era.
+worth more than Lamelo ball?"). Teams pay for the second. point.py tries 0 to .24, and .08 is the lowest that contracts allow by the same rule. Shots by themselves
+win nothing beyond his level, so they count only as far as he makes them (forecast.carried): in full from average true shooting at his position up, and not at all from three
+points under it.
 
 Is it right? It has to come closer to what players sign for than a price by wins, where every point costs the same and that price is the one that
 suits the same deals best (`tested` in point.json, `titles` in forecast_tests.json; point.py, forecast_fit.py and check.mjs stop if it
@@ -71,7 +74,7 @@ def chance(t, x, off=0.0):
 def rise(points, minutes, free, t, off=0.0, carry=0.0):
     """How much likelier a title gets with a full season of him in place of a man any team can have. points: a game, over the average at his
     position in the same minutes; free: points a game an average starter is above that man; off: how far a forecast of him misses, points a game;
-    carry: points a game a starter is further above him for the share of the offense he carries, load() times his usage over his position's."""
+    carry: points a game a starter is further above him for the share of the offense he carries, load() times the usage he is given credit for (forecast.carried)."""
     m = np.asarray(minutes, float) / STARTER
     return chance(t, np.asarray(points, float) + np.asarray(carry, float) * m - free * (1 - m), off) - chance(t, -free)
 
@@ -103,8 +106,8 @@ def per_usage():
 def share(season, per100, minutes, games=82, t=None, off=0.0, usage=0.0):
     """One player's season as a share of that season's cap. per100: his rating (points per 100 against the average at his position, mix.py's scale);
     minutes: a game, in the games he played; games: how many of 82 he gives. From 2005-06 to the last finished season. For a season still to come, off is
-    how far such a forecast misses, points a game (forecast_model.json price.off, one for each season ahead). usage: how far his usage is over the average at
-    his position, settled (the sixth number in public/contract-value/court/<season>.json)."""
+    how far such a forecast misses, points a game (forecast_model.json price.off, one for each season ahead). usage: the usage over the average at
+    his position he is given credit for, settled and as far as his shooting earns it (forecast.carried; the sixth number in public/contract-value/court/<season>.json)."""
     p = load("pipeline", "basketball", "contract_value", "title_price.json")
     return max(p["seasons"][season] * float(rise(per100 * minutes / 48, minutes, p["free"], t or odds(), off, p["load"] * usage)) * games / 82, p["floor"])
 
