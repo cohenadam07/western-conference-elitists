@@ -229,7 +229,7 @@ class Level:
 def ridge(x, y, use, every=RIDGE):
     v, t = x.values.astype(float), y[use]
     mean, sd = v[use].mean(0), v[use].std(0)
-    sd[sd == 0] = 1
+    sd[sd < 1e-4] = 1                          # the same for all of them, or for all but one man by a hair: it says nothing here
     z = (v[use] - mean) / sd
     by = np.linalg.solve(z.T @ z + np.diag(held_by(x.columns, every)), z.T @ (t - t.mean())) / sd
     return {"at": float(t.mean() - (mean * by).sum()), "by": dict(zip(x.columns, map(float, by)))}

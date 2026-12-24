@@ -972,7 +972,7 @@ test('injuries: the seasons on file are real ones we can check, and the nightly 
     assert.deepEqual([n, e], all[h].slice(0, 2), k); assert.ok(Object.values(all).every((q) => Math.abs(q[1]) <= Math.abs(e)), k)
   }
   // and his record alone says what his record and his draft slot say together, from his first season on
-  for (const [y, [n, , record, both]] of Object.entries(TESTS.slot_or_record)) assert.ok(n > 500 && both - record < 0.01, `after ${y} seasons`)
+  for (const [y, [n, , record, both]] of Object.entries(TESTS.slot_or_record)) assert.ok(n > 500 && record > 0.5 && record < 1 && both - record < 0.01, `after ${y} seasons: ${record}, ${both}`)
 })
 test('a new deal, one stat and one price worked by hand', () => {
   // two seasons of threes: 40% on 100 this season, 30% on 200 the last, position average 35% in both. Last season's 200 count
