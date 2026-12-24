@@ -129,5 +129,156 @@ class NameParts(unittest.TestCase):
         self.assertEqual(self.rows(self.WT.replace("7–22", "8–22")), [("Doug Noll", None, None), ("Joe Pechota", None, None)])     # made up
 
 
+def built(espn=None, bio=None, games=None, programs=None, infobox=None, names=None):
+    """registry.build() over the given sources: espn_by_ts()'s, coaches.json's, season_games()'s, programs.json's and
+    seasons.json's. -> its registry"""
+    import json
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "wiki"))
+        for f, x in (("programs", programs or {}), ("seasons", infobox or {}), ("coaches", bio or {})):
+            with open(os.path.join(d, "wiki", f + ".json"), "w") as fh:
+                json.dump(x, fh)
+        new = dict(OUT=d, espn_by_ts=lambda: espn or {}, season_games=lambda: games or {}, team_names=lambda: names or {})
+        was = {k: getattr(RG, k) for k in new}
+        for k, v in new.items():
+            setattr(RG, k, v)
+        try:
+            return RG.build(log=lambda m: None)[0]
+        finally:
+            for k, v in was.items():
+                setattr(RG, k, v)
+
+
+class McNeese(unittest.TestCase):
+    """B334: McNeese's real 2023-24 results in order, ESPN's real lines, and Will Wade's own article."""
+    RESULTS = "WWWWLWLWWWWWWWWWWWWWWLWWWWWWWWWWWL"
+    NAMES = {"2377": dict(name="McNeese", full="McNeese Cowboys", abbr="MCN")}
+    P = {"2377": dict(team="McNeese Cowboys", article="McNeese Cowboys basketball", seasons=[], coach_list=[])}
+    BIO = {"Will Wade": dict(name="Will Wade", resolved_title="Will Wade", born=None, birthplace=None, source_url="https://en.wikipedia.org/wiki/Will_Wade",
+                             stints=[{"team": "McNeese", "team_title": "McNeese Cowboys basketball", "role": "head", "from": 2023, "to": 2025}])}
+
+    def line(self, cid, first, last, w, l):
+        return dict(cid=cid, first=first, last=last, team="2377", w=w, l=l, born=None, birthplace=None, source="espn/" + cid)
+
+    def rows(self, season, espn, results, bio=True):
+        games = {season: {"2377": [(f"{i:03d}", str(i), c == "W") for i, c in enumerate(results)]}}
+        r = built(espn={(season, "2377"): espn}, bio=self.BIO if bio else {}, games=games, programs=self.P, names=self.NAMES)
+        return [(x["name"], (x["games"] or [])[2:]) for x in r["seasons"]["2377|" + season]], r
+
+    def test_the_man_hired_after_the_season_did_not_coach_it(self):
+        got, r = self.rows("2024-25", [self.line("5276738", "Bill", "Armstrong", 0, 0)], "W" * 28 + "L" * 7)
+        self.assertEqual(got, [("Will Wade", [35, 28, 7])])
+
+    def test_the_line_stands_when_nothing_else_names_a_coach(self):
+        got, r = self.rows("2024-25", [self.line("5276738", "Bill", "Armstrong", 0, 0)], "W" * 28 + "L" * 7, bio=False)      # made up: no article
+        self.assertEqual(got, [("Bill Armstrong", [35, 28, 7])])
+
+    def test_the_season_in_progress_keeps_its_line(self):
+        got, r = self.rows(RG.SEASONS[-1], [self.line("5276738", "Bill", "Armstrong", 0, 0)], "WL")                          # made-up games
+        self.assertEqual(got, [("Bill Armstrong", [2, 1, 1])])
+
+    def test_the_first_listed_man_can_have_come_second(self):
+        got, r = self.rows("2023-24", [self.line("3032666", "Will", "Wade", 22, 2), self.line("5191073", "Brandon", "Chambers", 3, 2)], self.RESULTS)
+        self.assertEqual(got, [("Brandon Chambers", []), ("Will Wade", [24, 22, 2])])
+        # ten games without Wade, 8-2, and Chambers was 3-2: some were another man's, so none is put down to him
+        self.assertEqual((r["seasons"]["2377|2023-24"][0]["w"], r["seasons"]["2377|2023-24"][0]["l"]), (3, 2))
+        self.assertNotIn("2377", r["who"]["2023-24"].get("9", {}))
+        self.assertTrue(any("another man had some" in x["why"] for x in r["review"]))
+        self.assertEqual(r["who"]["2023-24"]["10"]["2377"], r["seasons"]["2377|2023-24"][1]["coach"])
+
+    def test_no_exact_closing_stretch_stays_as_listed(self):
+        got, r = self.rows("2023-24", [self.line("3032666", "Will", "Wade", 23, 1), self.line("5191073", "Brandon", "Chambers", 3, 2)], self.RESULTS)   # a made-up 23-1
+        self.assertEqual([x[0] for x in got], ["Will Wade", "Brandon Chambers"])
+        self.assertTrue(any("never equals" in x["why"] for x in r["review"]))
+
+
+class SecondTenure(unittest.TestCase):
+    """B339: a head stint Wikipedia does not link again. The stints and season tables are the men's own articles'."""
+    P = {t: dict(team=n, article=a, seasons=[], coach_list=[]) for t, n, a in (("2464", "Northern Arizona Lumberjacks", "Northern Arizona Lumberjacks men's basketball"),
+                                                                                ("2169", "Delaware State Hornets", "Delaware State Hornets men's basketball"),
+                                                                                ("61", "Georgia Bulldogs", "Georgia Bulldogs basketball"))}
+    NAMES = {"2464": dict(name="Northern Arizona", full="Northern Arizona Lumberjacks"), "2169": dict(name="Delaware State", full="Delaware State Hornets"),
+             "61": dict(name="Georgia", full="Georgia Bulldogs")}
+
+    def st(self, team, title, a, b, role="head", interim=False):
+        return {"team": team, "team_title": title, "from": a, "to": b, "role": role, "interim": interim}
+
+    def seasons(self, name, stints, records=(), games=None):
+        bio = {name: dict(name=name, resolved_title=name, born=None, birthplace=None, source_url="own", stints=stints, records=[list(x) for x in records])}
+        return built(bio=bio, games=games, programs=self.P, names=self.NAMES)
+
+    def adras(self, **kw):
+        return self.seasons("Mike Adras", [self.st("Northern Arizona (assistant)", "Northern Arizona Lumberjacks men's basketball", 1992, 1999, "assistant"),
+                                           self.st("Northern Arizona", None, 1999, 2011)], **kw)
+
+    def test_the_whole_tenure_is_his(self):
+        r = self.adras()
+        self.assertEqual((len(r["seasons"]), r["seasons"]["2464|2002-03"][0]["coach"], r["seasons"]["2464|2002-03"][0]["src"]), (12, "mike-adras", ["own"]))
+
+    def test_a_season_his_own_table_leaves_out(self):
+        r = self.adras(records=[("1999-00", "Northern Arizona", 20, 11), ("2001-02", "Northern Arizona", 14, 14)])        # a made-up table
+        self.assertNotIn("2464|2000-01", r["seasons"])
+        self.assertIn("2464|2001-02", r["seasons"])
+
+    def test_a_role_the_parse_lost_and_an_interim_stint(self):
+        stints = [self.st("Northern Arizona ()", None, 1999, 2011), self.st("Northern Arizona (interim HC)", None, 2011, 2012, interim=True)]     # made up
+        self.assertEqual(self.seasons("Mike Adras", stints)["seasons"], {})
+
+    def test_a_record_that_is_not_the_games_is_held(self):
+        walker = [self.st("Delaware State (asst.)", "Delaware State Hornets men's basketball", 2000, 2013, "assistant"), self.st("Delaware State", None, 2016, 2018)]
+        table = [("2016-17", "Delaware State", 10, 22), ("2017-18", "Delaware State", 3, 25)]
+        gl = lambda w, l: {"2169": [(f"{i:03d}", str(i), i < w) for i in range(w + l)]}
+        r = self.seasons("Keith Walker", walker, table, {"2016-17": gl(10, 22), "2017-18": gl(4, 28)})
+        self.assertEqual(sorted(r["seasons"]), ["2169|2016-17"])
+        self.assertTrue(any(x["season"] == "2017-18" and "not the games'" in x["why"] for x in r["review"]))
+
+    def test_part_of_a_season_is_held(self):
+        r = self.seasons("Ralph Jordan", [self.st("Georgia", "Georgia Bulldogs men's basketball", 1947, 1950)],
+                         [("1947-48", "Georgia", 18, 10), ("1948-49", "Georgia", 17, 13), ("1949-50", "Georgia", 4, 2)])
+        self.assertEqual(sorted(r["seasons"]), ["61|1947-48", "61|1948-49"])
+
+
+class SurnameOnly(unittest.TestCase):
+    """B339: a season list that prints the coach's surname alone. Holy Cross's and Eastern Michigan's own lines."""
+    def rows(self, lines, coach_list):
+        ln = [dict(season=s, coach=c, coach_title=None, w=w, l=l, how="yearly_record", source_url="list") for s, c, w, l in lines]
+        cl = [dict(coach=c, coach_title=c, w=w, l=l, source_url="coaches", **{"from": a, "to": z}) for c, a, z, w, l in coach_list]
+        r = built(programs={"107": dict(team="Holy Cross Crusaders", article="x", seasons=ln, coach_list=cl)}, names={"107": dict(name="Holy Cross", full="Holy Cross Crusaders")})
+        return {k.split("|")[1]: [(x["name"], x["title"], x["w"], x["l"]) for x in v] for k, v in r["seasons"].items()}
+
+    def test_the_coach_list_names_him(self):
+        got = self.rows([("1998-99", "Raynor", 7, 20), ("2009-10", "Kearney", 9, 22)], [("Bill Raynor", 1994, 1999, 54, 83), ("Sean Kearney", 2009, 2010, 9, 22)])
+        self.assertEqual(got, {"1998-99": [("Bill Raynor", "Bill Raynor", 7, 20)], "2009-10": [("Sean Kearney", "Sean Kearney", 9, 22)]})
+
+    def test_only_the_one_man_of_that_season_and_surname(self):
+        self.assertEqual(self.rows([("1965-66", "Ockerman", 15, 3)], [("Richard Adams", 1960, 1966, 32, 21)]), {})       # the two tables differ
+        self.assertEqual(self.rows([("2009-10", "Kearney", 9, 22)], [("Sean Kearney", 2009, 2010, 9, 22), ("Pat Kearney", 2009, 2010, 0, 0)]), {})     # made up: two men
+        self.assertEqual(self.rows([("1940-41", "Rynearson/Worzniak", 4, 13)], [("Frank Worzniak", 1940, 1941, 4, 13)]), {})
+
+    def test_a_record_the_coach_list_disputes_stays_blank(self):
+        self.assertEqual(self.rows([("1900-01", "Dick", 0, 4)], [("M. Everett Dick", 1900, 1901, 0, 2)]), {"1900-01": [("M. Everett Dick", "M. Everett Dick", None, None)]})
+
+
+class Vacated(unittest.TestCase):
+    """B341: Prairie View's real 2025-26, 19-18 on the floor and 15-17 on ESPN's stale line."""
+
+    def tag(self, page):
+        line = dict(cid="1", first="Byron", last="Smith", team="2504", w=15, l=17, born=None, birthplace=None, source="espn/1")
+        games = {"2025-26": {"2504": [(f"{i:03d}", str(i), i < 19) for i in range(37)]}}
+        P = {"2504": dict(team="Prairie View A&M Panthers", article="Prairie View A&M Panthers basketball", seasons=[], coach_list=[])}
+        was, RG.W.cached_title = RG.W.cached_title, lambda t: {"wikitext": page} if page else None
+        try:
+            r = built(espn={("2025-26", "2504"): [line]}, games=games, programs=P, names={"2504": dict(name="Prairie View A&M", full="Prairie View A&M Panthers")})
+        finally:
+            RG.W.cached_title = was
+        return bool(r["seasons"]["2504|2025-26"][0].get("vacated"))
+
+    def test_only_when_a_page_says_so(self):
+        self.assertFalse(self.tag("Prairie View finished 19-18."))                          # made-up page texts
+        self.assertTrue(self.tag("The NCAA made the school vacate its wins."))
+        self.assertTrue(self.tag(None))                                                      # no page to read: as before
+
+
 if __name__ == "__main__":
     unittest.main()

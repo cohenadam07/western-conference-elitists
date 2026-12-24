@@ -14,6 +14,10 @@
 // compared team by team where both sites hold the same games, and fails only on broad disagreement (its test
 // says why).
 //
+// A season whose coach list leaves games with no coach is neither: one card, and not the team's whole season. Only the
+// ones pinned in PART_COACHED are let through, and there the record is still checked: his games and the games with no
+// coach must add up to College Savant's. Any other such season fails.
+//
 // No network, no keys. Reads public/cbcs/ and public/cbb/ as published.
 
 import { test } from 'node:test'
@@ -82,12 +86,72 @@ const DIFFERENT = [
 const seasons = index.meta.seasons.filter((s) => CS(`teams/${s}.json`))
 const live = index.meta.current || seasons[seasons.length - 1]
 
-function compareSeason(season, sameGames = false) {
-  const T = new Map(CS(`teams/${season}.json`).teams.map((t) => [t.id, t]))
-  const games = CB(`data/games/${season}.json`)
-  const gcol = games ? Object.fromEntries(games.cols.map((c, i) => [c, i])) : null
-  const out = { n: 0, bad: [], skipped: 0 }
-  for (const [k, list] of rows) {
+// Seasons one coach worked only part of, whose other games the coach list leaves with no coach. Will Wade served a
+// ten-game NCAA suspension to open McNeese's 2023-24, and no source we read names the coach of each of those games.
+const PART_COACHED = new Map([['2023-24|2377', 'Will Wade was suspended for the first ten games']])
+
+// The conference record: ESPN's standings' on both sites, or not tracked on both. The one exception is counted from the
+// games here, because the standings leave the team out; College Savant shows no record for it.
+const CONF_FROM = '2013-14'          // the coaching page has none before it
+const CONF_COUNTED = new Set(['2021-22|28'])
+function confRecord({ season, team, coach, row, t, games, gcol }) {
+  const text = (w, l) => (w == null ? 'not tracked' : `${w}-${l}`), at = `${season} ${t.name} (${coach}): conference record`
+  if (row.conf_src !== 'games') return (row.cw ?? null) === (t.cw ?? null) && (row.cl ?? null) === (t.cl ?? null) ? [] : [`${at} ${text(row.cw, row.cl)} here, ${text(t.cw, t.cl)} on College Savant`]
+  const bad = []
+  if (!CONF_COUNTED.has(`${season}|${team}`)) bad.push(`${at} is counted from games, and it is not in CONF_COUNTED`)
+  if (t.cw != null) bad.push(`${at} is counted from games, but College Savant has the standings' ${text(t.cw, t.cl)}`)
+  const w = wl(games.rows.filter((r) => r[gcol.team] === team && r[gcol.conf]).map((r) => ({ pts: r[gcol.pts], opp: r[gcol.opp_pts] })))
+  if (w.w !== row.cw || w.l !== row.cl) bad.push(`${at} ${text(row.cw, row.cl)}, but its conference games make ${w.text}`)
+  return bad
+}
+const byCol = (f) => Object.fromEntries(f.cols.map((c, i) => [c, i]))
+const wl = (list) => { const w = list.filter((g) => g.pts > g.opp).length; return { w, l: list.length - w, text: `${w}-${list.length - w}` } }
+
+// A team's D1 games the coach list leaves with no coach: the opponent's side is there, this team's is not.
+// Results from the opponent's row, turned round.
+function noCoach(games, gcol, team, T) {
+  const his = new Set(), theirs = []
+  for (const r of games.rows) {
+    if (r[gcol.team] === team) his.add(r[gcol.gid])
+    else if (r[gcol.opp] === team && T.has(r[gcol.team])) theirs.push(r)
+  }
+  return theirs.filter((r) => !his.has(r[gcol.gid])).map((r) => ({ gid: r[gcol.gid], pts: r[gcol.opp_pts], opp: r[gcol.pts] }))
+}
+
+// A pinned season: his games plus the games with no coach are College Savant's season, in the D1 record and in the
+// count of every game. all: College Savant's games file. Returns what is wrong, and the line to print.
+function splitAddsUp({ season, team, coach, row, t, games, gcol, T, open, all }) {
+  const bad = [], at = `${season} ${t.name} (${coach})`
+  const mine = games.rows.filter((r) => r[gcol.team] === team)
+  const his = wl(mine.filter((r) => T.has(r[gcol.opp])).map((r) => ({ pts: r[gcol.pts], opp: r[gcol.opp_pts] }))), none = wl(open)
+  if (his.w + none.w !== t.w || his.l + none.l !== t.l) bad.push(`${at}: ${his.text} against D1 opponents plus ${none.text} with no coach here, ${t.w}-${t.l} on College Savant`)
+  // his card is his games
+  if (row.g !== mine.length) bad.push(`${at}: his card says ${row.g} games, the games table has ${mine.length}`)
+  // every game, non-D1 opponents too: each one on College Savant is his or has no coach, and the counts add up
+  const c = byCol(all), full = all.rows.filter((r) => r[c.home] === team || r[c.away] === team)
+  const ids = new Set(mine.map((r) => r[gcol.gid])), rest = full.filter((r) => !ids.has(r[c.gid]))
+  if (mine.length + rest.length !== full.length) bad.push(`${at}: ${mine.length} games of his plus ${rest.length} with no coach, ${full.length} on College Savant`)
+  // the same games have no coach by either site's list, with the same results
+  const res = (l) => l.map((g) => `${g.gid} ${g.pts}-${g.opp}`).sort()
+  const d1 = rest.filter((r) => !r[c.non_d1]).map((r) => (r[c.home] === team ? { gid: r[c.gid], pts: r[c.home_pts], opp: r[c.away_pts] } : { gid: r[c.gid], pts: r[c.away_pts], opp: r[c.home_pts] }))
+  if (res(d1).join() !== res(open).join()) bad.push(`${at}: the D1 games with no coach are not the same on both sites (${open.length} here, ${d1.length} on College Savant)`)
+  return { bad, note: `${at}: ${PART_COACHED.get(`${season}|${team}`)}. His ${his.text} plus ${none.text} with no coach is College Savant's ${t.w}-${t.l}; ${mine.length} games plus ${rest.length} is ${full.length}. Not compared, because they cover his games only: ${SAME.map(([key]) => stats.get(key)?.label ?? key).join(', ')}` }
+}
+
+const published = {
+  rows,
+  teams: (season) => CS(`teams/${season}.json`).teams,
+  games: (season) => CB(`data/games/${season}.json`),
+  all: (season) => CS(`games/${season}.json`),
+  ctx: (season, team) => CS(`ctx/${season}/${team}.json`),
+}
+
+function compareSeason(season, sameGames = false, src = published) {
+  const T = new Map(src.teams(season).map((t) => [t.id, t]))
+  const games = src.games(season)
+  const gcol = games ? byCol(games) : null
+  const out = { n: 0, bad: [], skipped: 0, notes: [] }
+  for (const [k, list] of src.rows) {
     const [s, team] = k.split('|')
     if (s !== season || !T.has(team) || list.length !== 1) continue
     const { coach, row } = list[0]
@@ -100,7 +164,16 @@ function compareSeason(season, sameGames = false) {
       const ours = new Set(games.rows.filter((r) => r[gcol.team] === team).map((r) => r[gcol.gid]))
       if (theirs.size !== ours.size || [...ours].some((g) => !theirs.has(g))) { out.skipped++; continue }
     }
-    const ctx = CS(`ctx/${season}/${team}.json`)
+    const open = games && !sameGames ? noCoach(games, gcol, team, T) : []
+    if (open.length && PART_COACHED.has(k)) {
+      const r = splitAddsUp({ season, team, coach, row, t, games, gcol, T, open, all: src.all(season) })
+      out.n += 4
+      out.bad.push(...r.bad)
+      out.notes.push(r.note)
+      continue
+    }
+    if (open.length) out.bad.push(`${season} ${t.name} (${coach}): the coach list leaves ${open.length} of its D1 games with no coach, and it is not in PART_COACHED`)
+    const ctx = src.ctx(season, team)
     const c = ctx && ctx.pbp ? ctx : null
     for (const [key, name, f, tol] of SAME) {
       const v = row.values[key]?.[0]
@@ -109,6 +182,7 @@ function compareSeason(season, sameGames = false) {
       out.n++
       if (Math.abs(v - w) > tol + 1e-6) out.bad.push(`${season} ${t.name} (${coach}): ${stats.get(key).label} ${v} here, College Savant's ${name} ${w}`)
     }
+    if (games && !sameGames && season >= CONF_FROM) { out.n++; out.bad.push(...confRecord({ season, team, coach, row, t, games, gcol })) }
     // the record: College Savant's team pages count D1-against-D1 games; the coach's, every game
     if (games) {
       const mine = games.rows.filter((r) => r[gcol.team] === team && T.has(r[gcol.opp]))
@@ -128,10 +202,68 @@ test('every shared stat says the same number on both pages, for every team one c
     const r = compareSeason(season)
     n += r.n
     bad.push(...r.bad)
+    for (const note of r.notes) t.diagnostic(`part of a season: ${note}`)
   }
   t.diagnostic(`${n.toLocaleString()} figures compared across ${seasons.length - 1} completed seasons`)
   assert.ok(n > 50000, `only ${n} figures compared: the files did not load`)
   assert.deepEqual(bad.slice(0, 25), [], `${bad.length} shared figures disagree`)
+})
+
+// Made-up seasons, one per direction. Team 2377 (the pinned McNeese id) plays two D1 games under coach-a and one with no
+// coach; team 9 is the same season under an id that is not pinned. The scores are made up.
+function madeUp({ team = '2377', record = [2, 1], g = 2, wrong = false, drop = false } = {}) {
+  const cols = ['gid', 'team', 'coach', 'opp', 'pts', 'opp_pts']
+  const game = (gid, a, ca, b, cb, x, y) => [[gid, a, ca, b, x, y], [gid, b, cb, a, y, x]]
+  const list = [...game('g1', team, 'coach-a', '1', 'coach-b', 70, 60), ...game('g2', team, 'coach-a', '1', 'coach-b', 80, 60), ...game('g3', team, null, '1', 'coach-b', wrong ? 50 : 65, 75).slice(drop ? 2 : 1)]
+  return {
+    rows: new Map([[`2023-24|${team}`, [{ coach: 'coach-a', row: { g, values: { net: [12, 2] } } }]]]),
+    teams: () => [{ id: team, name: 'Made-up', w: record[0], l: record[1], net: 5 }, { id: '1', name: 'Other', w: 1, l: 2 }],
+    games: () => ({ cols, rows: list }),
+    all: () => ({ cols: ['gid', 'home', 'away', 'home_pts', 'away_pts', 'non_d1'], rows: [['g1', team, '1', 70, 60, 0], ['g2', '1', team, 60, 80, 0], ['g3', team, '1', 65, 75, 0]] }),
+    ctx: () => null,
+  }
+}
+
+test('a pinned part-coached season passes on its split record, and is printed', () => {
+  const r = compareSeason('2023-24', false, madeUp())
+  assert.deepEqual(r.bad, [])
+  assert.equal(r.notes.length, 1)
+  assert.match(r.notes[0], /His 2-0 plus 0-1 with no coach is College Savant's 2-1; 2 games plus 1 is 3/)
+})
+
+test('a part-coached season that is not pinned fails', () => {
+  const r = compareSeason('2023-24', false, madeUp({ team: '9' }))
+  assert.equal(r.notes.length, 0)
+  assert.ok(r.bad.some((b) => /leaves 1 of its D1 games with no coach, and it is not in PART_COACHED/.test(b)), r.bad.join('\n'))
+  assert.ok(r.bad.some((b) => /12 here, College Savant's Net rating 5/.test(b)), 'its rates are compared as before')
+})
+
+test('a pinned season whose split record or game count is wrong fails', () => {
+  assert.ok(compareSeason('2023-24', false, madeUp({ record: [3, 0] })).bad.some((b) => /2-0 against D1 opponents plus 0-1 with no coach here, 3-0/.test(b)))
+  assert.ok(compareSeason('2023-24', false, madeUp({ g: 3 })).bad.some((b) => /his card says 3 games, the games table has 2/.test(b)))
+  assert.ok(compareSeason('2023-24', false, madeUp({ wrong: true })).bad.some((b) => /not the same on both sites/.test(b)), 'a wrong score in a game with no coach')
+})
+
+test('a conference record is the same on both sites; one counted from games is only ever the pinned one', () => {
+  const cols = ['gid', 'team', 'coach', 'opp', 'pts', 'opp_pts', 'conf'], g = [['a', '28', 'c', '1', 70, 60, 1], ['b', '28', 'c', '1', 50, 60, 1], ['d', '28', 'c', '1', 90, 60, 0]]
+  const ask = (row, t, season = '2021-22', team = '28') => confRecord({ season, team, coach: 'c', row, t: { name: 'Made-up', ...t }, games: { cols, rows: g }, gcol: byCol({ cols }) })
+  const none = { cw: null, cl: null }, mine = { cw: 1, cl: 1, conf_src: 'games' }                   // made-up scores
+  assert.deepEqual(ask({ cw: 9, cl: 4 }, { cw: 9, cl: 4 }), [])
+  assert.deepEqual(ask(none, none), [])
+  assert.match(ask({ cw: 9, cl: 4 }, { cw: 9, cl: 5 })[0], /9-4 here, 9-5 on College Savant/)
+  assert.match(ask({ cw: 1, cl: 1 }, none)[0], /1-1 here, not tracked on College Savant/)            // not marked as counted: still a disagreement
+  assert.match(ask(none, { cw: 9, cl: 5 })[0], /not tracked here, 9-5/)
+  assert.deepEqual(ask(mine, none), [])
+  assert.match(ask(mine, none, '2020-21')[0], /not in CONF_COUNTED/)
+  assert.match(ask(mine, none, '2021-22', '29')[0], /not in CONF_COUNTED/)
+  assert.match(ask(mine, { cw: 0, cl: 0 })[0], /College Savant has the standings' 0-0/)
+  assert.match(ask({ ...mine, cw: 2 }, none)[0], /2-1, but its conference games make 1-1/)
+})
+
+test('a pinned season with no game left without a coach is compared like any other', () => {
+  const r = compareSeason('2023-24', false, madeUp({ drop: true }))       // g3 is gone from the coach list altogether
+  assert.equal(r.notes.length, 0)
+  assert.ok(r.bad.some((b) => /2-0 against D1 opponents here, 2-1 on College Savant/.test(b)), r.bad.join('\n'))
 })
 
 // The season in progress runs on the same code, so the completed seasons above are what prove a definition.
