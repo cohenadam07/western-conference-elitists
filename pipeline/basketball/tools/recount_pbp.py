@@ -60,7 +60,7 @@ def season(name, cache_dir, players):
                 g = json.load(fh)
             if S.counts_in_season(g):
                 stubs.append({"players": [{k: p[k] for k in ("eid", "name", "team")} for p in g["players"]]})
-                yield g
+                yield H.MN.renamed(g)          # B488, as espn_history.main
 
     def beside_the_box(g, one):
         """Skips a side whose box score has no fouls at all, as ESPN's has in about 165 games of some seasons (2012-13)."""

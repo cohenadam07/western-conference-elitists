@@ -8,7 +8,7 @@ final (B101) reached only the season in progress. seed/ext-pbp-rules.json record
 is made; tests_b43.py fails when the code's differs, so a change to the counting rules comes with a recount.
 
 The fingerprint covers the code that decides what is counted, for whom: ext_pbp, espn_tables, espn_history,
-espn_alias and namematch whole (their syntax tree, without comments or docstrings, so a comment edit does not
+espn_alias, namematch and coaching/misnamed (B488) whole (their syntax tree, without comments or docstrings, so a comment edit does not
 count), espn_source's game filter and box repeats, and seed/espn_aliases.json.
 
     python3 seed_rules.py          prints the fingerprint
@@ -19,7 +19,7 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODULES = ("ext_pbp", "espn_tables", "espn_history", "espn_alias", "namematch")
+MODULES = ("ext_pbp", "espn_tables", "espn_history", "espn_alias", "namematch", "coaching/misnamed")
 SOURCE_FUNCS = ("counts_in_season", "box_repeats", "without_repeats", "nba_abbr")
 DATA = (os.path.join("seed", "espn_aliases.json"),)
 RULES = os.path.join(HERE, "seed", "ext-pbp-rules.json")
