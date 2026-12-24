@@ -173,7 +173,7 @@ test('by hand: Tatum, Siakam, Edwards, Jalen Green, Flagg', () => {
   let d = at(1628369)
   assert.equal(d.extension.status, 'eligible from 2027-07-06')
   assert.deepEqual([d.extension.first_year.limit_140, d.extension.first_year.max_105, d.extension.first_year.tier], [100025679, 75019260, '35%'])
-  // That room moves with every signing Boston makes (B494), so the sentence is held to the payroll of the day; on the
+  // That room moves with every signing Boston makes (B495), so the sentence is held to the payroll of the day; on the
   // payroll worked by hand it must still read the amount above.
   const back = (pay, team, cap = Infinity) => '$' + Math.min(pay + Math.max(0, 209015000 - team), cap).toLocaleString('en-US')
   assert.equal(back(58456566, 198722433, 73320708), '$68,749,133')
