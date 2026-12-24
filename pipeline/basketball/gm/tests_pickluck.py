@@ -110,20 +110,21 @@ class Built(unittest.TestCase):
         self.assertAlmostEqual(total, s['pick_luck'][RATE], delta=1.0)
 
     def test_beyond_the_next_pay(self):
-        """Victor Wembanyama's seasons past his deal, by hand: 31% of the points up to 200, 70% of those above, less the same for the usual first pick."""
-        import gm5, pickluck
+        """Victor Wembanyama's seasons past his deal, by hand: 30% of the points up to 200, 68% of those above, less the same for the usual first pick."""
+        import gm5
+        from titles_dec import career_seasons
         i = next(i for i, d in self.D.items() if d.get('player') == 'Victor Wembanyama' and d['date'] < '2024')
         x, d = self.L[i], self.D[i]
-        him, slot = pickluck.career_seasons(d['player_br'], 2023), dict(gm5.GR.slot_seasons(2023, 1, d['date']))
-        rule = lambda v: 0.31 * min(v, 200) + 0.7 * max(v - 200, 0)
+        him, slot = career_seasons(d['player_br'], 2023), dict(gm5.GR.slot_seasons(2023, 1, d['date']))
+        rule = lambda v: 0.30 * min(v, 200) + 0.68 * max(v - 200, 0)
         gross, net = dict(map(tuple, x['pick'])), dict(map(tuple, x['pick_beyond']))
         for y in range(2033, 2037):
             if him.get(y, 0) > 0 and abs(gross[y]) > 1:
                 self.assertAlmostEqual(net[y] / gross[y], (rule(him[y]) - rule(slot[y])) / (him[y] - slot[y]), delta=0.01, msg=y)
 
     def test_a_lucky_pick_is_paid_too(self):
-        """LeBron James, by hand. Cleveland paid him $13,041,250 in 2007-08 on a cap of $55,630,000, which buys 23.4% x 714 points; the man usually
-        taken first is worth less than that, so the difference comes off the luck. In his rookie seasons he cost what any first pick does."""
+        """LeBron James, by hand. Cleveland paid him $13,041,250 in 2007-08 on a cap of $55,630,000, which buys 23.4% of what a whole cap does (714 points when
+        this was written, by the Value tab's price); the man usually taken first is worth less than that, so the difference comes off the luck. In his rookie seasons he cost what any first pick does."""
         import grade as GR
         d, x = self.of('LeBron James', 2003)
         pay = dict(map(tuple, x['pick_pay']))
@@ -131,7 +132,7 @@ class Built(unittest.TestCase):
         slot = dict(GR.slot_seasons(2003, 1, d['date']))[2008]
         price = json.load(open(os.path.join(OUT, 'pay_buys.json')))['2006-2011']
         cap20 = next(v for s, v in price if s == 0.2) / 0.2
-        self.assertAlmostEqual(cap20, 714, delta=15)
+        self.assertTrue(4 < cap20 / 5 / 31.7 < 6)
         self.assertAlmostEqual(pay[2008], x['same'] * (13041250 / 55630000 * cap20 - slot), delta=1.0)
         self.assertEqual([pay[y] for y in (2011, 2012, 2013)], [0, 0, 0])                    # gone in 2010
         # paying a man more than he gave is the GM's own call: Ja Morant's luck is never worse for it than what he gave

@@ -15,7 +15,7 @@ GM is measured on what he added next to what the others added since. A season's 
 and the league's payrolls add up to nothing above average, every season.
 
 One price for a dollar: the points pay of a fifth of the cap buys on the Value tab's price of a player (pay_buys.py), in proportion.
-Over 630 team-seasons, money above the average has brought 0.79 of the wins that price says (95% of the time 0.33 to 1.23), so the
+Over 630 team-seasons, money above the average has brought 0.76 of the wins that price says (95% of the time 0.32 to 1.19), so the
 whole price is charged.
 
 Pay still to come counts from the day it is signed, as the points of the man it buys do: a long deal for a fair price moves nothing, a bad one costs at
@@ -317,11 +317,11 @@ def rookie(first, slot, rnd):
     return out
 
 
-# Past the deal a man was handed over on, what he gives beyond his next pay. 0.31 of his points up to 200 a season, and 0.70 of those above it, because a
-# maximum salary caps what a star can cost (the maximum of a man in his first six years is worth about 200). Measured on every July 1 from 2005 to 2023,
+# Past the deal a man was handed over on, what he gives beyond his next pay. 0.30 of his points up to 200 a season, and 0.68 of those above it, because a
+# maximum salary caps what a star can cost (the maximum of a man in his first six years is worth about 200). Measured on every July 1 from 2005 to 2023 (28,632 seasons, 969 above 200),
 # by what he was projected to give that season; a flat third misses the men above 200 by 20%, this by 2%, fitted on one half of the years and read on
 # the other. tests_payroll.py measures it again.
-BEYOND, STAR, CAPPED = 0.31, 0.70, 200.0
+BEYOND, STAR, CAPPED = 0.30, 0.68, 200.0
 
 
 def beyond(v, full=None):

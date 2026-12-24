@@ -47,22 +47,25 @@ class Rules(unittest.TestCase):
         cls.P, cls.B = P, books()
 
     def hand(self, team, y, spent, average, cap):
-        """The two payrolls and the cap typed in, checked against the files, then the charge by hand."""
+        """The two payrolls and the cap typed in, checked against the files, then the charge by hand. -> how many fifths of the cap that is; the price
+        of a fifth is the Value tab's, and moves when that is refitted, so it is held to a range here (four to six wins)."""
         T = self.B[y]
         self.assertEqual((T[team][0], T[team][1]), (spent, cap))
         self.assertAlmostEqual(sum(s for s, _ in T.values()) / 30, average, delta=1)
-        by_hand = (spent - average) / cap / 0.2 * fifth(y)
+        fifths = (spent - average) / cap / 0.2
+        by_hand = fifths * fifth(y)
+        self.assertTrue(4 < fifth(y) / WIN < 6, y)
         self.assertAlmostEqual(self.P.charge(team, y), by_hand, delta=0.05)
-        return by_hand / WIN
+        return fifths
 
     def test_golden_state_2023(self):                  # the highest payroll there had been: $40.0 million over, 32% of the cap, about eight wins
-        self.assertAlmostEqual(self.hand('GSW', 2023, 189443946, 149414330, 123655000), 7.8, delta=0.3)
+        self.assertAlmostEqual(self.hand('GSW', 2023, 189443946, 149414330, 123655000), 1.62, delta=0.005)
 
-    def test_new_york_2006(self):                      # Isiah Thomas's Knicks: twice the average for 23 wins
-        self.assertAlmostEqual(self.hand('NYK', 2006, 125647471, 63107786, 49500000), 28.5, delta=0.6)
+    def test_new_york_2006(self):                      # Isiah Thomas's Knicks: twice the average for 23 wins: 126% of the cap over
+        self.assertAlmostEqual(self.hand('NYK', 2006, 125647471, 63107786, 49500000), 6.32, delta=0.005)
 
-    def test_a_small_payroll_is_credited(self):         # Charlotte's second season
-        self.assertAlmostEqual(self.hand('CHA', 2006, 33334807, 63107786, 49500000), -13.6, delta=0.4)
+    def test_a_small_payroll_is_credited(self):         # Charlotte's second season: 60% of the cap under
+        self.assertAlmostEqual(self.hand('CHA', 2006, 33334807, 63107786, 49500000), -3.01, delta=0.005)
 
     def test_a_season_adds_to_nothing(self):
         for y, T in self.B.items():
@@ -169,7 +172,7 @@ class Handed(unittest.TestCase):
                         if full and end < y < G.GR.NOW_SEASON:
                             p = full.get(y, 0)
                             x = got.setdefault('stars' if p > 200 else 'the rest', [0, 0.0, 0.0, 0.0])
-                            x[0], x[1], x[2], x[3] = x[0] + 1, x[1] + v, x[2] + n.get(y, 0.0), x[3] + v * (0.31 if p <= 200 else (62 + 0.7 * (p - 200)) / p)
+                            x[0], x[1], x[2], x[3] = x[0] + 1, x[1] + v, x[2] + n.get(y, 0.0), x[3] + v * (0.30 if p <= 200 else (60 + 0.68 * (p - 200)) / p)
         for k, (n, v, net, rule) in got.items():
             print(f'beyond his pay, {k}: {n} seasons, {net / v:.3f} of his points, {rule / v:.3f} by the rule')
             self.assertAlmostEqual(net / v, rule / v, delta=0.03, msg=k)
