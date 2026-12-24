@@ -11,6 +11,15 @@ export const LOOK = {
   mpg: [(c) => (c.gp ? c.min / c.gp : null), 'gp', 0.2, 11], rt: [(c) => c.rate, 'poss', 0.45, 1108],
   bp: [(c) => (c.of('bpm') == null ? null : Math.min(18, Math.max(-15, c.of('bpm')))), 'poss', 0.35, 443],
 }
+// for how good he will be: how much of what sets a man apart in a stat is his for good, how much of the rest lasts from one season to the next, and the
+// sample at which luck still counts as much as he does
+export const TRUST = {
+  ts: [0.445, 0.753, 184], sh3: [0.707, 0.783, 144], sh2: [0.364, 0.803, 178], ft: [0.5, 0.899, 41.5], a3: [0.192, 0.85, 253], fta: [0.097, 0.887, 45.5],
+  tsa: [0.403, 0.888, 146], usg: [0.401, 0.897, 152], ast: [0.5, 0.87, 322], tov75: [0.146, 0.936, 839], oreb: [0.074, 0.893, 969], dreb: [0.675, 0.789, 686],
+  stl: [0.621, 0.896, 974], blk: [0.534, 0.669, 224], onoff: [0, 0.868, 815], rt: [0.108, 0.895, 620], bp: [0.125, 0.892, 462],
+}
+// how much the trees count for, each season ahead: less further out, where fewer past seasons are in to learn from
+export const TREES_COUNT = [0.33, 0.29, 0.25, 0.2, 0.16]
 // no RAPM on file: what young players with his BPM and on/off had, offense then defense
 const NO_RAPM = [[-0.262, 0.401, 0.237], [0.022, 0.07, 0.195]]
 // the RAPM a man with his BPM usually has, and the possessions that move a RAPM half way there from zero
@@ -89,6 +98,21 @@ const madeUp = (fit, bpm, old, bpmOld) => [0, 1].map((n) => {
   return fit[n] + (1 - sure(fit)) * (usual(bpm) + (old ? (old[n] - sure(old) * usual(bpmOld)) / 2 : 0))
 })
 
+/* What to expect of him in each of the next five seasons, from [how long before next season it was, sample, distance from the average] for every season he
+   has. They are taken in one at a time: each moves what is expected of every other season, more when they are close together and less when its sample
+   leaves it to luck. (forecast.py solves for all of them at once.) `share`: how much of what next season rests on is the first of them, if `first`. */
+export function expected(seasons, [stays, keeps, half], first = false) {
+  const at = [...seasons.map(([when]) => when), 0, -1, -2, -3, -4], m = seasons.length
+  const tie = at.map((x) => at.map((y) => stays + (1 - stays) * keeps ** Math.abs(x - y)))
+  // three at once: what he did, and what a 1 in the first season, or in all of them, would do
+  const said = at.map(() => [0, 0, 0])
+  seasons.forEach(([, n, off], i) => {
+    const mine = [...tie[i]], all = mine[i] + half / n, off3 = [off, +(first && !i), 1].map((v, c) => v - said[i][c])
+    at.forEach((_, r) => { const pull = mine[r] / all; off3.forEach((v, c) => { said[r][c] += pull * v }); mine.forEach((v, c) => { tie[r][c] -= pull * v }) })
+  })
+  return { ahead: said.slice(m).map(([v]) => v), share: m ? said[m][1] / said[m][2] : null }
+}
+
 /* One player as he stands after year `y`, `part` of which has been played. null when he has not played in three years. `never`: as if he had not
    lost a game hurt in his last three seasons: each one is played for the minutes he had been getting, that season and the four before it. */
 export function stands(H, id, y, part, pick, never) {
@@ -103,15 +127,17 @@ export function stands(H, id, y, part, pick, never) {
   })
   for (const [k, [, , back, k0]] of Object.entries(LOOK)) {
     let sum = 0, n = k0, now = 0
+    const seen = []
     for (let j = 0; j < 8; j++) {
       const q = mine.get(y - j), x = q?.stat[k]
       if (!x) continue
       const w = x[1] * back ** (j ? j - (1 - part) / 2 : 0)
       sum += w * (x[0] - H.mean(y - j, q.pos, k)); n += w
       if (!j) now = w
+      seen.push([j ? j + 1 : 1 + (1 - part) / 2, x[1], x[0] - H.mean(y - j, q.pos, k)])
     }
     if (k === 'mpg') put.forEach((q, j) => { if (!q.share) return; const w = q.share * (GAMES[y - j] || 82) * (j ? back ** (j - (1 - part) / 2) : part); sum += w * (q.mp - H.mean(y - j, c.pos, k)); n += w })
-    s[k] = { off: sum / n, mean: H.mean(y, c.pos, k), evidence: n - k0, now }
+    s[k] = { off: sum / n, mean: H.mean(y, c.pos, k), evidence: n - k0, share: n > k0 ? now / (n - k0) : null, ...(TRUST[k] && expected(seen, TRUST[k], !gap && !!c.stat[k])) }
   }
   const raw = [0, 1, 2, 3].map((j) => {
     const q = been(j), { share, mp } = put[j] || {}
@@ -159,7 +185,7 @@ export function stands(H, id, y, part, pick, never) {
 }
 
 /* The same man with the RAPM and on/off his BPM usually comes with. No change when he has no RAPM of his own. */
-export const boxOnly = (b) => (b.own ? { ...b, rapm: [-0.137 + 0.513 * b.s.bp.off, 0.018 + 0.131 * b.s.bp.off], s: { ...b.s, onoff: { ...b.s.onoff, off: 0.403 + 0.675 * b.s.bp.off } } } : b)
+export const boxOnly = (b) => (b.own ? { ...b, rapm: [-0.137 + 0.513 * b.s.bp.off, 0.018 + 0.131 * b.s.bp.off], s: { ...b.s, onoff: { ...b.s.onoff, off: 0.403 + 0.675 * b.s.bp.off, ahead: Array(5).fill(0.403 + 0.675 * b.s.bp.off) } } } : b)
 
 /* The same man without the torn ACL, Achilles or knee tendon he is coming back from. */
 export const unhurt = (b) => ({ ...b, tear: 0 })
@@ -180,9 +206,9 @@ const forMinutes = (b, level, a) => {
 }
 const slotOf = (b) => b.lp * Math.min(Math.max((4 - b.exp) / 3, 0), 1)
 
-/* What his level is read from. */
-function forLevel(b) {
-  const s = b.s, off = (k) => s[k].off, a = b.age, young = above(23, a), old = above(a, 30), older = above(a, 34)
+/* What his level `h` seasons ahead is read from: what to expect of each stat by then, and his minutes a game as they stand. */
+function forLevel(b, h = 1) {
+  const s = b.s, off = (k) => (s[k].ahead ? s[k].ahead[h - 1] : s[k].off), a = b.age, young = above(23, a), old = above(a, 30), older = above(a, 34)
   const know = Math.log(b.proven + 500)
   return {
     ...Object.fromEntries(['tsa', 'usg', 'ast', 'tov75', 'oreb', 'dreb', 'stl', 'blk', 'a3', 'fta', 'onoff', 'bp', 'rt'].map((k) => [k, off(k)])),
@@ -206,10 +232,10 @@ function line(m, v, every = AVERAGE) {
 
 /* His level and minutes in each of the next five seasons. `whole`: the same man never hurt, whose minutes are used where they are more. */
 export function ahead(b, model, whole) {
-  const x = forLevel(b), a = b.age
+  const a = b.age
   let before = Infinity
-  return model.ahead.map((h) => {
-    const level = line(h.level, x, b.every)
+  return model.ahead.map((h, i) => {
+    const level = line(h.level, forLevel(b, i + 1), b.every)
     // a birthday past 30 never adds minutes, and from 32 on no season has more of them than the one before. Past `top`, only `part` of the minutes said count
     const said = (him) => { const minutes = (a) => line(h.minutes, forMinutes(him, level, a), him.every); const m = Math.min(minutes(a), minutes(Math.min(a, 34)), minutes(Math.min(a, 30))), [top, part] = h.minutes.top || [1, 1]; return m > top ? top + part * (m - top) : m }
     const m = Math.min(Math.max(said(b), whole ? said(whole) : 0, 0), h.most)
@@ -259,11 +285,11 @@ export function crowned(w, minutes, titles, price, floor, off = 0, usage = 0) {
 }
 /* What each season is worth as a share of the cap, and how much of it comes from titles in place of wins. Players under 27 end up above
    minutes times level by an amount that depends on their worth, minutes, usage, BPM and best season of the last three. `faded` is what the lines took off for the years past 30, and `back` how much of it he gets back.
-   `like` is what the trees say when the lines said w: it counts for a quarter. */
+   `like` is what the trees say when the lines said w, and how much that counts for. */
 export function lift(w, b, [own, plays, usage, bpm, best, below, all = 0, first = 0, second = 0], crown, floor, like, faded = 0, back = 0) {
   const years = Math.min(above(27, b.age), 6), min = b.s.mpg.off + b.s.mpg.mean, top = Math.max(...b.lately.map((n) => n.role))
   const grown = Math.max(w + faded * back + years * (own * w + (min / 36) * (plays + (usage * b.s.usg.off) / 10 + (bpm * b.s.bp.off) / 5) + best * top + below * (top - b.lately[0].role) + all + (b.exp < 1.5 ? first : b.exp < 2.5 ? second : 0)), floor)
-  const both = like ? Math.max((3 * grown + like(grown)) / 4, floor) : grown, worth = crown(both)
+  const [said, much] = like ? like(grown) : [grown, 0], both = like ? Math.max((1 - much) * grown + much * said, floor) : grown, worth = crown(both)
   return { worth, titles: worth - both }
 }
 /* The share of his fade past 30 an older player gets back: 1 is all of it, and never more, so no birthday makes anyone worth more. */
@@ -283,7 +309,7 @@ export const miss = (minutes, age, [few, some, fewYoung, someYoung]) => {
 }
 export const worths = (b, model, floor, second, titles, whole) => {
   const said = (x, z) => ahead(x, model, z).map((q) => Math.max(price(q, model.price), floor)), ws = said(b, whole), on = played(b, model, whole), at30 = b.age > 30 ? said({ ...b, age: 30 }, whole && { ...whole, age: 30 }) : ws, him = whole || b
-  return ws.map((w, i) => lift(w, him, model.growth[i], (v) => (titles ? crowned(v, on[i].minutes, titles, model.price, floor, miss(on[i].minutes, b.age, model.price.spread[i]), b.s.usg.off) : v), floor, second && ((g) => second(him, i, g)), above(at30[i], w), givenBack(b, model.aging[i])))
+  return ws.map((w, i) => lift(w, him, model.growth[i], (v) => (titles ? crowned(v, on[i].minutes, titles, model.price, floor, miss(on[i].minutes, b.age, model.price.spread[i]), b.s.usg.off) : v), floor, second && ((g) => [second(him, i, g), TREES_COUNT[i]]), above(at30[i], w), givenBack(b, model.aging[i])))
 }
 
 /* A good young regular who lost most of a season: the card says how players like him did after. Not in his price. */

@@ -4,9 +4,10 @@ forecast.py: what a player would be worth on a new deal, season by season (write
 
 The Value tab's worth prices the season being played. Signing a player is a bet on the next ones, so this prices those:
 
-  1. Settle every stat. Each looks back as far as it needs to (LOOK, measured in forecast_fit.py): a season back counts
-     nearly in full for 3P%, about half for 2P% and a quarter for shot volume and usage. Everything is a distance from the
-     average at his position that season, pulled toward that average by the stat's own settling point.
+  1. Settle every stat. For how good he will be, each season counts by how big its sample is, how big a sample that stat needs, and how much
+     of the stat lasts from one season to the next and to the fifth (TRUST and reads): so a short season counts for less than a full one, and a
+     long good record for more the further ahead the forecast looks. For his minutes, and for how proven he is, a season back counts a set
+     share of the one after it (LOOK). Everything is a distance from the average at his position that season, pulled toward that average.
      And every other stat on file, about 200 of them, over every season on file (whole_record; Adam, Dec 24 2026: "every single individual
      stat", "every single season of data"). One at a time almost none adds anything; together, each with a small say, they do.
   2. How good he will be, in points per 100 possessions against an average player at his position. A ridge regression for
@@ -33,7 +34,7 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      or taken off again, is learned from two numbers, one for everyone and one for how far his BPM is over 2. At most all of it comes back:
      a birthday never makes anyone worth more. His minutes are done the same way, with two numbers of their own (stays_on), for step 7.
   6. Players most like him (trees.json.gz). Lines on each stat miss what only shows in combinations: an old star who still shoots ages
-     nothing like one who lived at the rim. So a quarter of what each season is worth comes from TREES decision trees that sort every
+     nothing like one who lived at the rim. So a third of what next season is worth, and less of each one after it (TOGETHER), comes from decision trees that sort every
      player-season since 2008-09 by the same inputs and by the number the lines above came to, and answer with what the ones who ended up
      beside him went on to be worth. Scored season by season on what neither had seen, the two together were closer than the lines alone
      in most of them.
@@ -106,7 +107,9 @@ RAPM_BEFORE = 1 / 2               # and how much what he was beyond his box scor
 OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons not played from Oct 21 to Apr 12
 GROWN = 27                        # the age growth is over by
 AGED = 30                         # the age from which how well he ages is learned apart
-TREES, TOGETHER = 60, 1 / 4        # trees for each season ahead, and how much they count for
+TREES = 60               # trees for each season ahead
+# and how much they count for: a third for next season and less further out, in step with how many past seasons are in to learn from
+TOGETHER = np.array([0.33, 0.29, 0.25, 0.20, 0.16])
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
 FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
 # stat -> (where it is on the card, its sample, a season back counts, sample that counts as much as the average)
@@ -116,6 +119,16 @@ LOOK = {
     "ast": ("ast", "poss", 0.45, 437), "tov75": ("tov75", "poss", 0.45, 665), "oreb": ("oreb", "poss", 0.45, 1094), "dreb": ("dreb", "poss", 0.50, 656),
     "stl": ("stl", "poss", 0.70, 1094), "blk": ("blk", "poss", 0.55, 437), "onoff": ("onoffadj", "ow", 0.65, 1112),
     "mpg": (None, "gp", 0.20, 11), "rt": (None, "poss", 0.45, 1108), "bp": ("bpm", "poss", 0.35, 443),
+}
+# how big a sample each stat needs, and how much of it lasts, for how good he will be (Adam, Dec 24 2026: "how long it takes for samples to become reliable").
+# stat -> (how much of what sets a man apart is his for good, how much of the rest he keeps from one season to the next, the sample at which luck still
+# counts as much as he does). Learned by forecast_fit.py trust on the five seasons after every season through 2014-15, scored on the ones since. For a
+# shooting percentage no fewer attempts than chance alone calls for
+TRUST = {
+    "ts": (0.445, 0.753, 184), "sh3": (0.707, 0.783, 144), "sh2": (0.364, 0.803, 178), "ft": (0.5, 0.899, 41.5), "a3": (0.192, 0.85, 253),
+    "fta": (0.097, 0.887, 45.5), "tsa": (0.403, 0.888, 146), "usg": (0.401, 0.897, 152), "ast": (0.5, 0.87, 322), "tov75": (0.146, 0.936, 839),
+    "oreb": (0.074, 0.893, 969), "dreb": (0.675, 0.789, 686), "stl": (0.621, 0.896, 974), "blk": (0.534, 0.669, 224), "onoff": (0, 0.868, 815),
+    "rt": (0.108, 0.895, 620), "bp": (0.125, 0.892, 462),
 }
 SHORT = {1998: 50, 2011: 66, 2019: 72, 2020: 72}      # seasons that were not 82 games
 # every stat on file, over every season on file (whole_record). A stat joins by itself once this many finished seasons have it: before that nothing can be
@@ -333,6 +346,15 @@ def filled(fit, bpm, before, bpm_before):
     return np.array(out).T
 
 
+def reads(n, when, stays, keeps, half, h=1):
+    """How much each of his seasons counts, `h` seasons ahead: a row a man, a column a season, `n` its sample and `when` how long before next season it was.
+    Two seasons say the same thing about him as far as he is the same man in both, and each has luck in it, less the bigger its sample. What the
+    weights leave short of one goes to the average."""
+    same = stays + (1 - stays) * keeps ** np.abs(when[:, :, None] - when[:, None, :])
+    same[:, range(n.shape[1]), range(n.shape[1])] += half / np.maximum(n, half * 1e-7)
+    return np.linalg.solve(same, (stays + (1 - stays) * keeps ** (when + h - 1))[:, :, None])[:, :, 0]
+
+
 def bpm_then(d, ids, years):
     """His BPM against the average at his position as each of these seasons ended, settled as it is in settled()."""
     _, _, back, own = LOOK["bp"]
@@ -388,6 +410,7 @@ def settled(d, part=1.0, only=None, unhurt=False):
     if unhurt:
         lag = never_hurt(lag, b.y.values)
     lag = lag[:4]
+    new = {}
     for k, (_, _, back, own) in LOOK.items():
         x = d[["id", "y", "pos", k, k + "_n"]].set_axis(["id", "y", "pos", "v", "n"], axis=1)
         x = x.assign(v=pd.to_numeric(x.v), n=pd.to_numeric(x.n).fillna(0))
@@ -396,9 +419,10 @@ def settled(d, part=1.0, only=None, unhurt=False):
         mean = g.vn / g.n
         x["c"] = x.v - at(mean, x.y, x.pos).values
         z = x.set_index(["id", "y"])[["c", "n"]]
-        top_, n = 0.0, float(own)
+        top_, n, each = 0.0, float(own), []
         for j in range(BACK):
             q = at(z, b.id, b.y - j)
+            each.append((q.n.fillna(0).values, q.c.fillna(0).values))
             # part way through a season the older ones are nearer: half the season left is half a season nearer
             w = back ** (j + np.where(now, (part - 1) / 2, 0.0) if j else 0) * q.n.fillna(0).values
             top_, n = top_ + w * q.c.fillna(0).values, n + w
@@ -407,9 +431,17 @@ def settled(d, part=1.0, only=None, unhurt=False):
                 w_ = back ** (j + np.where(now, (part - 1) / 2, 0.0) if j else 0) * lag[j].extra.values * games
                 top_, n = top_ + w_ * (lag[j].usual.values - at(mean, b.y - j, b.pos).values), n + w_
             if j == 0:
-                b["n0_" + k] = w
-        b["f_" + k], b["ev_" + k], b["mu_" + k] = top_ / n, n - own, at(mean, b.y, b.pos).values
-    b = b.copy()                               # in one piece again after so many new columns
+                new["n0_" + k] = w
+        new["f_" + k], new["ev_" + k], new["mu_" + k] = top_ / n, n - own, at(mean, b.y, b.pos).values
+        if k in TRUST:                         # and for how good he will be, each season weighed by how far its sample can be trusted
+            much, was = (np.stack(v, axis=1) for v in zip(*each))
+            when = np.arange(1.0, BACK + 1) + np.where(now, (1 - part) / 2, 0.0)[:, None] * (np.arange(BACK) == 0)
+            for h in range(1, AHEAD + 1):
+                w = reads(much, when, *TRUST[k], h)
+                new[f"t{h}_{k}"] = (w * was).sum(axis=1)
+                if h == 1:
+                    new["now_" + k] = np.where(much.sum(axis=1) > 0, w[:, 0] / np.maximum(w.sum(axis=1), 1e-9), np.nan)
+    b = pd.concat([b, pd.DataFrame(new, index=b.index)], axis=1)
     been = [(lag[j].here > 0).values for j in range(4)]
     for c in ("ms", "gs", "mp", "here") + PILES:
         for j in range(3):
@@ -475,18 +507,19 @@ def slot(b):
     return b.lp * np.clip((SLOT + 1 - b.exp) / SLOT, 0, 1)
 
 
-def level_inputs(b):
-    a = b.age
-    x = pd.DataFrame({k: b["f_" + k] for k in ("tsa", "usg", "ast", "tov75", "oreb", "dreb", "stl", "blk", "a3", "fta", "onoff", "bp", "rt")})
-    x["eff"] = 2 * (b.f_tsa + b.mu_tsa) * b.f_ts
-    x["sh3"] = b.f_sh3 * (b.f_a3 + b.mu_a3).clip(lower=0)
-    x["ft"] = b.f_ft * (b.f_fta + b.mu_fta).clip(lower=0)
+def level_inputs(b, h=1):
+    """What his level `h` seasons ahead is read from."""
+    a, t = b.age, {k: b[f"t{h}_{k}"] for k in TRUST}
+    x = pd.DataFrame({k: t[k] for k in ("tsa", "usg", "ast", "tov75", "oreb", "dreb", "stl", "blk", "a3", "fta", "onoff", "bp", "rt")})
+    x["eff"] = 2 * (t["tsa"] + b.mu_tsa) * t["ts"]
+    x["sh3"] = t["sh3"] * (t["a3"] + b.mu_a3).clip(lower=0)
+    x["ft"] = t["ft"] * (t["fta"] + b.mu_fta).clip(lower=0)
     young, old = np.maximum(23 - a, 0), np.maximum(a - 30, 0)
     x["age"], x["young"], x["old"], x["older"] = a - 27, young, old, np.maximum(a - 34, 0)
     x["pick"], x["exp"] = slot(b), b.exp
     x["mpg"], x["sample"] = b.f_mpg, np.log(b.know + 500)
-    x["young_usg"], x["young_bp"], x["old_bp"], x["old_stl"], x["old_fta"] = young * b.f_usg, young * b.f_bp, old * b.f_bp, old * b.f_stl, old * b.f_fta
-    x["star"], x["superstar"] = np.maximum(b.f_bp - 2, 0), np.maximum(b.f_bp - 4, 0)
+    x["young_usg"], x["young_bp"], x["old_bp"], x["old_stl"], x["old_fta"] = young * t["usg"], young * t["bp"], old * t["bp"], old * t["stl"], old * t["fta"]
+    x["star"], x["superstar"] = np.maximum(t["bp"] - 2, 0), np.maximum(t["bp"] - 4, 0)
     x["height"] = b.ht - 79
     x["rapm_o"], x["rapm_d"] = b.rapm_o, b.rapm_d
     for p in POSITIONS:
@@ -561,9 +594,8 @@ def ahead(b, model, unhurt=None):
     `unhurt`: the same players as if they had not been hurt (settled). It moves their minutes, never down, and not how good they are: men who
     lost a third of a season and then stayed healthy played more than forecast, and no better (forecast_fit.py, if_healthy)."""
     lev, mins = [], []
-    x = level_inputs(b)
-    for h in model["ahead"]:
-        v = line(x, h["level"])
+    for i, h in enumerate(model["ahead"], 1):
+        v = line(level_inputs(b, i), h["level"])
         lev.append(v + h.get("tear", 0.0) * b.tear.values)
         said = minutes_of(b, v, h["minutes"]) if unhurt is None else np.maximum(minutes_of(b, v, h["minutes"]), minutes_of(unhurt, v, h["minutes"]))
         mins.append(no_later_rise(b, np.clip(said, 0, h["most"]), mins[-1] if mins else None))
@@ -754,6 +786,14 @@ def absences(f, i, y):
     return out + ([[None, "", short]] if short >= 10 else [])
 
 
+def this_season(p, k):
+    """How much of what this stat knows of him comes from the season under way, in percent. None when nothing does, from any season."""
+    if k in TRUST:
+        v = getattr(p, "now_" + k)
+        return None if np.isnan(v) else round(100 * v)
+    return round(100 * getattr(p, "n0_" + k) / getattr(p, "ev_" + k)) if getattr(p, "ev_" + k) > 0 else None
+
+
 def main():
     model = json.load(open(MODEL, encoding="utf-8"))
     floor = load("public", "contract-value", "model.json")["floor"]
@@ -777,7 +817,9 @@ def main():
         same["height"] = b.assign(ht=b.groupby("pos").ht.transform("mean"))
         same["playoffs"] = b.assign(po=0.0)
         same["draft"] = b.assign(lp=np.log(30) - 3.2)
-        same["floor"] = b.assign(**{k: np.where(b.rapm_own, at_ + by * b.f_bp, b[k]) for k, (at_, by) in BOX.items()})
+        usual = {k: at_ + by * b.f_bp for k, (at_, by) in BOX.items()}
+        usual |= {f"t{h}_onoff": usual["f_onoff"] for h in range(1, AHEAD + 1)}
+        same["floor"] = b.assign(**{k: np.where(b.rapm_own, v, b[k]) for k, v in usual.items()})
         same = {k: valued(v, *ahead(v, model), model, floor)[0] for k, v in same.items()}
         r = lambda v, n=4: [round(float(q), n) for q in v]  # noqa: E731
         # and with injuries off: as if he had not lost a game hurt in the last three seasons, and was not coming back from a tear
@@ -802,13 +844,12 @@ def main():
                 o["rep"] = r([p.hurt0, p.hurt1, p.hurt2], 2)
             if p.torn > 0:
                 o["torn"] = [why["torn"][str(y)][str(p.id)], round(float(p.torn), 3)]
-            o["s"] = [[round(float(getattr(p, "f_" + k) + getattr(p, "mu_" + k)), 3), round(float(getattr(p, "mu_" + k)), 3),
-                       round(100 * getattr(p, "n0_" + k) / getattr(p, "ev_" + k)) if getattr(p, "ev_" + k) > 0 else None] for k in SHOWN]
+            o["s"] = [[round(float(getattr(p, ("t1_" if k in TRUST else "f_") + k) + getattr(p, "mu_" + k)), 3), round(float(getattr(p, "mu_" + k)), 3), this_season(p, k)] for k in SHOWN]
             players[str(p.id)] = o
         cap = cap_ahead(contracts, season(y + 1))
         caps, grow = caps_ahead(cap, season(y))
         out = {"season": season(y), "games": round(part * 82), "from": season(y + 1), "made_from": stamp(), "cap": cap, "caps": caps, "grow": grow, "price": {k: round(v, 7) if isinstance(v, float) else v for k, v in price.items()},
-               "stats": SHOWN, "back": {k: LOOK[k][2] for k in SHOWN}, "range": model["range"], "each": model["each"], "news": model["news"], "lost": model["lost"], "well": model["well"], "leans": model["leans"], "moves": model["moves"], "terms": TERMS.terms(season(y)), "tested": model["tested"],
+               "stats": SHOWN, "range": model["range"], "each": model["each"], "news": model["news"], "lost": model["lost"], "well": model["well"], "leans": model["leans"], "moves": model["moves"], "terms": TERMS.terms(season(y)), "tested": model["tested"],
                "after": {k: v for k, v in model["recovery"].items() if any(k == a[1] for p in players.values() for a in p.get("out", []))}, "players": players}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
