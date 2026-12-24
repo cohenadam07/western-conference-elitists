@@ -33,7 +33,7 @@ import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-value.js'
 import '../../public/savant-paid.js'
-import { HUNDREDS, LOOK, ahead, boxOnly, crowned, givenBack, history, lift, lostOne, price, secondOpinion, stands, unhurt, worths } from './deal.mjs'
+import { HUNDREDS, LOOK, ahead, boxOnly, crowned, givenBack, history, lift, lostOne, price, secondOpinion, stands, unhurt, worths, miss } from './deal.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PUB = path.join(ROOT, 'public')
@@ -559,16 +559,17 @@ const FORE = json('contract-value', 'forecast.json'), LEARNED = JSON.parse(text(
 const TESTS = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'forecast_tests.json')), PICKS = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'draft.json')).picks
 const NOWY = +NOW.slice(0, 4), MISSED = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'injuries.json')), PLAYOFFS = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'playoffs.json'))
 let PAST
-// his 3-year RAPM as each season's file has it: [offense, defense]
+// his 3-year RAPM as each season's file has it: [offense, defense, possessions]
 const RAPM = {}
 const rapmOf = (id, y) => {
   if (!(y in RAPM)) { const f = path.join(PUB, 'savant-ext', 's', `${y}-${String((y + 1) % 100).padStart(2, '0')}.json`), x = y >= 2005 && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; RAPM[y] = x && { o: x.keys.indexOf('orapm3'), d: x.keys.indexOf('drapm3'), p: x.players } }
   const x = RAPM[y], r = x && x.o >= 0 && x.d >= 0 && x.p[id]?.season
-  return r && r[x.o] && r[x.d] ? [r[x.o][0], r[x.d][0]] : null
+  return r && r[x.o] && r[x.d] ? [r[x.o][0], r[x.d][0], r[x.o][1]] : null
 }
 const cards = () => (PAST ||= history({ players: (s) => (NOWFILE.data[s] || OLD.data[s]).players, values: (rows) => SV.season(rows, VALUE, posOf), posOf, last: NOWY, live: NOWY, missed: MISSED, rapm: rapmOf, playoffs: PLAYOFFS.seasons }))
 const teamGames = () => { const a = [...cards().by.values()].map((m) => m.get(NOWY)?.games).filter(Boolean).sort((x, y) => x - y), h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 }
 const now = (id, change = {}) => { const b = stands(cards(), id, NOWY, Math.min(teamGames() / 82, 1), PICKS[id]); return b && { ...b, ...change } }
+const never = (id) => stands(cards(), id, NOWY, Math.min(teamGames() / 82, 1), PICKS[id], true)
 const LIKE = secondOpinion(JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'pipeline', 'basketball', 'contract_value', 'trees.json.gz'))).toString('utf8')))
 const priced = (b) => worths(b, LEARNED, MODEL.floor, LIKE, MODEL.titles), shares = (b) => priced(b).map((x) => x.worth)
 // after a merge the two files can be from different nights; the nightly gate (SAVANT_GATE) never lets that by
@@ -585,6 +586,10 @@ test('new deal gate: every forecast, worked out again', (t) => {
     const q = ahead(b, LEARNED), w = shares(b)
     w.forEach((x, i) => { if (Math.abs(x - p.w[i]) > tol[0] || Math.abs(q[i].level - p.l[i]) > tol[1] || Math.abs(48 * q[i].minutes - p.m[i]) > tol[2]) bad.push(`${id} season ${i + 1}: ${x} ${q[i].level} ${48 * q[i].minutes} against ${p.w[i]} ${p.l[i]} ${p.m[i]}`) })
     if (!TOGETHER) continue
+    // with injuries off
+    const u = never(+id) || never(id), off = ahead(unhurt(b), LEARNED, u), worthOff = worths(unhurt(b), LEARNED, MODEL.floor, LIKE, MODEL.titles, u)
+    worthOff.forEach((x, i) => { if (Math.abs(x.worth - p.well.w[i]) > tol[0] || Math.abs(48 * off[i].minutes - p.well.m[i]) > tol[2]) bad.push(`${id} injuries off, season ${i + 1}: ${x.worth} ${48 * off[i].minutes} against ${p.well.w[i]} ${p.well.m[i]}`) })
+    if (Math.abs(u.due - p.well.n) > 0.00501) bad.push(`${id} injuries off: ${u.due} minutes a game this season against ${p.well.n}`)
     const f = (c) => shares({ ...b, ...c }), was = { age: f({ age: 27, exp: b.exp - (b.age - 27) }), draft: f({ lp: Math.log(30) - 3.2 }), health: shares(unhurt(b)), floor: shares(boxOnly(b)), playoffs: f({ po: 0 }) }
     const own = (100 * b.s.rt.evidence) / (b.s.rt.evidence + LOOK.rt[3])
     if (Math.abs(own - p.own) > 0.501 || SP.thin(FORE, id) !== p.own < 50) bad.push(`${id}: ${own}% his own play against ${p.own}`)
@@ -639,6 +644,7 @@ function wholeDiffer(W, two) {
     d.years.forEach((y, i) => { off(id, y.season, y.counts, q.counts[i], 1000); if (q.stays[i] != null) off(id, `${y.season} stays`, y.stays, q.stays[i], 0.004) })
     if (!d.ext !== (q.ext == null)) bad.push(`${id}: an extension in one and not the other`); else if (d.ext) off(id, 'extension', d.ext.net, q.ext, 1000)
     if (d.miss) off(id, 'miss', d.miss, q.miss, 1000)
+    if (q.likely) d.years.slice(1).forEach((y, i) => { off(id, `${y.season} low end`, y.lo / W.cap, q.likely[i][0], 1e-6); off(id, `${y.season} high end`, y.hi / W.cap, q.likely[i][1], 1e-6); if (!(y.lo <= y.worth && y.worth <= y.hi)) bad.push(`${id} ${y.season}: outside its own range`) })
     if (d.rank !== q.rank) bad.push(`${id}: ${d.rank} against ${q.rank}`)
     if (d.like && (d.like.rank !== q.like[0] || d.like.of !== q.like[1])) bad.push(`${id} among pay like his: ${d.like.rank} of ${d.like.of} against ${q.like}`)
   }
@@ -649,8 +655,15 @@ test('new deal gate: every whole contract, worked out again from the contract fi
   if (!ready(t)) return
   const S = season(NOW)
   if (S.early || !S.all.some((r) => r.worth != null)) return
-  const W = SP.wholeDeals(S, FORE), two = await wholeTwice(), { bad, n } = wholeDiffer(W, two)
+  const W = SP.wholeDeals(S, FORE), two = await wholeTwice(), { bad, n } = wholeDiffer({ ...W, cap: S.cap }, two)
   assert.deepEqual(bad.slice(0, 8), [], `${bad.length} differ`)
+  // the same with injuries ignored
+  const Z = SP.wholeDeals(S, FORE, true), off = wholeDiffer({ ...Z, cap: S.cap }, { players: two.well })
+  assert.deepEqual(off.bad.slice(0, 8), [], `injuries ignored: ${off.bad.length} differ`)
+  assert.equal(off.n, n)
+  const H = SP.healthy(S, FORE), total = (get) => S.all.reduce((a, r) => a + (H.next[r.id] ? 0 : get(r) || 0), 0)
+  assert.ok(Math.abs(S.all.reduce((a, r) => a + (r.games82 > 0 ? H.by[r.id] : 0), 0) / total((r) => r.worth) - 1) < 0.02, 'the league is still worth what it is paid, less the men who have not played')
+  for (const r of S.all) if (H.next[r.id]) assert.ok(!r.gp && H.by[r.id] === FORE.players[r.id].well.w[0], r.id)
   assert.ok(n > 350 && n === W.list.length, `${n} contracts`)
   for (const id of W.list) {
     const d = W.by[id], sum = (k) => d.years.reduce((a, y) => a + y[k], 0)
@@ -659,6 +672,30 @@ test('new deal gate: every whole contract, worked out again from the contract fi
     d.years.forEach((y, i) => { if (y.who === 'm') assert.ok(Math.abs(y.counts + d.years.slice(i + 1).reduce((a, z) => a + z.counts, 0)) < 1, id); if (y.who) assert.ok(i > 0 && (y.who === 'm' || (y.stays >= 0 && y.stays <= 1)), id) })
   }
   assert.ok(W.list.every((id, i) => !i || W.by[id].net <= W.by[W.list[i - 1]].net), 'most to least')
+})
+
+test('injuries ignored, by hand and as tested', (t) => {
+  // three men as good as each other, 34 minutes a game: one has played every game, one half of them at 20 minutes since he was hurt, one none
+  const of = { box: 3, more: 0, starts: 0 }, T = MODEL.titles, man = (id, games82, min) => ({ id, pay: 0.1, min, games82, of })
+  const S = { live: true, season: '2026-27', cap: 1, floor: MODEL.floor, curve: T, titles: { free: MODEL.free.points }, all: [man(1, 82, 82 * 34), man(2, 41, 41 * 20), man(3, 0, 0)] }
+  const F = { season: '2026-27', players: { 1: { well: { n: 33.9, w: [0.12] } }, 2: { well: { n: 34, w: [0.12] } }, 3: { well: { n: 34, w: [0.123] } } } }, H = SP.healthy(S, F)
+  assert.ok(Math.abs(H.by[1] - H.by[2]) < 1e-12 && H.by[3] === 0.123); assert.deepEqual(H.next, { 3: true })
+  assert.ok(Math.abs(H.by[1] + H.by[2] - 0.3) < 1e-9, 'the league is worth what it is paid')
+  assert.equal(SP.healthy({ ...S, live: false }, F), null); assert.equal(SP.healthy(S, { ...F, season: '2025-26' }), null, 'never on a finished season')
+  // minutes: 10 games of 82 at 20 a game, 72 lost hurt, after two whole seasons at 36. What he had been getting: (10/82 x 20 + .35 x 36 + .1225 x 36) / (10/82 + .4725)
+  const card = (gp, mp) => ({ pos: 'Guard', p: { age: 25, exp: 5 }, of: () => null, games: 82, min: gp * mp, gp, stat: { bp: [0, 1], mpg: [mp, gp] } })
+  const by = new Map([[1, new Map([[2026, card(10, 20)], [2025, card(82, 36)], [2024, card(82, 36)]])]]), at = { by, tall: {}, mean: () => 0, lost: (id, y) => (y === 2026 ? { heals: 72 / 82 } : {}) }
+  const had = ((10 / 82) * 20 + 0.4725 * 36) / (10 / 82 + 0.4725), b = stands(at, 1, 2026, 1, 30, true), usual = stands(at, 1, 2026, 1, 30)
+  assert.ok(Math.abs(b.due - ((10 / 82) * 20 + (72 / 82) * had)) < 1e-9, `${b.due}`); assert.equal(usual.due, 20)
+  // with nothing lost it changes nothing
+  const fit = { ...at, by: new Map([[1, new Map([[2026, card(82, 30)], [2025, card(82, 36)]])]]), lost: () => ({ heals: 0, lasts: 0, nags: 0 }) }
+  assert.deepEqual(stands(fit, 1, 2026, 1, 30, true), stands(fit, 1, 2026, 1, 30))
+  // and it never takes minutes away from anyone tonight
+  if (FORE.players) for (const [id, p] of Object.entries(FORE.players)) p.well.m.forEach((m, i) => assert.ok(m >= p.m[i] - 0.051, `${id} season ${i + 1}: ${m} with injuries ignored, ${p.m[i]} with them`))
+  // checked on past players who were hurt and then healthy: closer than the usual forecast, one, two and three seasons on. And why it is not the forecast:
+  // counting the ones who were not healthy again, the usual one is about right
+  const { back, all } = TESTS.if_healthy
+  for (const h of [1, 2, 3]) { const [n, low, less, was, now] = back[h]; assert.ok(n > 300 && Math.abs(less) < Math.abs(low) && now < was, JSON.stringify(back[h])); assert.ok(all[h][0] > n && Math.abs(all[h][1]) < 1.5, JSON.stringify(all)) }
 })
 
 /* By hand. Caps 100 now, then 100 a season. He is worth 20, 15, 10 and paid 10, 15, 10; forecasts move by 0.05 of the cap in a season
@@ -927,13 +964,29 @@ test('a new deal, one stat and one price worked by hand', () => {
 test('a new deal: the latest RAPM on file, and what a player without one is taken to have', () => {
   // BPM 4 over the average on 443 possessions, half of it settled: +2. No on/off
   const card = (y) => [y, { pos: 'Guard', p: { age: 25, exp: 3 }, of: () => null, games: 82, min: 0, gp: 0, stat: { bp: [4, 443] } }]
-  const by = new Map([[1, new Map([card(2026)])]]), on = (file, part = 1) => stands({ by, tall: {}, mean: () => 0, rapm: (id, y) => file[y] || null }, 1, 2026, part, 30)
-  assert.deepEqual(on({ 2026: [1, 2], 2025: [3, 4] }).rapm, [1, 2])
-  assert.deepEqual(on({ 2026: [1, 2], 2025: [3, 4] }, 0.25).rapm, [2.5, 3.5], 'a quarter of the way in, a quarter of the way there')
-  assert.ok(Math.abs(on({ 2026: [1, 2] }, 0.25).rapm[0] - 0.25 - 0.75 * (-0.262 + 0.401 * 2)) < 1e-9, 'a rookie leans on what men like him had')
-  assert.deepEqual(on({ 2025: [3, 4] }).rapm, [3, 4], 'before the season\'s first fit, or on a night it is held back, last season\'s')
+  const by = new Map([[1, new Map([card(2026)])]]), on = (file, part = 1) => stands({ by, tall: {}, mean: () => 0, rapm: (id, y) => (file[y] ? [...file[y], 1e15].slice(0, 3) : null) }, 1, 2026, part, 30)
+  // a RAPM on so many possessions that nothing is missing from it stands as it is
+  const near = (a, b, say) => assert.ok(Math.abs(a - b) < 1e-9, `${say || ''} ${a} ${b}`), both = (q, a, b, say) => { near(q.rapm[0], a, say); near(q.rapm[1], b, say) }
+  both(on({ 2026: [1, 2], 2025: [3, 4] }), 1, 2)
+  both(on({ 2026: [1, 2], 2025: [3, 4] }, 0.25), 2.5, 3.5, 'a quarter of the way in, a quarter of the way there')
+  near(on({ 2026: [1, 2] }, 0.25).rapm[0], 0.25 + 0.75 * (-0.262 + 0.401 * 2), 'a rookie leans on what men like him had')
+  both(on({ 2025: [3, 4] }), 3, 4, 'before the season\'s first fit, or on a night it is held back, last season\'s')
   assert.deepEqual(on({ 2023: [3, 4] }).own, false, 'three seasons old is too old')
-  const none = on({}), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`)
+  // on 8,820 possessions half of an offensive RAPM is still the zero it starts from, and .60395 of a defensive one. His BPM of +2 usually comes with
+  // -.137 + .513 x 2 = .889 and .018 + .131 x 2 = .28. So 1 + .5 x .889, and .5 + .60395 x .28
+  both(on({ 2026: [1, 0.5, 8820] }), 1.4445, 0.5 + (13450 / 22270) * 0.28, 'what is missing comes from his box score, not from zero')
+  // three seasons before he had +3 on as many, when his BPM said -.137: 3 - .5 x -.137 = 3.0685 beyond it, and half of that counts in the missing half
+  both(on({ 2026: [1, 0.5, 8820], 2023: [3, 0, 8820] }), 1.4445 + 0.25 * 3.0685, 0.5 + (13450 / 22270) * (0.28 - 0.5 * (8820 / 22270) * 0.018), 'and half of what he was beyond it before')
+  const said = spawnSync('python3', ['-c', `import sys, json, numpy as np
+sys.path.insert(0, 'pipeline/basketball/contract_value')
+import forecast as F
+n = float('nan')
+print(json.dumps([F.filled(np.array([[1, .5, 8820.]]), np.array([2.]), np.array([b]), np.array([0.]))[0].tolist() for b in ([n, n, n], [3, 0, 8820.])]))`], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(said.status, 0, said.stderr)
+  JSON.parse(said.stdout).forEach((v, i) => both({ rapm: v }, ...on(i ? { 2026: [1, 0.5, 8820], 2023: [3, 0, 8820] } : { 2026: [1, 0.5, 8820] }).rapm, 'in Python'))
+  // the possessions are the ones RAPM's own margins of error say
+  for (const k of ['rapm_o', 'rapm_d']) assert.ok(Math.abs(TESTS.rapm_hold[k].used / TESTS.rapm_hold[k].best - 1) < 0.05, JSON.stringify(TESTS.rapm_hold))
+  const none = on({})
   near(none.rapm[0], -0.262 + 0.401 * 2); near(none.rapm[1], 0.022 + 0.07 * 2)
   // +3 on offense where his BPM usually comes with .889, at .5 a point of level: 1.0555 points of it is not in his box score
   const line = { ahead: [{ level: { at: 0, by: { rapm_o: 0.5 } }, minutes: { at: 0.5, by: {} }, most: 0.8 }] }, him = on({ 2026: [3, 0] })
@@ -954,7 +1007,7 @@ def load(*p):
 F.load = load
 print(json.dumps(F.rapm([1641705, 5], [${NOWY}, ${NOWY}]).tolist()).replace('NaN', 'null'))`], { cwd: ROOT, encoding: 'utf8' })
   assert.equal(out.status, 0, out.stderr)
-  assert.deepEqual(JSON.parse(out.stdout), [rapmOf('1641705', NOWY - 1), [null, null]])
+  assert.deepEqual(JSON.parse(out.stdout), [rapmOf('1641705', NOWY - 1), [null, null, null]])
 })
 test('a new deal: the length chosen, the range around it, and what moves it', () => {
   const F = { players: { 1: { w: [0.3, 0.2, 0.1, 0.1, 0.1], if: { age: [-0.03, -0.06, -0.09, 0, 0] } } }, caps: [100, 110, 120, 130, 140], range: { 1: [[0.01, 0, 0.02, 1, 0.01], [0.2, 0.1, 0.25, 1, 0.02]], 2: [[0.2, 0.1, 0.3, 1, 0.03], [0.3, 0.2, 0.4, 1, 0.04]], 3: [[0.1, 0.02, 0.2, 1, 0.02], [0.3, 0.12, 0.4, 1, 0.04]] } }
@@ -970,7 +1023,7 @@ test('a new deal: the length chosen, the range around it, and what moves it', ()
 test('a new deal: the learned numbers are the ones that were tested, and the price adds up to the league it came from', () => {
   assert.equal(LEARNED.last_finished, MODEL.last_finished, 'run forecast_fit.py for the season that finished')
   assert.equal(LEARNED.price.point, MODEL.seasons[MODEL.last_finished].price, 'the new deal and the season use one price')
-  if (!FORE.wait) assert.deepEqual([FORE.tested, FORE.range], [LEARNED.tested, LEARNED.range])
+  if (!FORE.wait) assert.deepEqual([FORE.tested, FORE.range, FORE.each, FORE.well], [LEARNED.tested, LEARNED.range, LEARNED.each, LEARNED.well])
   assert.deepEqual(LEARNED.tested.deals, [TESTS.deals.deals, TESTS.deals.first_season.median_miss, TESTS.deals.first_season.within_2_5])
   // the league of the last finished season, forecast from the one before: worth what it was paid
   const y = +MODEL.last_finished.slice(0, 4), H = cards(), pay = json('contracts', 's', MODEL.last_finished + '.json')
@@ -1032,6 +1085,17 @@ test('a new deal: room to grow and the price by championships, by hand and as te
   is(lift(0.2, { ...man, age: 31 }, row, same, 0.0077).worth, 0.2)
   is(lift(0.2, man, row, (w) => 3 * w, 0.0077).titles, 0.4026)
   is(lift(0.0077, { ...man, s: { ...man.s, bp: { off: -9 } } }, row, same, 0.0077).worth, 0.0077)
+  // and a start of its own: .004 a year for everyone, .01 more for a first-year man, .002 less for a second-year one, 3 years of it
+  const starts = [...row, 0.004, 0.01, -0.002]
+  is(lift(0.2, { ...man, exp: 5 }, starts, same, 0.0077).worth, 0.2133); is(lift(0.2, { ...man, exp: 1 }, starts, same, 0.0077).worth, 0.2433); is(lift(0.2, { ...man, exp: 2 }, starts, same, 0.0077).worth, 0.2073)
+  // how far a forecast like his misses, squared: at 24 and 12 minutes a game, half way to 21, (1 + .5 x .5) x 1 + (2 + .5 x 1.5) x .5 = 2.625; at 30 and 5 minutes, .5 + 2 x 5 / 24
+  const wide = [[0.25, 24, Math.sqrt(2.625)], [5 / 48, 30, Math.sqrt(0.5 + 10 / 24)]], swing = spawnSync('python3', ['-c', `import sys, json, numpy as np
+sys.path.insert(0, 'pipeline/basketball/contract_value')
+import forecast as F
+print(json.dumps([float(F.spread(np.array([[m / 48]]), np.array([a]), [[1, 2, .5, 1.5]])[0, 0]) for m, a in ((12, 24), (5, 30))]))`], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(swing.status, 0, swing.stderr)
+  wide.forEach(([m, a, want], i) => { is(miss(m, a, [1, 2, 0.5, 1.5]), want); is(JSON.parse(swing.stdout)[i], want) })
+  for (const q of LEARNED.price.spread) assert.ok(miss(15 / 48, 20, q) > miss(15 / 48, 30, q), 'a 20-year-old in a small role is harder to call than a man of 30 in one')
   // the title step on the worked odds above: 6 per 100 better than average in 34 of 48 minutes is 4.25 points a game, 43.75% against 2%; average in
   // 17 minutes is 5% against 2%. What a minute and a point cost by wins cancels out
   for (const [a, point] of [[0.17, 0.0009], [0.3, 0.0004]]) {
@@ -1050,7 +1114,7 @@ print(json.dumps([float(T.chance({'step': 2, 'curve': [0, 0, .2]}, 0, .2))] + [f
   for (const [i, [x, s]] of [[-6, 0.4], [0, 1.38], [5, 2.28], [13, 2]].entries()) assert.ok(Math.abs(odds(x, s) - both[i + 1]) < 1e-9, `${x} ${s}: ${odds(x, s)} ${both[i + 1]}`)
   const real = Object.keys(FORE.players || {}).map((id) => now(+id) || now(id)).filter(Boolean)
   // nobody 27 or older gains or loses by growth
-  const flat = { ...LEARNED, growth: LEARNED.growth.map(() => [0, 0, 0, 0, 0, 0]) }
+  const flat = { ...LEARNED, growth: LEARNED.growth.map(() => Array(9).fill(0)) }
   for (const b of real) if (b.age >= 27) { const f = worths(b, flat, MODEL.floor, LIKE, MODEL.titles); priced(b).forEach((x, i) => assert.equal(x.worth, f[i].worth, b.id)) }
   // aging, by hand: at a BPM 5 over his position, 1 over, and none: -.4 + 1.2 x 3 / 3 = .8 of what the years past 30 took is given back; -.4, so more
   // comes off; and never more than all of it. Worth 20% where the lines at 30 said 25%

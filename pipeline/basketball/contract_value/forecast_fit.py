@@ -9,26 +9,33 @@ Run once a year, when a season has finished and point.py has been run for it.
   level     points per 100 against an average player at his position, for each of the next five seasons. One ridge
             regression with four things to answer to at once: every team's net rating that season given who played (weight
             3 a team), and each player's own on/off (1), BPM (0.5) and Savant value (0.3), by how much he played.
-  minutes   share of his team's minutes. Out of the league is zero.
+  minutes   share of his team's minutes. Out of the league is zero. First and second-year men have their own start and their own worth of a role, and a
+            high pick with a role keeps it longer: read like everyone else, rookies came out low (Adam, Dec 24 2026: "it still hates rookies").
+  rapm_hold how many possessions move his RAPM half way from zero, read off RAPM's own margins of error (forecast.RAPM_HOLD). A year out leaves it
+            fewer, and the empty part is filled from his box score and half of what he was beyond it before (forecast.filled), not with zero.
   test      every season from 2008-09 is forecast by a model that has seen nothing later than the season before it.
             Three outside answers: the net rating of every team, his minutes, and the salary of every negotiated deal that
             was not a maximum (gm_feed/contract_grades.json). The price of a point is the Value tab's own (point.json), not fitted here.
-  growth    how far players under 27 end up above minutes times level, for each season ahead (forecast.growth_inputs).
+  growth    how far players under 27 end up above minutes times level, for each season ahead (forecast.growth_inputs),
+            with a start of its own for everyone, for first-year men and for second-year men.
   aging     how much of what the lines take off past 30 is given back or taken off again (forecast.given_back).
   trees     the second opinion (forecast.like_him, trees.json.gz): decision trees on what every player was going into a summer and on what the
             lines said of him, learned each summer from the ones before. Counts for a quarter from the first summer with 900 behind it.
   titles    each season priced by titles instead of wins (title_price.py), against every deal since 2011, first salary against the forecast
             made before it, held to the most he was allowed. It has to come closer, or this stops (tests.titles). And whether a star
             wins more than the same points spread out (star_wins.py): he does not. A forecast can miss, and the title curve is steeper going up than
-            down, so the chance is averaged over how far forecasts of regulars have missed by then (price.off). Read as exact, whole contracts came
-            out 1.5% of the cap low (span.all.lean); with the miss in, .3% high.
+            down, so the chance is averaged over how far forecasts like his have missed by then: by his minutes, and wider for a young
+            man in a small role (price.spread; price.off is one number for all regulars, which GM Savant uses). Read as exact, whole contracts came out 1.5% of the cap
+            low (span.all.lean); with the miss in, .3% high.
   injuries  whether the minutes forecast is fair after each kind of long absence, all of them and since 2017 alone.
+  if_healthy  the forecast with injuries off (forecast.never_hurt), against regulars who were hurt and then stayed healthy.
   tear      how far under his forecast level a man plays the season after a torn ACL, Achilles or knee tendon.
   under_way what the rest of a season holds for a man part way through it, and the minutes forecast made then (forecast.SO_FAR), and what his own injuries say about the games he will play (games).
   recovery  what each kind of long absence did to the players who had it, by age: their minutes in the three seasons after it
             against the 20 healthy players most like each of them the season before. Shown on the card; not an input.
   slot      what draft slot still says once a player has an NBA record, after each season.
-  range     how far those forecasts missed: 1 player in 10 did worse than the low end, 1 in 10 better than the high end.
+  range     how far those forecasts missed: 1 player in 10 did worse than the low end, 1 in 10 better than the high end. `range`
+            is for so many seasons together, `each` for that season alone.
 
 The box scores are the Data Room's player_games tables (release assets), as past.py downloads them.
 
@@ -264,7 +271,7 @@ def rapm_none(b):
     three seasons through 2007-08 (before the first season tested) and scored on rookies since. `box`: what every player with
     1,500 possessions behind him has for his BPM alone, for the card's line on what his box score doesn't show."""
     has = b[(b.y >= F.RAPM_FIRST) & (b.ly == b.y)].copy()
-    has[["rapm_o", "rapm_d"]] = F.rapm(has.id, has.y)
+    has[["rapm_o", "rapm_d"]] = F.rapm(has.id, has.y)[:, :2]
     has = has[has.rapm_o.notna()]
     x = np.c_[np.ones(len(has)), has.f_bp, has.f_onoff]
     learn, test = ((has.y < TEST) & (has.exp <= 3)).values, ((has.y >= TEST) & (has.exp <= 1) & (has.ev_rt >= 500)).values
@@ -277,6 +284,25 @@ def rapm_none(b):
     for k in F.BOX:
         c = np.polyfit(seen.f_bp, seen[k], 1)[::-1]
         out.setdefault("box", {})[k] = {"best": [round(float(q), 3) for q in c], "used": list(F.BOX[k]), "seasons": len(seen)}
+    return out
+
+
+def rapm_hold(last):
+    """The possessions that move a man's RAPM half way from zero, read off RAPM's own margins of error: one over the margin squared goes up in a
+    line with the possessions, and it crosses zero that many below none. Against the ones in use (F.RAPM_HOLD)."""
+    rows = []
+    for y in range(F.RAPM_FIRST, last + 1):
+        x = F.load("public", "savant-ext", "s", F.season(y) + ".json")
+        at_ = [x["keys"].index(k) for k in ("orapm3", "orapm3_moe", "drapm3_moe")] if "orapm3_moe" in x["keys"] else None
+        for p in x["players"].values() if at_ else ():
+            r = p.get("season") or []
+            if len(r) > max(at_) and all(r[i] for i in at_):
+                rows.append((r[at_[0]][1], r[at_[1]][0], r[at_[2]][0]))
+    n, *moe = np.array(rows, float).T
+    out = {"seasons": len(rows)}
+    for k, m in zip(F.RAPM_HOLD, moe):
+        slope, start = np.polyfit(n, 1 / m ** 2, 1)
+        out[k] = {"best": round(float(start / slope)), "used": F.RAPM_HOLD[k], "r": round(float(np.corrcoef(n, 1 / m ** 2)[0, 1]), 3)}
     return out
 
 
@@ -414,8 +440,9 @@ def titles(d, wins):
 
 
 def misses(b, w, ms, o, prices):
-    """How far a forecast of a regular (F.THIN minutes a game or more) lands from what he does, in points a game against a man any team can have, for
-    each season ahead: a function of the summer, which knows only seasons played by then. The first summers borrow the first ones measured."""
+    """How far a forecast lands from what he does, in points a game against a man any team can have, for each season ahead: two functions of the
+    summer, which know only seasons played by then. The first summers borrow the first ones measured. One is the spread for a regular (F.THIN
+    minutes a game or more), one number a season; the other what it is read from by minutes and age (F.spread)."""
     e = np.full_like(w, np.nan)
     for y, p in prices.items():
         now = (b.y == y).values
@@ -424,15 +451,17 @@ def misses(b, w, ms, o, prices):
             q = o[h][now]
             held = (q.rate.values + q.bc.values) / 2 * q.poss.values / (q.poss.values + 900)
             e[now, h] += np.where(q.known.values, (held + p["free"] * 48 / F.TP.STARTER) * q.ms.values, np.nan)
-    e[48 * ms < F.THIN] = np.nan
+    big = np.where(48 * ms < F.THIN, np.nan, e)
+
+    def seen(y, h, v):
+        return (b.y <= max(y - h - 1, int(b.y[~np.isnan(v[:, h])].min()) + 1)).values & ~np.isnan(v[:, h])
 
     def off(y):
-        out = []
-        for h in range(F.AHEAD):
-            seen = max(y - h - 1, int(b.y[~np.isnan(e[:, h])].min()) + 1)
-            out.append(round(float(np.nanstd(e[(b.y <= seen).values, h])), 3))
-        return out
-    return off
+        return [round(float(np.std(big[seen(y, h, big), h])), 3) for h in range(F.AHEAD)]
+
+    def spread(y):
+        return [[round(float(c), 4) for c in learn(F.spread_inputs(ms[k, h], b.age.values[k]).T, e[k, h] ** 2)] for h in range(F.AHEAD) for k in [seen(y, h, e)]]
+    return off, spread
 
 
 def deals(b, w):
@@ -674,6 +703,24 @@ def lost_a_season(b, o, lev, ms, w, raw):
     return out
 
 
+def if_healthy(b, d, o, lev, ms, ms_well):
+    """Injuries off, against men it can be checked on: regulars (24 minutes a game or more in one of three seasons) who lost a third of one of their
+    last two hurt and then played 60% of the games or more. For each of the next three seasons: [players, minutes a game over the usual forecast,
+    over the one with injuries off, the average miss of each, points per 100 over how good he was said to be]. And `all`, the healthy or not:
+    [players, minutes over the usual forecast]."""
+    gs = d.assign(g=d.gp / d.G).set_index(["id", "y"])[["g"]]
+    who = ((b.hurt0 >= 1 / 3) | (b.hurt1 >= 1 / 3)).values & (b[["can0", "can1", "can2"]].max(axis=1) >= 24).values & (b.y >= F.LOGGED).values
+    out = {"back": {}, "all": {}}
+    for h in range(3):
+        q = o[h]
+        k = who & q.known.values & ~np.isnan(ms[:, h])
+        out["all"][h + 1] = [int(k.sum()), round(48 * float((q.ms.values - ms[:, h])[k].mean()), 2)]
+        k &= F.at(gs, b.id, b.y + h + 1).g.fillna(0).values >= 0.6
+        e, z, more = 48 * (q.ms.values - ms[:, h])[k], 48 * (q.ms.values - ms_well[:, h])[k], ((q.rate + q.bc) / 2 - lev[:, h])[k]
+        out["back"][h + 1] = [int(k.sum())] + [round(float(v), 2) for v in (e.mean(), z.mean(), np.abs(e).mean(), np.abs(z).mean(), np.average(more, weights=q.poss[k]))]
+    return out
+
+
 def after_injury(b, o, ms):
     """Is the forecast fair after each kind of long absence? Minutes a team game he went on to play, less those forecast, for
     men who play 18 or more when they can: {kind: {"all"/"since_2017": {seasons ahead: [players, mean, standard error]}}}."""
@@ -764,8 +811,8 @@ def main(folder):
     price = F.PT.by_season()
     n = len(b)
     model = {"note": "Built by pipeline/basketball/contract_value/forecast_fit.py; do not edit by hand.", "last_finished": F.season(last), "ahead": []}
-    lev, ms, lev30, ms30 = (np.full((n, F.AHEAD), np.nan) for _ in range(4))
-    b30 = F.at_thirty(b)
+    lev, ms, lev30, ms30, ms_well = (np.full((n, F.AHEAD), np.nan) for _ in range(5))
+    b30, well = F.at_thirty(b), F.settled(d, unhurt=True)
     tests = {"team": {}, "minutes": {}}
     for h in range(1, F.AHEAD + 1):
         q = o[h - 1]
@@ -790,9 +837,13 @@ def main(folder):
         for t in range(TEST, last + 1 + h):
             use = recent(b, (L.year < min(t, last + 1)) & q.known.values)
             now = L.year == t
+            m_, most = minutes_line(u, q.ms.values, use), q.ms.values[use].max()
             for who, level, out in ((b, lv, ms), (b30, lev30[:, h - 1], ms30)):
-                out[now, h - 1] = np.clip(F.minutes_of(who[now], level[now], minutes_line(u, q.ms.values, use)), 0, q.ms.values[use].max())
+                out[now, h - 1] = np.clip(F.minutes_of(who[now], level[now], m_), 0, most)
                 out[now, h - 1] = F.no_later_rise(who[now], out[now, h - 1], out[now, h - 2] if h > 1 else None)
+            if now.any():
+                off_ = np.maximum(ms[now, h - 1], np.clip(F.minutes_of(well[now], lv[now], m_), 0, most))
+                ms_well[now, h - 1] = F.no_later_rise(b[now], off_, ms_well[now, h - 2] if h > 1 else None)
         m = (L.year >= TEST) & q.known.values
         tests["minutes"][h] = {"players": int(m.sum()), "miss": round(48 * rms(ms[m, h - 1] - q.ms.values[m]), 2), "same_as_last_year": round(48 * rms(b.role0.values[m] - q.ms.values[m]), 2)}
         use = recent(b, q.known.values)
@@ -844,14 +895,14 @@ def main(folder):
     # from wins to titles: the summer's own league, forecast then, is worth the same both ways
     plain, w = w, w.copy()
     real, got, raw = (np.full((n, F.AHEAD), np.nan) for _ in range(3))
-    off = misses(b, plain, ms, o, prices)
+    off, spread = misses(b, plain, ms, o, prices)
     for y, p in prices.items():
         now = (b.y == y).values
         seen = now & ~np.isnan(plain[:, 0])
-        p["off"] = off(y)
+        p["off"], p["spread"] = off(y), spread(y)
         p["titles"] = 1.0
-        p["titles"] = F.TP.settle(F.crowned(plain[seen, :1], ms[seen, :1], {**p, "off": p["off"][:1]}, -1.0, curve)[:, 0], plain[seen, 0].sum(), floor)
-        w[now] = F.crowned(plain[now], ms[now], p, floor, curve)
+        p["titles"] = F.TP.settle(F.crowned(plain[seen, :1], ms[seen, :1], b.age[seen], {**p, "spread": p["spread"][:1]}, -1.0, curve)[:, 0], plain[seen, 0].sum(), floor)
+        w[now] = F.crowned(plain[now], ms[now], b.age[now], p, floor, curve)
         for h in range(F.AHEAD):                            # what they went on to do: as it was, held back for the possessions behind it, and with the games they missed out
             q, k = o[h], now & o[h].known.values
             did, he, up = (q.rate.values + q.bc.values) / 2, 48 * q.ms.values, lambda x: F.TP.rise(x * he / 48, he, p["free"], curve)  # noqa: B023
@@ -862,7 +913,7 @@ def main(folder):
                 paid = F.pays(F.season(y + 1)) / np.nansum(here[now])
             k = now & (b.y + h + 1 <= last).values
             got[k, h] = paid * here[k] if k.any() else np.nan
-    model["price"] |= {k: prices[last - 1][k] for k in ("titles", "off")}
+    model["price"] |= {k: prices[last - 1][k] for k in ("titles", "off", "spread")}
     tests["titles"] = titles(signed(b, w), signed(b, plain))
     t = tests["titles"]["all"]
     assert t["miss"] < t["miss_by_wins"] and t["better_in"] > 0.6 * t["summers"], f"the price by titles is no closer to what players sign for: {t}"
@@ -876,11 +927,8 @@ def main(folder):
                                        "average_miss": round(float(e1.mean()), 4), "average_miss_by_wins": round(float(np.abs(no_max.w1 - no_max["first"]).mean()), 4), "lean_by_wins": round(float((no_max.w1 - no_max["first"]).mean()), 4)},
                       "whole_deal": {"r": round(float(np.corrcoef(t.w, t.avg)[0, 1]), 3), "median_miss": round(float(e.median()), 4), "within_2_5": round(float((e <= 0.025).mean()), 3)},
                       "over_12": {"deals": int(top.sum()), "lean": round(float((t.w1 - t["first"])[top].mean()), 4), "lean_by_wins": round(float((no_max.w1 - no_max["first"])[top].mean()), 4)}}
-    # the range: 1 in 10 below, 1 in 10 above, by what was forecast and how many seasons
-    model["range"] = {}
-    for k in range(1, F.AHEAD + 1):
-        ok = ~np.isnan(w[:, :k]).any(1) & ~np.isnan(real[:, :k]).any(1)
-        x, y = w[ok, :k].mean(1), real[ok, :k].mean(1)
+    # the range: 1 in 10 below, 1 in 10 above, by what was forecast and how many seasons, together (range) and that season alone (each)
+    def ends(x, y):
         rows_ = []
         for lo, hi in zip(BUCKETS, BUCKETS[1:]):
             m = (x >= lo) & (x < hi)
@@ -888,7 +936,14 @@ def main(folder):
                 rows_.append([round(float(v), 4) for v in (np.median(x[m]), np.quantile(y[m], 0.1), np.quantile(y[m], 0.9))] + [int(m.sum()), round(float(np.median(np.abs(y[m] - x[m]))), 4)])
         for i in range(1, len(rows_)):                       # a better forecast never has a lower end that is lower
             rows_[i][1], rows_[i][2] = max(rows_[i][1], rows_[i - 1][1]), max(rows_[i][2], rows_[i - 1][2])
-        model["range"][k] = rows_
+        return rows_
+    model["range"], model["each"] = {}, {}
+    for k in range(1, F.AHEAD + 1):
+        ok = ~np.isnan(w[:, k - 1]) & ~np.isnan(real[:, k - 1])
+        model["each"][k] = ends(w[ok, k - 1], real[ok, k - 1])
+        ok = ~np.isnan(w[:, :k]).any(1) & ~np.isnan(real[:, :k]).any(1)
+        x, y = w[ok, :k].mean(1), real[ok, :k].mean(1)
+        model["range"][k] = ends(x, y)
         tests.setdefault("turned_out", {})[k] = {"players": int(ok.sum()), "forecast": round(float(x.mean()), 4), "was": round(float(y.mean()), 4), "r": round(float(np.corrcoef(x, y)[0, 1]), 3)}
     model["news"] = news(b, w)
     model["lost"] = lost_a_season(b, o, lev, ms, w, raw)
@@ -914,7 +969,10 @@ def main(folder):
                        "span": {k: tests["span"][k] for k in ("from", "to", "all", "each_summer")}}
     tests["look"] = look(d, last)
     tests["rapm_none"] = rapm_none(b)
+    tests["rapm_hold"] = rapm_hold(last)
     tests["after_injury"] = after_injury(b, o, ms)
+    tests["if_healthy"] = if_healthy(b, d, o, lev, ms, ms_well)
+    model["well"] = {"from": F.season(F.LOGGED)} | {k: list(v.values()) for k, v in tests["if_healthy"].items()}
     # the kinds he comes back from further off the forecast than luck, or by four minutes or more: [players, minutes, seasons ahead] for the season
     # it is most off. Said on the card, and not in the price: injuries are not forecast for anyone. Tested Dec 24 2026: a line for a torn Achilles
     # missed those men by more, one for a sore knee by about 7% less, two and three seasons out

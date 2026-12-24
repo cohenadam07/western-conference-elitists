@@ -232,6 +232,39 @@ test('the whole contract: what is left on it, an extension that has not started,
   assert.deepEqual(l.errors, [])
 })
 
+test('injuries ignored: the switch, every number it changes, and back again', async () => {
+  const F = JSON.parse(file('contract-value/forecast.json'))
+  if (F.wait || !F.terms || !F.well) return
+  // Jalen Williams, who it was asked about, for as long as he has seasons left; then whoever has the most minutes to get back
+  const cur = JSON.parse(file('savant-current.json')).data[NOW].players.map((q) => String(q.id)), gap = (k) => F.players[k].well.w[0] - F.players[k].w[0]
+  const id = F.terms[1631114]?.y.length > 1 && F.players[1631114] ? '1631114' : Object.keys(F.players).filter((k) => F.terms[k]?.y.length > 2 && cur.includes(k)).sort((a, b) => gap(b) - gap(a))[0]
+  const p = await visit(`?p=${id}&tab=value`), text = (q) => p.words(typeof q === 'string' ? p.d.querySelector(q) : q), all = () => text('#vtab')
+  await p.until('#pvStats .pv-row'); p.w.setSeason(NOW); await p.until('#pvInj')
+  const pressed = (v) => p.d.querySelector(`[data-pv=inj][data-v=${v}]`).getAttribute('aria-pressed') === 'true'
+  assert.ok(pressed('on') && !pressed('off') && !/Injuries ignored\./.test(text('#pvWhole')), 'counted until he says otherwise')
+  assert.match(all(), /This season only/); assert.match(all(), /One season of his contract\. Over all \d+ seasons left he is [+−]\$/)
+  // a likely range on every season after this one, and none on this one
+  const rows = () => [...p.d.querySelectorAll('#pvWhole .pv-dy')]
+  assert.ok(rows().slice(1).every((r) => r.querySelector('em') && /likely \d+ to \d+%/.test(text(r))) && !rows()[0].querySelector('em'), text('#pvWhole'))
+  const was = p.d.getElementById('pvWhole').innerHTML, net = () => text('#pvWhole .pv-net b'), before = net(), list = text('#pvList'), deal = text('#pvDealTop'), good = text('.pv-good')
+  p.tap('[data-pv=inj][data-v=off]'); await p.until('#pvInj.off')
+  assert.ok(pressed('off') && !pressed('on'))
+  assert.ok(text('#pvWhole').startsWith('The whole contract') && text('#pvWhole').includes(`Injuries ignored. With them counted: ${before}`) && net() !== before, text('#pvWhole'))
+  assert.match(all(), /worth \$[\d.]+M if nobody had been hurt/); assert.match(text('#pvInj'), /What if nobody had been hurt\?.*for him\. How good he is when he plays stays the same/)
+  assert.ok(text('#pvList') !== list && /Injuries ignored:/.test(text('#pvList')) && text('#pvDealTop') !== deal && /Injuries ignored/.test(text('#pvDealTop')))
+  assert.equal(text('.pv-good'), good, 'how good he is does not move')
+  p.tap('[data-pv=deal][data-v="5"]'); assert.match(text('#pvDealTop'), /5-year deal.*Injuries ignored/)
+  p.tap('[data-pv=end][data-v=best]'); assert.match(text('#pvList'), /Injuries ignored:/)
+  assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(all()), all())
+  p.tap('[data-pv=inj][data-v=on]'); await p.until(() => !p.d.querySelector('#pvInj.off'), 'back')
+  assert.equal(p.d.getElementById('pvWhole').innerHTML, was)
+  // a finished season has no switch: what was missed then was missed
+  p.w.setSeason(p.w.DATA?.seasons?.[1] || '2025-26'); await p.until(() => !p.d.getElementById('pvWhole'), 'last season'); assert.equal(p.d.getElementById('pvInj'), null)
+  assert.deepEqual(p.errors, [])
+  const l = await visit('#lb?r=dealnetwell&c=dealnet,worthwell&o=rev'); await l.until('#lbTable .lb-name')
+  assert.match(l.d.getElementById('lbHint').textContent, /Injuries ignored is a what-if/); assert.deepEqual(l.errors, [])
+})
+
 test('files missing, late or held back: nothing false is shown', async () => {
   // the More stats fail to load: the drive stats that live there are absent, not zero
   const a = await visit('?p=2544&tab=value', (f) => (/^savant-ext\/s\//.test(f) ? new Error('offline') : undefined))

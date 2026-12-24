@@ -39,13 +39,13 @@ const plus = (v) => (v > 0 ? '+' : '') + dollars(v)
 const amount = (v) => { const a = Math.abs(v); return neg(v, a >= 100 ? thousands(Math.round(a)) : a >= 1 ? a.toFixed(1) : a === 0 ? '0' : a >= 0.005 ? a.toFixed(2) : a.toPrecision(1)) }
 const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)} points`
 const SHOW = {
-  salary: dollars, worth: dollars, worthvorp: dollars, worthnow: dollars, worthfull: dollars, titleodds: signed, homeodds: signed, addpg: signed, surplus: plus, moneyleft: dollars, moneysure: dollars, dealnet: plus, dealworth: dollars, extnet: plus, capshare: (v) => `${v.toFixed(1)}%`, surplusrank: (v) => ordinal(v), yrsleft: String,
+  salary: dollars, worth: dollars, worthvorp: dollars, worthnow: dollars, worthfull: dollars, titleodds: signed, homeodds: signed, addpg: signed, surplus: plus, moneyleft: dollars, moneysure: dollars, dealnet: plus, dealnetwell: plus, worthwell: dollars, dealworth: dollars, extnet: plus, capshare: (v) => `${v.toFixed(1)}%`, surplusrank: (v) => ordinal(v), yrsleft: String,
   deal1: dollars, deal2: dollars, deal3: dollars, deal4: dollars, deal5: dollars, nextmin: (v) => v.toFixed(1), nextlvl: (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1), reading: String,
 }
 const pc = (v) => (v < 1 ? 'under 1%' : `${Math.round(v)}%`)
 const cut = (t) => t.replace(/\s+The model’s view, not a verdict\.$/, '')
 const DEALS = ['deal1', 'deal2', 'deal3', 'deal4', 'deal5']
-const WHOLE = ['dealnet', 'dealworth', 'extnet', 'moneysure']
+const WHOLE = ['dealnet', 'dealworth', 'extnet', 'moneysure', 'dealnetwell', 'worthwell']
 const READ = { gap: 'a real gap', even: 'too close to call', apart: 'the two methods disagree' }
 const POS = { guard: 'Guard', g: 'Guard', wing: 'Wing', w: 'Wing', forward: 'Forward', f: 'Forward', center: 'Center', c: 'Center', big: 'Center', b: 'Center' }
 
@@ -55,6 +55,8 @@ const SAID = {
   best: 'addpg', 'best player': 'addpg', 'best players': 'addpg', 'how good': 'addpg', 'per game': 'addpg', 'points added': 'addpg', rating: 'addpg', level: 'addpg',
   'own team': 'homeodds', 'his team\'s title odds': 'homeodds', 'his own team\'s title chance': 'homeodds', 'team title odds': 'homeodds',
   championship: 'titleodds', championships: 'titleodds', title: 'titleodds', titles: 'titleodds', 'title odds': 'titleodds', 'title value': 'titleodds', 'title chance': 'titleodds', 'win a title': 'titleodds', 'win a championship': 'titleodds',
+  'injuries ignored': 'dealnetwell', 'without injuries': 'dealnetwell', 'no injuries': 'dealnetwell', 'if healthy': 'dealnetwell', 'best contracts without injuries': 'dealnetwell', 'worst contracts without injuries': 'dealnetwell', 'best contracts injuries ignored': 'dealnetwell', 'worst contracts injuries ignored': 'dealnetwell', 'best contracts if healthy': 'dealnetwell', 'worst contracts if healthy': 'dealnetwell',
+  'worth without injuries': 'worthwell', 'worth injuries ignored': 'worthwell', 'worth if healthy': 'worthwell',
   reading: 'surplus', surplusrank: 'surplus', 'cap share': 'capshare', cap_share: 'capshare', 'new deal': 'deal3', 'new contract': 'deal3', 'next contract': 'deal3', 'next deal': 'deal3', 'new extension': 'deal3', 'next extension': 'deal3', extension: 'extnet', extensions: 'extnet', 'signed extension': 'extnet', 'best contract': 'dealnet', 'best contracts': 'dealnet', 'worst contract': 'dealnet', 'worst contracts': 'dealnet', 'whole contract': 'dealnet', 'full contract': 'dealnet', 'entire contract': 'dealnet', 'contract surplus': 'dealnet', 'rest of contract': 'dealnet', 'guaranteed money': 'moneysure', guaranteed: 'moneysure', 'years left': 'yrsleft', 'money left': 'moneyleft',
 }
 const PER_SAID = { threes: 'tp3', 'three pointers': 'tp3', '3 pointers': 'tp3', '3pm': 'tp3', '3s': 'tp3', twos: 'tp2', 'free throws': 'ft', ftm: 'ft', 'free throw attempts': 'fta', points: 'pts', rebounds: 'reb75', assists: 'ast75', steals: 'stl', blocks: 'blk', stocks: 'stk75', turnovers: 'tov75', minutes: 'mpg', games: 'avail', dunks: 'dunk75', drives: 'drv' }
@@ -157,15 +159,19 @@ async function player(args, meta, season) {
     const w = whole, close = w.miss && Math.abs(w.net) < w.miss, part = (x) => ({ from: x.from, to: x.to, salaries: x.salary, pays: x.pay, worth: x.worth, worth_minus_pay: x.net, display: plus(x.net) })
     add('dealnet', w.net, { rank: w.rank, of: W.contracts, seasons: w.n, from: w.from, to: w.to, ...(w.miss ? { usual_miss: w.miss, ...(close ? { reading_means: READ.even } : {}) } : {}) })
     add('dealworth', w.worth); add('moneysure', w.sure); if (w.ext) add('extnet', w.ext.net, { from: w.ext.from, to: w.ext.to })
+    if (w.well) { add('dealnetwell', w.well[0], { rank: w.well[2], of: W.contracts }); add('worthwell', w.well[4]) }
     s.whole_contract = { dollars: 'This season’s: each season is a share of its own cap. salaries and guaranteed are what the contract says.', ...part(w), rank: w.rank, of: W.contracts, worth_percent_of_pay: Math.round(100 * w.worth / w.pay), ...(w.like ? { among_contracts_paid_like_his: { rank: w.like[0], of: w.like[1], pay_a_season_from: w.like[2], to: w.like[3] } } : {}), missed_games_ahead: 'none forecast for anyone: seasons after this one are what he is worth when he can play', guaranteed: w.sure, ...(w.ext ? { deal_he_is_on: part(w.now), extension_not_started: part(w.ext) } : {}),
-      seasons: w.years.map(([y, salary, pays, worth, counts, who, stays, owed]) => ({ season: y, salary, pay_percent_of_cap: pays, worth_percent_of_cap: worth, counts_for: counts, ...(who ? { option: who === 'm' ? 'both sides must agree' : who === 'p' ? 'player option' : owed == null ? 'team option' : 'not fully guaranteed', chance_it_is_played: who === 'm' ? null : stays, ...(owed != null ? { guaranteed: owed } : {}) } : {}) })),
-      ...(w.later ? { worth_after_this_season: { forecast: w.later[0], one_in_ten_under: w.later[1], one_in_ten_over: w.later[2] } } : {}), cap_assumed: W.caps }
+      seasons: w.years.map(([y, salary, pays, worth, counts, who, stays, owed], i) => ({ season: y, salary, pay_percent_of_cap: pays, worth_percent_of_cap: worth, ...(i && w.likely ? { likely_percent_of_cap: w.likely[i - 1] } : {}), counts_for: counts, ...(who ? { option: who === 'm' ? 'both sides must agree' : who === 'p' ? 'player option' : owed == null ? 'team option' : 'not fully guaranteed', chance_it_is_played: who === 'm' ? null : stays, ...(owed != null ? { guaranteed: owed } : {}) } : {}) })),
+      ...(w.later ? { worth_after_this_season: { forecast: w.later[0], one_in_ten_under: w.later[1], one_in_ten_over: w.later[2] } } : {}), ...(w.well ? { injuries_ignored: { worth: w.well[1], worth_minus_pay: w.well[0], display: plus(w.well[0]), rank: w.well[2], of: W.contracts, this_season_worth: w.well[4], ...(w.well[5] ? { this_season_is: 'next season’s worth: he has not played this season' } : {}) } } : {}), cap_assumed: W.caps }
     if (w.n > 1) {
       L.push(`His whole contract, ${w.from} to ${w.to}: ${dollars(w.salary)} in salaries. In today’s dollars, each season as a share of its cap, that is ${dollars(w.pay)} to pay, and the model has him worth ${dollars(w.worth)} (${Math.round(100 * w.worth / w.pay)}%). With options counted: ${plus(w.net)} for his team, ${w.like ? `${ordinal(w.like[0])} of the ${w.like[1]} contracts paid most like his and ` : ''}${ordinal(w.rank)} of all ${W.contracts}.${close ? ` That is inside the usual miss over that many seasons (${dollars(w.miss)}), so it is too close to call.` : ''} Seasons after this one forecast no missed games, for him or anyone.`)
       if (w.ext) L.push(`${dollars(w.ext.pay)} of it is an extension that has not started (${w.ext.from} to ${w.ext.to}), worth ${dollars(w.ext.worth)}: ${plus(w.ext.net)}. The deal he is on: ${plus(w.now.net)}.`)
+      if (w.likely) L.push(`Season by season, share of the cap, with where 8 in 10 players forecast like him landed: ${w.years.slice(1).map((y, i) => `${y[0]} pays ${y[2].toFixed(0)}%, worth ${y[3].toFixed(0)}% (${w.likely[i][0].toFixed(0)}% to ${w.likely[i][1].toFixed(0)}%)`).join('; ')}.`)
       if (w.years.some((y) => y[5])) rules.push('Options')
       rules.push('Best and worst contracts')
     }
+    // a what-if, said only when it changes something: an injured man, or one asked about
+    if (w.well && Math.abs(w.well[0] - w.net) >= 5e6) L.push(`What if nobody had been hurt (all 82 games for everyone this season, his usual minutes back)? ${w.n > 1 ? 'His whole contract' : 'This season'} would come to ${plus(w.well[0])}, ${ordinal(w.well[2])} of ${W.contracts}, and this season's play would be worth ${dollars(w.well[4])}${w.well[5] ? ' (next season’s number: he has not played)' : ''}. That is a what-if, not the forecast.`)
     if (w.unsure) s.notes.push(`Sources disagree on whether ${dollars(w.unsure)} of his contract is guaranteed. It is counted as guaranteed.`)
   } else if (whole) s.notes.push(`He has ${whole.none} seasons left and too little NBA time lately to forecast, so his whole contract is not priced.`)
 
@@ -236,10 +242,10 @@ async function board(args, meta, season) {
     const W = await files.load('whole.json').catch((e) => { if (e.missing) throw new SavantError('Whole contracts are held back right now, until the season has enough games or a failed check passes. Worth and salaries still work.'); throw e })
     const known = new Map(file.players.map((q) => [q.id, q]))
     for (const [id, w] of Object.entries(W.players)) {
-      const q = known.get(id), v = w.none ? null : { dealnet: w.net, dealworth: w.worth, moneysure: w.sure, extnet: w.ext ? w.ext.net : null }[f.money]
+      const q = known.get(id), v = w.none ? null : { dealnet: w.net, dealworth: w.worth, moneysure: w.sure, extnet: w.ext ? w.ext.net : null, dealnetwell: w.well ? w.well[0] : null, worthwell: w.well ? w.well[4] : null }[f.money]
       if (!q || v == null || !inPool(q)) continue
-      const x = f.money === 'extnet' ? w.ext : w
-      rows.push({ q, order: v, value: v, display: SHOW[f.money](v), pays: x.pay, worth: x.worth, from: x.from, to: x.to, ...(w.ext && f.money !== 'extnet' ? { extension_counted: true } : {}), ...(w.low && f.money !== 'moneysure' ? { low_sample: true } : {}), ...(f.money === 'dealnet' && w.miss && Math.abs(v) < w.miss ? { reading_means: READ.even, reading: 'even' } : {}) })
+      const x = f.money === 'extnet' ? w.ext : f.money === 'dealnetwell' ? { ...w, worth: w.well[1] } : w, one = f.money === 'worthwell'
+      rows.push({ q, order: v, value: v, display: SHOW[f.money](v), ...(one ? { worth_with_injuries: q.worth ?? null, ...(w.well[5] ? { has_not_played: true } : {}) } : { pays: x.pay, worth: x.worth, from: x.from, to: x.to }), ...(f.money === 'dealnetwell' ? { with_injuries: w.net } : {}), ...(!one && w.ext && f.money !== 'extnet' ? { extension_counted: true } : {}), ...(w.low && f.money !== 'moneysure' ? { low_sample: true } : {}), ...(f.money === 'dealnet' && w.miss && Math.abs(v) < w.miss ? { reading_means: READ.even, reading: 'even' } : {}) })
     }
     if (!pos && !team && f.money === 'dealnet' && rows.length < W.contracts) notes.push(`${W.contracts - rows.length} more contracts are priced, for players with no games yet this season; ask for one by name.`)
     rules.push('Best and worst contracts', 'Options', 'Rookie and minimum deals', 'Not in any of it')
