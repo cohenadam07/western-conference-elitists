@@ -173,7 +173,11 @@ test('by hand: Tatum, Siakam, Edwards, Jalen Green, Flagg', () => {
   let d = at(1628369)
   assert.equal(d.extension.status, 'eligible from 2027-07-06')
   assert.deepEqual([d.extension.first_year.limit_140, d.extension.first_year.max_105, d.extension.first_year.tier], [100025679, 75019260, '35%'])
-  assert.equal(209015000 - d.team_line.team_salary, 10292567); takes(d, '$68,749,133')
+  // That room moves with every signing Boston makes (B495), so the sentence is held to the payroll of the day; on the
+  // payroll worked by hand it must still read the amount above.
+  const back = (pay, team, cap = Infinity) => '$' + Math.min(pay + Math.max(0, 209015000 - team), cap).toLocaleString('en-US')
+  assert.equal(back(58456566, 198722433, 73320708), '$68,749,133')
+  takes(d, back(58456566, d.team_line.team_salary, 73320708))
   // Siakam: four seasons signed July 6, 2024: second anniversary, July 6, 2026, with more than a year left, so only in the
   // off-season. 2027-28 $52,298,736: x1.4 = 73,218,230.4; x1.05 = 54,913,672.8. Indiana has 2,715,068 of room to the apron.
   d = at(1627783)
@@ -184,7 +188,9 @@ test('by hand: Tatum, Siakam, Edwards, Jalen Green, Flagg', () => {
   if (d.team_line.incomplete) {
     assert.ok(d.apron.some((a) => /^Not settled yet: .*how much salary his team can take back/.test(a.text)), `${d.name}: does not say it waits`)
     assert.ok(!d.apron.some((a) => /can take back (up to|no more)/.test(a.text)), `${d.name}: a take-back amount on an incomplete payroll`)
-  } else takes(d, '$51,639,692')
+  } else takes(d, back(48924624, d.team_line.team_salary, 61405780))
+  // by hand: 48,924,624 + 2,715,068 before Blake Wesley's $1,604,793 went on the books (Dec 23 2026), + 1,110,275 after it
+  assert.deepEqual([back(48924624, 206299932), back(48924624, 206299932 + 1604793)], ['$51,639,692', '$50,034,899'])
   // Edwards: a five-season extension signed July 8, 2023: third anniversary, July 8, 2026. Nine years of service by 2029-30,
   // so the 30% tier. Minnesota is over the first apron: no cushion, back no more than he earns.
   d = at(1630162)
