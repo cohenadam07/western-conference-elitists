@@ -1258,6 +1258,21 @@ except ValueError as e: print(json.dumps(str(e)[:46]))`
   const got = r.stdout.trim().split('\n').filter((x) => /^[[\d"]/.test(x)).map((x) => JSON.parse(x))
   assert.deepEqual(got, [[3.5, -3.5], 2.793333, [0, '2027-03-01', 0], [1, 0, 1, 1], 1230, 'the schedule does not give every team 82 games'])
 })
+test('own_title.py: tonight\'s ratings are read the way the nightly job reads them', () => {
+  // one season of lineups in place of six, so it takes seconds: the road is the same one
+  const code = `import sys, json
+sys.path.insert(0, 'pipeline/basketball/contract_value')
+import own_title as O
+import mix, numpy as np
+y = int(O.F.load('public', 'savant-current.json')['seasons'][0][:4]) - 1; five = mix.five
+mix.five = lambda q: five(q) if q == y else None
+got = O.rated(y); v = np.array(list(got.values()), float)
+print(json.dumps([len(got), bool(np.isfinite(v).all()), float(np.abs(v).max())]))`
+  const r = spawnSync('python3', ['-c', code], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  const [n, whole, most] = JSON.parse(r.stdout.trim().split('\n').pop())
+  assert.ok(n > 450 && whole && most > 4 && most < 20, JSON.stringify([n, whole, most]))
+})
 test('title chances on past seasons: what is said of them is what was measured', () => {
   const T = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'own_tests.json')), a = T.after_28_games, b = a.off['1.5']
   assert.ok(a.seasons >= 20 && b.log_score < 2.2, 'no better than half of what a coin toss among thirty scores')
