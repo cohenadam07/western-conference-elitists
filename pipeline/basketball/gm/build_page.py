@@ -842,7 +842,7 @@ def main():
 
     def top_moves(r, side=None):
         w = what.get(r['person_id'], {}).get('jobs', {}).get(f"{TCODE.canon(r['team'])}|{shown_start(r)}")
-        full = lambda x: {'date': w['moves'][x[0]]['d'], 'type': w['moves'][x[0]]['t'], 'label': w['moves'][x[0]].get('f') or w['moves'][x[0]]['l'], 'short': w['moves'][x[0]]['l'], 'points': x[1], 'titles': x[2], 'at_time': x[3]}
+        full = lambda x: {'date': w['moves'][x[0]]['d'], 'type': w['moves'][x[0]]['t'], 'label': w['moves'][x[0]].get('f') or w['moves'][x[0]]['l'], 'short': w['moves'][x[0]]['l'], 'points': x[1], 'titles': x[2], 'ahead': x[3], 'titles_ahead': x[4]}
         return w and {k: [full(x) for x in w['top'][k]] for k in ('best', 'worst')}
 
     people = []
@@ -1197,7 +1197,7 @@ def scouting(name, r, card, det, decs):
     for k, head in (('best', 'Best move'), ('worst', 'Costliest')):
         m = ((card.get('top_moves') or {}).get(k) or [None])[0]
         if m and abs(m['points'] + LAM * m['titles']) > 300:
-            s.append(f"{head} ({m['date'][:4]}, {wins(m['points'])} wins and {m['titles']:+.2f} titles to his score): {m['label'].rstrip('.')}.")
+            s.append(f"{head} ({m['date'][:4]}, {wins(m['points'])} wins and {m['titles']:+.2f} titles so far): {m['label'].rstrip('.')}.")
     if card['splits']:
         # B37: "listed below" pointed at nothing wherever the report is read without the page (the connector): name them
         sp = card['splits']

@@ -30,12 +30,13 @@ const wiUp = (set) => { const out = new Set(set), q = [...set]; while (q.length)
 // the moves that are out now
 const wiOut = () => { if (!WI.only) return wiDown(WI.on); const keep = wiUp(WI.on); WI.d.moves.forEach((m, i) => { if (m.h === 2 && m.n.every((j) => keep.has(j))) keep.add(i); }); return new Set(WI.d.moves.map((_, i) => i).filter((i) => !keep.has(i))); };
 function wiSum(out) {
-  const { P, T, moves, lam } = WI.d, by = {};
-  out.forEach((i) => { const m = moves[i]; if (m.k && m.n.some((j) => out.has(j))) return; m.v.forEach(([y, v]) => { by[y] = (by[y] || 0) + v; }); });
-  moves.forEach((m, i) => { if (m.p && !out.has(i)) m.p.forEach(([js, , st]) => { if (js.some((j) => out.has(j))) st.forEach(([y, v]) => { by[y] = (by[y] || 0) - v; }); }); });   // the trade stands without that piece
+  const { P, T, moves, lam } = WI.d, by = {}, bt = {}, put = (o, st, k) => st.forEach(([y, v]) => { o[y] = (o[y] || 0) + k * v; });      // bt: what the title chances are read at (beyondpay.py)
+  out.forEach((i) => { const m = moves[i]; if (m.k && m.n.some((j) => out.has(j))) return; put(by, m.v, 1); put(bt, m.u || m.v, 1); });
+  moves.forEach((m, i) => { if (m.p && !out.has(i)) m.p.forEach(([js, , st, tt]) => { if (js.some((j) => out.has(j))) { put(by, st, -1); put(bt, tt || st, -1); } }); });   // the trade stands without that piece
   let pts = 0, tit = 0;
-  Object.entries(by).forEach(([y, v]) => { pts -= v * (P[y] || 0); if (T[y]) tit += wiAt(T[y], v); });
-  return { pts, tit, by, score: pts + lam * tit };
+  Object.entries(by).forEach(([y, v]) => { pts -= v * (P[y] || 0); });
+  Object.entries(bt).forEach(([y, v]) => { if (T[y]) tit += wiAt(T[y], v); });
+  return { pts, tit, by: bt, score: pts + lam * tit };
 }
 const wiRank = (v) => 1 + WI.pool.filter((x) => x > v).length;
 const wiKind = { trade: 'Trade', draft: 'Draft pick', signing: 'Signing', 're-signing': 'Re-signing', extension: 'Extension', waiver: 'Release', release: 'Release', 'left in free agency': 'Let walk', 'waiver claim': 'Claim', 'sign-and-trade': 'Sign-and-trade' };

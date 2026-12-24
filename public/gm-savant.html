@@ -1236,8 +1236,8 @@ const EXPL = {
  "whatif": {
   "title": "What if",
   "what": "His score and rank with some of his moves taken out, or with only the moves you keep. Every other GM stays as he is.",
-  "how": "Each move is worth what its players gave the team, season by season. Take a move out and those wins go: from the seasons he ran the team, from what he left behind, and from the title chance each year. A trade out means he keeps what he sent and never gets what came back. A draft pick out means the average player at that slot (the luck in the pick is out of his score already). A signing out means a freely available player. A re-signing or extension out means the player leaves for nothing when the deal before it ended. A release out means the player stays. Later moves that used what it brought go out too: the extension of a player he never got, the pick a trade brought in. A later trade falls only if half or more of what he sent, by its worth that day, is missing; otherwise it stands without that piece. The best and worst moves at the top of his page are each counted alone: a player or pick he later traded counts, from that day, at what he was worth then, and what he did elsewhere belongs to the trade that sent him.",
-  "data": "The same grades, titles and transaction record as the rest of his page.",
+  "how": "Each move is worth what its players gave the team, season by season, beyond the wins their pay above the minimum would buy at that season's going price. So giving up a player on a bad contract costs little, and a good player on a small one is worth the most. Titles are counted by who played in that year's playoff run (from 2002-03, where minutes are on file), and pay is charged once, in the wins. A player sent away counts through the contract he left on, then by the chance that day that his old team would have kept him. Seasons before 2005-06 count without pay, because salaries are not in the grades before that. A season to come counts only while the player is under contract. Take a move out and those wins go: from the seasons he ran the team, from what he left behind, and from the title chance each year. A trade out means he keeps what he sent and never gets what came back. A draft pick out means the average player at that slot (the luck in the pick is out of his score already). A signing out means a freely available player. A re-signing or extension out means the player leaves for nothing when the deal before it ended. A release out means the player stays. Later moves that used what it brought go out too: the extension of a player he never got, the pick a trade brought in. A later trade falls only if half or more of what he sent, by its worth that day, is missing; otherwise it stands without that piece. The best and worst moves at the top of his page are listed by what has already been played, with the forecast for the years ahead shown apart. Each is counted alone: a player or pick he later traded counts, from that day, at what he was worth then, and what he did elsewhere belongs to the trade that sent him.",
+  "data": "The same grades, titles and transaction record as the rest of his page, with salaries, and playoff minutes from NBA Coaching Savant's rotation files.",
   "limits": "It cannot say what the team would have done instead, how other players' minutes would have changed, or whether a better or worse record would have moved his draft picks. So read it as how much of his record rests on a move, not as another history. With most moves out, the players he inherited leave as their deals end and nobody good replaces them, which makes the score a floor. Coaching hires are not here because they are not in the ranking."
  },
  "pick_luck": {
@@ -1947,12 +1947,13 @@ const wiUp = (set) => { const out = new Set(set), q = [...set]; while (q.length)
 // the moves that are out now
 const wiOut = () => { if (!WI.only) return wiDown(WI.on); const keep = wiUp(WI.on); WI.d.moves.forEach((m, i) => { if (m.h === 2 && m.n.every((j) => keep.has(j))) keep.add(i); }); return new Set(WI.d.moves.map((_, i) => i).filter((i) => !keep.has(i))); };
 function wiSum(out) {
-  const { P, T, moves, lam } = WI.d, by = {};
-  out.forEach((i) => { const m = moves[i]; if (m.k && m.n.some((j) => out.has(j))) return; m.v.forEach(([y, v]) => { by[y] = (by[y] || 0) + v; }); });
-  moves.forEach((m, i) => { if (m.p && !out.has(i)) m.p.forEach(([js, , st]) => { if (js.some((j) => out.has(j))) st.forEach(([y, v]) => { by[y] = (by[y] || 0) - v; }); }); });   // the trade stands without that piece
+  const { P, T, moves, lam } = WI.d, by = {}, bt = {}, put = (o, st, k) => st.forEach(([y, v]) => { o[y] = (o[y] || 0) + k * v; });      // bt: what the title chances are read at (beyondpay.py)
+  out.forEach((i) => { const m = moves[i]; if (m.k && m.n.some((j) => out.has(j))) return; put(by, m.v, 1); put(bt, m.u || m.v, 1); });
+  moves.forEach((m, i) => { if (m.p && !out.has(i)) m.p.forEach(([js, , st, tt]) => { if (js.some((j) => out.has(j))) { put(by, st, -1); put(bt, tt || st, -1); } }); });   // the trade stands without that piece
   let pts = 0, tit = 0;
-  Object.entries(by).forEach(([y, v]) => { pts -= v * (P[y] || 0); if (T[y]) tit += wiAt(T[y], v); });
-  return { pts, tit, by, score: pts + lam * tit };
+  Object.entries(by).forEach(([y, v]) => { pts -= v * (P[y] || 0); });
+  Object.entries(bt).forEach(([y, v]) => { if (T[y]) tit += wiAt(T[y], v); });
+  return { pts, tit, by: bt, score: pts + lam * tit };
 }
 const wiRank = (v) => 1 + WI.pool.filter((x) => x > v).length;
 const wiKind = { trade: 'Trade', draft: 'Draft pick', signing: 'Signing', 're-signing': 'Re-signing', extension: 'Extension', waiver: 'Release', release: 'Release', 'left in free agency': 'Let walk', 'waiver claim': 'Claim', 'sign-and-trade': 'Sign-and-trade' };
@@ -2357,16 +2358,16 @@ function penalty(s) {
     <p class="cap">Also a ${usd(p.fine)} fine. Suspended: ${esc(p.suspended)}. ${esc(p.responsible)} His wins added already count the picks, which left the team's books that day${d.length ? ', but not the cap room' : ''}. ${p.sources.map((u, i) => `<a href="${esc(u)}" rel="noopener">Source${p.sources.length > 1 ? ` ${i + 1}` : ''}</a>`).join(', ')}.</p>`;
   }).join('');
 }
-// his best and worst moves: how much his score would fall, or rise, without each one alone (whatif.py, top). The numbers are on the tenure chart too
+// his best and worst moves by what has happened, each alone, with the forecast apart (whatif.py, top). The numbers are on the tenure chart too
 const pinned = (s) => { const T = s.top_moves; return !T ? [] : [...T.best.map((m) => ({ ...m, up: true })), ...T.worst].sort((a, b) => (a.date < b.date ? -1 : 1)); };
 function bestWorst(s) {
   const T = s.top_moves, L = pinned(s), no = (m) => L.findIndex((x) => x.date === m.date && x.label === m.label) + 1;
   $('bwPanel').hidden = !L.length;
   if (!L.length) return;
-  const row = (m) => `<div class="mv"><span class="pin">${no(m)}</span><div>${esc(clip(m.short || m.label, 170))}<span class="ts">${yr(m.date)}${m.at_time == null ? '' : `. On the day: ${sgn(m.at_time)} wins`}</span></div><b class="v ${sgcls(m.points)}">${sgn(m.points)}<i>wins</i><span class="t2">${tt(m.titles)}<i>titles</i></span></b></div>`;
+  const row = (m) => `<div class="mv"><span class="pin">${no(m)}</span><div>${esc(clip(m.short || m.label, 170))}<span class="ts">${yr(m.date)}${Math.abs(Math.round(m.ahead)) ? `. Forecast for the years ahead: ${sgn(m.ahead)} wins` : ''}</span></div><b class="v ${sgcls(m.points)}">${sgn(m.points)}<i>wins</i><span class="t2">${tt(m.titles)}<i>titles</i></span></b></div>`;
   const col = (h, X, none) => `<div><h3 class="sh">${h}</h3>${X.map(row).join('') || `<p class="cap">${none}</p>`}</div>`;
   $('bw').innerHTML = col('Best', T.best, 'No move has helped yet.') + col('Worst', T.worst, 'No move has hurt.');
-  $('bwNote').innerHTML = `What each one did for his score by itself. A player he later traded counts at what he was worth that day. ${info('whatif')} <a class="pl" href="#g=${encodeURIComponent(CURFILE)}&tab=whatif" data-tabgo="whatif">Take a move out, with all that came of it, and see his rank</a>`;
+  $('bwNote').innerHTML = `What each move has brought so far, by itself: wins beyond what the players’ pay would buy, and titles by who played in the playoffs. ${info('whatif')} <a class="pl" href="#g=${encodeURIComponent(CURFILE)}&tab=whatif" data-tabgo="whatif">Take a move out, with all that came of it, and see his rank</a>`;
 }
 function over(s) {
   const n = last(CUR.name), K = '0.05', inh = s.inherited[K], lef = s.left[K], prod = s.produced_margin_adj, luck = s.pick_luck ? s.pick_luck[K] : 0, gva = s.gm_value_added[K];

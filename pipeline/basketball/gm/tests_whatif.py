@@ -2,16 +2,20 @@
 tests_whatif.py — the What if tab: a GM's score with moves taken out (whatif.py), and the season in progress (B476), on the built state.
 
 A second calculation by a different route: whatif.py adds up the conserved streams. Here a move taken out is worked out from the
-season totals: what each player it brought gave this team (his Savant value times his share of minutes here), less the slot's average
-for a draft pick, less what the players sent out gave after they left. Then hand-checked cases, the rules on made-up moves, and the
+season totals: what each player it brought gave this team (his Savant value times his share of minutes here), less the points his salary
+bought for the days he was here, less the slot's average for a draft pick, less the same for the players sent out until the contract they left
+on ended, and by the chance they would have stayed after it. The titles: counted again from the box of each playoff game. Then hand-checked cases, the rules on made-up moves, and the
 page's own arithmetic (page/whatif.js) against Python's on the files built.
 
     python3 tests_whatif.py      # after build_page.py
 """
-import collections, gzip, json, os, subprocess, tempfile, unittest
+import collections, datetime as dt, gzip, json, os, subprocess, tempfile, unittest, unittest.mock
 
 import grade as G
+import beyondpay as B
 import gm5
+import playoff_share as PS
+import trade_pay as TP
 import whatif as W
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,7 +23,7 @@ PUB = os.path.join(HERE, '..', '..', '..', 'public', 'gms')
 LAST = G.NOW_SEASON - 1
 SPELLS = json.load(open(os.path.join(G.OUT, 'gm_spells.json')))
 LUCK = json.load(open(os.path.join(G.OUT, 'gm_pick_luck.json')))
-WHO = ('Pat Riley', 'Sean Marks', 'Zach Kleiman', 'Rafael Stone', 'Leon Rose', 'Koby Altman')
+WHO = ('Pat Riley', 'Sean Marks', 'Zach Kleiman', 'Rafael Stone', 'Leon Rose', 'Koby Altman', 'Onsi Saleh')
 JOBS = [j for j in W.jobs({r['person_id'] for r in SPELLS if r['active'] and r['person'] in WHO}) if j.r['active']]
 REAL = ('player:', 'pick:', 'swap:')
 
@@ -40,7 +44,7 @@ def gone(j, out):
             if not (m['k'] and any(k in out for k in m['n'])):
                 by.update({y: v for y, v in m['v'].items()})
         else:
-            for ks, _, st in m.get('p', ()):
+            for ks, _, st, _ in m.get('p', ()):
                 if any(k in out for k in ks):
                     by.update({y: -v for y, v in st.items()})
     return by
@@ -49,7 +53,34 @@ def gone(j, out):
 def here(aid, team, day):
     """What he gave this team from that season on, from the season totals."""
     vid = G.vid_of(aid)
-    return {y: G.VAL[(vid, y)] * G.SHARE.get((vid, y), {}).get(team, 0.0) for y in range(G.season_of(day), LAST + 1) if (vid, y) in G.VAL}
+    out = {y: G.VAL[(vid, y)] * G.SHARE.get((vid, y), {}).get(team, 0.0) for y in range(G.season_of(day), LAST + 1) if (vid, y) in G.VAL}
+    return less_pay(aid, out, team, day, next((d for d, _, e in G.EV[aid] if d >= day and e['from'] == team and e['to'] != team), '9999-01-01'))
+
+
+def less_pay(aid, by, team, day, until):
+    """by, less the points that his salary above the minimum buys, for the share of each season between two days."""
+    out = dict(by)
+    for (br, y), v in TP.SALARY.items():
+        if br != aid[7:] or y < 2006 or y > LAST or not (G.season_of(day) <= y <= G.season_of(until)):
+            continue
+        a, b = (dt.date.fromisoformat(x) for x in TP.SEASON_DAYS[y])
+        clip = lambda d: min(b, max(a, dt.date.fromisoformat(d)))
+        part = (clip(until) - clip(day)).days / (b - a).days
+        paid = v.get(TP.SAL._team(team, y), max(v.values())) / TP.cap(y) - TP.minimum(y, TP.CM.years_in(G.pid_of(aid), y))
+        out[y] = out.get(y, 0.0) - max(0.0, paid) / TP.price(y) * max(0.0, part)
+    return out
+
+
+def sent_off(aid, at, team):
+    """What giving him up in this trade cost, from the seasons he then had: less his pay, whole while the contract he left on ran, then by the
+    chance that day that his team would still have had him, and nothing after it if those seasons were not worth their pay."""
+    day, end = G.EV[aid][at][0], G.hold_ends(aid, at)
+    y0, to = G.season_of(day), G.EV[aid][at][2]['to']
+    by = less_pay(aid, dict(G.held(aid, at)), to, day, G.EV[aid][end][0] if end is not None else '9999-01-01')
+    kept, L = G._cm().on_the_day(aid, team, day), TP.contract(aid, team, day) or 0
+    later = {y: v * kept.get(y, 0) for y, v in by.items() if y >= y0 + L}
+    worth = sum(v / 1.05 ** (y - y0) for y, v in B.lost(aid, at, team).items() if y >= y0 + L)       # with the seasons to come, which are not in the totals
+    return {**{y: v for y, v in by.items() if y < y0 + L}, **(later if worth > 0 else {})}
 
 
 def by_hand(j, i, out):
@@ -71,8 +102,8 @@ def by_hand(j, i, out):
                     if e['from'] == team and e['asset'] in d['out']:
                         at = G.pos_of(e['asset'], d['tx'], e['kind'], e['from'], e['to'], e['date'])
                         if not G.signed_and_traded(e['asset'], at):
-                            want.update({y: -v for y, v in G.held(e['asset'], at)})
-            elif sum(any(x in out for x in ks) for ks, _, _ in j.m[k].get('p', ())) < sum(a.startswith(REAL) for a in d['out']):
+                            want.update({y: -v for y, v in sent_off(e['asset'], at, team).items()})
+            elif sum(any(x in out for x in ks) for ks, *_ in j.m[k].get('p', ())) < sum(a.startswith(REAL) for a in d['out']):
                 return None
             got = [a for a in d['in'] if a.startswith(REAL)]
             if onward & set(got):                                 # a piece it brought went on in a trade that stands
@@ -80,7 +111,11 @@ def by_hand(j, i, out):
             for a in got:
                 if not a.startswith('player:') and a not in sent and f"player:{(G.A[a].get('became') or '').replace('player:', '')}" not in drafted:
                     e = next(e for e in G.BYTX[d['tx']] if e['to'] == team and e['asset'] == a)
-                    want.update(dict(G.held(a, G.pos_of(a, d['tx'], e['kind'], e['from'], e['to'], e['date']))))
+                    held, (Y, ov) = dict(G.held(a, G.pos_of(a, d['tx'], e['kind'], e['from'], e['to'], e['date']))), (G.A[a].get('year'), G.A[a].get('overall'))
+                    if held and a.startswith('pick:') and Y >= 2005:                 # a pick: its four rookie seasons, less the slot's pay
+                        cost = TP.pick_costs(Y + 1, ov or TP.slot_like(held, G.TODAY), 1 if (ov or TP.slot_like(held, G.TODAY)) <= 30 else 2)
+                        held = {y: v - cost[y] for y, v in held.items() if y in cost}
+                    want.update(held)
         else:
             got = [f"player:{d['player_br']}"] if d['type'] == 'draft' else [d['asset']] if d['type'] in ('signing', 'waiver claim') else []
         for a in got:
@@ -90,11 +125,24 @@ def by_hand(j, i, out):
                     return None
                 want.update(here(a, team, d['agreed']))
     if first['type'] == 'draft':
-        want.update({y: -v for y, v in G.slot_held(*G.rights_window(f"player:{first['player_br']}", first['date']))})
+        Y, ov, _ = rw = G.rights_window(f"player:{first['player_br']}", first['date'])
+        cost = TP.pick_costs(Y + 1, ov, 1 if ov <= 30 else 2) if Y >= 2005 else None
+        want.update({y: -(v - cost[y] if cost else v) for y, v in G.slot_held(*rw) if not cost or y in cost})
     for k in out:                                                 # luck in the draft is out of the score already, so taking the pick out does not take it again
-        for part in ('pick', 'lottery'):
-            want.update({y: -v for y, v in LUCK.get(j.moves[k]['decision_id'], {}).get(part, ())})
+        if j.moves[k]['type'] == 'draft':
+            if len(out) > 1:
+                return None
+            luck, aid = LUCK.get(j.moves[k]['decision_id'], {}), f"player:{first['player_br']}"
+            want = luckless(want, luck, int(first['date'][:4]))
+            at = next((n for n, (d, _, e) in enumerate(G.EV[aid]) if d >= first['date'] and e['from'] == team and e['to'] != team), None)
+            if aid in onward and at is not None:                  # the trade that sent him on gave up the whole of him, luck and all
+                want = {y: want.get(y, 0) - luck.get('same', 0.0) * v for D in (sent_off(aid, at, team),) for y in set(want) | set(D) for v in (D.get(y, 0.0),)}
     return want
+
+
+def luckless(want, luck, Y):
+    lot = {y: v for y, v in luck.get('lottery', ()) if Y < 2005 or y <= Y + 4}
+    return {y: want.get(y, 0) * (1 - luck.get('same', 0.0)) - lot.get(y, 0) for y in set(want) | set(lot)}
 
 
 class SecondCalculation(unittest.TestCase):
@@ -139,11 +187,11 @@ class ByHand(unittest.TestCase):
         self.assertIn(i, W.fall(set(brought), j.m))
 
     def test_wade(self):
-        """Riley without Wade gives up more than half a title and about 85 wins (his luck in that lottery is out of the score already)."""
+        """Riley without Wade gives up nearly two titles and about 45 wins beyond Wade's pay (his luck in that lottery is out already)."""
         j = job('Pat Riley')
         p, t = j.score(W.fall({move(j, type='draft', player='Dwyane Wade')}, j.m))
-        self.assertAlmostEqual(p, -2766, delta=300)
-        self.assertLess(t, -0.5)
+        self.assertAlmostEqual(p, -1449, delta=150)
+        self.assertAlmostEqual(t, -1.92, delta=0.2)
 
 
 class BestAndWorst(unittest.TestCase):
@@ -155,32 +203,51 @@ class BestAndWorst(unittest.TestCase):
 
     def test_riley(self):
         best, _ = self.top(job('Pat Riley'))
-        self.assertEqual(best['best'][0].get('player'), 'Dwyane Wade')
-        self.assertIn('player:jamesle01', best['best'][1]['in'])
-        self.assertEqual((best['worst'][0]['type'], best['worst'][0]['asset']), ('left in free agency', 'player:jamesle01'))
+        self.assertEqual({m.get('player') or ('LeBron James' if 'player:jamesle01' in m.get('in', ()) else '') for m in best['best'][:2]}, {'Dwyane Wade', 'LeBron James'})
+
+    def test_the_anunoby_trade(self):
+        """Adam, Dec 24, 2026: "It directly led to winning a championship." OG Anunoby played 17 of New York's 19 playoff games in 2026,
+        Immanuel Quickley none of Toronto's 7, so the title counts for the trade, and it is on neither list of worst moves."""
+        self.assertEqual(PS.share(G.vid_of('player:quickim01'), 2026), 0)
+        self.assertGreater(PS.share(G.vid_of('player:anunoog01'), 2026), 1)
+        j = job('Leon Rose')
+        i = next(k for k, d in enumerate(j.moves) if d['type'] == 'trade' and 'player:anunoog01' in d['in'])
+        p, t = j.alone(i, done=True)
+        self.assertGreater(t, 0.1)
+        self.assertGreater(p + W.load('gm_titles_meta.json')['lambda'] * t, 0)
+        self.assertNotIn(i, [x[0] for x in self.top(j)[1]['worst']])
+
+    def test_the_young_trade(self):
+        """Adam, the same day: "His contract is one of the worst now." Giving up Trae Young costs Atlanta what he gave beyond his pay on the deal
+        he left on, and nothing for the four-year one he then signed in Washington, which is not worth its pay."""
+        a = 'player:youngtr01'
+        at = next(k for k, (_, _, e) in enumerate(G.EV[a]) if e['kind'] == 'trade' and e['from'] == 'ATL' and e['to'] == 'WAS')
+        went = B.lost(a, at, 'ATL')
+        self.assertLess(went[2026], 0)
+        self.assertEqual([y for y in went if y > 2027], [])
+        self.assertNotIn('player:youngtr01', [x for m in self.top(job('Onsi Saleh'))[0]['worst'] for x in m.get('out', ())])
 
     def test_by_itself(self):
-        """Immanuel Quickley for New York: what he gave until the trade to Toronto (December 2023), then what he was worth that day,
-        less the slot's average. What he became in Toronto is the trade's to answer for, so his drafting is behind signing Jalen Brunson."""
+        """Immanuel Quickley for New York: what he gave until the trade to Toronto (December 2023), then what he was worth that day beyond
+        his pay, less the slot's average. What he became in Toronto is the trade's to answer for."""
         j = job('Leon Rose')
         i, k = move(j, type='draft', player='Immanuel Quickley'), next(k for k, d in enumerate(j.moves) if d['type'] == 'trade' and 'player:quickim01' in d['out'])
-        a, day = 'player:quickim01', j.moves[k]['agreed']
-        went = dict(G.held(a, next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == 'NYK' and x[2]['kind'] == 'trade')))
-        then = G.expected(a, 'NYK', day)[0]
+        a = 'player:quickim01'
+        went = B.lost(a, next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == 'NYK' and x[2]['kind'] == 'trade'), 'NYK')
+        then = B.then(a, j.moves[k])[0]
         q = 1 - LUCK.get(j.moves[i]['decision_id'], {}).get('same', 0)
         want = sum(j.P.get(y, 0) * (j.m[i]['v'].get(y, 0) + q * (then.get(y, 0) - went.get(y, 0))) for y in range(2021, 2040))
         self.assertAlmostEqual(j.alone(i)[0], want, delta=1)
-        self.assertLess(sum(then.values()), sum(went.values()))
-        self.assertEqual(self.top(j)[0]['best'][0].get('player'), 'Jalen Brunson')
 
     def test_one_deal(self):
         """Quickley was drafted for New York in a trade: the page lists the two as one move, at the sum of both."""
         j = job('Leon Rose')
         i = move(j, type='draft', player='Immanuel Quickley')
         k = next(k for k, d in enumerate(j.moves) if d['type'] == 'trade' and 'player:quickim01' in d['in'])
-        rows = {x[0]: x[1] for side in self.top(j)[1].values() for x in side}
+        with unittest.mock.patch.object(W, 'SHOWN', 999):
+            rows = {x[0]: x[1] for side in self.top(j)[1].values() for x in side}
         self.assertNotIn(i, rows)
-        self.assertAlmostEqual(rows[k], j.alone(i)[0] + j.alone(k)[0], delta=0.2)
+        self.assertAlmostEqual(rows[k], j.alone(i, done=True)[0] + j.alone(k, done=True)[0], delta=0.2)
 
     def test_kept_all_along(self):
         """A man still there counts all he gave: nothing is added or taken for a trade that never came."""
@@ -193,6 +260,21 @@ class BestAndWorst(unittest.TestCase):
         for j in JOBS:
             who = [m.get('player') or m.get('asset') for side in self.top(j)[0].values() for m in side if m['type'] not in W.TRADES + W.LET_GO]
             self.assertEqual(len(who), len(set(who)), j.r['person'])
+
+
+class PlayoffMinutes(unittest.TestCase):
+    """playoff_share.py against ESPN's own playoff and season minutes (read Dec 24, 2026)."""
+
+    def test_against_espn(self):
+        for who, y, po, games, rs, season in (('anunoog01', 2026, 586, 19, 2224, 82), ('barrerj01', 2026, 271, 7, 1726, 82), ('jamesle01', 2012, 983, 23, 2326, 66)):
+            self.assertAlmostEqual(PS.share(G.vid_of(f'player:{who}'), y), (po / games) / (rs / season), delta=0.01, msg=who)
+
+    def test_who_has_a_share(self):
+        for y, rows in PS.table().items():
+            made = sum(m for _, m in rows.values())
+            self.assertGreater(made, 150, y)                       # sixteen teams, ten men or more
+            self.assertLess(made, len(rows), y)
+            self.assertTrue(all(v >= 0 for v, _ in rows.values()), y)
 
 
 class Rules(unittest.TestCase):
