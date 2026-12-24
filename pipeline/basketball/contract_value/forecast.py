@@ -34,11 +34,10 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      player-season since 2008-09 by the same inputs and by the number the lines above came to, and answer with what the ones who ended up
      beside him went on to be worth. Scored season by season on what neither had seen, the two together were closer than the lines alone
      in most of them.
-  7. The star premium. Points count the same in the standings whoever scores them, but teams pay more for each one when it comes
-     from a player worth over 12% of the cap: nobody can play six men at once, and there are few of those players. Measured on
-     what they signed for since 2011, held to the maximum each was allowed; it stops growing at 25%, where maximums hide the rest.
-     It is in the price only when it was clearly closer on summers it had not seen. Since missed games came out (Dec 24 2026) it is
-     not, so it stands at zero: most of what had looked like a premium was teams paying for the seasons stars are healthy.
+  7. Priced by titles (title_price.py). Everything above is priced by wins, where a point costs the same whoever adds it. The last step
+     puts each season on a contender and asks how much likelier a title gets, because the goal is championships (Adam, Dec 24, 2026): the points
+     of one great player are worth more than the same points spread over three good ones. It came closer than the price by wins to what
+     players signed for, in most summers. Until then a star premium learned from contracts stood here, at zero.
 
 The file also carries what the whole-contract numbers on the tab need (savant-paid.js, wholeDeal): the cap each season is priced
 at, what is left on every contract (terms.py), and how far a forecast moves before an option has to be decided ("news").
@@ -70,6 +69,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "savant-value"))
 sys.path.insert(0, HERE)
 import point as PT  # noqa: E402
 import terms as TERMS  # noqa: E402
+import title_price as TP  # noqa: E402
 import value as SV  # noqa: E402
 from injuries import WORDS  # noqa: E402
 
@@ -97,7 +97,6 @@ BOX = {"rapm_o": (-0.137, 0.513), "rapm_d": (0.018, 0.131), "f_onoff": (0.403, 0
 OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons not played from Oct 21 to Apr 12
 GROWN = 27                        # the age growth is over by
 AGED = 30                         # the age from which how well he ages is learned apart
-STAR = (0.12, 0.25)               # shares of the cap the star premium starts and stops growing at
 TREES, TOGETHER = 60, 1 / 4        # trees for each season ahead, and how much they count for
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
 FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
@@ -452,8 +451,20 @@ def given_back(b, c):
     return np.clip(aging_inputs(b) @ np.array(c), -1, 1)
 
 
-def starred(w, much):
-    return w + much * (np.clip(w, *STAR) - STAR[0])
+THIN = 10                  # minutes a game
+
+
+def points_in(w, mins, price):
+    """Points a game over the average at his position in a season worth `w` by wins, everything learned on top of level times minutes included."""
+    return (np.asarray(w, float) - price["a"] * np.asarray(mins, float)) / (price["point"] * FULL)
+
+
+def crowned(w, mins, price, floor, titles=None):
+    """The same seasons priced by titles (title_price.py): players x seasons ahead. mins: his share of a game's 48 minutes; price: {"a", "point"} as
+    by wins, "free", what a title chance costs ("titles"), and "off", how many points a game a forecast of a regular misses by, for each season
+    ahead. A man of less than THIN minutes a game can miss by that much less."""
+    up = TP.rise(points_in(w, mins, price), 48 * np.asarray(mins, float), price["free"], titles or TP.odds(), np.array(price["off"]) * np.minimum(48 * np.asarray(mins, float) / THIN, 1))
+    return np.maximum(price["titles"] * up, floor)
 
 
 def tree_inputs(b):
@@ -488,10 +499,11 @@ def trees():
 
 
 def like_him(b, w, forest):
-    """What the trees say each season is worth, given what the lines said: players x seasons."""
+    """What the trees say each season is worth, given what the lines said: players x seasons. That is read to nine places, so a man right on a
+    cut point falls the same way here and in the second calculation (tools/savant-paid/deal.mjs)."""
     x, out = steps(tree_inputs(b), {k: c for k, c in forest["cuts"].items() if k != "line"}), []
     for h, t in enumerate(forest["ahead"]):
-        z = np.c_[x, np.searchsorted(forest["cuts"]["line"], w[:, h], side="right")]
+        z = np.c_[x, np.searchsorted(forest["cuts"]["line"], np.round(w[:, h], 9), side="right")]
         at_ = np.repeat(t["starts"][None], len(b), 0)
         who = np.arange(len(b))[:, None]
         while True:
@@ -505,12 +517,12 @@ def like_him(b, w, forest):
 
 
 def valued(b, lev, mins, model, floor, forest=None):
-    """What each season is worth as a share of the cap: the price, growth and aging, the players most like him, then the star premium. And the premium alone."""
+    """What each season is worth as a share of the cap: the price, growth and aging, the players most like him, then titles in place of wins. And what that last step added alone."""
     w = worth(lev, mins, model["price"], floor)
     faded = np.maximum(worth(*ahead(at_thirty(b), model), model["price"], floor) - w, 0)
     grown = np.maximum(w + faded * np.array([given_back(b, c) for c in model["aging"]]).T + np.array([growth_inputs(b, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
     both = np.maximum((1 - TOGETHER) * grown + TOGETHER * like_him(b, grown, forest or trees()), floor)
-    out = starred(both, model["star"])
+    out = crowned(both, mins, model["price"], floor)
     return out, out - both
 
 
@@ -527,7 +539,7 @@ def pricing(d, model):
     lev, mins = ahead(b, model)
     point = PT.by_season()[season(y)][1]["price"]
     a = (pays(season(y)) - point * FULL * float((mins[:, 0] * lev[:, 0]).sum())) / float(mins[:, 0].sum())
-    return {"a": a, "point": point, "season": season(y)}
+    return {"a": a, "point": point, "season": season(y), "free": TP.free()}
 
 
 SHOWN = ("sh3", "sh2", "ft", "a3", "usg", "ast", "tov75", "oreb", "dreb", "stl", "blk", "onoff", "mpg")
@@ -581,7 +593,7 @@ def main():
         b = settled(d, part, only=y)
         b = b[(b.ly == y) | b.id.astype(str).isin(contracts)].reset_index(drop=True)
         lev, mins = ahead(b, model)
-        w, star = valued(b, lev, mins, model, floor)
+        w, crown = valued(b, lev, mins, model, floor)
         # what one thing is worth to him: the same forecast with only that thing changed
         same = {}
         same["age"] = b.assign(age=27.0, exp=b.exp - (b.age - 27))
@@ -596,7 +608,7 @@ def main():
         players, lost = {}, lost_one(b, lev[:, 0])
         for i, p in enumerate(b.itertuples()):
             o = {"w": r(w[i]), "l": r(lev[i], 2), "m": r(mins[i] * 48, 1), "age": round(float(p.age), 1), "pick": int(p.pick) if p.pick > 0 else None}
-            o["if"] = {**{k: r(w[i] - v[i]) for k, v in same.items()}, "star": r(star[i])}
+            o["if"] = {**{k: r(w[i] - v[i]) for k, v in same.items()}, "titles": r(crown[i])}
             out_ = absences(why, p.id, y)
             if out_:
                 o["out"] = out_

@@ -118,8 +118,9 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   second calculation on tonight's files (`contract_value/gate.py`). The rest of NBA Savant published. The page shows no
   Value numbers for the season and says why, and the next run that passes brings them back by itself. In the
   autumn the job may also warn that the new season "has no price yet": per-$1M numbers show and worth does not, until
-  last season joins the last era of the tab's own price of a point (`contract_value/point.json`) and `contract_value/point.py` is run, `contract_value/title_value.py` is run
-  (championship value: another playoffs of minutes, another season of contenders) and then `contract_value/build.py`.
+  last season joins the last era of the tab's own price of a point (`contract_value/point.json`), `contract_value/title_value.py` is run
+  (another playoffs of minutes, another season of contenders: championship value and worth both read that title curve), then `contract_value/point.py`,
+  `contract_value/build.py` and `contract_value/title_price.py` (each season's price of a title chance, which GM Savant reads too).
 - **The new-deal forecast held back (NBA Savant).** "NBA Savant new-deal forecast held back: ..." is the same gate on what
   a player would be worth on a new deal (`contract_value/forecast.py`). Only that card is hidden, and the next run that
   passes brings it back. Once a year, after `build.py`: `forecast_fit.py draft` (June's class), `forecast_fit.py playoffs` (playoff minutes), then

@@ -9,7 +9,7 @@
 // saved whole, every file checked against its fingerprint, before it replaces the old one: a download cut off half way
 // leaves the last good copy in place and carries on from there next time.
 const HOME = '/flappy-hoops/';           // '/flappy-hoops/'
-const BUILD = '4bf54e67d2d0';      // changes whenever any file does
+const BUILD = '8e5ef2f61817';      // changes whenever any file does
 const FILES = {
  "app/icon-180.png": "sha256-ayFzzZONvdIMkkuC8LUGD2dARTAxWcNXsQ1vFM3IOvg=",
  "app/icon-192.png": "sha256-CTP+W+zub/n0Yg7Qrt3SO4G4jKjzEWncymvWdHsE2vI=",
@@ -19,11 +19,11 @@ const FILES = {
  "assets/fredoka-latin-DM6njrJ3.woff2": "sha256-mdbHjgQ3ENT4PtkHFneXmLewTraQ9z4K0OjzLR8OmMI=",
  "assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2": "sha256-bmGDRDNcxDb/0l3rpPTLWmDKbDpIMuZ/I2ykOSL3Tuo=",
  "assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2": "sha256-zsuPC8WLmWqCi8CiPigU5KzsM/D1Ma31ZcAkjiQgYeE=",
- "assets/index-C27RLrAu.js": "sha256-9KGNDHHGtsuho7WbIEyQC1KULQKyozgcQ+7fe5Zb+fw=",
+ "assets/index-BvVkm8TG.js": "sha256-b+4wUJoz5zKTM5RhBHj6XwZA6qiad0Mm4AlhB5NjlVo=",
  "assets/index-Ce-8qbcz.css": "sha256-QCCKUuxl51+GvIONOgoLB72ieMd24yxtxErCWU22L+c=",
- "assets/roadtrip3d-D2Z_TkvN.js": "sha256-PXVY2QpUifjStrRrdiwkKG916uZ0E92QWPRPmJUGq0g=",
+ "assets/roadtrip3d-BZn0mfIe.js": "sha256-Q6Bx3KSKLsjCeUiq1kf+7ZOcZCtFc2YXHyj40myME1s=",
  "door.html": "sha256-A4HEKEtkE4ah8Eg3mi+7FZRX/X0lu5YUFE7ScCslY48=",
- "index.html": "sha256-4DLwjHCBj0n9d57scd+SccsT67wrjtJbJWsiEGac5EQ="
+ "index.html": "sha256-qFMsLAbBeu6ZaxyHUti1/zeQkJcm1cHlK04JKDtuCRI="
 };           // { 'assets/index-abc.js': 'sha256-…' }: everything the game can ask for
 const PAGE = 'index.html';
 const WAIT = 3500;                    // how long a page may take to answer before the saved copy opens instead (ms)

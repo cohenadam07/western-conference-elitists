@@ -233,6 +233,37 @@ def solve(pay, mins, pts, floor):
     return c, {i: (max(floor, c * mins[i] + pts[i]) if mins[i] > 0 else 0.0) for i in pay}
 
 
+def titled(odds, pay, mins, good, came, floor, free, more=None):
+    """The league priced by titles: how much likelier a contender's title gets with each man's full season in place of a man anybody can
+    have, at the one price for a title chance that keeps the league worth its pay (found by who sits on the floor, no search).
+    good: points per 100 over the average at his position; came: games of 82; free: how far that man is under an average starter, who plays 34
+    minutes a game; more: {man: [ratings to price him at besides]}."""
+    marks = [odds["step"] * (k - (len(odds["curve"]) - 1) / 2) for k in range(len(odds["curve"]))]
+
+    def at(x):
+        x = max(marks[0], min(marks[-1], x))
+        k = max(1, bisect.bisect_left(marks, x))
+        a, b = odds["curve"][k - 1], odds["curve"][k]
+        return a + (b - a) * (x - marks[k - 1]) / (marks[k] - marks[k - 1])
+
+    def lift(i, rating):
+        if not mins[i] > 0 or not came[i] > 0:
+            return 0.0
+        played = max(came[i], 20.5)
+        night = mins[i] / played
+        return (at(night * rating / 48 - free * (1 - night / 34)) - at(-free)) * played / 82
+    up, on = {i: lift(i, good.get(i, 0.0)) for i in pay}, [i for i in pay if mins[i] > 0]
+    above = {i for i in on if up[i] > 0}
+    while True:                          # one more man on the floor each time it finds him there
+        price = (sum(pay.values()) - floor * (len(on) - len(above))) / sum(up[i] for i in above)
+        now = {i for i in above if price * up[i] > floor}
+        if now == above:
+            break
+        above = now
+    return {"worth": {i: (max(floor, price * up[i]) if mins[i] > 0 else 0.0) for i in pay}, "price": price, "free": free,
+            "moved": {i: [max(floor, price * lift(i, x)) for x in more[i]] for i in more or {} if i in pay}}
+
+
 def sd(a):
     m = sum(a) / len(a)
     return math.sqrt(sum((x - m) ** 2 for x in a) / len(a))
@@ -494,15 +525,17 @@ def work(season):
         k = sd([val[i] for i in have]) / sd([men[i].v["vorp"] for i in have])
         alt = {i: men[i].v["vorp"] * k * price["era"] * 82 / G[i] if i in men and "vorp" in men[i].v else scaled[i] for i in dollars}
 
-        def four():
-            c, W = solve(pay, mins, {i: scaled[i] * price["price"] for i in dollars}, floor)
-            ends = [solve(pay, mins, {i: scaled[i] * price[e] for i in dollars}, floor)[1] for e in ("lo", "hi")]
-            _, W2 = solve(pay, mins, {i: alt[i] * price["price"] for i in dollars}, floor)
-            return c, W, {i: [W[i], W2[i], min(W[i], ends[0][i], ends[1][i]), max(W[i], ends[0][i], ends[1][i])] for i in dollars}
+        def four(more=None):
+            """Worth, the same with VORP for how good he is, and the least and most that the level of a free player could make it."""
+            by = lambda free, rated, more=None: titled(model["titles"], pay, mins, rated, came, floor, free, more)  # noqa: E731
+            Q, ends = by(model["free"]["points"], good, more), [by(model["free"][e], good)["worth"] for e in ("lo", "hi")]
+            vorp = {i: good[i] + (alt[i] - scaled[i]) / each[i] / price["era"] if each[i] else good[i] for i in dollars if i in good}
+            W, W2 = Q["worth"], by(model["free"]["points"], vorp)["worth"]
+            return Q, W, {i: [W[i], W2[i], min(W[i], ends[0][i], ends[1][i]), max(W[i], ends[0][i], ends[1][i])] for i in dollars}
 
         each = {i: held.get(i, 0) * 82 / G[i] for i in dollars}
         came = {i: (men[i].n.get("avail") or 0) * 82 / G[i] if i in men else 0 for i in dollars}
-        c, W, worth = four()
+        _, W, worth = four()
         out["alone"] = {i: x[:2] for i, x in worth.items()}
         if live and min(games.values()) < full:               # under way: past seasons count for his minutes too
             both = with_past(season, men, G, model)
@@ -517,15 +550,18 @@ def work(season):
             for i in scaled:
                 scaled[i] = val.get(i, 0) * price["era"] * 82 / G[i] if i in men else 0
                 alt[i] = alt[i] * k if i in men and "vorp" in men[i].v else scaled[i]
-        c, W, worth = four()
-        out["minute"] = c
-        # everyone on all 82 games, a man under a quarter of them on four times what he has done
-        up = {i: 0 if not came[i] or not mins[i] else min(82 / came[i], 4) for i in dollars}
-        _, F = solve(pay, {i: mins[i] * up[i] for i in dollars}, {i: scaled[i] * price["price"] * up[i] for i in dollars}, floor)
-        out["full"] = {i: [F[i], men[i].n["avail"] / G[i] < 0.25] for i in dollars if up[i]}
         # nine in ten men are not this far below their rating a season later, nor nine in ten this far above
         wide = NormalDist().inv_cdf(0.9) * model["mix"]["off"]
         seen = [i for i in dollars if i in good and came[i] > 0]
+        # `wide` better or worse than he is
+        Q, W, worth = four({i: [good[i] + x for x in (-wide, wide)] for i in seen})
+        out["titles"] = {k: Q[k] for k in ("price", "free")}
+        # by wins: every point at one price
+        out["minute"], out["wins"] = solve(pay, mins, {i: scaled[i] * price["price"] for i in dollars}, floor)
+        # everyone on all 82 games, a man under a quarter of them on four times what he has done
+        up = {i: 0 if not came[i] or not mins[i] else min(82 / came[i], 4) for i in dollars}
+        F = titled(model["titles"], pay, {i: mins[i] * up[i] for i in dollars}, good, {i: 82 if up[i] else 0 for i in dollars}, floor, model["free"]["points"])["worth"]
+        out["full"] = {i: [F[i], men[i].n["avail"] / G[i] < 0.25] for i in dollars if up[i]}
         up = {i: [crown(model["titles"], good[i] + x, mins[i], came[i]) for x in (0, -wide, wide)] for i in seen}
         at = placed({i: x[0][0] for i, x in up.items()})
         out["title"] = {i: [*x[0], at[i], x[1][0], x[2][0]] for i, x in up.items()}
@@ -533,8 +569,7 @@ def work(season):
         at = placed({i: good[i] * night[i] for i in seen if mins[i] >= 800})
         out["level"] = {i: [*((good[i] + x) * night[i] / 48 for x in (0, -wide, wide)), night[i], at.get(i)] for i in seen}
         out["home"] = home(season, men, out["level"])
-        # a point more or less per 100, over what he plays, at the going price
-        out["likely"] = {i: [max(floor, W[i] + x * each[i] * price["era"] * price["price"]) for x in (-wide, wide)] for i in seen}
+        out["likely"] = Q["moved"]
         out["total"] = [sum(pay.values()), sum(W.values())]
         out["worth"] = worth
         short = {i: round(pay[i] - W[i], 9) for i in pool}

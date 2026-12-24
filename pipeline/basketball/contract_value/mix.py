@@ -27,7 +27,10 @@ is set on Savant value's own spread, because the price of a point is a price of 
 
 Tried and left out, each scored on seasons it had not seen. Dec 22, 2026: all 196 stats on file one at a time, closing minutes,
 matchup difficulty, tracking defense, curves, pairs of stats, weights by position and by usage, a mark against men who live on
-steals, boosted trees and a random-feature network. Dec 23: a bonus for stars, passers or defensive anchors, a charge for being hunted
+steals, boosted trees and a random-feature network. Dec 24 (Adam: "High end players need to be modeled separately. And different position
+skillsets need to be weighted separately"): 18 versions of a rating of their own for the best players, and offense, defense, lineups and ten skills
+weighted by position at five strengths. None forecast teams better on seasons it had not seen (a miss of 2.742 to 2.773 per 100 for the first, 2.78 to
+2.84 for skills by position, against 2.740). What a star is worth beyond his points is in the price: title_price.py. Dec 23: a bonus for stars, passers or defensive anchors, a charge for being hunted
 on defense, each stat of the box score fading at its own pace, and lineups counted less for men whose own number is shaky, who changed teams or who came back from a lost season.
 
   python3 pipeline/basketball/contract_value/mix.py FOLDER    FOLDER holds the Data Room's player_games files, 2003-04 on. Ten
