@@ -52,6 +52,9 @@
 .dots{grid-area:dots;display:inline-flex;gap:3px;justify-content:flex-end;cursor:help}
 .dots i{width:6px;height:6px;border-radius:50%;background:#D5D3CD}
 .dots i.on{background:var(--navy)}
+.dotkey{display:flex;flex-wrap:wrap;gap:3px 12px;margin:0 2px 10px;font-size:12px;line-height:1.4;color:var(--muted)}
+.dotkey>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dotkey .dots{cursor:auto}
 .likes{gap:14px 40px}.likes h3.sub{margin-top:0}
 @media (min-width:841px){.likes{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
 .court{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center}
