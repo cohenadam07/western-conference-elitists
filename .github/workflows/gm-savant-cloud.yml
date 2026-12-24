@@ -104,6 +104,8 @@ jobs:
           python3 -W ignore pipeline/basketball/gm/tests_in_office.py || rc=1
           # luck in the draft and the half and half, by hand and added up again (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_pickluck.py || rc=1
+          # payroll in the score: every season's charges add to zero, each job's added up again, hand-worked seasons (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_payroll.py || rc=1
           # What if: moves taken out, worked out again from the season totals, and the page's own sums against Python's
           python3 -W ignore pipeline/basketball/gm/tests_whatif.py || rc=1
           # how draft classes have played and looked before their drafts, each worked out again from the season files (B480)

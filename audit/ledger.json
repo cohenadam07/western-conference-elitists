@@ -2308,11 +2308,11 @@
     },
     {
       "id": "NBA GM Savant season ranks (page card, Overview: Season by season; season_ranks)",
-      "definition": "Value created in one season: points above an average team on the floor (margin with 30% of opponents' shooting luck taken out, at the page's points per margin point), plus the change from one July 1 to the next in what the team's players and picks were projected to be worth that day (ten seasons, 5% a year). Ranked from the highest among every team that season.",
+      "definition": "Value created in one season: points above an average team on the floor (margin with 30% of opponents' shooting luck taken out, at the page's points per margin point), plus the change from one July 1 to the next in what the team's players and picks were projected to be worth that day (ten seasons, 5% a year), less the payroll above the league's average from 2005-06. Ranked from the highest among every team that season.",
       "covers": "Every team-season since 1979-80 (22 teams then, 30 since 2004-05). The season under way runs to today, its margin counted for the share of the schedule played, and is marked so far. A GM of part of a season carries his share",
       "inputs": "out/ game margins and luck (gm5.ADJ), gm5.holdings, build_page.value_of",
-      "second_calc": "tests_season_ranks.py: the floor from the Data Room's gm_seasons, the books from the portfolio charts on the cards, the places by sorting",
-      "totals": "A finished season's floor points add to zero over the league (2019-20 only when weighted by games, since teams played 63 to 75); a franchise's changes add to its last books less its first",
+      "second_calc": "tests_season_ranks.py: the floor and the payroll from the Data Room's gm_seasons, the books from the portfolio charts on the cards, the places by sorting",
+      "totals": "A finished season's floor points add to zero over the league (2019-20 only when weighted by games, since teams played 63 to 75), and so do its payrolls; a franchise's changes add to its last books less its first",
       "cases": "The 1995-96 Bulls, 2007-08 Celtics and 2024-25 Thunder first on the floor; Dallas 2024-25 bottom five; Oklahoma City 2023-24 first",
       "outside": "none publishes this number",
       "gate": "a team with no books on either day stops build_page.py; tests_season_ranks.py turns the light red",
@@ -2624,10 +2624,10 @@
     },
     {
       "id": "NBA GM Savant GM Value Added (the page: Wins added) and titles added (nba.gm_seasons and nba.gm_spells: inherited, left, pick_luck, gm_value_added, titles_added, blended)",
-      "definition": "Produced (luck-adjusted margin above average while in charge) plus what he left, minus what he took over, minus his luck in the draft (own row). Left and taken over: every player and pick on the books that day, ten seasons at 5% a year, each counted half as projected that day and half as it turned out (seasons not played yet on projection by expected control); what a GM in office holds today is on projection. Titles: the same sum in titles, each season counted half as won and half as its chance, against one divided by the number of teams. The page shows points divided by 31.7 as wins. The rank: points plus titles at the rate that makes each half of the spread across every job. The two halves are choices, not measurements: no weight of either predicted 126 people's later moves better than another",
+      "definition": "Produced (luck-adjusted margin above average while in charge) plus what he left, minus what he took over, minus his luck in the draft (own row), minus his payrolls above the league's average from 2005-06 (own row). Left and taken over: every player and pick on the books that day, ten seasons at 5% a year, each counted half as projected that day and half as it turned out (seasons not played yet on projection by expected control); what a GM in office holds today is on projection. Titles: the same sum in titles, each season counted half as won and half as its chance, against one divided by the number of teams. The page shows points divided by 31.7 as wins. The rank: points plus titles at the rate that makes each half of the spread across every job. The two halves are choices, not measurements: no weight of either predicted 126 people's later moves better than another",
       "covers": "Every tenure since 1979-80; ranks name their pool (every tenure, or GMs in office)",
       "inputs": "The transaction ledger, player value by season, the projection and pick models, the title model",
-      "second_calc": "tests_in_office.py and tests_pickluck.py: the parts add up to the total, points and titles, for every job; what one GM left equals what the next inherited, within 0.11 points and 0.0002 titles. check.mjs repeats the sum at four discount rates on the built pages",
+      "second_calc": "tests_in_office.py, tests_pickluck.py and tests_payroll.py: the parts add up to the total, points and titles, for every job; what one GM left equals what the next inherited, within 0.11 points and 0.0002 titles. check.mjs repeats the sum at four discount rates on the built pages",
       "totals": "A trade's sides and a handover's sides add to zero (conserve.py)",
       "cases": "Jon Horst: Giannis Antetokounmpo's seasons in Milwaukee since 2017-18, added up by hand from the value table",
       "outside": "None: no public source publishes this number",
@@ -2635,22 +2635,24 @@
       "checks": [
         "pipeline/basketball/gm/tests_in_office.py",
         "pipeline/basketball/gm/tests_pickluck.py",
+        "pipeline/basketball/gm/tests_payroll.py",
         "tools/savant-gm/check.mjs"
       ],
       "bugs": [
         "B458: a GM in office was charged for what he inherited as projected on his first day, a finished one as it turned out, so Jon Horst ranked 6th of 31 with most of Giannis Antetokounmpo's prime counted as his own work. Fixed Dec 22, 2026",
         "B476: the season in progress counted as a full one (the margin so far read as a season's, about 82 games, after 22 played), while the games still to come were also in what a GM in office leaves; titles the same way. Up to 563 points (Scott Perry), up to 7 places of 31. Now both count by the share of the schedule played. Found building What if; fixed Dec 23, 2026",
-        "Dec 23, 2026, not a bug but a change of method (Adam: \"It's not good enough yet\"): until then everything was judged on hindsight alone, titles counted only as chances (Jerry West's four titles were worth little), and a GM kept all of what a pick anyone would have made became"
+        "Dec 23, 2026, not a bug but a change of method (Adam: \"It's not good enough yet\"): until then everything was judged on hindsight alone, titles counted only as chances (Jerry West's four titles were worth little), and a GM kept all of what a pick anyone would have made became",
+        "Dec 24, 2026, a change of method (Adam: \"Yes, charge payroll\"): until then a win counted the same whatever it cost, so Milwaukee's payrolls, among the highest of 2018 to 2026, cost Jon Horst nothing"
       ]
     },
     {
       "id": "NBA GM Savant luck in the draft (nba.gm_spells pick_luck, lottery_luck, titles_pick_luck; page: Luck in the draft)",
-      "definition": "Taken out of GM Value Added. The obvious pick: the chance another GM in that spot takes the same man, times what he gave above what the slot usually gives, by season until he left for nothing. The chance: how often GMs took the best man left on the consensus board, the second best and so on, by pick range and by whether the boards agreed, a small group mixed with its wider one (5 picks' worth). A first pick every board had first, or that a source calls certain (sure_picks.json, five), is taken first (n + 0.5) / (n + 1) of the time, n the first picks the boards agreed on, all taken first so far. The lottery: the value of the slot landed on, less that of every slot by its chance on May 1, for the pick's own user. Seasons after he left the team count at 5% a year less from his last day. In titles: the same points as a share of the team's value that season, times the titles it counts for",
+      "definition": "Taken out of GM Value Added. The obvious pick: the chance another GM in that spot takes the same man, times what he gave above what the slot usually gives, by season until he left for nothing. The chance: how often GMs took the best man left on the consensus board, the second best and so on, by pick range and by whether the boards agreed, a small group mixed with its wider one (5 picks' worth). A first pick every board had first, or that a source calls certain (sure_picks.json, five), is taken first (n + 0.5) / (n + 1) of the time, n the first picks the boards agreed on, all taken first so far. The lottery: the value of the slot landed on, less that of every slot by its chance on May 1, for the pick's own user. Seasons after he left the team count at 5% a year less from his last day. Since payroll is charged (Dec 24, 2026) the pay that came with the luck comes off it, for the seasons he was in charge: after the rookie deal, what he was paid up to what he gave, less what the man usually taken there costs; for the lottery, the slot's usual pay less every slot's by its chance. In titles: the same points as a share of the team's value that season, times the titles it counts for",
       "covers": "Every draft pick of every GM since 1980; lottery 1985 on. Without a board, the average chance for that pick range. A pick bought on draft night has none",
       "inputs": "Consensus boards (boards.json), the draft list, the lottery odds of each year, player value by season, the pick curve",
       "second_calc": "tests_pickluck.py: the boards the first picks agreed on counted again from the board file; Victor Wembanyama's seasons from the value table; every San Antonio pick under Brian Wright added up to his card's figure",
-      "totals": "For every job the headline is produced plus left minus inherited minus this, at 0, 5, 10 and 20% a year",
-      "cases": "Wembanyama 2023, LeBron James 2003 (ends when he leaves in 2010), Anthony Davis 2012 (a trade does not end it), Greg Oden 2007 (a bust is forgiven in part), David Robinson 1987 and Anthony Bennett 2013 (not certain)",
+      "totals": "For every job the headline is produced plus left minus inherited minus this minus payroll, at 0, 5, 10 and 20% a year",
+      "cases": "Wembanyama 2023, LeBron James 2003 (ends when he leaves in 2010), Anthony Davis 2012 (a trade does not end it), Greg Oden 2007 (a bust is forgiven in part), LeBron James's 2007-08 salary by hand, Ja Morant (pay above what he gave stays his GM's), David Robinson 1987 and Anthony Bennett 2013 (not certain)",
       "outside": "The five certain picks each carry a source in sure_picks.json",
       "gate": "gm-savant-cloud.yml runs tests_pickluck.py on the state it built and turns the light red",
       "checks": [
@@ -2659,6 +2661,26 @@
       ],
       "bugs": [
         "Caught before it shipped, Dec 23, 2026: the share of a man's seasons his team had was read from a stream already net of the slot, so Wembanyama's luck came out about 500 points low. Found by the hand-worked Wembanyama case"
+      ]
+    },
+    {
+      "id": "NBA GM Savant payroll charge (nba.gm_seasons payroll_charge; page: Payroll; connector: payroll_charge)",
+      "definition": "The team's payroll that season less the average of all 30, as a share of the cap, times the points a fifth of the cap buys on the Value tab's price of a player that era, times five. By the share of the season's games he ran the team, and of the schedule played for the season under way. Above the average it comes off GM Value Added, below it is added. Points only: titles are not charged, because that price already holds a title's worth",
+      "covers": "Every team-season since 2005-06, the first with every payroll on file. Earlier seasons are not charged, and the page shows no payroll line for a GM with none after it",
+      "inputs": "contracts/data/team_payroll_history.json and team_payroll_2026_27.json (end of season, money owed to waived players included), the salary cap, pay_buys.json",
+      "second_calc": "tests_payroll.py: every job's charge from the raw payroll file and the cap by other code; each team's shares of a season add to one",
+      "totals": "The league's charges add to zero every season",
+      "cases": "Golden State 2022-23 ($189,443,946 against an average of $149,414,330), New York 2005-06, Charlotte 2005-06 (an expansion team, credited), Oklahoma City 2023-24",
+      "outside": "The payrolls are checked against published ones in the contract files' own tests. None publishes this charge",
+      "gate": "payroll.py stops the build when a team has no payroll on file; gm-savant-cloud.yml runs tests_payroll.py on the state it built",
+      "checks": [
+        "pipeline/basketball/gm/tests_payroll.py",
+        "tools/savant-gm/check.mjs",
+        "tools/savant-gm/tap.mjs"
+      ],
+      "bugs": [
+        "Limits, by choice: a new GM is charged for deals he was handed, and one who leaves is not charged for deals that outlast him. Counting pay owed at a handover foresaw a team's next five seasons slightly better (a typical miss of 31 to 32 wins against 33) but paid a GM for an empty roster",
+        "B511: Mirza Teletovic's pay in Milwaukee, Omer Asik's in Chicago and Timofey Mozgov's in Orlando, which the league had taken off those teams' books, still counted in five payrolls ($3.0 to $5.6 million each), and three of those teams read as taxpayers they were not. Fixed Dec 24, 2026"
       ]
     },
     {

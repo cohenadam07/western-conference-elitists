@@ -22,13 +22,17 @@ class Rules(unittest.TestCase):
              ('B', '2001-12-20'): 470, ('C', '2000-07-01'): 0, ('C', '2001-07-01'): 40, ('C', '2001-12-20'): 40}
     FLOOR = {('A', 2001): -10, ('B', 2001): 80, ('C', 2001): -70, ('A', 2002): 5, ('B', 2002): 0, ('C', 2002): 0}
 
-    def build(self, books=None):
-        return S.build(books or self.BOOKS, self.FLOOR, 2002, '2001-12-20', lambda y: y < 2002)
+    def build(self, books=None, payroll=None):
+        return S.build(books or self.BOOKS, self.FLOOR, 2002, '2001-12-20', lambda y: y < 2002, payroll)
 
     def test_by_hand(self):
         R = self.build()
         self.assertEqual([(R[(t, 2001)]['value'], R[(t, 2001)]['rank']) for t in 'ABC'], [(40, 1), (40, 1), (-30, 3)])      # -10+50, 80-40, -70+40; a tie shares the place
         self.assertEqual([(R[(t, 2001)]['floor_rank'], R[(t, 2001)]['books_rank']) for t in 'ABC'], [(2, 1), (1, 3), (3, 2)])
+
+    def test_payroll_comes_off(self):
+        R = self.build(payroll={('A', 2001): 25, ('B', 2001): -5, ('C', 2001): -20})
+        self.assertEqual([(R[(t, 2001)]['value'], R[(t, 2001)]['rank'], R[(t, 2001)]['payroll']) for t in 'ABC'], [(15, 2, 25), (45, 1, -5), (-10, 3, -20)])
 
     def test_the_season_under_way_is_read_to_today(self):
         R = self.build()
@@ -75,7 +79,7 @@ class Built(unittest.TestCase):
             for r in (dict(zip(d['columns'], x)) for x in d['rows']):
                 k = (r['team'], int(d['season'][:4]) + 1)
                 if r['share'] > floor.get(k, (0, 0.05))[1]:
-                    floor[k] = (r['produced_margin'] / r['share'], r['share'])
+                    floor[k] = ((r['produced_margin'] - r['payroll_charge']) / r['share'], r['share'])
         self.assertEqual(set(floor), set(self.rows))
         by = collections.defaultdict(list)
         for (t, y), (f, _) in floor.items():
@@ -93,15 +97,17 @@ class Built(unittest.TestCase):
     def test_totals(self):
         # a season's floor points add to zero over a league that played the same number of games each (2019-20's restart did not: 63 to
         # 75 games, and only the games-weighted sum is zero there; nor has a season under way), and a franchise's books telescope: every season's change adds to last less first
-        F = collections.defaultdict(list)
+        F, P = collections.defaultdict(list), collections.defaultdict(list)
         under = {y: L[0]['so_far'] for (_, y), L in self.rows.items()}
         T = collections.defaultdict(list)
         for (t, y), L in self.rows.items():
             F[y].append(L[0]['floor'])
+            P[y].append(L[0]['payroll'])
             T[t].append(L[0])
         for y, L in F.items():
             if y != 2020 and not under[y]:
                 self.assertLess(abs(sum(L) / len(L)), 0.5, y)
+                self.assertLess(abs(sum(P[y]) / len(P[y])), 0.1, y)                                  # and so do its payrolls
         for t, L in T.items():
             L.sort(key=lambda r: r['season'])
             if [r['season'] for r in L] == list(range(L[0]['season'], L[0]['season'] + len(L))):
@@ -128,10 +134,11 @@ class Built(unittest.TestCase):
         # champions spending their players' best years: the Celtics' books shrank in 2007-08, first on the floor and not in all
         b = R('BOS', 2008)
         self.assertTrue(b['books'] < 0 and b['books_rank'] > 10 and b['rank'] > 1)
-        # Oklahoma City 2023-24, second on the floor and third on the books, and its three printed figures added by hand
+        # Oklahoma City 2023-24, second on the floor and third on the books (second in all until payroll counted: San Antonio's was the smaller), and
+        # its printed figures added by hand
         o = R('OKC', 2024)
-        self.assertEqual((o['rank'], o['floor_rank'], o['books_rank']), (2, 2, 3))
-        self.assertAlmostEqual(o['floor'] + o['closed'] - o['opened'], o['value'], delta=0.21)
+        self.assertEqual((o['rank'], o['floor_rank'], o['books_rank']), (3, 2, 3))
+        self.assertAlmostEqual(o['floor'] + o['closed'] - o['opened'] - o['payroll'], o['value'], delta=0.21)
 
 
 if __name__ == '__main__':

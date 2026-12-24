@@ -106,7 +106,7 @@ def scale(y, slot, k):
     p = th(y - k + 1)['rookie_scale']['picks'].get(str(min(slot, 30))) if (th(y - k + 1).get('rookie_scale') or {}).get('picks') else None
     if not p:
         return None
-    amt = p[k - 1] if k <= 3 else p[2] * (1 + p[3] / 100) if len(p) > 3 else p[2]
+    amt = p[k - 1] if k <= 3 else p[2] * (1 + p[3] / 100) if len(p) > 3 and p[3] else p[2]
     return 1.2 * amt / cap(y)
 
 

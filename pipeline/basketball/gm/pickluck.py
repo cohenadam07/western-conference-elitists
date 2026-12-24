@@ -14,9 +14,13 @@ best man left on the board, the second best, and so on, by where in the draft th
 groups lean on the wider one (PRIOR picks' worth). A first pick every board had first is his own group (certain). Without a board nobody's opinion is on file, only that one GM took him: the
 chance another would have is then the average over the same table. SURE names the first picks, in drafts without two boards, that a source
 calls certain.
+Beside each season's points stands the pay that came with them (pick_pay, lottery_pay), which gm5.py takes off them for the seasons he ran, now that
+his payroll is charged (payroll.py): what the man was paid past his rookie deal, up to what he gave (paying him more was the GM's own
+call), over what the man usually taken there is paid, and an early slot's rookie pay over a late one's.
 A pick bought on draft night has none of this: trading up for a man is the GM's own call.
 
-    python3 pickluck.py      # after grade.py -> out/gm_pick_luck.json {decision id: {same, board, pick: [[season, points]], lottery: [[season, points]]}}
+    python3 pickluck.py      # after grade.py -> out/gm_pick_luck.json {decision id: {same, board, pick: [[season, points]], lottery: [[season, points]],
+                                              pick_pay, lottery_pay: the same shape}}
 """
 import collections, json, os
 
@@ -76,7 +80,7 @@ def held_share(career, held, seasons):
 
 
 def main():
-    import consensus as CO, grade as GR, snapshots as SN
+    import consensus as CO, grade as GR, payroll as PR, snapshots as SN
     from titles_dec import career_seasons
     D = [d for d in json.load(open(os.path.join(OUT, 'gm_decisions.json'))) if d['type'] == 'draft' and d.get('player_br') and d.get('slot')]
     STREAMS = json.load(open(os.path.join(OUT, 'decision_streams.json')))
@@ -122,16 +126,26 @@ def main():
         # graded on its own. Nothing for a man already on the team's books when it drafted him
         mine = dict(GR.career_held(f"player:{d['player_br']}", d['date'], tuple(sorted(career.items())))) if STREAMS.get(did) else {}
         sh = held_share(career, mine, sorted(slot))
-        lot = collections.Counter()
+        usual = PR.usual(slot, Y + 1, d['slot'], 1 if d['slot'] <= 30 else 2)
+        cost = {}
+        for y in slot:
+            if y >= max(PR.FROM, Y + 1 + PR.TP.ROOKIE_YEARS) and y <= GR.NOW_SEASON:
+                p = PR.paid(d['player_br'], y, d['team'])
+                cost[y] = q * sh[y] * (min(max(0.0, career.get(y, 0.0)), (p or 0.0) * PR.price(y)) - usual[y])
+        lot, lot_cost = collections.Counter(), collections.Counter()
         if (Y, d['slot']) in draw:
             lot.update(slot)
+            lot_cost.update(usual)
             for s, c in enumerate(draw[(Y, d['slot'])]):
                 if s and c:
                     for y, v in GR.slot_seasons(Y, s, d['date']):
                         lot[y] -= c * v
+                    for y, v in PR.usual(dict(GR.slot_seasons(Y, s, d['date'])), Y + 1, s, 1).items():
+                        lot_cost[y] -= c * v
         out[did] = {'same': round(q, 3), 'board': sp != 'no board', **({'sure': True} if sure else {}),
                     'pick': [[y, round(sh[y] * q * (career.get(y, 0.0) - slot[y]), 2)] for y in sorted(slot)],
-                    'lottery': [[y, round(v, 2)] for y, v in sorted(lot.items())]}
+                    'lottery': [[y, round(v, 2)] for y, v in sorted(lot.items())],
+                    'pick_pay': [[y, round(v, 2)] for y, v in sorted(cost.items())], 'lottery_pay': [[y, round(v, 2)] for y, v in sorted(lot_cost.items())]}
     json.dump(out, open(os.path.join(OUT, 'gm_pick_luck.json'), 'w'))
     top = sorted(((sum(v for _, v in x['pick'] + x['lottery']), i) for i, x in out.items()), reverse=True)
     name = {d['decision_id']: f"{d['player']} {d['team']} {d['date'][:4]}" for d in D}

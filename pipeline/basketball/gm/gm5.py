@@ -6,7 +6,8 @@ A spell is one person credited at one team, start to end. For each:
                    game date) + the value of what he left (every player and pick held on his last day, the team's own
                    future picks included (ownpicks.py), projected as of that day) - the value of what
                    he inherited (the same on his first day) - pick luck (pickluck.py: the lottery, and what a pick any GM would
-                   have made brought). What he left and inherited counts half as it looked that day and half as it turned out
+                   have made brought) - payroll (payroll.py: what the seasons he ran cost above
+                   the league's average). What he left and inherited counts half as it looked that day and half as it turned out
                    (THEN). Ten seasons, at 5% a year, with 0% and 10% shown. A player
                    who never played and was drafted more than a season earlier is worth nothing (a stash).
 Skills are cuts of the graded decisions (each grade times his credit weight). Repeatability: each person's
@@ -398,6 +399,8 @@ def handovers(SP):
 
 import control_model as CM  # noqa: E402  (it reads this module's holdings and projections)
 CM.bind(sys.modules[__name__])
+import payroll as PR  # noqa: E402  (the payroll of the seasons he ran, against the league's average)
+PR.bind(sys.modules[__name__])
 
 
 # ---------------------------------------------------------------- skills from decisions
@@ -487,17 +490,19 @@ def titles_moved(team, y, d):
 def pick_luck(team, segs, decs):
     """What the lottery and the obvious picks in his decisions [(decision, his weight)] brought him, out of his score: {'points': {rate:},
     'lottery': {rate:}, 'titles':, 'most': the player behind at least half of it, or None}. A season he ran the team counts whole, like its margin; one after he left is discounted from the
-    day he left, like what he left. Titles: its share of the team's value times the titles that season counts for, the split what he left and
+    day he left, like what he left. The pay that came with it is off it for the seasons he ran, as his payroll is charged for that man
+    too: one anyone would have taken, on the most a team may pay, was lucky only for what he gave beyond it. Titles: its share of the team's value times the titles that season counts for, the split what he left and
     took over are counted by (with it less without it would hand Tim Duncan all of five titles, and Parker, Ginobili and the coach none)."""
     last = min(GR.season_of(segs[-1][1]), GR.NOW_SEASON)
     pts, lot, by, whose = {r: 0.0 for r in RATES}, {r: 0.0 for r in RATES}, collections.Counter(), collections.Counter()
     for d, wt in decs:
         L = PICK_LUCK.get(d.get('decision_id'))
         for k in ('pick', 'lottery') if L else ():
+            cost = {y: v * (played_share(team, y) if y == GR.NOW_SEASON else 1.0) for y, v in L[k + '_pay'] if y <= last}
             for y, v in L[k]:
                 by[y] += wt * v
                 for r in RATES:
-                    x = wt * v / (1 + r) ** max(0, y - last)
+                    x = wt * (v - cost.get(y, 0.0)) / (1 + r) ** max(0, y - last)
                     pts[r] += x
                     whose[d.get('player')] += x if r == 0.05 else 0.0
                     if k == 'lottery':
@@ -670,19 +675,22 @@ def main():
         # Since Dec 23 2026 half of each is as it looked that day (THEN), and his pick luck comes off.
         hi, hl = ({r: THEN * a[r] + (1 - THEN) * b[r] for r in RATES} for a, b in ((inh, inh_to), (left, left_to)))
         lk = luck['points']
+        ran = PR.ran(team, segs)                     # what he spent against the league (payroll.py)
+        spent = sum(ran.values())
         rate = lambda x: {str(r): round(x(r), 1) for r in RATES}
         rows.append({'person_id': pid, 'person': NAME.get(pid, pid), 'team': team, 'start': start, 'end': None if active else end, 'active': active,
                      'seasons': round(seasons, 2), 'produced': round(prod, 1),
                      'headline_basis': HALF_SO_FAR if active else HALF,
                      'inherited': rate(lambda r: hi[r]), 'left': rate(lambda r: hl[r]),
                      'gmva_original': {str(r): round(gmva[r], 1) for r in RATES},          # the spec's formula: Data Room only
-                     'gm_value_added': rate(lambda r: pm + hl[r] - hi[r] - lk[r]),     # the headline: luck-adjusted margin
+                     'gm_value_added': rate(lambda r: pm + hl[r] - hi[r] - lk[r] - spent),     # the headline: luck-adjusted margin
                      'pick_luck_most': luck['most'], 'pick_luck': rate(lambda r: lk[r]), 'lottery_luck': rate(lambda r: luck['lottery'][r]),
-                     'gm_value_added_player': rate(lambda r: prod_above + hl[r] - hi[r] - lk[r]),   # second line: player value
+                     'gm_value_added_player': rate(lambda r: prod_above + hl[r] - hi[r] - lk[r] - spent),   # second line: player value
                      'produced_margin_adj': round(pm, 1),
-                     'gm_value_added_at_time': rate(lambda r: pm + left[r] - inh[r]),   # on projection, every tenure
+                     'payroll': round(spent, 1), 'payroll_by_season': {str(y): round(v, 1) for y, v in ran.items()},
+                     'gm_value_added_at_time': rate(lambda r: pm + left[r] - inh[r] - spent),   # on projection, every tenure
                      'inherited_at_time': rate(lambda r: inh[r]), 'left_at_time': rate(lambda r: left[r]),
-                     'gm_value_added_turned_out': rate(lambda r: pm + left_to[r] - inh_to[r]),
+                     'gm_value_added_turned_out': rate(lambda r: pm + left_to[r] - inh_to[r] - spent),
                      'inherited_turned_out': rate(lambda r: inh_to[r]),
                      'left_turned_out': rate(lambda r: left_to[r]),
                      # the days behind the headline, and behind the at-the-time version
@@ -690,7 +698,7 @@ def main():
                      'valued_on_at_time': {'inherited': [[d, round(w, 4)] for d, w, t in INH[n_]], 'left': [[d, round(w, 4)] for d, w, t in LEFT[n_]]},
                      'ranked': (rk := seasons > 0.001 or bool(decs)), 'seasons_counted': counted, 'short': counted < MIN_SEASONS,
                      'rank_note': None if rk else 'no games or moves while in charge',
-                     'gm_value_added_per_season': round((pm + hl[0.05] - hi[0.05] - lk[0.05]) / max(seasons, 0.25), 1),
+                     'gm_value_added_per_season': round((pm + hl[0.05] - hi[0.05] - lk[0.05] - spent) / max(seasons, 0.25), 1),
                      'produced_above_average': round(prod_above, 1),
                      'produced_from_margin_raw': round(produced_margin(team, segs, adjusted=False), 1), 'early_era': e0 or e1 or start < '1985-07-01',
                      'n_decisions': len(decs), 'shared': any(s[3] in ('co-leads',) for s in segs),

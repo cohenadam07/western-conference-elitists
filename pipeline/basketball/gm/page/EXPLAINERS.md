@@ -6,11 +6,11 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How many more wins a GM was worth to his team than an average GM in the same chair. The connector and the Data Room call it GM Value Added and count it in points, 31.7 to a win.
 
-**How it's calculated.** Four parts, added up. What his teams won above an average team while he ran them. Plus the players and picks he left, minus the ones he took over: everything on the books that day, ten seasons ahead, each season worth 5% less than the one before and counted by the chance the team still has the player. Each of those counts half as it looked that day and half as it turned out. (A GM still in office has handed nothing on, so what he holds today is on projection.) Minus his luck in the draft: the lottery, and picks any GM would have made. The half is a choice. Judged only on hindsight, a GM gets credit for what his successor did with a player; judged only on the day, he gets none for seeing what others missed. We tested every weight on how 126 people's later moves went and none was better than another. The 5% is a choice too.
+**How it's calculated.** Five parts, added up. What his teams won above an average team while he ran them. Plus the players and picks he left, minus the ones he took over: everything on the books that day, ten seasons ahead, each season worth 5% less than the one before and counted by the chance the team still has the player. Each of those counts half as it looked that day and half as it turned out. (A GM still in office has handed nothing on, so what he holds today is on projection.) Minus his luck in the draft: the lottery, and picks any GM would have made. Minus what his payrolls cost above the league's average, from 2005-06; a payroll below it adds to his score. The half is a choice. Judged only on hindsight, a GM gets credit for what his successor did with a player; judged only on the day, he gets none for seeing what others missed. We tested every weight on how 126 people's later moves went and none was better than another. The 5% is a choice too.
 
 **The data.** Team scoring margins from every game since 1979-80, player value, our projection and pick models, and a ledger of every transaction (Basketball-Reference, ESPN, NBA.com, press).
 
-**Limits.** Winning on the floor includes the coach's work. It counts value, not salary: payroll, tax and what deals cost are shown beside it. It is a total, so a short job can only have added so much, and it is labelled with its length. For a GM in office, or one who left lately, the seasons ahead are projection.
+**Limits.** Winning on the floor includes the coach's work. Payroll counts from 2005-06, the first season on file; luxury tax and what each deal cost are shown beside it. It is a total, so a short job can only have added so much, and it is labelled with its length. For a GM in office, or one who left lately, the seasons ahead are projection.
 
 ## Percentiles
 
@@ -36,9 +36,9 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How much value a front office added in one season, and where that ranked among the teams playing that year.
 
-**How it's calculated.** Two parts, in wins. On the floor: the team's scoring margin above average, with part of opponents' shooting luck taken out, as in Wins added. Players and picks: what everything on the books was projected to be worth on July 1 after the season, less the same on July 1 before it, ten seasons ahead at 5% a year. The sum is ranked against every team that season: 22 in 1979-80, 30 since 2004-05.
+**How it's calculated.** Two parts, in wins, less payroll. On the floor: the team's scoring margin above average, with part of opponents' shooting luck taken out, as in Wins added. Players and picks: what everything on the books was projected to be worth on July 1 after the season, less the same on July 1 before it, ten seasons ahead at 5% a year. From 2005-06 the payroll above the league's average comes off, and one below it is added. The sum is ranked against every team that season: 22 in 1979-80, 30 since 2004-05.
 
-**The data.** Game results, the transaction ledger, and the projection and pick models as fitted on each date.
+**The data.** Game results, payrolls, the transaction ledger, and the projection and pick models as fitted on each date.
 
 **Limits.** A season runs from July 1 to June 30, so a June draft belongs to the season it closes. The rank is the team's: someone who ran part of a season carries the share shown. It judges each summer by what could be expected then, so it does not add up to a finished job's headline, which counts how things turned out. A champion can rank low when its players' best years were being used up. The season under way counts only the games played so far, and will move.
 
@@ -76,7 +76,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** Wins added with production measured a second way: the team's total player value above the league average, instead of its margin.
 
-**How it's calculated.** Same inherited and left; production is his players' value added up, above an average team's, by his share of each season. A player's value is what he gave above a freely available player at his position, turned into wins, on the same rating as the Value tab: his box score that season (BPM and Savant value), then what his lineups did beyond it over that season and the five before.
+**How it's calculated.** Same inherited, left, draft luck and payroll; production is his players' value added up, above an average team's, by his share of each season. A player's value is what he gave above a freely available player at his position, turned into wins, on the same rating as the Value tab: his box score that season (BPM and Savant value), then what his lineups did beyond it over that season and the five before.
 
 **The data.** Player value for every player-season since 1979-80 (NBA Savant; play-by-play lineups from 2005-06).
 
@@ -416,7 +416,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** Wins added with what he took over and left valued only as our models projected them on those days, and his luck in the draft left in.
 
-**How it's calculated.** Produced (as in the headline), plus the projected value of what he left on his last day, minus what he inherited on his first, ten seasons ahead at 5% a year and weighted by the chance the team still controls each player, from models fit only on seasons before each day.
+**How it's calculated.** Produced (as in the headline), plus the projected value of what he left on his last day, minus what he inherited on his first, ten seasons ahead at 5% a year and weighted by the chance the team still controls each player, from models fit only on seasons before each day. Payroll is charged as in the headline.
 
 **The data.** As Wins added, with the projection and pick models as of each day.
 
@@ -486,7 +486,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The number GMs are ranked on: wins and titles together.
 
-**How it's calculated.** Wins added, plus 97 wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.
+**How it's calculated.** Wins added, plus 101 wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.
 
 **The data.** Wins added and titles added.
 
@@ -496,7 +496,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How many wins one title counts as in the ranking.
 
-**How it's calculated.** The default, 97 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.
+**How it's calculated.** The default, 101 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.
 
 **The data.** Every GM job in NBA GM Savant, finished and active.
 
@@ -586,7 +586,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** What the decision did for wins, plus its titles at the default rate.
 
-**How it's calculated.** How it turned out, in wins, plus 97 wins for each title as it turned out.
+**How it's calculated.** How it turned out, in wins, plus 101 wins for each title as it turned out.
 
 **The data.** The two grades beside it.
 
@@ -630,7 +630,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** The Contract tab's team payrolls and the salary cap by season.
 
-**Limits.** Only seasons from 2005-06 whose every salary is on file; the seasons are listed. Payrolls are what is on file at season's end, not what they were in July. The owner decides much of this, and it is context, not part of wins added.
+**Limits.** Only seasons from 2005-06 whose every salary is on file; the seasons are listed. Payrolls are what is on file at season's end, not what they were in July. The owner decides much of this, and it is context: only the payroll against the league's average counts in wins added (see Payroll).
 
 ## Luxury tax and aprons
 
@@ -716,17 +716,27 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** What the lottery gave him, and what he gained or lost by making a pick that nearly any GM would have made. It is taken out of his score.
 
-**How it's calculated.** An obvious pick: the chance that another GM in his spot takes the same man, times what the man gave above what that slot usually brings, until he left for nothing. (A trade does not end it: the team got his worth back, and the trade is graded on its own.) The chance comes from the draft boards of the time: how often GMs took the best man left, the second best, and so on, by how early the pick was and whether the boards agreed. A first pick every board had first counts as about 92% obvious, so a GM who took Victor Wembanyama keeps about 8% of what he becomes. In titles it is the same wins as a share of the team that season, times the title it won or its chance. It works both ways: a bust anyone would have picked is mostly forgiven. The lottery: see Lottery luck.
+**How it's calculated.** An obvious pick: the chance that another GM in his spot takes the same man, times what the man gave above what that slot usually brings, until he left for nothing. (A trade does not end it: the team got his worth back, and the trade is graded on its own.) The chance comes from the draft boards of the time: how often GMs took the best man left, the second best, and so on, by how early the pick was and whether the boards agreed. A first pick every board had first counts as about 92% obvious, so a GM who took Victor Wembanyama keeps about 8% of what he becomes. In titles it is the same wins as a share of the team that season, times the title it won or its chance. What the man was paid after his rookie deal, up to what he gave, comes off that luck, because his GM's payroll is charged for him. It works both ways: a bust anyone would have picked is mostly forgiven. The lottery: see Lottery luck.
 
 **The data.** The consensus boards (2008 and 2010-2026). Where fewer than two boards are on file, a first pick counts as certain only if a source from the time or since says so: Olajuwon 1984, Ewing 1985, Duncan 1997, LeBron James 2003, Griffin 2009.
 
 **Limits.** Without a board, another GM is assumed to take the same man as often as boards usually agree with a pick in that range, about two in five at No. 1. So an obvious pick from the 1980s and 1990s that no source calls certain keeps too much credit.
 
+## Payroll
+
+**What it is.** What his teams' payrolls cost against the rest of the league. Every season above the average payroll takes wins off his score, and every season below it adds some.
+
+**How it's calculated.** The team's payroll that season less the average of all 30, as a share of the salary cap, turned into the wins that money usually buys: about five for a fifth of the cap, by the Value tab's price of a player. A season counts for the share of its games he ran the team, and the season under way for the part played. We checked the price on every team since 2005-06: extra payroll has brought about four fifths of the wins it says, close enough to charge it whole.
+
+**The data.** Each team's payroll at the end of the season, money owed to waived players included, from the Contract tab, 2005-06 on.
+
+**Limits.** A new GM is charged for the deals he was handed, and one who leaves is not charged for deals that outlast him. Seasons before 2005-06 are not charged, because salaries are not on file. In a few seasons a player or two at the end of the bench has no salary on file, which makes that payroll slightly low. Luxury tax is not in it.
+
 ## All as it turned out
 
 **What it is.** Wins added with what he took over and left judged wholly on hindsight, and his luck in the draft left in.
 
-**How it's calculated.** What his teams won above an average team, plus what the team went on to get from what he left, minus what it went on to get from what he took over.
+**How it's calculated.** What his teams won above an average team, plus what the team went on to get from what he left, minus what it went on to get from what he took over. Payroll is charged as in the headline.
 
 **The data.** As Wins added.
 

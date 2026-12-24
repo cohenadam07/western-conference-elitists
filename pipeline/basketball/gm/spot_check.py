@@ -43,7 +43,7 @@ def main(names):
             if s.get('gm_value_added'):
                 rank = next((i for i, x in enumerate(alls, 1) if x is s or (x['team'] == s['team'] and x['start'] == s['start'] and x.get('gm_value_added') == s['gm_value_added'])), None)
                 where = f"{s.get('pct_all')}th percentile, rank {rank} of {len(alls)} ranked" if s.get('ranked') else 'not ranked: under two seasons'
-                out.append(f"  GM Value Added {s['gm_value_added'][K]:+,.0f} ({s['gm_value_added_per_season']:+,.0f} a season; {where}): produced {s['produced_margin_adj']:+,.0f} + left {s['left'][K]:,.0f} - inherited {s['inherited'][K]:,.0f} - luck in the draft {(s.get('pick_luck') or {}).get(K, 0):,.0f}; "
+                out.append(f"  GM Value Added {s['gm_value_added'][K]:+,.0f} ({s['gm_value_added_per_season']:+,.0f} a season; {where}): produced {s['produced_margin_adj']:+,.0f} + left {s['left'][K]:,.0f} - inherited {s['inherited'][K]:,.0f} - luck in the draft {(s.get('pick_luck') or {}).get(K, 0):,.0f} - payroll {s.get('payroll') or 0:,.0f}; "
                            f"player-value line {s['gm_value_added_player'][K]:+,.0f}")
             else:
                 out.append('  not ranked (too short, or before the margin data)')

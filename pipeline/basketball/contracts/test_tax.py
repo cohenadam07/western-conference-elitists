@@ -215,9 +215,11 @@ class GmSavantBill(unittest.TestCase):
         from tax_bills import tax_bill                                    # 2019-20: the league charged 85.4% (every listed
         rl = {'charged_share': 0.854, 'teams': ['X'], 'complete_list': True}   # team that season has a published bill)
         self.assertEqual(tax_bill(rl, 'X', 1_000_000), (854_000, 'computed'))
-        mil = season('MIL', 2020)                                         # B66: not on 2019-20's complete list, so no bill shown
-        self.assertGreater(mil['tax_owed'], 0)
-        self.assertEqual((mil.get('tax_bill'), mil.get('tax_bill_basis')), (0, 'reported list: no tax'))
+        lac = season('LAC', 2020)                                         # B66: not on 2019-20's complete list, so no bill shown
+        self.assertGreater(lac['tax_owed'], 0)
+        self.assertEqual((lac.get('tax_bill'), lac.get('tax_bill_basis')), (0, 'reported list: no tax'))
+        for t, y in (('MIL', 2019), ('MIL', 2020), ('ORL', 2020)):        # B511: over the line only while pay the league had taken off counted
+            self.assertEqual((season(t, y)['line'], season(t, y)['tax_owed']), ('over the cap', 0), (t, y))
         self.assertEqual(tax_bill({'teams': ['X']}, 'Y', 1_000), (1_000, 'computed'))   # a list not called complete: computed
 
 
@@ -339,6 +341,10 @@ class SeasonEndFill(unittest.TestCase):
         import fill_season_end as F
         cls.F = F
         cls.new = F.computed()
+
+    def test_every_salary_the_league_excluded_is_marked(self):
+        import fill_excluded
+        self.assertEqual(fill_excluded.main(['--check']), 0)                       # rows and listed totals as a rebuild writes them (B511)
 
     def test_the_rows_on_file_are_what_the_code_computes(self):
         # the committed file, not a computation in memory (review of #145: that could not fail)

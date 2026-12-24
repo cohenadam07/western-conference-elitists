@@ -25,7 +25,7 @@ class InOffice(unittest.TestCase):
                 self.assertAlmostEqual(s[x][R], (s[f'{x}_at_time'][R] + s[f'{x}_turned_out'][R]) / 2, delta=0.11, msg=who)
             if s['active']:                                          # what he holds today has not turned out
                 self.assertEqual(s['left'], s['left_at_time'], who)
-            self.assertAlmostEqual(s['gm_value_added'][R], s['produced_margin_adj'] + s['left'][R] - s['inherited'][R] - s['pick_luck'][R], delta=0.21, msg=who)
+            self.assertAlmostEqual(s['gm_value_added'][R], s['produced_margin_adj'] + s['left'][R] - s['inherited'][R] - s['pick_luck'][R] - s['payroll'], delta=0.21, msg=who)
             self.assertAlmostEqual(s['titles_added'], s['titles_produced_above_average'] + s['titles_left'] - s['titles_inherited'] - s['titles_pick_luck'], delta=0.0004, msg=who)
 
     def test_what_one_leaves_the_next_inherits(self):

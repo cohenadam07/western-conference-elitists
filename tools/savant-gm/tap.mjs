@@ -219,9 +219,9 @@ await open('Sam Presti', '#skills .strip');
 const shownPanes = () => [...d.querySelectorAll('.pane')].filter((p) => !p.hidden).map((p) => p.id);
 ok(shownPanes().join() === 'p-over', `a card opens on its overview, one tab at a time (${shownPanes()})`);
 const G = w.eval('CUR'), S = G.spells[w.eval('SPELL')];
-const sumText = d.getElementById('sum').textContent, whole = (v) => Math.abs(Math.round(v)).toLocaleString('en-US'), draftLuck = S.pick_luck ? S.pick_luck['0.05'] : 0;
-ok([S.produced_margin_adj, S.left['0.05'], -S.inherited['0.05'], ...(S.pick_luck ? [-draftLuck] : []), S.gm_value_added['0.05']].every((v) => sumText.includes(signed(v))), 'the sum shows what he won, left, took over, his luck in the draft and the total, in wins');
-ok(Math.abs(S.produced_margin_adj + S.left['0.05'] - S.inherited['0.05'] - draftLuck - S.gm_value_added['0.05']) < 1, 'and its parts add up to the total');
+const sumText = d.getElementById('sum').textContent, whole = (v) => Math.abs(Math.round(v)).toLocaleString('en-US'), draftLuck = S.pick_luck ? S.pick_luck['0.05'] : 0, spent = S.payroll || 0;
+ok([S.produced_margin_adj, S.left['0.05'], -S.inherited['0.05'], ...(S.pick_luck ? [-draftLuck] : []), ...(S.payroll == null ? [] : [-spent]), S.gm_value_added['0.05']].every((v) => sumText.includes(signed(v))), 'the sum shows what he won, left, took over, his luck in the draft, his payroll and the total, in wins');
+ok(Math.abs(S.produced_margin_adj + S.left['0.05'] - S.inherited['0.05'] - draftLuck - spent - S.gm_value_added['0.05']) < 1, 'and its parts add up to the total');
 if (S.top_moves) {
   const pinned = [...d.querySelectorAll('#port .pinm')], listed = [...d.querySelectorAll('#bw .mv')];
   ok(pinned.length === listed.length && listed.length === 6 && S.top_moves.best.every((m) => m.points || m.titles) && [...S.top_moves.best, ...S.top_moves.worst].every((m) => d.getElementById('bw').textContent.includes(signed(m.points))), `every numbered mark on the chart is a move in the list (${pinned.length})`);

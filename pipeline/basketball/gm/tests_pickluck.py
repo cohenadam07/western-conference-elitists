@@ -55,7 +55,7 @@ class Built(unittest.TestCase):
         for s in self.S:
             who, k = f"{s['person']} {s['team']} {s['start']}", RATE
             half = lambda x: (s[f'{x}_at_time'][k] + s[f'{x}_turned_out'][k]) / 2
-            self.assertAlmostEqual(s['gm_value_added'][k], s['produced_margin_adj'] + half('left') - half('inherited') - s['pick_luck'][k], delta=0.21, msg=who)
+            self.assertAlmostEqual(s['gm_value_added'][k], s['produced_margin_adj'] + half('left') - half('inherited') - s['pick_luck'][k] - s['payroll'], delta=0.21, msg=who)
             t = lambda x: (s[f'titles_{x}_at_time'] + s[f'titles_{x}_turned_out']) / 2
             self.assertAlmostEqual(s['titles_added'], s['titles_produced_above_average'] + t('left') - t('inherited') - s['titles_pick_luck'], delta=0.0004, msg=who)
             n += bool(s['pick_luck'][k])
@@ -95,15 +95,39 @@ class Built(unittest.TestCase):
         s = next(s for s in self.S if s['person'] == 'Brian Wright' and s['team'] == 'SAS')
         self.assertFalse(s['shared'])
         by = collections.Counter()
+        import gm5
+        played = gm5.played_share('SAS', 2027)
         for i, x in self.L.items():
             d = self.D[i]
             if d['team'] == 'SAS' and d['date'] >= s['start']:
                 for y, v in x['pick'] + x['lottery']:
                     by[y] += v
+                for y, v in x['pick_pay'] + x['lottery_pay']:                  # the pay that came with it, for the seasons his payroll is charged
+                    by[y] -= v * (played if y == 2027 else 1) if y <= 2027 else 0
         now = 2027
         total = sum(v / 1.05 ** max(0, y - now) for y, v in by.items())
         print('Wright: luck in the draft', round(total, 1), 'built', s['pick_luck'][RATE])
         self.assertAlmostEqual(total, s['pick_luck'][RATE], delta=1.0)
+
+    def test_a_lucky_pick_is_paid_too(self):
+        """LeBron James, by hand. Cleveland paid him $13,041,250 in 2007-08 on a cap of $55,630,000, which buys 23.4% x 714 points; the man usually
+        taken first is worth less than that, so the difference comes off the luck. In his rookie seasons he cost what any first pick does."""
+        import grade as GR
+        d, x = self.of('LeBron James', 2003)
+        pay = dict(map(tuple, x['pick_pay']))
+        self.assertEqual(sorted(pay), list(range(2008, 2014)))
+        slot = dict(GR.slot_seasons(2003, 1, d['date']))[2008]
+        price = json.load(open(os.path.join(OUT, 'pay_buys.json')))['2006-2011']
+        cap20 = next(v for s, v in price if s == 0.2) / 0.2
+        self.assertAlmostEqual(cap20, 714, delta=15)
+        self.assertAlmostEqual(pay[2008], x['same'] * (13041250 / 55630000 * cap20 - slot), delta=1.0)
+        self.assertEqual([pay[y] for y in (2011, 2012, 2013)], [0, 0, 0])                    # gone in 2010
+        # paying a man more than he gave is the GM's own call: Ja Morant's luck is never worse for it than what he gave
+        d, x = self.of('Ja Morant', 2019)
+        v = {y: GR.VAL.get((GR.vid_of('player:' + d['player_br']), y), 0.0) for y in range(2024, 2027)}
+        s = dict(GR.slot_seasons(2019, 2, d['date']))
+        for y in v:
+            self.assertLessEqual(dict(map(tuple, x['pick_pay']))[y], x['same'] * (max(0, v[y]) - s[y]) + 0.02, y)
 
     def test_a_bust_anyone_would_have_taken_is_forgiven(self):
         d, x = self.of('Greg Oden', 2007)
