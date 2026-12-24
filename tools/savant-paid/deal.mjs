@@ -174,11 +174,11 @@ export function secondOpinion(t) {
 /* What each season is worth as a share of the cap, and how much of it is the star premium. Players under 27 end up above
    minutes times level by an amount that depends on their worth, minutes, usage, BPM and best season of the last three; the part of a worth between 12% and
    25% of the cap then costs more than its points. `faded` is what the lines took off for the years past 30, and `back` how much of it he gets back.
-   `like` is what the trees say when the lines said w: it counts for a third. */
+   `like` is what the trees say when the lines said w: it counts for a quarter. */
 export function lift(w, b, [own, plays, usage, bpm, best, below], premium, floor, like, faded = 0, back = 0) {
   const years = Math.min(above(27, b.age), 6), min = b.s.mpg.off + b.s.mpg.mean, top = Math.max(...b.lately.map((n) => n.role))
   const grown = Math.max(w + faded * back + years * (own * w + (min / 36) * (plays + (usage * b.s.usg.off) / 10 + (bpm * b.s.bp.off) / 5) + best * top + below * (top - b.lately[0].role)), floor)
-  const both = like ? Math.max((2 * grown + like(grown)) / 3, floor) : grown, star = premium * (both > 0.25 ? 0.13 : above(both, 0.12))
+  const both = like ? Math.max((3 * grown + like(grown)) / 4, floor) : grown, star = premium * (both > 0.25 ? 0.13 : above(both, 0.12))
   return { worth: both + star, star }
 }
 /* The share of his fade past 30 an older player gets back: 1 is all of it, and never more, so no birthday makes anyone worth more. */

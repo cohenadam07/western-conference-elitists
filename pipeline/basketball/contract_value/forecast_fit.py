@@ -16,7 +16,7 @@ Run once a year, when a season has finished and point.py has been run for it.
   growth    how far players under 27 end up above minutes times level, for each season ahead (forecast.growth_inputs).
   aging     how much of what the lines take off past 30 is given back or taken off again (forecast.given_back).
   trees     the second opinion (forecast.like_him, trees.json.gz): decision trees on what every player was going into a summer and on what the
-            lines said of him, learned each summer from the ones before. Counts for a third from the first summer with 900 behind it.
+            lines said of him, learned each summer from the ones before. Counts for a quarter from the first summer with 900 behind it.
   star      how much more teams pay for each point of a star: every deal since 2011, first salary against the forecast made
             before it, held to the most he was allowed. In the price only when it passes its own test (tests.star.kept). And whether a star wins more than the same points spread out (star_wins.py).
   injuries  whether the minutes forecast is fair after each kind of long absence, all of them and since 2017 alone.
