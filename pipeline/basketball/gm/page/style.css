@@ -189,6 +189,11 @@ details.fold p{margin:0 0 12px;max-width:820px;color:var(--muted);font-size:14px
 .tile .tv{font-family:var(--disp);font-size:27px;line-height:1.15;font-weight:600;margin-top:1px}
 .tile .ts{line-height:1.35}
 
+/* one number four ways, side by side at any width */
+#rates h4{margin:22px 0 8px;font-size:13px;font-weight:500;color:var(--muted)}
+.rates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);max-width:560px}
+.rates div{padding:10px 4px 10px 0;min-width:0}.rates span{display:block;font-size:13px;color:var(--muted)}.rates b{display:block;font:400 16px/1.4 var(--mono)}.rates .on b{font-weight:600}
+
 /* charts */
 .chartwrap{position:relative;width:100%}
 svg.ch{display:block;width:100%;overflow:visible}
