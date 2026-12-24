@@ -44,6 +44,8 @@ from multiprocessing import Pool
 
 import numpy as np
 
+import forecast
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 FOLDER = next((a for a in sys.argv[1:] if not a.startswith("-")), os.path.join(tempfile.gettempdir(), "wce-player-games"))
@@ -55,7 +57,7 @@ WAS = (0.1, 0.04, 0.02)               # the blend of minutes used until Dec 23, 
 TRY = (0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1.0)
 CLOSE = 1.005
 LEARN = 10                            # seasons the weights are picked on
-HELD = 219                            # possessions of average usage mixed into his, as mix.py's `carries` has it
+HELD = {"usg": 219, "ts": 266}        # possessions of average usage and shots at average true shooting mixed into his, as mix.py's `carries` has them
 BINS = [0.0, 0.02, 0.04, 0.07, 0.10, 0.15, 1.0]
 
 
@@ -176,13 +178,15 @@ def rated(rows, settle=True):
 
 
 def over_position(rows):
-    """Each man's usage less the average at his position, every possession counted."""
-    n, top = collections.Counter(), collections.Counter()
-    for r in rows:
-        if r["usg"] is not None:
-            n[r["pos"]] += r["usg_n"]
-            top[r["pos"]] += r["usg_n"] * r["usg"]
-    return [0.0 if r["usg"] is None else (r["usg"] - top[r["pos"]] / n[r["pos"]]) * r["usg_n"] / (r["usg_n"] + HELD) for r in rows]
+    """The usage each man is given credit for (forecast.carried): his usage and his true shooting less the average at his position, every possession counted."""
+    def over(k):
+        n, top = collections.Counter(), collections.Counter()
+        for r in rows:
+            if r[k] is not None:
+                n[r["pos"]] += r[k + "_n"]
+                top[r["pos"]] += r[k + "_n"] * r[k]
+        return [0.0 if r[k] is None else (r[k] - top[r["pos"]] / n[r["pos"]]) * r[k + "_n"] / (r[k + "_n"] + HELD[k]) for r in rows]
+    return forecast.carried(over("usg"), over("ts")).tolist()
 
 
 def box_part(r):

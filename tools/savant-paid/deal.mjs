@@ -293,6 +293,9 @@ export function lift(w, b, [own, plays, usage, bpm, best, below, all = 0, first 
   return { worth, titles: worth - both }
 }
 /* The share of his fade past 30 an older player gets back: 1 is all of it, and never more, so no birthday makes anyone worth more. */
+/* The offense he carries, as far as his shooting earns it: use over the average at his position counts in full from average true shooting up and not at all
+   from three points under it. Carrying less than the average counts against a man however he shoots. */
+export const carries = (usage, shoots) => (usage <= 0 ? usage : usage * Math.max(0, Math.min(1, 1 + shoots / 0.03)))
 export const givenBack = (b, [all, star]) => Math.max(Math.min(all + (star * above(b.s.bp.off, 2)) / 3, 1), -1)
 /* What the best keep of their minutes past 30: the same share of what the lines take off them, learned on minutes. Never more than at 30, nor, from 32
    on, than the season before. */
@@ -309,7 +312,7 @@ export const miss = (minutes, age, [few, some, fewYoung, someYoung]) => {
 }
 export const worths = (b, model, floor, second, titles, whole) => {
   const said = (x, z) => ahead(x, model, z).map((q) => Math.max(price(q, model.price), floor)), ws = said(b, whole), on = played(b, model, whole), at30 = b.age > 30 ? said({ ...b, age: 30 }, whole && { ...whole, age: 30 }) : ws, him = whole || b
-  return ws.map((w, i) => lift(w, him, model.growth[i], (v) => (titles ? crowned(v, on[i].minutes, titles, model.price, floor, miss(on[i].minutes, b.age, model.price.spread[i]), b.s.usg.off) : v), floor, second && ((g) => [second(him, i, g), TREES_COUNT[i]]), above(at30[i], w), givenBack(b, model.aging[i])))
+  return ws.map((w, i) => lift(w, him, model.growth[i], (v) => (titles ? crowned(v, on[i].minutes, titles, model.price, floor, miss(on[i].minutes, b.age, model.price.spread[i]), carries(b.s.usg.off, b.s.ts.off)) : v), floor, second && ((g) => [second(him, i, g), TREES_COUNT[i]]), above(at30[i], w), givenBack(b, model.aging[i])))
 }
 
 /* A good young regular who lost most of a season: the card says how players like him did after. Not in his price. */

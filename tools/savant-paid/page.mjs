@@ -241,7 +241,7 @@ test('the whole contract: what is left on it, an extension that has not started,
   const own = list().slice(0, 10).map(net); assert.ok(own[0] <= up[0] && own.every((x, i) => x > 0 && (!i || x <= own[i - 1])), own.join())
   // against contracts that pay like his: about forty, by the season
   p.tap('[data-pv=who][data-v=like]'); const like = list().slice(0, 10).map(net)
-  assert.ok(like.every((x, i) => !i || x <= like[i - 1]) && /^\$\d+M a season/.test(list()[0].querySelector('.m').textContent) && /4\d contracts paying about what his does/.test(p.words(p.d.getElementById('pvList'))), p.words(p.d.getElementById('pvList')))
+  assert.ok(like.every((x, i) => !i || x <= like[i - 1]) && /worth \$\d+M, paid \$\d+M a year/.test(p.words(list()[0])) && /^a season/.test(list()[0].querySelector('.m').textContent) && /4\d contracts paying about what his does/.test(p.words(p.d.getElementById('pvList'))), p.words(p.d.getElementById('pvList')))
   const go = list().find((b) => !b.disabled && !b.classList.contains('me')).dataset.go; p.tap(`#pvList [data-go="${go}"]`)
   await p.until(() => p.w.location.search.startsWith(`?p=${go}&`), 'the player tapped')
   assert.deepEqual(p.errors, [])

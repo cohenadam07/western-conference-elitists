@@ -108,6 +108,7 @@ OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons
 GROWN = 27                        # the age growth is over by
 AGED = 30                         # the age from which how well he ages is learned apart
 TREES = 60               # trees for each season ahead
+CLANKS = 0.03            # true shooting this far under the average at his position, and the extra shots he takes are worth nothing (point.py tests it)
 # and how much they count for: a third for next season and less further out, in step with how many past seasons are in to learn from
 TOGETHER = np.array([0.33, 0.29, 0.25, 0.20, 0.16])
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
@@ -663,9 +664,16 @@ def spread(mins, age, by):
     return np.sqrt(np.maximum((x * np.array(by).T[:, None, :]).sum(0), 0.01))
 
 
+def carried(usage, ts):
+    """How much of the offense he carries, as the price counts it: his usage over the average at his position. A man who shoots worse than that average
+    (ts, true shooting over it) gets less credit for the extra shots, and none from CLANKS under. Carrying little counts against a man either way."""
+    usage, ts = np.asarray(usage, float), np.asarray(ts, float)
+    return np.where(usage > 0, usage * np.clip(1 + ts / CLANKS, 0, 1), usage)
+
+
 def crowned(w, mins, age, usage, price, floor, titles=None):
-    """The same seasons priced by titles (title_price.py): players x seasons ahead. mins: his share of a game's 48 minutes; usage: over the average at his
-    position, settled; price: {"a", "point"} as by wins, "free" and "load", what a title chance costs ("titles"), and "spread", how far a forecast like his misses."""
+    """The same seasons priced by titles (title_price.py): players x seasons ahead. mins: his share of a game's 48 minutes; usage: carried() of what is
+    settled; price: {"a", "point"} as by wins, "free" and "load", what a title chance costs ("titles"), and "spread", how far a forecast like his misses."""
     carry = price["load"] * np.asarray(usage, float)[:, None]
     up = TP.rise(points_in(w, mins, price), 48 * np.asarray(mins, float), price["free"], titles or TP.odds(), spread(mins, age, price["spread"]), carry)
     return np.maximum(price["titles"] * up, floor)
@@ -730,7 +738,7 @@ def valued(b, lev, mins, model, floor, forest=None, unhurt=None):
     grown = np.maximum(w + faded * np.array([given_back(b, c) for c in model["aging"]]).T + np.array([growth_inputs(him, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
     both = np.maximum((1 - TOGETHER) * grown + TOGETHER * like_him(him, grown, forest or trees()), floor)
     on = stays_on(b, mins, mins30, np.array([given_back(b, c) for c in model["aging_minutes"]]).T)
-    out = crowned(both, on, b.age, b.f_usg, model["price"], floor)
+    out = crowned(both, on, b.age, carried(b.f_usg, b.f_ts), model["price"], floor)
     return out, out - both, on
 
 

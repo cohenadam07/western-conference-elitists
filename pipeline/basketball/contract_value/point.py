@@ -3,14 +3,19 @@
 point.py: the three numbers worth takes from real contracts, and the test that they still suit the tab's own rating (point.json).
 
 free   By titles, which is worth on the Value tab (title_price.py): points a game an average starter is above a man any team can have.
-load   Beside it: how much further above him a starter is for each point his usage is over his position's.
+load   Beside it: how much further above him a starter is for each point his usage is over his position's, as far as his shooting earns it.
 eras   By wins, shown beside it: what a point costs. A price belongs to the points it was fitted on. These four came from GM Savant's
        market fit (salary share on the Savant value it projected at signing), and mix.py keeps this tab's rating on Savant value's
        spread, so they fit here too. When GM Savant forecasts better, its forecasts bunch closer together and its price per point goes up to
        match; put on this tab's points, that higher price would only push the best players further above what anyone has been paid.
        So the tab keeps its own, and this file checks it against real contracts instead of copying the other one.
 
-The test: each season's worth solved again with `free` from 2 to 10, with `load` from 0 to .24, and by wins with every price multiplied by .7 to 1.5. Every negotiated deal and every
+free and load are not the numbers that suit contracts best. Teams overpay for minutes and for shots (Adam, Dec 24, 2026, on Darius Acuff Jr. as the 7th
+best contract: "it's all just volume"): when a regular sat out, the man behind him was about 1.2 points per 100 under average, not the 8 that suit
+contracts best, and shots beyond what his level says won nothing (star_wins.missed). So each is the lowest number contracts allow, missing by no more
+than 1% over the best there is: on all the deals, and for `free` in every era too.
+
+The test: each season's worth solved again with `free` from 2 to 10, with `load` from 0 to .24, with five rules for how poor shooting takes usage away, and by wins with every price multiplied by .7 to 1.5. Every negotiated deal and every
 maximum since 2006 is then set beside the worth of the season before it. A maximum counts as "at least this much": no
 miss when worth is above it. "miss" is the average miss as a share of the cap, "lean" is how far the players worth
 15% of the cap or more sit above their next deal (below, when negative), by era and for all of them. "unseen" takes each era's
@@ -18,8 +23,8 @@ numbers from the other three and says how both prices did on it.
 
   python3 pipeline/basketball/contract_value/point.py       about three minutes; writes the tests, never the numbers
 
-Run it when the rating (mix.py) or a finished season's salaries change. check.mjs fails when some other number would
-have missed by over 1% less across all the deals, or when titles are no closer than wins. Both are changed by hand, and then build.py,
+Run it when the rating (mix.py) or a finished season's salaries change. check.mjs fails when a lower number would do, when this one misses by over
+1% more than the best, or when titles are no closer than wins. Both are changed by hand, and then build.py,
 title_price.py, forecast_fit.py and forecast.py run again. Each fall the finished season joins the last era.
 """
 import importlib.util
@@ -27,12 +32,15 @@ import json
 import os
 from multiprocessing import Pool
 
+import forecast
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 FILE = os.path.join(HERE, "point.json")
 TIMES = (0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5)
 FREE = (2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 8, 10)
 LOADS = (0, 0.04, 0.08, 0.12, 0.16, 0.24)
+SHOTS = (0.015, 0.03, 0.045, 0.06, 1)      # true shooting this far under his position's and extra shots are worth nothing (forecast.CLANKS); 1 counts them however he shoots
 STAR = 0.15
 
 
@@ -70,7 +78,8 @@ def again(season):
     pts, free = asked["solve"][-1][0][2], load(FILE)["free"]
     return season, {"wins": {m: S.solve(pay, mins, {i: x * m for i, x in pts.items()}, floor)[1] for m in TIMES},
                     "titles": {k: S.titled(odds, pay, mins, good, came, floor, k, carry)["worth"] for k in FREE},
-                    "loads": {k: S.titled(odds, pay, mins, good, came, floor, free["points"], {i: x * k / free["load"] for i, x in carry.items()})["worth"] for k in LOADS}}
+                    "loads": {k: S.titled(odds, pay, mins, good, came, floor, free["points"], {i: x * k / free["load"] for i, x in carry.items()})["worth"] for k in LOADS},
+                    "shots": {k: S.titled(odds, pay, mins, good, came, floor, free["points"], {i: free["load"] * u for i, u in S.carried(season, 1, k).items()})["worth"] for k in SHOTS}}
 
 
 def off(r, by, m):
@@ -122,12 +131,14 @@ def main():
     out["tested"] = {k: score(v, "wins", TIMES, 1.0) for k, v in each.items()}
     out["free"]["tested"] = {**{k: score(v, "titles", FREE, out["free"]["points"]) for k, v in each.items()}, "unseen": unseen(rows, out["eras"])}
     out["free"]["loads"] = {k: score(v, "loads", LOADS, out["free"]["load"]) for k, v in each.items()}
+    out["free"]["shots"] = score(rows, "shots", SHOTS, forecast.CLANKS)
     with open(FILE, "w", encoding="utf-8") as f:
         f.write(json.dumps(out, indent=1) + "\n")
     for k in each:
         print(k, len(each[k]), "by titles", out["free"]["tested"][k]["miss"], "by wins", out["tested"][k]["miss"])
     print(out["free"]["tested"]["unseen"])
     print("usage", {k: v["miss"] for k, v in out["free"]["loads"].items()})
+    print("shooting", out["free"]["shots"]["miss"])
 
 
 if __name__ == "__main__":
