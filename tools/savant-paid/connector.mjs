@@ -128,7 +128,7 @@ test('a new deal: the forecast, added up here, with its range', async () => {
 })
 
 test('the whole contract: the second calculation in Python, the parts, and the lists from both ends', async () => {
-  const { players } = JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/whole.py')], { maxBuffer: 1 << 26 })).stdout), doc = file(NOW)
+  const { players, well } = JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/whole.py')], { maxBuffer: 1 << 26 })).stdout), doc = file(NOW)
   const mine = doc.players.filter((q) => players[q.id]?.pool && !players[q.id].none), some = mine.filter((q, i) => players[q.id].ext != null || i % 5 === 0)
   assert.ok(some.length > 80 && some.some((q) => players[q.id].ext != null))
   for (const q of some) {
@@ -138,6 +138,11 @@ test('the whole contract: the second calculation in Python, the parts, and the l
     x.seasons.forEach((s, i) => { near(s.counts_for, w.counts[i], 1000, `${q.name} ${s.season}`); assert.equal(!!s.option, w.stays[i] != null || s.option === 'both sides must agree', `${q.name} ${s.season}`) })
     if (w.ext != null) { near(of(a, 'extnet').value, w.ext, 1000, q.name); near(x.extension_not_started.worth_minus_pay + x.deal_he_is_on.worth_minus_pay, x.worth_minus_pay, 2, q.name); assert.match(a.text, /is an extension that has not started/) }
     assert.match(x.missed_games_ahead, /none forecast/, q.name); assert.match(a.text, /no missed games/)
+    // the same with injuries ignored, and said as a what-if only where it makes a difference
+    const z = well[q.id], y = x.injuries_ignored
+    near(of(a, 'dealnetwell').value, z.net, 1000, q.name); near(y.worth_minus_pay, z.net, 1000, q.name); near(y.worth, z.worth, 1000, q.name); near(of(a, 'worthwell').value, y.this_season_worth, 0, q.name); assert.equal(y.rank, z.rank, q.name)
+    if (Math.abs(Math.abs(z.net - w.net) - 5e6) > 2000) assert.equal(/What if nobody had been hurt/.test(a.text), Math.abs(z.net - w.net) > 5e6, q.name)
+    if (w.likely) x.seasons.slice(1).forEach((s, i) => s.likely_percent_of_cap.forEach((v, k) => near(v, 100 * w.likely[i][k], 0.051, `${q.name} ${s.season} range`)))
     if (w.seasons.length > 1) assert.ok(a.text.includes('His whole contract, ') && a.read_this.some((r) => r.startsWith('Best and worst contracts')), q.name)
   }
   const order = [...mine].sort((a, b) => players[b.id].net - players[a.id].net).map((q) => q.name)
@@ -145,6 +150,9 @@ test('the whole contract: the second calculation in Python, the parts, and the l
   assert.deepEqual(best.players.map((p) => p.name), order.slice(0, 10)); assert.deepEqual(worst.players.map((p) => p.name), order.slice(-10).reverse())
   assert.ok(best.stat.key === 'dealnet' && best.total === mine.length && /extension counted/.test(best.text + worst.text))
   const ext = await ask({ stat: 'extension', order: 'low' }); assert.ok(ext.stat.key === 'extnet' && ext.total === mine.filter((q) => players[q.id].ext != null).length && ext.players.every((p) => p.from > NOW), ext.text)
+  const heal = await ask({ stat: 'worst contracts without injuries', top: 10 }), up = [...mine].sort((a, b) => well[a.id].net - well[b.id].net).map((q) => q.name)
+  assert.ok(heal.stat.key === 'dealnetwell' && heal.players.every((p, i) => p.name === up[i] && p.with_injuries != null), heal.text)
+  const one = await ask({ stat: 'worth if healthy', top: 5 }); assert.ok(one.stat.key === 'worthwell' && one.players.every((p) => p.value > 0), one.text)
   const old = await ask({ stat: 'best contracts', season: '2015-16' }); assert.ok(old.bad && /surplus/.test(old.text), old.text)
   const card = await ask({ player: order.at(-1) }, 'nba_get_player_profile'); near(card.contract_value.whole_contract_worth_minus_pay, players[mine.find((q) => q.name === order.at(-1)).id].net, 1000, 'on his card'); assert.match(card.text, /His whole contract, through/)
   const q = await ask({ dataset: 'nba_players', sort: { by: 'whole_contract', order: 'low' }, limit: 3 }, 'savant_query'); assert.ok(!q.bad && q.rows.length === 3 && q.text.includes(G.MONEY.dealnet.not), q.text)

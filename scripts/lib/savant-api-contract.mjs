@@ -95,16 +95,20 @@ export function buildContractApi({ publicDir, html, only = null }) {
     deals = { season: fore.season, from: fore.from, cap: C, cap_season: fore.cap.season, cap_set: fore.cap.set, caps: fore.caps, cap_growth: fore.grow, players: {} }
     for (const id of Object.keys(fore.players)) {
       const p = fore.players[id]
-      deals.players[id] = { years: YEARS.map((n) => { const q = SP.newDeal(fore, id, n); return [$(q.dollars), $(q.from), $(q.to)] }), seasons: p.w.map((w, i) => [$(w * fore.caps[i]), p.m[i], p.l[i]]), age: p.age, pick: p.pick, own: p.own,
+      deals.players[id] = { years: YEARS.map((n) => { const q = SP.newDeal(fore, id, n); return [$(q.dollars), $(q.from), $(q.to)] }), ...(p.well ? { well: YEARS.map((n) => $(SP.newDeal(fore, id, n, true).dollars)) } : {}), seasons: p.w.map((w, i) => [$(w * fore.caps[i]), p.m[i], p.l[i]]), age: p.age, pick: p.pick, own: p.own,
         moves: YEARS.map((n) => { const by = SP.newDeal(fore, id, n).byDollars; return Object.fromEntries(Object.keys(GUIDE.MOVES).filter((k) => by[k] != null).map((k) => [k, $(by[k])])) }) }
     }
   }
   // the whole contract: every season left on it, this one first
   let whole = null
   if (deals && fore.terms) {
-    const S = M.seasonOf(now), W = SP.wholeDeals(S, fore), $ = Math.round, part = (x) => ({ from: x.from, to: x.to, salary: $(x.salary), pay: $(x.pay), worth: $(x.worth), net: $(x.net) })
+    const S = M.seasonOf(now), W = SP.wholeDeals(S, fore), H = SP.wholeDeals(S, fore, true).by, $ = Math.round, part = (x) => ({ from: x.from, to: x.to, salary: $(x.salary), pay: $(x.pay), worth: $(x.worth), net: $(x.net) })
     whole = { season: now, contracts: W.list.length, caps: fore.caps, cap_growth: fore.grow, players: {} }
     for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...(w.like ? { like: [w.like.rank, w.like.of, $(w.like.lo), $(w.like.hi)] } : {}), ...(SP.thin(fore, id) ? { low: 1 } : {}), ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
+      // injuries ignored: worth minus pay, worth, its place, its place among the 40 paid like him, this season's worth, and 1 when he has not played and next season's stands in
+      ...(H[id] && !H[id].none ? { well: [$(H[id].net), $(H[id].worth), H[id].rank, H[id].like.rank, $(H[id].years[0].worth), ...(H[id].next ? [1] : [])] } : {}),
+      // eight in ten players forecast like him, each season after this one, as percents of its cap
+      ...(w.years[1]?.hi != null ? { likely: w.years.slice(1).map((y) => [+(100 * y.lo / S.cap).toFixed(1), +(100 * y.hi / S.cap).toFixed(1)]) } : {}),
       ...(w.ext ? { now: part(w.now), ext: part(w.ext) } : {}), years: w.years.map((y) => [y.season, $(y.salary), +(100 * y.pay / S.cap).toFixed(2), +(100 * y.worth / S.cap).toFixed(2), $(y.counts), ...(y.who ? [y.who, +y.stays?.toFixed(3) || 0, y.due] : [])]) }
   }
   const T = model.tested, F = fore?.tested

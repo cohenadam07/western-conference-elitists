@@ -289,7 +289,7 @@ def ratings(d, start, got=None):
     x = pd.DataFrame({"off": v[:, 0] + v[:, 2], "def": v[:, 1] + v[:, 3]})
     x["starts"] = [started(F.season(int(y))).get(int(i), np.nan) for i, y in zip(d.id, d.y)]
     x["rate"], x["bpm"] = d.rate, pd.to_numeric(d.bpm)
-    x["orapm"], x["drapm"] = np.array(F.rapm(d.id.values, d.y.values), float).T
+    x["orapm"], x["drapm"] = F.rapm(d.id.values, d.y.values)[:, :2].T
     return centred(d, x)
 
 

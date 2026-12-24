@@ -115,12 +115,20 @@ def main():
     F = second.read("contract-value", "forecast.json")
     now = F["season"]
     two, sal = second.work(now), second.read("contracts", "s", now + ".json")
+    json.dump({"season": now, "players": every(F, now, two, sal), "well": every(F, now, two, sal, True)}, sys.stdout, separators=(",", ":"))
+
+
+def every(F, now, two, sal, well=False):
+    """Every contract, priced. `well`: with injuries ignored, this season and after it."""
     book, floor, out = contracts(now), second.read("contract-value", "model.json")["floor"], {}
     to_play = 1 - F["games"] / 82
     for i, (d, *_) in sal["players"].items():
         if not d or i not in two["worth"]:
             continue
         rows, p = book.get(i) or [[now, d, None, None, False]], F["players"].get(i)
+        if well and i not in two["healthy"]:
+            continue
+        w = p and (p["well"]["w"] if well else p["w"])
         if len(rows) > 1 and not p:
             out[i] = {"none": True}
             continue
@@ -129,7 +137,7 @@ def main():
             caps.append(caps[-1] * growth)
         salary = [d] + [r[1] for r in rows[1:]]
         pay = [a / c for a, c in zip(salary, caps)]
-        worth = [two["worth"][i][0]] + [p["w"][k] for k in range(len(rows) - 1)]
+        worth = [two["healthy"][i] if well else two["worth"][i][0]] + [w[k] for k in range(len(rows) - 1)]
         values, stays = through(rows, worth, pay, caps, F, to_play)
         now_ = sal["cap"]
         counts = [(values[k] - values[k + 1]) * now_ for k in range(len(rows))]
@@ -138,7 +146,8 @@ def main():
                   "ext": sum(c for c, e in zip(counts, x) if e) if any(x) else None, "pool": d / sal["cap"] >= floor, "seasons": [r[0] for r in rows]}
         if p and len(rows) > 1:
             n = len(rows) - 1
-            out[i]["miss"] = follow(F["range"][str(n)], sum(p["w"][:n]) / n, 4) * n * now_
+            out[i]["miss"] = follow(F["range"][str(n)], sum(w[:n]) / n, 4) * n * now_
+            out[i]["likely"] = [[max(0, min(follow(F["each"][str(k + 1)], w[k], 1), w[k])), max(follow(F["each"][str(k + 1)], w[k], 2), w[k])] for k in range(n)] if F.get("each") else None
     ranks = sorted((v["net"] for v in out.values() if v.get("pool")), reverse=True)
     for v in out.values():
         if v.get("pool"):
@@ -149,7 +158,7 @@ def main():
         gaps = sorted(abs(at - x) for x, _, j in held if j != i)
         near = [q for x, q, j in held if j != i and abs(at - x) <= gaps[min(39, len(gaps) - 1)] + 1e-9]
         out[i]["like"] = [1 + sum(1 for q in near if q > net + 1), len(near) + 1]
-    json.dump({"season": now, "players": out}, sys.stdout, separators=(",", ":"))
+    return out
 
 
 if __name__ == "__main__":

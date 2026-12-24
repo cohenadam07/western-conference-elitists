@@ -562,6 +562,13 @@ def work(season):
         up = {i: 0 if not came[i] or not mins[i] else min(82 / came[i], 4) for i in dollars}
         F = titled(model["titles"], pay, {i: mins[i] * up[i] for i in dollars}, good, {i: 82 if up[i] else 0 for i in dollars}, floor, model["free"]["points"])["worth"]
         out["full"] = {i: [F[i], men[i].n["avail"] / G[i] < 0.25] for i in dollars if up[i]}
+        # injuries ignored: every man on 82 games, at the minutes a game he had been getting where those are more (forecast.json, checked in deal.mjs)
+        said = read("contract-value", "forecast.json") if live else {}
+        if said.get("season") == season and said.get("players"):
+            usual = {i: (said["players"].get(i) or {}).get("well", {}) for i in dollars}
+            went = [i for i in dollars if came[i] > 0]
+            H = titled(model["titles"], pay, {i: 82 * max(mins[i] / came[i], usual[i].get("n", 0)) if came[i] > 0 else 0 for i in dollars}, good, {i: 82 if came[i] > 0 else 0 for i in dollars}, floor, model["free"]["points"])["worth"]
+            out["healthy"] = {i: H[i] if i in went else usual[i]["w"][0] for i in dollars if i in went or usual[i]}
         up = {i: [crown(model["titles"], good[i] + x, mins[i], came[i]) for x in (0, -wide, wide)] for i in seen}
         at = placed({i: x[0][0] for i, x in up.items()})
         out["title"] = {i: [*x[0], at[i], x[1][0], x[2][0]] for i, x in up.items()}

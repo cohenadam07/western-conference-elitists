@@ -123,20 +123,23 @@ test('team payrolls are the ones on file, and a payroll missing a man is blank',
 })
 
 test('whole contracts: the second calculation in Python, for every player with a card', async () => {
-  const d = one(NOW), { players } = JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/whole.py')], { maxBuffer: 1 << 26 })).stdout)
+  const d = one(NOW), { players, well } = JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/whole.py')], { maxBuffer: 1 << 26 })).stdout)
   let n = 0
   d.id.forEach((id, i) => {
     const q = players[id], ok = q && q.pool && !q.none, v = (k) => d.v[k]?.[i] ?? null
-    if (!ok) { for (const k of ['dealnet', 'dealworth', 'extnet', 'moneysure']) assert.equal(v(k), null, `${id} ${k}`); return }
+    if (!ok) { for (const k of ['dealnet', 'dealworth', 'extnet', 'moneysure', 'dealnetwell', 'worthwell']) assert.equal(v(k), null, `${id} ${k}`); return }
     n++
     near(v('dealnet'), q.net, 1000, `${id} net`); near(v('dealworth'), q.worth, 1000, `${id} worth`); near(v('moneysure'), q.owed, 1000, `${id} guaranteed`)
+    near(v('dealnetwell'), well[id].net, 1000, `${id} net, injuries ignored`); if (well[id].seasons.length === 1) near(v('worthwell'), well[id].worth, 1000, `${id} this season, injuries ignored`)
     if (q.ext == null) assert.equal(v('extnet'), null, id); else near(v('extnet'), q.ext, 1000, `${id} extension`)
   })
   assert.ok(n > 350, `${n} contracts`)
   const [best, worst] = ['Best contracts', 'Worst contracts'].map((x) => E.presets.find((p) => p.name === x))
   assert.ok(best.rank === 'dealnet' && !best.rev && worst.rank === 'dealnet' && worst.rev, 'the two lists')
+  const [ok, not] = ['Best contracts, injuries ignored', 'Worst contracts, injuries ignored'].map((x) => E.presets.find((p) => p.name === x))
+  assert.ok(ok.rank === 'dealnetwell' && !ok.rev && not.rank === 'dealnetwell' && not.rev, 'and the two with injuries ignored')
   // the Lab lists everybody for what is on a contract: a star out hurt still has his
-  assert.deepEqual(E.stats.filter((s) => s.everyone).map((s) => s.key).sort(), ['capshare', 'dealnet', 'dealworth', 'extnet', 'moneyleft', 'moneysure', 'salary', 'yrsleft'])
+  assert.deepEqual(E.stats.filter((s) => s.everyone).map((s) => s.key).sort(), ['capshare', 'dealnet', 'dealnetwell', 'dealworth', 'extnet', 'moneyleft', 'moneysure', 'salary', 'worthwell', 'yrsleft'])
   assert.ok(d.id.some((id, i) => !d.q[i] && d.v.dealnet[i] < -5e7), 'somebody short of the qualifying bar is on the worst list')
   for (const s of E.seasons) if (s !== NOW) assert.equal(one(s).v.dealnet, undefined, s)
 })
