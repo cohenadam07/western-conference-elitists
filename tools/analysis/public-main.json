@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "NBA RAPM on 478f8441947 (rapm_breakdown in nba_player_splits, the 90% range on nba_get_player_profile)",
+ "commit": "CBB Savant 1.7.0 on main 20c015e18d3 (cbb_player_splits' description is the one change)",
  "public": {
   "tools": 97,
-  "tools_sha256": "040ad424d7acf14195a64f98bc45e57f20d8a202348b03cf8ee1c85f52997fc9",
+  "tools_sha256": "d75f901fbca5fadf1996ad9751d3577a229f09599776575cb5d5c704d9750b10",
   "instructions_sha256": "36bafde482d0700d6b76c4623b310b62672412e002c31ec39cfbc519dff60534",
-  "upfront": 84231
+  "upfront": 84258
  },
  "key": {
   "tools": 98,
-  "tools_sha256": "b5b01881e7be7d9d23c5411fbf3322c66d5e4c30ffead065bd03bc801be32690",
+  "tools_sha256": "ec2d5c5e34cbef71cdf2b8033eeed756757d37d5dd4b085dbe554d772e3b82d2",
   "instructions_sha256": "c5a6f142d66a1a75714d84f749b849dbe9c1ec66e407c2b055e53af911f143bb",
-  "upfront": 88195
+  "upfront": 88222
  },
  "unknown": {
   "tools": 97,
-  "tools_sha256": "040ad424d7acf14195a64f98bc45e57f20d8a202348b03cf8ee1c85f52997fc9",
+  "tools_sha256": "d75f901fbca5fadf1996ad9751d3577a229f09599776575cb5d5c704d9750b10",
   "instructions_sha256": "43edc8cb96ee37d592c1f0bc9a6d63c36dff4c060a7adaa95dd3c69c7eb9b8b9",
-  "upfront": 84231
+  "upfront": 84258
  },
  "unchecked": {
   "tools": 97,
-  "tools_sha256": "040ad424d7acf14195a64f98bc45e57f20d8a202348b03cf8ee1c85f52997fc9",
+  "tools_sha256": "d75f901fbca5fadf1996ad9751d3577a229f09599776575cb5d5c704d9750b10",
   "instructions_sha256": "e77c1440e87d37ed12a44f022e6c0aeb12651dda60918d3afd5656759de2f9bd",
-  "upfront": 84231
+  "upfront": 84258
  }
 }

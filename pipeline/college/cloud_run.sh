@@ -63,6 +63,17 @@ audit_gate() {
     echo "$out" | tail -30
   fi
   if [ $rc -eq 0 ]; then
+    # 1.7.0: the shot and assist counts against shots.pkl, and the published file against both
+    out=$(python3 -W ignore $CC/audit_shotstats.py gate --public public 2>&1); rc=$?
+    echo "$out" | tail -20
+  fi
+  if [ $rc -eq 0 ]; then
+    # 1.7.0: could every published number be true? bounds, coverage, drift against the last finished season
+    local S0; S0=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
+    out=$(python3 -W ignore $CC/sanity.py "$S0" --public public 2>&1); rc=$?
+    echo "$out" | tail -30
+  fi
+  if [ $rc -eq 0 ]; then
     local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
     out=$(python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" 2>&1); rc=$?
     echo "$out" | tail -34
@@ -93,9 +104,10 @@ publish() {
   local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)" 2>/dev/null)
   dr_begin "College Basketball Savant: refresh $(date -u +%F)" public/cbb data/cbb-refresh.json \
     $([ -f data/cbb-raw-manifest.json ] && echo data/cbb-raw-manifest.json) $([ -d public/cbcs ] && echo public/cbcs) || return 1
-  # The connector's Data Room catalog: this season's row counts and dates for the college tables
-  # savant_data serves straight from public/cbb and public/cbcs. Never fails the run.
-  [ -n "${S:-}" ] && python3 pipeline/dataroom/catalog.py cbb --current "$S" >/dev/null 2>&1 \
+  # The connector's Data Room catalog: every season's row counts and dates for the college tables savant_data serves
+  # straight from public/cbb and public/cbcs. All of them, not only the season in progress: a rebuilt bundle changes
+  # finished seasons too, and their old counts would stay (B509). About 12 seconds. Never fails the run.
+  python3 pipeline/dataroom/catalog.py cbb >/dev/null 2>&1 \
     || echo "::warning::the Data Room catalog update for college basketball failed"
   # college player -> NBA player links for cbb.pro_links (ids only; graded against the site's own links
   # before anything is written): never fails the run

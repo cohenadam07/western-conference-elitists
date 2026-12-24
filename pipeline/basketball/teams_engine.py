@@ -151,12 +151,15 @@ def team_playtypes(season):
 
 def ball_screen_blocks(season):
     """{team_id: t.bs} from the NBA's Ball Screen Actions (2025-26 on; ball_screens.team_block). The same
-    fetch and the same checks as the player bars (ext_engine): a season that fails them has no block."""
+    fetch and the same checks as the player bars (ext_engine): a season that fails them has no block, and one
+    whose team table is behind has only the reason ({"why": ...})."""
     import ext_fetch as F
     import ball_screens as BS
-    bs = BS.gate(F.ball_screens(season), season)
+    bs = BS.gate(F.ball_screens(season), season, games=lambda: F.team_games(season))
     if not bs:
         return {}
+    if BS.TEAM_WHY.get(season):
+        return {tid: {"why": BS.TEAM_WHY[season]} for tid in F.team_ids()}
     return BS.team_blocks(bs["toff"], bs["tdef"])
 
 

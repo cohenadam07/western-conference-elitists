@@ -55,7 +55,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { DuckDBInstance } from '@duckdb/node-api'
-import { SOURCES, TEXT_IDS, releaseHosted, sourceFor, sourceSha } from './parquet_sources.mjs'
+import { SOURCES, TEXT_IDS, releaseHosted, releaseSha, sourceFor, sourceSha } from './parquet_sources.mjs'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const MANIFEST = path.join(ROOT, 'public/dataroom/parquet.json.gz')
@@ -255,6 +255,7 @@ async function main() {
   const out = path.resolve(ROOT, flag('--out') || 'out/parquet')
   let all = argv.includes('--all'); if (all) argv.splice(argv.indexOf('--all'), 1)
   const grow = argv.includes('--widen'); if (grow) argv.splice(argv.indexOf('--widen'), 1)
+  const held = (flag('--hold') || '').split(',').filter(Boolean)   // seasons named below that a schema change still holds (holdWidened)
   const verify = argv.includes('--verify'); if (verify) argv.splice(argv.indexOf('--verify'), 1)
   if (verify) return verifyAll(argv, out)
   const [sport, table, ...only] = argv
@@ -269,7 +270,7 @@ async function main() {
   let entry = manifest.tables[key]
   const prev = entry?.seasons || {}
   const before = entry ? JSON.parse(JSON.stringify(entry)) : null   // the schema and seasons as stored, for the widen's guard
-  const asked = new Set(only)   // the seasons named; with none named, none (every season the change adds is held)
+  const asked = new Set(only.filter((s) => !held.includes(s)))   // the seasons named, less --hold; with none named, none (every season the change adds is held)
   let widened = false
   if (grow && entry && !all) {
     const has = Object.fromEntries(entry.columns)
@@ -324,13 +325,13 @@ async function main() {
     const moved = before.columns.filter(([c, k]) => k && kinds[c] !== k && !stated(c)).map(([c, k]) => `${c} from ${k} to ${kinds[c] || 'no column'}`)
     if (moved.length) throw new Error(`${key}: the schema change would store ${moved.join(', ')}, and every season with it; nothing was written, and the manifest is as it was (a new type for a column is a rewrite of its own: --all)`)
     if (releaseHosted(sport, table)) {
-      const held = holdWidened(before, { seasons, asked })
-      for (const s of held.list) {
+      const guard = holdWidened(before, { seasons, asked })
+      for (const s of guard.list) {
         const t = await src.read(s)
-        const why = held.check(s, t)
+        const why = guard.check(s, t)
         if (why) throw new Error(`${key} ${s}: ${why}; the schema change stopped before anything was written, and the manifest is as it was. If that season's published file was replaced on purpose, write its Parquet first by naming it (a season named is not held)`)
       }
-      console.log(`${key}: ${held.list.length} season${held.list.length === 1 ? '' : 's'} the schema change adds hold the same rows and values in the columns they had`)
+      console.log(`${key}: ${guard.list.length} season${guard.list.length === 1 ? '' : 's'} the schema change adds hold the same rows and values in the columns they had`)
     }
   }
   let bad = 0, firstBad = null
@@ -353,7 +354,7 @@ async function main() {
       const same = prev[s] && prev[s].file_sha256 === r.fileSha
       const release = same ? prev[s].release : process.env.PARQUET_RELEASE && process.env.PARQUET_RELEASE !== 'dataroom' ? process.env.PARQUET_RELEASE : undefined
       const asset = same ? prev[s].asset : versionedName(sport, table, s, r.fileSha)
-      const src_sha = sourceSha(sport, table, s)
+      const src_sha = sourceSha(sport, table, s) || releaseSha(sport, table, s)
       entry.seasons[s] = { rows: r.rows, bytes: r.bytes, sha256: r.sha256, file_sha256: r.fileSha, through: t.through || through || null, col_bytes: r.colBytes, ...(src_sha ? { src_sha } : {}), ...(asset ? { asset } : {}), ...(release ? { release } : {}) }
       console.log(`${key} ${s}: ${r.rows} rows, ${(r.bytes / 1e6).toFixed(2)} MB, checksum ok`)
     } catch (e) { console.error(`::warning::${e.message}`); firstBad ??= e.message; bad++ }
@@ -372,7 +373,8 @@ async function main() {
 }
 
 // The seasons of a release-hosted table a schema change (--widen) rewrites only because the schema changed: every
-// season it adds that the manifest holds (a season named on the command line is written on purpose and not held).
+// season it adds that the manifest holds (a season named on the command line is written on purpose and not held, unless
+// --hold lists it: parquet_publish.sh names the past seasons whose published file changed, and nobody chose those).
 // check(season, table) says why a season may not be rewritten, or null: the same row count, and the same checksum over
 // the columns it had, in their stored order and kinds, as the manifest's.
 export function holdWidened(before, { seasons, asked }) {

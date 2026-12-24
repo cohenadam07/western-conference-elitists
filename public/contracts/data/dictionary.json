@@ -16,7 +16,7 @@
  ],
  "tables": {
   "salaries": {
-   "row": "player-season-team salary (traded players have a row per team; dead money is its own row)",
+   "row": "player-season-team salary: one row for most players, traded ones included, on the team whose list the source had him on (in some seasons, 2005-06 and 2011-12 most of all, the team that traded him away); a row per team only where a source splits his salary; dead money is its own row. For what a team paid, use team_payroll, which moves each contract with its trades",
    "columns": {
     "season": {
      "unit": "season",
@@ -46,7 +46,7 @@
     },
     "team_code": {
      "unit": "code",
-     "what": "the team's code that season (NJN, SEA ...)",
+     "what": "the team's code that season (NJN, SEA ...): Basketball-Reference's through 2025-26 (BRK, CHO, PHO), the same as team in 2026-27; join on team",
      "source": "Basketball-Reference"
     },
     "team_name": {

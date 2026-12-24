@@ -51,6 +51,27 @@ class ShortGames(unittest.TestCase):
         self.assertIsNone(B.season_games(mo))                        # Missouri reads 30-5, not ESPN's 29-5
         self.assertEqual(B.season_games(ev), ev["games"])             # the article and the list give Evansville apart
 
+    # B333: Saint Joseph's 2012-13 has 31 of its 32 games on file, 17-14, and its program's page gives no record a season
+    SJ = "https://en.wikipedia.org/wiki/2012%E2%80%9313_Saint_Joseph%27s_Hawks_men%27s_basketball_team"
+
+    def joes(self):
+        return ({"coaches": {"phil-martelli": dict(name="Phil Martelli", wiki="Phil Martelli")},
+                 "seasons": {"2603|2012-13": [dict(name="Phil Martelli", coach="phil-martelli", w=18, l=14, games=["2012-11-16", "2013-03-19", 31, 17, 14], src=[self.SJ])]}},
+                {"Phil Martelli": dict(records=[["2012-13", "Saint Joseph's", 18, 14]])})
+
+    def test_the_coachs_article_is_the_second_page_when_the_list_has_no_record(self):
+        for lines in ([], [dict(season="2012-13", coach="Phil Martelli", w=None, l=None)]):
+            reg, bio = self.joes()
+            self.assertEqual(RG.short_games(reg, {"2603": {"seasons": lines}}, bio), ["2603|2012-13"])
+            self.assertIsNone(B.season_games(reg["seasons"]["2603|2012-13"][0]))
+
+    def test_the_coachs_article_never_overrules_a_list_or_a_different_record(self):
+        reg, bio = self.joes()                                         # a made-up list line that disagrees
+        self.assertEqual(RG.short_games(reg, {"2603": {"seasons": [dict(season="2012-13", coach="Phil Martelli", w=17, l=14)]}}, bio), [])
+        bio["Phil Martelli"]["records"] = [["2012-13", "Saint Joseph's", 18, 13]]      # made up: his article disagrees
+        self.assertEqual(RG.short_games(reg, {"2603": {"seasons": []}}, bio), [])
+        self.assertEqual(RG.short_games(reg, {"2603": {"seasons": []}}, {}), [])
+
     def test_only_with_the_season_list_alike(self):
         reg, progs = self.reg(), self.progs()
         progs["142"]["seasons"][0]["w"] = 31                          # a made-up list line that disagrees
@@ -65,6 +86,42 @@ class ShortGames(unittest.TestCase):
         progs = self.progs(); progs["142"]["seasons"][0].update(w=28, l=6)
         self.assertEqual(RG.short_games(reg, progs), [])
 
+
+
+class OneIdAGame(unittest.TestCase):
+    # B333: ESPN's real rows, (date, game id, home, away, home points, away points)
+    DUKE = [("2012-11-22", "323270135", "135", "150", 71, 89), ("2012-11-22", "400408525", "135", "150", 71, 89)]
+    BOISE = [("2012-12-23", "323580068", "2443", "68", 51, 67), ("2012-12-23", "400419108", "2443", "68", 49, 67)]
+    KC = [("2020-12-19", "401270453", "140", "123410", 98, 42), ("2020-12-19", "401270454", "140", "123410", 95, 36)]
+    IND = [("2004-12-21", "243560282", "282", "30", 64, 68), ("2004-12-21", "243560030", "30", "282", 81, 78)]
+
+    def table(self, rows):
+        """season_games() over a one-season table made of rows."""
+        import tempfile
+        import pandas as pd
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "rebuilt", "2012-13"))
+            pd.DataFrame(rows, columns=["date", "gid", "home", "away", "hs", "as_"]).to_pickle(os.path.join(d, "rebuilt", "2012-13", "games.pkl"))
+            was = RG.OUT, RG.CBB, RG.SEASONS
+            RG.OUT, RG.CBB, RG.SEASONS = d, d, ["2012-13"]
+            try:
+                return RG.season_games()["2012-13"]
+            finally:
+                RG.OUT, RG.CBB, RG.SEASONS = was
+
+    def test_a_game_with_two_ids_counts_once(self):
+        by = self.table(self.DUKE + self.BOISE)
+        self.assertEqual([(d, w) for d, _, w in by["150"]], [("2012-11-22", True)])
+        self.assertEqual([(d, w) for d, _, w in by["135"]], [("2012-11-22", False)])
+        self.assertEqual([(d, w) for d, _, w in by["68"]], [("2012-12-23", True)])
+
+    def test_two_real_games_on_one_day_stay_two(self):
+        by = self.table(self.KC + self.IND)
+        self.assertEqual([w for _, _, w in by["140"]], [True, True])
+        self.assertEqual(sorted(w for _, _, w in by["282"]), [False, False])
+
+    def test_an_unplayed_row_beside_the_game(self):
+        self.assertEqual(len(self.table([("2003-03-21", "230800218", "218", "103", 75, 62), ("2003-03-21", "230800103", "103", "218", 0, 0)])["218"]), 1)
 
 
 CL_DECADE = "https://en.wikipedia.org/wiki/Clemson_Tigers_men's_basketball,_2000%E2%80%932009"

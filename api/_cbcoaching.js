@@ -131,6 +131,15 @@ function showStat(s, v) {
 }
 const statLine = (r) => `- ${r.label}: ${r.display} (${r.percentile == null ? 'not ranked' : `${ordinal(r.percentile)} percentile of ${r.pool_size}`}; ${r.kind}${r.lower_is_better ? '; lower is better' : ''}${r.small_sample ? '; small sample' : ''})`
 
+// The roster model over his own games, as the page has it. The season's exp block is the whole team's, and in season it
+// stops at the last bundle push.
+export function ownExpectation(sr) {
+  const v = sr.values?.w_roster
+  if (!v) return sr.exp || null
+  const r2 = (x) => Math.round(x * 100) / 100
+  return { ...sr.exp, exp_w: r2(sr.w - v[0]), w_roster: r2(v[0]), exp_games: v[1] }
+}
+
 export async function coachProfile({ coach, group = 'all', season }) {
   const idx = await loadIndex()
   const r = await resolveCoach(coach)
@@ -162,9 +171,11 @@ export async function coachProfile({ coach, group = 'all', season }) {
     const pct = sr.ranked ? sr.pct : (sr.live_pct || {})
     const pools = sr.ranked ? (idx.league[sr.season]?.pools || {}) : (sr.live_pools || {})
     out.season = { season: sr.season, team: sr.team, team_name: teamName(idx, sr.team), g: sr.g, w: sr.w, l: sr.l, ranked: !!sr.ranked, provisional: !!live, url: coachUrl(p.id, sr.season),
-      pool: live ? `${sr.season} D1 head coaches with ${idx.meta.rules.min_live_games}+ games, provisional` : `${sr.season} D1 head coaches with ${idx.meta.rules.min_season_games}+ games`, expectation: sr.exp || null }
+      pool: live ? `${sr.season} D1 head coaches with ${idx.meta.rules.min_live_games}+ games, provisional` : `${sr.season} D1 head coaches with ${idx.meta.rules.min_season_games}+ games`, expectation: ownExpectation(sr) }
     L.push('', `${sr.season} ${teamName(idx, sr.team)}: ${record(sr.w, sr.l)} in ${sr.g} games${live ? ' (in progress, ranked provisionally)' : ''}${!sr.ranked && !live ? ' (under the line, not ranked)' : ''}.`)
-    if (sr.exp?.exp_net != null) L.push(`Roster model: expected net ${display('sgn1', sr.exp.exp_net)}, ${sr.exp.exp_w?.toFixed?.(1) ?? '—'} expected wins; ${display('sgn1', sr.exp.w_roster)} above the roster. AP context: preseason ${sr.exp.ap_pre ? '#' + sr.exp.ap_pre : 'unranked'}, peak ${sr.exp.ap_peak ? '#' + sr.exp.ap_peak : '—'}, final ${sr.exp.ap_final ? '#' + sr.exp.ap_final : '—'} (never the baseline).`)
+    const own = out.season.expectation
+    if (own?.exp_w != null) L.push(`Roster model${own.exp_net != null ? `: expected net ${display('sgn1', own.exp_net)},` : ':'} ${own.exp_w.toFixed(1)} expected wins in his ${own.exp_games ?? sr.g} games; ${display('sgn1', own.w_roster)} above the roster.`)
+    if (sr.exp?.exp_net != null) L.push(`AP context: preseason ${sr.exp.ap_pre ? '#' + sr.exp.ap_pre : 'unranked'}, peak ${sr.exp.ap_peak ? '#' + sr.exp.ap_peak : '—'}, final ${sr.exp.ap_final ? '#' + sr.exp.ap_final : '—'} (never the baseline).`)
     const x = sr.exp
     if (x?.spread_g) {      // team-season counts: covered and ats_l are covers and losses; the rest of spread_g pushed
       const cov = x.covered ?? 0, lost = x.ats_l ?? 0, push = x.spread_g - cov - lost

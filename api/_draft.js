@@ -430,7 +430,7 @@ export async function prospectProfile({ prospect, compare = 'all', pool = 'class
   const breaks = field !== 'past5' ? [] : meta.metrics.filter((m) => m.sourceChanges != null && has(m.key))
   for (const m of breaks) notes.push(`${m.label} is not ranked against past drafts: classes before ${m.sourceChanges} and classes since come from two sources that count it differently.`)
   if (has('bpm')) {
-    notes.push(`The page says BPM comes from different sources for different prospects, so compare it across players loosely.${unconfirmed.has('bpm') ? ' His is one the page tags "source unconfirmed": treat it as approximate.' : ''}`)
+    notes.push(`BPM is Barttorvik's for every college prospect, from his last college season: its offensive and defensive halves add up to it, give or take rounding.${unconfirmed.has('bpm') ? ' His is one the page tags "source unconfirmed": treat it as approximate.' : ''}`)
   }
   if (namesakes.length) {
     notes.push(`"${row.id}" is ${row.name}'s id. The same word also fits ${namesakes.slice(0, 5).map((r) => `${r.name} (id ${r.id})`).join(', ')}.`)

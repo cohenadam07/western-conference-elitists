@@ -1,8 +1,8 @@
 {
  "note": "Our salaries against Fanspo (outside_check.py, B449): a check, never a source. Their figures are not kept.",
- "checked": "2026-12-23",
- "compared": 1112,
- "same": 1081,
+ "checked": "2026-12-24",
+ "compared": 1111,
+ "same": 1080,
  "gaps": [
   {
    "player": "Aaron Wiggins",
@@ -523,9 +523,24 @@
    "dead_money": false,
    "player": "Gary Trent Jr.",
    "why": "The league struck this season from his contract on Dec 19, 2026: ours counts it as Milwaukee's dead money"
+  },
+  {
+   "nba_id": 1642358,
+   "team": "NOP",
+   "season": "2027-28",
+   "dead_money": false,
+   "player": "AJ Johnson"
   }
  ],
- "only_on_ours": [],
+ "only_on_ours": [
+  {
+   "player": "Blake Wesley",
+   "nba_id": 1631104,
+   "team": "IND",
+   "season": "2026-27",
+   "dead_money": false
+  }
+ ],
  "same_split": [
   "achiupr01",
   "acuffda01",
@@ -662,7 +677,6 @@
   "jeffejo01",
   "jeromty01",
   "joeis01",
-  "johnsaj01",
   "johnsja05",
   "johnsmo01",
   "johnstr03",
@@ -836,5 +850,8 @@
   "zubaciv01"
  ],
  "teams_not_read": [],
- "open": []
+ "open": [
+  "AJ Johnson",
+  "Blake Wesley"
+ ]
 }

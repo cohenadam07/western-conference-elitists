@@ -133,3 +133,4 @@ a.ast-card:hover{text-decoration:none}
 .tbl td.val b{font-weight:600}
 .tbl td.val small{display:block;color:var(--muted);font-size:11px;white-space:nowrap}
 @media (max-width:760px){.tbl td.val small{white-space:normal;max-width:76px;margin-left:auto}}
+@media (max-width:760px){.tbl.aw td a{white-space:normal}.tbl.aw th,.tbl.aw td{padding-left:4px;padding-right:4px}}
