@@ -1,0 +1,96 @@
+{
+ "note": "Contracts signed before a change of front office that the ledger and the contract feed date to the July before they started, or not at all. Read by payroll.py: whose contract it is turns on the day it was signed. Every handover since 2005 was looked at (tests_payroll.py lists what is left).",
+ "extensions": [
+  {
+   "br_id": "stoudam01",
+   "first_season": 2007,
+   "signed": "2005-10-03",
+   "source": "https://basketball.realgm.com/wiretap/174919/Amare-Gets-His-Extension",
+   "note": "signed that day, from 2006-07"
+  },
+  {
+   "br_id": "anthoca01",
+   "first_season": 2008,
+   "signed": "2006-07-12",
+   "source": "https://www.nba.com/nuggets/news/anthony_extension_071206.html",
+   "note": "signed that day; his rookie deal ran through 2006-07"
+  },
+  {
+   "br_id": "diawbo01",
+   "first_season": 2008,
+   "signed": "2006-10-20",
+   "source": "https://basketball.realgm.com/wiretap/180165/Diaw-Reportedly-Agrees-To-Five-Year-Extension-With-Suns",
+   "note": "agreed October 19, announced the next day; five years, through 2011-12"
+  },
+  {
+   "br_id": "barbole01",
+   "first_season": 2008,
+   "signed": "2006-10-31",
+   "source": "https://fiba.basketball/en/news/bra-barbosa-reportedly-agrees-to-five-year-extension-with-phoenix",
+   "note": "a 2003 pick could sign one until October 31, 2006: the day itself is not on file"
+  },
+  {
+   "br_id": "ridnolu01",
+   "first_season": 2008,
+   "signed": "2006-10-30",
+   "source": "https://basketball.realgm.com/wiretap/180377/Sonics-Announce-Ridnour-Extension",
+   "note": "signed that day"
+  },
+  {
+   "br_id": "collini01",
+   "first_season": 2008,
+   "signed": "2006-10-31",
+   "source": "https://www2.kusports.com/news/2006/nov/02/sonics_collison_agree/",
+   "note": "announced late that Tuesday"
+  },
+  {
+   "br_id": "griffbl01",
+   "first_season": 2014,
+   "signed": "2012-07-10",
+   "source": "https://www.columbian.com/news/2012/jul/10/clippers-sign-griffin-to-5-year-extension/",
+   "note": "five years from 2013-14"
+  },
+  {
+   "br_id": "lawsoty01",
+   "first_season": 2014,
+   "signed": "2012-10-30",
+   "source": "https://www.foxsports.com/stories/nba/lawson-nuggets-ink-4-year-extension",
+   "note": "four years from 2013-14"
+  },
+  {
+   "br_id": "holidjr01",
+   "first_season": 2014,
+   "signed": "2012-10-31",
+   "source": "https://www.nbcsports.com/nba/news/jrue-holiday-signs-41-million-contract-extension-with-philly",
+   "note": "signed on deadline night; four years from 2013-14"
+  },
+  {
+   "br_id": "pondequ01",
+   "first_season": 2015,
+   "signed": "2013-10-31",
+   "source": "https://nbcsports.com/nba/news/its-official-grizzlies-sign-quincy-pondexter-to-four-year-14-million-extension",
+   "note": "four years from 2014-15"
+  },
+  {
+   "br_id": "rubiori01",
+   "first_season": 2016,
+   "signed": "2014-10-31",
+   "source": "https://www.espn.com/nba/story/_/id/11799207/ricky-rubio-minnesota-timberwolves-agree-contract-extension",
+   "note": "four years from 2015-16"
+  },
+  {
+   "br_id": "youngth01",
+   "first_season": 2017,
+   "signed": "2015-07-09",
+   "source": "https://www.hoopsrumors.com/2015/07/deals-brook-young.html",
+   "note": "not a new deal: the four years he signed for in July 2015, whose pay jumps by a quarter in their second"
+  },
+  {
+   "br_id": "covinro01",
+   "first_season": 2019,
+   "signed": "2017-11-17",
+   "source": "https://www.nba.com/news/philadelphia-76ers-extend-contract-robert-covington",
+   "note": "extended and that season redone the same day"
+  }
+ ]
+}

@@ -1,6 +1,7 @@
 """
-tests_payroll.py: payroll in a GM's score. The rules on hand-worked team-seasons, then every job's charge added up a second way:
-from the payroll file, the caps and the price list, without payroll.py or gm5.py.
+tests_payroll.py: payroll in a GM's score. The rules on hand-worked team-seasons; whose contracts they were ("A new GM should obviously not be
+charged for the contracts he's handed", Adam, Dec 24, 2026) on front offices read by hand from the salary file; then every season's charges added
+up from the payroll file, the caps and the price list, without payroll.py or gm5.py.
 
     python3 tests_payroll.py          # after gm5.py
 """
@@ -88,6 +89,92 @@ class Rules(unittest.TestCase):
         self.assertEqual((T['2019-20|CHI']['team_salary'], T['2021-22|ORL']['team_salary']), (112583742, 118641210))
 
 
+class Handed(unittest.TestCase):
+    """What a team already owed on a new GM's first day: the men, the last season of each deal and the dollars typed in from the salary file."""
+    @classmethod
+    def setUpClass(cls):
+        import gm5
+        cls.G, cls.P = gm5, gm5.PR
+
+    def owes(self, team, day, y, by_hand):
+        """by_hand: {player: dollars} owed for season y as `day` began."""
+        P = self.P
+        for br, d in by_hand.items():
+            self.assertAlmostEqual(P.LIVE.get(br, {}).get(y, d), d, delta=1, msg=br)
+        self.assertAlmostEqual(P.owed(team, day)[y] * P.cap(y), sum(by_hand.values()), delta=2, msg=(team, day, y))
+
+    def test_horst_2017(self):
+        """Giannis Antetokounmpo's 2016 extension was John Hammond's. The $228 million one signed in December 2020 is Horst's."""
+        self.owes('MIL', '2017-06-16', 2020, {'antetgi01': 25842697, 'dellama01': 9607500, 'hensojo01': 9732396, 'makerth01': 3569643, 'waived: Larry Sanders': 1865547, 'waived: Spencer Hawes': 2007058})
+        self.owes('MIL', '2017-06-16', 2022, {'waived: Larry Sanders': 1865547})
+        D = self.P.deals('antetgi01')[0]
+        self.assertLess(D[2018], '2017-06-16')
+        self.assertGreater(min(v for k, v in D.items() if k >= 2021), '2020-11-01')
+
+    def test_dunleavy_2023(self):
+        """Curry, Thompson, Wiggins and Poole were signed by Bob Myers. Draymond Green's deal that July is Dunleavy's."""
+        self.owes('GSW', '2023-06-16', 2024, {'curryst01': 51915615, 'thompkl01': 43219440, 'wiggian01': 24330357, 'poolejo01': 27455357, 'looneke01': 7500000, 'paytoga02': 8715000,
+                                              'kuminjo01': 6012840, 'moodymo01': 3918480, 'baldwpa01': 2337720})
+
+    def test_a_deal_signed_early_is_its_signer_s(self):
+        """Signed a year or more before the pay began, so a GM who came in between was handed it."""
+        for br, y, day in (('stoudam01', 2007, '2005-10-03'), ('anthoca01', 2008, '2006-07-12'), ('griffbl01', 2014, '2012-07-10'), ('holidjr01', 2014, '2012-10-31'),
+                           ('wiggian01', 2019, '2017-10-11'), ('embiijo01', 2019, '2017-10-10'), ('loveke01', 2020, '2018-07-24'), ('youngth01', 2017, '2015-07-09'), ('siakapa01', 2021, '2019-10-21'), ('murrade01', 2021, '2019-10-21')):
+            self.assertEqual(self.P.deals(br)[0].get(y), day, br)
+
+    def test_early_deals_are_sourced(self):
+        for x in json.load(open(os.path.join(HERE, 'extensions_signed.json')))['extensions']:
+            self.assertTrue(x['source'].startswith('https://'), x['br_id'])
+            self.assertLess(x['signed'], f"{x['first_season'] - 1}-07-01", x['br_id'])
+
+    def test_a_league_owes_nothing_above_its_average(self):
+        for day in ('2012-04-24', '2023-06-16'):
+            y0 = self.G.GR.season_of(day)
+            T = sorted({t for t, y in self.G.ADJ if y == y0})
+            rows = [self.P.owed_above(t, day) for t in T]
+            for y in range(y0, y0 + 4):
+                self.assertAlmostEqual(sum(r[y] for r in rows), 0, places=6)
+
+    def test_against_the_contract_feed(self):
+        """Another account of the same deals: the contract file's own years left on every man held on 26 days since 2013, when it is whole. It counts a
+        player's option he later turned down for a new deal; those seasons were never paid on the old one."""
+        P, G, both, one = self.P, self.G, 0.0, 0.0
+        days = [f'{y}-{md}' for y in range(2013, 2026) for md in ('01-10', '06-10')]
+        H = G.holdings([(d, t) for d in days for t in G.TEAMS_NOW])
+        for (d, t), A in H.items():
+            before, y0 = G.shift(d, -1), G.GR.season_of(d)
+            for a in A:
+                c = a.startswith('player:') and not G.GR.rights_window(a, d) and P.TP.contract(a, t, before)
+                if not c or y0 not in P.LIVE.get(a[7:], {}):
+                    continue
+                feed, mine, (D, read) = y0 + c - 1, P.through(a, t, d), P.deals(a[7:])
+                feed = min(feed, min((y - 1 for y, day in D.items() if y > mine and day >= d and y not in read), default=feed))
+                for y in range(y0 + 1, max(feed, mine) + 1):
+                    v = P.LIVE[a[7:]].get(y, 0) / P.cap(y)
+                    both += v if y <= min(feed, mine) else 0
+                    one += v if y > min(feed, mine) else 0
+        print(f'later seasons of pay both agree were owed: {both / (both + one):.1%}')
+        self.assertGreater(both / (both + one), 0.95)
+
+    def test_the_share_past_a_deal_beyond_the_next_pay(self):
+        """payroll.beyond, measured again: every man held on nine July 1sts, the seasons past the deal he was on, what his team got and what it got
+        beyond his pay, by what he was projected to give that season."""
+        G, got = self.G, {}
+        for (d, t), A in G.holdings([(f'{y}-07-01', t) for y in range(2005, 2022, 2) for t in G.TEAMS_NOW]).items():
+            for a in A:
+                if a.startswith('player:'):
+                    end, full = G.paid_through(a, d, t), G.asset_seasons(a, d)[0]
+                    n = dict(G.realized_beyond(a, d, t))
+                    for y, v in G.realized_seasons(a, d, t):
+                        if full and end < y < G.GR.NOW_SEASON:
+                            p = full.get(y, 0)
+                            x = got.setdefault('stars' if p > 200 else 'the rest', [0, 0.0, 0.0, 0.0])
+                            x[0], x[1], x[2], x[3] = x[0] + 1, x[1] + v, x[2] + n.get(y, 0.0), x[3] + v * (0.31 if p <= 200 else (62 + 0.7 * (p - 200)) / p)
+        for k, (n, v, net, rule) in got.items():
+            print(f'beyond his pay, {k}: {n} seasons, {net / v:.3f} of his points, {rule / v:.3f} by the rule')
+            self.assertAlmostEqual(net / v, rule / v, delta=0.03, msg=k)
+
+
 class Built(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -99,32 +186,58 @@ class Built(unittest.TestCase):
         T = self.B[y]
         return (T[team][0] - sum(s for s, _ in T.values()) / 30) / T[team][1] / 0.2 * fifth(y)
 
-    def test_every_job_again(self):
-        """A job's seasons by the days it held them: the share of the season's game days at or after the day he took over and before he left."""
-        n = 0
+    def test_every_job_adds_up(self):
         for s in self.S:
-            by = {int(y): v for y, v in s['payroll_by_season'].items()}
+            by = s['payroll_by_season']
             self.assertAlmostEqual(sum(by.values()), s['payroll'], delta=0.06 * max(1, len(by)))
-            for y, v in by.items():
-                self.assertGreaterEqual(y, 2006)
-                w = self.whole(GR_team(s['team'], y), y)
-                self.assertLessEqual(abs(v), abs(w) + 0.06, (s['person'], s['team'], y))
-                self.assertGreaterEqual(v * w, -0.01, (s['person'], s['team'], y))
-                n += 1
-        self.assertGreater(n, 550)
+            self.assertTrue(all(int(y) >= 2006 for y in by), s['person'])
 
-    def test_a_finished_season_is_charged_once(self):
-        """Everyone who ran a team in a finished season carries its whole charge between them."""
-        got, whole = collections.defaultdict(float), {}
+    def test_a_season_is_charged_once(self):
+        """Whoever signed for it, a team's season carries its whole charge between them, no more and no less. (After a man's last season his number is
+        5% a year smaller, taken back out here.)"""
+        got = collections.Counter()
         for s in self.S:
+            last = season(s['end']) if s['end'] else max(self.B)
             for y, v in s['payroll_by_season'].items():
-                k = (GR_team(s['team'], int(y)), int(y))
-                got[k] += v
-                whole[k] = self.whole(*k)
-        full = [k for k in got if k[1] < max(self.B)]
-        off = [(k, round(got[k], 1), round(whole[k], 1)) for k in full if abs(got[k] - whole[k]) > 0.25]
-        self.assertEqual(off, [])
-        self.assertEqual(len(full), 30 * (max(self.B) - 2006))
+                got[(GR_team(s['team'], int(y)), int(y))] += v * 1.05 ** max(0, int(y) - last)
+        for y, T in self.B.items():
+            if y < max(self.B):
+                for t in T:
+                    self.assertAlmostEqual(got[(t, y)], self.whole(t, y), delta=0.5, msg=(t, y))
+
+    def test_seasons_to_come(self):
+        """What each team owes today for the seasons ahead, against the league: the men who signed it carry it, and the league's adds to nothing."""
+        import gm5
+        now, by = max(self.B), collections.Counter()
+        for s in self.S:
+            last = season(s['end']) if s['end'] else now
+            for y, v in s['payroll_by_season'].items():
+                if int(y) > now:
+                    by[(s['team'], int(y))] += v * 1.05 ** max(0, int(y) - last)
+        for y in range(now + 1, now + 6):
+            self.assertAlmostEqual(sum(v for (t, k), v in by.items() if k == y), 0, delta=12, msg=y)
+            for t in gm5.TEAMS_NOW:
+                self.assertAlmostEqual(by[(t, y)], gm5.PR.owed_above(t, gm5.GR.TODAY)[y], delta=0.5, msg=(t, y))
+
+    def test_the_first_season_of_a_new_gm(self):
+        """Mike Dunleavy's first Warriors: the whole charge less what Myers had signed, both against the league, worked out here from the files."""
+        import gm5
+        P, y, day = gm5.PR, 2024, '2023-06-16'
+        s = next(s for s in self.S if s['person'] == 'Mike Dunleavy' and s['team'] == 'GSW')
+        owed = {t: sum(v for v in [P.owed(t, day)[y]]) for t in gm5.TEAMS_NOW}
+        mine = (owed['GSW'] - sum(owed.values()) / 30) / 0.2 * fifth(y)
+        self.assertAlmostEqual(s['payroll_by_season'][str(y)], self.whole('GSW', y) - mine, delta=0.2)
+
+    def test_a_handed_payroll_is_not_the_new_gm_s(self):
+        """Jon Horst's first Bucks had one of the smaller payrolls of new money: Hammond's deals ran $11 million above the average owed that June."""
+        S = {(s['person'], s['team']): s for s in self.S}
+        horst, before = S[('Jon Horst', 'MIL')], [s for s in self.S if s['team'] == 'MIL' and s['end'] and '2017-01-01' < s['end'] < '2017-07-01']
+        self.assertTrue(any(v for s in before for y, v in s['payroll_by_season'].items() if int(y) >= 2018), 'nothing charged to the GM who signed them')
+        self.assertLess(horst['payroll_by_season']['2018'], self.whole('MIL', 2018))
+
+
+def season(day):
+    return min(int(day[:4]) + (day[5:] >= '07-01'), 2027)
 
 
 def GR_team(team, y):

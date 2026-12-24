@@ -5,7 +5,8 @@ season_ranks.py — each season, where a front office's value created ranked amo
                   average team (margin with 30% of opponents' shooting luck taken out, in points: gm5.ADJ), plus the change
                   in what its players and picks were projected to be worth from one July 1 to the next (the portfolio on
                   the card: ten seasons ahead, 5% a year, by the chance the team still controls each), less the payroll above the
-                  league's average (payroll.py, from 2005-06; a team below it is credited)
+                  league's average (payroll.py, from 2005-06; a team below it is credited): the season's own without what was owed
+                  for it on the July 1 before, and what was added to the seasons after it
   a season        July 1 to June 30, so a June draft counts for the season it closes and July's signings for the next.
                   The season under way runs from July 1 to today, its margin counted for the share of the schedule played (B476)
   the pool        every team that season (22 in 1979-80, 30 from 2004-05). The team's number is ranked: a front office

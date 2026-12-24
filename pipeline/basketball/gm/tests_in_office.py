@@ -41,17 +41,25 @@ class InOffice(unittest.TestCase):
         self.assertGreaterEqual(n, 20)
 
     def test_horst_and_giannis(self):
-        """Giannis Antetokounmpo's seasons in Milwaukee since June 2017 count against Jon Horst at what he gave, added up by hand."""
-        import grade as GR
-        ev = [e for e in GR.EV['player:antetgi01'] if e[0] > '2017-06-16' and e[2].get('to') != 'MIL']
-        gone = GR.season_of(ev[0][0]) if ev else GR.NOW_SEASON
-        V = {y: GR.VAL.get((GR.vid_of('player:antetgi01'), y), 0.0) for y in range(2018, gone)}
-        played = sum(v * 1.05 ** (2017 - y) for y, v in V.items())
+        """Giannis Antetokounmpo's seasons in Milwaukee since June 2017 count against Jon Horst, added up by hand: all he gave through 2020-21, on the deal
+        John Hammond signed; since then what he gave beyond his pay, as the deals of 2020 and 2023 are charged to Horst (payroll.py)."""
+        import gm5
+        GR, a = gm5.GR, 'player:antetgi01'
+        PAID = {2022: (39344900, 112414000), 2023: (42492492, 123655000), 2024: (45640084, 136021000), 2025: (48787676, 140588000)}         # dollars, cap
+        buys = {k: next(v for s, v in c if s == 0.2) for k, c in json.load(open(os.path.join(OUT, 'pay_buys.json'))).items()}
+        V = {y: GR.VAL.get((GR.vid_of(a), y), 0.0) for y in range(2018, 2026)}
+        got = dict(gm5.realized_beyond(a, '2017-06-16', 'MIL'))
+        for y in range(2018, 2022):
+            self.assertAlmostEqual(got[y], V[y], delta=0.01)
+        for y, (d, cap) in PAID.items():
+            self.assertAlmostEqual(got[y], max(0.0, V[y] - d / cap / 0.2 * buys['2018-2023' if y <= 2023 else '2024-2099']), delta=0.5, msg=y)
+        worth = sum(v / 1.05 ** (y - 2017) for y, v in got.items())
+        asday = sum(v / 1.05 ** (y - 2017) for y, v in gm5.beyond(gm5.weighted(a, '2017-06-16', 'MIL')[0], a, '2017-06-16', 'MIL'))
         h = next(s for s in S if s['person'] == 'Jon Horst')
-        print('Giannis by season', {y: round(v, 1) for y, v in V.items()}, 'to 2017:', round(played, 1), '| as it turned out', h['inherited_turned_out'][R], 'at the time', h['inherited_at_time'][R])
-        self.assertGreater(played, 2500)
-        self.assertGreater(h['inherited_turned_out'][R], h['inherited_at_time'][R] + 1000)
-        self.assertGreater(h['inherited'][R], h['inherited_at_time'][R] + 500)
+        print('Giannis by season', {y: round(v, 1) for y, v in got.items()}, 'to 2017:', round(worth, 1), 'as it looked', round(asday, 1), '| all of it as it turned out',
+              h['inherited_turned_out'][R], 'at the time', h['inherited_at_time'][R])
+        self.assertGreater(worth, asday + 500)                       # he became more than anyone saw, and that is not Horst's doing
+        self.assertGreater(h['inherited'][R], worth)
         self.assertGreater(h['titles_inherited_turned_out'], h['titles_inherited_at_time'] + 0.3)
 
 

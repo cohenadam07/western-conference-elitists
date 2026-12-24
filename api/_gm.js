@@ -68,7 +68,7 @@ function spellCard(s) {
     headline_basis: s.headline_basis,
     // luck in the draft (the lottery, and picks nearly any GM would have made), taken out of the headline since Dec 23 2026
     ...(s.pick_luck ? { draft_luck_taken_out: s.pick_luck[K], lottery_part: s.lottery_luck[K], as_it_turned_out: { gm_value_added: s.gm_value_added_turned_out[K], inherited: s.inherited_turned_out[K], left: s.left_turned_out[K] } } : {}),
-    // payrolls above the league's average, charged since Dec 24 2026 (from 2005-06; below zero is a credit)
+    // what the contracts he signed cost above the league's average, charged since Dec 24 2026 (from 2005-06; below zero is a credit)
     ...(s.payroll == null ? {} : { payroll_charge: s.payroll }),
     // the same with what he took over and left valued only on projection, draft luck left in
     at_the_time: { gm_value_added: s.gm_value_added_at_time[K], inherited: s.inherited_at_time[K], left: s.left_at_time[K] },
@@ -91,7 +91,7 @@ export async function gmProfile({ gm }) {
   const spells = g.spells.map(spellCard)
   const structured = { gm: { id: r.file, name: g.name, url: gmUrl(r.file) }, spells, worked_under: g.under.map((u) => ({ under: u.under, team: u.team, from: u.from, to: u.to, title: u.title })),
     pool_all: idx.meta.pool_all, pool_active: idx.meta.pool_active, salaries: idx.meta.salaries || null, notes: idx.meta.notes.map(([k, v]) => `${k}: ${v}`), data_as_of: day(idx.meta.games_through || idx.meta.through), source: SOURCE }
-  const L = [`${g.name}, NBA GM Savant (${gmUrl(r.file)}). GM Value Added = production above an average GM (margin, 30% of opponents' shooting luck out) + what he left - what he inherited${spells.some((s) => s.draft_luck_taken_out != null) ? " - his luck in the draft" + (spells.some((s) => s.payroll_charge != null) ? " - payroll above the league's average, 2005-06 on" : '') + ', in ' + POINTS + "; what he left and inherited count half as they looked that day, half as they turned out" : `, in ${POINTS}; each tenure as it turned out, or has so far`}.`]
+  const L = [`${g.name}, NBA GM Savant (${gmUrl(r.file)}). GM Value Added = production above an average GM (margin, 30% of opponents' shooting luck out) + what he left - what he inherited${spells.some((s) => s.draft_luck_taken_out != null) ? " - his luck in the draft" + (spells.some((s) => s.payroll_charge != null) ? " - what the contracts he signed cost above the league's average, 2005-06 on" : '') + ', in ' + POINTS + "; what he left and inherited count half as they looked that day, half as they turned out" : `, in ${POINTS}; each tenure as it turned out, or has so far`}.`]
   for (const s of spells) {
     L.push(`${s.team_name} ${span(s)}: ${sgn(s.gm_value_added[K])} (${sgn(s.per_season)} a season; ${s.ranked ? `${ordinal(s.percentile_all)} percentile vs ${idx.meta.pool_all}` : `${s.rank_note || 'not ranked'}`}); produced ${sgn(s.produced)}, left ${sgn(s.left)}, inherited ${sgn(s.inherited)}${s.draft_luck_taken_out == null ? '' : `, draft luck taken out ${sgn(s.draft_luck_taken_out)}`}${s.payroll_charge ? `, payroll charged ${sgn(s.payroll_charge)}` : ''}; player-value line ${sgn(s.player_value_line)}; at 0/10/20%: ${['0.0', '0.1', '0.2'].map((k) => sgn(s.gm_value_added[k])).join(' / ')}.`)
     // files written before the first refresh with B458 still hold the projection

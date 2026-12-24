@@ -6,9 +6,9 @@ A spell is one person credited at one team, start to end. For each:
                    game date) + the value of what he left (every player and pick held on his last day, the team's own
                    future picks included (ownpicks.py), projected as of that day) - the value of what
                    he inherited (the same on his first day) - pick luck (pickluck.py: the lottery, and what a pick any GM would
-                   have made brought) - payroll (payroll.py: what the seasons he ran cost above
-                   the league's average). What he left and inherited counts half as it looked that day and half as it turned out
-                   (THEN). Ten seasons, at 5% a year, with 0% and 10% shown. A player
+                   have made brought) - payroll (payroll.py: what the contracts signed while he
+                   ran it cost above the league's average). What he left and inherited counts half as it looked that day and half as it turned out
+                   (THEN), and past the deal a man was on only beyond his next pay (beyond). Ten seasons, at 5% a year, with 0% and 10% shown. A player
                    who never played and was drafted more than a season earlier is worth nothing (a stash).
 Skills are cuts of the graded decisions (each grade times his credit weight). Repeatability: each person's
 decisions split by date into halves; the halves' per-decision rates correlated across people, with a 95%
@@ -276,6 +276,22 @@ def weighted(a, d, team):
     return [(y, v * w[y]) for y, v in s.items() if y in w], e
 
 
+def paid_through(a, d, team):
+    """The last season whose pay was settled the day an asset changed hands: a man's deal (payroll.py), a pick's rookie deal. What it gives after
+    that costs whoever holds it then a new deal. Every season before 2005-06, the first with pay on file."""
+    if a.startswith('player:'):
+        rw = GR.rights_window(a, d)
+        end = rw[0] + ROOKIE if rw and rw[1] <= 30 else PR.through(a, team, d)
+    else:
+        a = a[4:] if a.startswith('owe:') else a
+        Y = (GR.A.get(a) or {}).get('year')
+        end = Y + ROOKIE if Y else 9999
+    return max(PR.FROM - 1, end)
+
+
+ROOKIE = 4
+
+
 def held(assets, d, team):
     """What a team held for valuing: its assets, and in July and August the free agents it could still keep."""
     have = set(assets)
@@ -294,9 +310,44 @@ def pv_rates(assets, d, team, by=None):
         for y, v in s:
             if by is not None:
                 by[y] += v
+        for y, v in beyond(s, a, d, team):
             for r in RATES:
                 tot[r] += v / (1 + r) ** (y - y0)
     return tot, early
+
+
+def beyond(s, a, d, team):
+    """Projected seasons as a handover counts them: past the deal he is on, only what he is likely to give beyond his next pay."""
+    end, full = (paid_through(a, d, team), asset_seasons(a, d)[0]) if s else (0, {})
+    return [(y, v if y <= end else PR.beyond(v, full.get(y))) for y, v in s]
+
+
+BR_OF = {}               # the id a man's seasons are kept under -> his Basketball-Reference id
+
+
+class beyond_pay:
+    """Inside it, grade.rv reads each season played as what the man gave beyond what he was paid for it."""
+    mem = None
+
+    def __enter__(self):
+        if beyond_pay.mem is None:
+            beyond_pay.mem = (type(GR._RV)(), type(GR._LIVE)(), {k: beyond_pay.net(*k, v) for k, v in GR.VAL.items()})
+        self.keep = (GR._RV, GR._LIVE, GR.VAL, GR.CTL)
+        GR._RV, GR._LIVE, GR.VAL = beyond_pay.mem
+        self.slot = GR._slot
+        GR._slot = lambda Y, ov, day: tuple((y, v if y <= Y + ROOKIE or y < PR.FROM else PR.beyond(v)) for y, v in self.slot(Y, ov, day))
+        GR.CTL = CM
+
+    def __exit__(self, *x):
+        GR._RV, GR._LIVE, GR.VAL, GR.CTL = self.keep
+        GR._slot = self.slot
+
+    @staticmethod
+    def net(vid, y, v):
+        if not BR_OF:
+            BR_OF.update({GR.vid_of(a): a[7:] for a in GR.A if a.startswith('player:')})
+        p = PR.LIVE.get(BR_OF.get(vid), {}).get(y) if y >= PR.FROM else None
+        return v if v <= 0 or not p else max(0.0, v - p / PR.cap(y) * PR.price(y))
 
 
 class controlled:
@@ -345,9 +396,24 @@ def realized_rates(assets, d, team, by=None):
         for y, v in realized_seasons(a, d, team):
             if by is not None:
                 by[apart + y] += v
+        for y, v in realized_beyond(a, d, team):
             for r in RATES:
                 tot[r] += v / (1 + r) ** (y - y0)
     return tot
+
+
+def realized_beyond(a, d, team):
+    """realized_seasons as a handover counts them: past the deal he was on that day, only what he (or whoever he was traded for) gave beyond
+    his pay, as the next deal is charged to the man who signed it (payroll.py)."""
+    s, end = realized_seasons(a, d, team), paid_through(a, d, team)
+    if own_unmoved(a, d):
+        return beyond(s, a, d, team)
+    if not any(y > end for y, _ in s):
+        return s
+    with beyond_pay():
+        net = dict(GR.rv(a, team, d))
+    full = asset_seasons(a, GR.TODAY)[0] if a.startswith('player:') else {}
+    return [(y, v if y <= end else net.get(y, 0.0) if y < GR.NOW_SEASON else PR.beyond(v, full.get(y))) for y, v in s]
 
 
 COSTS = SAL.costs(D)
@@ -399,7 +465,7 @@ def handovers(SP):
 
 import control_model as CM  # noqa: E402  (it reads this module's holdings and projections)
 CM.bind(sys.modules[__name__])
-import payroll as PR  # noqa: E402  (the payroll of the seasons he ran, against the league's average)
+import payroll as PR  # noqa: E402  (the payroll he signed for, against the league's average)
 PR.bind(sys.modules[__name__])
 
 
@@ -487,22 +553,23 @@ def titles_moved(team, y, d):
     return counted_at(r, r['E']) - counted_at(r, r['E'] - d)
 
 
-def pick_luck(team, segs, decs):
+def pick_luck(team, segs, decs, left=None):
     """What the lottery and the obvious picks in his decisions [(decision, his weight)] brought him, out of his score: {'points': {rate:},
     'lottery': {rate:}, 'titles':, 'most': the player behind at least half of it, or None}. A season he ran the team counts whole, like its margin; one after he left is discounted from the
-    day he left, like what he left. The pay that came with it is off it for the seasons he ran, as his payroll is charged for that man
-    too: one anyone would have taken, on the most a team may pay, was lucky only for what he gave beyond it. Titles: its share of the team's value times the titles that season counts for, the split what he left and
+    day he left, like what he left. The pay that came with it is off it, as his payroll is charged for that man too, or, on a deal
+    signed after he left (left: the day, None in office), as what he left counts only beyond it: one anyone would have taken, on the most a team may pay, was lucky only for what he gave beyond it. Titles: its share of the team's value times the titles that season counts for, the split what he left and
     took over are counted by (with it less without it would hand Tim Duncan all of five titles, and Parker, Ginobili and the coach none)."""
     last = min(GR.season_of(segs[-1][1]), GR.NOW_SEASON)
     pts, lot, by, whose = {r: 0.0 for r in RATES}, {r: 0.0 for r in RATES}, collections.Counter(), collections.Counter()
     for d, wt in decs:
         L = PICK_LUCK.get(d.get('decision_id'))
         for k in ('pick', 'lottery') if L else ():
-            cost = {y: v * (played_share(team, y) if y == GR.NOW_SEASON else 1.0) for y, v in L[k + '_pay'] if y <= last}
+            cost, net = dict(map(tuple, L[k + '_pay'])), dict(map(tuple, L[k + '_beyond']))
+            end = max(int(d['date'][:4]) + ROOKIE, PR.through('player:' + d['player_br'], team, left or GR.TODAY) if k == 'pick' else 0)
             for y, v in L[k]:
                 by[y] += wt * v
                 for r in RATES:
-                    x = wt * (v - cost.get(y, 0.0)) / (1 + r) ** max(0, y - last)
+                    x = wt * (net[y] if y > max(end, GR.NOW_SEASON) else v - cost.get(y, 0.0)) / (1 + r) ** max(0, y - last)
                     pts[r] += x
                     whose[d.get('player')] += x if r == 0.05 else 0.0
                     if k == 'lottery':
@@ -660,7 +727,7 @@ def main():
             if wt:
                 decs.append((d, wt))
                 by_person_dec[pid].append((d, wt))
-        luck = pick_luck(team, segs, decs)
+        luck = pick_luck(team, segs, decs, None if active else shift(end, 1))
         tt = spell_titles(team, segs, active, b_inh, b_left, b_inh_to, b_left_to, luck['titles'])
         for d in HOLDS + COSTS:               # holding, and deals against cost: skills only, not his decisions
             if d['team'] != team or not (start <= d['agreed'] <= end):
@@ -675,7 +742,7 @@ def main():
         # Since Dec 23 2026 half of each is as it looked that day (THEN), and his pick luck comes off.
         hi, hl = ({r: THEN * a[r] + (1 - THEN) * b[r] for r in RATES} for a, b in ((inh, inh_to), (left, left_to)))
         lk = luck['points']
-        ran = PR.ran(team, segs)                     # what he spent against the league (payroll.py)
+        ran = PR.billed(team, segs, INH[n_], LEFT[n_])         # what he spent against the league (payroll.py)
         spent = sum(ran.values())
         rate = lambda x: {str(r): round(x(r), 1) for r in RATES}
         rows.append({'person_id': pid, 'person': NAME.get(pid, pid), 'team': team, 'start': start, 'end': None if active else end, 'active': active,

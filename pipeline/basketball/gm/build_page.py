@@ -124,7 +124,7 @@ CHANGELOG = [
      'New: the trade web, every trade since 1979 in one picture. Tap a team to bring its trades to the middle, a dot to light up what led to a trade and what came of it, or follow one player from team to team. '
      'The trees are redrawn: under a front office\'s biggest moves, each piece that came back is followed until it left the team, with the points it gave, how it left and what it was traded for; the executive tree is drawn as families, with a name search. Four of its links, to a boss already gone when the hire was made, are removed, and 145 sourced ones are added.'),
     ('2.0.1', '2026-12-23', 'Everything is in wins and titles. Points are gone from the page: 31.7 of them were one win. '
-     'Rankings: four changes. Luck in the draft comes out: a GM gets little credit for winning the lottery, or for a first pick any GM would have made, such as Tim Duncan or Victor Wembanyama. A roster handed over counts half as it looked that day and half as it turned out, for every GM; until now a finished job was judged on hindsight alone, and a GM in office was not charged for what the stars he inherited became. And titles count half as won and half as expected, where only the chances counted before. And payroll is charged: from 2005-06, spending above the league\'s average costs a GM the wins that money usually buys, and spending below it earns them. '
+     'Rankings: four changes. Luck in the draft comes out: a GM gets little credit for winning the lottery, or for a first pick any GM would have made, such as Tim Duncan or Victor Wembanyama. A roster handed over counts half as it looked that day and half as it turned out, for every GM; until now a finished job was judged on hindsight alone, and a GM in office was not charged for what the stars he inherited became. And titles count half as won and half as expected, where only the chances counted before. And payroll is charged: from 2005-06, spending above the league\'s average costs a GM the wins that money usually buys, and spending below it earns them. Each contract is charged to the GM who signed it, never to the one it was handed to, and a player handed over counts, past the deal he was on, only for what he gives beyond his next pay. '
      'Every GM\'s page now opens on his three best and three worst moves, by what each has brought so far beyond what its salaries would have bought, with the forecast ahead shown apart. A title counts for the players who were there, and no move is charged for a title the team won. '
      'What a salary buys, there and in trades after pay, now comes from the Value tab\'s price of a player, which goes by how much likelier he makes a title. A star\'s salary has to bring more than before to break even, a small one less. '
      'Contracts: a deal is graded on every season it covers, those still to come too, and an extension from the season it starts, against its pay. Until now an extension that had not started showed the value kept with no pay taken off. Stars now cost more per point than other players in the price a deal is held against, as they do in what teams pay, so the best players\' maximum deals look less like overpays. Options and guarantees reported since a deal was signed are read each night. Eight maximum extensions, Stephen Curry\'s of 2024 among them, had started a season or two too early. '
@@ -308,7 +308,7 @@ NOTES = [
     ('Early era', 'Before 1985 there were not enough earlier seasons to grade a decision at the time; drafts before 1990 are graded on how they turned out only.'),
     ('Protections', 'Pick protections before 2017 are hand-filled from press coverage for the biggest trades; elsewhere an unknown protection makes the at-the-time grade low confidence.'),
     ('Transactions before 2000', "Moves before 2000 come from Basketball-Reference, checked against who actually played for each team."),
-    ('Salaries', "Wins added charges each season's payroll above the league's average, and credits one below it, at what players paid that much usually give. Beside it, from 2005-06: what each signing and re-signing cost against what the market paid that summer, payroll, luxury tax, dead money, the seasons over the tax and aprons, and a cap outlook for every active GM. Earlier seasons are judged without salaries. Salaries come from the Contract tab, verified there."),
+    ('Salaries', "Wins added charges payroll above the league's average, and credits payroll below it, at what players paid that much usually give. What a team already owed the day a GM took over is charged to the GM who signed it. Beside it, from 2005-06: what each signing and re-signing cost against what the market paid that summer, payroll, luxury tax, dead money, the seasons over the tax and aprons, and a cap outlook for every active GM. Earlier seasons are judged without salaries. Salaries come from the Contract tab, verified there."),
     ('Shared credit', 'Credit is split where two people ran the team at once or the handover date is not known; a No. 2 is shown under his lead and not counted.'),
     ('Titles', f"Expected titles come from simulating every season since 1979-80 on its real schedule, seeding, play-in and bracket, the regular season from the same strength as the wins (30% of opponents' shooting luck taken out), the playoffs from the raw margin blended with each team's preseason projection (it won an out-of-sample test against the luck-adjusted rating and other versions); the chances add up to one each season and beat \"best record wins\" by {_skill():.0f}% on Brier score. Titles added follows the wins: titles above an average team's while he ran it, plus the titles of the roster he left, minus those of the roster he inherited and of his luck in the draft. A season's titles count half as won and half as expected; champions have won again a little more often than their chances said (12 titles against 8.0 expected in the seasons after a title), which supports counting the winning and does not fix how much."),
     ('The blend', f"GMs are ranked on wins added plus {LAM / GR.POINTS_PER_WIN:.0f} wins for each title added: at that rate wins and titles each account for half of the spread across every GM job. The slider on Leaders moves from wins only to titles only. In the connector and the Data Room the same sum is in points ({GR.POINTS_PER_WIN} to a win, {LAM:,.0f} to a title)."),
@@ -651,14 +651,16 @@ def portfolio_dates(sp):
     return sorted(ds)
 
 
-def value_of(aids, d, team):
-    """[(value, asset)] on a day, projected and weighted by expected control (gm5.weighted)."""
+def value_of(aids, d, team, whole=False):
+    """[(value, asset)] on a day, projected and weighted by expected control (gm5.weighted); past the deal a man is on, beyond his next pay
+    (gm5.beyond), as what a GM takes over and leaves is counted. whole: pay aside, what a pick is worth on the market."""
     y0 = GR.season_of(d)
     out = []
     for a in gm5.held(aids, d, team):
         if not a.startswith(('player:', 'pick:', 'swap:', 'owe:')):
             continue
-        v = sum(x / 1.05 ** (y - y0) for y, x in gm5.weighted(a, d, team)[0])
+        s = gm5.weighted(a, d, team)[0]
+        v = sum(x / 1.05 ** (y - y0) for y, x in (s if whole else gm5.beyond(s, a, d, team)))
         if v > 0.5 or v < -0.5 and a.startswith('owe:'):
             out.append((round(v, 1), a))
     return sorted(out, reverse=True)
@@ -671,13 +673,18 @@ def season_floor():
 
 
 def season_ranking(floor, books):
-    spent = {(t, y): gm5.PR.charge(t, y) * gm5.played_share(t, y) for t, y in floor}
+    """The payroll of a season is what its front office signed: the season's own, less what was owed for it on July 1, and what it added to the seasons
+    after it (payroll.py). A deal signed before that July is not in it."""
+    PR, spent = gm5.PR, {}
+    for t, y in floor:
+        a, b = season_ranks.edges(y, GR.NOW_SEASON, GR.TODAY, gm5.finished)
+        spent[(t, y)] = PR.charge(t, y) * gm5.played_share(t, y) + PR.books(t, b) - PR.books(t, a)
     return season_ranks.build(books, floor, GR.NOW_SEASON, GR.TODAY, gm5.finished, spent)
 
 
 def pick_ledger(held):
     """Every team's picks and swap rights of the next seven drafts (pickledger.py). held: {team: [assets]} today."""
-    vals = {a: v for t in held for v, a in value_of(held[t], GR.TODAY, t) if a.startswith(('pick:', 'swap:'))}
+    vals = {a: v for t in held for v, a in value_of(held[t], GR.TODAY, t, whole=True) if a.startswith(('pick:', 'swap:'))}
     forfeits = json.load(open(os.path.join(HERE, 'forfeits.json')))['forfeits']
     ap = json.load(open(os.path.join(ROOT, 'pipeline', 'basketball', 'contracts', 'data', 'gm_feed', 'apron_status.json')))['teams']
     over = {(int(k[:4]) + 1, gm5.franchise(k[8:]) or k[8:]): v['apron_status'] == 'over the second apron' for k, v in ap.items() if v['apron_status'] and int(k[:4]) + 1 < GR.NOW_SEASON}
@@ -692,14 +699,14 @@ def pick_ledger(held):
 
 
 def value_to(aids, d, team):
-    """value_of, as it turned out: what the team got from each asset (gm5.realized_seasons), the basis of a finished
+    """value_of, as it turned out: what the team got from each asset (gm5.realized_beyond), the basis of a finished
     tenure's headline."""
     y0 = GR.season_of(d)
     out = []
     for a in aids:
         if not a.startswith(('player:', 'pick:', 'swap:', 'owe:')):
             continue
-        v = sum(x / 1.05 ** (y - y0) for y, x in gm5.realized_seasons(a, d, team))
+        v = sum(x / 1.05 ** (y - y0) for y, x in gm5.realized_beyond(a, d, team))
         if abs(v) > 0.5:
             out.append((round(v, 1), a))
     return sorted(out, reverse=True)
@@ -925,7 +932,7 @@ def main():
                 share, n = built_share(r)
                 card['roster_built'] = share
                 today = H.get((last, r['team'])) or []
-                card['picks_owned'] = [dict(asset_ref(a), value=v) for v, a in value_of(today, last, r['team']) if a.startswith('pick:')]
+                card['picks_owned'] = [dict(asset_ref(a), value=v) for v, a in value_of(today, last, r['team'], whole=True) if a.startswith('pick:')]
                 card['pick_ledger'] = PICKS[r['team']]
             ss = spell_seasons(r)
             card['season_ranks'] = season_ranks.card(SEASON_ROWS, r['team'], ss)
@@ -1018,7 +1025,7 @@ def main():
                     'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each on what it has done, or has so far)',
                     'pool_active': f'GMs in office now ({len(vals_act)})',
                     'pool_at_time': f'every GM spell, all on projection ({len(vals_at)} spells)',
-                    'headline_rule': 'what the team did, plus what he left less what he took over, each half as it looked that day and half as it has turned out (what a GM in office holds is on projection), less the luck of the lottery and of picks anyone would have made, less payroll above the league\'s average (from 2005-06)',
+                    'headline_rule': 'what the team did, plus what he left less what he took over, each half as it looked that day and half as it has turned out (what a GM in office holds is on projection), less the luck of the lottery and of picks anyone would have made, less what the contracts he signed cost above the league\'s average (from 2005-06)',
                     'discount_implied': None if DISCOUNT_IMPLIED is None else round(DISCOUNT_IMPLIED, 3), 'discount_trades': DISCOUNT_N,
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
                     'first_pick_curve_drafts': '%d-%s' % (FIRST_CURVE['drafts'][0], str(FIRST_CURVE['drafts'][-1])[2:]),
@@ -1174,7 +1181,7 @@ def scouting(name, r, card, det, decs):
         s.append(f"The lottery and picks any GM would have made {'brought him' if lk > 0 else 'cost him'} {wins(abs(lk), '')} wins{f", mostly {r['pick_luck_most']['player']}" if r.get('pick_luck_most') else ''}, which are {'taken out' if lk > 0 else 'given back'}.")
     pay = r['payroll']
     if abs(pay) >= 3 * GR.POINTS_PER_WIN:
-        s.append(f"His payrolls ran {'above' if pay > 0 else 'below'} the league's average by what {wins(abs(pay), '')} wins cost, which {'come off' if pay > 0 else 'are added to'} his score.")
+        s.append(f"The contracts he signed cost {'more' if pay > 0 else 'less'} than the league's average by what {wins(abs(pay), '')} wins cost, which {'come off' if pay > 0 else 'are added to'} his score.")
     won, exp = r.get('titles_won', 0), r.get('titles_expected', 0)
     if won >= 0.5 or exp >= 0.05:
         wn = f"{won:.0f}" if abs(won - round(won)) < 0.05 else f"{won:.1f}"
@@ -1300,7 +1307,7 @@ DICT = {
     'gm_seasons': ('one person at one team in one season', {
         'person_id': ('id', 'the person', ''), 'person': ('text', 'name', ''), 'team': ('code', 'team', ''), 'share': ('share', 'his credit weight over the season\'s games', ''),
         'produced_margin': ('points', 'margin with 30% of opponents\' shooting luck taken out x value per margin point x share', 'Basketball-Reference opponent totals'),
-        'payroll_charge': ('points', 'the team\'s payroll above the league\'s average that season, at what a fifth of the cap buys, in proportion, x share (x the part of the schedule played, for the season in progress); below zero is a credit; 0 before 2005-06', 'the Contract tab'),
+        'payroll_charge': ('points', 'the payroll he answers for above the league\'s average that season, at what a fifth of the cap buys, in proportion: the team\'s payroll x share (x the part of the schedule played, for the season in progress), less what it already owed the day he took over, against what the average team owed; below zero is a credit; 0 before 2005-06. Seasons after his last, on contracts he left or holds, are in nba.gm_spells', 'the Contract tab'),
         'produced_player_value': ('points', 'team player value above the league average x share', ''), 'decisions': ('int', 'decisions credited to him', ''),
         'turned_out': ('points', 'his decisions\' how-it-turned-out grades x his weight', ''), 'at_time': ('points', 'the same, at the time', ''),
         'title_chance': ('share', 'the team\'s chance of the title that season (played seasons; the season in progress on today\'s projection)', 'titles.py: the season simulated'),
@@ -1413,7 +1420,7 @@ def dataroom(dec_by):
             k = (r['team'], y)
             ds = [(d, w) for d, w in dec_by[r['person_id']] if d['team'] == r['team'] and GR.season_of(d['agreed']) == y]
             by[season_label(y)].append([r['person_id'], r['person'], r['team'], round(share, 3), round(gm5.ADJ.get(k, 0) * gm5.ADJ_TO_VALUE * gm5.played_share(*k) * share, 1),
-                                        round(gm5.PR.charge(*k) * gm5.played_share(*k) * share, 1),
+                                        round(r['payroll_by_season'].get(str(y), 0.0), 1),
                                         round((gm5.TEAMVAL.get(k, 0) - gm5.LEAGUE_AVG.get(y, 0)) * share, 1), len(ds),
                                         round(sum((d['turned_out'] or 0) * w for d, w in ds), 1), round(sum((d['at_time'] or 0) * w for d, w in ds if d['at_time'] is not None), 1)]
                                        + season_titles(r['team'], y, share) + [SAL.season(r['team'], y)[k] for k in SAL.SEASON_FIELDS])

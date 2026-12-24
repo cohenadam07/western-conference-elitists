@@ -96,18 +96,30 @@ class Built(unittest.TestCase):
         self.assertFalse(s['shared'])
         by = collections.Counter()
         import gm5
-        played = gm5.played_share('SAS', 2027)
         for i, x in self.L.items():
             d = self.D[i]
             if d['team'] == 'SAS' and d['date'] >= s['start']:
-                for y, v in x['pick'] + x['lottery']:
-                    by[y] += v
-                for y, v in x['pick_pay'] + x['lottery_pay']:                  # the pay that came with it, for the seasons his payroll is charged
-                    by[y] -= v * (played if y == 2027 else 1) if y <= 2027 else 0
+                deal = max(int(d['date'][:4]) + 4, gm5.PR.through('player:' + d['player_br'], 'SAS', gm5.GR.TODAY))
+                for end, k in ((deal, 'pick'), (int(d['date'][:4]) + 4, 'lottery')):
+                    past = max(end, 2027)                                      # past his deal, only what he is likely to give beyond his next pay
+                    for y, v in [p for p in x[k] if p[0] <= past] + [p for p in x[k + '_beyond'] if p[0] > past] + [(y, -v) for y, v in x[k + '_pay'] if y <= past]:
+                        by[y] += v
         now = 2027
         total = sum(v / 1.05 ** max(0, y - now) for y, v in by.items())
         print('Wright: luck in the draft', round(total, 1), 'built', s['pick_luck'][RATE])
         self.assertAlmostEqual(total, s['pick_luck'][RATE], delta=1.0)
+
+    def test_beyond_the_next_pay(self):
+        """Victor Wembanyama's seasons past his deal, by hand: 31% of the points up to 200, 70% of those above, less the same for the usual first pick."""
+        import gm5, pickluck
+        i = next(i for i, d in self.D.items() if d.get('player') == 'Victor Wembanyama' and d['date'] < '2024')
+        x, d = self.L[i], self.D[i]
+        him, slot = pickluck.career_seasons(d['player_br'], 2023), dict(gm5.GR.slot_seasons(2023, 1, d['date']))
+        rule = lambda v: 0.31 * min(v, 200) + 0.7 * max(v - 200, 0)
+        gross, net = dict(map(tuple, x['pick'])), dict(map(tuple, x['pick_beyond']))
+        for y in range(2033, 2037):
+            if him.get(y, 0) > 0 and abs(gross[y]) > 1:
+                self.assertAlmostEqual(net[y] / gross[y], (rule(him[y]) - rule(slot[y])) / (him[y] - slot[y]), delta=0.01, msg=y)
 
     def test_a_lucky_pick_is_paid_too(self):
         """LeBron James, by hand. Cleveland paid him $13,041,250 in 2007-08 on a cap of $55,630,000, which buys 23.4% x 714 points; the man usually
