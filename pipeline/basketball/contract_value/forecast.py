@@ -30,7 +30,7 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      or taken off again, is learned from two numbers, one for everyone and one for how far his BPM is over 2. At most all of it comes back:
      a birthday never makes anyone worth more.
   6. Players most like him (trees.json.gz). Lines on each stat miss what only shows in combinations: an old star who still shoots ages
-     nothing like one who lived at the rim. So a third of what each season is worth comes from TREES decision trees that sort every
+     nothing like one who lived at the rim. So a quarter of what each season is worth comes from TREES decision trees that sort every
      player-season since 2008-09 by the same inputs and by the number the lines above came to, and answer with what the ones who ended up
      beside him went on to be worth. Scored season by season on what neither had seen, the two together were closer than the lines alone
      in most of them.
@@ -98,7 +98,7 @@ OPENS, CLOSES = {2011: (12, 25), 2020: (12, 22)}, {2020: (5, 16)}      # seasons
 GROWN = 27                        # the age growth is over by
 AGED = 30                         # the age from which how well he ages is learned apart
 STAR = (0.12, 0.25)               # shares of the cap the star premium starts and stops growing at
-TREES, TOGETHER = 60, 1 / 3        # trees for each season ahead, and how much they count for
+TREES, TOGETHER = 60, 1 / 4        # trees for each season ahead, and how much they count for
 POSITIONS = ("Wing", "Forward", "Center")      # against Guard
 FULL = 82 * 48 * 2.08 / 100       # hundreds of possessions in a season of never sitting
 # stat -> (where it is on the card, its sample, a season back counts, sample that counts as much as the average)

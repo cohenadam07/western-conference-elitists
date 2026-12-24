@@ -438,7 +438,7 @@ test('how a worth is read: the methods apart, a gap inside the usual miss, a rea
   assert.equal(at(0.0402, 0.0077, 0.0425), 'apart', 'one method under his pay by a real gap, the other over it (Jarace Walker, 2025-26)')
   assert.equal(at(0.087, 0.40, 0.41), 'gap')
   const v = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'validation.json'))
-  assert.equal(v.deals, 1526)
+  assert.equal(v.deals, 1568)
   assert.deepEqual(MODEL.misses, v.misses.map((x) => x.slice(0, 2)))
   assert.deepEqual(MODEL.tested, { deals: v.deals, within: v.within_2_5.worth, old: v.within_2_5.old, big: v.over_10.median_miss })
   assert.ok(MODEL.misses.every((x, i, a) => !i || (x[0] > a[i - 1][0] && x[1] > a[i - 1][1])), 'the miss grows with worth')
@@ -985,8 +985,8 @@ test('a new deal: the players most like him, by hand in both languages and as te
   const him = (age) => ({ s: S, lp: 0, exp: 9, rapm: [0, 0], age, ht: 79, wt: 215, pos: 'Guard', po: 0, lately: [0, 1, 2].map(() => ({ role: 0.5, can: 24, known: 1, idle: 0 })) }), says = secondOpinion(tree)
   const cases = [[29, 0.3, 0.15], [30.4, 0.1, 0.15], [30.5, 0.09, 0.075], [33, 0.1, 0.125]]
   for (const [age, line, want] of cases) assert.ok(Math.abs(says(him(age), 0, line) - want) < 1e-12, `${age} ${line}: ${says(him(age), 0, line)}`)
-  // two parts lines to one of trees, then a premium of a half: lines 20%, trees 32%
-  assert.ok(Math.abs(lift(0.2, him(30), [0, 0, 0, 0, 0, 0], 0.5, 0.0077, () => 0.32).worth - (0.24 + 0.06)) < 1e-12)
+  // three parts lines to one of trees, then a premium of a half: lines 20%, trees 32%
+  assert.ok(Math.abs(lift(0.2, him(30), [0, 0, 0, 0, 0, 0], 0.5, 0.0077, () => 0.32).worth - (0.23 + 0.055)) < 1e-12)
   const r = spawnSync('python3', ['-c', `import sys, json, numpy as np, pandas as pd
 sys.path.insert(0, 'pipeline/basketball/contract_value')
 import forecast as F

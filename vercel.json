@@ -407,6 +407,15 @@
   ],
   "headers": [
     {
+      "source": "/flappy-hoops/door.js",
+      "headers": [
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/hoops"
+        }
+      ]
+    },
+    {
       "source": "/live-lineups/config.json",
       "headers": [
         {

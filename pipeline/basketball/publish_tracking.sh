@@ -9,6 +9,9 @@
 #
 # The engine code comes from the repo (a worktree pinned to origin/main), so the Mac and the
 # cloud always make the same requests; the cache and models stay in ~/Basketball-Savant.
+# Offline at its time (Dec 23 2026: both runs quit at the first line, and the day's tables came an
+# afternoon late), it waits and goes on once GitHub answers. launchd never starts a second copy of a
+# job that is still running, so a waiting run stands in for the slot it waits through.
 # Log: ~/Basketball-Savant/logs/tracking.log
 set -uo pipefail
 
@@ -22,6 +25,24 @@ mkdir -p "$SAVANT/logs"
 exec >> "$SAVANT/logs/tracking.log" 2>&1
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') ==="
 
+# Fresh engine code from main. Waits for the internet, looking once a minute, for up to 17.5 hours: a
+# run that never gets online ends before the next morning's 4:30 slot. Any other failure (GitHub
+# answers but the fetch doesn't work) gets five tries. Before the lock, which counts as stale after an hour.
+WAIT_S="${TRACKING_WAIT_S:-63000}"
+T0=$(date +%s); waited=0; tries=0
+until ERR=$(git -C "$SITE" fetch -q origin main 2>&1); do
+  if curl -s -o /dev/null --max-time 15 https://github.com; then
+    tries=$((tries + 1))
+    [ $tries -lt 5 ] || { echo "$ERR"; echo "fetch failed"; exit 1; }
+  else
+    tries=0
+    [ $waited -eq 1 ] || { echo "offline; waiting for the internet"; waited=1; }
+    [ $(( $(date +%s) - T0 )) -lt "$WAIT_S" ] || { echo "$ERR"; echo "still offline after $(( WAIT_S / 60 )) minutes; fetch failed"; exit 1; }
+  fi
+  sleep 60
+done
+[ $waited -eq 0 ] || echo "online again $(date '+%Y-%m-%d %H:%M:%S')"
+
 LOCK="$SAVANT/logs/.publish.lock"
 if ! mkdir "$LOCK" 2>/dev/null; then
   if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +60 2>/dev/null)" ]; then rm -rf "$LOCK"; mkdir "$LOCK"
@@ -29,8 +50,6 @@ if ! mkdir "$LOCK" 2>/dev/null; then
 fi
 trap 'rm -rf "$LOCK"' EXIT
 
-# Fresh engine code from main.
-git -C "$SITE" fetch -q origin main || { echo "fetch failed"; exit 1; }
 if [ ! -d "$WT" ]; then git -C "$SITE" worktree add -q --detach "$WT" origin/main || exit 1; fi
 git -C "$WT" checkout -q --detach -f origin/main || { echo "checkout failed"; exit 1; }
 

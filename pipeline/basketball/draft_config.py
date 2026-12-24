@@ -16,13 +16,11 @@ front-end renders that as "-". Birthdate is public record (e.g. Wikipedia). Sche
 strength is not typed here at all: draft_from_cbb.py ranks the school from CBB Savant's
 own ratings, so two men from one school cannot carry two ranks (B355).
 
-BPM/OBPM/DBPM source note: the top 3 use a Sports-Reference-labeled number (with
-Barttorvik's alternate figure in bpm_torvik, per the doc). Picks 4-60 use DraftBallr's
-own composite model — a different system, so don't treat BPM as perfectly comparable
-across the two groups (the doc itself warns against mixing BPM systems). A few
-DraftBallr BPM figures diverged substantially from an earlier, less-reliable search
-pass (e.g. Trey Kaufman-Renn and Jaron Pierre Jr. came back net-negative); those are
-flagged inline where the swing was large enough to change the read on the player.
+BPM/OBPM/DBPM source note: what is typed below is not what the page shows. Many of these
+were copied from DraftBallr's "BPM+" columns, which sit beside BPM and are another stat, and
+the top 3 of 2026 were another site's (B480). draft_from_cbb.py replaces all three with the
+BPM, OBPM and DBPM printed on his DraftBallr page (Barttorvik's own), kept in draft_bpm.json.
+Add a new man there, and read the plain columns, never the ones with a plus.
 """
 import datetime as _dt
 
