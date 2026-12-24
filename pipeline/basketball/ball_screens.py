@@ -30,6 +30,11 @@ The team block uses the team table as published (no pair sums).
 Nothing here guesses: a pair table that fails check_pairs, or a team whose pair sums don't sit
 where they always do against the team table (TEAM_RATIO), stops the whole family for the season
 (the stats are withheld with the reason, and the build log says which check failed).
+
+The team table can stop while the pair table goes on: from Dec 18 2026 the NBA served the same team rows
+every day (B510). teams_behind sees it from the two tables alone, and then only the team block is withheld
+(a stale count is not shown as today's); the players' numbers never read the team table, and are still held
+to the same TEAM_RATIO limits, per game (check_teams). The alarm is raised either way.
 """
 import os
 from collections import defaultdict
@@ -61,6 +66,9 @@ COUNTS = ("POSS", "PTS", "BALL_SCREENS", "SCREENS_REJECTED", "BH_RESCREEN", "BH_
 # 1.06-1.17; double screens and re-screens sit in more than one pair) and possessions 1.13 to 1.50
 # times. Outside these bounds the tables disagree about something and nothing is published.
 TEAM_RATIO = {"BALL_SCREENS": (1.0, 1.3), "POSS": (1.0, 2.0)}
+# While the team table is behind, the pairs' screens PER GAME can't fall this far under the team's either
+# (measured 0.970 to 1.086 on every day of Dec 18-23 2026, both sides; a game or two of lag moves it)
+LOW_PER_GAME = 0.9
 # the most screens a pair's coverage rows have been seen to fall short of its All row (see above)
 COV_GAP = 2
 
@@ -130,8 +138,22 @@ def check_pairs(rows, side):
     return out[:20]
 
 
-def check_teams(pair_rows, team_rows, side):
-    """Each team's pair sums against its team row (TEAM_RATIO); and the team rows' own partitions."""
+def teams_behind(pair_rows, team_rows):
+    """The teams whose own row covers fewer games than one of their pairs has played, which can't be when the
+    two tables are in step (0 of 30 teams, both sides, over all of 2025-26). Any one means the NBA stopped
+    updating the team table: it is written whole, so all 30 rows are as old."""
+    most = defaultdict(float)
+    for r in pair_rows:
+        if is_all(r):
+            most[r.get("TEAM_ID")] = max(most[r.get("TEAM_ID")], _n(r.get("GP")))
+    return [str(t.get("TEAM_ABBREVIATION")) for t in team_rows if most[t.get("TEAM_ID")] > _n(t.get("GP"))]
+
+
+def check_teams(pair_rows, team_rows, side, played=None):
+    """Each team's pair sums against its team row (TEAM_RATIO); and the team rows' own partitions.
+    played: {team id: games it has played}, given only when the team table is behind. The pairs then cover more
+    games than the team row, so the upper limits are held per game; the lower ones still hold on the totals
+    (more games can't hold fewer screens), with LOW_PER_GAME beside them. No games for a team: it fails."""
     out = []
     if len(team_rows) != 30:
         out.append(f"{side}: {len(team_rows)} team rows, not 30")
@@ -152,15 +174,25 @@ def check_teams(pair_rows, team_rows, side):
         for c, (lo, hi) in TEAM_RATIO.items():
             base = _n(t.get(c))
             r_ = sums[tid][c] / base if base else None
+            if played is not None and r_ is not None:
+                gp, n = _n(t.get("GP")), _n(played.get(tid))
+                if not gp or n < gp:
+                    out.append(f"{side}: team {t.get('TEAM_ABBREVIATION')} has {n:g} games played, its team row {gp:g}")
+                    continue
+                pg = r_ * gp / n
+                if r_ < lo or not (LOW_PER_GAME <= pg <= hi):
+                    out.append(f"{side}: team {t.get('TEAM_ABBREVIATION')} pairs sum to {sums[tid][c]:g} {c}, {r_:.3f} x its "
+                               f"team row and {pg:.3f} x per game; expected {lo} or more, and {LOW_PER_GAME} to {hi} per game")
+                continue
             if r_ is None or not (lo <= r_ <= hi):
                 out.append(f"{side}: team {t.get('TEAM_ABBREVIATION')} pairs sum to {sums[tid][c]:g} {c}, "
                            f"{'n/a' if r_ is None else f'{r_:.3f}'} x its team row ({base:g}); expected {lo} to {hi}")
     return out
 
 
-def check_season(off_pairs, def_pairs, off_teams, def_teams):
+def check_season(off_pairs, def_pairs, off_teams, def_teams, played=None):
     return (check_pairs(off_pairs, "offense") + check_pairs(def_pairs, "defense")
-            + check_teams(off_pairs, off_teams, "offense") + check_teams(def_pairs, def_teams, "defense"))
+            + check_teams(off_pairs, off_teams, "offense", played) + check_teams(def_pairs, def_teams, "defense", played))
 
 
 def alarm(msg, log=print):
@@ -176,6 +208,8 @@ def alarm(msg, log=print):
 
 # what a failed season says on the page (ext_files.season_doc's why), {season: {key: reason}}
 WHY = {}
+# what the team page says where the block would be, {season: text}, while the NBA's team table is behind
+TEAM_WHY = {}
 _GATED = {}
 
 
@@ -184,15 +218,19 @@ def why_text(season):
             "are left blank until they pass (the Control Room shows which check).")
 
 
-def gate(bs, season, log=print):
+def gate(bs, season, log=print, games=None):
     """The refresh gate both writers use (ext_engine's player bars and panel, teams_engine's block):
     the season's tables if every check passes, else None, with the alarm raised once and WHY[season]
-    set so the season file says why the stats are blank. bs: ext_fetch.ball_screens(season)."""
+    set so the season file says why the stats are blank. bs: ext_fetch.ball_screens(season).
+    games: a function giving {team id: games played}, asked only when the team table is behind its pairs
+    (teams_behind): then the season comes back without its team rows, and the alarm says so."""
     if not bs:
         return None
     if season in _GATED and _GATED[season][0] is bs:
         return _GATED[season][1]
-    problems = check_season(bs["off"], bs["def"], bs["toff"], bs["tdef"])
+    TEAM_WHY.pop(season, None)
+    behind = sorted(set(teams_behind(bs["off"], bs["toff"]) + teams_behind(bs["def"], bs["tdef"])))
+    problems = check_season(bs["off"], bs["def"], bs["toff"], bs["tdef"], (games() if games else {}) if behind else None)
     if problems:
         alarm(f"ball screens {season}: {len(problems)} check(s) failed, none published: " + "; ".join(problems[:3]), log)
         WHY[season] = {k: why_text(season) for k in KEYS}
@@ -200,6 +238,11 @@ def gate(bs, season, log=print):
     else:
         WHY.pop(season, None)
         out = bs
+        if behind:
+            alarm(f"ball screens {season}: the NBA's team table is behind its own player table for {len(behind)} team(s) "
+                  f"({', '.join(behind[:5])}); team numbers withheld, player numbers published", log)
+            TEAM_WHY[season] = f"not shown: the NBA's {season} team table is behind its player table"
+            out = dict(bs, toff=[], tdef=[])
     _GATED[season] = (bs, out)
     return out
 

@@ -33,7 +33,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-value.js'
 import '../../public/savant-paid.js'
-import { HUNDREDS, LOOK, ahead, boxOnly, crowned, givenBack, history, lift, lostOne, miss, played, price, secondOpinion, stands, staysOn, unhurt, worths } from './deal.mjs'
+import { HUNDREDS, LOOK, TREES_COUNT, TRUST, ahead, boxOnly, crowned, expected, givenBack, history, lift, lostOne, miss, played, price, secondOpinion, stands, staysOn, unhurt, worths } from './deal.mjs'
 import { apart, recount } from './twos.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -606,8 +606,8 @@ test('new deal gate: every forecast, worked out again', (t) => {
     for (const k in was) was[k].forEach((x, i) => { if (Math.abs(w[i] - x - p.if[k][i]) > tol[0]) bad.push(`${id} ${k}: ${w[i] - x} against ${p.if[k][i]}`) })
     priced(b).forEach((x, i) => { if (Math.abs(x.titles - p.if.titles[i]) > tol[0]) bad.push(`${id} titles: ${x.titles} against ${p.if.titles[i]}`) })
     FORE.stats.forEach((k, i) => {
-      const x = b.s[k], a = p.s[i]
-      if (Math.abs(x.off + x.mean - a[0]) > 0.0006 || Math.abs(x.mean - a[1]) > 0.0006 || (a[2] == null) !== !x.evidence || (a[2] != null && Math.abs((100 * x.now) / x.evidence - a[2]) > 0.501)) bad.push(`${id} ${k}: ${x.off + x.mean} ${(100 * x.now) / x.evidence}% against ${a}`)
+      const x = b.s[k], a = p.s[i], next = x.ahead ? x.ahead[0] : x.off
+      if (Math.abs(next + x.mean - a[0]) > 0.0006 || Math.abs(x.mean - a[1]) > 0.0006 || (a[2] == null) !== (x.share == null) || (a[2] != null && Math.abs(100 * x.share - a[2]) > 0.501)) bad.push(`${id} ${k}: ${next + x.mean} ${100 * x.share}% against ${a}`)
     })
   }
   assert.deepEqual(bad.slice(0, 8), [], `${bad.length} differ`)
@@ -972,17 +972,23 @@ test('injuries: the seasons on file are real ones we can check, and the nightly 
     assert.deepEqual([n, e], all[h].slice(0, 2), k); assert.ok(Object.values(all).every((q) => Math.abs(q[1]) <= Math.abs(e)), k)
   }
   // and his record alone says what his record and his draft slot say together, from his first season on
-  for (const [y, [n, , record, both]] of Object.entries(TESTS.slot_or_record)) assert.ok(n > 500 && both - record < 0.01, `after ${y} seasons`)
+  for (const [y, [n, , record, both]] of Object.entries(TESTS.slot_or_record)) assert.ok(n > 500 && record > 0.5 && record < 1 && both - record < 0.01, `after ${y} seasons: ${record}, ${both}`)
 })
 test('a new deal, one stat and one price worked by hand', () => {
   // two seasons of threes: 40% on 100 this season, 30% on 200 the last, position average 35% in both. Last season's 200 count
-  // 95% each: (100 x 5 - 190 x 5) / (41 + 100 + 190) = -1.36 points, so 33.64%, with 34% of the evidence from this season
+  // 95% each: (100 x 5 - 190 x 5) / (41 + 100 + 190) = -1.36 points, so 33.64% (his minutes and how proven he is are read this way, and what he will be by how big each sample is: expected, below)
   const card = (y, v, n) => [y, { pos: 'Guard', p: { age: 25, exp: 3 }, of: () => null, games: 82, min: 0, gp: 0, stat: { sh3: [v, n] } }]
   const H = { by: new Map([[1, new Map([card(2025, 40, 100), card(2024, 30, 200)])]]), tall: {}, mean: (y, pos, k) => (k === 'sh3' ? 35 : 0) }
   const x = stands(H, 1, 2025, 1, 30).s.sh3
-  assert.ok(Math.abs(x.off + 450 / 331) < 1e-9 && Math.abs(x.now / x.evidence - 100 / 290) < 1e-9)
+  assert.ok(Math.abs(x.off + 450 / 331) < 1e-9 && Math.abs(x.evidence - 290) < 1e-9)
   // with half the season left, last season is half a season nearer: it counts 0.95 to the 0.75
-  assert.ok(Math.abs(stands(H, 1, 2025, 0.5, 30).s.sh3.evidence - 100 - 200 * 0.95 ** 0.75) < 1e-9)
+  const half = stands(H, 1, 2025, 0.5, 30).s.sh3
+  assert.ok(Math.abs(half.evidence - 100 - 200 * 0.95 ** 0.75) < 1e-9)
+  // and what he will be is read from the same two seasons, this one a quarter of a season further from the next while it is half played
+  assert.deepEqual([x.ahead, half.ahead], [1, 1.25].map((when) => expected([[when, 100, 5], [2, 200, -5]], TRUST.sh3).ahead))
+  // 20 minutes over 50 games after 30 over 60: with a season back counting a fifth, 50 of 62 parts of the evidence are this season's
+  const m = stands({ ...H, by: new Map([[1, new Map([[2025, 20, 50], [2024, 30, 60]].map(([y, v, n]) => [y, { ...card(y, 0, 0)[1], stat: { mpg: [v, n] } }]))]]) }, 1, 2025, 1, 30).s.mpg
+  assert.ok(Math.abs(m.share - 50 / 62) < 1e-9 && m.ahead === undefined)
   // half of every game at 2 points per 100 above average: .5 x (.2162 + .0008336 x 81.8688 x 2) = 17.6% of the cap
   assert.ok(Math.abs(price({ minutes: 0.5, level: 2 }, { a: 0.2162, point: 0.0008336 }) - 0.17635) < 1e-4)
 })
@@ -1022,6 +1028,50 @@ test('a new deal: minutes past 34 count in part, by hand and as tested', () => {
   near(at(40, [34 / 48, 0.4]), 36.4); near(at(34, [34 / 48, 0.4]), 34); near(at(20, [34 / 48, 0.4]), 20); near(at(40), 40)
   for (const h of LEARNED.ahead) assert.ok(Math.abs(h.minutes.top[0] - 34 / 48) < 1e-7 && h.minutes.top[1] > 0 && h.minutes.top[1] < 1, JSON.stringify(h.minutes.top))
   for (const h of [1, 2, 3, 4, 5]) { const t = TESTS.top[h]; assert.ok(t.miss < t.miss_without && t.closer_in > 0.7 * t.seasons && Math.abs(t.high) < t.high_without, `${h} ahead: ${JSON.stringify(t)}`) }
+})
+test('a new deal: a big sample counts for more than a small one, by hand in both languages and as tested', () => {
+  // half of what sets men apart is theirs for good, and half of the rest lasts a season. At 100 shots luck counts as much as the man.
+  // One season of 100 shots, 1 over the average: .75 of it is still there next season and .625 the season after, and half of what he did was luck
+  const near = (a, b, say) => assert.ok(Math.abs(a - b) < 1e-9, `${say || ''} ${a} ${b}`), by = [0.5, 0.5, 100]
+  const one = expected([[1, 100, 1]], by, true)
+  near(one.ahead[0], 0.375); near(one.ahead[1], 0.3125); near(one.share, 1)
+  // 100 poor shots last season after 400 good ones: the older season has 11/18.5 of the say, and more two seasons out
+  const two = (h) => [0, 1].map((i) => expected([[1, 100, +!i], [2, 400, i]], by).ahead[h - 1])
+  near(expected([[1, 100, 0], [2, 400, 0]], by, true).share, 0.46875 / 1.15625); near(expected([[2, 400, 1]], by).share, 0)
+  near(two(1)[0], 0.46875 / 1.9375); near(two(1)[1], 0.6875 / 1.9375)
+  assert.ok(two(1)[1] > 1.4 * two(1)[0] && two(2)[1] / two(2)[0] > two(1)[1] / two(1)[0])
+  // the same shots the other way round, and last season has most of it
+  assert.ok(expected([[1, 400, 1], [2, 100, 0]], by).ahead[0] > 2 * expected([[1, 400, 0], [2, 100, 1]], by).ahead[0])
+  assert.deepEqual(expected([], by), { ahead: [0, 0, 0, 0, 0], share: null })
+  // forecast.py solves for every season at once: the same to nine places on made-up careers with holes in them, and the same numbers for every stat
+  const careers = [...Array(40).keys()].map((i) => [...Array(8).keys()].map((j) => ((i * 7 + j * 5) % 4 ? 30 + ((i * 131 + j * 97) % 2400) : 0)))
+  const r = spawnSync('python3', ['-c', `import sys, json, numpy as np
+sys.path.insert(0, 'pipeline/basketball/contract_value')
+import forecast as F
+n = np.array(json.loads(sys.argv[1]), float)
+when = np.arange(1.0, 9) + np.array([.3] + [0] * 7) * np.ones((len(n), 1))
+print(json.dumps({'trust': F.TRUST, 'reads': {k: [F.reads(n, when, *v, h).tolist() for h in range(1, 6)] for k, v in F.TRUST.items()}}))`, JSON.stringify(careers)], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 })
+  assert.equal(r.status, 0, r.stderr)
+  const py = JSON.parse(r.stdout), did = (i, j) => ((i * 13 + j * 29) % 17) / 4 - 2
+  assert.deepEqual(py.trust, TRUST)
+  for (const k in TRUST) careers.forEach((n, i) => {
+    const mine = expected(n.map((m, j) => [j ? j + 1 : 1.3, m, did(i, j)]).filter(([, m]) => m), TRUST[k], n[0] > 0).ahead
+    // (a season he did not play is there for forecast.py, with next to no sample: good to the sixth place)
+    mine.forEach((v, h) => assert.ok(Math.abs(v - py.reads[k][h][i].reduce((t, w, j) => t + w * (n[j] ? did(i, j) : 0), 0)) < 1e-5, `${k} career ${i}, ${h + 1} ahead`))
+  })
+  // every stat is guessed closer next season than with a set fade, on seasons the numbers were not learned on, and all but one further ahead
+  const T = Object.entries(TESTS.trust)
+  assert.deepEqual(T.map(([k]) => k).sort(), Object.keys(TRUST).sort())
+  for (const [k, { used, miss }] of T) {
+    assert.deepEqual(used, TRUST[k], k)
+    assert.ok(miss[0][1] < miss[0][0], `${k} next season: ${miss[0]}`)
+    miss.forEach(([fade, now], h) => assert.ok(now < fade * (k === 'oreb' ? 1.015 : 1), `${k}, ${h + 1} ahead: ${now} against ${fade}`))
+  }
+  // a short season a point or more worse than the full one before it: neither told the truth, and the forecast lands nearer than both
+  TESTS.short_or_long.forEach(([players, short, long, went, said], h) => {
+    assert.ok(players > 90 && short < went && went < long, `${h + 1} ahead: ${short} ${went} ${long}`)
+    assert.ok(Math.abs(said - went) < Math.min(went - short, long - went) / 2, `${h + 1} ahead: said ${said}, went on to ${went}`)
+  })
 })
 test('a new deal: the latest RAPM on file, and what a player without one is taken to have', () => {
   // BPM 4 over the average on 443 possessions, half of it settled: +2. No on/off
@@ -1119,8 +1169,8 @@ test('a new deal: the players most like him, by hand in both languages and as te
   const him = (age) => ({ s: S, lp: 0, exp: 9, rapm: [0, 0], age, ht: 79, wt: 215, pos: 'Guard', po: 0, lately: [0, 1, 2].map(() => ({ role: 0.5, can: 24, known: 1, idle: 0 })) }), says = secondOpinion(tree)
   const cases = [[29, 0.3, 0.15], [30.4, 0.1, 0.15], [30.5, 0.09, 0.075], [33, 0.1, 0.125]]
   for (const [age, line, want] of cases) assert.ok(Math.abs(says(him(age), 0, line) - want) < 1e-12, `${age} ${line}: ${says(him(age), 0, line)}`)
-  // three parts lines to one of trees, then a last step that doubles it: lines 20%, trees 32%, so 23% and 46%
-  assert.ok(Math.abs(lift(0.2, him(30), [0, 0, 0, 0, 0, 0], (w) => 2 * w, 0.0077, () => 0.32).worth - 0.46) < 1e-12)
+  // two parts lines to one of trees, then a last step that doubles it: lines 20%, trees 32%, so 24% and 48%
+  assert.ok(Math.abs(lift(0.2, him(30), [0, 0, 0, 0, 0, 0], (w) => 2 * w, 0.0077, () => [0.32, 1 / 3]).worth - 0.48) < 1e-12)
   const r = spawnSync('python3', ['-c', `import sys, json, numpy as np, pandas as pd
 sys.path.insert(0, 'pipeline/basketball/contract_value')
 import forecast as F
@@ -1134,6 +1184,9 @@ print(json.dumps([float(F.like_him(pd.DataFrame({'age': [a]}), np.array([[w]]), 
   // it earned its place: closer for everyone in every season ahead and in most years; a good deal closer for stars past 30, three seasons out and more; and no worse for the others
   const T = TESTS.trees
   assert.ok(T.everyone.every(([n, lines, , both, won, of]) => n > 4000 && both < lines && won / of > 0.6), JSON.stringify(T.everyone))
+  // how much they count for goes down in step with how many past players there are to learn from, and is the same in both languages
+  TREES_COUNT.forEach((x, i) => assert.ok(Math.abs(x / TREES_COUNT[0] - T.everyone[i][0] / T.everyone[0][0]) < 0.01, `${i + 1} ahead: ${x}`))
+  assert.ok(text('pipeline', 'basketball', 'contract_value', 'forecast.py').includes(`TOGETHER = np.array([${TREES_COUNT.map((x) => x.toFixed(2)).join(', ')}])`))
   // for stars past 30, with what aging gives back, against the lines with neither, three seasons out and more
   assert.ok(TESTS.aging['stars 30 and up'].slice(2).every(([n, lines, , both]) => n >= 40 && both < 0.95 * lines), JSON.stringify(TESTS.aging['stars 30 and up']))
   for (const k of ['stars 27 to 29', 'stars under 27']) assert.ok(T[k].reduce((a, v) => a + v[0] * v[3], 0) < 1.02 * T[k].reduce((a, v) => a + v[0] * v[1], 0), k)

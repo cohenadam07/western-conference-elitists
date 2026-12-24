@@ -164,6 +164,10 @@ test('a new deal: the length, what moves it, the older seasons and the board', a
   p.tap('[data-pv=deal][data-v="3"]')
   assert.match(p.words(p.d.getElementById('pvDeal')), /Age\d+ now, against the same player at 27−\$/)
   assert.ok(p.d.querySelectorAll('.pv-look tbody tr').length >= 12)
+  // big samples over small ones: what became of players whose short season was worse than the full one before it, as tested
+  const S = F.tested.short, much = (v) => `${Math.abs(v).toFixed(1)}`
+  assert.ok(p.words(p.d.querySelector('.pv-priced')).includes(`We checked ${S[0]} players whose short season was a point or more worse than the full one before it. The next season they landed in between, ${much(S[3])} points per 100 ${S[3] < 0 ? 'below' : 'above'} the average at their position. The short season had said ${much(S[1])} below, the full one ${much(S[2])} above, and the forecast ${much(S[4])} ${S[4] < 0 ? 'below' : 'above'}.`), p.words(p.d.querySelector('.pv-priced')).slice(0, 900))
+  assert.ok(S[1] < 0 && S[2] > 0)
   // one live card in 25, the shortest and the longest deal: whole sentences and numbers
   for (const x of JSON.parse(file('savant-current.json')).data[NOW].players.filter((_, i) => i % 25 === 0)) {
     p.w.selectPlayer(x.id)

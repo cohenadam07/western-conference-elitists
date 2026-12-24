@@ -6,6 +6,8 @@ Run once a year, when a season has finished and point.py has been run for it.
 
   look      how far back each stat should look: a season back counts d as much as the one after it, and the average at his
             position counts as K attempts (or possessions). Picked on next seasons through 2014-15, scored on 2015-16 on.
+  trust     the same with each season weighed by how far its sample can be trusted (forecast.TRUST), one to five seasons ahead. His level is read this way.
+  short_or_long  a short, worse season after a full, better one: which of the two told the truth, and where the forecast stood.
   level     points per 100 against an average player at his position, for each of the next five seasons. One ridge
             regression with four things to answer to at once: every team's net rating that season given who played (weight
             3 a team), and each player's own on/off (1), BPM (0.5) and Savant value (0.3), by how much he played.
@@ -24,7 +26,8 @@ Run once a year, when a season has finished and point.py has been run for it.
   aging     how much of what the lines take off past 30 is given back or taken off again (forecast.given_back),
             of his worth and, separately, of his minutes (forecast.stays_on): stars past 30 played 1 to 2.5 minutes a game more than the lines said.
   trees     the second opinion (forecast.like_him, trees.json.gz): decision trees on what every player was going into a summer and on what the
-            lines said of him, learned each summer from the ones before. Counts for a quarter from the first summer with 900 behind it.
+            lines said of him, learned each summer from the ones before. Counts for a third of next season and less of each one after
+            it (forecast.TOGETHER), from the first summer with 900 behind it.
   titles    each season priced by titles instead of wins (title_price.py), against every deal since 2011, first salary against the forecast
             made before it, held to the most he was allowed. It has to come closer, or this stops (tests.titles). And whether a star
             wins more than the same points spread out (star_wins.py): he does not. A forecast can miss, and the title curve is steeper going up than
@@ -47,6 +50,7 @@ The box scores are the Data Room's player_games tables (release assets), as past
   python3 pipeline/basketball/contract_value/forecast_fit.py draft                      rebuilds draft.json from the seed
   python3 pipeline/basketball/contract_value/forecast_fit.py playoffs                   rebuilds playoffs.json from the rotation files, once a
                                                                                         season's playoffs are over
+  python3 pipeline/basketball/contract_value/forecast_fit.py trust                      prints forecast.TRUST as it would be learned today (needs scipy)
 """
 import base64
 import bisect
@@ -174,7 +178,7 @@ def held_by(names, every):
 class Level:
     """The four-way regression for one season ahead."""
     def __init__(s, b, o, h, net, mins):
-        x = F.level_inputs(b)
+        x = F.level_inputs(b, h)
         s.names, v = list(x.columns), x.values.astype(float)
         s.w = np.where(o.known, o.poss / (o.poss + 2000), 0)
         ref = np.maximum(s.w, 0.01)
@@ -225,7 +229,7 @@ class Level:
 def ridge(x, y, use, every=RIDGE):
     v, t = x.values.astype(float), y[use]
     mean, sd = v[use].mean(0), v[use].std(0)
-    sd[sd == 0] = 1
+    sd[sd < 1e-4] = 1                          # the same for all of them, or for all but one man by a hair: it says nothing here
     z = (v[use] - mean) / sd
     by = np.linalg.solve(z.T @ z + np.diag(held_by(x.columns, every)), z.T @ (t - t.mean())) / sd
     return {"at": float(t.mean() - (mean * by).sum()), "by": dict(zip(x.columns, map(float, by)))}
@@ -287,6 +291,96 @@ def look(d, last):
         used = F.LOOK[k][2:]
         out[k] = {"best": [round(float(all_[1]), 2), round(all_[2])], "used": list(used), "miss": {"average": round(miss(np.zeros(len(y)), ~tr), 4), "last_season": round(miss(guess(one[1], one[2], 1), ~tr), 4),
                   "best": round(miss(guess(all_[1], all_[2]), ~tr), 4), "used": round(miss(guess(*used), ~tr), 4)}}
+    return out
+
+
+def seasons_after(d, k, last):
+    """For each of the next five seasons: what a stat was in up to F.BACK seasons before (newest first, `h` seasons back) against the average at his
+    position, their samples, what it then was, how much that counts, and whether it is one of the seasons learned from."""
+    x = d[["id", "y", "pos", k, k + "_n"]].set_axis(["id", "y", "pos", "v", "n"], axis=1)
+    x = x.assign(v=pd.to_numeric(x.v), n=pd.to_numeric(x.n).fillna(0))
+    x = x[x.v.notna() & (x.n > 0) & (x.y <= last)]
+    g = x.assign(vn=x.v * x.n).groupby(["y", "pos"])[["vn", "n"]].sum()
+    x["c"] = x.v - F.at(g.vn / g.n, x.y, x.pos).values
+    z, med, out = x.set_index(["id", "y"])[["c", "n"]], float(x.n.median()), []
+    for h in range(1, F.AHEAD + 1):
+        t = x[x.y >= 2000 + h - 1]
+        c, n = (np.stack(q, axis=1) for q in zip(*(F.at(z, t.id, t.y - h - j).fillna(0).values.T for j in range(F.BACK))))
+        use = n[:, :3].sum(axis=1) > 0
+        out.append((c[use], n[use], t.c.values[use], (t.n / (t.n + med)).values[use], (t.y <= 2014).values[use]))
+    return out, med
+
+
+def trusted(c, n, h, by):
+    return (F.reads(n, np.broadcast_to(np.arange(1.0, F.BACK + 1), n.shape), *by, h) * c).sum(axis=1)
+
+
+def trust(d, last):
+    """F.TRUST against F.LOOK's set fade on 2015-16 on, one to five seasons ahead: {stat: [[miss with the fade, miss by how far each sample can be trusted], ...]}.
+    `small`: next season for men with under a quarter of the usual sample this season and more than the usual one the season before, all seasons."""
+    out = {}
+    for k, by in F.TRUST.items():
+        rows, small, (back, own), (sets, med) = [], None, F.LOOK[k][2:], seasons_after(d, k, last)
+        for h, (c, n, y, w, learned) in enumerate(sets, 1):
+            v = back ** np.arange(F.BACK) * n
+            says = (v * c).sum(axis=1) / (v.sum(axis=1) + own), trusted(c, n, h, by)
+            miss = lambda who: [float(f"{np.sqrt(np.average((y - q)[who] ** 2, weights=w[who])):.5g}") for q in says]  # noqa: E731,B023
+            rows.append(miss(~learned))
+            if h == 1:
+                who = (n[:, 0] > 0) & (n[:, 0] < med / 4) & (n[:, 1] > med)
+                small = [int(who.sum()), *miss(who)]
+        out[k] = {"used": list(by), "miss": rows, "small": small}
+    return out
+
+
+def luck(d, k):
+    """For a shooting percentage, the attempts at which chance alone counts as much as how far men truly differ, seasons through 2014-15. Makes and
+    misses are coin flips, so this one is known and not learned: no sample settles sooner."""
+    if k not in ("sh3", "sh2", "ft"):
+        return 0.0
+    x = d[["y", "pos", k, k + "_n"]].set_axis(["y", "pos", "v", "n"], axis=1)
+    x = x.assign(v=pd.to_numeric(x.v), n=pd.to_numeric(x.n).fillna(0))
+    x = x[x.v.notna() & (x.n > 0) & (x.y <= 2014)]
+    g = x.assign(vn=x.v * x.n).groupby(["y", "pos"])[["vn", "n"]].sum()
+    mean = F.at(g.vn / g.n, x.y, x.pos).values
+    flip, w = mean * (100 - mean), x.n / (x.n + x.n.median())
+    return float((w * flip).sum() / (w * ((x.v - mean) ** 2 - flip / x.n)).sum())
+
+
+def learn_trust(only=None):
+    """Prints F.TRUST as the seasons through 2014-15 have it. Needs scipy; run it by hand when a stat is added."""
+    from scipy.optimize import minimize
+    last = int(F.load("public", "contract-value", "model.json")["last_finished"][:4])
+    d = F.cards(until=F.season(last))
+    for k in only or F.TRUST:
+        sets, med = seasons_after(d, k, last)
+        least = luck(d, k)
+        by = lambda p: (1 / (1 + np.exp(-p[0])), 1 / (1 + np.exp(-p[1])), max(med * np.exp(p[2]), least))  # noqa: E731,B023
+        miss = lambda p: sum(np.average((y - trusted(c, n, h, by(p)))[tr] ** 2, weights=w[tr]) for h, (c, n, y, w, tr) in enumerate(sets, 1) if h != 4)  # noqa: E731,B023
+        start = miss([0, 0.5, -1])
+        best = min((minimize(miss, p, method="Nelder-Mead", options={"maxiter": 90, "xatol": 0.03, "fatol": 1e-5 * start}) for p in ([0, 1.5, -1], [-2, 2, -1.5])), key=lambda q: q.fun)
+        print(k, [float(f"{v:.3g}") for v in by(best.x)], "in use", F.TRUST[k], flush=True)
+
+
+def short_or_long(b, d, o, lev):
+    """A short season (600 possessions or more, 55% of the one before or less) that was a point or more worse than the full one before it. Which told
+    the truth? [players, what the short one said, what the full one said, what they went on to do, the forecast], points per 100, one and two seasons on."""
+    m, z = {}, {}
+    for k in ("bp", "rt"):
+        x = d.assign(v=pd.to_numeric(d[k]), n=pd.to_numeric(d[k + "_n"]).fillna(0))
+        x = x[x.v.notna() & (x.n > 0)]
+        g = x.assign(vn=x.v * x.n).groupby(["y", "pos"])[["vn", "n"]].sum()
+        z[k] = x.assign(c=x.v - F.at(g.vn / g.n, x.y, x.pos).values).set_index(["id", "y"])[["c", "n"]]
+    for j in (0, 1):
+        q = [F.at(z[k], b.id, b.y - j).fillna(0) for k in ("bp", "rt")]
+        m[j] = (q[0].c.values + q[1].c.values) / 2, q[1].n.values
+    who = (m[1][1] >= 3000) & (m[0][1] >= 600) & (m[0][1] <= 0.55 * m[1][1]) & (m[1][0] - m[0][0] >= 1) & ~np.isnan(lev[:, 0])
+    out = []
+    for h in (0, 1):
+        q = o[h]
+        k = who & q.known.values & (q.poss.values >= 1000) & ~np.isnan(lev[:, h])
+        w = (q.poss.values / (q.poss.values + 2000))[k]
+        out.append([int(k.sum()), *(round(float(np.average(v[k], weights=w)), 2) for v in (m[0][0], m[1][0], (q.rate.values + q.bc.values) / 2, lev[:, h]))])
     return out
 
 
@@ -425,7 +519,7 @@ def second_opinion(b, w, raw, last):
             now, use = (b.y == t - 1).values & ~np.isnan(w[:, h]), ok & (b.y + h + 1 <= t - 1).values
             if use.sum() >= 900 and now.any():
                 said = F.like_him(b[now], w[now][:, [h]], {"cuts": cuts, "ahead": [grow_trees(v[use], raw[use, h])]})[:, 0]
-                alone[now, h], out[now, h] = said, (1 - F.TOGETHER) * w[now, h] + F.TOGETHER * said
+                alone[now, h], out[now, h] = said, (1 - F.TOGETHER[h]) * w[now, h] + F.TOGETHER[h] * said
         forest.append(grow_trees(v[ok], raw[ok, h]))
     return {"cuts": cuts, "ahead": forest}, out, alone
 
@@ -710,7 +804,7 @@ def under_way(b, o, model, folder):
         for way, cols in (("this_season_alone", now), ("used", used)):
             e_ = []
             for h in range(3):
-                level = np.nan_to_num(F.line(F.level_inputs(q), model["ahead"][h]["level"]))
+                level = np.nan_to_num(F.line(F.level_inputs(q, h + 1), model["ahead"][h]["level"]))
                 e = 48 * (o[h].ms.values[z.k] - np.clip(F.minutes_of(q.assign(**cols), level, model["ahead"][h]["minutes"]), 0, model["ahead"][h]["most"]))[who & o[h].known.values[z.k]]
                 e_.append([round(float(e.mean()), 2), round(rms(e), 2)])
             out["miss"][name][way] = e_
@@ -880,7 +974,7 @@ def main(folder):
     for h in range(1, F.AHEAD + 1):
         q = o[h - 1]
         L = Level(b, q, h, net, mins)
-        z30 = np.c_[(F.level_inputs(b30).values.astype(float) - L.mean) / L.sd, np.zeros((n, 2))]
+        z30 = np.c_[(F.level_inputs(b30, h).values.astype(float) - L.mean) / L.sd, np.zeros((n, 2))]
         team, team_few = np.full(len(L.net), np.nan), np.full(len(L.net), np.nan)
         for t in range(TEST, last + 1 + h):                 # past the last season: its own model, for the seasons not played yet
             c, few = L.fit(min(t, last + 1), without=True)
@@ -1063,6 +1157,8 @@ def main(folder):
                        "aging": tests["aging"],
                        "span": {k: tests["span"][k] for k in ("from", "to", "all", "each_summer")}}
     tests["look"] = look(d, last)
+    tests["trust"], tests["short_or_long"] = trust(d, last), short_or_long(b, d, o, lev)
+    model["tested"]["short"] = tests["short_or_long"][0]
     tests["rapm_none"] = rapm_none(b)
     tests["rapm_hold"] = rapm_hold(last)
     tests["after_injury"] = after_injury(b, o, ms)
@@ -1097,4 +1193,4 @@ def main(folder):
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    {"draft": draft, "playoffs": playoffs}.get(sys.argv[1], lambda: main(sys.argv[1]))()
+    {"draft": draft, "playoffs": playoffs, "trust": learn_trust}.get(sys.argv[1], lambda: main(sys.argv[1]))()

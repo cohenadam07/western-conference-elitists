@@ -422,6 +422,7 @@ function renderTeamPage(){
       +'<tr><td class="l">'+(ok(bd.n)?bd.n.toLocaleString('en-US')+' screens':'')+'</td><td>'+f1(bd.per100)+' '+rk('bs_d_per100')+'</td><td>'+p2(bd.ppp)+' '+rk('bs_d_ppp')+'</td><td>'+sh(bd.over)+'</td><td>'+sh(bd.under)+'</td><td>'+sh(bd.swb)+'</td><td>'+sh(bd.drop)+'</td><td>'+sh(bd.touch)+'</td><td>'+sh(bd.show)+'</td><td>'+sh(bd.blitz)+'</td></tr></table>'
       +'<p class="sv-note">Over, under and switch: what the ball handler’s defender did. Drop, up to touch, show and blitz: the screener’s defender. Each is a share of the screens; Pts / poss counts every possession with a ball screen.</p>';
   }
+  else if(t.bs&&t.bs.why) h+='<h3>'+xk('Ball screens','tm_bs')+' <span class="tp-unq">'+esc(t.bs.why)+'</span></h3>';
   else if(s<'2025-26') h+='<h3>'+xk('Ball screens','tm_bs')+' <span class="tp-unq">not tracked before 2025-26 (the NBA’s table starts there)</span></h3>';
   if(t.sched){
     var sc=t.sched;

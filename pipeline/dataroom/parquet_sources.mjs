@@ -211,6 +211,13 @@ export const TEXT_IDS = { 'cfb.plays': ['play_id'] }
 // Whether a table's seasons live in the release (not on the site, not built here from other tables).
 export const releaseHosted = (sport, table) => !EXTRA[`${sport}.${table}`] && ((catalog().sports[sport] || {})[table] || {}).hosting === 'release'
 
+// The same for a season of a release-hosted table (B487): the catalog names each published file with its checksum, so a
+// season whose file was replaced shows without a download. null for every other table, and where the catalog has none.
+export function releaseSha(sport, table, season) {
+  if (!releaseHosted(sport, table)) return null
+  return ((((catalog().sports[sport] || {})[table] || {}).seasons || {})[season] || {}).sha256 || null
+}
+
 export function sourceFor(sport, table) {
   if (EXTRA[`${sport}.${table}`]) return EXTRA[`${sport}.${table}`]
   const entry = (catalog().sports[sport] || {})[table]

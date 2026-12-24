@@ -446,7 +446,7 @@ def nba_pass(season, players, live=False, log=print):
 
     # ball screens (the NBA's Ball Screen Actions, 2025-26 on): ball_screens.py; a table that fails
     # its checks publishes none of them for the season, and raises the run's alarm
-    bs = BS.gate(F.ball_screens(season), season, log)
+    bs = BS.gate(F.ball_screens(season), season, log, lambda: F.team_games(season))
     if bs:
         for pid, vals in BS.player_values(bs["off"], bs["def"], season_poss).items():
             for key, (v, n) in vals.items():

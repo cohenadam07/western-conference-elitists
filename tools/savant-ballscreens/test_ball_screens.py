@@ -196,5 +196,93 @@ class FailurePath(unittest.TestCase):
         self.assertEqual(self.alarms(), "")
 
 
+BEHIND = json.load(open(os.path.join(HERE, "fixture_team_table_behind.json"), encoding="utf-8"))["days"]
+
+
+def real_day(day):
+    """(pairs, teams) per side from a real day's totals: one All pair row a team, holding its pairs' sums."""
+    out = {}
+    for side in ("offense", "defense"):
+        base, teams, pairs = (TOFF if side == "offense" else TDEF), [], []
+        for tid, ab, gp, scr, poss, pgp, pscr, pposs in BEHIND[day][side]:
+            def row(n, p, g):
+                r = dict(base, TEAM_ID=tid, TEAM_ABBREVIATION=ab, GP=g, POSS=p, BALL_SCREENS=n)
+                for part in BS.PARTS.values():
+                    r.update({c: 0 for c in part}, **{part[0]: n})
+                return r
+            teams.append(row(scr, poss, gp))
+            pairs.append(dict(row(pscr, pposs, pgp), SC_DEF_COVERAGE="All", BALL_HANDLER_PLAYER_ID=1, SCREENER_PLAYER_ID=2,
+                              BALL_HANDLER_DEFENDER_PLAYER_ID=1, SCREENER_DEFENDER_PLAYER_ID=2))
+        out[side] = (pairs, teams)
+    return dict(off=out["offense"][0], toff=out["offense"][1], **{"def": out["defense"][0]}, tdef=out["defense"][1])
+
+
+class TeamTableBehind(FailurePath):
+    """B510: the NBA served the same team table every day from Dec 18 2026 while the pair table went on."""
+    def played(self, day):
+        return {int(k): v for k, v in BEHIND[day]["played"].items()}
+
+    def gate(self, bs, played):
+        return BS.gate(bs, "2026-27", lambda *_: None, lambda: played)
+
+    def test_the_real_days(self):
+        for day, off, dfn in (("2026-12-18", 2, 3), ("2026-12-23", 20, 13)):
+            bs = real_day(day)
+            self.assertEqual(len(BS.teams_behind(bs["off"], bs["toff"])), off)
+            self.assertEqual(len(BS.teams_behind(bs["def"], bs["tdef"])), dfn)
+            got = self.gate(bs, self.played(day))
+            self.assertEqual((got["off"], got["def"]), (bs["off"], bs["def"]))     # the players' numbers go out
+            self.assertEqual((got["toff"], got["tdef"]), ([], []))                 # the stale team rows don't
+            self.assertNotIn("2026-27", BS.WHY)
+            self.assertIn("team table is behind", BS.TEAM_WHY["2026-27"])
+        self.assertEqual(self.alarms().count("team numbers withheld"), 2)          # and the run still goes red
+        self.assertEqual(BS.team_blocks(got["toff"], got["tdef"]), {})
+
+    def test_in_step_is_not_behind(self):
+        self.assertEqual(BS.teams_behind(OFF, [TOFF]) + BS.teams_behind(DEF, [TDEF]), [])
+        self.assertIsNotNone(self.gate(self.bs(), {}))
+        self.assertNotIn("2026-27", BS.TEAM_WHY)
+
+    def blocked(self, change, played=None, needle="per game"):
+        bs = real_day("2026-12-23")
+        change(bs)
+        self.assertIsNone(self.gate(bs, self.played("2026-12-23") if played is None else played))
+        self.assertIn(needle, self.alarms())
+        self.assertEqual(set(BS.WHY["2026-27"]), set(BS.KEYS))
+        self.assertNotIn("2026-27", BS.TEAM_WHY)
+
+    @staticmethod
+    def scale(k):
+        def go(bs):
+            r = bs["off"][0]
+            for c in ("BALL_SCREENS", "POSS") + tuple(c for part in BS.PARTS.values() for c in part):
+                r[c] *= k
+        return go
+
+    def test_too_many_pair_screens_still_blocks(self):
+        self.blocked(self.scale(1.3))
+
+    def test_too_few_pair_screens_still_blocks(self):
+        self.blocked(self.scale(0.8))
+
+    def test_no_game_counts_blocks(self):
+        self.blocked(lambda bs: None, {}, "has 0 games played")
+
+    def test_the_team_page_gets_the_reason(self):
+        import types
+        import teams_engine as TE
+        bs = real_day("2026-12-23")
+        fake = types.SimpleNamespace(ball_screens=lambda s: bs, team_games=lambda s: self.played("2026-12-23"), team_ids=lambda: [1, 2])
+        old, sys.modules["ext_fetch"] = sys.modules.get("ext_fetch"), fake
+        try:
+            got = TE.ball_screen_blocks("2026-27")
+        finally:
+            if old is None:
+                del sys.modules["ext_fetch"]
+            else:
+                sys.modules["ext_fetch"] = old
+        self.assertEqual(got, {t: {"why": "not shown: the NBA's 2026-27 team table is behind its player table"} for t in (1, 2)})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
