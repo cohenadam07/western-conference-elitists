@@ -369,11 +369,16 @@ def espn_open():
     return out
 
 
+def hosted(folder, table):
+    """Tonight's Data Room files of one NBA table, oldest season first, where pipeline/dataroom/nba.py leaves them."""
+    folder = folder or os.environ.get("DATAROOM_HOSTED")
+    return sorted(glob.glob(os.path.join(folder, "nba", table, "????-??.json.gz"))) if folder else []
+
+
 def tonight(folder=None, listed=espn_open, today=None):
     """The season being played, from tonight's box scores and ESPN's open injuries. True if the file was brought up to date."""
     data = json.load(open(OUT, encoding="utf-8"))
-    folder = folder or os.environ.get("DATAROOM_HOSTED")
-    paths = sorted(glob.glob(os.path.join(folder, "nba-player_games-*.json.gz"))) if folder else []
+    paths = hosted(folder, "player_games")
     if not paths:
         return False
     y = int(re.search(r"(\d{4})-\d\d\.json", paths[-1]).group(1))

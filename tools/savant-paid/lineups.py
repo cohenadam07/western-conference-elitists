@@ -3,7 +3,9 @@
 
 pipeline/basketball/contract_value/mix.py boils each season's lineups down to one table of men by men and solves that. This keeps every
 stretch of play as its own two rows, takes what the ten men's box scores said off each row's points, and walks to the answer by
-conjugate gradients, so the two share only the published files and the settings written in mix.json, past.json and here.
+conjugate gradients, so the two share only the published files and the settings written in mix.json, past.json and here. The luck on
+twos away from the rim is on file by man (twos.json, counted a second time by twos.mjs): half of it comes out before defense is read. Centers
+get what opponents shot at them on top.
 
     rating(season)    {id: [box score, lineups beyond it, box score this season alone, lineups this season alone]}
 """
@@ -22,6 +24,8 @@ BACK = 0.5                    # lineups: each season back counts half
 FEW = 400                     # possessions of what his minutes a game say of him, in with his own
 POOR = -1.0                   # what a man with nothing on file is taken for, each end
 LEAN = 94                     # threes of league shooting in with his own
+LUCK = 0.5                    # of opponents' luck on twos away from the rim, out of defense
+GUARDED = 300                 # shots at the average center's in with a center's own; this season counts 1, the one before .5, then .25
 _ROWS, _CARDS, _MAN = {}, {}, {}        # _MAN: a number for each id, in the order they turn up (a few ids are not numbers)
 
 
@@ -126,8 +130,40 @@ def stretches(y):
     return _ROWS.setdefault(y, (np.array(ball, np.int32), np.array(stop, np.int32), np.array(n, float), np.array(pts), np.array(home)))
 
 
+def luck(y):
+    """One season of twos.json: {id: (points past usual with him on the floor, his side's, the other's)}, the home side's less the road's, and all of them."""
+    for f in ("twos.json", "twos_now.json"):
+        with open(os.path.join(SET, f), encoding="utf-8") as h:
+            t = json.load(h)["seasons"].get(name(y))
+        if t:
+            return t["men"], t["home"], t["all"]
+    return {}, 0.0, 0.0
+
+
+def at_centers(y, rows_of, looks):
+    """{id: points of FG% opponents shot under their usual against him, past the average center, held}: the centers of season y."""
+    tables = []
+    for back, w in enumerate(looks):
+        f = os.path.join(PUB, "savant-ext", "s", name(y - back) + ".json")
+        x = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {"keys": []}
+        if "dfgall" in x["keys"]:
+            tables.append((w, x["keys"].index("dfgall"), x["players"]))
+    said_ = {}
+    for r in rows_of(name(y)):
+        if r["pos"] == "Center" and r["poss"]:
+            lines = [(w, p[str(r["id"])]["season"][k]) for w, k, p in tables if len((p.get(str(r["id"])) or {}).get("season") or []) > k]
+            lines = [(w * c[1], c[0]) for w, c in lines if c and c[0] is not None and c[1]]
+            if lines:
+                n = sum(a for a, _ in lines)
+                said_[str(r["id"])] = (n, sum(a * v for a, v in lines) / n)
+    every = sum(n for n, _ in said_.values())
+    mean = sum(n * v for n, v in said_.values()) / every if every else 0.0
+    return {i: (mean - v) * n / (n + GUARDED) for i, (n, v) in said_.items()}
+
+
 def beyond(years, base):
-    """{id: (offense, defense)}: what each man's lineups did past what the ten box scores said, held toward nothing. Each season keeps its own level and home edge."""
+    """{id: (offense, defense)}: what each man's lineups did past what the ten box scores said, held toward nothing. Each season keeps its own level and home edge.
+    Solved twice: on the points as scored, for offense, and with the luck on twos out, for defense."""
     got = [(BACK ** k, stretches(y)) for k, y in enumerate(years)]
     got = [(w, x) for w, x in got if x]
     men = np.unique(np.concatenate([np.r_[x[0].ravel(), x[1].ravel()] for _, x in got]))
@@ -151,24 +187,35 @@ def beyond(years, base):
         out = np.bincount(at.ravel(), (r[:, None] * sign).ravel(), size)
         return out + np.bincount(which, r, size) + np.bincount(which + seasons, r * home, size)
 
+    lucky = np.zeros(size)
+    for k, (part, _) in enumerate(got):
+        his, at_home, every = luck([y for y in years if stretches(y)][k])
+        for i, (own, theirs) in his.items():
+            if i in ids:
+                lucky[ids[i]] += part * own
+                lucky[m + ids[i]] -= part * theirs
+        lucky[2 * m + k], lucky[2 * m + seasons + k] = part * every, part * at_home
+
     scale = 1 / (hold + np.bincount(at.ravel(), np.repeat(w, 10), size) + np.bincount(which, w, size) + np.bincount(which + seasons, w, size))
-    b = np.zeros(size)
-    r = back(w * left)
-    z = scale * r
-    p, was, stop = z.copy(), r @ z, 1e-22 * (r @ (scale * r))
-    for _ in range(3000):
-        q = back(w * forward(p)) + hold * p
-        step = was / (p @ q)
-        b += step * p
-        r -= step * q
+    def walk(r):
+        b, r = np.zeros(size), r.copy()
         z = scale * r
-        now = r @ z
-        if now < stop:
-            break
-        p, was = z + now / was * p, now
-    else:
+        p, was, stop = z.copy(), r @ z, 1e-22 * (r @ (scale * r))
+        for _ in range(3000):
+            q = back(w * forward(p)) + hold * p
+            step = was / (p @ q)
+            b += step * p
+            r -= step * q
+            z = scale * r
+            now = r @ z
+            if now < stop:
+                return b
+            p, was = z + now / was * p, now
         raise SystemExit("lineups.py: the lineups did not settle")
-    return {i: (b[k], b[m + k]) for i, k in ids.items()}
+
+    pull = back(w * left)
+    ball, stops = walk(pull), walk(pull - LUCK * 100 * lucky)
+    return {i: (ball[k], stops[m + k]) for i, k in ids.items()}
 
 
 START = None
@@ -191,8 +238,9 @@ def rating(season, rows_of):
     def both(years, looks):
         b = box(y, START, looks, table, lines)
         more = beyond(years, b)
+        guards = at_centers(y, rows_of, (1, 0.5, 0.25) if len(years) > 1 else (1,))
         low = (POOR * (START[0] + 2 * START[2]), POOR * (START[1] + 2 * START[3]))
-        return {i: (sum(a * x for a, x in zip(k, b.get(i, low))), sum(a * x for a, x in zip(k, v))) for i, v in more.items()}
+        return {i: (sum(a * x for a, x in zip(k, b.get(i, low))), sum(a * x for a, x in zip(k, v)) + m["weights"]["saves"] * guards.get(i, 0.0)) for i, v in more.items()}
 
     whole = both([t for t in range(y, y - LONG, -1) if t >= 2003], [1.0, *load("past.json")["rate"]])
     alone = both([y], [1.0])

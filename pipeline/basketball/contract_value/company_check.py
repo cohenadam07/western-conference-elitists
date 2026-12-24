@@ -42,7 +42,9 @@ def known(weights, start):
     now = {int(y): mix.lifted(int(y), start) for y in d.y.unique()}
     v = np.array([now[y].get(i, np.full(4, np.nan)) for i, y in zip(d.id.astype(int), d.y.astype(int))])
     k = np.array([weights["off"], weights["def"]])
-    x = pd.DataFrame({"box": v[:, :2] @ k, "more": v[:, 2:] @ k, "starts": [mix.started(F.season(int(y))).get(int(i), np.nan) * weights["starts"] for i, y in zip(d.id, d.y)]})
+    guards = {int(y): mix.saved(int(y)) for y in d.y.unique()}
+    saves = np.array([guards[y].get(i, 0.0) for i, y in zip(d.id.astype(int), d.y.astype(int))]) * weights["saves"]
+    x = pd.DataFrame({"box": v[:, :2] @ k, "more": v[:, 2:] @ k + saves, "starts": [mix.started(F.season(int(y))).get(int(i), np.nan) * weights["starts"] for i, y in zip(d.id, d.y)]})
     x = mix.centred(d, x).values
     a, p = d.age.fillna(27).values.astype(float), d.poss.values.astype(float)
     team, gp = dict(zip(zip(d.id, d.y), d.team)), dict(zip(zip(d.id, d.y), d.gp))

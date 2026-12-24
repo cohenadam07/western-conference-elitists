@@ -74,7 +74,8 @@ import value as SV  # noqa: E402
 from injuries import WORDS  # noqa: E402
 
 FIRST = "1996-97"                 # the first season with counted possessions
-PROVEN = 2.0                      # a rating a point above this is a star, whose games lost hurt count as played in how proven he is; none at it or below
+PROVEN = 2.0                      # a rating a point above this is a star, whose games lost hurt count as played in how proven he is; none at it or below. And
+                                  # part way through a season, whose missing possessions so far are filled in at his role before his minutes are read
 BACK = 8                          # seasons a stat may look back, this one included
 AHEAD = 5                         # seasons forecast
 SO_FAR = 5               # games of a season under way that say as much of his role as all of the last one
@@ -364,6 +365,10 @@ def settled(d, part=1.0, only=None, unhurt=False):
             hurt = np.minimum(lag[j][["heals", "lasts", "nags"]].sum(axis=1).values, 1) * (np.where(now, part, 1.0) if j == 0 else 1.0)
             n = n + (lag[j].extra.values * lag[j].usual.values / 48 * (np.where(now, part, 1.0) if j == 0 else 1.0) if unhurt else proven * hurt * r[j]["role"]) * 100 * FULL
         b["know"] += LOOK["rt"][2] ** j * n / (np.where(now, part, 1.0) if j == 0 else 1.0)
+        if j == 0:
+            # and what he is short of a season under way, at his role, for the part still to come: "at its pace" reads 3 games of 30 as a whole season lost.
+            # It counts for a star's minutes and nowhere else (minutes_inputs)
+            b["owed"] = np.where(now, (1 - part) * np.maximum(r[0]["role"] * 100 * FULL - n / part, 0), 0.0)
     # one torn ACL, Achilles or knee tendon can take two seasons, and is still one injury
     bad, tear = [r[j]["hurt"] >= REPEAT for j in range(3)], [tore(b.id, b.y - j) > 0 for j in range(3)]
     same = sum((bad[j] & bad[j + 1] & tear[j] & tear[j + 1]).astype(int) for j in range(2))
@@ -417,7 +422,9 @@ def minutes_inputs(b, level):
                       "low": np.maximum(0.2 - b.role0, 0)})
     x["age"], x["young"], x["old"], x["older"] = a - 27, young, old, older
     x["young_role"], x["old_role"], x["older_role"] = young * b.role0, old * b.role0, older * b.role0
-    s = np.log(b.know + 500)
+    # a star who has played little of the season under way is not less proven for it: forecasts made 15, 30 and 45 games into 2011 to 2024 had such men
+    # at 29.9 minutes, and they played 31.4. Closer for them in 12 of 14 seasons next year and 10 of 13 the year after; worse for anyone below a star
+    s = np.log(b.know + 500 + b.owed * np.clip(level - PROVEN, 0, 1))
     x["level"], x["good"], x["poor"] = level, np.maximum(level, 0), np.minimum(level + 3, 0)
     x["level_role"], x["level_old"], x["sample"], x["level_sample"] = level * b.role0, level * old, s, level * s
     # a good player keeps his minutes longer. Counted up to +3 only: past that there are too few old stars to learn from,
@@ -432,6 +439,8 @@ def minutes_inputs(b, level):
     x["pick_role"], x["pick_new"] = x["pick"] * b.role0, x["pick"] * 1000 / (1000 + b.know)
     x["po"], x["young_po"] = b.po, b.po * np.clip(GROWN + 0.5 - b.age, 0, 3) / 3
     x["height"], x["weight"], x["weight_old"] = b.ht - 79, (b.wt - 215) / 10, (b.wt - 215) / 10 * old
+    # coaches keep the men who carry an offense on the floor longer than their level says
+    x["usg"], x["usg_good"] = b.f_usg, b.f_usg * np.clip(level, 0, 3)
     return x
 
 

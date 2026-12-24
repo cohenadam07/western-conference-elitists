@@ -106,10 +106,10 @@ export function buildContractApi({ publicDir, html, only = null }) {
     whole = { season: now, contracts: W.list.length, caps: fore.caps, cap_growth: fore.grow, players: {} }
     for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...(w.like ? { like: [w.like.rank, w.like.of, $(w.like.lo), $(w.like.hi)] } : {}), ...(SP.thin(fore, id) ? { low: 1 } : {}), ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
       // injuries ignored: worth minus pay, worth, its place, its place among the 40 paid like him, this season's worth, and 1 when he has not played and next season's stands in
-      ...(H[id] && !H[id].none ? { well: [$(H[id].net), $(H[id].worth), H[id].rank, H[id].like.rank, $(H[id].years[0].worth), ...(H[id].next ? [1] : [])] } : {}),
+      ...(H[id] && !H[id].none ? { well: [$(H[id].net), $(H[id].worth), H[id].rank, H[id].like.rank, $(H[id].year), ...(H[id].next ? [1] : [])] } : {}),
       // eight in ten players forecast like him, each season after this one, as percents of its cap
       ...(w.years[1]?.hi != null ? { likely: w.years.slice(1).map((y) => [+(100 * y.lo / S.cap).toFixed(1), +(100 * y.hi / S.cap).toFixed(1)]) } : {}),
-      ...(w.ext ? { now: part(w.now), ext: part(w.ext) } : {}), years: w.years.map((y) => [y.season, $(y.salary), +(100 * y.pay / S.cap).toFixed(2), +(100 * y.worth / S.cap).toFixed(2), $(y.counts), ...(y.who ? [y.who, +y.stays?.toFixed(3) || 0, y.due] : [])]) }
+      ...(w.ext ? { now: part(w.now), ext: part(w.ext) } : {}), rest: +w.years[0].rest.toFixed(3), years: w.years.map((y) => [y.season, $(y.salary), +(100 * y.pay / S.cap / (y.rest || 1)).toFixed(2), +(100 * y.worth / S.cap / (y.rest || 1)).toFixed(2), $(y.counts), ...(y.who ? [y.who, +y.stays?.toFixed(3) || 0, y.due] : [])]) }
   }
   const T = model.tested, F = fore?.tested
   const meta = { schema: 1, product: 'NBA Savant, Value tab', url: 'https://wcehoops.com/nba-savant', generated: M.DATA.generated, through: M.DATA.current?.through || null, current: now, seasons: Object.keys(seasons), priced_from: model.priced_from, peers: SP.PEERS,

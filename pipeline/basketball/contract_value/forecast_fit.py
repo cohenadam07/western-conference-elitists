@@ -58,6 +58,7 @@ import pandas as pd
 
 import forecast as F
 import star_wins
+import twos
 
 TASKS = {"team": 3.0, "onoff": 1.0, "bpm": 0.5, "rate": 0.3}
 RIDGE = 20.0
@@ -405,8 +406,16 @@ def closer(b, w, both, alone, raw):
     return out
 
 
+def late(c, y, opened={}):  # noqa: B006
+    """Signed after opening night: his first salary is for the part of a season that was left, and a forecast is for a whole one."""
+    if y not in opened:
+        g = twos.read(os.path.join(F.ROOT, "public", "bcs", "data", "games", F.season(y) + ".json.gz"))
+        opened[y] = min(r[g[1]["date"]] for r in g[0] if r[g[1]["type"]] == "RS")
+    return c["signed"] > opened[y]
+
+
 def signed(b, w):
-    """Every deal since SIGNED_FROM that was not a minimum: first salary, forecast, and the most he could be paid, as shares of the cap."""
+    """Every deal since SIGNED_FROM that was not a minimum, nor signed with the season under way: first salary, forecast, and the most he could be paid, as shares of the cap."""
     ids, row, caps, out = {}, {k: i for i, k in enumerate(zip(b.id, b.y))}, {}, []
     folder = os.path.join(F.ROOT, "public", "contracts", "p")
     for f in os.listdir(folder):
@@ -417,7 +426,7 @@ def signed(b, w):
         a = c["seasons"][0]
         y = int(a["season"][:4])
         i = row.get((ids.get(c["br_id"]), y - 1))
-        if a["type"] == "minimum" or y < SIGNED_FROM or i is None or np.isnan(w[i, 0]):
+        if a["type"] == "minimum" or y < SIGNED_FROM or i is None or np.isnan(w[i, 0]) or late(c, y):
             continue
         pay = a["pay"] / caps.setdefault(a["season"], F.load("public", "contracts", "s", a["season"] + ".json")["cap"])
         years = b.exp.iloc[i] + 1
@@ -439,7 +448,14 @@ def titles(d, wins):
     return out
 
 
-def misses(b, w, ms, o, prices):
+def held(q, level):
+    """How good he turned out to be, in points per 100, held toward what was forecast by 900 possessions: a man who barely played says little against it.
+    Toward the average instead, every star who missed time looked like a forecast that was too high."""
+    did, n = (q.rate.values + q.bc.values) / 2, q.poss.values
+    return np.where(n > 0, level + (np.nan_to_num(did) - level) * n / (n + 900), level)
+
+
+def misses(b, w, lev, ms, o, prices):
     """How far a forecast lands from what he does, in points a game against a man any team can have, for each season ahead: two functions of the
     summer, which know only seasons played by then. The first summers borrow the first ones measured. One is the spread for a regular (F.THIN
     minutes a game or more), one number a season; the other what it is read from by minutes and age (F.spread)."""
@@ -449,8 +465,7 @@ def misses(b, w, ms, o, prices):
         e[now] = -F.points_in(w[now], ms[now], p) - p["free"] * ms[now] * 48 / F.TP.STARTER
         for h in range(F.AHEAD):
             q = o[h][now]
-            held = (q.rate.values + q.bc.values) / 2 * q.poss.values / (q.poss.values + 900)
-            e[now, h] += np.where(q.known.values, (held + p["free"] * 48 / F.TP.STARTER) * q.ms.values, np.nan)
+            e[now, h] += np.where(q.known.values, (held(q, lev[now, h]) + p["free"] * 48 / F.TP.STARTER) * q.ms.values, np.nan)
     big = np.where(48 * ms < F.THIN, np.nan, e)
 
     def seen(y, h, v):
@@ -465,7 +480,7 @@ def misses(b, w, ms, o, prices):
 
 
 def deals(b, w):
-    """Every negotiated deal that was not a maximum: his first salary, and the average, against the forecast made before it."""
+    """Every negotiated deal that was not a maximum, nor signed with the season under way: his first salary, and the average, against the forecast made before it."""
     ids = {}
     folder = os.path.join(F.ROOT, "public", "contracts", "p")
     for f in os.listdir(folder):
@@ -478,7 +493,7 @@ def deals(b, w):
         a = c["seasons"][0]
         y = int(a["season"][:4])
         i = row.get((ids.get(c["br_id"]), y - 1))
-        if a["type"] != "negotiated" or c["max_deal"] or i is None or y < DEAL_FIRST or np.isnan(w[i, 0]):
+        if a["type"] != "negotiated" or c["max_deal"] or i is None or y < DEAL_FIRST or np.isnan(w[i, 0]) or late(c, y):
             continue
         ss = [s for s in c["seasons"] if s["type"] == "negotiated" and 0 < int(s["season"][:4]) - y + 1 <= F.AHEAD]
         pay = [s["pay"] / caps.setdefault(s["season"], F.load("public", "contracts", "s", s["season"] + ".json")["cap"]) for s in ss]
@@ -895,7 +910,7 @@ def main(folder):
     # from wins to titles: the summer's own league, forecast then, is worth the same both ways
     plain, w = w, w.copy()
     real, got, raw = (np.full((n, F.AHEAD), np.nan) for _ in range(3))
-    off, spread = misses(b, plain, ms, o, prices)
+    off, spread = misses(b, plain, lev, ms, o, prices)
     for y, p in prices.items():
         now = (b.y == y).values
         seen = now & ~np.isnan(plain[:, 0])
@@ -903,12 +918,12 @@ def main(folder):
         p["titles"] = 1.0
         p["titles"] = F.TP.settle(F.crowned(plain[seen, :1], ms[seen, :1], b.age[seen], {**p, "spread": p["spread"][:1]}, -1.0, curve)[:, 0], plain[seen, 0].sum(), floor)
         w[now] = F.crowned(plain[now], ms[now], b.age[now], p, floor, curve)
-        for h in range(F.AHEAD):                            # what they went on to do: as it was, held back for the possessions behind it, and with the games they missed out
+        for h in range(F.AHEAD):                            # what they went on to do: as it was, held toward the forecast for the possessions behind it, and with the games they missed out
             q, k = o[h], now & o[h].known.values
             did, he, up = (q.rate.values + q.bc.values) / 2, 48 * q.ms.values, lambda x: F.TP.rise(x * he / 48, he, p["free"], curve)  # noqa: B023
-            held = np.maximum(up(did * q.poss.values / (q.poss.values + 900)), 0)
-            raw[k, h], real[k, h] = p["titles"] * up(did)[k], p["titles"] * held[k]
-            here = held * np.divide(q.played.values, q.ms.values, out=np.zeros(n), where=q.ms.values > 0)
+            was = np.maximum(up(held(q, lev[:, h])), 0)
+            raw[k, h], real[k, h] = p["titles"] * up(did)[k], p["titles"] * was[k]
+            here = was * np.divide(q.played.values, q.ms.values, out=np.zeros(n), where=q.ms.values > 0)
             if h == 0 and y < last:
                 paid = F.pays(F.season(y + 1)) / np.nansum(here[now])
             k = now & (b.y + h + 1 <= last).values

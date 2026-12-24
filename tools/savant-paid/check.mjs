@@ -26,14 +26,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import fs, { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import os, { tmpdir } from 'node:os'
 import path from 'node:path'
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import '../../public/savant-value.js'
 import '../../public/savant-paid.js'
 import { HUNDREDS, LOOK, ahead, boxOnly, crowned, givenBack, history, lift, lostOne, price, secondOpinion, stands, unhurt, worths, miss } from './deal.mjs'
+import { apart, recount } from './twos.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PUB = path.join(ROOT, 'public')
@@ -271,6 +272,7 @@ test('priced by championships, by hand: worth, a full season, and what a salary 
 
 test('lineups move a man off his box score only as far as they can show, by hand, and a cold start is softened by his past', () => {
   // two men on 6,000 possessions each, whose lineups ran 2 a hundred past the box scores on offense: with 10,000 of doubt each keeps 6 parts in 16, .75.
+  // Defense is read off its own right side, the one with opponents' luck on twos out: a point lower here, 6,000 possessions against 6,000 of doubt, so -.5
   // Then Curry's own box score is cut by 5 a hundred for the season under way: with his past in he falls by less than on this season alone
   const code = `
 import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'pipeline', 'basketball', 'contract_value'))})
@@ -279,14 +281,14 @@ m = json.load(open(mix.os.path.join(mix.HERE, 'mix.json')))
 y = max(mix.book()); real = mix.baseline; men = list(mix.book()[y])[:2]
 mix.baseline = lambda *a: {i: np.array([1.0, 0.5, 0.0]) for i in men}
 start = (1, 1, 0, 0); box = np.array([1, 1, .5, .5]); want = box + np.array([2, 2, 0, 0])
-print(json.dumps([list(map(float, v)) for v in mix.lifted(y, start, 1, (1.0,), got={y: (men, 6000 * np.eye(4), 6000 * want)}).values()]))
+print(json.dumps([list(map(float, v)) for v in mix.lifted(y, start, 1, (1.0,), got={y: (men, 6000 * np.eye(4), 6000 * want, 6000 * (want - np.array([0, 0, 1, 1])))}).values()]))
 mix.baseline = real; got = {t: mix.five(t) for t in range(y - mix.SEASONS + 1, y + 1)}; i = 201939
 go = lambda: (mix.lifted(y, m['start'], got=got)[i][:2].sum(), mix.lifted(y, m['start'], 1, (1.0,), got=got)[i][:2].sum())
 a = go(); mix.raw.cache_clear(); q = mix.book()[y]; q[i] = (q[i][0] - 5, *q[i][1:]); b = go()
 print(json.dumps([float(a[0] - b[0]), float(a[1] - b[1])]))`
   const p = spawnSync('python3', ['-c', code], { encoding: 'utf8', maxBuffer: 1 << 26 }); assert.equal(p.status, 0, p.stderr)
   const [hand, cold] = p.stdout.trim().split('\n').map((x) => JSON.parse(x))
-  for (const v of hand) [1, 0.5, 0.75, 0].forEach((x, i) => assert.ok(Math.abs(v[i] - x) < 1e-9, `${v}`))
+  for (const v of hand) [1, 0.5, 0.75, -0.5].forEach((x, i) => assert.ok(Math.abs(v[i] - x) < 1e-9, `${v}`))
   assert.ok(cold[0] > 0 && cold[0] < 0.75 * cold[1], `a cold start cost ${cold[0]} a hundred with his past in, ${cold[1]} without`)
 })
 
@@ -640,7 +642,7 @@ function wholeDiffer(W, two) {
     n++
     if (d.years.map((y) => y.season).join() !== q.seasons.join()) { bad.push(`${id}: ${d.years.map((y) => y.season)} against ${q.seasons}`); continue }
     // sums run to hundreds of millions; the page's formula and the grid agree to a few hundred dollars
-    for (const k of ['net', 'pay', 'worth', 'owed', 'salary']) off(id, k, d[k], q[k], 1000)
+    for (const k of ['net', 'pay', 'worth', 'owed', 'salary', 'year']) off(id, k, d[k], q[k], 1000)
     d.years.forEach((y, i) => { off(id, y.season, y.counts, q.counts[i], 1000); if (q.stays[i] != null) off(id, `${y.season} stays`, y.stays, q.stays[i], 0.004) })
     if (!d.ext !== (q.ext == null)) bad.push(`${id}: an extension in one and not the other`); else if (d.ext) off(id, 'extension', d.ext.net, q.ext, 1000)
     if (d.miss) off(id, 'miss', d.miss, q.miss, 1000)
@@ -667,7 +669,7 @@ test('new deal gate: every whole contract, worked out again from the contract fi
   assert.ok(n > 350 && n === W.list.length, `${n} contracts`)
   for (const id of W.list) {
     const d = W.by[id], sum = (k) => d.years.reduce((a, y) => a + y[k], 0)
-    assert.ok(Math.abs(sum('counts') - d.net) < 1 && Math.abs(sum('pay') - d.pay) < 1 && Math.abs(sum('worth') - d.worth) < 1 && d.owed <= d.salary + 1 && d.years.every((y) => Math.abs(y.pay / S.cap - y.salary / y.cap) < 1e-9), id)
+    assert.ok(Math.abs(sum('counts') - d.net) < 1 && Math.abs(sum('pay') - d.pay) < 1 && Math.abs(sum('worth') - d.worth) < 1 && d.owed <= d.salary + 1 && d.years.every((y) => Math.abs(y.pay / S.cap / (y.rest || 1) - y.salary / y.cap) < 1e-9), id)
     if (d.ext) assert.ok(d.ext.from > NOW && Math.abs(d.now.net + d.ext.net - d.net) < 1 && Math.abs(d.now.pay + d.ext.pay - d.pay) < 1, `${id}: the two parts add up`)
     d.years.forEach((y, i) => { if (y.who === 'm') assert.ok(Math.abs(y.counts + d.years.slice(i + 1).reduce((a, z) => a + z.counts, 0)) < 1, id); if (y.who) assert.ok(i > 0 && (y.who === 'm' || (y.stays >= 0 && y.stays <= 1)), id) })
   }
@@ -721,6 +723,11 @@ test('a whole contract: options, guarantees and an extension, by hand', () => {
   const bad = of([[10], [15], [60, 't']]); assert.ok(bad.net > 9.99 && bad.net < 10.01 && bad.years[2].stays < 1e-6, `${bad.net}`)
   const ext = of([[10], [15], [40]], { x: 2, unsure: 7 })
   near(ext.now.net, 10, 'the deal he is on'); near(ext.ext.net, -30, 'the extension'); near(ext.net, -20, 'together'); assert.equal(ext.unsure, 7); assert.deepEqual([ext.ext.from, ext.ext.to], ['2028-29', '2028-29'])
+  // from today on: half his team's games are gone and half this season's money is paid. He has played 10 of the 40 he is forecast for, so three quarters of
+  // this season's 20 is still to come: 15 for 5. Money and games gone by are the same whoever holds him tomorrow. With injuries ignored it is half and half
+  const half_ = { ...S, rows: { 1: { ...S.rows[1], g: 41, games82: 40, gp: 10 } } }, on = SP.wholeDeal(half_, F([[10], [15]]), 1)
+  near(on.pay, 20, 'the pay still to come'); near(on.worth, 30, 'the games still to come'); near(on.net, 10, 'from today'); near(on.salary, 25, 'the contract says the same'); near(on.span, 1.5, 'a season and a half'); near(on.year, 20, 'all of this season'); near(on.years[0].rest, 0.5, 'half of it left')
+  const out_ = SP.wholeDeal({ ...S, rows: { 1: { ...S.rows[1], g: 41, games82: 10, gp: 10 } } }, F([[10], [15]]), 1); near(out_.net, -5, 'out for the year: paid 5 more for nothing')
   assert.deepEqual(SP.wholeDeal(S, { ...F([[10], [15]]), players: {} }, 1), { none: true, n: 2 })
   assert.equal(SP.wholeDeal({ ...S, live: false }, F([[10], [15]]), 1), null, 'the season under way only')
   assert.equal(SP.wholeDeal(S, { ...F([[10]]), terms: undefined }, 1), null, 'held back')
@@ -801,14 +808,16 @@ test('a new deal: draft slot fades out, and no missed game takes minutes off, by
 test('a new deal: a star who lost a season hurt is as proven as if he had played it, and a season under way counts at its pace, by hand', () => {
   // two seasons at three quarters of every game when he plays: all of last season's 6,000 possessions, and this one lost whole. At a rating of 3 it comes
   // back as .75 x 82 x 48 x 2.08 = 6,140.16; at 2.5 half of it, at 2 none. An older season counts .45 of the next
-  const read = (rate, { part = 1, hurt = 1, poss = 0 } = {}) => {
+  const read = (rate, { part = 1, hurt = 1, poss = 0 } = {}, what = 'proven') => {
     const card = (y, gp, n) => [y, { stat: { bp: [rate, 1e13], rt: [rate, 1e13] }, of: () => null, pos: 'Guard', games: 82 * part, gp, min: gp * 36, poss: n, p: { age: 28, exp: 6 } }]
     const by = new Map([poss ? card(2026, 82 * part * (1 - hurt), poss) : null, [2025, { ...card(2025, 82, 6000)[1], games: 82 }]].filter(Boolean))
-    return stands({ tall: {}, by: new Map([[1, by]]), mean: () => 0, lost: (id, y) => ({ lasts: y === 2026 ? hurt : 0 }) }, 1, 2026, part, 30).proven
+    return stands({ tall: {}, by: new Map([[1, by]]), mean: () => 0, lost: (id, y) => ({ lasts: y === 2026 ? hurt : 0 }) }, 1, 2026, part, 30)[what]
   }
   const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} ${b}`)
   near(read(3), 6140.16 + 2700); near(read(2.5), 3070.08 + 2700); near(read(2), 2700); near(read(9), 6140.16 + 2700)
   near(read(3, { part: 0.5, hurt: 0, poss: 3000 }), 6000 + 2700)      // half way, 3,000 so far: on pace for 6,000
+  // half way with 1,000 so far, a season at his role is 6,140.16: he is 4,140.16 short of it, and half the season is still to come
+  near(read(3, { part: 0.5, hurt: 0, poss: 1000 }, 'owed'), 2070.08); near(read(3, { part: 0.5, hurt: 0, poss: 4000 }, 'owed'), 0); near(read(3, {}, 'owed'), 0)
 })
 test('a new deal: his role is what he plays when he can, a repeat injury is two seasons of three, and the season after a tear costs him some of his level, by hand', () => {
   const near = (a, b, what = '') => assert.ok(Math.abs(a - b) < 1e-9, `${what} ${a} ${b}`)
@@ -874,7 +883,9 @@ d = tempfile.mkdtemp(); J.OUT = os.path.join(d, 'injuries.json'); J.REPORTS = os
 json.dump({'reports': {}}, open(J.REPORTS, 'w'))
 json.dump({'note': '', 'live': 2026, 'games': 0, 'open': {}, 'last': {'9': '2026-04-01', '10': '2026-04-01'}, 'this': {}, 'names': {'9': 'Old Hand', '10': 'Gone Man'}, 'seasons': {'2025': {'9': [1, 0, 0, 0]}}}, open(J.OUT, 'w'))
 cols = ['player_id', 'player', 'team', 'date', 'min']
-with gzip.open(os.path.join(d, 'nba-player_games-2026-27.json.gz'), 'wt') as f:
+# where pipeline/dataroom/nba.py leaves tonight's tables: its own writer makes the file
+os.makedirs(os.path.join(d, 'nba', 'player_games'))
+with gzip.open(os.path.join(d, 'nba', 'player_games', '2026-27.json.gz'), 'wt') as f:
     json.dump({'columns': cols, 'rows': [[i, f'Player {chr(64 + i)}', 'AAA', str(D(n)), 20] for i, last in ((1, 30), (2, 6)) for n in range(last)]}, f)
 def broken(): raise OSError('no list')
 a = J.tonight(d, lambda: [('Player B', 'arm', '2027-01-05'), ('Old Hand', 'acl')], D(28)); one = json.load(open(J.OUT))
@@ -1257,6 +1268,71 @@ except ValueError as e: print(json.dumps(str(e)[:46]))`
   assert.equal(r.status, 0, r.stderr)
   const got = r.stdout.trim().split('\n').filter((x) => /^[[\d"]/.test(x)).map((x) => JSON.parse(x))
   assert.deepEqual(got, [[3.5, -3.5], 2.793333, [0, '2027-03-01', 0], [1, 0, 1, 1], 1230, 'the schedule does not give every team 82 games'])
+})
+/* Two stretches of one game, 720 to 600 and 600 to 480 on the clock; home man 5 gives way to 6. From mid-range home man 1 goes 3 for 4 in the first, the last on
+   the very second of the change, and 2 goes 0 for 2 in the second: the league shoots 50%, 1 is (3 + 30) / 64 = .5156, 2 is 30 / 62 = .4839. How often each shoots,
+   over 200 possessions at the least: .022, .012 and .007 for the other three, so either five usually make .50273. Luck: 2 x (3 - 4 x .50273) = +1.98, then 2 x (0 -
+   2 x .50273) = -2.01. In the paint road man 11 goes 2 for 2 in the first and 12 goes 0 for 2 in the second, 50% again, evenly spread: +2 and -2. A dunk counts nowhere. */
+test('luck on twos away from the rim, by hand, by both counts, and the nightly pass', () => {
+  const line = { gid: 'e1', nba_gid: 'n1', period: 1, away5: [11, 12, 13, 14, 15], poss_home: 10, poss_away: 10 }, table = (rows) => ({ columns: Object.keys(rows[0]), rows: rows.map((r) => Object.values(r)) })
+  const stints = table([{ ...line, start: 720, end: 600, home5: [1, 2, 3, 4, 5] }, { ...line, start: 600, end: 480, home5: [1, 2, 3, 4, 6] }]), games = table([{ gid: 'e1', type: 'RS' }])
+  const shot = (player_id, home, zone, seconds_left, made) => ({ game_id: 'e1', period: 1, player_id, home, zone, seconds_left, made }), mid = 'Mid-Range', paint = 'In The Paint (Non-RA)'
+  const shots = table([shot(1, 1, mid, 700, 1), shot(1, 1, mid, 650, 1), shot(1, 1, mid, 640, 0), shot(1, 1, mid, 600, 1), shot(2, 1, mid, 550, 0), shot(2, 1, mid, 500, 0), shot(11, 0, paint, 690, 1), shot(11, 0, paint, 610, 1), shot(12, 0, paint, 590, 0), shot(12, 0, paint, 480, 0), shot(3, 1, 'Restricted Area', 630, 1)])
+  const want = { 1: [-0.03, 0], 5: [1.98, 2], 6: [-2.01, -2], 11: [0, -0.03] }, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'twos-')), put = (f, x) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), gzipSync(JSON.stringify(x))) }
+  const near = (got) => { for (const i in want) want[i].forEach((v, k) => assert.ok(Math.abs(got.men[i][k] - v) < 0.0051, `${i}: ${got.men[i]}`)); assert.ok(Math.abs(got.home + 0.03) < 0.0051 && Math.abs(got.all + 0.03) < 0.0051, `${got.home} ${got.all}`) }
+  near(recount(stints, games, shots))
+  put('stints.json.gz', stints); put('games.json.gz', games); put('nba/shots/2026-27.json.gz', shots)
+  const code = `
+import sys, json, os; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'pipeline', 'basketball', 'contract_value'))})
+import gzip, twos as T
+d = ${JSON.stringify(dir)}; T.NOW, T.DONE = os.path.join(d, 'now.json'), os.path.join(d, 'done.json'); T.tables = lambda y: [os.path.join(d, k + '.json.gz') for k in ('stints', 'games')]
+T.save(T.DONE, {'2024-25': {'men': {}, 'shots': 1}}); T.save(T.NOW, {'2025-26': {'men': {}, 'shots': 9}})
+print(json.dumps([T.tonight(os.path.join(d, 'nothing')), T.tonight(d), sorted(json.load(open(T.DONE))['seasons']), json.load(open(T.NOW))['seasons']]))
+f = os.path.join(d, 'nba', 'shots', '2026-27.json.gz'); t = json.load(gzip.open(f)); kept = open(T.NOW).read()
+def refused(rows):
+    json.dump({**t, 'rows': rows}, gzip.open(f, 'wt'))
+    try: T.tonight(d); return 'taken'
+    except ValueError as e: return str(e)
+clock = t['columns'].index('seconds_left')
+print(json.dumps([refused(t['rows'][:5]), refused([[*r[:clock], 100, *r[clock + 1:]] for r in t['rows']]), open(T.NOW).read() == kept]))`
+  const p = spawnSync('python3', ['-c', code], { encoding: 'utf8' }); assert.equal(p.status, 0, p.stderr)
+  const [[none, took, done, now], bad] = p.stdout.trim().split('\n').map((x) => JSON.parse(x)); fs.rmSync(dir, { recursive: true })
+  assert.deepEqual([none, took, done, Object.keys(now)], [false, true, ['2024-25', '2025-26'], ['2026-27']], 'a new season: the last one is finished')
+  near(now['2026-27']); assert.deepEqual([now['2026-27'].shots, now['2026-27'].placed, now['2026-27'].games], [10, 10, 1])
+  assert.deepEqual(bad, ['5 shots tonight, 10 last time', '2026-27: 0 of 10 shots found their stretch of play', true], 'a cut table and one that does not fit are refused, and the count on file stands')
+})
+/* Where the nightly job leaves its tables is where this tab looks for them (until Dec 24, 2026 it looked for a name only the published copies have, so the season's injuries would have stopped the day it went live). */
+test('tonight\'s Data Room files are read where they are written', () => {
+  const nba = text('pipeline', 'dataroom', 'nba.py'), run = text('pipeline', 'basketball', 'cloud_run.sh'), py = (f) => text('pipeline', 'basketball', 'contract_value', f)
+  for (const t of ['player_games', 'shots']) assert.ok(nba.includes(`os.path.join(out or OUT_HOSTED, 'nba', '${t}', f'{season}.json.gz')`), t)
+  assert.ok(py('injuries.py').includes('os.path.join(folder, "nba", table, "????-??.json.gz")') && py('injuries.py').includes('hosted(folder, "player_games")') && py('twos.py').includes('J.hosted(folder, "shots")'))
+  assert.ok(/export DATAROOM_HOSTED=/.test(run) && run.indexOf('cloud_refresh.py') < run.indexOf('contract_value/gate.py'))
+  assert.ok(/git add [^\n]*(\\\n[^\n]*)*contract_value\/twos\.json[^\n]*contract_value\/twos_now\.json/.test(run)); assert.match(py('gate.py'), /twos\.tonight\(\)/)
+})
+/* Two centers on 300 shots each, opponents 4 points of FG% under their usual against A and 2 over against B, who had 600 at 4 under the year before, at half:
+   600 in all at -1. The average center is at (300 x -4 + 600 x -1) / 900 = -2. A is 2 better on 300 against 300 of doubt, +1; B 1 worse on 600, -2/3. A guard gets nothing. */
+test('shots defended, for centers, by hand', () => {
+  const code = `
+import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'pipeline', 'basketball', 'contract_value'))})
+import mix, pandas as pd
+mix.everyone = lambda: pd.DataFrame({'id': [1, 2, 3, 4], 'y': 2025, 'pos': ['Center', 'Center', 'Guard', 'Center']})
+mix.shots_at = lambda s: {'2025-26': {1: (-4.0, 300), 2: (2.0, 300), 3: (-9.0, 900)}, '2024-25': {2: (-4.0, 600)}}.get(s, {})
+print(json.dumps([mix.saved(2025), mix.saved(2025, (1.0,)), mix.saved(2010)]))`
+  const p = spawnSync('python3', ['-c', code], { encoding: 'utf8' }); assert.equal(p.status, 0, p.stderr)
+  const [three, one, none] = JSON.parse(p.stdout), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} against ${b}`)
+  near(three[1], 1); near(three[2], -2 / 3); near(one[1], 1.5); near(one[2], -1.5); assert.deepEqual([Object.keys(three), none], [['1', '2'], {}])
+})
+test('gate: luck on twos away from the rim: tonight\'s shots counted again, and none missing', () => {
+  const file = (f) => JSON.parse(text('pipeline', 'basketball', 'contract_value', f)).seasons, done = file('twos.json'), now = file('twos_now.json'), all = { ...done, ...now }, close = (a, b, say) => assert.ok(Math.abs(a - b) < 3, `${say}: ${a} against ${b}`)
+  for (const [s, t] of Object.entries(all)) {       // five men a side: every stretch is in each sum five times
+    assert.ok(t.placed >= 0.98 * t.shots && t.shots > (now[s] ? 0 : 50000), `${s}: ${t.placed} of ${t.shots}`)
+    for (const k of [0, 1]) close(Object.values(t.men).reduce((a, v) => a + v[k], 0), 5 * t.all, `${s} side ${k}`)
+  }
+  assert.deepEqual(Object.keys(all).sort(), Array.from({ length: +NOW.slice(0, 4) - 2002 }, (_, i) => `${2003 + i}-${String((2004 + i) % 100).padStart(2, '0')}`))
+  const at = (k) => JSON.parse(gunzipSync(fs.readFileSync(path.join(ROOT, 'public', 'bcs', 'data', k, NOW + '.json.gz')))), stints = at('stints'), gid = stints.columns.indexOf('gid')
+  const played = new Set(stints.rows.map((r) => r[gid])).size, hosted = process.env.DATAROOM_HOSTED && path.join(process.env.DATAROOM_HOSTED, 'nba', 'shots', NOW + '.json.gz')
+  assert.ok(played - now[NOW].games <= 45, `${played} games on file, the luck on twos has ${now[NOW].games}: twos.py has not kept up`)
+  if (hosted && fs.existsSync(hosted)) { const { men, most } = apart(NOW, hosted, now[NOW]); assert.ok(men > 300 && most < 0.02, `the two counts are ${most} points apart`) }
 })
 test('own_title.py: tonight\'s ratings are read the way the nightly job reads them', () => {
   // one season of lineups in place of six, so it takes seconds: the road is the same one

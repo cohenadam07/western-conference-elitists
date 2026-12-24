@@ -579,6 +579,8 @@ def work(season):
         out["likely"] = Q["moved"]
         out["total"] = [sum(pay.values()), sum(W.values())]
         out["worth"] = worth
+        # of what this season is worth, the part still to come: the games he should play from here, and the share of his team's games left
+        out["rest"] = {i: (max(came[i] - (men[i].n.get("avail") or 0) * 82 / full, 0) / came[i] if came[i] > 0 else None, max(1 - G[i] / full, 1e-6)) for i in dollars}
         short = {i: round(pay[i] - W[i], 9) for i in pool}
         out["rank"] = {i: 1 + sum(1 for x in short.values() if x < short[i]) for i in pool}
 

@@ -13,69 +13,77 @@
   0.1249
  ],
  "weights": {
-  "off": 0.8952,
-  "def": 1.0235,
-  "starts": 0.0037
+  "off": 0.8949,
+  "def": 1.0682,
+  "saves": 0.1535,
+  "starts": 0.0033
  },
  "sure": {
-  "off": 21.9,
-  "def": 22.1,
-  "starts": 2.2
+  "off": 21.8,
+  "def": 19.8,
+  "saves": 2.1,
+  "starts": 2.0
  },
  "tests": {
   "seasons": 17,
   "from": "2009-10",
   "to": "2025-26",
   "mix": {
-   "team": 2.74,
-   "on_off": 5.197
+   "team": 2.729,
+   "on_off": 5.196
   },
   "rate": {
    "team": 3.054,
    "on_off": 5.243,
-   "mix_better": 15,
+   "mix_better": 14,
    "lineups_better": 17
   },
   "bpm": {
    "team": 2.88,
    "on_off": 5.349,
-   "mix_better": 14,
+   "mix_better": 13,
    "lineups_better": 17
   },
   "rapm": {
    "team": 2.899,
    "on_off": 5.256,
-   "mix_better": 11,
+   "mix_better": 12,
    "lineups_better": 17
   },
   "before": {
    "team": 2.744,
    "on_off": 5.194,
-   "mix_better": 6,
-   "lineups_better": 14
+   "mix_better": 8,
+   "lineups_better": 13
   },
   "without_off": {
-   "team": 3.099,
-   "on_off": 5.345,
-   "mix_better": 14,
+   "team": 3.098,
+   "on_off": 5.343,
+   "mix_better": 15,
    "lineups_better": 17
   },
   "without_def": {
-   "team": 3.198,
-   "on_off": 5.32,
+   "team": 3.152,
+   "on_off": 5.316,
    "mix_better": 16,
-   "lineups_better": 17
+   "lineups_better": 16
+  },
+  "without_saves": {
+   "team": 2.73,
+   "on_off": 5.196,
+   "mix_better": 10,
+   "lineups_better": 11
   },
   "without_starts": {
-   "team": 2.753,
-   "on_off": 5.2,
-   "mix_better": 13,
+   "team": 2.74,
+   "on_off": 5.198,
+   "mix_better": 11,
    "lineups_better": 7
   }
  },
  "off": [
   2.2,
   2.3,
-  2.1
+  2.0
  ]
 }
