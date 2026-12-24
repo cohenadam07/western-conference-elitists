@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-24",
+    "product": "Flappy Hoops",
+    "version": "3.2.0",
+    "text": "Plays with no connection. Open it once online, wait for the title to say WORKS OFFLINE, and every hole and the item shop work on a plane or a subway. Tickets and records from offline go in when you're back. Racing friends, Knockout and signing in still need a connection. Bug fixes",
+    "to": "/hoops"
+  },
+  {
     "date": "2026-12-22",
     "product": "NBA GM Savant",
     "version": "2.0.0",

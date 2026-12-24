@@ -1822,6 +1822,24 @@
    ]
   },
   {
+   "id": "draft.bpm (NBA Draft Savant): BPM and its two halves",
+   "definition": "Barttorvik's box plus-minus for the prospect's last college season, with its offensive and defensive halves, as printed on his DraftBallr page. The \"BPM+\" columns beside them are another stat and are not used.",
+   "covers": "college men of every class, 2010 to 2026; blank for men who played elsewhere. 446 men, every one read from his page",
+   "inputs": "pipeline/basketball/draft_bpm.json (read from the pages December 23, 2026), written into public/data.json by pipeline/basketball/draft_from_cbb.py",
+   "second_calc": "tools/savant-draft/check.mjs adds the halves on every card, and holds all three against College Basketball Savant's box impact, which rates every season the same way: the classes since 2021 may not sit 0.6 or more from the ones before",
+   "totals": "BPM equals offense plus defense within 0.1 on every card (the page cuts each to one decimal). Against box impact the classes since 2021 sit 0.4 below the ones before, give or take 0.14; before the fix it was 1.6",
+   "cases": "Kessler 13.2 (5.9 and 7.4), Stirtz 9.1 (7.2 and 1.9), Jaquez 9.5 (6.1 and 3.5), Suggs 8.5 (4.3 and 4.2)",
+   "outside": "The values are the outside source's own. The classes through 2020 were first taken from another column of Barttorvik's file; on 277 men it ran 0.3 lower for BPM, 0.8 lower on offense and 0.4 higher on defense",
+   "gate": "npm run check:savant-draft; the bpm gate in draft_from_cbb.py empties three numbers that do not add up and were not read",
+   "checks": [
+    "tools/savant-draft/check.mjs",
+    "pipeline/basketball/tests_draft_sources.py"
+   ],
+   "bugs": [
+    "B480"
+   ]
+  },
+  {
    "id": "draft.tov (NBA Draft Savant): not ranked across a change of definition",
    "definition": "Turnover % comes from Barttorvik for the classes through 2020 and from DraftBallr since. Against our own games the first runs about 2.3 points high and the second about 2.2 low, so no percentile is given in a pool that holds both.",
    "covers": "every prospect in the three 'past drafts' pools; 'this class' pools are unchanged",

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#22395A">
+<meta name="robots" content="noindex, nofollow">
+<title>Flappy Hoops</title>
+<meta name="apple-mobile-web-app-title" content="Flappy Hoops">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="/flappy-hoops/app/icon-180.png">
+<link rel="manifest" href="/flappy-hoops/app/manifest.webmanifest">
+<style>html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; background: #1a2740; } iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; touch-action: manipulation; }</style>
+</head>
+<body>
+<!-- what wcehoops.com/hoops opens when the site can't be reached (door.js): the same frame, from the copy on the phone -->
+<iframe id="g" title="Flappy Hoops" src="/flappy-hoops/index.html?site=1&amp;saved=1" allow="autoplay; fullscreen; clipboard-write" allowfullscreen></iframe>
+<script>
+var g = document.getElementById('g');
+g.onload = function () { g.focus(); };
+addEventListener('scroll', function () { if (scrollX || scrollY) scrollTo(0, 0); }, { passive: true });
+</script>
+</body>
+</html>
