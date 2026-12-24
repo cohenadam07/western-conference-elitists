@@ -124,6 +124,23 @@ ok(y10.j.save.wallet.tickets === 0, 'tickets never go below zero (50 − 1000 �
 const y11 = await post({ a: 'acct.sync', t: A, save: save({ wallet: { spins: 3, drops: 2 } }), delta: { earned: -500 } })
 ok(y11.j.save.wallet.spins === 3 && y11.j.save.wallet.drops === 2 && y11.j.save.wallet.earned === 80, 'spins and drops: the most either device has; lifetime earned never goes down')
 
+// the same send twice (its answer was lost) counts once, however much happens in between; a new one counts; so does a
+// send from another device, and a game from before sends were numbered
+const w0 = (await post({ a: 'acct.sync', t: A, save: save({}), delta: {} })).j.save.wallet
+const op1 = { a: 'acct.sync', t: A, save: save({}), delta: { tickets: 25, earned: 25 }, op: { d: 'phoneabc1', n: 1000 } }
+const o1 = await post(op1), o2 = await post(op1)
+ok(o1.j.save.wallet.tickets === w0.tickets + 25 && o2.j.save.wallet.tickets === w0.tickets + 25 && o2.j.save.wallet.earned === w0.earned + 25, 'the same numbered send twice: its tickets count once')
+ok(!('seen' in o2.j.save), 'what the server keeps about sends isn’t sent back')
+for (let i = 1; i <= 70; i++) await post({ a: 'acct.sync', t: B, save: save({}), delta: { tickets: 1, earned: 1 }, op: { d: 'laptopxyz', n: 5000 + i } })
+const o3 = await post(op1)
+ok(o3.j.save.wallet.tickets === w0.tickets + 95, 'and again after seventy syncs from another device: still once, and the other device’s all count')
+const o4 = await post({ ...op1, delta: { tickets: -10 }, op: { d: 'phoneabc1', n: 1001 } })
+ok(o4.j.save.wallet.tickets === w0.tickets + 85, 'the next send from that phone (10 spent) counts')
+const o5 = await post({ ...op1, op: undefined }), o6 = await post({ ...op1, op: { d: 'NOT ok', n: 'x' } })
+ok(o5.j.save.wallet.tickets === w0.tickets + 110 && o6.j.save.wallet.tickets === w0.tickets + 135, 'a game that doesn’t number its sends is counted as before')
+const both = await Promise.all([1, 2, 3, 4].map(() => post({ ...op1, op: { d: 'phoneabc1', n: 1002 } })))
+const o7 = await post({ a: 'acct.sync', t: A, save: save({}), delta: {} })
+ok(o7.j.save.wallet.tickets === w0.tickets + 160, `four copies of one send at the same moment (${both.map((r) => r.status).join(' ')}): once`)
 const big = await post({ a: 'acct.sync', t: A, save: save({ flags: { pad: 'x'.repeat(950 * 1024) } }) })
 ok(big.status === 413, 'a body over 900 KB → 413')
 ok((await post({ a: 'acct.sync', t: 'y'.repeat(32), save: save({}) })).status === 401, 'sync with a bad token → 401')
@@ -138,13 +155,13 @@ const LINES_AT = [process.env.FH_LINES, '/home/claude/fh/game/src/levels/lines.j
 const LINES = JSON.parse(fs.readFileSync(LINES_AT[0], 'utf8'))
 const H = 'cage', L0 = LINES[H]
 let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
-const replay = (id, inp, race) => { const w = SIM.compileLevel(SIM.HOLES[id]); if (race) w.portals = []; const { state } = SIM.simulate(w, inp, 60000, { stopOnScore: true }); return state.scored >= 0 ? { f: state.flaps, k: state.scored } : null }
+const replay = (id, inp, race, max = 60000) => { const w = SIM.compileLevel(SIM.HOLES[id]); if (race) w.portals = []; const { state } = SIM.simulate(w, inp, max, { stopOnScore: true }); return state.scored >= 0 ? { f: state.flaps, k: state.scored } : null }
 const pool = []
 for (let t = 0; t < 3000; t++) {
   let inp = L0.inputs.map(([s, d]) => [Math.max(0, s + Math.round((rnd() - 0.5) * 12)), d])
   if (rnd() < 0.4) { const i = Math.floor(rnd() * inp.length); inp.splice(i, 0, [Math.max(0, inp[i][0] - 2 - Math.floor(rnd() * 30)), inp[i][1]]) }
   inp.sort((a, b) => a[0] - b[0])
-  const r = replay(H, inp); if (r) pool.push({ ...r, inp })
+  const r = replay(H, inp, false, 700); if (r) pool.push({ ...r, inp })
 }
 const f0 = L0.flaps, k0 = L0.step
 const four = pool.filter((p) => p.f === f0), five = pool.filter((p) => p.f === f0 + 1)
