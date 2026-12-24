@@ -112,6 +112,32 @@ other way).
 - In the full rule, on 1,252, 275, 4,464 and 621 players: threes 74.8, 79.3, 75.1 and 81.4; beside a true big 74.4, 79.3, 74.6 and 80.9. Only
   the scouts' gain is clear (+0.5, +0.1 to +0.9). The 20% line and the 6'11" limit were chosen on these same players.
 
+### How sure are we (December 24, 2026)
+
+Adam asked whether this is the best we can do, "100% sure". No. `frozen_rule.py` was committed first, then scored once on players no
+test here had used: 192 former college players on NBADraft.net's yearly boards (2010 on), by the first position the board prints.
+
+| 192 unused players | Four groups | Guard or not |
+|---|---|---|
+| The frozen rule | 70.3 (95% interval 64 to 77) | 90.1 |
+| Height only (in the code now) | 63.5 | 85.9 |
+| Stats model | 68.2 | 90.1 |
+| The live site's old labels | three groups only | 87.5 |
+
+- **Experts disagree too.** NBA listing, scouts, watch lists and boards agree with each other on 73 to 81% of shared players. Where three or
+  more of them all agree (339 players) the rule is right on 91%.
+- **Weight breaks two ties** (`final_rule.py`): a listed forward at 6'8" under 215 lb is a Wing, one at 6'7" and 230 lb or more a Forward.
+  NBA 74.8 to 76.5 (+1.8, 95% interval +0.6 to +2.8), recruiting 75.1 to 76.0 (+0.9, +0.3 to +1.5), watch lists 79.3 to 79.6, the boards' 192
+  70.3 to 71.9 (-0.5 to +4.2). It was picked after seeing those 192, so 70% stays the honest number. It moves 95 qualified players this season.
+  Doing the same at 6'9" helped the 192 and hurt the NBA test, so it is out.
+- **Borderline players.** 62 this season: near a cutoff or disputed, and well known. For the 51 with a published label the weight version matches the most
+  common one on 31 and any printed one on 37. The sources disagree among themselves on 19 of the 37 with two or more.
+- **Hand corrections: only where two sources agree against the rule.** Tested by hiding one source at a time: over 166 such cases the
+  corrections match the hidden source 93 times, the rule 63 (the same player can count more than once). With one source against it, the rule
+  wins (scouts alone, scored on the NBA: rule 77 of 152, scouts 64). This season that is six players, in `HAND`.
+- **Can't be settled:** forwards of 6'7" to 6'9" between Wing and Forward, and bigs of 6'9" to 6'11" between Forward and Center (Thomas Haugh, Milan Momcilovic,
+  Flory Bidunga, Alex Condon). Published sources split on them.
+
 ## Lineup spots
 
 The card also shows the share of his minutes at each spot, 1 to 5, from 2024-25. Nobody records spots. `spots` in
