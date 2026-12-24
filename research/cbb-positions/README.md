@@ -2,15 +2,26 @@
 
 Readers said Caleb Holt (Arizona, 6'5", listed G) is not a wing. The old score (50% box score, 30% height, 20% listing)
 made Holt one, mostly for rebounding, and did the same to a third of ESPN's guards. Adam asked for positions from
-scratch, tested. The rule is in `pipeline/college/positions.py`:
+scratch, tested. The rule Adam picked on December 24, 2026 is in `pipeline/college/positions.py`:
 
 | ESPN lists him as | Label |
 |---|---|
-| Guard | 6'5" or shorter Guard, taller Wing |
-| Forward | 6'7" or shorter Wing, 6'8" or 6'9" Forward, 6'10" or taller Center |
-| Center | Center |
+| Guard | 6'6" or shorter Guard; taller, Guard if he runs the offense, otherwise Wing |
+| Forward | 6'4" or shorter Guard; to 6'7" Wing (6'7" and 230 lb or more, Forward); 6'8" or 6'9" Forward (6'8" and under 215 lb, Wing); 6'10" or 6'11" Forward if he shoots threes or runs the offense, otherwise Center; taller Center |
+| Center | Center; 6'5" or shorter Guard, and 6'6" or 6'7" Wing if he runs the offense |
 
-## Tests (December 24, 2026)
+Runs the offense is a career assist rate of 18% or more, shoots threes is 20% or more of his career shots, both pulled toward average
+by 300 possessions. `pipeline/college/position_fixes.json` holds six players set by hand.
+
+| Guard or not / four groups, percent | NBA, 1,252 | Watch lists, 275 | Recruiting, 4,464 | Draft boards, 192 kept aside |
+|---|---|---|---|---|
+| The rule before weight and the hand list | 90.9 / 74.8 | 93.5 / 79.3 | 90.2 / 75.1 | 90.1 / 70.3 |
+| **The rule before the hand list** | **90.9 / 76.5** | **93.5 / 79.6** | **90.2 / 76.0** | not a clean test |
+
+The sections below are the way there, in order: the first draft (height only), the jumbo guards that sank it, the stats tried, and the
+final test.
+
+## The first draft: height only, guards to 6'5"
 
 "Guard or not" asks only whether the two agree on Guard. "Four groups" asks for the same one of four labels (PG and SG
 count as Guard, SF Wing, PF Forward, C Center).
@@ -49,12 +60,12 @@ published 2014 recipe rebuilt on our lineups with our own weights, on the player
 `watchlists.py` repeats the watch-list test from the published files. The other tests need ESPN's recruiting pages,
 opening tips and NBA Savant's player-seasons and are described here, not kept as files.
 
-## Under review: jumbo point guards (December 24, 2026)
+## Jumbo point guards
 
 Adam objected to the height limit: a 6'8" point guard is still a guard. He is right about this rule. It makes a Wing of
 every listed guard over the limit, 277 player-seasons since 2009-10 (31 this season) of 6'6" or taller with a 20% assist rate,
 Shai Gilgeous-Alexander, Cade Cunningham and Egor Demin among them. Of the 34 who reached the NBA off such a season, 22 are Guards
-there. **`positions.py` still holds the height-only rule. Do not ship it.** The replacement waits for his yes:
+there. The replacement:
 
 - Listed guard: Guard to 6'6", and at any height if he runs the offense; otherwise Wing.
 - Listed forward: Guard to 6'4" (ESPN lists Saben Lee, 6'2", as a forward), Wing to 6'7", Forward to 6'9". At 6'10" or
@@ -67,7 +78,7 @@ career too, pulled toward 17.3%. A stat never turns a listed guard into a Wing.
 
 | Guard or not / four groups | NBA, 1,252 | Watch lists, 275 | Recruiting, 4,464 |
 |---|---|---|---|
-| Height only, guards to 6'5" (in the code now) | 88.8 / 71.5 | 94.2 / 80.0 | 91.0 / 74.9 |
+| Height only, guards to 6'5" (first draft) | 88.8 / 71.5 | 94.2 / 80.0 | 91.0 / 74.9 |
 | ESPN's guards at any height, old forwards and centers | 88.5 / 71.9 | 89.5 / 75.6 | 88.3 / 72.8 |
 | **The replacement, guards to 6'6"** | **90.9 / 74.8** | **93.5 / 79.3** | **90.2 / 75.1** |
 | The same with "plays beside a true big" in place of threes | 90.9 / 74.4 | 93.5 / 79.3 | 90.2 / 74.6 |
@@ -120,7 +131,7 @@ test here had used: 192 former college players on NBADraft.net's yearly boards (
 | 192 unused players | Four groups | Guard or not |
 |---|---|---|
 | The frozen rule | 70.3 (95% interval 64 to 77) | 90.1 |
-| Height only (in the code now) | 63.5 | 85.9 |
+| Height only (first draft) | 63.5 | 85.9 |
 | Stats model | 68.2 | 90.1 |
 | The live site's old labels | three groups only | 87.5 |
 
@@ -156,9 +167,10 @@ old labels and seats name 29 of the players, these 28, one seat each 27.
 ## What moves
 
 `compare.py` prints it for every season and, with `--out`, writes a preview of every CBB file. This season (qualified
-players): 1,358 Guards, 656 Wings, 428 Forwards, 345 Centers, from 1,184 Guards, 942 Wings and 661 Bigs. Savant value
-keeps 87 to 98 of a season's top 100. About 3.5 of the 15 national All-Savant places a season change hands. One Player of
-the Year of 16 changes: 2016-17, from Frank Mason III to Sindarius Thornwell.
+players): 1,573 Guards, 480 Wings, 482 Forwards, 252 Centers, from 1,184 Guards, 942 Wings and 661 Bigs. Savant value
+keeps 84 to 98 of a season's top 100. About 3.8 of the 15 national All-Savant places a season change hands. One Player of
+the Year of 16 changes: 2016-17, from Frank Mason III (425.7) to Sindarius Thornwell (424.7). On the preview of all 16 seasons the gate's second
+calculation agrees on every label.
 
 Every finished season has to be rebuilt together (the Mac's full build, the `cbb-bundles` branch and CBB Coaching's
 fits). `positions.check_labels` stops a build that would mix the old labels with the new.
