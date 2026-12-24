@@ -82,8 +82,8 @@ year to the next (1.0% beside a true big).
 ### Which stats (December 24, 2026)
 
 27 stats alone, then 38 small combinations and single stats, fitted with players held out, on the NBA label and scouts' positions,
-then scored on a group no rule was tuned on for being there: 621 former college players who never made the NBA, by the
-EuroLeague's or EuroCup's own listing (Guard, Forward, Center). Numbers are the chance the stat ranks a random pair the right way (0.50 is a coin flip; under 0.50 it points the
+then scored on a new test: 621 former college players who never made the NBA, by the EuroLeague's or EuroCup's own listing
+(Guard, Forward, Center). 146 of them are also in the recruiting test, under the scouts' label. Numbers are the chance the stat ranks a random pair the right way (0.50 is a coin flip; under 0.50 it points the
 other way).
 
 | Listed guards 6'6" or taller: Guard or not | NBA, 128 | Scouts, 403 | EuroLeague, 45 |
