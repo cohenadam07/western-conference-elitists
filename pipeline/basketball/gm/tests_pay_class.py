@@ -2,7 +2,7 @@
 
     python3 -W ignore tests_pay_class.py          (needs the built out/)
 """
-import gzip, json, math, os, unittest
+import gzip, json, math, os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 import classes  # noqa: E402
@@ -235,6 +235,36 @@ class AfterPay(unittest.TestCase):
             self.assertEqual(v, sorted(v))
             self.assertLess(P.bought(int(e[:4]), 0.02), 3)
             self.assertGreater(P.bought(int(e[:4]), 0.35), 3 * P.bought(int(e[:4]), 0.10))
+
+
+class ThePriceOfADeal(unittest.TestCase):
+    def test_no_deal_sets_its_own_price(self):
+        """B500: what the market would have paid Jalen Brunson in 2022 comes from every deal but his. His fit again by hand gives the grade on file,
+        and the same with his own pay doubled."""
+        import contextlib, io
+        os.environ['GM_OUT'] = os.path.join(HERE, 'out')
+        sys.path.insert(0, os.path.join(HERE, '..', 'contracts'))
+        import gm_model as GM
+        with contextlib.redirect_stdout(io.StringIO()):
+            import build_tab as T
+        cs, m = GM.build(T), json.load(open(os.path.join(HERE, 'out', 'market_model.json')))
+        c = next(x for x in cs if x['br_id'] == 'brunsja01' and x['team'] == 'NYK')
+        filed = next(x for x in json.load(open(os.path.join(HERE, 'out', 'contract_grades.json')))['contracts'] if (x['br_id'], x['team'], x['signed']) == ('brunsja01', 'NYK', c['date']))
+        GM.SHAPE = m['price_shape'] if m['price_shape'] != 'straight' else None
+        for times in (1, 2):
+            for r in c['rows']:
+                r['share'] *= times
+            rest = [p for p in GM.fit_rows(cs, True) if p[0]['summer'] <= c['summer'] and p[0] is not c]
+            got = GM.Tobit(m['position_kept'], m['ridge_lambda']).fit(rest).predict([(c, r) for r in c['rows']])
+            for v, r, x in zip(got, c['rows'], filed['seasons']):
+                self.assertAlmostEqual(v * r['cap'], x['predicted_pay'], delta=2, msg=x['season'])
+
+
+class SeasonsLeft(unittest.TestCase):
+    def test_seasons_left_on_an_extension(self):
+        """Traded with an extension signed: Denver sent out Aaron Gordon in December 2026 with three seasons left, and the file had none."""
+        for br, team, day, left in (('gordoaa01', 'DEN', '2026-12-16', 3), ('smartma01', 'BOS', '2023-06-23', 4), ('doncilu01', 'DAL', '2025-02-02', 3), ('lillada01', 'POR', '2023-09-27', 4)):
+            self.assertEqual(P.contract(f'player:{br}', team, day), left, br)
 
 
 class WhatTheJobCameWith(unittest.TestCase):

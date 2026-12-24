@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data')
 OUT = os.path.join(DATA, 'gm_feed')
 sys.path.insert(0, HERE)
+import extension_starts  # noqa: E402
 from cba_rules import RULES  # noqa: E402
 
 TH = json.load(open(os.path.join(HERE, 'cba_thresholds.json')))['seasons']
@@ -235,10 +236,9 @@ def control(T):
         return out
 
     # the season an extension starts, as reported: the player -> {the season he signed it in: its first season}. A maximum
-    # extension can start with no jump to find it by (Devin Booker, July 2025: it starts in 2028-29, B457)
-    starts = defaultdict(dict)
-    for e in (CUR.get('reported_terms') or {}).get('extensions', []):
-        starts[e['br_id']][e['signed_in']] = e['start']
+    # extension can start with no jump to find it by (Devin Booker, July 2025: it starts in 2028-29, B457; Stephen Curry,
+    # August 2024: 2026-27, B499)
+    starts = extension_starts.load(CUR.get('reported_terms'))
 
     def contract_left(b, t, date, seq):
         """How many of the chain's seasons the contract in force on `date` covers."""

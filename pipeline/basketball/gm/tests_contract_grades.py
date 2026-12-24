@@ -138,6 +138,23 @@ class OnFile(unittest.TestCase):
         self.assertEqual(SAL.extension_start('player:poeltja01', 'TOR', '2025-07-07'), 2028)
         self.assertIsNone(SAL.extension_start('player:nobody99', 'TOR', '2025-07-07'))
 
+    def test_maximum_extensions_with_no_jump(self):
+        """B499: these began a season or two too early, because the raise into a maximum extension looks like any other. By hand, from the reports."""
+        for br, team, day, start, years in (('curryst01', 'GSW', '2024-08-29', 2027, 1), ('curryst01', 'GSW', '2021-08-06', 2023, 4), ('embiijo01', 'PHI', '2024-09-19', 2027, 3),
+                                            ('antetgi01', 'MIL', '2023-10-23', 2026, 3), ('lillada01', 'POR', '2022-07-09', 2026, 2), ('townska01', 'MIN', '2022-07-07', 2025, 4)):
+            self.assertEqual(SAL.extension_start(f'player:{br}', team, day), start, br)
+            self.assertEqual(SAL._data()['terms'][(br, SAL._label(SAL._y(day)))], (start, years))
+
+    def test_every_reported_extension_was_paid(self):
+        """The trackers against the salary files, which come from elsewhere: each season of an extension has a salary on file, on any team."""
+        T, paid = SAL._data()['terms'], {(b, int(x[:4]) + 1) for b, x, _ in SAL._data()['sal']}
+        for c in json.load(open(os.path.join(SAL.DATA, 'contracts_current.json')))['contracts']:
+            paid |= {(c['br_id'], int(x['season'][:4]) + 1) for x in c['seasons'] or [] if x['cap_hit']}
+        missing = [(br, y) for (br, _), (y0, n) in sorted(T.items()) for y in range(y0, y0 + n) if (br, y) not in paid]
+        self.assertGreater(len(T), 180)
+        print(len(T), 'extensions as reported,', sum(n for _, n in T.values()), 'seasons; with no salary on file:', missing)
+        self.assertLess(len(missing), 0.05 * sum(n for _, n in T.values()))
+
 
 if __name__ == '__main__':
     unittest.main()

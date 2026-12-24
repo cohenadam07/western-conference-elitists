@@ -467,10 +467,13 @@ def title_rate(team, y):
 
 def counted_at(r, e):
     """The titles a played season r (titlecurve.realized) would have counted for had its chance been e instead. A title won is kept
-    in the same measure as its chance (half the chance, half the title) and a stronger team would have won it too; a stronger
+    in the same measure as its chance (half the chance, half the title) and nothing is left to add to it: a move that left the team
+    weaker in a season it won cost it no title (Norris Cole, Miami's pick before both of its titles). A stronger
     team that did not win would have in (e - E) / (1 - E) of the times it lost, and a weaker one still would not."""
     E = r['E']
-    won = (min(1.0, e / E) if E > 0 else 1.0) if r['won'] else (max(0.0, e - E) / (1 - E) if E < 1 else 0.0)
+    if r['won']:
+        e = min(e, E)
+    won = (e / E if E > 0 else 1.0) if r['won'] else (max(0.0, e - E) / (1 - E) if E < 1 else 0.0)
     return (1 - WON) * e + WON * won
 
 

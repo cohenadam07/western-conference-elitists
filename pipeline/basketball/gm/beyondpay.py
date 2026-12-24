@@ -5,19 +5,22 @@ The conserved streams (grade.py) count what a player gives, whatever he costs. A
 this instead: a season's points less the points a salary like his buys, on the Value tab's price of a player (pay_buys.py). Giving up an overpaid man then costs
 nothing, and keeping a good man on a fair deal is worth what he gives beyond that deal.
 
-  what a team gets      every season until he leaves, each at what he was paid that season, new deals with the team included
+  what a team gets      every season until he leaves, each at what he was paid that season, new deals with the team included; a man waived goes on
+                        costing what he is still owed (Damian Lillard, $22 million a season in Milwaukee through 2029-30)
   what a team gives up  the contract he had when he left, and after it each season by the chance, that day, that his old team would still
                         have had him (contract_length.py), and only as far as those seasons were worth more than their pay: it was
-                        free not to offer them. Nothing for a man no team signed for the season after he left: every team passed
+                        free not to offer them. Nothing for a man no team signed for the season after he left, or who signed for the minimum:
+                        every team passed (Garrison Mathews, whom any of thirty could have had)
   a season to come      only while he is under contract; after that he must be paid again by whoever wants him
   a pick, draft rights  the four rookie-scale seasons at the slot's pay; after them the next deal is at the market
   before 2005-06        his points as they are (a pick's still for four seasons): salaries are in the grades from that season. A man given up, past the contract he left on, counts at
                         the share of a player's points that has gone beyond his new pay since (BEYOND): keeping him was never free
 
 For titles (title=True) a played season counts at the minutes he played in that year's playoff run (playoff_share.py), only for a man who was
-there at its end, and whole: his pay is charged once, in the points. The one exception is a man given up, past the contract he left on: his old
-team could only have had him by paying him again, with money it spent on someone else (Miami, without Lamar Odom, had the room for LeBron James
-and Chris Bosh in 2010), so there only what he gave beyond that pay counts. A pick or draft rights count what the seasons are worth, pay aside too.
+there at its end. What a team got counts whole: his pay is charged once, in the points. What it gave up counts only as far as he gave more than his
+pay, because that money went to someone else (Boston sent out Jrue Holiday on more than $32 million a season, and Miami, without Lamar Odom, had the room
+for LeBron James and Chris Bosh in 2010), and not at all in a season his old team won the title: giving him up did not cost it that one. A pick or
+draft rights count what the seasons are worth, pay aside too.
 """
 import collections, functools
 
@@ -26,7 +29,8 @@ import playoff_share as PS
 import trade_pay as TP
 
 FROM = 2006
-BEYOND = 0.32          # of what a regular who left gave past the contract he left on, the share beyond his new pay, 2005-06 on (tests_whatif.py measures it)
+BEYOND = 0.25          # of what a regular who left gave past the contract he left on, the share beyond his new pay, 2005-06 on (tests_whatif.py measures it)
+MINIMUM = 0.025        # of the cap: what a minimum deal comes to. A man let go who signed for that was there for every team, and none paid more
 RETAIN = ('re-signing', 'extension')
 
 
@@ -83,10 +87,31 @@ def owed(aid, pos, seasons, team, first=0, title=False):
         x = v - c * part
         if x:
             out[y] = x
+    if end is not None and GR.EV[aid][end][2]['kind'] in ('waive', 'release'):
+        for y, c in waived(aid, end).items():
+            if y >= first and not (title and y < GR.NOW_SEASON):
+                out[y] = out.get(y, 0.0) - c
+    return out
+
+
+def waived(aid, end):
+    """The points the money still owed to a man let go at EV[aid][end] would have bought, by season: until it is paid out or he comes back."""
+    day, team = GR.EV[aid][end][0], GR.EV[aid][end][2]['from']
+    y0, back = GR.season_of(day), next((GR.season_of(d) for d, _, e in GR.EV[aid][end + 1:] if e['to'] == team), 9999)
+    out = {}
+    for y in range(max(FROM, y0), y0 + 15):
+        c = TP.owed_after(aid[7:], y, team) if y < back else 0
+        if c:
+            out[y] = TP.bought(y, c) * (TP.left_of(y, day) if y == y0 else 1.0)
     return out
 
 
 _PAID = {}
+
+
+def won(team, y):
+    import titlecurve as TC
+    return y <= TC.LAST_PLAYED and bool((TC.realized(team, y) or {}).get('won'))
 
 
 def traded_on(aid, pos, team):
@@ -128,15 +153,16 @@ def full(aid, pos, title=False):
     rw = GR.in_rights(aid, pos)
     if rw:
         return slot(GR.held(aid, pos), rw[0], rw[1], title)
-    return owed(aid, pos, GR.held(aid, pos), GR.EV[aid][pos][2]['to'], title=title)
+    to = next((e['to'] for _, _, e in GR.EV[aid][pos:] if e['to'] not in GR.NON_TEAM), None)        # let go: the team that signed him next, not
+    return owed(aid, pos, GR.held(aid, pos), to, title=title)                                      # the one still paying him
 
 
 def lost(aid, pos, frm, free=False, title=False):
     """What giving him up at EV[aid][pos] cost: what his next team got, less its pay; past the contract he left on (all of it, for a man
     who left as a free agent) not less than nothing."""
-    s, out = full(aid, pos), full(aid, pos, title)
     if not aid.startswith('player:') or pos is None or GR.in_rights(aid, pos):
-        return out
+        return full(aid, pos, title)
+    s = full(aid, pos)
     day = GR.EV[aid][pos][0]
     y0 = GR.season_of(day)
     if free and not GR.SN.in_season(day):                       # a deal that ran out on June 30: the first season without him is the next
@@ -149,18 +175,19 @@ def lost(aid, pos, frm, free=False, title=False):
         back = next((d for d, _, e in GR.EV[aid][pos + 1:] if e['to'] not in GR.NON_TEAM), None)
         if back is None or GR.season_of(back) > y0 + (1 if GR.SN.in_season(day) else 0):
             return {}
+        paid = TP.pay_share(aid[7:], max(y0, GR.season_of(back)), nxt)
+        if paid is not None and paid <= MINIMUM and y0 >= FROM:
+            return {}
     kept = GR._cm().on_the_day(aid, frm, day)
     y1 = min((y for y in s if y >= y0), default=y0)
     stay = lambda y: 1.0 if y < y0 + L else min(1.0, kept.get(y, 0.0) / (kept.get(y1) or 1.0)) if free else kept.get(y, 0.0)
     s = {y: v * BEYOND if y0 + L <= y < FROM else v for y, v in s.items()}
     if sum(v * stay(y) * GR.w(y, y0) for y, v in s.items() if y >= y0 + L) < 0:
         s = {y: v for y, v in s.items() if y < y0 + L}
-        out = {y: v for y, v in out.items() if y < y0 + L}
-    if not title:
-        out = s
-    else:                                                       # a new deal has to be paid for: only what he gave beyond it was lost
-        out = {y: v if y < y0 + L or y >= GR.NOW_SEASON else s.get(y, 0.0) * run(aid, y) for y, v in out.items()}
-    return {y: v * stay(y) for y, v in out.items()}
+    if title:                                                   # what he gave beyond his pay, and no title comes from the money itself:
+        s = {y: max(0.0, v) * (run(aid, y) if y < GR.NOW_SEASON else 1.0)      # whoever it brought counts in his own move. A title his old
+             for y, v in s.items() if not won(frm, y)}                          # team won without him, giving him up did not cost it
+    return {y: v * stay(y) for y, v in s.items()}
 
 
 def add(parts):
@@ -237,14 +264,15 @@ def _event(a, d):
 
 def then(a, d):
     """What a man or a pick sent in this trade was worth that day beyond his pay, by season: the contract he was on, as trade_pay.py has it.
-    And the same for titles: pay aside, as far as that contract ran."""
+    For titles nothing: a title counts for the men who were there, so what he was traded for is the later trade's (Eric Bledsoe was sent to New
+    Orleans for Jrue Holiday before Milwaukee won in 2021, and that title is not the Bledsoe trade's)."""
     whole = GR.expected(a, d['team'], d['agreed'])[0]
     if d['agreed'] >= '2005-07-01':
         e, _ = _event(a, d)
         s = (TP.player(a, e['from'], d['agreed'], e, d['tx']) if a.startswith('player:') else TP.pick(a, d['agreed']) if a.startswith('pick:') else (None,))[0]
         if s is not None:
-            return s, {y: v if y < GR.NOW_SEASON else s[y] for y, v in whole.items() if y in s}
-    return whole, whole
+            return s, {}
+    return whole, {}
 
 
 def sent_on(a, d):

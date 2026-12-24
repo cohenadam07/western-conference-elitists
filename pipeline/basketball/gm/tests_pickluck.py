@@ -35,7 +35,7 @@ class ByHand(unittest.TestCase):
         won, lost = {'E': 0.4, 'won': 1}, {'E': 0.4, 'won': 0}
         self.assertAlmostEqual(G.counted_at(won, 0.4), 0.7)                                   # half of 0.4, half of 1
         self.assertAlmostEqual(G.counted_at(won, 0.2), 0.35)                                  # half the chance: half the title too
-        self.assertAlmostEqual(G.counted_at(won, 0.6), 0.8)                                   # it cannot win the title twice
+        self.assertAlmostEqual(G.counted_at(won, 0.6), 0.7)                                   # it cannot win the title twice, so nothing is left to add
         self.assertAlmostEqual(G.counted_at(lost, 0.4), 0.2)
         self.assertAlmostEqual(G.counted_at(lost, 0.55), 0.4)                                 # 0.15 of the 0.6 it lost, a quarter of a title: 0.275 + 0.125
         self.assertAlmostEqual(G.counted_at(lost, 0.1), 0.05)

@@ -10,6 +10,7 @@ The Contract tab's files (pipeline/basketball/contracts), read only from CONTRAC
     gm_feed/control.json.gz                               contracts: seasons left, through trades
     gm_feed/contract_grades.json                          the market model's grade of each contract (contract_grades.py makes
                                                           tonight's in out/, so a new deal is graded the night it is on file)
+    extension_starts.json, contracts_current.json         the first season of each extension, as reported
     gm_feed/apron_status, coverage, cap_outlook           cap line, complete team-seasons, the next three seasons
 AVAILABLE needs the files and ENABLED; without them every function returns its fields as None.
 Nothing here reads Front Office (cap_engine, contracts_2026_27.json and the rest are never touched).
@@ -22,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get('CONTRACTS_DATA', os.path.join(HERE, '..', 'contracts', 'data'))
 FILES = {'salaries': 'salaries_history.json', 'payroll': 'team_payroll_history.json', 'control': 'years_of_control.json.gz',
          'feed_control': 'gm_feed/control.json.gz', 'grades': 'gm_feed/contract_grades.json', 'apron': 'gm_feed/apron_status.json',
-         'outlook': 'gm_feed/cap_outlook.json', 'coverage': 'gm_feed/coverage.json'}
+         'outlook': 'gm_feed/cap_outlook.json', 'coverage': 'gm_feed/coverage.json', 'starts': 'extension_starts.json', 'current': 'contracts_current.json'}
 ARRIVES = '1.1.0'
 PRICED_FROM = 2006                 # salary-based numbers from 2005-06 (the season's end year); before: judged without salaries
 JUDGED_WITHOUT = 'judged without salaries'
@@ -122,6 +123,8 @@ def _data():
     _C['control'] = ctl
     _C['control_all'] = {b: [v] for b, v in ctl.items()}
     _C['outlook'] = _load('outlook')['teams']
+    _C['terms'] = {(e['br_id'], e['signed_in']): (int(e['start'][:4]) + 1, e['years'])          # (first season, seasons)
+                   for e in _load('starts')['extensions'] + ((_load('current').get('reported_terms') or {}).get('extensions') or [])}
     th = json.load(open(os.path.join(DATA, '..', 'cba_thresholds.json')))['seasons']
     _C['th'] = {k: (v.get('salary_cap') or {}).get('value') for k, v in th.items()}
     return _C
@@ -178,10 +181,14 @@ def _control_on(br, team, day):
 
 
 def extension_start(asset, team, day):
-    """The first season (its end year) of the extension a player signed with a team on a day, from the contract feed, or None."""
+    """The first season (its end year) of the extension a player signed with a team on a day: as reported (contracts/extension_starts.py,
+    July 2021 on), else from the contract feed, or None."""
     br = _pid(asset)
     if not AVAILABLE or not br:
         return None
+    told = _data()['terms'].get((br, _label(_y(day))))
+    if told:
+        return told[0]
     import datetime as dt
     on = dt.date.fromisoformat(day)
     got = [r for t in {_team(team, _y(day)), _team(team, _y(day) + 1)} for r in _data()['control'].get(br, [])

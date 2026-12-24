@@ -14,8 +14,8 @@ length. Each contract-season predicts pay as a share of that season's cap. Three
               deals and extensions counted, is used (B484).
 Out of sample, two ways, for every signing summer from 2008-09:
   forecast    trained on earlier summers only: a summer's own market is unknown.
-  grading     trained on earlier summers plus the other contracts of the same summer (five folds), never the
-              contract itself or anything later: what the market that summer paid for such a player.
+  grading     trained on earlier summers plus the other contracts of the same summer (five folds; the grade itself leaves
+              out one contract at a time), never the contract itself or anything later: what the market that summer paid for such a player.
 Fit rows: verified salaries, negotiated (no rookie-scale or minimum season), max deals left out (they sit at a
 ceiling). Max deal: a first season at or within a dollar of the max for his years of service. Seasons that belong
 to an extension are not the signing's: a first-round pick's rookie-deal seasons, and seasons from a salary jump of
@@ -46,6 +46,7 @@ import io
 import json
 import os
 import sys
+import zlib
 from collections import defaultdict
 
 import numpy as np
@@ -422,7 +423,16 @@ class Comps:
 
 
 # ------------------------------------------------------------------ out-of-sample
-def oos(cs, make, protocol, censored=False):
+DRAWS = 5                                                 # the choice of position and ridge is the average over this many draws of the folds
+
+
+def fold(c, draw=0):
+    """Which of five groups a contract is held out with when the models are compared. By its own name, so a deal added or corrected leaves the
+    others' groups alone."""
+    return zlib.crc32(f"{c['br_id']}|{c['team']}|{c['date']}|{draw}".encode()) % 5
+
+
+def oos(cs, make, protocol, censored=False, draw=0):
     """Predictions for every fit row of every summer from TEST_FROM, trained the protocol's way (censored: max deals
     in the training data as censored rows; the scored rows are the same either way)."""
     rows = fit_rows(cs, censored)
@@ -439,7 +449,7 @@ def oos(cs, make, protocol, censored=False):
                     for (cc, r), v in zip(pr, m.predict(pr)):
                         preds[(id(cc), r['k'])] = v
         else:
-            folds = {id(c): i % 5 for i, c in enumerate(sorted(test_c, key=lambda c: RNG.random()))}
+            folds = {id(c): fold(c, draw) for c in test_c}
             for f in range(5):
                 train = earlier + [p for p in rows if p[0]['summer'] == s and folds.get(id(p[0])) != f]
                 m = make().fit(train)
@@ -503,18 +513,23 @@ def deal_type(c, r):
 
 
 def predict_all(cs, make, censored):
-    """Every contract-season predicted the grading way: earlier summers plus the same summer's other contracts."""
+    """Every contract-season predicted the grading way: earlier summers plus every other contract of the same summer. Each contract is left out by itself:
+    until B500 they were held out in five random groups, and which group a man fell in moved his grade, by as much as 250 points."""
     rows = fit_rows(cs, censored)
     allp = {}
     for s in sorted({c['summer'] for c in cs}):
         test_c = [c for c in cs if c['summer'] == s]
-        folds = {id(c): i % 5 for i, c in enumerate(test_c)}
-        for f in range(5):
-            train = [p for p in rows if p[0]['summer'] < s or (p[0]['summer'] == s and folds.get(id(p[0])) != f)]
+        early, same = [p for p in rows if p[0]['summer'] < s], [p for p in rows if p[0]['summer'] == s]
+        inside, whole = {id(p[0]) for p in same}, None
+        for c in test_c:
+            train = early + [p for p in same if p[0] is not c]
             if len(train) < 50:
                 continue
-            m = make().fit(train)
-            pr = [(c, r) for c in test_c if folds[id(c)] == f for r in c['rows']]
+            if id(c) in inside:
+                m = make().fit(train)
+            else:                                           # not in the fit (an extension, a minimum deal): one model does for all of them
+                m = whole = whole or make().fit(train)
+            pr = [(c, r) for r in c['rows']]
             if pr:
                 for (cc, r), v in zip(pr, m.predict(pr)):
                     allp[(id(cc), r['k'])] = v
@@ -591,9 +606,10 @@ def main(OUT=OUT):
         for name, (mk, cen) in models.items():
             p = oos(cs, mk, proto, cen)
             res[f'{name} | {proto}'] = {**score(cs, p), 'by_era_rmse': by_era(cs, p)}
-    pos_err = {up: score(cs, oos(cs, lambda up=up: Regression(up, 30), 'grading'))['rmse_share'] for up in (False, True)}
+    miss = lambda mk: round(float(np.mean([score(cs, oos(cs, mk, 'grading', draw=d))['rmse_share'] for d in range(DRAWS)])), 5)
+    pos_err = {up: miss(lambda up=up: Regression(up, 30)) for up in (False, True)}
     use_pos = pos_err[True] < pos_err[False]
-    lam_err = {lam: score(cs, oos(cs, lambda lam=lam: Regression(use_pos, lam), 'grading'))['rmse_share'] for lam in (10, 30, 100, 300)}
+    lam_err = {lam: miss(lambda lam=lam: Regression(use_pos, lam)) for lam in (10, 30, 100, 300)}
     LAM = min(lam_err, key=lam_err.get)
     bends = {k or 'straight': round(bend_error(cs, k, LAM, use_pos)[0], 5) for k in (None, 'square', 'star')}
     best_bend = min(bends, key=bends.get)

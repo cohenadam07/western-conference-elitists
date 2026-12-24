@@ -60,12 +60,15 @@ def bought(y, share):
 
 
 SALARY = collections.defaultdict(dict)
+DEAD = {}                                           # (player, season, team): what a team still owes a man it waived, this season and after
 for (_b, _s, _t), _v in SAL._data()['sal'].items():
     SALARY[(_b, int(_s[:4]) + 1)][_t] = _v
 for _c in json.load(open(os.path.join(SAL.DATA, 'contracts_current.json')))['contracts']:          # this season's and the ones after it
     for _s in _c['seasons'] or []:
         if _c.get('br_id') and _s.get('cap_hit') and not _s.get('dead_money'):
             SALARY[(_c['br_id'], int(_s['season'][:4]) + 1)].setdefault(_c['team'], _s['cap_hit'])
+        elif _c.get('br_id') and _s.get('cap_hit'):
+            DEAD[(_c['br_id'], int(_s['season'][:4]) + 1, _c['team'])] = _s['cap_hit']
 
 
 def pay_share(br, y, team):
@@ -74,6 +77,12 @@ def pay_share(br, y, team):
     if not v:
         return None
     return v.get(SAL._team(team, y), max(v.values())) / cap(y)
+
+
+def owed_after(br, y, team):
+    """What a team pays for a season to a man it waived before it or during it, as a share of the cap; 0 with none on file."""
+    t = SAL._team(team, y)
+    return max(SALARY.get((br, y), {}).get(t, 0), DEAD.get((br, y, t), 0)) / cap(y)
 
 
 SEASON_DAYS = {int(s[:4]) + 1: (min(d for v in t.values() for d in v), max(d for v in t.values() for d in v))
@@ -135,9 +144,14 @@ def contract(aid, frm, day):
     the same team signs him again (Chris Paul 2013, Kyrie Irving 2023), and starts it again on his new team without an extension
     already signed (Anthony Davis 2025): the first is cut at his next free-agent deal, the second carried through the extension."""
     L, _ = CM.contract(aid, frm, day)
+    y0, br = GR.season_of(day), aid[7:]
+    for d in EXTENDED.get(aid, ()):                           # an extension on record, from its first season as reported: the file has its
+        if d <= day:                                          # seasons on the team he went to, or not at all (Aaron Gordon, traded in 2026)
+            y1, n = SAL._data()['terms'].get((br, SAL._label(GR.season_of(d))), (0, 0))
+            if n and y1 <= y0 + (L or 0) < y1 + n:
+                L = y1 + n - y0
     if not L:
         return L
-    y0, br = GR.season_of(day), aid[7:]
     after = [x for x in GR.EV[aid] if x[0] > day]
     ended = next((x[0] for x in after if x[2]['kind'] in ('waive', 'release')), '9999')
     new = [y for d, y in SIGNED.get(br, ()) if d > day and d < ended and y0 < y == GR.season_of(d) and not GR.SN.in_season(d)]

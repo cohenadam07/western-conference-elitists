@@ -107,6 +107,7 @@ class Job:
         # points: each season's weight on a move's stream
         P = collections.Counter()
         T = collections.defaultdict(lambda: np.zeros(len(GRID)))
+        self.R = collections.defaultdict(lambda: np.zeros(3))                      # a played season's titles for the lists (given_up, shared): what a point is worth, the least and the most
         g = np.array(GRID, float)
         for y in range(y0, y1 + 1):
             dates = gm5.season_games(team, y)
@@ -118,6 +119,10 @@ class Job:
             if y <= TC.LAST_PLAYED:
                 P[y] += share
                 T[y] += share * -np.array([gm5.titles_moved(team, y, TC.delta_played(team, y, p)) for p in GRID])
+                c = TC.realized(team, y)
+                if c and c['E'] > 0:
+                    n = gm5.counted_at(c, c['E'])
+                    self.R[y] += share * np.array([max(0.0, c['slope']) * n / c['E'], 0.0 if c['won'] else n - 1, n])
             elif r['active']:
                 P[y] += gm5.weight_on(segs, GR.TODAY)                              # so far in the margin, the rest in what he leaves
                 T[y] += share * done * -np.array([TC.delta_projected(team, y, p, today=True)[0] for p in GRID])
@@ -141,6 +146,8 @@ class Job:
                         continue
                     E = np.array([gm5.counted_at(c, c['E'] - TC.delta_played(team, y, p)) for p in GRID])     # the titles that season counts for
                     q = g * rest
+                    n = gm5.counted_at(c, c['E'])
+                    self.R[y] += disc * ct * rest * np.array([n / tot, 0.0 if c['won'] else n - 1, n])
                 else:
                     c = TC.projected(team, y, today=True)
                     if not c:
@@ -193,11 +200,18 @@ class Job:
                         by.subtract(st), bt.subtract(tt)
         return self.given_up(by, bt)
 
-    def given_up(self, by, bt, done=False):
-        """(points, titles) with these seasons' points out, bt's for the title chances. done: only what has been played."""
+    def given_up(self, by, bt, done=False, shared=False):
+        """(points, titles) with these seasons' points out, bt's for the title chances. done: only what has been played. shared (the lists of best and
+        worst moves): every point of a played season moves its title at one rate, from an average team's chance to this one's, whether it came or went, never by
+        more than the season counts for, and none is lost in a season that was won. Each man taken out by himself off the curve would have cost the 2020 Lakers
+        more than half of that title five times over, Alex Caruso as much as Anthony Davis."""
         import gm5, grade as GR
         f = lambda y: 1.0 if not done or y < GR.NOW_SEASON else gm5.played_share(self.team, y) if y == GR.NOW_SEASON else 0.0
-        return -sum(v * self.P[y] * f(y) for y, v in by.items()), sum(float(np.interp(v, GRID, self.T[y])) * f(y) for y, v in bt.items() if y in self.T)
+        if shared:
+            curve = lambda y, v: -min(max(v * self.R[y][0], self.R[y][1]), self.R[y][2])
+        else:
+            curve = lambda y, v: float(np.interp(v, GRID, self.T[y]))
+        return -sum(v * self.P[y] * f(y) for y, v in by.items()), sum((curve(y, v) if y in self.R else float(np.interp(v, GRID, self.T[y]))) * f(y) for y, v in bt.items() if y in self.T)
 
     @functools.cached_property
     def passed_on(self):
@@ -228,15 +242,73 @@ class Job:
                                 x[y] += q * (was.get(y, 0.0) - w.get(y, 0.0))
         return out
 
+    def brought(self, i):
+        """A move's own stream for the lists, points and titles: its seasons, with a man it brought and sent on at what he was worth that day."""
+        return tuple(add([(1, x), (1, y)]) for x, y in zip((self.m[i]['v'], self.m[i]['tv']), self.passed_on.get(i, ({}, {}))))
+
+    @functools.cached_property
+    def deals(self):
+        """{new deal with a man he had: (the moves that brought him, its own seasons in points, in titles)}: from its first season to the next
+        new deal, or until he was gone. A first contract that goes with the pick is not one."""
+        own = [i for i, d in enumerate(self.moves) if d['type'] in RETAIN and not same_deal(self, i)]
+        heads, last = {}, {}
+        for i in own:
+            up, seen = list(self.m[i]['n']), set()
+            while up:
+                k = up.pop()
+                if k in own:
+                    last[k] = i                                 # the deal this one took over from
+                elif self.moves[k]['type'] in RETAIN:
+                    up += self.m[k]['n']                        # his first contract: part of the pick
+                    continue
+                seen |= heads.get(k, {k})
+            heads[i] = seen
+        return {i: (heads[i], *(add([(1, a), (-1, b)]) for a, b in zip(self.brought(i), self.brought(last[i]) if i in last else ({}, {})))) for i in own}
+
+    @functools.cached_property
+    def bad_deals(self):
+        """The new deals that have cost the team more than the man gave: each is a move of its own. It was free not to offer them, so they are
+        not held against the move that brought him (Denver drafted Gary Harris 19th; what went wrong was the $84 million four years later)."""
+        return {i for i, (_, p, t) in self.deals.items() if self.worth(p, t, True) < 0}
+
+    def worth(self, p, t, done):
+        x = self.given_up(p, t, done, True)
+        return -x[0] - load('gm_titles_meta.json')['lambda'] * x[1]
+
     def alone(self, *moves, done=False):
         """(points, titles) one move (or two that were one deal) brought by itself: what its players gave until they left for nothing or were traded on, what those
-        traded on were worth that day, less what those it sent went on to give."""
-        by, bt = collections.Counter(), collections.Counter()
+        traded on were worth that day, less what those it sent went on to give. A new deal with a man he had is part of the move that brought him while it was worth
+        its pay, and a move of its own where it was not."""
+        parts = []
         for i in moves:
-            a, b = self.passed_on.get(i, ({}, {}))
-            by.update(self.m[i]['v']), by.update(a), bt.update(self.m[i]['tv']), bt.update(b)
-        p, t = self.given_up(by, bt, done)
+            parts.append((1, self.deals[i][1:] if i in self.deals else self.brought(i)))
+        for k in self.bad_deals:
+            up = self.deals[k][0] & set(moves)
+            if up:
+                q = min(1 - gm5_luck(self.moves[j]) for j in up)
+                parts.append((-q, self.deals[k][1:]))
+        p, t = self.given_up(add([(g, x[0]) for g, x in parts]), add([(g, x[1]) for g, x in parts]), done, True)
         return -p, -t
+
+    def kept(self, asset, done=False):
+        """The same for keeping a man he took over: every new deal worth its pay, together."""
+        x = [v[1:] for i, v in self.deals.items() if self.moves[i]['asset'] == asset and i not in self.bad_deals]
+        p, t = self.given_up(add([(1, v[0]) for v in x]), add([(1, v[1]) for v in x]), done, True)
+        return -p, -t
+
+
+def add(parts):
+    out = collections.Counter()
+    for g, st in parts:
+        for y, v in st.items():
+            out[y] += g * v
+    return dict(out)
+
+
+def gm5_luck(d):
+    """The part of a pick that was luck and is out of his score already (pickluck.py)."""
+    import gm5
+    return gm5.PICK_LUCK.get(d['decision_id'], {}).get('same', 0.0) if d['type'] == 'draft' else 0.0
 
 
 WORTH = {}                                 # out/whatif_worth.json: {decision id: {'at': its grade that day, 'w': {asset: worth}}}. A day's worth does not
@@ -347,28 +419,33 @@ def top(j, lam, moves):
     """{'best': [[place in moves, points and titles so far, then what the forecast adds to each]], 'worst': [...]}: the moves that did most
     for his team, each by itself (Job.alone). Listed by what has been played: until Dec 24, 2026 the forecast of the years ahead was in it, so
     Trae Young's trade out of Atlanta was its GM's worst move on ten seasons not yet played. Counted with all that hangs on them, the best three were often links of one chain: the pick, the trade that brought the pick and
-    the trade that sent the player on (Presti's Serge Ibaka). A man is listed once: keeping him is not a move beside getting him, and keeping him twice
-    is listed for the time it did most. A man drafted for him in a trade is one deal with it: what he gave is the draft's in the books and what was
+    the trade that sent the player on (Presti's Serge Ibaka). A man is listed once for what he gave: new deals worth their pay go with the move that
+    brought him or, for a man already there, together under the one that did most. A new deal that was not is a move of its own (Job.bad_deals). A man drafted for him in a trade is one deal with it: what he gave is the draft's in the books and what was
     sent for him is the trade's (Kawhi Leonard for George Hill)."""
+    rows = ranked(j, lam, [m.get('h') for m in moves])
+    row = lambda x: [x[1], round(x[2], 1), round(x[3], 4), round(x[4] - x[2], 1), round(x[5] - x[3], 4)]
+    return {'best': [row(x) for x in rows if x[0] > 0][:SHOWN], 'worst': [row(x) for x in rows[::-1] if x[0] < 0][:SHOWN]}
+
+
+def ranked(j, lam, hidden):
+    """[(worth so far, place in moves, points and titles so far, points and titles with the forecast)], best first."""
     got = {f"player:{d['player_br']}" if d['type'] == 'draft' else a for d in j.moves if d['type'] not in RETAIN + LET_GO for a in (d['in'] if d['type'] in TRADES else [d.get('asset')])}
     deal = {k: i for k, d in enumerate(j.moves) if d['type'] == 'draft' for i in j.m[k]['n']
-            if j.moves[i]['type'] in TRADES and f"player:{d['player_br']}" in j.moves[i]['in'] and not moves[i].get('h')}
+            if j.moves[i]['type'] in TRADES and f"player:{d['player_br']}" in j.moves[i]['in'] and not hidden[i]}
     rows, kept = [], {}
-    for i, m in enumerate(moves):
-        d = j.moves[i]
-        if i in deal:
+    for i, d in enumerate(j.moves):
+        if i in deal or hidden[i] or d['type'] in RETAIN and i not in j.deals:
             continue
-        if m.get('h') or d['type'] in RETAIN and d['asset'] in got:
+        if i in j.deals and i not in j.bad_deals:
+            if d['asset'] not in got:
+                kept.setdefault(d['asset'], []).append(i)
             continue
         one = (i, *(k for k, x in deal.items() if x == i))
-        (p, t), (pa, ta) = j.alone(*one, done=True), j.alone(*one)
-        row = (p + lam * t, i, round(p, 1), round(t, 4), round(pa - p, 1), round(ta - t, 4))
-        if d['type'] not in RETAIN:
-            rows.append(row)
-        elif d['asset'] not in kept or abs(row[0]) > abs(kept[d['asset']][0]):
-            kept[d['asset']] = row
-    rows = sorted(rows + list(kept.values()), key=lambda x: (-x[0], x[1]))
-    return {'best': [list(x[1:]) for x in rows if x[0] > 0][:SHOWN], 'worst': [list(x[1:]) for x in rows[::-1] if x[0] < 0][:SHOWN]}
+        rows.append((i, *j.alone(*one, done=True), *j.alone(*one)))
+    for a, x in kept.items():
+        most = max(x, key=lambda i: j.worth(*j.deals[i][1:], True))
+        rows.append((most, *j.kept(a, done=True), *j.kept(a)))
+    return sorted(((p + lam * t, i, p, t, pa, ta) for i, p, t, pa, ta in rows), key=lambda x: (-x[0], x[1]))
 
 
 def _pages(args):

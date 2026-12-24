@@ -8,6 +8,7 @@
 "dead_money": 5158080,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 198868800,
 "total_with_options": 198868800,
 "lines": {
@@ -29,6 +30,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 138970127,
 "total_with_options": 138970127,
 "lines": {
@@ -68,6 +70,7 @@
 "dead_money": 0,
 "player_options": 29254890,
 "team_options": 39320651,
+"mutual_options": 0,
 "total": 57694363,
 "total_with_options": 126269904,
 "lines": {
@@ -87,6 +90,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 164794849,
 "total_with_options": 164794849,
 "lines": {
@@ -104,11 +108,12 @@
 },
 {
 "season": "2027-28",
-"committed": 81530360,
+"committed": 63080360,
 "dead_money": 0,
 "player_options": 35802468,
 "team_options": 14500000,
-"total": 81530360,
+"mutual_options": 18450000,
+"total": 63080360,
 "total_with_options": 131832828,
 "lines": {
 "status": "projected",
@@ -135,7 +140,7 @@
 }
 ]
 },
-"cap_space": 94469640,
+"cap_space": 112919640,
 "over_tax_by": 0,
 "status": "under the cap",
 "status_with_options": "under the cap",
@@ -147,6 +152,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 46411932,
+"mutual_options": 0,
 "total": 31000000,
 "total_with_options": 77411932,
 "lines": {
@@ -166,6 +172,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 198722433,
 "total_with_options": 198722433,
 "lines": {
@@ -187,6 +194,7 @@
 "dead_money": 0,
 "player_options": 56586670,
 "team_options": 0,
+"mutual_options": 0,
 "total": 163095801,
 "total_with_options": 219682471,
 "lines": {
@@ -226,6 +234,7 @@
 "dead_money": 0,
 "player_options": 34844000,
 "team_options": 8815465,
+"mutual_options": 0,
 "total": 139564582,
 "total_with_options": 183224047,
 "lines": {
@@ -245,6 +254,7 @@
 "dead_money": 9040237,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 170732110,
 "total_with_options": 170732110,
 "lines": {
@@ -266,6 +276,7 @@
 "dead_money": 0,
 "player_options": 19375000,
 "team_options": 0,
+"mutual_options": 0,
 "total": 149874309,
 "total_with_options": 169249309,
 "lines": {
@@ -305,6 +316,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 35329668,
+"mutual_options": 0,
 "total": 90445877,
 "total_with_options": 125775545,
 "lines": {
@@ -324,6 +336,7 @@
 "dead_money": 1286716,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 167558348,
 "total_with_options": 167558348,
 "lines": {
@@ -345,6 +358,7 @@
 "dead_money": 0,
 "player_options": 10097560,
 "team_options": 33331912,
+"mutual_options": 0,
 "total": 102431947,
 "total_with_options": 145861419,
 "lines": {
@@ -384,6 +398,7 @@
 "dead_money": 0,
 "player_options": 18000000,
 "team_options": 25444704,
+"mutual_options": 0,
 "total": 25000000,
 "total_with_options": 68444704,
 "lines": {
@@ -403,6 +418,7 @@
 "dead_money": 2244109,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 208969954,
 "total_with_options": 208969954,
 "lines": {
@@ -424,6 +440,7 @@
 "dead_money": 1819437,
 "player_options": 61600000,
 "team_options": 0,
+"mutual_options": 0,
 "total": 162140391,
 "total_with_options": 223740391,
 "lines": {
@@ -463,6 +480,7 @@
 "dead_money": 1819437,
 "player_options": 33712381,
 "team_options": 2735698,
+"mutual_options": 0,
 "total": 196774331,
 "total_with_options": 233222410,
 "lines": {
@@ -482,6 +500,7 @@
 "dead_money": 11871533,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 189066094,
 "total_with_options": 189066094,
 "lines": {
@@ -503,6 +522,7 @@
 "dead_money": 3211216,
 "player_options": 60645056,
 "team_options": 20007043,
+"mutual_options": 0,
 "total": 106581239,
 "total_with_options": 187233338,
 "lines": {
@@ -542,6 +562,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 30109666,
+"mutual_options": 0,
 "total": 59258894,
 "total_with_options": 89368560,
 "lines": {
@@ -561,6 +582,7 @@
 "dead_money": 666667,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 209192719,
 "total_with_options": 209192719,
 "lines": {
@@ -582,6 +604,7 @@
 "dead_money": 666667,
 "player_options": 62841702,
 "team_options": 14000000,
+"mutual_options": 0,
 "total": 85804056,
 "total_with_options": 162645758,
 "lines": {
@@ -621,6 +644,7 @@
 "dead_money": 666667,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 85889714,
 "total_with_options": 85889714,
 "lines": {
@@ -640,6 +664,7 @@
 "dead_money": 3815861,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 194491136,
 "total_with_options": 194491136,
 "lines": {
@@ -661,6 +686,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 188435838,
 "total_with_options": 188435838,
 "lines": {
@@ -700,6 +726,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 7665058,
+"mutual_options": 0,
 "total": 151096577,
 "total_with_options": 158761635,
 "lines": {
@@ -719,6 +746,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 220838431,
 "total_with_options": 220838431,
 "lines": {
@@ -740,6 +768,7 @@
 "dead_money": 0,
 "player_options": 26367200,
 "team_options": 0,
+"mutual_options": 0,
 "total": 109181723,
 "total_with_options": 135548923,
 "lines": {
@@ -779,6 +808,7 @@
 "dead_money": 0,
 "player_options": 5370370,
 "team_options": 9441898,
+"mutual_options": 0,
 "total": 80638759,
 "total_with_options": 95451027,
 "lines": {
@@ -798,6 +828,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 200412291,
 "total_with_options": 200412291,
 "lines": {
@@ -819,6 +850,7 @@
 "dead_money": 0,
 "player_options": 6367200,
 "team_options": 0,
+"mutual_options": 0,
 "total": 194466844,
 "total_with_options": 200834044,
 "lines": {
@@ -858,6 +890,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 123293698,
 "total_with_options": 123293698,
 "lines": {
@@ -877,6 +910,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 207904725,
 "total_with_options": 207904725,
 "lines": {
@@ -898,6 +932,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 5416995,
+"mutual_options": 0,
 "total": 206084177,
 "total_with_options": 211501172,
 "lines": {
@@ -937,6 +972,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 11800000,
+"mutual_options": 0,
 "total": 76644288,
 "total_with_options": 88444288,
 "lines": {
@@ -956,6 +992,7 @@
 "dead_money": 2150917,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 193328862,
 "total_with_options": 193328862,
 "lines": {
@@ -977,6 +1014,7 @@
 "dead_money": 0,
 "player_options": 56117469,
 "team_options": 0,
+"mutual_options": 0,
 "total": 109885371,
 "total_with_options": 166002840,
 "lines": {
@@ -1016,6 +1054,7 @@
 "dead_money": 0,
 "player_options": 37094523,
 "team_options": 21090316,
+"mutual_options": 0,
 "total": 5578716,
 "total_with_options": 63763555,
 "lines": {
@@ -1035,6 +1074,7 @@
 "dead_money": 4201080,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 201021062,
 "total_with_options": 201021062,
 "lines": {
@@ -1056,6 +1096,7 @@
 "dead_money": 0,
 "player_options": 13285714,
 "team_options": 11012896,
+"mutual_options": 0,
 "total": 168462123,
 "total_with_options": 192760733,
 "lines": {
@@ -1095,6 +1136,7 @@
 "dead_money": 0,
 "player_options": 57406428,
 "team_options": 3646800,
+"mutual_options": 0,
 "total": 107857901,
 "total_with_options": 168911129,
 "lines": {
@@ -1114,6 +1156,7 @@
 "dead_money": 40562721,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 161239353,
 "total_with_options": 161239353,
 "lines": {
@@ -1135,6 +1178,7 @@
 "dead_money": 3700000,
 "player_options": 46072890,
 "team_options": 17486995,
+"mutual_options": 0,
 "total": 48386986,
 "total_with_options": 111946871,
 "lines": {
@@ -1174,6 +1218,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 28330068,
+"mutual_options": 0,
 "total": 8550000,
 "total_with_options": 36880068,
 "lines": {
@@ -1193,6 +1238,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 206224075,
 "total_with_options": 206224075,
 "lines": {
@@ -1214,6 +1260,7 @@
 "dead_money": 0,
 "player_options": 84263756,
 "team_options": 16327599,
+"mutual_options": 0,
 "total": 89674247,
 "total_with_options": 190265602,
 "lines": {
@@ -1253,6 +1300,7 @@
 "dead_money": 0,
 "player_options": 57406428,
 "team_options": 2694363,
+"mutual_options": 0,
 "total": 46888030,
 "total_with_options": 106988821,
 "lines": {
@@ -1272,6 +1320,7 @@
 "dead_money": 27368420,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 187770637,
 "total_with_options": 187770637,
 "lines": {
@@ -1293,6 +1342,7 @@
 "dead_money": 38377720,
 "player_options": 4000000,
 "team_options": 0,
+"mutual_options": 0,
 "total": 108796094,
 "total_with_options": 112796094,
 "lines": {
@@ -1332,6 +1382,7 @@
 "dead_money": 37711053,
 "player_options": 29115990,
 "team_options": 25066407,
+"mutual_options": 0,
 "total": 52057202,
 "total_with_options": 106239599,
 "lines": {
@@ -1351,6 +1402,7 @@
 "dead_money": 2055000,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 214930955,
 "total_with_options": 214930955,
 "lines": {
@@ -1372,6 +1424,7 @@
 "dead_money": 2055000,
 "player_options": 6367200,
 "team_options": 0,
+"mutual_options": 0,
 "total": 200101150,
 "total_with_options": 206468350,
 "lines": {
@@ -1411,6 +1464,7 @@
 "dead_money": 2055000,
 "player_options": 0,
 "team_options": 7098163,
+"mutual_options": 0,
 "total": 162610288,
 "total_with_options": 169708451,
 "lines": {
@@ -1430,6 +1484,7 @@
 "dead_money": 148828,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 194981078,
 "total_with_options": 194981078,
 "lines": {
@@ -1451,6 +1506,7 @@
 "dead_money": 0,
 "player_options": 43875000,
 "team_options": 0,
+"mutual_options": 0,
 "total": 128400650,
 "total_with_options": 172275650,
 "lines": {
@@ -1490,6 +1546,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 18613307,
+"mutual_options": 0,
 "total": 41026964,
 "total_with_options": 59640271,
 "lines": {
@@ -1509,6 +1566,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 220861651,
 "total_with_options": 220861651,
 "lines": {
@@ -1530,6 +1588,7 @@
 "dead_money": 0,
 "player_options": 61015192,
 "team_options": 2486995,
+"mutual_options": 0,
 "total": 157794325,
 "total_with_options": 221296512,
 "lines": {
@@ -1569,6 +1628,7 @@
 "dead_money": 0,
 "player_options": 91692629,
 "team_options": 0,
+"mutual_options": 0,
 "total": 53043317,
 "total_with_options": 144735946,
 "lines": {
@@ -1588,6 +1648,7 @@
 "dead_money": 105629,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 217648521,
 "total_with_options": 217648521,
 "lines": {
@@ -1609,6 +1670,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 10624648,
+"mutual_options": 0,
 "total": 246311310,
 "total_with_options": 256935958,
 "lines": {
@@ -1644,11 +1706,12 @@
 },
 {
 "season": "2028-29",
-"committed": 236641643,
+"committed": 209789791,
 "dead_money": 0,
 "player_options": 0,
 "team_options": 25389614,
-"total": 236641643,
+"mutual_options": 26851852,
+"total": 209789791,
 "total_with_options": 262031257,
 "lines": {
 "status": "not set yet"
@@ -1667,6 +1730,7 @@
 "dead_money": 8000000,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 220297089,
 "total_with_options": 220297089,
 "lines": {
@@ -1688,6 +1752,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 3450720,
+"mutual_options": 0,
 "total": 192650137,
 "total_with_options": 196100857,
 "lines": {
@@ -1727,6 +1792,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 8646580,
+"mutual_options": 0,
 "total": 188464510,
 "total_with_options": 197111090,
 "lines": {
@@ -1746,6 +1812,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 207186472,
 "total_with_options": 207186472,
 "lines": {
@@ -1767,6 +1834,7 @@
 "dead_money": 0,
 "player_options": 10370355,
 "team_options": 5103749,
+"mutual_options": 0,
 "total": 193326186,
 "total_with_options": 208800290,
 "lines": {
@@ -1806,6 +1874,7 @@
 "dead_money": 0,
 "player_options": 67263472,
 "team_options": 19402487,
+"mutual_options": 0,
 "total": 121903318,
 "total_with_options": 208569277,
 "lines": {
@@ -1825,6 +1894,7 @@
 "dead_money": 23197051,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 210309990,
 "total_with_options": 210309990,
 "lines": {
@@ -1846,6 +1916,7 @@
 "dead_money": 22490153,
 "player_options": 37118704,
 "team_options": 2486995,
+"mutual_options": 0,
 "total": 153849332,
 "total_with_options": 193455031,
 "lines": {
@@ -1885,6 +1956,7 @@
 "dead_money": 22490153,
 "player_options": 6802469,
 "team_options": 14392418,
+"mutual_options": 0,
 "total": 145873564,
 "total_with_options": 167068451,
 "lines": {
@@ -1904,6 +1976,7 @@
 "dead_money": 268032,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 191902195,
 "total_with_options": 191902195,
 "lines": {
@@ -1925,6 +1998,7 @@
 "dead_money": 268032,
 "player_options": 14104000,
 "team_options": 3005085,
+"mutual_options": 0,
 "total": 164368395,
 "total_with_options": 181477480,
 "lines": {
@@ -1964,6 +2038,7 @@
 "dead_money": 268032,
 "player_options": 0,
 "team_options": 7462788,
+"mutual_options": 0,
 "total": 59735293,
 "total_with_options": 67198081,
 "lines": {
@@ -1983,6 +2058,7 @@
 "dead_money": 3979421,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 196633639,
 "total_with_options": 196633639,
 "lines": {
@@ -2004,6 +2080,7 @@
 "dead_money": 3333333,
 "player_options": 21582451,
 "team_options": 2525901,
+"mutual_options": 0,
 "total": 102768479,
 "total_with_options": 126876831,
 "lines": {
@@ -2043,6 +2120,7 @@
 "dead_money": 3333333,
 "player_options": 0,
 "team_options": 17501083,
+"mutual_options": 0,
 "total": 31333332,
 "total_with_options": 48834415,
 "lines": {
@@ -2062,6 +2140,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 198279966,
 "total_with_options": 198279966,
 "lines": {
@@ -2083,6 +2162,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 201792677,
 "total_with_options": 201792677,
 "lines": {
@@ -2122,6 +2202,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 42183893,
+"mutual_options": 0,
 "total": 146576428,
 "total_with_options": 188760321,
 "lines": {
@@ -2141,6 +2222,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 201188888,
 "total_with_options": 201188888,
 "lines": {
@@ -2162,6 +2244,7 @@
 "dead_money": 0,
 "player_options": 2571895,
 "team_options": 0,
+"mutual_options": 0,
 "total": 187552020,
 "total_with_options": 190123915,
 "lines": {
@@ -2201,6 +2284,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 13347324,
+"mutual_options": 0,
 "total": 179521372,
 "total_with_options": 192868696,
 "lines": {
@@ -2220,6 +2304,7 @@
 "dead_money": 619394,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 183310375,
 "total_with_options": 183310375,
 "lines": {
@@ -2241,6 +2326,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 18919771,
+"mutual_options": 0,
 "total": 170426932,
 "total_with_options": 189346703,
 "lines": {
@@ -2280,6 +2366,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 27155622,
+"mutual_options": 0,
 "total": 135388061,
 "total_with_options": 162543683,
 "lines": {
@@ -2299,6 +2386,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 0,
+"mutual_options": 0,
 "total": 194462525,
 "total_with_options": 194462525,
 "lines": {
@@ -2320,6 +2408,7 @@
 "dead_money": 0,
 "player_options": 62786682,
 "team_options": 11000000,
+"mutual_options": 0,
 "total": 116070689,
 "total_with_options": 189857371,
 "lines": {
@@ -2359,6 +2448,7 @@
 "dead_money": 0,
 "player_options": 0,
 "team_options": 33868603,
+"mutual_options": 0,
 "total": 60587364,
 "total_with_options": 94455967,
 "lines": {

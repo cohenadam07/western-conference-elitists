@@ -3,7 +3,7 @@ tests_whatif.py — the What if tab: a GM's score with moves taken out (whatif.p
 
 A second calculation by a different route: whatif.py adds up the conserved streams. Here a move taken out is worked out from the
 season totals: what each player it brought gave this team (his Savant value times his share of minutes here), less the points his salary
-bought for the days he was here, less the slot's average for a draft pick, less the same for the players sent out until the contract they left
+bought for the days he was here and what he was still owed once waived, less the slot's average for a draft pick, less the same for the players sent out until the contract they left
 on ended, and by the chance they would have stayed after it. The titles: counted again from the box of each playoff game. Then hand-checked cases, the rules on made-up moves, and the
 page's own arithmetic (page/whatif.js) against Python's on the files built.
 
@@ -23,7 +23,7 @@ PUB = os.path.join(HERE, '..', '..', '..', 'public', 'gms')
 LAST = G.NOW_SEASON - 1
 SPELLS = json.load(open(os.path.join(G.OUT, 'gm_spells.json')))
 LUCK = json.load(open(os.path.join(G.OUT, 'gm_pick_luck.json')))
-WHO = ('Pat Riley', 'Sean Marks', 'Zach Kleiman', 'Rafael Stone', 'Leon Rose', 'Koby Altman', 'Onsi Saleh')
+WHO = ('Pat Riley', 'Sean Marks', 'Zach Kleiman', 'Rafael Stone', 'Leon Rose', 'Koby Altman', 'Onsi Saleh', 'Rob Pelinka', 'Brad Stevens')
 JOBS = [j for j in W.jobs({r['person_id'] for r in SPELLS if r['active'] and r['person'] in WHO}) if j.r['active']]
 REAL = ('player:', 'pick:', 'swap:')
 
@@ -54,24 +54,44 @@ def here(aid, team, day):
     """What he gave this team from that season on, from the season totals."""
     vid = G.vid_of(aid)
     out = {y: G.VAL[(vid, y)] * G.SHARE.get((vid, y), {}).get(team, 0.0) for y in range(G.season_of(day), LAST + 1) if (vid, y) in G.VAL}
-    return less_pay(aid, out, team, day, next((d for d, _, e in G.EV[aid] if d >= day and e['from'] == team and e['to'] != team), '9999-01-01'))
+    left, how = next(((d, e['kind']) for d, _, e in G.EV[aid] if d >= day and e['from'] == team and e['to'] != team), ('9999-01-01', ''))
+    out = less_pay(aid, out, team, day, left)
+    return less_owed(aid, out, team, left) if how in ('waive', 'release') else out
+
+
+def buys(y, paid):
+    """The points a share of the cap buys that season, read off the table by hand."""
+    pts = TP.BUYS[next(f'{a}-{b}' for a, b in TP.ERAS if a <= y <= b)]
+    k = 1
+    while k < len(pts) - 1 and pts[k][0] < paid:
+        k += 1
+    (x0, v0), (x1, v1) = pts[k - 1], pts[k]
+    return v0 if paid <= x0 else v0 + (v1 - v0) * (paid - x0) / (x1 - x0)
+
+
+def of_season(y, a, b):
+    """The share of a season between two days."""
+    p, q = (dt.date.fromisoformat(x) for x in TP.SEASON_DAYS[y])
+    clip = lambda d: min(q, max(p, dt.date.fromisoformat(d)))
+    return max(0.0, (clip(b) - clip(a)).days / (q - p).days)
 
 
 def less_pay(aid, by, team, day, until):
     """by, less the points that his salary buys, for the share of each season between two days."""
     out = dict(by)
     for (br, y), v in TP.SALARY.items():
-        if br != aid[7:] or y < 2006 or y > LAST or not (G.season_of(day) <= y <= G.season_of(until)):
-            continue
-        a, b = (dt.date.fromisoformat(x) for x in TP.SEASON_DAYS[y])
-        clip = lambda d: min(b, max(a, dt.date.fromisoformat(d)))
-        part = (clip(until) - clip(day)).days / (b - a).days
-        pts = TP.BUYS[next(f'{a}-{b}' for a, b in TP.ERAS if a <= y <= b)]
-        paid, k = v.get(TP.SAL._team(team, y), max(v.values())) / TP.cap(y), 1
-        while k < len(pts) - 1 and pts[k][0] < paid:
-            k += 1
-        (x0, v0), (x1, v1) = pts[k - 1], pts[k]
-        out[y] = out.get(y, 0.0) - (v0 if paid <= x0 else v0 + (v1 - v0) * (paid - x0) / (x1 - x0)) * max(0.0, part)
+        if br == aid[7:] and 2006 <= y <= LAST and G.season_of(day) <= y <= G.season_of(until):
+            out[y] = out.get(y, 0.0) - buys(y, v.get(TP.SAL._team(team, y), max(v.values())) / TP.cap(y)) * of_season(y, day, until)
+    return out
+
+
+def less_owed(aid, by, team, gone):
+    """by, less what a team that waived him that day still had on its books for him, from the payrolls of the seasons played."""
+    out, back = dict(by), next((G.season_of(d) for d, _, e in G.EV[aid] if d > gone and e['to'] == team), 9999)
+    for (br, season, t), pay in TP.SAL._data()['sal'].items():
+        y = int(season[:4]) + 1
+        if br == aid[7:] and t == TP.SAL._team(team, y) and max(2006, G.season_of(gone)) <= y <= LAST and y < back:
+            out[y] = out.get(y, 0.0) - buys(y, pay / TP.cap(y)) * of_season(y, gone, '9999-01-01')
     return out
 
 
@@ -81,6 +101,8 @@ def sent_off(aid, at, team):
     day, end = G.EV[aid][at][0], G.hold_ends(aid, at)
     y0, to = G.season_of(day), G.EV[aid][at][2]['to']
     by = less_pay(aid, dict(G.held(aid, at)), to, day, G.EV[aid][end][0] if end is not None else '9999-01-01')
+    if end is not None and G.EV[aid][end][2]['kind'] in ('waive', 'release'):
+        by = less_owed(aid, by, G.EV[aid][end][2]['from'], G.EV[aid][end][0])
     kept, L = G._cm().on_the_day(aid, team, day), TP.contract(aid, team, day) or 0
     later = {y: v * kept.get(y, 0) for y, v in by.items() if y >= y0 + L}
     worth = sum(v / 1.05 ** (y - y0) for y, v in B.lost(aid, at, team).items() if y >= y0 + L)       # with the seasons to come, which are not in the totals
@@ -235,17 +257,87 @@ class BestAndWorst(unittest.TestCase):
         self.assertEqual([y for y in went if y > 2027], [])
         self.assertNotIn('player:youngtr01', [x for m in self.top(job('Onsi Saleh'))[0]['worst'] for x in m.get('out', ())])
 
-    def test_odom_after_his_contract(self):
-        """Miami gave up Lamar Odom in 2004 on a deal through 2009. Until then a title season of his counts whole; after it only what he gave beyond
-        his new pay, by the chance he would have stayed: the Heat's cap room went to James and Bosh in 2010."""
+    def test_odom(self):
+        """Miami gave up Lamar Odom in 2004 on a deal through 2009, and won the title in 2006 with what it got: nothing for that one. In the others
+        only what he gave beyond his pay counts, for titles too, and after that deal by the chance he would have stayed."""
         a, vid = 'player:odomla01', G.vid_of('player:odomla01')
         at = next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == 'MIA' and x[2]['kind'] == 'trade')
         L, kept = TP.contract(a, 'MIA', G.EV[a][at][0]), G._cm().on_the_day(a, 'MIA', G.EV[a][at][0])
-        won, pts, last = B.lost(a, at, 'MIA', title=True), B.full(a, at), 2005 + L - 1
-        self.assertIn(last, (2008, 2009))
-        self.assertAlmostEqual(won[2006], G.VAL[(vid, 2006)] * PS.share(vid, 2006), delta=0.1)
-        self.assertAlmostEqual(won[2011], pts[2011] * PS.share(vid, 2011) * kept[2011], delta=0.1)
+        won, pts = B.lost(a, at, 'MIA', title=True), B.full(a, at)
+        self.assertIn(2005 + L - 1, (2008, 2009))
+        self.assertNotIn(2006, won)
+        for y in (2007, 2011):
+            self.assertAlmostEqual(won[y], max(0, pts[y]) * PS.share(vid, y) * (kept[y] if y == 2011 else 1), delta=0.1)
         self.assertLess(won[2011], 0.6 * G.VAL[(vid, 2011)] * PS.share(vid, 2011) * kept[2011])
+
+    def test_holiday_to_portland(self):
+        """Boston sent out Jrue Holiday in 2025 on $32.4 million: that is what a good starter costs, and he did not start for a title team there.
+        Until Dec 24, 2026 the title half forgot the pay, and this was Brad Stevens's worst trade."""
+        a = 'player:holidjr01'
+        at = next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == 'BOS' and x[2]['kind'] == 'trade')
+        pts = B.full(a, at)
+        for y, v in B.lost(a, at, 'BOS', title=True).items():
+            if y <= LAST:
+                self.assertLessEqual(v, max(0, pts[y]) * B.run(a, y) + 0.1)
+        self.assertNotIn(a, [x for m in self.top(job('Brad Stevens'))[0]['worst'] for x in m.get('out', ())])
+
+    def test_a_title_won_cannot_be_lost(self):
+        """Norris Cole, Miami's pick in 2011, gave less than nothing in two seasons that ended in titles. No move is charged for a title that was won."""
+        j = job('Pat Riley')
+        i = move(j, type='draft', player='Norris Cole')
+        for y in (2012, 2013):
+            self.assertLess(j.m[i]['tv'].get(y, 0), 0)
+            self.assertEqual(j.given_up({}, {y: j.m[i]['tv'][y]}, shared=True)[1], 0)
+
+    def test_a_title_season_has_one_rate(self):
+        """Lakers, 2020: a point brings the same part of the title whoever gave it, and no man more than the season counts for (0.56: half a title won,
+        half its chance of 12%). Off the curve, each taken out by himself, Alex Caruso had cost them as much of it as Anthony Davis."""
+        import titlecurve as TC
+        j, c = job('Rob Pelinka'), TC.realized('LAL', 2020)
+        vals = {p: G.VAL[(G.vid_of(f'player:{p}'), 2020)] * PS.share(G.vid_of(f'player:{p}'), 2020) for p in ('davisan02', 'jamesle01', 'carusal01', 'greenda02')}
+        t = {p: -j.given_up({}, {2020: v}, shared=True)[1] for p, v in vals.items()}
+        self.assertAlmostEqual(t['greenda02'] / t['carusal01'], vals['greenda02'] / vals['carusal01'], delta=0.001)
+        self.assertAlmostEqual(t['carusal01'], vals['carusal01'] * c['slope'] * 0.56055 / c['E'], delta=0.001)
+        self.assertAlmostEqual(t['davisan02'], 0.56055, delta=0.001)
+        self.assertEqual(t['davisan02'], t['jamesle01'])
+
+    def test_let_go_for_the_minimum(self):
+        """Garrison Mathews left Houston and signed for the minimum: any team could have had him, so letting him go cost nothing. Alex Caruso left
+        the Lakers for $37 million over four years: that did."""
+        gone = lambda a, t: next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == t and x[2]['kind'] in ('waive', 'release', 'lapsed (inferred)'))
+        self.assertGreater(sum(B.lost('player:carusal01', gone('player:carusal01', 'LAL'), 'LAL', free=True).values()), 100)
+        n = 0
+        for a, ev in G.EV.items():
+            for at, (day, _, e) in enumerate(ev[:-1]):
+                to = ev[at + 1][2]['to']
+                y = G.season_of(ev[at + 1][0])
+                pay = TP.pay_share(a[7:], y, to) if a.startswith('player:') else None
+                if e['kind'] == 'lapsed (inferred)' and day >= '2006-01-01' and pay and pay <= 0.025 and to != e['from'] and ev[at + 1][0][:4] == day[:4]:
+                    self.assertEqual(B.lost(a, at, e['from'], free=True), {}, (a, day))
+                    n += 1
+        self.assertGreater(n, 100)
+
+    def test_what_a_waived_man_is_still_owed(self):
+        """Milwaukee waived Damian Lillard in July 2025 and still has him on its books through 2029-30, $22.5 million then $21.3 million a season
+        (Hoops Rumors, Dec 2026: Portland's pay takes some off). Each of those seasons counts against the trade that brought him."""
+        a = 'player:lillada01'
+        end = next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == 'MIL' and x[2]['kind'] in ('waive', 'release'))
+        due = B.waived(a, end)
+        self.assertEqual(sorted(due), [2026, 2027, 2028, 2029, 2030])
+        self.assertAlmostEqual(TP.owed_after('lillada01', 2027, 'MIL') * TP.cap(2027), 21311053, delta=2)
+        self.assertAlmostEqual(due[2026], buys(2026, 22516603 / TP.cap(2026)), delta=1)
+
+    def test_a_bad_new_deal_is_its_own_move(self):
+        """Memphis drafted Ja Morant second; the extension that cost more than he gave is a move of its own, not held against the pick."""
+        j = job('Zach Kleiman')
+        i, k = move(j, type='draft', player='Ja Morant') if any(m.get('player') == 'Ja Morant' and m['type'] == 'draft' for m in j.moves) else None, move(j, type='extension', asset='player:moranja01')
+        self.assertIn(k, j.bad_deals)
+        if i is not None:
+            own, ext = j.alone(i, done=True)[0], j.alone(k, done=True)[0]
+            self.assertLess(ext, 0)
+            q = 1 - LUCK.get(j.moves[i]['decision_id'], {}).get('same', 0)
+            whole = -j.given_up(*j.brought(i), done=True, shared=True)[0]
+            self.assertAlmostEqual(own, whole - q * ext, delta=1)
 
     def test_a_star_who_walked(self):
         """Dallas let Jalen Brunson go on June 30, 2022: his first season elsewhere is the one that began that fall. From there on his Knicks
@@ -309,9 +401,12 @@ class BestAndWorst(unittest.TestCase):
         self.assertAlmostEqual(j.alone(i)[0], sum(v * j.P.get(y, 0) for y, v in j.m[i]['v'].items()), delta=0.01)
 
     def test_a_man_is_listed_once(self):
+        """Once for what he gave; a new deal that cost more than he gave is a move of its own beside it (Jalen Green in Houston)."""
         for j in JOBS:
-            who = [m.get('player') or m.get('asset') for side in self.top(j)[0].values() for m in side if m['type'] not in W.TRADES + W.LET_GO]
+            rows = [(k, m) for side in self.top(j)[1].values() for k, m in ((x[0], j.moves[x[0]]) for x in side) if m['type'] not in W.TRADES + W.LET_GO]
+            who = [f"player:{m['player_br']}" if m['type'] == 'draft' else m['asset'] for k, m in rows if k not in j.bad_deals]
             self.assertEqual(len(who), len(set(who)), j.r['person'])
+            self.assertTrue(all(j.moves[k]['type'] in W.RETAIN for k in j.bad_deals), j.r['person'])
 
 
 class PlayoffMinutes(unittest.TestCase):
