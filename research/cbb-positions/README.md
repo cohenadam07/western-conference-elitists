@@ -58,24 +58,59 @@ there. **`positions.py` still holds the height-only rule. Do not ship it.** The 
 
 - Listed guard: Guard to 6'6", and at any height if he runs the offense; otherwise Wing.
 - Listed forward: Guard to 6'4" (ESPN lists Saben Lee, 6'2", as a forward), Wing to 6'7", Forward to 6'9". At 6'10" or
-  6'11" a Forward if he runs the offense or a true big is on the floor for at least half his minutes; otherwise Center.
+  6'11" a Forward if threes are 20% or more of his shots or he runs the offense; otherwise Center.
 - Listed center: Center, but by height at 6'5" or shorter (ESPN lists Cashmere Wright, 6'0", as a center) and at 6'6" or 6'7" if he
   runs the offense.
 
-"Runs the offense" is one stat: career assist rate so far, pulled toward 12% by 300 possessions, at 18% or more. "A true
-big" is a listed center, or a bigger listed forward of 6'10" or more, estimated from minutes.
+"Runs the offense" is career assist rate so far, pulled toward 12% by 300 possessions, at 18% or more. Three-point share is
+career too, pulled toward 17.3%. A stat never turns a listed guard into a Wing.
 
 | Guard or not / four groups | NBA, 1,252 | Watch lists, 275 | Recruiting, 4,464 |
 |---|---|---|---|
 | Height only, guards to 6'5" (in the code now) | 88.8 / 71.5 | 94.2 / 80.0 | 91.0 / 74.9 |
 | ESPN's guards at any height, old forwards and centers | 88.5 / 71.9 | 89.5 / 75.6 | 88.3 / 72.8 |
-| **The replacement, guards to 6'6"** | **90.9 / 74.4** | **93.5 / 79.3** | **90.2 / 74.6** |
-| The replacement, guards to 6'5" | 90.6 / 74.1 | 93.8 / 79.6 | 91.3 / 75.6 |
+| **The replacement, guards to 6'6"** | **90.9 / 74.8** | **93.5 / 79.3** | **90.2 / 75.1** |
+| The same with "plays beside a true big" in place of threes | 90.9 / 74.4 | 93.5 / 79.3 | 90.2 / 74.6 |
+| Beside a true big, guards to 6'5" | 90.6 / 74.1 | 93.8 / 79.6 | 91.3 / 75.6 |
 
-Against the height-only rule in four groups: NBA +3.0 (95% interval +1.3 to +4.7), watch lists -0.7 (-4.0 to +2.5), recruiting
+The beside-a-true-big version against the height-only rule in four groups: NBA +3.0 (95% interval +1.3 to +4.7), watch lists -0.7 (-4.0 to +2.5), recruiting
 -0.3 (-1.2 to +0.4). About 40 variants were tried on these same players, so the NBA gain is probably flattered; it
 holds in both halves (+2.3 to 2018-19, +3.9 since). Recruiting is worse since 2019-20 (-1.5, -2.8 to -0.1). 6'5" with the same exception scores a little better with scouts,
-but keeps 23 of the 62 tall listed guards who are Guards in the NBA; 6'6" keeps 54, height only none. About 1% of players change group from one year to the next.
+but keeps 23 of the 62 tall listed guards who are Guards in the NBA; 6'6" keeps 54, height only none. About 0.3% of players change group from one
+year to the next (1.0% beside a true big).
+
+### Which stats (December 24, 2026)
+
+27 stats alone, then 38 small combinations and single stats, fitted with players held out, on the NBA label and scouts' positions,
+then scored on a group no rule was tuned on for being there: 621 former college players who never made the NBA, by the
+EuroLeague's or EuroCup's own listing (Guard, Forward, Center). Numbers are the chance the stat ranks a random pair the right way (0.50 is a coin flip; under 0.50 it points the
+other way).
+
+| Listed guards 6'6" or taller: Guard or not | NBA, 128 | Scouts, 403 | EuroLeague, 45 |
+|---|---|---|---|
+| Assist rate | 0.63 | 0.58 | 0.52 |
+| Share of the team's assists | 0.63 | 0.58 | 0.54 |
+| Assists with usage (sum) | 0.60 | 0.51 | 0.48 |
+| Nobody on the floor passes more | 0.62 | 0.58 | 0.50 |
+| Small guards beside him | 0.48 | 0.43 | 0.46 |
+| Unassisted makes (2022-23 on) | 0.37 | 0.43 | 0.38 |
+| Offensive rebounding (low is guard) | 0.31 | 0.38 | 0.22 |
+
+| Listed forwards 6'10" or taller: Center or not | NBA, 111 | Scouts, 302 | EuroLeague, 42 |
+|---|---|---|---|
+| Three-point share (low is center) | 0.23 | 0.29 | 0.20 |
+| Offensive rebounding | 0.78 | 0.65 | 0.72 |
+| Weight | 0.79 | 0.71 | 0.69 |
+| Block rate | 0.69 | 0.60 | 0.70 |
+| Beside a true big (low is center) | 0.33 | 0.37 | 0.26 |
+| Share of shots at the rim (2022-23 on; 19, 93 and 12 players) | 0.90 | 0.71 | 0.83 |
+
+- **Guards: assist rate stays alone.** Adding offensive rebounds gained 0.2 points (-2.6 to +3.0) and scored the same on the EuroLeague
+  group. Assists minus rebounds gained 2.5 (+0.6 to +4.5) but lost there (56% to 58%), and rebounding is what mislabeled Holt.
+- **Big men: threes.** Alone they beat "beside a true big" by 7.7 points (+1.7 to +13.1) and got 81% of the EuroLeague group
+  right to its 69%. Weight with threes did better still on the first two (+12.3) and only 69% on the third. Rim share needs shot locations, which start in 2022-23.
+- In the full rule, on 1,252, 275, 4,464 and 621 players: threes 74.8, 79.3, 75.1 and 81.4; beside a true big 74.4, 79.3, 74.6 and 80.9. Only
+  the scouts' gain is clear (+0.5, +0.1 to +0.9). The 20% line and the 6'11" limit were chosen on these same players.
 
 ## Lineup spots
 
