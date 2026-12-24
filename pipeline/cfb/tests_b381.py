@@ -104,6 +104,19 @@ class Gains(unittest.TestCase):
         # real: the penalty on UConn's incompletion at Virginia, Sep 16 2017, was typed as 11,131 yards
         self.assertEqual(finished([dict(MISS, yards=11131)]).yards[0], 0)
 
+    def test_a_kick_or_a_penalty_longer_than_the_field_is_left_out(self):
+        """B486. The first four are ESPN's own numbers: a penalty in USC v Arizona State (Oct 27 2018), and kickoffs in Georgia
+        State v Troy (Oct 4 2018), Baylor v Texas (Oct 13 2018) and Boise State v San Diego State (Sep 30 2022)."""
+        kick = dict(ptype="Kickoff", text="E Five kickoff for 65 yds")
+        back = dict(kick, ptype="Kickoff Return Touchdown", text="B Two 100 Yd Kickoff Return (E Five Kick)")
+        d = finished([dict(ptype="Penalty", yards=-5114), dict(kick, yards=110), dict(kick, yards=127), dict(kick, yards=130),
+                      dict(back, yards=100), dict(ptype="Penalty", yards=-15), dict(kick, yards=-100)])
+        self.assertEqual([None if np.isnan(v) else v for v in d.yards], [None] * 4 + [100, -15, -100])
+        self.assertEqual(d.stat_yards.tolist(), [-5114, 110, 127, 130, 100, -15, -100])
+        self.assertFalse(d.sc.any())                                       # none is a play from scrimmage: no page counts it
+        with self.assertRaisesRegex(SystemExit, "4 plays go further than the field is long"):
+            P.check_gains(d.assign(yards=d.stat_yards), 2018)
+
     def test_the_gate_stops_a_season_whose_yards_changed_meaning(self):
         d = finished([PICK, MISS, CATCH, RUN] * 50)
         self.assertEqual(P.check_gains(d, 2026), 0)
