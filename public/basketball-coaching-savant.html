@@ -99,6 +99,9 @@ main.wrap{padding-bottom:18px}
 .dots{grid-area:dots;display:inline-flex;gap:3px;justify-content:flex-end;cursor:help}
 .dots i{width:6px;height:6px;border-radius:50%;background:#D5D3CD}
 .dots i.on{background:var(--navy)}
+.dotkey{display:flex;flex-wrap:wrap;gap:3px 12px;margin:0 2px 10px;font-size:12px;line-height:1.4;color:var(--muted)}
+.dotkey>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dotkey .dots{cursor:auto}
 .likes{gap:14px 40px}.likes h3.sub{margin-top:0}
 @media (min-width:841px){.likes{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
 .court{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center}
@@ -696,10 +699,11 @@ function travelNote(key){
   if (!t || !t.level) return '';
   return `<div class="def">${t.level === 1 ? 'Mostly the roster, or chance, one season at a time' : t.level === 2 ? 'Partly follows the coach' : 'Follows the coach'}<br><span class="k">correlation of season percentiles: ${t.stay.toFixed(2).replace('-', '−')} from one year to the next on the same team (${t.stay_n} pairs), ${t.move.toFixed(2).replace('-', '−')} when a coach changes teams (${t.move_n})</span></div>`;
 }
+const dotMarks = n => [1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('');
 function dotsHTML(key){
   const t = travelOf(key);
   if (!t || !t.level) return '<span class="dots"></span>';
-  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${[1, 2, 3].map(i => `<i class="${i <= t.level ? 'on' : ''}"></i>`).join('')}</span>`;
+  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${dotMarks(t.level)}</span>`;
 }
 
 function syncTabs(view){
@@ -912,7 +916,7 @@ function renderCoach(){
   parts.push(renderIdentity(sr));
   parts.push(`<nav class="ctabs" aria-label="${esc(COACH.name)}, by subject">${tabsFor().map(([k, l]) => `<a href="#${coachHash(state.mode, k)}" data-ctab="${k}" class="${k === state.tab ? 'on' : ''}"${k === state.tab ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`);
   if (COACH.seasons.length) parts.push(renderControls(sr));
-  parts.push(TAB_BODY[state.tab](sr));
+  parts.push(withDotKey(TAB_BODY[state.tab](sr)));
   el.innerHTML = parts.join('');
   wireCoach();
   if (state.tab === 'rotation') loadSeason(state.season);
@@ -926,6 +930,13 @@ function renderCoach(){
   requestAnimationFrame(() => document.querySelectorAll('.fill[data-w]').forEach(f => { f.style.width = f.dataset.w + '%'; }));
 }
 
+// the key to the dots, above the first card that has them: always in view, not behind "What the bars mean"
+const DOT_KEY = [[3, 'follows the coach'], [2, 'partly'], [1, 'roster or chance']];
+function withDotKey(html){
+  if (!html.includes('class="dots" role="img"')) return html;
+  const key = `<p class="dotkey">${DOT_KEY.map(([n, l]) => `<span><span class="dots" role="img" aria-label="${n} dot${n === 1 ? '' : 's'}">${dotMarks(n)}</span>${l}</span>`).join('')}</p>`;
+  return html.replace('<div class="panels">', () => key + '<div class="panels">');
+}
 const panels = (...html) => `<div class="panels">${html.join('')}</div>`;
 const TAB_BODY = {
   overview: sr => COACH.seasons.length ? panels(renderApart(sr), panelHTML('results', 'Results', sr)) + renderCareerChart() + renderScouting(sr) + renderArrival() : renderCareerChart() + renderStaff(sr) + renderSeasons(),
@@ -1042,7 +1053,7 @@ function renderControls(sr){
   const rank = state.mode === 'career' ? `${COACH.career.eligible ? '' : 'early read against '}${IDX.meta.rules.career_pool} ranked careers, each placed within his own seasons first` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${sr.season}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
   return `<div class="controls"><div class="ctl"><span class="ctl-lab">Season</span><div class="selx" id="selx"><button type="button" class="selx-btn" id="selxBtn" aria-haspopup="listbox" aria-expanded="false"><span>${label}</span><span class="selx-caret" aria-hidden="true">▾</span></button><div class="selx-pop" id="selxPop" role="listbox" hidden>${opts.join('')}</div></div></div>
     <button type="button" class="keybtn" id="keyBtn" aria-expanded="false">What the bars mean</button><div class="ctl rankby"><span class="ctl-lab">Ranked against</span><span style="font-family:var(--mono);font-size:12px">${rank}</span></div>
-    <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div>${BOARD ? '<div class="leg"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span>follows the coach</div>' : ''}</div></div>`;
+    <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div></div></div>`;
 }
 
 // ---------------------------------------------------------------- the panels: Savant's card rows

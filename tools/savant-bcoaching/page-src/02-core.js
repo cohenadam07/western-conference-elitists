@@ -231,10 +231,11 @@ function travelNote(key){
   if (!t || !t.level) return '';
   return `<div class="def">${t.level === 1 ? 'Mostly the roster, or chance, one season at a time' : t.level === 2 ? 'Partly follows the coach' : 'Follows the coach'}<br><span class="k">correlation of season percentiles: ${t.stay.toFixed(2).replace('-', '−')} from one year to the next on the same team (${t.stay_n} pairs), ${t.move.toFixed(2).replace('-', '−')} when a coach changes teams (${t.move_n})</span></div>`;
 }
+const dotMarks = n => [1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('');
 function dotsHTML(key){
   const t = travelOf(key);
   if (!t || !t.level) return '<span class="dots"></span>';
-  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${[1, 2, 3].map(i => `<i class="${i <= t.level ? 'on' : ''}"></i>`).join('')}</span>`;
+  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${dotMarks(t.level)}</span>`;
 }
 
 function syncTabs(view){

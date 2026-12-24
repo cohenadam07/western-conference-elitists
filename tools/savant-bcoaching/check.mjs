@@ -544,3 +544,21 @@ test('an early read never sits beside a percentile, is 1 to 99, and leaves no ac
     for (const [key, v] of Object.entries(pages[c.id].career.stats)) assert.ok(v.pct != null || v.early != null || !v.pool, `${c.id} ${key}: a blank career bar`)
   }
 })
+
+test('the key to the dots sits above the first bars, once, on both coach pages, and only where there are dots', () => {
+  for (const page of ['basketball-coaching-savant.html', 'college-basketball-coaching-savant.html']) {
+    const src = readFileSync(path.join(ROOT, 'public', page), 'utf8');
+    const marks = src.match(/const dotMarks = [^\n]+/)?.[0], key = src.match(/const DOT_KEY = [^\n]+/)?.[0], fn = src.match(/function withDotKey\(html\)\{[\s\S]*?\n\}/)?.[0];
+    assert.ok(marks && key && fn, `${page}: the key is missing`);
+    assert.match(src, /parts\.push\(withDotKey\(TAB_BODY\[state\.tab\]\(sr\)\)\)/, `${page}: the tabs do not get the key`);
+    const withDotKey = new Function(`${marks}\n${key}\n${fn}\nreturn withDotKey;`)();
+    const panel = '<div class="panels"><span class="dots" role="img" aria-label="x"></span></div>';
+    const out = withDotKey(`<p>top</p>${panel}${panel}`);
+    assert.equal(out.split('class="dotkey"').length, 2, `${page}: the key shows once`);
+    assert.ok(out.indexOf('class="dotkey"') > out.indexOf('top') && out.indexOf('class="dotkey"') < out.indexOf('class="panels"'), `${page}: the key sits above the first bars`);
+    const lit = [...out.slice(0, out.indexOf('class="panels"')).matchAll(/aria-label="(\d) dots?">(.*?)<\/span>/g)].map(m => [Number(m[1]), m[2].split('class="on"').length - 1]);
+    assert.deepEqual(lit, [[3, 3], [2, 2], [1, 1]], `${page}: each line of the key lights the dots it names`);
+    const none = '<div class="panels"><span class="dots"></span></div>';
+    assert.equal(withDotKey(none), none, `${page}: no dots, no key`);
+  }
+});
