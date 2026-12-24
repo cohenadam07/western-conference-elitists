@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-21",
+"as_of": "2026-12-23",
 "teams": {
 "ATL": [
 {
@@ -262,12 +262,12 @@
 },
 {
 "season": "2027-28",
-"committed": 160319942,
+"committed": 149874309,
 "dead_money": 0,
 "player_options": 19375000,
 "team_options": 0,
-"total": 160319942,
-"total_with_options": 179694942,
+"total": 149874309,
+"total_with_options": 169249309,
 "lines": {
 "status": "projected",
 "cap": 176000000,
@@ -293,10 +293,10 @@
 }
 ]
 },
-"cap_space": 15680058,
+"cap_space": 26125691,
 "over_tax_by": 0,
 "status": "under the cap",
-"status_with_options": "over the cap",
+"status_with_options": "under the cap",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
@@ -578,12 +578,12 @@
 },
 {
 "season": "2027-28",
-"committed": 90684527,
+"committed": 85137389,
 "dead_money": 666667,
 "player_options": 62841702,
 "team_options": 14000000,
-"total": 91351194,
-"total_with_options": 168192896,
+"total": 85804056,
+"total_with_options": 162645758,
 "lines": {
 "status": "projected",
 "cap": 176000000,
@@ -609,7 +609,7 @@
 }
 ]
 },
-"cap_space": 84648806,
+"cap_space": 90195944,
 "over_tax_by": 0,
 "status": "under the cap",
 "status_with_options": "under the cap",
@@ -873,25 +873,12 @@
 "IND": [
 {
 "season": "2026-27",
-"incomplete": true,
-"missing": [
-{
-"player": "Blake Wesley",
-"short": "new deal, salary not yet reported",
-"reason": "signed for the rest of the season on 2026-12-20; no source gives its salary, and a rest-of-season deal need not be the minimum",
-"since": "2026-12-20"
-}
-],
-"committed": 206299932,
+"committed": 207904725,
 "dead_money": 0,
-"at_least": 206299932,
-"partial": [
-"committed"
-],
 "player_options": 0,
 "team_options": 0,
-"total": null,
-"total_with_options": null,
+"total": 207904725,
+"total_with_options": 207904725,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -899,10 +886,10 @@
 "first_apron": 209015000,
 "second_apron": 221686000
 },
-"cap_space": null,
-"over_tax_by": null,
-"status": "at least over the tax",
-"status_with_options": "at least over the tax",
+"cap_space": 0,
+"over_tax_by": 7476725,
+"status": "over the tax",
+"status_with_options": "over the tax",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
@@ -1381,12 +1368,12 @@
 },
 {
 "season": "2027-28",
-"committed": 205716040,
+"committed": 198046150,
 "dead_money": 2055000,
 "player_options": 6367200,
 "team_options": 0,
-"total": 207771040,
-"total_with_options": 214138240,
+"total": 200101150,
+"total_with_options": 206468350,
 "lines": {
 "status": "projected",
 "cap": 176000000,
@@ -1415,7 +1402,7 @@
 "cap_space": 0,
 "over_tax_by": 0,
 "status": "over the cap",
-"status_with_options": "over the tax",
+"status_with_options": "over the cap",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
@@ -1460,12 +1447,12 @@
 },
 {
 "season": "2027-28",
-"committed": 133894044,
+"committed": 128400650,
 "dead_money": 0,
 "player_options": 43875000,
 "team_options": 0,
-"total": 133894044,
-"total_with_options": 177769044,
+"total": 128400650,
+"total_with_options": 172275650,
 "lines": {
 "status": "projected",
 "cap": 176000000,
@@ -1491,10 +1478,10 @@
 }
 ]
 },
-"cap_space": 42105956,
+"cap_space": 47599350,
 "over_tax_by": 0,
 "status": "under the cap",
-"status_with_options": "over the cap",
+"status_with_options": "under the cap",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
@@ -1539,12 +1526,12 @@
 },
 {
 "season": "2027-28",
-"committed": 163167933,
+"committed": 157794325,
 "dead_money": 0,
 "player_options": 61015192,
 "team_options": 2486995,
-"total": 163167933,
-"total_with_options": 226670120,
+"total": 157794325,
+"total_with_options": 221296512,
 "lines": {
 "status": "projected",
 "cap": 176000000,
@@ -1570,10 +1557,10 @@
 }
 ]
 },
-"cap_space": 12832067,
+"cap_space": 18205675,
 "over_tax_by": 0,
 "status": "under the cap",
-"status_with_options": "over the first apron",
+"status_with_options": "over the tax",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {
@@ -2250,12 +2237,12 @@
 },
 {
 "season": "2027-28",
-"committed": 175415880,
+"committed": 170426932,
 "dead_money": 0,
 "player_options": 0,
 "team_options": 18919771,
-"total": 175415880,
-"total_with_options": 194335651,
+"total": 170426932,
+"total_with_options": 189346703,
 "lines": {
 "status": "projected",
 "cap": 176000000,
@@ -2281,7 +2268,7 @@
 }
 ]
 },
-"cap_space": 584120,
+"cap_space": 5573068,
 "over_tax_by": 0,
 "status": "under the cap",
 "status_with_options": "over the cap",

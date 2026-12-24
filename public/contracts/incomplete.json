@@ -1,31 +1,10 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-21",
+ "as_of": "2026-12-23",
  "moves_through": "2026-12-20",
  "red_after_days": 3,
- "status": "failure",
- "teams": {
-  "IND": [
-   {
-    "short": "new deal, salary not yet reported",
-    "player": "Blake Wesley",
-    "nba_id": 1631104,
-    "br_id": null,
-    "team": "IND",
-    "kind": "unlisted",
-    "reason": "signed for the rest of the season on 2026-12-20; no source gives its salary, and a rest-of-season deal need not be the minimum",
-    "since": "2026-12-20",
-    "days": 1
-   }
-  ]
- },
- "filled": [
-  {
-   "player": "Tyreke Key",
-   "team": "TOR",
-   "how": "two_way",
-   "cap_hit": 0
-  }
- ],
+ "status": "success",
+ "teams": {},
+ "filled": [],
  "carried": []
 }
