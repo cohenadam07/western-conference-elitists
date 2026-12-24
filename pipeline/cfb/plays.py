@@ -228,6 +228,8 @@ def build_plays(y):
 # ESPN's statYardage is not always what the offence gained (B381): on an interception it is the return, and on an
 # incompletion with a penalty it is the penalty (UConn at Virginia, Sep 16 2017: "Personal Foul (11131 Yards)").
 MAX_GAIN = 99                   # no play from scrimmage gains more than the field
+MAX_RETURN = 100                # nor does any other play: a return out of the end zone counts from the goal line (B486:
+                                # a 2018 penalty at -5,114 yards, three kickoffs at 110 to 130)
 # On a fumble it is the recovering man's return (B382). The play text says what the man with the ball gained first:
 # "run for 4 yds to the HOM 40 B Two fumbled", "rush left for 3 yards loss ... fumbled by", "sacked for loss of 7 yards".
 # Of the 2026 runs where the two differ and the box score settles it, the box has the text's number on 88 of 91 lost
@@ -281,6 +283,7 @@ def gains(d):
     y[sc & d.f_int] = 0.0
     y[sc & (d.cat == "pass") & ~d.f_comp & ~d.f_sack & low.str.contains(r"\bincomplete\b|\bintercepted\b", regex=True)] = 0.0
     y[sc & (y.abs() > MAX_GAIN)] = np.nan           # not a gain, and nothing says what it was: left out
+    y[~sc & (y.abs() > MAX_RETURN)] = np.nan        # B486: the same for a kick, a return or a penalty
     d["yards"] = y
     return d
 
@@ -292,6 +295,9 @@ def check_gains(d, season):
     bad = int((s.f_int & (s.yards != 0)).sum()) + int((s.yards.abs() > MAX_GAIN).sum())
     if bad:
         raise SystemExit(f"{season}: {bad} plays credit the offence with an interception's return or an impossible gain")
+    long = int((d.yards.abs() > MAX_RETURN).sum())
+    if long:
+        raise SystemExit(f"{season}: {long} plays go further than the field is long (B486)")
     sk = s[(s.cat == "pass") & s.f_sack & ~s.f_int]
     none = int((sk.yards == 0).sum())
     if none > max(10, SACK_ZERO_SHARE * len(sk)):
