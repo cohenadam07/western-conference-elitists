@@ -2,12 +2,11 @@
 
 The value grade counts what a player gives. This one, shown beside it and never added to it, takes off his pay:
 
-  after pay = value while his contract lasts, less the points his pay above the minimum buys at the going price
+  after pay = value while his contract lasts, less the points a salary like his buys (pay_buys.py)
 
-The going price of a point: over the era's negotiated contracts (gm_feed/contract_grades.json: signings and extensions, no minimum or
-maximum deal), all pay above the minimum divided by all the points projected on the day, each season as a share of its cap. So the
-average contract is worth zero after pay, and so is a replacement player on the minimum. It runs through zero on purpose: the signing
-grade's market line starts at about 5% of the cap for a zero-point player, which would credit a team for every minimum body it took in.
+What a salary buys: the points that players worth that much gave, by the Value tab's price of a player (1.1, Dec 24, 2026; until then one price for
+every point, so a star's salary was charged too little against the Value tab). So a man paid what he is worth counts nothing after pay, and
+neither does a replacement player on the minimum.
 
 Only seasons under contract count (after them he must be paid again, by whoever wants him): the season in progress by the share left
 of it, at the time and as it turned out. A pick counts his four rookie-scale seasons at 120% of the scale of his slot; a second-round
@@ -20,13 +19,14 @@ import collections, datetime as dt, json, os
 import numpy as np
 import grade as GR
 import control_model as CM
+import pay_buys
 import salary_slots as SAL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
-VERSION = 'trade-pay-1.0'
+VERSION = 'trade-pay-1.1'
 ROOKIE_YEARS = 4
-ERAS = ((2006, 2011), (2012, 2017), (2018, 2023), (2024, 2099))          # one collective bargaining agreement each
+ERAS, FIRST = pay_buys.ERAS, pay_buys.ERAS[0][0]
 TH = {int(k[:4]) + 1: v for k, v in json.load(open(os.path.join(SAL.DATA, '..', 'cba_thresholds.json')))['seasons'].items()}
 LAST_SET = max(y for y, v in TH.items() if (v.get('salary_cap') or {}).get('value') and (v.get('rookie_scale') or {}).get('picks'))
 
@@ -51,26 +51,12 @@ def era(y):
     return next(e for e in ERAS if e[0] <= y <= e[1])
 
 
-def going_price():
-    """{era: share of the cap per point}: pay above the minimum over points projected, negotiated seasons."""
-    pay, pts, n = collections.Counter(), collections.Counter(), collections.Counter()
-    for c in SAL._load('grades')['contracts']:
-        for s in c['seasons']:
-            y = int(s['season'][:4]) + 1
-            if s['type'] != 'negotiated' or s['projected'] is None or y > LAST_SET:
-                continue
-            e = era(y)
-            pay[e] += s['pay'] / cap(y) - minimum(y, 5)
-            pts[e] += s['projected']
-            n[e] += 1
-    return {e: pay[e] / pts[e] for e in pay}, n
+BUYS = json.load(open(os.path.join(OUT, 'pay_buys.json')))
 
 
-PRICE, PRICE_N = going_price()
-
-
-def price(y):
-    return PRICE[era(y)]
+def bought(y, share):
+    """The points a salary of this share of the cap buys that season, on the Value tab's price of a player (pay_buys.py)."""
+    return pay_buys.buys(BUYS['%d-%d' % era(max(FIRST, y))], share)
 
 
 SALARY = collections.defaultdict(dict)
@@ -130,7 +116,7 @@ def pick_costs(first, slot, rnd):
         s = scale(y, slot, k) if rnd == 1 else minimum(y, k - 1)
         if s is None:
             return None
-        out[y] = max(0.0, s - minimum(y, k - 1)) / price(max(2006, y))
+        out[y] = bought(y, s)
     return out
 
 
@@ -217,7 +203,7 @@ def player(aid, frm, day, e, tx):
                 continue
             return None, None, 'a salary not on file'
         f = left_of(y, day)
-        c = max(0.0, p - minimum(y, CM.years_in(pid, y))) / price(max(2006, y)) * f
+        c = bought(y, p) * f
         at[y] = s.get(y, 0.0) - c
         out[y] = c
     # as it turned out: the seasons he gave them on that contract, and its cost while he was theirs (in proportion to the
@@ -288,11 +274,11 @@ def build(decisions):
 def main():
     D = json.load(open(os.path.join(OUT, 'gm_decisions.json')))
     P = build(D)
-    json.dump({'version': VERSION, 'price': {f'{a}-{b}': round(v, 7) for (a, b), v in PRICE.items()}, 'trades': P}, open(os.path.join(OUT, 'trade_pay.json'), 'w'))
+    json.dump({'version': VERSION, 'buys': BUYS, 'trades': P}, open(os.path.join(OUT, 'trade_pay.json'), 'w'))
     G = [(d, P[d['decision_id']]) for d in D if d['decision_id'] in P]
     ok = [(d, p) for d, p in G if 'note' not in p]
     rep = [f'{VERSION}: {len(ok)} of {len(G)} trade sides since July 2005', 'left out: ' + str(dict(collections.Counter(p['note'] for _, p in G if 'note' in p))),
-           'price of a point, dollars at the 2026-27 cap: ' + ', '.join(f'{a}-{b} ${v * cap(2027):,.0f} (n {PRICE_N[(a, b)]})' for (a, b), v in PRICE.items())]
+           'points a salary buys, by share of the cap: ' + '; '.join(f"{e} " + ', '.join(f'{x:.0%} {v:.0f}' for x, v in p if x in (0.05, 0.1, 0.2, 0.3)) for e, p in BUYS.items())]
     sums = collections.defaultdict(lambda: [0.0, 0.0, 0])
     for d, p in ok:
         s = sums[d['tx']]

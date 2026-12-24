@@ -289,9 +289,10 @@ def code_hash():
 
 
 def contract_files():
-    """The Contract tab's files the numbers read (salary_slots.FILES): a refresh of theirs is news here."""
+    """The Contract tab's files the numbers read (salary_slots.FILES), and the Value tab's price of a player (pay_buys.py): a refresh of theirs is news here."""
     import salary_slots as SAL
-    return [sha(os.path.join(SAL.DATA, f)) for f in [*SAL.FILES.values(), 'contracts_current.json']] + [sha(os.path.join(SAL.DATA, '..', 'cba_thresholds.json'))]
+    return [sha(os.path.join(SAL.DATA, f)) for f in [*SAL.FILES.values(), 'contracts_current.json']] + [sha(os.path.join(SAL.DATA, '..', 'cba_thresholds.json'))] + \
+           [sha(os.path.join(HERE, '..', 'contract_value', f)) for f in ('title_price.py', 'title_price.json', 'titles.json')]
 
 
 def fingerprints(date):
@@ -369,8 +370,8 @@ def rebuild(asof, light, full=False, offline=False):
     run('conserve.py', env)                          # no point credited twice: a failure stops the night
     # holding and draft style feed skills; the title model (odds, projected curves) and each decision's titles, whose
     # conservation check also stops the night; trades after pay (both sides must add up to zero, or it stops)
-    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py', 'trade_pay.py', 'taxline.py',
-              'pickluck.py'):           # pickluck.py: what the lottery and obvious picks gave, which gm5.py takes out
+    for s in ('holding.py', 'draftstyle.py', 'titles_ref.py', 'titles.py', 'titles_dec.py', 'pay_buys.py', 'trade_pay.py', 'taxline.py',
+              'pickluck.py', 'playoff_share.py'):           # pickluck.py: what the lottery and obvious picks gave, which gm5.py takes out
         run(s, env)
     if full or not os.path.exists(os.path.join(OUT, 'swaps_report.json')):
         run('swaps.py', env)                         # weekly: how the price of a swap right did on every draft since held

@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 import classes  # noqa: E402
 import context  # noqa: E402
 import grade as G  # noqa: E402
+import pay_buys  # noqa: E402
 import trade_pay as P  # noqa: E402
 
 D = {d['decision_id']: d for d in json.load(open(os.path.join(HERE, 'out', 'gm_decisions.json')))}
@@ -17,6 +18,16 @@ PAY = json.load(open(os.path.join(HERE, 'out', 'trade_pay.json')))['trades']
 def moved(br, day):
     aid = f'player:{br}'
     return aid, next(k for k, x in enumerate(G.EV[aid]) if x[0] == day and x[2]['kind'] == 'trade')
+
+
+def by_hand(y, share):
+    """What pay of this share of the cap buys, read off the table between its two nearest rows."""
+    pts = json.load(open(os.path.join(HERE, 'out', 'pay_buys.json')))[next(f'{a}-{b}' for a, b in pay_buys.ERAS if a <= y <= b)]
+    if share <= pts[0][0]:
+        return pts[0][1]
+    k = next((n for n in range(1, len(pts)) if share <= pts[n][0]), len(pts) - 1)
+    (a, p), (b, q) = pts[k - 1], pts[k]
+    return p + (q - p) * (share - a) / (b - a)
 
 
 class SignAndTrades(unittest.TestCase):
@@ -191,23 +202,39 @@ class AfterPay(unittest.TestCase):
                 if P.contract(aid, e['from'], d['agreed']) != 1 or len(sal.get((aid[7:], y), {})) != 1:
                     continue
                 s = f'{y - 1}-{str(y)[2:]}'
-                c, yos = th[s]['salary_cap']['value'], sum(1 for q in range(1947, y) if (G.vid_of(aid), q) in G.VAL)
-                low = th[s]['minimum_scale']['yos']
-                cost = [max(0, next(iter(sal[(aid[7:], y)].values())) / c - low[str(min(10, q))] / c) / P.PRICE[P.era(y)] for q in (yos, yos + 1, max(0, yos - 1))]
+                c = th[s]['salary_cap']['value']
+                cost = [by_hand(y, next(iter(sal[(aid[7:], y)].values())) / c)]
                 worth = G.pv(aid, d['agreed'])[0].get(y, 0.0)
                 self.assertTrue(any(abs(worth - at - q) < 1 for q in cost), (d['date'], aid, worth, at, cost))
                 n += 1
         self.assertGreater(n, 100)
 
-    def test_the_average_contract_is_worth_zero(self):
-        for e, k in P.PRICE.items():
-            t = 0.0
-            for c in P.SAL._load('grades')['contracts']:
-                for s in c['seasons']:
-                    y = int(s['season'][:4]) + 1
-                    if s['type'] == 'negotiated' and s['projected'] is not None and y <= P.LAST_SET and e[0] <= y <= e[1]:
-                        t += s['projected'] - (s['pay'] / P.cap(y) - P.minimum(y, 5)) / k
-            self.assertLess(abs(t), 1e-3)
+    def test_a_man_paid_what_he_is_worth_counts_nothing(self):
+        """Era by era, players of every price: what they gave, less what pay equal to their worth buys, averages out to nothing."""
+        S = pay_buys.seasons()
+        for a, b in pay_buys.ERAS:
+            for lo, hi in ((0.05, 0.12), (0.12, 0.25), (0.25, 0.60)):
+                gap = [v - by_hand(y, w) for y, w, v, _ in S if a <= y <= b and lo <= w < hi]
+                self.assertGreater(len(gap), 40)
+                self.assertLess(abs(sum(gap) / len(gap)), 8, (a, lo))           # a quarter of a win
+
+    def test_the_worth_is_the_value_tabs(self):
+        """pay_buys.py's worth of a season against title_price.share, the Value tab's own function."""
+        import title_price as T
+        W, n = {(y, name): w for y, w, _, name in pay_buys.seasons()}, 0
+        for r in json.load(open(os.path.join(HERE, 'out', 'model_seasons.json'))):
+            if r['y'] in (2006, 2016, 2026) and r['gp'] and r['min'] / r['gp'] > 34:
+                want = T.share(r['season'], r['rating'], r['min'] / r['gp'], min(82, 82 * r['gp'] / r['team_games']))
+                self.assertAlmostEqual(W[(r['y'], r['name'])], want, places=6)
+                n += 1
+        self.assertGreater(n, 60)
+
+    def test_more_pay_buys_more_and_the_minimum_nothing(self):
+        for e, pts in P.BUYS.items():
+            v = [p for _, p in pts]
+            self.assertEqual(v, sorted(v))
+            self.assertLess(P.bought(int(e[:4]), 0.02), 3)
+            self.assertGreater(P.bought(int(e[:4]), 0.35), 3 * P.bought(int(e[:4]), 0.10))         # stars cost more than their share
 
 
 class WhatTheJobCameWith(unittest.TestCase):

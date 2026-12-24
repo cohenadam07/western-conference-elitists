@@ -58,7 +58,7 @@ def here(aid, team, day):
 
 
 def less_pay(aid, by, team, day, until):
-    """by, less the points that his salary above the minimum buys, for the share of each season between two days."""
+    """by, less the points that his salary buys, for the share of each season between two days."""
     out = dict(by)
     for (br, y), v in TP.SALARY.items():
         if br != aid[7:] or y < 2006 or y > LAST or not (G.season_of(day) <= y <= G.season_of(until)):
@@ -66,8 +66,12 @@ def less_pay(aid, by, team, day, until):
         a, b = (dt.date.fromisoformat(x) for x in TP.SEASON_DAYS[y])
         clip = lambda d: min(b, max(a, dt.date.fromisoformat(d)))
         part = (clip(until) - clip(day)).days / (b - a).days
-        paid = v.get(TP.SAL._team(team, y), max(v.values())) / TP.cap(y) - TP.minimum(y, TP.CM.years_in(G.pid_of(aid), y))
-        out[y] = out.get(y, 0.0) - max(0.0, paid) / TP.price(y) * max(0.0, part)
+        pts = TP.BUYS[next(f'{a}-{b}' for a, b in TP.ERAS if a <= y <= b)]
+        paid, k = v.get(TP.SAL._team(team, y), max(v.values())) / TP.cap(y), 1
+        while k < len(pts) - 1 and pts[k][0] < paid:
+            k += 1
+        (x0, v0), (x1, v1) = pts[k - 1], pts[k]
+        out[y] = out.get(y, 0.0) - (v0 if paid <= x0 else v0 + (v1 - v0) * (paid - x0) / (x1 - x0)) * max(0.0, part)
     return out
 
 
@@ -226,6 +230,18 @@ class BestAndWorst(unittest.TestCase):
         self.assertLess(went[2026], 0)
         self.assertEqual([y for y in went if y > 2027], [])
         self.assertNotIn('player:youngtr01', [x for m in self.top(job('Onsi Saleh'))[0]['worst'] for x in m.get('out', ())])
+
+    def test_odom_after_his_contract(self):
+        """Miami gave up Lamar Odom in 2004 on a deal through 2009. Until then a title season of his counts whole; after it only what he gave beyond
+        his new pay, by the chance he would have stayed: the Heat's cap room went to James and Bosh in 2010."""
+        a, vid = 'player:odomla01', G.vid_of('player:odomla01')
+        at = next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == 'MIA' and x[2]['kind'] == 'trade')
+        L, kept = TP.contract(a, 'MIA', G.EV[a][at][0]), G._cm().on_the_day(a, 'MIA', G.EV[a][at][0])
+        won, pts, last = B.lost(a, at, 'MIA', title=True), B.full(a, at), 2005 + L - 1
+        self.assertIn(last, (2008, 2009))
+        self.assertAlmostEqual(won[2006], G.VAL[(vid, 2006)] * PS.share(vid, 2006), delta=0.1)
+        self.assertAlmostEqual(won[2011], pts[2011] * PS.share(vid, 2011) * kept[2011], delta=0.1)
+        self.assertLess(won[2011], 0.6 * G.VAL[(vid, 2011)] * PS.share(vid, 2011) * kept[2011])
 
     def test_by_itself(self):
         """Immanuel Quickley for New York: what he gave until the trade to Toronto (December 2023), then what he was worth that day beyond

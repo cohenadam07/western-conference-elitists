@@ -2,7 +2,7 @@
 contract is one of the worst now").
 
 The conserved streams (grade.py) count what a player gives, whatever he costs. A GM's best and worst moves, and the What if tab, count
-this instead: a season's points less the points his pay above the minimum buys at the going price (trade_pay.py). Giving up an overpaid man then costs
+this instead: a season's points less the points a salary like his buys, on the Value tab's price of a player (pay_buys.py). Giving up an overpaid man then costs
 nothing, and keeping a good man on a fair deal is worth what he gives beyond that deal.
 
   what a team gets      every season until he leaves, each at what he was paid that season, new deals with the team included
@@ -14,7 +14,9 @@ nothing, and keeping a good man on a fair deal is worth what he gives beyond tha
   before 2005-06        his points as they are: salaries are in the grades from that season
 
 For titles (title=True) a played season counts at the minutes he played in that year's playoff run (playoff_share.py), only for a man who was
-there at its end, and whole: his pay is charged once, in the points. A pick or draft rights count what the seasons are worth, pay aside too.
+there at its end, and whole: his pay is charged once, in the points. The one exception is a man given up, past the contract he left on: his old
+team could only have had him by paying him again, with money it spent on someone else (Miami, without Lamar Odom, had the room for LeBron James
+and Chris Bosh in 2010), so there only what he gave beyond that pay counts. A pick or draft rights count what the seasons are worth, pay aside too.
 """
 import collections, functools
 
@@ -30,9 +32,13 @@ RETAIN = ('re-signing', 'extension')
 def pays(aid, y, team):
     """The points his pay for a season buys, None with no salary on file."""
     p = TP.pay_share(aid[7:], y, team)
-    if p is None:
-        return None
-    return max(0.0, p - TP.minimum(y, TP.CM.years_in(GR.pid_of(aid), y))) / TP.price(y)
+    return None if p is None else TP.bought(y, p)
+
+
+def run(aid, y):
+    """His minutes in that year's playoff run over his regular season's, 1 where they are not on file."""
+    r = PS.share(GR.vid_of(aid), y)
+    return 1.0 if r is None else r
 
 
 def slot(seasons, Y, ov, title=False):
@@ -60,9 +66,8 @@ def owed(aid, pos, seasons, team, first=0, title=False):
             if b > 0 or part <= 0:
                 continue                                    # not there for the playoffs
             whole = GR.VAL.get((GR.vid_of(aid), y), 0.0)
-            run = PS.share(GR.vid_of(aid), y)
             if whole and y >= first:
-                out[y] = whole * (1.0 if run is None else run)
+                out[y] = whole * run(aid, y)
             continue
         if y < max(FROM, first):
             if y >= first:
@@ -145,6 +150,8 @@ def lost(aid, pos, frm, free=False, title=False):
     stay = lambda y: 1.0 if y < y0 + L else min(1.0, kept.get(y, 0.0) / (kept.get(y1) or 1.0)) if free else kept.get(y, 0.0)
     if sum(v * stay(y) * GR.w(y, y0) for y, v in s.items() if y >= y0 + L and y >= FROM) < 0:
         out = {y: v for y, v in out.items() if y < y0 + L or y < FROM}
+    if title:                                                   # a new deal has to be paid for: only what he gave beyond it was lost
+        out = {y: v if y < max(FROM, y0 + L) or y >= GR.NOW_SEASON else s.get(y, 0.0) * run(aid, y) for y, v in out.items()}
     return {y: v * stay(y) for y, v in out.items()}
 
 
