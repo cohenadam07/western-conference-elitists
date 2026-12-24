@@ -20,11 +20,12 @@ const label = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`
 const WHY = ['heals', 'lasts', 'nags', 'sat']
 const above = (v, t) => Math.max(v - t, 0)
 
-/* Every card since 1996-97 by player and year. `players(season)` gives a season's rows, `values(rows)` its Savant values. */
-export function history({ players, values, posOf, last, live, missed, rapm, playoffs }) {
-  const by = new Map(), tall = {}, means = {}
+/* Every card since 1996-97 by player and year. `players(season)` gives a season's rows, `values(rows)` its Savant values, `deeper(season)` the deeper
+   file ("x_" stats) and `every` the stats on file that are read over a whole career: {stat: possessions, shots or games the average counts for}. */
+export function history({ players, values, posOf, last, live, missed, rapm, playoffs, deeper, every = {} }) {
+  const by = new Map(), tall = {}, means = {}, names = Object.keys(every), middle = {}
   for (let y = 1996; y <= last; y++) {
-    const rows = players(label(y)), value = values(rows)
+    const rows = players(label(y)), value = values(rows), deep = (names.length && deeper?.(label(y))) || { keys: [], players: {} }, place = Object.fromEntries(deep.keys.map((k, i) => [`x_${k}`, i]))
     for (const p of rows) {
       const v = value.get(p.id)
       if (!v) continue
@@ -42,6 +43,11 @@ export function history({ players, values, posOf, last, live, missed, rapm, play
         const t = (means[`${y} ${c.pos} ${k}`] ||= [0, 0])
         t[0] += x * m; t[1] += m
       }
+      // [value, sample] of every stat he has; one with no sample of its own counts for his possessions
+      const file = deep.players[p.id]?.season || []
+      c.all = names.map((k) => { const x = k.startsWith('x_') ? file[place[k]] : p.m?.[k]?.season && [p.m[k].season.v, p.m[k].season.n]; return x && x[0] != null && (x[1] ?? c.poss) > 0 ? [x[0], x[1] ?? c.poss] : null })
+      const sums = (middle[`${y} ${c.pos}`] ||= names.map(() => [0, 0]))
+      c.all.forEach((x, i) => { if (x) { sums[i][0] += x[0] * x[1]; sums[i][1] += x[1] } })
       if (of('height') != null) (tall[c.pos] ||= []).push(of('height'))
       if (!by.has(p.id)) by.set(p.id, new Map())
       by.get(p.id).set(y, c)
@@ -57,7 +63,16 @@ export function history({ players, values, posOf, last, live, missed, rapm, play
   const tore = (id, y) => +(!!missed?.torn?.[y]?.[id] || (missed?.seasons[y]?.[id]?.[4] || []).some(([k]) => ['acl', 'achilles_tear', 'tendon_tear'].includes(k)))
   // minutes a game his coaches added in his last three playoffs (playoffs.json), an older one counting for less
   const po = (id, y) => { const f = playoffs || {}, top = f[y] ? y : y - 1; return [1, 0.7, 0.49].reduce((t, w, j) => t + w * (f[top - j]?.[id] || 0), 0) / 3 }
-  return { by, tall, lost, torn, tore, po, rapm, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
+  // each of those stats from the average at his position, over every season to `y`, a possession then worth as much as one now
+  const kept = {}
+  const record = (id, y) => (kept[`${id} ${y}`] ||= (() => {
+    const mine = [...(by.get(id)?.values() || [])].filter((c) => c.y <= y)
+    return Object.fromEntries(names.map((k, i) => {
+      const seen = mine.filter((c) => c.all[i]), n = seen.reduce((t, c) => t + c.all[i][1], 0)
+      return [`all_${k}`, seen.reduce((t, c) => { const [sum, much] = middle[`${c.y} ${c.pos}`][i]; return t + c.all[i][1] * (c.all[i][0] - sum / much) }, 0) / (n + every[k])]
+    }))
+  })())
+  return { by, tall, lost, torn, tore, po, rapm, record, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
 }
 
 /* His last RAPM on file as year `z` stood, two years back at most. */
@@ -125,8 +140,10 @@ export function stands(H, id, y, part, pick, never) {
   const repeat = +(bad.filter(Boolean).length - [0, 1].filter((j) => bad[j] && bad[j + 1] && torn2[j] && torn2[j + 1]).length >= 2)
   const lately = rolling.map((n, j) => ({ ...n, role: role[j].role, can: role[j].mp, known: role[j].in, idle: role[j].sat }))
   // how much he has played: possessions, each season back .45 of the one after it, this one at its pace. A star, all of it from a rating of 3 and
-  // none at 2, has the games he lost hurt counted as played at his role
-  const star = Math.min(above((s.bp.off + s.rt.off) / 2, 2), 1)
+  // none at 2, has the games he lost hurt counted as played at his role. Half of them for a good young regular: all of that half to 27 years old, none
+  // from 30, all of it from a rating of 1.5, none at 0, and all of it if he played 30 minutes a game in one of the last three seasons, none at 24
+  const rated = (s.bp.off + s.rt.off) / 2, age = (c.p.age ?? 27 - gap) + gap, share = (v, from, to) => Math.min(above(v, from) / (to - from), 1)
+  const star = Math.max(Math.min(above(rated, 2), 1), ((1 - share(age, 27, 30)) * share(rated, 0, 1.5) * share(Math.max(role[0].mp, role[1].mp, role[2].mp), 24, 30)) / 2)
   const upTo = (j) => {
     const filed = j < 3 && never ? put[j].share * put[j].mp * 82 * 2.08 : j < 3 ? Math.min((raw[j].heals || 0) + (raw[j].lasts || 0) + (raw[j].nags || 0), 1) * star * role[j].role * 82 * 48 * 2.08 : 0
     return (mine.get(y - j)?.poss || 0) / (j ? 1 : part) + filed
@@ -138,7 +155,7 @@ export function stands(H, id, y, part, pick, never) {
   // his RAPM as it stands and, with a season under way, as it stood when that began: each held against the one three seasons before it
   const whole = (fit, z) => (fit ? madeUp(fit, s.bp.off, fitAt(H, id, z - 3), bpmAt(H, mine, z - 3)) : [0, 1].map((n) => NO_RAPM[n][0] + NO_RAPM[n][1] * s.bp.off + NO_RAPM[n][2] * s.onoff.off))
   const last = fitAt(H, id, y), stand = whole(last, y), stood = part < 1 ? whole(H.rapm?.(id, y - 1) || H.rapm?.(id, y - 2), y - 1) : stand
-  return { id, s, proven, owed, lately, repeat, torn: (!never && H.torn?.(id, y)) || 0, tear: (!never && H.tore?.(id, y)) || 0, due: raw[0].mp, po: H.po?.(id, y) || 0, own: !!last, rapm: [0, 1].map((n) => part * stand[n] + (1 - part) * stood[n]), played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
+  return { id, s, proven, owed, lately, repeat, torn: (!never && H.torn?.(id, y)) || 0, tear: (!never && H.tore?.(id, y)) || 0, due: raw[0].mp, po: H.po?.(id, y) || 0, own: !!last, every: H.record?.(id, y) || {}, rapm: [0, 1].map((n) => part * stand[n] + (1 - part) * stood[n]), played: year === y, pos: c.pos, age: c.p.age == null ? 27 : c.p.age + gap, exp: (c.p.exp ?? 5) + gap, ht: c.of('height') ?? H.tall[c.pos] ?? 79, wt: c.of('strength') ?? 215, lp: Math.log(pick || 75) - 3.2 }
 }
 
 /* The same man with the RAPM and on/off his BPM usually comes with. No change when he has no RAPM of his own. */
@@ -176,15 +193,25 @@ function forLevel(b) {
   }
 }
 
+/* What a line says. The part that comes from the stats on file is the same at every age and for every "what if", so it is added up once a man and a line. */
+const LINES = new WeakMap(), ADDED = new WeakMap(), AVERAGE = {}
+function line(m, v, every = AVERAGE) {
+  const sum = (list, from) => list.reduce((t, [k, w]) => { if (!(k in from)) throw new Error(`no input ${k}`); return t + w * from[k] }, 0)
+  if (!LINES.has(m)) { const all = Object.entries(m.by), old = ([k]) => k.startsWith('all_'); LINES.set(m, [all.filter((x) => !old(x)), all.filter(old)]) }
+  if (!ADDED.has(every)) ADDED.set(every, new Map())
+  const [main, file] = LINES.get(m), added = ADDED.get(every)
+  if (!added.has(m)) added.set(m, sum(file, every))
+  return m.at + sum(main, v) + added.get(m)
+}
+
 /* His level and minutes in each of the next five seasons. `whole`: the same man never hurt, whose minutes are used where they are more. */
 export function ahead(b, model, whole) {
   const x = forLevel(b), a = b.age
-  const line = (m, v) => Object.entries(m.by).reduce((t, [k, w]) => { if (!(k in v)) throw new Error(`no input ${k}`); return t + w * v[k] }, m.at)
   let before = Infinity
   return model.ahead.map((h) => {
-    const level = line(h.level, x)
-    // a birthday past 30 never adds minutes, and from 32 on no season has more of them than the one before
-    const said = (him) => { const minutes = (a) => line(h.minutes, forMinutes(him, level, a)); return Math.min(minutes(a), minutes(Math.min(a, 34)), minutes(Math.min(a, 30))) }
+    const level = line(h.level, x, b.every)
+    // a birthday past 30 never adds minutes, and from 32 on no season has more of them than the one before. Past `top`, only `part` of the minutes said count
+    const said = (him) => { const minutes = (a) => line(h.minutes, forMinutes(him, level, a), him.every); const m = Math.min(minutes(a), minutes(Math.min(a, 34)), minutes(Math.min(a, 30))), [top, part] = h.minutes.top || [1, 1]; return m > top ? top + part * (m - top) : m }
     const m = Math.min(Math.max(said(b), whole ? said(whole) : 0, 0), h.most)
     before = a >= 32 ? Math.min(m, before) : m
     return { level: level + (h.tear || 0) * (b.tear || 0), minutes: before }      // `tear`: not all the way back, the season after one

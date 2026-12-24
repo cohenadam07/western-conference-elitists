@@ -7,6 +7,8 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
   1. Settle every stat. Each looks back as far as it needs to (LOOK, measured in forecast_fit.py): a season back counts
      nearly in full for 3P%, about half for 2P% and a quarter for shot volume and usage. Everything is a distance from the
      average at his position that season, pulled toward that average by the stat's own settling point.
+     And every other stat on file, about 200 of them, over every season on file (whole_record; Adam, Dec 24 2026: "every single individual
+     stat", "every single season of data"). One at a time almost none adds anything; together, each with a small say, they do.
   2. How good he will be, in points per 100 possessions against an average player at his position. A ridge regression for
      each of the next five seasons on the settled stats, how many threes and shots he takes, his BPM, Savant value and
      on/off, 3-year RAPM on offense and on defense (rapm.py: his effect with teammates and opponents held constant, which
@@ -17,7 +19,8 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      is inside the number. Missed games are not forecast for anyone (Adam, Dec 23 2026: "we should just probably stop modeling missed
      games"): every season ahead is what he is worth when he can play, taught on what players did in the games they could play, and
      the league priced the same way still adds up to what it is paid. A season lost hurt but for a quarter of its games teaches nothing.
-     Repeat injuries and a tear he is not back from are said on the card and are not in the price.
+     Repeat injuries and a tear he is not back from are said on the card and are not in the price. A star is as proven as if he had played
+     the games he lost, and a good young regular as if he had played half of them (YOUNG_HURT). Minutes said past 34 a game count only in part.
      And whether his coach played him more or less once the playoffs came (playoffs.json), over the last three of them: the one
      thing about the playoffs that said something about later seasons his regular seasons had not.
   4. Price: share of the cap = minutes x (a + price x level). The price of a point is the Value tab's own (point.json);
@@ -46,10 +49,11 @@ forecast_model.json holds every learned number; this file only applies them, nig
 through a season the older seasons keep more weight, by how much of this one is left, his role moves from last season's to
 this one's, and a season under way counts as lost only by the games already missed in it.
 
-  python3 pipeline/basketball/contract_value/forecast.py        about 5 seconds, run by gate.py every night
+  python3 pipeline/basketball/contract_value/forecast.py        about 25 seconds, run by gate.py every night
 """
 import base64
 import datetime as dt
+import functools
 import gzip
 import json
 import os
@@ -114,6 +118,14 @@ LOOK = {
     "mpg": (None, "gp", 0.20, 11), "rt": (None, "poss", 0.45, 1108), "bp": ("bpm", "poss", 0.35, 443),
 }
 SHORT = {1998: 50, 2011: 66, 2019: 72, 2020: 72}      # seasons that were not 82 games
+# every stat on file, over every season on file (whole_record). A stat joins by itself once this many finished seasons have it: before that nothing can be
+# learned from it. Left out: how many games he played (not forecast for anyone) and RAPM's margins of error, which say only how much he has played
+SEASONS_ON_FILE = 7
+NOT_READ = {"avail", "minshare", "x_rapm3_moe", "x_orapm3_moe", "x_drapm3_moe", "x_rapm1_moe", "x_orapm1_moe", "x_drapm1_moe"}
+ALL = "all_"
+# a good young regular gets half the games he lost hurt back in how proven he is: how much, all of it to the first age and none from the second, none at the
+# first rating and all from the second, and the same for his best minutes a game of the last three seasons
+YOUNG_HURT = {"back": 0.5, "age": (27, 30), "rating": (0.0, 1.5), "minutes": (24, 30)}
 
 
 def load(*p):
@@ -174,6 +186,68 @@ def cards(until=None):
     d["ht"] = pd.to_numeric(d.ht).fillna(d.groupby("pos").ht.transform("median")).fillna(79)
     d["wt"] = pd.to_numeric(d.wt).fillna(215)
     return d
+
+
+@functools.lru_cache(2)
+def on_file(until=None):
+    """Every stat on every card since 1996-97, the card's own and the deeper file's ("x_"): {stat: (player ids, seasons, values, samples)}."""
+    got = {}
+
+    def put(k, i, y, v, n):
+        if v is not None:
+            for q, x in zip(got.setdefault(k, ([], [], [], [])), (int(i), y, float(v), np.nan if n is None else float(n))):
+                q.append(x)
+    data = load("public", "savant-data.json")["data"]
+    data.update(load("public", "savant-current.json")["data"])
+    for s in sorted(data):
+        if s < FIRST or (until and s > until):
+            continue
+        y = int(s[:4])
+        for p in data[s]["players"]:
+            for k, v in (p.get("m") or {}).items() if str(p["id"]).isdigit() else ():
+                v = (v or {}).get("season") or {}
+                put(k, p["id"], y, v.get("v"), v.get("n"))
+        if os.path.exists(os.path.join(ROOT, "public", "savant-ext", "s", s + ".json")):
+            x = load("public", "savant-ext", "s", s + ".json")
+            for i, p in x["players"].items():
+                for k, v in zip(x["keys"], p.get("season") or []) if i.isdigit() else ():
+                    if v:
+                        put("x_" + k, i, y, v[0], v[1] if len(v) > 1 else None)
+    return {k: tuple(map(np.array, v)) for k, v in got.items()}
+
+
+def whole_record(d, b, holds=None, until=None):
+    """b with a column for every stat on file: how far he has been from the average at his position, over every season on file through that one, each
+    counting for its sample and none for less because it is old. Held toward that average by half the middle season's sample (`holds`, by stat; the
+    ones in the model when given, and only those stats). Returns the frame and the holds."""
+    who, first, n = {i: k for k, i in enumerate(sorted(set(d.id)))}, int(d.y.min()), int(d.y.max() - d.y.min()) + 1
+    pos, poss = np.full((len(who), n), -1), np.zeros((len(who), n))
+    kinds = ("Guard",) + POSITIONS
+    at_ = d.id.map(who).values, d.y.values - first
+    pos[at_], poss[at_] = d.pos.map(kinds.index).values, d.poss.values
+    row, col, out, used = b.id.map(who).values, b.y.values - first, {}, {}
+    for k, (i, y, v, much) in on_file(until).items():
+        if (holds is None and (k in NOT_READ or y.min() > int(d.y.max()) - SEASONS_ON_FILE + 1)) or (holds is not None and k not in holds):
+            continue
+        r, c = np.array([who.get(q, -1) for q in i]), y - first
+        much = np.where(np.isnan(much), np.where(r >= 0, poss[r, c], 0), much)
+        ok = (r >= 0) & (much > 0) & (pos[r, c] >= 0)
+        r, c, v, much = r[ok], c[ok], v[ok], much[ok]
+        cell = c * len(kinds) + pos[r, c]
+        size = np.bincount(cell, much, n * len(kinds))
+        mean = np.bincount(cell, much * v, n * len(kinds)) / np.maximum(size, 1e-9)
+        top, seen = np.zeros(pos.shape), np.zeros(pos.shape)
+        top[r, c], seen[r, c] = much * (v - mean[cell]), much
+        used[k] = holds[k] if holds else round(float(np.median(much)) / 2, 4)
+        out[ALL + k] = (top.cumsum(1) / (seen.cumsum(1) + used[k]))[row, col]
+    if holds is not None and set(out) != {ALL + k for k in holds}:
+        raise ValueError(f"stats the forecast reads are not on file: {sorted(set(holds) - {k[len(ALL):] for k in out})}")
+    return pd.concat([b.reset_index(drop=True), pd.DataFrame(out)], axis=1), used
+
+
+def record_of(b):
+    """Those columns, for the lines."""
+    return b[[k for k in b.columns if k.startswith(ALL)]].reset_index(drop=True)
 
 
 def at(frame, ids, years):
@@ -366,7 +440,12 @@ def settled(d, part=1.0, only=None, unhurt=False):
     # he lost hurt back, at his role: without them a year out made him look like a newer player than he is, and the men it happened to went on to
     # play one to two and a half minutes a game more than they were said to. Everyone else goes without: a role player often does lose his job that way
     d_rt = d.set_index(["id", "y"]).poss
-    b["know"], proven = 0.0, np.clip((b.f_bp + b.f_rt).fillna(-9).values / 2 - PROVEN, 0, 1)
+    # But a good young regular does come back to his minutes: men under 27 who had lost a third of a season or more went on to play one and a half to
+    # two and a half more than they were said to, two to five seasons on. So he gets half of them back (YOUNG_HURT)
+    rating = (b.f_bp + b.f_rt).fillna(-9).values / 2
+    part_of = lambda v, ends: np.clip((np.asarray(v, float) - ends[0]) / (ends[1] - ends[0]), 0, 1)  # noqa: E731
+    young = YOUNG_HURT["back"] * (1 - part_of(b.age, YOUNG_HURT["age"])) * part_of(rating, YOUNG_HURT["rating"]) * part_of(np.max([r[j]["mp"] for j in range(3)], axis=0), YOUNG_HURT["minutes"])
+    b["know"], proven = 0.0, np.maximum(np.clip(rating - PROVEN, 0, 1), young)
     for j in range(BACK):
         n = at(d_rt, b.id, b.y - j).fillna(0).values
         if j < 3:
@@ -420,7 +499,7 @@ def level_inputs(b):
     x["rapm_o"], x["rapm_d"] = b.rapm_o, b.rapm_d
     for p in POSITIONS:
         x[p] = (b.pos == p).astype(float)
-    return x
+    return pd.concat([x.reset_index(drop=True), record_of(b)], axis=1)
 
 
 def minutes_inputs(b, level):
@@ -449,7 +528,7 @@ def minutes_inputs(b, level):
     x["height"], x["weight"], x["weight_old"] = b.ht - 79, (b.wt - 215) / 10, (b.wt - 215) / 10 * old
     # coaches keep the men who carry an offense on the floor longer than their level says
     x["usg"], x["usg_good"] = b.f_usg, b.f_usg * np.clip(level, 0, 3)
-    return x
+    return pd.concat([x.reset_index(drop=True), record_of(b)], axis=1)
 
 
 def line(x, m):
@@ -471,8 +550,11 @@ def lost_one(b, level):
 
 def minutes_of(b, level, m):
     """Minutes before they are held between zero and the most anyone plays. They may not say that a birthday past 30 got him more of
-    them (the lines bend at 30 and 34, so those two ages are all there is to try)."""
-    return np.min([line(minutes_inputs(b.assign(age=age), level), m) for age in (b.age, b.age.clip(upper=34), b.age.clip(upper=30))], axis=0)
+    them (the lines bend at 30 and 34, so those two ages are all there is to try). Past `top` only part of them count: a straight line had the best
+    playing up to 41 a game, and the men it said 37 or more of played two and a half to six fewer."""
+    said = np.min([line(minutes_inputs(b.assign(age=age), level), m) for age in (b.age, b.age.clip(upper=34), b.age.clip(upper=30))], axis=0)
+    top, part = m.get("top", (1.0, 1.0))
+    return np.minimum(said, top) + part * np.maximum(said - top, 0)
 
 
 def no_later_rise(b, now, before):
@@ -567,6 +649,7 @@ def crowned(w, mins, age, usage, price, floor, titles=None):
 
 def tree_inputs(b):
     """What the trees sort by: everything the lines are given, his level being his settled BPM and Savant value, and his weight."""
+    b = b[[k for k in b.columns if not k.startswith(ALL)]].reset_index(drop=True)
     x = level_inputs(b)
     x["now"], x["pounds"] = (b.f_bp + b.f_rt) / 2, b.wt.astype(float)
     for k, v in minutes_inputs(b, x.now).items():
@@ -636,7 +719,7 @@ def pricing(d, model):
     """a and the price of a point, from the last finished season: its league, forecast from the season before it, is worth
     what it was paid."""
     y = int(model["last_finished"][:4])
-    b = settled(d[d.y < y], only=y - 1)
+    b = whole_record(d[d.y < y], settled(d[d.y < y], only=y - 1), model["every"], season(y - 1))[0]
     lev, mins = ahead(b, model)
     point = PT.by_season()[season(y)][1]["price"]
     a = (pays(season(y)) - point * FULL * float((mins[:, 0] * lev[:, 0]).sum())) / float(mins[:, 0].sum())
@@ -691,7 +774,7 @@ def main():
         out = {"season": season(y), "wait": "fewer than 10 games"}
     else:
         contracts = load("public", "contracts", "s", season(y) + ".json")["players"]
-        b = settled(d, part, only=y)
+        b = whole_record(d, settled(d, part, only=y), model["every"])[0]
         b = b[(b.ly == y) | b.id.astype(str).isin(contracts)].reset_index(drop=True)
         lev, mins = ahead(b, model)
         w, crown, mins = valued(b, lev, mins, model, floor)
@@ -706,7 +789,7 @@ def main():
         same = {k: valued(v, *ahead(v, model), model, floor)[0] for k, v in same.items()}
         r = lambda v, n=4: [round(float(q), n) for q in v]  # noqa: E731
         # and with injuries off: as if he had not lost a game hurt in the last three seasons, and was not coming back from a tear
-        whole = settled(d, part, only=y, unhurt=True).set_index("id").loc[b.id].reset_index()
+        whole = whole_record(d, settled(d, part, only=y, unhurt=True), model["every"])[0].set_index("id").loc[b.id].reset_index()
         lev_, mins_ = ahead(healthy(b), model, whole)
         w_, _, mins_ = valued(healthy(b), lev_, mins_, model, floor, unhurt=whole)
         why = load("pipeline", "basketball", "contract_value", "injuries.json")
