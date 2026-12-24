@@ -174,6 +174,16 @@ test('a new deal: the length, what moves it, the older seasons and the board', a
       assert.match(top(), /is worth about (the minimum|\$[\d.]+[MK]( a year)?)\./)
     }
   }
+  // a good young regular who lost most of a season: a gap no bigger than its own error is not called one
+  const cur = JSON.parse(file('savant-current.json')).data[NOW].players, hurt = cur.find((x) => F.players[x.id]?.lost)
+  if (hurt) {
+    const [[men, a, ea], [, b, eb]] = F.lost, by = (a + b) / 2
+    p.w.selectPlayer(hurt.id)
+    await p.until(() => p.w.location.search.startsWith(`?p=${hurt.id}&`) && /Missing a season, at his age/.test(p.words()), hurt.name)
+    assert.ok(p.words().includes(`${men} good young regulars before him lost most of a season.`), hurt.name)
+    assert.equal(/they played about the minutes this forecast said, so nothing is added or taken off/.test(p.words()), Math.abs(by) <= (ea + eb) / 2)
+    assert.equal(/Read the price as possibly a little (high|low)/.exec(p.words())?.[1], Math.abs(by) <= (ea + eb) / 2 ? undefined : by < 0 ? 'high' : 'low')
+  }
   // a finished season is what it was: no forecast on it
   p.w.selectPlayer(203999); p.w.setSeason('2024-25')
   await p.until(() => /2024-25/.test(p.d.getElementById('pvPoolText')?.textContent || ''), 'the older season')

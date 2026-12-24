@@ -334,6 +334,11 @@
     return v ? ' One caution: ' + v[0] + ' regulars who missed 20 games or more in a row with ' + (/^(broken|sore|knee|torn)/.test(x[1]) ? 'a ' : '') + esc(x[1]) + ' played ' + most(v[1]) + ' minutes a game than this expects, ' + ['', 'the next season', 'two seasons on', 'three seasons on'][v[2]] + '. It is not in his price.' : '';
   }
   function most(x) { return Math.abs(x).toFixed(1) + (x < 0 ? ' fewer' : ' more'); }
+  function afterOne(t) {        // [men, minutes a game past the forecast, its standard error] a season ahead: a gap inside its error is not a gap
+    var by = (t[0][1] + t[1][1]) / 2;
+    if (Math.abs(by) <= (t[0][2] + t[1][2]) / 2) return 'they played about the minutes this forecast said, so nothing is added or taken off for it.';
+    return 'they played about ' + most(by) + ' minutes a game than this forecast said. That is a small group, so it is not in his price. Read the price as possibly a little ' + (by < 0 ? 'high' : 'low') + '.';
+  }
   /* What each long absence of his did to the players who had it before him, at his age and at any age. */
   function before(p) {
     var y = +FORE.season.slice(0, 4), mine = {};
@@ -378,7 +383,7 @@
     rows.sort(function (a, b) { return Math.abs(b[0]) - Math.abs(a[0]); });
     h += '<p class="pv-pool"><b>No missed games.</b> Every season here is priced as if he can play, and so is everyone else’s. ' + ((p.out || []).length && by.health > -1e6 ? 'What he has missed lately: ' + outs(p).replace(/^./, function (c) { return c.toLowerCase(); }) + '. ' : '') + leaning(p) + '</p>';
     if (rows.length) h += '<h4 class="pv-h4">What moves his number' + (n > 1 ? ', a year' : '') + '</h4><ul class="pv-why">' + rows.map(function (x) { return '<li><span>' + x[1] + '<small>' + x[2] + '</small></span><b>' + (x[0] > 0 ? '+' : '') + $M(x[0]) + '</b></li>'; }).join('') + '</ul>';
-    if (p.lost) h += '<p class="pv-pool"><b>Missing a season, at his age.</b> ' + FORE.lost[0][0] + ' good young regulars before him lost most of a season. In their first and second seasons after, they played about ' + most((FORE.lost[0][1] + FORE.lost[1][1]) / 2) + ' minutes a game than this forecast said. That is a small group, so it is not in his price. Read the price as possibly a little ' + (FORE.lost[0][1] + FORE.lost[1][1] < 0 ? 'high' : 'low') + '.</p>';
+    if (p.lost) h += '<p class="pv-pool"><b>Missing a season, at his age.</b> ' + FORE.lost[0][0] + ' good young regulars before him lost most of a season. In their first and second seasons after, ' + afterOne(FORE.lost) + '</p>';
     var V = FORE.moves, by3 = SP.newDeal(FORE, id, 3);
     if (V && by3.worth > 0.03) h += '<p class="pv-pool"><b>If a new team signs him.</b> ' + V['new'] + ' players who signed with a new team since ' + V.from.slice(0, 4) + ' were worth about ' + $M(-V.gap * C) + ' a year less over three seasons than players at the same price and age who re-signed. Either their own teams knew something or the fit didn’t travel. It is not in his price.</p>';
     return h + end;
