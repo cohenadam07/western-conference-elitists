@@ -11,6 +11,9 @@ Run once a year, when a season has finished and point.py has been run for it.
             3 a team), and each player's own on/off (1), BPM (0.5) and Savant value (0.3), by how much he played.
   minutes   share of his team's minutes. Out of the league is zero. First and second-year men have their own start and their own worth of a role, and a
             high pick with a role keeps it longer: read like everyone else, rookies came out low (Adam, Dec 24 2026: "it still hates rookies").
+            Past 34 a game what the line says counts in part, and how much is learned with it (`top`): tests.top has it with and without.
+  every     the same forecasts with the stats on file (forecast.whole_record) and without them: teams, players' own ratings and minutes, and in how
+            many seasons they were closer. How strongly they are held (EVERY) was picked on the same tests: 5,000 to 20,000 and 2,000 to 8,000 are close.
   rapm_hold how many possessions move his RAPM half way from zero, read off RAPM's own margins of error (forecast.RAPM_HOLD). A year out leaves it
             fewer, and the empty part is filled from his box score and half of what he was beyond it before (forecast.filled), not with zero.
   test      every season from 2008-09 is forecast by a model that has seen nothing later than the season before it.
@@ -40,7 +43,7 @@ Run once a year, when a season has finished and point.py has been run for it.
 
 The box scores are the Data Room's player_games tables (release assets), as past.py downloads them.
 
-  python3 pipeline/basketball/contract_value/forecast_fit.py /tmp/player_games          about 2 minutes (needs scikit-learn)
+  python3 pipeline/basketball/contract_value/forecast_fit.py /tmp/player_games          about 4 minutes (needs scikit-learn)
   python3 pipeline/basketball/contract_value/forecast_fit.py draft                      rebuilds draft.json from the seed
   python3 pipeline/basketball/contract_value/forecast_fit.py playoffs                   rebuilds playoffs.json from the rotation files, once a
                                                                                         season's playoffs are over
@@ -1003,7 +1006,9 @@ def main(folder):
     assert t["miss"] < t["miss_by_wins"] and t["better_in"] > 0.6 * t["summers"], f"the price by titles is no closer to what players sign for: {t}"
     tests["titles"]["before_opening_night"] = {k: v for k, v in titles(signed(b, w, True), signed(b, plain, True)).items() if isinstance(v, dict)}
     tests["titles"]["wins"] = star_wins.study(b, lev)
-    model["moves"] = changed_teams(b, d, w, raw)
+    # a new team against his own: the card says it only while it holds, by more than chance, over all of them and in both halves
+    tests["moves"] = changed_teams(b, d, w, raw)
+    model["moves"] = tests["moves"] if all(v["gap"] + v["give_or_take"] < 0 for v in (tests["moves"], *tests["moves"]["halves"])) else None
     no_max = deals(b, plain)                                  # no maximum among these, so a price that is steeper for stars can only look too high on them
     t = deals(b, w)
     e1, e = np.abs(t.w1 - t["first"]), np.abs(t.w - t.avg)
@@ -1053,6 +1058,8 @@ def main(folder):
                        "titles": {k: tests["titles"][k] for k in ("from", "to", "all", "over_6", "at_the_maximum")} | {"games": sum(v["games"] for v in tests["titles"]["wins"].values())},
                        "young": [tests["growth"]["young starters"][2][0], *tests["growth"]["usage of 24% or more"][3][:4]],
                        "trees": tests["trees"],
+                       # how many stats; then for teams, ratings and minutes, how many of the seasons ahead came closer with them, and of how many
+                       "every": [tests["every"]["stats"]] + [sum(tests["every"][h][k][x] for h in range(1, F.AHEAD + 1)) for k in ("teams", "ratings", "minutes") for x in ("closer_in", "seasons")],
                        "aging": tests["aging"],
                        "span": {k: tests["span"][k] for k in ("from", "to", "all", "each_summer")}}
     tests["look"] = look(d, last)

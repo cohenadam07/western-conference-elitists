@@ -7,6 +7,8 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
   1. Settle every stat. Each looks back as far as it needs to (LOOK, measured in forecast_fit.py): a season back counts
      nearly in full for 3P%, about half for 2P% and a quarter for shot volume and usage. Everything is a distance from the
      average at his position that season, pulled toward that average by the stat's own settling point.
+     And every other stat on file, about 200 of them, over every season on file (whole_record; Adam, Dec 24 2026: "every single individual
+     stat", "every single season of data"). One at a time almost none adds anything; together, each with a small say, they do.
   2. How good he will be, in points per 100 possessions against an average player at his position. A ridge regression for
      each of the next five seasons on the settled stats, how many threes and shots he takes, his BPM, Savant value and
      on/off, 3-year RAPM on offense and on defense (rapm.py: his effect with teammates and opponents held constant, which
@@ -17,7 +19,8 @@ The Value tab's worth prices the season being played. Signing a player is a bet 
      is inside the number. Missed games are not forecast for anyone (Adam, Dec 23 2026: "we should just probably stop modeling missed
      games"): every season ahead is what he is worth when he can play, taught on what players did in the games they could play, and
      the league priced the same way still adds up to what it is paid. A season lost hurt but for a quarter of its games teaches nothing.
-     Repeat injuries and a tear he is not back from are said on the card and are not in the price.
+     Repeat injuries and a tear he is not back from are said on the card and are not in the price. A star is as proven as if he had played
+     the games he lost, and a good young regular as if he had played half of them (YOUNG_HURT). Minutes said past 34 a game count only in part.
      And whether his coach played him more or less once the playoffs came (playoffs.json), over the last three of them: the one
      thing about the playoffs that said something about later seasons his regular seasons had not.
   4. Price: share of the cap = minutes x (a + price x level). The price of a point is the Value tab's own (point.json);
@@ -46,7 +49,7 @@ forecast_model.json holds every learned number; this file only applies them, nig
 through a season the older seasons keep more weight, by how much of this one is left, his role moves from last season's to
 this one's, and a season under way counts as lost only by the games already missed in it.
 
-  python3 pipeline/basketball/contract_value/forecast.py        about 5 seconds, run by gate.py every night
+  python3 pipeline/basketball/contract_value/forecast.py        about 25 seconds, run by gate.py every night
 """
 import base64
 import datetime as dt
@@ -539,7 +542,8 @@ def lost_one(b, level):
 
 def minutes_of(b, level, m):
     """Minutes before they are held between zero and the most anyone plays. They may not say that a birthday past 30 got him more of
-    them (the lines bend at 30 and 34, so those two ages are all there is to try)."""
+    them (the lines bend at 30 and 34, so those two ages are all there is to try). Past `top` only part of them count: a straight line had the best
+    playing up to 41 a game, and the men it said 37 or more of played two and a half to six fewer."""
     said = np.min([line(minutes_inputs(b.assign(age=age), level), m) for age in (b.age, b.age.clip(upper=34), b.age.clip(upper=30))], axis=0)
     top, part = m.get("top", (1.0, 1.0))
     return np.minimum(said, top) + part * np.maximum(said - top, 0)

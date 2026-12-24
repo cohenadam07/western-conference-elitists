@@ -64,13 +64,14 @@ export function history({ players, values, posOf, last, live, missed, rapm, play
   // minutes a game his coaches added in his last three playoffs (playoffs.json), an older one counting for less
   const po = (id, y) => { const f = playoffs || {}, top = f[y] ? y : y - 1; return [1, 0.7, 0.49].reduce((t, w, j) => t + w * (f[top - j]?.[id] || 0), 0) / 3 }
   // each of those stats from the average at his position, over every season to `y`, a possession then worth as much as one now
-  const record = (id, y) => {
+  const kept = {}
+  const record = (id, y) => (kept[`${id} ${y}`] ||= (() => {
     const mine = [...(by.get(id)?.values() || [])].filter((c) => c.y <= y)
     return Object.fromEntries(names.map((k, i) => {
       const seen = mine.filter((c) => c.all[i]), n = seen.reduce((t, c) => t + c.all[i][1], 0)
       return [`all_${k}`, seen.reduce((t, c) => { const [sum, much] = middle[`${c.y} ${c.pos}`][i]; return t + c.all[i][1] * (c.all[i][0] - sum / much) }, 0) / (n + every[k])]
     }))
-  }
+  })())
   return { by, tall, lost, torn, tore, po, rapm, record, mean: (y, pos, k) => { const t = means[`${y} ${pos} ${k}`]; return t ? t[0] / t[1] : null } }
 }
 
@@ -174,7 +175,7 @@ const forMinutes = (b, level, a) => {
     level_role: level * n0.role, level_old: level * old, sample: know, level_sample: level * know, good_old: Math.min(good, 3) * old,
     first, second, first_role: first * n0.role, second_role: second * n0.role, pick_role: slot * n0.role, pick_new: (slot * 1000) / (1000 + b.proven),
     pick: slot, exp: Math.min(b.exp, 12), height: b.ht - 79, weight: (b.wt - 215) / 10, weight_old: ((b.wt - 215) / 10) * old,
-    usg: off('usg'), usg_good: off('usg') * Math.min(good, 3), ...b.every,
+    usg: off('usg'), usg_good: off('usg') * Math.min(good, 3),
   }
 }
 const slotOf = (b) => b.lp * Math.min(Math.max((4 - b.exp) / 3, 0), 1)
@@ -188,19 +189,29 @@ function forLevel(b) {
     eff: 2 * (off('tsa') + s.tsa.mean) * off('ts'), sh3: off('sh3') * Math.max(off('a3') + s.a3.mean, 0), ft: off('ft') * Math.max(off('fta') + s.fta.mean, 0),
     age: a - 27, young, old, older, pick: slotOf(b), exp: b.exp, mpg: off('mpg'), sample: know,
     young_usg: young * off('usg'), young_bp: young * off('bp'), old_bp: old * off('bp'), old_stl: old * off('stl'), old_fta: old * off('fta'),
-    rapm_o: b.rapm[0], rapm_d: b.rapm[1], star: above(off('bp'), 2), superstar: above(off('bp'), 4), height: b.ht - 79, Wing: +(b.pos === 'Wing'), Forward: +(b.pos === 'Forward'), Center: +(b.pos === 'Center'), ...b.every,
+    rapm_o: b.rapm[0], rapm_d: b.rapm[1], star: above(off('bp'), 2), superstar: above(off('bp'), 4), height: b.ht - 79, Wing: +(b.pos === 'Wing'), Forward: +(b.pos === 'Forward'), Center: +(b.pos === 'Center'),
   }
+}
+
+/* What a line says. The part that comes from the stats on file is the same at every age and for every "what if", so it is added up once a man and a line. */
+const LINES = new WeakMap(), ADDED = new WeakMap(), AVERAGE = {}
+function line(m, v, every = AVERAGE) {
+  const sum = (list, from) => list.reduce((t, [k, w]) => { if (!(k in from)) throw new Error(`no input ${k}`); return t + w * from[k] }, 0)
+  if (!LINES.has(m)) { const all = Object.entries(m.by), old = ([k]) => k.startsWith('all_'); LINES.set(m, [all.filter((x) => !old(x)), all.filter(old)]) }
+  if (!ADDED.has(every)) ADDED.set(every, new Map())
+  const [main, file] = LINES.get(m), added = ADDED.get(every)
+  if (!added.has(m)) added.set(m, sum(file, every))
+  return m.at + sum(main, v) + added.get(m)
 }
 
 /* His level and minutes in each of the next five seasons. `whole`: the same man never hurt, whose minutes are used where they are more. */
 export function ahead(b, model, whole) {
   const x = forLevel(b), a = b.age
-  const line = (m, v) => Object.entries(m.by).reduce((t, [k, w]) => { if (!(k in v)) throw new Error(`no input ${k}`); return t + w * v[k] }, m.at)
   let before = Infinity
   return model.ahead.map((h) => {
-    const level = line(h.level, x)
+    const level = line(h.level, x, b.every)
     // a birthday past 30 never adds minutes, and from 32 on no season has more of them than the one before. Past `top`, only `part` of the minutes said count
-    const said = (him) => { const minutes = (a) => line(h.minutes, forMinutes(him, level, a)); const m = Math.min(minutes(a), minutes(Math.min(a, 34)), minutes(Math.min(a, 30))), [top, part] = h.minutes.top; return m > top ? top + part * (m - top) : m }
+    const said = (him) => { const minutes = (a) => line(h.minutes, forMinutes(him, level, a), him.every); const m = Math.min(minutes(a), minutes(Math.min(a, 34)), minutes(Math.min(a, 30))), [top, part] = h.minutes.top || [1, 1]; return m > top ? top + part * (m - top) : m }
     const m = Math.min(Math.max(said(b), whole ? said(whole) : 0, 0), h.most)
     before = a >= 32 ? Math.min(m, before) : m
     return { level: level + (h.tear || 0) * (b.tear || 0), minutes: before }      // `tear`: not all the way back, the season after one
