@@ -286,7 +286,7 @@ test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', a
   await p.until(() => /Worth minus pay/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
   assert.equal(p.w.LB.window, 'season')
   assert.ok(cells().every((r) => /^\+\$[\d.]+M$/.test(r[2]) && /^\$/.test(r[3])))
-  assert.match(p.d.getElementById('lbHint').textContent, /Worth is what his play would cost/)
+  assert.match(p.d.getElementById('lbHint').textContent, /Worth is priced by championships/)
   assert.ok(cells().every((r) => !/%/.test(r[6])), 'BPM is points')
   // pay is a full-season number: on a Last 10 board it stays, and its column says so
   p.w.LB.window = 'l10'; p.w.lbRender()

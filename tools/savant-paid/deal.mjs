@@ -155,37 +155,58 @@ export function ahead(b, model) {
   })
 }
 
-const HUNDREDS = (82 * 48 * 2.08) / 100      // possessions, in hundreds, for a man who never sits
+export const HUNDREDS = (82 * 48 * 2.08) / 100      // possessions, in hundreds, for a man who never sits
 export const price = (q, p) => q.minutes * (p.a + p.point * HUNDREDS * q.level)
 
 /* The second opinion (trees.json.gz): every tree is walked one player at a time. `t` is the file; an input's step is how many of its cut
-   points he is at or above. */
+   points he is at or above. What the lines say is read to nine places, as forecast.py does, so a man right on a cut falls the same way twice. */
 export function secondOpinion(t) {
   const read = (s, wide) => { const b = Buffer.from(s, 'base64'); return wide ? (i) => (wide === 'u' ? b.readUInt16LE(2 * i) : b.readInt16LE(2 * i)) : (i) => b[i] }
   const names = Object.keys(t.cuts), all = t.ahead.map((h) => ({ starts: h.starts, by: read(h.by), cut: read(h.cut), right: read(h.right, 'u'), say: read(h.say, 'i') }))
   const step = (k, v) => { const c = t.cuts[k]; let lo = 0, hi = c.length; while (lo < hi) { const m = (lo + hi) >> 1; if (c[m] <= v) lo = m + 1; else hi = m } return lo }
   return (b, i, line) => {
-    const now = (b.s.bp.off + b.s.rt.off) / 2, x = { ...forMinutes(b, now, b.age), ...forLevel(b), now, pounds: b.wt, line }
+    const now = (b.s.bp.off + b.s.rt.off) / 2, x = { ...forMinutes(b, now, b.age), ...forLevel(b), now, pounds: b.wt, line: Math.round(line * 1e9) / 1e9 }
     const steps = names.map((k) => { if (!Number.isFinite(x[k])) throw new Error(`no input ${k}`); return step(k, x[k]) }), h = all[i]
     return h.starts.reduce((sum, n) => { while (h.by(n) !== 255) n += steps[h.by(n)] <= h.cut(n) ? 1 : h.right(n); return sum + h.say(n) }, 0) / h.starts.length / 1e4
   }
 }
 
-/* What each season is worth as a share of the cap, and how much of it is the star premium. Players under 27 end up above
-   minutes times level by an amount that depends on their worth, minutes, usage, BPM and best season of the last three; the part of a worth between 12% and
-   25% of the cap then costs more than its points. `faded` is what the lines took off for the years past 30, and `back` how much of it he gets back.
+/* A season worth w by wins, priced by titles: on a contender, in place of a man any team can have, how much likelier is a title? minutes:
+   his share of 48; titles: the model's own odds (step, curve); price: what a chance costs (`titles`), a and point as below, and `free`, the points a game
+   an average starter, who plays 34, is above that man. `off` is how many points a game a forecast like his misses by: the odds are then averaged over
+   everything he may turn out to be, on a bell curve, added up in short pieces that never cross a bend in the curve. */
+const NODES = [[0, 128 / 225], ...[[5 - 2 * Math.sqrt(10 / 7), 322 + 13 * Math.sqrt(70)], [5 + 2 * Math.sqrt(10 / 7), 322 - 13 * Math.sqrt(70)]].flatMap(([x, w]) => [[Math.sqrt(x) / 3, w / 900], [-Math.sqrt(x) / 3, w / 900]])]
+export function crowned(w, minutes, titles, price, floor, off = 0) {
+  const n = titles.curve.length - 1, points = (w - price.a * minutes) / (price.point * HUNDREDS)      // a game, over an average man at his position
+  const odds = (x) => {
+    const at = Math.min(Math.max(x / titles.step + n / 2, 0), n), lo = Math.floor(at), up = Math.ceil(at)
+    return titles.curve[lo] * (1 - at + lo) + titles.curve[up] * (at - lo)
+  }
+  const middle = points - price.free + (price.free * 48 * minutes) / 34
+  let said = off ? 0 : odds(middle)
+  if (off) {
+    const ends = [...Array(33).keys()].map((i) => i / 2 - 8).concat([...Array(n + 1).keys()].map((i) => ((i - n / 2) * titles.step - middle) / off).filter((z) => Math.abs(z) < 8)).sort((a, b) => a - b)
+    for (let i = 1; i < ends.length; i++) for (const [x, much] of NODES) {
+      const half = (ends[i] - ends[i - 1]) / 2, z = ends[i - 1] + half * (1 + x)
+      said += half * much * odds(middle + off * z) * Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)
+    }
+  }
+  return Math.max(price.titles * (said - odds(-price.free)), floor)
+}
+/* What each season is worth as a share of the cap, and how much of it comes from titles in place of wins. Players under 27 end up above
+   minutes times level by an amount that depends on their worth, minutes, usage, BPM and best season of the last three. `faded` is what the lines took off for the years past 30, and `back` how much of it he gets back.
    `like` is what the trees say when the lines said w: it counts for a quarter. */
-export function lift(w, b, [own, plays, usage, bpm, best, below], premium, floor, like, faded = 0, back = 0) {
+export function lift(w, b, [own, plays, usage, bpm, best, below], crown, floor, like, faded = 0, back = 0) {
   const years = Math.min(above(27, b.age), 6), min = b.s.mpg.off + b.s.mpg.mean, top = Math.max(...b.lately.map((n) => n.role))
   const grown = Math.max(w + faded * back + years * (own * w + (min / 36) * (plays + (usage * b.s.usg.off) / 10 + (bpm * b.s.bp.off) / 5) + best * top + below * (top - b.lately[0].role)), floor)
-  const both = like ? Math.max((3 * grown + like(grown)) / 4, floor) : grown, star = premium * (both > 0.25 ? 0.13 : above(both, 0.12))
-  return { worth: both + star, star }
+  const both = like ? Math.max((3 * grown + like(grown)) / 4, floor) : grown, worth = crown(both)
+  return { worth, titles: worth - both }
 }
 /* The share of his fade past 30 an older player gets back: 1 is all of it, and never more, so no birthday makes anyone worth more. */
 export const givenBack = (b, [all, star]) => Math.max(Math.min(all + (star * above(b.s.bp.off, 2)) / 3, 1), -1)
-export const worths = (b, model, floor, second) => {
-  const said = (x) => ahead(x, model).map((q) => Math.max(price(q, model.price), floor)), ws = said(b), at30 = b.age > 30 ? said({ ...b, age: 30 }) : ws
-  return ws.map((w, i) => lift(w, b, model.growth[i], model.star, floor, second && ((g) => second(b, i, g)), above(at30[i], w), givenBack(b, model.aging[i])))
+export const worths = (b, model, floor, second, titles) => {
+  const said = (x) => ahead(x, model).map((q) => Math.max(price(q, model.price), floor)), ws = said(b), on = ahead(b, model), at30 = b.age > 30 ? said({ ...b, age: 30 }) : ws
+  return ws.map((w, i) => lift(w, b, model.growth[i], (v) => (titles ? crowned(v, on[i].minutes, titles, model.price, floor, model.price.off[i] * Math.min((48 * on[i].minutes) / 10, 1)) : v), floor, second && ((g) => second(b, i, g)), above(at30[i], w), givenBack(b, model.aging[i])))
 }
 
 /* A good young regular who lost most of a season: the card says how players like him did after. Not in his price. */

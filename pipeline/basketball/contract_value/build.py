@@ -70,6 +70,12 @@ def kinds(history, players, season_now, last, first):
     return {s: {k: sorted(v) for k, v in out[s].items()} for s in sorted(out)}
 
 
+def free(q):
+    """The number, its range, and what the page says of the test: the deals, the average miss, and the smallest miss by wins at any price."""
+    T = q["free"]["tested"]["all"]
+    return {**{k: q["free"][k] for k in ("points", "lo", "hi")}, "deals": T["deals"], "miss": T["miss"][str(q["free"]["points"])], "by_wins": min(q["tested"]["all"]["miss"].values())}
+
+
 def build():
     era = load(ROOT, "pipeline", "basketball", "gm", "out", "era_scale.json")
     price = point.by_season()
@@ -104,6 +110,8 @@ def build():
                            "better": mix["tests"]["rate"]["mix_better"]}},
         # title_value.py: his playoff minutes, and what points do to a contender's title odds
         "titles": {k: odds[k] for k in ("minutes", "hold", "most", "curve", "step", "teams", "seasons")},
+        # title_price.py: points a game an average starter is above a man any team can have, and the range contracts leave open
+        "free": free(load(HERE, "point.json")),
         # past.py: what a possession one, two and three seasons ago counts while a season is under way (rate), and what the games left are read from (rest, hold)
         "past": {"rate": q["rate"], "rest": q["rest"], "hold": q["hold"], "misses": [x[:2] for x in q["misses"]],
                  "tested": {"games": q["deals"]["at_games"], "deals": q["deals"]["with_past"]["deals"], "alone": q["check"]["rate"]["games"][str(q["deals"]["at_games"])]["alone"],

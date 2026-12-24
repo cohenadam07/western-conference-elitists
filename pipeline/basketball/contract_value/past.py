@@ -217,9 +217,7 @@ def one(season):
                             "was": last["min"] * per[0] / 82 / came[i] if last else None,
                             "blend": (r["min"] + sum(WAS[j] * held[j][i]["min"] * per[j] for j in his)) / (r["of"] + 82 * sum(WAS[j] for j in his)),
                             "games": min(later["games"] / later["of"], 1) if later else 0.0, "minutes": later["min"] / later["of"] if later else 0.0}
-        if cut == DEALS_AT:
-            speed = {r["id"]: r["poss"] / r["min"] for r in now}
-    return season, dict(miss), worth, time, speed
+    return season, dict(miss), worth, time
 
 
 def per_season(model, season):
@@ -250,7 +248,7 @@ def score(runs, kind, seasons):
 
 
 def learn_rest(runs, seasons):
-    men = [x for s, _, _, time, _ in runs if s in seasons for by in time.values() for x in by.values()]
+    men = [x for s, _, _, time in runs if s in seasons for by in time.values() for x in by.values()]
     X = np.array([line(x["now"], x["part"], x["age"]) for x in men])
     return [round(float(b), 4) for b in np.linalg.lstsq(X, np.array([x["games"] for x in men]), rcond=None)[0]]
 
@@ -263,7 +261,7 @@ def score_rest(runs, by, seasons):
     """How far off the minutes per team game over the rest of a season were: this season's own rate carried on, the old blend, the line.
     By games played; then by group, with the mean of what he played less what was said, and in how many seasons the line beat the blend."""
     ways = {"alone": lambda x: x["now"] * x["mpg"], "blend": lambda x: x["blend"], "line": lambda x: ahead(x, by)[1]}
-    men = [(s, cut, x) for s, _, _, time, _ in runs if s in seasons for cut, who in time.items() for x in who.values()]
+    men = [(s, cut, x) for s, _, _, time in runs if s in seasons for cut, who in time.items() for x in who.values()]
     off = lambda rows, way: [x["minutes"] - ways[way](x) for _, _, x in rows]  # noqa: E731
     rms = lambda v: round(math.sqrt(sum(e * e for e in v) / len(v)), 3)  # noqa: E731
     out = {"games": {str(c): {w: rms(off([m for m in men if m[1] == c], w)) for w in ways} for c in CUTS}, "groups": {}}
@@ -289,13 +287,14 @@ def deals(runs, rate, mins):
         if d.get("br_id"):
             ids[d["br_id"]] = d["id"]
     W = {}
-    for season, _, worth, time, speed in runs:
-        sal, P = load("public", "contracts", "s", season + ".json"), model["seasons"][season]
+    for season, _, worth, time in runs:
+        sal = load("public", "contracts", "s", season + ".json")
         pay = {int(i): x[0] / sal["cap"] for i, x in sal["players"].items() if x[0]}
         who = time[DEALS_AT]
         m = {i: 82 * mins(who[i]) if i in worth[rate] and i in who else 0 for i in pay}
-        pts = {i: (worth[rate][i][0] - worth[rate][i][1]) / 100 * m[i] * speed[i] * P["era"] * P["price"] if m[i] else 0 for i in pay}
-        W[season] = S.solve(pay, m, pts, model["floor"])[1]
+        good = {i: worth[rate][i][0] for i in pay if m[i]}
+        came = {i: m[i] / who[i]["mpg"] if m[i] else 0 for i in pay}
+        W[season] = S.titled(model["titles"], pay, m, good, came, model["floor"], model["free"]["points"])["worth"]
     out = []
     for c in load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
         a = c["seasons"][0]
@@ -307,7 +306,7 @@ def deals(runs, rate, mins):
 
 def told(pairs):
     miss = [abs(a - b) for a, b in pairs]
-    return {"deals": len(pairs), "r": round(st.correlation(*zip(*pairs)), 3), "within_2_5": round(sum(x <= 0.025 for x in miss) / len(miss), 3), "median_miss": round(st.median(miss), 4)}
+    return {"deals": len(pairs), "r": round(st.correlation(*zip(*pairs)), 3), "within_2_5": round(sum(x <= 0.025 for x in miss) / len(miss), 3), "median_miss": round(st.median(miss), 4), "miss": round(st.mean(miss), 4)}
 
 
 def main():

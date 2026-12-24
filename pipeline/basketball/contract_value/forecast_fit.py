@@ -12,13 +12,16 @@ Run once a year, when a season has finished and point.py has been run for it.
   minutes   share of his team's minutes. Out of the league is zero.
   test      every season from 2008-09 is forecast by a model that has seen nothing later than the season before it.
             Three outside answers: the net rating of every team, his minutes, and the salary of every negotiated deal that
-            was not a maximum (gm_feed/contract_grades.json). The price of a point is GM Savant's, not fitted here.
+            was not a maximum (gm_feed/contract_grades.json). The price of a point is the Value tab's own (point.json), not fitted here.
   growth    how far players under 27 end up above minutes times level, for each season ahead (forecast.growth_inputs).
   aging     how much of what the lines take off past 30 is given back or taken off again (forecast.given_back).
   trees     the second opinion (forecast.like_him, trees.json.gz): decision trees on what every player was going into a summer and on what the
             lines said of him, learned each summer from the ones before. Counts for a quarter from the first summer with 900 behind it.
-  star      how much more teams pay for each point of a star: every deal since 2011, first salary against the forecast made
-            before it, held to the most he was allowed. In the price only when it passes its own test (tests.star.kept). And whether a star wins more than the same points spread out (star_wins.py).
+  titles    each season priced by titles instead of wins (title_price.py), against every deal since 2011, first salary against the forecast
+            made before it, held to the most he was allowed. It has to come closer, or this stops (tests.titles). And whether a star
+            wins more than the same points spread out (star_wins.py): he does not. A forecast can miss, and the title curve is steeper going up than
+            down, so the chance is averaged over how far forecasts of regulars have missed by then (price.off). Read as exact, whole contracts came
+            out 1.5% of the cap low (span.all.lean); with the miss in, .3% high.
   injuries  whether the minutes forecast is fair after each kind of long absence, all of them and since 2017 alone.
   tear      how far under his forecast level a man plays the season after a torn ACL, Achilles or knee tendon.
   under_way what the rest of a season holds for a man part way through it, and the minutes forecast made then (forecast.SO_FAR), and what his own injuries say about the games he will play (games).
@@ -59,8 +62,8 @@ TOGETHER = [("acl",), ("achilles_tear",), ("knee_surgery", "meniscus"), ("knee_l
             ("hamstring", "calf", "thigh")]              # kinds of long absence that are looked at as one
 AGES = (("under 25", 0, 25), ("25 to 28", 25, 29), ("29 or older", 29, 99))
 GROWTH_FIRST = 2013      # the first summer growth is tested on: four finished seasons of forecasts behind it
-STAR_FROM = 2011         # deals the star premium is learned on; tested on every summer from STAR_TEST, by the deals before it
-STAR_TEST = 2016
+SIGNED_FROM = 2011       # deals the price by titles is tested on, and the forecasts (by wins) they are split at
+BANDS = (0, 0.03, 0.06, 0.10, 0.14, 0.20, 0.27, 1)
 LIKE, FEWEST = 20, 8     # healthy players each hurt one is held against; fewest hurt players a row is given for
 
 
@@ -363,7 +366,7 @@ def second_opinion(b, w, raw, last):
 
 def closer(b, w, both, alone, raw):
     """How much closer the two together were than the lines alone, by who and how far ahead: [players, miss of the lines, of the trees, of both,
-    seasons both was closer in, seasons], before the star premium."""
+    seasons both was closer in, seasons], priced by wins."""
     now, a = ((b.f_bp + b.f_rt) / 2).values, b.age.values
     out = {}
     for name, who in (("everyone", now > -99), ("stars 27 to 29", (now >= 2.5) & (a >= 27) & (a < 30)), ("stars 30 and up", (now >= 2.5) & (a >= 30)), ("stars under 27", (now >= 2.5) & (a < 27))):
@@ -377,7 +380,7 @@ def closer(b, w, both, alone, raw):
 
 
 def signed(b, w):
-    """Every deal since STAR_FROM that was not a minimum: first salary, forecast, and the most he could be paid, as shares of the cap."""
+    """Every deal since SIGNED_FROM that was not a minimum: first salary, forecast, and the most he could be paid, as shares of the cap."""
     ids, row, caps, out = {}, {k: i for i, k in enumerate(zip(b.id, b.y))}, {}, []
     folder = os.path.join(F.ROOT, "public", "contracts", "p")
     for f in os.listdir(folder):
@@ -388,7 +391,7 @@ def signed(b, w):
         a = c["seasons"][0]
         y = int(a["season"][:4])
         i = row.get((ids.get(c["br_id"]), y - 1))
-        if a["type"] == "minimum" or y < STAR_FROM or i is None or np.isnan(w[i, 0]):
+        if a["type"] == "minimum" or y < SIGNED_FROM or i is None or np.isnan(w[i, 0]):
             continue
         pay = a["pay"] / caps.setdefault(a["season"], F.load("public", "contracts", "s", a["season"] + ".json")["cap"])
         years = b.exp.iloc[i] + 1
@@ -396,29 +399,40 @@ def signed(b, w):
     return pd.DataFrame(out, columns=["y", "age", "w", "pay", "most"])
 
 
-def star(d):
-    """The premium: the one that comes closest, on average, to what players forecast at STAR[0] or more signed for, when nobody
-    can be paid more than the most his years in the league allow. And how it did on summers it had not seen."""
-    d = d[d.w >= F.STAR[0]]
-    off = lambda x, much: np.abs(np.minimum(F.starred(x.w.values, much), x.most.values) - x.pay.values)  # noqa: E731
-    learn = lambda x: min((round(k / 100, 2) for k in range(201)), key=lambda k: off(x, k).mean())  # noqa: E731
-    full, by_year, new = learn(d), {}, []
-    for t in range(STAR_TEST, int(d.y.max()) + 1):
-        x = d[d.y == t]
-        by_year[t] = learn(d[d.y < t])
-        if len(x) >= 3:
-            new.append((len(x), off(x, by_year[t]).mean(), off(x, 0).mean()))
-    n, with_, without = np.array(new).T
-    bands = []
-    for lo, hi in ((0.12, 0.16), (0.16, 0.20), (0.20, 0.25), (0.25, 2)):
-        x = d[(d.w >= lo) & (d.w < hi)]
-        bands.append([lo, hi, len(x)] + [round(float(v), 4) for v in (np.minimum(x.w, x.most).mean(), np.minimum(F.starred(x.w, full), x.most).mean(), x.pay.mean())])
-    lot = np.random.default_rng(1)
-    again = [learn(d.iloc[lot.integers(0, len(d), len(d))]) for _ in range(200)]
-    return full, by_year, {"deals": len(d), "premium": full, "eight_in_ten": [round(float(v), 2) for v in np.quantile(again, (0.1, 0.9))],
-                           "by_age": {"26 and under": learn(d[d.age <= 26]), "over 26": learn(d[d.age > 26])},
-                           "unseen": {"tested_from": F.season(STAR_TEST), "summers": len(new), "deals": int(n.sum()), "better_in": int((with_ < without).sum()), "miss": round(float((n * with_).sum() / n.sum()), 4), "miss_without": round(float((n * without).sum() / n.sum()), 4)},
-                           "bands": bands}
+def titles(d, wins):
+    """The price by titles (d.w) beside the price by wins (`wins`) on what players signed for, when nobody can be paid more than the most his
+    years in the league allow. Nothing in either was learned from these deals, so every summer is one it had not seen."""
+    off = lambda w: np.abs(np.minimum(w, d.most.values) - d.pay.values)  # noqa: E731
+    d = d.assign(wins=wins.w.values, a=off(d.w.values), z=off(wins.w.values))
+    out = {"from": F.season(SIGNED_FROM), "to": F.season(int(d.y.max()))}
+    for name, x in (("all", d), ("over_6", d[d.wins >= 0.06]), ("over_12", d[d.wins >= 0.12]), ("at_the_maximum", d[d.pay >= d.most - 0.012]), ("under_the_maximum", d[d.pay < d.most - 0.012])):
+        by = x.groupby("y")[["a", "z"]].mean()
+        out[name] = {"deals": len(x), "miss": round(float(x.a.mean()), 4), "miss_by_wins": round(float(x.z.mean()), 4), "better_in": int((by.a < by.z).sum()), "summers": len(by)}
+    out["bands"] = [[lo, hi, len(x)] + [round(float(v), 4) for v in (np.minimum(x.wins, x.most).mean(), np.minimum(x.w, x.most).mean(), x.pay.mean())]
+                    for lo, hi in zip(BANDS, BANDS[1:]) for x in [d[(d.wins >= lo) & (d.wins < hi)]]]
+    return out
+
+
+def misses(b, w, ms, o, prices):
+    """How far a forecast of a regular (F.THIN minutes a game or more) lands from what he does, in points a game against a man any team can have, for
+    each season ahead: a function of the summer, which knows only seasons played by then. The first summers borrow the first ones measured."""
+    e = np.full_like(w, np.nan)
+    for y, p in prices.items():
+        now = (b.y == y).values
+        e[now] = -F.points_in(w[now], ms[now], p) - p["free"] * ms[now] * 48 / F.TP.STARTER
+        for h in range(F.AHEAD):
+            q = o[h][now]
+            held = (q.rate.values + q.bc.values) / 2 * q.poss.values / (q.poss.values + 900)
+            e[now, h] += np.where(q.known.values, (held + p["free"] * 48 / F.TP.STARTER) * q.ms.values, np.nan)
+    e[48 * ms < F.THIN] = np.nan
+
+    def off(y):
+        out = []
+        for h in range(F.AHEAD):
+            seen = max(y - h - 1, int(b.y[~np.isnan(e[:, h])].min()) + 1)
+            out.append(round(float(np.nanstd(e[(b.y <= seen).values, h])), 3))
+        return out
+    return off
 
 
 def deals(b, w):
@@ -802,27 +816,22 @@ def main(folder):
     model["price"] = F.pricing(d, model)
     # the money, as it would have been said the summer before
     w, w30 = (np.full((n, F.AHEAD), np.nan) for _ in range(2))
-    real, raw, got = (np.full((n, F.AHEAD), np.nan) for _ in range(3))
+    raw = np.full((n, F.AHEAD), np.nan)
+    prices, curve = {}, F.TP.odds()
     for t in range(DEAL_FIRST, last + 2):
         now = (b.y == t - 1).values
         s = F.season(min(t, last))
         point = price[s][1]["price"]
         a = (F.pays(s) - point * F.FULL * np.nansum(ms[now, 0] * lev[now, 0])) / np.nansum(ms[now, 0])
+        prices[t - 1] = {"a": a, "point": point, "free": model["price"]["free"]}
         w[now] = F.worth(lev[now], ms[now], {"a": a, "point": point}, floor)
         w30[now] = F.worth(lev30[now], ms30[now], {"a": a, "point": point}, floor)
-        if t <= last:                                       # the same season with every missed game in it, for the one test below that asks
-            q = o[0][now]
-            paid = (F.pays(s) - point * F.FULL * float((q.played * (q.rate + q.bc) / 2).sum())) / float(q.played.sum())
         for h in range(F.AHEAD):
             q = o[h]
-            k = now & (b.y + h + 1 <= last).values
-            got[k, h] = F.worth(((q.rate + q.bc) / 2 * q.poss / (q.poss + 900)).values[k], q.played.values[k], {"a": paid, "point": point}, 0.0)
             k = now & q.known.values
             did = (q.rate.values + q.bc.values) / 2
-            sh = q.poss.values / (q.poss.values + 900)
-            real[k, h] = F.worth(did[k] * sh[k], q.ms.values[k], {"a": a, "point": point}, 0.0)
             raw[k, h] = q.ms.values[k] * (a + point * F.FULL * did[k])
-    # growth, then the star premium, each as it would have been learned by then
+    # growth, each season's as it would have been learned by then
     model["growth"], base = [list(map(float, c)) for c in growth(b, w, raw, last)[0]], w
     young = w = growth(b, base, raw, last)[1]
     model["aging"], w = aging(b, base, w30, raw, last)
@@ -832,26 +841,41 @@ def main(folder):
     forest, w, alone = second_opinion(b, lines, raw, last)
     tests["trees"] = closer(b, lines, w, alone, raw)
     tests["aging"] = closer(b, young, w, lines, raw)      # against the lines with neither: of aging alone, then of both
-    model["star"], stars, tests["star"] = star(signed(b, w))
-    # it goes in only when it was closer in four of every five summers it had not seen, and by a twentieth. Otherwise a star's points cost what anyone's do
-    unseen, plain = tests["star"]["unseen"], w
-    tests["star"]["kept"] = unseen["better_in"] >= 0.8 * unseen["summers"] and unseen["miss"] < 0.95 * unseen["miss_without"]
-    priced = [deals(b, x) for x in (w, F.starred(w, np.array([stars.get(y + 1, 0.0) for y in b.y])[:, None]))]
-    tests["star"]["negotiated"] = {k: round(float(np.abs(x.w1 - x["first"])[priced[0].w1 >= F.STAR[0]].mean()), 4) for k, x in zip(("miss_without", "miss"), priced)}
-    if not tests["star"]["kept"]:
-        model["star"], stars = 0.0, {}
-    tests["star"]["wins"] = star_wins.study(b, lev)
-    much = np.array([stars.get(y + 1, 0.0) for y in b.y])[:, None]
-    w = F.starred(w, much)
-    real, raw = F.starred(real, much), F.starred(raw, much)
+    # from wins to titles: the summer's own league, forecast then, is worth the same both ways
+    plain, w = w, w.copy()
+    real, got, raw = (np.full((n, F.AHEAD), np.nan) for _ in range(3))
+    off = misses(b, plain, ms, o, prices)
+    for y, p in prices.items():
+        now = (b.y == y).values
+        seen = now & ~np.isnan(plain[:, 0])
+        p["off"] = off(y)
+        p["titles"] = 1.0
+        p["titles"] = F.TP.settle(F.crowned(plain[seen, :1], ms[seen, :1], {**p, "off": p["off"][:1]}, -1.0, curve)[:, 0], plain[seen, 0].sum(), floor)
+        w[now] = F.crowned(plain[now], ms[now], p, floor, curve)
+        for h in range(F.AHEAD):                            # what they went on to do: as it was, held back for the possessions behind it, and with the games they missed out
+            q, k = o[h], now & o[h].known.values
+            did, he, up = (q.rate.values + q.bc.values) / 2, 48 * q.ms.values, lambda x: F.TP.rise(x * he / 48, he, p["free"], curve)  # noqa: B023
+            held = np.maximum(up(did * q.poss.values / (q.poss.values + 900)), 0)
+            raw[k, h], real[k, h] = p["titles"] * up(did)[k], p["titles"] * held[k]
+            here = held * np.divide(q.played.values, q.ms.values, out=np.zeros(n), where=q.ms.values > 0)
+            if h == 0 and y < last:
+                paid = F.pays(F.season(y + 1)) / np.nansum(here[now])
+            k = now & (b.y + h + 1 <= last).values
+            got[k, h] = paid * here[k] if k.any() else np.nan
+    model["price"] |= {k: prices[last - 1][k] for k in ("titles", "off")}
+    tests["titles"] = titles(signed(b, w), signed(b, plain))
+    t = tests["titles"]["all"]
+    assert t["miss"] < t["miss_by_wins"] and t["better_in"] > 0.6 * t["summers"], f"the price by titles is no closer to what players sign for: {t}"
+    tests["titles"]["wins"] = star_wins.study(b, lev)
     model["moves"] = changed_teams(b, d, w, raw)
-    no_max = deals(b, plain)                                  # no maximum among these, so the premium can only look too high on them
+    no_max = deals(b, plain)                                  # no maximum among these, so a price that is steeper for stars can only look too high on them
     t = deals(b, w)
     e1, e = np.abs(t.w1 - t["first"]), np.abs(t.w - t.avg)
     top = t.w1 >= 0.12
-    tests["deals"] = {"deals": len(t), "from": F.season(DEAL_FIRST), "first_season": {"r": round(float(np.corrcoef(t.w1, t["first"])[0, 1]), 3), "median_miss": round(float(e1.median()), 4), "within_2_5": round(float((e1 <= 0.025).mean()), 3), "lean": round(float((t.w1 - t["first"]).mean()), 4)},
+    tests["deals"] = {"deals": len(t), "from": F.season(DEAL_FIRST), "first_season": {"r": round(float(np.corrcoef(t.w1, t["first"])[0, 1]), 3), "median_miss": round(float(e1.median()), 4), "within_2_5": round(float((e1 <= 0.025).mean()), 3), "lean": round(float((t.w1 - t["first"]).mean()), 4),
+                                       "average_miss": round(float(e1.mean()), 4), "average_miss_by_wins": round(float(np.abs(no_max.w1 - no_max["first"]).mean()), 4), "lean_by_wins": round(float((no_max.w1 - no_max["first"]).mean()), 4)},
                       "whole_deal": {"r": round(float(np.corrcoef(t.w, t.avg)[0, 1]), 3), "median_miss": round(float(e.median()), 4), "within_2_5": round(float((e <= 0.025).mean()), 3)},
-                      "over_12": {"deals": int(top.sum()), "lean": round(float((t.w1 - t["first"])[top].mean()), 4), "lean_before_premium": round(float((no_max.w1 - no_max["first"])[top].mean()), 4)}}
+                      "over_12": {"deals": int(top.sum()), "lean": round(float((t.w1 - t["first"])[top].mean()), 4), "lean_by_wins": round(float((no_max.w1 - no_max["first"])[top].mean()), 4)}}
     # the range: 1 in 10 below, 1 in 10 above, by what was forecast and how many seasons
     model["range"] = {}
     for k in range(1, F.AHEAD + 1):
@@ -869,7 +893,7 @@ def main(folder):
     model["news"] = news(b, w)
     model["lost"] = lost_a_season(b, o, lev, ms, w, raw)
     tests["span"] = span(b, w, real)
-    tests["span"]["missed_games_in"] = span(b, w, F.starred(got, much))["all"]      # against what they delivered, games lost and all
+    tests["span"]["missed_games_in"] = span(b, w, got)["all"]      # against what they delivered, games lost and all
     # does it lean for one kind of player? What was forecast and what he turned out to be worth, season by season ahead
     tests["groups"] = {}
     for name, who in (("under 24", b.age < 24), ("24 to 27", (b.age >= 24) & (b.age < 28)), ("28 to 31", (b.age >= 28) & (b.age < 32)), ("32 and up", b.age >= 32)):
@@ -883,7 +907,7 @@ def main(folder):
     tests["games"] = games(b, d, last)
     model["tested"] = {"games": [tests["games"][1]["players"], tests["games"][1]["own"]["explained"], *tests["games"]["repeat_games"][0]], "teams": tests["team"][1], "bpm": tests["team"]["bpm_alone"], "savant": tests["team"]["savant_value_alone"], "minutes": [tests["minutes"][1]["miss"], tests["minutes"][1]["same_as_last_year"]],
                        "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last),
-                       "star": {"premium": model["star"], "measured": tests["star"]["premium"], "negotiated": tests["star"]["negotiated"], "from": F.season(STAR_FROM), **tests["star"]["unseen"], "games": sum(v["games"] for v in tests["star"]["wins"].values())},
+                       "titles": {k: tests["titles"][k] for k in ("from", "to", "all", "over_6", "at_the_maximum")} | {"games": sum(v["games"] for v in tests["titles"]["wins"].values())},
                        "young": [tests["growth"]["young starters"][2][0], *tests["growth"]["usage of 24% or more"][3][:4]],
                        "trees": tests["trees"],
                        "aging": tests["aging"],
