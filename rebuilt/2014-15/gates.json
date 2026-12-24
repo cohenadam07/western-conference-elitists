@@ -1,0 +1,51 @@
+{
+ "season": "2014-15",
+ "d1_games": 5500,
+ "box_minutes_off": 94,
+ "box_minutes_sides": 10995,
+ "box_minutes_far": [
+  "400586813:151:-95",
+  "400587092:349:+12",
+  "400588484:2752:-9",
+  "400589180:2678:-8",
+  "400591010:2582:+5",
+  "400595453:164:-11",
+  "400766781:2086:-12"
+ ],
+ "box_gate_raw": 0.9956,
+ "box_gate": 0.9956,
+ "filled_lines": 0,
+ "pbp_games": 4963,
+ "pbp_rate": 0.9024,
+ "score_rate": 0.9819,
+ "pbp_ok_games": 4475,
+ "pbp_ok_rate": 0.9017,
+ "coord_rate": 0.2665,
+ "box_rate_raw": 0.9418,
+ "box_rate": 0.993,
+ "lineup_games": 0,
+ "lineup_ok_games": 0,
+ "lineup_ok_rate_of_d1": 0.0,
+ "lineup_repaired_games": 0,
+ "side_ok_rate_of_d1": 0.0,
+ "five_rate": null,
+ "firm_rate": null,
+ "minutes_within_1": null,
+ "team_minutes_ok": null,
+ "team_box_minutes_ok": null,
+ "poss_team_seasons_within_2pct": 0.88,
+ "poss_bias": -0.0101,
+ "sources": {
+  "none": 5500
+ },
+ "line_games": 4008,
+ "onoff_audit": {
+  "checked": 0,
+  "failed": 0,
+  "demoted": 0,
+  "demoted_share": 0.0,
+  "demoted_games": [],
+  "ft_open": 55423,
+  "ft_nofoul": 1818
+ }
+}
