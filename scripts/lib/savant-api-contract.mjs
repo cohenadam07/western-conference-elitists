@@ -103,9 +103,8 @@ export function buildContractApi({ publicDir, html, only = null }) {
   let whole = null
   if (deals && fore.terms) {
     const S = M.seasonOf(now), W = SP.wholeDeals(S, fore), $ = Math.round, part = (x) => ({ from: x.from, to: x.to, salary: $(x.salary), pay: $(x.pay), worth: $(x.worth), net: $(x.net) })
-    const never = (id) => { const e = SP.wholeDeal(S, fore, id, true); return e && !e.none ? { every: $(e.net) } : {} }
     whole = { season: now, contracts: W.list.length, caps: fore.caps, cap_growth: fore.grow, players: {} }
-    for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...(w.like ? { like: [w.like.rank, w.like.of, $(w.like.lo), $(w.like.hi)] } : {}), ...(SP.thin(fore, id) ? { low: 1 } : {}), ...part(w), ...never(id), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
+    for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...(w.like ? { like: [w.like.rank, w.like.of, $(w.like.lo), $(w.like.hi)] } : {}), ...(SP.thin(fore, id) ? { low: 1 } : {}), ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
       ...(w.ext ? { now: part(w.now), ext: part(w.ext) } : {}), years: w.years.map((y) => [y.season, $(y.salary), +(100 * y.pay / S.cap).toFixed(2), +(100 * y.worth / S.cap).toFixed(2), $(y.counts), ...(y.who ? [y.who, +y.stays?.toFixed(3) || 0, y.due] : [])]) }
   }
   const T = model.tested, F = fore?.tested

@@ -14,10 +14,11 @@ Run once a year, when a season has finished and point.py has been run for it.
             Three outside answers: the net rating of every team, his minutes, and the salary of every negotiated deal that
             was not a maximum (gm_feed/contract_grades.json). The price of a point is GM Savant's, not fitted here.
   growth    how far players under 27 end up above minutes times level, for each season ahead (forecast.growth_inputs).
+  aging     how much of what the lines take off past 30 is given back or taken off again (forecast.given_back).
   trees     the second opinion (forecast.like_him, trees.json.gz): decision trees on what every player was going into a summer and on what the
-            lines said of him, learned each summer from the ones before. Counts for half from the first summer with 900 behind it.
+            lines said of him, learned each summer from the ones before. Counts for a third from the first summer with 900 behind it.
   star      how much more teams pay for each point of a star: every deal since 2011, first salary against the forecast made
-            before it, held to the most he was allowed. And whether a star wins more than the same points spread out (star_wins.py).
+            before it, held to the most he was allowed. In the price only when it passes its own test (tests.star.kept). And whether a star wins more than the same points spread out (star_wins.py).
   injuries  whether the minutes forecast is fair after each kind of long absence, all of them and since 2017 alone.
   tear      how far under his forecast level a man plays the season after a torn ACL, Achilles or knee tendon.
   under_way what the rest of a season holds for a man part way through it, and the minutes forecast made then (forecast.SO_FAR), and what his own injuries say about the games he will play (games).
@@ -128,13 +129,20 @@ def teams(folder, last):
     return net, pd.DataFrame(mins, columns=["y", "id", "team", "m"])
 
 
+LEAST = 0.25             # a season with fewer of its games than this, the rest lost hurt, says nothing about what he is worth when he plays
+
+
 def outcomes(b, d, last):
+    """What each player went on to do, one frame for each season ahead. `ms` is his share of his team's minutes in the games he could play,
+    so a game lost hurt counts neither for him nor against him, and a season lost nearly whole is not known. Out of the league is zero.
+    `played` is his share of all his team's minutes, missed games and all."""
     k_ = d.assign(bc=d.bp - F.at(d.assign(v=d.bp * d.poss).groupby(["y", "pos"])[["v", "poss"]].sum().pipe(lambda g: g.v / g.poss), d.y, d.pos).values).set_index(["id", "y"])
+    role = b.assign(lost=((b.hurt0 > F.OUT_LONG) & (b.gs0 < LEAST)).astype(float), role0=b.role0 * b.here0).set_index(["id", "y"])[["role0", "lost"]]
     out = []
     for h in range(1, F.AHEAD + 1):
-        q = F.at(k_, b.id, b.y + h)
-        o = pd.DataFrame({"known": (b.y + h <= last).values, "poss": q.poss.fillna(0).values, "rate": q.rate.fillna(0).values, "bpm": q.bp.fillna(0).values, "bc": q.bc.fillna(0).values,
-                          "onoff": q.oo.fillna(0).values, "ow": np.where(q.oo.notna(), q.ow.fillna(0), 0), "ms": (q["min"] / (48 * q.G)).fillna(0).values})
+        q, r = F.at(k_, b.id, b.y + h), F.at(role, b.id, b.y + h)
+        o = pd.DataFrame({"known": (b.y + h <= last).values & ~(r.lost.fillna(0).values > 0), "poss": q.poss.fillna(0).values, "rate": q.rate.fillna(0).values, "bpm": q.bp.fillna(0).values, "bc": q.bc.fillna(0).values,
+                          "onoff": q.oo.fillna(0).values, "ow": np.where(q.oo.notna(), q.ow.fillna(0), 0), "ms": r.role0.fillna(0).values, "played": (q["min"] / (48 * q.G)).fillna(0).values})
         out.append(o)
     return out
 
@@ -152,7 +160,7 @@ class Level:
         s.z = np.c_[(v - s.mean) / s.sd, np.zeros((len(v), 2))]      # the last two: newcomers' share of the minutes, and their draft slots
         s.year = b.y.values + h
         s.tasks = [(o.rate.values, s.w, TASKS["rate"]), (o.bpm.values, s.w, TASKS["bpm"]),
-                   (o.onoff.values - ROLE * 100 * (o.ms.values - 0.22), np.where(o.ow > 0, o.ow / (o.ow + 800), 0), TASKS["onoff"])]
+                   (o.onoff.values - ROLE * 100 * (o.played.values - 0.22), np.where(o.ow > 0, o.ow / (o.ow + 800), 0), TASKS["onoff"])]
         keys = [k for k in net if k[0] >= 2004]
         at = {k: i for i, k in enumerate(keys)}
         m = mins[mins.y >= 2004].copy()
@@ -197,6 +205,13 @@ def ridge(x, y, use):
     z = (v[use] - mean) / sd
     by = np.linalg.solve(z.T @ z + RIDGE * np.eye(z.shape[1]), z.T @ (t - t.mean())) / sd
     return {"at": float(t.mean() - (mean * by).sum()), "by": dict(zip(x.columns, map(float, by)))}
+
+
+def minutes_line(x, y, use):
+    """The same for minutes, where more of them in the playoffs may not count against a young player."""
+    m = ridge(x, y, use)
+    m["by"]["young_po"] = max(m["by"]["young_po"], -max(m["by"]["po"], 0.0))
+    return m
 
 
 def recent(b, use):
@@ -262,12 +277,14 @@ def rapm_none(b):
     return out
 
 
+def learn(x, y):
+    size = np.sqrt((x ** 2).mean(0))
+    z = x / size
+    return np.linalg.solve(z.T @ z + RIDGE * np.eye(z.shape[1]), z.T @ y) / size
+
+
 def growth(b, w, raw, last):
     """Growth learned on every season finished, and the forecasts with it added as each summer would have learned it."""
-    def learn(x, y):
-        size = np.sqrt((x ** 2).mean(0))
-        z = x / size
-        return np.linalg.solve(z.T @ z + RIDGE * np.eye(z.shape[1]), z.T @ y) / size
     out, model = w.copy(), []
     for h in range(F.AHEAD):
         x, y = F.growth_inputs(b, w[:, h]), raw[:, h] - w[:, h]
@@ -276,6 +293,22 @@ def growth(b, w, raw, last):
             now, use = (b.y == t - 1).values & ~np.isnan(w[:, h]), ok & (b.y + h + 1 <= t - 1).values
             if use.sum() >= 900:
                 out[now, h] = np.maximum(w[now, h] + x[now] @ learn(x[use], y[use]), 0)
+        model.append(learn(x[ok], y[ok]))
+    return model, out
+
+
+def aging(b, w, at30, raw, last):
+    """The same for how much of what the lines take off for the years past 30 is given back. `at30`: the lines with no birthday past it."""
+    out, model = w.copy(), []
+    for h in range(F.AHEAD):
+        faded = np.maximum(at30[:, h] - w[:, h], 0)
+        x, y = F.aging_inputs(b) * faded[:, None], raw[:, h] - w[:, h]
+        older = (b.age > F.AGED).values & ~np.isnan(faded)
+        ok = older & ~np.isnan(y)
+        for t in range(GROWTH_FIRST, last + 2):
+            now, use = (b.y == t - 1).values & older, ok & (b.y + h + 1 <= t - 1).values
+            if use.sum() >= 200:
+                out[now, h] = np.maximum(w[now, h] + F.given_back(b[now], learn(x[use], y[use])) * faded[now], 0)
         model.append(learn(x[ok], y[ok]))
     return model, out
 
@@ -621,6 +654,8 @@ def lost_a_season(b, o, lev, ms, w, raw):
     for h in range(F.AHEAD):
         m = who & ~np.isnan(raw[:, h]) & ~np.isnan(w[:, h])
         e = 48 * (o[h].ms.values - ms[:, h])[m]
+        if m.sum() < 40:                                    # too few to say anything of
+            break
         out.append([int(m.sum()), round(float(e.mean()), 1), round(float(e.std(ddof=1) / np.sqrt(m.sum())), 1), round(float((raw - w)[m, h].mean()), 4)])
     return out
 
@@ -715,16 +750,18 @@ def main(folder):
     price = F.PT.by_season()
     n = len(b)
     model = {"note": "Built by pipeline/basketball/contract_value/forecast_fit.py; do not edit by hand.", "last_finished": F.season(last), "ahead": []}
-    lev, ms = (np.full((n, F.AHEAD), np.nan) for _ in range(2))
+    lev, ms, lev30, ms30 = (np.full((n, F.AHEAD), np.nan) for _ in range(4))
+    b30 = F.at_thirty(b)
     tests = {"team": {}, "minutes": {}}
     for h in range(1, F.AHEAD + 1):
         q = o[h - 1]
         L = Level(b, q, h, net, mins)
+        z30 = np.c_[(F.level_inputs(b30).values.astype(float) - L.mean) / L.sd, np.zeros((n, 2))]
         team = np.full(len(L.net), np.nan)
         for t in range(TEST, last + 1 + h):                 # past the last season: its own model, for the seasons not played yet
             c = L.fit(min(t, last + 1))
             now = L.year == t
-            lev[now, h - 1] = L.z[now] @ c
+            lev[now, h - 1], lev30[now, h - 1] = L.z[now] @ c, z30[now] @ c
             team[L.ty == t] = L.a[L.ty == t] @ c
         ok = ~np.isnan(team)
         x, y = team[ok], L.net[ok]
@@ -739,14 +776,17 @@ def main(folder):
         for t in range(TEST, last + 1 + h):
             use = recent(b, (L.year < min(t, last + 1)) & q.known.values)
             now = L.year == t
-            ms[now, h - 1] = np.clip(F.minutes_of(b[now], lv[now], ridge(u, q.ms.values, use)), 0, q.ms.values[use].max())
-            ms[now, h - 1] = F.no_later_rise(b[now], ms[now, h - 1], ms[now, h - 2] if h > 1 else None)
+            for who, level, out in ((b, lv, ms), (b30, lev30[:, h - 1], ms30)):
+                out[now, h - 1] = np.clip(F.minutes_of(who[now], level[now], minutes_line(u, q.ms.values, use)), 0, q.ms.values[use].max())
+                out[now, h - 1] = F.no_later_rise(who[now], out[now, h - 1], out[now, h - 2] if h > 1 else None)
         m = (L.year >= TEST) & q.known.values
-        tests["minutes"][h] = {"players": int(m.sum()), "miss": round(48 * rms(ms[m, h - 1] - q.ms.values[m]), 2), "same_as_last_year": round(48 * rms(b.ms0.values[m] - q.ms.values[m]), 2)}
+        tests["minutes"][h] = {"players": int(m.sum()), "miss": round(48 * rms(ms[m, h - 1] - q.ms.values[m]), 2), "same_as_last_year": round(48 * rms(b.role0.values[m] - q.ms.values[m]), 2)}
         use = recent(b, q.known.values)
-        model["ahead"].append({"level": L.plain(full), "minutes": ridge(u, q.ms.values, use), "most": round(float(q.ms.values[use].max()), 4)})
+        model["ahead"].append({"level": L.plain(full), "minutes": minutes_line(u, q.ms.values, use), "most": round(float(q.ms.values[use].max()), 4)})
         if h == 1:                                          # not all the way back, the season after a tear
+            before = lev[:, 0].copy()
             model["ahead"][0]["tear"], lev[:, 0], tests["tear"] = after_tear(b, q, lev[:, 0], last)
+            lev30[:, 0] += lev[:, 0] - before
     # yardsticks for the team test: the same regression with one input
     for name, col in (("bpm_alone", "bp"), ("savant_value_alone", "rt")):
         L = Level(b, o[0], 1, net, mins)
@@ -761,16 +801,22 @@ def main(folder):
         tests["team"][name] = {"r": round(float(np.corrcoef(p, y)[0, 1]), 3), "miss": round(rms(y - p), 3)}
     model["price"] = F.pricing(d, model)
     # the money, as it would have been said the summer before
-    w = np.full((n, F.AHEAD), np.nan)
-    real, raw = np.full((n, F.AHEAD), np.nan), np.full((n, F.AHEAD), np.nan)
+    w, w30 = (np.full((n, F.AHEAD), np.nan) for _ in range(2))
+    real, raw, got = (np.full((n, F.AHEAD), np.nan) for _ in range(3))
     for t in range(DEAL_FIRST, last + 2):
         now = (b.y == t - 1).values
         s = F.season(min(t, last))
         point = price[s][1]["price"]
         a = (F.pays(s) - point * F.FULL * np.nansum(ms[now, 0] * lev[now, 0])) / np.nansum(ms[now, 0])
         w[now] = F.worth(lev[now], ms[now], {"a": a, "point": point}, floor)
+        w30[now] = F.worth(lev30[now], ms30[now], {"a": a, "point": point}, floor)
+        if t <= last:                                       # the same season with every missed game in it, for the one test below that asks
+            q = o[0][now]
+            paid = (F.pays(s) - point * F.FULL * float((q.played * (q.rate + q.bc) / 2).sum())) / float(q.played.sum())
         for h in range(F.AHEAD):
             q = o[h]
+            k = now & (b.y + h + 1 <= last).values
+            got[k, h] = F.worth(((q.rate + q.bc) / 2 * q.poss / (q.poss + 900)).values[k], q.played.values[k], {"a": paid, "point": point}, 0.0)
             k = now & q.known.values
             did = (q.rate.values + q.bc.values) / 2
             sh = q.poss.values / (q.poss.values + 900)
@@ -778,15 +824,25 @@ def main(folder):
             raw[k, h] = q.ms.values[k] * (a + point * F.FULL * did[k])
     # growth, then the star premium, each as it would have been learned by then
     model["growth"], base = [list(map(float, c)) for c in growth(b, w, raw, last)[0]], w
-    w = growth(b, base, raw, last)[1]
+    young = w = growth(b, base, raw, last)[1]
+    model["aging"], w = aging(b, base, w30, raw, last)
+    model["aging"], w = [list(map(float, c)) for c in model["aging"]], young + w - base      # nobody is both under 27 and past 30
     tests["growth"] = grew(b, base, w, raw)
     lines = w
     forest, w, alone = second_opinion(b, lines, raw, last)
     tests["trees"] = closer(b, lines, w, alone, raw)
+    tests["aging"] = closer(b, young, w, lines, raw)      # against the lines with neither: of aging alone, then of both
     model["star"], stars, tests["star"] = star(signed(b, w))
+    # it goes in only when it was closer in four of every five summers it had not seen, and by a twentieth. Otherwise a star's points cost what anyone's do
+    unseen, plain = tests["star"]["unseen"], w
+    tests["star"]["kept"] = unseen["better_in"] >= 0.8 * unseen["summers"] and unseen["miss"] < 0.95 * unseen["miss_without"]
+    priced = [deals(b, x) for x in (w, F.starred(w, np.array([stars.get(y + 1, 0.0) for y in b.y])[:, None]))]
+    tests["star"]["negotiated"] = {k: round(float(np.abs(x.w1 - x["first"])[priced[0].w1 >= F.STAR[0]].mean()), 4) for k, x in zip(("miss_without", "miss"), priced)}
+    if not tests["star"]["kept"]:
+        model["star"], stars = 0.0, {}
     tests["star"]["wins"] = star_wins.study(b, lev)
     much = np.array([stars.get(y + 1, 0.0) for y in b.y])[:, None]
-    plain, w = w, F.starred(w, much)
+    w = F.starred(w, much)
     real, raw = F.starred(real, much), F.starred(raw, much)
     model["moves"] = changed_teams(b, d, w, raw)
     no_max = deals(b, plain)                                  # no maximum among these, so the premium can only look too high on them
@@ -813,6 +869,7 @@ def main(folder):
     model["news"] = news(b, w)
     model["lost"] = lost_a_season(b, o, lev, ms, w, raw)
     tests["span"] = span(b, w, real)
+    tests["span"]["missed_games_in"] = span(b, w, F.starred(got, much))["all"]      # against what they delivered, games lost and all
     # does it lean for one kind of player? What was forecast and what he turned out to be worth, season by season ahead
     tests["groups"] = {}
     for name, who in (("under 24", b.age < 24), ("24 to 27", (b.age >= 24) & (b.age < 28)), ("28 to 31", (b.age >= 28) & (b.age < 32)), ("32 and up", b.age >= 32)):
@@ -826,17 +883,19 @@ def main(folder):
     tests["games"] = games(b, d, last)
     model["tested"] = {"games": [tests["games"][1]["players"], tests["games"][1]["own"]["explained"], *tests["games"]["repeat_games"][0]], "teams": tests["team"][1], "bpm": tests["team"]["bpm_alone"], "savant": tests["team"]["savant_value_alone"], "minutes": [tests["minutes"][1]["miss"], tests["minutes"][1]["same_as_last_year"]],
                        "deals": [tests["deals"]["deals"], tests["deals"]["first_season"]["median_miss"], tests["deals"]["first_season"]["within_2_5"]], "stars": tests["deals"]["over_12"]["lean"], "from": F.season(TEST), "to": F.season(last),
-                       "star": {"premium": model["star"], "from": F.season(STAR_FROM), **tests["star"]["unseen"], "games": sum(v["games"] for v in tests["star"]["wins"].values())},
+                       "star": {"premium": model["star"], "measured": tests["star"]["premium"], "negotiated": tests["star"]["negotiated"], "from": F.season(STAR_FROM), **tests["star"]["unseen"], "games": sum(v["games"] for v in tests["star"]["wins"].values())},
                        "young": [tests["growth"]["young starters"][2][0], *tests["growth"]["usage of 24% or more"][3][:4]],
                        "trees": tests["trees"],
+                       "aging": tests["aging"],
                        "span": {k: tests["span"][k] for k in ("from", "to", "all", "each_summer")}}
     tests["look"] = look(d, last)
     tests["rapm_none"] = rapm_none(b)
     tests["after_injury"] = after_injury(b, o, ms)
-    # the kinds he comes back from worse than forecast by more than luck: said on the card, and not in the price (a knee line in
-    # the minutes, tested Dec 23 2026, left those men missed by as much as before)
-    model["leans"] = {k: [v["all"][1][0], v["all"][1][1]] for k, v in tests["after_injury"].items()
-                      if any(abs(e) >= 3 * se for q in v.values() for _, e, se in q.values())}
+    # the kinds he comes back from further off the forecast than luck, or by four minutes or more: [players, minutes, seasons ahead] for the season
+    # it is most off. Said on the card, and not in the price: injuries are not forecast for anyone. Tested Dec 24 2026: a line for a torn Achilles
+    # missed those men by more, one for a sore knee by about 7% less, two and three seasons out
+    model["leans"] = {k: [*max(([n_, e, h] for h, (n_, e, _) in v["all"].items()), key=lambda q: abs(q[1]))] for k, v in tests["after_injury"].items()
+                      if any(abs(e) >= 3 * se for q in v.values() for _, e, se in q.values()) or any(abs(e) >= 4 for _, e, _ in v["all"].values())}
     tests["under_way"] = under_way(b, o, model, folder)
     model["recovery"] = recovery(b, d, last)
     tests["slot_or_record"] = slot_or_record(b, o)
