@@ -193,6 +193,9 @@ function rankBar(v,label,ctx){
 function rankTxt(v,most){return v&&v[1]!=null?ord(v[1])+(most?' most':'')+' of '+v[2]:'—';}
 function ssTag(on){return on?'<span class="tag ss">small sample</span>':'';}
 
+/* how Guard, Wing and Big are decided: pipeline/college/positions.py. pipeline/college/test_positions.py holds the numbers here to it */
+function posNote(){return '<details class="posn"><summary>How positions work</summary><p>Guard, Wing and Big are this site’s labels, not ESPN’s. ESPN lists most college players only as guards, forwards or centers, so we blend three things: his box score (50%), his height (30%) and his ESPN listing (20%). Rebounds, blocks and fouls pull toward Big. Assists and steals pull toward Guard.</p><p>Two rules come after that. A player ESPN lists as a guard who is 6′5″ or shorter is always a Guard. A listed forward or center who is 6′8″ or taller and rebounds like a center is always a Big.</p></details>';}
+
 /* explainers: what, how, source, sample, start year, in the page's own pattern */
 var CTX_EX=[
   ['Shot chart','Where he (or the team) shoots from, and how well, against D1 from the same spot.','field-goal attempts counted in 2 ft by 2 ft squares of the half court from the feed’s shot locations; square size is attempts, colour is FG% in the square minus D1’s FG% in that square (D1’s area rate where a square has fewer than 30 D1 attempts)','a single square is a small sample, so squares under 3 attempts are greyed out; read the areas table for the pattern',CTX_FROM],
@@ -337,7 +340,7 @@ function vPlayer(id,season){
       h+='<div class="cols"><section class="card"><div class="hd"><h2>Percentiles</h2><span class="meta">'+esc(label)+'</span></div>';
       h+='<div class="ctrls"><label class="ctl" for="pool">Compare against<select class="sel" id="pool">'+opts.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===S.pool?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label>'+seasonSel('pseason',have.slice().reverse(),sn)+
         '<span class="ctl">'+seg('adj',[[1,'Adjusted'],[0,'Raw']],S.adj?1:0,'Opponent adjustment')+'</span><span class="ctl">'+seg('per',[[70,'Per 70'],[100,'Per 100']],S.per,'Rates per')+'</span>'+(d.tier==='box'?'':'<span class="ctl">'+seg('gt',[[0,'No garbage time'],[1,'All']],S.gt?1:0,'Garbage time')+'</span>')+'</div>';
-      h+='<p class="pool-n">Pool: '+esc(label.replace(/^vs /,''))+', '+esc(pl.ids.length)+' qualified players (30% of team minutes).'+(pl.widened?' '+esc(pl.widened)+'.':'')+'</p>'+legend();
+      h+='<p class="pool-n">Pool: '+esc(label.replace(/^vs /,''))+', '+esc(pl.ids.length)+' qualified players (30% of team minutes).'+(pl.widened?' '+esc(pl.widened)+'.':'')+'</p>'+posNote()+legend();
       REG.groups.forEach(function(g){
         var ss=REG.stats.filter(function(s){return s.group===g;});
         h+='<div class="grp"><h3>'+esc(g==='Context'?'Context':g)+(g==='Context'?'<small>CONTEXT: how much, not how good</small>':g==='Impact'?'<small>'+esc(rapmNote(sn))+'</small>':'')+'</h3>'+ss.map(function(s){return prow(R[s.key]);}).join('')+'</div>';
@@ -464,7 +467,7 @@ function vAllSavant(){
     if(t.note)h+='<p class="pool-n">'+esc(t.note)+'</p>';
     if(earlyNote(sn))h+='<p class="pool-n">'+esc(earlyNote(sn))+'</p>';
     h+='<section class="ast"><div class="ast-ctl">'+seg('ast',[['1','1st'],['2','2nd'],['3','3rd'],['conf','Conference'],['fr','Freshman']],tab,'Which team')+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+(tab==='conf'?'<label class="ctl" for="astconf">Conference<select class="sel" id="astconf">'+confs.map(function(c){return '<option value="'+esc(c)+'"'+(c===cf?' selected':'')+'>'+esc(confName(c))+'</option>';}).join('')+'</select></label>':'')+'</div><h2 class="vh">'+esc(titles[tab])+'</h2><div class="ast-row">'+(row.length?row.map(function(x,i){return astCard(x,i,sn);}).join(''):'<p class="ast-empty">No qualified players yet.</p>')+'</div></section>';
-    h+='<p class="pool-n" style="margin-top:18px">Two guards, two wings and a big, by this site’s positions. A player makes one national team. '+(sn>='2024-25'?'This season’s value includes the on-floor part, from lineups.':'This season’s value is box score only: lineups start in 2024-25.')+' Every D1 game counts, through the national championship. Missed games count: a player earns nothing on a night not played.</p>';
+    h+='<p class="pool-n" style="margin-top:18px">Two guards, two wings and a big, by this site’s positions. A player makes one national team. '+(sn>='2024-25'?'This season’s value includes the on-floor part, from lineups.':'This season’s value is box score only: lineups start in 2024-25.')+' Every D1 game counts, through the national championship. Missed games count: a player earns nothing on a night not played.</p>'+posNote();
     return {html:h,cur:'allsavant'};
   });
 }

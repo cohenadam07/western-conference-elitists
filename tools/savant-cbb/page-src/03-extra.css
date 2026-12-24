@@ -14,6 +14,9 @@ body{margin:0;padding-top:env(safe-area-inset-top)}
 .bar.none{background:none;height:auto;font-size:12px;color:var(--muted);align-self:center}
 .pr.off .pl{color:var(--muted)}
 .tbl small.pct{color:var(--muted);font-size:11px}
+.posn{margin:0 0 8px;font-size:var(--fs-s);color:var(--muted)}
+.posn summary{cursor:pointer;font-weight:500;padding:11px 0;min-height:40px}
+.posn p{margin:0 0 8px;max-width:68ch}
 .exp details{border-bottom:1px solid var(--rule);padding:10px 0}
 .exp details:last-child{border-bottom:0}
 .exp summary{cursor:pointer;font-weight:500;min-height:24px}

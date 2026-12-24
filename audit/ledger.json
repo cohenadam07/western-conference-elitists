@@ -2396,6 +2396,25 @@
    "bugs": [
     "B396"
    ]
+  },
+  {
+   "id": "cbb.pos (CBB Savant): Guard, Wing or Big, and every position pool built on it",
+   "definition": "A blend of box score (50%), height (30%) and ESPN's listing (20%), cut at two fixed points; then a listed forward or center 6'8\" or taller who rebounds like a center is a Big, and a listed guard 6'5\" or shorter is a Guard.",
+   "covers": "every D1 player-season on the site, 2009-10 on (not 2011-12 or 2012-13). In the season in progress a player under 300 possessions keeps last season's label, unless the guard rule names him",
+   "inputs": "ESPN box scores, heights and listed positions; the scales and cuts in positions/report.json on the cbb-bundles branch",
+   "second_calc": "positions.py gate reads the published table and ESPN's listing alone, without the score or the cuts: no listed guard 6'5\" or shorter may be anything but a Guard. test_positions.py works the score out by hand to 0.005",
+   "totals": "at least 90% of a season's players must have a listing on file, or the gate fails",
+   "cases": "Caleb Holt 2026-27 (score -0.05, Guard by the rule), and made-up players at 6'5\" and 6'6\", with a forward listing, with no height and on a thin sample, in pipeline/college/test_positions.py",
+   "outside": "NBA Savant's label for the 328 listed guards who reached the NBA: the two sites agree on 86%, against 81% before the guard rule (research/cbb-positions/README.md)",
+   "gate": "positions.py gate, in the cloud refresh's audit gate (cloud_run.sh) and at the end of the full build; npm run check:cbb-positions on every pull request",
+   "checks": [
+    "pipeline/college/test_positions.py",
+    "pipeline/college/positions.py",
+    "research/cbb-positions/compare.py"
+   ],
+   "bugs": [
+    "none: a rule change"
+   ]
   }
   ]
 }

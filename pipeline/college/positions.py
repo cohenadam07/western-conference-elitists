@@ -19,6 +19,15 @@ Low-minute players' box part leans on height, by possessions / (possessions + 30
 big, because the estimate reads passing as guard play. Weights that lean further on height or the
 listing fixed nobody else and cost Darryn Peterson; see the build notes.
 
+And a second rule (Dec 24, 2026):
+
+    a listed guard 6'5" or shorter is a guard
+
+The score called 31% of ESPN's listed guards wings, most of them for rebounding (Caleb Holt, 6'5", 13.8% TRB). Of
+the 95 listed guards it called wings in their last college season who went on to qualify in the NBA, 55 are Guards
+on NBA Savant. With the rule the two sites agree on 86% of the 328 listed guards who got there, against 81% without
+(research/cbb-positions/README.md). The cuts did not move, so guards are now a larger share here than on NBA Savant.
+
 The spec's team normalization (each team averaging 3.0) is gone: it lowered agreement with ESPN's
 listings (80.1% vs 81.1%) and pushed bigs down on tall rosters.
 
@@ -26,6 +35,7 @@ Buckets: cut points solved so the shares match NBA Savant's (`nba_shares`), rule
 "wing" means the same on both sites. position_engine.py is not reused: it learns from
 Basketball-Reference's listed positions, which college has no equivalent of.
 """
+import gzip
 import json
 import os
 import sys
@@ -75,6 +85,8 @@ def estimate(season):
 WEIGHTS = {"box": 0.5, "height": 0.3, "listed": 0.2}
 LISTED = {"G": -1.0, "PG": -1.3, "SG": -0.8, "SF": 0.2, "F": 0.6, "PF": 0.8, "C": 1.5}
 BIG_MIN_HT = 80              # 6'8"
+GUARD_MAX_HT = 77            # 6'5"
+GUARDS = ("G", "PG", "SG")
 QUAL_POSS = 300
 
 
@@ -102,11 +114,16 @@ def size_rule(r, p):
     return (r.listed.isin(["F", "PF", "C"]) & (r.ht >= BIG_MIN_HT) & (r.trb >= p["trb_center"])).values
 
 
+def guard_rule(r):
+    """A listed guard 6'5" or shorter. No height on file: the score decides."""
+    return (r.listed.isin(GUARDS) & (r.ht <= GUARD_MAX_HT)).values
+
+
 def label(r, p):
     s = score(r, p).values
-    rule = size_rule(r, p)
     b = np.where(s <= p["cut_guard_wing"], "Guard", np.where(s >= p["cut_wing_big"], "Big", "Wing"))
-    return s, np.where(rule, "Big", b)
+    b = np.where(size_rule(r, p), "Big", b)
+    return s, np.where(guard_rule(r), "Guard", b)       # the two rules can't both hold: one needs a listed forward or center
 
 
 def agreement(q):
@@ -180,17 +197,42 @@ def prev_season(season):
 
 def carry_over(season, r, b):
     """Early in a season one game's box score can move a player across a cut (a wing with ten
-    rebounds turns into a big). Below the qualifying line, a player keeps last season's bucket."""
+    rebounds turns into a big). Below the qualifying line, a player keeps last season's bucket, unless
+    the guard rule names him: it reads no box score, so a thin sample can't mislead it."""
     path = os.path.join(OUT, f"{prev_season(season)}.json")
     if not os.path.exists(path):
         return b, 0
     old = json.load(open(path))
-    out, kept = np.array(b, dtype=object), 0
+    out, kept, ruled = np.array(b, dtype=object), 0, guard_rule(r)
     for i, (e, poss) in enumerate(zip(r.eid, r.poss)):
         o = old.get(e)
-        if o and poss < QUAL_POSS and o[1] != out[i]:
+        if o and poss < QUAL_POSS and o[1] != out[i] and not ruled[i]:
             out[i], kept = o[1], kept + 1
     return out, kept
+
+
+def gate(seasons, public):
+    """What was published, held to the guard rule: the table's position and height against ESPN's listing, without
+    the score or the cuts. A listed guard 6'5" or shorter who is not a Guard there stops the publish. -> problems"""
+    out = []
+    for season in seasons:
+        with gzip.open(os.path.join(public, "cbb", "s", f"{season}.json.gz")) as fh:
+            d = json.load(fh)
+        with open(os.path.join(CC.HOME, "identity", f"{season}.json")) as fh:
+            ident = json.load(fh)
+        c = {k: i for i, k in enumerate(d["cols"])}
+        n = seen = 0
+        for p in d["players"]:
+            listed = (ident.get(p[c["id"]]) or {}).get("listed")
+            seen += listed is not None
+            if listed in GUARDS and p[c["ht"]] and p[c["ht"]] <= GUARD_MAX_HT:
+                n += 1
+                if p[c["pos"]] != "Guard":
+                    out.append(f"{season}: {p[c['name']]} is listed {listed} at {p[c['ht']]:.0f} in and published as a {p[c['pos']]}")
+        if seen < 0.9 * len(d["players"]):
+            out.append(f"{season}: only {seen} of {len(d['players'])} players have an ESPN listing, so the guard rule could not be checked")
+        print(f"{season}: {n} listed guards 6'5\" or shorter checked")
+    return out
 
 
 if __name__ == "__main__":
@@ -198,4 +240,12 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["relabel"]:
         relabel(sys.argv[2:], log=logf)
         sys.exit()
+    if sys.argv[1:2] == ["gate"]:            # positions.py gate SEASONS --public DIR
+        a = sys.argv[2:]
+        where = a.pop(a.index("--public") + 1) if "--public" in a else os.path.join(HERE, "..", "..", "public")
+        bad = gate([x for x in a if x != "--public"], where)
+        for x in bad[:40]:
+            print("  " + x)
+        print(f"FAIL positions: {len(bad)} problem(s), first: {bad[0]}" if bad else "OK positions")
+        sys.exit(1 if bad else 0)
     buckets(sys.argv[1:], log=logf)
