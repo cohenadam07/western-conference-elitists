@@ -132,11 +132,12 @@ test here had used: 192 former college players on NBADraft.net's yearly boards (
   Doing the same at 6'9" helped the 192 and hurt the NBA test, so it is out.
 - **Borderline players.** 62 this season: near a cutoff or disputed, and well known. For the 51 with a published label the weight version matches the most
   common one on 31 and any printed one on 37. The sources disagree among themselves on 19 of the 37 with two or more.
-- **Hand corrections: only where two sources agree against the rule.** Tested by hiding one source at a time: over 166 such cases the
-  corrections match the hidden source 93 times, the rule 63 (the same player can count more than once). With one source against it, the rule
-  wins (scouts alone, scored on the NBA: rule 77 of 152, scouts 64). This season that is six players, in `HAND`.
+- **Hand corrections: only where two sources agree against the rule.** Tested by hiding one source at a time: over 167 such cases the
+  corrections match the hidden source 93 times, the rule 64 (the same player can count more than once). With one source against it, the rule
+  wins (scouts alone, scored on the NBA: rule 77 of 152, scouts 64). This season that is six players, in
+  `pipeline/college/position_fixes.json`. A player on two years' watch lists counts by the newer one (Ian Jackson: SF, then SG).
 - **Can't be settled:** forwards of 6'7" to 6'9" between Wing and Forward, and bigs of 6'9" to 6'11" between Forward and Center (Thomas Haugh, Milan Momcilovic,
-  Flory Bidunga, Alex Condon). Published sources split on them.
+  Flory Bidunga). Published sources split on them.
 
 ## Lineup spots
 

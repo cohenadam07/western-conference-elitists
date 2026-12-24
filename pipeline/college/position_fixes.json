@@ -1,0 +1,59 @@
+{
+ "note": "Players whose label is set by hand, for all their seasons: two or more published sources agree with each other and not with positions.py's rule. A board that prints two positions counts by the first. Checked December 24, 2026; look at the list again each fall.",
+ "sources": {
+  "HOF": "Hall of Fame position award watch lists, 2026-27",
+  "REC": "ESPN recruiting",
+  "NBD": "NBADraft.net board"
+ },
+ "players": {
+  "5174657": {
+   "name": "Alex Condon",
+   "label": "Forward",
+   "says": {
+    "HOF": "PF",
+    "NBD": "PF/C"
+   }
+  },
+  "5144495": {
+   "name": "Alijah Arenas",
+   "label": "Guard",
+   "says": {
+    "HOF": "SG",
+    "REC": "SG",
+    "NBD": "SG"
+   }
+  },
+  "5210824": {
+   "name": "Anthony Thompson",
+   "label": "Wing",
+   "says": {
+    "HOF": "SF",
+    "NBD": "SF"
+   }
+  },
+  "4894445": {
+   "name": "Braden Huff",
+   "label": "Forward",
+   "says": {
+    "HOF": "PF",
+    "REC": "PF"
+   }
+  },
+  "5210917": {
+   "name": "Bruce Branch III",
+   "label": "Wing",
+   "says": {
+    "HOF": "SF",
+    "NBD": "SF"
+   }
+  },
+  "5311896": {
+   "name": "Ivan Kharchenkov",
+   "label": "Wing",
+   "says": {
+    "HOF": "SF",
+    "NBD": "SF"
+   }
+  }
+ }
+}

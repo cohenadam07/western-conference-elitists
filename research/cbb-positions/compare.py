@@ -2,16 +2,19 @@
 Before and after the four positions (pipeline/college/positions.py, Dec 2026), without a rebuild.
 
     git archive origin/cbb-bundles | tar -x -C DIR
-    COLLEGE_HOME=DIR python3 research/cbb-positions/compare.py [--out PUBLIC] [--guard 78]
+    COLLEGE_HOME=DIR python3 research/cbb-positions/compare.py [--out PUBLIC] [--guard 77]
 
 Reads the published tables as they stood under the old three labels, takes ESPN's listing as whichever of G, F and C is
 left over once the old score's box and height parts are worked out again (the bundle does not hold the listing; against
 ESPN's own it is right for 99.9% of 2026-27 and 98.8% of a sample of 895 players of finished seasons), labels everybody
-by the new rule, and runs the site's own value, All-Savant, career and comp code on the result.
+by the new rule (careers from the published tables, all minutes, as positions.py's gate reads them), holds every label to
+final_rule.py, and runs the site's own value, All-Savant, career and comp code on the result.
 
 --out copies public/ there with the new labels in every CBB file, so the page and the checks can be run on it. It is a
 preview, not a build: the settle points stay as published, and a full build measures them again, so its numbers can
-differ in the last digit. --guard tries another height limit for guards (78 is 6'6"). Tables that already have four
+differ in the last digit. --guard tries another height limit for guards (77 is 6'5"). OUT/home
+holds the listings as worked out here, so positions.py's gate can be run on the preview:
+    COLLEGE_HOME=OUT/home python3 pipeline/college/positions.py gate SEASONS --public OUT Tables that already have four
 labels stop it.
 """
 import argparse
@@ -26,12 +29,14 @@ from collections import Counter, defaultdict
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "pipeline", "college"))
 import allsavant as AS  # noqa: E402
 import build as B  # noqa: E402
 import cbbd_client as CC  # noqa: E402
 import college_value as CV  # noqa: E402
 import config as C  # noqa: E402
+import final_rule  # noqa: E402
 import positions as P  # noqa: E402
 
 LEFT = {"G": -0.2, "F": 0.12, "C": 0.3}          # the old blend's weight for a listing (0.2) times its place on the scale
@@ -76,15 +81,25 @@ def main():
     cuts = json.load(open(os.path.join(CC.HOME, "positions", "report.json")))
     if a.out:
         shutil.copytree(os.path.join(CV.PUBLIC, "cbb"), os.path.join(a.out, "cbb"), dirs_exist_ok=True)
-    docs, poys, left, hon = {}, 0, 0, defaultdict(list)
+    docs, poys, left, hon, seen = {}, 0, 0, defaultdict(list), defaultdict(list)
     for s in C.SEASONS:
         before = CV.read_doc(s)
         if "Big" not in {p[3] for p in before["players"]}:
             raise SystemExit(f"{s}: these tables do not have the old three labels; nothing to compare")
         listed = listings(before, cuts, json.load(open(os.path.join(CC.HOME, "positions", f"{s}.json"))))
         after = copy.deepcopy(before)
-        for p, x in zip(after["players"], listed):
-            p[3] = P.label(x, p[6])
+        own = [zip(before["samples"]["poss_g"], *((before["values"][k].get("rg") or before["values"][k]["r"]) for k in ("ast_pct", "tpar")))]
+        for p, x, (n, ast, threes) in zip(after["players"], listed, *own):
+            seen[p[0]].append((n or 0, ast or 0, threes or 0))
+            rates, fix = P.career(seen[p[0]]), P.FIXES.get(p[0])
+            p[3] = fix["label"] if fix else P.label(x, p[6], p[7], *rates)
+            want = final_rule.HAND[fix["name"]] if fix else final_rule.label(x, p[6], p[7], *rates)
+            if p[3] != want and a.guard == 78:
+                raise SystemExit(f"{s}: {p[1]} is a {p[3]} in positions.py and a {want} in final_rule.py")
+        if a.out:
+            os.makedirs(os.path.join(a.out, "home", "identity"), exist_ok=True)
+            with open(os.path.join(a.out, "home", "identity", f"{s}.json"), "w") as fh:
+                json.dump({p[0]: {"listed": x} for p, x in zip(after["players"], listed)}, fh)
         CV.apply_doc(after, s)
         final = s < C.CURRENT
         x, y = old_teams(before, final), AS.teams(after, final)

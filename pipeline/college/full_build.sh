@@ -18,7 +18,7 @@ python3 -W ignore bpi_pull.py 2025-26 2024-25 2023-24 || true
 python3 -W ignore ap_poll.py $LIVE 2026-27 || true
 python3 -W ignore ratings.py build $ALL
 python3 -W ignore ratings.py check 2023-24 2024-25 2025-26
-# ESPN's listing and height, no stats: a season's labels never depend on another season's
+# ESPN's listing, height, weight and two career rates: in season order, since each reads the earlier seasons' files
 python3 -W ignore positions.py $ALL
 python3 -W ignore settle.py $BOX $LIVE
 python3 -W ignore adjust.py
