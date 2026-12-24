@@ -41,5 +41,6 @@ test('every ball-screen stat is on the page with its explainer', () => {
 test('the team page shows the block and ranks it', () => {
   assert.match(teams, /xk\('Ball screens','tm_bs'\)/)
   assert.match(teams, /bs_d_ppp:1/)
+  assert.match(teams, /t\.bs&&t\.bs\.why\) h\+=/)      // the NBA's team table is behind: the reason, no numbers (B510)
   assert.match(teams, /\['Ball screens',\[\['Ball screens \/ 100 poss','bs_o_per100'/)
 })

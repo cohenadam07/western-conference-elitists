@@ -212,3 +212,74 @@ test('a write takes an analysis-only table\'s description from its source', asyn
     assert.deepEqual(after.dictionary, src.dictionary)
   } finally { writeFileSync(MAN, keep); rmSync(dir, { recursive: true, force: true }) }
 })
+
+// B487 (Dec 23 2026): a release-hosted table's past season (plays, shots, NBA and NFL player-games) was skipped by all of
+// the above, and the log did not say so. College football's 2014-2025 plays were published again and savant_sql went on
+// answering from the old ones. The catalog names each published file with its checksum, so a replaced one shows without
+// a download; a copy from before the manifest kept that checksum is held to its source once, a few a run.
+const planCfb = (change, env) => {
+  const man = P.readManifest(), e = man.tables['cfb.plays'], c = cat.sports.cfb.plays.seasons
+  const past = Object.keys(c).sort().slice(0, -1)
+  for (const s of past) Object.assign(e.seasons[s], { rows: c[s].rows, src_sha: c[s].sha256 })   // every copy made from the file the catalog names
+  change(e.seasons, past)
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'b487-'))
+  try {
+    const file = path.join(dir, 'parquet.json.gz')
+    P.writeManifest(man, file)
+    const r = plan('cfb', file, env)
+    assert.equal(r.status, 0, r.stderr)
+    const line = r.stdout.split('\n').find((l) => l.startsWith('  cfb.plays: '))
+    assert.ok(line, r.stdout)
+    return { out: r.stdout, past, cur: Object.keys(c).sort().at(-1), seasons: line.slice('  cfb.plays: '.length).trim().split(' ') }
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+}
+
+test('a release-hosted past season whose published file was replaced is written again, and only that one', () => {
+  const none = planCfb(() => {}, { PARQUET_RELEASE_LOOKS: '0' })
+  assert.deepEqual(none.seasons, [none.cur])
+  const one = planCfb((ss) => { ss['2018'].src_sha = 'f'.repeat(64) }, { PARQUET_RELEASE_LOOKS: '0' })
+  assert.deepEqual(one.seasons, ['2018', one.cur])
+  assert.match(one.out, /cfb\.plays: 1 \(2018\), first: its published file was replaced/)
+})
+
+test('as on Dec 23 2026: copies with no checksum of their file and another row count are all written again', () => {
+  const r = planCfb((ss, past) => { for (const s of past) { delete ss[s].src_sha; ss[s].rows += 1 } }, { PARQUET_RELEASE_LOOKS: '0' })
+  assert.deepEqual(r.seasons, [...r.past, r.cur])
+})
+
+test('a copy never held to its source is held to it once, newest first, within the cap', async () => {
+  const man = P.readManifest(), key = 'cfb.plays', s = Object.keys(cat.sports.cfb.plays.seasons).sort().at(-2)
+  const fresh = await now(key, man.tables[key], s)                     // one real download
+  const right = planCfb((ss, past) => { for (const x of past) delete ss[x].src_sha; Object.assign(ss[s], fresh) }, { PARQUET_RELEASE_LOOKS: '1' })
+  assert.deepEqual(right.seasons, [right.cur], 'right: nothing is written for it')
+  assert.match(right.out, /held to their source for the first time, and right: 1$/m)
+  assert.match(right.out, new RegExp(`left for the next runs: cfb\\.plays ${right.past.length - 1}$`, 'm'), 'and the rest are named, not passed over in silence')
+  const wrong = planCfb((ss) => { delete ss[s].src_sha; Object.assign(ss[s], fresh, { sha256: '0'.repeat(64) }) }, { PARQUET_RELEASE_LOOKS: '1' })
+  assert.deepEqual(wrong.seasons, [s, wrong.cur])
+  assert.match(wrong.out, /first: its values differ from its source/)
+})
+
+test('no first look is started once the run has spent its seconds on them, and the log names what is left', () => {
+  const none = planCfb((ss, past) => { for (const x of past) delete ss[x].src_sha }, { PARQUET_RELEASE_LOOK_SECONDS: '0' })
+  assert.deepEqual(none.seasons, [none.cur])
+  assert.doesNotMatch(none.out, /for the first time/)
+  assert.match(none.out, new RegExp(`left for the next runs: cfb\\.plays ${none.past.length}$`, 'm'))
+})
+
+test('a season just held to its source keeps the checksum of its file, and nothing else of its entry moves', () => {
+  const sh = readFileSync(path.join(ROOT, 'pipeline/dataroom/parquet_publish.sh'), 'utf8')
+  const block = sh.slice(sh.indexOf('keep_seen() {'), sh.indexOf('while read -r t seasons; do\n  [ -n "$t" ] || continue\n  [ "${REFUSED')) + 'keep_seen plays; keep_seen games'
+  assert.match(block, /writeManifest\(m\)/)
+  const MAN = path.join(ROOT, 'public/dataroom/parquet.json.gz'), keep = readFileSync(MAN)
+  try {
+    const before = P.readManifest(), r = spawnSync('bash', ['-c', `warn() { echo "warned $*"; }\n${block}`], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, SPORT: 'cfb', SEEN: `plays 2015 ${'a'.repeat(64)}\nplays 2016 ${'b'.repeat(64)}` } })
+    assert.equal(r.status, 0, r.stderr); assert.equal(r.stdout, '')
+    before.tables['cfb.plays'].seasons['2015'].src_sha = 'a'.repeat(64); before.tables['cfb.plays'].seasons['2016'].src_sha = 'b'.repeat(64)
+    assert.deepEqual(P.readManifest().tables, before.tables)
+  } finally { writeFileSync(MAN, keep) }
+})
+
+test('releaseSha: the published file\'s checksum for a release-hosted table, and nothing for any other', () => {
+  assert.equal(S.releaseSha('cfb', 'plays', '2018'), cat.sports.cfb.plays.seasons['2018'].sha256)
+  for (const [sp, t, s] of [['cfb', 'games', '2018'], ['nba', 'player_seasons', '1999-00'], ['cfb', 'plays', '1950']]) assert.equal(S.releaseSha(sp, t, s), null)
+})
