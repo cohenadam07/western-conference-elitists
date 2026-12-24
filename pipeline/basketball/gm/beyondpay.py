@@ -11,7 +11,8 @@ nothing, and keeping a good man on a fair deal is worth what he gives beyond tha
                         free not to offer them. Nothing for a man no team signed for the season after he left: every team passed
   a season to come      only while he is under contract; after that he must be paid again by whoever wants him
   a pick, draft rights  the four rookie-scale seasons at the slot's pay; after them the next deal is at the market
-  before 2005-06        his points as they are: salaries are in the grades from that season
+  before 2005-06        his points as they are (a pick's still for four seasons): salaries are in the grades from that season. A man given up, past the contract he left on, counts at
+                        the share of a player's points that has gone beyond his new pay since (BEYOND): keeping him was never free
 
 For titles (title=True) a played season counts at the minutes he played in that year's playoff run (playoff_share.py), only for a man who was
 there at its end, and whole: his pay is charged once, in the points. The one exception is a man given up, past the contract he left on: his old
@@ -25,6 +26,7 @@ import playoff_share as PS
 import trade_pay as TP
 
 FROM = 2006
+BEYOND = 0.32          # of what a regular who left gave past the contract he left on, the share beyond his new pay, 2005-06 on (tests_whatif.py measures it)
 RETAIN = ('re-signing', 'extension')
 
 
@@ -44,7 +46,7 @@ def run(aid, y):
 def slot(seasons, Y, ov, title=False):
     """A pick's or draft rights' seasons by its slot, less the slot's pay; nothing after the rookie deal."""
     if Y + 1 < FROM:
-        return dict(seasons)
+        return {y: v for y, v in dict(seasons).items() if y <= Y + 4}
     c = TP.pick_costs(Y + 1, ov, 1 if ov <= 30 else 2) or {}
     return {y: v if title and y < GR.NOW_SEASON else v - c[y] for y, v in seasons if y in c}
 
@@ -137,6 +139,8 @@ def lost(aid, pos, frm, free=False, title=False):
         return out
     day = GR.EV[aid][pos][0]
     y0 = GR.season_of(day)
+    if free and not GR.SN.in_season(day):                       # a deal that ran out on June 30: the first season without him is the next
+        y0 = max(y0, GR.season_of(f'{day[:4]}-07-01'))
     L = 0 if free else TP.contract(aid, frm, day) or 0
     nxt = GR.EV[aid][pos + 1][2]['to'] if free and pos + 1 < len(GR.EV[aid]) else None
     if nxt == frm:                                              # let go and signed again: he never left (George Hill, 2019)
@@ -148,10 +152,14 @@ def lost(aid, pos, frm, free=False, title=False):
     kept = GR._cm().on_the_day(aid, frm, day)
     y1 = min((y for y in s if y >= y0), default=y0)
     stay = lambda y: 1.0 if y < y0 + L else min(1.0, kept.get(y, 0.0) / (kept.get(y1) or 1.0)) if free else kept.get(y, 0.0)
-    if sum(v * stay(y) * GR.w(y, y0) for y, v in s.items() if y >= y0 + L and y >= FROM) < 0:
-        out = {y: v for y, v in out.items() if y < y0 + L or y < FROM}
-    if title:                                                   # a new deal has to be paid for: only what he gave beyond it was lost
-        out = {y: v if y < max(FROM, y0 + L) or y >= GR.NOW_SEASON else s.get(y, 0.0) * run(aid, y) for y, v in out.items()}
+    s = {y: v * BEYOND if y0 + L <= y < FROM else v for y, v in s.items()}
+    if sum(v * stay(y) * GR.w(y, y0) for y, v in s.items() if y >= y0 + L) < 0:
+        s = {y: v for y, v in s.items() if y < y0 + L}
+        out = {y: v for y, v in out.items() if y < y0 + L}
+    if not title:
+        out = s
+    else:                                                       # a new deal has to be paid for: only what he gave beyond it was lost
+        out = {y: v if y < y0 + L or y >= GR.NOW_SEASON else s.get(y, 0.0) * run(aid, y) for y, v in out.items()}
     return {y: v * stay(y) for y, v in out.items()}
 
 

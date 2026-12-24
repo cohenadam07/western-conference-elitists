@@ -234,7 +234,7 @@ class AfterPay(unittest.TestCase):
             v = [p for _, p in pts]
             self.assertEqual(v, sorted(v))
             self.assertLess(P.bought(int(e[:4]), 0.02), 3)
-            self.assertGreater(P.bought(int(e[:4]), 0.35), 3 * P.bought(int(e[:4]), 0.10))         # stars cost more than their share
+            self.assertGreater(P.bought(int(e[:4]), 0.35), 3 * P.bought(int(e[:4]), 0.10))
 
 
 class WhatTheJobCameWith(unittest.TestCase):

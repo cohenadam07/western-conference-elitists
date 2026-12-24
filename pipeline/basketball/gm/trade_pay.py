@@ -5,7 +5,7 @@ The value grade counts what a player gives. This one, shown beside it and never 
   after pay = value while his contract lasts, less the points a salary like his buys (pay_buys.py)
 
 What a salary buys: the points that players worth that much gave, by the Value tab's price of a player (1.1, Dec 24, 2026; until then one price for
-every point, so a star's salary was charged too little against the Value tab). So a man paid what he is worth counts nothing after pay, and
+every point above the minimum, which charged a star's salary too little and a small one too much). So a man paid what he is worth counts nothing after pay, and
 neither does a replacement player on the minimum.
 
 Only seasons under contract count (after them he must be paid again, by whoever wants him): the season in progress by the share left

@@ -256,7 +256,7 @@ def _streams(did):
             for y in st:
                 st[y] *= 1 - luck.get('same', 0.0)
             for y, v in luck.get('lottery', ()):
-                if int(d['date'][:4]) + 1 < BP.FROM or int(y) <= int(d['date'][:4]) + 4:      # as long as the slot is counted (beyondpay.slot)
+                if int(y) <= int(d['date'][:4]) + 4:      # as long as the slot is counted (beyondpay.slot)
                     st[int(y)] -= v
         out.append(dict(st))
     return tuple(out)

@@ -1,8 +1,8 @@
 """pay_buys.py: how many points a salary buys, on the Value tab's price of a player (Adam, Dec 24, 2026: "a 1a is just more valuable if they can be
 the driver of a championship team. The goal is championships.").
 
-Until now every point cost the same here. The Value tab (contract_value/title_price.py) prices a season by how much likelier it makes a title, so a
-point in a star costs more than a point in a bench player, and the two pages have to agree on whether a man is worth his pay. Here:
+Until now every point cost the same here. The Value tab (contract_value/title_price.py) prices a season by how much likelier it makes a title, and
+the two pages have to agree on whether a man is worth his pay. Here:
 
   1. every player-season since 2005-06 gets the Value tab's worth, a share of that season's cap;
   2. the points that players worth about that much gave are averaged, by era: that is what pay of that size buys.
@@ -12,7 +12,7 @@ matters, because titles are counted on their own (whatif.py) and would be in the
 
     python3 pay_buys.py        # after grade.py's inputs -> out/pay_buys.json: {era: [[share of the cap, points], ...]}
 """
-import collections, json, os, sys
+import json, os, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))

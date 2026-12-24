@@ -116,6 +116,8 @@ def by_hand(j, i, out):
                 if not a.startswith('player:') and a not in sent and f"player:{(G.A[a].get('became') or '').replace('player:', '')}" not in drafted:
                     e = next(e for e in G.BYTX[d['tx']] if e['to'] == team and e['asset'] == a)
                     held, (Y, ov) = dict(G.held(a, G.pos_of(a, d['tx'], e['kind'], e['from'], e['to'], e['date']))), (G.A[a].get('year'), G.A[a].get('overall'))
+                    if a.startswith('pick:') and Y and Y < 2005:
+                        held = {y: v for y, v in held.items() if y <= Y + 4}
                     if held and a.startswith('pick:') and Y >= 2005:                 # a pick: its four rookie seasons, less the slot's pay
                         cost = TP.pick_costs(Y + 1, ov or TP.slot_like(held, G.TODAY), 1 if (ov or TP.slot_like(held, G.TODAY)) <= 30 else 2)
                         held = {y: v - cost[y] for y, v in held.items() if y in cost}
@@ -131,7 +133,7 @@ def by_hand(j, i, out):
     if first['type'] == 'draft':
         Y, ov, _ = rw = G.rights_window(f"player:{first['player_br']}", first['date'])
         cost = TP.pick_costs(Y + 1, ov, 1 if ov <= 30 else 2) if Y >= 2005 else None
-        want.update({y: -(v - cost[y] if cost else v) for y, v in G.slot_held(*rw) if not cost or y in cost})
+        want.update({y: -(v - cost[y] if cost else v) for y, v in G.slot_held(*rw) if (y in cost if cost else y <= Y + 4)})
     for k in out:                                                 # luck in the draft is out of the score already, so taking the pick out does not take it again
         if j.moves[k]['type'] == 'draft':
             if len(out) > 1:
@@ -145,7 +147,7 @@ def by_hand(j, i, out):
 
 
 def luckless(want, luck, Y):
-    lot = {y: v for y, v in luck.get('lottery', ()) if Y < 2005 or y <= Y + 4}
+    lot = {y: v for y, v in luck.get('lottery', ()) if y <= Y + 4}
     return {y: want.get(y, 0) * (1 - luck.get('same', 0.0)) - lot.get(y, 0) for y in set(want) | set(lot)}
 
 
@@ -191,10 +193,12 @@ class ByHand(unittest.TestCase):
         self.assertIn(i, W.fall(set(brought), j.m))
 
     def test_wade(self):
-        """Riley without Wade gives up nearly two titles and about 45 wins beyond Wade's pay (his luck in that lottery is out already)."""
+        """Riley without Wade gives up nearly two titles and about 44 wins beyond Wade's pay (his luck in that lottery is out already).
+        By hand, his 13 seasons there gave 1,985 points beyond what his salaries bought, 2004 and 2005 whole; 1,405 with
+        the average No. 5 pick's four rookie seasons and the luck out."""
         j = job('Pat Riley')
         p, t = j.score(W.fall({move(j, type='draft', player='Dwyane Wade')}, j.m))
-        self.assertAlmostEqual(p, -1449, delta=150)
+        self.assertAlmostEqual(p, -1405, delta=60)
         self.assertAlmostEqual(t, -1.92, delta=0.2)
 
 
@@ -242,6 +246,38 @@ class BestAndWorst(unittest.TestCase):
         self.assertAlmostEqual(won[2006], G.VAL[(vid, 2006)] * PS.share(vid, 2006), delta=0.1)
         self.assertAlmostEqual(won[2011], pts[2011] * PS.share(vid, 2011) * kept[2011], delta=0.1)
         self.assertLess(won[2011], 0.6 * G.VAL[(vid, 2011)] * PS.share(vid, 2011) * kept[2011])
+
+    def test_a_star_who_walked(self):
+        """Dallas let Jalen Brunson go on June 30, 2022: his first season elsewhere is the one that began that fall. From there on his Knicks
+        seasons less their pay, by the chance he would have stayed. (Until Dec 24, 2026 a deal that ran out in June counted as if no one had signed him.)"""
+        a = 'player:brunsja01'
+        at = next(n for n, x in enumerate(G.EV[a]) if x[2]['from'] == 'DAL' and x[0] == '2022-06-30')
+        cost, pts, kept = B.lost(a, at, 'DAL', free=True), B.full(a, at), G._cm().on_the_day(a, 'DAL', '2022-06-30')
+        self.assertAlmostEqual(cost[2023], pts[2023], delta=0.1)
+        self.assertAlmostEqual(cost[2024], pts[2024] * kept[2024] / kept[2023], delta=0.1)
+        self.assertGreater(sum(v for y, v in cost.items() if y <= LAST), 200)
+
+    def test_the_share_beyond_new_pay(self):
+        """BEYOND, measured again: regulars (60 points or more in a season, about two wins) who left since July 2005, past the contract they left on."""
+        raw = net = n = 0
+        for a, ev in G.EV.items():
+            for at, (day, _, e) in enumerate(ev):
+                free = e['kind'] in ('lapsed (inferred)', 'release', 'waive')
+                if not a.startswith('player:') or day < '2005-07-01' or not (free or e['kind'] == 'trade') or e['from'] in G.NON_TEAM or G.in_rights(a, at) or G.signed_and_traded(a, at):
+                    continue
+                y0 = G.season_of(day) + (free and not G.SN.in_season(day) and day[5:7] < '07')
+                if free and (at + 1 >= len(ev) or ev[at + 1][2]['to'] == e['from'] or G.season_of(ev[at + 1][0]) > y0 + 1):
+                    continue
+                first, kept = y0 + (0 if free else TP.contract(a, e['from'], day) or 0), G._cm().on_the_day(a, e['from'], day)
+                held = {y: v for y, v in dict(G.held(a, at)).items() if first <= y <= LAST}
+                if max(held.values(), default=0) < 60:
+                    continue
+                cost, k1 = B.lost(a, at, e['from'], free=free), kept.get(min(held)) or 1.0
+                raw += sum(v * (min(1.0, kept.get(y, 0) / k1) if free else kept.get(y, 0)) for y, v in held.items())
+                net += sum(cost.get(y, 0) for y in held)
+                n += 1
+        self.assertGreater(n, 350)
+        self.assertAlmostEqual(net / raw, B.BEYOND, delta=0.04)
 
     def test_by_itself(self):
         """Immanuel Quickley for New York: what he gave until the trade to Toronto (December 2023), then what he was worth that day beyond
