@@ -690,6 +690,7 @@ Torvik: the one URL, 10 seconds apart, not repeated within a week.
 
 ## The 20 most borderline players, 2025-26
 
+The rule of 2025-26, replaced in December 2026 by ESPN's listing and height (`pipeline/college/positions.py`).
 Qualified players nearest a cut. Team is the ESPN team id. Full report: `~/Basketball-Savant/out/cbb/positions/report.json`.
 
 | Player | Team | Height | Listed | Label | Between | Distance |

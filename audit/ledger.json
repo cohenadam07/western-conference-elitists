@@ -2398,14 +2398,14 @@
    ]
   },
   {
-   "id": "cbb.pos (CBB Savant): Guard, Wing or Big, and every position pool built on it",
-   "definition": "A blend of box score (50%), height (30%) and ESPN's listing (20%), cut at two fixed points; then a listed forward or center 6'8\" or taller who rebounds like a center is a Big, and a listed guard 6'5\" or shorter is a Guard.",
-   "covers": "every D1 player-season on the site, 2009-10 on (not 2011-12 or 2012-13). In the season in progress a player under 300 possessions keeps last season's label, unless the guard rule names him",
-   "inputs": "ESPN box scores, heights and listed positions; the scales and cuts in positions/report.json on the cbb-bundles branch",
-   "second_calc": "positions.py gate reads the published table and ESPN's listing alone, without the score or the cuts: no listed guard 6'5\" or shorter may be anything but a Guard. test_positions.py works the score out by hand to 0.005",
-   "totals": "at least 90% of a season's players must have a listing on file, or the gate fails",
-   "cases": "Caleb Holt 2026-27 (score -0.05, Guard by the rule), and made-up players at 6'5\" and 6'6\", with a forward listing, with no height and on a thin sample, in pipeline/college/test_positions.py",
-   "outside": "NBA Savant's label for the 328 listed guards who reached the NBA: the two sites agree on 86%, against 81% before the guard rule (research/cbb-positions/README.md)",
+   "id": "cbb.pos (CBB Savant): Guard, Wing, Forward or Center, and every position pool built on it",
+   "definition": "ESPN's listing split by height, no stats. A listed guard is a Guard to 6'5\" and a Wing above it; a listed forward is a Wing to 6'7\", a Forward at 6'8\" or 6'9\" and a Center from 6'10\"; a listed center is a Center. The card's lineup spots (savant-cbb.js spots, from 2024-25) are a separate estimate and do not touch the label.",
+   "covers": "every D1 player-season on the site, 2009-10 on (not 2011-12 or 2012-13). Every season changes together: a build that finds the old Guard, Wing and Big anywhere stops (positions.check_labels)",
+   "inputs": "ESPN's listed position and height (identity.py). Lineup spots: the five men of each lineup on file, their position, height, weight and assist rate",
+   "second_calc": "positions.py gate works every published label out again from ESPN's listing and the published height with its own copy of the rule, and test_positions.py holds the two copies to each other at every height. Lineup spots: counted a second way in Python for 8,231 player-seasons, none different (research/cbb-positions/README.md)",
+   "totals": "at least 90% of a season's players must have a listing and a height, and each group must stay inside its usual share of the table (Guard 35 to 60%, Wing 15 to 35, Forward 8 to 25, Center 6 to 22), or the gate fails",
+   "cases": "seven players with their ESPN listing and height (Holt, Yessoufou, Allen, Ibukunoluwa, Boozer, Lendeborg, Krivas), both sides of every line, the finer listings, and missing heights and listings, in pipeline/college/test_positions.py",
+   "outside": "Four outside tests in research/cbb-positions/README.md: NBA Savant's label for 1,252 college players who got there, the Hall of Fame's watch lists by position (276 players), ESPN's recruiting positions (4,464) and opening-tip jumpers (292 teams)",
    "gate": "positions.py gate, in the cloud refresh's audit gate (cloud_run.sh) and at the end of the full build; npm run check:cbb-positions on every pull request",
    "checks": [
     "pipeline/college/test_positions.py",

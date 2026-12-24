@@ -1,11 +1,11 @@
 """
-The position rules (positions.py), through the code the nightly run and the full build call: apply_cuts and relabel.
+The position rule (positions.py), through the code the nightly run and the full build call: write and gate.
 
     python3 pipeline/college/test_positions.py       (npm run check:cbb-positions)
 
-The scales and cuts are the published ones (positions/report.json on the cbb-bundles branch, Dec 24 2026). The
-players' lines are the published 2026-27 table's through December 23, 2026, garbage time in. A second calculation,
-`by_hand` below, works the score out from the docstring's formula without positions.py.
+CASES are real players as ESPN listed them on December 24, 2026, with the label worked out by hand from the rule in
+positions.py's docstring. The gate's own copy of the rule is compared with label() at every height, and the page's note
+is read for the same heights.
 """
 import gzip
 import json
@@ -15,110 +15,109 @@ import sys
 import tempfile
 import unittest
 
-import pandas as pd
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import allsavant as AS  # noqa: E402
 import positions as P  # noqa: E402
 
-CUTS = {"box_mean": 2.6246855663938065, "box_sd": 0.5399897560151569, "ht_mean": 77.46676363636364, "ht_sd": 3.336186621365949,
-        "trb_center": 15.17067954034107, "cut_guard_wing": -0.40129281568486913, "cut_wing_big": 0.6874392827526792}
+CASES = [("Caleb Holt", "G", 77.0, "Guard"), ("Tounde Yessoufou", "G", 77.0, "Guard"), ("Amari Allen", "G", 78.0, "Wing"),
+         ("Tim Ibukunoluwa", "G", 80.0, "Wing"), ("Cameron Boozer", "F", 80.0, "Forward"), ("Yaxel Lendeborg", "F", 81.0, "Forward"),
+         ("Motiejus Krivas", "C", 86.0, "Center")]
 
 
-def man(eid, listed, ht, trb, ast, stl, blk, pf, poss):
-    est = 2.130 + 8.668 * trb / 100 - 2.486 * stl / 100 + 0.992 * pf - 3.536 * ast / 100 + 1.667 * blk / 100
-    return dict(eid=eid, listed=listed, ht=ht, trb=trb, est_raw=est, poss=poss, name=eid)
-
-
-HOLT = man("5142722", "G", 77.0, 13.78476, 9.16, 4.42, 0.88, 0.0484, 710)
-
-
-def by_hand(m):
-    """The score from the published formula, one man at a time."""
-    zb = (m["est_raw"] - 2.6246856) / 0.5399898
-    zh = (m["ht"] - 77.4667636) / 3.3361866
-    listed = {"G": -1.0, "F": 0.6, "C": 1.5}[m["listed"]]
-    trust = m["poss"] / (m["poss"] + 300)
-    return 0.5 * (trust * zb + (1 - trust) * zh) + 0.3 * zh + 0.2 * listed
-
-
-class Rules(unittest.TestCase):
+class Rule(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
-        self.was = (P.OUT, P.frame)
-        P.OUT = self.dir.name
-        json.dump(CUTS, open(os.path.join(P.OUT, "report.json"), "w"))
+        self.was = (P.OUT, P.CC.HOME)
+        P.CC.HOME, P.OUT = self.dir.name, os.path.join(self.dir.name, "positions")
+        os.makedirs(os.path.join(self.dir.name, "identity"))
 
     def tearDown(self):
-        P.OUT, P.frame = self.was
+        P.OUT, P.CC.HOME = self.was
         self.dir.cleanup()
 
-    def run_season(self, men, how="apply_cuts", last=None):
-        P.frame = lambda season: pd.DataFrame(men)
-        if last:
-            json.dump(last, open(os.path.join(P.OUT, "2025-26.json"), "w"))
-        if how == "apply_cuts":
-            P.apply_cuts("2026-27", log=lambda m: None)
-        else:
-            P.relabel(["2026-27"], log=lambda m: None)
-        return json.load(open(os.path.join(P.OUT, "2026-27.json")))
+    def season(self, men, season="2026-27"):
+        """men: {id: (listed, height)} -> what the nightly run writes."""
+        with open(os.path.join(self.dir.name, "identity", f"{season}.json"), "w") as fh:
+            json.dump({e: {"listed": x, "ht": h} for e, (x, h) in men.items()}, fh)
+        P.write([season], log=lambda m: None)
+        with open(os.path.join(P.OUT, f"{season}.json")) as fh:
+            return json.load(fh)
 
-    def test_holt_scores_as_a_wing_and_is_a_guard(self):
-        self.assertAlmostEqual(by_hand(HOLT), -0.05, places=2)          # the site's own score that day
-        for how in ("apply_cuts", "relabel"):
-            self.assertEqual(self.run_season([HOLT], how)["5142722"], [-0.05, "Guard"], how)
+    def test_real_players(self):
+        out = self.season({n: (x, h) for n, x, h, _ in CASES})
+        self.assertEqual({n: v[1] for n, v in out.items()}, {n: want for n, _, _, want in CASES})
 
-    def test_the_line_is_6_5(self):
-        men = [dict(HOLT, eid="65"), dict(HOLT, eid="66", ht=78.0), dict(HOLT, eid="fwd", listed="F"), dict(HOLT, eid="none", ht=float("nan"))]
-        out = self.run_season(men)
-        self.assertEqual({e: v[1] for e, v in out.items()}, {"65": "Guard", "66": "Wing", "fwd": "Wing", "none": "Wing"})
-        for m in men[:3]:
-            self.assertAlmostEqual(out[m["eid"]][0], by_hand(m), delta=0.0051)
+    def test_both_sides_of_every_line(self):
+        for listed, h, want in (("G", 77, "Guard"), ("G", 78, "Wing"), ("G", 84, "Wing"), ("F", 75, "Wing"), ("F", 79, "Wing"), ("F", 80, "Forward"),
+                                ("F", 81, "Forward"), ("F", 82, "Center"), ("C", 71, "Center"), ("C", 90, "Center")):
+            self.assertEqual(P.label(listed, h), want, (listed, h))
 
-    def test_every_guard_listing_counts(self):
-        out = self.run_season([dict(HOLT, eid=x, listed=x) for x in ("G", "PG", "SG", "SF")])
-        self.assertEqual({e: v[1] for e, v in out.items()}, {"G": "Guard", "PG": "Guard", "SG": "Guard", "SF": "Wing"})
+    def test_the_second_calculation_agrees_at_every_height(self):
+        for listed, rule in P.SECOND.items():
+            for half in range(2 * 66, 2 * 92):
+                if half % 2 == 0:
+                    self.assertEqual(rule(half / 2), P.label(listed, half / 2), (listed, half / 2))
 
-    def test_a_big_is_still_a_big(self):
-        big = man("big", "F", 80.0, 17.0, 32.0, 2.0, 2.0, 0.04, 900)    # a passing big: the size rule's case
-        self.assertLess(by_hand(big), CUTS["cut_wing_big"])
-        self.assertEqual(self.run_season([big])["big"][1], "Big")
+    def test_the_finer_listings(self):
+        for listed, h, want in (("PG", 74, "Guard"), ("SG", 78, "Wing"), ("SF", 78, "Wing"), ("PF", 81, "Forward"), ("G-F", 77, "Wing"), ("F-C", 83, "Center"), ("F/C", 81, "Forward")):
+            self.assertEqual(P.label(listed, h), want, listed)
 
-    def test_a_thin_sample_cannot_carry_wing_over_the_rule(self):
-        """Last season's file still says Wing until it is relabelled: the nightly run must not bring that back."""
-        thin = dict(HOLT, poss=120)
-        tall = dict(HOLT, eid="tall", ht=78.0, poss=120)
-        out = self.run_season([thin, tall], last={"5142722": [0.0, "Wing"], "tall": [0.8, "Big"]})
-        self.assertEqual(out["5142722"][1], "Guard")
-        self.assertEqual(out["tall"][1], "Big", "everyone else still keeps last season's on a thin sample")
+    def test_what_is_missing_is_never_read_as_tall(self):
+        nan = float("nan")
+        for h in (None, nan, 0, ""):
+            self.assertEqual([P.label(x, h) for x in ("G", "F", "C", None, "NA")], ["Guard", "Forward", "Center", None, None], h)
+        for listed in (None, "NA", "ATH", ""):
+            self.assertEqual([P.label(listed, h) for h in (74, 78, 80, 83)], ["Guard", "Wing", "Forward", "Center"], listed)
+
+    def test_no_stat_and_no_other_season_can_move_him(self):
+        """Last season's label is not read, unlike the old blend's carry-over."""
+        os.makedirs(P.OUT)
+        with open(os.path.join(P.OUT, "2025-26.json"), "w") as fh:
+            json.dump({"holt": [-0.05, "Wing"]}, fh)
+        self.assertEqual(self.season({"holt": ("G", 77.0)})["holt"], [None, "Guard"])
+
+    def test_old_and_new_labels_never_mix(self):
+        P.check_labels("2026-27", ["Guard", "Center", None])
+        with self.assertRaises(SystemExit):
+            P.check_labels("2025-26", ["Guard", "Wing", "Big"])
 
     def test_the_gate_stops_a_publish(self):
-        pub, was = os.path.join(self.dir.name, "public"), P.CC.HOME
-        os.makedirs(os.path.join(pub, "cbb", "s")), os.makedirs(os.path.join(self.dir.name, "identity"))
-        json.dump({"a": {"listed": "G"}, "b": {"listed": "G"}, "c": {"listed": "F"}}, open(os.path.join(self.dir.name, "identity", "2026-27.json"), "w"))
+        men = {f"g{i}": ("G", 74.0) for i in range(9)} | {f"w{i}": ("F", 78.0) for i in range(5)} | {f"f{i}": ("F", 80.0) for i in range(3)} | {f"c{i}": ("C", 83.0) for i in range(3)}
+        labels = {e: v[1] for e, v in self.season(men).items()}
+        pub = os.path.join(self.dir.name, "public")
+        os.makedirs(os.path.join(pub, "cbb", "s"))
 
-        def publish(pos_a, extra=()):
-            rows = [["a", "A", 77.0, pos_a], ["b", "B", 78.0, "Wing"], ["c", "C", 76.0, "Wing"], *extra]
+        def publish(changed=None, drop=0):
+            rows = [[e, e.upper(), men[e][1], {**labels, **(changed or {})}[e]] for e in men]
+            rows += [[f"x{i}", "X", 75.0, "Guard"] for i in range(drop)]
             with gzip.open(os.path.join(pub, "cbb", "s", "2026-27.json.gz"), "wt") as fh:
                 json.dump({"cols": ["id", "name", "ht", "pos"], "players": rows}, fh)
             return P.gate(["2026-27"], pub)
 
-        try:
-            P.CC.HOME = self.dir.name
-            self.assertEqual(publish("Guard"), [])
-            self.assertEqual(len(publish("Wing")), 1)
-            self.assertEqual(len(publish("Guard", [["x", "X", 75.0, "Guard"]])), 1, "a listing file that is mostly missing is not a pass")
-        finally:
-            P.CC.HOME = was
+        self.assertEqual(publish(), [])
+        self.assertEqual(len(publish({"g0": "Wing"})), 1)
+        self.assertEqual(len(publish({"c0": "Big"})), 1, "an old label")
+        self.assertEqual(len(publish({"f0": None})), 1, "a player with a listing and no label")
+        self.assertEqual(len(publish(drop=3)), 1, "a listing file that is missing players is not a pass")
+        self.assertTrue(any("Wings are" in x for x in publish({f"w{i}": "Guard" for i in range(5)})), "a group far off its usual size")
+
+    def test_all_savant_seats(self):
+        """Two guards, the best two of wings and forwards together, a center."""
+        men = [("g1", "Guard", 9), ("g2", "Guard", 8), ("f1", "Forward", 7), ("f2", "Forward", 6), ("w1", "Wing", 5), ("c1", "Center", 1), ("g3", "Guard", 7.5)]
+        rows = [[i, i, "1", pos, "Sr", None, None, None, None, None, None, True, 2, True] for i, pos, _ in men]
+        doc = dict(season="2025-26", through="2026-04-06", players=rows, values={"value": {"r": [v for *_, v in men]}})
+        first = AS.teams(doc, True)["national"]["1"]
+        self.assertEqual([(x["id"], x["slot"]) for x in first], [("g1", "Guard"), ("g2", "Guard"), ("f1", "Forward"), ("f2", "Forward"), ("c1", "Center")])
 
     def test_the_page_says_what_the_code_does(self):
-        t = open(os.path.join(HERE, "..", "..", "public", "college-basketball-savant.html"), encoding="utf-8").read()
+        with open(os.path.join(HERE, "..", "..", "public", "college-basketball-savant.html"), encoding="utf-8") as fh:
+            t = fh.read()
         note = re.search(r"function posNote\(\)\{.*?\n", t).group(0)
-        for k, words in (("box", "box score"), ("height", "height"), ("listed", "ESPN listing")):
-            self.assertIn(f"his {words} ({round(100 * P.WEIGHTS[k])}%)", note)
         feet = lambda n: f"{n // 12}′{n % 12}″"  # noqa: E731
-        self.assertIn(f"guard who is {feet(P.GUARD_MAX_HT)} or shorter is always a Guard", note)
-        self.assertIn(f"forward or center who is {feet(P.BIG_MIN_HT)} or taller", note)
+        for words in (f"a listed guard, {feet(P.GUARD_MAX_HT)} or shorter", f"a listed forward {feet(P.WING_MAX_HT)} or shorter",
+                      f"a listed forward, {feet(P.WING_MAX_HT + 1)} or {feet(P.FORWARD_MAX_HT)}", f"a listed forward {feet(P.FORWARD_MAX_HT + 1)} or taller"):
+            self.assertIn(words, note)
         self.assertEqual(t.count("+posNote()"), 2, "on the player card and under the All-Savant Teams")
 
 

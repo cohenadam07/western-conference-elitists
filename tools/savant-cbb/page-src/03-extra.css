@@ -137,3 +137,14 @@ a.ast-card:hover{text-decoration:none}
 .tbl td.val small{display:block;color:var(--muted);font-size:11px;white-space:nowrap}
 @media (max-width:760px){.tbl td.val small{white-space:normal;max-width:76px;margin-left:auto}}
 @media (max-width:760px){.tbl.aw td a{white-space:normal}.tbl.aw th,.tbl.aw td{padding-left:4px;padding-right:4px}}
+/* the four positions' note and the estimated lineup spots. Navy, not the percentile scale: a share is not a grade */
+.posn ul{margin:0 0 10px;padding-left:18px}
+.posn li{margin:4px 0}
+.spots{display:grid;gap:8px;margin:4px 0 12px}
+.spot{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
+.spot b{font-weight:600;font-variant-numeric:tabular-nums}
+.spot b small{font-weight:500;font-size:11.5px;color:var(--muted)}
+.spot .bar{grid-area:auto}
+.spot .f{background:var(--sel)}
+.spot .num{text-align:right}
+@media (max-width:420px){.seg button[data-lpos]{padding:0 10px}}

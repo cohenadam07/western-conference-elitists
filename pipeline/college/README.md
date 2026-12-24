@@ -23,7 +23,7 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `aggregate.py` | One formula per stat. `rates()` serves seasons, splits and games alike. `one_man_per_id()`: when ESPN puts two men under one id, the man its record names keeps his own schools' games (`SHARED_ID_TEAMS`, checked by hand); an id not in that list is left out |
 | `ratings.py` | Our team ratings, the market's, and the walk-forward test |
 | `adjust.py` | Opponent adjustment and the transfer test that picks the method |
-| `positions.py` | Guard, wing, big: box estimate, height and listing blended, plus two rules: a forward or center 6'8" or taller who rebounds like a center is a big, and a listed guard 6'5" or shorter is a guard. `relabel` puts every player on the published scales and cuts (what `full_build.sh` runs); without it the script chooses them anew, which needs NBA Savant's old three positions |
+| `positions.py` | Guard, Wing, Forward, Center from ESPN's listing and the height, no stats: a listed guard is a Guard to 6'5" and a Wing above; a listed forward is a Wing to 6'7", a Forward to 6'9" and a Center above; a listed center is a Center. `gate` checks what was published by a second calculation. Why, and the tests: `research/cbb-positions/` |
 | `audit_shotstats.py` | 1.7.0's stats recounted: shots and assists against `shots.pkl`, the four-factor on/off, rim defense and who-assists-whom by plain loops, and the games counted by hand (`cases`); `npm run check:audit-cbb-shotstats`, the publish gate |
 | `settle.py` | Settle points |
 | `xfg.py`, `rapm.py` | Shot quality; box impact and RAPM |

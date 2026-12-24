@@ -557,6 +557,7 @@ export function buildCbbLab({ publicDir }) {
   const seasons = idx.seasons.map((s) => s.season).sort().reverse()
   const files = {}
   const info = {}
+  const posSeen = new Set()
   for (const season of seasons) {
     const doc = readJson(path.join(root, 's', `${season}.json.gz`))
     const P = doc.players
@@ -623,16 +624,19 @@ export function buildCbbLab({ publicDir }) {
       xp,
       est,
     }
+    for (const r of P) if (r[C.pos]) posSeen.add(r[C.pos])
     info[season] = { rows: n, qualified: P.filter((r) => r[C.qual]).length, in_progress: inProg }
   }
   const has = (k) => byKey.has(k)
+  // four groups since Dec 2026; a table from before that has Big for the last two
+  const positions = ['Guard', 'Wing', 'Forward', 'Center', 'Big'].filter((p) => posSeen.has(p))
   const presets = [
     { name: 'Best players', rank: 'value', cols: ['bi', 'pts', 'ts', 'ast', 'reb'] },
     { name: 'Most impact (RAPM)', rank: 'rapm', cols: ['rapm_o', 'rapm_d', 'onoff', 'bi', 'value'] },
     { name: 'Shot makers', rank: 'shotmk', cols: ['ts', 'rim_fg', 'mid_fg', 'fg3', 'ft'] },
     { name: 'Pure shooters', rank: 'fg3', cols: ['tpar', 'c3_fg', 'ab3_fg', 'ft', 'uast70'] },
     { name: 'Playmakers', rank: 'ast_pct', cols: ['ast', 'ast_to', 'tov_pct', 'usg'] },
-    { name: 'Rim protectors', rank: 'blk_pct', cols: ['drb_pct', 'stl_pct', 'pf', 'bi'], pos: 'Big' },
+    { name: 'Rim protectors', rank: 'blk_pct', cols: ['drb_pct', 'stl_pct', 'pf', 'bi'], pos: posSeen.has('Center') ? 'Center' : 'Big' },
     { name: 'Freshmen', rank: 'value', cols: ['bi', 'pts', 'ts', 'usg'], expMax: 1 },
   ].filter((p) => has(p.rank)).map((p) => ({ ...p, cols: p.cols.filter(has) }))
   const meta = {
@@ -652,7 +656,7 @@ export function buildCbbLab({ publicDir }) {
         open: idx.default_season && seasons.includes(idx.default_season) ? idx.default_season : seasons[0],
         windows: [],
         windowLabels: {},
-        positions: ['Guard', 'Wing', 'Big'],
+        positions,
         bases: [['pos', 'His position'], ['league', 'All of D1'], ['cohort', 'Your filters']],
         pool: 'qualified D1 players',
         qualify: `Qualified: ${Math.round((reg.qual_min_share || 0.3) * 100)}% of his team's minutes. RAPM ranks only players with ${reg.rapm_min}+ on-court possessions.`,
