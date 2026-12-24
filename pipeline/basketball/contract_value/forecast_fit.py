@@ -147,14 +147,16 @@ LEAST = 0.25             # a season with fewer of its games than this, the rest 
 def outcomes(b, d, last):
     """What each player went on to do, one frame for each season ahead. `ms` is his share of his team's minutes in the games he could play,
     so a game lost hurt counts neither for him nor against him, and a season lost nearly whole is not known. Out of the league is zero.
-    `played` is his share of all his team's minutes, missed games and all."""
+    `played` is his share of all his team's minutes, missed games and all. `usg` is his usage against the average at his position, held toward it."""
+    usual = d[d.usg.notna()].assign(v=lambda x: x.usg.astype(float) * x.poss).groupby(["y", "pos"])[["v", "poss"]].sum().pipe(lambda g: g.v / g.poss)
+    use = lambda q: pd.to_numeric(q.usg) - F.at(usual, q.index.get_level_values(1), q.pos).values  # noqa: E731
     k_ = d.assign(bc=d.bp - F.at(d.assign(v=d.bp * d.poss).groupby(["y", "pos"])[["v", "poss"]].sum().pipe(lambda g: g.v / g.poss), d.y, d.pos).values).set_index(["id", "y"])
     role = b.assign(lost=((b.hurt0 > F.OUT_LONG) & (b.gs0 < LEAST)).astype(float), role0=b.role0 * b.here0).set_index(["id", "y"])[["role0", "lost"]]
     out = []
     for h in range(1, F.AHEAD + 1):
         q, r = F.at(k_, b.id, b.y + h), F.at(role, b.id, b.y + h)
         o = pd.DataFrame({"known": (b.y + h <= last).values & ~(r.lost.fillna(0).values > 0), "poss": q.poss.fillna(0).values, "rate": q.rate.fillna(0).values, "bpm": q.bp.fillna(0).values, "bc": q.bc.fillna(0).values,
-                          "onoff": q.oo.fillna(0).values, "ow": np.where(q.oo.notna(), q.ow.fillna(0), 0), "ms": r.role0.fillna(0).values, "played": (q["min"] / (48 * q.G)).fillna(0).values})
+                          "usg": (use(q) * q.poss / (q.poss + F.LOOK["usg"][3])).fillna(0).values, "onoff": q.oo.fillna(0).values, "ow": np.where(q.oo.notna(), q.ow.fillna(0), 0), "ms": r.role0.fillna(0).values, "played": (q["min"] / (48 * q.G)).fillna(0).values})
         out.append(o)
     return out
 
@@ -432,6 +434,11 @@ def late(c, y, opened={}):  # noqa: B006
     return c["signed"] > opened[y]
 
 
+def most_paid(years):
+    """The most the league lets a team pay him next season, as a share of the cap: by how many seasons he has played."""
+    return np.where(np.asarray(years, float) < 6.5, 0.25, np.where(np.asarray(years, float) < 9.5, 0.30, 0.35))
+
+
 def signed(b, w, in_time=False):
     """Every deal since SIGNED_FROM that was not a minimum: first salary, forecast, and the most he could be paid, as shares of the cap. `in_time`:
     only those signed before opening night."""
@@ -448,8 +455,7 @@ def signed(b, w, in_time=False):
         if a["type"] == "minimum" or y < SIGNED_FROM or i is None or np.isnan(w[i, 0]) or in_time and late(c, y):
             continue
         pay = a["pay"] / caps.setdefault(a["season"], F.load("public", "contracts", "s", a["season"] + ".json")["cap"])
-        years = b.exp.iloc[i] + 1
-        out.append((y, b.age.iloc[i], w[i, 0], pay, 0.25 if years <= 6.5 else 0.30 if years <= 9.5 else 0.35))
+        out.append((y, b.age.iloc[i], w[i, 0], pay, float(most_paid(b.exp.iloc[i]))))
     return pd.DataFrame(out, columns=["y", "age", "w", "pay", "most"])
 
 
@@ -482,10 +488,10 @@ def misses(b, w, ms, o, prices):
     e = np.full_like(w, np.nan)
     for y, p in prices.items():
         now = (b.y == y).values
-        e[now] = -F.points_in(w[now], ms[now], p) - p["free"] * ms[now] * 48 / F.TP.STARTER
+        e[now] = -F.points_in(w[now], ms[now], p) - (p["free"] + p["load"] * b.f_usg.values[now, None]) * ms[now] * 48 / F.TP.STARTER
         for h in range(F.AHEAD):
             q = o[h][now]
-            e[now, h] += np.where(q.known.values, (held(q) + p["free"] * 48 / F.TP.STARTER) * q.ms.values, np.nan)
+            e[now, h] += np.where(q.known.values, (held(q) + (p["free"] + p["load"] * q.usg.values) * 48 / F.TP.STARTER) * q.ms.values, np.nan)
     big = np.where(48 * ms < F.THIN, np.nan, e)
 
     def seen(y, h, v):
@@ -909,7 +915,7 @@ def main(folder):
         s = F.season(min(t, last))
         point = price[s][1]["price"]
         a = (F.pays(s) - point * F.FULL * np.nansum(ms[now, 0] * lev[now, 0])) / np.nansum(ms[now, 0])
-        prices[t - 1] = {"a": a, "point": point, "free": model["price"]["free"]}
+        prices[t - 1] = {"a": a, "point": point, "free": model["price"]["free"], "load": model["price"]["load"]}
         w[now] = F.worth(lev[now], ms[now], {"a": a, "point": point}, floor)
         w30[now] = F.worth(lev30[now], ms30[now], {"a": a, "point": point}, floor)
         for h in range(F.AHEAD):
@@ -937,7 +943,8 @@ def main(folder):
         miss = lambda v, m, h=h, q=q: round(48 * rms(v[m, h] - q.ms.values[m]), 2)  # noqa: E731
         tests["minutes"][h + 1] = {"players": int(m.sum()), "miss": miss(ms, m), "same_as_last_year": round(48 * rms(b.role0.values[m] - q.ms.values[m]), 2),
                                    "stars_past_30": {"players": int(star.sum()), "miss": miss(ms, star), "miss_of_the_lines": miss(lines_ms, star), "under": round(48 * float((q.ms.values - ms[:, h])[star].mean()), 2), "under_by_the_lines": round(48 * float((q.ms.values - lines_ms[:, h])[star].mean()), 2)}}
-    # from wins to titles: the summer's own league, forecast then, is worth the same both ways
+    # from wins to titles: the summer's own league, forecast then, is worth the same both ways. Nobody counts for more than the most he can be paid: what
+    # the best are worth beyond that is money their teams have for everyone else. Not so for a season being played (point.py), where it came out worse
     plain, w = w, w.copy()
     real, got, raw, toward = (np.full((n, F.AHEAD), np.nan) for _ in range(4))
     off, spread = misses(b, plain, ms, o, prices)
@@ -946,11 +953,12 @@ def main(folder):
         seen = now & ~np.isnan(plain[:, 0])
         p["off"], p["spread"] = off(y), spread(y)
         p["titles"] = 1.0
-        p["titles"] = F.TP.settle(F.crowned(plain[seen, :1], ms[seen, :1], b.age[seen], {**p, "spread": p["spread"][:1]}, -1.0, curve)[:, 0], plain[seen, 0].sum(), floor)
-        w[now] = F.crowned(plain[now], ms[now], b.age[now], p, floor, curve)
+        up = F.crowned(plain[seen, :1], ms[seen, :1], b.age[seen], b.f_usg[seen], {**p, "spread": p["spread"][:1]}, -1.0, curve)[:, 0]
+        p["titles"] = F.TP.settle(up, plain[seen, 0].sum(), floor, most_paid(b.exp[seen]))
+        w[now] = F.crowned(plain[now], ms[now], b.age[now], b.f_usg[now], p, floor, curve)
         for h in range(F.AHEAD):                            # what they went on to do: as it was, held back for the possessions behind it, and with the games they missed out
             q, k = o[h], now & o[h].known.values
-            did, he, up = (q.rate.values + q.bc.values) / 2, 48 * q.ms.values, lambda x: F.TP.rise(x * he / 48, he, p["free"], curve)  # noqa: B023
+            did, he, up = (q.rate.values + q.bc.values) / 2, 48 * q.ms.values, lambda x: F.TP.rise(x * he / 48, he, p["free"], curve, 0.0, p["load"] * q.usg.values)  # noqa: B023
             was = np.maximum(up(held(q)), 0)
             raw[k, h], real[k, h], toward[k, h] = p["titles"] * up(did)[k], p["titles"] * was[k], p["titles"] * np.maximum(up(held(q, lev[:, h])), 0)[k]
             here = was * np.divide(q.played.values, q.ms.values, out=np.zeros(n), where=q.ms.values > 0)

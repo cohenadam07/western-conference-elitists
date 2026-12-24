@@ -33,7 +33,7 @@ const TAB = 'WCE Value tab (savant-paid.js)', NEW = 'WCE new-deal forecast (cont
 export const FIXED = [
   ['salary', 'Salary', 'usd', true, '1984-85', 'The Contract tab'], ['capshare', 'Salary', 'pct1', true, '1984-85', 'The Contract tab'],
   ['yrsleft', 'Salary', 'num0', true, 'live', 'The Contract tab'], ['moneyleft', 'Salary', 'usd', true, 'live', 'The Contract tab'],
-  ['worth', 'Worth', 'usd', false, '2005-06', TAB], ['addpg', 'Worth', 'snum', false, '2005-06', TAB], ['titleodds', 'Worth', 'snum', false, '2005-06', TAB], ['homeodds', 'Worth', 'snum', false, 'live', TAB], ['worthvorp', 'Worth', 'usd', false, '2005-06', TAB], ['worthfull', 'Worth', 'usd', false, '2005-06', TAB], ['worthnow', 'Worth', 'usd', false, '2005-06', TAB], ['surplus', 'Worth', 'usds', false, '2005-06', TAB],
+  ['worthfull', 'Worth', 'usd', false, '2005-06', TAB], ['worth', 'Worth', 'usd', false, '2005-06', TAB], ['addpg', 'Worth', 'snum', false, '2005-06', TAB], ['titleodds', 'Worth', 'snum', false, '2005-06', TAB], ['homeodds', 'Worth', 'snum', false, 'live', TAB], ['worthvorp', 'Worth', 'usd', false, '2005-06', TAB], ['worthnow', 'Worth', 'usd', false, '2005-06', TAB], ['surplus', 'Worth', 'usds', false, '2005-06', TAB],
   ...[1, 2, 3, 4, 5].map((n) => ['deal' + n, 'New deal', 'usd', false, 'live', NEW]),
   ['dealnet', 'Whole contract', 'usds', false, 'live', WHOLE], ['dealworth', 'Whole contract', 'usd', false, 'live', WHOLE], ['extnet', 'Whole contract', 'usds', false, 'live', WHOLE], ['moneysure', 'Whole contract', 'usd', true, 'live', WHOLE], ['dealnetwell', 'Whole contract', 'usds', false, 'live', WHOLE], ['worthwell', 'Whole contract', 'usd', false, 'live', WHOLE],
   ['nextmin', 'New deal', 'num1', true, 'live', NEW], ['nextlvl', 'New deal', 'snum', false, 'live', NEW],
@@ -41,11 +41,12 @@ export const FIXED = [
 export const PRESETS = [
   { name: 'Best contracts', rank: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'surplus'] },
   { name: 'Worst contracts', rank: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'surplus'] },
+  { name: 'Worth over a full season', rank: 'worthfull', cols: ['worth', 'salary', 'addpg', 'mpg', 'usg'] },
   { name: 'Best contracts, injuries ignored', rank: 'dealnetwell', cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell', 'worth'] },
   { name: 'Worst contracts, injuries ignored', rank: 'dealnetwell', rev: true, cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell', 'worth'] },
   { name: 'Most for the money', rank: 'surplus', cols: ['worth', 'salary', 'mpg', 'pts', 'bpm'] },
-  { name: 'How good, per game', rank: 'addpg', cols: ['titleodds', 'worth', 'mpg', 'usg', 'bpm'] },
-  { name: 'Championship value', rank: 'titleodds', cols: ['worth', 'salary', 'mpg', 'usg', 'bpm'] },
+  { name: 'How good, per game', rank: 'addpg', cols: ['titleodds', 'worthfull', 'mpg', 'usg', 'bpm'] },
+  { name: 'Championship value', rank: 'titleodds', cols: ['worthfull', 'salary', 'mpg', 'usg', 'bpm'] },
   { name: 'His own team’s title chance', rank: 'homeodds', cols: ['titleodds', 'addpg', 'mpg', 'usg', 'bpm'] },
   { name: 'Worth on a new deal', rank: 'deal3', cols: ['deal1', 'salary', 'yrsleft', 'mpg', 'bpm'] },
   { name: 'Points per $1M', rank: 'pm_pts', cols: ['salary', 'pm_reb75', 'pm_ast75', 'pm_stk75', 'pm_tp3'] },

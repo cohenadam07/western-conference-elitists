@@ -557,10 +557,11 @@ def spread(mins, age, by):
     return np.sqrt(np.maximum((x * np.array(by).T[:, None, :]).sum(0), 0.01))
 
 
-def crowned(w, mins, age, price, floor, titles=None):
-    """The same seasons priced by titles (title_price.py): players x seasons ahead. mins: his share of a game's 48 minutes; price: {"a", "point"} as
-    by wins, "free", what a title chance costs ("titles"), and "spread", how far a forecast like his misses."""
-    up = TP.rise(points_in(w, mins, price), 48 * np.asarray(mins, float), price["free"], titles or TP.odds(), spread(mins, age, price["spread"]))
+def crowned(w, mins, age, usage, price, floor, titles=None):
+    """The same seasons priced by titles (title_price.py): players x seasons ahead. mins: his share of a game's 48 minutes; usage: over the average at his
+    position, settled; price: {"a", "point"} as by wins, "free" and "load", what a title chance costs ("titles"), and "spread", how far a forecast like his misses."""
+    carry = price["load"] * np.asarray(usage, float)[:, None]
+    up = TP.rise(points_in(w, mins, price), 48 * np.asarray(mins, float), price["free"], titles or TP.odds(), spread(mins, age, price["spread"]), carry)
     return np.maximum(price["titles"] * up, floor)
 
 
@@ -622,7 +623,7 @@ def valued(b, lev, mins, model, floor, forest=None, unhurt=None):
     grown = np.maximum(w + faded * np.array([given_back(b, c) for c in model["aging"]]).T + np.array([growth_inputs(him, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
     both = np.maximum((1 - TOGETHER) * grown + TOGETHER * like_him(him, grown, forest or trees()), floor)
     on = stays_on(b, mins, mins30, np.array([given_back(b, c) for c in model["aging_minutes"]]).T)
-    out = crowned(both, on, b.age, model["price"], floor)
+    out = crowned(both, on, b.age, b.f_usg, model["price"], floor)
     return out, out - both, on
 
 
@@ -639,7 +640,7 @@ def pricing(d, model):
     lev, mins = ahead(b, model)
     point = PT.by_season()[season(y)][1]["price"]
     a = (pays(season(y)) - point * FULL * float((mins[:, 0] * lev[:, 0]).sum())) / float(mins[:, 0].sum())
-    return {"a": a, "point": point, "season": season(y), "free": TP.free()}
+    return {"a": a, "point": point, "season": season(y), "free": TP.free(), "load": TP.per_usage()}
 
 
 SHOWN = ("sh3", "sh2", "ft", "a3", "usg", "ast", "tov75", "oreb", "dreb", "stl", "blk", "onoff", "mpg")

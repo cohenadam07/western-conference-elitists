@@ -209,16 +209,17 @@ export function secondOpinion(t) {
 
 /* A season worth w by wins, priced by titles: on a contender, in place of a man any team can have, how much likelier is a title? minutes:
    his share of 48; titles: the model's own odds (step, curve); price: what a chance costs (`titles`), a and point as below, and `free`, the points a game
-   an average starter, who plays 34, is above that man. `off` is how many points a game a forecast like his misses by: the odds are then averaged over
-   everything he may turn out to be, on a bell curve, added up in short pieces that never cross a bend in the curve. */
+   an average starter, who plays 34, is above that man, with `load` more for each point of `usage` over the average at his position. `off` is how many
+   points a game a forecast like his misses by: the odds are then averaged over everything he may turn out to be, on a bell curve, added up in short
+   pieces that never cross a bend in the curve. */
 const NODES = [[0, 128 / 225], ...[[5 - 2 * Math.sqrt(10 / 7), 322 + 13 * Math.sqrt(70)], [5 + 2 * Math.sqrt(10 / 7), 322 - 13 * Math.sqrt(70)]].flatMap(([x, w]) => [[Math.sqrt(x) / 3, w / 900], [-Math.sqrt(x) / 3, w / 900]])]
-export function crowned(w, minutes, titles, price, floor, off = 0) {
+export function crowned(w, minutes, titles, price, floor, off = 0, usage = 0) {
   const n = titles.curve.length - 1, points = (w - price.a * minutes) / (price.point * HUNDREDS)      // a game, over an average man at his position
   const odds = (x) => {
     const at = Math.min(Math.max(x / titles.step + n / 2, 0), n), lo = Math.floor(at), up = Math.ceil(at)
     return titles.curve[lo] * (1 - at + lo) + titles.curve[up] * (at - lo)
   }
-  const middle = points - price.free + (price.free * 48 * minutes) / 34
+  const middle = points - price.free + ((price.free + (price.load || 0) * usage) * 48 * minutes) / 34
   let said = off ? 0 : odds(middle)
   if (off) {
     const ends = [...Array(33).keys()].map((i) => i / 2 - 8).concat([...Array(n + 1).keys()].map((i) => ((i - n / 2) * titles.step - middle) / off).filter((z) => Math.abs(z) < 8)).sort((a, b) => a - b)
@@ -255,7 +256,7 @@ export const miss = (minutes, age, [few, some, fewYoung, someYoung]) => {
 }
 export const worths = (b, model, floor, second, titles, whole) => {
   const said = (x, z) => ahead(x, model, z).map((q) => Math.max(price(q, model.price), floor)), ws = said(b, whole), on = played(b, model, whole), at30 = b.age > 30 ? said({ ...b, age: 30 }, whole && { ...whole, age: 30 }) : ws, him = whole || b
-  return ws.map((w, i) => lift(w, him, model.growth[i], (v) => (titles ? crowned(v, on[i].minutes, titles, model.price, floor, miss(on[i].minutes, b.age, model.price.spread[i])) : v), floor, second && ((g) => second(him, i, g)), above(at30[i], w), givenBack(b, model.aging[i])))
+  return ws.map((w, i) => lift(w, him, model.growth[i], (v) => (titles ? crowned(v, on[i].minutes, titles, model.price, floor, miss(on[i].minutes, b.age, model.price.spread[i]), b.s.usg.off) : v), floor, second && ((g) => second(him, i, g)), above(at30[i], w), givenBack(b, model.aging[i])))
 }
 
 /* A good young regular who lost most of a season: the card says how players like him did after. Not in his price. */
