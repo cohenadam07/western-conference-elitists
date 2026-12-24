@@ -118,7 +118,7 @@
  "price_shape": "star",
  "price_shape_oos_rmse": {
   "straight": 0.05673,
-  "square": 0.05578,
+  "square": 0.05577,
   "star": 0.05516
  },
  "chosen_on_oos_rmse": {
@@ -128,7 +128,7 @@
  "by_deal_type": {
   "regression": {
    "negotiated": {
-    "seasons": 3316,
+    "seasons": 3317,
     "mean": 2.5,
     "median": 15.7
    },
@@ -145,7 +145,7 @@
   },
   "tobit (max deals censored)": {
    "negotiated": {
-    "seasons": 3316,
+    "seasons": 3317,
     "mean": 6.9,
     "median": 16.2
    },

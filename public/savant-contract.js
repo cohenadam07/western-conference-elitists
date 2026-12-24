@@ -191,11 +191,13 @@
 
   function contracts(d) {
     if (!d.contracts.length) return '';
-    return head('Contracts', 'signings on file') + '<div class="ct-scroll"><table class="ct-t"><thead><tr><th>Signed</th><th>Team</th><th>Type</th><th class="n">Seasons</th><th class="n">Total</th></tr></thead><tbody>'
+    // three columns, so nothing hides off the side of a phone
+    return head('Contracts', 'signings on file') + '<div class="ct-scroll"><table class="ct-t" style="min-width:0"><thead><tr><th>Deal</th><th class="n">Seasons</th><th class="n">Total</th></tr></thead><tbody>'
       + d.contracts.map(function (c) {
-        return '<tr><th scope="row">' + (c.signed ? esc(niceDate(c.signed)) : na()) + '</th><td>' + esc(c.team_name || c.team) + '</td><td>' + esc(c.type) + '</td>'
-          + '<td class="n">' + (c.years || na()) + '</td><td class="n" title="' + esc(c.total_basis) + '">' + (c.total ? esc($m(c.total)) : na()) + '</td></tr>';
-      }).join('') + '</tbody></table></div><div class="ct-faint ct-foot">Current contracts as reported. Earlier totals add up the seasons on file after each signing; extensions are not in the transaction record yet, so a deal and a later extension show as one.</div>';
+        var when = c.signed ? 'signed ' + niceDate(c.signed) : c.signed_in ? 'signed in ' + c.signed_in : 'signing date not on file';
+        return '<tr><th scope="row" style="white-space:normal;font-family:inherit">' + (c.team ? esc(c.team_name || c.team) : na()) + '<span class="ct-faint" style="display:block;font-weight:400">' + esc(String(c.type).replace(/_/g, ' ')) + ', <span style="white-space:nowrap">' + esc(when) + '</span></span></th>'
+          + '<td class="n">' + (c.years || na()) + (c.start ? '<span class="ct-faint" style="display:block">from ' + esc(c.start) + '</span>' : '') + '</td><td class="n" title="' + esc(c.total_basis) + '">' + (c.total ? esc($m(c.total)) : na()) + '</td></tr>';
+      }).join('') + '</tbody></table></div><div class="ct-faint ct-foot">Current contracts as reported. Earlier ones count the seasons they ran and add up the pay on file, on every team a trade took them to. Extensions signed since July 2019 have their own line; before that, a deal and a later extension can show as one.</div>';
   }
 
   function history(d) {

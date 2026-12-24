@@ -1516,6 +1516,26 @@
    ]
   },
   {
+   "id": "Contract tab: when each deal in the Contracts list starts, how long it ran and its total",
+   "definition": "First season: for an extension, the one Hoops Rumors' tracker gives (signed since July 2019), not the season it was signed; for any other deal, the season it was signed in. Seasons and total: a current deal's as reported; an earlier one's are the seasons it ran, on every team a trade took it to, until his next signing or his next extension's first season, and the pay on file for them. An extension waived before a season of it is on file shows neither.",
+   "covers": "every player with a contract file; 223 extensions signed July 2019 on. Before that the record holds no extensions, so a deal and a later one can show as one (the page says so)",
+   "inputs": "GM Savant's ledger_events.json, salaries_history.json, contracts_current.json, extension_starts.json (Hoops Rumors' eight extension trackers)",
+   "second_calc": "Every tracked extension read again from the pages against the list: 223 of 223 there once, with the tracker's team and first season, none longer than signed",
+   "totals": "930 of 3,343 players' lists change; no season listed before is lost",
+   "cases": "pipeline/basketball/contracts/test_deals.py: Brandin Podziemski (2027-28, 5 seasons, $110M), Donovan Mitchell (Utah's 4 seasons, then 2025-26 and 2027-28), Jakob Poeltl, Derrick White, Andrew Nembhard",
+   "outside": "Of 137 extensions that ran in full and have a dollar figure on Hoops Rumors, 123 totals are within 2%; the other 14 are 2% to 17% apart, each with its reason on the same page: 13 have bonuses (Jordan Poole $123M against $140M with $17M of them), and Jaren Jackson Jr.'s last season was raised to $35M by a renegotiation",
+   "gate": "test_deals.py in npm run check:bug-squash",
+   "checks": [
+    "pipeline/basketball/contracts/test_deals.py",
+    "pipeline/basketball/contracts/deals.py",
+    "pipeline/basketball/contracts/extension_starts.py"
+   ],
+   "bugs": [
+    "B502",
+    "B506"
+   ]
+  },
+  {
    "id": "Contract tab: contract type, and restricted or unrestricted free agency",
    "definition": "An extension is labelled an extension, whether Basketball-Reference's note says so or Hoops Rumors' tracker does while the note has only the rookie deal; its seasons are not also listed under an earlier deal. A rookie-scale deal leads to restricted free agency only when it ends in its fourth season (Art. XI s.4(a), p.342); three or fewer years of service and two-way contracts keep their own route (s.4(b), p.343).",
    "covers": "every current contract",
