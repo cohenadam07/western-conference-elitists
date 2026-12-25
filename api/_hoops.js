@@ -502,8 +502,10 @@ async function submit(body) {
   const inputs = cleanInputs(body.in)
   if (!inputs) bad(400, 'That run’s taps don’t make sense.')
   const S = await sim()
-  if (!Object.prototype.hasOwnProperty.call(S.HOLES, h)) bad(400, 'That hole isn’t in this version of the game. Reload to get the latest.', { stale: true })
-  const world = S.compileLevel(S.HOLES[h])
+  // (4.1.0: the college holes keep records too, from their own list)
+  const level = [S.HOLES, S.COLLEGE_HOLES].find((o) => o && Object.prototype.hasOwnProperty.call(o, h))?.[h]
+  if (!level) bad(400, 'That hole isn’t in this version of the game. Reload to get the latest.', { stale: true })
+  const world = S.compileLevel(level)
   if (body.race === true) world.portals = []          // (in a race the ghost-hole doors are shut)
   const { state } = S.simulate(world, inputs, MAX_STEPS, { stopOnScore: true })
   if (!(state.scored >= 0)) bad(422, 'That run doesn’t sink it on this version of the game.', { stale: typeof body.b === 'string' && body.b !== S.BUILD })

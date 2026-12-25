@@ -2,8 +2,8 @@
   {
     "date": "2026-12-25",
     "product": "Flappy Hoops",
-    "version": "4.0.1",
-    "text": "Bug fixes: going back to the tee in an online game on a college hole no longer stops to load the hole again",
+    "version": "4.1.0",
+    "text": "The college holes keep records: fewest flaps, fastest and Knockout, on every ACC and Big East hole. The records board has an NBA and CBB switch. Bug fixes: going back to the tee online no longer stops to load a college hole again",
     "to": "/hoops"
   },
   {
