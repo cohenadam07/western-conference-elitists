@@ -12,7 +12,10 @@ adjusted stat reads them, so they are untouched. This one starts each team from 
 | Predictive rating, the season's full roster | 11.46 | 12.36 | 11.21 |
 
 - Settings chosen on 2021-22 and 2022-23. The test seasons were looked at more than once while it was built.
-- Win odds hold: favorites said to win 54.9, 64.9, 74.9, 84.8 and 95.4% won 54.0, 64.7, 74.6, 86.7 and 95.9%.
+- 2026-27 was not looked at until everything was fixed. Its 2,234 games through Dec 23: the site's ratings 13.65, this
+  12.55 with rosters as they stood each day, the closing line 11.74. The line is well ahead early in a season (12.11
+  against 11.77 over the same weeks of 2025-26, on the 1,065 games with a line).
+- Win odds hold: favorites said to win 54.9, 64.9, 74.8, 84.8 and 95.4% won 54.0, 64.8, 74.7, 86.8 and 96.0%.
 - PR 349's level fix (one constant a stat) does not move it: 11.458 and 11.544 both ways. Value's features are centered.
 - It needs no rebuild. Run `forecast.py test --seen` again after PR 343, whose positions and weights do change value.
 - Known gap: it does not know who is hurt.
