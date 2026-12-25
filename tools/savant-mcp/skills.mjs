@@ -114,7 +114,7 @@ test('the settle points in the analyst skill are the site\'s own', () => {
 test('every list of position groups in the skills is the one that product ranks in', () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
   const nba = nbaGroups(root), cbb = cbbGroups(root)
-  assert.notDeepEqual(nba, cbb)   // while they differ, a list has to say whose it is
+  // CBB Savant 1.8.0 took the NBA's four names, so the two agree for now; each list is still held to its own product
   let seenNba = 0, seenCbb = 0
   for (const tier of TIERS) {
     for (const [p, bytes] of Object.entries(readTier(tier))) {
