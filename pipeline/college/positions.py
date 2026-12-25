@@ -18,11 +18,18 @@ seasons so far, garbage time in, each weighed by its possessions and pulled towa
 (12% and 17.3%), so one hot week doesn't move him. A stat never turns a listed guard of 6'6" or shorter into anything else.
 
 The few finer listings (PG, SG, SF, PF, G-F, F-C) are read as the family they belong to. A player with a listing and no
-height gets the listing's own name; one with a height and no listing goes by the height; with neither he has no label
-and joins no position pool. A missing weight leaves the height's answer.
+height gets the listing's own name; one with a height and no listing goes by the height; A missing weight leaves the
+height's answer.
+
+ESPN has dropped the whole record of some players in finished seasons (McKinley Wright IV): no listing and no height.
+Their label comes from the same rule on the roster row that CollegeBasketballData kept, same id and same name, that
+season's or the nearest. Only the Mac holds those rows, and only the label leaves it: never their position, height or
+weight. Elsewhere the label already on file stands. With no such row either he has no label and joins no position pool,
+and the gate stops a qualified player like that.
 
 position_fixes.json holds the few players corrected by hand, all their seasons: only where two or more published
-sources agree with each other and not with the rule. One source is not enough; tested, the rule beat it.
+sources agree with each other and not with the rule. One source is not enough; tested, the rule beat it. Its second group,
+"dropped", labels players ESPN no longer lists and no kept roster row covers, from their schools' rosters and the like.
 
 Until Dec 2026 a blend of box score (50%), height (30%) and listing (20%) decided, and it called a third of ESPN's
 guards wings, most of them for rebounding (Caleb Holt, 6'5"). How this rule was picked, what it scores against the NBA,
@@ -41,8 +48,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(1, os.path.join(HERE, "..", "basketball"))
 import cbbd_client as CC  # noqa: E402
 import config as C  # noqa: E402
+from namematch import norm  # noqa: E402
 
 OUT = os.path.join(CC.HOME, "positions")
 SITE = os.path.join(HERE, "..", "..", "public")
@@ -58,8 +67,14 @@ LIGHT_LB, HEAVY_LB = 215, 230
 RUNS_OFFENSE, SHOOTS_THREES = 18.0, 20.0         # career assist rate; threes as a share of career shots
 PULL, AVG_AST, AVG_THREES = 300.0, 12.0, 17.3
 FAMILY = {"PG": "G", "SG": "G", "G": "G", "SF": "F", "PF": "F", "F": "F", "GF": "F", "FG": "F", "FC": "F", "CF": "F", "C": "C"}
+ROSTER = {"guard": "G", "pointguard": "G", "shootingguard": "G", "forward": "F", "smallforward": "F", "powerforward": "F",
+          "guardforward": "F", "forwardcenter": "F", "center": "C"}
+# labels a season may have with nothing of ESPN's behind them (a roster row kept on the Mac), as built in December 2026.
+# More than this means ESPN dropped more players, or a label came from nowhere: look before raising it.
+KEPT = {"2017-18": 17, "2018-19": 56, "2019-20": 84, "2020-21": 84, "2021-22": 89, "2022-23": 48, "2023-24": 20}
 with open(os.path.join(HERE, "position_fixes.json"), encoding="utf-8") as _fh:
-    FIXES = json.load(_fh)["players"]
+    _hand = json.load(_fh)
+FIXES = {**_hand["players"], **_hand["dropped"]}     # against the rule, and those ESPN no longer lists
 
 
 def family(listed):
@@ -104,6 +119,36 @@ def label(listed, ht, wt=None, ast=AVG_AST, threes=AVG_THREES):
     return "Forward" if f == "F" and h <= STRETCH_MAX_HT and (threes >= SHOOTS_THREES or runs) else "Center"
 
 
+def rosters():
+    """{player id: [(season's end year, name, family, height, weight)]} from CollegeBasketballData's rosters, or None
+    where the cache is missing any finished season's (every machine but the Mac)."""
+    path = lambda s: os.path.join(CC.HOME, "ref", f"roster-{int(s[:4]) + 1}.json")  # noqa: E731
+    done = [s for s in C.SEASONS if s != C.CURRENT]
+    if not all(os.path.exists(path(s)) for s in done):
+        return None
+    out = {}
+    for s in done:
+        with open(path(s)) as fh:
+            for team in json.load(fh):
+                for x in team["players"]:
+                    f = ROSTER.get("".join(ch for ch in str(x.get("position") or "").lower() if ch.isalpha()))
+                    h = number(x.get("height"))
+                    if x.get("sourceId") and (f or h):
+                        out.setdefault(str(x["sourceId"]), []).append((int(s[:4]) + 1, x.get("name"), f, h, number(x.get("weight"), 120, 400)))
+    return out
+
+
+def kept_row(rows, season, eid, name):
+    """(family, height, weight) of the roster row nearest this season under his id and his name, or None."""
+    year = int(season[:4]) + 1
+    mine = [r for r in rows.get(eid, []) if norm(r[1]) == norm(name)]
+    return min(mine, key=lambda r: (abs(r[0] - year), r[0]))[2:] if mine else None
+
+
+def nothing_from_espn(v):
+    return family(v.get("listed")) is None and number(v.get("ht")) is None
+
+
 def season_rates(season):
     """{player id: [possessions, assist rate, three-point share]}, D1 games, garbage time in."""
     import aggregate as A
@@ -137,24 +182,33 @@ def before(season):
 
 def write(seasons, log=print):
     os.makedirs(OUT, exist_ok=True)
+    rows = rosters()
     for season in sorted(seasons):
         with open(os.path.join(CC.HOME, "identity", f"{season}.json")) as fh:
             ident = json.load(fh)
-        own, past, new = season_rates(season), before(season), {}
-        for e, v in ident.items():
-            rates = career(past.get(e, []) + ([own[e]] if e in own else []))
-            fix = FIXES.get(e)
-            new[e] = [own.get(e), fix["label"] if fix else label(v.get("listed"), v.get("ht"), v.get("wt"), *rates)]
         path = os.path.join(OUT, f"{season}.json")
         old = {}
         if os.path.exists(path):
             with open(path) as fh:
                 old = json.load(fh)
+        own, past, new, kept = season_rates(season), before(season), {}, 0
+        for e, v in ident.items():
+            rates = career(past.get(e, []) + ([own[e]] if e in own else []))
+            fix = FIXES.get(e)
+            mark = fix["label"] if fix else label(v.get("listed"), v.get("ht"), v.get("wt"), *rates)
+            if not fix and season != C.CURRENT and nothing_from_espn(v):
+                if rows is None:
+                    mark = old[e][1] if e in old and old[e][1] in POSITIONS else None
+                else:
+                    row = kept_row(rows, season, e, v.get("name"))
+                    mark = label(*row, *rates) if row else None
+                kept += mark is not None
+            new[e] = [own.get(e), mark]
         with open(path, "w") as fh:
             json.dump(new, fh, separators=(",", ":"))
         moved = sum(1 for e, v in new.items() if e in old and old[e][1] != v[1])
         none = sum(1 for v in new.values() if v[1] is None)
-        log(f"{season}: positions for {len(new)} players ({moved} changed, {none} with no listing and no height, {sum(e in FIXES for e in new)} by hand)")
+        log(f"{season}: positions for {len(new)} players ({moved} changed, {kept} from a listing ESPN no longer has, {none} with no label, {sum(e in FIXES for e in new)} by hand)")
 
 
 def check_labels(season, labels):
@@ -173,6 +227,7 @@ SECOND = {
           (81, lambda w, runs, shoots: "Wing" if w and w < 215 else "Forward"), (82, "Forward"),
           (84, lambda w, runs, shoots: "Forward" if shoots or runs else "Center"), (99, "Center")],
     "C": [(78, "Guard"), (80, lambda w, runs, shoots: "Wing" if runs else "Center"), (99, "Center")],
+    None: [(78, "Guard"), (80, "Wing"), (82, "Forward"), (99, "Center")],
 }
 SHARES = {"Guard": (0.45, 0.65), "Wing": (0.12, 0.27), "Forward": (0.11, 0.24), "Center": (0.06, 0.17)}
 CLOSE = 0.05                 # the published rates are rounded: nearer a line than this, either side is right
@@ -190,6 +245,15 @@ def second(listed, h, w, ast, threes):
 def published(public, season):
     with gzip.open(os.path.join(public, "cbb", "s", f"{season}.json.gz")) as fh:
         return json.load(fh)
+
+
+def team_names(public, season):
+    """{team id: name}, for a message; empty where the season has no teams file."""
+    path = os.path.join(public, "cbb", "teams", f"{season}.json.gz")
+    if not os.path.exists(path):
+        return {}
+    with gzip.open(path) as fh:
+        return {str(t["id"]): t.get("name") for t in json.load(fh)["teams"]}
 
 
 def published_careers(public, upto):
@@ -212,20 +276,25 @@ def published_careers(public, upto):
 
 def gate(seasons, public):
     """What was published, against ESPN's listing and the published height, weight and rates, without calling label()
-    or reading what write() stored. -> problems"""
-    out = []
+    or reading what write() stored. A label with nothing of ESPN's behind it is worked out from the kept roster rows on
+    the Mac; elsewhere it can only be counted, and held to KEPT. -> problems"""
+    out, rows = [], rosters()
     for season in seasons:
         d, tot = published(public, season), published_careers(public, season)
         with open(os.path.join(CC.HOME, "identity", f"{season}.json")) as fh:
             ident = json.load(fh)
         c = {k: i for i, k in enumerate(d["cols"])}
-        n, count, fixed = 0, dict.fromkeys(POSITIONS, 0), 0
+        n, count, fixed, kept = 0, dict.fromkeys(POSITIONS, 0), 0, 0
         for p in d["players"]:
             e, pos, h, name = p[c["id"]], p[c["pos"]], p[c["ht"]], p[c["name"]]
             listed = str((ident.get(e) or {}).get("listed") or "")
             if pos not in count:
                 if listed in SECOND or h:
                     out.append(f"{season}: {name} is published as {pos}")
+                elif "qual" in c and p[c["qual"]]:
+                    team = (ident.get(e) or {}).get("team")
+                    out.append(f"{season}: {name} (ESPN id {e}, team {team_names(public, season).get(str(team), team)}) is qualified and has no position, so no Savant value: "
+                               "add him to pipeline/college/position_fixes.json, under dropped, with a public source")
                 continue
             count[pos] += 1
             n += bool(family(listed) and h)
@@ -241,13 +310,27 @@ def gate(seasons, public):
                 want = second(listed, h, p[c["wt"]], (a + 3600) / (k + 300), (t + 5190) / (k + 300))
                 if pos not in want:
                     out.append(f"{season}: {name} is listed {listed} at {h:.0f} in and published as a {pos}, not a {' or '.join(sorted(want))}")
+            elif family(listed) is None and not h:
+                kept += 1
+                if rows is not None:
+                    row = kept_row(rows, season, e, name)
+                    if row is None:
+                        out.append(f"{season}: {name} is published as a {pos} with no listing, no height and no roster row")
+                        continue
+                    f, high, wt = row
+                    k, a, t = tot[e]
+                    want = second(f, high, wt, (a + 3600) / (k + 300), (t + 5190) / (k + 300)) if high else {{"G": "Guard", "F": "Forward", "C": "Center"}[f]}
+                    if pos not in want:
+                        out.append(f"{season}: {name} is published as a {pos}, and the roster row kept for him does not say that")
         total = len(d["players"])
+        if kept > KEPT.get(season, 0):
+            out.append(f"{season}: {kept} labels from a listing ESPN no longer has, {KEPT.get(season, 0)} when this was last looked at")
         if n < 0.9 * total:
             out.append(f"{season}: only {n} of {total} players have an ESPN listing and a height, so the labels could not be checked")
         for k, (lo, hi) in SHARES.items():
             if not lo <= count[k] / max(1, total) <= hi:
                 out.append(f"{season}: {k}s are {100 * count[k] / max(1, total):.0f}% of the table, outside {100 * lo:.0f} to {100 * hi:.0f}%")
-        print(f"{season}: {n} of {total} labels checked against ESPN's listing, height, weight and career rates, {fixed} by hand; " + ", ".join(f"{k} {v}" for k, v in count.items()))
+        print(f"{season}: {n} of {total} labels checked against ESPN's listing, height, weight and career rates, {fixed} by hand, {kept} labels from a listing ESPN no longer has{'' if rows is None or not kept else ' (each worked out again)'}; " + ", ".join(f"{k} {v}" for k, v in count.items()))
     return out
 
 
