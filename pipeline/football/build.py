@@ -451,7 +451,7 @@ def load_pfr(by_pfr, bio):
     import pfr_week
     for y in SEASONS:
         wk = weeks_played(y)
-        live = wk is not None and wk < (REG_WEEKS if y >= 2021 else 17)
+        live = season_live(y)
         if y in have and not live:
             # The all-seasons files leave a few men out of a finished season (Justin Houston
             # and Bruce Irvin in 2023, Xavier Rhodes in 2022). The weekly files have them,
@@ -618,8 +618,46 @@ def weeks_played(y):
     return int(pd.to_numeric(df.week, errors='coerce').max())
 
 
+def weeks_done(y, wk=None):
+    """The regular-season weeks of season y that are over: every game on the schedule has a score and both its teams
+    are in the weekly stat table. (Scores and stats arrive from different files, hours apart.) None without a schedule.
+
+    B535 (Dec 2026): the last finished week used to be the median team's games played. After its bye week a team has
+    one game fewer than there have been weeks, so from December the page said "through week 14, week 15 under way" three
+    days after week 15 was over, with all of it in the numbers."""
+    p, q = os.path.join(RAW, 'schedules.csv'), os.path.join(RAW, 'wk_%d.csv' % y)
+    if not (os.path.exists(p) and os.path.exists(q)):
+        return None
+    g = pd.read_csv(p, low_memory=False, usecols=['season', 'game_type', 'week', 'home_team', 'away_team', 'home_score', 'away_score'])
+    g = g[(g.season == y) & (g.game_type == 'REG')]
+    if g.empty:
+        return None
+    w = pd.read_csv(q, low_memory=False, usecols=['week', 'season_type', 'team'])
+    w = w[w.season_type == 'REG']
+    seen = {(int(k), canon(sstr(t))) for k, t in zip(w.week, w.team)}
+    out = set()
+    for k, d in g.groupby('week'):
+        if d.home_score.notna().all() and d.away_score.notna().all() and all(
+                (int(k), canon(t)) in seen for t in list(d.home_team) + list(d.away_team)):
+            out.add(int(k))
+    return out
+
+
+def season_live(y):
+    """Whether season y is still being played: its last week has not been played, or not all of it (B538: two of week
+    18's games are on the Saturday, and its first stat line used to end the season for everybody)."""
+    wk = weeks_played(y)
+    if wk is None:
+        return False
+    last = REG_WEEKS if y >= 2021 else 17
+    if wk < last:
+        return True
+    done = weeks_done(y)
+    return done is not None and last not in done
+
+
 def season_progress(y, records):
-    """(weeks played, games each team has played, share of the season complete).
+    """(weeks played, games each team has played, share of the season complete, last finished week).
 
     A qualifying line is a claim about a full season — 150 dropbacks is a starter's
     September and October. In week 2 nobody has 150 of anything, so an in-progress season
@@ -631,23 +669,21 @@ def season_progress(y, records):
     the fallback (right until byes start, one high for teams that have had theirs).
 
     Two different weeks come out of this. `wk` is the last week anybody has played, which
-    is what decides whether the season is still in progress. `done` is the week most
-    teams have finished, which is what the page should say out loud: on the Friday of
+    is what decides whether the season is still in progress. `done` is the last week that
+    is over (weeks_done), which is what the page should say out loud: on the Friday of
     week 2, one Thursday game does not put thirty-one other teams through two.
     """
     wk = weeks_played(y)
     full = 17 if y >= 2021 else 16
-    if wk is None or wk >= (REG_WEEKS if y >= 2021 else 17):
+    if not season_live(y):
         return None, {}, 1.0, None
     team_games = {}
     for (team, yr), tr in records.items():
         if yr == y:
             team_games[team] = tr['w'] + tr['l'] + tr['t']
     frac = min(1.0, (max(team_games.values()) if team_games else wk) / float(full))
-    done = wk
-    if team_games:
-        counts = sorted(team_games.values())
-        done = int(counts[len(counts) // 2])          # the median team's games played
+    over = weeks_done(y)
+    done = wk if over is None else max(over, default=0)
     return wk, team_games, frac, done
 
 
@@ -1344,7 +1380,10 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
     tkl_a = num(r.get('def_tackle_assists'), 0) or 0
     comb_t = tkl_s + tkl_a
     dsk = num(r.get('def_sacks'), 0) or 0
-    if G and (comb_t or dsk or num(r.get('def_qb_hits'), 0)):
+    # an interception or a pass broken up opens it too: a corner can have either and no tackle all day, and
+    # his game log was blank (B536: 84 game lines through week 15 of 2026, 10 of its interceptions among them)
+    if G and any(num(r.get(k), 0) for k in ('def_tackles_solo', 'def_tackle_assists', 'def_sacks', 'def_qb_hits',
+                                            'def_interceptions', 'def_pass_defended', 'def_fumbles_forced', 'def_tackles_for_loss')):
         m['tkl'] = comb_t / G
         if comb_t:
             m['solopct'] = tkl_s / comb_t * 100.0
