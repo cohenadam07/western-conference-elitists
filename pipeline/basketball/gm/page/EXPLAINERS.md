@@ -380,7 +380,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **The data.** Every graded decision, each against the league average for that kind of decision that season (a draft pick against picks in the same range, since bad teams keep picking high). Holding counts each young player kept once, not each window he was kept through.
 
-**Limits.** No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; picks off the board, holding young players and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect.
+**Limits.** No skill repeats as it turned out; at the time, drafting does, which says GMs keep agreeing or disagreeing with the boards, not that their picks keep beating them; holding young players and re-signing pass some tests but not both splits, and re-signing likely reflects having stars to re-sign, so skills are shown as what happened. A small real skill could still be hiding under the smallest size it can detect.
 
 ## The trade web
 
@@ -486,7 +486,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The number GMs are ranked on: wins and titles together.
 
-**How it's calculated.** Wins added, plus 98 wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.
+**How it's calculated.** Wins added, plus 99 wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.
 
 **The data.** Wins added and titles added.
 
@@ -496,7 +496,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How many wins one title counts as in the ranking.
 
-**How it's calculated.** The default, 98 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.
+**How it's calculated.** The default, 99 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.
 
 **The data.** Every GM job in NBA GM Savant, finished and active.
 
@@ -586,7 +586,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** What the decision did for wins, plus its titles at the default rate.
 
-**How it's calculated.** How it turned out, in wins, plus 98 wins for each title as it turned out.
+**How it's calculated.** How it turned out, in wins, plus 99 wins for each title as it turned out.
 
 **The data.** The two grades beside it.
 

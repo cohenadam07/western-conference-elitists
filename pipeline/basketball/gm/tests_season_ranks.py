@@ -65,14 +65,16 @@ class Built(unittest.TestCase):
             for p in s['portfolio']:
                 cls.books.setdefault((s['team'], p['date']), p['value'])
         cls.today = max(d for _, d in cls.books)
-        # a July 1 when a source says nobody had the job (facts.VACANT: Portland, 1994) is on no GM's chart: what the club held that day, added up
-        # from the holdings themselves
+        # a July 1 when a source says nobody had the job (facts.VACANT: Portland, 1994) is on no GM's chart: what the club held that day, asset by
+        # asset from the holdings themselves
         import facts
         import gm5
         for v in facts.VACANT:
             d, t = f"{v['from'][:4]}-07-01", PAGE.get(v['team'], v['team'])
             if v['from'] <= d <= v['to'] and (t, d) not in cls.books:
-                cls.books[(t, d)] = gm5.pv_rates(gm5.holdings([(d, v['team'])])[(d, v['team'])], d, v['team'])[0.05]
+                H = gm5.held(gm5.holdings([(d, v['team'])])[(d, v['team'])], d, v['team'])
+                each = {a: sum(x / 1.05 ** (y - gm5.GR.season_of(d)) for y, x in gm5.beyond(gm5.weighted(a, d, v['team'])[0], a, d, v['team'])) for a in H}
+                cls.books[(t, d)] = sum(x for a, x in each.items() if x > 0.5 or x < -0.5 and a.startswith('owe:'))      # the chart lists no asset under zero but a debt
 
     def test_every_tenure_has_its_seasons(self):
         for g, s in self.spells:
