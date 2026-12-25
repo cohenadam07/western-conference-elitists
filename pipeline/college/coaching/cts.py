@@ -100,6 +100,17 @@ def ratings_by_date(games, prev_nets, lam=40.0):
     return out
 
 
+def tracked(key, s):
+    """Is the stat published for season s? Nothing goes out before its own first season (B519)."""
+    return s >= CF.BY_KEY[key]["first"]
+
+
+def starters_minutes(players):
+    """The five starters' minutes added up, or None: in some games ESPN's box flags fewer than five (B520)."""
+    five = [p[3] for p in players if p[4]]
+    return sum(five) if len(five) == 5 else None
+
+
 def season(s, C):
     G = C["games"]
     who = C["who"]
@@ -238,7 +249,9 @@ def season(s, C):
             if mins:
                 A["depth10"][0] += sum(1 for m in mins if m >= 10); A["depth10"][1] += 1
                 A["top7share"][0] += 100.0 * sum(mins[:7]) / tm; A["top7share"][1] += 1
-                A["starters_min"][0] += sum(p[3] for p in players if p[4]); A["starters_min"][1] += 1
+                sm = starters_minutes(players)
+                if sm is not None:
+                    A["starters_min"][0] += sm; A["starters_min"][1] += 1
                 mm = minutes_by_month[k]["conf" if g["conf"] else ("early" if month in (10, 11, 12) else "other")]
                 for p in players:
                     r = rate.get(p[0])
@@ -260,7 +273,7 @@ def season(s, C):
         v = {}
 
         def put(key, val, n):
-            if val is not None and n:
+            if val is not None and n and tracked(key, s):
                 v[key] = [round(float(val), 4), int(round(n))]
         put("winpct", A["winpct"][0] / A["winpct"][1], A["winpct"][1])
         if A["close_pct"][1]:

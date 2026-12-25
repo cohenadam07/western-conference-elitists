@@ -94,9 +94,20 @@ def person(v):
     """(display name, linked title or None, interim?) from an infobox value."""
     if not v:
         return None, None, False
-    interim = bool(re.search(r"interim|acting", v, re.I))
     raw = W.strip_refs(v)
     link = W.first_link(raw)
+    # one segment per man; a tag on its own line ("Smith<br>(interim)") belongs to the man above it, a second man's tag does not (B522)
+    parts = [x.strip() for x in re.split(r"<br\s*/?>|\n|;| / ", raw, flags=re.I) if x.strip()]
+    mine = parts[:1]
+    for x in parts[1:]:
+        if not re.fullmatch(r"[\W_]*(?:(?:interim|acting|head|coach)[\W_]*)+", W.plain(x), re.I):
+            break
+        mine.append(x)
+    own = " ".join(mine)
+    links = [m.start() for m in re.finditer(r"\[\[", own)]
+    if len(links) > 1:                          # "[[Neptune]] (fired), [[Nardi]] (interim)": the tag is the second man's
+        own = own[:links[1]]
+    interim = bool(re.search(r"interim|acting", own, re.I))
     name = W.clean_name(W.plain(re.sub(r"\((?:interim|acting)\)", "", raw, flags=re.I)))
     name = re.split(r"<br|\n|;| / ", name)[0].strip(" ,")
     return (name or None), link, interim
