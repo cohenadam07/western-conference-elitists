@@ -634,6 +634,35 @@ def minutes_gate(tables, alarm):
         alarm(f"minutes check failed ({repr(e)[:160]})")
 
 
+def rebounds_gate(shim, alarm):
+    """B539, B540: five men on the floor share all of their team's rebounds, so the minutes-weighted mean of "Share of
+    team rebounds" is 20% (19.9 in every season of the NBA's own tables, 17.2 while team rebounds were in the total);
+    and a team's ORB% is on the same basis as its men's: every rebound, the team's own included. Published either
+    way; a failure of the check itself is an alarm too."""
+    try:
+        u = shim.player_usage(None)
+        mean = 100 * float((u.PCT_REB * u.MIN).sum() / u.MIN.sum()) if len(u) and u.MIN.sum() else None
+        if mean is None or not 19.5 <= mean <= 20.5:
+            alarm(f"share of team rebounds: the minutes-weighted mean is {mean if mean is None else round(mean, 2)}%, and five men must share 100 (19.5 to 20.5)")
+        ff = shim.b_LeagueDashTeamStats({"measure_type_detailed_defense": "Four Factors"}, [0])[0].set_index("TEAM_ABBREVIATION")
+        tally = {}
+        for pg in shim.t.parsed:
+            h, a = pg["g"]["home"], pg["g"]["away"]
+            for st in pg["stints"]:
+                for t, o in ((h, a), (a, h)):
+                    x = tally.setdefault(t, [0.0, 0.0])
+                    x[0] += st.t[t]["oreb"]
+                    x[1] += st.t[o]["dreb"]
+        off = [f"{t} {100 * ff.OREB_PCT[t]:.1f} against {100 * o / (o + d):.1f}" for t, (o, d) in sorted(tally.items())
+               if o + d and abs(ff.OREB_PCT[t] - o / (o + d)) > 0.005]
+        if off:
+            alarm(f"team ORB% is off the floor's own count for {len(off)} team(s): " + "; ".join(off[:6]))
+        if mean is not None and 19.5 <= mean <= 20.5 and not off:
+            print(f"  rebound check: men's shares average {mean:.2f}% (20 is whole), and {len(tally)} teams' ORB% match the plays")
+    except Exception as e:  # noqa
+        alarm(f"rebound check failed ({repr(e)[:160]})")
+
+
 def report_short(log, alarm):
     """B45: a mirror answer with fewer numbers than the Mac's copy was set aside (espn_shim); the data is right
     tonight, but the fallback for a night the Mac is off is broken, so it is an alarm."""
@@ -750,6 +779,7 @@ def main():
         blank_gate(d, season, "out", alarm)
         defender_gate(d, season, "out", alarm)
         windows_gate(d, season, "out", alarm, shim._win)
+        rebounds_gate(shim, alarm)
         shares_gate(alarm, season, d["data"][season]["players"], "out")
         cards_gate(d, season, tables.cards, alarm)
     if SH.LOG:

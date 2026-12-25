@@ -282,6 +282,41 @@ def published_through(table, season, path=None):
     return ((t.get('seasons') or {}).get(season) or {}).get('through')
 
 
+SHOT_KINDS = ('cs', 'pu')             # catch-and-shoot, pull-up
+
+
+def shot_blanks(rows, columns, box):
+    """A blank and a zero say what they mean in the catch-and-shoot and pull-up columns. box: {(game, player): (fga, fg3a)}.
+
+    B544: NBA.com leaves a man's threes blank when he took none of a kind that day and nothing else is missing. Where
+    the box score has him at no threes at all, that blank is a zero; any other blank stays (a real gap).
+    B545: Lakers v Nuggets, Dec 23 2026, was not tracked, and all 30 men carried zeros for a game with 182 shots.
+    Where nobody in a game has a catch-and-shoot or pull-up try and the box score has shots, those columns are blank.
+    Changes rows in place -> (zeros filled, [games blanked])."""
+    I = {c: columns.index(c) for k in SHOT_KINDS for c in (f'{k}_fgm', f'{k}_fga', f'{k}_fg3m', f'{k}_fg3a', f'{k}_pts') if c in columns}
+    if not I:
+        return 0, []
+    tries, shots = {}, {}
+    for r in rows:
+        g = r[0]
+        tries[g] = tries.get(g, 0) + sum(r[I[c]] or 0 for c in I if c.endswith('_fga'))
+        shots[g] = shots.get(g, 0) + (box[(g, r[2])][0] or 0)
+    untracked = sorted(g for g in tries if not tries[g] and shots[g])
+    filled = 0
+    for r in rows:
+        if r[0] in untracked:
+            for i in I.values():
+                r[i] = None
+            continue
+        for k in SHOT_KINDS:
+            if f'{k}_fga' not in I or r[I[f'{k}_fga']] is None or box[(r[0], r[2])][1] != 0:
+                continue
+            for c in (f'{k}_fg3m', f'{k}_fg3a'):
+                if c in I and r[I[c]] is None:
+                    r[I[c]], filled = 0, filled + 1
+    return filled, untracked
+
+
 def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
     """The Mac's game-by-game tracking and hustle bundle (pipeline/basketball/tracking_games.py, in the
     tracking-data upload as games/<season>.json.gz) -> the Data Room's nba.tracking_games, each row tied
@@ -311,7 +346,7 @@ def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
         return None
     pg = read_table(pg_path)
     pc = pg['columns']
-    P = {c: pc.index(c) for c in ('game_id', 'date', 'player_id', 'player', 'team', 'opponent', 'min')}
+    P = {c: pc.index(c) for c in ('game_id', 'date', 'player_id', 'player', 'team', 'opponent', 'min', 'fga', 'fg3a')}
     games = {}
     for r in pg['rows']:
         games[(int(r[P['player_id']]), r[P['date']])] = r
@@ -345,10 +380,12 @@ def write_tracking_games(season, tracking_dir, pg_path, out=None, log=print):
     rows.sort(key=lambda r: (r[1], str(r[0]), r[4], r[2]))
     path = os.path.join(out or OUT_HOSTED, 'nba', 'tracking_games', f'{season}.json.gz')
     columns = TG_KEY + cols[4:]
+    filled, untracked = shot_blanks(rows, columns, {(g[P['game_id']], k[0]): (g[P['fga']], g[P['fg3a']]) for k, g in games.items()})
     raw, gz = write_table(path, 'nba', 'tracking_games', season, columns, rows, through,
-                          {'season_type': SEASON_TYPE, 'checked': chk, 'without_tracking': len(missing), 'empty_without_game': empty})
+                          {'season_type': SEASON_TYPE, 'checked': chk, 'without_tracking': len(missing), 'empty_without_game': empty, 'shots_not_tracked': untracked})
     log(f'  data room tracking_games {season}: {len(rows)} rows through {through} ({len(missing)} player-games without tracking, '
-        f'{len(empty)} empty rows with no box-score game left out, {later} after the box scores)')
+        f'{len(empty)} empty rows with no box-score game left out, {later} after the box scores; {filled} blank threes were zeros, '
+        f'shot types not tracked in {len(untracked)} games)')
     return {'season': season, 'rows': len(rows), 'raw': raw, 'gz': gz, 'through': through, 'path': path}
 
 

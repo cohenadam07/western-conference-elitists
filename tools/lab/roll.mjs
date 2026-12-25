@@ -363,8 +363,8 @@ test('tracking: published for 2026-27, every column summed over the packed file 
     if (!['feet', 'poss_min', 'touch_sec', 'dribbles', 'miles_off', 'miles_def', 'speed', 'speed_off', 'speed_def'].includes(c)) assert.equal(a, b, `${c} is a count: exact`)
   }
   // rows with tracking = table rows; games after the tracking date are blank
-  const withT = pack.g.flat().filter((r) => r[C.drives] != null || r[C.touches] != null || r[C.cs_fga] != null).length
-  assert.equal(withT, TRK.rows.length)
+  const withT = pack.g.flat().filter((r) => TRACK_COLS.some((c) => r[C[c]] != null)).length
+  assert.equal(withT, TRK.rows.filter((r) => TRACK_COLS.some((c) => r[I[c]] != null)).length)
   assert.ok(pack.g.flat().filter((r) => pack.dates[r[C.d]] > TRK.through).every((r) => TRACK_COLS.every((c) => r[C[c]] == null)))
 })
 
