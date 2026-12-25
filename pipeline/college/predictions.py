@@ -31,7 +31,6 @@ sys.path.insert(0, HERE)
 import forecast as F  # noqa: E402
 import ratings as RT  # noqa: E402
 
-VERSION = "1.0.0"
 OUT = os.path.join(HERE, "..", "..", "public", "cbb", "predictions")
 ET = ZoneInfo("America/New_York")
 WINDOW = 3                # days shown, today first
@@ -267,7 +266,7 @@ def refresh(season, sched=None, now=None):
         score, rec = dict(n=0, no_line=0), []
     score.update(locked=len(ledger["games"]), void=len(ledger["void"]), missed=missed(ledger, model.gm))
     used = {t for g in up + rec + (replay or {}).get("rec", []) for t in (g["h"], g["a"])}
-    doc = dict(version=VERSION, season=season, made=stamp(now), through=model.gm.date.max(), n_teams=len(model.r), lock=LOCK_MINUTES, other=other,
+    doc = dict(season=season, made=stamp(now), through=model.gm.date.max(), n_teams=len(model.r), lock=LOCK_MINUTES, other=other,
                teams={t: model.team(t) for t in sorted(used)}, up=up, score=score, rec=rec, replay=replay)
     save(f"locked-{season}.json.gz", ledger)
     save("now.json.gz", doc)
