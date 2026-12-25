@@ -1,5 +1,22 @@
 # College Basketball Savant 1.7.0
 
+## The predictive rating (Dec 25, 2026; built, not on the site)
+
+`pipeline/college/forecast.py` predicts a game's margin. The ratings the site shows say how a team has played, and every
+adjusted stat reads them, so they are untouched. This one starts each team from the Savant value of the men on it.
+
+| Typical miss (RMSE, points), 17,242 games, 2023-24 to 2025-26 | All | November | Later |
+|---|---|---|---|
+| The site's ratings | 11.92 | 13.76 | 11.39 |
+| Predictive rating, rosters as they stood each day | 11.54 | 12.73 | 11.21 |
+| Predictive rating, the season's full roster | 11.46 | 12.36 | 11.21 |
+
+- Settings chosen on 2021-22 and 2022-23. The test seasons were looked at more than once while it was built.
+- Win odds hold: favorites said to win 54.9, 64.9, 74.9, 84.8 and 95.4% won 54.0, 64.7, 74.6, 86.7 and 95.9%.
+- PR 349's level fix (one constant a stat) does not move it: 11.458 and 11.544 both ways. Value's features are centered.
+- It needs no rebuild. Run `forecast.py test --seen` again after PR 343, whose positions and weights do change value.
+- Known gap: it does not know who is hurt.
+
 ## What's new in 1.7.0 (Dec 2026): 22 stats ESPN's play-by-play already held
 
 | Stats | From | Low sample under |

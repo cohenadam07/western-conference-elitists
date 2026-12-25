@@ -2396,6 +2396,23 @@
    "bugs": [
     "B396"
    ]
+  },
+  {
+    "id": "CBB predictive team rating (pipeline/college/forecast.py; not on the site yet)",
+    "definition": "Expected margin of a team's next game. Preseason: a fitted line on projected minutes x Savant value's box rate, newcomers' minutes and stars, and last season's net rating. In season: ratings.fit with that as the prior (worth 8 games, gone at game 80), home court 2.2%, no blowout trim. Win probability is the normal curve at a spread of 11.26 points",
+    "covers": "D1 against D1. Tested on all 17,242 games of 2023-24 to 2025-26; any season whose previous season is on the site",
+    "inputs": "public/cbb/games, public/cbb/s, public/cbb/teams, public/cbcs/data/games (possessions). No outside rating and no betting line goes in",
+    "second_calc": "forecast.py second: margins alone by weighted least squares, in place of the offense and defense iteration. RMSE 11.447 against 11.458; the predicted margins correlate .996",
+    "totals": "Every D1 game gets a finite margin under 75 points; later games change no earlier prediction; the season's own stats change no forecast; home bias under .75 points",
+    "cases": "pipeline/college/test_forecast.py ByHand: a two-team league solved on paper (1.4430 and 2.0202), the prior's fade at games 0, 40, 80 and 90",
+    "outside": "RMSE of the margin over the same games: the site's ratings 11.924, this 11.458, and 11.544 when each day's roster is only the men who had already played. The closing line, on the 4,766 games of 2025-26 that have one: 11.167 against 11.37. EvanMiya's published comparison of October 2026 gives about 11.4 for the top models over 17,000 games of the same seasons, logged live; this is a replay",
+    "gate": "npm run check:cbb-forecast, in the bug checks: it must beat the site's ratings by .3 points over 2025-26 and by 1 point in November, and must not beat the closing line (a leak)",
+    "checks": [
+      "pipeline/college/test_forecast.py"
+    ],
+    "bugs": [
+      "none: a new measure"
+    ]
   }
   ]
 }
