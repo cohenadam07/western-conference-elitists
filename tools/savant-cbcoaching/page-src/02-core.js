@@ -62,7 +62,7 @@ const ord = n => { const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(
 const QN = ['1st','2nd','3rd','4th'];
 const teamName = (k) => IDX.teams[k]?.name || k;
 const teamColor = k => IDX.teams[k]?.color ? '#' + IDX.teams[k].color : '#22395A';
-const fetchJSON = async (p) => { const r = await fetch(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
+const fetchJSON = async (p) => { const r = await (window.wceLoad ? wceLoad.fetch : fetch)(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
 const nameOf = id => (IDX.tree.nodes[id]?.name) || (IDX.coaches.find(c => c.id === id)?.name) || id;
 // the surname, never a suffix (CBB Savant's surname(), savant-cbb.js): "Patrick Ngongba II" is Ngongba, not II
 const LAST_SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
@@ -232,10 +232,11 @@ function travelNote(key){
   if (!t || !t.level) return '';
   return `<div class="def">${t.level === 1 ? 'Mostly the roster, or chance, one season at a time' : t.level === 2 ? 'Partly follows the coach' : 'Follows the coach'}<br><span class="k">correlation of season percentiles: ${t.stay.toFixed(2).replace('-', '−')} from one year to the next on the same team (${t.stay_n} pairs), ${t.move.toFixed(2).replace('-', '−')} when a coach changes teams (${t.move_n})</span></div>`;
 }
+const dotMarks = n => [1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('');
 function dotsHTML(key){
   const t = travelOf(key);
   if (!t || !t.level) return '<span class="dots"></span>';
-  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${[1, 2, 3].map(i => `<i class="${i <= t.level ? 'on' : ''}"></i>`).join('')}</span>`;
+  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${dotMarks(t.level)}</span>`;
 }
 
 function syncTabs(view){
@@ -262,7 +263,9 @@ function route(){
   renderBoard();
   if (!was) window.scrollTo(0, 0);
 }
-async function init(){
+async function start(){
+  const one = /^#c=([^&]+)/.exec(location.hash);
+  if (window.wceLoad) wceLoad.plan([`${BASE}/index.json`, `${BASE}/heads.json`, `${BASE}/board.json`, ...(one ? [`${BASE}/c/${one[1]}.json`] : [])]);
   [IDX, HEADS, BOARD] = await Promise.all([fetchJSON(`${BASE}/index.json`), fetchJSON(`${BASE}/heads.json`).catch(() => null), fetchJSON(`${BASE}/board.json`).catch(() => null)]);
   for (const s of IDX.stats) STATS[s.key] = s;
   const m = IDX.meta;
@@ -271,8 +274,10 @@ async function init(){
   renderHome();
   wireSearch();
   window.addEventListener('hashchange', route);
-  route();
+  await route();
+  if (window.wceLoad) wceLoad.ready();
 }
+function init(){ start().catch(e => { console.error(e); if (window.wceLoad) wceLoad.fail(); }); }
 // ---------------------------------------------------------------- home
 function pairText(pr){
   if (!pr) return 'The lineup pairings were not tested in this build.';

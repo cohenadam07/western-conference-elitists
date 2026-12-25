@@ -1045,5 +1045,105 @@ class WikiYearly(unittest.TestCase):
         self.assertEqual(self.rows(made_up), [("2001-02", "A Coach", 7, 21), ("2002-03", "A Coach", 7, 21)])
 
 
+class EndYearList(unittest.TestCase):
+    """B338: Mississippi State's real coach list lines (from, to as wiki.py reads them) and the men's own stints."""
+    LINES = [("Babe McCarthy", 1956, 1966, 1955, 1965), ("Joe Dan Gold", 1966, 1971, 1965, 1970), ("Kermit Davis Sr.", 1971, 1978, 1970, 1977),
+             ("Ron Greene", 1978, 1979, 1977, 1978), ("Jim Hatfield", 1979, 1982, 1978, 1981), ("Rick Ray", 2012, 2015, 2012, 2015)]
+
+    def data(self, lines=None):
+        lines = lines or self.LINES
+        sl = lambda n: n.lower().replace(".", "").replace(" ", "-")
+        P = {"344": dict(article="Mississippi State Bulldogs men's basketball", seasons=[], coach_list=[
+            {"coach": n, "coach_title": n, "from": a, "to": b, "w": None, "l": None, "source_url": "List_of_x_head_coaches"} for n, a, b, _, _ in lines])}
+        bio = {n: dict(name=n, resolved_title=n, source_url="own", stints=[{"team": "Mississippi State", "team_title": "Mississippi State Bulldogs men's basketball",
+                                                                           "role": "head", "from": a, "to": b}]) for n, _, _, a, b in lines}
+        seasons = {}
+        for n, a, b, _, _ in lines:
+            for y in range(a, b):
+                seasons[f"344|{y}-{str(y + 1)[2:]}"] = [row(sl(n), n)]
+        r = dict(coaches={sl(n): dict(coach(sl(n), n, ["344"]), wiki=n) for n, *_ in lines}, seasons=seasons, names={"344": dict(name="Mississippi State", full="Mississippi State Bulldogs")})
+        return r, bio, P
+
+    def test_the_seasons_move_back_a_year(self):
+        r, bio, P = self.data()
+        RG.end_year_lists(r, bio, P)
+        who = lambda s: [x["coach"] for x in r["seasons"].get("344|" + s, [])]
+        self.assertEqual([who(s) for s in ("1955-56", "1965-66", "1970-71", "1976-77", "1977-78", "1978-79", "1980-81")],
+                         [["babe-mccarthy"], ["joe-dan-gold"], ["kermit-davis-sr"], ["kermit-davis-sr"], ["ron-greene"], ["jim-hatfield"], ["jim-hatfield"]])
+        self.assertEqual((who("2012-13"), who("2014-15")), (["rick-ray"], ["rick-ray"]))        # by then the list counts by the first year
+
+    def test_a_season_with_a_record_is_left(self):
+        r, bio, P = self.data()
+        r["seasons"]["344|1978-79"] = [row("ron-greene", "Ron Greene", 19, 8, ("program", "yearly"))]      # a made-up season-list row
+        RG.end_year_lists(r, bio, P)
+        self.assertEqual(r["seasons"]["344|1978-79"][0]["coach"], "ron-greene")
+
+    def test_a_list_by_first_years_is_left(self):
+        r, bio, P = self.data([(n, a, b, a, b) for n, a, b, _, _ in self.LINES])                 # made up: the articles start with the list
+        was = {k: [x["coach"] for x in v] for k, v in r["seasons"].items()}
+        self.assertEqual(RG.end_year_lists(r, bio, P), [])
+        self.assertEqual({k: [x["coach"] for x in v] for k, v in r["seasons"].items()}, was)
+
+
+class ArticleFill(unittest.TestCase):
+    """B340: Lamar's real cells, coach list lines and articles: "Lamar Cardinals" stood where the man's name should."""
+
+    def data(self, cell="Lamar Cardinals", w=16, l=13):
+        P = {"2320": dict(article="Lamar Cardinals basketball", seasons=[], coach_list=[
+            {"coach": "Jack Martin", "coach_title": "Jack Martin (basketball)", "from": 1951, "to": 1976, "w": 334, "l": 283, "source_url": "list"},
+            {"coach": "Tic Price", "coach_title": "Tic Price", "from": 2014, "to": 2021, "w": 112, "l": 113, "source_url": "list"}])}
+        st = lambda team, title, a, b, role="head": {"team": team, "team_title": title, "from": a, "to": b, "role": role}
+        bio = {"Jack Martin (basketball)": dict(name="Jack Martin", resolved_title="Jack Martin (basketball)", born=None, birthplace=None, source_url="martin",
+                                                stints=[st("Hardin\u2013Simmons", "Hardin\u2013Simmons Cowboys basketball", 1948, 1951), st("Lamar", "Lamar Cardinals men's basketball", 1951, 1976)]),
+               "Tic Price": dict(name="Tic Price", resolved_title="Tic Price", born=None, birthplace=None, source_url="price",
+                                 stints=[st("Lamar (assistant)", "Lamar Cardinals basketball", 2008, 2011, "assistant"), st("Lamar", None, 2014, 2021)])}
+        r = reg([dict(coach("tic-price", "Tic Price", ["2320"]), wiki="Tic Price")],
+                {"2320|2018-19": [row("tic-price", "Tic Price", 20, 13)], "2320|2019-20": [row("lamar", cell, 17, 15, games=["2019-11-05", "2020-03-11", 32, 17, 15])],
+                 "2320|1951-52": [row("lamar", cell, w, l)]})                                             # its records made up
+        r["coaches"]["lamar"] = coach("lamar", cell, ["2320"])
+        r["who"] = {"2019-20": {"1": {"2320": "lamar"}}}
+        return RG.clean(r), bio, P
+
+    def test_the_men_whose_articles_and_list_give_the_seasons(self):
+        r, bio, P = self.data()
+        self.assertEqual(sorted(r["uncoached"]), ["2320|1951-52", "2320|2019-20"])
+        self.assertEqual(RG.article_fill(r, bio, P), [("2320|1951-52", "jack-martin-basketball"), ("2320|2019-20", "tic-price")])
+        x = r["seasons"]["2320|2019-20"][0]
+        self.assertEqual((x["w"], x["l"], x["games"][2:], x["confirmed"], x["src"]), (17, 15, [32, 17, 15], True, ["u", "price"]))
+        self.assertEqual(r["coaches"]["jack-martin-basketball"]["name"], "Jack Martin")
+        self.assertEqual(r["uncoached"], {})
+        RG.who_follows(r)
+        self.assertEqual(r["who"]["2019-20"]["1"]["2320"], "tic-price")                 # his games, so his stored stats, follow
+
+    def test_another_man_in_the_list_or_in_an_article(self):
+        r, bio, P = self.data()
+        P["2320"]["coach_list"][0]["coach"] = "Billy Tubbs"                              # made up: the list gives the season to another man
+        bio["X Y"] = dict(name="X Y", resolved_title="X Y", source_url="xy", stints=[{"team": "Lamar", "team_title": "Lamar Cardinals basketball", "from": 2019, "to": 2020, "role": "head"}])   # made up
+        self.assertEqual(RG.article_fill(r, bio, P), [])
+
+    def test_a_division_ii_or_no_coach_cell_stays(self):
+        for cell in ("Lamar Cardinals (Division II)", "No coach"):                        # made-up cells at Lamar
+            r, bio, P = self.data(cell)
+            self.assertEqual(RG.article_fill(r, bio, P), [], cell)
+
+
+class FullBuildReadsBundlesBack(unittest.TestCase):
+    """B562: a full build ranks a finished season the way the nightly build does, without the removed coaches."""
+
+    def test_finished_seasons_come_back_through_load_bundle(self):
+        import build as B
+        from unittest import mock
+        seen = {}
+        raw = lambda s, I: {"season": s, "cts": {}, "from": "pass one"}
+        with mock.patch.object(B, "inputs", lambda: {"R": {"seasons": {"2023-24": 1, B.CURRENT: 1}}}), \
+                mock.patch.object(B, "season_list", lambda: ["2023-24", B.CURRENT]), \
+                mock.patch.object(B, "pass_one", raw), mock.patch.object(B, "save_bundle", lambda b: None), \
+                mock.patch.object(B, "load_bundle", lambda s: {"season": s, "cts": {}, "from": "load_bundle"}), \
+                mock.patch.object(B, "pass_two", lambda b, I, p: seen.update(b)), \
+                mock.patch.object(sys, "argv", ["build.py"]):
+            B.main()
+        self.assertEqual({s: b["from"] for s, b in seen.items()}, {"2023-24": "load_bundle", B.CURRENT: "pass one"})
+
+
 if __name__ == "__main__":
     unittest.main()

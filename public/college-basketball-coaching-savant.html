@@ -155,6 +155,9 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .dots{grid-area:dots;display:inline-flex;gap:3px;justify-content:flex-end;cursor:help}
 .dots i{width:6px;height:6px;border-radius:50%;background:#D5D3CD}
 .dots i.on{background:var(--navy)}
+.dotkey{display:flex;flex-wrap:wrap;gap:3px 12px;margin:0 2px 10px;font-size:12px;line-height:1.4;color:var(--muted)}
+.dotkey>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dotkey .dots{cursor:auto}
 .likes{gap:14px 40px}.likes h3.sub{margin-top:0}
 @media (min-width:841px){.likes{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
 .court{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center}
@@ -672,10 +675,12 @@ table.t tr.on td{background:var(--raised)}
 /* the low-sample clock after a value: the row's tag already says "low sample", and under a unit it hangs alone */
 .row.un .rv::after{content:none}
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<wce-loading boot cover for="deep" kind="head tabs bars*2" label="Loading CBB Coaching Savant"></wce-loading>
 <div class="app">
   <a class="brand" href="#" aria-label="CBB Coaching Savant, home">
     <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect class="mk-bg" x="0" y="0" width="28" height="28" rx="7"/><line class="mk-tr" x1="6" y1="10" x2="22" y2="10"/><line class="mk-tr" x1="6" y1="18" x2="22" y2="18"/><circle class="mk-b" cx="10" cy="10" r="2.6"/><circle class="mk-a" cx="18.5" cy="18" r="3.2"/></svg>
@@ -699,7 +704,7 @@ table.t tr.on td{background:var(--raised)}
   <main class="main">
     <div class="view">
   <section class="home" id="home">
-    <div id="board"></div>
+    <div id="board"><wce-loading boot for="home" kind="tabs board" label="Loading every Division I coach">Loading…</wce-loading></div>
     <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
   </section>
   <section class="leadview" id="leadview">
@@ -782,7 +787,7 @@ const ord = n => { const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(
 const QN = ['1st','2nd','3rd','4th'];
 const teamName = (k) => IDX.teams[k]?.name || k;
 const teamColor = k => IDX.teams[k]?.color ? '#' + IDX.teams[k].color : '#22395A';
-const fetchJSON = async (p) => { const r = await fetch(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
+const fetchJSON = async (p) => { const r = await (window.wceLoad ? wceLoad.fetch : fetch)(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
 const nameOf = id => (IDX.tree.nodes[id]?.name) || (IDX.coaches.find(c => c.id === id)?.name) || id;
 // the surname, never a suffix (CBB Savant's surname(), savant-cbb.js): "Patrick Ngongba II" is Ngongba, not II
 const LAST_SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
@@ -952,10 +957,11 @@ function travelNote(key){
   if (!t || !t.level) return '';
   return `<div class="def">${t.level === 1 ? 'Mostly the roster, or chance, one season at a time' : t.level === 2 ? 'Partly follows the coach' : 'Follows the coach'}<br><span class="k">correlation of season percentiles: ${t.stay.toFixed(2).replace('-', '−')} from one year to the next on the same team (${t.stay_n} pairs), ${t.move.toFixed(2).replace('-', '−')} when a coach changes teams (${t.move_n})</span></div>`;
 }
+const dotMarks = n => [1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('');
 function dotsHTML(key){
   const t = travelOf(key);
   if (!t || !t.level) return '<span class="dots"></span>';
-  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${[1, 2, 3].map(i => `<i class="${i <= t.level ? 'on' : ''}"></i>`).join('')}</span>`;
+  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${dotMarks(t.level)}</span>`;
 }
 
 function syncTabs(view){
@@ -982,7 +988,9 @@ function route(){
   renderBoard();
   if (!was) window.scrollTo(0, 0);
 }
-async function init(){
+async function start(){
+  const one = /^#c=([^&]+)/.exec(location.hash);
+  if (window.wceLoad) wceLoad.plan([`${BASE}/index.json`, `${BASE}/heads.json`, `${BASE}/board.json`, ...(one ? [`${BASE}/c/${one[1]}.json`] : [])]);
   [IDX, HEADS, BOARD] = await Promise.all([fetchJSON(`${BASE}/index.json`), fetchJSON(`${BASE}/heads.json`).catch(() => null), fetchJSON(`${BASE}/board.json`).catch(() => null)]);
   for (const s of IDX.stats) STATS[s.key] = s;
   const m = IDX.meta;
@@ -991,8 +999,10 @@ async function init(){
   renderHome();
   wireSearch();
   window.addEventListener('hashchange', route);
-  route();
+  await route();
+  if (window.wceLoad) wceLoad.ready();
 }
+function init(){ start().catch(e => { console.error(e); if (window.wceLoad) wceLoad.fail(); }); }
 // ---------------------------------------------------------------- home
 function pairText(pr){
   if (!pr) return 'The lineup pairings were not tested in this build.';
@@ -1087,7 +1097,7 @@ function renderCoach(){
   parts.push(renderIdentity(sr));
   parts.push(`<nav class="ctabs" aria-label="${esc(COACH.name)}, by subject">${tabsFor().map(([k, l]) => `<a href="#${coachHash(state.mode, k)}" data-ctab="${k}" class="${k === state.tab ? 'on' : ''}"${k === state.tab ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`);
   if (COACH.seasons.length) parts.push(renderControls(sr));
-  parts.push(TAB_BODY[state.tab](sr));
+  parts.push(withDotKey(TAB_BODY[state.tab](sr)));
   el.innerHTML = parts.join('');
   wireCoach();
   if (state.tab === 'rotation') loadSeason(state.season);
@@ -1102,12 +1112,19 @@ function renderCoach(){
   requestAnimationFrame(() => document.querySelectorAll('.fill[data-w]').forEach(f => { f.style.width = f.dataset.w + '%'; }));
 }
 
+// the key to the dots, above the first card that has them: always in view, not behind "What the bars mean"
+const DOT_KEY = [[3, 'follows the coach'], [2, 'partly'], [1, 'roster or chance']];
+function withDotKey(html){
+  if (!html.includes('class="dots" role="img"')) return html;
+  const key = `<p class="dotkey">${DOT_KEY.map(([n, l]) => `<span><span class="dots" role="img" aria-label="${n} dot${n === 1 ? '' : 's'}">${dotMarks(n)}</span>${l}</span>`).join('')}</p>`;
+  return html.replace('<div class="panels">', () => key + '<div class="panels">');
+}
 const panels = (...html) => `<div class="panels">${html.join('')}</div>`;
 const lineupCards = () => `<div class="col wide" id="rotation"><h2 class="col-h">The Rotation Map</h2><p class="since">When each man plays, 2023-24 on, in the games CBB Savant's lineup gate passes · updated after every game · the model's view, not a verdict · hover a cell for the man, the minute and the share</p><div id="rotbody"></div></div>` +
   `<div class="col wide" id="pairs"><h2 class="col-h">Who he plays together</h2><p class="since">2023-24 on · above the diagonal: share of the row's minutes with the column; below: net together, pulled toward the team by 1,800 possessions (CBB Savant's pair constant) · hover a cell</p><div id="pairbody"></div></div>` +
   `<div class="col wide" id="quad"><h2 class="col-h">Is he playing his best groups?</h2><p class="since">2023-24 on · five-man units with 10+ minutes: minutes against a projection from the five men's Savant rates · ${IDX.meta.fits.parts?.validated ? 'validated out of sample' : '<b>unvalidated</b>: out of sample it barely beat the team\'s own net'} · hover a dot</p><div id="quadbody"></div></div>` +
   `<div class="col wide" id="mvi"><h2 class="col-h">Who he trusts</h2><p class="since">2013-14 on · minutes per game against Savant rate, with D1's fair-minutes line that season · hover a dot</p><div id="mvibody"></div></div>`;
-const moneyCard = () => `<div class="col wide" id="resources"><h2 class="col-h">Did he win with money, or without it?</h2><p class="since">every D1 program-season: men's basketball spending percentile (EADA) against net above the roster model; his seasons ringed · from 2021-22 NIL and collective money is not in EADA, so read those seasons as weaker · hover a dot</p><div id="resbody"><div class="empty">loading the programs…</div></div></div>`;
+const moneyCard = () => `<div class="col wide" id="resources"><h2 class="col-h">Did he win with money, or without it?</h2><p class="since">every D1 program-season: men's basketball spending percentile (EADA) against net above the roster model; his seasons ringed · from 2021-22 NIL and collective money is not in EADA, so read those seasons as weaker · hover a dot</p><div id="resbody"><wce-loading size="sm" panel kind="chart" label="Loading the programs">Loading…</wce-loading></div></div>`;
 const TAB_BODY = {
   overview: sr => COACH.seasons.length ? panels(renderApart(sr), panelHTML('results', 'Results', sr)) + renderCareerChart() + renderScouting(sr) + renderArrival() : renderCareerChart() + renderStaff(sr) + renderSeasons(),
   system: sr => panels(panelHTML('offense', 'Offensive habits', sr), panelHTML('defense', 'Defensive habits', sr)) + renderDiet(sr, 'o') + renderDiet(sr, 'd') + renderDrift() + renderComps(sr),
@@ -1765,7 +1782,7 @@ async function openCoach(id, hash){
   syncTabs('coaches');
   const el = document.getElementById('coach');
   if (!COACH || COACH.id !== id) {
-    el.innerHTML = '<div class="col wide"><div class="empty">loading…</div></div>';
+    el.innerHTML = '<wce-loading kind="head tabs bars*2" label="Loading his career">Loading…</wce-loading>';
     try { COACH = await fetchJSON(`${BASE}/c/${encodeURIComponent(id)}.json`); }
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
     // one man under two ids was merged (B108): an old link goes on to the kept id
@@ -1842,16 +1859,21 @@ function renderControls(sr){
   const rank = state.mode === 'career' ? `${COACH.career.eligible ? '' : 'early read against '}the career pool, ${IDX.meta.rules.career_pool} coaches` : (sr && liveMode(sr) ? `this season's coaches with ${IDX.meta.rules.min_live_games}+ games, provisional` : `${state.mode}'s D1 head coaches with ${IDX.meta.rules.min_season_games}+ games`);
   return `<div class="controls"><div class="ctl"><span class="ctl-lab">Season</span><div class="selx" id="selx"><button type="button" class="selx-btn" id="selxBtn" aria-haspopup="listbox" aria-expanded="false"><span>${label}</span><span class="selx-caret" aria-hidden="true">▾</span></button><div class="selx-pop" id="selxPop" role="listbox" hidden>${opts.join('')}</div></div></div>
     <button type="button" class="keybtn" id="keyBtn" aria-expanded="false">What the bars mean</button><div class="ctl rankby"><span class="ctl-lab">Ranked against</span><span style="font-family:var(--mono);font-size:12px">${rank}</span></div>
-    <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div>${BOARD ? '<div class="leg"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span>follows the coach</div>' : ''}</div></div>`;
+    <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div></div></div>`;
 }
 
 // ---------------------------------------------------------------- the career arc and the verdict strip
+// his own games against the roster model. The exp block is the whole team's, and in season it stops at the last bundle push, behind the record
+function ownRoster(s){
+  const v = s?.values?.w_roster;
+  return v ? {over: v[0], exp_w: s.w - v[0], g: v[1]} : null;
+}
 function careerRows(){
   const rows = [];
   for (const r of COACH.records) {
     const s = COACH.seasons.find(x => x.season === r.season && x.team === r.team);
     const tier = r.seed ? (ROUND_TIER[r.ncaa] || 1) : 0;
-    rows.push({season: r.season, team: r.team, g: (r.w || 0) + (r.l || 0), w: r.w || 0, l: r.l || 0, net: s?.net, pct: s?.pct || {}, exp: s?.exp || {}, tier, title: r.ncaa === 'CH', seed: r.seed, ncaa: r.ncaa, has: !!s, interim: r.interim, confirmed: r.confirmed});
+    rows.push({season: r.season, team: r.team, g: (r.w || 0) + (r.l || 0), w: r.w || 0, l: r.l || 0, net: s?.net, pct: s?.pct || {}, exp: s?.exp || {}, own: ownRoster(s), tier, title: r.ncaa === 'CH', seed: r.seed, ncaa: r.ncaa, has: !!s, interim: r.interim, confirmed: r.confirmed});
   }
   rows.sort((a, b) => a.season.localeCompare(b.season) || a.team.localeCompare(b.team));
   return rows;
@@ -1885,11 +1907,10 @@ function renderArcRail(){
   return `<div class="arcrail" id="arcrail" style="max-width:${pts.length * 48 + 96}px"><div class="arc-h">Career arc<span>win %, against his own range · school colours · grey: record only</span></div><div class="arc-ticks">${bars}</div><div class="arc-foot"><span>${pts[0].s}</span>${peak ? `<span class="arc-pklab">★ peak ${peak}</span>` : ''}<span>${pts[pts.length - 1].s}</span></div></div>`;
 }
 function seasonTipHTML(r){
-  const e = r.exp || {}, p = r.pct || {};
-  const ex = !miss(e.exp_w) && r.g ? 100 * e.exp_w / r.g : null;
+  const e = r.exp || {}, p = r.pct || {}, o = r.own;
   const lines = [`<b>${r.season} ${esc(teamName(r.team))}</b>${r.interim ? ' <span class="k">interim</span>' : ''}${r.confirmed === false ? ' <span class="k">unconfirmed</span>' : ''}`, `${r.w}–${r.l} (${r.g ? (100 * r.w / r.g).toFixed(1) : '—'}%) · ${r.seed ? `NCAA ${r.seed} seed, ${ROUND_L[r.ncaa] || r.ncaa}` : 'no NCAA Tournament'}`];
   if (!miss(r.net)) lines.push(`adjusted net ${signed(r.net)} ${miss(p.net) ? '' : pbox(p.net) + '<span class="k">among that season\'s coaches</span>'}`);
-  if (!miss(ex)) lines.push(`the roster model expected ${e.exp_w.toFixed(1)} wins (${ex.toFixed(1)}%) → <b>${signed(e.w_roster)}</b> above the roster${miss(p.w_roster) ? '' : ' ' + pbox(p.w_roster)}`);
+  if (o) lines.push(`the roster model expected ${o.exp_w.toFixed(1)} wins (${(100 * o.exp_w / o.g).toFixed(1)}%) → <b>${signed(o.over)}</b> above the roster${miss(p.w_roster) ? '' : ' ' + pbox(p.w_roster)}`);
   if (e.ap_pre || e.ap_final) lines.push(`<span class="k">AP: preseason ${e.ap_pre ? '#' + e.ap_pre : 'unranked'}, peak ${e.ap_peak ? '#' + e.ap_peak : '—'}, final ${e.ap_final ? '#' + e.ap_final : '—'} (context, never the baseline)</span>`);
   lines.push(r.has ? '<span class="k">click to open the season</span>' : '<span class="k">record only: the game-level data begins in 2009-10</span>');
   return lines.join('<br>');
@@ -1901,8 +1922,8 @@ function renderCareerChart(){
   const peak = peakOf(rows);
   const n = rows.length, W = CW(), narrow = W < 600, left = narrow ? 34 : 44, right = 12, bw = (W - left - right) / n, barw = Math.max(2, Math.min(30, bw * .72));
   const TOP = 34, HW = 140, GAP = 10, SUB = 30;
-  const hasNet = rows.some(r => !miss(r.net)), hasR = rows.some(r => !miss(r.exp?.w_roster));
-  const subs = [hasNet && ['net', 'adjusted net', r => r.net], hasR && ['w_roster', 'wins above the roster', r => r.exp?.w_roster]].filter(Boolean);
+  const hasNet = rows.some(r => !miss(r.net)), hasR = rows.some(r => r.own);
+  const subs = [hasNet && ['net', 'adjusted net', r => r.net], hasR && ['w_roster', 'wins above the roster', r => r.own?.over]].filter(Boolean);
   const H = TOP + HW + subs.length * (SUB + GAP) + 26;
   const x = i => left + i * bw + (bw - barw) / 2;
   const yw = v => TOP + HW * (1 - Math.max(0, Math.min(1, v)));
@@ -1914,7 +1935,7 @@ function renderCareerChart(){
     svg += `<g${r.has ? ` data-pick="${r.season}" class="hit"` : ''}${tipAttr(seasonTipHTML(r))}>`;
     svg += `<rect x="${X - (bw - barw) / 2}" y="${TOP - 18}" width="${bw}" height="${H - TOP + 18}" fill="${on ? '#F1EBDD' : 'transparent'}"/>`;
     svg += `<rect x="${X}" y="${yw(wp)}" width="${barw}" height="${yw(0) - yw(wp)}" fill="${teamColor(r.team)}" opacity="${r.has ? .92 : .5}" rx="1.5"${isPeak ? ' stroke="#C2A263" stroke-width="2.5"' : ''}/>`;
-    if (!miss(r.exp?.exp_w) && r.g) svg += `<line x1="${X - 2}" x2="${X + barw + 2}" y1="${yw(r.exp.exp_w / r.g)}" y2="${yw(r.exp.exp_w / r.g)}" stroke="#1A2332" stroke-width="1.8"/>`;
+    if (r.own) svg += `<line x1="${X - 2}" x2="${X + barw + 2}" y1="${yw(r.own.exp_w / r.own.g)}" y2="${yw(r.own.exp_w / r.own.g)}" stroke="#1A2332" stroke-width="1.8"/>`;
     if (r.exp?.ap_pre) svg += `<circle cx="${X + barw / 2}" cy="${yw(1 - (r.exp.ap_pre - 1) / 50)}" r="2.6" fill="#BC3A2C"/>`;
     const cx = X + barw / 2;
     if (r.title) svg += `<text x="${cx}" y="${TOP - 6}" font-size="14" text-anchor="middle" fill="#C2A263">★</text>`;
@@ -2018,7 +2039,7 @@ async function loadSeason(season){
   if (!anyT) { for (const el of [rb, pb, qb, mb]) el.innerHTML = '<div class="empty">no season with games for him</div>'; return; }
   const row = srow || anyT;
   const key = `${row.team}-${row.season}`;
-  rb.innerHTML = '<div class="empty">loading the season…</div>';
+  rb.innerHTML = '<wce-loading size="sm" panel kind="board" label="Loading the season">Loading…</wce-loading>';
   try {
     const file = TCACHE[key] || (TCACHE[key] = await fetchJSON(`${BASE}/t/${key}.json`));
     const entry = (file.coaches || []).find(e => e.coach === COACH.id);
@@ -2295,14 +2316,21 @@ function renderFits(){
 }
 
 // ---------------------------------------------------------------- every season
+// no conference record: a season before 2013-14, or a team ESPN's standings leave out whose games do not prove one (UC San
+// Diego 2020-21). A proven count is shown and marked (UC San Diego 2021-22)
+function confRec(s){ return s.cw != null ? `${s.cw}–${s.cl}${s.conf_src === 'games' ? '†' : ''}` : '<span style="color:var(--faint)">not tracked</span>'; }
+function confNote(S){
+  const c = S.filter(s => s.conf_src === 'games');
+  return c.length ? `<p class="since">† conference record counted from the games, because ESPN's standings leave the team out: ${c.map(s => `${esc(teamName(s.team))} ${s.season}`).join(', ')}</p>` : '';
+}
 function renderSeasons(){
   const S = COACH.seasons;
   const recTable = rows => `<div class="scroll"><table class="t"><thead><tr><th>season</th><th>team</th><th>W</th><th>L</th><th>NCAA</th><th></th><th style="text-align:left">source</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.season}</td><td>${esc(tAbbr(r.team))}</td><td>${r.w ?? ''}</td><td>${r.l ?? ''}</td><td>${r.seed ? `${r.seed} seed, ${esc(ROUND_L[r.ncaa] || r.ncaa || '')}` : ''}</td><td>${r.interim ? '<span class="pill">interim</span>' : ''}${r.confirmed ? '' : ' <span class="pill">unconfirmed</span>'}${r.vacated ? ' <span class="pill">vacated on record</span>' : ''}</td><td style="text-align:left">${(r.src || []).slice(0, 2).map((u, i) => `<a href="${esc(u)}" rel="noopener">${u.includes('wikipedia') ? 'Wikipedia' : 'ESPN'}${i ? ' 2' : ''} ↗</a>`).join(' ')}</td></tr>`).join('')}</tbody></table></div>`;
   const pcell = (k, p) => p && p[k] != null ? ` <span class="pb" style="background:${STATS[k]?.kind === 'good' ? gradeColor(p[k]) : '#C2A263'};font-size:9.5px">${p[k]}</span>` : '';
-  const row = s => { const e = s.exp || {}, v = s.values || {}, p = s.ranked ? s.pct : s.live_pct, r = COACH.records.find(x => x.season === s.season && x.team === s.team) || {}; return `<tr class="link${state.mode === s.season ? ' on' : ''}" data-pick="${s.season}"><td>${s.season}${s.in_progress ? ' <span class="pill">live</span>' : ''}</td><td>${esc(tAbbr(s.team))}</td><td>${s.w}–${s.l}</td><td>${s.cw != null ? `${s.cw}–${s.cl}` : ''}</td><td>${r.seed ? `${r.seed}, ${r.ncaa}` : ''}</td><td>${signed(s.net)}${pcell('net', p)}</td><td>${e.exp_net != null ? signed(e.exp_net) : '—'}</td><td>${v.w_roster ? signed(v.w_roster[0]) : '—'}${pcell('w_roster', p)}</td><td>${e.ap_pre ? '#' + e.ap_pre : '—'}</td><td>${e.ap_final ? '#' + e.ap_final : '—'}</td><td>${v.stability ? fmt('pct1', v.stability[0]) : '—'}</td><td>${v.depth10 ? v.depth10[0].toFixed(1) : '—'}</td><td>${v.to_g ? v.to_g[0].toFixed(1) : '—'}</td><td>${v.ato ? v.ato[0].toFixed(2) : '—'}</td><td>${v.pace ? v.pace[0].toFixed(1) : '—'}</td><td>${v.tr_min ? fmt('pct1', v.tr_min[0]) : '—'}</td><td>${v.spend_pct ? Math.round(v.spend_pct[0]) : '—'}</td><td>${s.staff?.length || '—'}</td></tr>`; };
+  const row = s => { const e = s.exp || {}, v = s.values || {}, p = s.ranked ? s.pct : s.live_pct, r = COACH.records.find(x => x.season === s.season && x.team === s.team) || {}; return `<tr class="link${state.mode === s.season ? ' on' : ''}" data-pick="${s.season}"><td>${s.season}${s.in_progress ? ' <span class="pill">live</span>' : ''}</td><td>${esc(tAbbr(s.team))}</td><td>${s.w}–${s.l}</td><td>${confRec(s)}</td><td>${r.seed ? `${r.seed}, ${r.ncaa}` : ''}</td><td>${signed(s.net)}${pcell('net', p)}</td><td>${e.exp_net != null ? signed(e.exp_net) : '—'}</td><td>${v.w_roster ? signed(v.w_roster[0]) : '—'}${pcell('w_roster', p)}</td><td>${e.ap_pre ? '#' + e.ap_pre : '—'}</td><td>${e.ap_final ? '#' + e.ap_final : '—'}</td><td>${v.stability ? fmt('pct1', v.stability[0]) : '—'}</td><td>${v.depth10 ? v.depth10[0].toFixed(1) : '—'}</td><td>${v.to_g ? v.to_g[0].toFixed(1) : '—'}</td><td>${v.ato ? v.ato[0].toFixed(2) : '—'}</td><td>${v.pace ? v.pace[0].toFixed(1) : '—'}</td><td>${v.tr_min ? fmt('pct1', v.tr_min[0]) : '—'}</td><td>${v.spend_pct ? Math.round(v.spend_pct[0]) : '—'}</td><td>${s.staff?.length || '—'}</td></tr>`; };
   const older = COACH.records.filter(r => !S.find(s => s.season === r.season && s.team === r.team));
   return `<div class="col wide" id="seasons"><h2 class="col-h">Every season</h2><p class="since">coloured numbers are percentiles among that season's D1 head coaches with ${IDX.meta.rules.min_season_games}+ games · click a season to view it everywhere above</p>
-    ${S.length ? `<div class="scroll"><table class="t"><thead><tr><th>season</th><th>team</th><th>record</th><th>conf</th><th>NCAA</th><th>net</th><th>roster exp net</th><th>vs roster</th><th>AP pre</th><th>AP final</th><th>on script</th><th>depth</th><th>TO/g</th><th>ATO ppp</th><th>tempo</th><th>transfer min</th><th>spend pct</th><th>staff</th></tr></thead><tbody>${S.slice().reverse().map(row).join('')}</tbody></table></div>` : ''}
+    ${S.length ? `<div class="scroll"><table class="t"><thead><tr><th>season</th><th>team</th><th>record</th><th>conf</th><th>NCAA</th><th>net</th><th>roster exp net</th><th>vs roster</th><th>AP pre</th><th>AP final</th><th>on script</th><th>depth</th><th>TO/g</th><th>ATO ppp</th><th>tempo</th><th>transfer min</th><th>spend pct</th><th>staff</th></tr></thead><tbody>${S.slice().reverse().map(row).join('')}</tbody></table></div>${confNote(S)}` : ''}
     <h3 class="lead-h" style="margin-top:14px">The record, every season on file</h3><p class="since">head coach of record per team-season, each row with its source; interims and unconfirmed rows tagged · ${esc(IDX.meta.credit)}</p>${recTable(COACH.records.slice().reverse())}</div>`;
 }
 

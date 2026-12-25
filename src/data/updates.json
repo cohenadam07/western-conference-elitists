@@ -1,4 +1,32 @@
 [
+ {
+  "date": "2026-12-25",
+  "product": "CBB Savant",
+  "version": "1.8.0",
+  "text": "New positions for every player in every season: Guard, Wing, Forward or Center, in place of Guard, Wing or Big. They start from ESPN's listing, height and weight, and career passing and three-point habits settle the in-between players, so a tall point guard is a Guard. Percentiles, Savant value and the All-Savant teams are worked out again on the new positions, so some ranks and past picks change",
+  "href": "/cbb-savant"
+ },
+  {
+    "date": "2026-12-25",
+    "product": "Flappy Hoops",
+    "version": "4.1.0",
+    "text": "The college holes keep records: fewest flaps, fastest and Knockout, on every ACC and Big East hole. The records board has an NBA and CBB switch. Bug fixes: going back to the tee online no longer stops to load a college hole again",
+    "to": "/hoops"
+  },
+  {
+    "date": "2026-12-25",
+    "product": "Flappy Hoops",
+    "version": "4.0.0",
+    "text": "College worlds: the ACC and the Big East, nine holes each, every hole its own trick, and a marathon to finish. The party leader picks NBA or CBB, then everyone votes: races and Knockout work on both, with new power-ups in college. Each hole ends with the true story behind it, and there are 21 new balls, trails and explosions. The 30 cities, records and accounts are as they were",
+    "to": "/hoops"
+  },
+  {
+    "date": "2026-12-24",
+    "product": "Flappy Hoops",
+    "version": "3.2.0",
+    "text": "Plays with no connection. Open it once online, wait for the title to say WORKS OFFLINE, and every hole and the item shop work on a plane or a subway. Tickets and records from offline go in when you're back. Racing friends, Knockout and signing in still need a connection. Bug fixes",
+    "to": "/hoops"
+  },
   {
     "date": "2026-12-22",
     "product": "NBA GM Savant",
@@ -6,6 +34,13 @@
     "text": "A new page, drawn to match NBA Savant. The front offices in charge now are up front with every team a tap away, and each GM opens on an overview with draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Every past move is graded again: a trade or signing now counts a player only until he leaves, and the grades on the day come from sharper projections. Trades since July 2005 also show their value after pay, luxury tax has its own line, and each team's future picks and pick swaps count, listed one by one. Set any two GMs side by side, or follow every trade since 1979 in the trade web. The league's penalties over Kawhi Leonard and Gary Trent Jr. are graded on their own. Every front office is ranked, from its first day",
     "href": "/nba-gm-savant"
   },
+ {
+  "date": "2026-12-22",
+  "product": "NFL Savant",
+  "version": "2.5.0",
+  "text": "Adjusted EPA for every position but the offensive line: what is left of a man's EPA once who he faced, the spots he was put in and the weather are taken out. Quarterbacks and running backs also have their receivers and line taken out, back to 2013. Receivers get it per pass play, defenders get EPA allowed in coverage, EPA saved rushing the passer and EPA saved against the run, and punters and kickers have their own. Tap the name on a card to see what each part was worth",
+  "href": "/nfl-savant"
+ },
  {
   "date": "2026-12-22",
   "product": "NBA Coaching Savant",
@@ -40,6 +75,13 @@
     "version": "3.14.0",
     "text": "The WCE connector now thinks like a basketball analyst: for the NBA and college it picks how many seasons to use, separates skill from a hot month, explains what's driving a player's numbers, and judges who fits next to whom",
     "href": "/#ai"
+  },
+  {
+    "date": "2026-12-22",
+    "product": "CBB Savant",
+    "version": "1.7.0",
+    "text": "22 new stats on every player card: dunks, putbacks, transition scoring, points created by assists and shot quality from 2022-23, how each team shoots, rebounds and takes care of the ball with him on the floor or off it from 2024-25, and late-clock shooting and rim defense from 2025-26. Plus games against the AP Top 25, and who assists whom on every team page",
+    "href": "/cbb-savant"
   },
   {
     "date": "2026-12-21",

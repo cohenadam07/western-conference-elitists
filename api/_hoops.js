@@ -11,7 +11,8 @@
 //   fha:u:<id>            hash: name, salt, ph (scrypt of the PIN), at
 //   fha:t:<sha256(token)> → "<id>|<name>", 400 days, renewed on every use (GETEX)
 //   fha:tk:<id>           set of that user's token hashes (so a PIN reset or a deletion signs them out)
-//   fha:s:<id>, fha:sv:<id>   the save (JSON) and its version; writes are compare-and-set on the version
+//   fha:s:<id>, fha:sv:<id>   the save (JSON) and its version; writes are compare-and-set on the version. Beside the save
+//                         itself it holds `seen`: { <device>: <number> }, the last of each device's sends that was counted
 //   fha:bad:<id>          wrong PINs in the last 15 minutes (5 locks the name for the rest of them)
 //   fha:ip:<ip>           sign-ups and sign-ins from that address in the last 10 minutes (20 at most)
 //
@@ -195,6 +196,23 @@ export function mergeSave(S, C, delta = {}, eq = false) {
     if (W.booms.includes(cw.boom)) W.boom = cw.boom
   }
   return out
+}
+
+// A device's tickets are sent as what it earned or spent since it last heard back, so the same send arriving twice (the
+// answer was lost: a tunnel, a phone put away mid-sync, a long spell offline) must count once. The game numbers each send
+// (op: { d: the device, n: a number that only goes up }) and repeats it unchanged until it's answered. seen: the last
+// number counted for each device, kept with the save, so it's decided in the same write. A game from before this sends no
+// op, and is counted as it always was.
+const DEVICES = 60
+export function cleanSeen(raw) {
+  const all = raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw).filter(([d, n]) => /^[a-z0-9]{6,16}$/.test(d) && Number.isSafeInteger(n) && n > 0) : []
+  return Object.fromEntries(all.sort((a, b) => b[1] - a[1]).slice(0, DEVICES))     // (the most recently heard from)
+}
+export function countOnce(rawSeen, op, delta) {
+  const seen = cleanSeen(rawSeen)
+  if (!op || typeof op !== 'object' || typeof op.d !== 'string' || !/^[a-z0-9]{6,16}$/.test(op.d) || !Number.isSafeInteger(op.n) || op.n <= 0) return { seen, delta: delta || {} }
+  if (Object.prototype.hasOwnProperty.call(seen, op.d) && op.n <= seen[op.d]) return { seen, delta: {} }
+  return { seen: cleanSeen({ ...seen, [op.d]: op.n }), delta: delta || {} }
 }
 
 // Who takes the board: 1 if the new run (f, k) beats the holder (cf, ck) on board b, 0 if it's level
@@ -421,9 +439,10 @@ async function sync(body) {
     const [raw, ver] = await redis(['EVAL', SAVE_READ, 2, K.save(me.id), K.ver(me.id)])
     let S = emptySave()
     if (raw) try { S = JSON.parse(raw) } catch { /* start again from empty */ }
-    const merged = mergeSave(S, body.save, body.delta || {}, body.eq === true)
+    const { seen, delta } = countOnce(S && S.seen, body.op, body.delta)
+    const merged = mergeSave(S, body.save, delta, body.eq === true)
     const next = String(Number(ver || 0) + 1)
-    if (Number(await redis(['EVAL', SAVE_CAS, 2, K.save(me.id), K.ver(me.id), String(ver || '0'), JSON.stringify(merged), next])) === 1) {
+    if (Number(await redis(['EVAL', SAVE_CAS, 2, K.save(me.id), K.ver(me.id), String(ver || '0'), JSON.stringify(Object.keys(seen).length ? { ...merged, seen } : merged), next])) === 1) {
       // (a save with every best's taps can run past 100 KB, and a game syncs every few seconds while
       // it's played: send back only what this device is missing)
       return { ok: true, name: me.name, save: { ...merged, bests: bestsFor(merged, deviceHas(body.have, sent)) } }
@@ -483,8 +502,10 @@ async function submit(body) {
   const inputs = cleanInputs(body.in)
   if (!inputs) bad(400, 'That run’s taps don’t make sense.')
   const S = await sim()
-  if (!Object.prototype.hasOwnProperty.call(S.HOLES, h)) bad(400, 'That hole isn’t in this version of the game. Reload to get the latest.', { stale: true })
-  const world = S.compileLevel(S.HOLES[h])
+  // (4.1.0: the college holes keep records too, from their own list)
+  const level = [S.HOLES, S.COLLEGE_HOLES].find((o) => o && Object.prototype.hasOwnProperty.call(o, h))?.[h]
+  if (!level) bad(400, 'That hole isn’t in this version of the game. Reload to get the latest.', { stale: true })
+  const world = S.compileLevel(level)
   if (body.race === true) world.portals = []          // (in a race the ghost-hole doors are shut)
   const { state } = S.simulate(world, inputs, MAX_STEPS, { stopOnScore: true })
   if (!(state.scored >= 0)) bad(422, 'That run doesn’t sink it on this version of the game.', { stale: typeof body.b === 'string' && body.b !== S.BUILD })

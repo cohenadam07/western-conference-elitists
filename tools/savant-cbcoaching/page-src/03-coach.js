@@ -49,7 +49,7 @@ function renderCoach(){
   parts.push(renderIdentity(sr));
   parts.push(`<nav class="ctabs" aria-label="${esc(COACH.name)}, by subject">${tabsFor().map(([k, l]) => `<a href="#${coachHash(state.mode, k)}" data-ctab="${k}" class="${k === state.tab ? 'on' : ''}"${k === state.tab ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`);
   if (COACH.seasons.length) parts.push(renderControls(sr));
-  parts.push(TAB_BODY[state.tab](sr));
+  parts.push(withDotKey(TAB_BODY[state.tab](sr)));
   el.innerHTML = parts.join('');
   wireCoach();
   if (state.tab === 'rotation') loadSeason(state.season);
@@ -64,12 +64,19 @@ function renderCoach(){
   requestAnimationFrame(() => document.querySelectorAll('.fill[data-w]').forEach(f => { f.style.width = f.dataset.w + '%'; }));
 }
 
+// the key to the dots, above the first card that has them: always in view, not behind "What the bars mean"
+const DOT_KEY = [[3, 'follows the coach'], [2, 'partly'], [1, 'roster or chance']];
+function withDotKey(html){
+  if (!html.includes('class="dots" role="img"')) return html;
+  const key = `<p class="dotkey">${DOT_KEY.map(([n, l]) => `<span><span class="dots" role="img" aria-label="${n} dot${n === 1 ? '' : 's'}">${dotMarks(n)}</span>${l}</span>`).join('')}</p>`;
+  return html.replace('<div class="panels">', () => key + '<div class="panels">');
+}
 const panels = (...html) => `<div class="panels">${html.join('')}</div>`;
 const lineupCards = () => `<div class="col wide" id="rotation"><h2 class="col-h">The Rotation Map</h2><p class="since">When each man plays, 2023-24 on, in the games CBB Savant's lineup gate passes · updated after every game · the model's view, not a verdict · hover a cell for the man, the minute and the share</p><div id="rotbody"></div></div>` +
   `<div class="col wide" id="pairs"><h2 class="col-h">Who he plays together</h2><p class="since">2023-24 on · above the diagonal: share of the row's minutes with the column; below: net together, pulled toward the team by 1,800 possessions (CBB Savant's pair constant) · hover a cell</p><div id="pairbody"></div></div>` +
   `<div class="col wide" id="quad"><h2 class="col-h">Is he playing his best groups?</h2><p class="since">2023-24 on · five-man units with 10+ minutes: minutes against a projection from the five men's Savant rates · ${IDX.meta.fits.parts?.validated ? 'validated out of sample' : '<b>unvalidated</b>: out of sample it barely beat the team\'s own net'} · hover a dot</p><div id="quadbody"></div></div>` +
   `<div class="col wide" id="mvi"><h2 class="col-h">Who he trusts</h2><p class="since">2013-14 on · minutes per game against Savant rate, with D1's fair-minutes line that season · hover a dot</p><div id="mvibody"></div></div>`;
-const moneyCard = () => `<div class="col wide" id="resources"><h2 class="col-h">Did he win with money, or without it?</h2><p class="since">every D1 program-season: men's basketball spending percentile (EADA) against net above the roster model; his seasons ringed · from 2021-22 NIL and collective money is not in EADA, so read those seasons as weaker · hover a dot</p><div id="resbody"><div class="empty">loading the programs…</div></div></div>`;
+const moneyCard = () => `<div class="col wide" id="resources"><h2 class="col-h">Did he win with money, or without it?</h2><p class="since">every D1 program-season: men's basketball spending percentile (EADA) against net above the roster model; his seasons ringed · from 2021-22 NIL and collective money is not in EADA, so read those seasons as weaker · hover a dot</p><div id="resbody"><wce-loading size="sm" panel kind="chart" label="Loading the programs">Loading…</wce-loading></div></div>`;
 const TAB_BODY = {
   overview: sr => COACH.seasons.length ? panels(renderApart(sr), panelHTML('results', 'Results', sr)) + renderCareerChart() + renderScouting(sr) + renderArrival() : renderCareerChart() + renderStaff(sr) + renderSeasons(),
   system: sr => panels(panelHTML('offense', 'Offensive habits', sr), panelHTML('defense', 'Defensive habits', sr)) + renderDiet(sr, 'o') + renderDiet(sr, 'd') + renderDrift() + renderComps(sr),

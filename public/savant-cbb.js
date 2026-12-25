@@ -35,7 +35,7 @@
   const hasAdj = (doc, key) => !!(doc.values[key] && doc.values[key].a)
 
   const POOLS = { pos: 'position', all: 'all', hm: 'high-major', conf: 'conference', age: 'age' }
-  const plural = { Guard: 'guards', Wing: 'wings', Big: 'bigs' }
+  const plural = { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers', Big: 'bigs' } // Big: tables from before Dec 2026
 
   /* The qualified players a percentile is against. A pool under the floor widens, and says so. */
   function pool(doc, reg, i, name) {
@@ -74,11 +74,19 @@
     return out
   }
 
+  /* A stat's sample, garbage time in when the toggle is on and the value moves with it. A stat that always leaves
+     garbage time out (gt_side) keeps its own sample. */
+  function samples(doc, stat, key, gt) {
+    const moves = gt && !(stat.gt_side === 'out' && !(doc.values[stat.key] || {}).rg)
+    return (moves && doc.samples[key + '_g']) || doc.samples[key]
+  }
+
   /* The settle estimate: (n x + k prior) / (n + k). The prior is the position's mean, or for 3P%
      the fit on FT% and three-point rate (settle.py). */
   function likely(doc, reg, stat, i, ids, o) {
     if (!stat.k || !stat.sample) return null
-    const c = column(doc, stat.key, o), s = (o && o.gt && doc.samples[stat.sample + '_g']) || doc.samples[stat.sample]
+    /* 1.7.0: an on/off split settles by the thinner side (settle_sample), whatever its low-sample floor counts */
+    const c = column(doc, stat.key, o), s = samples(doc, stat, stat.settle_sample || stat.sample, o && o.gt)
     if (!c || !s || !ok(c[i]) || !ok(s[i])) return null
     const n = +s[i]
     if (n >= stat.k) return null
@@ -104,8 +112,24 @@
       case 'num1': return v.toFixed(1)
       case 'num2': return v.toFixed(2)
       case 'sgn1': return sg(1)
+      case 'ftin': return Math.floor(Math.round(v) / 12) + '′' + (Math.round(v) % 12) + '″'
+      case 'lb': return Math.round(v) + ' lb'
       default: return String(v)
     }
+  }
+
+  /* 1.7.0: why a stat his season tracks has no value for him. A file written before the stat existed has no column for
+     it at all; an on/off split needs play on both sides of him, and says which side is thin and by how much. Rim
+     protection counts opponents' rim tries, which the file only has with him on the floor. */
+  const THIN = 150          // build.py OFF_FLOOR
+  function blank(doc, stat, i) {
+    if (!doc.values[stat.key]) return 'comes with this season\'s next update'
+    if (stat.settle_sample !== 'oo_n' || !doc.samples.off_poss) return 'no value'
+    const on = doc.samples.on_poss && doc.samples.on_poss[i], off = doc.samples.off_poss[i]
+    if (!ok(on) || !ok(off)) return 'no value'
+    if (+on < THIN && +on <= +off) return `too little play with him on the floor (${on} possessions)`
+    if (+off < THIN) return `too little play without him (${off} possessions)`
+    return stat.sample === 'n_rimd' ? 'too few opponent rim tries without him to compare' : 'no value'
   }
 
   /* One stat for one player: everything a row on the card shows. */
@@ -115,16 +139,17 @@
     const v = (column(doc, stat.key, { adj, gt }) || [])[i]
     /* B114: say when a toggle cannot move this stat, instead of falling back without a word. */
     const c0 = doc.values[stat.key] || {}
-    const fixed = { gt: c0.rg ? null : (stat.gt_side || 'out'), adj: adj && !c0.a ? 'raw' : null }
+    const fixed = { gt: c0.rg || stat.unit === 'ftin' || stat.unit === 'lb' ? null : (stat.gt_side || 'out'), adj: adj && !c0.a ? 'raw' : null }
     const started = doc.season >= stat.start
-    if (!started || !ok(v)) return { key: stat.key, tracked: false, reason: started ? 'no value' : `not tracked before ${stat.start}`, pool: pl }
+    if (!started || !ok(v)) return { key: stat.key, tracked: false, reason: !started ? `not tracked before ${stat.start}` : blank(doc, stat, i), pool: pl }
     /* B113/B114: a sample with garbage time in has its own column (on/off's "_g"), so the toggle
        moves the sample with the value; on/off also carries both sides, on the floor and off it. */
-    const nArr = stat.sample ? ((gt && doc.samples[stat.sample + '_g']) || doc.samples[stat.sample]) : null
+    const nArr = stat.sample ? samples(doc, stat, stat.sample, gt) : null
     const n = nArr ? nArr[i] : null
     const onA = doc.samples[gt && doc.samples.on_poss_g ? 'on_poss_g' : 'on_poss'], offA = doc.samples[gt && doc.samples.off_poss_g ? 'off_poss_g' : 'off_poss']
-    const sides = stat.sample === 'oo_n' && onA && offA ? { on: onA[i], off: offA[i] } : null
-    const min = stat.key.startsWith('rapm') ? reg.rapm_min : 0
+    const sides = stat.sample === 'oo_n' && onA && offA ? { on: onA[i], off: offA[i] }
+      : stat.settle_sample === 'oo_n' && doc.samples.on_poss && doc.samples.off_poss ? { on: doc.samples.on_poss[i], off: doc.samples.off_poss[i] } : null
+    const min = stat.floor || (stat.key.startsWith('rapm') ? reg.rapm_min : 0)
     if (min && (!ok(n) || n < min)) return { key: stat.key, tracked: true, low: true, value: +v, shown: display(stat, v, per), pool: pl, n, fixed, reason: 'low sample' }
     const refIds = min ? pl.ids.filter((j) => (nArr[j] || 0) >= min) : pl.ids
     const vals = valuesFor(doc, stat.key, refIds, { adj, gt })
@@ -160,6 +185,29 @@
     const total = d1.reduce((a, g) => a + 40 + 5 * (g[9] || 0), 0)
     const minutes = (T.fives || []).reduce((a, f) => a + f[1], 0) / 60
     return { games: d1.filter((g) => g[10]).length, d1_games: d1.length, minutes, d1_minutes: total, share: total ? minutes / total : null }
+  }
+
+  /* Where a man fits among the five on the floor, 1 to 5, as shares of his minutes. Nobody records it, so this is an
+     estimate: each five is put in order by position group (guards first, centers last), then height, weight and
+     assist rate, and his place in that order is his spot. fives as in withWithout; T.roster's first column is the
+     player id. A five with a man we have no row for is left out. Null when no lineup has him. */
+  const DEPTH = { Guard: 0, Wing: 1, Forward: 2, Center: 3, Big: 3 }
+  function spots(doc, T, id) {
+    const at = new Map(doc.players.map((p, j) => [p[COL.id], j])), ast = (doc.values.ast_pct || {}).r || []
+    const men = (T.roster || []).map((r) => {
+      const j = at.get(r[0])
+      if (j === undefined) return null
+      const p = doc.players[j]
+      return [DEPTH[p[COL.pos]] ?? 1, p[COL.ht] || 77, p[COL.wt] || 200, -(ast[j] || 0), +r[0]]
+    })
+    const me = (T.roster || []).findIndex((r) => r[0] === id), sec = [0, 0, 0, 0, 0]
+    for (const f of T.fives || []) {
+      if (!f[0].includes(me) || f[0].length !== 5 || f[0].some((k) => !men[k])) continue
+      const order = f[0].slice().sort((a, b) => { for (let k = 0; k < 5; k++) if (men[a][k] !== men[b][k]) return men[a][k] - men[b][k]; return 0 })
+      sec[order.indexOf(me)] += f[1]
+    }
+    const total = sec.reduce((a, b) => a + b, 0)
+    return total ? { minutes: total / 60, shares: sec.map((s) => s / total) } : null
   }
 
   const nth = (n) => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th') }
@@ -206,10 +254,10 @@
   }
   const teamRanks = (tb, r) => Object.fromEntries(Object.keys(TEAM_RANKS).map((k) => [k, teamRank(tb, r, k)]))
 
-  /* Savant value's rank on a roster (1.5.0): among the qualified players at his position (Guard, Wing,
-     Big) that season, all of D1, 1 + the number with more value. Everyone has a value; only a qualified
+  /* Savant value's rank on a roster (1.5.0): among the qualified players at his position that
+     season, all of D1, 1 + the number with more value. Everyone has a value; only a qualified
      player has a rank, as only he has a percentile. */
-  const POS_WORD = { Guard: 'guards', Wing: 'wings', Big: 'bigs' }
+  const POS_WORD = plural
   function valueRank(doc, i) {
     const c = doc.values.value && doc.values.value.r, P = doc.players
     if (!c || !ok(c[i])) return null
@@ -244,5 +292,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, likely, display, row, withWithout, coverage }
+  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, display, row, withWithout, coverage, spots }
 })

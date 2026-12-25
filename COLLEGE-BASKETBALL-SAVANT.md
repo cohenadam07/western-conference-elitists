@@ -1,4 +1,68 @@
-# College Basketball Savant 1.6.0
+# College Basketball Savant 1.7.0
+
+## What's new in 1.7.0 (Dec 2026): 22 stats ESPN's play-by-play already held
+
+| Stats | From | Low sample under |
+|---|---|---|
+| Height, weight (context bars) | 2009-10 | |
+| Dunks, putbacks, transition scoring, transition FG%, assists at the rim, assists on threes, points created by assists, shot quality | 2022-23 | 50 located shots (shot quality) |
+| On/off four factors, both ends: eFG%, turnovers, rebounds, free-throw rate | 2024-25 | 300 possessions on the floor |
+| Late shot clock eFG% and share, rim protection (opponent FG% and rim share, on minus off) | 2025-26 | 150 opponent rim tries |
+
+Also a "vs AP Top 25" split (the poll of the week the game was played) and, on team pages, who assists whom.
+
+**Rules that decide a number**
+
+- **Shot family** comes from ESPN's play type, or whole words after made/missed in the text. Players' names never count.
+- **A shot at exactly the hoop** is ESPN's placeholder for "no location": it counts as a shot, never as a rim try.
+- **"Late shot clock"** is a shot 20 or more seconds after the possession began or its last offensive rebound, dead-ball
+  rebounds included. The feed has no shot clock, so this is an estimate, and the card says so.
+- **On/off credit** belongs to the ten on the floor at the offense's first logged play, not at the rebound.
+- **On-court splits** need play with him off the floor to compare against: 150 possessions, or 100 opponent rim tries.
+  Most starters get there in midwinter, so in November and December many cards show no value. That is right.
+
+- **On/off splits and rim protection settle slowly** (`audit/court_settle.py`): two halves of a season agree at 0.04 to 0.19,
+  so nearly every one of these bars is marked as settling, read on the thinner side, as on/off has been since Dec 18.
+
+**Checks, all in the refresh gate**
+
+- `audit_shotstats.py`: every new count again by plain loops, and every published value against it, blanks included.
+  118 counts by hand over five games, and AP, assist-pair and listed-size cases, in `tools/savant-cbb/shotstats-cases.json`.
+- `sanity.py`: could the number be true? Bounds, coverage, drift against the last finished season, and identities.
+- Outside sources: AP ranks equal ESPN's game pages (3,105 of 3,105); dunks within one of CollegeBasketballData for 272
+  of 282 players once tip-in dunks are set aside; all 142,935 heights and weights equal ESPN's records.
+
+**Finished seasons were rebuilt, and what else moved**
+
+- **Positions, settle points and adjustment choices are the published ones.** `positions.py relabel` applies the
+  published cuts. Solving new ones moves players in every season. Ten players at a cut changed position.
+- **Class years are the published ones** (`identity.published_class`). ESPN keeps only a man's latest class and stops
+  at Senior, so counting back from today would have moved 138 player seasons down a year.
+- **2023-24 to 2025-26 take in the possession fixes of Dec 3 to 19** (B58, B115): possessions fall 0.3 to 0.4% and
+  on/off moves by a median 0.1 (2024-25) and 0.4 (2025-26) points per 100. No team's points change. 24 more games
+  count toward on/off, among them Kentucky-Duke of Nov 12, 2024.
+- **Adjusted values appear only where the raw one does** (B132), so Savant value moves by a median 0.1 to 0.2 before
+  2022-23, 0.2 through 2024-25, and 0.5 in 2025-26.
+- **Two ESPN ids carry two men** (`aggregate.SHARED_ID_TEAMS`). Omer Yurtseven's page began at Tulane in 2013-14 and
+  added 53 games together in 2016-17; A.J. Lawson's began at North Texas. Each now has his own schools only. The other
+  two men have no id of their own on ESPN, so they have no page.
+- **Play context still starts in 2025-26** (`context.FIRST_PLAYS`), whatever logs a re-run leaves on disk.
+
+**Two faults in the Mac's full build, on `main` since December:** `positions.py` stopped on NBA Savant's four positions,
+and `build.py` stopped at the index once finished seasons carried `final` (B59). The cloud's nightly run uses neither path.
+
+**A man ESPN lists as not playing whose plays say he did gets his line from the plays** (B310): RJ Luis Jr. in LSU-ULM,
+Nov 18, 2026, 11 points. The sanity check still names any shots by a man with no line and stops at four.
+
+**A man listed in both teams' boxes is read once, for his own team** (B420): 15 games since 2009-10, six of them with both
+teams whole in both boxes. His team is the one whose season roster has him, else the one he shoots for in the plays.
+**A line ESPN writes twice, under two men, is read once** (B421): 18 team-games. The copy goes only where the plays never
+have him and the box then equals the final score and a full game's minutes. Both are in `normalize.py`, tests in `test_b420.py`.
+
+**Known gaps:** six of LIU's 2018-19 games stay under ESPN's second id for it, so LIU is short of them that season. ESPN has
+no LIU box for them, and with them counted 97.91% of the season's games have a box that adds up; the site needs 98%.
+
+# College Basketball Savant 1.6.0 and 1.6.1
 
 ## What's new in 1.6.1 (Dec 2026): ESPN's latest copy, on the Mac and in the cloud
 
@@ -626,6 +690,7 @@ Torvik: the one URL, 10 seconds apart, not repeated within a week.
 
 ## The 20 most borderline players, 2025-26
 
+The rule of 2025-26, replaced in December 2026 by ESPN's listing, height and three tie-breaks (`pipeline/college/positions.py`).
 Qualified players nearest a cut. Team is the ESPN team id. Full report: `~/Basketball-Savant/out/cbb/positions/report.json`.
 
 | Player | Team | Height | Listed | Label | Between | Distance |

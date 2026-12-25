@@ -57,6 +57,7 @@ npm run check:<area>   # about 45 suites; see package.json
 | Scheduled jobs | `.github/workflows/` |
 | Stat Ledger | `audit/ledger.json` |
 | Visual rules | `.claude/skills/wce-house-style/SKILL.md` (load before any page or chart work) |
+| Loading screens | `public/wce-load.js`: anything that makes a reader wait uses it (`LOADING.md`) |
 
 ### Savant pages: name, address, file, where to edit
 

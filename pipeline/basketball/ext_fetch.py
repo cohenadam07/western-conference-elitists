@@ -292,6 +292,17 @@ def game_ids(season):
     return sorted({str(g).zfill(10) for g in df["GAME_ID"]})
 
 
+def team_games(season):
+    """{team id: games played} from the season's team game log (the cloud's is built from ESPN's finals)."""
+    from nba_api.stats.endpoints import leaguegamelog as L
+
+    def go():
+        return E.call(L.LeagueGameLog, dict(season=season, season_type_all_star=ST,
+                                            player_or_team_abbreviation="T"))
+    df = _safe(go)
+    return {int(t): int(n) for t, n in df.groupby("TEAM_ID")["GAME_ID"].nunique().items()} if len(df) else {}
+
+
 # The cloud can't list the NBA's game ids (its game log is rebuilt from ESPN, with ESPN's ids),
 # so cloud_refresh points this at the game ids in the Mac's upload instead.
 DEFBOX_GAME_IDS = None

@@ -378,6 +378,7 @@ img.mini{background:var(--raised)}
 /* the "What is International Savant?" panel the site build adds */
 .wce-about{--ink:var(--text);--line:var(--border);--mono:var(--fig);--disp:var(--brand);--body:var(--font)}
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
@@ -405,7 +406,7 @@ img.mini{background:var(--raised)}
     </div>
   </div>
 </header>
-<main class="view" id="view" aria-live="polite"><div class="wrap"><p class="empty">Loading…</p></div></main>
+<main class="view" id="view" aria-live="polite"><div class="wrap"><wce-loading boot kind="title rows*2" label="Loading International Savant">Loading…</wce-loading></div></main>
 <!-- the site build (scripts/lib/seo-build.mjs) puts the "What is International Savant?" panel straight before the next wrap; it shows on the Overview only (body.view-home) -->
 <div id="home"></div>
 <div class="wrap"></div>
@@ -434,7 +435,7 @@ var KEEP=['league','season','pool','per','adj','gt'];
 var DEF={pool:'pos',per:'75',adj:'1',gt:'0'};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function load(p){if(!cache[p])cache[p]=fetch(BASE+p+'.json').then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(BASE+p+'.json').then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).catch(function(e){delete cache[p];throw e;});return cache[p];}
 function ok(v){return typeof v==='number'&&isFinite(v);}
 
 /* ---------- numbers ---------- */
@@ -1199,9 +1200,9 @@ function render(){
   navCurrent(v==='player'||v==='country'?'players':v==='team'?'teams':v);
   if(v!=='player')setRobots(false);
   if(v==='front')document.title='International Savant: international basketball on percentile bars | Western Conference Elitists';
-  if(v!=='front')$('#view').innerHTML='<div class="wrap"><p class="empty">Loading…</p></div>';
+  if(v!=='front')$('#view').innerHTML='<div class="wrap"><wce-loading kind="'+(v==='player'?'head bars*2':v==='team'||v==='country'?'head tiles rows':'title tabs rows')+'" label="Loading '+({player:'the player',team:'the team',country:'the country',players:'every player',teams:'every team',leaders:'the leaders'}[v]||'')+'">Loading…</wce-loading></div>';
   var r;try{r=fn();}catch(e){r=Promise.reject(e);}
-  return Promise.resolve(r).catch(function(e){console.error(e);if(my!==busy)return;$('#view').innerHTML='<div class="wrap">'+errBlock(v==='player'?'That player could not load: he may not be in the seasons on file.':v==='team'?'That team could not load.':'This view could not load.')+'</div>';});
+  return Promise.resolve(r).then(function(x){if(window.wceLoad)wceLoad.ready();return x;}).catch(function(e){console.error(e);if(my!==busy)return;$('#view').innerHTML='<div class="wrap">'+errBlock(v==='player'?'That player could not load: he may not be in the seasons on file.':v==='team'?'That team could not load.':'This view could not load.')+'</div>';});
 }
 function go(url,noScroll){history.pushState(null,'',url);readURL();render();if(!noScroll)window.scrollTo(0,0);closeSearch();}
 function closeSearch(){var p=$('#spanel');if(p&&!p.hidden){p.hidden=true;$('#sbtn').setAttribute('aria-expanded','false');}}
@@ -1243,6 +1244,7 @@ sb.addEventListener('click',function(){var p=$('#spanel'),open=p.hidden;p.hidden
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSearch();});
 readURL();
 if(S.p||S.team||S.country||(S.view&&S.view!=='front'))document.body.classList.remove('view-home');
+if(window.wceLoad)wceLoad.plan(['index','registry','people'].map(function(f){return BASE+f+'.json';}).concat(S.p||S.country||(S.view&&S.view!=='front'&&S.view!=='teams')?[[BASE+'*',6e5]]:[]));
 Promise.all([load('index'),load('registry'),load('people')]).then(function(a){
   IDX=a[0];REG=a[1];
   IDX.leagues.forEach(function(l){LG[l.key]=l;});

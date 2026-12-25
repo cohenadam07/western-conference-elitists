@@ -87,11 +87,11 @@ class B55(unittest.TestCase):
     def frame(self):
         import pandas as pd
         feats = {"pts": 1.0, "ts": 1.0}
-        rows = [["a", "2024-25", "Big", 21.0, "A", "1", 20.0, 0.60],
-                ["b", "2026-27", "Big", 21.2, "B", "2", 20.0, 0.60],    # A's twin, nine games into the season in progress
-                ["c", "2023-24", "Big", 21.5, "C", "3", 18.0, 0.58],
-                ["d", "2022-23", "Big", 20.5, "D", "4", 10.0, 0.45],
-                ["e", "2026-27", "Big", 21.0, "E", "5", 19.0, 0.59]]
+        rows = [["a", "2024-25", "Center", 21.0, "A", "1", 20.0, 0.60],
+                ["b", "2026-27", "Center", 21.2, "B", "2", 20.0, 0.60],    # A's twin, nine games into the season in progress
+                ["c", "2023-24", "Center", 21.5, "C", "3", 18.0, 0.58],
+                ["d", "2022-23", "Center", 20.5, "D", "4", 10.0, 0.45],
+                ["e", "2026-27", "Center", 21.0, "E", "5", 19.0, 0.59]]
         return pd.DataFrame(rows, columns=["e", "s", "pos", "age", "name", "team"] + list(feats)), feats
 
     def test_no_season_in_progress_in_anyone_s_comps(self):
@@ -130,7 +130,7 @@ class B58(unittest.TestCase):
         g = {"gid": "t", "home": "A", "away": "B", "non_d1": [], "plays": P, "season": "2026-27",
              "teams": {"A": {"id": "A", "abbr": "A", "score": h}, "B": {"id": "B", "abbr": "B", "score": a}},
              "players": [dict(box, eid=f"{t}1", name=t, team=t, starter=True, dnp=False, min=40.0) for t in ("A", "B")]}
-        r = R.rebuild_game(g)
+        r = self.r = R.rebuild_game(g)
         log = [(x[0], x[6]) for x in r["poss"]]
         n = {t["team"]: t["poss"] for t in r["team"]}
         pts = {t: sum(p for tm, p in log if tm == t) for t in ("A", "B")}
@@ -211,6 +211,43 @@ class B58(unittest.TestCase):
         self.assertTrue(AO.check_possession_log("2026-27", G2, {}, True))
         self.assertTrue(AO.check_possession_log("2026-27", G(cols=False), {}, True))     # the refresh needs the columns
         self.assertEqual(AO.check_possession_log("2024-25", G(cols=False), {}, False), [])  # an old season's tables, outside the refresh
+
+
+class ShotClock(unittest.TestCase):
+    """CBB Savant 1.7.0, Dec 21 2026: each shot's seconds into the shot clock (t_in, behind the late-clock stats and
+    the play-context clock split) after a miss that goes out of bounds. ESPN logs only a dead-ball team rebound."""
+
+    game = B58.game
+
+    def t_in(self, plays, score=(0, 0)):
+        self.game(plays, score)
+        return [s["t_in"] for s in self.r["shots"]]
+
+    def test_the_other_teams_ball(self):
+        # Purdue v Penn State, Jan 10 2026: Cox misses at 18:58, Penn State ball at 18:56, Rice's three at 18:33 (it read 0)
+        self.assertEqual(self.t_in([(1138, "A", "558", "A1 misses 23-foot three point jumper", 0), (1136, "B", "449", "B Deadball Team Rebound.", 0),
+                                    (1113, "B", "558", "B1 makes 25-foot three point jumper", 1)], (0, 3))[1], 23.0)
+
+    def test_the_offense_keeps_it(self):
+        self.assertEqual(self.t_in([(1100, "B", "558", "B1 misses jumper", 0), (1098, "A", "587", "A1 Defensive Rebound.", 0),
+                                    (1075, "A", "558", "A1 misses jumper", 0), (1073, "A", "449", "A Deadball Team Rebound.", 0),
+                                    (1066, "A", "572", "A1 misses layup", 0)])[1:], [23.0, 7.0])
+
+    def test_a_block_out_of_bounds_does_not_reset_it(self):
+        self.assertEqual(self.t_in([(1100, "B", "558", "B1 misses jumper", 0), (1098, "A", "587", "A1 Defensive Rebound.", 0),
+                                    (1080, "A", "572", "A1 misses layup", 0), (1080, "B", "618", "B1 Block.", 0),
+                                    (1079, "A", "449", "A Deadball Team Rebound.", 0), (1074, "A", "558", "A1 misses jumper", 0)])[1:], [18.0, 24.0])
+
+    def test_between_free_throws_it_means_nothing(self):
+        self.assertEqual(self.t_in([(1100, "B", "558", "B1 misses jumper", 0), (1098, "A", "587", "A1 Defensive Rebound.", 0),
+                                    (1090, "B", "519", "Foul on B1.", 0), (1090, "A", "540", "A1 misses free throw 1 of 2", 0),
+                                    (1090, "A", "449", "A Deadball Team Rebound.", 0), (1090, "A", "540", "A1 misses free throw 2 of 2", 0),
+                                    (1088, "B", "587", "B1 Defensive Rebound.", 0), (1080, "B", "558", "B1 misses jumper", 0)])[1], 8.0)
+
+    def test_no_logged_start_is_no_estimate(self):
+        # the feed lost how B got the ball: not tracked, never 0 seconds in
+        self.assertEqual(self.t_in([(1100, "A", "558", "A1 misses jumper", 0), (1080, "B", "558", "B1 misses jumper", 0),
+                                    (1078, "B", "586", "B1 Offensive Rebound.", 0), (1070, "B", "572", "B1 misses layup", 0)])[1:], [None, 8.0])
 
 
 class B60(unittest.TestCase):
@@ -379,6 +416,158 @@ class B132Net(unittest.TestCase):
         before = (c.Tfgm - c.fgm).groupby(df.eid.values).sum()
         self.assertEqual(sorted(before[before > 0].index), ["A", "B"])
         self.assertEqual(set(AJ.NET), {"astd", "blkd"}, "a new clipped count needs its raw-side total here too")
+
+
+class B132Tie(unittest.TestCase):
+    """B132's gate stopped the 1.7.0 build: a 2025-26 walk-on (five games, 5 minutes) had 3.0 estimated team makes in
+    his minutes and 3 makes of his own, so his season's chances are exactly zero and his raw assist % has no value.
+    The adjusted side added up each game's difference and got a hair above zero. These are his five games."""
+    TFGM = [0.5750000000000001, 0.0, 1.5, 0.5, 0.42500000000000004]
+    FGM = [0.0, 0.0, 1.0, 1.0, 1.0]
+
+    def frame(self):
+        import pandas as pd
+        n = len(self.TFGM)
+        df = pd.DataFrame({"eid": ["W"] * n + ["A"] * n, "team": ["t1"] * n + ["t2"] * n, "tm_opp": [f"o{i % 3}" for i in range(n)] * 2,
+                           "neutral": [False] * (2 * n), "tm_home": [1, 0, 1, 0, 1] * 2})
+        c = pd.DataFrame({"Tfgm": self.TFGM + [6.0] * n, "fgm": self.FGM + [2.0] * n, "ast": [0.0] * n + [1.0] * n})
+        c["astd"] = (c.Tfgm - c.fgm).clip(lower=0)
+        return df, c
+
+    def test_the_case_is_a_rounding_tie(self):
+        import pandas as pd
+        d = pd.Series(self.TFGM) - pd.Series(self.FGM)
+        self.assertGreater(d.groupby([0] * 5).sum()[0], 0)       # what the old code asked
+        self.assertEqual(sum(self.TFGM) - sum(self.FGM), 0)      # what the raw side asks
+
+    def test_no_adjusted_value_where_raw_has_none(self):
+        import adjust as AJ
+        import aggregate as A
+        df, c = self.frame()
+        t = c.assign(eid=df.eid).groupby("eid").sum()
+        self.assertTrue(math.isnan(A._r(t.ast, t.Tfgm - t.fgm, 100)[list(t.index).index("W")]))
+        for name, fn in (("mult", AJ.mult_values), ("reg", AJ.reg_values)):
+            out, _ = fn(df, c, ["ast_pct"])
+            self.assertTrue(math.isnan(out["ast_pct"]["W"]), name)
+            self.assertFalse(math.isnan(out["ast_pct"]["A"]), name)
+
+
+class LocalIndexRow(unittest.TestCase):
+    """A build on the Mac takes the season in progress's index row from the published index. The published row has
+    "final" since B59 (Dec 19 2026) and main() writes its own, so the two met in one dict() and the build died at
+    its last step, after 25 minutes."""
+
+    def test_no_field_main_writes_itself(self):
+        import ast
+        import gzip
+        import json
+        import os
+        import tempfile
+        import build as B
+        src = open(B.__file__).read()
+        call = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "dict"
+                    and {"season", "through", "qualified"} <= {k.arg for k in n.keywords} and None in {k.arg for k in n.keywords})
+        own = {k.arg for k in call.keywords if k.arg}
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "cbb"))
+            row = dict({k: 1 for k in own}, season="2026-27", tier="full", games=9)
+            with gzip.open(os.path.join(d, "cbb", "index.json.gz"), "wt") as fh:
+                json.dump({"seasons": [row]}, fh)
+            got = B.published_tracked(d, "2026-27")
+        self.assertEqual(got, {"tier": "full", "games": 9}, "the published row must carry only what main() does not write")
+
+
+class SharedId(unittest.TestCase):
+    """One ESPN id on two men at once: the man ESPN's record names keeps his own school's games (Omer Yurtseven at NC
+    State, not the 53 games the site added up with Tulane's); an id nobody has checked is left out whole."""
+
+    def rows(self, eid, teams):
+        import pandas as pd
+        return pd.DataFrame([dict(eid=eid, team=t, date=f"2017-01-{d:02d}", pts=p) for t, p in teams for d in range(1, 9)])
+
+    def test_each_case(self):
+        import pandas as pd
+        import aggregate as A
+        solo = self.rows("1", [("9", 4)])
+        moved = pd.DataFrame([dict(eid="2", team=t, date=f"2017-{m}-{d:02d}", pts=1) for t, m in (("9", "01"), ("8", "02")) for d in range(1, 9)])
+        pg = pd.concat([solo, moved, self.rows("66768", [("152", 6), ("2655", 17)]), self.rows("3", [("7", 1), ("6", 2)])], ignore_index=True)
+        got = A.one_man_per_id(pg, "2016-17").groupby(["eid", "team"]).size().to_dict()
+        self.assertEqual(got, {("1", "9"): 8, ("2", "9"): 8, ("2", "8"): 8, ("66768", "152"): 8})
+
+    def test_the_other_mans_seasons_go_even_without_a_clash(self):
+        import aggregate as A
+        self.assertEqual(len(A.one_man_per_id(self.rows("66768", [("2655", 4)]), "2013-14")), 0)       # Tulane, alone
+        self.assertEqual(len(A.one_man_per_id(self.rows("66768", [("46", 15)]), "2019-20")), 8)        # Georgetown
+        self.assertEqual(len(A.one_man_per_id(self.rows("4067017", [("249", 11)]), "2016-17")), 0)     # North Texas
+
+    def test_a_season_with_no_shared_id_is_untouched(self):
+        import aggregate as A
+        pg = self.rows("5", [("152", 6)])
+        self.assertIs(A.one_man_per_id(pg, "2016-17"), pg)
+
+
+class ClassYears(unittest.TestCase):
+    """A finished season's class years stay put when a man plays on (rebuilding would have moved 138 of them)."""
+
+    def setUp(self):
+        import identity as I
+        self.I = I
+
+    def test_a_later_appearance_does_not_move_a_finished_season(self):
+        # Senior in 2025-26, on no roster now, but his name turns up in a 2026-27 box score
+        span = {"9": (2024, 2027)}
+        self.assertEqual([self.I.class_in(4, {}, span, "9", y) for y in (2024, 2025, 2026)], ["So", "Jr", "Sr"])
+        self.assertEqual([self.I.class_in(4, {}, {"9": (2024, 2026)}, "9", y) for y in (2024, 2025, 2026)], ["So", "Jr", "Sr"])
+
+    def test_a_current_player_still_counts_back_from_today(self):
+        self.assertEqual([self.I.class_in(2, {"9": 3}, {"9": (2025, 2027)}, "9", y) for y in (2025, 2026, 2027)], ["Fr", "So", "Jr"])
+
+    def test_the_published_class_is_read_for_finished_seasons_only(self):
+        import gzip
+        doc = {"cols": ["id", "name", "cls"], "players": [["9", "A", "Sr"], ["8", "B", None], ["4067017", "A.J. Lawson", "Gr"]]}
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "cbb", "s"))
+            for s in ("2025-26", "2026-27"):
+                with gzip.open(os.path.join(d, "cbb", "s", f"{s}.json.gz"), "wt") as f:
+                    json.dump(doc, f)
+            self.assertEqual(self.I.published_class("2025-26", d), {"9": "Sr"})
+            self.assertEqual(self.I.published_class("2026-27", d), {})
+            self.assertEqual(self.I.published_class("2008-09", d), {})
+
+    def test_another_mans_seasons_do_not_start_a_career(self):
+        with tempfile.TemporaryDirectory() as d:
+            for s in ("2016-17", "2017-18", "2018-19", "2019-20", "2020-21"):
+                os.makedirs(os.path.join(d, s))
+                with open(os.path.join(d, s, "ids.json"), "w") as f:
+                    json.dump({"pos": {}, "names": {"4067017": "A.J. Lawson"}}, f)
+            old, self.I.SZ.OUT = self.I.SZ.OUT, d
+            try:
+                span = self.I.career_span()
+            finally:
+                self.I.SZ.OUT = old
+        self.assertEqual(span["4067017"], (2019, 2021))
+        self.assertEqual([self.I.class_in(3, {}, span, "4067017", y) for y in (2019, 2020, 2021)], ["Fr", "So", "Jr"])
+
+
+class ContextSeasons(unittest.TestCase):
+    """A possession log left on disk by a re-run must not switch play context on for a season the site says has none."""
+
+    def test_only_the_rotation_map_before_2025_26(self):
+        import context as CX
+        seen = {}
+
+        def load(season):
+            seen["season"] = season
+            return "shots", "log", None, None
+        old = CX.load, CX.pbp_rows
+        CX.load, CX.pbp_rows = load, lambda P: seen.update(P=P) or (_ for _ in ()).throw(StopIteration)
+        try:
+            for season, want in (("2023-24", None), ("2024-25", None), ("2025-26", "log"), ("2026-27", "log")):
+                with self.assertRaises(StopIteration):
+                    CX.build(season, public="/nonexistent", log=lambda m: None)
+                self.assertEqual((seen["season"], seen["P"]), (season, want))
+        finally:
+            CX.load, CX.pbp_rows = old
 
 
 if __name__ == "__main__":

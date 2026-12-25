@@ -164,7 +164,7 @@ test('B216: pools are read by the position first, and only the pool that is name
     ['pass', N, J, p(85, 'among all centers')], ['wrong', N, J, p(96, 'among all centers')], ['pass', N, J, p(85, 'among NBA centers')], ['pass', N, J, p(85, 'vs. his position')],
     ['pass', N, J, p(85, 'centers league-wide')], ['pass', N, J, p(96, 'league-wide')], ['pass', N, J, p(96, 'among all qualified players')], ['pass', N, J, p(96, 'in the NBA')], ['wrong', N, J, p(85, 'league-wide')],
     ['wrong', N, J, p(85, 'among guards')], ['wrong', N, J, p(96, 'among all forwards')], ['wrong', N, J, p(85, 'among 29-year-old centers')], ['wrong', N, J, p(85, 'among centers in 2023-24')], ['wrong', N, J, p(96, 'all-time')],
-    ['pass', C, B, p(95, 'vs D1 bigs')], ['pass', C, B, p(95, 'at his position')], ['wrong', C, B, p(95, 'vs all D1 players')], ['wrong', C, B, p(95, 'vs D1 guards')], ['wrong', C, B, p(95, 'vs high-major bigs')], ['wrong', C, B, p(95, 'vs Big Ten players')], ['wrong', C, B, p(94, 'vs D1 bigs')],
+    ['pass', C, B, p(97, 'vs D1 forwards')], ['wrong', C, B, p(95, 'vs D1 forwards')], ['wrong', C, B, p(97, 'vs D1 bigs')], ['pass', C, B, p(97, 'at his position')], ['wrong', C, B, p(97, 'vs all D1 players')], ['wrong', C, B, p(97, 'vs D1 guards')], ['wrong', C, B, p(97, 'vs high-major forwards')], ['wrong', C, B, p(97, 'vs Big Ten players')], ['wrong', C, B, p(94, 'vs D1 bigs')],
   ])
   const q = (await ask('nfl_get_player_profile', { player: 'Patrick Mahomes', season: '2023' })).s.stats.find((x) => x.season_percentile != null && x.all_time_percentile != null && x.season_percentile !== x.all_time_percentile)
   const F = ['nfl_get_player_profile', { player: 'Patrick Mahomes', season: '2023' }], f = (percentile, pool) => ({ stat: q.key, percentile, pool })
@@ -248,7 +248,9 @@ test('B218: a CBB board ranks a stat only in a season that tracked it, and other
       const col = doc.values[st.key], has = s >= st.start && !!col && [col.a, col.r].some((c) => c && c.some((v) => v != null))
       const args = { stat: st.key, season: s, limit: 1, min_possessions: 0 }
       if (has) { const r = await ask('cbb_leaderboard', args); assert.ok(r.s.rows.length, `${st.key} ${s}: tracked, and nobody ranked`); ranked++ } else {
-        const r = await refused('cbb_leaderboard', args, new RegExp(`is not tracked in ${s}`)); turned++
+        // a stat added since the season in progress was last published: its season tracks it, and the numbers are on the way
+        const soon = s >= st.start && s === seasons.at(-1) && !col
+        const r = await refused('cbb_leaderboard', args, new RegExp(soon ? `is not in the ${s} numbers yet` : `is not tracked in ${s}`)); turned++
         if (s < st.start) assert.ok(r.text.endsWith(`not tracked in ${s}; from ${st.start}.`), r.text)
       }
     }

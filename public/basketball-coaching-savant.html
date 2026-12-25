@@ -99,6 +99,9 @@ main.wrap{padding-bottom:18px}
 .dots{grid-area:dots;display:inline-flex;gap:3px;justify-content:flex-end;cursor:help}
 .dots i{width:6px;height:6px;border-radius:50%;background:#D5D3CD}
 .dots i.on{background:var(--navy)}
+.dotkey{display:flex;flex-wrap:wrap;gap:3px 12px;margin:0 2px 10px;font-size:12px;line-height:1.4;color:var(--muted)}
+.dotkey>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dotkey .dots{cursor:auto}
 .likes{gap:14px 40px}.likes h3.sub{margin-top:0}
 @media (min-width:841px){.likes{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
 .court{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center}
@@ -433,10 +436,12 @@ html.fslock,html.fslock body{overflow:hidden}
 .home,.leadview,.coach,.treeview{display:none}
 body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.view-tree .treeview{display:block}
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<wce-loading boot cover for="deep" kind="head tabs bars*2" label="Loading NBA Coaching Savant"></wce-loading>
 <main class="wrap">
   <header class="mast">
     <h1><a href="#">NBA Coaching <em>Savant</em></a></h1>
@@ -445,7 +450,7 @@ body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.vie
   </header>
 
   <section class="home" id="home">
-    <div id="board"></div>
+    <div id="board"><wce-loading boot for="home" kind="tabs board" label="Loading every coach since 1946-47">Loading…</wce-loading></div>
     <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
   </section>
   <section class="leadview" id="leadview">
@@ -514,7 +519,7 @@ const ord = n => { const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(
 const QN = ['1st','2nd','3rd','4th'];
 const teamName = (k) => IDX.teams[k]?.name || k;
 const teamColor = k => IDX.teams[k]?.color || '#22395A';
-const fetchJSON = async (p) => { const r = await fetch(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
+const fetchJSON = async (p) => { const r = await (window.wceLoad ? wceLoad.fetch : fetch)(p, {cache:'no-cache'}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
 const nameOf = id => (IDX.tree.nodes[id]?.name) || (IDX.coaches.find(c => c.id === id)?.name) || id;
 // the surname, never a suffix (as CBB Savant's surname() and CBB Coaching Savant): "Jaren Jackson Jr." is Jackson, not Jr.
 const LAST_SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
@@ -694,10 +699,11 @@ function travelNote(key){
   if (!t || !t.level) return '';
   return `<div class="def">${t.level === 1 ? 'Mostly the roster, or chance, one season at a time' : t.level === 2 ? 'Partly follows the coach' : 'Follows the coach'}<br><span class="k">correlation of season percentiles: ${t.stay.toFixed(2).replace('-', '−')} from one year to the next on the same team (${t.stay_n} pairs), ${t.move.toFixed(2).replace('-', '−')} when a coach changes teams (${t.move_n})</span></div>`;
 }
+const dotMarks = n => [1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('');
 function dotsHTML(key){
   const t = travelOf(key);
   if (!t || !t.level) return '<span class="dots"></span>';
-  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${[1, 2, 3].map(i => `<i class="${i <= t.level ? 'on' : ''}"></i>`).join('')}</span>`;
+  return `<span class="dots" role="img" aria-label="${FOLLOW[t.level]}">${dotMarks(t.level)}</span>`;
 }
 
 function syncTabs(view){
@@ -724,7 +730,9 @@ function route(){
   renderBoard();
   if (!was) window.scrollTo(0, 0);
 }
-async function init(){
+async function start(){
+  const one = /^#c=([^&]+)/.exec(location.hash);
+  if (window.wceLoad) wceLoad.plan([`${BASE}/index.json`, `${BASE}/heads.json`, `${BASE}/board.json`, ...(one ? [`${BASE}/c/${one[1]}.json`] : [])]);
   [IDX, HEADS, BOARD] = await Promise.all([fetchJSON(`${BASE}/index.json`), fetchJSON(`${BASE}/heads.json`).catch(() => null), fetchJSON(`${BASE}/board.json`).catch(() => null)]);
   for (const s of IDX.stats) STATS[s.key] = s;
   const m = IDX.meta;
@@ -733,8 +741,10 @@ async function init(){
   renderHome();
   wireSearch();
   window.addEventListener('hashchange', route);
-  route();
+  await route();
+  if (window.wceLoad) wceLoad.ready();
 }
+function init(){ start().catch(e => { console.error(e); if (window.wceLoad) wceLoad.fail(); }); }
 // ---------------------------------------------------------------- home
 function renderHome(){
   const m = IDX.meta;
@@ -842,7 +852,7 @@ async function openCoach(id, hash){
   syncTabs('coaches');
   const el = document.getElementById('coach');
   if (!COACH || COACH.id !== id) {
-    el.innerHTML = '<div class="col wide"><div class="empty">loading…</div></div>';
+    el.innerHTML = '<wce-loading kind="head tabs bars*2" label="Loading his career">Loading…</wce-loading>';
     try { COACH = await fetchJSON(`${BASE}/c/${encodeURIComponent(id)}.json`); }
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
     cmp = cmp.filter(c => c !== id);
@@ -906,7 +916,7 @@ function renderCoach(){
   parts.push(renderIdentity(sr));
   parts.push(`<nav class="ctabs" aria-label="${esc(COACH.name)}, by subject">${tabsFor().map(([k, l]) => `<a href="#${coachHash(state.mode, k)}" data-ctab="${k}" class="${k === state.tab ? 'on' : ''}"${k === state.tab ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`);
   if (COACH.seasons.length) parts.push(renderControls(sr));
-  parts.push(TAB_BODY[state.tab](sr));
+  parts.push(withDotKey(TAB_BODY[state.tab](sr)));
   el.innerHTML = parts.join('');
   wireCoach();
   if (state.tab === 'rotation') loadSeason(state.season);
@@ -920,6 +930,13 @@ function renderCoach(){
   requestAnimationFrame(() => document.querySelectorAll('.fill[data-w]').forEach(f => { f.style.width = f.dataset.w + '%'; }));
 }
 
+// the key to the dots, above the first card that has them: always in view, not behind "What the bars mean"
+const DOT_KEY = [[3, 'follows the coach'], [2, 'partly'], [1, 'roster or chance']];
+function withDotKey(html){
+  if (!html.includes('class="dots" role="img"')) return html;
+  const key = `<p class="dotkey">${DOT_KEY.map(([n, l]) => `<span><span class="dots" role="img" aria-label="${n} dot${n === 1 ? '' : 's'}">${dotMarks(n)}</span>${l}</span>`).join('')}</p>`;
+  return html.replace('<div class="panels">', () => key + '<div class="panels">');
+}
 const panels = (...html) => `<div class="panels">${html.join('')}</div>`;
 const TAB_BODY = {
   overview: sr => COACH.seasons.length ? panels(renderApart(sr), panelHTML('results', 'Results', sr)) + renderCareerChart() + renderScouting(sr) + renderArrival() : renderCareerChart() + renderStaff(sr) + renderSeasons(),
@@ -1036,7 +1053,7 @@ function renderControls(sr){
   const rank = state.mode === 'career' ? `${COACH.career.eligible ? '' : 'early read against '}${IDX.meta.rules.career_pool} ranked careers, each placed within his own seasons first` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${sr.season}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
   return `<div class="controls"><div class="ctl"><span class="ctl-lab">Season</span><div class="selx" id="selx"><button type="button" class="selx-btn" id="selxBtn" aria-haspopup="listbox" aria-expanded="false"><span>${label}</span><span class="selx-caret" aria-hidden="true">▾</span></button><div class="selx-pop" id="selxPop" role="listbox" hidden>${opts.join('')}</div></div></div>
     <button type="button" class="keybtn" id="keyBtn" aria-expanded="false">What the bars mean</button><div class="ctl rankby"><span class="ctl-lab">Ranked against</span><span style="font-family:var(--mono);font-size:12px">${rank}</span></div>
-    <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div>${BOARD ? '<div class="leg"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span>follows the coach</div>' : ''}</div></div>`;
+    <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div></div></div>`;
 }
 
 // ---------------------------------------------------------------- the panels: Savant's card rows
@@ -1281,7 +1298,7 @@ async function loadSeason(season){
   const why = state.mode !== 'career' && !modeRow().rotation ? `no play-by-play for ${modeRow().season} (the rotation data begins in 2002-03)${srow ? `; showing ${srow.season} instead` : ''}` : null;
   if (!srow) { for (const el of [rb, pb, qb, mb]) el.innerHTML = `<div class="empty">${why || 'no play-by-play seasons for him (the rotation data begins in 2002-03)'}</div>`; return; }
   const key = `${srow.team}-${season}`;
-  rb.innerHTML = '<div class="empty">loading the season…</div>';
+  rb.innerHTML = '<wce-loading size="sm" panel kind="board" label="Loading the season">Loading…</wce-loading>';
   try {
     const file = TCACHE[key] || (TCACHE[key] = await fetchJSON(`${BASE}/t/${key}.json`));
     const entry = (file.coaches || []).find(e => e.coach === COACH.id);

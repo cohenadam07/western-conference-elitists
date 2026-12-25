@@ -19,6 +19,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1080px;margin:0 auto;padding:22px 20px 64px}
+.home-load{margin-top:30px}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px;position:relative;z-index:60}
 .brandwrap{display:flex;align-items:center;gap:11px}
 .wce{width:38px;height:38px;border-radius:9px;background:var(--navy);color:#fff;font-family:var(--body);font-weight:700;font-size:13px;letter-spacing:.01em;display:flex;align-items:center;justify-content:center;flex:none}
@@ -976,10 +977,12 @@ body:not(.ct-open) #ctab{display:none}
 .ct-credit a{color:var(--navy)}
 @media (max-width:640px){.ct-tag,.ct-rule{min-height:40px;padding:6px 10px}.ct-wait{min-height:40px;font-size:12px}.ct-line-lab>.ct-wait{display:flex}.ct-tv .ct-wait{min-height:40px}.ct-t td>.ct-wait{margin:-11px 0}.ct-bar{margin-top:50px}.ct-tick-up span{top:auto;bottom:27px}.ctab{padding:12px}.ct-tv{font-size:17px}.ct-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-bar{margin-bottom:34px}}
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="home-open">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<wce-loading boot cover for="deep" kind="head tabs bars*3" label="Loading every player since 1979-80"></wce-loading>
 <div class="home" id="home">
   <div class="home-court" aria-hidden="true">
     <svg viewBox="0 0 400 460" fill="none" stroke="currentColor" stroke-width="1.4">
@@ -1005,6 +1008,7 @@ body:not(.ct-open) #ctab{display:none}
       </div>
       <div class="home-results" id="homeResults" hidden></div>
     </div>
+    <wce-loading boot for="home" class="home-load" label="Loading every player since 1979-80">Loading…</wce-loading>
     <div class="home-trend" id="homeTrend">
       <div class="home-trend-lab">Trending now</div>
       <div class="home-chips" id="homeChips" aria-busy="true">
@@ -1017,6 +1021,7 @@ body:not(.ct-open) #ctab{display:none}
       </div>
     </div>
   </div>
+  <wce-loading boot for="home" plain class="home-load" kind="five" label="Loading the All-Savant Team">Loading…</wce-loading>
   <section class="ast" id="homeAST" aria-labelledby="astTitle" hidden>
     <h2 class="ast-title" id="astTitle">The All-Savant Team</h2>
     <p class="ast-sub" id="astSub"></p>
@@ -6509,8 +6514,8 @@ function renderShots(){
   if(!cur || !shotAvail(id,season)){ el.hidden=true; el.innerHTML=''; return; }
   if(SHOTS_CACHE[id]===undefined){
     SHOTS_CACHE[id]='loading'; el.hidden=false;
-    el.innerHTML='<h2 class="col-h">Shot chart</h2><div class="shot-load">loading shot chart…</div>';
-    fetch('shots/'+id+'.json').then(r=>r.ok?r.json():null).then(function(j){ SHOTS_CACHE[id]=j||'missing';
+    el.innerHTML='<h2 class="col-h">Shot chart</h2><wce-loading size="sm" kind="court" label="Loading his shot chart">Loading…</wce-loading>';
+    (window.wceLoad?wceLoad.fetch:fetch)('shots/'+id+'.json').then(r=>r.ok?r.json():null).then(function(j){ SHOTS_CACHE[id]=j||'missing';
       if(curId===id && curSeason===season) renderShots(); }).catch(function(){ SHOTS_CACHE[id]='missing'; });
     return;
   }
@@ -6735,7 +6740,7 @@ function rcLoadMonths(pid,then){
   const done=function(v){ MONTHS_CACHE[pid]=v; then(); };
   const go=function(){
     if(!MONTHS_INDEX||!MONTHS_INDEX[pid]) return done('missing');
-    fetch('months/'+pid+'.json').then(function(r){return r.ok?r.json():null;})
+    (window.wceLoad?wceLoad.fetch:fetch)('months/'+pid+'.json').then(function(r){return r.ok?r.json():null;})
       .then(function(j){ done(j||'missing'); }).catch(function(){ done('missing'); });
   };
   if(MONTHS_INDEX) return go();
@@ -6777,7 +6782,7 @@ function rcRender(host,key){
       +'<button type="button" class="rc-x" data-rc="close" aria-label="Close chart">&times;</button>'
       +'</div></div>';
 
-  if(loading){ host.innerHTML=head+'<div class="rc-empty">Loading monthly splits…</div>'; return; }
+  if(loading){ host.innerHTML=head+'<wce-loading size="sm" kind="chart" label="Loading his months">Loading…</wce-loading>'; return; }
   if(!pts||pts.length<2){
     host.innerHTML=head+'<div class="rc-empty">'
       +(isMonth?rcNoMonths(cur.name,curSeason,DATA.current&&DATA.current.season)
@@ -7406,7 +7411,7 @@ function bandText(m,v,b){ return fmt(m.unit,v-b)+' to '+fmt(m.unit,v+b); }
 const EXT={s:{},pan:{},p:{},wh:{}};        // season -> true | 'missing' | Promise ; pid -> data | 'missing' | Promise
 function extLive(season){ return !!(DATA&&DATA.current&&DATA.current.season===season); }
 function extGet(path,live){
-  return fetch('savant-ext/'+path,{cache:live?'no-cache':'default'})
+  return (window.wceLoad?wceLoad.fetch:fetch)('savant-ext/'+path,{cache:live?'no-cache':'default'})
     .then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});
 }
 function extReady(season){ return EXT.s[season]===true; }
@@ -8693,7 +8698,7 @@ function lbRender(){
   // an addition is ranked only once the whole season's file is in (savant-ext/s/<season>.json)
   if(((rm&&rm.ext)||cols.some(function(m){return m.ext;}))&&!extKnown(LB.season)){
     var want=LB.season;
-    host.innerHTML='<tr><td class="lb-empty">Loading '+want+'…</td></tr>';
+    host.innerHTML='<tr><td class="lb-empty"><wce-loading kind="rows" size="sm" label="Loading '+want+'">Loading '+want+'…</wce-loading></td></tr>';
     extLoad(want).then(function(){ if(LB.season===want&&document.body.classList.contains('lb-open')) lbRender(); });
     return;
   }
@@ -8857,8 +8862,8 @@ wirePanelExpl();
        the season in progress, rebuilt nightly. The current file is optional and revalidated
        on every load; the archive revalidates (a cheap 304 when unchanged) so new stats reach returning visitors. mergeSavant mirrors scripts/lib/savant-merge.mjs. */
     const got = await Promise.all([
-      fetch('savant-data.json',{cache:'default'}).then(function(r){return r.json();}),
-      fetch('savant-current.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}),
+      (window.wceLoad?wceLoad.fetch:fetch)('savant-data.json',{cache:'default'}).then(function(r){return r.json();}),
+      (window.wceLoad?wceLoad.fetch:fetch)('savant-current.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}),
       fetch('savant-value.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}),
       fetch('savant-allsavant.json',{cache:'default'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;})
     ]);
@@ -8866,6 +8871,7 @@ wirePanelExpl();
     VALUE_MODEL = got[2];
     AST_SLOTS = got[3];
   }catch(err){
+    if(window.wceLoad) wceLoad.fail('The player file could not be downloaded.');
     if(idb) idb.innerHTML='<div class="id-name">Couldn’t load savant-data.json</div>'
       +'<div class="id-meta">Player data is fetched at runtime — open this page over http (or on the site), not directly from disk.</div>';
     return;
@@ -8881,10 +8887,11 @@ wirePanelExpl();
   // opening the player first would replace that hash with "#p" before the route below reads it.
   try{ var _dp=new URLSearchParams(location.search).get('p'); if(_dp&&!/^#(team=|teams|lineups|fantasy)/.test(location.hash)) pickHome(asId(_dp)); }catch(e){}
   try{ if(location.hash.slice(0,3)==='#lb') showLB(true); else if(window.svRoute) window.svRoute(location.hash); }catch(e){}
+  if(window.wceLoad) wceLoad.ready();
 })();
 </script>
-<script src="savant-fantasy.js?v=3"></script>
-<script src="savant-teams.js?v=4"></script>
-<script src="savant-contract.js?v=10"></script>
+<script src="savant-fantasy.js?v=4"></script>
+<script src="savant-teams.js?v=6"></script>
+<script src="savant-contract.js?v=11"></script>
 </body>
 </html>

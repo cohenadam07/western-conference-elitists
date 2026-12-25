@@ -18,6 +18,12 @@ every build, so a wrong number typed in later is caught too.
     twop    eFG, 3-point %, 3-point rate and 2-point % must agree (three of them give the fourth).
     ator    assists over turnovers must match his games.
     rates   assist, steal, block and rim-finishing rates far from ours.
+    bpm     BPM must be its offensive half plus its defensive half. About 70 typed cards held
+            DraftBallr's "BPM+" column, which is another stat, in place of BPM, some in all three rows
+            (B480). draft_bpm.json holds the three as printed on his DraftBallr page (Barttorvik's
+            numbers) for every college man of every class, the scraped ones too, so all are one column
+            of one source. A new man goes in that file; three that do not add up and are not in it are
+            emptied.
     sos     schedule strength: CBB Savant's rank of the school, one number per school.
 
 The replacement is CBB Savant's own figure over all his minutes against Division I teams (its "rg"
@@ -34,9 +40,12 @@ import sys
 import unicodedata
 
 PUBLIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public")
-GATES = ("school", "twop", "ator", "rates", "sos")
+GATES = ("school", "twop", "ator", "rates", "bpm", "sos")
 SOS_FROM = 2026              # the first class with a schedule rank
 TYPED_FROM = 2021            # the hand-typed classes; before them the rates are Barttorvik's own
+
+BPM_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "draft_bpm.json")
+BPM_OFF = 0.15               # the page cuts each of the three to one decimal, so they can miss by 0.1
 
 # The names one school goes by on the cards, on Barttorvik and in CBB Savant
 ALIASES = {"unc": "north carolina", "connecticut": "uconn", "pitt": "pittsburgh", "mississippi": "ole miss",
@@ -201,9 +210,22 @@ def _rates(p, hit, G, put):
         put("rimfg", round(o, 1), None, f"public/cbb/s/{hit[0]} rim_fg")
 
 
+def _bpm(p, read, put):
+    if p["id"] in read:
+        for k, v in zip(("bpm", "obpm", "dbpm"), read[p["id"]]):
+            put(k, v, p.get("gp"), "his DraftBallr page (draft_bpm.json)")
+        put("bpm_torvik", None, None, "the BPM on the card is Barttorvik's now", "top")
+    b, o, d = (_v(p, k) for k in ("bpm", "obpm", "dbpm"))
+    if (b, o, d) != (None, None, None) and (None in (b, o, d) or abs(b - o - d) > BPM_OFF):
+        for k in ("bpm", "obpm", "dbpm"):
+            put(k, None, None, f"BPM {b} is not {o} plus {d}: read his page and add him to draft_bpm.json")
+
+
 def correct(players, public=PUBLIC, only=GATES):
     """Run the gates on data.json's players in place. -> [(player, key, old, new, source)]"""
     G, out = Games(public), []
+    with open(BPM_FILE) as fh:
+        read = json.load(fh)["players"]
     for p in players:
         def put(k, v, n, src, where="m"):
             if k is None:
@@ -222,6 +244,8 @@ def correct(players, public=PUBLIC, only=GATES):
             for name, gate in (("school", _school), ("twop", _twop), ("ator", _ator), ("rates", _rates)):
                 if name in only:
                     gate(p, hit, G, put)
+        if "bpm" in only:
+            _bpm(p, read, put)
         if "sos" in only and p["draft_year"] >= SOS_FROM:
             season = f"{p['draft_year'] - 1}-{p['draft_year'] % 100:02d}"
             r = G.sos_rank(p["college"], season) if season in G.seasons else None      # none for a man who played elsewhere

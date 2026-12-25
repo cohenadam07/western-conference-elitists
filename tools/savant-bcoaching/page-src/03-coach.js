@@ -10,7 +10,7 @@ async function openCoach(id, hash){
   syncTabs('coaches');
   const el = document.getElementById('coach');
   if (!COACH || COACH.id !== id) {
-    el.innerHTML = '<div class="col wide"><div class="empty">loading…</div></div>';
+    el.innerHTML = '<wce-loading kind="head tabs bars*2" label="Loading his career">Loading…</wce-loading>';
     try { COACH = await fetchJSON(`${BASE}/c/${encodeURIComponent(id)}.json`); }
     catch (e) { el.innerHTML = `<div class="col wide"><h2 class="col-h">No page for “${esc(id)}”</h2><p class="small">Search above for a head coach or assistant.</p></div>`; return; }
     cmp = cmp.filter(c => c !== id);
@@ -74,7 +74,7 @@ function renderCoach(){
   parts.push(renderIdentity(sr));
   parts.push(`<nav class="ctabs" aria-label="${esc(COACH.name)}, by subject">${tabsFor().map(([k, l]) => `<a href="#${coachHash(state.mode, k)}" data-ctab="${k}" class="${k === state.tab ? 'on' : ''}"${k === state.tab ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`);
   if (COACH.seasons.length) parts.push(renderControls(sr));
-  parts.push(TAB_BODY[state.tab](sr));
+  parts.push(withDotKey(TAB_BODY[state.tab](sr)));
   el.innerHTML = parts.join('');
   wireCoach();
   if (state.tab === 'rotation') loadSeason(state.season);
@@ -88,6 +88,13 @@ function renderCoach(){
   requestAnimationFrame(() => document.querySelectorAll('.fill[data-w]').forEach(f => { f.style.width = f.dataset.w + '%'; }));
 }
 
+// the key to the dots, above the first card that has them: always in view, not behind "What the bars mean"
+const DOT_KEY = [[3, 'follows the coach'], [2, 'partly'], [1, 'roster or chance']];
+function withDotKey(html){
+  if (!html.includes('class="dots" role="img"')) return html;
+  const key = `<p class="dotkey">${DOT_KEY.map(([n, l]) => `<span><span class="dots" role="img" aria-label="${n} dot${n === 1 ? '' : 's'}">${dotMarks(n)}</span>${l}</span>`).join('')}</p>`;
+  return html.replace('<div class="panels">', () => key + '<div class="panels">');
+}
 const panels = (...html) => `<div class="panels">${html.join('')}</div>`;
 const TAB_BODY = {
   overview: sr => COACH.seasons.length ? panels(renderApart(sr), panelHTML('results', 'Results', sr)) + renderCareerChart() + renderScouting(sr) + renderArrival() : renderCareerChart() + renderStaff(sr) + renderSeasons(),
@@ -204,7 +211,7 @@ function renderControls(sr){
   const rank = state.mode === 'career' ? `${COACH.career.eligible ? '' : 'early read against '}${IDX.meta.rules.career_pool} ranked careers, each placed within his own seasons first` : (sr && liveMode(sr) ? `this season's coaches with 10+ games, provisional` : `${sr.season}'s coaches with ${IDX.meta.rules.min_season_games}+ games`);
   return `<div class="controls"><div class="ctl"><span class="ctl-lab">Season</span><div class="selx" id="selx"><button type="button" class="selx-btn" id="selxBtn" aria-haspopup="listbox" aria-expanded="false"><span>${label}</span><span class="selx-caret" aria-hidden="true">▾</span></button><div class="selx-pop" id="selxPop" role="listbox" hidden>${opts.join('')}</div></div></div>
     <button type="button" class="keybtn" id="keyBtn" aria-expanded="false">What the bars mean</button><div class="ctl rankby"><span class="ctl-lab">Ranked against</span><span style="font-family:var(--mono);font-size:12px">${rank}</span></div>
-    <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div>${BOARD ? '<div class="leg"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span>follows the coach</div>' : ''}</div></div>`;
+    <div class="legend"><div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div><div class="leg"><span class="goldswatch"></span>a tendency</div><div class="leg"><span class="hatchswatch"></span>early read or small sample</div></div></div>`;
 }
 
 // ---------------------------------------------------------------- the panels: Savant's card rows

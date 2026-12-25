@@ -99,6 +99,9 @@ main.wrap{padding-bottom:18px}
 .dots{grid-area:dots;display:inline-flex;gap:3px;justify-content:flex-end;cursor:help}
 .dots i{width:6px;height:6px;border-radius:50%;background:#D5D3CD}
 .dots i.on{background:var(--navy)}
+.dotkey{display:flex;flex-wrap:wrap;gap:3px 12px;margin:0 2px 10px;font-size:12px;line-height:1.4;color:var(--muted)}
+.dotkey>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dotkey .dots{cursor:auto}
 .likes{gap:14px 40px}.likes h3.sub{margin-top:0}
 @media (min-width:841px){.likes{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
 .court{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center}
@@ -433,10 +436,12 @@ html.fslock,html.fslock body{overflow:hidden}
 .home,.leadview,.coach,.treeview{display:none}
 body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.view-tree .treeview{display:block}
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
+<wce-loading boot cover for="deep" kind="head tabs bars*2" label="Loading NBA Coaching Savant"></wce-loading>
 <main class="wrap">
   <header class="mast">
     <h1><a href="#">NBA Coaching <em>Savant</em></a></h1>
@@ -445,7 +450,7 @@ body.view-home .home,body.view-leaders .leadview,body.view-coach .coach,body.vie
   </header>
 
   <section class="home" id="home">
-    <div id="board"></div>
+    <div id="board"><wce-loading boot for="home" kind="tabs board" label="Loading every coach since 1946-47">Loading…</wce-loading></div>
     <div class="col wide"><h2 class="col-h">How to read this</h2><div id="howto" class="small"></div></div>
   </section>
   <section class="leadview" id="leadview">

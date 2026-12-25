@@ -41,7 +41,7 @@ function mergeTeams(a,c){
 function load(){
   if(T.data) return Promise.resolve(T.data);
   if(T.loading) return T.loading;
-  var j=function(u,c){ return fetch(u,{cache:c}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); };
+  var j=function(u,c){ return (window.wceLoad?wceLoad.fetch:fetch)(u,{cache:c}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); };
   T.loading=Promise.all([j('savant-teams.json','default'),j('savant-teams-current.json','no-cache')]).then(function(a){
     if(!a[0]&&!a[1]) return null;
     T.data=mergeTeams(a[0],a[1]);
@@ -55,12 +55,12 @@ function load(){
 }
 function loadLineups(s){
   if(T.lu[s]) return Promise.resolve(T.lu[s]);
-  return fetch('lineups/'+s+'.json',{cache:s===(T.data&&T.data.current)?'no-cache':'default'}).then(function(r){ return r.ok?r.json():null; })
+  return (window.wceLoad?wceLoad.fetch:fetch)('lineups/'+s+'.json',{cache:s===(T.data&&T.data.current)?'no-cache':'default'}).then(function(r){ return r.ok?r.json():null; })
     .catch(function(){ return null; }).then(function(d){ if(d) T.lu[s]=d; return d; });
 }
 function open(which){
   var v=$(which==='tm'?'svTm':'svLu');
-  if(!T.data){ v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">'+(which==='tm'?'Teams':'Lineups')+'</h1><div class="sv-sub">Loading…</div></div></div>';
+  if(!T.data){ v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">'+(which==='tm'?'Teams':'Lineups')+'</h1></div></div><wce-loading kind="rows" label="Loading all 30 teams">Loading…</wce-loading>';
     load().then(function(d){ if(!d){ v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">'+(which==='tm'?'Teams':'Lineups')+'</h1><div class="sv-sub sv-warn">Team data isn’t available right now.</div></div></div>'; return; }
       show(which); });
     return;
@@ -422,6 +422,7 @@ function renderTeamPage(){
       +'<tr><td class="l">'+(ok(bd.n)?bd.n.toLocaleString('en-US')+' screens':'')+'</td><td>'+f1(bd.per100)+' '+rk('bs_d_per100')+'</td><td>'+p2(bd.ppp)+' '+rk('bs_d_ppp')+'</td><td>'+sh(bd.over)+'</td><td>'+sh(bd.under)+'</td><td>'+sh(bd.swb)+'</td><td>'+sh(bd.drop)+'</td><td>'+sh(bd.touch)+'</td><td>'+sh(bd.show)+'</td><td>'+sh(bd.blitz)+'</td></tr></table>'
       +'<p class="sv-note">Over, under and switch: what the ball handler’s defender did. Drop, up to touch, show and blitz: the screener’s defender. Each is a share of the screens; Pts / poss counts every possession with a ball screen.</p>';
   }
+  else if(t.bs&&t.bs.why) h+='<h3>'+xk('Ball screens','tm_bs')+' <span class="tp-unq">'+esc(t.bs.why)+'</span></h3>';
   else if(s<'2025-26') h+='<h3>'+xk('Ball screens','tm_bs')+' <span class="tp-unq">not tracked before 2025-26 (the NBA’s table starts there)</span></h3>';
   if(t.sched){
     var sc=t.sched;
@@ -484,7 +485,7 @@ function renderLineups(){
   if(!seasons.length){ v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">Lineups</h1><div class="sv-sub sv-warn">Lineup data isn’t available yet.</div></div></div>'; return; }
   if(seasons.indexOf(T.luSeason)<0) T.luSeason=seasons[0];
   var s=T.luSeason, L=T.lu[s];
-  if(!L){ v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">Lineups</h1><div class="sv-sub">Loading '+esc(s)+'…</div></div></div>';
+  if(!L){ v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">Lineups</h1></div></div><wce-loading kind="rows" label="Loading the lineups, '+esc(s)+'">Loading…</wce-loading>';
     loadLineups(s).then(function(x){ if(x) renderLineups(); else v.innerHTML='<div class="sv-head"><div><h1 class="sv-title">Lineups</h1><div class="sv-sub sv-warn">No lineup file for '+esc(s)+'.</div></div></div>'; }); return; }
   // The season in progress carries its own default floors (view_min), pro-rated to the games
   // played so units show from opening week; finished seasons use 50 / 200 (teams_engine.py).

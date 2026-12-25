@@ -20,10 +20,11 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `season.py` | Every game of a season, the game-level gates, the season gates |
 | `audit_onoff.py` | The on/off audit: possessions and on-court points add to 5 x the team's, the stints agree with the rows (in garbage time and out), the possession log puts each possession's points on its own ten; `npm run check:audit-cbb-onoff`, the publish gate in `cloud_run.sh`, and the Mac's: `full_build.sh` stops on it and neither bundle step writes a bundle from tables that fail it |
 | `identity.py` | Who everyone is: one source per field |
-| `aggregate.py` | One formula per stat. `rates()` serves seasons, splits and games alike |
+| `aggregate.py` | One formula per stat. `rates()` serves seasons, splits and games alike. `one_man_per_id()`: when ESPN puts two men under one id, the man its record names keeps his own schools' games (`SHARED_ID_TEAMS`, checked by hand); an id not in that list is left out |
 | `ratings.py` | Our team ratings, the market's, and the walk-forward test |
 | `adjust.py` | Opponent adjustment and the transfer test that picks the method |
-| `positions.py` | Guard, wing, big: box estimate, height and listing blended, plus a size rule |
+| `positions.py` | Guard, Wing, Forward, Center: ESPN's listing split by height, with career assists, career threes and weight as tie-breaks and a short hand list (`position_fixes.json`, two or more published sources against the rule, plus the players ESPN no longer lists; look at it again each fall). The rule is in its docstring. A season's file needs every earlier season's. `gate` checks what was published by a second calculation and stops a qualified player with no label. For a finished season's player ESPN has dropped (no listing, no height) the Mac runs the rule on the roster row CollegeBasketballData kept, and only the label leaves the Mac. Why, and the tests: `research/cbb-positions/` |
+| `audit_shotstats.py` | 1.7.0's stats recounted: shots and assists against `shots.pkl`, the four-factor on/off, rim defense and who-assists-whom by plain loops, and the games counted by hand (`cases`); `npm run check:audit-cbb-shotstats`, the publish gate |
 | `settle.py` | Settle points |
 | `xfg.py`, `rapm.py` | Shot quality; box impact and RAPM |
 | `context.py` | Play context from the possession log: starts, transition, after timeouts, clutch, the estimated shot clock, shot bins, rotation maps; the possessions Data Room |
@@ -61,6 +62,11 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
   by a man it takes out, or at the first by a man it brings in, never across the team's neighbouring blocks.
   `audit_onoff.py` cannot see a wrong ten that is internally consistent; the Dec 3 2026 checks did, by asking
   of every dead-ball possession whether a credited man had been subbed out in that dead ball.
+- **The feed has no shot clock**, so `rebuild.py` estimates each shot's seconds into it (`t_in`): from the start of
+  the possession or the last offensive rebound. A miss that goes out of bounds has no rebounder, only a "Deadball
+  Team Rebound", and until Dec 21 2026 that was ignored: the other team's next shot read 0 seconds in. It is now the
+  start (off a block the offense keeps, the clock runs on); where the feed lost how a possession began, a shot has
+  no estimate instead of a 0. About 7 shots in 1,000 changed; possessions and every other count did not.
 - **ESPN logged no substitutions before mid-February 2025**, and coordinates on only 10-20% of
   games. CBBD has on-floor data from 2023-24 and locations from 2022-23, on ESPN's play ids.
   `ESPN_COMPLETE_FROM` in `cbbd_source.py` is the seam.

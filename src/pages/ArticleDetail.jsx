@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import Loading from '../components/Loading.jsx'
 import { Link, useParams } from 'react-router-dom'
 import { ARTICLES, FOUNDER } from '../data/content.js'
 import ArticleCard from '../components/ArticleCard.jsx'
@@ -147,7 +148,7 @@ function ArticleView({ article }) {
         </p>
 
         {article.rich ? (
-          <Suspense fallback={<div className="mt-10 font-mono-tight text-sm text-faint">Loading the full piece…</div>}>
+          <Suspense fallback={<Loading kind="text" label="Loading the full piece" className="mt-10" />}>
             <RichArticle article={article} />
           </Suspense>
         ) : hasBody ? (

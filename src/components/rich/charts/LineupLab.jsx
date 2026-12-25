@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { C, Frame, PLAYER_COLOR, scale, useJson, useWidth } from './kit.jsx'
+import { ChartLoading, C, Frame, PLAYER_COLOR, scale, useJson, useWidth } from './kit.jsx'
 
 // A box-score projection for any five: summed offensive and defensive BPM, with or without
 // the usage-overlap term from the lineup study. Fit on 5,669 lineups, 2018-19 to 2025-26.
@@ -21,7 +21,7 @@ export default function LineupLab({ base, data, lineups, presets = [], title, ca
   const [five, setFive] = useState(presets[0]?.five || [])
   const [pen, setPen] = useState(true)
   const [ref, w] = useWidth()
-  if (!d) return <Frame title={title} caption={caption} source={source}><div className="rich-chart-loading" /></Frame>
+  if (!d) return <Frame title={title} caption={caption} source={source}><ChartLoading /></Frame>
   const roster = d.roster.filter((r) => r.obpm != null && r.usg != null)
   const model = { A: d.modelA, B: d.modelB }
   const cur = project(five, roster, model, pen)

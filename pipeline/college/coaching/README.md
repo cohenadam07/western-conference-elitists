@@ -214,7 +214,9 @@ Check: `npm run check:savant-cbcoaching` (also inside `check:savant`).
 A stat this page shows under College Basketball Savant's name is College Savant's number: box rates count D1-against-D1
 games and turnovers per box-estimated possession, zones count garbage time, clutch net is College Savant's possessions
 and formula. Where the two measure different things the name differs and the stat's `what` says how (`config.py`).
-`npm run check:savant-cbcoaching-shared` compares every shared figure for every team. Every stat also carries a unit
+`npm run check:savant-cbcoaching-shared` compares every shared figure for every team. One season is
+pinned as part coached (Will Wade, McNeese 2023-24): there his record plus the games with no coach must equal CBB
+Savant's, and his rates are left out. Any other season with games the coach list leaves without a coach fails. Every stat also carries a unit
 (`U` in `config.py`), which the page, the Leaders boards, the scouting lines and the connector print.
 
 After own timeouts (later that day) is one count on both pages: `rebuild.py` records who called the team timeout

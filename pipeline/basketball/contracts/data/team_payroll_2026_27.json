@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-21",
+ "as_of": "2026-12-24",
  "teams": {
   "ATL": {
    "complete": true,
@@ -267,37 +267,28 @@
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "IND": {
-   "complete": false,
-   "team_salary": null,
-   "known_salary": 206299932,
-   "contracts": 206299932,
+   "complete": true,
+   "team_salary": 207904725,
+   "contracts": 207904725,
    "dead_money": 0,
-   "players": 14,
-   "unverified": 1,
-   "missing_cap_hit": [
-    "Blake Wesley"
-   ],
-   "team_salary_team_level": null,
-   "line": "incomplete",
-   "floor_line": "taxpayer",
-   "missing": [
-    {
-     "short": "new deal, salary not yet reported",
-     "player": "Blake Wesley",
-     "nba_id": 1631104,
-     "br_id": null,
-     "team": "IND",
-     "kind": "unlisted",
-     "reason": "signed for the rest of the season on 2026-12-20; no source gives its salary, and a rest-of-season deal need not be the minimum",
-     "since": "2026-12-20",
-     "days": 1
-    }
-   ],
+   "players": 15,
+   "unverified": 2,
+   "missing_cap_hit": [],
+   "team_salary_team_level": 207904725,
+   "line": "taxpayer",
    "rules": [
-    "team_salary"
+    "team_salary",
+    "apron_team_salary",
+    "cap_tax_levels"
    ],
-   "vs": null,
-   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be."
+   "vs": {
+    "salary_cap": 42943725,
+    "tax_level": 7476725,
+    "first_apron": -1110275,
+    "second_apron": -13781275
+   },
+   "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
+   "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "LAC": {
    "complete": true,

@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 from .paths import RAW, WORK
+from . import same_player
 
 SEASONS = list(range(2004, 2027))
 
@@ -215,8 +216,11 @@ def build_plays(y):
         d["has_part"] = d.play_id.isin(set(p.play_id))
     else:
         d["has_part"] = False
-    d = finish(d)
+    bf = RAW / "espn_cfb_team_box" / f"team_box_{y}.parquet"
+    tb = pd.read_parquet(bf) if bf.exists() else None
+    d = finish(d, tb)
     check_gains(d, y)
+    check_counts(d, tb, y)
     d.to_parquet(WORK / f"plays_{y}.parquet", index=False)
     return d
 
@@ -224,12 +228,17 @@ def build_plays(y):
 # ESPN's statYardage is not always what the offence gained (B381): on an interception it is the return, and on an
 # incompletion with a penalty it is the penalty (UConn at Virginia, Sep 16 2017: "Personal Foul (11131 Yards)").
 MAX_GAIN = 99                   # no play from scrimmage gains more than the field
+MAX_RETURN = 100                # nor does any other play: a return out of the end zone counts from the goal line (B486:
+                                # a 2018 penalty at -5,114 yards, three kickoffs at 110 to 130)
 # On a fumble it is the recovering man's return (B382). The play text says what the man with the ball gained first:
 # "run for 4 yds to the HOM 40 B Two fumbled", "rush left for 3 yards loss ... fumbled by", "sacked for loss of 7 yards".
 # Of the 2026 runs where the two differ and the box score settles it, the box has the text's number on 88 of 91 lost
 # fumbles and 70 of 73 kept ones.
 _GAINED = re.compile(r"\b(?:rush|run|scrambles?|pass|sacked)\b.*?\bfor (?:an? )?(?:(no gain)|(loss of )?(-?\d+) ?(?:yards?|yds?)\b ?(loss)?)", re.I)
 TEXT_FROM = 2014                # before it ESPN's number already was the ball carrier's: 99.7% equal to the text's
+SACK_TEXT_ZERO = [2021]         # "sacked by Matt Myers for 0 yards to the Buff 13" on 3 sacks in 10 that lost 6 yards on
+                                # average: the loss is read from the next snap's spot, and left out where there is none
+SACK_ZERO_SHARE = 0.08          # sacks that lost nothing: 0.4% to 1.5% of a season's, once read as above
 PAST_GOAL_SHARE = 0.002         # plays that gain more than the field they had, by a yard or more: ESPN's wrong start
                                 # spots. 0.06% at most in any season 2009-2026; more than this means a feed changed
 
@@ -260,9 +269,21 @@ def gains(d):
         # no number in the text: before 2014 ESPN's stands, unless it is a sack; after, it may be the return
         old = (d.season < TEXT_FROM) & ~d.f_sack & (d.stat_yards <= d.ytg)
         y[fum] = said.where(said.notna(), y[fum].where(old[fum]))
+    # a sack: the text's number. ESPN's own is 0 on every sack of 2009-2012, and since 2025 half the loss when two men
+    # share it. Of 466 such 2026 sacks where the next snap shows the spot, 441 fit the text and none ESPN's number.
+    sk = (sc & (d.cat == "pass") & d.f_sack & ~d.f_int).to_numpy()
+    if sk.any():
+        said = pd.Series([own_gain(t) for t in d.text[sk]], index=d.index[sk], dtype=float)
+        lost = said.where(said.notna(), y[sk])
+        blank = (said == 0) & d.season[sk].isin(SACK_TEXT_ZERO)
+        g = d.groupby("game_id", sort=False)
+        nxt = pd.DataFrame({k: g[k].shift(-1) for k in ("off", "down", "ytg")})[sk]
+        seen = (nxt.off == d.off[sk]) & (nxt.down == d.down[sk] + 1) & ~d.f_fum[sk] & ~d.f_pen_noplay[sk] & (nxt.ytg >= d.ytg[sk])
+        y[sk] = lost.where(~blank, (d.ytg[sk] - nxt.ytg).where(seen))
     y[sc & d.f_int] = 0.0
     y[sc & (d.cat == "pass") & ~d.f_comp & ~d.f_sack & low.str.contains(r"\bincomplete\b|\bintercepted\b", regex=True)] = 0.0
     y[sc & (y.abs() > MAX_GAIN)] = np.nan           # not a gain, and nothing says what it was: left out
+    y[~sc & (y.abs() > MAX_RETURN)] = np.nan        # B486: the same for a kick, a return or a penalty
     d["yards"] = y
     return d
 
@@ -274,15 +295,99 @@ def check_gains(d, season):
     bad = int((s.f_int & (s.yards != 0)).sum()) + int((s.yards.abs() > MAX_GAIN).sum())
     if bad:
         raise SystemExit(f"{season}: {bad} plays credit the offence with an interception's return or an impossible gain")
+    long = int((d.yards.abs() > MAX_RETURN).sum())
+    if long:
+        raise SystemExit(f"{season}: {long} plays go further than the field is long (B486)")
+    sk = s[(s.cat == "pass") & s.f_sack & ~s.f_int]
+    none = int((sk.yards == 0).sum())
+    if none > max(10, SACK_ZERO_SHARE * len(sk)):
+        raise SystemExit(f"{season}: {none} of {len(sk)} sacks lost no yards: the loss is missing")
     past = int((s.yards > s.ytg + 1).sum())
     if past > max(10, PAST_GOAL_SHARE * len(s)):
         raise SystemExit(f"{season}: {past} of {len(s)} plays gain more than the field they had")
     return past
 
 
-def finish(d):
+# ---------------------------------------------------------------- plays ESPN lists twice (B383)
+SAME_PLAY = ["game_id", "period", "secs_half", "off", "down", "dist", "ytg", "ptype", "yards", "text"]
+SAME_SNAP = ["game_id", "period", "off", "down", "dist", "ytg", "cat"]
+TWICE_SECS = 60                 # the second listing of a snap carries a clock within a minute of the first
+OVER_BOX = 5                    # a team is "over its box score" from 5 plays up
+OVER_BOX_SHARE = 0.03           # the most team-games of a season that may still be (2021 is the worst: 2.0%)
+
+
+def box_plays(tb):
+    """(game, team) -> rushing attempts plus throws in the team box score (college counts a sack as a rush)."""
+    if tb is None or not len(tb) or "rushingAttempts" not in tb.columns or "completionAttempts" not in tb.columns:
+        return pd.Series(dtype=float)
+    t = pd.DataFrame({"game_id": pd.to_numeric(tb.game_id), "off": pd.to_numeric(tb.team_id).astype(float),
+                      "n": pd.to_numeric(tb.rushingAttempts, errors="coerce")
+                      + pd.to_numeric(tb.completionAttempts.astype(str).str.extract(r"[-/](\d+)")[0], errors="coerce")})
+    s = t.drop_duplicates(["game_id", "off"]).set_index(["game_id", "off"]).n
+    return s[s >= 25]           # a box with nothing in it (Army-Navy 2025) says nothing
+
+
+def over_box(d, box):
+    """(game, team) -> how many more snaps the plays hold than the box score."""
+    s = d[d.cat.isin(["rush", "pass"]) & ~d.f_pen_noplay]
+    n = s.groupby(["game_id", "off"]).size()
+    return (n - box.reindex(n.index)).dropna()
+
+
+def drop_repeats(d, tb=None):
+    """Each play once. ESPN re-issues plays under new ids, sometimes a whole drive or game.
+    1. The same play word for word (SAME_PLAY) is one play, wherever it sits in the game.
+    2. Some games were logged by two crews: the same snap again, worded another way, the clock a few seconds off.
+       One fact is not enough there (a down is sometimes replayed), so it also takes a team at least OVER_BOX plays
+       over its box score, and no more go than it is over.
+    The copy that names the most men is kept."""
+    named = d[[c for c in ("passer", "rusher", "receiver", "sack1", "int_by", "tk1", "tk2", "pdef1", "kicker", "punter") if c in d.columns]]
+    order = pd.DataFrame({"i": np.arange(len(d)), "who": -named.notna().sum(axis=1).to_numpy(), "long": -d.text.fillna("").str.len().to_numpy()}, index=d.index)
+    real = (d.cat != "skip") & (d.text.fillna("") != "")
+    best = order[real].sort_values(["who", "i"]).index
+    gone = set(best[d.loc[best].duplicated(SAME_PLAY, keep="first")])
+    box = box_plays(tb)
+    if len(box):
+        k = d.drop(index=list(gone))
+        over = over_box(k, box)
+        over = over[over >= OVER_BOX]
+        kick = k.cat.isin(["punt", "fg", "kickoff"]) & k.game_id.isin(set(over.index.get_level_values(0)))
+        snap = k.cat.isin(["rush", "pass"]) & ~k.f_pen_noplay & pd.Series(pd.MultiIndex.from_frame(k[["game_id", "off"]]).isin(over.index), index=k.index)
+        s = k[(kick | snap) & (k.down >= 1) & k.ytg.notna() & k.secs_half.notna()]
+        s = s.assign(gain=s.yards.where(s.cat.isin(["rush", "pass"]), 0.0).fillna(-999.0)).join(order).sort_values(["who", "long", "i"])
+        left = over.to_dict()
+        for _, x in s.groupby(SAME_SNAP + ["gain"], sort=True):
+            kept = []
+            for r in x.itertuples():
+                key = (r.game_id, r.off)
+                if any(abs(r.secs_half - c) <= TWICE_SECS for c in kept) and (r.cat not in ("rush", "pass") or left.get(key, 0) > 0):
+                    gone.add(r.Index)
+                    if r.cat in ("rush", "pass"):
+                        left[key] -= 1
+                else:
+                    kept.append(r.secs_half)
+    return d.drop(index=list(gone)).reset_index(drop=True) if gone else d
+
+
+def check_counts(d, tb, season):
+    """The gate on repeats: names every team still over its box score, and stops the build when they are many."""
+    box = box_plays(tb)
+    if not len(box):
+        return []
+    over = over_box(d, box)
+    bad = over[over >= OVER_BOX].sort_values(ascending=False)
+    if len(bad):
+        print(f"{season}: {len(bad)} of {len(over)} team-games hold {OVER_BOX}+ plays more than the box score: "
+              + ", ".join(f"{int(g)}/{int(t)} +{int(v)}" for (g, t), v in bad.items()), flush=True)
+    if len(bad) > max(4, OVER_BOX_SHARE * len(over)):
+        raise SystemExit(f"{season}: {len(bad)} of {len(over)} team-games run past their box score: plays are listed twice")
+    return bad
+
+
+def finish(d, tb=None):
     """Category, text flags, points and next score. Shared by the release route (build_plays)
-    and the ESPN route (espn_feed), so the two cannot drift apart."""
+    and the ESPN route (espn_feed), so the two cannot drift apart. tb: the season's team box scores."""
+    d = d.reset_index(drop=True)
     # ---- play category ------------------------------------------------------
     t = d.ptype
     cat = np.full(len(d), "other", dtype=object)
@@ -295,7 +400,10 @@ def finish(d):
     cat[scrim & d.f_pass.to_numpy()] = "pass"          # dropbacks: attempts + sacks
     cat[(t == "Penalty").to_numpy() & scrim] = "penalty"
     d["cat"] = cat
-    d = gains(d)
+    if len(d):
+        same_player.plays(d, int(d.season.iloc[0]))
+    d = drop_repeats(gains(d), tb)
+    t = d.ptype
     txt = d.text.fillna("").str.lower()
     d["f_spike"] = txt.str.contains("spike", regex=False) & (d.cat == "pass")
     d["f_kneel"] = d.f_kneel | (txt.str.contains("kneel", regex=False) & (d.cat == "rush"))

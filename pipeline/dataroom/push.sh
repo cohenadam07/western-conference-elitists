@@ -42,7 +42,7 @@
 # (tools/dataroom/publish_order.test.sh, and college basketball's test_push_fail input).
 
 DR_REPO="${GITHUB_REPOSITORY:-cohenadam07/western-conference-elitists}"
-DR_RELEASES="${DATAROOM_RELEASES:-${PARQUET_RELEASES:-dataroom dataroom-2 dataroom-3}}"
+DR_RELEASES="${DATAROOM_RELEASES:-${PARQUET_RELEASES:-dataroom dataroom-2 dataroom-3 dataroom-4}}"
 DR_ROOM="${DATAROOM_RELEASE_ROOM:-${PARQUET_RELEASE_ROOM:-900}}"
 DR_INDEX=(public/dataroom/catalog.json.gz public/dataroom/parquet.json.gz)
 DR_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

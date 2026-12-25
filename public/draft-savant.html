@@ -19,6 +19,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1080px;margin:0 auto;padding:22px 20px 64px}
+.home-load{margin-top:30px}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px;position:relative;z-index:60}
 .brandwrap{display:flex;align-items:center;gap:11px}
 .wce{width:38px;height:38px;border-radius:9px;background:var(--navy);color:#fff;font-family:var(--body);font-weight:700;font-size:13px;letter-spacing:.01em;display:flex;align-items:center;justify-content:center;flex:none}
@@ -347,6 +348,7 @@ body.home-open .wrap{display:none}
 }
 .intl-block .intl-pool{margin:4px 0 8px;font-size:12.5px;color:var(--muted)}.intl-t{border-collapse:collapse;width:100%;font-size:13px}.intl-t th{text-align:left;font:600 11px/1.4 "IBM Plex Mono",monospace;color:var(--muted);border-bottom:1px solid var(--line);padding:3px 6px 3px 0}.intl-t td{padding:3px 6px 3px 0;border-bottom:1px solid var(--line)}.intl-n{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}.intl-u{font-size:11px;color:var(--muted)}
 </style>
+<script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
 </head>
 <body class="home-open">
@@ -376,6 +378,7 @@ body.home-open .wrap{display:none}
       </div>
       <div class="home-results" id="homeResults" hidden></div>
     </div>
+    <wce-loading boot class="home-load" label="Loading every draft since 2010">Loading…</wce-loading>
     <div class="home-trend" id="homeTrend">
       <div class="home-trend-lab" id="homeTrendLab">Top of the 2026 board</div>
       <div class="home-chips" id="homeChips" aria-busy="true">
@@ -870,9 +873,9 @@ const EXPL={
  stl:"Steal %: repeatedly one of the most predictive stats of NBA success at every position — read as a proxy for anticipation, IQ, and reaction time.",
  blk:"Block %: rim-protection signal. Translates strongly for bigs; a bonus athleticism-and-instincts flag for guards and wings.",
  dreb:"Defensive rebound %: share of available defensive boards secured.",
- bpm:"Box Plus/Minus: estimated points per 100 possessions added versus an average player. Dominating your competition young is one of the strongest statistical hints of future stardom. Source varies by player here — the top 3 use a Sports-Reference number (Barttorvik's alternate is in the row tooltip/sub-value), the rest use a composite model (DraftBallr) — different systems compute BPM differently, so treat cross-player BPM comparisons as directional, not exact.",
- obpm:"Offensive Box Plus/Minus: the offensive half of BPM.",
- dbpm:"Defensive Box Plus/Minus: the defensive half of BPM.",
+ bpm:"Box Plus/Minus: estimated points per 100 possessions added versus an average player. Dominating your competition young is one of the strongest statistical hints of future stardom. College players only. Every number is Barttorvik's own BPM for his last college season, the same stat for every class, so he can be ranked against past drafts as well as his own.",
+ obpm:"Offensive Box Plus/Minus: the offensive half of BPM. The two halves add up to BPM, give or take rounding.",
+ dbpm:"Defensive Box Plus/Minus: the defensive half of BPM. The two halves add up to BPM, give or take rounding.",
  wing:"Wingspan. Length beats height for both defense and finishing, which is why it gets its own row instead of hiding inside 'size'.",
  reach:"Standing reach: how high his hands get without leaving the floor. The foundation of rim protection and rebounding range.",
  height:"Height without shoes, from combine measurement.",
@@ -1365,8 +1368,9 @@ function wireHome(){
 // payload out of the HTML keeps the page light; it must be served over http (as it is on the site).
 (async function init(){
   try{
-    DATA = await (await fetch('data.json',{cache:'no-cache'})).json();
+    DATA = await (await (window.wceLoad?wceLoad.fetch:fetch)('data.json',{cache:'no-cache'})).json();
   }catch(err){
+    if(window.wceLoad) wceLoad.fail('The prospect file could not be downloaded.');
     document.getElementById('idbody').innerHTML=
       '<div class="id-name">Couldn’t load data.json</div>'
       +'<div class="id-meta">Prospect data is fetched at runtime — open this page over http (or on the site), not directly from disk.</div>';
@@ -1383,6 +1387,7 @@ function wireHome(){
   const eb=document.getElementById('exportbtn'); if(eb) eb.onclick=exportCard;
   fillChips(); initSearch(); render();
   wireHome(); showHome();
+  if(window.wceLoad) wceLoad.ready();
 })();
 </script>
 </body>

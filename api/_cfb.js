@@ -55,14 +55,15 @@ async function everyone() {
     const o = by.get(p[C.id])
     if (o) { o.last = idx.current; o.team = p[C.team]; o.slot = p[C.slot] } else by.set(p[C.id], { id: p[C.id], name: p[C.name], slot: p[C.slot], team: p[C.team], first: idx.current, last: idx.current })
   }
-  return { list: [...by.values()], teams: d.teams, idx }
+  return { list: [...by.values()], teams: d.teams, moved: d.moved || {}, idx }
 }
 const tname = (S, id) => { const t = S.teams.find((x) => x[0] === id); return t ? t[1] : 'a non-FBS team' }
 const dname = (d, id) => (d.teams[String(id)] || [])[0] || null
 
 async function findPlayer(q, season) {
   const S = await everyone()
-  const n = /^-?\d+$/.test(String(q).trim()) ? +q : null
+  const asked = /^-?\d+$/.test(String(q).trim()) ? +q : null
+  const n = S.moved[asked] || asked // the second id ESPN once gave him (pipeline/cfb/same_player.json)
   const direct = n !== null && S.list.find((p) => p.id === n)
   if (direct) return { p: direct, S }
   let hits = topTier(rank(prepare(S.list.map((p) => ({ p, name: p.name }))), q, (a, b) => b.p.last - a.p.last || a.p.id - b.p.id))
