@@ -1,7 +1,7 @@
 """test_forecast.py: the game forecast (forecast.py) uses only what was known, adds up by hand, and beats the ratings it
 starts beside.
 
-    python3 test_forecast.py        about two minutes, committed files only
+    python3 test_forecast.py        about four minutes, committed files only
 """
 import unittest
 
@@ -24,6 +24,15 @@ class OnlyThePast(unittest.TestCase):
             _, _, n, moved = F.scrambled(job)
             self.assertGreater(n, 15)
             self.assertLess(moved, 1e-6, job)
+
+    def test_a_seasons_first_morning(self):
+        """Nobody has played: every team still gets a forecast, and the same one each time."""
+        a, b = (F.Forecast(SEASON) for _ in range(2))
+        a.pl[SEASON] = b.pl[SEASON] = a.pl[SEASON].iloc[:0]
+        x, y = (f.of(SEASON)[1]() for f in (a, b))
+        self.assertEqual(x, y)
+        self.assertEqual(set(x), set(a.net[SEASON]))
+        self.assertTrue(np.isfinite(list(x.values())).all())
 
     def test_it_would_catch_a_leak(self):
         was = F.Season.morning
