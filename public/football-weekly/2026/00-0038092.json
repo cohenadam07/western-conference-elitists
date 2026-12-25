@@ -1,1 +1,1 @@
-{"s":2026,"pos":"WR","w":[15],"t":["PHI"],"o":["SEA"],"m":{"pen":[0.0],"snaps":[7.0],"snapshr":[9.677],"tpps":[0.0],"ypps":[0.0]},"d":{"opsnap":[3.6],"snap":[6.0]}}
+{"s":2026,"pos":"WR","w":[15,16],"t":["PHI","PHI"],"o":["SEA","HOU"],"m":{"fppg":[null,0.0],"pen":[0.0,1.0],"snaps":[7.0,null],"snapshr":[9.677,null],"tpps":[0.0,null],"ypps":[0.0,null]},"d":{"opsnap":[3.6,null],"snap":[6.0,null]}}
