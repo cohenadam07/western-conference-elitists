@@ -18,10 +18,8 @@ python3 -W ignore bpi_pull.py 2025-26 2024-25 2023-24 || true
 python3 -W ignore ap_poll.py $LIVE 2026-27 || true
 python3 -W ignore ratings.py build $ALL
 python3 -W ignore ratings.py check 2023-24 2024-25 2025-26
-# the published cuts; `positions.py $LIVE` solves new ones, which moves players everywhere. A finished season is
-# read on its own; only the season in progress keeps last season's position on a thin sample (apply_cuts)
-python3 -W ignore positions.py relabel $BOX $LIVE
-python3 -W ignore -c "import positions as P; P.apply_cuts('2026-27')"
+# ESPN's listing, height, weight and two career rates: in season order, since each reads the earlier seasons' files
+python3 -W ignore positions.py $ALL
 python3 -W ignore settle.py $BOX $LIVE
 python3 -W ignore adjust.py
 python3 -W ignore xfg.py check 2024-25 2025-26
@@ -44,6 +42,7 @@ python3 -W ignore college_value.py dump
 python3 -W ignore audit_onoff.py gate $(python3 -c "import audit_onoff as A; print(' '.join(A.LINEUP_SEASONS))")
 python3 -W ignore audit_shotstats.py gate $LIVE
 python3 -W ignore sanity.py
+python3 -W ignore positions.py gate $ALL
 # and the season in progress built twice more under two hash seeds: every published file byte-identical
 python3 -W ignore determinism.py $(python3 -c "import config as C; print(C.CURRENT)")
 echo "=== full build finished ==="

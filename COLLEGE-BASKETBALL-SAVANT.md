@@ -14,10 +14,10 @@ on earlier seasons only, each day from what was known that morning.
 
 | Season | Games | Site's ratings | This model | On games with a line: model | Closing line |
 |---|---|---|---|---|---|
-| 2018-19 | 5,600 | 11.61 | 11.14 | 11.12 | 11.15 |
-| 2019-20 | 5,328 | 11.78 | 11.17 | 11.16 | 11.15 |
-| 2020-21 | 3,948 | 12.04 | 11.55 | 11.55 | 11.51 |
-| 2021-22 | 5,475 | 11.44 | 11.01 | 11.01 | 11.00 |
+| 2018-19 | 5,600 | 11.61 | 11.14 | 11.13 | 11.15 |
+| 2019-20 | 5,328 | 11.78 | 11.17 | 11.15 | 11.15 |
+| 2020-21 | 3,948 | 12.04 | 11.55 | 11.55 | 11.50 |
+| 2021-22 | 5,475 | 11.44 | 11.02 | 11.01 | 11.00 |
 | 2022-23 | 5,715 | 11.67 | 11.13 | 11.13 | 11.13 |
 | 2023-24 | 5,726 | 11.74 | 11.16 | no lines | |
 | 2024-25 | 5,764 | 11.91 | 11.23 | no lines | |
@@ -25,13 +25,13 @@ on earlier seasons only, each day from what was known that morning.
 | **2023-24 to 2025-26** | 17,242 | **11.92** | **11.25** | | |
 | 2026-27 through Dec 23 | 2,234 | 13.65 | 12.01 | 12.01 | 11.75 |
 
-- November 11.98, later 11.04. It picks the winner in 72.9% of games. On 2025-26's 4,766 games with a line it picks 70.9%, the line 70.8%.
+- November 11.98, later 11.05. It picks the winner in 73.0% of games. On 2025-26's 4,766 games with a line it picks 70.9%, the line 70.8%.
 - **It does not beat the closing line.** Over 30,748 games of past seasons it is .007 points worse (95% range −.017 to .029),
   but most of those are the seasons its settings were chosen on, and some old lines are wrong. This season it is 0.26 worse,
   most of it in the first two weeks.
-- Win odds over 2023-26: favorites said to win 55.0, 64.9, 74.8, 84.8 and 95.4% won 55.4, 64.8, 74.9, 86.6 and 95.9%.
-  So far this season they are looser: 70 to 80% favorites won 70% of 319 games.
-- Total points: 17.10 against the line's 16.81.
+- Win odds over 2023-26: favorites said to win 55.0, 64.8, 74.8, 84.8 and 95.4% won 55.7, 64.7, 75.1, 86.5 and 96.0%.
+  So far this season they are looser: 70 to 80% favorites won 70% of 322 games.
+- Total points: 17.09 against the line's 16.81.
 
 ### Beside EvanMiya, KenPom and Torvik
 
@@ -42,14 +42,14 @@ images). Its rules, on our replay: scores rounded to whole numbers, every D1 gam
 |---|---|---|---|
 | 2023-24 | 11.17 (5,726) | 11.343 (5,698) | 11.306 |
 | 2024-25 | 11.23 (5,764) | 11.382 (5,727) | 11.330 |
-| 2025-26 | 11.35 (5,752) | 11.526 (5,732) | 11.478 |
+| 2025-26 | 11.37 (5,752) | 11.526 (5,732) | 11.478 |
 
 - The two sets of games are as hard as each other: calling every game even misses by 15.6 in both.
 - **Theirs were logged before the games. Ours is a replay**, by a model built after those seasons. Say so wherever this is quoted.
 - **Preseason order** against final league standings (`forecast.standings`, 94 leagues, 1,090 teams; lower is better):
-  this model .847, EvanMiya .858, KenPom .860, Torvik .889. **Call it level, not ahead.** Our past rosters are the men who
+  this model .842, EvanMiya .858, KenPom .860, Torvik .889. **Call it level, not ahead.** Our past rosters are the men who
   went on to play. With the 50 or so regulars a season who were on ESPN's roster and never played put back in, ours is
-  .856, and chance alone moves that by about .04 either way. (Seniors and graduates on ESPN's old rosters who never
+  .848, and chance alone moves that by about .04 either way. (Seniors and graduates on ESPN's old rosters who never
   appeared again are left out: ESPN had not taken them off.)
 - What a perfect preseason would still miss: with every man's value and minutes known, .69. Newcomers cost as much as
   returners: knowing either group exactly is worth about .07.
@@ -121,9 +121,7 @@ counts only those rows. Games before the first locked one are a replay, kept apa
   locked row are counted and said too.
 - A failed check writes nothing. The tab keeps its last good file, `cbb-predictions` goes red in the Control Room, and
   the rest of CBB Savant still publishes.
-- **To ship:** 1. merge PR 343 first; its positions and weights change value, so run `forecast.py train 2026-27`, `test`
-  and `leak`, then `predictions.py replay`, and update the numbers here and in the ledger. 2. Bump `VERSION` in
-  `config.py` to 1.9.0. 3. Run the refresh with `mode=dry`: it is the first time `predictions.py` asks ESPN's scoreboard
+- **To ship:** 1. and 2. are done (retrained after 1.8.0's positions, `VERSION` 1.9.0 in `config.py`). 3. Run the refresh with `mode=dry`: it is the first time `predictions.py` asks ESPN's scoreboard
   itself (the draft's games came from ESPN's other public address, which the cloud container can reach). 4. Set the date
   in `src/data/updates.json`. 5. Merge with Adam's go, start `mode=once`, and check the live tab.
 - **Each fall:** `forecast.py train <season>`. The page refuses last season's weights.
@@ -818,6 +816,7 @@ Torvik: the one URL, 10 seconds apart, not repeated within a week.
 
 ## The 20 most borderline players, 2025-26
 
+The rule of 2025-26, replaced in December 2026 by ESPN's listing, height and three tie-breaks (`pipeline/college/positions.py`).
 Qualified players nearest a cut. Team is the ESPN team id. Full report: `~/Basketball-Savant/out/cbb/positions/report.json`.
 
 | Player | Team | Height | Listed | Label | Between | Distance |

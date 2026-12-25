@@ -35,7 +35,7 @@
   const hasAdj = (doc, key) => !!(doc.values[key] && doc.values[key].a)
 
   const POOLS = { pos: 'position', all: 'all', hm: 'high-major', conf: 'conference', age: 'age' }
-  const plural = { Guard: 'guards', Wing: 'wings', Big: 'bigs' }
+  const plural = { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers', Big: 'bigs' } // Big: tables from before Dec 2026
 
   /* The qualified players a percentile is against. A pool under the floor widens, and says so. */
   function pool(doc, reg, i, name) {
@@ -187,6 +187,29 @@
     return { games: d1.filter((g) => g[10]).length, d1_games: d1.length, minutes, d1_minutes: total, share: total ? minutes / total : null }
   }
 
+  /* Where a man fits among the five on the floor, 1 to 5, as shares of his minutes. Nobody records it, so this is an
+     estimate: each five is put in order by position group (guards first, centers last), then height, weight and
+     assist rate, and his place in that order is his spot. fives as in withWithout; T.roster's first column is the
+     player id. A five with a man we have no row for is left out. Null when no lineup has him. */
+  const DEPTH = { Guard: 0, Wing: 1, Forward: 2, Center: 3, Big: 3 }
+  function spots(doc, T, id) {
+    const at = new Map(doc.players.map((p, j) => [p[COL.id], j])), ast = (doc.values.ast_pct || {}).r || []
+    const men = (T.roster || []).map((r) => {
+      const j = at.get(r[0])
+      if (j === undefined) return null
+      const p = doc.players[j]
+      return [DEPTH[p[COL.pos]] ?? 1, p[COL.ht] || 77, p[COL.wt] || 200, -(ast[j] || 0), +r[0]]
+    })
+    const me = (T.roster || []).findIndex((r) => r[0] === id), sec = [0, 0, 0, 0, 0]
+    for (const f of T.fives || []) {
+      if (!f[0].includes(me) || f[0].length !== 5 || f[0].some((k) => !men[k])) continue
+      const order = f[0].slice().sort((a, b) => { for (let k = 0; k < 5; k++) if (men[a][k] !== men[b][k]) return men[a][k] - men[b][k]; return 0 })
+      sec[order.indexOf(me)] += f[1]
+    }
+    const total = sec.reduce((a, b) => a + b, 0)
+    return total ? { minutes: total / 60, shares: sec.map((s) => s / total) } : null
+  }
+
   const nth = (n) => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th') }
 
   /* Part 2. The possession-weighted strength of the defenses he played, as a rank in his position. */
@@ -231,10 +254,10 @@
   }
   const teamRanks = (tb, r) => Object.fromEntries(Object.keys(TEAM_RANKS).map((k) => [k, teamRank(tb, r, k)]))
 
-  /* Savant value's rank on a roster (1.5.0): among the qualified players at his position (Guard, Wing,
-     Big) that season, all of D1, 1 + the number with more value. Everyone has a value; only a qualified
+  /* Savant value's rank on a roster (1.5.0): among the qualified players at his position that
+     season, all of D1, 1 + the number with more value. Everyone has a value; only a qualified
      player has a rank, as only he has a percentile. */
-  const POS_WORD = { Guard: 'guards', Wing: 'wings', Big: 'bigs' }
+  const POS_WORD = plural
   function valueRank(doc, i) {
     const c = doc.values.value && doc.values.value.r, P = doc.players
     if (!c || !ok(c[i])) return null
@@ -269,5 +292,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, display, row, withWithout, coverage }
+  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, display, row, withWithout, coverage, spots }
 })

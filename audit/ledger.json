@@ -2405,7 +2405,7 @@
     "second_calc": "forecast.py second: every rating refitted by weighted least squares in place of the offense and defense iteration. Margins correlate .998 or better, typical miss within .05, at most 6.3 points apart on one game (2.8 after November)",
     "totals": "Every D1 game gets a finite margin under 75 points; the future deleted and the day's results scrambled move no prediction on 12 dates (forecast.py leak); home bias under .75 points",
     "cases": "pipeline/college/test_forecast.py ByHand: a two-team league (1.4430 and 2.0202), a shooting-luck score (76.594), the linear step (6.0, 12.0, .69146), three distances and altitudes, one game's parts (.033333), a coach's record (.4667), the bell curve (.9674)",
-    "outside": "Typical miss over 2023-24 to 2025-26: the site's ratings 11.924, this 11.249. The closing line on 4,766 games of 2025-26: 11.167 against 11.187; over 30,748 past games the line is .007 better (95% range -.017 to .029). EvanMiya's published comparison (Oct 6, 2026; 17,157 games, logged live) gives EvanMiya 11.343, 11.382 and 11.526 by season; this, rounded the same way, 11.168, 11.230 and 11.349 on 17,242 games, a replay. Preseason order against league standings: this .847, or .856 with the regulars who were on a roster and never played put back in; EvanMiya .858, KenPom .860. A tie",
+    "outside": "Typical miss over 2023-24 to 2025-26: the site's ratings 11.924, this 11.250. The closing line on 4,766 games of 2025-26: 11.167 against 11.188; over 30,748 past games the line is .007 better (95% range -.017 to .029). EvanMiya's published comparison (Oct 6, 2026; 17,157 games, logged live) gives EvanMiya 11.343, 11.382 and 11.526 by season; this, rounded the same way, 11.167, 11.229 and 11.365 on 17,242 games, a replay. Preseason order against league standings: this .842, or .848 with the regulars who were on a roster and never played put back in; EvanMiya .858, KenPom .860. A tie",
     "gate": "npm run check:cbb-forecast, in the bug checks: it must beat the site's ratings by .5 points over 2025-26 and by 1 point in November, must not beat the closing line by .05 (a leak), and must catch a planted leak",
     "checks": [
       "pipeline/college/test_forecast.py"
@@ -2430,6 +2430,26 @@
    ],
    "bugs": [
     "none: a new measure"
+   ]
+  },
+  {
+   "id": "cbb.pos (CBB Savant): Guard, Wing, Forward or Center, and every position pool built on it",
+   "definition": "ESPN's listing split by height, with three tie-breaks. A listed guard is a Guard to 6'6\", and taller if his career assist rate is 18% or more, else a Wing. A listed forward is a Guard to 6'4\", a Wing to 6'7\" (a Forward at 6'7\" and 230 lb or more), a Forward at 6'8\" and 6'9\" (a Wing at 6'8\" under 215 lb), at 6'10\" and 6'11\" a Forward if 20% or more of his career shots are threes or he has the assist rate, else a Center. A listed center is a Center unless 6'5\" or shorter (Guard) or 6'6\" to 6'7\" with the assist rate (Wing). Career rates are possession-weighted, garbage time in, and pulled toward 12% and 17.3% by 300 possessions. position_fixes.json sets a few players by hand. The card's lineup spots (savant-cbb.js spots, from 2024-25) are a separate estimate and do not touch the label.",
+   "covers": "every D1 player-season on the site, 2009-10 on (not 2011-12 or 2012-13). Every season changes together: a build that finds the old Guard, Wing and Big anywhere stops (positions.check_labels)",
+   "inputs": "ESPN's listed position, height and weight (identity.py); assist rate, three-point share and possessions of every season so far (aggregate.rates); position_fixes.json, each with its published sources. Where ESPN has dropped a finished season's player (no listing, no height: 398 player-seasons, 2017-18 to 2023-24), the same rule on the position, height and weight in CollegeBasketballData's roster row under the same id and name, that season's or the nearest; those rows stay on the Mac and only the label is published. Lineup spots: the five men of each lineup on file, their position, height, weight and assist rate",
+   "second_calc": "positions.py gate works every published label out again from ESPN's listing and the published height, weight and rates of all his seasons with its own copy of the rule, and test_positions.py holds the two copies to each other at every height, weight and side of each line. research/cbb-positions/final_rule.py is a third copy, held to it by compare.py on every player-season. Lineup spots: counted a second way in Python for 8,231 player-seasons, none different (research/cbb-positions/README.md)",
+   "totals": "no qualified player may lack a position or a Savant value (positions.py gate and sanity.py), labels with nothing of ESPN's behind them may not outnumber the count on file for the season (positions.KEPT; the Mac works each out again from its roster row), at least 90% of a season's players must have a listing and a height, and each group must stay inside its usual share of the table (Guard 45 to 65%, Wing 12 to 27, Forward 11 to 24, Center 6 to 17), or the gate fails",
+   "cases": "real players with their ESPN listing, height, weight and career rates (Holt, Yessoufou, Allen, Ibukunoluwa, Boozer, Lendeborg, Krivas, Sarr, Punch, Meyer), both sides of every line, a career across a missed season, the hand list, the finer listings, and missing heights, weights and listings, in pipeline/college/test_positions.py",
+   "outside": "In research/cbb-positions/README.md: 192 former players on NBADraft.net's boards kept aside until the rule was frozen (70% the same group, 90% guard or not), NBA Savant's label for 1,252 college players who got there, the Hall of Fame's watch lists by position (275 players), ESPN's recruiting positions (4,464) and the EuroLeague's listing (621). The sources agree with each other on 73 to 81% of shared players",
+   "gate": "positions.py gate, in the cloud refresh's audit gate (cloud_run.sh) and at the end of the full build; npm run check:cbb-positions on every pull request",
+   "checks": [
+    "pipeline/college/test_positions.py",
+    "pipeline/college/positions.py",
+    "pipeline/college/position_fixes.json",
+    "research/cbb-positions/compare.py"
+   ],
+   "bugs": [
+    "none: a rule change"
    ]
   }
   ]

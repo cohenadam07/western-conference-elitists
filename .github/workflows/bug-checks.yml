@@ -167,6 +167,7 @@ jobs:
           bad=0
           npm run check:ledger || bad=1
           npm run check:positions || bad=1
+          npm run check:cbb-positions || bad=1
           npm run check:cbb-copies || bad=1
           npm run check:cbb-forecast || bad=1
           npm run check:cbb-predictions || bad=1
