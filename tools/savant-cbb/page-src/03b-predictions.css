@@ -34,6 +34,7 @@
 .pbig div:nth-child(2){border-color:var(--cmp)}
 .pbig div:nth-child(3){border-color:var(--barbase)}
 .pbig b{display:block;font-size:clamp(26px,7.5vw,34px);font-weight:500;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums;margin-bottom:4px}
+@media (min-width:1101px){.cols.even.ptwo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pcal{display:grid;gap:14px;margin-top:14px}
 .pcal .l{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}
 .pcal .l span{color:var(--muted)}
@@ -44,11 +45,12 @@
 .phow{margin:0;padding-left:18px;max-width:860px}
 .phow li{margin:7px 0}
 .phow a{text-decoration:underline;text-underline-offset:3px}
+.pres td{padding:8px 0 8px 10px;height:auto}
+.pres th{white-space:normal;vertical-align:bottom;padding-left:10px}
 @media (max-width:760px){
   .nav a{padding:4px 2px}
   .pbar .seg{flex:1 1 100%}
   .pbar .seg button{flex:1;padding:4px 6px}
   #pfind{flex:1 1 100%;max-width:none}
-  .pres td{padding-top:8px;padding-bottom:8px}
 }
 

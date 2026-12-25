@@ -1,7 +1,7 @@
 """test_forecast.py: the game forecast (forecast.py) uses only what was known, adds up by hand, and beats the ratings it
 starts beside.
 
-    python3 test_forecast.py        about a minute and a half, committed files only
+    python3 test_forecast.py        about four minutes, committed files only
 """
 import unittest
 

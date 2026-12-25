@@ -1,10 +1,10 @@
 [
   {
     "date": "2026-12-25",
-    "product": "CBB Predictions",
-    "version": "1.0.0",
-    "text": "New: a predicted score and win chance for every game between two Division I teams, built from the Savant value of the men on each team. Tap a game to see how much is team strength and how much is home court. Predictions lock at least an hour before tip, and a scoreboard shows how far off they were next to the closing betting line",
-    "href": "/cbb-predictions"
+    "product": "CBB Savant",
+    "version": "1.9.0",
+    "text": "New Predictions tab: a predicted score and win chance for every coming game between two Division I teams. Tap a game to see how much comes from team strength, home court and travel, who has been playing, and rest. Predictions lock at least an hour before tip, and a scoreboard shows how far off they were next to the closing betting line",
+    "href": "/cbb-savant#predictions"
   },
   {
     "date": "2026-12-25",

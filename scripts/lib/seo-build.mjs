@@ -86,7 +86,6 @@ const STANDALONE = {
   'basketball-coaching-savant.html': { sitemap: '0.7' },
   'gm-savant.html': { sitemap: '0.7' },
   'college-basketball-coaching-savant.html': { description: 'Every men\'s D1 head coach: wins against the roster he was given, player development, the portal, the Rotation Map, March against the seed, the coaching tree.', sitemap: '0.7' },
-  'cbb-predictions.html': { sitemap: '0.8' },
   'ufc-savant.html': { sitemap: '0.7' },
   'game.html': { share: false }, // one template for many games (query string); no canonical, no sitemap
 }

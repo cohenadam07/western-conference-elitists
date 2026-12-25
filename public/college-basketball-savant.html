@@ -496,6 +496,7 @@ a.ast-card:hover{text-decoration:none}
 .pbig div:nth-child(2){border-color:var(--cmp)}
 .pbig div:nth-child(3){border-color:var(--barbase)}
 .pbig b{display:block;font-size:clamp(26px,7.5vw,34px);font-weight:500;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums;margin-bottom:4px}
+@media (min-width:1101px){.cols.even.ptwo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pcal{display:grid;gap:14px;margin-top:14px}
 .pcal .l{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}
 .pcal .l span{color:var(--muted)}
@@ -506,12 +507,13 @@ a.ast-card:hover{text-decoration:none}
 .phow{margin:0;padding-left:18px;max-width:860px}
 .phow li{margin:7px 0}
 .phow a{text-decoration:underline;text-underline-offset:3px}
+.pres td{padding:8px 0 8px 10px;height:auto}
+.pres th{white-space:normal;vertical-align:bottom;padding-left:10px}
 @media (max-width:760px){
   .nav a{padding:4px 2px}
   .pbar .seg{flex:1 1 100%}
   .pbar .seg button{flex:1;padding:4px 6px}
   #pfind{flex:1 1 100%;max-width:none}
-  .pres td{padding-top:8px;padding-bottom:8px}
 }
 
 
@@ -1224,19 +1226,19 @@ function pBoard(D,id,kind){
   var S=D.score,T=PD.teams,sp=dayName(S.first,MD)+' to '+dayName(S.last,MD),cells=[[S.us,'WCE predictions'],[S.line,'Closing betting line']].concat(S.old?[[S.old,'Team ratings on the Teams page']]:[]);
   var h='<section class="card full"><div class="hd"><h2>'+(S.few?'Too early to judge':S.us<=S.line?'We have been closer than the betting line':'The betting line is still closer than we are')+'</h2><span class="meta">'+big(S.n)+' '+kind+' D1 games, '+sp+'</span></div><p class="pool-n">Typical miss on the final margin, in points. Lower is better.'+(S.few?' Under 100 games, luck decides most of this.':'')+'</p><div class="pbig">'+cells.map(function(c){return '<div><b>'+c[0].toFixed(2)+'</b>'+c[1]+'</div>';}).join('')+'</div><p class="ctxnote">'+(S.win==null?'':'We picked the winner in '+S.win+'% of games, and the line’s favorite won '+S.lwin+'%. ')+'Our margin was closer than the line’s in '+big(S.closer)+' and farther off in '+big(S.farther)+'.</p></section>';
   if(S.weeks.length>1){h+='<section class="card full"><div class="hd"><h2>Typical miss by week</h2><div class="legend"><span><i class="lgb"></i>WCE</span><span><i class="lgb" style="background:var(--cmp)"></i>Closing line</span></div></div><p class="pool-n">In points, by the week’s first day. The first week is the hardest: nobody has seen the new teams play.</p><div id="'+id+'-wk" style="min-height:230px"></div></section>';pending.push(function(){var b=$('#'+id+'-wk');if(b)pChart(b,S.weeks);});}
-  h+='<div class="cols even">';
+  h+='<div class="cols even ptwo">';
   if(!S.few){var c=S.cal.filter(function(x){return x.n>=50;}),g=c.reduce(function(a,b){return Math.abs(b.said-b.won)>Math.abs(a.said-a.won)?b:a;});
     h+='<section class="card"><div class="hd"><h2>Do the odds mean what they say?</h2></div><p class="pool-n">How often favorites won, by the chance we gave them. The mark is the chance we gave.</p><div class="pcal">'+S.cal.map(function(x){return '<div><div class="l"><b>'+x.lo+' to '+x.hi+'% favorites</b><span>'+big(x.n)+' games'+(x.n<50?', small sample':'')+'</span></div><div class="tr"><i style="width:'+Math.max(x.won,28)+'%">won '+Math.round(x.won)+'%</i><s style="left:calc('+x.said+'% - 1.5px)"></s></div></div>';}).join('')+'</div><p class="ctxnote">The biggest gap is '+g.lo+' to '+g.hi+'%: we gave those favorites '+Math.round(g.said)+'% and they won '+Math.round(g.won)+'%.</p></section>';}
   var days=D.rec.map(function(r){return r.d;}).filter(function(d,i,a){return a.indexOf(d)===i;}).sort().reverse(),cur=days.indexOf(PV.rec[id])>=0?PV.rec[id]:days[0];
   var L=D.rec.filter(function(r){return r.d===cur;}).map(function(r){var m=r.hp-r.ap;return {r:r,m:m,e:Math.abs(r.m-m),le:Math.abs(r.l-m)};}).sort(function(a,b){return T[b.r.h].net+T[b.r.a].net-T[a.r.h].net-T[a.r.a].net;});
   function f(r,v,p){return Math.abs(v)<.05?'Even':esc(T[v>0?r.h:r.a].ab)+' '+Math.abs(v).toFixed(p);}
-  h+='<section class="card"><div class="hd"><h2>Latest results</h2>'+seg('pr',days.map(function(d){return [id+' '+d,dayName(d,MD)];}),id+' '+cur,'Results day')+'</div><p class="pool-n">Closer than the line in '+L.filter(function(x){return x.e<x.le;}).length+' of '+L.length+' games. Best teams first.</p><table class="tbl pres"><thead><tr><th>Game</th><th class="r">We said</th><th class="r">Final</th><th class="r hide-s">Line missed by</th><th class="r">Missed by</th></tr></thead><tbody>'+(PV.all[id]?L:L.slice(0,8)).map(function(x){var r=x.r;return '<tr><td>'+esc(T[r.a].s)+' '+(r.n?'vs':'at')+' '+esc(T[r.h].s)+'</td><td class="r">'+f(r,r.m,1)+'</td><td class="r">'+f(r,x.m,0)+'</td><td class="r hide-s">'+x.le.toFixed(1)+'</td><td class="r"><b>'+x.e.toFixed(1)+'</b></td></tr>';}).join('')+'</tbody></table>'+(L.length>8?'<button type="button" class="btn" style="margin-top:12px" data-pall="'+id+'">'+(PV.all[id]?'Show fewer':'Show all '+L.length)+'</button>':'')+'</section></div>';
+  h+='<section class="card"><div class="hd"><h2>Latest results</h2>'+seg('pr',days.map(function(d){return [id+' '+d,dayName(d,MD)];}),id+' '+cur,'Results day')+'</div><p class="pool-n">Closer than the line in '+L.filter(function(x){return x.e<x.le;}).length+' of '+L.length+' games. Best teams first.</p><div class="twrap"><table class="tbl pres"><thead><tr><th>Game</th><th class="r">We said</th><th class="r">Final</th><th class="r hide-s">Line missed by</th><th class="r">Missed by</th></tr></thead><tbody>'+(PV.all[id]?L:L.slice(0,8)).map(function(x){var r=x.r;return '<tr><td>'+esc(T[r.a].s)+' '+(r.n?'vs':'at')+' '+esc(T[r.h].s)+'</td><td class="r">'+f(r,r.m,1)+'</td><td class="r">'+f(r,x.m,0)+'</td><td class="r hide-s">'+x.le.toFixed(1)+'</td><td class="r"><b>'+x.e.toFixed(1)+'</b></td></tr>';}).join('')+'</tbody></table></div>'+(L.length>8?'<button type="button" class="btn" style="margin-top:12px" data-pall="'+id+'">'+(PV.all[id]?'Show fewer':'Show all '+L.length)+'</button>':'')+'</section></div>';
   return h;
 }
 function pScoreboard(){
   var S=PD.score,R=PD.replay,h='',lost=[];
-  if(S.missed)lost.push(big(S.missed)+' D1 games had no prediction locked in time');
-  if(S.void)lost.push(big(S.void)+' were not counted because the tip, teams or site changed');
+  if(S.missed)lost.push(big(S.missed)+(S.missed===1?' D1 game had':' D1 games had')+' no prediction locked in time');
+  if(S.void)lost.push(big(S.void)+(S.void===1?' was not':' were not')+' counted because the tip, teams or site changed');
   h+=S.n?pBoard({score:S,rec:PD.rec},'lk','locked'):'<section class="card full"><div class="hd"><h2>The scoreboard starts with the next game</h2></div><p class="pool-n">Only predictions locked before tip count here. None of those games has finished yet.</p></section>';
   if(lost.length)h+='<p class="ctxnote">'+lost.join(', and ')+'.</p>';
   if(R)h+='<p class="preplay"><b>Before the scoreboard began: a replay.</b> These '+big(R.score.n)+' games were predicted after the fact, each from earlier games only. They are not part of the record.</p>'+pBoard(R,'rp','replayed');

@@ -46,7 +46,6 @@
           { label: 'NBA GM Savant', href: '/nba-gm-savant' },
           { label: 'CBB Savant', href: '/cbb-savant' },
           { label: 'CBB Coaching Savant', href: '/cbb-coaching-savant' },
-          { label: 'CBB Predictions', href: '/cbb-predictions' },
           { label: 'International Savant', href: '/international-savant' },
         ],
       },

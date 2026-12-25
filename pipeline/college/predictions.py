@@ -127,7 +127,10 @@ class Model:
                 x["m"], x["m_early"] = hp - ap, (hp - ap) * x.early
                 m.append(F.apply(x, self.L))
                 if len(m) == 1:
-                    part = {k: sum(x[c] * self.L["w"][c] for c in cs).values for k, cs in PARTS.items()}
+                    w = self.L["w"]
+                    part = {k: sum(x[c] * w[c] for c in cs).values for k, cs in PARTS.items()}
+                    nh, na, _ = F.points(r, lg, lt, q.home, q.away, np.ones(len(q), bool))      # the same game on a neutral floor
+                    part["hc"] = part["hc"] + ((hp - ap) - (nh - na)) * (w["m"] + w["m_early"] * x.early.values)
             pred, sd, w = m[0]
             for i, gid in enumerate(q.gid):
                 p = round(float(pred.iloc[i]), 1)

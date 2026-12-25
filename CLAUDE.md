@@ -73,12 +73,11 @@ Use the product name and clean address everywhere. The files keep their old name
 | NBA Coaching Savant | `/nba-coaching-savant` | `basketball-coaching-savant.html` | `tools/savant-bcoaching/page-src/` |
 | CBB Savant | `/cbb-savant` | `college-basketball-savant.html` | `tools/savant-cbb/page-src/` |
 | CBB Coaching Savant | `/cbb-coaching-savant` | `college-basketball-coaching-savant.html` | `tools/savant-cbcoaching/page-src/` |
-| CBB Predictions | `/cbb-predictions` | `cbb-predictions.html` | the file itself |
 | CFB Savant | `/cfb-savant` | `college-football-savant.html` | `tools/savant-cfb/page-src/` |
 | International Savant | `/international-savant` | `international-savant.html` | `tools/savant-intl/page-src/` |
 | NBA GM Savant | `/nba-gm-savant` | `gm-savant.html` | `pipeline/basketball/gm/page/` |
 
-For the six edited outside `public/`, **never edit the HTML in `public/`**. Edit the source, then run that folder's `assemble.py`.
+For the last six, **never edit the HTML in `public/`**. Edit the source, then run that folder's `assemble.py`.
 The five under `tools/` are checked byte for byte by `npm run check:page-src`. Shared sport themes: `tools/themes/`.
 
 Flappy Hoops (`public/flappy-hoops/`) is a prebuilt bundle. Its source is in another repo. Don't edit it here.

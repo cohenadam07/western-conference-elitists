@@ -72,11 +72,6 @@
       "permanent": true
     },
     {
-      "source": "/cbb-predictions.html",
-      "destination": "/cbb-predictions",
-      "permanent": true
-    },
-    {
       "source": "/college-basketball-savant.html",
       "destination": "/cbb-savant",
       "permanent": true
@@ -388,10 +383,6 @@
     {
       "source": "/cbb-savant",
       "destination": "/college-basketball-savant.html"
-    },
-    {
-      "source": "/cbb-predictions",
-      "destination": "/cbb-predictions.html"
     },
     {
       "source": "/international-savant",

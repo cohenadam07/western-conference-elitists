@@ -1,26 +1,65 @@
 # College Basketball Savant 1.7.0
 
-## The predictive rating (Dec 25, 2026; draft)
+## Predictions (Dec 25, 2026; draft, planned as 1.9.0)
 
-`pipeline/college/forecast.py` predicts a game's margin. The ratings the site shows say how a team has played, and every
-adjusted stat reads them, so they are untouched. This one starts each team from the Savant value of the men on it.
+The Predictions tab (`/cbb-savant#predictions`, `#predictions/scoreboard`) gives every coming D1 game a margin, a score and
+a win chance. `pipeline/college/forecast.py` is the model (its docstring is the method) and `predictions.py` the page's
+data. The ratings the site shows (`ratings.py`) say how a team has played, and every adjusted stat reads them, so they are
+untouched.
 
-| Typical miss (RMSE, points), 17,242 games, 2023-24 to 2025-26 | All | November | Later |
-|---|---|---|---|
-| The site's ratings | 11.92 | 13.76 | 11.39 |
-| Predictive rating, rosters as they stood each day | 11.54 | 12.73 | 11.21 |
-| Predictive rating, the season's full roster | 11.46 | 12.36 | 11.21 |
+### How far off it is
 
-- Settings chosen on 2021-22 and 2022-23. The test seasons were looked at more than once while it was built.
-- 2026-27 was not looked at until everything was fixed. Its 2,234 games through Dec 23: the site's ratings 13.65, this
-  12.55 with rosters as they stood each day, the closing line 11.74. The line is well ahead early in a season (12.11
-  against 11.77 over the same weeks of 2025-26, on the 1,065 games with a line).
-- Win odds hold: favorites said to win 54.9, 64.9, 74.8, 84.8 and 95.4% won 54.0, 64.8, 74.7, 86.8 and 96.0%.
-- PR 349's level fix (one constant a stat) does not move it: 11.458 and 11.544 both ways. Value's features are centered.
-- It needs no rebuild. Run `forecast.py test --seen` again after PR 343, whose positions and weights do change value.
-- Known gap: it does not know who is hurt.
+Typical miss is the root of the mean squared error of the margin, in points. Every season is predicted with weights fitted
+on earlier seasons only, each day from what was known that morning.
 
-### CBB Predictions (`/cbb-predictions`, draft)
+| Season | Games | Site's ratings | This model | On games with a line: model | Closing line |
+|---|---|---|---|---|---|
+| 2018-19 | 5,600 | 11.61 | 11.20 | 11.17 | 11.16 |
+| 2019-20 | 5,328 | 11.78 | 11.22 | 11.21 | 11.15 |
+| 2020-21 | 3,948 | 12.04 | 11.63 | 11.62 | 11.51 |
+| 2021-22 | 5,475 | 11.44 | 11.06 | 11.06 | 11.00 |
+| 2022-23 | 5,715 | 11.67 | 11.17 | 11.17 | 11.13 |
+| 2023-24 | 5,726 | 11.74 | 11.20 | no lines | |
+| 2024-25 | 5,764 | 11.91 | 11.28 | no lines | |
+| 2025-26 | 5,752 | 12.12 | 11.39 | 11.21 | 11.17 |
+| **2023-24 to 2025-26** | 17,242 | **11.92** | **11.29** | | |
+| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.06 | 12.06 | 11.75 |
+
+- November 12.07, later 11.07. It picks the winner in 73.0% of games. On 2025-26's 4,766 games with a line, both pick 70.8%.
+- **It does not beat the closing line.** Over 30,748 games of past seasons it is 0.05 points worse (95% range .03 to .08).
+  This season it is 0.31 worse, most of it in the first two weeks.
+- Win odds over 2023-26: favorites said to win 55.0, 64.9, 74.8, 84.8 and 95.4% won 55.4, 65.1, 75.5, 86.4 and 96.0%.
+  So far this season they are looser: 70 to 80% favorites won 69% of 318 games.
+- Total points: 17.09 against the line's 16.81.
+
+### Limits
+
+- Settings were chosen on 2018-19 to 2022-23. The 2023-26 seasons had been looked at once with an earlier version, so they
+  are not perfectly unseen. 2026-27's results were seen while the model was built and used to choose nothing.
+- The past seasons are a replay. Only the scoreboard's locked games are predictions made in public.
+- Its worst games are this season's openers, where big favorites win by more than it says: the gap between the top
+  conferences and the rest has grown from 17.4 points in 2022-23 to 24.1.
+- It does not read injury news. It reacts once a regular has missed a game. Knowing exactly who plays would be worth about
+  .01 on the typical miss, averaged over all games.
+- Betting lines are never an input. Learning from past lines would have been worth .02 to .05.
+
+### Tried on 2018-19 to 2022-23, no real gain, left out
+
+Weighing recent games more, a blowout trim, separate luck for offense and defense, two-point luck, turnovers, a prior
+that fades faster for teams with few returners, distance to neutral floors, home court by month, weights that favor recent
+seasons, and gradient boosting (11.244 against the linear step's 11.232).
+
+### Checks
+
+- **No look-ahead.** `forecast.py leak` deletes the future and scrambles the day's own results: on 12 dates from 2018 to
+  2026 no prediction moves at all. `test_forecast.py` repeats it on two dates, and plants a leak to prove the test sees one.
+- **A second calculation.** `forecast.py second` refits every rating with a different solver: correlation .998 or better,
+  typical miss within .05, and never more than 5.6 points apart on one game (2.8 after November).
+- **The page's path.** `test_predictions.py` makes one past day's predictions through the page's code and gets the replay's.
+- Old closing lines (before 2023-24) name the wrong favorite in 20 to 110 games a season. `forecast.closing` turns them
+  round for these tests. The files on the site still have them wrong.
+
+### How the record is kept
 
 `predictions.py` runs after every college refresh and writes `public/cbb/predictions/`. Each coming D1 game is predicted
 again by every run until an hour before tip; then its row in `locked-<season>.json.gz` never changes. The scoreboard
@@ -28,12 +67,14 @@ counts only those rows. Games before the first locked one are a replay, kept apa
 
 - Void, never counted, and said on the page: a tip moved ahead of its lock, or a changed site or opponent. Finals with no
   locked row are counted and said too.
-- A failed check writes nothing. The page keeps its last good file, `cbb-predictions` goes red in the Control Room, and
-  CBB Savant still publishes.
-- **To ship:** 1. merge PR 343 first, then rerun `forecast.py test --seen` and `predictions.py replay` and update the
-  numbers above. 2. Run the refresh with `mode=dry`: it is the first time `predictions.py` asks ESPN's scoreboard itself
-  (the draft's games came from ESPN's other public address, which the cloud container can reach). 3. Set the date in
-  `src/data/updates.json`. 4. Merge with Adam's go, start `mode=once`, and check the live page.
+- A failed check writes nothing. The tab keeps its last good file, `cbb-predictions` goes red in the Control Room, and
+  the rest of CBB Savant still publishes.
+- **To ship:** 1. merge PR 343 first; its positions and weights change value, so run `forecast.py train 2026-27`, `test`
+  and `leak`, then `predictions.py replay`, and update the numbers here and in the ledger. 2. Bump `VERSION` in
+  `config.py` to 1.9.0. 3. Run the refresh with `mode=dry`: it is the first time `predictions.py` asks ESPN's scoreboard
+  itself (the draft's games came from ESPN's other public address, which the cloud container can reach). 4. Set the date
+  in `src/data/updates.json`. 5. Merge with Adam's go, start `mode=once`, and check the live tab.
+- **Each fall:** `forecast.py train <season>`. The page refuses last season's weights.
 
 ## What's new in 1.7.0 (Dec 2026): 22 stats ESPN's play-by-play already held
 

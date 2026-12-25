@@ -159,8 +159,8 @@ coaching() {
   fi
 }
 
-# The predictions page (/cbb-predictions, predictions.py) rides along too, after the season's files it reads. A failed
-# check keeps the page's last good files and turns its own light red in the Control Room (cbb-predictions); College
+# The Predictions tab (/cbb-savant#predictions, predictions.py) rides along too, after the season's files it reads. A failed
+# check keeps the tab's last good files and turns its own light red in the Control Room (cbb-predictions); College
 # Savant publishes either way. A run of a branch says nothing to the Control Room.
 predictions() {
   local out rc

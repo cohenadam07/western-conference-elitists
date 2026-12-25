@@ -142,6 +142,15 @@ class Said(unittest.TestCase):
             self.assertLess(abs(g["w"] - 100 * x.win), .051)
             self.assertLess(abs(g["hp"] - g["ap"] - g["m"]), .051)
 
+    def test_home_court_is_all_of_it(self):
+        """Duke at Illinois, then on a neutral floor: the two margins differ by the home court the page shows, and no more.
+        (The first draft left the rating's own 2.2% inside team strength and showed Michigan a minus.)"""
+        g = [ev("1", "2026-12-26T20:00Z"), ev("2", "2026-12-26T20:00Z", neutral=True)]
+        at, off = (M.predict([x])[x["gid"]] for x in g)
+        self.assertEqual(off["hc"], 0.0)
+        self.assertAlmostEqual(at["m"] - off["m"], at["hc"], delta=.11)
+        self.assertGreater(at["hc"], 1.0)
+
     def test_rest_counts_a_game_not_played_yet(self):
         """Duke at Illinois on the 26th: with a game booked for the 25th, Duke is on its second game in two days."""
         g = ev("1", "2026-12-26T20:00Z")
