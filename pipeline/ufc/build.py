@@ -311,6 +311,13 @@ def title_reigns(fights, rankings, latest):
         by_div[(div, 'interim' in wc)].append(f)
     reigns = defaultdict(list)
     champ_now = {}
+    undisputed = defaultdict(list)          # (fighter, division) -> dates of his undisputed title fights
+    for (div, interim), fl in by_div.items():
+        if not interim:
+            for f in fl:
+                for x in f['f']:
+                    undisputed[(x['id'], div)].append(f['date'])
+    kept = defaultdict(set)                 # an interim reign (by id) -> the nights he defended that belt
     for (div, interim), fl in by_div.items():
         fl.sort(key=fight_order)
         champ, cur = None, None
@@ -325,11 +332,17 @@ def title_reigns(fights, rankings, latest):
             ids = (a['id'], b['id'])
             if champ and champ not in ids:
                 close('vacated', f['date'])
+            if champ and interim and any(cur['start'] < d < f['date'] for d in undisputed[(champ, div)]):
+                # B558: he has fought for the undisputed belt since, so that interim reign is over, and this is another
+                # belt (Gaethje's of January 2026 was counted as a defense of his of 2020). The end is settled below.
+                close('vacated', f['date'])
             winner = a['id'] if a['res'] == 'W' else (b['id'] if b['res'] == 'W' else None)
             if winner is None:
                 continue                       # draw / NC: the champion keeps it, no defense credited
             if winner == champ:
                 cur['defenses'] += 1
+                if interim:
+                    kept[id(cur)].add(f['date'])
             else:
                 if champ:
                     close('lost', f['date'])
@@ -342,7 +355,8 @@ def title_reigns(fights, rankings, latest):
             else:
                 champ_now[div] = (champ, cur)
     # An interim belt lasts until the holder's next title fight in the division — a
-    # unification he wins (the undisputed reign starts that night), or a loss.
+    # unification he wins (the undisputed reign starts that night), or a loss. A defense of
+    # the interim belt itself does not end it (B558: Aspinall's ended the night he kept it).
     title_by_fighter = defaultdict(list)
     for (div, interim), fl in by_div.items():
         for f in fl:
@@ -352,7 +366,7 @@ def title_reigns(fights, rankings, latest):
         for r in rl:
             if not r['interim']:
                 continue
-            nxt = sorted(t for t in title_by_fighter[(pid, r['div'])] if t[0] > r['start'])
+            nxt = sorted(t for t in title_by_fighter[(pid, r['div'])] if t[0] > r['start'] and t[0] not in kept[id(r)])
             if not nxt:
                 # still the interim champion if UFC.com says so; otherwise it dissolved
                 official_ic = (rankings.get('lists', {}).get(r['div']) or {}).get('interim')
@@ -363,6 +377,10 @@ def title_reigns(fights, rankings, latest):
                 r['end'] = d
                 r['how'] = 'unified' if (res == 'W' and not was_interim) else ('lost' if res == 'L' else 'vacated')
                 r['days'] = (datetime.strptime(d, '%Y-%m-%d') - datetime.strptime(r['start'], '%Y-%m-%d')).days
+                if not was_interim and res not in ('W', 'L'):
+                    # he was in an undisputed title fight nobody won: he had been handed that belt before it, on a day
+                    # the fight record does not have (Aspinall, promoted in 2025, then a no contest with Gane)
+                    r['end'], r['how'], r['days'] = 'unknown', 'undated', None
     # settle the present against the official rankings
     lists = rankings.get('lists', {})
     for div, (pid, cur) in champ_now.items():

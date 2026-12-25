@@ -777,6 +777,34 @@ class Belts(unittest.TestCase):
         self.assertEqual(sorted(x['days'] for x in r if x['days'] is not None), [10, 20, 20])
         self.assertEqual(build.belt_days(r, '2024-01-01'), 40)                     # Jan 1-31 and Mar 1-11; the undated one left out
 
+    def test_an_interim_belt_outlasts_its_own_defense(self):                       # B558: Barao, Arlovski
+        r = self.reigns([('2020-01-01', 'UFC Interim Lightweight Title', 'c', 'b'), ('2020-02-01', 'UFC Interim Lightweight Title', 'c', 'a'),
+                         ('2020-03-01', 'UFC Lightweight Title', 'c', 'z')])['c']
+        self.assertEqual([(x['interim'], x['how'], x['end'], x['days'], x['defenses']) for x in r],
+                         [(False, 'current', None, 1401, 0), (True, 'unified', '2020-03-01', 60, 1)] if not r[0]['interim'] else
+                         [(True, 'unified', '2020-03-01', 60, 1), (False, 'current', None, 1401, 0)])
+
+    def test_two_interim_belts_years_apart_are_two_reigns(self):                   # B558: Gaethje
+        r = self.reigns([('2020-01-01', 'UFC Interim Lightweight Title', 'c', 'b'), ('2020-02-01', 'UFC Lightweight Title', 'z', 'c'),
+                         ('2023-01-01', 'UFC Interim Lightweight Title', 'c', 'a'), ('2023-02-01', 'UFC Lightweight Title', 'c', 'z')])['c']
+        self.assertEqual([(x['start'], x['how'], x['end'], x['defenses']) for x in r if x['interim']],
+                         [('2020-01-01', 'lost', '2020-02-01', 0), ('2023-01-01', 'unified', '2023-02-01', 0)])
+
+    def test_the_real_interim_reigns_with_a_defense(self):                         # B558, from the fight file itself
+        ev, fi = build.load('events'), build.load('fights')
+        for f in fi.values():
+            if not f.get('date') and f['event'] in ev:
+                f['date'] = ev[f['event']]['date']
+        fi = {k: v for k, v in fi.items() if v.get('date') and len(v['f']) == 2 and all(x['id'] for x in v['f'])}
+        build.set_card_order(ev, fi)
+        r = build.title_reigns(fi, {'lists': {}}, max(f['date'] for f in fi.values()))
+        got = lambda pid: [(x['start'], x['end'], x['how'], x['days'], x['defenses']) for x in r[pid] if x['interim']]  # noqa: E731
+        self.assertEqual(got('9e8f6c728eb01124'), [('2020-05-09', '2020-10-24', 'lost', 168, 0), ('2026-01-24', '2026-06-14', 'unified', 141, 0)])
+        self.assertEqual(got('2c99576fefe53c7c'), [('2012-07-21', '2014-02-01', 'unified', 560, 2)])      # Renan Barao
+        self.assertEqual(got('3738e68d2261e60f'), [('2005-02-05', '2005-10-07', 'unified', 244, 1)])      # Andrei Arlovski
+        # Tom Aspinall kept it Jul 27 2024 and was promoted in 2025 without a fight: the day is not in the fight record
+        self.assertEqual(got('399afbabc02376b5'), [('2023-11-11', 'unknown', 'undated', None, 1)])
+
 
 def ff(date='1998-01-01', secs=600, stats=True, res='W', kind='DEC', rounds=(), **kw):
     """One fighter's side of a made-up fight, as fighter_fight() writes it."""

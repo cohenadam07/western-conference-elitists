@@ -2396,6 +2396,58 @@
    "bugs": [
     "B396"
    ]
+  },
+  {
+   "id": "nfl season in progress: the last finished week, and when the season is over",
+   "definition": "The last regular-season week in which every scheduled game has a score and both teams have a line in the weekly stat table. The season is in progress until its last week (18; 17 before 2021) meets that.",
+   "covers": "the season in progress",
+   "inputs": "nflverse schedules and weekly player stats",
+   "second_calc": "savant_sql on nfl.games, Dec 24 2026: 32 team rows (16 games) for week 15, the last on Dec 21; the old rule (median games played) said 14",
+   "totals": "2024 and 2025 read as finished",
+   "cases": "tests_b535.py: a finished week after byes, a Thursday night, scores in before the stats, week 1, the Saturday of week 18, the end of week 18, a 17-week season",
+   "outside": "the NFL schedule: 16 games in week 15 of 2026",
+   "gate": "tests_b535.py in check:bug-squash",
+   "checks": [
+    "pipeline/football/tests_b535.py"
+   ],
+   "bugs": [
+    "B535",
+    "B538"
+   ]
+  },
+  {
+   "id": "nfl game lines: a defender with an interception or a pass defended and no tackle",
+   "definition": "A defensive line is written for any game with a tackle, sack, QB hit, interception, pass defended, forced fumble or tackle for loss.",
+   "covers": "games built from now on; past weeks keep their old files until rebuilt",
+   "inputs": "nflverse weekly player stats",
+   "second_calc": "counted straight from the weekly file with pandas: 84 lines through week 15 of 2026 had none of the first three and at least one of the rest (10 interceptions, 80 passes defended, 15 tackles for loss)",
+   "totals": "two 2026 season cards also gain a defensive block (Tre'Davious White, Kyu Blu Kelly: one pass defended each)",
+   "cases": "tests_b535.py: one pass defended and nothing else; a game with nothing stays blank",
+   "outside": "none",
+   "gate": "tests_b535.py in check:bug-squash",
+   "checks": [
+    "pipeline/football/tests_b535.py"
+   ],
+   "bugs": [
+    "B536"
+   ]
+  },
+  {
+   "id": "ufc interim title reigns",
+   "definition": "An interim reign runs from the night it was won to his next title fight in the division that is not a defense of that belt. An undisputed title fight in between makes a later interim belt a new reign. When he was handed the undisputed belt without a fight, the end is not in the fight record and is shown as unknown.",
+   "covers": "every UFC title fight",
+   "inputs": "the fight file (ufcstats, ESPN)",
+   "second_calc": "every reign built before and after: 171 and 172, and four men differ (Gaethje, Aspinall, Barao, Arlovski)",
+   "totals": "undisputed reigns unchanged",
+   "cases": "test_source.py: those four from the real file, and two made-up histories",
+   "outside": "not compared with an outside list",
+   "gate": "test_source.py runs before every UFC refresh",
+   "checks": [
+    "pipeline/ufc/test_source.py"
+   ],
+   "bugs": [
+    "B558"
+   ]
   }
   ]
 }
