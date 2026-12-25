@@ -197,8 +197,18 @@ class Built(unittest.TestCase):
 
     def test_a_season_is_charged_once(self):
         """Whoever signed for it, a team's season carries its whole charge between them, no more and no less. (After a man's last season his number is
-        5% a year smaller, taken back out here.)"""
+        5% a year smaller, taken back out here.) What a club signed while a source says nobody had the job (facts.VACANT) is nobody's: that part is
+        what it owed as the next man came less what it owed as the last one left."""
+        import facts
+        import gm5
         got = collections.Counter()
+        for v in facts.VACANT:
+            come = gm5.shift(v['to'], 1)
+            if gm5.GR.season_of(come) >= min(self.B):
+                for sign, day in ((1, come), (-1, v['from'])):
+                    for y, x in gm5.PR.owed_above(v['team'], day).items():
+                        got[(GR_team(v['team'], y), y)] += sign * x
+                print('nobody\'s,', v['team'], v['from'], {y: round(x, 1) for (t, y), x in got.items() if t == GR_team(v['team'], y) and abs(x) > 0.5})
         for s in self.S:
             last = season(s['end']) if s['end'] else max(self.B)
             for y, v in s['payroll_by_season'].items():
