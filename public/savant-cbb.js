@@ -52,6 +52,7 @@
     let ids = qual.filter(f[name] || f.pos)
     let used = name
     if (name === 'age' && !ok(me[COL.age])) return { ids: qual.filter(f.pos), name: 'pos', widened: 'no birthdate on file, so no same-age pool' }
+    if (name === 'pos' && !me[COL.pos]) return { ids: qual, name: 'all', widened: 'no position on file, so against all of D1' }
     if (ids.length < reg.min_pool) {
       const wider = name === 'pos' ? 'all' : 'pos'
       ids = qual.filter(f[wider]); used = wider
@@ -134,7 +135,9 @@
 
   /* One stat for one player: everything a row on the card shows. */
   function row(doc, reg, stat, i, o) {
-    const { poolName = 'pos', adj = true, gt = false, per = 70 } = o || {}
+    const { adj = true, gt = false, per = 70 } = o || {}
+    /* a stat with one pool of its own (overall value: all of D1) keeps it, whatever pool the reader picked */
+    const poolName = stat.pool || (o && o.poolName) || 'pos'
     const pl = pool(doc, reg, i, poolName)
     const v = (column(doc, stat.key, { adj, gt }) || [])[i]
     /* B114: say when a toggle cannot move this stat, instead of falling back without a word. */
@@ -290,7 +293,15 @@
     for (const k of ['scoring', 'playmaking', 'rebounding', 'defense', 'floor']) parts[k] = vp[k] ? vp[k][i] : null
     return { value: +v, rate: vp.rate ? vp.rate[i] : null, replacement: (doc.repl || {})[pos] ?? null, possessions: poss, parts, on_floor_part: doc.season >= '2024-25' }
   }
+  /* The best of all D1 on one list: the qualified players by overall value, any position. Ties go by id, so a list
+     never depends on the file's order. */
+  function topOverall(doc, n = 20) {
+    const c = doc.values.ovalue && doc.values.ovalue.r, P = doc.players
+    if (!c) return null
+    const q = P.map((_, i) => i).filter((i) => P[i][COL.qual] && ok(c[i])).sort((a, b) => c[b] - c[a] || (String(P[a][COL.id]) < String(P[b][COL.id]) ? -1 : 1))
+    return { of: q.length, ids: q.slice(0, n) }
+  }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, display, row, withWithout, coverage, spots }
+  return { topOverall, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, display, row, withWithout, coverage, spots }
 })

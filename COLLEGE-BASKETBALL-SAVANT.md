@@ -1,5 +1,24 @@
 # College Basketball Savant 1.7.0
 
+## Overall value and the Top 20 (built Dec 25, 2026; not live until its release)
+
+Savant value is over a replacement at the same position, so it can't rank a guard against a center. **Overall value**
+(`ovalue`) does: the same rate, plus what the position is worth on the floor, over one replacement level for all of D1.
+Savant value, the All-Savant Teams and Player of the Year do not change.
+
+- **Why not just drop the position from the formula.** Tried: rebounds and blocks go to whoever gets them, so the
+  2025-26 top 20 was 12 centers, 8 forwards and no guard, and agreement with RAPM fell from 0.75 to 0.46.
+- **What a position is worth** comes from lineups (`position_worth.py`): Wing 0.66, Forward 1.17, Center 1.60 points
+  per 100 over a guard with the same box rate, give or take 0.39, 0.43 and 0.59. A center's was 0.99 in 2024-25 and
+  2.15 in 2025-26, so it is the softest of the three. Refit each summer with the value model, never mid-season.
+- **How firm the list is.** Redrawing those worths inside their errors keeps 19 of 20 names on average. The Wooden
+  Award winner is in the top 20 in all 14 finished seasons to 2024-25.
+- **Always read against all of D1**, whatever pool the reader picks (`config.POOL`, `savant-cbb.js` `row`).
+- **To release:** every season's table needs the new column at once. After the merge, with college refreshes cancelled,
+  `COLLEGE_HOME=<cbb-bundles> python3 pipeline/college/build.py --revalue <every season>` writes it to the published
+  tables with no raw data (about 8 KB a season), or a full rebuild does. Then `college_value.py dump`, and a fresh
+  refresh (`mode=once`). Any rebuild that changes Savant value changes this with it.
+
 ## What's new in 1.7.0 (Dec 2026): 22 stats ESPN's play-by-play already held
 
 | Stats | From | Low sample under |

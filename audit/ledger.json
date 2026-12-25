@@ -2416,6 +2416,26 @@
    "bugs": [
     "B566"
    ]
+  },
+  {
+   "id": "cbb.ovalue (CBB Savant): overall value, the Top 20 page and Overall value in Leaders, the card and the connector",
+   "definition": "(Rate + what the position is worth - replacement rate) x possessions / 100. The rate is Savant value's own, against the average man at the position. A position's worth is points per 100 possessions over a guard with the same box rate: Wing 0.66, Forward 1.17, Center 1.60 (position_worth.json, frozen; standard errors 0.39, 0.43, 0.59). Replacement is one number a season: the 25th percentile of rate plus worth over every qualified player. Savant value itself is not changed. The Top 20 is the 20 qualified players with the most, ties by id.",
+   "covers": "every D1 player-season on the site, 2009-10 on (not 2011-12 or 2012-13). Before 2024-25 the rate is box score only, as Savant value's is, and the position worths measured in 2024-25 and 2025-26 are applied to it",
+   "inputs": "Savant value's rate (college_value.py), the position label (positions.py), possessions; the worths from 261,094 lineup stretches in 10,464 games, five known men a side, garbage time out, each read against the rest of its own game (position_worth.py measure, on stints.json.gz in cbb-bundles)",
+   "second_calc": "tools/savant-cbb/overall.mjs works every value and every season's replacement level out again in JavaScript from the published rate, position and possessions, and finds the Top 20 again",
+   "totals": "a player has overall value exactly when he has Savant value; no qualified player may lack one (sanity.py); no position may hold more than 16 of the 20 places in any season",
+   "cases": "five players worked by hand, a player with no position (no value, not zero), a season with nobody qualified, made-up games whose position worths are known and found again, garbage time and unknown men left out (pipeline/college/test_overall.py); the first name of four seasons (Williamson, Garza, Edey, Boozer)",
+   "outside": "The Wooden Award winner of each of the 14 finished seasons to 2024-25 is in our top 20, 10 of them in the top five. Agreement with RAPM is 0.780 in 2024-25 and 0.748 in 2025-26, against 0.773 and 0.743 for the rate without the position worths; RAPM uses the box score as its prior, so it is not fully outside. Redrawing the worths inside their errors 300 times keeps 19.2 of 20 names on average in 2025-26, 17 at worst",
+   "gate": "sanity.py in the cloud refresh (bounds, no qualified player without a value, both broken on purpose in its self-test); npm run check:savant-cbb",
+   "checks": [
+    "pipeline/college/test_overall.py",
+    "pipeline/college/position_worth.py",
+    "tools/savant-cbb/overall.mjs",
+    "pipeline/college/sanity.py"
+   ],
+   "bugs": [
+    "B567"
+   ]
   }
   ]
 }

@@ -29,7 +29,8 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `xfg.py`, `rapm.py` | Shot quality; box impact and RAPM |
 | `context.py` | Play context from the possession log: starts, transition, after timeouts, clutch, the estimated shot clock, shot bins, rotation maps; the possessions Data Room |
 | `confidence.py` | How sure each player's opponent adjustment is |
-| `college_value.py` | Savant value: features, the floor part, replacement, `apply_doc`; the first (on/off) weight test |
+| `college_value.py` | Savant value: features, the floor part, replacement, `apply_doc`; the first (on/off) weight test; `overall`, the same rate over any D1 player |
+| `position_worth.py` | What each position is worth on the floor, from lineups, for overall value; its frozen answer is `position_worth.json` |
 | `team_fit.py` | The weights, fitted to team results; old against new; what drives the AP overlap |
 | `allsavant.py`, `ap_check.py` | All-Savant Teams and honours; the AP check (never a target) |
 | `cbbd_box.py`, `cbbd_box_plan.py` | CBBD box scores for games ESPN never recorded. Tried Nov 2: CBBD has the same gaps, so unused |

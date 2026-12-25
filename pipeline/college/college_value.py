@@ -32,6 +32,7 @@ from positions import POSITIONS  # noqa: E402
 MODEL = os.path.join(HERE, "seed", "value_model.json")
 PUBLIC = os.environ.get("CBB_PUBLIC") or os.path.join(HERE, "..", "..", "public")
 REPL_PCT = 25
+WORTH = os.path.join(HERE, "position_worth.json")      # position_worth.py, frozen between summers
 MIN_FIT_MIN = 250
 FEATS = ["sceff", "usg", "tp3r", "ftr", "ast", "tov", "oreb", "dreb", "stl", "blk"]
 PARTS = [("scoring", ["sceff", "usg", "tp3r", "ftr"]), ("playmaking", ["ast", "tov"]), ("rebounding", ["oreb", "dreb"]), ("defense", ["stl", "blk"])]
@@ -372,6 +373,16 @@ def pctile(v, p):
     return v[lo] + (h - lo) * (v[hi] - v[lo])
 
 
+def overall(rate, pos, qual, poss, worth):
+    """Overall value: points added over one replacement level for all of D1, whatever the position. The rate, which is
+    against the average man at his own position, plus what that position is worth on the floor (position_worth.py),
+    less the 25th percentile of the same sum over every qualified player. Returns (value, replacement)."""
+    r = rate + np.array([worth.get(p, np.nan) for p in pos], float)
+    q = r[qual & np.isfinite(r)]
+    repl = float(pctile(q.tolist(), REPL_PCT)) if len(q) else 0.0
+    return (r - repl) * np.nan_to_num(poss) / 100.0, repl
+
+
 def apply_doc(doc, season, m=None):
     """Writes value, rate and its parts into a season's table, in place."""
     m = m or json.load(open(MODEL))
@@ -417,6 +428,11 @@ def apply_doc(doc, season, m=None):
     doc["values"]["value"] = {"r": r2(value, 1)}
     doc["vparts"] = dict({k: r2(c * v) for k, v in box.items()}, floor=r2(c * floor), rate=r2(rate))
     doc["repl"] = {k: round(v, 3) for k, v in repl.items()}
+    w = json.load(open(WORTH))
+    worth = w["worth"]
+    ov, level = overall(rate, pos, qual, poss, worth)
+    doc["values"]["ovalue"] = {"r": r2(ov, 1)}
+    doc["overall"] = {"repl": round(level, 3), "worth": worth, "stretches": w["stretches"]}
     return doc
 
 
@@ -436,7 +452,8 @@ def dump():
                 continue
         d = read_doc(s)
         apply_doc(d, s, m)
-        out[s] = {"ids": [x[0] for x in d["players"]], "value": d["values"]["value"]["r"], "repl": d["repl"]}
+        out[s] = {"ids": [x[0] for x in d["players"]], "value": d["values"]["value"]["r"], "repl": d["repl"],
+                  "ovalue": d["values"]["ovalue"]["r"], "overall": d["overall"]}
     path = os.path.join(HERE, "..", "..", "tools", "savant-cbb", "expected-value.json.gz")
     with open(path, "wb") as fh:
         fh.write(gzip.compress(json.dumps(out, separators=(",", ":")).encode(), 9, mtime=0))

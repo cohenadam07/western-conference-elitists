@@ -54,12 +54,12 @@ BOUNDS = {
     "usg": (3, 45), "min_share": (5, 100), "pace": (50, 95), "tpar": (0, 100), "ftr": (0, 150),
     "ast_pct": (0, 70), "tov_pct": (0, 50), "orb_pct": (0, 30), "drb_pct": (0, 45), "stl_pct": (0, 10), "blk_pct": (0, 25), "ast_to": (0, 15),
     "sdist": (0, 30), "xefg": (25, 80), "shotmk": (-35, 35), "height": (60, 96), "weight": (120, 400), "sos": (-40, 40), "def_faced": (80, 130),
-    "rapm": (-25, 25), "rapm_o": (-20, 20), "rapm_d": (-20, 20), "bi": (-25, 25), "onoff": (-80, 80), "onoff_luck": (-80, 80), "value": (-200, 800),
+    "rapm": (-25, 25), "rapm_o": (-20, 20), "rapm_d": (-20, 20), "bi": (-25, 25), "onoff": (-80, 80), "onoff_luck": (-80, 80), "value": (-200, 800), "ovalue": (-200, 800),
     "rimp_fg": (-60, 60), "rimp_rate": (-40, 40),
 }
 UNIT_BOUNDS = {"pct1": (0, 100), "sgn1": (-100, 100), "per": (0, 1.0), "num1": (-500, 500), "num2": (0, 100), "ftin": (60, 96), "lb": (120, 400)}
 # what arithmetic allows, whatever the sample: a value outside these is a bug
-HARD = {"ts": (0, 150), "efg": (0, 150), "late_efg": (0, 150), "ftr": (0, 1000), "ast_to": (0, 1000), "value": (-1000, 1000), "pace": (0, 200),
+HARD = {"ts": (0, 150), "efg": (0, 150), "late_efg": (0, 150), "ftr": (0, 1000), "ast_to": (0, 1000), "value": (-1000, 1000), "ovalue": (-1000, 1000), "pace": (0, 200),
         "sos": (-100, 100), "def_faced": (0, 200), "xefg": (0, 150), "shotmk": (-150, 150), "sdist": (0, 94), "onoff": (-300, 300), "onoff_luck": (-300, 300),
         "rapm": (-100, 100), "rapm_o": (-100, 100), "rapm_d": (-100, 100), "bi": (-100, 100), "height": (60, 96), "weight": (120, 400)}
 # samples estimated from minutes shares in box-score seasons (aggregate.py): one can dip below zero for a man
@@ -76,7 +76,7 @@ RULE_CHANGES = {"2015-16": {"pace", "def_faced", "sos"},                        
                 "2019-20": {"tpar", "fg3", "c3_fg", "ab3_fg", "fg2", "efg", "ts", "sdist"}}      # the three-point line moved back
 COVER = {"box": 0.95, "pbp": 0.85, "court": 0.60}      # share of qualified players with a value, where tracked
 DRIFT_FROM = 300                                       # qualified players before the season in progress is held to drift
-SKIP_DRIFT = {"value"}                                 # a standing that grows through the season, by design
+SKIP_DRIFT = {"value", "ovalue"}                       # standings that grow through the season, by design
 
 
 def load(public, rel):
@@ -197,7 +197,9 @@ def check_season(season, doc, ref, reg, idx_row):
     # 4. pools: nobody qualified without a position or a value
     at = {id(p): i for i, p in enumerate(doc["players"])}
     worth = (doc["values"].get("value") or {}).get("r") or []
-    for what, gone in (("position", [p for p in doc["players"] if p[11] and not p[3]]),
+    over = (doc["values"].get("ovalue") or {}).get("r")          # None: a table from before overall value (Dec 2026)
+    for what, gone in (("overall value", [] if over is None else [p for p in doc["players"] if p[11] and not ok(over[at[id(p)]])]),
+                       ("position", [p for p in doc["players"] if p[11] and not p[3]]),
                        ("Savant value", [p for p in doc["players"] if p[11] and (at[id(p)] >= len(worth) or not ok(worth[at[id(p)]]))])):
         if gone:
             probs.append(f"{season}: {len(gone)} qualified players have no {what}, e.g. {gone[0][1]}")
@@ -289,7 +291,10 @@ def selftest(public):
     clean, _ = check_season(s, doc, ref, reg, rows[s])
     fails = [f"the untouched {s} file fails: {clean[:3]}"] if clean else []
 
+    tried = []
+
     def broken(what, f):
+        tried.append(what)
         d = copy.deepcopy(doc)
         f(d)
         p, _ = check_season(s, d, ref, reg, rows[s])
@@ -305,6 +310,9 @@ def selftest(public):
     broken("one player's free-throw % at 140", lambda d: d["values"]["ft"]["r"].__setitem__(next(i for i, p in enumerate(d["players"]) if p[11]), 140.0))
     first = lambda d: next(i for i, p in enumerate(d["players"]) if p[11])  # noqa: E731
     broken("one qualified player with no position", lambda d: d["players"][first(d)].__setitem__(3, None))
+    if "ovalue" in doc["values"]:
+        broken("one qualified player with no overall value", lambda d: d["values"]["ovalue"]["r"].__setitem__(first(d), None))
+        broken("overall value x10 (a unit slip)", scale("ovalue", 10))
     broken("one qualified player with no Savant value", lambda d: d["values"]["value"]["r"].__setitem__(first(d), None))
 
     def under_zero(show):
@@ -346,7 +354,7 @@ def selftest(public):
     next(st for st in old["stats"] if st["key"] == "dunk70")["k"] = None
     if check_settle(reg) or not check_settle(old):
         fails.append("a registry without a stat's settle point must be refused, and the published one pass")
-    print("FAIL selftest" if fails else "OK selftest: eleven breaks caught, the clean file passes")
+    print("FAIL selftest" if fails else f"OK selftest: {len(tried)} breaks caught, the clean file passes")
     for f in fails:
         print("  " + f)
     return 1 if fails else 0
