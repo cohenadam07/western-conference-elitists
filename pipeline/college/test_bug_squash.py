@@ -570,5 +570,44 @@ class ContextSeasons(unittest.TestCase):
             CX.load, CX.pbp_rows = old
 
 
+class B524Level(unittest.TestCase):
+    """The schedule-adjusted rates ran high for nearly everyone (2025-26: 100% of regulars above their raw scoring).
+    Made-up league: every opponent is the same, so there is no schedule to adjust for."""
+
+    def frame(self):
+        import numpy as np
+        import pandas as pd
+        rng, R = np.random.default_rng(1), []
+        for g in range(30):
+            o = rng.permutation(12)
+            for i in range(0, 12, 2):
+                for t, u in ((o[i], o[i + 1]), (o[i + 1], o[i])):
+                    for p in range(10):
+                        q = 70 - 6.5 * p
+                        R.append((f"{t}-{p}", str(t), str(u), q, rng.poisson(q * (0.26 - 0.012 * p)), bool(t < u)))
+        df = pd.DataFrame(R, columns=["eid", "team", "opp", "poss", "pts", "home"])
+        return df.assign(tm_opp=df.opp, tm_home=df.home, neutral=False), df[["poss", "pts"]].copy()
+
+    def values(self, df, c):
+        import adjust as AJ
+        r = AJ.reg_values(df, c, ["pts"])
+        return AJ, (r[0] if isinstance(r, tuple) else r)
+
+    def test_the_average_is_the_raw_average(self):
+        import numpy as np
+        df, c = self.frame()
+        AJ, v = self.values(df, c)
+        t = c.groupby(df.eid).sum()
+        raw, a = t.pts / t.poss, v["pts"].reindex(t.index)
+        self.assertAlmostEqual(np.average(a, weights=t.poss), t.pts.sum() / t.poss.sum(), places=6)
+        self.assertTrue(0.3 < (a > raw).mean() < 0.7, (a > raw).mean())
+        self.assertEqual(AJ.level_gate(df, c, v), [])
+
+    def test_the_gate_sees_the_old_level(self):
+        df, c = self.frame()
+        AJ, v = self.values(df, c)
+        self.assertTrue(AJ.level_gate(df, c, {"pts": v["pts"] * 1.06}))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

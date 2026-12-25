@@ -524,6 +524,9 @@ def adjusted_tables(d, keys, gt, method="mult"):
     """The winner of adjust.py's transfer test: mult, or reg (the regression's player terms)."""
     c = AJ.columns(d, gt)
     vals, _ = (AJ.reg_values if method == "reg" else AJ.mult_values)(d, c, keys)
+    off = AJ.level_gate(d, c, vals) if method == "reg" else []
+    if off:
+        raise SystemExit("the schedule adjustment moved the league average; nothing published. " + "; ".join(off))
     return vals
 
 

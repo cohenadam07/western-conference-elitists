@@ -2396,6 +2396,24 @@
    "bugs": [
     "B396"
    ]
+  },
+  {
+   "id": "schedule-adjusted rates, their level (CBB Savant and International Savant)",
+   "definition": "His rate against a league-average opponent on a neutral court (regression on player, opponent and home). Over everyone's chances the adjusted rates average exactly what the raw ones do.",
+   "covers": "every adjusted stat of both products, every season once rebuilt",
+   "inputs": "player-game rows",
+   "second_calc": "three EuroLeague and EuroCup seasons and CBB 2025-26, old code and new, averaged by hand outside the build: CBB scoring .2164 raw, .2394 before, .2164 after; EuroLeague 2025-26 .2247, .2441, .2247. The order of the players is the same before and after",
+   "totals": "no stat's adjusted average is more than 1% from its raw one",
+   "cases": "a made-up league where every opponent is the same: the average equals the raw average and about half the men are above their raw rate (all of them were)",
+   "outside": "none",
+   "gate": "adjust.level_gate in both products' builds: off by more than 1% and nothing is published",
+   "checks": [
+    "pipeline/college/test_bug_squash.py",
+    "pipeline/intl/test_intl.py"
+   ],
+   "bugs": [
+    "B524"
+   ]
   }
   ]
 }
