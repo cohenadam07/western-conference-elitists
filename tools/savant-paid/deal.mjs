@@ -315,9 +315,12 @@ export const miss = (minutes, age, [few, some, fewYoung, someYoung]) => {
   const m = 48 * minutes, young = Math.min(above(27, age), 6) / 6
   return Math.sqrt(Math.max((few + young * fewYoung) * Math.min(m / 10, 1) + (some + young * someYoung) * Math.min(m / 24, 1), 0.01))
 }
+/* The seasons after the next one, moved for a good young player (in full to 25, not at all from 28) by what such men went on to be worth beyond what was said: one number
+   a season, times what he is worth over the minimum and times how near that is to a quarter of the cap, where both stop growing. */
+export const cameTo = (w, by, floor, age) => w + by * Math.min(above(w, floor), 0.25) * Math.min(w / 0.25, 1) * Math.min(1, above(28, age) / 3)
 export const worths = (b, model, floor, second, titles, whole) => {
   const said = (x, z) => ahead(x, model, z).map((q) => Math.max(price(q, model.price), floor)), ws = said(b, whole), on = played(b, model, whole), at30 = b.age > 30 ? said({ ...b, age: 30 }, whole && { ...whole, age: 30 }) : ws, him = whole || b
-  return ws.map((w, i) => lift(w, him, model.growth[i], (v) => (titles ? crowned(v, on[i].minutes, titles, model.price, floor, miss(on[i].minutes, b.age, model.price.spread[i]), carries(b.s.usg.off, b.s.ts.off)) : v), floor, second && ((g) => [second(him, i, g), TREES_COUNT[i]]), above(at30[i], w), givenBack(b, model.aging[i])))
+  return ws.map((w, i) => lift(w, him, model.growth[i], (v) => (titles ? cameTo(crowned(v, on[i].minutes, titles, model.price, floor, miss(on[i].minutes, b.age, model.price.spread[i]), carries(b.s.usg.off, b.s.ts.off)), model.turned[i], floor, b.age) : v), floor, second && ((g) => [second(him, i, g), TREES_COUNT[i]]), above(at30[i], w), givenBack(b, model.aging[i])))
 }
 
 /* A good young regular who lost most of a season: the card says how players like him did after. Not in his price. */

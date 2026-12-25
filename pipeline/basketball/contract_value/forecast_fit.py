@@ -451,6 +451,24 @@ def growth(b, w, raw, last):
     return model, out
 
 
+def turned(w, raw, y, prices, floor, age):
+    """What good young players went on to be worth beyond what was said, two and more seasons ahead (F.turned): learned on every season finished, and the
+    forecasts moved by it as each summer would have been. The next season is left as it is: it is what the price itself is set on. Each season counts by how
+    large a miss is usual there. Last, which summers had enough behind them to move anything."""
+    out, model, knew = w.copy(), [0.0], np.zeros(w.shape, bool)
+    knew[:, 0] = True
+    for h in range(1, F.AHEAD):
+        x, much = F.got_further(w[:, h], floor, age), 1 / (0.03 + w[:, h])
+        ok = ~np.isnan(w[:, h]) & ~np.isnan(raw[:, h]) & (x > 0)
+        fit = lambda k: float(learn((x[k] * much[k])[:, None], (raw[k, h] - w[k, h]) * much[k])[0])  # noqa: B023, E731
+        for t in prices:
+            now, use = (y == t) & ~np.isnan(w[:, h]), ok & (y + h + 1 <= t)
+            if use.sum() >= 500:
+                out[now, h], knew[now, h] = w[now, h] + fit(use) * x[now], True
+        model.append(fit(ok))
+    return model, out, knew
+
+
 def aging(b, w, at30, raw, last):
     """The same for how much of what the lines take off for the years past 30 is given back. `at30`: the lines with no birthday past it."""
     out, model = w.copy(), []
@@ -654,22 +672,24 @@ def luck_out(worth, did, poss):
     more) shows by how much, and that comes off. One man's season can still be far out; the average of many is not."""
     s = np.minimum(np.sqrt(LUCK / np.maximum(poss, 1)), 4)
     did = np.nan_to_num(did)
-    return np.where(poss > 0, 2 * worth(did) - (worth(did + s) + worth(did - s)) / 2, 0)
+    return np.where(poss > 0, 2 * worth(did) - (worth(did + s) + worth(did - s)) / 2, worth(0 * did))
 
 
 def misses(b, w, ms, o, prices):
-    """How far a forecast lands from what he does, in points a game against a man any team can have, for each season ahead: two functions of the
-    summer, which know only seasons played by then. The first summers borrow the first ones measured. One is the spread for a regular (F.THIN
-    minutes a game or more), one number a season; the other what it is read from by minutes and age (F.spread). The hot and cold shooting inside the
-    season he is held to (LUCK) is taken out: every season behind the title odds already has its own."""
+    """How far a forecast lands from what he does, in points a game, for each season ahead: two functions of the summer, which know only seasons played
+    by then. The first summers borrow the first ones measured. One is the spread for a regular (F.THIN minutes a game or more), one number a season; the
+    other what it is read from by minutes and age (F.spread). It is counted as the price counts it (TP.points_for): the rating that, in the minutes said, would have
+    been worth what he did in the minutes he got. Minutes a bad player gains or loses change little, and until Dec 25, 2026 they counted as if he were average, which
+    made his future look wide and his chance of turning out good worth money. The hot and cold shooting inside the season he is held to (LUCK) is
+    taken out: every season behind the title odds already has its own."""
     e, by_luck = np.full_like(w, np.nan), np.zeros_like(w)
     credit = F.carried(b.f_usg, b.f_ts)
     for y, p in prices.items():
         now = (b.y == y).values
-        e[now] = -F.points_in(w[now], ms[now], p) - (p["free"] + p["load"] * credit[now, None]) * ms[now] * 48 / F.TP.STARTER
         for h in range(F.AHEAD):
             q = o[h][now]
-            e[now, h] += np.where(q.known.values, (held(q) + (p["free"] + p["load"] * q.usg.values) * 48 / F.TP.STARTER) * q.ms.values, np.nan)
+            did = F.TP.above(held(q) * q.ms.values, 48 * q.ms.values, p["free"], p["load"] * q.usg.values)
+            e[now, h] = np.where(q.known.values, F.TP.points_for(did, 48 * ms[now, h], p["free"], p["load"] * credit[now]) - F.points_in(w[now, h], ms[now, h], p), np.nan)
             by_luck[now, h] = LUCK * q.poss.values / (q.poss.values + 900) ** 2 * q.ms.values ** 2
     big = np.where(48 * ms < F.THIN, np.nan, e)
 
@@ -757,9 +777,12 @@ def news(b, w):
     return out
 
 
-def span(b, w, real, now):
+def span(b, w, real, now, middle=None):
     """Contracts with seasons still to come, priced the summer after each season played on them, against what those seasons went
-    on to be worth (`real`): the forecast, next to saying he goes on being worth what he just was (`now`). Shares of the cap, pay taken off."""
+    on to be worth (`real`): the forecast, next to saying he goes on being worth what he just was (`now`). Shares of the cap, pay taken off. A season lost to injury is
+    left out by itself. Until Dec 25, 2026 it took the whole contract with it, and with it many of the worst ones.
+    said, flat: how closely they go together, the usual size of a miss (squares) and the middle one. The forecast is an average over everything he may turn out to be, and
+    an average is judged by squares. The middle miss is judged on the forecast's own middle (`middle`: the same without that allowance, as `now` is)."""
     ids = {}
     folder = os.path.join(F.ROOT, "public", "contracts", "p")
     for f in os.listdir(folder):
@@ -776,15 +799,18 @@ def span(b, w, real, now):
             t = int(q["season"][:4])
             i, was = row.get((ids.get(c["br_id"]), t)), row.get((ids.get(c["br_id"]), t - 1))
             later = [(int(z["season"][:4]) - t - 1, z) for z in ss[j + 1:]]
-            if i is None or was is None or np.isnan(now[was, 0]) or any(h >= F.AHEAD or np.isnan(w[i, h]) or np.isnan(real[i, h]) for h, _ in later):
+            if i is None or was is None or np.isnan(now[was, 0]) or any(h >= F.AHEAD or np.isnan(w[i, h]) for h, _ in later):
+                continue
+            later = [(h, z) for h, z in later if not np.isnan(real[i, h])]
+            if not later:
                 continue
             pay = sum(share(z) for _, z in later)
-            out.append({"t": t, "n": len(later), "said": sum(w[i, h] for h, _ in later) - pay, "flat": len(later) * now[was, 0] - pay, "was": sum(real[i, h] for h, _ in later) - pay})
+            out.append({"t": t, "n": len(later), "said": sum(w[i, h] for h, _ in later) - pay, "flat": len(later) * now[was, 0] - pay, "was": sum(real[i, h] for h, _ in later) - pay, "mid": sum((w if middle is None else middle)[i, h] for h, _ in later) - pay})
     d = pd.DataFrame(out)
 
     def score(x):
         r = {k: [round(float(np.corrcoef(x[k], x.was)[0, 1]), 3), round(rms(x[k] - x.was), 4), round(float((x[k] - x.was).abs().median()), 4)] for k in ("said", "flat")}
-        return {"contracts": len(x), **r, "lean": round(float((x.said - x.was).mean()), 4)}
+        return {"contracts": len(x), **r, "lean": round(float((x.said - x.was).mean()), 4)} | ({} if middle is None else {"middle": round(float((x.mid - x.was).abs().median()), 4)})
     ends = {}
     for k in ("said", "flat"):
         low = d.sort_values(k).groupby("t").head(10).was
@@ -1139,7 +1165,7 @@ def main(folder):
     # from wins to titles, at the market's one price (point.json). Beside it, the price that summer's own league would set: forecast then, worth its pay in all, nobody
     # counting for more than the most he can be paid (what the best are worth beyond that is money their teams have for everyone else)
     plain, w = w, w.copy()
-    real, got, raw, short = (np.full((n, F.AHEAD), np.nan) for _ in range(4))
+    real, got, raw, short, middle = (np.full((n, F.AHEAD), np.nan) for _ in range(5))
     off, spread = misses(b, plain, ms, o, prices)
     credit = F.carried(b.f_usg, b.f_ts)
     for y, p in prices.items():
@@ -1147,16 +1173,21 @@ def main(folder):
         seen = now & ~np.isnan(plain[:, 0])
         p["off"], p["spread"] = off(y), spread(y)
         w[now] = F.crowned(plain[now], ms[now], b.age[now], credit[now], p, floor, curve)
+        middle[now] = F.crowned(plain[now], ms[now], b.age[now], credit[now], {**p, "spread": [[0.0] * 4] * F.AHEAD}, floor, curve)      # the middle of what he may turn out to be, where w is the average
         for h in range(F.AHEAD):                            # what they went on to do: with luck out on average (raw), held toward what was forecast (real) or the average (short), and with the games they missed out
             q, k = o[h], now & o[h].known.values
             did, he, up = (q.rate.values + q.bc.values) / 2, 48 * q.ms.values, lambda x: F.TP.rise(x * he / 48, he, p["free"], curve, 0.0, p["load"] * q.usg.values)  # noqa: B023
+            worth = lambda x: np.maximum(p["titles"] * up(x), floor)  # noqa: B023, E731      no season counts for less than the minimum, here as on the card
             was = up(held(q, lev[:, h]))
-            raw[k, h], real[k, h], short[k, h] = p["titles"] * luck_out(up, did, q.poss.values)[k], p["titles"] * was[k], p["titles"] * up(held(q))[k]
+            raw[k, h], real[k, h], short[k, h] = luck_out(worth, did, q.poss.values)[k], worth(held(q, lev[:, h]))[k], worth(held(q))[k]
             here = was * np.divide(q.played.values, q.ms.values, out=np.zeros(n), where=q.ms.values > 0)
             if h == 0 and y < last:
                 paid = F.pays(F.season(y + 1)) / np.nansum(here[now])
             k = now & (b.y + h + 1 <= last).values
-            got[k, h] = paid * here[k] if k.any() else np.nan
+            got[k, h] = np.maximum(paid * here[k], floor) if k.any() else np.nan
+    crowned_only, moved = w, turned(w, raw, b.y.values, prices, floor, b.age.values)
+    model["turned"], w, knew = moved
+    tests["turned"] = closer(b, crowned_only, w, crowned_only, np.where(knew, raw, np.nan)) | {"contracts_without": span(b, crowned_only, raw, real)["all"]}
     model["price"] |= {k: prices[last - 1][k] for k in ("titles", "off", "spread")}
     tests["titles"] = titles(signed(b, w), signed(b, plain)) | {"levels": levels(b, plain, ms, credit, prices, floor)}
     t = tests["titles"]["all"]
@@ -1199,9 +1230,9 @@ def main(folder):
         tests.setdefault("turned_out", {})[k] = {"players": int(ok.sum()), "forecast": round(float(x.mean()), 4), "was": round(float(y.mean()), 4), "r": round(float(np.corrcoef(x, y)[0, 1]), 3)}
     model["news"] = news(b, w)
     model["lost"] = lost_a_season(b, o, lev, ms, w, raw)
-    tests["span"] = span(b, w, raw, real)
+    tests["span"] = span(b, w, raw, real, middle)
     for k_, v_ in (("held_to_forecast", real), ("held_to_average", short)):
-        tests["span"][k_] = {k: v for k, v in span(b, w, v_, real).items() if k in ("all", "two_or_more", "three_or_more")}
+        tests["span"][k_] = {k: v for k, v in span(b, w, v_, real, middle).items() if k in ("all", "two_or_more", "three_or_more")}
     tests["span"]["missed_games_in"] = span(b, w, got, real)["all"]      # against what they delivered, games lost and all
     # does it lean for one kind of player? What was forecast and what he turned out to be worth, season by season ahead
     tests["groups"] = {}

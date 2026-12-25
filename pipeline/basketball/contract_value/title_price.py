@@ -18,13 +18,13 @@ same. That is right for wins. It is not for titles: five men play, so a contende
 
 All five numbers are point.json's "free".
 
-The price: what a sure title would cost, as a share of the cap (1.06: 106% of it). It is the market's. Every summer since 2008, given what was forecast of everybody that summer, one price makes
+The price: what a sure title would cost, as a share of the cap (1.12: 112% of it). It is the market's. Every summer since 2008, given what was forecast of everybody that summer, one price makes
 the whole league worth its pay when nobody counts for more than the maximum he may be paid. That price has hardly moved in 18 summers (tests.titles.levels.each, all within
 8% of this one), so it is one number, and every season uses it. Until Dec 25, 2026 each season set its own, so that the league added up to its pay whatever its
 players had done. That was the flaw behind Adam's "There's no way Wemby's worth $200 million this year": part of every payroll goes to men who are hurt or play badly, and once
 their minutes were worth nothing, that money was handed to the players who were good. Now it is worth nothing to anyone, and a season's worth adds up to less than its pay.
 
-TITLES: by titles alone the men worth 20% of the cap and more come out 2% of it above what they sign for, and by wins alone 2 to 5% under. Half and half is closest (tests.titles.levels.titles).
+TITLES: by titles alone the men worth 20% of the cap and more come out 2 to 3% of it above what they sign for, and by wins alone 2 to 4% under. Half and half is closest (tests.titles.levels.titles).
 
 FREE and UNDER: a good player costs what teams pay for good players, and a bad one is worth nothing, whoever keeps playing him. The first is a market's question, and contracts answer it:
 from 4.5 to 8 points is as close as anything to what players sign for next, and FREE is 6. The second is about winning, and contracts can't answer it, because teams
@@ -84,6 +84,13 @@ def above(points, minutes, free, carry=0.0):
     m, x = np.asarray(minutes, float) / STARTER, np.asarray(points, float)
     there = UNDER * np.asarray(minutes, float) / 48
     return x + np.asarray(carry, float) * m + free * m * np.clip(1 + x / np.maximum(there, 1e-12), 0, 1)
+
+
+def points_for(over, minutes, free, carry=0.0):
+    """The other way round: the points a game over the average that put a man with these minutes `over` a man any team can have. No minutes, nothing to say: nan."""
+    m, over = np.asarray(minutes, float) / STARTER, np.asarray(over, float) - np.asarray(carry, float) * np.asarray(minutes, float) / STARTER
+    there = UNDER * np.asarray(minutes, float) / 48
+    return np.where(m > 0, np.where(over >= free * m, over - free * m, np.where(over <= -there, over, (over - free * m) * there / np.maximum(free * m + there, 1e-12))), np.nan)
 
 
 def value(over, free, t):

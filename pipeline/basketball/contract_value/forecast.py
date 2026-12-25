@@ -680,6 +680,23 @@ def crowned(w, mins, age, usage, price, floor, titles=None):
     return np.maximum(price["titles"] * up, floor)
 
 
+GOOD = 0.25                # of the cap
+STILL_YOUNG = 25, 28
+
+
+def got_further(w, floor, age):
+    """What a young man's later season is moved by: what he is said to be worth over the minimum, times how good that is, both up to GOOD. In full up to
+    25, none from 28: past that the forecast came out no closer for it."""
+    full, gone = STILL_YOUNG
+    return np.clip(np.asarray(w, float) - floor, 0, GOOD) * np.minimum(w, GOOD) / GOOD * np.clip((gone - np.asarray(age, float)) / (gone - full), 0, 1)
+
+
+def turned(w, by, floor, age):
+    """The seasons after the next one, moved for good young players to what such men went on to be worth (`by`: forecast_fit.turned, one number a season,
+    the first season's zero). They were kept too low there, the more so the further out."""
+    return w + np.stack([c * got_further(w[:, h], floor, age) for h, c in enumerate(by)], 1)
+
+
 def tree_inputs(b):
     """What the trees sort by: everything the lines are given, his level being his settled BPM and Savant value, and his weight."""
     b = b[[k for k in b.columns if not k.startswith(ALL)]].reset_index(drop=True)
@@ -739,7 +756,7 @@ def valued(b, lev, mins, model, floor, forest=None, unhurt=None):
     grown = np.maximum(w + faded * np.array([given_back(b, c) for c in model["aging"]]).T + np.array([growth_inputs(him, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
     both = np.maximum((1 - TOGETHER) * grown + TOGETHER * like_him(him, grown, forest or trees()), floor)
     on = stays_on(b, mins, mins30, np.array([given_back(b, c) for c in model["aging_minutes"]]).T)
-    out = crowned(both, on, b.age, carried(b.f_usg, b.f_ts), model["price"], floor)
+    out = turned(crowned(both, on, b.age, carried(b.f_usg, b.f_ts), model["price"], floor), model["turned"], floor, b.age)
     return out, out - both, on
 
 
