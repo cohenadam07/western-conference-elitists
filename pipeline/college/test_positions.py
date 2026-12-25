@@ -118,11 +118,118 @@ class Rule(unittest.TestCase):
             self.assertEqual(P.label(listed, h), want, listed)
 
     def test_the_hand_list(self):
-        for e, f in P.FIXES.items():
+        exact = {"PG": "Guard", "SG": "Guard", "SF": "Wing", "PF": "Forward", "C": "Center"}
+        self.assertEqual(P.FIXES, {**P._hand["players"], **P._hand["dropped"]})
+        self.assertFalse(set(P._hand["players"]) & set(P._hand["dropped"]), "one reason a player")
+        for e, f in P._hand["players"].items():
             self.assertTrue(e.isdigit() and f["label"] in P.POSITIONS and f["name"], f)
-            first = {{"PG": "Guard", "SG": "Guard", "SF": "Wing", "PF": "Forward", "C": "Center"}[x.split("/")[0]] for x in f["says"].values()}
             self.assertGreaterEqual(len(f["says"]), 2, "one source is not enough")
-            self.assertEqual(first, {f["label"]}, f["name"])
+            self.assertEqual({exact[x.split("/")[0]] for x in f["says"].values()}, {f["label"]}, f["name"])
+        for e, f in P._hand["dropped"].items():
+            self.assertTrue(re.fullmatch(r"\d+|x\d+-[a-z]+", e) and f["label"] in P.POSITIONS and f["name"] and f["says"], f)
+            for x in f["says"].values():
+                said = re.split(r"[/ ,]", x)[0]
+                self.assertIn(f["label"], {"G": ("Guard",), "F": ("Wing", "Forward")}.get(said) or (exact[said],), f["name"])
+        self.assertEqual(len({f["label"] for f in P._hand["dropped"].values() if f["name"] == "Daniel Akin"}), 1, "one man, one label")
+
+    def rosters(self, rows, drop=None):
+        """rows: {season: [(id, name, position, height, weight)]} -> the Mac's roster cache, every finished season's file."""
+        os.makedirs(os.path.join(self.dir.name, "ref"), exist_ok=True)
+        for s in P.C.SEASONS:
+            path = os.path.join(self.dir.name, "ref", f"roster-{int(s[:4]) + 1}.json")
+            if s == drop:
+                os.remove(path)
+                continue
+            men = [dict(sourceId=e, name=n, position=p, height=h, weight=w, dateOfBirth="2000-01-01") for e, n, p, h, w in rows.get(s, [])]
+            with open(path, "w") as fh:
+                json.dump([{"teamSourceId": "38", "players": men}], fh)
+
+    KEPT_ROWS = {"2018-19": [("4278507", "McKinley Wright IV", "Guard", 71, 192), ("4396677", "Jamarius Burton", "Guard", 76, 200), ("77", "Somebody Else", "Center", 84, 260),
+                             ("88", "Tall Man", "Forward", 82, 231), ("99", "No Listing", "Athlete", 81, None), ("66", "No Height", "Guard/Forward", None, None)]}
+    MEN = {"4278507": "McKinley Wright", "4396677": "Jamarius Burton", "77": "Right Name", "88": "Tall Man", "99": "No Listing", "66": "No Height"}
+
+    def dropped(self, season="2018-19", rates=None):
+        """Players with nothing from ESPN, through write(). -> {id: label}, the file's text"""
+        with open(os.path.join(self.dir.name, "identity", f"{season}.json"), "w") as fh:
+            json.dump({e: {"name": n, "listed": None if e != "88" else "NA", "ht": None, "wt": None} for e, n in self.MEN.items()}, fh)
+        for s in P.C.SEASONS:
+            if s < season:
+                os.makedirs(P.OUT, exist_ok=True)
+                with open(os.path.join(P.OUT, f"{s}.json"), "w") as fh:
+                    fh.write("{}")
+        with mock.patch.object(P, "season_rates", lambda s: rates or {e: [1000, 10.0, 25.0] for e in self.MEN}):
+            P.write([season], log=lambda m: None)
+        with open(os.path.join(P.OUT, f"{season}.json")) as fh:
+            text = fh.read()
+        return {e: v[1] for e, v in json.loads(text).items()}, text
+
+    WANT = {"4278507": "Guard", "4396677": "Guard", "77": None, "88": "Forward", "99": "Forward", "66": "Forward"}
+
+    def test_a_player_espn_dropped_is_read_from_the_kept_roster(self):
+        self.rosters(self.KEPT_ROWS)
+        got, text = self.dropped()
+        self.assertEqual(got, self.WANT, "the same rule on his kept row; another man's name under his id is ignored")
+        for v in json.loads(text).values():
+            self.assertEqual((len(v), len(v[0])), (2, 3), "his own three rates and the label, nothing else")
+            self.assertEqual(v[0], [1000, 10.0, 25.0])
+        for leak in ("71", "192", "231", "2000-01-01", "McKinley", "Athlete", '"G"', "Guard/"):
+            self.assertNotIn(leak, text)
+        few = self.dropped(rates={e: [1000, 5.0, 2.0] for e in self.MEN})[0]
+        self.assertEqual(few["88"], "Center", "his own career rates decide, as for anyone")
+
+    def test_the_nearest_season_is_read(self):
+        self.rosters({"2016-17": [("88", "Tall Man", "Guard", 74, 180)], "2019-20": [("88", "Tall Man", "Center", 84, 250)], "2020-21": [("88", "Tall Man", "Guard", 74, 180)]})
+        self.assertEqual(self.dropped()[0]["88"], "Center")
+
+    def test_without_the_mac_the_label_on_file_stands(self):
+        self.rosters(self.KEPT_ROWS)
+        self.dropped()
+        self.rosters(self.KEPT_ROWS, drop="2013-14")
+        self.assertIsNone(P.rosters())
+        self.assertEqual(self.dropped()[0], self.WANT)
+
+    def test_the_season_in_progress_never_reads_a_kept_row(self):
+        self.rosters(self.KEPT_ROWS)
+        self.assertEqual(set(self.dropped(P.C.CURRENT)[0].values()), {None})
+
+    def test_the_gate_on_players_espn_dropped(self):
+        self.rosters(self.KEPT_ROWS)
+        labels = self.dropped()[0]
+        few = [1000, 10.0, 25.0]
+        fill = [(f"g{i}", "G", 74.0, "Guard") for i in range(60)] + [(f"w{i}", "F", 78.0, "Wing") for i in range(20)] + [(f"f{i}", "F", 81.0, "Forward") for i in range(16)] + [(f"c{i}", "C", 84.0, "Center") for i in range(10)]
+        with open(os.path.join(self.dir.name, "identity", "2018-19.json")) as fh:
+            ident = json.load(fh)
+        ident["77"]["team"] = "38"
+        ident.update({e: {"name": e, "listed": x, "ht": h, "wt": 200.0} for e, x, h, _ in fill})
+        with open(os.path.join(self.dir.name, "identity", "2018-19.json"), "w") as fh:
+            json.dump(ident, fh)
+        pub = os.path.join(self.dir.name, "public")
+        os.makedirs(os.path.join(pub, "cbb", "s"))
+        os.makedirs(os.path.join(pub, "cbb", "teams"))
+        with gzip.open(os.path.join(pub, "cbb", "teams", "2018-19.json.gz"), "wt") as fh:
+            json.dump({"teams": [{"id": "38", "name": "Colorado"}]}, fh)
+
+        def publish(changed=None, qualified=(), cap=5):
+            says = {**labels, **(changed or {})}
+            for s in P.C.SEASONS:
+                men = [[e, e, h, 200.0, x, 1] for e, _, h, x in fill] + [[e, n, None, None, says[e], int(e != "77" or e in qualified)] for e, n in self.MEN.items()]
+                men = men if s == "2018-19" else []
+                with gzip.open(os.path.join(pub, "cbb", "s", f"{s}.json.gz"), "wt") as fh:
+                    json.dump({"cols": ["id", "name", "ht", "wt", "pos", "qual"], "players": men, "samples": {"poss_g": [few[0]] * len(men)},
+                               "values": {k: {"r": [few[i]] * len(men), "rg": [few[i]] * len(men)} for i, k in ((1, "ast_pct"), (2, "tpar"))}}, fh)
+            with mock.patch.dict(P.KEPT, {"2018-19": cap}):
+                return P.gate(["2018-19"], pub)
+
+        self.assertEqual(publish(), [])
+        said = " ".join(publish(qualified=("77",)))
+        for words in ("Right Name", "ESPN id 77", "team Colorado", "is qualified and has no position", "position_fixes.json"):
+            self.assertIn(words, said)
+        self.assertIn("2018-19: 5 labels", " ".join(publish(cap=4)), "one more than was looked at")
+        self.assertIn("roster row kept for him", " ".join(publish({"4278507": "Wing"})))
+        self.assertIn("no roster row", " ".join(publish({"77": "Guard"}, cap=6)), "a label from nowhere")
+        self.rosters(self.KEPT_ROWS, drop="2013-14")
+        self.assertEqual(publish(), [], "elsewhere they are counted")
+        self.assertEqual(len(publish(cap=4)), 1)
 
     def test_what_is_missing_is_never_read_as_tall(self):
         nan = float("nan")
