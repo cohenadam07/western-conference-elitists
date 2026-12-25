@@ -1,7 +1,7 @@
 """test_forecast.py: the game forecast (forecast.py) uses only what was known, adds up by hand, and beats the ratings it
 starts beside.
 
-    python3 test_forecast.py        about four minutes, committed files only
+    python3 test_forecast.py        about two minutes, committed files only
 """
 import unittest
 
@@ -47,6 +47,14 @@ class OnlyThePast(unittest.TestCase):
         with self.assertRaises(ValueError):
             F.Forecast("2013-14").of("2013-14")
 
+    def test_the_coaches_file(self):
+        """forecast_misses.json holds finished seasons only, and a season recomputed now gives the same misses."""
+        m = F.misses()
+        self.assertEqual(sorted(m), F.seasons(F.before(C.CURRENT)))
+        now = F._miss(SEASON)[1]
+        self.assertEqual(set(now), set(m[SEASON]))
+        self.assertLess(max(abs(now[t] - m[SEASON][t]) for t in now), .011)
+
     def test_last_seasons_weights_are_refused(self):
         self.assertEqual(F.model(C.CURRENT)["season"], C.CURRENT)
         with self.assertRaises(SystemExit):
@@ -84,6 +92,34 @@ class ByHand(unittest.TestCase):
         self.assertAlmostEqual(sd[0], 12.0)
         self.assertAlmostEqual(w[0], .69146, places=5)      # a half standard deviation
 
+    def test_the_parts(self):
+        """One game. A takes 20 threes in 50 shots, B 10 in 50: the usual is .3, so A is .1 over it and B .1 under. One game against
+        START's five of nothing counts a sixth: .016667 each on offense, and the mirror image allowed. The gap is .033333."""
+        box = dict(pts=70, fgm=25, fga=50, fg3m=5, fg3a=20, ftm=8, fta=10, reb=30, ast=12, tov=9, stl=5, blk=2, pf=15)
+        lg = pd.DataFrame([dict(gid="1", team="A", **box), dict(gid="1", team="B", **{**box, "fg3a": 10})])
+        g = self.G[["home", "away"]]
+        x = F.Parts(self.G, lg)
+        self.assertEqual(float(x.gap("2025-11-03", g).abs().values.max()), 0.0, "the game itself is not in its own morning")
+        z = x.gap("2025-11-04", g).iloc[0]
+        self.assertAlmostEqual(z.own_threes, .033333, places=5)
+        self.assertAlmostEqual(z.opp_threes, -.033333, places=5)
+        self.assertAlmostEqual(z.own_rebounds, 0.0)
+        half = F.Parts(self.G.assign(date="2026-11-03"), lg, x).gap("2026-11-03", g).iloc[0]
+        self.assertAlmostEqual(half.own_threes, .033333 / 2, places=5)
+        self.assertEqual(float(x.gap("2025-11-03", g).abs().values.max()), 0.0, "an earlier morning asked for later")
+
+    def test_a_coachs_record(self):
+        """Two seasons at +3 and +5 for one coach, the second at another school: 8 / (2 + 4) x .35 = .4667. The season itself never counts."""
+        fc = F.Forecast.__new__(F.Forecast)
+        fc.prog = pd.DataFrame([("2022-23", "1", "x"), ("2023-24", "2", "x"), ("2024-25", "2", "x"), ("2024-25", "3", "new")], columns=["season", "team", "coach"])
+        e = fc.coaches("2024-25", {"2022-23": {"1": 3.0}, "2023-24": {"2": 5.0}, "2024-25": {"2": 99.0}})
+        self.assertEqual(e.round(4).to_dict(), {"2": .4667})
+
+    def test_the_bell_curve(self):
+        """Three teams sit at the 1/6, 1/2 and 5/6 points of a normal curve; two tied share the middle of their places."""
+        self.assertEqual(F.bell([1, 9, 5]).round(4).tolist(), [-.9674, .9674, 0.0])
+        self.assertEqual(F.bell([1, 1]).tolist(), [0.0, 0.0])
+
     def test_miles(self):
         p = F.places()
         self.assertTrue(5 < F.miles(p["150"], p["153"]) < 12, "Duke to North Carolina")
@@ -103,7 +139,7 @@ class ByHand(unittest.TestCase):
 
 
 class GoodEnough(unittest.TestCase):
-    """The gate, over a finished season with the committed weights (ten numbers from 59,896 games, this season's among them;
+    """The gate, over a finished season with the committed weights (32 numbers from 59,896 games, this season's among them;
     `forecast.py test` is the one that holds each season out)."""
 
     @classmethod
@@ -122,6 +158,10 @@ class GoodEnough(unittest.TestCase):
         e, o, nov = self.x.pred - self.x.actual, self.old - self.x.actual, self.x.date < "2025-12-01"
         self.assertLess(F.rmse(e), F.rmse(o) - 0.5)
         self.assertLess(F.rmse(e[nov]), F.rmse(o[nov]) - 1.0)
+
+    def test_the_preseason_order(self):
+        """Against 2025-26's league standings. Last season's order alone scores 1.00; EvanMiya's blog gives itself about .86 that season."""
+        self.assertLess(F.rmse(F.standings(SEASON)), .92)
 
     def test_two_solvers(self):
         self.assertGreater(np.corrcoef(self.x.m, self.y.m)[0, 1], 0.995)

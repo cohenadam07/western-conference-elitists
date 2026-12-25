@@ -11,10 +11,9 @@
 .pg>button:focus-visible{outline-offset:-2px}
 .pm{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);margin-bottom:8px}
 .pm span+span{text-align:right}
-.pt{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:3px 0}
-.pbd{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:600 10.5px/1 var(--fig);letter-spacing:-.03em}
-.pbd img{position:absolute;inset:-1px;width:36px;height:36px;object-fit:contain;background:var(--surface)}
-.pt .nm{font-size:15px;font-weight:600;line-height:1.2}
+.pt{display:flex;gap:10px;align-items:center;padding:4px 0;min-height:40px}
+.plg{flex:none;width:32px;height:32px;object-fit:contain}
+.pt .nm{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.2}
 .pt .nm small{font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap}
 .pt .sc{font-size:22px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .pt.w .sc{color:var(--text);font-weight:600}

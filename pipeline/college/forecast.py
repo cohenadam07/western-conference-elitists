@@ -3,23 +3,26 @@ forecast.py: how a college basketball game will come out. CBB Savant's Predictio
 
 ratings.py says how well a team HAS played, and every adjusted stat reads it. This never touches it. Three steps:
 
-  1 preseason   a team's expected net rating, a ridge regression on the seasons before: Savant value of the men back and
-                of the transfers x their projected minutes, newcomers and their stars, the last three seasons' ratings,
-                its conference's strength, the preseason AP poll, basketball spending (two seasons old), a new coach.
-                A team nobody has played for yet is forecast without its roster.
+  1 preseason   every man's Savant value rate and minutes forecast from his last two seasons, class, recruiting and any
+                move; then his team's expected net rating, a ridge regression on the seasons before: those men added up,
+                the last three seasons' ratings, last season's pace and scoring, its conference's strength, the preseason
+                AP poll, basketball spending (two seasons old), a new coach. Then a third of what its coach's teams have
+                usually done beyond this forecast (`coaches`). A team nobody has played for yet is forecast without its roster.
   2 in season   ratings.fit from that start (P: worth 8 games, gone by game 80; home court 2.2%), on scores with part of
                 the shooting luck taken out: 45% of the points threes made above or below the usual rate were worth, and
                 40% of the same for free throws.
   3 the game    a linear step (LAYER) on that margin: early-season scale, home court, each building's own edge, miles
                 travelled, altitude, a second game in two days, and who has been playing: the lineup of the last few
                 games against the one the rating was earned with, priced by Savant value, and regulars who sat out the
-                last game.
+                last game. Then what the two ratings are made of (`Parts`): the same rating says a little less when hot
+                threes earned it than when rebounds did.
 
-Each season's weights come only from seasons before it (`train` writes forecast_model.json; a new season needs a new one).
+Each season's weights come only from seasons before it (`train` writes forecast_model.json and, for `coaches`,
+forecast_misses.json; a new season needs new ones).
 Everything is read from committed public files. What was tried and dropped, the tests and their limits:
 COLLEGE-BASKETBALL-SAVANT.md, "Predictions".
 
-    python3 forecast.py train [S]       every season replayed, then S's weights (about 5 minutes on 4 cores)
+    python3 forecast.py train [S]       every season replayed, then S's weights (about 2 minutes on 4 cores)
     python3 forecast.py test            the replays against the site's ratings and the closing line
     python3 forecast.py leak            the future deleted, the day's results scrambled: nothing may move
     python3 forecast.py second          the same forecast through a separate solver
@@ -33,6 +36,7 @@ import math
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from statistics import NormalDist
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # many() runs a process a season; their threads fought (minutes, not seconds)
 import numpy as np  # noqa: E402
@@ -46,7 +50,7 @@ import ratings as RT  # noqa: E402
 import team_fit as TF  # noqa: E402
 
 PUBLIC = V.PUBLIC
-MODEL = os.path.join(HERE, "forecast_model.json")
+MODEL, MISSES = (os.path.join(HERE, f"forecast_{k}.json") for k in ("model", "misses"))
 REPLAYS = os.environ.get("CBB_REPLAYS", os.path.join(os.environ.get("TMPDIR", "/tmp"), "cbb-replays"))
 P = dict(home=.022, prior_games=8.0, fade=80.0, blowout=1e9)
 LUCK3, LUCK_FT, USUAL3, USUAL_FT = .45, .40, .342, .715
@@ -55,11 +59,17 @@ TEST = ("2023-24", "2024-25", "2025-26")
 RETURNER_MIN = 100          # minutes last season before his numbers count as known
 RATE_MIN = 300.0            # minutes this season at which a man's own box score counts as much as his forecast
 NEW_RATE = ((5, 2.5), (4, .8), (3, -.3), (0, -.8))       # a newcomer's value rate per 100, by recruiting stars
-LAYER = ["m", "m_early", "home", "home_early", "building", "travel", "altitude", "back_to_back", "lineup", "sat_out"]
+PARTS = ["threes", "three_pct", "two_pct", "free_throws", "turnovers", "steals", "blocks", "assists", "rebounds", "fouls", "pace"]
+PART_COLS = [f"{side}_{k}" for side in ("own", "opp") for k in PARTS]
+LAYER = ["m", "m_early", "home", "home_early", "building", "travel", "altitude", "back_to_back", "lineup", "sat_out"] + PART_COLS
+PART_LAM = .1               # the penalty on PART_COLS: a tenth of a row a row
 BOX = ["pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "reb", "ast", "tov", "stl", "blk", "pf"]
 LOG = ["gid", "md", "opp", "home", "neutral", "team_pts", "opp_pts", "min"] + BOX + ["starter", "non_d1", "postseason"]
-ROSTER = ["Rs", "Rm", "N", "S3", "S4", "S5", "mvs", "from"]
-KNOWN = ["last", "l2", "l3", "cm", "ap", "apin", "sp", "newc", "miss1"]
+ROSTER = ["Rs", "Rm", "N", "S3", "S4", "S5", "mvs", "from", "Vs", "Vm", "Vn", "stay", "sure", "older", "away", "awayV", "jump"]
+KNOWN = ["last", "l2", "l3", "cm", "ap", "apin", "sp", "newc", "miss1", "pace", "total"]
+CLASS = {"Fr": 1, "So": 2, "Jr": 3, "Sr": 4, "Gr": 5}
+TEAM_LAM, TEAM_HALF = 60.0, 5.0      # the team ridge: its penalty, and the seasons after which a season counts half
+COACH_K, COACH_W = 4, .35            # a coach's past misses: their sum over (seasons + K), and how much of it is believed
 
 
 def rd(*p):
@@ -131,13 +141,14 @@ def _settle():
     return out
 
 
-def ridge_line(X, y, lam=5.0):
-    """Standardized ridge with a free intercept. -> a function of a table like X"""
+def ridge_line(X, y, lam=5.0, w=None):
+    """Standardized ridge with a free intercept, rows weighted by w. -> a function of a table like X"""
     mu, sd = X.mean(), X.std() + 1e-9
     A = np.c_[np.ones(len(X)), (X - mu) / sd]
+    w = np.ones(len(X)) if w is None else np.asarray(w, float)
     R = np.eye(A.shape[1]) * lam
     R[0, 0] = 0
-    b = np.linalg.solve(A.T @ A + R, A.T @ np.asarray(y, float))
+    b = np.linalg.solve((A * w[:, None]).T @ A + R, (A * w[:, None]).T @ np.asarray(y, float))
     return lambda x: pd.Series(np.c_[np.ones(len(x)), (x[X.columns] - mu) / sd] @ b, index=x.index)
 
 
@@ -147,7 +158,7 @@ class Forecast:
     def __init__(self, upto):
         self.S = [s for s in C.SEASONS if s <= upto]
         st = _settle()
-        self.pl, self.net, self.conf = {}, {}, {}
+        self.pl, self.net, self.conf, self.pace = {}, {}, {}, {}
         for s in self.S:
             d = V.read_doc(s)
             ps, n = d["players"], len(d["players"])
@@ -156,10 +167,14 @@ class Forecast:
             f["id"], f["team"] = [str(p[0]) for p in ps], [str(p[2]) for p in ps]
             f["min"], f["stars"] = V.nums([p[10] for p in ps], n), np.nan_to_num(V.nums([p[16] for p in ps], n))
             f["share"] = np.nan_to_num(V.nums(d["values"]["min_share"]["r"], n)) / 100
+            col = {k: i for i, k in enumerate(d["cols"])}
+            f["cls"] = [CLASS.get(p[col["cls"]], 3) for p in ps]
+            f["ht"], f["rank"] = (V.nums([p[col[k]] for p in ps], n) for k in ("ht", "recruit_rank"))
             self.pl[s] = f.drop_duplicates("id").set_index("id")
             t = rd("cbb", "teams", s)["teams"]
             self.net[s] = {str(x["id"]): float(x["net"]) for x in t}
             self.conf[s] = {str(x["id"]): x["conf"] for x in t}
+            self.pace[s] = {str(x["id"]): (float(x["tempo"]), float(x["adjo"]) + float(x["adjd"])) for x in t}
         self.tr = {s: self._team_rows(s) for s in self.S}
         p = rd("cbcs", "data", "programs")
         p = pd.DataFrame(p["rows"], columns=p["cols"])
@@ -178,24 +193,32 @@ class Forecast:
         A = pd.concat([self.tr[s] for s in self.S if s < T])
         return TF.solve(A[V.FEATS].values, A.net.values, .01)[1]
 
+    def _rates(self, s, b):
+        """Every man of season s with enough minutes: his box-score value rate against the average one's."""
+        p = self.pl[s]
+        r, k = pd.Series(p[V.FEATS].values @ b, index=p.index), p["min"] >= RETURNER_MIN
+        return (r - np.average(r[k], weights=p["min"][k]))[k]
+
     def roster(self, T, b):
-        """T's players with last season's line. Nothing they did in T is kept but the minutes the fit learns from."""
-        a = before(T)
-        prev, cur = self.pl[a], self.pl[T]
-        rate = pd.Series(prev[V.FEATS].values @ b, index=prev.index)
-        known = prev["min"] >= RETURNER_MIN
-        rate -= np.average(rate[known], weights=prev["min"][known])
-        c = pd.DataFrame(dict(team=cur.team, share=cur.share, stars=cur.stars))
-        c["ret"] = c.index.isin(prev.index[known])
-        was = pd.Series(c.index.map(prev.team), index=c.index)
+        """T's players with their last two seasons' lines. Nothing they did in T is kept but the minutes the fit learns from."""
+        a, a2 = before(T), before(T, 2)
+        prev, cur, rate = self.pl[a], self.pl[T], self._rates(a, b)
+        c = pd.DataFrame(dict(team=cur.team, share=cur.share, stars=cur.stars, cls=cur.cls, ht=cur.ht.fillna(77.0), rank=cur["rank"].fillna(400).clip(upper=400)))
+        look = lambda x: pd.Series(c.index.map(x), index=c.index)  # noqa: E731
+        c["ret"] = c.index.isin(rate.index)
+        was = look(prev.team)
         c["stay"] = c.ret & (was.values == c.team.values)
         c["mv"] = c.ret & ~c.stay
-        c["ps"] = np.where(c.ret, pd.Series(c.index.map(prev.share), index=c.index).fillna(0), 0.0)
-        c["rate"] = np.where(c.ret, pd.Series(c.index.map(rate), index=c.index).fillna(0), 0.0)
+        c["ps"], c["pmin"], c["rate"] = (np.where(c.ret, look(x).fillna(0), 0.0) for x in (prev.share, prev["min"], rate))
         c["st"] = np.where(c.ret, 0, c.stars)
         nets = pd.Series(self.net[a])
         c["was_net"] = was.map(nets).astype(float)
-        c["jump"] = np.where(c.mv, (c.team.map(nets).astype(float).fillna(-10) - c.was_net.fillna(-10)) / 10, 0.0)
+        c["to_net"] = c.team.map(nets).astype(float).fillna(-10)
+        c["jump"] = np.where(c.mv, (c.to_net - c.was_net.fillna(-10)) / 10, 0.0)
+        older = self._rates(a2, b) if a2 in self.pl else pd.Series(dtype=float)
+        c["had2"] = c.index.isin(older.index)
+        c["rate2"], c["min2"] = (np.where(c.had2, look(x).astype(float).fillna(0), 0.0) for x in (older, self.pl[a2]["min"] if a2 in self.pl else older))
+        c["away"] = c.had2 & ~c.ret       # played two seasons ago, not last season
         return c
 
     @staticmethod
@@ -203,11 +226,37 @@ class Forecast:
         st, mv, ps = c.stay.values * 1., c.mv.values * 1., c.ps.values
         return np.c_[st, mv, ~c.ret.values * 1., ps * st, ps * mv, ps ** 2, c.st.values >= 3, c.st.values >= 4, c.st.values >= 5, mv * c.jump.values * ps].astype(float)
 
-    def _roster_x(self, c, w):
-        p = pd.Series(np.clip(self._mx(c) @ w, .005, .95), index=c.index)
+    @staticmethod
+    def _rate_x(c):
+        """What a man's value rate is forecast from: his last two seasons shrunk by their minutes, his class, his move, his recruiting."""
+        r, n = c.ret.values * 1., ~c.ret.values * 1.
+        sure, two = c.rate.values * c.pmin.values / (c.pmin.values + 250), c.rate2.values * c.min2.values / (c.min2.values + 250)
+        stars, top100, top25 = np.clip(c.stars.values - 2, 0, 3), np.clip(101 - c["rank"].values, 0, 100) / 100, np.clip(26 - c["rank"].values, 0, 25) / 25
+        cl = [c.cls.values == k for k in (2, 3, 4, 5)]
+        return pd.DataFrame(np.column_stack([
+            r, r * sure, r * two, r * c.had2.values, r * stars, r * top100, *[r * k for k in cl], c.mv.values, c.jump.values, c.mv.values * sure,
+            c.mv.values * c.was_net.fillna(-10).values / 10, n * stars, n * top100, n * top25, *[n * k for k in cl], n * c.to_net.values / 10,
+            c.away.values, c.away.values * two, r * c.ps.values, n * (c.ht.values - 77) / 3, r * sure * cl[0], r * c.was_net.fillna(-10).values / 10]).astype(float), index=c.index)
+
+    def _share_x(self, c, rate):
+        """What his share of the minutes is forecast from: the same, his forecast rate, and who else is on this roster."""
+        r, n, to = c.ret.values * 1., ~c.ret.values * 1., c.to_net.values / 10
+        back = c.groupby("team").ps.transform("sum").values
+        return pd.DataFrame(np.column_stack([
+            self._mx(c), rate, rate * c.stay.values, rate * c.mv.values, n * rate, to * rate, to * n, back * c.stay.values, back * n, back * c.mv.values,
+            r * (c.groupby("team").ps.rank(ascending=False).values <= 5), c.pmin.values / 1000, *[c.cls.values == k for k in (2, 3, 4, 5)],
+            n * np.clip(101 - c["rank"].values, 0, 100) / 100]).astype(float), index=c.index)
+
+    def _roster_x(self, c, rate, share):
+        """A roster (or the part of it seen so far) as team columns: each man's worth x the minutes forecast for him."""
+        v = rate(self._rate_x(c))
+        p = share(self._share_x(c, v.values)).clip(.005, .95)
         p = p * 5 / p.groupby(c.team).transform("sum")
-        x = pd.DataFrame(dict(team=c.team, Rs=p * c.rate * c.stay, Rm=p * c.rate * c.mv, N=p * ~c.ret, S3=p * (c.st >= 3), S4=p * (c.st >= 4), S5=p * (c.st >= 5), mvs=p * c.mv / 5))
-        x["from"] = p * c.was_net / 5
+        new, known = ~c.ret, c.rate * c.pmin / (c.pmin + 300)
+        x = pd.DataFrame(dict(team=c.team, Rs=p * c.rate * c.stay, Rm=p * c.rate * c.mv, N=p * new, S3=p * (c.st >= 3), S4=p * (c.st >= 4), S5=p * (c.st >= 5), mvs=p * c.mv / 5,
+                              Vs=p * v * c.stay, Vm=p * v * c.mv, Vn=p * v * new, stay=p * c.stay, sure=p * known,
+                              older=p * (c.rate2 - c.rate) * (c.had2 & c.ret) * c.min2 / (c.min2 + c.pmin + 1), away=p * c.away, awayV=p * c.rate2 * c.away, jump=p * c.jump))
+        x["from"] = (p * c.was_net / 5).fillna(0.0)
         return x.groupby("team").sum()
 
     def _known_x(self, T, teams):
@@ -227,26 +276,34 @@ class Forecast:
         x["ap"], x["apin"] = np.where(ap.notna(), 26 - ap.fillna(26), 0) / 10.0, ap.notna() * 1.
         x["newc"] = (q.coach.reindex(x.index) != q0.coach.reindex(x.index)) * 1.
         old = before(T, 2)       # schools' spending is published about a year late
+        pace = self.pace.get(before(T), {})
+        x["pace"], x["total"] = ([pace.get(t, (68.0, 208.0))[i] for t in x.index] for i in (0, 1))
         x["sp"] = [([v for s, v in self.spend.get(t, []) if s <= old] or [50.0 if t not in self.spend else 0.0])[-1] / 100 for t in x.index]
         return x
 
-    def of(self, T, teams=()):
+    def of(self, T, teams=(), coaching=True):
         if T not in self.S or before(T) not in self.S:
             raise ValueError(f"no forecast for {T}: it needs {T} and {before(T)} on the site")
         b = self.weights(T)
         past = [s for s in self.S if s < T and before(s) in self.S]
         R = {s: self.roster(s, b) for s in past + [T]}
         A = pd.concat([R[s] for s in past])
-        w = np.linalg.lstsq(self._mx(A), A.share.values, rcond=None)[0]
+        got = pd.concat([self._rates(s, b).reindex(R[s].index) for s in past]).values
+        mins = pd.concat([self.pl[s]["min"].reindex(R[s].index) for s in past]).values
+        k, X = ~np.isnan(got), self._rate_x(A)
+        rate = ridge_line(X[k], got[k], 5.0, mins[k] / mins[k].mean())
+        share = ridge_line(self._share_x(A, rate(X).values), A.share.values)
         rows = []
         for s in past:
-            r = self._roster_x(R[s], w)
+            r = self._roster_x(R[s], rate, share)
             x = r.join(self._known_x(s, r.index))
             x["net"] = [self.net[s].get(t, np.nan) for t in x.index]
+            x["w"] = .5 ** ((int(T[:4]) - int(s[:4])) / TEAM_HALF)
             rows.append(x.dropna(subset=["net"]))
         tr = pd.concat(rows)
-        full, bare = ridge_line(tr[ROSTER + KNOWN], tr.net), ridge_line(tr[KNOWN], tr.net)
+        full, bare = (ridge_line(tr[c], tr.net, TEAM_LAM, tr.w) for c in (ROSTER + KNOWN, KNOWN))
         known = self._known_x(T, set(self.net[T]) | set(teams))
+        edge = self.coaches(T, misses()) if coaching else pd.Series(dtype=float)
 
         def score(seen=None):
             """seen: which rows of the roster table to use (all of them if None)."""
@@ -254,10 +311,32 @@ class Forecast:
             c = R[T] if seen is None else R[T][seen]
             c = c[c.team.isin(known.index)]
             if len(c):
-                r = self._roster_x(c, w)
+                r = self._roster_x(c, rate, share)
                 e.update(full(r.join(known)))
-            return e.to_dict()
+            return (e + edge.reindex(e.index).fillna(0.0)).to_dict()
         return R[T], score
+
+    def coaches(self, T, misses):
+        """{team: points}: how its coach's teams have done against this forecast in the seasons before T (misses: {season: {team: net less forecast}})."""
+        led = self.prog.drop_duplicates(["season", "team"], keep="first")
+        past = [(c, misses[s][t]) for s, t, c in zip(led.season, led.team, led.coach) if s < T and t in misses.get(s, {})]
+        g = pd.DataFrame(past, columns=["coach", "miss"]).groupby("coach").miss.agg(["sum", "count"])
+        now = led[led.season == T].set_index("team").coach
+        return (now.map(g["sum"] / (g["count"] + COACH_K)) * COACH_W).dropna()
+
+
+def misses():
+    """{season: {team: net rating less preseason forecast}}, from forecast_misses.json (train writes it). A season's row needs nothing after it."""
+    if not os.path.exists(MISSES):
+        return {}
+    with open(MISSES) as f:
+        return json.load(f)
+
+
+def _miss(T):
+    fc = Forecast(T)
+    e = pd.Series(fc.net[T]) - pd.Series(fc.of(T, coaching=False)[1]())
+    return T, (e - e.mean()).dropna().round(2).to_dict()
 
 
 def last_prior(season, ret=None):
@@ -355,34 +434,113 @@ class Lineups:
         self.pre = pd.Series(np.where(table.ret, table.rate, new), index=table.index).to_dict()
         self.share = pd.Series(np.where(table.ret, table.ps, .25), index=table.index).to_dict()
         lg = lg.assign(sh=5 * lg["min"] / lg.groupby(["gid", "team"])["min"].transform("sum"))
-        self.by = {t: x for t, x in lg.groupby("team")}
+        self.by = {t: self._book(x) for t, x in lg.groupby("team")}
+
+    def _book(self, x):
+        """One team's season as arrays: game dates, men, minutes shares (game by man), box scores added up through each game."""
+        gs = x[["gid", "date"]].drop_duplicates()
+        men = np.array(sorted(x.pid.unique()))
+        i, j = x.gid.map(dict(zip(gs.gid, range(len(gs))))).values, np.searchsorted(men, x.pid.values.astype(str))
+        M, box = np.zeros((len(gs), len(men))), np.zeros((len(gs), len(men), len(BOX) + 1))
+        M[i, j], box[i, j] = x.sh.values, x[BOX + ["min"]].values
+        return dict(date=gs.date.values.astype(str), day=pd.to_datetime(gs.date).values, M=M, box=box.cumsum(0),
+                    pre=np.array([self.pre.get(p, NEW_RATE[-1][1]) for p in men]), share=np.array([self.share.get(p, .2) for p in men]))
 
     def of(self, team, day):
         """Before `day`: (days since the last game, lineup's value now against the rating's, minutes share that sat out last game)."""
         x = self.by.get(team)
-        x = x[x.date < day] if x is not None else None
-        if x is None or not len(x):
+        n = int(np.searchsorted(x["date"], day)) if x is not None else 0
+        if not n:
             return 99, 0.0, 0.0
-        gs = x[["gid", "date"]].drop_duplicates()
-        n, ago = len(gs), np.arange(len(gs))[::-1]
-        days = (pd.Timestamp(day) - pd.to_datetime(gs.date)).dt.days.values.astype(float)
-        cum = x.groupby("pid")[BOX + ["min"]].sum()
-        mins = cum["min"].values.astype(float)
-        own = per40(cum[BOX].values, mins) @ self.b - self.mu
-        val = (mins * own + RATE_MIN * np.array([self.pre.get(p, NEW_RATE[-1][1]) for p in cum.index])) / (mins + RATE_MIN)
-        M = x.pivot_table(index="gid", columns="pid", values="sh", aggfunc="sum").reindex(index=gs.gid, columns=cum.index).fillna(0).values
+        ago = np.arange(n)[::-1]
+        days = ((np.datetime64(day) - x["day"][:n]) / np.timedelta64(1, "D")).astype(float)
+        cum = x["box"][n - 1]
+        on = cum[:, -1] > 0                 # the men who have played
+        cum, M, mins = cum[on], x["M"][:n, on], cum[on, -1]
+        own = per40(cum[:, :-1], mins) @ self.b - self.mu
+        val = (mins * own + RATE_MIN * x["pre"][on]) / (mins + RATE_MIN)
         k = P["prior_games"] * max(0.0, (P["fade"] - n) / P["fade"])
-        psh = np.array([self.share.get(p, .2) for p in cum.index])
+        psh = x["share"][on]
         rec = RT.recency(days)
         earned = (rec @ M + k * psh * 5 / psh.sum()) / (rec.sum() + k)
         lately = lambda half: (lambda w: w @ M / w.sum())(.5 ** (ago / half))  # noqa: E731
         return int(days.min()), float((lately(2.0) - earned) @ val), float(lately(5.0)[M[-1] == 0].sum())
 
 
-def extras(T, day, g, poss, gp, lineups, where, building, booked=None):
+def parts(b, o, poss):
+    """How a team played a game, as PARTS: from its box score, the other side's and the possessions."""
+    twos = b.fga - b.fg3a
+    return np.column_stack([b.fg3a / b.fga, b.fg3m / b.fg3a.clip(lower=1), (b.fgm - b.fg3m) / twos.clip(lower=1), b.fta / b.fga, b.tov / poss, b.stl / poss,
+                            b.blk / (o.fga - o.fg3a).clip(lower=1), b.ast / b.fgm.clip(lower=1), b.reb / (b.reb + o.reb).clip(lower=1), b.pf / poss, poss / 70])
+
+
+class Parts:
+    """What each team's rating is made of, as of a morning: PARTS on offense and as allowed, each less what the opponent usually allows or does,
+    shrunk by START games toward half of last season's."""
+    START = 5.0
+
+    def __init__(self, gm, lg, before=None):
+        t = lg.groupby(["gid", "team"])[BOX].sum()
+        h, a = (t.reindex(pd.MultiIndex.from_arrays([gm.gid, gm[k]])).reset_index(drop=True) for k in ("home", "away"))
+        poss = (gm.poss * 40 / gm.minutes).values
+        self.h, self.a = parts(h, a, poss), parts(a, h, poss)
+        self.ok = ((h.fga >= 20) & (a.fga >= 20)).values
+        self.teams = {x: i for i, x in enumerate(sorted(set(gm.home) | set(gm.away)))}
+        self.ih, self.ia, self.date = gm.home.map(self.teams).values, gm.away.map(self.teams).values, gm.date.values
+        n, k = len(self.teams), len(PARTS)
+        self.start = np.zeros((2, n, k))
+        self.usual0 = None
+        if before is not None:
+            (o, d), self.usual0 = before.on("9999"), before.usual
+            for x, i in self.teams.items():
+                if x in before.teams:
+                    j = before.teams[x]
+                    self.start[0, i], self.start[1, i] = o[j] / 2, d[j] / 2
+        self.days = sorted(set(self.date))
+        self._reset()
+
+    def _reset(self):
+        self.now, self.sum, self.n = self.start.copy(), np.zeros_like(self.start), np.zeros(len(self.teams))
+        self.tot, self.cnt, self.usual, self.at = np.zeros(len(PARTS)), 0, self.usual0, 0
+
+    def _day(self, d):
+        r = np.flatnonzero((self.date == d) & self.ok)
+        if not len(r):
+            return
+        self.tot += self.h[r].sum(0) + self.a[r].sum(0)
+        self.cnt += 2 * len(r)
+        self.usual = self.tot / self.cnt if self.usual0 is None or self.cnt > 400 else (self.tot + 400 * self.usual0) / (self.cnt + 400)
+        o, x = self.now
+        h, a = self.ih[r], self.ia[r]
+        for me, you, v in ((h, a, self.h[r]), (a, h, self.a[r])):
+            np.add.at(self.sum[0], me, v - self.usual - x[you])
+            np.add.at(self.sum[1], you, v - self.usual - o[me])
+            np.add.at(self.n, me, 1)
+        w, m = (self.n / (self.n + self.START))[:, None], np.maximum(self.n, 1)[:, None]
+        self.now = w * self.sum / m + (1 - w) * self.start
+
+    def on(self, day):
+        """(offense, allowed) after every game before `day`."""
+        if self.at and self.days[self.at - 1] >= day:
+            self._reset()
+        while self.at < len(self.days) and self.days[self.at] < day:
+            self._day(self.days[self.at])
+            self.at += 1
+        return self.now
+
+    def gap(self, day, g):
+        """Home less away, for games g: a column a part, offense then allowed."""
+        now = self.on(day)
+        i = lambda x: x.map(self.teams).fillna(-1).astype(int).values  # noqa: E731
+        z = np.concatenate([now, np.zeros((2, 1, len(PARTS)))], axis=1)          # -1: a team with no games on file
+        return pd.DataFrame(np.concatenate(z[:, i(g.home)] - z[:, i(g.away)], axis=1), index=g.index, columns=PART_COLS)
+
+
+def extras(day, g, poss, gp, season, building, booked=None):
     """LAYER's columns but for the margin, for games g (home, away, neutral) on `day`.
     booked: {team: [dates]} of games to come, so that a man's rest counts a game he has not played yet."""
-    who = {t: lineups.of(t, day) for t in set(g.home) | set(g.away)}
+    where = season.where
+    who = {t: season.lineups.of(t, day) for t in set(g.home) | set(g.away)}
     rest = {}
     for t, v in who.items():
         nxt = [d for d in (booked or {}).get(t, []) if d < day]
@@ -398,7 +556,7 @@ def extras(T, day, g, poss, gp, lineups, where, building, booked=None):
     x["back_to_back"] = [float(rest[h] <= 1) - float(rest[a] <= 1) for h, a in zip(g.home, g.away)]
     x["lineup"] = [who[h][1] - who[a][1] for h, a in zip(g.home, g.away)] * np.asarray(poss) / 100
     x["sat_out"] = [who[h][2] - who[a][2] for h, a in zip(g.home, g.away)]
-    return x
+    return x.join(season.parts.gap(day, g))
 
 
 def buildings(past, T):
@@ -429,6 +587,8 @@ class Season:
         first = self.lg.groupby([self.lg.team, self.lg.pid]).date.min()
         self.when = pd.Series([first.get((t, i), "9999") for i, t in self.table.team.items()], index=self.table.index)
         self.lineups = Lineups(self.fc, T, self.lg, self.table)
+        g0 = games(before(T))
+        self.parts = Parts(self.gm, self.lg, Parts(g0, logs(before(T))))
         self.where = places()
         self._last = (None, None)
 
@@ -452,7 +612,7 @@ def replay(T, solver=None, start=None, stop=None, season=None):
         r, lg, lt = S.morning(d, solver)
         hp, ap, poss = points(r, lg, lt, g.home, g.away, g.neutral)
         gp = np.minimum(r.gp.reindex(g.home).values, r.gp.reindex(g.away).values)
-        x = extras(T, d, g, poss, gp, S.lineups, S.where, {})
+        x = extras(d, g, poss, gp, S, {})
         out.append(x.assign(gid=g.gid, date=d, h=g.home, a=g.away, m=hp - ap, tot=hp + ap, gp=gp, actual=g.hp - g.ap, points=g.hp + g.ap, spread=g.spread, total=g.total))
     x = pd.concat(out).reset_index(drop=True)
     x["season"], x["m_early"] = T, x.m * x.early
@@ -483,7 +643,8 @@ def layer(past):
     X, y = past[LAYER].values.astype(float), past.actual.values.astype(float)
     sd = X.std(0) + 1e-9
     Z = X / sd
-    w = np.linalg.solve(Z.T @ Z + np.eye(len(LAYER)), Z.T @ y) / sd
+    pen = np.diag([PART_LAM * len(y) if k in PART_COLS else 1.0 for k in LAYER])
+    w = np.linalg.solve(Z.T @ Z + pen, Z.T @ y) / sd
     e2 = (y - X @ w) ** 2
     s = np.linalg.lstsq(np.c_[np.ones(len(past)), past.early], e2, rcond=None)[0]
     t = np.polyfit(past.tot, past.points, 1)
@@ -516,6 +677,21 @@ def rmse(e):
 
 def _rep(T):
     return T, replay(T)
+
+
+def bell(v):
+    """Values as places on a bell curve: the k-th of n at (k - 1/2) / n, ties sharing a place."""
+    r = pd.Series(np.asarray(v, float)).rank()
+    return np.array([NormalDist().inv_cdf((k - .5) / len(r)) for k in r])
+
+
+def standings(T):
+    """The preseason forecast graded the way EvanMiya's blog graded three models (Oct 6 2026): order in each league against the
+    final league standings, both on the bell curve. Our rosters are the men who went on to play, a small unfair help. -> every team's miss"""
+    said = Forecast(T).of(T)[1]()
+    t = pd.DataFrame(rd("cbb", "teams", T)["teams"])
+    t = t[t.cw + t.cl > 0]
+    return [e for _, g in t.groupby("conf") if len(g) > 1 for e in bell(g.id.astype(str).map(said)) - bell(g.cw / (g.cw + g.cl))]
 
 
 def _site(T):
@@ -604,6 +780,9 @@ def model(season):
 
 
 def train(T):
+    m = dict(many(_miss, seasons(before(T))[::-1]))
+    with open(MISSES, "w") as f:
+        f.write("{" + ",\n".join(f'"{s}":{json.dumps(m[s], separators=(",", ":"), sort_keys=True)}' for s in sorted(m)) + "}\n")
     reps = replays(before(T), fresh=True)
     past = pd.concat([reps[s].assign(building=lambda x, s=s: x.home * x.h.map(buildings(pd.concat([reps[q] for q in reps if q < s] or [x.iloc[:0]]), s)).fillna(0.0)) for s in reps])
     L = layer(past)
@@ -627,6 +806,8 @@ if __name__ == "__main__":
         print("2023-24 to 2025-26", verdict(a, {k: v for s in TEST for k, v in old[s].items()}))
         for lo, hi, n, said, won in calibration(a):
             print(f"   favorites {lo} to {hi}%: {n:5,} games, said {said:.1f}%, won {won:.1f}%")
+        e = many(standings, TEST)
+        print(f"   preseason order against league standings: {sum(map(len, e)):,} teams, miss {rmse(sum(e, [])):.4f} (" + ", ".join(f"{rmse(x):.4f}" for x in e) + ")")
         k = a.total.notna()
         print(f"   total points: {k.sum():,} games, us {rmse((a.tpred - a.points)[k]):.2f}, line {rmse((a.total - a.points)[k]):.2f}")
         for s in T:

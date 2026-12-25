@@ -14,33 +14,52 @@ on earlier seasons only, each day from what was known that morning.
 
 | Season | Games | Site's ratings | This model | On games with a line: model | Closing line |
 |---|---|---|---|---|---|
-| 2018-19 | 5,600 | 11.61 | 11.20 | 11.17 | 11.16 |
-| 2019-20 | 5,328 | 11.78 | 11.22 | 11.21 | 11.15 |
-| 2020-21 | 3,948 | 12.04 | 11.63 | 11.62 | 11.51 |
-| 2021-22 | 5,475 | 11.44 | 11.06 | 11.06 | 11.00 |
-| 2022-23 | 5,715 | 11.67 | 11.17 | 11.17 | 11.13 |
-| 2023-24 | 5,726 | 11.74 | 11.20 | no lines | |
-| 2024-25 | 5,764 | 11.91 | 11.28 | no lines | |
-| 2025-26 | 5,752 | 12.12 | 11.39 | 11.21 | 11.17 |
-| **2023-24 to 2025-26** | 17,242 | **11.92** | **11.29** | | |
-| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.06 | 12.06 | 11.75 |
+| 2018-19 | 5,600 | 11.61 | 11.15 | 11.13 | 11.15 |
+| 2019-20 | 5,328 | 11.78 | 11.18 | 11.17 | 11.15 |
+| 2020-21 | 3,948 | 12.04 | 11.57 | 11.56 | 11.50 |
+| 2021-22 | 5,475 | 11.44 | 11.02 | 11.02 | 11.00 |
+| 2022-23 | 5,715 | 11.67 | 11.14 | 11.14 | 11.13 |
+| 2023-24 | 5,726 | 11.74 | 11.17 | no lines | |
+| 2024-25 | 5,764 | 11.91 | 11.25 | no lines | |
+| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |
+| **2023-24 to 2025-26** | 17,242 | **11.92** | **11.26** | | |
+| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.01 | 12.00 | 11.75 |
 
-- November 12.07, later 11.07. It picks the winner in 73.0% of games. On 2025-26's 4,766 games with a line, both pick 70.8%.
-- **It does not beat the closing line.** Over 30,748 games of past seasons it is 0.05 points worse (95% range .03 to .08).
-  This season it is 0.31 worse, most of it in the first two weeks.
-- Win odds over 2023-26: favorites said to win 55.0, 64.9, 74.8, 84.8 and 95.4% won 55.4, 65.1, 75.5, 86.4 and 96.0%.
-  So far this season they are looser: 70 to 80% favorites won 69% of 318 games.
+- November 12.03, later 11.05. It picks the winner in 72.9% of games. On 2025-26's 4,766 games with a line, both pick 70.8%.
+- **It does not beat the closing line.** Over 30,748 games of past seasons it is .015 points worse (95% range −.009 to .037),
+  but most of those are the seasons its settings were chosen on, and some old lines are wrong. This season it is 0.26 worse,
+  most of it in the first two weeks.
+- Win odds over 2023-26: favorites said to win 55.0, 64.9, 74.8, 84.7 and 95.4% won 55.8, 64.7, 74.7, 86.5 and 95.8%.
+  So far this season they are looser: 70 to 80% favorites won 70% of 321 games.
 - Total points: 17.09 against the line's 16.81.
+
+### Beside EvanMiya, KenPom and Torvik
+
+EvanMiya's blog graded the three on Oct 6, 2026 (blog.evanmiya.com, "CBB Supercomputers Square Off"; Adam sent the
+images). Its rules, on our replay: scores rounded to whole numbers, every D1 game.
+
+| Season | This model (games) | EvanMiya (games) | Best blend of the three |
+|---|---|---|---|
+| 2023-24 | 11.17 (5,726) | 11.343 (5,698) | 11.306 |
+| 2024-25 | 11.25 (5,764) | 11.382 (5,727) | 11.330 |
+| 2025-26 | 11.37 (5,752) | 11.526 (5,732) | 11.478 |
+
+- The two sets of games are as hard as each other: calling every game even misses by 15.6 in both.
+- **Theirs were logged before the games. Ours is a replay**, by a model built after those seasons. Say so wherever this is quoted.
+- **Preseason order** against final league standings (`forecast.standings`, 94 leagues, 1,090 teams): this model .863,
+  EvanMiya .858, KenPom .860, Torvik .889. Ours was .889 before Dec 25's player-by-player step. Ours also has a small unfair
+  help: its past rosters are the men who went on to play.
 
 ### Limits
 
 - Settings were chosen on 2018-19 to 2022-23. The 2023-26 seasons had been looked at once with an earlier version, so they
-  are not perfectly unseen. 2026-27's results were seen while the model was built and used to choose nothing.
+  are not perfectly unseen. 2026-27's results were seen while the model was built and used to choose nothing. They were looked at again for each round of ideas below.
 - The past seasons are a replay. Only the scoreboard's locked games are predictions made in public.
 - Its worst games are this season's openers, where big favorites win by more than it says: the gap between the top
   conferences and the rest has grown from 17.4 points in 2022-23 to 24.1.
-- It does not read injury news. It reacts once a regular has missed a game. Knowing exactly who plays would be worth about
-  .01 on the typical miss, averaged over all games.
+- It does not read injury news. It reacts once a regular has missed a game. In the first game one of a team's top three men
+  (worth 2 or more per 100) misses, about 4% of games, that team falls 1 to 2 points short of what is said. ESPN's free
+  injury lists for college teams are empty.
 - Betting lines are never an input. Learning from past lines would have been worth .02 to .05.
 
 ### Tried on 2018-19 to 2022-23, no real gain, left out
@@ -49,12 +68,28 @@ Weighing recent games more, a blowout trim, separate luck for offense and defens
 that fades faster for teams with few returners, distance to neutral floors, home court by month, weights that favor recent
 seasons, and gradient boosting (11.244 against the linear step's 11.232).
 
+**Matchups (Dec 25).** Change in the typical miss on 2023-24 to 2025-26; the error of each is about .001 to .005.
+
+| Idea | Change |
+|---|---|
+| Every style against every style (121 pairs: threes against three-point defense, and so on) | +.0001 |
+| How a team did against opponents of today's style | .0000 |
+| An earlier meeting this season; meetings in past seasons | −.0005; .0000 |
+| Coach against coach | .0000 |
+| Guards, wings and bigs against the other side's defenders, spot by spot | −.0016 to +.0006 |
+| Height, overall and by spot; age; best player; bench | −.0004 to +.0021 |
+| Shot zones against shot zones, the nearest thing to play types, even with whole-season numbers | +.002 to +.005 |
+| **What each rating is made of (`Parts`)** | **−.011, in** |
+| **Coaches' records against the preseason forecast, and the player-by-player preseason** | **−.016, in** |
+
+Rest beyond a back-to-back (2 to 10 or more days off) moves nothing. A back-to-back costs about 1.7 points.
+
 ### Checks
 
 - **No look-ahead.** `forecast.py leak` deletes the future and scrambles the day's own results: on 12 dates from 2018 to
   2026 no prediction moves at all. `test_forecast.py` repeats it on two dates, and plants a leak to prove the test sees one.
 - **A second calculation.** `forecast.py second` refits every rating with a different solver: correlation .998 or better,
-  typical miss within .05, and never more than 5.6 points apart on one game (2.8 after November).
+  typical miss within .05, and never more than 6.3 points apart on one game (2.8 after November).
 - **The page's path.** `test_predictions.py` makes one past day's predictions through the page's code and gets the replay's.
 - Old closing lines (before 2023-24) name the wrong favorite in 20 to 110 games a season. `forecast.closing` turns them
   round for these tests. The files on the site still have them wrong.

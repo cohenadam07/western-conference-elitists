@@ -3,7 +3,7 @@ predictions.py: the data of CBB Savant's Predictions tab (/cbb-savant#prediction
 prediction locked before tip, and a scoreboard that counts only the locked ones.
 
     python3 predictions.py refresh [--sched FILE]     the coming games, the ledger, the page's file (cloud_run.sh)
-    python3 predictions.py replay                     the season so far, replayed (forecast.py; about 4 minutes)
+    python3 predictions.py replay                     the season so far, replayed (forecast.py; under a minute)
 
 Three files in public/cbb/predictions/:
   locked-<season>.json.gz  the ledger: one row a game. A row is rewritten by each refresh until LOCK_MINUTES before
@@ -40,7 +40,7 @@ LOCK_MINUTES = 60         # a refresh takes up to half an hour to reach the repo
 COLS = ["start", "h", "a", "n", "m", "hp", "ap", "w", "sd", "hc", "who", "rest", "made"]
 PARTS = {"hc": ("home", "home_early", "building", "travel", "altitude"), "who": ("lineup", "sat_out"), "rest": ("back_to_back",)}
 FEW = 100                 # locked games before the scoreboard's averages mean much
-# forecast.ridge against ratings.fit on one game, in points. Over 2023-24 to 2026-27 the widest gap was 5.6 in November
+# forecast.ridge against ratings.fit on one game, in points. Over 2023-24 to 2026-27 the widest gap was 6.3 in November
 # and 2.8 from December on.
 SOLVERS_APART = {"11": 8.0, "later": 4.0}
 
@@ -122,7 +122,7 @@ class Model:
                 hp, ap, poss = F.points(r, lg, lt, q.home, q.away, q.neutral)
                 if not m:
                     gp = np.minimum(r.gp.reindex(q.home).values, r.gp.reindex(q.away).values)
-                    x = F.extras(self.season, day, q, poss, gp, self.S.lineups, self.S.where, self.L["building"], booked)
+                    x = F.extras(day, q, poss, gp, self.S, self.L["building"], booked)
                     tot = self.L["total"][0] * (hp + ap) + self.L["total"][1]
                 x["m"], x["m_early"] = hp - ap, (hp - ap) * x.early
                 m.append(F.apply(x, self.L))
