@@ -1,9 +1,9 @@
 """
-predictions.py: the predictions page's data (/cbb-predictions). Every coming D1 game predicted by forecast.py, each
+predictions.py: the data of CBB Savant's Predictions tab (/cbb-savant#predictions). Every coming D1 game predicted by forecast.py, each
 prediction locked before tip, and a scoreboard that counts only the locked ones.
 
     python3 predictions.py refresh [--sched FILE]     the coming games, the ledger, the page's file (cloud_run.sh)
-    python3 predictions.py replay                     the season so far, replayed (CBB_PG_DIR, as forecast.py's --seen)
+    python3 predictions.py replay                     the season so far, replayed (forecast.py; about 4 minutes)
 
 Three files in public/cbb/predictions/:
   locked-<season>.json.gz  the ledger: one row a game. A row is rewritten by each refresh until LOCK_MINUTES before
@@ -19,7 +19,6 @@ site changed, is void, never counted, and the page says how many; so is how many
 import datetime as dt
 import gzip
 import json
-import math
 import os
 import sys
 from zoneinfo import ZoneInfo
@@ -37,11 +36,14 @@ OUT = os.path.join(HERE, "..", "..", "public", "cbb", "predictions")
 ET = ZoneInfo("America/New_York")
 WINDOW = 3                # days shown, today first
 LOCK_MINUTES = 60         # a refresh takes up to half an hour to reach the repository
-COLS = ["start", "h", "a", "n", "m", "hp", "ap", "w", "made"]
+# the row: tip, home, away, neutral floor, home margin, points, home's chance, the typical miss for this game (sd), and the
+# reasons in points toward home: its court (hc), who has been playing (who), rest. What is left of m is team strength.
+COLS = ["start", "h", "a", "n", "m", "hp", "ap", "w", "sd", "hc", "who", "rest", "made"]
+PARTS = {"hc": ("home", "home_early", "building", "travel", "altitude"), "who": ("lineup", "sat_out"), "rest": ("back_to_back",)}
 FEW = 100                 # locked games before the scoreboard's averages mean much
-# forecast.ridge against ratings.fit on one game, in points. Over 2024-25 to 2026-27 the widest gap was 17.9 in November,
-# when a few days of games set the league's average, and 6.8 from December on.
-SOLVERS_APART = {"11": 20.0, "later": 10.0}
+# forecast.ridge against ratings.fit on one game, in points. Over 2023-24 to 2026-27 the widest gap was 5.6 in November
+# and 2.8 from December on.
+SOLVERS_APART = {"11": 8.0, "later": 4.0}
 
 
 def stamp(t):
@@ -54,10 +56,6 @@ def when(s):
 
 def et_day(s):
     return when(s).astimezone(ET).date().isoformat()
-
-
-def win(m):
-    return 0.5 * (1 + math.erf(m / F.SIGMA / math.sqrt(2)))
 
 
 def load(name, default=None):
@@ -96,29 +94,52 @@ def schedule(today):
 
 # ---------- the model, as of now ----------
 class Model:
-    def __init__(self, season, today):
-        self.season, self.gm = season, F.games(season)
+    """forecast.py with every final in. predict() is the one path to a prediction, the page's and the checks'."""
+
+    def __init__(self, season, today, fc=None):
+        self.season, self.L = season, F.model(season)
+        self.S = F.Season(season, fc=fc)
+        self.gm = self.S.gm
         self.T = {str(t["id"]): t for t in F.rd("cbb", "teams", season)["teams"]}
-        base, lg, lt = F.last_prior(season)
-        table, score = F.Forecast(season).of(season)
-        self.prior = F.to_prior(score(table), base, lg, lt)
-        r, self.lg, self.lt = RT.fit(self.gm, today.isoformat(), self.prior, **F.P)
+        prior = self.S.prior("9999")            # every man who has played
+        self.fits = [F.rate(self.S.clean, today.isoformat(), prior, solver) for solver in (None, F.ridge)]
+        r = self.fits[0][0]
         self.r = r[r.index.isin(self.T)]
-        self.second = F.ridge(self.gm, today.isoformat(), self.prior, home=F.P["home"], prior_games=F.P["prior_games"], fade=F.P["fade"])
-        self.gp = pd.concat([self.gm.home, self.gm.away]).value_counts()
 
-    def game(self, h, a, neutral):
-        H, A, hc = self.r.loc[h], self.r.loc[a], 0.0 if neutral else F.P["home"]
-        p = H.tempo * A.tempo / self.lt / 100
-        hp, ap = H.adjo * A.adjd / self.lg * (1 + hc) * p, A.adjo * H.adjd / self.lg * (1 - hc) * p
-        return hp, ap, hp - ap
-
-    def check_game(self, h, a, neutral):
-        r, lg, lt = self.second
-        return RT.predict(r, lg, lt, h, a, neutral, hca=F.P["home"])
+    def predict(self, sched):
+        """{gid: what is said of it} for D1 games in sched. Rest counts the games in between, played or not."""
+        g = pd.DataFrame([x for x in sched if x["home"] in self.r.index and x["away"] in self.r.index])
+        if not len(g):
+            return {}
+        g = g.assign(day=g.start.map(et_day))
+        booked = {}
+        for x in g.itertuples():
+            for t in (x.home, x.away):
+                booked.setdefault(t, []).append(x.day)
+        out = {}
+        for day, q in g.groupby("day"):
+            m = []
+            for r, lg, lt in self.fits:
+                hp, ap, poss = F.points(r, lg, lt, q.home, q.away, q.neutral)
+                if not m:
+                    gp = np.minimum(r.gp.reindex(q.home).values, r.gp.reindex(q.away).values)
+                    x = F.extras(self.season, day, q, poss, gp, self.S.lineups, self.S.where, self.L["building"], booked)
+                    tot = self.L["total"][0] * (hp + ap) + self.L["total"][1]
+                x["m"], x["m_early"] = hp - ap, (hp - ap) * x.early
+                m.append(F.apply(x, self.L))
+                if len(m) == 1:
+                    part = {k: sum(x[c] * self.L["w"][c] for c in cs).values for k, cs in PARTS.items()}
+            pred, sd, w = m[0]
+            for i, gid in enumerate(q.gid):
+                p = round(float(pred.iloc[i]), 1)
+                h = round((float(tot[i]) + p) / 2, 1)
+                hc, who, rest = (round(float(part[k][i]), 1) for k in ("hc", "who", "rest"))
+                out[gid] = dict(m=p, hp=h, ap=round(h - p, 1), w=round(100 * float(w.iloc[i]), 1), sd=round(float(sd.iloc[i]), 1), hc=hc, who=who, rest=rest,
+                                second=float(m[1][0].iloc[i]))
+        return out
 
     def team(self, t):
-        n = int(self.gp.get(t, 0))
+        n = int(self.r.gp.get(t, 0))
         k = F.P["prior_games"] * max(0.0, (F.P["fade"] - n) / F.P["fade"])
         x = self.T[t]
         return dict(s=x["name"], ab=x["abbr"], c=x["color"], w=x["w"], l=x["l"], net=round(float(self.r.net[t]), 1), pre=round(100 * k / (k + n)),
@@ -129,23 +150,22 @@ class Model:
 def lock(ledger, sched, model, now):
     """The ledger with every game that can still be predicted predicted again. -> (ledger, the page's rows, not D1)"""
     cut, games, void = now + dt.timedelta(minutes=LOCK_MINUTES), dict(ledger.get("games") or {}), dict(ledger.get("void") or {})
-    up, other = [], 0
+    up, other, said = [], 0, model.predict(sched)
     for g in sched:
         h, a, gid = g["home"], g["away"], g["gid"]
-        if h not in model.r.index or a not in model.r.index:
+        if gid not in said:
             other += 1
             continue
         old = games.get(gid)
         if g["status"] == "STATUS_SCHEDULED" and g["valid"] and when(g["start"]) > cut:
-            hp, ap, m = model.game(h, a, g["neutral"])
-            games[gid] = [stamp(when(g["start"])), h, a, int(g["neutral"]), round(m, 1), round(hp, 1), round(ap, 1), round(100 * win(m), 1), stamp(now)]
+            p = said[gid]
+            games[gid] = [stamp(when(g["start"])), h, a, int(g["neutral"]), *(p[k] for k in COLS[4:-1]), stamp(now)]
             void.pop(gid, None)
         elif old and when(g["start"]) <= when(old[-1]):
             void[gid] = "tip moved ahead of the lock"
         if gid in games and gid not in void and g["status"] not in ("STATUS_POSTPONED", "STATUS_CANCELED"):
             x = dict(zip(COLS, games[gid]))
-            x["hc"] = round(x["m"] - model.game(h, a, True)[2], 1) if not x["n"] else 0.0
-            up.append(dict(gid=gid, **{k: x[k] for k in ("start", "h", "a", "n", "m", "hp", "ap", "w", "hc")}, tv=g["tv"], c=g["city"]))
+            up.append(dict(gid=gid, **{k: x[k] for k in COLS[:-1]}, tv=g["tv"], c=g["city"]))
     up.sort(key=lambda x: (x["start"], x["gid"]))
     return dict(season=model.season, cols=COLS, games=dict(sorted(games.items())), void=dict(sorted(void.items()))), up, other
 
@@ -161,8 +181,8 @@ def graded(ledger, gm):
         if (g.home, g.away, int(g.neutral)) != (x["h"], x["a"], x["n"]):
             ledger["void"][gid] = "teams or site changed"
             continue
-        out.append((gid, g.date, x["m"], g.hp - g.ap, g.spread, x["h"], x["a"], x["n"], int(g.hp), int(g.ap)))
-    return pd.DataFrame(out, columns=["gid", "date", "pred", "actual", "spread", "h", "a", "n", "hp", "ap"])
+        out.append((gid, g.date, x["m"], g.hp - g.ap, g.spread, x["h"], x["a"], x["n"], int(g.hp), int(g.ap), x["w"] / 100))
+    return pd.DataFrame(out, columns=["gid", "date", "pred", "actual", "spread", "h", "a", "n", "hp", "ap", "win"])
 
 
 # ---------- the scoreboard ----------
@@ -177,7 +197,7 @@ def stats(x):
     if not len(q):
         return dict(n=0, no_line=len(x))
     us, li = (q.pred - q.actual).astype(float), (-q.spread - q.actual).astype(float)
-    p = q.pred.map(win)
+    p = q.win.astype(float)
     f, won = np.maximum(p, 1 - p), np.where(p >= .5, q.actual > 0, q.actual < 0)
     fav = q.spread != 0
     out = dict(n=len(q), no_line=len(x) - len(q), few=len(q) < FEW, first=q.date.min(), last=q.date.max(), us=ms(us), line=ms(li), closer=int((us.abs() < li.abs()).sum()), farther=int((us.abs() > li.abs()).sum()),
@@ -220,13 +240,15 @@ def check(old, new, up, sched, model, now):
         if gid not in new["void"] and when(x["made"]) + dt.timedelta(minutes=LOCK_MINUTES) > when(x["start"]):
             raise SystemExit(f"predictions: game {gid} was predicted too close to its tip")
         sane = abs(x["m"]) < 75 and 25 < x["hp"] < 140 and 25 < x["ap"] < 140 and abs(x["hp"] - x["ap"] - x["m"]) < .11
+        if x["n"] and x["hc"]:
+            raise SystemExit(f"predictions: game {gid} is on a neutral floor and has home court")
         if not sane or (x["m"] and (x["w"] >= 50) != (x["m"] > 0) and x["w"] != 50):
             raise SystemExit(f"predictions: game {gid} does not add up: {x}")
     apart = SOLVERS_APART["11" if now.astimezone(ET).month == 11 else "later"]
-    for u in up:
-        d = abs(model.check_game(u["h"], u["a"], bool(u["n"])) - model.game(u["h"], u["a"], bool(u["n"]))[2])
-        if d > apart:
-            raise SystemExit(f"predictions: the two solvers are {d:.1f} points apart on game {u['gid']}")
+    for gid, p in model.predict(sched).items():
+        d = abs(p["m"] - p["second"])
+        if not d <= apart:
+            raise SystemExit(f"predictions: the two solvers are {d:.1f} points apart on game {gid}")
 
 
 def refresh(season, sched=None, now=None):
@@ -245,7 +267,7 @@ def refresh(season, sched=None, now=None):
         score, rec = dict(n=0, no_line=0), []
     score.update(locked=len(ledger["games"]), void=len(ledger["void"]), missed=missed(ledger, model.gm))
     used = {t for g in up + rec + (replay or {}).get("rec", []) for t in (g["h"], g["a"])}
-    doc = dict(version=VERSION, season=season, made=stamp(now), through=model.gm.date.max(), sigma=F.SIGMA, n_teams=len(model.r), lock=LOCK_MINUTES, other=other,
+    doc = dict(version=VERSION, season=season, made=stamp(now), through=model.gm.date.max(), n_teams=len(model.r), lock=LOCK_MINUTES, other=other,
                teams={t: model.team(t) for t in sorted(used)}, up=up, score=score, rec=rec, replay=replay)
     save(f"locked-{season}.json.gz", ledger)
     save("now.json.gz", doc)
@@ -254,14 +276,10 @@ def refresh(season, sched=None, now=None):
 
 def replay(season):
     """What the page shows until the ledger has games: the season so far, each day from earlier games only."""
-    _, _, x = F.run((season, "seen", {}))
-    _, _, now = F.run((season, "now", {}))
-    assert list(x.gid) == list(now.gid)
-    g = F.games(season).set_index("gid")
-    x["old"] = now.pred.values
-    x["n"] = x.neutral.astype(int)
-    for a, b in (("h", "home"), ("a", "away"), ("hp", "hp"), ("ap", "ap")):
-        x[a] = x.gid.map(g[b])
+    x, _ = F.judged(F.replays(season), season)
+    gm = F.games(season).set_index("gid")
+    x["old"], x["n"] = x.gid.map(F.site(season)), (x.home == 0).astype(int)
+    x["hp"], x["ap"] = x.gid.map(gm.hp), x.gid.map(gm.ap)
     save(f"replay-{season}.json.gz", dict(score=stats(x), rec=recent(x)))
     print({k: v for k, v in stats(x).items() if k not in ("weeks", "cal")})
 

@@ -39,7 +39,7 @@ class Lock(unittest.TestCase):
 
     def test_a_locked_row_never_changes(self):
         first, _, _ = self.one({}, [ev("1", at(3))])
-        row = [*first["games"]["1"][:4], 1.0, 70.5, 69.5, 53.5, first["games"]["1"][8]]       # as if the model said so then
+        row = [*first["games"]["1"][:4], 1.0, 70.5, 69.5, 53.5, *first["games"]["1"][8:]]       # as if the model said so then
         old = dict(first, games={"1": row})
         early, _, _ = self.one(old, [ev("1", at(3))], NOW + dt.timedelta(hours=1))
         self.assertNotEqual(early["games"]["1"], row, "still open: predicted again")
@@ -80,13 +80,18 @@ class Gate(unittest.TestCase):
 
     def test_a_row_made_after_the_lock(self):
         n = copy.deepcopy(self.new)
-        n["games"]["1"][8] = at(4.5)
+        n["games"]["1"][-1] = at(4.5)
         self.refused("too close", new=n)
 
     def test_a_score_that_does_not_add_up(self):
         n = copy.deepcopy(self.new)
         n["games"]["1"][5] += 3
         self.refused("add up", new=n)
+
+    def test_home_court_on_a_neutral_floor(self):
+        n = copy.deepcopy(self.new)
+        n["games"]["1"][3] = 1
+        self.refused("neutral floor", new=n)
 
     def test_two_solvers_apart(self):
         was, P.SOLVERS_APART = P.SOLVERS_APART, {"11": -1, "later": -1}
@@ -113,12 +118,46 @@ class Gate(unittest.TestCase):
                 P.OUT, P.SOLVERS_APART = was_out, was
 
 
+class Said(unittest.TestCase):
+    """The page's path to a prediction, against the replay's: the same morning, the same games, the same numbers."""
+
+    def test_a_past_morning(self):
+        day = "2026-12-19"
+        want = P.F.replay("2026-27", start=day, stop=day)
+        b = M.L["building"]
+        want["building"] = want.home * want.h.map(b).fillna(0.0)
+        want["pred"], want["sd"], want["win"] = P.F.apply(want, M.L)
+        gm, lg = P.F.games("2026-27"), P.F.logs("2026-27")
+        m = object.__new__(P.Model)
+        m.season, m.L, m.T = "2026-27", M.L, M.T
+        m.S = P.F.Season("2026-27", gm[gm.date < day].reset_index(drop=True), lg[lg.date < day].reset_index(drop=True))
+        prior = m.S.prior("9999")
+        m.fits = [P.F.rate(m.S.clean, day, prior, s) for s in (None, P.F.ridge)]
+        m.r = m.fits[0][0]
+        got = m.predict([ev(x.gid, day + "T23:00Z", x.h, x.a, neutral=x.home == 0) for x in want.itertuples()])
+        self.assertGreater(len(want), 60)
+        for x in want.itertuples():
+            g = got[x.gid]
+            self.assertLess(abs(g["m"] - x.pred), .051)
+            self.assertLess(abs(g["w"] - 100 * x.win), .051)
+            self.assertLess(abs(g["hp"] - g["ap"] - g["m"]), .051)
+
+    def test_rest_counts_a_game_not_played_yet(self):
+        """Duke at Illinois on the 26th: with a game booked for the 25th, Duke is on its second game in two days."""
+        g = ev("1", "2026-12-26T20:00Z")
+        alone = M.predict([g])["1"]
+        after = M.predict([g, ev("2", "2026-12-25T20:00Z", C, B)])["1"]
+        self.assertEqual(alone["rest"], 0.0)
+        self.assertAlmostEqual(after["rest"], -M.L["w"]["back_to_back"], delta=.051)
+        self.assertAlmostEqual(after["m"] - alone["m"], after["rest"], delta=.11)
+
+
 class Score(unittest.TestCase):
     """By hand. Game 1: we said home by 5, line home by 3, final home by 9: misses 4 and 6. Game 2: we said away by 2,
     line home by 1, final away by 4: misses 2 and 5. Typical miss: ours sqrt((16+4)/2) = 3.16, the line's
     sqrt((36+25)/2) = 5.52. We had both winners, the line one. Game 3 has no line, so it is in neither average."""
-    X = pd.DataFrame([("1", "2026-11-03", 5., 9, -3., A, B, 0, 80, 71), ("2", "2026-11-09", -2., -4, -1., A, C, 0, 60, 64), ("3", "2026-11-09", 1., 30, None, C, B, 0, 90, 60)],
-                     columns=["gid", "date", "pred", "actual", "spread", "h", "a", "n", "hp", "ap"])
+    X = pd.DataFrame([("1", "2026-11-03", 5., 9, -3., A, B, 0, 80, 71, .67), ("2", "2026-11-09", -2., -4, -1., A, C, 0, 60, 64, .43), ("3", "2026-11-09", 1., 30, None, C, B, 0, 90, 60, .53)],
+                     columns=["gid", "date", "pred", "actual", "spread", "h", "a", "n", "hp", "ap", "win"])
 
     def test_by_hand(self):
         s = P.stats(self.X)
@@ -129,16 +168,15 @@ class Score(unittest.TestCase):
         """Three finals of this season graded from the ledger's shape; one with the site changed is void."""
         g = M.gm.head(3)
         made = "2026-10-31T12:00Z"
-        led = dict(games={x.gid: [x.date + "T23:00Z", x.home, x.away, int(x.neutral), 1.0, 71.0, 70.0, 53.5, made] for x in g.itertuples()}, void={})
+        led = dict(games={x.gid: [x.date + "T23:00Z", x.home, x.away, int(x.neutral), 1.0, 71.0, 70.0, 53.5, 11.0, 0.0, 0.0, 0.0, made] for x in g.itertuples()}, void={})
         led["games"][g.gid.iloc[2]][3] ^= 1
         d = P.graded(led, M.gm)
         self.assertEqual(list(d.actual), [int(x) for x in (g.hp - g.ap).head(2)])
         self.assertEqual(list(led["void"].values()), ["teams or site changed"])
         self.assertEqual(P.missed(led, M.gm), int((M.gm.date >= g.date.min()).sum()) - 3)
 
-    def test_win_chance(self):
-        self.assertAlmostEqual(P.win(0), .5)
-        self.assertAlmostEqual(P.win(11.26), .8413, places=4)
+    def test_calibration_uses_the_locked_chance(self):
+        self.assertEqual([(c["lo"], c["n"], c["said"]) for c in P.stats(self.X)["cal"]], [(50, 1, 57.0), (60, 1, 67.0)])
 
     def test_the_replay_is_the_forecast_test(self):
         """The replay on the page, against the published games file: the line's miss, worked out again."""
