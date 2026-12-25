@@ -2,6 +2,13 @@
   {
     "date": "2026-12-25",
     "product": "Flappy Hoops",
+    "version": "4.0.1",
+    "text": "Bug fixes: going back to the tee in an online game on a college hole no longer stops to load the hole again",
+    "to": "/hoops"
+  },
+  {
+    "date": "2026-12-25",
+    "product": "Flappy Hoops",
     "version": "4.0.0",
     "text": "College worlds: the ACC and the Big East, nine holes each, every hole its own trick, and a marathon to finish. The party leader picks NBA or CBB, then everyone votes: races and Knockout work on both, with new power-ups in college. Each hole ends with the true story behind it, and there are 21 new balls, trails and explosions. The 30 cities, records and accounts are as they were",
     "to": "/hoops"
