@@ -2396,6 +2396,61 @@
    "bugs": [
     "B396"
    ]
+  },
+  {
+   "id": "nba share of team rebounds (tmreb), season in progress",
+   "definition": "His rebounds as a share of the rebounds credited to his team's men while he was on the floor. Team rebounds are nobody's and are not in the total, as in the NBA's PCT_REB.",
+   "covers": "2026-27 on (built from ESPN; finished seasons are the NBA's own tables)",
+   "inputs": "ESPN box scores (his rebounds) and play-by-play stints (his team's)",
+   "second_calc": "2025-26 rebuilt the same way from ESPN's plays against the NBA's published values: 22 big men within 0.1 (mean 0.03); divided by every rebound they were 4.5 low on average",
+   "totals": "Minutes-weighted mean 20% (five men share it all): 19.90 rebuilt for 2025-26 against the NBA's 19.91, 19.93 for 2026-27 through Dec 23 (17.2 before)",
+   "cases": "tests_b539.py: DET-CHI Dec 3 2025 (42 and 37 rebounds by men, 47 and 40 with the teams'), and two more games",
+   "outside": "stats.nba.com usage splits, 2025-26",
+   "gate": "cloud_refresh.rebounds_gate: outside 19.5 to 20.5 is an alarm",
+   "checks": [
+    "pipeline/basketball/tests_b539.py",
+    "pipeline/basketball/cloud_refresh.py"
+   ],
+   "bugs": [
+    "B539"
+   ]
+  },
+  {
+   "id": "nba team ORB% and DRB%, season in progress",
+   "definition": "Offensive rebounds / (offensive rebounds + the opponent's defensive rebounds), team rebounds counted on both sides, as in the NBA's OREB_PCT and in our lineups. The rebound counts themselves stay the box score's.",
+   "covers": "2026-27 on (built from ESPN; finished seasons are the NBA's own tables)",
+   "inputs": "ESPN play-by-play",
+   "second_calc": "2025-26 rebuilt the same way against the NBA's published team values: 30 teams within 0.3 points (mean 0.15); on the box's player rebounds they were 4.5 low on average",
+   "totals": "The league's mean: 30.6 rebuilt for 2025-26 against the NBA's 30.5",
+   "cases": "tests_b539.py: Chicago at 15 of 47 on Dec 3 2025 (10 by men, 5 by the team)",
+   "outside": "stats.nba.com team stats, 2025-26",
+   "gate": "cloud_refresh.rebounds_gate: a team off the plays' own count by more than 0.5 points is an alarm",
+   "checks": [
+    "pipeline/basketball/tests_b539.py",
+    "pipeline/basketball/cloud_refresh.py"
+   ],
+   "bugs": [
+    "B540"
+   ]
+  },
+  {
+   "id": "nba.tracking_games: zeros and blanks in the catch-and-shoot and pull-up columns",
+   "definition": "A blank three is 0 where the box score has the man at no threes. A game where nobody has a try of either kind and the box score has shots was not tracked: those columns are blank for everyone.",
+   "covers": "2026-27 on",
+   "inputs": "the Mac's day-by-day NBA.com bundle and nba.player_games",
+   "second_calc": "savant_sql on the published table, Dec 24 2026: 2,038 of the 2,067 blank threes belong to men with no threes in the box; one game (401910184, LAL-DEN Dec 23) has no try for any of its 30 men beside 182 shots",
+   "totals": "The season totals check against NBA.com runs before this and is unchanged: a filled blank adds 0",
+   "cases": "test_tracking_games.py: a big with no threes, a man with threes and a blank, a game nobody tracked",
+   "outside": "none: NBA.com publishes no game-by-game table",
+   "gate": "the rule runs on every write of the table; tools/lab/roll.mjs compares the Lab's file with it",
+   "checks": [
+    "pipeline/dataroom/test_tracking_games.py",
+    "tools/lab/roll.mjs"
+   ],
+   "bugs": [
+    "B544",
+    "B545"
+   ]
   }
   ]
 }

@@ -33,6 +33,7 @@ jobs:
       - name: Compare with Fanspo
         id: compare
         run: |
+          set -o pipefail          # a crash must fail this step, not hand tail's success on (B546)
           LINE=$(python3 pipeline/basketball/contracts/outside_check.py | tail -1)
           echo "$LINE"
           echo "state=${LINE%%$'\t'*}" >> "$GITHUB_OUTPUT"

@@ -87,9 +87,10 @@ def shot_distance(text):
 # One game: lineups, stints, possessions, shots
 # --------------------------------------------------------------------------------------
 class Tally(dict):
-    """Counting stats for one side over a stretch of play."""
+    """Counting stats for one side over a stretch of play. oreb and dreb count every rebound, the team's own included
+    (the NBA's rebound rates do too); preb counts only the ones credited to a man, which is what his share is of."""
     KEYS = ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "ast", "tov",
-            "stl", "blk", "pf", "poss", "poss_any", "fga_paint", "fgm_paint", "ofoul", "heave")
+            "stl", "blk", "pf", "poss", "poss_any", "fga_paint", "fgm_paint", "ofoul", "heave", "preb")
 
     def __init__(self):
         super().__init__({k: 0.0 for k in self.KEYS})
@@ -1122,6 +1123,7 @@ def _parse(g, fixes=frozenset(), sat=frozenset()):
                     ft_nonfinal_miss = False
                     continue
                 t["oreb"] += 1
+                t["preb"] += bool(ath)
                 bump(ath[0] if ath else None, "oreb")
                 st["offense"], st["open"] = team, True
             elif tid == DREB_ID:
@@ -1129,6 +1131,7 @@ def _parse(g, fixes=frozenset(), sat=frozenset()):
                     ft_nonfinal_miss = False
                     continue
                 t["dreb"] += 1
+                t["preb"] += bool(ath)
                 bump(ath[0] if ath else None, "dreb")
                 pending_and1 = None
                 if st["offense"] == other:
@@ -1385,6 +1388,8 @@ class SeasonTables:
                 # team turnovers (shot clock etc.) aren't in a player's box line
                 row["TOV"] = max(row["TOV"], tot[t]["tov"])
                 row["OPP_TOV"] = max(row["OPP_TOV"], tot[o]["tov"])
+                # nor are team rebounds (B540): every one of them, for the rebound rates
+                row.update(ALL_OREB=tot[t]["oreb"], ALL_DREB=tot[t]["dreb"], OPP_ALL_OREB=tot[o]["oreb"], OPP_ALL_DREB=tot[o]["dreb"])
                 rows.append(row)
         return pd.DataFrame(rows)
 
