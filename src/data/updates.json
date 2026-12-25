@@ -9,6 +9,13 @@
   {
     "date": "2026-12-25",
     "product": "Flappy Hoops",
+    "version": "4.1.0",
+    "text": "The college holes keep records: fewest flaps, fastest and Knockout, on every ACC and Big East hole. The records board has an NBA and CBB switch. Bug fixes: going back to the tee online no longer stops to load a college hole again",
+    "to": "/hoops"
+  },
+  {
+    "date": "2026-12-25",
+    "product": "Flappy Hoops",
     "version": "4.0.0",
     "text": "College worlds: the ACC and the Big East, nine holes each, every hole its own trick, and a marathon to finish. The party leader picks NBA or CBB, then everyone votes: races and Knockout work on both, with new power-ups in college. Each hole ends with the true story behind it, and there are 21 new balls, trails and explosions. The 30 cities, records and accounts are as they were",
     "to": "/hoops"
