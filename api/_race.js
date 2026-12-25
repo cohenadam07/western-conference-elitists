@@ -459,7 +459,7 @@ export function koSettleHole(room, fins, seals, kor, now = Date.now()) {
     const t = room.totals[r.id]; if (t) t.ko = (t.ko || 0) - was + now
   }
   // the Knockout record candidates from this hole: everyone the replay saw go in, who has an account to hold it
-  room.koRec = isCollege(room) ? [] : Object.entries(vr.fins).filter(([, f]) => f).map(([id, f]) => {
+  room.koRec = Object.entries(vr.fins).filter(([, f]) => f).map(([id, f]) => {
     const p = room.players.find((q) => q.id === id)
     return p && p.acct ? { hole: vr.hole, u: p.acct.u, n: p.acct.n, k: f.k, f: f.f } : null
   }).filter(Boolean)
@@ -555,7 +555,7 @@ export function advance(room, live, fins, now, rnd = Math.random, kor = null, se
         else {
           room.final = finalOrder(room); room.phase = 'final'; room.until = now + FINAL_MS
           // (Knockout: the most KOs in the match, for the world's record: only when every hole was replayed by the server)
-          room.koMatch = room.mode === 'knockout' && !room.koVbad && !isCollege(room) ? room.players.filter((p) => p.acct && (room.koV || {})[p.id] > 0)
+          room.koMatch = room.mode === 'knockout' && !room.koVbad ? room.players.filter((p) => p.acct && (room.koV || {})[p.id] > 0)
             .map((p) => ({ world: room.world, u: p.acct.u, n: p.acct.n, ko: room.koV[p.id] })) : []
         }
       }

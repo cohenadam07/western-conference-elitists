@@ -1,6 +1,6 @@
 {
- "last_ok": "2026-12-24T21:37:46+00:00",
- "asof": "2026-12-24",
+ "last_ok": "2026-12-25T08:06:06+00:00",
+ "asof": "2026-12-25",
  "through": "2026-12-20",
  "decisions": 32561,
  "sources": [
@@ -13,5 +13,5 @@
  "front_office_over_48h": 0,
  "window": null,
  "br_execs_through": "2026-12-10",
- "br_execs_lag_days": 14
+ "br_execs_lag_days": 15
 }
