@@ -4,6 +4,7 @@ GM state is needed.
     python3 -W ignore pipeline/basketball/gm/tests_draft_rights.py
 """
 import ast
+import copy
 import datetime as dt
 import os
 import sys
@@ -112,6 +113,35 @@ class EmptyOffice(unittest.TestCase):
         self.assertTrue(s['vacancy'] and s['source'])
         self.assertEqual(self.who(ts, '2010-06-30', self.GAP)[0], ['Kerr'])
         self.assertEqual(self.who(ts, '2010-07-20', self.GAP)[0], ['Babby'])
+
+    def test_a_man_still_in_a_job_does_not_start_the_next(self):
+        # Geoff Petrie: Portland until he resigned in May 1994, then Sacramento, whose last man has no dated end. The order the teams come in is no matter
+        por = [{'team': 'ZZP', 'from': '1994-05-19', 'to': '1994-07-12', 'source': 'https://example.com', 'says': 'resigned'}]
+        jobs = [tenure('Reynolds', 'ZZS', '1989-12-19', 'day', '1994-04-24', 'offseason', ew=['1994-04-24', '1994-11-04']),
+                tenure('Petrie', 'ZZS', '1994-11-04', 'offseason', '2013-06-17', 'day', sw=['1994-04-25', '1994-11-04']),
+                tenure('Petrie', 'ZZP', '1992-04-19', 'day', '1994-05-05', 'offseason', ew=['1994-05-05', '1994-11-04']),
+                tenure('Whitsitt', 'ZZP', '1994-07-13', 'day', '2003-06-30', 'day')]
+        for ts in (copy.deepcopy(jobs), copy.deepcopy(jobs[2:] + jobs[:2])):
+            CR.date_handovers(ts, vacant=por)
+            by = {(t['person'], t['team']): t for t in ts}
+            self.assertEqual(by[('Petrie', 'ZZP')]['end'], '1994-05-18')
+            self.assertEqual((by[('Reynolds', 'ZZS')]['end'], by[('Petrie', 'ZZS')]['start']), ('1994-05-18', '1994-05-19'))
+
+    def test_a_vacancy_waits_for_the_man_who_fills_it(self):
+        # John Nash: in Philadelphia to June 17, 1990, in Washington from the 18th. The days since Bob Ferry left on the 12th are nobody's
+        ts = [tenure('Ferry', 'ZZW', '1979-07-01', 'day', '1990-06-12', 'day'), tenure('Nash', 'ZZW', '1990-06-18', 'day', '1996-04-30', 'day'),
+              tenure('Nash', 'ZZP', '1986-06-18', 'day', '1990-06-17', 'day')]
+        CR.date_handovers(ts, vacant=[])
+        self.assertEqual((ts[1]['start'], ts[1]['start_precision']), ('1990-06-18', 'day'))
+        gap = next(s for s in CR.segments_for('ZZW', ts, vacant=[]) if s['from'] <= '1990-06-14' <= s['to'])
+        self.assertEqual((gap['people'], gap['vacancy']), ([], True))
+
+    def test_only_the_days_filled_in_are_flagged(self):
+        # Bob Myers: his last seven weeks are an estimate, not the eleven years before them
+        ts = [tenure('Myers', 'ZZG', '2012-04-24', 'day', '2023-05-28', 'offseason', ew=['2023-05-28', '2023-05-28']), tenure('Dunleavy', 'ZZG', '2023-06-16', 'day', None, 'active')]
+        CR.date_handovers(ts, vacant=[])
+        flags = {s['from']: s.get('flag') for s in CR.segments_for('ZZG', ts, vacant=[]) if s['people'][0]['person'] == 'Myers'}
+        self.assertEqual(flags, {'2012-04-24': None, '2023-05-29': 'handover date estimated'})
 
     def test_the_listed_gaps_have_sources_and_fall_in_the_offseason(self):
         for v in facts.VACANT:

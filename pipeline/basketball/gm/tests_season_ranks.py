@@ -65,6 +65,14 @@ class Built(unittest.TestCase):
             for p in s['portfolio']:
                 cls.books.setdefault((s['team'], p['date']), p['value'])
         cls.today = max(d for _, d in cls.books)
+        # a July 1 when a source says nobody had the job (facts.VACANT: Portland, 1994) is on no GM's chart: what the club held that day, added up
+        # from the holdings themselves
+        import facts
+        import gm5
+        for v in facts.VACANT:
+            d, t = f"{v['from'][:4]}-07-01", PAGE.get(v['team'], v['team'])
+            if v['from'] <= d <= v['to'] and (t, d) not in cls.books:
+                cls.books[(t, d)] = gm5.pv_rates(gm5.holdings([(d, v['team'])])[(d, v['team'])], d, v['team'])[0.05]
 
     def test_every_tenure_has_its_seasons(self):
         for g, s in self.spells:

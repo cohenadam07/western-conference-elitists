@@ -100,7 +100,13 @@ def date_handovers(T, others=(), vacant=None):
             by[t['team']].append(t)
     dated_s = ('day', 'before coverage')
     dated_e = ('day', 'last seen', 'assumed', 'announced', 'successor')
-    for f, ts in by.items():
+
+    def busy(b, f, before, since):
+        """The last days of the other jobs he held on the way in: begun before one day, still going on another."""
+        return [o['end'] for o in T if o is not b and o['team'] != f and same_person(o['person'], b['person']) and o['start'] < before and o['end'] and o['end'] >= since]
+
+    # a team whose head left a job empty first: his last day there decides when he can start at the next (Geoff Petrie, Portland to Sacramento, 1994)
+    for f, ts in sorted(by.items(), key=lambda x: all(v['team'] != x[0] for v in vacant)):
         ts.sort(key=lambda t: (t['start'], t['end'] or '9999'))
         for b in ts:
             near = shift(b['start'], 7)
@@ -146,10 +152,14 @@ def date_handovers(T, others=(), vacant=None):
                         x['start'], x['start_precision'], x['handover'] = shift(last, 1), 'estimated', 'vacancy'
                         out.append((f, x['person'], f"from {x['start']} (vacancy)"))
                     continue
-                # his own start stays what the source says (published as such); only his credit begins with the vacancy
+                # his own start stays what the source says (published as such); only his credit begins with the vacancy, or once he is out of
+                # the job he came from (John Nash, Philadelphia to Washington, 1990): days nobody had are nobody's (segments_for)
+                free = max([shift(last, 1)] + [shift(x, 1) for x in busy(b, f, b['start'], shift(last, 1))])
+                if free >= b['start']:
+                    continue
                 b.setdefault('start_sourced', {'start': b['start'], 'precision': b['start_precision']})
-                b['start_window'] = [shift(last, 1), b['start']]
-                b['start'], b['start_precision'], b['handover'] = shift(last, 1), 'estimated', 'vacancy'
+                b['start_window'] = [free, b['start']]
+                b['start'], b['start_precision'], b['handover'] = free, 'estimated', 'vacancy'
                 b.setdefault('notes', []).append(f"vacancy: nobody named between {' and '.join(t['person'] for t in outgoing if t['end'] == last)} and him; credited to him")
                 out.append((f, b['person'], f"from {b['start']} (vacancy)"))
             elif b_dated:
@@ -178,9 +188,8 @@ def date_handovers(T, others=(), vacant=None):
                 cut = shift(min(last, shift(first, -1)), 1)
                 # Not while he still held a job elsewhere (review, Dec 2026: Olshey was credited at LAC and POR at once, Scheer
                 # at DEN and LAC): the outgoing head whose end is undated keeps those days instead, flagged as estimated.
-                busy = [o['end'] for o in T if o is not b and o['team'] != f and same_person(o['person'], b['person'])
-                        and o['start'] < first and o['end'] and o['end'] >= cut]
-                free = min(shift(max(busy), 1), first) if busy else cut
+                held = busy(b, f, first, cut)
+                free = min(shift(max(held), 1), first) if held else cut
                 keep = [a for a in outgoing if a['end_precision'] not in dated_e and a['end'] == shift(cut, -1)]
                 if free > cut and keep:
                     for a in keep:
@@ -284,6 +293,8 @@ def segments_for(f, T, vacant=None):
             cuts.update([t['start_window'][0], shift(t['start_window'][1], 1)])
         if t.get('end_window'):
             cuts.update([t['end_window'][0], shift(t['end_window'][1], 1)])
+        if t.get('gap_filled'):                          # only the days filled in are flagged, not the years before them
+            cuts.update([t['gap_filled'][0], shift(t['gap_filled'][1], 1)])
     cuts.add('1979-07-01')
     for r in facts.HIERARCHY:
         if r['team'] == f:
