@@ -2165,12 +2165,12 @@ function renderSplits(sr){
 
 // ---------------------------------------------------------------- shot diet (College Savant's zones)
 function renderDiet(sr, only){
-  const S = (sr ? [sr] : COACH.seasons).filter(s => s.identity && !miss(s.identity.rim));
+  const S = (sr ? [sr] : COACH.seasons).filter(s => s.identity && !miss(s.identity.fg3r));   // zones start in 2022-23, box-score threes in 2013-14
   if (!S.length) return '';
   const keys = only === 'd' ? [['o_rim', 'Rim'], ['o_mid', 'Mid-range'], ['o_fg3r', 'Threes'], ['o_trans', 'Transition']] : [['rim', 'Rim'], ['mid', 'Mid-range'], ['fg3r', 'Threes'], ['c3', 'Corner share of threes'], ['trans', 'Transition'], ['early', 'Early offense']];
   const wavg = (k, med) => { let a = 0, b = 0; for (const s of S) { const v = med ? IDX.league[s.season]?.median?.[k] : (s.values?.[k]?.[0]); if (v == null) continue; a += v * s.g; b += s.g; } return b ? a / b : null; };
   const rows = keys.map(([k, l]) => { const v = wavg(k), m = wavg(k, true); if (v == null) return ''; const d = m != null ? v - m : 0; return `<div class="srl"${tipAttr(statTip(k) + `<div class="def">his ${fmt('pct1', v)} against a D1 median of ${fmt('pct1', m)}${sr ? '' : ', games-weighted over his seasons'}</div>`)}><span>${l}</span><span class="sb"><i style="left:${d >= 0 ? 50 : 50 - Math.min(50, Math.abs(d) * 3)}%;width:${Math.min(50, Math.abs(d) * 3)}%;background:${d >= 0 ? '#C2A263' : '#8A95A3'}"></i><b style="left:50%"></b></span><span class="sn">${fmt('pct1', v)}</span></div>`; }).join('');
-  return `<div class="col wide"><h3 class="sub">${only === 'd' ? 'What he allows' : 'What he hunts'}</h3><p class="since">College Savant's shot zones, located shots, garbage time out · ${sr ? sr.season : 'his career'} against the D1 median · gold: more than D1, grey: less · hover a row</p>${rows}</div>`;
+  return `<div class="col wide"><h3 class="sub">${only === 'd' ? 'What he allows' : 'What he hunts'}</h3><p class="since">rim, mid-range and corners: College Savant's shot zones, 2022-23 on, garbage time in · ${sr ? sr.season : 'his career'} against the D1 median · gold: more than D1, grey: less · hover a row</p>${rows}</div>`;
 }
 function renderPlayTypes(){ return ''; }
 

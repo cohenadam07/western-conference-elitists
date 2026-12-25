@@ -2396,6 +2396,24 @@
    "bugs": [
     "B396"
    ]
+  },
+  {
+   "id": "CBB Coaching Savant shot-zone shares (rim, mid, c3, o_rim, o_mid) and Starters' minutes (starters_min)",
+   "definition": "The five zone shares are published from 2022-23, the first season College Savant tracks shot zones; earlier seasons say not tracked. Starters' minutes add up the five starters' minutes, averaged over the games where ESPN's box flags exactly five starters.",
+   "covers": "zones: D1-against-D1 games with play-by-play, 2022-23 on. Starters' minutes: box-score games, 2013-14 on, only those with five flagged.",
+   "inputs": "College Savant's shot zones (rebuild.py); ESPN box scores (starter flag, minutes)",
+   "second_calc": "Dec 25 2026: D1 median corner share by season from the published coach pages (0.8% in 2021-22, 20.6% in 2022-23), and flagged starters counted per team-game from the Data Room's cbb.player_games (0 of Colorado's 30 games in 2019-20 has five)",
+   "totals": "no value of a stat before its declared first season (cts.tracked)",
+   "cases": "pipeline/college/coaching/test_b519.py: the zone boundary for all five, box rows with 0, 1, 4, 5 and 6 flagged",
+   "outside": "none publishes these by coach",
+   "gate": "cts.season drops any value before the stat's first season; the Bug checks workflow runs the tests",
+   "checks": [
+    "pipeline/college/coaching/test_b519.py"
+   ],
+   "bugs": [
+    "B519",
+    "B520"
+   ]
   }
   ]
 }
