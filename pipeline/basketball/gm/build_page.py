@@ -1262,11 +1262,12 @@ def ordinal(n):
 
 # ---------------------------------------------------------------- Data Room
 DICT = {
-    'gm_tenures': ('one person in charge of one team, start to end', {
+    'gm_tenures': ('one person in charge of one team, start to end. These are the dates of the job. The GM pages count the days he was credited with, which '
+                   'can be fewer: the years under a president are the president\'s (Dave Wohl in Miami from September 1995, Bobby Webster in Toronto until 2025)', {
         'tenure_id': ('id', 'the tenure', 'this build'), 'person_id': ('id', 'the person', 'Basketball-Reference executive id, or ESPN / fact ids'), 'person': ('text', 'name', ''),
         'team': ('code', 'franchise (Charlotte 1988-2002 on New Orleans\' line)', ''), 'title': ('text', 'title held, when a source gives it', 'press releases, ESPN, Wikipedia'),
-        'start': ('date', 'first day in charge', ''), 'start_precision': ('text', 'day, game, games, month, offseason, season or before coverage; estimated: a handover the sources do not date, credited from the day after the last head\'s last known day (B31, Dec 2026)', ''),
-        'end': ('date', 'last day (empty while active)', ''), 'end_precision': ('text', 'as start_precision; active (still in charge), successor (the day before his successor\'s dated start), announced (a departure announced earlier, on the day it took effect)', ''), 'role': ('text', 'lead, shared or under only', ''),
+        'start': ('date', 'first day in the job', ''), 'start_precision': ('text', 'day, game, games, month, offseason, season or before coverage; estimated: a handover the sources do not date, credited from the day after the last head\'s last known day (B31, Dec 2026)', ''),
+        'end': ('date', 'last day in the job (empty while active)', ''), 'end_precision': ('text', 'as start_precision; active (still in charge), successor (the day before his successor\'s dated start), announced (a departure announced earlier, on the day it took effect), estimated (the job was then empty, sourced; his last day itself is not known)', ''), 'role': ('text', 'lead, shared or under only', ''),
         'confidence': ('text', 'clear, likely or disputed', ''), 'sources': ('text', 'source links, " | " between', '')}),
     'assets': ('one asset: a player, a draft pick, a swap right, cash or an exception', {
         'asset_id': ('id', 'the asset', ''), 'kind': ('text', 'player, pick, swap, cash, exception', ''), 'name': ('text', 'player name or pick label', ''),

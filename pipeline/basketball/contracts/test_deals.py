@@ -251,5 +251,29 @@ class ADealFollowsHim(unittest.TestCase):
         self.assertGreater(seen, 200)
 
 
+class SignedTheDayHisRightsMoved(unittest.TestCase):
+    """B541: Joshua Jefferson, the 28th pick in 2026, signed with Brooklyn the day Minnesota's trade of his rights went through. The trade was
+    not read, so his rookie-scale deal was typed a veteran's, with the wrong option deadlines and free agency."""
+
+    def basis(self, moves, signed, team):
+        import ast
+        import collections
+        import datetime as dt
+        src = open(os.path.join(HERE, 'build_contracts.py')).read()
+        fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == 'rookie_scale_signing')
+        led = {'x': [{'date': d, 'kind': k, 'from': f, 'to': t} for d, k, f, t in moves]}
+        ns = {'dt': dt, 'defaultdict': collections.defaultdict, '_LEDGER': led}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), 'build_contracts.py', 'exec'), ns)
+        return ns['rookie_scale_signing']('x', signed, team)
+
+    def test_the_trade_of_that_day_counts(self):
+        moves = [('2026-06-23', 'drafted', 'DRAFT', 'MIN'), ('2026-07-10', 'trade', 'MIN', 'BRK'), ('2026-07-10', 're-sign', 'BRK', 'BRK')]
+        self.assertIn('the rookie scale', self.basis(moves, '2026-07-10', 'BKN') or '')
+
+    def test_another_teams_signing_is_still_not_one(self):
+        moves = [('2026-06-23', 'drafted', 'DRAFT', 'MIN'), ('2026-07-05', 'lapsed (inferred)', 'MIN', 'POOL'), ('2026-07-10', 'sign', 'POOL', 'BRK')]
+        self.assertIsNone(self.basis(moves, '2026-07-10', 'BKN'))
+
+
 if __name__ == '__main__':
     unittest.main()

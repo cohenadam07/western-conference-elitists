@@ -24,6 +24,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
+import facts
 import grade as GR
 import ownpicks
 import salary_slots as SAL  # noqa: E402  (years of control, cost: Module 6)
@@ -428,7 +429,8 @@ EDGE = 15           # days after a season's first game: a window over the opener
 def handovers(SP):
     """([(day, share, day as it turned out)] inherited, the same left) for every spell, by its index in SP. On each day a team's shares of
     charge change, whoever's rises inherits the rise and whoever's falls leaves the fall, both valued the same day: what
-    is left always equals what is inherited. A vacancy changes hands when it ends. A window that runs over a season's
+    is left always equals what is inherited. A vacancy changes hands when it ends, except where a source says the job stood empty
+    (facts.VACANT): the last man leaves what there was that day, and his successor inherits what there is when he comes. A window that runs over a season's
     first game and ends within EDGE days is valued the day before that game at the time (the projection turns in-season,
     with no games played, on opening day), and as it turned out on its own last day: from opening day a man drafted in the
     window counts for what he became, so that is shared half and half, as his draft is (Adam, Nov 29). The shares held
@@ -443,7 +445,13 @@ def handovers(SP):
         for a in sorted({s[0] for s in L} | {shift(s[1], 1) for s in L}):
             on = [s for s in L if s[0] <= a <= s[1]]
             if not on:
-                continue                                  # a vacancy: whoever held it still does
+                # nobody in the job. Where a source says it stood empty (facts.VACANT) the last man's books close there: what the club did
+                # until his successor came is neither's (Phoenix, July 1 to 19, 2010). Otherwise whoever held it still does
+                if any(v['team'] == team and v['from'] <= a <= v['to'] for v in facts.VACANT):
+                    for k, v in cur.items():
+                        left[k].append((a, v, a))
+                    cur, win = {}, None
+                continue
             new = {s[4]: s[2] for s in on}
             tot = sum(new.values())
             new = {k: v / tot for k, v in new.items()}

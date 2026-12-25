@@ -417,20 +417,21 @@
       "checks": ["pipeline/basketball/gm/tests_bug_squash_4.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/credit.py", "pipeline/basketball/gm/tenures.py",
         "pipeline/basketball/gm/tests_fo_news.py"],
       "bugs": ["B30",
-        "B459: a firing waited for ESPN's transactions list, so Jon Horst (fired Dec 22, 2026) still showed in charge. fo_news.py reads five outlets every two hours; a change counts once two report it. Fixed Dec 22, 2026"]
+        "B459: a firing waited for ESPN's transactions list, so Jon Horst (fired Dec 22, 2026) still showed in charge. fo_news.py reads five outlets every two hours; a change counts once two report it. Fixed Dec 22, 2026",
+        "B551: a misspelt second Pete D'Alessandro, and no word that a job's dates can be longer than the days credited. Fixed Dec 25, 2026"]
     },
     {
       "id": "NBA GM Savant credit by date (nba.gm_decisions.credited; nba.gm_seasons.share)",
-      "definition": "Each decision and each game is credited to whoever was in charge on its date. A handover with an undated end: the outgoing head to the day before a dated successor ('successor'), else the incoming head from the day after the last head's last known day, flagged 'handover date estimated'. A vacancy goes to the successor, flagged, unless a co-decision-maker already covers it. A hole in Basketball-Reference's season count goes to the incumbent until a dated successor, else to the incoming head, flagged. Nobody is credited at two teams on one day: an incoming head waits for his dated end elsewhere. A successor credited over a vacancy keeps his sourced start in nba.gm_tenures. A successor named the day the outgoing head's exit was announced is credited from that day and the outgoing head's credit ends there, flagged (Dec 9 2026: before, those days were split 50/50). An open vacancy (a dated departure, nobody named since) credits its games to nobody and warns. Every credit flag reaches readers as 'credit: ...' in low_confidence.",
+      "definition": "Each decision and each game is credited to whoever was in charge on its date. A handover with an undated end: the outgoing head to the day before a dated successor ('successor'), else the incoming head from the day after the last head's last known day, flagged 'handover date estimated'. A vacancy goes to the successor, flagged, unless a co-decision-maker already covers it. A hole in Basketball-Reference's season count goes to the incumbent until a dated successor, else to the incoming head, flagged. Nobody is credited at two teams on one day: an incoming head waits for his dated end elsewhere. A successor credited over a vacancy keeps his sourced start in nba.gm_tenures. A successor named the day the outgoing head's exit was announced is credited from that day and the outgoing head's credit ends there, flagged (Dec 9 2026: before, those days were split 50/50). An open vacancy (a dated departure, nobody named since) credits its games to nobody and warns. Every credit flag reaches readers as 'credit: ...' in low_confidence. From Dec 25 2026 about 35 more summer handovers are dated from the press (facts.DATES), and moves made while a sourced gap left the job empty (facts.VACANT, five offseason gaps) are nobody's.",
       "covers": "1979-80 on; 1,917 decisions in an estimated handover window and 20 over a vacancy, all flagged; 2,705 decisions carry a credit flag; 25 handovers to a successor named the day the exit was announced, 3 decisions moved (Dec 9 build)",
       "inputs": "gm_tenures.json, facts.py, games.json",
       "second_calc": "checks_bug_squash_4.py: every decision's credited people against the sourced tenure dates, in its own code: 1,200 outside, all flagged (3,306 unflagged before); nobody at two teams on one day",
       "totals": "Each season's shares add to 1 for every team (HOU 1993-94 0.451 -> 1.000; ATL 2026-27 0.762 -> 1.000); no game credited to nobody",
-      "cases": "pipeline/basketball/gm/tests_bug_squash_4.py B31 (dated successor; dated departure; neither dated; vacancy; announced departure), B32 (a hole; the gate); Review (open vacancy, sourced start, Olshey busy elsewhere, a month-dated start); Reply08 (Houston 2020, a same-day handover, Detroit 2018 not one)",
+      "cases": "pipeline/basketball/gm/tests_bug_squash_4.py B31 (dated successor; dated departure; neither dated; vacancy; announced departure), B32 (a hole; the gate); Review (open vacancy, sourced start, Olshey busy elsewhere, a month-dated start); Reply08 (Houston 2020, a same-day handover, Detroit 2018 not one); checks_bug_squash_4.py B549 (Chris Paul 2005 to Bristow, Towns 2015 to Saunders, Kirilenko 1999 to Layden, Kwame Brown 2001 to Jordan, Mark Jackson 1987 to nobody)",
       "outside": "Toronto's 2025 draft (Murray-Boyles, Martin) credited to Ujiri, who left June 27; Seattle's June 2007 decisions to Presti (from June 7)",
       "gate": "credit.gate (out/credit_gate.json) stops the night: shares not 1, a game credited to nobody, credit outside the dates unflagged, no one in charge today; an open vacancy warns (exit 2) instead",
-      "checks": ["pipeline/basketball/gm/tests_bug_squash_4.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/credit.py"],
-      "bugs": ["B31", "B32"]
+      "checks": ["pipeline/basketball/gm/tests_bug_squash_4.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/credit.py", "pipeline/basketball/gm/tests_draft_rights.py"],
+      "bugs": ["B31", "B32", "B549: summer moves went to the next head where the handover was not dated (153 moves). Fixed Dec 25, 2026"]
     },
     {
       "id": "NBA GM Savant scouting report text (card report; nba_get_gm_profile)",
@@ -1937,7 +1938,8 @@
     "pipeline/basketball/contracts/deals.py"
    ],
    "bugs": [
-    "B376"
+    "B376",
+    "B541: a first-round pick who signed the day his rights were traded was typed a veteran (Joshua Jefferson). Fixed Dec 25, 2026"
    ]
   },
   {
@@ -2178,7 +2180,7 @@
     },
     {
       "id": "NBA GM Savant draft grades (nba.gm_decisions draft rows: turned_out, turned_out_field, field_average, field_basis, consensus_rank, at_time_note)",
-      "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: from the 2014 draft, a first-round pick is what classes.py expected of him that night less what his slot offered in that class (own row); before that, second rounds and players with no board, against the consensus board as before. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'.",
+      "definition": "As it turned out, a pick is the chosen player's first ten seasons (any team, 5% a year) less what that slot usually produces, in every draft. Beside it, turned_out_field: the same less the average of the next five he could have taken (the five highest still on the consensus board; the next five drafted where there is no board or fewer than three are left on it; null with fewer than three). Until Dec 2026 it was against one man, the best still available on the board. At the time: from the 2014 draft, a first-round pick is what classes.py expected of him that night less what his slot offered in that class (own row); before that, second rounds and players with no board, against the consensus board as before. A class is graded as it turned out only once its first season is over (July 1 after it); before that both are null, 'too early'. A pick past a board is unranked: consensus_rank null, the math keeps the first rank past the board, the row flagged 'unranked (board lists N)'. The pick is the team's it was made for: rights are followed through trades made with the draft (up to 17 days later, or as facts.RIGHTS_DEALS says with a source). A later trade leaves the pick with the team that chose him, and carries what he became.",
       "covers": "Every graded pick, 1980 on; boards 2008 on; 2,557 picks have a next-five comparison",
       "inputs": "boards.json (consensus boards), Basketball-Reference draft pages, player-season value, the pick curves",
       "second_calc": "tests_ownpicks.py rebuilds both from the row's own parts (outcome less slot_expected; outcome less the mean of the five listed), within 0.2; checks_bug_squash_4.py reads each board's size and the ranks in every note",
@@ -2186,8 +2188,8 @@
       "cases": "Serge Ibaka No. 24 2008: -545 -> +557, next five +289 (DeAndre Jordan alone set the old grade); Anthony Bennett No. 1 2013: +0.5 -> -955, next five -405; Darko Milicic No. 2 2003: -818, next five -1,175; the 2026 class too early on both (tests_ownpicks.py)",
       "outside": "The boards are archived ESPN, DraftExpress and others (boards.json sources); no outside pick grade on this scale exists",
       "gate": "tests_ownpicks.py built and checks_bug_squash_4.py after each refresh (red on failure)",
-      "checks": ["pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/grade.py", "pipeline/basketball/gm/consensus.py"],
-      "bugs": ["B36"]
+      "checks": ["pipeline/basketball/gm/tests_ownpicks.py", "pipeline/basketball/gm/checks_bug_squash_4.py", "pipeline/basketball/gm/grade.py", "pipeline/basketball/gm/consensus.py", "pipeline/basketball/gm/tests_draft_rights.py"],
+      "bugs": ["B36", "B550: picks traded weeks after the draft were credited to the team that traded for them (57 picks, Wiggins 2014 and Wilkins 1982 among them). Fixed Dec 25, 2026"]
     },
     {
       "id": "NBA GM Savant picks owned (picks_owned; the picks inside inherited, left and GM Value Added)",

@@ -599,7 +599,8 @@ def _rv(aid, team, since):
     out = collections.Counter()
     if aid.startswith('player:'):
         rw = rights_window(aid, since)
-        if rw:
+        k = rights_sold(aid, rw[2]) if rw else None
+        if rw and (k is None or since < EV[aid][k][0] or team != EV[aid][k][2]['to']):
             if season_opener_after(rw[2]) == '9999-12-31':
                 mark_live()          # rights until a season not yet on the schedule
             return _slot(*rw)
@@ -665,7 +666,7 @@ def _rv(aid, team, since):
 # from that day on: a player's actual seasons wherever he plays them (the rest of that season at the teams that held
 # him after the decision, every later season in full) plus his projection while he is still in the league; a pick
 # at its slot's expectation once it conveys (what the drafter makes of it beyond that is the draft grade), else the
-# pick model; draft rights at the slot until the season begins. An asset is never followed into what it was traded
+# pick model; draft rights at the slot until the season begins, or until they are traded in a deal not made with the draft. An asset is never followed into what it was traded
 # for (that is the trade's own credit), so nothing is counted twice: for every team-season, the credits of all its
 # decisions (with the few moves no one decided: 1979's rosters, each team's own picks, expansion drafts, the ledger's
 # repairs) add up to exactly what its players produced.
@@ -698,7 +699,7 @@ def R(aid, pos):
         # still draft rights: held along the chain from the draft (a team that signs him from the pool after they
         # were given up has signed a free agent)
         intact = rw and not any(x[2]['to'] in NON_TEAM or x[2]['from'] in NON_TEAM for x in ev[:pos + 1]
-                                if x[0] >= rw[2] and x[2]['kind'] != 'drafted')
+                                if x[0] >= rw[2] and x[2]['kind'] != 'drafted') and before_sold(aid, rw[2], pos)
         if intact and ev[pos][2]['to'] not in NON_TEAM:
             # draft rights a team holds: the slot, until the season begins (the draft grade then carries the rest)
             live = season_opener_after(rw[2]) == '9999-12-31'
@@ -842,12 +843,18 @@ def held(aid, pos):
     return _H[key]
 
 
+def before_sold(aid, draft_day, pos):
+    """Whether EV[aid][pos] comes before his rights were traded on in a later deal of its own (rights_sold)."""
+    k = rights_sold(aid, draft_day)
+    return k is None or pos < k
+
+
 def in_rights(aid, pos):
     """Draft rights still held along the chain from the draft at this event: valued at the slot (R)."""
     ev = EV[aid]
     rw = rights_window(aid, ev[pos][0]) if aid.startswith('player:') else None
     if rw and ev[pos][2]['to'] not in NON_TEAM and not any(x[2]['to'] in NON_TEAM or x[2]['from'] in NON_TEAM for x in ev[:pos + 1]
-                                                          if x[0] >= rw[2] and x[2]['kind'] != 'drafted'):
+                                                          if x[0] >= rw[2] and x[2]['kind'] != 'drafted') and before_sold(aid, rw[2], pos):
         return rw
     return None
 
@@ -974,7 +981,8 @@ def own_from(aid, d, team, games_after=None):
     ev = EV.get(aid, [])
     if aid.startswith('player:'):
         rw = rights_window(aid, d)
-        if rw and not any(x[2]['to'] in NON_TEAM or x[2]['from'] in NON_TEAM for x in ev if rw[2] <= x[0] < d and x[2]['kind'] != 'drafted'):
+        k = rights_sold(aid, rw[2]) if rw else None
+        if rw and (k is None or d <= ev[k][0]) and not any(x[2]['to'] in NON_TEAM or x[2]['from'] in NON_TEAM for x in ev if rw[2] <= x[0] < d and x[2]['kind'] != 'drafted'):
             return slot_seasons(*rw)
         pid = vid_of(aid)
         y0 = season_of(d)
@@ -1190,25 +1198,51 @@ def trades():
     return out
 
 
+# A deal made with the draft often went through days or weeks later, once the league year turned. The choice, and so the
+# grade, belongs to the team it was made for; a man traded on later was still picked by the team that picked him (B550).
+DEAL_DAYS = 17                                            # drafted June 20, 2019, official July 7: the longest wait the feeds show for one
+
+
+def made_with_the_draft(aid, day, frm, draft_day):
+    """Whether a trade of draft rights was agreed with the draft: what a source says (facts.RIGHTS_DEALS), else by the days between."""
+    import facts
+    f = facts.RIGHTS_DEALS.get((aid, day, frm))
+    return f[0] if f else (dt.date.fromisoformat(day) - dt.date.fromisoformat(draft_day)).days <= DEAL_DAYS
+
+
+def rights_chain(aid, draft_day, drafter):
+    """(who the pick was made for, whether he was already the drafting team's when it drafted him, the place in EV[aid] of the
+    first later trade of his rights or None). The chain follows the rights from the drafting team through deals made with the
+    draft. It stops when they go to the pool (a team that signs him from there signed a free agent)."""
+    ev, opener = EV.get(aid, []), season_opener_after(draft_day)
+    k = next((k for k, (d, _, e) in enumerate(ev) if d == draft_day and e['kind'] == 'drafted'), None)
+    if k is None:
+        return drafter, False, None
+    holder, already, day = ev[k][2]['to'], k > 0 and ev[k - 1][2]['to'] == ev[k][2]['to'], draft_day
+    left = [n for n in range(k + 1, len(ev)) if ev[n][0] < opener]
+    moved = False                                          # traded on this day already: a repair then only undoes a wrong order
+    while True:
+        out = [n for n in left if ev[n][0] >= day and ev[n][2]['from'] == holder and not (moved and ev[n][0] == day and ev[n][2]['kind'] == 'repair')]
+        # a trade before a repair: two deals of one day can be on file in the wrong order with repairs between them (Brandon Boston Jr. 2021)
+        n = next((n for n in out if ev[n][2]['kind'] in ('trade', 'sale') and ev[n][0] == ev[out[0]][0]), out[0] if out else None)
+        if n is None or ev[n][2]['to'] in NON_TEAM:
+            return holder, already, None
+        if not made_with_the_draft(aid, ev[n][0], holder, draft_day):
+            return holder, already, n
+        left.remove(n)
+        day, holder, moved = ev[n][0], ev[n][2]['to'], ev[n][2]['kind'] != 'repair'
+
+
 def rights_holder(aid, draft_day, drafter):
-    """(who held his draft rights when the season began or when they were given up, whether he was already the
-    drafting team's when it drafted him). The chain follows the rights: the drafting team, then any team they were
-    traded to; it stops when they go to the pool (a team that signs him from there signed a free agent)."""
-    ev = EV.get(aid, [])
-    opener = season_opener_after(draft_day)
-    holder, already, started = drafter, False, False
-    for k, (d, i, e) in enumerate(ev):
-        if e['kind'] == 'drafted' and d == draft_day:
-            started = True
-            already = k > 0 and ev[k - 1][2]['to'] == e['to']
-            holder = e['to']
-            continue
-        if not started or d < draft_day:
-            continue
-        if d >= opener or e['to'] in NON_TEAM or e['from'] != holder:
-            break
-        holder = e['to']
-    return holder, already
+    """(who the pick was made for, whether he was already the drafting team's when it drafted him)."""
+    return rights_chain(aid, draft_day, drafter)[:2]
+
+
+@lru_cache(maxsize=None)
+def rights_sold(aid, draft_day):
+    """The place in EV[aid] of the first trade of his rights that was not made with the draft, before his first season; None
+    without one. From there on he counts as the player he became, not as his slot: the draft grade is the first team's."""
+    return rights_chain(aid, draft_day, None)[2]
 
 
 SLOT_LABEL = 'graded against the slot; no consensus board exists for this draft, so no grade at the time'

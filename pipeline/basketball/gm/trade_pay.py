@@ -191,7 +191,8 @@ def player(aid, frm, day, e, tx):
         c = pick_costs(rw[0] + 1, rw[1], 1 if rw[1] <= 30 else 2)
         if c is None:
             return None, None, 'no rookie scale on file'
-        s, u = dict(GR.slot_seasons(*rw, by_class=True)), dict(GR.slot_seasons(*rw))
+        # (traded on in a later deal of its own: what he went on to give, since the draft grade stays with the team that picked him)
+        s, u = dict(GR.slot_seasons(*rw, by_class=True)), dict(GR.slot_seasons(*rw) if GR.in_rights(aid, pos) else GR.held(aid, pos))
         return {y: s.get(y, 0.0) - c[y] for y in c}, {y: u.get(y, 0.0) - c[y] for y in c}, None
     if GR.signed_and_traded(aid, pos):
         return None, None, 'a sign-and-trade: his next contract was part of it'

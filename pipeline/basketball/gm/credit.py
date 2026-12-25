@@ -73,7 +73,7 @@ def hi_of(t):
     return t['end'] if t['end_precision'] in DATED_END else t.get('end_window', [t['end'], t['end']])[1]
 
 
-def date_handovers(T, others=()):
+def date_handovers(T, others=(), vacant=None):
     """Credit by date at every change of head (B30-B32, Dec 2026; decided by Claude (chat) on Adam's behalf, for review).
     Between the outgoing heads' last known day (A) and the incoming head's first (B) the old rule let the two windows overlap
     and split the days 50/50, even when one date was exact; where Basketball-Reference's counts left a run of games to
@@ -85,12 +85,15 @@ def date_handovers(T, others=()):
       - neither dated: the incoming head has the days between A's last known day and his own first, 'handover date
         estimated' (offseason decisions go to the man who made the next season).
       - both dated, days between: a vacancy. The successor is credited with it (a season's shares add to 1), flagged.
+      - the job sourced as empty over those days (facts.VACANT, offseason only): nobody is credited with what was done in
+        them, and an undated outgoing head ends the day before (B549: the 1987 Knicks, Mark Jackson's draft).
       - nobody before B (the first head listed in 1979-80, an expansion team's first): B from the start of his window
         (1979-07-01 at the earliest), flagged.
     Someone else still in charge through B's arrival (an overlap, co-leads) is left to the hierarchy rule (resolve). A
     vacancy that a co-decision-maker or a sourced extra tenure (others) starts inside is his from its first day instead.
     Returns the changes, one line each."""
     out = []
+    vacant = facts.VACANT if vacant is None else vacant
     by = collections.defaultdict(list)
     for t in T:
         if t.get('kind', 'br') == 'br':
@@ -124,9 +127,13 @@ def date_handovers(T, others=()):
             lo_b = b['start'] if b_dated else (b.get('start_window') or [b['start']])[0]
             outgoing = [t for t in earlier if t['end'] == last or (t['end_precision'] not in dated_e and (t.get('end_window') or [t['end']] * 2)[1] >= lo_b)]
             a_dated = all(t['end_precision'] in dated_e for t in outgoing if t['end'] == last)
+            empty = next((v for v in vacant if v['team'] == f and last < v['from'] < b['start']
+                          and any(x['start_precision'] == 'day' and shift(v['to'], 1) == x['start'] for x in [b, *others] if x['team'] == f)), None) if b_dated else None
             if b_dated and a_dated:
                 if last >= b['start'] or shift(last, 1) == b['start']:
                     continue                               # a sourced overlap, or a clean handover
+                if empty and shift(last, 1) == empty['from']:
+                    continue                               # sourced as empty: nobody has those days (segments_for)
                 if any(x['team'] == f and lo_of(x) <= shift(last, 1) and shift(b['start'], -1) <= hi_of(x) for x in others):
                     continue                               # a co-decision-maker already in charge over the days between
                 fill = sorted((x for x in others if x['team'] == f and shift(last, 1) <= x['start'] < b['start'] and x['start_precision'] == 'day'),
@@ -150,6 +157,12 @@ def date_handovers(T, others=()):
                     if a['end_precision'] in dated_e:
                         continue
                     was, allowed = a['end'], (a.get('end_window') or [a['end']] * 2)[1]
+                    if empty:
+                        a['end'], a['end_precision'], a['end_line'] = shift(empty['from'], -1), 'estimated', empty['says']
+                        a['sources'] = sorted({*a['sources'], empty['source']})
+                        a.pop('end_window', None)
+                        out.append((f, a['person'], f"to {a['end']}, then nobody until {b['person']} ({b['start']})"))
+                        continue
                     a['end'], a['end_precision'] = shift(b['start'], -1), 'successor'
                     a.pop('end_window', None)
                     if a['end'] > allowed:
@@ -227,6 +240,8 @@ def co_decision_makers(T, E):
             cands.append((end, end_line, 'day'))
         sp = facts.SAME_PERSON.get(s0['name'])
         own = [t for t in by_team[f] if (same_person(t['person'], s0['name']) or (sp and t['person_id'] == sp[0])) and lo_of(t) >= s0['date']]
+        if own and lo_of(own[0]) == shift(s0['date'], 1):
+            continue                                     # the head's own hire, in the feed a day before the first day on file: no job of its own (B551)
         if own:
             cands.append((shift(lo_of(own[0]), -1), f"becomes the head Basketball-Reference lists ({own[0]['tenure_id']})", 'day'))
         elsewhere = sorted([(e['date'], 'named elsewhere: ' + e['text'][:80]) for e in E if e.get('team') and franchise(e['team'], e['date']) != f and key in norm(e['text']) and e['date'] > s0['date'] and e['level'] == 'lead']
@@ -259,7 +274,7 @@ def co_decision_makers(T, E):
     return co
 
 
-def segments_for(f, T):
+def segments_for(f, T, vacant=None):
     """Day segments with a constant set of (tenure, weight) for one franchise."""
     ts = [t for t in T if t['team'] == f]
     cuts = set()
@@ -281,6 +296,11 @@ def segments_for(f, T):
         last = shift(b, -1)
         on = [t for t in ts if lo_of(t) <= a and last <= hi_of(t)]
         if not on:
+            empty = next((v for v in (facts.VACANT if vacant is None else vacant) if v['team'] == f and v['from'] <= a and last <= v['to']), None)
+            if empty:
+                segs.append({'team': f, 'from': a, 'to': last, 'people': [], 'vacancy': True, 'date_unknown': False, 'split': None,
+                             'source': empty['source'], 'says': empty['says']})
+                continue
             before = [t for t in ts if hi_of(t) < a and t['end_precision'] == 'day']
             after = [t for t in ts if lo_of(t) > last and t['start_precision'] == 'day']
             if before and after and max(hi_of(t) for t in before) == shift(a, -1) and min(lo_of(t) for t in after) == b:

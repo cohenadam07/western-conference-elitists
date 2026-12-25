@@ -183,7 +183,9 @@ def rookie_scale_signing(br_id, signed, team):
     drafted = next((e for e in ev if e['kind'] == 'drafted'), None)
     if not drafted or drafted['date'] > signed:
         return None
-    before = [e for e in ev if e['date'] < signed and e is not drafted]
+    # (the day he signed counts: a deal struck at the draft often becomes official that day, and he signs with the team it
+    # sent him to: Joshua Jefferson, Minnesota to Brooklyn, July 10, 2026, B541)
+    before = [e for e in ev if e['date'] <= signed and e is not drafted]
     fix = {'BRK': 'BKN', 'CHO': 'CHA', 'PHO': 'PHX'}
     same = lambda e: fix.get(e['to'], e['to']) == team and abs((dt.date.fromisoformat(signed) - dt.date.fromisoformat(e['date'])).days) <= 30
     if any(e['kind'] in ('sign', 're-sign', 'claim') and not same(e) for e in before):
