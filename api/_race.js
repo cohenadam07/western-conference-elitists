@@ -51,7 +51,13 @@ export const LEAD_MS = env('RACE_LEAD_MS', 6000)      // from "hole n" to step 0
 export const CAP_MS = env('RACE_CAP_MS', 120000)      // a hole's time limit
 // (Flappy Hoops 3.0.0) …except the Road Trip, Sacramento's 9th: 30 cities in one hole, 8 minutes on its clock
 export const ROADTRIP_CAP_MS = env('RACE_RT_CAP_MS', 480000)
-export const capMsOf = (room) => (room && room.world === 'sacramento' && room.hole === 8 ? ROADTRIP_CAP_MS : CAP_MS)   // (isRoadTrip, below)
+// (4.0.0) …and the college worlds' marathons, their 9ths, the same
+export const capMsOf = (room) => (isRoadTrip(room) ? ROADTRIP_CAP_MS : CAP_MS)
+// (4.0.0) the college worlds: a race or Knockout is played on them like any other, with longer to load the hole's 3D before
+// step 0, and no Knockout records yet
+export const COLLEGE_LEAD_MS = env('RACE_CU_LEAD_MS', LEAD_MS + 3000)
+const COLLEGE = ['acc', 'bigeast']
+export const isCollege = (room) => !!(room && COLLEGE.includes(room.world))
 export const GRACE_MS = 2500          // a finish just before the cap can still arrive after it
 export const BOARD_MS = env('RACE_BOARD_MS', 9000)    // the leaderboard after each hole
 export const FINAL_MS = 180000        // the final standings, before the party drops back to the lobby
@@ -68,7 +74,7 @@ export const CLOCK_MS = 45000         // Knockout (2.13): once someone's in, at 
 export const CLOCK_T = CLOCK_MS / 1000 * 120   // …counted in the world's ticks from the first make's tick (2.13.3: the games' KO.CLOCK, 5400)
 // (Flappy Hoops 3.0.1) …except the Road Trip: 4 minutes after the first make (the games' KO.CLOCK_RT, 28800), if more was left
 export const ROADTRIP_CLOCK_MS = env('RACE_RT_CLOCK_MS', 240000)
-export const isRoadTrip = (room) => !!(room && room.world === 'sacramento' && room.hole === 8)
+export function isRoadTrip(room) { return !!(room && (room.world === 'sacramento' || isCollege(room)) && room.hole === 8) }   // (the long ones)
 export const clockTicks = (room) => (isRoadTrip(room) ? ROADTRIP_CLOCK_MS : CLOCK_MS) / 1000 * HZ
 // (2.13.3) A Knockout hole ends on its clock only once every game still out has said its own world is over (ov): never
 // before a game's own clock has. One that never says so (gone quiet, stuck) holds it this long past the clock and grace.
@@ -301,7 +307,7 @@ function startHole(room, live, i, now, rnd = Math.random) {
   room.phase = 'hole'; room.hole = i; room.until = 0
   // (Knockout: the hole's seed, for everything random in it, the same on every game)
   room.seed = room.mode === 'knockout' ? 1 + Math.floor(rnd() * 2147483646) : 0
-  room.startAt = now + LEAD_MS; room.capAt = room.startAt + capMsOf(room)
+  room.startAt = now + (isCollege(room) ? COLLEGE_LEAD_MS : LEAD_MS); room.capAt = room.startAt + capMsOf(room)
   room.koEnd = capTicks(room); room.koEarly = null; room.koHow = ''   // (Knockout, 2.13.3: the hole's end, in ticks; how it ended)
   // (the tests only, RACE_KO_DEAL: the items the boxes give, in turn, so a playtest sees every one; the games and the
   // replay all get it with the hole)
@@ -453,7 +459,7 @@ export function koSettleHole(room, fins, seals, kor, now = Date.now()) {
     const t = room.totals[r.id]; if (t) t.ko = (t.ko || 0) - was + now
   }
   // the Knockout record candidates from this hole: everyone the replay saw go in, who has an account to hold it
-  room.koRec = Object.entries(vr.fins).filter(([, f]) => f).map(([id, f]) => {
+  room.koRec = isCollege(room) ? [] : Object.entries(vr.fins).filter(([, f]) => f).map(([id, f]) => {
     const p = room.players.find((q) => q.id === id)
     return p && p.acct ? { hole: vr.hole, u: p.acct.u, n: p.acct.n, k: f.k, f: f.f } : null
   }).filter(Boolean)
@@ -549,7 +555,7 @@ export function advance(room, live, fins, now, rnd = Math.random, kor = null, se
         else {
           room.final = finalOrder(room); room.phase = 'final'; room.until = now + FINAL_MS
           // (Knockout: the most KOs in the match, for the world's record: only when every hole was replayed by the server)
-          room.koMatch = room.mode === 'knockout' && !room.koVbad ? room.players.filter((p) => p.acct && (room.koV || {})[p.id] > 0)
+          room.koMatch = room.mode === 'knockout' && !room.koVbad && !isCollege(room) ? room.players.filter((p) => p.acct && (room.koV || {})[p.id] > 0)
             .map((p) => ({ world: room.world, u: p.acct.u, n: p.acct.n, ko: room.koV[p.id] })) : []
         }
       }
