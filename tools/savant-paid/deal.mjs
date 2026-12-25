@@ -264,7 +264,7 @@ export function secondOpinion(t) {
    his share of 48; titles: the model's own odds (step, curve); price: what a chance costs (`titles`), a and point as below, and `free`, the points a game
    an average starter, who plays 34, is above that man, with `load` more for each point of `usage` over the average at his position. `off` is how many
    points a game a forecast like his misses by: the odds are then averaged over everything he may turn out to be, on a bell curve, added up in short
-   pieces that never cross a bend in the curve. */
+   pieces that never cross a bend in the curve. However badly he turns out he costs his team no more than that man: he sits, and that man plays. */
 const NODES = [[0, 128 / 225], ...[[5 - 2 * Math.sqrt(10 / 7), 322 + 13 * Math.sqrt(70)], [5 + 2 * Math.sqrt(10 / 7), 322 - 13 * Math.sqrt(70)]].flatMap(([x, w]) => [[Math.sqrt(x) / 3, w / 900], [-Math.sqrt(x) / 3, w / 900]])]
 export function crowned(w, minutes, titles, price, floor, off = 0, usage = 0) {
   const n = titles.curve.length - 1, points = (w - price.a * minutes) / (price.point * HUNDREDS)      // a game, over an average man at his position
@@ -272,16 +272,16 @@ export function crowned(w, minutes, titles, price, floor, off = 0, usage = 0) {
     const at = Math.min(Math.max(x / titles.step + n / 2, 0), n), lo = Math.floor(at), up = Math.ceil(at)
     return titles.curve[lo] * (1 - at + lo) + titles.curve[up] * (at - lo)
   }
-  const middle = points - price.free + ((price.free + (price.load || 0) * usage) * 48 * minutes) / 34
+  const sits = -price.free, middle = points - price.free + ((price.free + (price.load || 0) * usage) * 48 * minutes) / 34
   let said = off ? 0 : odds(middle)
   if (off) {
-    const ends = [...Array(33).keys()].map((i) => i / 2 - 8).concat([...Array(n + 1).keys()].map((i) => ((i - n / 2) * titles.step - middle) / off).filter((z) => Math.abs(z) < 8)).sort((a, b) => a - b)
+    const ends = [...Array(33).keys()].map((i) => i / 2 - 8).concat([...Array(n + 1).keys()].map((i) => ((i - n / 2) * titles.step - middle) / off).filter((z) => Math.abs(z) < 8), (sits - middle) / off).filter((z) => Math.abs(z) <= 8).sort((a, b) => a - b)
     for (let i = 1; i < ends.length; i++) for (const [x, much] of NODES) {
       const half = (ends[i] - ends[i - 1]) / 2, z = ends[i - 1] + half * (1 + x)
-      said += half * much * odds(middle + off * z) * Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)
+      said += half * much * odds(Math.max(middle + off * z, sits)) * Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)
     }
   }
-  return Math.max(price.titles * (said - odds(-price.free)), floor)
+  return Math.max(price.titles * (said - odds(sits)), floor)
 }
 /* What each season is worth as a share of the cap, and how much of it comes from titles in place of wins. Players under 27 end up above
    minutes times level by an amount that depends on their worth, minutes, usage, BPM and best season of the last three. `faded` is what the lines took off for the years past 30, and `back` how much of it he gets back.
@@ -294,8 +294,8 @@ export function lift(w, b, [own, plays, usage, bpm, best, below, all = 0, first 
 }
 /* The share of his fade past 30 an older player gets back: 1 is all of it, and never more, so no birthday makes anyone worth more. */
 /* The offense he carries, as far as his shooting earns it: use over the average at his position counts in full from average true shooting up and not at all
-   from three points under it. Carrying less than the average counts against a man however he shoots. */
-export const carries = (usage, shoots) => (usage <= 0 ? usage : usage * Math.max(0, Math.min(1, 1 + shoots / 0.03)))
+   from three points under it. Carrying less than the average costs nothing. */
+export const carries = (usage, shoots) => (usage <= 0 ? 0 : usage * Math.max(0, Math.min(1, 1 + shoots / 0.03)))
 export const givenBack = (b, [all, star]) => Math.max(Math.min(all + (star * above(b.s.bp.off, 2)) / 3, 1), -1)
 /* What the best keep of their minutes past 30: the same share of what the lines take off them, learned on minutes. Never more than at 30, nor, from 32
    on, than the season before. */

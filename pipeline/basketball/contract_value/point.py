@@ -10,12 +10,15 @@ eras   By wins, shown beside it: what a point costs. A price belongs to the poin
        match; put on this tab's points, that higher price would only push the best players further above what anyone has been paid.
        So the tab keeps its own, and this file checks it against real contracts instead of copying the other one.
 
-free and load are not the numbers that suit contracts best. Teams overpay for minutes and for shots (Adam, Dec 24, 2026, on Darius Acuff Jr. as the 7th
-best contract: "it's all just volume"): when a regular sat out, the man behind him was about 1.2 points per 100 under average, not the 8 that suit
-contracts best, and shots beyond what his level says won nothing (star_wins.missed). So each is the lowest number contracts allow, missing by no more
-than 1% over the best there is: on all the deals, and for `free` in every era too.
+Winning says where free and load can be; contracts only choose inside that. Teams overpay for minutes and for shots (Adam, Dec 24, 2026: "it's all just
+volume", and "there's a huge survivorship bias issue with grading heavily based on minutes"), so what they pay can't say what a minute is worth. Three
+things that have nothing to do with pay can. When a regular sat out, the man behind him was 1.2 points per 100 under average (star_wins.missed). Men signed for the
+minimum were expected at 1.5 under (forecast_fit.at_the_minimum). And 2 under is the replacement level of Basketball-Reference's VORP. Over a starter's 34 minutes that is
+.8, 1.1 and 1.4 points a game, so free runs from .8 to 1.4. Contracts would have 4 to 6.5, so it is the far end, 1.4: the most a minute can be worth. load is what a point of
+extra usage won beyond his level (star_wins.missed again, as far as he makes his shots): .05 per 100, give or take .12, so it can be 0 to .12 a game. Contracts want the most of it: .12.
+Less usage than others at his position cost nothing at all, so it is not held against anyone.
 
-The test: each season's worth solved again with `free` from 2 to 10, with `load` from 0 to .24, with five rules for how poor shooting takes usage away, and by wins with every price multiplied by .7 to 1.5. Every negotiated deal and every
+The test: each season's worth solved again with `free` from .8 to 10, with `load` from 0 to .24, with five rules for how poor shooting takes usage away, and by wins with every price multiplied by .7 to 1.5. Every negotiated deal and every
 maximum since 2006 is then set beside the worth of the season before it. A maximum counts as "at least this much": no
 miss when worth is above it. "miss" is the average miss as a share of the cap, "lean" is how far the players worth
 15% of the cap or more sit above their next deal (below, when negative), by era and for all of them. "unseen" takes each era's
@@ -23,8 +26,8 @@ numbers from the other three and says how both prices did on it.
 
   python3 pipeline/basketball/contract_value/point.py       about three minutes; writes the tests, never the numbers
 
-Run it when the rating (mix.py) or a finished season's salaries change. check.mjs fails when a lower number would do, when this one misses by over
-1% more than the best, or when titles are no closer than wins. Both are changed by hand, and then build.py,
+Run it when the rating (mix.py) or a finished season's salaries change. check.mjs fails when free or load leaves what winning allows, or when contracts would
+sooner have another number inside it. Both are changed by hand, and then build.py,
 title_price.py, forecast_fit.py and forecast.py run again. Each fall the finished season joins the last era.
 """
 import importlib.util
@@ -38,7 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 FILE = os.path.join(HERE, "point.json")
 TIMES = (0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5)
-FREE = (2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 8, 10)
+FREE = (0.8, 1.1, 1.4, 2, 3, 4, 4.5, 5, 6, 7, 8, 10)
 LOADS = (0, 0.04, 0.08, 0.12, 0.16, 0.24)
 SHOTS = (0.015, 0.03, 0.045, 0.06, 1)      # true shooting this far under his position's and extra shots are worth nothing (forecast.CLANKS); 1 counts them however he shoots
 STAR = 0.15

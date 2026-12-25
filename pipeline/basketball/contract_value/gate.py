@@ -31,7 +31,7 @@ import twos  # noqa: E402
 
 
 GATES = 6                # the tests named "gate:" in check.mjs; one missing is a failure
-DEAL_GATES = 3           # and the ones named "new deal gate:"
+DEAL_GATES = 4           # and the ones named "new deal gate:"
 OWN_GATES = 2            # and the ones named "own title gate:"
 ALARM = "NBA Savant Value tab held back: "
 DEAL_ALARM = "NBA Savant new-deal forecast held back: "

@@ -70,15 +70,15 @@ test('every money number the site and the connector show has an entry', () => {
   for (const [k, g] of [...Object.entries(G.MONEY), ...Object.entries(G.TEAM)]) whole(g, k)
   const site = readFileSync(path.join(PUB, 'savant-paid-tab.js'), 'utf8')
   const board = [...site.matchAll(/\{key: '(\w+)', label: '([^']+)', unit: 'usds?', group: 'Contract'/g)]
-  assert.equal(board.length, 12)
+  assert.equal(board.length, 13)
   for (const [, k, label] of board) assert.equal(G.MONEY[k]?.label, label, `the leaderboard calls ${k} "${label}"`)
   assert.deepEqual(FIXED.map((f) => f[0]).filter((k) => !G.MONEY[k]), [], 'in WCE Lab without an entry')
   assert.deepEqual(TEAM_MONEY.map((t) => t.key).sort(), Object.keys(G.TEAM).sort())
   // two that are not columns in the Lab: a place and a word, for the connector
   assert.deepEqual(Object.keys(G.MONEY).filter((k) => !FIXED.some((f) => f[0] === k)), ['surplusrank', 'reading'])
   assert.ok(G.RULES.some(([, t]) => t.includes('Every worth is priced by championships')), 'how stars are priced')
-  // the one number set from contracts, and how many it was set on
-  const F = MODEL.free, word = { 4: 'four', 4.5: 'four and a half', 5: 'five', 5.5: 'five and a half', 6: 'six' }[F.points]
+  // the number set from winning, and how many contracts it was compared on
+  const F = MODEL.free, word = { 1.4: '1.4', 2: 'two', 3: 'three', 4: 'four', 4.5: 'four and a half', 5: 'five', 5.5: 'five and a half', 6: 'six' }[F.points]
   assert.ok(G.MONEY.worth.how.includes(`${word} points a game under an average starter`) && G.MONEY.worth.how.includes(`${F.deals.toLocaleString('en-US')} contracts`), 'the level of a free player moved: reword worth')
   assert.ok(G.MONEY.worth.how.includes(`${String(F.load).slice(1)} of a point a game for each point of usage`), 'what usage adds moved: reword worth')
   for (const p of Object.values(FORE.players).slice(0, 50)) assert.deepEqual(Object.keys(p.if).filter((k) => !G.MOVES[k]), [], 'moves a price, with no words')
@@ -89,7 +89,7 @@ test('no name stands for two numbers, and nothing reads as a verdict', () => {
   assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), [])
   for (const [name, text] of G.RULES) { sentence(text, name); if (name !== 'The model’s view') assert.doesNotMatch(text, /overpaid|underpaid|bargain|steal\b/i, name) }
   for (const g of [...Object.values(G.MONEY), ...Object.values(G.TEAM), ...PER.map((x) => x[1])]) assert.doesNotMatch(`${g.what} ${g.how} ${g.use} ${g.not}`, /overpaid|underpaid|bargain|should (buy|sell|trade)/i, g.label)
-  for (const k of ['worth', 'addpg', 'titleodds', 'homeodds', 'worthvorp', 'worthnow', 'worthfull', 'surplus', 'deal1', 'deal3', 'deal5', 'dealnet', 'dealworth', 'extnet']) assert.ok(G.MONEY[k].what.includes(G.VIEW), `${k} does not say it is the model's view`)
+  for (const k of ['worth', 'addpg', 'titleodds', 'homeodds', 'worthvorp', 'worthnow', 'worthfull', 'surplus', 'yearnet', 'deal1', 'deal3', 'deal5', 'dealnet', 'dealworth', 'extnet']) assert.ok(G.MONEY[k].what.includes(G.VIEW), `${k} does not say it is the model's view`)
 })
 
 test('the facts in the words are the ones in the code', () => {

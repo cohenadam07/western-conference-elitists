@@ -371,8 +371,8 @@
      points of one great player are worth more than the same points spread over three good ones, because only five play. A title chance costs
      whatever makes the league worth what it is paid. A man who missed games gets the share of it he played.
        rows   pay, min, games82, how good he is (of): points per 100 over an average player at his position, and what the share of the offense he carries
-              puts him further above a man any team can have (load): points a game over a starter's minutes, less than nothing for a man who carries little
-       free   points a game an average STARTER is above a man any team can have (point.json "free", set on real contracts) */
+              puts him further above a man any team can have (load): points a game over a starter's minutes, nothing for a man who carries little
+       free   points a game an average STARTER is above a man any team can have (point.json "free", what winning says, not what teams pay) */
   var STARTER = 34;
   function priced(rows, floor, T, free) {
     var base = chance(T, -free), pay = 0, tot = 0, lo = 0, hi = 1, i;
@@ -829,7 +829,27 @@
     return (S[kept] = {F: F, by: by, list: list});
   }
 
-  var api = {STATS: STATS, PARTS: PARTS, newDeal: newDeal, likely: likely, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
+  /* One season of every contract, by itself (Adam, Dec 24, 2026: "shouldn't we just value it like by year, like we do with everyone?"): what the player
+     should be worth in it less what it pays, rookies priced like anyone else. ahead: 0 is this season, all 82 games of it for everyone at how they are playing, and
+     1 to 5 the ones after it. Money is this season's: each season is a share of its own cap. An option does not change a season's own number (`who` says there is one).
+     {season, list: [ids, most to least for the team], by: {id: {pay, worth, net, rank, lo, hi, who}}}. Out of it: under a quarter of his team's games so far (this
+     season), and seasons with no contract or no forecast. `well`: with injuries off. */
+  function oneSeason(S, F, ahead, well) {
+    var keep = S._each && S._each.F === F ? S._each : S._each = {F: F}, k = ahead + (well ? 'w' : ''), W = wholeDeals(S, F, well), H = well && healthy(S, F), y0 = +S.season.slice(0, 4) + ahead;
+    if (keep[k]) return keep[k];
+    var by = {}, list = [], was = null;
+    S.pool.forEach(function (r) {
+      var d = W.by[r.id], y = ahead && d && !d.none ? d.years[ahead] : null, v = H ? H.by[r.id] : r.fullLow ? null : r.full;
+      if (ahead ? !y : v == null) return;
+      var o = ahead ? {pay: y.pay, worth: y.worth, lo: y.lo, hi: y.hi, who: y.who} : {pay: r.pay * S.cap, worth: v * S.cap};
+      o.net = o.worth - o.pay; by[r.id] = o; list.push(r.id);
+    });
+    list.sort(function (a, b) { return by[b].net - by[a].net || a - b; });
+    list.forEach(function (id, i) { var o = by[id]; o.rank = was && Math.abs(was.net - o.net) < 1 ? was.rank : i + 1; was = o; });
+    return (keep[k] = {season: y0 + '-' + String((y0 + 1) % 100).padStart(2, '0'), by: by, list: list});
+  }
+
+  var api = {STATS: STATS, PARTS: PARTS, newDeal: newDeal, likely: likely, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, oneSeason: oneSeason, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
     statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, healthy: healthy, priced: priced, chance: chance, needs: needs, STARTER: STARTER, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

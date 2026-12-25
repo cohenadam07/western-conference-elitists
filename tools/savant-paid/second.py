@@ -312,7 +312,7 @@ def court(season):
 
 def carried(season, part, clanks=0.03):
     """{id: how much more of the offense he uses than the average at his position}, as far as his shooting earns it: all of it from the average true shooting at his
-    position up, none from three points under (`clanks`), a straight line between; less use than the average counts in full. Each over eight seasons: one back counts a
+    position up, none from three points under (`clanks`), a straight line between; less use than the average counts for nothing. Each over eight seasons: one back counts a
     quarter of the one after it for usage and half for shooting (of a season under way, `part` of it gone, the older ones are that much nearer), and 219
     possessions and 266 attempts of the average are mixed in."""
     _, rows = fitter()
@@ -331,7 +331,7 @@ def carried(season, part, clanks=0.03):
                 n[i] += w
         return {i: x / (n[i] + own) for i, x in top.items()}
     shoots = over("ts", "ts_n", 0.5, 266)
-    return {i: x * min(max(1 + shoots.get(i, 0) / clanks, 0), 1) if x > 0 else x for i, x in over("usg", "poss", 0.25, 219).items()}
+    return {i: x * min(max(1 + shoots.get(i, 0) / clanks, 0), 1) if x > 0 else 0.0 for i, x in over("usg", "poss", 0.25, 219).items()}
 
 
 def home(season, men, level):

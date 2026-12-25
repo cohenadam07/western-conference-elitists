@@ -229,8 +229,20 @@ test('the whole contract: what is left on it, an extension that has not started,
   assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(card()), card())
   // the page's first card, above this season and the new deal
   assert.ok(p.d.querySelector('#vtab .pv-o0').contains(p.d.getElementById('pvWhole')))
-  // the lists: worst first, then best, then without the deals the league prices; a tap opens the player
+  // the lists. Each season by itself first, this one to start with, rookies by the same rule as everyone; then every season left together
   const list = () => [...p.d.querySelectorAll('#pvList .pv-peer')], dollars = (x) => +x.replace(/[^\d.]/g, '') * (/K/.test(x) ? 0.001 : 1) * (/−/.test(x) ? -1 : 1), net = (b) => dollars(b.querySelector('.m b').textContent)
+  const at = () => p.words(p.d.getElementById('pvList'))
+  assert.equal(p.d.querySelector('[data-pv=yr][data-v="0"]').getAttribute('aria-pressed'), 'true')
+  for (const [k, said] of [['0', /this season alone.*Nothing from later years is in it\. Rookies are priced like everyone else/], ['2', / alone, on what the player should be by then/]]) {
+    p.tap(`[data-pv=yr][data-v="${k}"]`); assert.match(at(), said)
+    // by hand from the files: that season's salary against its cap, in today's dollars, and what is written beside it adds up. The page rounds to a million
+    const rows = list().slice(0, 10), y = `${+NOW.slice(0, 4) + +k}-${String((+NOW.slice(2, 4) + +k + 1) % 100).padStart(2, '0')}`, all = rows.map(net)
+    assert.ok(all.length === 10 && all.every((x, i) => x < 0 && (!i || x >= all[i - 1])), all.join())
+    rows.forEach((b) => { const [, w, c] = b.querySelector('small').textContent.match(/worth (−?\$[\d.]+[MK]?), paid (\$[\d.]+[MK]?)/), row = F.terms[b.dataset.go]?.y[k], own = +k ? (row[0] * cap) / F.caps[k - 1] : JSON.parse(file(`contracts/s/${NOW}.json`)).players[b.dataset.go][0]
+      assert.ok(Math.abs(dollars(c) - own / 1e6) <= 0.51 && Math.abs(dollars(w) - dollars(c) - net(b)) <= 1.1 && b.querySelector('.m').textContent.startsWith(y), b.textContent) })
+  }
+  p.tap('[data-pv=yr][data-v=all]'); assert.match(at(), /contracts/)
+  // worst first, then best, then without the deals the league prices; a tap opens the player
   const down = list().slice(0, 10).map(net); assert.ok(down.length === 10 && down.every((x, i) => x < 0 && (!i || x >= down[i - 1])), down.join())
   assert.equal(list().filter((b) => b.classList.contains('me')).length, 1, 'he is in the list, wherever he stands')
   assert.ok(list().every((b) => /^worth −?\$[\d.]+[MK]?/.test(b.querySelector('small').textContent)), 'every contract in the list says what it is worth, not only the difference')

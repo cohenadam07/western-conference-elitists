@@ -666,9 +666,10 @@ def spread(mins, age, by):
 
 def carried(usage, ts):
     """How much of the offense he carries, as the price counts it: his usage over the average at his position. A man who shoots worse than that average
-    (ts, true shooting over it) gets less credit for the extra shots, and none from CLANKS under. Carrying little counts against a man either way."""
+    (ts, true shooting over it) gets less credit for the extra shots, and none from CLANKS under. Carrying little costs nothing: when such a man
+    sat out, his team missed him no less than his level says (star_wins.missed)."""
     usage, ts = np.asarray(usage, float), np.asarray(ts, float)
-    return np.where(usage > 0, usage * np.clip(1 + ts / CLANKS, 0, 1), usage)
+    return np.maximum(usage, 0) * np.clip(1 + ts / CLANKS, 0, 1)
 
 
 def crowned(w, mins, age, usage, price, floor, titles=None):

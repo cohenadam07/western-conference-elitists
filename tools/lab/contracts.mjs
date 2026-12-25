@@ -44,7 +44,7 @@ test('every salary is the one on file, and nobody without one has a number', () 
       const mine = sal?.players[id]?.[0] || null
       assert.equal(d.v.salary?.[i] ?? null, mine, `${s} ${id}`)
       if (mine) { seen++; near(d.v.capshare[i], (100 * mine) / sal.cap, 0.00501, `${s} ${id} share`) }
-      if (!mine || mine / sal.cap < MODEL.floor) for (const k of ['worth', 'worthnow', 'worthfull', 'surplus', 'worthvorp', 'titleodds', 'homeodds', 'addpg']) assert.equal(d.v[k]?.[i] ?? null, null, `${s} ${id} ${k}`)
+      if (!mine || mine / sal.cap < MODEL.floor) for (const k of ['worth', 'worthnow', 'worthfull', 'yearnet', 'surplus', 'worthvorp', 'titleodds', 'homeodds', 'addpg']) assert.equal(d.v[k]?.[i] ?? null, null, `${s} ${id} ${k}`)
       if (!mine || mine / sal.cap < MODEL.floor) assert.equal(per(s)?.v.pm_pts?.[i] ?? null, null, `${s} ${id} per $1M`)
     })
   }
@@ -65,8 +65,8 @@ test('worth and every per-$1M number equal the second calculation in Python', as
         { const l = t.level[id]; assert.equal(d.v.addpg?.[i] != null, !!l && l[4] != null, `${s} ${id} how good`); if (l && l[4] != null) near(d.v.addpg[i], l[0], 0.0051, `${s} ${id} how good`) }
         { const h = t.home?.[id]; assert.equal(d.v.homeodds?.[i] != null, !!h && h[4] != null, `${s} ${id} his own team`); if (h && h[4] != null) near(d.v.homeodds[i], 100 * h[0], 0.0051, `${s} ${id} his own team`) }
         if (t.worth[id][1] != null) near(d.v.worthvorp[i], t.worth[id][1] * cap, 60, `${s} ${id} worth by VORP`)
-        if (t.full?.[id] && !t.full[id][1]) near(d.v.worthfull[i], t.full[id][0] * cap, 60, `${s} ${id} over a full season`)
-        else assert.equal(d.v.worthfull[i] ?? null, null, `${s} ${id} ranked over a full season on too few games`)
+        if (t.full?.[id] && !t.full[id][1]) { near(d.v.worthfull[i], t.full[id][0] * cap, 60, `${s} ${id} over a full season`); near(d.v.yearnet[i], t.full[id][0] * cap - d.v.salary[i], 60, `${s} ${id} this season's contract`) }
+        else assert.equal(d.v.yearnet[i] ?? d.v.worthfull[i] ?? null, null, `${s} ${id} ranked over a full season on too few games`)
         near(d.v.worthnow[i], (t.alone?.[id] ? t.alone[id][0] : t.worth[id][0]) * cap, 60, `${s} ${id} this season alone`)
       }
       if (d.v.salary?.[i] == null || d.v.salary[i] / cap < MODEL.floor) return
@@ -136,6 +136,8 @@ test('whole contracts: the second calculation in Python, for every player with a
   assert.ok(n > 350, `${n} contracts`)
   const [best, worst] = ['Best contracts', 'Worst contracts'].map((x) => E.presets.find((p) => p.name === x))
   assert.ok(best.rank === 'dealnet' && !best.rev && worst.rank === 'dealnet' && worst.rev, 'the two lists')
+  const [high, low] = ['Best contracts, this season', 'Worst contracts, this season'].map((x) => E.presets.find((p) => p.name === x))
+  assert.ok(high.rank === 'yearnet' && !high.rev && low.rank === 'yearnet' && low.rev, 'and the two for this season by itself')
   const [ok, not] = ['Best contracts, injuries ignored', 'Worst contracts, injuries ignored'].map((x) => E.presets.find((p) => p.name === x))
   assert.ok(ok.rank === 'dealnetwell' && !ok.rev && not.rank === 'dealnetwell' && not.rev, 'and the two with injuries ignored')
   // the Lab lists everybody for what is on a contract: a star out hurt still has his

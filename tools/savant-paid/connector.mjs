@@ -76,13 +76,17 @@ test('every player, every number, in four seasons: the answers are the second ca
       assert.equal(of(a, 'salary').value, sal.players[q.id][0], `${s} ${q.name}`)
       const w = T.worth?.[q.id], full = q.salary / sal.cap >= MODEL.floor
       if (w && full) {
-        // $2: the ratings are on file to seven decimals, which is up to $1 of a season's worth, and each answer is rounded to a dollar
-        near(of(a, 'worth').value, w[0] * sal.cap, 2, `${s} ${q.name} worth`); near(of(a, 'worthvorp').value, w[1] * sal.cap, 2, `${s} ${q.name} by VORP`)
-        near(q.worthwins, T.wins[q.id] * sal.cap, 2, `${s} ${q.name} by wins`); assert.ok(a.text.includes('by wins alone, where every point costs the same, he comes to $'), `${s} ${q.name}: the answer leaves out worth by wins`)
-        near(of(a, 'surplus').value, w[0] * sal.cap - q.salary, 2, `${s} ${q.name} worth minus pay`); assert.equal(of(a, 'surplusrank').value, T.rank[q.id], `${s} ${q.name} rank`)
-        if (T.alone?.[q.id]) near(of(a, 'worthnow').value, T.alone[q.id][0] * sal.cap, 2, `${s} ${q.name} this season alone`)
+        // $4: the ratings are on file to seven decimals. At the price since Dec 24, 2026 a point of rating is up to about $10M a season for a star, so each of its five rounded parts is up to
+        // 50 cents, and each answer is rounded to a dollar. It was $2 when a point cost half that
+        near(of(a, 'worth').value, w[0] * sal.cap, 4, `${s} ${q.name} worth`); near(of(a, 'worthvorp').value, w[1] * sal.cap, 4, `${s} ${q.name} by VORP`)
+        near(q.worthwins, T.wins[q.id] * sal.cap, 4, `${s} ${q.name} by wins`); assert.ok(a.text.includes('by wins alone, where every point costs the same, he comes to $'), `${s} ${q.name}: the answer leaves out worth by wins`)
+        near(of(a, 'surplus').value, w[0] * sal.cap - q.salary, 4, `${s} ${q.name} worth minus pay`); assert.equal(of(a, 'surplusrank').value, T.rank[q.id], `${s} ${q.name} rank`)
+        if (T.alone?.[q.id]) near(of(a, 'worthnow').value, T.alone[q.id][0] * sal.cap, 4, `${s} ${q.name} this season alone`)
         const all = T.full?.[q.id], f = of(a, 'worthfull'); assert.equal(!!all, !!f, `${s} ${q.name} over a full season`)
-        if (all) { near(f.value, all[0] * sal.cap, 2, `${s} ${q.name} over a full season`); assert.equal(!!f.low_sample, all[1], q.name) }
+        if (all) { near(f.value, all[0] * sal.cap, 4, `${s} ${q.name} over a full season`); assert.equal(!!f.low_sample, all[1], q.name) }
+        // this season's contract by itself: that, less his salary, for whoever played a quarter of his team's games
+        const y = of(a, 'yearnet'); assert.equal(!!(all && !all[1]), !!y, `${s} ${q.name} this season's contract`)
+        if (y) near(y.value, all[0] * sal.cap - q.salary, 4, `${s} ${q.name} this season's contract`)
         const up = T.title?.[q.id], o = of(a, 'titleodds'); assert.equal(!!up, !!o, `${s} ${q.name} championship value`)
         if (up) { near(o.value, 100 * up[0], 0.0051, `${s} ${q.name} championship value`); assert.equal(o.rank, up[2], `${s} ${q.name} championship rank`); near(o.playoff_minutes, up[1], 0.051, q.name); near(o.likely_low, 100 * up[3], 0.051, q.name); near(o.likely_high, 100 * up[4], 0.051, q.name) }
         const lv = T.level?.[q.id], g = of(a, 'addpg'); assert.equal(!!lv, !!g, `${s} ${q.name} how good`)
@@ -177,10 +181,14 @@ test('every number goes out with its meaning, and the words are the guide\'s', a
 
 test('questions as people ask them', async () => {
   const to = async (stat, key, more = {}) => { const a = await ask({ stat, top: 3, ...more }); assert.ok(!a.bad, `${stat}: ${a.text}`); assert.equal(a.stat.key, key, stat); return a }
-  for (const [q, k] of [['worth', 'worth'], ['Worth minus pay', 'surplus'], ['surplus value', 'surplus'], ['new deal', 'deal3'], ['next contract', 'deal3'], ['new 5-year deal', 'deal5'], ['4 year contract', 'deal4'], ['cap share', 'capshare'], ['Championship value', 'titleodds'], ['title odds', 'titleodds'], ['his team\'s title odds', 'homeodds'], ['Title chance he adds to his team', 'homeodds'], ['best players', 'addpg'], ['points added per game', 'addpg'], ['pts', 'pts'], ['Points per $1M', 'pts'], ['points per million', 'pts'],
+  for (const [q, k] of [['worth', 'worth'], ['Worth minus pay', 'surplus'], ['surplus value', 'surplus'], ['best contracts this season', 'yearnet'], ['this season alone', 'yearnet'], ['new deal', 'deal3'], ['next contract', 'deal3'], ['new 5-year deal', 'deal5'], ['4 year contract', 'deal4'], ['cap share', 'capshare'], ['Championship value', 'titleodds'], ['title odds', 'titleodds'], ['his team\'s title odds', 'homeodds'], ['Title chance he adds to his team', 'homeodds'], ['best players', 'addpg'], ['points added per game', 'addpg'], ['pts', 'pts'], ['Points per $1M', 'pts'], ['points per million', 'pts'],
     ['pm_blk', 'blk'], ['Blocks / 75', 'blk'], ['3-pointers per $1M', 'tp3'], ['VORP per $1M', 'vorp'], ['assists', 'ast75'], ['steals per $1 million of salary', 'stl']]) await to(q, k)
   const worst = await to('worst contracts', 'dealnet'), best = await to('best contracts', 'dealnet')
   assert.ok(worst.players[0].value < 0 && best.players[0].value > 0 && worst.order === 'least first')
+  // the same two for this season by itself, where each row says both sides of the difference and rookies are priced on what they are now
+  const low = await to('worst contracts this season', 'yearnet'), high = await to('best contracts this season', 'yearnet', { top: 50 })
+  assert.ok(low.order === 'least first' && low.players[0].value < 0 && high.players.every((p, i, a) => !i || p.value <= a[i - 1].value) && high.players.every((p) => Math.abs(p.worth_over_a_full_season - p.salary - p.value) <= 1), JSON.stringify(high.players[0]))
+  assert.ok(high.read_this.some((r) => /^Best and worst contracts:/.test(r)) && high.read_this.some((r) => /^Rookie and minimum deals:/.test(r)), high.read_this.join().slice(0, 300))
   const pct = await to('ast', 'ast75'); assert.ok(pct.notes.some((n) => /counted by the same thing/.test(n)))        // assist % is counted by assists
   const no = await ask({ stat: 'rapm3' }); assert.ok(no.bad && /no per-\$1M number\. Three seasons/.test(no.text), no.text)
   const typo = await ask({ stat: 'zzz' }); assert.ok(typo.bad && /Money: salary/.test(typo.text))

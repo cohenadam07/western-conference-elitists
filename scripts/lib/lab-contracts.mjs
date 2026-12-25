@@ -33,12 +33,14 @@ const TAB = 'WCE Value tab (savant-paid.js)', NEW = 'WCE new-deal forecast (cont
 export const FIXED = [
   ['salary', 'Salary', 'usd', true, '1984-85', 'The Contract tab'], ['capshare', 'Salary', 'pct1', true, '1984-85', 'The Contract tab'],
   ['yrsleft', 'Salary', 'num0', true, 'live', 'The Contract tab'], ['moneyleft', 'Salary', 'usd', true, 'live', 'The Contract tab'],
-  ['worthfull', 'Worth', 'usd', false, '2005-06', TAB], ['worth', 'Worth', 'usd', false, '2005-06', TAB], ['addpg', 'Worth', 'snum', false, '2005-06', TAB], ['titleodds', 'Worth', 'snum', false, '2005-06', TAB], ['homeodds', 'Worth', 'snum', false, 'live', TAB], ['worthvorp', 'Worth', 'usd', false, '2005-06', TAB], ['worthnow', 'Worth', 'usd', false, '2005-06', TAB], ['surplus', 'Worth', 'usds', false, '2005-06', TAB],
+  ['worthfull', 'Worth', 'usd', false, '2005-06', TAB], ['worth', 'Worth', 'usd', false, '2005-06', TAB], ['addpg', 'Worth', 'snum', false, '2005-06', TAB], ['titleodds', 'Worth', 'snum', false, '2005-06', TAB], ['homeodds', 'Worth', 'snum', false, 'live', TAB], ['worthvorp', 'Worth', 'usd', false, '2005-06', TAB], ['worthnow', 'Worth', 'usd', false, '2005-06', TAB], ['surplus', 'Worth', 'usds', false, '2005-06', TAB], ['yearnet', 'Worth', 'usds', false, '2005-06', TAB],
   ...[1, 2, 3, 4, 5].map((n) => ['deal' + n, 'New deal', 'usd', false, 'live', NEW]),
   ['dealnet', 'Whole contract', 'usds', false, 'live', WHOLE], ['dealworth', 'Whole contract', 'usd', false, 'live', WHOLE], ['extnet', 'Whole contract', 'usds', false, 'live', WHOLE], ['moneysure', 'Whole contract', 'usd', true, 'live', WHOLE], ['dealnetwell', 'Whole contract', 'usds', false, 'live', WHOLE], ['worthwell', 'Whole contract', 'usd', false, 'live', WHOLE],
   ['nextmin', 'New deal', 'num1', true, 'live', NEW], ['nextlvl', 'New deal', 'snum', false, 'live', NEW],
 ]
 export const PRESETS = [
+  { name: 'Best contracts, this season', rank: 'yearnet', cols: ['worthfull', 'salary', 'dealnet', 'yrsleft', 'addpg'] },
+  { name: 'Worst contracts, this season', rank: 'yearnet', rev: true, cols: ['worthfull', 'salary', 'dealnet', 'yrsleft', 'addpg'] },
   { name: 'Best contracts', rank: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'surplus'] },
   { name: 'Worst contracts', rank: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'surplus'] },
   { name: 'Worth over a full season', rank: 'worthfull', cols: ['worth', 'salary', 'addpg', 'mpg', 'usg'] },
@@ -136,12 +138,12 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
     const paid = S.all.map((r) => [r, at.get(r.id)]).filter(([r, i]) => i != null && r.pay >= model.floor)
     for (const [r, i] of paid) {
       if (r.worth == null) continue
-      put('worth', i, Math.round(r.worth * S.cap)); put('worthnow', i, Math.round((r.alone || r).worth * S.cap)); if (r.full != null && !r.fullLow) put('worthfull', i, Math.round(r.full * S.cap)); put('surplus', i, Math.round((r.worth - r.pay) * S.cap))
+      put('worth', i, Math.round(r.worth * S.cap)); put('worthnow', i, Math.round((r.alone || r).worth * S.cap)); if (r.full != null && !r.fullLow) { put('worthfull', i, Math.round(r.full * S.cap)); put('yearnet', i, Math.round((r.full - r.pay) * S.cap)) } put('surplus', i, Math.round((r.worth - r.pay) * S.cap))
       if (r.worthVorp != null) put('worthvorp', i, Math.round(r.worthVorp * S.cap))
       if (r.level && r.level.rank) put('addpg', i, +r.level.game.toFixed(2))
       if (r.title) put('titleodds', i, +(100 * r.title.odds).toFixed(2))
       if (r.home && r.home.rank) put('homeodds', i, +(100 * r.home.odds).toFixed(2))
-      if (r.gp < 0.6 * r.g) for (const k of ['worth', 'worthnow', 'surplus', 'worthvorp', ...(r.full != null && !r.fullLow ? ['worthfull'] : []), ...(r.title ? ['titleodds'] : []), ...(r.level && r.level.rank ? ['addpg'] : []), ...(r.home && r.home.rank ? ['homeodds'] : [])]) low(k, i)
+      if (r.gp < 0.6 * r.g) for (const k of ['worth', 'worthnow', 'surplus', 'worthvorp', ...(r.full != null && !r.fullLow ? ['worthfull', 'yearnet'] : []), ...(r.title ? ['titleodds'] : []), ...(r.level && r.level.rank ? ['addpg'] : []), ...(r.home && r.home.rank ? ['homeodds'] : [])]) low(k, i)
     }
     for (const m of paidStats) {
       const T = SP.perMillion(S, m.key), k = 'pm_' + m.key
