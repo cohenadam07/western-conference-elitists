@@ -756,7 +756,7 @@ def pricing(d, model):
     lev, mins = ahead(b, model)
     point = PT.by_season()[season(y)][1]["price"]
     a = (pays(season(y)) - point * FULL * float((mins[:, 0] * lev[:, 0]).sum())) / float(mins[:, 0].sum())
-    return {"a": a, "point": point, "season": season(y), "free": TP.free(), "load": TP.per_usage()}
+    return {"a": a, "point": point, "season": season(y), "free": TP.market()["points"], "load": TP.market()["load"], "titles": TP.market()["price"]}
 
 
 SHOWN = ("sh3", "sh2", "ft", "a3", "usg", "ast", "tov75", "oreb", "dreb", "stl", "blk", "onoff", "mpg")

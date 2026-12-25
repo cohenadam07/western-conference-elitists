@@ -260,28 +260,33 @@ export function secondOpinion(t) {
   }
 }
 
-/* A season worth w by wins, priced by titles: on a contender, in place of a man any team can have, how much likelier is a title? minutes:
-   his share of 48; titles: the model's own odds (step, curve); price: what a chance costs (`titles`), a and point as below, and `free`, the points a game
-   an average starter, who plays 34, is above that man, with `load` more for each point of `usage` over the average at his position. `off` is how many
-   points a game a forecast like his misses by: the odds are then averaged over everything he may turn out to be, on a bell curve, added up in short
-   pieces that never cross a bend in the curve. However badly he turns out he costs his team no more than that man: he sits, and that man plays. */
+/* A season worth w by wins at the price real contracts pay: on a contender, in place of a man any team can have, half for how much likelier a title gets and
+   half for wins. minutes: his share of 48; titles: the model's own odds (step, curve); price: a and point as below, what a chance costs (`titles`), `free`, the points a game
+   an average starter, who plays 34, is above that man, and `load` more for each point of `usage` over the average at his position. market: `under`, the points per 100
+   below the average where a minute stops counting, and `titles`, the half. `off` is how many
+   points a game a forecast like his misses by: the price is then averaged over everything he may turn out to be, on a bell curve, added up in short
+   pieces that never cross a bend. However badly he turns out he costs his team no more than that man: he sits, and that man plays. */
 const NODES = [[0, 128 / 225], ...[[5 - 2 * Math.sqrt(10 / 7), 322 + 13 * Math.sqrt(70)], [5 + 2 * Math.sqrt(10 / 7), 322 - 13 * Math.sqrt(70)]].flatMap(([x, w]) => [[Math.sqrt(x) / 3, w / 900], [-Math.sqrt(x) / 3, w / 900]])]
-export function crowned(w, minutes, titles, price, floor, off = 0, usage = 0) {
+export function crowned(w, minutes, titles, price, floor, off = 0, usage = 0, market = { under: 2, titles: 0.5 }) {
   const n = titles.curve.length - 1, points = (w - price.a * minutes) / (price.point * HUNDREDS)      // a game, over an average man at his position
   const odds = (x) => {
     const at = Math.min(Math.max(x / titles.step + n / 2, 0), n), lo = Math.floor(at), up = Math.ceil(at)
     return titles.curve[lo] * (1 - at + lo) + titles.curve[up] * (at - lo)
   }
-  const sits = -price.free, middle = points - price.free + ((price.free + (price.load || 0) * usage) * 48 * minutes) / 34
-  let said = off ? 0 : odds(middle)
-  if (off) {
-    const ends = [...Array(33).keys()].map((i) => i / 2 - 8).concat([...Array(n + 1).keys()].map((i) => ((i - n / 2) * titles.step - middle) / off).filter((z) => Math.abs(z) < 8), (sits - middle) / off).filter((z) => Math.abs(z) <= 8).sort((a, b) => a - b)
-    for (let i = 1; i < ends.length; i++) for (const [x, much] of NODES) {
-      const half = (ends[i] - ends[i - 1]) / 2, z = ends[i - 1] + half * (1 + x)
-      said += half * much * odds(Math.max(middle + off * z, sits)) * Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)
-    }
+  const night = (48 * minutes) / 34, bad = -market.under * minutes, sits = odds(-price.free), win = (odds(2) - sits) / (2 + price.free)      // bad: points a game, and a game is 100 possessions a side
+  const over = (x) => x + night * ((price.load || 0) * usage + price.free * (x >= 0 ? 1 : x <= bad ? 0 : (x - bad) / -bad))
+  const pays = (x) => { const v = over(x); return v <= 0 ? 0 : market.titles * (odds(v - price.free) - sits) + (1 - market.titles) * win * v }
+  if (!off) return Math.max(price.titles * pays(points), floor)
+  // where the line bends: minutes start and finish counting, he passes that man, and every point of the curve
+  const meets = (v) => { let lo = -200, hi = 200; for (let i = 0; i < 70; i++) { const m = (lo + hi) / 2; if (over(m) < v) lo = m; else hi = m } return hi }
+  const bends = [0, bad, meets(0), ...titles.curve.map((_, i) => (i - n / 2) * titles.step + price.free).filter((v) => v > 0).map(meets)]
+  const ends = [...Array(33).keys()].map((i) => i / 2 - 8).concat(bends.map((x) => (x - points) / off)).filter((z) => Math.abs(z) <= 8).sort((a, b) => a - b)
+  let said = 0
+  for (let i = 1; i < ends.length; i++) for (const [x, much] of NODES) {
+    const half = (ends[i] - ends[i - 1]) / 2, z = ends[i - 1] + half * (1 + x)
+    said += half * much * pays(points + off * z) * Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)
   }
-  return Math.max(price.titles * (said - odds(sits)), floor)
+  return Math.max(price.titles * said, floor)
 }
 /* What each season is worth as a share of the cap, and how much of it comes from titles in place of wins. Players under 27 end up above
    minutes times level by an amount that depends on their worth, minutes, usage, BPM and best season of the last three. `faded` is what the lines took off for the years past 30, and `back` how much of it he gets back.

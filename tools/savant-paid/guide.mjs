@@ -76,10 +76,11 @@ test('every money number the site and the connector show has an entry', () => {
   assert.deepEqual(TEAM_MONEY.map((t) => t.key).sort(), Object.keys(G.TEAM).sort())
   // two that are not columns in the Lab: a place and a word, for the connector
   assert.deepEqual(Object.keys(G.MONEY).filter((k) => !FIXED.some((f) => f[0] === k)), ['surplusrank', 'reading'])
-  assert.ok(G.RULES.some(([, t]) => t.includes('Every worth is priced by championships')), 'how stars are priced')
-  // the number set from winning, and how many contracts it was compared on
+  assert.ok(G.RULES.some(([, t]) => t.includes('Every worth is priced by championships and wins, half and half')), 'how stars are priced')
+  // the numbers behind the price, and how many contracts they were compared on
   const F = MODEL.free, word = { 1.4: '1.4', 2: 'two', 3: 'three', 4: 'four', 4.5: 'four and a half', 5: 'five', 5.5: 'five and a half', 6: 'six' }[F.points]
-  assert.ok(G.MONEY.worth.how.includes(`${word} points a game under an average starter`) && G.MONEY.worth.how.includes(`${F.deals.toLocaleString('en-US')} contracts`), 'the level of a free player moved: reword worth')
+  assert.ok(G.MONEY.worth.how.includes(`An average starter is ${word} points a game above that player`) && G.MONEY.worth.how.includes(`${F.deals.toLocaleString('en-US')} contracts`), 'the level of a free player moved: reword worth')
+  assert.deepEqual([F.under, F.titles], [2, 0.5], 'reword worth'); assert.ok(G.MONEY.worth.how.includes(`anything from ${F.lo} to ${F.hi}.`) && G.MONEY.worth.how.includes(`A sure title costs ${Math.round(100 * F.price)}% of the cap`), 'the price moved: reword worth')
   assert.ok(G.MONEY.worth.how.includes(`${String(F.load).slice(1)} of a point a game for each point of usage`), 'what usage adds moved: reword worth')
   for (const p of Object.values(FORE.players).slice(0, 50)) assert.deepEqual(Object.keys(p.if).filter((k) => !G.MOVES[k]), [], 'moves a price, with no words')
 })

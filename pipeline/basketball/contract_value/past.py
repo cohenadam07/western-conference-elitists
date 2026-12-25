@@ -310,7 +310,7 @@ def deals(runs, rate, mins):
         good = {i: worth[rate][i][0] for i in pay if m[i]}
         came = {i: m[i] / who[i]["mpg"] if m[i] else 0 for i in pay}
         carry = {i: model["free"]["load"] * worth[rate][i][2] for i in good}
-        W[season] = S.titled(model["titles"], pay, m, good, came, model["floor"], model["free"]["points"], carry)["worth"]
+        W[season] = S.titled(model["titles"], pay, m, good, came, model["floor"], model["free"], carry)["worth"]
     out = []
     for c in load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
         a = c["seasons"][0]

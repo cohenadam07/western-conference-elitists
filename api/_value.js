@@ -124,7 +124,7 @@ async function player(args, meta, season) {
       add('worth', q.worth, { usual_miss: miss, ...(q.likely ? { likely_low: q.likely[0], likely_high: q.likely[1] } : {}) }); add('worthvorp', q.worthvorp); add('worthnow', q.worthnow); add('worthfull', q.worthfull, q.worthfull_low ? { low_sample: true } : {})
       if (q.worthfull != null && !q.worthfull_low) add('yearnet', q.worthfull - q.salary)
       add('surplus', q.surplus, { usual_miss: miss, reading: q.reading, reading_means: READ[q.reading] }); add('surplusrank', q.rank, { of: file.salaries })
-      L.push(`The model has his play worth ${dollars(q.worth)}${q.worthvorp != null ? ` (his box score, then what his lineups did beyond it) and ${dollars(q.worthvorp)} by VORP alone` : ''}: ${dollars(Math.abs(q.surplus))} ${side} than his pay, ${ordinal(q.rank)} of ${file.salaries} by that gap.${q.worthwins != null ? ` Worth is priced by how much likelier he makes a title; by wins alone, where every point costs the same, he comes to ${dollars(q.worthwins)}.` : ''} `
+      L.push(`The model has his play worth ${dollars(q.worth)}${q.worthvorp != null ? ` (his box score, then what his lineups did beyond it) and ${dollars(q.worthvorp)} by VORP alone` : ''}: ${dollars(Math.abs(q.surplus))} ${side} than his pay, ${ordinal(q.rank)} of ${file.salaries} by that gap. `
         + (q.reading === 'apart' ? 'The two methods disagree about him, so give both and lean on neither.' : q.reading === 'even' ? `That is inside the model's usual miss at his level (${dollars(miss)}), so it is too close to call.` : `That is bigger than the model's usual miss at his level (${dollars(miss)}).`))
       if (q.addpg != null) {
         const [rank, of, minutes, lo, hi] = q.level, thin = rank == null || q.games < 0.6 * q.of
