@@ -84,7 +84,7 @@ class Rules(unittest.TestCase):
             self.P.PAY[('MIL', 2020)] = keep
 
     def test_salaries_the_league_took_off_the_books(self):
-        """B511: Teletovic, Asik and Mozgov were paid and not counted. With them the Bucks and Magic read as taxpayers, which they were not."""
+        """B515: Teletovic, Asik and Mozgov were paid and not counted. With them the Bucks and Magic read as taxpayers, which they were not."""
         T = json.load(open(os.path.join(DATA, 'team_payroll_history.json')))['teams']
         for k in ('2018-19|MIL', '2019-20|MIL', '2019-20|ORL'):
             self.assertFalse(T[k]['reported_taxpayer'], k)

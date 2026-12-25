@@ -59,7 +59,7 @@ CAREER_ENDING = {
     ('boshch01', 'MIA'): {'seasons': ('2017-18', '2018-19'), 'rule': 'career_ending_2017',
                           'source': 'https://www.hoopsrumors.com/2017/07/heat-officially-waive-chris-bosh.html',
                           'fact': 'Heat waived Bosh after a medical review ruled his illness career-ending; his salary no longer counts against their cap'},
-    # B511 (Dec 24, 2026): three granted after Bosh's and never listed here. With them out, three team-seasons our payrolls put
+    # B515 (Dec 24, 2026): three granted after Bosh's and never listed here. With them out, three team-seasons our payrolls put
     # over the tax line (MIL 2018-19 and 2019-20, ORL 2019-20) are under it, as the league's lists of taxpayers have them.
     ('teletmi01', 'MIL'): {'seasons': ('2018-19', '2019-20', '2020-21'), 'rule': 'career_ending_2017',
                            'source': 'https://www.nbcsports.com/nba/news/bucks-get-mirza-teletovics-salary-excluded-from-salary-cap-luxury-tax',

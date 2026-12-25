@@ -1,5 +1,5 @@
 """fill_excluded.py: mark the salaries the league took off a team's books (build_history.CAREER_ENDING) in the rows on file, and
-rewrite team_salary_listed (the plain sum of the rows that count) from the rows, and nothing else (B511).
+rewrite team_salary_listed (the plain sum of the rows that count) from the rows, and nothing else (B515).
 
 A full build_history.py run needs two source caches that are on no disk (B70, as fill_tax_bills.py explains), so a grant added to
 CAREER_ENDING is written into the rows here, by the same function, in the place a rebuild writes it. Three older totals left behind by corrected rows (IND 2003-04, POR 2009-10,
