@@ -21,7 +21,7 @@ Run `dictionary` for anything not listed here; this covers the tables most analy
 | Table | Use it for |
 |---|---|
 | `cbb.player_stats` | every CBB Savant card stat: `raw`, `adjusted` (opponent-adjusted where it applies), `sample` |
-| `cbb.player_seasons` | team, position in `pos` (Guard, Wing, Big), class, age, height, minutes, possessions, tier, conference, recruiting |
+| `cbb.player_seasons` | team, position in `pos` (Guard, Wing, Forward, Center), class, age, height, minutes, possessions, tier, conference, recruiting |
 | `cbb.possessions` | possession level, 2025-26 on: fives on the floor, garbage-time and clutch flags. Games whose play-by-play does not match the box score (`cbb.games.pbp_ok = 0`, about 2%) are left out, so count games before reading a team total |
 | `cbb.coaching_stints`, `cbb.coaching_units`, `cbb.coaching_rotation`, `cbb.coaching_decisions` | lineups, rotations, decisions |
 | `cbb.pro_links` | college players who reached the NBA, with both ids |
