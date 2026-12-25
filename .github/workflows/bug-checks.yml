@@ -121,7 +121,11 @@ jobs:
       # imports the CBB build itself (build -> adjust -> scipy; xfg -> sklearn, joblib), Dec 18 2026.
       - run: pip install --quiet "numpy>=2.0" "pandas>=2.2" pyarrow certifi requests pyyaml "nba_api==1.12.0" scipy "scikit-learn==1.9.0" joblib
 
+      # The token is for dataroom_stale.mjs, which downloads one published season with gh. Without it the call counts against
+      # the runner's shared address, and on Dec 25 2026 GitHub turned it away as over the limit. It can only read (above).
       - name: The bug-squash tests
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: npm run check:bug-squash
       # the Control Room's own tests, B93 among them: its built scripts hold nothing their sources lack
       - name: The Control Room
