@@ -1,6 +1,6 @@
 # College Basketball Savant 1.7.0
 
-## The predictive rating (Dec 25, 2026; built, not on the site)
+## The predictive rating (Dec 25, 2026; draft)
 
 `pipeline/college/forecast.py` predicts a game's margin. The ratings the site shows say how a team has played, and every
 adjusted stat reads them, so they are untouched. This one starts each team from the Savant value of the men on it.
@@ -19,6 +19,21 @@ adjusted stat reads them, so they are untouched. This one starts each team from 
 - PR 349's level fix (one constant a stat) does not move it: 11.458 and 11.544 both ways. Value's features are centered.
 - It needs no rebuild. Run `forecast.py test --seen` again after PR 343, whose positions and weights do change value.
 - Known gap: it does not know who is hurt.
+
+### CBB Predictions (`/cbb-predictions`, draft)
+
+`predictions.py` runs after every college refresh and writes `public/cbb/predictions/`. Each coming D1 game is predicted
+again by every run until an hour before tip; then its row in `locked-<season>.json.gz` never changes. The scoreboard
+counts only those rows. Games before the first locked one are a replay, kept apart and labelled.
+
+- Void, never counted, and said on the page: a tip moved ahead of its lock, or a changed site or opponent. Finals with no
+  locked row are counted and said too.
+- A failed check writes nothing. The page keeps its last good file, `cbb-predictions` goes red in the Control Room, and
+  CBB Savant still publishes.
+- **To ship:** 1. merge PR 343 first, then rerun `forecast.py test --seen` and `predictions.py replay` and update the
+  numbers above. 2. Run the refresh with `mode=dry`: it is the first time `predictions.py` asks ESPN's scoreboard itself
+  (the draft's games came from ESPN's other public address, which the cloud container can reach). 3. Set the date in
+  `src/data/updates.json`. 4. Merge with Adam's go, start `mode=once`, and check the live page.
 
 ## What's new in 1.7.0 (Dec 2026): 22 stats ESPN's play-by-play already held
 

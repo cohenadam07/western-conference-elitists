@@ -2413,6 +2413,24 @@
     "bugs": [
       "none: a new measure"
     ]
+  },
+  {
+   "id": "CBB Predictions scoreboard (public/cbb/predictions, /cbb-predictions)",
+   "definition": "Typical miss: the square root of the average squared difference between predicted and final margin. Shown for the locked predictions and for the closing line over the same games. A prediction locks 60 minutes before tip",
+   "covers": "D1 against D1, games with a closing line. Locked games from the page's first day; Nov 1 to Dec 23, 2026 (2,233 games) as a separate, labelled replay",
+   "inputs": "forecast.py's rating; ESPN's schedule, finals and closing lines. The line is never an input to a prediction",
+   "second_calc": "Each coming margin again by forecast.ridge: 0.58 points apart on average over the first 109 games, 4.5 at most. The replay's closing-line miss is worked out again from public/cbb/games",
+   "totals": "A locked row never changes and is never dropped; home score less away score is the margin; no more games graded than locked; voided and missed games are counted on the page",
+   "cases": "test_predictions.py Score (three games worked by hand: 3.16 and 5.52), Lock and Gate",
+   "outside": "The closing line itself, shown beside ours: 11.74 against 12.55 over the replay",
+   "gate": "predictions.py check, before anything is written: a failure keeps the last good files and turns cbb-predictions red in the Control Room",
+   "checks": [
+    "pipeline/college/test_predictions.py",
+    "tools/cbb-predictions/check.mjs"
+   ],
+   "bugs": [
+    "none: a new measure"
+   ]
   }
   ]
 }

@@ -22,6 +22,7 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `identity.py` | Who everyone is: one source per field |
 | `aggregate.py` | One formula per stat. `rates()` serves seasons, splits and games alike. `one_man_per_id()`: when ESPN puts two men under one id, the man its record names keeps his own schools' games (`SHARED_ID_TEAMS`, checked by hand); an id not in that list is left out |
 | `ratings.py` | Our team ratings, the market's, and the walk-forward test |
+| `predictions.py` | The predictions page's data: coming games, the locked ledger and its scoreboard (`cloud_run.sh` runs it after each refresh). `npm run check:cbb-predictions` |
 | `forecast.py` | The predictive rating (how a team will play next, started from Savant value) and its day-by-day test; `ratings.py` stays the rating the site shows and every adjusted stat reads. `npm run check:cbb-forecast` |
 | `adjust.py` | Opponent adjustment and the transfer test that picks the method |
 | `positions.py` | Guard, wing, big: box estimate, height and listing blended, plus a size rule. `relabel` puts every player on the published scales and cuts (what `full_build.sh` runs); without it the script chooses them anew, which needs NBA Savant's old three positions |

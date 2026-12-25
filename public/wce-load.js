@@ -62,6 +62,7 @@
     'nba-draft-savant': ['paper', 'draft'], 'draft-savant': ['paper', 'draft'],
     'cbb-savant': ['college', 'college'], 'college-basketball-savant': ['college', 'college'],
     'cbb-coaching-savant': ['college', 'coach'], 'college-basketball-coaching-savant': ['college', 'coach'],
+    'cbb-predictions': ['paper', 'college'],
     'cfb-savant': ['sticker', 'college'], 'college-football-savant': ['sticker', 'college'],
     'nfl-savant': ['pixel', 'nfl'], 'football-savant': ['pixel', 'nfl'], 'game': ['pixel', 'nfl'],
     'nfl-coaching-savant': ['pixel', 'coach'], 'coaching-savant': ['pixel', 'coach'],

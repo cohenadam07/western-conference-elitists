@@ -32,7 +32,8 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
-import numpy as np
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # many() runs a process a season; their threads fought (minutes, not seconds)
+import numpy as np  # noqa: E402
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))

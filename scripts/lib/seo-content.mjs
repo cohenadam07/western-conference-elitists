@@ -25,6 +25,7 @@ const ld = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).re
 export const PRODUCTS = [
   { name: 'NBA Savant', href: '/nba-savant', blurb: 'Every NBA player, every season back to 1979-80: percentile sliders, shot charts, and comps.' },
   { name: 'CBB Savant', href: '/cbb-savant', blurb: 'Every men\'s Division I player: opponent-adjusted percentiles by position, RAPM, shot zones, lineups and team ratings, refreshed after every night of games.' },
+  { name: 'CBB Predictions', href: '/cbb-predictions', blurb: 'A predicted score and win chance for every game between two Division I teams, locked before tip, with a scoreboard of every miss against the betting line.' },
   { name: 'International Savant', href: '/international-savant', blurb: 'EuroLeague, EuroCup and Next Gen players on percentile bars: adjusted for schedule, ranked at their position, with RAPM, shot zones, lineups and team ratings, back to 2000-01. More leagues to come.' },
   { name: 'NFL Savant', href: '/nfl-savant', blurb: 'Every NFL player back to 1999, ranked against the men who play his position, with throw maps, run-gap maps and comps.' },
   { name: 'CFB Savant', href: '/cfb-savant', blurb: 'Every FBS player and team since 2009: opponent-adjusted percentiles by position, an All-Savant team lined up at the snap, and an objective 12-team playoff field with odds.' },
@@ -149,6 +150,19 @@ export const TOOLS = {
       { html: 'For the NBA version, see <a href="/nba-savant">NBA Savant</a>, and for prospects, <a href="/nba-draft-savant">NBA Draft Savant</a>.' },
     ],
   },
+  'cbb-predictions.html': {
+    name: 'CBB Predictions',
+    title: 'CBB Predictions: College Basketball Scores & Win Chances | WCE',
+    description:
+      'A predicted score and win chance for every Division I men\'s basketball game, locked before tip and scored in public against the closing betting line.',
+    look: 'soft',
+    heading: 'What is CBB Predictions?',
+    about: [
+      'CBB Predictions is a free page from Western Conference Elitists with a predicted score and a win chance for every coming men\'s college basketball game between two Division I teams. Tap a game to see how much comes from team strength and how much from home court.',
+      'Each team starts the season from the Savant value of the men on it and is moved by every result after that, adjusted for opponent, site and pace. Predictions lock at least an hour before tip, and the scoreboard shows how far off they were beside the closing betting line. They do not know who is hurt. It is the model\'s view, not a verdict.',
+      { html: 'Player numbers come from <a href="/cbb-savant">CBB Savant</a>. For head coaches, see <a href="/cbb-coaching-savant">CBB Coaching Savant</a>.' },
+    ],
+  },
   'international-savant.html': {
     name: 'International Savant',
     title: 'International Savant: EuroLeague & EuroCup Player Percentiles | WCE',
@@ -203,6 +217,7 @@ export const CLEAN = {
   'basketball-coaching-savant.html': { path: '/nba-coaching-savant', was: 'Basketball Coaching Savant' },
   'college-basketball-coaching-savant.html': { path: '/cbb-coaching-savant', was: 'College Basketball Coaching Savant' },
   'college-basketball-savant.html': { path: '/cbb-savant', was: 'College Basketball Savant' },
+  'cbb-predictions.html': { path: '/cbb-predictions' },
   'college-football-savant.html': { path: '/cfb-savant', was: 'College Football Savant' },
   'international-savant.html': { path: '/international-savant' },
   'draft-savant.html': { path: '/nba-draft-savant', was: 'Draft Savant' },

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CBB Predictions: College Basketball Scores &amp; Win Chances | WCE</title>
+<meta name="description" content="A predicted score and win chance for every Division I men's basketball game, locked before tip and scored in public against the closing betting line.">
+<link rel="canonical" href="https://wcehoops.com/cbb-predictions">
+<script src="/wce-load.js"></script>
+<script src="/wce-nav.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ECEBE8;--card:#fff;--sunk:#F6F5F2;--ink:#191B1F;--mut:#4E535B;--line:#E1E0DC;--track:#D9D7D0;--surface:#fff;--muted:#4E535B;--faint:#5F646C;--navy:#22395A;--gold:#C2A263;--red:#BC3A2C;
+--disp:Newsreader,Georgia,serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+h1{font:600 clamp(30px,7vw,44px)/1.05 var(--disp);margin:20px 0 0;letter-spacing:-.01em}
+h1::after{content:"";display:block;width:56px;height:3px;background:var(--gold);margin:10px 0 0}
+.sub{margin:10px 0 0;color:var(--mut);max-width:62ch}
+h2{font:600 26px/1.15 var(--disp);margin:0 0 4px}
+h3{font-size:16px;margin:0 0 2px}
+.tabs{display:flex;gap:4px;margin:18px 0 14px;border-bottom:1px solid #cfcdc6}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:44px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer}
+.tabs [aria-selected=true]{color:var(--ink);border-color:var(--gold)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.seg{display:flex;background:var(--card);border:1px solid #cfcdc6;border-radius:8px;overflow:hidden;flex:1 1 300px}
+.seg button{flex:1;border:0;background:none;min-height:44px;padding:4px 6px;font-size:14px;font-weight:600;line-height:1.2;color:var(--mut);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg small{display:block;font-weight:500;font-size:12.5px}
+.seg [aria-pressed=true]{background:var(--navy);color:#fff}
+#find{flex:1 1 200px;min-height:44px;border:1px solid #cfcdc6;border-radius:8px;background:var(--card);padding:8px 12px;font-size:16px}
+#find::placeholder{color:var(--mut)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;align-items:start}
+.g{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.g>button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 14px 11px;cursor:pointer}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);margin-bottom:8px}
+.t{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:3px 0}
+.b{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:600 10.5px/1 var(--mono);color:#fff;letter-spacing:-.03em}
+.b img{position:absolute;inset:-1px;width:36px;height:36px;object-fit:contain;background:var(--card)}
+.nm{font-weight:600;line-height:1.2}.nm small{font-weight:500;font-size:13px;color:var(--mut);white-space:nowrap}
+.sc{font:600 26px/1 var(--disp);color:var(--mut)}.w .sc{color:var(--ink)}
+.wp{display:flex;height:26px;border-radius:5px;overflow:hidden;background:var(--track);margin-top:9px;font:600 13px/26px var(--mono)}
+.wp i{font-style:normal;padding:0 8px;white-space:nowrap}.wp .f{background:var(--navy);color:#fff}.wp .r{margin-left:auto}
+.wp.flip .f{text-align:right;margin-left:auto}.wp.flip .r{margin-left:0}
+.say{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:8px}.say b{font-weight:600}.say u{color:var(--navy);text-underline-offset:3px}
+.why{background:var(--sunk);border-top:1px solid var(--line);padding:12px 14px 14px;font-size:14.5px}
+.why p{margin:10px 0 0}.why dl{margin:0;display:grid;gap:7px}
+.why dl div{display:flex;justify-content:space-between;gap:12px}.why dt{color:var(--mut)}.why dd{margin:0;font-weight:600;text-align:right}
+.why .sum{border-top:1px solid #cfcdc6;padding-top:7px}.why .sum dt{color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}th{font-weight:500;color:var(--mut);text-align:right;padding:4px 0 4px 10px}td{text-align:right;padding:5px 0 5px 10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.note{font-size:14px;color:var(--mut);margin:12px 0 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 16px;margin-bottom:12px}
+.replay{background:#F4ECDA;border:1px solid var(--gold);border-radius:10px;padding:12px 14px;margin:18px 0 12px;font-size:15px}
+.more{margin-top:10px;min-height:44px;border:1px solid #cfcdc6;background:none;border-radius:8px;padding:0 14px;font-weight:600;cursor:pointer}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.big div{border-top:3px solid var(--navy);padding-top:8px;font-size:13.5px;line-height:1.35;color:var(--mut)}
+.big div:nth-child(2){border-color:var(--gold)}.big div:nth-child(3){border-color:#a9a69c}
+.big b{display:block;font:600 clamp(28px,8vw,40px)/1 var(--disp);color:var(--ink);margin-bottom:4px}
+svg{display:block;width:100%;height:230px;margin-top:10px;overflow:visible}svg text{font:500 13px var(--body);fill:var(--mut)}
+.cal{display:grid;gap:12px;margin-top:14px}.cal>div{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+.cal .l{display:flex;justify-content:space-between;font-size:14px}.cal .l span{color:var(--mut)}
+.tr{position:relative;height:24px;background:var(--track);border-radius:4px}.tr i{position:absolute;inset:0 auto 0 0;background:var(--navy);border-radius:4px;color:#fff;font:600 13px/24px var(--mono);text-align:right;padding-right:8px}
+.tr s{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--gold);box-shadow:0 0 0 1.5px #fff}
+.two{display:grid;gap:12px}@media(min-width:840px){.two{grid-template-columns:1fr 1fr}.two .panel{margin:0}.two{margin-bottom:12px}}
+.how li{margin:6px 0}.how ul{padding-left:20px;margin:8px 0 0}
+footer{padding:18px 0 40px;font-size:14px;color:var(--mut)}footer a,.how a{color:var(--navy)}
+[hidden]{display:none!important}
+@media(max-width:420px){.res th:nth-child(4),.res td:nth-child(4){display:none}}
+</style></head>
+<body class="home-open">
+<wce-nav style="display:block;min-height:60px"></wce-nav>
+<main class="wrap" id="home">
+<h1>CBB Predictions</h1>
+<p class="sub">Every game between two Division I teams, predicted from the Savant value of the men on each team and every result so far. It is the model's view, not a verdict.</p>
+<div class="tabs" role="tablist"><button role="tab" id="t-games" aria-controls="games" aria-selected="true">Games</button><button role="tab" id="t-score" aria-controls="score" aria-selected="false">Scoreboard</button></div>
+
+<section id="games" role="tabpanel" aria-labelledby="t-games">
+<wce-loading boot id="wait" for="home" label="Loading the predictions" kind="tabs cards">Loading…</wce-loading>
+<div class="bar" id="tools" hidden><div class="seg" id="days" role="group" aria-label="Day"></div><div class="seg" id="sort" role="group" aria-label="Order"><button data-s="best" aria-pressed="true">Best teams</button><button data-s="close" aria-pressed="false">Closest</button><button data-s="time" aria-pressed="false">Tip time</button></div>
+<input id="find" type="search" placeholder="Find a team" aria-label="Find a team" autocomplete="off"></div>
+<div id="list"></div><p class="note" id="gnote"></p>
+</section>
+
+<section id="score" role="tabpanel" aria-labelledby="t-score" hidden>
+<div id="locked"></div><div id="replay"></div>
+</section>
+
+<div class="panel how" style="margin-top:14px"><h2>How it works</h2><ul>
+<li><b>Before the season,</b> each team starts from its players: Savant value and expected minutes for men who have played, recruiting stars for newcomers, plus last season's team rating.</li>
+<li><b>During it,</b> every result moves the rating, adjusted for opponent, site and pace. The starting point fades with each game.</li>
+<li><b>Each prediction locks</b> at least an hour before tip. The full list, with the time each one was made, is <a id="ledger" href="/cbb/predictions/">open to anyone</a>, and its history is public.</li>
+<li><b>It does not know who is hurt</b> or suspended, or what the betting line says.</li>
+<li><b>Typical miss</b> squares each miss, averages them and takes the root, so big misses count more.</li></ul></div>
+</main>
+<div class="wrap"><footer>Schedule, results and closing lines: ESPN. Ratings and predictions: WCE. <span id="asof"></span><br>CBB Predictions <span id="ver"></span>. <a href="/cbb-savant">CBB Savant</a> · <a href="/#ai">Ask WCE's numbers with AI</a></footer></div>
+<script>
+(async()=>{
+const $=i=>document.getElementById(i);let D;
+try{const r=await(window.wceLoad?wceLoad.fetch:fetch)('/cbb/predictions/now.json');if(!r.ok)throw 0;D=await r.json()}
+catch(e){window.wceLoad&&wceLoad.fail('The predictions did not load. Try again in a minute.');$('wait').textContent='The predictions did not load. Try again in a minute.';return}
+const T=D.teams;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const ET={timeZone:'America/New_York'},day=s=>new Date(s).toLocaleDateString('en-CA',ET),clock=s=>new Date(s).toLocaleTimeString('en-US',{...ET,hour:'numeric',minute:'2-digit'})+' ET';
+const dn=(d,o)=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',...o});
+const N=n=>n.toLocaleString('en-US'),pt=n=>n.toFixed(1)+(n.toFixed(1)==='1.0'?' point':' points');
+const by=(m,h,a)=>Math.abs(m)<.05?'Even':`${esc(T[m>0?h:a].s)} by ${Math.abs(m).toFixed(1)}`;
+const badge=(t,id)=>{const c=t.c&&/^[0-9a-f]{6}$/i.test(t.c)?t.c:'22395A',L=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4),l=.2126*L[0]+.7152*L[1]+.0722*L[2];return `<span class="b" style="background:#${c};color:${l>.3?'#191B1F':'#fff'}" aria-hidden="true">${esc(t.ab)}${/^\d+$/.test(id)?`<img src="https://a.espncdn.com/i/teamlogos/ncaa/500/${id}.png" alt="" width="36" height="36" loading="lazy" data-logo>`:''}</span>`};
+const today=day(Date.now());
+let days=[...new Set(D.up.map(g=>day(g.start)))].sort(),cur=days.find(d=>d>=today)||days[days.length-1],sort='best',open=new Set();
+const press=(box,b)=>box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+function scores(g){let h=Math.round(g.hp),a=Math.round(g.ap);if(h===a){if(g.m>0){h=Math.ceil(g.hp);a=h-1}else{a=Math.ceil(g.ap);h=a-1}}return[h,a]}
+function why(g){const H=T[g.h],A=T[g.a],str=g.m-g.hc,lo=g.m-D.sigma,hi=g.m+D.sigma;
+ return `<div class="why"><dl><div><dt>Team strength</dt><dd>${by(str,g.h,g.a)}</dd></div><div><dt>Home court</dt><dd>${g.n?'Neutral site':by(g.hc,g.h,g.a)}</dd></div><div class="sum"><dt>Prediction</dt><dd>${by(g.m,g.h,g.a)}</dd></div></dl>
+ <table><thead><tr><th>Rank among ${D.n_teams} D1 teams</th><th>Overall</th><th>Offense</th><th>Defense</th></tr></thead><tbody>${[A,H].map(t=>`<tr><td>${esc(t.s)}</td><td>${t.rk}</td><td>${t.o}</td><td>${t.d}</td></tr>`).join('')}</tbody></table>
+ <p>About two games in three like this finish between <b>${by(lo,g.h,g.a)}</b> and <b>${by(hi,g.h,g.a)}</b>.</p>
+ <p>The preseason forecast is still ${A.pre}% of ${esc(A.s)}'s rating and ${H.pre}% of ${esc(H.s)}'s.</p></div>`}
+function card(g){const H=T[g.h],A=T[g.a],[hs,as]=scores(g),hw=g.m>0,f=hw?H:A,p=Math.min(99,Math.max(50,Math.round(hw?g.w:100-g.w))),o=open.has(g.gid);
+ const row=(t,s,w,id)=>`<div class="t ${w?'w':''}">${badge(t,id)}<span class="nm">${esc(t.s)} <small>No. ${t.rk} · ${t.w}-${t.l}</small></span><span class="sc">${s}</span></div>`;
+ return `<article class="g"><button aria-expanded="${o}" data-g="${esc(g.gid)}"><span class="meta"><span>${clock(g.start)}${new Date(g.start)-D.lock*6e4<Date.now()?' · Locked':''}${g.tv.length?' · '+esc(g.tv[0]):''}</span><span>${g.n?'Neutral, '+esc(g.c):'at '+esc(H.s)}</span></span>${row(A,as,!hw,g.a)}${row(H,hs,hw,g.h)}
+ <span class="wp"><i class="f" style="width:${p}%">${esc(f.ab)} ${p}%</i>${p<85?`<i class="r">${100-p}%</i>`:''}</span><span class="say"><b>${by(g.m,g.h,g.a)}</b><u>${o?'Hide':'Why'}</u></span></button>${o?why(g):''}</article>`}
+function games(){const q=$('find').value.trim().toLowerCase();let L=q?D.up.filter(g=>[g.h,g.a].some(t=>(T[t].s+' '+T[t].ab).toLowerCase().includes(q))):D.up.filter(g=>day(g.start)===cur);
+ L=[...L].sort(q||sort==='time'?(a,b)=>a.start<b.start?-1:a.start>b.start?1:0:sort==='best'?(a,b)=>T[b.h].net+T[b.a].net-T[a.h].net-T[a.a].net:(a,b)=>Math.abs(a.m)-Math.abs(b.m));
+ $('list').innerHTML=L.map(g=>q?card(g).replace('<span class="meta"><span>',`<span class="meta"><span>${dn(day(g.start),{weekday:'short',month:'short',day:'numeric'})}, `):card(g)).join('')||`<p class="note">No game for “${esc(q)}” from ${dn(days[0],{month:'short',day:'numeric'})} to ${dn(days[days.length-1],{month:'short',day:'numeric'})}.</p>`;
+ if(!D.up.length)$('list').innerHTML='<p class="note">No games between two Division I teams in the next three days.</p>';
+ $('gnote').textContent='Games against teams outside Division I are not predicted. “No.” is our predictive rank among '+D.n_teams+' D1 teams, not the AP poll.'}
+$('days').innerHTML=days.map((d,i)=>`<button data-d="${d}" aria-pressed="${d===cur}">${dn(d,{weekday:'short',month:'short',day:'numeric'})}<small>${D.up.filter(g=>day(g.start)===d).length} games</small></button>`).join('');
+$('days').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.d;$('find').value='';press($('days'),b);games()};
+$('sort').onclick=e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.s;press($('sort'),b);games()};
+$('find').oninput=games;
+$('list').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const i=b.dataset.g;open.has(i)?open.delete(i):open.add(i);games();document.querySelector(`[data-g="${CSS.escape(i)}"]`)?.focus({preventScroll:true})};
+function chart(v,w){const W=v.clientWidth,H=230;if(!W||w.length<2)return;const L=30,R=12,t=26,b=28,all=w.flatMap(x=>[x.us,x.line]),lo=Math.floor(Math.min(...all)-.5),hi=Math.ceil(Math.max(...all)),step=hi-lo>8?2:1;
+ const x=i=>L+(W-L-R)*i/(w.length-1),y=n=>t+(H-t-b)*(hi-n)/(hi-lo),path=k=>w.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(r[k]).toFixed(1)).join(''),every=Math.ceil(w.length/4);let s='';
+ for(let n=lo;n<=hi;n+=step)s+=`<path d="M${L} ${y(n)}H${W-R}" stroke="#E1E0DC"/><text x="0" y="${y(n)+4}">${n}</text>`;
+ w.forEach((r,i)=>{if(i%every===0)s+=`<text x="${x(i)}" y="${H-6}" text-anchor="${i?'middle':'start'}">${dn(r.d,{month:'short',day:'numeric'})}</text>`});
+ for(const[k,c]of[['line','#A07F3C'],['us','#22395A']])s+=`<path d="${path(k)}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`+w.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[k])}" r="4" fill="${c}"/>`).join('');
+ const up=w[0].us>=w[0].line,at=(k,over)=>y(w[0][k])+(over?-9:22);
+ s+=`<text x="${x(0)+8}" y="${at('us',up)}" style="fill:#22395A;font-weight:600">WCE ${w[0].us.toFixed(1)}</text><text x="${x(0)+8}" y="${at('line',!up)}" style="fill:#7A5E22;font-weight:600">Closing line ${w[0].line.toFixed(1)}</text>`;
+ v.innerHTML=s;v.setAttribute('aria-label','Typical miss by week. '+w.map(r=>`${r.d}: WCE ${r.us}, line ${r.line}`).join('; '))}
+const draws=[],span=S=>`${dn(S.first,{month:'short',day:'numeric'})} to ${dn(S.last,{month:'short',day:'numeric'})}`;
+// one scoreboard: the locked games', or the replay's. id keeps their controls apart
+function board(el,S,rec,id,kind){
+ const lead=S.few?'Too early to judge':S.us<=S.line?'We have been closer than the betting line':'The betting line is still closer than we are';
+ const big=[[S.us,'WCE predictions'],[S.line,'Closing betting line']].concat(S.old?[[S.old,'Team ratings on CBB Savant']]:[]);
+ let h=`<div class="panel"><h2>${lead}</h2><p class="note" style="margin:0">Typical miss on the final margin, ${N(S.n)} ${kind} D1 games, ${span(S)}. Lower is better.${S.few?' Under 100 games, luck decides most of this.':''}</p><div class="big">${big.map(([n,l])=>`<div><b>${n.toFixed(2)}</b>${l}</div>`).join('')}</div><p class="note">${S.win==null?'':`We picked the winner in ${S.win}% of games, and the line's favorite won ${S.lwin}%. `}Our margin was closer than the line's in ${N(S.closer)} and farther off in ${N(S.farther)}.</p></div>`;
+ if(S.weeks.length>1)h+=`<div class="panel"><h2>Typical miss by week</h2><p class="note" style="margin:0">In points, by the week's first day. Lower is better. The season's first week is the hardest: nobody has seen the new teams play.</p><svg id="${id}-wk" role="img"></svg></div>`;
+ h+='<div class="two">';
+ if(!S.few){const c=S.cal.filter(c=>c.n>=50),g=c.reduce((a,b)=>Math.abs(b.said-b.won)>Math.abs(a.said-a.won)?b:a);
+  h+=`<div class="panel"><h2>Do the odds mean what they say?</h2><p class="note" style="margin:0">How often favorites won, by the chance we gave them. The gold mark is the chance we gave.</p><div class="cal">${S.cal.map(c=>`<div><div class="l"><b>${c.lo} to ${c.hi}% favorites</b><span>${N(c.n)} games${c.n<50?', small sample':''}</span></div><div class="tr"><i style="width:${Math.max(c.won,28)}%">won ${Math.round(c.won)}%</i><s style="left:calc(${c.said}% - 1.5px)"></s></div></div>`).join('')}</div><p class="note">The biggest gap is ${g.lo} to ${g.hi}%: we gave those favorites ${Math.round(g.said)}% and they won ${Math.round(g.won)}%.</p></div>`}
+ h+=`<div class="panel"><h2>Latest results</h2><p class="note" style="margin:0" id="${id}-sub"></p><div class="seg" id="${id}-days" role="group" aria-label="Results day" style="margin-top:12px;flex:none"></div><table class="res"><thead><tr><th>Game</th><th>We said</th><th>Final</th><th>Line missed by</th><th>We missed by</th></tr></thead><tbody id="${id}-rec"></tbody></table><button class="more" id="${id}-more">Show all</button></div></div>`;
+ el.innerHTML=h;
+ const v=$(id+'-wk');if(v){const d=()=>chart(v,S.weeks);draws.push(d);new ResizeObserver(d).observe(v)}
+ const rd=[...new Set(rec.map(r=>r.d))].sort().reverse();let rc=rd[0],all=false;
+ const recs=()=>{const L=rec.filter(r=>r.d===rc).map(r=>({...r,e:Math.abs(r.m-(r.hp-r.ap)),le:Math.abs(r.l-(r.hp-r.ap))})).sort((a,b)=>T[b.h].net+T[b.a].net-T[a.h].net-T[a.a].net),k=L.filter(r=>r.e<r.le).length;
+  $(id+'-sub').textContent=`${dn(rc,{weekday:'long',month:'long',day:'numeric'})}: closer than the line in ${k} of ${L.length} games. Best teams first.`;
+  $(id+'-rec').innerHTML=(all?L:L.slice(0,8)).map(r=>{const m=r.hp-r.ap,f=(v,p)=>Math.abs(v)<.05?'Even':esc(T[v>0?r.h:r.a].ab)+' '+Math.abs(v).toFixed(p);return `<tr><td>${esc(T[r.a].s)} ${r.n?'vs':'at'} ${esc(T[r.h].s)}</td><td>${f(r.m,1)}</td><td>${f(m,0)}</td><td>${r.le.toFixed(1)}</td><td><b>${r.e.toFixed(1)}</b></td></tr>`}).join('');
+  $(id+'-more').hidden=L.length<=8;$(id+'-more').textContent=all?'Show fewer':`Show all ${L.length}`};
+ $(id+'-days').innerHTML=rd.map((d,i)=>`<button data-d="${d}" aria-pressed="${!i}">${dn(d,{month:'short',day:'numeric'})}</button>`).join('');
+ $(id+'-days').onclick=e=>{const b=e.target.closest('button');if(!b)return;rc=b.dataset.d;all=false;press($(id+'-days'),b);recs()};
+ $(id+'-more').onclick=()=>{all=!all;recs()};recs()}
+{const S=D.score,R=D.replay,lost=[S.missed?`${N(S.missed)} D1 games had no prediction locked in time`:'',S.void?`${N(S.void)} were not counted because the tip, teams or site changed`:''].filter(Boolean).join(', and ');
+ if(S.n)board($('locked'),S,D.rec,'lk','locked');
+ else $('locked').innerHTML='<div class="panel"><h2>The scoreboard starts with the next game</h2><p class="note" style="margin:0">Only predictions locked before tip count here. None of those games has finished yet.</p></div>';
+ if(lost)$('locked').insertAdjacentHTML('beforeend',`<p class="note" style="margin-bottom:14px">${lost}.</p>`);
+ if(R){$('replay').innerHTML=`<div class="replay"><b>Before the scoreboard began: a replay.</b> These ${N(R.score.n)} games were predicted after the fact, each from earlier games only. They are not part of the record.</div><div id="rp"></div>`;board($('rp'),R.score,R.rec,'rp','replayed')}}
+$('asof').textContent=`Results through ${dn(D.through,{month:'long',day:'numeric',year:'numeric'})}.`;
+const show=v=>{document.body.classList.toggle('home-open',v==='games');for(const k of['games','score']){$(k).hidden=k!==v;$('t-'+k).setAttribute('aria-selected',k===v)}if(v==='score')draws.forEach(d=>d())};
+$('t-games').onclick=()=>{show('games');history.replaceState(null,'','#games')};$('t-score').onclick=()=>{show('score');history.replaceState(null,'','#scoreboard')};
+addEventListener('hashchange',()=>show(location.hash==='#scoreboard'?'score':'games'));
+$('ver').textContent=D.version;$('ledger').href=`/cbb/predictions/locked-${D.season}.json`;
+document.addEventListener('error',e=>{if(e.target.dataset?.logo!==undefined)e.target.remove()},true);
+$('wait').remove();$('tools').hidden=false;games();window.wceLoad&&wceLoad.ready();
+show(location.hash==='#scoreboard'?'score':'games');
+})()</script></body></html>
