@@ -175,6 +175,7 @@ jobs:
           bad=0
           npm run check:ledger || bad=1
           npm run check:positions || bad=1
+          npm run check:cbb-positions || bad=1
           npm run check:cbb-copies || bad=1
           python3 -W ignore tools/ops/job_starter_test.py || bad=1
           python3 -W ignore pipeline/dataroom/test_tracking_games.py || bad=1

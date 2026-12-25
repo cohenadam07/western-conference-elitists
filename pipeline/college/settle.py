@@ -159,7 +159,7 @@ def main(seasons):
             v1 = L[n] / L[d]
             v2 = F[n] / F[d]
             # the prior is what the first part can't see: the position's mean that season
-            ps = pd.Series([pos.get(e, "Wing") for e in L.index], index=L.index)
+            ps = pd.Series([pos.get(e) or "Wing" for e in L.index], index=L.index)
             whole = (L[n] + F[n]) / (L[d] + F[d])
             if key == "fg3":
                 ft = ((L.ftm + F.ftm) / (L.fta + F.fta).replace(0, np.nan)).fillna(0.7)
