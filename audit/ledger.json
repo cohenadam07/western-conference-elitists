@@ -2414,6 +2414,24 @@
    "bugs": [
     "B524"
    ]
+  },
+  {
+   "id": "cbb play-by-play shots of a man ESPN has deleted",
+   "definition": "A shot belongs to the man the play's text names. Where ESPN lists fewer ids than the text has names, shooter and passer are looked up by name in that team's box score; a shooter who is not exactly one man there is unknown, and the assist is still the passer's.",
+   "covers": "every season with play-by-play once rebuilt; it matters in 2022-23 and 2023-24",
+   "inputs": "ESPN play text, participants and box score",
+   "second_calc": "69 real 2022-23 and 2023-24 games run through normalize() and compared with the text by separate code: shots of nobody 409 before, 12 after; shots matching the text 9,770 before, 10,225 after",
+   "totals": "455 plays changed, 306 of them Jamarius Burton's",
+   "cases": "test_bug_squash.B530DeletedShooter: passer not the shooter, a shot with no id, a deleted passer, a name nobody has, two men of one name",
+   "outside": "ESPN's own text",
+   "gate": "test_bug_squash.py runs in the college suites",
+   "checks": [
+    "pipeline/college/test_bug_squash.py"
+   ],
+   "bugs": [
+    "B530",
+    "B532"
+   ]
   }
   ]
 }

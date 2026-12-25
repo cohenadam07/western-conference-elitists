@@ -311,6 +311,7 @@ def rates(t):
     r["n_u"] = u
     r["n_rim"], r["n_pnt"], r["n_mid"], r["n_c3"], r["n_ab3"] = t.rim_a, t.pnt_a, t.mid_a, t.c3_a, t.ab3_a
     r["n_fg"] = fg
+    r["n_pbp3"] = t.c3_a + t.ab3_a      # B532: threes in the play-by-play games, what three_ast is about (n_fg3a is the box's)
     r["n_tr"] = t.tr_a
     r["poss_pbp"] = t.pposs             # B226: the play-by-play games' possessions, what uast70, dunk70 and pb70 are per
     r["pbpg"] = t.pbpg
