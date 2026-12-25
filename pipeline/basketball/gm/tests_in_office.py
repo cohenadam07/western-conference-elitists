@@ -62,6 +62,18 @@ class InOffice(unittest.TestCase):
         self.assertGreater(h['inherited'][R], worth)
         self.assertGreater(h['titles_inherited_turned_out'], h['titles_inherited_at_time'] + 0.3)
 
+    def test_a_sourced_gap_closes_the_books(self):
+        """Phoenix, July 1 to 19, 2010: nobody had the job. Steve Kerr leaves what there was on July 1, Lance Blanks and Lon Babby take what there was
+        on the 20th, and what came between is neither's. A gap with no source still changes hands on the day it ends."""
+        import gm5
+        before, after = [('2008-01-01', '2010-06-30', 1.0, 'day')], [('2010-07-20', '2012-01-01', 1.0, 'day')]
+        inh, left = gm5.handovers([('kerr', 'PHO', before), ('babby', 'PHO', after)])
+        self.assertEqual(left[0], [('2010-07-01', 1.0, '2010-07-01')])
+        self.assertEqual(inh[1], [('2010-07-20', 1.0, '2010-07-20')])
+        inh, left = gm5.handovers([('a', 'ZZZ', before), ('b', 'ZZZ', after)])
+        self.assertEqual(left[0], inh[1])
+        self.assertEqual(left[0], [('2010-07-20', 1.0, '2010-07-20')])
+
 
 if __name__ == '__main__':
     unittest.main()
