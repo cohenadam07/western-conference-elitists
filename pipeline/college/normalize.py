@@ -285,6 +285,38 @@ def p_period(plays):
     return max([p["period"] or 0 for p in plays] or [2])
 
 
+SHOT_TEXT = re.compile(r"^\s*(.+?) (?:made|missed) .*?\.?(?:\s*Assisted by (.+?)\.?)?\s*$")
+
+
+def named_shooters(players, plays):
+    """B530 (Dec 2026): ESPN leaves a man whose page it has deleted out of a play's participants and still names him in
+    the text. The first id left was read as the shooter, so "Forrester made Dunk. Assisted by Collins." was Collins's
+    basket, unassisted, and a shot with no assist was nobody's (2022-23 and 2023-24: 75 men with no shots at all).
+    Where the text names more men than there are ids, both are looked up by name in that team's box score. A shooter
+    who is not exactly one man there stays unknown (None), and the assist is still the passer's. -> plays changed"""
+    who = {}
+    for p in players:
+        if p.get("eid") and p.get("name"):
+            who.setdefault((p["team"], SP.name_key(p["name"])[0]), set()).add(p["eid"])
+    n = 0
+    for p in plays:
+        m = SHOT_TEXT.match(p["text"] or "") if p["shooting"] else None
+        if not m:
+            continue
+        names = [x for x in m.groups() if x]
+        if len(p["ath"]) >= len(names):
+            continue
+        got = [who.get((p["team"], SP.name_key(x)[0]), set()) for x in names]
+        ids = [next(iter(g)) if len(g) == 1 else None for g in got]
+        if len(names) == 2 and ids[1] is None and len(p["ath"]) == 1 and p["ath"][0] != ids[0]:
+            ids[1] = p["ath"][0]            # the one id left is the passer's: the shooter's is the one missing
+        new = [] if not any(ids) else ids
+        if new != p["ath"]:
+            p["ath"] = new
+            n += 1
+    return n
+
+
 def normalize(summary, gid, ev, season):
     """ev: the scoreboard row for this game (espn_cbb.event_row)."""
     second = E.one_id(season, summary)          # a school ESPN has under two ids (B331)
@@ -336,6 +368,7 @@ def normalize(summary, gid, ev, season):
     one_side(players, plays, season, teams)     # the other team's men listed in a team's box too (B420)
     copied_lines(players, plays, teams)         # one man's line written under a second man (B421)
     filled = fill_missing(summary, players, plays, teams, season)
+    named_shooters(players, plays)              # a deleted man's shots, by the name in the text (B530)
     SP.apply(players, plays)   # one man under two ESPN ids is read as one (same_player.json, B60)
     gi = summary.get("gameInfo") or {}
     non_d1 = [k for k, v in teams.items() if not v["conf"]]

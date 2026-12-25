@@ -609,5 +609,52 @@ class B524Level(unittest.TestCase):
         self.assertTrue(AJ.level_gate(df, c, {"pts": v["pts"] * 1.06}))
 
 
+class B530DeletedShooter(unittest.TestCase):
+    """Plays as ESPN wrote them for Pittsburgh and Saint Louis in 2022-23: a deleted man is named, his id is not there."""
+    MEN = [{"eid": "4396677", "name": "Jamarius Burton", "team": "221"}, {"eid": "4279430", "name": "Nike Sibande", "team": "221"},
+           {"eid": "4432957", "name": "Yuri Collins", "team": "139"}, {"eid": "77", "name": "Jake Forrester", "team": "139"}]    # 77: made up
+
+    def ath(self, text, ids, team="221", men=None, shooting=True):
+        import normalize as N
+        p = [{"text": text, "ath": list(ids), "team": team, "shooting": shooting}]
+        N.named_shooters(self.MEN if men is None else men, p)
+        return p[0]["ath"]
+
+    def test_the_passer_is_not_the_shooter(self):
+        self.assertEqual(self.ath("Jamarius Burton made Three Point Jumper. Assisted by Nike Sibande.", ["4279430"]), ["4396677", "4279430"])
+        self.assertEqual(self.ath("Jake Forrester made Dunk. Assisted by Yuri Collins.", ["4432957"], "139"), ["77", "4432957"])
+
+    def test_a_shot_with_no_id_is_his(self):
+        self.assertEqual(self.ath("Jamarius Burton missed Layup.", []), ["4396677"])
+        self.assertEqual(self.ath("Jamarius Burton made Free Throw.", []), ["4396677"])
+
+    def test_a_deleted_passer(self):
+        self.assertEqual(self.ath("Nike Sibande made Layup. Assisted by Jamarius Burton.", ["4279430"]), ["4279430", "4396677"])
+
+    def test_a_shooter_nobody_can_name_stays_unknown(self):
+        self.assertEqual(self.ath("Some Body made Dunk. Assisted by Yuri Collins.", ["4432957"], "139"), [None, "4432957"])
+        self.assertEqual(self.ath("Some Body missed Layup.", []), [])
+        twins = self.MEN + [{"eid": "9", "name": "Jamarius Burton", "team": "221"}]
+        self.assertEqual(self.ath("Jamarius Burton missed Layup.", [], men=twins), [])
+
+    def test_a_whole_play_is_left_alone(self):
+        self.assertEqual(self.ath("Jamarius Burton made Layup. Assisted by Nike Sibande.", ["1", "2"]), ["1", "2"])
+        self.assertEqual(self.ath("Jamarius Burton Turnover.", [], shooting=False), [])
+
+
+class B532Samples(unittest.TestCase):
+    """A stat from the play-by-play shows the play-by-play sample, and the build writes the sample it names."""
+
+    def test_the_sample_is_the_play_by_play_one(self):
+        import config as C
+        n = {s.key: s.n for s in C.STATS}
+        self.assertEqual((n["uast70"], n["three_ast"]), ("poss_pbp", "n_pbp3"))
+
+    def test_the_build_writes_it(self):
+        src = open(os.path.join(HERE, "build.py")).read()
+        row = next(l for l in src.split("\n") if 'for k in ("poss", "poss_pbp"' in l)
+        self.assertIn('"n_pbp3"', row)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

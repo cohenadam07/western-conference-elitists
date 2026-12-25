@@ -644,7 +644,7 @@ def player_season(season, gen, public, teams_cache, log):
     # B102: every sample twice, garbage time out (the default) and in ("_g"), so the toggle moves the
     # attempts a reader sees with the percentage they belong to. Before, the counts were always "out".
     for sfx, tb, tot in (("", tb_nog, tot_nog), ("_g", tb_all.reindex(idx), tot_all)):
-        for k in ("poss", "poss_pbp", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg", "n_tr"):
+        for k in ("poss", "poss_pbp", "n_fga", "n_fg3a", "n_fta", "n_u", "n_rim", "n_pnt", "n_mid", "n_c3", "n_ab3", "n_fg", "n_tr", "n_pbp3"):
             N[k + sfx] = [rnd(x, 0) for x in tb[k].values]
         N["dposs" + sfx] = [rnd(tot.dposs.get(e), 0) for e in idx]
         N["n_tsa" + sfx] = [rnd(2 * (float(tot.fga.get(e, 0)) + 0.475 * float(tot.fta.get(e, 0))), 0) for e in idx]

@@ -122,7 +122,7 @@ STATS = [
       "Made shots within 4 seconds of a team offensive rebound ÷ possessions in games with play-by-play", PBP, PER, family="pbp", settle="pbm70", n="poss_pbp"),
     R("trpts70", "Transition scoring", "Scoring", "skill", "per", "Points from shots in transition: within 8 seconds of a steal, live-ball turnover or defensive rebound. Free throws are not counted.",
       "Field-goal points in transition ÷ possessions in games with play-by-play", PBP, PER, family="pbp", settle="trpts70", n="poss_pbp"),
-    R("uast70", "Unassisted makes", "Scoring", "skill", "per", "Baskets made with nobody credited for setting them up: self-created scoring.", "Unassisted FGM ÷ possessions, both from the games whose play-by-play passed", PBP, PER, family="pbp", settle="pts", n="poss"),
+    R("uast70", "Unassisted makes", "Scoring", "skill", "per", "Baskets made with nobody credited for setting them up: self-created scoring.", "Unassisted FGM ÷ possessions, both from the games whose play-by-play passed", PBP, PER, family="pbp", settle="pts", n="poss_pbp"),
     # ---------------------------------------------------------------- Shooting
     R("fg3", "3-point %", "Shooting", "skill", "pct1", "Accuracy from three. College 3P% barely repeats, so below the settle point the bar is hatched and the diamond shows where the player is likely to settle.", "3PM ÷ 3PA", ESPN, "The prior comes from FT% and how often the player shoots threes.", n="n_fg3a"),
     R("ft", "Free-throw %", "Shooting", "skill", "pct1", "Accuracy at the line, the best single clue to a player's shooting touch.", "FTM ÷ FTA", ESPN, "", n="n_fta"),
@@ -171,7 +171,7 @@ STATS = [
     R("tpar", "Three-point rate", "Context", "context", "pct1", "Share of a player's shots that are threes.", "3PA ÷ FGA", ESPN, "How much, not how good.", n="n_fga"),
     R("ftr", "Free-throw rate", "Context", "context", "pct1", "Free throws per 100 shots.", "FTA ÷ FGA", ESPN, "How much, not how good.", n="n_fga"),
     R("rim_ast", "Assisted at the rim", "Context", "context", "pct1", "Share of a player's rim makes that someone assisted.", "Assisted rim makes ÷ rim makes", PBP, "How much, not how good.", family="pbp", settle="rim_fg", n="n_rim"),
-    R("three_ast", "Assisted threes", "Context", "context", "pct1", "Share of a player's made threes that someone assisted.", "Assisted 3PM ÷ 3PM", PBP, "How much, not how good.", family="pbp", settle="fg3", n="n_fg3a"),
+    R("three_ast", "Assisted threes", "Context", "context", "pct1", "Share of a player's made threes that someone assisted.", "Assisted 3PM ÷ 3PM", PBP, "How much, not how good.", family="pbp", settle="fg3", n="n_pbp3"),
     R("tr_freq", "Transition share", "Context", "context", "pct1", "Share of a player's shots in transition: within 8 seconds of a steal, live-ball turnover or defensive rebound.", "Transition FGA ÷ FGA", PBP, "How much, not how good.", family="pbp", n="n_fg"),
     R("xefg", "Shot quality", "Context", "context", "pct1", "The eFG% an average D1 shooter would post on this player's shots: how good his looks are before anyone shoots them. Shot-making is how far he beats it. The model's view, not a verdict.",
       "xeFG%: the shot model (distance, angle, shot type, putback, transition, home or road, the arena) averaged over his located shots", LOC, "How much, not how good. Low sample under 50 located shots.", family="pbp", n="n_loc"),
