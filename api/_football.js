@@ -35,6 +35,7 @@
 
 import { z } from 'zod'
 import { ALSO_KNOWN, READ_ONLY, SITE, SavantError, day, makeLoader, miss, ordinal, prepare, rank, thousands, topTier } from './_core.js'
+import { VALUE_SHORT, valueNotes } from './_value-guide.js'
 
 // A season file is a couple of megabytes once parsed, so only a handful are held at a time.
 const files = makeLoader('savant-api/football/v1', { what: 'NFL Savant', maxCached: 8 })
@@ -563,6 +564,7 @@ async function profile({ player, season, group = 'all', rank_against = 'season' 
     `"all-time" is among ${thousands(poolAll)} qualified ${lowerFirst(pos.label)} seasons from ${first} on${meta.live ? `, the ${meta.live.season} season in progress included` : ''} (a stat first tracked later is ranked from that year on). ` +
     'A higher percentile is always the better mark: stats tagged "lower is better" are already flipped. Regular season only.',
   )
+  if (structured.savant_value) notes.push(VALUE_SHORT)
   if (poolSeason >= 2 && poolSeason < SMALL_POOL) {
     notes.push(`Only ${poolSeason} ${peers} qualified in ${seasonId}. A pool that small makes the "in ${seasonId}" percentiles coarse.`)
   }
@@ -756,6 +758,7 @@ export async function allSavantTeam({ season, team = 'both' }) {
   else notes.push('Linemen are picked one by one, but most of a lineman\'s value is his line\'s play while he was on the field, so linemates tend to rise and fall together.')
   if (+seasonId < 2018) notes.push(`There are no coverage numbers before 2018, so defensive backs in ${seasonId} are picked on plays on the ball, flags and tackling.`)
   notes.push('Returners have no profile of their own: they are graded on yards and EPA per return against every returner with a starter\'s volume, so a player on either team can also be its returner.')
+  if ([...teams.flatMap((t) => [...t.offense, ...t.defense, ...t.special_teams])].some((x) => x.picked_on === 'savant_value')) notes.push(...valueNotes('nfl'))
   if (teams.some((t) => [...t.offense, ...t.defense, ...t.special_teams].some((x) => x.picked_on === 'profile_score'))) {
     notes.push(`The ${seasonId} data has no Savant value, so the page ranks on the profile score (the mean percentile of a position's headline stats) among players with a real workload.`)
   }
