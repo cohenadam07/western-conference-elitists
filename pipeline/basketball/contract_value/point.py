@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-point.py: the three numbers worth takes from real contracts, and the test that they still suit the tab's own rating (point.json).
+point.py: worth set beside real contracts: how far each number behind it is from what teams pay (point.json).
 
 free   By titles, which is worth on the Value tab (title_price.py): points a game an average starter is above a man any team can have.
 load   Beside it: how much further above him a starter is for each point his usage is over his position's, as far as his shooting earns it.
@@ -10,12 +10,11 @@ eras   By wins, shown beside it: what a point costs. A price belongs to the poin
        match; put on this tab's points, that higher price would only push the best players further above what anyone has been paid.
        So the tab keeps its own, and this file checks it against real contracts instead of copying the other one.
 
-"free" in point.json also holds three numbers this file takes as given, tested in forecast_fit.levels: under (where a poor player's minutes stop counting), titles (how much of the price is
-title chances, the rest being wins) and price (what a sure title costs, in every season).
-
-Contracts choose free, a good player's minutes: anything from 4.5 to 8 points (lo, hi) is as close as anything tried, and it is 6. They can't choose under, because teams overpay for minutes
-(Adam, Dec 24, 2026: "it's all just volume"): that comes from winning (title_price.py). load has a limit from winning too. It is what a point of
-extra usage won beyond his level (star_wins.missed, as far as he makes his shots): .05 per 100, give or take .12, so it can be 0 to .12 a game. Contracts want the most of it: .12.
+"free" in point.json holds the numbers behind worth by titles. Three of them come from what wins and from a contender's payroll (contender.py), not from here: points (2, and lo and hi, 1.4 to 3),
+titles (a quarter) and price (1.35). under is winning's too (title_price.py). Until Dec 26, 2026 contracts chose the first three: they suit anything from 4.5 to 8 points, because teams pay for
+minutes whoever plays them, and bad teams most of all (forecast_tests.json titles.eats_minutes). Adam, that day: "not all minutes are created equal." So what this file finds for them is a comparison:
+how far a contender's price is from the market's, not a vote on it. load is still held to both. It can be no more than a point of extra usage won beyond his level (star_wins.missed, as far as he
+makes his shots): .05 per 100, give or take .12, so 0 to .12 a game. Contracts want the most of it, and so do playoff games and champions: .12.
 Less usage than others at his position cost nothing at all, so it is not held against anyone.
 
 The test: each season's worth solved again with `free` from 1.4 to 10, with `load` from 0 to .24, with five rules for how poor shooting takes usage away, and by wins with every price multiplied by .7 to 1.5. Every negotiated deal and every
@@ -26,8 +25,8 @@ numbers from the other three and says how both prices did on it.
 
   python3 pipeline/basketball/contract_value/point.py       about three minutes; writes the tests, never the numbers
 
-Run it when the rating (mix.py) or a finished season's salaries change. check.mjs fails when contracts would sooner have another free,
-or load leaves what winning allows. Both are changed by hand, and then build.py,
+Run it when the rating (mix.py) or a finished season's salaries change. check.mjs fails when contracts would sooner have another price by wins,
+or load leaves what winning allows. They are changed by hand, and then build.py,
 title_price.py, forecast_fit.py and forecast.py run again. Each fall the finished season joins the last era.
 """
 import importlib.util
@@ -41,7 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 FILE = os.path.join(HERE, "point.json")
 TIMES = (0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5)
-FREE = (1.4, 3, 4.5, 6, 8, 10)
+FREE = (1.4, 2, 3, 4.5, 6, 8, 10)
 LOADS = (0, 0.04, 0.08, 0.12, 0.16, 0.24)
 SHOTS = (0.015, 0.03, 0.045, 0.06, 1)      # true shooting this far under his position's and extra shots are worth nothing (forecast.CLANKS); 1 counts them however he shoots
 STAR = 0.15

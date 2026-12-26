@@ -367,15 +367,15 @@
     return C[i] + (z - i) * (C[i + 1] - C[i]);
   }
   /* What a season is worth (contract_value/title_price.py has the tests). His full season is put on a contender in place of a man any team can have for
-     nothing. Half the price is how much likelier a title gets, so the points of one great player are worth more than the same points spread over three good ones,
-     because only five play. The other half is wins, where every point counts the same. One price for every season: what teams pay when they sign players. A man who
-     missed games gets the share of it he played.
+     nothing. Part of the price (F.titles) is how much likelier a title gets, so the points of one great player are worth more than the same points spread over three good
+     ones, because only five play. The rest is wins, where every point counts the same. One price for every season, a contender's: at it the players of the best teams add up to
+     the first apron. A man who missed games gets the share of it he played.
        r      min, games82, how good he is (of): points per 100 over an average player at his position, and what the share of the offense he carries
               puts him further above a man any team can have (load): points a game over a starter's minutes, nothing for a man who carries little
        F      model.free. points: a game an average STARTER is above a man any team can have; under: points per 100 below the average where minutes stop counting
               (in between they count for less and less); titles: how much of the price is title chances; price: what a sure title would cost, a share of the cap */
   var STARTER = 34, EVEN = 2;
-  /* What `over` points a game above a man any team can have are worth. The two halves are even EVEN points a game over an average starter. */
+  /* What `over` points a game above a man any team can have are worth. The two parts are even EVEN points a game over an average starter. */
   function lifted(T, F, over) {
     if (!(over > 0)) return 0;
     var base = chance(T, -F.points);

@@ -12,37 +12,33 @@ same. That is right for wins. It is not for titles: five men play, so a contende
                  An average starter, 34 minutes a game, is FREE points a game above that man, and fewer minutes are the same share of it. A man who
                  carries more of the offense than others at his position is a little further above him: LOAD points for each point of extra usage.
                  Under the average his minutes count for less and less, and from UNDER per 100 below it for nothing.
-  3. The price   one price for a title chance in every season, the one teams pay when they sign players. A man who missed games gets the share he played.
-
-  2b. And wins   half of the price is that, and half is wins, where every point counts the same (TITLES .5). The two are even for a good starter.
+  2b. And wins   a quarter of the price is that, and the rest is wins, where every point counts the same (TITLES .25). The two are even for a good starter.
+  3. The price   one price for a title chance in every season, the one at which a contender's players fit its payroll. A man who missed games gets the share he played.
 
 All five numbers are point.json's "free".
 
-The price: what a sure title would cost, as a share of the cap (1.12: 112% of it). It is the market's. Every summer since 2008, given what was forecast of everybody that summer, one price makes
-the whole league worth its pay when nobody counts for more than the maximum he may be paid. That price has hardly moved in 18 summers (tests.titles.levels.each, all within
-8% of this one), so it is one number, and every season uses it. Until Dec 25, 2026 each season set its own, so that the league added up to its pay whatever its
-players had done. That was the flaw behind Adam's "There's no way Wemby's worth $200 million this year": part of every payroll goes to men who are hurt or play badly, and once
-their minutes were worth nothing, that money was handed to the players who were good. Now it is worth nothing to anyone, and a season's worth adds up to less than its pay.
+What the price is for (Adam, Dec 26, 2026): "so teams can understand at what price players are worth it if they're trying to fit everyone into their salary cap and trying to build a contender."
+So it is a contender's, and not the market's. A sure title costs 1.35 of the cap (135% of it): at that price the players of the three best teams of a season, 2005-06 on, add up on average to the first
+apron, 1.267 of the cap in 2026-27, the most a contender can carry before it loses most ways to add a player. Pay a player more than his worth and somebody else on a roster like that has to be paid less
+than his. Until that day it was the price at which the whole league was worth its pay when nobody counts for more than his maximum (1.12 with the numbers of the time; tests.titles.levels.each).
 
-TITLES: by titles alone the men worth 20% of the cap and more come out 2 to 3% of it above what they sign for, and by wins alone 2 to 4% under. Half and half is closest (tests.titles.levels.titles).
-
-FREE and UNDER: a good player costs what teams pay for good players, and a bad one is worth nothing, whoever keeps playing him. The first is a market's question, and contracts answer it:
-from 4.5 to 8 points is as close as anything to what players sign for next, and FREE is 6. The second is about winning, and contracts can't answer it, because teams
-overpay for minutes (Adam, Dec 24, 2026: "there's a huge survivorship bias issue with grading heavily based on minutes"). When a regular under the average sat out, his team
-lost next to nothing (star_wins.missed), and 2 per 100 under the average is what VORP calls a replacement. So from there down a minute counts for nothing, and in between it is a straight line.
-FREE was 6, then 4.5, then 1.4 for everyone. The first two paid bad players for big minutes. The last paid nobody for them, and good players came out far above what any team has paid.
+FREE, UNDER and TITLES: what wins (contender.py). Each was tried on every playoff game since 2005-06, on the champions and on every team's season. FREE was 6 until then, because contracts suit
+anything from 4.5 to 8: teams pay for minutes as if an average starter were that far above the next man. He isn't. When a regular sat out, the man behind him was 1.2 per 100 under the average (star_wins.missed),
+the men contenders pay the least are 1.0 under it (contender.json behind), and it is the bad teams that pay average men the most over this (tests.titles.eats_minutes). So he is 2 points a
+game above that man, 3 per 100, which is the most of the range winning leaves that still goes with a team's season as well as the old number did; 1.4 to 3 is as good. UNDER is 2 per 100, what VORP calls a
+replacement: from there down a minute counts for nothing, and in between it is a straight line. TITLES is a quarter: with FREE at 2 it does better than none or half on champions. What it costs is said in tests.titles: it is further
+from what players sign for than the market's own numbers, most of all for average men in big minutes, which is what it is meant to say.
 
 LOAD: .12 for each point of usage over his position's, held toward it like every rate. Without it a starter who
 finishes few plays was worth as much as one the offense runs through, as long as they rated the same (Adam, Dec 24, 2026: "Davion Mitchell, quikley, etc
 worth more than Lamelo ball?"). Teams pay for the second. Winning can't tell: when such a man sat, a point of usage beyond his level was worth .05 per 100, give or take .12. So contracts
-choose inside that. Extra shots count only as far as he makes them (forecast.carried): in full from average true shooting at his position up, and not at all from
+choose inside that, and playoff games and champions are explained better with .12 than with none or twice as much. Extra shots count only as far as he makes them (forecast.carried): in full from average true shooting at his position up, and not at all from
 three points under it. Finishing fewer plays than others costs a man nothing, since his team missed him just as much.
 
 A man can't be worth less than nothing. One who turns out worse than the man any team can have sits, and that one plays, so a forecast that may miss never counts for less.
 
-Is it right? It has to come closer to what players sign for than a price by wins, where every point costs the same and that price is the one that suits the same deals best (`titles` in
-forecast_tests.json; forecast_fit.py and check.mjs stop if it doesn't), and what contracts went on to be worth is the other ruler (tests.span): the forecast has to come closer than saying
-he stays as he was. Nothing is added on top for being a star: over 22,417 games a point from a star won as much as anyone else's, in the
+Is it right? It has to explain playoff games, champions and seasons better than the market's numbers do, with nothing else tried better on all three (contender.json; check.mjs stops if it doesn't),
+and what contracts went on to be worth is the other ruler (tests.span): the forecast has to come closer than saying he stays as he was. Nothing is added on top for being a star: over 22,417 games a point from a star won as much as anyone else's, in the
 playoffs too (star_wins.py, tests.titles.wins).
 
   python3 pipeline/basketball/contract_value/title_price.py      writes the file GM Savant reads
@@ -79,7 +75,7 @@ def chance(t, x):
 
 def above(points, minutes, free, carry=0.0):
     """Points a game he is above a man any team can have. points: a game, over the average at his position in the same minutes; free: points a game an average
-    starter is above that man; carry: as in rise. Minutes count for what a team pays an average player for them, less and less under the average, and for nothing
+    starter is above that man; carry: as in rise. Minutes count for what an average player adds in them, less and less under the average, and for nothing
     from UNDER per 100 below it: that is the man any team can have, and playing him more wins nothing."""
     m, x = np.asarray(minutes, float) / STARTER, np.asarray(points, float)
     there = UNDER * np.asarray(minutes, float) / 48
@@ -94,7 +90,7 @@ def points_for(over, minutes, free, carry=0.0):
 
 
 def value(over, free, t):
-    """What `over` points a game above a man any team can have are worth to a contender, in title chances: half how much likelier a title gets, half wins, where
+    """What `over` points a game above a man any team can have are worth to a contender, in title chances: TITLES of it how much likelier a title gets, the rest wins, where
     every point counts the same. The two are even for a good starter, EVEN points a game over an average one."""
     win = (chance(t, EVEN) - chance(t, -free)) / (free + EVEN)
     return TITLES * (chance(t, over - free) - chance(t, -free)) + (1 - TITLES) * win * over
@@ -159,7 +155,7 @@ def main():
     import point
     q = market()
     with open(FILE, "w", encoding="utf-8") as f:
-        f.write(json.dumps({"note": "What a title chance costs each season, a share of the cap: one market price (title_price.py). Built by pipeline/basketball/contract_value/title_price.py; do not edit by hand.",
+        f.write(json.dumps({"note": "What a title chance costs each season, a share of the cap: one price, the one a contender can pay (title_price.py). Built by pipeline/basketball/contract_value/title_price.py; do not edit by hand.",
                             "free": q["points"], "load": q["load"], "under": q["under"], "titles": q["titles"], "floor": load("public", "contract-value", "model.json")["floor"], "seasons": {s: q["price"] for s in sorted(point.by_season())}}, indent=1) + "\n")
 
 

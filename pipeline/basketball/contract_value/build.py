@@ -3,7 +3,7 @@ build.py: the small file behind NBA Savant's Value tab (public/contract-value/mo
 
 The tab works everything out in the browser from files the page already has (stats, salaries, the Savant value
 model). This file carries the few things that are not on the site: what a point of Savant value costs each season
-(point.json, one price for the whole tab, checked against real contracts by point.py), each season's Savant value
+(point.json, one price for the whole tab, set beside real contracts by point.py), each season's Savant value
 total per team (gm/out/era_scale.json, so a point means the same in every season), how many games a team played in
 the short seasons, which finished seasons a player spent on a rookie-scale or minimum salary, how far worth usually lands
 from the next contract (validate.py), how much past seasons count while a season is under way (past.py),
@@ -71,9 +71,9 @@ def kinds(history, players, season_now, last, first):
 
 
 def free(q):
-    """The number, its range, and what the page says of the test: the deals, the average miss, and the smallest miss by wins at any price."""
+    """The number, its range, and what the page says of the test: the deals, the average miss, and the smallest miss by wins at any price; and the playoff games it was picked on (contender.py)."""
     T = q["free"]["tested"]["all"]
-    return {**{k: q["free"][k] for k in ("points", "lo", "hi", "load", "under", "titles", "price")}, "deals": T["deals"], "miss": T["miss"][str(q["free"]["points"])], "by_wins": min(q["tested"]["all"]["miss"].values())}
+    return {**{k: q["free"][k] for k in ("points", "lo", "hi", "load", "under", "titles", "price")}, "deals": T["deals"], "miss": T["miss"][str(q["free"]["points"])], "by_wins": min(q["tested"]["all"]["miss"].values()), "games": load(HERE, "contender.json")["games"]}
 
 
 def build():
@@ -110,7 +110,7 @@ def build():
                            "better": mix["tests"]["rate"]["mix_better"]}},
         # title_value.py: his playoff minutes, and what points do to a contender's title odds
         "titles": {k: odds[k] for k in ("minutes", "hold", "most", "curve", "step", "teams", "seasons")},
-        # title_price.py: points a game an average starter is above a man any team can have, and the range contracts leave open
+        # title_price.py: points a game an average starter is above a man any team can have, and the range winning leaves open
         "free": free(load(HERE, "point.json")),
         # past.py: what a possession one, two and three seasons ago counts while a season is under way (rate), and what the games left are read from (rest, hold)
         "past": {"rate": q["rate"], "rest": q["rest"], "hold": q["hold"], "misses": [x[:2] for x in q["misses"]],

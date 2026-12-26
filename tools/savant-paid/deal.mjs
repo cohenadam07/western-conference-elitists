@@ -260,14 +260,14 @@ export function secondOpinion(t) {
   }
 }
 
-/* A season worth w by wins at the price real contracts pay: on a contender, in place of a man any team can have, half for how much likelier a title gets and
-   half for wins. minutes: his share of 48; titles: the model's own odds (step, curve); price: a and point as below, what a chance costs (`titles`), `free`, the points a game
+/* A season worth w by wins at the price a contender can pay: put on one in place of a man any team can have, part of it for how much likelier a title gets and
+   the rest for wins. minutes: his share of 48; titles: the model's own odds (step, curve); price: a and point as below, what a chance costs (`titles`), `free`, the points a game
    an average starter, who plays 34, is above that man, and `load` more for each point of `usage` over the average at his position. market: `under`, the points per 100
-   below the average where a minute stops counting, and `titles`, the half. `off` is how many
+   below the average where a minute stops counting, and `titles`, that part. `off` is how many
    points a game a forecast like his misses by: the price is then averaged over everything he may turn out to be, on a bell curve, added up in short
    pieces that never cross a bend. However badly he turns out he costs his team no more than that man: he sits, and that man plays. */
 const NODES = [[0, 128 / 225], ...[[5 - 2 * Math.sqrt(10 / 7), 322 + 13 * Math.sqrt(70)], [5 + 2 * Math.sqrt(10 / 7), 322 - 13 * Math.sqrt(70)]].flatMap(([x, w]) => [[Math.sqrt(x) / 3, w / 900], [-Math.sqrt(x) / 3, w / 900]])]
-export function crowned(w, minutes, titles, price, floor, off = 0, usage = 0, market = { under: 2, titles: 0.5 }) {
+export function crowned(w, minutes, titles, price, floor, off = 0, usage = 0, market = { under: 2, titles: 0.25 }) {
   const n = titles.curve.length - 1, points = (w - price.a * minutes) / (price.point * HUNDREDS)      // a game, over an average man at his position
   const odds = (x) => {
     const at = Math.min(Math.max(x / titles.step + n / 2, 0), n), lo = Math.floor(at), up = Math.ceil(at)

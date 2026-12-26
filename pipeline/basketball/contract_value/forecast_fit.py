@@ -82,7 +82,7 @@ AGES = (("under 25", 0, 25), ("25 to 28", 25, 29), ("29 or older", 29, 99))
 GROWTH_FIRST = 2013      # the first summer growth is tested on: four finished seasons of forecasts behind it
 SIGNED_FROM = 2011       # deals the price by titles is tested on, and the forecasts (by wins) they are split at
 BANDS = (0, 0.03, 0.06, 0.10, 0.14, 0.20, 0.27, 1)
-LEVELS = {"points": (3, 4.5, 6, 8, 10), "load": (0, 0.08, 0.12, 0.16, 0.24), "under": (1, 2, 3, 4, 1000), "titles": (0, 0.25, 0.5, 0.75, 1)}      # tried for each number behind the price (levels)
+LEVELS = {"points": (1.4, 2, 3, 4.5, 6, 8), "load": (0, 0.08, 0.12, 0.16, 0.24), "under": (1, 2, 3, 4, 1000), "titles": (0, 0.25, 0.5, 0.75, 1)}      # tried for each number behind the price (levels)
 LIKE, FEWEST = 20, 8     # healthy players each hurt one is held against; fewest hurt players a row is given for
 
 
@@ -594,8 +594,8 @@ def signed(b, w, in_time=False):
         if a["type"] == "minimum" or y < SIGNED_FROM or i is None or np.isnan(w[i, 0]) or in_time and late(c, y):
             continue
         pay = a["pay"] / caps.setdefault(a["season"], F.load("public", "contracts", "s", a["season"] + ".json")["cap"])
-        out.append((y, b.age.iloc[i], w[i, 0], pay, float(most_paid(b.exp.iloc[i]))))
-    return pd.DataFrame(out, columns=["y", "age", "w", "pay", "most"])
+        out.append((y, b.age.iloc[i], w[i, 0], pay, float(most_paid(b.exp.iloc[i])), i, c.get("team")))
+    return pd.DataFrame(out, columns=["y", "age", "w", "pay", "most", "row", "team"])
 
 
 def by_reference():
@@ -630,6 +630,17 @@ def titles(d, wins):
     out["bands"] = [[lo, hi, len(x)] + [round(float(v), 4) for v in (np.minimum(x.wins, x.most).mean(), np.minimum(x.w, x.most).mean(), x.pay.mean())]
                     for lo, hi in zip(BANDS, BANDS[1:]) for x in [d[(d.wins >= lo) & (d.wins < hi)]]]
     return out
+
+
+def eats_minutes(d, lev, ms, net):
+    """Do bad teams pay for minutes? (Adam, Dec 26, 2026: they "might pay guys a lot of money, even though they're not that good, just to eat minutes".) Men forecast within a point per 100
+    of the average in 26 minutes or more, by how the team that signed them did the season before: [deals, first salary less what we said, give or take (95 in 100)], shares of the cap."""
+    now = {"NJN": "BKN", "SEA": "OKC", "NOH": "NOP", "NOK": "NOP"}
+    was = {(y, now.get(t, t)): v for (y, t), v in net.items()}
+    x = d[(np.abs(lev[d.row, 0]) < 1) & (48 * ms[d.row, 0] >= 26)]
+    team = np.array([was.get((y - 1, now.get(t, t)), np.nan) for y, t in zip(x.y, x.team)])
+    e = (x.pay - np.minimum(x.w, x.most)).values
+    return {k: [int(m.sum()), round(float(e[m].mean()), 4), round(float(1.96 * e[m].std(ddof=1) / np.sqrt(m.sum())), 4)] for k, m in (("bad", team < -3), ("middle", np.abs(team) <= 3), ("good", team > 3))}
 
 
 def levels(b, plain, ms, credit, prices, floor):
@@ -1162,7 +1173,7 @@ def main(folder):
         miss = lambda v, m, h=h, q=q: round(48 * rms(v[m, h] - q.ms.values[m]), 2)  # noqa: E731
         tests["minutes"][h + 1] = {"players": int(m.sum()), "miss": miss(ms, m), "same_as_last_year": round(48 * rms(b.role0.values[m] - q.ms.values[m]), 2),
                                    "stars_past_30": {"players": int(star.sum()), "miss": miss(ms, star), "miss_of_the_lines": miss(lines_ms, star), "under": round(48 * float((q.ms.values - ms[:, h])[star].mean()), 2), "under_by_the_lines": round(48 * float((q.ms.values - lines_ms[:, h])[star].mean()), 2)}}
-    # from wins to titles, at the market's one price (point.json). Beside it, the price that summer's own league would set: forecast then, worth its pay in all, nobody
+    # from wins to titles, at the one price a contender's payroll sets (point.json, contender.py). Beside it, for comparison, the price that summer's own league would set: forecast then, worth its pay in all, nobody
     # counting for more than the most he can be paid (what the best are worth beyond that is money their teams have for everyone else)
     plain, w = w, w.copy()
     real, got, raw, short, middle = (np.full((n, F.AHEAD), np.nan) for _ in range(5))
@@ -1190,8 +1201,7 @@ def main(folder):
     tests["turned"] = closer(b, crowned_only, w, crowned_only, np.where(knew, raw, np.nan)) | {"contracts_without": span(b, crowned_only, raw, real)["all"]}
     model["price"] |= {k: prices[last - 1][k] for k in ("titles", "off", "spread")}
     tests["titles"] = titles(signed(b, w), signed(b, plain)) | {"levels": levels(b, plain, ms, credit, prices, floor)}
-    t = tests["titles"]["all"]
-    assert t["miss"] < t["miss_by_wins"] and t["better_in"] > 0.6 * t["summers"], f"the price by titles is no closer to what players sign for: {t}"
+    tests["titles"]["eats_minutes"] = eats_minutes(signed(b, w), lev, ms, net)
     tests["titles"]["before_opening_night"] = {k: v for k, v in titles(signed(b, w, True), signed(b, plain, True)).items() if isinstance(v, dict)}
     tests["titles"]["wins"] = star_wins.study(b, lev)
     tests["titles"]["missed"] = star_wins.missed(b, lev)

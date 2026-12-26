@@ -235,7 +235,7 @@ def solve(pay, mins, pts, floor):
 
 def titled(odds, pay, mins, good, came, floor, market, carry, more=None):
     """The league priced by titles: how much likelier a contender's title gets with each man's full season in place of a man anybody can
-    have, at the market's one price for a title chance.
+    have, at the one price for a title chance.
     good: points per 100 over the average at his position; came: games of 82; market: points (how far that man is under an average starter, who plays 34
     minutes a game), under (points per 100 below the average where minutes stop counting), titles (how much of the price is title chances, the rest wins) and price; carry: {man: points a game in those minutes for the share of
     the offense he carries}; more: {man: [ratings to price him at besides]}."""
