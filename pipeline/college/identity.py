@@ -47,6 +47,7 @@ BIO = os.path.join(CC.HOME, "bio")
 REF = os.path.join(CC.HOME, "ref")
 CLASS = {1: "Fr", 2: "So", 3: "Jr", 4: "Sr", 5: "Gr", 6: "Gr"}
 C_CURRENT_YEAR = 2027
+BIO_DAYS = 7            # how old an athlete's record may get in the season in progress
 
 
 def jaro_winkler(a, b):
@@ -82,12 +83,24 @@ def jaro_winkler(a, b):
     return jaro + p * 0.1 * (1 - jaro)
 
 
+def bio_due(season, path, now):
+    """Is this athlete's record to be asked for? Yes with none on file, and in the season in progress once it is a week
+    old. Until Dec 25 2026 a record was read once and kept for good, so the cloud went on with November's heights: LSU's
+    7'0" Brice Dessert, read as 5'11" the first time, came out a Guard every night although ESPN now has him right."""
+    if not os.path.exists(path):
+        return True
+    return season == CF.CURRENT and now - os.path.getmtime(path) >= BIO_DAYS * 86400
+
+
 def fetch_bio(season, eids, log=print):
-    """ESPN's season-scoped athlete records, kept small and cached."""
+    """ESPN's season-scoped athlete records, kept small and cached (bio_due says which are asked for). One asked for again
+    never loses anything: a failure or a missing record leaves the copy on file, and a field ESPN has since blanked
+    keeps its last value."""
     d = os.path.join(BIO, season)
     os.makedirs(d, exist_ok=True)
     year = E.season_year(season)
-    todo = [e for e in eids if not os.path.exists(os.path.join(d, f"{e}.json"))]
+    now = time.time()
+    todo = [e for e in eids if bio_due(season, os.path.join(d, f"{e}.json"), now)]
 
     def one(eid):
         try:
@@ -98,14 +111,17 @@ def fetch_bio(season, eids, log=print):
                 a = E.get(f"{E.CORE}/seasons/{year}/athletes/{other}")
         except Exception:  # noqa
             return 0
+        old = load_bio(season, eid)
         if a is None:
-            json.dump({}, open(os.path.join(d, f"{eid}.json"), "w"))
+            if not old:
+                json.dump({}, open(os.path.join(d, f"{eid}.json"), "w"))
             return 0
         bp = a.get("birthPlace") or {}
         rec = {"name": a.get("displayName"), "first": a.get("firstName"), "last": a.get("lastName"), "ht": a.get("height"), "wt": a.get("weight"), "jersey": a.get("jersey"),
                "city": bp.get("city"), "state": bp.get("state"), "country": bp.get("country"),
                "exp": (a.get("experience") or {}).get("years"), "exp_text": (a.get("experience") or {}).get("displayValue"),
                "headshot": bool((a.get("headshot") or {}).get("href"))}
+        rec = {k: old.get(k) if v is None else v for k, v in rec.items()}
         json.dump(rec, open(os.path.join(d, f"{eid}.json"), "w"))
         return 1
 
