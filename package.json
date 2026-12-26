@@ -63,6 +63,8 @@
     "check:audit-cbb-onoff": "python3 -W ignore pipeline/college/audit_onoff.py",
     "check:audit-cbb-shotstats": "python3 -W ignore pipeline/college/audit_shotstats.py",
     "check:cbb-sanity": "python3 -W ignore pipeline/college/sanity.py --selftest && python3 -W ignore pipeline/college/sanity.py",
+    "check:cbb-forecast": "python3 -W ignore pipeline/college/test_forecast.py",
+    "check:cbb-predictions": "python3 -W ignore pipeline/college/test_predictions.py && node --test tools/savant-cbb/predictions.mjs",
     "check:cbb-positions": "python3 -W ignore pipeline/college/test_positions.py",
     "check:cbb-copies": "python3 -W ignore pipeline/college/test_copies.py",
     "check:exam": "node tools/savant-mcp/exam/exam.mjs check"

@@ -474,6 +474,61 @@ a.ast-card:hover{text-decoration:none}
 .spot .f{background:var(--sel)}
 .spot .num{text-align:right}
 @media (max-width:420px){.seg button[data-lpos]{padding:0 10px}}
+/* predictions (05c-predictions.js) */
+.pbar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 14px}
+.pbar .seg{flex:0 1 auto}
+.pbar .seg button{min-height:44px;height:auto;padding:4px 14px;line-height:1.25}
+.pdays small{display:block;font-size:12px;font-weight:400}
+#pfind{flex:1 1 180px;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
+#pfind::placeholder{color:var(--faint)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
+.pg{border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface);overflow:hidden;min-width:0}
+.pg>button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 14px;cursor:pointer}
+.pg>button:focus-visible{outline-offset:-2px}
+.pm{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.pm span+span{text-align:right}
+.pt{display:flex;gap:10px;align-items:center;padding:4px 0;min-height:40px}
+.plg{flex:none;width:32px;height:32px;object-fit:contain}
+.pt .nm{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.2}
+.pt .nm small{font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap}
+.pt .sc{font-size:22px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.pt.w .sc{color:var(--text);font-weight:600}
+.wp{display:flex;height:26px;border-radius:var(--barr);overflow:hidden;background:var(--track);margin-top:9px;font:600 13px/26px var(--fig)}
+.wp i{font-style:normal;padding:0 8px;white-space:nowrap}
+.wp .f{background:var(--hue);color:#fff}
+.wp .o{margin-left:auto}
+.say{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.say b{font-weight:600}
+.say u{color:var(--sel);text-underline-offset:3px}
+.pwhy{background:var(--raised);border-top:1px solid var(--border);padding:8px 14px 14px;font-size:13px}
+.pwhy p{margin:10px 0 0}
+.pwhy .tbl{margin-top:14px}
+.pwhy .kv .sum{border-top:1px solid var(--control);border-bottom:0;color:var(--text);font-weight:600}
+.pbig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;max-width:720px}
+.pbig div{border-top:3px solid var(--hue);padding-top:8px;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.pbig div:nth-child(2){border-color:var(--cmp)}
+.pbig div:nth-child(3){border-color:var(--barbase)}
+.pbig b{display:block;font-size:clamp(26px,7.5vw,34px);font-weight:500;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums;margin-bottom:4px}
+@media (min-width:1101px){.cols.even.ptwo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pcal{display:grid;gap:14px;margin-top:14px}
+.pcal .l{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}
+.pcal .l span{color:var(--muted)}
+.pcal .tr{position:relative;height:24px;background:var(--track);border-radius:4px}
+.pcal .tr i{position:absolute;inset:0 auto 0 0;background:var(--hue);border-radius:4px;color:#fff;font:600 13px/24px var(--fig);text-align:right;padding-right:9px}
+.pcal .tr s{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--cmp);box-shadow:0 0 0 1.5px var(--surface)}
+.preplay{background:#F4ECDA;border:1px solid #C2A263;border-radius:var(--r-card);padding:12px 14px;margin:24px 0 0}
+.phow{margin:0;padding-left:18px;max-width:860px}
+.phow li{margin:7px 0}
+.phow a{text-decoration:underline;text-underline-offset:3px}
+.pres td{padding:8px 0 8px 10px;height:auto}
+.pres th{white-space:normal;vertical-align:bottom;padding-left:10px}
+@media (max-width:760px){
+  .nav a{padding:4px 2px}
+  .pbar .seg{flex:1 1 100%}
+  .pbar .seg button{flex:1;padding:4px 6px}
+  #pfind{flex:1 1 100%;max-width:none}
+}
+
 
 </style>
 <script src="/wce-load.js"></script>
@@ -489,6 +544,7 @@ a.ast-card:hover{text-decoration:none}
   <nav class="nav" id="nav" aria-label="Sections">
     <a href="#home" data-k="players" title="Players"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/></svg><span>Players</span></a>
     <a href="#teams" data-k="teams" title="Teams"><svg viewBox="0 0 16 16"><path d="M8 1.5 13.5 4v4.2c0 3-2.3 5.3-5.5 6.3-3.2-1-5.5-3.3-5.5-6.3V4z"/></svg><span>Teams</span></a>
+    <a href="#predictions" data-k="predictions" title="Predictions"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.4 1.6"/></svg><span>Predictions</span></a>
     <a href="#leaders" data-k="leaders" title="Leaders"><svg viewBox="0 0 16 16"><path d="M2 13.5h12M4 11V7M8 11V3M12 11V5.5"/></svg><span>Leaders</span></a>
     <a href="#all-savant" data-k="allsavant" title="All-Savant"><svg viewBox="0 0 16 16"><path d="m8 1.8 1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg><span>All-Savant</span></a>
     <a href="#compare" data-k="compare" title="Compare"><svg viewBox="0 0 16 16"><path d="M5.5 2v12M10.5 2v12M2 5.5h3.5M10.5 10.5H14"/></svg><span>Compare</span></a>
@@ -1072,7 +1128,7 @@ function ctlKey(el){
   return k.map(function(x){return '[data-'+x.replace(/[A-Z]/g,function(c){return '-'+c.toLowerCase();})+'="'+CSS.escape(el.dataset[x])+'"]';}).join('');
 }
 /* the skeleton for the page being opened (public/wce-load.js) */
-function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:h==='all-savant'?['title five','Loading the All-Savant team']:['title rows*2','Loading '+(h==='teams'?'every team':h==='leaders'?'the leaders':'the latest season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
+function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:h==='all-savant'?['title five','Loading the All-Savant team']:/^predictions/.test(h)?['title tabs cards','Loading the predictions']:['title rows*2','Loading '+(h==='teams'?'every team':h==='leaders'?'the leaders':'the latest season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
 function render(){
   var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement),home=false;pending=[];
   if(h.indexOf('team-')===0){var a=h.slice(5).split('/');p=vTeam(a[0],a[1]);}
@@ -1080,6 +1136,7 @@ function render(){
   else if(h==='leaders')p=vLeaders();
   else if(h==='all-savant')p=vAllSavant();
   else if(h==='compare')p=vCompare();
+  else if(/^predictions(\/|$)/.test(h))p=vPredictions(h.split('/')[1]);
   else if(h.indexOf('player-')===0){var b=h.slice(7).split('/');p=vPlayer(b[0],b[1]);}
   else{home=true;p=vHome();}
   if(!home)document.body.classList.remove('view-home');   // the "What is CBB Savant?" panel is for the Players screen
@@ -1137,6 +1194,102 @@ q.addEventListener('keydown',function(e){if(e.key==='Escape'){res.hidden=true;q.
 res.addEventListener('click',function(){res.hidden=true;q.value='';});
 document.addEventListener('click',function(e){if(!e.target.closest('.search'))res.hidden=true;});
 window.addEventListener('hashchange',render);
+/* ---------- predictions (#predictions, #predictions/scoreboard): /cbb/predictions/now.json, pipeline/college/predictions.py ---------- */
+var PV={day:null,sort:'best',open:{},find:'',rec:{},all:{}},PD=null;
+var ET={timeZone:'America/New_York'};
+function etDay(s){return new Date(s).toLocaleDateString('en-CA',ET);}
+function etTime(s){return new Date(s).toLocaleTimeString('en-US',{timeZone:ET.timeZone,hour:'numeric',minute:'2-digit'})+' ET';}
+function dayName(d,o){return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',Object.assign({timeZone:'UTC'},o));}
+var MD={month:'short',day:'numeric'};
+function big(n){return n.toLocaleString('en-US');}
+function pBy(m,h,a){return Math.abs(m)<.05?'Even':esc(PD.teams[m>0?h:a].s)+' by '+Math.abs(m).toFixed(1);}
+function logo(id){return /^\d+$/.test(id)?'<img class="plg" src="https://a.espncdn.com/i/teamlogos/ncaa/500/'+id+'.png" alt="" width="32" height="32" loading="lazy" onerror="this.remove()">':'';}
+/* whole numbers, never a tie: the favorite keeps the point */
+function pScore(g){var h=Math.round(g.hp),a=Math.round(g.ap);if(h===a){if(g.m>0){h=Math.ceil(g.hp);a=h-1;}else{a=Math.ceil(g.ap);h=a-1;}}return [h,a];}
+function pWhy(g){
+  var H=PD.teams[g.h],A=PD.teams[g.a],rows=[['Team strength',pBy(g.m-g.hc-g.who-g.rest,g.h,g.a)],['Home court and travel',g.n?'Neutral floor':pBy(g.hc,g.h,g.a)]];
+  if(Math.abs(g.who)>=.05)rows.push(['Who has been playing',pBy(g.who,g.h,g.a)]);
+  if(Math.abs(g.rest)>=.05)rows.push(['Second game in two days',pBy(g.rest,g.h,g.a)]);
+  return '<div class="pwhy"><dl class="kv">'+rows.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>';}).join('')+'<dt class="sum">Prediction</dt><dd class="sum">'+pBy(g.m,g.h,g.a)+'</dd></dl>'+
+    '<table class="tbl"><thead><tr><th>Rank of '+PD.n_teams+' in D1</th><th class="r">Overall</th><th class="r">Off</th><th class="r">Def</th></tr></thead><tbody>'+[[g.a,A],[g.h,H]].map(function(x){var t=x[1];return '<tr><td>'+teamLink(x[0])+'</td><td class="r">'+t.rk+'</td><td class="r">'+t.o+'</td><td class="r">'+t.d+'</td></tr>';}).join('')+'</tbody></table>'+
+    '<p>About two games in three like this finish between <b>'+pBy(g.m-g.sd,g.h,g.a)+'</b> and <b>'+pBy(g.m+g.sd,g.h,g.a)+'</b>.</p>'+
+    '<p>The preseason forecast is still '+A.pre+'% of '+esc(A.s)+'’s rating and '+H.pre+'% of '+esc(H.s)+'’s.</p></div>';
+}
+function pCard(g,dated){
+  var H=PD.teams[g.h],A=PD.teams[g.a],s=pScore(g),hw=g.m>0,f=hw?H:A,p=Math.min(99,Math.max(50,Math.round(hw?g.w:100-g.w))),o=!!PV.open[g.gid];
+  function row(t,pts,win,id){return '<span class="pt'+(win?' w':'')+'">'+logo(id)+'<span class="nm">'+esc(t.s)+' <small>No. '+t.rk+' · '+t.w+'-'+t.l+'</small></span><span class="sc">'+pts+'</span></span>';}
+  return '<article class="pg"><button type="button" aria-expanded="'+o+'" data-pg="'+esc(g.gid)+'"><span class="pm"><span>'+(dated?dayName(etDay(g.start),{weekday:'short',month:'short',day:'numeric'})+', ':'')+etTime(g.start)+(new Date(g.start)-PD.lock*6e4<Date.now()?' · Locked':'')+(g.tv.length?' · '+esc(g.tv[0]):'')+'</span><span>'+(g.n?'Neutral'+(g.c?', '+esc(g.c):''):'at '+esc(H.s))+'</span></span>'+row(A,s[1],!hw,g.a)+row(H,s[0],hw,g.h)+
+    '<span class="wp"><i class="f" style="width:'+p+'%">'+esc(f.ab)+' '+p+'%</i>'+(p<85?'<i class="o">'+(100-p)+'%</i>':'')+'</span><span class="say"><b>'+pBy(g.m,g.h,g.a)+'</b><u>'+(o?'Hide':'Why')+'</u></span></button>'+(o?pWhy(g):'')+'</article>';
+}
+function pDays(){return PD.up.map(function(g){return etDay(g.start);}).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();}
+function pList(){
+  var T=PD.teams,v=fold(PV.find.trim()),days=pDays(),net=function(g){return T[g.h].net+T[g.a].net;};
+  if(!days.length)return empty('No games between two Division I teams in the next three days.');
+  var L=PD.up.filter(v?function(g){return [g.h,g.a].some(function(t){return fold(T[t].s+' '+T[t].ab).indexOf(v)>=0;});}:function(g){return etDay(g.start)===PV.day;});
+  L.sort(v||PV.sort==='time'?function(a,b){return a.start<b.start?-1:a.start>b.start?1:0;}:PV.sort==='best'?function(a,b){return net(b)-net(a);}:function(a,b){return Math.abs(a.m)-Math.abs(b.m);});
+  return L.map(function(g){return pCard(g,!!v);}).join('')||empty('No game for “'+PV.find+'” from '+dayName(days[0],MD)+' to '+dayName(days[days.length-1],MD)+'.');
+}
+function pGames(){
+  var days=pDays(),today=etDay(Date.now());
+  if(days.indexOf(PV.day)<0)PV.day=days.filter(function(d){return d>=today;})[0]||days[days.length-1];
+  return '<div class="pbar">'+(days.length?'<span class="seg pdays" role="group" aria-label="Day">'+days.map(function(d){return '<button type="button" data-pd="'+d+'" aria-pressed="'+(d===PV.day)+'">'+dayName(d,{weekday:'short',month:'short',day:'numeric'})+'<small>'+PD.up.filter(function(g){return etDay(g.start)===d;}).length+' games</small></button>';}).join('')+'</span>':'')+
+    seg('ps',[['best','Best teams'],['close','Closest'],['time','Tip time']],PV.sort,'Order')+'<label class="vh" for="pfind">Find a team</label><input id="pfind" type="search" placeholder="Find a team" autocomplete="off" value="'+esc(PV.find)+'"></div>'+
+    '<div class="pgrid" id="plist">'+pList()+'</div><p class="pool-n">Games against teams outside Division I are not predicted. “No.” is where our predictive rating ranks a team among '+PD.n_teams+' D1 teams, not the AP poll.</p>';
+}
+function pChart(box,w){
+  var W=box.clientWidth,H=230;if(!W||w.length<2)return;
+  var L=30,R=14,t=26,b=28,all=[];w.forEach(function(r){all.push(r.us,r.line);});
+  var lo=Math.floor(Math.min.apply(null,all)-.5),hi=Math.ceil(Math.max.apply(null,all)),step=hi-lo>8?2:1,every=Math.ceil(w.length/4),s='<svg class="gl" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Typical miss by week. '+w.map(function(r){return r.d+': WCE '+r.us+', line '+r.line;}).join('; ')+'">';
+  function x(i){return L+(W-L-R)*i/(w.length-1);}
+  function y(n){return t+(H-t-b)*(hi-n)/(hi-lo);}
+  for(var n=lo;n<=hi;n+=step)s+='<line class="gr" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(n)+'" y2="'+y(n)+'"/><text class="tk" x="0" y="'+(y(n)+4)+'">'+n+'</text>';
+  w.forEach(function(r,i){if(i%every===0)s+='<text class="tk" x="'+x(i)+'" y="'+(H-6)+'" text-anchor="'+(i?'middle':'start')+'">'+dayName(r.d,MD)+'</text>';});
+  [['line','--cmp'],['us','--hue']].forEach(function(k){s+='<polyline fill="none" stroke="var('+k[1]+')" stroke-width="2.5" points="'+w.map(function(r,i){return x(i).toFixed(1)+','+y(r[k[0]]).toFixed(1);}).join(' ')+'"/>'+w.map(function(r,i){return '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(r[k[0]]).toFixed(1)+'" r="4" fill="var('+k[1]+')"/>';}).join('');});
+  box.innerHTML=s+'</svg>';
+}
+/* one scoreboard: the locked games', or the replay's. id keeps their controls apart */
+function pBoard(D,id,kind){
+  var S=D.score,T=PD.teams,sp=dayName(S.first,MD)+' to '+dayName(S.last,MD),cells=[[S.us,'WCE predictions'],[S.line,'Closing betting line']].concat(S.old?[[S.old,'Team ratings on the Teams page']]:[]);
+  var h='<section class="card full"><div class="hd"><h2>'+(S.few?'Too early to judge':S.us<=S.line?'We have been closer than the betting line':'The betting line is still closer than we are')+'</h2><span class="meta">'+big(S.n)+' '+kind+' D1 games, '+sp+'</span></div><p class="pool-n">Typical miss on the final margin, in points. Lower is better.'+(S.few?' Under 100 games, luck decides most of this.':'')+'</p><div class="pbig">'+cells.map(function(c){return '<div><b>'+c[0].toFixed(2)+'</b>'+c[1]+'</div>';}).join('')+'</div><p class="ctxnote">'+(S.win==null?'':'We picked the winner in '+S.win+'% of games, and the line’s favorite won '+S.lwin+'%. ')+'Our margin was closer than the line’s in '+big(S.closer)+' and farther off in '+big(S.farther)+'.</p></section>';
+  if(S.weeks.length>1){h+='<section class="card full"><div class="hd"><h2>Typical miss by week</h2><div class="legend"><span><i class="lgb"></i>WCE</span><span><i class="lgb" style="background:var(--cmp)"></i>Closing line</span></div></div><p class="pool-n">In points, by the week’s first day. The first week is the hardest: nobody has seen the new teams play.</p><div id="'+id+'-wk" style="min-height:230px"></div></section>';pending.push(function(){var b=$('#'+id+'-wk');if(b)pChart(b,S.weeks);});}
+  h+='<div class="cols even ptwo">';
+  if(!S.few){var c=S.cal.filter(function(x){return x.n>=50;}),g=c.reduce(function(a,b){return Math.abs(b.said-b.won)>Math.abs(a.said-a.won)?b:a;});
+    h+='<section class="card"><div class="hd"><h2>Do the odds mean what they say?</h2></div><p class="pool-n">How often favorites won, by the chance we gave them. The mark is the chance we gave.</p><div class="pcal">'+S.cal.map(function(x){return '<div><div class="l"><b>'+x.lo+' to '+x.hi+'% favorites</b><span>'+big(x.n)+' games'+(x.n<50?', small sample':'')+'</span></div><div class="tr"><i style="width:'+Math.max(x.won,28)+'%">won '+Math.round(x.won)+'%</i><s style="left:calc('+x.said+'% - 1.5px)"></s></div></div>';}).join('')+'</div><p class="ctxnote">The biggest gap is '+g.lo+' to '+g.hi+'%: we gave those favorites '+Math.round(g.said)+'% and they won '+Math.round(g.won)+'%.</p></section>';}
+  var days=D.rec.map(function(r){return r.d;}).filter(function(d,i,a){return a.indexOf(d)===i;}).sort().reverse(),cur=days.indexOf(PV.rec[id])>=0?PV.rec[id]:days[0];
+  var L=D.rec.filter(function(r){return r.d===cur;}).map(function(r){var m=r.hp-r.ap;return {r:r,m:m,e:Math.abs(r.m-m),le:Math.abs(r.l-m)};}).sort(function(a,b){return T[b.r.h].net+T[b.r.a].net-T[a.r.h].net-T[a.r.a].net;});
+  function f(r,v,p){return Math.abs(v)<.05?'Even':esc(T[v>0?r.h:r.a].ab)+' '+Math.abs(v).toFixed(p);}
+  h+='<section class="card"><div class="hd"><h2>Latest results</h2>'+seg('pr',days.map(function(d){return [id+' '+d,dayName(d,MD)];}),id+' '+cur,'Results day')+'</div><p class="pool-n">Closer than the line in '+L.filter(function(x){return x.e<x.le;}).length+' of '+L.length+' games. Best teams first.</p><div class="twrap"><table class="tbl pres"><thead><tr><th>Game</th><th class="r">We said</th><th class="r">Final</th><th class="r hide-s">Line missed by</th><th class="r">Missed by</th></tr></thead><tbody>'+(PV.all[id]?L:L.slice(0,8)).map(function(x){var r=x.r;return '<tr><td>'+esc(T[r.a].s)+' '+(r.n?'vs':'at')+' '+esc(T[r.h].s)+'</td><td class="r">'+f(r,r.m,1)+'</td><td class="r">'+f(r,x.m,0)+'</td><td class="r hide-s">'+x.le.toFixed(1)+'</td><td class="r"><b>'+x.e.toFixed(1)+'</b></td></tr>';}).join('')+'</tbody></table></div>'+(L.length>8?'<button type="button" class="btn" style="margin-top:12px" data-pall="'+id+'">'+(PV.all[id]?'Show fewer':'Show all '+L.length)+'</button>':'')+'</section></div>';
+  return h;
+}
+function pScoreboard(){
+  var S=PD.score,R=PD.replay,h='',lost=[];
+  if(S.missed)lost.push(big(S.missed)+(S.missed===1?' D1 game had':' D1 games had')+' no prediction locked in time');
+  if(S.void)lost.push(big(S.void)+(S.void===1?' was not':' were not')+' counted because the tip, teams or site changed');
+  h+=S.n?pBoard({score:S,rec:PD.rec},'lk','locked'):'<section class="card full"><div class="hd"><h2>The scoreboard starts with the next game</h2></div><p class="pool-n">Only predictions locked before tip count here. None of those games has finished yet.</p></section>';
+  if(lost.length)h+='<p class="ctxnote">'+lost.join(', and ')+'.</p>';
+  if(R)h+='<p class="preplay"><b>Before the scoreboard began: a replay.</b> These '+big(R.score.n)+' games were predicted after the fact, each from earlier games only. They are not part of the record.</p>'+pBoard(R,'rp','replayed');
+  return h;
+}
+function vPredictions(sub){
+  return load('predictions/now.json').then(function(d){
+    PD=d;var sc=sub==='scoreboard';
+    function tab(k,l,on){return '<button type="button" role="tab" aria-selected="'+on+'" data-ptab="'+k+'">'+l+'</button>';}
+    return {cur:'predictions',html:'<section class="trow"><div><h1>Predictions</h1><p class="sub">A score and a win chance for every coming game between two Division I teams, locked before tip and graded in public. Results through '+esc(dateShort(d.through))+'.</p></div></section><div class="tabs" role="tablist" aria-label="Predictions">'+tab('','Games',!sc)+tab('/scoreboard','Scoreboard',sc)+'</div>'+(sc?pScoreboard():pGames())+
+      '<section class="card full exp"><div class="hd"><h2>How it works</h2></div><ul class="phow"><li><b>Before the season,</b> each player’s Savant value and minutes are forecast from his last two seasons, his class and any transfer, then added up. How the team rated the last three seasons counts too, and so does its coach’s record of beating this forecast.</li><li><b>During it,</b> every result moves the rating, adjusted for opponent, site and pace. Part of any hot or cold shooting from three and at the line is taken out, because little of it lasts.</li><li><b>For each game,</b> it adds home court, that building’s own edge, travel, altitude, a second game in two days, who has played lately, and how each team earns its rating (rebounds and turnovers, for example).</li><li><b>Matchups are not in it.</b> We tested style against style, position against position, height, rematches and shot zones on past games. None made predictions better.</li><li><b>Each prediction locks</b> at least an hour before tip. The <a href="/cbb/predictions/locked-'+esc(d.season)+'.json">full list</a>, with the time each one was made, is open to anyone.</li><li><b>It does not read injury news.</b> It notices a regular is out only once he has missed a game. It never uses the betting line.</li><li><b>Typical miss</b> squares each miss, averages them and takes the root, so big misses count more.</li></ul></section>'};
+  });
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-pd],[data-ps],[data-pg],[data-pr],[data-pall],[data-ptab]');if(!t)return;var d=t.dataset;
+  if(d.ptab!=null){location.hash='#predictions'+d.ptab;return;}
+  if(d.pd){PV.day=d.pd;PV.find='';}
+  if(d.ps)PV.sort=d.ps;
+  if(d.pg)PV.open[d.pg]=!PV.open[d.pg];
+  if(d.pr){var k=d.pr.split(' ');PV.rec[k[0]]=k[1];PV.all[k[0]]=false;}
+  if(d.pall)PV.all[d.pall]=!PV.all[d.pall];
+  render();
+});
+document.addEventListener('input',function(e){if(e.target.id==='pfind'){PV.find=e.target.value;$('#plist').innerHTML=pList();}});
+
 var navtog=$('#navtog');
 function setNav(c,save){document.documentElement.classList.toggle('nav-collapsed',c);var t=c?'Expand sidebar':'Collapse sidebar';navtog.setAttribute('aria-expanded',String(!c));navtog.title=t+' ( [ )';navtog.querySelector('.vh').textContent=t;if(save){try{localStorage.setItem('cbs-nav',c?'1':'0');}catch(e){}}}
 navtog.addEventListener('click',function(){setNav(!document.documentElement.classList.contains('nav-collapsed'),true);});
@@ -1146,7 +1299,7 @@ setNav(saved==null?window.innerWidth<1100:saved==='1',false);
 function fit(){q.placeholder=window.innerWidth<520?'Search':'Search players and teams';}
 window.addEventListener('resize',function(){fit();if(pending.length)pending.forEach(function(f){f();});});
 readScale();fit();
-if(window.wceLoad)wceLoad.plan(['registry','index','search','links','honours'].map(function(f){return API+f+'.json';}).concat(/^#teams/.test(location.hash)?[API+'teams/*']:/^#all/.test(location.hash)?[API+'allsavant/*']:/^#(team|player)-/.test(location.hash)?[API+(/^#p/.test(location.hash)?'p/*':'teams/*'),API+'s/*',[API+'t/*',2e5]]:[API+'s/*',API+'teams/*',API+'allsavant/*']));
+if(window.wceLoad)wceLoad.plan(['registry','index','search','links','honours'].map(function(f){return API+f+'.json';}).concat(/^#teams/.test(location.hash)?[API+'teams/*']:/^#all/.test(location.hash)?[API+'allsavant/*']:/^#pred/.test(location.hash)?[API+'predictions/now.json']:/^#(team|player)-/.test(location.hash)?[API+(/^#p/.test(location.hash)?'p/*':'teams/*'),API+'s/*',[API+'t/*',2e5]]:[API+'s/*',API+'teams/*',API+'allsavant/*']));
 Promise.all([load('registry.json'),load('index.json'),load('search.json'),load('links.json').catch(function(){return {};}),load('honours.json').catch(function(){return {};})]).then(function(a){
   REG=a[0];IDX=a[1];SEARCH=a[2];LINKS=a[3]||{};HON=a[4]||{};REG.stats.forEach(function(s){BYK[s.key]=s;});
   SEARCH.teams.forEach(function(t){TEAMS[t[0]]={name:t[1],abbr:t[2],conf:t[3],color:t[5]};});
