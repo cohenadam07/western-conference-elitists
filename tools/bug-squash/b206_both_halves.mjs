@@ -102,6 +102,11 @@ const SAID = [
   ['cfb_player_splits', { player: 'Fernando Mendoza', season: 2025 }, /garbage time included/, /not a skill/],
   ['cfb_team_rankings', { season: 2025, limit: 3 }, /Ranked among all \d+ FBS teams/],
   ['cfb_playoff_field', { season: 2012 }, /not the field that was played/, /No committee ranking is used/],
+  // Dec 2026: Savant value came with no account of what it measures (api/_value-guide.js)
+  ...[['nba_all_savant_team', {}], ['cbb_all_savant_team', {}], ['cbb_leaderboard', { stat: 'value', limit: 3 }], ['cfb_all_savant_team', { season: 2025 }], ['cfb_leaderboard', { limit: 3 }], ['nfl_all_savant_team', {}], ['nfl_leaderboard', { position: 'QB', top: 3 }]]
+    .map(([t, a]) => [t, a, /Savant value is a season total: /, /What counts: /, /What it misses: /, /give the reason and not only his rank/]),
+  ...[['nba_get_player_profile', { player: J }], ['cbb_get_player_profile', { player: 'Cameron Boozer', season: '2025-26' }], ['cbb_team_profile', { team: 'Duke', season: '2025-26' }], ['nfl_get_player_profile', { player: 'Patrick Mahomes' }], ['nfl_team_profile', { team: 'BUF' }], ['cfb_get_player_profile', { player: 'Fernando Mendoza', season: 2025 }], ['cfb_player_career', { player: 'Fernando Mendoza' }], ['cfb_team_profile', { team: 'Indiana', season: 2025 }]]
+    .map(([t, a]) => [t, a, /the most valuable seasons, not the best players/]),
   ['intl_leagues', {}, /never zero/],
   ['intl_leaderboard', { stat: 'pts', limit: 3 }, /within one competition/],
   ['intl_player_splits', { player: 'Sasha Vezenkov' }, /no percentiles on splits/i],

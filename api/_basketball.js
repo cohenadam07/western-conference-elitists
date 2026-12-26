@@ -24,6 +24,7 @@ import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, ageTenths, day, makeLoader, miss, ordinal, prepare, rank, signed, thousands, topTier } from './_core.js'
 import { RANGE_SHORT, rangeOf, rangeText, AGE_POOLS, NEUTRAL_TEXT, NOTE_TEXT, agePercentile, agePoolInfo, extFor, loadAgeIndex, loadAgePool, wholeAge } from './_basketball-ext.js'
 import { contractBlock, contractOf } from './_contract.js'
+import { VALUE_SHORT, valueNotes } from './_value-guide.js'
 
 // B221 (Dec 2026): a man is 29 until his birthday. Ages were rounded to a tenth, so 29.95 read "30". His age on a date by
 // the calendar: whole years completed, and tenths that are cut, not rounded.
@@ -316,7 +317,7 @@ export async function playerProfile({ player, season, window = 'season', group =
   const sv = window === 'season' && row.sv && meta.savant_value ? savantValueOf(row, file, meta) : null
   if (sv) {
     structured.savant_value = sv
-    structured.notes.push(`Savant value counts only the possessions he played, so missed games cost him.${sv.all_savant_team && !sv.all_savant_final ? ' His All-Savant place is so far; it becomes an honour when the season ends.' : ''}`)
+    structured.notes.push(`${VALUE_SHORT} Missed games cost him.${sv.all_savant_team && !sv.all_savant_final ? ' His All-Savant place is so far; it becomes an honour when the season ends.' : ''}`)
   }
 
   // ---- the same thing in words ----
@@ -524,7 +525,7 @@ function savantValueText(row, sv, season, peers) {
     + (sv.all_savant_team
       ? (sv.all_savant_final ? `. All-Savant ${sv.all_savant_team} Team${sv.all_savant_slot ? ` (${SLOT_WORD[sv.all_savant_slot]})` : ''}.` : `. On the All-Savant ${sv.all_savant_team} Team so far; it becomes an honour when the season ends.`)
       : '.')
-    + ` By part, per 100: ${parts.join(', ')}. It counts only the possessions he played, so missed games cost him.`
+    + ` By part, per 100: ${parts.join(', ')}. It is a season total, so missed games cost him: the most valuable seasons, not the best players.`
 }
 const PART_LABEL = { scoring: 'scoring', playmaking: 'playmaking', rebounding: 'rebounding', defense: 'defense', floor: 'on-floor impact' }
 
@@ -571,7 +572,7 @@ export async function allSavantTeam({ season, team = 'both' }) {
   }))
   if (file.in_progress) notes.push(`${seasonId} is still being played${file.through ? ` (data through ${file.through})` : ''}. The value is a season total, so the team moves as games pile up.`)
   const rule = file.all_savant_rule || null
-  notes.push('A player makes one team only. Each value is measured against a replacement player at his NBA Savant position (Guard, Wing, Forward or Center), whatever slot he fills.')
+  notes.push('A player makes one team only. Each value is measured against a replacement player at his NBA Savant position (Guard, Wing, Forward or Center), whatever slot he fills.', ...valueNotes('nba'))
   const structured = {
     season: seasonId,
     in_progress: !!file.in_progress,
