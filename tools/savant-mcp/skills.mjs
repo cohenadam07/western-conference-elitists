@@ -28,7 +28,7 @@ import { cbbGroups, nbaGroups, positionLists } from '../bug-squash/positions.mjs
 import defaultHandler from '../../api/mcp.js'
 
 const MODERN = { versionNegotiation: { mode: { pin: '2026-07-28' } } }
-const PUBLIC = ['basketball-analyst', 'check-numbers', 'fantasy-trade-check', 'read-savant-numbers', 'roster-fit', 'scouting-report', 'what-drives-production']
+const PUBLIC = ['basketball-analyst', 'check-numbers', 'explain-savant-value', 'fantasy-trade-check', 'read-savant-numbers', 'roster-fit', 'scouting-report', 'what-drives-production']
 const ANALYSIS = ['data-room-analyst']
 // Adam's own content skills and the private Live Lineups product: never on this public connector.
 const NEVER = [/wce-basketball-research/, /wce-basketball-visuals/, /football-savant-video/, /\bclips\b/, /league-texts/, /live[- ]lineups/i]
