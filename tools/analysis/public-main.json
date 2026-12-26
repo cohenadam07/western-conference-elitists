@@ -1,6 +1,6 @@
 {
  "from": "origin/main",
- "commit": "PR 289 (nba_contract_value, connector 3.15.0), with CBB Savant 1.8.0 (#343) from main",
+ "commit": "PR 289 (nba_contract_value, connector 3.15.0), with main through #358",
  "public": {
   "tools": 98,
   "tools_sha256": "ef482c2a54723aa8a294ee427ea2341942b72c5af1bac1d2d4a0372c2fbb5f83",
