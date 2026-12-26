@@ -143,7 +143,8 @@ async function rapmNote(s, R) {
 const inUnit = (st, v, per = 70) => (miss(v) ? null : st.unit === 'per' ? +(v * per).toFixed(4) : +v)
 
 const OPPONENTS_IN = 'the opponents on the floor are already accounted for'
-const ADJUSTED_WITHIN = { value: 'built from opponent-adjusted stats', ovalue: 'built from opponent-adjusted stats', rapm: OPPONENTS_IN, rapm_o: OPPONENTS_IN, rapm_d: OPPONENTS_IN }
+const RATING_IN = 'built from opponent-adjusted stats and team ratings'
+const ADJUSTED_WITHIN = { value: 'built from opponent-adjusted stats', rapm: OPPONENTS_IN, rapm_o: OPPONENTS_IN, rapm_d: OPPONENTS_IN, prtg: RATING_IN, prtg_o: RATING_IN, prtg_d: RATING_IN }
 function statLine(s, r, R, note, per) {
   const b = { key: s.key, label: s.label, group: s.group, context: s.kind === 'context', lower_is_better: s.lower, tracked: r.tracked }
   if (s.key.startsWith('rapm')) b.early = note

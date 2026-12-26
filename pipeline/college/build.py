@@ -44,6 +44,7 @@ import aggregate as A  # noqa: E402
 import allsavant as AS  # noqa: E402
 import cbbd_client as CC  # noqa: E402
 import college_value as CV  # noqa: E402
+import player_rating as PR  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
 import confrec as CR  # noqa: E402
@@ -693,6 +694,8 @@ def player_season(season, gen, public, teams_cache, log):
     doc["adjconf"] = [CF.score(p[8], lk.get(p[12], 0.0), tbl) if tbl else None for p in P]
     if os.path.exists(CV.MODEL):
         CV.apply_doc(doc, season)
+    slope = PR.apply_doc(doc, season, public)
+    log(f"{season}: player ratings" + (f", lineup step slope {slope:.2f}" if slope else ", box score only"))
     size = jdump(os.path.join(public, "cbb", "s", f"{season}.json"), doc)
     log(f"{season}: s/ {len(P)} players, {len(q)} qualified, {size / 1e6:.2f} MB")
     return dict(pg=every, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)
@@ -1050,7 +1053,7 @@ def main():
     ap.add_argument("--public", default=PUBLIC)
     ap.add_argument("--generated", default=None)
     ap.add_argument("--merge", default=None, help="rebuild only this season; the rest come from public/cbb")
-    ap.add_argument("--revalue", action="store_true", help="only re-apply the value model to the published tables")
+    ap.add_argument("--revalue", action="store_true", help="only re-apply the value model and the player ratings to the published tables")
     ap.add_argument("seasons", nargs="+")
     a = ap.parse_args()
     log = lambda m: print(time.strftime("%H:%M:%S"), m, flush=True)  # noqa: E731
@@ -1080,6 +1083,7 @@ def main():
         if a.revalue:
             d = lite(public, s)
             CV.apply_doc(d, s)
+            PR.apply_doc(d, s, public)
             jdump(os.path.join(public, "cbb", "s", f"{s}.json"), d)
             continue
         if a.merge and s != a.merge:

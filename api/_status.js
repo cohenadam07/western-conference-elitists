@@ -230,6 +230,10 @@ export const JOBS = [
     cadence: 'After every CFB Savant refresh. Red the first time a Data Room table or its Parquet copy fails to upload (the refresh itself stays green), with the reason.',
   },
   {
+    id: 'cbb-predictions', name: 'CBB Savant predictions', lane: 'github', product: 'basketball', workflow: 'college-basketball-savant-cloud.yml', maxAgeH: 30, tz: 'UTC', cron: [],
+    cadence: 'In every CBB Savant refresh. Red when a check fails: the tab keeps its last good predictions, and the rest of CBB Savant still publishes.',
+  },
+  {
     id: 'dataroom-cbb', name: 'Data Room upload — CBB', lane: 'github', product: 'basketball', workflow: 'college-basketball-savant-cloud.yml', maxAgeH: 30, tz: 'UTC', cron: [],
     cadence: 'After every CBB Savant refresh. Red the first time a Data Room table or its Parquet copy fails to upload (the refresh itself stays green), with the reason.',
   },

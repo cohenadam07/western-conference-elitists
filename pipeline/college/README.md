@@ -22,6 +22,8 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `identity.py` | Who everyone is: one source per field |
 | `aggregate.py` | One formula per stat. `rates()` serves seasons, splits and games alike. `one_man_per_id()`: when ESPN puts two men under one id, the man its record names keeps his own schools' games (`SHARED_ID_TEAMS`, checked by hand); an id not in that list is left out |
 | `ratings.py` | Our team ratings, the market's, and the walk-forward test |
+| `predictions.py` | The Predictions tab's data: coming games, the locked ledger and its scoreboard (`cloud_run.sh` runs it after each refresh). `npm run check:cbb-predictions` |
+| `forecast.py` | The prediction model: preseason from Savant value and rosters, results with shooting luck taken out, then home court, travel, rest and who has been playing. Weights in `forecast_model.json` (retrain each season: `forecast.py train 2027-28`), arenas in `team_places.json`; `ratings.py` stays the rating the site shows and every adjusted stat reads. `npm run check:cbb-forecast` |
 | `adjust.py` | Opponent adjustment and the transfer test that picks the method |
 | `positions.py` | Guard, Wing, Forward, Center: ESPN's listing split by height, with career assists, career threes and weight as tie-breaks and a short hand list (`position_fixes.json`, two or more published sources against the rule, plus the players ESPN no longer lists; look at it again each fall). The rule is in its docstring. A season's file needs every earlier season's. `gate` checks what was published by a second calculation and stops a qualified player with no label. For a finished season's player ESPN has dropped (no listing, no height) the Mac runs the rule on the roster row CollegeBasketballData kept, and only the label leaves the Mac. Why, and the tests: `research/cbb-positions/` |
 | `audit_shotstats.py` | 1.7.0's stats recounted: shots and assists against `shots.pkl`, the four-factor on/off, rim defense and who-assists-whom by plain loops, and the games counted by hand (`cases`); `npm run check:audit-cbb-shotstats`, the publish gate |
@@ -29,8 +31,7 @@ Men's Division I. `public/college-basketball-savant.html`, data in `public/cbb/`
 | `xfg.py`, `rapm.py` | Shot quality; box impact and RAPM |
 | `context.py` | Play context from the possession log: starts, transition, after timeouts, clutch, the estimated shot clock, shot bins, rotation maps; the possessions Data Room |
 | `confidence.py` | How sure each player's opponent adjustment is |
-| `college_value.py` | Savant value: features, the floor part, replacement, `apply_doc`; the first (on/off) weight test; `overall`, the same rate over any D1 player |
-| `position_worth.py` | What each position is worth on the floor, from lineups, for overall value; its frozen answer is `position_worth.json` |
+| `college_value.py` | Savant value: features, the floor part, replacement, `apply_doc`; the first (on/off) weight test |
 | `team_fit.py` | The weights, fitted to team results; old against new; what drives the AP overlap |
 | `allsavant.py`, `ap_check.py` | All-Savant Teams and honours; the AP check (never a target) |
 | `cbbd_box.py`, `cbbd_box_plan.py` | CBBD box scores for games ESPN never recorded. Tried Nov 2: CBBD has the same gaps, so unused |

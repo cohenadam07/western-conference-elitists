@@ -146,6 +146,7 @@ export const TOOLS = {
     about: [
       'CBB Savant (formerly College Basketball Savant) is a free college basketball profiler from Western Conference Elitists for every men\'s Division I player since 2009-10, with All-Savant Teams for every season, refreshed after every night of games.',
       'By default each percentile is adjusted for opponents and ranked against D1 at the same position, per 70 possessions, and it can be switched to raw numbers, all positions, high-majors, the same conference or the same age.',
+      'The Predictions tab has a score and a win chance for every coming game between two Division I teams, locked before tip, with a public scoreboard of every miss beside the closing betting line.',
       { html: 'For the NBA version, see <a href="/nba-savant">NBA Savant</a>, and for prospects, <a href="/nba-draft-savant">NBA Draft Savant</a>.' },
     ],
   },

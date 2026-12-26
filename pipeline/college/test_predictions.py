@@ -1,0 +1,209 @@
+"""test_predictions.py: the predictions page's ledger. A prediction is locked an hour before tip and never touched again,
+a changed game is void, and the scoreboard's arithmetic is right.
+
+    python3 test_predictions.py        a few seconds, committed files only, nothing written
+"""
+import copy
+import datetime as dt
+import json
+import os
+import tempfile
+import unittest
+
+import pandas as pd
+
+import predictions as P
+
+NOW = dt.datetime(2026, 12, 24, 12, 0, tzinfo=dt.timezone.utc)
+M = P.Model("2026-27", NOW.date())
+A, B, C = "356", "150", "2305"      # Illinois, Duke, Kansas
+
+
+def ev(gid, start, h=A, a=B, status="STATUS_SCHEDULED", neutral=False, valid=True):
+    return dict(gid=gid, start=start, valid=valid, neutral=neutral, home=h, away=a, tv=["ESPN"], venue="Hall", city="Town", status=status)
+
+
+def at(hours):
+    return P.stamp(NOW + dt.timedelta(hours=hours))
+
+
+class Lock(unittest.TestCase):
+    def one(self, old, sched, now=NOW):
+        new, up, other = P.lock(old, sched, M, now)
+        P.check(old, new, up, sched, M, now)
+        return new, up, other
+
+    def test_an_hour_before_tip(self):
+        new, _, _ = self.one({}, [ev("1", at(1.1)), ev("2", at(1.0)), ev("3", at(-1))])
+        self.assertEqual(list(new["games"]), ["1"])
+
+    def test_a_locked_row_never_changes(self):
+        first, _, _ = self.one({}, [ev("1", at(3))])
+        row = [*first["games"]["1"][:4], 1.0, 70.5, 69.5, 53.5, *first["games"]["1"][8:]]       # as if the model said so then
+        old = dict(first, games={"1": row})
+        early, _, _ = self.one(old, [ev("1", at(3))], NOW + dt.timedelta(hours=1))
+        self.assertNotEqual(early["games"]["1"], row, "still open: predicted again")
+        late, up, _ = self.one(old, [ev("1", at(3))], NOW + dt.timedelta(hours=2, minutes=1))
+        self.assertEqual(late["games"]["1"], row)
+        self.assertEqual(up[0]["m"], 1.0, "the page shows the locked number, not today's")
+
+    def test_postponed_then_played(self):
+        first, _, _ = self.one({}, [ev("1", at(3))])
+        off, up, _ = self.one(first, [ev("1", at(3), status="STATUS_POSTPONED")], NOW + dt.timedelta(hours=4))
+        self.assertEqual((off["games"], up), (first["games"], []))
+        again, _, _ = self.one(off, [ev("1", at(72))], NOW + dt.timedelta(hours=48))
+        self.assertEqual(again["games"]["1"][0], at(72))
+
+    def test_tip_moved_ahead_of_the_lock_is_void(self):
+        first, _, _ = self.one({}, [ev("1", at(30))])
+        moved, _, _ = self.one(first, [ev("1", at(-1), status="STATUS_FINAL")], NOW + dt.timedelta(hours=1))
+        self.assertEqual(moved["void"], {"1": "tip moved ahead of the lock"})
+
+    def test_not_d1_and_no_set_time(self):
+        new, _, other = self.one({}, [ev("1", at(5), a="999999"), ev("2", at(5), valid=False)])
+        self.assertEqual((new["games"], other), ({}, 1))
+
+
+class Gate(unittest.TestCase):
+    def setUp(self):
+        self.s = [ev("1", at(5))]
+        self.new, self.up, _ = P.lock({}, self.s, M, NOW)
+
+    def refused(self, why, old=None, new=None, now=NOW, sched=None):
+        with self.assertRaisesRegex(SystemExit, why):
+            P.check(old or {}, new or self.new, self.up, self.s if sched is None else sched, M, now)
+
+    def test_a_rewritten_or_dropped_row(self):
+        later = NOW + dt.timedelta(hours=9)
+        for games in ({}, {"1": [*self.new["games"]["1"][:4], 9.9, *self.new["games"]["1"][5:]]}):
+            self.refused("changed", old=self.new, new=dict(self.new, games=games), now=later)
+
+    def test_a_row_made_after_the_lock(self):
+        n = copy.deepcopy(self.new)
+        n["games"]["1"][-1] = at(4.5)
+        self.refused("too close", new=n)
+
+    def test_a_score_that_does_not_add_up(self):
+        n = copy.deepcopy(self.new)
+        n["games"]["1"][5] += 3
+        self.refused("add up", new=n)
+
+    def test_home_court_on_a_neutral_floor(self):
+        n = copy.deepcopy(self.new)
+        n["games"]["1"][3] = 1
+        self.refused("neutral floor", new=n)
+
+    def test_two_solvers_apart(self):
+        was, P.SOLVERS_APART = P.SOLVERS_APART, {"11": -1, "later": -1}
+        try:
+            self.refused("solvers")
+        finally:
+            P.SOLVERS_APART = was
+
+    def test_a_failed_check_writes_nothing(self):
+        was_out, was = P.OUT, P.SOLVERS_APART
+        with tempfile.TemporaryDirectory() as d:
+            P.OUT, P.SOLVERS_APART = d, {"11": -1, "later": -1}
+            try:
+                with self.assertRaises(SystemExit):
+                    P.refresh("2026-27", self.s, NOW)
+                self.assertEqual(os.listdir(d), [])
+                P.SOLVERS_APART = was
+                P.refresh("2026-27", self.s, NOW)
+                self.assertEqual(sorted(os.listdir(d)), ["locked-2026-27.json.gz", "now.json.gz"])
+                doc = P.load("now.json.gz")
+                self.assertEqual((len(doc["up"]), doc["score"]["n"], doc["score"]["locked"]), (1, 0, 1))
+                json.dumps(doc, allow_nan=False)
+            finally:
+                P.OUT, P.SOLVERS_APART = was_out, was
+
+
+class Said(unittest.TestCase):
+    """The page's path to a prediction, against the replay's: the same morning, the same games, the same numbers."""
+
+    def test_a_past_morning(self):
+        day = "2026-12-19"
+        want = P.F.replay("2026-27", start=day, stop=day)
+        b = M.L["building"]
+        want["building"] = want.home * want.h.map(b).fillna(0.0)
+        want["pred"], want["sd"], want["win"] = P.F.apply(want, M.L)
+        gm, lg = P.F.games("2026-27"), P.F.logs("2026-27")
+        m = object.__new__(P.Model)
+        m.season, m.L, m.T = "2026-27", M.L, M.T
+        m.S = P.F.Season("2026-27", gm[gm.date < day].reset_index(drop=True), lg[lg.date < day].reset_index(drop=True))
+        prior = m.S.prior("9999")
+        m.fits = [P.F.rate(m.S.clean, day, prior, s) for s in (None, P.F.ridge)]
+        m.r = m.fits[0][0]
+        got = m.predict([ev(x.gid, day + "T23:00Z", x.h, x.a, neutral=x.home == 0) for x in want.itertuples()])
+        self.assertGreater(len(want), 60)
+        for x in want.itertuples():
+            g = got[x.gid]
+            self.assertLess(abs(g["m"] - x.pred), .051)
+            self.assertLess(abs(g["w"] - 100 * x.win), .051)
+            self.assertLess(abs(g["hp"] - g["ap"] - g["m"]), .051)
+
+    def test_home_court_is_all_of_it(self):
+        """Duke at Illinois, then on a neutral floor: the two margins differ by the home court the page shows, and no more.
+        (The first draft left the rating's own 2.2% inside team strength and showed Michigan a minus.)"""
+        g = [ev("1", "2026-12-26T20:00Z"), ev("2", "2026-12-26T20:00Z", neutral=True)]
+        at, off = (M.predict([x])[x["gid"]] for x in g)
+        self.assertEqual(off["hc"], 0.0)
+        self.assertAlmostEqual(at["m"] - off["m"], at["hc"], delta=.11)
+        self.assertGreater(at["hc"], 1.0)
+
+    def test_rest_counts_a_game_not_played_yet(self):
+        """Duke at Illinois on the 26th: with a game booked for the 25th, Duke is on its second game in two days."""
+        g = ev("1", "2026-12-26T20:00Z")
+        alone = M.predict([g])["1"]
+        after = M.predict([g, ev("2", "2026-12-25T20:00Z", C, B)])["1"]
+        self.assertEqual(alone["rest"], 0.0)
+        self.assertAlmostEqual(after["rest"], -M.L["w"]["back_to_back"], delta=.051)
+        self.assertAlmostEqual(after["m"] - alone["m"], after["rest"], delta=.11)
+
+
+class Score(unittest.TestCase):
+    """By hand. Game 1: we said home by 5, line home by 3, final home by 9: misses 4 and 6. Game 2: we said away by 2,
+    line home by 1, final away by 4: misses 2 and 5. Typical miss: ours sqrt((16+4)/2) = 3.16, the line's
+    sqrt((36+25)/2) = 5.52. We had both winners, the line one. Game 3 has no line, so it is in neither average."""
+    X = pd.DataFrame([("1", "2026-11-03", 5., 9, -3., A, B, 0, 80, 71, .67), ("2", "2026-11-09", -2., -4, -1., A, C, 0, 60, 64, .43), ("3", "2026-11-09", 1., 30, None, C, B, 0, 90, 60, .53)],
+                     columns=["gid", "date", "pred", "actual", "spread", "h", "a", "n", "hp", "ap", "win"])
+
+    def test_by_hand(self):
+        s = P.stats(self.X)
+        self.assertEqual((s["n"], s["no_line"], s["us"], s["line"], s["closer"], s["win"], s["lwin"], s["few"]), (2, 1, 3.16, 5.52, 2, 100.0, 50.0, True))
+        self.assertEqual([(w["d"], w["n"], w["us"]) for w in s["weeks"]], [("2026-11-01", 1, 4.0), ("2026-11-08", 1, 2.0)])
+
+    def test_real_finals(self):
+        """Three finals of this season graded from the ledger's shape; one with the site changed is void."""
+        g = M.gm.head(3)
+        made = "2026-10-31T12:00Z"
+        led = dict(games={x.gid: [x.date + "T23:00Z", x.home, x.away, int(x.neutral), 1.0, 71.0, 70.0, 53.5, 11.0, 0.0, 0.0, 0.0, made] for x in g.itertuples()}, void={})
+        led["games"][g.gid.iloc[2]][3] ^= 1
+        d = P.graded(led, M.gm)
+        self.assertEqual(list(d.actual), [int(x) for x in (g.hp - g.ap).head(2)])
+        self.assertEqual(list(led["void"].values()), ["teams or site changed"])
+        self.assertEqual(P.missed(led, M.gm), int((M.gm.date >= g.date.min()).sum()) - 3)
+
+    def test_calibration_uses_the_locked_chance(self):
+        self.assertEqual([(c["lo"], c["n"], c["said"]) for c in P.stats(self.X)["cal"]], [(50, 1, 57.0), (60, 1, 67.0)])
+
+    def test_the_replay_is_the_forecast_test(self):
+        """The replay on the page, against the published games file: the line's miss, worked out again."""
+        s = P.load("replay-2026-27.json.gz")["score"]
+        q = M.gm[M.gm.spread.notna() & (M.gm.date <= s["last"])]
+        self.assertEqual(s["n"], len(q))
+        self.assertAlmostEqual(s["line"], (((q.spread + q.hp - q.ap) ** 2).mean()) ** .5, delta=.02)
+
+
+class Schedule(unittest.TestCase):
+    def test_one_scoreboard_event(self):
+        e = {"id": "9", "date": "2026-12-30T01:00Z", "status": {"type": {"name": "STATUS_SCHEDULED"}}, "competitions": [{
+            "neutralSite": False, "broadcasts": [{"market": "national", "names": ["ACCN"]}], "venue": {"fullName": "Watsco Center", "address": {"city": "Coral Gables"}},
+            "competitors": [{"homeAway": "home", "team": {"id": "2390"}}, {"homeAway": "away", "team": {"id": "152"}}]}]}
+        r = P.sched_row(e)
+        self.assertEqual((r["home"], r["away"], r["tv"], r["valid"], r["status"], r["city"]), ("2390", "152", ["ACCN"], True, "STATUS_SCHEDULED", "Coral Gables"))
+        self.assertEqual(P.et_day(r["start"]), "2026-12-29", "a late tip belongs to its Eastern day")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
