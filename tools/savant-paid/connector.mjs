@@ -76,17 +76,19 @@ test('every player, every number, in four seasons: the answers are the second ca
       assert.equal(of(a, 'salary').value, sal.players[q.id][0], `${s} ${q.name}`)
       const w = T.worth?.[q.id], full = q.salary / sal.cap >= MODEL.floor
       if (w && full) {
-        // $4: the ratings are on file to seven decimals. At the price since Dec 24, 2026 a point of rating is up to about $10M a season for a star, so each of its five rounded parts is up to
-        // 50 cents, and each answer is rounded to a dollar. It was $2 when a point cost half that
-        near(of(a, 'worth').value, w[0] * sal.cap, 4, `${s} ${q.name} worth`); near(of(a, 'worthvorp').value, w[1] * sal.cap, 4, `${s} ${q.name} by VORP`)
+        // $4 for a finished season, whose ratings are on file to seven decimals. At the price since Dec 24, 2026 a point of rating is up to about $10M a season for a star, so each of its five rounded parts is up to
+        // 50 cents, and each answer is rounded to a dollar. It was $2 when a point cost half that, and it is $2 for this season,
+        // on file to nine decimals since Dec 26, 2026
+        const give = s === NOW ? 2 : 4
+        near(of(a, 'worth').value, w[0] * sal.cap, give, `${s} ${q.name} worth`); near(of(a, 'worthvorp').value, w[1] * sal.cap, give, `${s} ${q.name} by VORP`)
         assert.ok(!('worthwins' in q) && !a.text.includes('by wins'), `${s} ${q.name}: one price, half titles and half wins, so no second one`)
-        near(of(a, 'surplus').value, w[0] * sal.cap - q.salary, 4, `${s} ${q.name} worth minus pay`); assert.equal(of(a, 'surplusrank').value, T.rank[q.id], `${s} ${q.name} rank`)
-        if (T.alone?.[q.id]) near(of(a, 'worthnow').value, T.alone[q.id][0] * sal.cap, 4, `${s} ${q.name} this season alone`)
+        near(of(a, 'surplus').value, w[0] * sal.cap - q.salary, give, `${s} ${q.name} worth minus pay`); assert.equal(of(a, 'surplusrank').value, T.rank[q.id], `${s} ${q.name} rank`)
+        if (T.alone?.[q.id]) near(of(a, 'worthnow').value, T.alone[q.id][0] * sal.cap, give, `${s} ${q.name} this season alone`)
         const all = T.full?.[q.id], f = of(a, 'worthfull'); assert.equal(!!all, !!f, `${s} ${q.name} over a full season`)
-        if (all) { near(f.value, all[0] * sal.cap, 4, `${s} ${q.name} over a full season`); assert.equal(!!f.low_sample, all[1], q.name) }
+        if (all) { near(f.value, all[0] * sal.cap, give, `${s} ${q.name} over a full season`); assert.equal(!!f.low_sample, all[1], q.name) }
         // this season's contract by itself: that, less his salary, for whoever played a quarter of his team's games
         const y = of(a, 'yearnet'); assert.equal(!!(all && !all[1]), !!y, `${s} ${q.name} this season's contract`)
-        if (y) near(y.value, all[0] * sal.cap - q.salary, 4, `${s} ${q.name} this season's contract`)
+        if (y) near(y.value, all[0] * sal.cap - q.salary, give, `${s} ${q.name} this season's contract`)
         const up = T.title?.[q.id], o = of(a, 'titleodds'); assert.equal(!!up, !!o, `${s} ${q.name} championship value`)
         if (up) { near(o.value, 100 * up[0], 0.0051, `${s} ${q.name} championship value`); assert.equal(o.rank, up[2], `${s} ${q.name} championship rank`); near(o.playoff_minutes, up[1], 0.051, q.name); near(o.likely_low, 100 * up[3], 0.051, q.name); near(o.likely_high, 100 * up[4], 0.051, q.name) }
         const lv = T.level?.[q.id], g = of(a, 'addpg'); assert.equal(!!lv, !!g, `${s} ${q.name} how good`)
