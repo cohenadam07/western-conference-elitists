@@ -8,14 +8,14 @@ tab beside the All-Savant Teams); a tile and "What his rating is made of" on the
 answers (no tool text added). Savant value, the All-Savant Teams and every past honour are untouched.
 
 - **Code:** `pipeline/college/player_rating.py` (its docstring is the method), weights in `seed/player_rating.json`.
-- **Always against all of D1** (`C.POOL`, the same mechanism as overall value in PR 359, so the two merge).
+- **Always against all of D1** (`C.POOL`).
 - **A rate, not a total.** A man at 55% of the minutes can rank above a star at 90%, so the page ranks only men on at
   least half their team's minutes (`RANK_MIN`, 05d-ratings.js) and shows each man's share. Minutes and usage are already in
   the rating; adding more of either gains .003 at best over ten seasons.
 - **Tests** (weights from earlier seasons only, next season's games by who played, nothing else known; average miss in
   points per 100, 2025-26 / 2026-27 through Dec 23): this 12.65 / 13.04; our own stand-in for EvanMiya's published recipe
   12.93 / 13.47; team net rating alone 13.14 / 13.87; RAPM 13.17 / 13.98; Savant value's rate 13.53 / 14.34; box impact
-  13.65 / 14.59; points 14.09 / 15.01. BPR itself was never read (his terms bar it): never write that we beat it.
+  13.65 / 14.59; points 14.09 / 15.01. BPR itself was never read (the site's terms bar it): never write that we beat it.
 - **The trap found on the way:** crediting a program's strength to every man on the team halves what the men who made it
   are worth, and rates a man leaving a weak team about 4 points too high. Only men with no season behind them get it.
 - **Fans** (every qualified player, ties at 15th counted in)**:** 51 of the 91 AP All-Americans of 2020-21 to 2025-26 are in its top 15 that season (Savant value: 37).
