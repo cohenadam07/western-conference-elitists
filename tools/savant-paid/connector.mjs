@@ -76,7 +76,7 @@ test('every player, every number, in four seasons: the answers are the second ca
       assert.equal(of(a, 'salary').value, sal.players[q.id][0], `${s} ${q.name}`)
       const w = T.worth?.[q.id], full = q.salary / sal.cap >= MODEL.floor
       if (w && full) {
-        // $2: the ratings are on file to seven decimals, which is up to $1 of a season's worth, and each answer is rounded to a dollar
+        // $2: the ratings of finished seasons are on file to seven decimals, which is up to $1 of a season's worth, and each answer is rounded to a dollar (this season's are on file to nine: at seven a star was $2.01 off)
         near(of(a, 'worth').value, w[0] * sal.cap, 2, `${s} ${q.name} worth`); near(of(a, 'worthvorp').value, w[1] * sal.cap, 2, `${s} ${q.name} by VORP`)
         near(q.worthwins, T.wins[q.id] * sal.cap, 2, `${s} ${q.name} by wins`); assert.ok(a.text.includes('by wins alone, where every point costs the same, he comes to $'), `${s} ${q.name}: the answer leaves out worth by wins`)
         near(of(a, 'surplus').value, w[0] * sal.cap - q.salary, 2, `${s} ${q.name} worth minus pay`); assert.equal(of(a, 'surplusrank').value, T.rank[q.id], `${s} ${q.name} rank`)
