@@ -125,7 +125,7 @@ def refresh(site):
     subprocess.run([sys.executable, "-W", "ignore", "ap_poll.py", SEASON], cwd=HERE)   # daily at most; a failure keeps the last copy
     if dt.date.today().month in (12, 1, 2, 3, 4):
         subprocess.run([sys.executable, "-W", "ignore", "netrank.py", SEASON], cwd=HERE)
-    subprocess.run([sys.executable, "-c", f"import positions as P;P.apply_cuts('{SEASON}')"], cwd=HERE, check=True)
+    run("positions.py", SEASON)
     run("rapm.py", "build", SEASON)
     run("build.py", "--public", os.path.join(site, "public"), "--merge", SEASON, *C.SEASONS)
     write_beat(site, b, source, fails, E.finals(json.load(open(os.path.join(E.ROOT, SEASON, "days.json")))))

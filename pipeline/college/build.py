@@ -47,6 +47,7 @@ import college_value as CV  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
 import confrec as CR  # noqa: E402
+import positions as PS  # noqa: E402
 import ratings as RT  # noqa: E402
 import season as SZ  # noqa: E402
 
@@ -548,6 +549,7 @@ def player_season(season, gen, public, teams_cache, log):
     for e, nm in list((ids.get("names") or {}).items()):
         ids["names"][e] = accents.keep_accents(nm, known.get(str(e), ()))
     pos = load_json(os.path.join(HOME, "positions", f"{season}.json")) or {}
+    PS.check_labels(season, (v[1] for v in pos.values()))
     heads = load_json(os.path.join(HOME, "heads.json")) or {}
     rat = team_ratings(season)
     adj_test = load_json(os.path.join(HOME, "adjust-test.json")) or {"adjust": []}
@@ -886,7 +888,7 @@ def nearest(df, feats, current):
     X = df[list(feats)].values
     comps = {}
     W = np.array(list(feats.values()))
-    for pos in ("Guard", "Wing", "Big"):
+    for pos in PS.POSITIONS:
         ii = np.where(df.pos.values == pos)[0]
         for a in range(0, len(ii), 500):
             batch = ii[a:a + 500]
@@ -919,7 +921,7 @@ def careers(contexts, public, log):
     bio = {}
     for season, ctx in contexts.items():
         P, V = ctx["P"], ctx["V"]
-        for pos in ("Guard", "Wing", "Big"):
+        for pos in PS.POSITIONS:
             q = [i for i, p in enumerate(P) if p[11] and p[3] == pos]
             # RAPM's pool is the card's: the men past its floor (career rows read 44th where the card said 40th)
             deep = lambda i: ((ctx.get("rapm_n") or [0] * len(P))[i] or 0) >= RAPM_MIN  # noqa: E731
@@ -1121,6 +1123,7 @@ def main():
             gone = no_ghosts(d["values"])
             if gone:
                 log(f"{s}: {gone} adjusted values with no raw value left out of careers and comps (B224; a rebuild of the season ends them)")
+            PS.check_labels(s, (p[3] for p in d["players"]))      # careers and comps read every season's labels together
             docs[s] = {"P": d["players"], "V": d["values"], "rapm_n": d["samples"].get("rapm_n"), "through": d["through"]}
     careers(docs, public, log)
     seen, tn = {}, {}
