@@ -52,6 +52,7 @@
     let ids = qual.filter(f[name] || f.pos)
     let used = name
     if (name === 'age' && !ok(me[COL.age])) return { ids: qual.filter(f.pos), name: 'pos', widened: 'no birthdate on file, so no same-age pool' }
+    if (name === 'pos' && !me[COL.pos]) return { ids: qual, name: 'all', widened: 'no position on file, so against all of D1' }
     if (ids.length < reg.min_pool) {
       const wider = name === 'pos' ? 'all' : 'pos'
       ids = qual.filter(f[wider]); used = wider
@@ -134,7 +135,9 @@
 
   /* One stat for one player: everything a row on the card shows. */
   function row(doc, reg, stat, i, o) {
-    const { poolName = 'pos', adj = true, gt = false, per = 70 } = o || {}
+    const { adj = true, gt = false, per = 70 } = o || {}
+    /* a stat with one pool of its own (the player rating: all of D1) keeps it, whatever pool the reader picked */
+    const poolName = stat.pool || (o && o.poolName) || 'pos'
     const pl = pool(doc, reg, i, poolName)
     const v = (column(doc, stat.key, { adj, gt }) || [])[i]
     /* B114: say when a toggle cannot move this stat, instead of falling back without a word. */

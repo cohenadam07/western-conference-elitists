@@ -54,12 +54,12 @@ BOUNDS = {
     "usg": (3, 45), "min_share": (5, 100), "pace": (50, 95), "tpar": (0, 100), "ftr": (0, 150),
     "ast_pct": (0, 70), "tov_pct": (0, 50), "orb_pct": (0, 30), "drb_pct": (0, 45), "stl_pct": (0, 10), "blk_pct": (0, 25), "ast_to": (0, 15),
     "sdist": (0, 30), "xefg": (25, 80), "shotmk": (-35, 35), "height": (60, 96), "weight": (120, 400), "sos": (-40, 40), "def_faced": (80, 130),
-    "rapm": (-25, 25), "rapm_o": (-20, 20), "rapm_d": (-20, 20), "bi": (-25, 25), "onoff": (-80, 80), "onoff_luck": (-80, 80), "value": (-200, 800),
+    "rapm": (-25, 25), "rapm_o": (-20, 20), "rapm_d": (-20, 20), "bi": (-25, 25), "onoff": (-80, 80), "onoff_luck": (-80, 80), "value": (-200, 800), "prtg": (-20, 30), "prtg_o": (-15, 22), "prtg_d": (-15, 18),
     "rimp_fg": (-60, 60), "rimp_rate": (-40, 40),
 }
 UNIT_BOUNDS = {"pct1": (0, 100), "sgn1": (-100, 100), "per": (0, 1.0), "num1": (-500, 500), "num2": (0, 100), "ftin": (60, 96), "lb": (120, 400)}
 # what arithmetic allows, whatever the sample: a value outside these is a bug
-HARD = {"ts": (0, 150), "efg": (0, 150), "late_efg": (0, 150), "ftr": (0, 1000), "ast_to": (0, 1000), "value": (-1000, 1000), "pace": (0, 200),
+HARD = {"ts": (0, 150), "efg": (0, 150), "late_efg": (0, 150), "ftr": (0, 1000), "ast_to": (0, 1000), "value": (-1000, 1000), "prtg": (-60, 60), "prtg_o": (-40, 40), "prtg_d": (-40, 40), "pace": (0, 200),
         "sos": (-100, 100), "def_faced": (0, 200), "xefg": (0, 150), "shotmk": (-150, 150), "sdist": (0, 94), "onoff": (-300, 300), "onoff_luck": (-300, 300),
         "rapm": (-100, 100), "rapm_o": (-100, 100), "rapm_d": (-100, 100), "bi": (-100, 100), "height": (60, 96), "weight": (120, 400)}
 # samples estimated from minutes shares in box-score seasons (aggregate.py): one can dip below zero for a man
@@ -197,7 +197,14 @@ def check_season(season, doc, ref, reg, idx_row):
     # 4. pools: nobody qualified without a position or a value
     at = {id(p): i for i, p in enumerate(doc["players"])}
     worth = (doc["values"].get("value") or {}).get("r") or []
-    for what, gone in (("position", [p for p in doc["players"] if p[11] and not p[3]]),
+    rated = {k: (doc["values"].get(k) or {}).get("r") for k in ("prtg", "prtg_o", "prtg_d")}      # None: a table from before the player rating
+    pr = rated["prtg"]
+    if pr is not None:
+        off = [p[1] for p, a, o, d in zip(doc["players"], pr, rated["prtg_o"] or [], rated["prtg_d"] or []) if ok(a) and (not ok(o) or not ok(d) or abs(o + d - a) > 0.051)]
+        if off or not rated["prtg_o"] or not rated["prtg_d"]:
+            probs.append(f"{season}: {len(off)} player ratings are not their two halves added up, e.g. {off[:1]}")
+    for what, gone in (("player rating", [] if pr is None else [p for p in doc["players"] if p[11] and not ok(pr[at[id(p)]])]),
+                       ("position", [p for p in doc["players"] if p[11] and not p[3]]),
                        ("Savant value", [p for p in doc["players"] if p[11] and (at[id(p)] >= len(worth) or not ok(worth[at[id(p)]]))])):
         if gone:
             probs.append(f"{season}: {len(gone)} qualified players have no {what}, e.g. {gone[0][1]}")
@@ -289,7 +296,10 @@ def selftest(public):
     clean, _ = check_season(s, doc, ref, reg, rows[s])
     fails = [f"the untouched {s} file fails: {clean[:3]}"] if clean else []
 
+    tried = []
+
     def broken(what, f):
+        tried.append(what)
         d = copy.deepcopy(doc)
         f(d)
         p, _ = check_season(s, d, ref, reg, rows[s])
@@ -305,6 +315,10 @@ def selftest(public):
     broken("one player's free-throw % at 140", lambda d: d["values"]["ft"]["r"].__setitem__(next(i for i, p in enumerate(d["players"]) if p[11]), 140.0))
     first = lambda d: next(i for i, p in enumerate(d["players"]) if p[11])  # noqa: E731
     broken("one qualified player with no position", lambda d: d["players"][first(d)].__setitem__(3, None))
+    if "prtg" in doc["values"]:
+        broken("one qualified player with no player rating", lambda d: d["values"]["prtg"]["r"].__setitem__(first(d), None))
+        broken("player ratings x10 (a unit slip)", scale("prtg", 10))
+        broken("an offensive rating that no longer adds up", shift("prtg_o", 0.5))
     broken("one qualified player with no Savant value", lambda d: d["values"]["value"]["r"].__setitem__(first(d), None))
 
     def under_zero(show):
@@ -346,7 +360,7 @@ def selftest(public):
     next(st for st in old["stats"] if st["key"] == "dunk70")["k"] = None
     if check_settle(reg) or not check_settle(old):
         fails.append("a registry without a stat's settle point must be refused, and the published one pass")
-    print("FAIL selftest" if fails else "OK selftest: eleven breaks caught, the clean file passes")
+    print("FAIL selftest" if fails else f"OK selftest: {len(tried)} breaks caught, the clean file passes")
     for f in fails:
         print("  " + f)
     return 1 if fails else 0

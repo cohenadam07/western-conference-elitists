@@ -66,7 +66,7 @@ PER = "per possession, shown per 70 or per 100"
 # say which side they always use instead of falling back silently. rapm*: rapm.py fits stints with garbage
 # time out. bi: the box line (aggregate.counts, garbage time in). min_share, pace, sos, def_faced: every
 # minute and possession he played. value: college_value reads each stat's garbage-in adjusted column.
-GT_SIDE = {"rapm": "out", "rapm_o": "out", "rapm_d": "out", "bi": "in", "value": "in", "min_share": "in", "pace": "in", "sos": "in", "def_faced": "in",
+GT_SIDE = {"rapm": "out", "rapm_o": "out", "rapm_d": "out", "bi": "in", "value": "in", "prtg": "in", "prtg_o": "in", "prtg_d": "in", "min_share": "in", "pace": "in", "sos": "in", "def_faced": "in",
            **{k: "out" for k in ("rimp_fg", "rimp_rate", "late_share", "late_efg", "oc_efg", "oc_tov", "oc_orb", "oc_ftr", "oc_oefg", "oc_otov", "oc_drb", "oc_oftr")}}
 # 1.7.0's on/off splits, measured the same way (audit/court_settle.py, audit/court-settle.json: 7,362 player pairs, 3,760
 # for the rim): the halves agree at 0.04 to 0.19, so nearly all of these are marked as settling too. Read on the thinner side
@@ -74,6 +74,8 @@ GT_SIDE = {"rapm": "out", "rapm_o": "out", "rapm_d": "out", "bi": "in", "value":
 ONOFF_SETTLE = {"onoff": 3500, "onoff_luck": 2310,
                 "oc_efg": 5870, "oc_tov": 1670, "oc_orb": 1400, "oc_ftr": 1010, "oc_oefg": 5430, "oc_otov": 1660, "oc_drb": 3890, "oc_oftr": 930,
                 "rimp_fg": 5410, "rimp_rate": 970}
+# a stat with one pool whatever the reader picks: the player rating is one list for every position
+POOL = {"prtg": "all", "prtg_o": "all", "prtg_d": "all"}
 SETTLE_SAMPLE = {k: "oo_n" for k in ONOFF_SETTLE if k not in ("onoff", "onoff_luck")}
 ONOFF_NOTE = ("Clean-lineup games only. It settles slowly: on the thinner side, on the floor or off it, the two halves of a season "
               "agree at about 0.1, so it is always marked as settling and its likely value is shown.")
@@ -89,6 +91,12 @@ STATS = [
       "The defense terms of the RAPM regression", LIN, f"{RAPM_POOL} As RAPM.", family="court", start="2024-25", n="rapm_n"),
     R("value", "Savant value", "Impact", "skill", "num1", "Points added this season over a replacement-level player at the same position, on opponent-adjusted stats. Missed games cost value. The number the All-Savant Teams are picked on. The model's view, not a verdict.",
       "(Rate - replacement rate) × possessions ÷ 100. The rate weighs scoring, passing, rebounding and defense by what best explains team results across every season on the site. Replacement is the 25th-percentile qualified rate at the position that season. The rate adds the on-floor part (on/off) from 2024-25; before that it is box score only", f"{ESPN}; {LIN}", "Counts every D1 game. Before the title game it is a standing, not an honour.", settle="usg", n="poss"),
+    R("prtg", "Player rating", "Impact", "skill", "sgn1", "How many points per 100 possessions better than an average D1 player he makes his team, at any position. How good he is now, not what his season has added up to: Savant value is that. The model's view, not a verdict.",
+      "Offensive rating + defensive rating. Opponent-adjusted scoring, passing, rebounding, steals and blocks, with his team's strength, his role, recruiting stars and position, weighed by what best explained the next season's games by who played, 2013-14 on. Then up to a season of his past is blended in, and from 2024-25 what his lineups did beyond that", f"{ESPN}; {LIN}", "Always read against all of D1. A rate, not a total: it doesn't reward minutes, so check how much he plays. It leans on last season until he has played about 700 possessions.", settle="usg", n="poss"),
+    R("prtg_o", "Offensive rating", "Impact", "skill", "sgn1", "The offensive half of the player rating: points per 100 possessions he adds to his team's scoring, against an average D1 player.",
+      "As the player rating, from what teams scored", f"{ESPN}; {LIN}", "Always read against all of D1. A rate, not a total: it doesn't reward minutes, so check how much he plays. It leans on last season until he has played about 700 possessions.", settle="usg", n="poss"),
+    R("prtg_d", "Defensive rating", "Impact", "skill", "sgn1", "The defensive half of the player rating: points per 100 possessions he takes off the other team, against an average D1 player. Positive is better. Box scores see little of defense, so this is the softer half.",
+      "As the player rating, from what opponents scored", f"{ESPN}; {LIN}", "Always read against all of D1. A rate, not a total: it doesn't reward minutes, so check how much he plays. It leans on last season until he has played about 700 possessions.", settle="usg", n="poss"),
     R("bi", "Box impact", "Impact", "skill", "sgn1", "What the box line says RAPM should be. It is RAPM's prior, and the best read on a player with few possessions.",
       "Regression of pooled RAPM on per-possession points, assists, turnovers, rebounds, steals, blocks, fouls and shot mix", f"{ESPN}; fitted to {LIN}", "Reads every game.", n="poss"),
     R("onoff", "On/off", "Impact", "skill", "sgn1", "Team net rating with the player on the floor minus off. Raw: it does not know who else was out there.",

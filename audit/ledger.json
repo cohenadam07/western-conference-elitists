@@ -2451,6 +2451,25 @@
    "bugs": [
     "B566"
    ]
+  },
+  {
+   "id": "cbb.prtg, prtg_o, prtg_d (CBB Savant): player rating, offensive and defensive rating, the Player ratings page, Leaders, the card and the connector",
+   "definition": "Points per 100 possessions better than an average D1 player, at any position; offense and defense add up to it. Savant value's ten opponent-adjusted box features, his team's net rating, his teammates' box, share of minutes, sample size, recruiting stars and position, weighted by a ridge fit of each season's line against every game of the next season by who played (64,926 games, 2013-14 to 2025-26); then last season counted as 700 x n/(n+300) possessions of this one and the season before at a tenth; then, from 2024-25, a ridge on clean stints for what the ten ratings miss (6,000 possessions of doubt); scaled so the men by minutes add up to the team's net rating, with zero for the average D1 possession. The rank is among qualified players (30% of team minutes).",
+   "covers": "every D1 player-season with a possession on the site, 2009-10 on (not 2011-12 or 2012-13): 76,226. Box score only before 2024-25. A man with no possessions has none, never zero",
+   "inputs": "the season tables (college_value.features), WCE team ratings (ratings.py), recruiting stars, position (positions.py), clean stints (rapm.load_stints); weights in pipeline/college/seed/player_rating.json, refit once a summer on finished seasons only",
+   "second_calc": "tools/savant-cbb/rating.mjs works every rating out again in JavaScript from the published tables (furthest apart 0.19, from published rounding); the lineup step was solved a second time exactly, by dense normal equations, for 2024-25 to 2026-27 (furthest apart 0.005)",
+   "totals": "the halves add to the rating, the parts add to the rating, and the possession-weighted average is zero every season (rating.mjs)",
+   "cases": "six hand-worked cases for the line, the split, history, a man with no past, centring and the parts; made-up lineups with a hidden star who is found; the build's own path, including no team ratings and no lineups, which must stop it (pipeline/college/test_player_rating.py)",
+   "outside": "AP All-America teams, 2020-21 to 2025-26: 51 of the 91 men named are in the rating's top 15 that season, against 37 in Savant value's. Next season's games by who played, weights from earlier seasons only: average miss 12.65 in 2025-26 and 13.04 in 2026-27, against 12.93 and 13.47 for our own stand-in for EvanMiya's published recipe, 13.17 and 13.98 for RAPM, and 13.53 and 14.34 for Savant value's rate. His ratings themselves were not used: his terms bar it",
+   "gate": "sanity.py in the cloud refresh (bounds, no qualified player without one, the halves add up, each broken on purpose in its self-test); build.py stops if a season has no team ratings or no lineups; npm run check:savant-cbb",
+   "checks": [
+    "pipeline/college/test_player_rating.py",
+    "tools/savant-cbb/rating.mjs",
+    "pipeline/college/sanity.py"
+   ],
+   "bugs": [
+    "none"
+   ]
   }
   ]
 }

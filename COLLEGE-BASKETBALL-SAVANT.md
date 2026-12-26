@@ -1,5 +1,28 @@
 # College Basketball Savant 1.7.0
 
+## Player rating (Dec 26, 2026; draft, Adam picked "Beside Savant value, as its own stat")
+
+How many points per 100 possessions better than an average D1 player a man makes his team, at any position, split into
+offense and defense that add up to it. Stats `prtg`, `prtg_o`, `prtg_d`; the Player ratings page (`/cbb-savant#ratings`, a
+tab beside the All-Savant Teams); a tile and "What his rating is made of" on the card; Leaders, the Lab and the connector's
+answers (no tool text added). Savant value, the All-Savant Teams and every past honour are untouched.
+
+- **Code:** `pipeline/college/player_rating.py` (its docstring is the method), weights in `seed/player_rating.json`.
+- **Always against all of D1** (`C.POOL`, the same mechanism as overall value in PR 359, so the two merge).
+- **A rate, not a total.** A man at 55% of the minutes can rank above a star at 90%, so the page shows each man's share.
+- **Tests** (weights from earlier seasons only, next season's games by who played, nothing else known; average miss in
+  points per 100, 2025-26 / 2026-27 through Dec 23): this 12.65 / 13.04; our own stand-in for EvanMiya's published recipe
+  12.93 / 13.47; team net rating alone 13.14 / 13.87; RAPM 13.17 / 13.98; Savant value's rate 13.53 / 14.34; box impact
+  13.65 / 14.59; points 14.09 / 15.01. BPR itself was never read (his terms bar it): never write that we beat it.
+- **The trap found on the way:** crediting a program's strength to every man on the team halves what the men who made it
+  are worth, and rates a man leaving a weak team about 4 points too high. Only men with no season behind them get it.
+- **Fans:** 51 of the 91 AP All-Americans of 2020-21 to 2025-26 are in its top 15 that season (Savant value: 37).
+- **Known soft spots:** defense beyond steals, blocks and rebounds; high-usage guards run about half a point high; it is
+  low on one-year scorers who pass and defend little (Dalton Knecht 2023-24 is 120th).
+- **To ship:** after 1.9.0. Merge, then `build.py --revalue` on the 15 finished seasons with cbb-bundles as COLLEGE_HOME
+  (no raw data), then a refresh for the season in progress. It and `college_value.py` share features: a change to Savant
+  value's features, settle points or positions means `player_rating.py fit` again. Each summer: `fit DIR`.
+
 ## Predictions (Dec 25, 2026; draft, planned as 1.9.0)
 
 The Predictions tab (`/cbb-savant#predictions`, `#predictions/scoreboard`) gives every coming D1 game a margin, a score and

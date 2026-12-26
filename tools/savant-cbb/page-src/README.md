@@ -13,9 +13,11 @@
 | `02-starting-five.css` | the starting-five card row, as copied once from Basketball Savant's page |
 | `03-extra.css` | College Savant's own rules (1.0 to 1.3: shot charts, play context, rotation maps) |
 | `03b-predictions.css` | the Predictions tab's rules |
+| `03c-ratings.css` | the player ratings: the national ranking and the card's breakdown |
 | `04-body.html` | the end of the style, the shell (nav, search, the views' mount points, the footer), the script tags |
 | `05a-page.js` | the page's script up to the sidebar (with 1.3.0's play context and 1.4.0's coach links) |
 | `05c-predictions.js` | the Predictions tab (`#predictions`, `#predictions/scoreboard`) |
+| `05d-ratings.js` | the player ratings page (`#ratings`), the tabs it shares with the All-Savant Teams, and the card's breakdown |
 | *(theme)* `shared/sidebar.js` | the sidebar's collapse button, `[` shortcut and remembered state |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |
