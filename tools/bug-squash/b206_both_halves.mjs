@@ -85,7 +85,7 @@ const SAID = [
   ['nba_schedule', { limit: 3 }, /when stars rest/],
   ['nba_get_coach_profile', { coach: 'Erik Spoelstra', group: 'development' }, /regression to the mean all live in this number/],
   ['nba_get_coach_profile', { coach: 'Phil Jackson', group: 'seasons' }, /no game-level data/, /Percentiles in a season are among/],
-  ['nba_search_gms', { query: 'presti' }, /every GM spell, 1979-80 to \d{4}-\d\d \(\d+ spells; finished ones as they turned out, active ones on projection\)/],
+  ['nba_search_gms', { query: 'presti' }, /every GM spell, 1979-80 to \d{4}-\d\d \(\d+ spells; (finished ones as they turned out, active ones on projection|each as it turned out, or has so far)\)/],   // the second since B458; the first in files built before it
   ['nba_gm_leaders', { limit: 3 }, /not a verdict/, /31\.7 = one win/],
   ['nba_gm_decisions', { gm: 'Sam Presti', limit: 3 }, /not a verdict/, /31\.7 = one win/],
   ['nfl_search_players', { query: 'josh allen' }, /different men/],

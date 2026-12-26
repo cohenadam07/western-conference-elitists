@@ -89,7 +89,7 @@ class Links(unittest.TestCase):
         for x in [('Sam Presti', 'R.C. Buford', 'SAS', '2002', '2007-06-06'),             # Wikipedia: 2002 to his Seattle hire
                   ('Trajan Langdon', 'Sean Marks', 'BRK', '2016-03-08', '2019-05-18'),    # "named the assistant general manager" to May 2019
                   ('Jon Horst', 'John Hammond', 'MIL', '2008-04', '2017-04-12'),          # April 2008 to June 2017; Hammond left first
-                  ('Mitch Kupchak', 'Jerry West', 'LAL', '1986', '2000-04-19'),           # "under GM ... Jerry West"
+                  ('Mitch Kupchak', 'Jerry West', 'LAL', '1986', '2000-08-06'),           # "under GM ... Jerry West"
                   ('Flip Saunders', 'Kevin McHale', 'MIN', '1995-05-11', '1995-12-17')]:  # "working under ... Kevin McHale", then coach
             self.assertIn(x, have)
 

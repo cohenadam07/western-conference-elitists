@@ -22,13 +22,17 @@ class Rules(unittest.TestCase):
              ('B', '2001-12-20'): 470, ('C', '2000-07-01'): 0, ('C', '2001-07-01'): 40, ('C', '2001-12-20'): 40}
     FLOOR = {('A', 2001): -10, ('B', 2001): 80, ('C', 2001): -70, ('A', 2002): 5, ('B', 2002): 0, ('C', 2002): 0}
 
-    def build(self, books=None):
-        return S.build(books or self.BOOKS, self.FLOOR, 2002, '2001-12-20', lambda y: y < 2002)
+    def build(self, books=None, payroll=None):
+        return S.build(books or self.BOOKS, self.FLOOR, 2002, '2001-12-20', lambda y: y < 2002, payroll)
 
     def test_by_hand(self):
         R = self.build()
         self.assertEqual([(R[(t, 2001)]['value'], R[(t, 2001)]['rank']) for t in 'ABC'], [(40, 1), (40, 1), (-30, 3)])      # -10+50, 80-40, -70+40; a tie shares the place
         self.assertEqual([(R[(t, 2001)]['floor_rank'], R[(t, 2001)]['books_rank']) for t in 'ABC'], [(2, 1), (1, 3), (3, 2)])
+
+    def test_payroll_comes_off(self):
+        R = self.build(payroll={('A', 2001): 25, ('B', 2001): -5, ('C', 2001): -20})
+        self.assertEqual([(R[(t, 2001)]['value'], R[(t, 2001)]['rank'], R[(t, 2001)]['payroll']) for t in 'ABC'], [(15, 2, 25), (45, 1, -5), (-10, 3, -20)])
 
     def test_the_season_under_way_is_read_to_today(self):
         R = self.build()
@@ -44,6 +48,10 @@ class Rules(unittest.TestCase):
         self.assertEqual([(r['season'], r['share'], r['value']) for r in S.card(self.build(), 'A', [(2001, 0.40049, 82), (2002, 1.0, 28)])], [(2001, 0.4, 40), (2002, 1.0, -15)])
 
 
+CODE = {'BKN': 'BRK', 'CHA': 'CHO', 'PHX': 'PHO'}               # the page's team codes, and the files'
+PAGE = {v: k for k, v in CODE.items()}
+
+
 @unittest.skipUnless(BUILT, 'needs the built cards')
 class Built(unittest.TestCase):
     @classmethod
@@ -57,6 +65,16 @@ class Built(unittest.TestCase):
             for p in s['portfolio']:
                 cls.books.setdefault((s['team'], p['date']), p['value'])
         cls.today = max(d for _, d in cls.books)
+        # a July 1 when a source says nobody had the job (facts.VACANT: Portland, 1994) is on no GM's chart: what the club held that day, asset by
+        # asset from the holdings themselves
+        import facts
+        import gm5
+        for v in facts.VACANT:
+            d, t = f"{v['from'][:4]}-07-01", PAGE.get(v['team'], v['team'])
+            if v['from'] <= d <= v['to'] and (t, d) not in cls.books:
+                H = gm5.held(gm5.holdings([(d, v['team'])])[(d, v['team'])], d, v['team'])
+                each = {a: sum(x / 1.05 ** (y - gm5.GR.season_of(d)) for y, x in gm5.beyond(gm5.weighted(a, d, v['team'])[0], a, d, v['team'])) for a in H}
+                cls.books[(t, d)] = sum(x for a, x in each.items() if x > 0.5 or x < -0.5 and a.startswith('owe:'))      # the chart lists no asset under zero but a debt
 
     def test_every_tenure_has_its_seasons(self):
         for g, s in self.spells:
@@ -67,8 +85,8 @@ class Built(unittest.TestCase):
             self.assertEqual(len({json.dumps({x: v for x, v in r.items() if x != 'share'}, sort_keys=True) for r in L}), 1, k)
 
     def test_again_from_the_published_tables(self):
-        # a second calculation: the floor from the Data Room's gm_seasons (a tenure's production over its share), the books
-        # from the portfolio charts on the cards, and the places by sorting
+        # a second calculation: the floor from the Data Room's gm_seasons (a tenure's production over its share), less the payroll on the
+        # row (worked out again in test_payroll_again), the books from the portfolio charts on the cards, and the places by sorting
         floor = {}
         for f in glob.glob(os.path.join(PUB, 'data', 'gm_seasons', '*.json.gz')):
             d = json.load(gzip.open(f))
@@ -80,7 +98,7 @@ class Built(unittest.TestCase):
         by = collections.defaultdict(list)
         for (t, y), (f, _) in floor.items():
             r = self.rows[(t, y)][0]
-            v = f + self.books[(t, self.today if r['so_far'] else f'{y}-07-01')] - self.books[(t, f'{y - 1}-07-01')]
+            v = f - r['payroll'] + self.books[(t, self.today if r['so_far'] else f'{y}-07-01')] - self.books[(t, f'{y - 1}-07-01')]
             self.assertLess(abs(v - r['value']), 1.6, (t, y))                                    # both tables are rounded
             by[y].append((v, t, r))
         for y, L in by.items():
@@ -93,19 +111,43 @@ class Built(unittest.TestCase):
     def test_totals(self):
         # a season's floor points add to zero over a league that played the same number of games each (2019-20's restart did not: 63 to
         # 75 games, and only the games-weighted sum is zero there; nor has a season under way), and a franchise's books telescope: every season's change adds to last less first
-        F = collections.defaultdict(list)
+        F, P = collections.defaultdict(list), collections.defaultdict(list)
         under = {y: L[0]['so_far'] for (_, y), L in self.rows.items()}
         T = collections.defaultdict(list)
         for (t, y), L in self.rows.items():
             F[y].append(L[0]['floor'])
+            P[y].append(L[0]['payroll'])
             T[t].append(L[0])
         for y, L in F.items():
             if y != 2020 and not under[y]:
                 self.assertLess(abs(sum(L) / len(L)), 0.5, y)
+                # and so do its payrolls. Until 2004-05 there were 29 teams, and what they owed for 2005-06 on is read against the 30 who then
+                # paid (Charlotte's first front office was handed nothing), which moves every team alike and no place
+                self.assertLess(abs(sum(P[y])), (0.06 if y >= 2005 else 16) * len(P[y]), y)
         for t, L in T.items():
             L.sort(key=lambda r: r['season'])
             if [r['season'] for r in L] == list(range(L[0]['season'], L[0]['season'] + len(L))):
                 self.assertLess(abs(sum(r['books'] for r in L) - (L[-1]['closed'] - L[0]['opened'])), 0.1 * len(L) + 0.1, t)
+
+    def test_payroll_again(self):
+        """A season's payroll from the raw files by other code: what it paid above the average of the 30, less what was owed for it on the July 1
+        before, and what the seasons after it owed at its end more than at its start, 5% a year."""
+        import gm5
+        from tests_payroll import GR_team, books, fifth
+        PR, B = gm5.PR, books()
+        now = max(B)
+        for y in (2012, 2019, 2024, now):
+            teams = sorted(CODE.get(t, t) for t, k in self.rows if k == y)
+            days = (f'{y - 1}-07-01', self.today if y == now else f'{y}-07-01')
+            owed = [{t: PR.owed(t, d) for t in teams} for d in days]
+            for t in teams:
+                part = gm5.played_share(t, y, days[1]) if y == now else 1
+                pay, cap = B[y][GR_team(t, y)]
+                spent = (pay - sum(v for v, _ in B[y].values()) / 30) / cap / 0.2 * fifth(y)
+                above = lambda o, k: (o[t][k] - sum(x[k] for x in o.values()) / 30) / 0.2 * fifth(min(k, now))
+                a = sum(above(owed[0], k) / 1.05 ** (k - y) for k in range(y, y + 16))
+                b = sum(above(owed[1], k) / 1.05 ** (k - y - (y < now)) for k in range(y + 1, y + 16)) if y < now else above(owed[1], y) * (1 - part) + sum(above(owed[1], k) / 1.05 ** (k - y) for k in range(y + 1, y + 16))
+                self.assertAlmostEqual(self.rows[(PAGE.get(t, t), y)][0]['payroll'], spent * part + b - a, delta=0.6, msg=(t, y))
 
     def test_places_run_from_first_to_last(self):
         by = collections.defaultdict(list)
@@ -121,17 +163,20 @@ class Built(unittest.TestCase):
         R = lambda t, y: self.rows[(t, y)][0]
         # the best floor of its season: 1995-96 Bulls (72-10), 2007-08 Celtics (66-16), 2024-25 Thunder (68-14)
         self.assertEqual([R(*k)['floor_rank'] for k in (('CHI', 1996), ('BOS', 2008), ('OKC', 2025))], [1, 1, 1])
-        # Dallas 2024-25 traded Luka Doncic: in the bottom five, on the books and not on the floor, even with Cooper Flagg, picked first that
-        # June and priced by his own class (28th or lower at the ordinary value of a No. 1)
+        # Dallas 2024-25 traded Luka Doncic: in the bottom third, for the books far more than the floor, even with Cooper Flagg, picked first that
+        # June (on the rating of Dec 23, 2026 his pick alone is worth 1,536: 22nd of 30 with him; bottom five on the rating before). 4.8 times
+        # the floor, 5 before a man's points past his deal counted only beyond his next pay
         d = R('DAL', 2025)
-        self.assertTrue(d['rank'] >= 26 and d['books_rank'] >= 26 and d['floor_rank'] < 25)
-        # champions spending their players' best years: the Celtics' books shrank in 2007-08, first on the floor and mid-table in all
+        self.assertTrue(d['rank'] >= 21 and d['books_rank'] >= 21 and d['floor_rank'] < 25 and d['books'] < 4 * d['floor'] < 0)
+        # champions spending their players' best years: the Celtics' books shrank in 2007-08, first on the floor and not in all
         b = R('BOS', 2008)
-        self.assertTrue(b['books'] < 0 and 10 <= b['rank'] <= 20)
-        # Oklahoma City 2023-24, and its three printed figures added by hand
+        self.assertTrue(b['books'] < 0 and b['books_rank'] > 10 and b['rank'] > 1)
+        # Oklahoma City 2023-24, second on the floor and in the top ten on the books (fifth now; the place moves when a
+        # star's worth past his deal is measured again), first in all once payroll counts: it added less to what it owes than
+        # most did (worked out again in test_payroll_again); its printed figures added by hand
         o = R('OKC', 2024)
-        self.assertEqual(o['rank'], 1)
-        self.assertAlmostEqual(o['floor'] + o['closed'] - o['opened'], o['value'], delta=0.21)
+        self.assertEqual((o['rank'], o['floor_rank'], o['books_rank'] <= 10), (1, 2, True))
+        self.assertAlmostEqual(o['floor'] + o['closed'] - o['opened'] - o['payroll'], o['value'], delta=0.21)
 
 
 if __name__ == '__main__':

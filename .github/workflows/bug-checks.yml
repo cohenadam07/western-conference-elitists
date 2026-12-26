@@ -38,6 +38,8 @@ on:
       - 'index.html'
       - 'vercel.json'                 # the site's addresses (B407: check:seo reads them)
       - 'public/*.js'                 # B47's public/savant-ww.js
+      - 'public/contract-value/**'    # the Value tab's prices
+      - 'public/contracts/s/**'       # its salaries, which the Mac commits by hand
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
@@ -63,6 +65,8 @@ on:
       - 'index.html'
       - 'vercel.json'                 # the site's addresses (B407: check:seo reads them)
       - 'public/*.js'                 # B47's public/savant-ww.js
+      - 'public/contract-value/**'    # the Value tab's prices
+      - 'public/contracts/s/**'       # its salaries, which the Mac commits by hand
       - 'public/control/**'           # the Control Room's built scripts (B93: a hand edit there is the bug)
       - 'public/bcs/data/**'          # past seasons' coaching files, which the Mac commits by hand (see below)
       - 'public/savant-data.json'     # NBA Savant's archive, also a Mac build (B117: its teams against season_teams.json)
@@ -117,7 +121,11 @@ jobs:
       # imports the CBB build itself (build -> adjust -> scipy; xfg -> sklearn, joblib), Dec 18 2026.
       - run: pip install --quiet "numpy>=2.0" "pandas>=2.2" pyarrow certifi requests pyyaml "nba_api==1.12.0" scipy "scikit-learn==1.9.0" joblib
 
+      # The token is for dataroom_stale.mjs, which downloads one published season with gh. Without it the call counts against
+      # the runner's shared address, and on Dec 25 2026 GitHub turned it away as over the limit. It can only read (above).
       - name: The bug-squash tests
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: npm run check:bug-squash
       # the Control Room's own tests, B93 among them: its built scripts hold nothing their sources lack
       - name: The Control Room
@@ -173,11 +181,42 @@ jobs:
           python3 -W ignore pipeline/dataroom/test_tracking_games.py || bad=1
           exit $bad
 
+  # On its own machine since Dec 23 2026: behind the bug-squash tests, a slow machine ran past the 35 minutes with every test passed.
+  # NBA Savant's Value tab: every per-$1M number and every worth against a second calculation (the nightly refresh runs
+  # the season under way through the same suite: pipeline/basketball/contract_value/gate.py)
+  value-tab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install --quiet "numpy>=2.0" "pandas>=2.2"
+      - run: npm run check:savant-paid
+
+  # one light for both: green only when both are
+  report:
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [checks, value-tab]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: .github/scripts
       - name: Control Room check-in
-        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         continue-on-error: true
         timeout-minutes: 2
         env:
           WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/control-room.sh bug-checks "${{ job.status }}"
+        run: bash .github/scripts/control-room.sh bug-checks "${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || 'success' }}"

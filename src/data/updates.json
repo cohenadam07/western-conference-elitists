@@ -30,10 +30,38 @@
   {
     "date": "2026-12-22",
     "product": "NBA GM Savant",
+    "version": "2.0.1",
+    "text": "The ranking is rebuilt and everything is counted in wins and titles. What a GM took over and left counts half as it looked that day and half as it turned out, a title won counts beside the chance of it, and luck in the draft (the lottery, and picks anyone would have made) comes out of his score. Payroll counts too: spending above the league's average costs a GM wins, and spending below it earns them, each contract charged to the GM who signed it. Every GM opens on his best and worst moves. Contracts are graded on every season they cover, extensions included. Coach hires count far less, until a coach has been there for years. Hirings and firings are read from the news every two hours. A new What if tab on every GM takes any of his moves out, or keeps only the ones you pick, and shows where he would rank. Players now count on the same rating as the Value tab, forecasts read growth, injuries and the season being played, and picks are priced on the team, terms and lottery rules of the day",
+    "href": "/nba-gm-savant"
+  },
+  {
+    "date": "2026-12-22",
+    "product": "NBA GM Savant",
     "version": "2.0.0",
     "text": "A new page, drawn to match NBA Savant. The front offices in charge now are up front with every team a tap away, and each GM opens on an overview with draft, trades, roster, style and every decision in tabs. New charts show title chances by season, every pick and trade at the time against how it turned out, how today's roster was put together, and how often each GM trades, signs and lets players go. Every past move is graded again: a trade or signing now counts a player only until he leaves, and the grades on the day come from sharper projections. Trades since July 2005 also show their value after pay, luxury tax has its own line, and each team's future picks and pick swaps count, listed one by one. Set any two GMs side by side, or follow every trade since 1979 in the trade web. The league's penalties over Kawhi Leonard and Gary Trent Jr. are graded on their own. Every front office is ranked, from its first day",
     "href": "/nba-gm-savant"
   },
+ {
+  "date": "2026-12-22",
+  "product": "NBA Savant",
+  "version": "2.15.0",
+  "text": "A new Value tab on every player's card. It puts his salary beside what his play was worth, shows what each $1M of his pay bought in every stat that can be counted (165 of them, from points to deflections), and ranks each one against the 40 players paid closest to him. It adds up his whole contract too: what he should be worth in every season left on it against what it pays, with options and extensions that haven't started counted, so the best and worst contracts in the league are one tap away. Beside what he has delivered is what he would be worth over a full 82 games, so missed games don't hide how good a player is. While a season is being played, what he is worth counts his last three seasons too, at less weight, so a cold start doesn't decide it. The goal is a championship, so worth is priced that way: how much likelier he makes a title, which is why a star's points cost more than the same points spread over three good players. It opens with how good he is: the points his team gains in a game he plays, from one rating that starts with his box score and adds what his lineups did beyond it. Beside it sits championship value, how much a contender's title odds would rise with him in an average player's place, and what he adds to his own team's title odds this season. It also says what he would be worth on a new deal of one to five years, from every stat on file over his whole career (a full season counts for more than a short one), his age, size and role, and what his team gains with him on the floor (RAPM). Players under 27 get room to grow, the best older players fade more slowly than everyone else, and no missed games are forecast for anyone. A switch leaves injuries out, so you can see what a hurt player and his contract would be worth had he played, and every later season shows a likely range. The leaderboards get the same thing: best and worst contracts with injuries counted or ignored, any stat per $1M, plus worth, worth minus pay and worth on a new deal",
+  "href": "/nba-savant"
+ },
+ {
+  "date": "2026-12-22",
+  "product": "WCE Lab",
+  "version": "1.3.0",
+  "text": "Contracts are in the Lab. Rank, chart, filter by position or age, or build your own stat from any NBA player's salary, years left, how good he is per game, what his play was worth, his championship value, what he adds to his own team's title odds, what his whole contract is worth against what it pays, the same with injuries ignored, the price of a new deal from one to five years, and 165 stats for each $1M he is paid. Teams get payroll, luxury tax and payroll per win. Any list or bar chart can now run worst first too",
+  "href": "/lab?r=surplus&c=salary,worth,yrsleft"
+ },
+ {
+  "date": "2026-12-22",
+  "product": "WCE connector",
+  "version": "3.15.0",
+  "text": "The WCE connector now answers contract questions: what an NBA player is paid, what his play is worth, how good he is per game, how much he would raise a contender's title odds or his own team's, which contracts are the best and worst with every season left and signed extensions counted, what they would be if nobody had been hurt, what a new deal of one to five years would be worth and any stat for each $1M he is paid, for one player or as a leaderboard. Every number comes with what it means, how to use it and what it can't tell you, so Claude explains it the way the site does",
+  "href": "/#ai"
+ },
  {
   "date": "2026-12-22",
   "product": "NFL Savant",

@@ -147,14 +147,22 @@ for (const width of [375, 768, 1280]) {
     }
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gm-${where.replaceAll(' ', '-')}-${width}.png`), fullPage: true })
   }
-  for (const tab of ['over', 'draft', 'trades', 'roster', 'style']) {
+  for (const tab of ['over', 'draft', 'trades', 'roster', 'style', 'whatif', 'log']) {
     await page.goto('about:blank')
     await page.goto(`http://gm.test/gm-savant.html#g=prestsa99x&tab=${tab}`)
     await page.waitForSelector(`#p-${tab}:not([hidden]) .col`, { timeout: 15000 }).catch(() => null)
     await page.waitForTimeout(250)
-    const q = await page.evaluate((tab) => ({ over: document.scrollingElement.scrollWidth - window.innerWidth, open: !document.getElementById('p-' + tab).hidden,
-      off: [...document.querySelectorAll(`#p-${tab} svg.ch`)].filter((s) => s.getBoundingClientRect().right > window.innerWidth + 1).length }), tab)
+    // every fold open too: a table in a closed one ran off its card on a phone unseen (Adam, Dec 24, 2026: "the text goes a little bit off the visual")
+    const q = await page.evaluate((tab) => {
+      const box = document.getElementById('p-' + tab), W = window.innerWidth, at = (el) => el.getBoundingClientRect(), seen = (el) => at(el).width > 1 && at(el).height > 1
+      for (const x of box.querySelectorAll('details')) x.open = true
+      const own = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+      const panned = (el) => { for (let p = el.parentElement; p && p !== box; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX)) return true; return false }
+      return { over: document.scrollingElement.scrollWidth - W, open: !box.hidden, off: [...box.querySelectorAll('svg.ch')].filter((s) => at(s).right > W + 1).length,
+        past: [...box.querySelectorAll('.col *')].filter((el) => seen(el) && own(el) && !el.closest('svg, .xp') && !panned(el) && (at(el).right > at(el.closest('.col')).right + 1 || at(el).left < at(el.closest('.col')).left - 1)).map((el) => el.textContent.trim().slice(0, 24)) }
+    }, tab)
     ok(q.open && q.over <= 0 && !q.off, `${width}px, the ${tab} tab: opens, and nothing is wider than the screen (${q.over}px)`)
+    ok(!q.past.length, `${width}px, the ${tab} tab: no text runs past the edge of its card, folds open (${q.past.slice(0, 4).join(' | ') || 'none'})`)
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gm-tab-${tab}-${width}.png`), fullPage: true })
   }
   await page.close()
@@ -173,6 +181,7 @@ for (const width of [375, 1280]) {
   const tip = await page.locator('#webTip').innerText()
   ok(/\S+[\s\S]* to [\s\S]*, [A-Z][a-z]{2} (19|20)\d\d/.test(tip) && await page.locator('#webTip button').count() === 2, `${width}px, trade web: a clicked line names the piece, both teams and the month (${tip.split('\n')[0]})`)
   const near = () => page.evaluate(() => [document.getElementById('webBox').classList.contains('near'), window.scrollY, document.scrollingElement.scrollWidth - window.innerWidth])
+  await page.locator('#webIn').scrollIntoViewIfNeeded()             // (the click below would scroll to it: only what the page does counts)
   const y = (await near())[1]
   await page.click('#webIn'); await page.waitForTimeout(900)
   const [zoomed, , wide] = await near()

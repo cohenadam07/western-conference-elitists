@@ -50,7 +50,7 @@ ranked = [r for r in SP if r['ranked']]
 w('GM SAVANT, MODULE 6: REVIEW REPORT')
 w(f'{len(SP)} spells (a person credited at one team); {len(ranked)} ranked (two or more seasons in charge). Headline: GM Value Added = '
   'value produced above an average GM in his seat (the league average team that season taken off) + what he left - what he '
-  'inherited; ten seasons, 5% a year. Points: 31.7 = one win. The spec formula (no average taken off) stays in the Data Room only.')
+  'inherited (each half as it looked, half as it turned out) - his luck in the draft; ten seasons, 5% a year. Points: 31.7 = one win. The spec formula (no average taken off) stays in the Data Room only.')
 w('')
 for label, pool in (('ALL-TIME', ranked), ('ACTIVE', [r for r in ranked if r['active']])):
     pool = sorted(pool, key=lambda r: -r['gm_value_added'][K])
@@ -141,7 +141,7 @@ for r in want[:10]:
     for d, wt in decs:
         at = '   n/a' if d.get('at_time') is None else f"{d['at_time']:+6.0f}"
         lc = ' [low confidence]' if d['low_confidence'] and d['type'] in ('trade', 'sign-and-trade', 'draft') else ''
-        w(f"     {d['agreed']} {at} | {d['turned_out']:+6.0f}{'' if wt == 1 else f'  (credit {wt:.2f})'}  {label(d)}{lc}")
+        w(f"     {d['agreed']} {at} | {(d.get('turned_out') or 0):+6.0f}{'' if wt == 1 else f'  (credit {wt:.2f})'}  {label(d)}{lc}")
 w('')
 
 # ---------------------------------------------------------------- gaps by era
@@ -177,7 +177,7 @@ WORDING = [
     ('Drafts before 1990', 'Graded on how it turned out only: no pick curve could be fit on earlier drafts.'),
     ('Pick protections before 2017', 'The protections on this pick are not in our sources, so its at-the-time grade is low confidence.'),
     ('Transactions before 2000', 'Moves before 2000 come from Basketball-Reference, checked against who actually played for each team.'),
-    ('Defense before 2007-08', 'Savant value before 2007-08 counts defense only through steals, blocks and rebounds.'),
+    ('Before 2005-06', "Lineups start in 2005-06. Before that a player's value is his box score alone, which undersells defenders."),
     ('In-season inputs before 1996-97', 'Deadline moves before 1996-97 are graded without the season so far.'),
     ('Coach moves before 2002-03', 'Shown, not scored: coach moves are scored from 2002-03 on.'),
     ('Boards (every era for now)', 'Drafts are graded against the slot. A consensus board is used only where two independent boards exist (2005 on); until it is built, slot only.'),
@@ -186,7 +186,7 @@ WORDING = [
     ('Repaired ledger', 'This decision depends on a move we reconstructed, so its grades are low confidence.'),
     ('Shared credit', 'Credit is split where two people ran the team at once or the handover date is not known.'),
     ('Headline production', 'Production is the team\'s scoring margin, with opponents\' three-point and free-throw shooting set to the league average. Margin includes coaching.'),
-    ('Decision grades', 'Decision grades use Savant player value, which undersells defenders, until RAPM is part of Savant value.'),
+    ('Player value', "A player's value is points above a replacement-level player at his position, on the same rating as the Value tab: his box score that season (BPM and Savant value), then what his lineups did beyond it over that season and the five before."),
     ('Re-signing', 'Re-signings are credited with the value of the player kept, so this may reflect the stars he had. A percentile waits until salaries let us test value against cost.'),
     ('Free-agency departures', 'A player who left in free agency before playing a game for the next GM counts in neither what one GM left nor what the other inherited.'),
     ('2027 lottery', 'The 2027 lottery follows the NBA\'s announced format; later years assume the current rules.'),

@@ -45,11 +45,11 @@ test('the index lists every GM once and every GM has a file', () => {
   assert.equal(new Set(ids).size, ids.length, 'a GM is listed twice')
   for (const p of index.people) assert.ok(pages[p.file], `no file for ${p.name}`)
   assert.ok(index.people.length > 200, 'the index should hold every front-office head since 1979-80 (211 in November 2026)')
-  // 2.0.0 is the code's version; 1.1.0 and 1.2.0 are what the files may say until the first refresh after it merges
-  assert.ok(['1.1.0', '1.2.0', '2.0.0'].includes(index.meta.version), `version ${index.meta.version}`)
-  // the version pill and the footer say it before the data loads too
+  // the page says the code's version before the data loads; the files catch up at the first refresh after a release merges
+  const code = /^VERSION = '(\d+\.\d+\.\d+)'/m.exec(readFileSync(path.join(ROOT, 'pipeline', 'basketball', 'gm', 'build_page.py'), 'utf8'))[1]
+  assert.ok(['1.1.0', '1.2.0', '2.0.0', code].includes(index.meta.version), `version ${index.meta.version}`)
   const page = readFileSync(path.join(ROOT, 'public', 'gm-savant.html'), 'utf8')
-  for (const id of ['ver', 'footVer']) assert.match(page, new RegExp(`id="${id}"[^>]*>v${index.meta.version.replaceAll('.', '\\.')}<`), `${id} before the data loads`)
+  for (const id of ['ver', 'footVer']) assert.match(page, new RegExp(`id="${id}"[^>]*>v${code.replaceAll('.', '\\.')}<`), `${id} before the data loads`)
   assert.equal(index.meta.salaries.available, true, 'salaries are in')
   assert.ok(index.meta.games_through && index.meta.through, 'the index says how current it is')
 })
@@ -99,29 +99,34 @@ test('every file is valid JSON with no NaN, and every decision is whole', () => 
 })
 
 // ---- 2. the numbers -------------------------------------------------------------------------
-test('GM Value Added is production plus what he left minus what he inherited, at every rate', () => {
-  let n = 0
+test('GM Value Added is production plus what he left minus what he inherited minus his luck in the draft and his payroll, at every rate', () => {
+  let n = 0, lucky = 0
   for (const g of Object.values(pages)) {
     for (const s of g.spells) {
       if (!s.gm_value_added) continue
       for (const k of RATES) {
-        const left = s.left[k], inh = s.inherited[k]
+        const left = s.left[k], inh = s.inherited[k], luck = s.pick_luck ? s.pick_luck[k] : 0, spent = s.payroll || 0      // payroll: since Dec 24 2026
+        if (luck) lucky++
         // production is undiscounted within the spell (what the team did then); the edges are discounted
-        assert.ok(Math.abs(s.gm_value_added[k] - (s.produced_margin_adj + left - inh)) < 0.6, `${g.name} ${s.team}: headline at ${k}`)
-        assert.ok(Math.abs(s.gm_value_added_player[k] - (s.produced_above_average + left - inh)) < 0.6, `${g.name} ${s.team}: player line at ${k}`)
-        assert.ok(Math.abs(s.gm_value_added_at_time[k] - (s.produced_margin_adj + s.left_at_time[k] - s.inherited_at_time[k])) < 0.6, `${g.name} ${s.team}: at the time at ${k}`)
-        if (s.end == null) {
-          assert.equal(s.gm_value_added_turned_out ?? null, null, `${g.name}: an active tenure has no as-it-turned-out number`)
-          assert.equal(s.gm_value_added[k], s.gm_value_added_at_time[k], `${g.name}: an active GM's headline is his projection`)
-        } else {
-          assert.ok(Math.abs(s.gm_value_added_turned_out[k] - (s.produced_margin_adj + s.left_turned_out[k] - s.inherited_turned_out[k])) < 0.6, `${g.name} ${s.team}: as it turned out at ${k}`)
-          assert.equal(s.gm_value_added[k], s.gm_value_added_turned_out[k], `${g.name} ${s.team}: a finished tenure's headline is as it turned out`)
+        assert.ok(Math.abs(s.gm_value_added[k] - (s.produced_margin_adj + left - inh - luck - spent)) < 0.6, `${g.name} ${s.team}: headline at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added_player[k] - (s.produced_above_average + left - inh - luck - spent)) < 0.6, `${g.name} ${s.team}: player line at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added_at_time[k] - (s.produced_margin_adj + s.left_at_time[k] - s.inherited_at_time[k] - spent)) < 0.6, `${g.name} ${s.team}: at the time at ${k}`)
+        if (s.end == null && index.meta.version < '2.0.1') {       // the files until the first refresh with B458
+          assert.equal(s.gm_value_added[k], s.gm_value_added_at_time[k], `${g.name}: an active GM's headline was his projection`)
+          continue
         }
+        assert.ok(Math.abs(s.gm_value_added_turned_out[k] - (s.produced_margin_adj + s.left_turned_out[k] - s.inherited_turned_out[k] - spent)) < 0.6, `${g.name} ${s.team}: as it turned out at ${k}`)
+        // B458: one rule for everyone. Until Dec 22 2026 a GM in office was charged for what he inherited as projected on his first day
+        // Since Dec 23 2026 what he took over and left count half as they looked that day and half as they turned out
+        if (s.pick_luck) for (const x of ['left', 'inherited']) assert.ok(Math.abs(s[x][k] - (s[`${x}_at_time`][k] + s[`${x}_turned_out`][k]) / 2) < 0.11, `${g.name} ${s.team}: ${x} is not half and half at ${k}`)
+        else assert.equal(s.gm_value_added[k], s.gm_value_added_turned_out[k], `${g.name} ${s.team}: the headline is as it turned out`)
+        if (s.end == null) assert.equal(s.left[k], s.left_at_time[k], `${g.name}: what a GM in office holds is today's roster, on projection`)
       }
       n++
     }
   }
   assert.ok(n > 250, `only ${n} spells carry a headline`)
+  if (index.boards.all[0].best) assert.ok(lucky > 500, `only ${lucky} headlines have any luck in the draft taken out`)
 })
 
 test('the boards are in order and point at real spells', () => {
@@ -144,20 +149,20 @@ test('the boards are in order and point at real spells', () => {
 })
 
 // Dec 22, 2026: each season's place among the teams that year, and every pick a team owns or owes
-test('every tenure carries its season ranks, and a season is its floor plus its books', (t) => {
-  if (index.meta.version !== '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+test('every tenure carries its season ranks, and a season is its floor plus its books, less its payroll', (t) => {
+  if (index.meta.version < '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
   for (const g of Object.values(pages)) for (const s of g.spells) {
     assert.ok(Array.isArray(s.season_ranks), `${g.name} ${s.team}: no season ranks`)
     for (const r of s.season_ranks) {
       assert.ok(r.rank >= 1 && r.rank <= r.of && r.of >= 22 && r.of <= 30, `${g.name} ${r.season}: ${r.rank} of ${r.of}`)
-      assert.ok(Math.abs(r.value - r.floor - r.books) < 0.11 && Math.abs(r.books - (r.closed - r.opened)) < 0.11, `${g.name} ${r.season}: the parts do not add up`)
+      assert.ok(Math.abs(r.value - r.floor - r.books + (r.payroll || 0)) < 0.11 && Math.abs(r.books - (r.closed - r.opened)) < 0.11, `${g.name} ${r.season}: the parts do not add up`)
       if (r.so_far) assert.ok(s.active && r === s.season_ranks.at(-1), `${g.name} ${r.season}: only an active GM's last season is under way`)
     }
   }
 })
 
 test('the pick ledger places all 420 picks once, and only on front offices in charge now', (t) => {
-  if (index.meta.version !== '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
+  if (index.meta.version < '2.0.0') return t.skip('the files are from before 2.0.0: the first refresh adds these')
   const held = [], taken = new Set(), seen = new Map()       // two people can share a team (Denver): one ledger, the same on both cards
   for (const g of Object.values(pages)) for (const s of g.spells) {
     assert.equal(!!s.pick_ledger, !!s.active, `${g.name} ${s.team}: a ledger where there should be none, or none where there should be`)

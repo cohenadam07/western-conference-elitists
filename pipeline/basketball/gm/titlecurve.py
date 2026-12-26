@@ -161,7 +161,8 @@ def margin_of(coef, value, pts):
 
 
 def delta_projected(team, y, pts, as_of=None, today=False):
-    """A season ahead: the projected chance at the team's projected strength minus at it less pts, as of a date."""
+    """A season ahead: the projected chance at the team's projected strength minus at it less pts, as of a date. As of today,
+    pts in the season under way are the whole season's: the part played comes off the margin so far, the rest off what is ahead."""
     p = projected(team, y, as_of=as_of, today=today)
     if not p or not pts:
         return 0.0, bool(p and p['early'])
@@ -169,7 +170,8 @@ def delta_projected(team, y, pts, as_of=None, today=False):
     version = NOW_SEASON if today else season_of(as_of)
     coef, k, m = _CURVE[(p['ref'], p['kind'], y - r['season'], version)]
     import titles
-    c1 = titles.sig(titles.features(p['kind'], [p['x'] - pts], [m[team]]) @ coef)[0] * k
+    done = R['played'][team] if today and y == NOW_SEASON else 0.0
+    c1 = titles.sig(titles.features(p['kind'], [p['x'] - pts * (1 - done)], [m[team] - (pts / ADJ if done else 0.0)]) @ coef)[0] * k
     return p['chance'] - float(c1), p['early']
 
 

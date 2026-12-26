@@ -1,5 +1,5 @@
 """
-picks.py — Module 3's pick value model, built fresh: the expected Savant value of a draft pick by slot
+picks.py — Module 3's pick value model, built fresh: the expected value (rating.py) of a draft pick by slot
 and draft year, smooth across slots, with its error.
 
 A pick's realized value is what its player produced in his first five seasons after the draft (82-game
@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(HERE, '..'))
 from br_crosswalk import canonical_id   # noqa: E402
 from ledger import drafts               # noqa: E402
 
-VERSION = 'picks-1.0'
+VERSION = 'picks-1.1'            # 1.1 (Dec 23, 2026): the same curve on the player rating of rating.py
 H = 5            # the curve's headline (and its tests) are five seasons; by_season_after_draft runs to HMAX
 HMAX = 10
 MAXSLOT = 60
@@ -91,7 +91,7 @@ def evaluate():
     hs = {h: lodo(R, 'kernel', h) for h in (1, 2, 3, 4, 6, 8)}
     hbest = min(hs, key=hs.get)
     scores[f'kernel (bandwidth {hbest} slots)'] = hs[hbest]
-    rep.append('Leave-one-draft-out RMSE per pick (Savant points over five seasons):')
+    rep.append('Leave-one-draft-out RMSE per pick (points over five seasons):')
     for f, e in sorted(scores.items(), key=lambda x: x[1]):
         rep.append(f'   {f:32} {e:7.1f}')
     rep.append(f'   (kernel bandwidths tried: ' + ', '.join(f'{h}: {e:.1f}' for h, e in hs.items()) + ')')

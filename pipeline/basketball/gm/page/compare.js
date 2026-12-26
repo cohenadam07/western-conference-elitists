@@ -51,31 +51,31 @@ function versus() {
   const d = (s) => s.detail || {}, skill = (name, k, f, xs, t) => { const v = S.map(f); return row(name, k, v.map((q, i) => a(q, i, t && t(S[i]))), { draw: strip2(xs, ...v.map((q, i) => (q == null ? null : q / n[i]))) }); };
   const tr = (s) => (d(s).trades && d(s).trades.n ? d(s).trades : {}), many = (s) => (v) => `${sgn(v)} in all, ${tr(s).n} trade${tr(s).n === 1 ? '' : 's'}`;
   const atTime = ((IDX.skills.trades || { rows: [] }).rows).filter((r) => r.at_time != null && r.seasons >= 2).map((r) => r.at_time / r.seasons).sort((p, q) => p - q);
-  const pay = VS.map(afterPay), basis = (s) => (s.active ? 'on projection' : 'as it turned out');
+  const pay = VS.map(afterPay);
   const done = (s) => (s.season_ranks || []).filter((r) => !r.so_far), c = (s) => s.context || {};
   const top10 = each((s) => { const L = done(s); return L.length ? { n: L.filter((r) => r.rank <= 10).length / L.length, v: `${L.filter((r) => r.rank <= 10).length} of ${L.length}`, t: ((q) => `best ${ord(q.rank)}, ${seasonOf(q.season)}`)(L.reduce((p, r) => (r.rank <= p.rank ? r : p))) } : { v: '—', t: 'no finished season' }; });
   const G = [
-    ['Where the jobs rank', `Percentiles are against ${poolOf('all')}.`,
-      row('Wins and titles, blended', 'blended', each((s) => rank(s.pct_blended, sgn(s.blended), basis(s)))) +
-      row('GM Value Added', 'gva', each((s) => rank(s.pct_all, sgn(s.gm_value_added[K]), `${sgn(s.gm_value_added_per_season)} a season`))) +
-      row('Expected titles added', 'titles_added', each((s) => rank(s.pct_titles, tt(s.titles_added), ''))) +
-      row('GM Value Added, at the time', 'gva_at_time', each((s) => ({ n: s.gm_value_added_at_time[K], v: sgn(s.gm_value_added_at_time[K]), t: 'both on projection' }))) +
+    ['Where the jobs rank', `Percentiles are against ${poolOf('all')}. The top line ranks the two together.`,
+      row('Overall', 'blended', each((s, i, x) => { const B = IDX.boards.all, at = B.findIndex((r) => r.file === x.file && r.team === s.team && r.start === s.start) + 1; return at ? { n: -at, v: ord(at), t: `of ${B.length} GM jobs` } : { v: 'Not ranked', t: '' }; })) +
+      row('Wins added', 'gva', each((s) => rank(s.pct_all, sgn(s.gm_value_added[K]), `${sgn(s.gm_value_added_per_season)} a season`))) +
+      row('Titles added', 'titles_added', each((s) => rank(s.pct_titles, tt(s.titles_added), ''))) +
+      row('Wins added, at the time', 'gva_at_time', each((s) => ({ n: s.gm_value_added_at_time[K], v: sgn(s.gm_value_added_at_time[K]), t: 'both on projection' }))) +
       row('Seasons in the top ten', 'season_rank', top10)],
-    ['Where the value came from', 'Points a season. On the lines, each grey mark is one GM job of two or more seasons and the dashes are zero.',
+    ['Where the value came from', 'Wins a season. On the lines, each grey mark is one GM job of two or more seasons and the dashes are zero.',
       skill('Drafting', 'drafting', (s) => (d(s).drafting && d(s).drafting.picks ? d(s).drafting.over_slot : null), X.drafting, (s) => (v) => `${sgn(v)} in all, ${d(s).drafting.picks} pick${d(s).drafting.picks === 1 ? '' : 's'}`) +
       skill('Trades, at the time', 'trades_at', (s) => tr(s).at_time, atTime, many) + skill('Trades, turned out', 'trades_out', (s) => tr(s).turned_out, X.trades, many) +
       row('Trades, after pay', 'after_pay', pay.map((p, i) => p && a(p.v, i, (v) => `${sgn(v)} in all, ${p.n} trades from July 2005`) || { v: '—', t: 'counted from July 2005' })) +
       skill('Free agency', 'fa', (s) => (d(s).free_agency ? d(s).free_agency.stars + d(s).free_agency.role : null), X.fa)],
     ['Titles', '', row('Titles won', 'titles_won', each((s) => ({ n: s.titles_won, v: tw(s.titles_won), t: `of ${tn(s.titles_expected)} expected` }))) +
       row('Playoff luck', 'playoff_luck', each((s) => ({ v: tt(s.playoff_luck), t: 'won minus expected' })), { plain: true })],
-    ['What the job came with', 'For context. None of it is in the grade but the roster and picks, which are counted against GM Value Added.',
+    ['What the job came with', 'For context. None of it is in the grade but the roster and picks, which are counted against wins added.',
       row('Seasons in charge', 'per_season', each((s) => ({ v: s.seasons.toFixed(1), t: s.active ? 'so far' : '' })), { plain: true }) +
-      row('Roster and picks on day one', 'inherited', each((s) => ({ v: num(s.inherited[K]), t: `points, ${basis(s)}` })), { plain: true }) +
+      row('Roster and picks on day one', 'inherited', each((s) => ({ v: num(s.inherited[K]), t: 'wins, ten seasons ahead' })), { plain: true }) +
       row('Market', 'context', each((s) => ({ v: c(s).market_rank ? ord(c(s).market_rank) : '—', t: c(s).market_rank ? `largest of ${c(s).market_of}` : 'not measured by Nielsen' })), { plain: true }) +
       row('Stars signed before', 'context', each((s) => ({ v: c(s).stars_before == null ? '—' : c(s).stars_before, t: c(s).stars_before == null ? 'counted for jobs from 2001-02 on' : `average team ${c(s).stars_average}` })), { plain: true })],
   ];
   $('vsRows').innerHTML = G.map(([h, sub, rows]) => `<h3 class="sh">${h}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}${rows}`).join('');
-  $('vsNote').textContent = `The higher of the two is in bold where higher is better.${S[0].active === S[1].active ? '' : ' One job is finished and counted as it turned out; the other is still going and rests on projection. The at the time row puts both on projection.'}${S.some((s) => s.short) ? ' A job under two finished seasons can still move a long way.' : ''}`;
+  $('vsNote').textContent = `The higher of the two is in bold where higher is better.${S[0].active === S[1].active ? '' : ' One job is finished; the other is still going and counts what has happened so far, with the seasons ahead on projection. The at the time row puts both on projection.'}${S.some((s) => s.short) ? ' A job under two finished seasons can still move a long way.' : ''}`;
 }
 function vsStart() {
   search('vsq', 'vsRes', (f) => { const k = +$('vsFind').dataset.k; location.hash = vsHash(...VS.map((x, i) => (i === k ? f : vsPart(x)))); });

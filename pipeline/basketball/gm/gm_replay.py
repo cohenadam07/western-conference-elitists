@@ -30,6 +30,7 @@ def sandbox(BOX):
     os.makedirs(os.path.join(BOX, 'pipeline', 'basketball', 'contracts'))
     os.symlink(os.path.join(ct, 'data'), os.path.join(BOX, 'pipeline', 'basketball', 'contracts', 'data'))
     shutil.copy(os.path.join(ct, 'cba_thresholds.json'), os.path.join(BOX, 'pipeline', 'basketball', 'contracts'))
+    os.symlink(os.path.join(REPO, 'pipeline', 'basketball', 'contract_value'), os.path.join(BOX, 'pipeline', 'basketball', 'contract_value'))   # read only: injuries, the rating
     pub = os.path.join(BOX, 'public')
     os.makedirs(pub)
     os.symlink(os.path.join(REPO, 'public', 'bcs'), os.path.join(pub, 'bcs'))           # read only: Coaching Savant

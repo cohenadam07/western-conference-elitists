@@ -1,0 +1,35 @@
+{
+  "what": "First picks in drafts without two boards on file that a source calls certain. pickluck.py treats each as a pick the boards agreed on. Only picks with a source are here: David Robinson (1987) is not, because teams did not know when he would leave the Navy.",
+  "picks": {
+    "1984": {
+      "br": "olajuha01",
+      "player": "Hakeem Olajuwon",
+      "says": "Rod Thorn, then Chicago's GM: \"Olajuwon would have been first by anybody who picked, including me.\"",
+      "source": "https://nbcsports.com/nba/news/rod-thorn-bulls-would-have-drafted-hakeem-olajuwon-not-michael-jordan-no-1-in-1984"
+    },
+    "1985": {
+      "br": "ewingpa01",
+      "player": "Patrick Ewing",
+      "says": "\"far and away the top prize heading into the 1985 draft lottery\"",
+      "source": "https://www.nbcchicago.com/nba/best-no-1-nba-draft-picks-history/3776050/"
+    },
+    "1997": {
+      "br": "duncati01",
+      "player": "Tim Duncan",
+      "says": "\"there was no doubt that Tim Duncan would be selected at No. 1\"",
+      "source": "https://en.wikipedia.org/wiki/1997_NBA_draft"
+    },
+    "2003": {
+      "br": "jamesle01",
+      "player": "LeBron James",
+      "says": "\"James was a sure thing\"",
+      "source": "https://andscape.com/features/all-the-zion-williamson-buzz-cant-compare-to-the-lebron-james-lottery-2003/"
+    },
+    "2009": {
+      "br": "griffbl01",
+      "player": "Blake Griffin",
+      "says": "\"Griffin stood alone as the top prospect\"",
+      "source": "https://www.nbcsports.com/nba/news/ranking-the-biggest-nba-draft-lotteries-of-all-time"
+    }
+  }
+}

@@ -2,12 +2,13 @@
 
     python3 -W ignore tests_pay_class.py          (needs the built out/)
 """
-import gzip, json, math, os, unittest
+import gzip, json, math, os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 import classes  # noqa: E402
 import context  # noqa: E402
 import grade as G  # noqa: E402
+import pay_buys  # noqa: E402
 import trade_pay as P  # noqa: E402
 
 D = {d['decision_id']: d for d in json.load(open(os.path.join(HERE, 'out', 'gm_decisions.json')))}
@@ -17,6 +18,16 @@ PAY = json.load(open(os.path.join(HERE, 'out', 'trade_pay.json')))['trades']
 def moved(br, day):
     aid = f'player:{br}'
     return aid, next(k for k, x in enumerate(G.EV[aid]) if x[0] == day and x[2]['kind'] == 'trade')
+
+
+def by_hand(y, share):
+    """What pay of this share of the cap buys, read off the table between its two nearest rows."""
+    pts = json.load(open(os.path.join(HERE, 'out', 'pay_buys.json')))[next(f'{a}-{b}' for a, b in pay_buys.ERAS if a <= y <= b)]
+    if share <= pts[0][0]:
+        return pts[0][1]
+    k = next((n for n in range(1, len(pts)) if share <= pts[n][0]), len(pts) - 1)
+    (a, p), (b, q) = pts[k - 1], pts[k]
+    return p + (q - p) * (share - a) / (b - a)
 
 
 class SignAndTrades(unittest.TestCase):
@@ -100,6 +111,48 @@ class PickClasses(unittest.TestCase):
         self.assertGreater(n, 380)
 
 
+class FirstContracts(unittest.TestCase):
+    """B481 (Adam, Dec 23, 2026: "why are we grading draft picks double?"): a pick is graded once."""
+    R = [d for d in D.values() if d['type'] == 're-signing']
+
+    def of(self, br, day):
+        return next(d for d in self.R if d['asset'] == f'player:{br}' and d['agreed'] == day)
+
+    def test_by_hand(self):
+        for br, day, why in (('flaggco01', '2025-07-02', G.WITH_PICK), ('wembavi01', '2023-07-01', G.WITH_PICK), ('holmgch01', '2022-07-01', G.WITH_PICK),
+                             ('jokicni01', '2015-07-12', G.WITH_PICK)):                  # Jokic: a year in Serbia first
+            d = self.of(br, day)
+            self.assertEqual((d['at_time'], d['turned_out'], d['at_time_note']), (None, None, why), br)
+        self.assertGreater(self.of('jokicni01', '2018-07-09')['turned_out'], 0)          # his second contract is a re-signing
+
+    def test_every_one_a_second_way(self):
+        """From each man's draft, his signings and his first NBA season: the first signing by the team that held his rights, before he played."""
+        want = set()
+        for a, ev in G.EV.items():
+            if not a.startswith('player:'):
+                continue
+            days, first = [e['date'] for _, _, e in ev if e['kind'] == 'drafted'], None
+            if not days:
+                continue
+            for _, _, e in ev:
+                if e['date'] >= days[-1] and e['kind'] in ('sign', 're-sign', 'claim', 'waive', 'release'):
+                    first = e                                             # cut before he signed (Carl Henry, 1984): taking him back is a new decision
+                    break
+            played = [y for (v, y), x in G.VAL.items() if v == G.vid_of(a) and x is not None and y > int(days[-1][:4])] if first and first['kind'] == 're-sign' else []
+            if first and first['kind'] == 're-sign' and not any(y < G.season_of(first['date']) for y in played):
+                want.add((a, first['date']))
+        got = {(d['asset'], d['agreed']) for d in self.R if d.get('first_deal')}
+        self.assertEqual(got, want)
+        self.assertGreater(len(got), 700)
+
+    def test_in_no_total(self):
+        import gm5, habits
+        for d in self.R:
+            if d.get('first_deal'):
+                self.assertEqual((gm5.skill_of(d), dict(habits.counts(d, G.A)), d['additive']), ([], {}, False))
+        self.assertEqual([d['player'] for d in self.R if d.get('first_deal') and d.get('titles_turned_out')], [])
+
+
 class AfterPay(unittest.TestCase):
     def test_contracts_as_signed_that_day(self):
         """Not run on into a later deal (first five), and carried through an extension already signed (last two)."""
@@ -149,23 +202,101 @@ class AfterPay(unittest.TestCase):
                 if P.contract(aid, e['from'], d['agreed']) != 1 or len(sal.get((aid[7:], y), {})) != 1:
                     continue
                 s = f'{y - 1}-{str(y)[2:]}'
-                c, yos = th[s]['salary_cap']['value'], sum(1 for q in range(1947, y) if (G.vid_of(aid), q) in G.VAL)
-                low = th[s]['minimum_scale']['yos']
-                cost = [max(0, next(iter(sal[(aid[7:], y)].values())) / c - low[str(min(10, q))] / c) / P.PRICE[P.era(y)] for q in (yos, yos + 1, max(0, yos - 1))]
+                c = th[s]['salary_cap']['value']
+                cost = [by_hand(y, next(iter(sal[(aid[7:], y)].values())) / c)]
                 worth = G.pv(aid, d['agreed'])[0].get(y, 0.0)
                 self.assertTrue(any(abs(worth - at - q) < 1 for q in cost), (d['date'], aid, worth, at, cost))
                 n += 1
         self.assertGreater(n, 100)
 
-    def test_the_average_contract_is_worth_zero(self):
-        for e, k in P.PRICE.items():
-            t = 0.0
-            for c in P.SAL._load('grades')['contracts']:
-                for s in c['seasons']:
-                    y = int(s['season'][:4]) + 1
-                    if s['type'] == 'negotiated' and s['projected'] is not None and y <= P.LAST_SET and e[0] <= y <= e[1]:
-                        t += s['projected'] - (s['pay'] / P.cap(y) - P.minimum(y, 5)) / k
-            self.assertLess(abs(t), 1e-3)
+    def test_a_man_paid_what_he_is_worth_counts_nothing(self):
+        """Era by era, players of every price: what they gave, less what pay equal to their worth buys, averages out to nothing."""
+        S = pay_buys.seasons()
+        for a, b in pay_buys.ERAS:
+            for lo, hi in ((0.05, 0.12), (0.12, 0.25), (0.25, 0.60)):
+                gap = [v - by_hand(y, w) for y, w, v, _ in S if a <= y <= b and lo <= w < hi]
+                self.assertGreater(len(gap), 40)
+                self.assertLess(abs(sum(gap) / len(gap)), 8, (a, lo))           # a quarter of a win
+
+    def test_the_worth_is_the_value_tabs(self):
+        """pay_buys.py's worth of a season against title_price.share, the Value tab's own function."""
+        import title_price as T
+        W, n, used = {(y, name): w for y, w, _, name in pay_buys.seasons()}, 0, set()
+        court = {s: json.load(open(os.path.join(HERE, '..', '..', '..', 'public', 'contract-value', 'court', s + '.json'))) for s in ('2005-06', '2015-16', '2025-26')}
+        for r in json.load(open(os.path.join(HERE, 'out', 'model_seasons.json'))):
+            if r['y'] in (2006, 2016, 2026) and r['gp'] and r['min'] / r['gp'] > 34:
+                want = T.share(r['season'], r['rating'], r['min'] / r['gp'], min(82, 82 * r['gp'] / r['team_games']),
+                               usage=court[r['season']][str(r['id'])][5])
+                used.add(round(court[r['season']][str(r['id'])][5], 2))
+                self.assertAlmostEqual(W[(r['y'], r['name'])], want, places=6)
+                n += 1
+        self.assertGreater(n, 60)
+        self.assertGreater(len(used), 50)                                    # the usage is there, not a column of zeros
+
+    def test_who_carries_the_offense_is_on_file(self):
+        """Every season priced has its man's usage in the Value tab's file: none falls back on the average."""
+        rows = [r for r in json.load(open(os.path.join(HERE, 'out', 'model_seasons.json'))) if 2006 <= r['y'] <= 2026 and r['gp']]
+        have = {s: pay_buys.carries(s) for s in {r['season'] for r in rows}}
+        self.assertEqual([(r['name'], r['y']) for r in rows if str(r['id']) not in have[r['season']]], [])
+
+    def test_more_pay_buys_more_and_the_minimum_nothing(self):
+        for e, pts in P.BUYS.items():
+            v = [p for _, p in pts]
+            self.assertEqual(v, sorted(v))
+            self.assertLess(P.bought(int(e[:4]), 0.02), 3)
+            self.assertGreater(P.bought(int(e[:4]), 0.35), 3 * P.bought(int(e[:4]), 0.10))
+
+
+class ThePriceOfADeal(unittest.TestCase):
+    def test_no_deal_sets_its_own_price(self):
+        """B500: what the market would have paid Jalen Brunson in 2022 comes from every deal but his. His fit again by hand gives the grade on file,
+        and the same with his own pay doubled."""
+        import contextlib, io
+        os.environ['GM_OUT'] = os.path.join(HERE, 'out')
+        sys.path.insert(0, os.path.join(HERE, '..', 'contracts'))
+        import gm_model as GM
+        with contextlib.redirect_stdout(io.StringIO()):
+            import build_tab as T
+        cs, m = GM.build(T), json.load(open(os.path.join(HERE, 'out', 'market_model.json')))
+        c = next(x for x in cs if x['br_id'] == 'brunsja01' and x['team'] == 'NYK')
+        filed = next(x for x in json.load(open(os.path.join(HERE, 'out', 'contract_grades.json')))['contracts'] if (x['br_id'], x['team'], x['signed']) == ('brunsja01', 'NYK', c['date']))
+        GM.CARRY = m['carry_kept']
+        GM.SHAPE = m['price_shape'] if m['price_shape'] != 'straight' else None
+        for times in (1, 2):
+            for r in c['rows']:
+                r['share'] *= times
+            rest = [p for p in GM.fit_rows(cs, True) if p[0]['summer'] <= c['summer'] and p[0] is not c]
+            got = GM.Tobit(m['position_kept'], m['ridge_lambda']).fit(rest).predict([(c, r) for r in c['rows']])
+            for v, r, x in zip(got, c['rows'], filed['seasons']):
+                self.assertAlmostEqual(v * r['cap'], x['predicted_pay'], delta=2, msg=x['season'])
+
+
+    def test_who_carried_the_offense_by_hand(self):
+        """B508: the usage behind a deal, worked out again from the season totals: three seasons finished before he signed, none after. Jamal Murray
+        signed in September 2024, a year before his extension starts: the season in between is not in it."""
+        rows = json.load(open(os.path.join(HERE, 'out', 'model_seasons.json')))
+        ids = {r['br_id']: r['id'] for r in rows if r['br_id']}
+        filed = {(c['br_id'], c['signed']): c for c in json.load(open(os.path.join(HERE, 'out', 'contract_grades.json')))['contracts']}
+        n = 0
+        for (br, day), last in ((('murraja01', '2024-09-11'), 2024), (('brunsja01', '2022-07-12'), 2022), (('goberru01', '2020-12-20'), 2020), (('cunnica01', '2024-07-10'), 2024)):
+            top = bottom = 0.0
+            for back, weight in enumerate((1, 0.6, 0.36)):
+                for r in (x for x in rows if x['id'] == ids[br] and x['y'] == last - back):
+                    same = [x for x in rows if x['y'] == r['y'] and x['pos'] == r['pos']]
+                    top += weight * r['poss'] * (r['usg'] - sum(x['usg'] * x['poss'] for x in same) / sum(x['poss'] for x in same))
+                    bottom += weight * r['poss']
+            self.assertAlmostEqual(filed[(br, day)]['carry'], top / (bottom + 1000), delta=0.01, msg=br)
+            n += 1
+        self.assertEqual(n, 4)
+        self.assertGreater(filed[('cunnica01', '2024-07-10')]['carry'], 4)
+        self.assertLess(filed[('goberru01', '2020-12-20')]['carry'], 0)
+
+
+class SeasonsLeft(unittest.TestCase):
+    def test_seasons_left_on_an_extension(self):
+        """Traded with an extension signed: Denver sent out Aaron Gordon in December 2026 with three seasons left, and the file had none."""
+        for br, team, day, left in (('gordoaa01', 'DEN', '2026-12-16', 3), ('smartma01', 'BOS', '2023-06-23', 4), ('doncilu01', 'DAL', '2025-02-02', 3), ('lillada01', 'POR', '2023-09-27', 4)):
+            self.assertEqual(P.contract(f'player:{br}', team, day), left, br)
 
 
 class WhatTheJobCameWith(unittest.TestCase):

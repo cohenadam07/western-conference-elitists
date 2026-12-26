@@ -36,7 +36,7 @@ function webData(D) {
 }
 // a team's nickname on a day, and a piece's points with the team they were for written under them
 const nick = (c, day) => club(c, day).match(/Trail Blazers$|\S+$/)[0];
-const gave = (v, who) => (Math.round(v || 0) ? `<b class="v ${sgcls(v)}">${sgn(v)}<i>for the ${esc(who)}</i></b>` : '');
+const gave = (v, who) => (sgn(v || 0) !== '0' ? `<b class="v ${sgcls(v)}">${sgn(v)}<i>for the ${esc(who)}</i></b>` : '');
 const club = (c, day) => { const L = WEB.D.names[c], y = +day.slice(0, 4) + (day.slice(5, 7) >= '07' ? 1 : 0); let nm = L[0][1]; L.forEach(([f, x]) => { if (f <= y) nm = x; }); return nm; };
 const the = (c, day) => `the ${esc(club(c, day))}`;
 const nameOf = (a) => WEB.A[a][0];
@@ -383,7 +383,7 @@ function webNode(i, seen, depth) {      // a stay in the shape the trails on a G
 function tradeCard(t, c) {
   const [, date, extra] = WEB.T[t], S = WEB.S, seen = new Set([t]), got = (WEB.into.get(`${t}|${c}`) || []).map((i) => webNode(i, seen, 3)), sent = WEB.out.get(`${t}|${c}`) || [], teams = teamsIn(t), { B, F } = lineage(t, c);
   const src = (i) => { const p = S.t0[i], nm = `${nameOf(S.out[i])}${S.in[i] !== S.out[i] ? ` (the ${nameOf(S.in[i])})` : ''}`; return `<li><span class="pn">${follow(S.out[i], nm)}</span><span class="ts">${p >= 0 ? `from the ${go(p, c, mon(WEB.T[p][1]))} trade with ${listed(others(p, c).map((d) => the(d, WEB.T[p][1])))}` : `${esc(S.came[i])}${S.from[i] && !/1979|on file/.test(S.came[i]) ? `, ${mon(S.from[i])}` : ''}`}</span></li>`; };
-  return `<h3 class="wh">${mon(date)}</h3><div class="legs">${teams.map((k) => `<div class="leg"><b>${esc(club(k, date))} got</b>${gotBy(t, k).length ? `<ul>${gotBy(t, k).map((a) => { const x = (WEB.into.get(`${t}|${k}`) || []).find((n) => S.in[n] === a), o = x == null ? a : S.out[x]; return `<li class="pc"><span>${follow(a, nameOf(a))}${o !== a ? `<span class="ts">became ${esc(nameOf(o))}</span>` : ''}</span>${x == null ? '' : gave(S.pts[x], nick(k, date))}</li>`; }).join('')}</ul>` : '<p class="less">No player or pick.</p>'}</div>`).join('')}</div><p class="cap">A plus or minus is the points above replacement a piece gave the team named under it, until that team moved on from him.</p>${extra.length ? `<p class="ts">Also in the trade: ${listed(extra.map((x) => ({ cons: 'other considerations', staff: 'a coach or executive', exception: 'a trade exception' }[x] || x)))}.</p>` : ''}
+  return `<h3 class="wh">${mon(date)}</h3><div class="legs">${teams.map((k) => `<div class="leg"><b>${esc(club(k, date))} got</b>${gotBy(t, k).length ? `<ul>${gotBy(t, k).map((a) => { const x = (WEB.into.get(`${t}|${k}`) || []).find((n) => S.in[n] === a), o = x == null ? a : S.out[x]; return `<li class="pc"><span>${follow(a, nameOf(a))}${o !== a ? `<span class="ts">became ${esc(nameOf(o))}</span>` : ''}</span>${x == null ? '' : gave(S.pts[x], nick(k, date))}</li>`; }).join('')}</ul>` : '<p class="less">No player or pick.</p>'}</div>`).join('')}</div><p class="cap">A plus or minus is the wins above a replacement player a piece gave the team named under it, until that team moved on from him.</p>${extra.length ? `<p class="ts">Also in the trade: ${listed(extra.map((x) => ({ cons: 'other considerations', staff: 'a coach or executive', exception: 'a trade exception' }[x] || x)))}.</p>` : ''}
     ${teams.length > 1 ? `<div class="chips" style="margin-top:14px">${teams.map((k) => `<button class="chip" type="button" aria-pressed="${k === c}" data-t="${t}" data-c="${k}">${esc(team(k))}'s side</button>`).join('')}</div>` : ''}
     <p class="cap">${B.size > 1 || F.size > 1 ? `Lit up: ${[B.size > 1 && `${count(B.size - 1, 'earlier trade')} that led here`, F.size > 1 && `${count(F.size - 1, 'later trade')} that came out of it`].filter(Boolean).join(', and ')}.` : 'No other trade leads here or comes out of it.'}</p>
     <h3 class="sh2">What ${the(c, date)} got, and what became of it</h3>${got.length ? pieces(got) : '<p class="less">No player or pick.</p>'}
@@ -501,7 +501,7 @@ function webStart() {
   };
   const show = (html, [x, y], act) => { const T = $('webTip'); T.innerHTML = html; T.classList.toggle('act', !!act); T.hidden = false; const w = T.offsetWidth, h = T.offsetHeight; T.style.left = Math.max(0, Math.min(PIC.W - w, x - w / 2)) + 'px'; T.style.top = (y + 18 + h > PIC.H ? Math.max(0, y - h - 14) : y + 18) + 'px'; };
   const clear = () => { $('webTip').hidden = true; if (PICK) { PICK = null; wake(); } };
-  const lineText = (e) => { const v = Math.round(e.v); return `<b>${esc(nameOf(e.a))}</b><br>${esc(club(e.from, WEB.T[e.t][1]))} to ${esc(club(e.to, WEB.T[e.t][1]))}, ${mon(WEB.T[e.t][1])}${v ? `<br><span class="ts">Gave the ${esc(nick(e.to, WEB.T[e.t][1]))} ${sgn(v)} points</span>` : ''}`; };
+  const lineText = (e) => { const v = Math.round(e.v); return `<b>${esc(nameOf(e.a))}</b><br>${esc(club(e.from, WEB.T[e.t][1]))} to ${esc(club(e.to, WEB.T[e.t][1]))}, ${mon(WEB.T[e.t][1])}${sgn(v) !== '0' ? `<br><span class="ts">Gave the ${esc(nick(e.to, WEB.T[e.t][1]))} ${sgn(v)} wins</span>` : ''}`; };
   const tap = (e) => {
     if (!WEB) return; const p = xy(e), touch = e.pointerType !== 'mouse', nd = dotAt(p, touch ? 20 : 13); clear();
     if (nd) return webGo(tradeHash(nd.t, nd.c));

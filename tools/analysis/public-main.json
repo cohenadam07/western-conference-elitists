@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "CBB Savant 1.7.0 on main 20c015e18d3 (cbb_player_splits' description is the one change)",
+ "commit": "PR 289 (nba_contract_value, connector 3.15.0), with CBB Savant 1.8.0 (#343) from main",
  "public": {
-  "tools": 97,
-  "tools_sha256": "d75f901fbca5fadf1996ad9751d3577a229f09599776575cb5d5c704d9750b10",
-  "instructions_sha256": "36bafde482d0700d6b76c4623b310b62672412e002c31ec39cfbc519dff60534",
-  "upfront": 84258
+  "tools": 98,
+  "tools_sha256": "ef482c2a54723aa8a294ee427ea2341942b72c5af1bac1d2d4a0372c2fbb5f83",
+  "instructions_sha256": "e3ca067a63b2ce51759389e2df272ac8da62abb701fa262c304fc1581a34a079",
+  "upfront": 85860
  },
  "key": {
-  "tools": 98,
-  "tools_sha256": "ec2d5c5e34cbef71cdf2b8033eeed756757d37d5dd4b085dbe554d772e3b82d2",
-  "instructions_sha256": "c5a6f142d66a1a75714d84f749b849dbe9c1ec66e407c2b055e53af911f143bb",
-  "upfront": 88222
+  "tools": 99,
+  "tools_sha256": "976179d3c036ded21da961012a0ecd522330b95fb3560ca0ec8d50b6b59c72f3",
+  "instructions_sha256": "419d15f0d304d1b160b264384111e34b5841ff714b1190e2d29f67a32dc7eddf",
+  "upfront": 89824
  },
  "unknown": {
-  "tools": 97,
-  "tools_sha256": "d75f901fbca5fadf1996ad9751d3577a229f09599776575cb5d5c704d9750b10",
-  "instructions_sha256": "43edc8cb96ee37d592c1f0bc9a6d63c36dff4c060a7adaa95dd3c69c7eb9b8b9",
-  "upfront": 84258
+  "tools": 98,
+  "tools_sha256": "ef482c2a54723aa8a294ee427ea2341942b72c5af1bac1d2d4a0372c2fbb5f83",
+  "instructions_sha256": "02bfde15c3ab34265e92b4dff7c7054695229f60fbe3c8e15aaafaed308bb2d6",
+  "upfront": 85860
  },
  "unchecked": {
-  "tools": 97,
-  "tools_sha256": "d75f901fbca5fadf1996ad9751d3577a229f09599776575cb5d5c704d9750b10",
-  "instructions_sha256": "e77c1440e87d37ed12a44f022e6c0aeb12651dda60918d3afd5656759de2f9bd",
-  "upfront": 84258
+  "tools": 98,
+  "tools_sha256": "ef482c2a54723aa8a294ee427ea2341942b72c5af1bac1d2d4a0372c2fbb5f83",
+  "instructions_sha256": "c039feb6520749703f0df4e73fea41b81fd8de135e3b388366f0f55ea3b085db",
+  "upfront": 85860
  }
 }

@@ -1,0 +1,83 @@
+name: NBA front-office news
+
+# GM hires and firings, from the outlets' public feeds, every two hours (B459; pipeline/basketball/gm/fo_news.py). A change
+# two outlets report is kept in fo_news.json and starts a GM Savant refresh, so the page follows within hours; until this,
+# it waited for ESPN's transactions list. The light is amber while one outlet's report has stood alone for two days, and
+# red when fewer than two feeds can be read.
+on:
+  schedule:
+    - cron: '41 */2 * * *'
+  workflow_dispatch:
+
+concurrency: { group: gm-front-office, cancel-in-progress: false }
+
+permissions:
+  id-token: write
+  contents: write
+  actions: write
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            pipeline/basketball/gm/fo_news.py
+            pipeline/basketball/gm/fo_news.json
+            public/gms/index.json.gz
+            .github/scripts/control-room.sh
+          sparse-checkout-cone-mode: false
+      - name: Control Room check-in (start)
+        continue-on-error: true
+        timeout-minutes: 1
+        run: bash .github/scripts/control-room.sh gm-front-office start
+      - name: Read the feeds
+        id: read
+        run: |
+          set -o pipefail
+          rc=0
+          python3 pipeline/basketball/gm/fo_news.py | tee read.txt || rc=$?
+          LINE=$(tail -1 read.txt); rm read.txt
+          echo "state=${LINE%%$'\t'*}" >> "$GITHUB_OUTPUT"
+          echo "detail=${LINE#*$'\t'}" >> "$GITHUB_OUTPUT"
+          exit $rc
+      - name: Keep what is new, and start a refresh for a change two outlets report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          F=pipeline/basketball/gm/fo_news.json
+          git diff --quiet -- "$F" && { echo "nothing new"; exit 0; }
+          GO=$(python3 - <<'PY'
+          import json, subprocess, sys
+          sys.path.insert(0, 'pipeline/basketball/gm')
+          import fo_news as F
+          was = json.loads(subprocess.run(['git', 'show', 'HEAD:pipeline/basketball/gm/fo_news.json'], capture_output=True, text=True, check=True).stdout)['changes']
+          key = lambda f: (f['team'], f['person'], f['kind'])
+          print('yes' if {key(f) for f in F.counted(F.load())} - {key(f) for f in F.counted(was)} else 'no')
+          PY
+          )
+          git config user.name "WCE GM Savant bot"
+          git config user.email "bot@wcehoops.com"
+          git add "$F"
+          git commit -q -m "NBA front-office news: a new report"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && break
+            [ "$i" = 3 ] && exit 1
+            sleep 15
+          done
+          if [ "$GO" = yes ]; then gh workflow run gm-savant-cloud.yml --ref main -f light=true; fi
+      - name: Control Room check-in
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
+          FOUND: ${{ steps.read.outputs.state }}
+          DETAIL: ${{ steps.read.outputs.detail }}
+        run: |
+          STATE="${{ job.status }}"
+          [ "$STATE" = success ] && [ "$FOUND" = warning ] && STATE=warning
+          bash .github/scripts/control-room.sh gm-front-office "$STATE" "$DETAIL"

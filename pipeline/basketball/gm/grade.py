@@ -243,6 +243,15 @@ def _nba_id_any(br):
 SHARE = {}
 for (_b, _y), _sh in _SHARE_BR.items():
     SHARE[(_nba_id_any(_b), _y)] = _sh
+# The season in progress: his value comes from NBA Savant and his minutes by team from the season totals, which can be a day
+# or more behind. A man who has played since the totals were read had a value and no team, so the team he left in the
+# summer was credited it (B472: Tobias Harris's first four games for San Antonio went to Detroit, 1.3 points). His row
+# in NBA Savant names his team: all of it is that team's until the totals have him.
+for _r in ROWS:
+    if _r['y'] == NOW_SEASON and _r.get('team') and not SHARE.get((_r['id'], NOW_SEASON)):
+        _f = franchise(_r['team'])
+        if _f:
+            SHARE[(_r['id'], NOW_SEASON)] = {_f: 1.0}
 # a career NBA Savant splits (seasons before 1996-97 under "br:<id>", later ones under the NBA id): one career here, in
 # realized value and in the history a projection reads (snapshots.BY: without it, a projection made before 1996-97 of
 # a player now known by his NBA id saw no seasons at all, Glen Rice in 1995; and Micheal Ray Richardson, whose name
@@ -326,7 +335,7 @@ def pv_player_seasons(pid, as_of, team_hint=None, draft=None):
         y = base + k
         f = cf
         if ys and y == ys:
-            f = cf * ((1 - SN.instream.std(SN.instream.shared(), pid, ys, as_of)[0]) if isinstance(pid, int) and ys >= 1997 else 0.5)
+            f = cf * (1 - SN.season_share(ys, as_of))          # a season under way: the games still to come
         out[y] = v * f
     return out, snap
 
@@ -340,7 +349,13 @@ for _e in E:
 
 def pv_pick_seasons(a, as_of):
     owner, prot = SN.pick_inputs(a, as_of, DRAFT_DATE.get(a.get('year')))
-    s = SN.pick_value(a['year'], a.get('round') or 1, owner, as_of, prot)
+    dd = DRAFT_DATE.get(a['year'], f"{a['year']}-06-25")
+    if owner and (dt.date.fromisoformat(dd) - dt.date.fromisoformat(as_of)).days > 28:
+        lad = SN.terms_as_of(a, as_of)
+        if lad:
+            s = SN.ladder_value(lad, owner, as_of)
+            return s['seasons'], s
+    s = SN.pick_value(a['year'], a.get('round') or 1, owner, as_of, prot, a.get('overall'))
     # in the last four weeks before the draft the order is set and the boards are out: the class counts (classes.py)
     f, dd, ov = 1.0, DRAFT_DATE.get(a['year']), a.get('overall')
     if dd and ov and ov <= 30 and 0 <= (dt.date.fromisoformat(dd) - dt.date.fromisoformat(as_of)).days <= 28:
@@ -584,7 +599,8 @@ def _rv(aid, team, since):
     out = collections.Counter()
     if aid.startswith('player:'):
         rw = rights_window(aid, since)
-        if rw:
+        k = rights_sold(aid, rw[2]) if rw else None
+        if rw and (k is None or since < EV[aid][k][0] or team != EV[aid][k][2]['to']):
             if season_opener_after(rw[2]) == '9999-12-31':
                 mark_live()          # rights until a season not yet on the schedule
             return _slot(*rw)
@@ -650,7 +666,7 @@ def _rv(aid, team, since):
 # from that day on: a player's actual seasons wherever he plays them (the rest of that season at the teams that held
 # him after the decision, every later season in full) plus his projection while he is still in the league; a pick
 # at its slot's expectation once it conveys (what the drafter makes of it beyond that is the draft grade), else the
-# pick model; draft rights at the slot until the season begins. An asset is never followed into what it was traded
+# pick model; draft rights at the slot until the season begins, or until they are traded in a deal not made with the draft. An asset is never followed into what it was traded
 # for (that is the trade's own credit), so nothing is counted twice: for every team-season, the credits of all its
 # decisions (with the few moves no one decided: 1979's rosters, each team's own picks, expansion drafts, the ledger's
 # repairs) add up to exactly what its players produced.
@@ -683,7 +699,7 @@ def R(aid, pos):
         # still draft rights: held along the chain from the draft (a team that signs him from the pool after they
         # were given up has signed a free agent)
         intact = rw and not any(x[2]['to'] in NON_TEAM or x[2]['from'] in NON_TEAM for x in ev[:pos + 1]
-                                if x[0] >= rw[2] and x[2]['kind'] != 'drafted')
+                                if x[0] >= rw[2] and x[2]['kind'] != 'drafted') and before_sold(aid, rw[2], pos)
         if intact and ev[pos][2]['to'] not in NON_TEAM:
             # draft rights a team holds: the slot, until the season begins (the draft grade then carries the rest)
             live = season_opener_after(rw[2]) == '9999-12-31'
@@ -827,12 +843,18 @@ def held(aid, pos):
     return _H[key]
 
 
+def before_sold(aid, draft_day, pos):
+    """Whether EV[aid][pos] comes before his rights were traded on in a later deal of its own (rights_sold)."""
+    k = rights_sold(aid, draft_day)
+    return k is None or pos < k
+
+
 def in_rights(aid, pos):
     """Draft rights still held along the chain from the draft at this event: valued at the slot (R)."""
     ev = EV[aid]
     rw = rights_window(aid, ev[pos][0]) if aid.startswith('player:') else None
     if rw and ev[pos][2]['to'] not in NON_TEAM and not any(x[2]['to'] in NON_TEAM or x[2]['from'] in NON_TEAM for x in ev[:pos + 1]
-                                                          if x[0] >= rw[2] and x[2]['kind'] != 'drafted'):
+                                                          if x[0] >= rw[2] and x[2]['kind'] != 'drafted') and before_sold(aid, rw[2], pos):
         return rw
     return None
 
@@ -863,10 +885,11 @@ def _held(aid, pos):
     return tuple((y, v if y < NOW_SEASON else v * wt.get(y, 0.0)) for y, v in r)
 
 
-def career_held(aid, day, career):
-    """A drafted player's career (by season) until the hold that began with his draft ended."""
+def career_held(aid, day, career, pos=None):
+    """A drafted player's career (by season) until the hold that began with his draft (or at EV[aid][pos]) ended."""
     ev = EV.get(aid, [])
-    pos = next((k for k, x in enumerate(ev) if x[2]['kind'] == 'drafted' and x[0] == day), None)
+    if pos is None:
+        pos = next((k for k, x in enumerate(ev) if x[2]['kind'] == 'drafted' and x[0] == day), None)
     end = hold_ends(aid, pos) if pos is not None else None
     if end is not None:
         return stream_sum([(1, career), (-1, R(aid, end))])
@@ -874,6 +897,23 @@ def career_held(aid, day, career):
         return career
     wt = _cm().on_the_day(aid, ev[-1][2]['to'], TODAY)
     return tuple((y, v if y < NOW_SEASON else v * wt.get(y, 0.0)) for y, v in career)
+
+
+def kept_held(aid, pos):
+    """What keeping a player brought, from his hold at EV[aid][pos] until it ended. A drafted man's hold began with his draft rights,
+    which are worth the slot (the draft grade carries the rest of him), so his is read from his seasons: Stephen Curry's 2021
+    extension counted as nothing before Dec 23, 2026 (B493)."""
+    rw = in_rights(aid, pos)
+    if not rw:
+        return held(aid, pos)
+    pid, vid, (y, _, dd) = pid_of(aid), vid_of(aid), rw
+    car = collections.Counter({y_: VAL[(vid, y_)] for y_ in range(y + 1, NOW_SEASON + 1) if (vid, y_) in VAL})
+    if active(vid) or active(pid):
+        for y_, v_ in pv(aid, TODAY)[0].items():
+            if y_ >= NOW_SEASON:
+                car[y_] += v_
+        mark_live()
+    return career_held(aid, dd, tuple(sorted(car.items())), pos)
 
 
 def expected(aid, team, day, new_deal=False):
@@ -889,9 +929,9 @@ def expected(aid, team, day, new_deal=False):
     return {y: v * wt.get(y, 0.0) for y, v in s.items()}, early, m
 
 
-def expected_total(aid, team, day, y0, new_deal=False):
+def expected_total(aid, team, day, y0, new_deal=False, first=0):
     s, early, m = expected(aid, team, day, new_deal)
-    return sum(v * w(y, y0) for y, v in s.items() if y0 <= y < y0 + HORIZON), early, m
+    return sum(v * w(y, y0) for y, v in s.items() if max(y0, first) <= y < y0 + HORIZON), early, m
 
 
 def trade_parts(tx, team, day):
@@ -919,7 +959,17 @@ def at_seasons(d):
     if d['type'] in ('trade', 'sign-and-trade'):
         return stream_sum([(sg, tuple(s.items())) for sg, s, _, _ in trade_parts(d['tx'], d['team'], d['agreed'])])
     gone = d['type'] in ('waiver', 'release', 'left in free agency')
-    return stream_sum([(-1 if gone else 1, tuple(expected(d['asset'], d['team'], d['agreed'], gone)[0].items()))])
+    first = extension_starts(d['asset'], d['team'], d['agreed'])[0] if d['type'] == 'extension' else 0
+    return stream_sum([(-1 if gone else 1, tuple((y, v) for y, v in expected(d['asset'], d['team'], d['agreed'], gone)[0].items() if y >= first))])
+
+
+def extension_starts(aid, team, day):
+    """(the first season an extension covers, by its end year, whether the contract file says so). Until it starts he is under the
+    contract he had, so what he gives before then is not what the extension kept (B457: Jakob Poeltl's July 2025 extension starts
+    in 2027-28, and two seasons already paid for counted in it). Not on file: the season after the one it was signed in."""
+    import salary_slots as SAL
+    s = SAL.extension_start(aid, team, day)
+    return (s, True) if s else (season_of(day) + 1, False)
 
 
 def own_from(aid, d, team, games_after=None):
@@ -931,7 +981,8 @@ def own_from(aid, d, team, games_after=None):
     ev = EV.get(aid, [])
     if aid.startswith('player:'):
         rw = rights_window(aid, d)
-        if rw and not any(x[2]['to'] in NON_TEAM or x[2]['from'] in NON_TEAM for x in ev if rw[2] <= x[0] < d and x[2]['kind'] != 'drafted'):
+        k = rights_sold(aid, rw[2]) if rw else None
+        if rw and (k is None or d <= ev[k][0]) and not any(x[2]['to'] in NON_TEAM or x[2]['from'] in NON_TEAM for x in ev if rw[2] <= x[0] < d and x[2]['kind'] != 'drafted'):
             return slot_seasons(*rw)
         pid = vid_of(aid)
         y0 = season_of(d)
@@ -1016,9 +1067,28 @@ def career_total(pid, y0, proj_id=None, draft=None):
 
 
 # ---------------------------------------------------------------- confidence and credit
+LEANS = 50                          # points (about a win and a half): below it a small sample moves nothing anyone would notice
+
+
+def small_sample(aid, date):
+    """'small sample: ...' where a player the grade that day leans on had barely played: under proj.ENOUGH possessions over his last three seasons
+    and the one under way. None for a man who had not played yet: he is priced at his draft slot, an average by design."""
+    pid = pid_of(aid)
+    bp, T, ys = SN.BY.get(pid, {}), SN.origin(date), SN.in_season(date)
+    if not T:
+        return None
+    n = sum(r['poss82'] for y, r in bp.items() if T - 3 < y <= T)
+    if n < SN.proj.ENOUGH and ys and ys >= 1997 and isinstance(pid, int):
+        xs = SN.instream.std(SN.instream.shared(), pid, ys, date)
+        n += 1000 * xs[SN.instream.STD_NAMES.index('poss_k')] if xs else 0
+    if not 0 < n < SN.proj.ENOUGH or abs(pv_total(aid, date, season_of(date))[0] or 0) < LEANS:
+        return None
+    return f"small sample: {A.get(aid, {}).get('name') or 'he'} had played {n:,.0f} NBA possessions in three seasons, so the grade that day leans on an average as much as on him"
+
+
 def low_conf(tx, assets, date):
-    why = []
-    if tx in REP_TX:
+    why = [x for x in (small_sample(a, date) for a in assets if a.startswith('player:')) if x]
+    if tx and tx in REP_TX:
         why.append('a repaired ledger event in this transaction')
     for a in assets:
         if any(lo <= date <= hi for lo, hi in REP_ASSET.get(a, [])):
@@ -1114,7 +1184,7 @@ def trades():
             KEPT.setdefault(sid, st)
             to = horizon(st, y0)
             lc = low_conf(tx, ins + [a for a, _ in outs], t['date'])
-            if t['date'] < '2017-01-01' and any(a.startswith('pick:') and not (A.get(a, {}).get('notes')) and A.get(a, {}).get('year')
+            if t['date'] < '2017-01-01' and any(a.startswith('pick:') and not (A.get(a, {}).get('notes') or a in SN.TERMS) and A.get(a, {}).get('year')
                                                 and t['date'] < f"{A[a]['year']}-06-01" for a in ins + [a for a, _ in outs]):   # a future pick, terms not in our sources
                 lc.append('a pick traded before 2017 with protections unknown')
             if any(a.startswith('swap:') and 'low confidence' in str(A.get(a, {}).get('basis')) for a in ins + [a for a, _ in outs]):
@@ -1128,25 +1198,51 @@ def trades():
     return out
 
 
+# A deal made with the draft often went through days or weeks later, once the league year turned. The choice, and so the
+# grade, belongs to the team it was made for; a man traded on later was still picked by the team that picked him (B550).
+DEAL_DAYS = 17                                            # drafted June 20, 2019, official July 7: the longest wait the feeds show for one
+
+
+def made_with_the_draft(aid, day, frm, draft_day):
+    """Whether a trade of draft rights was agreed with the draft: what a source says (facts.RIGHTS_DEALS), else by the days between."""
+    import facts
+    f = facts.RIGHTS_DEALS.get((aid, day, frm))
+    return f[0] if f else (dt.date.fromisoformat(day) - dt.date.fromisoformat(draft_day)).days <= DEAL_DAYS
+
+
+def rights_chain(aid, draft_day, drafter):
+    """(who the pick was made for, whether he was already the drafting team's when it drafted him, the place in EV[aid] of the
+    first later trade of his rights or None). The chain follows the rights from the drafting team through deals made with the
+    draft. It stops when they go to the pool (a team that signs him from there signed a free agent)."""
+    ev, opener = EV.get(aid, []), season_opener_after(draft_day)
+    k = next((k for k, (d, _, e) in enumerate(ev) if d == draft_day and e['kind'] == 'drafted'), None)
+    if k is None:
+        return drafter, False, None
+    holder, already, day = ev[k][2]['to'], k > 0 and ev[k - 1][2]['to'] == ev[k][2]['to'], draft_day
+    left = [n for n in range(k + 1, len(ev)) if ev[n][0] < opener]
+    moved = False                                          # traded on this day already: a repair then only undoes a wrong order
+    while True:
+        out = [n for n in left if ev[n][0] >= day and ev[n][2]['from'] == holder and not (moved and ev[n][0] == day and ev[n][2]['kind'] == 'repair')]
+        # a trade before a repair: two deals of one day can be on file in the wrong order with repairs between them (Brandon Boston Jr. 2021)
+        n = next((n for n in out if ev[n][2]['kind'] in ('trade', 'sale') and ev[n][0] == ev[out[0]][0]), out[0] if out else None)
+        if n is None or ev[n][2]['to'] in NON_TEAM:
+            return holder, already, None
+        if not made_with_the_draft(aid, ev[n][0], holder, draft_day):
+            return holder, already, n
+        left.remove(n)
+        day, holder, moved = ev[n][0], ev[n][2]['to'], ev[n][2]['kind'] != 'repair'
+
+
 def rights_holder(aid, draft_day, drafter):
-    """(who held his draft rights when the season began or when they were given up, whether he was already the
-    drafting team's when it drafted him). The chain follows the rights: the drafting team, then any team they were
-    traded to; it stops when they go to the pool (a team that signs him from there signed a free agent)."""
-    ev = EV.get(aid, [])
-    opener = season_opener_after(draft_day)
-    holder, already, started = drafter, False, False
-    for k, (d, i, e) in enumerate(ev):
-        if e['kind'] == 'drafted' and d == draft_day:
-            started = True
-            already = k > 0 and ev[k - 1][2]['to'] == e['to']
-            holder = e['to']
-            continue
-        if not started or d < draft_day:
-            continue
-        if d >= opener or e['to'] in NON_TEAM or e['from'] != holder:
-            break
-        holder = e['to']
-    return holder, already
+    """(who the pick was made for, whether he was already the drafting team's when it drafted him)."""
+    return rights_chain(aid, draft_day, drafter)[:2]
+
+
+@lru_cache(maxsize=None)
+def rights_sold(aid, draft_day):
+    """The place in EV[aid] of the first trade of his rights that was not made with the draft, before his first season; None
+    without one. From there on he counts as the player he became, not as his slot: the draft grade is the first team's."""
+    return rights_chain(aid, draft_day, None)[2]
 
 
 SLOT_LABEL = 'graded against the slot; no consensus board exists for this draft, so no grade at the time'
@@ -1239,6 +1335,27 @@ def drafts():
     return out
 
 
+# beside every re-signing and extension: its value is what the team kept, whatever he costs; the grade against cost has the pay
+KEPT_NOTE = 'value kept, whatever he costs: see his grade against cost'
+WITH_PICK = 'no grade of its own: his first contract is part of the pick'
+WITH_TRADE = 'no grade of its own: his first contract is part of the trade that brought his draft rights'
+
+
+def first_deal(aid, pos):
+    """Why a man's first contract after his draft has no grade of its own, or None for any other move (B481, Adam, Dec 23, 2026: "why are
+    we grading draft picks double?"). It is the first signing on file since he was drafted, by the team that held his rights, before he
+    had played in the NBA, whether days or years after the draft (Jokic 2015). His rights came with the pick or a trade, which has the grade."""
+    ev = EV[aid]
+    d, _, e = ev[pos]
+    k = max((i for i in range(pos) if ev[i][2]['kind'] == 'drafted'), default=None)
+    if e['kind'] != 're-sign' or k is None or ev[pos - 1][2]['to'] != e['to'] or any(x[2]['kind'] in ('sign', 'claim', 're-sign') for x in ev[k + 1:pos]):
+        return None
+    vid, y0 = vid_of(aid), season_of(d)
+    if any(VAL.get((vid, y)) is not None for y in range(int(ev[k][0][:4]) + 1, y0)):          # he played first: an old record that lacks his first deal
+        return None
+    return WITH_PICK if ev[k][2]['to'] == e['to'] else WITH_TRADE
+
+
 def roster_moves():
     """Signings, claims, waivers, releases, inferred lapses; re-signings and extensions from the transaction text."""
     out = []
@@ -1260,6 +1377,12 @@ def roster_moves():
             y0 = season_of(d)
             typ = {'sign': 'signing', 'claim': 'waiver claim', 're-sign': 're-signing', 'waive': 'waiver', 'release': 'release', 'lapsed (inferred)': 'left in free agency'}[k]
             sid = stable_id({'type': typ, 'team': team, 'agreed': d, 'asset': aid})
+            why = first_deal(aid, pos)
+            if why:
+                out.append({'type': typ, 'contract': e.get('contract'), 'rights': e.get('rights'), 'first_deal': True, 'team': team, 'date': d, 'agreed': d, 'asset': aid,
+                            'player': A.get(aid, {}).get('name'), 'additive': False, 'at_time': None, 'turned_out': None, 'at_time_note': why, 'turned_out_note': why,
+                            'models': [], 'low_confidence': low_conf(e.get('tx'), [aid], d), 'credit': credit(team, d), 'source': e.get('source')})
+                continue
             at, early, model = at_time_of(sid, lambda: expected_total(aid, team, d, y0, sign < 0))
             additive, retained = True, None
             if sign > 0 and before == team:
@@ -1268,7 +1391,7 @@ def roster_moves():
                 # A re-signing's value kept (what letting him walk would have cost) is shown, not added.
                 st = ()
                 if k == 're-sign':
-                    kept = turned_out(sid, lambda: held(aid, pos))
+                    kept = turned_out(sid, lambda: kept_held(aid, pos))
                     additive, retained = False, horizon(kept, y0)
                     KEPT[sid] = kept
             elif sign > 0:
@@ -1289,7 +1412,7 @@ def roster_moves():
                 lc.append('the departure is inferred (no transaction; the Contract tab will date it)')
                 lc.append('pending the Contract tab: whether the team could have kept him (a free agent may simply leave)')
             if k == 're-sign':
-                lc.append('pending the Contract tab: value retained, not value over what he was paid')
+                lc.append(KEPT_NOTE)
             if sign > 0 and before == team and k != 're-sign':
                 lc.append('already his team\'s: credited to the move that brought him (his draft, or the trade)')
             out.append({'type': typ, 'contract': e.get('contract'), 'rights': e.get('rights'), 'team': team, 'date': d, 'agreed': d, 'asset': aid, 'player': A.get(aid, {}).get('name'),
@@ -1309,16 +1432,20 @@ def roster_moves():
         y0 = season_of(r['date'])
         typ = 'extension' if r['kind'] == 'extend' else 're-signing'
         sid = stable_id({'type': typ, 'team': r['to'], 'agreed': r['date'], 'asset': aid})
-        at, early, model = at_time_of(sid, lambda: expected_total(aid, r['to'], r['date'], y0))
+        first, filed = extension_starts(aid, r['to'], r['date']) if typ == 'extension' else (y0, True)
+        at, early, model = at_time_of(sid, lambda: expected_total(aid, r['to'], r['date'], y0, first=first))
         ev = EV.get(aid, [])
         p_ = max((k for k, (d_, i_, e_) in enumerate(ev) if d_ <= r['date']), default=None)
-        kept = turned_out(sid, lambda: held(aid, p_)) if p_ is not None else ()
+        kept = turned_out(sid, lambda: tuple((y, v) for y, v in kept_held(aid, p_) if y >= first)) if p_ is not None else ()
         KEPT[sid] = kept
         to = horizon(kept, y0) if p_ is not None else 0.0   # value kept: shown, not added
+        waits = first > NOW_SEASON                          # nothing of it has turned out yet
         out.append({'type': typ, 'team': r['to'], 'date': r['date'], 'agreed': r['date'], 'asset': aid, 'additive': False,
-                    'player': r['players'][0]['name'], 'at_time': None if early or at is None else round(at, 1), 'turned_out': round(to, 1),
+                    'player': r['players'][0]['name'], 'at_time': None if early or at is None else round(at, 1), 'turned_out': None if waits else round(to, 1),
                     'at_time_note': 'not enough earlier data' if early else None, 'models': [model] if model else [],
-                    'low_confidence': ['pending the Contract tab: value retained, not value over what he was paid'],
+                    **({'starts': f'{first - 1}-{str(first)[2:]}'} if typ == 'extension' else {}),
+                    **({'turned_out_note': f'too early: the extension starts in {first - 1}-{str(first)[2:]}'} if waits else {}),
+                    'low_confidence': low_conf(None, [aid], r['date']) + [KEPT_NOTE] + ([] if filed else ['its first season is not on file: counted from the season after he signed']),
                     'credit': credit(r['to'], r['date']), 'source': r['source']})
     return out
 
@@ -1403,12 +1530,44 @@ def _season(y):
     return f'{y - 1}-{str(y)[2:]}'
 
 
+# What a coach's hire or firing is worth (B461, Dec 22 2026). Tested on every spell since 2002-03 (tests_coaches.py): a
+# coach's past wins above talent say nothing about his next team, and projecting him from them misses by more than projecting
+# zero does. So no hire or firing has a grade at the time, and a firing has none at all: until then the replacement's wins
+# were in the firing's grade and again in his own hire's.
+# How a hire turned out is held close to zero until he has coached there for years (Adam, Dec 22 2026: tight grades, since this
+# is the number we trust least). One season swings about 8 wins on luck, health and players improving; what lasts of a coach's
+# results differs by about 2 wins a season from one spell to the next (283 spells). So a spell of n seasons keeps
+# n / (n + 15) of its wins above talent: a tenth or less after a season and a half, a quarter after five, half after fifteen.
+COACH_SEASONS = 15.0
+COACH_NOTE = "not graded at the time: a coach's record has not predicted how his next team does"
+FIRING_NOTE = 'not graded on its own: the coach who followed is graded as a hire'
+
+
+def took_over_midseason(m, before):
+    """Did the man before him coach this team earlier the same season?"""
+    p = before.get((m['team'], m['first']))
+    return bool(p) and p['seasons'][-1] == m['seasons'][0]      # the season's own label: the 2020 playoffs ran into September
+
+
+@lru_cache(maxsize=1)
+def takeover_rate():
+    """Wins above talent per 82 games, for the rest of the season, of a coach who takes over during one: well below zero,
+    because teams that change coaches then are having bad years. A summer hire's first season averages about zero."""
+    mv, _, _ = coach_moves_loaded()
+    pages = coach_pages()
+    before = {(x['team'], x['next_first']): x for x in mv if x['next']}
+    x = [pages[m['coach']][1].get((m['team'], season_of(m['first']))) for m in mv if m['coach'] in pages and took_over_midseason(m, before)]
+    x = [v for v in x if v and v[1] > 0]
+    return sum(v for v, g in x) / sum(g for v, g in x) if x else 0.0
+
+
 def coaches():
     """Coach hires (B35, Dec 2026): one for each spell in coach_moves.py (a man's unbroken run of games at a team), dated
     on the hire or appointment a source dates, else on his first game and flagged "date estimated", and credited to the
-    GM in charge that day. An acting coach's games are the head coach of record's, so a fill-in is no hire (B27). Graded
-    as before, from the season of his first game: at the time, his earlier wins above talent; as it turned out, his
-    seasons in the spell. Until Dec 2026 a hire was a Coaching Savant stint dated on its first game, acting stints
+    GM in charge that day. An acting coach's games are the head coach of record's, so a fill-in is no hire (B27). Graded as
+    it turned out, from the season of his first game: his wins above his rosters' talent over the spell, the rest of a season
+    he took over during it against what such takeovers usually bring (takeover_rate), all held toward zero
+    until he has coached there for years (COACH_SEASONS). No grade at the time (COACH_NOTE). Until Dec 2026 a hire was a Coaching Savant stint dated on its first game, acting stints
     included (Kenny Atkinson "hired" by Golden State on Feb 12, 2024; Jacque Vaughn's Brooklyn hire dated Feb 28, 2022,
     three games he coached for Steve Nash, eight months before he took over)."""
     mv, _, CM = coach_moves_loaded()
@@ -1425,17 +1584,16 @@ def coaches():
         c, seas = pages[m['coach']]
         team = m['team']
         y0 = season_of(m['first'])                    # the season of his first game: what an offseason hire is for
-        prior = [(v, g) for (t, y), (v, g) in seas.items() if y < y0]
-        seasons_here = {y: v for (t, y), (v, g) in seas.items() if t == team and _season(y) in m['seasons']}
+        mid = took_over_midseason(m, before)
+        seasons_here = {y: v - (takeover_rate() * g if mid and y == y0 else 0) for (t, y), (v, g) in seas.items() if t == team and _season(y) in m['seasons']}
+        n = sum(g for (t, y), (v, g) in seas.items() if t == team and _season(y) in m['seasons'])     # his games there / 82
+        seasons_here = {y: v * n / (n + COACH_SEASONS) for y, v in seasons_here.items()}
         if y0 < 2003:
-            to, at, note = None, None, 'coach hires before 2002-03 are shown, not scored'
+            to, note = None, 'coach hires before 2002-03 are shown, not scored'
         else:
-            to = sum(v * POINTS_PER_WIN * w(y, y0) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON)
+            to, note = sum(v * POINTS_PER_WIN * w(y, y0) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON), COACH_NOTE
             KEPT[stable_id({'type': 'coach hire', 'team': team, 'agreed': hire, 'coach_id': c['id']})] = tuple(sorted(
                 (y, v * POINTS_PER_WIN) for y, v in seasons_here.items() if y0 <= y < y0 + HORIZON))
-            n = sum(g for v, g in prior)
-            at = (sum(v for v, g in prior) / (n + 3)) * POINTS_PER_WIN * 3 if n else 0.0   # prior wins above talent per 82, shrunk by three seasons of zero, over three seasons
-            note = None if n else 'first head-coaching job: neutral at the time'
         lc = ['date estimated: no hire or appointment date on file, dated on his first game'] if h['estimated'] else \
             [CM.HAND_NOTE] if h.get('hand') else []
         cr = credit(team, hire)
@@ -1448,7 +1606,7 @@ def coaches():
             # Stevens) made the hire and keeps the credit.
             cr = {'people': [], 'note': "the coach he replaced was also the head of basketball operations, fired: an owner's decision, credited to no GM"}
         out.append({'type': 'coach hire', 'team': team, 'date': hire, 'agreed': hire, 'coach': c['name'], 'coach_id': c['id'],
-                    'at_time': None if at is None else round(at, 1), 'turned_out': None if to is None else round(to, 1), 'at_time_note': note,
+                    'at_time': None, 'turned_out': None if to is None else round(to, 1), 'at_time_note': note, 'took_over_midseason': mid,
                     'models': ['coaching-savant w_talent'], 'low_confidence': lc, 'credit': cr,
                     'source': h['source'] or f"https://wcehoops.com/basketball-coaching-savant.html#{c['id']}"})
     return out
@@ -1457,11 +1615,9 @@ def coaches():
 def coach_firings():
     """A firing (B34, Dec 2026): a departure coach_moves.py dates from a source as fired, a mutual parting, a
     reassignment or not retained (a contract not renewed or an option declined, flagged so; Dec 9 2026), plus a firing
-    a coach page dates that no spell took (before 1996-97, when the games begin). 2002-03 on,
-    graded: the fired coach's projected wins above talent (his games-weighted record before the firing, shrunk by three
-    seasons of zero) against what the replacement actually delivered over the same games, at 31.7 points a win. At the
-    time: the average replacement's rate (measured) against that projection, over three seasons. A resignation, a
-    retirement, a leave, an interim's run ending and a departure no source dates are not firings, and not graded."""
+    a coach page dates that no spell took (before 1996-97, when the games begin). Listed with
+    the man who followed, and not graded (FIRING_NOTE): his hire is. A resignation, a retirement, a leave, an interim's run
+    ending and a departure no source dates are not firings."""
     mv, ev, CM = coach_moves_loaded()
     pages = coach_pages()
     at_team = collections.defaultdict(list)
@@ -1478,14 +1634,6 @@ def coach_firings():
             nxt = next((x for x in at_team[e['team']] if x['first'] >= e['date'] and x['coach'] != e['coach']), None)
             firings.append((e['date'], e['team'], e['coach'], e, nxt))
     firings.sort(key=lambda x: (x[0], x[1] or '', x[2]))
-    # the average replacement: a coach's first season at a team that had just fired someone
-    rep_first = []
-    for d, team, cid, dp, nxt in firings:
-        if nxt and nxt['coach'] in pages:
-            v = pages[nxt['coach']][1].get((team, season_of(nxt['first'])))
-            if v and v[1] > 0:
-                rep_first.append(v[0] / v[1])
-    avg_rep = float(np.mean(rep_first)) if rep_first else 0.0
     out = []
     for d, team, cid, dp, nxt in firings:
         if d < '1979-07-01' or d > TODAY:
@@ -1502,24 +1650,8 @@ def coach_firings():
         rec = {'type': 'coach firing', 'team': team, 'date': d, 'agreed': d, 'coach': c['name'], 'coach_id': cid, 'models': ['coaching-savant w_talent'],
                'low_confidence': lc, 'credit': cr,
                'source': dp.get('source') or f"https://wcehoops.com/basketball-coaching-savant.html#{cid}"}
-        if y0 < 2003 or not team:
-            out.append(dict(rec, at_time=None, turned_out=None, at_time_note='coach firings before 2002-03 are shown, not scored'))
-            continue
-        prior = [v for (t, y), v in seas.items() if y <= y0]
-        n = sum(g for v, g in prior)
-        proj82 = sum(v for v, g in prior) / (n + 3) if n else 0.0
-        at = (avg_rep - proj82) * 3 * POINTS_PER_WIN
-        to, repl = None, None
-        if nxt and nxt['coach'] in pages:
-            repl = pages[nxt['coach']][0]['name']
-            r_seas = pages[nxt['coach']][1]
-            to = 0.0
-            for (t, y), (v, g) in sorted(r_seas.items()):
-                if t == team and _season(y) in nxt['seasons'] and y0 <= y < y0 + HORIZON:
-                    to += (v - proj82 * g) * POINTS_PER_WIN * w(y, y0)
-                    KEPT[stable_id(rec)] = KEPT.get(stable_id(rec), ()) + ((y, (v - proj82 * g) * POINTS_PER_WIN),)
-        out.append(dict(rec, replacement=repl, fired_projected_per82=round(proj82, 2), average_replacement_per82=round(avg_rep, 2),
-                        at_time=round(at, 1), turned_out=None if to is None else round(to, 1), at_time_note=None if n else 'no earlier record: projected at zero'))
+        repl = pages[nxt['coach']][0]['name'] if nxt and nxt['coach'] in pages else None
+        out.append(dict(rec, at_time=None, turned_out=None, turned_out_note=FIRING_NOTE, at_time_note=FIRING_NOTE, **({'replacement': repl} if repl else {})))
     return out
 
 
@@ -1529,20 +1661,23 @@ def leakage(sample=300, seed=11):
     rng = np.random.default_rng(seed)
     tr = [d for d in D if d['type'] == 'trade' and d['at_time'] is not None]
     pick = [tr[i] for i in rng.choice(len(tr), min(sample, len(tr)), replace=False)]
-    full_by = SN.BY
-    bad = 0
-    for d in pick:
-        T = SN.origin(d['agreed'])
-        cut = {k: {y: r for y, r in v.items() if y <= (T or 0)} for k, v in full_by.items()}
-        SN.BY = {k: v for k, v in cut.items() if v}
-        pv.cache_clear()
+    full_by, bad, last = SN.BY, 0, None
+    memory = (pv, SN._moves, SN._gives, SN.rosters, SN._outlook_rows, SN.outlook_fit, SN.outlook)      # all of it read the full record
+    for T, d in sorted(((SN.origin(d['agreed']) or 0, d) for d in pick), key=lambda x: x[0]):
+        if T != last:
+            last = T
+            cut = {k: {y: r for y, r in v.items() if y <= T} for k, v in full_by.items()}
+            SN.BY = {k: v for k, v in cut.items() if v}
+            for f in memory:
+                f.cache_clear()
         y0 = season_of(d['agreed'])
         val = sum(sg * sum(v * w(y, y0) for y, v in s.items() if y0 <= y < y0 + HORIZON) for sg, s, _, _ in trade_parts(d['tx'], d['team'], d['agreed']))
         if abs(round(val, 1) - d['at_time']) > 1e-9:
             bad += 1
             print('   mismatch', d['tx'], d['team'], d['at_time'], round(val, 1))
     SN.BY = full_by
-    pv.cache_clear()
+    for f in memory:
+        f.cache_clear()
     print(f'leakage test: {len(pick)} at-the-time trade grades recomputed with every later season deleted; mismatches: {bad}')
     return bad
 
@@ -1593,6 +1728,8 @@ def freeze(D):
         print(f'frozen: {len(carried)} stored at-the-time grades carried to the new id of their decision (decision_ids_moved.json)')
     drift = 0
     for d in D:
+        if d.get('first_deal'):                # not graded (B481); what was stored for it before stays in the file, read by nothing
+            continue
         f = F.get(d['decision_id'])
         b = regrade_due(d['decision_id']) if f else None
         if b:

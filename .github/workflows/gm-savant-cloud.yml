@@ -69,15 +69,20 @@ jobs:
         if: always() && (steps.refresh.outputs.rc == '0' || steps.refresh.outputs.rc == '2')
         run: |
           export GM_CACHE="$RUNNER_TEMP/gm-cache"      # the game tables gm_cloud_run.sh fetched: two checks project a player mid-season (B453)
+          export GM_FACTS_ONLY=1      # the minutes the page was built on. Without it a check read tonight's totals page by itself (B505, Dec 24, 2026)
           rc=0
           python3 -W ignore pipeline/basketball/gm/checks_bug_squash_4.py --detail || rc=1
           # B65: every 2026 rookie found by his NBA id and valued by his slot only until he has an NBA season (needs
           # out/). Runs even when the line above fails, so one red check never hides the other
           python3 -W ignore pipeline/basketball/gm/tests_b65.py || rc=1
+          # player value and the forecast: worked out again by other code, only what was known that day, this season counted once (B482)
+          python3 -W ignore pipeline/basketball/gm/tests_rating.py || rc=1
           # B71: held transactions released only on a second source; its real-table cases read the built tenures
           python3 -W ignore pipeline/basketball/gm/tests_held.py || rc=1
           # each team's own picks, forfeits, swaps, and draft grades against the slot and the next five (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_ownpicks.py built || rc=1
+          # whose pick each traded pick was, and its protection year by year, against the standings and what the slots were worth
+          python3 -W ignore pipeline/basketball/gm/tests_picks.py || rc=1
           # what a move brought until the player left, added up a second way, and the hand-checked trades (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_until_left.py || rc=1
           # called-off trades, trades listed twice, draft-night order (reads out/)
@@ -96,6 +101,17 @@ jobs:
           # habits, how the roster was built and title chances, each worked out a second way (reads out/)
           python3 -W ignore pipeline/basketball/gm/tests_habits.py built || rc=1
           # each season's rank and the pick ledger, each worked out a second way from the built pages
+          python3 -W ignore pipeline/basketball/gm/tests_in_office.py || rc=1
+          # luck in the draft and the half and half, by hand and added up again (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_pickluck.py || rc=1
+          # payroll in the score: every season's charges add to zero, each job's added up again, hand-worked seasons (reads out/)
+          python3 -W ignore pipeline/basketball/gm/tests_payroll.py || rc=1
+          # What if: moves taken out, worked out again from the season totals, and the page's own sums against Python's
+          python3 -W ignore pipeline/basketball/gm/tests_whatif.py || rc=1
+          # how draft classes have played and looked before their drafts, each worked out again from the season files (B480)
+          python3 -W ignore pipeline/basketball/gm/tests_class_outlook.py || rc=1
+          # coach hires: counted once, held toward zero, added up again from Coaching Savant's pages
+          python3 -W ignore pipeline/basketball/gm/tests_coaches.py || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_season_ranks.py built || rc=1
           python3 -W ignore pipeline/basketball/gm/tests_pickledger.py built || rc=1
           exit $rc

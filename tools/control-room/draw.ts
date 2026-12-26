@@ -121,7 +121,7 @@ export const SOURCES: Box[] = [
 
 // A box that stands for several jobs: its light is the worst of theirs, and clicking it opens a card
 // listing every one (each opens its own card). The first job is the one that moves data (its lights travel the wires).
-export const GROUPS: Record<string, string[]> = { 'gm-group': ['gm-savant', 'gm-mac-pull', 'gm-savant-freshness', 'gm-savant-refit'] }
+export const GROUPS: Record<string, string[]> = { 'gm-group': ['gm-savant', 'gm-mac-pull', 'gm-front-office', 'gm-savant-freshness', 'gm-savant-refit'] }
 
 // The engines: one node per job that moves data (or per group of jobs). `from` names its sources.
 export const ENGINES: (Box & { from: string[]; pushes: boolean })[] = [
@@ -511,7 +511,7 @@ export function drawMap(feed: Feed | null, reach: Reach | null, pulses: Pulse[],
 
 export const TIMELINE_ORDER = [
   'basketball-tracking', 'news', 'cbb-mac-pull', 'cbb-copies', 'cfb-mac-archive', 'gm-mac-pull', 'contracts-refresh', 'contracts-complete', 'contracts-outside',
-  'basketball-savant', 'basketball-history', 'gm-savant', 'college-savant', 'international-savant', 'college-football-savant', 'football-savant', 'football-injuries',
+  'basketball-savant', 'basketball-history', 'gm-savant', 'gm-front-office', 'college-savant', 'international-savant', 'college-football-savant', 'football-savant', 'football-injuries',
   'ufc-savant', 'weekly-snapshot', 'football-rebuild',
   'basketball-freshness', 'gm-savant-freshness', 'gm-savant-refit', 'college-savant-freshness', 'international-savant-freshness', 'college-football-savant-freshness',
   'dataroom-nba', 'dataroom-cbb', 'dataroom-nfl', 'dataroom-cfb', 'dataroom-ufc', 'dataroom-live', 'dataroom-health',
