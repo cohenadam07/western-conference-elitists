@@ -219,7 +219,7 @@ const INSTRUCTIONS = [
   'Every percentile belongs to a pool, which each result names. Check every number with wce_check_numbers before sending; never one from memory.',
   'Savant value is a season total above a replacement at his position: the most valuable seasons, not the best players.',
   'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results give the date of their data and link the matching page. Name searches ignore accents and punctuation and tolerate typos.',
-  'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, team table, team and lineup ratings; nba_contract_value: pay, worth, new deals, stats per $1M, each explained; nba_fantasy_, nba_injury_report and nba_schedule are its fantasy side.',
+  'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, team and lineup ratings; nba_contract_value: pay, worth, new deals, stats per $1M; nba_fantasy_, nba_injury_report and nba_schedule: fantasy.',
   'NBA Coaching Savant (the nba_ coach and coaching tools): every head coach since 1946-47; Rotation Map, lineups, timeouts, challenges, wins vs talent and the market, coaching tree.',
   'NBA GM Savant (the nba_ gm tools): every front-office head since 1979-80; GM Value Added, decisions graded then and in hindsight, asset trees.',
   'nba_draft_: NBA Draft Savant, college and pre-draft data on prospects, not NBA stats.',
