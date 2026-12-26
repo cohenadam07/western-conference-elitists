@@ -11,9 +11,13 @@ function photo(p){
   return '<span class="pfp" aria-hidden="true">'+(p[C.head]?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" onerror="this.outerHTML=teamMark(\''+esc(t)+'\')">':teamMark(t))+'</span>';
 }
 function teamMark(t){return /^\d+$/.test(t)?'<img class="lg" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/teamlogos/ncaa/500/'+t+'.png" onerror="this.remove()">':'';}
+/* Ranked: men who play at least half their team's minutes. The rating is per possession, so without a floor a bench man
+   can sit among the stars. 50% keeps every AP All-American of 2020-21 to 2025-26; 60% loses two. */
+var RANK_MIN=50;
+function ranked(d,i,key){var c=d.values[key]&&d.values[key].r,s=d.values.min_share&&d.values.min_share.r;return !!(c&&s&&d.players[i][C.qual]&&M.ok(c[i])&&M.ok(s[i])&&+s[i]>=RANK_MIN);}
 function ratingRank(d,i,key){
-  var c=d.values[key]&&d.values[key].r,P=d.players;if(!c||!M.ok(c[i])||!P[i][C.qual])return null;
-  var n=0,up=0;for(var j=0;j<P.length;j++)if(P[j][C.qual]&&M.ok(c[j])){n++;if(c[j]>c[i])up++;}
+  if(!ranked(d,i,key))return null;
+  var c=d.values[key].r,n=0,up=0;for(var j=0;j<c.length;j++)if(ranked(d,j,key)){n++;if(c[j]>c[i])up++;}
   return {rank:up+1,of:n};
 }
 function vRatings(){
@@ -23,18 +27,18 @@ function vRatings(){
     var h='<section class="trow"><div><h1>Player ratings</h1><p class="sub">How many points per 100 possessions better than an average D1 player each man makes his team, at any position. The model’s view, not a verdict.</p></div></section>'+bestTabs('ratings');
     h+='<div class="ctrls">'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+'<span class="ctl">'+seg('rkey',kinds,key,'Rating')+'</span><span class="ctl">'+seg('rpos',[['all','All']].concat(posIn(d).map(function(k){return [k,k+'s'];})),S.rpos||'all','Position')+'</span></div>';
     if(!c)return {html:h+empty('Player ratings come with this season’s next update.'),cur:'allsavant'};
-    var P=d.players,all=[];P.forEach(function(p,i){if(p[C.qual]&&M.ok(c[i]))all.push(i);});
+    var P=d.players,all=[];P.forEach(function(p,i){if(ranked(d,i,key))all.push(i);});
     all.sort(function(a,b){return c[b]-c[a]||(key==='prtg'?0:V.prtg.r[b]-V.prtg.r[a])||(String(P[a][C.id])<String(P[b][C.id])?-1:1);});
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
     var ids=S.rpos&&S.rpos!=='all'?all.filter(function(i){return P[i][C.pos]===S.rpos;}):all,n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
-    if(!ids.length)return {html:h+empty('No qualified players yet.'),cur:'allsavant'};
-    h+='<p class="pool-n">'+(over?'':'So far, through '+esc(dateShort(d.through))+'. ')+n0(all.length)+' qualified D1 players (30% of team minutes)'+(ids!==all?', showing '+esc(S.rpos.toLowerCase())+'s with their national rank':'')+'.'+(early?' Striped bars: the season has barely started, so each rating still leans on last season.':'')+'</p>';
+    if(!ids.length)return {html:h+empty('Nobody has played enough yet.'),cur:'allsavant'};
+    h+='<p class="pool-n">'+(over?'':'So far, through '+esc(dateShort(d.through))+'. ')+n0(all.length)+' D1 players who play at least half their team’s minutes'+(ids!==all?', showing '+esc(S.rpos.toLowerCase())+'s with their national rank':'')+'.'+(early?' Striped bars: the season has barely started, so each rating still leans on last season.':'')+'</p>';
     h+='<ol class="prk">'+ids.slice(0,n).map(function(i){
       var p=P[i],s=V.min_share&&V.min_share.r[i];
       return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+rk[i]+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos])+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(early?'h':'')+'" style="width:'+Math.max(1,Math.min(100,100*c[i]/best)).toFixed(1)+'%"></i></span></span><span class="od">'+(key==='prtg'?'<span>Offense '+sg(V.prtg_o.r[i])+'</span><span>Defense '+sg(V.prtg_d.r[i])+'</span>':'<span>Overall '+sg(V.prtg.r[i])+'</span>')+(M.ok(s)?'<span>'+Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr></span>':'')+'</span><span class="rv">'+sg(c[i])+'</span></a></li>';
     }).join('')+'</ol>';
     if(n<ids.length)h+='<button type="button" class="btn more" data-rmore="'+(n+50)+'">Show 50 more</button>';
-    h+='<details class="posn"><summary>What the rating is, and why it can differ from Savant value</summary><p>Savant value adds up a season: points over a replacement at the same position, so playing more earns more. The rating is how good a man is per possession, on one scale for every position, so a man who plays 55% of the minutes can rank above a star who plays 90%. That is why his share of the minutes is on every line.</p><p>It starts from opponent-adjusted scoring, passing, rebounding, steals and blocks. It then adds how strong his team is, his role, his recruiting stars and his position, each weighed by how well it explained the next season’s games. Up to a season of his past is blended in, and from 2024-25 so is what his lineups did.</p><p>Players a point or so apart are even. Defense is the softer half: a box score sees steals, blocks and rebounds, not a man who stays in front of his man.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+'</p></details>';
+    h+='<details class="posn"><summary>What the rating is, and why it can differ from Savant value</summary><p>Savant value adds up a season: points over a replacement at the same position, so playing more earns more. The rating is how good a man is per possession, on one scale for every position, so a man who plays 55% of the minutes can rank above a star who plays 90%. That is why the list keeps to men who play at least half their team’s minutes, and shows each man’s share.</p><p>It starts from opponent-adjusted scoring, passing, rebounding, steals and blocks. It then adds how strong his team is, his role, his recruiting stars and his position, each weighed by how well it explained the next season’s games. Up to a season of his past is blended in, and from 2024-25 so is what his lineups did.</p><p>Players a point or so apart are even. Defense is the softer half: a box score sees steals, blocks and rebounds, not a man who stays in front of his man.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+'</p></details>';
     return {html:h,cur:'allsavant'};
   });
 }
@@ -45,5 +49,5 @@ function madeCard(d,i,sn){
   var rk=ratingRank(d,i,'prtg'),rows=MADE.map(function(m){return [m[1],Q[m[0]][i],m[0]];}).filter(function(x){return Math.abs(x[1])>=0.05||(x[2]==='lineups'&&d.rating.lineups);});
   var top=Math.max.apply(null,rows.map(function(x){return Math.abs(x[1]);}).concat([4]));
   return '<section class="card" id="made"><div class="hd"><h2>What his rating is made of</h2><span class="meta">Points per 100 possessions, against an average D1 player</span></div><div class="made" role="list">'+rows.map(function(x){var w=50*Math.abs(x[1])/top;return '<div role="listitem"><span>'+esc(x[0])+'</span><span class="ax" aria-hidden="true"><i class="'+(x[1]<0?'dn':'')+'" style="width:'+w.toFixed(1)+'%;'+(x[1]<0?'right':'left')+':50%"></i></span><span class="mv">'+sg(x[1])+'</span></div>';}).join('')+
-    '<div class="tot" role="listitem"><span>Player rating</span><span></span><span class="mv">'+sg(c[i])+'</span></div></div><p class="ctxnote">'+(rk?'No. '+n0(rk.rank)+' of '+n0(rk.of)+' qualified players in '+esc(sn)+'. <a href="#ratings">See the national ranking</a>. ':'Not qualified (30% of team minutes), so no national rank. ')+(d.rating.lineups?'':'Lineups start in 2024-25, so this season is box score only. ')+'Parts are rounded, so they can miss the total by 0.1.</p></section>';
+    '<div class="tot" role="listitem"><span>Player rating</span><span></span><span class="mv">'+sg(c[i])+'</span></div></div><p class="ctxnote">'+(rk?'No. '+n0(rk.rank)+' of '+n0(rk.of)+' players on at least half their team’s minutes in '+esc(sn)+'. <a href="#ratings">See the national ranking</a>. ':'No national rank: that takes half his team’s minutes. ')+(d.rating.lineups?'':'Lineups start in 2024-25, so this season is box score only. ')+'Parts are rounded, so they can miss the total by 0.1.</p></section>';
 }
