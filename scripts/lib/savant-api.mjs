@@ -39,6 +39,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { writeCoachingApi } from './savant-api-coaching.mjs'
+import { writeContractApi } from './savant-api-contract.mjs'
 import { writeDraftApi } from './savant-api-draft.mjs'
 import { writeDynastyCards } from './dynasty-cards.mjs'
 import { writeFootballApi } from './savant-api-football.mjs'
@@ -525,6 +526,7 @@ export const SECTIONS = [
   ['ufc', writeUfcApi],
   ['coaching', writeCoachingApi],
   ['draft', writeDraftApi],
+  ['contract', writeContractApi],
   ['site', writeSiteApi],
 ]
 

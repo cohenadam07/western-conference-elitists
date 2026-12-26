@@ -1,0 +1,161 @@
+{
+ "note": "Built by own_title.py test; do not edit by hand. log_score: lower is better; 3.4 is every team at 1 in 30.",
+ "after_28_games": {
+  "seasons": 20,
+  "from": "2006-07",
+  "to": "2025-26",
+  "off": {
+   "0.0": {
+    "log_score": 1.516,
+    "favorites_won": 10,
+    "favorites_expected": 9.5,
+    "wins_miss": 5.31,
+    "wins_in_80_range": 0.64
+   },
+   "1.5": {
+    "log_score": 1.555,
+    "favorites_won": 10,
+    "favorites_expected": 8.5,
+    "wins_miss": 5.3,
+    "wins_in_80_range": 0.723
+   },
+   "2.5": {
+    "log_score": 1.619,
+    "favorites_won": 10,
+    "favorites_expected": 7.3,
+    "wins_miss": 5.28,
+    "wins_in_80_range": 0.827
+   }
+  }
+ },
+ "after_55_games": {
+  "seasons": 19,
+  "from": "2006-07",
+  "to": "2025-26",
+  "off": {
+   "0.0": {
+    "log_score": 1.56,
+    "favorites_won": 7,
+    "favorites_expected": 8.7,
+    "wins_miss": 2.94,
+    "wins_in_80_range": 0.744
+   },
+   "1.5": {
+    "log_score": 1.577,
+    "favorites_won": 7,
+    "favorites_expected": 7.9,
+    "wins_miss": 2.94,
+    "wins_in_80_range": 0.807
+   },
+   "2.5": {
+    "log_score": 1.64,
+    "favorites_won": 8,
+    "favorites_expected": 6.9,
+    "wins_miss": 2.94,
+    "wins_in_80_range": 0.861
+   }
+  }
+ },
+ "champions": [
+  [
+   "2006-07",
+   "SAS",
+   0.324
+  ],
+  [
+   "2007-08",
+   "BOS",
+   0.711
+  ],
+  [
+   "2008-09",
+   "LAL",
+   0.167
+  ],
+  [
+   "2009-10",
+   "LAL",
+   0.159
+  ],
+  [
+   "2010-11",
+   "DAL",
+   0.038
+  ],
+  [
+   "2011-12",
+   "MIA",
+   0.321
+  ],
+  [
+   "2012-13",
+   "MIA",
+   0.359
+  ],
+  [
+   "2013-14",
+   "SAS",
+   0.188
+  ],
+  [
+   "2014-15",
+   "GSW",
+   0.243
+  ],
+  [
+   "2015-16",
+   "CLE",
+   0.063
+  ],
+  [
+   "2016-17",
+   "GSW",
+   0.612
+  ],
+  [
+   "2017-18",
+   "GSW",
+   0.395
+  ],
+  [
+   "2018-19",
+   "TOR",
+   0.496
+  ],
+  [
+   "2019-20",
+   "LAL",
+   0.155
+  ],
+  [
+   "2020-21",
+   "MIL",
+   0.28
+  ],
+  [
+   "2021-22",
+   "GSW",
+   0.297
+  ],
+  [
+   "2022-23",
+   "DEN",
+   0.034
+  ],
+  [
+   "2023-24",
+   "BOS",
+   0.457
+  ],
+  [
+   "2024-25",
+   "OKC",
+   0.356
+  ],
+  [
+   "2025-26",
+   "NYK",
+   0.047
+  ]
+ ]
+}

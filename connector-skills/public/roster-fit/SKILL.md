@@ -47,7 +47,7 @@ In college, WCE's coach and player match is a similarity score. It was tested on
 
 - State the need as stats with floors ("40% of shots from three, 36% on 300 attempts, league-average rebounding for a forward").
 - Pull lists with `nba_leaderboard` or `cbb_leaderboard`, with their sample filters on. Where the connection has it, `savant_query` filters on several stats at once.
-- NBA: check salary, age and injury. In college: class, eligibility left if a source gives it, schedule level, and the usual drop in role when a player moves up.
+- NBA: check salary, age and injury. For a signing or extension, `nba_contract_value` prices a new deal of 1 to 5 years, with a range; it does not know fit. In college: class, eligibility left if a source gives it, schedule level, and the usual drop in role when a player moves up.
 - Give three to five names, each with what he fixes and what he costs. Never claim a player is available without a source.
 
 ## NBA or college?

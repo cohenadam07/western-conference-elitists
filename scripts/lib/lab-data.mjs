@@ -35,6 +35,7 @@ import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { readPageConfig } from './savant-api.mjs'
 
+import { addNbaMoney, teamMoney, MONEY_GROUP, TEAM_MONEY, TEAM_SOURCE } from './lab-contracts.mjs'
 import { addLabFaces } from './lab-faces.mjs'
 
 export const LAB_BASE = 'lab-data'
@@ -189,11 +190,12 @@ export function packNbaSeason({ season, api, ext, stats, latest }) {
   return body
 }
 
-export function buildNbaLab({ publicDir, dist }) {
+export function buildNbaLab({ publicDir, dist, warn = console.warn }) {
   const apiRoot = path.join(dist, 'savant-api/basketball/v1')
   if (!existsSync(path.join(apiRoot, 'meta.json'))) throw new Error('savant-api/basketball was not written')
   const apiMeta = readJson(path.join(apiRoot, 'meta.json'))
-  const { cfg } = readPageConfig(readFileSync(path.join(publicDir, 'basketball-savant.html'), 'utf8'))
+  const config = readPageConfig(readFileSync(path.join(publicDir, 'basketball-savant.html'), 'utf8'))
+  const { cfg } = config
   const stats = nbaStats(cfg, apiMeta)
   const seasons = apiMeta.seasons
   const files = {}
@@ -235,13 +237,14 @@ export function buildNbaLab({ publicDir, dist }) {
         minStat: { key: 'mpg', label: 'Min minutes a game' },
         link: '/nba-savant?p={id}',
         stats,
-        presets: NBA_PRESETS,
-        charts: NBA_CHARTS,
+        presets: [...NBA_PRESETS],
+        charts: [...NBA_CHARTS],
         defaults: { rank: 'sv', cols: ['pts', 'ts', 'usg', 'ast', 'reb75', 'bpm'] },
       },
     },
     source: 'NBA.com stats (stats.nba.com), Basketball Reference before 1996-97, and WCE\'s Savant value model.',
   }
+  try { addNbaMoney({ publicDir, config, entity: meta.entities.player, files }) } catch (e) { warn(`  lab-data/nba: salaries SKIPPED, ${e.message}`) }
   return { meta, files }
 }
 
@@ -1435,7 +1438,7 @@ const nbaTeamVal = (t, k) => {
   return t[k]
 }
 
-export function buildNbaTeams({ publicDir }) {
+export function buildNbaTeams({ publicDir, warn = console.warn }) {
   const past = readJson(path.join(publicDir, 'savant-teams.json'))
   const curF = path.join(publicDir, 'savant-teams-current.json')
   const cur = existsSync(curF) ? readJson(curF) : null
@@ -1448,11 +1451,16 @@ export function buildNbaTeams({ publicDir }) {
   })))
   const files = {}, info = {}
   const live = cur ? cur.seasons : []
+  let money = {}
+  try {
+    money = teamMoney({ publicDir, seasons, records: Object.fromEntries(seasons.map((s) => [s, Object.fromEntries(bySeason[s].teams.map((t) => [t.abbr, t]))])) })
+    for (const { since, ...m } of TEAM_MONEY) stats.push({ ...m, group: MONEY_GROUP, sub: '', lower: m.key === 'payperwin', since: since === 'live' ? live[0] || '' : '', thr: 0, ctx: true, source: TEAM_SOURCE, sample: '' })
+  } catch (e) { warn(`  lab-data/nba/team: payrolls SKIPPED, ${e.message}`) }
   for (const s of seasons) {
     const T = bySeason[s].teams.slice().sort((a, b) => a.abbr.localeCompare(b.abbr))
     const v = {}
     for (const st of stats) {
-      const out = T.map((t) => { const x = nbaTeamVal(t, st.key); return miss(x) ? null : +x })
+      const out = T.map((t) => { const x = st.group === MONEY_GROUP ? money[s][t.abbr] && money[s][t.abbr][st.key] : nbaTeamVal(t, st.key); return miss(x) ? null : +x })
       if (out.some((x) => x != null)) v[st.key] = out
     }
     v.gp = T.map((t) => t.gp)
@@ -1478,7 +1486,7 @@ export function buildNbaTeams({ publicDir }) {
     bases: [['league', 'The 30 teams that season'], ['cohort', 'Your filters']],
     pool: 'the teams that season',
     qualify: 'Every team ranks. The percentile is the bar on the team pages: 100 x (teams - rank) / (teams - 1), ties sharing the better rank. Grey bars are context (1st = most, not good or bad).',
-    groups: NBA_TEAM_STATS.map((g) => g[0]),
+    groups: [...NBA_TEAM_STATS.map((g) => g[0]), ...(stats.some((x) => x.group === MONEY_GROUP) ? [MONEY_GROUP] : [])],
     filters: ['team'],
     minStat: null,
     link: '/nba-savant#team={id}&s={season}',

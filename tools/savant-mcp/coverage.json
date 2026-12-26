@@ -494,6 +494,14 @@
     "data:youtube-feed.json": {
       "excluded": "The YouTube channel's videos: Adam chose to leave them out of the connector (Oct 2026)."
     },
+    "data:contract-value": {
+      "tools": [
+        "nba_contract_value",
+        "nba_get_player_profile",
+        "savant_query"
+      ],
+      "note": "Behind NBA Savant's Value tab: pay, worth, new deals and any count per $1M, with what each means (public/savant-paid-guide.js). Read from savant-api/contract/v1, written at build time by the page's own code."
+    },
     "data:flappy-hoops": {
       "excluded": "Flappy Hoops is a game; Adam chose to leave game leaderboards out (Oct 2026)."
     },

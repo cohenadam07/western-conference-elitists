@@ -109,6 +109,24 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   (`contracts/complete.py`). It may be a waived player whose remaining pay no source has reported, or a deal no
   source calls a minimum. The team's total is withheld until a source reports it. The light is amber at first and
   red from the third day (`RED_AFTER_DAYS`).
+- **The Value tab held back (NBA Savant).** "NBA Savant Value tab held back: ..." means that tab's numbers failed their
+  second calculation on tonight's files (`contract_value/gate.py`). The rest of NBA Savant published. The page shows no
+  Value numbers for the season and says why, and the next run that passes brings them back by itself. In the
+  autumn the job may also warn that the new season "has no price yet": per-$1M numbers show and worth does not, until
+  last season joins the last era of the tab's own price of a point (`contract_value/point.json`), `contract_value/title_value.py` is run
+  (another playoffs of minutes, another season of contenders: championship value and worth both read that title curve), then `contract_value/point.py`,
+  `contract_value/build.py` and `contract_value/title_price.py` (each season's price of a title chance, which GM Savant reads too).
+- **The new-deal forecast held back (NBA Savant).** "NBA Savant new-deal forecast held back: ..." is the same gate on what
+  a player would be worth on a new deal (`contract_value/forecast.py`). Only that card is hidden, and the next run that
+  passes brings it back. Once a year, after `build.py`: `forecast_fit.py draft` (June's class), `forecast_fit.py playoffs` (playoff minutes), then
+  `forecast_fit.py <folder of player_games tables>`, then `forecast.py`. Until that is done `check:savant-paid` fails on
+  "run forecast_fit.py for the season that finished". Who missed games and why (`contract_value/injuries.json`) is brought up
+  to date by the same gate every night, from the night's box scores and ESPN's open injuries; "injuries.json was not brought
+  up to date" is a warning, not a failure: last night's file stands.
+- **Team title chances held back (NBA Savant).** "NBA Savant team title chances held back: ..." is the third gate, on each team's title
+  chance this season with and without its players (`contract_value/own_title.py`, `public/contract-value/own.json`). Only that line is
+  hidden, and the next run that passes brings it back. "The schedule does not give every team 82 games" means ESPN moved or dropped a
+  game: run `own_title.py schedule` to read it again. Once a year, after the Finals: `own_title.py test`, and the sentence the guide test asks for.
 - **NBA salary check.** Every night `contracts/outside_check.py` compares our salaries with Fanspo's 30 payroll pages. It is a
   check, never a source: don't copy a Fanspo figure. "N to look up" (amber) names players whose gap has no reason on
   file. Find a published report, then add it to `contracts/data/reported_splits.json` (yearly salaries) or
