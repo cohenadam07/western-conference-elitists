@@ -393,9 +393,12 @@ def crown(T, good, minutes, games):
 
 
 def placed(a):
-    """{who: rank}, the most first; a tie is a tie."""
-    order = sorted(-round(x, 9) for x in a.values())
-    return {i: bisect.bisect_left(order, -round(x, 9)) + 1 for i, x in a.items()}
+    """{who: rank}, the most first. A tie is less than a billionth behind the man above, the page's own rule (rounding to nine places first split two men in
+    2015-16 who were that close)."""
+    at, above = {}, None
+    for n, (i, x) in enumerate(sorted(a.items(), key=lambda t: -t[1]), 1):
+        at[i], above = (at[above] if above is not None and a[above] - x < 1e-9 else n), i
+    return at
 
 
 def values(season, starts, alone):
