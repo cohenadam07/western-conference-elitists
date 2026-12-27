@@ -33,7 +33,7 @@ Read a player from the bottom up. Lower rungs settle sooner, last longer and tra
 1. **Tendencies:** what he does. Shot diet, usage, passing volume, rebounding role.
 2. **Skills:** how well he does it. Shooting percentages, finishing, turnovers.
 3. **Production:** what it adds up to. Points, true shooting, assists.
-4. **Impact:** what it is worth. BPM, Savant value, RAPM, on/off.
+4. **Impact:** what it is worth. BPM in the NBA, player rating in college, Savant value, RAPM, on/off.
 
 A strong claim has rungs that agree. When they don't, that is the finding: say which rung disagrees and what would explain it. Never lead with on/off or a lineup rating alone.
 

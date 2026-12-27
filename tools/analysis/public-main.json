@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "connector 3.14.3 on main 70d403f7 (Savant value explained: instructions only, no tool changed)",
+ "commit": "connector 3.15.0 (the college player rating explained: cbb_leaderboard, cbb_get_player_profile, instructions)",
  "public": {
   "tools": 97,
-  "tools_sha256": "f460f08269213a8f93852a43dd0b57fb6d1fa254412e5ef2a312a048da4d2fd7",
-  "instructions_sha256": "accc1a4025060462d00a92977636bd9ea6aa5c3ce2eb730ed59274472fd1deed",
-  "upfront": 84301
+  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
+  "instructions_sha256": "c17b8d9b03283e3b3819bd19df944c63b465f2c2bcec345a2212ba6e71bc5b88",
+  "upfront": 84508
  },
  "key": {
   "tools": 98,
-  "tools_sha256": "c37bee0d902f742c5f9d9b2599cfe2b329a014bae6f9d47c182e47adf9242f2d",
-  "instructions_sha256": "3813f5f7c4866e3c501f1d70409796b82d94e9d1158c41579e16e955464b7384",
-  "upfront": 88265
+  "tools_sha256": "994c81c7a6e5ff2bd552fe297c9a06cfe34a1956e0da37ba550ba7e0ecb9b353",
+  "instructions_sha256": "f55fb60cfeb571c1f9cad06419e43e0aa958f0255b49b34c067b4fb3733a14c9",
+  "upfront": 88472
  },
  "unknown": {
   "tools": 97,
-  "tools_sha256": "f460f08269213a8f93852a43dd0b57fb6d1fa254412e5ef2a312a048da4d2fd7",
-  "instructions_sha256": "28ae82b06cdf03302f3c3fc54c1e9715633041dbef6c2e1262fbf246ee0638f2",
-  "upfront": 84301
+  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
+  "instructions_sha256": "64079c4ed65a26e10771eb7ecd0d4a156af910b84a698add786474d334988a8a",
+  "upfront": 84508
  },
  "unchecked": {
   "tools": 97,
-  "tools_sha256": "f460f08269213a8f93852a43dd0b57fb6d1fa254412e5ef2a312a048da4d2fd7",
-  "instructions_sha256": "9c1bf3388e880486f78ea87cdc7939fe7ef5c9438886e23907c7ea479c898c1b",
-  "upfront": 84301
+  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
+  "instructions_sha256": "fb6dc79f45279444370afa62d5ef12c0f2124368791c404c6b162cb34c85b94f",
+  "upfront": 84508
  }
 }
