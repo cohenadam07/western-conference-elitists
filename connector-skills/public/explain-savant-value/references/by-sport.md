@@ -14,7 +14,7 @@ What it misses: defense that does not show up in steals, blocks, defensive rebou
 
 ## CBB Savant (men's college basketball)
 
-Where: `cbb_get_player_profile`, `cbb_leaderboard` with stat "value", `cbb_all_savant_team`.
+Where: `cbb_get_player_profile`, `cbb_leaderboard` with stat "value", `cbb_all_savant_team`. For the best players rather than the most valuable seasons, see `college-player-rating.md`.
 
 Savant value is a season total: the points a player has been worth above a replacement-level player (the 25th percentile of qualified players) at his own position. It is how well he played times the possessions he played, so missed games and a small role lower it. A list by it shows the most valuable seasons (so far, while a season is on), not the best players or the best prospects.
 

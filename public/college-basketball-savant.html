@@ -474,6 +474,184 @@ a.ast-card:hover{text-decoration:none}
 .spot .f{background:var(--sel)}
 .spot .num{text-align:right}
 @media (max-width:420px){.seg button[data-lpos]{padding:0 10px}}
+/* predictions (05c-predictions.js) */
+.pbar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 14px}
+.pbar .seg{flex:0 1 auto}
+.pbar .seg button{min-height:44px;height:auto;padding:4px 14px;line-height:1.25}
+.pdays small{display:block;font-size:12px;font-weight:400}
+#pfind{flex:1 1 180px;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
+#pfind::placeholder{color:var(--faint)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
+.pg{border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface);overflow:hidden;min-width:0}
+.pg>button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 14px;cursor:pointer}
+.pg>button:focus-visible{outline-offset:-2px}
+.pm{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.pm span+span{text-align:right}
+.pt{display:flex;gap:10px;align-items:center;padding:4px 0;min-height:40px}
+.plg{flex:none;width:32px;height:32px;object-fit:contain}
+.pt .nm{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.2}
+.pt .nm small{font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap}
+.pt .sc{font-size:22px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.pt.w .sc{color:var(--text);font-weight:600}
+.wp{display:flex;height:26px;border-radius:var(--barr);overflow:hidden;background:var(--track);margin-top:9px;font:600 13px/26px var(--fig)}
+.wp i{font-style:normal;padding:0 8px;white-space:nowrap}
+.wp .f{background:var(--hue);color:#fff}
+.wp .o{margin-left:auto}
+.say{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.say b{font-weight:600}
+.say u{color:var(--sel);text-underline-offset:3px}
+.pwhy{background:var(--raised);border-top:1px solid var(--border);padding:8px 14px 14px;font-size:13px}
+.pwhy p{margin:10px 0 0}
+.pwhy .tbl{margin-top:14px}
+.pwhy .kv .sum{border-top:1px solid var(--control);border-bottom:0;color:var(--text);font-weight:600}
+.pbig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;max-width:720px}
+.pbig div{border-top:3px solid var(--hue);padding-top:8px;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.pbig div:nth-child(2){border-color:var(--cmp)}
+.pbig div:nth-child(3){border-color:var(--barbase)}
+.pbig b{display:block;font-size:clamp(26px,7.5vw,34px);font-weight:500;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums;margin-bottom:4px}
+@media (min-width:1101px){.cols.even.ptwo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pcal{display:grid;gap:14px;margin-top:14px}
+.pcal .l{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}
+.pcal .l span{color:var(--muted)}
+.pcal .tr{position:relative;height:24px;background:var(--track);border-radius:4px}
+.pcal .tr i{position:absolute;inset:0 auto 0 0;background:var(--hue);border-radius:4px;color:#fff;font:600 13px/24px var(--fig);text-align:right;padding-right:9px}
+.pcal .tr s{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--cmp);box-shadow:0 0 0 1.5px var(--surface)}
+#phow summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:-6px 0;cursor:pointer;list-style:none}
+#phow summary::-webkit-details-marker{display:none}
+#phow summary h2{margin:0;font-size:var(--fs-sec);font-weight:600}
+#phow summary::after{content:"";width:9px;height:9px;margin-right:5px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#phow[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#phow[open] summary{margin-bottom:10px}
+.preplay{background:#F4ECDA;border:1px solid #C2A263;border-radius:var(--r-card);padding:12px 14px;margin:24px 0 0}
+.phow{margin:0;padding-left:18px;max-width:860px}
+.phow li{margin:7px 0}
+.phow a{text-decoration:underline;text-underline-offset:3px}
+.pres td{padding:8px 0 8px 10px;height:auto}
+.pres th{white-space:normal;vertical-align:bottom;padding-left:10px}
+@media (max-width:760px){
+  .nav a{padding:4px 2px}
+  .pbar .seg{flex:1 1 100%}
+  .pbar .seg button{flex:1;padding:4px 6px}
+  #pfind{flex:1 1 100%;max-width:none}
+}
+
+/* the player ratings (05d-ratings.js): the national ranking, and what a rating is made of on the card */
+.btabs{display:flex;gap:22px;border-bottom:1px solid var(--border);margin:4px 0 16px}
+.btabs a{display:flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none;font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.btabs i{font-style:normal;white-space:pre}
+.btabs a[aria-current]{color:var(--text);font-weight:600;border-color:#C2A263}
+.prk{list-style:none;margin:12px 0 14px;padding:0 16px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.prk li+li{border-top:1px solid var(--border)}
+.prk a{display:grid;grid-template-columns:40px 48px minmax(0,1fr) 120px 72px;gap:12px;align-items:center;padding:11px 0;color:inherit;text-decoration:none}
+.prk a:hover b{text-decoration:underline}
+.prk .rn{font-family:var(--fig);font-size:15px;font-weight:600;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.prk .pfp{position:relative;width:48px;height:48px}
+.prk .pfp img{position:absolute;inset:0;width:48px;height:48px;border-radius:50%;object-fit:cover}
+.prk .pfp .lg{object-fit:contain;border-radius:0;padding:7px;box-sizing:border-box}
+.prk .pfp .hs{background:var(--raised)}
+.prk .who2{display:block;min-width:0}
+.prk .who2 b{display:block;font-size:16px;font-weight:600}
+.prk small{color:var(--muted);font-size:13px}
+.prk .tk{display:block;height:10px;border-radius:2px;background:#E9E8E4;margin-top:6px;overflow:hidden}
+.prk .tk i{display:block;height:100%;background-color:#22395A}
+.prk .tk i.h{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 3px,transparent 3px 7px)}
+.prk .od{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.prk .od span{display:block}
+.prk .od .uns{color:var(--text);font-weight:600}
+.prk abbr{text-decoration:none}
+.prk .rv{font-family:var(--fig);font-size:20px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.btn.more{min-height:44px;margin:0 0 16px}
+.made{display:grid;gap:9px;margin:4px 0 12px}
+.made>div{display:grid;grid-template-columns:136px minmax(0,1fr) 44px;gap:10px;align-items:center}
+.made .ax{position:relative;height:14px;background:#E9E8E4;border-radius:2px;overflow:hidden}
+.made .ax::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--control)}
+.made .ax i{position:absolute;top:0;bottom:0;background:#22395A}
+.made .ax i.dn{background:#8B9099}
+.made .mv{font-family:var(--fig);text-align:right;font-variant-numeric:tabular-nums}
+.made .tot{border-top:1px solid var(--border);padding-top:9px;font-weight:600}
+@media (max-width:640px){
+  .prk{padding:0 12px}
+  .prk a{grid-template-columns:30px 44px minmax(0,1fr) 54px;gap:10px}
+  .prk .pfp,.prk .pfp img{width:44px;height:44px}
+  .prk .rn{grid-area:1/1}
+  .prk .pfp{grid-area:1/2;align-self:start}
+  .prk .who2{grid-area:1/3}
+  .prk .od{grid-area:2/3/3/5;text-align:left;margin-top:-6px}
+  .prk .od span{display:inline}
+  .prk .od span+span::before{content:" · "}
+  .prk .rv{font-size:18px;grid-area:1/4}
+  .prk a{align-items:start}
+  .prk .rn,.prk .rv{line-height:22px}
+  .made>div{grid-template-columns:122px minmax(0,1fr) 42px}
+}
+/* how accurate the predictions are (05e-accuracy.js) */
+.acs{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:10px 14px;border:1px solid var(--border);border-left:4px solid var(--hue);border-radius:var(--r-card);background:var(--surface);color:var(--text);text-decoration:none;font-size:14px;line-height:1.35}
+.acs b{font-size:28px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.acs u{white-space:nowrap;color:var(--sel);text-underline-offset:3px}
+.act{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:720px}
+.act div{border-top:3px solid var(--hue);padding-top:8px;font-size:13px;line-height:1.35;color:var(--muted)}
+.act b{display:block;font-size:clamp(24px,7vw,34px);font-weight:500;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.acr{font-size:17px;line-height:1.4;min-height:48px;margin:0}
+.acsl{display:block;width:100%;height:44px;margin:4px 0;accent-color:var(--hue);cursor:pointer}
+.acbox{position:relative;min-height:230px;margin-top:8px}
+#acwk,#acall{cursor:pointer}
+#acall canvas{display:block}
+.acbars{display:grid;gap:12px;margin-top:14px;max-width:860px}
+.acbars div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:14px}
+.acbars i{grid-column:1/2;height:22px;background:var(--track);border-radius:4px;overflow:hidden}
+.acbars span{grid-column:1/3}
+.acbars u{display:block;height:100%;background:var(--barbase);border-radius:4px}
+.acbars .us u{background:var(--hue)}
+.acbars .line u{background:var(--cmp)}
+.acbars .us span{font-weight:600}
+.acbars b{font-size:17px;font-variant-numeric:tabular-nums}
+#acteam{flex:1 1 180px;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
+#acsrc{height:44px;font-size:16px}
+.acbt{display:flex;flex-wrap:wrap;gap:8px}
+.acbt .btn{min-height:44px}
+.acsay{min-height:66px;font-size:15px;line-height:1.45}
+.acsay p{margin:0 0 4px}
+@media (min-width:761px){.acbars div{grid-template-columns:230px minmax(0,1fr) 54px}.acbars i,.acbars span{grid-column:auto}}
+@media (max-width:760px){#acteam{flex:1 1 100%;max-width:none}.acbt{display:grid;grid-template-columns:1fr 1fr;width:100%}}
+/* why the player rating matters (05f-why.js) */
+.whyl{font-size:16px;line-height:1.5;margin:0 0 14px;max-width:70ch}
+.whyn{grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0 0}
+#whyd{cursor:pointer}
+#whyd canvas{display:block}
+#whys{height:44px;font-size:16px}
+#whyteam{flex:1 1 180px;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
+.whyp{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px}
+.whyp button{display:grid;justify-items:center;gap:4px;padding:16px 8px;border:1px solid var(--control);border-radius:var(--r-card);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;text-align:center}
+.whyp button:hover:enabled{border-color:var(--hue)}
+.whyp .win{border:2px solid var(--hue)}
+.whyp .lose{opacity:.72}
+.whyp .pfp{position:relative;width:88px;height:88px}
+.whyp .pfp img{position:absolute;inset:0;width:88px;height:88px;border-radius:50%;object-fit:cover}
+.whyp .pfp .hs{background:var(--raised)}
+.whyp .pfp .lg{object-fit:contain;border-radius:0}
+.whyp b{font-size:17px;line-height:1.2;margin-top:4px}
+.whyp small{font-size:13px;color:var(--muted)}
+.whyp u{font-size:14px;color:var(--sel);text-underline-offset:3px;margin-top:4px}
+.whyp em{font:600 28px/1.1 var(--fig);font-variant-numeric:tabular-nums;margin-top:2px}
+.whya{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;max-width:640px}
+.whya p{flex:1 1 100%;margin:0;font-size:15px;line-height:1.5}
+.whya .pool-n{margin:0}
+.whya .btn{min-height:44px}
+.card h3{font-size:14px;font-weight:600;margin:16px 0 6px}
+.whyr{display:grid;gap:8px;max-width:760px}
+.whyr>div,.whyax{display:grid;grid-template-columns:200px minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:14px}
+.whyax{max-width:760px;color:var(--muted);font-size:13px}
+.whyax i{display:flex;justify-content:space-between;font-style:normal}
+.whyax em{font-style:normal}
+.whyr i{position:relative;height:22px;border-radius:4px;background:var(--track)}
+.whyr i::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--text)}
+.whyr s{position:absolute;top:7px;bottom:7px;border-radius:4px;background:var(--hue);opacity:.35}
+.whyr u{position:absolute;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--hue)}
+.whyr .even s,.whyr .even u{background:var(--ring)}
+.whyr b{font-weight:600;font-variant-numeric:tabular-nums}
+.whys2{display:block;margin:0 0 14px;padding:12px 14px;border:1px solid var(--border);border-left:4px solid var(--hue);border-radius:var(--r-card);background:var(--surface);color:var(--text);text-decoration:none;line-height:1.45}
+.whys2 u{color:var(--sel);text-underline-offset:3px;white-space:nowrap}
+@media (max-width:760px){#whyteam{flex:1 1 100%;max-width:none}.whyr>div,.whyax{grid-template-columns:118px minmax(0,1fr) 78px;gap:8px;font-size:13px}.btabs{gap:0;justify-content:space-between}.btabs a{font-size:14px;white-space:nowrap}.btabs i{display:none}}
 
 </style>
 <script src="/wce-load.js"></script>
@@ -489,6 +667,7 @@ a.ast-card:hover{text-decoration:none}
   <nav class="nav" id="nav" aria-label="Sections">
     <a href="#home" data-k="players" title="Players"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/></svg><span>Players</span></a>
     <a href="#teams" data-k="teams" title="Teams"><svg viewBox="0 0 16 16"><path d="M8 1.5 13.5 4v4.2c0 3-2.3 5.3-5.5 6.3-3.2-1-5.5-3.3-5.5-6.3V4z"/></svg><span>Teams</span></a>
+    <a href="#predictions" data-k="predictions" title="Predictions"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.4 1.6"/></svg><span>Predictions</span></a>
     <a href="#leaders" data-k="leaders" title="Leaders"><svg viewBox="0 0 16 16"><path d="M2 13.5h12M4 11V7M8 11V3M12 11V5.5"/></svg><span>Leaders</span></a>
     <a href="#all-savant" data-k="allsavant" title="All-Savant"><svg viewBox="0 0 16 16"><path d="m8 1.8 1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg><span>All-Savant</span></a>
     <a href="#compare" data-k="compare" title="Compare"><svg viewBox="0 0 16 16"><path d="M5.5 2v12M10.5 2v12M2 5.5h3.5M10.5 10.5H14"/></svg><span>Compare</span></a>
@@ -571,6 +750,7 @@ function prow(r){
   /* B113: both samples of on/off; B114: a toggle that cannot move this stat says so */
   if(r.sides&&s.sample==='oo_n')sm+='<small>'+esc(r.sides.on==null?0:r.sides.on)+' possessions on the floor, '+esc(r.sides.off==null?0:r.sides.off)+' off</small>';
   if(r.fixed&&r.fixed.gt&&S.gt!==(r.fixed.gt==='in'))sm+='<small>Garbage time always '+r.fixed.gt+' for this stat</small>';
+  if(s.pool==='all'&&S.pool!=='all')sm+='<small>Always against all of D1</small>';
   return '<div class="pr'+(r.settling?' settle':'')+'"><div class="pl">'+l+sm+'</div>'+bar(r,s.label)+'<div class="pv">'+esc(r.shown)+'</div></div>';
 }
 
@@ -857,8 +1037,8 @@ function vPlayer(id,season){
       h+='<div class="ribbon">'+ribbon+honNow.map(function(x){return '<span class="tag gold">'+esc(x[2])+'</span>';}).join('')+'</div><p class="finding">'+findA+findB+'</p>';
       h+='<p class="sched">'+(sc?'<span>'+esc(sc.text)+', '+esc(sn)+'.</span> ':'')+(cfc?'<span class="conf '+esc(cfc.label.toLowerCase())+'" title="How sure the opponent adjustment is: measured from how far schedule reads moved over four seasons">Adjustment confidence: '+esc(cfc.text)+'</span>':'')+'</p>';
       if(d.tier==='box')h+='<p class="pool-n">'+esc(sn)+' is a box-score season: shot zones, lineups, on/off and RAPM are not tracked, and garbage time can’t be taken out.</p>';
-      var kp=[['value','Savant value'],['rapm','RAPM'],['bi','Box impact'],['pts','Points / '+S.per],['ts','True shooting'],['usg','Usage']];
-      h+='<div class="kpis">'+kp.map(function(k,n){var r=R[k[0]];var v=r.tracked?r.shown:'—',s=r.tracked?(r.low?'low sample':r.pct!=null?ord(r.pct)+' percentile':''):esc(r.reason);return '<div class="kpi"><div class="k">'+esc(k[1])+'</div><div class="v'+(n===0?' lead':'')+'">'+esc(v)+'</div><div class="s">'+s+'</div></div>';}).join('')+'</div>';
+      var rr=ratingRank(d,i,'prtg'),kp=[['value','Savant value'],['prtg','Player rating'],['rapm','RAPM'],['pts','Points / '+S.per],['ts','True shooting'],['usg','Usage']];
+      h+='<div class="kpis">'+kp.map(function(k,n){var r=R[k[0]];var v=r.tracked?r.shown:'—',s=r.tracked?(r.low?'low sample':k[0]==='prtg'&&rr?'<a href="#ratings">No. '+n0(rr.rank)+' of '+n0(rr.of)+' in D1</a>':r.pct!=null?ord(r.pct)+' percentile':''):esc(r.reason);return '<div class="kpi"><div class="k">'+esc(k[1])+'</div><div class="v'+(n===0?' lead':'')+'">'+esc(v)+'</div><div class="s">'+s+'</div></div>';}).join('')+'</div>';
       // percentile card
       var opts=[['pos','D1 at position'],['all','All D1'],['hm','High-major'],['conf','Same conference'],['age','Same age']];
       h+='<div class="cols"><section class="card"><div class="hd"><h2>Percentiles</h2><span class="meta">'+esc(label)+'</span></div>';
@@ -869,7 +1049,7 @@ function vPlayer(id,season){
         var ss=REG.stats.filter(function(s){return s.group===g;});
         h+='<div class="grp"><h3>'+esc(g==='Context'?'Context':g)+(g==='Context'?'<small>CONTEXT: how much, not how good</small>':g==='Impact'?'<small>'+esc(rapmNote(sn))+'</small>':'')+'</h3>'+ss.map(function(s){return prow(R[s.key]);}).join('')+'</div>';
       });
-      h+='</section><div class="stack">';
+      h+='</section><div class="stack">'+madeCard(d,i,sn);
       var rec=car.b,recL=(cs[id].r.filter(function(x){return x.rec;})[0]||{}).rec;
       h+='<section class="card"><div class="hd"><h2>Profile</h2><span class="meta">Age on Feb 1</span></div><dl class="kv"><dt>Team</dt><dd>'+teamLink(p[C.team])+'</dd><dt>Conference</dt><dd>'+esc(confName(p[C.conf],sn))+'</dd><dt>Position</dt><dd>'+esc(p[C.pos]||'—')+'</dd><dt>Class</dt><dd>'+esc(p[C.cls]||'—')+'</dd><dt>Age</dt><dd class="num">'+(p[C.age]?p[C.age].toFixed(1):'<span title="Ages come from birthdates in Bart Torvik\'s T-Rank player file, which has none for him yet (B53)">Not known</span>')+'</dd><dt>Hometown</dt><dd>'+esc(p[C.home]||'—')+'</dd><dt>Recruiting</dt><dd>'+(p[C.rrank]?esc((p[C.stars]?p[C.stars]+'-star, ':'')+'No. '+p[C.rrank]+' in class'):'No ranking on file')+'</dd><dt>Games</dt><dd class="num">'+p[C.gp]+' ('+p[C.gs]+' starts)</dd><dt>Minutes</dt><dd class="num">'+num(p[C.min]/Math.max(1,p[C.gp]))+' a game</dd>'+(LINKS.draft&&LINKS.draft[id]?'<dt>NBA Draft Savant</dt><dd><a href="/nba-draft-savant">Draft profile</a></dd>':'')+(LINKS.nba&&LINKS.nba[id]?'<dt>NBA Savant</dt><dd><a href="/nba-savant">NBA card</a></dd>':'')+'</dl><div class="hd" style="margin:18px 0 4px"><h2>Seasons</h2><span class="meta">From 2013-14</span></div><dl class="kv">'+hist+'</dl></section>';
       h+=spotCard(d,T,id,sn);
@@ -986,7 +1166,7 @@ function vAllSavant(){
     var tab=S.astTab,confs=Object.keys(t.conference).sort(function(a,b){return confName(a).localeCompare(confName(b));}),cf=S.astConf&&t.conference[S.astConf]?S.astConf:confs[0];
     var row=tab==='fr'?t.freshman:tab==='conf'?(t.conference[cf]||[]):(t.national[tab]||[]);
     var titles={'1':'1st team','2':'2nd team','3':'3rd team','fr':'All-Freshman','conf':confName(cf)+' team'};
-    var h='<section class="trow"><div><h1>All-Savant Teams</h1><p class="sub">The best of '+esc(sn)+' by Savant value: points added over a replacement-level player at the same position. The model’s view, not a verdict.</p></div></section>';
+    var h='<section class="trow"><div><h1>All-Savant Teams</h1><p class="sub">The best of '+esc(sn)+' by Savant value: points added over a replacement-level player at the same position. The model’s view, not a verdict.</p></div></section>'+bestTabs('all-savant');
     if(t.poy)h+='<p class="finding"><strong>Savant Player of the Year'+(t.so_far?', so far':'')+':</strong> <a href="#player-'+esc(t.poy.id)+'/'+esc(sn)+'">'+esc(t.poy.name)+'</a>, '+esc(tname(t.poy.team))+', '+num(t.poy.value)+' points over replacement.</p>';
     if(t.so_far)h+='<p class="pool-n">Standings so far, through '+esc(dateShort(t.through))+'. These become honours after the national championship.</p>';
     if(t.note)h+='<p class="pool-n">'+esc(t.note)+'</p>';
@@ -1023,7 +1203,7 @@ function vLeaders(){
     var ids=[];for(var i=0;i<P.length;i++){if(!M.ok(c[i]))continue;if((pa[i]||0)<lmin)continue;if(ns&&!((ns[i]||0)>0))continue;if(S.lpos!=='all'&&P[i][C.pos]!==S.lpos)continue;if(st.key.indexOf('rapm')===0&&(d.samples.rapm_n[i]||0)<REG.rapm_min)continue;if(st.floor&&((ns&&ns[i])||0)<st.floor)continue;ids.push(i);}
     ids.sort(function(a,b){return st.lower?c[a]-c[b]:c[b]-c[a];});
     var opts=REG.groups.map(function(g){return '<optgroup label="'+esc(g)+'">'+REG.stats.filter(function(s){return s.group===g;}).map(function(s){return '<option value="'+s.key+'"'+(s.key===st.key?' selected':'')+'>'+esc(s.label)+'</option>';}).join('')+'</optgroup>';}).join('');
-    var label='vs D1'+(S.lpos==='all'?' players':' '+S.lpos.toLowerCase()+'s')+', '+(S.adj&&M.hasAdj(d,st.key)?'opponent-adjusted':'raw')+', '+S.season;
+    var label=(st.pool==='all'&&S.lpos!=='all'?S.lpos+'s only, percentiles vs all D1 players':'vs D1'+(S.lpos==='all'?' players':' '+S.lpos.toLowerCase()+'s'))+', '+(S.adj&&M.hasAdj(d,st.key)?'opponent-adjusted':'raw')+', '+S.season;
     var h='<section class="trow"><div><h1>Leaders</h1><p class="sub">'+esc(st.what)+'</p></div></section><section class="card full"><div class="hd"><h2>'+esc(st.label)+'</h2><span class="meta">'+esc(label)+' · '+ids.length+' players</span></div><div class="ctrls" style="margin-bottom:12px"><label class="ctl" for="lstat">Stat<select class="sel" id="lstat">'+opts+'</select></label>'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),S.season)+'<span class="ctl">'+seg('lpos',[['all','All']].concat(posIn(d).map(function(k){return [k,k+'s'];})),S.lpos,'Position')+'</span><label class="ctl" for="lmin">Min. possessions<select class="sel" id="lmin">'+mins.map(function(v){return '<option value="'+v+'"'+(v===lmin?' selected':'')+'>'+v+'</option>';}).join('')+'</select></label></div>';
     if(earlyNote(S.season))h+='<p class="pool-n" style="margin-top:0">'+esc(earlyNote(S.season))+'</p>';
     if(!ids.length){var any=false;for(var j=0;j<c.length&&!any;j++)any=M.ok(c[j]);return {html:h+empty(any?'Nobody meets these filters yet. Try a lower minimum or another season.':(st.start&&S.season<st.start?'Not tracked in '+S.season+'. It starts in '+st.start+'.':'No values for this stat in '+S.season+' yet.'))+'</section>',cur:'leaders'};}
@@ -1072,14 +1252,18 @@ function ctlKey(el){
   return k.map(function(x){return '[data-'+x.replace(/[A-Z]/g,function(c){return '-'+c.toLowerCase();})+'="'+CSS.escape(el.dataset[x])+'"]';}).join('');
 }
 /* the skeleton for the page being opened (public/wce-load.js) */
-function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:h==='all-savant'?['title five','Loading the All-Savant team']:['title rows*2','Loading '+(h==='teams'?'every team':h==='leaders'?'the leaders':'the latest season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
+function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:h==='all-savant'?['title five','Loading the All-Savant team']:/^ratings/.test(h)?['title rows*2','Loading the player ratings']:h==='top-20'?['title rows*2','Loading the Top 20']:/^predictions/.test(h)?['title tabs cards','Loading the predictions']:['title rows*2','Loading '+(h==='teams'?'every team':h==='leaders'?'the leaders':'the latest season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
 function render(){
   var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement),home=false;pending=[];
   if(h.indexOf('team-')===0){var a=h.slice(5).split('/');p=vTeam(a[0],a[1]);}
   else if(h==='teams')p=vTeams();
   else if(h==='leaders')p=vLeaders();
   else if(h==='all-savant')p=vAllSavant();
+  else if(h==='ratings')p=vRatings();
+  else if(h==='top-20')p=vTop20();
+  else if(h==='ratings/why')p=vWhy();
   else if(h==='compare')p=vCompare();
+  else if(/^predictions(\/|$)/.test(h))p=vPredictions(h.split('/')[1]);
   else if(h.indexOf('player-')===0){var b=h.slice(7).split('/');p=vPlayer(b[0],b[1]);}
   else{home=true;p=vHome();}
   if(!home)document.body.classList.remove('view-home');   // the "What is CBB Savant?" panel is for the Players screen
@@ -1099,9 +1283,10 @@ function render(){
 }
 document.addEventListener('click',function(e){
   var rc=e.target.closest('.rmr i[data-m]');if(rc){rmShow(rc);return;}
-  var t=e.target.closest('[data-per],[data-lpos],[data-cmp],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-ast],[data-tshot],[data-rprev]');if(!t)return;var d=t.dataset;
+  var t=e.target.closest('[data-per],[data-lpos],[data-cmp],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-ast],[data-tshot],[data-rprev],[data-rkey],[data-rpos],[data-rmore]');if(!t)return;var d=t.dataset;
   if(d.tshot)S.tshot=d.tshot;
   if(d.ast)S.astTab=d.ast;
+  if(d.rkey){S.rkey=d.rkey;S.rmore=50;}if(d.rpos){S.rpos=d.rpos;S.rmore=50;}if(d.rmore)S.rmore=+d.rmore;
   if(d.cmp){S.cmpA=d.cmp;return;}
   if(d.per)S.per=+d.per;if(d.lpos)S.lpos=d.lpos;if(d.adj!=null)S.adj=d.adj==='1';if(d.gt!=null)S.gt=d.gt==='1';if(d.split)S.splitTab=d.split;if(d.units)S.tab5=d.units;if(d.tsort)S.tsort=d.tsort;if(d.rprev!=null)S.rotPrev=d.rprev==='1';
   if(d.ww!=null){var i=+d.ww,on=S.wwOn.indexOf(i),off=S.wwOff.indexOf(i);if(on>=0){S.wwOn.splice(on,1);S.wwOff.push(i);}else if(off>=0){S.wwOff.splice(off,1);}else S.wwOn.push(i);}
@@ -1137,6 +1322,487 @@ q.addEventListener('keydown',function(e){if(e.key==='Escape'){res.hidden=true;q.
 res.addEventListener('click',function(){res.hidden=true;q.value='';});
 document.addEventListener('click',function(e){if(!e.target.closest('.search'))res.hidden=true;});
 window.addEventListener('hashchange',render);
+/* ---------- predictions (#predictions; its accuracy charts are 05e-accuracy.js): /cbb/predictions/now.json, pipeline/college/predictions.py ---------- */
+var PV={day:null,sort:'best',open:{},find:''},PD=null;
+var ET={timeZone:'America/New_York'};
+function etDay(s){return new Date(s).toLocaleDateString('en-CA',ET);}
+function etTime(s){return new Date(s).toLocaleTimeString('en-US',{timeZone:ET.timeZone,hour:'numeric',minute:'2-digit'})+' ET';}
+function dayName(d,o){return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',Object.assign({timeZone:'UTC'},o));}
+var MD={month:'short',day:'numeric'};
+function big(n){return n.toLocaleString('en-US');}
+function pBy(m,h,a){return Math.abs(m)<.05?'Even':esc(PD.teams[m>0?h:a].s)+' by '+Math.abs(m).toFixed(1);}
+function logo(id){return /^\d+$/.test(id)?'<img class="plg" src="https://a.espncdn.com/i/teamlogos/ncaa/500/'+id+'.png" alt="" width="32" height="32" loading="lazy" onerror="this.remove()">':'';}
+/* whole numbers, never a tie: the favorite keeps the point */
+function pScore(g){var h=Math.round(g.hp),a=Math.round(g.ap);if(h===a){if(g.m>0){h=Math.ceil(g.hp);a=h-1;}else{a=Math.ceil(g.ap);h=a-1;}}return [h,a];}
+function pWhy(g){
+  var H=PD.teams[g.h],A=PD.teams[g.a],rows=[['Team strength',pBy(g.m-g.hc-g.who-g.rest,g.h,g.a)],['Home court and travel',g.n?'Neutral floor':pBy(g.hc,g.h,g.a)]];
+  if(Math.abs(g.who)>=.05)rows.push(['Who has been playing',pBy(g.who,g.h,g.a)]);
+  if(Math.abs(g.rest)>=.05)rows.push(['Second game in two days',pBy(g.rest,g.h,g.a)]);
+  return '<div class="pwhy"><dl class="kv">'+rows.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>';}).join('')+'<dt class="sum">Prediction</dt><dd class="sum">'+pBy(g.m,g.h,g.a)+'</dd></dl>'+
+    '<table class="tbl"><thead><tr><th>Rank of '+PD.n_teams+' in D1</th><th class="r">Overall</th><th class="r">Off</th><th class="r">Def</th></tr></thead><tbody>'+[[g.a,A],[g.h,H]].map(function(x){var t=x[1];return '<tr><td>'+teamLink(x[0])+'</td><td class="r">'+t.rk+'</td><td class="r">'+t.o+'</td><td class="r">'+t.d+'</td></tr>';}).join('')+'</tbody></table>'+
+    '<p>About two games in three like this finish between <b>'+pBy(g.m-g.sd,g.h,g.a)+'</b> and <b>'+pBy(g.m+g.sd,g.h,g.a)+'</b>.</p>'+
+    '<p>The preseason forecast is still '+A.pre+'% of '+esc(A.s)+'’s rating and '+H.pre+'% of '+esc(H.s)+'’s.</p></div>';
+}
+function pCard(g,dated){
+  var H=PD.teams[g.h],A=PD.teams[g.a],s=pScore(g),hw=g.m>0,f=hw?H:A,p=Math.min(99,Math.max(50,Math.round(hw?g.w:100-g.w))),o=!!PV.open[g.gid];
+  function row(t,pts,win,id){return '<span class="pt'+(win?' w':'')+'">'+logo(id)+'<span class="nm">'+esc(t.s)+' <small>No. '+t.rk+' · '+t.w+'-'+t.l+'</small></span><span class="sc">'+pts+'</span></span>';}
+  return '<article class="pg"><button type="button" aria-expanded="'+o+'" data-pg="'+esc(g.gid)+'"><span class="pm"><span>'+(dated?dayName(etDay(g.start),{weekday:'short',month:'short',day:'numeric'})+', ':'')+etTime(g.start)+(new Date(g.start)-PD.lock*6e4<Date.now()?' · Locked':'')+(g.tv.length?' · '+esc(g.tv[0]):'')+'</span><span>'+(g.n?'Neutral'+(g.c?', '+esc(g.c):''):'at '+esc(H.s))+'</span></span>'+row(A,s[1],!hw,g.a)+row(H,s[0],hw,g.h)+
+    '<span class="wp"><i class="f" style="width:'+p+'%">'+esc(f.ab)+' '+p+'%</i>'+(p<85?'<i class="o">'+(100-p)+'%</i>':'')+'</span><span class="say"><b>'+pBy(g.m,g.h,g.a)+'</b><u>'+(o?'Hide':'Why')+'</u></span></button>'+(o?pWhy(g):'')+'</article>';
+}
+function pDays(){return PD.up.map(function(g){return etDay(g.start);}).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();}
+function pList(){
+  var T=PD.teams,v=fold(PV.find.trim()),days=pDays(),net=function(g){return T[g.h].net+T[g.a].net;};
+  if(!days.length)return empty('No games between two Division I teams in the next three days.');
+  var L=PD.up.filter(v?function(g){return [g.h,g.a].some(function(t){return fold(T[t].s+' '+T[t].ab).indexOf(v)>=0;});}:function(g){return etDay(g.start)===PV.day;});
+  L.sort(v||PV.sort==='time'?function(a,b){return a.start<b.start?-1:a.start>b.start?1:0;}:PV.sort==='best'?function(a,b){return net(b)-net(a);}:function(a,b){return Math.abs(a.m)-Math.abs(b.m);});
+  return L.map(function(g){return pCard(g,!!v);}).join('')||empty('No game for “'+PV.find+'” from '+dayName(days[0],MD)+' to '+dayName(days[days.length-1],MD)+'.');
+}
+function pGames(){
+  var days=pDays(),today=etDay(Date.now());
+  if(days.indexOf(PV.day)<0)PV.day=days.filter(function(d){return d>=today;})[0]||days[days.length-1];
+  return '<div class="pbar">'+(days.length?'<span class="seg pdays" role="group" aria-label="Day">'+days.map(function(d){return '<button type="button" data-pd="'+d+'" aria-pressed="'+(d===PV.day)+'">'+dayName(d,{weekday:'short',month:'short',day:'numeric'})+'<small>'+PD.up.filter(function(g){return etDay(g.start)===d;}).length+' games</small></button>';}).join('')+'</span>':'')+
+    seg('ps',[['best','Best teams'],['close','Closest'],['time','Tip time']],PV.sort,'Order')+'<label class="vh" for="pfind">Find a team</label><input id="pfind" type="search" placeholder="Find a team" autocomplete="off" value="'+esc(PV.find)+'"></div>'+
+    '<div class="pgrid" id="plist">'+pList()+'</div><p class="pool-n">Games against teams outside Division I are not predicted. “No.” is where our predictive rating ranks a team among '+PD.n_teams+' D1 teams, not the AP poll.</p>';
+}
+function vPredictions(sub){
+  var sc=sub==='accuracy';
+  return Promise.all([load('predictions/now.json'),load('predictions/accuracy.json').catch(function(){return null;})]).then(function(a){
+    PD=a[0];AI=a[1];return sc&&AI?acLoad():null;
+  }).then(function(G){
+    var d=PD;
+    function tab(k,l,on){return '<button type="button" role="tab" aria-selected="'+on+'" data-ptab="'+k+'">'+l+'</button>';}
+    return {cur:'predictions',html:'<section class="trow"><div><h1>Predictions</h1><p class="sub">A score and a win chance for every coming game between two Division I teams, locked before tip and graded in public. Results through '+esc(dateShort(d.through))+'.</p></div></section><div class="tabs" role="tablist" aria-label="Predictions">'+tab('','Games',!sc)+tab('/accuracy','How accurate?',sc)+'</div>'+(sc?acPage(G):acStrip()+pGames())+
+      '<details class="card full exp" id="phow"'+(PV.how?' open':'')+'><summary><h2>How it works</h2></summary><ul class="phow"><li><b>Before the season,</b> each player’s Savant value and minutes are forecast from his last two seasons, his class and any transfer, then added up. How the team rated the last three seasons counts too, and so does its coach’s record of beating this forecast.</li><li><b>During it,</b> every result moves the rating, adjusted for opponent, site and pace. Part of any hot or cold shooting from three and at the line is taken out, because little of it lasts.</li><li><b>For each game,</b> it adds home court, that building’s own edge, travel, altitude, a second game in two days, who has played lately, and how each team earns its rating (rebounds and turnovers, for example).</li><li><b>Matchups are not in it.</b> We tested style against style, position against position, height, rematches and shot zones on past games. None made predictions better.</li><li><b>Each prediction locks</b> at least an hour before tip. The <a href="/cbb/predictions/locked-'+esc(d.season)+'.json">full list</a>, with the time each one was made, is open to anyone.</li><li><b>It does not read injury news.</b> It notices a regular is out only once he has missed a game. It never uses the betting line.</li><li><b>Typical miss</b> squares each miss, averages them and takes the root, so big misses count more.</li><li><b>Past seasons</b> were tested after the fact: each game was predicted from earlier games only, by a model built after most of them were played.</li></ul></details>'};
+  });
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-pd],[data-ps],[data-pg],[data-ptab]');if(!t)return;var d=t.dataset;
+  if(d.ptab!=null){location.hash='#predictions'+d.ptab;return;}
+  if(d.pd){PV.day=d.pd;PV.find='';}
+  if(d.ps)PV.sort=d.ps;
+  if(d.pg)PV.open[d.pg]=!PV.open[d.pg];
+  render();
+});
+document.addEventListener('toggle',function(e){if(e.target.id==='phow')PV.how=e.target.open;},true);
+document.addEventListener('input',function(e){if(e.target.id==='pfind'){PV.find=e.target.value;$('#plist').innerHTML=pList();}});
+
+
+/* ---------- the player ratings ---------- */
+/* One list for every position, by the player rating (pipeline/college/player_rating.py). It shares the All-Savant tab
+   in the menu: Savant value says who has had the best season at his position, the rating how good he has been per possession. */
+function bestTabs(cur){
+  return '<nav class="btabs" aria-label="Best players">'+[['all-savant','All-Savant<i> Teams</i>'],['top-20','Top 20'],['ratings','Player ratings'],['ratings/why','Why it matters']].map(function(x){return '<a href="#'+x[0]+'"'+(x[0]===cur?' aria-current="page"':'')+'>'+x[1]+'</a>';}).join('')+'</nav>';
+}
+/* his photo over his team's logo, so a missing photo shows the logo */
+function photo(p){
+  var t=p[C.team];
+  return '<span class="pfp" aria-hidden="true">'+(p[C.head]?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" onerror="this.outerHTML=teamMark(\''+esc(t)+'\')">':teamMark(t))+'</span>';
+}
+function teamMark(t){return /^\d+$/.test(t)?'<img class="lg" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/teamlogos/ncaa/500/'+t+'.png" onerror="this.remove()">':'';}
+/* who is ranked, and where: savant-cbb.js, the same rule the connector uses */
+var ranked=M.rated,ratingRank=M.ratingRank;
+function vRatings(){
+  var sn=S.season;
+  return Promise.all([load('s/'+sn+'.json'),load('rating-proof.json').catch(function(){return null;})]).then(function(a){
+    var d=a[0],why=a[1];
+    var kinds=[['prtg','Overall'],['prtg_o','Offense'],['prtg_d','Defense']],key=S.rkey||'prtg',V=d.values,c=V[key]&&V[key].r,over=seasonOver(sn),st=statOf('prtg');
+    var h='<section class="trow"><div><h1>Player ratings</h1><p class="sub">How many points per 100 possessions better than an average D1 player each man makes his team, at any position. The model’s view, not a verdict.</p></div></section>'+bestTabs('ratings');
+    h+='<div class="ctrls">'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+'<span class="ctl">'+seg('rkey',kinds,key,'Rating')+'</span><span class="ctl">'+seg('rpos',[['all','All']].concat(posIn(d).map(function(k){return [k,k+'s'];})),S.rpos||'all','Position')+'</span></div>';
+    if(!c)return {html:h+empty('Player ratings come with this season’s next update.'),cur:'allsavant'};
+    var P=d.players,all=[];P.forEach(function(p,i){if(ranked(d,i,key))all.push(i);});
+    all.sort(function(a,b){return c[b]-c[a]||(key==='prtg'?0:V.prtg.r[b]-V.prtg.r[a])||(String(P[a][C.id])<String(P[b][C.id])?-1:1);});
+    var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
+    var ids=S.rpos&&S.rpos!=='all'?all.filter(function(i){return P[i][C.pos]===S.rpos;}):all,n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
+    if(!ids.length)return {html:h+empty('Nobody has played enough yet.'),cur:'allsavant'};
+    if(why)h+='<a class="whys2" href="#ratings/why">Add up a team’s players by last season’s ratings and you name the better of two teams <b>'+Math.round(why.judge.rating[1])+'%</b> of the time. <u>See why it matters</u></a>';
+    var young=ids.filter(function(i){return M.unsettled(d,st,i)!=null;}).length;
+    h+='<p class="pool-n">'+(over?'':'So far, through '+esc(dateShort(d.through))+'. ')+n0(all.length)+' D1 players who play at least half their team’s minutes'+(ids!==all?', showing '+esc(S.rpos.toLowerCase())+'s with their national rank':'')+'.'+(young?' Striped bars are unsettled: '+(young===ids.length?'nobody has':n0(young)+(young===1?' player has not':' players have not'))+' played '+st.k+' games yet.':'')+'</p>';
+    h+='<ol class="prk">'+ids.slice(0,n).map(function(i){
+      var p=P[i],s=V.min_share&&V.min_share.r[i],gp=M.unsettled(d,st,i);
+      return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+rk[i]+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos])+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(gp!=null?'h':'')+'" style="width:'+Math.max(1,Math.min(100,100*c[i]/best)).toFixed(1)+'%"></i></span></span><span class="od">'+(key==='prtg'?'<span>Offense '+sg(V.prtg_o.r[i])+'</span><span>Defense '+sg(V.prtg_d.r[i])+'</span>':'<span>Overall '+sg(V.prtg.r[i])+'</span>')+(M.ok(s)?'<span>'+Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr></span>':'')+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+'</span><span class="rv">'+sg(c[i])+'</span></a></li>';
+    }).join('')+'</ol>';
+    if(n<ids.length)h+='<button type="button" class="btn more" data-rmore="'+(n+50)+'">Show 50 more</button>';
+    h+='<details class="posn"><summary>What the rating is, and why it can differ from Savant value</summary><p>Savant value adds up a season: points over a replacement at the same position, so playing more earns more. The rating is how good a man is per possession, on one scale for every position, so a man who plays 55% of the minutes can rank above a star who plays 90%. That is why the list keeps to men who play at least half their team’s minutes, and shows each man’s share.</p><p>It starts from opponent-adjusted scoring, passing, rebounding, steals and blocks. It then adds how strong his team is, his role, his recruiting stars and his position, each weighed by how well it explained the next season’s games. From 2024-25 it also adds what his lineups did beyond that.</p><p>It uses this season only, so early on it moves a lot. After two games a typical rating is 3 points from where the man finishes. After 10 it is within 2 points for three men in four, and we call it settled.</p><p>Players a point or so apart are even. Defense is the softer half: a box score sees steals, blocks and rebounds, not a man who stays in front of his man.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+'</p></details>';
+    return {html:h,cur:'allsavant'};
+  });
+}
+/* on the card: the parts his rating adds up from */
+var MADE=[['scoring','Scoring'],['playmaking','Passing, turnovers'],['rebounding','Rebounding'],['stocks','Steals and blocks'],['team','His team’s strength'],['minutes','Role and minutes'],['recruiting','Recruiting stars'],['position','Position'],['lineups','Lineups']];
+function madeCard(d,i,sn){
+  var c=d.values.prtg&&d.values.prtg.r,Q=d.rparts;if(!c||!M.ok(c[i])||!Q)return '';
+  var rk=ratingRank(d,i,'prtg'),gp=M.unsettled(d,statOf('prtg'),i),rows=MADE.map(function(m){return [m[1],Q[m[0]][i],m[0]];}).filter(function(x){return Math.abs(x[1])>=0.05||(x[2]==='lineups'&&d.rating.lineups);});
+  var top=Math.max.apply(null,rows.map(function(x){return Math.abs(x[1]);}).concat([4]));
+  return '<section class="card" id="made"><div class="hd"><h2>What his rating is made of</h2><span class="meta">Points per 100 possessions, against an average D1 player</span></div><div class="made" role="list">'+rows.map(function(x){var w=50*Math.abs(x[1])/top;return '<div role="listitem"><span>'+esc(x[0])+'</span><span class="ax" aria-hidden="true"><i class="'+(x[1]<0?'dn':'')+'" style="width:'+w.toFixed(1)+'%;'+(x[1]<0?'right':'left')+':50%"></i></span><span class="mv">'+sg(x[1])+'</span></div>';}).join('')+
+    '<div class="tot" role="listitem"><span>Player rating</span><span></span><span class="mv">'+sg(c[i])+'</span></div></div><p class="ctxnote">'+(rk?'No. '+n0(rk.rank)+' of '+n0(rk.of)+' players on at least half their team’s minutes in '+esc(sn)+'. <a href="#ratings">See the national ranking</a>. ':'No national rank: that takes half his team’s minutes. ')+(d.rating.lineups?'':'Lineups start in 2024-25, so this season is box score only. ')+''+(gp!=null?'Unsettled: '+gp+(gp===1?' game':' games')+' so far, and it takes about '+statOf('prtg').k+'. ':'')+'Parts are rounded, so they can miss the total by 0.1.</p></section>';
+}
+/* ---------- how accurate the predictions are (#predictions/accuracy): /cbb/predictions/accuracy.json lists the files, each a
+   season's graded games, one array a column. Every number on this tab is worked out here from those games. ---------- */
+var AC={src:null,p:75,x:10,team:'',gid:null,day:null,all:false},AI=null,AG=null,ACD={};
+var AC_FEW=100;
+/* the lists a reader can pick: the public record first, then the replays */
+function acSources(){
+  var F=AI.files,full=F.filter(function(f){return f.kind==='replay'&&f.last.slice(5)>='03-15'&&f.last.slice(5)<'05-01';}),o=[];
+  F.filter(function(f){return f.kind==='locked';}).forEach(function(f){o.push({k:f.f,l:f.season+', the public record',f:[f],locked:true});});
+  if(full.length>1)o.push({k:'all',l:full[full.length-1].season+' to '+full[0].season+' (replay)',f:full});
+  F.filter(function(f){return f.kind==='replay';}).forEach(function(f){o.push({k:f.f,l:f.season+(full.indexOf(f)<0?' so far':'')+' (replay)',f:[f]});});
+  return o;
+}
+function acSource(){var o=acSources();return o.filter(function(s){return s.k===AC.src;})[0]||o.filter(function(s){return s.locked&&s.f[0].n>=AC_FEW;})[0]||o.filter(function(s){return s.k==='all';})[0]||o[0];}
+function acLoad(){
+  var s=acSource();if(!s)return null;
+  return Promise.all(s.f.map(function(f){return load('predictions/'+f.f+'.json');})).then(function(D){if(!ACD[s.k])ACD[s.k]=acGames(D);AG=ACD[s.k];AG.src=s;return AG;});
+}
+/* files to games. m said, act final, l the line: home margins. p the favorite's chance, e our miss, by how much the favorite won it by */
+function acGames(D){
+  var g=[],old=0,oldl=0,nl=0,has=true;
+  D.forEach(function(d){
+    var c=0;
+    for(var i=0;i<d.m.length;i++){
+      var m=d.m[i]/10,w=d.w[i]/10,act=d.hp[i]-d.ap[i],l=d.l[i]==null?null:d.l[i]/10,s=w>50||(w===50&&m>0)?1:w<50||m<0?-1:0;
+      if(l!=null)c++;
+      g.push({d:d.days[d.d[i]],y:d.season,h:d.teams[d.h[i]],a:d.teams[d.a[i]],n:d.n[i],h3:d.h3[i],h3a:d.h3a[i],a3:d.a3[i],a3a:d.a3a[i],hp:d.hp[i],ap:d.ap[i],m:m,act:act,l:l,p:s<0?100-w:w,pick:s,fm:Math.abs(m),by:s<0?-act:act,won:s?s*act>0:null,e:Math.abs(m-act),le:l==null?null:Math.abs(l-act)});
+    }
+    if(d.old){old+=d.old[0]*d.m.length;oldl+=(d.old[1]||0)*c;}else has=false;
+    nl+=c;
+  });
+  if(nl<.75*g.length)nl=0;             // lines on a few of the games would shrink every chart to those few
+  return {g:g,lined:nl,old:has?Math.sqrt(old/g.length):null,oldl:has&&nl?Math.sqrt(oldl/nl):null};
+}
+function acRoot(L,f){var s=0;L.forEach(function(x){var e=f(x);s+=e*e;});return Math.sqrt(s/L.length);}
+function acShare(L,f){return L.length?100*L.filter(f).length/L.length:0;}
+function acSum(G){
+  var k=G.g.filter(function(x){return x.won!=null;}),s=G.g.map(function(x){return x.e;}).sort(function(a,b){return a-b;}),h=s.length>>1;
+  return {n:G.g.length,won:acShare(k,function(x){return x.won;}),miss:acRoot(G.g,function(x){return x.e;}),half:s.length%2?s[h]:(s[h-1]+s[h])/2};
+}
+/* the same games for every row: those with a line, where the list has lines */
+function acBeside(G){
+  var L=G.lined?G.g.filter(function(x){return x.l!=null;}):G.g,home=0,at=0;
+  L.forEach(function(x){if(!x.n){home+=x.act;at++;}});home=at?home/at:0;
+  var r=[['Call every game even',acRoot(L,function(x){return x.act;}),'g'],['Home team by '+home.toFixed(1)+' every time',acRoot(L,function(x){return x.act-(x.n?0:home);}),'g']],o=G.lined?G.oldl:G.old;
+  if(o)r.push(['Our team ratings alone',o,'g']);
+  r.push(['WCE predictions',acRoot(L,function(x){return x.e;}),'us']);
+  if(G.lined)r.push(['Closing betting line',acRoot(L,function(x){return x.le;}),'line']);
+  return {n:L.length,rows:r};
+}
+/* favorites given about p%: within 2.5 either way, kept inside 50 to 100 */
+function acSaid(G,p){
+  var lo=Math.max(50,Math.min(p-2.5,95)),hi=Math.min(100,Math.max(p+2.5,55)),L=G.g.filter(function(x){return x.won!=null&&x.p>=lo&&(x.p<hi||hi===100);}),s=0;
+  L.forEach(function(x){s+=x.p;});
+  return {lo:lo,hi:hi,n:L.length,said:L.length?s/L.length:null,won:L.length?acShare(L,function(x){return x.won;}):null};
+}
+function acIn(G,x){var L=G.lined?G.g.filter(function(y){return y.l!=null;}):G.g;return {n:L.length,us:acShare(L,function(y){return y.e<=x+1e-9;}),line:G.lined?acShare(L,function(y){return y.le<=x+1e-9;}):null};}
+/* by week of the season, counted from Nov 1; the last weeks join up until one has 30 games */
+function acWeeks(G){
+  var W={},L=G.lined?G.g.filter(function(x){return x.l!=null;}):G.g;
+  L.forEach(function(x){var y=+x.y.slice(0,4),k=Math.floor((Date.parse(x.d)-Date.UTC(y,10,1))/6048e5);(W[k]=W[k]||[]).push(x);});
+  var o=Object.keys(W).map(Number).sort(function(a,b){return a-b;}).map(function(k){return {k:k,L:W[k]};});
+  while(o.length>1&&o[o.length-1].L.length<30){var z=o.pop();o[o.length-1].L=o[o.length-1].L.concat(z.L);}
+  return o.map(function(w){return {d:new Date(Date.UTC(2026,10,1)+w.k*6048e5).toISOString().slice(0,10),n:w.L.length,us:acRoot(w.L,function(x){return x.e;}),line:G.lined?acRoot(w.L,function(x){return x.le;}):null};});
+}
+/* threes: our misses from smallest to largest, in five equal groups; how the side that beat our number shot, and the other side */
+function acThrees(G){
+  var L=G.g.filter(function(x){return x.h3a>0&&x.a3a>0&&x.act!==x.m;}).sort(function(a,b){return a.e-b.e;}),o=[],all=[0,0];
+  L.forEach(function(x){all[0]+=x.h3+x.a3;all[1]+=x.h3a+x.a3a;});
+  for(var k=0;k<5;k++){
+    var q=L.slice(Math.round(k*L.length/5),Math.round((k+1)*L.length/5)),t=[0,0,0,0];
+    q.forEach(function(x){var hot=x.act>x.m;t[0]+=hot?x.h3:x.a3;t[1]+=hot?x.h3a:x.a3a;t[2]+=hot?x.a3:x.h3;t[3]+=hot?x.a3a:x.h3a;});
+    if(q.length)o.push({n:q.length,lo:q[0].e,hi:q[q.length-1].e,hot:100*t[0]/t[1],cold:100*t[2]/t[3]});
+  }
+  return {n:L.length,all:100*all[0]/all[1],g:o};
+}
+/* ---- the strip above the games ---- */
+function acStrip(){
+  var s=AI&&acSource();if(!s)return '';
+  var w=0,p=0,n=0;s.f.forEach(function(f){w+=f.won;p+=f.picks;n+=f.n;});
+  return '<a class="acs" href="#predictions/accuracy"><b>'+Math.round(100*w/p)+'%</b><span>of winners picked right, over '+big(n)+' games '+(s.locked?'locked before tip':'replayed from '+s.f[s.f.length-1].season+' to '+s.f[0].season)+'. <u>How accurate are we?</u></span></a>';
+}
+/* ---- drawing ---- */
+function acSvg(box,H,label,draw){var W=box.clientWidth;if(!W)return;box.innerHTML='<svg class="gl" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">'+draw(W,H)+'</svg>';}
+function acPts(a){return a.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' ');}
+function acDrawSaid(){
+  var b=$('#acsaid'),G=AG;if(!b)return;
+  var r=acSaid(G,AC.p),bins=[];for(var c=52.5;c<100;c+=5){var t=acSaid(G,c);if(t.n>=20)bins.push(t);}
+  acSvg(b,230,'How often favorites won, by the chance we gave them. '+bins.map(function(t){return 'Said '+Math.round(t.said)+'%, won '+Math.round(t.won)+'%';}).join('; '),function(W,H){
+    var L=38,R=10,T=12,B=26,lo=30,x=function(v){return L+(W-L-R)*(v-50)/50;},y=function(v){return T+(H-T-B)*(100-Math.max(v,lo))/(100-lo);},s='';
+    [40,60,80,100].forEach(function(v){s+='<line class="gr" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="tk" x="0" y="'+(y(v)+4)+'">'+v+'%</text>';});
+    [50,60,70,80,90,100].forEach(function(v){s+='<text class="tk" x="'+x(v)+'" y="'+(H-6)+'" text-anchor="'+(v===100?'end':'middle')+'">'+v+'%</text>';});
+    s+='<line class="ref" x1="'+x(50)+'" y1="'+y(50)+'" x2="'+x(100)+'" y2="'+y(100)+'"/>';
+    bins.forEach(function(t){var q=1.96*Math.sqrt(t.won*(100-t.won)/t.n);s+='<line x1="'+x(t.said)+'" x2="'+x(t.said)+'" y1="'+y(Math.min(100,t.won+q))+'" y2="'+y(t.won-q)+'" stroke="var(--hue)" stroke-width="2" opacity=".45"/><circle cx="'+x(t.said)+'" cy="'+y(t.won)+'" r="5" fill="var(--hue)" stroke="var(--surface)" stroke-width="2"/>';});
+    if(r.n)s+='<line x1="'+x(r.said)+'" x2="'+x(r.said)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--text)" stroke-width="1"/><circle cx="'+x(r.said)+'" cy="'+y(r.won)+'" r="8" fill="none" stroke="var(--text)" stroke-width="2.5"/>';
+    return s;
+  });
+  $('#acsaid-t').innerHTML=r.n?'We gave '+big(r.n)+' favorites about a <b>'+AC.p+'%</b> chance. They won <b>'+Math.round(r.won)+'%</b> of the time.'+(r.n<50?' Small sample.':''):'No favorite here had about a '+AC.p+'% chance.';
+}
+function acDrawIn(){
+  var b=$('#acin'),G=AG;if(!b)return;
+  var r=acIn(G,AC.x),pts=[],i;for(i=0;i<=30;i++)pts.push(acIn(G,i));
+  acSvg(b,230,'Share of games within a number of points. '+[3,5,10,15,20].map(function(k){return 'Within '+k+': '+Math.round(pts[k].us)+'%'+(G.lined?', line '+Math.round(pts[k].line)+'%':'');}).join('; '),function(W,H){
+    var L=38,R=10,T=12,B=26,x=function(v){return L+(W-L-R)*v/30;},y=function(v){return T+(H-T-B)*(100-v)/100;},s='',line=function(k){return acPts(pts.map(function(q,j){return [x(j),y(q[k])];}));};
+    [0,25,50,75,100].forEach(function(v){s+='<line class="gr" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="tk" x="0" y="'+(y(v)+4)+'">'+v+'%</text>';});
+    [0,5,10,15,20,25,30].forEach(function(v){s+='<text class="tk" x="'+x(v)+'" y="'+(H-6)+'" text-anchor="'+(v===30?'end':'middle')+'">'+v+'</text>';});
+    s+='<polygon points="'+x(0)+','+y(0)+' '+acPts(pts.slice(0,Math.floor(AC.x)+1).map(function(q,j){return [x(j),y(q.us)];}))+' '+x(Math.floor(AC.x))+','+y(0)+'" fill="var(--hue)" opacity=".16"/>';
+    if(G.lined)s+='<polyline fill="none" stroke="var(--cmp)" stroke-width="2.5" points="'+line('line')+'"/>';
+    return s+'<polyline fill="none" stroke="var(--hue)" stroke-width="2.5" points="'+line('us')+'"/><line x1="'+x(AC.x)+'" x2="'+x(AC.x)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--text)" stroke-width="1"/><circle cx="'+x(AC.x)+'" cy="'+y(r.us)+'" r="6" fill="var(--hue)" stroke="var(--surface)" stroke-width="2"/>';
+  });
+  $('#acin-t').innerHTML='We were within <b>'+AC.x+' point'+(AC.x===1?'':'s')+'</b> of the final margin in <b>'+Math.round(r.us)+'%</b> of games.'+(G.lined?' The betting line was in '+Math.round(r.line)+'%.':'');
+}
+function acDrawWeeks(){
+  var b=$('#acwk'),w=AG.wk;if(!b||w.length<2)return;
+  var i=AC.week!=null&&w[AC.week]?AC.week:w.length-1,one=AG.src.f.length===1;
+  acSvg(b,230,'Typical miss by week. '+w.map(function(r){return dayName(r.d,MD)+': '+r.us.toFixed(1)+(r.line!=null?', line '+r.line.toFixed(1):'');}).join('; '),function(W,H){
+    var L=30,R=14,T=14,B=28,all=[];w.forEach(function(r){all.push(r.us);if(r.line!=null)all.push(r.line);});
+    var lo=Math.floor(Math.min.apply(null,all)-.5),hi=Math.ceil(Math.max.apply(null,all)),st=hi-lo>8?2:1,ev=Math.ceil(w.length/4),x=function(k){return L+(W-L-R)*k/(w.length-1);},y=function(v){return T+(H-T-B)*(hi-v)/(hi-lo);},s='';
+    for(var n=lo;n<=hi;n+=st)s+='<line class="gr" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(n)+'" y2="'+y(n)+'"/><text class="tk" x="0" y="'+(y(n)+4)+'">'+n+'</text>';
+    w.forEach(function(r,k){if(k%ev===0)s+='<text class="tk" x="'+x(k)+'" y="'+(H-6)+'" text-anchor="'+(k?'middle':'start')+'">'+dayName(r.d,MD)+'</text>';});
+    s+='<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--text)" stroke-width="1"/>';
+    [['line','--cmp'],['us','--hue']].forEach(function(k){if(w[0][k[0]]==null)return;s+='<polyline fill="none" stroke="var('+k[1]+')" stroke-width="2.5" points="'+acPts(w.map(function(r,j){return [x(j),y(r[k[0]])];}))+'"/>'+w.map(function(r,j){return '<circle cx="'+x(j).toFixed(1)+'" cy="'+y(r[k[0]]).toFixed(1)+'" r="'+(j===i?6:4)+'" fill="var('+k[1]+')" stroke="var(--surface)" stroke-width="'+(j===i?2:0)+'"/>';}).join('');});
+    return s;
+  });
+  var r=w[i];$('#acwk-t').innerHTML=(one?'Week of ':'Weeks of ')+dayName(r.d,MD)+': typical miss <b>'+r.us.toFixed(1)+'</b>'+(r.line!=null?', the line '+r.line.toFixed(1):'')+', over '+big(r.n)+' games.';
+}
+function acDrawThrees(){
+  var b=$('#ac3');if(!b)return;var t=AG.t3;
+  acSvg(b,250,'Three-point shooting by the size of our miss. '+t.g.map(function(q){return 'Missed by '+q.lo.toFixed(1)+' to '+q.hi.toFixed(1)+': '+q.hot.toFixed(1)+'% against '+q.cold.toFixed(1)+'%';}).join('; '),function(W,H){
+    var L=38,R=16,T=22,B=44,lo=20,hi=50,x=function(k){return L+26+(W-L-R-52)*k/4;},y=function(v){return T+(H-T-B)*(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo);},s='';
+    [20,30,40,50].forEach(function(v){s+='<line class="gr" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="tk" x="0" y="'+(y(v)+4)+'">'+v+'%</text>';});
+    s+='<line class="ref" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t.all)+'" y2="'+y(t.all)+'"/>';
+    t.g.forEach(function(q,k){s+='<line x1="'+x(k)+'" x2="'+x(k)+'" y1="'+y(q.hot)+'" y2="'+y(q.cold)+'" stroke="var(--barbase)" stroke-width="4"/><circle cx="'+x(k)+'" cy="'+y(q.hot)+'" r="7" fill="var(--hi)" stroke="var(--surface)" stroke-width="2"/><circle cx="'+x(k)+'" cy="'+y(q.cold)+'" r="7" fill="var(--lo)" stroke="var(--surface)" stroke-width="2"/><text class="ann" x="'+x(k)+'" y="'+(y(q.hot)-12)+'" text-anchor="middle">'+Math.round(q.hot)+'%</text><text class="ann" x="'+x(k)+'" y="'+(y(q.cold)+22)+'" text-anchor="middle">'+Math.round(q.cold)+'%</text><text class="tk" x="'+x(k)+'" y="'+(H-22)+'" text-anchor="middle">'+(k===4?Math.round(q.lo)+'+':Math.round(q.lo)+' to '+Math.round(q.hi))+'</text>';});
+    return s+'<text class="tk" x="'+(L+(W-L-R)/2)+'" y="'+(H-4)+'" text-anchor="middle">how far off we were, in points</text>';
+  });
+}
+/* every game: across, how much we favored a team by; up, how much it won by */
+function acMine(){var v=fold(AC.team.trim());if(!v)return null;var hit=null;AG.names.forEach(function(t){if(!hit&&(fold(t[1])===v||fold(t[2])===v))hit=t[0];});return hit;}
+function acDrawAll(){
+  var b=$('#acall');if(!b)return;var W=b.clientWidth,H=Math.min(420,Math.max(300,W*.62)),k=window.devicePixelRatio||1,L=34,R=8,T=8,B=30,t=acMine(),g=AG.g;if(!W)return;
+  var c=$('#acall canvas')||b.appendChild(document.createElement('canvas'));c.width=W*k;c.height=H*k;c.style.width=W+'px';c.style.height=H+'px';
+  var X=c.getContext('2d'),x=function(v){return L+(W-L-R)*Math.min(v,40)/40;},y=function(v){return T+(H-T-B)*(60-Math.max(-40,Math.min(60,v)))/100;};
+  X.scale(k,k);X.font='12px "IBM Plex Mono",monospace';X.fillStyle=cssv('--muted');X.lineWidth=1;X.strokeStyle=cssv('--grid');
+  [-40,-20,20,40,60].forEach(function(v){X.beginPath();X.moveTo(L,y(v));X.lineTo(W-R,y(v));X.stroke();X.textAlign='left';X.fillText((v>0?'+':'\u2212')+Math.abs(v),0,y(v)+4);});
+  X.fillText('0',0,y(0)+4);[0,10,20,30,40].forEach(function(v){X.textAlign=v===40?'right':v?'center':'left';X.fillText(v===40?'40+':v,x(v),H-10);});
+  var al=t?.1:Math.max(.16,Math.min(.8,900/g.length)),hue=cssv('--hue'),bad=cssv('--hi');AG.xy=[];
+  function dot(q,r,a){var px=x(q.fm),py=y(q.by);X.globalAlpha=a;X.fillStyle=q.won?hue:bad;X.beginPath();X.arc(px,py,r,0,7);X.fill();}
+  g.forEach(function(q){dot(q,2,al);AG.xy.push([x(q.fm),y(q.by)]);});
+  X.globalAlpha=1;X.fillStyle=cssv('--text');X.textAlign='right';X.fillText('our pick lost',W-R,y(-30));X.strokeStyle=cssv('--text');X.beginPath();X.moveTo(L,y(0));X.lineTo(W-R,y(0));X.stroke();
+  X.setLineDash([5,4]);X.beginPath();X.moveTo(x(0),y(0));X.lineTo(x(40),y(40));X.stroke();X.setLineDash([]);
+  if(t)g.forEach(function(q){if(q.h[0]===t||q.a[0]===t)dot(q,4.5,1);});
+  var s=AC.gid!=null&&g[AC.gid];if(s){X.lineWidth=2.5;X.strokeStyle=cssv('--text');X.fillStyle=s.won?hue:bad;X.beginPath();X.arc(x(s.fm),y(s.by),7,0,7);X.fill();X.stroke();}
+  c.setAttribute('role','img');c.setAttribute('aria-label',big(g.length)+' games: how much we favored a team by, against how much it won or lost by. The buttons below pick single games.');
+  var M='';
+  if(t){var N=g.filter(function(q){return q.h[0]===t||q.a[0]===t;}),V=N.filter(function(q){return q.won!=null;}),nm=(AG.names.filter(function(z){return z[0]===t;})[0]||[])[1];M='<p><b>'+esc(nm)+'</b>: right winner in '+V.filter(function(q){return q.won;}).length+' of '+V.length+' games, typical miss '+acRoot(N,function(q){return q.e;}).toFixed(1)+'.</p>';}
+  else if(AC.team.trim())M='<p>No team called “'+esc(AC.team)+'” in this list.</p>';
+  if(s){var f=s.pick<0?s.a:s.h,w=s.act>0?s.h:s.a;M+='<p class="acg"><b>'+esc(s.a[1])+' '+(s.n?'vs':'at')+' '+esc(s.h[1])+'</b>, '+dayName(s.d,{month:'short',day:'numeric',year:'numeric'})+'. We said '+(s.pick?esc(f[1])+' by '+s.fm.toFixed(1)+' ('+Math.round(s.p)+'%)':'even')+'. '+esc(w[1])+' won '+Math.max(s.hp,s.ap)+' to '+Math.min(s.hp,s.ap)+'. We missed by '+s.e.toFixed(1)+(s.le!=null?', the line by '+s.le.toFixed(1):'')+'.'+(s.h3a&&s.a3a?' From three: '+esc(s.a[1])+' '+s.a3+' of '+s.a3a+', '+esc(s.h[1])+' '+s.h3+' of '+s.h3a+'.':'')+'</p>';}
+  $('#acall-t').innerHTML=M||'<p>Tap a dot to see the game, or find your team.</p>';
+}
+function acPick(kind){
+  var t=acMine(),g=AG.g,P=[],b=null;g.forEach(function(q,i){if(!t||q.h[0]===t||q.a[0]===t)P.push(i);});if(!P.length)return;
+  if(kind==='rand')b=P[Math.floor(Math.random()*P.length)];
+  if(kind==='upset')P.forEach(function(i){if(g[i].won===false&&(b==null||g[i].p>g[b].p))b=i;});
+  if(kind==='miss')P.forEach(function(i){if(b==null||g[i].e>g[b].e)b=i;});
+  if(kind==='best')P.forEach(function(i){if(g[i].won&&(b==null||g[i].e<g[b].e||(g[i].e===g[b].e&&g[i].fm<g[b].fm)))b=i;});
+  AC.gid=b;acDrawAll();
+}
+/* ---- the page ---- */
+function acRecord(){
+  var S=PD.score,lost=[],h;
+  if(S.missed)lost.push(big(S.missed)+(S.missed===1?' D1 game had':' D1 games had')+' no prediction locked in time');
+  if(S.void)lost.push(big(S.void)+(S.void===1?' was not':' were not')+' counted because the tip, teams or site changed');
+  if(!S.n)h='<h2>The public record starts with the next game</h2><p class="pool-n">Only predictions locked before tip count toward it, and none of those games has finished yet. Until then, these charts replay past seasons.</p>';
+  else h='<h2>'+(S.few?'The public record: too early to judge':S.us<=S.line?'The public record: closer than the betting line':'The public record: the betting line is closer so far')+'</h2><p class="pool-n">'+big(S.n)+' games locked before tip, '+dayName(S.first,MD)+' to '+dayName(S.last,MD)+'. Typical miss: ours <b>'+S.us.toFixed(2)+'</b>, the closing line <b>'+S.line.toFixed(2)+'</b>. Our margin was closer in '+big(S.closer)+' and farther off in '+big(S.farther)+'.'+(S.few?' Under '+AC_FEW+' games, luck decides most of this.':'')+'</p>';
+  return '<section class="card full">'+h+(lost.length?'<p class="ctxnote">'+lost.join(', and ')+'.</p>':'')+'</section>';
+}
+function acResults(){
+  var D=PD.score.n?PD.rec:(PD.replay||{}).rec||[],T=PD.teams;if(!D.length)return '';
+  var days=D.map(function(r){return r.d;}).filter(function(d,i,a){return a.indexOf(d)===i;}).sort().reverse(),cur=days.indexOf(AC.day)>=0?AC.day:days[0];
+  var L=D.filter(function(r){return r.d===cur;}).map(function(r){var m=r.hp-r.ap;return {r:r,m:m,e:Math.abs(r.m-m),le:Math.abs(r.l-m)};}).sort(function(a,b){return T[b.r.h].net+T[b.r.a].net-T[a.r.h].net-T[a.r.a].net;});
+  function f(r,v,p){return Math.abs(v)<.05?'Even':esc(T[v>0?r.h:r.a].ab)+' '+Math.abs(v).toFixed(p);}
+  return '<section class="card"><div class="hd"><h2>Latest results</h2>'+seg('acd',days.map(function(d){return [d,dayName(d,MD)];}),cur,'Results day')+'</div><p class="pool-n">'+(PD.score.n?'Locked before tip. ':'Replayed. ')+'Closer than the line in '+L.filter(function(x){return x.e<x.le;}).length+' of '+L.length+' games. Best teams first.</p><div class="twrap"><table class="tbl pres"><thead><tr><th>Game</th><th class="r">We said</th><th class="r">Final</th><th class="r hide-s">Line missed by</th><th class="r">Missed by</th></tr></thead><tbody>'+(AC.all?L:L.slice(0,8)).map(function(x){var r=x.r;return '<tr><td>'+esc(T[r.a].s)+' '+(r.n?'vs':'at')+' '+esc(T[r.h].s)+'</td><td class="r">'+f(r,r.m,1)+'</td><td class="r">'+f(r,x.m,0)+'</td><td class="r hide-s">'+x.le.toFixed(1)+'</td><td class="r"><b>'+x.e.toFixed(1)+'</b></td></tr>';}).join('')+'</tbody></table></div>'+(L.length>8?'<button type="button" class="btn" style="margin-top:12px" data-acall="1">'+(AC.all?'Show fewer':'Show all '+L.length)+'</button>':'')+'</section>';
+}
+function acPage(G){
+  if(!G)return acRecord()+empty('The accuracy charts could not load. Refresh to try again.');
+  var s=G.src,S=acSum(G),B=acBeside(G),few=S.n<AC_FEW,top=B.rows[0][1],us=B.rows.filter(function(r){return r[2]==='us';})[0][1],ln=B.rows.filter(function(r){return r[2]==='line';})[0],gap=ln?us-ln[1]:null;
+  G.wk=G.wk||acWeeks(G);G.t3=G.t3||acThrees(G);
+  if(!G.names){var N={};G.g.forEach(function(q){N[q.h[0]]=q.h;N[q.a[0]]=q.a;});G.names=Object.keys(N).map(function(k){return N[k];}).sort(function(a,b){return a[1]<b[1]?-1:1;});}
+  var leg='<div class="legend"><span><i class="lgb"></i>WCE</span>'+(G.lined?'<span><i class="lgb" style="background:var(--cmp)"></i>Closing betting line</span>':'')+'</div>';
+  var h=acRecord()+'<div class="pbar"><label class="ctl" for="acsrc">Games<select class="sel" id="acsrc">'+acSources().map(function(o){return '<option value="'+o.k+'"'+(o.k===s.k?' selected':'')+'>'+o.l+'</option>';}).join('')+'</select></label></div>'+
+    '<div class="act"><div><b>'+S.won.toFixed(1)+'%</b>of winners picked right</div><div><b>'+S.half.toFixed(1)+'</b>points off or closer in half of games</div><div><b>'+big(S.n)+'</b>games graded</div></div>'+
+    (few?'<p class="preplay">Under '+AC_FEW+' games, luck decides most of what you see here.</p>':'');
+  h+='<div class="cols even ptwo"><section class="card"><div class="hd"><h2>When we say '+'<span id="acsaid-h">'+AC.p+'</span>%, does it happen?</h2></div><p class="acr" id="acsaid-t" aria-live="polite"></p><input type="range" class="acsl" id="acp" min="50" max="99" step="1" value="'+AC.p+'" aria-label="The chance we gave the favorite"><p class="pool-n">Slide to pick a win chance. Up: how often those favorites won. On the dashed line, they win exactly as often as we say. The thin bars are the range luck allows.</p><div id="acsaid" class="acbox"></div></section>'+
+    '<section class="card"><div class="hd"><h2>How close do we get?</h2>'+leg+'</div><p class="acr" id="acin-t" aria-live="polite"></p><input type="range" class="acsl" id="acx" min="1" max="30" step="1" value="'+AC.x+'" aria-label="Points from the final margin"><p class="pool-n">Slide to pick how close counts. Across: points from the final margin. Up: share of games.</p><div id="acin" class="acbox"></div></section></div>';
+  h+='<section class="card full"><div class="hd"><h2>'+(gap==null?'Closer than a guess, and closer than ratings alone':gap<=0?'Closer than the betting line':gap<.1?'About as close as the betting line':'Far closer than a guess. The betting line is closer still')+'</h2></div><p class="pool-n">Typical miss on the final margin, in points, over the same '+big(B.n)+' games'+(G.lined&&B.n<S.n?' (those with a betting line)':'')+'. Shorter is better.</p><div class="acbars">'+B.rows.map(function(r){return '<div class="'+r[2]+'"><span>'+r[0]+'</span><i><u style="width:'+(100*r[1]/top).toFixed(1)+'%"></u></i><b>'+r[1].toFixed(2)+'</b></div>';}).join('')+'</div><p class="ctxnote">College games swing: even the betting line misses by 11 or 12 in a typical season.'+(G.lined?'':' Our files have betting lines from 2025-26 on: pick that season above to see the line beside us.')+'</p></section>';
+  h+='<section class="card full"><div class="hd"><h2>Every game, one dot each</h2><div class="legend"><span><i class="lgb"></i>We picked the winner</span><span><i class="lgb" style="background:var(--hi)"></i>We picked the loser</span></div></div><p class="pool-n">Across: how much we favored a team by. Up: how much it won by, in points. On the dashed line we were exactly right; below zero, our pick lost.</p><div class="pbar"><label class="vh" for="acteam">Find a team</label><input id="acteam" type="search" list="acteams" placeholder="Find a team" autocomplete="off" value="'+esc(AC.team)+'"><datalist id="acteams">'+G.names.map(function(t){return '<option value="'+esc(t[1])+'">';}).join('')+'</datalist><span class="acbt"><button type="button" class="btn" data-acp="upset">Biggest upset</button><button type="button" class="btn" data-acp="miss">Worst miss</button><button type="button" class="btn" data-acp="best">Best call</button><button type="button" class="btn" data-acp="rand">Random game</button></span></div><div id="acall-t" class="acsay" aria-live="polite"></div><div id="acall" class="acbox"></div></section>';
+  var big3=G.t3.g[4];
+  if(G.t3.n>=AC_FEW&&big3)h+='<section class="card full"><div class="hd"><h2>'+(big3.hot-big3.cold>8?'What fools us most: a hot night from three':'How teams shot from three when we missed')+'</h2><div class="legend"><span><i class="lgb" style="background:var(--hi)"></i>Team that beat our number</span><span><i class="lgb" style="background:var(--lo)"></i>Its opponent</span></div></div><p class="acr">In the fifth of games we missed by most, the team that beat our number shot <b>'+Math.round(big3.hot)+'%</b> from three. Its opponent shot <b>'+Math.round(big3.cold)+'%</b>.</p><p class="pool-n">Three-point percentage, in five equal groups of games from our closest calls to our worst. Dashed: every team in these games, '+G.t3.all.toFixed(1)+'%.</p><div id="ac3" class="acbox"></div><p class="ctxnote">Over nine seasons threes were about a third of our miss, more than anything else. We found no way to see a hot night coming, and no team that keeps fooling us from one half of a season to the next.</p></section>';
+  h+='<div class="cols even ptwo">'+(G.wk.length>1?'<section class="card"><div class="hd"><h2>Do we get better as the season goes?</h2>'+leg+'</div><p class="acr" id="acwk-t" aria-live="polite"></p><p class="pool-n">Typical miss by week, in points; lower is better. Tap a week. The first weeks are the hardest: nobody has seen the new teams play.</p><div id="acwk" class="acbox"></div></section>':'')+acResults()+'</div>';
+  pending.push(acDrawSaid,acDrawIn,acDrawThrees,acDrawWeeks,acDrawAll);
+  return h;
+}
+document.addEventListener('input',function(e){
+  var i=e.target.id;
+  if(i==='acp'){AC.p=+e.target.value;$('#acsaid-h').textContent=AC.p;acDrawSaid();}
+  if(i==='acx'){AC.x=+e.target.value;acDrawIn();}
+  if(i==='acteam'){AC.team=e.target.value;AC.gid=null;acDrawAll();}
+});
+document.addEventListener('change',function(e){if(e.target.id==='acsrc'){AC.src=e.target.value;AC.gid=null;AC.week=null;render();}});
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-acp],[data-acd],[data-acall]'),r,b;
+  if(t){if(t.dataset.acp){acPick(t.dataset.acp);return;}if(t.dataset.acd){AC.day=t.dataset.acd;AC.all=false;}if(t.dataset.acall)AC.all=!AC.all;render();return;}
+  if(b=e.target.closest('#acall')){
+    r=b.getBoundingClientRect();var X=e.clientX-r.left,Y=e.clientY-r.top,m=acMine(),d=600,k=null;
+    AG.xy.forEach(function(q,i){var g=AG.g[i],z=(q[0]-X)*(q[0]-X)+(q[1]-Y)*(q[1]-Y);if(z<d&&(!m||g.h[0]===m||g.a[0]===m)){d=z;k=i;}});
+    if(k!=null){AC.gid=k;acDrawAll();}
+  }
+  if(b=e.target.closest('#acwk')){r=b.getBoundingClientRect();AC.week=Math.max(0,Math.min(AG.wk.length-1,Math.round((e.clientX-r.left-30)/(r.width-44)*(AG.wk.length-1))));acDrawWeeks();}
+});
+/* ---------- why the player rating matters (#ratings/why) ----------
+   /cbb/rating-proof.json (finished seasons) and rating-proof-now.json (the season in progress), from
+   pipeline/college/rating_proof.py: one row a team a season, what it did and what three guesses said it would do, each
+   made from last season's numbers and this season's minutes. Every figure on the page is worked out here from those rows,
+   but for the groups, which need every game. */
+var WY={m:'rating',s:null,team:'',i:null,pair:null,said:null,right:0,of:0,seen:{}},WD=null,WG=null;
+var WM=[['rating','Player rating'],['points','Points per game'],['team','Last season’s team']];
+var WHAT={rating:'the players’ ratings from last season',points:'the players’ points per game last season',team:'how good the team was last season'};
+function whyLoad(){
+  return Promise.all([load('rating-proof.json'),load('rating-proof-now.json').catch(function(){return null;})]).then(function(a){
+    var rows=[],done=a[0],now=a[1]&&a[1].seasons[0]===IDX.current&&done.seasons.indexOf(IDX.current)<0?a[1]:null;
+    [done,now].forEach(function(d){if(d)d.net.forEach(function(v,i){rows.push({s:d.seasons[d.s[i]],id:d.teams[d.t[i]][0],n:d.teams[d.t[i]][1],net:v/10,rating:d.rating[i]/10,points:d.points[i]/10,team:d.team[i]/10,fresh:d.new[i]});});});
+    WD={rows:rows,done:done,now:now,seasons:done.seasons.concat(now?now.seasons:[]).reverse()};return WD;
+  });
+}
+/* how far off a guess is, and how often it has the better of two teams of one season ahead (a tie is half) */
+function whyMiss(L,m){return Math.sqrt(L.reduce(function(a,r){return a+(r[m]-r.net)*(r[m]-r.net);},0)/L.length);}
+function whyPairs(L,m){
+  var by={},ok=0,n=0;L.forEach(function(r){(by[r.s]=by[r.s]||[]).push(r);});
+  Object.keys(by).forEach(function(s){var g=by[s];for(var i=0;i<g.length;i++)for(var j=0;j<i;j++){var a=g[i].net-g[j].net,b=g[i][m]-g[j][m];if(!a)continue;n++;ok+=a*b>0?1:b===0?.5:0;}});
+  return 100*ok/n;
+}
+function whyRows(){return WD.rows.filter(function(r){return WY.s==='all'?r.s!==(WD.now&&WD.now.seasons[0]):r.s===WY.s;});}
+function whyTeam(L){var v=fold(WY.team.trim());if(!v)return null;var h=L.filter(function(r){return fold(r.n)===v;})[0]||(v.length>2&&L.filter(function(r){return fold(r.n).indexOf(v)===0;})[0]);return h?h.id:'';}
+function whyDots(){
+  var b=$('#whyd');if(!b||!b.clientWidth)return;
+  var L=whyRows(),m=WY.m,W=b.clientWidth,H=Math.min(460,Math.max(320,W*.72)),k=window.devicePixelRatio||1,l=34,R=10,T=10,B=34,lim=44,t=whyTeam(L);
+  var c=$('#whyd canvas')||b.appendChild(document.createElement('canvas'));c.width=W*k;c.height=H*k;c.style.width=W+'px';c.style.height=H+'px';
+  var X=c.getContext('2d'),cl=function(v){return Math.max(-lim,Math.min(lim,v));},x=function(v){return l+(W-l-R)*(cl(v)+lim)/(2*lim);},y=function(v){return T+(H-T-B)*(lim-cl(v))/(2*lim);};
+  X.scale(k,k);X.font='12px "IBM Plex Mono",monospace';X.lineWidth=1;X.fillStyle=cssv('--muted');X.strokeStyle=cssv('--grid');
+  [-40,-20,0,20,40].forEach(function(v){X.beginPath();X.moveTo(l,y(v));X.lineTo(W-R,y(v));X.stroke();X.textAlign='left';X.fillText(sg(v,0),0,y(v)+4);X.textAlign='center';X.fillText(sg(v,0),x(v),H-14);});
+  X.strokeStyle=cssv('--text');X.setLineDash([5,4]);X.beginPath();X.moveTo(x(-lim),y(-lim));X.lineTo(x(lim),y(lim));X.stroke();X.setLineDash([]);
+  X.textAlign='left';X.fillText('better than the guess',l+6,T+14);X.textAlign='right';X.fillText('worse than the guess',W-R-4,H-B-8);
+  var many=L.length>600,hue=cssv(m==='rating'?'--hue':'--tend');WD.xy=[];
+  function dot(r,q,a){X.globalAlpha=a;X.beginPath();X.arc(x(r[m]),y(r.net),q,0,7);X.fill();}
+  X.fillStyle=hue;L.forEach(function(r){dot(r,many?2:3.5,t?.14:many?.32:.6);WD.xy.push([x(r[m]),y(r.net)]);});
+  if(t){X.fillStyle=cssv('--cmp');L.forEach(function(r){if(r.id===t)dot(r,6,1);});}
+  X.globalAlpha=1;var s=WY.i!=null&&L[WY.i];
+  if(s){X.fillStyle=cssv('--cmp');dot(s,7,1);X.strokeStyle=cssv('--text');X.lineWidth=2.5;X.stroke();}
+  c.setAttribute('role','img');c.setAttribute('aria-label',big(L.length)+' teams: what '+WHAT[m]+' said, against how good each team was. The buttons and the search below pick single teams.');
+  var h='';
+  if(s)h=whySay(s,m);
+  else if(t){var N=L.filter(function(r){return r.id===t;});h=N.length===1?whySay(N[0],m):'<p><b>'+esc(N[0].n)+'</b>: '+N.length+' seasons, typically '+whyMiss(N,m).toFixed(1)+' points off. Tap one of its dots.</p>';}
+  else if(t==='')h='<p>No team called “'+esc(WY.team)+'” here.</p>';
+  $('#whyd-t').innerHTML=h||'<p>Tap a dot, or find your team.</p>';
+  $('#whyd-n').innerHTML='<div><b>'+Math.round(whyPairs(L,m))+'%</b>of the time, the better of two teams was ahead in the guess</div><div><b>'+whyMiss(L,m).toFixed(1)+'</b>points per 100 off, typically</div>';
+}
+function whySay(r,m){
+  var d=r.net-r[m],live=WD.now&&r.s===WD.now.seasons[0];
+  return '<p><b>'+esc(r.n)+', '+esc(r.s)+'</b>. The guess: '+sg(r[m])+'. '+(live?'So far: ':'It finished at ')+sg(r.net)+(Math.abs(d)<1?', almost exactly right.':', '+Math.abs(d).toFixed(1)+(d>0?' better':' worse')+' than the guess.')+(r.fresh>=40&&m!=='team'?' '+r.fresh+'% of its playing time went to men with no season before it.':'')+'</p>';
+}
+function whyPick(kind){
+  var L=whyRows(),m=WY.m,b=null,e=function(i){return Math.abs(L[i][m]-L[i].net);};
+  if(kind==='rand')b=Math.floor(Math.random()*L.length);
+  else L.forEach(function(r,i){if(b==null||(kind==='miss'?e(i)>e(b):r.net>=15&&(L[b].net<15||e(i)<e(b))))b=i;});
+  WY.team='';if($('#whyteam'))$('#whyteam').value='';WY.i=b;whyDots();
+}
+/* two players who score the same on teams about as strong, one far better by the rating. Settled, ranked men from the top conferences. */
+function whyPool(d){
+  var P=d.players,V=d.values,st=statOf('prtg'),pt=M.column(d,'pts',{adj:false,gt:false});
+  return P.map(function(p,i){return i;}).filter(function(i){return ranked(d,i,'prtg')&&M.unsettled(d,st,i)==null&&M.ok(pt[i])&&pt[i]*70>=14&&P[i][C.head]&&REG.high_major.indexOf(String(P[i][C.conf]))>=0;}).map(function(i){return {i:i,p:Math.round(pt[i]*700)/10,r:V.prtg.r[i],t:d.rparts.team[i],n:d.rparts.recruiting[i]};});
+}
+function whyDeal(){
+  var L=WG.pool,tries=0;WY.said=null;WY.pair=null;
+  while(tries++<4000){
+    var a=L[Math.floor(Math.random()*L.length)],b=L[Math.floor(Math.random()*L.length)],k=Math.min(a.i,b.i)+'-'+Math.max(a.i,b.i);
+    if(a.i===b.i||Math.abs(a.p-b.p)>.3||Math.abs(a.r-b.r)<4||Math.abs(a.t-b.t)>1||Math.abs(a.n-b.n)>1||Math.max(a.r,b.r)<6||WY.seen[k])continue;
+    WY.seen[k]=1;WY.pair=[a,b];return;
+  }
+}
+function whyGame(){
+  var b=$('#whyg');if(!b)return;if(!WY.pair){b.innerHTML='<p class="pool-n">This season’s pairs come once enough players have settled.</p>';return;}
+  var d=WG.d,P=d.players,said=WY.said,win=WY.pair[0].r>WY.pair[1].r?0:1,q=d.rparts,w=WY.pair[win].i,o=WY.pair[1-win].i;
+  var h='<div class="whyp">'+WY.pair.map(function(x,k){var p=P[x.i];return '<button type="button" data-whyc="'+k+'"'+(said==null?'':' disabled')+' class="'+(said==null?'':k===win?'win':'lose')+'">'+photo(p)+'<b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos])+'</small><span>'+x.p.toFixed(1)+' points per 70</span>'+(said==null?'<u>Tap if he helps more</u>':'<em>'+sg(x.r)+'</em>')+'</button>';}).join('')+'</div>';
+  if(said!=null){
+    var top=MADE.map(function(m){return [m[1].toLowerCase().replace(', ',' and '),q[m[0]][w]-q[m[0]][o]];}).sort(function(a,c){return c[1]-a[1];}).filter(function(x){return x[1]>=.5;}).slice(0,3);
+    h+='<div class="whya" aria-live="polite"><p><b>'+(said===win?'Right.':'Not this time.')+'</b> '+esc(P[w][C.name])+' rates '+(WY.pair[win].r-WY.pair[1-win].r).toFixed(1)+' points per 100 higher on the same scoring. Where it comes from: '+top.map(function(x){return esc(x[0])+' ('+sg(x[1])+')';}).join(', ')+'.</p><button type="button" class="btn" data-whyn="1">Next pair</button><span class="pool-n">You have '+WY.right+' of '+WY.of+'</span></div>';
+  }
+  b.innerHTML=h;
+}
+/* where it runs high or low */
+var WGR=[['Players who changed teams',[['up','To a much better team'],['side','To a similar team'],['down','To a much weaker team']]],['Year in school',[['fr','Freshmen'],['so','Sophomores'],['jr','Juniors and seniors']]],['Position',[['guard','Guards'],['wing','Wings'],['forward','Forwards'],['center','Centers']]],['The highest-rated tenth',[['star','All of them'],['star55','On 50 to 60% of minutes'],['starweak','On a weak team']]]];
+function whyGroups(){
+  var G=WD.done.groups,lim=2.2,x=function(v){return 50+50*Math.max(-lim,Math.min(lim,v))/lim;};
+  return WGR.map(function(g){return '<h3>'+g[0]+'</h3><div class="whyr" role="list">'+g[1].map(function(r){
+    var v=G[r[0]],sure=Math.abs(v[0])>v[1],lo=x(v[0]-v[1]),hi=x(v[0]+v[1]);
+    return '<div role="listitem"><span>'+r[1]+'</span><i class="'+(sure?'':'even')+'" aria-hidden="true"><s style="left:'+lo.toFixed(1)+'%;width:'+(hi-lo).toFixed(1)+'%"></s><u style="left:'+x(v[0]).toFixed(1)+'%"></u></i><b>'+(sure?Math.abs(v[0]).toFixed(1)+(v[0]>0?' too high':' too low'):'Fair')+'</b></div>';
+  }).join('')+'</div>';}).join('');
+}
+function whyBars(rows,fmt,max,min){return '<div class="acbars">'+rows.map(function(r){return '<div'+(r[2]?' class="us"':'')+'><span>'+r[0]+'</span><i aria-hidden="true"><u style="width:'+(100*(r[1]-min)/(max-min)).toFixed(1)+'%"></u></i><b>'+fmt(r[1])+'</b></div>';}).join('')+'</div>';}
+function vWhy(){
+  return Promise.all([whyLoad(),load('s/'+IDX.current+'.json')]).then(function(a){
+    var D=a[0],d=a[1],nw=D.now&&D.now.seasons[0],old=D.rows.filter(function(r){return r.s!==nw;}),y=D.done.seasons,span=y[0]+' to '+y[y.length-1];
+    if(!WY.s)WY.s=nw||'all';
+    if(!WG||WG.d!==d){WG={d:d,pool:d.values.prtg?whyPool(d):[]};WY.pair=null;}
+    if(!WY.pair)whyDeal();
+    var pr=WM.map(function(m){return [m[1],whyPairs(old,m[0]),m[0]==='rating'];}),fr=[[0,10,'Under 10%'],[10,25,'10 to 25%'],[25,40,'25 to 40%'],[40,101,'40% or more']].map(function(b){var L=old.filter(function(r){return r.fresh>=b[0]&&r.fresh<b[1];});return ['<b>'+b[2]+'</b> of minutes, '+big(L.length)+' teams',whyMiss(L,'rating'),true];});
+    var h='<section class="trow"><div><h1>Why the player rating matters</h1><p class="sub">Points per game tells you who shoots a lot. The rating tells you who helps his team win.</p></div></section>'+bestTabs('ratings/why');
+    h+='<section class="card full"><div class="hd"><h2>Add up the players, and you get the team</h2></div><p class="whyl">Take each player’s number from <b>last</b> season. Put him on the team he plays for <b>now</b>. Add up the men on the floor. That is the guess, before a word about how this season went. Each dot is a team.</p>'+
+      '<div class="ctrls"><span class="ctl">'+seg('whym',WM,WY.m,'Guess from')+'</span><label class="ctl" for="whys">Season<select class="sel" id="whys">'+(nw?'<option value="'+nw+'"'+(WY.s===nw?' selected':'')+'>'+nw+' so far</option>':'')+'<option value="all"'+(WY.s==='all'?' selected':'')+'>'+span+'</option>'+D.seasons.filter(function(s){return s!==nw;}).map(function(s){return '<option value="'+s+'"'+(WY.s===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></label></div>'+
+      '<div class="act whyn" id="whyd-n" aria-live="polite"></div><div class="acbox" id="whyd"></div><p class="pool-n">Across: the guess. Up: how good the team was. Both in points per 100 possessions over an average D1 team. On the dashed line, the guess was perfect.</p>'+
+      '<div class="acsay" id="whyd-t" aria-live="polite"></div><div class="ctrls"><input type="search" id="whyteam" placeholder="Find a team" aria-label="Find a team" list="whytl" value="'+esc(WY.team)+'"><datalist id="whytl">'+D.rows.filter(function(r){return r.s===D.seasons[0];}).map(function(r){return '<option value="'+esc(r.n)+'">';}).join('')+'</datalist><span class="acbt"><button type="button" class="btn" data-whyb="best">Best call on a good team</button><button type="button" class="btn" data-whyb="miss">Worst miss</button><button type="button" class="btn" data-whyb="rand">Random team</button></span></div></section>';
+    h+='<section class="card full"><div class="hd"><h2>Same scoring. Who helps his team more?</h2></div><p class="pool-n">Two players this season who score the same per 70 possessions, on teams about as strong. The rating has them at least 4 points per 100 apart.</p><div id="whyg"></div></section>';
+    h+='<section class="card full"><div class="hd"><h2>Pick any two teams. Which one is better?</h2></div><p class="whyl">The players’ ratings from the year before get it right <b>'+Math.round(pr[0][1])+'%</b> of the time. Points per game gets '+Math.round(pr[1][1])+'%, and a coin gets 50%.</p>'+whyBars(pr,function(v){return v.toFixed(1)+'%';},100,50)+'<p class="pool-n">Bars start at 50%, a coin flip. '+big(old.length)+' teams, '+span+', every pair within a season.</p></section>';
+    h+='<section class="card full"><div class="hd"><h2>Where to trust it, and where not to</h2></div><p class="whyl">We checked '+big(D.done.men)+' player-seasons against the games they played the year after. It is fair to players who change teams. It sells freshmen short, because they get better. And it is too kind to stars on weak teams.</p><div class="whyax" aria-hidden="true"><span></span><i><em>too low</em><em>too high</em></i><span></span></div>'+whyGroups()+'<p class="pool-n">In points per 100 possessions. The band is the range the true number is likely in (95%). Gray means too close to call. Compared with other men who played 30% of their team’s minutes, '+esc(D.done.seasons.length)+' seasons.</p></section>';
+    h+='<section class="card full"><div class="hd"><h2>New faces are the hard part</h2></div><p class="whyl">A freshman has no rating from last season. When 40% or more of a team’s minutes go to men like him, the guess is typically '+fr[3][1].toFixed(1)+' points off, against '+fr[0][1].toFixed(1)+' for a team with few.</p>'+whyBars(fr,function(v){return v.toFixed(1);},Math.max.apply(null,fr.map(function(r){return r[1];}))*1.05,0)+'<p class="pool-n">Typical miss in points per 100, by the share of a team’s minutes that went to men with no D1 season the year before. '+span+'. Lower is better.</p></section>';
+    h+='<section class="card full"><details class="posn"><summary>How the test works, and what it can’t say</summary><p>Every guess knows who played and how much, because the question is whether the ratings are right about the players, not whether anyone saw the injuries coming. To forecast games, use <a href="#predictions">Predictions</a>.</p><p>No season is graded with weights that had seen it: each season’s ratings use weights learned on earlier seasons only, and each guess is set on the other seasons. Every guess also knows how many minutes went to men with no season before, and how good the program was. The team guess is last season’s rating of the team, pulled toward average.</p><p>It is a team test. Add up five or ten players and the noise cancels. One player’s rating has more of it, so treat two men a point apart as even.</p></details></section>';
+    pending.push(whyDots,whyGame);
+    return {html:h,cur:'allsavant'};
+  });
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-whym],[data-whyb],[data-whyc],[data-whyn]'),b;
+  if(t){
+    if(t.dataset.whym){WY.m=t.dataset.whym;document.querySelectorAll('[data-whym]').forEach(function(x){x.setAttribute('aria-pressed',x===t);});whyDots();}
+    if(t.dataset.whyb)whyPick(t.dataset.whyb);
+    if(t.dataset.whyc!=null&&WY.said==null){WY.said=+t.dataset.whyc;WY.of++;if(WY.pair[WY.said].r>WY.pair[1-WY.said].r)WY.right++;whyGame();}
+    if(t.dataset.whyn){whyDeal();whyGame();}
+    return;
+  }
+  if(b=e.target.closest('#whyd')){
+    var r=b.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,k=null,best=700,L=whyRows(),own=whyTeam(L);
+    WD.xy.forEach(function(q,i){var s=(q[0]-x)*(q[0]-x)+(q[1]-y)*(q[1]-y);if(own&&L[i].id!==own)s+=300;if(s<best){best=s;k=i;}});
+    if(k!=null){WY.i=k;whyDots();}
+  }
+});
+document.addEventListener('change',function(e){if(e.target.id==='whys'){WY.s=e.target.value;WY.i=null;whyDots();}});
+document.addEventListener('input',function(e){if(e.target.id==='whyteam'){WY.team=e.target.value;WY.i=null;whyDots();}});
+
+/* ---------- the top 20 ---------- */
+/* The best seasons at any position: the player rating times possessions, every game in full (savant-cbb.js, topSeasons). The rating
+   page says how good a man is per possession; this one also asks how much of it his team got. */
+function vTop20(){
+  var sn=S.season;
+  return load('s/'+sn+'.json').then(function(d){
+    var T=M.topSeasons(d,20),over=seasonOver(sn),P=d.players,st=statOf('prtg');
+    var h='<section class="trow"><div><h1>Top 20 players'+(over?'':', so far')+'</h1><p class="sub">The best seasons of '+esc(sn)+' at any position: how good he was, times how much he played. Sitting out garbage time doesn’t count against him. The model’s view, not a verdict.</p></div></section>'+bestTabs('top-20');
+    h+='<div class="ctrls t20c">'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+'</div>';
+    if(!T||!T.rows.length)return {html:h+empty(T?'No qualified players yet.':'The Top 20 comes with this season’s next update.'),cur:'allsavant'};
+    var young=T.rows.filter(function(r){return M.unsettled(d,st,r.i)!=null;}).length;
+    h+='<p class="pool-n">'+(over?'':'Through '+esc(dateShort(d.through))+'. ')+'Points added over an average D1 player in the same playing time, every game counted in full. Pool: all '+n0(T.of)+' qualified D1 players (30% of team minutes).'+(young?' Striped bars are unsettled: '+(young===T.rows.length?'nobody here has':n0(young)+(young===1?' player here has not':' players here have not'))+' played '+st.k+' games yet.':'')+'</p>';
+    h+='<ol class="prk t20">'+T.rows.map(function(r){
+      var p=P[r.i],gp=M.unsettled(d,st,r.i);
+      return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+r.rank+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(gp!=null?'h':'')+'" style="width:'+Math.max(1,100*r.total/T.rows[0].total).toFixed(1)+'%"></i></span></span><span class="od"><span>Rating '+sg(r.rating)+'</span><span>'+p[C.gp]+(p[C.gp]===1?' game, ':' games, ')+n0(r.poss)+' poss.'+'</span>'+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+'</span><span class="rv">'+num(r.total)+'</span></a></li>';
+    }).join('')+'</ol>';
+    var a=T.rows[0];
+    h+='<details class="posn"><summary>How the number is worked out</summary><p>Each man’s <a href="#ratings">player rating</a> is points per 100 possessions against an average D1 player, on one scale for every position. Multiply it by his possessions. For '+esc(P[a.i][C.name])+': '+sg(a.rating)+' times '+n0(a.full)+' possessions, divided by 100, is '+num(a.total)+'.</p>'+(sn<'2024-25'?'':'<p>Blowouts: stars sit once a game is decided, so each game counts in full, at the share of it he plays while it is still undecided. '+esc(P[a.i][C.name])+' played '+n0(a.poss)+' possessions, which count as '+n0(a.full)+'.</p>')+'<p>Playing time still counts, so a star who missed games or plays fewer minutes in close ones ranks lower here than on the <a href="#ratings">ratings page</a>. It counts this season only. The rating also reads his team’s strength and, until he has played a lot, his recruiting stars. All-Savant Teams use Savant value, which compares each man with his own position instead. Players a few points apart are even.'+(sn<'2024-25'?' '+esc(sn)+' is box score only and counts the possessions each man played, blowouts included, because lineups start in 2024-25.':'')+'</p></details>';
+    return {html:h,cur:'allsavant'};
+  });
+}
 var navtog=$('#navtog');
 function setNav(c,save){document.documentElement.classList.toggle('nav-collapsed',c);var t=c?'Expand sidebar':'Collapse sidebar';navtog.setAttribute('aria-expanded',String(!c));navtog.title=t+' ( [ )';navtog.querySelector('.vh').textContent=t;if(save){try{localStorage.setItem('cbs-nav',c?'1':'0');}catch(e){}}}
 navtog.addEventListener('click',function(){setNav(!document.documentElement.classList.contains('nav-collapsed'),true);});
@@ -1146,7 +1812,7 @@ setNav(saved==null?window.innerWidth<1100:saved==='1',false);
 function fit(){q.placeholder=window.innerWidth<520?'Search':'Search players and teams';}
 window.addEventListener('resize',function(){fit();if(pending.length)pending.forEach(function(f){f();});});
 readScale();fit();
-if(window.wceLoad)wceLoad.plan(['registry','index','search','links','honours'].map(function(f){return API+f+'.json';}).concat(/^#teams/.test(location.hash)?[API+'teams/*']:/^#all/.test(location.hash)?[API+'allsavant/*']:/^#(team|player)-/.test(location.hash)?[API+(/^#p/.test(location.hash)?'p/*':'teams/*'),API+'s/*',[API+'t/*',2e5]]:[API+'s/*',API+'teams/*',API+'allsavant/*']));
+if(window.wceLoad)wceLoad.plan(['registry','index','search','links','honours'].map(function(f){return API+f+'.json';}).concat(/^#teams/.test(location.hash)?[API+'teams/*']:/^#all/.test(location.hash)?[API+'allsavant/*']:/^#ratings\/why/.test(location.hash)?[API+'rating-proof.json',API+'rating-proof-now.json',API+'s/*']:/^#(rat|top)/.test(location.hash)?[API+'s/*']:/^#pred/.test(location.hash)?[API+'predictions/now.json',API+'predictions/accuracy.json']:/^#(team|player)-/.test(location.hash)?[API+(/^#p/.test(location.hash)?'p/*':'teams/*'),API+'s/*',[API+'t/*',2e5]]:[API+'s/*',API+'teams/*',API+'allsavant/*']));
 Promise.all([load('registry.json'),load('index.json'),load('search.json'),load('links.json').catch(function(){return {};}),load('honours.json').catch(function(){return {};})]).then(function(a){
   REG=a[0];IDX=a[1];SEARCH=a[2];LINKS=a[3]||{};HON=a[4]||{};REG.stats.forEach(function(s){BYK[s.key]=s;});
   SEARCH.teams.forEach(function(t){TEAMS[t[0]]={name:t[1],abbr:t[2],conf:t[3],color:t[5]};});
