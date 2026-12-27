@@ -42,6 +42,7 @@ from collections import defaultdict
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pfr_charted import charted_only
 from teams import canon
 
 RAW = os.environ.get('NFL_RAW', 'raw')
@@ -82,11 +83,58 @@ def _read(kind, y, raw, weeks=None):
             for c in ('team', 'opponent'):
                 if c in df.columns:
                     df[c] = df[c].map(canon)         # OAK is LV, as the play-by-play has it
+            if kind == 'def':
+                df = charted_only(df, '%d defenders' % y)
             _CACHE[key] = df
     df = _CACHE[key]
     if df is None or weeks is None:
         return df
     return df[df.week.isin(weeks)]
+
+
+def uncharted(y, raw=RAW):
+    """{(week, team)} of the games played whose defenders nobody has charted: the ones pfr_charted.py finds, and the ones
+    the charting file does not have yet. It runs behind the stat table (on Dec 22 2026 it had 1 of week 15's 16 games),
+    and a week nobody has charted is not a week nobody was thrown at (B568)."""
+    return _not_in('def', y, raw)
+
+
+def _not_in(kind, y, raw):
+    key = ('out', kind, y, raw)
+    if key not in _CACHE:
+        d, t = _read(kind, y, raw), _weekly_table(y, raw)
+        _CACHE[key] = set() if d is None or t is None else \
+            {(int(w), canon(x)) for w, x in zip(t.week, t.team) if isinstance(x, str)} - {(int(w), x) for w, x in zip(d.week, d.team)}
+    return _CACHE[key]
+
+
+def _left_out(y, raw, weeks=None):
+    """What a defender did in the games nobody charted, to come off what his charted counts are set against:
+    ({gsis id: sacks, balls played, tackles, games charted}, {pfr id: snaps on defense, games charted}).
+    The snap counts can be a game behind the stat table, so his games are the ones either of them has."""
+    out = {k for k in uncharted(y, raw) if weeks is None or k[0] in weeks}
+    p = os.path.join(raw, 'snaps_%d.csv' % y)
+    if not out:
+        return {}, {}
+
+    def split(df):
+        df = df[df.week.isin(weeks)] if weeks is not None else df
+        gone = pd.Series([(int(w), canon(t)) in out for w, t in zip(df.week, df.team)], index=df.index, dtype=bool)
+        return df.assign(gone=gone)
+    t = split(_weekly_table(y, raw))
+    t = t.assign(sk=t.def_sacks.fillna(0) * t.gone, tk=(t.def_tackles_solo.fillna(0) + t.def_tackle_assists.fillna(0)) * t.gone,
+                 ball=(t.def_interceptions.fillna(0) + t.def_pass_defended.fillna(0)) * t.gone)
+    stats = t.groupby('player_id')[['sk', 'tk', 'ball']].sum().to_dict('index')
+    for i, w in t[~t.gone].groupby('player_id').week.agg(set).items():
+        stats[i]['in'] = w
+    snaps = {}
+    if os.path.exists(p):
+        s = pd.read_csv(p, usecols=['game_type', 'week', 'team', 'pfr_player_id', 'defense_snaps'], low_memory=False)
+        s = split(s[(s.game_type == 'REG') & s.pfr_player_id.notna()])
+        snaps = {i: {'s': v} for i, v in (s.defense_snaps * s.gone).groupby(s.pfr_player_id).sum().items()}
+        for i, w in s[~s.gone].groupby('pfr_player_id').week.agg(set).items():
+            snaps[i]['in'] = w
+    return stats, snaps
 
 
 def _weekly_table(y, raw):
@@ -96,9 +144,10 @@ def _weekly_table(y, raw):
         if not os.path.exists(p):
             _CACHE[key] = None
         else:
-            df = pd.read_csv(p, usecols=['player_id', 'season_type', 'week', 'receptions', 'targets',
+            df = pd.read_csv(p, usecols=['player_id', 'season_type', 'week', 'team', 'receptions', 'targets',
                                          'attempts', 'sacks_suffered', 'def_tackles_solo',
-                                         'def_tackle_assists'], low_memory=False)
+                                         'def_tackle_assists', 'def_sacks', 'def_interceptions',
+                                         'def_pass_defended'], low_memory=False)
             _CACHE[key] = df[df.season_type == 'REG']
     return _CACHE[key]
 
@@ -111,6 +160,9 @@ def _receiving_totals(y, raw, weeks=None):
         return {}
     if weeks is not None:
         df = df[df.week.isin(weeks)]
+    out = _not_in('rec', y, raw)             # his catches in a game not charted yet are not catches without a broken tackle
+    if out:
+        df = df[[(int(w), canon(t)) not in out for w, t in zip(df.week, df.team)]]
     g = df.groupby('player_id')[['receptions', 'targets']].sum()
     return {pid: (float(r.receptions or 0), float(r.targets or 0)) for pid, r in g.iterrows()}
 
@@ -224,6 +276,7 @@ def season_rows(y, by_pfr, raw=RAW, weeks=None):
             d[c] = pd.to_numeric(d[c], errors='coerce').fillna(0)
         g = d.groupby('pfr_player_id')[cols].sum()
         tackles = _tackle_totals(y, raw, weeks)
+        gone, benched = _left_out(y, raw, weeks)
         for pid, r in g.iterrows():
             gid = by_pfr.get(pid)
             if not gid:
@@ -242,7 +295,11 @@ def season_rows(y, by_pfr, raw=RAW, weeks=None):
                 row['def_dadot'] = r._ay_t / tgt
             if cmp_:
                 row['def_yds_cmp'] = yds / cmp_
-            att = max(tackles.get(gid, 0.0), r.def_tackles_combined) + r.def_missed_tackles
+            x, b = gone.get(gid) or {}, benched.get(pid) or {}
+            if gone or benched:
+                row.update(def_chart_g=len(x.get('in', set()) | b.get('in', set())), def_out_s=b.get('s', 0.0),
+                           def_out_sk=x.get('sk', 0.0), def_out_ball=x.get('ball', 0.0))
+            att = max(tackles.get(gid, 0.0) - x.get('tk', 0.0), r.def_tackles_combined) + r.def_missed_tackles
             if att:
                 row['def_m_tkl_percent'] = r.def_missed_tackles / att
             out[(gid, y)].update(row)

@@ -2468,6 +2468,26 @@
    "bugs": [
     "B566"
    ]
-  }
+  },
+   {
+    "id": "nfl charted defensive rates: which games count (ctgt, ctgtsnap, ctgtcov, ycs, ycovsnap, prss, prsssnap, prsspass, hrry, qbkd, prod, blitz, blitzrate, ballrate, mtklpct, prsshr, covepa, rushepa)",
+    "definition": "PFR's charted counts over the games and snaps PFR has charted. A game is charted once any defender in it has a target, a hurry or a hit. A game missing from the file, or in it with sacks and tackles alone, is left out of the count and of what it is divided by.",
+    "covers": "the season in progress for every row; covepa and rushepa 2018 on once the past seasons are rebuilt; prsshr 2018 on",
+    "inputs": "nflverse advstats_week_def and _rec, stats_player_week, snap_counts",
+    "second_calc": "Counted again from the raw files with plain csv code: 1,968 card values of 2026 (ctgt, ctgtsnap, prss, prsssnap), 0 off. adjepa/check.py counts covepa and rushepa its own way: 920 men, largest gap 0.00001",
+    "totals": "Dec 22 2026 files: 224 games played, 204 charted, 5 in the file with sacks alone, 15 not in it. 310 qualified men's targets per 100 snaps rise by a median of 8.5%. The quietest charted game of 2018 to 2026 has 32 targets, hurries and hits",
+    "cases": "tests_b534.py (a made-up season: one charted game, one with sacks alone, one missing), tests_adjepa.py: a sacks-only game",
+    "outside": "finished seasons read PFR's own season file, and no 2018 to 2025 value of these rows but the pressure share moved",
+    "gate": "the refresh runs adjepa/check.py; the build names every uncharted game in its log",
+    "checks": [
+     "pipeline/football/tests_b534.py",
+     "pipeline/football/tests_adjepa.py",
+     "pipeline/football/adjepa/check.py"
+    ],
+    "bugs": [
+     "B534",
+     "B568"
+    ]
+   }
   ]
 }
