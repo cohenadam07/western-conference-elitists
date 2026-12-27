@@ -2683,6 +2683,23 @@
    ]
   },
   {
+   "id": "cbb.top20 (CBB Savant): the Top 20 page's points over an average player",
+   "definition": "The player rating (points per 100 possessions against an average D1 player) times his possessions, divided by 100. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. Ranked across all positions; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
+   "covers": "the 20 best of every season on the site, 2009-10 on (not 2011-12 or 2012-13), from every qualified D1 player (30% of team minutes)",
+   "inputs": "the published season tables: values.prtg and samples.poss_g, on_poss, off_poss, on_poss_g and off_poss_g. Worked out on the page (public/savant-cbb.js, topSeasons), never stored",
+   "second_calc": "tools/savant-cbb/top20.mjs adds up offense and defense apart and finds the best 20 of every season a second way",
+   "totals": "every list has 20 names, ranked with ties shared",
+   "cases": "five hand-worked players, an average man at zero whatever he plays, a man who sits out garbage time level with one who never sees any, seasons and men without lineups, a tie in two file orders, players left out (not qualified, no rating, no possessions), a season with no ratings and one with nobody qualified (tools/savant-cbb/top20.mjs)",
+   "outside": "AP All-America teams, 2020-21 to 2025-26: 53 of the 91 men named are in its top 15 that season, against 46 for the rating alone and 37 for Savant value. The Wooden Award winner is in the top 20 in all 14 seasons to 2024-25, 12 times in the top five",
+   "gate": "the player rating's own gates; npm run check:savant-cbb",
+   "checks": [
+    "tools/savant-cbb/top20.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
    "id": "cbb.rating-proof (CBB Savant): Why it matters, the player rating against how teams did the season after",
    "definition": "Each team a season, guessed from last season's numbers of the men who played for it: five times their player ratings averaged by this season's possessions, with the share of possessions by men with no season before and the program's rating the year before, on a straight line set on the other seasons. The same with points per game, and with last season's team rating alone. Typical miss is the root of the mean squared gap to the team's net rating; pairs is the share of two-team pairs within a season in the right order, a tie counting half. The groups are how much too high or low the rating was, from every game of the season after, with a 95% range.",
    "covers": "3,190 D1 teams, 2017-18 to 2025-26, and the season in progress once 300 teams have played. A program's first season in D1 is left out",

@@ -22,6 +22,7 @@
 | `05d-ratings.js` | the player ratings page (`#ratings`), the tabs it shares with the All-Savant Teams, and the card's breakdown |
 | `05e-accuracy.js` | the Predictions tab's "How accurate?" charts (`#predictions/accuracy`) |
 | `05f-why.js` | why the player rating matters (`#ratings/why`) |
+| `05g-top20.js` | the Top 20 page (`#top-20`): the player rating times possessions played, worked out in `public/savant-cbb.js` |
 | *(theme)* `shared/sidebar.js` | the sidebar's collapse button, `[` shortcut and remembered state |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |
