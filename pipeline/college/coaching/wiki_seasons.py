@@ -113,6 +113,33 @@ def person(v):
     return (name or None), link, interim
 
 
+COUNT = re.compile(r"\b(first|final|last)\s+(\d+)\s+games?\b|^\W*(\d+)\s+games?\b", re.I)
+
+
+def men(ib):
+    """Every head coach the infobox names, in its order: [{name, title, interim, first, last}]. first/last: "(First 9 games)",
+    "(interim; final 5 games)", "(8 games)", when it says how many were his (B163)."""
+    vals = [ib.get(k) for k in ("head_coach", "hcoach", "head_coach2", "hcoach2", "head_coach3", "hcoach3")]
+    out = []
+    for v in vals:
+        raw = W.strip_refs(v or "")
+        m = re.match(r"\s*\{\{\s*(?:ubl|unbulleted list|plainlist)\s*\|(.*)\}\}\s*$", raw, re.S | re.I)
+        parts = W.split_top(m.group(1)) if m else [raw]
+        for part in parts:
+            at = [x.start() for x in re.finditer(r"\[\[", part)]
+            for seg in ([part[a:b] for a, b in zip(at, at[1:] + [len(part)])] if len(at) > 1 else [part]):
+                name, link, interim = person(seg)
+                if not name:
+                    continue
+                name = re.split(r"\s*[(,/]| first \d| remainder", name)[0].strip()
+                note = W.plain(re.sub(r"\[\[.*?\]\]", "", seg))
+                c = COUNT.search(re.sub(r"^[^(]*\(", "", note))
+                kind = (c.group(1) or "first").lower() if c else None
+                n = int(c.group(2) or c.group(3)) if c else None
+                out.append(dict(name=name, title=link, interim=interim, first=n if kind == "first" else None, last=n if kind in ("final", "last") else None))
+    return out
+
+
 def parse():
     C = candidates()
     out = {}
@@ -132,6 +159,8 @@ def parse():
             if not ib:
                 continue
             name, link, interim = person(ib.get("head_coach") or ib.get("hcoach"))
+            if not name and men(ib):                # a list in one field, "{{ubl|[[Chris Holtmann]] (first 25 games)|[[Jake Diebler]]}}"
+                name, link, interim = (men(ib)[0][k] for k in ("name", "title", "interim"))
             if not name:
                 continue
             ok += 1
@@ -145,7 +174,7 @@ def parse():
             lead = rec["wikitext"][rec["wikitext"].find("'''"):][:2500]
             out.setdefault(tid, {})[s] = dict(coach=name, coach_title=link, interim=interim,
                                              w=int(m.group(1)) if m else None, l=int(m.group(2)) if m else None,
-                                             assistants=asst, source_url=W.page_url(rec["resolved"]),
+                                             assistants=asst, men=men(ib), source_url=W.page_url(rec["resolved"]),
                                              lead_interim=bool(re.search(r"interim head coach|acting head coach", lead, re.I)))
     json.dump(out, open(os.path.join(OUT, "wiki", "seasons.json"), "w"))
     W.log(f"team-season articles: {n} found, {ok} with a head coach")

@@ -2523,6 +2523,40 @@
    "bugs": [
     "none"
    ]
-  }
+  },
+   {
+    "id": "CBB Coaching Savant: a season two head coaches shared",
+    "definition": "When a season's article names two head coaches, each has the games he coached: the split is where a source's record for one of them (the program's year table, ESPN's coach page, or \"first 9 games\" in the article) is exactly the record of the season's opening or closing games. Where no source gives it, or the games fit more than one split, the season stays with one man and is marked unconfirmed.",
+    "covers": "23 seasons from 2008-09 to 2024-25 are newly split, for example Wisconsin 2015-16, UCLA 2018-19 and Ohio State 2023-24. About 30 more name two men with no usable record and are not split.",
+    "inputs": "Wikipedia season articles (head_coach, head_coach2) and program year tables; ESPN coach pages; the season's game results",
+    "second_calc": "Dec 27 2026: the coach list built twice, with the old rule and the new, and compared season by season: 23 seasons differ and each is one of these. In all 23 the two records add up to the season's games.",
+    "totals": "registry.build(): one coach for every team-game (one_coach_per_team_game)",
+    "cases": "pipeline/college/coaching/test_b519.py TwoMen: Wisconsin 2015-16, Charlotte 2017-18, Kansas 2022-23, and the refusals Utah 2003-04 and Charleston Southern 2023-24",
+    "outside": "the records are the outside sources' own, matched to the games",
+    "gate": "two_men() returns nothing unless a record fits the games exactly; the Bug checks workflow runs the tests",
+    "checks": [
+     "pipeline/college/coaching/test_b519.py"
+    ],
+    "bugs": [
+     "B163"
+    ]
+   },
+   {
+    "id": "CBB Coaching Savant career rank of transition share, transition allowed and what crashing costs",
+    "definition": "A coach's career percentile in these three stats ranks how far each of his seasons was from that season's own middle coach, then averages those. The value shown is still his plain career average.",
+    "covers": "every coach with a career rank in the three stats, all tracked seasons",
+    "inputs": "the coach season rows of the published seasons",
+    "second_calc": "pending the past-season rebuild: the old and new career ranks compared coach by coach",
+    "totals": "a coach exactly at every season's middle has a gap of 0 whichever seasons he coached",
+    "cases": "pipeline/college/coaching/test_b519.py AgainstHisYears",
+    "outside": "none publishes these by coach",
+    "gate": "the Bug checks workflow runs the tests",
+    "checks": [
+     "pipeline/college/coaching/test_b519.py"
+    ],
+    "bugs": [
+     "B521"
+    ]
+   }
   ]
 }
