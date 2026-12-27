@@ -1,11 +1,11 @@
 # College Basketball Savant 1.7.0
 
-## Player rating (Dec 26, 2026; draft, Adam picked "Beside Savant value, as its own stat")
+## Player rating (1.10.0, Dec 27, 2026; Adam picked "Beside Savant value, as its own stat")
 
 How many points per 100 possessions better than an average D1 player a man makes his team, at any position, split into
 offense and defense that add up to it. Stats `prtg`, `prtg_o`, `prtg_d`; the Player ratings page (`/cbb-savant#ratings`, a
-tab beside the All-Savant Teams); a tile and "What his rating is made of" on the card; Leaders, the Lab and the connector's
-answers (no tool text added). Savant value, the All-Savant Teams and every past honour are untouched.
+tab beside the All-Savant Teams); a tile and "What his rating is made of" on the card; Leaders, the Lab and the connector,
+which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; Adam, Dec 27). Savant value, the All-Savant Teams and every past honour are untouched.
 
 - **Code:** `pipeline/college/player_rating.py` (its docstring is the method), weights in `seed/player_rating.json`.
 - **Always against all of D1** (`C.POOL`).
@@ -19,7 +19,7 @@ answers (no tool text added). Savant value, the All-Savant Teams and every past 
   seasons, against their own rating at season's end: typically 3.2 points off after 2 games, 2.3 after 5 or 6, 1.7 after 10 (77% within 2),
   1.3 after 13 to 15. "Likely to settle at" is his games of it and two of the average (`C.GAMES_PULL`).
 - **A rate, not a total.** A man at 55% of the minutes can rank above a star at 90%, so the page ranks only men on at
-  least half their team's minutes (`RANK_MIN`, 05d-ratings.js) and shows each man's share. Minutes and usage are already in
+  least half their team's minutes (`RATED_SHARE`, savant-cbb.js; the page and the connector share it) and shows each man's share. Minutes and usage are already in
   the rating; adding more of either gains .003 at best over ten seasons.
 - **Tests** (weights from earlier seasons only, next season's games by who played, nothing else known; average miss in
   points per 100, 2025-26 / 2026-27 through Dec 23): this 12.64 / 13.12; our own stand-in for EvanMiya's published recipe
@@ -37,8 +37,8 @@ answers (no tool text added). Savant value, the All-Savant Teams and every past 
   `rating-proof.json.gz` is rebuilt once a summer (`rating_proof.py build DIR`, after `player_rating.py fit`), `rating-proof-now.json.gz` every refresh.
 - **Known soft spots:** defense beyond steals, blocks and rebounds; high-usage guards run about half a point high; it is
   low on one-year scorers who pass and defend little (Dalton Knecht 2023-24 is 51st; he was 120th while his Northern Colorado season counted).
-- **To ship:** after 1.9.0. Merge, then `build.py --revalue` on the 15 finished seasons with cbb-bundles as COLLEGE_HOME
-  (no raw data), then a refresh for the season in progress. It and `college_value.py` share features: a change to Savant
+- **Shipped** on Adam's go, Dec 27, 2026 (PR 361), after 1.9.0, with the 15 finished seasons rebuilt in the same change (`build.py --revalue`,
+  cbb-bundles as COLLEGE_HOME, no raw data) and a refresh for the season in progress. It and `college_value.py` share features: a change to Savant
   value's features, settle points or positions means `player_rating.py fit` again. Each summer: `fit DIR`, then `rating_proof.py build DIR`.
 
 ## Predictions (1.9.0, Dec 26, 2026)

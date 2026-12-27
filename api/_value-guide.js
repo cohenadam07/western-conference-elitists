@@ -56,3 +56,19 @@ export const valueNotes = (sport) => [VALUE_GUIDE[sport].what, VALUE_GUIDE[sport
 
 /** One line, for a result where Savant value is one number among many. */
 export const VALUE_SHORT = 'Savant value is a season total, how well he played times how much, against a replacement-level player at his position: the most valuable seasons, not the best players.'
+
+// ---- the college player rating (Dec 27 2026) ----
+// Adam: "Make sure you update the connector and stuff so it knows what this is and what to use it for." These are the only
+// words for it. tools/savant-mcp/ratingguide.mjs holds each claim to the model and to the published proof (rating-proof.json).
+export const RATING_KEYS = ['prtg', 'prtg_o', 'prtg_d']
+export const RATING_SHORT = 'Player rating is how good he has been per possession this season, on one scale for every position; Savant value is what his season has added up to at his position.'
+export const RATING_GUIDE = {
+  what: 'The player rating is how many points per 100 possessions better than an average D1 player a man makes his team, at any position: his offensive rating plus his defensive rating. It is a rate, not a total, so it does not reward minutes.',
+  use: 'Use it for who has been the best player, for comparing players at different positions, and for what a player may bring to a team next season, transfers included. Use Savant value for whose season has been worth the most at his position, and for All-Savant Teams.',
+  counts: "What counts: opponent-adjusted scoring, passing and turnovers, rebounding, and steals and blocks, with his team's strength, his role, recruiting stars and position. From 2024-25, what his lineups did beyond that is added. It uses that season only.",
+  early: 'Unsettled until he has played 10 games: after 2 games it is typically 3.2 points from where he ends the season, after 10 games 1.7. Players a point or so apart are a tie.',
+  misses: "What it misses: defense beyond steals, blocks and rebounds. For the next season it runs about half a point low on freshmen and more than a point high on stars of weak teams.",
+  proof: "Why it matters: add up a team's players by last season's ratings and it names the better of two teams 85% of the time, against 80% for points per game (2017-18 to 2025-26). https://wcehoops.com/cbb-savant#ratings/why shows it. It has not been tested against other sites' player ratings, so never say it beats one.",
+}
+/** The whole account, for a list ranked by the rating. */
+export const ratingNotes = () => [RATING_GUIDE.what, RATING_GUIDE.use, RATING_GUIDE.counts, RATING_GUIDE.early, RATING_GUIDE.misses, RATING_GUIDE.proof]

@@ -112,6 +112,22 @@
     return s && ok(s[i]) && +s[i] < stat.k ? +s[i] : null
   }
 
+  /* The player rating's national ranking, one rule for the page and the connector: qualified men on at least half their
+     team's minutes. The rating is per possession, so without a floor a bench man can sit among the stars. 50% keeps
+     every AP All-American of 2020-21 to 2025-26; 60% loses two. */
+  const RATED_SHARE = 50
+  function rated(doc, i, key) {
+    const c = doc.values[key || 'prtg'], s = doc.values.min_share
+    return !!(c && s && doc.players[i][COL.qual] && ok(c.r[i]) && ok(s.r[i]) && +s.r[i] >= RATED_SHARE)
+  }
+  function ratingRank(doc, i, key) {
+    if (!rated(doc, i, key)) return null
+    const c = doc.values[key || 'prtg'].r
+    let n = 0, up = 0
+    for (let j = 0; j < c.length; j++) if (rated(doc, j, key)) { n++; if (+c[j] > +c[i]) up++ }
+    return { rank: up + 1, of: n }
+  }
+
   function display(stat, v, per = 70) {
     if (!ok(v)) return null
     v = +v
@@ -304,5 +320,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, display, row, withWithout, coverage, spots }
+  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })
