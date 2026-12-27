@@ -145,6 +145,56 @@ test('likely to settle at: his games of it and two of the average', () => {
   assert.equal(M.likely(doc, {}, st, 1, [0, 1, 2], {}), null)
 })
 
+/* "Why it matters" (rating_proof.py): what its two files say, worked out again */
+const PROOF = path.join(DIR, 'rating-proof.json.gz'), NOW = path.join(DIR, 'rating-proof-now.json.gz')
+const judged = (d, m) => {
+  let sq = 0, ok = 0, n = 0
+  d.net.forEach((v, i) => { sq += ((d[m][i] - v) / 10) ** 2; for (let j = 0; j < i; j++) if (d.s[i] === d.s[j] && v !== d.net[j]) { n++; const x = (d[m][i] - d[m][j]) * (v - d.net[j]); ok += x > 0 ? 1 : x === 0 ? 0.5 : 0 } })
+  return [Math.sqrt(sq / d.net.length), 100 * ok / n]
+}
+
+test('why it matters: the numbers the page gives, and the sentences it writes about them', { skip: !existsSync(PROOF) }, (t) => {
+  const d = gz(PROOF), G = d.groups
+  for (const m of ['rating', 'points', 'team']) {
+    const [miss, pairs] = judged(d, m)
+    assert.ok(Math.abs(miss - d.judge[m][0]) < 0.02 && Math.abs(pairs - d.judge[m][1]) < 0.2, `${m}: ${miss} and ${pairs} against ${d.judge[m]}`)
+    t.diagnostic(`${m}: ${miss.toFixed(2)} off, ${pairs.toFixed(1)}% of pairs`)
+  }
+  assert.ok(d.judge.rating[0] < d.judge.team[0] && d.judge.team[0] < d.judge.points[0], 'the rating is no longer the best of the three: rewrite 05f-why.js')
+  const sure = (k) => Math.abs(G[k][0]) > G[k][1]
+  assert.ok(!sure('up') && !sure('side') && !sure('down'), 'the page says it is fair to men who change teams')
+  assert.ok(sure('fr') && G.fr[0] < 0, 'the page says it sells freshmen short')
+  assert.ok(sure('starweak') && G.starweak[0] > 0, 'the page says it is too kind to stars on weak teams')
+  const off = (lo, hi) => { const i = d.new.map((v, k) => k).filter((k) => d.new[k] >= lo && d.new[k] < hi); return Math.sqrt(i.reduce((a, k) => a + ((d.rating[k] - d.net[k]) / 10) ** 2, 0) / i.length) }
+  assert.ok(off(40, 101) > off(0, 10) + 0.3, 'the page says new faces are the hard part')
+})
+
+test('why it matters: every guess for the season in progress, from the published tables', { skip: !existsSync(NOW) }, (t) => {
+  const d = gz(NOW), s = d.seasons[0], y = +s.slice(0, 4) - 1, last = `${y}-${String(y + 1).slice(2)}`, L = gz(PROOF).line
+  const now = all.find((x) => x.season === s), was = all.find((x) => x.season === last)
+  const old = new Map(), club = new Map(teamsOf(last).map((x) => [String(x.id), +x.net]))
+  was.players.forEach((p, i) => { if (+was.samples.poss[i] > 0 && !old.has(p[C.id]) && M.ok(was.values.prtg.r[i])) old.set(p[C.id], +was.values.prtg.r[i]) })
+  const sum = new Map(), seen = new Set()
+  now.players.forEach((p, i) => {
+    const w = +now.samples.poss[i] || 0
+    if (!(w > 0) || seen.has(p[C.id])) return
+    seen.add(p[C.id])
+    const g = sum.get(p[C.team]) || { all: 0, fresh: 0, r: 0 }
+    g.all += w
+    if (old.has(p[C.id])) g.r += w * old.get(p[C.id]); else g.fresh += w
+    sum.set(p[C.team], g)
+  })
+  let worst = 0
+  d.t.forEach((k, i) => {
+    const id = d.teams[k][0], g = sum.get(id), f = g.fresh / g.all, [a, b, c, e] = L.rating
+    const x = a + b * 5 * g.r / g.all + c * f + e * f * club.get(id)
+    worst = Math.max(worst, Math.abs(x - d.rating[i] / 10))
+    assert.equal(Math.round(100 * f), d.new[i], `${d.teams[k][1]}: his new men's minutes`)
+  })
+  assert.ok(worst < 0.11, `a guess ${worst} off`)
+  t.diagnostic(`${d.net.length} teams, the furthest ${worst.toFixed(3)} apart`)
+})
+
 test('it is read against all of D1, whatever pool the reader picked', () => {
   const row = (id, pos, v) => { const p = []; p[C.id] = id; p[C.name] = id; p[C.pos] = pos; p[C.qual] = 1; p[C.conf] = '2'; p[C.age] = 20; return { p, v } }
   const people = [['a', 'Guard', 1], ['b', 'Guard', 2], ['c', 'Guard', 3], ['d', 'Guard', 9], ['e', 'Center', 4], ['f', 'Center', 5], ['g', 'Center', 6], ['h', 'Center', 7]].map((x) => row(...x))

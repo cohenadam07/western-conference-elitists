@@ -4,13 +4,16 @@ prediction locked before tip, and a scoreboard that counts only the locked ones.
 
     python3 predictions.py refresh [--sched FILE]     the coming games, the ledger, the page's file (cloud_run.sh)
     python3 predictions.py replay                     the season so far, replayed (forecast.py; under a minute)
+    python3 predictions.py past S [S ...]             finished seasons, replayed, for the accuracy charts (once a year)
 
-Three files in public/cbb/predictions/:
+Files in public/cbb/predictions/:
   locked-<season>.json.gz  the ledger: one row a game. A row is rewritten by each refresh until LOCK_MINUTES before
                            tip, then never again. It is committed to a public repository before the game, so its git
                            history shows what was said and when. Games are never added once that time has passed.
   replay-<season>.json.gz  games played before the ledger began, predicted after the fact from earlier games only
-  now.json.gz              all the page reads: the next three days, the locked scoreboard, and the replay's
+  now.json.gz              what the page opens with: the next three days, the locked scoreboard, and the replay's
+  games-locked-<season>.json.gz, games-replay-<season>.json.gz     every graded game, one array a column: the accuracy charts
+  accuracy.json.gz         the list of those files, with each one's totals
 
 Checks (check): any failure raises and nothing is written, so the page keeps its last good file and cloud_run.sh turns
 the Control Room red. Rules for the count (graded): a game whose tip was moved ahead of its lock, or whose teams or
@@ -230,6 +233,74 @@ def missed(ledger, gm):
     return int((~gm[gm.date >= first].gid.isin(ledger["games"])).sum())
 
 
+# ---------- every graded game, for the accuracy charts ----------
+def tenths(v):
+    return [None if pd.isna(x) else int(round(float(x) * 10)) for x in v]
+
+
+def threes(lg):
+    """{(gid, team): (made, tried)} from three, from the box scores."""
+    t = lg.groupby(["gid", "team"])[["fg3m", "fg3a"]].sum()
+    return {k: (int(a), int(b)) for k, a, b in zip(t.index, t.fg3m, t.fg3a)}
+
+
+def columns(x, season, kind, names, t3):
+    """The graded games as columns. m, the line (l) and the win chance (w, home's) are in tenths; m and l are home margins.
+    h3, h3a, a3, a3a: threes made and tried, home then away, null where the box score is missing.
+    old: the site's team ratings' mean squared miss, on all these games and on those with a line, where a replay has it."""
+    x = x.sort_values(["date", "gid"])
+    T, days = sorted({*x.h, *x.a}), sorted(set(x.date))
+    ti, di = {t: i for i, t in enumerate(T)}, {d: i for i, d in enumerate(days)}
+    return dict(season=season, kind=kind, teams=[[t, *names(t)] for t in T], days=days, d=[di[v] for v in x.date], h=[ti[v] for v in x.h], a=[ti[v] for v in x.a],
+                n=[int(v) for v in x.n], m=tenths(x.pred), w=tenths(100 * x.win.astype(float)), hp=[int(v) for v in x.hp], ap=[int(v) for v in x.ap],
+                l=tenths(-pd.to_numeric(x.spread)), **{k: [(t3.get((g, t)) or (None, None))[i] for g, t in zip(x.gid, x[c])] for k, c, i in (("h3", "h", 0), ("h3a", "h", 1), ("a3", "a", 0), ("a3a", "a", 1))},
+                **({"old": [None if not len(q) else round(float(((q.old - q.actual) ** 2).mean()), 3) for q in (x, x[x.spread.notna()])]} if "old" in x else {}))
+
+
+def totals(d):
+    """A file's own headline, worked out from its columns and nothing else."""
+    m, w, act = np.array(d["m"]) / 10, np.array(d["w"]) / 10, np.array(d["hp"]) - np.array(d["ap"])
+    if not (len({len(d[k]) for k in ("d", "h", "a", "n", "m", "w", "hp", "ap", "l", "h3", "h3a", "a3", "a3a")}) == 1 and (act != 0).all() and (np.abs(m) < 75).all() and ((w >= 0) & (w <= 100)).all()):
+        raise SystemExit(f"predictions: the {d['kind']} games of {d['season']} do not add up")
+    if any(a is not None and not 0 <= a <= b <= 90 for k in "ha" for a, b in zip(d[k + "3"], d[k + "3a"])):
+        raise SystemExit(f"predictions: a {d['kind']} game of {d['season']} has impossible three-point shooting")
+    if (((m > 0) & (w < 50)) | ((m < 0) & (w > 50))).any():
+        raise SystemExit(f"predictions: a {d['kind']} game of {d['season']} has a favorite with the smaller chance")
+    pick = np.where(w == 50, np.sign(m), np.sign(w - 50))
+    return dict(f=f"games-{d['kind']}-{d['season']}", season=d["season"], kind=d["kind"], n=len(m), lines=sum(v is not None for v in d["l"]), first=d["days"][0], last=d["days"][-1],
+                won=int((pick == np.sign(act)).sum()), picks=int((pick != 0).sum()), miss=ms(m - act))
+
+
+def names(season):
+    T = {str(t["id"]): t for t in F.rd("cbb", "teams", season)["teams"]}
+    return lambda t: (T[t]["name"], T[t]["abbr"])
+
+
+def list_files(new):
+    """accuracy.json: every games file there is, newest season first, the locked record ahead of a replay. new: {file: columns}"""
+    have = {f[:-8] for f in os.listdir(OUT) if f.startswith("games-")} if os.path.isdir(OUT) else set()
+    docs = [new.get(f) or load(f + ".json.gz") for f in have | set(new)]
+    return dict(files=[totals(d) for d in sorted(docs, key=lambda d: (d["season"], d["kind"] == "locked"), reverse=True)])
+
+
+def replayed(season):
+    """A season's replay as the scoreboard's rows: each day from earlier games only, rounded as the page rounds."""
+    x, _ = F.judged(F.replays(season), season)
+    gm = F.games(season).set_index("gid")
+    return x.assign(old=x.gid.map(F.site(season)), n=(x.home == 0).astype(int), hp=x.gid.map(gm.hp), ap=x.gid.map(gm.ap), pred=x.pred.round(1), win=x.win.round(3))
+
+
+def save_games(docs):
+    index = list_files(docs)         # raises before anything is written
+    for f, d in docs.items():
+        save(f + ".json.gz", d)
+    save("accuracy.json.gz", index)
+
+
+def past(seasons):
+    save_games({f"games-replay-{s}": columns(replayed(s), s, "replay", names(s), threes(F.logs(s))) for s in seasons})
+
+
 # ---------- the gate ----------
 def check(old, new, up, sched, model, now):
     cut = now + dt.timedelta(minutes=LOCK_MINUTES)
@@ -271,17 +342,23 @@ def refresh(season, sched=None, now=None):
     used = {t for g in up + rec + (replay or {}).get("rec", []) for t in (g["h"], g["a"])}
     doc = dict(season=season, made=stamp(now), through=model.gm.date.max(), n_teams=len(model.r), lock=LOCK_MINUTES, other=other,
                teams={t: model.team(t) for t in sorted(used)}, up=up, score=score, rec=rec, replay=replay)
+    games = {f"games-locked-{season}": columns(done, season, "locked", lambda t: (model.T[t]["name"], model.T[t]["abbr"]), threes(model.S.lg))} if len(done) else {}
+    index = list_files(games)
+    mine = [t for t in index["files"] if t["season"] == season and t["kind"] == "locked"]
+    if len(done) and (mine[0]["n"] != len(done) or (not score["no_line"] and abs(mine[0]["miss"] - score["us"]) > .011)):
+        raise SystemExit(f"predictions: the accuracy charts say {mine[0]}, the scoreboard {score['n']} games and {score['us']}")
     save(f"locked-{season}.json.gz", ledger)
     save("now.json.gz", doc)
+    for f, d in games.items():
+        save(f + ".json.gz", d)
+    save("accuracy.json.gz", index)
     print(f"predictions: {len(up)} coming games, {other} against teams outside D1, {len(ledger['games'])} locked, {score['n']} graded, {score['missed']} missed, {score['void']} void")
 
 
 def replay(season):
     """What the page shows until the ledger has games: the season so far, each day from earlier games only."""
-    x, _ = F.judged(F.replays(season), season)
-    gm = F.games(season).set_index("gid")
-    x["old"], x["n"] = x.gid.map(F.site(season)), (x.home == 0).astype(int)
-    x["hp"], x["ap"] = x.gid.map(gm.hp), x.gid.map(gm.ap)
+    x = replayed(season)
+    save_games({f"games-replay-{season}": columns(x, season, "replay", names(season), threes(F.logs(season)))})
     save(f"replay-{season}.json.gz", dict(score=stats(x), rec=recent(x)))
     print({k: v for k, v in stats(x).items() if k not in ("weeks", "cal")})
 
@@ -291,5 +368,7 @@ if __name__ == "__main__":
     S = os.environ.get("CBB_SEASON") or C.CURRENT
     if sys.argv[1] == "replay":
         replay(S)
+    elif sys.argv[1] == "past":
+        past(sys.argv[2:])
     else:
         refresh(S, json.load(open(sys.argv[sys.argv.index("--sched") + 1])) if "--sched" in sys.argv else None)

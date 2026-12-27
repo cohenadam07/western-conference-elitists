@@ -29,15 +29,21 @@ answers (no tool text added). Savant value, the All-Savant Teams and every past 
   are worth, and rates a man leaving a weak team about 4 points too high. Only men with no season behind them get it.
 - **Fans** (every qualified player, ties at 15th counted in)**:** 46 of the 91 AP All-Americans of 2020-21 to 2025-26 are in its top 15 that
   season (Savant value: 37; the rating times possessions, the Top 20 page's list: 53).
+- **Why it matters** (`#ratings/why`; Adam, Dec 26: sites "don't really explain why you should care"). `rating_proof.py` guesses every team
+  from its men's ratings the season before and who played, beside points per game and last season's team. Over 3,190 teams, 2017-18 to
+  2025-26, with weights from earlier seasons only: the better of two teams 84.7% of the time (points 79.5, last season's team 80.9), typical
+  miss 5.88 per 100 (8.25, 7.14). 2026-27 through Dec 23: 84.7%, 6.18. It runs .5 low on freshmen, .3 high on juniors and seniors and 1.3 high on
+  top-tenth men on weak teams; transfers and positions are too close to call. `rating.mjs` fails if a sentence on the page stops being true.
+  `rating-proof.json.gz` is rebuilt once a summer (`rating_proof.py build DIR`, after `player_rating.py fit`), `rating-proof-now.json.gz` every refresh.
 - **Known soft spots:** defense beyond steals, blocks and rebounds; high-usage guards run about half a point high; it is
   low on one-year scorers who pass and defend little (Dalton Knecht 2023-24 is 51st; he was 120th while his Northern Colorado season counted).
 - **To ship:** after 1.9.0. Merge, then `build.py --revalue` on the 15 finished seasons with cbb-bundles as COLLEGE_HOME
   (no raw data), then a refresh for the season in progress. It and `college_value.py` share features: a change to Savant
-  value's features, settle points or positions means `player_rating.py fit` again. Each summer: `fit DIR`.
+  value's features, settle points or positions means `player_rating.py fit` again. Each summer: `fit DIR`, then `rating_proof.py build DIR`.
 
-## Predictions (Dec 25, 2026; draft, planned as 1.9.0)
+## Predictions (1.9.0, Dec 26, 2026)
 
-The Predictions tab (`/cbb-savant#predictions`, `#predictions/scoreboard`) gives every coming D1 game a margin, a score and
+The Predictions tab (`/cbb-savant#predictions`, `#predictions/accuracy`) gives every coming D1 game a margin, a score and
 a win chance. `pipeline/college/forecast.py` is the model (its docstring is the method) and `predictions.py` the page's
 data. The ratings the site shows (`ratings.py`) say how a team has played, and every adjusted stat reads them, so they are
 untouched.
@@ -93,7 +99,7 @@ images). Its rules, on our replay: scores rounded to whole numbers, every D1 gam
 
 - Settings were chosen on 2018-19 to 2022-23. The 2023-26 seasons had been looked at once with an earlier version, so they
   are not perfectly unseen. 2026-27's results were seen while the model was built and used to choose nothing. They were looked at again for each round of ideas below.
-- The past seasons are a replay. Only the scoreboard's locked games are predictions made in public.
+- The past seasons are a replay. Only the locked games are predictions made in public.
 - Its worst games are this season's openers, where big favorites win by more than it says: the gap between the top
   conferences and the rest has grown from 17.4 points in 2022-23 to 24.1.
 - It does not read injury news. It reacts once a regular has missed a game. In the first game one of a team's top three men
@@ -136,6 +142,26 @@ RAPM, on-off, ESPN's BPI, moving leagues, average age, trees or a kernel in plac
 
 Rest beyond a back-to-back (2 to 10 or more days off) moves nothing. A back-to-back costs about 1.7 points.
 
+### Which games fool it (Dec 26)
+
+45,542 games, 2018-19 to 2026-27, each split into what was known before and what happened.
+
+- **Threes are 34% of the miss**, twos 22%, turnovers 10%, rebounds 10%, free throws 4%; 80% can be explained. In the worst
+  5% (22 points or more off) the team that beat the number shot 44.1% from three, its opponent 24.6%, the average being 33.8%.
+  In 1,912 upsets of favorites by 8 or more: underdog 39.1%, favorite 29.0%. Had both teams shot as they usually do from
+  three, the typical miss would be 9.13. That is hindsight, not something to predict with.
+- **Three-heavy games are wilder, not biased.** Typical miss by fifths of the threes both teams usually take and allow: 10.85,
+  11.05, 11.38, 11.49, 11.43 (six seasons). The gap is what shot counts alone imply: 12.6 more squared points expected, 11.6 seen.
+- **A miss size of its own for each game: tried, left out.** Trained on earlier seasons, tested on 30,666 games from 2021-22 on.
+  Three-point attempts alone change the log loss of the win odds by -.015 per 1,000 games, give or take .039, and the odds by
+  0.2 points on average. With pace, mismatch and fouls the odds get worse (+.195, give or take .084), and knowing the attempts
+  in advance does not help either. The 80% range gets slightly more honest: it holds 81.9% of the calmest fifth and 79.8% of the
+  most three-heavy now, 80.6% of both after. That is 13.9 points either way against 14.6, too little to mark a game as harder to call.
+- No style of team beats its number on average, and no team keeps doing it: a team's average miss in one half of a season says
+  nothing about the other half (correlation .00), and the spread between teams is what luck gives (2.04 against 2.03).
+- Favorites from the top conferences have beaten others by about a point more than said in the last four seasons. Correcting
+  for it is worth under .01.
+
 ### Checks
 
 - **No look-ahead.** `forecast.py leak` deletes the future and scrambles the day's own results: on 12 dates from 2018 to
@@ -150,16 +176,21 @@ Rest beyond a back-to-back (2 to 10 or more days off) moves nothing. A back-to-b
 
 `predictions.py` runs after every college refresh and writes `public/cbb/predictions/`. Each coming D1 game is predicted
 again by every run until an hour before tip; then its row in `locked-<season>.json.gz` never changes. The scoreboard
-counts only those rows. Games before the first locked one are a replay, kept apart and labelled.
+counts only those rows. Games before the first locked one are a replay, kept apart and labelled (the season list says "replay", and "How it works" says how it was made).
+
+**"How accurate?"** (`05e-accuracy.js`) draws every graded game. `games-<locked or replay>-<season>.json.gz` holds one season in
+columns: teams, day, neutral court, margin and win chance as predicted, final score, closing line (margins in tenths), threes
+made and taken, and the miss of the team ratings alone over every game and over those with a line. `accuracy.json.gz` lists them. Each
+refresh rewrites the locked file and refuses to publish if it disagrees with the scoreboard. The page opens on the replay
+until 100 locked games are graded, then on the record, and never adds the two together.
+
 
 - Void, never counted, and said on the page: a tip moved ahead of its lock, or a changed site or opponent. Finals with no
   locked row are counted and said too.
 - A failed check writes nothing. The tab keeps its last good file, `cbb-predictions` goes red in the Control Room, and
   the rest of CBB Savant still publishes.
-- **To ship:** 1. and 2. are done (retrained after 1.8.0's positions, `VERSION` 1.9.0 in `config.py`). 3. Run the refresh with `mode=dry`: it is the first time `predictions.py` asks ESPN's scoreboard
-  itself (the draft's games came from ESPN's other public address, which the cloud container can reach). 4. Set the date
-  in `src/data/updates.json`. 5. Merge with Adam's go, start `mode=once`, and check the live tab.
-- **Each fall:** `forecast.py train <season>`. The page refuses last season's weights.
+- **Shipped as 1.9.0** on Adam's go, Dec 26, 2026 (PR 351), after a `mode=dry` refresh: the cloud asks ESPN's scoreboard itself.
+- **Each fall:** `forecast.py train <season>`, and `predictions.py past <the season just finished>` for its replay in the charts. The page refuses last season's weights.
 
 ## What's new in 1.7.0 (Dec 2026): 22 stats ESPN's play-by-play already held
 

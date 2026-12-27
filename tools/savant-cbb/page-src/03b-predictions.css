@@ -40,6 +40,12 @@
 .pcal .tr{position:relative;height:24px;background:var(--track);border-radius:4px}
 .pcal .tr i{position:absolute;inset:0 auto 0 0;background:var(--hue);border-radius:4px;color:#fff;font:600 13px/24px var(--fig);text-align:right;padding-right:9px}
 .pcal .tr s{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--cmp);box-shadow:0 0 0 1.5px var(--surface)}
+#phow summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:-6px 0;cursor:pointer;list-style:none}
+#phow summary::-webkit-details-marker{display:none}
+#phow summary h2{margin:0;font-size:var(--fs-sec);font-weight:600}
+#phow summary::after{content:"";width:9px;height:9px;margin-right:5px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#phow[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#phow[open] summary{margin-bottom:10px}
 .preplay{background:#F4ECDA;border:1px solid #C2A263;border-radius:var(--r-card);padding:12px 14px;margin:24px 0 0}
 .phow{margin:0;padding-left:18px;max-width:860px}
 .phow li{margin:7px 0}
