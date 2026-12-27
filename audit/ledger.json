@@ -2398,21 +2398,110 @@
    ]
   },
   {
-   "id": "CBB Coaching Savant shot-zone shares (rim, mid, c3, o_rim, o_mid) and Starters' minutes (starters_min)",
-   "definition": "The five zone shares are published from 2022-23, the first season College Savant tracks shot zones; earlier seasons say not tracked. Starters' minutes add up the five starters' minutes, averaged over the games where ESPN's box flags exactly five starters.",
-   "covers": "zones: D1-against-D1 games with play-by-play, 2022-23 on. Starters' minutes: box-score games, 2013-14 on, only those with five flagged.",
-   "inputs": "College Savant's shot zones (rebuild.py); ESPN box scores (starter flag, minutes)",
-   "second_calc": "Dec 25 2026: D1 median corner share by season from the published coach pages (0.8% in 2021-22, 20.6% in 2022-23), and flagged starters counted per team-game from the Data Room's cbb.player_games (0 of Colorado's 30 games in 2019-20 has five)",
-   "totals": "no value of a stat before its declared first season (cts.tracked)",
-   "cases": "pipeline/college/coaching/test_b519.py: the zone boundary for all five, box rows with 0, 1, 4, 5 and 6 flagged",
-   "outside": "none publishes these by coach",
-   "gate": "cts.season drops any value before the stat's first season; the Bug checks workflow runs the tests",
+   "id": "nfl season in progress: the last finished week, and when the season is over",
+   "definition": "The last regular-season week in which every scheduled game has a score and both teams have a line in the weekly stat table. The season is in progress until its last week (18; 17 before 2021) meets that.",
+   "covers": "the season in progress",
+   "inputs": "nflverse schedules and weekly player stats",
+   "second_calc": "savant_sql on nfl.games, Dec 24 2026: 32 team rows (16 games) for week 15, the last on Dec 21; the old rule (median games played) said 14",
+   "totals": "2024 and 2025 read as finished",
+   "cases": "tests_b535.py: a finished week after byes, a Thursday night, scores in before the stats, week 1, the Saturday of week 18, the end of week 18, a 17-week season",
+   "outside": "the NFL schedule: 16 games in week 15 of 2026",
+   "gate": "tests_b535.py in check:bug-squash",
    "checks": [
-    "pipeline/college/coaching/test_b519.py"
+    "pipeline/football/tests_b535.py"
    ],
    "bugs": [
-    "B519",
-    "B520"
+    "B535",
+    "B538"
+   ]
+  },
+  {
+   "id": "nfl game lines: a defender with an interception or a pass defended and no tackle",
+   "definition": "A defensive line is written for any game with a tackle, sack, QB hit, interception, pass defended, forced fumble or tackle for loss.",
+   "covers": "games built from now on; past weeks keep their old files until rebuilt",
+   "inputs": "nflverse weekly player stats",
+   "second_calc": "counted straight from the weekly file with pandas: 84 lines through week 15 of 2026 had none of the first three and at least one of the rest (10 interceptions, 80 passes defended, 15 tackles for loss)",
+   "totals": "two 2026 season cards also gain a defensive block (Tre'Davious White, Kyu Blu Kelly: one pass defended each)",
+   "cases": "tests_b535.py: one pass defended and nothing else; a game with nothing stays blank",
+   "outside": "none",
+   "gate": "tests_b535.py in check:bug-squash",
+   "checks": [
+    "pipeline/football/tests_b535.py"
+   ],
+   "bugs": [
+    "B536"
+   ]
+  },
+  {
+   "id": "ufc interim title reigns",
+   "definition": "An interim reign runs from the night it was won to his next title fight in the division that is not a defense of that belt. An undisputed title fight in between makes a later interim belt a new reign. When he was handed the undisputed belt without a fight, the end is not in the fight record and is shown as unknown.",
+   "covers": "every UFC title fight",
+   "inputs": "the fight file (ufcstats, ESPN)",
+   "second_calc": "every reign built before and after: 171 and 172, and four men differ (Gaethje, Aspinall, Barao, Arlovski)",
+   "totals": "undisputed reigns unchanged",
+   "cases": "test_source.py: those four from the real file, and two made-up histories",
+   "outside": "not compared with an outside list",
+   "gate": "test_source.py runs before every UFC refresh",
+   "checks": [
+    "pipeline/ufc/test_source.py"
+   ],
+   "bugs": [
+    "B558"
+    ]
+   },
+   {
+   "id": "nba share of team rebounds (tmreb), season in progress",
+   "definition": "His rebounds as a share of the rebounds credited to his team's men while he was on the floor. Team rebounds are nobody's and are not in the total, as in the NBA's PCT_REB.",
+   "covers": "2026-27 on (built from ESPN; finished seasons are the NBA's own tables)",
+   "inputs": "ESPN box scores (his rebounds) and play-by-play stints (his team's)",
+   "second_calc": "2025-26 rebuilt the same way from ESPN's plays against the NBA's published values: 22 big men within 0.1 (mean 0.03); divided by every rebound they were 4.5 low on average",
+   "totals": "Minutes-weighted mean 20% (five men share it all): 19.90 rebuilt for 2025-26 against the NBA's 19.91, 19.93 for 2026-27 through Dec 23 (17.2 before)",
+   "cases": "tests_b539.py: DET-CHI Dec 3 2025 (42 and 37 rebounds by men, 47 and 40 with the teams'), and two more games",
+   "outside": "stats.nba.com usage splits, 2025-26",
+   "gate": "cloud_refresh.rebounds_gate: outside 19.5 to 20.5 is an alarm",
+   "checks": [
+    "pipeline/basketball/tests_b539.py",
+    "pipeline/basketball/cloud_refresh.py"
+   ],
+   "bugs": [
+    "B539"
+   ]
+  },
+  {
+   "id": "nba team ORB% and DRB%, season in progress",
+   "definition": "Offensive rebounds / (offensive rebounds + the opponent's defensive rebounds), team rebounds counted on both sides, as in the NBA's OREB_PCT and in our lineups. The rebound counts themselves stay the box score's.",
+   "covers": "2026-27 on (built from ESPN; finished seasons are the NBA's own tables)",
+   "inputs": "ESPN play-by-play",
+   "second_calc": "2025-26 rebuilt the same way against the NBA's published team values: 30 teams within 0.3 points (mean 0.15); on the box's player rebounds they were 4.5 low on average",
+   "totals": "The league's mean: 30.6 rebuilt for 2025-26 against the NBA's 30.5",
+   "cases": "tests_b539.py: Chicago at 15 of 47 on Dec 3 2025 (10 by men, 5 by the team)",
+   "outside": "stats.nba.com team stats, 2025-26",
+   "gate": "cloud_refresh.rebounds_gate: a team off the plays' own count by more than 0.5 points is an alarm",
+   "checks": [
+    "pipeline/basketball/tests_b539.py",
+    "pipeline/basketball/cloud_refresh.py"
+   ],
+   "bugs": [
+    "B540"
+   ]
+  },
+  {
+   "id": "nba.tracking_games: zeros and blanks in the catch-and-shoot and pull-up columns",
+   "definition": "A blank three is 0 where the box score has the man at no threes. A game where nobody has a try of either kind and the box score has shots was not tracked: those columns are blank for everyone.",
+   "covers": "2026-27 on",
+   "inputs": "the Mac's day-by-day NBA.com bundle and nba.player_games",
+   "second_calc": "savant_sql on the published table, Dec 24 2026: 2,038 of the 2,067 blank threes belong to men with no threes in the box; one game (401910184, LAL-DEN Dec 23) has no try for any of its 30 men beside 182 shots",
+   "totals": "The season totals check against NBA.com runs before this and is unchanged: a filled blank adds 0",
+   "cases": "test_tracking_games.py: a big with no threes, a man with threes and a blank, a game nobody tracked",
+   "outside": "none: NBA.com publishes no game-by-game table",
+   "gate": "the rule runs on every write of the table; tools/lab/roll.mjs compares the Lab's file with it",
+   "checks": [
+    "pipeline/dataroom/test_tracking_games.py",
+    "tools/lab/roll.mjs"
+   ],
+   "bugs": [
+    "B544",
+    "B545"
     ]
    },
    {
@@ -2524,6 +2613,78 @@
     "none"
    ]
   },
+   {
+    "id": "schedule-adjusted rates, their level (CBB Savant and International Savant)",
+    "definition": "His rate against a league-average opponent on a neutral court (regression on player, opponent and home). Over everyone's chances the adjusted rates average exactly what the raw ones do.",
+    "covers": "every adjusted stat of both products, every season once rebuilt",
+    "inputs": "player-game rows",
+    "second_calc": "three EuroLeague and EuroCup seasons and CBB 2025-26, old code and new, averaged by hand outside the build: CBB scoring .2164 raw, .2394 before, .2164 after; EuroLeague 2025-26 .2247, .2441, .2247. The order of the players is the same before and after",
+    "totals": "no stat's adjusted average is more than 1% from its raw one",
+    "cases": "a made-up league where every opponent is the same: the average equals the raw average and about half the men are above their raw rate (all of them were)",
+    "outside": "none",
+    "gate": "adjust.level_gate in both products' builds: off by more than 1% and nothing is published",
+    "checks": [
+     "pipeline/college/test_bug_squash.py",
+     "pipeline/intl/test_intl.py"
+    ],
+    "bugs": [
+     "B524"
+    ]
+   },
+   {
+    "id": "cbb play-by-play shots of a man ESPN has deleted",
+    "definition": "A shot belongs to the man the play's text names. Where ESPN lists fewer ids than the text has names, shooter and passer are looked up by name in that team's box score; a shooter who is not exactly one man there is unknown, and the assist is still the passer's.",
+    "covers": "every season with play-by-play once rebuilt; it matters in 2022-23 and 2023-24",
+    "inputs": "ESPN play text, participants and box score",
+    "second_calc": "69 real 2022-23 and 2023-24 games run through normalize() and compared with the text by separate code: shots of nobody 409 before, 12 after; shots matching the text 9,770 before, 10,225 after",
+    "totals": "455 plays changed, 306 of them Jamarius Burton's",
+    "cases": "test_bug_squash.B530DeletedShooter: passer not the shooter, a shot with no id, a deleted passer, a name nobody has, two men of one name",
+    "outside": "ESPN's own text",
+    "gate": "test_bug_squash.py runs in the college suites",
+    "checks": [
+     "pipeline/college/test_bug_squash.py"
+    ],
+    "bugs": [
+     "B530",
+     "B532"
+    ]
+   },
+   {
+    "id": "CBB shot diet: rim, mid-range and three shares, for a man, a team and a coach",
+    "definition": "Share of ALL shots in Division I games with full play-by-play. A two with no location and no rim play type counts as a shot in no zone. Where more than 10% of the twos have no location, the rim and mid-range shares are blank; the three share stands.",
+    "covers": "2022-23 on. Rebuilt numbers go live with the next past-season rebuild. In 2022-23 and 2023-24 about 14 and 21 teams, and 136 and 160 men with 100 or more shots, go blank; after that almost none.",
+    "inputs": "ESPN and CollegeBasketballData shot locations and play types (rebuild.py); placed.py holds the one rule",
+    "second_calc": "Dec 27 2026: each team's three share against its box scores in the same games, 2022-23 to 2026-27: largest gap 1.9 points, average 0.14 or less. Under the old count Hartford 2022-23 was 18.7 apart.",
+    "totals": "rim, paint and mid-range, three and unplaced add up to every shot",
+    "cases": "pipeline/college/test_bug_squash.py B531ShotDiet: Hartford 2022-23 (threes 40.7%, not 59.4%), Joel Soriano 2022-23",
+    "outside": "ESPN's box scores",
+    "gate": "build.diet_gate stops the build when any team's three share is more than 3 points from its box scores in the same games",
+    "checks": [
+     "pipeline/college/test_bug_squash.py"
+    ],
+    "bugs": [
+     "B531",
+     "B533"
+    ]
+   },
+   {
+    "id": "CBB Coaching Savant shot-zone shares (rim, mid, c3, o_rim, o_mid) and Starters' minutes (starters_min)",
+    "definition": "The five zone shares are published from 2022-23, the first season College Savant tracks shot zones; earlier seasons say not tracked. Starters' minutes add up the five starters' minutes, averaged over the games where ESPN's box flags exactly five starters.",
+    "covers": "zones: D1-against-D1 games with play-by-play, 2022-23 on. Starters' minutes: box-score games, 2013-14 on, only those with five flagged.",
+    "inputs": "College Savant's shot zones (rebuild.py); ESPN box scores (starter flag, minutes)",
+    "second_calc": "Dec 25 2026: D1 median corner share by season from the published coach pages (0.8% in 2021-22, 20.6% in 2022-23), and flagged starters counted per team-game from the Data Room's cbb.player_games (0 of Colorado's 30 games in 2019-20 has five)",
+    "totals": "no value of a stat before its declared first season (cts.tracked)",
+    "cases": "pipeline/college/coaching/test_b519.py: the zone boundary for all five, box rows with 0, 1, 4, 5 and 6 flagged",
+    "outside": "none publishes these by coach",
+    "gate": "cts.season drops any value before the stat's first season; the Bug checks workflow runs the tests",
+    "checks": [
+     "pipeline/college/coaching/test_b519.py"
+    ],
+    "bugs": [
+     "B519",
+     "B520"
+    ]
+   },
    {
     "id": "CBB Coaching Savant: a season two head coaches shared",
     "definition": "When a season's article names two head coaches, each has the games he coached: the split is where a source's record for one of them (the program's year table, ESPN's coach page, or \"first 9 games\" in the article) is exactly the record of the season's opening or closing games. Where no source gives it, or the games fit more than one split, the season stays with one man and is marked unconfirmed.",
