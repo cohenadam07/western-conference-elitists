@@ -90,7 +90,9 @@ jobs:
     runs-on: ubuntu-latest
     # 35, not 20 (B153, Dec 19 2026): a run was stopped at 20 minutes with every test passed so far. The slow part was
     # dataroom_stale.mjs downloading main's whole history on a pull request, 5 to 14 minutes; it no longer does (B412).
-    timeout-minutes: 35
+    # 50, not 35 (Dec 27 2026): the job now takes 20 to 32 minutes, and a slower machine was stopped at 35 with
+    # every step passed.
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
