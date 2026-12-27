@@ -3,7 +3,9 @@ allsavant.py — the All-Savant Teams, from Savant value. Part 3.
 
     teams(doc, ...)    national 1st, 2nd, 3rd; one conference team each; All-Freshman; Savant POY
 
-Shape 2 guards, 2 wings, 1 big, by this site's positions, qualified players only. A player makes
+Shape 2 guards, 2 wings or forwards and a center, by this site's positions, qualified players only. The middle two are one
+pair because a seat each made the best teams worse: 2025-26 has three forwards worth 375 or more and one such seat a team
+would have left the third of them on the third team, behind a wing worth 291 on the first. A player makes
 one national team. A conference with no qualified player at a position fills the seat with the next
 best at any position, and the seat says so. All-Freshman is ESPN's class listing: its "Freshman"
 takes redshirt freshmen in, and it has no separate label for them.
@@ -13,7 +15,7 @@ tournament, so it is final from the day the season was called off.
 """
 import numpy as np
 
-SHAPE = [("Guard", 2), ("Wing", 2), ("Big", 1)]
+SHAPE = [(("Guard",), 2), (("Wing", "Forward"), 2), (("Center",), 1)]
 ID, NAME, TEAM, POS, CLS, QUAL, CONF, HEAD = 0, 1, 2, 3, 4, 11, 12, 13
 
 
@@ -32,9 +34,9 @@ def pick(pool, P, V, used=None, fill=False):
         for i in pool:
             if got == n:
                 break
-            if P[i][POS] != pos or i in taken or (used is not None and i in used):
+            if P[i][POS] not in pos or i in taken or (used is not None and i in used):
                 continue
-            team.append(entry(P[i], i, V[i], pos))
+            team.append(entry(P[i], i, V[i], P[i][POS]))
             taken.add(i)
             got += 1
         if fill:
@@ -42,7 +44,7 @@ def pick(pool, P, V, used=None, fill=False):
                 if got == n:
                     break
                 if i not in taken:
-                    team.append(entry(P[i], i, V[i], pos, True))
+                    team.append(entry(P[i], i, V[i], " or ".join(pos), True))
                     taken.add(i)
                     got += 1
     if used is not None:

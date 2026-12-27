@@ -1482,7 +1482,10 @@ def main():
             continue
         B = pass_one(s, I)
         save_bundle(B)
-        bundles[s] = B
+        # B562 (Dec 25 2026): a finished season is read back the way the nightly build reads it. A full build used what
+        # pass one had just made, with the coaches load_bundle takes out ("Chris Holtmann/Jake Diebler") still ranked, so
+        # 2023-24's percentiles were a place off until the next nightly build.
+        bundles[s] = B if s == CURRENT else load_bundle(s)
         log(f"{s}: {len(B['cts'])} coach-team-seasons ({time.time() - t0:.0f}s)")
     pass_two(bundles, I, a.public)
     log(f"done in {time.time() - t0:.0f}s")
