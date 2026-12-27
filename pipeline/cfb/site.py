@@ -305,7 +305,8 @@ def records(g, fbs):
         for me, won in ((r.home, r.home_margin > 0), (r.away, r.home_margin < 0)):
             if me in rows:
                 rows[me]["w" if won else "l"] += 1
-                if r.conference_game and r.fbs_game and not title[r.Index]:
+                # 24 games between two leagues carry ESPN's conference flag: 2009, 2010 and Notre Dame's of 2021 (B567)
+                if r.conference_game and r.fbs_game and r.home_conf == r.away_conf and not title[r.Index]:
                     rows[me]["cw" if won else "cl"] += 1
     return rows
 

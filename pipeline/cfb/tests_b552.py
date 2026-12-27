@@ -1,4 +1,4 @@
-"""College football: men ESPN left off a play, two-point tries, wrong roster positions, ranks and records (B552 to B557, B561).
+"""College football: men ESPN left off a play, two-point tries, wrong roster positions, ranks and records (B552 to B557, B561, B567).
 
     python3 pipeline/cfb/tests_b552.py
 
@@ -148,6 +148,12 @@ class Records(unittest.TestCase):
     def test_a_december_conference_game_is_not_a_title_game(self):
         got = self.conf(self.games(2020, [("2020-12-05 17:00", 1, 2, True, True, None)]))
         self.assertEqual(got[1], (1, 0, 1, 0))
+
+    def test_a_game_between_two_leagues_is_no_conference_game(self):
+        # Oregon's 2009: Purdue, Utah and Ohio State all carry ESPN's conference flag
+        g = self.games(2009, [("2009-10-03 17:00", 1, 3, True, False, None), ("2009-09-12 17:00", 1, 2, True, False, None)])
+        g.loc[1, "away_conf"] = "Y"
+        self.assertEqual(self.conf(g)[1], (2, 0, 1, 0))
 
     def test_a_game_listed_twice_is_one_game(self):
         # real: Alabama 32, Georgia 28, Dec 1 2012, under 323360061 and 400434780

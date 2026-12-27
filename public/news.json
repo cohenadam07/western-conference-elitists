@@ -1,33 +1,73 @@
 {
-  "generated_at": "2026-12-24T19:06:34.605897+00:00",
+  "generated_at": "2026-12-26T19:05:46.594480+00:00",
   "headlines": [
     {
-      "id": "84be3224cc52dba6",
-      "title": "Drew Peterson Waived By Bulls",
-      "url": "https://basketball.realgm.com/wiretap/289099/Drew-Peterson-Waived-By-Bulls",
+      "id": "fad9b165b4f2f463",
+      "title": "Gary Trent Jr Signs With Trail Blazers After Release From Bucks",
+      "url": "https://basketball.realgm.com/wiretap/289104/Gary-Trent-Jr-Signs-With-Trail-Blazers-After-Release-From-Bucks",
       "outlet": "RealGM",
-      "published": "2026-12-24T17:54:42+00:00",
+      "published": "2026-12-25T21:21:25+00:00",
       "also_covered_by": [
-        "Hoops Rumors"
+        "CBS Sports NBA",
+        "Hoops Rumors",
+        "ESPN NBA",
+        "Yahoo Sports NBA"
       ],
-      "wce_line": "Peterson'sBoxPlusMinusratingputs him at the92ndpercentileamong NBA players this season.",
+      "wce_line": "Trent's addition provides depth in points and usage, filling gaps left by injuries to Lillard and Morant.",
       "players": [
         {
-          "name": "Drew Peterson",
-          "savant_url": "/nba-savant?p=1641809"
+          "name": "Gary Trent Jr.",
+          "savant_url": "/nba-savant?p=1629018"
         }
       ]
     },
     {
-      "id": "3887711ab39062e1",
-      "title": "DeMar DeRozan Removed Himself From Nuggets Game; Future In Denver In Doubt",
-      "url": "https://basketball.realgm.com/wiretap/289098/DeMar-DeRozan-Removed-Himself-From-Nuggets-Game;-Future-In-Denver-In-Doubt",
+      "id": "2eb33c4c7bf8b93d",
+      "title": "Karl-Anthony Towns, Knicks Agree To Four-Year, $220M Extension",
+      "url": "https://basketball.realgm.com/wiretap/289100/Karl-Anthony-Towns-Knicks-Agree-To-Four-Year-$220M-Extension",
       "outlet": "RealGM",
-      "published": "2026-12-24T16:00:42+00:00",
+      "published": "2026-12-25T02:11:10+00:00",
       "also_covered_by": [
-        "Yahoo Sports NBA"
+        "Hoops Rumors",
+        "CBS Sports NBA"
       ],
-      "wce_line": "DeRozan's minutes and performance have dropped significantly, with his playing time at a career-low 20.7 minutes per game.",
+      "wce_line": "Karl-Anthony Towns leads the league in rebounds per game at the 99th percentile, despite recent struggles for the Knicks.",
+      "players": [
+        {
+          "name": "Karl-Anthony Towns",
+          "savant_url": "/nba-savant?p=1626157"
+        }
+      ]
+    },
+    {
+      "id": "56070c58c6a8eb5c",
+      "title": "LeBron James, Bronny James make NBA history as first father-son duo to face off in a game: 'It was pretty special'",
+      "url": "https://sports.yahoo.com/nba/breaking-news/article/lebron-james-bronny-james-make-nba-history-as-first-father-son-duo-to-face-off-in-a-game-it-was-pretty-special-021921565.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T02:19:21+00:00",
+      "also_covered_by": [
+        "CBS Sports NBA"
+      ],
+      "wce_line": null,
+      "players": [
+        {
+          "name": "LeBron James",
+          "savant_url": "/nba-savant?p=2544"
+        },
+        {
+          "name": "Bronny James",
+          "savant_url": "/nba-savant?p=1642355"
+        }
+      ]
+    },
+    {
+      "id": "4b68e5d25356b532",
+      "title": "DeMar DeRozan not with Nuggets, sides reportedly discussion future",
+      "url": "https://sports.yahoo.com/nba/articles/demar-derozan-not-nuggets-sides-184453665.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T18:44:53+00:00",
+      "also_covered_by": [],
+      "wce_line": "DeRozan's minutes and role have shrunk, aligning with reduced usage and scoring percentages this season.",
       "players": [
         {
           "name": "DeMar DeRozan",
@@ -36,277 +76,216 @@
       ]
     },
     {
-      "id": "a5b10f8f4ea20d73",
-      "title": "Sporticast: What’s Happening With Nike and Kevin Durant?",
-      "url": "https://sports.yahoo.com/sports-business/articles/sporticast-happening-nike-kevin-durant-105500386.html",
+      "id": "dd2ccadb9a65e938",
+      "title": "Jazz Waive Kobe Bufkin",
+      "url": "https://www.hoopsrumors.com/2026/12/jazz-to-waive-kobe-bufkin.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-26T18:15:17+00:00",
+      "also_covered_by": [],
+      "wce_line": "Bufkin's Box Plus/Minus ranks in the 5th percentile, indicating below-average performance at the NBA level.",
+      "players": [
+        {
+          "name": "Kobe Bufkin",
+          "savant_url": "/nba-savant?p=1641723"
+        }
+      ]
+    },
+    {
+      "id": "6a0bf7a49bee8a6e",
+      "title": "LeBron James defends Lakers’ bubble championship: ‘People forget how great we were’",
+      "url": "https://sports.yahoo.com/nba/articles/lebron-james-defends-lakers-bubble-164621950.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T10:55:00+00:00",
-      "also_covered_by": [
-        "RealGM"
-      ],
-      "wce_line": "Nike's decision to end its deal with Kevin Durant coincides with his investment in a youth basketball league that competes with Nike's own initiatives.",
+      "published": "2026-12-26T16:46:21+00:00",
+      "also_covered_by": [],
+      "wce_line": "James led the Lakers to a 49-14 record before the bubble, ranking as the No. 1 seed in the West.",
       "players": [
         {
-          "name": "Kevin Durant",
-          "savant_url": "/nba-savant?p=201142"
+          "name": "LeBron James",
+          "savant_url": "/nba-savant?p=2544"
         }
       ]
     },
     {
-      "id": "64b07eacc584dc32",
-      "title": "Josh Hart offers candid response to trade rumors swirling around 'underachieving' Knicks",
-      "url": "https://www.cbssports.com/nba/news/josh-hart-trade-rumors-knicks-underachieving/",
-      "outlet": "CBS Sports NBA",
-      "published": "2026-12-22T18:14:38+00:00",
-      "also_covered_by": [
-        "Yahoo Sports NBA"
-      ],
-      "wce_line": "Hart, struggling with his lowest true shooting percentage in league percentiles at 3rd, acknowledges the Knicks' underachievement and the potential for trades to address their issues.",
-      "players": [
-        {
-          "name": "Josh Hart",
-          "savant_url": "/nba-savant?p=1628404"
-        }
-      ]
-    },
-    {
-      "id": "8c71b9d037ce3a47",
-      "title": "Aaron Gordon On Being Traded By Nuggets: Of Course You Take It Personally",
-      "url": "https://basketball.realgm.com/wiretap/289073/Aaron-Gordon-On-Being-Traded-By-Nuggets-Of-Course-You-Take-It-Personally",
+      "id": "863580caa77c8f67",
+      "title": "Victor Wembanyama Says Losing Finals Left 'Definitely Big Scars'",
+      "url": "https://basketball.realgm.com/wiretap/289111/Victor-Wembanyama-Says-Losing-Finals-Left-Definitely-Big-Scars",
       "outlet": "RealGM",
-      "published": "2026-12-22T15:13:55+00:00",
-      "also_covered_by": [
-        "CBS Sports NBA"
-      ],
-      "wce_line": "Aaron Gordon scored 13 points and grabbed seven rebounds in his debut with the LA Clippers, facing his former team Denver Nuggets.",
+      "published": "2026-12-26T16:24:30+00:00",
+      "also_covered_by": [],
+      "wce_line": "Wembanyama rolled both ankles but played through the pain, making crucial shots with confidence despite a subpar shooting night.",
       "players": [
         {
-          "name": "Aaron Gordon",
-          "savant_url": "/nba-savant?p=203932"
+          "name": "Victor Wembanyama",
+          "savant_url": "/nba-savant?p=1641705"
         }
       ]
     },
     {
-      "id": "4bd28d470acd1cc3",
-      "title": "Haynes: DeRozan’s Future With Nuggets ‘In Question’",
-      "url": "https://www.hoopsrumors.com/2026/12/haynes-derozans-future-with-nuggets-in-question.html",
-      "outlet": "Hoops Rumors",
-      "published": "2026-12-24T16:19:34+00:00",
-      "also_covered_by": [
-        "Yahoo Sports NBA"
-      ],
-      "wce_line": "DeRozan's bench role and limited playing time have raised doubts about his future with the Nuggets following Wednesday's game.",
-      "players": []
-    },
-    {
-      "id": "8ec81380e8118260",
-      "title": "NBA on Christmas: What to watch in LeBron's return to L.A. and a Finals rematch",
-      "url": "https://www.espn.com/nba/story/_/id/50849172/nba-christmas-day-games-picks-schedules-odds-stats",
-      "outlet": "ESPN NBA",
-      "published": "2026-12-24T11:52:11+00:00",
-      "also_covered_by": [
-        "Yahoo Sports NBA"
-      ],
-      "wce_line": "The matchup between Karl-Anthony Towns and Victor Wembanyama is expected to showcase the top centers in the league.",
-      "players": []
-    },
-    {
-      "id": "03d8047cab3ed4f0",
-      "title": "Magic Apply For Disabled Player Exception After Bitadze’s Injury",
-      "url": "https://www.hoopsrumors.com/2026/12/magic-apply-for-disabled-player-exception-after-bitadzes-injury.html",
-      "outlet": "Hoops Rumors",
-      "published": "2026-12-23T22:55:33+00:00",
-      "also_covered_by": [
-        "RealGM"
-      ],
-      "wce_line": "The Magic applied for a disabled player exception due to Goga Bitadze's season-ending injury, potentially allowing them to add another center before the March 10 deadline.",
-      "players": []
-    },
-    {
-      "id": "50a6972a9d572dcb",
-      "title": "Kevin Durant trolls J.R. Smith, Kevin Love in response to discussion revisiting Cavs-Warriors rivalry: 'My life’s mission was to piss on their parade'",
-      "url": "https://sports.yahoo.com/nba/article/kevin-durant-trolls-jr-smith-kevin-love-in-response-to-discussion-revisiting-cavs-warriors-rivalry-my-lifes-mission-was-to-piss-on-their-parade-184431974.html",
+      "id": "b7796b7507c7b1fa",
+      "title": "Scott Brooks could see Austin Reaves becoming ‘Mr. Laker’",
+      "url": "https://sports.yahoo.com/nba/articles/scott-brooks-could-see-austin-162400427.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T18:44:31+00:00",
+      "published": "2026-12-26T16:24:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "Reaves' all-around performance, highlighted by 95th percentile points and usage rates, aligns with Scott Brooks' vision of him becoming a long-term Lakers icon.",
+      "players": [
+        {
+          "name": "Austin Reaves",
+          "savant_url": "/nba-savant?p=1630559"
+        }
+      ]
+    },
+    {
+      "id": "7800a2f5b8951c2c",
+      "title": "Bucks Reacts Survey Results: Gary Trent Jr. Punishment Deemed Fair",
+      "url": "https://sports.yahoo.com/nba/articles/bucks-reacts-survey-results-gary-150000049.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T15:00:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "Gary Trent Jr.'s adjusted contract reduces the team's cap space by $48.8 million over four years.",
+      "players": [
+        {
+          "name": "Gary Trent Jr.",
+          "savant_url": "/nba-savant?p=1629018"
+        }
+      ]
+    },
+    {
+      "id": "5f49cafb8b42761a",
+      "title": "Spencer Jones Reaggravated Left Thumb Injury",
+      "url": "https://basketball.realgm.com/wiretap/289110/Spencer-Jones-Reaggravated-Left-Thumb-Injury",
+      "outlet": "RealGM",
+      "published": "2026-12-26T14:53:29+00:00",
+      "also_covered_by": [],
+      "wce_line": "Jones' reaggravated thumb injury has left the Nuggets short-handed, with three forwards out for their Christmas game victory over Golden State.",
+      "players": [
+        {
+          "name": "Spencer Jones",
+          "savant_url": "/nba-savant?p=1642461"
+        }
+      ]
+    },
+    {
+      "id": "42c91e4f7618935d",
+      "title": "Nikola Jokić notches 7th triple-double of the season, Jamal Murray scores 27 in Nuggets' Christmas Day win over Warriors",
+      "url": "https://sports.yahoo.com/nba/article/nikola-jokic-notches-7th-triple-double-of-the-season-jamal-murray-scores-27-in-nuggets-christmas-day-win-over-warriors-145108004.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T14:51:08+00:00",
+      "also_covered_by": [],
+      "wce_line": "Nikola Jokić's seventh triple-double of the season solidifies his dominance, leading the NBA in such feats.",
+      "players": [
+        {
+          "name": "Nikola Jokić",
+          "savant_url": "/nba-savant?p=203999"
+        },
+        {
+          "name": "Jamal Murray",
+          "savant_url": "/nba-savant?p=1627750"
+        }
+      ]
+    },
+    {
+      "id": "59cf5d114289c17a",
+      "title": "Karl-Anthony Towns’ extension is a godsend for Knicks’ future cap outlook",
+      "url": "https://sports.yahoo.com/nba/articles/karl-anthony-towns-extension-godsend-144708958.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T14:47:08+00:00",
       "also_covered_by": [],
       "wce_line": null,
       "players": [
         {
-          "name": "Kevin Durant",
-          "savant_url": "/nba-savant?p=201142"
+          "name": "Karl-Anthony Towns",
+          "savant_url": "/nba-savant?p=1626157"
         }
       ]
     },
     {
-      "id": "2afd3ed69bf4473a",
-      "title": "👟 Two decades of shoes: Kevin Durant's signature Nike kicks through the years",
-      "url": "https://www.espn.com/nba/story/_/id/50860515/kevin-durant-nike-signature-shoes",
-      "outlet": "ESPN NBA",
-      "published": "2026-12-24T17:52:54+00:00",
-      "also_covered_by": [],
-      "wce_line": "Kevin Durant's partnership with Nike, spanning nearly two decades, came to an end after the company terminated its deal with the NBA star over his involvement with the Futures League.",
-      "players": [
-        {
-          "name": "Kevin Durant",
-          "savant_url": "/nba-savant?p=201142"
-        }
-      ]
-    },
-    {
-      "id": "380847486fd09239",
-      "title": "Draymond Green’s profanity-laced tirade at Clippers fan caught on hot mic",
-      "url": "https://sports.yahoo.com/nba/articles/draymond-green-profanity-laced-tirade-161302721.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T16:13:02+00:00",
-      "also_covered_by": [],
-      "wce_line": "Draymond Green's frustration, evident in his low points per 75 ranking (2nd percentile), led to a heated exchange with a Clippers fan during the Warriors' loss.",
-      "players": [
-        {
-          "name": "Draymond Green",
-          "savant_url": "/nba-savant?p=203110"
-        }
-      ]
-    },
-    {
-      "id": "f81804f2d89c5419",
-      "title": "Lakers’ Austin Reaves will snap NBA’s longest streak against LeBron James, 76ers",
-      "url": "https://sports.yahoo.com/nba/articles/lakers-austin-reaves-snap-nba-155329276.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T15:53:29+00:00",
-      "also_covered_by": [],
-      "wce_line": "Austin Reaves will face LeBron James for the first time as an opponent after spending five seasons as teammates, with James' advanced age not diminishing his impact on the court.",
-      "players": [
-        {
-          "name": "Austin Reaves",
-          "savant_url": "/nba-savant?p=1630559"
-        },
-        {
-          "name": "LeBron James",
-          "savant_url": "/nba-savant?p=2544"
-        }
-      ]
-    },
-    {
-      "id": "dedec836d42821c8",
-      "title": "Bronny James Jr. looks at Christmas reunion with LeBron as 'another game' amid struggles",
-      "url": "https://sports.yahoo.com/nba/articles/bronny-james-jr-looks-christmas-152951459.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T15:29:51+00:00",
-      "also_covered_by": [],
-      "wce_line": "Bronny James ranks in the 4th percentile for Box Plus/Minus this season, indicating below-average performance compared to NBA players.",
-      "players": [
-        {
-          "name": "Bronny James",
-          "savant_url": "/nba-savant?p=1642355"
-        }
-      ]
-    },
-    {
-      "id": "9bcc9bd5abb3d251",
-      "title": "NBA Christmas Day 2026: LeBron James among 5 most interesting players to watch",
-      "url": "https://sports.yahoo.com/nba/article/nba-christmas-day-2026-lebron-james-among-5-most-interesting-players-to-watch-150211695.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T15:02:11+00:00",
-      "also_covered_by": [],
-      "wce_line": "LeBron James, though not at his peak, continues to dominate with his assist rate in the 93rd percentile and three-point shooting in the 84th percentile.",
-      "players": [
-        {
-          "name": "LeBron James",
-          "savant_url": "/nba-savant?p=2544"
-        }
-      ]
-    },
-    {
-      "id": "34d0262b327fcf24",
-      "title": "Ryan Rollins has returned to form, and there’s no reason to think it won’t continue",
-      "url": "https://sports.yahoo.com/nba/articles/ryan-rollins-returned-form-no-150000310.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T15:00:00+00:00",
-      "also_covered_by": [],
-      "wce_line": "Ryan Rollins' recent surge has him back at 66th percentile in points per 75 possessions, a significant improvement from his early struggles.",
-      "players": [
-        {
-          "name": "Ryan Rollins",
-          "savant_url": "/nba-savant?p=1631157"
-        }
-      ]
-    },
-    {
-      "id": "85fdf72c8c6b204e",
-      "title": "Why Austin Reaves doesn't want to guard LeBron James in Christmas Day reunion",
-      "url": "https://sports.yahoo.com/nba/articles/why-austin-reaves-doesnt-want-145749523.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T14:57:49+00:00",
-      "also_covered_by": [],
-      "wce_line": "Reaves, who excels in points and assists but struggles with rebounds, faces a tougher defensive challenge against James, known for high usage and three-point shooting.",
-      "players": [
-        {
-          "name": "Austin Reaves",
-          "savant_url": "/nba-savant?p=1630559"
-        },
-        {
-          "name": "LeBron James",
-          "savant_url": "/nba-savant?p=2544"
-        }
-      ]
-    },
-    {
-      "id": "90ad6c05857e4ba1",
-      "title": "Luka Doncic Not Expected To Require MRI After Injuring Quad",
-      "url": "https://www.hoopsrumors.com/2026/12/luka-doncic-not-expected-to-require-mri-after-injuring-quad.html",
-      "outlet": "Hoops Rumors",
-      "published": "2026-12-24T13:44:50+00:00",
-      "also_covered_by": [],
-      "wce_line": "Doncic's injury, while concerning, may not require advanced imaging, according to multiple reports.",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        }
-      ]
-    },
-    {
-      "id": "94a3e3e4d6f75f6d",
-      "title": "LeBron James backs away from youth basketball league after Kevin Durant Nike drama",
-      "url": "https://www.cbssports.com/nba/news/lebron-james-nike-futures-basketball-league-kevin-durant-paolo-banchero/",
+      "id": "164883173c1b2797",
+      "title": "Winners and losers of NBA's Christmas slate: LeBron James wins in LA return; Nikola Jokić posts triple-double",
+      "url": "https://www.cbssports.com/nba/news/nba-christmas-2026-winners-losers/",
       "outlet": "CBS Sports NBA",
-      "published": "2026-12-24T13:42:05+00:00",
+      "published": "2026-12-26T14:14:36+00:00",
       "also_covered_by": [],
-      "wce_line": "The Futures Basketball League aims to unify top youth players in one competition, challenging existing circuits like Nike's EYBL and Adidas' 3Stripes Select.",
+      "wce_line": "Nikola Jokić and Jamal Murray combined for 49 points and 21 assists, leading the Nuggets to victory over the Warriors despite inefficient shooting.",
       "players": [
         {
           "name": "LeBron James",
           "savant_url": "/nba-savant?p=2544"
         },
         {
-          "name": "Kevin Durant",
-          "savant_url": "/nba-savant?p=201142"
+          "name": "Nikola Jokić",
+          "savant_url": "/nba-savant?p=203999"
         }
       ]
     },
     {
-      "id": "90c9ae2e413a569d",
-      "title": "Stephen Curry Unsure Of Timeline For 'Mysterious' Elbow Injury",
-      "url": "https://basketball.realgm.com/wiretap/289093/Stephen-Curry-Unsure-Of-Timeline-For-Mysterious-Elbow-Injury",
-      "outlet": "RealGM",
-      "published": "2026-12-24T13:09:59+00:00",
+      "id": "2a0f7cf778db4205",
+      "title": "Jared McCain Erupts For OKC On Christmas Day",
+      "url": "https://sports.yahoo.com/nba/articles/jared-mccain-erupts-okc-christmas-132800045.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T13:28:00+00:00",
       "also_covered_by": [],
-      "wce_line": "Curry's injury has coincided with the Warriors' recent struggles, going 11-6 with him versus 4-9 without him.",
+      "wce_line": "Jared McCain's Christmas Day performance ranked in the 80th percentile for points scored per 75 possessions.",
       "players": [
         {
-          "name": "Stephen Curry",
-          "savant_url": "/nba-savant?p=201939"
+          "name": "Jared McCain",
+          "savant_url": "/nba-savant?p=1642272"
         }
       ]
     },
     {
-      "id": "b4b2762477c5b363",
-      "title": "Nikola Jokic Admits He's Not At His Usual Level, 'But Still Up There'",
-      "url": "https://basketball.realgm.com/wiretap/289092/Nikola-Jokic-Admits-Hes-Not-At-His-Usual-Level-But-Still-Up-There",
-      "outlet": "RealGM",
-      "published": "2026-12-24T12:54:17+00:00",
+      "id": "b8a730d1ecda79ff",
+      "title": "Cooper Flagg Is Turning His Filter Down To Low",
+      "url": "https://sports.yahoo.com/nba/articles/cooper-flagg-turning-filter-down-123300372.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T12:33:00+00:00",
       "also_covered_by": [],
-      "wce_line": "Jokic's 3-point shooting has dipped to the 25th percentile this season, down from previous seasons' higher marks.",
+      "wce_line": "Flagg's recent chatter contrasts with his quiet demeanor from his Duke days and rookie season, showing a shift in personality while maintaining top-tier performance metrics.",
+      "players": [
+        {
+          "name": "Cooper Flagg",
+          "savant_url": "/nba-savant?p=1642843"
+        }
+      ]
+    },
+    {
+      "id": "f875886d6d2af90f",
+      "title": "You can appreciate Devin Booker without drinking the Kool-Aid",
+      "url": "https://sports.yahoo.com/nba/articles/appreciate-devin-booker-without-drinking-120000822.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T12:00:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Phoenix Suns' record of 15-15 reflects their reliance on Devin Booker, whose performance metrics remain stellar despite the team's middling record.",
+      "players": [
+        {
+          "name": "Devin Booker",
+          "savant_url": "/nba-savant?p=1626164"
+        }
+      ]
+    },
+    {
+      "id": "70749356a3bc6e4c",
+      "title": "The Mavericks are at a crossroads with Kyrie Irving",
+      "url": "https://sports.yahoo.com/nba/articles/mavericks-crossroads-kyrie-irving-113400104.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T11:34:00+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Mavericks have been 4.3 points per 100 possessions worse without Irving on the floor since he joined in 2023.",
+      "players": [
+        {
+          "name": "Kyrie Irving",
+          "savant_url": "/nba-savant?p=202681"
+        }
+      ]
+    },
+    {
+      "id": "65ad429bae43226b",
+      "title": "Nikola Jokic ruined Golden State’s Christmas with a 22-point triple-double",
+      "url": "https://sports.yahoo.com/nba/articles/nikola-jokic-ruined-golden-state-102710355.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T10:27:10+00:00",
+      "also_covered_by": [],
+      "wce_line": "Nikola Jokic's 22-point triple-double dominated Golden State, pushing the game into a 19-3 run in the third quarter.",
       "players": [
         {
           "name": "Nikola Jokić",
@@ -315,32 +294,17 @@
       ]
     },
     {
-      "id": "f6a36444b3cc0b4d",
-      "title": "LeBron James vs. Lakers: How to watch Christmas Day game, start time, TV",
-      "url": "https://sports.yahoo.com/nba/articles/lebron-james-vs-lakers-watch-104515672.html",
+      "id": "d5cf5dec697a7390",
+      "title": "Winners, losers from NBA Christmas Day: Victor Wembanyama, LeBron James were winners",
+      "url": "https://sports.yahoo.com/nba/articles/winners-losers-nba-christmas-day-074813737.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T10:45:15+00:00",
+      "published": "2026-12-26T07:48:13+00:00",
       "also_covered_by": [],
-      "wce_line": "LeBron James leads the league in scoring with 36.4 points per game, pushing the Lakers' offense to third in the NBA at 117.7 points per game.",
+      "wce_line": "Victor Wembanyama recorded multiple 40+ point games on Christmas, cementing his MVP frontrunner status with historic performances.",
       "players": [
         {
-          "name": "LeBron James",
-          "savant_url": "/nba-savant?p=2544"
-        }
-      ]
-    },
-    {
-      "id": "7af5efa8d389bed6",
-      "title": "Bronny James’ frustration boils as Christmas Day matchup against LeBron James nears",
-      "url": "https://sports.yahoo.com/nba/articles/bronny-james-opens-christmas-day-090217877.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T09:02:17+00:00",
-      "also_covered_by": [],
-      "wce_line": "Bronny James, at the 4th percentile in Box Plus/Minus, faces a much higher-percentage opponent in his father LeBron, who ranks in the 79th percentile for Points per 75.",
-      "players": [
-        {
-          "name": "Bronny James",
-          "savant_url": "/nba-savant?p=1642355"
+          "name": "Victor Wembanyama",
+          "savant_url": "/nba-savant?p=1641705"
         },
         {
           "name": "LeBron James",
@@ -349,13 +313,118 @@
       ]
     },
     {
-      "id": "8471814e90da6782",
-      "title": "Lakers’ Luka Doncic not expected to need imaging for leg injury",
-      "url": "https://sports.yahoo.com/nba/articles/lakers-luka-doncic-not-expected-074419789.html",
+      "id": "088708a658e2c804",
+      "title": "Nuggets coach David Adelman addresses DeMar DeRozan situation, status with team",
+      "url": "https://sports.yahoo.com/nba/articles/nuggets-coach-david-adelman-addresses-055644949.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T07:44:19+00:00",
+      "published": "2026-12-26T05:56:44+00:00",
       "also_covered_by": [],
-      "wce_line": "Doncic's injury occurred after being kneed by Rui Hachimura during a drive to the basket.",
+      "wce_line": "DeMar DeRozan, averaging 9.8 points and 2.3 rebounds in 20.7 minutes off the bench, is listed out for the Nuggets' game against the Warriors due to personal reasons.",
+      "players": [
+        {
+          "name": "DeMar DeRozan",
+          "savant_url": "/nba-savant?p=201942"
+        }
+      ]
+    },
+    {
+      "id": "1b48b2072043bf62",
+      "title": "David Adelman Addresses DeMar DeRozan’s Absence, Says Front Office ‘Will Handle It’",
+      "url": "https://www.hoopsrumors.com/2026/12/david-adelman-addresses-demar-derozans-absence-says-front-office-will-handle-it.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-26T05:00:01+00:00",
+      "also_covered_by": [],
+      "wce_line": "DeRozan, who signed a minimum-salary deal in September, is adjusting to a reserve role after being a long-time starter.",
+      "players": [
+        {
+          "name": "DeMar DeRozan",
+          "savant_url": "/nba-savant?p=201942"
+        }
+      ]
+    },
+    {
+      "id": "87aac85c93ea2e91",
+      "title": "Walker Kessler says Lakers were ‘punk’d’ in Christmas Day loss to 76ers",
+      "url": "https://sports.yahoo.com/nba/articles/walker-kessler-says-lakers-were-040355392.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T04:03:55+00:00",
+      "also_covered_by": [],
+      "wce_line": "The Lakers allowed the 76ers to outscore them 34-6 in fast-break points, highlighting their defensive lapses.",
+      "players": [
+        {
+          "name": "Walker Kessler",
+          "savant_url": "/nba-savant?p=1631117"
+        }
+      ]
+    },
+    {
+      "id": "0264ad7f9a67c1f4",
+      "title": "LeBron James Faces Bronny In Successful Return To L.A.",
+      "url": "https://www.hoopsrumors.com/2026/12/lebron-james-faces-bronny-in-successful-return-to-l-a.html",
+      "outlet": "Hoops Rumors",
+      "published": "2026-12-26T04:02:23+00:00",
+      "also_covered_by": [],
+      "wce_line": "LeBron James outperformed his usual metrics, hitting 89th percentile from three-point range in his return to Los Angeles.",
+      "players": [
+        {
+          "name": "LeBron James",
+          "savant_url": "/nba-savant?p=2544"
+        }
+      ]
+    },
+    {
+      "id": "a9afd95a58bc267b",
+      "title": "Bronny James Jr. gets historic one-on-one win over LeBron in Lakers' loss to 76ers",
+      "url": "https://sports.yahoo.com/nba/articles/bronny-james-jr-gets-historic-034925888.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T03:49:25+00:00",
+      "also_covered_by": [],
+      "wce_line": "Bronny James Jr. struggled offensively against his father, posting only a 15th percentile Box Plus/Minute rating in the game.",
+      "players": [
+        {
+          "name": "Bronny James",
+          "savant_url": "/nba-savant?p=1642355"
+        }
+      ]
+    },
+    {
+      "id": "597ce4102b55b21e",
+      "title": "LeBron James reflects on Lakers legacy after emotional return to LA",
+      "url": "https://sports.yahoo.com/nba/articles/lebron-james-reflects-lakers-legacy-034132207.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T03:41:32+00:00",
+      "also_covered_by": [],
+      "wce_line": "LeBron James' 3-point shooting remains elite, ranking at the 89th percentile league-wide this season.",
+      "players": [
+        {
+          "name": "LeBron James",
+          "savant_url": "/nba-savant?p=2544"
+        }
+      ]
+    },
+    {
+      "id": "ff4983889cd3dfca",
+      "title": "Why LeBron James’ historic moment on Christmas Day with Bronny almost didn’t happen",
+      "url": "https://sports.yahoo.com/nba/articles/why-lebron-james-historic-moment-033004797.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T03:30:04+00:00",
+      "also_covered_by": [],
+      "wce_line": "LeBron James played for 1 minute, 12 seconds against his son Bronny during the Christmas Day game.",
+      "players": [
+        {
+          "name": "LeBron James",
+          "savant_url": "/nba-savant?p=2544"
+        }
+      ]
+    },
+    {
+      "id": "f431905823b9028d",
+      "title": "Swanson: LeBron wanted to be more appreciated in L.A. Luka Doncic is showing how you earn it",
+      "url": "https://sports.yahoo.com/nba/articles/swanson-lebron-wanted-more-appreciated-031459613.html",
+      "outlet": "Yahoo Sports NBA",
+      "published": "2026-12-26T03:14:59+00:00",
+      "also_covered_by": [],
+      "wce_line": "Luka Doncic's all-around performance, highlighted by his 99th percentile points per 75 and usage percentage, showcases why he earns the appreciation LeBron craved in Los Angeles.",
       "players": [
         {
           "name": "Luka Dončić",
@@ -364,112 +433,70 @@
       ]
     },
     {
-      "id": "32f5451392c357cd",
-      "title": "Stephen Curry’s elbow injury isn’t going away, putting Warriors’ season in jeopardy",
-      "url": "https://sports.yahoo.com/nba/articles/stephen-curry-elbow-injury-isn-083617677.html",
+      "id": "8eee581f23422fd7",
+      "title": "Bucks terminate Gary Trent Jr. contract. Is a return to Portland next?",
+      "url": "https://sports.yahoo.com/nba/articles/bucks-terminate-gary-trent-jr-031230136.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T08:36:17+00:00",
+      "published": "2026-12-26T03:12:30+00:00",
       "also_covered_by": [],
-      "wce_line": "Curry's elbow injury, while not severe enough for a long-term absence, continues to affect his shooting efficiency and could jeopardize the Warriors' playoff push.",
+      "wce_line": "Trent Jr.'s return to Portland comes after he averaged 7.4 points and shot .386 from three this season for the Bucks.",
       "players": [
         {
-          "name": "Stephen Curry",
-          "savant_url": "/nba-savant?p=201939"
+          "name": "Gary Trent Jr.",
+          "savant_url": "/nba-savant?p=1629018"
         }
       ]
     },
     {
-      "id": "deecfa992a6c23f8",
-      "title": "Warriors vs. Clippers player grades: Steph Curry and Brandin Podziemski star, everyone else struggles",
-      "url": "https://sports.yahoo.com/nba/articles/warriors-vs-clippers-player-grades-072253961.html",
+      "id": "fa3310400ffe7ea2",
+      "title": "LeBron James gifts Austin Reaves special Christmas present after Lakers loss to 76ers",
+      "url": "https://sports.yahoo.com/nba/articles/lebron-james-gifts-austin-reaves-030415467.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T07:22:53+00:00",
+      "published": "2026-12-26T03:04:15+00:00",
       "also_covered_by": [],
-      "wce_line": "Brandin Podziemski outperformed expectations with his true-shooting percentage at 87th percentile and three-point accuracy at 89th percentile.",
+      "wce_line": "Austin Reaves, averaging 25.1 points and playing at the 95th percentile in points per 75 possessions, showcased his growth since LeBron James' arrival in Los Angeles.",
       "players": [
         {
-          "name": "Brandin Podziemski",
-          "savant_url": "/nba-savant?p=1641764"
+          "name": "LeBron James",
+          "savant_url": "/nba-savant?p=2544"
+        },
+        {
+          "name": "Austin Reaves",
+          "savant_url": "/nba-savant?p=1630559"
         }
       ]
     },
     {
-      "id": "ad6309417c8f9b49",
-      "title": "Luka Doncic exits Lakers game due to quad contusion, does not return",
-      "url": "https://sports.yahoo.com/nba/articles/luka-doncic-exits-lakers-game-063817772.html",
+      "id": "393a5325524523d4",
+      "title": "Shame on Lakers fans: LeBron James deserved more love in his return to LA",
+      "url": "https://sports.yahoo.com/nba/articles/shame-lakers-fans-lebron-james-023713633.html",
       "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T06:38:17+00:00",
+      "published": "2026-12-26T02:37:13+00:00",
       "also_covered_by": [],
-      "wce_line": "Doncic's status for the Christmas Day game against Philadelphia is uncertain due to a quad contusion suffered in Wednesday's loss to Denver.",
+      "wce_line": "The crowd's lukewarm reception contrasted with James's 93rd percentile assist percentage and 89th percentile three-point accuracy this season.",
       "players": [
         {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        }
-      ]
-    },
-    {
-      "id": "8df5fb0106045090",
-      "title": "Luka Doncic Suffers Right Quad Contusion In Loss To Nuggets",
-      "url": "https://basketball.realgm.com/wiretap/289091/Luka-Doncic-Suffers-Right-Quad-Contusion-In-Loss-To-Nuggets",
-      "outlet": "RealGM",
-      "published": "2026-12-24T06:31:09+00:00",
-      "also_covered_by": [],
-      "wce_line": "Doncic's injury occurred in the third quarter, affecting his ability to drive to the lane.",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
-        }
-      ]
-    },
-    {
-      "id": "8624ff918ab7c21b",
-      "title": "Jaylon Tyson Out 7-10 Days With Ankle Injury",
-      "url": "https://basketball.realgm.com/wiretap/289090/Jaylon-Tyson-Out-7-10-Days-With-Ankle-Injury",
-      "outlet": "RealGM",
-      "published": "2026-12-24T06:23:20+00:00",
-      "also_covered_by": [],
-      "wce_line": "Jaylon Tyson's injury impacts his already low box plus/minus at the 10th percentile.",
-      "players": [
-        {
-          "name": "Jaylon Tyson",
-          "savant_url": "/nba-savant?p=1642281"
-        }
-      ]
-    },
-    {
-      "id": "e6bcc637f19fbe15",
-      "title": "Anthony Davis Sits Wizards' Loss With Back Soreness",
-      "url": "https://basketball.realgm.com/wiretap/289089/Anthony-Davis-Sits-Wizards-Loss-With-Back-Soreness",
-      "outlet": "RealGM",
-      "published": "2026-12-24T06:19:28+00:00",
-      "also_covered_by": [],
-      "wce_line": "Davis's back issues have led to missed games against the Knicks and Wizards, but he returned for subsequent contests.",
-      "players": [
-        {
-          "name": "Anthony Davis",
-          "savant_url": "/nba-savant?p=203076"
-        }
-      ]
-    },
-    {
-      "id": "3cc008acdd22d1a5",
-      "title": "Luka Dončić exits vs. Nuggets with quad contusion, no imaging needed",
-      "url": "https://sports.yahoo.com/nba/articles/luka-don-exits-vs-nuggets-060138641.html",
-      "outlet": "Yahoo Sports NBA",
-      "published": "2026-12-24T06:01:38+00:00",
-      "also_covered_by": [],
-      "wce_line": "Luka Dončić's return for the Christmas Day game against the Sixers remains uncertain after exiting with a quad contusion.",
-      "players": [
-        {
-          "name": "Luka Dončić",
-          "savant_url": "/nba-savant?p=1629029"
+          "name": "LeBron James",
+          "savant_url": "/nba-savant?p=2544"
         }
       ]
     }
   ],
   "analytics": [
+    {
+      "id": "13fa917819e6ef4c",
+      "title": "Accounting for Fatigue in NCAA Basketball Using Minutes-Adjusted Plus-Minus",
+      "url": "https://arxiv.org/abs/2612.40069v1",
+      "outlet": "arXiv",
+      "published": "2026-12-23T23:12:51+00:00",
+      "authors": [
+        "Jared D. Fisher",
+        "Nathan Sandholtz",
+        "Tyler S. Barlow"
+      ],
+      "wce_line": "The study found that a player's contribution decreases by about 1.05 points per 100 possessions after playing for 30 minutes.",
+      "source_type": "paper"
+    },
     {
       "id": "d22a91add0c05e8f",
       "title": "Which 2026-27 NBA Records Can You Trust? What Efficiency Differential Says",
@@ -479,7 +506,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Efficiency differential shows Philadelphia, Denver, and Phoenix are equally matched in terms of possession-level performance despite vastly different win percentages.",
+      "wce_line": "A team's record can differ significantly from its efficiency differential, as seen with Philadelphia (67.9% win rate vs -0.9 differential), Denver (53.8% vs -0.9) and Phoenix (50% vs -0.9).",
       "source_type": "article"
     },
     {
@@ -493,7 +520,7 @@
         "Yang Zhou",
         "Haixu Wang"
       ],
-      "wce_line": "Refitting models after initial fitting can significantly reduce the overestimated reliability of player metrics, such as possession value and shots above expectation, in basketball analytics.",
+      "wce_line": "Refitting models after initial fitting can significantly reduce the estimated reliability of player metrics in basketball, such as possession value and shots above expectation.",
       "source_type": "paper"
     },
     {
@@ -517,7 +544,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Referee tendencies can significantly alter the pace and style of play, affecting teams like the Heat's free throw rate and overall game strategy.",
+      "wce_line": "Referee tendencies can significantly alter the pace and style of play, affecting teams like the Heat who rely on physical defense.",
       "source_type": "article"
     },
     {
@@ -529,7 +556,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article tests whether 120 points can indicate an equally strong offensive performance, finding that efficiency and scoring opportunities significantly differ between teams.",
+      "wce_line": "The article found that points alone don't tell the whole story; teams can achieve the same score through very different efficiencies and opportunities.",
       "source_type": "article"
     },
     {
@@ -541,7 +568,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article explores how Boston implemented Wemby’s strategic framework for team improvement.",
+      "wce_line": "The article explores how Boston implemented specific strategies based on advanced analytics.",
       "source_type": "article"
     },
     {
@@ -553,7 +580,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Victor Wembanyama's NBA 2K rating surged from 84 as a rookie to an impressive 98, becoming the only player rated at that level in the game.",
+      "wce_line": "Victor Wembanyama's NBA 2K rating surged from 84 as a rookie to an impressive 98, becoming the only player with that rating in the game.",
       "source_type": "article"
     },
     {
@@ -565,7 +592,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article examines whether players like Westbrook or Harden can maintain efficiency despite using a large share of their team's possessions.",
+      "wce_line": "The article examines whether players like Russell Westbrook or James Harden can maintain efficiency while using over 40% of their team's offensive plays.",
       "source_type": "article"
     },
     {
@@ -577,7 +604,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The article found that fans need apps with clear navigation, personalized alerts, and player analytics to stay engaged during overlapping games.",
+      "wce_line": "The article found that fans need apps with clear menus, personalized alerts, and player analytics to manage busy schedules while following NBA games remotely.",
       "source_type": "article"
     },
     {
@@ -589,7 +616,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The Western Conference's tight competition means San Antonio's strong performance may not translate to a high title prediction market price.",
+      "wce_line": "The Western Conference's tight race means a strong net rating doesn't guarantee a high championship prediction market price.",
       "source_type": "article"
     },
     {
@@ -601,7 +628,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "The NBA Cup quarterfinals in December introduce single-elimination games that affect regular-season standings, adding pressure for teams to perform.",
+      "wce_line": "The NBA Cup quarterfinals in December introduce unpredictable scheduling, requiring teams to adapt their preparation for regular-season games amid increased pressure.",
       "source_type": "article"
     },
     {
@@ -613,7 +640,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article explores how Cooper Flagg's defensive skills could impact his future prospects.",
+      "wce_line": "The article analyzes Cooper Flagg's potential as a defensive player in the NBA.",
       "source_type": "article"
     },
     {
@@ -638,7 +665,7 @@
       "authors": [
         "nbastuffer.com"
       ],
-      "wce_line": "Each overtime period lasts five minutes but feels longer due to frequent timeouts and intentional fouls.",
+      "wce_line": "Overtime periods begin with a jump ball at center court, giving the team that lost the opening tip another chance for possession.",
       "source_type": "article"
     },
     {
@@ -651,7 +678,7 @@
         "Tianyu Guan",
         "Yang Zhou"
       ],
-      "wce_line": "A one-unit increase in role profile similarity among teammates correlates with an additional 0.63 minutes played when a key player is out.",
+      "wce_line": "A greater similarity in role profile among teammates correlates with an increase of about 0.63 additional minutes played when a core player is ruled out for a medical reason.",
       "source_type": "paper"
     },
     {
@@ -663,7 +690,7 @@
       "authors": [
         "Lawrence Feldman"
       ],
-      "wce_line": "The paper identifies four main tasks in sports ranking—prediction, retrospective evaluation, championship selection, and seeding—and argues that no single methodology can be considered universally superior due to differing underlying assumptions.",
+      "wce_line": "The paper examines nine NCAA Division I sports, highlighting how varying factors like schedule density and head-to-head meetings influence rankings across different sports.",
       "source_type": "paper"
     },
     {
@@ -675,7 +702,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This article contains a live Q&A session with Ben Taylor available only to his Patreon supporters.",
+      "wce_line": "This article is behind a Patreon paywall for members who contribute at least $1.",
       "source_type": "article"
     },
     {
@@ -687,7 +714,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes Luka Doncic's ball-handling and dribbling moves, finding they confuse defenders effectively.",
+      "wce_line": "The article analyzes Luka Doncic's ball handling and dribbling skills, showcasing his ability to manipulate defenders.",
       "source_type": "article"
     },
     {
@@ -699,7 +726,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "This new app aims to provide easier access to advanced basketball statistics for casual fans.",
+      "wce_line": "This new app aims to provide easier access to advanced basketball statistics for users.",
       "source_type": "article"
     },
     {
@@ -711,7 +738,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article discusses Philadelphia's new strategy but requires membership to read full details.",
+      "wce_line": "The article discusses the Philadelphia team's new strategy but requires membership to read further details.",
       "source_type": "article"
     },
     {
@@ -723,7 +750,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how LaMelo Ball's presence impacts both on and off the court for the Minnesota Wolves.",
+      "wce_line": "The article analyzes how LaMelo Ball's presence impacts both on and off the court for the Minnesota Timberwolves.",
       "source_type": "article"
     },
     {
@@ -735,7 +762,7 @@
       "authors": [
         "ElGee"
       ],
-      "wce_line": "The article analyzes how Boston's defensive strategy impacts team performance.",
+      "wce_line": "The article analyzes how Boston's defensive strategy affects their performance.",
       "source_type": "article"
     },
     {
@@ -748,7 +775,7 @@
         "Abhijit Brahme",
         "Alexander Franks"
       ],
-      "wce_line": "The study found that athleticism-related skills like blocks and rebounds peak earlier than shooting abilities, typically in a player's early twenties.",
+      "wce_line": "The study found that athleticism-driven NBA stats like blocks and rebounds peak earlier than skill-based shooting metrics, which peak later in a player's career.",
       "source_type": "paper"
     },
     {
@@ -761,7 +788,7 @@
         "Yang Zhou",
         "Tianyu Guan"
       ],
-      "wce_line": "The review identifies gaps in NBA analytics at interfaces combining individual component predictions into actionable decisions across different settings.",
+      "wce_line": "The review identifies gaps in NBA analytics, particularly at interfaces combining individual component predictions into actionable decisions across different contexts.",
       "source_type": "paper"
     },
     {
@@ -790,7 +817,7 @@
         "Carmen Armero",
         "Virgilio Gómez-Rubio"
       ],
-      "wce_line": "The study uses Bayesian networks to analyze the Philadelphia 76ers' performance across multiple seasons, considering factors like player participation and shot attempts.",
+      "wce_line": "The study uses Bayesian networks to analyze the performance of the Philadelphia 76ers over the 2005-06 NBA season, considering factors like player participation and shot attempts.",
       "source_type": "paper"
     },
     {
@@ -803,7 +830,7 @@
         "Nirek Duma",
         "Leo Benaharon"
       ],
-      "wce_line": "The study found that increasing rim attempts and decreasing mid-range and perimeter shots could improve overall team performance according to an optimized model.",
+      "wce_line": "The study found that increasing rim attempts and decreasing mid-range and perimeter shots could improve overall team performance according to an optimized shot selection model.",
       "source_type": "paper"
     }
   ]
