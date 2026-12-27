@@ -111,6 +111,6 @@ test('B547: a plain row count costs no columns, and anything that reads one stil
 test('B548: savant_query names each stat it returns', async () => {
   const { tools: q } = await import('../../api/_query.js')
   const r = await q[0].run({ dataset: 'nba_players', seasons: [past], limit: 3 })
-  assert.equal(r.structured.labels.pts, 'Points / 75')
-  for (const row of r.structured.rows) for (const k of Object.keys(row.stats)) assert.ok(r.structured.labels[k], k)
+  assert.ok(r.structured.labels.includes('pts: Points / 75'))
+  for (const row of r.structured.rows) for (const k of Object.keys(row.stats)) assert.ok(r.structured.labels.some((l) => l.startsWith(`${k}: `)), k)
 })

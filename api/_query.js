@@ -620,7 +620,7 @@ export async function query(args = {}) {
   ]
   return {
     text: L.join('\n'),
-    structured: { dataset: args.dataset, mode: 'rows', labels: Object.fromEntries(cols.map((m) => [m.key, m.label])), seasons, scope: scopeWords, filters: whereWords, matching: rows.length, sort: { by: sortSpec.metric ? sortSpec.metric.key : sortSpec.field, on: sortSpec.on, ...(sortSpec.pool ? { pool: sortSpec.pool } : {}), order: sortSpec.order }, pools: Object.keys(ds.pools).map((p) => `pct_${p}`), rows: shaped, notes: [poolNote, ...notes, ...(urlNote ? [urlNote] : [])], url: meta.page, data_as_of: asOf, source },
+    structured: { dataset: args.dataset, mode: 'rows', labels: cols.map((m) => `${m.key}: ${m.label}`), seasons, scope: scopeWords, filters: whereWords, matching: rows.length, sort: { by: sortSpec.metric ? sortSpec.metric.key : sortSpec.field, on: sortSpec.on, ...(sortSpec.pool ? { pool: sortSpec.pool } : {}), order: sortSpec.order }, pools: Object.keys(ds.pools).map((p) => `pct_${p}`), rows: shaped, notes: [poolNote, ...notes, ...(urlNote ? [urlNote] : [])], url: meta.page, data_as_of: asOf, source },
   }
 }
 
@@ -668,7 +668,7 @@ export const tools = [
       },
       outputSchema: {
         dataset: z.string(), mode: z.enum(['rows', 'groups', 'stats']),
-        seasons: z.array(z.string()).optional(), labels: z.record(z.string(), z.string()).optional(), scope: z.string().optional(), filters: z.array(z.string()).optional(),
+        seasons: z.array(z.string()).optional(), labels: z.array(z.string()).optional(), scope: z.string().optional(), filters: z.array(z.string()).optional(),
         matching: z.number().int().optional(), rows: z.array(open).optional(), groups: z.array(open).optional(), stats: z.array(open).optional(), fields: z.array(open).optional(),
         group_by: z.string().optional(), groups_total: z.number().int().optional(), min_group_size: z.number().int().optional(), sort: open.optional(), pools: z.array(z.string()).optional(),
         computed_note: z.string().optional(), notes: z.array(z.string()).optional(), url: z.string().optional(), data_as_of: z.string(), source: z.string(),
