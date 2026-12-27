@@ -1,6 +1,6 @@
 # College Basketball Savant 1.7.0
 
-## Predictions (Dec 25, 2026; draft, planned as 1.9.0)
+## Predictions (1.9.0, Dec 26, 2026)
 
 The Predictions tab (`/cbb-savant#predictions`, `#predictions/accuracy`) gives every coming D1 game a margin, a score and
 a win chance. `pipeline/college/forecast.py` is the model (its docstring is the method) and `predictions.py` the page's
@@ -148,9 +148,7 @@ until 100 locked games are graded, then on the record, and never adds the two to
   locked row are counted and said too.
 - A failed check writes nothing. The tab keeps its last good file, `cbb-predictions` goes red in the Control Room, and
   the rest of CBB Savant still publishes.
-- **To ship:** 1. and 2. are done (retrained after 1.8.0's positions, `VERSION` 1.9.0 in `config.py`). 3. Run the refresh with `mode=dry`: it is the first time `predictions.py` asks ESPN's scoreboard
-  itself (the draft's games came from ESPN's other public address, which the cloud container can reach). 4. Set the date
-  in `src/data/updates.json`. 5. Merge with Adam's go, start `mode=once`, and check the live tab.
+- **Shipped as 1.9.0** on Adam's go, Dec 26, 2026 (PR 351), after a `mode=dry` refresh: the cloud asks ESPN's scoreboard itself.
 - **Each fall:** `forecast.py train <season>`, and `predictions.py past <the season just finished>` for its replay in the charts. The page refuses last season's weights.
 
 ## What's new in 1.7.0 (Dec 2026): 22 stats ESPN's play-by-play already held
