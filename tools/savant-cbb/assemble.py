@@ -17,7 +17,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # 'theme:<path>' reads tools/themes/<path>: the college theme's tokens and the shared frame and sidebar, which
 # CBB Coaching Savant reads too (tools/themes/README.md). The rest is this page's own.
 ORDER = ['00a-head.html', 'theme:college/fonts.html', '00b-head.html', '01a-prototype.css', 'theme:college/tokens.css', 'theme:shared/base.css', 'theme:shared/frame.css', '01c-blocks.css',
-         '02-starting-five.css', '03-extra.css', '04-body.html', '05a-page.js', 'theme:shared/sidebar.js', '05b-page.js', '06-tail.html']
+         '02-starting-five.css', '03-extra.css', '03b-predictions.css', '03c-ratings.css', '03d-accuracy.css', '03e-why.css',
+         '04-body.html', '05a-page.js', '05c-predictions.js', '05d-ratings.js', '05e-accuracy.js', '05f-why.js', '05g-top20.js', 'theme:shared/sidebar.js', '05b-page.js', '06-tail.html']
 THEMES = os.path.join(HERE, "..", "themes")
 PAGE = os.path.join(HERE, "..", "..", "public", "college-basketball-savant.html")
 
