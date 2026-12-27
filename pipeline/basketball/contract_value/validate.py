@@ -61,10 +61,12 @@ def main():
     nxt = [r["next"] for r in rows]
     mid = st.median(nxt)
     miss = {k: [abs((mid if k == "median" else r[k]) - r["next"]) for r in rows] for k in ("worth", "vorp", "old", "median")}
-    bins = []
+    bins, mid_of = [], lambda m, i: round(st.median(x[i] for x in m), 4)
     for lo, hi in zip(BINS, BINS[1:]):
-        m = [(r["worth"], abs(r["worth"] - r["next"])) for r in rows if lo <= r["worth"] < hi]
-        bins.append([round(st.median(x for x, _ in m), 4), round(st.median(x for _, x in m), 4), len(m)])
+        bins.append([(r["worth"], abs(r["worth"] - r["next"])) for r in rows if lo <= r["worth"] < hi])
+        while len(bins) > 1 and mid_of(bins[-1], 1) <= mid_of(bins[-2], 1):      # the more he is worth the wider the miss: where a small group says otherwise it joins the one under it
+            bins[-2:] = [bins[-2] + bins[-1]]
+    bins = [[mid_of(m, 0), mid_of(m, 1), len(m)] for m in bins]
     out = {
         "note": "Built by pipeline/basketball/contract_value/validate.py; do not edit by hand.",
         "deals": len(rows), "median_miss": round(st.median(miss["worth"]), 4),

@@ -674,9 +674,10 @@ def spread(mins, age, by):
 
 def carried(usage, ts):
     """How much of the offense he carries, as the price counts it: his usage over the average at his position. A man who shoots worse than that average
-    (ts, true shooting over it) gets less credit for the extra shots, and none from CLANKS under. Carrying little counts against a man either way."""
+    (ts, true shooting over it) gets less credit for the extra shots, and none from CLANKS under. Carrying little costs nothing: when such a man
+    sat out, his team missed him no less than his level says (star_wins.missed)."""
     usage, ts = np.asarray(usage, float), np.asarray(ts, float)
-    return np.where(usage > 0, usage * np.clip(1 + ts / CLANKS, 0, 1), usage)
+    return np.maximum(usage, 0) * np.clip(1 + ts / CLANKS, 0, 1)
 
 
 def crowned(w, mins, age, usage, price, floor, titles=None):
@@ -685,6 +686,23 @@ def crowned(w, mins, age, usage, price, floor, titles=None):
     carry = price["load"] * np.asarray(usage, float)[:, None]
     up = TP.rise(points_in(w, mins, price), 48 * np.asarray(mins, float), price["free"], titles or TP.odds(), spread(mins, age, price["spread"]), carry)
     return np.maximum(price["titles"] * up, floor)
+
+
+GOOD = 0.25                # of the cap
+STILL_YOUNG = 25, 28
+
+
+def got_further(w, floor, age):
+    """What a young man's later season is moved by: what he is said to be worth over the minimum, times how good that is, both up to GOOD. In full up to
+    25, none from 28: past that the forecast came out no closer for it."""
+    full, gone = STILL_YOUNG
+    return np.clip(np.asarray(w, float) - floor, 0, GOOD) * np.minimum(w, GOOD) / GOOD * np.clip((gone - np.asarray(age, float)) / (gone - full), 0, 1)
+
+
+def turned(w, by, floor, age):
+    """The seasons after the next one, moved for good young players to what such men went on to be worth (`by`: forecast_fit.turned, one number a season,
+    the first season's zero). They were kept too low there, the more so the further out."""
+    return w + np.stack([c * got_further(w[:, h], floor, age) for h, c in enumerate(by)], 1)
 
 
 def tree_inputs(b):
@@ -746,7 +764,7 @@ def valued(b, lev, mins, model, floor, forest=None, unhurt=None):
     grown = np.maximum(w + faded * np.array([given_back(b, c) for c in model["aging"]]).T + np.array([growth_inputs(him, w[:, h]) @ np.array(c) for h, c in enumerate(model["growth"])]).T, floor)
     both = np.maximum((1 - TOGETHER) * grown + TOGETHER * like_him(him, grown, forest or trees()), floor)
     on = stays_on(b, mins, mins30, np.array([given_back(b, c) for c in model["aging_minutes"]]).T)
-    out = crowned(both, on, b.age, carried(b.f_usg, b.f_ts), model["price"], floor)
+    out = turned(crowned(both, on, b.age, carried(b.f_usg, b.f_ts), model["price"], floor), model["turned"], floor, b.age)
     return out, out - both, on
 
 
@@ -763,7 +781,7 @@ def pricing(d, model):
     lev, mins = ahead(b, model)
     point = PT.by_season()[season(y)][1]["price"]
     a = (pays(season(y)) - point * FULL * float((mins[:, 0] * lev[:, 0]).sum())) / float(mins[:, 0].sum())
-    return {"a": a, "point": point, "season": season(y), "free": TP.free(), "load": TP.per_usage()}
+    return {"a": a, "point": point, "season": season(y), "free": TP.market()["points"], "load": TP.market()["load"], "titles": TP.market()["price"]}
 
 
 SHOWN = ("sh3", "sh2", "ft", "a3", "usg", "ast", "tov75", "oreb", "dreb", "stl", "blk", "onoff", "mpg")

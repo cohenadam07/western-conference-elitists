@@ -366,50 +366,53 @@
     var C = T.curve, z = Math.max(0, Math.min(C.length - 1, (C.length - 1) / 2 + x / T.step)), i = Math.min(Math.floor(z), C.length - 2);
     return C[i] + (z - i) * (C[i + 1] - C[i]);
   }
-  /* Priced by championships (Adam, Dec 24, 2026: "The goal is championships"; contract_value/title_price.py has the tests). His full season
-     is put on a contender in place of a man any team can have for nothing, and what counts is how much likelier a title gets: the
-     points of one great player are worth more than the same points spread over three good ones, because only five play. A title chance costs
-     whatever makes the league worth what it is paid. A man who missed games gets the share of it he played.
-       rows   pay, min, games82, how good he is (of): points per 100 over an average player at his position, and what the share of the offense he carries
-              puts him further above a man any team can have (load): points a game over a starter's minutes, less than nothing for a man who carries little
-       free   points a game an average STARTER is above a man any team can have (point.json "free", set on real contracts) */
-  var STARTER = 34;
-  function priced(rows, floor, T, free) {
-    var base = chance(T, -free), pay = 0, tot = 0, lo = 0, hi = 1, i;
-    // d: this much better or worse, per 100. A few games are never stretched past what FULL_LEAST of them would be
-    var rise = function (r, d) {
-      if (!(r.min > 0 && r.games82 > 0)) return 0;
-      var n = Math.max(r.games82, FULL_LEAST);
-      return (chance(T, ((r.of ? good(r) + d : 0) / 48 + (free + (r.load || 0)) / STARTER) * r.min / n - free) - base) * n / 82;
-    };
-    var up = rows.map(function (r) { return rise(r, 0); }), at = function (k, j) { return rows[j].min > 0 ? Math.max(floor, k * up[j]) : 0; };
-    rows.forEach(function (r) { pay += r.pay; });
-    for (; hi < 1e3; hi *= 2) { for (tot = 0, i = 0; i < rows.length; i++) tot += at(hi, i); if (tot > pay) break; }
-    for (var n = 0; n < 60; n++) {
-      var k = (lo + hi) / 2; for (tot = 0, i = 0; i < rows.length; i++) tot += at(k, i);
-      if (tot < pay) lo = k; else hi = k;
-    }
-    return {k: hi, worth: rows.map(function (r, j) { return at(hi, j); }), moved: function (j, d) { return Math.max(floor, hi * rise(rows[j], d)); }};
+  /* What a season is worth (contract_value/title_price.py has the tests). His full season is put on a contender in place of a man any team can have for
+     nothing. Part of the price (F.titles) is how much likelier a title gets, so the points of one great player are worth more than the same points spread over three good
+     ones, because only five play. The rest is wins, where every point counts the same. One price for every season, a contender's: at it the players of the best teams add up to
+     the first apron. A man who missed games gets the share of it he played.
+       r      min, games82, how good he is (of): points per 100 over an average player at his position, and what the share of the offense he carries
+              puts him further above a man any team can have (load): points a game over a starter's minutes, nothing for a man who carries little
+       F      model.free. points: a game an average STARTER is above a man any team can have; under: points per 100 below the average where minutes stop counting
+              (in between they count for less and less); titles: how much of the price is title chances; price: what a sure title would cost, a share of the cap */
+  var STARTER = 34, EVEN = 2;
+  /* What `over` points a game above a man any team can have are worth. The two parts are even EVEN points a game over an average starter. */
+  function lifted(T, F, over) {
+    if (!(over > 0)) return 0;
+    var base = chance(T, -F.points);
+    return F.price * (F.titles * (chance(T, over - F.points) - base) + (1 - F.titles) * over * (chance(T, EVEN) - base) / (F.points + EVEN));
   }
-  /* The points a game over an average player that make a full season of STARTER minutes worth this share of the cap. null past the top of the curve. */
-  function needs(S, T, share) {
-    var Q = S.titles, lo = -Q.free, hi = T.step * (T.curve.length - 1) / 2, want = share / Q.price + chance(T, lo);
-    if (chance(T, hi) < want) return null;
-    for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (chance(T, m) < want) lo = m; else hi = m; }
+  /* Points a game above that man, for one who is `per` points per 100 over the average in this many minutes a game. */
+  function above(F, per, minutes, load) {
+    return minutes / STARTER * (per * STARTER / 48 + F.points * Math.max(0, Math.min(1, 1 + per / F.under)) + (load || 0));
+  }
+  function priced(rows, floor, T, F) {
+    // d: this much better or worse, per 100. A few games are never stretched past what FULL_LEAST of them would be
+    var at = function (r, d) {
+      if (!(r.min > 0)) return 0;
+      var n = Math.max(r.games82, FULL_LEAST);
+      return Math.max(floor, r.games82 > 0 ? lifted(T, F, above(F, r.of ? good(r) + d : 0, r.min / n, r.load)) * n / 82 : 0);
+    };
+    return {k: F.price, worth: rows.map(function (r) { return at(r, 0); }), moved: function (j, d) { return at(rows[j], d); }};
+  }
+  /* The points a game over an average player that make a full season of STARTER minutes worth this share of the cap. null past what anyone could be. */
+  function needs(F, T, share) {
+    var lo = -F.under * STARTER / 48, hi = T.step * (T.curve.length - 1) / 2, worth = function (x) { return lifted(T, F, above(F, x * 48 / STARTER, STARTER)); };
+    if (worth(hi) < share) return null;
+    for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (worth(m) < share) lo = m; else hi = m; }
     return hi;
   }
-  /* Worth over a full season: every man on all 82 games at the level and minutes he plays, the league still worth what it is paid. So
-     it compares players with the missed games taken out, and a man who hardly sits comes out a little under his worth. Fewer than
+  /* Worth over a full season: every man on all 82 games at the level and minutes he plays, at the same price. So
+     it compares players with the missed games taken out, and it is never under his worth (but for a man traded into more than 82 games). Fewer than
      FULL_LEAST games (on an 82-game footing) are never stretched further than that many are. null when he has not played;
      `fullLow` when he has played under a quarter of his team's games: shown with a warning, never ranked. */
   var FULL_LEAST = 20.5;
-  function fullSeason(rows, floor, T, free) {
-    var all = rows.map(function (r) { var k = r.games82 > 0 ? 82 / Math.max(r.games82, FULL_LEAST) : 0; return {pay: r.pay, min: r.min * k, games82: k ? 82 : 0, of: r.of, load: r.load}; }), a = priced(all, floor, T, free);
+  function fullSeason(rows, floor, T, F) {
+    var all = rows.map(function (r) { var k = r.games82 > 0 ? 82 / Math.max(r.games82, FULL_LEAST) : 0; return {pay: r.pay, min: r.min * k, games82: k ? 82 : 0, of: r.of, load: r.load}; }), a = priced(all, floor, T, F);
     rows.forEach(function (r, i) { r.full = all[i].min > 0 ? a.worth[i] : null; r.fullLow = r.full != null && r.gp < 0.25 * r.g; });
   }
   /* Injuries off (Adam, Dec 24, 2026: "what would Jalen Williams be if not for the injury?"): what this season would be worth if nobody had lost
-     a game hurt. Everyone is on all 82, at how good he is now, for the minutes a game he had been getting (F.players[id].well.n), and the league
-     still worth what it is paid. A man who has not played this season is taken at next season's (`next`). {by: {id: share of the cap}, next: {id: true}}
+     a game hurt. Everyone is on all 82, at how good he is now, for the minutes a game he had been getting (F.players[id].well.n), at the
+     same price. A man who has not played this season is taken at next season's (`next`). {by: {id: share of the cap}, next: {id: true}}
      null when there is no forecast to read those minutes from. Later seasons are F.players[id].well.w. */
   function healthy(S, F) {
     if (!S.live || !S.titles || !F || !F.players || F.season !== S.season) return null;
@@ -418,15 +421,15 @@
     var a = priced(S.all.map(function (r) {
       var q = of(r), m = r.games82 > 0 ? Math.max(r.min / r.games82, q ? q.n : 0) : 0;
       return {pay: r.pay, min: 82 * m, games82: m ? 82 : 0, of: r.of, load: r.load};
-    }), S.floor, S.curve, S.titles.free);
+    }), S.floor, S.curve, S.market);
     S.all.forEach(function (r, i) { var q = of(r); if (r.games82 > 0) by[r.id] = a.worth[i]; else if (q) { by[r.id] = q.w[0]; next[r.id] = true; } });
     return (S._well = {F: F, by: by, next: next, price: a.k});
   }
   /* Price a season: worth, the same by wins (`wins`: every point at one price P, the price of a minute balancing the league), how far the
      one number set by hand could move it (lo, hi) and the second opinion (worthVorp: VORP in place of how good he is) for every salary. */
   function appraise(rows, P, model) {
-    var F = model.free, T = model.titles, floor = model.floor, b = priced(rows, floor, T, F.points), w = balance(rows, P.price, floor);
-    var ends = [F.lo, F.hi].map(function (x) { return priced(rows, floor, T, x).worth; });
+    var F = model.free, T = model.titles, floor = model.floor, b = priced(rows, floor, T, F), w = balance(rows, P.price, floor);
+    var ends = [F.lo, F.hi].map(function (x) { return priced(rows, floor, T, Object.assign({}, F, {points: x})).worth; });
     var out = rows.map(function (r, i) {
       var z = [b.worth[i], ends[0][i], ends[1][i]];
       return {worth: b.worth[i], wins: r.min > 0 ? Math.max(floor, w.c * r.min + P.price * r.val) : 0, lo: Math.min.apply(null, z), hi: Math.max.apply(null, z)};
@@ -434,7 +437,7 @@
     if (rows.some(function (r) { return r.valVorp != null; })) {
       var bv = priced(rows.map(function (r) {
         return {pay: r.pay, min: r.min, games82: r.games82, load: r.load, of: r.of && r.valVorp != null && r.per ? {box: good(r) + (r.valVorp - r.val) / r.per, more: 0, starts: 0} : r.of};
-      }), floor, T, F.points);
+      }), floor, T, F);
       out.forEach(function (o, i) { o.worthVorp = bv.worth[i]; });
     }
     return {b: b, c: w.c, out: out};
@@ -549,8 +552,8 @@
       }
       a = appraise(rows, P, model);
       rows.forEach(function (r, i) { var o = a.out[i]; r.worth = o.worth; r.wins = o.wins; r.lo = o.lo; r.hi = o.hi; if (o.worthVorp != null) r.worthVorp = o.worthVorp; });
-      out.minute = a.c; out.titles = {price: a.b.k, free: model.free.points}; out.curve = model.titles;
-      fullSeason(rows, model.floor, model.titles, model.free.points);
+      out.minute = a.c; out.titles = {price: a.b.k, free: model.free.points}; out.market = model.free; out.curve = model.titles;
+      fullSeason(rows, model.floor, model.titles, model.free);
       rows.forEach(function (r, i) {
         r.title = title(model, r); r.level = level(model, r);
         if (r.of && r.per) { var w = swing(model); r.likely = [a.b.moved(i, -w), a.b.moved(i, w)]; }
@@ -661,14 +664,15 @@
   }
 
   /* What a worth is made of, as shares of the cap: an average player at his position in the same minutes, what each part of his rating
-     adds or takes off at one price a point, then the share of the offense he carries (`load`) at that price, then `titles`: what pricing him by
-     championships instead of wins adds or takes off. They add up to his worth, unless it sits on the minimum (`floor`: then the ones before it add
-     to less, and titles is null). */
+     adds or takes off at one price a point, then the share of the offense he carries (`load`) at that price and what his minutes lose for being under
+     the average (`less`), then `titles`: what pricing half of it by championships instead of wins adds or takes off. They add up to his worth, unless it sits
+     on the minimum (`floor`: then they add to less, and titles is null for a man no better than one any team can have). */
   function madeOf(S, r) {
     if (r.worth == null || !r.of || !(r.min > 0)) return null;
-    var b = S.price.price, parts = PARTS.map(function (k) { return {k: k, v: r.of[k] * r.per * b}; }), sum = parts.reduce(function (t, x) { return t + x.v; }, 0), all = S.minute * r.min + b * r.val, floor = r.worth <= S.floor + 1e-9;
-    var load = {k: 'load', v: (r.load || 0) * 48 / STARTER * r.per * b};
-    return {average: all - sum, parts: parts.concat(load), floor: floor, titles: floor ? null : r.worth - all - load.v};
+    var F = S.market, T = S.curve, n = Math.max(r.games82, FULL_LEAST), m = r.min / n, per = good(r), slope = (chance(T, EVEN) - chance(T, -F.points)) / (F.points + EVEN), over = above(F, per, m, r.load);
+    var one = F.price * slope * n / 82, of = function (x) { return x * m / 48 * one; }, whole = F.points * m / STARTER * one, floor = r.worth <= S.floor + 1e-9;
+    return {average: whole, parts: PARTS.map(function (k) { return {k: k, v: of(r.of[k])}; }).concat({k: 'load', v: (r.load || 0) * m / STARTER * one}, {k: 'less', v: whole * (Math.max(0, Math.min(1, 1 + per / F.under)) - 1)}),
+      floor: floor, titles: over > 0 ? lifted(T, F, over) * n / 82 - over * one : null};
   }
   /* How far worth usually lands from the next contract a player signs, at his level of worth: the validation's own misses
      (contract_value/validate.py), read between its points. Bigger for better players. */
@@ -829,7 +833,58 @@
     return (S[kept] = {F: F, by: by, list: list});
   }
 
-  var api = {STATS: STATS, PARTS: PARTS, newDeal: newDeal, likely: likely, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
+  /* One season of every contract, by itself (Adam, Dec 24, 2026: "shouldn't we just value it like by year, like we do with everyone?"): what the player
+     should be worth in it less what it pays, rookies priced like anyone else. ahead: 0 is this season, all 82 games of it for everyone at how they are playing, and
+     1 to 5 the ones after it. Money is this season's: each season is a share of its own cap. An option does not change a season's own number (`who` says there is one).
+     {season, list: [ids, most to least for the team], by: {id: {pay, worth, net, rank, lo, hi, who}}}. Out of it: under a quarter of his team's games so far (this
+     season), and seasons with no contract or no forecast. `well`: with injuries off. */
+  function oneSeason(S, F, ahead, well) {
+    var keep = S._each && S._each.F === F ? S._each : S._each = {F: F}, k = ahead + (well ? 'w' : ''), W = wholeDeals(S, F, well), H = well && healthy(S, F), y0 = +S.season.slice(0, 4) + ahead;
+    if (keep[k]) return keep[k];
+    var by = {}, list = [], was = null;
+    S.pool.forEach(function (r) {
+      var d = W.by[r.id], y = ahead && d && !d.none ? d.years[ahead] : null, v = H ? H.by[r.id] : r.fullLow ? null : r.full;
+      if (ahead ? !y : v == null) return;
+      var o = ahead ? {pay: y.pay, worth: y.worth, lo: y.lo, hi: y.hi, who: y.who} : {pay: r.pay * S.cap, worth: v * S.cap};
+      o.net = o.worth - o.pay; by[r.id] = o; list.push(r.id);
+    });
+    list.sort(function (a, b) { return by[b].net - by[a].net || a - b; });
+    list.forEach(function (id, i) { var o = by[id]; o.rank = was && Math.abs(was.net - o.net) < 1 ? was.rank : i + 1; was = o; });
+    return (keep[k] = {season: y0 + '-' + String((y0 + 1) % 100).padStart(2, '0'), by: by, list: list});
+  }
+
+  /* The one line at the top of the tab (Adam, Dec 27, 2026: "it should say at the top one verdict"): how far his worth is from his
+     pay, a season, as a share of the cap. Within 2% is fair value, close to the model's usual miss; then slightly to 5%, and heavily
+     from 10%. The five contracts that give their teams the most, and the five that give the least, are said by name.
+     With two seasons or more left it is the whole contract. With one, or for a finished season, it is that season over 82 games. */
+  var CALL = [0.02, 0.05, 0.1], ENDS = 5;
+  var CALLED = {'5': 'Top 5 value contract', '3': 'Heavily underpaid', '2': 'Underpaid', '1': 'Slightly underpaid', '0': 'Fair value', '-1': 'Slightly overpaid', '-2': 'Overpaid', '-3': 'Heavily overpaid', '-5': 'Bottom 5 value contract'};
+  function step(gap) {
+    var a = Math.abs(gap) + 1e-12, n = a < CALL[0] ? 0 : a < CALL[1] ? 1 : a < CALL[2] ? 2 : 3;
+    return n && gap < 0 ? -n : n;
+  }
+  function call(S, F, id, well, model) {
+    var r = S.rows[id], F_ = S.live ? F : null, W = S.live && F && F.terms ? wholeDeals(S, F, well) : null, d = W && W.by[id], o;
+    if (!r || r.worth == null) return null;
+    if (d && !d.none && d.n > 1) {
+      var gap = (d.worth - d.pay) / d.span / S.cap;
+      o = {whole: true, to: d.to, seasons: d.n, pay: d.pay / d.span, worth: d.worth / d.span, close: Math.abs(d.worth - d.pay) < d.miss};
+      // when who can leave turns the whole thing around, it is neither
+      o.turned = gap * d.net < 0; o.step = o.turned ? 0 : step(gap);
+      if (!r.fullLow && r.full != null) o.now = step(r.full - r.pay);
+    } else {
+      var H = well && S.live && F ? healthy(S, F) : null, v = H ? H.by[id] : r.fullLow ? null : r.full;
+      if (v == null) return {early: true};
+      o = {whole: false, pay: r.pay * S.cap, worth: v * S.cap, step: step(v - r.pay), close: !!model && Math.abs(v - r.pay) < usualMiss(v, model, S.live)};
+    }
+    // his place: every contract, or for a finished season everyone's season
+    var Y = S.live ? null : oneSeason(S, F_, 0), of = W ? W.list.length : Y ? Y.list.length : 0, q = W ? d && !d.none && d : Y && Y.by[id];
+    if (q && q.rank) { o.rank = q.rank; o.of = of; if (of >= 10 * ENDS) { if (q.rank <= ENDS && o.step > 0) o.end = 5; if (q.rank > of - ENDS && o.step < 0) o.end = -5; } }
+    o.close = o.close && !!o.step && !o.end; o.label = CALLED[o.end || o.step]; o.size = CALLED[o.step];
+    return o;
+  }
+
+  var api = {CALL: CALL, CALLED: CALLED, step: step, call: call, STATS: STATS, PARTS: PARTS, newDeal: newDeal, likely: likely, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, oneSeason: oneSeason, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
     statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, healthy: healthy, priced: priced, chance: chance, needs: needs, STARTER: STARTER, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

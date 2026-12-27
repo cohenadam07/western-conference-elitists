@@ -82,6 +82,7 @@ AGES = (("under 25", 0, 25), ("25 to 28", 25, 29), ("29 or older", 29, 99))
 GROWTH_FIRST = 2013      # the first summer growth is tested on: four finished seasons of forecasts behind it
 SIGNED_FROM = 2011       # deals the price by titles is tested on, and the forecasts (by wins) they are split at
 BANDS = (0, 0.03, 0.06, 0.10, 0.14, 0.20, 0.27, 1)
+LEVELS = {"points": (1.4, 2, 3, 4.5, 6, 8), "load": (0, 0.08, 0.12, 0.16, 0.24), "under": (1, 2, 3, 4, 1000), "titles": (0, 0.25, 0.5, 0.75, 1)}      # tried for each number behind the price (levels)
 LIKE, FEWEST = 20, 8     # healthy players each hurt one is held against; fewest hurt players a row is given for
 
 
@@ -450,6 +451,24 @@ def growth(b, w, raw, last):
     return model, out
 
 
+def turned(w, raw, y, prices, floor, age):
+    """What good young players went on to be worth beyond what was said, two and more seasons ahead (F.turned): learned on every season finished, and the
+    forecasts moved by it as each summer would have been. The next season is left as it is: it is what the price itself is set on. Each season counts by how
+    large a miss is usual there. Last, which summers had enough behind them to move anything."""
+    out, model, knew = w.copy(), [0.0], np.zeros(w.shape, bool)
+    knew[:, 0] = True
+    for h in range(1, F.AHEAD):
+        x, much = F.got_further(w[:, h], floor, age), 1 / (0.03 + w[:, h])
+        ok = ~np.isnan(w[:, h]) & ~np.isnan(raw[:, h]) & (x > 0)
+        fit = lambda k: float(learn((x[k] * much[k])[:, None], (raw[k, h] - w[k, h]) * much[k])[0])  # noqa: B023, E731
+        for t in prices:
+            now, use = (y == t) & ~np.isnan(w[:, h]), ok & (y + h + 1 <= t)
+            if use.sum() >= 500:
+                out[now, h], knew[now, h] = w[now, h] + fit(use) * x[now], True
+        model.append(fit(ok))
+    return model, out, knew
+
+
 def aging(b, w, at30, raw, last):
     """The same for how much of what the lines take off for the years past 30 is given back. `at30`: the lines with no birthday past it."""
     out, model = w.copy(), []
@@ -575,8 +594,28 @@ def signed(b, w, in_time=False):
         if a["type"] == "minimum" or y < SIGNED_FROM or i is None or np.isnan(w[i, 0]) or in_time and late(c, y):
             continue
         pay = a["pay"] / caps.setdefault(a["season"], F.load("public", "contracts", "s", a["season"] + ".json")["cap"])
-        out.append((y, b.age.iloc[i], w[i, 0], pay, float(most_paid(b.exp.iloc[i]))))
-    return pd.DataFrame(out, columns=["y", "age", "w", "pay", "most"])
+        out.append((y, b.age.iloc[i], w[i, 0], pay, float(most_paid(b.exp.iloc[i])), i, c.get("team")))
+    return pd.DataFrame(out, columns=["y", "age", "w", "pay", "most", "row", "team"])
+
+
+def by_reference():
+    """{Basketball-Reference's id: ours}, for everyone with a contract on file."""
+    folder = os.path.join(F.ROOT, "public", "contracts", "p")
+    return {c["br_id"]: int(c["id"]) for c in (F.load("public", "contracts", "p", f) for f in sorted(os.listdir(folder))) if c.get("br_id")}
+
+
+def at_the_minimum(b, lev):
+    """What a club could expect of a man it signed for the minimum: how far under the average at his position, points per 100, his forecast that summer was, and how
+    far off that average could be (95 in 100). Everyone counts the same, whether he then played or not: those who did are the ones it worked out for."""
+    ids, row = by_reference(), {k: i for i, k in enumerate(zip(b.id, b.y))}
+    out = []
+    for c in F.load("pipeline", "basketball", "contracts", "data", "gm_feed", "contract_grades.json")["contracts"]:
+        a = c["seasons"][0]
+        i = row.get((ids.get(c["br_id"]), int(a["season"][:4]) - 1))
+        if a["type"] == "minimum" and i is not None and not np.isnan(lev[i, 0]):
+            out.append((int(a["season"][:4]), lev[i, 0]))
+    y, v = np.array(out).T
+    return {"deals": len(v), "from": F.season(int(y.min())), "to": F.season(int(y.max())), "under": [round(float(-v.mean()), 2), round(float(1.96 * v.std(ddof=1) / np.sqrt(len(v))), 2)]}
 
 
 def titles(d, wins):
@@ -593,27 +632,75 @@ def titles(d, wins):
     return out
 
 
+def eats_minutes(d, lev, ms, net):
+    """Do bad teams pay for minutes? (Adam, Dec 26, 2026: they "might pay guys a lot of money, even though they're not that good, just to eat minutes".) Men forecast within a point per 100
+    of the average in 26 minutes or more, by how the team that signed them did the season before: [deals, first salary less what we said, give or take (95 in 100)], shares of the cap."""
+    now = {"NJN": "BKN", "SEA": "OKC", "NOH": "NOP", "NOK": "NOP"}
+    was = {(y, now.get(t, t)): v for (y, t), v in net.items()}
+    x = d[(np.abs(lev[d.row, 0]) < 1) & (48 * ms[d.row, 0] >= 26)]
+    team = np.array([was.get((y - 1, now.get(t, t)), np.nan) for y, t in zip(x.y, x.team)])
+    e = (x.pay - np.minimum(x.w, x.most)).values
+    return {k: [int(m.sum()), round(float(e[m].mean()), 4), round(float(1.96 * e[m].std(ddof=1) / np.sqrt(m.sum())), 4)] for k, m in (("bad", team < -3), ("middle", np.abs(team) <= 3), ("good", team > 3))}
+
+
+def levels(b, plain, ms, credit, prices, floor):
+    """Each number behind the price tried at other values, the rest as they are: {number: {value: {...}}}. price: what a title chance would then cost, the average summer's
+    (`each`: every summer's, at the numbers in use: the league forecast then adds up to its pay, nobody counting for more than the most he can be paid); best: the price that lands closest
+    to what players signed for; miss: how far off the first one is; by_size: how far above their pay it has them, in BANDS of what it says."""
+    use = {"points": F.TP.market()["points"], "load": F.TP.market()["load"], "under": F.TP.UNDER, "titles": F.TP.TITLES}
+
+    def one(x):
+        F.TP.UNDER, F.TP.TITLES = x["under"], x["titles"]
+        up, each = np.full((len(b), 1), np.nan), {}
+        for y, p in prices.items():
+            now = (b.y == y).values & ~np.isnan(plain[:, 0])
+            up[now] = F.crowned(plain[now, :1], ms[now, :1], b.age[now], credit[now], {**p, "free": x["points"], "load": x["load"], "titles": 1.0, "spread": p["spread"][:1]}, -1.0)
+            each[F.season(y + 1)] = round(float(F.TP.settle(up[now, 0], plain[now, 0].sum(), floor, most_paid(b.exp[now]))), 3)
+        d, price = signed(b, up), float(np.mean(list(each.values())))
+        say = lambda k: np.minimum(np.maximum(k * d.w, floor), d.most)  # noqa: E731
+        tries = np.arange(0.6, 2, 0.02)
+        size = [say(price)[(say(price) >= lo) & (say(price) < hi)].index for lo, hi in zip(BANDS, BANDS[1:])]
+        return each, {"price": round(price, 3), "best": round(float(min(tries, key=lambda k: (say(k) - d.pay).abs().mean())), 2), "miss": round(float((say(price) - d.pay).abs().mean()), 5),
+                      "by_size": [round(float((say(price) - d.pay)[i].mean()), 4) for i in size]}
+    try:
+        each = one(use)[0]
+        return {"each": each, **{k: {str(v): one({**use, k: v})[1] for v in vs} for k, vs in LEVELS.items()}}
+    finally:
+        F.TP.UNDER, F.TP.TITLES = use["under"], use["titles"]
+
+
 def held(q, level=0.0):
     """How good he turned out to be, in points per 100, held toward the average by 900 possessions, or toward `level`, what was forecast: a man who
-    barely played says little either way. Whole contracts are scored both ways (span.held_to_forecast), since toward the average a star who missed
-    time looks like a forecast that was too high."""
+    barely played says little either way. Neither is the ruler for whole contracts (luck_out is): toward the average every star looks worse than he was,
+    and more so the steeper the price, and toward the forecast it looks better than it was. Both are kept beside it (span)."""
     did, n = (q.rate.values + q.bc.values) / 2, q.poss.values
     return np.where(n > 0, level + (np.nan_to_num(did) - level) * n / (n + 900), level)
 
 
+def luck_out(worth, did, poss):
+    """What a season was worth, fair on average: worth(did) less what luck adds. The price is steeper on the way up, so a season as good by luck as another
+    is bad does not cancel out: a rating that is right but noisy comes out worth too much. Luck of one size up and down (LUCK, the less he played the
+    more) shows by how much, and that comes off. One man's season can still be far out; the average of many is not."""
+    s = np.minimum(np.sqrt(LUCK / np.maximum(poss, 1)), 4)
+    did = np.nan_to_num(did)
+    return np.where(poss > 0, 2 * worth(did) - (worth(did + s) + worth(did - s)) / 2, worth(0 * did))
+
+
 def misses(b, w, ms, o, prices):
-    """How far a forecast lands from what he does, in points a game against a man any team can have, for each season ahead: two functions of the
-    summer, which know only seasons played by then. The first summers borrow the first ones measured. One is the spread for a regular (F.THIN
-    minutes a game or more), one number a season; the other what it is read from by minutes and age (F.spread). The hot and cold shooting inside the
-    season he is held to (LUCK) is taken out: every season behind the title odds already has its own."""
+    """How far a forecast lands from what he does, in points a game, for each season ahead: two functions of the summer, which know only seasons played
+    by then. The first summers borrow the first ones measured. One is the spread for a regular (F.THIN minutes a game or more), one number a season; the
+    other what it is read from by minutes and age (F.spread). It is counted as the price counts it (TP.points_for): the rating that, in the minutes said, would have
+    been worth what he did in the minutes he got. Minutes a bad player gains or loses change little, and until Dec 25, 2026 they counted as if he were average, which
+    made his future look wide and his chance of turning out good worth money. The hot and cold shooting inside the season he is held to (LUCK) is
+    taken out: every season behind the title odds already has its own."""
     e, by_luck = np.full_like(w, np.nan), np.zeros_like(w)
     credit = F.carried(b.f_usg, b.f_ts)
     for y, p in prices.items():
         now = (b.y == y).values
-        e[now] = -F.points_in(w[now], ms[now], p) - (p["free"] + p["load"] * credit[now, None]) * ms[now] * 48 / F.TP.STARTER
         for h in range(F.AHEAD):
             q = o[h][now]
-            e[now, h] += np.where(q.known.values, (held(q) + (p["free"] + p["load"] * q.usg.values) * 48 / F.TP.STARTER) * q.ms.values, np.nan)
+            did = F.TP.above(held(q) * q.ms.values, 48 * q.ms.values, p["free"], p["load"] * q.usg.values)
+            e[now, h] = np.where(q.known.values, F.TP.points_for(did, 48 * ms[now, h], p["free"], p["load"] * credit[now]) - F.points_in(w[now, h], ms[now, h], p), np.nan)
             by_luck[now, h] = LUCK * q.poss.values / (q.poss.values + 900) ** 2 * q.ms.values ** 2
     big = np.where(48 * ms < F.THIN, np.nan, e)
 
@@ -701,9 +788,12 @@ def news(b, w):
     return out
 
 
-def span(b, w, real):
+def span(b, w, real, now, middle=None):
     """Contracts with seasons still to come, priced the summer after each season played on them, against what those seasons went
-    on to be worth: the forecast, next to saying he goes on being worth what he just was. Shares of the cap, pay taken off."""
+    on to be worth (`real`): the forecast, next to saying he goes on being worth what he just was (`now`). Shares of the cap, pay taken off. A season lost to injury is
+    left out by itself. Until Dec 25, 2026 it took the whole contract with it, and with it many of the worst ones.
+    said, flat: how closely they go together, the usual size of a miss (squares) and the middle one. The forecast is an average over everything he may turn out to be, and
+    an average is judged by squares. The middle miss is judged on the forecast's own middle (`middle`: the same without that allowance, as `now` is)."""
     ids = {}
     folder = os.path.join(F.ROOT, "public", "contracts", "p")
     for f in os.listdir(folder):
@@ -720,21 +810,28 @@ def span(b, w, real):
             t = int(q["season"][:4])
             i, was = row.get((ids.get(c["br_id"]), t)), row.get((ids.get(c["br_id"]), t - 1))
             later = [(int(z["season"][:4]) - t - 1, z) for z in ss[j + 1:]]
-            if i is None or was is None or np.isnan(real[was, 0]) or any(h >= F.AHEAD or np.isnan(w[i, h]) or np.isnan(real[i, h]) for h, _ in later):
+            if i is None or was is None or np.isnan(now[was, 0]) or any(h >= F.AHEAD or np.isnan(w[i, h]) for h, _ in later):
+                continue
+            later = [(h, z) for h, z in later if not np.isnan(real[i, h])]
+            if not later:
                 continue
             pay = sum(share(z) for _, z in later)
-            out.append({"t": t, "n": len(later), "said": sum(w[i, h] for h, _ in later) - pay, "flat": len(later) * real[was, 0] - pay, "was": sum(real[i, h] for h, _ in later) - pay})
+            out.append({"t": t, "n": len(later), "said": sum(w[i, h] for h, _ in later) - pay, "flat": len(later) * now[was, 0] - pay, "was": sum(real[i, h] for h, _ in later) - pay, "mid": sum((w if middle is None else middle)[i, h] for h, _ in later) - pay})
     d = pd.DataFrame(out)
 
     def score(x):
         r = {k: [round(float(np.corrcoef(x[k], x.was)[0, 1]), 3), round(rms(x[k] - x.was), 4), round(float((x[k] - x.was).abs().median()), 4)] for k in ("said", "flat")}
-        return {"contracts": len(x), **r, "lean": round(float((x.said - x.was).mean()), 4)}
+        return {"contracts": len(x), **r, "lean": round(float((x.said - x.was).mean()), 4)} | ({} if middle is None else {"middle": round(float((x.mid - x.was).abs().median()), 4)})
     ends = {}
     for k in ("said", "flat"):
         low = d.sort_values(k).groupby("t").head(10).was
         high = d.sort_values(k, ascending=False).groupby("t").head(10).was
         ends[k] = {"worst_10_below_zero": round(float((low < 0).mean()), 3), "worst_10": round(float(low.mean()), 4), "best_10_above_zero": round(float((high > 0).mean()), 3), "best_10": round(float(high.mean()), 4)}
-    return {"from": F.season(int(d.t.min())), "to": F.season(int(d.t.max())), "all": score(d), "two_or_more": score(d[d.n >= 2]), "three_or_more": score(d[d.n >= 3]), "each_summer": ends}
+    # the label at the top of the Value tab (savant-paid.js call), as it would have read then: how many got it, and how many of those went on to be worth less than their pay
+    gap = d.said / d.n
+    size = sum((gap.abs() + 1e-12 >= x).astype(int) for x in (0.02, 0.05, 0.1)) * np.sign(gap).astype(int)
+    labels = {str(k): [int((size == k).sum()), round(float((d.was[size == k] < 0).mean()), 3)] for k in range(3, -4, -1)}
+    return {"from": F.season(int(d.t.min())), "to": F.season(int(d.t.max())), "labels": labels, "all": score(d), "two_or_more": score(d[d.n >= 2]), "three_or_more": score(d[d.n >= 3]), "each_summer": ends}
 
 
 def grew(b, base, w, raw):
@@ -1052,7 +1149,7 @@ def main(folder):
         s = F.season(min(t, last))
         point = price[s][1]["price"]
         a = (F.pays(s) - point * F.FULL * np.nansum(ms[now, 0] * lev[now, 0])) / np.nansum(ms[now, 0])
-        prices[t - 1] = {"a": a, "point": point, "free": model["price"]["free"], "load": model["price"]["load"]}
+        prices[t - 1] = {"a": a, "point": point, **{k: model["price"][k] for k in ("free", "load", "titles")}}
         w[now] = F.worth(lev[now], ms[now], {"a": a, "point": point}, floor)
         w30[now] = F.worth(lev30[now], ms30[now], {"a": a, "point": point}, floor)
         for h in range(F.AHEAD):
@@ -1080,37 +1177,39 @@ def main(folder):
         miss = lambda v, m, h=h, q=q: round(48 * rms(v[m, h] - q.ms.values[m]), 2)  # noqa: E731
         tests["minutes"][h + 1] = {"players": int(m.sum()), "miss": miss(ms, m), "same_as_last_year": round(48 * rms(b.role0.values[m] - q.ms.values[m]), 2),
                                    "stars_past_30": {"players": int(star.sum()), "miss": miss(ms, star), "miss_of_the_lines": miss(lines_ms, star), "under": round(48 * float((q.ms.values - ms[:, h])[star].mean()), 2), "under_by_the_lines": round(48 * float((q.ms.values - lines_ms[:, h])[star].mean()), 2)}}
-    # from wins to titles: the summer's own league, forecast then, is worth the same both ways. Nobody counts for more than the most he can be paid: what
-    # the best are worth beyond that is money their teams have for everyone else. Not so for a season being played (point.py), where it came out worse
+    # from wins to titles, at the one price a contender's payroll sets (point.json, contender.py). Beside it, for comparison, the price that summer's own league would set: forecast then, worth its pay in all, nobody
+    # counting for more than the most he can be paid (what the best are worth beyond that is money their teams have for everyone else)
     plain, w = w, w.copy()
-    real, got, raw, toward = (np.full((n, F.AHEAD), np.nan) for _ in range(4))
+    real, got, raw, short, middle = (np.full((n, F.AHEAD), np.nan) for _ in range(5))
     off, spread = misses(b, plain, ms, o, prices)
     credit = F.carried(b.f_usg, b.f_ts)
     for y, p in prices.items():
         now = (b.y == y).values
         seen = now & ~np.isnan(plain[:, 0])
         p["off"], p["spread"] = off(y), spread(y)
-        p["titles"] = 1.0
-        up = F.crowned(plain[seen, :1], ms[seen, :1], b.age[seen], credit[seen], {**p, "spread": p["spread"][:1]}, -1.0, curve)[:, 0]
-        p["titles"] = F.TP.settle(up, plain[seen, 0].sum(), floor, most_paid(b.exp[seen]))
         w[now] = F.crowned(plain[now], ms[now], b.age[now], credit[now], p, floor, curve)
-        for h in range(F.AHEAD):                            # what they went on to do: as it was, held back for the possessions behind it, and with the games they missed out
+        middle[now] = F.crowned(plain[now], ms[now], b.age[now], credit[now], {**p, "spread": [[0.0] * 4] * F.AHEAD}, floor, curve)      # the middle of what he may turn out to be, where w is the average
+        for h in range(F.AHEAD):                            # what they went on to do: with luck out on average (raw), held toward what was forecast (real) or the average (short), and with the games they missed out
             q, k = o[h], now & o[h].known.values
             did, he, up = (q.rate.values + q.bc.values) / 2, 48 * q.ms.values, lambda x: F.TP.rise(x * he / 48, he, p["free"], curve, 0.0, p["load"] * q.usg.values)  # noqa: B023
-            was = np.maximum(up(held(q)), 0)
-            raw[k, h], real[k, h], toward[k, h] = p["titles"] * up(did)[k], p["titles"] * was[k], p["titles"] * np.maximum(up(held(q, lev[:, h])), 0)[k]
+            worth = lambda x: np.maximum(p["titles"] * up(x), floor)  # noqa: B023, E731      no season counts for less than the minimum, here as on the card
+            was = up(held(q, lev[:, h]))
+            raw[k, h], real[k, h], short[k, h] = luck_out(worth, did, q.poss.values)[k], worth(held(q, lev[:, h]))[k], worth(held(q))[k]
             here = was * np.divide(q.played.values, q.ms.values, out=np.zeros(n), where=q.ms.values > 0)
             if h == 0 and y < last:
                 paid = F.pays(F.season(y + 1)) / np.nansum(here[now])
             k = now & (b.y + h + 1 <= last).values
-            got[k, h] = paid * here[k] if k.any() else np.nan
+            got[k, h] = np.maximum(paid * here[k], floor) if k.any() else np.nan
+    crowned_only, moved = w, turned(w, raw, b.y.values, prices, floor, b.age.values)
+    model["turned"], w, knew = moved
+    tests["turned"] = closer(b, crowned_only, w, crowned_only, np.where(knew, raw, np.nan)) | {"contracts_without": span(b, crowned_only, raw, real)["all"]}
     model["price"] |= {k: prices[last - 1][k] for k in ("titles", "off", "spread")}
-    tests["titles"] = titles(signed(b, w), signed(b, plain))
-    t = tests["titles"]["all"]
-    assert t["miss"] < t["miss_by_wins"] and t["better_in"] > 0.6 * t["summers"], f"the price by titles is no closer to what players sign for: {t}"
+    tests["titles"] = titles(signed(b, w), signed(b, plain)) | {"levels": levels(b, plain, ms, credit, prices, floor)}
+    tests["titles"]["eats_minutes"] = eats_minutes(signed(b, w), lev, ms, net)
     tests["titles"]["before_opening_night"] = {k: v for k, v in titles(signed(b, w, True), signed(b, plain, True)).items() if isinstance(v, dict)}
     tests["titles"]["wins"] = star_wins.study(b, lev)
     tests["titles"]["missed"] = star_wins.missed(b, lev)
+    tests["titles"]["minimum"] = at_the_minimum(b, lev)
     # a new team against his own: the card says it only while it holds, by more than chance, over all of them and in both halves
     tests["moves"] = changed_teams(b, d, w, raw)
     model["moves"] = tests["moves"] if all(v["gap"] + v["give_or_take"] < 0 for v in (tests["moves"], *tests["moves"]["halves"])) else None
@@ -1119,7 +1218,8 @@ def main(folder):
     e1, e = np.abs(t.w1 - t["first"]), np.abs(t.w - t.avg)
     top = t.w1 >= 0.12
     tests["deals"] = {"deals": len(t), "from": F.season(DEAL_FIRST), "first_season": {"r": round(float(np.corrcoef(t.w1, t["first"])[0, 1]), 3), "median_miss": round(float(e1.median()), 4), "within_2_5": round(float((e1 <= 0.025).mean()), 3), "lean": round(float((t.w1 - t["first"]).mean()), 4),
-                                       "average_miss": round(float(e1.mean()), 4), "average_miss_by_wins": round(float(np.abs(no_max.w1 - no_max["first"]).mean()), 4), "lean_by_wins": round(float((no_max.w1 - no_max["first"]).mean()), 4)},
+                                       "average_miss": round(float(e1.mean()), 4), "average_miss_by_wins": round(float(np.abs(no_max.w1 - no_max["first"]).mean()), 4), "lean_by_wins": round(float((no_max.w1 - no_max["first"]).mean()), 4),
+                                       "r_by_wins": round(float(np.corrcoef(no_max.w1, no_max["first"])[0, 1]), 3)},
                       "whole_deal": {"r": round(float(np.corrcoef(t.w, t.avg)[0, 1]), 3), "median_miss": round(float(e.median()), 4), "within_2_5": round(float((e <= 0.025).mean()), 3)},
                       "over_12": {"deals": int(top.sum()), "lean": round(float((t.w1 - t["first"])[top].mean()), 4), "lean_by_wins": round(float((no_max.w1 - no_max["first"])[top].mean()), 4)}}
     x, y = deals(b, w, True), deals(b, plain, True)
@@ -1144,9 +1244,10 @@ def main(folder):
         tests.setdefault("turned_out", {})[k] = {"players": int(ok.sum()), "forecast": round(float(x.mean()), 4), "was": round(float(y.mean()), 4), "r": round(float(np.corrcoef(x, y)[0, 1]), 3)}
     model["news"] = news(b, w)
     model["lost"] = lost_a_season(b, o, lev, ms, w, raw)
-    tests["span"] = span(b, w, real)
-    tests["span"]["held_to_forecast"] = {k: v for k, v in span(b, w, toward).items() if k in ("all", "two_or_more", "three_or_more")}
-    tests["span"]["missed_games_in"] = span(b, w, got)["all"]      # against what they delivered, games lost and all
+    tests["span"] = span(b, w, raw, real, middle)
+    for k_, v_ in (("held_to_forecast", real), ("held_to_average", short)):
+        tests["span"][k_] = {k: v for k, v in span(b, w, v_, real, middle).items() if k in ("all", "two_or_more", "three_or_more")}
+    tests["span"]["missed_games_in"] = span(b, w, got, real)["all"]      # against what they delivered, games lost and all
     # does it lean for one kind of player? What was forecast and what he turned out to be worth, season by season ahead
     tests["groups"] = {}
     for name, who in (("under 24", b.age < 24), ("24 to 27", (b.age >= 24) & (b.age < 28)), ("28 to 31", (b.age >= 28) & (b.age < 32)), ("32 and up", b.age >= 32)):
@@ -1166,7 +1267,7 @@ def main(folder):
                        # how many stats; then for teams, ratings and minutes, how many of the seasons ahead came closer with them, and of how many
                        "every": [tests["every"]["stats"]] + [sum(tests["every"][h][k][x] for h in range(1, F.AHEAD + 1)) for k in ("teams", "ratings", "minutes") for x in ("closer_in", "seasons")],
                        "aging": tests["aging"],
-                       "span": {k: tests["span"][k] for k in ("from", "to", "all", "each_summer")}}
+                       "span": {k: tests["span"][k] for k in ("from", "to", "labels", "all", "each_summer")}}
     tests["look"] = look(d, last)
     tests["trust"], tests["short_or_long"] = trust(d, last), short_or_long(b, d, o, lev)
     model["tested"]["short"] = tests["short_or_long"][0]

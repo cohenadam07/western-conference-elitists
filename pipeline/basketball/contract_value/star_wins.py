@@ -78,8 +78,9 @@ REGULAR, OTHERS = 24, 12        # minutes a game that make a regular; and how ma
 
 def missed(b, lev):
     """{"cases", "man_behind": points per 100 under average the man behind a regular was, "for_a_point": what a point of level was worth beside it,
-    "for_usage": what a point of usage over his position was worth beyond his level}, each with how far off it could be (95 in 100)."""
-    said = {(i, y): (v, u) for i, y, v, u in zip(b.id, b.y, lev[:, 0], b.f_usg) if not np.isnan(v)}
+    "for_usage": what a point of usage over his position was worth beyond his level, as far as he makes his shots (forecast.carried), "for_less": what a point
+    of usage under it cost}, each with how far off it could be (95 in 100)."""
+    said = {(i, y): (v, u, min(raw, 0)) for i, y, v, u, raw in zip(b.id, b.y, lev[:, 0], F.carried(b.f_usg, b.f_ts), b.f_usg) if not np.isnan(v)}
     out = []
     for y in range(2008, int(b.y.max()) + 1):
         c, rows = read("rotation", y)
@@ -104,7 +105,7 @@ def missed(b, lev):
                 if (np.delete(x[on].mean(0) - x[off].mean(0), n) > OTHERS).any():
                     continue
                 out.append((x[on, n].mean() / 48, *said[i, y - 1], m[on].mean() - m[off].mean(), 1 / (1 / on.sum() + 1 / off.sum())))
-    share, level, usage, lost, w = np.array(out).T
+    share, level, usage, less, lost, w = np.array(out).T
 
     def line(*x):
         x = np.stack(x, 1)
@@ -113,4 +114,5 @@ def missed(b, lev):
         se = np.sqrt(np.diag(inv) * (w * (lost - x @ be) ** 2).sum() / (len(lost) - x.shape[1]))
         return [[round(float(a), 2), round(1.96 * float(s), 2)] for a, s in zip(be, se)]
     behind, point = line(share, share * level)
-    return {"cases": len(out), "man_behind": behind, "for_a_point": point, "for_usage": line(share, share * level, share * usage)[2]}
+    extra, under = line(share, share * level, share * usage, share * less)[2:]
+    return {"cases": len(out), "man_behind": behind, "for_a_point": point, "for_usage": extra, "for_less": under}
