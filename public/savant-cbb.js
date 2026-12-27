@@ -52,6 +52,7 @@
     let ids = qual.filter(f[name] || f.pos)
     let used = name
     if (name === 'age' && !ok(me[COL.age])) return { ids: qual.filter(f.pos), name: 'pos', widened: 'no birthdate on file, so no same-age pool' }
+    if (name === 'pos' && !me[COL.pos]) return { ids: qual, name: 'all', widened: 'no position on file, so against all of D1' }
     if (ids.length < reg.min_pool) {
       const wider = name === 'pos' ? 'all' : 'pos'
       ids = qual.filter(f[wider]); used = wider
@@ -83,6 +84,7 @@
 
   /* The settle estimate: (n x + k prior) / (n + k). The prior is the position's mean, or for 3P%
      the fit on FT% and three-point rate (settle.py). */
+  /* pull: a stat that settles at k (the player rating, 10 games) but is best read as n of it and pull of the average */
   function likely(doc, reg, stat, i, ids, o) {
     if (!stat.k || !stat.sample) return null
     /* 1.7.0: an on/off split settles by the thinner side (settle_sample), whatever its low-sample floor counts */
@@ -99,7 +101,31 @@
       prior = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
     }
     if (prior === null) return null
-    return (n * +c[i] + stat.k * prior) / (n + stat.k)
+    const k = stat.pull || stat.k
+    return (n * +c[i] + k * prior) / (n + k)
+  }
+
+  /* The player rating is this season only, so it is unsettled until he has played stat.k games (10). One test for every
+     page that shows it: his games so far while it is unsettled, null once it has settled. */
+  function unsettled(doc, stat, i) {
+    const s = stat && stat.k && doc.samples[stat.sample]
+    return s && ok(s[i]) && +s[i] < stat.k ? +s[i] : null
+  }
+
+  /* The player rating's national ranking, one rule for the page and the connector: qualified men on at least half their
+     team's minutes. The rating is per possession, so without a floor a bench man can sit among the stars. 50% keeps
+     every AP All-American of 2020-21 to 2025-26; 60% loses two. */
+  const RATED_SHARE = 50
+  function rated(doc, i, key) {
+    const c = doc.values[key || 'prtg'], s = doc.values.min_share
+    return !!(c && s && doc.players[i][COL.qual] && ok(c.r[i]) && ok(s.r[i]) && +s.r[i] >= RATED_SHARE)
+  }
+  function ratingRank(doc, i, key) {
+    if (!rated(doc, i, key)) return null
+    const c = doc.values[key || 'prtg'].r
+    let n = 0, up = 0
+    for (let j = 0; j < c.length; j++) if (rated(doc, j, key)) { n++; if (+c[j] > +c[i]) up++ }
+    return { rank: up + 1, of: n }
   }
 
   function display(stat, v, per = 70) {
@@ -134,7 +160,9 @@
 
   /* One stat for one player: everything a row on the card shows. */
   function row(doc, reg, stat, i, o) {
-    const { poolName = 'pos', adj = true, gt = false, per = 70 } = o || {}
+    const { adj = true, gt = false, per = 70 } = o || {}
+    /* a stat with one pool of its own (the player rating: all of D1) keeps it, whatever pool the reader picked */
+    const poolName = stat.pool || (o && o.poolName) || 'pos'
     const pl = pool(doc, reg, i, poolName)
     const v = (column(doc, stat.key, { adj, gt }) || [])[i]
     /* B114: say when a toggle cannot move this stat, instead of falling back without a word. */
@@ -290,7 +318,30 @@
     for (const k of ['scoring', 'playmaking', 'rebounding', 'defense', 'floor']) parts[k] = vp[k] ? vp[k][i] : null
     return { value: +v, rate: vp.rate ? vp.rate[i] : null, replacement: (doc.repl || {})[pos] ?? null, possessions: poss, parts, on_floor_part: doc.season >= '2024-25' }
   }
+  /* The best seasons in D1 on one list, any position: the player rating times the possessions he played. The rating is
+     per 100 against an average D1 man, so on its own a star on half the minutes beats one who never sits; times the
+     possessions, it is the points his team is better off for having had him out there and not an average man.
+     A blowout doesn't count against him (Adam, Dec 27, 2026). Stars sit once a game is decided, and leaving garbage
+     time out made the game itself shorter for a man whose team wins big. So a game counts in full, at the share of it he
+     plays while it is undecided: his possessions, garbage time in, times his share of the floor outside garbage time over
+     his share with it in (clean-lineup games, from 2024-25; before that, the possessions he played).
+     Worked out from the published columns, never stored. Ties go by id, so the list never depends on the file's order. */
+  function topSeasons(doc, n = 20) {
+    const c = doc.values.prtg && doc.values.prtg.r, P = doc.players, S = doc.samples, poss = S.poss_g || S.poss
+    if (!c) return null
+    const share = (on, off, i) => (on && off && ok(on[i]) && ok(off[i]) && on[i] > 0 ? on[i] / (on[i] + off[i]) : null)
+    const full = (i) => {
+      const live = share(S.on_poss, S.off_poss, i), all = share(S.on_poss_g, S.off_poss_g, i)
+      return Math.round(live === null || all === null ? poss[i] : poss[i] * live / all)
+    }
+    const q = P.map((_, i) => i).filter((i) => P[i][COL.qual] && ok(c[i]) && ok(poss[i]))
+    if (!q.length) return { of: 0, rows: [] }
+    const rows = q.map((i) => { const f = full(i); return { i, rating: c[i], poss: poss[i], full: f, total: Math.round(c[i] * f / 10) / 10 } })
+    rows.sort((a, b) => b.total - a.total || (String(P[a.i][COL.id]) < String(P[b.i][COL.id]) ? -1 : 1))
+    rows.forEach((r, k) => { r.rank = k && rows[k - 1].total === r.total ? rows[k - 1].rank : k + 1 })
+    return { of: q.length, rows: rows.slice(0, n) }
+  }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, display, row, withWithout, coverage, spots }
+  return { topSeasons, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })
