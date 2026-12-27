@@ -24,17 +24,16 @@ function made(men) {
   return { season: '2025-26', players: men.map((m, i) => at(m[0], m[4] || String(i), m[3] !== false)), values: { prtg: { r: men.map((m) => m[1]) } }, samples: { poss: men.map((m) => m[2]) } }
 }
 
-test('by hand: the replacement, the total, the order', () => {
-  // qualified ratings 10, 6, 2, -2, -6: the 25th percentile is the second from the bottom, -2
+test('by hand: the total and the order', () => {
   const T = M.topSeasons(made([['Star, half the minutes', 10, 900], ['Star who never sits', 6, 2000], ['Regular', 2, 1500], ['Replacement', -2, 1000], ['Below', -6, 1000]]))
-  assert.equal(T.repl, -2)
   assert.equal(T.of, 5)
-  assert.deepEqual(T.rows.map((r) => [r.i, r.total, r.rank]), [[1, 160, 1], [0, 108, 2], [2, 60, 3], [3, 0, 4], [4, -40, 5]])
+  assert.deepEqual(T.rows.map((r) => [r.i, r.total, r.rank]), [[1, 120, 1], [0, 90, 2], [2, 30, 3], [3, -20, 4], [4, -60, 5]])
 })
 
-test('by hand: a percentile between two men is interpolated', () => {
-  // four men, 0 1 2 3: position 0.75, so 0.75
-  assert.equal(M.topSeasons(made([['a', 0, 100], ['b', 1, 100], ['c', 2, 100], ['d', 3, 100]])).repl, 0.75)
+test('by hand: an average man adds nothing however much he plays, and the pool he is in changes nobody', () => {
+  const men = [['a', 0, 2500], ['b', 8.5, 640], ['c', -3, 100]]
+  assert.deepEqual(M.topSeasons(made(men)).rows.map((r) => r.total), [54.4, 0, -3])
+  assert.equal(M.topSeasons(made([...men, ['d', -9, 1000], ['e', -9, 1000]])).rows[0].total, 54.4)
 })
 
 test('left out: not qualified, no rating, no possessions; a tie shares its rank and goes by id', () => {
@@ -52,13 +51,10 @@ test('a season without ratings says so, and one with nobody qualified is empty, 
 
 test('every season: the same 20 from a second calculation', { skip }, () => {
   for (const d of docs) {
-    // the long way round: a plain table, the percentile by counting weights, and the list by picking the best 20 times
-    const men = d.players.map((p, i) => ({ id: String(p[C.id]), q: p[C.qual], r: d.values.prtg.r[i], n: d.samples.poss[i] })).filter((m) => m.q && m.r !== null && m.n !== null && m.n !== undefined)
-    const asc = men.map((m) => m.r).sort((a, b) => a - b), k = Math.floor((asc.length - 1) / 4), part = ((asc.length - 1) % 4) / 4
-    const repl = asc[k] * (1 - part) + asc[Math.min(k + 1, asc.length - 1)] * part
-    const left = men.map((m) => ({ ...m, z: m.r * m.n / 100 - repl * m.n / 100 })), T = M.topSeasons(d, 20)
+    // the long way round: a plain table, offense and defense apart, and the cut found by sorting the totals alone
+    const men = d.players.map((p, i) => ({ id: String(p[C.id]), q: p[C.qual], r: d.values.prtg.r[i], od: d.values.prtg_o.r[i] + d.values.prtg_d.r[i], n: d.samples.poss[i] })).filter((m) => m.q && m.r !== null && m.n !== null && m.n !== undefined)
+    const left = men.map((m) => ({ ...m, z: m.od / (100 / m.n) })), T = M.topSeasons(d, 20)
     assert.equal(T.of, men.length)
-    assert.ok(Math.abs(T.repl - repl) < 1e-9, d.season)
     assert.equal(T.rows.length, 20)
     const cut = left.map((m) => m.z).sort((a, b) => b - a)[19]
     for (const r of T.rows) {
@@ -67,7 +63,6 @@ test('every season: the same 20 from a second calculation', { skip }, () => {
       assert.ok(m.z >= cut - 0.11, `${d.season} ${d.players[r.i][C.name]} is not one of the best 20`)
       assert.equal(r.rank, 1 + T.rows.filter((x) => x.total > r.total).length)
     }
-    assert.ok(T.repl > -5 && T.repl < 0, `${d.season}: a replacement of ${T.repl}`)
   }
 })
 
@@ -86,5 +81,5 @@ test('outside check: where the Wooden Award winner stands', { skip }, () => {
     out.push([d.season, WOODEN[d.season], r.rank])
   }
   console.log(out.map((x) => x.join(' ')).join('; '))
-  assert.ok(out.filter((x) => x[2] <= 20).length >= 0.85 * out.length, 'the award winners should be on the list')
+  assert.ok(out.filter((x) => x[2] <= 20).length >= 0.9 * out.length, 'the award winners should be on the list')
 })

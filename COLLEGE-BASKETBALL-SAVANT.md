@@ -44,10 +44,16 @@ which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; A
 ### The Top 20 page (`#top-20`, 1.11.0)
 
 Adam's pick, Dec 26, 2026: the best seasons at any position, by the player rating times possessions played. The number is
-(rating less the 25th percentile rating of the season's qualified players) x possessions / 100, worked out on the page by
-`topSeasons` in `public/savant-cbb.js` from the published tables, so it needs no column, no rebuild and no refresh of its
+rating x possessions / 100, points over an average D1 player in the same playing time, worked out on the page by `topSeasons` in `public/savant-cbb.js` from the published tables, so it needs no column, no rebuild and no refresh of its
 own. Its test is `tools/savant-cbb/top20.mjs`. All qualified players count (30% of team minutes): possessions already hold
 a part-timer down, so the ranking page's 50% floor isn't used here.
+
+The first version measured from the 25th percentile of the qualified (-2.7) instead of from an average player. On the
+All-Americans the two tie (53 of 91 in the top 15 each way; 62 against 63 in the top 20), but it paid a man about 2.7 points
+per 100 possessions for being on the floor at all, which in December put volume over quality: Quentin Coleman, third in the country by
+rating, was 24th, and Andrej Stojakovic, sixth, was 29th. Checked Dec 27, 2026 against KenPom's published top 10, Hoops HQ, Bleacher
+Report, the Field of 68, Statboy and the betting market. Who is still off it is off for playing time (Vokietaitis, 26 minutes
+a game; Kharchenkov and Stokes, three games missed; Ngongba, 25 minutes and two games missed) or for the rating (Haugh, Dedan Thomas Jr.).
 
 It replaced "overall value" (Savant value's rate plus what a position is worth, PR 359's first version), which was built
 and never shipped: 36 of the 91 AP All-Americans of 2020-21 to 2025-26 in its top 15, against 53 for this one.
