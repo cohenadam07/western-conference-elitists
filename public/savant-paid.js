@@ -853,7 +853,38 @@
     return (keep[k] = {season: y0 + '-' + String((y0 + 1) % 100).padStart(2, '0'), by: by, list: list});
   }
 
-  var api = {STATS: STATS, PARTS: PARTS, newDeal: newDeal, likely: likely, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, oneSeason: oneSeason, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
+  /* The one line at the top of the tab (Adam, Dec 27, 2026: "it should say at the top one verdict"): how far his worth is from his
+     pay, a season, as a share of the cap. Within 2% is fair value, close to the model's usual miss; then slightly to 5%, and heavily
+     from 10%. The five contracts that give their teams the most, and the five that give the least, are said by name.
+     With two seasons or more left it is the whole contract. With one, or for a finished season, it is that season over 82 games. */
+  var CALL = [0.02, 0.05, 0.1], ENDS = 5;
+  var CALLED = {'5': 'Top 5 value contract', '3': 'Heavily underpaid', '2': 'Underpaid', '1': 'Slightly underpaid', '0': 'Fair value', '-1': 'Slightly overpaid', '-2': 'Overpaid', '-3': 'Heavily overpaid', '-5': 'Bottom 5 value contract'};
+  function step(gap) {
+    var a = Math.abs(gap) + 1e-12, n = a < CALL[0] ? 0 : a < CALL[1] ? 1 : a < CALL[2] ? 2 : 3;
+    return n && gap < 0 ? -n : n;
+  }
+  function call(S, F, id, well, model) {
+    var r = S.rows[id], F_ = S.live ? F : null, W = S.live && F && F.terms ? wholeDeals(S, F, well) : null, d = W && W.by[id], o;
+    if (!r || r.worth == null) return null;
+    if (d && !d.none && d.n > 1) {
+      var gap = (d.worth - d.pay) / d.span / S.cap;
+      o = {whole: true, to: d.to, seasons: d.n, pay: d.pay / d.span, worth: d.worth / d.span, close: Math.abs(d.worth - d.pay) < d.miss};
+      // when who can leave turns the whole thing around, it is neither
+      o.turned = gap * d.net < 0; o.step = o.turned ? 0 : step(gap);
+      if (!r.fullLow && r.full != null) o.now = step(r.full - r.pay);
+    } else {
+      var H = well && S.live && F ? healthy(S, F) : null, v = H ? H.by[id] : r.fullLow ? null : r.full;
+      if (v == null) return {early: true};
+      o = {whole: false, pay: r.pay * S.cap, worth: v * S.cap, step: step(v - r.pay), close: !!model && Math.abs(v - r.pay) < usualMiss(v, model, S.live)};
+    }
+    // his place: every contract, or for a finished season everyone's season
+    var Y = S.live ? null : oneSeason(S, F_, 0), of = W ? W.list.length : Y ? Y.list.length : 0, q = W ? d && !d.none && d : Y && Y.by[id];
+    if (q && q.rank) { o.rank = q.rank; o.of = of; if (of >= 10 * ENDS) { if (q.rank <= ENDS && o.step > 0) o.end = 5; if (q.rank > of - ENDS && o.step < 0) o.end = -5; } }
+    o.close = o.close && !!o.step && !o.end; o.label = CALLED[o.end || o.step]; o.size = CALLED[o.step];
+    return o;
+  }
+
+  var api = {CALL: CALL, CALLED: CALLED, step: step, call: call, STATS: STATS, PARTS: PARTS, newDeal: newDeal, likely: likely, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, oneSeason: oneSeason, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
     statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, healthy: healthy, priced: priced, chance: chance, needs: needs, STARTER: STARTER, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

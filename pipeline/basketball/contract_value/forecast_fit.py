@@ -827,7 +827,11 @@ def span(b, w, real, now, middle=None):
         low = d.sort_values(k).groupby("t").head(10).was
         high = d.sort_values(k, ascending=False).groupby("t").head(10).was
         ends[k] = {"worst_10_below_zero": round(float((low < 0).mean()), 3), "worst_10": round(float(low.mean()), 4), "best_10_above_zero": round(float((high > 0).mean()), 3), "best_10": round(float(high.mean()), 4)}
-    return {"from": F.season(int(d.t.min())), "to": F.season(int(d.t.max())), "all": score(d), "two_or_more": score(d[d.n >= 2]), "three_or_more": score(d[d.n >= 3]), "each_summer": ends}
+    # the label at the top of the Value tab (savant-paid.js call), as it would have read then: how many got it, and how many of those went on to be worth less than their pay
+    gap = d.said / d.n
+    size = sum((gap.abs() + 1e-12 >= x).astype(int) for x in (0.02, 0.05, 0.1)) * np.sign(gap).astype(int)
+    labels = {str(k): [int((size == k).sum()), round(float((d.was[size == k] < 0).mean()), 3)] for k in range(3, -4, -1)}
+    return {"from": F.season(int(d.t.min())), "to": F.season(int(d.t.max())), "labels": labels, "all": score(d), "two_or_more": score(d[d.n >= 2]), "three_or_more": score(d[d.n >= 3]), "each_summer": ends}
 
 
 def grew(b, base, w, raw):
@@ -1263,7 +1267,7 @@ def main(folder):
                        # how many stats; then for teams, ratings and minutes, how many of the seasons ahead came closer with them, and of how many
                        "every": [tests["every"]["stats"]] + [sum(tests["every"][h][k][x] for h in range(1, F.AHEAD + 1)) for k in ("teams", "ratings", "minutes") for x in ("closer_in", "seasons")],
                        "aging": tests["aging"],
-                       "span": {k: tests["span"][k] for k in ("from", "to", "all", "each_summer")}}
+                       "span": {k: tests["span"][k] for k in ("from", "to", "labels", "all", "each_summer")}}
     tests["look"] = look(d, last)
     tests["trust"], tests["short_or_long"] = trust(d, last), short_or_long(b, d, o, lev)
     model["tested"]["short"] = tests["short_or_long"][0]

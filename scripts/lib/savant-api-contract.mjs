@@ -103,8 +103,10 @@ export function buildContractApi({ publicDir, html, only = null }) {
   let whole = null
   if (deals && fore.terms) {
     const S = M.seasonOf(now), W = SP.wholeDeals(S, fore), H = SP.wholeDeals(S, fore, true).by, $ = Math.round, part = (x) => ({ from: x.from, to: x.to, salary: $(x.salary), pay: $(x.pay), worth: $(x.worth), net: $(x.net) })
+    // the label at the top of the Value tab, and the season's own where it differs
+    const called = (id) => { const c = SP.call(S, fore, id, false, model); return c && !c.early ? { call: [c.label, c.size, $(c.worth), $(c.pay), c.now != null ? SP.CALLED[c.now] : null, c.whole ? 1 : 0] } : {} }
     whole = { season: now, contracts: W.list.length, caps: fore.caps, cap_growth: fore.grow, players: {} }
-    for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n } : { rank: w.rank, n: w.n, ...(w.like ? { like: [w.like.rank, w.like.of, $(w.like.lo), $(w.like.hi)] } : {}), ...(SP.thin(fore, id) ? { low: 1 } : {}), ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
+    for (const [id, w] of Object.entries(W.by)) whole.players[id] = w.none ? { none: w.n, ...called(id) } : { rank: w.rank, n: w.n, ...called(id), ...(w.like ? { like: [w.like.rank, w.like.of, $(w.like.lo), $(w.like.hi)] } : {}), ...(SP.thin(fore, id) ? { low: 1 } : {}), ...part(w), sure: $(w.owed), ...(w.miss ? { miss: $(w.miss), later: [$(w.later.worth), $(w.later.lo), $(w.later.hi)] } : {}), ...(w.unsure ? { unsure: w.unsure } : {}),
       // injuries ignored: worth minus pay, worth, its place, its place among the 40 paid like him, this season's worth, and 1 when he has not played and next season's stands in
       ...(H[id] && !H[id].none ? { well: [$(H[id].net), $(H[id].worth), H[id].rank, H[id].like.rank, $(H[id].year), ...(H[id].next ? [1] : [])] } : {}),
       // eight in ten players forecast like him, each season after this one, as percents of its cap

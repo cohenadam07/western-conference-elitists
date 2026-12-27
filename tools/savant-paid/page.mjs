@@ -227,6 +227,12 @@ test('the whole contract: what is left on it, an extension that has not started,
   assert.equal(p.d.querySelectorAll('#pvWhole .pv-parts li').length, 2); assert.equal(p.d.querySelectorAll('#pvWhole .t').length, 1)
   assert.match(card(), /His extension, not started yet/); assert.ok(card().includes(`pays ${m(t.y.reduce((a, y, i) => a + (i >= t.x ? now_(y, i) : 0), 0))}`) && card().includes(`pays ${m(t.y.reduce((a, y, i) => a + (i < t.x ? still(y, i) : 0), 0))}`), card())
   assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(card()), card())
+  // one label opens the tab, with the two numbers behind it (Adam, Dec 27 2026), and they are the ones the card below gives
+  const first_ = p.d.querySelector('#vtab .pv-card'), top = p.words(first_)
+  assert.ok(first_.classList.contains('pv-call') && Object.values(p.w.SavantPaid.CALLED).includes(first_.querySelector('.pv-cl').textContent), top)
+  const said = top.match(/orth about \$(\d+)M a season through ([\d-]+), paid \$(\d+)M\. Ranks \d+(?:st|nd|rd|th) of \d+ contracts/)
+  assert.ok(said && said[1] === gives && said[3] === costs && said[2] === t.y.length + 2025 + '-' + String((t.y.length + 2026) % 100).padStart(2, '0'), top)
+  assert.ok(first_.querySelectorAll('.pv-cs i').length === 7 && first_.querySelectorAll('.pv-cs .on').length === 1 && !/NaN|undefined|null/.test(top), top)
   // the page's first card, above this season and the new deal
   assert.ok(p.d.querySelector('#vtab .pv-o0').contains(p.d.getElementById('pvWhole')))
   // the lists. Each season by itself first, this one to start with, rookies by the same rule as everyone; then every season left together

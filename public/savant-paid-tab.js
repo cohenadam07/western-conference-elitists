@@ -107,6 +107,30 @@
     return P + ', ' + x + ' ' + $M(a) + '.';
   }
 
+  /* The first thing on the tab: one label, where it sits between overpaid and underpaid, and the two numbers behind it (Adam, Dec 27, 2026). */
+  function callCard(S, r) {
+    var off = healed(), c = SP.call(S, FORE, r.id, off, MODEL), nm = last(nameOf(r.id)), C = S.cap, B = SP.CALL;
+    if (!c) return '';
+    var whose = nm + (/s$/.test(nm) ? '’' : '’s'), what = c.whole ? whose + ' contract' : S.live ? whose + ' contract, this season' : whose + ' ' + S.season + ' season';
+    if (c.early) return card('pv-call', '<p class="pv-cw">' + esc(what) + '</p><p class="pv-cl">Too early to say</p><p class="pv-pool">He ' + (S.live ? 'has played ' : 'played ') + (r.gp || 'none') + ' of ' + r.g + ' games, too few to set against his pay.</p>');
+    var at = c.end ? (c.end > 0 ? 3 : -3) : c.step, tone = c.step > 0 ? 'up' : c.step < 0 ? 'down' : 'even', k = kindOf(S.season, r.id), n = [];
+    var h = '<p class="pv-cw">' + esc(what) + (off ? ', injuries ignored' : '') + '</p><p class="pv-cl ' + tone + '">' + c.label + '</p>'
+      + '<div class="pv-cs" role="img" aria-label="' + (c.step ? c.size : 'Fair value') + ', on a scale from heavily overpaid to heavily underpaid">' + [-3, -2, -1, 0, 1, 2, 3].map(function (i) { return '<i class="s' + (i + 3) + (i === at ? ' on' : '') + '"></i>'; }).join('') + '</div><div class="pv-ck" aria-hidden="true"><span>Overpaid</span><span>Fair</span><span>Underpaid</span></div>';
+    n.push((c.end ? c.size + ': worth' : 'Worth') + ' about <b>' + $M(c.worth, 0) + '</b>' + (c.whole ? ' a season through <span class="pv-nb">' + c.to + '</span>' : '') + ', paid <b>' + $M(c.pay, 0) + '</b>.');
+    if (c.rank) n.push('Ranks <b>' + ordinal(c.rank) + '</b> of ' + c.of + (S.live ? ' contracts.' : ' that season.'));
+    if (c.turned) n.push('An option on his deal cancels out that gap, so it reads as fair.');
+    if (c.whole && !off && c.now != null && c.now !== c.step) n.push('This season alone: <b>' + SP.CALLED[c.now].toLowerCase() + '</b>.');
+    if (c.close) n.push('It’s a close call: the gap is inside the model’s usual miss.');
+    if (S.live && dealable() && SP.thin(FORE, r.id)) n.push('<b>Low sample</b>, so expect it to move.');
+    h += '<p class="pv-ct">' + n.join(' ') + '</p>';
+    var amt = function (x) { return $M(x * C); }, T = c.whole && FORE.tested && FORE.tested.span, Q = T && T.labels, past = '';
+    if (Q) {
+      var less = function (a) { return a.reduce(function (z, i) { return z + Q[i][0] * Q[i][1]; }, 0) / a.reduce(function (z, i) { return z + Q[i][0]; }, 0); }, wrong = (Q['1'][0] * Q['1'][1] + Q['-1'][0] * (1 - Q['-1'][1])) / (Q['1'][0] + Q['-1'][0]);
+      past = '<p class="pv-pool"><b>How they held up.</b> We put the same labels on ' + T.all.contracts.toLocaleString('en-US') + ' past contracts, using only what was known then. ' + pc(less(['-3'])) + ' of the heavily overpaid players went on to be worth less than their pay, and ' + pc(1 - less(['3'])) + ' of the heavily underpaid were worth more. A “slightly” is much softer: about 1 in ' + Math.round(1 / wrong) + ' went the other way.</p>';
+    }
+    return card('pv-call', h + '<details class="pv-sub"><summary><span>How the labels work</span></summary><p class="pv-pool">They compare what he should be worth with what he is paid, ' + (c.whole ? 'a season, over every season left on his contract' : 'over a full season') + '. <b>Fair value</b> is a gap under ' + pc(B[0]) + ' of the cap (' + amt(B[0]) + '). <b>Slightly</b> is up to ' + pc(B[1]) + ' (' + amt(B[1]) + '), and <b>heavily</b> starts at ' + pc(B[2]) + ' (' + amt(B[2]) + '). The top and bottom five are the contracts that give their teams the most and the least in all.'
+      + (k === 'rookie' || k === 'minimum' ? ' He is on a ' + k + ' deal, where the league sets the pay, so most of these read as underpaid once a player is good.' : '') + ' It is the model’s view of the price for a contender, not of what teams usually pay.</p>' + past + '</details>');
+  }
   /* This season with injuries off: his pay, what it would be worth on 82 games, and what it is worth as it went. */
   function healedCard(S, r) {
     var H = SP.healthy(S, FORE), w = H && H.by[r.id], C = S.cap, max, p = FORE.players[r.id];
@@ -701,8 +725,8 @@
       }
       fresh(S); homes(S);
       var priced = r.worth != null;
-      var good = goodCard(S, r), one = priced ? verdictCard(S, r) : payCard(S, r), sc = scatterCard(S, r), ca = priced ? careerCard() : '', st = statsCard(S, r), top = topCard(S, r), next = '<div id="pvNext"></div>', how = howCard(S, r);
-      el.innerHTML = '<p class="pv-none" id="pvAlone" hidden>Value shows one player at a time. Open Profile to compare.</p>' + (wide() ? '<div class="pv-grid"><div class="pv-col">' + good + inj + whole + one + deal + sc + ca + '</div><div class="pv-col">' + list_ + st + top + next + how + '</div></div>' : '<div class="pv-col">' + good + inj + whole + one + deal + list_ + st + sc + top + ca + next + how + '</div>')
+      var top1 = priced ? callCard(S, r) : '', good = goodCard(S, r), one = priced ? verdictCard(S, r) : payCard(S, r), sc = scatterCard(S, r), ca = priced ? careerCard() : '', st = statsCard(S, r), top = topCard(S, r), next = '<div id="pvNext"></div>', how = howCard(S, r);
+      el.innerHTML = '<p class="pv-none" id="pvAlone" hidden>Value shows one player at a time. Open Profile to compare.</p>' + top1 + (wide() ? '<div class="pv-grid"><div class="pv-col">' + good + inj + whole + one + deal + sc + ca + '</div><div class="pv-col">' + list_ + st + top + next + how + '</div></div>' : '<div class="pv-col">' + good + inj + whole + one + deal + list_ + st + sc + top + ca + next + how + '</div>')
         + '<p class="pv-foot">Salaries as on the Contract tab. Stats: NBA Savant' + (S.live && DATA.current.through ? ', through ' + new Date(DATA.current.through + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : '') + '.</p>';
       alone();
       if (arrive) { arrive = false; if (!wide()) document.querySelector('.ptabs').scrollIntoView(); }

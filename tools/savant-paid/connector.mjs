@@ -141,6 +141,8 @@ test('the whole contract: the second calculation in Python, the parts, and the l
     assert.equal(x.rank, w.rank, q.name); assert.deepEqual(x.seasons.map((s) => s.season), w.seasons, q.name)
     x.seasons.forEach((s, i) => { near(s.counts_for, w.counts[i], 1000, `${q.name} ${s.season}`); assert.equal(!!s.option, w.stays[i] != null || s.option === 'both sides must agree', `${q.name} ${s.season}`) })
     if (w.ext != null) { near(of(a, 'extnet').value, w.ext, 1000, q.name); near(x.extension_not_started.worth_minus_pay + x.deal_he_is_on.worth_minus_pay, x.worth_minus_pay, 2, q.name); assert.match(a.text, /is an extension that has not started/) }
+    // the label on his tab, the same words, said as the model's
+    if (w.call != null) { const l = a.label, size = SP.CALLED[w.call]; assert.deepEqual([l.label, l.size ?? l.label], [w.end ? `${w.end} 5 value contract` : size, size], q.name); assert.ok(a.text.includes(`The label on his Value tab: ${l.label}`) && /^the model has him as/.test(l.say), q.name); if (w.n > 1) { near(l.worth_a_season, w.worth / w.span, 1000, q.name); near(l.paid_a_season, w.pay / w.span, 1000, q.name) } } else assert.ok(!a.label, q.name)
     assert.match(x.missed_games_ahead, /none forecast/, q.name); assert.match(a.text, /no missed games/)
     // the same with injuries ignored, and said as a what-if only where it makes a difference
     const z = well[q.id], y = x.injuries_ignored

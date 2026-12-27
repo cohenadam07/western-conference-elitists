@@ -156,6 +156,11 @@ async function player(args, meta, season) {
     } else s.notes.push(noWorth(meta, file, q))
   } else s.notes.push(`No ${season} salary is on file for him, so there is no worth or per-$1M number. A new deal is still priced.`)
 
+  if (whole?.call) {
+    const [label, size, worth, pays, now, all] = whole.call
+    s.label = { label, ...(size !== label ? { size } : {}), covers: all ? 'every season left on his contract' : 'this season, over 82 games', worth_a_season: worth, paid_a_season: pays, ...(all && now ? { this_season_alone: now } : {}), ranges: 'Gap between worth and pay a season, as a share of the cap: under 2% fair value, to 5% slightly, from 10% heavily. Top and bottom 5 are by what the whole contract gives or costs the team.', say: 'the model has him as' }
+    L.push(`The label on his Value tab: ${label}${size !== label ? ` (${size.toLowerCase()})` : ''}. The model has him worth about ${dollars(worth)}${all ? ' a season over the contract' : ' this season, over 82 games'}, paid ${dollars(pays)}.${all && now && now !== size ? ` This season alone: ${now.toLowerCase()}.` : ''}`)
+  }
   if (whole && !whole.none) {
     const w = whole, close = w.miss && Math.abs(w.net) < w.miss, part = (x) => ({ from: x.from, to: x.to, salaries: x.salary, pays: x.pay, worth: x.worth, worth_minus_pay: x.net, display: plus(x.net) })
     add('dealnet', w.net, { rank: w.rank, of: W.contracts, seasons: w.n, from: w.from, to: w.to, ...(w.miss ? { usual_miss: w.miss, ...(close ? { reading_means: READ.even } : {}) } : {}) })
@@ -361,7 +366,7 @@ export const tools = [
         order: z.enum(['high', 'low']).optional().describe('Default high.'),
         top: z.number().int().min(1).max(50).optional().describe('Default 15.'),
       },
-      outputSchema: { season: z.string(), ...Object.fromEntries(['player', 'stat', 'whole_contract', 'new_deal', 'pools', 'seasons', 'how_it_tested', 'order', 'total', 'numbers', 'stats', 'players', 'money', 'per_1m', 'what_moves_a_new_deal'].map((k) => [k, z.any().optional()])), read_this: z.array(z.string()), notes: z.array(z.string()), url: z.string(), data_as_of: z.string(), source: z.string() },
+      outputSchema: { season: z.string(), ...Object.fromEntries(['player', 'stat', 'label', 'whole_contract', 'new_deal', 'pools', 'seasons', 'how_it_tested', 'order', 'total', 'numbers', 'stats', 'players', 'money', 'per_1m', 'what_moves_a_new_deal'].map((k) => [k, z.any().optional()])), read_this: z.array(z.string()), notes: z.array(z.string()), url: z.string(), data_as_of: z.string(), source: z.string() },
       annotations: { title: 'NBA contract value', ...READ_ONLY },
     },
     run: (args) => contractValue(args),

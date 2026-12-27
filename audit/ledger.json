@@ -1776,6 +1776,27 @@
     ]
   },
   {
+    "id": "nba.value label at the top of the Value tab (Value tab, connector)",
+    "definition": "One label for a player's contract (Adam, Dec 27 2026: \"it should say at the top one verdict\"). The gap is worth minus pay, a season, as a share of the cap. With two seasons or more left it is the whole contract from today (the whole contract row), divided by the seasons left; with one left, or for a finished season, it is that season's worth over 82 games against its pay. Under 2% either way is fair value; 2% to 5% is slightly underpaid or overpaid; 5% to 10% underpaid or overpaid; 10% or more heavily. The five contracts first in worth minus pay among all of them, options counted, are Top 5 value contract, and the last five Bottom 5. A finished season has its own five at each end, on that season alone. Where options turn a gain into a loss or the other way round, it is fair value and says why. Too few games this season on a one-season deal: no label. Injuries ignored has its own.",
+    "covers": "Every player with a worth: all contracts of the season under way, and seasons from 2005-06",
+    "inputs": "The whole contract, worth over a full season and salary rows",
+    "second_calc": "tools/savant-paid/whole.py works out the step and the two ends again, from the pipeline's own contract file, with and without injuries: every contract the same",
+    "totals": "Never more than five at an end; each of the seven sizes is somebody's; the first contract is a top five and the last a bottom five",
+    "cases": "check.mjs, by hand: both sides of each cutoff, a three-season deal, an option that turns it around, a one-season deal with games missed, too few games, and a made-up finished season with 60 men",
+    "outside": "Past contracts (forecast_fit.py span labels): the same labels on 1,101 past contracts, each from a model that had seen nothing later. Went on to be worth less than their pay: 1.5% of heavily underpaid, 17% of underpaid, 32% of slightly underpaid, 65% of fair value, 85% of slightly overpaid, 92% of overpaid, 97% of heavily overpaid. The page says so.",
+    "gate": "pipeline/basketball/contract_value/gate.py, the new-deal half: the labels are checked against the second calculation before they go out",
+    "checks": [
+      "tools/savant-paid/check.mjs",
+      "tools/savant-paid/whole.py",
+      "tools/savant-paid/page.mjs",
+      "tools/savant-paid/connector.mjs",
+      "pipeline/basketball/contract_value/gate.py"
+    ],
+    "bugs": [
+      "none"
+    ]
+  },
+  {
     "id": "nba.value one season of a contract by itself, worth minus pay (Value tab list, Leaderboard Builder, WCE Lab, connector: yearnet)",
     "definition": "What one season of a contract gives or costs his team, every season priced by itself (Adam, Dec 24 2026: \"shouldn't we just value it like by year, like we do with everyone?\"). The season under way: worth over a full season (the row above by that name) less his whole salary for it. Each later season: the new-deal forecast for it, as a share of that season's cap, less that season's salary as a share of the same cap, in this season's dollars. Rookies are priced by the same rule as everyone: nothing from a later season is in an earlier one, and options change nothing here. Most to least, 1 the most. The stat yearnet is the season under way, or a finished one.",
     "covers": "The stat: 2005-06 on, every player paid a full season's minimum or more who played a quarter of his team's games. The page's list of later seasons: the season under way only, up to five seasons ahead, whoever has a salary on file for it and a forecast (317, 192, 99 and 21 contracts on Dec 24 2026).",

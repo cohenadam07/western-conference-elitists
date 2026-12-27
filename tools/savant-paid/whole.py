@@ -150,10 +150,26 @@ def every(F, now, two, sal, well=False):
             n = len(rows) - 1
             out[i]["miss"] = follow(F["range"][str(n)], sum(w[:n]) / n, 4) * n * now_
             out[i]["likely"] = [[max(0, min(follow(F["each"][str(k + 1)], w[k], 1), w[k])), max(follow(F["each"][str(k + 1)], w[k], 2), w[k])] for k in range(n)] if F.get("each") else None
+    # the label at the top of the tab: worth against pay, a season, in shares of the cap
+    for i, v in out.items():
+        many = not v.get("none") and v["n"] > 1
+        full = two["full"].get(i)                # [over 82 games, True when he has played too few]
+        year = two["healthy"].get(i) if well else full[0] if full and not full[1] else None
+        if many:
+            gap = (v["worth"] - v["pay"]) / v["span"] / sal["cap"]
+            gap = 0 if gap * v["net"] < 0 else gap
+        elif year is None:
+            continue
+        else:
+            gap = year - sal["players"][i][0] / sal["cap"]
+        size = int(sum(bool(abs(gap) >= x) for x in (0.02, 0.05, 0.1)))
+        v["call"] = size if gap > 0 else -size
     ranks = sorted((v["net"] for v in out.values() if v.get("pool")), reverse=True)
     for v in out.values():
         if v.get("pool"):
             v["rank"] = 1 + sum(1 for x in ranks if x > v["net"] + 1)
+            if "call" in v and (v["rank"] <= 5 and v["call"] > 0 or v["rank"] > len(ranks) - 5 and v["call"] < 0):
+                v["end"] = "Top" if v["call"] > 0 else "Bottom"
     # his place among the contracts that pay most like his, a season
     held = [(math.log(v["pay"] / v["span"]), v["net"] / v["span"], i) for i, v in out.items() if v.get("pool")]
     for at, net, i in held:

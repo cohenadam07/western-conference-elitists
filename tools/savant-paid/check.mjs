@@ -666,6 +666,16 @@ function wholeDiffer(W, two) {
   for (const [id, q] of Object.entries(two.players)) if (q.pool && !W.by[id]) bad.push(`${id}: left out`)
   return { bad, n }
 }
+// the label at the top of the tab, against whole.py's
+function callDiffer(S, two, well) {
+  const bad = [], seen = {}, W = SP.wholeDeals(S, FORE, well)
+  for (const id of Object.keys(W.by)) {
+    const c = SP.call(S, FORE, id, well, MODEL), q = two[id], end = c.end ? (c.end > 0 ? 'Top' : 'Bottom') : undefined
+    if (c.early ? q.call != null : c.step !== q.call || end !== q.end) bad.push(`${id}: ${c.label || 'too early'} against ${q.call} ${q.end || ''}`)
+    if (!c.early) { seen[c.label] = (seen[c.label] || 0) + 1; if (c.label !== SP.CALLED[c.end || c.step]) bad.push(`${id}: ${c.label}`) }
+  }
+  return { bad, seen }
+}
 test('new deal gate: every whole contract, worked out again from the contract file', async (t) => {
   if (!ready(t)) return
   const S = season(NOW)
@@ -676,6 +686,14 @@ test('new deal gate: every whole contract, worked out again from the contract fi
   const Z = SP.wholeDeals(S, FORE, true), off = wholeDiffer({ ...Z, cap: S.cap }, { players: two.well })
   assert.deepEqual(off.bad.slice(0, 8), [], `injuries ignored: ${off.bad.length} differ`)
   assert.equal(off.n, n)
+  // and the label at the top of the tab: the same from both, five at each end, and each of the seven sizes used
+  for (const [w, q] of [[false, two.players], [true, two.well]]) {
+    const { bad: b, seen } = callDiffer(S, q, w)
+    assert.deepEqual(b.slice(0, 8), [], `${b.length} labels differ`)
+    assert.ok(seen['Top 5 value contract'] <= 5 && seen['Bottom 5 value contract'] <= 5, JSON.stringify(seen))
+    for (const k of ['3', '2', '1', '0', '-1', '-2', '-3']) assert.ok(seen[SP.CALLED[k]] > 0, `${SP.CALLED[k]}: nobody`)
+  }
+  assert.deepEqual([W.list[0], W.list.at(-1)].map((id) => SP.call(S, FORE, id, false, MODEL).label), ['Top 5 value contract', 'Bottom 5 value contract'])
   // the price is the same, so nobody is worth less than over a full season at the minutes he plays
   const H = SP.healthy(S, FORE)
   for (const r of S.all) if (r.games82 > 0) assert.ok(H.by[r.id] >= r.full - 1e-12, `${r.id}: ${H.by[r.id]} with injuries ignored, ${r.full} over a full season`)
@@ -770,6 +788,28 @@ test('a whole contract: options, guarantees and an extension, by hand', () => {
   assert.equal(SP.wholeDeal(S, { ...F([[10]]), terms: undefined }, 1), null, 'held back')
 })
 
+test('the label at the top: its cutoffs, the five at each end, options, one season and past seasons, by hand', () => {
+  const say = (g) => SP.CALLED[SP.step(g)]
+  assert.deepEqual([0, 0.0199, -0.0199, 0.02, -0.02, 0.0499, 0.05, -0.05, 0.0999, 0.1, -0.1, 0.6].map(say), ['Fair value', 'Fair value', 'Fair value', 'Slightly underpaid', 'Slightly overpaid', 'Slightly underpaid', 'Underpaid', 'Overpaid', 'Underpaid', 'Heavily underpaid', 'Heavily overpaid', 'Heavily underpaid'])
+  // a cap of 100: he is worth 20 this season for 10, then 15 for 15 and 10 for 13. That is 45 for 38 over three seasons, 2.33 a season
+  const F = (y) => ({ games: 0, caps: [100, 100, 100, 100, 100], news: { 1: [[0.1, 0.05], [0.2, 0.05]], 2: [[0.1, 0.05], [0.2, 0.05]] }, range: { 1: [[0.1, 0.05, 0.2, 9, 0.03], [0.3, 0.1, 0.5, 9, 0.04]], 2: [[0.1, 0.05, 0.2, 9, 0.03], [0.3, 0.1, 0.5, 9, 0.04]] }, players: { 1: { w: [0.15, 0.1, 0.1, 0.1, 0.1], if: {} } }, terms: { 1: { y } } })
+  const S = (r = {}) => { const row = { id: 1, worth: 0.2, full: 0.2, pay: 0.1, dollars: 10, ...r }; return { live: true, season: '2026-27', cap: 100, rows: { 1: row }, pool: [row] } }
+  const c = SP.call(S(), F([[10], [15], [13]]), 1)
+  assert.ok(c.whole && Math.abs(c.worth - 15) < 1e-9 && Math.abs(c.pay - 38 / 3) < 1e-9, JSON.stringify(c)); assert.deepEqual([c.label, c.close, SP.CALLED[c.now], c.to], ['Slightly underpaid', false, 'Heavily underpaid', '2028-29'])
+  // the same man paid 40 in the last season: 45 for 65, 6.67 a season the other way
+  assert.equal(SP.call(S(), F([[10], [15], [40]]), 1).label, 'Overpaid')
+  // worth 6 more than he is paid next season, but he can leave: his team keeps only the bad side of it
+  const his = SP.call(S({ worth: 0.1, full: 0.1 }), F([[10], [9, 'p']]), 1); assert.deepEqual([his.turned, his.label], [true, 'Fair value'])
+  // one season: 82 games of it, whatever he has missed. Too few games says so and gives no label
+  const one = SP.call(S({ worth: 0.05, full: 0.17 }), F([[10]]), 1); assert.deepEqual([one.whole, one.label, one.worth], [false, 'Underpaid', 17])
+  assert.deepEqual(SP.call(S({ fullLow: true }), F([[10]]), 1), { early: true }); assert.equal(SP.call(S({ worth: null }), F([[10]]), 1), null)
+  // a finished season has its own top and bottom five: 60 men, each worth .5% of the cap less than the one before, from 15% over his pay to 14.5% under
+  const rows = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [i + 1, { id: i + 1, worth: 0.3, pay: 0.2, full: 0.35 - i * 0.005 }])), past = { live: false, season: '2015-16', cap: 1e8, rows, pool: Object.values(rows) }
+  const at = (i) => SP.call(past, null, i), L = (i) => at(i).label
+  assert.deepEqual([L(1), L(5), L(6), L(12), L(31), L(55), L(56), L(60)], ['Top 5 value contract', 'Top 5 value contract', 'Heavily underpaid', 'Underpaid', 'Fair value', 'Heavily overpaid', 'Bottom 5 value contract', 'Bottom 5 value contract'])
+  assert.deepEqual([at(1).size, at(60).size, at(6).rank, at(6).of], ['Heavily underpaid', 'Heavily overpaid', 6, 60])
+})
+
 test('paid like him: the forty closest by pay a season, ranked on what each counts for a season, by hand', () => {
   // 60 one-season contracts paying 1.00, 1.01 ... 1.59; every one is worth 1.30, so the less it pays the better it is
   const rows = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [i + 1, { id: i + 1, worth: 0.013, dollars: 1 + i / 100 }]))
@@ -836,6 +876,9 @@ test('whole contracts on past ones: it beat saying he stays as he was, and it do
   // be worth a little more than the minimum, and the middle one never is
   for (const k of ['all', 'two_or_more', 'three_or_more']) assert.ok(TESTS.span[k].said[0] > TESTS.span[k].flat[0] && TESTS.span[k].said[1] < TESTS.span[k].flat[1] && TESTS.span[k].middle < TESTS.span[k].flat[2], `${k} ${JSON.stringify(TESTS.span[k])}`)
   assert.ok(a.contracts > 1000 && Math.abs(a.lean) < 0.005, JSON.stringify(a))
+  // the label at the top of the tab, on the same contracts: the better the label, the fewer went on to be worth less than their pay, and the two "heavily" ones hold up nine times in ten
+  const Q = [3, 2, 1, 0, -1, -2, -3].map((k) => T.labels[k])
+  assert.equal(Q.reduce((n, q) => n + q[0], 0), a.contracts); assert.ok(Q.every((q, i) => q[0] >= 40 && (!i || q[1] > Q[i - 1][1])), JSON.stringify(Q)); assert.ok(Q[0][1] < 0.1 && Q[6][1] > 0.9, JSON.stringify(Q))
   // what a contract went on to be worth has the luck of a season taken out on average (luck_out). By hand in the next test. On outcomes held toward what was forecast
   // it is closer than `flat` too, for one season left, two and three
   for (const k of ['all', 'two_or_more', 'three_or_more']) { const h = TESTS.span.held_to_forecast; assert.ok(h[k].said[0] > h[k].flat[0] && h[k].said[1] < h[k].flat[1], JSON.stringify(h[k])) }
@@ -1683,7 +1726,9 @@ test('the page: the tab, its scripts and its words', () => {
   const tab = text('public', 'savant-paid-tab.js')
   for (const s of ['id="ptabValue"', 'id="vtab"', 'id="pvSeason"', 'data-v="per"', 'savant-paid.js?v=', 'savant-paid-tab.js?v=']) assert.ok(page.includes(s), s)
   assert.ok(page.indexOf('savant-paid.js?v=') < page.indexOf('savant-paid-tab.js?v='))
-  const words = tab.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  // the label at the top is the one place that says overpaid or underpaid: Adam asked for it in those words (Dec 27, 2026)
+  const label = tab.slice(tab.indexOf('  function callCard('), tab.indexOf('  /* This season with injuries off:')); assert.ok(label.length > 1000 && /model’s view/.test(label))
+  const words = tab.replace(label, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   assert.ok(!/—/.test(words), 'an em dash')
   assert.ok(!/\b(overpaid|underpaid|bargain|steal of|buy low|sell high)\b/i.test(words), 'a verdict on a contract')
   assert.ok(/The model’s view, not a verdict/.test(words))
