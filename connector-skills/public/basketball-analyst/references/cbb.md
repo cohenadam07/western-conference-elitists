@@ -100,4 +100,4 @@ Card shooting numbers leave garbage time out; box scores and game logs keep it i
 - `cbb_shot_chart` and `cbb_play_context` from 2025-26 on.
 - `nba_draft_get_prospect_profile` for a draft prospect, `cbb_coaching_fit` for how alike a player and a system are (similarity, not a prediction).
 
-Positions here are Guard, Wing and Big. The NBA side uses Guard, Wing, Forward and Center, so never carry a position percentile across.
+Positions here are Guard, Wing, Forward and Center. The NBA side also uses Guard, Wing, Forward and Center, but by its own rule and against its own players, so never carry a position percentile across.

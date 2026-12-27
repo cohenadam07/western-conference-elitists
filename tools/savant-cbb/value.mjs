@@ -42,6 +42,15 @@ const docs = Object.fromEntries(seasons.map((s) => [s, read(`s/${s}.json`)]))
 const teams = Object.fromEntries(seasons.map((s) => [s, read(`allsavant/${s}.json`)]))
 const honours = read('honours.json')
 const finished = (s) => teams[s].final === true
+// Four position groups since Dec 2026. The tables and the teams change together, in one rebuild of every season; until
+// it lands the published ones still hold Guard, Wing and Big, and are held to the shape that went with them.
+const groupsOf = (d) => [...new Set(d.players.map((p) => p[C.pos]).filter(Boolean))].sort()
+const SHAPE = (d) => (groupsOf(d).includes('Big') ? [[['Guard'], 2], [['Wing'], 2], [['Big'], 1]] : [[['Guard'], 2], [['Wing', 'Forward'], 2], [['Center'], 1]])
+test('every season has the same position groups, and they are one of the two sets', () => {
+  const sets = new Set(seasons.map((s) => groupsOf(docs[s]).join(' ')))
+  assert.equal(sets.size, 1, `seasons disagree: ${[...sets].join(' | ')}`)
+  assert.ok(['Center Forward Guard Wing', 'Big Guard Wing'].includes([...sets][0]), [...sets][0])
+})
 const valueAt = (s, i) => (finished(s) ? expected[s].value[i] : docs[s].values.value.r[i])
 
 test('every player on the site: table, page math and Python agree', () => {
@@ -56,7 +65,7 @@ test('every player on the site: table, page math and Python agree', () => {
       const ids = d.players.map((p) => p[C.id])
       assert.equal(new Set(ids).size, ids.length, `${s}: a player twice`)
       assert.equal(d.values.value.r.length, d.players.length, `${s}: values line up with players`)
-      assert.deepEqual(Object.keys(d.repl).sort(), ['Big', 'Guard', 'Wing'], `${s}: replacement positions`)
+      assert.deepEqual(Object.keys(d.repl).sort(), groupsOf(d), `${s}: replacement positions`)
       for (const v of Object.values(d.repl)) assert.ok(Number.isFinite(v), `${s}: replacement ${v}`)
     }
     for (let i = 0; i < d.players.length; i++) {
@@ -75,12 +84,15 @@ test('the published teams are what the values pick', () => {
     const used = new Set()
     for (const k of ['1', '2', '3']) {
       const want = []
-      for (const [pos, n] of [['Guard', 2], ['Wing', 2], ['Big', 1]]) {
+      for (const [pos, n] of SHAPE(d)) {
         let got = 0
-        for (const i of q) { if (got === n) break; if (P[i][C.pos] === pos && !used.has(i)) { want.push(P[i][0]); used.add(i); got++ } }
+        for (const i of q) { if (got === n) break; if (pos.includes(P[i][C.pos]) && !used.has(i)) { want.push(P[i][0]); used.add(i); got++ } }
       }
       assert.deepEqual(t.national[k].map((x) => x.id), want, `${s} team ${k}`)
-      if (want.length === 5) assert.deepEqual(t.national[k].map((x) => x.slot), ['Guard', 'Guard', 'Wing', 'Wing', 'Big'])
+      if (want.length === 5) {
+        const seats = SHAPE(d).flatMap(([pos, n]) => Array(n).fill(pos))
+        assert.ok(t.national[k].every((x, i) => seats[i].includes(x.slot) && x.slot === x.pos), `${s} team ${k}: ${t.national[k].map((x) => x.slot)}`)
+      }
     }
     assert.equal(new Set(['1', '2', '3'].flatMap((k) => t.national[k].map((x) => x.id))).size, ['1', '2', '3'].reduce((a, k) => a + t.national[k].length, 0), `${s}: one national team only`)
     assert.equal(t.poy.id, P[q[0]][0], `${s}: POY is the single highest value`)
