@@ -396,11 +396,14 @@ class BestAndWorst(unittest.TestCase):
         self.assertAlmostEqual(rows[k], j.alone(i, done=True)[0] + j.alone(k, done=True)[0], delta=0.2)
 
     def test_kept_all_along(self):
-        """A man still there counts all he gave: nothing is added or taken for a trade that never came."""
+        """A man still there counts all he gave: nothing is added or taken for a trade that never came. His extension is part of it
+        while it is worth its pay, and a move of its own when it is not (15 points short on Dec 27, 2026, with Houston's title chance at 12%)."""
         j = job('Rafael Stone')
         i = move(j, type='draft', player='Alperen Şengün')
         self.assertNotIn(i, {k for k, v in j.passed_on.items() if v})
-        self.assertAlmostEqual(j.alone(i)[0], sum(v * j.P.get(y, 0) for y, v in j.m[i]['v'].items()), delta=0.01)
+        whole = lambda st: sum(v * j.P.get(y, 0) for y, v in st.items())  # noqa: E731
+        apart = sum(whole(j.deals[k][1]) * (1 - W.gm5_luck(j.moves[i])) for k in j.bad_deals if i in j.deals[k][0])
+        self.assertAlmostEqual(j.alone(i)[0], whole(j.m[i]['v']) - apart, delta=0.01)
 
     def test_a_man_is_listed_once(self):
         """Once for what he gave; a new deal that cost more than he gave is a move of its own beside it (Jalen Green in Houston)."""
