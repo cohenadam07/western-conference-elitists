@@ -12,8 +12,17 @@
 | `01c-blocks.css` | cards, percentile rows, tables, KPIs, tabs, charts, and the phone layout |
 | `02-starting-five.css` | the starting-five card row, as copied once from Basketball Savant's page |
 | `03-extra.css` | College Savant's own rules (1.0 to 1.3: shot charts, play context, rotation maps) |
+| `03b-predictions.css` | the Predictions tab's rules |
+| `03c-ratings.css` | the player ratings: the national ranking and the card's breakdown |
+| `03d-accuracy.css` | the accuracy charts' rules |
+| `03e-why.css` | the player rating's "Why it matters" page |
 | `04-body.html` | the end of the style, the shell (nav, search, the views' mount points, the footer), the script tags |
 | `05a-page.js` | the page's script up to the sidebar (with 1.3.0's play context and 1.4.0's coach links) |
+| `05c-predictions.js` | the Predictions tab (`#predictions`) |
+| `05d-ratings.js` | the player ratings page (`#ratings`), the tabs it shares with the All-Savant Teams, and the card's breakdown |
+| `05e-accuracy.js` | the Predictions tab's "How accurate?" charts (`#predictions/accuracy`) |
+| `05f-why.js` | why the player rating matters (`#ratings/why`) |
+| `05g-top20.js` | the Top 20 page (`#top-20`): the player rating times possessions played, worked out in `public/savant-cbb.js` |
 | *(theme)* `shared/sidebar.js` | the sidebar's collapse button, `[` shortcut and remembered state |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |

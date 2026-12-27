@@ -191,6 +191,8 @@ guess, and a misspelled name is never opened on its own.
 
 **What Savant value means (connector 3.14.3, Dec 2026).** Every tool that shows Savant value also says what it measures, what counts, what it misses and that a list by it is the most valuable seasons, not the best players. The words are in one file, `api/_value-guide.js`, which the `explain-savant-value` skill prints. `tools/savant-mcp/valueguide.mjs` holds each claim to the models' own files, so a changed model fails it until the words are true again.
 
+**What the college player rating means (connector 3.15.0, Dec 2026).** `cbb_leaderboard` (stat `prtg`) and `cbb_get_player_profile` say what the rating measures, when to use it instead of Savant value, when it is unsettled, what it misses and how it was tested. The server instructions send "best college players" to it. The words are `RATING_GUIDE` in `api/_value-guide.js`; `tools/savant-mcp/ratingguide.mjs` holds each to the model and the published proof.
+
 **Skills (connector 3.12.0, Dec 2026).** The connector also serves MCP skills: WCE's playbooks
 for using the tools, which an assistant sees by name and one-line description and reads only
 when a question needs them. They live in `connector-skills/`, one folder per skill with a
