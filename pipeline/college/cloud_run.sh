@@ -74,6 +74,12 @@ audit_gate() {
     echo "$out" | tail -30
   fi
   if [ $rc -eq 0 ]; then
+    # Dec 24 2026: every published position against ESPN's listing, height, weight and career rates
+    local S1; S1=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
+    out=$(python3 -W ignore $CC/positions.py gate "$S1" --public public 2>&1); rc=$?
+    echo "$out" | tail -12
+  fi
+  if [ $rc -eq 0 ]; then
     local S; S=$(python3 -c "import sys;sys.path.insert(0,'$CC');import config;print(config.CURRENT)")
     out=$(python3 -W ignore $CC/determinism.py "$S" --parallel --work "$RUNNER_TEMP" 2>&1); rc=$?
     echo "$out" | tail -34
