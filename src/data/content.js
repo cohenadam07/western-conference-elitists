@@ -915,7 +915,7 @@ export const PROSPECTS_2025 = [
     take: "Walked away with Most Outstanding Player honors on the sport's biggest stage.",
   },
   {
-    rank: 23, tier: 5, name: 'Joan Beringer', school: 'Louisville', position: 'C', positionGroup: 'Big',
+    rank: 23, tier: 5, name: 'Joan Beringer', school: 'Cedevita Olimpija (Slovenia)', position: 'C', positionGroup: 'Big',
     height: "6'11\"", wingspan: "7'4.5\"", weight: '—', age: 18,
     archetype: 'Raw Rim-Running Big', grade: 'B-',
     summary: 'A long, athletic rim-running big who excels as a shot-blocker and pick-and-roll roller.',
