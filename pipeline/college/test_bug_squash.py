@@ -656,5 +656,31 @@ class B532Samples(unittest.TestCase):
         self.assertIn('"n_pbp3"', row)
 
 
+class B531ShotDiet(unittest.TestCase):
+    """A share is of every shot, and where the twos have no place the rim and mid-range shares are blank."""
+
+    def test_hartford_2022_23(self):
+        import build as B
+        # ESPN's plays for its 21 games: 461 threes, 326 twos in a zone (all rim), 346 jumpers with no location
+        self.assertEqual(B.shot_diet({"rim": 326, "ab3": 461, "none": 346}), (None, None, 40.7))
+
+    def test_the_gate_sees_the_old_count(self):
+        import build as B                                       # Hartford and another team, by the plays and by the box
+        self.assertEqual(B.diet_gate({"42": 59.4, "1": 38.0}, {"42": 40.7, "1": 38.4}), [("42", 59.4, 40.7)])
+        self.assertEqual(B.diet_gate({"42": 40.7, "1": None}, {"42": 40.7}), [])
+
+    def test_a_few_unplaced_twos_count_as_shots(self):
+        import build as B                                       # made-up counts
+        self.assertEqual(B.shot_diet({"rim": 40, "paint": 10, "mid": 4, "c3": 10, "ab3": 30, "none": 6}), (40.0, 14.0, 40.0))
+        self.assertEqual(B.shot_diet({"rim": 40, "mid": 13, "ab3": 40, "none": 7}), (None, None, 40.0))
+        self.assertEqual(B.shot_diet({}), (None, None, None))
+
+    def test_a_man(self):
+        import numpy as np
+        from placed import placed
+        # Joel Soriano 2022-23: 181 of his 280 shots were in a zone, 164 at the rim; made up: 100 twos with 10 and 11 unplaced
+        self.assertEqual(list(placed(np.array([181.0, 90, 89, 0]), np.array([280.0, 100, 100, 0]))), [False, True, False, True])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -40,6 +40,7 @@ import cbbd_client as CC  # noqa: E402
 import espn_cbb as E  # noqa: E402
 import season as SZ  # noqa: E402
 from config import BOX_TIER  # noqa: E402
+from placed import placed  # noqa: E402
 
 BOX = ("pts", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "oreb", "dreb", "ast", "tov", "stl", "blk", "pf")
 PBPK = ("rim_a", "rim_m", "pnt_a", "pnt_m", "mid_a", "mid_m", "c3_a", "c3_m", "ab3_a", "ab3_m", "rim_ast", "mid_ast", "three_ast", "ast_rim", "ast_three",
@@ -208,6 +209,11 @@ def counts(df, gt=True):
     if gt and "g_ast" in df:
         a = a + df["g_ast"].values
     c["astp"] = np.where(pb, a, 0.0)
+    # his shots in the play-by-play, placed in a zone or not (B531)
+    a = df["c_fga"].values.astype(float)
+    if gt:
+        a = a + df["g_fga"].values
+    c["pfga"] = np.where(pb, a, 0.0)
     seat = df.seat.values
     so = sd = seat                                        # his seat on offense and on defense
     # possessions: on the floor when we know, his share of the team's estimate when we don't
@@ -279,11 +285,11 @@ def rates(t):
     r["drb_pct"] = _r(t.dreb, t.Tdreb + t.Ooreb, 100)
     r["stl_pct"] = _r(t.stl, t.dposs, 100)
     r["blk_pct"] = _r(t.blk, t.Ofga - t.Ofg3a, 100)
-    fg = t.rim_a + t.pnt_a + t.mid_a + t.c3_a + t.ab3_a
-    two = t.rim_a + t.pnt_a + t.mid_a
-    r["rim_freq"] = _r(t.rim_a, fg, 100)
-    r["pnt_freq"] = _r(t.pnt_a, fg, 100)
-    r["mid_freq"] = _r(t.mid_a, fg, 100)
+    fg, two = t.pfga, t.pfga - t.c3_a - t.ab3_a
+    known = placed(t.rim_a + t.pnt_a + t.mid_a, two)
+    r["rim_freq"] = np.where(known, _r(t.rim_a, fg, 100), np.nan)
+    r["pnt_freq"] = np.where(known, _r(t.pnt_a, fg, 100), np.nan)
+    r["mid_freq"] = np.where(known, _r(t.mid_a, fg, 100), np.nan)
     r["c3_share"] = _r(t.c3_a, t.c3_a + t.ab3_a, 100)
     r["rim_fg"] = _r(t.rim_m, t.rim_a, 100)
     r["pnt_fg"] = _r(t.pnt_m, t.pnt_a, 100)

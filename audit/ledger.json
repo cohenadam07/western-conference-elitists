@@ -2432,6 +2432,24 @@
     "B530",
     "B532"
    ]
-  }
+  },
+   {
+    "id": "CBB shot diet: rim, mid-range and three shares, for a man, a team and a coach",
+    "definition": "Share of ALL shots in Division I games with full play-by-play. A two with no location and no rim play type counts as a shot in no zone. Where more than 10% of the twos have no location, the rim and mid-range shares are blank; the three share stands.",
+    "covers": "2022-23 on. Rebuilt numbers go live with the next past-season rebuild. In 2022-23 and 2023-24 about 14 and 21 teams, and 136 and 160 men with 100 or more shots, go blank; after that almost none.",
+    "inputs": "ESPN and CollegeBasketballData shot locations and play types (rebuild.py); placed.py holds the one rule",
+    "second_calc": "Dec 27 2026: each team's three share against its box scores in the same games, 2022-23 to 2026-27: largest gap 1.9 points, average 0.14 or less. Under the old count Hartford 2022-23 was 18.7 apart.",
+    "totals": "rim, paint and mid-range, three and unplaced add up to every shot",
+    "cases": "pipeline/college/test_bug_squash.py B531ShotDiet: Hartford 2022-23 (threes 40.7%, not 59.4%), Joel Soriano 2022-23",
+    "outside": "ESPN's box scores",
+    "gate": "build.diet_gate stops the build when any team's three share is more than 3 points from its box scores in the same games",
+    "checks": [
+     "pipeline/college/test_bug_squash.py"
+    ],
+    "bugs": [
+     "B531",
+     "B533"
+    ]
+   }
   ]
 }

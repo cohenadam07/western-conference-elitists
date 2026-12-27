@@ -47,6 +47,7 @@ import college_value as CV  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
 import confrec as CR  # noqa: E402
+from placed import placed  # noqa: E402
 import ratings as RT  # noqa: E402
 import season as SZ  # noqa: E402
 
@@ -105,6 +106,23 @@ def net_table(season):
     return load_json(os.path.join(HOME, "ref", f"net-{season}.json")) or {}
 
 
+def shot_diet(z):
+    """(rim, paint and mid, three) in percent of ALL a team's shots, from its counts by zone, "none" for a two with no place. The
+    first two are None when more than placed.UNPLACED_MAX of the twos have none: Hartford's 2022-23 read 59.4% threes (B531)."""
+    n = {k: float(z.get(k, 0)) for k in ("rim", "paint", "mid", "c3", "ab3", "none")}
+    tot, in_zone = sum(n.values()), n["rim"] + n["paint"] + n["mid"]
+    if not tot:
+        return None, None, None
+    known = bool(placed(in_zone, in_zone + n["none"]))
+    return rnd(100 * n["rim"] / tot, 1) if known else None, rnd(100 * (n["mid"] + n["paint"]) / tot, 1) if known else None, rnd(100 * (n["c3"] + n["ab3"]) / tot, 1)
+
+
+def diet_gate(ours, box, most=3.0):
+    """B531's gate: a team's share of shots from three, by the play-by-play and by the box scores of the same games -> the teams more
+    than `most` points apart. Measured 2022-23 to 2026-27: at most 1.9; under the old count Hartford was 18.7 apart."""
+    return [(t, v, round(box[t], 1)) for t, v in sorted(ours.items()) if v is not None and t in box and abs(v - box[t]) > most]
+
+
 def team_rows(season, G, T, ids, rat, mk, bpi, net, rec):
     """The all-teams table, from box lines of D1 games. rec: conference records from ESPN's standings (confrec.py)."""
     d1 = G[G.non_d1 == 0].set_index("gid")
@@ -116,12 +134,14 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net, rec):
     tb = rat["teams"]
     out = []
     if season in C.BOX_TIER:
-        zs = zo = pd.DataFrame()
+        zs, zo, pbpg = pd.DataFrame(), pd.DataFrame(), {}
     else:
         S = pd.read_pickle(os.path.join(SZ.OUT, season, "shots.pkl"))
         S = S[S.gid.isin(set(G[(G.pbp_ok) & (G.non_d1 == 0)].gid))]
+        S = S.assign(zone=S.zone.fillna("none"))               # a two nobody placed: counted, in no zone (B531)
         zs = S.groupby(["team", "zone"]).size().unstack(fill_value=0)
         zo = S.groupby(["opp", "zone"]).size().unstack(fill_value=0)
+        pbpg = S.groupby("team").gid.nunique()                  # B533: how many of its games the shot diet covers
     lg = rat.get("lg", 105.0)
     lt = rat.get("lt", 68.0)
     for team, g in t.groupby("team"):
@@ -153,15 +173,18 @@ def team_rows(season, G, T, ids, rat, mk, bpi, net, rec):
             exp += 0.5 * (1 + math.erf((mar + site) / (11.0 * math.sqrt(2))))
         z = zs.loc[team] if team in zs.index else {}
         zop = zo.loc[team] if team in zo.index else {}
-        tot = sum(z.get(k, 0) for k in ("rim", "paint", "mid", "c3", "ab3"))
-        tao = sum(zop.get(k, 0) for k in ("rim", "paint", "mid", "c3", "ab3"))
+        own, their = shot_diet(z), shot_diet(zop)
         out.append(dict(id=team, abbr=n.get("abbr"), name=n.get("loc") or n.get("name"), full=n.get("name"), conf=n.get("conf"), color=n.get("color"), alt=n.get("alt"), w=w, l=l_,
                         cw=rec.get(team, (None, None))[0], cl=rec.get(team, (None, None))[1], adjo=rnd(v["adjo"], 1), adjd=rnd(v["adjd"], 1), net=rnd(v["net"], 1), tempo=rnd(v["tempo"], 1),
                         market=rnd((mk or {}).get("teams", {}).get(team), 1), bpi=rnd((bpi.get(team) or {}).get("bpi"), 1), netrank=net.get(team),
                         efg=rnd(100 * efg, 1), oefg=rnd(100 * oefg, 1), tov=rnd(100 * tov, 1), otov=rnd(100 * otov, 1), orb=rnd(100 * orb, 1), drb=rnd(100 * drb, 1), ftr=rnd(100 * ftr, 1), oftr=rnd(100 * oftr, 1),
-                        rim=rnd(100 * z.get("rim", 0) / tot, 1) if tot else None, mid=rnd(100 * (z.get("mid", 0) + z.get("paint", 0)) / tot, 1) if tot else None, three=rnd(100 * (z.get("c3", 0) + z.get("ab3", 0)) / tot, 1) if tot else None,
-                        orim=rnd(100 * zop.get("rim", 0) / tao, 1) if tao else None, omid=rnd(100 * (zop.get("mid", 0) + zop.get("paint", 0)) / tao, 1) if tao else None, othree=rnd(100 * (zop.get("c3", 0) + zop.get("ab3", 0)) / tao, 1) if tao else None,
+                        rim=own[0], mid=own[1], three=own[2], orim=their[0], omid=their[1], othree=their[2], pbpg=int(pbpg.get(team, 0)),
                         luck=rnd(w - exp, 1), sos=rnd(opp_net, 1), gp=len(g)))
+    if len(pbpg):
+        b = T[T.gid.isin(set(S.gid))].groupby("team")[["b_fg3a", "b_fga"]].sum()
+        off = diet_gate({r["id"]: r["three"] for r in out}, (100 * b.b_fg3a / b.b_fga.where(b.b_fga > 0)).dropna().to_dict())
+        if off:
+            raise SystemExit(f"{season}: the shot diet's threes are not the box scores' in the same games, {len(off)} teams, e.g. {off[:3]} (B531)")
     # a net of exactly 0.0 is a rating, not a missing one: a plain truth test once sent it to last place
     out.sort(key=lambda r: -(r["net"] if r["net"] is not None else -99))
     for i, r in enumerate(out):
