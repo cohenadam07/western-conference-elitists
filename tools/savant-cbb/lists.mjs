@@ -35,6 +35,12 @@ test('every address that was public before the tabs moved still opens its own pa
   assert.ok(html.includes('href="#ratings/why"') && html.includes('class="back" href="#ratings"'), 'Why it matters can be reached, and left')
 })
 
+test('the Why? sheet opens, says what it is, and can always be closed', () => {
+  assert.ok(html.includes('data-sheet="how"') && html.includes('<dialog class="sheet" id="how" closedby="any" aria-labelledby="howt">') && html.includes('id="howt"'))
+  assert.ok(/<button type="button" class="shx" data-shut aria-label="Close">/.test(html), 'a close button')
+  assert.ok(html.includes("!('closedBy' in HTMLDialogElement.prototype)"), 'a tap outside closes it on Safari, which has no closedby')
+})
+
 /* a made-up season: [name, rating, possessions, share of minutes] */
 function made(men) {
   return { season: '2020-21', players: men.map((m, i) => { const p = []; p[C.id] = String(i); p[C.name] = m[0]; p[C.pos] = 'Guard'; p[C.qual] = true; return p }), values: { prtg: { r: men.map((m) => m[1]) }, min_share: { r: men.map((m) => m[3] ?? 80) } }, samples: { poss: men.map((m) => m[2]) } }

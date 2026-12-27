@@ -49,7 +49,9 @@ the CBB Savant name, and its second card is the top of the player ratings (it wa
 
 All three pages open with the same comparison (`05h-lists.js`), in the words Adam picked: who's the best (rating), who's having the best season
 (Top 20), who's earned it (All-Savant). It shows one man's place on each: the All-Savant first-teamer in the Top 20 who climbs furthest from
-the rating to the Top 20 (`threeLists`, `public/savant-cbb.js`). Under it, how the two numbers are built and what each predicts:
+the rating to the Top 20 (`threeLists`, `public/savant-cbb.js`). Adam asked for Apple's design elements the same day: a switch
+between the lists, the question as a large headline, grouped lists, a frosted tab bar on phones. The "Why?" button opens a sheet on how the
+two numbers are built and what each predicts:
 
 - **The rating is the better guide to how good a team will be:** next season's games, 12.28 against 13.03 for Savant value's rate (above).
   It is ahead or level on a man's own next season too (box impact .578 against .575 over 20,452 pairs; .582 against .488 for 2025-26 into 2026-27).
