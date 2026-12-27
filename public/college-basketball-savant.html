@@ -1399,15 +1399,8 @@ function photo(p){
   return '<span class="pfp" aria-hidden="true">'+(p[C.head]?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" onerror="this.outerHTML=teamMark(\''+esc(t)+'\')">':teamMark(t))+'</span>';
 }
 function teamMark(t){return /^\d+$/.test(t)?'<img class="lg" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/teamlogos/ncaa/500/'+t+'.png" onerror="this.remove()">':'';}
-/* Ranked: men who play at least half their team's minutes. The rating is per possession, so without a floor a bench man
-   can sit among the stars. 50% keeps every AP All-American of 2020-21 to 2025-26; 60% loses two. */
-var RANK_MIN=50;
-function ranked(d,i,key){var c=d.values[key]&&d.values[key].r,s=d.values.min_share&&d.values.min_share.r;return !!(c&&s&&d.players[i][C.qual]&&M.ok(c[i])&&M.ok(s[i])&&+s[i]>=RANK_MIN);}
-function ratingRank(d,i,key){
-  if(!ranked(d,i,key))return null;
-  var c=d.values[key].r,n=0,up=0;for(var j=0;j<c.length;j++)if(ranked(d,j,key)){n++;if(c[j]>c[i])up++;}
-  return {rank:up+1,of:n};
-}
+/* who is ranked, and where: savant-cbb.js, the same rule the connector uses */
+var ranked=M.rated,ratingRank=M.ratingRank;
 function vRatings(){
   var sn=S.season;
   return Promise.all([load('s/'+sn+'.json'),load('rating-proof.json').catch(function(){return null;})]).then(function(a){

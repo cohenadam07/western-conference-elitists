@@ -87,6 +87,10 @@ function rating(d) {
 
 test('either every season has the player rating or none does yet', (t) => {
   t.diagnostic(`${docs.length} of ${all.length} season tables have it`)
+  /* Only the cloud publishes the season in progress. Until its first refresh with this version (it writes index.json's
+     version), that one season may still be without; after it, never. */
+  const idx = gz(path.join(LIVE, 'index.json.gz')), lack = all.filter((d) => !d.values.prtg).map((d) => d.season)
+  if (docs.length && lack.length === 1 && lack[0] === idx.current && idx.version !== reg.version) return t.diagnostic(`${idx.current} waits for its first ${reg.version} refresh`)
   if (docs.length && docs.length < all.length) assert.fail(`only ${docs.map((d) => d.season).join(', ')}: run build.py --revalue on the rest`)
 })
 
