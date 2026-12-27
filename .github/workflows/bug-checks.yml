@@ -203,6 +203,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: npm run check:bug-squash
+      # GM Savant's own rules. A list of their own since Dec 28 2026: at the end of the bug-squash line, every other fix that
+      # added a test there made a merge conflict. Runs even when a test above failed.
+      - name: GM Savant's rules
+        if: ${{ !cancelled() }}
+        run: npm run check:gm-rules
 
   # On its own machine since Dec 23 2026: behind the bug-squash tests, a slow machine ran past the 35 minutes with every test passed.
   # NBA Savant's Value tab: every per-$1M number and every worth against a second calculation (the nightly refresh runs
