@@ -41,7 +41,7 @@ which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; A
   cbb-bundles as COLLEGE_HOME, no raw data) and a refresh for the season in progress. It and `college_value.py` share features: a change to Savant
   value's features, settle points or positions means `player_rating.py fit` again. Each summer: `fit DIR`, then `rating_proof.py build DIR`.
 
-### The Top 20 page (`#top-20`)
+### The Top 20 page (`#top-20`, 1.11.0)
 
 Adam's pick, Dec 26, 2026: the best seasons at any position, by the player rating times possessions played. The number is
 (rating less the 25th percentile rating of the season's qualified players) x possessions / 100, worked out on the page by
