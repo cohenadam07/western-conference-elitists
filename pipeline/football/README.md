@@ -142,6 +142,8 @@ Savant's archive, which needs every season's play-by-play.
   expected points since the archive was built, so a full rebuild moves thousands of numbers
   nobody looked at. The patch put the fixes into the finished seasons field by field, and the
   check works the results out again from the raw plays. Neither is part of a refresh.
+- **`pfr_charted.py`** — which games PFR has charted for the defenders. The charting runs days behind the stat table and
+  never came for 16 games of 2023 to 2025, so a man's charted counts are set against the games and snaps that were charted.
 - **`pfr_week.py`** — the fix for that wait. PFR's season file only gains a season once it
   is over, but nflverse also posts the same charting week by week (`advstats_week_*`,
   fetched as `raw/advw_<kind>_<y>.csv`). For a season the season file doesn't have yet,
