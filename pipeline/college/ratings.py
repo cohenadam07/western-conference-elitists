@@ -44,6 +44,7 @@ HOME = 0.014
 BLOWOUT = 30.0
 PRIOR_GAMES = 8.0
 FADE_GAMES = 13.0
+OWN_GAMES = 1.0                      # this season only: one average D1 game of doubt in place of last season (own)
 RET_BASE, RET_SLOPE = 0.35, 0.55     # how much of last year carries: returning minutes share 0 -> .35, 1 -> .90
 
 
@@ -80,8 +81,9 @@ def recency(days):
     return np.clip(1.0 - np.maximum(days - 40.0, 0.0) * 0.01, 0.6, 1.0)
 
 
-def fit(gm, asof, prior=None, home=HOME, blowout=BLOWOUT, prior_games=PRIOR_GAMES, recency_on=True):
-    """gm: game_table rows before asof. prior: {team: (adjO, adjD, tempo)}. -> DataFrame by team."""
+def fit(gm, asof, prior=None, home=HOME, blowout=BLOWOUT, prior_games=PRIOR_GAMES, recency_on=True, fade=FADE_GAMES):
+    """gm: game_table rows before asof. prior: {team: (adjO, adjD, tempo)}. -> DataFrame by team.
+    fade: the game at which the prior is gone (forecast.py passes its own)."""
     teams = sorted(set(gm.home) | set(gm.away) | set(prior or ()))
     ix = {t: i for i, t in enumerate(teams)}
     n = len(teams)
@@ -110,7 +112,7 @@ def fit(gm, asof, prior=None, home=HOME, blowout=BLOWOUT, prior_games=PRIOR_GAME
         for t, v in prior.items():
             i = ix[t]
             po[i], pd_[i], pt[i] = v
-            k[i] = prior_games * max(0.0, (FADE_GAMES - gp[i]) / FADE_GAMES)
+            k[i] = prior_games * max(0.0, (fade - gp[i]) / fade)
     W = np.zeros(n)
     np.add.at(W, h, w)
     np.add.at(W, a, w)
@@ -200,13 +202,23 @@ def walk_forward(season, prior, **kw):
     return pd.DataFrame(preds, columns=["gid", "pred", "actual", "spread", "date", "stype"])
 
 
+def own(gm, asof):
+    """This season only, for the player rating (player_rating.py): no last season, one average D1 game of doubt until the
+    same game 13. From then on it is fit()'s own answer. In the first two weeks one game of doubt halves what leaving
+    last season out costs; two, four and eight games are worse."""
+    _, lg, lt = fit(gm, asof)
+    return fit(gm, asof, {t: (lg, lg, lt) for t in set(gm.home) | set(gm.away)}, prior_games=OWN_GAMES)[0]
+
+
 def build_season(season):
     gm = game_table(season)
     prior = prior_for(season, None)
     asof = str(pd.to_datetime(gm.date).max().date() + dt.timedelta(1)) if len(gm) else f"{season[:4]}-11-01"
     r, lg, lt = fit(gm, asof, prior)
     os.makedirs(OUT, exist_ok=True)
-    json.dump({"season": season, "lg": lg, "lt": lt, "asof": asof, "teams": {t: {k: round(float(v), 3) for k, v in row.items()} for t, row in r.to_dict("index").items()}},
+    mine = own(gm, asof) if len(gm) else r
+    json.dump({"season": season, "lg": lg, "lt": lt, "asof": asof, "teams": {t: {k: round(float(v), 3) for k, v in row.items()} for t, row in r.to_dict("index").items()},
+               "own": {t: [round(float(o), 3), round(float(d), 3)] for t, o, d in zip(mine.index, mine.adjo, mine.adjd)}},
               open(os.path.join(OUT, f"{season}.json"), "w"))
     return r, lg, lt
 

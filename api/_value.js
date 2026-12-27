@@ -351,11 +351,11 @@ export const tools = [
     config: {
       title: 'NBA contract value',
       description:
-        'How good an NBA player is (points added per game), what he is paid, what his play is worth, whether his whole contract is good or bad (every season left, signed extensions counted), what a new 1 to 5-year deal would be worth, and any counting stat per $1M. With a player, his numbers; with only a stat, a leaderboard; with neither, what every number means. Each number comes with its meaning, use and limits: follow read_this. Estimates, so say "the model has him at" with the range, never overpaid or underpaid as fact.',
+        'How good an NBA player is (points added per game), his pay, what his play is worth, whether his whole contract is good or bad (every season left, signed extensions counted), what a new 1 to 5-year deal would be worth, any counting stat per $1M. A player gives his numbers; only a stat, a leaderboard; neither, what every number means. Follow read_this for meaning, use and limits. Estimates: say "the model has him at" with the range, never overpaid or underpaid as fact.',
       inputSchema: {
         player: z.string().trim().max(80).optional().describe('Name or id.'),
-        stat: z.string().trim().max(200).optional().describe('addpg (how good, per game: best players), yearnet (this season alone, worth minus pay), dealnet (whole contract, the same: best and worst contracts), extnet (extension not started), surplus (this season, worth minus pay), worth, titleodds (championship value), homeodds (what he adds to his own team\'s title chance), deal1 to deal5 (new deal, a year), salary; or a stat per $1M, e.g. "pts". With a player, several, by commas.'),
-        season: z.string().trim().max(12).optional().describe('e.g. "2025-26". Default: now. Worth from 2005-06.'),
+        stat: z.string().trim().max(200).optional().describe('addpg (how good, per game), yearnet (this season, worth minus pay), dealnet (whole contract: best and worst contracts), extnet (extension not started), surplus (yearnet with missed games counted), worth, titleodds (championship value), homeodds (his own team\'s title chance), deal1 to deal5 (new deal, a year), salary; or a stat per $1M, e.g. "pts". With a player, several by commas.'),
+        season: z.string().trim().max(12).optional().describe('e.g. "2025-26". Worth from 2005-06.'),
         position: z.string().trim().max(10).optional().describe('Guard, Wing, Forward or Center.'),
         team: z.string().trim().max(40).optional().describe('e.g. "BOS".'),
         order: z.enum(['high', 'low']).optional().describe('Default high.'),
