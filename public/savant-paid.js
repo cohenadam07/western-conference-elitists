@@ -494,6 +494,12 @@
     placed(list, function (r) { return r.home; }, 'odds');
     return (S._home = {H: H, by: by, n: list.length});
   }
+  /* The betting markets' chance of the title for a team, to stand beside ours; nothing is worked out from it. M is
+     /contract-value/market.json (contract_value/market.py), now a time in ms. Null when it is another season's, or three days old. */
+  function marketOdds(M, team, season, now) {
+    var day = M && M.teams && M.season === season && Date.parse(M.day + 'T00:00:00Z'), v = day ? M.teams[team] : null;
+    return v == null || !(now - day < 4 * 864e5) ? null : {odds: v, day: M.day, books: M.books, source: M.source, url: M.url};
+  }
   /* Rank these rows' `of(row)[key]`, most first; a tie is a tie. */
   function placed(rows, of, key) {
     var a = rows.map(of).sort(function (x, y) { return y[key] - x[key]; });
@@ -886,7 +892,7 @@
   }
 
   var api = {CALL: CALL, CALLED: CALLED, step: step, call: call, STATS: STATS, PARTS: PARTS, newDeal: newDeal, likely: likely, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, oneSeason: oneSeason, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
-    statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, healthy: healthy, priced: priced, chance: chance, needs: needs, STARTER: STARTER, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
+    marketOdds: marketOdds, statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, healthy: healthy, priced: priced, chance: chance, needs: needs, STARTER: STARTER, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
