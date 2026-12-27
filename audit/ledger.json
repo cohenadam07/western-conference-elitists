@@ -1748,7 +1748,7 @@
     "second_calc": "tools/savant-paid/market-second.mjs, run on every board before it is written: the same figure in another language and order, every team within .002 of a point",
     "totals": "30 teams, 100% within .1; a book whose prices add to 100% or less, or 160% or more, is left out",
     "cases": "market.mjs: two books worked by hand (a third and a fifth give 26.7%), a stale book, a book that leaves teams out, one far from the rest, an unknown team, one book alone, four nights in a row with failures, the key never printed",
-    "outside": "Kalshi's own page and DraftKings' board on ESPN, looked at on Dec 27 2026 (San Antonio 27% and 25%, Boston 13% and 11%); to be compared with the first live board",
+    "outside": "Kalshi's own page and DraftKings' board on ESPN, looked at on Dec 27 2026 (San Antonio 27% and 25%, Boston 13% and 11%); the first live board, read on GitHub the same day from BetMGM, BetRivers and FanDuel, says 26.3% and 11.0%",
     "gate": "contract_value/gate.py run_market: a bad board is not written and the last one stands; two days without a new one raises an alarm, so the job and /control turn red a day before the page drops it. It can hold back nothing else",
     "checks": [
       "tools/savant-paid/market.mjs",
