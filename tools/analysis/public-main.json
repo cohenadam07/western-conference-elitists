@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "PR 289 (nba_contract_value, connector 3.16.0)",
+ "commit": "PR 289 (nba_contract_value, connector 3.16.0), with main through the Dec 27 refresh",
  "public": {
   "tools": 98,
-  "tools_sha256": "574b05abae7d14311bcaef2ff1e25cc008eb3e0c9ac26c67d5e8b886b1931b8d",
-  "instructions_sha256": "f8f391717449c7d2f5a14afc3c38459f93b008499f6e0c6163aa1d891cb05ba3",
-  "upfront": 86001
+  "tools_sha256": "e5767edfd85c918e122768543e6628bad34317f9e596f40ddc1d8fbc19932372",
+  "instructions_sha256": "4fb9988b93feb5a9f6890db8cf06b04d3fc63b38e56191892bff750ecf6a6252",
+  "upfront": 85925
  },
  "key": {
   "tools": 99,
-  "tools_sha256": "98d5051edd822f0ac0f76a800d38220295228184fed6a451c01d3faf98d91e36",
-  "instructions_sha256": "07b43bf50bfeea6ac0f17faaf7216502ebeaa3625848803b42775846da42d299",
-  "upfront": 89965
+  "tools_sha256": "61cf2e4208554da52490e1f614287159e0a641c595493fed37728e3ca56956e1",
+  "instructions_sha256": "c0b4596dd751e26ed6195209ef3224d619b3d041ecac6145bb459734cbfa7e2e",
+  "upfront": 89889
  },
  "unknown": {
   "tools": 98,
-  "tools_sha256": "574b05abae7d14311bcaef2ff1e25cc008eb3e0c9ac26c67d5e8b886b1931b8d",
-  "instructions_sha256": "3906920d372e30c8cfe195f338a3ea314c19984eb33677b402b10169bf18918d",
-  "upfront": 86001
+  "tools_sha256": "e5767edfd85c918e122768543e6628bad34317f9e596f40ddc1d8fbc19932372",
+  "instructions_sha256": "a0bd2d22055c49e44bf5b15bb866983f32eb5ffe9d9f7799b503bd8d94c632f6",
+  "upfront": 85925
  },
  "unchecked": {
   "tools": 98,
-  "tools_sha256": "574b05abae7d14311bcaef2ff1e25cc008eb3e0c9ac26c67d5e8b886b1931b8d",
-  "instructions_sha256": "ec8e80f93806ab627530bbb049850ac24cb27e0342874795085643125f34657f",
-  "upfront": 86001
+  "tools_sha256": "e5767edfd85c918e122768543e6628bad34317f9e596f40ddc1d8fbc19932372",
+  "instructions_sha256": "56bce055bf5ac1b46936a48fc2a8d444ac23ccca3ad52c820183ba7e91cedcd2",
+  "upfront": 85925
  }
 }

@@ -29,7 +29,7 @@ import playoff_share as PS
 import trade_pay as TP
 
 FROM = 2006
-BEYOND = 0.25          # of what a regular who left gave past the contract he left on, the share beyond his new pay, 2005-06 on (tests_whatif.py measures it)
+BEYOND = 0.18          # of what a regular who left gave past the contract he left on, the share beyond his new pay, 2005-06 on (tests_whatif.py measures it)
 MINIMUM = 0.025        # of the cap: what a minimum deal comes to. A man let go who signed for that was there for every team, and none paid more
 RETAIN = ('re-signing', 'extension')
 

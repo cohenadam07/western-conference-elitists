@@ -47,7 +47,7 @@ def days(a, b):
 
 
 # ---------------------------------------------------------------- which moves hang on which
-MAIN = 0.5                                 # the part of what he sent, by its worth that day, without which a trade does not happen
+MAIN = 0.5                                 # the part of what he sent, by its worth that day, without which a trade does not happen (to the same hundred-thousandth as page/whatif.js, so a trade 49.97% paid for with a man falls in neither)
 
 
 def links(decs, became):
@@ -87,7 +87,7 @@ def fall(on, moves):
     while more:
         more = False
         for i, m in enumerate(moves):
-            if i not in out and (any(j in out for j in m['n']) or sum(w for js, w, *_ in m.get('p', ()) if any(j in out for j in js)) >= MAIN - 1e-9):
+            if i not in out and (any(j in out for j in m['n']) or sum(w for js, w, *_ in m.get('p', ()) if any(j in out for j in js)) >= MAIN - 1e-5):
                 out.add(i)
                 more = True
     return out
@@ -406,7 +406,7 @@ def page_job(j, lam, label):
         f = lambda st: [[y, round(x, 1)] for y, x in sorted(st.items()) if abs(x) >= 0.05]
         m, v, u = j.m[i], f(j.m[i]['v']), f(j.m[i]['tv'])
         say, full = label(d) or ('', '')
-        moves.append({'d': d['agreed'], 't': d['type'], 'l': say, **({'f': full} if full != say else {}), 'n': m['n'], 'v': v, **({'u': u} if u != v else {}), **({'k': 1} if m['k'] else {}), **({'p': [[k, round(w, 3), f(st), *([f(tt)] if f(tt) != f(st) else [])] for k, w, st, tt in m['p']]} if m.get('p') else {}),
+        moves.append({'d': d['agreed'], 't': d['type'], 'l': say, **({'f': full} if full != say else {}), 'n': m['n'], 'v': v, **({'u': u} if u != v else {}), **({'k': 1} if m['k'] else {}), **({'p': [[k, round(w, 6), f(st), *([f(tt)] if f(tt) != f(st) else [])] for k, w, st, tt in m['p']]} if m.get('p') else {}),
                       **({'h': 2} if same_deal(j, i) else {'h': 1} if not say or not (v or u) else {})})    # h: not listed; 2, goes with the move that brought him
     f = lambda T: {str(y): [round(float(x), 5) for x in v] for y, v in sorted(T.items())}
     return {'P': P, 'T': f(j.T), 'C': f(j.C), 'lam': lam, 'moves': moves, 'top': top(j, lam, moves)}

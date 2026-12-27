@@ -302,7 +302,7 @@ function over(s) {
   // each part, running, to the total
   const parts = [['On the floor while he ran it', prod, 'wins above an average team, with some opponents’ shooting luck taken out', 'produced'], [s.active ? 'What the team holds today' : 'What he left behind', lef, 'players and picks, ten seasons ahead', 'left'], ['What he took over', -inh, 'players and picks on day one, counted against', 'inherited'],
     ...(s.pick_luck ? [['Luck in the draft', -luck, `${luck >= 0 ? 'the lottery, and picks anyone would have made' : 'lost in the lottery or on picks anyone would have made'}${s.pick_luck_most ? `, mostly ${esc(s.pick_luck_most.player)}` : ''}: ${luck >= 0 ? 'taken out' : 'given back'}`, 'pick_luck']] : []),
-    ...(Object.keys(s.payroll_by_season || {}).length ? [['Payroll', -spent, `${spent >= 0 ? 'contracts he signed, above the league’s average: the wins that money usually buys, charged' : 'contracts he signed, below the league’s average: the wins that money usually buys, credited'}`, 'payroll']] : [])];
+    ...(Object.keys(s.payroll_by_season || {}).length ? [['Payroll', -spent, `${spent >= 0 ? 'contracts he signed, above the league’s average: the wins that money should buy, charged' : 'contracts he signed, below the league’s average: the wins that money usually buys, credited'}`, 'payroll']] : [])];
   let c = 0; const seg = parts.map((p) => { const a = c; c += p[1]; return [a, c]; });
   const lo = Math.min(0, ...seg.flat()), hi = Math.max(0, ...seg.flat()), x = (v) => (v - lo) / ((hi - lo) || 1) * 100;
   const bar = (a, b, cls) => `<div class="trk"><u style="left:${x(0)}%"></u><i class="${cls}" style="left:${x(Math.min(a, b))}%;width:${Math.max(0.4, Math.abs(b - a) / ((hi - lo) || 1) * 100)}%"></i></div>`;

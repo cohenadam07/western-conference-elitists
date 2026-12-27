@@ -15,8 +15,9 @@ GM is measured on what he added next to what the others added since. A season's 
 and the league's payrolls add up to nothing above average, every season.
 
 One price for a dollar: the points pay of a fifth of the cap buys on the Value tab's price of a player (pay_buys.py), in proportion.
-Over 630 team-seasons, money above the average has brought 0.76 of the wins that price says (95% of the time 0.32 to 1.19), so the
-whole price is charged.
+That is a contender's price since Dec 27, 2026: a salary has to bring about a fifth more than on the market's. Over 630 team-seasons, money above the
+average has brought 0.63 of the wins it says (95% of the time 0.25 to 1.00), and all of them since 2017-18 (1.06, then 1.30 from 2023-24), so the whole
+price is charged. Fitted again whenever the price moves (move-weights/).
 
 Pay still to come counts from the day it is signed, as the points of the man it buys do: a long deal for a fair price moves nothing, a bad one costs at
 once. (Until the evening of Dec 24, 2026 it waited for the season to be played, so every extension raised a score first and was paid for later.)
@@ -72,8 +73,9 @@ def _payrolls():
             out[(v['team'], y)] = v['team_salary'] / cap(y)
     now = json.load(open(os.path.join(SAL.DATA, 'team_payroll_2026_27.json')))
     y = int(now['season'][:4]) + 1
-    for t, v in now['teams'].items():
-        out.setdefault((t, y), v['team_salary'] / cap(y))
+    for t, v in now['teams'].items():             # a man just signed whose pay nobody has reported: what is on file, the least the payroll can be
+        spent = v['team_salary'] if v['team_salary'] is not None else v['known_salary']
+        out.setdefault((t, y), spent / cap(y))
     return out
 
 
@@ -317,11 +319,11 @@ def rookie(first, slot, rnd):
     return out
 
 
-# Past the deal a man was handed over on, what he gives beyond his next pay. 0.30 of his points up to 200 a season, and 0.68 of those above it, because a
-# maximum salary caps what a star can cost (the maximum of a man in his first six years is worth about 200). Measured on every July 1 from 2005 to 2023 (28,632 seasons, 969 above 200),
-# by what he was projected to give that season; a flat third misses the men above 200 by 20%, this by 2%, fitted on one half of the years and read on
+# Past the deal a man was handed over on, what he gives beyond his next pay. 0.25 of his points up to 200 a season, and 0.55 of those above it, because a
+# maximum salary caps what a star can cost (the maximum of a man in his first six years buys about 235). Measured on every July 1 from 2005 to 2023 (28,474 seasons, 969 above 200),
+# by what he was projected to give that season; a flat 27% misses the men above 200 by 20%, this by 3%, fitted on one half of the years and read on
 # the other. tests_payroll.py measures it again.
-BEYOND, STAR, CAPPED = 0.30, 0.68, 200.0
+BEYOND, STAR, CAPPED = 0.25, 0.55, 200.0
 
 
 def beyond(v, full=None):

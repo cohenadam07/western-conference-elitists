@@ -243,7 +243,9 @@ class AfterPay(unittest.TestCase):
         for e, pts in P.BUYS.items():
             v = [p for _, p in pts]
             self.assertEqual(v, sorted(v))
-            self.assertLess(P.bought(int(e[:4]), 0.02), 3)
+            y = int(e[:4])
+            self.assertEqual([P.bought(y, P.minimum(y, k)) for k in range(3)], [0, 0, 0])              # a one-year minimum counts as two years' service at most
+            self.assertTrue(15 < P.bought(y, 0.02) < 30, e)                                            # $3 million is more than the minimum: about two thirds of a win
             self.assertGreater(P.bought(int(e[:4]), 0.35), 3 * P.bought(int(e[:4]), 0.10))
 
 

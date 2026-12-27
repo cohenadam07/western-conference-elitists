@@ -22,7 +22,7 @@ function whatIf(s) {
 // everything that falls with these moves (whatif.py, fall): what cannot do without them, and a trade that loses half or more of what he sent
 const wiDown = (set) => {
   const out = new Set(set), M = WI.d.moves;
-  for (let more = true; more;) { more = false; M.forEach((m, i) => { if (!out.has(i) && (m.n.some((j) => out.has(j)) || (m.p || []).reduce((a, [js, w]) => a + (js.some((j) => out.has(j)) ? w : 0), 0) >= 0.4999)) { out.add(i); more = true; } }); }
+  for (let more = true; more;) { more = false; M.forEach((m, i) => { if (!out.has(i) && (m.n.some((j) => out.has(j)) || (m.p || []).reduce((a, [js, w]) => a + (js.some((j) => out.has(j)) ? w : 0), 0) >= 0.49999)) { out.add(i); more = true; } }); }
   return out;
 };
 // everything these moves need

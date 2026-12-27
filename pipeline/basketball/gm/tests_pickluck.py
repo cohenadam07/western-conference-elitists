@@ -110,13 +110,13 @@ class Built(unittest.TestCase):
         self.assertAlmostEqual(total, s['pick_luck'][RATE], delta=1.0)
 
     def test_beyond_the_next_pay(self):
-        """Victor Wembanyama's seasons past his deal, by hand: 30% of the points up to 200, 68% of those above, less the same for the usual first pick."""
+        """Victor Wembanyama's seasons past his deal, by hand: 25% of the points up to 200, 55% of those above, less the same for the usual first pick."""
         import gm5
         from titles_dec import career_seasons
         i = next(i for i, d in self.D.items() if d.get('player') == 'Victor Wembanyama' and d['date'] < '2024')
         x, d = self.L[i], self.D[i]
         him, slot = career_seasons(d['player_br'], 2023), dict(gm5.GR.slot_seasons(2023, 1, d['date']))
-        rule = lambda v: 0.30 * min(v, 200) + 0.68 * max(v - 200, 0)
+        rule = lambda v: 0.25 * min(v, 200) + 0.55 * max(v - 200, 0)
         gross, net = dict(map(tuple, x['pick'])), dict(map(tuple, x['pick_beyond']))
         for y in range(2033, 2037):
             if him.get(y, 0) > 0 and abs(gross[y]) > 1:

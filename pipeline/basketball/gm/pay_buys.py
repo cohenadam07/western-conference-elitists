@@ -22,7 +22,9 @@ sys.path.insert(0, os.path.join(HERE, '..', 'contract_value'))
 import title_price as T  # noqa: E402
 COURT = os.path.join(HERE, '..', '..', '..', 'public', 'contract-value', 'court')
 ERAS = ((2006, 2011), (2012, 2017), (2018, 2023), (2024, 2099))          # one collective bargaining agreement each
-AT = (0.01, 0.02, 0.03, 0.045, 0.06, 0.08, 0.10, 0.125, 0.15, 0.175, 0.20, 0.25, 0.30, 0.35, 0.42, 0.50, 0.62, 0.80)
+MINIMUM = 0.015                # the most a man on a one-year minimum counts, a share of the cap (two years' service). He fills a spot on the roster that has to be
+                               # filled at that pay anyway, so it buys nothing; a man worth 2% of the cap gave 20 to 24 points, two thirds of a win
+AT = (0.02, 0.03, 0.045, 0.06, 0.08, 0.10, 0.125, 0.15, 0.175, 0.20, 0.25, 0.30, 0.35, 0.42, 0.50, 0.62, 0.80)
 NEAR = 0.25                    # how wide a neighborhood is averaged, as a share of the pay itself (and no less than WIDE)
 WIDE = 0.01
 
@@ -49,7 +51,7 @@ def seasons():
 
 def curve(w, v):
     """The average points at each size of pay: a straight line through the players near it, weighted by nearness, never falling, never under zero."""
-    pts = []
+    pts = [[MINIMUM, 0.0]]
     for x in AT:
         h = max(WIDE, NEAR * x)
         q = np.maximum(0.0, 1 - ((w - x) / h) ** 2)

@@ -27,7 +27,7 @@ def books():
     for v in json.load(open(os.path.join(DATA, 'team_payroll_history.json')))['teams'].values():
         out[int(v['season'][:4]) + 1][v['team']] = v['team_salary']
     for t, v in json.load(open(os.path.join(DATA, 'team_payroll_2026_27.json')))['teams'].items():
-        out[2027][t] = v['team_salary']
+        out[2027][t] = v['known_salary'] if v['team_salary'] is None else v['team_salary']      # a signing whose pay is not out yet
     cap = lambda y: H[f'{y - 1}-{y % 100:02d}']['salary_cap']['value']
     return {y: {t: (s, cap(y)) for t, s in T.items()} for y, T in out.items() if y >= 2006}
 
@@ -82,6 +82,24 @@ class Rules(unittest.TestCase):
                 self.P.charge('MIL', 2020)
         finally:
             self.P.PAY[('MIL', 2020)] = keep
+
+    def test_a_signing_with_no_salary_reported(self):
+        """Gary Trent Jr. signed with Portland on Dec 25, 2026 and no source gave his pay, so the file has no total: the payroll is what is on file,
+        the least it can be, and the build goes on. Portland's by hand: $191,634,163 of contracts and $268,032 owed to waived men."""
+        import tempfile
+        P, S = self.P, self.P.SAL
+        now = json.load(open(os.path.join(DATA, 'team_payroll_2026_27.json')))
+        now['teams']['POR'].update(complete=False, team_salary=None, known_salary=191902195)
+        keep = S.DATA
+        with tempfile.TemporaryDirectory() as d:
+            for f in ('team_payroll_history.json', 'cap_projections.json'):
+                os.symlink(os.path.abspath(os.path.join(DATA, f)), os.path.join(d, f))
+            json.dump(now, open(os.path.join(d, 'team_payroll_2026_27.json'), 'w'))
+            try:
+                S.DATA = d
+                self.assertAlmostEqual(P._payrolls()[('POR', 2027)], (191634163 + 268032) / 164961000, places=9)
+            finally:
+                S.DATA = keep
 
     def test_salaries_the_league_took_off_the_books(self):
         """B515: Teletovic, Asik and Mozgov were paid and not counted. With them the Bucks and Magic read as taxpayers, which they were not."""
@@ -172,7 +190,7 @@ class Handed(unittest.TestCase):
                         if full and end < y < G.GR.NOW_SEASON:
                             p = full.get(y, 0)
                             x = got.setdefault('stars' if p > 200 else 'the rest', [0, 0.0, 0.0, 0.0])
-                            x[0], x[1], x[2], x[3] = x[0] + 1, x[1] + v, x[2] + n.get(y, 0.0), x[3] + v * (0.30 if p <= 200 else (60 + 0.68 * (p - 200)) / p)
+                            x[0], x[1], x[2], x[3] = x[0] + 1, x[1] + v, x[2] + n.get(y, 0.0), x[3] + v * (0.25 if p <= 200 else (50 + 0.55 * (p - 200)) / p)
         for k, (n, v, net, rule) in got.items():
             print(f'beyond his pay, {k}: {n} seasons, {net / v:.3f} of his points, {rule / v:.3f} by the rule')
             self.assertAlmostEqual(net / v, rule / v, delta=0.03, msg=k)

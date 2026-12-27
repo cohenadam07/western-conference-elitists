@@ -215,12 +215,12 @@ class ByHand(unittest.TestCase):
         self.assertIn(i, W.fall(set(brought), j.m))
 
     def test_wade(self):
-        """Riley without Wade gives up nearly two titles and about 48 wins beyond Wade's pay (his luck in that lottery is out already).
-        By hand, his 13 seasons there gave 1,985 points beyond what his salaries bought, 2004 and 2005 whole; 1,405 with
-        the average No. 5 pick's four rookie seasons and the luck out."""
+        """Riley without Wade gives up two titles and about 38 wins beyond Wade's pay (his luck in that lottery is out already).
+        By hand, his 13 seasons there gave 1,734 points beyond what his salaries buy (Dec 27's price), 2004 and 2005 whole. The average
+        No. 5 pick's four rookie seasons take off 274, and the 17.9% of the pick that was luck the rest: 1,199."""
         j = job('Pat Riley')
         p, t = j.score(W.fall({move(j, type='draft', player='Dwyane Wade')}, j.m))
-        self.assertAlmostEqual(p, -1514, delta=60)
+        self.assertAlmostEqual(p, -1199, delta=60)
         self.assertAlmostEqual(t, -1.92, delta=0.2)
 
 
@@ -349,7 +349,7 @@ class BestAndWorst(unittest.TestCase):
         cost, pts, kept = B.lost(a, at, 'DAL', free=True), B.full(a, at), G._cm().on_the_day(a, 'DAL', '2022-06-30')
         self.assertAlmostEqual(cost[2023], pts[2023], delta=0.1)
         self.assertAlmostEqual(cost[2024], pts[2024] * kept[2024] / kept[2023], delta=0.1)
-        self.assertGreater(sum(v for y, v in cost.items() if y <= LAST), 200)
+        self.assertGreater(sum(v for y, v in cost.items() if y <= LAST), 150)                 # by hand, before that chance: 18, 166, 40 and -35 points beyond his pay
 
     def test_the_share_beyond_new_pay(self):
         """BEYOND, measured again: regulars (60 points or more in a season, about two wins) who left since July 2005, past the contract they left on."""
