@@ -53,7 +53,7 @@ In college, WCE's coach and player match is a similarity score. It was tested on
 ## NBA or college?
 
 - **NBA:** more evidence, so weigh minutes together, tracking and matchups. Playoff fit is a separate question: ask who opponents would attack.
-- **College:** rosters are new every year, so fit is mostly a forecast. Weigh class, level change and role. The player pool is Guard, Wing and Big, and rebounding and rim protection carry over best.
+- **College:** rosters are new every year, so fit is mostly a forecast. Weigh class, level change and role. The player pool is Guard, Wing, Forward and Center, and rebounding and rim protection carry over best.
 
 ## Answer
 

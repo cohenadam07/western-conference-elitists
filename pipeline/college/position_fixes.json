@@ -1,0 +1,149 @@
+{
+ "note": "Players whose label is set by hand, for all their seasons: two or more published sources agree with each other and not with positions.py's rule. A board that prints two positions counts by the first. Checked December 24, 2026; look at the list again each fall.",
+ "sources": {
+  "HOF": "Hall of Fame position award watch lists, 2026-27",
+  "REC": "ESPN recruiting",
+  "NBD": "NBADraft.net board",
+  "NBA": "NBA.com player listing",
+  "COMB": "NBA draft combine",
+  "WIKI": "Wikipedia",
+  "YAHOO": "Yahoo Sports team roster"
+ },
+ "players": {
+  "5174657": {
+   "name": "Alex Condon",
+   "label": "Forward",
+   "says": {
+    "HOF": "PF",
+    "NBD": "PF/C"
+   }
+  },
+  "5144495": {
+   "name": "Alijah Arenas",
+   "label": "Guard",
+   "says": {
+    "HOF": "SG",
+    "REC": "SG",
+    "NBD": "SG"
+   }
+  },
+  "5210824": {
+   "name": "Anthony Thompson",
+   "label": "Wing",
+   "says": {
+    "HOF": "SF",
+    "NBD": "SF"
+   }
+  },
+  "4894445": {
+   "name": "Braden Huff",
+   "label": "Forward",
+   "says": {
+    "HOF": "PF",
+    "REC": "PF"
+   }
+  },
+  "5210917": {
+   "name": "Bruce Branch III",
+   "label": "Wing",
+   "says": {
+    "HOF": "SF",
+    "NBD": "SF"
+   }
+  },
+  "5311896": {
+   "name": "Ivan Kharchenkov",
+   "label": "Wing",
+   "says": {
+    "HOF": "SF",
+    "NBD": "SF"
+   }
+  }
+ },
+ "dropped_note": "Players ESPN no longer has a listing or a height for, so the rule has nothing to read, each labelled from the public sources named here (ROSTER: the school's own roster page). Checked December 24, 2026. One man under several ESPN ids has the same label under each.",
+ "dropped": {
+  "x331-jacobwiley": {
+   "name": "Jacob Wiley",
+   "label": "Forward",
+   "says": {
+    "ROSTER": "F 6'7\" 220, goeags.com 2016-17",
+    "WIKI": "PF/C 6'8\"",
+    "NBA": "F 6'8\""
+   }
+  },
+  "x2378-danielakin": {
+   "name": "Daniel Akin",
+   "label": "Forward",
+   "says": {
+    "ROSTER": "F 6'9\" 220, umbcretrievers.com",
+    "ROSTER2": "F 6'9\" 225, cbulancers.com 2021-22"
+   }
+  },
+  "x2856-danielakin": {
+   "name": "Daniel Akin",
+   "label": "Forward",
+   "says": {
+    "ROSTER": "F 6'9\" 225, cbulancers.com 2021-22",
+    "ROSTER2": "F 6'9\" 220, umbcretrievers.com"
+   }
+  },
+  "x238-simisolashittu": {
+   "name": "Simisola Shittu",
+   "label": "Forward",
+   "says": {
+    "ROSTER": "F/C 6'10\" 240, vucommodores.com",
+    "COMB": "PF 6'8.5\""
+   }
+  },
+  "x38-eliparquet": {
+   "name": "Eli Parquet",
+   "label": "Guard",
+   "says": {
+    "ROSTER": "G 6'3\" 195, cubuffs.com 2020-21"
+   }
+  },
+  "x139-jakeforrester": {
+   "name": "Jake Forrester",
+   "label": "Forward",
+   "says": {
+    "ROSTER": "F 6'9\" 225, slubillikens.com 2022-23"
+   }
+  },
+  "4278502": {
+   "name": "Tyler Bey",
+   "label": "Forward",
+   "says": {
+    "COMB": "PF",
+    "NBA": "F 6'7\""
+   }
+  },
+  "4604234": {
+   "name": "Vijay Blackmon",
+   "label": "Guard",
+   "says": {
+    "ROSTER": "G 6'2\", lindenwoodlions.com 2019-20"
+   }
+  },
+  "4609551": {
+   "name": "Jc Moll",
+   "label": "Guard",
+   "says": {
+    "YAHOO": "G"
+   }
+  },
+  "4609552": {
+   "name": "Brenden Gillman",
+   "label": "Guard",
+   "says": {
+    "YAHOO": "G"
+   }
+  },
+  "4609556": {
+   "name": "Rodarius Mitchell",
+   "label": "Guard",
+   "says": {
+    "YAHOO": "G"
+   }
+  }
+ }
+}
