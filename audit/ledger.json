@@ -2277,7 +2277,7 @@
       "definition": "The team's chance of the title each season a GM was in charge, as the title model rates it from regular-season strength; the same number nba.gm_seasons carries, not a new model.",
       "covers": "1979-80 to today; the season under way is the Value tab's chance (public/contract-value/own.json), so the site shows a team one number, and is drawn hatched; before every team has played 10 games and in the playoffs it is the title model's own projection, and nothing is shown while the Value tab holds its number back",
       "inputs": "titles.py season title chances",
-      "second_calc": "tests_habits.py compares every season on every card with nba.gm_seasons; tests_title_now.py compares this season on every card with the Value tab's file, team by team. Which model: on December 20 of the 20 seasons to 2025-26 our curve gave the champion a log score of 1.86, the Value tab's model 1.63 after 28 games (better by 0.23 a season, 95% 0.06 to 0.40)",
+      "second_calc": "tests_habits.py compares every season on every card with nba.gm_seasons; tests_title_now.py compares this season on every card with the Value tab's file, team by team. Which model: on December 20 of the 20 seasons to 2025-26 our curve gave the champion a log score of 1.86, the Value tab's model 1.62 after 28 games (better by 0.24 a season, 95% -0.02 to 0.50: 20 champions do not settle it)",
       "totals": "Every chance is between 0 and 1; a season with no rating is left out, never shown as zero",
       "cases": "pipeline/basketball/gm/tests_habits.py",
       "outside": "The title model's own check: chances in a season add to one title",

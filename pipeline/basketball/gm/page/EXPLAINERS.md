@@ -486,7 +486,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** The number GMs are ranked on: wins and titles together.
 
-**How it's calculated.** Wins added, plus 102 wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.
+**How it's calculated.** Wins added, plus 101 wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.
 
 **The data.** Wins added and titles added.
 
@@ -496,7 +496,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** How many wins one title counts as in the ranking.
 
-**How it's calculated.** The default, 102 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.
+**How it's calculated.** The default, 101 wins a title, is set so that wins and titles each make half of the spread across every GM job. The slider runs from wins alone to titles alone.
 
 **The data.** Every GM job in NBA GM Savant, finished and active.
 
@@ -508,7 +508,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **How it's calculated.** While he ran the team, each season's titles minus an average team's share (one divided by the number of teams). A season counts half as won and half as the model rated its chance. Plus the titles of the roster he left, minus those of the roster he took over (those players' share of the team's value times the season's titles, ten seasons ahead, half as it looked and half as it turned out), minus the titles of his luck in the draft.
 
-**The data.** Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket (1979-80 to 2025-26): the regular season from the luck-adjusted strength the wins use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. The season under way: the same chance the Value tab on NBA Savant shows, from playing out the rest of the schedule and the playoffs 20,000 times. Tested on December 20 of the last 20 seasons it called champions better than our own curve did. For seasons to come, a curve of title chance against projected strength fit on earlier seasons.
+**The data.** Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket (1979-80 to 2025-26): the regular season from the luck-adjusted strength the wins use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. The season under way: the same chance the Value tab on NBA Savant shows, from playing out the rest of the schedule and the playoffs 20,000 times. On December 20 of the last 20 seasons it gave the eventual champion a better chance than our own curve did, on average, though 20 champions are too few to be sure. For seasons to come, a curve of title chance against projected strength fit on earlier seasons.
 
 **Limits.** Until December 2026 only the chance counted, so a GM who won four titles as a slight underdog got little for them. Champions have won again a little more often than their chances said (12 titles against 8.0 expected in the seasons right after one), which supports counting the winning and does not fix how much: the half is a choice. An average team's chance is well below its share, because titles go to the best teams, so GMs of average teams come out a little below zero.
 
@@ -586,7 +586,7 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 **What it is.** What the decision did for wins, plus its titles at the default rate.
 
-**How it's calculated.** How it turned out, in wins, plus 102 wins for each title as it turned out.
+**How it's calculated.** How it turned out, in wins, plus 101 wins for each title as it turned out.
 
 **The data.** The two grades beside it.
 

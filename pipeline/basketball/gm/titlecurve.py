@@ -16,9 +16,11 @@ derivative near average.
 
 The season under way, as of today, takes the Value tab's chance (public/contract-value/own.json: the rest of the schedule
 and the playoffs played 20,000 times), so the site gives a team one chance and not two. Scored on December 20 of the 20
-seasons to 2025-26, against that model 28 games in, the curve gave the champion a log score of 1.86 to its 1.63 (better by
-0.23 a season, 95% 0.06 to 0.40; half of each 1.72). The curve still serves before every team has played 10 games, in the
-playoffs, and for the score when the Value tab holds its number back after a failed check; the page then shows no chance.
+seasons to 2025-26, against that model 28 games in, the curve gave the champion a log score of 1.86 to its 1.62 (better by
+0.24 a season, 95% -0.02 to 0.50, so 20 champions do not settle it; half of each 1.69). The curve still serves before every
+team has played 10 games, in the playoffs, and for the score when the Value tab holds its number back after a failed check;
+the page then shows no chance. That file also has a line for each team's best man (`first`: without him the next man leads
+in the playoffs). It is not read here: a decision is a number of points, often several men's, and What if adds them up.
 """
 import bisect, functools, json, os, sys
 import numpy as np
