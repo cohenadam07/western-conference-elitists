@@ -1,6 +1,6 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-25",
+ "as_of": "2026-12-26",
  "teams": {
   "ATL": {
    "complete": true,
@@ -579,28 +579,37 @@
    "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
   },
   "POR": {
-   "complete": true,
-   "team_salary": 191902195,
+   "complete": false,
+   "team_salary": null,
+   "known_salary": 191902195,
    "contracts": 191634163,
    "dead_money": 268032,
    "players": 14,
    "unverified": 2,
-   "missing_cap_hit": [],
-   "team_salary_team_level": 191902195,
-   "line": "over the cap",
-   "rules": [
-    "team_salary",
-    "apron_team_salary",
-    "cap_tax_levels"
+   "missing_cap_hit": [
+    "Gary Trent Jr."
    ],
-   "vs": {
-    "salary_cap": 26941195,
-    "tax_level": -8525805,
-    "first_apron": -17112805,
-    "second_apron": -29783805
-   },
-   "figures": "team_salary = ESPN cap hits (the aprons, now); team_salary_team_level = the team-level list where the two disagree (the tax, at season end)",
-   "note": "Team Salary here = 2026-27 cap hits plus dead money. Apron Team Salary adjustments (unlikely bonuses, incentives) are not known yet, so the apron line is placed on Team Salary."
+   "team_salary_team_level": null,
+   "line": "incomplete",
+   "floor_line": "over the cap",
+   "missing": [
+    {
+     "short": "new deal, salary not yet reported",
+     "player": "Gary Trent Jr.",
+     "nba_id": 1629018,
+     "br_id": null,
+     "team": "POR",
+     "kind": "unlisted",
+     "reason": "signed for the rest of the season on 2026-12-25; no source gives its salary, and a rest-of-season deal need not be the minimum",
+     "since": "2026-12-25",
+     "days": 1
+    }
+   ],
+   "rules": [
+    "team_salary"
+   ],
+   "vs": null,
+   "note": "Incomplete: a listed player has no salary on file, so there is no total and no cap, tax or apron line. known_salary is what is on file: the payroll is at least that, and floor_line is the least it can be."
   },
   "SAC": {
    "complete": true,
