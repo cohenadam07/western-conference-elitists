@@ -4,6 +4,17 @@ College is not a shorter NBA season. Samples are well under half the size, sched
 
 Measured by WCE in December 2026 on qualified D1 players, 2013-14 to 2025-26: 16,993 pairs of seasons, 3,008 of them transfers. The figure is the correlation between one season and the next.
 
+## How good is he? Start with the player rating
+
+The player rating (`prtg`, in `cbb_get_player_profile` and `cbb_leaderboard`) is the first number for "how good is he", "who is better" and "what would he bring to a new team". It is points per 100 possessions better than an average D1 player, at any position, on one scale, so a guard and a center can be compared. Savant value answers a different question: whose season has been worth the most at his position.
+
+- **Under 10 games it is unsettled.** Say so, and lean on his earlier seasons.
+- **A point or so apart is a tie.**
+- **Transfers:** it was fair to players who changed teams, up or down.
+- **Next season:** it runs about half a point low on freshmen, a little high on juniors and seniors, and more than a point high on stars of weak teams.
+- **It sees little defense** beyond steals, blocks and rebounds.
+- **Show why:** his profile lists the parts it is made of.
+
 ## What lasts
 
 | Stat | All | Same school | Transferred |
@@ -94,10 +105,11 @@ Card shooting numbers leave garbage time out; box scores and game logs keep it i
 
 ## Where to look
 
+- `cbb_leaderboard` with stat `prtg` for the best players, `value` for the most valuable seasons.
 - `cbb_get_player_profile` for the card, `cbb_player_career` for every season with transfers marked.
 - `cbb_player_splits` for opponent quality, conference play and garbage time.
 - `cbb_team_profile` for the schedule, roster and shot diet around him.
 - `cbb_shot_chart` and `cbb_play_context` from 2025-26 on.
 - `nba_draft_get_prospect_profile` for a draft prospect, `cbb_coaching_fit` for how alike a player and a system are (similarity, not a prediction).
 
-Positions here are Guard, Wing and Big. The NBA side uses Guard, Wing, Forward and Center, so never carry a position percentile across.
+Positions here are Guard, Wing, Forward and Center. The NBA side also uses Guard, Wing, Forward and Center, but by its own rule and against its own players, so never carry a position percentile across.

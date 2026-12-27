@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "CBB Savant 1.7.0 on main 20c015e18d3 (cbb_player_splits' description is the one change)",
+ "commit": "connector 3.15.0 (the college player rating explained: cbb_leaderboard, cbb_get_player_profile, instructions)",
  "public": {
   "tools": 97,
-  "tools_sha256": "d75f901fbca5fadf1996ad9751d3577a229f09599776575cb5d5c704d9750b10",
-  "instructions_sha256": "36bafde482d0700d6b76c4623b310b62672412e002c31ec39cfbc519dff60534",
-  "upfront": 84258
+  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
+  "instructions_sha256": "c17b8d9b03283e3b3819bd19df944c63b465f2c2bcec345a2212ba6e71bc5b88",
+  "upfront": 84508
  },
  "key": {
   "tools": 98,
-  "tools_sha256": "ec2d5c5e34cbef71cdf2b8033eeed756757d37d5dd4b085dbe554d772e3b82d2",
-  "instructions_sha256": "c5a6f142d66a1a75714d84f749b849dbe9c1ec66e407c2b055e53af911f143bb",
-  "upfront": 88222
+  "tools_sha256": "994c81c7a6e5ff2bd552fe297c9a06cfe34a1956e0da37ba550ba7e0ecb9b353",
+  "instructions_sha256": "f55fb60cfeb571c1f9cad06419e43e0aa958f0255b49b34c067b4fb3733a14c9",
+  "upfront": 88472
  },
  "unknown": {
   "tools": 97,
-  "tools_sha256": "d75f901fbca5fadf1996ad9751d3577a229f09599776575cb5d5c704d9750b10",
-  "instructions_sha256": "43edc8cb96ee37d592c1f0bc9a6d63c36dff4c060a7adaa95dd3c69c7eb9b8b9",
-  "upfront": 84258
+  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
+  "instructions_sha256": "64079c4ed65a26e10771eb7ecd0d4a156af910b84a698add786474d334988a8a",
+  "upfront": 84508
  },
  "unchecked": {
   "tools": 97,
-  "tools_sha256": "d75f901fbca5fadf1996ad9751d3577a229f09599776575cb5d5c704d9750b10",
-  "instructions_sha256": "e77c1440e87d37ed12a44f022e6c0aeb12651dda60918d3afd5656759de2f9bd",
-  "upfront": 84258
+  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
+  "instructions_sha256": "fb6dc79f45279444370afa62d5ef12c0f2124368791c404c6b162cb34c85b94f",
+  "upfront": 84508
  }
 }

@@ -250,24 +250,25 @@ ok(solo.status === 422 && raced.status === 200 && raced.j.f === 3 && raced.j.k =
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const enc = (list) => list.map(([t, d]) => t + ':' + d).join(',')
   // runner: whose account should fly; delay: steps on the tee before the line; claim: what its game says (k)
-  async function koMatch(runner, delay, claim = null, scoreIt = true) {
+  async function koMatch(runner, delay, claim = null, scoreIt = true, world = 'newyork', hole = 'cage') {
+    const LEVEL = SIM.HOLES[hole] || SIM.COLLEGE_HOLES[hole], starts = SIM.SPOTS[hole] || null, LN = SIM.LINES[hole]
     for (let tries = 0; tries < 40; tries++) {
       const names = Object.keys(accts), other = names.find((n) => n !== runner)
       const a1 = await post({ a: 'create', name: 'R1', t: accts[runner] }), code = a1.j.code
       const b1 = await post({ a: 'join', code, name: 'R2', t: accts[other] })
       const P = { run: { id: a1.j.you, key: a1.j.key }, out: { id: b1.j.you, key: b1.j.key } }
-      await post({ a: 'start', code, id: P.run.id, key: P.run.key, worlds: [{ id: 'newyork', n: 1 }] })
+      await post({ a: 'start', code, id: P.run.id, key: P.run.key, worlds: [{ id: world, n: 1 }] })
       let v = null
-      for (let i = 0; i < 60 && !(v && v.phase === 'hole'); i++) { for (const p of [P.run, P.out]) v = (await post({ a: 'poll', code, id: p.id, key: p.key, me: { m: 1, h: -1, vw: 'newyork', vm: 'knockout', kv: 6 } })).j; await sleep(60) }
+      for (let i = 0; i < 60 && !(v && v.phase === 'hole'); i++) { for (const p of [P.run, P.out]) v = (await post({ a: 'poll', code, id: p.id, key: p.key, me: { m: 1, h: -1, vw: world, vm: 'knockout', kv: 6 } })).j; await sleep(60) }
       if (!v || v.phase !== 'hole' || v.mode !== 'knockout') continue
-      const ids = v.racers.slice().sort(), pick = SIM.spotOrder(v.seed, ids.length, SIM.SPOTS.cage.length)
-      if (pick[ids.indexOf(P.run.id)] !== 0) { await post({ a: 'leave', code, id: P.out.id, key: P.out.key }); await post({ a: 'leave', code, id: P.run.id, key: P.run.key }); continue }   // (not on the tee: again)
-      const line = scoreIt ? SIM.LINES.cage.inputs.map(([t, d]) => [t + delay, d]) : [[delay, 1]]
+      const ids = v.racers.slice().sort(), pick = starts ? SIM.spotOrder(v.seed, ids.length, starts.length) : null
+      if (pick && pick[ids.indexOf(P.run.id)] !== 0) { await post({ a: 'leave', code, id: P.out.id, key: P.out.key }); await post({ a: 'leave', code, id: P.run.id, key: P.run.key }); continue }   // (not on the tee: again)
+      const line = scoreIt ? LN.inputs.map(([t, d]) => [t + delay, d]) : [[delay, 1]]
       const ins = [[2, 'K'], ...line]
       // what every game computes (the same world, played with everything known)
-      const w = SIM.compileLevel(SIM.HOLES.cage); w.portals = []
-      const K = SIM.createKnockout({ world: w, line: SIM.LINES.cage, ids: v.racers, seed: v.seed, starts: SIM.SPOTS.cage })
-      K.feed(P.run.id, ins, 9000); K.feed(P.out.id, [[1, 'G']], 9000); K.advance(2400)
+      const w = SIM.compileLevel(LEVEL); w.portals = []
+      const K = SIM.createKnockout({ world: w, line: LN, ids: v.racers, seed: v.seed, starts })
+      K.feed(P.run.id, ins, 9000); K.feed(P.out.id, [[1, 'G']], 9000); K.advance(Math.max(2400, LN.step + 600))
       const real = K.finOf(P.run.id)
       while (Date.now() < v.startAt + 1500) await sleep(100)
       await post({ a: 'poll', code, id: P.out.id, key: P.out.key, me: { m: 1, h: 0, k: 10, f: 0, in: '1:G', kv: 6 }, fin: { dnf: 1 } })   // (gives up straight away: G)
@@ -278,7 +279,7 @@ ok(solo.status === 422 && raced.status === 200 && raced.j.f === 3 && raced.j.k =
       for (let i = 0; i < 40 && v.phase === 'board' && !(v.kov && v.kov[0]); i++) { v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, k: fin.k, f: fin.f, in: enc(ins), kv: 6 }, end: 1 })).j; if (!(v.kov && v.kov[0])) await sleep(80) }
       // the server's replay, and this side's: the same world (to the same tick)
       const kv = v.kov && v.kov[0]
-      const L = SIM.createKnockout({ world: w, line: SIM.LINES.cage, ids: v.racers, seed: v.seed, starts: SIM.SPOTS.cage })
+      const L = SIM.createKnockout({ world: w, line: LN, ids: v.racers, seed: v.seed, starts })
       L.feed(P.run.id, ins, 9000); L.feed(P.out.id, [[1, 'G']], 9000); if (kv) L.advance(kv.T)
       const res = { v, real, claim: fin, kov: kv, same: !!kv && L.hash() === kv.hash, code, P }
       for (let i = 0; i < 30 && res.v.phase !== 'final'; i++) { await sleep(100); res.v = (await post({ a: 'poll', code, id: P.run.id, key: P.run.key, me: { m: 1, h: 0, kv: 6 } })).j }
@@ -303,6 +304,11 @@ ok(solo.status === 422 && raced.status === 200 && raced.j.f === 3 && raced.j.k =
   const m4 = await koMatch('Koa Runner', 10, null, false)       // (a finish claimed, but its inputs never go in)
   const r4 = await ko()
   ok(m4 && !m4.real && r4.holes.cage.n === 'Kob Runner' && r4.holes.cage.k === m3.real.k, 'a claimed finish the replay doesn’t see go in sets nothing')
+  // (4.1.0) a college hole keeps Knockout records too, from the same replay (everyone starts at its tee)
+  const c1k = await koMatch('Koa Runner', 60, 120, true, 'acc', 'acc-first'), rc1 = await ko()
+  ok(c1k && c1k.real && c1k.same && rc1.holes['acc-first'] && rc1.holes['acc-first'].n === 'Koa Runner' && rc1.holes['acc-first'].k === c1k.real.k && rc1.holes['acc-first'].f === c1k.real.f,
+    'Knockout on a college hole: the replay’s own time is that hole’s Knockout record', JSON.stringify(rc1.holes['acc-first'] || null))
+  ok(JSON.stringify(rc1.holes.cage) === JSON.stringify(r4.holes.cage), 'and the cities’ Knockout records are untouched by it')
   const hist = (await get('?rec=kohistory&h=cage&fresh=1')).j
   ok(hist.entries.length === 2 && hist.entries[0].n === 'Koa Runner' && hist.entries[1].n === 'Kob Runner' && hist.breaks === 1 && hist.hands === 1, 'its history: every holder, oldest first, with how often it was broken and changed hands')
   // Most KOs in a match, per world: the board's own rules (the match counted by the server's replays; see race-test.mjs)
@@ -406,6 +412,20 @@ ok((await post({ a: 'acct.create', name: 'Deleter', pin: '5555' })).status === 2
     else console.log('   ', h, r.status, r.j && (r.j.error || `${r.j.f}:${r.j.k}`))
   }
   ok(NEWH.length === 20 && good === NEWH.length, `all ${NEWH.length} new holes (Milwaukee, Sacramento, their ghosts, the Road Trip): the Savant line is a record, at its own flaps and time`)
+  // (4.1.0) the college holes keep all-time records too: every ACC and Big East hole's Savant line is one
+  const CH = Object.keys(SIM.COLLEGE_HOLES)
+  let cgood = 0
+  for (const h of CH) {
+    const L = SIM.LINES[h], r = await post3({ a: 'rec.submit', h, in: L.inputs, b: SIM.BUILD })
+    if (r.status === 200 && r.j.f === L.flaps && r.j.k === L.step && r.j.boards.f.set && r.j.boards.s.set) cgood++
+    else console.log('   ', h, r.status, r.j && (r.j.error || `${r.j.f}:${r.j.k}`))
+  }
+  const cb = (await get('?rec=all&fresh=c')).j
+  ok(CH.length === 18 && cgood === 18 && CH.every((h) => cb.records[h + '|f'].n === 'Three Oh' && cb.records[h + '|s'].k === SIM.LINES[h].step), `all ${CH.length} college holes (the ACC, the Big East): the Savant line takes both records, at its own flaps and time`)
+  const cw = (await get('?rec=watch&h=acc-triple&b=f')).j
+  ok(JSON.stringify(cw.inputs) === JSON.stringify(SIM.LINES['acc-triple'].inputs), 'a college record can be watched: its taps come back')
+  const cbad = await post3({ a: 'rec.submit', h: 'acc-triple', in: SIM.LINES['acc-triple'].inputs.slice(0, 3), b: SIM.BUILD })
+  ok(cbad.status === 422 && (await post3({ a: 'rec.submit', h: 'bt-row', in: [[1, 1]], b: SIM.BUILD })).status === 400, 'a run that doesn’t sink a college hole is refused, and so is a hole that isn’t in the game yet')
   // the Road Trip with a retry: back to the last gate (flaps kept), then the rest of the line from there in a fresh go.
   // The server replays it with the retry: it takes as long as it does with it
   const RL = SIM.LINES['sac-roadtrip'].inputs, cut = RL.findIndex(([t]) => t > 9000)

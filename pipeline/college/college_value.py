@@ -27,10 +27,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cbbd_client as CC  # noqa: E402
 import config as C  # noqa: E402
+from positions import POSITIONS  # noqa: E402
 
 MODEL = os.path.join(HERE, "seed", "value_model.json")
 PUBLIC = os.environ.get("CBB_PUBLIC") or os.path.join(HERE, "..", "..", "public")
-POSITIONS = ["Guard", "Wing", "Big"]
 REPL_PCT = 25
 MIN_FIT_MIN = 250
 FEATS = ["sceff", "usg", "tp3r", "ftr", "ast", "tov", "oreb", "dreb", "stl", "blk"]

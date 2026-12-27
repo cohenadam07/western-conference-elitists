@@ -34,7 +34,7 @@ async function koReplayer() {
   try {
     const S = await loadSim()
     if (!S.koReplay) return null
-    return { holeOf: (w, h) => { const c = (S.CITIES || []).find((x) => x.id === w); return c ? c.holes[h] : null }, replay: (a) => S.koReplay(a) }
+    return { holeOf: (w, h) => { const c = (S.RACE_WORLDS || S.CITIES || []).find((x) => x.id === w); return c ? c.holes[h] : null }, replay: (a) => S.koReplay(a) }
   } catch (e) { console.error('race: no Knockout replay', String((e && e.message) || e)); return null }
 }
 // A Knockout hole's (or match's) records, once the request that moved the party on has saved it

@@ -43,6 +43,10 @@ if (process.argv[2] !== 'live') {
     room.world = 'milwaukee'; room.hole = 8; ok(R.capMsOf(room) === R.CAP_MS, '…the 9th hole of any other world too')
     room.world = 'sacramento'; room.hole = 8; room.startAt = 10000
     ok(R.plausible({ k: 7 * 60 * R.HZ, f: 70, at: 10000 + 7 * 60000 + 500 }, room) && !R.plausible({ k: 9 * 60 * R.HZ, f: 70, at: 10000 + 9 * 60000 }, room), 'a 7-minute Road Trip finish is believable; one past its 8 minutes isn’t')
+    // (4.0.0) the college worlds: their marathons on the long clock, longer to load
+    const cu = (world, hole) => ({ world, hole })
+    ok(['acc', 'bigeast'].every((w) => R.capMsOf(cu(w, 8)) === 8 * 60000 && R.clockTicks(cu(w, 8)) === 240 * R.HZ && R.capMsOf(cu(w, 7)) === R.CAP_MS && R.clockTicks(cu(w, 7)) === R.CLOCK_T), 'the college marathons run on the Road Trip’s clock, the other college holes on everyone’s')
+    ok(R.isCollege(cu('acc', 0)) && R.isCollege(cu('bigeast', 0)) && !R.isCollege(room) && R.COLLEGE_LEAD_MS === R.LEAD_MS + 3000, 'a college hole has three seconds more to load')
     const L = R.cleanLive({ m: 1, h: 8, in: '0:1,40:1,300:9,320:-1' }, 1000)
     ok(L.in === '0:1,40:1,300:9,320:-1', 'the retry (9) is an input the server takes, like a flap')
     ok(R.cleanLive({ m: 1, h: 8, in: '0:1,40:7' }, 1000).in == null, 'any other number isn’t')

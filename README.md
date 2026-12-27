@@ -189,10 +189,14 @@ guess, and a misspelled name is never opened on its own.
 
 **Number checks (connector 3.13.0, Dec 2026).** `wce_check_numbers` (`api/_check.js`) takes each number an answer is about to state, with the tool and arguments it came from, runs that tool again and compares: a value passes only if the data rounded as the answer shows it equals it, a percentile only in the pool the answer names. Tool schemas are listed without a `$schema` label (read as 2020-12, the MCP default; nothing in them reads differently in draft-07), which freed about 5,000 characters of listing. Tests: `tools/savant-mcp/checknumbers.mjs`.
 
+**What Savant value means (connector 3.14.3, Dec 2026).** Every tool that shows Savant value also says what it measures, what counts, what it misses and that a list by it is the most valuable seasons, not the best players. The words are in one file, `api/_value-guide.js`, which the `explain-savant-value` skill prints. `tools/savant-mcp/valueguide.mjs` holds each claim to the models' own files, so a changed model fails it until the words are true again.
+
+**What the college player rating means (connector 3.15.0, Dec 2026).** `cbb_leaderboard` (stat `prtg`) and `cbb_get_player_profile` say what the rating measures, when to use it instead of Savant value, when it is unsettled, what it misses and how it was tested. The server instructions send "best college players" to it. The words are `RATING_GUIDE` in `api/_value-guide.js`; `tools/savant-mcp/ratingguide.mjs` holds each to the model and the published proof.
+
 **Skills (connector 3.12.0, Dec 2026).** The connector also serves MCP skills: WCE's playbooks
 for using the tools, which an assistant sees by name and one-line description and reads only
 when a question needs them. They live in `connector-skills/`, one folder per skill with a
-`SKILL.md` and any reference files: `public/` for every address (`read-savant-numbers`, `check-numbers`,
+`SKILL.md` and any reference files: `public/` for every address (`read-savant-numbers`, `check-numbers`, `explain-savant-value`,
 `scouting-report`, `fantasy-trade-check`, `basketball-analyst`, `what-drives-production`,
 `roster-fit`) and `analysis/` for addresses that list `savant_sql`
 (`data-room-analyst`). `api/_skills.js` loads them once per copy of the function and the

@@ -1,0 +1,1691 @@
+{
+"what": "Preseason watch lists of the Naismith Hall of Fame's five position awards (Cousy PG, West SG, Erving SF, Malone PF, Abdul-Jabbar C), men, as released each October. 2024-25 has no Malone list: it could not be read.",
+"cols": [
+"season",
+"spot",
+"name",
+"school"
+],
+"rows": [
+[
+"2026-27",
+"PG",
+"Aden Holloway",
+"Alabama"
+],
+[
+"2026-27",
+"PG",
+"Jordan Smith Jr.",
+"Arkansas"
+],
+[
+"2026-27",
+"PG",
+"Tahaad Pettiford",
+"Auburn"
+],
+[
+"2026-27",
+"PG",
+"Robert Wright III",
+"BYU"
+],
+[
+"2026-27",
+"PG",
+"Boogie Fland",
+"Florida"
+],
+[
+"2026-27",
+"PG",
+"Dedan Thomas Jr.",
+"Houston"
+],
+[
+"2026-27",
+"PG",
+"Markus Burton",
+"Indiana"
+],
+[
+"2026-27",
+"PG",
+"Jackson Shelstad",
+"Louisville"
+],
+[
+"2026-27",
+"PG",
+"Donovan Dent",
+"LSU"
+],
+[
+"2026-27",
+"PG",
+"Nigel James Jr.",
+"Marquette"
+],
+[
+"2026-27",
+"PG",
+"Acaden Lewis",
+"Miami"
+],
+[
+"2026-27",
+"PG",
+"Elliot Cadeau",
+"Michigan"
+],
+[
+"2026-27",
+"PG",
+"Jeremy Fears Jr.",
+"Michigan State"
+],
+[
+"2026-27",
+"PG",
+"Josh Hubbard",
+"Mississippi State"
+],
+[
+"2026-27",
+"PG",
+"Jason Crowe Jr.",
+"Missouri"
+],
+[
+"2026-27",
+"PG",
+"Quinn Ellis",
+"St. John's"
+],
+[
+"2026-27",
+"PG",
+"Silas Demary Jr.",
+"UConn"
+],
+[
+"2026-27",
+"PG",
+"Tyler Tanner",
+"Vanderbilt"
+],
+[
+"2026-27",
+"PG",
+"Chance Mallory",
+"Virginia"
+],
+[
+"2026-27",
+"PG",
+"Miles Sadler",
+"West Virginia"
+],
+[
+"2026-27",
+"SG",
+"Denzel Aberdeen",
+"Florida"
+],
+[
+"2026-27",
+"SG",
+"Matt Able",
+"North Carolina"
+],
+[
+"2026-27",
+"SG",
+"Alijah Arenas",
+"USC"
+],
+[
+"2026-27",
+"SG",
+"Finley Bizjack",
+"West Virginia"
+],
+[
+"2026-27",
+"SG",
+"John Blackwell",
+"Duke"
+],
+[
+"2026-27",
+"SG",
+"Miles Byrd",
+"Providence"
+],
+[
+"2026-27",
+"SG",
+"Collin Chandler",
+"BYU"
+],
+[
+"2026-27",
+"SG",
+"Quentin Coleman",
+"Illinois"
+],
+[
+"2026-27",
+"SG",
+"Mason Falslev",
+"Utah State"
+],
+[
+"2026-27",
+"SG",
+"Austin Goosby",
+"Texas"
+],
+[
+"2026-27",
+"SG",
+"PJ Haggerty",
+"Texas A&M"
+],
+[
+"2026-27",
+"SG",
+"Caleb Holt",
+"Arizona"
+],
+[
+"2026-27",
+"SG",
+"Trey McKenney",
+"Michigan"
+],
+[
+"2026-27",
+"SG",
+"John Mobley Jr.",
+"Ohio State"
+],
+[
+"2026-27",
+"SG",
+"Braylon Mullins",
+"UConn"
+],
+[
+"2026-27",
+"SG",
+"Tyler Perkins",
+"Villanova"
+],
+[
+"2026-27",
+"SG",
+"Trent Perry",
+"UCLA"
+],
+[
+"2026-27",
+"SG",
+"Killyan Toure",
+"Iowa State"
+],
+[
+"2026-27",
+"SG",
+"Seth Trimble",
+"Louisville"
+],
+[
+"2026-27",
+"SG",
+"Jeremiah Wilkinson",
+"Arkansas"
+],
+[
+"2026-27",
+"SF",
+"Amari Allen",
+"Alabama"
+],
+[
+"2026-27",
+"SF",
+"Bruce Branch III",
+"BYU"
+],
+[
+"2026-27",
+"SF",
+"Coen Carr",
+"Michigan State"
+],
+[
+"2026-27",
+"SF",
+"Davis Fogle",
+"Gonzaga"
+],
+[
+"2026-27",
+"SF",
+"Amani Hansberry",
+"Virginia Tech"
+],
+[
+"2026-27",
+"SF",
+"Juke Harris",
+"Tennessee"
+],
+[
+"2026-27",
+"SF",
+"Thomas Haugh",
+"Florida"
+],
+[
+"2026-27",
+"SF",
+"Shelton Henderson",
+"Miami"
+],
+[
+"2026-27",
+"SF",
+"Ivan Kharchenkov",
+"Arizona"
+],
+[
+"2026-27",
+"SF",
+"Nikola Kusturica",
+"UCLA"
+],
+[
+"2026-27",
+"SF",
+"Colben Landrew",
+"UConn"
+],
+[
+"2026-27",
+"SF",
+"Milan Momcilovic",
+"Kentucky"
+],
+[
+"2026-27",
+"SF",
+"Billy Richmond III",
+"Arkansas"
+],
+[
+"2026-27",
+"SF",
+"Pryce Sandfort",
+"Nebraska"
+],
+[
+"2026-27",
+"SF",
+"Dame Sarr",
+"Duke"
+],
+[
+"2026-27",
+"SF",
+"Andrej Stojakovic",
+"Illinois"
+],
+[
+"2026-27",
+"SF",
+"Tyran Stokes",
+"Kansas"
+],
+[
+"2026-27",
+"SF",
+"Anthony Thompson",
+"Ohio State"
+],
+[
+"2026-27",
+"SF",
+"Aiden Tobiason",
+"Syracuse"
+],
+[
+"2026-27",
+"SF",
+"Tounde Yessoufou",
+"St. John's"
+],
+[
+"2026-27",
+"PF",
+"Paulius Murauskas",
+"Arizona State"
+],
+[
+"2026-27",
+"PF",
+"Mikka Muurinen",
+"Arkansas"
+],
+[
+"2026-27",
+"PF",
+"Jaxon Kohler",
+"BYU"
+],
+[
+"2026-27",
+"PF",
+"Joaquim Boumtje-Boumtje",
+"Duke"
+],
+[
+"2026-27",
+"PF",
+"Alex Condon",
+"Florida"
+],
+[
+"2026-27",
+"PF",
+"Braden Huff",
+"Gonzaga"
+],
+[
+"2026-27",
+"PF",
+"Joseph Tugler",
+"Houston"
+],
+[
+"2026-27",
+"PF",
+"David Mirkovic",
+"Illinois"
+],
+[
+"2026-27",
+"PF",
+"Aiden Sherrell",
+"Indiana"
+],
+[
+"2026-27",
+"PF",
+"Keanu Dawes",
+"Kansas"
+],
+[
+"2026-27",
+"PF",
+"Malik Reneau",
+"Miami"
+],
+[
+"2026-27",
+"PF",
+"J.P. Estrella",
+"Michigan"
+],
+[
+"2026-27",
+"PF",
+"Jaylen Crocker-Johnson",
+"Minnesota"
+],
+[
+"2026-27",
+"PF",
+"Caden Pierce",
+"Purdue"
+],
+[
+"2026-27",
+"PF",
+"Keyshawn Hall",
+"St. John's"
+],
+[
+"2026-27",
+"PF",
+"Xavier Edmonds",
+"TCU"
+],
+[
+"2026-27",
+"PF",
+"David Punch",
+"Texas"
+],
+[
+"2026-27",
+"PF",
+"JT Toppin",
+"Texas Tech"
+],
+[
+"2026-27",
+"PF",
+"Na'jai Hines",
+"UConn"
+],
+[
+"2026-27",
+"PF",
+"Thijs De Ridder",
+"Virginia"
+],
+[
+"2026-27",
+"C",
+"Motiejus Krivas",
+"Arizona"
+],
+[
+"2026-27",
+"C",
+"Oswin Erhunmwunse",
+"Creighton"
+],
+[
+"2026-27",
+"C",
+"Patrick Ngongba II",
+"Duke"
+],
+[
+"2026-27",
+"C",
+"Rueben Chinyelu",
+"Florida"
+],
+[
+"2026-27",
+"C",
+"Marcis Ponder",
+"FSU"
+],
+[
+"2026-27",
+"C",
+"Massamba Diop",
+"Gonzaga"
+],
+[
+"2026-27",
+"C",
+"Tomislav Ivisic",
+"Illinois"
+],
+[
+"2026-27",
+"C",
+"Andrew McKeever",
+"Iowa"
+],
+[
+"2026-27",
+"C",
+"Malachi Moreno",
+"Kentucky"
+],
+[
+"2026-27",
+"C",
+"Flory Bidunga",
+"Louisville"
+],
+[
+"2026-27",
+"C",
+"Sananda Fru",
+"Marquette"
+],
+[
+"2026-27",
+"C",
+"Pharrel Payne",
+"Maryland"
+],
+[
+"2026-27",
+"C",
+"Somo Cyril",
+"Miami"
+],
+[
+"2026-27",
+"C",
+"Moustapha Thiam",
+"Michigan"
+],
+[
+"2026-27",
+"C",
+"Daniel Jacobsen",
+"Purdue"
+],
+[
+"2026-27",
+"C",
+"Jaden Toombs",
+"SMU"
+],
+[
+"2026-27",
+"C",
+"Matas Vokietaitis",
+"Texas"
+],
+[
+"2026-27",
+"C",
+"Luigi Suigo",
+"Villanova"
+],
+[
+"2026-27",
+"C",
+"Johann Grunloh",
+"Virginia"
+],
+[
+"2026-27",
+"C",
+"Nolan Winter",
+"Wisconsin"
+],
+[
+"2025-26",
+"PG",
+"Labaron Philon Jr.",
+"Alabama"
+],
+[
+"2025-26",
+"PG",
+"Darius Acuff Jr.",
+"Arkansas"
+],
+[
+"2025-26",
+"PG",
+"Tahaad Pettiford",
+"Auburn"
+],
+[
+"2025-26",
+"PG",
+"Robert Wright III",
+"BYU"
+],
+[
+"2025-26",
+"PG",
+"Boogie Fland",
+"Florida"
+],
+[
+"2025-26",
+"PG",
+"Milos Uzan",
+"Houston"
+],
+[
+"2025-26",
+"PG",
+"Bennett Stirtz",
+"Iowa"
+],
+[
+"2025-26",
+"PG",
+"Tamin Lipsey",
+"Iowa State"
+],
+[
+"2025-26",
+"PG",
+"Darryn Peterson",
+"Kansas"
+],
+[
+"2025-26",
+"PG",
+"Jaland Lowe",
+"Kentucky"
+],
+[
+"2025-26",
+"PG",
+"Mikel Brown Jr.",
+"Louisville"
+],
+[
+"2025-26",
+"PG",
+"Elliot Cadeau",
+"Michigan"
+],
+[
+"2025-26",
+"PG",
+"Josh Hubbard",
+"Mississippi State"
+],
+[
+"2025-26",
+"PG",
+"Markus Burton",
+"Notre Dame"
+],
+[
+"2025-26",
+"PG",
+"Bruce Thornton",
+"Ohio State"
+],
+[
+"2025-26",
+"PG",
+"Braden Smith",
+"Purdue"
+],
+[
+"2025-26",
+"PG",
+"Ja'Kobi Gillespie",
+"Tennessee"
+],
+[
+"2025-26",
+"PG",
+"Christian Anderson",
+"Texas Tech"
+],
+[
+"2025-26",
+"PG",
+"Donovan Dent",
+"UCLA"
+],
+[
+"2025-26",
+"PG",
+"Silas Demary Jr.",
+"UConn"
+],
+[
+"2025-26",
+"SG",
+"Brayden Burries",
+"Arizona"
+],
+[
+"2025-26",
+"SG",
+"Richie Saunders",
+"BYU"
+],
+[
+"2025-26",
+"SG",
+"Josh Dix",
+"Creighton"
+],
+[
+"2025-26",
+"SG",
+"Isaiah Evans",
+"Duke"
+],
+[
+"2025-26",
+"SG",
+"Xaivian Lee",
+"Florida"
+],
+[
+"2025-26",
+"SG",
+"Emanuel Sharp",
+"Houston"
+],
+[
+"2025-26",
+"SG",
+"Kylan Boswell",
+"Illinois"
+],
+[
+"2025-26",
+"SG",
+"PJ Haggerty",
+"Kansas State"
+],
+[
+"2025-26",
+"SG",
+"Otega Oweh",
+"Kentucky"
+],
+[
+"2025-26",
+"SG",
+"Ryan Conwell",
+"Louisville"
+],
+[
+"2025-26",
+"SG",
+"Seth Trimble",
+"North Carolina"
+],
+[
+"2025-26",
+"SG",
+"Anthony Roy",
+"Oklahoma State"
+],
+[
+"2025-26",
+"SG",
+"Jason Edwards",
+"Providence"
+],
+[
+"2025-26",
+"SG",
+"Ian Jackson",
+"St. John's"
+],
+[
+"2025-26",
+"SG",
+"Solo Ball",
+"UConn"
+],
+[
+"2025-26",
+"SG",
+"Rodney Rice",
+"USC"
+],
+[
+"2025-26",
+"SG",
+"Mason Falslev",
+"Utah State"
+],
+[
+"2025-26",
+"SG",
+"Malik Thomas",
+"Virginia"
+],
+[
+"2025-26",
+"SG",
+"Wesley Yates III",
+"Washington"
+],
+[
+"2025-26",
+"SG",
+"John Blackwell",
+"Wisconsin"
+],
+[
+"2025-26",
+"SF",
+"Karter Knox",
+"Arkansas"
+],
+[
+"2025-26",
+"SF",
+"Tounde Yessoufou",
+"Baylor"
+],
+[
+"2025-26",
+"SF",
+"AJ Dybantsa",
+"BYU"
+],
+[
+"2025-26",
+"SF",
+"Dame Sarr",
+"Duke"
+],
+[
+"2025-26",
+"SF",
+"Derrion Reid",
+"Oklahoma"
+],
+[
+"2025-26",
+"SF",
+"Isiah Harwell",
+"Houston"
+],
+[
+"2025-26",
+"SF",
+"Andrej Stojakovic",
+"Illinois"
+],
+[
+"2025-26",
+"SF",
+"Tucker DeVries",
+"Indiana"
+],
+[
+"2025-26",
+"SF",
+"Milan Momcilovic",
+"Iowa State"
+],
+[
+"2025-26",
+"SF",
+"Coen Carr",
+"Michigan State"
+],
+[
+"2025-26",
+"SF",
+"Darrion Williams",
+"NC State"
+],
+[
+"2025-26",
+"SF",
+"Devin Royal",
+"Ohio State"
+],
+[
+"2025-26",
+"SF",
+"Fletcher Loyer",
+"Purdue"
+],
+[
+"2025-26",
+"SF",
+"Miles Byrd",
+"San Diego State"
+],
+[
+"2025-26",
+"SF",
+"Nate Ament",
+"Tennessee"
+],
+[
+"2025-26",
+"SF",
+"Dailyn Swain",
+"Texas"
+],
+[
+"2025-26",
+"SF",
+"LeJuan Watts",
+"Texas Tech"
+],
+[
+"2025-26",
+"SF",
+"Eric Dailey Jr.",
+"UCLA"
+],
+[
+"2025-26",
+"SF",
+"Braylon Mullins",
+"UConn"
+],
+[
+"2025-26",
+"SF",
+"Chad Baker-Mazara",
+"USC"
+],
+[
+"2025-26",
+"PF",
+"Koa Peat",
+"Arizona"
+],
+[
+"2025-26",
+"PF",
+"Keyshawn Hall",
+"Auburn"
+],
+[
+"2025-26",
+"PF",
+"Michael Rataj",
+"Baylor"
+],
+[
+"2025-26",
+"PF",
+"Cameron Boozer",
+"Duke"
+],
+[
+"2025-26",
+"PF",
+"Thomas Haugh",
+"Florida"
+],
+[
+"2025-26",
+"PF",
+"Baye Ndongo",
+"Georgia Tech"
+],
+[
+"2025-26",
+"PF",
+"Graham Ike",
+"Gonzaga"
+],
+[
+"2025-26",
+"PF",
+"Joseph Tugler",
+"Houston"
+],
+[
+"2025-26",
+"PF",
+"Alvaro Folgueiras",
+"Iowa"
+],
+[
+"2025-26",
+"PF",
+"Joshua Jefferson",
+"Iowa State"
+],
+[
+"2025-26",
+"PF",
+"Malik Reneau",
+"Miami"
+],
+[
+"2025-26",
+"PF",
+"Yaxel Lendeborg",
+"Michigan"
+],
+[
+"2025-26",
+"PF",
+"Caleb Wilson",
+"North Carolina"
+],
+[
+"2025-26",
+"PF",
+"Nick Martinelli",
+"Northwestern"
+],
+[
+"2025-26",
+"PF",
+"Trey Kaufman-Renn",
+"Purdue"
+],
+[
+"2025-26",
+"PF",
+"Bryce Hopkins",
+"St. John's"
+],
+[
+"2025-26",
+"PF",
+"Donnie Freeman",
+"Syracuse"
+],
+[
+"2025-26",
+"PF",
+"JT Toppin",
+"Texas Tech"
+],
+[
+"2025-26",
+"PF",
+"Tyler Bilodeau",
+"UCLA"
+],
+[
+"2025-26",
+"PF",
+"Alex Karaban",
+"UConn"
+],
+[
+"2025-26",
+"C",
+"Malique Ewin",
+"Arkansas"
+],
+[
+"2025-26",
+"C",
+"Moustapha Thiam",
+"Cincinnati"
+],
+[
+"2025-26",
+"C",
+"Owen Freeman",
+"Creighton"
+],
+[
+"2025-26",
+"C",
+"Patrick Ngongba II",
+"Duke"
+],
+[
+"2025-26",
+"C",
+"Alex Condon",
+"Florida"
+],
+[
+"2025-26",
+"C",
+"Chris Cenac Jr.",
+"Houston"
+],
+[
+"2025-26",
+"C",
+"Tomislav Ivisic",
+"Illinois"
+],
+[
+"2025-26",
+"C",
+"Flory Bidunga",
+"Kansas"
+],
+[
+"2025-26",
+"C",
+"Jayden Quaintance",
+"Kentucky"
+],
+[
+"2025-26",
+"C",
+"Ernest Udeh Jr.",
+"Miami"
+],
+[
+"2025-26",
+"C",
+"Aday Mara",
+"Michigan"
+],
+[
+"2025-26",
+"C",
+"Rienk Mast",
+"Nebraska"
+],
+[
+"2025-26",
+"C",
+"Henri Veesaar",
+"North Carolina"
+],
+[
+"2025-26",
+"C",
+"Nate Bittle",
+"Oregon"
+],
+[
+"2025-26",
+"C",
+"Oscar Cluff",
+"Purdue"
+],
+[
+"2025-26",
+"C",
+"Robbie Avila",
+"Saint Louis"
+],
+[
+"2025-26",
+"C",
+"Magoon Gwath",
+"San Diego State"
+],
+[
+"2025-26",
+"C",
+"Zuby Ejiofor",
+"St. John's"
+],
+[
+"2025-26",
+"C",
+"Felix Okpara",
+"Tennessee"
+],
+[
+"2025-26",
+"C",
+"Tarris Reed Jr.",
+"UConn"
+],
+[
+"2024-25",
+"PG",
+"Mark Sears",
+"Alabama"
+],
+[
+"2024-25",
+"PG",
+"Jeremy Roach",
+"Baylor"
+],
+[
+"2024-25",
+"PG",
+"Tyrese Proctor",
+"Duke"
+],
+[
+"2024-25",
+"PG",
+"Walter Clayton Jr.",
+"Florida"
+],
+[
+"2024-25",
+"PG",
+"Malik Mack",
+"Georgetown"
+],
+[
+"2024-25",
+"PG",
+"Ryan Nembhard",
+"Gonzaga"
+],
+[
+"2024-25",
+"PG",
+"Myles Rice",
+"Indiana"
+],
+[
+"2024-25",
+"PG",
+"Tamin Lipsey",
+"Iowa State"
+],
+[
+"2024-25",
+"PG",
+"Dajuan Harris Jr.",
+"Kansas"
+],
+[
+"2024-25",
+"PG",
+"Josh Hubbard",
+"Mississippi State"
+],
+[
+"2024-25",
+"PG",
+"Elliot Cadeau",
+"North Carolina"
+],
+[
+"2024-25",
+"PG",
+"Markus Burton",
+"Notre Dame"
+],
+[
+"2024-25",
+"PG",
+"Bruce Thornton",
+"Ohio State"
+],
+[
+"2024-25",
+"PG",
+"Ace Baldwin Jr.",
+"Penn State"
+],
+[
+"2024-25",
+"PG",
+"Braden Smith",
+"Purdue"
+],
+[
+"2024-25",
+"PG",
+"Dylan Harper",
+"Rutgers"
+],
+[
+"2024-25",
+"PG",
+"Zakai Zeigler",
+"Tennessee"
+],
+[
+"2024-25",
+"PG",
+"Jordan Pope",
+"Texas"
+],
+[
+"2024-25",
+"PG",
+"Wade Taylor IV",
+"Texas A&M"
+],
+[
+"2024-25",
+"PG",
+"Elijah Hawkins",
+"Texas Tech"
+],
+[
+"2024-25",
+"SG",
+"Caleb Love",
+"Arizona"
+],
+[
+"2024-25",
+"SG",
+"Johnell Davis",
+"Arkansas"
+],
+[
+"2024-25",
+"SG",
+"Boogie Fland",
+"Arkansas"
+],
+[
+"2024-25",
+"SG",
+"VJ Edgecombe",
+"Baylor"
+],
+[
+"2024-25",
+"SG",
+"Caleb Foster",
+"Duke"
+],
+[
+"2024-25",
+"SG",
+"Kon Knueppel",
+"Duke"
+],
+[
+"2024-25",
+"SG",
+"Tyon Grant-Foster",
+"Grand Canyon"
+],
+[
+"2024-25",
+"SG",
+"LJ Cryer",
+"Houston"
+],
+[
+"2024-25",
+"SG",
+"Zeke Mayo",
+"Kansas"
+],
+[
+"2024-25",
+"SG",
+"Kam Jones",
+"Marquette"
+],
+[
+"2024-25",
+"SG",
+"Jalil Bethea",
+"Miami"
+],
+[
+"2024-25",
+"SG",
+"RJ Davis",
+"North Carolina"
+],
+[
+"2024-25",
+"SG",
+"Meechie Johnson",
+"Ohio State"
+],
+[
+"2024-25",
+"SG",
+"Matthew Murrell",
+"Ole Miss"
+],
+[
+"2024-25",
+"SG",
+"Fletcher Loyer",
+"Purdue"
+],
+[
+"2024-25",
+"SG",
+"Kadary Richmond",
+"St. John's"
+],
+[
+"2024-25",
+"SG",
+"Chaz Lanier",
+"Tennessee"
+],
+[
+"2024-25",
+"SG",
+"Tre Johnson",
+"Texas"
+],
+[
+"2024-25",
+"SG",
+"Aidan Mahaney",
+"UConn"
+],
+[
+"2024-25",
+"SG",
+"Hunter Sallis",
+"Wake Forest"
+],
+[
+"2024-25",
+"SF",
+"KJ Lewis",
+"Arizona"
+],
+[
+"2024-25",
+"SF",
+"BJ Freeman",
+"Arizona State"
+],
+[
+"2024-25",
+"SF",
+"Chad Baker-Mazara",
+"Auburn"
+],
+[
+"2024-25",
+"SF",
+"Tyson Degenhart",
+"Boise State"
+],
+[
+"2024-25",
+"SF",
+"Cooper Flagg",
+"Duke"
+],
+[
+"2024-25",
+"SF",
+"Michael Ajayi",
+"Gonzaga"
+],
+[
+"2024-25",
+"SF",
+"Mackenzie Mgbako",
+"Indiana"
+],
+[
+"2024-25",
+"SF",
+"Payton Sandfort",
+"Iowa"
+],
+[
+"2024-25",
+"SF",
+"Milan Momcilovic",
+"Iowa State"
+],
+[
+"2024-25",
+"SF",
+"AJ Storr",
+"Kansas"
+],
+[
+"2024-25",
+"SF",
+"Jaxson Robinson",
+"Kentucky"
+],
+[
+"2024-25",
+"SF",
+"Matthew Cleveland",
+"Miami"
+],
+[
+"2024-25",
+"SF",
+"Frankie Fidler",
+"Michigan State"
+],
+[
+"2024-25",
+"SF",
+"Mark Mitchell",
+"Missouri"
+],
+[
+"2024-25",
+"SF",
+"Ian Jackson",
+"North Carolina"
+],
+[
+"2024-25",
+"SF",
+"Drake Powell",
+"North Carolina"
+],
+[
+"2024-25",
+"SF",
+"Ace Bailey",
+"Rutgers"
+],
+[
+"2024-25",
+"SF",
+"Arthur Kaluma",
+"Texas"
+],
+[
+"2024-25",
+"SF",
+"Liam McNeeley",
+"UConn"
+],
+[
+"2024-25",
+"SF",
+"Tucker DeVries",
+"West Virginia"
+],
+[
+"2024-25",
+"C",
+"Clifford Omoruyi",
+"Alabama"
+],
+[
+"2024-25",
+"C",
+"Motiejus Krivas",
+"Arizona"
+],
+[
+"2024-25",
+"C",
+"Jayden Quaintance",
+"Arizona State"
+],
+[
+"2024-25",
+"C",
+"Jonas Aidoo",
+"Arkansas"
+],
+[
+"2024-25",
+"C",
+"Ryan Kalkbrenner",
+"Creighton"
+],
+[
+"2024-25",
+"C",
+"Khaman Maluach",
+"Duke"
+],
+[
+"2024-25",
+"C",
+"Oumar Ballo",
+"Indiana"
+],
+[
+"2024-25",
+"C",
+"Hunter Dickinson",
+"Kansas"
+],
+[
+"2024-25",
+"C",
+"Amari Williams",
+"Kentucky"
+],
+[
+"2024-25",
+"C",
+"Derik Queen",
+"Maryland"
+],
+[
+"2024-25",
+"C",
+"Vladislav Goldin",
+"Michigan"
+],
+[
+"2024-25",
+"C",
+"Dawson Garcia",
+"Minnesota"
+],
+[
+"2024-25",
+"C",
+"Malik Dia",
+"Ole Miss"
+],
+[
+"2024-25",
+"C",
+"Robbie Avila",
+"Saint Louis"
+],
+[
+"2024-25",
+"C",
+"Mitchell Saxen",
+"Saint Mary's"
+],
+[
+"2024-25",
+"C",
+"Maxime Raynaud",
+"Stanford"
+],
+[
+"2024-25",
+"C",
+"Eddie Lampkin Jr.",
+"Syracuse"
+],
+[
+"2024-25",
+"C",
+"William Kyle III",
+"UCLA"
+],
+[
+"2024-25",
+"C",
+"Samson Johnson",
+"UConn"
+],
+[
+"2024-25",
+"C",
+"Efton Reid III",
+"Wake Forest"
+]
+]
+}

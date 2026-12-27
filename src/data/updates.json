@@ -1,5 +1,47 @@
 [
   {
+    "date": "2026-12-27",
+    "product": "CBB Savant",
+    "version": "1.11.0",
+    "text": "New Top 20 page: the best seasons in college basketball at any position, by the new player rating times how much each man played, with no penalty for sitting out garbage time. Every season on the site has one, and this season's moves with each refresh",
+    "href": "/cbb-savant#top-20"
+  },
+  {
+    "date": "2026-12-27",
+    "product": "CBB Savant",
+    "version": "1.10.0",
+    "text": "New player ratings: how many points per 100 possessions better than an average Division I player each man makes his team, at any position. See the national ranking, what each player's rating is made of, and a Why it matters page: add up a team's players by last season's ratings and it names the better of two teams 85% of the time. Every season on the site has them, each on that season alone, and a player is marked unsettled until he has played 10 games",
+    "href": "/cbb-savant#ratings"
+  },
+  {
+    "date": "2026-12-26",
+    "product": "CBB Savant",
+    "version": "1.9.0",
+    "text": "New Predictions tab: a predicted score and win chance for every coming game between two Division I teams. Tap a game to see how much comes from team strength, home court and travel, who has been playing, and rest. Predictions lock at least an hour before tip, and interactive charts show how accurate they are: search any team, find the biggest upsets, and see how often a 75% favorite really wins",
+    "href": "/cbb-savant#predictions"
+  },
+ {
+  "date": "2026-12-25",
+  "product": "CBB Savant",
+  "version": "1.8.0",
+  "text": "New positions for every player in every season: Guard, Wing, Forward or Center, in place of Guard, Wing or Big. They start from ESPN's listing, height and weight, and career passing and three-point habits settle the in-between players, so a tall point guard is a Guard. Percentiles, Savant value and the All-Savant teams are worked out again on the new positions, so some ranks and past picks change",
+  "href": "/cbb-savant"
+ },
+  {
+    "date": "2026-12-25",
+    "product": "Flappy Hoops",
+    "version": "4.1.0",
+    "text": "The college holes keep records: fewest flaps, fastest and Knockout, on every ACC and Big East hole. The records board has an NBA and CBB switch. Bug fixes: going back to the tee online no longer stops to load a college hole again",
+    "to": "/hoops"
+  },
+  {
+    "date": "2026-12-25",
+    "product": "Flappy Hoops",
+    "version": "4.0.0",
+    "text": "College worlds: the ACC and the Big East, nine holes each, every hole its own trick, and a marathon to finish. The party leader picks NBA or CBB, then everyone votes: races and Knockout work on both, with new power-ups in college. Each hole ends with the true story behind it, and there are 21 new balls, trails and explosions. The 30 cities, records and accounts are as they were",
+    "to": "/hoops"
+  },
+  {
     "date": "2026-12-24",
     "product": "Flappy Hoops",
     "version": "3.2.0",

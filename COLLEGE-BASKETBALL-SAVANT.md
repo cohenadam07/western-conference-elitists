@@ -1,5 +1,224 @@
 # College Basketball Savant 1.7.0
 
+## Player rating (1.10.0, Dec 27, 2026; Adam picked "Beside Savant value, as its own stat")
+
+How many points per 100 possessions better than an average D1 player a man makes his team, at any position, split into
+offense and defense that add up to it. Stats `prtg`, `prtg_o`, `prtg_d`; the Player ratings page (`/cbb-savant#ratings`, a
+tab beside the All-Savant Teams); a tile and "What his rating is made of" on the card; Leaders, the Lab and the connector,
+which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; Adam, Dec 27). Savant value, the All-Savant Teams and every past honour are untouched.
+
+- **Code:** `pipeline/college/player_rating.py` (its docstring is the method), weights in `seed/player_rating.json`.
+- **Always against all of D1** (`C.POOL`).
+- **This season only** (Adam, Dec 27: "I don't like that it leans on last year. Could we just have it be unsettled?"). A first version
+  blended in up to 700 possessions of last season. Leaving it out costs, on the next two weeks' games and in points a game: .6 to .7 in
+  mid-November, .3 on Dec 1, .2 through December, .15 in January, under .1 from February; and .06 on the whole next season (12.28 against
+  12.22, worse in 9 of 10 seasons). Team strength leaves last season out too: `ratings.own` puts one average game of doubt in its
+  place until game 13, which halves the cost of the first two weeks. The site's own team ratings keep their prior. Recruiting stars stay, less
+  the more he plays: without them the first week is .35 worse, and from January nothing changes.
+- **Unsettled under 10 games** (`C.GAMES_SETTLE`, one test for every page: `unsettled()` in `public/savant-cbb.js`). Regulars of nine
+  seasons, against their own rating at season's end: typically 3.2 points off after 2 games, 2.3 after 5 or 6, 1.7 after 10 (77% within 2),
+  1.3 after 13 to 15. "Likely to settle at" is his games of it and two of the average (`C.GAMES_PULL`).
+- **A rate, not a total.** A man at 55% of the minutes can rank above a star at 90%, so the page ranks only men on at
+  least half their team's minutes (`RATED_SHARE`, savant-cbb.js; the page and the connector share it) and shows each man's share. Minutes and usage are already in
+  the rating; adding more of either gains .003 at best over ten seasons.
+- **Tests** (weights from earlier seasons only, next season's games by who played, nothing else known; average miss in
+  points per 100, 2025-26 / 2026-27 through Dec 23): this 12.64 / 13.12; our own stand-in for EvanMiya's published recipe
+  12.93 / 13.47; team net rating alone 13.14 / 13.87; RAPM 13.17 / 13.98; Savant value's rate 13.53 / 14.34; box impact
+  13.65 / 14.59; points 14.09 / 15.01. BPR itself was never read (the site's terms bar it): never write that we beat it.
+- **The trap found on the way:** crediting a program's strength to every man on the team halves what the men who made it
+  are worth, and rates a man leaving a weak team about 4 points too high. Only men with no season behind them get it.
+- **Fans** (every qualified player, ties at 15th counted in)**:** 46 of the 91 AP All-Americans of 2020-21 to 2025-26 are in its top 15 that
+  season (Savant value: 37; the rating times possessions, the Top 20 page's list: 53).
+- **Why it matters** (`#ratings/why`; Adam, Dec 26: sites "don't really explain why you should care"). `rating_proof.py` guesses every team
+  from its men's ratings the season before and who played, beside points per game and last season's team. Over 3,190 teams, 2017-18 to
+  2025-26, with weights from earlier seasons only: the better of two teams 84.7% of the time (points 79.5, last season's team 80.9), typical
+  miss 5.88 per 100 (8.25, 7.14). 2026-27 through Dec 23: 84.7%, 6.18. It runs .5 low on freshmen, .3 high on juniors and seniors and 1.3 high on
+  top-tenth men on weak teams; transfers and positions are too close to call. `rating.mjs` fails if a sentence on the page stops being true.
+  `rating-proof.json.gz` is rebuilt once a summer (`rating_proof.py build DIR`, after `player_rating.py fit`), `rating-proof-now.json.gz` every refresh.
+- **Known soft spots:** defense beyond steals, blocks and rebounds; high-usage guards run about half a point high; it is
+  low on one-year scorers who pass and defend little (Dalton Knecht 2023-24 is 51st; he was 120th while his Northern Colorado season counted).
+- **Shipped** on Adam's go, Dec 27, 2026 (PR 361), after 1.9.0, with the 15 finished seasons rebuilt in the same change (`build.py --revalue`,
+  cbb-bundles as COLLEGE_HOME, no raw data) and a refresh for the season in progress. It and `college_value.py` share features: a change to Savant
+  value's features, settle points or positions means `player_rating.py fit` again. Each summer: `fit DIR`, then `rating_proof.py build DIR`.
+
+### The Top 20 page (`#top-20`, 1.11.0)
+
+Adam's pick, Dec 26, 2026: the best seasons at any position, by the player rating times possessions played. The number is
+rating x full-game possessions / 100, points over an average D1 player in the same playing time, worked out on the page by `topSeasons` in `public/savant-cbb.js` from the published tables, so it needs no column, no rebuild and no refresh of its
+own. Its test is `tools/savant-cbb/top20.mjs`. All qualified players count (30% of team minutes): possessions already hold
+a part-timer down, so the ranking page's 50% floor isn't used here.
+
+The first version measured from the 25th percentile of the qualified (-2.7) instead of from an average player. On the
+All-Americans the two tie (53 of 91 in the top 15 each way; 62 against 63 in the top 20), but it paid a man about 2.7 points
+per 100 possessions for being on the floor at all, which in December put volume over quality: Quentin Coleman, third in the country by
+rating, was 24th, and Andrej Stojakovic, sixth, was 29th. Checked Dec 27, 2026 against KenPom's published top 10, Hoops HQ, Bleacher
+Report, the Field of 68, Statboy and the betting market. Who is still off it is off for playing time in games still undecided (Vokietaitis, 29 minutes; Ngongba and Mercy Miller, 28 or fewer;
+Kharchenkov and Stokes, three games missed) or for the rating (Haugh, Dedan Thomas Jr.).
+
+Blowouts (Adam, Dec 27, 2026: "you could play low minutes because you're blowing out opponents right?"). Over 2020-21 to 2025-26 a man who
+plays 33 minutes in close games plays 31 when his team wins by 16 to 20, 28 by 26 to 30 and 24 by more than 40. Counting only possessions
+outside garbage time, as the draft did, made it worse: the game itself got shorter for a team that wins big, and Coleman and Stojakovic
+(Illinois, 8 of 11 games decided by more than 15) lost a fifth of their total. So a game counts in full, at the share he plays while it is undecided:
+`poss_g x [on_poss / (on_poss + off_poss)] / [on_poss_g / (on_poss_g + off_poss_g)]`, all published columns. No lineups before
+2024-25, so those seasons use `poss_g` as it is. On the All-Americans it ties the draft (53, 62 and 65 in the top 15, 20 and 25, both ways): it is there because
+it is fair, not because it predicts better. Against what regulars play in games decided by 10 or fewer, on teams with more than 35% blowouts (2022-23 to 2025-26), it is 1.4 minutes
+low where raw minutes are 2.6 low: coaches rest stars before garbage time starts. A league-wide curve by final margin gets closer on average (0.4 low) but hands every star
+the same minutes back whatever his own coach does (Coleman 32 a game; he plays 27 in his close ones), and needs a stored column, so it isn't used.
+
+It replaced "overall value" (Savant value's rate plus what a position is worth, PR 359's first version), which was built
+and never shipped: 36 of the 91 AP All-Americans of 2020-21 to 2025-26 in its top 15, against 53 for this one.
+
+## Predictions (1.9.0, Dec 26, 2026)
+
+The Predictions tab (`/cbb-savant#predictions`, `#predictions/accuracy`) gives every coming D1 game a margin, a score and
+a win chance. `pipeline/college/forecast.py` is the model (its docstring is the method) and `predictions.py` the page's
+data. The ratings the site shows (`ratings.py`) say how a team has played, and every adjusted stat reads them, so they are
+untouched.
+
+### How far off it is
+
+Typical miss is the root of the mean squared error of the margin, in points. Every season is predicted with weights fitted
+on earlier seasons only, each day from what was known that morning.
+
+| Season | Games | Site's ratings | This model | On games with a line: model | Closing line |
+|---|---|---|---|---|---|
+| 2018-19 | 5,600 | 11.61 | 11.14 | 11.13 | 11.15 |
+| 2019-20 | 5,328 | 11.78 | 11.17 | 11.15 | 11.15 |
+| 2020-21 | 3,948 | 12.04 | 11.55 | 11.55 | 11.50 |
+| 2021-22 | 5,475 | 11.44 | 11.02 | 11.01 | 11.00 |
+| 2022-23 | 5,715 | 11.67 | 11.13 | 11.13 | 11.13 |
+| 2023-24 | 5,726 | 11.74 | 11.16 | no lines | |
+| 2024-25 | 5,764 | 11.91 | 11.23 | no lines | |
+| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |
+| **2023-24 to 2025-26** | 17,242 | **11.92** | **11.25** | | |
+| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.01 | 12.01 | 11.75 |
+
+- November 11.98, later 11.05. It picks the winner in 73.0% of games. On 2025-26's 4,766 games with a line it picks 70.9%, the line 70.8%.
+- **It does not beat the closing line.** Over 30,748 games of past seasons it is .007 points worse (95% range −.017 to .029),
+  but most of those are the seasons its settings were chosen on, and some old lines are wrong. This season it is 0.26 worse,
+  most of it in the first two weeks.
+- Win odds over 2023-26: favorites said to win 55.0, 64.8, 74.8, 84.8 and 95.4% won 55.7, 64.7, 75.1, 86.5 and 96.0%.
+  So far this season they are looser: 70 to 80% favorites won 70% of 322 games.
+- Total points: 17.09 against the line's 16.81.
+
+### Beside EvanMiya, KenPom and Torvik
+
+EvanMiya's blog graded the three on Oct 6, 2026 (blog.evanmiya.com, "CBB Supercomputers Square Off"; Adam sent the
+images). Its rules, on our replay: scores rounded to whole numbers, every D1 game.
+
+| Season | This model (games) | EvanMiya (games) | Best blend of the three |
+|---|---|---|---|
+| 2023-24 | 11.17 (5,726) | 11.343 (5,698) | 11.306 |
+| 2024-25 | 11.23 (5,764) | 11.382 (5,727) | 11.330 |
+| 2025-26 | 11.37 (5,752) | 11.526 (5,732) | 11.478 |
+
+- The two sets of games are as hard as each other: calling every game even misses by 15.6 in both.
+- **Theirs were logged before the games. Ours is a replay**, by a model built after those seasons. Say so wherever this is quoted.
+- **Preseason order** against final league standings (`forecast.standings`, 94 leagues, 1,090 teams; lower is better):
+  this model .842, EvanMiya .858, KenPom .860, Torvik .889. **Call it level, not ahead.** Our past rosters are the men who
+  went on to play. With the 50 or so regulars a season who were on ESPN's roster and never played put back in, ours is
+  .848, and chance alone moves that by about .04 either way. (Seniors and graduates on ESPN's old rosters who never
+  appeared again are left out: ESPN had not taken them off.)
+- What a perfect preseason would still miss: with every man's value and minutes known, .69. Newcomers cost as much as
+  returners: knowing either group exactly is worth about .07.
+
+### Limits
+
+- Settings were chosen on 2018-19 to 2022-23. The 2023-26 seasons had been looked at once with an earlier version, so they
+  are not perfectly unseen. 2026-27's results were seen while the model was built and used to choose nothing. They were looked at again for each round of ideas below.
+- The past seasons are a replay. Only the locked games are predictions made in public.
+- Its worst games are this season's openers, where big favorites win by more than it says: the gap between the top
+  conferences and the rest has grown from 17.4 points in 2022-23 to 24.1.
+- It does not read injury news. It reacts once a regular has missed a game. In the first game one of a team's top three men
+  (worth 2 or more per 100) misses, about 4% of games, that team falls 1 to 2 points short of what is said. ESPN's free
+  injury lists for college teams are empty. The first game back, a team does about 1.5 points better than said. Telling the
+  model who sat out before every game of 2023-24 to 2025-26 moves its typical miss by .005, so injury news would help
+  single games and not the record. The leagues' official availability reports are not used: no terms allowing it were found.
+- About two thirds of this season's gap to the line is in games where a team had played two or fewer. A team's first game is
+  forecast without its roster. With it, openers of eight past seasons go from 12.61 to 12.23 (the men who went on to play,
+  so a little flattered). For next fall: read ESPN's preseason rosters, which its public address serves by season.
+- This season, where it and the line are 4 or more points apart, it had the right side in 45% of 175 games.
+- Betting lines are never an input. Learning from past lines would have been worth .02 to .05.
+
+### Tried on 2018-19 to 2022-23, no real gain, left out
+
+Weighing recent games more, a blowout trim, separate luck for offense and defense, two-point luck, turnovers, a prior
+that fades faster for teams with few returners, distance to neutral floors, home court by month, weights that favor recent
+seasons, gradient boosting (11.244 against the linear step's 11.232), and averaging in a second kind of model: a running Elo rating,
+the players added up, or trees (Dec 25; none moves 2023-24 to 2025-26 by more than .007, and Elo makes it worse). Mixing
+in the closing line beat the line by .02 in 2025-26 and lost to it by .06 this season.
+
+**Preseason (Dec 25).** In: small trees on each man's forecast beyond the ridge line (his miss 3.37 to 3.31 per 100 over
+2023-26), what is known of newcomers (school's level, age, size, from abroad, a few minutes last season), a team's best man,
+best three and bench, minutes missed last season, last season's finish and the three seasons before the last three. Out:
+RAPM, on-off, ESPN's BPI, moving leagues, average age, trees or a kernel in place of the team step, fitting within leagues.
+
+**Matchups (Dec 25).** Change in the typical miss on 2023-24 to 2025-26; the error of each is about .001 to .005.
+
+| Idea | Change |
+|---|---|
+| Every style against every style (121 pairs: threes against three-point defense, and so on) | +.0001 |
+| How a team did against opponents of today's style | .0000 |
+| An earlier meeting this season; meetings in past seasons | −.0005; .0000 |
+| Coach against coach | .0000 |
+| Guards, wings and bigs against the other side's defenders, spot by spot | −.0016 to +.0006 |
+| Height, overall and by spot; age; best player; bench | −.0004 to +.0021 |
+| Shot zones against shot zones, the nearest thing to play types, even with whole-season numbers | +.002 to +.005 |
+| **What each rating is made of (`Parts`)** | **−.011, in** |
+| **Coaches' records against the preseason forecast, and the player-by-player preseason** | **−.016, in** |
+
+Rest beyond a back-to-back (2 to 10 or more days off) moves nothing. A back-to-back costs about 1.7 points.
+
+### Which games fool it (Dec 26)
+
+45,542 games, 2018-19 to 2026-27, each split into what was known before and what happened.
+
+- **Threes are 34% of the miss**, twos 22%, turnovers 10%, rebounds 10%, free throws 4%; 80% can be explained. In the worst
+  5% (22 points or more off) the team that beat the number shot 44.1% from three, its opponent 24.6%, the average being 33.8%.
+  In 1,912 upsets of favorites by 8 or more: underdog 39.1%, favorite 29.0%. Had both teams shot as they usually do from
+  three, the typical miss would be 9.13. That is hindsight, not something to predict with.
+- **Three-heavy games are wilder, not biased.** Typical miss by fifths of the threes both teams usually take and allow: 10.85,
+  11.05, 11.38, 11.49, 11.43 (six seasons). The gap is what shot counts alone imply: 12.6 more squared points expected, 11.6 seen.
+- **A miss size of its own for each game: tried, left out.** Trained on earlier seasons, tested on 30,666 games from 2021-22 on.
+  Three-point attempts alone change the log loss of the win odds by -.015 per 1,000 games, give or take .039, and the odds by
+  0.2 points on average. With pace, mismatch and fouls the odds get worse (+.195, give or take .084), and knowing the attempts
+  in advance does not help either. The 80% range gets slightly more honest: it holds 81.9% of the calmest fifth and 79.8% of the
+  most three-heavy now, 80.6% of both after. That is 13.9 points either way against 14.6, too little to mark a game as harder to call.
+- No style of team beats its number on average, and no team keeps doing it: a team's average miss in one half of a season says
+  nothing about the other half (correlation .00), and the spread between teams is what luck gives (2.04 against 2.03).
+- Favorites from the top conferences have beaten others by about a point more than said in the last four seasons. Correcting
+  for it is worth under .01.
+
+### Checks
+
+- **No look-ahead.** `forecast.py leak` deletes the future and scrambles the day's own results: on 12 dates from 2018 to
+  2026 no prediction moves at all. `test_forecast.py` repeats it on two dates, and plants a leak to prove the test sees one.
+- **A second calculation.** `forecast.py second` refits every rating with a different solver: correlation .998 or better,
+  typical miss within .05, and never more than 6.3 points apart on one game (2.8 after November).
+- **The page's path.** `test_predictions.py` makes one past day's predictions through the page's code and gets the replay's.
+- Old closing lines (before 2023-24) name the wrong favorite in 20 to 110 games a season. `forecast.closing` turns them
+  round for these tests. The files on the site still have them wrong.
+
+### How the record is kept
+
+`predictions.py` runs after every college refresh and writes `public/cbb/predictions/`. Each coming D1 game is predicted
+again by every run until an hour before tip; then its row in `locked-<season>.json.gz` never changes. The scoreboard
+counts only those rows. Games before the first locked one are a replay, kept apart and labelled (the season list says "replay", and "How it works" says how it was made).
+
+**"How accurate?"** (`05e-accuracy.js`) draws every graded game. `games-<locked or replay>-<season>.json.gz` holds one season in
+columns: teams, day, neutral court, margin and win chance as predicted, final score, closing line (margins in tenths), threes
+made and taken, and the miss of the team ratings alone over every game and over those with a line. `accuracy.json.gz` lists them. Each
+refresh rewrites the locked file and refuses to publish if it disagrees with the scoreboard. The page opens on the replay
+until 100 locked games are graded, then on the record, and never adds the two together.
+
+
+- Void, never counted, and said on the page: a tip moved ahead of its lock, or a changed site or opponent. Finals with no
+  locked row are counted and said too.
+- A failed check writes nothing. The tab keeps its last good file, `cbb-predictions` goes red in the Control Room, and
+  the rest of CBB Savant still publishes.
+- **Shipped as 1.9.0** on Adam's go, Dec 26, 2026 (PR 351), after a `mode=dry` refresh: the cloud asks ESPN's scoreboard itself.
+- **Each fall:** `forecast.py train <season>`, and `predictions.py past <the season just finished>` for its replay in the charts. The page refuses last season's weights.
+
 ## What's new in 1.7.0 (Dec 2026): 22 stats ESPN's play-by-play already held
 
 | Stats | From | Low sample under |
@@ -690,6 +909,7 @@ Torvik: the one URL, 10 seconds apart, not repeated within a week.
 
 ## The 20 most borderline players, 2025-26
 
+The rule of 2025-26, replaced in December 2026 by ESPN's listing, height and three tie-breaks (`pipeline/college/positions.py`).
 Qualified players nearest a cut. Team is the ESPN team id. Full report: `~/Basketball-Savant/out/cbb/positions/report.json`.
 
 | Player | Team | Height | Listed | Label | Between | Distance |

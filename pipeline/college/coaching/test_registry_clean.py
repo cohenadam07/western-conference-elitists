@@ -1127,5 +1127,23 @@ class ArticleFill(unittest.TestCase):
             self.assertEqual(RG.article_fill(r, bio, P), [], cell)
 
 
+class FullBuildReadsBundlesBack(unittest.TestCase):
+    """B562: a full build ranks a finished season the way the nightly build does, without the removed coaches."""
+
+    def test_finished_seasons_come_back_through_load_bundle(self):
+        import build as B
+        from unittest import mock
+        seen = {}
+        raw = lambda s, I: {"season": s, "cts": {}, "from": "pass one"}
+        with mock.patch.object(B, "inputs", lambda: {"R": {"seasons": {"2023-24": 1, B.CURRENT: 1}}}), \
+                mock.patch.object(B, "season_list", lambda: ["2023-24", B.CURRENT]), \
+                mock.patch.object(B, "pass_one", raw), mock.patch.object(B, "save_bundle", lambda b: None), \
+                mock.patch.object(B, "load_bundle", lambda s: {"season": s, "cts": {}, "from": "load_bundle"}), \
+                mock.patch.object(B, "pass_two", lambda b, I, p: seen.update(b)), \
+                mock.patch.object(sys, "argv", ["build.py"]):
+            B.main()
+        self.assertEqual({s: b["from"] for s, b in seen.items()}, {"2023-24": "load_bundle", B.CURRENT: "pass one"})
+
+
 if __name__ == "__main__":
     unittest.main()
