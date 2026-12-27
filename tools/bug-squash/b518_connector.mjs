@@ -114,3 +114,10 @@ test('B548: savant_query names each stat it returns', async () => {
   assert.ok(r.structured.labels.includes('pts: Points / 75'))
   for (const row of r.structured.rows) for (const k of Object.keys(row.stats)) assert.ok(r.structured.labels.some((l) => l.startsWith(`${k}: `)), k)
 })
+
+test('B526: a man who moved clubs has his games for this club, not his season total', async () => {
+  const { clubGames } = await import('../../api/_intl.js')
+  assert.equal(clubGames(9, { gp: 21 }), 9)
+  assert.equal(clubGames(undefined, { gp: 21 }), 21)
+  assert.equal(clubGames(undefined, {}), null)
+})
