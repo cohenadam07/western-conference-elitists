@@ -44,6 +44,8 @@ import aggregate as A  # noqa: E402
 import allsavant as AS  # noqa: E402
 import cbbd_client as CC  # noqa: E402
 import college_value as CV  # noqa: E402
+import player_rating as PR  # noqa: E402
+import rating_proof as WHY  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
 import confrec as CR  # noqa: E402
@@ -696,6 +698,8 @@ def player_season(season, gen, public, teams_cache, log):
     doc["adjconf"] = [CF.score(p[8], lk.get(p[12], 0.0), tbl) if tbl else None for p in P]
     if os.path.exists(CV.MODEL):
         CV.apply_doc(doc, season)
+    slope = PR.apply_doc(doc, season)
+    log(f"{season}: player ratings" + (f", lineup step slope {slope:.2f}" if slope else ", box score only"))
     size = jdump(os.path.join(public, "cbb", "s", f"{season}.json"), doc)
     log(f"{season}: s/ {len(P)} players, {len(q)} qualified, {size / 1e6:.2f} MB")
     return dict(pg=every, d=d, tot_all=tot_all, tb_all=tb_all, tb_nog=tb_nog, main=main, ident=ident, pos=pos, conf=conf, ids=ids, idx=idx, V=V, N=N, P=P, lg3=lg3, lgft=lgft, heads=heads)
@@ -996,9 +1000,10 @@ def registry(public, gen):
     settle = load_json(os.path.join(HOME, "settle.json")) or {}
     stats = []
     for s in C.STATS:
-        k = settle.get(s.settle) or ({"k": C.ONOFF_SETTLE[s.key], "unit": "possessions on the thinner side"} if s.key in C.ONOFF_SETTLE else {})
+        k = settle.get(s.settle) or ({"k": C.ONOFF_SETTLE[s.key], "unit": "possessions on the thinner side"} if s.key in C.ONOFF_SETTLE
+                                       else {"k": C.GAMES_SETTLE[s.key], "unit": "games"} if s.key in C.GAMES_SETTLE else {})
         stats.append(dict(key=s.key, label=s.label, group=s.group, kind=s.kind, unit=s.unit, lower=s.lower, sample=s.n, start=s.start, family=s.family,
-                          k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), floor=C.FLOORS.get(s.key), floor_unit=C.FLOOR_UNIT.get(s.key), settle_sample=C.SETTLE_SAMPLE.get(s.key), what=s.what, formula=s.formula, source=s.source, note=s.sample))
+                          k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), floor=C.FLOORS.get(s.key), floor_unit=C.FLOOR_UNIT.get(s.key), settle_sample=C.SETTLE_SAMPLE.get(s.key), **({"pool": C.POOL[s.key]} if s.key in C.POOL else {}), **({"pull": C.GAMES_PULL} if s.key in C.GAMES_SETTLE else {}), what=s.what, formula=s.formula, source=s.source, note=s.sample))
     adj = load_json(os.path.join(HOME, "adjust-test.json")) or {}
     return jdump(os.path.join(public, "cbb", "registry.json"), dict(version=C.VERSION, generated=gen, groups=C.GROUPS, stats=stats, adjusted=adj.get("adjust", []), three_prior=settle.get("_three_prior"),
                                                                      rapm_early=C.RAPM_EARLY, rapm_final=C.RAPM_FINAL, rapm_pool=C.RAPM_POOL, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=RAPM_MIN))
@@ -1053,7 +1058,7 @@ def main():
     ap.add_argument("--public", default=PUBLIC)
     ap.add_argument("--generated", default=None)
     ap.add_argument("--merge", default=None, help="rebuild only this season; the rest come from public/cbb")
-    ap.add_argument("--revalue", action="store_true", help="only re-apply the value model to the published tables")
+    ap.add_argument("--revalue", action="store_true", help="only re-apply the value model and the player ratings to the published tables")
     ap.add_argument("seasons", nargs="+")
     a = ap.parse_args()
     log = lambda m: print(time.strftime("%H:%M:%S"), m, flush=True)  # noqa: E731
@@ -1083,6 +1088,7 @@ def main():
         if a.revalue:
             d = lite(public, s)
             CV.apply_doc(d, s)
+            PR.apply_doc(d, s)
             jdump(os.path.join(public, "cbb", "s", f"{s}.json"), d)
             continue
         if a.merge and s != a.merge:
@@ -1164,6 +1170,10 @@ def main():
     idx = dict(version=C.VERSION, generated=gen, current=newest[-1], seasons=[dict(season=s, through=docs[s]["through"], players=len(docs[s]["P"]), qualified=sum(1 for p in docs[s]["P"] if p[11]), context=ctx_of(s), final=s < C.CURRENT or is_final_lite(s, games_lite(public, s)), **tr[s]) for s in newest], default_season=dflt, landing_note=dnote)
     jdump(os.path.join(public, "cbb", "index.json"), idx)
     log("index written")
+    # the player rating's "Why it matters": this season's teams against last season's ratings. Its check stops the build
+    if C.CURRENT in docs and os.path.exists(os.path.join(public, "cbb", "rating-proof.json.gz")):
+        w = WHY.now(C.CURRENT, public)
+        log(f"{C.CURRENT}: rating proof " + (f"{len(w['net'])} teams" if w else "not yet"))
 
 
 def links(seen, tn, public):
