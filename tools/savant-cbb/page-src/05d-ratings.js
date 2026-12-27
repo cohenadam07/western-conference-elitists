@@ -3,7 +3,7 @@
 /* One list for every position, by the player rating (pipeline/college/player_rating.py). It shares the All-Savant tab
    in the menu: Savant value says who has had the best season at his position, the rating how good he has been per possession. */
 function bestTabs(cur){
-  return '<nav class="btabs" aria-label="Best players">'+[['all-savant','All-Savant Teams'],['ratings','Player ratings'],['ratings/why','Why it matters']].map(function(x){return '<a href="#'+x[0]+'"'+(x[0]===cur?' aria-current="page"':'')+'>'+x[1]+'</a>';}).join('')+'</nav>';
+  return '<nav class="btabs" aria-label="Best players">'+[['all-savant','All-Savant<i> Teams</i>'],['top-20','Top 20'],['ratings','Player ratings'],['ratings/why','Why it matters']].map(function(x){return '<a href="#'+x[0]+'"'+(x[0]===cur?' aria-current="page"':'')+'>'+x[1]+'</a>';}).join('')+'</nav>';
 }
 /* his photo over his team's logo, so a missing photo shows the logo */
 function photo(p){
