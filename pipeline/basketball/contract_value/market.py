@@ -13,7 +13,7 @@ proportion. For each team: the middle of the books, then divided by the sum agai
 public/contract-value/market.json: {season, day, source, url, books, teams}. savant-paid.js marketOdds() stops showing it
 FRESH days after `day`, so a feed that dies takes its number off the page by itself.
 
-  python3 pipeline/basketball/contract_value/market.py        gate.py runs it after the title chances
+  python3 pipeline/basketball/contract_value/market.py        gate.py runs it after the title chances; market-odds-check.yml when this file changes
 """
 import datetime as dt
 import json
@@ -132,7 +132,8 @@ def attempt(season, fetch, now, key, have):
 
 
 if __name__ == "__main__":
-    with open(os.path.join(ROOT, "public", "savant-current.json"), encoding="utf-8") as f:
-        bad = tonight(json.load(f)["seasons"][0])
-    print(bad or (last() or {}).get("teams"))
-    sys.exit(1 if bad else 0)
+    with open(os.path.join(ROOT, "public", "contract-value", "own.json"), encoding="utf-8") as f:
+        bad = tonight(json.load(f)["season"])
+    got = last() or {}
+    print(bad or ", ".join(f"{t} {100 * v:.1f}%" for t, v in sorted(got.get("teams", {}).items(), key=lambda q: -q[1])) + f" ({', '.join(got.get('books', []))}, {got.get('day')})")
+    sys.exit(1 if bad or not got else 0)
