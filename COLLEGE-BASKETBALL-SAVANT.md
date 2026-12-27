@@ -1,5 +1,156 @@
 # College Basketball Savant 1.7.0
 
+## Predictions (1.9.0, Dec 26, 2026)
+
+The Predictions tab (`/cbb-savant#predictions`, `#predictions/accuracy`) gives every coming D1 game a margin, a score and
+a win chance. `pipeline/college/forecast.py` is the model (its docstring is the method) and `predictions.py` the page's
+data. The ratings the site shows (`ratings.py`) say how a team has played, and every adjusted stat reads them, so they are
+untouched.
+
+### How far off it is
+
+Typical miss is the root of the mean squared error of the margin, in points. Every season is predicted with weights fitted
+on earlier seasons only, each day from what was known that morning.
+
+| Season | Games | Site's ratings | This model | On games with a line: model | Closing line |
+|---|---|---|---|---|---|
+| 2018-19 | 5,600 | 11.61 | 11.14 | 11.13 | 11.15 |
+| 2019-20 | 5,328 | 11.78 | 11.17 | 11.15 | 11.15 |
+| 2020-21 | 3,948 | 12.04 | 11.55 | 11.55 | 11.50 |
+| 2021-22 | 5,475 | 11.44 | 11.02 | 11.01 | 11.00 |
+| 2022-23 | 5,715 | 11.67 | 11.13 | 11.13 | 11.13 |
+| 2023-24 | 5,726 | 11.74 | 11.16 | no lines | |
+| 2024-25 | 5,764 | 11.91 | 11.23 | no lines | |
+| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |
+| **2023-24 to 2025-26** | 17,242 | **11.92** | **11.25** | | |
+| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.01 | 12.01 | 11.75 |
+
+- November 11.98, later 11.05. It picks the winner in 73.0% of games. On 2025-26's 4,766 games with a line it picks 70.9%, the line 70.8%.
+- **It does not beat the closing line.** Over 30,748 games of past seasons it is .007 points worse (95% range −.017 to .029),
+  but most of those are the seasons its settings were chosen on, and some old lines are wrong. This season it is 0.26 worse,
+  most of it in the first two weeks.
+- Win odds over 2023-26: favorites said to win 55.0, 64.8, 74.8, 84.8 and 95.4% won 55.7, 64.7, 75.1, 86.5 and 96.0%.
+  So far this season they are looser: 70 to 80% favorites won 70% of 322 games.
+- Total points: 17.09 against the line's 16.81.
+
+### Beside EvanMiya, KenPom and Torvik
+
+EvanMiya's blog graded the three on Oct 6, 2026 (blog.evanmiya.com, "CBB Supercomputers Square Off"; Adam sent the
+images). Its rules, on our replay: scores rounded to whole numbers, every D1 game.
+
+| Season | This model (games) | EvanMiya (games) | Best blend of the three |
+|---|---|---|---|
+| 2023-24 | 11.17 (5,726) | 11.343 (5,698) | 11.306 |
+| 2024-25 | 11.23 (5,764) | 11.382 (5,727) | 11.330 |
+| 2025-26 | 11.37 (5,752) | 11.526 (5,732) | 11.478 |
+
+- The two sets of games are as hard as each other: calling every game even misses by 15.6 in both.
+- **Theirs were logged before the games. Ours is a replay**, by a model built after those seasons. Say so wherever this is quoted.
+- **Preseason order** against final league standings (`forecast.standings`, 94 leagues, 1,090 teams; lower is better):
+  this model .842, EvanMiya .858, KenPom .860, Torvik .889. **Call it level, not ahead.** Our past rosters are the men who
+  went on to play. With the 50 or so regulars a season who were on ESPN's roster and never played put back in, ours is
+  .848, and chance alone moves that by about .04 either way. (Seniors and graduates on ESPN's old rosters who never
+  appeared again are left out: ESPN had not taken them off.)
+- What a perfect preseason would still miss: with every man's value and minutes known, .69. Newcomers cost as much as
+  returners: knowing either group exactly is worth about .07.
+
+### Limits
+
+- Settings were chosen on 2018-19 to 2022-23. The 2023-26 seasons had been looked at once with an earlier version, so they
+  are not perfectly unseen. 2026-27's results were seen while the model was built and used to choose nothing. They were looked at again for each round of ideas below.
+- The past seasons are a replay. Only the locked games are predictions made in public.
+- Its worst games are this season's openers, where big favorites win by more than it says: the gap between the top
+  conferences and the rest has grown from 17.4 points in 2022-23 to 24.1.
+- It does not read injury news. It reacts once a regular has missed a game. In the first game one of a team's top three men
+  (worth 2 or more per 100) misses, about 4% of games, that team falls 1 to 2 points short of what is said. ESPN's free
+  injury lists for college teams are empty. The first game back, a team does about 1.5 points better than said. Telling the
+  model who sat out before every game of 2023-24 to 2025-26 moves its typical miss by .005, so injury news would help
+  single games and not the record. The leagues' official availability reports are not used: no terms allowing it were found.
+- About two thirds of this season's gap to the line is in games where a team had played two or fewer. A team's first game is
+  forecast without its roster. With it, openers of eight past seasons go from 12.61 to 12.23 (the men who went on to play,
+  so a little flattered). For next fall: read ESPN's preseason rosters, which its public address serves by season.
+- This season, where it and the line are 4 or more points apart, it had the right side in 45% of 175 games.
+- Betting lines are never an input. Learning from past lines would have been worth .02 to .05.
+
+### Tried on 2018-19 to 2022-23, no real gain, left out
+
+Weighing recent games more, a blowout trim, separate luck for offense and defense, two-point luck, turnovers, a prior
+that fades faster for teams with few returners, distance to neutral floors, home court by month, weights that favor recent
+seasons, gradient boosting (11.244 against the linear step's 11.232), and averaging in a second kind of model: a running Elo rating,
+the players added up, or trees (Dec 25; none moves 2023-24 to 2025-26 by more than .007, and Elo makes it worse). Mixing
+in the closing line beat the line by .02 in 2025-26 and lost to it by .06 this season.
+
+**Preseason (Dec 25).** In: small trees on each man's forecast beyond the ridge line (his miss 3.37 to 3.31 per 100 over
+2023-26), what is known of newcomers (school's level, age, size, from abroad, a few minutes last season), a team's best man,
+best three and bench, minutes missed last season, last season's finish and the three seasons before the last three. Out:
+RAPM, on-off, ESPN's BPI, moving leagues, average age, trees or a kernel in place of the team step, fitting within leagues.
+
+**Matchups (Dec 25).** Change in the typical miss on 2023-24 to 2025-26; the error of each is about .001 to .005.
+
+| Idea | Change |
+|---|---|
+| Every style against every style (121 pairs: threes against three-point defense, and so on) | +.0001 |
+| How a team did against opponents of today's style | .0000 |
+| An earlier meeting this season; meetings in past seasons | −.0005; .0000 |
+| Coach against coach | .0000 |
+| Guards, wings and bigs against the other side's defenders, spot by spot | −.0016 to +.0006 |
+| Height, overall and by spot; age; best player; bench | −.0004 to +.0021 |
+| Shot zones against shot zones, the nearest thing to play types, even with whole-season numbers | +.002 to +.005 |
+| **What each rating is made of (`Parts`)** | **−.011, in** |
+| **Coaches' records against the preseason forecast, and the player-by-player preseason** | **−.016, in** |
+
+Rest beyond a back-to-back (2 to 10 or more days off) moves nothing. A back-to-back costs about 1.7 points.
+
+### Which games fool it (Dec 26)
+
+45,542 games, 2018-19 to 2026-27, each split into what was known before and what happened.
+
+- **Threes are 34% of the miss**, twos 22%, turnovers 10%, rebounds 10%, free throws 4%; 80% can be explained. In the worst
+  5% (22 points or more off) the team that beat the number shot 44.1% from three, its opponent 24.6%, the average being 33.8%.
+  In 1,912 upsets of favorites by 8 or more: underdog 39.1%, favorite 29.0%. Had both teams shot as they usually do from
+  three, the typical miss would be 9.13. That is hindsight, not something to predict with.
+- **Three-heavy games are wilder, not biased.** Typical miss by fifths of the threes both teams usually take and allow: 10.85,
+  11.05, 11.38, 11.49, 11.43 (six seasons). The gap is what shot counts alone imply: 12.6 more squared points expected, 11.6 seen.
+- **A miss size of its own for each game: tried, left out.** Trained on earlier seasons, tested on 30,666 games from 2021-22 on.
+  Three-point attempts alone change the log loss of the win odds by -.015 per 1,000 games, give or take .039, and the odds by
+  0.2 points on average. With pace, mismatch and fouls the odds get worse (+.195, give or take .084), and knowing the attempts
+  in advance does not help either. The 80% range gets slightly more honest: it holds 81.9% of the calmest fifth and 79.8% of the
+  most three-heavy now, 80.6% of both after. That is 13.9 points either way against 14.6, too little to mark a game as harder to call.
+- No style of team beats its number on average, and no team keeps doing it: a team's average miss in one half of a season says
+  nothing about the other half (correlation .00), and the spread between teams is what luck gives (2.04 against 2.03).
+- Favorites from the top conferences have beaten others by about a point more than said in the last four seasons. Correcting
+  for it is worth under .01.
+
+### Checks
+
+- **No look-ahead.** `forecast.py leak` deletes the future and scrambles the day's own results: on 12 dates from 2018 to
+  2026 no prediction moves at all. `test_forecast.py` repeats it on two dates, and plants a leak to prove the test sees one.
+- **A second calculation.** `forecast.py second` refits every rating with a different solver: correlation .998 or better,
+  typical miss within .05, and never more than 6.3 points apart on one game (2.8 after November).
+- **The page's path.** `test_predictions.py` makes one past day's predictions through the page's code and gets the replay's.
+- Old closing lines (before 2023-24) name the wrong favorite in 20 to 110 games a season. `forecast.closing` turns them
+  round for these tests. The files on the site still have them wrong.
+
+### How the record is kept
+
+`predictions.py` runs after every college refresh and writes `public/cbb/predictions/`. Each coming D1 game is predicted
+again by every run until an hour before tip; then its row in `locked-<season>.json.gz` never changes. The scoreboard
+counts only those rows. Games before the first locked one are a replay, kept apart and labelled (the season list says "replay", and "How it works" says how it was made).
+
+**"How accurate?"** (`05e-accuracy.js`) draws every graded game. `games-<locked or replay>-<season>.json.gz` holds one season in
+columns: teams, day, neutral court, margin and win chance as predicted, final score, closing line (margins in tenths), threes
+made and taken, and the miss of the team ratings alone over every game and over those with a line. `accuracy.json.gz` lists them. Each
+refresh rewrites the locked file and refuses to publish if it disagrees with the scoreboard. The page opens on the replay
+until 100 locked games are graded, then on the record, and never adds the two together.
+
+
+- Void, never counted, and said on the page: a tip moved ahead of its lock, or a changed site or opponent. Finals with no
+  locked row are counted and said too.
+- A failed check writes nothing. The tab keeps its last good file, `cbb-predictions` goes red in the Control Room, and
+  the rest of CBB Savant still publishes.
+- **Shipped as 1.9.0** on Adam's go, Dec 26, 2026 (PR 351), after a `mode=dry` refresh: the cloud asks ESPN's scoreboard itself.
+- **Each fall:** `forecast.py train <season>`, and `predictions.py past <the season just finished>` for its replay in the charts. The page refuses last season's weights.
+
 ## What's new in 1.7.0 (Dec 2026): 22 stats ESPN's play-by-play already held
 
 | Stats | From | Low sample under |

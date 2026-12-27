@@ -399,7 +399,7 @@ async function settleLobby(code, group, orders, meta = {}) {
     voters: orders.length, abstained: meta.abstained || [], round: meta.round || 0,
     ballots: meta.ballots || [], tally,
     moved: consensus.map((id) => ({
-      id, delta: Math.round(delta[id] || 0), rating: Math.round(ratings[id] + (delta[id] || 0)),
+      id, delta: Math.round(delta[id] || 0) + 0, rating: Math.round(ratings[id] + (delta[id] || 0)),
     })),
   }
   return (await commitSettle(code, result.round, result, tape, moves)) ? { result } : null
@@ -822,7 +822,7 @@ export default async function handler(req, res) {
 
       res.status(200).json({
         ok: true, daily: isDaily, total,
-        moved: order.map((id) => ({ id, delta: Math.round(delta[id]), rating: Math.round(ratings[id] + delta[id]) })),
+        moved: order.map((id) => ({ id, delta: Math.round(delta[id]) + 0, rating: Math.round(ratings[id] + delta[id]) })),
         averages,
       })
       return

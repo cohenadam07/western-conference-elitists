@@ -80,8 +80,9 @@ def recency(days):
     return np.clip(1.0 - np.maximum(days - 40.0, 0.0) * 0.01, 0.6, 1.0)
 
 
-def fit(gm, asof, prior=None, home=HOME, blowout=BLOWOUT, prior_games=PRIOR_GAMES, recency_on=True):
-    """gm: game_table rows before asof. prior: {team: (adjO, adjD, tempo)}. -> DataFrame by team."""
+def fit(gm, asof, prior=None, home=HOME, blowout=BLOWOUT, prior_games=PRIOR_GAMES, recency_on=True, fade=FADE_GAMES):
+    """gm: game_table rows before asof. prior: {team: (adjO, adjD, tempo)}. -> DataFrame by team.
+    fade: the game at which the prior is gone (forecast.py passes its own)."""
     teams = sorted(set(gm.home) | set(gm.away) | set(prior or ()))
     ix = {t: i for i, t in enumerate(teams)}
     n = len(teams)
@@ -110,7 +111,7 @@ def fit(gm, asof, prior=None, home=HOME, blowout=BLOWOUT, prior_games=PRIOR_GAME
         for t, v in prior.items():
             i = ix[t]
             po[i], pd_[i], pt[i] = v
-            k[i] = prior_games * max(0.0, (FADE_GAMES - gp[i]) / FADE_GAMES)
+            k[i] = prior_games * max(0.0, (fade - gp[i]) / fade)
     W = np.zeros(n)
     np.add.at(W, h, w)
     np.add.at(W, a, w)
