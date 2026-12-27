@@ -78,6 +78,27 @@ class Names(unittest.TestCase):
         t = "(05:01) No Huddle-Shotgun #7 M.McIvor pass incomplete short left"
         self.assertEqual(self.ids([miss(7), miss(text=t)], box([(7, "Maverick McIvor", 2)])), [7, 7])
 
+    def test_the_text_spells_him_another_way(self):
+        men = [(7, "Jeff Van Camp", 9), (8, "David Kooi", 9)]
+        for t in ("Jeff Vancamp pass incomplete.", "Jeff Vancamp deep in pass complete to Bo Ray", "J. Van Camp pass incomplete", "Jeff Van Camp sacked by Bo Ray"):
+            self.assertEqual(self.ids([miss(text=t)], box(men)), [7], t)
+        self.assertEqual(self.ids([miss(text="Cameron Higins flag pass incomplete to Bo Ray")], box([(7, "Cameron Higgins", 9), (8, "David Kooi", 9)])), [7])
+        self.assertEqual(self.ids([miss(text="Raymond Maples post pass incomplete")], box([(7, "Raymond Johnson Maples", 9), (8, "David Kooi", 9)])), [7])
+
+    def test_two_men_who_could_be_meant_are_nobody(self):
+        self.assertEqual(self.ids([miss(text="J. Smith pass incomplete")], box([(7, "John Smith", 9), (8, "Jake Smith", 9)])), [None])
+
+    def test_a_touchdown_text_starts_with_the_catch(self):
+        t = "Bru McCoy 32 Yd pass from Hendon Hooker (Chase McGrath Kick)"
+        self.assertEqual(self.ids([miss(text=t)], box([(7, "Hendon Hooker", 9), (8, "Bru McCoy", 9)])), [7])
+
+    def test_team_is_the_team_in_small_letters_too(self):
+        self.assertEqual(self.ids([miss(text="Team pass incomplete.")], box([(7, "Hendon Hooker", 1)])), [None])
+
+    def test_a_box_score_with_nobody_in_it_asks_the_teams_other_games(self):
+        d = P.finish(frame([miss(text="Bo Ray pass incomplete")]), None, pd.concat([box([(8, "David Kooi", 9)]), box([(7, "Bo Ray", 9)]).assign(game_id=2)]))
+        self.assertEqual([None if pd.isna(x) else int(x) for x in d.passer], [7])
+
     def test_a_run_goes_to_the_man_the_text_names(self):
         rows = [run(3), run(text="Aaron Young run for 6 yds to the ODU 40"), run(text="D Four run for 2 yds to the ODU 42")]
         self.assertEqual(self.ids(rows, box(runs=[(3, "D Four", 9), (4, "Aaron Young", 9)]), "rusher"), [3, 4, 3])

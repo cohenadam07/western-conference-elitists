@@ -20,6 +20,7 @@ older seasons ESPN's score often ticks over one or two rows early (a plain
 "Rush" row shows +7), which was measured on 2008 before this was written.
 """
 import re
+from difflib import SequenceMatcher
 import sys
 import numpy as np
 import pandas as pd
@@ -416,9 +417,10 @@ def check_tries(d, season):
 # ---------------------------------------------------------------- plays with no man on them (B552, B553)
 # ESPN leaves the passer or the rusher off some plays, or puts its own negative "team" id there. The box score knows the
 # man. A play its text gives to "TEAM" is the team's, in the box score too, and stays so.
-_TEAM_PLAY = re.compile(r"^\s*(?:\(\d+:\d+\)\s*)?TEAM\b")
-_RUNNER = re.compile(r"^\s*(?!run\b|rush\b)(\S.*?)\s+(?:run|rush)\b", re.I)
-_PASSER = re.compile(r"^\s*(?!pass\b|sacked\b)(\S.*?)\s+(?:pass|sacked)\b", re.I)
+_TEAM_PLAY = re.compile(r"^\s*(?:\(\d+:\d+\)\s*)?TEAM\b", re.I)          # "Team pass incomplete." to 2012
+_RUNNER = re.compile(r"^\s*(?!run\b|rush\b|scramble\b)(\S.*?)\s+(?:run|rush|scramble)\b", re.I)
+# a touchdown's text starts with the catch: "Bru McCoy 32 Yd pass from Hendon Hooker (Chase McGrath Kick)"
+_PASSER = re.compile(r"\bpass from\s+(?P<td>[^(,]+?)\s*(?:\(|,|$)|^\s*(?!pass\b|sacked\b)(?!.*\bpass from\b)(\S.*?)\s+(?:pass|sacked)\b", re.I)
 
 
 def name_key(n):
@@ -428,6 +430,36 @@ def name_key(n):
 
 def surname(n):
     return (name_key(str(n or "").replace(".", " ")).split() or [""])[-1]
+
+
+# What the text puts between the man and "pass" or "run": the route to 2012 ("Daryll Clark slant pass"), the yards since.
+_ROUTE = {"deep", "slant", "post", "in", "out", "flag", "swing", "shovel", "sideline", "screen", "flea", "flicker", "yd", "yard", "yards"}
+
+
+def text_key(n):
+    w = name_key(str(n or "").replace(".", " ")).split()        # "M.McIvor"
+    while len(w) > 2 and w[-1] in _ROUTE:
+        w.pop()
+    return " ".join(w)
+
+
+def who_is(key, men, near=True):
+    """The one man of men ({pid: name key}) a name in the text means, or None. The text and the box spell some men two ways:
+    "Jeff Vancamp" and "Jeff Van Camp", "Raymond Maples" and "Raymond Johnson Maples", "J. Gibbs", "Cameron Higins". The first
+    way of reading it that fits anybody has to fit one man only."""
+    w = (key or "").split()
+    if len(w) < 2:
+        return None
+    ways = [lambda k: k == key, lambda k: k.replace(" ", "") == key.replace(" ", ""),
+            lambda k: k.split()[0] == w[0] and k.split()[-1] == w[-1] and 2 in (len(w), len(k.split()))]    # not Sam E. for Sam B.
+    if near:
+        ways += [lambda k: k.split()[-1] == w[-1] and k[0] == w[0][0] and 1 in (len(w[0]), len(k.split()[0])),
+                 lambda k: k.split()[0] == w[0] and SequenceMatcher(None, k, key).ratio() >= 0.9]
+    for same in ways:
+        fit = [p for p, k in men.items() if k and same(k)]
+        if fit:
+            return fit[0] if len(fit) == 1 else None
+    return None
 
 
 def box_men(pb, season):
@@ -450,7 +482,8 @@ SLACK = 2                       # ESPN's plays and box differ by a throw or two 
 
 def name_plays(d, pb):
     """Fills d.passer and d.rusher where ESPN has none, in place. First the man the text names, when the team's box score
-    has one man of that name; then, for what is left, the one man whose box score has more than the plays give him, as
+    has one man of that name, or else, as some box scores are missing or short, when its box scores of the season do; then,
+    for what is left, the one man whose box score has more than the plays give him, as
     long as his box score has room for all of them (SLACK more when he is the only man in it). Two men short, or a text
     that names somebody else: it stays unnamed."""
     if pb is None or not len(pb) or not len(d):
@@ -463,15 +496,17 @@ def name_plays(d, pb):
         need = (d.cat == cat) & d[col].isna() & ~team & (~d.f_kneel if cat == "rush" else True)
         if not need.any() or not len(men):
             continue
-        byname = men.groupby(["game_id", "off", "key"]).pid.agg(["first", "size"])
+        ingame = {k: dict(zip(m.pid, m.key)) for k, m in men.groupby(["game_id", "off"])}
+        inyear = {k: dict(zip(m.pid, m.key)) for k, m in pd.concat([qbs, rbs]).groupby("off")}
         last = {}                               # the surname the text gives, for the plays it does not settle
         for i in d.index[need]:
             m = pat.search(str(d.text[i] or ""))
             if m:
-                last[i] = surname(m.group(1))
-            k = (d.game_id[i], d.off[i], name_key(m.group(1))) if m else None
-            if k in byname.index and byname.at[k, "size"] == 1:
-                d.at[i, col] = byname.at[k, "first"]
+                key = text_key(next(g for g in m.groups() if g))
+                last[i] = surname(key)
+                pid = who_is(key, ingame.get((d.game_id[i], d.off[i]), {})) or who_is(key, inyear.get(d.off[i], {}), near=False)
+                if pid:
+                    d.at[i, col] = pid
         # what the plays give each man already, counted as the box counts it: throws without sacks, runs with them
         if cat == "pass":
             got = d[(d.cat == "pass") & ~d.f_sack & live & d.passer.notna()].groupby(["game_id", "off", "passer"]).size()
