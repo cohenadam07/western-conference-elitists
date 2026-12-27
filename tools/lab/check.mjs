@@ -270,6 +270,8 @@ test('CBB: values and percentiles equal the CBB Savant card (M.row), position an
       for (let i = 0; i < d.id.length; i += step) {
         for (const [pool, pn] of [['pos', 'pos'], ['league', 'all']]) {
           const r = M.row(doc, reg, st, i, { poolName: pn })
+          // no position on file (27 older player-seasons): the card falls back to all of D1 and says so, the Lab leaves it blank
+          if (pn === 'pos' && !doc.players[i][3] && !st.pool) { assert.match(r.pool.widened, /^no position on file/); assert.equal(R.pct(st.key, i, pool), null); continue }
           assert.equal(r.pool.widened, null, `${s} ${st.key}: pool widened`)
           if (r.tracked) assert.equal(d.v[st.key][i] + 0, r.value + 0, `${s} ${doc.players[i][1]} ${st.key} value`)
           else assert.equal(d.v[st.key][i], null, `${s} ${doc.players[i][1]} ${st.key} should be blank`)

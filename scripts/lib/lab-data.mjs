@@ -552,6 +552,7 @@ export function buildCbbLab({ publicDir }) {
     key: s.key, label: s.label, group: s.group, sub: '', unit: CBB_UNITS[s.unit] || s.unit, lower: !!s.lower,
     since: s.start, thr: s.k || 0, ctx: s.kind === 'context',
     what: s.what || '', formula: s.formula || '', source: s.source || '', sample: s.note || '',
+    ...(s.pool === 'all' ? { pool: 'league' } : {}), // the player rating: against all of D1 whatever pool is picked, as on the card
   }))
   const byKey = new Map(reg.stats.map((s) => [s.key, s]))
   const seasons = idx.seasons.map((s) => s.season).sort().reverse()

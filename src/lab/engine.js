@@ -297,6 +297,8 @@ export function makeRanker(d, stats, opts) {
   function pct(key, i, pool, cohort) {
     const col = values(key)
     if (!col || miss(col[i]) || outOf(key).has(i)) return null
+    // a stat with one pool of its own (the CBB player rating) is never ranked inside a position
+    if (pool === 'pos' && byKey.has(key) && byKey.get(key).pool === 'league') pool = 'league'
     // stored percentiles (International): used as published, raw values only
     if (pool !== 'cohort' && d.pc && d.pc[pool] && d.pc[pool][key] && !settledOn(key)) return d.pc[pool][key][i]
     const sp = sortedPool(key, pool === 'pos' ? 'league' : pool, cohort)
