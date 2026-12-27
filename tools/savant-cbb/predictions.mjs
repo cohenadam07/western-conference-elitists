@@ -86,7 +86,7 @@ test('the three seasons say what COLLEGE-BASKETBALL-SAVANT.md says', () => {
 })
 
 test('a replayed game is never shown as part of the record', () => {
-  assert.ok(src.includes('This is a replay, not the public record.') && src.includes("(PD.score.n?'Locked before tip. ':'Replayed. ')"))
+  assert.ok(src.includes('Past seasons</b> were tested after the fact') && src.includes("(PD.score.n?'Locked before tip. ':'Replayed. ')"))
   if (D.score.n) assert.ok(D.score.n <= D.score.locked, 'more games graded than were ever locked')
   const A = P(D), live = { f: 'games-locked-2026-27', season: '2026-27', kind: 'locked', first: '2026-12-28', last: '2027-01-09', won: 1, picks: 2, miss: 9 }
   assert.equal(A.source({ files: [{ ...live, n: 99 }, ...INDEX.files] }).k, 'all', 'under 100 games the page opens on the replay')

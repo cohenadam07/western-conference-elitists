@@ -135,7 +135,7 @@ Rest beyond a back-to-back (2 to 10 or more days off) moves nothing. A back-to-b
 
 `predictions.py` runs after every college refresh and writes `public/cbb/predictions/`. Each coming D1 game is predicted
 again by every run until an hour before tip; then its row in `locked-<season>.json.gz` never changes. The scoreboard
-counts only those rows. Games before the first locked one are a replay, kept apart and labelled.
+counts only those rows. Games before the first locked one are a replay, kept apart and labelled (the season list says "replay", and "How it works" says how it was made).
 
 **"How accurate?"** (`05e-accuracy.js`) draws every graded game. `games-<locked or replay>-<season>.json.gz` holds one season in
 columns: teams, day, neutral court, margin and win chance as predicted, final score, closing line (margins in tenths), threes
