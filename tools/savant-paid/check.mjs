@@ -1464,6 +1464,11 @@ test('own title gate: every team, played out again on other random numbers', asy
     if (Math.abs(x.good - two.teams[k][1]) > 0.02) bad.push(`${k} is ${x.good} points a game against ${two.teams[k][1]}`)
   }
   for (const [k, v] of Object.entries(two.without)) { const [team, less] = k.split(' '), p = HOME.teams[team].without[''][(+less - HOME.from) / HOME.step]; if (far(p, v)) bad.push(`${team} with ${less} points taken away ${p} against ${v}`) }
+  for (const [k, [id, game, next, left]] of Object.entries(two.first)) {
+    const f = HOME.teams[k].first; if (!f) { bad.push(`${k}: no best man`); continue }
+    if (f.id !== id || Math.abs(f.game - game) > 0.002 || Math.abs(f.next - next) > 0.002) bad.push(`${k}'s best man is ${f.id} at ${f.game} over ${f.next}, against ${id} at ${game} over ${next}`)
+    const p = Object.values(f.without)[0][(4 - HOME.from) / HOME.step]; if (left != null && !HOME.back[id] && far(p, left)) bad.push(`${k} with 4 points of its best man's gone ${p} against ${left}`)
+  }
   assert.deepEqual(bad, [])
 })
 test('own title gate: the chances add to one, less is never better, and each man reads his own team', async (t) => {
@@ -1472,10 +1477,12 @@ test('own title gate: the chances add to one, less is never better, and each man
   assert.equal(HOME.season, NOW)
   if (process.env.SAVANT_GATE) assert.equal(HOME.through, JSON.parse(gunzipSync(readFileSync(path.join(PUB, 'bcs', 'data', 'games', NOW + '.json.gz')))).rows.map((r) => r).reduce((m, r) => { const d = r.find((x) => /^\d{4}-\d\d-\d\d$/.test(x)); return d > m ? d : m }, ''), 'not made from the latest games')
   assert.ok(Math.abs(Object.values(HOME.teams).reduce((a, x) => a + x.odds, 0) - 1) < 1e-3)
-  for (const [k, x] of Object.entries(HOME.teams)) for (const [day, c] of Object.entries(x.without)) {
+  for (const [k, x] of Object.entries(HOME.teams)) for (const [day, c] of [...Object.entries(x.without), ...Object.entries(x.first.without)]) {
     assert.equal(c.length, 11, k); assert.ok(Math.abs(c[at] - x.odds) < 1e-9, `${k} ${day}: nothing taken away is the team as it is`)
     c.forEach((v, i) => assert.ok(v >= 0 && v <= 1 && (!i || v <= c[i - 1] + 1e-9), `${k} ${day}: a better chance with less`))
   }
+  // losing the best man costs at least as much as losing the same points off the bench (luck of the runs aside)
+  for (const [k, x] of Object.entries(HOME.teams)) if (x.first.without['']) x.first.without[''].forEach((v, i) => assert.ok(v <= x.without[''][i] + 0.004, `${k}: ${v} without its best man, ${x.without[''][i]} without as much from the others`))
   let n = 0
   for (const r of S.all) {
     const o = r.home, w = two.home[r.id]
@@ -1498,6 +1505,9 @@ test('his own team, by hand', () => {
   // out for the season: nothing is his. A man worse than who would play for him: the team is better without him
   assert.deepEqual([c.gone, c.odds, c.now, c.rank], [true, 0, 0.3, undefined]); near(d.odds, 0.3 - (0.3 + 0.15 * (1.74 - 0.5325) / 2)); assert.equal(e, null); assert.equal(f, null)
   assert.deepEqual([a.rank, b.rank, d.rank, a.of], [1, 2, 3, 3])
+  // the best man reads his own line, and nobody else does
+  { const first = { id: 'a', game: 3, next: 1, without: { '': [0.6, 0.45, 0.3, 0.1, 0.05, 0.02, 0, 0, 0, 0, 0] } }, T = { season: 'x', all: [man('a', 3), man('g', 3)] }; SP.homeTitles(T, { ...H, teams: { AAA: { ...H.teams.AAA, first } } })
+    near(T.all[0].home.without, 0.1 - 0.05 * 0.57125); near(T.all[1].home.without, 0.2 - 0.1 * 0.57125) }
   for (const bad of [null, { season: 'x', hold: 'no' }, { ...H, season: 'y' }]) { const T = { season: 'x', all: [man('a', 3)] }; SP.homeTitles(T, bad); assert.equal(T.all[0].home, null) }
 })
 test('own_title.py by hand: who is missed, who is out, a schedule cut short, and a season with one team left standing', () => {
@@ -1522,6 +1532,15 @@ left = [('2027-04-01', teams[n], teams[29 - n], False) for n in range(15)]
 S = O.Season(teams, {t: 60 if t == 'BOS' else 40 for t in teams}, left, {t: 40.0 * (t == 'BOS') for t in teams}, off=0, runs=2000)
 p = S.without('BOS', 0); q = S.without('BOS', 80)
 print(json.dumps([round(float(p[S.k['BOS']]), 3), float(q[S.k['BOS']]), round(float(p.sum()), 6), round(float(q.sum()), 6)]))
+# two level teams, one led by a man worth 9 a game: in the playoffs that is .6 x 9 more; take him away and the next man, worth 2, leads
+best = {t: (9.0, 2.0) if t == 'BOS' else (2.0, 2.0) for t in teams}
+S = O.Season(teams, {t: 40 for t in teams}, left, {t: 0.0 for t in teams}, off=0, runs=4000, best=best); k = S.k['BOS']; seen = []
+real = S.playoffs; S.playoffs = lambda rank, true: (seen.append(true[0].copy()), real(rank, true))[1]
+S.without('BOS', 0); S.without('BOS', 9, first=True); S.without('BOS', 9); o = S.k['NYK']
+print(json.dumps([round(float(v[k] - v[o]), 4) for v in seen]))        # .6 x 7; then -.8 x 9 and no lead; then his points gone and his lead kept
+top = O.leaders(g, men, {1: 0, 2: 4, 3: 9, 4: 0}, {3: '2027-03-01'}, '2027-04-20')['A']; late = O.leaders(g, men, {1: 0, 2: 4, 3: 9, 4: 0}, {3: '2027-05-01'}, '2027-04-20')['A']
+print(json.dumps([top[0][1], top[1][1], late[0][1], late[1][1]]))
+print(json.dumps([round(O.strengths([('2026-11-01', 'A', 'B', m, False, '1'), ('2026-11-03', 'B', 'A', -m, False, '2')] * 2, {t: {i: [120.0, 4, '2026-11-03']} for t, i in (('A', 1), ('B', 2))}, {}, {1: 0, 2: 0})[0]['A'], 2) for m in (20, 25, 60)]))
 # ESPN out of reach: last week's schedule less what has been played stands; one that is short a game does not
 def broken(*a): raise OSError('no list')
 O.fetch_schedule = broken
@@ -1532,7 +1551,7 @@ except ValueError as e: print(json.dumps(str(e)[:46]))`
   const r = spawnSync('python3', ['-c', code], { cwd: ROOT, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
   const got = r.stdout.trim().split('\n').filter((x) => /^[[\d"]/.test(x)).map((x) => JSON.parse(x))
-  assert.deepEqual(got, [[3.5, -3.5], 2.793333, [0, '2027-03-01', 0], [1, 0, 1, 1], 1230, 'the schedule does not give every team 82 games'])
+  assert.deepEqual(got, [[3.5, -3.5], 2.793333, [0, '2027-03-01', 0], [1, 0, 1, 1], [4.2, -7.2, -3], [3, 2, 2, 1], [1.54, 1.92, 1.92], 1230, 'the schedule does not give every team 82 games'])
 })
 /* Two stretches of one game, 720 to 600 and 600 to 480 on the clock; home man 5 gives way to 6. From mid-range home man 1 goes 3 for 4 in the first, the last on
    the very second of the change, and 2 goes 0 for 2 in the second: the league shoots 50%, 1 is (3 + 30) / 64 = .5156, 2 is 30 / 62 = .4839. How often each shoots,
@@ -1623,7 +1642,10 @@ test('title chances on past seasons: what is said of them is what was measured',
   const off = +text('pipeline', 'basketball', 'contract_value', 'own_title.py').match(/^OFF = ([\d.]+)/m)[1]
   for (const x of [T.after_28_games, T.after_55_games]) {
     assert.ok(x.teams.n > 500 && Math.abs(x.teams.off - off) < 0.15, `teams were off by ${x.teams.off}, not ${off}`)
-    assert.ok(x.series.n > 250 && x.series.log_loss[off.toFixed(1)] < x.series.log_loss['1.5'] && x.series.log_loss['1.5'] < x.series.log_loss['0.0'])
+    // the two changes of Dec 27 2026 (a rout counted as 25, the best man counted again in the playoffs) against the way it was: series, conference winners, wins
+    const was = x.off.plain, now = x.off[off.toFixed(1)]
+    assert.ok(x.series.n > 250 && x.series.log_loss[off.toFixed(1)] < x.series.log_loss.plain - 0.005 && now.conferences.n >= 38 && now.conferences.log_score < was.conferences.log_score - 0.05 && now.wins_miss <= was.wins_miss + 0.005)
+    assert.ok(now.log_score < was.log_score + 0.04, 'champions, too few to settle it, are called no worse than luck allows')
     assert.ok(Math.abs(x.series.favorites_said - x.series.favorites_won) < 0.05)
   }
 })

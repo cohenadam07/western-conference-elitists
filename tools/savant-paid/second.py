@@ -348,7 +348,7 @@ def home(season, men, level):
         if due is None:
             out[i] = [None, None, None, t["odds"], None]
             continue
-        ys = t["without"][due or ""]
+        ys = (t["first"] if (t.get("first") or {}).get("id") == i else t)["without"][due or ""]
         left = [np.interp(h["game"] * x + h["minutes"] * minutes / 48, xs, ys) for x in (g, lo, hi)]
         out[i] = [*(t["odds"] - float(x) for x in left), t["odds"], place]
     at = placed({i: x[0] for i, x in out.items() if x[0] is not None and x[4] is not None})
