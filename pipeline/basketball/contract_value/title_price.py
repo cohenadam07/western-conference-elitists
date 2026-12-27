@@ -19,7 +19,7 @@ All five numbers are point.json's "free".
 
 What the price is for (Adam, Dec 26, 2026): "so teams can understand at what price players are worth it if they're trying to fit everyone into their salary cap and trying to build a contender."
 So it is a contender's, and not the market's. A sure title costs 1.35 of the cap (135% of it): at that price the players of the three best teams of a season, 2005-06 on, add up on average to the first
-apron, 1.267 of the cap in 2026-27, the most a contender can carry before it loses most ways to add a player. Pay a player more than his worth and somebody else on a roster like that has to be paid less
+apron, 1.267 of the cap in 2026-27, the most a contender can carry before it loses some ways to add a player. Pay a player more than his worth and somebody else on a roster like that has to be paid less
 than his. Until that day it was the price at which the whole league was worth its pay when nobody counts for more than his maximum (1.12 with the numbers of the time; tests.titles.levels.each).
 
 FREE, UNDER and TITLES: what wins (contender.py). Each was tried on every playoff game since 2005-06, on the champions and on every team's season. FREE was 6 until then, because contracts suit

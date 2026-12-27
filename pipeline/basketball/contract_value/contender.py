@@ -15,7 +15,7 @@ what teams paid. Winning says that man is 1 or 2 points behind. So the numbers a
                    season     how closely it goes with a team's margin over the season, correlation, the average season's
                  The one used does better than the contracts' (6 and half) on all three, and nothing tried beats it on all three.
   price          what a sure title costs so that the players of the three best teams of a season (by margin) add up to the first apron, the line a contender can't pass without losing
-                 most ways to add a player. One price for every season, as a share of the cap.
+                 some of the ways to add a player. One price for every season, as a share of the cap.
   behind         the men contenders pay the least: teams at +4 per 100 or better, men paid under 2.2% of the cap, how good they were (points per 100 against the average, by minutes).
 
   python3 pipeline/basketball/contract_value/contender.py FOLDER      about four minutes; FOLDER as in forecast_fit.py. It writes the tests, never the numbers: those are point.json's, by hand
