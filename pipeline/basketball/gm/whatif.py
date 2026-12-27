@@ -170,7 +170,7 @@ class Job:
                 c = TC.realized(team, y)
                 if c and P.get(y):
                     self.C[y] = [c['E'] - TC.delta_played(team, y, p) for p in GRID]
-            elif r['active'] and TC.projected(team, y, today=True):
+            elif r['active'] and not (TC.HELD_BACK and y == TC.NOW_SEASON) and TC.projected(team, y, today=True):
                 c = TC.projected(team, y, today=True)
                 self.C[y] = [c['chance'] - TC.delta_projected(team, y, p, today=True)[0] for p in GRID]
         self.m = []

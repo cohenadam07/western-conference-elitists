@@ -26,6 +26,7 @@ import concurrent.futures
 import datetime as dt
 import gzip
 import json
+import math
 import multiprocessing
 import os
 import re
@@ -48,8 +49,10 @@ TALENT = 0.7             # of the points their ratings add up to
 NEW = -1.5               # points per 100, for a man with no rating last season
 GAME, MINUTES = 0.87, 0.71      # what a team loses when he sits
 OFTEN = 15               # minutes a game, to be counted as missed
-OFF = 1.5                # points a game a team is really off from this, either way (one standard deviation)
+OFF = 2.5                # points a game a team is really off from this, either way (one standard deviation). Measured: 600 team-seasons since 2006-07
+                         # after 28 games were off by 2.5 the rest of the way, luck taken out, and 300 playoff series are called best with 2.5
 RUNS = 20000
+OFFS = (0.0, 1.5, OFF, 3.5)      # what the tests try
 TAKEN = np.arange(-4, 18, 2.0)      # points a game taken away
 EAST = set("ATL BOS BKN CHA CHI CLE DET IND MIA MIL NYK ORL PHI TOR WAS".split())
 ESPN = {"GS": "GSW", "NO": "NOP", "NY": "NYK", "SA": "SAS", "UTAH": "UTA", "WSH": "WAS"}
@@ -328,13 +331,36 @@ def case(job):
     base, _ = strengths(a, rotation(y, day), before, before)
     tally = lambda q: collections.Counter(g[1] if g[3] > 0 else g[2] for g in q)  # noqa: E731
     won, final, out = tally(a), tally(games), {}
-    for off in (0.0, OFF, 2.5):
+    for off in OFFS:
         s = Season(sorted(base), won, [(g[0], g[1], g[2], g[4]) for g in left], base, off=off, play_in=y >= 2020)
         p = s.without(s.teams[0], 0)
         lo, hi = np.quantile(s.wins, [0.1, 0.9], axis=0)
         real = np.array([final[t] for t in s.teams])
         out[off] = (p[s.k[champion]], p.max(), s.teams[int(p.argmax())] == champion, float(((s.wins.mean(0) - real) ** 2).mean()), float(((lo <= real) & (real <= hi)).mean()))
-    return y, n, champion, out
+    # the rest of the season, team by team: what was said, what came, over how many games; and every best-of-7 of its playoffs
+    rest, over = margins(left), collections.Counter(t for g in left for t in g[1:3])
+    mean = sum(base.values()) / len(base)
+    said = [(base[t] - mean, rest[t], over[t]) for t in base if over[t] >= 15]
+    t, c = table("games", y)
+    met = collections.defaultdict(list)
+    for r in sorted((r for r in t["rows"] if r[c["type"]] == "PO" and r[c["home"]]), key=lambda r: r[c["date"]]):
+        met[tuple(sorted((r[c["team"]], r[c["opp"]])))].append((r[c["team"]], r[c["margin"]] > 0))
+    series = []
+    for two, q in met.items():
+        a = q[0][0]
+        b = two[0] if two[1] == a else two[1]
+        w = sum(at == (home == a) for home, at in q)
+        if max(w, len(q) - w) == 4:
+            series.append((base[a] - base[b], w == 4))
+    return y, n, champion, out, said, series
+
+
+def seven(gap, off):
+    """The chance of a best-of-7 with home court and `gap` points a game more, each team really off by `off`."""
+    x, w = np.polynomial.hermite_e.hermegauss(31)
+    p, q = chance(PLAYOFF, gap + off * math.sqrt(2) * x), 1 - chance(PLAYOFF, -gap - off * math.sqrt(2) * x)
+    won = sum(math.comb(4, i) * p ** i * (1 - p) ** (4 - i) * math.comb(3, j) * q ** j * (1 - q) ** (3 - j) for i in range(5) for j in range(4) if i + j >= 4)
+    return float((won * w).sum() / w.sum())
 
 
 def test():
@@ -348,6 +374,14 @@ def test():
         out[f"after_{n}_games"] = {"seasons": len(q), "from": F.season(min(x[0] for x in q)), "to": F.season(max(x[0] for x in q)),
                                    "off": {str(off): {"log_score": round(float(-np.log(np.maximum(v[:, 0], 1e-4)).mean()), 3), "favorites_won": int(v[:, 2].sum()), "favorites_expected": round(float(v[:, 1].sum()), 1),
                                                       "wins_miss": round(float(np.sqrt(v[:, 3].mean())), 2), "wins_in_80_range": round(float(v[:, 4].mean()), 3)} for off, v in t.items()}}
+        s, was, over = np.array([v for x in q for v in x[4]], float).T
+        luck = 12.5 ** 2 / over                                 # a game's own spread, 12.5 points
+        gaps = [v for x in q for v in x[5]]
+        call = {off: np.array([seven(g, off) for g, _ in gaps]) for off in OFFS}
+        up = np.array([w for _, w in gaps], bool)
+        out[f"after_{n}_games"]["teams"] = {"n": len(s), "off": round(float(np.sqrt(((was - s) ** 2 - luck).mean())), 2)}
+        out[f"after_{n}_games"]["series"] = {"n": len(gaps), "log_loss": {str(off): round(float(-np.log(np.where(up, p, 1 - p)).mean()), 4) for off, p in call.items()},
+                                             "favorites_said": round(float(np.maximum(call[OFF], 1 - call[OFF]).mean()), 3), "favorites_won": round(float(np.where(call[OFF] > 0.5, up, ~up).mean()), 3)}
     out["champions"] = [[F.season(x[0]), x[2], round(float(x[3][OFF][0]), 3)] for x in r if x[1] == 28]
     with open(TESTS, "w", encoding="utf-8") as f:
         f.write(json.dumps(out, indent=1) + "\n")

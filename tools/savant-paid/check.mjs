@@ -1615,10 +1615,17 @@ print(json.dumps([len(got), bool(np.isfinite(v).all()), float(np.abs(v).max())])
   assert.ok(n > 450 && whole && most > 4 && most < 20, JSON.stringify([n, whole, most]))
 })
 test('title chances on past seasons: what is said of them is what was measured', () => {
-  const T = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'own_tests.json')), a = T.after_28_games, b = a.off['1.5']
+  const T = JSON.parse(text('pipeline', 'basketball', 'contract_value', 'own_tests.json')), a = T.after_28_games, b = a.off['2.5']
   assert.ok(a.seasons >= 20 && b.log_score < 2.2, 'no better than half of what a coin toss among thirty scores')
   assert.ok(Math.abs(b.favorites_won - b.favorites_expected) < 4 && b.wins_in_80_range > 0.65)
   assert.equal(T.champions.length, a.seasons)
+  // how far off a team really is, by three yardsticks: the setting is what 600 team-seasons say, it calls 300 playoff series better than less of it, and the favorites win about as often as said
+  const off = +text('pipeline', 'basketball', 'contract_value', 'own_title.py').match(/^OFF = ([\d.]+)/m)[1]
+  for (const x of [T.after_28_games, T.after_55_games]) {
+    assert.ok(x.teams.n > 500 && Math.abs(x.teams.off - off) < 0.15, `teams were off by ${x.teams.off}, not ${off}`)
+    assert.ok(x.series.n > 250 && x.series.log_loss[off.toFixed(1)] < x.series.log_loss['1.5'] && x.series.log_loss['1.5'] < x.series.log_loss['0.0'])
+    assert.ok(Math.abs(x.series.favorites_said - x.series.favorites_won) < 0.05)
+  }
 })
 test('a new deal: every first-year player drafted has his slot on file', () => {
   const rookies = NOWFILE.data[NOW].players.filter((p) => !OLD.seasons.some((s) => OLD.data[s].players.some((q) => q.id === p.id)))

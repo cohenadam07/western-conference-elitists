@@ -25,7 +25,7 @@ import second  # noqa: E402
 RUNS = 24000
 HOME, PLAYOFF = (0.5177, 0.1568), (0.5728, 0.1482)
 EAST = "ATL BOS BKN CHA CHI CLE DET IND MIA MIL NYK ORL PHI TOR WAS".split()
-SETTLE, TALENT, NEW, OFTEN, OFF = 22, 0.7, -1.5, 15, 1.5
+SETTLE, TALENT, NEW, OFTEN, OFF = 22, 0.7, -1.5, 15, 2.5
 
 
 def table(kind, season):

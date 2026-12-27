@@ -1345,7 +1345,7 @@ def season_titles(team, y, share):
         return [round(re['E'], 5), round(re['E0'], 5), round((re['E'] - 1 / re['n']) * share, 5), round(re['E'] * share, 5),
                 round(float(re['won']) * share, 5), round((float(re['won']) - re['E']) * share, 5)]
     p = TC.projected(team, y, today=True) if y > TC.LAST_PLAYED else None
-    if p:
+    if p and not (TC.HELD_BACK and y == TC.NOW_SEASON):
         return [round(p['chance'], 5), round(p['chance0'], 5), round((p['chance'] - 1 / TC.n_teams(y)) * share, 5), None, None, None]
     return [None] * 6
 

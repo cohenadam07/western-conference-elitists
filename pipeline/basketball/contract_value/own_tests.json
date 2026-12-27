@@ -6,26 +6,48 @@
   "to": "2025-26",
   "off": {
    "0.0": {
-    "log_score": 1.516,
-    "favorites_won": 10,
-    "favorites_expected": 9.5,
-    "wins_miss": 5.31,
-    "wins_in_80_range": 0.64
+    "log_score": 1.528,
+    "favorites_won": 9,
+    "favorites_expected": 9.4,
+    "wins_miss": 5.3,
+    "wins_in_80_range": 0.63
    },
    "1.5": {
-    "log_score": 1.555,
-    "favorites_won": 10,
+    "log_score": 1.565,
+    "favorites_won": 9,
     "favorites_expected": 8.5,
-    "wins_miss": 5.3,
-    "wins_in_80_range": 0.723
+    "wins_miss": 5.29,
+    "wins_in_80_range": 0.73
    },
    "2.5": {
-    "log_score": 1.619,
-    "favorites_won": 10,
+    "log_score": 1.628,
+    "favorites_won": 9,
     "favorites_expected": 7.3,
-    "wins_miss": 5.28,
+    "wins_miss": 5.27,
     "wins_in_80_range": 0.827
+   },
+   "3.5": {
+    "log_score": 1.726,
+    "favorites_won": 9,
+    "favorites_expected": 6.2,
+    "wins_miss": 5.26,
+    "wins_in_80_range": 0.912
    }
+  },
+  "teams": {
+   "n": 600,
+   "off": 2.54
+  },
+  "series": {
+   "n": 300,
+   "log_loss": {
+    "0.0": 0.5717,
+    "1.5": 0.5663,
+    "2.5": 0.5621,
+    "3.5": 0.5614
+   },
+   "favorites_said": 0.723,
+   "favorites_won": 0.7
   }
  },
  "after_55_games": {
@@ -34,128 +56,150 @@
   "to": "2025-26",
   "off": {
    "0.0": {
-    "log_score": 1.56,
-    "favorites_won": 7,
-    "favorites_expected": 8.7,
-    "wins_miss": 2.94,
-    "wins_in_80_range": 0.744
-   },
-   "1.5": {
     "log_score": 1.577,
     "favorites_won": 7,
-    "favorites_expected": 7.9,
+    "favorites_expected": 8.8,
     "wins_miss": 2.94,
-    "wins_in_80_range": 0.807
+    "wins_in_80_range": 0.746
+   },
+   "1.5": {
+    "log_score": 1.593,
+    "favorites_won": 7,
+    "favorites_expected": 8.0,
+    "wins_miss": 2.93,
+    "wins_in_80_range": 0.805
    },
    "2.5": {
-    "log_score": 1.64,
-    "favorites_won": 8,
+    "log_score": 1.652,
+    "favorites_won": 7,
     "favorites_expected": 6.9,
     "wins_miss": 2.94,
     "wins_in_80_range": 0.861
+   },
+   "3.5": {
+    "log_score": 1.732,
+    "favorites_won": 7,
+    "favorites_expected": 5.9,
+    "wins_miss": 2.94,
+    "wins_in_80_range": 0.921
    }
+  },
+  "teams": {
+   "n": 562,
+   "off": 2.52
+  },
+  "series": {
+   "n": 285,
+   "log_loss": {
+    "0.0": 0.55,
+    "1.5": 0.5465,
+    "2.5": 0.5446,
+    "3.5": 0.5463
+   },
+   "favorites_said": 0.722,
+   "favorites_won": 0.716
   }
  },
  "champions": [
   [
    "2006-07",
    "SAS",
-   0.324
+   0.266
   ],
   [
    "2007-08",
    "BOS",
-   0.711
+   0.618
   ],
   [
    "2008-09",
    "LAL",
-   0.167
+   0.156
   ],
   [
    "2009-10",
    "LAL",
-   0.159
+   0.14
   ],
   [
    "2010-11",
    "DAL",
-   0.038
+   0.05
   ],
   [
    "2011-12",
    "MIA",
-   0.321
+   0.271
   ],
   [
    "2012-13",
    "MIA",
-   0.359
+   0.294
   ],
   [
    "2013-14",
    "SAS",
-   0.188
+   0.189
   ],
   [
    "2014-15",
    "GSW",
-   0.243
+   0.205
   ],
   [
    "2015-16",
    "CLE",
-   0.063
+   0.073
   ],
   [
    "2016-17",
    "GSW",
-   0.612
+   0.5
   ],
   [
    "2017-18",
    "GSW",
-   0.395
+   0.362
   ],
   [
    "2018-19",
    "TOR",
-   0.496
+   0.414
   ],
   [
    "2019-20",
    "LAL",
-   0.155
+   0.161
   ],
   [
    "2020-21",
    "MIL",
-   0.28
+   0.238
   ],
   [
    "2021-22",
    "GSW",
-   0.297
+   0.259
   ],
   [
    "2022-23",
    "DEN",
-   0.034
+   0.04
   ],
   [
    "2023-24",
    "BOS",
-   0.457
+   0.388
   ],
   [
    "2024-25",
    "OKC",
-   0.356
+   0.316
   ],
   [
    "2025-26",
    "NYK",
-   0.047
+   0.05
   ]
  ]
 }

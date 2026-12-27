@@ -91,6 +91,13 @@
   // ------------------------------------------------------------------ pieces
   function head(t) { return '<h3 class="ct-h">' + esc(t) + '</h3>'; }
   function card(cls, body) { return '<section class="pv-card ' + cls + '">' + body + '</section>'; }
+  /* The tab shows numbers and pictures; words wait behind a tap (Adam, Dec 27, 2026: "too many words without having expanded for them").
+     sec: a section, closed to its name and one number. tuck: an explanation inside one. What a reader opens stays open from player to player. */
+  function opened(k, first) { return (k in UI.subs ? UI.subs[k] : first) ? ' open' : ''; }
+  function sec(key, cls, title, value, body, first) {
+    return '<details class="pv-card pv-sec ' + cls + '" id="pvSec_' + key + '" data-sub="sec|' + key + '"' + opened('sec|' + key, first) + '><summary><h3>' + title + '</h3>' + (value ? '<b' + (/^−/.test(value) ? ' class="neg"' : '') + '>' + value + '</b>' : '') + '</summary>' + body + '</details>';
+  }
+  function tuck(key, title, body) { return body ? '<details class="pv-sub pv-tuck" data-sub="tuck|' + key + '"' + opened('tuck|' + key) + '><summary><span>' + title + '</span></summary>' + body + '</details>' : ''; }
   function face(id, px) { return '<span class="pv-face" style="width:' + px + 'px;height:' + px + 'px"><img src="' + esc(headURL(id)) + '" alt="" loading="lazy" onerror="this.remove()"></span>'; }
   function money(lab, v, max, cls) {
     return '<div class="pv-m ' + cls + '"><div class="pv-l"><span>' + lab + '</span><b>' + $M(v) + '</b></div><div class="pv-t"><i style="width:' + Math.max(v > 0 ? 1 : 0, 100 * v / max).toFixed(2) + '%"></i></div></div>';
@@ -122,24 +129,38 @@
     if (c.whole && !off && c.now != null && c.now !== c.step) n.push('This season alone: <b>' + SP.CALLED[c.now].toLowerCase() + '</b>.');
     if (c.close) n.push('It’s a close call: the gap is inside the model’s usual miss.');
     if (S.live && dealable() && SP.thin(FORE, r.id)) n.push('<b>Low sample</b>, so expect it to move.');
-    h += '<p class="pv-ct">' + n.join(' ') + '</p>';
+    h += '<div class="pv-two"><div><b>' + $M(c.worth, 0) + '</b><span>worth' + (c.whole ? ' a season' : '') + '</span></div><div><b>' + $M(c.pay, 0) + '</b><span>paid' + (c.whole ? ' a season' : '') + '</span></div></div>'
+      + '<p class="pv-tag">' + [c.whole ? 'Through ' + c.to : '', c.rank ? ordinal(c.rank) + ' of ' + c.of + ' contracts' : '', c.close ? 'Close call' : '', S.live && dealable() && SP.thin(FORE, r.id) ? '<b>Low sample</b>' : ''].filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</p>';
     var amt = function (x) { return $M(x * C); }, T = c.whole && FORE.tested && FORE.tested.span, Q = T && T.labels, past = '';
     if (Q) {
       var less = function (a) { return a.reduce(function (z, i) { return z + Q[i][0] * Q[i][1]; }, 0) / a.reduce(function (z, i) { return z + Q[i][0]; }, 0); }, wrong = (Q['1'][0] * Q['1'][1] + Q['-1'][0] * (1 - Q['-1'][1])) / (Q['1'][0] + Q['-1'][0]);
       past = '<p class="pv-pool"><b>How they held up.</b> We put the same labels on ' + T.all.contracts.toLocaleString('en-US') + ' past contracts, using only what was known then. ' + pc(less(['-3'])) + ' of the heavily overpaid players went on to be worth less than their pay, and ' + pc(1 - less(['3'])) + ' of the heavily underpaid were worth more. A “slightly” is much softer: about 1 in ' + Math.round(1 / wrong) + ' went the other way.</p>';
     }
-    return card('pv-call', h + '<details class="pv-sub"><summary><span>How the labels work</span></summary><p class="pv-pool">They compare what he should be worth with what he is paid, ' + (c.whole ? 'a season, over every season left on his contract' : 'over a full season') + '. <b>Fair value</b> is a gap under ' + pc(B[0]) + ' of the cap (' + amt(B[0]) + '). <b>Slightly</b> is up to ' + pc(B[1]) + ' (' + amt(B[1]) + '), and <b>heavily</b> starts at ' + pc(B[2]) + ' (' + amt(B[2]) + '). The top and bottom five are the contracts that give their teams the most and the least in all.'
-      + (k === 'rookie' || k === 'minimum' ? ' He is on a ' + k + ' deal, where the league sets the pay, so most of these read as underpaid once a player is good.' : '') + ' It is the model’s view of the price for a contender, not of what teams usually pay.</p>' + past + '</details>');
+    return card('pv-call', h + tuck('call', 'Why this label', '<p class="pv-ct">' + n.join(' ') + '</p><p class="pv-pool">The labels compare what he should be worth with what he is paid, ' + (c.whole ? 'a season, over every season left on his contract' : 'over a full season') + '. <b>Fair value</b> is a gap under ' + pc(B[0]) + ' of the cap (' + amt(B[0]) + '). <b>Slightly</b> is up to ' + pc(B[1]) + ' (' + amt(B[1]) + '), and <b>heavily</b> starts at ' + pc(B[2]) + ' (' + amt(B[2]) + '). The top and bottom five are the contracts that give their teams the most and the least in all.'
+      + (k === 'rookie' || k === 'minimum' ? ' He is on a ' + k + ' deal, where the league sets the pay, so most of these read as underpaid once a player is good.' : '') + ' It is the model’s view of the price for a contender, not of what teams usually pay.</p>' + past));
+  }
+  /* Four numbers under the label, each a way into its section. */
+  function tiles(S, r) {
+    var off = healed(), d = S.live && dealable() ? wholeOf(S, r.id, off) : null, H = off ? SP.healthy(S, FORE) : null, w = H ? H.by[r.id] : null, g = r.level, x = r.title, a = [], pays = r.pay >= MODEL.floor;
+    var one = function (key, name, v, note) { a.push('<button type="button" data-jump="' + key + '"><span>' + name + '</span><b' + (/^−/.test(v) ? ' class="neg"' : '') + '>' + v + '</b><small>' + note + '</small></button>'); };
+    if (d && !d.none && d.n > 1) one('whole', 'Whole contract', gain(d.net), 'worth minus pay');
+    if (w != null) one('year', 'This season', gain((w - r.pay) * S.cap), 'worth minus pay');
+    else if (r.full != null && !r.fullLow && pays) one('year', S.live ? 'This season' : esc(S.season), gain((r.full - r.pay) * S.cap), S.live ? 'worth minus pay' : 'over 82 games');
+    else one('year', S.live ? 'This season' : esc(S.season), gain((r.worth - r.pay) * S.cap), r.gp + ' of ' + r.g + ' games');
+    if (g && x && pays) {
+      one('good', 'Points added', plus1(g.game), 'a game' + (g.rank ? ', ' + ordinal(g.rank) + ' of ' + g.of : ''));
+      one('title', 'Title chance', points(x.odds), 'for a contender' + (x.rank ? ', ' + ordinal(x.rank) : ''));
+    }
+    return '<div class="pv-tiles">' + a.join('') + '</div>';
   }
   /* This season with injuries off: his pay, what it would be worth on 82 games, and what it is worth as it went. */
   function healedCard(S, r) {
     var H = SP.healthy(S, FORE), w = H && H.by[r.id], C = S.cap, max, p = FORE.players[r.id];
     if (w == null) return '';
     max = Math.max(r.pay, w, r.worth) * C;
-    return card('pv-o1', head('This season only') + '<p class="pv-lead">' + esc(last(nameOf(r.id))) + ': paid ' + $M(r.dollars) + ', worth ' + $M(w * C) + ' if nobody had been hurt.</p>'
-      + money('Paid', r.pay * C, max, 'pv-paid') + money('Worth, injuries ignored', w * C, max, 'pv-worth') + money('Worth, injuries counted', r.worth * C, max, 'pv-alone')
-      + '<p class="pv-pool">' + (H.next[r.id] ? 'He has not played this season, so this is what he should be worth next season.' : 'On 82 games at ' + Math.max(r.min / r.games82, p.well.n).toFixed(0) + ' minutes, playing as well as he does now. He has played ' + r.gp + ' of ' + r.g + '.')
-      + ' Everyone else gets 82 games too, and the league is still worth what it is paid. So a player who has not missed any comes out a little lower. The model’s view, not a verdict.</p>');
+    return sec('year', 'pv-o1', 'This season only', gain((w - r.pay) * C), money('Paid', r.pay * C, max, 'pv-paid') + money('Worth, injuries ignored', w * C, max, 'pv-worth') + money('Worth, injuries counted', r.worth * C, max, 'pv-alone')
+      + tuck('year', 'What this means', '<p class="pv-lead">' + esc(last(nameOf(r.id))) + ': paid ' + $M(r.dollars) + ', worth ' + $M(w * C) + ' if nobody had been hurt.</p><p class="pv-pool">' + (H.next[r.id] ? 'He has not played this season, so this is what he should be worth next season.' : 'On 82 games at ' + Math.max(r.min / r.games82, p.well.n).toFixed(0) + ' minutes, playing as well as he does now. He has played ' + r.gp + ' of ' + r.g + '.')
+      + ' Everyone else gets 82 games too, and the league is still worth what it is paid. So a player who has not missed any comes out a little lower. The model’s view, not a verdict.</p>'));
   }
   /* What this season leaves out: everything after it. */
   function onlyNow(S, r) {
@@ -174,29 +195,39 @@
     var d = CON[r.id], h = d && !d.then ? (d.history || []).concat(d.years || []).filter(function (y) { return y.season === S.season; }) : [];
     if (h.some(function (y) { return y.tag === 'disputed'; })) n.push('Our sources disagree on this salary, so read the gap loosely.');
     var both = r.mix ? r.mix[0] < 1 : !!r.gp && Math.abs(r.alone.worth - r.worth) * C >= 1e5;
-    return card('pv-o1', (now ? head('This season only') : '') + '<p class="pv-lead">' + esc(line(r, v)) + '</p>' + money('Paid', r.pay * C, max, 'pv-paid')
+    var over = r.full != null && !r.fullLow ? r.full : r.worth;
+    return sec('year', 'pv-o1', now ? 'This season only' : 'Paid and worth', r.gp ? gain((over - r.pay) * C) : '', money('Paid', r.pay * C, max, 'pv-paid')
       + (fullFirst(r) ? money('Worth over a full season', r.full * C, max, 'pv-worth') + money('Worth, games missed counted', r.worth * C, max, 'pv-alone')
         : money('Worth', r.worth * C, max, 'pv-worth') + (r.full != null ? money('Worth over a full season', r.full * C, max, 'pv-alone') : ''))
-      + (r.worthVorp != null ? money('Worth, by VORP alone (box score)', r.worthVorp * C, max, 'pv-vorp') : '')
-      + (both ? money('On this season alone', r.alone.worth * C, max, 'pv-alone') : '')
-      + (now && r.gp ? '<p class="pv-pool">' + (r.mix && both ? mixText(S, r) : 'Through his team’s ' + r.g + ' games, at a full-season rate. ' + (r.mix ? 'He has no earlier NBA season to lean on, so this moves a lot. ' : 'These numbers still move a lot. ')) + 'The model’s view, not a verdict.</p>' : '<p class="pv-pool">The model’s view, not a verdict.</p>')
-      + (n.length ? '<ul class="pv-notes"><li>' + n.join('</li><li>') + '</li></ul>' : '') + made(S, r));
+      + tuck('year', 'What this means', '<p class="pv-lead">' + esc(line(r, v)) + '</p>'
+        + (r.worthVorp != null ? money('Worth, by VORP alone (box score)', r.worthVorp * C, max, 'pv-vorp') : '')
+        + (both ? money('On this season alone', r.alone.worth * C, max, 'pv-alone') : '')
+        + (now && r.gp ? '<p class="pv-pool">' + (r.mix && both ? mixText(S, r) : 'Through his team’s ' + r.g + ' games, at a full-season rate. ' + (r.mix ? 'He has no earlier NBA season to lean on, so this moves a lot. ' : 'These numbers still move a lot. ')) + 'The model’s view, not a verdict.</p>' : '<p class="pv-pool">The model’s view, not a verdict.</p>')
+        + (n.length ? '<ul class="pv-notes"><li>' + n.join('</li><li>') + '</li></ul>' : '')) + made(S, r), !now || wide());
   }
   /* How good he is, with the pay left out: points added a game he plays (savant-paid.js level), then what that would do for a
      contender's title odds (title). Each with its likely range. */
   function goodCard(S, r) {
     var g = r.level, t = r.title; if (!g || !t || r.worth == null || r.pay < MODEL.floor) return '';
     var pos = String(astPosOf(r.p) || 'player').toLowerCase(), an = /^[aeiou]/.test(pos) ? 'an ' : 'a ', lo = -5, hi = 10;
-    var X = function (v) { return (100 * (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)).toFixed(1); }, to = 100 * (t.base + t.odds), P = SP.PARTS, k = g.minutes / 48;
-    var h = head('How good he is') + '<p class="pv-net"><b class="' + (g.game < 0 ? 'neg' : '') + '">' + plus1(g.game) + '</b><span>points a game' + (g.rank ? ', <b style="font:inherit;font-weight:600;color:inherit">' + ordinal(g.rank) + ' of ' + g.of + '</b>' : '. Too few minutes to rank') + '</span></p>'
+    var X = function (v) { return (100 * (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)).toFixed(1); }, P = SP.PARTS, k = g.minutes / 48;
+    var h = '<p class="pv-ln">Points added a game' + (g.rank ? ', <b>' + ordinal(g.rank) + ' of ' + g.of + '</b>' : '. Too few minutes to rank') + '</p>'
       + '<div class="pv-rng" role="img" aria-label="Likely between ' + plus1(g.lo) + ' and ' + plus1(g.hi) + '"><i style="left:' + X(0) + '%"></i><u style="left:' + X(g.lo) + '%;width:' + (X(g.hi) - X(g.lo)).toFixed(1) + '%"></u><q style="left:' + X(g.game) + '%"></q></div>'
       + '<div class="pv-rl"><span>likely ' + plus1(g.lo) + ' to ' + plus1(g.hi) + '</span><span>line: average ' + esc(pos) + '</span></div>'
-      + '<p class="pv-pool">What his team gains in a game he plays, over ' + an + esc(pos) + ' of average quality in the same ' + g.minutes.toFixed(0) + ' minutes. Games he misses don’t count against him here.' + (few(r) ? ' He ' + (S.live ? 'has played ' : 'played ') + r.gp + ' of ' + r.g + ' games, so this leans on his past seasons.' : '') + '</p>'
-      + '<div class="pv-crown"><div class="pv-l"><span>Championship value</span><b>' + points(t.odds) + '</b></div><p class="pv-pool">' + ordinal(t.rank) + ' of ' + t.of + '. Put him on a contender in an average ' + esc(pos) + '’s place and its chance of a title goes from ' + Math.round(100 * t.base) + '% to about <b>' + share(to) + '</b>, likely between ' + share(100 * (t.base + t.lo)) + ' and ' + share(100 * (t.base + t.hi)) + '. Missed games lower this one.</p></div>' + homeLine(S, r);
+      + tuck('good', 'What this means', '<p class="pv-pool">What his team gains in a game he plays, over ' + an + esc(pos) + ' of average quality in the same ' + g.minutes.toFixed(0) + ' minutes. Games he misses don’t count against him here.' + (few(r) ? ' He ' + (S.live ? 'has played ' : 'played ') + r.gp + ' of ' + r.g + ' games, so this leans on his past seasons.' : '') + '</p>');
     var big = astPosOf(r.p) === 'Center', N = {box: ['His box score', 'This season and his last three, less each year back. BPM and Savant value'], more: ['His lineups beyond it', 'How his teams did with him on the floor, past what the box scores of all ten men said' + (big ? ', and how opponents shoot when he is the one defending' : '')], starts: ['Games started', 'What his coach sees that the rest doesn’t']};
     h += '<details class="pv-sub"><summary><span>What it is made of</span></summary><ul class="pv-why pv-made">' + P.map(function (x) { return '<li><span>' + N[x][0] + '<small>' + N[x][1] + '</small></span><b>' + plus1(r.of[x] * k) + '</b></li>'; }).join('')
       + '</ul><p class="pv-pool">Points a game against the average ' + esc(pos) + '. His lineups count only for what the box scores don’t already say, so nothing is in here twice.</p></details>';
-    return card('pv-good', h);
+    return sec('good', 'pv-good', 'How good he is', plus1(g.game), h);
+  }
+  /* What he does for a title: a contender with him and without him, then his own team. */
+  function titleCard(S, r) {
+    var g = r.level, t = r.title; if (!g || !t || r.worth == null || r.pay < MODEL.floor) return '';
+    var pos = esc(String(astPosOf(r.p) || 'player').toLowerCase()), to = t.base + t.odds, o = S.live && r.home, max = Math.max(to, t.base, o ? Math.max(o.now, o.without) : 0, 0.25);
+    var bar = function (lab, v, cls) { return '<div class="pv-m ' + cls + '"><div class="pv-l"><span>' + lab + '</span><b>' + share(100 * v) + '</b></div><div class="pv-t"><i style="width:' + Math.max(1, 100 * v / max).toFixed(2) + '%"></i></div></div>'; };
+    var h = '<h4 class="pv-h4">A contender’s chance of a title</h4>' + bar('With an average ' + pos, t.base, 'pv-paid') + bar('With him', to, 'pv-worth');
+    if (o && !o.gone && o.now >= 0.005) h += '<h4 class="pv-h4">' + esc(cap1(SP.CITY[o.team] || o.team)) + ', this season</h4>' + bar('Without him', o.without, 'pv-paid') + bar('With him', o.now, 'pv-worth');
+    return sec('title', 'pv-title', 'Title chances', points(t.odds), h + tuck('title', 'What this means', '<div class="pv-crown"><div class="pv-l"><span>Championship value</span><b>' + points(t.odds) + '</b></div><p class="pv-pool">' + ordinal(t.rank) + ' of ' + t.of + '. Put him on a contender in an average ' + pos + '’s place and its chance of a title goes from ' + Math.round(100 * t.base) + '% to about <b>' + share(100 * to) + '</b>, likely between ' + share(100 * (t.base + t.lo)) + ' and ' + share(100 * (t.base + t.hi)) + '. Missed games lower this one.</p></div>' + homeLine(S, r)), wide());
   }
   /* His own team's title chance this season, kept apart from championship value: that one puts everybody on the same contender. */
   function homeLine(S, r) {
@@ -235,10 +266,9 @@
     if (!canSwitch() || !S || !S.live || r.worth == null || !FORE.players[r.id]) return '';
     var p = FORE.players[r.id], W = FORE.well.back, on = healed();
     return '<section class="pv-inj' + (on ? ' off' : '') + '" id="pvInj"><div class="pv-injh"><b id="pvInjT">Injuries</b><div class="pv-seg" role="group" aria-labelledby="pvInjT">' + seg('inj', 'on', 'Counted') + seg('inj', 'off', 'Ignored') + '</div></div>'
-      + (on ? '<p>What if nobody had been hurt? Every player gets all 82 games this season, at the minutes he had been getting: <b>' + p.well.n.toFixed(0) + ' a game</b> for him. How good he is when he plays stays the same.</p>'
-        + '<details class="pv-sub"><summary><span>How close is that to what happens?</span></summary><p class="pv-pool">' + W[0][0] + ' times since ' + esc(FORE.well.from) + ', a regular lost a third of a season or more to injury and was then healthy. With injuries counted, the forecast had those players '
+      + (on ? tuck('inj', 'What if nobody had been hurt?', '<p>Every player gets all 82 games this season, at the minutes he had been getting: <b>' + p.well.n.toFixed(0) + ' a game</b> for him. How good he is when he plays stays the same.</p><p class="pv-pool"><b>How close is that to what happens?</b> ' + W[0][0] + ' times since ' + esc(FORE.well.from) + ', a regular lost a third of a season or more to injury and was then healthy. With injuries counted, the forecast had those players '
         + [0, 1, 2].map(function (i) { return W[i][1].toFixed(1); }).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' minutes a game too low one, two and three seasons later. With injuries ignored it was still low, by ' + [0, 1, 2].map(function (i) { return W[i][2].toFixed(1); }).join(', ').replace(/, ([^,]*)$/, ' and $1')
-        + '. That is only the ones who got healthy, so read this as what he is worth if he does.</p></details>' : '<p>Games he missed count against this season, and his minutes ahead lean on the ones he has played.</p>') + '</section>';
+        + '. That is only the ones who got healthy, so read this as what he is worth if he does.</p>') : '') + '</section>';
   }
   /* Everything left on his contract, against what he should be worth over the same seasons (savant-paid.js wholeDeal). */
   function wholeOf(S, id, well) { return S && S.live && dealable() && FORE.terms ? SP.wholeDeals(S, FORE, well).by[id] || null : null; }
@@ -259,14 +289,14 @@
   function wholeCard(S, r) {
     var off = healed(), d = wholeOf(S, r.id, off), nm = last(nameOf(r.id)), was = off && wholeOf(S, r.id);
     if (!d || d.n < 2) return '';
-    if (d.none) return card('pv-o0', head('The whole contract') + '<p class="pv-pool">He has ' + d.n + ' seasons left and too little NBA time lately to forecast, so only this season is priced.</p>');
+    if (d.none) return sec('whole', 'pv-o0', 'The whole contract', '', '<p class="pv-pool">He has ' + d.n + ' seasons left and too little NBA time lately to forecast, so only this season is priced.</p>', true);
     var all = SP.wholeDeals(S, FORE, off).list.length, near = Math.abs(d.net) < d.miss, k = kindOf(S.season, r.id), n = [], L = d.like;
     var top = Math.max(d.pay, d.worth), h = '<p class="pv-lead">' + esc(nm) + ': worth ' + $M(d.worth, 0) + ' of the ' + $M(d.pay, 0) + ' left on his contract.</p>';
     if (d.worth > d.pay) h = '<p class="pv-lead">' + esc(nm) + ': ' + $M(d.pay, 0) + ' left on his contract, worth ' + $M(d.worth, 0) + '.</p>';
-    if (off) h = '<p class="pv-was"><b>Injuries ignored.</b> With them counted: <span class="pv-nb">' + gain(was.net) + '</span>, worth ' + $M(was.worth, 0) + '.' + (d.next ? ' He has not played this season, so this one is taken at what next season would be worth.' : '') + '</p>' + h;
-    h = head('The whole contract') + h + lowNote(r.id) + '<p class="pv-net"><b class="' + (d.net < 0 ? 'neg' : '') + '">' + gain(d.net) + '</b><span>to his team' + (L ? ', <b style="font:inherit;font-weight:600;color:inherit">' + ordinal(L.rank) + ' of ' + L.of + '</b> paid like him' : '') + '</span></p>'
+    var w = off ? '<p class="pv-was"><b>Injuries ignored.</b> With them counted: <span class="pv-nb">' + gain(was.net) + '</span>, worth ' + $M(was.worth, 0) + '.' + (d.next ? ' He has not played this season, so this one is taken at what next season would be worth.' : '') + '</p>' : '';
+    h += lowNote(r.id) + '<p class="pv-net"><b class="' + (d.net < 0 ? 'neg' : '') + '">' + gain(d.net) + '</b><span>to his team' + (L ? ', <b style="font:inherit;font-weight:600;color:inherit">' + ordinal(L.rank) + ' of ' + L.of + '</b> paid like him' : '') + '</span></p>'
       + '<p class="pv-pool">Worth <b>' + Math.round(100 * d.worth / d.pay) + '%</b> of what he is paid: about ' + $M(d.worth / d.span, 0) + ' a season against ' + $M(d.pay / d.span, 0) + '.' + (L ? ' Paid like him means ' + $M(L.lo, 0) + ' to ' + $M(L.hi, 0) + ' a season.' : '') + (d.rank ? ' Among all ' + all + ' contracts he is ' + ordinal(d.rank) + ', where big deals fill both ends because there is more to gain or lose.' : '') + '</p>';
-    h += money('Left to pay from today, through ' + d.to, d.pay, top, 'pv-paid') + money('Worth over the same games', d.worth, top, 'pv-worth');
+    w += money('Left to pay from today', d.pay, top, 'pv-paid') + money('Worth over the same games', d.worth, top, 'pv-worth');
     if (d.ext) h += '<ul class="pv-parts">' + [['The deal he is on', d.now], ['His extension, not started yet', d.ext]].map(function (x) {
       return '<li><span>' + x[0] + '<small>' + span(x[1].from, x[1].to) + ': pays ' + $M(x[1].pay) + ', worth ' + $M(x[1].worth) + '</small></span><b>' + gain(x[1].net) + '</b></li>';
     }).join('') + '</ul>';
@@ -274,21 +304,24 @@
     var placeIn = function (i) { var Y = SP.oneSeason(S, FORE, i, off), q = Y.by[r.id]; return q ? ' <b>' + ordinal(q.rank) + '</b> of ' + Y.list.length + ' contracts that season' + (i ? '' : ', over 82 games') + '.' : ''; };
     var max = Math.max.apply(null, d.years.map(function (y) { return Math.max(Math.max(y.pay, y.worth) / (y.rest || 1), y.hi || 0); })) * 1.04, X = function (v) { return (100 * v / max).toFixed(2); };
     h += '<p class="pv-pool">In today’s dollars. Salaries rise with the cap, so each season is read as a share of its own cap: 35% of the cap counts the same now or in 2030. Of this season, only the ' + pc(d.years[0].rest) + ' still to play counts. The contract itself says ' + $M(d.salary, 0) + ', all of this season in it.</p>';
-    h += '<h4 class="pv-h4">Season by season, share of the cap</h4><div class="pv-key"><span><i class="p"></i>Pay</span><span><i></i>Worth</span>' + (d.years[1].hi ? '<span><i class="r"></i>Likely</span>' : '') + '<span class="e">Counts for</span></div>' + d.years.map(function (z, i) {
+    var picks = d.years.filter(function (y) { return y.who; }), seasons = picks.map(function (y) { return y.season; });
+    if (picks.length && Math.abs(d.net - (d.worth - d.pay)) >= 1e6) w += '<p class="pv-ln">The two bars are ' + $M(Math.abs(d.worth - d.pay)) + ' apart. The ' + (picks.length > 1 ? 'options in ' + seasons.slice(0, -1).join(', ') + ' and ' + seasons[picks.length - 1] + ' make' : 'option in ' + seasons[0] + ' makes') + ' it <b>' + gain(d.net) + '</b>.</p>';
+    w += '<h4 class="pv-h4">Season by season, share of the cap</h4><div class="pv-key"><span><i class="p"></i>Pay</span><span><i></i>Worth</span>' + (d.years[1].hi ? '<span><i class="r"></i>Likely</span>' : '') + '<span class="e">Counts for</span></div>' + d.years.map(function (z, i) {
       // the rest of this season is drawn at its pace for a whole one, so it can be set beside the others; what it counts for is the rest alone
       var y = z.rest ? Object.assign({}, z, {pay: z.pay / z.rest, worth: z.worth / z.rest}) : z, a = Math.min(y.pay, y.worth), g = y.worth < y.pay;
       return '<div class="pv-yr pv-dy">' + (d.ext && y.season === d.ext.from ? '<span class="t">Extension starts</span>' : '') + '<span>' + y.season + '</span><span class="d" role="img" aria-label="' + (y.rest ? 'the rest of it, at a full-season pace, ' : '') + 'pays ' + capOf(y.pay) + ' of the cap, worth ' + capOf(y.worth) + (y.hi ? ', likely ' + capOf(y.lo) + ' to ' + capOf(y.hi) : '') + '">' + (y.hi ? '<em style="left:' + X(y.lo) + '%;width:' + X(y.hi - y.lo) + '%"></em>' : '') + '<u class="' + (g ? 'neg' : '') + '" style="left:' + X(a) + '%;width:' + X(Math.abs(y.worth - y.pay)) + '%"></u><s style="left:' + X(y.pay) + '%"></s><q style="left:' + X(y.worth) + '%"></q></span><span class="g">' + gain(y.counts) + '</span>'
         + '<small>Pays <b>' + capOf(y.pay) + '</b> (' + $M(y.salary) + '), worth <b>' + capOf(y.worth) + '</b>' + (y.hi ? ', likely ' + Math.round(100 * y.lo / S.cap) + ' to ' + pc(y.hi / S.cap) : '') + '.' + (y.rest ? ' Only the ' + pc(y.rest) + ' left of it counts.' : '') + placeIn(i) + (y.who ? ' ' + decides(y) : '') + '</small></div>';
-    }).join('');
+    }).join('') + digits();
     if (d.years[1].hi) n.push('<b>Likely</b> is where 8 in 10 past players forecast like him ended up in a season that far off. Worth is the best single guess inside it.');
     n.push(off ? '<b>No missed games at all.</b> This season is priced on 82 games for everyone, and so is every season after it. His pay is what it is.' : '<b>No missed games ahead.</b> Every season after this one is priced as if he, and everyone else, can play, because nobody can say who will get hurt. So staying healthy stands out less there than it does this season. <b>Games already missed don’t count here,</b> and neither does money already paid: they are gone whatever happens next. For the rest of this season he is priced on the games he should play, from how often he has played so far.');
     if (near) n.push('<b>Too close to call.</b> This is smaller than the model’s usual miss over that many seasons, about ' + $M(d.miss) + '.');
     n.push('Of past players forecast like him, 1 in 10 were worth under <b>' + $M(d.later.lo) + '</b> over the ' + (d.n > 2 ? d.n - 1 + ' seasons' : 'season') + ' after this one, and 1 in 10 over <b>' + $M(d.later.hi) + '</b>. The forecast is ' + $M(d.later.worth) + '.');
     if (d.unsure) n.push('Our sources disagree on whether ' + $M(d.unsure) + ' of this is guaranteed. It is counted as guaranteed.');
     if (k === 'rookie' || k === 'minimum') n.push((k === 'rookie' ? 'He is on a <b>rookie deal</b>' : 'He is on a <b>minimum deal</b>') + ', where the league sets the pay' + (d.ext ? '. His extension is where a team set it.' : ', so most of these come out ahead.'));
-    h += '<ul class="pv-notes"><li>' + n.join('</li><li>') + '</li></ul>' + wholeHow();
-    return card('pv-o0', '<div id="pvWhole">' + h + '</div>');
+    return sec('whole', 'pv-o0', 'The whole contract', gain(d.net), '<div id="pvWhole">' + w + tuck('whole', 'What this means', h + '<ul class="pv-notes"><li>' + n.join('</li><li>') + '</li></ul>') + wholeHow() + '</div>', true);
   }
+  // the words and dollars under each season of a chart, a tap away
+  function digits() { return '<button type="button" class="pv-dig" aria-expanded="' + !!UI.digits + '">Each season’s numbers</button>'; }
   function wholeHow() {
     var T = FORE.tested.span, g = (100 * FORE.grow).toFixed(1);
     return '<details class="pv-sub"><summary><span>How a whole contract is priced</span></summary>'
@@ -304,9 +337,9 @@
   function listCard(S, r) {
     if (!dealable() || !S.live || !FORE.terms || r.worth == null) return '';
     var ys = [0, 1, 2, 3, 4, 5].map(function (i) { return SP.oneSeason(S, FORE, i); }).filter(function (q) { return q.list.length >= 10; });
-    return card('pv-o3', head('Best and worst contracts') + '<div class="pv-seg" role="group" aria-label="Which end">' + seg('end', 'worst', 'Worst') + seg('end', 'best', 'Best') + '</div>'
-      + '<div class="pv-seg pv-small" role="group" aria-label="Which season">' + ys.map(function (q, i) { return seg('yr', String(i), i ? q.season : 'This season'); }).join('') + seg('yr', 'all', 'All years left') + '</div>'
-      + '<div class="pv-seg pv-small" role="group" aria-label="Which contracts">' + seg('who', 'all', 'Every contract') + seg('who', 'own', 'Negotiated') + seg('who', 'like', 'Paid like him') + '</div><div id="pvList">' + listBody(S, r) + '</div>');
+    return sec('list', 'pv-o3', 'Best and worst contracts', '', '<div class="pv-seg" role="group" aria-label="Which end">' + seg('end', 'worst', 'Worst') + seg('end', 'best', 'Best') + '</div>'
+      + tuck('list', 'Change the season or the group', '<div class="pv-seg pv-small" role="group" aria-label="Which season">' + ys.map(function (q, i) { return seg('yr', String(i), i ? q.season : 'This season'); }).join('') + seg('yr', 'all', 'All years left') + '</div>'
+      + '<div class="pv-seg pv-small" role="group" aria-label="Which contracts">' + seg('who', 'all', 'Every contract') + seg('who', 'own', 'Negotiated') + seg('who', 'like', 'Paid like him') + '</div>') + '<div id="pvList">' + listBody(S, r) + '</div>', wide());
   }
   function listBody(S, r) { return UI.yr === 'all' ? listAll(S, r) : listYear(S, r, +UI.yr); }
   /* One season by itself, everyone by the same rule: what he should be worth in it less what it pays. */
@@ -322,12 +355,13 @@
       return '<button type="button" class="pv-peer' + (me ? ' me' : '') + '" data-go="' + esc(id) + '"' + (me || !PIDX[id] ? ' disabled' : '') + '><span class="k">' + k + '</span>' + face(id, 36) + '<span>' + esc(nameOf(id)) + '<br><small>' + ['worth ' + $M(d.worth, 0) + ', paid ' + $M(d.pay, 0), {t: 'team option', p: 'player option', m: 'both must agree'}[d.who], SP.thin(FORE, id) ? 'low sample' : ''].filter(Boolean).join(', ') + '</small></span><span class="m">' + Y.season + '<br><b class="' + (d.net < 0 ? 'neg' : '') + '">' + gain(d.net) + '</b></span></button>';
     };
     var at = ids.indexOf(r.id);
-    return '<p class="pv-pool">' + (i ? 'What each contract should give or cost its team in <b>' + Y.season + ' alone</b>, on what the player should be by then, in today’s dollars.' : 'What each contract gives or costs its team <b>this season alone</b>: how he is playing now, over 82 games, less this season’s salary. Nothing from later years is in it.')
+    return listName(Y.season + (i ? '' : ', so far')) + ids.slice(0, 10).map(function (id, k) { return one(id, k + 1); }).join('') + (at > 9 ? one(r.id, at + 1) : '')
+      + tuck('listhow', 'How this list works', '<p class="pv-pool">' + (i ? 'What each contract should give or cost its team in <b>' + Y.season + ' alone</b>, on what the player should be by then, in today’s dollars.' : 'What each contract gives or costs its team <b>this season alone</b>: how he is playing now, over 82 games, less this season’s salary. Nothing from later years is in it.')
       + ' Rookies are priced like everyone else. ' + (off ? '<b>Injuries ignored:</b> as if nobody had been hurt. ' : i ? '' : 'Missed games are not held against anyone, and men under a quarter of their team’s games are left out. ') + ids.length + ' contracts' + (UI.who === 'own' ? ', without rookie and minimum deals, whose pay the league sets' : like ? ' paying about what his does that season' : '') + '.</p>'
       + (UI.who === 'like' && !his ? '<p class="pv-pool">He has no price in ' + Y.season + ', so this is everyone.</p>' : '')
-      + ids.slice(0, 10).map(function (id, k) { return one(id, k + 1); }).join('') + (at > 9 ? one(r.id, at + 1) : '')
-      + (i ? '' : '<p class="pv-pool" style="margin-top:10px">The leaderboard has all of them, under “' + (UI.end === 'worst' ? 'Worst' : 'Best') + ' contracts, this season”.</p>');
+      + (i ? '' : '<p class="pv-pool" style="margin-top:10px">The leaderboard has all of them, under “' + (UI.end === 'worst' ? 'Worst' : 'Best') + ' contracts, this season”.</p>'));
   }
+  function listName(when) { return '<p class="pv-ln">Worth minus pay, ' + when + '. ' + {all: 'Every contract', own: 'No rookie or minimum deals', like: 'Paid like him'}[UI.who] + '.</p>'; }
   function listAll(S, r) {
     var off = healed(), W = SP.wholeDeals(S, FORE, off), kind = function (id) { var e = PIDX[id]; return SP.kindOf(MODEL, S.season, id, (FORE.terms[id] || {}).k, e && e.oldest); };
     var mine = UI.who === 'like' && W.by[r.id] && W.by[r.id].like, per = function (d) { return mine ? d.net / d.span : d.net; };
@@ -339,8 +373,8 @@
       return '<button type="button" class="pv-peer' + (me ? ' me' : '') + '" data-go="' + esc(id) + '"' + (me || !PIDX[id] ? ' disabled' : '') + '><span class="k">' + k + '</span>' + face(id, 36) + '<span>' + esc(nameOf(id)) + '<br><small>' + ['worth ' + $M(d.worth / d.span, 0) + ', paid ' + $M(d.pay / d.span, 0) + ' a year', d.ext ? 'extension counted' : '', SP.thin(FORE, id) ? 'low sample' : ''].filter(Boolean).join(', ') + '</small></span><span class="m">' + (mine ? 'a season' : 'to ' + d.to.slice(0, 2) + d.to.slice(5)) + '<br><b class="' + (d.net < 0 ? 'neg' : '') + '">' + gain(per(d)) + '</b></span></button>';
     };
     var at = ids.indexOf(r.id);
-    return '<p class="pv-pool">What each contract gives or costs its team from today to its last season, options and extensions counted, in today’s dollars. ' + (mine ? '' : 'The bold number adds up every season left, so a long contract can sit further from zero than a short one. ') + (off ? '<b>Injuries ignored:</b> as if nobody had been hurt, so the ones who were move up. ' : '') + ids.length + ' contracts' + (UI.who === 'own' ? ', without rookie and minimum deals, whose pay the league sets' : mine ? ' paying about what his does, each by the season' : '') + '.</p>' + ids.slice(0, 10).map(function (id, i) { return one(id, i + 1); }).join('') + (at > 9 ? one(r.id, at + 1) : '')
-      + '<p class="pv-pool" style="margin-top:10px">The leaderboard has all of them, under “' + (UI.end === 'worst' ? 'Worst' : 'Best') + ' contracts”.</p>';
+    return listName('all years left') + ids.slice(0, 10).map(function (id, i) { return one(id, i + 1); }).join('') + (at > 9 ? one(r.id, at + 1) : '')
+      + tuck('listhow', 'How this list works', '<p class="pv-pool">What each contract gives or costs its team from today to its last season, options and extensions counted, in today’s dollars. ' + (mine ? '' : 'The bold number adds up every season left, so a long contract can sit further from zero than a short one. ') + (off ? '<b>Injuries ignored:</b> as if nobody had been hurt, so the ones who were move up. ' : '') + ids.length + ' contracts' + (UI.who === 'own' ? ', without rookie and minimum deals, whose pay the league sets' : mine ? ' paying about what his does, each by the season' : '') + '.</p><p class="pv-pool">The leaderboard has all of them, under “' + (UI.end === 'worst' ? 'Worst' : 'Best') + ' contracts”.</p>');
   }
   function relist() {
     var w = now(), S = w && DONE[w.s], r = S && S.rows[w.id], el = by('pvList');
@@ -351,19 +385,24 @@
   /* What he would be worth on a new deal from next season on. The season under way only. */
   var LOOKS = {sh3: 'tp3', sh2: 'tp2', ft: 'ft', a3: 'tp3a', usg: 'usg', ast: 'ast', tov75: 'tov75', oreb: 'oreb', dreb: 'dreb', stl: 'stl', blk: 'blk', onoff: 'onoffadj', mpg: 'mpg'};
   function dealCard(id, d) {
-    if (FORE && FORE.hold) return card('pv-o0', head('On a new deal') + '<p class="pv-pool">This forecast failed a check overnight, so it is held back until it passes.</p>');
-    if (FORE && FORE.wait) return card('pv-o0', head('On a new deal') + '<p class="pv-pool">What he would be worth on a new deal starts once teams have played ' + SP.MIN_GAMES + ' games.</p>');
+    if (FORE && FORE.hold) return sec('deal', 'pv-o0', 'On a new deal', '', '<p class="pv-pool">This forecast failed a check overnight, so it is held back until it passes.</p>', true);
+    if (FORE && FORE.wait) return sec('deal', 'pv-o0', 'On a new deal', '', '<p class="pv-pool">What he would be worth on a new deal starts once teams have played ' + SP.MIN_GAMES + ' games.</p>', true);
     if (!dealable() || !SP.newDeal(FORE, id, 1)) return '';
-    return card('pv-o0', '<div id="pvDealTop" aria-live="polite">' + dealTop(id) + '</div><div class="pv-seg pv-years" role="group" aria-label="Length of the deal">'
-      + [1, 2, 3, 4, 5].map(function (n) { return seg('deal', String(n), n + (n > 1 ? ' years' : ' year')); }).join('') + '</div><div id="pvDeal">' + dealBody(id, d) + '</div>' + dealHow(id));
+    return sec('deal', 'pv-o0', 'On a new deal', '<span id="pvDealVal">' + dealVal(id) + '</span>', '<div class="pv-seg pv-years" role="group" aria-label="Length of the deal, in years">'
+      + [1, 2, 3, 4, 5].map(function (n) { return seg('deal', String(n), n + (n > 1 ? ' years' : ' year')); }).join('') + '</div><div id="pvDealTop" aria-live="polite">' + dealTop(id) + '</div><div id="pvDeal">' + dealBody(id, d) + '</div>' + dealHow(id));
   }
+  function dealVal(id) { var q = SP.newDeal(FORE, id, +UI.deal, healed()); return $M(q.dollars, 0) + (+UI.deal > 1 ? ' a year' : ''); }
   function dealTop(id) {
     var n = +UI.deal, off = healed(), q = SP.newDeal(FORE, id, n, off), low = q.worth < 1.25 * MODEL.floor, none = q.lo < MODEL.floor;
     var t = last(nameOf(id)) + ': a new ' + n + '-year deal is worth ' + (low ? 'about the minimum' : 'about ' + $M(q.dollars) + (n > 1 ? ' a year' : '')) + '.';
     var max = Math.max(q.hi, 0.05) * 1.04, X = function (v) { return (100 * Math.min(1, v / max)).toFixed(2); };
-    return '<p class="pv-lead">' + esc(t).replace(/\d-year/, '<span class="pv-nb">$&</span>') + '</p>' + (off ? '<p class="pv-was"><b>Injuries ignored.</b> With them counted: about ' + $M(SP.newDeal(FORE, id, n).dollars) + (n > 1 ? ' a year' : '') + '.</p>' : '') + lowNote(id) + '<div class="pv-range" role="img" aria-label="Likely range ' + $M(q.from) + ' to ' + $M(q.to) + ', forecast ' + $M(q.dollars) + '"><u style="left:' + X(q.lo) + '%;width:' + (X(q.hi) - X(q.lo)).toFixed(2) + '%"></u><i style="left:' + X(q.worth) + '%"></i></div>'
+    return '<p class="pv-lead">' + esc(t).replace(/\d-year/, '<span class="pv-nb">$&</span>') + '</p>' + (off ? '<p class="pv-was"><b>Injuries ignored.</b> With them counted: about ' + $M(SP.newDeal(FORE, id, n).dollars) + (n > 1 ? ' a year' : '') + '.</p>' : '') + '<div class="pv-range" role="img" aria-label="Likely range ' + $M(q.from) + ' to ' + $M(q.to) + ', forecast ' + $M(q.dollars) + '"><u style="left:' + X(q.lo) + '%;width:' + (X(q.hi) - X(q.lo)).toFixed(2) + '%"></u><i style="left:' + X(q.worth) + '%"></i></div>'
       + '<div class="pv-ends"><span>' + (none ? 'under ' + $M(MODEL.floor * FORE.cap.cap) : $M(q.from)) + '</span><span>' + $M(q.to) + '</span></div>'
-      + '<p class="pv-pool">Of past players forecast like this, 1 in 10 ended up ' + (none ? 'worth less than a minimum salary' : 'worth less than <b>' + $M(q.from) + '</b>' + (n > 1 ? ' a year' : '')) + ', and 1 in 10 more than <b>' + $M(q.to) + '</b>. The model’s view, not a verdict.</p>';
+      + '<p class="pv-ln">Likely range' + (n > 1 ? ', a year' : '') + '</p>';
+  }
+  function dealOdds(id) {
+    var n = +UI.deal, q = SP.newDeal(FORE, id, n, healed()), none = q.lo < MODEL.floor;
+    return '<p class="pv-pool">Of past players forecast like this, 1 in 10 ended up ' + (none ? 'worth less than a minimum salary' : 'worth less than <b>' + $M(q.from) + '</b>' + (n > 1 ? ' a year' : '')) + ', and 1 in 10 more than <b>' + $M(q.to) + '</b>. The model’s view, not a verdict.</p>';
   }
   /* What he has missed, from the injury reports. None of it is in his price but the season after a tear: the long absences of the last three seasons, then the short knee, back and Achilles ones. */
   function outs(p) {
@@ -415,10 +454,11 @@
     h += '<div class="pv-key"><span><i></i>Worth</span>' + (ss[0].z ? '<span><i class="r"></i>Likely, 8 in 10</span>' : '') + '</div>' + ss.map(function (x, i) {
       return '<div class="pv-yr pv-dy' + (i < n ? '' : ' out') + '"><span>' + x.s + '</span><span class="d" role="img" aria-label="worth ' + $M(x.w) + (x.z ? ', likely ' + $M(x.z.lo * x.c) + ' to ' + $M(x.z.hi * x.c) : '') + '">' + (x.z ? '<em style="left:' + X(x.z.lo * x.c) + '%;width:' + X((x.z.hi - x.z.lo) * x.c) + '%"></em>' : '') + '<q style="left:' + X(x.w) + '%"></q></span><span class="g">' + $M(x.w) + '</span>'
         + '<small>' + (x.min < 4 ? 'Likely to play little or not at all' : 'About ' + x.min + ' minutes a game') + (x.z ? '. Likely ' + $M(x.z.lo * x.c) + ' to ' + $M(x.z.hi * x.c) : '') + '</small></div>';
-    }).join('');
+    }).join('') + digits();
+    var top = h; h = lowNote(id) + dealOdds(id);
     if (q.worth > 0.35) h += '<p class="pv-pool">His price is above where a new contract can start: 35% of the cap (' + $M(0.35 * C) + '), or 5% more than his last salary if that is higher.</p>';
     var end = '<p class="pv-pool">Each season is priced at the cap it will be played under: ' + (FORE.cap.set ? '' : 'a projected ') + $M(C, 0) + ' in ' + esc(FORE.cap.season) + ', then ' + (100 * FORE.grow).toFixed(1) + '% more every year.</p>';
-    if (off) return h + '<p class="pv-pool"><b>If he had not been hurt.</b> His minutes here are the ones he had been getting, with the games he lost in the last three seasons played. How good he is comes from the games he did play. Set injuries to Counted to see what moves his number.</p>' + end;
+    if (off) return top + tuck('deal', 'What this means', h + '<p class="pv-pool"><b>If he had not been hurt.</b> His minutes here are the ones he had been getting, with the games he lost in the last three seasons played. How good he is comes from the games he did play. Set injuries to Counted to see what moves his number.</p>' + end);
     var e = PIDX[id], me = e && (rowsOf(FORE.season).filter(function (x) { return String(x.id) === id; })[0] || e.ref), pick = p.pick, by = q.byDollars, rows = [];
     var add = function (k, name, note, only) { var v = by[k]; if (Math.abs(v) >= 1e6 && (!only || v < 0)) rows.push([v, name, note]); };
     add('age', 'Age', Math.floor(p.age) + ' now, against the same player at 27');
@@ -430,11 +470,11 @@
     add('draft', 'Draft slot', (pick ? 'No. ' + pick : 'undrafted') + ', against a No. 30 pick. It stops counting after his third season');
     rows.sort(function (a, b) { return Math.abs(b[0]) - Math.abs(a[0]); });
     h += '<p class="pv-pool"><b>No missed games.</b> Every season here is priced as if he can play, and so is everyone else’s. ' + ((p.out || []).length && by.health > -1e6 ? 'What he has missed lately: ' + outs(p).replace(/^./, function (c) { return c.toLowerCase(); }) + '. ' : '') + leaning(p) + '</p>';
-    if (rows.length) h += '<h4 class="pv-h4">What moves his number' + (n > 1 ? ', a year' : '') + '</h4><ul class="pv-why">' + rows.map(function (x) { return '<li><span>' + x[1] + '<small>' + x[2] + '</small></span><b>' + (x[0] > 0 ? '+' : '') + $M(x[0]) + '</b></li>'; }).join('') + '</ul>';
+    if (rows.length) top += tuck('moves', 'What moves his number' + (n > 1 ? ', a year' : ''), '<ul class="pv-why">' + rows.map(function (x) { return '<li><span>' + x[1] + '<small>' + x[2] + '</small></span><b>' + (x[0] > 0 ? '+' : '') + $M(x[0]) + '</b></li>'; }).join('') + '</ul>');
     if (p.lost) h += '<p class="pv-pool"><b>Missing a season, at his age.</b> ' + FORE.lost[0][0] + ' good young regulars before him lost most of a season. In their first and second seasons after, ' + afterOne(FORE.lost) + '</p>';
     var V = FORE.moves, by3 = SP.newDeal(FORE, id, 3);
     if (V && by3.worth > 0.03) h += '<p class="pv-pool"><b>If a new team signs him.</b> ' + V['new'] + ' players who signed with a new team since ' + V.from.slice(0, 4) + ' were worth about ' + $M(-V.gap * C) + ' a year less over three seasons than players at the same price and age who re-signed. Either their own teams knew something or the fit didn’t travel. It is not in his price.</p>';
-    return h + end;
+    return top + tuck('deal', 'What this means', h + end);
   }
   function dealHow(id) {
     var p = FORE.players[id], T = FORE.tested, me = rowsOf(FORE.season).filter(function (x) { return String(x.id) === id; })[0];
@@ -570,39 +610,41 @@
     var range = $M(Math.min.apply(null, a)) + ' to ' + $M(Math.max.apply(null, a));
     var few = body.indexOf('pv-bar un') >= 0 ? ' Striped bars: a small sample.' : '';
     if (UI.view === 'rate') return 'His regular numbers, ranked against about 40 qualified players paid closest to him, ' + esc(S.season) + '.' + few;
-    return 'Big number: how much each $1M bought. Bar: percentile against ' + (UI.pool === 'peer' ? 'the ' + o.length + ' players paid closest to him, ' + range + ', ' + esc(S.season) + '.'
-      : 'all ' + S.pool.length + ' full salaries, ' + esc(S.season) + '. Minimum and rookie deals fill the top because they cost so little.') + (S.live ? ' This season only, with pay counted so far, so a cold start shows here.' : '')
-      + (body.indexOf('<small>usually') >= 0 ? ' Stats marked “usually” can’t be split by dollars, so they show his regular number.' : '') + few;
+    return 'Bar: percentile against ' + (UI.pool === 'peer' ? 'the ' + o.length + ' players paid closest to him, ' + range + ', ' + esc(S.season) + '.'
+      : 'all ' + S.pool.length + ' full salaries, ' + esc(S.season) + '.') + few;
+  }
+  function poolMore(S, r, body) {
+    return UI.view === 'rate' || !r.gp || !S.ranks ? '' : 'The big number is how much each $1M bought.' + (UI.pool === 'league' ? ' Minimum and rookie deals fill the top because they cost so little.' : '') + (S.live ? ' This season only, with pay counted so far, so a cold start shows here.' : '')
+      + (body.indexOf('<small>usually') >= 0 ? ' Stats marked “usually” can’t be split by dollars, so they show his regular number.' : '');
   }
   function heading() { return UI.view === 'rate' ? 'His stats, against players paid like him' : 'What each $1M buys'; }
   function statsCard(S, r) {
     var body = statsBody(S, r);
-    if (!r.gp) return card('pv-o2', head('What each $1M buys') + '<div id="pvStats">' + body + '</div>');
-    return card('pv-o2', '<h3 class="ct-h" id="pvHead">' + heading() + '</h3>'
-      + '<div class="pv-seg" role="group" aria-label="How to read the stats">' + seg('view', 'per', 'Per $1M paid') + seg('view', 'rate', 'His regular stats') + '</div>'
+    if (!r.gp) return sec('stats', 'pv-o2', 'What each $1M buys', '', '<div id="pvStats">' + body + '</div>');
+    var more = poolMore(S, r, body);
+    return sec('stats', 'pv-o2', '<span id="pvHead">' + heading() + '</span>', '', '<div class="pv-seg" role="group" aria-label="How to read the stats">' + seg('view', 'per', 'Per $1M paid') + seg('view', 'rate', 'His regular stats') + '</div>'
       + '<div class="pv-seg pv-small" role="group" aria-label="Compare with" id="pvPool"' + (UI.view === 'rate' ? ' hidden' : '') + '>' + seg('pool', 'peer', 'Paid like him') + seg('pool', 'league', 'Whole league') + '</div>'
-      + '<p class="pv-pool" id="pvPoolText">' + poolText(S, r, body) + '</p>'
       + '<div class="pv-find"><input type="search" id="pvQ" placeholder="Find any stat" aria-label="Find any stat" autocomplete="off" value="' + esc(UI.q) + '"></div>'
       + '<div class="pv-chips" role="group" aria-label="Stat group">' + GROUPS.map(function (g) { return seg('group', g[0], g[1]); }).join('') + '</div>'
-      + '<div id="pvStats">' + body + '</div>');
+      + '<p class="pv-ln" id="pvPoolText">' + poolText(S, r, body) + '</p><div id="pvStats">' + body + '</div><p class="pv-ln" id="pvPoolMore">' + more + '</p>');
   }
 
   function scatterCard(S, r) {
     if (r.worth == null || !S.pool.length) return '';
-    return card('pv-o3', head('Pay against play, league-wide') + '<p class="pv-pool">Each dot is a salary, ' + esc(S.season) + '. Above the line, the play is worth more than the pay. Navy dots are the players paid like him. Tap one.</p>'
-      + '<svg id="pvSc" height="360" role="img" aria-label="Pay against worth for ' + S.pool.length + ' salaries, ' + esc(S.season) + '"></svg><div class="pv-pick" id="pvPick" aria-live="polite"></div>');
+    return '<h4 class="pv-h4">The whole league</h4><p class="pv-ln">Above the line, worth beats pay. Navy: paid like him. Tap a dot.</p>'
+      + '<svg id="pvSc" height="360" role="img" aria-label="Pay against worth for ' + S.pool.length + ' salaries, ' + esc(S.season) + '"></svg><div class="pv-pick" id="pvPick" aria-live="polite"></div>';
   }
   function topCard(S, r) {
     if (r.worth == null) return '';
     var near = SP.peers(S, r.id), o = near.concat([r]).sort(function (a, b) { return b.worth - a.worth; }), at = o.indexOf(r) + 1;
     var a = near.map(function (x) { return x.dollars; });
     var one = function (x, k) { return '<button type="button" class="pv-peer' + (x === r ? ' me' : '') + '" data-go="' + esc(x.id) + '"' + (x === r || !PIDX[x.id] ? ' disabled' : '') + '><span class="k">' + k + '</span>' + face(x.id, 36) + '<span>' + esc(nameOf(x.id)) + '</span><span class="m">paid ' + $M(x.dollars) + '<br><b>worth ' + $M(x.worth * S.cap) + '</b></span></button>'; };
-    return card('pv-o4', head('Best of the players paid like him') + '<p class="pv-pool">' + $M(Math.min.apply(null, a)) + ' to ' + $M(Math.max.apply(null, a)) + ', ranked by worth, ' + esc(S.season) + '.</p>'
-      + o.slice(0, 5).map(function (x, i) { return one(x, i + 1); }).join('') + (at > 5 ? one(r, at) : ''));
+    return sec('like', 'pv-o4', 'Players paid like him', ordinal(at) + ' of ' + o.length, '<p class="pv-ln">' + $M(Math.min.apply(null, a)) + ' to ' + $M(Math.max.apply(null, a)) + ', ranked by worth, ' + esc(S.season) + '.</p>'
+      + o.slice(0, 5).map(function (x, i) { return one(x, i + 1); }).join('') + (at > 5 ? one(r, at) : '') + scatterCard(S, r));
   }
 
   /* Every season from his first to his last that has a price, in this season's cap dollars. Loads in the background. */
-  function careerCard() { return card('pv-o5', head('Season by season') + '<div id="pvCareer"><p class="pv-none">Working out his other seasons…</p></div>'); }
+  function careerCard() { return sec('past', 'pv-o5', live(curSeason) ? 'Past seasons and the next' : 'Every season', '', '<div id="pvCareer"><p class="pv-none">Working out his other seasons…</p></div><div id="pvNext"></div>'); }
   function career(id) {
     var e = PIDX[id], all = DATA.seasons.filter(function (s) { return s >= MODEL.priced_from && s >= e.oldest; }).sort();
     return Promise.all(all.map(work)).then(function (Ss) {
@@ -613,12 +655,12 @@
     if (!Y.length) return '<p class="pv-none">No season with both a salary and a price.</p>';
     var max = Math.max.apply(null, Y.map(function (y) { return Math.max(y.r.pay, y.r.worth); })) * 1.04, X = function (v) { return (100 * v / max).toFixed(2); };
     var full = Y.filter(function (y) { return !y.S.live; }), sum = function (k) { return full.reduce(function (t, y) { return t + y.r[k]; }, 0) * capNow; };
-    return '<p class="pv-pool">' + (full.length ? 'Finished seasons: paid ' + $M(sum('pay'), 0) + ', worth ' + $M(sum('worth'), 0) + '. ' : '') + (Y.some(function (y) { return y.S.live; }) ? 'This season’s worth leans on his last three too. ' : '') + 'Every season is scaled to the ' + esc(now) + ' cap of ' + $M(capNow, 0) + ', so old salaries compare fairly.</p>'
+    return (full.length ? '<p class="pv-ln">Paid <b>' + $M(sum('pay'), 0) + '</b>, worth <b>' + $M(sum('worth'), 0) + '</b> over ' + full.length + ' finished season' + (full.length > 1 ? 's' : '') + ', in today’s cap.</p>' : '')
       + '<div class="pv-key"><span><i class="p"></i>Paid</span><span><i></i>Worth</span><span class="e">Worth minus pay</span></div>'
       + fold(Y.slice().reverse().map(function (y) {
         var g = y.r.worth - y.r.pay, a = Math.min(y.r.pay, y.r.worth);
         return '<div class="pv-yr"' + (y.S.season === curSeason ? ' aria-current="true"' : '') + '><span>' + esc(y.S.season) + '</span><span class="d" role="img" aria-label="paid ' + $M(y.r.pay * capNow) + ', worth ' + $M(y.r.worth * capNow) + '"><u class="' + (g < 0 ? 'neg' : '') + '" style="left:' + X(a) + '%;width:' + X(Math.abs(g)) + '%"></u><s style="left:' + X(y.r.pay) + '%"></s><q style="left:' + X(y.r.worth) + '%"></q></span><span class="g">' + (g >= 0 ? '+' : '−') + $M(Math.abs(g) * capNow) + '</span></div>';
-      }));
+      })) + tuck('past', 'What this means', '<p class="pv-pool">' + (Y.some(function (y) { return y.S.live; }) ? 'This season’s worth leans on his last three too. ' : '') + 'Every season is scaled to the ' + esc(now) + ' cap of ' + $M(capNow, 0) + ', so old salaries compare fairly. Missed games count against worth here.</p>');
   }
   function fold(a) {       // the last five seasons, and the rest a tap away
     return a.length < 8 ? a.join('') : a.slice(0, 5).join('') + '<details class="pv-sub"><summary><span>Earlier seasons</span><small>' + (a.length - 5) + '</small></summary>' + a.slice(5).join('') + '</details>';
@@ -632,22 +674,22 @@
     var capN = y.cap || (y.share_projected || {}).cap;
     if (!capN) return '';
     var share = y.salary / capN, need = SP.needs(MODEL.free, MODEL.titles, share), rs = Y.slice(-3).filter(function (z) { return z.r.level; });
-    var h = head('What it takes to earn next season') + '<p class="pv-pool">His ' + esc(y.season) + ' salary is <b>' + $M(y.salary) + '</b>' + (!y.option || /^exercised/.test(y.option_status || '') ? '' : y.option === 'team' ? ' if the team picks up its option' : y.option === 'player' ? ' if he picks up his option' : ' (' + esc(y.option) + ' option)') + ', ' + (100 * share).toFixed(0) + '% of a ' + (y.cap_set ? '' : 'projected ') + $M(capN, 0) + ' cap. '
+    var h = '', words_ = '<p class="pv-pool">His ' + esc(y.season) + ' salary is <b>' + $M(y.salary) + '</b>' + (!y.option || /^exercised/.test(y.option_status || '') ? '' : y.option === 'team' ? ' if the team picks up its option' : y.option === 'player' ? ' if he picks up his option' : ' (' + esc(y.option) + ' option)') + ', ' + (100 * share).toFixed(0) + '% of a ' + (y.cap_set ? '' : 'projected ') + $M(capN, 0) + ' cap. '
       + 'Playing ' + SP.STARTER + ' minutes a night all season, that takes ' + (need == null ? 'more than any one player can do for a title.' : need > 0.05 ? 'about <b>' + plus1(need) + ' points a game</b> over an average player.' : need > -0.05 ? 'an average player.' : 'a player about <b>' + (-need).toFixed(1) + ' points a game</b> under average.') + '</p>';
     if (need > 0.05 && rs.length) {
       var top = Math.max.apply(null, [need, 1].concat(rs.map(function (z) { return z.r.level.game; }))) * 1.12;
       h += '<div class="pv-need">' + rs.map(function (z) {
         var v = z.r.level.game, w = 100 * Math.max(0, v) / top;
         return '<div class="r"><span>' + esc(z.S.season) + '</span><div class="pv-t"><i style="width:' + Math.max(v > 0 ? 1 : 0, w).toFixed(2) + '%"></i><u style="left:' + (100 * need / top).toFixed(2) + '%"></u><em style="' + (w > 20 ? 'left:8px;color:#fff' : 'left:' + w.toFixed(2) + '%;margin-left:7px') + '">' + plus1(v) + '</em></div></div>';
-      }).join('') + '</div><p class="pv-pool">Red line: what he needs. Bars: the points a game he added over an average player in the games he played.</p>';
+      }).join('') + '</div><p class="pv-ln">Red line: what he needs. Bars: points added a game.</p>';
     }
-    return h;
+    return '<h4 class="pv-h4">What it takes to earn next season' + (need == null ? '' : ': ' + plus1(need) + ' a game') + '</h4>' + h + (h ? tuck('next', 'What this means', words_) : words_);
   }
   function pc(x) { return Math.round(100 * x) + '%'; }
   function howCard(S, r) {
     var p = S.price, T = MODEL.tested;
     if (!p || r.worth == null) return '';
-    return card('pv-o7', '<details class="pv-how"><summary>How this is figured</summary>'
+    return sec('how', 'pv-o7', 'How this works', '', '<details class="pv-how"><summary>How this is figured</summary>'
       + '<p><b>Per $1M.</b> Each stat is turned back into a season total and divided by his salary' + (S.live ? ', counting the part paid so far (' + r.g + ' of his team’s 82 games)' : '') + '. A height, a speed or an average can’t be divided that way, so it is ranked as it is, next to what players paid like him usually have. “His regular stats” shows every stat that way.</p>'
       + '<p><b>Paid like him</b> means about 40 of the closest salaries, by ratio: more when salaries tie. The whole league means every salary of at least 0.77% of the cap, about a full season at the minimum.</p>'
       + '<p><b>How good he is.</b> One rating, in two steps. It starts from his box score: BPM and Savant value, on offense and on defense, this season and his last three. Then it looks at every stretch he was on the floor, this season and the five before it (each one back counts half), and asks how far the score ran past what the box scores of all ten men said it should. He gets his share of that, held back until there are enough possessions to believe it. So a player gets no extra credit for good teammates, and nothing is counted twice. Luck comes out first: threes and free throws by either team, and half of how opponents happened to shoot on twos away from the rim, which a defense does little about. For a center it also counts how opponents shoot when he is the one defending, against how those same shooters usually do. The share of games he starts adds a little. How much offense and defense count was learned from what happened the season after, never from pay. Given who played, this came within ' + MODEL.mix.tested.teams.toFixed(1) + ' points per 100 possessions of a team’s margin the next season, against ' + MODEL.mix.tested.alone.toFixed(1) + ' for Savant value alone, and it was closer in ' + MODEL.mix.tested.better + ' of ' + MODEL.mix.tested.seasons + ' seasons. We tried all 196 stats we have, a separate rating for the best players, different weights at each position, curves, and machine learning on top of it. Shots defended, for centers, was the one that reliably helped. A player who changes teams is judged the same way, and those who left very good teams did no worse than the rest.</p><p><b>The likely range</b> holds 8 in 10 players: how far they have landed from this rating a season later, after taking out what luck alone would do. Two players whose ranges mostly overlap are close to even.</p><p><b>Worth</b> starts from the goal, which is a championship. His full season goes on a contender in place of a player any team can have for nothing. A quarter of the price is how much likelier a title gets: a great player gains there, because only five men play and nobody can put six good ones out there at once. The rest is wins, where every point costs the same. We tried each mix on ' + MODEL.free.games.toLocaleString('en-US') + ' playoff games, the champions and every team’s season since ' + esc(MODEL.priced_from) + '. A player who missed games gets the share of it he played.</p><p><b>The price</b> is a contender’s, and it is the same in every season: a sure title costs ' + Math.round(100 * MODEL.free.price) + '% of the cap. At that price the players of the three best teams of a season add up to the first apron on average, the line a contender can’t pass without losing some of the ways to add a player. It is not set so the league adds up to its pay, because part of every payroll goes to missed games and to minutes that don’t help. In ' + esc(S.season) + ' the league’s worth comes to ' + pc(S.all.reduce(function (t, x) { return t + (x.worth || 0); }, 0) / S.all.reduce(function (t, x) { return t + x.pay; }, 0)) + ' of its pay.</p><p><b>What a minute is worth</b> depends on who plays it. An average starter is ' + MODEL.free.points + ' points a game above a player any team can have for nothing, and anything from ' + MODEL.free.lo + ' to ' + MODEL.free.hi + ' does about as well. Contracts would put him 6 above, because teams pay for minutes whoever plays them, and bad teams most of all. Winning says he isn’t: 6 explains playoff games, champions and seasons less well. Under the average his minutes count for less and less, and from ' + MODEL.free.under + ' points per 100 under it for nothing. When 1,761 regulars sat out games since 2008-09, the men behind them played 1.2 per 100 under average. The 341 men signed for the minimum were expected at 1.5 under. And 2 under is what VORP calls a replacement. So one who is well under the average and plays 40 a night is worth little for it: his team does about as well without him.</p><p><b>Carrying the offense</b> adds ' + MODEL.free.load.toFixed(2) + ' of a point a game for each point his usage is over the average at his position, as far as he makes his shots: it fades as his true shooting falls under the average there and is gone three points under it. Using less costs nothing. Winning says it is small, and inside what winning allows we took what ' + MODEL.free.deals.toLocaleString('en-US') + ' contracts since 2006 suit best.</p><p><b>It is not what players sign for.</b> The average gap to a player’s next salary is ' + (100 * MODEL.free.miss).toFixed(1) + '% of the cap, against ' + (100 * MODEL.free.by_wins).toFixed(1) + '% for pricing by wins with teams’ own price for a minute. Teams pay average players in big minutes more than this, bad teams most of all.</p>'
@@ -725,8 +767,9 @@
       }
       fresh(S); homes(S);
       var priced = r.worth != null;
-      var top1 = priced ? callCard(S, r) : '', good = goodCard(S, r), one = priced ? verdictCard(S, r) : payCard(S, r), sc = scatterCard(S, r), ca = priced ? careerCard() : '', st = statsCard(S, r), top = topCard(S, r), next = '<div id="pvNext"></div>', how = howCard(S, r);
-      el.innerHTML = '<p class="pv-none" id="pvAlone" hidden>Value shows one player at a time. Open Profile to compare.</p>' + top1 + (wide() ? '<div class="pv-grid"><div class="pv-col">' + good + inj + whole + one + deal + sc + ca + '</div><div class="pv-col">' + list_ + st + top + next + how + '</div></div>' : '<div class="pv-col">' + good + inj + whole + one + deal + list_ + st + sc + top + ca + next + how + '</div>')
+      var top1 = priced ? callCard(S, r) : '', good = goodCard(S, r), one = priced ? verdictCard(S, r) : payCard(S, r), ca = priced ? careerCard() : '', st = statsCard(S, r), top = topCard(S, r), how = howCard(S, r);
+      var ti = priced ? titleCard(S, r) : '', head_ = top1 + (priced ? tiles(S, r) : '') + inj;
+      el.innerHTML = '<p class="pv-none" id="pvAlone" hidden>Value shows one player at a time. Open Profile to compare.</p>' + (wide() ? '<div class="pv-grid"><div class="pv-col">' + head_ + one + good + ti + deal + '</div><div class="pv-col">' + whole + list_ + st + top + ca + how + '</div></div>' : '<div class="pv-col">' + head_ + whole + one + good + ti + deal + list_ + st + top + ca + how + '</div>')
         + '<p class="pv-foot">Salaries as on the Contract tab. Stats: NBA Savant' + (S.live && DATA.current.through ? ', through ' + new Date(DATA.current.through + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : '') + '.</p>';
       alone();
       if (arrive) { arrive = false; if (!wide()) document.querySelector('.ptabs').scrollIntoView(); }
@@ -738,7 +781,7 @@
           return work(DATA.seasons[0]).then(function (T) {
             if (!same(w) || !by('pvCareer')) return;
             by('pvCareer').innerHTML = careerBody(Y, (T || cap).cap, (T || cap).season);
-            if (S.live) return work(MODEL.last_finished).then(function () { var h = same(w) && nextBody(Y, g[1]); if (h && by('pvNext')) by('pvNext').innerHTML = card('', h); });
+            if (S.live) return work(MODEL.last_finished).then(function () { var h = same(w) && nextBody(Y, g[1]); if (h && by('pvNext')) by('pvNext').innerHTML = h; });
           });
         }).catch(function () { if (same(w) && by('pvCareer')) by('pvCareer').innerHTML = '<p class="pv-none">His other seasons could not be loaded. Try again in a moment.</p>'; });
       }
@@ -749,7 +792,7 @@
   function alone() { var e = by('pvAlone'); if (e) e.hidden = !(typeof cmp !== 'undefined' && cmp.length); }
   function redeal() {         // only the length of the deal changed
     var w = now(); if (!w || !by('pvDeal')) return;
-    by('pvDealTop').innerHTML = dealTop(w.id); by('pvDeal').innerHTML = dealBody(w.id, CON[w.id]);
+    by('pvDealTop').innerHTML = dealTop(w.id); by('pvDealVal').innerHTML = dealVal(w.id); by('pvDeal').innerHTML = dealBody(w.id, CON[w.id]);
     panel().querySelectorAll('[data-pv=deal]').forEach(function (b) { b.setAttribute('aria-pressed', String(UI.deal === b.dataset.v)); });
   }
   function stats() {          // only the stat list changed
@@ -757,7 +800,7 @@
     if (!r || !el) return;
     el.innerHTML = statsBody(S, r);
     if (!r.gp) return;
-    by('pvPoolText').innerHTML = poolText(S, r, el.innerHTML);
+    by('pvPoolText').innerHTML = poolText(S, r, el.innerHTML); by('pvPoolMore').innerHTML = poolMore(S, r, el.innerHTML);
     by('pvPool').hidden = UI.view === 'rate';
     by('pvHead').textContent = heading();
     panel().querySelectorAll('[data-pv]').forEach(function (b) { b.setAttribute('aria-pressed', String(UI[b.dataset.pv] === b.dataset.v)); });
@@ -788,11 +831,14 @@
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('#ptabProfile, #ptabContract, #ptabValue, #vtab [data-pv], #vtab [data-go], #vtab .pv-rl') : null;
+    var t = e.target.closest ? e.target.closest('#ptabProfile, #ptabContract, #ptabValue, #vtab [data-pv], #vtab [data-go], #vtab [data-jump], #vtab [data-sub] > summary, #vtab .pv-dig, #vtab button.pv-rl') : null;
     if (!t) return;
     if (t.id === 'ptabValue') return setOpen(true);
     if (t.id) { if (open) { open = false; mark(); } return; }          // the other two tabs open themselves
     if (t.dataset.go) { selectPlayer(asId(t.dataset.go)); window.scrollTo(0, 0); return; }
+    if (t.tagName === 'SUMMARY') { UI.subs[t.parentNode.dataset.sub] = !t.parentNode.open; return; }       // the browser opens it next
+    if (t.dataset.jump) { var x = by('pvSec_' + t.dataset.jump); if (x) { x.open = UI.subs['sec|' + t.dataset.jump] = true; x.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); x.querySelector('summary').focus({preventScroll: true}); } return; }
+    if (t.classList.contains('pv-dig')) { UI.digits = !UI.digits; panel().classList.toggle('pv-digits', UI.digits); panel().querySelectorAll('.pv-dig').forEach(function (b) { b.setAttribute('aria-expanded', String(UI.digits)); }); return; }
     if (t.dataset.pv === 'inj') { UI.inj = t.dataset.v; draw(); return void setTimeout(function () { var b = panel().querySelector('[data-pv=inj][data-v=' + UI.inj + ']'); if (b) b.focus({preventScroll: true}); }, 50); }
     if (t.dataset.pv === 'deal') { UI.deal = t.dataset.v; return redeal(); }
     if (t.dataset.pv === 'end' || t.dataset.pv === 'who' || t.dataset.pv === 'yr') { UI[t.dataset.pv] = t.dataset.v; return relist(); }
@@ -802,7 +848,10 @@
   });
   document.addEventListener('input', function (e) { if (e.target.id === 'pvQ') { UI.q = e.target.value; stats(); } });
   document.addEventListener('change', function (e) { if (e.target.id === 'pvSeason') setSeason(e.target.value); });
-  document.addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.sub) UI.subs[d.dataset.sub] = d.open; }, true);
+  document.addEventListener('toggle', function (e) { var d = e.target; if (!d.dataset || !d.dataset.sub) return;
+    var w = d.open && d.dataset.sub === 'sec|like' && now(), S = w && DONE[w.s], r = S && S.rows[w.id];       // drawn to the width it has once it is open
+    if (r && r.worth != null) drawScatter(S, r);
+  }, true);
   var width = window.innerWidth;
   window.addEventListener('resize', function () { if (!open || window.innerWidth === width) return; var was = width >= 900; width = window.innerWidth; if (was !== wide()) return draw(); var w = now(), S = w && DONE[w.s], r = S && S.rows[w.id]; if (r && r.worth != null) drawScatter(S, r); });
   // follow the card: a new player or season redraws the tab while it is open
