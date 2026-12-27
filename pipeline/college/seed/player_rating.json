@@ -1,0 +1,58 @@
+{
+ "version": 1,
+ "fit": "2013-14 to 2025-26: a season's line against the next season's games",
+ "games": 64926,
+ "scale": {
+  "margin": 1.0326,
+  "total": 1.3465
+ },
+ "weights": {
+  "margin": {
+   "x_sceff": 0.60447,
+   "x_usg": 0.06429,
+   "x_tp3r": 0.03637,
+   "x_ftr": 0.01834,
+   "x_ast": 0.23253,
+   "x_tov": -0.75337,
+   "x_oreb": 0.35857,
+   "x_dreb": 0.13972,
+   "x_stl": 0.82265,
+   "x_blk": 0.29894,
+   "net": 0.15439,
+   "tbox": -0.06877,
+   "share": 2.47174,
+   "thin": -3.92909,
+   "starthin": 0.99098,
+   "Wing": -0.48763,
+   "Forward": 0.45699,
+   "Center": 1.22862,
+   "home": 4.8494,
+   "un": -0.97546,
+   "newprog": 0.7821
+  },
+  "total": {
+   "x_sceff": 0.40911,
+   "x_usg": 0.12414,
+   "x_tp3r": 0.02943,
+   "x_ftr": -0.00637,
+   "x_ast": 0.05032,
+   "x_tov": -0.58445,
+   "x_oreb": 0.15166,
+   "x_dreb": -0.101,
+   "x_stl": -0.74984,
+   "x_blk": -0.36478,
+   "net": 0.00617,
+   "tbox": -0.00709,
+   "share": 0.53694,
+   "thin": -0.5762,
+   "starthin": -0.10525,
+   "Wing": -0.64731,
+   "Forward": -1.06614,
+   "Center": -1.91451,
+   "tot": 0.06654,
+   "home": 5.28628,
+   "un": -0.68607,
+   "newprog": 0.29381
+  }
+ }
+}
