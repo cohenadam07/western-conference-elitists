@@ -52,6 +52,7 @@
     let ids = qual.filter(f[name] || f.pos)
     let used = name
     if (name === 'age' && !ok(me[COL.age])) return { ids: qual.filter(f.pos), name: 'pos', widened: 'no birthdate on file, so no same-age pool' }
+    if (name === 'pos' && !me[COL.pos]) return { ids: qual, name: 'all', widened: 'no position on file, so against all of D1' }
     if (ids.length < reg.min_pool) {
       const wider = name === 'pos' ? 'all' : 'pos'
       ids = qual.filter(f[wider]); used = wider
@@ -83,6 +84,7 @@
 
   /* The settle estimate: (n x + k prior) / (n + k). The prior is the position's mean, or for 3P%
      the fit on FT% and three-point rate (settle.py). */
+  /* pull: a stat that settles at k (the player rating, 10 games) but is best read as n of it and pull of the average */
   function likely(doc, reg, stat, i, ids, o) {
     if (!stat.k || !stat.sample) return null
     /* 1.7.0: an on/off split settles by the thinner side (settle_sample), whatever its low-sample floor counts */
@@ -99,7 +101,31 @@
       prior = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
     }
     if (prior === null) return null
-    return (n * +c[i] + stat.k * prior) / (n + stat.k)
+    const k = stat.pull || stat.k
+    return (n * +c[i] + k * prior) / (n + k)
+  }
+
+  /* The player rating is this season only, so it is unsettled until he has played stat.k games (10). One test for every
+     page that shows it: his games so far while it is unsettled, null once it has settled. */
+  function unsettled(doc, stat, i) {
+    const s = stat && stat.k && doc.samples[stat.sample]
+    return s && ok(s[i]) && +s[i] < stat.k ? +s[i] : null
+  }
+
+  /* The player rating's national ranking, one rule for the page and the connector: qualified men on at least half their
+     team's minutes. The rating is per possession, so without a floor a bench man can sit among the stars. 50% keeps
+     every AP All-American of 2020-21 to 2025-26; 60% loses two. */
+  const RATED_SHARE = 50
+  function rated(doc, i, key) {
+    const c = doc.values[key || 'prtg'], s = doc.values.min_share
+    return !!(c && s && doc.players[i][COL.qual] && ok(c.r[i]) && ok(s.r[i]) && +s.r[i] >= RATED_SHARE)
+  }
+  function ratingRank(doc, i, key) {
+    if (!rated(doc, i, key)) return null
+    const c = doc.values[key || 'prtg'].r
+    let n = 0, up = 0
+    for (let j = 0; j < c.length; j++) if (rated(doc, j, key)) { n++; if (+c[j] > +c[i]) up++ }
+    return { rank: up + 1, of: n }
   }
 
   function display(stat, v, per = 70) {
@@ -134,7 +160,9 @@
 
   /* One stat for one player: everything a row on the card shows. */
   function row(doc, reg, stat, i, o) {
-    const { poolName = 'pos', adj = true, gt = false, per = 70 } = o || {}
+    const { adj = true, gt = false, per = 70 } = o || {}
+    /* a stat with one pool of its own (the player rating: all of D1) keeps it, whatever pool the reader picked */
+    const poolName = stat.pool || (o && o.poolName) || 'pos'
     const pl = pool(doc, reg, i, poolName)
     const v = (column(doc, stat.key, { adj, gt }) || [])[i]
     /* B114: say when a toggle cannot move this stat, instead of falling back without a word. */
@@ -292,5 +320,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, display, row, withWithout, coverage, spots }
+  return { schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

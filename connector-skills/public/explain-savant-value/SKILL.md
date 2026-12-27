@@ -17,6 +17,8 @@ What goes into it differs by sport. Read `references/by-sport.md` for the sport 
 - Don't title it "best players", "best guards" or "top prospects".
 - Name the season, the date the data runs through, and that players are compared with others at their position.
 
+**If they want the best college players, use the other number.** Men's college basketball also has a player rating (stat `prtg` in `cbb_leaderboard`): how good a player has been per possession, on one scale for every position. Use it for "who is the best", for comparing a guard with a center, and for who may help a team next season. Title that list "best players so far, by player rating". What it is, what it misses and how it was tested: `references/college-player-rating.md`.
+
 ## When someone asks why a player is high, low or missing
 
 Give the reason, not only his rank.

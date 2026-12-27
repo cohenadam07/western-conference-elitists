@@ -822,7 +822,7 @@ export default async function handler(req, res) {
 
       res.status(200).json({
         ok: true, daily: isDaily, total,
-        moved: order.map((id) => ({ id, delta: Math.round(delta[id]), rating: Math.round(ratings[id] + delta[id]) })),
+        moved: order.map((id) => ({ id, delta: Math.round(delta[id]) + 0, rating: Math.round(ratings[id] + delta[id]) })),
         averages,
       })
       return
