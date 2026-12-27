@@ -44,7 +44,7 @@ which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; A
 ### The Top 20 page (`#top-20`, 1.11.0)
 
 Adam's pick, Dec 26, 2026: the best seasons at any position, by the player rating times possessions played. The number is
-rating x possessions / 100, points over an average D1 player in the same playing time, worked out on the page by `topSeasons` in `public/savant-cbb.js` from the published tables, so it needs no column, no rebuild and no refresh of its
+rating x full-game possessions / 100, points over an average D1 player in the same playing time, worked out on the page by `topSeasons` in `public/savant-cbb.js` from the published tables, so it needs no column, no rebuild and no refresh of its
 own. Its test is `tools/savant-cbb/top20.mjs`. All qualified players count (30% of team minutes): possessions already hold
 a part-timer down, so the ranking page's 50% floor isn't used here.
 
@@ -52,8 +52,18 @@ The first version measured from the 25th percentile of the qualified (-2.7) inst
 All-Americans the two tie (53 of 91 in the top 15 each way; 62 against 63 in the top 20), but it paid a man about 2.7 points
 per 100 possessions for being on the floor at all, which in December put volume over quality: Quentin Coleman, third in the country by
 rating, was 24th, and Andrej Stojakovic, sixth, was 29th. Checked Dec 27, 2026 against KenPom's published top 10, Hoops HQ, Bleacher
-Report, the Field of 68, Statboy and the betting market. Who is still off it is off for playing time (Vokietaitis, 26 minutes
-a game; Kharchenkov and Stokes, three games missed; Ngongba, 25 minutes and two games missed) or for the rating (Haugh, Dedan Thomas Jr.).
+Report, the Field of 68, Statboy and the betting market. Who is still off it is off for playing time in games still undecided (Vokietaitis, 29 minutes; Ngongba and Mercy Miller, 28 or fewer;
+Kharchenkov and Stokes, three games missed) or for the rating (Haugh, Dedan Thomas Jr.).
+
+Blowouts (Adam, Dec 27, 2026: "you could play low minutes because you're blowing out opponents right?"). Over 2020-21 to 2025-26 a man who
+plays 33 minutes in close games plays 31 when his team wins by 16 to 20, 28 by 26 to 30 and 24 by more than 40. Counting only possessions
+outside garbage time, as the draft did, made it worse: the game itself got shorter for a team that wins big, and Coleman and Stojakovic
+(Illinois, 8 of 11 games decided by more than 15) lost a fifth of their total. So a game counts in full, at the share he plays while it is undecided:
+`poss_g x [on_poss / (on_poss + off_poss)] / [on_poss_g / (on_poss_g + off_poss_g)]`, all published columns. No lineups before
+2024-25, so those seasons use `poss_g` as it is. On the All-Americans it ties the draft (53, 62 and 65 in the top 15, 20 and 25, both ways): it is there because
+it is fair, not because it predicts better. Against what regulars play in games decided by 10 or fewer, on teams with more than 35% blowouts (2022-23 to 2025-26), it is 1.4 minutes
+low where raw minutes are 2.6 low: coaches rest stars before garbage time starts. A league-wide curve by final margin gets closer on average (0.4 low) but hands every star
+the same minutes back whatever his own coach does (Coleman 32 a game; he plays 27 in his close ones), and needs a stored column, so it isn't used.
 
 It replaced "overall value" (Savant value's rate plus what a position is worth, PR 359's first version), which was built
 and never shipped: 36 of the 91 AP All-Americans of 2020-21 to 2025-26 in its top 15, against 53 for this one.

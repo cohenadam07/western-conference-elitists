@@ -36,6 +36,22 @@ test('by hand: an average man adds nothing however much he plays, and the pool h
   assert.equal(M.topSeasons(made([...men, ['d', -9, 1000], ['e', -9, 1000]])).rows[0].total, 54.4)
 })
 
+test('by hand: a blowout does not count against him', () => {
+  // two men, same rating, 30 of 40 minutes while the game is alive. One team never blows anyone out. The other's does: 1,000 of
+  // its possessions, 200 of them garbage time he sat through, so he played 600 and is on the floor for 600 of 800 live ones
+  const d = made([['Close games', 10, 750], ['Blowouts', 10, 600], ['Sits in close games too', 10, 500]])
+  Object.assign(d.samples, { poss_g: [750, 600, 500], on_poss: [750, 600, 400], off_poss: [250, 200, 400], on_poss_g: [750, 600, 500], off_poss_g: [250, 400, 500] })
+  assert.deepEqual(M.topSeasons(d).rows.map((r) => [r.i, r.poss, r.full, r.total, r.rank]), [[0, 750, 750, 75, 1], [1, 600, 750, 75, 1], [2, 500, 500, 50, 3]])
+})
+
+test('no lineups, or a man never on a clean one: the possessions he played, garbage time in', () => {
+  const d = made([['a', 10, 500], ['b', 10, 400]])
+  d.samples.poss_g = [600, 450]
+  assert.deepEqual(M.topSeasons(d).rows.map((r) => r.full), [600, 450])
+  Object.assign(d.samples, { on_poss: [0, null], off_poss: [0, null], on_poss_g: [0, null], off_poss_g: [0, null] })
+  assert.deepEqual(M.topSeasons(d).rows.map((r) => r.full), [600, 450])
+})
+
 test('left out: not qualified, no rating, no possessions; a tie shares its rank and goes by id', () => {
   const men = [['b', 5, 1000, true, '20'], ['a', 5, 1000, true, '10'], ['c', 1, 1000], ['never qualified', 30, 90, false], ['no rating', null, 1500], ['no possessions', 9, null]]
   for (const l of [men, [...men].reverse()]) {
@@ -49,11 +65,17 @@ test('a season without ratings says so, and one with nobody qualified is empty, 
   assert.deepEqual(M.topSeasons(made([['x', 4, 50, false]])).rows, [])
 })
 
+// the long way: what he would have played had he kept, all game, to his part of the team's undecided possessions
+const lift = (s, i) => {
+  const [a, b, x, y] = ['on_poss', 'off_poss', 'on_poss_g', 'off_poss_g'].map((k) => (s[k] ? s[k][i] : null))
+  if ([a, b, x, y].some((v) => v === null || v === undefined) || !a || !x) return 1
+  return ((x + y) * a) / (a + b) / x
+}
 test('every season: the same 20 from a second calculation', { skip }, () => {
   for (const d of docs) {
     // the long way round: a plain table, offense and defense apart, and the cut found by sorting the totals alone
-    const men = d.players.map((p, i) => ({ id: String(p[C.id]), q: p[C.qual], r: d.values.prtg.r[i], od: d.values.prtg_o.r[i] + d.values.prtg_d.r[i], n: d.samples.poss[i] })).filter((m) => m.q && m.r !== null && m.n !== null && m.n !== undefined)
-    const left = men.map((m) => ({ ...m, z: m.od / (100 / m.n) })), T = M.topSeasons(d, 20)
+    const men = d.players.map((p, i) => ({ id: String(p[C.id]), q: p[C.qual], r: d.values.prtg.r[i], od: d.values.prtg_o.r[i] + d.values.prtg_d.r[i], n: d.samples.poss_g[i], k: lift(d.samples, i) })).filter((m) => m.q && m.r !== null && m.n !== null && m.n !== undefined)
+    const left = men.map((m) => ({ ...m, z: m.od / (100 / Math.round(m.n * m.k)) })), T = M.topSeasons(d, 20)
     assert.equal(T.of, men.length)
     assert.equal(T.rows.length, 20)
     const cut = left.map((m) => m.z).sort((a, b) => b - a)[19]
@@ -68,7 +90,7 @@ test('every season: the same 20 from a second calculation', { skip }, () => {
 
 test('the 2025-26 list Adam was shown, to the man', { skip: skip || (docs.some((d) => d.season === '2025-26') ? false : '2025-26 not in this folder') }, () => {
   const d = docs.find((x) => x.season === '2025-26')
-  assert.deepEqual(M.topSeasons(d, 5).rows.map((r) => d.players[r.i][C.name]), ['Cameron Boozer', 'Yaxel Lendeborg', 'Jeremy Fears Jr.', 'Zuby Ejiofor', 'Bruce Thornton'])
+  assert.deepEqual(M.topSeasons(d, 5).rows.map((r) => d.players[r.i][C.name]), ['Cameron Boozer', 'Yaxel Lendeborg', 'Jeremy Fears Jr.', 'Zuby Ejiofor', 'Keaton Wagler'])
 })
 
 // The national player of the year (Wooden Award) of each finished season on the site, from the award's own list

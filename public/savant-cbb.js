@@ -320,14 +320,23 @@
   }
   /* The best seasons in D1 on one list, any position: the player rating times the possessions he played. The rating is
      per 100 against an average D1 man, so on its own a star on half the minutes beats one who never sits; times the
-     possessions, it is the points his team is better off for having had him out there and not an average man. Worked out
-     from the published columns, never stored. Ties go by id, so the list never depends on the file's order. */
+     possessions, it is the points his team is better off for having had him out there and not an average man.
+     A blowout doesn't count against him (Adam, Dec 27, 2026). Stars sit once a game is decided, and leaving garbage
+     time out made the game itself shorter for a man whose team wins big. So a game counts in full, at the share of it he
+     plays while it is undecided: his possessions, garbage time in, times his share of the floor outside garbage time over
+     his share with it in (clean-lineup games, from 2024-25; before that, the possessions he played).
+     Worked out from the published columns, never stored. Ties go by id, so the list never depends on the file's order. */
   function topSeasons(doc, n = 20) {
-    const c = doc.values.prtg && doc.values.prtg.r, P = doc.players, poss = doc.samples.poss
+    const c = doc.values.prtg && doc.values.prtg.r, P = doc.players, S = doc.samples, poss = S.poss_g || S.poss
     if (!c) return null
+    const share = (on, off, i) => (on && off && ok(on[i]) && ok(off[i]) && on[i] > 0 ? on[i] / (on[i] + off[i]) : null)
+    const full = (i) => {
+      const live = share(S.on_poss, S.off_poss, i), all = share(S.on_poss_g, S.off_poss_g, i)
+      return Math.round(live === null || all === null ? poss[i] : poss[i] * live / all)
+    }
     const q = P.map((_, i) => i).filter((i) => P[i][COL.qual] && ok(c[i]) && ok(poss[i]))
     if (!q.length) return { of: 0, rows: [] }
-    const rows = q.map((i) => ({ i, rating: c[i], poss: poss[i], total: Math.round(c[i] * poss[i] / 10) / 10 }))
+    const rows = q.map((i) => { const f = full(i); return { i, rating: c[i], poss: poss[i], full: f, total: Math.round(c[i] * f / 10) / 10 } })
     rows.sort((a, b) => b.total - a.total || (String(P[a.i][COL.id]) < String(P[b.i][COL.id]) ? -1 : 1))
     rows.forEach((r, k) => { r.rank = k && rows[k - 1].total === r.total ? rows[k - 1].rank : k + 1 })
     return { of: q.length, rows: rows.slice(0, n) }
