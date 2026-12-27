@@ -439,10 +439,12 @@ export async function streamers({ window = 'next7', format = 'points', scoring, 
 
 // B262 (Dec 2026): the comparison needs 5 games with him and 3 without (extras_engine.apply_with_without), so a man
 // with fewer than 5 games this season has none. Before, he read "No clear beneficiary."
+// B542 (Dec 2026): a man whose teammates could not be compared (the engine needs 5 games with him and 3 without) read
+// "no teammate showed a clear change", which says one was looked for. The page's noComp() says the same.
 const WW_MIN_WITH = 5
 const noComparison = (p, inv, season) => (inv && inv.season === season && p.gp != null && p.gp < WW_MIN_WITH
   ? `He has played ${p.gp} game${p.gp === 1 ? '' : 's'} this season, too few to compare his teammates with and without him.`
-  : 'No teammate showed a clear change in the games he missed (or he missed too few).')
+  : 'No teammate comparison to show: it takes 5 games with him and 3 without, and a change big enough to stand out.')
 export async function injuryReport({ team, limit = 25 }) {
   const M = await model(), w = PRESETS.sleeper
   const ros = new Map(M.valueAll({ scope: 'ros', fmt: 'points', w }).map((r) => [r.p.id, r]))

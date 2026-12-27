@@ -850,6 +850,7 @@ body.lb-open .lb{display:block}
 .lb-seg{display:inline-flex;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .lb-seg button{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:5px 11px;border:none;background:var(--surface);color:var(--faint);cursor:pointer}
 .lb-seg button.on{background:var(--navy);color:var(--gold)}
+.lb-low{color:var(--muted);margin-left:1px;cursor:help}
 .lb-est{font-size:9px;color:var(--gold);margin-left:3px;vertical-align:1px}
 .lb-presets{display:flex;gap:8px;flex-wrap:wrap;margin:0}
 .lb-preset{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:7px 12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--navy);cursor:pointer}
@@ -8578,6 +8579,11 @@ function lbSettling(){ return LB.est!=='raw' && LB.window==='season' && settleLi
 function lbVal(p,key){ return lbSettling()?settleVal(p,key,LB.season):val(p,key,lbWhole(key)?'season':LB.window); }
 /* a stat with no last-10 version keeps its full-season number on a Last 10 board, and its column says so (B215) */
 function lbWhole(key){ return typeof wholeOnly==='function'&&wholeOnly(key,LB.window); }
+/* B518: under the stat's sample line, as the card marks it. Those men rank after everyone over it (the connector's lowOf). */
+function lbLow(p,m){
+  if(!m||!m.thr||(lbSettling()&&settleEst(p,m.key,LB.season))) return false;
+  var n=smpl(p,m.key,lbWhole(m.key)?'season':LB.window); return n!=null&&n<m.thr;
+}
 function lbEligible(){
   var ps=lbSeasonPlayers(),out=[];
   for(var i=0;i<ps.length;i++){ var p=ps[i];
@@ -8691,7 +8697,8 @@ function lbRender(){
         ? 'Colors and percentiles rank each player against the whole league that season. '
         : 'Colors and percentiles rank each player against the filtered group above — your cohort. ')
     + 'Deep red = strong, deep blue = weak. Click a column to rank by it; click a player for their card.'
-    + (lbSettling()?' Season in progress: ◆ marks a number still settling, shown where it is likely to land (switch to Raw to see it as is).':''); }
+    + (lbSettling()?' Season in progress: ◆ marks a number still settling, shown where it is likely to land (switch to Raw to see it as is).':'')
+    + ' * marks a low sample, ranked after everyone over the stat’s sample line.'; }
   var estSeg=document.getElementById('lbEstWrap'); if(estSeg) estSeg.hidden=!(LB.window==='season'&&settleLive(LB.season));
   var cohort=lbEligible(), rm=byKey(LB.rankKey);
   var cols=LB.cols.filter(function(k){return k!==LB.rankKey;}).map(byKey).filter(Boolean);   // the ranked stat has its own column
@@ -8704,8 +8711,8 @@ function lbRender(){
   }
   var rwhy=rm?(notYet(rm,LB.season)||(rm.ext?extWithheld(rm.key,LB.season):null)):null;
   if(rwhy){ host.innerHTML='<tr><td class="lb-empty">'+rm.label+', '+LB.season+': '+whEsc(rwhy)+'</td></tr>'; return; }
-  var rows=[]; for(var i=0;i<cohort.length;i++){ var rv=lbVal(cohort[i],LB.rankKey); if(!miss(rv)) rows.push({p:cohort[i],rv:rv}); }
-  rows.sort(function(a,b){ return (rm&&rm.lower)? a.rv-b.rv : b.rv-a.rv; });
+  var rows=[]; for(var i=0;i<cohort.length;i++){ var rv=lbVal(cohort[i],LB.rankKey); if(!miss(rv)) rows.push({p:cohort[i],rv:rv,low:lbLow(cohort[i],rm)?1:0}); }
+  rows.sort(function(a,b){ return a.low-b.low || ((rm&&rm.lower)? a.rv-b.rv : b.rv-a.rv); });
   var top=rows.slice(0,LB.topN);
   var th='<tr><th class="lb-rank">#</th><th>Player</th><th class="num active" data-k="'+(rm?rm.key:'')+'" title="ranking by this">'+(rm?rm.label+(lbWhole(rm.key)?' (full season)':''):'')+'</th>'+
     cols.map(function(m){var w=notYet(m,LB.season)||(m.ext?extWithheld(m.key,LB.season):null); return '<th class="num'+(w?' wh':'')+'" data-k="'+m.key+'" title="'+(w?whEsc(w):'click to rank by this')+'">'+m.label+(lbWhole(m.key)?' (full season)':'')+(w?' ⓘ':'')+'</th>';}).join('')+'</tr>';
@@ -8715,6 +8722,7 @@ function lbRender(){
     if(showPct?cp==null:miss(v)) return '<td class="lb-cell'+extra+'"><span class="lb-na">—</span></td>';
     var est=lbSettling()&&settleEst(p,m.key,LB.season);
     var txt = (showPct ? cp : fmt(m.unit,v,null))+(est?'<span class="lb-est" title="Still settling: '+fmt(m.unit,val(p,m.key,'season'),null)+' so far on a small sample; shown where it is likely to land">◆</span>':'');
+    if(lbLow(p,m)) txt+='<span class="lb-low" title="Low sample: '+Math.round(smpl(p,m.key,lbWhole(m.key)?'season':LB.window))+' of the '+m.thr+' this stat needs. Ranked after everyone over that line.">*</span>';
     var bd=bandOf(p,m,lbWhole(m.key)?'season':LB.window); if(bd!=null&&!showPct) txt+='<span class="pm" title="90% range for his true value: '+bandText(m,+v,+bd)+'">±'+(+bd).toFixed(1)+'</span>';
     var mm=m, fl=m.ext&&cellNote(p,m.key,lbWhole(m.key)?'season':LB.window)==='floor'&&showPct?'≤':'';
     return '<td class="lb-cell'+extra+'" style="color:'+(mm&&mm.neutral?'var(--ink)':lbTextColor(cp))+';font-weight:600"'+(fl?' title="Under Synergy’s 10-isolation floor: at most this"':'')+'>'+fl+txt+'</td>';

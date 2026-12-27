@@ -584,12 +584,20 @@ var GRPS=['Record','Units','Style'];
 
 /* ---------------------------------------------------------------- percentiles */
 var POOL={};
+/* B537: seasons that carry the stat itself. George Seifert has 3 seasons but one with a measured tempo (2001 on), and
+   ranked 2nd on it. A stat no season carries (playoff rate) counts every season he coached. */
+var PERSEASON={};
+function trackedSeasons(n,key){
+  if(PERSEASON[key]==null){ PERSEASON[key]=false; for(var x in COACHES){ if(COACHES[x].seasons.some(function(s){return !miss(s[key]);})){ PERSEASON[key]=true; break; } } }
+  return PERSEASON[key]?COACHES[n].seasons.filter(function(s){return !miss(s[key]);}).length:COACHES[n].career.seasons;
+}
+function ranksOn(n,key){ return COACHES[n].career.seasons>=MIN_SEASONS&&trackedSeasons(n,key)>=MIN_SEASONS; }
 function pool(key){
   if(POOL[key]) return POOL[key];
   var out=[];
   for(var n in COACHES){
     var c=COACHES[n].career;
-    if(key.indexOf('d4_')===0 ? !(c.d4_g>=48) : c.seasons<MIN_SEASONS) continue;
+    if(key.indexOf('d4_')===0 ? !(c.d4_g>=48) : !ranksOn(n,key)) continue;
     var v=c[key];
     if(!miss(v)) out.push(v);
   }
@@ -725,9 +733,10 @@ function renderCoach(name){
         var v=car[m.key];
         if(miss(v)) return;
         if(m.key.indexOf('d4_')===0 && !(car.d4_g>=48)) return;
-        var p=pctOf(v,pool(m.key),m.lower);
+        var few=m.key.indexOf('d4_')!==0&&!ranksOn(name,m.key);
+        var p=few?null:pctOf(v,pool(m.key),m.lower);
         rows+='<div class="row" data-k="'+m.key+'">'
-          +'<div class="rl" title="'+esc(m.label+' — click for what it means')+'">'
+          +'<div class="rl" title="'+esc(m.label+(few?' — not ranked: '+trackedSeasons(name,m.key)+' of his seasons have it, and it takes '+MIN_SEASONS:'')+' — click for what it means')+'">'
             +'<div class="name">'+esc(m.label)+'</div><div class="tag">'+g.toUpperCase()+'</div></div>'
           +blockBar(p)
           +'<div class="pct">'+(p==null?'·':p)+'</div>'
@@ -1906,7 +1915,7 @@ function paintPills(){
 function renderLeaders(){
   var qual=Object.keys(COACHES).filter(function(n){return COACHES[n].career.seasons>=MIN_SEASONS;});
   function board(title,key,fmtv,lower,note){
-    var rows=qual.filter(function(n){return !miss(COACHES[n].career[key]);})
+    var rows=qual.filter(function(n){return !miss(COACHES[n].career[key])&&ranksOn(n,key);})
       .sort(function(a,b){
         var x=COACHES[a].career[key], y=COACHES[b].career[key];
         return lower? x-y : y-x;

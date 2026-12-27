@@ -136,7 +136,7 @@ test('the page still says and decides what this section leans on', () => {
   // Who is ranked. These are executed by the checks below; pinned too, so the reason is named.
   has('var MIN_SEASONS=3;', 'the three-season line')
   has('var qualified=car.seasons>=MIN_SEASONS;', 'the three-season line in renderCoach()')
-  has(`if(key.indexOf('d4_')===0 ? !(c.d4_g>=${meta.rules.d4MinGames}) : c.seasons<MIN_SEASONS) continue;`, 'who is in a career pool')
+  has(`if(key.indexOf('d4_')===0 ? !(c.d4_g>=${meta.rules.d4MinGames}) : !ranksOn(n,key)) continue;`, 'who is in a career pool')
   has(`if(m.key.indexOf('d4_')===0 && !(car.d4_g>=${meta.rules.d4MinGames})) return;`, 'when a fourth-down bar is drawn')
   has('if(u.season!==season||u.side!==side||u.small) continue;', 'who is in a unit pool')
   has('if(u.small) return null;', 'a small unit has no percentile')
@@ -199,7 +199,7 @@ test('the in-season file is laid over the archive exactly as the page does it', 
       same(m.pool, pool.length, `${what}: ${m.key} pool size`)
       for (const [name, coach] of Object.entries(plain(p.ctx.COACHES))) {
         const cell = built.profiles.people[name].hc.m[m.key]
-        if (cell) same(cell[1], p.ctx.pctOf(coach.career[m.key], pool, m.lowerIsBetter), `${what}: ${name} ${m.key}`)
+        if (cell) same(cell[1], m.key.startsWith('d4_') || p.ctx.ranksOn(name, m.key) ? p.ctx.pctOf(coach.career[m.key], pool, m.lowerIsBetter) : null, `${what}: ${name} ${m.key}`)
       }
     }
   }
@@ -600,7 +600,7 @@ test('every Leaders board is the page\'s: its ten as drawn, and the rest in the 
     const by = (val) => (x, y) => (lower ? val(x) - val(y) : val(y) - val(x))
     let expect
     if (b.kind === 'career') {
-      const pool = Object.keys(coaches).filter((n) => coaches[n].career.seasons >= meta.rules.minSeasons && coaches[n].career[b.key] != null)
+      const pool = Object.keys(coaches).filter((n) => coaches[n].career.seasons >= meta.rules.minSeasons && coaches[n].career[b.key] != null && !(Object.values(coaches).some((c) => c.seasons.some((s) => s[b.key] != null)) && coaches[n].seasons.filter((s) => s[b.key] != null).length < meta.rules.minSeasons))   // B537: three seasons that carry the stat
       expect = pool.sort(by((n) => coaches[n].career[b.key])).map((n) => [n, null])
     } else if (b.kind === 'd4') {
       const pool = Object.keys(coaches).filter((n) => coaches[n].career.d4_g >= meta.rules.d4MinGames && coaches[n].career.d4_lost_g != null)
@@ -860,7 +860,7 @@ test('a profile says what the files hold and what the page draws, for every coac
         assert.equal(x.pool_size, m.pool)
         assert.equal(x.lower_is_better, m.lowerIsBetter)
         assert.equal(x.pool, x.key.startsWith('d4_') ? 'head coaches with at least 48 games in the fourth-down data, which starts in 2014' : 'head coaches with at least 3 seasons since 1999', `${where} ${x.key}: pool`)
-        assert.ok(text.includes(`- ${m.label}: ${x.display} (${ordinal(x.percentile)} percentile)`), `${where} ${x.key}: the text line`)
+        assert.ok(text.includes(`- ${m.label}: ${x.display} (${x.percentile == null ? 'not ranked' : `${ordinal(x.percentile)} percentile`}`), `${where} ${x.key}: the text line`)
         assert.equal(x.what, m.what)
         assert.ok(text.split(`- ${m.label}: `)[1].split('\n')[0].endsWith(`. ${m.what}`), `${where} ${x.key}: the page's explanation of the stat`)
         if (m.lowerIsBetter) assert.match(text.split(`- ${m.label}: `)[1].split('\n')[0], /lower is better/, `${where} ${x.key}: flip is flagged`)

@@ -913,7 +913,7 @@ function viewInj(sec){
       +(b.length?'<table class="sv-t"><tr><th class="l">When he sits</th><th class="xk" data-k="ww">G without</th><th class="xk" data-k="ww">MIN</th><th class="xk" data-k="ww">Usage /36</th><th class="xk" data-k="ww">PTS /36</th><th class="xk" data-k="ww">REB /36</th><th class="xk" data-k="ww">AST /36</th><th class="xk" data-k="fx_inj">≈ FP/G</th>'+(FX.league?'<th class="l xk" data-k="fx_owner">Owner</th>':'')+'</tr>'
         +b.map(function(x){ var w=x.r.w, o=x.r.wo, ch=function(a,c){ return f1(c)+' <span class="sv-games">('+sg(c-a)+')</span>'; };
           return '<tr><td class="l">'+nameCell(x.p)+'</td><td>'+x.r.gwo+'</td><td>'+ch(w.min,o.min)+'</td><td>'+ch(w.usg,o.usg)+'</td><td>'+ch(w.pts,o.pts)+'</td><td>'+ch(w.reb,o.reb)+'</td><td>'+ch(w.ast,o.ast)+'</td><td class="big">'+sg(x.dfp)+'</td>'+ownerCell(x.p.id)+'</tr>'; }).join('')+'</table>'
-        :'<p class="sv-note">No teammate showed a clear change in the games he missed (or he missed too few).</p>')+'</div>';
+        :'<p class="sv-note">No teammate comparison to show: it takes 5 games with him and 3 without, and a change big enough to stand out.</p>')+'</div>';
   }).join('');
   sec.innerHTML=h; wireSettings(sec,renderFx); wirePlayers(sec);
 }

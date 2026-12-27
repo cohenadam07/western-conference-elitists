@@ -168,7 +168,7 @@ export function readPage(html) {
     minSeasons: ctx.MIN_SEASONS,
     // Both lines live inline in the page: who is in a fourth-down pool, and when the
     // fourth-down panel says "small sample".
-    d4MinGames: number(/key\.indexOf\('d4_'\)===0\s*\?\s*!\(c\.d4_g>=(\d+)\)\s*:\s*c\.seasons<MIN_SEASONS/, 'the fourth-down pool rule in pool()'),
+    d4MinGames: number(/key\.indexOf\('d4_'\)===0\s*\?\s*!\(c\.d4_g>=(\d+)\)\s*:\s*!ranksOn\(n,key\)/, 'the fourth-down pool rule in pool()'),
     d4SmallSample: number(/car\.d4_n<(\d+)\?'<div class="panel-cap"><b>Small sample:<\/b>/, 'the small-sample line in d4Panel()'),
     rounds,
     eraNote,
@@ -353,12 +353,15 @@ export function buildCoachingApi({ data, current = null, html, through = null })
   // ---- career pools: the page's pool() ----
   // Fourth-down stats: head coaches with 48 games in the seasons the model covers. Every
   // other stat: head coaches with three seasons. Either way, only those with a value.
-  const inPool = (car, key) => (isD4(key) ? car.d4_g >= page.d4MinGames : !(car.seasons < page.minSeasons))
+  // B537: the three seasons must carry the stat (the page's trackedSeasons()). A stat no season carries counts them all.
+  const perSeason = new Set(page.metrics.map((m) => m.key).filter((k) => Object.values(COACHES).some((c) => c.seasons.some((s) => !miss(s[k])))))
+  const trackedSeasons = (c, key) => (perSeason.has(key) ? c.seasons.filter((s) => !miss(s[key])).length : c.career.seasons)
+  const inPool = (c, key) => (isD4(key) ? c.career.d4_g >= page.d4MinGames : c.career.seasons >= page.minSeasons && trackedSeasons(c, key) >= page.minSeasons)
   const careerPool = {}
   for (const m of page.metrics) {
     const vals = []
     for (const c of Object.values(COACHES)) {
-      if (!inPool(c.career, m.key)) continue
+      if (!inPool(c, m.key)) continue
       const v = c.career[m.key]
       if (!miss(v)) vals.push(v)
     }
@@ -546,7 +549,7 @@ export function buildCoachingApi({ data, current = null, html, through = null })
           const v = car[mt.key]
           if (miss(v)) continue
           if (isD4(mt.key) && !(car.d4_g >= page.d4MinGames)) continue
-          m[mt.key] = [v, percentile(v, careerPool[mt.key], mt.lowerIsBetter)]
+          m[mt.key] = [v, inPool(c, mt.key) ? percentile(v, careerPool[mt.key], mt.lowerIsBetter) : null]
           // A career figure is the games-weighted mean of the seasons that carry the number.
           // When some of his seasons do not, say how many did.
           const n = c.seasons.filter((s) => !miss(s[mt.key])).length
@@ -743,7 +746,7 @@ export function buildCoachingApi({ data, current = null, html, through = null })
     },
     percentiles: {
       method: 'Midrank percentile, rounded to a whole number and held to 1-99. For a lower-is-better stat it is flipped, so a higher percentile always means the longer bar on the page.',
-      career: `A head coach's career stats are ranked against the head coaches with at least ${page.minSeasons} seasons since ${firstSeason} who have a value for the stat. A coach with fewer seasons is not ranked.`,
+      career: `A head coach's career stats are ranked against the head coaches with at least ${page.minSeasons} seasons since ${firstSeason} who have a value for the stat in that many of them. A coach with fewer is not ranked on it.`,
       fourthDowns: `The fourth-down stats are ranked against the head coaches with at least ${page.d4MinGames} games in the seasons the fourth-down model covers. A coach with fewer is not ranked on them.`,
       units: 'A unit is ranked against the other units of the same season and the same side of the ball that have enough snaps to rank. A unit with too few snaps keeps its values and has no percentile.',
     },
