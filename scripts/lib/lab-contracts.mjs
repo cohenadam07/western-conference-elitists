@@ -30,23 +30,25 @@ const label = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`
 export const MONEY_GROUP = 'Contract'
 const TAB = 'WCE Value tab (savant-paid.js)', NEW = 'WCE new-deal forecast (contract_value/forecast.py)', WHOLE = 'WCE whole-contract value (savant-paid.js wholeDeals)'
 // [key, sub, unit, context, first season, source]; what each one means is in public/savant-paid-guide.js
+// The four most people need come first, under "Start here" (Adam, Dec 27, 2026: "there's too many different worth stats. Like, which one should I look at?").
+const HERE = 'Start here', WORTH = 'More worth numbers', DEAL = 'More on whole contracts', AHEAD = 'New deal'
 export const FIXED = [
+  ['dealnet', HERE, 'usds', false, 'live', WHOLE], ['yearnet', HERE, 'usds', false, '2005-06', TAB], ['worthfull', HERE, 'usd', false, '2005-06', TAB], ['addpg', HERE, 'snum', false, '2005-06', TAB],
   ['salary', 'Salary', 'usd', true, '1984-85', 'The Contract tab'], ['capshare', 'Salary', 'pct1', true, '1984-85', 'The Contract tab'],
   ['yrsleft', 'Salary', 'num0', true, 'live', 'The Contract tab'], ['moneyleft', 'Salary', 'usd', true, 'live', 'The Contract tab'],
-  ['worthfull', 'Worth', 'usd', false, '2005-06', TAB], ['worth', 'Worth', 'usd', false, '2005-06', TAB], ['addpg', 'Worth', 'snum', false, '2005-06', TAB], ['titleodds', 'Worth', 'snum', false, '2005-06', TAB], ['homeodds', 'Worth', 'snum', false, 'live', TAB], ['worthvorp', 'Worth', 'usd', false, '2005-06', TAB], ['worthnow', 'Worth', 'usd', false, '2005-06', TAB], ['surplus', 'Worth', 'usds', false, '2005-06', TAB], ['yearnet', 'Worth', 'usds', false, '2005-06', TAB],
-  ...[1, 2, 3, 4, 5].map((n) => ['deal' + n, 'New deal', 'usd', false, 'live', NEW]),
-  ['dealnet', 'Whole contract', 'usds', false, 'live', WHOLE], ['dealworth', 'Whole contract', 'usd', false, 'live', WHOLE], ['extnet', 'Whole contract', 'usds', false, 'live', WHOLE], ['moneysure', 'Whole contract', 'usd', true, 'live', WHOLE], ['dealnetwell', 'Whole contract', 'usds', false, 'live', WHOLE], ['worthwell', 'Whole contract', 'usd', false, 'live', WHOLE],
-  ['nextmin', 'New deal', 'num1', true, 'live', NEW], ['nextlvl', 'New deal', 'snum', false, 'live', NEW],
+  ['worth', WORTH, 'usd', false, '2005-06', TAB], ['surplus', WORTH, 'usds', false, '2005-06', TAB], ['worthnow', WORTH, 'usd', false, '2005-06', TAB], ['worthvorp', WORTH, 'usd', false, '2005-06', TAB],
+  ['titleodds', WORTH, 'snum', false, '2005-06', TAB], ['homeodds', WORTH, 'snum', false, 'live', TAB], ['worthwell', WORTH, 'usd', false, 'live', WHOLE],
+  ['dealworth', DEAL, 'usd', false, 'live', WHOLE], ['dealnetwell', DEAL, 'usds', false, 'live', WHOLE], ['extnet', DEAL, 'usds', false, 'live', WHOLE], ['moneysure', DEAL, 'usd', true, 'live', WHOLE],
+  ...[1, 2, 3, 4, 5].map((n) => ['deal' + n, AHEAD, 'usd', false, 'live', NEW]), ['nextmin', AHEAD, 'num1', true, 'live', NEW], ['nextlvl', AHEAD, 'snum', false, 'live', NEW],
 ]
 export const PRESETS = [
   { name: 'Best contracts, this season', rank: 'yearnet', cols: ['worthfull', 'salary', 'dealnet', 'yrsleft', 'addpg'] },
   { name: 'Worst contracts, this season', rank: 'yearnet', rev: true, cols: ['worthfull', 'salary', 'dealnet', 'yrsleft', 'addpg'] },
-  { name: 'Best contracts', rank: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'surplus'] },
-  { name: 'Worst contracts', rank: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'surplus'] },
+  { name: 'Best contracts', rank: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'yearnet'] },
+  { name: 'Worst contracts', rank: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'yearnet'] },
   { name: 'Worth over a full season', rank: 'worthfull', cols: ['worth', 'salary', 'addpg', 'mpg', 'usg'] },
   { name: 'Best contracts, injuries ignored', rank: 'dealnetwell', cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell', 'worth'] },
   { name: 'Worst contracts, injuries ignored', rank: 'dealnetwell', rev: true, cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell', 'worth'] },
-  { name: 'Most for the money', rank: 'surplus', cols: ['worth', 'salary', 'mpg', 'pts', 'bpm'] },
   { name: 'How good, per game', rank: 'addpg', cols: ['titleodds', 'worthfull', 'mpg', 'usg', 'bpm'] },
   { name: 'Championship value', rank: 'titleodds', cols: ['worthfull', 'salary', 'mpg', 'usg', 'bpm'] },
   { name: 'His own team’s title chance', rank: 'homeodds', cols: ['titleodds', 'addpg', 'mpg', 'usg', 'bpm'] },
@@ -91,7 +93,7 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
   const stats = [
     ...FIXED.map(([key, sub, unit, ctx, since, source]) => {
       const g = GUIDE.MONEY[key]
-      return { key, label: g.label, group: 'con', sub, unit, lower: false, since: since === 'live' ? now || '' : since, thr: 0, ctx, ext: false, seasonOnly: true, ...(sub === 'Salary' || sub === 'Whole contract' ? { everyone: true } : {}), what: g.what, formula: g.how, use: g.use, not: g.not, source, sample: '' }
+      return { key, label: g.label, group: 'con', sub, unit, lower: false, since: since === 'live' ? now || '' : since, thr: 0, ctx, ext: false, seasonOnly: true, ...(sub === 'Salary' || source === WHOLE ? { everyone: true } : {}), what: g.what, formula: g.how, use: g.use, not: g.not, source, sample: '' }
     }),
     ...paidStats.map((m) => {
       const g = GUIDE.per(m.key, { label: m.label, what: config.explain[m.key]?.what, first: m.first || m.since })
@@ -119,7 +121,7 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
       const p = fore.players[id]
       if (p) { put('nextmin', i, p.m[0]); put('nextlvl', i, p.l[0]); if (SP.thin(fore, id)) { low('nextmin', i); low('nextlvl', i) } }
     })
-    if (held(season)) { for (const s of stats) if (s.sub === 'Worth' || s.sub === 'Whole contract' || s.sub === 'Per $1M') (d.wh ||= {})[s.key] = 'These numbers failed a check overnight, so they are held back until they pass.'; continue }
+    if (held(season)) { for (const s of stats) if (s.source === TAB || s.source === WHOLE) (d.wh ||= {})[s.key] = 'These numbers failed a check overnight, so they are held back until they pass.'; continue }
     const S = seasonOf(season)
     if (!S.ranks) {
       d.xp = { ...d.xp, salary: d.id.map((_, i) => i), capshare: d.id.map((_, i) => i) }

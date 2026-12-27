@@ -36,6 +36,13 @@ const one = (s) => files[`player/${s}.json.gz`], per = (s) => files[`player/${s}
 const near = (a, b, tol, say) => assert.ok(a != null && b != null && Math.abs(a - b) <= tol, `${say}: ${a} against ${b}`)
 const OLDER = ['2025-26', '2024-25', '2019-20', '2008-09', '1998-99', '1991-92']
 
+test('the four numbers most people need come first, by themselves, and no two have the same name', () => {
+  const con = E.stats.filter((s) => s.group === 'con'), here = con.filter((s) => s.sub === 'Start here')
+  assert.deepEqual(here.map((s) => s.key), ['dealnet', 'yearnet', 'worthfull', 'addpg']); assert.deepEqual(con.slice(0, 4), here)
+  assert.equal(new Set(E.stats.map((s) => s.label.toLowerCase())).size, E.stats.length)
+  assert.ok(!E.presets.some((p) => p.rank === 'surplus'), 'best contracts this season is one list, not two')
+})
+
 test('every salary is the one on file, and nobody without one has a number', () => {
   let seen = 0
   for (const s of E.seasons) {

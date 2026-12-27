@@ -348,15 +348,18 @@ test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', a
   assert.match(p.w.lbEncode(), /d=per/)
   const press = (name) => p.tap([...p.d.querySelectorAll('#lbPresets .lb-preset')].find((x) => x.textContent === name))
   p.w.LB.window = 'l10'
-  press('Most for the money')
-  await p.until(() => /Worth minus pay/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
+  press('Best contracts, this season')
+  await p.until(() => /This season, worth minus pay/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
   assert.equal(p.w.LB.window, 'season')
   assert.ok(cells().every((r) => /^\+\$[\d.]+M$/.test(r[2]) && /^\$/.test(r[3])))
-  assert.match(p.d.getElementById('lbHint').textContent, /Worth is priced by championships/)
-  assert.ok(cells().every((r) => !/%/.test(r[6])), 'BPM is points')
+  assert.match(p.d.getElementById('lbHint').textContent, /helps a contender fit its roster under the cap/)
+  p.w.LB.cols = ['worthfull', 'salary', 'mpg', 'bpm']; p.w.lbRender(); assert.ok(cells().every((r) => /\d/.test(r[6]) && !/%/.test(r[6])), 'BPM is points')
+  // the four numbers most people need are the first under Contract, by themselves, on this list as in WCE Lab
+  const first = [...p.d.querySelectorAll('#lbRank optgroup')].find((g) => g.label === 'Contract · Start here')
+  assert.deepEqual([...first.querySelectorAll('option')].map((o) => o.value), ['dealnet', 'yearnet', 'worthfull', 'addpg'])
   // pay is a full-season number: on a Last 10 board it stays, and its column says so
   p.w.LB.window = 'l10'; p.w.lbRender()
-  assert.match(p.d.querySelector('#lbTable tr').textContent, /Worth minus pay \(full season\)/); assert.equal(cells().length, 25)
+  assert.match(p.d.querySelector('#lbTable tr').textContent, /This season, worth minus pay \(full season\)/); assert.equal(cells().length, 25)
   // a season with no salaries: said so, and the copied link still names it
   p.w.LB.window = 'season'; p.w.LB.season = '1980-81'; p.w.lbRender()
   await p.until(() => /No salaries are on file for 1980-81/.test(p.d.getElementById('lbTable').textContent), 'the empty season')

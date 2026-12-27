@@ -792,34 +792,34 @@
   try { if (new URLSearchParams(location.search).get('tab') === 'value') { arrive = true; setOpen(true); } } catch (err) { /* old browsers: the Profile tab */ }
 
   // ------------------------------------------------------------------ the leaderboard
-  /* Worth columns, and a third way to show any board: per $1M of pay. A stat that can't be divided keeps its own number. */
-  [{key: 'worth', label: 'Worth, missed games counted', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
-    {key: 'addpg', label: 'Points added per game', unit: 'snum', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
-    {key: 'titleodds', label: 'Championship value', unit: 'snum', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
-    {key: 'homeodds', label: 'Title chance he adds to his team', unit: 'snum', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true},
-    {key: 'worthfull', label: 'Worth over a full season', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
-    {key: 'worthnow', label: 'Worth, this season alone', unit: 'usd', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
-    {key: 'surplus', label: 'Worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
-    {key: 'yearnet', label: 'This season alone, worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', first: '2005-06', ct: true, pv: true},
-    {key: 'dealnet', label: 'Whole contract, worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true, everyone: true},
-    {key: 'dealworth', label: 'Whole contract, worth', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true, everyone: true},
-    {key: 'dealnetwell', label: 'Whole contract, injuries ignored', unit: 'usds', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true, everyone: true},
-    {key: 'worthwell', label: 'Worth this season, injuries ignored', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true, everyone: true},
-    {key: 'moneyleft', label: 'Money left on his deal', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true, neutral: true, everyone: true},
-    {key: 'yrsleft', label: 'Years left', unit: 'num0', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true, neutral: true, everyone: true},
-    {key: 'extnet', label: 'Extension not started, worth minus pay', unit: 'usds', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true, everyone: true},
-    {key: 'deal1', label: 'Worth next season', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true},
-    {key: 'deal3', label: 'New 3-year deal, a year', unit: 'usd', group: 'Contract', sub: '', scope: 'board', ct: true, pv: true}].forEach(function (m) { if (!byKey(m.key)) METRICS.push(m); });
+  /* Worth columns, the four most people need first (Adam, Dec 27, 2026: "which one should I look at?"), and a third way to show any board: per $1M of pay. A stat that can't be divided
+     keeps its own number. */
+  [{key: 'dealnet', label: 'Whole contract, worth minus pay', unit: 'usds', group: 'Contract', sub: 'Start here', scope: 'board', ct: true, pv: true, everyone: true},
+    {key: 'yearnet', label: 'This season, worth minus pay', unit: 'usds', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'worthfull', label: 'Worth over a full season', unit: 'usd', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'addpg', label: 'Points added per game', unit: 'snum', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'worth', label: 'Worth, missed games counted', unit: 'usd', group: 'Contract', sub: 'More worth numbers', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'surplus', label: 'Worth minus pay, missed games counted', unit: 'usds', group: 'Contract', sub: 'More worth numbers', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'worthnow', label: 'Worth on this season’s stats only', unit: 'usd', group: 'Contract', sub: 'More worth numbers', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'titleodds', label: 'Championship value', unit: 'snum', group: 'Contract', sub: 'More worth numbers', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'homeodds', label: 'Title chance he adds to his team', unit: 'snum', group: 'Contract', sub: 'More worth numbers', scope: 'board', ct: true, pv: true},
+    {key: 'worthwell', label: 'Worth this season, injuries ignored', unit: 'usd', group: 'Contract', sub: 'More worth numbers', scope: 'board', ct: true, pv: true, everyone: true},
+    {key: 'dealworth', label: 'Whole contract, worth', unit: 'usd', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, everyone: true},
+    {key: 'dealnetwell', label: 'Whole contract, injuries ignored', unit: 'usds', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, everyone: true},
+    {key: 'extnet', label: 'Extension not started, worth minus pay', unit: 'usds', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, everyone: true},
+    {key: 'moneyleft', label: 'Money left on his deal', unit: 'usd', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, neutral: true, everyone: true},
+    {key: 'yrsleft', label: 'Years left', unit: 'num0', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, neutral: true, everyone: true},
+    {key: 'deal1', label: 'Worth next season', unit: 'usd', group: 'Contract', sub: 'New deal', scope: 'board', ct: true, pv: true},
+    {key: 'deal3', label: 'New 3-year deal, a year', unit: 'usd', group: 'Contract', sub: 'New deal', scope: 'board', ct: true, pv: true}].forEach(function (m) { if (!byKey(m.key)) METRICS.push(m); });
   if (typeof LB_PRESETS !== 'undefined') {
     LB_PRESETS.push({name: 'How good, per game', rankKey: 'addpg', cols: ['titleodds', 'worthfull', 'mpg', 'usg', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worth over a full season', rankKey: 'worthfull', cols: ['worth', 'salary', 'addpg', 'mpg', 'avail'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Best contracts, this season', rankKey: 'yearnet', cols: ['worthfull', 'salary', 'dealnet', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worst contracts, this season', rankKey: 'yearnet', rev: true, cols: ['worthfull', 'salary', 'dealnet', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Best contracts', rankKey: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'surplus'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Worst contracts', rankKey: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'surplus'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Best contracts', rankKey: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'yearnet'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Worst contracts', rankKey: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'yearnet'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Best contracts, injuries ignored', rankKey: 'dealnetwell', cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worst contracts, injuries ignored', rankKey: 'dealnetwell', rev: true, cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Most for the money', rankKey: 'surplus', cols: ['worth', 'salary', 'mpg', 'pts', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Championship value', rankKey: 'titleodds', cols: ['worthfull', 'salary', 'mpg', 'usg', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'His own team’s title chance', rankKey: 'homeodds', cols: ['titleodds', 'addpg', 'mpg', 'usg', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worth on a new deal', rankKey: 'deal3', cols: ['deal1', 'salary', 'bpm', 'mpg', 'pts'], pos: 'All', display: 'value', window: 'season'});
@@ -854,8 +854,8 @@
     if (h && used().indexOf('homeodds') >= 0) h.textContent += ' Title chance he adds to his team is how many points of its chance this season would go without him, so it is near zero for anyone on a team that is not in the race. This season only.';
     if (h && used().indexOf('addpg') >= 0) h.textContent += ' Points added per game is what his team gains in a game he plays, over an average player at his position. Missed games don’t count against it. Neighbors are close: see the likely range on his card.';
     if (h && used().indexOf('worthfull') >= 0) h.textContent += ' Worth over a full season puts everyone on all 82 games at the level and minutes he plays. Men under a quarter of their team’s games are left out.';
-    if (h && used().indexOf('yearnet') >= 0) h.textContent += ' This season alone is what he is worth over a full season at how he is playing, less this season’s salary. Nothing from later seasons is in it, so rookies are priced on what they are now.';
-    if (h && used().some(priced)) h.textContent += ' Worth is priced by championships: how much likelier his play makes a title.' + (live(LB.season) ? ' While the season is under way it counts his last three too, at less weight.' : '') + ' Salaries under a full season’s minimum are left out. The model’s view, not a verdict.';
+    if (h && used().indexOf('yearnet') >= 0) h.textContent += ' This season, worth minus pay is what he is worth over a full season at how he is playing, less this season’s salary. Nothing from later seasons is in it, so rookies are priced on what they are now.';
+    if (h && used().some(priced)) h.textContent += ' Worth is the price at which he helps a contender fit its roster under the cap, not what teams usually pay.' + (live(LB.season) ? ' While the season is under way it counts his last three too, at less weight.' : '') + ' Salaries under a full season’s minimum are left out. The model’s view, not a verdict.';
     if (h && dealable() && live(LB.season) && (used().indexOf('dealnetwell') >= 0 || used().indexOf('worthwell') >= 0)) h.textContent += ' Injuries ignored is a what-if: as if nobody had lost a game hurt in three seasons, with all 82 games this season for everyone. How good each man is when he plays stays the same.';
     if (h && deals()) h.textContent += !(dealable() && live(LB.season)) ? ' Contracts and new deals are priced for the season under way only.' : (wholes() ? ' A whole contract is everything left on it from today, the rest of this season included: what he should be worth less what it pays, each as a share of that season’s cap and put in today’s dollars, with options counted for whoever holds them and extensions that have not started counted too. Money left is what the contract says.' : '') + (used().some(function (k) { return AHEAD[k] === 1; }) ? ' A new deal is priced on what he should do in the seasons after this one.' : '') + ' The model’s view, not a verdict.';
   }
