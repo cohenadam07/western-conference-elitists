@@ -1,0 +1,53 @@
+
+/* three lists, three questions (05h-lists.js), and the way back from Why it matters */
+.ways{margin:8px 0 12px}
+.ways>.posn{margin:0}
+.trow .sub{max-width:92ch}
+.whyb{display:inline-block;padding:10px 0;margin:-10px 0;color:var(--sel);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.ways nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+.ways nav a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-content:start;padding:12px 14px;color:inherit;text-decoration:none;border-top:3px solid transparent}
+.ways nav a+a{border-left:1px solid var(--border)}
+.ways nav a:hover b{text-decoration:underline;text-underline-offset:3px}
+.ways nav a:focus-visible{outline-offset:-3px}
+.ways nav a[aria-current]{border-top-color:#C2A263;background:var(--sunk,#F6F5F2)}
+.ways .wl{font-size:13px;color:var(--muted)}
+.ways [aria-current] .wl{color:var(--text);font-weight:600}
+.ways .wr{font-family:var(--fig);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ways nav b,.ways nav small{grid-column:1/-1}
+.ways nav b{font-size:17px;line-height:1.25;font-weight:600}
+.ways nav small{font-size:13px;line-height:1.4;color:var(--muted)}
+.wayx{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px;font-size:13px;color:var(--muted)}
+.wayx a{display:flex;align-items:center;gap:8px;min-height:40px;color:var(--text);text-decoration:none;font-size:14px}
+.wayx a:hover b{text-decoration:underline}
+.wayx b{font-weight:600}
+.wayx .pfp,.wayx .pfp img{width:32px;height:32px}
+.wayx .pfp{position:relative;flex:none}
+.wayx .pfp img{position:absolute;inset:0;border-radius:50%;object-fit:cover}
+.wayx .pfp .hs{background:var(--raised)}
+.wayx .pfp .lg{object-fit:contain;border-radius:0}
+.wayt{border-collapse:collapse;width:100%;max-width:860px;margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--text);table-layout:fixed}
+.wayt th,.wayt td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--border)}
+.wayt thead td{width:150px}
+.wayt th{font-weight:600}
+.wayt th small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:40px;color:var(--sel);text-decoration:none;font-size:14px}
+.back::before{content:"";width:8px;height:8px;border:solid;border-width:0 0 2px 2px;transform:rotate(45deg)}
+.back:hover{text-decoration:underline}
+@media (max-width:760px){
+  .ways nav{grid-template-columns:minmax(0,1fr)}
+  .ways nav a{gap:0 12px;padding:8px 12px;border-top:0;border-left:4px solid transparent}
+  .ways nav a+a{border-left:4px solid transparent;border-top:1px solid var(--border)}
+  .ways nav a[aria-current]{border-left-color:#C2A263;border-top-color:var(--border)}
+  .ways .wl{font-size:12px}
+  .ways nav b{font-size:16px}
+  .ways nav small{font-size:12.5px}
+  .trow+.ways{margin-top:-6px}
+  .rctl{gap:8px}
+  .rctl label{font-size:0;gap:0}
+  .rctl .seg button{padding-left:10px;padding-right:10px}
+  .wayt thead td{display:none}
+  .wayt,.wayt thead,.wayt tbody{display:block}
+  .wayt tr{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;border-bottom:1px solid var(--border);padding:9px 0}
+  .wayt th,.wayt td{padding:0;border:0}
+  .wayt tbody th{grid-column:1/-1;color:var(--muted);font-weight:500;font-size:13px;margin-bottom:3px}
+}

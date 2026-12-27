@@ -68,18 +68,19 @@ function vHome(){
     var d=a[0],t=a[1],ast=a[2];
     var top=t.teams.slice(0,8);
     var ids=d.players.map(function(p,i){return i;}).filter(function(i){return d.players[i][C.qual];});
-    function leaders(k){var c=M.column(d,k,{adj:true,gt:false}),s=statOf(k);return ids.filter(function(i){return M.ok(c[i])&&(k.indexOf('rapm')<0||(d.samples.rapm_n[i]||0)>=REG.rapm_min)&&(!s.floor||((d.samples[s.sample]||[])[i]||0)>=s.floor);}).sort(function(x,y){return s.lower?c[x]-c[y]:c[y]-c[x];}).slice(0,8).map(function(i){return [d.players[i],c[i]];});}
-    var keyL=M.column(d,'rapm',{adj:true})&&leaders('rapm').length?'rapm':'bi',L=leaders(keyL),st=statOf(keyL);
+    function leaders(k){var c=M.column(d,k,{adj:true,gt:false}),s=statOf(k);return ids.filter(function(i){return M.ok(c[i])&&(k!=='prtg'||M.rated(d,i,k))&&(!s.floor||((d.samples[s.sample]||[])[i]||0)>=s.floor);}).sort(function(x,y){return s.lower?c[x]-c[y]:c[y]-c[x];}).slice(0,8).map(function(i){return [d.players[i],c[i]];});}
+    /* the national ranking's own list (M.rated); a table built before the rating existed falls back to box impact */
+    var keyL=d.values.prtg?'prtg':'bi',L=leaders(keyL),st=statOf(keyL);
     var h='<section class="trow"><div><h1>Men\'s Division I, '+esc(S.season)+'</h1><p class="sub">Every player and team, on the same percentile bars as NBA Savant. Data through '+esc(dateShort(d.through))+'.</p></div><div class="actions">'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),S.season)+'</div></section>';
     if(earlyNote(S.season))h+='<p class="pool-n">'+esc(earlyNote(S.season))+'</p>';
-    h+='<p class="finding"><strong>'+esc(top[0].name)+'</strong> leads our ratings at '+sg(top[0].net)+' per 100 possessions. <strong>'+esc(L[0][0][C.name])+'</strong> leads D1 in '+esc(st.label)+' at '+esc(M.display(st,L[0][1],S.per))+'.</p>';
+    h+='<p class="finding"><strong>'+esc(top[0].name)+'</strong> leads our team ratings at '+sg(top[0].net)+' per 100 possessions. <strong>'+esc(L[0][0][C.name])+'</strong> leads '+(keyL==='prtg'?'our player ratings':'D1 in '+esc(st.label))+' at '+esc(M.display(st,L[0][1],S.per))+'.</p>';
     h+='<div class="cols even"><section class="card"><div class="hd"><h2>Top teams</h2><a class="meta" href="#teams">All 365</a></div><div class="twrap"><table class="tbl"><thead><tr><th>Team</th><th class="r">Net</th><th class="r hide-s">Off</th><th class="r hide-s">Def</th><th class="r">Record</th></tr></thead><tbody>'+
       top.map(function(r){return '<tr><td>'+teamLink(r.id)+'</td><td class="r">'+sg(r.net)+'</td><td class="r hide-s">'+num(r.adjo)+'</td><td class="r hide-s">'+num(r.adjd)+'</td><td class="r">'+r.w+'–'+r.l+'</td></tr>';}).join('')+'</tbody></table></div></section>';
-    h+='<section class="card"><div class="hd"><h2>'+esc(st.label)+' leaders</h2><a class="meta" href="#leaders">All leaders</a></div>'+(st.key==='rapm'?'<p class="pool-n" style="margin-top:0">'+esc(rapmNote(S.season))+'</p>':'')+'<div class="twrap"><table class="tbl"><thead><tr><th>Player</th><th>Team</th><th class="r">'+esc(st.label)+'</th></tr></thead><tbody>'+
+    h+='<section class="card"><div class="hd"><h2>Top players</h2><a class="meta" href="'+(keyL==='prtg'?'#ratings">All player ratings':'#leaders">All leaders')+'</a></div><div class="twrap"><table class="tbl"><thead><tr><th>Player</th><th>Team</th><th class="r">'+(keyL==='prtg'?'Rating':esc(st.label))+'</th></tr></thead><tbody>'+
       L.map(function(x){var p=x[0];return '<tr><td>'+playerLink(p[C.id],p[C.name])+'</td><td>'+teamLink(p[C.team])+'</td><td class="r">'+esc(M.display(st,x[1],S.per))+'</td></tr>';}).join('')+'</tbody></table></div></section></div>';
     if(!(si.court))h+='<p class="meta" style="margin-top:12px">On/off, lineups and RAPM are not tracked this season: clean lineup data starts in 2024-25.</p>';
     if(ast){var one=ast.national['1']||[];h+='<section class="ast" style="margin-top:24px"><div class="hd"><h2>All-Savant 1st team'+(ast.so_far?', so far':'')+'</h2><a class="meta" href="#all-savant">All teams</a></div>'+(earlyNote(S.season)?'<p class="pool-n" style="margin-top:0">'+esc(earlyNote(S.season))+'</p>':'')+'<div class="ast-row">'+one.map(function(x,i){return astCard(x,i,S.season);}).join('')+'</div></section>';}
-    return {html:h,cur:'players'};
+    return {html:h,cur:'home'};
   });
 }
 
@@ -469,17 +470,17 @@ function astCard(x,i,season){
 }
 function vAllSavant(){
   var sn=S.season;
-  return load('allsavant/'+sn+'.json').then(function(t){
+  return Promise.all([load('allsavant/'+sn+'.json'),load('s/'+sn+'.json').catch(function(){return null;})]).then(function(a){
+    var t=a[0];
     var tab=S.astTab,confs=Object.keys(t.conference).sort(function(a,b){return confName(a).localeCompare(confName(b));}),cf=S.astConf&&t.conference[S.astConf]?S.astConf:confs[0];
     var row=tab==='fr'?t.freshman:tab==='conf'?(t.conference[cf]||[]):(t.national[tab]||[]);
     var titles={'1':'1st team','2':'2nd team','3':'3rd team','fr':'All-Freshman','conf':confName(cf)+' team'};
-    var h='<section class="trow"><div><h1>All-Savant Teams</h1><p class="sub">The best of '+esc(sn)+' by Savant value: points added over a replacement-level player at the same position. The model’s view, not a verdict.</p></div></section>'+bestTabs('all-savant');
+    var h='<section class="trow"><div><h1>All-Savant Teams</h1><p class="sub">The awards of '+esc(sn)+', by Savant value: points added over a replacement at the same position.</p></div></section>'+threeWays('all-savant',a[1],t);
     if(t.poy)h+='<p class="finding"><strong>Savant Player of the Year'+(t.so_far?', so far':'')+':</strong> <a href="#player-'+esc(t.poy.id)+'/'+esc(sn)+'">'+esc(t.poy.name)+'</a>, '+esc(tname(t.poy.team))+', '+num(t.poy.value)+' points over replacement.</p>';
-    if(t.so_far)h+='<p class="pool-n">Standings so far, through '+esc(dateShort(t.through))+'. These become honours after the national championship.</p>';
     if(t.note)h+='<p class="pool-n">'+esc(t.note)+'</p>';
     if(earlyNote(sn))h+='<p class="pool-n">'+esc(earlyNote(sn))+'</p>';
     h+='<section class="ast"><div class="ast-ctl">'+seg('ast',[['1','1st'],['2','2nd'],['3','3rd'],['conf','Conference'],['fr','Freshman']],tab,'Which team')+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+(tab==='conf'?'<label class="ctl" for="astconf">Conference<select class="sel" id="astconf">'+confs.map(function(c){return '<option value="'+esc(c)+'"'+(c===cf?' selected':'')+'>'+esc(confName(c))+'</option>';}).join('')+'</select></label>':'')+'</div><h2 class="vh">'+esc(titles[tab])+'</h2><div class="ast-row">'+(row.length?row.map(function(x,i){return astCard(x,i,sn);}).join(''):'<p class="ast-empty">No qualified players yet.</p>')+'</div></section>';
-    h+='<p class="pool-n" style="margin-top:18px">Two guards, two wings or forwards, and a center, by this site’s positions. A player makes one national team. '+(sn>='2024-25'?'This season’s value includes the on-floor part, from lineups.':'This season’s value is box score only: lineups start in 2024-25.')+' Every D1 game counts, through the national championship. Missed games count: a player earns nothing on a night not played.</p>'+posNote();
+    h+='<p class="pool-n" style="margin-top:18px">'+(t.so_far?'Standings so far, through '+esc(dateShort(t.through))+'. These become honours after the national championship. ':'')+'Two guards, two wings or forwards, and a center, by this site’s positions. A player makes one national team. '+(sn>='2024-25'?'This season’s value includes the on-floor part, from lineups.':'This season’s value is box score only: lineups start in 2024-25.')+' Every D1 game counts, through the national championship. Missed games count: a player earns nothing on a night not played. The model’s view, not a verdict.</p>'+posNote();
     return {html:h,cur:'allsavant'};
   });
 }

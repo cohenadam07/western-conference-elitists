@@ -16,13 +16,15 @@
 | `03c-ratings.css` | the player ratings: the national ranking and the card's breakdown |
 | `03d-accuracy.css` | the accuracy charts' rules |
 | `03e-why.css` | the player rating's "Why it matters" page |
+| `03f-lists.css` | the comparison of the three lists, and the way back from Why it matters |
 | `04-body.html` | the end of the style, the shell (nav, search, the views' mount points, the footer), the script tags |
 | `05a-page.js` | the page's script up to the sidebar (with 1.3.0's play context and 1.4.0's coach links) |
 | `05c-predictions.js` | the Predictions tab (`#predictions`) |
-| `05d-ratings.js` | the player ratings page (`#ratings`), the tabs it shares with the All-Savant Teams, and the card's breakdown |
+| `05d-ratings.js` | the player ratings page (`#ratings`, where the Players tab opens) and the card's breakdown |
 | `05e-accuracy.js` | the Predictions tab's "How accurate?" charts (`#predictions/accuracy`) |
 | `05f-why.js` | why the player rating matters (`#ratings/why`) |
 | `05g-top20.js` | the Top 20 page (`#top-20`): the player rating times possessions played, worked out in `public/savant-cbb.js` |
+| `05h-lists.js` | how the Player ratings, the Top 20 and the All-Savant Teams differ, at the top of all three |
 | *(theme)* `shared/sidebar.js` | the sidebar's collapse button, `[` shortcut and remembered state |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |

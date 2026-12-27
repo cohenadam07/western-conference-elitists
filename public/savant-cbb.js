@@ -341,7 +341,20 @@
     rows.forEach((r, k) => { r.rank = k && rows[k - 1].total === r.total ? rows[k - 1].rank : k + 1 })
     return { of: q.length, rows: rows.slice(0, n) }
   }
+  /* One player on the three lists that rank players, to show they answer different questions: his player rating, the Top 20
+     and the All-Savant Teams. He is the All-Savant first-teamer in the Top 20 who climbs furthest from the rating (per
+     possession) to the Top 20 (playing time counted). Null when nobody climbs. */
+  function threeLists(doc, ast) {
+    const T = topSeasons(doc, 20), one = (ast && ast.national && ast.national['1']) || []
+    if (!T) return null
+    let best = null
+    for (const x of one) {
+      const r = T.rows.find((q) => String(doc.players[q.i][COL.id]) === String(x.id)), k = r && ratingRank(doc, r.i)
+      if (k && k.rank > r.rank && (!best || k.rank - r.rank > best.rating - best.top)) best = { i: r.i, rating: k.rank, top: r.rank, slot: x.slot }
+    }
+    return best
+  }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { topSeasons, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { topSeasons, threeLists, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

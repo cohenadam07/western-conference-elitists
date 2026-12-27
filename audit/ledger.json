@@ -2472,6 +2472,23 @@
    ]
   },
   {
+   "id": "cbb.threelists (CBB Savant): one player's place on the Player ratings, the Top 20 and the All-Savant Teams, and what the two numbers predict",
+   "definition": "The All-Savant first-teamer in the Top 20 whose Top 20 rank is furthest above his player rating rank: his national rating rank (men on at least half their team's minutes), his Top 20 rank, and the first team. Beside it, the claim that Savant value tracks what a team loses when a regular sits closer than the rating does: the weighted correlation of each number times his minutes with his team's margin per 100 with him less without him, opponent and home court out",
+   "covers": "every season on the site; the claim covers 6,502 absences of three games or more by men at 20 minutes a night and 8 games, 2009-10 to 2025-26 (not 2011-12 or 2012-13)",
+   "inputs": "the published season tables, All-Savant files, team files (results and game logs) and team ratings",
+   "second_calc": "tools/savant-cbb/lists.mjs counts each rank a second way, and works the absences out in JavaScript; a separate Python version gives the same 6,502 absences, 48,274 games, .174 for Savant value and .145 for the rating",
+   "totals": "a player is shown in all 16 seasons; his Top 20 rank is always 20 or better and above his rating rank",
+   "cases": "a man who climbs, one who falls, one level on both, one under half his team's minutes, a season with no first team and one with no ratings (tools/savant-cbb/lists.mjs)",
+   "outside": "none: no outside source grades either number on absences",
+   "gate": "npm run check:savant-cbb: fails if Savant value stops being ahead by more than .01",
+   "checks": [
+    "tools/savant-cbb/lists.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
    "id": "cbb.top20 (CBB Savant): the Top 20 page's points over an average player",
    "definition": "The player rating (points per 100 possessions against an average D1 player) times his possessions, divided by 100. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. Ranked across all positions; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
    "covers": "the 20 best of every season on the site, 2009-10 on (not 2011-12 or 2012-13), from every qualified D1 player (30% of team minutes)",

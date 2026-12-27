@@ -3,8 +3,8 @@
 ## Player rating (1.10.0, Dec 27, 2026; Adam picked "Beside Savant value, as its own stat")
 
 How many points per 100 possessions better than an average D1 player a man makes his team, at any position, split into
-offense and defense that add up to it. Stats `prtg`, `prtg_o`, `prtg_d`; the Player ratings page (`/cbb-savant#ratings`, a
-tab beside the All-Savant Teams); a tile and "What his rating is made of" on the card; Leaders, the Lab and the connector,
+offense and defense that add up to it. Stats `prtg`, `prtg_o`, `prtg_d`; the Player ratings page (`/cbb-savant#ratings`, where
+the Players tab opens); a tile and "What his rating is made of" on the card; Leaders, the Lab and the connector,
 which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; Adam, Dec 27). Savant value, the All-Savant Teams and every past honour are untouched.
 
 - **Code:** `pipeline/college/player_rating.py` (its docstring is the method), weights in `seed/player_rating.json`.
@@ -40,6 +40,28 @@ which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; A
 - **Shipped** on Adam's go, Dec 27, 2026 (PR 361), after 1.9.0, with the 15 finished seasons rebuilt in the same change (`build.py --revalue`,
   cbb-bundles as COLLEGE_HOME, no raw data) and a refresh for the season in progress. It and `college_value.py` share features: a change to Savant
   value's features, settle points or positions means `player_rating.py fit` again. Each summer: `fit DIR`, then `rating_proof.py build DIR`.
+
+### Three lists, three questions (Dec 27, 2026)
+
+Adam, Dec 27: "player ratings don't need to be on a tab called all savant", and the difference has to be "explained concisely and compellingly".
+The Players tab opens the player ratings; the Top 20 is a page beside them; All-Savant holds only the All-Savant Teams. The home screen is
+the CBB Savant name, and its second card is the top of the player ratings (it was RAPM). Every old address still works.
+
+All three pages open with the same comparison (`05h-lists.js`), in the words Adam picked: who's the best (rating), who's having the best season
+(Top 20), who's earned it (All-Savant). It shows one man's place on each: the All-Savant first-teamer in the Top 20 who climbs furthest from
+the rating to the Top 20 (`threeLists`, `public/savant-cbb.js`). Under it, how the two numbers are built and what each predicts:
+
+- **The rating is the better guide to how good a team will be:** next season's games, 12.28 against 13.03 for Savant value's rate (above).
+  It is ahead or level on a man's own next season too (box impact .578 against .575 over 20,452 pairs; .582 against .488 for 2025-26 into 2026-27).
+- **Savant value is the better guide to what a team loses without him.** 6,502 times a regular (20 minutes a night, 8 games) missed three games or
+  more, 2009-10 to 2025-26, 48,274 games: the drop in his team's margin per 100, opponent and home court out, goes with Savant value times his
+  minutes at r .174, the rating .145 (95% of the gap .017 to .041; lineup parts out of both, because they come partly from the same games). With both in one line,
+  only Savant value counts (t 8.0 against -1.1). Last season's numbers on this season's absences, 3,926 of them: .147 against .129, a gap of .000 to .035.
+  Same story on next season's on/off, 3,802 men: .097 against .052. The likely reason is the team part: the rating knows how good his team is, which
+  helps with the next game and says nothing about who on it matters.
+- Both are weak for one man, and the page says so. Neither claim is about awards: AP voters agree with the rating more often than with Savant value.
+
+`tools/savant-cbb/lists.mjs` works the absences out again in JavaScript and fails if the sentence stops being true.
 
 ### The Top 20 page (`#top-20`, 1.11.0)
 
