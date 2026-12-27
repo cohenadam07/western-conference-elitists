@@ -448,6 +448,11 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 .pd{padding:0 0 12px 38px;font-size:13.5px;line-height:1.5;color:var(--muted)}.pd p{margin:0 0 6px}.pd b{color:var(--ink);font-weight:600}.pd .gl{display:inline-flex;align-items:center;min-height:40px;border:0;font-weight:600}
 
 /* how draft classes have played, and the next one */
+.nowodds{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;max-width:640px}.nowodds h3.sh{margin:0 0 10px}
+.no-r{display:grid;grid-template-columns:200px 1fr 48px;gap:12px;align-items:center;min-height:32px;font-size:14.5px}.no-r b{font-family:var(--mono);font-weight:600;text-align:right}
+.no-t{height:16px}.no-t i{display:block;height:100%;min-width:2px;border-radius:3px}.no-t .us{background:#22395A}.no-t .mk{background:#C2A263}
+.nowodds details.fold{margin-top:8px;border-top:0}.nowodds a{color:var(--navy)}
+@media(max-width:560px){.no-r{grid-template-columns:1fr 48px;gap:2px 12px;margin-bottom:8px}.no-r span:first-child{grid-column:1/3}}
 #classOut{margin-top:26px;border-top:3px solid var(--gold);padding-top:14px}#classOut>h3.sh{display:inline;font-size:22px;margin:0}#classOut .cl{margin:8px 0 10px;font-size:15px;line-height:1.5;max-width:820px}
 .cy{display:grid;grid-template-columns:52px minmax(0,1fr) 66px;gap:4px 12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line)}
 .cy .sy{font:500 15px var(--mono)}.cy .rv{font-size:15px}
@@ -615,6 +620,7 @@ details.sec[open]>summary{margin-bottom:12px}
         <p class="sub">Top: what every player and pick on the books was worth in wins, ten seasons ahead. Bottom: the team's title chance each season. The numbers mark his best and worst moves, listed above.</p>
         <div class="chartwrap"><svg class="ch" id="port" role="img" aria-label="Value on the books and title chance, season by season"></svg><div class="tip" id="tip" hidden></div></div>
         <div class="key" id="portLegend"></div>
+        <div class="nowodds" hidden></div>
 </div>
       <details class="col wide sec"><summary><h2 class="col-h">Where the value came from</h2></summary>
         <p class="sub">Wins a season, as it turned out. Each line is one GM job of two or more finished seasons; the thick one is this one. No skill repeats as it turned out (see Method), so read these as what happened, not as talent. Skills overlap and don't add up to wins added.</p>
@@ -674,7 +680,7 @@ details.sec[open]>summary{margin-bottom:12px}
             <div class="wi-z"><button class="chip" type="button" id="wiOutZ" aria-label="Zoom out">−</button><button class="chip" type="button" id="wiIn" aria-label="Zoom in">+</button><span class="ts" id="wiPan">Drag to see other years</span><button class="chip" type="button" id="wiReset">Start over</button></div></div>
           <div class="wi-card" id="wiCard"></div></div>
         <div class="col wide"><h2 class="col-h">His biggest moves</h2><p class="sub" id="wiAllL"></p><div class="chips" id="wiAll"></div><ul class="wi-list" id="wiList"></ul><button class="more" type="button" id="wiMore">Show more</button></div>
-        <div class="col wide" id="wiSeaP"><h2 class="col-h">Title chance, season by season</h2><svg class="ch" id="wiSea" height="150" role="img"></svg><div class="key"><span><i style="--c:#B9C0CA"></i>As it was</span><span><i style="--c:#22395A"></i>In this what-if</span></div></div>
+        <div class="col wide" id="wiSeaP"><h2 class="col-h">Title chance, season by season</h2><svg class="ch" id="wiSea" height="150" role="img"></svg><div class="key"><span><i style="--c:#B9C0CA"></i>As it was</span><span><i style="--c:#22395A"></i>In this what-if</span></div><div class="nowodds" hidden></div></div>
         <div class="col wide"><p class="cap" style="margin:0">This takes out a move and the later ones that used what it brought. It cannot say what the team would have done instead, so an empty spot goes to a freely available player. Coaching hires are not here, because they are not in the ranking.</p></div>
         <div class="wi-bar" id="wiBar" hidden><span id="wiBarT"></span><button class="chip" type="button" id="wiReset2">Start over</button></div>
       </div>
@@ -2088,6 +2094,29 @@ function classOutlook() {
     box.hidden = false;
   }).catch(() => { delete box.dataset.on; });                // the picks stand without it
 }
+// This season's title chance, ours and the betting markets', side by side (Adam, Dec 27 2026). The markets' figure is shown and
+// used in nothing: no grade, rank or chart reads it. /contract-value/market.json is written once a day by
+// contract_value/market.py for the Value tab, and this page reads the same file; without it only ours shows.
+let MARKET;        // undefined until asked for, null when there is none
+// The same rule as marketOdds() in public/savant-paid.js, word for word in what it decides (tools/savant-gm/market.mjs runs both):
+// this season's board, no more than three days old, with this team on it.
+function marketOdds(M, team, season, now) {
+  const day = M && M.teams && M.season === season && Date.parse(M.day + 'T00:00:00Z'), v = day ? M.teams[team] : null;
+  return v == null || !(now - day < 4 * 864e5) ? null : { odds: v, day: M.day, books: M.books, source: M.source, url: M.url };
+}
+function nowOdds(s, back) {
+  const Y = Object.keys(s.title_chances || {}).find((y) => +y > playedTo()), ours = s.active && Y ? s.title_chances[Y] : null, at = document.querySelectorAll('.nowodds');
+  const m = ours == null ? null : marketOdds(MARKET, code3(s.team), seasonOf(Y), Date.now()), top = Math.max(ours || 0, m ? m.odds : 0);
+  const day = m && new Date(m.day + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const row = (k, v, c) => `<div class="no-r"><span>${k}</span><span class="no-t"><i class="${c}" style="width:${(100 * v / Math.max(0.25, top)).toFixed(1)}%"></i></span><b>${place(v)}</b></div>`;
+  at.forEach((el) => {
+    el.hidden = top < 0.005;
+    el.innerHTML = el.hidden ? '' : `<h3 class="sh">${esc(team(s.team))}'s title chance, ${seasonOf(Y)}</h3>${row('Our model', ours, 'us')}${m ? row(`Betting markets, ${day}`, m.odds, 'mk') +
+      `<details class="fold"><summary>About the betting number</summary><p>The middle of ${esc(m.books.join(', ').replace(/, ([^,]*)$/, ' and $1'))} on ${day}, with the bookmakers' cut taken out, from <a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.source)}</a>. Our number does not use theirs, and no grade or rank here does.</p></details>` : ''}`;
+  });
+  if (ours == null || MARKET !== undefined || back) return;
+  fetch('/contract-value/market.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((M) => { MARKET = M; if (CUR) nowOdds(CUR.spells[SPELL], true); });
+}
 'use strict';
 // NBA GM Savant — reads /gms/index.json and /gms/g/<gm>.json (pipeline/basketball/gm/build_page.py).
 // Only the headline carries a percentile, always with its pool. Skills are what happened, in wins,
@@ -2346,7 +2375,7 @@ function card() {
       `<div class="pl2s">${two('Wins added', sgn(s.gm_value_added['0.05']), s.pct_all, 'gva')}${two('Titles added', tt(s.titles_added), s.pct_titles, 'titles_added')}</div><p class="pp">Percentiles ${info('pct')} are against those ${B.length} jobs.</p>`;
   $('place').innerHTML += `<a class="chip cmp" href="${vsHash(CURFILE + (SPELL === mainJob(g) ? '' : `@${jobKey(s)}`), '')}">Compare with another GM</a>`;
   $('ctabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}">${l}</button>`).join('');
-  over(s); titles(s); skills(s); draftTab(s); tradeTab(s); roster(s); styleTab(s); moves(s); log();
+  over(s); titles(s); skills(s); draftTab(s); tradeTab(s); roster(s); styleTab(s); moves(s); nowOdds(s); log();
   pane();
   window.scrollTo({ top: 0, behavior: 'auto' });
 }

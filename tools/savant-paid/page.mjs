@@ -374,6 +374,18 @@ test('files missing, late or held back: nothing false is shown', async () => {
     assert.ok(!n.d.querySelector('.pv-home') && n.d.querySelector('.pv-crown')); if (says) assert.match(n.words(n.d.querySelector('.pv-title')), says)
     assert.deepEqual(n.errors, [])
   }
+  // the betting markets' chance beside ours, with its date and source; an old board, another season's, or none, and only ours shows
+  { const H = JSON.parse(file('contract-value/own.json')), day = (back) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10)
+    const team = H.teams && Object.entries(H.teams).sort((a, b) => b[1].odds - a[1].odds)[0][0], id = team && H.teams[team].first.id
+    const board = (back) => ({ season: NOW, day: day(back), source: 'The Odds API', url: 'https://the-odds-api.com/', books: ['DraftKings', 'FanDuel'], teams: { [team]: 0.253 } })
+    for (const [f, shown] of team ? [[board(0), 1], [board(4), 0], [new Error('offline'), 0]] : []) {
+      const n = await visit(`?p=${id}&tab=value`, (x) => (x === 'contract-value/market.json' ? f : undefined))
+      await n.until('#pvStats .pv-row')
+      const bar = n.d.querySelector('.pv-title .pv-mkt'), home = n.words(n.d.querySelector('.pv-home'))
+      assert.equal(!!bar, !!shown, JSON.stringify(f)); assert.equal(/Betting markets/.test(home), !!shown)
+      if (shown) { assert.match(n.words(bar), /^Betting markets, [A-Z][a-z]{2} \d+25%$/); assert.match(home, /Betting markets give .+ 25%: the middle of DraftKings, FanDuel on [A-Z][a-z]{2} \d+, with the bookmakers’ cut taken out, from The Odds API\. Our number does not use theirs\./) }
+      assert.deepEqual(n.errors, [])
+    } }
   // Savant value fails to load: the pay stands, and the page says what is missing
   const e = await visit('?p=2544&tab=value', (f) => (f === 'savant-value.json' ? null : undefined))
   await e.until('#vtab .pv-lead')

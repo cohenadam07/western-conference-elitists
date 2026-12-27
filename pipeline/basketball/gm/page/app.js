@@ -256,7 +256,7 @@ function card() {
       `<div class="pl2s">${two('Wins added', sgn(s.gm_value_added['0.05']), s.pct_all, 'gva')}${two('Titles added', tt(s.titles_added), s.pct_titles, 'titles_added')}</div><p class="pp">Percentiles ${info('pct')} are against those ${B.length} jobs.</p>`;
   $('place').innerHTML += `<a class="chip cmp" href="${vsHash(CURFILE + (SPELL === mainJob(g) ? '' : `@${jobKey(s)}`), '')}">Compare with another GM</a>`;
   $('ctabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}">${l}</button>`).join('');
-  over(s); titles(s); skills(s); draftTab(s); tradeTab(s); roster(s); styleTab(s); moves(s); log();
+  over(s); titles(s); skills(s); draftTab(s); tradeTab(s); roster(s); styleTab(s); moves(s); nowOdds(s); log();
   pane();
   window.scrollTo({ top: 0, behavior: 'auto' });
 }

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   if (typeof METRICS === 'undefined' || !window.SavantPaid) return;
-  var SP = window.SavantPaid, MODEL = null, FORE, HOME, SAL = {}, DONE = {}, VALUES = {}, CON = {};
+  var SP = window.SavantPaid, MODEL = null, FORE, HOME, MARKET, SAL = {}, DONE = {}, VALUES = {}, CON = {};
   var open = false, drawn = null, arrive = false,      // arrive: a link straight to this tab, which on a phone starts at the tabs
     UI = {inj: 'on', deal: '3', end: 'worst', who: 'all', yr: '0', view: 'per', pool: 'peer', group: 'main', q: '', subs: {}, pick: null};
   var MAIN = ['pts', 'reb75', 'ast75', 'stk75', 'mpg', 'tp3', 'bpm', 'vorp', 'ws48'];
@@ -46,6 +46,9 @@
   function needFore() { return FORE !== undefined ? Promise.resolve(FORE) : get('/contract-value/forecast.json').then(function (f) { return (FORE = f); }, function () { return null; }); }
   // each team's title chance tonight, with and without its players
   function needHome() { return HOME !== undefined ? Promise.resolve(HOME) : get('/contract-value/own.json').then(function (f) { return (HOME = f); }, function () { return null; }); }
+  // and the betting markets' chance for his team, to stand beside ours
+  function needMarket() { return MARKET !== undefined ? Promise.resolve(MARKET) : get('/contract-value/market.json').then(function (f) { return (MARKET = f); }, function () { return null; }); }
+  function market(S, team) { return S.live ? SP.marketOdds(MARKET, team, S.season, Date.now()) : null; }
   function homes(S) { if (S && S.live && HOME && HOME.teams) SP.homeTitles(S, HOME); }
   // what every number means, in the words WCE Lab and the AI connector use too; the tab doesn't wait more than 2 seconds for them
   var WORDS;
@@ -223,22 +226,24 @@
   /* What he does for a title: a contender with him and without him, then his own team. */
   function titleCard(S, r) {
     var g = r.level, t = r.title; if (!g || !t || r.worth == null || r.pay < MODEL.floor) return '';
-    var pos = esc(String(astPosOf(r.p) || 'player').toLowerCase()), to = t.base + t.odds, o = S.live && r.home, max = Math.max(to, t.base, o ? Math.max(o.now, o.without) : 0, 0.25);
+    var pos = esc(String(astPosOf(r.p) || 'player').toLowerCase()), to = t.base + t.odds, o = S.live && r.home, mk = o && !o.gone && o.now >= 0.005 ? market(S, o.team) : null, max = Math.max(to, t.base, o ? Math.max(o.now, o.without) : 0, mk ? mk.odds : 0, 0.25);
     var bar = function (lab, v, cls) { return '<div class="pv-m ' + cls + '"><div class="pv-l"><span>' + lab + '</span><b>' + share(100 * v) + '</b></div><div class="pv-t"><i style="width:' + Math.max(1, 100 * v / max).toFixed(2) + '%"></i></div></div>'; };
     var h = '<h4 class="pv-h4">A contender’s chance of a title</h4>' + bar('With an average ' + pos, t.base, 'pv-paid') + bar('With him', to, 'pv-worth');
-    if (o && !o.gone && o.now >= 0.005) h += '<h4 class="pv-h4">' + esc(cap1(SP.CITY[o.team] || o.team)) + ', this season</h4>' + bar('Without him', o.without, 'pv-paid') + bar('With him', o.now, 'pv-worth');
+    if (o && !o.gone && o.now >= 0.005) h += '<h4 class="pv-h4">' + esc(cap1(SP.CITY[o.team] || o.team)) + ', this season</h4>' + bar('Without him', o.without, 'pv-paid') + bar(mk ? 'With him, our model' : 'With him', o.now, 'pv-worth') + (mk ? bar('Betting markets, ' + dayOf(mk.day), mk.odds, 'pv-mkt') : '');
     return sec('title', 'pv-title', 'Title chances', points(t.odds), h + tuck('title', 'What this means', '<div class="pv-crown"><div class="pv-l"><span>Championship value</span><b>' + points(t.odds) + '</b></div><p class="pv-pool">' + ordinal(t.rank) + ' of ' + t.of + '. Put him on a contender in an average ' + pos + '’s place and its chance of a title goes from ' + Math.round(100 * t.base) + '% to about <b>' + share(100 * to) + '</b>, likely between ' + share(100 * (t.base + t.lo)) + ' and ' + share(100 * (t.base + t.hi)) + '. Missed games lower this one.</p></div>' + homeLine(S, r)), wide());
   }
   /* His own team's title chance this season, kept apart from championship value: that one puts everybody on the same contender. */
   function homeLine(S, r) {
     if (S.live && HOME && HOME.hold) return '<p class="pv-pool">His own team’s title chance failed a check overnight, so it is held back until it passes.</p>';
     var o = S.live && r.home; if (!o) return '';
-    var T = esc(cap1(SP.CITY[o.team] || o.team)), pc = function (x) { return share(100 * x); }, day = o.back && new Date(o.back + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+    var T = esc(cap1(SP.CITY[o.team] || o.team)), pc = function (x) { return share(100 * x); }, day = o.back && dayOf(o.back), mk = market(S, o.team);
     var h = '<div class="pv-crown pv-home"><div class="pv-l"><span>' + T + (/s$/.test(T) ? '’' : '’s') + ' title chance this season</span><b>' + pc(o.now) + '</b></div><p class="pv-pool">';
-    if (o.gone) return h + 'He is listed out for the season, so none of it is his.</p></div>';
+    var says = mk ? '</p><p class="pv-pool">Betting markets give ' + T + ' <b>' + pc(mk.odds) + '</b>: the middle of ' + esc(mk.books.join(', ')) + ' on ' + dayOf(mk.day) + ', with the bookmakers’ cut taken out, from <a href="' + esc(mk.url) + '" target="_blank" rel="noopener">' + esc(mk.source) + '</a>. Our number does not use theirs.' : '';
+    if (o.gone) return h + 'He is listed out for the season, so none of it is his.' + says + '</p></div>';
     return h + (o.now < 0.005 ? 'Too low for one player to change much.' : 'Without him the rest of the way, about <b>' + pc(o.without) + '</b>. That is ' + points(o.odds) + ' he adds' + (o.rank ? ', ' + ordinal(o.rank) + ' in the league' : '') + ', likely ' + plus1(100 * o.lo) + ' to ' + plus1(100 * o.hi) + '.')
-      + (day ? ' He is out now and counted from ' + day + ', the day ESPN lists.' : '') + (o.now < 0.005 ? '' : ' This one depends on his team: a star on a bad team adds almost nothing here.') + '</p></div>';
+      + (day ? ' He is out now and counted from ' + day + ', the day ESPN lists.' : '') + (o.now < 0.005 ? '' : ' This one depends on his team: a star on a bad team adds almost nothing here.') + says + '</p></div>';
   }
+  function dayOf(d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); }
   function share(v) { var n = Math.round(v); return n < 1 ? 'under 1%' : n + '%'; }
   function plus1(v) { var x = v.toFixed(1); return (+x > 0 ? '+' : +x < 0 ? '−' : '') + x.replace('-', ''); }
   function points(x) { return plus1(100 * x) + ' pts'; }
@@ -756,7 +761,7 @@
     drawn = w;
     seasons(w.id, w.s);
     if (!DONE[w.s] || CON[w.id] === undefined || CON[w.id] && CON[w.id].then) el.innerHTML = '<wce-loading kind="title tiles rows" size="sm" label="Loading his pay and his play">Loading pay and play…</wce-loading>';
-    Promise.all([work(w.s), contract(w.id).catch(function () { return null; }), live(w.s) ? needFore() : null, needWords(), live(w.s) ? needHome() : null]).then(function (g) {
+    Promise.all([work(w.s), contract(w.id).catch(function () { return null; }), live(w.s) ? needFore() : null, needWords(), live(w.s) ? needHome() : null, live(w.s) ? needMarket() : null]).then(function (g) {
       if (!same(w)) return;
       var S = g[0], r = S && S.rows[w.id];
       if (held(w.s)) { el.innerHTML = card('pv-o1', '<p class="pv-lead">Held back for now.</p><p class="pv-pool">' + HELD + ' The Contract tab has his salary.</p>'); return; }

@@ -1,0 +1,43 @@
+name: Market title odds, live check
+
+# Reads tonight's title board from The Odds API with the real key and works it out twice, whenever the code that reads it
+# changes (pipeline/basketball/contract_value/market.py). Nothing is written or published here: the nightly refresh does that.
+# It costs one credit of the 500 a month. A pull request from a fork gets no secrets, so there it says so and passes.
+
+on:
+  pull_request:
+    paths:
+      - pipeline/basketball/contract_value/market.py
+      - tools/savant-paid/market-second.mjs
+      - .github/workflows/market-odds-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: market-odds-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  market-odds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            pipeline/basketball/contract_value
+            tools/savant-paid
+            public/contract-value
+          sparse-checkout-cone-mode: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the board
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: |
+          if [ -z "$ODDS_API_KEY" ]; then echo "::notice::no ODDS_API_KEY here (a fork, or the secret is not set)"; exit 0; fi
+          rm -f public/contract-value/market.json
+          python3 pipeline/basketball/contract_value/market.py

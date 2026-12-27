@@ -16,6 +16,9 @@ worked out a second time in another language (tools/savant-paid/deal.mjs), and i
 Each team's title chance, with and without its players (own_title.py, own.json), has a third: played out again on other random
 numbers by tools/savant-paid/own.py. If that fails, only those lines are held back.
 
+The betting markets' title chances shown beside them (market.py, market.json) are read once a day and worked out twice before
+they are written. A bad night leaves the last board up; two in a row raise an alarm, and after three days the page drops it.
+
   python3 pipeline/basketball/contract_value/gate.py            exits 0 when the numbers pass, 1 when they are held
 """
 import json
@@ -36,6 +39,7 @@ OWN_GATES = 2            # and the ones named "own title gate:"
 ALARM = "NBA Savant Value tab held back: "
 DEAL_ALARM = "NBA Savant new-deal forecast held back: "
 OWN_ALARM = "NBA Savant team title chances held back: "
+MARKET_ALARM = "NBA Savant market title odds not updated: "
 
 
 def write(model, out=None):
@@ -150,6 +154,22 @@ def run_own(make=own_again, check=lambda: check("own title gate: ", OWN_GATES)):
     return alone(make, check, OWN_ALARM, "own.json", "Team title chances")
 
 
+def run_market(tonight=None):
+    """The markets' own title chances. Nothing of ours reads them, so they can hold nothing else back."""
+    try:
+        import market
+        own = build.load(os.path.dirname(build.OUT), "own.json")
+        why = None if own.get("over") or own.get("wait") else (tonight or market.tonight)(season_now())
+    except Exception as e:                      # noqa: BLE001
+        why = repr(e)[:300]
+    if why is None:
+        clear(MARKET_ALARM)
+        return 0
+    raise_alarm(MARKET_ALARM, why)
+    return 1
+
+
 if __name__ == "__main__":
     a, b, c = run(), run_deals(), run_own()      # the last reads tonight's ratings and injuries
+    run_market()
     sys.exit(a or b or c)

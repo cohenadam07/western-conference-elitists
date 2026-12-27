@@ -102,6 +102,7 @@ jobs:
       - name: Refresh
         env:
           GH_TOKEN: ${{ github.token }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}   # the betting markets' title odds (contract_value/market.py); without it none are shown
         run: |
           EV="${{ github.event_name }}"; CRON="${{ github.event.schedule }}"
           if [ "$EV" = "schedule" ] && { [ "$CRON" = "41 9 * * *" ] || [ "$CRON" = "13 15 * * *" ]; }; then

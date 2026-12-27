@@ -103,6 +103,7 @@ Rules worth knowing:
 | `class_outlook.py` | how each draft class since 2014 has played, how it looked before its draft (college play for age, the WCE board) and what is known of the next one (`class_next.json`, by hand, drops out by its own date), to `gms/class-outlook.json`; in no grade. `tests_class_outlook.py` works it out again |
 | `college_box.py` | puts CBB Savant's box impact on each first-rounder in `prospects.json`, one scale for every draft (B480); run once a year after the draft's men are added, then `classes.py` |
 | `whatif.py` | the What if tab: a GM's score with moves taken out, or only some kept (`gms/whatif/<gm>.json`); `tests_whatif.py` works them out again from the season totals |
+| `page/market.js` | the betting markets' title chance for a GM in office, beside ours: read from the Value tab's `public/contract-value/market.json`, dropped when it is three days old, used in no grade (`tools/savant-gm/market.mjs`) |
 | `titlecurve.py` | what a point is worth in titles: played seasons from `titles.py`, seasons to come from a curve, and the season under way from the Value tab's own chances (`public/contract-value/own.json`), so the site gives a team one number; `tests_title_now.py` holds the two together |
 | `season_ranks.py` | each season's value created (floor + change in the books, July 1 to July 1) and its rank that year |
 | `pickledger.py` | every first and second a team owns or owes in the next seven drafts: whose, value, terms, how it moved |
