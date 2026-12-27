@@ -234,6 +234,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .row.nochart{grid-template-columns:140px 1fr 58px;grid-template-areas:"lab bar val"}
 .rl{min-width:0;grid-area:lab}
 .rl .name{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl .name:has(wce-why[on]){white-space:normal;overflow:visible}   /* room for the icon */
 .rl .tag{font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-top:2px}
 .track{position:relative;height:20px;background:var(--track);border-radius:6px;overflow:hidden;grid-area:bar}
 .tick{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
@@ -979,6 +980,7 @@ body:not(.ct-open) #ctab{display:none}
 </style>
 <script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
+<script src="/wce-why.js" defer></script>
 </head>
 <body class="home-open">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
@@ -1023,7 +1025,7 @@ body:not(.ct-open) #ctab{display:none}
   </div>
   <wce-loading boot for="home" plain class="home-load" kind="five" label="Loading the All-Savant Team">Loading…</wce-loading>
   <section class="ast" id="homeAST" aria-labelledby="astTitle" hidden>
-    <h2 class="ast-title" id="astTitle">The All-Savant Team</h2>
+    <h2 class="ast-title" id="astTitle">The All-Savant Team<wce-why k="nba.allsavant"></wce-why></h2>
     <p class="ast-sub" id="astSub"></p>
     <div class="ast-ctl">
       <div class="ast-seg" role="group" aria-label="Which team">
@@ -1105,7 +1107,7 @@ body:not(.ct-open) #ctab{display:none}
     <div class="legend">
       <div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div>
       <div class="leg"><span class="hatchswatch"></span>stabilizing</div>
-      <div class="leg" id="legSettle" hidden title="While the season is being played: where a small-sample number is likely to end up, from his sample, last season and his position's average"><span class="setswatch"></span>likely to settle</div>
+      <div class="leg" id="legSettle" hidden title="While the season is being played: where a small-sample number is likely to end up, from his sample, last season and his position's average"><span class="setswatch"></span>likely to settle<wce-why k="nba.settle"></wce-why></div>
     </div>
   </div>
   <div class="ctxrow"><div class="col" style="padding:12px 18px"><div id="ctx"></div></div></div>
@@ -6168,7 +6170,7 @@ function cmpRow(m,entries){
   }).join('');
   const tt=items.map(function(it){return it.nm+" '"+it.season.slice(2,4)+': '+(it.p==null?'n/a':(it.most||'')+it.p+' pct'+(it.rng||''))+(it.low?' (low sample, n='+it.n+')':'');}).join('   ·   ');
   return '<div class="row nochart" data-k="'+m.key+'" title="'+tt+'">'
-    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'</div><div class="tag">'+m.layer.toUpperCase()+(items.some(function(it){return it.low;})?' · low sample':'')+'</div></div>'
+    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'<wce-why k="nba.'+m.key+'"></wce-why></div><div class="tag">'+m.layer.toUpperCase()+(items.some(function(it){return it.low;})?' · low sample':'')+'</div></div>'
     +'<div class="track" style="height:'+trH+'px"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div>'+bars+'</div>'
     +'<div class="rv rv-cmp">'+vals+'</div></div>';
 }
@@ -6242,7 +6244,7 @@ function barRow(m){
   const band=bandOf(cur,m,win);
   if(band!=null) title='90% range for his true value: '+bandText(m,+v,+band)+' ('+(n==null?'':(+n).toLocaleString()+' possessions')+').'+(title?' '+title:'');
   return '<div class="row '+(stable?'':'un')+'" data-k="'+m.key+'" title="'+title+'">'
-    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'</div><div class="tag">'+tagTxt+'</div></div>'
+    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'<wce-why k="nba.'+m.key+'"></wce-why></div><div class="tag">'+tagTxt+'</div></div>'
     +'<div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div>'
       +'<div class="fill" data-w="'+shown+'" style="background:'+col+'"><div class="hatch"></div></div>'
       +chMark+setMark
@@ -8890,7 +8892,7 @@ wirePanelExpl();
   if(window.wceLoad) wceLoad.ready();
 })();
 </script>
-<script src="savant-fantasy.js?v=4"></script>
+<script src="savant-fantasy.js?v=5"></script>
 <script src="savant-teams.js?v=6"></script>
 <script src="savant-contract.js?v=11"></script>
 </body>
