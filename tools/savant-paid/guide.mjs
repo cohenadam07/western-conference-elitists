@@ -97,7 +97,7 @@ test('the facts in the words are the ones in the code', () => {
   const pct = (x) => `${+(100 * x).toFixed(2)}%`
   assert.ok(G.MONEY.surplusrank.how.includes(pct(MODEL.floor)) && rule('Blank is not zero').includes(pct(MODEL.floor)), `the minimum is ${pct(MODEL.floor)}`)
   for (const w of MODEL.past.rate) assert.ok(G.MONEY.addpg.how.includes(String(+w.toFixed(2))), `a past season counts ${w}`)
-  { const T = JSON.parse(readFileSync(new URL('../../pipeline/basketball/contract_value/own_tests.json', import.meta.url), 'utf8')).after_28_games, b = T.off['1.5'], e = Math.floor(b.favorites_expected)
+  { const T = JSON.parse(readFileSync(new URL('../../pipeline/basketball/contract_value/own_tests.json', import.meta.url), 'utf8')).after_28_games, b = T.off['2.5'], e = Math.floor(b.favorites_expected)
     assert.ok(G.MONEY.homeodds.not.includes(`In ${T.seasons} past seasons, 28 games in, favorites won ${b.favorites_won} titles where this said ${e} or ${e + 1}.`), `favorites won ${b.favorites_won} against ${b.favorites_expected}`) }
   const miss = MODEL.misses, lo = 100 * miss[0][1], hi = 100 * miss.at(-1)[1]
   const [, a, b] = G.MONEY.reading.how.match(/from about ([\d.]+)% of the cap at the bottom to ([\d.]+)% at the top/)

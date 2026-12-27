@@ -956,7 +956,7 @@ body:not(.pv-open) #pvSeason{display:none}
 .pv-rng q{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--navy);quotes:none}
 .pv-rng q::before,.pv-rng q::after{content:none}
 .pv-rl{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;margin:0 0 10px;color:var(--ink)}
-.pv-call{margin-bottom:12px;border-top:3px solid var(--gold)}
+.pv-call{border-top:3px solid var(--gold)}
 .pv-cw{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
 .pv-cl{font-family:var(--disp);font-weight:600;font-size:36px;line-height:1.05;margin:0 0 14px;text-wrap:balance}.pv-cl.up{color:var(--navy)}.pv-cl.down{color:var(--red)}
 .pv-cs{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.pv-cs i{height:12px;opacity:.28}.pv-cs i:first-child{border-radius:6px 0 0 6px}.pv-cs i:last-child{border-radius:0 6px 6px 0}
@@ -1065,6 +1065,30 @@ body:not(.pv-open) #pvSeason{display:none}
 .pv-dy.out .d,.pv-dy.out .g,.pv-dy.out>span:first-child{opacity:.45}
 .pv-h4{font-family:var(--body);font-weight:600;font-size:15px;margin:16px 0 4px}
 .pv-notes+.pv-sub{margin-top:12px}
+/* the Value tab's sections: a name and one number until tapped */
+.pv-sec{padding:0 14px}.pv-sec[open]{padding-bottom:14px}
+.pv-sec>summary{display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;list-style:none}
+.pv-sec>summary::-webkit-details-marker{display:none}
+.pv-sec>summary h3{font-family:var(--disp);font-weight:600;font-size:19px;line-height:1.2;margin:0;flex:1;min-width:0}
+.pv-sec>summary b{flex:none;font-family:var(--mono);font-weight:600;font-size:16px;color:var(--navy)}.pv-sec>summary b.neg{color:var(--red)}
+.pv-sec>summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 3px 0 2px}
+.pv-sec[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.pv-sec>summary:focus-visible,.pv-tiles button:focus-visible,.pv-dig:focus-visible,.pv-sub summary:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:8px}
+.pv-sec .pv-lead{font-size:20px;line-height:1.2;margin:4px 0 12px}.pv-sec .pv-h4:first-of-type{margin-top:4px}
+.pv-tuck{margin-top:12px}.pv-tuck+.pv-sub{margin-top:0;border-top:0}.pv-tuck+.pv-tuck{border-top:0}
+.pv-tuck .pv-crown:first-of-type{margin-top:0;padding-top:0;border-top:0}
+.pv-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pv-tiles button{display:block;text-align:left;min-height:92px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted);font-family:var(--body);cursor:pointer}
+.pv-tiles button:last-child:nth-child(odd){grid-column:1/-1}.pv-tiles button:hover{border-color:var(--navy)}
+.pv-tiles span,.pv-tiles small{display:block;font-size:13.5px;line-height:1.3}.pv-tiles span{color:var(--ink)}
+.pv-tiles b{display:block;font-family:var(--mono);font-weight:600;font-size:24px;line-height:1.35;color:var(--navy);white-space:nowrap}.pv-tiles b.neg{color:var(--red)}
+.pv-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.pv-two b{display:block;font-family:var(--mono);font-weight:600;font-size:26px;line-height:1.2}.pv-two span{font-size:14px;color:var(--muted)}
+.pv-tag{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted);margin:0 0 12px}.pv-tag b{color:var(--ink)}
+.pv-ln{font-size:13.5px;line-height:1.4;color:var(--muted);margin:10px 0 8px}.pv-ln b{color:var(--ink)}
+.pv-dig{display:flex;align-items:center;width:100%;min-height:46px;margin-top:4px;padding:0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-family:var(--body);font-weight:600;font-size:15px;text-align:left;cursor:pointer}
+.pv-dig::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 auto}
+.pv-dig[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:4px}.pv-dig+.pv-tuck{margin-top:0}
+#vtab:not(.pv-digits) .pv-dy small{display:none}#vtab:not(.pv-digits) .pv-yr.pv-dy{border-top:0;padding:3px 0}
 .pv-why{list-style:none;margin:0;padding:0}
 .pv-why li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .pv-why small{display:block;font-size:13.5px;line-height:1.35;color:var(--muted)}
@@ -1077,7 +1101,7 @@ body:not(.pv-open) #pvSeason{display:none}
 .pv-before h4{margin-top:4px}.pv-look tbody th small{display:block;font-weight:400;color:var(--muted)}
 .pv-priced{margin-top:0}
 .pv-foot{font-size:13px;color:var(--muted);margin:12px 2px 0}
-@media (min-width:900px){.pv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pv-card{padding:18px 20px}.pv-lead{font-size:32px}}
+@media (min-width:900px){.pv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pv-card{padding:18px 20px}.pv-sec{padding:0 20px}.pv-sec[open]{padding-bottom:18px}.pv-lead{font-size:32px}}
 #pvNext:empty{display:none}
 @media (max-width:899px){.lb-seg button,.lb-preset{min-height:40px}}
 @media (max-width:400px){.ptabs button{padding:0 11px}#pvSeason{padding:0 2px;font-size:15px}}

@@ -124,8 +124,8 @@ test('what the card says about him: rookie deals, the whole league, the address,
   await at(203999); assert.match(p.words(p.d.querySelector('.pv-crown')), /^Championship value\s*\+\d+\.\d pts\s*\d+(st|nd|rd|th) of \d+\. Put him on a contender in an average center’s place and its chance of a title goes from \d+% to about \d+%, likely between \d+% and \d+%\. Missed games lower this one\.$/)
   { const H = JSON.parse(file('contract-value/own.json'))
     if (H.teams) assert.match(p.words(p.d.querySelector('.pv-home')), /^Denver’s title chance this season\s*(\d+%|under 1%)\s*(Too low for one player to change much\.|Without him the rest of the way, about (\d+%|under 1%)\. That is \+\d+\.\d pts he adds, \d+(st|nd|rd|th) in the league, likely \+?\d+\.\d to \+\d+\.\d\.)/) }
-  assert.match(p.words(p.d.querySelector('.pv-good')), /^How good he is\s*\+\d+\.\d\s*points a game, \d+(st|nd|rd|th) of \d+\s*likely \+\d+\.\d to \+\d+\.\d/)
-  assert.match(p.words(p.d.querySelector('.pv-made')), /His lineups beyond it/)
+  assert.match(p.words(p.d.querySelector('.pv-good')), /^How good he is\s*\+\d+\.\d\s*Points added a game, \d+(st|nd|rd|th) of \d+\s*likely \+\d+\.\d to \+\d+\.\d/)
+  assert.match(p.words(p.d.querySelector('.pv-good .pv-made')), /His lineups beyond it/)
   assert.match(p.words(p.d.querySelector('.pv-o1')), /On this season alone\s*\$[\d.]+M\s*Worth counts his past seasons too, because \d+ games are too few to settle a shooting percentage\. The evidence on him is \d+% this season, \d+% last season/)
   assert.match(p.words(p.d.querySelector('.pv-how')), /The season under way\..*one last season 30%, two seasons ago 12% and three ago 5%/)
   // next season's option: "if" only while it is still open (Tristan da Silva's, Tre Jones's, Towns's; the contract file decides)
@@ -288,7 +288,7 @@ test('injuries ignored: the switch, every number it changes, and back again', as
   const was = p.d.getElementById('pvWhole').innerHTML, net = () => text('#pvWhole .pv-net b'), before = net(), list = text('#pvList'), deal = text('#pvDealTop'), good = text('.pv-good')
   p.tap('[data-pv=inj][data-v=off]'); await p.until('#pvInj.off')
   assert.ok(pressed('off') && !pressed('on'))
-  assert.ok(text('#pvWhole').startsWith('The whole contract') && text('#pvWhole').includes(`Injuries ignored. With them counted: ${before}`) && net() !== before, text('#pvWhole'))
+  assert.ok(text('#pvSec_whole').startsWith('The whole contract') && text('#pvWhole').includes(`Injuries ignored. With them counted: ${before}`) && net() !== before, text('#pvWhole'))
   assert.match(all(), /worth \$[\d.]+M if nobody had been hurt/); assert.match(text('#pvInj'), /What if nobody had been hurt\?.*for him\. How good he is when he plays stays the same/)
   assert.ok(text('#pvList') !== list && /Injuries ignored:/.test(text('#pvList')) && text('#pvDealTop') !== deal && /Injuries ignored/.test(text('#pvDealTop')))
   assert.equal(text('.pv-good'), good, 'how good he is does not move')
@@ -302,6 +302,41 @@ test('injuries ignored: the switch, every number it changes, and back again', as
   assert.deepEqual(p.errors, [])
   const l = await visit('#lb?r=dealnetwell&c=dealnet,worthwell&o=rev'); await l.until('#lbTable .lb-name')
   assert.match(l.d.getElementById('lbHint').textContent, /Injuries ignored is a what-if/); assert.deepEqual(l.errors, [])
+})
+
+test('few words until tapped: a label, four numbers and one chart, each the number its section gives', async () => {
+  // Adam, Dec 27 2026: "It is too many words without having expanded for them."
+  const cur = JSON.parse(file('savant-current.json')).data[NOW].players, some = cur.filter((_, i) => i % 40 === 0).map((x) => x.id)
+  const p = await visit('?p=1628369&tab=value'), F = JSON.parse(file('contract-value/forecast.json'))
+  await p.until('#pvStats .pv-row'); p.w.setSeason(NOW)
+  if (F.wait || !F.terms) return
+  // what is on the screen: everything but what a closed section, a closed explanation or a hidden line holds
+  const seen = () => { const c = p.d.getElementById('vtab').cloneNode(true)
+    c.querySelectorAll('details:not([open])').forEach((d) => [...d.children].forEach((x) => { if (x.tagName !== 'SUMMARY') x.remove() }))
+    c.querySelectorAll('[hidden], .pv-dy small').forEach((x) => x.remove()); return c.textContent.replace(/(<|>)/g, ' ').replace(/([a-z%M])([A-Z+−$])/g, '$1 $2').trim().split(/\s+/).length }
+  const tile = (k) => p.d.querySelector(`#vtab [data-jump=${k}] b`)?.textContent, sec = (k) => p.d.querySelector(`#pvSec_${k} > summary b`)?.textContent
+  for (const id of [1628369, ...some]) {
+    p.w.selectPlayer(id); await p.until(() => p.w.location.search.startsWith(`?p=${id}&`) && p.d.getElementById('pvStats') && !/Loading pay/.test(p.words()) || /No salary on file/.test(p.words()), id)
+    if (/No salary on file/.test(p.words())) continue
+    assert.ok(seen() < 260, `${id}: ${seen()} words before a tap`)
+    const r = p.w.SavantPaid && p.d.querySelector('.pv-tiles')
+    if (!r) continue
+    for (const k of ['whole', 'good', 'title']) if (tile(k) !== undefined) assert.equal(tile(k), sec(k), `${id} ${k}: the number up top is not the one in its section`)
+    // this season, against the worst contracts list's own arithmetic: worth over 82 games less his salary
+    const S = JSON.parse(file(`contracts/s/${NOW}.json`)).players[id], w = p.words(p.d.getElementById('pvSec_year')).match(/Worth over a full season\$([\d.]+)(M|K)/)
+    if (w && S && !/ of \d+ games/.test(p.d.querySelector('[data-jump=year] small').textContent)) {
+      const said = tile('year'), v = +said.replace(/[^\d.]/g, '') * (/K/.test(said) ? 0.001 : 1) * (/−/.test(said) ? -1 : 1), own = +w[1] * (w[2] === 'K' ? 0.001 : 1) - S[0] / 1e6
+      assert.ok(Math.abs(v - own) < 0.16, `${id}: ${said} up top, ${own} by hand`); assert.equal(said, sec('year'))
+    }
+    assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(p.words()), String(id))
+  }
+  // a tap on a number opens its section, and what a reader opens stays open on the next player
+  p.w.selectPlayer(1628369); await p.until(() => p.w.location.search.startsWith('?p=1628369&') && p.d.getElementById('pvSec_title') && p.d.getElementById('pvSec_whole'), 'back')
+  assert.ok(!p.d.getElementById('pvSec_title').open && p.d.getElementById('pvSec_whole').open)
+  p.tap('[data-jump=title]'); assert.ok(p.d.getElementById('pvSec_title').open)
+  p.tap('.pv-dig'); assert.ok(p.d.getElementById('vtab').classList.contains('pv-digits') && p.d.querySelector('.pv-dig').getAttribute('aria-expanded') === 'true')
+  p.w.selectPlayer(203999); await p.until(() => p.w.location.search.startsWith('?p=203999&') && p.d.getElementById('pvSec_title'), 'the next player'); assert.ok(p.d.getElementById('pvSec_title').open)
+  assert.deepEqual(p.errors, [])
 })
 
 test('files missing, late or held back: nothing false is shown', async () => {
@@ -336,7 +371,7 @@ test('files missing, late or held back: nothing false is shown', async () => {
   for (const [f, says] of [[{ season: NOW, hold: 'test' }, /title chance failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, null], [new Error('offline'), null]]) {
     const n = await visit('?p=2544&tab=value', (x) => (x === 'contract-value/own.json' ? f : undefined))
     await n.until('#pvStats .pv-row')
-    assert.ok(!n.d.querySelector('.pv-home') && n.d.querySelector('.pv-crown')); if (says) assert.match(n.words(n.d.querySelector('.pv-good')), says)
+    assert.ok(!n.d.querySelector('.pv-home') && n.d.querySelector('.pv-crown')); if (says) assert.match(n.words(n.d.querySelector('.pv-title')), says)
     assert.deepEqual(n.errors, [])
   }
   // Savant value fails to load: the pay stands, and the page says what is missing
