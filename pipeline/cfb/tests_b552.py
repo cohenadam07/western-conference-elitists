@@ -141,6 +141,30 @@ class Ranks(unittest.TestCase):
         self.assertEqual((r.to_dict(), int(n["RB"])), ({1: 1.0, 3: 2.0}, 2))
 
 
+class AllSavant(unittest.TestCase):
+    def test_the_teams_come_from_the_men_the_card_ranks(self):
+        from unittest import mock
+        from pipeline.cfb import numbers as N
+        pl = pd.DataFrame(dict(pid=[1, 2, 3], name=list("abc"), cls_y=None, fr=False))
+        value = pd.DataFrame(dict(pid=[1, 2, 3], slot="RB", value=[9.0, 8.0, 7.0], qualified=True, ret_value=0.0))
+        fbs = pd.DataFrame(dict(school=["X"], conference=["Y"]), index=[10])
+        ol = pd.DataFrame(dict(team=[10], value=[1.0], pass_pro_pts=[0.0], run_block_pts=[0.0], games=[1]))
+        D = dict(season=2023, players=pl, value=value, team=np.array([10, 10, 10]), fbs=fbs, qual=np.array([False, True, True]),
+                 effects={"": mock.Mock(tg=None)})
+        with mock.patch.object(N, "ol_units", return_value=ol):
+            A = N.all_savant(D)
+        self.assertEqual([r["pid"] for r in A["heisman"]], [2, 3])
+        self.assertNotIn(1, [r["pid"] for r in A["national"]])
+
+    def test_the_gate_stops_an_unranked_pick(self):
+        from pipeline.cfb.site import picks_ranked
+        man = lambda i: dict(pid=i, name=f"man {i}")
+        doc = dict(season=2023, national={"1": [man(1), dict(pid=None, name=None)]}, conference={"Y": [man(2)]}, freshman=[], heisman=[man(1)], non_qb=[])
+        picks_ranked(doc, {1, 2})
+        with self.assertRaises(SystemExit):
+            picks_ranked(doc, {1})
+
+
 class Records(unittest.TestCase):
     def games(self, y, rows):
         g = pd.DataFrame([dict(game_id=i, season=y, season_type=2, home=h, away=a, home_conf="X", away_conf="X", fbs_game=True, final=True, home_margin=7.0,

@@ -2595,6 +2595,25 @@
    "bugs": [
     "none"
    ]
-  }
+  },
+   {
+    "id": "cfb who can make an All-Savant team",
+    "definition": "Only men the card ranks: the same minimum, in the same group, as the percentiles on the player's page. A back's carries and targets no longer add up to a looser minimum of their own.",
+    "covers": "2009 on: national, conference and freshman teams, the Savant Heisman and the best non-quarterbacks",
+    "inputs": "the season file's own ranked flag (s/<season>.json, qual)",
+    "second_calc": "Dec 27 2026: every pick of all 17 seasons looked up by id in the season file by check.mjs, a different code path: none unranked, where 6 of 4,928 were before",
+    "totals": "the AP shape, nobody twice",
+    "cases": "pipeline/cfb/tests_b552.py AllSavant",
+    "outside": "none: a WCE honour",
+    "gate": "site.picks_ranked stops the build, so the refresh publishes nothing, when a pick is not ranked on his card; tools/savant-cfb/check.mjs looks at the files",
+    "checks": [
+     "tools/savant-cfb/check.mjs",
+     "pipeline/cfb/tests_b552.py"
+    ],
+    "bugs": [
+     "B556",
+     "B557"
+    ]
+   }
   ]
 }

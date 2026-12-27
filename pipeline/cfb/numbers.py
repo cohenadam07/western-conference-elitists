@@ -498,6 +498,11 @@ def savant_value(y, F, E, pl, slot, W, scale):
 
 
 # ---------------------------------------------------------------- All-Savant
+def carded(pl, qual):
+    """The pids the card ranks."""
+    return set(pl.pid.to_numpy()[pd.Series(np.asarray(qual)).fillna(False).astype(bool).to_numpy()])
+
+
 def all_savant(D):
     """National 1st / 2nd / 3rd, one team per conference, and a Freshman team, in the AP shape with the
     offensive line as one unit (BUILD decision 4). Pure individual value: nothing knows who won."""
@@ -507,7 +512,9 @@ def all_savant(D):
     fbs = D["fbs"]
     v["school"] = v.team.map(fbs.school)
     v["conference"] = v.team.map(fbs.conference)
-    v = v[v.school.notna() & v.qualified]
+    # the players the card ranks. value.qualified is looser for backs, whose carries and targets it adds up (B556): a man
+    # his own card called too small a sample could make a team
+    v = v[v.school.notna() & v.pid.isin(carded(pl, D["qual"]))]
     ol = ol_units(D["effects"][""].tg)
     ol["school"] = ol.team.map(fbs.school)
     ol["conference"] = ol.team.map(fbs.conference)

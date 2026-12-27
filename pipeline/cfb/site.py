@@ -457,7 +457,16 @@ def allsavant_doc(X, A):
            "heisman": [row(r) for r in A["heisman"]], "non_qb": [row(r) for r in A["non_qb"]],
            "warning": (C.PRE_BOX_WARNING + (" " + C.EARLY_DEF_NOTE if X.y in C.NO_TACKLERS else "")) if X.y < 2024 else None, "note": C.DEFENDER_NOTE,
            "standing": None if X.final else f"as of week {X.week}"}
+    picks_ranked(doc, set(pl.index[pl.qual.fillna(False).astype(bool)]))
     return doc
+
+
+def picks_ranked(doc, ranked):
+    """The gate of B556 and B557: no honour for a man his own card does not rank. Stops the build, so nothing is published."""
+    rows = [r for v in (doc["national"], doc["conference"]) for t in v.values() for r in t] + doc["freshman"] + doc["heisman"] + doc["non_qb"]
+    off = sorted({r["name"] for r in rows if r.get("pid") is not None and r["pid"] not in ranked})
+    if off:
+        raise SystemExit(f"All-Savant {doc['season']}: {len(off)} not ranked on their cards, e.g. {off[:3]} (B556)")
 
 
 def honour_rows(y, A):
