@@ -3,8 +3,8 @@
  "fit": "2013-14 to 2025-26: a season's line against the next season's games",
  "games": 64926,
  "scale": {
-  "margin": 1.0616,
-  "total": 1.4281
+  "margin": 1.0326,
+  "total": 1.3465
  },
  "weights": {
   "margin": {
