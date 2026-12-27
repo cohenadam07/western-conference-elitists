@@ -2398,6 +2398,24 @@
    ]
   },
   {
+   "id": "schedule-adjusted rates, their level (CBB Savant and International Savant)",
+   "definition": "His rate against a league-average opponent on a neutral court (regression on player, opponent and home). Over everyone's chances the adjusted rates average exactly what the raw ones do.",
+   "covers": "every adjusted stat of both products, every season once rebuilt",
+   "inputs": "player-game rows",
+   "second_calc": "three EuroLeague and EuroCup seasons and CBB 2025-26, old code and new, averaged by hand outside the build: CBB scoring .2164 raw, .2394 before, .2164 after; EuroLeague 2025-26 .2247, .2441, .2247. The order of the players is the same before and after",
+   "totals": "no stat's adjusted average is more than 1% from its raw one",
+   "cases": "a made-up league where every opponent is the same: the average equals the raw average and about half the men are above their raw rate (all of them were)",
+   "outside": "none",
+   "gate": "adjust.level_gate in both products' builds: off by more than 1% and nothing is published",
+   "checks": [
+    "pipeline/college/test_bug_squash.py",
+    "pipeline/intl/test_intl.py"
+   ],
+   "bugs": [
+    "B524"
+    ]
+   },
+   {
  "id": "CBB prediction model (pipeline/college/forecast.py)",
     "definition": "Expected margin of a coming D1 game, in three steps: a preseason ridge regression (each man's forecast Savant value rate, from a ridge line and small trees, x forecast minutes; the best men and the bench; last six ratings, last season's finish, pace and scoring, conference, AP poll, spending, new coach) plus a third of its coach's usual miss in past seasons; ratings.fit from that prior (worth 8 games, gone at game 80) on scores with 45% of three-point luck and 40% of free-throw luck removed; a linear step with home court, building, travel, altitude, back-to-back, lineup change, regulars who sat out and the box-score parts each rating is made of. Win chance is the normal curve at each game's own spread (wider early in a season)",
     "covers": "D1 against D1, 2018-19 to 2026-27, each season with weights from earlier seasons only. Headline: all 17,242 games of 2023-24 to 2025-26",
