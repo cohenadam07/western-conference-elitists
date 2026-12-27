@@ -7,13 +7,16 @@ season, from tonight: how often does it win the title as things stand, and how o
 
   1. how good each team is   points a game against an average team, from here on:
                                w x (margin so far, schedule and home court taken out)  +  (1 - w) x TALENT x (its men's ratings last season)
-                             w = games / (games + SETTLE). Then the men: one who missed games and is back adds what he was missed for; one who
+                             w = games / (games + SETTLE), a win or loss by more than BLOWOUT counted as BLOWOUT. Then the men: one who missed games and is back adds what he was missed for; one who
                              is out now is out until the day ESPN expects him; one who is out for the season is out.
   2. what a man is worth     to it in a game: GAME x (points added per game) + MINUTES x (minutes / 48), measured on 50,536 games since
                              2005-06: how far a team's margin dropped when a man sat, by a rating that had not seen those games.
   3. the season, played out  RUNS times: the games left on the schedule, seeds by record (ties at random), the play-in, best-of-7
                              rounds, home court to the better record. Each team is really a little better or worse than it looks (OFF).
-  4. each team again         with -4 to +16 points a game taken away, the same luck in every run. The page reads a player's number off that curve.
+  4. the playoffs            KEEP of a team's strength still stands, and its best man counts again: STAR of the points a game he brings. The bench plays
+                             less in May, so depth is worth less and a great player more: 401 series since 1997, and it held in each third of them.
+  5. each team again         with -4 to +16 points a game taken away, the same luck in every run. The page reads a player's number off that curve.
+                             A team's best man has a curve of his own (`first`): without him the next best is its best.
 
 No fit, no roster moves, no tiebreakers. Tested on every season since 2005-06 after 28 and 55 games (own_tests.json).
 
@@ -51,6 +54,8 @@ GAME, MINUTES = 0.87, 0.71      # what a team loses when he sits
 OFTEN = 15               # minutes a game, to be counted as missed
 OFF = 2.5                # points a game a team is really off from this, either way (one standard deviation). Measured: 600 team-seasons since 2006-07
                          # after 28 games were off by 2.5 the rest of the way, luck taken out, and 300 playoff series are called best with 2.5
+BLOWOUT = 25             # points; a bigger margin says no more. Better for the rest of the season and for series alike through 35 games
+KEEP, STAR = 0.8, 0.6    # in the playoffs: strength x KEEP + the points a game of its best man x STAR. From 360 series since 2002-03 stopped after 20 to 55 games
 RUNS = 20000
 OFFS = (0.0, 1.5, OFF, 3.5)      # what the tests try
 TAKEN = np.arange(-4, 18, 2.0)      # points a game taken away
@@ -110,7 +115,7 @@ def missed_for(v, a):
 def strengths(games, men, now, before, back=None):
     """({team: points a game with everyone who is playing}, {team: [(day he is due, points a game he brings)]}).
     back: {player id: the day ESPN expects him} for everyone listed out; without it (the tests), a man who missed his team's last three games is out."""
-    m, days, base, due = margins(games), collections.defaultdict(list), {}, {}
+    m, days, base, due = margins([(*g[:3], max(-BLOWOUT, min(BLOWOUT, g[3])), *g[4:]) for g in games]), collections.defaultdict(list), {}, {}
     for d, h, a, *_ in games:
         days[h].append(d)
         days[a].append(d)
@@ -134,16 +139,31 @@ def strengths(games, men, now, before, back=None):
     return {t: v - mean for t, v in base.items()}, due
 
 
+def leaders(games, men, now, back=None, end=""):
+    """{team: [(points a game he brings, player id)]}, its best two in the playoffs: everyone who is playing, or due by the day `end`."""
+    days, out = collections.defaultdict(list), {}
+    for d, h, a, *_ in games:
+        days[h].append(d)
+        days[a].append(d)
+    for t, own in men.items():
+        here = [(missed_for(now.get(i, NEW), a), i) for i, a in own.items() if a[0] / a[1] >= OFTEN and a[1] >= 2 and (back[i] <= end if i in (back or {}) else back is not None or a[2] >= days[t][-3])]
+        out[t] = (sorted(here, reverse=True) + [(0.0, None)] * 2)[:2]
+    return out
+
+
 def chance(edge, x):
     return 1 / (1 + np.exp(-(edge[0] + edge[1] * x)))
 
 
 class Season:
     """What is left of a season, played `runs` times. Every team can be replayed at another strength with the same luck."""
-    def __init__(s, teams, won, left, base, due=None, off=OFF, runs=RUNS, play_in=True, seed=7):
+    def __init__(s, teams, won, left, base, due=None, off=OFF, runs=RUNS, play_in=True, seed=7, best=None, keep=KEEP):
+        """best: {team: its best man's points a game, the next man's}; without it nobody counts twice."""
         s.teams, s.k, s.runs, s.play_in = teams, {t: i for i, t in enumerate(teams)}, runs, play_in
         r = np.random.default_rng(seed)
-        s.true = (np.array([base[t] for t in teams]) + off * r.standard_normal((runs, len(teams)))).astype(np.float32)
+        s.base, s.keep = np.array([base[t] for t in teams], np.float32), keep
+        s.best = np.array([(best or {}).get(t, (0, 0)) for t in teams], np.float32)
+        s.true = (s.base + off * r.standard_normal((runs, len(teams)))).astype(np.float32)
         s.days = [g[0] for g in left]
         s.home, s.away = np.array([s.k[g[1]] for g in left]), np.array([s.k[g[2]] for g in left])
         s.edge = np.array([0 if g[3] else REGULAR[0] for g in left], np.float32)
@@ -171,10 +191,12 @@ class Season:
     def plus(s, t, days):
         return np.array([sum(p for d, p in s.due[t] if d <= day) for day in days])
 
-    def without(s, t, points, since=""):
-        """The title count of every team with `points` a game taken from t, from the day `since`."""
+    def without(s, t, points, since="", first=False):
+        """The title count of every team with `points` a game taken from t, from the day `since`. first: they are its best man's, so the next man is its best."""
         k, wins, true = s.k[t], s.wins, s.true
-        late = s.late.copy()
+        late, star = s.late.copy(), s.best[:, 0].copy()
+        if first:
+            star[k] -= min(max(points, 0), s.best[k, 0] - s.best[k, 1])
         if points:
             g = np.flatnonzero(((s.home == k) | (s.away == k)) & np.array([d >= since for d in s.days]))
             h, a = s.home[g], s.away[g]
@@ -185,9 +207,10 @@ class Season:
                 wins[:, h[j]] += turn[:, j]
                 wins[:, a[j]] -= turn[:, j]
             late[k] -= points
-        return np.bincount(s.playoffs(wins + s.tie, true + late), minlength=len(s.teams)) / s.runs
+        return np.bincount(s.playoffs(wins + s.tie, true - s.base + s.keep * (s.base + late) + STAR * star)[2], minlength=len(s.teams)) / s.runs
 
     def playoffs(s, rank, true):
+        """Who won the East, the West and the title, run by run."""
         n = np.arange(s.runs)
 
         def one(x, y, j):
@@ -211,7 +234,7 @@ class Season:
             top = series(series(q[:, 0], eight, j), series(q[:, 3], q[:, 4], j + 1), j + 4)
             low = series(series(q[:, 1], seven, j + 2), series(q[:, 2], q[:, 5], j + 3), j + 5)
             last.append(series(top, low, j + 6))
-        return series(*last, 14)
+        return (*last, series(*last, 14))
 
 
 def fetch_schedule(y, done):
@@ -259,8 +282,8 @@ def schedule(y, games, again=False, today=None):
 
 def curve(job):
     """One team's title odds at every point of TAKEN, from the day `since`. Reads PLAYED, which each worker is forked with."""
-    t, since = job
-    odds = np.array([PLAYED.without(t, p, since)[PLAYED.k[t]] for p in TAKEN])
+    t, since, first = job
+    odds = np.array([PLAYED.without(t, p, since, first)[PLAYED.k[t]] for p in TAKEN])
     # a game lost can dodge a hard bracket in a run or two of 20,000: that is luck, so the line never rises; more than that is a fault
     line = np.minimum.accumulate(odds)
     assert (odds - line).max() < 0.002, f"{t}: a better chance with less"
@@ -286,23 +309,28 @@ def tonight(today=None):
     back = {int(i): d for i, d in F.load("pipeline", "basketball", "contract_value", "injuries.json").get("back", {}).items() if d > day}
     base, due = strengths(games, men, now, before, back)
     won = collections.Counter(g[1] if g[3] > 0 else g[2] for g in games)
-    s = Season(sorted(base), won, left, base, due)
+    end = (dt.date.fromisoformat(max(g[0] for g in left)) + dt.timedelta(14)).isoformat()
+    top = leaders(games, men, now, back, end)
+    s = Season(sorted(base), won, left, base, due, best={t: [v for v, _ in q] for t, q in top.items()})
     odds = s.without(s.teams[0], 0)
     on = {i: t for t in s.teams for i, a in sorted(men[t].items(), key=lambda q: q[1][2]) if a[2] == max(men[q][i][2] for q in men if i in men[q])}
     out = {**head, "left": len(left), "runs": RUNS, "from": float(TAKEN[0]), "step": float(TAKEN[1] - TAKEN[0]), "game": GAME, "minutes": MINUTES, "teams": {}, "back": {}}
-    jobs = {(t, "") for t in s.teams}
+    jobs = {(t, "", False) for t in s.teams} | {(t, back.get(q[0][1], ""), True) for t, q in top.items() if q[0][1]}
     for i, d in back.items():
         if i in on:
             gone = d > s.after()
             out["back"][str(i)] = None if gone else d
             if not gone:
-                jobs.add((on[i], d))
+                jobs.add((on[i], d, False))
     jobs, PLAYED = sorted(jobs), s
     with concurrent.futures.ProcessPoolExecutor(3, mp_context=multiprocessing.get_context("fork")) as pool:
         curves = list(pool.map(curve, jobs))
-    for (t, since), line in zip(jobs, curves):
+    for (t, since, first), line in zip(jobs, curves):
         a = out["teams"].setdefault(t, {"odds": round(float(odds[s.k[t]]), 5), "good": round(float(base[t] + s.late[s.k[t]]), 2), "wins": round(float(s.wins[:, s.k[t]].mean()), 1), "without": {}})
-        a["without"][since] = line
+        if first:
+            a["first"] = {"id": str(top[t][0][1]), "game": round(float(top[t][0][0]), 3), "next": round(float(top[t][1][0]), 3), "without": {since: line}}
+        else:
+            a["without"][since] = line
     total = sum(a["odds"] for a in out["teams"].values())
     assert abs(total - 1) < 1e-3, f"the title odds add up to {total}"
     return out
@@ -313,6 +341,16 @@ def write(out=None):
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(json.dumps(out, separators=(",", ":")) + "\n")
     return out
+
+
+def plain(games, men, before):
+    """How good each team is with every point of a blowout counted: what this said until Dec 27 2026, kept so the tests can compare."""
+    global BLOWOUT
+    was, BLOWOUT = BLOWOUT, 1e3
+    try:
+        return strengths(games, men, before, before)[0]
+    finally:
+        BLOWOUT = was
 
 
 def case(job):
@@ -327,31 +365,38 @@ def case(job):
             day = g[0]
             break
     a, left = [g for g in games if g[0] <= day], [g for g in games if g[0] > day]
-    before = rated(y - 1)
-    base, _ = strengths(a, rotation(y, day), before, before)
+    before, men = rated(y - 1), rotation(y, day)
+    base, _ = strengths(a, men, before, before)
+    best = {t: [v for v, _ in q] for t, q in leaders(a, men, before).items()}
     tally = lambda q: collections.Counter(g[1] if g[3] > 0 else g[2] for g in q)  # noqa: E731
     won, final, out = tally(a), tally(games), {}
-    for off in OFFS:
-        s = Season(sorted(base), won, [(g[0], g[1], g[2], g[4]) for g in left], base, off=off, play_in=y >= 2020)
-        p = s.without(s.teams[0], 0)
-        lo, hi = np.quantile(s.wins, [0.1, 0.9], axis=0)
-        real = np.array([final[t] for t in s.teams])
-        out[off] = (p[s.k[champion]], p.max(), s.teams[int(p.argmax())] == champion, float(((s.wins.mean(0) - real) ** 2).mean()), float(((lo <= real) & (real <= hi)).mean()))
-    # the rest of the season, team by team: what was said, what came, over how many games; and every best-of-7 of its playoffs
-    rest, over = margins(left), collections.Counter(t for g in left for t in g[1:3])
-    mean = sum(base.values()) / len(base)
-    said = [(base[t] - mean, rest[t], over[t]) for t in base if over[t] >= 15]
     t, c = table("games", y)
     met = collections.defaultdict(list)
     for r in sorted((r for r in t["rows"] if r[c["type"]] == "PO" and r[c["home"]]), key=lambda r: r[c["date"]]):
         met[tuple(sorted((r[c["team"]], r[c["opp"]])))].append((r[c["team"]], r[c["margin"]] > 0))
-    series = []
+    finals = list(met)[-1]                                      # the two that won their conferences
+    for off in (*OFFS, "plain"):                                # plain: every point counted, nobody twice, as it was until Dec 27 2026
+        q = plain(a, men, before) if off == "plain" else base
+        s = Season(sorted(base), won, [(g[0], g[1], g[2], g[4]) for g in left], q, off=OFF if off == "plain" else off, play_in=y >= 2020,
+                   **({"keep": 1.0} if off == "plain" else {"best": best}))
+        p = s.without(s.teams[0], 0)
+        both = s.playoffs(s.wins + s.tie, s.true - s.base + s.keep * s.base + STAR * s.best[:, 0])
+        side = [np.bincount(x, minlength=len(s.teams)) / s.runs for x in both[:2]]
+        half = [(x[s.k[z]], x.max(), s.teams[int(x.argmax())] == z) for x, z in zip(side, sorted(finals, key=lambda z: z not in EAST))]
+        lo, hi = np.quantile(s.wins, [0.1, 0.9], axis=0)
+        real = np.array([final[t] for t in s.teams])
+        out[off] = (p[s.k[champion]], p.max(), s.teams[int(p.argmax())] == champion, float(((s.wins.mean(0) - real) ** 2).mean()), float(((lo <= real) & (real <= hi)).mean()), half)
+    # the rest of the season, team by team: what was said, what came, over how many games; and every best-of-7 of its playoffs
+    rest, over = margins(left), collections.Counter(t for g in left for t in g[1:3])
+    mean = sum(base.values()) / len(base)
+    said = [(base[t] - mean, rest[t], over[t]) for t in base if over[t] >= 15]
+    old, series = plain(a, men, before), []
     for two, q in met.items():
         a = q[0][0]
         b = two[0] if two[1] == a else two[1]
         w = sum(at == (home == a) for home, at in q)
         if max(w, len(q) - w) == 4:
-            series.append((base[a] - base[b], w == 4))
+            series.append((KEEP * (base[a] - base[b]) + STAR * (best[a][0] - best[b][0]), w == 4, old[a] - old[b]))
     return y, n, champion, out, said, series
 
 
@@ -370,15 +415,18 @@ def test():
     out = {"note": "Built by own_title.py test; do not edit by hand. log_score: lower is better; 3.4 is every team at 1 in 30."}
     for n in (28, 55):
         q = [x for x in r if x[1] == n]
-        t = {off: np.array([x[3][off] for x in q], float) for off in q[0][3]}
+        t = {off: np.array([x[3][off][:5] for x in q], float) for off in q[0][3]}
+        side = {off: np.array([h for x in q for h in x[3][off][5]], float) for off in q[0][3]}
         out[f"after_{n}_games"] = {"seasons": len(q), "from": F.season(min(x[0] for x in q)), "to": F.season(max(x[0] for x in q)),
                                    "off": {str(off): {"log_score": round(float(-np.log(np.maximum(v[:, 0], 1e-4)).mean()), 3), "favorites_won": int(v[:, 2].sum()), "favorites_expected": round(float(v[:, 1].sum()), 1),
-                                                      "wins_miss": round(float(np.sqrt(v[:, 3].mean())), 2), "wins_in_80_range": round(float(v[:, 4].mean()), 3)} for off, v in t.items()}}
+                                                      "wins_miss": round(float(np.sqrt(v[:, 3].mean())), 2), "wins_in_80_range": round(float(v[:, 4].mean()), 3),
+                                                      "conferences": {"n": len(side[off]), "log_score": round(float(-np.log(np.maximum(side[off][:, 0], 1e-4)).mean()), 3), "favorites_won": int(side[off][:, 2].sum()),
+                                                                      "favorites_expected": round(float(side[off][:, 1].sum()), 1)}} for off, v in t.items()}}
         s, was, over = np.array([v for x in q for v in x[4]], float).T
         luck = 12.5 ** 2 / over                                 # a game's own spread, 12.5 points
         gaps = [v for x in q for v in x[5]]
-        call = {off: np.array([seven(g, off) for g, _ in gaps]) for off in OFFS}
-        up = np.array([w for _, w in gaps], bool)
+        call = {off: np.array([seven(g, off) for g, _, _ in gaps]) for off in OFFS} | {"plain": np.array([seven(g, OFF) for _, _, g in gaps])}
+        up = np.array([w for _, w, _ in gaps], bool)
         out[f"after_{n}_games"]["teams"] = {"n": len(s), "off": round(float(np.sqrt(((was - s) ** 2 - luck).mean())), 2)}
         out[f"after_{n}_games"]["series"] = {"n": len(gaps), "log_loss": {str(off): round(float(-np.log(np.where(up, p, 1 - p)).mean()), 4) for off, p in call.items()},
                                              "favorites_said": round(float(np.maximum(call[OFF], 1 - call[OFF]).mean()), 3), "favorites_won": round(float(np.where(call[OFF] > 0.5, up, ~up).mean()), 3)}

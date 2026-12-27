@@ -7,7 +7,7 @@ This shares only the published files and the settings: it finds how good each te
 less who it has played) where that file solves it in one step, reads his rating from lineups.py's working, works out the chance
 of every series exactly, and plays its seasons on other random numbers.
 
-  python3 tools/savant-paid/own.py         one JSON object: {"runs", "teams": {team: [chance now, points a game better than average]}, "without": {"team points": chance}}
+  python3 tools/savant-paid/own.py         one JSON object: {"runs", "teams": {team: [chance now, points a game better than average]}, "without": {"team points": chance}, "first": {team: [its best man, his points a game, the next man's, its chance with 4 points of his gone]}}
 """
 import gzip
 import json
@@ -25,7 +25,7 @@ import second  # noqa: E402
 RUNS = 24000
 HOME, PLAYOFF = (0.5177, 0.1568), (0.5728, 0.1482)
 EAST = "ATL BOS BKN CHA CHI CLE DET IND MIA MIL NYK ORL PHI TOR WAS".split()
-SETTLE, TALENT, NEW, OFTEN, OFF = 22, 0.7, -1.5, 15, 2.5
+SETTLE, TALENT, NEW, OFTEN, OFF, MOST, KEEP, STAR = 22, 0.7, -1.5, 15, 2.5, 25, 0.8, 0.6
 
 
 def table(kind, season):
@@ -47,10 +47,11 @@ def even(games):
         got, by = [], defaultdict(list)
         for g in games:
             e = 0 if g["neutral"] else edge
-            by[g["team"]].append(g["margin"] - e + r[g["opp"]])
-            by[g["opp"]].append(-g["margin"] + e + r[g["team"]])
+            m = math.copysign(min(abs(g["margin"]), MOST), g["margin"])
+            by[g["team"]].append(m - e + r[g["opp"]])
+            by[g["opp"]].append(-m + e + r[g["team"]])
             if not g["neutral"]:
-                got.append(g["margin"] - r[g["team"]] + r[g["opp"]])
+                got.append(m - r[g["team"]] + r[g["opp"]])
         new = {t: sum(v) / len(v) for t, v in by.items()}
         mean = sum(new.values()) / len(new)
         move = max(abs(new[t] - mean - r[t]) for t in new)
@@ -74,7 +75,7 @@ def main():
     for r in table("rotation", season):
         if r["kind"] == "RS" and r["date"] <= last:
             his[r["team"]][str(r["pid"])].append((r["date"], sum(b - a for a, b in r["intervals"]) / 60))
-    margin, good, due = even(games), {}, defaultdict(list)
+    margin, good, due, stars = even(games), {}, defaultdict(list), defaultdict(list)
     for t in {g["team"] for g in games}:
         days = [g["date"] for g in games if t in (g["team"], g["opp"])]
         n, w = len(days), len(days) / (len(days) + SETTLE)
@@ -85,6 +86,8 @@ def main():
             if night < OFTEN or len(a) < 2:
                 continue
             cost, played = (H["game"] * now.get(i, NEW) + H["minutes"]) * night / 48, min(1, len(a) / n)
+            if i in H["back"] and H["back"][i] and H["back"][i] <= end or i not in H["back"]:
+                stars[t].append((cost, i))
             if i in H["back"]:                    # out now: the games he played carried him
                 seen -= cost * played
                 if H["back"][i]:
@@ -104,7 +107,10 @@ def main():
     win = lambda e, x: 1 / (1 + np.exp(-e[0] - e[1] * x))  # noqa: E731
     row = np.arange(RUNS)
 
-    def play(team=None, less=0.0):
+    for t in teams:
+        stars[t] = (sorted(stars[t], reverse=True) + [(0.0, None)] * 2)[:2]
+
+    def play(team=None, less=0.0, his=False):
         cut = np.zeros(30)
         if team:
             cut[k[team]] = less
@@ -114,7 +120,9 @@ def main():
             took = luck[:, n] < win((0 if neutral else HOME[0], HOME[1]), true[:, k[h]] + back[h] - true[:, k[a]] - back[a])
             wins[:, k[h]] += took
             wins[:, k[a]] += ~took
-        s = true + np.array([sum(p for d, p in due[t] if d <= end) for t in teams]) - cut
+        lead = [stars[t][0][0] - (min(less, stars[t][0][0] - stars[t][1][0]) if his and t == team else 0) for t in teams]
+        there = np.array([good[t] - mean + sum(p for d, p in due[t] if d <= end) for t in teams]) - cut
+        s = KEEP * there + STAR * np.array(lead) + true - np.array([good[t] - mean for t in teams])      # the playoffs: less of depth, more of the best man
         rank = wins + tie
 
         def one(a, b, n):
@@ -140,7 +148,8 @@ def main():
     odds = play()
     best = sorted(teams, key=lambda t: -odds[k[t]])[:5]
     out = {"runs": RUNS, "teams": {t: [float(odds[k[t]]), good[t] - mean + sum(p for d, p in due[t] if d <= end)] for t in teams},
-           "without": {f"{t} {less}": float(play(t, less)[k[t]]) for t in best for less in (4, 8)}}
+           "without": {f"{t} {less}": float(play(t, less)[k[t]]) for t in best for less in (4, 8)},
+           "first": {t: [stars[t][0][1], stars[t][0][0], stars[t][1][0], float(play(t, 4, True)[k[t]]) if t in best else None] for t in teams}}
     print(json.dumps(out))
 
 

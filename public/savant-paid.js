@@ -471,6 +471,7 @@
      /contract-value/own.json: each team's odds as things stand, and again with so many points a game taken away. Taken away is
      what a team has lost when a man like him sat, over the minutes he plays. Championship value (title, above) is the same
      player on a contender instead. Sets r.home on every row, once: null with no games on his team's books.
+     A team's best man has a line of his own (first): in the playoffs he counts for more than his points, and the next man is no match.
        now, without  the team's chance as things stand, and with him out for the rest of it     odds  the difference
        lo, hi        the same at the ends of his likely range      back  the day he is due, when he is out now
        gone          out for the season: nothing of the chance is his */
@@ -480,7 +481,7 @@
     if (S._home && S._home.H === H) return S._home;
     var by = {}, list = [], ok = H && H.teams && H.season === S.season;
     S.all.forEach(function (r) {
-      var T = ok && r.level && r.p && H.teams[r.p.team], back = T && H.back[r.id], gone = back === null, C = T && T.without[back || ''];
+      var T = ok && r.level && r.p && H.teams[r.p.team], back = T && H.back[r.id], gone = back === null, mine = T && T.first && T.first.id === String(r.id), C = T && (mine ? T.first : T).without[back || ''];
       r.home = null; if (!T || (!gone && !C)) return;
       var left = function (game) {
         var x = Math.max(0, Math.min(C.length - 1, (H.game * game + H.minutes * r.level.minutes / 48 - H.from) / H.step)), i = Math.min(Math.floor(x), C.length - 2);
