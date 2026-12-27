@@ -3,7 +3,7 @@
 /* One list for every position, by the player rating (pipeline/college/player_rating.py). It shares the All-Savant tab
    in the menu: Savant value says who has had the best season at his position, the rating how good he has been per possession. */
 function bestTabs(cur){
-  return '<nav class="btabs" aria-label="Best players">'+[['all-savant','All-Savant Teams'],['top-20','Top 20'],['ratings','Player ratings']].map(function(x){return '<a href="#'+x[0]+'"'+(x[0]===cur?' aria-current="page"':'')+'>'+x[1]+'</a>';}).join('')+'</nav>';
+  return '<nav class="btabs" aria-label="Best players">'+[['all-savant','All-Savant<i> Teams</i>'],['top-20','Top 20'],['ratings','Player ratings'],['ratings/why','Why it matters']].map(function(x){return '<a href="#'+x[0]+'"'+(x[0]===cur?' aria-current="page"':'')+'>'+x[1]+'</a>';}).join('')+'</nav>';
 }
 /* his photo over his team's logo, so a missing photo shows the logo */
 function photo(p){
@@ -22,7 +22,8 @@ function ratingRank(d,i,key){
 }
 function vRatings(){
   var sn=S.season;
-  return load('s/'+sn+'.json').then(function(d){
+  return Promise.all([load('s/'+sn+'.json'),load('rating-proof.json').catch(function(){return null;})]).then(function(a){
+    var d=a[0],why=a[1];
     var kinds=[['prtg','Overall'],['prtg_o','Offense'],['prtg_d','Defense']],key=S.rkey||'prtg',V=d.values,c=V[key]&&V[key].r,over=seasonOver(sn),st=statOf('prtg');
     var h='<section class="trow"><div><h1>Player ratings</h1><p class="sub">How many points per 100 possessions better than an average D1 player each man makes his team, at any position. The model’s view, not a verdict.</p></div></section>'+bestTabs('ratings');
     h+='<div class="ctrls">'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+'<span class="ctl">'+seg('rkey',kinds,key,'Rating')+'</span><span class="ctl">'+seg('rpos',[['all','All']].concat(posIn(d).map(function(k){return [k,k+'s'];})),S.rpos||'all','Position')+'</span></div>';
@@ -32,6 +33,7 @@ function vRatings(){
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
     var ids=S.rpos&&S.rpos!=='all'?all.filter(function(i){return P[i][C.pos]===S.rpos;}):all,n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
     if(!ids.length)return {html:h+empty('Nobody has played enough yet.'),cur:'allsavant'};
+    if(why)h+='<a class="whys2" href="#ratings/why">Add up a team’s players by last season’s ratings and you name the better of two teams <b>'+Math.round(why.judge.rating[1])+'%</b> of the time. <u>See why it matters</u></a>';
     var young=ids.filter(function(i){return M.unsettled(d,st,i)!=null;}).length;
     h+='<p class="pool-n">'+(over?'':'So far, through '+esc(dateShort(d.through))+'. ')+n0(all.length)+' D1 players who play at least half their team’s minutes'+(ids!==all?', showing '+esc(S.rpos.toLowerCase())+'s with their national rank':'')+'.'+(young?' Striped bars are unsettled: '+(young===ids.length?'nobody has':n0(young)+(young===1?' player has not':' players have not'))+' played '+st.k+' games yet.':'')+'</p>';
     h+='<ol class="prk">'+ids.slice(0,n).map(function(i){

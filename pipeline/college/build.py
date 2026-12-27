@@ -45,6 +45,7 @@ import allsavant as AS  # noqa: E402
 import cbbd_client as CC  # noqa: E402
 import college_value as CV  # noqa: E402
 import player_rating as PR  # noqa: E402
+import rating_proof as WHY  # noqa: E402
 import confidence as CF  # noqa: E402
 import config as C  # noqa: E402
 import confrec as CR  # noqa: E402
@@ -1166,6 +1167,10 @@ def main():
     idx = dict(version=C.VERSION, generated=gen, current=newest[-1], seasons=[dict(season=s, through=docs[s]["through"], players=len(docs[s]["P"]), qualified=sum(1 for p in docs[s]["P"] if p[11]), context=ctx_of(s), final=s < C.CURRENT or is_final_lite(s, games_lite(public, s)), **tr[s]) for s in newest], default_season=dflt, landing_note=dnote)
     jdump(os.path.join(public, "cbb", "index.json"), idx)
     log("index written")
+    # the player rating's "Why it matters": this season's teams against last season's ratings. Its check stops the build
+    if C.CURRENT in docs and os.path.exists(os.path.join(public, "cbb", "rating-proof.json.gz")):
+        w = WHY.now(C.CURRENT, public)
+        log(f"{C.CURRENT}: rating proof " + (f"{len(w['net'])} teams" if w else "not yet"))
 
 
 def links(seen, tn, public):

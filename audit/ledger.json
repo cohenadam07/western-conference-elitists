@@ -2415,15 +2415,15 @@
     ]
   },
   {
-   "id": "CBB Savant Predictions scoreboard (public/cbb/predictions, /cbb-savant#predictions/scoreboard)",
-   "definition": "Typical miss: the square root of the average squared difference between predicted and final margin. Shown for the locked predictions and for the closing line over the same games. A prediction locks 60 minutes before tip",
-   "covers": "D1 against D1, games with a closing line. Locked games from the tab's first day; Nov 1 to Dec 23, 2026 (2,233 games) as a separate, labelled replay",
+   "id": "CBB Savant Predictions scoreboard (public/cbb/predictions, /cbb-savant#predictions/accuracy)",
+   "definition": "Typical miss: the square root of the average squared difference between predicted and final margin. Shown for the locked predictions, or a labelled replay, beside the closing line, the team ratings alone and two plain guesses over the same games. Winners: share of games whose favorite won, a level final or an even game left out. Said and won: favorites within 2.5 points of a win chance, and the share that won. Three-point percentage of the team that beat the number and of its opponent, in fifths of the miss. A prediction locks 60 minutes before tip",
+   "covers": "D1 against D1. Locked games from the tab's first day. Replays, always labelled and never added to the locked games: 2023-24 to 2025-26 (17,242 games) and Nov 1 to Dec 23, 2026. Closing lines from 2025-26",
    "inputs": "forecast.py's model; ESPN's schedule, finals and closing lines. The line is never an input to a prediction",
-   "second_calc": "Each coming margin again by forecast.ridge, refused if more than 4 points apart (8 in November). A past day through the tab's code gives the replay's numbers. The replay's closing-line miss is worked out again from public/cbb/games",
+   "second_calc": "Each coming margin again by forecast.ridge, refused if more than 4 points apart (8 in November). A past day through the tab's code gives the replay's numbers. The replay's closing-line miss is worked out again from public/cbb/games. The charts: predictions.mjs works every file out by other arithmetic than the page's, and test_predictions.py reads scores, lines and threes again from the games files and the players' game logs",
    "totals": "A locked row never changes and is never dropped; home score less away score is the margin; the reasons shown add up to it; no more games graded than locked; voided and missed games are counted on the page",
-   "cases": "test_predictions.py Score (three games worked by hand: 3.16 and 5.52), Lock and Gate",
-   "outside": "The closing line itself, shown beside ours: 11.74 against 12.00 over the replay",
-   "gate": "predictions.py check, before anything is written: a failure keeps the last good files and turns cbb-predictions red in the Control Room",
+   "cases": "test_predictions.py Score (three games worked by hand: 3.16 and 5.52), Lock, Gate and Accuracy; predictions.mjs, three games by hand through every chart",
+   "outside": "The closing line itself, shown beside ours: 11.17 against 11.19 in 2025-26",
+   "gate": "predictions.py check, before anything is written: a failure keeps the last good files and turns cbb-predictions red in the Control Room. The charts' file must agree with the scoreboard",
    "checks": [
     "pipeline/college/test_predictions.py",
     "tools/savant-cbb/predictions.mjs"
@@ -2483,6 +2483,24 @@
    "gate": "the player rating's own gates; npm run check:savant-cbb",
    "checks": [
     "tools/savant-cbb/top20.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.rating-proof (CBB Savant): Why it matters, the player rating against how teams did the season after",
+   "definition": "Each team a season, guessed from last season's numbers of the men who played for it: five times their player ratings averaged by this season's possessions, with the share of possessions by men with no season before and the program's rating the year before, on a straight line set on the other seasons. The same with points per game, and with last season's team rating alone. Typical miss is the root of the mean squared gap to the team's net rating; pairs is the share of two-team pairs within a season in the right order, a tie counting half. The groups are how much too high or low the rating was, from every game of the season after, with a 95% range.",
+   "covers": "3,190 D1 teams, 2017-18 to 2025-26, and the season in progress once 300 teams have played. A program's first season in D1 is left out",
+   "inputs": "the season tables, WCE team ratings, player ratings from weights learned on earlier seasons only (rating_proof.py), Data Room player games for the groups",
+   "second_calc": "tools/savant-cbb/rating.mjs works out the misses and pairs again from the published rows, and every guess of the season in progress from the published tables (furthest apart 0.05)",
+   "totals": "one row a team a season, no repeats; the guess never moves when this season's results do (test_rating_proof.py)",
+   "cases": "hand-worked teams for the sum, a newcomer, a transfer, a program new to D1, pairs and ties, and a season kept out of its own line (pipeline/college/test_rating_proof.py)",
+   "outside": "none: no public site grades player ratings this way",
+   "gate": "rating_proof.check stops the build on a repeated team, a short column or a number off the scale; rating.mjs fails if a sentence on the page is no longer true of the data",
+   "checks": [
+    "pipeline/college/test_rating_proof.py",
+    "tools/savant-cbb/rating.mjs"
    ],
    "bugs": [
     "none"

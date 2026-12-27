@@ -1,4 +1,4 @@
-// Check for the Top 20 page (savant-cbb.js topSeasons, page-src/05e-top20.js): the player rating times possessions.
+// Check for the Top 20 page (savant-cbb.js topSeasons, page-src/05g-top20.js): the player rating times possessions.
 //
 //   node --test tools/savant-cbb/top20.mjs        (part of check:savant-cbb and check:savant)
 //   CBB_DIR=<a folder like public/cbb> node --test tools/savant-cbb/top20.mjs       the same, on files not published yet

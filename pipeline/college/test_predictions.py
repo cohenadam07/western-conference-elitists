@@ -110,7 +110,7 @@ class Gate(unittest.TestCase):
                 self.assertEqual(os.listdir(d), [])
                 P.SOLVERS_APART = was
                 P.refresh("2026-27", self.s, NOW)
-                self.assertEqual(sorted(os.listdir(d)), ["locked-2026-27.json.gz", "now.json.gz"])
+                self.assertEqual(sorted(os.listdir(d)), ["accuracy.json.gz", "locked-2026-27.json.gz", "now.json.gz"])
                 doc = P.load("now.json.gz")
                 self.assertEqual((len(doc["up"]), doc["score"]["n"], doc["score"]["locked"]), (1, 0, 1))
                 json.dumps(doc, allow_nan=False)
@@ -193,6 +193,63 @@ class Score(unittest.TestCase):
         q = M.gm[M.gm.spread.notna() & (M.gm.date <= s["last"])]
         self.assertEqual(s["n"], len(q))
         self.assertAlmostEqual(s["line"], (((q.spread + q.hp - q.ap) ** 2).mean()) ** .5, delta=.02)
+
+
+class Accuracy(unittest.TestCase):
+    """The files behind the accuracy charts, against the games files and the box scores, read another way."""
+
+    def test_the_locked_games_reach_the_charts(self):
+        """A morning's refresh with twelve locked finals: the charts' file holds them, and the list says so."""
+        g = M.gm.head(12)
+        row = lambda x: [x.date + "T23:00Z", x.home, x.away, int(x.neutral), 1.0, 71.0, 70.0, 53.5, 11.0, 0.0, 0.0, 0.0, "2026-10-31T12:00Z"]  # noqa: E731
+        was = P.OUT
+        with tempfile.TemporaryDirectory() as d:
+            P.OUT = d
+            try:
+                P.save("locked-2026-27.json.gz", dict(season="2026-27", cols=P.COLS, games={x.gid: row(x) for x in g.itertuples()}, void={}))
+                P.refresh("2026-27", [ev("1", at(5))], NOW)
+                f, (t,) = P.load("games-locked-2026-27.json.gz"), P.load("accuracy.json.gz")["files"]
+            finally:
+                P.OUT = was
+        self.assertEqual((t["kind"], t["n"], len(f["m"])), ("locked", 12, 12))
+        self.assertEqual(t["won"], int((g.hp > g.ap).sum()))
+        self.assertAlmostEqual(t["miss"], ((1 - (g.hp - g.ap)) ** 2).mean() ** .5, delta=.006)
+
+    def test_a_bad_file_is_refused(self):
+        d = P.load("games-replay-2026-27.json.gz")
+        for k, v in (("w", 1010), ("m", 900), ("h3", 95), ("hp", d["ap"][0])):
+            b = copy.deepcopy(d)
+            b[k][0] = v
+            with self.assertRaises(SystemExit, msg=k):
+                P.totals(b)
+
+    def test_scores_lines_and_threes_are_the_sources(self):
+        for s in ("2025-26", "2026-27"):
+            d, g = P.load(f"games-replay-{s}.json.gz"), P.F.rd("cbb", "games", s)
+            c = {k: i for i, k in enumerate(g["cols"])}
+            src = {(r[c["date"]], str(r[c["home"]]), str(r[c["away"]])): r for r in g["rows"]}
+            made = {}
+            for t in ("356", "150", "2305"):          # Illinois, Duke, Kansas: straight from their own files
+                with P.gzip.open(os.path.join(P.HERE, "..", "..", "public", "cbb", "t", s, f"{t}.json.gz")) as h:
+                    log = json.load(h)["log"]
+                for games in log.values():
+                    for x in games:
+                        z = dict(zip(P.F.LOG, x))
+                        if z["min"]:
+                            q = made.setdefault((t, z["md"], z["team_pts"]), [0, 0])
+                            q[0] += z["fg3m"]
+                            q[1] += z["fg3a"]
+            seen = 0
+            for i in range(len(d["m"])):
+                day, h, a = d["days"][d["d"][i]], d["teams"][d["h"][i]][0], d["teams"][d["a"][i]][0]
+                r = src[day, h, a]
+                self.assertEqual((d["hp"][i], d["ap"][i]), (r[c["home_pts"]], r[c["away_pts"]]))
+                self.assertEqual(d["l"][i], None if r[c["home_spread"]] is None else round(-10 * r[c["home_spread"]]))
+                for t, k, pts in ((h, "h3", d["hp"][i]), (a, "a3", d["ap"][i])):
+                    if t in ("356", "150", "2305"):
+                        self.assertEqual([d[k][i], d[k + "a"][i]], made[t, day[5:], pts])
+                        seen += 1
+            self.assertGreater(seen, 25)
 
 
 class Schedule(unittest.TestCase):
