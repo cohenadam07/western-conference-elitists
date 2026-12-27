@@ -36,4 +36,4 @@
 .whyr b{font-weight:600;font-variant-numeric:tabular-nums}
 .whys2{display:block;margin:0 0 14px;padding:12px 14px;border:1px solid var(--border);border-left:4px solid var(--hue);border-radius:var(--r-card);background:var(--surface);color:var(--text);text-decoration:none;line-height:1.45}
 .whys2 u{color:var(--sel);text-underline-offset:3px;white-space:nowrap}
-@media (max-width:760px){#whyteam{flex:1 1 100%;max-width:none}.whyr>div,.whyax{grid-template-columns:118px minmax(0,1fr) 78px;gap:8px;font-size:13px}.btabs{gap:16px}.btabs a{font-size:14px}}
+@media (max-width:760px){#whyteam{flex:1 1 100%;max-width:none}.whyr>div,.whyax{grid-template-columns:118px minmax(0,1fr) 78px;gap:8px;font-size:13px}.btabs{gap:0;justify-content:space-between}.btabs a{font-size:14px;white-space:nowrap}.btabs i{display:none}}
