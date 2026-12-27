@@ -19,6 +19,7 @@
 .prk .tk i.h{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 3px,transparent 3px 7px)}
 .prk .od{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
 .prk .od span{display:block}
+.prk .od .uns{color:var(--text);font-weight:600}
 .prk abbr{text-decoration:none}
 .prk .rv{font-family:var(--fig);font-size:20px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .btn.more{min-height:44px;margin:0 0 16px}

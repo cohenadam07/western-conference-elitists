@@ -9,18 +9,28 @@ answers (no tool text added). Savant value, the All-Savant Teams and every past 
 
 - **Code:** `pipeline/college/player_rating.py` (its docstring is the method), weights in `seed/player_rating.json`.
 - **Always against all of D1** (`C.POOL`).
+- **This season only** (Adam, Dec 27: "I don't like that it leans on last year. Could we just have it be unsettled?"). A first version
+  blended in up to 700 possessions of last season. Leaving it out costs, on the next two weeks' games and in points a game: .6 to .7 in
+  mid-November, .3 on Dec 1, .2 through December, .15 in January, under .1 from February; and .06 on the whole next season (12.28 against
+  12.22, worse in 9 of 10 seasons). Team strength leaves last season out too: `ratings.own` puts one average game of doubt in its
+  place until game 13, which halves the cost of the first two weeks. The site's own team ratings keep their prior. Recruiting stars stay, less
+  the more he plays: without them the first week is .35 worse, and from January nothing changes.
+- **Unsettled under 10 games** (`C.GAMES_SETTLE`, one test for every page: `unsettled()` in `public/savant-cbb.js`). Regulars of nine
+  seasons, against their own rating at season's end: typically 3.2 points off after 2 games, 2.3 after 5 or 6, 1.7 after 10 (77% within 2),
+  1.3 after 13 to 15. "Likely to settle at" is his games of it and two of the average (`C.GAMES_PULL`).
 - **A rate, not a total.** A man at 55% of the minutes can rank above a star at 90%, so the page ranks only men on at
   least half their team's minutes (`RANK_MIN`, 05d-ratings.js) and shows each man's share. Minutes and usage are already in
   the rating; adding more of either gains .003 at best over ten seasons.
 - **Tests** (weights from earlier seasons only, next season's games by who played, nothing else known; average miss in
-  points per 100, 2025-26 / 2026-27 through Dec 23): this 12.65 / 13.04; our own stand-in for EvanMiya's published recipe
+  points per 100, 2025-26 / 2026-27 through Dec 23): this 12.64 / 13.12; our own stand-in for EvanMiya's published recipe
   12.93 / 13.47; team net rating alone 13.14 / 13.87; RAPM 13.17 / 13.98; Savant value's rate 13.53 / 14.34; box impact
   13.65 / 14.59; points 14.09 / 15.01. BPR itself was never read (the site's terms bar it): never write that we beat it.
 - **The trap found on the way:** crediting a program's strength to every man on the team halves what the men who made it
   are worth, and rates a man leaving a weak team about 4 points too high. Only men with no season behind them get it.
-- **Fans** (every qualified player, ties at 15th counted in)**:** 51 of the 91 AP All-Americans of 2020-21 to 2025-26 are in its top 15 that season (Savant value: 37).
+- **Fans** (every qualified player, ties at 15th counted in)**:** 46 of the 91 AP All-Americans of 2020-21 to 2025-26 are in its top 15 that
+  season (Savant value: 37; the rating times possessions, the Top 20 page's list: 53).
 - **Known soft spots:** defense beyond steals, blocks and rebounds; high-usage guards run about half a point high; it is
-  low on one-year scorers who pass and defend little (Dalton Knecht 2023-24 is 120th).
+  low on one-year scorers who pass and defend little (Dalton Knecht 2023-24 is 51st; he was 120th while his Northern Colorado season counted).
 - **To ship:** after 1.9.0. Merge, then `build.py --revalue` on the 15 finished seasons with cbb-bundles as COLLEGE_HOME
   (no raw data), then a refresh for the season in progress. It and `college_value.py` share features: a change to Savant
   value's features, settle points or positions means `player_rating.py fit` again. Each summer: `fit DIR`.
@@ -34,7 +44,7 @@ own. Its test is `tools/savant-cbb/top20.mjs`. All qualified players count (30% 
 a part-timer down, so the ranking page's 50% floor isn't used here.
 
 It replaced "overall value" (Savant value's rate plus what a position is worth, PR 359's first version), which was built
-and never shipped: 36 of the 91 AP All-Americans of 2020-21 to 2025-26 in its top 15, against 56 for this one.
+and never shipped: 36 of the 91 AP All-Americans of 2020-21 to 2025-26 in its top 15, against 53 for this one.
 
 ## Predictions (Dec 25, 2026; draft, planned as 1.9.0)
 

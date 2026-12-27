@@ -84,6 +84,7 @@
 
   /* The settle estimate: (n x + k prior) / (n + k). The prior is the position's mean, or for 3P%
      the fit on FT% and three-point rate (settle.py). */
+  /* pull: a stat that settles at k (the player rating, 10 games) but is best read as n of it and pull of the average */
   function likely(doc, reg, stat, i, ids, o) {
     if (!stat.k || !stat.sample) return null
     /* 1.7.0: an on/off split settles by the thinner side (settle_sample), whatever its low-sample floor counts */
@@ -100,7 +101,15 @@
       prior = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
     }
     if (prior === null) return null
-    return (n * +c[i] + stat.k * prior) / (n + stat.k)
+    const k = stat.pull || stat.k
+    return (n * +c[i] + k * prior) / (n + k)
+  }
+
+  /* The player rating is this season only, so it is unsettled until he has played stat.k games (10). One test for every
+     page that shows it: his games so far while it is unsettled, null once it has settled. */
+  function unsettled(doc, stat, i) {
+    const s = stat && stat.k && doc.samples[stat.sample]
+    return s && ok(s[i]) && +s[i] < stat.k ? +s[i] : null
   }
 
   function display(stat, v, per = 70) {
@@ -312,5 +321,5 @@
   }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { topSeasons, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, display, row, withWithout, coverage, spots }
+  return { topSeasons, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, display, row, withWithout, coverage, spots }
 })

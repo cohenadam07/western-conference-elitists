@@ -550,6 +550,7 @@ a.ast-card:hover{text-decoration:none}
 .prk .tk i.h{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 3px,transparent 3px 7px)}
 .prk .od{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
 .prk .od span{display:block}
+.prk .od .uns{color:var(--text);font-weight:600}
 .prk abbr{text-decoration:none}
 .prk .rv{font-family:var(--fig);font-size:20px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .btn.more{min-height:44px;margin:0 0 16px}
@@ -1344,7 +1345,7 @@ document.addEventListener('input',function(e){if(e.target.id==='pfind'){PV.find=
 
 /* ---------- the player ratings ---------- */
 /* One list for every position, by the player rating (pipeline/college/player_rating.py). It shares the All-Savant tab
-   in the menu: Savant value says who has had the best season at his position, the rating how good a man is now. */
+   in the menu: Savant value says who has had the best season at his position, the rating how good he has been per possession. */
 function bestTabs(cur){
   return '<nav class="btabs" aria-label="Best players">'+[['all-savant','All-Savant Teams'],['top-20','Top 20'],['ratings','Player ratings']].map(function(x){return '<a href="#'+x[0]+'"'+(x[0]===cur?' aria-current="page"':'')+'>'+x[1]+'</a>';}).join('')+'</nav>';
 }
@@ -1366,7 +1367,7 @@ function ratingRank(d,i,key){
 function vRatings(){
   var sn=S.season;
   return load('s/'+sn+'.json').then(function(d){
-    var kinds=[['prtg','Overall'],['prtg_o','Offense'],['prtg_d','Defense']],key=S.rkey||'prtg',V=d.values,c=V[key]&&V[key].r,over=seasonOver(sn),early=!over&&earlyNote(sn);
+    var kinds=[['prtg','Overall'],['prtg_o','Offense'],['prtg_d','Defense']],key=S.rkey||'prtg',V=d.values,c=V[key]&&V[key].r,over=seasonOver(sn),st=statOf('prtg');
     var h='<section class="trow"><div><h1>Player ratings</h1><p class="sub">How many points per 100 possessions better than an average D1 player each man makes his team, at any position. The model’s view, not a verdict.</p></div></section>'+bestTabs('ratings');
     h+='<div class="ctrls">'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+'<span class="ctl">'+seg('rkey',kinds,key,'Rating')+'</span><span class="ctl">'+seg('rpos',[['all','All']].concat(posIn(d).map(function(k){return [k,k+'s'];})),S.rpos||'all','Position')+'</span></div>';
     if(!c)return {html:h+empty('Player ratings come with this season’s next update.'),cur:'allsavant'};
@@ -1375,24 +1376,25 @@ function vRatings(){
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
     var ids=S.rpos&&S.rpos!=='all'?all.filter(function(i){return P[i][C.pos]===S.rpos;}):all,n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
     if(!ids.length)return {html:h+empty('Nobody has played enough yet.'),cur:'allsavant'};
-    h+='<p class="pool-n">'+(over?'':'So far, through '+esc(dateShort(d.through))+'. ')+n0(all.length)+' D1 players who play at least half their team’s minutes'+(ids!==all?', showing '+esc(S.rpos.toLowerCase())+'s with their national rank':'')+'.'+(early?' Striped bars: the season has barely started, so each rating still leans on last season.':'')+'</p>';
+    var young=ids.filter(function(i){return M.unsettled(d,st,i)!=null;}).length;
+    h+='<p class="pool-n">'+(over?'':'So far, through '+esc(dateShort(d.through))+'. ')+n0(all.length)+' D1 players who play at least half their team’s minutes'+(ids!==all?', showing '+esc(S.rpos.toLowerCase())+'s with their national rank':'')+'.'+(young?' Striped bars are unsettled: '+(young===ids.length?'nobody has':n0(young)+(young===1?' player has not':' players have not'))+' played '+st.k+' games yet.':'')+'</p>';
     h+='<ol class="prk">'+ids.slice(0,n).map(function(i){
-      var p=P[i],s=V.min_share&&V.min_share.r[i];
-      return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+rk[i]+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos])+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(early?'h':'')+'" style="width:'+Math.max(1,Math.min(100,100*c[i]/best)).toFixed(1)+'%"></i></span></span><span class="od">'+(key==='prtg'?'<span>Offense '+sg(V.prtg_o.r[i])+'</span><span>Defense '+sg(V.prtg_d.r[i])+'</span>':'<span>Overall '+sg(V.prtg.r[i])+'</span>')+(M.ok(s)?'<span>'+Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr></span>':'')+'</span><span class="rv">'+sg(c[i])+'</span></a></li>';
+      var p=P[i],s=V.min_share&&V.min_share.r[i],gp=M.unsettled(d,st,i);
+      return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+rk[i]+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos])+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(gp!=null?'h':'')+'" style="width:'+Math.max(1,Math.min(100,100*c[i]/best)).toFixed(1)+'%"></i></span></span><span class="od">'+(key==='prtg'?'<span>Offense '+sg(V.prtg_o.r[i])+'</span><span>Defense '+sg(V.prtg_d.r[i])+'</span>':'<span>Overall '+sg(V.prtg.r[i])+'</span>')+(M.ok(s)?'<span>'+Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr></span>':'')+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+'</span><span class="rv">'+sg(c[i])+'</span></a></li>';
     }).join('')+'</ol>';
     if(n<ids.length)h+='<button type="button" class="btn more" data-rmore="'+(n+50)+'">Show 50 more</button>';
-    h+='<details class="posn"><summary>What the rating is, and why it can differ from Savant value</summary><p>Savant value adds up a season: points over a replacement at the same position, so playing more earns more. The rating is how good a man is per possession, on one scale for every position, so a man who plays 55% of the minutes can rank above a star who plays 90%. That is why the list keeps to men who play at least half their team’s minutes, and shows each man’s share.</p><p>It starts from opponent-adjusted scoring, passing, rebounding, steals and blocks. It then adds how strong his team is, his role, his recruiting stars and his position, each weighed by how well it explained the next season’s games. Up to a season of his past is blended in, and from 2024-25 so is what his lineups did.</p><p>Players a point or so apart are even. Defense is the softer half: a box score sees steals, blocks and rebounds, not a man who stays in front of his man.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+'</p></details>';
+    h+='<details class="posn"><summary>What the rating is, and why it can differ from Savant value</summary><p>Savant value adds up a season: points over a replacement at the same position, so playing more earns more. The rating is how good a man is per possession, on one scale for every position, so a man who plays 55% of the minutes can rank above a star who plays 90%. That is why the list keeps to men who play at least half their team’s minutes, and shows each man’s share.</p><p>It starts from opponent-adjusted scoring, passing, rebounding, steals and blocks. It then adds how strong his team is, his role, his recruiting stars and his position, each weighed by how well it explained the next season’s games. From 2024-25 it also adds what his lineups did beyond that.</p><p>It uses this season only, so early on it moves a lot. After two games a typical rating is 3 points from where the man finishes. After 10 it is within 2 points for three men in four, and we call it settled.</p><p>Players a point or so apart are even. Defense is the softer half: a box score sees steals, blocks and rebounds, not a man who stays in front of his man.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+'</p></details>';
     return {html:h,cur:'allsavant'};
   });
 }
 /* on the card: the parts his rating adds up from */
-var MADE=[['scoring','Scoring'],['playmaking','Passing, turnovers'],['rebounding','Rebounding'],['stocks','Steals and blocks'],['team','His team’s strength'],['minutes','Role and minutes'],['recruiting','Recruiting stars'],['position','Position'],['history','Past seasons'],['lineups','Lineups']];
+var MADE=[['scoring','Scoring'],['playmaking','Passing, turnovers'],['rebounding','Rebounding'],['stocks','Steals and blocks'],['team','His team’s strength'],['minutes','Role and minutes'],['recruiting','Recruiting stars'],['position','Position'],['lineups','Lineups']];
 function madeCard(d,i,sn){
   var c=d.values.prtg&&d.values.prtg.r,Q=d.rparts;if(!c||!M.ok(c[i])||!Q)return '';
-  var rk=ratingRank(d,i,'prtg'),rows=MADE.map(function(m){return [m[1],Q[m[0]][i],m[0]];}).filter(function(x){return Math.abs(x[1])>=0.05||(x[2]==='lineups'&&d.rating.lineups);});
+  var rk=ratingRank(d,i,'prtg'),gp=M.unsettled(d,statOf('prtg'),i),rows=MADE.map(function(m){return [m[1],Q[m[0]][i],m[0]];}).filter(function(x){return Math.abs(x[1])>=0.05||(x[2]==='lineups'&&d.rating.lineups);});
   var top=Math.max.apply(null,rows.map(function(x){return Math.abs(x[1]);}).concat([4]));
   return '<section class="card" id="made"><div class="hd"><h2>What his rating is made of</h2><span class="meta">Points per 100 possessions, against an average D1 player</span></div><div class="made" role="list">'+rows.map(function(x){var w=50*Math.abs(x[1])/top;return '<div role="listitem"><span>'+esc(x[0])+'</span><span class="ax" aria-hidden="true"><i class="'+(x[1]<0?'dn':'')+'" style="width:'+w.toFixed(1)+'%;'+(x[1]<0?'right':'left')+':50%"></i></span><span class="mv">'+sg(x[1])+'</span></div>';}).join('')+
-    '<div class="tot" role="listitem"><span>Player rating</span><span></span><span class="mv">'+sg(c[i])+'</span></div></div><p class="ctxnote">'+(rk?'No. '+n0(rk.rank)+' of '+n0(rk.of)+' players on at least half their team’s minutes in '+esc(sn)+'. <a href="#ratings">See the national ranking</a>. ':'No national rank: that takes half his team’s minutes. ')+(d.rating.lineups?'':'Lineups start in 2024-25, so this season is box score only. ')+'Parts are rounded, so they can miss the total by 0.1.</p></section>';
+    '<div class="tot" role="listitem"><span>Player rating</span><span></span><span class="mv">'+sg(c[i])+'</span></div></div><p class="ctxnote">'+(rk?'No. '+n0(rk.rank)+' of '+n0(rk.of)+' players on at least half their team’s minutes in '+esc(sn)+'. <a href="#ratings">See the national ranking</a>. ':'No national rank: that takes half his team’s minutes. ')+(d.rating.lineups?'':'Lineups start in 2024-25, so this season is box score only. ')+''+(gp!=null?'Unsettled: '+gp+(gp===1?' game':' games')+' so far, and it takes about '+statOf('prtg').k+'. ':'')+'Parts are rounded, so they can miss the total by 0.1.</p></section>';
 }
 
 /* ---------- the top 20 ---------- */
@@ -1401,17 +1403,18 @@ function madeCard(d,i,sn){
 function vTop20(){
   var sn=S.season;
   return load('s/'+sn+'.json').then(function(d){
-    var T=M.topSeasons(d,20),over=seasonOver(sn),early=!over&&earlyNote(sn),P=d.players;
+    var T=M.topSeasons(d,20),over=seasonOver(sn),P=d.players,st=statOf('prtg');
     var h='<section class="trow"><div><h1>Top 20 players'+(over?'':', so far')+'</h1><p class="sub">The best seasons of '+esc(sn)+' at any position: how good he was, times how much he played. The model’s view, not a verdict.</p></div></section>'+bestTabs('top-20');
     h+='<div class="ctrls t20c">'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+'</div>';
     if(!T||!T.rows.length)return {html:h+empty(T?'No qualified players yet.':'The Top 20 comes with this season’s next update.'),cur:'allsavant'};
-    h+='<p class="pool-n">'+(over?'':'Through '+esc(dateShort(d.through))+'. ')+'Points added over a replacement-level D1 player. Pool: all '+n0(T.of)+' qualified D1 players (30% of team minutes).'+(over?'':' This early, a rating also leans on past seasons and recruiting stars.'+(early?' Striped bars: the season has barely started.':''))+'</p>';
+    var young=T.rows.filter(function(r){return M.unsettled(d,st,r.i)!=null;}).length;
+    h+='<p class="pool-n">'+(over?'':'Through '+esc(dateShort(d.through))+'. ')+'Points added over a replacement-level D1 player. Pool: all '+n0(T.of)+' qualified D1 players (30% of team minutes).'+(young?' Striped bars are unsettled: '+(young===T.rows.length?'nobody here has':n0(young)+(young===1?' player here has not':' players here have not'))+' played '+st.k+' games yet.':'')+'</p>';
     h+='<ol class="prk t20">'+T.rows.map(function(r){
-      var p=P[r.i];
-      return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+r.rank+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(early?'h':'')+'" style="width:'+Math.max(1,100*r.total/T.rows[0].total).toFixed(1)+'%"></i></span></span><span class="od"><span>Rating '+sg(r.rating)+'</span><span>'+n0(r.poss)+' possessions</span></span><span class="rv">'+num(r.total)+'</span></a></li>';
+      var p=P[r.i],gp=M.unsettled(d,st,r.i);
+      return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+r.rank+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(gp!=null?'h':'')+'" style="width:'+Math.max(1,100*r.total/T.rows[0].total).toFixed(1)+'%"></i></span></span><span class="od"><span>Rating '+sg(r.rating)+'</span><span>'+n0(r.poss)+' possessions</span>'+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+'</span><span class="rv">'+num(r.total)+'</span></a></li>';
     }).join('')+'</ol>';
     var a=T.rows[0];
-    h+='<details class="posn"><summary>How the number is worked out</summary><p>Each man’s <a href="#ratings">player rating</a> is points per 100 possessions against an average D1 player, on one scale for every position. Take away the rating of a replacement (the 25th percentile of the pool, '+sg(T.repl)+' in '+esc(sn)+') and multiply by the possessions he played. For '+esc(P[a.i][C.name])+': '+sg(a.rating)+' less '+sg(T.repl)+', times '+n0(a.poss)+' possessions, divided by 100, is '+num(a.total)+'.</p><p>The rating blends in past seasons, his team’s strength and, on a small sample, his recruiting stars, so this isn’t a pure count of what he did this year. All-Savant Teams use Savant value, which counts this season only and compares each man with his own position. Players a few points apart are even.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+'</p></details>';
+    h+='<details class="posn"><summary>How the number is worked out</summary><p>Each man’s <a href="#ratings">player rating</a> is points per 100 possessions against an average D1 player, on one scale for every position. Take away the rating of a replacement (the 25th percentile of the pool, '+sg(T.repl)+' in '+esc(sn)+') and multiply by the possessions he played. For '+esc(P[a.i][C.name])+': '+sg(a.rating)+' less '+sg(T.repl)+', times '+n0(a.poss)+' possessions, divided by 100, is '+num(a.total)+'.</p><p>It counts this season only. The rating also reads his team’s strength and, until he has played a lot, his recruiting stars. All-Savant Teams use Savant value, which compares each man with his own position instead. Players a few points apart are even.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+'</p></details>';
     return {html:h,cur:'allsavant'};
   });
 }

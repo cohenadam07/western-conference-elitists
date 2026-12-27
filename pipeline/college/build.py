@@ -694,7 +694,7 @@ def player_season(season, gen, public, teams_cache, log):
     doc["adjconf"] = [CF.score(p[8], lk.get(p[12], 0.0), tbl) if tbl else None for p in P]
     if os.path.exists(CV.MODEL):
         CV.apply_doc(doc, season)
-    slope = PR.apply_doc(doc, season, public)
+    slope = PR.apply_doc(doc, season)
     log(f"{season}: player ratings" + (f", lineup step slope {slope:.2f}" if slope else ", box score only"))
     size = jdump(os.path.join(public, "cbb", "s", f"{season}.json"), doc)
     log(f"{season}: s/ {len(P)} players, {len(q)} qualified, {size / 1e6:.2f} MB")
@@ -996,9 +996,10 @@ def registry(public, gen):
     settle = load_json(os.path.join(HOME, "settle.json")) or {}
     stats = []
     for s in C.STATS:
-        k = settle.get(s.settle) or ({"k": C.ONOFF_SETTLE[s.key], "unit": "possessions on the thinner side"} if s.key in C.ONOFF_SETTLE else {})
+        k = settle.get(s.settle) or ({"k": C.ONOFF_SETTLE[s.key], "unit": "possessions on the thinner side"} if s.key in C.ONOFF_SETTLE
+                                       else {"k": C.GAMES_SETTLE[s.key], "unit": "games"} if s.key in C.GAMES_SETTLE else {})
         stats.append(dict(key=s.key, label=s.label, group=s.group, kind=s.kind, unit=s.unit, lower=s.lower, sample=s.n, start=s.start, family=s.family,
-                          k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), floor=C.FLOORS.get(s.key), floor_unit=C.FLOOR_UNIT.get(s.key), settle_sample=C.SETTLE_SAMPLE.get(s.key), **({"pool": C.POOL[s.key]} if s.key in C.POOL else {}), what=s.what, formula=s.formula, source=s.source, note=s.sample))
+                          k=k.get("k"), sample_unit=k.get("unit"), gt_side=C.GT_SIDE.get(s.key), floor=C.FLOORS.get(s.key), floor_unit=C.FLOOR_UNIT.get(s.key), settle_sample=C.SETTLE_SAMPLE.get(s.key), **({"pool": C.POOL[s.key]} if s.key in C.POOL else {}), **({"pull": C.GAMES_PULL} if s.key in C.GAMES_SETTLE else {}), what=s.what, formula=s.formula, source=s.source, note=s.sample))
     adj = load_json(os.path.join(HOME, "adjust-test.json")) or {}
     return jdump(os.path.join(public, "cbb", "registry.json"), dict(version=C.VERSION, generated=gen, groups=C.GROUPS, stats=stats, adjusted=adj.get("adjust", []), three_prior=settle.get("_three_prior"),
                                                                      rapm_early=C.RAPM_EARLY, rapm_final=C.RAPM_FINAL, rapm_pool=C.RAPM_POOL, min_pool=C.MIN_POOL, qual_min_share=C.QUAL_MIN_SHARE, per=[70, 100], high_major=sorted(AJ.HIGH_MAJOR), rapm_min=RAPM_MIN))
@@ -1083,7 +1084,7 @@ def main():
         if a.revalue:
             d = lite(public, s)
             CV.apply_doc(d, s)
-            PR.apply_doc(d, s, public)
+            PR.apply_doc(d, s)
             jdump(os.path.join(public, "cbb", "s", f"{s}.json"), d)
             continue
         if a.merge and s != a.merge:

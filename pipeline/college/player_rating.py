@@ -1,20 +1,23 @@
 """
-player_rating.py — the player rating: how good he is now, in points per 100 possessions over an average
-D1 player, at any position. Savant value asks what a man has done this season against replacements at his
-own position; this asks which of two men helps a team more, a guard against a center or a man on a good
-team against one on a poor team, so it knows three things Savant value leaves out: his team, his position
-on one scale, and his past seasons.
+player_rating.py — the player rating: how good he has been this season, in points per 100 possessions over
+an average D1 player, at any position. Savant value asks what a man has added up to against replacements at
+his own position; this asks which of two men helps a team more, a guard against a center or a man on a good
+team against one on a poor team, so it knows two things Savant value leaves out: his team, and his position
+on one scale.
+
+This season only. A first version counted last season as up to 700 possessions of this one. It predicted
+better early (the next two weeks' games by 0.6 points in mid-November, 0.2 in December, under 0.1 from
+February), but Adam wants a rating that says so when it is not settled instead of leaning on last year
+(Dec 27, 2026). So a man under C.GAMES_SETTLE games is marked unsettled.
 
   1. The line. Savant value's ten box-score features (college_value.features: opponent-adjusted, pulled in
      by the settle points), how good his team is, how much box score his teammates put up beside him, his
      share of the minutes, how thin his sample is, his recruiting stars while it is thin, and his position.
      The weights are learned from who won the NEXT season: each man's line in one season against every game
      of his in the season after, by the ten men who played (fit).
-  2. History. Last season's line counts as HIST possessions of this one, less if last season was thin,
-     and the season before that gets a tenth.
-  3. The floor. From 2024-25, where lineups exist: a ridge on every clean stint, garbage time out, for what
+  2. The floor. From 2024-25, where lineups exist: a ridge on every clean stint, garbage time out, for what
      the ten men's ratings do not explain. Zero is no change, LAM possessions of doubt.
-  4. The scale. The five men's ratings, by minutes, add up to the team's own net rating, and the
+  3. The scale. The five men's ratings, by minutes, add up to the team's own net rating, and the
      average D1 possession is played by a man at zero.
 
 Offense and defense are the same steps on two targets. The line is fitted to the margin (what the men of
@@ -39,7 +42,6 @@ import college_value as CV  # noqa: E402
 import config as C  # noqa: E402
 
 MODEL = os.path.join(HERE, "seed", "player_rating.json")
-HIST, HIST_SOFT, TWO_BACK = 700.0, 300.0, 0.1       # chosen on 2017-18 to 2022-23, confirmed on the four after
 THIN = 300.0
 FIRST_FIT = "2013-14"                              # player games before this have two seasons with a gap after them
 LAM = 6000.0                                        # possessions of doubt in the lineup step: 3,000 to 12,000 tie
@@ -55,12 +57,21 @@ def years_back(season, k):
     return f"{y}-{str(y + 1)[2:]}"
 
 
+def own_table(j):
+    return {str(k): (o, d) for k, (o, d) in (j.get("own") or {}).items()}
+
+
 def team_table(season):
-    """{team: (net, total)}: adjusted offense less defense, and how far the two together sit from the league's."""
+    """{team: (net, total)}: adjusted offense less defense, and how far the two together sit from the league's.
+    The season in progress uses ratings.own, which leaves last season out. A finished season's file from before own
+    existed has the site's ratings, the same thing for every team with 13 games."""
     p = os.path.join(CC.HOME, "ratings", f"{season}.json")
     if not os.path.exists(p):
         return {}
-    t = {k: (v["adjo"], v["adjd"]) for k, v in json.load(open(p))["teams"].items() if v.get("adjo") is not None and v.get("adjd") is not None}
+    j = json.load(open(p))
+    if season == C.CURRENT and not j.get("own"):
+        raise SystemExit(f"{season}: team ratings without this season's own fit (ratings.own): run ratings.py build {season}")
+    t = own_table(j) or {k: (v["adjo"], v["adjd"]) for k, v in j["teams"].items() if v.get("adjo") is not None and v.get("adjd") is not None}
     mid = float(np.mean([a + b for a, b in t.values()])) if t else 0.0
     return {str(k): (a - b, a + b - mid) for k, (a, b) in t.items()}
 
@@ -94,19 +105,6 @@ def line(f, w):
     m = sum(w["margin"][k] * f[k] for k in LINE)
     t = sum(w["total"][k] * f[k] for k in LINE + ["tot"])
     return pd.DataFrame({"m": m, "t": t})
-
-
-def with_history(now, f, last=None, f1=None, two=None):
-    """now, last, two: line() of this season and the two before it, each on its own possessions."""
-    out = now
-    if last is not None:
-        q = f1.poss.reindex(now.index).fillna(0.0)
-        w = HIST * q / (q + HIST_SOFT) / (f.poss + HIST)
-        out = now.mul(1 - w, axis=0) + last.reindex(now.index).fillna(0.0).mul(w, axis=0)
-    if two is not None:
-        b = two.reindex(now.index)
-        out = out.where(b.m.isna(), (1 - TWO_BACK) * out + TWO_BACK * b)
-    return out
 
 
 def floor(rows, o, d, lam=LAM):
@@ -147,16 +145,13 @@ PARTS = [("scoring", ["x_sceff", "x_usg", "x_tp3r", "x_ftr"]), ("playmaking", ["
          ("team", ["net", "tbox"]), ("minutes", ["share", "thin"]), ("recruiting", ["starthin"]), ("position", POS)]
 
 
-def rate(season, F, model, rows=None):
-    """One season's ratings. F: {season: ingredients}, this one and any of the two before it.
+def rate(f, model, rows=None):
+    """One season's ratings, from its ingredients.
     rows: the season's clean stints (rapm.load_stints), or None where lineups are not tracked.
     -> a frame by id: o, d, r, and the parts r adds up from; and the lineup step's slope."""
-    f, w = F[season], model["weights"]
-    a, b = years_back(season, 1), years_back(season, 2)
-    now = line(f, w)
-    r = with_history(now, f, line(F[a], w) if a in F else None, F.get(a), line(F[b], w) if b in F else None)
+    w = model["weights"]
     mean = lambda x: float(np.average(x, weights=f.poss))  # noqa: E731
-    o, d = centred(*scaled(r, model), f.poss)
+    o, d = centred(*scaled(line(f, w), model), f.poss)
     c, slope = o + d, None
     if rows:
         do, dd, slope = floor(rows, o, d)
@@ -166,46 +161,38 @@ def rate(season, F, model, rows=None):
     for name, cols in PARTS:
         x = k * sum(w["margin"][z] * f[z] for z in cols)
         out[name] = x - mean(x)
-    out["history"] = c - sum(out[name] for name, _ in PARTS)
     out["lineups"] = out.r - c
     return out, slope
 
 
-def find_doc(season, public):
-    for p in (public, CV.PUBLIC):
-        if season in C.SEASONS and os.path.exists(os.path.join(p, "cbb", "s", f"{season}.json.gz")):
-            return CV.read_doc(season, p)
-
-
-def apply_doc(doc, season, public=CV.PUBLIC, rows=None):
-    """Writes the rating, its two halves and its parts into a season's table, in place. The two seasons before
-    it are read from the published tables."""
+def apply_doc(doc, season, rows=None):
+    """Writes the rating, its two halves and its parts into a season's table, in place, and each man's games, which
+    say whether it has settled."""
     import rapm as RP
     model = json.load(open(MODEL))
     settle = json.load(open(os.path.join(CC.HOME, "settle.json")))
     beta = json.load(open(CV.MODEL))["beta"]
-    F = {}
-    for s in (season, years_back(season, 1), years_back(season, 2)):
-        x = doc if s == season else find_doc(s, public)
-        if x is None:
-            continue
-        t = team_table(s)
-        if not t:
-            raise SystemExit(f"{s}: no team ratings in {CC.HOME}, so no player ratings for {season}")
-        F[s] = ingredients(x, settle, t, beta)
+    t = team_table(season)
+    if not t:
+        raise SystemExit(f"{season}: no team ratings in {CC.HOME}, so no player ratings")
     if season >= RP.FIRST and rows is None:
         rows = RP.load_stints(season)
         if not rows:
             raise SystemExit(f"{season}: no lineups in {CC.HOME}, so no player ratings (they would be box score only and look like the real thing)")
-    r, slope = rate(season, F, model, rows)
+    r, slope = rate(ingredients(doc, settle, t, beta), model, rows)
     ids = [str(p[0]) for p in doc["players"]]
     col = lambda k, n: [None if x is None or not np.isfinite(x) else round(float(x), n) + 0.0 for x in r[k].reindex(ids).tolist()]  # noqa: E731
     o, d = col("o", 1), col("d", 1)
     doc["values"]["prtg_o"], doc["values"]["prtg_d"] = {"r": o}, {"r": d}
     # the halves are rounded first, so the three numbers a reader sees always add up
     doc["values"]["prtg"] = {"r": [None if a is None else round(a + b, 1) + 0.0 for a, b in zip(o, d)]}
-    doc["rparts"] = {k: col(k, 2) for k in [n for n, _ in PARTS] + ["history", "lineups"]}
-    doc["rating"] = {"model": model["version"], "fit": model["fit"], "games": model["games"], "past": [s for s in F if s != season], "lineups": bool(rows)}
+    doc["rparts"] = {k: col(k, 2) for k in [n for n, _ in PARTS] + ["lineups"]}
+    doc["samples"]["gp"] = [p[8] for p in doc["players"]]
+    doc["rating"] = {"model": model["version"], "fit": model["fit"], "games": model["games"], "lineups": bool(rows)}
+    # his team's strength this season only, where it is not the published team rating yet
+    mine = own_table(json.load(open(os.path.join(CC.HOME, "ratings", f"{season}.json"))))
+    if mine:
+        doc["rating"]["teams"] = {k: [round(o, 2), round(d, 2)] for k, (o, d) in sorted(mine.items())}
     return slope
 
 
@@ -279,8 +266,7 @@ def find_scale(F, w, seasons):
     for what, c, t in (("margin", "m", "net"), ("total", "t", "tot")):
         a, b = [], []
         for x in seasons:
-            r = with_history(line(F[x], w), F[x], *([line(F[years_back(x, 1)], w), F[years_back(x, 1)]] if years_back(x, 1) in F else [None, None]),
-                             line(F[years_back(x, 2)], w) if years_back(x, 2) in F else None)
+            r = line(F[x], w)
             g = (r[c] * F[x].share).groupby(F[x].team).sum()
             n = F[x].groupby("team")[t].first()
             a.append(g - g.mean()); b.append(n - n.mean())

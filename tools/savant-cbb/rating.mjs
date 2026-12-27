@@ -4,8 +4,8 @@
 //   CBB_DIR=<a folder like public/cbb> node --test tools/savant-cbb/rating.mjs       the same, on files not published yet
 //
 // A second calculation, in JavaScript, of every player-season from the published tables, with nothing of the Python's
-// but its weights: the ten box features, the team, his teammates' box, minutes, stars, position, two seasons of
-// history, the scale and the centring. The lineup step needs every stint, so here it is the published part; its own
+// but its weights: the ten box features, the team, his teammates' box, minutes, stars, position, the scale and the
+// centring. The lineup step needs every stint, so here it is the published part; its own
 // second calculation is test_player_rating.py. Tables built before the rating existed have no column and are skipped.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -21,7 +21,6 @@ const LIVE = path.join(ROOT, 'public', 'cbb'), DIR = process.env.CBB_DIR || LIVE
 const gz = (p) => JSON.parse(gunzipSync(readFileSync(p)).toString('utf8'))
 const json = (p) => JSON.parse(readFileSync(path.join(ROOT, p), 'utf8'))
 const all = readdirSync(path.join(DIR, 's')).filter((f) => f.endsWith('.json.gz')).sort().map((f) => gz(path.join(DIR, 's', f)))
-const at = (s) => all.find((d) => d.season === s)
 const docs = all.filter((d) => d.values.prtg)
 const model = json('pipeline/college/seed/player_rating.json'), beta = json('pipeline/college/seed/value_model.json').beta
 const reg = gz(path.join(LIVE, 'registry.json.gz')), K = Object.fromEntries(reg.stats.map((s) => [s.key, s.k]))
@@ -29,10 +28,10 @@ const teamsOf = (s) => gz(path.join(existsSync(path.join(DIR, 'teams', `${s}.jso
 
 const STAT = { usg: ['usg', 'poss'], tp3r: ['tpar', 'n_fga'], ftr: ['ftr', 'n_fga'], ast: ['ast_pct', 'n_astd'], tov: ['tov_pct', 'n_u'], oreb: ['orb_pct', 'n_orbd'], dreb: ['drb_pct', 'n_drbd'], stl: ['stl_pct', 'dposs'], blk: ['blk_pct', 'n_blkd'] }
 const num = (v) => (M.ok(v) ? +v : null)
-const back = (s, k) => { const y = +s.slice(0, 4) - k; return `${y}-${String(y + 1).slice(2)}` }
 function mean(ids, v, w) { let a = 0, b = 0; for (const i of ids) { const x = v(i), y = w(i) || 0; if (x !== null && y > 0) { a += x * y; b += y } } return b ? a / b : 0 }
 
-/* one season's men before history: { id: { m, t, poss, team, share } } */
+/* one season's men: { id: { m, t, poss, i } }. rating.teams is his team's strength this season only, given while the
+   published team ratings still lean on last season */
 function season(d) {
   const P = d.players, S = d.samples, V = d.values, w = model.weights
   const val = (k) => { const c = V[k], a = c.ag || c.a || c.rg || c.r; return (i) => num(a[i]) }
@@ -57,7 +56,8 @@ function season(d) {
     const c = mean(g, (i) => raw[i], n('poss'))
     for (const i of g) x[i].sceff = raw[i] - c
   }
-  const T = teamsOf(d.season).filter((t) => M.ok(t.adjo) && M.ok(t.adjd)), mid = T.reduce((a, t) => a + t.adjo + t.adjd, 0) / T.length
+  const own = d.rating.teams
+  const T = (own ? Object.entries(own).map(([id, [adjo, adjd]]) => ({ id, adjo, adjd })) : teamsOf(d.season)).filter((t) => M.ok(t.adjo) && M.ok(t.adjd)), mid = T.reduce((a, t) => a + t.adjo + t.adjd, 0) / T.length
   const team = new Map(T.map((t) => [String(t.id), { net: t.adjo - t.adjd, tot: t.adjo + t.adjd - mid }]))
   const share = (i) => (num(V.min_share.r[i]) || 0) / 100, box = {}
   for (const i of men) box[P[i][C.team]] = (box[P[i][C.team]] || 0) + share(i) * Object.entries(beta).reduce((a, [f, b]) => a + (f in x[i] ? b * x[i][f] : 0), 0)
@@ -72,15 +72,12 @@ function season(d) {
   }
   return out
 }
-const made = new Map(), men = (s) => { if (!at(s)) return new Map(); if (!made.has(s)) made.set(s, season(at(s))); return made.get(s) }
 
 /* the whole rating but the lineup step */
-function rating(s) {
-  const now = men(s), one = men(back(s, 1)), two = men(back(s, 2)), r = new Map(), had = at(back(s, 1))
-  for (const [id, a] of now) {
-    const b = one.get(id), c = two.get(id), q = b ? b.poss : 0, h = had ? 700 * q / (q + 300) / (a.poss + 700) : 0
-    const mix = (k) => { const y = (1 - h) * a[k] + h * (b ? b[k] : 0); return c ? 0.9 * y + 0.1 * c[k] : y }
-    const m = model.scale.margin * mix('m'), t = model.scale.total * mix('t')
+function rating(d) {
+  const r = new Map()
+  for (const [id, a] of season(d)) {
+    const m = model.scale.margin * a.m, t = model.scale.total * a.t
     r.set(id, { o: (m + t) / 2, d: (m - t) / 2, poss: a.poss, i: a.i })
   }
   const l = [...r.values()], all_ = l.reduce((a, x) => a + x.poss, 0)
@@ -96,7 +93,7 @@ test('either every season has the player rating or none does yet', (t) => {
 test('every rating, worked out a second time', { skip: !docs.length }, (t) => {
   let n = 0, worst = 0
   for (const d of docs) {
-    const r = rating(d.season), v = d.values.prtg.r, L = d.rparts.lineups
+    const r = rating(d), v = d.values.prtg.r, L = d.rparts.lineups
     assert.equal(v.filter(M.ok).length, r.size, `${d.season}: how many men have one`)
     for (const x of r.values()) {
       const off = Math.abs(x.o + x.d + L[x.i] - v[x.i])
@@ -123,6 +120,29 @@ test('it adds up: the halves, the parts, and zero for the average possession', {
     assert.ok(Math.abs(sum / poss) < 0.02, `${d.season}: the average possession is at ${sum / poss}`)
     if (d.season < '2024-25') assert.ok(d.rparts.lineups.every((x) => !x), `${d.season}: no lineups that season`)
   }
+})
+
+test('it is this season only, and unsettled until he has played 10 games', { skip: !docs.length }, (t) => {
+  let young = 0
+  for (const d of docs) {
+    assert.ok(!('history' in d.rparts) && !('past' in d.rating), `${d.season}: a part from past seasons`)
+    d.players.forEach((p, i) => {
+      assert.equal(d.samples.gp[i], p[C.gp], `${d.season} ${p[C.name]}: his games`)
+      for (const key of ['prtg', 'prtg_o', 'prtg_d']) {
+        const u = M.unsettled(d, { key, k: 10, sample: 'gp' }, i)
+        assert.equal(u, p[C.gp] < 10 ? p[C.gp] : null, `${d.season} ${p[C.name]}`)
+        if (key === 'prtg' && u !== null && p[C.qual]) young++
+      }
+    })
+  }
+  t.diagnostic(`${young} qualified player-seasons unsettled`)
+})
+
+test('likely to settle at: his games of it and two of the average', () => {
+  const doc = { season: '2026-27', players: [], values: { prtg: { r: [12, 0, 6] } }, samples: { gp: [4, 12, 12] } }
+  const st = { key: 'prtg', k: 10, pull: 2, sample: 'gp' }
+  assert.equal(M.likely(doc, {}, st, 0, [0, 1, 2], {}), 10)              // (4 x 12 + 2 x 6) / 6
+  assert.equal(M.likely(doc, {}, st, 1, [0, 1, 2], {}), null)
 })
 
 test('it is read against all of D1, whatever pool the reader picked', () => {

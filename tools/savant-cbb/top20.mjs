@@ -73,7 +73,7 @@ test('every season: the same 20 from a second calculation', { skip }, () => {
 
 test('the 2025-26 list Adam was shown, to the man', { skip: skip || (docs.some((d) => d.season === '2025-26') ? false : '2025-26 not in this folder') }, () => {
   const d = docs.find((x) => x.season === '2025-26')
-  assert.deepEqual(M.topSeasons(d, 5).rows.map((r) => d.players[r.i][C.name]), ['Cameron Boozer', 'Yaxel Lendeborg', 'Keaton Wagler', 'Braden Smith', 'Bruce Thornton'])
+  assert.deepEqual(M.topSeasons(d, 5).rows.map((r) => d.players[r.i][C.name]), ['Cameron Boozer', 'Yaxel Lendeborg', 'Jeremy Fears Jr.', 'Zuby Ejiofor', 'Bruce Thornton'])
 })
 
 // The national player of the year (Wooden Award) of each finished season on the site, from the award's own list
