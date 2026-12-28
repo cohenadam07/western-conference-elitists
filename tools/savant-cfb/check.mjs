@@ -164,6 +164,10 @@ test('All-Savant: the AP shape, nobody twice, the warning before 2024', () => {
     assert.equal(A.national['1'].filter((r) => r.slot === 'OL')[0].pid, null)
     assert.ok(Object.keys(A.conference).length >= 9 && !Object.keys(A.conference).some((c) => /Independent/.test(c)), `${s} conferences`)
     for (const [c, rows] of Object.entries(A.conference)) for (const r of rows) assert.equal(d.teams[String(r.team)][2], c, `${s} ${c}: ${r.name || r.team}`)
+    // B556, B557: only men their own card ranks, on a team, a conference team, the freshman team or a Heisman list
+    const ranked = new Set(d.players.filter((p) => p[C.qual]).map((p) => p[C.id]))
+    const off = [...Object.values(A.national).flat(), ...Object.values(A.conference).flat(), ...A.freshman, ...A.heisman, ...A.non_qb].filter((r) => r.pid && !ranked.has(r.pid))
+    assert.deepEqual(off.map((r) => `${s} ${r.name}`), [], 'on an All-Savant team, not ranked on his card')
     assert.ok(A.freshman.length >= 15 && !A.freshman.some((r) => r.slot === 'OL'))
     const best = Math.max(...d.players.map((p, i) => (p[C.qual] && M.ok(d.value.v[i]) ? d.value.v[i] : -1e9)))
     assert.equal(A.heisman[0].value, best, `${s}: the Savant Heisman is the highest Savant value`)

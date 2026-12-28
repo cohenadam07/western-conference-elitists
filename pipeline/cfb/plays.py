@@ -20,6 +20,7 @@ older seasons ESPN's score often ticks over one or two rows early (a plain
 "Rush" row shows +7), which was measured on 2008 before this was written.
 """
 import re
+from difflib import SequenceMatcher
 import sys
 import numpy as np
 import pandas as pd
@@ -94,6 +95,15 @@ def fbs_table():
     return pd.concat(out, ignore_index=True)
 
 
+def once(g):
+    """Each game once (B561). ESPN's schedule holds seven games of 2012 and one of 2013 under two ids, so Alabama's 13-1
+    title season read 14-1. The older, lower id is the one with the plays."""
+    day = pd.to_datetime(g.date, utc=True).dt.strftime("%Y-%m-%d")
+    k = g.assign(_day=day, _i=np.arange(len(g))).sort_values("game_id", kind="stable")
+    gone = k.final & k.duplicated(["season", "_day", "home", "away", "home_pts", "away_pts", "final"], keep="first")
+    return g[~gone.sort_index().reindex(g.index).to_numpy()] if gone.any() else g
+
+
 def build_games():
     fbs = fbs_table()
     fbs.to_parquet(WORK / "fbs_teams.parquet", index=False)
@@ -147,7 +157,7 @@ def build_games():
             s["fpi_home_margin"] = f2.teampredptdiff.reindex(idx).to_numpy()
             s["fpi_home_wp"] = f2.gameprojection.reindex(idx).to_numpy()
         out.append(s)
-    g = pd.concat(out, ignore_index=True)
+    g = once(pd.concat(out, ignore_index=True)).reset_index(drop=True)
     g["fbs_game"] = g.home_fbs & g.away_fbs
     g["home_margin"] = g.home_pts - g.away_pts
     g.to_parquet(WORK / "games.parquet", index=False)
@@ -218,8 +228,12 @@ def build_plays(y):
         d["has_part"] = False
     bf = RAW / "espn_cfb_team_box" / f"team_box_{y}.parquet"
     tb = pd.read_parquet(bf) if bf.exists() else None
-    d = finish(d, tb)
+    bf = RAW / "espn_cfb_player_box" / f"player_box_{y}.parquet"
+    pb = pd.read_parquet(bf) if bf.exists() else None
+    d = finish(d, tb, pb)
     check_gains(d, y)
+    check_tries(d, y)
+    check_names(d, pb, y)
     check_counts(d, tb, y)
     d.to_parquet(WORK / f"plays_{y}.parquet", index=False)
     return d
@@ -384,9 +398,171 @@ def check_counts(d, tb, season):
     return bad
 
 
-def finish(d, tb=None):
+# ---------------------------------------------------------------- two-point tries ESPN lists as plays (B554)
+def tries(d):
+    """A run or a pass on 1st and 10 from the 3 is a two-point try: a real first down there is first and goal, 3 to go.
+    ESPN gave 88 of them an ordinary type in 2021-2025, and 33 good ones as catches of -62 yards (the spot of the kickoff
+    after). A touchdown type is left alone: a try is never one."""
+    return (d.down == 1) & (d.dist >= 10) & (d.ytg == 3) & ~d.ptype.isin(OFF_TD | DEF_TD)
+
+
+def check_tries(d, season):
+    """The gate on tries: hardly any first and 10 inside the 10 is left among the plays from scrimmage."""
+    s = d[d.cat.isin(["rush", "pass"])]
+    left = int(((s.down == 1) & (s.dist >= 10) & (s.ytg == 3) & ~s.ptype.isin(OFF_TD | DEF_TD)).sum())
+    if left:
+        raise SystemExit(f"{season}: {left} two-point tries are counted as plays from scrimmage")
+
+
+# ---------------------------------------------------------------- plays with no man on them (B552, B553)
+# ESPN leaves the passer or the rusher off some plays, or puts its own negative "team" id there. The box score knows the
+# man. A play its text gives to "TEAM" is the team's, in the box score too, and stays so.
+_TEAM_PLAY = re.compile(r"^\s*(?:\(\d+:\d+\)\s*)?TEAM\b", re.I)          # "Team pass incomplete." to 2012
+_RUNNER = re.compile(r"^\s*(?!run\b|rush\b|scramble\b)(\S.*?)\s+(?:run|rush|scramble)\b", re.I)
+# a touchdown's text starts with the catch: "Bru McCoy 32 Yd pass from Hendon Hooker (Chase McGrath Kick)"
+_PASSER = re.compile(r"\bpass from\s+(?P<td>[^(,]+?)\s*(?:\(|,|$)|^\s*(?!pass\b|sacked\b)(?!.*\bpass from\b)(\S.*?)\s+(?:pass|sacked)\b", re.I)
+
+
+def name_key(n):
+    n = re.sub(r"[^a-z ]", "", str(n or "").lower().replace("-", " "))
+    return " ".join(w for w in n.split() if w not in ("jr", "sr", "ii", "iii", "iv", "v"))
+
+
+def surname(n):
+    return (name_key(str(n or "").replace(".", " ")).split() or [""])[-1]
+
+
+# What the text puts between the man and "pass" or "run": the route to 2012 ("Daryll Clark slant pass"), the yards since.
+_ROUTE = {"deep", "slant", "post", "in", "out", "flag", "swing", "shovel", "sideline", "screen", "flea", "flicker", "yd", "yard", "yards"}
+
+
+def text_key(n):
+    w = name_key(str(n or "").replace(".", " ")).split()        # "M.McIvor"
+    while len(w) > 2 and w[-1] in _ROUTE:
+        w.pop()
+    return " ".join(w)
+
+
+def who_is(key, men, near=True):
+    """The one man of men ({pid: name key}) a name in the text means, or None. The text and the box spell some men two ways:
+    "Jeff Vancamp" and "Jeff Van Camp", "Raymond Maples" and "Raymond Johnson Maples", "J. Gibbs", "Cameron Higins". The first
+    way of reading it that fits anybody has to fit one man only."""
+    w = (key or "").split()
+    if len(w) < 2:
+        return None
+    ways = [lambda k: k == key, lambda k: k.replace(" ", "") == key.replace(" ", ""),
+            lambda k: k.split()[0] == w[0] and k.split()[-1] == w[-1] and 2 in (len(w), len(k.split()))]    # not Sam E. for Sam B.
+    if near:
+        ways += [lambda k: k.split()[-1] == w[-1] and k[0] == w[0][0] and 1 in (len(w[0]), len(k.split()[0])),
+                 lambda k: k.split()[0] == w[0] and SequenceMatcher(None, k, key).ratio() >= 0.9]
+    for same in ways:
+        fit = [p for p, k in men.items() if k and same(k)]
+        if fit:
+            return fit[0] if len(fit) == 1 else None
+    return None
+
+
+def box_men(pb, season):
+    """(passers, rushers) of the player box: game_id, off, pid, name key, attempts. No placeholders."""
+    out = []
+    for cat, col in (("passing", "completions/passingAttempts"), ("rushing", "rushingAttempts")):
+        if pb is None or not len(pb) or col not in pb.columns:
+            out.append(pd.DataFrame(columns=["game_id", "off", "pid", "key", "last", "n"]))
+            continue
+        b = same_player.box(pb[pb.category == cat], season)
+        n = pd.to_numeric(b[col], errors="coerce").fillna(pd.to_numeric(b[col].astype(str).str.extract(r"[/-](\d+)\s*$")[0], errors="coerce"))
+        m = pd.DataFrame({"game_id": pd.to_numeric(b.game_id), "off": pd.to_numeric(b.team_id).astype(float),
+                          "pid": pd.to_numeric(b.athlete_id, errors="coerce"), "key": b.athlete_name.map(name_key), "last": b.athlete_name.map(surname), "n": pd.to_numeric(n, errors="coerce")})
+        out.append(m[(m.pid > 0) & (m.n > 0)].drop_duplicates(["game_id", "off", "pid"]))
+    return out
+
+
+SLACK = 2                       # ESPN's plays and box differ by a throw or two (TCU at Oklahoma 2023: 60 against 58)
+
+
+def name_plays(d, pb):
+    """Fills d.passer and d.rusher where ESPN has none, in place. First the man the text names, when the team's box score
+    has one man of that name, or else, as some box scores are missing or short, when its box scores of the season do; then,
+    for what is left, the one man whose box score has more than the plays give him, as
+    long as his box score has room for all of them (SLACK more when he is the only man in it). Two men short, or a text
+    that names somebody else: it stays unnamed."""
+    if pb is None or not len(pb) or not len(d):
+        return d
+    qbs, rbs = box_men(pb, int(d.season.iloc[0]))
+    live = ~d.f_pen_noplay
+    team = d.text.fillna("").str.match(_TEAM_PLAY)
+    for col, men, cat, pat in (("passer", qbs, "pass", _PASSER), ("rusher", rbs, "rush", _RUNNER)):
+        d[col] = d[col].where(~(d[col] <= 0))
+        need = (d.cat == cat) & d[col].isna() & ~team & (~d.f_kneel if cat == "rush" else True)
+        if not need.any() or not len(men):
+            continue
+        ingame = {k: dict(zip(m.pid, m.key)) for k, m in men.groupby(["game_id", "off"])}
+        inyear = {k: dict(zip(m.pid, m.key)) for k, m in pd.concat([qbs, rbs]).groupby("off")}
+        last = {}                               # the surname the text gives, for the plays it does not settle
+        for i in d.index[need]:
+            m = pat.search(str(d.text[i] or ""))
+            if m:
+                key = text_key(next(g for g in m.groups() if g))
+                last[i] = surname(key)
+                pid = who_is(key, ingame.get((d.game_id[i], d.off[i]), {})) or who_is(key, inyear.get(d.off[i], {}), near=False)
+                if pid:
+                    d.at[i, col] = pid
+        # what the plays give each man already, counted as the box counts it: throws without sacks, runs with them
+        if cat == "pass":
+            got = d[(d.cat == "pass") & ~d.f_sack & live & d.passer.notna()].groupby(["game_id", "off", "passer"]).size()
+        else:
+            r = d[(d.cat == "rush") & live & d.rusher.notna()][["game_id", "off", "rusher"]]
+            k = d[(d.cat == "pass") & d.f_sack & live & d.passer.notna()][["game_id", "off", "passer"]].rename(columns={"passer": "rusher"})
+            got = pd.concat([r, k]).groupby(["game_id", "off", "rusher"]).size()
+        idx = pd.MultiIndex.from_frame(men[["game_id", "off", "pid"]])
+        short = pd.Series(men.n.to_numpy() - got.reindex(idx).fillna(0).to_numpy(), index=idx)
+        short = short[short > 0]
+        left = need & d[col].isna() & live
+        for (g, t), rows in d[left].groupby(["game_id", "off"]):
+            who = short[(short.index.get_level_values(0) == g) & (short.index.get_level_values(1) == t)]
+            if len(who) != 1:
+                continue
+            pid, room = who.index[0][2], int(who.iloc[0])
+            mine = men[(men.game_id == g) & (men.off == t)]
+            his = mine["last"][mine.pid == pid].iloc[0]
+            rows = rows[[last.get(i, his) == his for i in rows.index]]
+            room += SLACK if len(mine) == 1 else 0
+            counts = ~rows.f_sack if cat == "pass" else pd.Series(True, index=rows.index)
+            if int(counts.sum()) <= room:       # more unnamed than he is short: some are another man's
+                d.loc[rows.index, col] = pid
+    return d
+
+
+# Throws and runs of FBS games that name their man. Measured on every season with the box score alone, before the text adds
+# its names: passers 99.2% (2009) to 100% (2026), rushers 97.8% in 2009-2012 and 98.4% to 99.8% since.
+NAMED_SHARE = {"passer": 0.985, "rusher": 0.98}
+NAMED_SHARE_OLD = {"passer": 0.985, "rusher": 0.975}      # to 2012
+
+
+def check_names(d, pb, season):
+    """The gate on names: prints the team-games still missing five or more, and stops the build when they are many."""
+    if pb is None or not len(pb):
+        return {}
+    qbs, rbs = box_men(pb, season)
+    out = {}
+    for col, men, cat in (("passer", qbs, "pass"), ("rusher", rbs, "rush")):
+        have = pd.MultiIndex.from_frame(men[["game_id", "off"]].drop_duplicates())
+        x = d[(d.cat == cat) & ~d.f_kneel & ~d.f_pen_noplay & ~d.f_team]
+        x = x[pd.MultiIndex.from_frame(x[["game_id", "off"]]).isin(have)]
+        no = ~(x[col] > 0)
+        out[col] = 1 - float(no.mean()) if len(x) else 1.0
+        bad = x[no].groupby(["game_id", "off"]).size()
+        bad = bad[bad >= 5].sort_values(ascending=False)
+        if len(bad):
+            print(f"{season}: {len(bad)} team-games with 5+ plays and no {col}: " + ", ".join(f"{int(g)}/{int(t)} {n}" for (g, t), n in bad.items()), flush=True)
+        if out[col] < (NAMED_SHARE if season > 2012 else NAMED_SHARE_OLD)[col]:
+            raise SystemExit(f"{season}: only {out[col]:.1%} of plays name their {col}")
+    return out
+
+
+def finish(d, tb=None, pb=None):
     """Category, text flags, points and next score. Shared by the release route (build_plays)
-    and the ESPN route (espn_feed), so the two cannot drift apart. tb: the season's team box scores."""
+    and the ESPN route (espn_feed), so the two cannot drift apart. tb, pb: the season's team and player box scores."""
     d = d.reset_index(drop=True)
     # ---- play category ------------------------------------------------------
     t = d.ptype
@@ -399,6 +575,7 @@ def finish(d, tb=None):
     cat[scrim & d.f_rush.to_numpy()] = "rush"
     cat[scrim & d.f_pass.to_numpy()] = "pass"          # dropbacks: attempts + sacks
     cat[(t == "Penalty").to_numpy() & scrim] = "penalty"
+    cat[np.isin(cat, ["rush", "pass"]) & tries(d).to_numpy()] = "skip"
     d["cat"] = cat
     if len(d):
         same_player.plays(d, int(d.season.iloc[0]))
@@ -408,6 +585,8 @@ def finish(d, tb=None):
     d["f_spike"] = txt.str.contains("spike", regex=False) & (d.cat == "pass")
     d["f_kneel"] = d.f_kneel | (txt.str.contains("kneel", regex=False) & (d.cat == "rush"))
     d["f_scramble"] = txt.str.contains("scrambl", regex=False)
+    d["f_team"] = d.text.fillna("").str.match(_TEAM_PLAY)
+    name_plays(d, pb)
     d["hurry_txt"] = txt.str.contains("hurried by", regex=False) | txt.str.contains("qb hurry", regex=False)
     # pass depth and side as the stat crew wrote them ("pass complete deep left to ..."). The play text
     # carries them from 2025; before that both columns are empty, which is why completion % over
