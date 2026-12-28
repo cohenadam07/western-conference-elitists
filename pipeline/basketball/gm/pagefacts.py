@@ -101,8 +101,9 @@ def totals_rows(y):
     from br_more import totals
     if not ONLY:
         b = totals(y)
-        if b:
-            return totals_rows_from_page(b)
+        rows = totals_rows_from_page(b) if b else None
+        if rows:                                 # a page with no table in it (a site's notice) is not a season with no players
+            return rows
     return load(f'totals_{y}')
 
 
@@ -157,8 +158,9 @@ def export(season=None):
             save(f'tx_{y}', rows)
             n += 1
         tb = totals(y)
-        if tb:
-            save(f'totals_{y}', totals_rows_from_page(tb))
+        rows = totals_rows_from_page(tb) if tb else None
+        if rows:                                 # never an empty season over a good one
+            save(f'totals_{y}', rows)
     save('drafts', drafts_from_pages())
     rows = nba_rows()
     if rows is not None:

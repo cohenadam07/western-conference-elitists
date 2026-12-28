@@ -164,7 +164,7 @@ jobs:
           fi
           SPAN=$(python3 -c "import json;j=json.load(open('public/football-savant-data.json'));print(j['seasons'][-1]+'-'+j['seasons'][0])")
           git commit -m "Football Savant: full archive rebuild ($SPAN)"
-          git pull --rebase origin main
+          git pull --rebase --autostash origin main
           git push origin HEAD:main
 
       # Tells the WCE Control Room (/wce) how the run went; a failure pushes to Adam's phone.
