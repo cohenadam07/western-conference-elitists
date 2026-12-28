@@ -546,7 +546,7 @@ function headHtml(){
   var d=P.data, gen=d.generated?new Date(d.generated):null;
   var when=gen?gen.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' ET':'';
   return '<div class="sv-head"><div><h1 class="sv-title">Fantasy <em>Savant</em></h1>'
-    +'<div class="sv-sub">'+esc(d.season)+' projections · '+d.list.length+' players · updated '+esc(when)+' · '+xk('how the projections work','pj_method')+'</div></div>'
+    +'<div class="sv-sub">'+esc(d.season)+' projections · '+d.list.length+' players · updated '+esc(when)+' · '+xk('how the projections work','pj_method')+'<wce-why k="nba.projections"></wce-why></div></div>'
     +'<div class="sv-sub">Points, 9-cat and dynasty · Sleeper, ESPN and Yahoo scoring · '+xk('connect your Sleeper league','fx_sleeper')+'</div></div>';
 }
 function renderFx(){
@@ -913,7 +913,7 @@ function viewInj(sec){
       +(b.length?'<table class="sv-t"><tr><th class="l">When he sits</th><th class="xk" data-k="ww">G without</th><th class="xk" data-k="ww">MIN</th><th class="xk" data-k="ww">Usage /36</th><th class="xk" data-k="ww">PTS /36</th><th class="xk" data-k="ww">REB /36</th><th class="xk" data-k="ww">AST /36</th><th class="xk" data-k="fx_inj">≈ FP/G</th>'+(FX.league?'<th class="l xk" data-k="fx_owner">Owner</th>':'')+'</tr>'
         +b.map(function(x){ var w=x.r.w, o=x.r.wo, ch=function(a,c){ return f1(c)+' <span class="sv-games">('+sg(c-a)+')</span>'; };
           return '<tr><td class="l">'+nameCell(x.p)+'</td><td>'+x.r.gwo+'</td><td>'+ch(w.min,o.min)+'</td><td>'+ch(w.usg,o.usg)+'</td><td>'+ch(w.pts,o.pts)+'</td><td>'+ch(w.reb,o.reb)+'</td><td>'+ch(w.ast,o.ast)+'</td><td class="big">'+sg(x.dfp)+'</td>'+ownerCell(x.p.id)+'</tr>'; }).join('')+'</table>'
-        :'<p class="sv-note">No teammate showed a clear change in the games he missed (or he missed too few).</p>')+'</div>';
+        :'<p class="sv-note">No teammate comparison to show: it takes 5 games with him and 3 without, and a change big enough to stand out.</p>')+'</div>';
   }).join('');
   sec.innerHTML=h; wireSettings(sec,renderFx); wirePlayers(sec);
 }
@@ -1017,7 +1017,7 @@ function cardHook(row){
     var tr=function(lab,ln,g,k){ return '<tr><td>'+xk(lab,k)+'</td><td>'+(g==null?'—':f0(g))+'</td><td>'+f1(ln.min)+'</td><td>'+f1(ln.pts)+'</td><td>'+f1(ln.reb)+'</td><td>'+f1(ln.ast)+'</td><td>'+f1(ln.stl)+'</td><td>'+f1(ln.blk)+'</td><td>'+f1(ln.fg3m)+'</td><td>'+f1(ln.tov)+'</td>'
       +'<td>'+(ln.fga?pc(ln.fgm/ln.fga):'—')+'</td><td>'+(ln.fta?pc(ln.ftm/ln.fta):'—')+'</td><td><b>'+f1(fpPerGame(p,ln,w))+'</b></td></tr>'; };
     var n7=teamGames(p,'next7');
-    var h='<h2 class="col-h panel-h" data-k="pj_method" title="Click for what this is and how it’s calculated">'+esc(P.data.season)+' projection</h2>'
+    var h='<h2 class="col-h panel-h" data-k="pj_method" title="Click for what this is and how it’s calculated">'+esc(P.data.season)+' projection<wce-why k="nba.projections"></wce-why></h2>'
       +'<div class="guard-cap">Per game. Our model, not this season’s stats'+(p.gp?' (blended with his '+p.gp+' games so far)':'')+'. Fantasy points use '+esc(FX.preset==='league'&&FX.league?FX.league.name:(PRESETS[FX.preset]||{label:'custom'}).label)+' scoring.'
       +(rk?' Rest-of-season points rank: <b>#'+rk.rank+'</b>.':'')+(p.status?' <span class="sv-st">'+esc(p.status)+'</span>':'')+'</div>'
       +'<div class="sv-expl"></div><div class="sv-tw2"><table><tr><th></th><th class="xk" data-k="fx_games">G</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>3PM</th><th>TO</th><th>FG%</th><th>FT%</th><th class="xk" data-k="fx_fpg">FP</th></tr>'

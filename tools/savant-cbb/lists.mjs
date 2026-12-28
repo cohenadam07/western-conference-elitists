@@ -35,6 +35,7 @@ test('every address that was public before the tabs moved still opens its own pa
     assert.ok(html.includes(`function ${f}(`), f)
   }
   for (const k of ['ratings', 'top-20', 'all-savant', 'leaders']) assert.ok(html.includes(`listTop('${k}'`), `${k} says how the three lists differ`)
+  assert.ok(['cbb.prtg','cbb.top20','cbb.value'].every((k) => html.includes(`'<wce-why k="${k}"></wce-why>'`)), 'and each has the light bulb')
   assert.ok(html.includes('href="#ratings/why"') && html.includes('class="back" href="#ratings"'), 'Why it matters can be reached, and left')
 })
 

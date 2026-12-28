@@ -34,7 +34,7 @@ function head(p){var id=p[C.id],n=p[C.name],t=TEAMS[p[C.team]]||{};if(p[C.head])
 function statOf(k){return BYK[k];}
 function seasonSel(id,list,v){return '<label class="ctl" for="'+id+'">Season<select class="sel" id="'+id+'">'+list.map(function(s){return '<option value="'+s+'"'+(s===v?' selected':'')+'>'+s+'</option>';}).join('')+'</select></label>';}
 function seg(attr,opts,v,label){return '<span class="seg" role="group" aria-label="'+esc(label)+'">'+opts.map(function(o){return '<button type="button" data-'+attr+'="'+o[0]+'" aria-pressed="'+(String(o[0])===String(v))+'">'+esc(o[1])+'</button>';}).join('')+'</span>';}
-function legend(){return '<div class="legend"><span>Poor<i class="grad"></i>Elite</span><span><i class="lgk"></i>Before adjusting for opponents</span><span><i class="lgh"></i>Small sample</span><span><i class="lgdm"></i>Likely to settle</span></div>';}
+function legend(){return '<div class="legend"><span>Poor<i class="grad"></i>Elite</span><span><i class="lgk"></i>Before adjusting for opponents</span><span><i class="lgh"></i>Small sample</span><span><i class="lgdm"></i>Likely to settle<wce-why k="cbb.settle"></wce-why></span></div>';}
 function empty(msg){return '<p class="empty">'+esc(msg)+'</p>';}
 function dateShort(d){var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p=String(d).split('-');var a=p.length===3?p.slice(1):p;return m[+a[0]-1]+' '+(+a[1]);}
 
@@ -50,7 +50,7 @@ function bar(r,label,size,who){
   return h+'</span>';
 }
 function prow(r){
-  var s=statOf(r.key),l=esc(s.label);
+  var s=statOf(r.key),l=esc(s.label)+'<wce-why k="cbb.'+r.key+'"></wce-why>';
   if(!r.tracked)return '<div class="pr off"><div class="pl">'+l+'</div><span class="bar none">'+esc(r.reason==='no value'?'no value this season':r.reason)+'</span><div class="pv">—</div></div>';
   if(r.low)return '<div class="pr off"><div class="pl">'+l+'</div><span class="bar none">low sample, '+esc(r.n==null?0:r.n)+' '+esc(s.floor_unit||'possessions in the pool')+'</span><div class="pv">'+esc(r.shown)+'</div></div>';
   var sm=r.settling?'<small>'+(s.lower?'Lower is better. ':'')+'Likely to settle at '+esc(r.likelyShown)+'</small>':(s.lower?'<small>Lower is better</small>':(r.early?'<small class="keep">Early</small>':''));
@@ -346,7 +346,7 @@ function vPlayer(id,season){
       h+='<p class="sched">'+(sc?'<span>'+esc(sc.text)+', '+esc(sn)+'.</span> ':'')+(cfc&&cfc.label!=='Firm'?'<span class="conf '+esc(cfc.label.toLowerCase())+'" title="How sure the opponent adjustment is: measured from how far schedule reads moved over four seasons">Adjustment confidence: '+esc(cfc.text)+'</span>':'')+'</p>';
       if(d.tier==='box')h+='<p class="pool-n keep">'+esc(sn)+' is a box-score season: shot zones, lineups, on/off and RAPM are not tracked, and garbage time can’t be taken out.</p>';
       var rr=ratingRank(d,i,'prtg'),kp=[['value','Savant value'],['prtg','Player rating'],['rapm','RAPM'],['pts','Points / '+S.per],['ts','True shooting'],['usg','Usage']];
-      h+='<div class="kpis">'+kp.map(function(k,n){var r=R[k[0]];var v=r.tracked?r.shown:'—',s=r.tracked?(r.low?'low sample':k[0]==='prtg'&&rr?'<a href="#ratings">No. '+n0(rr.rank)+' of '+n0(rr.of)+' in D1</a>':r.pct!=null?ord(r.pct)+' percentile':''):esc(r.reason);return '<div class="kpi"><div class="k">'+esc(k[1])+'</div><div class="v'+(n===0?' lead':'')+'">'+esc(v)+'</div><div class="s">'+s+'</div></div>';}).join('')+'</div>';
+      h+='<div class="kpis">'+kp.map(function(k,n){var r=R[k[0]];var v=r.tracked?r.shown:'—',s=r.tracked?(r.low?'low sample':k[0]==='prtg'&&rr?'<a href="#ratings">No. '+n0(rr.rank)+' of '+n0(rr.of)+' in D1</a>':r.pct!=null?ord(r.pct)+' percentile':''):esc(r.reason);return '<div class="kpi"><div class="k">'+esc(k[1])+'<wce-why k="cbb.'+k[0]+'"></wce-why>'+'</div><div class="v'+(n===0?' lead':'')+'">'+esc(v)+'</div><div class="s">'+s+'</div></div>';}).join('')+'</div>';
       // percentile card
       var opts=[['pos','D1 at position'],['all','All D1'],['hm','High-major'],['conf','Same conference'],['age','Same age']];
       h+='<div class="cols"><section class="card"><div class="hd"><h2>Percentiles</h2><span class="meta keep">'+esc(label)+'</span></div>';

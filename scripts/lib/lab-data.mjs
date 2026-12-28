@@ -308,7 +308,7 @@ export function packNflSeason({ season, api, stats }) {
     entity: 'player',
     season,
     through: api.week ? `week ${api.week}` : null,
-    in_progress: api.weekPlaying != null,
+    in_progress: api.week != null, // set only while the season is being played; weekPlaying is empty between weeks (B535)
     id: col((p) => String(p.id)),
     name: col((p) => p.name),
     team: col((p) => p.team || ''),

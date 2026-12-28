@@ -10,13 +10,15 @@ function listWords(over){
     :[['Who’s the best?','How good he is right now, and our best guess at what’s next.'],['Who’s having the best season?','How good he is, times how much he’s played.'],['Who’s earned it?','What he’s produced this season, against everyone at his position. No votes, no hype.']];
 }
 var LEAD=LISTS.slice(0,2).concat([['leaders','Every stat']]);
+/* the light bulb beside each question (WHY-CARE.md) */
+var WHYK={ratings:'<wce-why k="cbb.prtg"></wce-why>','top-20':'<wce-why k="cbb.top20"></wce-why>','all-savant':'<wce-why k="cbb.value"></wce-why>'};
 /* cur: 'ratings', 'top-20', 'all-savant' or 'leaders'. more: a link of the page's own, beside the button */
 function listTop(cur,more){
   var sn=S.season,W=listWords(seasonOver(sn)),k=LISTS.map(function(l){return l[0];}).indexOf(cur);
   document.body.dataset.list=k<0?3:k;   // where the two dots behind the glass rest
   var every=k<0?['Every stat','Pick any number and see who leads D1 in it.']:W[k],name=k<0?'Leaders':LISTS[k][1];
   return (cur==='all-savant'?'':'<nav class="lsw gls" aria-label="Leaders">'+LEAD.map(function(l){return '<a href="#'+l[0]+'"'+(l[0]===cur?' aria-current="page"':'')+'>'+l[1]+'</a>';}).join('')+'</nav>')
-    +'<header class="lhd gls"><h1><span class="vh">'+name+': </span>'+every[0]+'</h1><p>'+every[1]+'</p><div class="lhb">'+(k<0?'':'<button type="button" class="cap" data-sheet="how" aria-haspopup="dialog">How the lists differ</button>')+(more||'')+'</div></header>'+(k<0?'':howSheet(sn,W));
+    +'<header class="lhd gls"><h1><span class="vh">'+name+': </span>'+every[0]+(WHYK[cur]||'')+'</h1><p>'+every[1]+'</p><div class="lhb">'+(k<0?'':'<button type="button" class="cap" data-sheet="how" aria-haspopup="dialog">How the lists differ</button>')+(more||'')+'</div></header>'+(k<0?'':howSheet(sn,W));
 }
 /* What the glass has behind it: CBB Savant's own mark, two sliders with a blue dot and a red one, drawn across the window. It sits
    outside the view, so the dots can slide when the list changes. Only the three list pages show it (03f-lists.css). */

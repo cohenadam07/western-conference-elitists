@@ -126,7 +126,7 @@ function load() {
   const sandbox = { document: { getElementById: (id) => (els[id] = els[id] || makeEl(id)), querySelectorAll: () => [], createElement: () => makeEl('') }, history: { replaceState() {} }, location: { hash: '' }, window: {}, console }
   vm.createContext(sandbox)
   const fns = ['_norm', 'prepData', 'buildIndex', 'miss', 'poolVals', 'pctRaw', 'pctOf', 'seasonTier', 'settleLive', 'settlePrev', 'settlePos', 'settleRow', 'settleEst', 'settleVal', 'settlePoolVals',
-    'rowFor', 'seasonPlayers', 'byKey', 'mix', 'colorAt', 'inFt', 'word', 'fmt', 'lbSeasonPlayers', 'lbSettling', 'lbVal', 'lbWhole', 'lbEligible', 'lbLeaguePool', 'lbPoolVals', 'lbPct', 'lbEncode', 'lbSyncURL', 'lbTextColor', 'bandOf', 'bandText', 'lbRender',
+    'rowFor', 'seasonPlayers', 'byKey', 'mix', 'colorAt', 'inFt', 'word', 'fmt', 'lbSeasonPlayers', 'lbSettling', 'lbVal', 'lbWhole', 'lbLow', 'lbEligible', 'lbLeaguePool', 'lbPoolVals', 'lbPct', 'lbEncode', 'lbSyncURL', 'lbTextColor', 'bandOf', 'bandText', 'lbRender',
     'peakEligible', 'peakWhy', 'trendPctOf', 'careerArc', 'accolades', 'openTeam', 'notYet', 'pctShown', 'ordinal']
   const code = `(function (DATA, CFG) {
     ${grabLine(html, 'const POS_FIX_ID')}
@@ -190,7 +190,7 @@ function withExt(data) {
 // lbRender(): one <tr> a player: rank, name (data-id), the ranked stat, the columns
 function boardRows(table) {
   return [...table.matchAll(/<tr><td class="lb-rank">(\d+)<\/td><td><span class="lb-name" data-id="([^"]+)">.*?<\/td>(.*?)<\/tr>/g)]
-    .map((m) => ({ id: m[2], cells: [...m[3].matchAll(/<td class="lb-cell[^"]*"[^>]*>(.*?)<\/td>/g)].map((c) => ({ text: unesc(c[1].replace(/<span class="lb-est".*?<\/span>/, '').replace(/<[^>]*>/g, '')), est: c[1].includes('lb-est') })) }))
+    .map((m) => ({ id: m[2], cells: [...m[3].matchAll(/<td class="lb-cell[^"]*"[^>]*>(.*?)<\/td>/g)].map((c) => ({ text: unesc(c[1].replace(/<span class="lb-(?:est|low)".*?<\/span>/g, '').replace(/<[^>]*>/g, '')), est: c[1].includes('lb-est'), low: c[1].includes('lb-low') })) }))
 }
 const norm = (unit, s) => (unit === 'sgn' ? s.replace('%', '') : unit === 'lb' ? s.replace(' lb', '') : s)
 
@@ -247,6 +247,7 @@ test('every basketball leaderboard is the page\'s: the same players, the same or
       assert.equal(x.range_90 ? x.range_90.plus_minus.toFixed(1) : undefined, pm, `${tag} ${x.name}: 90% range`)
       assert.equal(x.percentile, p[k].cells[0].text === '—' ? null : +p[k].cells[0].text, `${tag} ${x.name}: percentile`)
       assert.equal(!!x.still_settling, v[k].cells[0].est, `${tag} ${x.name}: still settling`)
+      assert.equal(x.low_sample, v[k].cells[0].low, `${tag} ${x.name}: low sample`)   // B518
     })
     rows += ps.length
   }

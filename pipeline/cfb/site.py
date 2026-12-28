@@ -276,14 +276,37 @@ def team_values(y, D=None):
     return teams, out, a.g.reindex(teams)
 
 
+def title_games(g):
+    """Which rows of one season's games are conference title games. They count in the record, not in the conference record
+    (B557): ESPN's own flag had them in it to 2024 and not since. ESPN's note says so from 2022; in 2014-2021 its two
+    conference flags disagree on them alone; before that, both teams have one conference game more than the rest."""
+    same = g.fbs_game & (g.home_conf == g.away_conf) & (g.season_type == 2) & ~g.home_conf.astype(str).str.contains("Independent")
+    late = same & (pd.to_datetime(g.date, utc=True).dt.tz_convert("America/New_York").dt.strftime("%m-%d") >= "11-29")
+    noted = late & g.notes.astype(str).str.contains("championship", case=False)
+    y = int(g.season.iloc[0]) if len(g) else 0
+    if y >= 2022 or not len(g):
+        return noted
+    if y >= 2014:
+        return noted | (late & g.conference_game.fillna(False).astype(bool) & ~g.conference_competition.fillna(False).astype(bool))
+    c = g[same & g.conference_game.fillna(False).astype(bool)]
+    n = pd.concat([c.home, c.away]).value_counts()
+    usual = pd.concat([c.set_index("home").home_conf, c.set_index("away").away_conf]).reset_index().drop_duplicates()
+    usual.columns = ["team", "conf"]
+    usual = usual.assign(n=usual.team.map(n)).groupby("conf").n.agg(lambda x: x.mode().iloc[0])
+    more = g.home.map(n).fillna(0) > g.home_conf.map(usual).fillna(99)
+    return late & g.conference_game.fillna(False).astype(bool) & more & (g.away.map(n).fillna(0) > g.away_conf.map(usual).fillna(99))
+
+
 def records(g, fbs):
     f = g[g.final]
+    title = title_games(g)
     rows = {int(t): dict(w=0, l=0, cw=0, cl=0) for t in fbs.index}
     for r in f.itertuples():
         for me, won in ((r.home, r.home_margin > 0), (r.away, r.home_margin < 0)):
             if me in rows:
                 rows[me]["w" if won else "l"] += 1
-                if r.conference_game and r.fbs_game:
+                # 24 games between two leagues carry ESPN's conference flag: 2009, 2010 and Notre Dame's of 2021 (B567)
+                if r.conference_game and r.fbs_game and r.home_conf == r.away_conf and not title[r.Index]:
                     rows[me]["cw" if won else "cl"] += 1
     return rows
 
@@ -434,7 +457,16 @@ def allsavant_doc(X, A):
            "heisman": [row(r) for r in A["heisman"]], "non_qb": [row(r) for r in A["non_qb"]],
            "warning": (C.PRE_BOX_WARNING + (" " + C.EARLY_DEF_NOTE if X.y in C.NO_TACKLERS else "")) if X.y < 2024 else None, "note": C.DEFENDER_NOTE,
            "standing": None if X.final else f"as of week {X.week}"}
+    picks_ranked(doc, set(pl.index[pl.qual.fillna(False).astype(bool)]))
     return doc
+
+
+def picks_ranked(doc, ranked):
+    """The gate of B556 and B557: no honour for a man his own card does not rank. Stops the build, so nothing is published."""
+    rows = [r for v in (doc["national"], doc["conference"]) for t in v.values() for r in t] + doc["freshman"] + doc["heisman"] + doc["non_qb"]
+    off = sorted({r["name"] for r in rows if r.get("pid") is not None and r["pid"] not in ranked})
+    if off:
+        raise SystemExit(f"All-Savant {doc['season']}: {len(off)} not ranked on their cards, e.g. {off[:3]} (B556)")
 
 
 def honour_rows(y, A):

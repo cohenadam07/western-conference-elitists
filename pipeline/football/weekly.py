@@ -683,7 +683,7 @@ def build_season(y, bio, by_pfr, by_espn, pmake):
                          d={k: [col.get(i) for i in range(n)] for k, col in sorted(e['d'].items())})
     last = I.last
     # The same line build.py draws between a season in progress and a finished one.
-    done = last >= (B.REG_WEEKS if y >= 2021 else 17)
+    done = last >= (B.REG_WEEKS if y >= 2021 else 17) and not B.season_live(y)
     index = dict(s=y, week=last, n=len(recs), teams=slates)
     changed = 0
     if done:

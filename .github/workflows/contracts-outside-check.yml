@@ -33,6 +33,7 @@ jobs:
       - name: Compare with Fanspo
         id: compare
         run: |
+          set -o pipefail          # a crash must fail this step, not hand tail's success on (B546)
           LINE=$(python3 pipeline/basketball/contracts/outside_check.py | tail -1)
           echo "$LINE"
           echo "state=${LINE%%$'\t'*}" >> "$GITHUB_OUTPUT"
@@ -46,7 +47,7 @@ jobs:
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
           git commit -q -m "NBA salary check: tonight's comparison"
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && exit 0
             sleep 15
           done
           exit 1
