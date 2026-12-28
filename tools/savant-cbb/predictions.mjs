@@ -16,7 +16,7 @@ const D = file('now'), INDEX = file('accuracy')
 
 // the tab's own functions, with the page helpers they call
 const P = (doc) =>
-  new Function('document', 'esc', 'hex', 'teamLink', 'PDdoc', `var pending=[];${src};PD=PDdoc;return {pWhy,pCard,pScore,pBy,acGames,acSum,acBeside,acSaid,acIn,acWeeks,acThrees,acRecord,acStrip,acPage,sources:(ix)=>{AI=ix;return acSources()},source:(ix,src)=>{AI=ix;AC.src=src;return acSource()}}`)(
+  new Function('document', 'esc', 'hex', 'teamLink', 'PDdoc', `var pending=[];${src};PD=PDdoc;return {pWhy,pCard,pScore,pBy,acGames,acSum,acBeside,acSaid,acIn,acWeeks,acThrees,acRecord,acStrip,acPage,acSides,acRivalSays,acRivals,rivals:(r,k)=>{AR=r;AC.riv=k||null;AC.rk=null},sources:(ix)=>{AI=ix;return acSources()},source:(ix,src)=>{AI=ix;AC.src=src;return acSource()}}`)(
     { addEventListener() {} }, (s) => String(s ?? ''), (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)), (id) => doc.teams[id].s, doc)
 
 test('the tab is on the page: nav, route, script', () => {
@@ -95,4 +95,36 @@ test('a replayed game is never shown as part of the record', () => {
     assert.equal(new Set(s.f.map((f) => f.kind)).size, 1, `${s.l} mixes the record and a replay`)
     assert.ok(s.locked ? s.l.includes('public record') : s.l.includes('(replay)'), s.l)
   }
+})
+
+// ---------- other sites beside us (rivals.json) ----------
+test('other sites: the comparison never claims more than its numbers', () => {
+  const A = P(D), R = file('rivals'), pub = R.published
+  const [three, season] = [A.acSides(R).find((s) => s.k === 'pub'), A.acSides(R).find((s) => s.x)]
+  assert.deepEqual(three.rows.map((r) => r.k), ['us', 'evanmiya', 'kenpom', 'torvik'])
+  assert.equal(A.acRivalSays(three), 'On past games, closer than EvanMiya, KenPom and Torvik')
+  const says = (us, espn, line, n = 500) => A.acRivalSays(A.acSides({ published: pub, live: [{ f: 'x', kind: 'locked', first: '2026-12-28', last: '2027-01-09', n, us, espn, line }] }).find((s) => s.k === 'x'))
+  assert.equal(says(11.5, 11.8, 11.3), 'Closer than ESPN. The betting line is closer still')
+  assert.equal(says(11.2, 11.8, 11.3), 'Closer than the betting line and ESPN')
+  assert.equal(says(11.9, 11.8, 11.3), 'The betting line and ESPN are closer so far')
+  assert.equal(says(11.3, 11.3, 11.3), 'Dead level')
+  assert.equal(says(11.2, 11.8, 11.3, 99), 'Us against the others: too early to judge')
+  for (const x of R.live) {
+    const f = INDEX.files.find((t) => t.f === x.f)
+    assert.ok(x.n <= f.n && x.of <= f.n && x.n >= 0.9 * x.of, x.f)
+    if (x.n >= 100) near(x.us, f.miss, 0.1, `${x.f}: ours on the shared games, and on all of them`)
+  }
+  near(season.us, season.x.us, 0, 'the page shows the file')
+})
+
+test('other sites: a replay says so, and the record opens first once it has 100 games', () => {
+  const A = P(D), R = file('rivals'), live = { f: 'games-locked-2026-27', kind: 'locked', first: '2026-12-28', last: '2027-01-09', us: 11, espn: 12, line: 11 }
+  const seg = 'function seg(a,o,v){return o.map(function(q){return q[1]+(q[0]===v?"*":"")}).join("|")}'
+  const B = new Function('document', 'esc', 'R', `var pending=[];${seg};${src};return function(r,k){AR=r;AC.riv=k;return acRivals()}`)({ addEventListener() {} }, (s) => String(s ?? ''), R)
+  assert.ok(B(R, 'pub').includes('Ours come from a model built later') && B(R, 'pub').includes('As of Oct 6, 2026') && !B(R, 'pub').includes('before tip.'))
+  const rep = R.live.find((x) => x.kind === 'replay')
+  if (rep) assert.ok(B({ ...R, live: [rep] }, rep.f).includes('Ours come from a model built later'))
+  assert.ok(B({ ...R, live: [{ ...live, n: 100 }] }, live.f).includes('Every pick here was made before tip.'))
+  assert.equal(A.acSides({ ...R, live: [{ ...live, n: 99 }] })[0].k, 'pub'); assert.equal(A.acSides({ ...R, live: [{ ...live, n: 100 }] })[0].k, live.f)
+  assert.equal(B(null), '', 'no file, no comparison')
 })
