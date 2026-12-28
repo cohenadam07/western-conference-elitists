@@ -261,6 +261,22 @@ test('the whole contract: what is left on it, an extension that has not started,
   assert.deepEqual(l.errors, [])
 })
 
+test('the leaderboard turned around keeps low samples last, and per $1M marks none on a stat it divides', async () => {
+  // corner three-point percentage on finished-season rows, so nothing is still settling: main's low-sample rule (B518) beside our turn-around
+  const m = await visit(`?p=1628369&tab=value`); await m.until('#pvStats .pv-row')
+  const div = [...file('basketball-savant.html').matchAll(/"key": "([^"]+)"/g)].map((x) => x[1]).find((k) => m.w.svPaid.counts(k) && (m.w.byKey(k) || {}).thr > 0)
+  assert.ok(div, 'a stat that is divided by pay and has a sample line')
+  const read = async (o) => { const l = await visit(`#lb?s=2025-26&r=c3pct&n=1000&c=${div}${o}`); await l.until('#lbTable .lb-name')
+    const rows = [...l.d.querySelectorAll('#lbTable tr')].slice(1).map((r) => { const c = r.querySelectorAll('td')[2]; return { v: parseFloat(c.textContent), low: !!c.querySelector('.lb-low'), next: !!r.querySelectorAll('td')[3].querySelector('.lb-low') } })
+    assert.deepEqual(l.errors, []); return rows }
+  for (const [o, sign] of [['', -1], ['&o=rev', 1]]) {
+    const rows = await read(o), first = rows.findIndex((r) => r.low)
+    assert.ok(first > 0 && rows.slice(first).every((r) => r.low), `every low sample after everyone over the line${o}`)
+    for (const part of [rows.slice(0, first), rows.slice(first)]) assert.ok(part.every((r, i) => !i || sign * (r.v - part[i - 1].v) >= -0.11), `in order${o}`)
+  }
+  assert.ok((await read('')).some((r) => r.next) && (await read('&d=per')).every((r) => !r.next), `${div} per $1M carries no low-sample star`)
+})
+
 test('injuries ignored: the switch, every number it changes, and back again', async () => {
   const F = JSON.parse(file('contract-value/forecast.json'))
   if (F.wait || !F.terms || !F.well) return
