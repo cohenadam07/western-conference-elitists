@@ -449,6 +449,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 
 /* how draft classes have played, and the next one */
 .nowodds{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;max-width:640px}.nowodds h3.sh{margin:0 0 10px}
+.no-b{margin:0 0 12px;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:14.5px}.no-b b{font-family:var(--disp);font-weight:600;font-size:34px;line-height:1}
 .no-r{display:grid;grid-template-columns:200px 1fr 48px;gap:12px;align-items:center;min-height:32px;font-size:14.5px}.no-r b{font-family:var(--mono);font-weight:600;text-align:right}
 .no-t{height:16px}.no-t i{display:block;height:100%;min-width:2px;border-radius:3px}.no-t .us{background:#22395A}.no-t .mk{background:#C2A263}
 .nowodds details.fold{margin-top:8px;border-top:0}.nowodds a{color:var(--navy)}
@@ -680,7 +681,7 @@ details.sec[open]>summary{margin-bottom:12px}
             <div class="wi-z"><button class="chip" type="button" id="wiOutZ" aria-label="Zoom out">−</button><button class="chip" type="button" id="wiIn" aria-label="Zoom in">+</button><span class="ts" id="wiPan">Drag to see other years</span><button class="chip" type="button" id="wiReset">Start over</button></div></div>
           <div class="wi-card" id="wiCard"></div></div>
         <div class="col wide"><h2 class="col-h">His biggest moves</h2><p class="sub" id="wiAllL"></p><div class="chips" id="wiAll"></div><ul class="wi-list" id="wiList"></ul><button class="more" type="button" id="wiMore">Show more</button></div>
-        <div class="col wide" id="wiSeaP"><h2 class="col-h">Title chance, season by season</h2><svg class="ch" id="wiSea" height="150" role="img"></svg><div class="key"><span><i style="--c:#B9C0CA"></i>As it was</span><span><i style="--c:#22395A"></i>In this what-if</span></div><div class="nowodds" hidden></div></div>
+        <div class="col wide" id="wiSeaP"><h2 class="col-h">Title chance, season by season</h2><svg class="ch" id="wiSea" height="150" role="img"></svg><div class="key"><span><i style="--c:#B9C0CA"></i>As it was</span><span><i style="--c:#22395A"></i>In this what-if</span></div><p class="cap nowsim" hidden>This season's bars are our simulation alone. The betting markets have no number for a team without one of its moves.</p><div class="nowodds" hidden></div></div>
         <div class="col wide"><p class="cap" style="margin:0">This takes out a move and the later ones that used what it brought. It cannot say what the team would have done instead, so an empty spot goes to a freely available player. Coaching hires are not here, because they are not in the ranking.</p></div>
         <div class="wi-bar" id="wiBar" hidden><span id="wiBarT"></span><button class="chip" type="button" id="wiReset2">Start over</button></div>
       </div>
@@ -939,7 +940,7 @@ const EXPL = {
  "portfolio": {
   "title": "The portfolio",
   "what": "The value of everything his team held, from his first day to his last.",
-  "how": "Every player and pick on the books, projected ten seasons ahead at 5% a year and weighted by expected control, measured each summer and each February. The numbered marks are his three best and three worst moves. Below it, the team's title chance each season.",
+  "how": "Every player and pick on the books, projected ten seasons ahead at 5% a year and weighted by expected control, measured each summer and each February. The numbered marks are his three best and three worst moves. Below it, the team's title chance each season: ours, but for a GM in office this season's is the average of our simulation and the betting markets'.",
   "data": "The transaction ledger, our projection and pick models as of each date.",
   "limits": "A projection, so it moves with every season played. It counts value, not salary."
  },
@@ -1108,7 +1109,7 @@ const EXPL = {
   "title": "Titles added",
   "what": "The same sum as wins added, counted in titles.",
   "how": "While he ran the team, each season's titles minus an average team's share (one divided by the number of teams). A season counts half as won and half as the model rated its chance. Plus the titles of the roster he left, minus those of the roster he took over (those players' share of the team's value times the season's titles, ten seasons ahead, half as it looked and half as it turned out), minus the titles of his luck in the draft.",
-  "data": "Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket (1979-80 to 2025-26): the regular season from the luck-adjusted strength the wins use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. The season under way: the same chance the Value tab on NBA Savant shows, from playing out the rest of the schedule and the playoffs 20,000 times. On December 20 of the last 20 seasons it gave the eventual champion a better chance than our own curve did, on average, though 20 champions are too few to be sure. For seasons to come, a curve of title chance against projected strength fit on earlier seasons.",
+  "data": "Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket (1979-80 to 2025-26): the regular season from the luck-adjusted strength the wins use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. The season under way: the same simulation the Value tab on NBA Savant uses, from playing out the rest of the schedule and the playoffs 20,000 times. On December 20 of the last 20 seasons it gave the eventual champion a better chance than our own curve did, on average, though 20 champions are too few to be sure. For seasons to come, a curve of title chance against projected strength fit on earlier seasons.",
   "limits": "Until December 2026 only the chance counted, so a GM who won four titles as a slight underdog got little for them. Champions have won again a little more often than their chances said (12 titles against 8.0 expected in the seasons right after one), which supports counting the winning and does not fix how much: the half is a choice. An average team's chance is well below its share, because titles go to the best teams, so GMs of average teams come out a little below zero."
  },
  "titles_produced": {
@@ -2094,28 +2095,39 @@ function classOutlook() {
     box.hidden = false;
   }).catch(() => { delete box.dataset.on; });                // the picks stand without it
 }
-// This season's title chance, ours and the betting markets', side by side (Adam, Dec 27 2026). The markets' figure is shown and
-// used in nothing: no grade, rank or chart reads it. /contract-value/market.json is written once a day by
-// contract_value/market.py for the Value tab, and this page reads the same file; without it only ours shows.
+// This season's title chance: the plain average of our simulation and the betting markets', with both beneath it (Adam, Dec 27
+// and 28 2026: 20% for Boston was too bold). For show only: no grade, rank or what-if reads the average or the markets' figure.
+// /contract-value/market.json is written once a day by contract_value/market.py for the Value tab, and this page reads the same
+// file; without it only ours shows.
 let MARKET;        // undefined until asked for, null when there is none
-// The same rule as marketOdds() in public/savant-paid.js, word for word in what it decides (tools/savant-gm/market.mjs runs both):
-// this season's board, no more than three days old, with this team on it.
+// The same rules as marketOdds() and titleNow() in public/savant-paid.js, word for word in what they decide (tools/savant-gm/market.mjs
+// runs both): this season's board, no more than three days old, with this team on it; and half ours, half theirs.
 function marketOdds(M, team, season, now) {
   const day = M && M.teams && M.season === season && Date.parse(M.day + 'T00:00:00Z'), v = day ? M.teams[team] : null;
   return v == null || !(now - day < 4 * 864e5) ? null : { odds: v, day: M.day, books: M.books, source: M.source, url: M.url };
 }
+function titleNow(ours, M, team, season, now) {
+  if (ours == null) return null;
+  const m = marketOdds(M, team, season, now);
+  return { odds: m ? (ours + m.odds) / 2 : ours, ours, market: m };
+}
+// the seasons' title chances as the page shows them: the one being played as above, and only for the man in charge now
+function titleShown(s) {
+  return Object.entries(s.title_chances || {}).map(([y, q]) => [y, +y > playedTo() && s.active ? titleNow(q, MARKET, code3(s.team), seasonOf(y), Date.now()).odds : q]);
+}
 function nowOdds(s, back) {
-  const Y = Object.keys(s.title_chances || {}).find((y) => +y > playedTo()), ours = s.active && Y ? s.title_chances[Y] : null, at = document.querySelectorAll('.nowodds');
-  const m = ours == null ? null : marketOdds(MARKET, code3(s.team), seasonOf(Y), Date.now()), top = Math.max(ours || 0, m ? m.odds : 0);
+  const Y = Object.keys(s.title_chances || {}).find((y) => +y > playedTo()), ours = s.active && Y ? s.title_chances[Y] : null;
+  const n = titleNow(ours, MARKET, code3(s.team), seasonOf(Y), Date.now()), m = n && n.market, top = n ? Math.max(n.ours, m ? m.odds : 0) : 0;
   const day = m && new Date(m.day + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const row = (k, v, c) => `<div class="no-r"><span>${k}</span><span class="no-t"><i class="${c}" style="width:${(100 * v / Math.max(0.25, top)).toFixed(1)}%"></i></span><b>${place(v)}</b></div>`;
-  at.forEach((el) => {
+  document.querySelectorAll('.nowodds').forEach((el) => {
     el.hidden = top < 0.005;
-    el.innerHTML = el.hidden ? '' : `<h3 class="sh">${esc(team(s.team))}'s title chance, ${seasonOf(Y)}</h3>${row('Our model', ours, 'us')}${m ? row(`Betting markets, ${day}`, m.odds, 'mk') +
-      `<details class="fold"><summary>About the betting number</summary><p>The middle of ${esc(m.books.join(', ').replace(/, ([^,]*)$/, ' and $1'))} on ${day}, with the bookmakers' cut taken out, from <a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.source)}</a>. Our number does not use theirs, and no grade or rank here does.</p></details>` : ''}`;
+    el.innerHTML = el.hidden ? '' : `<h3 class="sh">${esc(team(s.team))}'s title chance, ${seasonOf(Y)}</h3><p class="no-b"><b>${place(n.odds)}</b> <span>${m ? 'The average of our simulation and the betting markets.' : 'From our simulation of the season.'}</span></p>${m ? row('Our simulation', n.ours, 'us') + row(`Betting markets, ${day}`, m.odds, 'mk') +
+      `<details class="fold"><summary>About the betting number</summary><p>The middle of ${esc(m.books.join(', ').replace(/, ([^,]*)$/, ' and $1'))} on ${day}, with the bookmakers' cut taken out, from <a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.source)}</a>. Our simulation does not use it, and no grade or rank here does.</p></details>` : ''}`;
   });
+  document.querySelectorAll('.nowsim').forEach((el) => { el.hidden = !m || top < 0.005; });      // the what-if chart is ours alone
   if (ours == null || MARKET !== undefined || back) return;
-  fetch('/contract-value/market.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((M) => { MARKET = M; if (CUR) nowOdds(CUR.spells[SPELL], true); });
+  fetch('/contract-value/market.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((M) => { MARKET = M; if (!CUR) return; nowOdds(CUR.spells[SPELL], true); if (M && TAB === 'over') timeline(CUR.spells[SPELL]); });
 }
 'use strict';
 // NBA GM Savant — reads /gms/index.json and /gms/g/<gm>.json (pipeline/basketball/gm/build_page.py).
@@ -2510,7 +2522,7 @@ const clip = (t, n) => {        // never inside a name's brackets
 function timeline(s) {
   const svg = $('port'), P = s.portfolio, W = Math.max(300, width(svg)), top = pinned(s), small = W < 600;
   if (!P || P.length < 2) { svg.innerHTML = ''; svg.setAttribute('height', 0); $('portLegend').innerHTML = '<span>Not enough history yet to draw.</span>'; return; }
-  const E = Object.entries(s.title_chances || {}), H = E.length ? 390 : 250, L = 48, R = 10, T = 30, B = 226;
+  const E = titleShown(s), H = E.length ? 390 : 250, L = 48, R = 10, T = 30, B = 226;
   const t = (d) => Date.parse(d), a = t(P[0].date), z = Math.max(t(P[P.length - 1].date), E.length ? t(`${E[E.length - 1][0]}-06-30`) : 0), m = Math.max(...P.map((p) => p.value), 1) * 1.08;
   const x = (d) => L + (W - L - R) * (t(d) - a) / Math.max(1, z - a), y = (v) => B - v / m * (B - T);
   const area = (f, g) => 'M' + P.map((p) => `${x(p.date).toFixed(1)},${y(f(p)).toFixed(1)}`).join('L') + 'L' + P.slice().reverse().map((p) => `${x(p.date).toFixed(1)},${y(g(p)).toFixed(1)}`).join('L') + 'Z';

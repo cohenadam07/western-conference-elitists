@@ -391,7 +391,7 @@ const clip = (t, n) => {        // never inside a name's brackets
 function timeline(s) {
   const svg = $('port'), P = s.portfolio, W = Math.max(300, width(svg)), top = pinned(s), small = W < 600;
   if (!P || P.length < 2) { svg.innerHTML = ''; svg.setAttribute('height', 0); $('portLegend').innerHTML = '<span>Not enough history yet to draw.</span>'; return; }
-  const E = Object.entries(s.title_chances || {}), H = E.length ? 390 : 250, L = 48, R = 10, T = 30, B = 226;
+  const E = titleShown(s), H = E.length ? 390 : 250, L = 48, R = 10, T = 30, B = 226;
   const t = (d) => Date.parse(d), a = t(P[0].date), z = Math.max(t(P[P.length - 1].date), E.length ? t(`${E[E.length - 1][0]}-06-30`) : 0), m = Math.max(...P.map((p) => p.value), 1) * 1.08;
   const x = (d) => L + (W - L - R) * (t(d) - a) / Math.max(1, z - a), y = (v) => B - v / m * (B - T);
   const area = (f, g) => 'M' + P.map((p) => `${x(p.date).toFixed(1)},${y(f(p)).toFixed(1)}`).join('L') + 'L' + P.slice().reverse().map((p) => `${x(p.date).toFixed(1)},${y(g(p)).toFixed(1)}`).join('L') + 'Z';

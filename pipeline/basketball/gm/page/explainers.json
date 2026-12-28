@@ -184,7 +184,7 @@
  "portfolio": {
   "title": "The portfolio",
   "what": "The value of everything his team held, from his first day to his last.",
-  "how": "Every player and pick on the books, projected ten seasons ahead at 5% a year and weighted by expected control, measured each summer and each February. The numbered marks are his three best and three worst moves. Below it, the team's title chance each season.",
+  "how": "Every player and pick on the books, projected ten seasons ahead at 5% a year and weighted by expected control, measured each summer and each February. The numbered marks are his three best and three worst moves. Below it, the team's title chance each season: ours, but for a GM in office this season's is the average of our simulation and the betting markets'.",
   "data": "The transaction ledger, our projection and pick models as of each date.",
   "limits": "A projection, so it moves with every season played. It counts value, not salary."
  },
@@ -353,7 +353,7 @@
   "title": "Titles added",
   "what": "The same sum as wins added, counted in titles.",
   "how": "While he ran the team, each season's titles minus an average team's share (one divided by the number of teams). A season counts half as won and half as the model rated its chance. Plus the titles of the roster he left, minus those of the roster he took over (those players' share of the team's value times the season's titles, ten seasons ahead, half as it looked and half as it turned out), minus the titles of his luck in the draft.",
-  "data": "Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket ({{title_seasons}}): the regular season from the luck-adjusted strength the wins use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. The season under way: the same chance the Value tab on NBA Savant shows, from playing out the rest of the schedule and the playoffs 20,000 times. On December 20 of the last 20 seasons it gave the eventual champion a better chance than our own curve did, on average, though 20 champions are too few to be sure. For seasons to come, a curve of title chance against projected strength fit on earlier seasons.",
+  "data": "Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket ({{title_seasons}}): the regular season from the luck-adjusted strength the wins use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. The season under way: the same simulation the Value tab on NBA Savant uses, from playing out the rest of the schedule and the playoffs 20,000 times. On December 20 of the last 20 seasons it gave the eventual champion a better chance than our own curve did, on average, though 20 champions are too few to be sure. For seasons to come, a curve of title chance against projected strength fit on earlier seasons.",
   "limits": "Until December 2026 only the chance counted, so a GM who won four titles as a slight underdog got little for them. Champions have won again a little more often than their chances said (12 titles against 8.0 expected in the seasons right after one), which supports counting the winning and does not fix how much: the half is a choice. An average team's chance is well below its share, because titles go to the best teams, so GMs of average teams come out a little below zero."
  },
  "titles_produced": {
