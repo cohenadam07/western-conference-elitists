@@ -298,6 +298,7 @@ function careerStats(meta, p, notes) {
         pool_size: m.pool,
         lower_is_better: m.lowerIsBetter,
         seasons_covered: h.part && h.part[m.key] != null ? h.part[m.key] : null,
+        small_sample: !!(h.few && h.few[m.key]),
         what: m.what,
       })
     }
@@ -312,6 +313,7 @@ function careerStats(meta, p, notes) {
       const tags = [
         s.pool_size !== pool ? `pool of ${s.pool_size}` : null,
         s.lower_is_better ? 'lower is better' : null,
+        s.small_sample ? 'small sample' : null,
         s.seasons_covered === covered ? null : s.seasons_covered == null ? `all ${h.seasons} seasons` : `from ${s.seasons_covered} of his ${h.seasons} seasons`,
       ].filter(Boolean)
       L.push(`- ${s.label}: ${s.display} (${s.percentile == null ? 'not ranked' : `${ordinal(s.percentile)} percentile`})${tags.length ? ` [${tags.join('; ')}]` : ''}${s.what ? `. ${s.what}` : ''}`)
@@ -747,9 +749,10 @@ export async function coachingLeaders({ board = 'all', limit = 10 } = {}) {
       value: r.value,
       display: r.display,
       confirmed: b.kind === 'unit' ? r.sure : null,
+      small_sample: !!r.few,
     }))
     L.push('', `${b.title}${b.season ? ` — ${b.season}` : ''} (${b.kind === 'unit' ? 'play-callers' : 'head coaches'}; pool: ${b.pool}, ${b.rows.length} in all${b.rows.length > rows.length ? `, top ${rows.length} shown` : ''})`)
-    for (const r of rows) L.push(`${r.rank}. ${r.name}${r.team ? ` (${r.team})` : ''}${r.confirmed === false ? ' (unconfirmed)' : ''}: ${r.display}`)
+    for (const r of rows) L.push(`${r.rank}. ${r.name}${r.team ? ` (${r.team})` : ''}${r.confirmed === false ? ' (unconfirmed)' : ''}: ${r.display}${b.rows[r.rank - 1].few ? ` [small sample: ${plural(b.rows[r.rank - 1].few, 'season')}]` : ''}`)
     if (b.note) L.push(b.note)
     return { id: b.id, title: b.title, kind: b.kind === 'unit' ? 'unit' : 'coach', season: b.season, pool: b.pool, pool_size: b.rows.length, note: b.note, rows }
   })
@@ -1018,6 +1021,7 @@ export const tools = [
           pool_size: z.number().int(),
           lower_is_better: z.boolean().describe('True when a lower value ranks higher. The percentile is already flipped.'),
           seasons_covered: z.number().int().nullable().describe('Set when the figure is averaged over only some of his seasons.'),
+          small_sample: z.boolean(),
           what: z.string().nullable().describe('The site\'s one-line explanation of the stat.'),
         })).optional(),
         not_shown: z.array(z.object({ key: z.string(), label: z.string(), reason: z.string() })).optional().describe('Career stats the page does not show for him, and why. Not zero.'),
@@ -1114,6 +1118,7 @@ export const tools = [
             value: z.number(),
             display: z.string().describe('As the page prints it.'),
             confirmed: z.boolean().nullable().describe('Unit boards: false when no report names the play-caller.'),
+            small_sample: z.boolean(),
           })),
         })),
         notes: z.array(z.string()),

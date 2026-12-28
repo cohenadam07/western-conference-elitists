@@ -235,7 +235,7 @@ const clean = (m) => String(m || '').replace(/\s+/g, ' ').replace(/https?:\/\/\S
 // EXPLAIN binds the query (reading only Parquet footers, which the next run needs anyway) and names
 // each scan's files and columns. Their compressed size, from the manifest, is what the query would
 // read at most; past the budget the query is refused with a way to narrow it.
-async function planBytes(e, sql, used) {
+export async function planBytes(e, sql, used) {
   const r = await e.con.runAndReadAll(`EXPLAIN (FORMAT json) ${sql}`)
   const plan = JSON.parse(r.getRows()[0][1])
   let bytes = 0
@@ -247,6 +247,10 @@ async function planBytes(e, sql, used) {
     const m = String(info['Scanning Files'] || '').match(/(\d+)\s*\/\s*(\d+)/)
     // Which table this scan is: one the query names, with that many seasons, holding those columns.
     const fits = used.map((k) => e.tables[k]).filter((t) => (!m || t.seasons.length === +m[2]) && proj.every((c) => c === 'season' || t.columns.some(([n]) => n === c)))
+    // B547 (Dec 2026): a scan that projects nothing and filters nothing (count(*)) reads only the footers, and one that
+    // needs only the season reads that column if the file holds it. Both were charged for every column, so a plain row
+    // count of cfb.plays, nfl.plays or nba.shots was refused. A plan with no Projections entry is still charged in full.
+    const none = 'Projections' in info && !filt && proj.every((c) => c === 'season')
     // The columns the scan reads (its projections and filters), at their compressed size in the files
     // it does not skip. DuckDB fetches in larger ranges than one column chunk, so the bytes it really
     // reads run higher on a narrow scan (ANALYSIS.md); the budget is about wide scans, where this is close.
@@ -254,7 +258,7 @@ async function planBytes(e, sql, used) {
     for (const t of fits) {
       const cols = t.columns.map(([n]) => n).filter((c) => proj.includes(c) || new RegExp(`\\b${c}\\b`).test(filt))
       let total = 0
-      for (const s of t.seasons) { const cb = t.colBytes[s]; total += cb ? (cols.length ? cols : Object.keys(cb)).reduce((n, c) => n + (cb[c] || 0), 0) : t.bytes[s] || 0 }
+      for (const s of t.seasons) { const cb = t.colBytes[s]; total += cb && none ? (proj.length ? cb.season || 0 : 0) : cb ? (cols.length ? cols : Object.keys(cb)).reduce((n, c) => n + (cb[c] || 0), 0) : t.bytes[s] || 0 }
       most = Math.max(most, m ? (total * +m[1]) / +m[2] : total)
     }
     bytes += most

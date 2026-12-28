@@ -143,8 +143,17 @@ export async function leaderboard(args) {
     if (args.min_mpg > 0) { const mp = mpgOf(r); if (miss(mp) || mp < args.min_mpg) return false }
     return true
   })
-  const rows = cohort.map((r) => ({ r, v: valOfAll(r, m.key) })).filter((x) => !miss(x.v))
-  rows.sort((a, b) => (m.lowerIsBetter ? a.v - b.v : b.v - a.v))
+  // B518 (Dec 2026): the card marks a stat under its sample line "low sample"; the board ranked it like any other, so a
+  // man with 3.00 points on 2 possessions led it. Those men now follow everyone over the line, marked. A number shown
+  // where it is likely to settle is not one of them. The page's lbLow() is the same rule.
+  const lowOf = (r, key) => {
+    const mt = meta.metrics.find((x) => x.key === key)
+    if (mt && mt.ext) { const c = extCell(r, key); return !!(c && c[3] != null && mt.lowSampleBelow && c[3] < mt.lowSampleBelow) }
+    if (windowKey === 'season' || whole.has(key)) return !(settling && r.settle && r.settle[key]) && (r.low || []).includes(key)
+    return !!(r.w && r.w[windowKey] && (r.w[windowKey].low || []).includes(key))
+  }
+  const rows = cohort.map((r) => ({ r, v: valOfAll(r, m.key), low: lowOf(r, m.key) })).filter((x) => !miss(x.v))
+  rows.sort((a, b) => a.low - b.low || (m.lowerIsBetter ? a.v - b.v : b.v - a.v))
   const top = rows.slice(0, args.top || 25)
   // lbPct(): against the filtered cohort (the page's default) or every qualified player
   const ageMode = AGE_POOLS[args.basis] || null
@@ -179,12 +188,13 @@ export async function leaderboard(args) {
       // B89: a row names its pool only when that pool is there to rank him in; otherwise it says why not
       ...(ageMode ? { pool: ai && ageDocs.get(a) ? ai.label : null } : {}),
       ...(ageMode && !(ai && ageDocs.get(a)) ? { pool_missing: a == null ? 'age_unknown' : !ageIndex ? 'not_loaded' : !ai ? 'too_few' : 'not_loaded' } : {}),
+      low_sample: x.low,
       still_settling: est ? { actual: r.m[m.key][0], display: display(m.unit, r.m[m.key][0], r.m[m.key][1]) } : null,
       ...(m.ext && xcells && extCell(r, m.key)?.[4] === 'floor' ? { at_most: true } : {}),
       ...bandOf(r, m, x.v),
       url: cardUrl(r.id),
     }
-    if (extra.length) out.columns = extra.map((c) => { const v = valOfAll(r, c.key); return { key: c.key, label: c.label, value: miss(v) ? null : v, display: display(c.unit, v, lgOf(r, c.key)), percentile: miss(v) ? null : percentile(v, poolOf(c.key), c.lowerIsBetter), ...bandOf(r, c, v) } })
+    if (extra.length) out.columns = extra.map((c) => { const v = valOfAll(r, c.key); return { key: c.key, label: c.label, value: miss(v) ? null : v, display: display(c.unit, v, lgOf(r, c.key)), low_sample: !miss(v) && lowOf(r, c.key), percentile: miss(v) ? null : percentile(v, poolOf(c.key), c.lowerIsBetter), ...bandOf(r, c, v) } })
     return out
   })
   const notes = [
@@ -204,6 +214,8 @@ export async function leaderboard(args) {
   const wholeSeason = windowKey === 'season' ? [] : [m, ...extra].filter((x) => x.season_only)
   const wholeNote = `${wholeSeason.map((x) => x.label).join(', ')}: full-season number${wholeSeason.length > 1 ? 's' : ''} for ${season}, with no ${WINDOW_TEXT[windowKey]} version.`
   if (wholeSeason.length) notes.push(wholeNote)
+  const lows = rows.filter((x) => x.low).length
+  if (lows) notes.push(`${lows} of the ${rows.length} are under this stat's sample line${m.lowSampleBelow ? ` (${m.lowSampleBelow.toLocaleString('en-US')}${m.settle && m.settle.unit ? ` ${m.settle.unit}` : ''})` : ''}; they are ranked after everyone over it and marked "low sample".`)
   if (m.lowerIsBetter) notes.push('Lower is better for this stat, so the board runs low to high.')
   if (m.neutral) notes.push(`${NEUTRAL_TEXT} The board runs from the most of it to the least.`)
   if (players.some((p) => p.at_most)) notes.push(`at_most: ${NOTE_TEXT.floor}.`)
@@ -216,8 +228,8 @@ export async function leaderboard(args) {
   if (!players.length) return { structured, text: `No players to rank by ${m.label} with these filters in ${season}.${wholeSeason.length ? ` ${wholeNote}` : ''}` }
   const L = [`${m.label}${m.lowerIsBetter ? ' (lower is better)' : ''}: NBA Savant leaderboard, ${windowKey === 'season' || m.season_only ? season : `${season}, ${WINDOW_TEXT[windowKey]}`}${pos !== 'All' ? `, ${PEERS[pos]}` : ''}`]
   for (const p of players) {
-    const cols = (p.columns || []).map((c) => `${c.label} ${c.display}${rangeText(c.range_90)}${c.percentile == null ? '' : ` (${ordinal(c.percentile)})`}`).join('; ')
-    L.push(`${p.rank}. ${p.name} (${p.team}, ${p.position}) ${p.display}${rangeText(p.range_90)}${p.percentile == null ? '' : ` (${ordinal(p.percentile)} pct)`}${p.still_settling ? ` [likely to settle; ${p.still_settling.display} so far]` : ''}${cols ? `. ${cols}` : ''}`)
+    const cols = (p.columns || []).map((c) => `${c.label} ${c.display}${c.low_sample ? '*' : ''}${rangeText(c.range_90)}${c.percentile == null ? '' : ` (${ordinal(c.percentile)})`}`).join('; ')
+    L.push(`${p.rank}. ${p.name} (${p.team}, ${p.position}) ${p.display}${rangeText(p.range_90)}${p.percentile == null ? '' : ` (${ordinal(p.percentile)} pct)`}${p.low_sample ? ' [low sample]' : ''}${p.still_settling ? ` [likely to settle; ${p.still_settling.display} so far]` : ''}${cols ? `. ${cols}` : ''}`)
   }
   L.push('', ...notes)
   if (what) L.push(`${m.label}: ${what}`)
