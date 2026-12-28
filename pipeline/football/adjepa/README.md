@@ -44,7 +44,8 @@ The parts of the first three and of kicks sit on the card as `axs`, a punter's a
   half of the games, so his own play is not in it.
 - **Not built.** EPA allowed while a defender is on the field: it did not follow him to a new team (.03), even with his
   teammates taken out. Single offensive linemen: five men share every play and the data cannot split them.
-- The charting comes out after the plays. A game not charted yet is left out for everyone in it. A man charted in a game
+- The charting comes out after the plays. A game nobody has charted (`pfr_charted.py`:
+  no target, hurry or hit in it, whatever sacks it has) is left out for everyone in it. A man charted in a game
   where the lineups never list him keeps what he was charted with.
 
 ## How it works

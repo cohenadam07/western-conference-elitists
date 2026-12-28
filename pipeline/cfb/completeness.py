@@ -42,10 +42,10 @@ def season_row(y, games):
     ru = d[(d.cat == "rush") & ~d.f_kneel]
     sk = p[p.f_sack]
     it = p[p.f_int]
-    r["passer_id"] = pct(att.passer.notna().sum(), len(att))
-    r["receiver_id_comp"] = pct(comp.receiver.notna().sum(), len(comp))
-    r["receiver_id_inc"] = pct(inc.receiver.notna().sum(), len(inc))
-    r["rusher_id"] = pct(ru.rusher.notna().sum(), len(ru))
+    r["passer_id"] = pct((att.passer > 0).sum(), len(att))          # a negative id is ESPN's "team", not a man (B552)
+    r["receiver_id_comp"] = pct((comp.receiver > 0).sum(), len(comp))
+    r["receiver_id_inc"] = pct((inc.receiver > 0).sum(), len(inc))
+    r["rusher_id"] = pct((ru.rusher > 0).sum(), len(ru))
     r["sack_def_id"] = pct((sk.sack1.notna() | sk.skby1.notna()).sum(), len(sk))
     r["int_def_id"] = pct((it.int_by.notna() | it.pdef1.notna()).sum(), len(it))
     pb = d[d.f_pbu | d.pbu_by.notna() | d.pdef1.notna()]

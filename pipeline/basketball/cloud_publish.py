@@ -43,6 +43,12 @@ def finals(season, cache):
     return [(g, d) for g, d, st, stype in evs if st == "STATUS_FINAL" and stype in (2, None)]
 
 
+def prev_through(days, through):
+    """The last day with a finished game before `through`, or None. days: each final's date."""
+    before = [str(d)[:10] for d in days if through and str(d)[:10] < through]
+    return max(before) if before else None
+
+
 def check(site, season, cache, force=False):
     if force:
         print("scheduled run: refreshing regardless")
@@ -166,13 +172,15 @@ def stage(site, run, season, cache):
         last = dt.datetime.fromisoformat(beat["last_ok"])
     except Exception:  # noqa
         last = None
-    games = sorted(str(g) for g, _ in finals(season, cache))
+    fin = finals(season, cache)
+    games = sorted(str(g) for g, _ in fin)
+    through = through or beat.get("through")
     sha = os.environ.get("TRACKING_SHA") or beat.get("tracking_sha")
     if changed or last is None or (now - last).total_seconds() > 20 * 3600 or games != beat.get("games") \
             or sha != beat.get("tracking_sha"):
         os.makedirs(os.path.join(site, "data"), exist_ok=True)
         json.dump({"last_ok": now.isoformat(timespec="seconds"), "season": season,
-                   "through": through or beat.get("through"), "source": "cloud (ESPN)",
+                   "through": through, "prev_through": prev_through((d for _, d in fin), through), "source": "cloud (ESPN)",
                    "tracking_sha": sha, "games": games},
                   open(os.path.join(site, "data", "savant-refresh.json"), "w"), indent=1)
     print("changed: " + (", ".join(changed) if changed else "nothing"))
