@@ -162,7 +162,7 @@ jobs:
           tools/savant-mcp/skills.mjs tools/savant-mcp/listen.mjs
       - name: The Data Room
         if: always()
-        run: node --test --test-concurrency=1 tools/dataroom/check.mjs tools/dataroom/analysis_tables.mjs
+        run: node --test --test-concurrency=1 tools/dataroom/check.mjs tools/dataroom/analysis_tables.mjs tools/dataroom/health_slate.mjs
       - name: The Stat Ledger and the Python checks
         if: always()
         run: |
