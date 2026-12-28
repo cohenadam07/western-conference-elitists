@@ -114,6 +114,18 @@ def mult_values(df, c, keys=None):
     return out, fac
 
 
+def level_at(rate, b, w):
+    """The level that makes the published rates, none below zero, average the league's own over everyone's chances (B569:
+    lifting the men under zero after the level was set raised the average, by 1.7% in an opening week of blocks and free throws)."""
+    lv = rate - float(np.average(b, weights=w))
+    for _ in range(200):
+        gap = rate - float(np.average(np.maximum(lv + b, 0.0), weights=w))
+        lv += gap
+        if abs(gap) < 1e-13:
+            break
+    return lv
+
+
 def reg_values(df, c, keys=None, damp=1.0):
     """Regression terms: {key: Series by eid} (league + player term), and opponent effects."""
     out, eff = {}, {}
@@ -139,7 +151,9 @@ def reg_values(df, c, keys=None, damp=1.0):
         # only the men's part was kept, so nearly everyone came out above his raw rate (2025-26 college scoring .189
         # raw, .212 adjusted). The level is the league's own: over all chances the adjusted rates average the raw one.
         # Over every game: free throws in a game with no shot count in the raw free-throw rate, and the fit has no row for them.
-        level = nn.sum() / dd[m].sum() - float(np.average(b[pc], weights=dd[m]))
+        # A man with free throws and no shot all season has no free-throw rate, so his free throws are not in the average (B569).
+        rated = np.isin(pl.codes, pc)
+        level = level_at(nn[rated].sum() / dd[m].sum(), b[pc], dd[m])
         # a rate is a count over a count: the regression's term can dip below zero on a thin sample
         # B132 (Dec 2026): a player with no chances for the rate (no game with dd > 0) has an all-zero column, so
         # lsqr gives him 0 and he came out as exactly the league rate: a qualified big with no threes read 34.2%

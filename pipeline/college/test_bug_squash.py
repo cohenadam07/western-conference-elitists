@@ -608,6 +608,16 @@ class B524Level(unittest.TestCase):
         AJ, v = self.values(df, c)
         self.assertTrue(AJ.level_gate(df, c, {"pts": v["pts"] * 1.06}))
 
+    def test_the_level_holds_when_men_are_lifted_to_zero(self):      # B569, made-up rates
+        import numpy as np
+
+        import adjust as AJ
+        b, w = np.array([-.05, -.02, 0.0, .09]), np.array([10.0, 10.0, 30.0, 10.0])
+        lv = AJ.level_at(.02, b, w)
+        self.assertAlmostEqual(float(np.average(np.maximum(lv + b, 0.0), weights=w)), .02, 10)
+        self.assertLess(lv + b[0], 0)                                # the case: he is under zero before the lift
+        self.assertAlmostEqual(AJ.level_at(.5, b, w), .5 - float(np.average(b, weights=w)), 12)      # nobody under zero: the plain level
+
     def test_a_season_that_never_recorded_a_stat_has_no_value_for_it(self):
         """2009-10 has no play-by-play: nobody has a shot at the rim on record. The rebuild stopped on it (Dec 28 2026)."""
         import adjust as AJ
@@ -675,6 +685,30 @@ class B530DeletedShooter(unittest.TestCase):
     def test_a_whole_play_is_left_alone(self):
         self.assertEqual(self.ath("Jamarius Burton made Layup. Assisted by Nike Sibande.", ["1", "2"]), ["1", "2"])
         self.assertEqual(self.ath("Jamarius Burton Turnover.", [], shooting=False), [])
+
+
+class B530CreditGate(unittest.TestCase):
+    """The publish gate sees shots landing on the wrong man: his baskets in the plays leave the box score's."""
+
+    def far(self, *men, ok="1"):
+        import pandas as pd
+
+        import audit_shotstats as AU
+        return AU.credit(pd.DataFrame([{"gid": "1", "eid": e, "b_fgm": b, "c_fgm": c, "g_fgm": g} for e, b, c, g in men]), {ok})
+
+    def test_the_deleted_man_and_his_passer(self):        # made-up men and counts
+        self.assertEqual(self.far(("1", 40, 0, 0), ("2", 40, 60, 0), ("3", 40, 30, 9)), [("1", 40, 0), ("2", 40, 60)])
+
+    def test_garbage_time_counts_and_small_samples_do_not(self):
+        self.assertEqual(self.far(("1", 25, 5, 20), ("2", 19, 0, 0)), [])
+
+    def test_a_game_left_out_of_the_stats_is_left_out_here(self):
+        self.assertEqual(self.far(("1", 40, 80, 0), ok="2"), [])
+
+    def test_a_season_of_them_stops_the_publish(self):
+        import audit_shotstats as AU
+        src = open(AU.__file__).read()
+        self.assertIn('if len(far) > CREDIT["most"]:\n            probs.append(line)', src)
 
 
 class B532Samples(unittest.TestCase):
