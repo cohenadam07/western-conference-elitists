@@ -378,7 +378,8 @@ test('1.5.0: every team stat has a D1 rank from one rule, and the page and the c
   assert.match(text, new RegExp(`Schedule: opponents' average net ${duke.sos} \\(${R.sos.rank}\\w\\w hardest of ${R.sos.of}\\)`))
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
   assert.match(html, /var RK=M\.teamRanks\(tb,r\)/, 'the page ranks with the shared rule')
-  assert.match(html, /Ranks are among the '\+nD\+' D1 teams in '\+esc\(sn\)\+'/, 'the page names the pool')
+  assert.ok(html.includes("' of '+x.of+' D1':'not ranked'"), 'every rank in the tiles names its pool')
+  assert.ok(html.includes("'Where the team stands on each number among the '+nD+' D1 teams in '+sn+'. 1st is best, except where"), 'and the explainer says which way each rank runs')
   for (const k of ['efg', 'tov', 'orb', 'ftr', 'rim', 'mid', 'three', 'oefg', 'otov', 'oorb', 'oftr', 'orim', 'omid', 'othree']) assert.ok(html.includes(`ff('${k}')`), `four factors: ${k} has its rank`)
 })
 
@@ -427,8 +428,8 @@ test('1.5.0: CBB Coaching Savant shows the surname, never Jr. or II', () => {
 // ---- bug squash wave 1 (Dec 8 2026) ----
 test('B51: the page names no market rating where there is no line', () => {
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
-  assert.ok(html.includes("r.market!=null?' The market has them at '"), 'the team sentence says the market only where there is one')
-  assert.ok(!html.includes("on a neutral floor. The market has them at '+sg(r.market)"), 'the bare sentence printed "The market has them at — points"')
+  assert.ok(html.includes("(r.market!=null?'<div class=\"kpi\"><div class=\"k\">Market</div>") && html.includes('<div class="v">No line</div><div class="s">no closing lines on file</div>'), 'the tile gives the market only where there is one, and says so where there is not')
+  assert.ok(!html.includes('The market has them at'), 'the bare sentence printed "The market has them at — points"')
   assert.ok(html.includes("c[0]==='market'?'no line'"), 'the teams table says "no line"')
 })
 

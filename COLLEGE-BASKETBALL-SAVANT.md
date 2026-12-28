@@ -4,7 +4,7 @@
 
 How many points per 100 possessions better than an average D1 player a man makes his team, at any position, split into
 offense and defense that add up to it. Stats `prtg`, `prtg_o`, `prtg_d`; the Player ratings page (`/cbb-savant#ratings`, where
-the Players tab opens); a tile and "What his rating is made of" on the card; Leaders, the Lab and the connector,
+the Leaders tab opens); a tile and "What his rating is made of" on the card; Leaders, the Lab and the connector,
 which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; Adam, Dec 27). Savant value, the All-Savant Teams and every past honour are untouched.
 
 - **Code:** `pipeline/college/player_rating.py` (its docstring is the method), weights in `seed/player_rating.json`.
@@ -44,12 +44,21 @@ which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; A
 ### Three lists, three questions (Dec 27, 2026)
 
 Adam, Dec 27: "player ratings don't need to be on a tab called all savant", and the difference has to be "explained concisely and compellingly".
-The Players tab opens the player ratings; the Top 20 is a page beside them; All-Savant holds only the All-Savant Teams. The home screen is
-the CBB Savant name, and its second card is the top of the player ratings (it was RAPM). Every old address still works.
+The menu has four tabs (Adam, Dec 28: "we don't need a button for players", and "a little more streamlined and simple in path"). Leaders opens the
+player ratings, with the Top 20 and Every stat (the old Leaders page) on a switch beside them. Teams, Predictions and All-Savant are the others.
+Compare is reached from a player's page and from Every stat. The home screen is the CBB Savant name, and its second card is the top of the player
+ratings (it was RAPM). Every old address still works.
+
+All-Savant is teams, not a list (Adam, Dec 28: "I liked the all savant as teams"): the three national fives as cards on one page, the conference
+and freshman teams behind a switch, each card a link to the player.
+
+Small print is behind an "i" beside a card's title (`tuck`, `05h-lists.js`; Adam, Dec 28: "a lot of like fine text I think we should eliminate or
+hide"). What a reader must not miss carries the class `keep` and stays out: a small sample, a stat not tracked, the pool the percentiles are ranked
+in. A new note in a card is tucked away by itself unless it has `keep`. The Predictions pages are not touched by it.
 
 All three pages open the same way (`05h-lists.js`), in the words Adam picked: who's the best (rating), who's having the best season
-(Top 20), who's earned it (All-Savant). No player is featured up there (Adam, Dec 28: "Why is just Dior Johnson and big?"): any row opens on that
-player's place on all three lists (`places`, `public/savant-cbb.js`), drawn as the sliders of the CBB Savant mark. The look is Liquid Glass in CBB
+(Top 20), who's earned it (All-Savant). No player is featured up there (Adam, Dec 28: "Why is just Dior Johnson and big?"): any row on
+the ratings and the Top 20 opens on that player's place on all three lists (`places`, `public/savant-cbb.js`), drawn as the sliders of the CBB Savant mark. The look is Liquid Glass in CBB
 Savant's own colours, Adam's pick on Dec 28 out of eight mock-ups: every panel is glass over the mark drawn large, and its two dots slide when the
 list changes. "How the lists differ" opens a sheet on how the two numbers are built and what each predicts:
 

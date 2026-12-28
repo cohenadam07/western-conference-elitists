@@ -1,7 +1,7 @@
 /* ---------- three lists, three questions ---------- */
-/* The Player ratings, the Top 20 and the All-Savant Teams each rank players and answer different questions. Every one of the three
-   pages opens the same way: a switch between the lists, then the page's own question as the headline (the wording is Adam's pick,
-   Dec 27, 2026). No player is featured up there; tapping any player in a list opens his place on all three (savant-cbb.js, places).
+/* The Player ratings, the Top 20 and the All-Savant Teams each rank players and answer different questions. Each opens with its own
+   question as the headline (the wording is Adam's pick, Dec 27, 2026). The first two and Every stat are the Leaders tab, with a switch
+   between them; All-Savant is a tab of its own (his ask, Dec 28). No player is featured up there; tapping any player in a list opens his place on all three (savant-cbb.js, places).
    How each number is built and what it is better at telling you is in the sheet; the claims are tested in tools/savant-cbb/lists.mjs. */
 function astOf(sn){return load('allsavant/'+sn+'.json').catch(function(){return null;});}
 var LISTS=[['ratings','Player ratings'],['top-20','Top 20'],['all-savant','All-Savant']];
@@ -9,12 +9,14 @@ function listWords(over){
   return over?[['Who was the best?','How good he was that season, and our best guess at what came next.'],['Who had the best season?','How good he was, times how much he played.'],['Who earned it?','What he produced that season, against everyone at his position. No votes, no hype.']]
     :[['Who’s the best?','How good he is right now, and our best guess at what’s next.'],['Who’s having the best season?','How good he is, times how much he’s played.'],['Who’s earned it?','What he’s produced this season, against everyone at his position. No votes, no hype.']];
 }
-/* more: a link of the page's own, beside the button */
+var LEAD=LISTS.slice(0,2).concat([['leaders','Every stat']]);
+/* cur: 'ratings', 'top-20', 'all-savant' or 'leaders'. more: a link of the page's own, beside the button */
 function listTop(cur,more){
   var sn=S.season,W=listWords(seasonOver(sn)),k=LISTS.map(function(l){return l[0];}).indexOf(cur);
-  document.body.dataset.list=k;   // where the two dots behind the glass rest
-  return '<nav class="lsw gls" aria-label="Player lists">'+LISTS.map(function(l,i){return '<a href="#'+l[0]+'"'+(i===k?' aria-current="page"':'')+'>'+l[1]+'</a>';}).join('')+'</nav>'
-    +'<header class="lhd gls"><h1><span class="vh">'+LISTS[k][1]+': </span>'+W[k][0]+'</h1><p>'+W[k][1]+'</p><div class="lhb"><button type="button" class="cap" data-sheet="how" aria-haspopup="dialog">How the lists differ</button>'+(more||'')+'</div></header>'+howSheet(sn,W);
+  document.body.dataset.list=k<0?3:k;   // where the two dots behind the glass rest
+  var every=k<0?['Every stat','Pick any number and see who leads D1 in it.']:W[k],name=k<0?'Leaders':LISTS[k][1];
+  return (cur==='all-savant'?'':'<nav class="lsw gls" aria-label="Leaders">'+LEAD.map(function(l){return '<a href="#'+l[0]+'"'+(l[0]===cur?' aria-current="page"':'')+'>'+l[1]+'</a>';}).join('')+'</nav>')
+    +'<header class="lhd gls"><h1><span class="vh">'+name+': </span>'+every[0]+'</h1><p>'+every[1]+'</p><div class="lhb">'+(k<0?'':'<button type="button" class="cap" data-sheet="how" aria-haspopup="dialog">How the lists differ</button>')+(more||'')+'</div></header>'+(k<0?'':howSheet(sn,W));
 }
 /* What the glass has behind it: CBB Savant's own mark, two sliders with a blue dot and a red one, drawn across the window. It sits
    outside the view, so the dots can slide when the list changes. Only the three list pages show it (03f-lists.css). */
@@ -73,3 +75,24 @@ function pick(id,label,opts,v){return '<label class="ctl" for="'+id+'"><span cla
 function listHead(title,sub,sn,menus){
   return '<div class="lh"><div><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+'</div><div class="lhm">'+(menus||'')+pick('hseason','Season',IDX.seasons.map(function(x){return [x.season,x.season];}).reverse(),sn)+'</div></div>';
 }
+/* ---------- small print ---------- */
+/* How a number was counted, where it comes from and what it takes to settle are worth having and not worth reading twice, so a card
+   keeps them behind the i beside its title. What a reader must not miss stays out (class keep): a small sample, a stat not tracked,
+   the pool the percentiles are ranked in. The Predictions pages do their own. */
+var NOTES={};   // the cards a reader has opened, by title
+function tuck(root){
+  root.querySelectorAll('section.card').forEach(function(c){
+    var h=c.querySelector('.hd>h2'),n=0;if(!h)return;
+    c.querySelectorAll('.ctxnote,.pool-n,.hd>span.meta,p.meta,.pl>small,h3>small,.tbl td:first-child small').forEach(function(x){
+      if(x.classList.contains('keep')||x.closest('details,.exp')||(x.tagName==='SMALL'&&!x.closest('.pl')&&x.textContent.length<15)||/^CONTEXT/.test(x.textContent))return;
+      x.classList.add('fine');n++;
+    });
+    if(!n)return;
+    var k=h.textContent,on=!!NOTES[k];c.classList.toggle('notes',on);
+    h.insertAdjacentHTML('afterend','<button type="button" class="ib" data-notes="'+esc(k)+'" aria-expanded="'+on+'" aria-label="About these numbers: '+esc(k)+'">i</button>');
+  });
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-notes]');if(!b)return;
+  var on=NOTES[b.dataset.notes]=!NOTES[b.dataset.notes];b.setAttribute('aria-expanded',on);b.closest('.card').classList.toggle('notes',on);
+});

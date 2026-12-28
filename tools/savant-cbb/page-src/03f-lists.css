@@ -93,6 +93,23 @@ body[data-list="2"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 .ap .posn summary::before{content:"";flex:none;width:8px;height:8px;margin-right:2px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg)}
 .ap .posn[open] summary::before{transform:rotate(135deg)}
 .ap .posn[open]{padding-bottom:10px}
+/* the All-Savant Teams: five cards, the photo on the card and not over the page */
+.ap .five{padding-bottom:22px}
+.ap .five .lh{align-items:center;margin-bottom:14px}
+.ap .five .lh h2{font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.022em}
+.ap .ast-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0;padding:0;overflow:visible}
+.ap .ast-card{border:0;border-radius:20px;background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.9),0 10px 22px -14px rgba(23,38,61,.4)}
+.ap .ast-por{background:linear-gradient(180deg,rgba(34,57,90,.05),rgba(34,57,90,.2))}
+.ap .ast-por::before{display:none}
+.ap .ast-pos{top:9px;left:10px;padding:0 9px;border-radius:99px;background:rgba(255,255,255,.86);color:var(--hue);font-size:12px;line-height:22px}
+.ap .ast-init{color:rgba(34,57,90,.45)}
+.ap .ast-body{padding:11px 13px 13px}
+.ap .ast-first{font-size:13.5px}
+.ap .ast-last,.ap .ast-last.long,.ap .ast-last.xlong{font-family:inherit;font-size:18px;line-height:1.15;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+.ap .ast-last.xlong{font-size:16px}
+.ap .ast-meta{margin:4px 0 10px;font-size:13px;color:var(--muted)}
+.ap .ast-rule,.ap .ast-unit{display:none}
+.ap .ast-num{margin-top:auto;font:600 22px var(--fig);letter-spacing:-.03em;color:var(--hue)}
 /* the award */
 .poy{display:flex;align-items:center;gap:14px;margin:12px 0 0;padding:14px 28px;border-radius:28px;color:inherit;text-decoration:none}
 .poy:hover{text-decoration:none}.poy:hover em{text-decoration:underline}
@@ -140,7 +157,24 @@ body[data-list="2"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 .back::before{content:"";width:8px;height:8px;border:solid;border-width:0 0 2px 2px;transform:rotate(45deg)}
 .back:hover{text-decoration:underline}
 .nav::before{display:none}
+/* small print, behind the i beside a card's title (05h-lists.js, tuck) */
+.card:not(.notes) .fine{display:none}
+.card.notes .fine{font-size:13px;line-height:1.45}
+.ib{flex:none;align-self:center;position:relative;display:grid;place-items:center;width:20px;height:20px;margin-right:auto;padding:0;border:1.4px solid var(--muted);border-radius:50%;background:none;color:var(--muted);font:600 12.5px/1 var(--fig);cursor:pointer}
+.ib::after{content:"";position:absolute;inset:-11px}   /* a thumb-sized target */
+.ib:hover,.ib[aria-expanded="true"]{border-color:var(--hue);background:var(--hue);color:#fff}
+.ib:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.hd:has(>.ib)>h2{max-width:calc(100% - 38px)}
+.foot p:first-child{display:flex;flex-wrap:wrap;gap:0 18px}
+.foot summary{display:inline-flex;align-items:center;min-height:40px;cursor:pointer}
+.ap .lst.card{border:0}
 @media (max-width:760px){
+  /* a five as it lines up: guards, then wings and forwards, then the center */
+  .ap .ast-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ap .ast-card{grid-column:span 2}
+  .ap .ast-card:nth-child(5){grid-column:2/4}
+  .ap .five .lh{flex-direction:row}
+  .ap .five .lh:has(.lhm>:nth-child(2)){flex-direction:column;align-items:stretch}
   /* the tab bar floats, a sheet of glass on every page */
   .nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:4px 6px;border:0;border-radius:99px;background:linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.72));-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);box-shadow:0 14px 32px -10px rgba(23,38,61,.36),0 1px 2px rgba(23,38,61,.12)}
   .nav::before{display:block}

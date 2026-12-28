@@ -19,10 +19,13 @@ const seasons = readdirSync(path.join(CBB, 's')).map((f) => f.slice(0, 7)).sort(
 const current = read('index').current
 const docs = new Map(seasons.map((s) => [s, read('s/' + s)]))
 
-test('the Players tab opens the player ratings, and All-Savant holds only the All-Savant Teams', () => {
+test('four tabs: Leaders opens the player ratings, and All-Savant holds only the All-Savant Teams', () => {
   const nav = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')))
   assert.deepEqual([...nav.matchAll(/href="#([^"]+)" data-k="([^"]+)"/g)].map((m) => [m[1], m[2]]),
-    [['ratings', 'players'], ['teams', 'teams'], ['predictions', 'predictions'], ['all-savant', 'allsavant'], ['leaders', 'leaders'], ['compare', 'compare']])
+    [['ratings', 'leaders'], ['teams', 'teams'], ['predictions', 'predictions'], ['all-savant', 'allsavant']])
+  assert.ok(!/cur:'(players|compare)'/.test(html), 'no page lights up a tab that is gone')
+  assert.ok(html.includes("LISTS.slice(0,2).concat([['leaders','Every stat']])"), 'the ratings, the Top 20 and every other stat share the Leaders tab')
+  assert.equal(html.match(/href="#compare"/g).length, 2, 'Compare is reached from a player and from Every stat')
   assert.equal(html.match(/cur:'allsavant'/g).length, 1, 'one page lights up the All-Savant tab')
 })
 
@@ -31,7 +34,7 @@ test('every address that was public before the tabs moved still opens its own pa
     assert.ok(html.includes(`else if(h==='${h}')p=${f}();`), h)
     assert.ok(html.includes(`function ${f}(`), f)
   }
-  for (const k of ['ratings', 'top-20', 'all-savant']) assert.ok(html.includes(`listTop('${k}'`), `${k} says how the three lists differ`)
+  for (const k of ['ratings', 'top-20', 'all-savant', 'leaders']) assert.ok(html.includes(`listTop('${k}'`), `${k} says how the three lists differ`)
   assert.ok(html.includes('href="#ratings/why"') && html.includes('class="back" href="#ratings"'), 'Why it matters can be reached, and left')
 })
 
@@ -92,9 +95,22 @@ test('every season: the places, counted a second way, and the All-Savant Teams a
   console.log(`${men} players' places checked in ${docs.size} seasons`)
 })
 
+test('the All-Savant Teams are teams: three fives as cards, each card his page', () => {
+  const f = html.slice(html.indexOf('function vAllSavant(){'), html.indexOf('function vTeams('))
+  for (const k of ['1', '2', '3']) assert.ok(f.includes(`t.national['${k}']`), `team ${k} is on the page`)
+  assert.ok(f.includes('row.map(function(x,i){return astCard(x,i,sn);})') && !f.includes('listRow('))
+})
+
+test('small print is behind the i, and what a reader must not miss is not', () => {
+  assert.ok(html.includes("if(r.cur!=='predictions')tuck($('#view'))") && html.includes('.card:not(.notes) .fine{display:none}'))
+  assert.ok(html.includes("if(x.classList.contains('keep')"))
+  for (const s of ['class="meta keep">\'+esc(label)', 'class="ctxnote keep">Small sample.', 'class="pool-n keep">Partial season', 'class="small keep">Early'.replace('small keep', 'keep'), 'is a box-score season: shot zones']) assert.ok(html.includes(s), s)
+  assert.ok(!/class="pool-n"[^>]*>'\+esc\(sn\)\+' is a box-score season/.test(html), 'what a season did not track stays out')
+})
+
 test('no player is featured above a list: any row opens on his own three places', () => {
   assert.ok(!html.includes('One player, three answers'))
-  assert.equal(html.match(/listRow\(\{/g).length, 3, 'the three lists share one row')
+  assert.equal(html.match(/listRow\(\{/g).length, 2, 'the two lists share one row')
   assert.ok(html.includes('<details data-place="') && html.includes('<summary class="lr">') && html.includes('M.places(d,ast)'))
   assert.ok(html.includes("’s full page</a>'"), 'and leads to his page')
 })
@@ -103,7 +119,8 @@ test('a long list keeps its glass: the blur is a window-sized lens, never on the
   const css = html.slice(html.indexOf('<style'), html.lastIndexOf('</style>')), rule = (sel) => css.match(new RegExp('\\n\\' + sel + '\\{([^}]*)\\}'))[1]
   assert.ok(!/backdrop-filter|mask/.test(rule('.lst')), 'phones stop blurring behind a panel this tall')
   assert.ok(/position:sticky/.test(rule('.lens i')) && /height:100lvh/.test(rule('.lens i')) && /backdrop-filter:blur/.test(rule('.lens i')))
-  assert.equal(html.match(/'<section class="([^"]*)"><div class="lens"/)[1], 'lst', 'and the list panel does not take the small panels’ glass')
+  const panels = [...html.matchAll(/<section class="([^"]*)"><div class="lens"/g)].map((m) => m[1])
+  assert.deepEqual(panels, ['lst five', 'lst card', 'lst'], 'and no tall panel takes the small panels’ glass')
 })
 
 // "What a team loses when he sits. Across more than 6,000 absences of three games or more, it tracked the drop closer than the rating did."
