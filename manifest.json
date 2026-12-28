@@ -243069,6 +243069,686 @@
 "params": {
 "game_id": "0021800477"
 }
+},
+"d50985fbd3e1021c935246ce5836d231": {
+"frame": 0,
+"name": "BallScreensTeam",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals"
+}
+},
+"a5ca0604dd0293df7eb078edbc4d9d47": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612737"
+}
+},
+"8c6cf061a37df40b82fd7c331507be39": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612738"
+}
+},
+"868035254cc976f747485cdf869bb110": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612739"
+}
+},
+"af6013212971c67faea4d23b93b40d45": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612740"
+}
+},
+"a6dc51eaf48a3888b18e8bbd3ce81c20": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612741"
+}
+},
+"9a947e72501fa1e86fe615d79f583901": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612742"
+}
+},
+"50f29fb9b480721ceb4d97102aea53e6": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612743"
+}
+},
+"d4389946ff5faf17f900fcebd1e47638": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612744"
+}
+},
+"0b35b19fa76498b44f46c4a466cae4eb": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612745"
+}
+},
+"730945516dbb0722c1a73f9668919f1d": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612746"
+}
+},
+"e5357b1d0f2acc0eb13494824a713279": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612747"
+}
+},
+"5d026b5227eda596d74e77a37c6452c5": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612748"
+}
+},
+"bab682e3fcc1288ede009818d5a9339c": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612749"
+}
+},
+"eb8af1e6faaf81433d86895ea1eb6d1b": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612750"
+}
+},
+"817245110da5b790ed912219a3b87a37": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612751"
+}
+},
+"c3d74f7f642840085414146ee92af660": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612752"
+}
+},
+"fefa1b46620b128e641b22061412d120": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612753"
+}
+},
+"697d7ae29bd3de6cae15aff8eb14c80a": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612754"
+}
+},
+"6a16acc77f5867c986b71ee4139c45a4": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612755"
+}
+},
+"9c487ff8a5f9ae1c8d8c57b330a592dd": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612756"
+}
+},
+"72b620103d2db996492cbf86fcd80e42": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612757"
+}
+},
+"21ec4f880858b7b768e85aaecbb45834": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612758"
+}
+},
+"0a102ba09059dd1d9481706666dccd9a": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612759"
+}
+},
+"88c3e277ae5cd67e05ab68590991690a": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612760"
+}
+},
+"a2229f4ce098c86ae2e12fc4b60aca83": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612761"
+}
+},
+"452b858cd4eb34b20ca0808a617cb075": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612762"
+}
+},
+"c9373cadebd79b9bb4cfaf26dc34d776": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612763"
+}
+},
+"d193132a9d5ad5eb0796368b1591c793": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612764"
+}
+},
+"6060b993bbfe45aed66898ffa7487eb2": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612765"
+}
+},
+"fa1ed9dcba044f4a4280eefcf411b1d2": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "offense",
+"PerMode": "Totals",
+"TeamID": "1610612766"
+}
+},
+"68c01814a93ae8abc98511bcc913d58d": {
+"frame": 0,
+"name": "BallScreensTeam",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals"
+}
+},
+"0a513b018217437af31ed44585aeecfd": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612737"
+}
+},
+"dc711339388f720475b39aa845fb1015": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612738"
+}
+},
+"1753fb3094d052d26cdbe1aafd09a411": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612739"
+}
+},
+"b030f178a50f20675e9111c4e5f75f17": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612740"
+}
+},
+"5fe32f521cecd4828bc7b064bd5e119f": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612741"
+}
+},
+"0e7e79c54efaa742cc40203649642d8f": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612742"
+}
+},
+"f100b053b73f2a2970d319dfba1dcfd6": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612743"
+}
+},
+"8707481a228884eef6b8fea4949fd9ca": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612744"
+}
+},
+"2a4971aff488c175bee2befac031c1ba": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612745"
+}
+},
+"aac7c53cacf94c95052ca97b4c37494d": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612746"
+}
+},
+"e25a38e944d93d572ab4e50ee778530e": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612747"
+}
+},
+"2f31790cf22a4993a4b56554dff6f555": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612748"
+}
+},
+"44bed0b27edc0e0b42737b9ce421c108": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612749"
+}
+},
+"e84db1080e7efd2cfbc6142792974c94": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612750"
+}
+},
+"9067cca14d689190af48823e4cf78196": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612751"
+}
+},
+"4eff04ec574173f82e9ce1d679556342": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612752"
+}
+},
+"c621f93bb83650fe90305185798d390a": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612753"
+}
+},
+"06c16b016de3eaae2718ed70246f4bc8": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612754"
+}
+},
+"fa362350270a3a9ef6ba93aabddfbfaa": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612755"
+}
+},
+"580cc72a267da9c59f70776d36ff902e": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612756"
+}
+},
+"a832c244cbe13e864832772cf03502ab": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612757"
+}
+},
+"d8d85980479caf2c1bae1eb1d3c501ee": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612758"
+}
+},
+"78277c476a6ab6192eaea3565bc34b43": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612759"
+}
+},
+"9ec351806cbf9caa01aa38c61bd08a75": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612760"
+}
+},
+"82160bd858cd48c3b7c0cc65f545b50b": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612761"
+}
+},
+"567f93f315d8bea3586992df43b329ae": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612762"
+}
+},
+"59a1be7415422a1125600d828009dfa9": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612763"
+}
+},
+"7825eba4f514772669d0c1da2f9bf32f": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612764"
+}
+},
+"82b4872e97a321dcaf476f45e2c02545": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612765"
+}
+},
+"0f08dc925c7de8b1004ad58005210f3e": {
+"frame": 0,
+"name": "BallScreensPlayer",
+"params": {
+"season": "2025-26",
+"season_type_all_star": "Regular Season",
+"typeGrouping": "defense",
+"PerMode": "Totals",
+"TeamID": "1610612766"
+}
 }
 }
 }
