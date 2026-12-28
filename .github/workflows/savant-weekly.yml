@@ -57,7 +57,7 @@ jobs:
           git add data/savant-snapshots
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m "Basketball Savant: weekly snapshot $(date -u +%Y-%m-%d)"
-          git pull --rebase origin main
+          git pull --rebase --autostash origin main
           git push
       # Only when this run saved a new snapshot, so re-running the job can't stack up
       # duplicate drafts in Buttondown.

@@ -206,6 +206,18 @@ def alarm(msg, log=print):
             fh.write(msg + "\n")
 
 
+def warn(msg, log=print):
+    """Something a source has wrong that costs no check and no published number (the NBA's stale team table):
+    a line in $SAVANT_WARNINGS, which turns the Control Room light amber and leaves the run green, so the runs
+    that wait on it (NBA GM Savant's) still start. With no such file set, it is an alarm: never silent."""
+    path = os.environ.get("SAVANT_WARNINGS")
+    if not path:
+        return alarm(msg, log)
+    log(f"::warning::{msg}")
+    with open(path, "a") as fh:
+        fh.write(msg + "\n")
+
+
 # what a failed season says on the page (ext_files.season_doc's why), {season: {key: reason}}
 WHY = {}
 # what the team page says where the block would be, {season: text}, while the NBA's team table is behind
@@ -223,7 +235,8 @@ def gate(bs, season, log=print, games=None):
     the season's tables if every check passes, else None, with the alarm raised once and WHY[season]
     set so the season file says why the stats are blank. bs: ext_fetch.ball_screens(season).
     games: a function giving {team id: games played}, asked only when the team table is behind its pairs
-    (teams_behind): then the season comes back without its team rows, and the alarm says so."""
+    (teams_behind): then the season comes back without its team rows, and a warning says so (warn). A failed
+    check is always an alarm."""
     if not bs:
         return None
     if season in _GATED and _GATED[season][0] is bs:
@@ -239,8 +252,8 @@ def gate(bs, season, log=print, games=None):
         WHY.pop(season, None)
         out = bs
         if behind:
-            alarm(f"ball screens {season}: the NBA's team table is behind its own player table for {len(behind)} team(s) "
-                  f"({', '.join(behind[:5])}); team numbers withheld, player numbers published", log)
+            warn(f"ball screens {season}: the NBA's team table is behind its own player table for {len(behind)} team(s) "
+                 f"({', '.join(behind[:5])}); team numbers withheld, player numbers published", log)
             TEAM_WHY[season] = f"not shown: the NBA's {season} team table is behind its player table"
             out = dict(bs, toff=[], tdef=[])
     _GATED[season] = (bs, out)
