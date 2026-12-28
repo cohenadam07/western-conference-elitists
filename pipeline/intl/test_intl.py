@@ -314,6 +314,16 @@ class B524Level(unittest.TestCase):
         AJ, v = self.values(df, c)
         self.assertTrue(AJ.level_gate(df, c, {"pts": v["pts"] * 1.06}))
 
+    def test_the_level_holds_when_men_are_lifted_to_zero(self):      # B569, made-up rates
+        import numpy as np
+
+        from intl import adjust as AJ
+        b, w = np.array([-.05, -.02, 0.0, .09]), np.array([10.0, 10.0, 30.0, 10.0])
+        lv = AJ.level_at(.02, b, w)
+        self.assertAlmostEqual(float(np.average(np.maximum(lv + b, 0.0), weights=w)), .02, 10)
+        self.assertLess(lv + b[0], 0)                                # the case: he is under zero before the lift
+        self.assertAlmostEqual(AJ.level_at(.5, b, w), .5 - float(np.average(b, weights=w)), 12)      # nobody under zero: the plain level
+
 
 class RostersAndShownValues(unittest.TestCase):
     """B525, B526: a man who moved is on both rosters with what he did for each; a career row prints the card's number."""
