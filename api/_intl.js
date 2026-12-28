@@ -500,6 +500,10 @@ async function findTeam(q, league, season) {
   return { ...found[0], others: found.slice(1).map((f) => `${f.r.name} (${f.L.name})`) }
 }
 
+// B526: a man's games for THIS club, which the roster row holds beside his minutes; his season row counts every club he played for.
+// Files built before the row had them give the whole season under his last club, minutes and games alike.
+export const clubGames = (gp, p) => gp ?? p.gp ?? null
+
 async function teamProfile({ team, league, season }) {
   const { L, row, t, r, others } = await findTeam(team, league, season)
   const doc = await playersDoc(L.key, row.season).catch(() => null)
@@ -508,7 +512,7 @@ async function teamProfile({ team, league, season }) {
   const rankOf = (k) => { const v = teamVal(r, k); if (v == null) return null; return 1 + t.teams.filter((x) => teamVal(x, k) != null && (TEAM_LOW[k] ? teamVal(x, k) < v : teamVal(x, k) > v)).length }
   const ranks = Object.fromEntries(Object.keys(TEAM_LOW).map((k) => [k, { value: teamVal(r, k), rank: rankOf(k) }]))
   const rk = (k) => (ranks[k].rank ? ` (${ordinal(ranks[k].rank)})` : '')
-  const roster = (r.roster || []).map(([id, min]) => { const p = byId.get(id) || {}; return { id, name: p.name || id, position: p.pos || null, minutes: min, games: p.gp ?? null, qualified: !!p.q, under_18: !!p.minor, url: pageUrl({ league: L.key, season: row.season, p: id }) } })
+  const roster = (r.roster || []).map(([id, min, gp]) => { const p = byId.get(id) || {}; return { id, name: p.name || id, position: p.pos || null, minutes: min, games: clubGames(gp, p), qualified: !!p.q, under_18: !!p.minor, url: pageUrl({ league: L.key, season: row.season, p: id }) } })
   const g = await gamesDoc(L.key, row.season).catch(() => ({ cols: [], games: [] }))
   const gi = Object.fromEntries((g.cols || []).map((c, i) => [c, i]))
   const tn = new Map(t.teams.map((x) => [x.team, x.name]))
