@@ -2630,6 +2630,24 @@
    ]
   },
   {
+   "id": "CBB Savant Predictions, other sites beside ours (public/cbb/predictions/rivals.json.gz, the card at the top of How accurate)",
+   "definition": "Typical miss, as on the scoreboard, for ours, ESPN's BPI margin and the closing line over the games all three have; and, for 2023-24 to 2025-26, ours beside the misses EvanMiya's blog published on Oct 6, 2026 for EvanMiya, KenPom and Torvik, ours by its rules (scores rounded to whole numbers). An ESPN margin counts only if it last changed before tip",
+   "covers": "D1 against D1. ESPN: 2026-27, the replayed games to Dec 23 and the locked games after, never added together. The published three: 17,157 games, ours 17,242. Not covered: ESPN before 2026-27; Haslametrics, COOPER, Macfax, Massey and TeamRankings (no published score for every game found)",
+   "inputs": "The graded games files; ESPN's predictor feed with its time stamps and tip times (bpi_pull.py); the text and pictures of the blog post. KenPom's and Torvik's are read off its charts",
+   "second_calc": "beside() adds up every miss twice, with pandas and without, and stops if they differ. KenPom and Torvik from two different charts: 11.432 and 11.430, 11.507 and 11.505. Ours by the blog's rules against the replay's own miss plus the 1/6 that rounding adds",
+   "totals": "At least 90% of the graded games once there are 100; ours on the shared games within .1 of ours on all of them",
+   "cases": "test_predictions.py Rivals: three games by hand, a number changed after tip, a missing one, sides swapped, a fifth of the games missing, a failed run",
+   "outside": "The published three are the outside source. ESPN's margins must follow the closing line (correlation over .8)",
+   "gate": "predictions.py rivals: a failure keeps the last comparison, with its dates, and turns cbb-predictions red in the Control Room",
+   "checks": [
+    "pipeline/college/test_predictions.py",
+    "tools/savant-cbb/predictions.mjs"
+   ],
+   "bugs": [
+    "none: a new measure"
+   ]
+  },
+  {
    "id": "cbb.pos (CBB Savant): Guard, Wing, Forward or Center, and every position pool built on it",
    "definition": "ESPN's listing split by height, with three tie-breaks. A listed guard is a Guard to 6'6\", and taller if his career assist rate is 18% or more, else a Wing. A listed forward is a Guard to 6'4\", a Wing to 6'7\" (a Forward at 6'7\" and 230 lb or more), a Forward at 6'8\" and 6'9\" (a Wing at 6'8\" under 215 lb), at 6'10\" and 6'11\" a Forward if 20% or more of his career shots are threes or he has the assist rate, else a Center. A listed center is a Center unless 6'5\" or shorter (Guard) or 6'6\" to 6'7\" with the assist rate (Wing). Career rates are possession-weighted, garbage time in, and pulled toward 12% and 17.3% by 300 possessions. position_fixes.json sets a few players by hand. The card's lineup spots (savant-cbb.js spots, from 2024-25) are a separate estimate and do not touch the label.",
    "covers": "every D1 player-season on the site, 2009-10 on (not 2011-12 or 2012-13). Every season changes together: a build that finds the old Guard, Wing and Big anywhere stops (positions.check_labels)",
