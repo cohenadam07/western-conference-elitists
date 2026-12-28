@@ -36,6 +36,10 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      # Every step reads the season totals the build read. Set only inside gm_cloud_run.sh, the checks step did not have
+      # it, asked Basketball-Reference for the season in progress itself and compared the build with other minutes.
+      GM_FACTS_ONLY: '1'
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, fetch-depth: 1 }

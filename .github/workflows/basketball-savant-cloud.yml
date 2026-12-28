@@ -125,6 +125,8 @@ jobs:
         if: always()
         run: |
           f="$RUNNER_TEMP/savant-alarms.txt"
+          w="$RUNNER_TEMP/savant-warnings.txt"      # amber, not red: a source is wrong, no check of ours failed (ball_screens.warn)
+          if [ -s "$w" ]; then sort -u "$w" | sed 's/^/::warning::/'; fi
           if [ -s "$f" ]; then sort -u "$f" | sed 's/^/::error::/'; exit 1; fi
           echo "no alarms"
 
@@ -136,4 +138,8 @@ jobs:
         env:
           WCE_NTFY_TOPIC: ${{ secrets.WCE_NTFY_TOPIC }}
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/control-room.sh basketball-savant "${{ job.status }}"
+        run: |
+          STATE="${{ job.status }}"; DETAIL=""; w="$RUNNER_TEMP/savant-warnings.txt"
+          # amber only for a run that otherwise succeeded: an alarm or a failed step stays red
+          if [ "$STATE" = success ] && [ -s "$w" ]; then STATE=warning; DETAIL="$(sort -u "$w" | head -1 | cut -c1-280)"; fi
+          bash .github/scripts/control-room.sh basketball-savant "$STATE" "$DETAIL"

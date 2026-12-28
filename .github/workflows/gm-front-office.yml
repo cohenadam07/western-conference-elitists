@@ -64,7 +64,7 @@ jobs:
           git add "$F"
           git commit -q -m "NBA front-office news: a new report"
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && break
+            git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && break
             [ "$i" = 3 ] && exit 1
             sleep 15
           done

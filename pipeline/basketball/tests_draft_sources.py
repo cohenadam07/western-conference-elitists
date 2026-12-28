@@ -75,10 +75,10 @@ class Gates(unittest.TestCase):
         p = next(x for x in players if x["id"] == pid)
         for k, v in m.items():
             p["m"][k]["v"] = v
-        return p, {k: (old, new) for q, k, old, new, _ in F.correct(players, only=("school", "twop", "ator", "rates", "bpm")) if q is p}
+        return p, {k: (old, new) for q, k, old, new, _ in F.correct(players, only=("school", "empty", "twop", "ator", "rates", "bpm")) if q is p}
 
     def test_the_published_file_passes_every_gate(self):
-        left = [(p["name"], k) for p, k, *_ in F.correct(copy.deepcopy(self.players), only=("school", "twop", "ator", "rates", "bpm"))]
+        left = [(p["name"], k) for p, k, *_ in F.correct(copy.deepcopy(self.players), only=("school", "empty", "twop", "ator", "rates", "bpm"))]
         self.assertEqual(left, [("Bryce Hopkins", "season")])      # flagged for a person, never rewritten
         self.assertEqual(POS.apply(copy.deepcopy(self.players)), [])
 
@@ -95,6 +95,22 @@ class Gates(unittest.TestCase):
         got = {}
         F._bpm(p, {}, lambda k, v, n, src, where="m": got.update({k: v}))
         self.assertEqual(got, {"bpm": None, "obpm": None, "dbpm": None})
+
+    def test_a_card_with_only_an_age_is_filled_from_our_games(self):
+        # Nique Clifford, Colorado State 2024-25: TS 60.3% and 56.4% on twos in CBB Savant; his card was blank (B528)
+        blank = {k: None for k in F.RATES}
+        got = self.run_on("clifford", **blank)[1]
+        self.assertEqual((got["ts"], got["twop"], got["usg"]), ((None, 0.6026), (None, 56.4), (None, 27.9)))
+
+    def test_one_missing_number_on_a_full_card_stays_missing(self):
+        self.assertEqual(self.run_on("dybantsa", ftr=None)[1], {})
+
+    def test_a_games_count_is_filled(self):
+        players = copy.deepcopy(self.players)
+        p = next(x for x in players if x["id"] == "bones_hyland")
+        p["gp"] = None
+        F.correct(players, only=("empty",))
+        self.assertEqual(p["gp"], 24)
 
     def test_a_right_number_is_left_alone(self):
         p, changed = self.run_on("dybantsa")

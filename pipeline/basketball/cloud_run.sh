@@ -23,6 +23,8 @@ git config user.email "bot@wcehoops.com"
 # Things a run publishes but Adam must hear about (cloud_refresh.alarm: a player kept under a
 # stand-in id). The workflow's "Alarms" step fails the job on any line here, after the publish.
 export SAVANT_ALARMS="$RUNNER_TEMP/savant-alarms.txt"
+# Things a source has wrong that fail no check of ours (ball_screens.warn): the light goes amber, the run stays green.
+export SAVANT_WARNINGS="$RUNNER_TEMP/savant-warnings.txt"
 
 run_once() {
   dr_sync                                         # build on main as it is now, not as it was when the run was queued

@@ -1398,29 +1398,33 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
             m['sksnap'] = dsk / def_s * 100.0
             m['tflsnap'] = (num(r.get('def_tackles_for_loss'), 0) or 0) / def_s * 100.0
     if y >= TIER_SINCE[6] and pf:
+        # Charted counts are set against the games and snaps that were charted (pfr_charted.py, B534). A finished
+        # season's own file has every game in it and leaves nothing out.
+        cg = pf['def_chart_g'] if G and 'def_chart_g' in pf else G
+        cs = max(def_s - (pf.get('def_out_s') or 0), 0) if def_s else def_s
         prs = num(pf.get('def_prss'))
-        if prs is not None and G:
-            m['prss'] = prs / G
-            if def_s:
-                m['prsssnap'] = prs / def_s * 100.0
+        if prs is not None and cg:
+            m['prss'] = prs / cg
+            if cs:
+                m['prsssnap'] = prs / cs * 100.0
         for src, key in (('def_hrry', 'hrry'), ('def_qbkd', 'qbkd'),
                          ('def_bltz', 'blitz'), ('def_bats', 'bats')):
             v = num(pf.get(src))
-            if v is not None and G:
-                m[key] = v / G
+            if v is not None and cg:
+                m[key] = v / cg
         hr, kd = num(pf.get('def_hrry')), num(pf.get('def_qbkd'))
-        if hr is not None and kd is not None and def_s:
-            m['prod'] = (dsk + 0.75 * (hr + kd)) / def_s * 100.0
+        if hr is not None and kd is not None and cs:
+            m['prod'] = (dsk - (pf.get('def_out_sk') or 0) + 0.75 * (hr + kd)) / cs * 100.0
         v = num(pf.get('def_m_tkl_percent'))
         if v is not None:
             m['mtklpct'] = v * 100.0
         ct = num(pf.get('def_tgt'))
         if ct is not None and ct > 0:
             d['ctgt'] = ct
-            if G:
-                m['ctgt'] = ct / G
-            if def_s:
-                m['ctgtsnap'] = ct / def_s * 100.0
+            if cg:
+                m['ctgt'] = ct / cg
+            if cs:
+                m['ctgtsnap'] = ct / cs * 100.0
             for src, key, sc in (('def_cmp_percent', 'cmpall', 100.0),
                                  ('def_yds_tgt', 'yptall', 1.0),
                                  ('def_rat', 'ratall', 1.0), ('def_dadot', 'dadot', 1.0)):
@@ -1428,13 +1432,14 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
                 if v is not None:
                     m[key] = v * sc
             cy = num(pf.get('def_yds'))
-            if cy is not None and def_s:
-                m['ycs'] = cy / def_s
+            if cy is not None and cs:
+                m['ycs'] = cy / cs
             yac = num(pf.get('def_yac'))
             cmpn = num(pf.get('def_cmp'))
             if yac is not None and cmpn:
                 m['yacall'] = yac / cmpn
-            ballp = (num(r.get('def_interceptions'), 0) or 0) + (num(r.get('def_pass_defended'), 0) or 0)
+            ballp = (num(r.get('def_interceptions'), 0) or 0) + (num(r.get('def_pass_defended'), 0) or 0) \
+                - (pf.get('def_out_ball') or 0)
             m['ballrate'] = ballp / ct * 100.0
 
     # ------------------------------------------------------------------ kicking
