@@ -19,6 +19,10 @@ is worth their time, how to read it, what our own test showed, and what it can't
 3. Put each number you use in `tools/why/sources.mjs`.
 4. If the stat isn't ours, add it to `tools/why/not-ours.json` instead. `check:why` fails until you do one or the other.
 
+**The Lab** needs nothing for a stat its Savant page already has: `src/lab/why.js` sends each Lab stat to the same card. A stat only
+the Lab lists goes in an entry or in the `lab` part of `not-ours.json`, and `npm run check:lab` fails until it does. That suite is not
+in the automatic checks, so run it after adding a Lab stat.
+
 A new page loads `/wce-why.js`. The icon takes the page's own colours and type, stays on the line with the last word of the name, and
 needs nothing else unless names are cut off with dots: then add `.rl .name:has(wce-why[on]){white-space:normal;overflow:visible}`. A page
 whose colours don't suit can set `--why-mark` (the bulb) or `--why-main` (our bars). Add the page to `PAGES` in `tools/why/check.mjs`.
@@ -39,6 +43,7 @@ whose colours don't suit can set `--why-mark` (the bulb) or `--why-main` (our ba
 The look is a light bulb (Adam's pick, Dec 28 2026).
 
 - **Done:** NBA, NFL and CBB Savant (player cards, settle legends, NBA projections, CBB Predictions, All-Savant titles), CFB Savant,
-  International Savant, NBA, CBB and NFL Coaching Savant, GM Savant, NBA Draft Savant, UFC Savant.
-- **Next:** NBA Value tab, CBB player ratings, Top 20 and All-Savant pages (each with its own pull request), NBA team and lineup
-  tables, and the Lab's column picker.
+  International Savant, NBA, CBB and NFL Coaching Savant, GM Savant, NBA Draft Savant, UFC Savant; NBA Savant's Teams tab, team
+  pages and Lineups tab; the Lab.
+- **Next:** NBA Value tab, CBB player ratings, Top 20 and All-Savant pages (each with its own pull request); then the team pages of
+  the CBB, NFL and International Savants, whose cards already exist (`cbb.tm_*`, `nfl.tm_*`, `intl.tm_*`) and show in the Lab.

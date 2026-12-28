@@ -101,3 +101,40 @@ being young is .25 (.14 to .36), on 301 college players. The card shows those tw
 
 `python3 research/why-care/second_look.py DIR` works out the coach, UFC and draft numbers again in pandas and scipy, sharing no
 sums with `tools/why/`, and fails if any differ. Dec 28, 2026: all agree.
+
+## NBA teams and lineups: the games after (`nba-teams.json`)
+
+`node tools/why/nba_teams.mjs DIR` on the Data Room's player games and the site's lineup stints, regular season only. Dec 28, 2026.
+`second_look.py` repeats it in pandas with the same answers.
+
+**Teams**, first 20 games against the rest, 892 team seasons, 1996-97 to 2025-26:
+
+| After 20 games | Match with the rest (r) | Average miss, points per 100 |
+|---|---|---|
+| Plain net rating | .738 | 3.08 |
+| Luck-adjusted net | .716 | 3.07 |
+| Net with 30% of the luck taken out | .739 | 3.02 |
+| Opponents' shooting luck, against itself | .122 | |
+
+- **Correction.** NBA Savant's Teams tab said luck-adjusted net was "better than raw net for predicting the rest of the season,
+  especially early". It isn't, after 10, 20 or 41 games. The page now says so (B581). A separate run on NBA Coaching Savant's own game
+  table (629 team seasons, 2003-04 on, a different count of possessions) says the same: .688 against .719 after 20 games.
+- It fits what GM Savant found (`pipeline/basketball/gm/TITLES_FIXES3.md`): only about 30% of the adjustment is worth keeping.
+- Wins over 82 games, average miss: the record so far 8.8, wins from points 8.0, expected wins (luck out) 8.0.
+
+**Lineups**, before the season's middle date against after it, 100+ possessions each side. 793 five-man units, 2002-03 to 2025-26
+without 2022-23 to 2024-25, the seasons the pull of 843 possessions was measured on. Average miss in points per 100:
+
+| Before | r | Average miss |
+|---|---|---|
+| Sample-adjusted net | .373 | 7.88 |
+| The team's rating alone | .360 | 8.39 |
+| Luck-adjusted net | .266 | 9.88 |
+| Plain net rating | .263 | 10.25 |
+
+Most of the gain is knowing the team. The unit's own minutes add about half a point on top.
+
+## Team luck, season to season (`team-luck.json`)
+
+`node tools/why/team_luck.mjs`, from CBB Savant's team tables: 4,589 pairs of seasons in a row, 2009-10 to 2025-26. Luck matches
+itself at .07, the adjusted rating at .83. EuroLeague teams look the same (428 pairs, .08 and .68).

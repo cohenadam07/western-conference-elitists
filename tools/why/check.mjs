@@ -8,6 +8,8 @@ import { absences, ratings } from './nba_absences.mjs'
 import { corr, pairs } from './nfl_repeat.mjs'
 import { repeats } from './coach_repeat.mjs'
 import { grade } from './ufc_rating.mjs'
+import { against, lineups, teams } from './nba_teams.mjs'
+import { pairs as nextSeason } from './team_luck.mjs'
 
 /* the browser file, run with just enough of a browser to hand over its entries */
 const win = { customElements: { get: () => null, define() {} } }
@@ -29,7 +31,8 @@ function object(file, at) {
 }
 function keys(file) { const r = JSON.parse(read(file)); return [...r.stats, ...(r.team_stats || [])].map((s) => s.key) }
 const STATS = {
-  nba: object('public/basketball-savant.html', /const CFG\s*=/).metrics.map((m) => m.key),
+  /* the player card, then the Teams and Lineups tabs (savant-teams.js), whose keys start with tm_ and lu_ */
+  nba: [...object('public/basketball-savant.html', /const CFG\s*=/).metrics.map((m) => m.key), ...new Set(read('public/savant-teams.js').match(/\b(?:tm|lu)_\w+/g))],
   nfl: JSON.parse(read('public/football-savant-current.json')).cfg.metrics.map((m) => m.key),
   cbb: keys('public/cbb/registry.json.gz'),
   cfb: keys('public/cfb/registry.json.gz'),
@@ -47,6 +50,8 @@ const PLACES = ['nba.allsavant', 'nba.settle', 'nba.projections', 'nfl.allsavant
 const PAGES = { nba: ['public/basketball-savant.html', 'public/savant-fantasy.js'], nfl: ['public/football-savant.html'], cbb: ['public/college-basketball-savant.html'],
   cfb: ['public/college-football-savant.html'], intl: ['public/international-savant.html'], bcs: ['public/basketball-coaching-savant.html'], cbcs: ['public/college-basketball-coaching-savant.html'],
   nflc: ['public/coaching-savant.html'], gm: ['public/gm-savant.html'], draft: ['public/draft-savant.html'], ufc: ['public/ufc-savant.html'] }
+/* the tabs drawn by a file of their own */
+const TABS = { 'public/savant-teams.js': /k="nba\.'\+k\+'"/, 'src/pages/Lab.jsx': /<wce-why key=\{k\} k=\{k\} \/>/ }
 /* how each page puts the icon on a row; one that is missing here fails */
 const ROWS = { nba: /k="nba\.'\+m\.key/, nfl: /k="nfl\.'\+m\.key/, cbb: /k="cbb\.'\+r\.key/, cfb: /k="cfb\.'\+stat\.key/, intl: /k="intl\.'\+s\.key/, bcs: /k="bcs\.\$\{s\.key\}/, cbcs: /k="cbcs\.\$\{s\.key\}/,
   nflc: /k="nflc\.'\+m\.key/, gm: /k="gm\.\$\{k\}/, draft: /k="draft\.'\+m\.key/, ufc: /k="ufc\.'\+m\.key/ }
@@ -66,6 +71,7 @@ test('every key an entry answers to is a stat or a place that exists, once', () 
   for (const [id, e] of Object.entries(entries)) for (const k of e.keys) {
     assert.ok(!seen.has(k), `${k} is in two entries`); seen.add(k)
     const [page, key] = k.split('.')
+    if (/^tm_/.test(key) && page !== 'nba') continue   // a team stat only the Lab shows: tools/lab/check.mjs builds the Lab and follows each one to its card
     if (PLACES.includes(k)) assert.ok(PAGES[page].some((f) => read(f).includes(`k="${k}"`)), `${k}: its icon is gone from the page`)
     else assert.ok(STATS[page].includes(key), `${id}: ${k} is not a stat on that page`)
   }
@@ -76,6 +82,7 @@ test('every page loads the script and put the icon on their stat rows', () => {
     assert.match(read(f), /<script src="\/wce-why\.js" defer><\/script>/, f)
     assert.match(read(f), ROWS[page], f)
   }
+  for (const [f, tag] of Object.entries(TABS)) assert.match(read(f), tag, f)
 })
 
 for (const [id, e] of Object.entries(entries)) {
@@ -160,6 +167,41 @@ test('UFC: a man is graded on his record walking in, and only once both have fou
   const o = grade([...early, fight(3, 'a', 'b', 1490, 1510)], { least: 1 })
   assert.deepEqual([o.fights, o.right, o.both, o.rating, o.record], [1, 0, 1, 0, 1])   // the rating liked b, the record liked a, a won
   assert.equal(grade(early, { least: 1 }).fights, 0)
+})
+
+test('a team’s first games against the rest: the luck is the other side’s shooting above the league’s', () => {
+  /* A and B meet three times; the first game sets the league rates (6 of 12 from three, 10 of 20 at the line) */
+  const g = (n, team, opp, pts, m3, fm) => ({ game: n, date: '2020-01-0' + n, team, opp, poss: 100, pts, m3, a3: 6, fm, fa: 10 })
+  const [a, b] = teams([g(1, 'A', 'B', 100, 4, 5), g(1, 'B', 'A', 90, 2, 5), g(2, 'A', 'B', 80, 2, 5), g(2, 'B', 'A', 100, 2, 5), g(3, 'A', 'B', 80, 2, 5), g(3, 'B', 'A', 90, 2, 5)], 1)
+  assert.deepEqual([a.was.net, a.was.luck, a.was.won, a.then.net, a.then.won], [10, -3, 1, -15, 0])   // B made one three fewer than usual: A was 3 points lucky
+  assert.deepEqual([b.was.net, b.was.luck], [-10, 3])
+})
+
+test('a lineup: the pull is all team at no minutes, half at k, and the order of the five names doesn’t matter', () => {
+  const s = (date, home5, m) => ({ date, home: 'A', away: 'B', home5, away5: [6, 7, 8, 9, 10], poss_home: 100, poss_away: 100, pts_home: 100 + m, pts_away: 100, ...Object.fromEntries(['h', 'a'].flatMap((t) => [[t + '_fg3m', 1], [t + '_fg3a', 2], [t + '_ftm', 1], [t + '_fta', 2]])) })
+  const rows = [s('2020-01-01', [1, 2, 3, 4, 5], 20), s('2020-01-01', [1, 2, 3, 4, 11], 0), s('2020-01-02', [5, 4, 3, 2, 1], 6)]
+  const u = lineups(rows, { k: 100, least: 100 }).find((x) => x.then === 6)
+  assert.deepEqual([u.net, u.team, u.est, u.poss, u.after], [20, 10, 15, 100, 100])
+  assert.equal(lineups(rows, { k: 0, least: 100 }).find((x) => x.then === 6).est, 20)
+  assert.equal(lineups(rows, { least: 101 }).length, 0)                   // both sides of the season count, not the total
+})
+
+test('against(): a perfect line, and a miss weighted by what came after', () => {
+  const r = against([[1, 2, 1], [2, 4, 3]])
+  assert.equal(r.r.toFixed(6), '1.000000')
+  assert.equal(r.miss, 1.75)
+})
+
+test('team luck: only the same team in the very next season', () => {
+  assert.deepEqual(nextSeason({ 2020: [{ id: 1, luck: 2 }, { id: 2, luck: 3 }], 2021: [{ id: 1, luck: -1 }], 2023: [{ id: 1, luck: 9 }] }, 'luck'), [[2, -1]])
+})
+
+test('NBA Teams tab: the explainer says what the test found about luck-adjusted net, not that it forecasts better (B581)', () => {
+  for (const f of ['public/basketball-savant.html', 'tools/savant-explainers/explainers_tabs.py']) {
+    const t = read(f).match(/"?tm_adjnet"?:[^\n]*(?:\n[^\n]*){0,2}/)[0]
+    assert.doesNotMatch(t, /better than raw net/i, f)
+    assert.match(t, /\.72 against \.74, 30 seasons/, f)
+  }
 })
 
 test('the write-ups the cards point to are there', () => { for (const f of ['WHY-CARE.md', 'research/why-care/README.md']) assert.ok(existsSync(new URL('../../' + f, import.meta.url)), f) })

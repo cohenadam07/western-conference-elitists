@@ -527,6 +527,8 @@ function explClick(e){
   if(!h) return;
   slot.dataset.k=k;
   slot.innerHTML='<div class="expl"><b>'+esc(el.textContent.replace(/[▲▼]/g,'').trim())+'</b>'+h+'</div>';
+  var r=slot.getBoundingClientRect();                       // the slot tops its section: bring it over if the label tapped is far below
+  if(r.top<70||r.top>innerHeight-120) slot.scrollIntoView({block:'center'});
   e.preventDefault();
 }
 

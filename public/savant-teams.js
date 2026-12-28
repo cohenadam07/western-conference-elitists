@@ -20,8 +20,11 @@ function f1(v){ return ok(v)?(Math.round(v*10)/10).toFixed(1):'—'; }
 function f0(v){ return ok(v)?String(Math.round(v)):'—'; }
 function pc(v){ return ok(v)?(v*100).toFixed(1):'—'; }
 function sg(v,d){ if(!ok(v)) return '—'; var s=Math.abs(v).toFixed(d==null?1:d); return (v>0.0001?'+':v<-0.0001?'−':'')+s; }
-function th(lab,k,cls){ return '<th class="xk'+(cls?' '+cls:'')+'" data-k="'+k+'" title="What is this? Click">'+lab+'</th>'; }
-function xk(text,k){ return '<span class="xk" data-k="'+k+'" title="What is this? Click">'+text+'</span>'; }
+function th(lab,k,cls,bare){ return '<th class="xk'+(cls?' '+cls:'')+'" data-k="'+k+'" title="What is this? Click">'+lab+(bare?'':why(k))+'</th>'; }
+/* the "why you should care" bulb (wce-why.js): shows nothing on a stat that isn't ours. `bare` leaves it off where the same
+   stat already has one a line or two away */
+function why(k){ return '<wce-why k="nba.'+k+'"></wce-why>'; }
+function xk(text,k,bare){ return '<span class="xk" data-k="'+k+'" title="What is this? Click">'+text+'</span>'+(bare?'':why(k)); }
 
 var T={data:null, loading:null, season:null, sort:'adjnet', page:null, pageSeason:null, lu:{}, luSeason:null, luN:'5', luTeam:'', luMin:null, luSort:'est', luQ:''};
 function mergeTeams(a,c){
@@ -312,9 +315,9 @@ function headImg(p,season){
 function rosterSec(abbr,season,live){
   var R=rosterRows(abbr,season); if(!R) return '';
   var h='<section class="sv-sec sv-card tp-sec" id="tpRos"><h2>'+xk('Roster','tm_roster')+'</h2><span class="tp-since">player data 1979-80 on</span><div class="sv-expl"></div>'
-    +'<p class="sv-note">Every player NBA Savant has on '+esc(abbr)+' in '+esc(season)+(live?' so far':'')+', by '+xk('Savant value','tm_value')+'. '
+    +'<p class="sv-note">Every player NBA Savant has on '+esc(abbr)+' in '+esc(season)+(live?' so far':'')+', by '+xk('Savant value','tm_value',1)+'. '
     +'A player traded during the season is listed with the team he finished it with, and his numbers are his whole season. '
-    +xk('Position rank','tm_posrank')+' is his value among every qualified player at his position in '+esc(season)+', all 30 teams'
+    +xk('Position rank','tm_posrank',1)+' is his value among every qualified player at his position in '+esc(season)+', all 30 teams'
     +(R.hasValue?' ('+['Guard','Wing','Forward','Center'].filter(function(k){ return R.pools[k]; }).map(function(k){ return R.pools[k].length+' '+POS_WORD[k]; }).join(', ')+').':'.')
     +' Click a name for his card.</p>';
   h+='<div class="sv-tw"><table class="sv-t tp-ros"><tr><th>#</th><th class="l">Player</th>'+th('Pos','tm_rpos','l')+th('GP','tm_gp')+th('MPG','mpg')+(R.hasValue?th('Savant value','tm_value')+th('Pos. rank','tm_posrank'):'')+'</tr>'
@@ -330,7 +333,7 @@ function rosterSec(abbr,season,live){
 
 function luTable(units,n,id){
   return '<div class="sv-tw"><table class="sv-t tp-lu" id="'+id+'"><tr><th>#</th>'+th(n==='5'?'Five-man unit':'Pair','lu_unit','l')+th('MIN','lu_min')+th('Poss','lu_poss')+th('ORtg','lu_ortg')+th('DRtg','lu_drtg')
-    +th('Net','lu_net')+th('Luck-adj','lu_adj')+th('Sample-adj','lu_est')+'</tr>'
+    +th('Net','lu_net')+th('Luck-adj','lu_adj','',1)+th('Sample-adj','lu_est','',1)+'</tr>'
     +units.map(function(u,i){ return '<tr><td>'+(i+1)+'</td><td class="l">'+u.names.map(function(nm,j){ return '<span class="lu-n"><a class="pl" href="/nba-savant?p='+encodeURIComponent(u.ids[j])+'" data-pid="'+esc(u.ids[j])+'">'+esc(nm)+'</a>'+(j<u.names.length-1?' ·':'')+'</span>'; }).join(' ')+'</td>'
       +'<td>'+f0(u.min)+'</td><td>'+f0(u.poss)+'</td><td>'+f1(u.ortg)+'</td><td>'+f1(u.drtg)+'</td><td>'+sg(u.net)+'</td><td>'+sg(u.adj)+'</td><td class="big">'+sg(u.est)+'</td></tr>'; }).join('')
     +'</table></div>';
@@ -351,7 +354,7 @@ function lineupSec(abbr,season,L){
   });
   if(!parts.length) return '';
   return '<section class="sv-sec sv-card tp-sec" id="tpLu"><h2>'+xk('Lineups','tm_lineups')+'</h2><span class="tp-since">'+esc(first||'')+' on</span><div class="sv-expl"></div>'
-    +'<p class="sv-note">Lineup ratings are noisy, so the best units are judged on the sample-adjusted net: the luck-adjusted net pulled toward the team’s own rating by k = '+f0((L.k||{})['5'])+' possessions for five-man units and '+f0((L.k||{})['2'])+' for pairs. '+xk('How','lu_est')+'.</p>'
+    +'<p class="sv-note">Lineup ratings are noisy, so the best units are judged on the sample-adjusted net: the luck-adjusted net pulled toward the team’s own rating by k = '+f0((L.k||{})['5'])+' possessions for five-man units and '+f0((L.k||{})['2'])+' for pairs. '+xk('How','lu_est',1)+'.</p>'
     +parts.join('')+'<p style="margin-top:12px"><button type="button" class="sv-btn ghost" id="tmLu">Every '+esc(abbr)+' lineup in the Lineups tab →</button></p></section>';
 }
 function coachSec(abbr,season,list){
@@ -426,7 +429,7 @@ function renderTeamPage(){
   else if(s<'2025-26') h+='<h3>'+xk('Ball screens','tm_bs')+' <span class="tp-unq">not tracked before 2025-26 (the NBA’s table starts there)</span></h3>';
   if(t.sched){
     var sc=t.sched;
-    h+='<h3>'+xk('Schedule ahead','tm_sos')+(st.up?' <span class="tp-unq">'+esc(st.up.season)+'</span>':'')+'</h3><div class="sv-kpis">'
+    h+='<h3>'+xk('Schedule ahead','tm_sos',1)+(st.up?' <span class="tp-unq">'+esc(st.up.season)+'</span>':'')+'</h3><div class="sv-kpis">'
       +[['Games left',f0(sc.left),'tm_left'],['Home',f0(sc.home),'tm_left'],['Back-to-backs',f0(sc.b2b),'tm_b2b'],['Opp. on a B2B',f0(sc.oppb2b),'tm_oppb2b'],['SOS',sg(sc.sos),'tm_sos'],['Next 7 days',f0(sc.next7),'tm_next7']]
       .map(function(x){ return '<div class="sv-kpi"><div class="k">'+xk(x[0],x[2])+'</div><div class="v">'+x[1]+'</div></div>'; }).join('')+'</div>'
       +'<div class="sv-games">Next: '+(sc.next||[]).map(function(g){ var dd=new Date(g[0]+'T12:00:00Z'); return (dd.getUTCMonth()+1)+'/'+dd.getUTCDate()+(g[2]?' v ':' @ ')+esc(g[1]); }).join(', ')+'</div>';
@@ -503,7 +506,7 @@ function renderLineups(){
     +'<div class="sv-f"><label>'+xk('Min minutes','lu_min')+'</label><input type="number" id="luMin" value="'+floor+'"></div>'
     +'<div class="sv-f"><label>Sort by</label><select id="luSort">'+[['est','Sample-adjusted net'],['adj','Luck-adjusted net'],['net','Raw net'],['min','Minutes'],['ortg','ORtg'],['drtg','DRtg']].map(function(o){ return '<option value="'+o[0]+'"'+(sk===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'
     +'<div class="sv-f"><label>Player</label><input id="luQ" class="sv-in" value="'+esc(T.luQ)+'" placeholder="Name"></div></div>';
-  h+='<div class="sv-sec"><div class="sv-expl"></div><p class="sv-note">Lineup ratings are noisy: a unit’s raw net rating over 300 possessions can be 10 points off its true level. The sample-adjusted column pulls each unit toward its team’s rating by k = '+f0(k)+' possessions, a number measured from how well lineup ratings hold up from the first half of a season to the second. '+xk('How','lu_est')+'.</p>';
+  h+='<div class="sv-sec"><div class="sv-expl"></div><p class="sv-note">Lineup ratings are noisy: a unit’s raw net rating over 300 possessions can be 10 points off its true level. The sample-adjusted column pulls each unit toward its team’s rating by k = '+f0(k)+' possessions, a number measured from how well lineup ratings hold up from the first half of a season to the second. '+xk('How','lu_est',1)+'.</p>';
   h+='<div class="sv-tw"><table class="sv-t"><tr><th>#</th>'+th('Unit','lu_unit','l')+'<th class="l">Team</th>'+th('GP','lu_gp')+th('MIN','lu_min')+th('Poss','lu_poss')+th('ORtg','lu_ortg')+th('DRtg','lu_drtg')
     +th('Net','lu_net')+th('Luck-adj','lu_adj')+th('Sample-adj','lu_est')+th('eFG%','lu_efg')+th('TOV%','lu_tov')+th('ORB%','lu_orb')+th('Pace','lu_pace')+'</tr>'
     +list.slice(0,200).map(function(u,i){

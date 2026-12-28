@@ -39,9 +39,32 @@ const pairsOf = (sport, key) => calc(() => json('research/why-care/coach-repeat.
 const signal = (key) => near(() => json('research/why-care/draft-signals.json').signals[key].r)
 const cfbK = (key) => json('public/cfb/registry.json.gz').stats.find((x) => x.key === key).k
 const weeks8 = '| 8 | 4,211 | 0.484 | 0.538 | +0.054 |'
+/* the games after them: NBA teams and lineups (nba_teams.mjs), and college teams season to season (team_luck.mjs) */
+const later = (pick) => near(() => pick(json('research/why-care/nba-teams.json')))
+const TEAMS_NOTE = { 892: calc(() => json('research/why-care/nba-teams.json').teams.team_seasons), 20: calc(() => json('research/why-care/nba-teams.json').teams.after_games),
+  ...all(['1996-97', '2025-26'], from('research/why-care/nba-teams.json', '"seasons": "1996-97 to 2025-26"')) }
+const LINE = '| 2025-26 | 4,496 | 9.06 | 8.97 | 8.81 |', lines = { 4496: from(CBB, LINE, 4496), '9.06': from(CBB, LINE, 9.06), '8.97': from(CBB, LINE, 8.97), '8.81': from(CBB, LINE, 8.81), '2025-26': from(CBB, LINE) }
 const striped = (key) => calc(() => read(NBA).match(new RegExp(`^\\s*"?${key}"?:\\s?\\{.*?Hatched under ([\\d,]+)`, 'm'))[1])
 
 export const SOURCES = {
+  'nba.lineups': {
+    say: ['+8', '8', '100'],
+    '7.9': later((d) => d.lineups.sample_adjusted.miss), '8.4': later((d) => d.lineups.team_alone.miss), '9.9': later((d) => d.lineups.luck_adjusted.miss), '10.2': later((d) => d.lineups.net.miss),
+    793: calc(() => json('research/why-care/nba-teams.json').lineups.units), ...all(['2002-03', '2025-26'], from('research/why-care/nba-teams.json', '"seasons": "2002-03 to 2025-26, without 2022-23 to 2024-25"'))
+  },
+  'nba.teamluck': {
+    say: ['1'], ...TEAMS_NOTE,
+    '.74': later((d) => d.teams.net.r), '.72': later((d) => d.teams.luck_adjusted.r), '.12': later((d) => d.teams.luck_itself)
+  },
+  'nba.teamwins': { say: ['82'], ...TEAMS_NOTE, '8.0': [later((d) => d.teams.wins.expected.miss), later((d) => d.teams.wins.points.miss)], '8.8': later((d) => d.teams.wins.record.miss) },
+  'nba.teamsos': { say: [] },
+  'cbb.team': { say: ['+20', '20', '100', '70', '10', '0', '7', '3'], 360: from(CBB, '359 of 365 teams', 360), ...lines },
+  'cbb.market': { say: ['+20', '20'], ...lines },
+  'team.luck': {
+    say: ['1'], '.83': near(() => json('research/why-care/team-luck.json').net), '.07': near(() => json('research/why-care/team-luck.json').luck),
+    4589: calc(() => json('research/why-care/team-luck.json').pairs), ...all(['2009-10', '2025-26'], from('research/why-care/team-luck.json', '"seasons": "2009 to 2025 (starting years)"'))
+  },
+  'team.faced': { say: [] },
   'nba.rapm': {
     say: ['+5', '5', '100', '3'],
     '.096': from(RAPM, '| **0.096** | **0.096** | **21 of 21** |', .096), '.082': from(RAPM, '| Season RAPM (1st half) | 0.082 |', .082),
