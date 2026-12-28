@@ -3,7 +3,7 @@
    question as the headline (the wording is Adam's pick, Dec 27, 2026). The first two and Every stat are the Leaders tab, with a switch
    between them; All-Savant is a tab of its own (his ask, Dec 28). No player is featured up there; tapping any player in a list opens his place on all three (savant-cbb.js, places).
    How each number is built and what it is better at telling you is in the sheet; the claims are tested in tools/savant-cbb/lists.mjs. */
-function astOf(sn){return load('allsavant/'+sn+'.json').catch(function(){return null;});}
+function astOf(sn){return load('s/'+sn+'.json').then(function(d){return M.allSavant(d);}).catch(function(){return null;});}
 var LISTS=[['ratings','Player ratings'],['top-20','Top 20'],['all-savant','All-Savant']];
 function listWords(over){
   return over?[['Who was the best?','How good he was that season, and our best guess at what came next.'],['Who had the best season?','How good he was, times how much he played.'],['Who earned it?','What he produced that season, against everyone at his position. No votes, no hype.']]
@@ -11,7 +11,7 @@ function listWords(over){
 }
 var LEAD=LISTS.slice(0,2).concat([['leaders','Every stat']]);
 /* the light bulb beside each question (WHY-CARE.md) */
-var WHYK={ratings:'<wce-why k="cbb.prtg"></wce-why>','top-20':'<wce-why k="cbb.top20"></wce-why>','all-savant':'<wce-why k="cbb.value"></wce-why>'};
+var WHYK={ratings:'<wce-why k="cbb.prtg"></wce-why>','top-20':'<wce-why k="cbb.value"></wce-why>','all-savant':'<wce-why k="cbb.value"></wce-why>'};
 /* cur: 'ratings', 'top-20', 'all-savant' or 'leaders'. more: a link of the page's own, beside the button */
 function listTop(cur,more){
   var sn=S.season,W=listWords(seasonOver(sn)),k=LISTS.map(function(l){return l[0];}).indexOf(cur);
@@ -37,7 +37,7 @@ function placeCard(sn,i){
   var d=PLACES[sn].doc,x=PLACES[sn](i),p=d.players[i],r=x.rating,t=x.top,v=x.value,V=d.values,cur=+document.body.dataset.list,pos=POSW[p[C.pos]]||'player',ms=V.min_share&&V.min_share.r[i];
   var R=[[r&&r.rank,r&&ord(r.rank),r?sg(V.prtg.r[i])+' per 100 possessions: offense '+sg(V.prtg_o.r[i])+', defense '+sg(V.prtg_d.r[i]):M.ok(ms)&&ms<M.RATED_SHARE?'Under half his team’s minutes':'No rating this season'],
     [t&&t.rank,t&&ord(t.rank),t?num(t.total)+' points over an average D1 player, '+n0(t.poss)+' possessions':'No total this season'],
-    [v&&v.rank,v&&ord(v.rank)+' '+pos,v?num(v.value)+' points over a replacement '+pos+(x.team?', '+ord(x.team)+' team':''):'Too few minutes to be ranked']];
+    [v&&v.rank,v&&ord(v.rank)+' '+pos,v?'The same points, against '+v.pool+' only'+(x.team?': '+ord(x.team)+' team':''):'Too few minutes to be ranked']];
   return '<p class="plh">Further right is higher on that list'+(M.ok(ms)?'. He '+(seasonOver(sn)?'played ':'plays ')+Math.round(ms)+'% of his team’s minutes.':'')+'</p><div class="pls">'+LISTS.map(function(l,k){var a=R[k];
     return '<div class="pl1'+(k===cur?' on':'')+'"><span>'+l[1]+'</span><i aria-hidden="true">'+(a[0]?'<u style="left:'+(100*M.slide(a[0])).toFixed(1)+'%"></u>':'')+'</i><b>'+(a[1]||'Not ranked')+'</b><small>'+a[2]+'</small></div>';}).join('')
     +'<div class="plx" aria-hidden="true"><i><span>1,000th</span><span>100th</span><span>10th</span><span>1st</span></i></div></div><a class="cap" href="#player-'+esc(p[C.id])+'/'+esc(sn)+'">'+esc(p[C.name])+'’s full page</a>';
@@ -48,14 +48,13 @@ function fillPlace(el){var b=el.querySelector('.plc');if(b&&!b.firstChild)b.inne
 document.addEventListener('click',function(e){var s=e.target.closest('details[data-place]>summary');if(s)fillPlace(s.parentNode);});
 document.addEventListener('toggle',function(e){if(e.target.matches('details[data-place]'))fillPlace(e.target);},true);
 function howSheet(sn,W){
-  var floor=sn>='2024-25',R=[['Built from','His box score, adjusted for opponents. Then how strong his team is, his role, recruiting stars and position'+(floor?', and what his lineups did beyond that':'')+'.','His own scoring, passing, rebounding, steals and blocks, adjusted for opponents'+(floor?', and how his team did with him on the floor':'')+'. Recruiting stars and his team’s rating are left out.'],
-    ['Measured against','An average D1 player, one scale for every position.','A replacement at his own position.'],
-    ['Playing time','Per possession. The Top 20 multiplies it by how much he’s played.','Adds up all season. A game he misses earns nothing.'],
-    ['Better at telling you','How good a team will be. Add up its players and it calls next season’s games closer than Savant value does.','What a team loses when he sits. Across more than 6,000 absences of three games or more, it tracked the drop closer than the rating did.']];
+  var floor=sn>='2024-25',R=[['Built from','His box score, adjusted for opponents. Then how strong his team is, his role, recruiting stars and position'+(floor?', and what his lineups did beyond that':'')+'.','The player rating with recruiting stars taken out, times how much he’s played.'],
+    ['Playing time','Per possession, so minutes don’t help him.','Adds up all season. A game he misses earns nothing.'],
+    ['Use it for','Who’s better right now, and how good a team will be. Add up its players and it calls next season’s games closer than points per game does.','Who had the best season. No votes go into it, and its teams still have more than half of the AP’s All-Americans since 2009-10.']];
   return '<dialog class="sheet" id="how" closedby="any" aria-labelledby="howt"><div class="sheeth"><h2 id="howt">Three lists, three questions</h2><button type="button" class="shx" data-shut aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>'
     +'<ul class="shq">'+LISTS.map(function(l,i){return '<li><small>'+l[1]+'</small><b>'+W[i][0]+'</b><span>'+W[i][1]+'</span></li>';}).join('')+'</ul>'
-    +'<h3>Two numbers behind them</h3><table class="wayt"><thead><tr><td></td><th scope="col">Player rating<small>ranks Player ratings and the Top 20</small></th><th scope="col">Savant value<small>picks All-Savant</small></th></tr></thead><tbody>'+R.map(function(r){return '<tr><th scope="row">'+r[0]+'</th><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join('')+'</tbody></table>'
-    +'<p class="shn">Both are the model’s view, not a verdict. The absences are 2009-10 to 2025-26, and they say something about players as a group: one man’s absence is mostly noise.</p></dialog>';
+    +'<h3>Two numbers behind them</h3><table class="wayt"><thead><tr><td></td><th scope="col">Player rating<small>ranks Player ratings</small></th><th scope="col">Savant value<small>ranks the Top 20, picks All-Savant</small></th></tr></thead><tbody>'+R.map(function(r){return '<tr><th scope="row">'+r[0]+'</th><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join('')+'</tbody></table>'
+    +'<p class="shn">Both are points against an average D1 player, and both are the model’s view, not a verdict.</p></dialog>';
 }
 /* the sheet slides away before it closes, on browsers that cannot animate a closing dialog themselves too */
 function shut(el){

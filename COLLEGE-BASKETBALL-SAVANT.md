@@ -62,21 +62,38 @@ the ratings and the Top 20 opens on that player's place on all three lists (`pla
 Savant's own colours, Adam's pick on Dec 28 out of eight mock-ups: every panel is glass over the mark drawn large, and its two dots slide when the
 list changes. "How the lists differ" opens a sheet on how the two numbers are built and what each predicts:
 
-- **The rating is the better guide to how good a team will be:** next season's games, 12.28 against 13.03 for Savant value's rate (above).
-  It is ahead or level on a man's own next season too (box impact .578 against .575 over 20,452 pairs; .582 against .488 for 2025-26 into 2026-27).
-- **Savant value is the better guide to what a team loses without him.** 6,502 times a regular (20 minutes a night, 8 games) missed three games or
-  more, 2009-10 to 2025-26, 48,274 games: the drop in his team's margin per 100, opponent and home court out, goes with Savant value times his
-  minutes at r .174, the rating .145 (95% of the gap .017 to .041; lineup parts out of both, because they come partly from the same games). With both in one line,
-  only Savant value counts (t 8.0 against -1.1). Last season's numbers on this season's absences, 3,926 of them: .147 against .129, a gap of .000 to .035.
-  Same story on next season's on/off, 3,802 men: .097 against .052. The likely reason is the team part: the rating knows how good his team is, which
-  helps with the next game and says nothing about who on it matters.
-- Both are weak for one man, and the page says so. Neither claim is about awards: AP voters agree with the rating more often than with Savant value.
+- **The rating is the better guide to how good a team will be:** next season's games, 12.28 against 13.03 for the older Savant value's rate (above).
+- **Savant value is who had the best season.**
 
-`tools/savant-cbb/lists.mjs` works the absences out again in JavaScript and fails if the sentence stops being true.
+### Savant value is the rating times playing time (Dec 28, 2026; in review)
+
+Adam, Dec 28: "what is the point of savant value if it isn't predictive and we have a better metric for who has had a better season?", then "I wanted
+savant value to be the all American teams replacement with no bias or voting. Just who were the best players based on their analytics." So Savant value is now
+
+    (player rating - its recruiting part) x full-game possessions / 100        `seasonValue`, public/savant-cbb.js
+
+points over an average D1 player. It ranks the Top 20 and picks the All-Savant Teams: one number, two pages. Recruiting stars come out because a high
+school ranking is no part of what a man did this season. They stay in the player rating, where they help call next season.
+
+- **Against the AP, a check and never a target:** picked by it, our three teams hold 127 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, against 79 for total points
+  and 98 for the older Savant value. In its top 15 are 54 of the 91 named since 2020-21 (rating alone 46). With the recruiting part left in: 129 and 53.
+- **Team credit stays in.** Without his team's strength the matches fall to 102 and 39 of 225 picks come from teams outside our top 100, against 6.
+- **The cost:** it adds up over a season, so stars who miss games slip. The Wooden winner is its first man in 3 of 14 seasons (the older value: 5). It has
+  Cassius Winston over Zion Williamson in 2018-19.
+- **Why the older value went.** It was box score value over a replacement at his position. Its one win was on absences: 6,502 times a regular missed three
+  games or more, it tracked what his team lost at r .174, the rating at .145. That gap is the rating's credit for being on a good team. Take that part out and the rating is at
+  .178, level with it (gap -.004, 95% -.013 to .005). The pages no longer make the claim.
+- Its ten box-score features are still what the rating is built from (`college_value.features`), and its rate still feeds the predictions.
+
+**Not done yet, needed before it goes live:** the pipeline still stores the older number, so the connector, the career table, past All-Savant badges, the home
+page tile, the Lab, the Data Room and CBB Coaching Savant's returning production still use it. On CBB Savant's own pages `withSeasonValue` puts the new number in as a season loads, until
+a table says `value_basis`. To ship: `value` and `value_basis` in `build.py`, `allsavant.py` on the new column, the forecast kept on `vparts.rate`, the registry's
+words, a rebuild of the 15 finished seasons and `honours.json`, `college_value.py`'s tests, and the connector's text (Adam's approval).
 
 ### The Top 20 page (`#top-20`, 1.11.0)
 
-Adam's pick, Dec 26, 2026: the best seasons at any position, by the player rating times possessions played. The number is
+Adam's pick, Dec 26, 2026: the best seasons at any position, by the player rating times possessions played. Since Dec 28 the number is Savant value
+(above), which is the same thing with the recruiting part of the rating taken out. The counts below are from before that. The number is
 rating x full-game possessions / 100, points over an average D1 player in the same playing time, worked out on the page by `topSeasons` in `public/savant-cbb.js` from the published tables, so it needs no column, no rebuild and no refresh of its
 own. Its test is `tools/savant-cbb/top20.mjs`. All qualified players count (30% of team minutes): possessions already hold
 a part-timer down, so the ranking page's 50% floor isn't used here.

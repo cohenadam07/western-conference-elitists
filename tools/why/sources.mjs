@@ -114,15 +114,10 @@ export const SOURCES = {
     3190: from(CBB, 'Over 3,190 teams, 2017-18 to', 3190), '2017-18': from(CBB, 'Over 3,190 teams, 2017-18 to'), '2025-26': from(CBB, '2025-26, with weights from earlier seasons only'),
     10: from(CBB, '**Unsettled under 10 games**', 10)
   },
-  'cbb.top20': {
-    say: ['100', '20', '35', '15'],
-    53: from(CBB, "the rating times possessions, the Top 20 page's list: 53", 53), 46: from(CBB, '46 of the 91 AP All-Americans of 2020-21 to 2025-26', 46), 37: from(CBB, '(Savant value: 37;', 37), 91: from(CBB, '46 of the 91 AP All-Americans', 91),
-    ...all(['2020-21', '2025-26'], from(CBB, '46 of the 91 AP All-Americans of 2020-21 to 2025-26'))
-  },
   'cbb.value': {
     say: ['100'],
-    '5.9': from(WHY, '| Savant value | 5.88 |', 5.88), '6.7': [from(WHY, '| Points, opponent-adjusted | 6.66 |', 6.66), from(WHY, '| Points + rebounds + assists | 6.69 |', 6.69)], '7.5': from(WHY, '| Minutes only | 7.47 |', 7.47),
-    '5.7': from(WHY, 'team rating alone, no players | 5.67 |', 5.67), 3541: from(WHY, '3,541 teams, 2016-17 to 2025-26', 3541), ...all(['2016-17', '2025-26'], from(WHY, '3,541 teams, 2016-17 to 2025-26')), 10: from(WHY, 'in all 10 seasons', 10)
+    ...Object.fromEntries([['127', 127], ['79', 79], ['226', 226], ['15', 15]].map(([n, w]) => [n, from(CBB, '127 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, against 79 for total points', w)])),
+    ...all(['2009-10', '2025-26'], from(CBB, '127 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26'))
   },
   'cbb.rapm': { say: ['+5', '5', '100'] },
   'cbb.box': { say: ['100', '1'], '.48': from(CBB, 'Year-to-year r .48.', .48) },

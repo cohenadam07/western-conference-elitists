@@ -1,4 +1,5 @@
-// Check for the Top 20 page (savant-cbb.js topSeasons, page-src/05g-top20.js): the player rating times possessions.
+// Check for the Top 20 page (savant-cbb.js topSeasons, page-src/05g-top20.js): Savant value,
+// the player rating without its recruiting part, times possessions.
 //
 //   node --test tools/savant-cbb/top20.mjs        (part of check:savant-cbb and check:savant)
 //   CBB_DIR=<a folder like public/cbb> node --test tools/savant-cbb/top20.mjs       the same, on files not published yet
@@ -74,7 +75,7 @@ const lift = (s, i) => {
 test('every season: the same 20 from a second calculation', { skip }, () => {
   for (const d of docs) {
     // the long way round: a plain table, offense and defense apart, and the cut found by sorting the totals alone
-    const men = d.players.map((p, i) => ({ id: String(p[C.id]), q: p[C.qual], r: d.values.prtg.r[i], od: d.values.prtg_o.r[i] + d.values.prtg_d.r[i], n: d.samples.poss_g[i], k: lift(d.samples, i) })).filter((m) => m.q && m.r !== null && m.n !== null && m.n !== undefined)
+    const men = d.players.map((p, i) => ({ id: String(p[C.id]), q: p[C.qual], r: d.values.prtg.r[i], od: d.values.prtg_o.r[i] + d.values.prtg_d.r[i] - d.rparts.recruiting[i], n: d.samples.poss_g[i], k: lift(d.samples, i) })).filter((m) => m.q && m.r !== null && m.n !== null && m.n !== undefined)
     const left = men.map((m) => ({ ...m, z: m.od / (100 / Math.round(m.n * m.k)) })), T = M.topSeasons(d, 20)
     assert.equal(T.of, men.length)
     assert.equal(T.rows.length, 20)

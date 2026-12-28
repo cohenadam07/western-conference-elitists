@@ -2707,15 +2707,15 @@
    ]
   },
   {
-   "id": "cbb.threelists (CBB Savant): one player's place on the Player ratings, the Top 20 and the All-Savant Teams, and what the two numbers predict",
-   "definition": "What a player's row opens on: his national player rating rank (men on at least half their team's minutes), his rank by the Top 20's points (its order runs past 20, among qualified men), and his Savant value rank among qualified men at his position with the national All-Savant team he is on. A list that does not rank him says Not ranked. On the slider 1st is the right end, 1,000th and beyond the left, with even steps for each ten times. Beside it, the claim that Savant value tracks what a team loses when a regular sits closer than the rating does: the weighted correlation of each number times his minutes with his team's margin per 100 with him less without him, opponent and home court out",
-   "covers": "every season on the site; the claim covers 6,502 absences of three games or more by men at 20 minutes a night and 8 games, 2009-10 to 2025-26 (not 2011-12 or 2012-13)",
-   "inputs": "the published season tables, All-Savant files, team files (results and game logs) and team ratings",
-   "second_calc": "tools/savant-cbb/lists.mjs counts each rank a second way, and works the absences out in JavaScript; a separate Python version gives the same 6,502 absences, 48,274 games, .174 for Savant value and .145 for the rating",
+   "id": "cbb.threelists (CBB Savant): one player's place on the Player ratings, the Top 20 and the All-Savant Teams",
+   "definition": "What a player's row opens on: his national player rating rank (men on at least half their team's minutes), his rank by Savant value at any position (the Top 20's order, which runs past 20, among qualified men), and his Savant value rank among qualified men at his position with the national All-Savant team he is on. A list that does not rank him says Not ranked. On the slider 1st is the right end, 1,000th and beyond the left, with even steps for each ten times.",
+   "covers": "every season on the site",
+   "inputs": "the published season tables; the teams are picked on the page by savant-cbb.js allSavant",
+   "second_calc": "tools/savant-cbb/lists.mjs counts each rank a second way. The page's team rules, run on the published numbers, pick the same 579 teams the pipeline did",
    "totals": "every national All-Savant player in all 16 seasons has the same Savant value in his row as on the team, and all but filled seats are in the top 6 at their position",
    "cases": "five made-up men with a different order on each list, one under half his team's minutes, one not qualified, a season with no teams and one with no ratings, and five slider positions (tools/savant-cbb/lists.mjs)",
-   "outside": "none: no outside source grades either number on absences",
-   "gate": "npm run check:savant-cbb: fails if Savant value stops being ahead by more than .01",
+   "outside": "the AP All-America teams, on the cbb.top20 row",
+   "gate": "npm run check:savant-cbb",
    "checks": [
     "tools/savant-cbb/lists.mjs"
    ],
@@ -2724,17 +2724,18 @@
    ]
   },
   {
-   "id": "cbb.top20 (CBB Savant): the Top 20 page's points over an average player",
-   "definition": "The player rating (points per 100 possessions against an average D1 player) times his possessions, divided by 100. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. Ranked across all positions; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
-   "covers": "the 20 best of every season on the site, 2009-10 on (not 2011-12 or 2012-13), from every qualified D1 player (30% of team minutes)",
-   "inputs": "the published season tables: values.prtg and samples.poss_g, on_poss, off_poss, on_poss_g and off_poss_g. Worked out on the page (public/savant-cbb.js, topSeasons), never stored",
+   "id": "cbb.top20 (CBB Savant): Savant value on CBB Savant's pages: the Top 20, the All-Savant Teams, the player tile and the roster",
+   "definition": "The player rating (points per 100 possessions against an average D1 player) less its recruiting part, times his possessions, divided by 100. No votes go in. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. The Top 20 ranks it across all positions, All-Savant by position; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
+   "covers": "every rated player, and the 20 best, of every season on the site, 2009-10 on (not 2011-12 or 2012-13), from every qualified D1 player (30% of team minutes)",
+   "inputs": "the published season tables: values.prtg, rparts.recruiting and samples.poss_g, on_poss, off_poss, on_poss_g and off_poss_g. Worked out on the page (public/savant-cbb.js, seasonValue), never stored",
    "second_calc": "tools/savant-cbb/top20.mjs adds up offense and defense apart and finds the best 20 of every season a second way",
    "totals": "every list has 20 names, ranked with ties shared",
    "cases": "five hand-worked players, an average man at zero whatever he plays, a man who sits out garbage time level with one who never sees any, seasons and men without lineups, a tie in two file orders, players left out (not qualified, no rating, no possessions), a season with no ratings and one with nobody qualified (tools/savant-cbb/top20.mjs)",
-   "outside": "AP All-America teams, 2020-21 to 2025-26: 53 of the 91 men named are in its top 15 that season, against 46 for the rating alone and 37 for Savant value. The Wooden Award winner is in the top 20 in all 14 seasons to 2024-25, 12 times in the top five",
+   "outside": "AP All-America teams, 2009-10 to 2025-26, a check and never an input: 127 of the 226 men named are on our three teams, against 79 picking by total points and 98 by the older Savant value. The Wooden Award winner is in the top 20 in all 14 seasons to 2024-25, 11 times in the top five and first 3 times",
    "gate": "the player rating's own gates; npm run check:savant-cbb",
    "checks": [
-    "tools/savant-cbb/top20.mjs"
+    "tools/savant-cbb/top20.mjs",
+    "tools/savant-cbb/lists.mjs"
    ],
    "bugs": [
     "none"

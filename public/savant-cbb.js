@@ -318,30 +318,65 @@
     for (const k of ['scoring', 'playmaking', 'rebounding', 'defense', 'floor']) parts[k] = vp[k] ? vp[k][i] : null
     return { value: +v, rate: vp.rate ? vp.rate[i] : null, replacement: (doc.repl || {})[pos] ?? null, possessions: poss, parts, on_floor_part: doc.season >= '2024-25' }
   }
-  /* The best seasons in D1 on one list, any position: the player rating times the possessions he played. The rating is
-     per 100 against an average D1 man, so on its own a star on half the minutes beats one who never sits; times the
-     possessions, it is the points his team is better off for having had him out there and not an average man.
+  /* Savant value (Adam, Dec 28, 2026: "the all American teams replacement with no bias or voting"): how good a man has been times how
+     much he has played. How good is his player rating with the recruiting stars taken out: they help call next season, and a
+     high school ranking is no part of what he has done in this one. Times his possessions, it is the points his team is better
+     off for having had him out there and not an average D1 man.
      A blowout doesn't count against him (Adam, Dec 27, 2026). Stars sit once a game is decided, and leaving garbage
      time out made the game itself shorter for a man whose team wins big. So a game counts in full, at the share of it he
      plays while it is undecided: his possessions, garbage time in, times his share of the floor outside garbage time over
-     his share with it in (clean-lineup games, from 2024-25; before that, the possessions he played).
-     Worked out from the published columns, never stored. Ties go by id, so the list never depends on the file's order. */
-  function topSeasons(doc, n = 20) {
-    const c = doc.values.prtg && doc.values.prtg.r, P = doc.players, S = doc.samples, poss = S.poss_g || S.poss
+     his share with it in (clean-lineup games, from 2024-25; before that, the possessions he played). */
+  function seasonValue(doc) {
+    const c = doc.values.prtg && doc.values.prtg.r, stars = (doc.rparts || {}).recruiting || [], S = doc.samples, poss = S.poss_g || S.poss
     if (!c) return null
     const share = (on, off, i) => (on && off && ok(on[i]) && ok(off[i]) && on[i] > 0 ? on[i] / (on[i] + off[i]) : null)
-    const full = (i) => {
+    return doc.players.map((_, i) => {
+      if (!ok(c[i]) || !ok(poss[i])) return null
       const live = share(S.on_poss, S.off_poss, i), all = share(S.on_poss_g, S.off_poss_g, i)
-      return Math.round(live === null || all === null ? poss[i] : poss[i] * live / all)
-    }
-    const q = P.map((_, i) => i).filter((i) => P[i][COL.qual] && ok(c[i]) && ok(poss[i]))
-    if (!q.length) return { of: 0, rows: [] }
-    const rows = q.map((i) => { const f = full(i); return { i, rating: c[i], poss: poss[i], full: f, total: Math.round(c[i] * f / 10) / 10 } })
+      const full = Math.round(live === null || all === null ? poss[i] : poss[i] * live / all), rate = Math.round(100 * (c[i] - (stars[i] || 0))) / 100
+      return { rate, poss: poss[i], full, total: Math.round(rate * full / 10) / 10 }
+    })
+  }
+  /* The best seasons in D1 on one list, any position. Ties go by id, so the list never depends on the file's order. */
+  function topSeasons(doc, n = 20) {
+    const V = seasonValue(doc), P = doc.players
+    if (!V) return null
+    const rows = P.map((_, i) => i).filter((i) => P[i][COL.qual] && V[i]).map((i) => ({ i, rating: doc.values.prtg.r[i], ...V[i] }))
     rows.sort((a, b) => b.total - a.total || (String(P[a.i][COL.id]) < String(P[b.i][COL.id]) ? -1 : 1))
     rows.forEach((r, k) => { r.rank = k && rows[k - 1].total === r.total ? rows[k - 1].rank : k + 1 })
-    return { of: q.length, rows: rows.slice(0, n) }
+    return { of: rows.length, rows: rows.slice(0, n) }
   }
-  /* Where a player stands on each of the three lists that rank players: his player rating, the Top 20's points (its order runs
+  /* Tables built before Dec 28, 2026 store the older Savant value (box score over a replacement at his position). The page puts the
+     number above in its place as it loads a season, so every number on it agrees. A table that says value_basis is left alone. */
+  function withSeasonValue(doc) {
+    const V = doc.value_basis ? null : seasonValue(doc)
+    if (V) { doc.values.value = { r: V.map((x) => x && x.total) }; doc.value_basis = 'rating' }
+    return doc
+  }
+  /* The All-Savant Teams from Savant value, by the rules of pipeline/college/allsavant.py: two guards, two wings or forwards and a
+     center, qualified men, a national seat once; a conference short at a position takes its next best, and the seat says so. */
+  const SHAPE = [[['Guard'], 2], [['Wing', 'Forward'], 2], [['Center'], 1]]
+  function allSavant(doc) {
+    const P = doc.players, V = doc.values.value.r
+    const q = P.map((_, i) => i).filter((i) => P[i][COL.qual] && P[i][COL.pos] && ok(V[i]))
+    q.sort((a, b) => V[b] - V[a] || (String(P[a][COL.id]) < String(P[b][COL.id]) ? -1 : 1))
+    const seat = (i, slot, filled) => ({ id: P[i][COL.id], name: P[i][COL.name], team: P[i][COL.team], pos: P[i][COL.pos], cls: P[i][COL.cls], head: P[i][COL.head], value: V[i], slot, ...(filled ? { filled: true } : {}) })
+    function five(pool, used, fill) {
+      const out = [], taken = new Set()
+      for (const [pos, n] of SHAPE) {
+        const take = (list, filled) => { for (const i of list) { if (out.length === want) break; if (taken.has(i) || used.has(i)) continue; taken.add(i); out.push(seat(i, filled ? pos.join(' or ') : P[i][COL.pos], filled)) } }
+        const want = out.length + n
+        take(pool.filter((i) => pos.includes(P[i][COL.pos])), false)
+        if (fill) take(pool, true)
+      }
+      return { out, taken }
+    }
+    const used = new Set(), national = {}, conference = {}, none = new Set()
+    for (const k of ['1', '2', '3']) { const t = five(q, used); national[k] = t.out; t.taken.forEach((i) => used.add(i)) }
+    for (const c of new Set(q.map((i) => P[i][COL.conf]).filter(Boolean))) conference[c] = five(q.filter((i) => P[i][COL.conf] === c), none, true).out
+    return { national, conference, freshman: five(q.filter((i) => P[i][COL.cls] === 'Fr'), none).out, poy: q.length ? seat(q[0], P[q[0]][COL.pos]) : null }
+  }
+  /* Where a player stands on each of the three lists that rank players: his player rating, the Top 20's order (it runs
      past 20) and his Savant value at his position, with the national All-Savant team he is on. A part is null when that list
      does not rank him. Returns a function of his row, so the Top 20's order is worked out once. */
   function places(doc, ast) {
@@ -357,5 +392,5 @@
   const slide = (rank) => Math.max(0, 1 - Math.log10(rank) / 3)
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { topSeasons, places, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { seasonValue, withSeasonValue, allSavant, topSeasons, places, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

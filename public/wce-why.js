@@ -240,24 +240,15 @@
       limit: 'It uses this season only, so it is marked unsettled until he has played 10 games.',
       more: ['#ratings/why', 'See every team and test it yourself']
     },
-    'cbb.top20': {
-      keys: ['cbb.top20'], name: 'Top 20', kind: 'back',
-      ask: 'Who is having the best season?',
-      why: 'The best player for 20 minutes a night isn’t having the best season if somebody nearly as good plays 35. The Top 20 takes how good a man is and multiplies it by how much he has played, any position, one list.',
-      read: '100 means he has added 100 more points this season than an average Division I player would have in the same playing time.',
-      proof: { title: 'Real All-Americans in each number’s top 15', rows: [['The Top 20’s points', '53', 1], ['Player rating alone', '46', 1], ['Savant value', '37', 1]],
-        note: 'Out of the 91 men the Associated Press named from 2020-21 to 2025-26. We used the voters to check the list, not to build it.' },
-      limit: 'A star who misses games slides down. For who is best right now, whatever he has played, use the player ratings.',
-      test: 'Checked against the All-America teams'
-    },
     'cbb.value': {
       keys: ['cbb.value'], name: 'Savant value', kind: 'back',
-      ask: 'Who has earned it?',
-      why: 'No votes, no hype. Savant value adds up everything a man has produced this season, scoring, passing, rebounding, defense and playing time, and holds it against the men at his position.',
-      read: 'It is points above a replacement-level player at his position. The more he does and the more he plays, the higher it goes.',
-      proof: { title: 'How far off it was on next season’s teams', unit: ' pts', low: 1, rows: [['Savant value', '5.9', 1], ['Points', '6.7'], ['Points + rebounds + assists', '6.7'], ['Minutes only', '7.5']],
-        note: 'Lower is better. The typical miss per 100 possessions on 3,541 teams, 2016-17 to 2025-26. It beat all three in every one of the 10 seasons.' },
-      limit: 'It counts what he has done. For who is best right now and what comes next, use the player rating. Just knowing how good the team was last season also did a little better (5.7).'
+      ask: 'Who is having the best season?',
+      why: 'All-American teams are voted on. This isn’t. Savant value takes how good a man has been, adjusted for who he played, and multiplies it by how much he has played. No votes, and his high school ranking doesn’t count.',
+      read: '100 means he has added 100 more points this season than an average Division I player would have in the same playing time.',
+      proof: { title: 'Real All-Americans on teams picked by each number', rows: [['Savant value', '127', 1], ['Total points', '79']],
+        note: 'Out of the 226 men the Associated Press named over 15 seasons, 2009-10 to 2025-26. We used the voters to check our teams, not to pick them.' },
+      limit: 'A star who misses games slides down. It also gives some credit for being on a good team. For who is best right now, whatever he has played, use the player rating.',
+      test: 'Checked against the All-America teams'
     },
     'cbb.rapm': {
       keys: ['cbb.rapm', 'cbb.rapm_o', 'cbb.rapm_d'], name: 'RAPM', kind: 'back',

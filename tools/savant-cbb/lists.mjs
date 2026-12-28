@@ -1,5 +1,5 @@
 // Check for the three lists that rank players (Player ratings, Top 20, All-Savant Teams): where they live, each player's
-// place on all three (savant-cbb.js places), and what the pages say the two numbers predict.
+// place on all three (savant-cbb.js places), and Savant value, which ranks the last two.
 //
 //   node --test tools/savant-cbb/lists.mjs        (part of check:savant-cbb and check:savant)
 import test from 'node:test'
@@ -17,7 +17,7 @@ const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.h
 const read = (p) => JSON.parse(gunzipSync(readFileSync(path.join(CBB, p + '.json.gz'))).toString('utf8'))
 const seasons = readdirSync(path.join(CBB, 's')).map((f) => f.slice(0, 7)).sort()
 const current = read('index').current
-const docs = new Map(seasons.map((s) => [s, read('s/' + s)]))
+const docs = new Map(seasons.map((s) => [s, read('s/' + s)]))   // as published; the page puts Savant value right as it loads one
 
 test('four tabs: Leaders opens the player ratings, and All-Savant holds only the All-Savant Teams', () => {
   const nav = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')))
@@ -35,7 +35,7 @@ test('every address that was public before the tabs moved still opens its own pa
     assert.ok(html.includes(`function ${f}(`), f)
   }
   for (const k of ['ratings', 'top-20', 'all-savant', 'leaders']) assert.ok(html.includes(`listTop('${k}'`), `${k} says how the three lists differ`)
-  assert.ok(['cbb.prtg','cbb.top20','cbb.value'].every((k) => html.includes(`'<wce-why k="${k}"></wce-why>'`)), 'and each has the light bulb')
+  assert.ok(['cbb.prtg', 'cbb.value'].every((k) => html.includes(`'<wce-why k="${k}"></wce-why>'`)), 'and each has the light bulb')
   assert.ok(html.includes('href="#ratings/why"') && html.includes('class="back" href="#ratings"'), 'Why it matters can be reached, and left')
 })
 
@@ -74,8 +74,8 @@ test('the slider: 1st at the right end, even steps for each ten times, never off
 
 test('every season: the places, counted a second way, and the All-Savant Teams agree with them', () => {
   let men = 0
-  for (const [s, d] of docs) {
-    const ast = read('allsavant/' + s), at = M.places(d, ast), P = d.players, V = d.values, T = M.topSeasons(d, 1e5).rows
+  for (const s of seasons) {
+    const d = M.withSeasonValue(read('s/' + s)), ast = M.allSavant(d), at = M.places(d, ast), P = d.players, V = d.values, T = M.topSeasons(d, 1e5).rows
     const row = new Map(P.map((p, i) => [String(p[C.id]), i]))
     const rated = P.map((_, i) => i).filter((i) => P[i][C.qual] && V.min_share.r[i] >= 50 && V.prtg.r[i] !== null)
     for (const i of [...rated.slice(0, 40), ...T.slice(0, 20).map((r) => r.i)]) {
@@ -90,6 +90,7 @@ test('every season: the places, counted a second way, and the All-Savant Teams a
       const i = row.get(String(x.id)), a = at(i)
       assert.equal(a.team, +k, `${s} ${x.name}`)
       assert.ok(Math.abs(a.value.value - x.value) < 0.051, `${s} ${x.name}: the same Savant value on the list and in his row`)
+      assert.equal(a.value.value, a.top.total, `${s} ${x.name}: one number on both lists`)
       if (!x.filled) assert.ok(a.value.rank <= 6, `${s} ${x.name}: a team of ${k} from ${a.value.rank}th at his position`)
     }
   }
@@ -124,51 +125,57 @@ test('a long list keeps its glass: the blur is a window-sized lens, never on the
   assert.deepEqual(panels, ['lst five', 'lst card', 'lst'], 'and no tall panel takes the small panels’ glass')
 })
 
-// "What a team loses when he sits. Across more than 6,000 absences of three games or more, it tracked the drop closer than the rating did."
-// A regular (20 minutes a night, 8 games or more) who missed three or more: his team's margin with him less without him, per 100,
-// opponent and home court taken out, against each number times his minutes. The lineup parts are left out of both numbers: they
-// come partly from the same games. Finished seasons only. First worked out in Python (COLLEGE-BASKETBALL-SAVANT.md).
-const quantile = (v, q) => { const a = [...v].sort((x, y) => x - y), k = (a.length - 1) * q, i = Math.floor(k); return a[i] + (k - i) * ((a[i + 1] ?? a[i]) - a[i]) }
-function corr(rows, k) {
-  let w = 0, x = 0, y = 0
-  for (const r of rows) { w += r.w; x += r.w * r[k]; y += r.w * r.drop }
-  x /= w; y /= w
-  let xy = 0, xx = 0, yy = 0
-  for (const r of rows) { xy += r.w * (r[k] - x) * (r.drop - y); xx += r.w * (r[k] - x) ** 2; yy += r.w * (r.drop - y) ** 2 }
-  return xy / Math.sqrt(xx * yy)
-}
-function absences(s) {
-  const d = docs.get(s), T = new Map(read('teams/' + s).teams.map((t) => [String(t.id), t])), P = d.players
-  const box = P.map((_, i) => (d.vparts.rate[i] == null ? null : ['scoring', 'playmaking', 'rebounding', 'defense'].reduce((a, k) => a + (d.vparts[k][i] || 0), 0)))
-  const rating = P.map((_, i) => (d.values.prtg.r[i] == null ? null : d.values.prtg.r[i] - (d.rparts.lineups[i] || 0)))
-  const low = {}
-  for (const pos of new Set(P.map((p) => p[C.pos]))) low[pos] = quantile(P.map((p, i) => (p[C.qual] && p[C.pos] === pos ? box[i] : null)).filter((v) => v !== null), 0.25)
-  const base = quantile(P.map((p, i) => (p[C.qual] ? rating[i] : null)).filter((v) => v !== null), 0.25)
-  const at = new Map()
-  P.forEach((p, i) => { if (!at.has(String(p[C.id]))) at.set(String(p[C.id]), i) })
-  const out = []
-  for (const f of readdirSync(path.join(CBB, 't', s))) {
-    const t = JSON.parse(gunzipSync(readFileSync(path.join(CBB, 't', s, f)))), me = T.get(String(t.team)), G = new Map()
-    if (!me) continue
-    for (const [gid, , opp, home, neutral, pf, pa] of t.results) {
-      const o = T.get(String(opp))
-      if (o && o.net != null) G.set(gid, (100 * (pf - pa)) / me.tempo + o.net - (neutral ? 0 : home ? 4.5 : -4.5))
-    }
-    const all = [...G.values()].reduce((a, b) => a + b, 0)
-    for (const [k, log] of Object.entries(t.log)) {
-      const mine = log.filter((g) => g[7] > 0 && G.has(g[0])), n = mine.length, miss = G.size - n, i = at.get(String(t.roster[k][0]))
-      const mpg = mine.reduce((a, g) => a + g[7], 0) / n
-      if (n < 8 || miss < 3 || mpg < 20 || i === undefined || box[i] === null || rating[i] === null) continue
-      const on = mine.reduce((a, g) => a + G.get(g[0]), 0)
-      out.push({ drop: on / n - (all - on) / miss, w: 1 / (1 / n + 1 / miss), value: ((box[i] - low[P[i][C.pos]]) * mpg) / 40, rating: ((rating[i] - base) * mpg) / 40, games: miss })
-    }
+// The All-Savant Teams are picked with no votes in them. The AP's are the outside check, never a target: ap-all-americans.json is read
+// here and nowhere else, and the pages say our teams hold more than half of them.
+const AP = JSON.parse(readFileSync(new URL('./ap-all-americans.json', import.meta.url)))
+const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '').replace(/[^a-z]/g, '')
+test('outside check: the AP All-Americans on our teams, against picking by points or by the older Savant value', () => {
+  const hit = { ours: 0, older: 0, points: 0 }, top = { ours: 0, rating: 0, points: 0 }
+  let names = 0, recent = 0
+  for (const [s, t] of Object.entries(AP)) {
+    const d = docs.get(s), P = d.players, ap = new Set([...t[1], ...t[2], ...t[3]].map(plain)), on = (i) => ap.has(plain(P[i][C.name]))
+    const own = P.map((p, i) => (p[C.qual] ? i : -1)).filter((i) => i >= 0), all = new Set(own.map((i) => plain(P[i][C.name])))
+    for (const n of ap) assert.ok(all.has(n), `${s} ${n} is not among our players`)
+    names += ap.size
+    const pts = P.map((p, i) => (d.values.pts.r[i] === null ? null : d.values.pts.r[i] * d.samples.poss[i]))
+    const seats = (r) => Object.values(M.allSavant({ ...d, values: { value: { r } } }).national).flat().filter((x) => ap.has(plain(x.name))).length
+    hit.ours += seats(M.seasonValue(d).map((x) => x && x.total)); hit.older += seats(d.value_basis ? pts : d.values.value.r); hit.points += seats(pts)
+    if (s < '2020-21') continue
+    recent += ap.size
+    const first = (v) => { const o = own.filter((i) => v[i] !== null).sort((a, b) => v[b] - v[a]), cut = v[o[14]]; return o.filter((i) => v[i] >= cut && on(i)).length }
+    top.ours += first(M.seasonValue(d).map((x) => x && x.total)); top.rating += first(d.values.prtg.r); top.points += first(pts)
   }
-  return out
-}
-test('what the pages say Savant value predicts still holds, and the count they give', () => {
-  const rows = seasons.filter((s) => s !== current).flatMap(absences), v = corr(rows, 'value'), r = corr(rows, 'rating')
-  console.log(`${rows.length} absences, ${rows.reduce((a, x) => a + x.games, 0)} games missed: Savant value ${v.toFixed(3)}, player rating ${r.toFixed(3)}`)
-  assert.ok(v > r + 0.01, 'the pages say Savant value tracks the drop closer')
-  const said = +html.match(/more than ([\d,]+) absences/)[1].replace(',', '')
-  assert.ok(rows.length > said && rows.length < said + 1500, `the pages say more than ${said} absences, and there are ${rows.length}`)
+  console.log(`${names} AP All-Americans, on our three teams:`, hit, `| the ${recent} since 2020-21 in each top 15:`, top)
+  assert.ok(hit.ours > names / 2, 'the page says more than half')
+  assert.ok(hit.ours > hit.points)
+  assert.ok(html.includes('its teams still have more than half of the AP’s All-Americans since 2009-10'))
+})
+
+test('no hype: his recruiting stars and his votes move nothing', () => {
+  const d = made([['a', 10, 1000], ['b', 10, 1000]])
+  d.rparts = { recruiting: [2, 0] }
+  assert.deepEqual(M.seasonValue(d).map((x) => x.total), [80, 100], 'the stars come off his rating')
+  const src = readFileSync(path.join(ROOT, 'public', 'savant-cbb.js'), 'utf8'), f = src.slice(src.indexOf('function seasonValue('), src.indexOf('function pool(') > src.indexOf('function seasonValue(') ? undefined : src.indexOf('/* Where a player stands on each'))
+  assert.ok(!/COL\.(stars|rrank|hs)|\bap\b/i.test(f.replace(/\/\*[\s\S]*?\*\//g, '')), 'and nothing else about recruiting or votes is read')
+})
+
+test('a season built before the change is put right as it loads, once, and one built after is left alone', () => {
+  const d = made([['a', 10, 1000, 80, 5], ['b', -3, 1000, 80, 6]])
+  M.withSeasonValue(d)
+  assert.deepEqual([d.values.value.r, d.value_basis], [[100, -30], 'rating'])
+  assert.deepEqual(M.withSeasonValue({ ...d, values: { ...d.values, value: { r: [1, 2] } } }).values.value.r, [1, 2])
+  assert.deepEqual(M.withSeasonValue({ players: [], values: { value: { r: [] } }, samples: {} }).values.value.r, [], 'no ratings: untouched')
+  assert.ok(html.includes('M.withSeasonValue(noGhosts(d))'), 'the page does it to every season it opens')
+})
+
+test('the All-Savant rules: the page’s copy picks what the pipeline picked, on the pipeline’s own numbers', () => {
+  let n = 0
+  const line = (t) => t.map((x) => [x.id, x.value, x.slot, !!x.filled])
+  for (const s of seasons) {
+    const d = read('s/' + s), a = read('allsavant/' + s), b = M.allSavant(d)
+    for (const k of ['1', '2', '3']) { assert.deepEqual(line(b.national[k]), line(a.national[k]), s); n++ }
+    for (const c of Object.keys(a.conference)) { assert.deepEqual(line(b.conference[c]), line(a.conference[c]), `${s} ${c}`); n++ }
+    assert.deepEqual(line(b.freshman), line(a.freshman), s); assert.equal(b.poy.id, a.poy.id, s); n++
+  }
+  console.log(`${n} teams picked the same`)
 })
