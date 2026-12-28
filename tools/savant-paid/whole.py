@@ -164,18 +164,21 @@ def every(F, now, two, sal, well=False):
             gap = year - sal["players"][i][0] / sal["cap"]
         size = int(sum(bool(abs(gap) >= x) for x in (0.02, 0.05, 0.1)))
         v["call"] = size if gap > 0 else -size
-    ranks = sorted((v["net"] for v in out.values() if v.get("pool")), reverse=True)
-    for v in out.values():
-        if v.get("pool"):
-            v["rank"] = 1 + sum(1 for x in ranks if x > v["net"] + 1)
-            if "call" in v and (v["rank"] <= 5 and v["call"] > 0 or v["rank"] > len(ranks) - 5 and v["call"] < 0):
-                v["end"] = "Top" if v["call"] > 0 else "Bottom"
-    # his place among the contracts that pay most like his, a season
+    # his place among the contracts that pay most like his, a season, and what he gives over what they give on average, for all of his seasons
     held = [(math.log(v["pay"] / v["span"]), v["net"] / v["span"], i) for i, v in out.items() if v.get("pool")]
     for at, net, i in held:
         gaps = sorted(abs(at - x) for x, _, j in held if j != i)
         near = [q for x, q, j in held if j != i and abs(at - x) <= gaps[min(39, len(gaps) - 1)] + 1e-9]
         out[i]["like"] = [1 + sum(1 for q in near if q > net + 1), len(near) + 1]
+        out[i]["gets"] = out[i]["pay"] / out[i]["span"] + sum(near) / len(near)
+        out[i]["edge"] = out[i]["net"] - out[i]["span"] * sum(near) / len(near)
+    # the league's list is ranked on that
+    ranks = [v["edge"] for v in out.values() if v.get("pool")]
+    for v in out.values():
+        if v.get("pool"):
+            v["rank"] = 1 + sum(1 for x in ranks if x > v["edge"] + 1)
+            if "call" in v and (v["rank"] <= 5 and v["call"] > 0 or v["rank"] > len(ranks) - 5 and v["call"] < 0):
+                v["end"] = "Top" if v["call"] > 0 else "Bottom"
     return out
 
 

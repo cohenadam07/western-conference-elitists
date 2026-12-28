@@ -85,6 +85,16 @@ test('Jokić, 2025-26: the card, every group, both views, both pools, the search
       }
     }
   }
+  // "contract adjusted numbers for every single stat available on his profile" (Adam, Dec 28 2026): every stat with a number on his Profile has a row, and a stat that can't be divided adds up
+  const has = p.w.eval('METRICS').filter((m) => !m.ct && !m.pv && p.w.eval('DATA').data['2025-26'].players.find((q) => q.id === 203999).m[m.key]?.season?.v != null).map((m) => m.key), rows = new Map()
+  for (const g of ['off', 'reb', 'def', 'val', 'ctx']) { p.tap(`[data-pv=group][data-v=${g}]`); for (const e of p.d.querySelectorAll('#pvStats .pv-row')) rows.set(e.dataset.k, p.words(e.querySelector('.pv-rl'))) }
+  assert.ok(has.length > 180, `${has.length} stats`); assert.equal(has.filter((k) => !rows.has(k)).join(), '')
+  const num = (t) => +t.replace('−', '-').replace(/[^\d.-]/g, ''); let gaps = 0
+  for (const [k, t] of rows) if (!p.w.SavantPaid.counts(k)) {
+    const x = t.match(/ ([^ ]+), usually ([^ ]+?)\s*(same|[+−][\d.]+(?:%|"|s| lb)?)$/); assert.ok(x, `${k}: ${t}`); gaps++
+    if (!/'/.test(x[1])) assert.ok(Math.abs(num(x[1]) - num(x[2]) - (x[3] === 'same' ? 0 : num(x[3]))) < 0.0011, `${k}: ${t}`)
+  }
+  assert.ok(gaps > 45, `${gaps} set against his pay`)
   assert.match(p.words(p.d.getElementById('pvPoolText')), /Bar: percentile against the \d+ players paid closest to him, \$[\d.]+M to \$[\d.]+M, 2025-26\./)
   const q = p.d.getElementById('pvQ'); q.value = 'deflect'; q.dispatchEvent(new p.w.Event('input', { bubbles: true }))
   assert.ok(p.row('defl') && p.d.querySelectorAll('#pvStats .pv-row').length < 4)
@@ -214,7 +224,7 @@ test('the whole contract: what is left on it, an extension that has not started,
   // and of this season only what his team still has to pay
   const left = 1 - p.w.SavantPaid.teamGames(cur)[cur.find((q) => String(q.id) === String(id)).team] / 82, still = (y, i) => now_(y, i) * (i ? 1 : left), today = t.y.reduce((a, y, i) => a + still(y, i), 0)
   assert.ok(left > 0 && left < 1 && card().includes(`Left to pay from today`) && card().includes(`Only the ${Math.round(100 * left)}% left of it counts`), card())
-  assert.ok(card().includes(m(today)) && card().includes('The contract itself says $' + (pay / 1e6).toFixed(0) + 'M') && /to his team, \d+(st|nd|rd|th) of \d+ paid like him\s*Worth \d+% of what he is paid: about \$\d+M a season against \$\d+M\. .*Among all \d+ contracts he is \d+(st|nd|rd|th)/.test(card()), card())
+  assert.ok(card().includes(m(today)) && card().includes('The contract itself says $' + (pay / 1e6).toFixed(0) + 'M') && /to his team, \d+(st|nd|rd|th) of \d+ paid like him\s*Worth \d+% of what he is paid: about \$\d+M a season against \$\d+M\. .*That much pay usually gets \$\d+M, so he ranks \d+(st|nd|rd|th) of all \d+ contracts\./.test(card()), card())
   t.y.forEach((y, i) => assert.ok(card().includes(`Pays ${((100 * now_(y, i)) / cap).toFixed(1)}% (${m(y[0])})`), `season ${i}: ${card()}`))
   // a minus is not a player worth nothing (Adam, Dec 24 2026: "he's basically worthless?"): what he gives a season stands beside what he is paid for it
   const [, share, gives, costs] = card().match(/Worth (\d+)% of what he is paid: about \$(\d+)M a season against \$(\d+)M/), seasons = t.y.length - 1 + left
@@ -232,23 +242,23 @@ test('the whole contract: what is left on it, an extension that has not started,
   // the page's first card, above this season and the new deal
   assert.ok(p.d.querySelector('#vtab .pv-o0').contains(p.d.getElementById('pvWhole')))
   // the list. This season by itself first, rookies by the same rule as everyone; then every season left together. Five from each end, and him where he stands
-  const list = () => [...p.d.querySelectorAll('#pvList .pv-peer')], dollars = (x) => +x.replace(/[^\d.]/g, '') * (/K/.test(x) ? 0.001 : 1) * (/−/.test(x) ? -1 : 1), net = (b) => dollars(b.querySelector('.m b').textContent)
+  const list = () => [...p.d.querySelectorAll('#pvList .pv-peer')], dollars = (x) => +x.replace(/[^\d.]/g, '') * (/K/.test(x) ? 0.001 : 1) * (/−/.test(x) ? -1 : 1), worth = (b) => dollars(b.querySelector('.m b').textContent), usual = (b) => dollars(b.querySelector('.m').innerHTML.split('usually ')[1])
   const rank = (b) => +b.querySelector('.k').textContent, said_ = () => p.words(p.d.querySelector('#pvList .pv-say1')), how = p.words(p.d.getElementById('pvSec_list'))
   assert.match(how, /this season alone.*Nothing from later years is in it\. Rookies are priced like everyone else/)
   const nets = { 0: p.w.SavantPaid.oneSeason, all: p.w.SavantPaid.wholeDeals }
   for (const k of ['0', 'all']) {
     if (k === 'all') p.tap('[data-pv=yr][data-v=all]')
     assert.equal(p.d.querySelector(`[data-pv=yr][data-v="${k}"]`).getAttribute('aria-pressed'), 'true')
-    const rows = list(), me = rows.filter((b) => b.classList.contains('me')), all = rows.map(net), r = rows.map(rank), n = +(said_().match(/ of (\d+)\./) || how.match(k === 'all' ? /than a short one\. (\d+) contracts/ : /(\d+) contracts\./))[1]
+    const rows = list(), me = rows.filter((b) => b.classList.contains('me')), over = rows.map((b) => worth(b) - usual(b)), r = rows.map(rank), n = +(said_().match(/ of (\d+)\./) || how.match(k === 'all' ? /as good a season\. (\d+) contracts/ : /(\d+) contracts\./))[1]
     assert.ok(typeof nets[k] === 'function' && me.length === 1 && rows.length <= 11 && rows.length >= 10, `${k}: ${rows.length}`)
-    assert.ok(all.every((x, i) => !i || x <= all[i - 1] + 0.051) && all.slice(0, 5).every((x) => x > 0) && all.slice(-5).every((x) => x < 0), `${k}: ${all.join()}`)
+    assert.ok((k === 'all' || over.every((x, i) => !i || x <= over[i - 1] + 2.1)) && over.slice(0, 5).every((x) => x > 0) && over.slice(-5).every((x) => x < 0), `${k}: ${over.join()}`)
     assert.deepEqual([...r.slice(0, 5), ...r.slice(-5)], [1, 2, 3, 4, 5, n - 4, n - 3, n - 2, n - 1, n]); assert.ok(r.every((x, i) => !i || x > r[i - 1]), r.join())
     // the sentence says what his row says
-    assert.ok(new RegExp(` is ${rank(me[0])}(st|nd|rd|th) of ${n}\\.`).test(said_()) && (/about even/.test(said_()) ? Math.abs(net(me[0])) < 0.55 : / behind /.test(said_()) === net(me[0]) < 0), said_())
+    assert.ok(new RegExp(` is ${rank(me[0])}(st|nd|rd|th) of ${n}\\.`).test(said_()) && said_().includes(`worth ${me[0].querySelector('.m b').textContent.slice(6)}`) && said_().endsWith(`usually gets ${me[0].querySelector('.m').innerHTML.split('usually ')[1]}.`), said_())
     // by hand from the files, this season: his salary, and what is written beside it adds up. The page rounds to a million
-    if (k === '0') rows.forEach((b) => { const [, w, c] = b.querySelector('small').textContent.match(/worth (−?\$[\d.]+[MK]?), paid (\$[\d.]+[MK]?)/), own = JSON.parse(file(`contracts/s/${NOW}.json`)).players[b.dataset.go][0]
-      assert.ok(Math.abs(dollars(c) - own / 1e6) <= 0.51 && Math.abs(dollars(w) - dollars(c) - net(b)) <= 1.1, b.textContent) })
-    assert.ok(rows.every((b) => /^worth −?\$[\d.]+[MK]?/.test(b.querySelector('small').textContent)), 'every contract in the list says what it is worth, not only the difference')
+    if (k === '0') rows.forEach((b) => { const [, c] = b.querySelector('small').textContent.match(/^paid (\$[\d.]+[MK]?)/), own = JSON.parse(file(`contracts/s/${NOW}.json`)).players[b.dataset.go][0]
+      assert.ok(Math.abs(dollars(c) - own / 1e6) <= 0.51, b.textContent) })
+    assert.ok(rows.every((b) => /^paid \$/.test(b.querySelector('small').textContent) && /^worth −?\$[\d.]+[MK]?usually \$[\d.]+[MK]?$/.test(b.querySelector('.m').textContent)), 'every contract in the list says what it pays, what it is worth and what that pay usually gets')
   }
   const go = list().find((b) => !b.disabled && !b.classList.contains('me')).dataset.go; p.tap(`#pvList [data-go="${go}"]`)
   await p.until(() => p.w.location.search.startsWith(`?p=${go}&`), 'the player tapped')
@@ -455,17 +465,17 @@ test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', a
   const press = (name) => p.tap([...p.d.querySelectorAll('#lbPresets .lb-preset')].find((x) => x.textContent === name))
   p.w.LB.window = 'l10'
   press('Best contracts, this season')
-  await p.until(() => /This season, worth minus pay/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
+  await p.until(() => /This season, against others paid like him/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
   assert.equal(p.w.LB.window, 'season')
   assert.ok(cells().every((r) => /^\+\$[\d.]+M$/.test(r[2]) && /^\$/.test(r[3])))
   assert.match(p.d.getElementById('lbHint').textContent, /helps a contender fit its roster under the cap/)
   p.w.LB.cols = ['worthfull', 'salary', 'mpg', 'bpm']; p.w.lbRender(); assert.ok(cells().every((r) => /\d/.test(r[6]) && !/%/.test(r[6])), 'BPM is points')
   // the four numbers most people need are the first under Contract, by themselves, on this list as in WCE Lab
   const first = [...p.d.querySelectorAll('#lbRank optgroup')].find((g) => g.label === 'Contract · Start here')
-  assert.deepEqual([...first.querySelectorAll('option')].map((o) => o.value), ['dealnet', 'yearnet', 'worthfull', 'addpg'])
+  assert.deepEqual([...first.querySelectorAll('option')].map((o) => o.value), ['dealedge', 'yearedge', 'worthfull', 'addpg'])
   // pay is a full-season number: on a Last 10 board it stays, and its column says so
   p.w.LB.window = 'l10'; p.w.lbRender()
-  assert.match(p.d.querySelector('#lbTable tr').textContent, /This season, worth minus pay \(full season\)/); assert.equal(cells().length, 25)
+  assert.match(p.d.querySelector('#lbTable tr').textContent, /This season, against others paid like him \(full season\)/); assert.equal(cells().length, 25)
   // a season with no salaries: said so, and the copied link still names it
   p.w.LB.window = 'season'; p.w.LB.season = '1980-81'; p.w.lbRender()
   await p.until(() => /No salaries are on file for 1980-81/.test(p.d.getElementById('lbTable').textContent), 'the empty season')

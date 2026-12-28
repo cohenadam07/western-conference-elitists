@@ -824,52 +824,63 @@
     if (n > 1) { var q = newDeal(F, id, n - 1, well); var k = S.cap * (n - 1); out.miss = q.miss / q.dollars * q.worth * S.cap; out.later = {worth: q.worth * k, lo: q.lo * k, hi: q.hi * k}; }
     return out;
   }
-  /* Every contract in the league, most to least for its team: {by: {id: deal}, list: [ids]}, each with its place, `rank`. The pool is
-     every salary of a full season's minimum or more this season whose later seasons can all be priced. A big contract has more to lose
-     or gain, so each also has its place among the ones that pay most like it, `like`: {rank, of, lo, hi, ids}. Those are the PEERS closest by
-     pay a season (by ratio, as peers() has it), ranked on what they count for a season; lo and hi are the least and most they pay one. */
+  /* What that much money usually gets. Each man's PEERS are the 40 whose pay a season is closest to his (by ratio, as peers() has it, ties at
+     the edge included). `usual` is what they give their teams beyond their pay on average, a season, and `gets` what a salary like his is
+     usually worth by that; `edge` is how much more than usual he gives, over all of his `span`; `rank` is his place by it. Ranked by dollars alone (until Dec 28, 2026) a man on the minimum could never
+     lose more than the minimum, so Tatum, worth what he is paid, came 309th of 433, behind most of the league's benches: "not possible"
+     (Adam). by: {id: {pay, worth, net, span?}}, all of them for `span` seasons, or one. Fills in like, usual, gets, edge and rank; returns the ids in order. */
+  function against(by, list) {
+    var of = list.map(function (id) { var d = by[id], n = d.span || 1; return {id: id, d: d, n: n, at: Math.log(d.pay / n), net: d.net / n, pay: d.pay / n}; });
+    var line = of.slice().sort(function (a, b) { return a.at - b.at; });
+    line.forEach(function (me, i) {
+      var a = i - 1, b = i + 1, near = [], edge = Infinity;
+      while (a >= 0 || b < line.length) {      // outward from him, the closer side first
+        var l = a >= 0 ? me.at - line[a].at : Infinity, h = b < line.length ? line[b].at - me.at : Infinity, far = Math.min(l, h);
+        if (far > edge) break;
+        near.push(l <= h ? line[a--] : line[b++]);
+        if (near.length === PEERS) edge = far + 1e-9;
+      }
+      var mean = function (k) { return near.length ? near.reduce(function (t, x) { return t + x[k]; }, 0) / near.length : me[k]; }, pays = near.map(function (x) { return x.pay; }).concat(me.pay);
+      me.d.like = {rank: 1 + near.filter(function (x) { return x.net > me.net + 1; }).length, of: near.length + 1, lo: Math.min.apply(null, pays), hi: Math.max.apply(null, pays), ids: near.map(function (x) { return x.id; })};
+      me.d.usual = mean('net'); me.d.gets = me.pay + me.d.usual; me.d.edge = (me.net - me.d.usual) * me.n;
+    });
+    var was = null, out = list.slice().sort(function (a, b) { return by[b].edge - by[a].edge || a - b; });
+    out.forEach(function (id, i) { var d = by[id]; d.rank = was && Math.abs(was.edge - d.edge) < 1 ? was.rank : i + 1; was = d; });
+    return out;
+  }
+  /* Every contract in the league, best to worst for what it pays: {by: {id: deal}, list: [ids]}. The pool is every salary of a full season's
+     minimum or more this season whose later seasons can all be priced. against() has what `rank`, `edge`, `usual` and `like` are. */
   function wholeDeals(S, F, well) {
     var kept = well ? '_dealsWell' : '_deals';
     if (S[kept] && S[kept].F === F) return S[kept];
-    var by = {}, list = [], was = null;
+    var by = {}, list = [];
     S.pool.forEach(function (r) { var d = wholeDeal(S, F, r.id, well); if (d) { by[r.id] = d; if (!d.none) list.push(r.id); } });
-    list.sort(function (a, b) { return by[b].net - by[a].net || a - b; });
-    list.forEach(function (id, i) { var d = by[id]; d.rank = was && Math.abs(was.net - d.net) < 1 ? was.rank : i + 1; was = d; });
-    var idOf = new Map(list.map(function (id) { return [by[id], id]; }));
-    list.forEach(function (id) {
-      var me = by[id], a = me.pay / me.span, far = function (d) { return Math.abs(Math.log(d.pay / d.span / a)); };
-      var near = list.filter(function (x) { return x !== id; }).map(function (x) { return by[x]; }).sort(function (x, y) { return far(x) - far(y); });
-      var edge = near.length > PEERS ? far(near[PEERS - 1]) + 1e-9 : Infinity;
-      near = near.filter(function (d) { return far(d) <= edge; });
-      var pays = near.map(function (d) { return d.pay / d.span; });
-      me.like = {rank: 1 + near.filter(function (d) { return d.net / d.span > me.net / me.span + 1; }).length, of: near.length + 1, lo: Math.min.apply(null, pays.concat(a)), hi: Math.max.apply(null, pays.concat(a)), ids: near.map(function (d) { return idOf.get(d); })};
-    });
+    list = against(by, list);
     return (S[kept] = {F: F, by: by, list: list});
   }
 
   /* One season of every contract, by itself (Adam, Dec 24, 2026: "shouldn't we just value it like by year, like we do with everyone?"): what the player
      should be worth in it less what it pays, rookies priced like anyone else. ahead: 0 is this season, all 82 games of it for everyone at how they are playing, and
      1 to 5 the ones after it. Money is this season's: each season is a share of its own cap. An option does not change a season's own number (`who` says there is one).
-     {season, list: [ids, most to least for the team], by: {id: {pay, worth, net, rank, lo, hi, who}}}. Out of it: under a quarter of his team's games so far (this
+     {season, list: [ids, best to worst for what they pay that season, as against() has it], by: {id: {pay, worth, net, usual, edge, rank, like, lo, hi, who}}}. Out of it: under a quarter of his team's games so far (this
      season), and seasons with no contract or no forecast. `well`: with injuries off. */
   function oneSeason(S, F, ahead, well) {
     var keep = S._each && S._each.F === F ? S._each : S._each = {F: F}, k = ahead + (well ? 'w' : ''), W = wholeDeals(S, F, well), H = well && healthy(S, F), y0 = +S.season.slice(0, 4) + ahead;
     if (keep[k]) return keep[k];
-    var by = {}, list = [], was = null;
+    var by = {}, list = [];
     S.pool.forEach(function (r) {
       var d = W.by[r.id], y = ahead && d && !d.none ? d.years[ahead] : null, v = H ? H.by[r.id] : r.fullLow ? null : r.full;
       if (ahead ? !y : v == null) return;
       var o = ahead ? {pay: y.pay, worth: y.worth, lo: y.lo, hi: y.hi, who: y.who} : {pay: r.pay * S.cap, worth: v * S.cap};
       o.net = o.worth - o.pay; by[r.id] = o; list.push(r.id);
     });
-    list.sort(function (a, b) { return by[b].net - by[a].net || a - b; });
-    list.forEach(function (id, i) { var o = by[id]; o.rank = was && Math.abs(was.net - o.net) < 1 ? was.rank : i + 1; was = o; });
+    list = against(by, list);
     return (keep[k] = {season: y0 + '-' + String((y0 + 1) % 100).padStart(2, '0'), by: by, list: list});
   }
 
   /* The one line at the top of the tab (Adam, Dec 27, 2026: "it should say at the top one verdict"): how far his worth is from his
      pay, a season, as a share of the cap. Within 2% is fair value, close to the model's usual miss; then slightly to 5%, and heavily
-     from 10%. The five contracts that give their teams the most, and the five that give the least, are said by name.
+     from 10%. The five that give their teams the most for what they pay, and the five that give the least (against()), are said by name.
      With two seasons or more left it is the whole contract. With one, or for a finished season, it is that season over 82 games. */
   var CALL = [0.02, 0.05, 0.1], ENDS = 5;
   var CALLED = {'5': 'Top 5 value contract', '3': 'Heavily underpaid', '2': 'Underpaid', '1': 'Slightly underpaid', '0': 'Fair value', '-1': 'Slightly overpaid', '-2': 'Overpaid', '-3': 'Heavily overpaid', '-5': 'Bottom 5 value contract'};

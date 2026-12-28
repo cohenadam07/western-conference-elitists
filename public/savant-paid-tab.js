@@ -289,7 +289,7 @@
   /* What this season leaves out: everything after it. */
   function onlyNow(S, r) {
     var d = wholeOf(S, r.id); if (!d || d.none || d.n < 2) return '';
-    return '<b>One season of his contract.</b> Over all ' + d.n + ' seasons left he is <b>' + gain(d.net) + '</b> to his team, ' + ordinal(d.rank) + ' of ' + SP.wholeDeals(S, FORE).list.length + '.' + (kindOf(S.season, r.id) === 'rookie' ? ' That is where a young player’s upside counts.' : '');
+    return '<b>One season of his contract.</b> Over all ' + d.n + ' seasons left he is <b>' + gain(d.net) + '</b> to his team, and he ranks ' + ordinal(d.rank) + ' of ' + SP.wholeDeals(S, FORE).list.length + ' for what he’s paid.' + (kindOf(S.season, r.id) === 'rookie' ? ' That is where a young player’s upside counts.' : '');
   }
   function verdictCard(S, r) {
     if (healed()) { var z = healedCard(S, r); if (z) return z; }
@@ -422,7 +422,7 @@
     if (d.worth > d.pay) h = '<p class="pv-lead">' + esc(nm) + ': ' + $M(d.pay, 0) + ' left on his contract, worth ' + $M(d.worth, 0) + '.</p>';
     var w = off ? '<p class="pv-was"><b>Injuries ignored.</b> With them counted: <span class="pv-nb">' + gain(was.net) + '</span>, worth ' + $M(was.worth, 0) + '.' + (d.next ? ' He has not played this season, so this one is taken at what next season would be worth.' : '') + '</p>' : '';
     h += lowNote(r.id) + '<p class="pv-net"><b class="' + (d.net < 0 ? 'neg' : '') + '">' + gain(d.net) + '</b><span>to his team' + (L ? ', <b style="font:inherit;font-weight:600;color:inherit">' + ordinal(L.rank) + ' of ' + L.of + '</b> paid like him' : '') + '</span></p>'
-      + '<p class="pv-pool">Worth <b>' + Math.round(100 * d.worth / d.pay) + '%</b> of what he is paid: about ' + $M(d.worth / d.span, 0) + ' a season against ' + $M(d.pay / d.span, 0) + '.' + (L ? ' Paid like him means ' + $M(L.lo, 0) + ' to ' + $M(L.hi, 0) + ' a season.' : '') + (d.rank ? ' Among all ' + all + ' contracts he is ' + ordinal(d.rank) + ', where big deals fill both ends because there is more to gain or lose.' : '') + '</p>';
+      + '<p class="pv-pool">Worth <b>' + Math.round(100 * d.worth / d.pay) + '%</b> of what he is paid: about ' + $M(d.worth / d.span, 0) + ' a season against ' + $M(d.pay / d.span, 0) + '.' + (L ? ' Paid like him means ' + $M(L.lo, 0) + ' to ' + $M(L.hi, 0) + ' a season.' : '') + (d.rank ? ' That much pay usually gets ' + $M(d.gets, 0) + ', so he ranks <b>' + ordinal(d.rank) + '</b> of all ' + all + ' contracts.' : '') + '</p>';
     w += money('Left to pay from today', d.pay, top, 'pv-paid') + money('Worth over the same games', d.worth, top, 'pv-worth');
     if (d.ext) h += '<ul class="pv-parts">' + [['The deal he is on', d.now], ['His extension, not started yet', d.ext]].map(function (x) {
       return '<li><span>' + x[0] + '<small>' + span(x[1].from, x[1].to) + ': pays ' + $M(x[1].pay) + ', worth ' + $M(x[1].worth) + '</small></span><b>' + gain(x[1].net) + '</b></li>';
@@ -452,7 +452,7 @@
     return '<h4 class="pv-h4">How a whole contract is priced</h4>'
       + '<p class="pv-pool"><b>Each season left</b> is priced on what he should be by then: his level and his minutes, with age, room to grow and the chance he is out of the league in them. No missed games are forecast for anyone: past injuries said too little about later ones. So a player who is hurt often is priced here as if he can play, and his injuries are yours to weigh. The rest of this season uses his worth below, for the games he should still play.' + ' Then each season is priced by championships, the same way as worth: a star is what makes a contender, so his points cost more. For players under 28 the seasons after the next one are then moved a little, to what young players said to be worth that much went on to be worth: the good ones got further than a forecast expects. To set what a title chance costs in these seasons, nobody counts for more than the most the league lets him be paid: what the best are worth beyond that is money left for everyone else.' + '</p>'
       + '<p class="pv-pool"><b>The cap grows</b> from ' + $M(FORE.caps[0], 0) + ' in ' + esc(FORE.cap.season) + (FORE.cap.set ? '' : ', the league’s own projection,') + ' by the same ' + g + '% every year after it. That part is our assumption. Pay and worth are both read as a share of the cap in their own season, so a contract does not look worse only because salaries go up. If the cap grows slower than that, a set salary takes up more of it.</p>'
-      + '<p class="pv-pool"><b>Paid like him</b> is the ' + SP.PEERS + ' or so contracts that pay closest to his a season, ranked on what each gives or costs a season. It asks whether this is a good deal for its size, which the league-wide place can’t.</p>'
+      + '<p class="pv-pool"><b>Paid like him</b> is the ' + SP.PEERS + ' or so contracts that pay closest to his a season, ranked on what each gives or costs a season. His place in the whole league uses the same group: what he gives beyond his pay, less what they give on average, over every season left.</p>'
       + '<p class="pv-pool"><b>Options</b> count for whoever holds them. A team option can only help the team and a player option can only cost it. The choice is made later, so each is priced over how far forecasts like his usually move by then. That is why an option season can count for something other than worth minus pay.</p>'
       + '<p class="pv-pool"><b>Games already played</b> are left out, this season’s too, because nobody can get them back. The number starts today.</p>'
       + '<p class="pv-pool"><b>Next to GM Savant.</b> This is what the deal is worth from today. GM Savant grades the same deal on what was known the day it was signed, so the two can disagree, most of all on the very best players.</p>'
@@ -469,17 +469,17 @@
     var all = UI.yr === 'all', Y = listOf(S), ids = Y.list, n = ids.length, at = ids.indexOf(r.id), k = Math.min(5, Math.floor(n / 2)), show_ = {}, was = -1, i;
     for (i = 0; i < k; i++) show_[i] = show_[n - 1 - i] = 1;
     if (at >= 0) show_[at] = 1;
-    var d = Y.by[r.id], say = at < 0 ? 'He isn’t ranked: too few games.' : last(nameOf(r.id)) + ' is <b>' + ordinal(at + 1) + ' of ' + n + '</b>. ' + (Math.abs(d.net) < 5e5 ? 'His team is about even.' : 'His team is <b>' + $M(Math.abs(d.net), 0) + ' ' + (d.net < 0 ? 'behind' : 'ahead') + '</b>' + (all ? ' over the years left.' : ' this season.'));
+    var d = Y.by[r.id], say = at < 0 ? 'He isn’t ranked: too few games.' : last(nameOf(r.id)) + ' is <b>' + ordinal(at + 1) + ' of ' + n + '</b>. He’s worth <b>' + $M(d.worth / (d.span || 1), 0) + '</b>' + (all ? ' a season' : '') + '. That much pay usually gets <b>' + $M(d.gets, 0) + '</b>.';
     return '<p class="pv-say1">' + say + '</p>' + Object.keys(show_).map(Number).sort(function (a, b) { return a - b; }).map(function (i) {
       var id = ids[i], x = Y.by[id], me = id === r.id, gap = i > was + 1 ? '<p class="pv-dots" aria-hidden="true">· · ·</p>' : '', a = all ? x.span : 1; was = i;
-      return gap + '<button type="button" class="pv-peer' + (me ? ' me' : '') + '" data-go="' + esc(id) + '"' + (me || !PIDX[id] ? ' disabled' : '') + '><span class="k">' + (i + 1) + '</span>' + face(id, 36) + '<span>' + esc(nameOf(id)) + '<br><small>' + ['worth ' + $M(x.worth / a, 0) + ', paid ' + $M(x.pay / a, 0), SP.thin(FORE, id) ? 'low sample' : ''].filter(Boolean).join(', ') + '</small></span><span class="m"><b class="' + (x.net < 0 ? 'neg' : '') + '">' + gain(x.net) + '</b>' + (all ? '<br>to ' + x.to.slice(0, 2) + x.to.slice(5) : '') + '</span></button>';
-    }).join('') + '<p class="pv-ln">In bold: worth minus pay, ' + (all ? 'every season left added up. Worth and paid are a season.' : esc(S.season) + ', over 82 games each.') + '</p>';
+      return gap + '<button type="button" class="pv-peer' + (me ? ' me' : '') + '" data-go="' + esc(id) + '"' + (me || !PIDX[id] ? ' disabled' : '') + '><span class="k">' + (i + 1) + '</span>' + face(id, 36) + '<span>' + esc(nameOf(id)) + '<br><small>' + ['paid ' + $M(x.pay / a, 0), all ? 'to ' + x.to.slice(0, 2) + x.to.slice(5) : '', SP.thin(FORE, id) ? 'low sample' : ''].filter(Boolean).join(', ') + '</small></span><span class="m"><b class="' + (x.worth / a < x.gets ? 'neg' : '') + '">worth ' + $M(x.worth / a, 0) + '</b><br>usually ' + $M(x.gets, 0) + '</span></button>';
+    }).join('') + '<p class="pv-ln">“Usually” is what that pay gets a team. ' + (all ? 'Dollars are a season. The rank counts every season left.' : esc(S.season) + ', over 82 games each.') + '</p>';
   }
   function listHow(S, r) {
     if (!listCard(S, r)) return '';
     var off = healed();
-    return part('list', 'pv-o3', 'How the best and worst list works', '', '<p class="pv-pool"><b>This season</b> is what each contract gives or costs its team this season alone: how he is playing now, over 82 games, less this season’s salary. Nothing from later years is in it. Rookies are priced like everyone else. ' + (off ? '' : 'Missed games are not held against anyone, and men under a quarter of their team’s games are left out. ') + SP.oneSeason(S, FORE, 0, off).list.length + ' contracts.</p>'
-      + '<p class="pv-pool"><b>All years left</b> is from today to each contract’s last season, options and extensions counted, in today’s dollars. It adds up every season left, so a long contract can sit further from zero than a short one. ' + SP.wholeDeals(S, FORE, off).list.length + ' contracts.</p>'
+    return part('list', 'pv-o3', 'How the best and worst list works', '', '<p class="pv-pool"><b>The order</b> is what each contract gives beyond its pay, less what the ' + SP.PEERS + ' or so contracts closest in pay give on average. Most contracts give less than they cost, and the biggest give up the most. So a star worth what he’s paid is a rare deal, while a man on the minimum who gives nothing is a common one. By plain worth minus pay the star would rank behind him, because the minimum is all that man can lose.</p><p class="pv-pool"><b>This season</b> is what each contract gives or costs its team this season alone: how he is playing now, over 82 games, less this season’s salary. Nothing from later years is in it. Rookies are priced like everyone else. ' + (off ? '' : 'Missed games are not held against anyone, and men under a quarter of their team’s games are left out. ') + SP.oneSeason(S, FORE, 0, off).list.length + ' contracts.</p>'
+      + '<p class="pv-pool"><b>All years left</b> is from today to each contract’s last season, options and extensions counted, in today’s dollars. It adds up every season left, so a long contract can rank higher or lower than a short one that is as good a season. ' + SP.wholeDeals(S, FORE, off).list.length + ' contracts.</p>'
       + (off ? '<p class="pv-pool"><b>Injuries ignored:</b> as if nobody had been hurt, so the ones who were move up.</p>' : '') + '<p class="pv-pool">The Leaderboard Builder has every contract, under “Best contracts” and “Worst contracts”.</p>');
   }
   function relist() {
@@ -656,26 +656,29 @@
       + '</p><div class="pv-src">' + usage(m.key) + '<p>Worked out from <b>' + esc(m.label) + '</b> on his Profile.</p>' + about(m.key) + '</div>';
     return row(m.key, nm, each, (x.rough ? '<span title="close, not exact: the rate behind it is rounded">~</span>' : '') + amount(x.per), bar(p, {neutral: sp.bad || m.neutral, hatch: few}), says);
   }
+  /* His number less the usual one, both as the card rounds them, so the three on a row always add up. */
+  var PLACES = {num0: 0, ftin: 0, lb: 0, num2: 2, num3: 3, pct3: 3}, AFTER = {pct1: '%', word: '%', sgn: '%', ftin: '"', inch: '"', sec: 's', lb: ' lb'};
+  function apart(m, v, usual) {
+    var n = m.unit in PLACES ? PLACES[m.unit] : 1, at = function (x) { return Math.round(+(+x).toFixed(n) * Math.pow(10, n)); }, d = at(v) - at(usual);
+    return d ? (d < 0 ? '−' : '+') + (Math.abs(d) / Math.pow(10, n)).toFixed(n) + (AFTER[m.unit] || '') : 'same';
+  }
+  /* A stat that isn't a count (a height, a percentage, an average). Nothing to divide by dollars, so his pay is counted the other way: how far
+     he is from what players paid like him usually have. "I'd like to be able to have the contract adjusted numbers for every single stat
+     available on his profile" (Adam, Dec 28, 2026). His regular stats show the number itself. */
   function statRate(S, r, m, tagged) {
     var all = tagged && UI.pool === 'league', x = SP.statFor(S, m, r.id, all);
     if (!x) return '';
-    var n = smpl(r.p, m.key, 'season'), thin = m.thr && n != null && n < m.thr, sp = SP.spec(m.key);
-    var usual = x.usual == null ? '' : 'usually ' + esc(show(m, x.usual, null));
-    var says = '<p>' + (x.usual == null ? 'Too few players paid like him have this number to compare.' : 'The middle player of the ' + x.n + ' paid closest to him with this stat has ' + usual.slice(8) + '.')
-      + (tagged && sp ? ' ' + esc(SP.WHY[sp.what]) + ', so it can’t be split by dollars. The bar ranks it ' + (all ? 'against every qualified player on a full salary.' : 'against them.') : '')
+    var n = smpl(r.p, m.key, 'season'), thin = m.thr && n != null && n < m.thr, sp = SP.spec(m.key), his = esc(show(m, x.v, tagged ? null : x.peer));
+    var usual = x.usual == null ? '' : 'usually ' + esc(show(m, x.usual, null)), gap = tagged && usual;
+    var why = !tagged || !sp ? '' : sp.kind === 'same' ? 'The count behind it, ' + esc(SP.spec(sp.what).what) + ', has its own row per $1M. This one is a rate' : sp.kind === 'rate' ? esc(SP.WHY[sp.what]) : 'The league’s table behind this one is too incomplete this season to count from';
+    var says = '<p>' + (gap ? 'He has <b>' + his + '</b>. ' : '') + (x.usual == null ? 'Too few players paid like him have this number to compare.' : 'The middle player of the ' + x.n + ' paid closest to him with this stat has ' + usual.slice(8) + '.')
+      + (why ? ' ' + why + ', so it can’t be split by dollars. ' + (gap ? 'The big number is the gap between the two. ' : '') + 'The bar ranks him ' + (all ? 'against every qualified player on a full salary.' : 'against them.') : '')
       + (m.lower ? ' Lower is better, so the bar is flipped.' : '') + '</p><div class="pv-src">' + about(m.key) + '</div>';
-    return row(m.key, m.label, usual, esc(show(m, x.v, x.peer)), bar(x.peer, {neutral: m.neutral, hatch: thin}), says);
+    return row(m.key, m.label, gap ? his + ', ' + usual : usual, gap ? esc(apart(m, x.v, x.usual)) : his, bar(x.peer, {neutral: m.neutral, hatch: thin}), says);
   }
   function statRow(S, r, m) {
     if (UI.view === 'rate') return statRate(S, r, m, false);
-    var sp = SP.spec(m.key);
-    if (!sp || sp.kind === 'same') return '';
-    return SP.counts(m.key) ? statCount(S, r, m) : statRate(S, r, m, true);
-  }
-  function sameLine(ms) {       // the percentages whose count is already in the list
-    if (UI.view === 'rate') return '';
-    var t = ms.map(function (m) { var sp = SP.spec(m.key); return sp && sp.kind === 'same' ? m.label + ' (see ' + SP.spec(sp.what).what + ')' : null; }).filter(Boolean);
-    return t.length ? '<p class="pv-same">Not shown twice: ' + esc(t.join(', ')) + '.</p>' : '';
+    return (SP.counts(m.key) && statCount(S, r, m)) || (SP.spec(m.key) ? statRate(S, r, m, true) : '');
   }
   function list() { return METRICS.filter(function (m) { return !m.ct && !m.pv && SP.STATS[m.key]; }); }
 
@@ -698,7 +701,7 @@
     var tell = '<p class="pv-none">Nothing on file here for ' + esc(S.season) + '. The league did not track these yet, or not for him.</p>';
     if (q) {
       var hit = all.filter(function (m) { var sp = SP.spec(m.key); return (m.label + ' ' + sp.what + ' ' + m.sub).toLowerCase().indexOf(q) >= 0; });
-      out = hit.map(function (m) { return statRow(S, r, m); }).join('') + sameLine(hit);
+      out = hit.map(function (m) { return statRow(S, r, m); }).join('');
       return out || '<p class="pv-none">No stat by that name for this season.</p>';
     }
     if (UI.group === 'main') return best(S, r) + (MAIN.map(function (k) { return statRow(S, r, byKey(k)); }).join('') || tell);
@@ -707,7 +710,7 @@
     subs.forEach(function (s, i) {
       var h = bySub[s].map(function (m) { return statRow(S, r, m); }).filter(Boolean);
       if (!h.length) return;
-      out += '<h4 class="pv-h4">' + esc(s) + '</h4>' + h.join('') + sameLine(bySub[s]);
+      out += '<h4 class="pv-h4">' + esc(s) + '</h4>' + h.join('');
     });
     return (out || (extKnown(S.season) ? tell : '')) + (ext || extKnown(S.season) ? '' : '<wce-loading kind="rows" size="sm" label="Loading the rest of his stats">Loading the rest of the stats…</wce-loading>');
   }
@@ -724,7 +727,7 @@
   }
   function poolMore(S, r, body) {
     return UI.view === 'rate' || !r.gp || !S.ranks ? '' : 'The big number is how much each $1M bought.' + (UI.pool === 'league' ? ' Minimum and rookie deals fill the top because they cost so little.' : '') + (S.live ? ' This season only, with pay counted so far, so a cold start shows here.' : '')
-      + (body.indexOf('<small>usually') >= 0 ? ' Stats marked “usually” can’t be split by dollars, so they show his regular number.' : '');
+      + (/<small>[^<]*usually/.test(body) ? ' Stats marked “usually” can’t be split by dollars, so the big number is how far he is from players paid like him.' : '');
   }
   function heading() { return UI.view === 'rate' ? 'His stats, against players paid like him' : 'What each $1M buys'; }
   function statsCard(S, r) {
@@ -800,7 +803,7 @@
     var p = S.price, T = MODEL.tested;
     if (!p || r.worth == null) return {deal: '', player: '', stats: '', league: ''};
     var wrap = function (key, h) { return part('how' + key, 'pv-how', 'How it is worked out', '', h); }, now = S.live && dealable(), stats_, player, deal;
-    stats_ = '<p><b>Per $1M.</b> Each stat is turned back into a season total and divided by his salary' + (S.live ? ', counting the part paid so far (' + r.g + ' of his team’s 82 games)' : '') + '. A height, a speed or an average can’t be divided that way, so it is ranked as it is, next to what players paid like him usually have. “His regular stats” shows every stat that way.</p>'
+    stats_ = '<p><b>Per $1M.</b> Each stat is turned back into a season total and divided by his salary' + (S.live ? ', counting the part paid so far (' + r.g + ' of his team’s 82 games)' : '') + '. A height, a speed or an average can’t be divided that way, so his is set against what players paid like him usually have: the big number is the gap. Every stat on his Profile is here, one way or the other. “His regular stats” shows the number itself.</p>'
       + '<p><b>Paid like him</b> means about 40 of the closest salaries, by ratio: more when salaries tie. The whole league means every salary of at least 0.77% of the cap, about a full season at the minimum.</p>';
     player = '<p><b>How good he is.</b> One rating, in two steps. It starts from his box score: BPM and Savant value, on offense and on defense, this season and his last three. Then it looks at every stretch he was on the floor, this season and the five before it (each one back counts half), and asks how far the score ran past what the box scores of all ten men said it should. He gets his share of that, held back until there are enough possessions to believe it. So a player gets no extra credit for good teammates, and nothing is counted twice. Luck comes out first: threes and free throws by either team, and half of how opponents happened to shoot on twos away from the rim, which a defense does little about. For a center it also counts how opponents shoot when he is the one defending, against how those same shooters usually do. The share of games he starts adds a little. How much offense and defense count was learned from what happened the season after, never from pay. Given who played, this came within ' + MODEL.mix.tested.teams.toFixed(1) + ' points per 100 possessions of a team’s margin the next season, against ' + MODEL.mix.tested.alone.toFixed(1) + ' for Savant value alone, and it was closer in ' + MODEL.mix.tested.better + ' of ' + MODEL.mix.tested.seasons + ' seasons. We tried all 196 stats we have, a separate rating for the best players, different weights at each position, curves, and machine learning on top of it. Shots defended, for centers, was the one that reliably helped. A player who changes teams is judged the same way, and those who left very good teams did no worse than the rest.</p><p><b>The likely range</b> holds 8 in 10 players: how far they have landed from this rating a season later, after taking out what luck alone would do. Two players whose ranges mostly overlap are close to even.</p>';
     deal = '<p><b>Worth</b> starts from the goal, which is a championship. His full season goes on a contender in place of a player any team can have for nothing. A quarter of the price is how much likelier a title gets: a great player gains there, because only five men play and nobody can put six good ones out there at once. The rest is wins, where every point costs the same. We tried each mix on ' + MODEL.free.games.toLocaleString('en-US') + ' playoff games, the champions and every team’s season since ' + esc(MODEL.priced_from) + '. A player who missed games gets the share of it he played.</p><p><b>The price</b> is a contender’s, and it is the same in every season: a sure title costs ' + Math.round(100 * MODEL.free.price) + '% of the cap. At that price the players of the three best teams of a season add up to the first apron on average, the line a contender can’t pass without losing some of the ways to add a player. It is not set so the league adds up to its pay, because part of every payroll goes to missed games and to minutes that don’t help. In ' + esc(S.season) + ' the league’s worth comes to ' + pc(S.all.reduce(function (t, x) { return t + (x.worth || 0); }, 0) / S.all.reduce(function (t, x) { return t + x.pay; }, 0)) + ' of its pay.</p><p><b>What a minute is worth</b> depends on who plays it. An average starter is ' + MODEL.free.points + ' points a game above a player any team can have for nothing, and anything from ' + MODEL.free.lo + ' to ' + MODEL.free.hi + ' does about as well. Contracts would put him 6 above, because teams pay for minutes whoever plays them, and bad teams most of all. Winning says he isn’t: 6 explains playoff games, champions and seasons less well. Under the average his minutes count for less and less, and from ' + MODEL.free.under + ' points per 100 under it for nothing. When 1,761 regulars sat out games since 2008-09, the men behind them played 1.2 per 100 under average. The 341 men signed for the minimum were expected at 1.5 under. And 2 under is what VORP calls a replacement. So one who is well under the average and plays 40 a night is worth little for it: his team does about as well without him.</p><p><b>Carrying the offense</b> adds ' + MODEL.free.load.toFixed(2) + ' of a point a game for each point his usage is over the average at his position, as far as he makes his shots: it fades as his true shooting falls under the average there and is gone three points under it. Using less costs nothing. Winning says it is small, and inside what winning allows we took what ' + MODEL.free.deals.toLocaleString('en-US') + ' contracts since 2006 suit best.</p><p><b>It is not what players sign for.</b> The average gap to a player’s next salary is ' + (100 * MODEL.free.miss).toFixed(1) + '% of the cap, against ' + (100 * MODEL.free.by_wins).toFixed(1) + '% for pricing by wins with teams’ own price for a minute. Teams pay average players in big minutes more than this, bad teams most of all.</p>';
@@ -810,7 +813,7 @@
     deal += '<p><b>How far to trust it.</b> How far an average starter is above a free player is an estimate. Contracts fit anything from ' + MODEL.free.lo + ' to ' + MODEL.free.hi + ' points a game, and that alone would put him anywhere from ' + $M(r.lo * S.cap) + ' to ' + $M(r.hi * S.cap) + '. The method matters more, which is why VORP sits beside it.</p>'
       + '<p>We checked it against ' + T.deals.toLocaleString('en-US') + ' negotiated contracts since 2006, with no minimum or maximum deals. Last season’s worth, as a share of the cap, landed within 2.5 points of the new salary’s share ' + Math.round(100 * T.within) + '% of the time. Guessing his old salary’s share does that ' + Math.round(100 * T.old) + '% of the time. For players worth over 10% of the cap the typical miss was ' + (100 * T.big).toFixed(0) + ' points.</p>'
       + '<p>Missed games count against worth, because the salary is paid either way. Salaries are the ones on the Contract tab.</p>' + (now ? wholeHow() + dealPriced() : '');
-    return {deal: wrap('deal', meanings(['worth', 'worthvorp', 'worthfull'].concat(S.past ? ['worthnow'] : [], ['surplus'], now ? ['dealnet', 'dealnetwell', 'deal3'] : [])) + deal),
+    return {deal: wrap('deal', meanings(['worth', 'worthvorp', 'worthfull'].concat(S.past ? ['worthnow'] : [], ['surplus'], now ? ['dealnet', 'dealedge', 'dealnetwell', 'deal3'] : [])) + deal),
       player: wrap('player', meanings(['addpg', 'titleodds'].concat(S.live && HOME && HOME.teams ? ['homeodds'] : [])) + player), stats: wrap('stats', stats_), league: rules()};
   }
   /* A number in plain words: what it is, what to use it for, what it can't say. */
@@ -976,17 +979,20 @@
   // ------------------------------------------------------------------ the leaderboard
   /* Worth columns, the four most people need first (Adam, Dec 27, 2026: "which one should I look at?"), and a third way to show any board: per $1M of pay. A stat that can't be divided
      keeps its own number. */
-  [{key: 'dealnet', label: 'Whole contract, worth minus pay', unit: 'usds', group: 'Contract', sub: 'Start here', scope: 'board', ct: true, pv: true, everyone: true},
-    {key: 'yearnet', label: 'This season, worth minus pay', unit: 'usds', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
+  [{key: 'dealedge', label: 'Whole contract, against others paid like him', unit: 'usds', group: 'Contract', sub: 'Start here', scope: 'board', ct: true, pv: true, everyone: true},
+    {key: 'yearedge', label: 'This season, against others paid like him', unit: 'usds', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'worthfull', label: 'Worth over a full season', unit: 'usd', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'addpg', label: 'Points added per game', unit: 'snum', group: 'Contract', sub: 'Start here', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'worth', label: 'Worth, missed games counted', unit: 'usd', group: 'Contract', sub: 'More worth numbers', scope: 'board', first: '2005-06', ct: true, pv: true},
+    {key: 'yearnet', label: 'This season, worth minus pay', unit: 'usds', group: 'Contract', sub: 'More worth numbers', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'surplus', label: 'Worth minus pay, missed games counted', unit: 'usds', group: 'Contract', sub: 'More worth numbers', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'worthnow', label: 'Worth on this season’s stats only', unit: 'usd', group: 'Contract', sub: 'More worth numbers', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'titleodds', label: 'Championship value', unit: 'snum', group: 'Contract', sub: 'More worth numbers', scope: 'board', first: '2005-06', ct: true, pv: true},
     {key: 'homeodds', label: 'Title chance he adds to his team', unit: 'snum', group: 'Contract', sub: 'More worth numbers', scope: 'board', ct: true, pv: true},
     {key: 'worthwell', label: 'Worth this season, injuries ignored', unit: 'usd', group: 'Contract', sub: 'More worth numbers', scope: 'board', ct: true, pv: true, everyone: true},
+    {key: 'dealnet', label: 'Whole contract, worth minus pay', unit: 'usds', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, everyone: true},
     {key: 'dealworth', label: 'Whole contract, worth', unit: 'usd', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, everyone: true},
+    {key: 'dealedgewell', label: 'Whole contract against others paid like him, injuries ignored', unit: 'usds', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, everyone: true},
     {key: 'dealnetwell', label: 'Whole contract, injuries ignored', unit: 'usds', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, everyone: true},
     {key: 'extnet', label: 'Extension not started, worth minus pay', unit: 'usds', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, everyone: true},
     {key: 'moneyleft', label: 'Money left on his deal', unit: 'usd', group: 'Contract', sub: 'More on whole contracts', scope: 'board', ct: true, pv: true, neutral: true, everyone: true},
@@ -996,21 +1002,21 @@
   if (typeof LB_PRESETS !== 'undefined') {
     LB_PRESETS.push({name: 'How good, per game', rankKey: 'addpg', cols: ['titleodds', 'worthfull', 'mpg', 'usg', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worth over a full season', rankKey: 'worthfull', cols: ['worth', 'salary', 'addpg', 'mpg', 'avail'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Best contracts, this season', rankKey: 'yearnet', cols: ['worthfull', 'salary', 'dealnet', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Worst contracts, this season', rankKey: 'yearnet', rev: true, cols: ['worthfull', 'salary', 'dealnet', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Best contracts', rankKey: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'yearnet'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Worst contracts', rankKey: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'yearnet'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Best contracts, injuries ignored', rankKey: 'dealnetwell', cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell'], pos: 'All', display: 'value', window: 'season'});
-    LB_PRESETS.push({name: 'Worst contracts, injuries ignored', rankKey: 'dealnetwell', rev: true, cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Best contracts, this season', rankKey: 'yearedge', cols: ['worthfull', 'salary', 'yearnet', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Worst contracts, this season', rankKey: 'yearedge', rev: true, cols: ['worthfull', 'salary', 'yearnet', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Best contracts', rankKey: 'dealedge', cols: ['moneyleft', 'dealworth', 'dealnet', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Worst contracts', rankKey: 'dealedge', rev: true, cols: ['moneyleft', 'dealworth', 'dealnet', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Best contracts, injuries ignored', rankKey: 'dealedgewell', cols: ['dealedge', 'dealnetwell', 'moneyleft', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
+    LB_PRESETS.push({name: 'Worst contracts, injuries ignored', rankKey: 'dealedgewell', rev: true, cols: ['dealedge', 'dealnetwell', 'moneyleft', 'yrsleft'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Championship value', rankKey: 'titleodds', cols: ['worthfull', 'salary', 'mpg', 'usg', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'His own team’s title chance', rankKey: 'homeodds', cols: ['titleodds', 'addpg', 'mpg', 'usg', 'bpm'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Worth on a new deal', rankKey: 'deal3', cols: ['deal1', 'salary', 'bpm', 'mpg', 'pts'], pos: 'All', display: 'value', window: 'season'});
     LB_PRESETS.push({name: 'Points per $1M', rankKey: 'pts', cols: ['salary', 'reb75', 'ast75', 'stk75', 'tp3'], pos: 'All', display: 'per', window: 'season'});
   }
   function used() { return [LB.rankKey].concat(LB.cols); }
-  function priced(k) { return k === 'worth' || k === 'surplus' || k === 'yearnet' || k === 'worthnow' || k === 'worthfull' || k === 'titleodds' || k === 'addpg' || k === 'homeodds'; }
+  function priced(k) { return k === 'worth' || k === 'surplus' || k === 'yearnet' || k === 'yearedge' || k === 'worthnow' || k === 'worthfull' || k === 'titleodds' || k === 'addpg' || k === 'homeodds'; }
   function needs() { return LB.display === 'per' || used().some(priced) || deals(); }
-  var AHEAD = {deal1: 1, deal3: 1, dealnet: 2, dealnetwell: 2, worthwell: 2, dealworth: 2, moneyleft: 2, yrsleft: 2, extnet: 2};
+  var AHEAD = {deal1: 1, deal3: 1, dealedge: 2, dealnet: 2, dealedgewell: 2, dealnetwell: 2, worthwell: 2, dealworth: 2, moneyleft: 2, yrsleft: 2, extnet: 2};
   function deals() { return used().some(function (k) { return AHEAD[k]; }); }
   function wholes() { return used().some(function (k) { return AHEAD[k] === 2; }); }
   var MARKED = {};
@@ -1022,12 +1028,13 @@
     if (S.live && dealable()) rowsOf(S.season).forEach(function (p) {
       [1, 3].forEach(function (n) { var q = SP.newDeal(FORE, String(p.id), n); if (q) p.m['deal' + n] = {season: {v: q.dollars, n: null}}; });
       var d = wholeOf(S, String(p.id)); if (!d || d.none) return;
-      p.m.dealnet = {season: {v: d.net, n: null}}; p.m.dealworth = {season: {v: d.worth, n: null}}; p.m.moneyleft = {season: {v: d.salary, n: null}}; p.m.yrsleft = {season: {v: d.n, n: null}};
+      p.m.dealedge = {season: {v: d.edge, n: null}}; p.m.dealnet = {season: {v: d.net, n: null}}; p.m.dealworth = {season: {v: d.worth, n: null}}; p.m.moneyleft = {season: {v: d.salary, n: null}}; p.m.yrsleft = {season: {v: d.n, n: null}};
       if (d.ext) p.m.extnet = {season: {v: d.ext.net, n: null}};
       var h = wholeOf(S, String(p.id), true);
-      if (h && !h.none) { p.m.dealnetwell = {season: {v: h.net, n: null}}; p.m.worthwell = {season: {v: h.year, n: null}}; }
+      if (h && !h.none) { p.m.dealedgewell = {season: {v: h.edge, n: null}}; p.m.dealnetwell = {season: {v: h.net, n: null}}; p.m.worthwell = {season: {v: h.year, n: null}}; }
     });
-    S.all.forEach(function (r) { if (r.p && r.worth != null && r.pay >= MODEL.floor) { r.p.m.worth = {season: {v: r.worth * S.cap, n: null}}; r.p.m.worthnow = {season: {v: (r.alone || r).worth * S.cap, n: null}}; if (r.full != null && !r.fullLow) { r.p.m.worthfull = {season: {v: r.full * S.cap, n: null}}; r.p.m.yearnet = {season: {v: (r.full - r.pay) * S.cap, n: null}}; } r.p.m.surplus = {season: {v: (r.worth - r.pay) * S.cap, n: null}}; if (r.title) r.p.m.titleodds = {season: {v: 100 * r.title.odds, n: null}}; if (r.level && r.level.rank) r.p.m.addpg = {season: {v: r.level.game, n: null}}; if (r.home && r.home.rank) r.p.m.homeodds = {season: {v: 100 * r.home.odds, n: null}}; } });
+    var year = S.pool.some(function (r) { return r.worth != null; }) ? SP.oneSeason(S, S.live ? FORE : null, 0).by : {};
+    S.all.forEach(function (r) { if (r.p && r.worth != null && r.pay >= MODEL.floor) { r.p.m.worth = {season: {v: r.worth * S.cap, n: null}}; r.p.m.worthnow = {season: {v: (r.alone || r).worth * S.cap, n: null}}; if (r.full != null && !r.fullLow) { r.p.m.worthfull = {season: {v: r.full * S.cap, n: null}}; r.p.m.yearnet = {season: {v: (r.full - r.pay) * S.cap, n: null}}; if (year[r.id]) r.p.m.yearedge = {season: {v: year[r.id].edge, n: null}}; } r.p.m.surplus = {season: {v: (r.worth - r.pay) * S.cap, n: null}}; if (r.title) r.p.m.titleodds = {season: {v: 100 * r.title.odds, n: null}}; if (r.level && r.level.rank) r.p.m.addpg = {season: {v: r.level.game, n: null}}; if (r.home && r.home.rank) r.p.m.homeodds = {season: {v: 100 * r.home.odds, n: null}}; } });
   }
   // the board's hint line is the page's; this adds what worth is while a worth column is up
   function explain() {
@@ -1036,9 +1043,10 @@
     if (h && used().indexOf('homeodds') >= 0) h.textContent += ' Title chance he adds to his team is how many points of its chance this season would go without him, so it is near zero for anyone on a team that is not in the race. This season only.';
     if (h && used().indexOf('addpg') >= 0) h.textContent += ' Points added per game is what his team gains in a game he plays, over an average player at his position. Missed games don’t count against it. Neighbors are close: see the likely range on his card.';
     if (h && used().indexOf('worthfull') >= 0) h.textContent += ' Worth over a full season puts everyone on all 82 games at the level and minutes he plays. Men under a quarter of their team’s games are left out.';
+    if (h && used().some(function (k) { return k === 'dealedge' || k === 'yearedge' || k === 'dealedgewell'; })) h.textContent += ' Against others paid like him is how much more (or less) his team gets, beyond his pay, than teams get on average from the ' + SP.PEERS + ' or so contracts closest to his in pay.';
     if (h && used().indexOf('yearnet') >= 0) h.textContent += ' This season, worth minus pay is what he is worth over a full season at how he is playing, less this season’s salary. Nothing from later seasons is in it, so rookies are priced on what they are now.';
     if (h && used().some(priced)) h.textContent += ' Worth is the price at which he helps a contender fit its roster under the cap, not what teams usually pay.' + (live(LB.season) ? ' While the season is under way it counts his last three too, at less weight.' : '') + ' Salaries under a full season’s minimum are left out. The model’s view, not a verdict.';
-    if (h && dealable() && live(LB.season) && (used().indexOf('dealnetwell') >= 0 || used().indexOf('worthwell') >= 0)) h.textContent += ' Injuries ignored is a what-if: as if nobody had lost a game hurt in three seasons, with all 82 games this season for everyone. How good each man is when he plays stays the same.';
+    if (h && dealable() && live(LB.season) && (used().indexOf('dealnetwell') >= 0 || used().indexOf('dealedgewell') >= 0 || used().indexOf('worthwell') >= 0)) h.textContent += ' Injuries ignored is a what-if: as if nobody had lost a game hurt in three seasons, with all 82 games this season for everyone. How good each man is when he plays stays the same.';
     if (h && deals()) h.textContent += !(dealable() && live(LB.season)) ? ' Contracts and new deals are priced for the season under way only.' : (wholes() ? ' A whole contract is everything left on it from today, the rest of this season included: what he should be worth less what it pays, each as a share of that season’s cap and put in today’s dollars, with options counted for whoever holds them and extensions that have not started counted too. Money left is what the contract says.' : '') + (used().some(function (k) { return AHEAD[k] === 1; }) ? ' A new deal is priced on what he should do in the seasons after this one.' : '') + ' The model’s view, not a verdict.';
   }
   var _lb = window.lbRender;

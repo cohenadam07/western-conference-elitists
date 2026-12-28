@@ -33,22 +33,22 @@ const TAB = 'WCE Value tab (savant-paid.js)', NEW = 'WCE new-deal forecast (cont
 // The four most people need come first, under "Start here" (Adam, Dec 27, 2026: "there's too many different worth stats. Like, which one should I look at?").
 const HERE = 'Start here', WORTH = 'More worth numbers', DEAL = 'More on whole contracts', AHEAD = 'New deal'
 export const FIXED = [
-  ['dealnet', HERE, 'usds', false, 'live', WHOLE], ['yearnet', HERE, 'usds', false, '2005-06', TAB], ['worthfull', HERE, 'usd', false, '2005-06', TAB], ['addpg', HERE, 'snum', false, '2005-06', TAB],
+  ['dealedge', HERE, 'usds', false, 'live', WHOLE], ['yearedge', HERE, 'usds', false, '2005-06', TAB], ['worthfull', HERE, 'usd', false, '2005-06', TAB], ['addpg', HERE, 'snum', false, '2005-06', TAB],
   ['salary', 'Salary', 'usd', true, '1984-85', 'The Contract tab'], ['capshare', 'Salary', 'pct1', true, '1984-85', 'The Contract tab'],
   ['yrsleft', 'Salary', 'num0', true, 'live', 'The Contract tab'], ['moneyleft', 'Salary', 'usd', true, 'live', 'The Contract tab'],
-  ['worth', WORTH, 'usd', false, '2005-06', TAB], ['surplus', WORTH, 'usds', false, '2005-06', TAB], ['worthnow', WORTH, 'usd', false, '2005-06', TAB], ['worthvorp', WORTH, 'usd', false, '2005-06', TAB],
+  ['worth', WORTH, 'usd', false, '2005-06', TAB], ['yearnet', WORTH, 'usds', false, '2005-06', TAB], ['surplus', WORTH, 'usds', false, '2005-06', TAB], ['worthnow', WORTH, 'usd', false, '2005-06', TAB], ['worthvorp', WORTH, 'usd', false, '2005-06', TAB],
   ['titleodds', WORTH, 'snum', false, '2005-06', TAB], ['homeodds', WORTH, 'snum', false, 'live', TAB], ['worthwell', WORTH, 'usd', false, 'live', WHOLE],
-  ['dealworth', DEAL, 'usd', false, 'live', WHOLE], ['dealnetwell', DEAL, 'usds', false, 'live', WHOLE], ['extnet', DEAL, 'usds', false, 'live', WHOLE], ['moneysure', DEAL, 'usd', true, 'live', WHOLE],
+  ['dealnet', DEAL, 'usds', false, 'live', WHOLE], ['dealworth', DEAL, 'usd', false, 'live', WHOLE], ['dealedgewell', DEAL, 'usds', false, 'live', WHOLE], ['dealnetwell', DEAL, 'usds', false, 'live', WHOLE], ['extnet', DEAL, 'usds', false, 'live', WHOLE], ['moneysure', DEAL, 'usd', true, 'live', WHOLE],
   ...[1, 2, 3, 4, 5].map((n) => ['deal' + n, AHEAD, 'usd', false, 'live', NEW]), ['nextmin', AHEAD, 'num1', true, 'live', NEW], ['nextlvl', AHEAD, 'snum', false, 'live', NEW],
 ]
 export const PRESETS = [
-  { name: 'Best contracts, this season', rank: 'yearnet', cols: ['worthfull', 'salary', 'dealnet', 'yrsleft', 'addpg'] },
-  { name: 'Worst contracts, this season', rank: 'yearnet', rev: true, cols: ['worthfull', 'salary', 'dealnet', 'yrsleft', 'addpg'] },
-  { name: 'Best contracts', rank: 'dealnet', cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'yearnet'] },
-  { name: 'Worst contracts', rank: 'dealnet', rev: true, cols: ['moneyleft', 'dealworth', 'yrsleft', 'extnet', 'yearnet'] },
+  { name: 'Best contracts, this season', rank: 'yearedge', cols: ['worthfull', 'salary', 'yearnet', 'yrsleft', 'addpg'] },
+  { name: 'Worst contracts, this season', rank: 'yearedge', rev: true, cols: ['worthfull', 'salary', 'yearnet', 'yrsleft', 'addpg'] },
+  { name: 'Best contracts', rank: 'dealedge', cols: ['moneyleft', 'dealworth', 'dealnet', 'yrsleft', 'yearedge'] },
+  { name: 'Worst contracts', rank: 'dealedge', rev: true, cols: ['moneyleft', 'dealworth', 'dealnet', 'yrsleft', 'yearedge'] },
   { name: 'Worth over a full season', rank: 'worthfull', cols: ['worth', 'salary', 'addpg', 'mpg', 'usg'] },
-  { name: 'Best contracts, injuries ignored', rank: 'dealnetwell', cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell', 'worth'] },
-  { name: 'Worst contracts, injuries ignored', rank: 'dealnetwell', rev: true, cols: ['dealnet', 'moneyleft', 'yrsleft', 'worthwell', 'worth'] },
+  { name: 'Best contracts, injuries ignored', rank: 'dealedgewell', cols: ['dealedge', 'dealnetwell', 'moneyleft', 'yrsleft', 'worthwell'] },
+  { name: 'Worst contracts, injuries ignored', rank: 'dealedgewell', rev: true, cols: ['dealedge', 'dealnetwell', 'moneyleft', 'yrsleft', 'worthwell'] },
   { name: 'How good, per game', rank: 'addpg', cols: ['titleodds', 'worthfull', 'mpg', 'usg', 'bpm'] },
   { name: 'Championship value', rank: 'titleodds', cols: ['worthfull', 'salary', 'mpg', 'usg', 'bpm'] },
   { name: 'His own team’s title chance', rank: 'homeodds', cols: ['titleodds', 'addpg', 'mpg', 'usg', 'bpm'] },
@@ -131,21 +131,22 @@ export function addNbaMoney({ publicDir, config, entity, files }) {
     if (live && fore && fore.terms && fore.season === season && !fore.hold && !fore.wait) for (const [id, w] of Object.entries(SP.wholeDeals(S, fore).by)) {
       const i = at.get(id)
       if (i == null || w.none) continue
-      put('dealnet', i, Math.round(w.net)); put('dealworth', i, Math.round(w.worth)); put('moneysure', i, Math.round(w.owed))
+      put('dealedge', i, Math.round(w.edge)); put('dealnet', i, Math.round(w.net)); put('dealworth', i, Math.round(w.worth)); put('moneysure', i, Math.round(w.owed))
       if (w.ext) put('extnet', i, Math.round(w.ext.net))
       const h = SP.wholeDeals(S, fore, true).by[id]
-      if (h && !h.none) { put('dealnetwell', i, Math.round(h.net)); put('worthwell', i, Math.round(h.year)) }
-      if (SP.thin(fore, id)) for (const k of ['dealnet', 'dealworth', ...(w.ext ? ['extnet'] : []), ...(h && !h.none ? ['dealnetwell', 'worthwell'] : [])]) low(k, i)
+      if (h && !h.none) { put('dealedgewell', i, Math.round(h.edge)); put('dealnetwell', i, Math.round(h.net)); put('worthwell', i, Math.round(h.year)) }
+      if (SP.thin(fore, id)) for (const k of ['dealedge', 'dealnet', 'dealworth', ...(w.ext ? ['extnet'] : []), ...(h && !h.none ? ['dealedgewell', 'dealnetwell', 'worthwell'] : [])]) low(k, i)
     }
+    const year = S.pool.some((r) => r.worth != null) ? SP.oneSeason(S, live ? fore : null, 0).by : {}
     const paid = S.all.map((r) => [r, at.get(r.id)]).filter(([r, i]) => i != null && r.pay >= model.floor)
     for (const [r, i] of paid) {
       if (r.worth == null) continue
-      put('worth', i, Math.round(r.worth * S.cap)); put('worthnow', i, Math.round((r.alone || r).worth * S.cap)); if (r.full != null && !r.fullLow) { put('worthfull', i, Math.round(r.full * S.cap)); put('yearnet', i, Math.round((r.full - r.pay) * S.cap)) } put('surplus', i, Math.round((r.worth - r.pay) * S.cap))
+      put('worth', i, Math.round(r.worth * S.cap)); put('worthnow', i, Math.round((r.alone || r).worth * S.cap)); if (r.full != null && !r.fullLow) { put('worthfull', i, Math.round(r.full * S.cap)); put('yearnet', i, Math.round((r.full - r.pay) * S.cap)); if (year[r.id]) put('yearedge', i, Math.round(year[r.id].edge)) } put('surplus', i, Math.round((r.worth - r.pay) * S.cap))
       if (r.worthVorp != null) put('worthvorp', i, Math.round(r.worthVorp * S.cap))
       if (r.level && r.level.rank) put('addpg', i, +r.level.game.toFixed(2))
       if (r.title) put('titleodds', i, +(100 * r.title.odds).toFixed(2))
       if (r.home && r.home.rank) put('homeodds', i, +(100 * r.home.odds).toFixed(2))
-      if (r.gp < 0.6 * r.g) for (const k of ['worth', 'worthnow', 'surplus', 'worthvorp', ...(r.full != null && !r.fullLow ? ['worthfull', 'yearnet'] : []), ...(r.title ? ['titleodds'] : []), ...(r.level && r.level.rank ? ['addpg'] : []), ...(r.home && r.home.rank ? ['homeodds'] : [])]) low(k, i)
+      if (r.gp < 0.6 * r.g) for (const k of ['worth', 'worthnow', 'surplus', 'worthvorp', ...(r.full != null && !r.fullLow ? ['worthfull', 'yearnet', ...(year[r.id] ? ['yearedge'] : [])] : []), ...(r.title ? ['titleodds'] : []), ...(r.level && r.level.rank ? ['addpg'] : []), ...(r.home && r.home.rank ? ['homeodds'] : [])]) low(k, i)
     }
     for (const m of paidStats) {
       const T = SP.perMillion(S, m.key), k = 'pm_' + m.key
