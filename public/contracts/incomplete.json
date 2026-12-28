@@ -1,10 +1,24 @@
 {
  "season": "2026-27",
- "as_of": "2026-12-24",
- "moves_through": "2026-12-20",
+ "as_of": "2026-12-26",
+ "moves_through": "2026-12-25",
  "red_after_days": 3,
- "status": "success",
- "teams": {},
+ "status": "warning",
+ "teams": {
+  "POR": [
+   {
+    "short": "new deal, salary not yet reported",
+    "player": "Gary Trent Jr.",
+    "nba_id": 1629018,
+    "br_id": null,
+    "team": "POR",
+    "kind": "unlisted",
+    "reason": "signed for the rest of the season on 2026-12-25; no source gives its salary, and a rest-of-season deal need not be the minimum",
+    "since": "2026-12-25",
+    "days": 1
+   }
+  ]
+ },
  "filled": [],
  "carried": []
 }

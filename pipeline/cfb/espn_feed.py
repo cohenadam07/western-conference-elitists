@@ -461,7 +461,7 @@ def fbs_of(season):
 
 def build_season(season, only=None, fresh_days=3, rosters=True, write=True):
     """Fetch and parse a season. `only` restricts the games to a set of event ids (the backfill)."""
-    from .plays import check_counts, check_gains, finish
+    from .plays import check_counts, check_gains, check_names, check_tries, finish
     fbs = fbs_of(season)
     current = season >= pd.Timestamp.now(tz="UTC").year - (1 if pd.Timestamp.now(tz="UTC").month < 3 else 0)
     # CFB_OFFLINE=1: read only what is cached, refetch nothing (refresh_check's clean room, which must see
@@ -512,8 +512,10 @@ def build_season(season, only=None, fresh_days=3, rosters=True, write=True):
         out["score_check"] = end
         out["xtra"] = allp[list(XTRA_COLS)].copy()
         tb = pd.DataFrame(tbox)
-        d = finish(allp.drop(columns=["scoring", "end_home", "end_away"] + list(XTRA_COLS[3:])), tb)
+        d = finish(allp.drop(columns=["scoring", "end_home", "end_away"] + list(XTRA_COLS[3:])), tb, pd.DataFrame(pbox))
         check_gains(d, season)
+        check_tries(d, season)
+        check_names(d, pd.DataFrame(pbox), season)
         check_counts(d, tb, season)
         out["plays"] = d
     out["player_box"] = pd.DataFrame(pbox)
@@ -562,7 +564,7 @@ def backfill(season):
     rep = pd.DataFrame(report)
     if new:
         add = finish(pd.concat(new, ignore_index=True).drop(columns=["scoring", "end_home", "end_away"] + list(XTRA_COLS[3:])),
-                     pd.DataFrame(tbox))
+                     pd.DataFrame(tbox), pd.DataFrame(pbox))
         d = d[~d.game_id.isin(add.game_id)]
         for c in d.columns:
             if c not in add.columns:

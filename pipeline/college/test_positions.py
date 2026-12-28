@@ -13,12 +13,14 @@ import os
 import re
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import allsavant as AS  # noqa: E402
+import identity as I  # noqa: E402
 import positions as P  # noqa: E402
 
 # name, id, listing, height, weight, {season: [possessions, assist rate, three-point share]}, label
@@ -282,6 +284,47 @@ class Rule(unittest.TestCase):
             self.assertEqual(publish({"g1": "Wing"}), [])
         with mock.patch.dict(P.FIXES, {"g1": {"name": "Somebody Else", "label": "Guard"}}):
             self.assertEqual(len(publish()), 1, "a hand correction under another man's id")
+
+    def test_a_height_espn_corrects_reaches_the_label(self):
+        """The cloud read each athlete once and kept him: a 7'0" center first read as 5'11" stayed a Guard (Dec 25 2026)."""
+        week, asked = I.BIO_DAYS * 86400, []
+        espn = {"height": 84, "weight": 265, "displayName": "Big Man"}
+
+        def get(url):
+            asked.append(url.rsplit("/", 1)[1])
+            if isinstance(espn, Exception):
+                raise espn
+            return espn
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(I, "BIO", d), mock.patch.object(I.E, "get", get):
+            def keep(season, age, **rec):
+                path = os.path.join(d, season, "7.json")
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w") as fh:
+                    json.dump(rec, fh)
+                os.utime(path, (time.time() - age, time.time() - age))
+
+            def after(season, age, **rec):
+                keep(season, age, **rec)
+                asked.clear()
+                I.fetch_bio(season, ["7"], log=lambda m: None)
+                got = I.load_bio(season, "7")
+                return got.get("ht"), got.get("wt"), len(asked)
+
+            now, done = I.CF.CURRENT, "2025-26"
+            old = dict(name="Big Man", ht=71, wt=255)
+            self.assertEqual(P.label("C", old["ht"], old["wt"]), "Guard")
+            ht, wt, n = after(now, week + 60, **old)
+            self.assertEqual((ht, wt, n), (84, 265, 1))
+            self.assertEqual(P.label("C", ht, wt), "Center")
+            self.assertEqual(after(now, week - 3600, **old), (71, 255, 0), "under a week old: not asked for")
+            self.assertEqual(after(done, 50 * week, **old), (71, 255, 0), "a finished season is never asked for again")
+            espn = {"height": None, "weight": 270, "displayName": "Big Man"}
+            self.assertEqual(after(now, week + 60, **dict(old, ht=84)), (84, 270, 1), "a height ESPN blanked keeps its last value")
+            espn = None
+            self.assertEqual(after(now, week + 60, **old), (71, 255, 1), "a record ESPN no longer has leaves the copy")
+            espn = OSError("down")
+            self.assertEqual(after(now, week + 60, **old), (71, 255, 1), "a failure leaves the copy")
 
     def test_all_savant_seats(self):
         """Two guards, the best two of wings and forwards together, a center."""

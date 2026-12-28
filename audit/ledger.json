@@ -2397,11 +2397,243 @@
     "B396"
    ]
   },
+   {
+    "id": "cfb passer and rusher of a play ESPN leaves without one",
+    "definition": "The man the play's text names, when one man of that team's box score has the name. Otherwise the only man whose box score still has attempts (or carries) his plays do not, and never past them, but for 2 when he is the only one who threw or ran. A play the text gives to TEAM, or to another surname, stays without a man.",
+    "covers": "every season with a player box score, 2009 on, at the next build of each; the season in progress at every refresh",
+    "inputs": "ESPN play-by-play (text and ids) and player box scores",
+    "second_calc": "Names ESPN does give, hidden and filled back, 2025: 10,753 of 10,763 passers and 7,257 of 7,259 rushers right (one play in five hidden)",
+    "totals": "Against the box score, before and after: Josh Hoover 2023 277 and 297 of 298 throws, C.J. Ogbonna 2024 294 and 327 of 336, Tommy Armstrong Jr. 2015 331 and 401 of 402. No name ESPN gives changes",
+    "cases": "tests_b552.py: one passer, two passers with one short or both short, a TEAM play, another man's surname, an initial and a surname",
+    "outside": "the box score's attempts and carries",
+    "gate": "plays.check_names, in both routes: a season under 98.5% named passers or 98% named rushers (97.5% to 2012) stops",
+    "checks": [
+     "pipeline/cfb/tests_b552.py",
+     "pipeline/cfb/plays.py"
+    ],
+    "bugs": [
+     "B552",
+     "B553"
+    ]
+   },
+   {
+    "id": "cfb two-point tries ESPN lists as plays from scrimmage",
+    "definition": "A run or a pass on 1st and 10 at the 3 that is not a touchdown is a two-point try, and is in no player's or team's numbers. A real first down there is first and goal.",
+    "covers": "every season at its next build; the season in progress at every refresh",
+    "inputs": "ESPN play-by-play: down, distance, yards to go, play type",
+    "second_calc": "2025 built with and without the rule: the same 166,061 rows, 21 tries set aside (17 passes, 4 runs), nothing else moved",
+    "totals": "Tries by season: 2021 6, 2022 24, 2023 21, 2024 16, 2025 21, 2026 0",
+    "cases": "tests_b552.py: a catch of -62 yards on a try, and first and goal at the 3",
+    "outside": "none",
+    "gate": "plays.check_tries, in both routes: one left among the plays stops",
+    "checks": [
+     "pipeline/cfb/tests_b552.py",
+     "pipeline/cfb/plays.py"
+    ],
+    "bugs": [
+     "B554"
+    ]
+   },
+   {
+    "id": "cfb position of a man whose season contradicts the roster",
+    "definition": "With no row in the table his listed position is graded on, and 20 or more dropbacks, carries, targets, field goals or punts, a man takes the position of the most of them, marked inferred. Left as listed: anyone credited on defence in 3 or more games, and a back who only caught passes.",
+    "covers": "2014 on: 133 player-seasons, 97 of them punters listed as place-kickers",
+    "inputs": "ESPN rosters, play-by-play, box scores",
+    "second_calc": "Every man who moves listed by name with his work and his credits on defence, 2014 to 2026",
+    "totals": "Only men with no season at all before gain one; nobody with a grade changes position",
+    "cases": "tests_b552.py: Tommy Armstrong Jr. 2014 (listed DE, 329 dropbacks) a quarterback; Jabrill Peppers 2016 stays a linebacker; a fullback with 60 targets stays one",
+    "outside": "none",
+    "gate": "none of its own; inferred is shown on the page",
+    "checks": [
+     "pipeline/cfb/tests_b552.py"
+    ],
+    "bugs": [
+     "B555"
+    ]
+   },
+   {
+    "id": "cfb conference record, and a game listed twice",
+    "definition": "A conference game is one ESPN flags between two teams of the same conference. Title games count in the record and not in the conference record, every season. A finished game ESPN's schedule holds under two ids counts once, under the id with its plays.",
+    "covers": "2009 on",
+    "inputs": "ESPN schedules: ESPN's note from 2022, its two conference flags 2014-2021, and before that the one game both teams played over their conference's usual",
+    "second_calc": "Title games found by season against the conferences that held one: 5 in 2009-10, 6 in 2012, 7 in 2013-14, 8 in 2015-16, 9 in 2017, 10 in 2018-19 and 2021-23, 9 in 2020 (the Sun Belt's was called off) and 2024-25",
+    "totals": "No team has more than 9 conference games, but for 10 in the SEC and ACC of 2020 and for California and Colorado in 2011 (ESPN flags their game that September). Oregon 2009 had 12 before",
+    "cases": "tests_b552.py: title games of 2012, 2018, 2024 and 2025, a December league game that is no title game, Alabama 32 Georgia 28 under two ids (2012: 13-1, was 14-1)",
+    "outside": "none",
+    "gate": "none of its own",
+    "checks": [
+     "pipeline/cfb/tests_b552.py"
+    ],
+    "bugs": [
+     "B557",
+     "B561",
+     "B567"
+    ]
+   },
+   {
+    "id": "cfb rank on the career tab",
+    "definition": "His Savant value's place among the qualified players of his position that season: the same pool as his card (pl.qual).",
+    "covers": "every season",
+    "inputs": "savant value and the qualified flag",
+    "second_calc": "ranks counted man by man in plain Python for 2015 and 2025 (7,051 players): none different",
+    "totals": "2025: 185 backs ranked, 217 before; 2015: 173 and 198. Every other position unchanged",
+    "cases": "tests_b552.py: an unqualified back between two qualified ones",
+    "outside": "none",
+    "gate": "none of its own",
+    "checks": [
+     "pipeline/cfb/tests_b552.py"
+    ],
+    "bugs": [
+     "B556"
+    ]
+   },
+  {
+   "id": "nfl season in progress: the last finished week, and when the season is over",
+   "definition": "The last regular-season week in which every scheduled game has a score and both teams have a line in the weekly stat table. The season is in progress until its last week (18; 17 before 2021) meets that.",
+   "covers": "the season in progress",
+   "inputs": "nflverse schedules and weekly player stats",
+   "second_calc": "savant_sql on nfl.games, Dec 24 2026: 32 team rows (16 games) for week 15, the last on Dec 21; the old rule (median games played) said 14",
+   "totals": "2024 and 2025 read as finished",
+   "cases": "tests_b535.py: a finished week after byes, a Thursday night, scores in before the stats, week 1, the Saturday of week 18, the end of week 18, a 17-week season",
+   "outside": "the NFL schedule: 16 games in week 15 of 2026",
+   "gate": "tests_b535.py in check:bug-squash",
+   "checks": [
+    "pipeline/football/tests_b535.py"
+   ],
+   "bugs": [
+    "B535",
+    "B538"
+   ]
+  },
+  {
+   "id": "nfl game lines: a defender with an interception or a pass defended and no tackle",
+   "definition": "A defensive line is written for any game with a tackle, sack, QB hit, interception, pass defended, forced fumble or tackle for loss.",
+   "covers": "games built from now on; past weeks keep their old files until rebuilt",
+   "inputs": "nflverse weekly player stats",
+   "second_calc": "counted straight from the weekly file with pandas: 84 lines through week 15 of 2026 had none of the first three and at least one of the rest (10 interceptions, 80 passes defended, 15 tackles for loss)",
+   "totals": "two 2026 season cards also gain a defensive block (Tre'Davious White, Kyu Blu Kelly: one pass defended each)",
+   "cases": "tests_b535.py: one pass defended and nothing else; a game with nothing stays blank",
+   "outside": "none",
+   "gate": "tests_b535.py in check:bug-squash",
+   "checks": [
+    "pipeline/football/tests_b535.py"
+   ],
+   "bugs": [
+    "B536"
+   ]
+  },
+  {
+   "id": "ufc interim title reigns",
+   "definition": "An interim reign runs from the night it was won to his next title fight in the division that is not a defense of that belt. An undisputed title fight in between makes a later interim belt a new reign. When he was handed the undisputed belt without a fight, the end is not in the fight record and is shown as unknown.",
+   "covers": "every UFC title fight",
+   "inputs": "the fight file (ufcstats, ESPN)",
+   "second_calc": "every reign built before and after: 171 and 172, and four men differ (Gaethje, Aspinall, Barao, Arlovski)",
+   "totals": "undisputed reigns unchanged",
+   "cases": "test_source.py: those four from the real file, and two made-up histories",
+   "outside": "not compared with an outside list",
+   "gate": "test_source.py runs before every UFC refresh",
+   "checks": [
+    "pipeline/ufc/test_source.py"
+   ],
+   "bugs": [
+    "B558"
+    ]
+   },
+   {
+   "id": "nba share of team rebounds (tmreb), season in progress",
+   "definition": "His rebounds as a share of the rebounds credited to his team's men while he was on the floor. Team rebounds are nobody's and are not in the total, as in the NBA's PCT_REB.",
+   "covers": "2026-27 on (built from ESPN; finished seasons are the NBA's own tables)",
+   "inputs": "ESPN box scores (his rebounds) and play-by-play stints (his team's)",
+   "second_calc": "2025-26 rebuilt the same way from ESPN's plays against the NBA's published values: 22 big men within 0.1 (mean 0.03); divided by every rebound they were 4.5 low on average",
+   "totals": "Minutes-weighted mean 20% (five men share it all): 19.90 rebuilt for 2025-26 against the NBA's 19.91, 19.93 for 2026-27 through Dec 23 (17.2 before)",
+   "cases": "tests_b539.py: DET-CHI Dec 3 2025 (42 and 37 rebounds by men, 47 and 40 with the teams'), and two more games",
+   "outside": "stats.nba.com usage splits, 2025-26",
+   "gate": "cloud_refresh.rebounds_gate: outside 19.5 to 20.5 is an alarm",
+   "checks": [
+    "pipeline/basketball/tests_b539.py",
+    "pipeline/basketball/cloud_refresh.py"
+   ],
+   "bugs": [
+    "B539"
+   ]
+  },
+  {
+   "id": "nba team ORB% and DRB%, season in progress",
+   "definition": "Offensive rebounds / (offensive rebounds + the opponent's defensive rebounds), team rebounds counted on both sides, as in the NBA's OREB_PCT and in our lineups. The rebound counts themselves stay the box score's.",
+   "covers": "2026-27 on (built from ESPN; finished seasons are the NBA's own tables)",
+   "inputs": "ESPN play-by-play",
+   "second_calc": "2025-26 rebuilt the same way against the NBA's published team values: 30 teams within 0.3 points (mean 0.15); on the box's player rebounds they were 4.5 low on average",
+   "totals": "The league's mean: 30.6 rebuilt for 2025-26 against the NBA's 30.5",
+   "cases": "tests_b539.py: Chicago at 15 of 47 on Dec 3 2025 (10 by men, 5 by the team)",
+   "outside": "stats.nba.com team stats, 2025-26",
+   "gate": "cloud_refresh.rebounds_gate: a team off the plays' own count by more than 0.5 points is an alarm",
+   "checks": [
+    "pipeline/basketball/tests_b539.py",
+    "pipeline/basketball/cloud_refresh.py"
+   ],
+   "bugs": [
+    "B540"
+   ]
+  },
+  {
+   "id": "nba.tracking_games: zeros and blanks in the catch-and-shoot and pull-up columns",
+   "definition": "A blank three is 0 where the box score has the man at no threes. A game where nobody has a try of either kind and the box score has shots was not tracked: those columns are blank for everyone.",
+   "covers": "2026-27 on",
+   "inputs": "the Mac's day-by-day NBA.com bundle and nba.player_games",
+   "second_calc": "savant_sql on the published table, Dec 24 2026: 2,038 of the 2,067 blank threes belong to men with no threes in the box; one game (401910184, LAL-DEN Dec 23) has no try for any of its 30 men beside 182 shots",
+   "totals": "The season totals check against NBA.com runs before this and is unchanged: a filled blank adds 0",
+   "cases": "test_tracking_games.py: a big with no threes, a man with threes and a blank, a game nobody tracked",
+   "outside": "none: NBA.com publishes no game-by-game table",
+   "gate": "the rule runs on every write of the table; tools/lab/roll.mjs compares the Lab's file with it",
+   "checks": [
+    "pipeline/dataroom/test_tracking_games.py",
+    "tools/lab/roll.mjs"
+   ],
+   "bugs": [
+    "B544",
+    "B545"
+    ]
+   },
+   {
+ "id": "CBB prediction model (pipeline/college/forecast.py)",
+    "definition": "Expected margin of a coming D1 game, in three steps: a preseason ridge regression (each man's forecast Savant value rate, from a ridge line and small trees, x forecast minutes; the best men and the bench; last six ratings, last season's finish, pace and scoring, conference, AP poll, spending, new coach) plus a third of its coach's usual miss in past seasons; ratings.fit from that prior (worth 8 games, gone at game 80) on scores with 45% of three-point luck and 40% of free-throw luck removed; a linear step with home court, building, travel, altitude, back-to-back, lineup change, regulars who sat out and the box-score parts each rating is made of. Win chance is the normal curve at each game's own spread (wider early in a season)",
+    "covers": "D1 against D1, 2018-19 to 2026-27, each season with weights from earlier seasons only. Headline: all 17,242 games of 2023-24 to 2025-26",
+    "inputs": "public/cbb/games, s, t and teams, public/cbcs/data, pipeline/college/team_places.json (ESPN venues, GeoNames). No outside rating and no betting line goes in",
+    "second_calc": "forecast.py second: every rating refitted by weighted least squares in place of the offense and defense iteration. Margins correlate .998 or better, typical miss within .05, at most 6.3 points apart on one game (2.8 after November)",
+    "totals": "Every D1 game gets a finite margin under 75 points; the future deleted and the day's results scrambled move no prediction on 12 dates (forecast.py leak); home bias under .75 points",
+    "cases": "pipeline/college/test_forecast.py ByHand: a two-team league (1.4430 and 2.0202), a shooting-luck score (76.594), the linear step (6.0, 12.0, .69146), three distances and altitudes, one game's parts (.033333), a coach's record (.4667), the bell curve (.9674)",
+    "outside": "Typical miss over 2023-24 to 2025-26: the site's ratings 11.924, this 11.250. The closing line on 4,766 games of 2025-26: 11.167 against 11.188; over 30,748 past games the line is .007 better (95% range -.017 to .029). EvanMiya's published comparison (Oct 6, 2026; 17,157 games, logged live) gives EvanMiya 11.343, 11.382 and 11.526 by season; this, rounded the same way, 11.167, 11.229 and 11.365 on 17,242 games, a replay. Preseason order against league standings: this .842, or .848 with the regulars who were on a roster and never played put back in; EvanMiya .858, KenPom .860. A tie",
+    "gate": "npm run check:cbb-forecast, in the bug checks: it must beat the site's ratings by .5 points over 2025-26 and by 1 point in November, must not beat the closing line by .05 (a leak), and must catch a planted leak",
+    "checks": [
+      "pipeline/college/test_forecast.py"
+    ],
+    "bugs": [
+      "none: a new measure"
+    ]
+  },
+  {
+   "id": "CBB Savant Predictions scoreboard (public/cbb/predictions, /cbb-savant#predictions/accuracy)",
+   "definition": "Typical miss: the square root of the average squared difference between predicted and final margin. Shown for the locked predictions, or a labelled replay, beside the closing line, the team ratings alone and two plain guesses over the same games. Winners: share of games whose favorite won, a level final or an even game left out. Said and won: favorites within 2.5 points of a win chance, and the share that won. Three-point percentage of the team that beat the number and of its opponent, in fifths of the miss. A prediction locks 60 minutes before tip",
+   "covers": "D1 against D1. Locked games from the tab's first day. Replays, always labelled and never added to the locked games: 2023-24 to 2025-26 (17,242 games) and Nov 1 to Dec 23, 2026. Closing lines from 2025-26",
+   "inputs": "forecast.py's model; ESPN's schedule, finals and closing lines. The line is never an input to a prediction",
+   "second_calc": "Each coming margin again by forecast.ridge, refused if more than 4 points apart (8 in November). A past day through the tab's code gives the replay's numbers. The replay's closing-line miss is worked out again from public/cbb/games. The charts: predictions.mjs works every file out by other arithmetic than the page's, and test_predictions.py reads scores, lines and threes again from the games files and the players' game logs",
+   "totals": "A locked row never changes and is never dropped; home score less away score is the margin; the reasons shown add up to it; no more games graded than locked; voided and missed games are counted on the page",
+   "cases": "test_predictions.py Score (three games worked by hand: 3.16 and 5.52), Lock, Gate and Accuracy; predictions.mjs, three games by hand through every chart",
+   "outside": "The closing line itself, shown beside ours: 11.17 against 11.19 in 2025-26",
+   "gate": "predictions.py check, before anything is written: a failure keeps the last good files and turns cbb-predictions red in the Control Room. The charts' file must agree with the scoreboard",
+   "checks": [
+    "pipeline/college/test_predictions.py",
+    "tools/savant-cbb/predictions.mjs"
+   ],
+   "bugs": [
+    "none: a new measure"
+   ]
+  },
   {
    "id": "cbb.pos (CBB Savant): Guard, Wing, Forward or Center, and every position pool built on it",
    "definition": "ESPN's listing split by height, with three tie-breaks. A listed guard is a Guard to 6'6\", and taller if his career assist rate is 18% or more, else a Wing. A listed forward is a Guard to 6'4\", a Wing to 6'7\" (a Forward at 6'7\" and 230 lb or more), a Forward at 6'8\" and 6'9\" (a Wing at 6'8\" under 215 lb), at 6'10\" and 6'11\" a Forward if 20% or more of his career shots are threes or he has the assist rate, else a Center. A listed center is a Center unless 6'5\" or shorter (Guard) or 6'6\" to 6'7\" with the assist rate (Wing). Career rates are possession-weighted, garbage time in, and pulled toward 12% and 17.3% by 300 possessions. position_fixes.json sets a few players by hand. The card's lineup spots (savant-cbb.js spots, from 2024-25) are a separate estimate and do not touch the label.",
    "covers": "every D1 player-season on the site, 2009-10 on (not 2011-12 or 2012-13). Every season changes together: a build that finds the old Guard, Wing and Big anywhere stops (positions.check_labels)",
-   "inputs": "ESPN's listed position, height and weight (identity.py); assist rate, three-point share and possessions of every season so far (aggregate.rates); position_fixes.json, each with its published sources. Where ESPN has dropped a finished season's player (no listing, no height: 398 player-seasons, 2017-18 to 2023-24), the same rule on the position, height and weight in CollegeBasketballData's roster row under the same id and name, that season's or the nearest; those rows stay on the Mac and only the label is published. Lineup spots: the five men of each lineup on file, their position, height, weight and assist rate",
+   "inputs": "ESPN's listed position, height and weight (identity.py, asked for again once a week in the season in progress); assist rate, three-point share and possessions of every season so far (aggregate.rates); position_fixes.json, each with its published sources. Where ESPN has dropped a finished season's player (no listing, no height: 398 player-seasons, 2017-18 to 2023-24), the same rule on the position, height and weight in CollegeBasketballData's roster row under the same id and name, that season's or the nearest; those rows stay on the Mac and only the label is published. Lineup spots: the five men of each lineup on file, their position, height, weight and assist rate",
    "second_calc": "positions.py gate works every published label out again from ESPN's listing and the published height, weight and rates of all his seasons with its own copy of the rule, and test_positions.py holds the two copies to each other at every height, weight and side of each line. research/cbb-positions/final_rule.py is a third copy, held to it by compare.py on every player-season. Lineup spots: counted a second way in Python for 8,231 player-seasons, none different (research/cbb-positions/README.md)",
    "totals": "no qualified player may lack a position or a Savant value (positions.py gate and sanity.py), labels with nothing of ESPN's behind them may not outnumber the count on file for the season (positions.KEPT; the Mac works each out again from its roster row), at least 90% of a season's players must have a listing and a height, and each group must stay inside its usual share of the table (Guard 45 to 65%, Wing 12 to 27, Forward 11 to 24, Center 6 to 17), or the gate fails",
    "cases": "real players with their ESPN listing, height, weight and career rates (Holt, Yessoufou, Allen, Ibukunoluwa, Boozer, Lendeborg, Krivas, Sarr, Punch, Meyer), both sides of every line, a career across a missed season, the hand list, the finer listings, and missing heights, weights and listings, in pipeline/college/test_positions.py",
@@ -2414,9 +2646,120 @@
     "research/cbb-positions/compare.py"
    ],
    "bugs": [
-    "none: a rule change"
+    "B566"
    ]
   },
+   {
+    "id": "NBA Draft Savant: a card with no college numbers, or no games count",
+    "definition": "CBB Savant's own rates over all his minutes against Division I teams, points, rebounds and assists a game, and his games. Only where the card holds no shooting, usage or rebounding rate at all (or no games count), and only for the man the school gate already matched.",
+    "covers": "draft classes 2010 on, seasons CBB Savant holds",
+    "inputs": "public/cbb season files and game logs",
+    "second_calc": "the audit read the same five men's TS% from the connector: 60.3, 61.7, 59.6, 56.3 and 59.7, the values written here",
+    "totals": "10 men changed: 6 cards filled, 4 given a games count only. No number a card already had moved",
+    "cases": "tests_draft_sources.py: Nique Clifford blank and filled, one missing number on a full card left missing, a games count",
+    "outside": "none",
+    "gate": "tests_draft_sources.py: the published file passes every gate",
+    "checks": [
+     "pipeline/basketball/tests_draft_sources.py",
+     "tools/savant-draft/check.mjs"
+    ],
+    "bugs": [
+     "B528"
+    ]
+   },
+   {
+    "id": "nfl charted defensive rates: which games count (ctgt, ctgtsnap, ctgtcov, ycs, ycovsnap, prss, prsssnap, prsspass, hrry, qbkd, prod, blitz, blitzrate, ballrate, mtklpct, prsshr, covepa, rushepa)",
+    "definition": "PFR's charted counts over the games and snaps PFR has charted. A game is charted once any defender in it has a target, a hurry or a hit. A game missing from the file, or in it with sacks and tackles alone, is left out of the count and of what it is divided by.",
+    "covers": "the season in progress for every row; covepa and rushepa 2018 on once the past seasons are rebuilt; prsshr 2018 on",
+    "inputs": "nflverse advstats_week_def and _rec, stats_player_week, snap_counts",
+    "second_calc": "Counted again from the raw files with plain csv code: 1,968 card values of 2026 (ctgt, ctgtsnap, prss, prsssnap), 0 off. adjepa/check.py counts covepa and rushepa its own way: 920 men, largest gap 0.00001",
+    "totals": "Dec 22 2026 files: 224 games played, 204 charted, 5 in the file with sacks alone, 15 not in it. 310 qualified men's targets per 100 snaps rise by a median of 8.5%. The quietest charted game of 2018 to 2026 has 32 targets, hurries and hits",
+    "cases": "tests_b534.py (a made-up season: one charted game, one with sacks alone, one missing), tests_adjepa.py: a sacks-only game",
+    "outside": "finished seasons read PFR's own season file, and no 2018 to 2025 value of these rows but the pressure share moved",
+    "gate": "the refresh runs adjepa/check.py; the build names every uncharted game in its log",
+    "checks": [
+     "pipeline/football/tests_b534.py",
+     "pipeline/football/tests_adjepa.py",
+     "pipeline/football/adjepa/check.py"
+    ],
+    "bugs": [
+     "B534",
+     "B568"
+    ]
+   },
+  {
+   "id": "cbb.prtg, prtg_o, prtg_d (CBB Savant): player rating, offensive and defensive rating, the Player ratings page, Leaders, the card and the connector",
+   "definition": "Points per 100 possessions better than an average D1 player, at any position; offense and defense add up to it. Savant value's ten opponent-adjusted box features, his team's net rating, his teammates' box, share of minutes, sample size, recruiting stars and position, weighted by a ridge fit of each season's line against every game of the next season by who played (64,926 games, 2013-14 to 2025-26); this season only, with one average game of doubt in his team's rating until game 13 instead of last season (ratings.own); then, from 2024-25, a ridge on clean stints for what the ten ratings miss (6,000 possessions of doubt); scaled so the men by minutes add up to the team's net rating, with zero for the average D1 possession. The percentile is among qualified players (30% of team minutes); the national rank is among those on at least half their team's minutes. Unsettled, and marked so, under 10 games: over nine seasons 77% of regulars were within 2 points of their final rating after 10.",
+   "covers": "every D1 player-season with a possession on the site, 2009-10 on (not 2011-12 or 2012-13): 76,226. Box score only before 2024-25. A man with no possessions has none, never zero",
+   "inputs": "the season tables (college_value.features), WCE team ratings (ratings.py), recruiting stars, position (positions.py), clean stints (rapm.load_stints); weights in pipeline/college/seed/player_rating.json, refit once a summer on finished seasons only",
+   "second_calc": "tools/savant-cbb/rating.mjs works every rating out again in JavaScript from the published tables (furthest apart 0.11, from published rounding); the lineup step was solved a second time exactly, by dense normal equations, for 2024-25 to 2026-27 (furthest apart 0.005)",
+   "totals": "the halves add to the rating, the parts add to the rating, and the possession-weighted average is zero every season (rating.mjs)",
+   "cases": "hand-worked cases for the line, the split, centring, the parts and likely to settle at; the team fit's one game of doubt and its end at game 13; a season in progress without that fit, which must stop the build; made-up lineups with a hidden star who is found; the build's own path, including no team ratings and no lineups, which must stop it (pipeline/college/test_player_rating.py)",
+   "outside": "AP All-America teams, 2020-21 to 2025-26: 46 of the 91 men named are in the rating's top 15 that season, against 37 in Savant value's. Next season's games by who played, weights from earlier seasons only: average miss 12.64 in 2025-26 and 13.12 in 2026-27, against 12.93 and 13.47 for our own stand-in for EvanMiya's published recipe, 13.17 and 13.98 for RAPM, and 13.53 and 14.34 for Savant value's rate. His ratings themselves were not used: his terms bar it",
+   "gate": "sanity.py in the cloud refresh (bounds, no qualified player without one, the halves add up, each broken on purpose in its self-test); build.py stops if a season has no team ratings or no lineups; npm run check:savant-cbb",
+   "checks": [
+    "pipeline/college/test_player_rating.py",
+    "tools/savant-cbb/rating.mjs",
+    "pipeline/college/sanity.py"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.top20 (CBB Savant): the Top 20 page's points over an average player",
+   "definition": "The player rating (points per 100 possessions against an average D1 player) times his possessions, divided by 100. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. Ranked across all positions; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
+   "covers": "the 20 best of every season on the site, 2009-10 on (not 2011-12 or 2012-13), from every qualified D1 player (30% of team minutes)",
+   "inputs": "the published season tables: values.prtg and samples.poss_g, on_poss, off_poss, on_poss_g and off_poss_g. Worked out on the page (public/savant-cbb.js, topSeasons), never stored",
+   "second_calc": "tools/savant-cbb/top20.mjs adds up offense and defense apart and finds the best 20 of every season a second way",
+   "totals": "every list has 20 names, ranked with ties shared",
+   "cases": "five hand-worked players, an average man at zero whatever he plays, a man who sits out garbage time level with one who never sees any, seasons and men without lineups, a tie in two file orders, players left out (not qualified, no rating, no possessions), a season with no ratings and one with nobody qualified (tools/savant-cbb/top20.mjs)",
+   "outside": "AP All-America teams, 2020-21 to 2025-26: 53 of the 91 men named are in its top 15 that season, against 46 for the rating alone and 37 for Savant value. The Wooden Award winner is in the top 20 in all 14 seasons to 2024-25, 12 times in the top five",
+   "gate": "the player rating's own gates; npm run check:savant-cbb",
+   "checks": [
+    "tools/savant-cbb/top20.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.rating-proof (CBB Savant): Why it matters, the player rating against how teams did the season after",
+   "definition": "Each team a season, guessed from last season's numbers of the men who played for it: five times their player ratings averaged by this season's possessions, with the share of possessions by men with no season before and the program's rating the year before, on a straight line set on the other seasons. The same with points per game, and with last season's team rating alone. Typical miss is the root of the mean squared gap to the team's net rating; pairs is the share of two-team pairs within a season in the right order, a tie counting half. The groups are how much too high or low the rating was, from every game of the season after, with a 95% range.",
+   "covers": "3,190 D1 teams, 2017-18 to 2025-26, and the season in progress once 300 teams have played. A program's first season in D1 is left out",
+   "inputs": "the season tables, WCE team ratings, player ratings from weights learned on earlier seasons only (rating_proof.py), Data Room player games for the groups",
+   "second_calc": "tools/savant-cbb/rating.mjs works out the misses and pairs again from the published rows, and every guess of the season in progress from the published tables (furthest apart 0.05)",
+   "totals": "one row a team a season, no repeats; the guess never moves when this season's results do (test_rating_proof.py)",
+   "cases": "hand-worked teams for the sum, a newcomer, a transfer, a program new to D1, pairs and ties, and a season kept out of its own line (pipeline/college/test_rating_proof.py)",
+   "outside": "none: no public site grades player ratings this way",
+   "gate": "rating_proof.check stops the build on a repeated team, a short column or a number off the scale; rating.mjs fails if a sentence on the page is no longer true of the data",
+   "checks": [
+    "pipeline/college/test_rating_proof.py",
+    "tools/savant-cbb/rating.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+   {
+    "id": "cfb who can make an All-Savant team",
+    "definition": "Only men the card ranks: the same minimum, in the same group, as the percentiles on the player's page. A back's carries and targets no longer add up to a looser minimum of their own.",
+    "covers": "2009 on: national, conference and freshman teams, the Savant Heisman and the best non-quarterbacks",
+    "inputs": "the season file's own ranked flag (s/<season>.json, qual)",
+    "second_calc": "Dec 27 2026: every pick of all 17 seasons looked up by id in the season file by check.mjs, a different code path: none unranked, where 6 of 4,928 were before",
+    "totals": "the AP shape, nobody twice",
+    "cases": "pipeline/cfb/tests_b552.py AllSavant",
+    "outside": "none: a WCE honour",
+    "gate": "site.picks_ranked stops the build, so the refresh publishes nothing, when a pick is not ranked on his card; tools/savant-cfb/check.mjs looks at the files",
+    "checks": [
+     "tools/savant-cfb/check.mjs",
+     "pipeline/cfb/tests_b552.py"
+    ],
+    "bugs": [
+     "B556",
+     "B557"
+    ]
+   },
     {
       "id": "Edge Lab: dollar score (t), score by edge claimed, and cents earned per extra cent claimed",
       "definition": "Dollar score = the mean over bets that won or lost of (1 if the side taken won, else 0) minus the price paid minus Kalshi's taker fee 0.07 x P x (1 - P), in dollars per contract. Its t divides by a standard error grouped by game: sqrt(G/(G-1) x the sum over games of (game total - game bets x mean) squared) / bets. Edge claimed = the arm's probability for the side minus price minus fee when the bet was made, grouped under 3c, 3-5c, 5-8c, 8-12c and 12c+. Cents earned per extra cent claimed = the least-squares slope of the net result on the edge claimed, with a t grouped by game.",

@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-24",
+"as_of": "2026-12-26",
 "teams": {
 "ATL": [
 {
@@ -1900,12 +1900,25 @@
 "POR": [
 {
 "season": "2026-27",
+"incomplete": true,
+"missing": [
+{
+"player": "Gary Trent Jr.",
+"short": "new deal, salary not yet reported",
+"reason": "signed for the rest of the season on 2026-12-25; no source gives its salary, and a rest-of-season deal need not be the minimum",
+"since": "2026-12-25"
+}
+],
 "committed": 191634163,
 "dead_money": 268032,
+"at_least": 191902195,
+"partial": [
+"committed"
+],
 "player_options": 0,
 "team_options": 0,
-"total": 191902195,
-"total_with_options": 191902195,
+"total": null,
+"total_with_options": null,
 "lines": {
 "status": "set",
 "cap": 164961000,
@@ -1913,10 +1926,10 @@
 "first_apron": 209015000,
 "second_apron": 221686000
 },
-"cap_space": 0,
-"over_tax_by": 0,
-"status": "over the cap",
-"status_with_options": "over the cap",
+"cap_space": null,
+"over_tax_by": null,
+"status": "at least over the cap",
+"status_with_options": "at least over the cap",
 "note": "commitments on file only: cap holds, unsigned draft picks and future signings are not counted (full cap sheets come later)"
 },
 {

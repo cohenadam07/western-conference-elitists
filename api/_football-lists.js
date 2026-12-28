@@ -24,6 +24,7 @@
 
 import { z } from 'zod'
 import { READ_ONLY, SITE, SavantError, day, makeLoader, miss, norm, ordinal, thousands } from './_core.js'
+import { VALUE_SHORT, valueNotes } from './_value-guide.js'
 import {
   SOURCE, cardUrl, display, files, loadMeta, loadSeason, parseSeason, played, resolvePlayer, rowsOf, seasonsOf, teamIn,
 } from './_football.js'
@@ -199,6 +200,7 @@ export async function leaderboard(args) {
   else if (useEst) notes.push(`Ranked on where each number is likely to settle, not on the raw number: a man below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den} is pulled toward what is normal at his position and toward his own last season, by how far short he is. sample "everyone" gives the raw order.`)
   else if (strict && thin.length) notes.push(`${thin.length} player${thin.length === 1 ? '' : 's'} hidden: fewer than ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den}, the point where ${m.label.toLowerCase()} stops wobbling. sample "everyone" shows them, marked.`)
   else if (shown.some((r) => r.low_sample)) notes.push(`Rows marked low sample are below ${thrOf(m, pos)} ${meta.denoms[m.den] || m.den}: the rate is real, the ranking is not yet earned.`)
+  if (m.key === 'sav') notes.push(...valueNotes('nfl'))
   if (m.lowerIsBetter) notes.push('Lower is better for this stat, so the board runs low to high.')
   const what = [m.what, m.why].filter(Boolean).join(' ')
 
@@ -383,7 +385,7 @@ export async function teamProfile({ team, season }) {
     notes: [
       'Ranks are among all the teams with totals that season; 1st is best, except for the schedule rows, where 1st means the hardest slate. Opponents are measured by what they do in their other games.',
       `The profile score is the average percentile of a man's headline stats against his position${live ? ', with unsettled stats scored where they are likely to settle' : ''}; qualified players only.`,
-      `Savant value is the points a player has been worth in ${s} above a replacement-level player at his position, for his whole season on every team he played for; qualified players only, and offensive linemen only from 2016. Its rank is among the qualified players at his exact position that season on all 32 teams (tackles, guards and centers apart), 1 + the number with more value. The model's view, not a verdict.`,
+      `Savant value is the points a player has been worth in ${s} above a replacement-level player at his position, for his whole season on every team he played for; qualified players only, and offensive linemen only from 2016. Its rank is among the qualified players at his exact position that season on all 32 teams (tackles, guards and centers apart), 1 + the number with more value. ${VALUE_SHORT} The model's view, not a verdict.`,
       ...(missing.length ? [`Not tracked in ${s}: ${missing.join('; ')}.`] : []),
     ],
     url: `${SITE}/nfl-savant#t=${code}&s=${s}`, data_as_of: day(meta.through || file.generated || meta.generated), source: SOURCE,
