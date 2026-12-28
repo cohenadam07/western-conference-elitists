@@ -175,9 +175,19 @@ class OtherPositions(unittest.TestCase):
 
     def test_a_man_the_lineups_miss(self):
         # The end is charted with a sack in game 2, where the lineups never list him. The sack counts; his snaps do not grow.
-        r = self.charting([('g1', 'b', 0, 0, 0, 0, 0, 0, 0, 0), ('g2', 'b', 0, 0, 0, 0, 0, 0, 0, 1)])
+        # The corner's targets are there because a game with none for anybody is not a charted one (B534).
+        r = self.charting([('g1', 'b', 0, 0, 0, 0, 0, 0, 0, 0), ('g1', 'a', 1, 0, 0, 0, 0, 0, 0, 0),
+                           ('g2', 'b', 0, 0, 0, 0, 0, 0, 0, 1), ('g2', 'a', 1, 0, 0, 0, 0, 0, 0, 0)])
         self.assertEqual(r['rush']['e1'][0], 20)
         self.assertAlmostEqual(r['rush']['e1'][1], 1.63, 9)
+
+    def test_a_game_with_sacks_and_nothing_else_is_not_charted(self):
+        # The Thanksgiving games of 2023 to 2026: the sacks are in the file, and nobody has a target, a hurry or a hit (B534).
+        # The corner's 40 snaps of game 2 are not 40 snaps nobody threw at him.
+        r = self.charting([('g1', 'a', 5, 3, 40, 1, 0, 0, 0, 0), ('g2', 'a', 0, 0, 0, 0, 0, 0, 0, 0),
+                           ('g2', 'b', 0, 0, 0, 0, 0, 0, 0, 1)])
+        self.assertEqual(r['cov']['c1'][0], 30)
+        self.assertEqual(r['rush']['e1'][:2], [20, 0])
 
     def test_no_charting_is_not_zero(self):
         self.assertEqual(self.charting(None), {})

@@ -2646,6 +2646,58 @@
    ]
   },
   {
+   "id": "nfl season in progress: the last finished week, and when the season is over",
+   "definition": "The last regular-season week in which every scheduled game has a score and both teams have a line in the weekly stat table. The season is in progress until its last week (18; 17 before 2021) meets that.",
+   "covers": "the season in progress",
+   "inputs": "nflverse schedules and weekly player stats",
+   "second_calc": "savant_sql on nfl.games, Dec 24 2026: 32 team rows (16 games) for week 15, the last on Dec 21; the old rule (median games played) said 14",
+   "totals": "2024 and 2025 read as finished",
+   "cases": "tests_b535.py: a finished week after byes, a Thursday night, scores in before the stats, week 1, the Saturday of week 18, the end of week 18, a 17-week season",
+   "outside": "the NFL schedule: 16 games in week 15 of 2026",
+   "gate": "tests_b535.py in check:bug-squash",
+   "checks": [
+    "pipeline/football/tests_b535.py"
+   ],
+   "bugs": [
+    "B535",
+    "B538"
+   ]
+  },
+  {
+   "id": "nfl game lines: a defender with an interception or a pass defended and no tackle",
+   "definition": "A defensive line is written for any game with a tackle, sack, QB hit, interception, pass defended, forced fumble or tackle for loss.",
+   "covers": "games built from now on; past weeks keep their old files until rebuilt",
+   "inputs": "nflverse weekly player stats",
+   "second_calc": "counted straight from the weekly file with pandas: 84 lines through week 15 of 2026 had none of the first three and at least one of the rest (10 interceptions, 80 passes defended, 15 tackles for loss)",
+   "totals": "two 2026 season cards also gain a defensive block (Tre'Davious White, Kyu Blu Kelly: one pass defended each)",
+   "cases": "tests_b535.py: one pass defended and nothing else; a game with nothing stays blank",
+   "outside": "none",
+   "gate": "tests_b535.py in check:bug-squash",
+   "checks": [
+    "pipeline/football/tests_b535.py"
+   ],
+   "bugs": [
+    "B536"
+   ]
+  },
+  {
+   "id": "ufc interim title reigns",
+   "definition": "An interim reign runs from the night it was won to his next title fight in the division that is not a defense of that belt. An undisputed title fight in between makes a later interim belt a new reign. When he was handed the undisputed belt without a fight, the end is not in the fight record and is shown as unknown.",
+   "covers": "every UFC title fight",
+   "inputs": "the fight file (ufcstats, ESPN)",
+   "second_calc": "every reign built before and after: 171 and 172, and four men differ (Gaethje, Aspinall, Barao, Arlovski)",
+   "totals": "undisputed reigns unchanged",
+   "cases": "test_source.py: those four from the real file, and two made-up histories",
+   "outside": "not compared with an outside list",
+   "gate": "test_source.py runs before every UFC refresh",
+   "checks": [
+    "pipeline/ufc/test_source.py"
+   ],
+   "bugs": [
+    "B558"
+    ]
+   },
+   {
    "id": "nba share of team rebounds (tmreb), season in progress",
    "definition": "His rebounds as a share of the rebounds credited to his team's men while he was on the floor. Team rebounds are nobody's and are not in the total, as in the NBA's PCT_REB.",
    "covers": "2026-27 on (built from ESPN; finished seasons are the NBA's own tables)",
@@ -2755,6 +2807,44 @@
     "B566"
    ]
   },
+   {
+    "id": "NBA Draft Savant: a card with no college numbers, or no games count",
+    "definition": "CBB Savant's own rates over all his minutes against Division I teams, points, rebounds and assists a game, and his games. Only where the card holds no shooting, usage or rebounding rate at all (or no games count), and only for the man the school gate already matched.",
+    "covers": "draft classes 2010 on, seasons CBB Savant holds",
+    "inputs": "public/cbb season files and game logs",
+    "second_calc": "the audit read the same five men's TS% from the connector: 60.3, 61.7, 59.6, 56.3 and 59.7, the values written here",
+    "totals": "10 men changed: 6 cards filled, 4 given a games count only. No number a card already had moved",
+    "cases": "tests_draft_sources.py: Nique Clifford blank and filled, one missing number on a full card left missing, a games count",
+    "outside": "none",
+    "gate": "tests_draft_sources.py: the published file passes every gate",
+    "checks": [
+     "pipeline/basketball/tests_draft_sources.py",
+     "tools/savant-draft/check.mjs"
+    ],
+    "bugs": [
+     "B528"
+    ]
+   },
+   {
+    "id": "nfl charted defensive rates: which games count (ctgt, ctgtsnap, ctgtcov, ycs, ycovsnap, prss, prsssnap, prsspass, hrry, qbkd, prod, blitz, blitzrate, ballrate, mtklpct, prsshr, covepa, rushepa)",
+    "definition": "PFR's charted counts over the games and snaps PFR has charted. A game is charted once any defender in it has a target, a hurry or a hit. A game missing from the file, or in it with sacks and tackles alone, is left out of the count and of what it is divided by.",
+    "covers": "the season in progress for every row; covepa and rushepa 2018 on once the past seasons are rebuilt; prsshr 2018 on",
+    "inputs": "nflverse advstats_week_def and _rec, stats_player_week, snap_counts",
+    "second_calc": "Counted again from the raw files with plain csv code: 1,968 card values of 2026 (ctgt, ctgtsnap, prss, prsssnap), 0 off. adjepa/check.py counts covepa and rushepa its own way: 920 men, largest gap 0.00001",
+    "totals": "Dec 22 2026 files: 224 games played, 204 charted, 5 in the file with sacks alone, 15 not in it. 310 qualified men's targets per 100 snaps rise by a median of 8.5%. The quietest charted game of 2018 to 2026 has 32 targets, hurries and hits",
+    "cases": "tests_b534.py (a made-up season: one charted game, one with sacks alone, one missing), tests_adjepa.py: a sacks-only game",
+    "outside": "finished seasons read PFR's own season file, and no 2018 to 2025 value of these rows but the pressure share moved",
+    "gate": "the refresh runs adjepa/check.py; the build names every uncharted game in its log",
+    "checks": [
+     "pipeline/football/tests_b534.py",
+     "pipeline/football/tests_adjepa.py",
+     "pipeline/football/adjepa/check.py"
+    ],
+    "bugs": [
+     "B534",
+     "B568"
+    ]
+   },
   {
    "id": "cbb.prtg, prtg_o, prtg_d (CBB Savant): player rating, offensive and defensive rating, the Player ratings page, Leaders, the card and the connector",
    "definition": "Points per 100 possessions better than an average D1 player, at any position; offense and defense add up to it. Savant value's ten opponent-adjusted box features, his team's net rating, his teammates' box, share of minutes, sample size, recruiting stars and position, weighted by a ridge fit of each season's line against every game of the next season by who played (64,926 games, 2013-14 to 2025-26); this season only, with one average game of doubt in his team's rating until game 13 instead of last season (ratings.own); then, from 2024-25, a ridge on clean stints for what the ten ratings miss (6,000 possessions of doubt); scaled so the men by minutes add up to the team's net rating, with zero for the average D1 possession. The percentile is among qualified players (30% of team minutes); the national rank is among those on at least half their team's minutes. Unsettled, and marked so, under 10 games: over nine seasons 77% of regulars were within 2 points of their final rating after 10.",

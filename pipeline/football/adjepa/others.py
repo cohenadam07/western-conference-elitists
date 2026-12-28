@@ -14,6 +14,7 @@ four), so it agrees with the card's own rates. How each was tested, and what was
 defender's EPA while on the field, single linemen, a receiver's quarterback), is in README.md.
 """
 import os
+import sys
 
 import numpy as np
 import pandas as pd
@@ -21,6 +22,9 @@ import pandas as pd
 import design
 import plays as P
 import spec
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from pfr_charted import charted_only  # noqa: E402
 
 CHARTED = 2018                      # first season with charted hurries and targets for defenders
 UNITS = ('route', 'rush', 'cov', 'stop', 'punt', 'kick')
@@ -92,6 +96,7 @@ def charted(y, info):
     if y < CHARTED or not os.path.exists(path):
         return None
     a = pd.read_csv(path, usecols=['game_id', 'pfr_player_id'] + CHART)
+    a = charted_only(a, '%d defenders' % y)
     a['p'] = a.pfr_player_id.map(info.dropna(subset=['pfr_id']).drop_duplicates('pfr_id').set_index('pfr_id').gsis_id)
     a = a.dropna(subset=['p']).drop_duplicates(['p', 'game_id'])
     a[CHART] = a[CHART].fillna(0)
@@ -126,7 +131,7 @@ def coverage_and_rush(y, t, info):
     t = t.fillna(dict.fromkeys(['def_targets', 'cov', 'rush', 'n', 'offense', 'pressure', 'weather'], 0))
     # the odd receiver or lineman sent in on defense counts as a linebacker, the middle of the three
     t['spot'] = t.p.map(dict(zip(info.gsis_id, info.position))).map(SPOT).fillna('LB')
-    # a game the charting crew has not been through yet says nothing about anyone in it
+    # a game nobody has charted says nothing about anyone in it: its sacks alone do not make it a charted one (B534)
     t = t[t.game_id.isin(a.game_id)]
     out = {'cov': {}, 'rush': {}}
     usual = t.groupby('spot').rush.sum() / t.groupby('spot').n.sum()

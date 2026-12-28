@@ -451,7 +451,7 @@ def load_pfr(by_pfr, bio):
     import pfr_week
     for y in SEASONS:
         wk = weeks_played(y)
-        live = wk is not None and wk < (REG_WEEKS if y >= 2021 else 17)
+        live = season_live(y)
         if y in have and not live:
             # The all-seasons files leave a few men out of a finished season (Justin Houston
             # and Bruce Irvin in 2023, Xavier Rhodes in 2022). The weekly files have them,
@@ -618,8 +618,46 @@ def weeks_played(y):
     return int(pd.to_numeric(df.week, errors='coerce').max())
 
 
+def weeks_done(y, wk=None):
+    """The regular-season weeks of season y that are over: every game on the schedule has a score and both its teams
+    are in the weekly stat table. (Scores and stats arrive from different files, hours apart.) None without a schedule.
+
+    B535 (Dec 2026): the last finished week used to be the median team's games played. After its bye week a team has
+    one game fewer than there have been weeks, so from December the page said "through week 14, week 15 under way" three
+    days after week 15 was over, with all of it in the numbers."""
+    p, q = os.path.join(RAW, 'schedules.csv'), os.path.join(RAW, 'wk_%d.csv' % y)
+    if not (os.path.exists(p) and os.path.exists(q)):
+        return None
+    g = pd.read_csv(p, low_memory=False, usecols=['season', 'game_type', 'week', 'home_team', 'away_team', 'home_score', 'away_score'])
+    g = g[(g.season == y) & (g.game_type == 'REG')]
+    if g.empty:
+        return None
+    w = pd.read_csv(q, low_memory=False, usecols=['week', 'season_type', 'team'])
+    w = w[w.season_type == 'REG']
+    seen = {(int(k), canon(sstr(t))) for k, t in zip(w.week, w.team)}
+    out = set()
+    for k, d in g.groupby('week'):
+        if d.home_score.notna().all() and d.away_score.notna().all() and all(
+                (int(k), canon(t)) in seen for t in list(d.home_team) + list(d.away_team)):
+            out.add(int(k))
+    return out
+
+
+def season_live(y):
+    """Whether season y is still being played: its last week has not been played, or not all of it (B538: two of week
+    18's games are on the Saturday, and its first stat line used to end the season for everybody)."""
+    wk = weeks_played(y)
+    if wk is None:
+        return False
+    last = REG_WEEKS if y >= 2021 else 17
+    if wk < last:
+        return True
+    done = weeks_done(y)
+    return done is not None and last not in done
+
+
 def season_progress(y, records):
-    """(weeks played, games each team has played, share of the season complete).
+    """(weeks played, games each team has played, share of the season complete, last finished week).
 
     A qualifying line is a claim about a full season — 150 dropbacks is a starter's
     September and October. In week 2 nobody has 150 of anything, so an in-progress season
@@ -631,23 +669,21 @@ def season_progress(y, records):
     the fallback (right until byes start, one high for teams that have had theirs).
 
     Two different weeks come out of this. `wk` is the last week anybody has played, which
-    is what decides whether the season is still in progress. `done` is the week most
-    teams have finished, which is what the page should say out loud: on the Friday of
+    is what decides whether the season is still in progress. `done` is the last week that
+    is over (weeks_done), which is what the page should say out loud: on the Friday of
     week 2, one Thursday game does not put thirty-one other teams through two.
     """
     wk = weeks_played(y)
     full = 17 if y >= 2021 else 16
-    if wk is None or wk >= (REG_WEEKS if y >= 2021 else 17):
+    if not season_live(y):
         return None, {}, 1.0, None
     team_games = {}
     for (team, yr), tr in records.items():
         if yr == y:
             team_games[team] = tr['w'] + tr['l'] + tr['t']
     frac = min(1.0, (max(team_games.values()) if team_games else wk) / float(full))
-    done = wk
-    if team_games:
-        counts = sorted(team_games.values())
-        done = int(counts[len(counts) // 2])          # the median team's games played
+    over = weeks_done(y)
+    done = wk if over is None else max(over, default=0)
     return wk, team_games, frac, done
 
 
@@ -1344,7 +1380,10 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
     tkl_a = num(r.get('def_tackle_assists'), 0) or 0
     comb_t = tkl_s + tkl_a
     dsk = num(r.get('def_sacks'), 0) or 0
-    if G and (comb_t or dsk or num(r.get('def_qb_hits'), 0)):
+    # an interception or a pass broken up opens it too: a corner can have either and no tackle all day, and
+    # his game log was blank (B536: 84 game lines through week 15 of 2026, 10 of its interceptions among them)
+    if G and any(num(r.get(k), 0) for k in ('def_tackles_solo', 'def_tackle_assists', 'def_sacks', 'def_qb_hits',
+                                            'def_interceptions', 'def_pass_defended', 'def_fumbles_forced', 'def_tackles_for_loss')):
         m['tkl'] = comb_t / G
         if comb_t:
             m['solopct'] = tkl_s / comb_t * 100.0
@@ -1359,29 +1398,33 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
             m['sksnap'] = dsk / def_s * 100.0
             m['tflsnap'] = (num(r.get('def_tackles_for_loss'), 0) or 0) / def_s * 100.0
     if y >= TIER_SINCE[6] and pf:
+        # Charted counts are set against the games and snaps that were charted (pfr_charted.py, B534). A finished
+        # season's own file has every game in it and leaves nothing out.
+        cg = pf['def_chart_g'] if G and 'def_chart_g' in pf else G
+        cs = max(def_s - (pf.get('def_out_s') or 0), 0) if def_s else def_s
         prs = num(pf.get('def_prss'))
-        if prs is not None and G:
-            m['prss'] = prs / G
-            if def_s:
-                m['prsssnap'] = prs / def_s * 100.0
+        if prs is not None and cg:
+            m['prss'] = prs / cg
+            if cs:
+                m['prsssnap'] = prs / cs * 100.0
         for src, key in (('def_hrry', 'hrry'), ('def_qbkd', 'qbkd'),
                          ('def_bltz', 'blitz'), ('def_bats', 'bats')):
             v = num(pf.get(src))
-            if v is not None and G:
-                m[key] = v / G
+            if v is not None and cg:
+                m[key] = v / cg
         hr, kd = num(pf.get('def_hrry')), num(pf.get('def_qbkd'))
-        if hr is not None and kd is not None and def_s:
-            m['prod'] = (dsk + 0.75 * (hr + kd)) / def_s * 100.0
+        if hr is not None and kd is not None and cs:
+            m['prod'] = (dsk - (pf.get('def_out_sk') or 0) + 0.75 * (hr + kd)) / cs * 100.0
         v = num(pf.get('def_m_tkl_percent'))
         if v is not None:
             m['mtklpct'] = v * 100.0
         ct = num(pf.get('def_tgt'))
         if ct is not None and ct > 0:
             d['ctgt'] = ct
-            if G:
-                m['ctgt'] = ct / G
-            if def_s:
-                m['ctgtsnap'] = ct / def_s * 100.0
+            if cg:
+                m['ctgt'] = ct / cg
+            if cs:
+                m['ctgtsnap'] = ct / cs * 100.0
             for src, key, sc in (('def_cmp_percent', 'cmpall', 100.0),
                                  ('def_yds_tgt', 'yptall', 1.0),
                                  ('def_rat', 'ratall', 1.0), ('def_dadot', 'dadot', 1.0)):
@@ -1389,13 +1432,14 @@ def build_player(r, pos, bio, ngs, pfr, snap, qbr, comb, qb, rush, rec, pens,
                 if v is not None:
                     m[key] = v * sc
             cy = num(pf.get('def_yds'))
-            if cy is not None and def_s:
-                m['ycs'] = cy / def_s
+            if cy is not None and cs:
+                m['ycs'] = cy / cs
             yac = num(pf.get('def_yac'))
             cmpn = num(pf.get('def_cmp'))
             if yac is not None and cmpn:
                 m['yacall'] = yac / cmpn
-            ballp = (num(r.get('def_interceptions'), 0) or 0) + (num(r.get('def_pass_defended'), 0) or 0)
+            ballp = (num(r.get('def_interceptions'), 0) or 0) + (num(r.get('def_pass_defended'), 0) or 0) \
+                - (pf.get('def_out_ball') or 0)
             m['ballrate'] = ballp / ct * 100.0
 
     # ------------------------------------------------------------------ kicking

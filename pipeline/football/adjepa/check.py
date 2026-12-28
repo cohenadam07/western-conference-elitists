@@ -352,7 +352,9 @@ def defenders(y, mine, men, reg, pos, offense, whole, sky):
             line.setdefault((i, r['game_id']), {k: fl(v, 0.) for k, v in r.items() if k.startswith('def_')})
     if not line:
         return {'cov': {}, 'rush': {}}
-    seen = {g for _, g in line}
+    # a game is charted once anybody in it has a target, a hurry or a hit; one with sacks alone never was (B534)
+    seen = {g for (_, g), r in line.items() if r['def_targets'] + r['def_times_hurried'] + r['def_times_hitqb'] > 0}
+    line = {k: r for k, r in line.items() if k[1] in seen}
     played = {mine[j]['game_id'] for j in np.where(reg)[0]}
     base = [v[reg].mean() for v in (offense, whole, sky)]
     met = {}
