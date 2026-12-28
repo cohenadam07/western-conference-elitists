@@ -494,6 +494,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 </style>
 <script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
+<script src="/wce-why.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
@@ -518,7 +519,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
         <p class="teams-lab" id="teamNote">Pick a team to see who runs it now.</p>
       </div>
     </div>
-    <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Who makes teams better</h2></div>
+    <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Who makes teams better<wce-why k="gm.blended"></wce-why></h2></div>
       <div class="ctl"><div class="seg" id="homeSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="homeMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
       <p class="sub">Percentiles are against every GM job since 1979-80.</p>
       <div id="homeBoard"><wce-loading boot for="home" plain size="sm" kind="board" label="Loading the rankings">Loading…</wce-loading></div>
@@ -617,7 +618,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
 
   <section id="leaders" hidden>
     <div class="ltabs" id="ltabs" role="tablist" aria-label="Leaders"><button type="button" role="tab" data-v="rank" aria-controls="l-rank">Rankings</button><button type="button" role="tab" data-v="skills" aria-controls="l-skills">By skill</button><button type="button" role="tab" data-v="trades" aria-controls="l-trades">Trades: good or lucky</button></div>
-    <div class="col wide" id="l-rank" role="tabpanel"><h2 class="col-h" id="lbH">The full rankings</h2>
+    <div class="col wide" id="l-rank" role="tabpanel"><h2 class="col-h" id="lbH">The full rankings</h2> <wce-why k="gm.blended"></wce-why>
       <div class="ctl"><div class="seg" id="lbSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">In office</button><button aria-pressed="false" data-v="at_time">At the time</button></div><div class="seg" id="lbMetric" aria-label="Rank by"><button aria-pressed="true" data-v="blended">Blend</button><button aria-pressed="false" data-v="points">Points</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
       <details class="fold blendctl" id="lbBlendCtl"><summary>Weigh wins against titles</summary>
         <input type="range" id="lbBlend" min="0" max="100" step="1" value="50" aria-label="Weight on titles, from wins only to titles only">
@@ -1879,7 +1880,7 @@ function pbar(p, label, value, pool, k) {
 }
 const sgcls = (v) => (v == null ? '' : v < 0 ? 'neg' : 'pos');
 // tap-to-open explainers (EXPL is page/explainers.json, inlined by assemble.py)
-const info = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?">i</button>` : '');
+const info = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?">i</button><wce-why k="gm.${k}"></wce-why>` : '');
 function openExpl(btn) {
   const pop = $('expl'), k = btn.dataset.x, e = EXPL[k];
   if (!pop.hidden && pop.dataset.k === k) { closeExpl(); return; }

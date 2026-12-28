@@ -1,0 +1,48 @@
+{
+ "what": "NBA teams with and without a regular, by the box-score part of his Savant value a game",
+ "seasons": "1997-98 to 2025-26",
+ "absences": 2920,
+ "games": 52330,
+ "bins": [
+  {
+   "over": -99,
+   "to": 0,
+   "players": 539,
+   "games": 10537,
+   "worth": -0.64,
+   "drop": 0.4228
+  },
+  {
+   "over": 0,
+   "to": 2,
+   "players": 1585,
+   "games": 29045,
+   "worth": 0.94,
+   "drop": 1.3461
+  },
+  {
+   "over": 2,
+   "to": 4,
+   "players": 601,
+   "games": 9872,
+   "worth": 2.78,
+   "drop": 2.4763
+  },
+  {
+   "over": 4,
+   "to": 6,
+   "players": 141,
+   "games": 2109,
+   "worth": 4.8,
+   "drop": 3.6502
+  },
+  {
+   "over": 6,
+   "to": 99,
+   "players": 54,
+   "games": 767,
+   "worth": 6.94,
+   "drop": 6.6695
+  }
+ ]
+}
