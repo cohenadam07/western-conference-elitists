@@ -262,6 +262,7 @@ body.champ-t3 .log-table .res.W{box-shadow:0 0 8px rgba(212,175,55,.6)}
 }
 .rl{cursor:pointer;min-width:0}
 .rl .name{font-size:15px;font-weight:500;line-height:1.2}
+#wce-why-card{--why-main:var(--gold)}   /* our bars on the "why you should care" card: the default navy is lost on black */
 .rl:hover .name{color:var(--gold)}
 .rl .tag{font-family:var(--mono);font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-top:2px}
 .row.un .tag{color:var(--gold)}
@@ -526,6 +527,7 @@ body.home-open .home{display:flex}
 </style>
 <script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
+<script src="/wce-why.js" defer></script>
 </head>
 <body class="home-open">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
@@ -885,7 +887,7 @@ function barRow(m,e,r,div){
   var tag=m.layer.toUpperCase()+(smp.ok?'':' · low sample');
   var title=smp.ok?'':('Only '+(m.den==='min'?Math.round(smp.n)+' minutes':Math.round(smp.n)+' '+(CFG.denoms[m.den]||m.den))+' — below the '+m.thr+' this stat needs before it settles down.');
   return '<div class="row '+(smp.ok?'':'un')+'" data-k="'+m.key+'" title="'+esc(title)+'">'
-    +'<div class="rl" title="'+esc(m.label+' — click for what it means')+'"><div class="name">'+esc(m.label)+'</div><div class="tag">'+tag+'</div></div>'
+    +'<div class="rl" title="'+esc(m.label+' — click for what it means')+'"><div class="name">'+esc(m.label)+'<wce-why k="ufc.'+m.key+'"></wce-why></div><div class="tag">'+tag+'</div></div>'
     +bar(pct,'',!smp.ok)
     +'<div class="pct" style="color:'+(pct==null?'var(--faint)':colorAt(shown))+'">'+(pct==null?'·':pct)+'</div>'
     +'<div class="rv">'+fmt(m.unit,v)+'</div>'
@@ -907,7 +909,7 @@ function cmpRow(m,entries,div){
   }).join('');
   var tt=items.map(function(it){return it.nm+': '+(it.p==null?'n/a':it.p+' pct');}).join('   ·   ');
   return '<div class="row nochart cmprow" data-k="'+m.key+'" title="'+esc(tt)+'">'
-    +'<div class="rl" title="'+esc(m.label+' — click for what it means')+'"><div class="name">'+esc(m.label)+'</div><div class="tag">'+m.layer.toUpperCase()+'</div></div>'
+    +'<div class="rl" title="'+esc(m.label+' — click for what it means')+'"><div class="name">'+esc(m.label)+'<wce-why k="ufc.'+m.key+'"></wce-why></div><div class="tag">'+m.layer.toUpperCase()+'</div></div>'
     +'<div class="cstack">'+bars+'</div>'
     +'<div class="rv rv-cmp">'+vals+'</div></div>';
 }

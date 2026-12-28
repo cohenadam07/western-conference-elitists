@@ -1,0 +1,43 @@
+{
+ "since": 2010,
+ "least_fights_each": 3,
+ "fights": 3593,
+ "rating_right": 55.4,
+ "same_fights": {
+  "fights": 3361,
+  "rating_right": 55.3,
+  "better_record_right": 57.9
+ },
+ "said_and_won": [
+  {
+   "fights": 2068,
+   "said": 52.4,
+   "won": 52.6
+  },
+  {
+   "fights": 1120,
+   "said": 57,
+   "won": 57.3
+  },
+  {
+   "fights": 320,
+   "said": 61.9,
+   "won": 63.1
+  },
+  {
+   "fights": 68,
+   "said": 67.3,
+   "won": 67.6
+  },
+  {
+   "fights": 15,
+   "said": 71.9,
+   "won": 73.3
+  },
+  {
+   "fights": 2,
+   "said": 76,
+   "won": 100
+  }
+ ]
+}

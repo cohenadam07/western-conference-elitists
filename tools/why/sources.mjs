@@ -2,6 +2,7 @@
    fails, and so does one whose source no longer says it.
 
    from(file, text, was)   the file still has this exact text, and `was` rounds to the number on the card
+   near(fn)                rounds to the number on the card, out of a result saved in research/why-care
    calc(fn)                worked out again from the site's own data; the result has to equal the number on the card
    say                     numbers that only illustrate ("+5 means..."), and claim nothing */
 import { readFileSync } from 'node:fs'
@@ -14,6 +15,8 @@ export const read = (f) => kept[f] ??= f.endsWith('.gz') ? gunzipSync(readFileSy
 const json = (f) => kept['json ' + f] ??= JSON.parse(read(f))
 
 const from = (file, text, was) => ({ file, text, was })
+/* a number from one of our own saved results: the card may round it, never bend it */
+const near = (fn) => ({ near: fn })
 const calc = (fn) => ({ fn })
 const all = (names, s) => Object.fromEntries(names.map((n) => [n, s]))
 /* how much of a number to believe after n tries, when it settles at k */
@@ -28,6 +31,14 @@ const two = (x) => x.toFixed(2).replace(/^0/, '')
 const settles = (key) => calc(() => read(NBA).match(new RegExp(`^\\s*"?${key}"?:\\s?\\{.*?"sample": "Settles around ([\\d,]+)`, 'm'))[1])
 const nbaK = (key) => key === 'tp3' ? +read(K).match(/\btp3=(\d+)/)[1] : +settles(key).fn().replace(/,/g, '')
 const cbbK = (key) => json('public/cbb/registry.json.gz').stats.find((s) => s.key === key).k
+const CFB = 'research/cfb/BACKTEST.md', CFBX = 'COLLEGE-FOOTBALL-SAVANT.md', INTL = 'INTERNATIONAL-SAVANT.md', COACH = 'pipeline/basketball/coaching/BUILD-NOTES.md'
+const TITLES = 'pipeline/basketball/gm/TITLES_REPORT.md', GMX = 'pipeline/basketball/gm/page/explainers.json', SKILL = 'pipeline/basketball/gm/PART5_REPORT.md'
+/* how well a coach's season matches his next one, same team or new; .1511 below zero is shown as -.15 */
+const again = (sport, key, where = 'same') => near(() => Math.abs(json('research/why-care/coach-repeat.json')[sport][key][where].r))
+const pairsOf = (sport, key) => calc(() => json('research/why-care/coach-repeat.json')[sport][key].same.pairs)
+const signal = (key) => near(() => json('research/why-care/draft-signals.json').signals[key].r)
+const cfbK = (key) => json('public/cfb/registry.json.gz').stats.find((x) => x.key === key).k
+const weeks8 = '| 8 | 4,211 | 0.484 | 0.538 | +0.054 |'
 const striped = (key) => calc(() => read(NBA).match(new RegExp(`^\\s*"?${key}"?:\\s?\\{.*?Hatched under ([\\d,]+)`, 'm'))[1])
 
 export const SOURCES = {
@@ -121,7 +132,94 @@ export const SOURCES = {
     75: from(CBB, 'favorites said to win 55.0, 64.8, 74.8, 84.8 and 95.4% won 55.7, 64.7, 75.1,', 75.1),
     '11.19': from(CBB, '| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |', 11.19), '11.17': from(CBB, '| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |', 11.17), 4766: from(CBB, "On 2025-26's 4,766 games with a line", 4766),
     73: from(CBB, 'It picks the winner in 73.0% of games', 73), '2025-26': from(CBB, "On 2025-26's 4,766 games with a line"), 2026: from(CBB, '2026-27 through Dec 23')
-  }
+  },
+  'cfb.epa': {
+    say: ['4', '15', '1'],
+    '.41': from(CFB, '| Receiving EPA per team dropback | 2014-2025 | 4089 | 342 team dropbacks | 0.57 | 298 team dropbacks | 0.41 (2161) |', .41), '.37': from(CFB, '| EPA per dropback | 2014-2025 | 1242 | 299 dropbacks | 0.53 | 224 dropbacks | 0.37 (527) | 0.20 (71) |', .37),
+    '.26': from(CFB, '| EPA per rush | 2014-2025 | 1734 | 127 rushes | 0.34 | 266 rushes | 0.26 (901) | 0.06 (78) |', .26), 2025: from(CFB, 'tested on 2025, which it never saw'), '0.13': from(CFB, 'the prediction is within 0.13 points of what actually happened', .13)
+  },
+  'cfb.tepa': { say: ['1'], '.54': from(CFB, weeks8, .538), '.48': from(CFB, weeks8, .484), 4211: from(CFB, weeks8, 4211) },
+  'cfb.cpoe': { say: ['70', '+3', '3', '100'], 2: from(CFBX, 'out-of-fold log-loss 0.537 vs 0.632; largest decile gap 0.017', 1.7), 2025: from(CFBX, '2025 week 9 on: 391 of 396') },
+  'cfb.yacoe': { '7.14': from(CFBX, 'RMSE 7.14 vs 7.27', 7.14), '7.27': from(CFBX, 'RMSE 7.14 vs 7.27', 7.27) },
+  'cfb.tdoe': { say: ['+4', '100'], 1: from(CFBX, 'after it exact; largest decile gap under 0.01', 1), ...all(['2014', '2024'], from(CFBX, 'Expected TDs fit 2014-2024, calibrated on 2025')), 2025: from(CFBX, 'before the 2025 shift the models were within 1-5%') },
+  'cfb.wpa': { say: ['40', '+1'], 3: from(CFB, 'Within 2.7 percentage points in every decile on 2025', 2.7), 2025: from(CFB, 'Within 2.7 percentage points in every decile on 2025') },
+  'cfb.disrupt': { say: ['1', '0'], '.56': from(CFB, 'The count version is more reliable (0.56 against 0.46 for linemen)', .56), '.46': from(CFB, 'The count version is more reliable (0.56 against 0.46 for linemen)', .46) },
+  'cfb.kicks': { say: ['25', '45'], 17: from(CFB, '| Field goals made over expected, per attempt | 2014-2025 | 977 | 17 attempts | 0.08 | 133 attempts |', 17), 133: from(CFB, '| 17 attempts | 0.08 | 133 attempts |', 133) },
+  'cfb.fourth': { say: ['1'], ...all(['74', '2025'], from(CFBX, "recommendation on 74% of 2025's fourth downs")) },
+  'cfb.proe': {},
+  'cfb.value': { ...Object.fromEntries([['44', 44], ['71', 71], ['163', 163]].map(([n, w]) => [n, from(CFB, 'Overall 44% of 163 winners are on our first team, 71% on one of the three', w)])) },
+  'cfb.heisman': { 10: from(CFB, 'The Heisman winner ranks first overall in four of ten seasons and in the top five in seven') },
+  'cfb.power': {
+    say: ['8', '1', '6', '3'],
+    ...Object.fromEntries([['7511', 7511], ['12.90', 12.9], ['12.65', 12.65], ['12.34', 12.34]].map(([n, w]) => [n, from(CFB, '| **2016-2025** | 7511 | **12.90** | **12.65** | **12.34** |', w)])), ...all(['2016', '2025'], from(CFB, '| **2016-2025** | 7511 |')),
+    '72.5': from(CFB, 'It picks the winner 72.5% of the time (FPI 72.5%, spread 73.3%)', 72.5)
+  },
+  'cfb.playoff': {
+    say: ['100'],
+    ...Object.fromEntries([['60', 60], ['70', 70], ['65', 65], ['72', 71.6]].map(([n, w]) => [n, from(CFB, '| (0.6, 0.7] | 229 | 65.0% | 71.6% | +6.6% |', w)])), ...all(['2016', '2025'], from(CFB, 'after every week of 2016–2025')),
+    '0.8': from(CFB, 'The largest miss in any band is 6.6 points and the average, weighted by how many teams are in each band, is 0.8', .8)
+  },
+  'cfb.resume': { say: ['3', '100'] },
+  'cfb.adjust': { say: ['1'], '.54': from(CFB, weeks8, .538), '.48': from(CFB, weeks8, .484), 4211: from(CFB, weeks8, 4211) },
+  'cfb.faced': {},
+  'cfb.settle': {
+    say: ['100', '400'],
+    224: calc(() => cfbK('qb_epa_db')), 18: calc(() => believe(() => cfbK('qb_epa_db'), 50)), 31: calc(() => believe(() => cfbK('qb_epa_db'), 100)), 50: calc(() => believe(() => cfbK('qb_epa_db'), 224)), 64: calc(() => believe(() => cfbK('qb_epa_db'), 400))
+  },
+  'intl.rapm': { say: ['+5', '5', '100'], '2026-27': from(INTL, 'Held-out 2026-27, MSE gap with its standard error (positive means RAPM is better)') },
+  'intl.box': { 44: from(INTL, 'box impact R² offense 0.44, defense 0.16', 44), 16: from(INTL, 'box impact R² offense 0.44, defense 0.16', 16) },
+  'intl.onoff': { say: ['+6', '6', '100', '1'], '.05': from(INTL, '| EuroLeague | 2,190 | 0.04 / 0.05 | beyond 10,000 | beyond 10,000 |', .05), 10: from(INTL, 'Last 10 games vs earlier, r', 10), 10000: from(INTL, 'settles beyond 10,000', 10000) },
+  'intl.shotmk': { say: ['+5', '5', '100'], 1: from(INTL, 'Calibrated (worst decile 1.4 points at 6.25 m, 0.6 at 6.75 m)', 1.4) },
+  'intl.faced': { 1635: from(INTL, 'wins 16 of 16 stats on 1,635 mover pairs', 1635), 16: from(INTL, 'wins 16 of 16 stats on 1,635 mover pairs', 16) },
+  'intl.team': { say: ['+8', '8', '100'], ...Object.fromEntries([['69', 69], ['77', 77], ['9.19', 9.19], ['9.38', 9.38]].map(([n, w]) => [n, from(INTL, 'Beat net rating on held-out margin in 69 of 77 seasons (EuroLeague MAE 9.19 vs 9.38)', w)])) },
+  'intl.settle': { 316: from(INTL, '| EuroLeague | 501 shooting chances | 316 3PA | 34 FTA |', 316), 34: from(INTL, '| EuroLeague | 501 shooting chances | 316 3PA | 34 FTA |', 34) },
+  'bcs.talent': {
+    say: ['55', '+5', '82', '1'],
+    ...Object.fromEntries([['3.52', 3.52], ['718', 718]].map(([n, w]) => [n, from(COACH, '3.52 points of error, 718 team-seasons 2002-03 to 2025-26', w)])), ...all(['2002-03', '2025-26'], from(COACH, '718 team-seasons 2002-03 to 2025-26')),
+    '3.94': from(COACH, "(0.6 × last season's net) scores 0.345 and 3.94", 3.94), '.04': again('nba', 'w_talent')
+  },
+  'bcs.market': { say: ['+5', '82'] },
+  'bcs.net': { say: ['+5', '5', '100'] },
+  'bcs.script': { say: ['1'], '.23': again('nba', 'chosen_dev') },
+  'bcs.lineups': { say: ['1'], '.51': again('nba', 'overplay'), '.47': again('nba', 'closes_best'), '.24': again('nba', 'left_table'), '.15': again('nba', 'overplay', 'moved') },
+  'bcs.adjust': { say: ['1'], '.08': again('nba', 'ato_vs'), '.06': again('nba', 'run_stop'), '.02': again('nba', 'halftime') },
+  'bcs.aging': { say: ['21', '34', '1'], '.15': again('nba', 'aging') },
+  'bcs.tempo': { say: ['100', '0'] },
+  'cbcs.roster': { say: ['+3', '100'], ...Object.fromEntries([['6.27', 6.27], ['7.04', 7.04], ['4588', 4588]].map(([n, w]) => [n, from(WHY, "6.27 from the roster, 7.04 from last season's team,\n4,588 team seasons", w)])) },
+  'cbcs.market': { say: ['+3'], 3453: pairsOf('cbb', 'w_spread') },
+  'cbcs.net': { say: ['25', '18', '100', '+30', '1'], '.85': again('cbb', 'net'), '.51': again('cbb', 'net', 'moved') },
+  'cbcs.script': { say: ['1'], '.17': again('cbb', 'chosen_dev'), '2023-24': from('public/cbcs/index.json.gz', '"lineup_from":"2023-24"') },
+  'cbcs.lineups': { say: ['1'], '.51': again('cbb', 'overplay'), '.42': again('cbb', 'overplay', 'moved') },
+  'cbcs.adjust': { say: ['1'], '.05': again('cbb', 'ato_vs'), '.04': again('cbb', 'run_stop') },
+  'cbcs.dev': { say: ['100', '1'], '.08': again('cbb', 'dev') },
+  'cbcs.portal': { say: ['1'], '.11': again('cbb', 'portal_hit'), '.02': again('cbb', 'recruit_hit') },
+  'cbcs.march': { say: ['1', '16', '12', '+1'] },
+  'cbcs.tempo': { say: ['100', '0'] },
+  'nflc.waa': { say: ['+10'], 617: pairsOf('nfl', 'waa') },
+  'nflc.fourth': { say: ['1', '4'], '.40': again('nfl', 'go_oe'), '.11': again('nfl', 'go_oe', 'moved') },
+  'nflc.tells': {},
+  'gm.gva': { 3: from(GMX, 'between 3% and 8% the board barely changes (rank correlation 0.99 or higher, same top four)', 3), 8: from(GMX, 'between 3% and 8% the board barely changes', 8), 25: from(GMX, 'mid-table GMs can shift up to about 25 places', 25) },
+  'gm.blended': { say: ['50'], 150: from(TITLES, '**One title = 4,746 points, about 150 wins**', 150) },
+  'gm.titles': {
+    say: ['1.5'],
+    10000: from(TITLES, 'is replayed 10,000 times', 10000), ...Object.fromEntries([['.027', .0266], ['.040', .0401], ['.034', .0339]].map(([n, w]) => [n, from(TITLES, '0.0266, against 0.0401 for "best record wins" (34% better) and 0.0339 for "every team alike"', w)])),
+    ...Object.fromEntries([['20', 20], ['43', 43]].map(([n, w]) => [n, from(TITLES, 'The favourite won 20 of 43 seasons', w)])), ...Object.fromEntries([['15', 15], ['30', 30], ['12', 12], ['5', 5]].map(([n, w]) => [n, from(TITLES, '| 15–30% | 56 | 12.0 | 5 |', w)]))
+  },
+  'gm.day': { say: ['1'], '.31': from(SKILL, '| Drafting | at the time | **+0.31 [+0.07, +0.52]** |', .31), '.18': from(SKILL, '| Drafting | turned out | −0.18 [−0.34, −0.00] |', .18) },
+  'gm.hindsight': {},
+  'gm.coach': { say: ['1'], '.04': again('nba', 'w_talent') },
+  'draft.signals': {
+    say: ['1'],
+    '.31': signal('pick'), '.35': near(() => json('research/why-care/draft-signals.json').together.bpm.r), '.25': near(() => json('research/why-care/draft-signals.json').together.age.r), '.11': signal('stl'), '.09': signal('blk'), '.04': signal('reach'), '.01': signal('wing'),
+    2010: calc(() => json('research/why-care/draft-signals.json').drafts[0]), 2021: calc(() => json('research/why-care/draft-signals.json').drafts[1])
+  },
+  'draft.faced': { say: ['12'] },
+  'ufc.elo': {
+    say: ['8', '1', '100', '3', '50'],
+    1500: from('public/ufc-savant-data.json', '1500 is a debutant'), 64: calc(() => Math.round(100 / (1 + 10 ** -.25))),
+    '57.9': calc(() => json('research/why-care/ufc-rating.json').same_fights.better_record_right), '55.3': calc(() => json('research/why-care/ufc-rating.json').same_fights.rating_right), 3361: calc(() => json('research/why-care/ufc-rating.json').same_fights.fights), 2010: calc(() => json('research/why-care/ufc-rating.json').since)
+  },
+  'ufc.faced': { 1500: from('public/ufc-savant-data.json', '1500 is a debutant') }
 }
 
 /* Claims with no number in them that still rest on something a source says. */
@@ -133,5 +231,15 @@ export const CLAIMS = {
   'nfl.settle': from(FB, 'share settles in two games'),
   'cbb.rapm': from(CBB, 'held-out RMSE 83.239, raw on/off 83.309, box impact alone 83.360: **pass.**'),
   'cbb.box': from(CBB, 'R² .43 offense, .11 defense'),
-  'cbb.predictions': from(CBB, '| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.01 | 12.01 | 11.75 |')
+  'cbb.predictions': from(CBB, '| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.01 | 12.01 | 11.75 |'),
+  'cfb.proe': from(CFB, 'Usage shares are CONTEXT whatever their reliability, because they say how much, not how good'),
+  'cfb.adjust': from(CFB, '**Opponent adjustment (step 8)** beats raw at every week tested'),
+  'cfb.power': from(CFB, 'The largest remaining gap to FPI is in the first four weeks (0.35)'),
+  'cfb.value': from(CFB, '**Weak:** corner 0.20, safety 0.25, punter 0.21, kicker 0.14'),
+  'cfb.heisman': from(CFB, 'It does mean the Savant Heisman is a quarterback in all ten seasons'),
+  'intl.rapm': from(INTL, '| EuroCup (joint) | +50 ± 17 | +80 ± 38 |'),
+  'intl.shotmk': from(INTL, '**xFG beats distance-only, but barely**'),
+  'bcs.market': from(WHY, '| NBA wins above the market | -.02 | -.03 |'),
+  'gm.hindsight': from(SKILL, '| Drafting | turned out | −0.18 [−0.34, −0.00] | −0.14 | +0.01 | −0.19 | −0.14 | does not repeat |'),
+  'ufc.elo': from(WHY, "The rating's odds are well calibrated (said 57.0, won 57.3), but it loses to the plain record")
 }

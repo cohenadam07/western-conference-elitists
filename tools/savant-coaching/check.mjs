@@ -98,7 +98,7 @@ function between(s, a, b) {
 const strip = (s) => new Map(all(s, /<span class="st"><b>(.*?)<\/b>([^<]*)<\/span>/g).map((m) => [m[2], textOf(m[1])]))
 
 // The bars: one per stat the page drew, with the percentile and value exactly as printed.
-const BAR = /<div class="row" data-k="([^"]+)"><div class="rl" title="[^"]*"><div class="name">([^<]*)<\/div><div class="tag">([^<]*)<\/div><\/div><div class="track">.*?<\/div><div class="pct">([^<]*)<\/div><div class="rv">([^<]*)(?:<span class="pairv"[^>]*>([^<]*)<\/span>)?<\/div><\/div>/g
+const BAR = /<div class="row" data-k="([^"]+)"><div class="rl" title="[^"]*"><div class="name">([^<]*)(?:<wce-why k="[\w.]+"><\/wce-why>)?<\/div><div class="tag">([^<]*)<\/div><\/div><div class="track">.*?<\/div><div class="pct">([^<]*)<\/div><div class="rv">([^<]*)(?:<span class="pairv"[^>]*>([^<]*)<\/span>)?<\/div><\/div>/g
 const bars = (s) => all(s, BAR).map((m) => ({ k: m[1], label: unescape(m[2]), tag: unescape(m[3]), pct: m[4], val: m[5], pair: m[6] ?? null }))
 
 // Name chips: [name, has a page]. A "dead" chip is an ancestor with no page.
