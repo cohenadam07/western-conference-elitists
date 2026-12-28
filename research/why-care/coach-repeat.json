@@ -1,0 +1,482 @@
+{
+ "through": 2025,
+ "nba": {
+  "least_games": 41,
+  "winpct": {
+   "same": {
+    "r": 0.6293,
+    "pairs": 590
+   },
+   "moved": {
+    "r": 0.1122,
+    "pairs": 127
+   }
+  },
+  "net": {
+   "same": {
+    "r": 0.6158,
+    "pairs": 474
+   },
+   "moved": {
+    "r": 0.0913,
+    "pairs": 100
+   }
+  },
+  "w_talent": {
+   "same": {
+    "r": 0.0382,
+    "pairs": 590
+   },
+   "moved": {
+    "r": 0.0276,
+    "pairs": 127
+   }
+  },
+  "w_market": {
+   "same": {
+    "r": -0.0228,
+    "pairs": 554
+   },
+   "moved": {
+    "r": -0.025,
+    "pairs": 126
+   }
+  },
+  "w_spread": {
+   "same": {
+    "r": 0.0639,
+    "pairs": 278
+   },
+   "moved": {
+    "r": -0.078,
+    "pairs": 47
+   }
+  },
+  "to_g": {
+   "same": {
+    "r": 0.7476,
+    "pairs": 474
+   },
+   "moved": {
+    "r": 0.2248,
+    "pairs": 100
+   }
+  },
+  "spell": {
+   "same": {
+    "r": 0.8167,
+    "pairs": 474
+   },
+   "moved": {
+    "r": 0.5629,
+    "pairs": 100
+   }
+  },
+  "fives_g": {
+   "same": {
+    "r": 0.7917,
+    "pairs": 474
+   },
+   "moved": {
+    "r": 0.5619,
+    "pairs": 100
+   }
+  },
+  "fg3r": {
+   "same": {
+    "r": 0.723,
+    "pairs": 590
+   },
+   "moved": {
+    "r": 0.2513,
+    "pairs": 127
+   }
+  },
+  "pace": {
+   "same": {
+    "r": 0.6984,
+    "pairs": 590
+   },
+   "moved": {
+    "r": 0.4166,
+    "pairs": 127
+   }
+  },
+  "chosen_dev": {
+   "same": {
+    "r": 0.2307,
+    "pairs": 474
+   },
+   "moved": {
+    "r": 0.1751,
+    "pairs": 100
+   }
+  },
+  "left_table": {
+   "same": {
+    "r": 0.2383,
+    "pairs": 474
+   },
+   "moved": {
+    "r": -0.1252,
+    "pairs": 100
+   }
+  },
+  "overplay": {
+   "same": {
+    "r": 0.5094,
+    "pairs": 474
+   },
+   "moved": {
+    "r": 0.1488,
+    "pairs": 100
+   }
+  },
+  "closes_best": {
+   "same": {
+    "r": 0.4688,
+    "pairs": 474
+   },
+   "moved": {
+    "r": 0.1159,
+    "pairs": 100
+   }
+  },
+  "halftime": {
+   "same": {
+    "r": 0.0209,
+    "pairs": 474
+   },
+   "moved": {
+    "r": 0.1345,
+    "pairs": 100
+   }
+  },
+  "run_stop": {
+   "same": {
+    "r": 0.0554,
+    "pairs": 472
+   },
+   "moved": {
+    "r": -0.1785,
+    "pairs": 100
+   }
+  },
+  "ato_vs": {
+   "same": {
+    "r": 0.0842,
+    "pairs": 472
+   },
+   "moved": {
+    "r": 0.0634,
+    "pairs": 100
+   }
+  },
+  "stability": {
+   "same": {
+    "r": 0.2437,
+    "pairs": 474
+   },
+   "moved": {
+    "r": 0.0826,
+    "pairs": 100
+   }
+  },
+  "aging": {
+   "same": {
+    "r": -0.151,
+    "pairs": 590
+   },
+   "moved": {
+    "r": -0.0365,
+    "pairs": 127
+   }
+  }
+ },
+ "cbb": {
+  "least_games": 20,
+  "winpct": {
+   "same": {
+    "r": 0.5696,
+    "pairs": 3751
+   },
+   "moved": {
+    "r": 0.2895,
+    "pairs": 339
+   }
+  },
+  "net": {
+   "same": {
+    "r": 0.845,
+    "pairs": 3750
+   },
+   "moved": {
+    "r": 0.5136,
+    "pairs": 339
+   }
+  },
+  "w_roster": {
+   "same": {
+    "r": -0.0354,
+    "pairs": 3167
+   },
+   "moved": {
+    "r": 0.0908,
+    "pairs": 239
+   }
+  },
+  "net_roster": {
+   "same": {
+    "r": -0.0143,
+    "pairs": 3167
+   },
+   "moved": {
+    "r": 0.1485,
+    "pairs": 239
+   }
+  },
+  "w_spread": {
+   "same": {
+    "r": 0.0137,
+    "pairs": 3453
+   },
+   "moved": {
+    "r": -0.0387,
+    "pairs": 251
+   }
+  },
+  "w_resources": {
+   "same": {
+    "r": -0.0667,
+    "pairs": 2839
+   },
+   "moved": {
+    "r": 0.0383,
+    "pairs": 209
+   }
+  },
+  "to_g": {
+   "same": {
+    "r": 0.6133,
+    "pairs": 3467
+   },
+   "moved": {
+    "r": 0.4339,
+    "pairs": 251
+   }
+  },
+  "pace": {
+   "same": {
+    "r": 0.684,
+    "pairs": 3748
+   },
+   "moved": {
+    "r": 0.5423,
+    "pairs": 339
+   }
+  },
+  "dev": {
+   "same": {
+    "r": 0.0771,
+    "pairs": 3144
+   },
+   "moved": {
+    "r": 0.085,
+    "pairs": 304
+   }
+  },
+  "dev_tr": {
+   "same": {
+    "r": -0.0134,
+    "pairs": 1003
+   },
+   "moved": {
+    "r": 0.0697,
+    "pairs": 177
+   }
+  },
+  "portal_hit": {
+   "same": {
+    "r": 0.1092,
+    "pairs": 973
+   },
+   "moved": {
+    "r": 0.1409,
+    "pairs": 91
+   }
+  },
+  "recruit_hit": {
+   "same": {
+    "r": 0.0203,
+    "pairs": 847
+   },
+   "moved": {
+    "r": -0.0728,
+    "pairs": 122
+   }
+  },
+  "overplay": {
+   "same": {
+    "r": 0.5116,
+    "pairs": 3468
+   },
+   "moved": {
+    "r": 0.419,
+    "pairs": 251
+   }
+  },
+  "left_table": {
+   "same": {
+    "r": 0.171,
+    "pairs": 577
+   },
+   "moved": {
+    "r": 0.2165,
+    "pairs": 46
+   }
+  },
+  "halftime": {
+   "same": {
+    "r": 0.0348,
+    "pairs": 3467
+   },
+   "moved": {
+    "r": 0.1221,
+    "pairs": 251
+   }
+  },
+  "run_stop": {
+   "same": {
+    "r": 0.0439,
+    "pairs": 3398
+   },
+   "moved": {
+    "r": 0.0215,
+    "pairs": 250
+   }
+  },
+  "ato_vs": {
+   "same": {
+    "r": 0.0479,
+    "pairs": 3464
+   },
+   "moved": {
+    "r": -0.0451,
+    "pairs": 251
+   }
+  },
+  "closes_best": {
+   "same": {
+    "r": 0.1314,
+    "pairs": 572
+   },
+   "moved": {
+    "r": 0.3844,
+    "pairs": 46
+   }
+  },
+  "stability": {
+   "same": {
+    "r": 0.1186,
+    "pairs": 577
+   },
+   "moved": {
+    "r": 0.2276,
+    "pairs": 46
+   }
+  },
+  "chosen_dev": {
+   "same": {
+    "r": 0.1651,
+    "pairs": 577
+   },
+   "moved": {
+    "r": 0.0487,
+    "pairs": 46
+   }
+  }
+ },
+ "nfl": {
+  "least_games": 12,
+  "waa": {
+   "same": {
+    "r": -0.0207,
+    "pairs": 617
+   },
+   "moved": {
+    "r": -0.147,
+    "pairs": 59
+   }
+  },
+  "mov_oe": {
+   "same": {
+    "r": 0.0272,
+    "pairs": 617
+   },
+   "moved": {
+    "r": 0.0069,
+    "pairs": 59
+   }
+  },
+  "off_epa": {
+   "same": {
+    "r": 0.4682,
+    "pairs": 617
+   },
+   "moved": {
+    "r": -0.0012,
+    "pairs": 59
+   }
+  },
+  "def_epa": {
+   "same": {
+    "r": 0.3091,
+    "pairs": 617
+   },
+   "moved": {
+    "r": 0.0605,
+    "pairs": 59
+   }
+  },
+  "proe": {
+   "same": {
+    "r": 0.466,
+    "pairs": 450
+   },
+   "moved": {
+    "r": 0.1429,
+    "pairs": 41
+   }
+  },
+  "go_oe": {
+   "same": {
+    "r": 0.4046,
+    "pairs": 617
+   },
+   "moved": {
+    "r": 0.1108,
+    "pairs": 59
+   }
+  },
+  "sec_play": {
+   "same": {
+    "r": 0.5563,
+    "pairs": 573
+   },
+   "moved": {
+    "r": 0.1358,
+    "pairs": 53
+   }
+  },
+  "pass_rate": {
+   "same": {
+    "r": 0.4694,
+    "pairs": 617
+   },
+   "moved": {
+    "r": 0.1177,
+    "pairs": 59
+   }
+  }
+ }
+}

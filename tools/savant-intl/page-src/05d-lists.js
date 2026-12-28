@@ -41,7 +41,7 @@ function vTeams(){
     var F=[['efg','eFG%'],['tov','TOV%'],['orb','ORB%'],['ftr','FT rate'],['oefg','Opp eFG%'],['otov','Opp TOV%'],['drb','DRB%'],['oftr','Opp FT rate']];
     var ZS={rim:'Rim',smid:'Short mid',lmid:'Long 2',c3:'Corner 3',ab3:'Above-break 3'};
     var D=zoneKeys({stats:REG.stats.map(function(s){return s.key;})}).map(function(z){var s=BYK[z+'_fg'];return [z,s?s.label:z];});
-    var h='<div class="wrap"><h1 class="vtitle">Teams</h1><p class="vsub">'+esc(l.name+' '+sn+': '+t.teams.length+' teams. Ratings are points per 100 possessions, adjusted for opponents and home court (home court is worth '+sgn(t.home_per100,2)+' per 100 this season, fitted).')+'</p>'+
+    var h='<div class="wrap"><h1 class="vtitle">Teams<wce-why k="intl.team"></wce-why></h1><p class="vsub">'+esc(l.name+' '+sn+': '+t.teams.length+' teams. Ratings are points per 100 possessions, adjusted for opponents and home court (home court is worth '+sgn(t.home_per100,2)+' per 100 this season, fitted).')+'</p>'+
       '<div class="ctls">'+leagueCtl(lk,sn)+'</div>';
     h+='<section class="sec">'+sh('All teams',sn+' · adjusted ratings, four factors, shot diet')+'<div class="tw"><table class="tbl"><thead><tr><th class="r">#</th>'+
       '<th class="pin"><button type="button" data-sort="team">Team</button></th>'+thS('wl','W–L',srt,1,'From the final scores; a third number is draws (a EuroCup two-leg tie can end a leg level)')+thS('net','Net',srt,1,'Adjusted net per 100')+thS('adjo','Adj O',srt,1)+thS('adjd','Adj D',srt,1,'Lower is better')+thS('ortg','ORtg',srt,1)+thS('drtg','DRtg',srt,1)+thS('tempo','Pace',srt,1,'Possessions per 40 minutes')+thS('sos','SOS',srt,1,'Schedule strength: average adjusted net of opponents')+thS('luck','Luck',srt,1,'Wins above what the point margins say')+
@@ -61,7 +61,7 @@ function vTeam(){
     var rank=function(k,lower){var s=t.teams.slice().sort(function(a,b){return lower?a[k]-b[k]:b[k]-a[k];});return s.indexOf(x)+1;};
     var by={};d.players.forEach(function(p){by[p.id]=p;});
     var h='<div class="wrap"><h1 class="vtitle">'+esc(x.name)+'</h1><p class="vsub">'+esc(l.name+' '+sn+' · '+wl(x)+' · through '+dshort((seasonInfo(lk,sn)||{}).through))+'</p>';
-    h+='<div class="kpis">'+[['Adjusted net',sgn(x.net,1),ord(rank('net'))+' of '+t.teams.length],['Adjusted offense',fx(x.adjo,1),ord(rank('adjo'))],['Adjusted defense',fx(x.adjd,1),ord(rank('adjd',1))+', lower is better'],['Pace',fx(x.tempo,1),'possessions per 40'],['Schedule',sgn(x.sos,1),'opponents’ net'],['Luck',sgn(x.luck,1),'wins vs margins']].map(function(k){return '<div><span>'+esc(k[0])+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></div>';}).join('')+'</div>';
+    h+='<div class="kpis">'+[['Adjusted net',sgn(x.net,1),ord(rank('net'))+' of '+t.teams.length],['Adjusted offense',fx(x.adjo,1),ord(rank('adjo'))],['Adjusted defense',fx(x.adjd,1),ord(rank('adjd',1))+', lower is better'],['Pace',fx(x.tempo,1),'possessions per 40'],['Schedule',sgn(x.sos,1),'opponents’ net'],['Luck',sgn(x.luck,1),'wins vs margins']].map(function(k){return '<div><span>'+esc(k[0])+(k[0]==='Adjusted net'?'<wce-why k="intl.team"></wce-why>':'')+'</span><b>'+esc(k[1])+'</b><small>'+esc(k[2])+'</small></div>';}).join('')+'</div>';
     // roster strip
     var pir=d.stats.indexOf('pir');
     h+='<section class="sec">'+sh('Roster',sn+' · by minutes')+'<div class="strip">'+(x.roster||[]).map(function(r){var p=by[r[0]]||{id:r[0],name:(PBY[r[0]]||{}).name||r[0],team:code};
