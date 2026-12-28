@@ -61,7 +61,9 @@ document.addEventListener('error', (e) => { const i = e.target; if (i.tagName ==
 const track = (p, t, c) => `<div class="track"><div class="fill${c || ''}" style="width:${Math.max(p, 1)}%;background-color:${pctColor(p)}"></div><span class="pnum${p < 24 || (p > 30 && p < 72) ? ' out' : ''}" style="${p < 24 ? `left:calc(${Math.max(p, 1)}% + 8px)` : `right:calc(${100 - p}% + 9px)`}">${t || ord(p)}</span></div>`;
 const sgcls = (v) => (v == null ? '' : v < 0 ? 'neg' : 'pos');
 // tap-to-open explainers (EXPL is page/explainers.json, inlined by assemble.py)
-const info = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?">i</button>` : '');
+const info = (k) => (EXPL[k] ? `${info1(k)}<wce-why k="gm.${k}"></wce-why>` : '');
+// the "i" alone, for the headings of the board: its title already carries the light bulb, and three more made it wider than its panel
+const info1 = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?">i</button>` : '');
 function openExpl(btn) {
   const pop = $('expl'), k = btn.dataset.x, e = EXPL[k];
   if (!pop.hidden && pop.dataset.k === k) { closeExpl(); return; }
@@ -125,7 +127,7 @@ const titlesWon = (r) => (r.titles_won ? `${tw(r.titles_won)} title${r.titles_wo
 function boardTable(rows, n, which, st) {
   const at = which === 'at_time', m = st.metric, p = st.p, V = rows.map((r) => score(r, m, p)), lo = Math.min(0, ...V), hi = Math.max(0, ...V);
   const k = at ? 'gva_at_time' : 'gva', said = rows.some((r) => r.best || r.worst), mv = (r, q, l) => (r[q] ? `<span><i>${l}</i> ${esc(clip(r[q], 74))}</span>` : '');
-  return `<thead><tr><th>Front office</th><th class="bar"><span class="sr">Score</span></th><th>Wins added ${info(k)}</th><th>Titles added ${info('titles_added')}</th><th class="won">Titles won, of expected ${info('titles_expected')}</th>${said ? '<th class="bw">Best and worst move</th>' : ''}</tr></thead><tbody>` +
+  return `<thead><tr><th>Front office</th><th class="bar"><span class="sr">Score</span></th><th>Wins added ${info1(k)}</th><th>Titles added ${info1('titles_added')}</th><th class="won">Titles won, of expected ${info1('titles_expected')}</th>${said ? '<th class="bw">Best and worst move</th>' : ''}</tr></thead><tbody>` +
     rows.slice(0, n).map((r, i) => `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1, true)}</td><td class="bar">${dbar(V[i], lo, hi)}</td><td class="sc${m === 'titles' ? ' dim' : ''}">${sgn(r.gva)}<i> wins</i></td><td class="sc s2${m === 'points' ? ' dim' : ''}">${tt(r.titles_added)}<i> titles</i></td>` +
       `<td class="won">${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></td>${said ? `<td class="bw">${mv(r, 'best', 'Best')}${mv(r, 'worst', 'Worst')}</td>` : ''}</tr>`).join('');
 }

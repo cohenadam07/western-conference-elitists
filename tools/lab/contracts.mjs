@@ -38,7 +38,7 @@ const OLDER = ['2025-26', '2024-25', '2019-20', '2008-09', '1998-99', '1991-92']
 
 test('the four numbers most people need come first, by themselves, and no two have the same name', () => {
   const con = E.stats.filter((s) => s.group === 'con'), here = con.filter((s) => s.sub === 'Start here')
-  assert.deepEqual(here.map((s) => s.key), ['dealnet', 'yearnet', 'worthfull', 'addpg']); assert.deepEqual(con.slice(0, 4), here)
+  assert.deepEqual(here.map((s) => s.key), ['dealedge', 'yearedge', 'worthfull', 'addpg']); assert.deepEqual(con.slice(0, 4), here)
   assert.equal(new Set(E.stats.map((s) => s.label.toLowerCase())).size, E.stats.length)
   assert.ok(!E.presets.some((p) => p.rank === 'surplus'), 'best contracts this season is one list, not two')
 })
@@ -134,21 +134,22 @@ test('whole contracts: the second calculation in Python, for every player with a
   let n = 0
   d.id.forEach((id, i) => {
     const q = players[id], ok = q && q.pool && !q.none, v = (k) => d.v[k]?.[i] ?? null
-    if (!ok) { for (const k of ['dealnet', 'dealworth', 'extnet', 'moneysure', 'dealnetwell', 'worthwell']) assert.equal(v(k), null, `${id} ${k}`); return }
+    if (!ok) { for (const k of ['dealedge', 'dealnet', 'dealworth', 'extnet', 'moneysure', 'dealedgewell', 'dealnetwell', 'worthwell']) assert.equal(v(k), null, `${id} ${k}`); return }
     n++
     near(v('dealnet'), q.net, 1000, `${id} net`); near(v('dealworth'), q.worth, 1000, `${id} worth`); near(v('moneysure'), q.owed, 1000, `${id} guaranteed`)
+    near(v('dealedge'), q.edge, 5000, `${id} against others paid like him`); near(v('dealedgewell'), well[id].edge, 5000, `${id} the same, injuries ignored`)
     near(v('dealnetwell'), well[id].net, 1000, `${id} net, injuries ignored`); near(v('worthwell'), well[id].year, 1000, `${id} this season, injuries ignored`)
     if (q.ext == null) assert.equal(v('extnet'), null, id); else near(v('extnet'), q.ext, 1000, `${id} extension`)
   })
   assert.ok(n > 350, `${n} contracts`)
   const [best, worst] = ['Best contracts', 'Worst contracts'].map((x) => E.presets.find((p) => p.name === x))
-  assert.ok(best.rank === 'dealnet' && !best.rev && worst.rank === 'dealnet' && worst.rev, 'the two lists')
+  assert.ok(best.rank === 'dealedge' && !best.rev && worst.rank === 'dealedge' && worst.rev, 'the two lists')
   const [high, low] = ['Best contracts, this season', 'Worst contracts, this season'].map((x) => E.presets.find((p) => p.name === x))
-  assert.ok(high.rank === 'yearnet' && !high.rev && low.rank === 'yearnet' && low.rev, 'and the two for this season by itself')
+  assert.ok(high.rank === 'yearedge' && !high.rev && low.rank === 'yearedge' && low.rev, 'and the two for this season by itself')
   const [ok, not] = ['Best contracts, injuries ignored', 'Worst contracts, injuries ignored'].map((x) => E.presets.find((p) => p.name === x))
-  assert.ok(ok.rank === 'dealnetwell' && !ok.rev && not.rank === 'dealnetwell' && not.rev, 'and the two with injuries ignored')
+  assert.ok(ok.rank === 'dealedgewell' && !ok.rev && not.rank === 'dealedgewell' && not.rev, 'and the two with injuries ignored')
   // the Lab lists everybody for what is on a contract: a star out hurt still has his
-  assert.deepEqual(E.stats.filter((s) => s.everyone).map((s) => s.key).sort(), ['capshare', 'dealnet', 'dealnetwell', 'dealworth', 'extnet', 'moneyleft', 'moneysure', 'salary', 'worthwell', 'yrsleft'])
+  assert.deepEqual(E.stats.filter((s) => s.everyone).map((s) => s.key).sort(), ['capshare', 'dealedge', 'dealedgewell', 'dealnet', 'dealnetwell', 'dealworth', 'extnet', 'moneyleft', 'moneysure', 'salary', 'worthwell', 'yrsleft'])
   assert.ok(d.id.some((id, i) => !d.q[i] && d.v.dealnet[i] < -5e7), 'somebody short of the qualifying bar is on the worst list')
   for (const s of E.seasons) if (s !== NOW) assert.equal(one(s).v.dealnet, undefined, s)
 })

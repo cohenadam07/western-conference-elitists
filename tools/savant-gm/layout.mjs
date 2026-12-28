@@ -78,6 +78,13 @@ for (const width of [375, 768, 1280]) {
     }, sel)
     const card = where === 'a GM card (Jerry Krause)'
     ok(r.pageScroll <= 0, `${width}px, ${where}: the page never scrolls sideways (${r.pageScroll}px)`)
+    // Dec 28 2026: the light bulbs, added to every heading, made the front page's board 50px wider than its panel at 1280px
+    if (where === 'home') {
+      const h = await page.evaluate(() => { const b = document.getElementById('homeBoard'), t = b.querySelector('table.t')
+        return { over: t ? Math.round(t.getBoundingClientRect().right - b.closest('.col').getBoundingClientRect().right) : 0, bulbs: document.querySelectorAll('wce-why[on]').length } })
+      ok(h.over <= 0, `${width}px, home: the board ends inside its panel (${h.over}px past it)`)
+      ok(h.bulbs > 0, `${width}px, home: the light bulbs are drawn, so these widths include them (${h.bulbs})`)
+    }
     if (card && width > 640) ok(r.tables.length > 0, `${width}px, ${where}: ${r.tables.length} table(s) found`)
     if (where === 'home') {
       const b = await page.evaluate(() => {

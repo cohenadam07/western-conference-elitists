@@ -661,6 +661,7 @@ function wholeDiffer(W, two) {
     if (d.miss) off(id, 'miss', d.miss, q.miss, 1000)
     if (q.likely) d.years.slice(1).forEach((y, i) => { off(id, `${y.season} low end`, y.lo / W.cap, q.likely[i][0], 1e-6); off(id, `${y.season} high end`, y.hi / W.cap, q.likely[i][1], 1e-6); if (!(y.lo <= y.worth && y.worth <= y.hi)) bad.push(`${id} ${y.season}: outside its own range`) })
     if (d.rank !== q.rank) bad.push(`${id}: ${d.rank} against ${q.rank}`)
+    off(id, 'what his pay usually gets', d.gets, q.gets, 1000); off(id, 'against others paid like him', d.edge, q.edge, 5000)
     if (d.like && (d.like.rank !== q.like[0] || d.like.of !== q.like[1])) bad.push(`${id} among pay like his: ${d.like.rank} of ${d.like.of} against ${q.like}`)
   }
   for (const [id, q] of Object.entries(two.players)) if (q.pool && !W.by[id]) bad.push(`${id}: left out`)
@@ -705,9 +706,28 @@ test('new deal gate: every whole contract, worked out again from the contract fi
     if (d.ext) assert.ok(d.ext.from > NOW && Math.abs(d.now.net + d.ext.net - d.net) < 1 && Math.abs(d.now.pay + d.ext.pay - d.pay) < 1, `${id}: the two parts add up`)
     d.years.forEach((y, i) => { if (y.who === 'm') assert.ok(Math.abs(y.counts + d.years.slice(i + 1).reduce((a, z) => a + z.counts, 0)) < 1, id); if (y.who) assert.ok(i > 0 && (y.who === 'm' || (y.stays >= 0 && y.stays <= 1)), id) })
   }
-  assert.ok(W.list.every((id, i) => !i || W.by[id].net <= W.by[W.list[i - 1]].net), 'most to least')
+  assert.ok(W.list.every((id, i) => !i || W.by[id].edge <= W.by[W.list[i - 1]].edge), 'best to worst')
+  /* Adam, Dec 28 2026: "the entire contract for Tatum being ranked in the 300s is not possible". By dollars alone, whoever is on the minimum can't lose more than
+     the minimum, so a star worth his pay ranked behind them. Nobody paid 25% of the cap or more a season who is worth 95% of it may rank in the bottom half,
+     and nobody worth less than his pay usually gets may rank ahead of a man worth more than his does. */
+  for (const id of W.list) { const d = W.by[id]; if (d.pay / d.span >= 0.25 * S.cap && d.net >= -0.05 * d.pay) assert.ok(d.rank <= n / 2, `${id}: worth ${Math.round(100 * d.worth / d.pay)}% of a star's pay, and ${d.rank} of ${n}`) }
+  assert.ok(W.list.every((id, i) => !i || !(W.by[id].net / W.by[id].span > W.by[id].usual && W.by[W.list[i - 1]].net / W.by[W.list[i - 1]].span < W.by[W.list[i - 1]].usual)))
 })
 
+// what a salary usually gets, found the slow way: everyone else in order of distance, the first 40 and whoever ties with the last of them
+function usualTwice(Y) {
+  const bad = [], rows = Y.list.map((id) => ({ id, ...Y.by[id] }))
+  for (const r of rows) {
+    const far = (x) => Math.abs(Math.log(x.pay) - Math.log(r.pay)), o = rows.filter((x) => x.id !== r.id).sort((a, b) => far(a) - far(b)), near = o.filter((x) => far(x) <= far(o[Math.min(40, o.length) - 1]) + 1e-9)
+    const net = near.reduce((a, x) => a + x.worth - x.pay, 0) / near.length
+    if (Math.abs(r.gets - r.pay - net) > 1 || Math.abs(r.edge - (r.worth - r.pay - net)) > 1) bad.push(`${r.id}: ${r.edge} against ${r.worth - r.pay - net}`)
+  }
+  for (const r of rows) { const at = 1 + rows.filter((x) => x.edge > r.edge + 1).length; if (Math.abs(at - r.rank) > 1) bad.push(`${r.id}: ${r.rank} against ${at}`) }
+  return bad
+}
+test('this season against others paid like him, in finished seasons too', () => {
+  for (const s of ['2025-26', '2015-16', '2005-06']) { const Y = SP.oneSeason(season(s), null, 0); assert.ok(Y.list.length > 250, s); assert.deepEqual(usualTwice(Y).slice(0, 5), [], s) }
+})
 test('new deal gate: one season of every contract by itself, rookies by the same rule as everyone', (t) => {
   if (!ready(t)) return
   const S = season(NOW)
@@ -728,7 +748,7 @@ test('new deal gate: one season of every contract by itself, rookies by the same
     }
   }
   assert.ok(n > 600 && young > 50, `${n} seasons, ${young} of men under 22`)
-  for (const k of [0, 1, 2, 3, 4, 5]) { const Y = SP.oneSeason(S, FORE, k); assert.ok(Y.list.every((id, i) => !i || Y.by[id].net <= Y.by[Y.list[i - 1]].net + 1e-6) && Y.list.every((id, i) => Y.by[id].rank <= i + 1), 'most to least') }
+  for (const k of [0, 1, 2, 3, 4, 5]) { const Y = SP.oneSeason(S, FORE, k); assert.ok(Y.list.every((id, i) => !i || Y.by[id].edge <= Y.by[Y.list[i - 1]].edge + 1e-6) && Y.list.every((id, i) => Y.by[id].rank <= i + 1), 'best to worst'); assert.deepEqual(usualTwice(Y).slice(0, 5), [], Y.season) }
 })
 
 test('injuries ignored, by hand and as tested', (t) => {
@@ -820,6 +840,18 @@ test('paid like him: the forty closest by pay a season, ranked on what each coun
   const B = SP.wholeDeals({ live: true, season: '2026-27', cap: 100e6, rows, pool: Object.values(rows) }, { games: 0, caps: [], news: {}, range: {}, players: {}, terms: {} }).by
   assert.deepEqual([B[1].like.rank, B[60].like.rank, B[60].rank], [1, 41, 60]); assert.ok(Math.abs(B[1].like.hi - 1.4e6) < 1 && Math.abs(B[60].like.lo - 1.19e6) < 1)
   assert.ok(!B[30].like.ids.includes(30) && B[30].like.ids.length === 40)
+  // what 1.00 usually gets: the next forty pay 1.01 to 1.40 and are worth 1.30 each, so .095 over their pay on average. He is .30 over his: 1.095 is usual, and he gives .205 more
+  assert.ok(Math.abs(B[1].gets - 1.095e6) < 1 && Math.abs(B[1].edge - 0.205e6) < 1, `${B[1].gets} ${B[1].edge}`)
+})
+
+test('a star worth his pay ranks ahead of the bench, by hand', () => {
+  // 50 men paid 2 and worth 1 or nothing, 50 paid 50 and worth 30, and one paid 50 and worth 49. By dollars he is level with the best of the bench; for his pay he is the best deal there is
+  const row = (id, worth, pay) => [id, { id, worth: worth / 100, dollars: pay * 1e6 }]
+  const rows = Object.fromEntries([...Array.from({ length: 50 }, (_, i) => row(i + 1, i % 2, 2)), ...Array.from({ length: 50 }, (_, i) => row(i + 51, 30, 50)), row(101, 49, 50)])
+  const W = SP.wholeDeals({ live: true, season: '2026-27', cap: 100e6, rows, pool: Object.values(rows) }, { games: 0, caps: [], news: {}, range: {}, players: {}, terms: {} })
+  assert.deepEqual([W.list[0], W.by[101].rank], [101, 1])
+  assert.ok(Math.abs(W.by[101].net + 1e6) < 1 && Math.abs(W.by[101].gets - 30e6) < 1 && Math.abs(W.by[101].edge - 19e6) < 1, JSON.stringify(W.by[101].gets))
+  assert.ok(W.by[2].rank < W.by[51].rank && W.by[1].rank > W.by[51].rank, 'worth 1 of his 2 beats the usual there, worth nothing does not')
 })
 
 test('what is left on a contract: declined options, extensions, guarantees, by hand', () => {

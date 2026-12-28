@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-28",
+    "product": "WCE",
+    "text": "Why you should care: tap the light bulb beside the stats we work out ourselves, now on every Savant. It says in plain words what the stat is for, how to read it, how it did when we tested it, and what it can't tell you",
+    "to": "/"
+  },
+  {
     "date": "2026-12-27",
     "product": "CBB Savant",
     "version": "1.11.0",
@@ -74,7 +80,7 @@
   "product": "WCE Lab",
   "version": "1.3.0",
   "text": "Contracts are in the Lab. Rank, chart, filter by position or age, or build your own stat from any NBA player's salary, years left, how good he is per game, what his play was worth, his championship value, what he adds to his own team's title odds, what his whole contract is worth against what it pays, the same with injuries ignored, the price of a new deal from one to five years, and 165 stats for each $1M he is paid. Teams get payroll, luxury tax and payroll per win. Any list or bar chart can now run worst first too",
-  "href": "/lab?r=yearnet&c=worthfull,salary,dealnet,yrsleft,addpg"
+  "href": "/lab?r=yearedge&c=worthfull,salary,yearnet,yrsleft,addpg"
  },
  {
   "date": "2026-12-22",

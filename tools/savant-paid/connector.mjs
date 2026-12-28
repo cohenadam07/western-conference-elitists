@@ -138,7 +138,7 @@ test('the whole contract: the second calculation in Python, the parts, and the l
   for (const q of some) {
     const a = await ask({ player: q.id }), w = players[q.id], x = a.whole_contract
     near(of(a, 'dealnet').value, w.net, 1000, q.name); near(of(a, 'dealworth').value, w.worth, 1000, q.name); near(of(a, 'moneysure').value, w.owed, 1000, q.name); near(x.pays, w.pay, 2, q.name)
-    assert.equal(x.rank, w.rank, q.name); assert.deepEqual(x.seasons.map((s) => s.season), w.seasons, q.name)
+    assert.equal(x.rank, w.rank, q.name); near(of(a, 'dealedge').value, w.edge, 5000, q.name); assert.equal(of(a, 'dealedge').rank, w.rank, q.name); near(x.that_pay_usually_gets_a_season, w.gets, 1000, q.name); assert.deepEqual(x.seasons.map((s) => s.season), w.seasons, q.name)
     x.seasons.forEach((s, i) => { near(s.counts_for, w.counts[i], 1000, `${q.name} ${s.season}`); assert.equal(!!s.option, w.stays[i] != null || s.option === 'both sides must agree', `${q.name} ${s.season}`) })
     if (w.ext != null) { near(of(a, 'extnet').value, w.ext, 1000, q.name); near(x.extension_not_started.worth_minus_pay + x.deal_he_is_on.worth_minus_pay, x.worth_minus_pay, 2, q.name); assert.match(a.text, /is an extension that has not started/) }
     // the label on his tab, the same words, said as the model's
@@ -146,18 +146,18 @@ test('the whole contract: the second calculation in Python, the parts, and the l
     assert.match(x.missed_games_ahead, /none forecast/, q.name); assert.match(a.text, /no missed games/)
     // the same with injuries ignored, and said as a what-if only where it makes a difference
     const z = well[q.id], y = x.injuries_ignored
-    near(of(a, 'dealnetwell').value, z.net, 1000, q.name); near(y.worth_minus_pay, z.net, 1000, q.name); near(y.worth, z.worth, 1000, q.name); near(of(a, 'worthwell').value, y.this_season_worth, 0, q.name); assert.equal(y.rank, z.rank, q.name)
+    near(of(a, 'dealedgewell').value, z.edge, 5000, q.name); near(of(a, 'dealnetwell').value, z.net, 1000, q.name); near(y.worth_minus_pay, z.net, 1000, q.name); near(y.worth, z.worth, 1000, q.name); near(of(a, 'worthwell').value, y.this_season_worth, 0, q.name); assert.equal(y.rank, z.rank, q.name)
     if (Math.abs(Math.abs(z.net - w.net) - 5e6) > 2000) assert.equal(/What if nobody had been hurt/.test(a.text), Math.abs(z.net - w.net) > 5e6, q.name)
     if (w.likely) x.seasons.slice(1).forEach((s, i) => s.likely_percent_of_cap.forEach((v, k) => near(v, 100 * w.likely[i][k], 0.051, `${q.name} ${s.season} range`)))
     if (w.seasons.length > 1) assert.ok(a.text.includes('His whole contract, ') && a.read_this.some((r) => r.startsWith('Best and worst contracts')), q.name)
   }
-  const order = [...mine].sort((a, b) => players[b.id].net - players[a.id].net).map((q) => q.name)
+  const order = [...mine].sort((a, b) => players[b.id].edge - players[a.id].edge).map((q) => q.name)
   const best = await ask({ stat: 'best contracts', top: 10 }), worst = await ask({ stat: 'worst contracts', top: 10 })
   assert.deepEqual(best.players.map((p) => p.name), order.slice(0, 10)); assert.deepEqual(worst.players.map((p) => p.name), order.slice(-10).reverse())
-  assert.ok(best.stat.key === 'dealnet' && best.total === mine.length && /extension counted/.test(best.text + worst.text))
+  assert.ok(best.stat.key === 'dealedge' && best.total === mine.length && /extension counted/.test(best.text + worst.text))
   const ext = await ask({ stat: 'extension', order: 'low' }); assert.ok(ext.stat.key === 'extnet' && ext.total === mine.filter((q) => players[q.id].ext != null).length && ext.players.every((p) => p.from > NOW), ext.text)
-  const heal = await ask({ stat: 'worst contracts without injuries', top: 10 }), up = [...mine].sort((a, b) => well[a.id].net - well[b.id].net).map((q) => q.name)
-  assert.ok(heal.stat.key === 'dealnetwell' && heal.players.every((p, i) => p.name === up[i] && p.with_injuries != null), heal.text)
+  const heal = await ask({ stat: 'worst contracts without injuries', top: 10 }), up = [...mine].sort((a, b) => well[a.id].edge - well[b.id].edge).map((q) => q.name)
+  assert.ok(heal.stat.key === 'dealedgewell' && heal.players.every((p, i) => p.name === up[i] && p.with_injuries != null), heal.text)
   const one = await ask({ stat: 'worth if healthy', top: 5 }); assert.ok(one.stat.key === 'worthwell' && one.players.every((p) => p.value > 0), one.text)
   const old = await ask({ stat: 'best contracts', season: '2015-16' }); assert.ok(old.bad && /surplus/.test(old.text), old.text)
   const card = await ask({ player: order.at(-1) }, 'nba_get_player_profile'); near(card.contract_value.whole_contract_worth_minus_pay, players[mine.find((q) => q.name === order.at(-1)).id].net, 1000, 'on his card'); assert.match(card.text, /His whole contract, through/)
@@ -183,13 +183,13 @@ test('every number goes out with its meaning, and the words are the guide\'s', a
 
 test('questions as people ask them', async () => {
   const to = async (stat, key, more = {}) => { const a = await ask({ stat, top: 3, ...more }); assert.ok(!a.bad, `${stat}: ${a.text}`); assert.equal(a.stat.key, key, stat); return a }
-  for (const [q, k] of [['worth', 'worth'], ['Worth minus pay', 'surplus'], ['surplus value', 'surplus'], ['best contracts this season', 'yearnet'], ['this season alone', 'yearnet'], ['new deal', 'deal3'], ['next contract', 'deal3'], ['new 5-year deal', 'deal5'], ['4 year contract', 'deal4'], ['cap share', 'capshare'], ['Championship value', 'titleodds'], ['title odds', 'titleodds'], ['his team\'s title odds', 'homeodds'], ['Title chance he adds to his team', 'homeodds'], ['best players', 'addpg'], ['points added per game', 'addpg'], ['pts', 'pts'], ['Points per $1M', 'pts'], ['points per million', 'pts'],
+  for (const [q, k] of [['worth', 'worth'], ['Worth minus pay', 'surplus'], ['surplus value', 'surplus'], ['best contracts this season', 'yearedge'], ['this season alone', 'yearnet'], ['new deal', 'deal3'], ['next contract', 'deal3'], ['new 5-year deal', 'deal5'], ['4 year contract', 'deal4'], ['cap share', 'capshare'], ['Championship value', 'titleodds'], ['title odds', 'titleodds'], ['his team\'s title odds', 'homeodds'], ['Title chance he adds to his team', 'homeodds'], ['best players', 'addpg'], ['points added per game', 'addpg'], ['pts', 'pts'], ['Points per $1M', 'pts'], ['points per million', 'pts'],
     ['pm_blk', 'blk'], ['Blocks / 75', 'blk'], ['3-pointers per $1M', 'tp3'], ['VORP per $1M', 'vorp'], ['assists', 'ast75'], ['steals per $1 million of salary', 'stl']]) await to(q, k)
-  const worst = await to('worst contracts', 'dealnet'), best = await to('best contracts', 'dealnet')
+  const worst = await to('worst contracts', 'dealedge'), best = await to('best contracts', 'dealedge')
   assert.ok(worst.players[0].value < 0 && best.players[0].value > 0 && worst.order === 'least first')
   // the same two for this season by itself, where each row says both sides of the difference and rookies are priced on what they are now
-  const low = await to('worst contracts this season', 'yearnet'), high = await to('best contracts this season', 'yearnet', { top: 50 })
-  assert.ok(low.order === 'least first' && low.players[0].value < 0 && high.players.every((p, i, a) => !i || p.value <= a[i - 1].value) && high.players.every((p) => Math.abs(p.worth_over_a_full_season - p.salary - p.value) <= 1), JSON.stringify(high.players[0]))
+  const low = await to('worst contracts this season', 'yearedge'), high = await to('best contracts this season', 'yearedge', { top: 50 })
+  assert.ok(low.order === 'least first' && low.players[0].value < 0 && high.players.every((p, i, a) => !i || p.value <= a[i - 1].value) && high.players.every((p) => Math.abs(p.worth_over_a_full_season - p.that_pay_usually_gets - p.value) <= 2), JSON.stringify(high.players[0]))
   assert.ok(high.read_this.some((r) => /^Best and worst contracts:/.test(r)) && high.read_this.some((r) => /^Rookie and minimum deals:/.test(r)), high.read_this.join().slice(0, 300))
   const pct = await to('ast', 'ast75'); assert.ok(pct.notes.some((n) => /counted by the same thing/.test(n)))        // assist % is counted by assists
   const no = await ask({ stat: 'rapm3' }); assert.ok(no.bad && /no per-\$1M number\. Three seasons/.test(no.text), no.text)
