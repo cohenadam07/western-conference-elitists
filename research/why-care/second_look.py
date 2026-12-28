@@ -2,6 +2,8 @@
 and scipy, sharing no code with tools/why/. Fails if any of them differs.
 
     python3 research/why-care/second_look.py DIR      DIR as for tools/why/draft_signals.py
+
+The data moves with every refresh, so run the three scripts in tools/why/ first; the last decimals drift from an older run.
 """
 import glob, gzip, json, os, sys
 import pandas as pd
