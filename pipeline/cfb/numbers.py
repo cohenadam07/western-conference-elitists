@@ -179,7 +179,22 @@ def fbs_table(y):
     return fbs_of(y).reset_index().rename(columns={"team_id": "team"})
 
 
-def positions(y, F, ppl, state):
+REAL_WORK = 20                  # dropbacks, carries, targets or kicks that make a man what he did, not what the roster says
+
+
+DEFENDER = 3                    # games with a tackle, sack or break-up to his name that make a man a defender too
+CREDIT = ("sack", "tfl", "int", "pbu", "ff", "stop", "tkl", "ast", "b_tkl", "b_sack", "b_tfl", "b_pd")
+
+
+def defenders(y):
+    """Everyone the plays or the box credit on defence in DEFENDER games or more, regulars or not."""
+    d = _read("dfn", y, "_all")
+    d = d[d[[c for c in CREDIT if c in d.columns]].fillna(0).sum(axis=1) > 0]
+    n = d.groupby("pid").game_id.nunique()
+    return set(n.index[n >= DEFENDER])
+
+
+def positions(y, F, ppl, state, defended=None):
     """Slot per player. Roster position first; a generic "DL" or "DB" is split by the frozen classifier
     (stat profile and size); a player with no usable roster position takes the slot his plays say."""
     p = ppl[["pid", "pos", "weight", "height"]].copy()
@@ -213,6 +228,16 @@ def positions(y, F, ppl, state):
     none = ~x.slot.isin(list(SLOT_TABLE) + ["OL"])
     x.loc[none, "slot"] = x.loc[none, "pid"].map(best)
     x.loc[none & x.slot.notna(), "inferred"] = True
+    # a roster position his season contradicts (Tommy Armstrong Jr., Nebraska's 2014 quarterback, listed DE): no row in the
+    # table his slot is graded on, and real work in another's. Without this he has no season at all (B555).
+    # Left as listed: a man credited on defence in DEFENDER games or more (Jabrill Peppers, 2016), and a back who only
+    # caught passes: a fullback is no wide receiver.
+    has = {s: set(F[t].pid) for s, t in SLOT_TABLE.items()}
+    lost = np.array([s not in has or i not in has[s] for i, s in zip(x.pid, x.slot)]) & (x.pid.map(v.max(axis=1)).fillna(0) >= REAL_WORK).to_numpy()
+    lost &= ~((x.slot == "RB") & (x.pid.map(best) == "WR")).to_numpy()
+    lost &= ~x.pid.isin(defended if defended is not None else defenders(y)).to_numpy()
+    x.loc[lost, "slot"] = x.loc[lost, "pid"].map(best)
+    x.loc[lost, "inferred"] = True
     return x[["pid", "slot", "inferred", "p_first"]]
 
 
@@ -473,6 +498,11 @@ def savant_value(y, F, E, pl, slot, W, scale):
 
 
 # ---------------------------------------------------------------- All-Savant
+def carded(pl, qual):
+    """The pids the card ranks."""
+    return set(pl.pid.to_numpy()[pd.Series(np.asarray(qual)).fillna(False).astype(bool).to_numpy()])
+
+
 def all_savant(D):
     """National 1st / 2nd / 3rd, one team per conference, and a Freshman team, in the AP shape with the
     offensive line as one unit (BUILD decision 4). Pure individual value: nothing knows who won."""
@@ -482,7 +512,9 @@ def all_savant(D):
     fbs = D["fbs"]
     v["school"] = v.team.map(fbs.school)
     v["conference"] = v.team.map(fbs.conference)
-    v = v[v.school.notna() & v.qualified]
+    # the players the card ranks. value.qualified is looser for backs, whose carries and targets it adds up (B556): a man
+    # his own card called too small a sample could make a team
+    v = v[v.school.notna() & v.pid.isin(carded(pl, D["qual"]))]
     ol = ol_units(D["effects"][""].tg)
     ol["school"] = ol.team.map(fbs.school)
     ol["conference"] = ol.team.map(fbs.conference)

@@ -95,6 +95,9 @@ A red light is not always a failure to fix. Before treating it as a failure, rea
   card"). Every NBA run stays red until each such player has an NBA id. The id comes either from the NBA's
   PlayerIndex (the Mac's daily tracking upload, matched by name) or from `seed/espn_ids.json`, taken from an
   official source. On Dec 9 two players (Aidoo, Austin) were added to the seed and the next run was green.
+- **The NBA's team ball screen table (NBA Savant, B510).** Amber, not red. NBA.com has served the same team table since
+  Dec 18, 2026 while its player table goes on, so the team block is withheld and the players' numbers go out. No check
+  of ours failed. It clears by itself when NBA.com updates the table. Any failed ball screen check is still red.
 - **Exit 2 (NBA GM Savant).** `gm_update.py` exits 2, a warning, for any of three reasons. Read the detail line to
   tell which, because only the first is an alarm doing its job:
   - **Held for more than 48 hours** (`WARN_H`). A transaction or front-office change counts only when a second
