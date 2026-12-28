@@ -135,6 +135,66 @@
       proof: { text: 'It settles after about 1,100 matchup possessions.' },
       limit: 'It says where he is used, not whether he holds up there.'
     },
+    /* the Value tab */
+    'nba.worth': {
+      keys: ['nba.worth'], name: 'Worth', kind: 'ahead', test: 'Each past contract was priced without anything that came later',
+      ask: 'Is he worth the money?',
+      why: 'A salary tells you what a team agreed to pay, not what it gets back. Worth turns his play into dollars: what a team trying to win a title under the salary cap should pay for it. Put it beside his pay and you can see who is carrying his contract.',
+      read: 'Paid $30M and worth $40M means his team gets $10M more than it pays for. The label at the top says the same thing in words.',
+      proof: { title: 'How often he went on to be worth less than his pay', unit: '%', rows: [['Heavily underpaid', '2', 1], ['Underpaid', '17', 1], ['Fair value', '65', 1], ['Overpaid', '92', 1], ['Heavily overpaid', '97', 1]],
+        note: '1,101 past contracts. Fair value fell short more often than not, because most contracts give a team less than they cost.' },
+      limit: 'It isn’t what a team will offer him. Teams often pay more than this for average players in big minutes.'
+    },
+    'nba.addpg': {
+      keys: ['nba.addpg'], name: 'Points added a game', kind: 'ahead',
+      ask: 'How much better is a team when he plays?',
+      why: 'Big scoring nights can hide a player who gives it all back on defense, and a good team can make anyone look good. This starts from everything in his box score, then checks what really happened with him on the floor against what the other nine players would lead you to expect.',
+      read: '+5 means his team is about five points a game better with him than with an average player at his position.',
+      proof: { title: 'Typical miss on how good a team would be the next season', unit: ' pts', low: 1, rows: [['Points added', '2.7', 1], ['Savant value alone', '3.1', 1]],
+        note: 'Lower is better. Points per 100 possessions, given who played. It came closer in 14 of 17 seasons.' },
+      limit: 'Players a few places apart are close to even, so look at the likely range, not just the rank.'
+    },
+    'nba.titleodds': {
+      keys: ['nba.titleodds'], name: 'Championship value', kind: 'back',
+      ask: 'Could he be the difference between a good team and a champion?',
+      why: 'Only five men play at once, so one great player does more for a title than several good ones. This puts him on a strong team in place of an average player at his position and counts how many more titles it wins.',
+      read: 'If the squares go from 12 to 27, he makes a strong team win about 15 more titles in 100 tries.',
+      proof: { text: '17 of the 21 champions from 2005-06 to 2025-26 had one of that season’s ten best by this number. The champions were not used to build it.' },
+      limit: 'It doesn’t know who he fits with, and it says nothing about the team he is on now.'
+    },
+    'nba.homeodds': {
+      keys: ['nba.homeodds'], name: 'His team’s title chance', kind: 'ahead', test: 'Run on past seasons, 28 games in',
+      ask: 'Can this team really win it all?',
+      why: 'A hot start isn’t a title. Our simulation plays out the rest of the season and the playoffs thousands of times. The number you see first is halfway between that and what betting markets say, because two different guesses are harder to fool than one.',
+      read: '16% means about one title in every six seasons like this one.',
+      proof: { text: 'In 20 past seasons, 28 games in, the favorites won 10 titles, where our simulation said 7 or 8.' },
+      limit: 'It doesn’t see trades coming. And the best team in the league usually doesn’t win the title.'
+    },
+    'nba.deal': {
+      keys: ['nba.deal'], name: 'New deal price', kind: 'ahead',
+      ask: 'What should his next contract be?',
+      why: 'Teams pay for what a player has done and then live with what he does next. This looks ahead: how good he should be, how much he should play, and how players like him aged. Then it puts a price on every season of the deal.',
+      read: '$30M a year on three years is a fair price for a team trying to win. The striped range is where 8 in 10 players like him landed.',
+      proof: { title: 'Typical miss on how good a team would be the next season', unit: ' pts', low: 1, rows: [['Our player forecast', '2.8', 1], ['BPM', '2.9'], ['Savant value', '3.2', 1]],
+        note: 'Lower is better. Points per 100 possessions, 540 team seasons from 2008-09 to 2025-26. This tests how good we think players will be, which is most of the price.' },
+      limit: 'It isn’t what he will sign for, and it forecasts no missed games for anyone.'
+    },
+    'nba.dealedge': {
+      keys: ['nba.dealedge'], name: 'Best and worst contracts', kind: 'back', test: 'A ranking of our worth numbers, not a test of its own',
+      ask: 'Which contracts are the real steals?',
+      why: 'Somebody on the minimum can’t waste much money, and a superstar can’t be cheap. So comparing dollars alone puts most stars near the bottom. This compares each contract with the ones that pay about the same: is this team getting more for its money than teams usually do?',
+      read: 'Worth $58M, usually $45M means he gives his team $13M a season more than that much pay usually gets.',
+      proof: { text: 'The order is only as good as the worth numbers in it. Those were tested on 1,101 past contracts: see the light bulb at the top of this tab.' },
+      limit: 'A high rank doesn’t always mean he is worth his pay. It can mean others at that price give even less.'
+    },
+    'nba.per1m': {
+      keys: ['nba.per1m'], name: 'What the money buys', kind: 'back', test: 'A count divided by a salary, so there is nothing to test',
+      ask: 'What is his team getting for its money?',
+      why: 'Twenty points a game means one thing from a rookie and another from the highest-paid man in the league. This puts a price on what he does: what each point, rebound or stop costs his team, next to what players paid like him usually cost.',
+      read: 'A point for $28K, usually $36K, means his points come cheaper than those of most players paid like him.',
+      proof: { text: 'Both halves are facts: what he did, and what he was paid for it.' },
+      limit: 'It rewards playing a lot, so a quiet number can just mean he was hurt.'
+    },
     'nba.settle': {
       keys: ['nba.settle'], name: 'Settle points', kind: 'ahead',
       ask: 'Is this hot start real?',

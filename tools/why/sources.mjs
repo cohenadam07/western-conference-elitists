@@ -32,6 +32,7 @@ const settles = (key) => calc(() => read(NBA).match(new RegExp(`^\\s*"?${key}"?:
 const nbaK = (key) => key === 'tp3' ? +read(K).match(/\btp3=(\d+)/)[1] : +settles(key).fn().replace(/,/g, '')
 const cbbK = (key) => json('public/cbb/registry.json.gz').stats.find((s) => s.key === key).k
 const CFB = 'research/cfb/BACKTEST.md', CFBX = 'COLLEGE-FOOTBALL-SAVANT.md', INTL = 'INTERNATIONAL-SAVANT.md', COACH = 'pipeline/basketball/coaching/BUILD-NOTES.md'
+const LEDGER = 'audit/ledger.json', FORE = 'public/contract-value/forecast.json', MODEL = 'public/contract-value/model.json'
 const TITLES = 'pipeline/basketball/gm/TITLES_REPORT.md', GMX = 'pipeline/basketball/gm/page/explainers.json', SKILL = 'pipeline/basketball/gm/PART5_REPORT.md'
 /* how well a coach's season matches his next one, same team or new; .1511 below zero is shown as -.15 */
 const again = (sport, key, where = 'same') => near(() => Math.abs(json('research/why-care/coach-repeat.json')[sport][key][where].r))
@@ -83,6 +84,22 @@ export const SOURCES = {
     ...all(['2.39', '2.52'], from(NBA, 'preseason points-per-game error 2.39 vs 2.52')), ...all(['1.90', '2.27'], from(NBA, 'after 10 games 1.90 vs 2.27')), 4191: from(NBA, 'Backtested on 4,191 player-seasons', 4191)
   },
   'nba.vers': { say: ['100', '0'], 1100: settles('vers') },
+  // the Value tab (Value rows in audit/ledger.json; tools/savant-paid/check.mjs holds the files to what was tested)
+  'nba.worth': {
+    say: ['30', '40', '10'], 2: from(LEDGER, 'Went on to be worth less than their pay: 1.5% of heavily underpaid', 1.5), 17: from(LEDGER, '17% of underpaid', 17), 65: from(LEDGER, '65% of fair value', 65), 92: from(LEDGER, '92% of overpaid', 92), 97: from(LEDGER, '97% of heavily overpaid', 97),
+    1101: calc(() => json(FORE).tested.span.all.contracts)
+  },
+  'nba.addpg': {
+    say: ['+5', '100'], '2.7': near(() => json(MODEL).mix.tested.teams), '3.1': near(() => json(MODEL).mix.tested.alone), 14: calc(() => json(MODEL).mix.tested.better), 17: calc(() => json(MODEL).mix.tested.seasons)
+  },
+  'nba.titleodds': { say: ['12', '27', '15', '100'], ...all(['17', '21', '2005-06', '2025-26'], from(LEDGER, "17 of the 21 champions from 2005-06 to 2025-26 had one of that season's ten highest")) },
+  'nba.homeodds': { say: ['16'], ...all(['20', '28', '10', '7', '8'], from('public/savant-paid-guide.js', 'In 20 past seasons, 28 games in, favorites won 10 titles where this said 7 or 8.')) },
+  'nba.deal': {
+    say: ['30', '8', '10', '100'], '2.8': near(() => json(FORE).tested.teams.miss), '2.9': near(() => json(FORE).tested.bpm.miss), '3.2': near(() => json(FORE).tested.savant.miss), 540: calc(() => json(FORE).tested.teams.teams),
+    '2008-09': calc(() => json(FORE).tested.from), '2025-26': calc(() => json(FORE).tested.to)
+  },
+  'nba.dealedge': { say: ['58', '45', '13'], 1101: calc(() => json(FORE).tested.span.all.contracts) },
+  'nba.per1m': { say: ['28', '36'] },
   'nba.settle': {
     say: ['25', '300'],
     133: calc(() => nbaK('tp3')), 16: calc(() => believe(() => nbaK('tp3'), 25)), 27: calc(() => believe(() => nbaK('tp3'), 50)), 50: calc(() => believe(() => nbaK('tp3'), 133)), 69: calc(() => believe(() => nbaK('tp3'), 300))

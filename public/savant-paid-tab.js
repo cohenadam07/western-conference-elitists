@@ -136,7 +136,7 @@
     if (c.close) n.push('It’s a close call: the gap is inside the model’s usual miss.');
     if (S.live && dealable() && SP.thin(FORE, r.id)) n.push('<b>Low sample</b>, so expect it to move.');
     var top = Math.max(c.worth, c.pay), a = c.whole ? ' a season' : '';
-    h += money('Paid' + a, c.pay, top, 'pv-paid', 0) + money('Worth' + a, c.worth, top, 'pv-worth', 0) + '<p class="pv-ln"><b>Worth</b> is what his play should cost a team trying to win a title.</p>';
+    h += money('Paid' + a, c.pay, top, 'pv-paid', 0) + money('Worth' + a, c.worth, top, 'pv-worth', 0) + '<p class="pv-ln"><b>Worth</b> is what his play should cost a team trying to win a title.<wce-why k="nba.worth"></wce-why></p>';
     var tags = [c.close ? 'Close call' : '', S.live && dealable() && SP.thin(FORE, r.id) ? '<b>Low sample</b>' : ''].filter(Boolean);
     if (tags.length) h += '<p class="pv-tag">' + tags.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</p>';
     var amt = function (x) { return $M(x * C); }, T = c.whole && FORE.tested && FORE.tested.span, Q = T && T.labels, past = '';
@@ -211,7 +211,7 @@
     if (!o) return h;
     var n = SP.titleNow(o.now, MARKET, o.team, S.season, Date.now()), T = esc(cap1(SP.CITY[o.team] || o.team)), mk = n.market; if (n.odds < 0.005) return h;
     var max = Math.max(o.now, mk ? mk.odds : 0, 0.25), bar_ = function (lab, v, cls) { return '<div class="pv-m pv-two ' + cls + '"><div class="pv-l"><span>' + lab + '</span><b>' + share(100 * v) + '</b></div><div class="pv-t"><i style="width:' + Math.max(1, 100 * v / max).toFixed(2) + '%"></i></div></div>'; };
-    return h + '<h4 class="pv-h4 pv-gap">' + hasS(T) + ' title chance this season</h4><div class="pv-n" id="pvOdds"><b>' + share(100 * n.odds) + '</b><span>' + (mk ? 'halfway between these two' : 'from our simulation of the season') + '</span></div>'
+    return h + '<h4 class="pv-h4 pv-gap">' + hasS(T) + ' title chance this season<wce-why k="nba.homeodds"></wce-why></h4><div class="pv-n" id="pvOdds"><b>' + share(100 * n.odds) + '</b><span>' + (mk ? 'halfway between these two' : 'from our simulation of the season') + '</span></div>'
       + (mk ? bar_('Our simulation', o.now, 'pv-worth') + bar_('Betting markets, ' + dayOf(mk.day), mk.odds, 'pv-mkt') : '')
       + (o.gone || o.now < 0.005 ? '' : '<p class="pv-ln">Without him, our simulation gives ' + T + ' <b>' + share(100 * o.without) + '</b>.</p>');
   }
@@ -255,11 +255,11 @@
     var t = UI.tab, was = !S.live, y = esc(S.season);
     var full = 'See the full math', front = statsFront(S, r);
     var B = {
-      deal: ask('deal', was ? 'Was he worth the money in ' + y + '?' : 'Is he worth the money?', dealFront(S, r) + P.inj) + ask('next', 'What would a new deal be worth?', P.next.top) + ask('past', was ? 'What about his other seasons?' : 'Has he been worth it before?', P.past)
+      deal: ask('deal', was ? 'Was he worth the money in ' + y + '?' : 'Is he worth the money?', dealFront(S, r) + P.inj) + ask('next', 'What would a new deal be worth?<wce-why k="nba.deal"></wce-why>', P.next.top) + ask('past', was ? 'What about his other seasons?' : 'Has he been worth it before?', P.past)
         + more('deal', full, part('call', '', 'Why this label', '', P.call.why) + P.healed + P.whole + P.year + P.next.math + '<div id="pvPast"></div><div id="pvNext"></div>' + P.how.deal),
-      player: ask('good', was ? 'How good was he?' : 'How good is he?', P.good && goodFront(S, r)) + ask('title', was ? 'Could he help win a title?' : 'Can he help win a title?', P.title && titleFront(S, r)) + more('player', full, P.good && P.good + P.title + P.how.player) || '<section class="pv-card"><p class="pv-none">Too little to rate him on this season.</p></section>',
-      stats: ask('stats', was ? 'What did the money buy?' : 'What does the money buy?', front || (r.gp ? '' : P.stats)) + (r.gp ? more('stats', 'See every stat', P.stats + P.how.stats, !front) : ''),
-      league: ask('like', was ? 'How did he compare?' : 'How does he compare?', likeFront(S, r)) + ask('list', 'Who has the best and worst deals?', P.list) + more('league', full, P.like && P.like + P.listhow + P.how.league)
+      player: ask('good', (was ? 'How good was he?' : 'How good is he?') + '<wce-why k="nba.addpg"></wce-why>', P.good && goodFront(S, r)) + ask('title', (was ? 'Could he help win a title?' : 'Can he help win a title?') + '<wce-why k="nba.titleodds"></wce-why>', P.title && titleFront(S, r)) + more('player', full, P.good && P.good + P.title + P.how.player) || '<section class="pv-card"><p class="pv-none">Too little to rate him on this season.</p></section>',
+      stats: ask('stats', (was ? 'What did the money buy?' : 'What does the money buy?') + '<wce-why k="nba.per1m"></wce-why>', front || (r.gp ? '' : P.stats)) + (r.gp ? more('stats', 'See every stat', P.stats + P.how.stats, !front) : ''),
+      league: ask('like', was ? 'How did he compare?' : 'How does he compare?', likeFront(S, r)) + ask('list', 'Who has the best and worst deals?<wce-why k="nba.dealedge"></wce-why>', P.list) + more('league', full, P.like && P.like + P.listhow + P.how.league)
     };
     return '<div class="pv-split"><div class="pv-col">' + P.call.top + '</div><div class="pv-col"><div class="pv-tabs" role="tablist" aria-label="Value">' + TABS.map(function (x) { return '<button type="button" role="tab" id="pvTab_' + x[0] + '" data-vt="' + x[0] + '" aria-controls="pvPane_' + x[0] + '" aria-selected="' + (x[0] === t) + '" tabindex="' + (x[0] === t ? 0 : -1) + '">' + x[1] + '</button>'; }).join('') + '</div>'
       + TABS.map(function (x) { return '<div class="pv-col" role="tabpanel" id="pvPane_' + x[0] + '" aria-labelledby="pvTab_' + x[0] + '"' + (x[0] === t ? '' : ' hidden') + '>' + B[x[0]] + '</div>'; }).join('') + '</div></div>';
@@ -877,7 +877,7 @@
       if (held(w.s)) { el.innerHTML = card('pv-o1', '<p class="pv-lead">Held back for now.</p><p class="pv-pool">' + HELD + ' The Contract tab has his salary.</p>'); return; }
       var deal = live(w.s) ? dealCard(w.id, g[1]) : {top: '', math: ''}, whole = r && S.live ? wholeCard(S, r) : '', list_ = r && S.live ? listCard(S, r) : '', inj = r ? injuryCard(S, r) : '';
       if (!r) {
-        el.innerHTML = ask('next', 'What would a new deal be worth?', deal.top) + more('deal', 'See the full math', deal.math) + card('pv-o1', '<p class="pv-lead">No salary on file for ' + esc(w.s) + '.</p><p class="pv-pool">' + (S ? 'A two-way or short deal does not count on the cap, and older seasons have gaps. ' : '') + 'Without what he was paid there is nothing to divide by. The Contract tab lists the seasons on file.</p>');
+        el.innerHTML = ask('next', 'What would a new deal be worth?<wce-why k="nba.deal"></wce-why>', deal.top) + more('deal', 'See the full math', deal.math) + card('pv-o1', '<p class="pv-lead">No salary on file for ' + esc(w.s) + '.</p><p class="pv-pool">' + (S ? 'A two-way or short deal does not count on the cap, and older seasons have gaps. ' : '') + 'Without what he was paid there is nothing to divide by. The Contract tab lists the seasons on file.</p>');
         return;
       }
       fresh(S); homes(S);
