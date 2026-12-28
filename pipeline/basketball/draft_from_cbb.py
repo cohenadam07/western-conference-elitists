@@ -15,6 +15,8 @@ every build, so a wrong number typed in later is caught too.
 
     school  the card's games and points are not his at the school the card names: the whole season
             is another man's. Refilled from ours; what we do not hold is left empty.
+    empty   a card with no shooting, usage or rebounding rate at all, though our games hold his season: ours fill
+            what is missing, and his games count. Never a number the card already has (B528).
     twop    eFG, 3-point %, 3-point rate and 2-point % must agree (three of them give the fourth).
     ator    assists over turnovers must match his games.
     rates   assist, steal, block and rim-finishing rates far from ours.
@@ -40,7 +42,7 @@ import sys
 import unicodedata
 
 PUBLIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public")
-GATES = ("school", "twop", "ator", "rates", "bpm", "sos")
+GATES = ("school", "empty", "twop", "ator", "rates", "bpm", "sos")
 SOS_FROM = 2026              # the first class with a schedule rank
 TYPED_FROM = 2021            # the hand-typed classes; before them the rates are Barttorvik's own
 
@@ -148,6 +150,32 @@ def implied_twop(efg, tp3, tp3r):
     return (efg - 1.5 * tp3 * r) / (1 - r)
 
 
+RATES = dict(ts="ts", efg="efg", ft="ft", tp3="fg3", twop="fg2", tp3r="tpar", ftr="ftr", usg="usg", ast="ast_pct",
+             oreb="orb_pct", dreb="drb_pct", stl="stl_pct", blk="blk_pct")      # the card's name for it: ours
+
+
+def _ours(p, k, c, hit, G, put):
+    v = G.rate(*hit, c)
+    put(k, None if v is None else round(v / 100, 4) if k == "ts" else round(v, 1), G.sums(*hit)["g"], f"public/cbb/s/{hit[0]} {c}")
+
+
+def _empty(p, hit, G, put):
+    s = G.sums(*hit)
+    if p["id"] in HELD or not _same_season(p, s):
+        return
+    if p.get("gp") is None:
+        put("gp", s["g"], None, f"public/cbb/t/{hit[0]} game logs", "top")
+    if any(_v(p, k) is not None for k in ("ts", "efg", "usg", "dreb")):
+        return
+    for k, c in RATES.items():
+        if _v(p, k) is None:
+            _ours(p, k, c, hit, G, put)
+    if (p.get("line") or {}).get("ppg") is None:
+        g = s["g"]
+        put("line", dict(ppg=round(s["pts"] / g, 4), rpg=round(s["reb"] / g, 4), apg=round(s["ast"] / g, 4), tpg=None), None,
+            f"public/cbb/t/{hit[0]} game logs", "top")
+
+
 def _school(p, hit, G, put):
     season, i = hit
     s = G.sums(season, i)
@@ -160,10 +188,8 @@ def _school(p, hit, G, put):
         return
     g, src, cs = s["g"], f"public/cbb/t/{season} game logs", f"public/cbb/s/{season}"
     row = G.read(f"s/{season}")["players"][i]
-    for k, c in dict(ts="ts", efg="efg", ft="ft", tp3="fg3", twop="fg2", tp3r="tpar", ftr="ftr", usg="usg", ast="ast_pct",
-                     oreb="orb_pct", dreb="drb_pct", stl="stl_pct", blk="blk_pct").items():
-        v = G.rate(season, i, c)
-        put(k, None if v is None else round(v / 100, 4) if k == "ts" else round(v, 1), g, f"{cs} {c}")
+    for k, c in RATES.items():
+        _ours(p, k, c, hit, G, put)
     # Not ours to fill: Torvik's own models, shot spots we do not have that far back, and its turnover
     # rate, which is not our turnover rate (see SOURCE_BREAKS in draft-savant.html).
     for k in ("ortg", "bpm", "obpm", "dbpm", "rimfg", "midfg", "tov", "ator"):
@@ -241,7 +267,7 @@ def correct(players, public=PUBLIC, only=GATES):
             out.append((p, k, old, v, src))
         hit = G.find(p)
         if hit:
-            for name, gate in (("school", _school), ("twop", _twop), ("ator", _ator), ("rates", _rates)):
+            for name, gate in (("school", _school), ("empty", _empty), ("twop", _twop), ("ator", _ator), ("rates", _rates)):
                 if name in only:
                     gate(p, hit, G, put)
         if "bpm" in only:

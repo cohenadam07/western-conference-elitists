@@ -738,7 +738,7 @@ test('a class is projected only until its draft day', () => {
 test('a man with no college season has his listed position, or none', () => {
   const listed = JSON.parse(readFileSync(path.join(ROOT, 'pipeline/basketball/draft_listed_positions.json'), 'utf8')).players
   const noSeason = data.players.filter((p) => p.draft_year <= 2020 && p.gp == null)
-  assert.equal(noSeason.length, 50)
+  assert.equal(noSeason.length, 49)      // 50 until Dec 2026: Dennis Smith Jr. had one at NC State, and his card was blank (B528)
   for (const p of noSeason) assert.equal(p.pos, listed[p.id]?.pos ?? null, `${p.name}: ${p.pos}`)
   const pos = (id) => data.players.find((p) => p.id === id).pos
   assert.deepEqual(['rudy-gobert-2013', 'lamelo-ball-2020', 'giannis-antetokounmpo-2013'].map(pos), ['Big', 'Guard', 'Wing'])

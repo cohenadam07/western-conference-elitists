@@ -402,11 +402,13 @@ class Shim:
             if c is None:
                 continue
             tm = c["team"]
+            # his share is of the rebounds his team's men were credited with, as the NBA counts it: with team rebounds
+            # in the total too, five men on the floor shared 86% of it, not 100% (B539)
             rows.append(dict(PLAYER_ID=r.PLAYER_ID, PLAYER_NAME=r.PLAYER_NAME, TEAM_ID=r.TEAM_ID,
                              TEAM_ABBREVIATION=r.TEAM_ABBREVIATION, GP=r.GP, MIN=r.MIN,
                              PCT_PTS=round(T.safe_div(r.PTS, tm["pts"]), 3),
                              PCT_AST=round(T.safe_div(r.AST, tm["ast"]), 3),
-                             PCT_REB=round(T.safe_div(r.REB, tm["oreb"] + tm["dreb"]), 3),
+                             PCT_REB=round(T.safe_div(r.REB, tm["preb"]), 3),
                              PCT_BLK=round(T.safe_div(r.BLK, tm["blk"]), 3),
                              PCT_FGA=round(T.safe_div(r.FGA, tm["fga"]), 3)))
         return pd.DataFrame(rows)
@@ -500,6 +502,8 @@ class Shim:
             base["PLUS_MINUS"] = a.PTS - a.OPP_PTS
         elif m == "Advanced":
             mins = a.SECONDS / 60.0
+            # Rebound rates count team rebounds, as the NBA's tables and our lineups do (B540, Dec 2026): on the box's
+            # player rebounds alone the league's ORB% read 27.3 beside 30.5 the season before, a fall that never was.
             base["POSS"] = a.POSS
             base["OFF_RATING"] = (100 * a.PTS / a.POSS).round(1)
             base["DEF_RATING"] = (100 * a.OPP_PTS / a.OPP_POSS).round(1)
@@ -509,8 +513,8 @@ class Shim:
             base["EFG_PCT"] = ((a.FGM + 0.5 * a.FG3M) / a.FGA).round(3)
             base["AST_PCT"] = (a.AST / a.FGM).round(3)
             base["AST_TO"] = (a.AST / a.TOV).round(2)
-            base["OREB_PCT"] = (a.OREB / (a.OREB + a.OPP_DREB)).round(3)
-            base["DREB_PCT"] = (a.DREB / (a.DREB + a.OPP_OREB)).round(3)
+            base["OREB_PCT"] = (a.ALL_OREB / (a.ALL_OREB + a.OPP_ALL_DREB)).round(3)
+            base["DREB_PCT"] = (a.ALL_DREB / (a.ALL_DREB + a.OPP_ALL_OREB)).round(3)
             base["TM_TOV_PCT"] = (100 * a.TOV / a.POSS).round(1)
             base["PIE"] = 0.0
         elif m == "Opponent":
@@ -524,11 +528,11 @@ class Shim:
             base["EFG_PCT"] = ((a.FGM + 0.5 * a.FG3M) / a.FGA).round(3)
             base["FTA_RATE"] = (a.FTA / a.FGA).round(3)
             base["TM_TOV_PCT"] = (a.TOV / a.POSS).round(3)
-            base["OREB_PCT"] = (a.OREB / (a.OREB + a.OPP_DREB)).round(3)
+            base["OREB_PCT"] = (a.ALL_OREB / (a.ALL_OREB + a.OPP_ALL_DREB)).round(3)
             base["OPP_EFG_PCT"] = ((a.OPP_FGM + 0.5 * a.OPP_FG3M) / a.OPP_FGA).round(3)
             base["OPP_FTA_RATE"] = (a.OPP_FTA / a.OPP_FGA).round(3)
             base["OPP_TOV_PCT"] = (a.OPP_TOV / a.OPP_POSS).round(3)
-            base["OPP_OREB_PCT"] = (a.OPP_OREB / (a.OPP_OREB + a.DREB)).round(3)
+            base["OPP_OREB_PCT"] = (a.OPP_ALL_OREB / (a.OPP_ALL_OREB + a.ALL_DREB)).round(3)
         else:
             raise NotInCloud(f"LeagueDashTeamStats {m}")
         return {fr: base for fr in frames}

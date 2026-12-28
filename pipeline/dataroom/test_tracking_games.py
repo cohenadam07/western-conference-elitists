@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import nba  # noqa: E402
 
-PG_COLS = ['game_id', 'date', 'player_id', 'player', 'team', 'opponent', 'min']
+PG_COLS = ['game_id', 'date', 'player_id', 'player', 'team', 'opponent', 'min', 'fga', 'fg3a']
 
 
 def setup(rows, check=None, pg_rows=None):
@@ -24,8 +24,8 @@ def setup(rows, check=None, pg_rows=None):
     with gzip.open(os.path.join(d, 'games', '2026-27.json.gz'), 'wt') as g:
         json.dump(doc, g)
     pg = {'schema': 1, 'season': '2026-27', 'through': '2026-12-03', 'columns': PG_COLS, 'rows': pg_rows or [
-        ['g1', '2026-12-01', 1, 'A', 'AAA', 'BBB', 30], ['g2', '2026-12-02', 1, 'A', 'AAA', 'CCC', 25],
-        ['g1', '2026-12-01', 2, 'B', 'BBB', 'AAA', 12], ['g3', '2026-12-03', 2, 'B', 'BBB', 'DDD', 20]]}
+        ['g1', '2026-12-01', 1, 'A', 'AAA', 'BBB', 30, 9, 2], ['g2', '2026-12-02', 1, 'A', 'AAA', 'CCC', 25, 6, 0],
+        ['g1', '2026-12-01', 2, 'B', 'BBB', 'AAA', 12, 3, 0], ['g3', '2026-12-03', 2, 'B', 'BBB', 'DDD', 20, 4, 1]]}
     with gzip.open(os.path.join(d, 'pg.json.gz'), 'wt') as g:
         json.dump(pg, g)
     return d
@@ -86,6 +86,33 @@ def test_never_replaced_by_a_shorter_table():
     for live in ('2026-12-02', '2026-12-01'):       # the same day (corrected rows) or a newer one goes out
         r, m = run(setup(GOOD), live=live)
         assert r and r['through'] == '2026-12-02', m
+
+
+COLS = nba.TG_KEY + ['cs_fgm', 'cs_fga', 'cs_fg3m', 'cs_fg3a', 'cs_pts', 'pu_fgm', 'pu_fga', 'pu_fg3m', 'pu_fg3a', 'pu_pts', 'deflections']
+
+
+def line(game, pid, cs, pu, defl=1):
+    return [game, '2026-12-01', pid, 'A', 'AAA', 'BBB', *cs, *pu, defl]
+
+
+def test_a_blank_three_is_a_zero_only_where_the_box_has_none():
+    # made-up lines in NBA.com's shape: a big with no threes, and a man with threes and a blank
+    rows = [line('g1', 1, [1, 2, None, None, 2], [0, 1, None, None, 0]), line('g1', 2, [1, 2, None, None, 2], [0, 1, 0, 1, 0])]
+    n, off = nba.shot_blanks(rows, COLS, {('g1', 1): (5, 0), ('g1', 2): (7, 3)})
+    assert (n, off) == (4, []), (n, off)
+    assert rows[0] == line('g1', 1, [1, 2, 0, 0, 2], [0, 1, 0, 0, 0]), rows[0]
+    assert rows[1] == line('g1', 2, [1, 2, None, None, 2], [0, 1, 0, 1, 0]), rows[1]
+
+
+def test_a_game_nobody_tracked_is_blank_not_zero():
+    # LAL v DEN, Dec 23 2026 (401910184): every man at zero tries, 182 shots in the box
+    z = [0, 0, None, None, 0]
+    rows = [line('g1', 1, z, z), line('g1', 2, z, z), line('g2', 1, z, z), line('g2', 2, [1, 3, 1, 2, 3], z)]
+    n, off = nba.shot_blanks(rows, COLS, {('g1', 1): (15, 6), ('g1', 2): (4, 0), ('g2', 1): (2, 0), ('g2', 2): (8, 4)})
+    assert off == ['g1'], off
+    assert rows[0] == line('g1', 1, [None] * 5, [None] * 5) and rows[1] == line('g1', 2, [None] * 5, [None] * 5), rows[:2]
+    assert rows[2] == line('g2', 1, [0] * 5, [0] * 5), rows[2]          # tracked, and he had none
+    assert rows[3][6:11] == [1, 3, 1, 2, 3]
 
 
 if __name__ == '__main__':
