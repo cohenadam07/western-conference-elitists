@@ -302,7 +302,7 @@ the three questions to try.
 The worked example is a real answer for a finished season, and the check above calls the
 connector and fails if any number in it, or any of the three questions, stops being true.
 The steps for adding it follow Claude's own help page, which the section links to; if
-Claude renames a menu, the wording to change is step 02 in `AiConnector.jsx`.
+Claude renames a menu, the wording to change is under "Then add it in Claude" in `AiConnector.jsx`.
 
 ### Visual identity
 

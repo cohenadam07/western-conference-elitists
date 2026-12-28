@@ -76,7 +76,7 @@ function App() {
           </Routes>
         </div>
       </main>
-      {!standalone && <Footer />}
+      {!standalone && <Footer short={pathname === '/'} />}
       <Analytics />
     </div>
   )

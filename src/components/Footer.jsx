@@ -23,7 +23,31 @@ const SOCIAL_ICONS = {
   ),
 }
 
-export default function Footer() {
+// The homepage already links to every tool above it, so there the footer is a couple of lines.
+function ShortFooter() {
+  const link = 'inline-block py-2 text-white/85 underline decoration-white/30 underline-offset-4 transition-colors hover:text-gold'
+  return (
+    <footer className="bg-navy-deep text-white">
+      <div className="mx-auto max-w-7xl px-6 py-10 text-sm leading-relaxed text-white/70 lg:px-10">
+        <p>
+          Western Conference Elitists, {new Date().getFullYear()}. Independent scouting and analysis, not
+          affiliated with the NBA, NCAA, or any franchise.
+        </p>
+        <ul className="mt-3 flex flex-wrap gap-x-6">
+          <li><Link className={link} to="/about">About</Link></li>
+          <li><Link className={link} to="/contact">Contact</Link></li>
+          <li><Link className={link} to="/privacy">Privacy</Link></li>
+          {LIVE_SOCIALS.map((s) => (
+            <li key={s.label}><a className={link} href={s.href} target="_blank" rel="noopener">{s.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    </footer>
+  )
+}
+
+export default function Footer({ short = false }) {
+  if (short) return <ShortFooter />
   return (
     <footer className="bg-navy-deep text-white">
       <div className="h-[3px] w-full bg-gold" aria-hidden="true" />

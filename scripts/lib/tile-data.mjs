@@ -1,4 +1,4 @@
-// What is true today, for the homepage tiles (src/components/Gateway.jsx).
+// What is true today, for the homepage (src/components/Gateway.jsx and src/pages/Home.jsx).
 //
 // Each tile used to carry a drawing with made-up bars. Now each one shows a real, current fact
 // from the tool it opens: who is on the All-Savant 1st Team so far, the next UFC card, the
@@ -44,7 +44,7 @@ export function nba(root) {
   const out = buildSavantApi({ data: cur, html: fs.readFileSync(path.join(pub, 'basketball-savant.html'), 'utf8'), valueModel: model, allSavantSlots: readAllSavantSlots(pub) })
   const s = out.seasons[season]
   const by = new Map(s.players.map((p) => [p.id, p]))
-  const rows = s.all_savant[0].map((id) => by.get(id)).filter((p) => p && p.sv).map((p) => ({ name: p.name, value: p.sv[0], show: String(p.sv[0]) }))
+  const rows = s.all_savant[0].map((id) => by.get(id)).filter((p) => p && p.sv).map((p) => ({ id: p.id, name: p.name, value: p.sv[0], show: String(p.sv[0]) }))
   if (rows.length !== 5) return null
   rows.sort((a, b) => b.value - a.value)
   return { label: 'All-Savant 1st Team so far', unit: 'Savant value', season, through: cur.through, rows }

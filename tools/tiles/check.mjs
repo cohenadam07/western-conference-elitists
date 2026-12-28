@@ -1,6 +1,6 @@
 // npm run check:tiles
 //
-// The homepage tiles each show one true, current fact (scripts/lib/tile-data.mjs). This checks
+// The homepage shows one true, current fact for each tool (scripts/lib/tile-data.mjs). This checks
 // every fact against the file its tool reads, so a tile can never say something its tool does
 // not, and that the homepage draws a fact on each tile that has one.
 import { test } from 'node:test'
@@ -88,12 +88,28 @@ test('the coaching tiles print the top of a Leaders board as the page prints it'
   assert.equal(tiles.nflc.rows[0].value, best)
 })
 
-test('the homepage draws a fact on each of those tiles, sorted under six headers', () => {
+test('the homepage shows each of those facts once, and still leads to every tool', () => {
   const jsx = readFileSync(path.join(ROOT, 'src/components/Gateway.jsx'), 'utf8')
-  for (const k of [...KEYS, 'analysis']) assert.equal(jsx.split(`<Live k="${k}" />`).length - 1, 1, `the ${k} tile should draw its fact once`)
-  const heads = [...jsx.matchAll(/<h2 className="gh g-[a-z]+"><span>([^<]+)<\/span>/g)].map((m) => m[1])
-  assert.deepEqual(heads, ['NBA', 'NFL', 'College', 'UFC', 'Games', 'Read'])
-  assert.equal(jsx.split('<a className="card ').length - 1, 18, 'a tile went missing') // 18 with International Savant (Dec 2, 2026)
+  const home = readFileSync(path.join(ROOT, 'src/pages/Home.jsx'), 'utf8')
+  // a list or a set of standings takes the fact by its key; four are drawn in a shape of their own
+  const own = { nba: jsx, nfl: jsx, ufc: jsx, news: home }
+  for (const k of KEYS) {
+    const drawn = own[k] ? own[k].split(`TILE.tiles.${k}`).length - 1 : (jsx.match(new RegExp(` k="${k}"`, 'g')) || []).length
+    assert.equal(drawn, 1, `the ${k} fact should be drawn once`)
+  }
+  // every place the old tiles went (18 of them, Dec 2, 2026) is still one tap from the homepage
+  const all = jsx + home + readFileSync(path.join(ROOT, 'src/components/CompChainBoard.jsx'), 'utf8')
+  for (const to of ['/nba-savant', '/nba-coaching-savant', '/nba-gm-savant', '/nba-draft-savant', '/rankings', '/dynasty', '/international-savant',
+    '/nfl-savant', '/nfl-coaching-savant', '/cbb-savant', '/cbb-coaching-savant', '/cfb-savant', '/ufc-savant', '/comp-chain', '/hoops',
+    '/articles', '/news', '/about']) {
+    assert.ok(new RegExp(`(href|to)="${to}"`).test(all), `the homepage no longer links to ${to}`)
+  }
+})
+
+test('the five faces are the five men named: each photo and link carries his own NBA id', () => {
+  const cur = json('savant-current.json')
+  const nameOf = new Map(cur.data[cur.seasons[0]].players.map((p) => [String(p.id), p.name]))
+  for (const r of tiles.nba.rows) assert.equal(nameOf.get(String(r.id)), r.name)
 })
 
 test('UFC: a card already fought is never the next card (B353)', () => {
