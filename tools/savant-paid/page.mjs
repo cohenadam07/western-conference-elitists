@@ -88,7 +88,7 @@ test('Jokić, 2025-26: the card, every group, both views, both pools, the search
   assert.match(p.words(p.d.getElementById('pvPoolText')), /Bar: percentile against the \d+ players paid closest to him, \$[\d.]+M to \$[\d.]+M, 2025-26\./)
   const q = p.d.getElementById('pvQ'); q.value = 'deflect'; q.dispatchEvent(new p.w.Event('input', { bubbles: true }))
   assert.ok(p.row('defl') && p.d.querySelectorAll('#pvStats .pv-row').length < 4)
-  await p.until('#pvCareer .pv-yr'); assert.ok(p.d.querySelectorAll('#pvCareer .pv-yr').length >= 11)
+  await p.until('#pvPast .pv-yr'); assert.ok(p.d.querySelectorAll('#pvPast .pv-yr').length >= 11 && p.d.querySelectorAll('#pvCareer .pv-pairs .r').length === 5)
   assert.deepEqual(p.errors, [])
 })
 
@@ -123,11 +123,11 @@ test('what the card says about him: rookie deals, the whole league, the address,
   // the season under way: his past seasons are in, how much is said, and this season alone sits beside it
   await at(203999); assert.match(p.words(p.d.querySelector('.pv-crown')), /^Championship value\s*\+\d+\.\d pts\s*\d+(st|nd|rd|th) of \d+\. Put him on a contender in an average center’s place and its chance of a title goes from \d+% to about \d+%, likely between \d+% and \d+%\. Missed games lower this one\.$/)
   { const H = JSON.parse(file('contract-value/own.json'))
-    if (H.teams) assert.match(p.words(p.d.querySelector('.pv-home')), /^Denver’s title chance this season\s*(\d+%|under 1%)\s*(Too low for one player to change much\.|Without him the rest of the way, about (\d+%|under 1%)\. That is \+\d+\.\d pts he adds, \d+(st|nd|rd|th) in the league, likely \+?\d+\.\d to \+\d+\.\d\.)/) }
-  assert.match(p.words(p.d.querySelector('.pv-good')), /^Where this comes from\s*Points added a game, \d+(st|nd|rd|th) of \d+\s*likely \+\d+\.\d to \+\d+\.\d/)
+    if (H.teams) assert.match(p.words(p.d.querySelector('.pv-home')).replace(/The plain average of two numbers\..* none of his others\./, ''), /^Denver’s title chance this season\s*(\d+%|under 1%)\s*(Too low for one player to change much\.|What he adds is our simulation alone: (\d+%|under 1%) with him, about (\d+%|under 1%) without him the rest of the way\. That is \+\d+\.\d pts he adds, \d+(st|nd|rd|th) in the league, likely \+?\d+\.\d to \+\d+\.\d\.)/) }
+  assert.match(p.words(p.d.querySelector('.pv-good')), /^How good he is\s*Points added a game, \d+(st|nd|rd|th) of \d+\s*likely \+\d+\.\d to \+\d+\.\d/)
   assert.match(p.words(p.d.querySelector('.pv-good .pv-made')), /His lineups beyond it/)
   assert.match(p.words(p.d.querySelector('.pv-o1')), /On this season alone\s*\$[\d.]+M\s*Worth counts his past seasons too, because \d+ games are too few to settle a shooting percentage\. The evidence on him is \d+% this season, \d+% last season/)
-  assert.match(p.words(p.d.querySelector('.pv-how')), /The season under way\..*one last season 30%, two seasons ago 12% and three ago 5%/)
+  assert.match(p.words(p.d.getElementById('pvSec_howplayer')), /The season under way\..*one last season 30%, two seasons ago 12% and three ago 5%/)
   // next season's option: "if" only while it is still open (Tristan da Silva's, Tre Jones's, Towns's; the contract file decides)
   for (const id of [1641783, 1630200, 1626157]) {
     const y = JSON.parse(file(`contracts/p/${id}.json`)).years.find((x) => x.season === '2027-28' && x.salary)
@@ -155,28 +155,24 @@ test('a new deal: the length, what moves it, the older seasons and the board', a
   await p.until('#pvStats .pv-row'); p.w.setSeason(NOW)
   if (F.wait) return assert.match(p.words(), /starts once teams have played 10 games/)
   await p.until('#pvDealTop')
-  const say0 = (n) => '$' + (F.players[203999].w.slice(0, n).reduce((a, b, i) => a + b * F.caps[i], 0) / n / 1e6).toFixed(0) + 'M'
-  assert.ok(top().startsWith(`${say0(3)}a year on a new 3-year deal`), top())
-  assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy').length, 5); assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy.out').length, 2)
-  p.tap('[data-pv=deal][data-v="1"]')
-  assert.ok(top().startsWith(`${say0(1)}for a new 1-year deal`), top()); assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy.out').length, 4)
-  assert.equal(p.d.querySelector('[data-pv=deal][data-v="1"]').getAttribute('aria-pressed'), 'true')
-  p.tap('[data-pv=deal][data-v="3"]')
+  // every length in sight at once, by hand from the published file, and the sentence is about the three-year one
+  const say0 = (id, n) => '$' + (F.players[id].w.slice(0, n).reduce((a, b, i) => a + b * F.caps[i], 0) / n / 1e6).toFixed(0) + 'M', lens = () => [...p.d.querySelectorAll('#pvDealTop .pv-len')].map((r) => p.words(r))
+  assert.ok(top().startsWith(`About ${say0(203999, 3)} a year on a new 3-year deal.`), top())
+  assert.deepEqual(lens(), [1, 2, 3, 4, 5].map((n) => `${n} year${n > 1 ? 's' : ''}${say0(203999, n)}`))
+  assert.equal(p.d.querySelectorAll('#pvDeal .pv-dy').length, 5)
   assert.match(p.words(p.d.getElementById('pvDeal')), /Age\d+ now, against the same player at 27−\$/)
   assert.ok(p.d.querySelectorAll('.pv-look tbody tr').length >= 12)
   // big samples over small ones: what became of players whose short season was worse than the full one before it, as tested
   const S = F.tested.short, much = (v) => `${Math.abs(v).toFixed(1)}`
   assert.ok(p.words(p.d.querySelector('.pv-priced')).includes(`We checked ${S[0]} players whose short season was a point or more worse than the full one before it. The next season they landed in between, ${much(S[3])} points per 100 ${S[3] < 0 ? 'below' : 'above'} the average at their position. The short season had said ${much(S[1])} below, the full one ${much(S[2])} above, and the forecast ${much(S[4])} ${S[4] < 0 ? 'below' : 'above'}.`), p.words(p.d.querySelector('.pv-priced')).slice(0, 900))
   assert.ok(S[1] < 0 && S[2] > 0)
-  // one live card in 25, the shortest and the longest deal: whole sentences and numbers
+  // one live card in 25: whole sentences and numbers, for every length
   for (const x of JSON.parse(file('savant-current.json')).data[NOW].players.filter((_, i) => i % 25 === 0)) {
     p.w.selectPlayer(x.id)
     await p.until(() => p.d.getElementById('pvDealTop') && p.w.location.search.startsWith(`?p=${x.id}&`) && !/Loading pay/.test(p.words()), x.name)
-    for (const n of ['1', '5']) {
-      p.tap(`[data-pv=deal][data-v="${n}"]`)
-      for (const c of p.d.querySelectorAll('.pv-o0,.pv-o3')) assert.ok(!/NaN|undefined|null|Infinity|\[object|-\$/.test(p.words(c)), `${x.name}: ${p.words(c)}`)
-      assert.match(top(), /^(About the minimum|\$[\d.]+[MK])(a year on|for) a new \d-year deal/)
-    }
+    for (const c of p.d.querySelectorAll('#pvDealTop,.pv-o0,.pv-o3')) assert.ok(!/NaN|undefined|null|Infinity|\[object|-\$/.test(p.words(c)), `${x.name}: ${p.words(c)}`)
+    assert.match(top(), /^About (the minimum|\$[\d.]+[MK] a year) on a new 3-year deal\./)
+    const L = lens(); assert.ok(L.length === 5 && L.every((s, i) => new RegExp(`^${i + 1} years?(minimum|\\$[\\d.]+[MK])$`).test(s)), `${x.name}: ${L.join()}`)
   }
   // a good young regular who lost most of a season: a gap no bigger than its own error is not called one
   const cur = JSON.parse(file('savant-current.json')).data[NOW].players, hurt = cur.find((x) => F.players[x.id]?.lost)
@@ -228,38 +224,32 @@ test('the whole contract: what is left on it, an extension that has not started,
   assert.match(card(), /His extension, not started yet/); assert.ok(card().includes(`pays ${m(t.y.reduce((a, y, i) => a + (i >= t.x ? now_(y, i) : 0), 0))}`) && card().includes(`pays ${m(t.y.reduce((a, y, i) => a + (i < t.x ? still(y, i) : 0), 0))}`), card())
   assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(card()), card())
   // one label opens the tab, with the two numbers behind it (Adam, Dec 27 2026), and they are the ones the card below gives
-  const first_ = p.d.querySelector('#vtab .pv-card'), top = p.words(first_)
+  const first_ = p.d.querySelector('#vtab .pv-card'), top = p.words(first_) + ' ' + p.words(p.d.getElementById('pvSec_call'))
   assert.ok(first_.classList.contains('pv-call') && Object.values(p.w.SavantPaid.CALLED).includes(first_.querySelector('.pv-cl').textContent), top)
   const said = top.match(/orth about \$(\d+)M a season through ([\d-]+), paid \$(\d+)M\. Ranks \d+(?:st|nd|rd|th) of \d+ contracts/)
   assert.ok(said && said[1] === gives && said[3] === costs && said[2] === t.y.length + 2025 + '-' + String((t.y.length + 2026) % 100).padStart(2, '0'), top)
   assert.ok(first_.querySelectorAll('.pv-cs i').length === 7 && first_.querySelectorAll('.pv-cs .on').length === 1 && !/NaN|undefined|null/.test(top), top)
   // the page's first card, above this season and the new deal
   assert.ok(p.d.querySelector('#vtab .pv-o0').contains(p.d.getElementById('pvWhole')))
-  // the lists. Each season by itself first, this one to start with, rookies by the same rule as everyone; then every season left together
+  // the list. This season by itself first, rookies by the same rule as everyone; then every season left together. Five from each end, and him where he stands
   const list = () => [...p.d.querySelectorAll('#pvList .pv-peer')], dollars = (x) => +x.replace(/[^\d.]/g, '') * (/K/.test(x) ? 0.001 : 1) * (/−/.test(x) ? -1 : 1), net = (b) => dollars(b.querySelector('.m b').textContent)
-  const at = () => p.words(p.d.getElementById('pvList'))
-  assert.equal(p.d.querySelector('[data-pv=yr][data-v="0"]').getAttribute('aria-pressed'), 'true')
-  for (const [k, said] of [['0', /this season alone.*Nothing from later years is in it\. Rookies are priced like everyone else/], ['2', / alone, on what the player should be by then/]]) {
-    p.tap(`[data-pv=yr][data-v="${k}"]`); assert.match(at(), said)
-    // by hand from the files: that season's salary against its cap, in today's dollars, and what is written beside it adds up. The page rounds to a million
-    const rows = list().slice(0, 10), y = `${+NOW.slice(0, 4) + +k}-${String((+NOW.slice(2, 4) + +k + 1) % 100).padStart(2, '0')}`, all = rows.map(net)
-    assert.ok(all.length === 10 && all.every((x, i) => x < 0 && (!i || x >= all[i - 1])), all.join())
-    rows.forEach((b) => { const [, w, c] = b.querySelector('small').textContent.match(/worth (−?\$[\d.]+[MK]?), paid (\$[\d.]+[MK]?)/), row = F.terms[b.dataset.go]?.y[k], own = +k ? (row[0] * cap) / F.caps[k - 1] : JSON.parse(file(`contracts/s/${NOW}.json`)).players[b.dataset.go][0]
-      assert.ok(Math.abs(dollars(c) - own / 1e6) <= 0.51 && Math.abs(dollars(w) - dollars(c) - net(b)) <= 1.1 && b.querySelector('.m').textContent.startsWith(y), b.textContent) })
+  const rank = (b) => +b.querySelector('.k').textContent, said_ = () => p.words(p.d.querySelector('#pvList .pv-say1')), how = p.words(p.d.getElementById('pvSec_list'))
+  assert.match(how, /this season alone.*Nothing from later years is in it\. Rookies are priced like everyone else/)
+  const nets = { 0: p.w.SavantPaid.oneSeason, all: p.w.SavantPaid.wholeDeals }
+  for (const k of ['0', 'all']) {
+    if (k === 'all') p.tap('[data-pv=yr][data-v=all]')
+    assert.equal(p.d.querySelector(`[data-pv=yr][data-v="${k}"]`).getAttribute('aria-pressed'), 'true')
+    const rows = list(), me = rows.filter((b) => b.classList.contains('me')), all = rows.map(net), r = rows.map(rank), n = +(said_().match(/ of (\d+)\./) || how.match(k === 'all' ? /than a short one\. (\d+) contracts/ : /(\d+) contracts\./))[1]
+    assert.ok(typeof nets[k] === 'function' && me.length === 1 && rows.length <= 11 && rows.length >= 10, `${k}: ${rows.length}`)
+    assert.ok(all.every((x, i) => !i || x <= all[i - 1] + 0.051) && all.slice(0, 5).every((x) => x > 0) && all.slice(-5).every((x) => x < 0), `${k}: ${all.join()}`)
+    assert.deepEqual([...r.slice(0, 5), ...r.slice(-5)], [1, 2, 3, 4, 5, n - 4, n - 3, n - 2, n - 1, n]); assert.ok(r.every((x, i) => !i || x > r[i - 1]), r.join())
+    // the sentence says what his row says
+    assert.ok(new RegExp(` is ${rank(me[0])}(st|nd|rd|th) of ${n}\\.`).test(said_()) && (/about even/.test(said_()) ? Math.abs(net(me[0])) < 0.55 : / behind /.test(said_()) === net(me[0]) < 0), said_())
+    // by hand from the files, this season: his salary, and what is written beside it adds up. The page rounds to a million
+    if (k === '0') rows.forEach((b) => { const [, w, c] = b.querySelector('small').textContent.match(/worth (−?\$[\d.]+[MK]?), paid (\$[\d.]+[MK]?)/), own = JSON.parse(file(`contracts/s/${NOW}.json`)).players[b.dataset.go][0]
+      assert.ok(Math.abs(dollars(c) - own / 1e6) <= 0.51 && Math.abs(dollars(w) - dollars(c) - net(b)) <= 1.1, b.textContent) })
+    assert.ok(rows.every((b) => /^worth −?\$[\d.]+[MK]?/.test(b.querySelector('small').textContent)), 'every contract in the list says what it is worth, not only the difference')
   }
-  p.tap('[data-pv=yr][data-v=all]'); assert.match(at(), /contracts/)
-  // worst first, then best, then without the deals the league prices; a tap opens the player
-  const down = list().slice(0, 10).map(net); assert.ok(down.length === 10 && down.every((x, i) => x < 0 && (!i || x >= down[i - 1])), down.join())
-  assert.equal(list().filter((b) => b.classList.contains('me')).length, 1, 'he is in the list, wherever he stands')
-  assert.ok(list().every((b) => /^worth −?\$[\d.]+[MK]?/.test(b.querySelector('small').textContent)), 'every contract in the list says what it is worth, not only the difference')
-  p.tap('[data-pv=end][data-v=best]')
-  const up = list().slice(0, 10).map(net); assert.ok(up.every((x, i) => x > 0 && (!i || x <= up[i - 1])), up.join())
-  assert.equal(p.d.querySelector('[data-pv=end][data-v=best]').getAttribute('aria-pressed'), 'true')
-  p.tap('[data-pv=who][data-v=own]')
-  const own = list().slice(0, 10).map(net); assert.ok(own[0] <= up[0] && own.every((x, i) => x > 0 && (!i || x <= own[i - 1])), own.join())
-  // against contracts that pay like his: about forty, by the season
-  p.tap('[data-pv=who][data-v=like]'); const like = list().slice(0, 10).map(net)
-  assert.ok(like.every((x, i) => !i || x <= like[i - 1]) && /worth \$\d+M, paid \$\d+M a year/.test(p.words(list()[0])) && /^a season/.test(list()[0].querySelector('.m').textContent) && /4\d contracts paying about what his does/.test(p.words(p.d.getElementById('pvList'))), p.words(p.d.getElementById('pvList')))
   const go = list().find((b) => !b.disabled && !b.classList.contains('me')).dataset.go; p.tap(`#pvList [data-go="${go}"]`)
   await p.until(() => p.w.location.search.startsWith(`?p=${go}&`), 'the player tapped')
   assert.deepEqual(p.errors, [])
@@ -289,11 +279,9 @@ test('injuries ignored: the switch, every number it changes, and back again', as
   p.tap('#pvInj [role=switch]'); await p.until('#pvInj.off')
   assert.ok(ignored() && /injuries ignored/.test(text('.pv-call')), 'the switch is on, and the label at the top says so')
   assert.ok(text('#pvWhole').includes(`Injuries ignored. With them counted: ${before}`) && net() !== before, text('#pvWhole'))
-  assert.match(all(), /worth \$[\d.]+M if nobody had been hurt/); assert.match(text('#pvInj'), /What if nobody had been hurt\?.*for him\. How good he is when he plays stays the same/)
-  assert.ok(text('#pvList') !== list && /Injuries ignored:/.test(text('#pvList')) && text('#pvDealTop') !== deal && /Injuries ignored/.test(text('#pvDealTop')))
+  assert.match(all(), /worth \$[\d.]+M if nobody had been hurt/); assert.match(text('#pvSec_inj'), /What if nobody had been hurt\?.*for him\. How good he is when he plays stays the same/)
+  assert.ok(text('#pvList') !== list && /Injuries ignored:/.test(text('#pvSec_list')) && text('#pvDealTop') !== deal && /Injuries ignored/.test(text('#pvDealTop')))
   assert.equal(text('.pv-good'), good, 'how good he is does not move')
-  p.tap('[data-pv=deal][data-v="5"]'); assert.match(text('#pvDealTop'), /5-year deal.*Injuries ignored/)
-  p.tap('[data-pv=end][data-v=best]'); assert.match(text('#pvList'), /Injuries ignored:/)
   assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(all()), all())
   p.tap('#pvInj [role=switch]'); await p.until(() => !p.d.querySelector('#pvInj.off'), 'back')
   assert.equal(p.d.getElementById('pvWhole').innerHTML, was)
@@ -315,7 +303,7 @@ test('four tabs for someone who knows nothing: few words, one picture a question
   const seen = () => {
     const c = p.d.getElementById('vtab').cloneNode(true)
     many('details:not([open])', c).forEach((d) => [...d.children].forEach((x) => { if (x.tagName !== 'SUMMARY') x.remove() }))
-    many('[hidden], .pv-dy small', c).forEach((x) => x.remove())
+    many('[hidden]', c).forEach((x) => x.remove())
     return many('*', c).flatMap((e) => [...e.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent)).join(' ').trim().split(/\s+/).length
   }
   const M = (x) => +x.replace(/[^\d.]/g, '') * (/K/.test(x) ? 1e3 : /B/.test(x) ? 1e9 : /M/.test(x) ? 1e6 : 1)
@@ -330,6 +318,13 @@ test('four tabs for someone who knows nothing: few words, one picture a question
       assert.deepEqual(many('#vtab [role=tabpanel]').filter((e) => !e.hidden).map((e) => e.id), ['pvPane_' + k])
       assert.equal(one('[data-vt][aria-selected=true]').dataset.vt, k)
       assert.ok(seen() < 260, `${id} ${k}: ${seen()} words before a tap`)
+      // one line opens on a tab, closed to start with, and nothing inside it opens again but a stat's own explainer (Adam, Dec 28 2026: "there's too many drop downs")
+      const lines = many(`#pvPane_${k} details`)
+      assert.ok(lines.length <= 1 && lines.every((e) => !e.querySelector('details') && (!e.open || k === 'stats' && !one('.pv-pr'))), `${id} ${k}: ${lines.length} lines that open`)
+      assert.equal(many('#vtab details').length, many('#vtab [role=tabpanel] details').length, 'none outside the tabs')
+      assert.ok(many(`#pvPane_${k} select, #pvPane_${k} [aria-expanded]:not(.pv-rl)`).length === 0, 'and no menu')
+      // and no more than one choice to make in sight: injuries on the first, this season or all of them on the last
+      const picks = many(`#pvPane_${k} [data-pv]`).filter((e) => !e.closest('details')).map((e) => e.dataset.pv); assert.ok(new Set(picks).size <= 1 && picks.length <= 2, `${id} ${k}: ${picks.join()}`)
     }
     // the sentence over the bars says what the bars show: which seasons he is worth more in, by 3% of the cap or more
     const rows = many('#pvAsk_deal .pv-pairs .r').map((r) => { const [a, b] = many('p b', r).map((x) => M(x.textContent)); return b - a }), say = one('#pvAsk_deal .pv-say1')?.textContent || ''
@@ -357,15 +352,13 @@ test('four tabs for someone who knows nothing: few words, one picture a question
   assert.ok(shown.deal > 3 && shown.squares > 3 && shown.price > 3, JSON.stringify(shown))
   // the arrow keys move between tabs, round the end; the tab stays put on the next player, as does a line he opened
   const key = (from, k) => one(`[data-vt=${from}]`).dispatchEvent(new p.w.KeyboardEvent('keydown', { key: k, bubbles: true }))
-  p.w.selectPlayer(1628369); await p.until(() => p.w.location.search.startsWith('?p=1628369&') && one('#pvSec_title'), 'back')
+  p.w.selectPlayer(1628369); await p.until(() => p.w.location.search.startsWith('?p=1628369&') && one('#pvMore_player'), 'back')
   p.tap('[data-vt=deal]'); key('deal', 'ArrowLeft'); assert.ok(!one('#pvPane_league').hidden && one('#pvPane_deal').hidden)
   key('league', 'ArrowRight'); assert.ok(!one('#pvPane_deal').hidden)
-  assert.ok(many('#vtab .pv-sec').every((e) => !e.open), 'every line of exact numbers starts closed')
-  p.tap('[data-vt=player]'); p.tap('#pvSec_title > summary')
-  await p.until(() => one('#pvSec_title').open, 'opened'); await wait(60)
-  p.tap('.pv-dig'); assert.ok(p.d.getElementById('vtab').classList.contains('pv-digits') && one('.pv-dig').getAttribute('aria-expanded') === 'true')
-  p.w.selectPlayer(203999); await p.until(() => p.w.location.search.startsWith('?p=203999&') && one('#pvSec_title'), 'the next player')
-  assert.ok(one('#pvSec_title').open && !one('#pvPane_player').hidden)
+    p.tap('[data-vt=player]'); p.tap('#pvMore_player > summary')
+  await p.until(() => one('#pvMore_player').open, 'opened'); await wait(60)
+  p.w.selectPlayer(203999); await p.until(() => p.w.location.search.startsWith('?p=203999&') && one('#pvMore_player'), 'the next player')
+  assert.ok(one('#pvMore_player').open && !one('#pvPane_player').hidden)
   // a point's price by hand, from the published files: pay so far over points so far, his own and the middle one of the men paid closest to him
   const pays = JSON.parse(file(`contracts/s/${NOW}.json`)).players, played = p.w.SavantPaid.teamGames(cur), closest = p.words(one('#pvAsk_stats')).match(/middle of the (\d+) players paid closest to him, \$(\d+)M to \$(\d+)M/)
   const each = (x) => { const q = x.m.pts?.season, pts = q?.v * q?.n / 75; return pts ? (pays[x.id][0] * played[x.team]) / 82 / pts : Infinity }
@@ -401,7 +394,8 @@ test('files missing, late or held back: nothing false is shown', async () => {
   for (const [f, says] of [[{ season: NOW, hold: 'test' }, /failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, /starts once teams have played 10 games/], [null, null], [new Error('offline'), null]]) {
     const n = await visit('?p=2544&tab=value', (x) => (x === 'contract-value/forecast.json' ? f : undefined))
     await n.until('#pvStats .pv-row')
-    if (says) assert.match(n.words(n.d.querySelector('.pv-o0')), says); else assert.ok(!n.d.querySelector('.pv-o0'))
+    const next = n.d.getElementById('pvAsk_next'); assert.ok(!n.d.querySelector('.pv-o0'))
+    if (says) assert.match(n.words(next), says); else assert.ok(!next)
     assert.ok(!n.d.getElementById('pvDealTop') && /paid \$/.test(n.words()))
     assert.deepEqual(n.errors, [])
   }
@@ -412,18 +406,23 @@ test('files missing, late or held back: nothing false is shown', async () => {
     assert.ok(!n.d.querySelector('.pv-home') && n.d.querySelector('.pv-crown')); if (says) assert.match(n.words(n.d.querySelector('.pv-title')), says)
     assert.deepEqual(n.errors, [])
   }
-  // the betting markets' chance beside ours, with its date and source; an old board, another season's, or none, and only ours shows
+  // his team's title chance: halfway between ours and the betting markets', both under it, with the date and source; with an old board or none, ours alone. What he adds never moves
   { const H = JSON.parse(file('contract-value/own.json')), day = (back) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10)
     const team = H.teams && Object.entries(H.teams).sort((a, b) => b[1].odds - a[1].odds)[0][0], id = team && H.teams[team].first.id
     const board = (back) => ({ season: NOW, day: day(back), source: 'The Odds API', url: 'https://the-odds-api.com/', books: ['DraftKings', 'FanDuel'], teams: { [team]: 0.253 } })
+    const adds = []
     for (const [f, shown] of team ? [[board(0), 1], [board(4), 0], [new Error('offline'), 0]] : []) {
       const n = await visit(`?p=${id}&tab=value`, (x) => (x === 'contract-value/market.json' ? f : undefined))
       await n.until('#pvStats .pv-row')
-      const bar = n.d.querySelector('#pvAsk_title .pv-mkt'), home = n.words(n.d.querySelector('.pv-home'))
+      const ours = H.teams[team].odds, pct = (v) => `${Math.round(100 * v)}%`, bar = n.d.querySelector('#pvAsk_title .pv-mkt'), top = n.words(n.d.getElementById('pvOdds')), home = n.words(n.d.querySelector('.pv-home'))
       assert.equal(!!bar, !!shown, JSON.stringify(f)); assert.equal(/Betting markets/.test(home), !!shown)
-      if (shown) { assert.match(n.words(bar), /^What betting markets say, [A-Z][a-z]{2} \d+25%$/); assert.match(home, /Betting markets give .+ 25%: the middle of DraftKings, FanDuel on [A-Z][a-z]{2} \d+, with the bookmakers’ cut taken out, from The Odds API\. Our number does not use theirs\./) }
+      assert.equal(top, shown ? `${pct((ours + 0.253) / 2)}halfway between these two` : `${pct(ours)}from our simulation of the season`)
+      assert.ok(home.includes(`this season${pct(shown ? (ours + 0.253) / 2 : ours)}`) && home.includes(`What he adds is our simulation alone: ${pct(ours)} with him`), home)
+      if (shown) { assert.match(n.words(bar), /^Betting markets, [A-Z][a-z]{2} \d+25%$/); assert.match(n.words(bar.previousElementSibling), new RegExp(`^Our simulation${pct(ours)}$`)); assert.match(home, /The plain average of two numbers\. Our simulation: \d+%\. Betting markets: 25%, the middle of DraftKings, FanDuel on [A-Z][a-z]{2} \d+, with the bookmakers’ cut taken out, from The Odds API\. The markets are in this one number only/) }
+      adds.push(home.match(/That is .+? he adds/)[0])
       assert.deepEqual(n.errors, [])
-    } }
+    }
+    assert.equal(new Set(adds).size, team ? 1 : 0) }
   // Savant value fails to load: the pay stands, and the page says what is missing
   const e = await visit('?p=2544&tab=value', (f) => (f === 'savant-value.json' ? null : undefined))
   await e.until('#vtab .pv-lead')

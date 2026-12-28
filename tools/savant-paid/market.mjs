@@ -100,9 +100,20 @@ test('the page shows it for three days, for this season, for a team that has one
   for (const [m, t, s, d] of [[M, 'SAS', '2026-27', '2026-12-31T00:00:00Z'], [M, 'SAS', '2027-28', '2026-12-27T18:00:00Z'], [M, 'XXX', '2026-27', '2026-12-27T18:00:00Z'], [null, 'SAS', '2026-27', '2026-12-27T18:00:00Z'], [{ season: '2026-27' }, 'SAS', '2026-27', '2026-12-27T18:00:00Z']]) assert.equal(SP.marketOdds(m, t, s, at(d)), null)
 })
 
-test('the markets are shown, never used: nothing else in the pipeline or the math reads them', () => {
+test('the title chance shown first: halfway between ours and the markets, by hand, and ours alone without a board to trust', () => {
+  const M = { season: '2026-27', day: '2026-12-27', source: 'The Odds API', url: 'u', books: ['A', 'B'], teams: { BOS: 0.11, UTA: 0 } }, at = (d) => Date.parse(d), noon = at('2026-12-27T12:00:00Z')
+  const n = SP.titleNow(0.202, M, 'BOS', '2026-27', noon)
+  assert.ok(Math.abs(n.odds - 0.156) < 1e-12); assert.equal(n.ours, 0.202); assert.deepEqual(n.market, SP.marketOdds(M, 'BOS', '2026-27', noon))
+  assert.equal(SP.titleNow(0.001, M, 'UTA', '2026-27', noon).odds, 0.0005)
+  for (const [m, t, s, d] of [[M, 'BOS', '2026-27', '2026-12-31T00:00:00Z'], [M, 'BOS', '2027-28', '2026-12-27T12:00:00Z'], [M, 'XXX', '2026-27', '2026-12-27T12:00:00Z'], [null, 'BOS', '2026-27', '2026-12-27T12:00:00Z']]) assert.deepEqual(SP.titleNow(0.202, m, t, s, at(d)), { odds: 0.202, ours: 0.202, market: null })
+})
+
+test('the markets are in that one number and nothing else: no pipeline, worth, grade, Lab or connector file reads them', () => {
   for (const f of readdirSync(CV).filter((x) => x.endsWith('.py') && !['market.py', 'gate.py'].includes(x))) assert.ok(!/market\.json|import market\b/.test(readFileSync(path.join(CV, f), 'utf8')), f)
-  assert.equal(text('public', 'savant-paid.js').match(/marketOdds/g).length, 3, 'the reader and its export, and no caller')
+  const math = text('public', 'savant-paid.js'), tab = text('public', 'savant-paid-tab.js')
+  assert.equal(math.match(/marketOdds\b/g).length, 4, 'the reader, its export, and titleNow'); assert.equal(math.match(/titleNow\b/g).length, 4, 'named in the reader’s note, written once, exported, and called by nothing here')
+  assert.equal(tab.match(/SP\.titleNow\(/g).length, 2, 'the headline and the same number in the full math'); assert.ok(!/marketOdds/.test(tab))
+  for (const f of ['api/_value.js', 'scripts/lib/savant-api-contract.mjs', 'scripts/lib/lab-contracts.mjs']) assert.ok(!/market\.json|titleNow|marketOdds/.test(text(...f.split('/'))), f)
   // one alarm of its own, after ours, and the bot commits the file when there is one
   const gate = text('pipeline', 'basketball', 'contract_value', 'gate.py'), sh = text('pipeline', 'basketball', 'cloud_run.sh'), yml = text('.github', 'workflows', 'basketball-savant-cloud.yml')
   assert.match(gate, /a, b, c = run\(\), run_deals\(\), run_own\(\)[^\n]*\n    run_market\(\)\n    sys\.exit\(a or b or c\)/)

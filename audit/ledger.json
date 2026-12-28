@@ -1742,9 +1742,9 @@
   },
   {
     "id": "nba.value betting markets' title chance (Value tab)",
-    "definition": "The betting markets' chance of the title for his team, shown beside ours and used in nothing (contract_value/market.py). Each sportsbook: 1 / decimal odds for every team, divided by their sum, so the bookmaker's cut comes off every team in proportion. Each team: the middle of the books, divided by the sum again so the 30 add to 100%.",
+    "definition": "The betting markets' chance of the title for his team (contract_value/market.py). Shown beside ours, and half of the title chance in the row below; used in nothing else. Each sportsbook: 1 / decimal odds for every team, divided by their sum, so the bookmaker's cut comes off every team in proportion. Each team: the middle of the books, divided by the sum again so the 30 add to 100%.",
     "covers": "The season under way, until the regular season ends. DraftKings, FanDuel, BetMGM and BetRivers, whichever have a full board (25 teams or more, prices seen within a day); two at least. Shown for three days after the last good board, then gone.",
-    "inputs": "The Odds API (the-odds-api.com, free plan, terms allow showing its odds on a website), sport basketball_nba_championship_winner, once a day. Only the figure above is kept in public/contract-value/market.json, not a book's own prices",
+    "inputs": "The Odds API (the-odds-api.com, free plan, terms allow showing its odds and values derived from them on a website), sport basketball_nba_championship_winner, once a day. Only the figure above is kept in public/contract-value/market.json, not a book's own prices",
     "second_calc": "tools/savant-paid/market-second.mjs, run on every board before it is written: the same figure in another language and order, every team within .002 of a point",
     "totals": "30 teams, 100% within .1; a book whose prices add to 100% or less, or 160% or more, is left out",
     "cases": "market.mjs: two books worked by hand (a third and a fifth give 26.7%), a stale book, a book that leaves teams out, one far from the rest, an unknown team, one book alone, four nights in a row with failures, the key never printed",
@@ -1753,6 +1753,24 @@
     "checks": [
       "tools/savant-paid/market.mjs",
       "tools/savant-paid/market-second.mjs",
+      "tools/savant-paid/page.mjs"
+    ],
+    "bugs": [
+      "none"
+    ]
+  },
+  {
+    "id": "nba.value title chance of his team, the number shown first (Value tab; GM Savant shows the same one)",
+    "definition": "(ours + the markets') / 2, for his team's chance of this season's title (savant-paid.js titleNow). Ours is `now` in the row on what he adds to his own team; the markets' is the row above. With no market number for this season from the last three days, ours alone, and the page says which it is. The half is set, not fitted (Adam, Dec 28 2026, on 20% for Boston: \"it seems pretty bold\"). For showing only: what he adds, worth and every grade read ours. The connector and WCE Lab give what he adds, from our simulation, and the connector says so.",
+    "covers": "The season under way, from 10 games for every team to the end of the regular season",
+    "inputs": "public/contract-value/own.json and market.json",
+    "second_calc": "page.mjs works the headline out from the two files and reads it off the page",
+    "totals": "Both halves add to 100% over the 30 teams, so this does too",
+    "cases": "market.mjs, by hand: .202 and .110 give .156; an old board, another season's, a team not on it, or none give ours",
+    "outside": "The eventual champion's odds about Jan 1, 17 seasons since 2009-10 (typed from one public table for this comparison, not stored in the site). Log score, lower is better: average 1.67 to 1.73, ours 1.66, bookmakers 1.77 to 1.89, over cuts of 15 to 30%. Average less ours +.01 to +.07, standard error .07: a tie. Average less bookmakers -.09 to -.16, standard error .08. Without Toronto 2018-19 (ours 44%, the odds 12% before the cut) average less ours is -.02 to +.04 and less bookmakers -.04 to -.10, standard error .06. That table lists champions only. With losers counted, on 14 past seasons after 28 games and game-line strengths run through our simulation in place of futures: ours 1.557, lines 1.599, average 1.568. So it is chosen because it is no worse than ours and less bold, not because it is proven better. Files: round-twenty-two-blend in the project's contract-value folder",
+    "gate": "Each half has its own (own_title.py, market.py)",
+    "checks": [
+      "tools/savant-paid/market.mjs",
       "tools/savant-paid/page.mjs"
     ],
     "bugs": [
