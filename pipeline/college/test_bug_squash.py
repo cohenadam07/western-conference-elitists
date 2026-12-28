@@ -608,6 +608,41 @@ class B524Level(unittest.TestCase):
         AJ, v = self.values(df, c)
         self.assertTrue(AJ.level_gate(df, c, {"pts": v["pts"] * 1.06}))
 
+    def test_a_season_that_never_recorded_a_stat_has_no_value_for_it(self):
+        """2009-10 has no play-by-play: nobody has a shot at the rim on record. The rebuild stopped on it (Dec 28 2026)."""
+        import adjust as AJ
+        key = next(k for k, (n, d) in AJ.RATE.items() if d not in ("poss",) and "rim" in k)
+        df, c = self.frame()
+        for k in AJ.RATE[key]:
+            c[k] = 0.0
+        v = AJ.reg_values(df, c, ["pts", key])[0]
+        self.assertTrue(v[key].isna().all())
+        self.assertTrue(v["pts"].notna().all())
+        self.assertEqual(AJ.level_gate(df, c, v), [])
+
+
+class B530AuditCountsThePass(unittest.TestCase):
+    """The publish check on shots must count an assist on a shot whose shooter ESPN deleted, and still see a wrong row."""
+
+    def counts(self):
+        import tempfile
+        from unittest import mock
+        import pandas as pd
+        import audit_shotstats as AU
+        shot = dict(gid="1", g=0, team="9", made=1, fam="layup", pb=0, tr=0, three=0, zone="rim")
+        S = pd.DataFrame([dict(shot, eid=None, ast="20"), dict(shot, eid="10", ast="20")])      # made up
+        P = pd.DataFrame([dict(gid="1", eid=e, team="9") for e in ("10", "20")])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(AU.SZ, "OUT", d):
+            os.makedirs(os.path.join(d, "x"))
+            S.to_pickle(os.path.join(d, "x", "shots.pkl"))
+            P.to_pickle(os.path.join(d, "x", "pg.pkl"))
+            return AU.shot_counts("x")
+
+    def test_both_assists_are_the_passers(self):
+        c = self.counts()
+        self.assertEqual(c.loc[("1", "20", 0), "ast_rim"], 2)
+        self.assertNotIn("None", c.index.get_level_values("eid"))
+
 
 class B530DeletedShooter(unittest.TestCase):
     """Plays as ESPN wrote them for Pittsburgh and Saint Louis in 2022-23: a deleted man is named, his id is not there."""

@@ -84,7 +84,9 @@ def shot_counts(season):
     d = os.path.join(SZ.OUT, season)
     S = pd.read_pickle(os.path.join(d, "shots.pkl"))
     P = pd.read_pickle(os.path.join(d, "pg.pkl"))[["gid", "eid", "team"]]
-    S = S[S.eid.notna()].copy()
+    # B530: a shot whose shooter ESPN deleted has no shooter, and its assist is still the passer's. Only the shooter's
+    # own counts leave it out; dropping it before the assists were counted read as an assist too many on his row
+    S = S.assign(named=S.eid.notna())
     S["gid"], S["eid"] = S.gid.astype(str), S.eid.astype(str)
     P = P.assign(gid=P.gid.astype(str), eid=P.eid.astype(str)).drop_duplicates(["gid", "eid"])
     made = S.made.astype(int).values
@@ -97,7 +99,7 @@ def shot_counts(season):
     sides = set(zip(P.gid, P.team.astype(str)))
     S = S[[(g, str(t)) in sides for g, t in zip(S.gid, S.team)]]
     made = S.made.astype(int).values
-    shooter = S.groupby(["gid", "eid", "g"])[["dunk_m", "pb_m", "tr_a", "tr_m", "tr_pts"]].sum()
+    shooter = S[S.named].groupby(["gid", "eid", "g"])[["dunk_m", "pb_m", "tr_a", "tr_m", "tr_pts"]].sum()
     # assists: to the assister, and only for his own team (rebuild.py's rule; shots.pkl keeps any name)
     A = S[(made == 1) & S.ast.notna()].copy()
     A["ast"] = A.ast.astype(str)

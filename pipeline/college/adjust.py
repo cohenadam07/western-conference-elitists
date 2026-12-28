@@ -125,6 +125,9 @@ def reg_values(df, c, keys=None, damp=1.0):
         n, d = RATE[key]
         nn, dd = c[n].values, c[d].values
         m = dd > 0
+        if not m.any():      # a season whose games never recorded this (no play-by-play): no value for anyone, not a zero
+            out[key], eff[key] = pd.Series(np.nan, index=pl.categories), pd.Series(0.0, index=op.categories)
+            continue
         y = nn[m] / dd[m]
         w = np.sqrt(dd[m])
         lg = nn[m].sum() / dd[m].sum()
