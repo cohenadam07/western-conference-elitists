@@ -320,6 +320,7 @@ table.tg td.lk{font-family:var(--body);font-size:12.5px;font-weight:600}
 .worst{display:grid;grid-template-columns:150px 1fr 1.2fr;gap:10px;border-bottom:2px solid var(--line);padding:7px 0;font-size:13px}
 .worst .wh{font-family:var(--pix);font-size:9.5px}
 .lrow .dim{font-family:var(--pix);font-size:9px}
+.few{font-family:var(--pix);font-size:8px;font-weight:400;color:#8A5A00;white-space:nowrap}
 @media(max-width:620px){
   .mixrow{grid-template-columns:96px minmax(0,1fr) 50px;} .mixrow .mg{display:none}
   .worst{grid-template-columns:1fr}
@@ -585,19 +586,22 @@ var GRPS=['Record','Units','Style'];
 /* ---------------------------------------------------------------- percentiles */
 var POOL={};
 /* B537: seasons that carry the stat itself. George Seifert has 3 seasons but one with a measured tempo (2001 on), and
-   ranked 2nd on it. A stat no season carries (playoff rate) counts every season he coached. */
+   ranks 2nd on it. He keeps his place, and the number is tagged a small sample on the boards and his card. A stat no
+   season carries (playoff rate) counts every season he coached. */
 var PERSEASON={};
 function trackedSeasons(n,key){
   if(PERSEASON[key]==null){ PERSEASON[key]=false; for(var x in COACHES){ if(COACHES[x].seasons.some(function(s){return !miss(s[key]);})){ PERSEASON[key]=true; break; } } }
   return PERSEASON[key]?COACHES[n].seasons.filter(function(s){return !miss(s[key]);}).length:COACHES[n].career.seasons;
 }
-function ranksOn(n,key){ return COACHES[n].career.seasons>=MIN_SEASONS&&trackedSeasons(n,key)>=MIN_SEASONS; }
+/* seasons behind a career number when there are too few of them, else 0; fourth downs have their own 48-game line */
+function fewOn(n,key){ var k=key.indexOf('d4_')===0?MIN_SEASONS:trackedSeasons(n,key); return k<MIN_SEASONS?k:0; }
+function fewText(k){ return 'small sample: '+k+(k===1?' season':' seasons'); }
 function pool(key){
   if(POOL[key]) return POOL[key];
   var out=[];
   for(var n in COACHES){
     var c=COACHES[n].career;
-    if(key.indexOf('d4_')===0 ? !(c.d4_g>=48) : !ranksOn(n,key)) continue;
+    if(key.indexOf('d4_')===0 ? !(c.d4_g>=48) : c.seasons<MIN_SEASONS) continue;
     var v=c[key];
     if(!miss(v)) out.push(v);
   }
@@ -733,11 +737,11 @@ function renderCoach(name){
         var v=car[m.key];
         if(miss(v)) return;
         if(m.key.indexOf('d4_')===0 && !(car.d4_g>=48)) return;
-        var few=m.key.indexOf('d4_')!==0&&!ranksOn(name,m.key);
-        var p=few?null:pctOf(v,pool(m.key),m.lower);
+        var few=fewOn(name,m.key);
+        var p=pctOf(v,pool(m.key),m.lower);
         rows+='<div class="row" data-k="'+m.key+'">'
-          +'<div class="rl" title="'+esc(m.label+(few?' — not ranked: '+trackedSeasons(name,m.key)+' of his seasons have it, and it takes '+MIN_SEASONS:'')+' — click for what it means')+'">'
-            +'<div class="name">'+esc(m.label)+'</div><div class="tag">'+g.toUpperCase()+'</div></div>'
+          +'<div class="rl" title="'+esc(m.label+(few?' — '+fewText(few)+' have this stat':'')+' — click for what it means')+'">'
+            +'<div class="name">'+esc(m.label)+'</div><div class="tag">'+g.toUpperCase()+(few?' <span class="few">'+fewText(few)+'</span>':'')+'</div></div>'
           +blockBar(p)
           +'<div class="pct">'+(p==null?'·':p)+'</div>'
           +'<div class="rv">'+fmt(m.unit,v)+'</div></div>';
@@ -1915,15 +1919,16 @@ function paintPills(){
 function renderLeaders(){
   var qual=Object.keys(COACHES).filter(function(n){return COACHES[n].career.seasons>=MIN_SEASONS;});
   function board(title,key,fmtv,lower,note){
-    var rows=qual.filter(function(n){return !miss(COACHES[n].career[key])&&ranksOn(n,key);})
+    var rows=qual.filter(function(n){return !miss(COACHES[n].career[key]);})
       .sort(function(a,b){
         var x=COACHES[a].career[key], y=COACHES[b].career[key];
         return lower? x-y : y-x;
       }).slice(0,10);
     return '<div><div class="lead-h">'+esc(title)+'</div>'
       +rows.map(function(n,i){
+        var few=fewOn(n,key);
         return '<div class="lrow" data-n="'+esc(n)+'"><span class="lrk">'+(i+1)+'</span>'
-          +'<span class="ln">'+esc(n)+'</span>'
+          +'<span class="ln">'+esc(n)+(few?' <span class="few">'+fewText(few)+'</span>':'')+'</span>'
           +'<span class="lv">'+fmtv(COACHES[n].career)+'</span></div>';
       }).join('')
       +(note?'<div class="panel-cap">'+esc(note)+'</div>':'')+'</div>';
