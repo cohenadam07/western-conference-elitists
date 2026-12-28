@@ -117,15 +117,20 @@ for (const season of pick('nba')) {
     const [hasCol] = await one(`SELECT count(*) FROM (DESCRIBE SELECT * FROM ${q(cg)}) WHERE column_name = 'stints_ok'`)
     const [hasOk] = hasCol ? await one(`SELECT count(stints_ok) FROM ${q(cg)}`) : [0]
     if (hasOk) {
-      const [whole, miss, worst, notFive, withStints] = await one(`WITH s AS (SELECT gid, home AS team, sum(pts_home) pts FROM ${q(st)} GROUP BY 1, 2 UNION ALL SELECT gid, away, sum(pts_away) FROM ${q(st)} GROUP BY 1, 2),
-        g AS (SELECT gid, team, pts FROM ${q(cg)} WHERE stints_ok AND gid IS NOT NULL)
-        SELECT count(*), coalesce(sum((coalesce(s.pts, 0) <> g.pts)::INT), 0), max(abs(g.pts - coalesce(s.pts, 0))),
+      // The stints go up once a night, after the last game (cloud_run.sh), the games table after every pass. So in the
+      // season in progress a game of the newest day with no stints at all is waiting for that upload: counted in the
+      // message, not held to its score yet. Any older day, or any stint that is there, still is (Dec 27 2026).
+      const waits = live ? `(g.date = (SELECT max(date) FROM ${q(cg)}) AND s.pts IS NULL)` : 'false'
+      const [whole, miss, worst, waiting, notFive, withStints] = await one(`WITH s AS (SELECT gid, home AS team, sum(pts_home) pts FROM ${q(st)} GROUP BY 1, 2 UNION ALL SELECT gid, away, sum(pts_away) FROM ${q(st)} GROUP BY 1, 2),
+        g AS (SELECT gid, team, pts, date FROM ${q(cg)} WHERE stints_ok AND gid IS NOT NULL)
+        SELECT count(*) FILTER (WHERE NOT ${waits}), count(*) FILTER (WHERE coalesce(s.pts, 0) <> g.pts AND NOT ${waits}),
+          max(abs(g.pts - coalesce(s.pts, 0))) FILTER (WHERE NOT ${waits}), count(*) FILTER (WHERE ${waits}),
           (SELECT count(DISTINCT st.gid) FROM ${q(st)} st WHERE st.seconds > 0 AND st.gid IN (SELECT gid FROM g)
              AND (coalesce(list_aggregate(from_json(CAST(st.home5 AS VARCHAR), '["VARCHAR"]'), 'count'), 0) <> 5
                OR coalesce(list_aggregate(from_json(CAST(st.away5 AS VARCHAR), '["VARCHAR"]'), 'count'), 0) <> 5)),
           (SELECT count(*) FROM ${q(cg)} WHERE gid IN (SELECT DISTINCT gid FROM ${q(st)}))
         FROM g LEFT JOIN s USING (gid, team)`)
-      add('nba', season, 'stint points equal the final score where stints_ok', 'hard', miss === 0, `${miss} of ${whole} team-games off (worst ${worst ?? 0})`, '0')
+      add('nba', season, 'stint points equal the final score where stints_ok', 'hard', miss === 0, `${miss} of ${whole} team-games off (worst ${worst ?? 0})${waiting ? `; ${waiting} from the newest day wait for the night's stints` : ''}`, '0')
       add('nba', season, 'five named men a side where stints_ok', 'hard', notFive === 0, `${notFive} games`, '0')
       // measured Dec 2026: 98.9% of 2026-27's first games, 99.8% of 2025-26, 98.6% of 2016-17, 85.4% of 2004-05 (ESPN's
       // older play-by-play drops baskets); hard where ESPN's feed is good enough that a low share means our parser broke
