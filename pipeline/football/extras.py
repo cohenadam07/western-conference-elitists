@@ -122,6 +122,7 @@ class Season(object):
         tp = pfr_week.team_pressures(y, self.raw)            # what each offense's passers faced
         dp = pfr_week.team_pressures_credited(y, self.raw)   # what each defense's players were credited with
         self.pfr_weeks = set()
+        self.pfr_out = pfr_week.uncharted(y, self.raw)       # (week, team) of the games nobody charted (B534)
 
         snap, app = self._snaps()
         self._stat_weeks(app)
@@ -214,8 +215,12 @@ class Season(object):
                     if f in t:
                         c[f] = _f(t[f])
             c.update(side.get((gid, week), {}))
-            if week in self.pfr_weeks:
-                c['pfw'] = 1.0               # the charting crew has been through this week
+            if (week, team) in self.pfr_out:
+                for f in ('dps', 'e_dps'):
+                    if f in c:
+                        c[f + '_out'] = c[f]
+            elif week in self.pfr_weeks:
+                c['pfw'] = 1.0               # the charting crew has been through this game
             if (gid, week) in self.wsk:
                 c['w_sk'] = self.wsk[(gid, week)]
             self.wk[gid][week] = c
@@ -831,19 +836,21 @@ def add_metrics(m, d, r, pos, y, G, x, qb, rush, rec, pens, fqb, frush, frec, pf
             d['dpsnap'] = dps
             if dsk or def_s:
                 m['skpass'] = dsk / dps * 100.0
-            if y >= T[6] and charted:
+            # the pass snaps of the games that were charted, where the counts come from the weekly files
+            cps = dps if not pf or pf.get('def_chart_g') is None else dps - (est_pass_snaps(x, pos, 'dps_out', 'e_dps_out')[0] or 0)
+            if y >= T[6] and charted and cps >= 1:
                 prs = num(pf.get('def_prss'))
                 if prs is not None or not pf:
-                    m['prsspass'] = min(100.0, (prs or 0.0) / dps * 100.0)
+                    m['prsspass'] = min(100.0, (prs or 0.0) / cps * 100.0)
                 bl = num(pf.get('def_bltz'))
                 if bl is not None or not pf:
-                    m['blitzrate'] = min(100.0, (bl or 0.0) / dps * 100.0)
+                    m['blitzrate'] = min(100.0, (bl or 0.0) / cps * 100.0)
                 ct = num(pf.get('def_tgt'))
                 if ct is not None and ct > 0:
-                    m['ctgtcov'] = min(100.0, ct / dps * 100.0)
+                    m['ctgtcov'] = min(100.0, ct / cps * 100.0)
                     cy = num(pf.get('def_yds'))
                     if cy is not None:
-                        m['ycovsnap'] = cy / dps
+                        m['ycovsnap'] = cy / cps
         if drs and drs >= 1 and y >= T[5]:
             d['drsnap'] = drs
             m['rstoprate'] = min(100.0, x.get('rstop', 0.0) / drs * 100.0)
