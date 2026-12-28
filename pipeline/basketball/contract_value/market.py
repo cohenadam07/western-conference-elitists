@@ -1,9 +1,12 @@
 """
-market.py: the betting markets' chance of the title for each team, shown beside ours (own_title.py) and never used in it.
+market.py: the betting markets' chance of the title for each team, shown beside ours (own_title.py).
 
 Adam, Dec 27 2026: show the market's odds next to ours, so a gap reads as a view we can explain.
+Adam, Dec 28 2026, on 20% for Boston: "it seems pretty bold". So the title chance a reader sees first is the plain average of ours and this one
+(savant-paid.js titleNow), with both beside it. That figure is the only thing that reads this file: what a player adds to his team, his worth and
+every grade are ours alone.
 
-Source: The Odds API (the-odds-api.com), free plan, whose terms allow showing its odds on a website. Its key is the GitHub
+Source: The Odds API (the-odds-api.com), free plan, whose terms allow showing its odds, and figures worked out from them, on a website. Its key is the GitHub
 secret ODDS_API_KEY. One request a day, one credit of the 500 a month. Only the figure below is kept and published, never a
 book's own prices: their terms bar passing the prices on as data.
 

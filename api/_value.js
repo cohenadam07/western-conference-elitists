@@ -140,10 +140,10 @@ async function player(args, meta, season) {
       }
       if (q.home) {
         const [now, without, lo, hi, rank, of, back] = q.home, city = SavantPaid.CITY[q.team] || q.team, team = city[0].toUpperCase() + city.slice(1)
-        if (q.homeodds == null) L.push(`${team} has a ${pc(now)} chance of this season's title. He is out for the season, so none of it is his.`)
+        if (q.homeodds == null) L.push(`WCE's own simulation gives ${team} a ${pc(now)} chance of this season's title. He is out for the season, so none of it is his.`)
         else {
           add('homeodds', q.homeodds, { ...(rank != null ? { rank, of } : {}), team_chance_now: now, team_chance_without_him: without, likely_low: lo, likely_high: hi, ...(back ? { out_until: back } : {}) })
-          L.push(`His own team: ${team} has a ${pc(now)} chance of this season's title as things stand, and about ${pc(without)} without him the rest of the way, so he adds ${SHOW.homeodds(q.homeodds)}${rank != null ? `, ${ordinal(rank)} of ${of}` : ''}. That depends on the team he is on; championship value does not.${back ? ` He is out now, counted from ${back}.` : ''}`)
+          L.push(`His own team: WCE's own simulation gives ${team} a ${pc(now)} chance of this season's title as things stand (the Value tab's headline averages that with the betting markets), and about ${pc(without)} without him the rest of the way, so he adds ${SHOW.homeodds(q.homeodds)}${rank != null ? `, ${ordinal(rank)} of ${of}` : ''}. That depends on the team he is on; championship value does not.${back ? ` He is out now, counted from ${back}.` : ''}`)
         }
       }
       if (file.in_progress && q.mix) L.push(`That counts this season for ${q.mix[0]}% and ${file.past.map((x, k) => (q.mix[k + 1] ? `${x} for ${q.mix[k + 1]}%` : null)).filter(Boolean).join(', ')}. On this season alone it is ${dollars(q.worthnow)}.`)

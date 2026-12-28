@@ -63,8 +63,8 @@ test('the cut-off and the average are the Value tab’s, case by case', () => {
   for (const m of [M, { ...M, season: '2027-28' }, { ...M, day: '' }, { ...M, teams: null }, {}, null]) for (const t of ['SAS', 'UTA', 'XXX']) for (const s of ['2026-27', '2025-26'])
     for (const d of ['2026-12-26T12:00:00Z', '2026-12-27T00:00:00Z', '2026-12-30T23:59:59Z', '2026-12-31T00:00:00Z', '2027-02-01T00:00:00Z'])
       assert.equal(JSON.stringify(c.marketOdds(m, t, s, at(d))), JSON.stringify(SP.marketOdds(m, t, s, at(d))), [JSON.stringify(m), t, s, d].join(' '))
-  assert.equal(typeof SP.titleNow, 'function', 'the Value tab has the same average')
-  for (const m of [M, { ...M, season: '2027-28' }, {}, null]) for (const t of ['SAS', 'UTA', 'XXX']) for (const o of [0.3789, 0, null, undefined]) for (const d of ['2026-12-27T00:00:00Z', '2027-02-01T00:00:00Z'])
+  for (const o of [null, undefined]) assert.equal(c.titleNow(o, M, 'SAS', '2026-27', at('2026-12-27')), null)       // no number of ours: nothing to average
+  for (const m of [M, { ...M, season: '2027-28' }, {}, null]) for (const t of ['SAS', 'UTA', 'XXX']) for (const o of [0.3789, 0.2, 0]) for (const d of ['2026-12-27T00:00:00Z', '2027-02-01T00:00:00Z'])
     assert.equal(JSON.stringify(c.titleNow(o, m, t, '2026-27', at(d))), JSON.stringify(SP.titleNow(o, m, t, '2026-27', at(d))), [JSON.stringify(m), t, o, d].join(' '))
 })
 

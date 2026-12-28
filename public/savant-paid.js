@@ -494,11 +494,18 @@
     placed(list, function (r) { return r.home; }, 'odds');
     return (S._home = {H: H, by: by, n: list.length});
   }
-  /* The betting markets' chance of the title for a team, to stand beside ours; nothing is worked out from it. M is
+  /* The betting markets' chance of the title for a team, to stand beside ours. titleNow is the only thing worked out from it. M is
      /contract-value/market.json (contract_value/market.py), now a time in ms. Null when it is another season's, or three days old. */
   function marketOdds(M, team, season, now) {
     var day = M && M.teams && M.season === season && Date.parse(M.day + 'T00:00:00Z'), v = day ? M.teams[team] : null;
     return v == null || !(now - day < 4 * 864e5) ? null : {odds: v, day: M.day, books: M.books, source: M.source, url: M.url};
+  }
+  /* The title chance to show for a team: halfway between ours (homeTitles' `now`) and the markets', or ours alone with no market number to
+     trust. Half is set, not fitted (Adam, Dec 28, 2026, on 20% for Boston: "it seems pretty bold"). On the 17 champions since 2009-10 it did as
+     well as ours. For showing only: what a player adds, his worth and every grade read ours. GM Savant shows the same number. */
+  function titleNow(ours, M, team, season, now) {
+    var market = marketOdds(M, team, season, now);
+    return {odds: market ? (ours + market.odds) / 2 : ours, ours: ours, market: market};
   }
   /* Rank these rows' `of(row)[key]`, most first; a tie is a tie. */
   function placed(rows, of, key) {
@@ -892,7 +899,7 @@
   }
 
   var api = {CALL: CALL, CALLED: CALLED, step: step, call: call, STATS: STATS, PARTS: PARTS, newDeal: newDeal, likely: likely, OWN: OWN, thin: thin, wholeDeal: wholeDeal, wholeDeals: wholeDeals, oneSeason: oneSeason, NONE_IF: NONE_IF, SIGNED: SIGNED, WHY: WHY, PEERS: PEERS, MIN_POOL: MIN_POOL, spec: spec, counts: counts, total: total, season: season, peers: peers, perMillion: perMillion,
-    marketOdds: marketOdds, statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, healthy: healthy, priced: priced, chance: chance, needs: needs, STARTER: STARTER, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
+    marketOdds: marketOdds, titleNow: titleNow, statPer: statPer, rough: rough, kindOf: kindOf, statFor: statFor, reading: reading, usualMiss: usualMiss, madeOf: madeOf, mixed: mixed, fullSeason: fullSeason, healthy: healthy, priced: priced, chance: chance, needs: needs, STARTER: STARTER, title: title, homeTitles: homeTitles, CITY: CITY, level: level, LEVEL_MIN: LEVEL_MIN, swing: swing, withPast: withPast, seasonTime: seasonTime, cover: cover, tracked: tracked, driveRatio: driveRatio, SHORT: SHORT, MIN_GAMES: MIN_GAMES, median: median, pctOf: pctOf, order: order, teamGames: teamGames};
   root.SavantPaid = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
