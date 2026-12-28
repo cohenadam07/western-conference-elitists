@@ -50,13 +50,20 @@ def returning(vol_prev, ppl):
     return {str(int(t)): [site.rnd(x.get("off"), 4), site.rnd(x.get("def"), 4)] for t, x in r.iterrows()}
 
 
+def career_ranks(value, pl):
+    """pid -> rank, slot -> how many: over the players the card ranks (pl.qual). value.qualified is looser for backs, whose
+    carries and targets it adds up, so the career tab said 24th of 202 where the card said 25th of 167 (B556)."""
+    value = value.assign(value=value.value.round(2))         # as the card reads it, so ties break the same way
+    q = value[value.pid.isin(set(pl.pid[pl.qual.fillna(False).astype(bool)])) & value.value.notna()]
+    return q.assign(r=q.groupby("slot").value.rank(ascending=False, method="min")).set_index("pid").r, q.groupby("slot").size()
+
+
 def career_rows(X):
     """One row per player for the careers file: totals over his slot's game-log columns."""
     D, pl = X.D, X.pl
     F = D["frames"]["_all"]
     v = D["value"].set_index("pid")
-    rk = D["value"][D["value"].qualified].assign(r=lambda d: d.groupby("slot").value.rank(ascending=False, method="min")).set_index("pid").r
-    nq = D["value"][D["value"].qualified].groupby("slot").size()
+    rk, nq = career_ranks(D["value"], pl)
     tots = {}
     for tab, cols in site.LOGCOLS.items():
         d = F[tab]

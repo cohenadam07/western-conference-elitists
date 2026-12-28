@@ -3,7 +3,8 @@ name: NBA GM Savant freshness
 # The alarm for NBA GM Savant's refresh (gm-savant-cloud.yml), like Basketball Savant's: once a day it reads the heartbeat,
 # data/gm-refresh.json, and fails (GitHub emails the failure; the Control Room light goes red) when
 #   - no refresh has landed for 30 hours, or
-#   - the page's games lag Basketball Savant's newest game by more than a day (the nightly re-mark missed).
+#   - the page's games end before the last day with games ahead of Basketball Savant's newest (the nightly re-mark
+#     missed). Days with games, not calendar days: no one plays on Dec 24, so on Dec 25 one missed night looked like two.
 # A transaction or front-office change waiting more than 48 hours for a second source is a warning: the light goes
 # amber and the run passes (Dec 2026; until then it failed).
 # Then the connector check: tools/savant-mcp/freshness.mjs --only gm against the live site (the GM tools and the five
@@ -52,8 +53,10 @@ jobs:
           if b['unconfirmed_over_48h']: warn.append(f"{len(b['unconfirmed_over_48h'])} transaction(s) waiting on a second source for over 48 hours")
           if b.get('front_office_over_48h'): warn.append(f"{b['front_office_over_48h']} front-office change(s) waiting on a second source for over 48 hours")
           if os.path.exists('data/savant-refresh.json') and b.get('games_through'):
-              bs = json.load(open('data/savant-refresh.json')).get('through')
-              if bs and (dt.date.fromisoformat(bs) - dt.date.fromisoformat(b['games_through'])).days > 1:
+              hb = json.load(open('data/savant-refresh.json')); bs = hb.get('through')
+              # prev_through: the last day with games before `through` (cloud_publish.py). Without it, the day before.
+              need = hb.get('prev_through') or (bs and (dt.date.fromisoformat(bs) - dt.timedelta(days=1)).isoformat())
+              if bs and b['games_through'] < need:
                   bad.append(f"NBA GM Savant's games end {b['games_through']}, NBA Savant's {bs}")
           for x in bad: print(f'::error::{x}')
           for x in warn: print(f'::warning::{x}')

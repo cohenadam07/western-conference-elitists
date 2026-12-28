@@ -2397,6 +2397,96 @@
     "B396"
    ]
   },
+   {
+    "id": "cfb passer and rusher of a play ESPN leaves without one",
+    "definition": "The man the play's text names, when one man of that team's box score has the name. Otherwise the only man whose box score still has attempts (or carries) his plays do not, and never past them, but for 2 when he is the only one who threw or ran. A play the text gives to TEAM, or to another surname, stays without a man.",
+    "covers": "every season with a player box score, 2009 on, at the next build of each; the season in progress at every refresh",
+    "inputs": "ESPN play-by-play (text and ids) and player box scores",
+    "second_calc": "Names ESPN does give, hidden and filled back, 2025: 10,753 of 10,763 passers and 7,257 of 7,259 rushers right (one play in five hidden)",
+    "totals": "Against the box score, before and after: Josh Hoover 2023 277 and 297 of 298 throws, C.J. Ogbonna 2024 294 and 327 of 336, Tommy Armstrong Jr. 2015 331 and 401 of 402. No name ESPN gives changes",
+    "cases": "tests_b552.py: one passer, two passers with one short or both short, a TEAM play, another man's surname, an initial and a surname",
+    "outside": "the box score's attempts and carries",
+    "gate": "plays.check_names, in both routes: a season under 98.5% named passers or 98% named rushers (97.5% to 2012) stops",
+    "checks": [
+     "pipeline/cfb/tests_b552.py",
+     "pipeline/cfb/plays.py"
+    ],
+    "bugs": [
+     "B552",
+     "B553"
+    ]
+   },
+   {
+    "id": "cfb two-point tries ESPN lists as plays from scrimmage",
+    "definition": "A run or a pass on 1st and 10 at the 3 that is not a touchdown is a two-point try, and is in no player's or team's numbers. A real first down there is first and goal.",
+    "covers": "every season at its next build; the season in progress at every refresh",
+    "inputs": "ESPN play-by-play: down, distance, yards to go, play type",
+    "second_calc": "2025 built with and without the rule: the same 166,061 rows, 21 tries set aside (17 passes, 4 runs), nothing else moved",
+    "totals": "Tries by season: 2021 6, 2022 24, 2023 21, 2024 16, 2025 21, 2026 0",
+    "cases": "tests_b552.py: a catch of -62 yards on a try, and first and goal at the 3",
+    "outside": "none",
+    "gate": "plays.check_tries, in both routes: one left among the plays stops",
+    "checks": [
+     "pipeline/cfb/tests_b552.py",
+     "pipeline/cfb/plays.py"
+    ],
+    "bugs": [
+     "B554"
+    ]
+   },
+   {
+    "id": "cfb position of a man whose season contradicts the roster",
+    "definition": "With no row in the table his listed position is graded on, and 20 or more dropbacks, carries, targets, field goals or punts, a man takes the position of the most of them, marked inferred. Left as listed: anyone credited on defence in 3 or more games, and a back who only caught passes.",
+    "covers": "2014 on: 133 player-seasons, 97 of them punters listed as place-kickers",
+    "inputs": "ESPN rosters, play-by-play, box scores",
+    "second_calc": "Every man who moves listed by name with his work and his credits on defence, 2014 to 2026",
+    "totals": "Only men with no season at all before gain one; nobody with a grade changes position",
+    "cases": "tests_b552.py: Tommy Armstrong Jr. 2014 (listed DE, 329 dropbacks) a quarterback; Jabrill Peppers 2016 stays a linebacker; a fullback with 60 targets stays one",
+    "outside": "none",
+    "gate": "none of its own; inferred is shown on the page",
+    "checks": [
+     "pipeline/cfb/tests_b552.py"
+    ],
+    "bugs": [
+     "B555"
+    ]
+   },
+   {
+    "id": "cfb conference record, and a game listed twice",
+    "definition": "A conference game is one ESPN flags between two teams of the same conference. Title games count in the record and not in the conference record, every season. A finished game ESPN's schedule holds under two ids counts once, under the id with its plays.",
+    "covers": "2009 on",
+    "inputs": "ESPN schedules: ESPN's note from 2022, its two conference flags 2014-2021, and before that the one game both teams played over their conference's usual",
+    "second_calc": "Title games found by season against the conferences that held one: 5 in 2009-10, 6 in 2012, 7 in 2013-14, 8 in 2015-16, 9 in 2017, 10 in 2018-19 and 2021-23, 9 in 2020 (the Sun Belt's was called off) and 2024-25",
+    "totals": "No team has more than 9 conference games, but for 10 in the SEC and ACC of 2020 and for California and Colorado in 2011 (ESPN flags their game that September). Oregon 2009 had 12 before",
+    "cases": "tests_b552.py: title games of 2012, 2018, 2024 and 2025, a December league game that is no title game, Alabama 32 Georgia 28 under two ids (2012: 13-1, was 14-1)",
+    "outside": "none",
+    "gate": "none of its own",
+    "checks": [
+     "pipeline/cfb/tests_b552.py"
+    ],
+    "bugs": [
+     "B557",
+     "B561",
+     "B567"
+    ]
+   },
+   {
+    "id": "cfb rank on the career tab",
+    "definition": "His Savant value's place among the qualified players of his position that season: the same pool as his card (pl.qual).",
+    "covers": "every season",
+    "inputs": "savant value and the qualified flag",
+    "second_calc": "ranks counted man by man in plain Python for 2015 and 2025 (7,051 players): none different",
+    "totals": "2025: 185 backs ranked, 217 before; 2015: 173 and 198. Every other position unchanged",
+    "cases": "tests_b552.py: an unqualified back between two qualified ones",
+    "outside": "none",
+    "gate": "none of its own",
+    "checks": [
+     "pipeline/cfb/tests_b552.py"
+    ],
+    "bugs": [
+     "B556"
+    ]
+   },
   {
    "id": "nfl season in progress: the last finished week, and when the season is over",
    "definition": "The last regular-season week in which every scheduled game has a score and both teams have a line in the weekly stat table. The season is in progress until its last week (18; 17 before 2021) meets that.",
@@ -2560,41 +2650,6 @@
    ]
   },
    {
-    "id": "nba leaderboards: men under a stat's sample line",
-    "definition": "On the Leaderboard Builder and nba_leaderboard, a man whose sample is under the stat's own line (the card's low sample tag) is ranked after everyone over it and marked. In the season in progress a number shown where it is likely to settle is ranked as before. Percentiles are unchanged.",
-    "covers": "every season, window and position; core and added stats",
-    "inputs": "the samples in savant-data.json and savant-ext",
-    "second_calc": "b518_connector.mjs reads each man's sample straight from the two files and compares it with the line, on six boards",
-    "totals": "2024-25: 44 of 337 qualified men are under the true shooting line, 261 of 335 under the mid-range one",
-    "cases": "mid-range FG% 2024-25 starts Durant 53.1, Caldwell-Pope 52.9, Booker 51.7",
-    "outside": "none: the line is ours, measured on our own seasons",
-    "gate": "b518_connector.mjs in check:bug-squash; more.mjs in check:savant holds every page board to the connector's",
-    "checks": [
-     "tools/bug-squash/b518_connector.mjs",
-     "tools/savant-api/more.mjs"
-    ],
-    "bugs": [
-     "B518"
-    ]
-   },
-   {
-    "id": "nfl coaching career ranks: three seasons that carry the stat",
-    "definition": "A head coach is ranked on a career stat only with three seasons that have a value for it, on his page, on the Leaders boards and in the connector. A stat kept only for a career, like playoff rate, counts every season.",
-    "covers": "every head coach since 1999; the fourth-down stats keep their own 48-game rule",
-    "inputs": "coaching-savant-data.json and coaching-savant-current.json",
-    "second_calc": "tools/savant-coaching/check.mjs works the pools and boards out again without the page's code",
-    "totals": "no value changes, only who is ranked",
-    "cases": "George Seifert: three seasons, one with a tempo, no longer 2nd",
-    "outside": "none",
-    "gate": "check:savant-coaching, in check:savant",
-    "checks": [
-     "tools/savant-coaching/check.mjs"
-    ],
-    "bugs": [
-     "B537"
-    ]
-   },
-   {
     "id": "NBA Draft Savant: a card with no college numbers, or no games count",
     "definition": "CBB Savant's own rates over all his minutes against Division I teams, points, rebounds and assists a game, and his games. Only where the card holds no shooting, usage or rebounding rate at all (or no games count), and only for the man the school gate already matched.",
     "covers": "draft classes 2010 on, seasons CBB Savant holds",
@@ -2686,6 +2741,60 @@
     "none"
    ]
   },
+   {
+    "id": "cfb who can make an All-Savant team",
+    "definition": "Only men the card ranks: the same minimum, in the same group, as the percentiles on the player's page. A back's carries and targets no longer add up to a looser minimum of their own.",
+    "covers": "2009 on: national, conference and freshman teams, the Savant Heisman and the best non-quarterbacks",
+    "inputs": "the season file's own ranked flag (s/<season>.json, qual)",
+    "second_calc": "Dec 27 2026: every pick of all 17 seasons looked up by id in the season file by check.mjs, a different code path: none unranked, where 6 of 4,928 were before",
+    "totals": "the AP shape, nobody twice",
+    "cases": "pipeline/cfb/tests_b552.py AllSavant",
+    "outside": "none: a WCE honour",
+    "gate": "site.picks_ranked stops the build, so the refresh publishes nothing, when a pick is not ranked on his card; tools/savant-cfb/check.mjs looks at the files",
+    "checks": [
+     "tools/savant-cfb/check.mjs",
+     "pipeline/cfb/tests_b552.py"
+    ],
+    "bugs": [
+     "B556",
+     "B557"
+    ]
+   },
+   {
+    "id": "nba leaderboards: men under a stat's sample line",
+    "definition": "On the Leaderboard Builder and nba_leaderboard, a man whose sample is under the stat's own line (the card's low sample tag) is ranked after everyone over it and marked. In the season in progress a number shown where it is likely to settle is ranked as before. Percentiles are unchanged.",
+    "covers": "every season, window and position; core and added stats",
+    "inputs": "the samples in savant-data.json and savant-ext",
+    "second_calc": "b518_connector.mjs reads each man's sample straight from the two files and compares it with the line, on six boards",
+    "totals": "2024-25: 44 of 337 qualified men are under the true shooting line, 261 of 335 under the mid-range one",
+    "cases": "mid-range FG% 2024-25 starts Durant 53.1, Caldwell-Pope 52.9, Booker 51.7",
+    "outside": "none: the line is ours, measured on our own seasons",
+    "gate": "b518_connector.mjs in check:bug-squash; more.mjs in check:savant holds every page board to the connector's",
+    "checks": [
+     "tools/bug-squash/b518_connector.mjs",
+     "tools/savant-api/more.mjs"
+    ],
+    "bugs": [
+     "B518"
+    ]
+   },
+   {
+    "id": "nfl coaching career ranks: three seasons that carry the stat",
+    "definition": "A head coach is ranked on a career stat only with three seasons that have a value for it, on his page, on the Leaders boards and in the connector. A stat kept only for a career, like playoff rate, counts every season.",
+    "covers": "every head coach since 1999; the fourth-down stats keep their own 48-game rule",
+    "inputs": "coaching-savant-data.json and coaching-savant-current.json",
+    "second_calc": "tools/savant-coaching/check.mjs works the pools and boards out again without the page's code",
+    "totals": "no value changes, only who is ranked",
+    "cases": "George Seifert: three seasons, one with a tempo, no longer 2nd",
+    "outside": "none",
+    "gate": "check:savant-coaching, in check:savant",
+    "checks": [
+     "tools/savant-coaching/check.mjs"
+    ],
+    "bugs": [
+     "B537"
+    ]
+   },
    {
     "id": "nfl coaching career ranks: small samples marked",
     "definition": "A head coach with three seasons is ranked on every career stat he has. Where fewer than three of his seasons carry the stat, the number is marked a small sample on his page, on the Leaders boards and in the connector, and keeps its rank (Adam, Dec 27 2026). A stat kept only for a career, like playoff rate, counts every season.",
