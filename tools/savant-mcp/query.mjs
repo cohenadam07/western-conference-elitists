@@ -292,7 +292,11 @@ test('the sort agrees with the Leaderboard Builders, lower-is-better stats inclu
   const extStat = nbaMeta.metrics.find((m) => m.ext && m.key === 'tmpts')
   for (const [stat, pos] of [['pts', 'All'], ['ts', 'Wing'], [lower.key, 'Guard'], ['dreb', 'Forward'], [extStat.key, 'Center']]) {
     const lb = (await nbaLists.leaderboard({ stat, season: FULL, position: pos, estimate: 'raw', top: 40 })).structured
-    const out = await ask({ dataset: 'nba_players', season: FULL, ...(pos === 'All' ? {} : { position: pos }), sort: { by: stat }, limit: 40 })
+    // B518: the board ranks samples under the stat's line after everyone over it; exclude_low_sample asks for the first part
+    const top = lb.players.filter((r) => !r.low_sample)
+    assert.ok(top.length >= 10, `${stat} ${pos}: too few over the line to compare`)
+    lb.players = top
+    const out = await ask({ dataset: 'nba_players', season: FULL, ...(pos === 'All' ? {} : { position: pos }), sort: { by: stat }, exclude_low_sample: true, limit: top.length })
     const vals = (rows, f) => rows.map(f)
     assert.deepEqual(vals(out.rows, (r) => r.stats[stat].value), vals(lb.players, (r) => r.value), `${stat} ${pos}: the same values in the same order`)
     // Same players, once ties at the cut are set aside.

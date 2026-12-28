@@ -2741,6 +2741,23 @@
     "none"
    ]
   },
+  {
+   "id": "why.cards (every Savant): the numbers on the \"why you should care\" cards",
+   "definition": "What our own tests found about our own stats, quoted on the card behind the icon. Five were worked out for it. Team worse without him: a team's average margin with a regular minus without him, home court and opponents evened out, by the box-score part of his Savant value a game. One season matches the next: correlation of a man's stat with his own the season after, weighted by the smaller season's plays. A coach's number the next season: the same, against the season's average, for coaches who stayed and coaches who moved. UFC rating: how often the higher-rated fighter won, both with 3 or more UFC fights, beside the better UFC record. Draft signals: rank correlation of a college number with the points above replacement a first-rounder gave in his first five seasons",
+   "covers": "NBA absences: 2,920 regulars' seasons (one team, 20+ games at 24+ minutes) with 5 or more games missed, 1997-98 to 2025-26. NFL: seasons in a row with enough plays, 2013 to 2025. UFC: 3,361 fights since 2010. Draft: first-round picks from college, 2010 to 2021. Every other number quotes a test already written up in the repo",
+   "inputs": "Data Room NBA player games and public/savant-value.js; the finished cards in public/football-savant-data.json; the coaching files in public/; public/ufc-savant-data.json; Data Room draft and NBA season tables; the write-ups listed in tools/why/sources.mjs",
+   "second_calc": "NBA absences: a pandas script and tools/why/nba_absences.mjs share no code and give the same 2,920 absences, 52,330 games and averages. NFL: tools/why/nfl_repeat.mjs works out again what research/nfl-adjusted-epa/positions/cards.py did in pandas. Coaches, UFC and draft: research/why-care/second_look.py asks the same questions in pandas and scipy and agrees on all 94 coach numbers, the 3,361 fights and every draft signal",
+   "totals": "every number on a card is matched to its source each time check:why runs, and a source nobody quotes any more fails too",
+   "cases": "hand-worked team ratings, an absence worth 10 a game whatever the building, a man under 20 games, a straight and a reversed line, and men without two seasons in a row (tools/why/check.mjs)",
+   "outside": "NBA and college tests are set beside BPM, points, last season's team and the betting line, and the cards say where those did better",
+   "gate": "check:why fails on a number with no source or one its source no longer says, on a stat with no entry that nobody has marked as not ours, and on a card that says it looks ahead with nothing measured",
+   "checks": [
+    "tools/why/check.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
    {
     "id": "cfb who can make an All-Savant team",
     "definition": "Only men the card ranks: the same minimum, in the same group, as the percentiles on the player's page. A back's carries and targets no longer add up to a looser minimum of their own.",
@@ -2760,22 +2777,57 @@
      "B557"
     ]
    },
-  {
-   "id": "why.cards (every Savant): the numbers on the \"why you should care\" cards",
-   "definition": "What our own tests found about our own stats, quoted on the card behind the icon. Five were worked out for it. Team worse without him: a team's average margin with a regular minus without him, home court and opponents evened out, by the box-score part of his Savant value a game. One season matches the next: correlation of a man's stat with his own the season after, weighted by the smaller season's plays. A coach's number the next season: the same, against the season's average, for coaches who stayed and coaches who moved. UFC rating: how often the higher-rated fighter won, both with 3 or more UFC fights, beside the better UFC record. Draft signals: rank correlation of a college number with the points above replacement a first-rounder gave in his first five seasons",
-   "covers": "NBA absences: 2,920 regulars' seasons (one team, 20+ games at 24+ minutes) with 5 or more games missed, 1997-98 to 2025-26. NFL: seasons in a row with enough plays, 2013 to 2025. UFC: 3,361 fights since 2010. Draft: first-round picks from college, 2010 to 2021. Every other number quotes a test already written up in the repo",
-   "inputs": "Data Room NBA player games and public/savant-value.js; the finished cards in public/football-savant-data.json; the coaching files in public/; public/ufc-savant-data.json; Data Room draft and NBA season tables; the write-ups listed in tools/why/sources.mjs",
-   "second_calc": "NBA absences: a pandas script and tools/why/nba_absences.mjs share no code and give the same 2,920 absences, 52,330 games and averages. NFL: tools/why/nfl_repeat.mjs works out again what research/nfl-adjusted-epa/positions/cards.py did in pandas. Coaches, UFC and draft: research/why-care/second_look.py asks the same questions in pandas and scipy and agrees on all 94 coach numbers, the 3,361 fights and every draft signal",
-   "totals": "every number on a card is matched to its source each time check:why runs, and a source nobody quotes any more fails too",
-   "cases": "hand-worked team ratings, an absence worth 10 a game whatever the building, a man under 20 games, a straight and a reversed line, and men without two seasons in a row (tools/why/check.mjs)",
-   "outside": "NBA and college tests are set beside BPM, points, last season's team and the betting line, and the cards say where those did better",
-   "gate": "check:why fails on a number with no source or one its source no longer says, on a stat with no entry that nobody has marked as not ours, and on a card that says it looks ahead with nothing measured",
-   "checks": [
-    "tools/why/check.mjs"
-   ],
-   "bugs": [
-    "none"
-   ]
-  }
+   {
+    "id": "nba leaderboards: men under a stat's sample line",
+    "definition": "On the Leaderboard Builder and nba_leaderboard, a man whose sample is under the stat's own line (the card's low sample tag) is ranked after everyone over it and marked. In the season in progress a number shown where it is likely to settle is ranked as before. Percentiles are unchanged.",
+    "covers": "every season, window and position; core and added stats",
+    "inputs": "the samples in savant-data.json and savant-ext",
+    "second_calc": "b518_connector.mjs reads each man's sample straight from the two files and compares it with the line, on six boards",
+    "totals": "2024-25: 44 of 337 qualified men are under the true shooting line, 261 of 335 under the mid-range one",
+    "cases": "mid-range FG% 2024-25 starts Durant 53.1, Caldwell-Pope 52.9, Booker 51.7",
+    "outside": "none: the line is ours, measured on our own seasons",
+    "gate": "b518_connector.mjs in check:bug-squash; more.mjs in check:savant holds every page board to the connector's",
+    "checks": [
+     "tools/bug-squash/b518_connector.mjs",
+     "tools/savant-api/more.mjs"
+    ],
+    "bugs": [
+     "B518"
+    ]
+   },
+   {
+    "id": "nfl coaching career ranks: three seasons that carry the stat",
+    "definition": "A head coach is ranked on a career stat only with three seasons that have a value for it, on his page, on the Leaders boards and in the connector. A stat kept only for a career, like playoff rate, counts every season.",
+    "covers": "every head coach since 1999; the fourth-down stats keep their own 48-game rule",
+    "inputs": "coaching-savant-data.json and coaching-savant-current.json",
+    "second_calc": "tools/savant-coaching/check.mjs works the pools and boards out again without the page's code",
+    "totals": "no value changes, only who is ranked",
+    "cases": "George Seifert: three seasons, one with a tempo, no longer 2nd",
+    "outside": "none",
+    "gate": "check:savant-coaching, in check:savant",
+    "checks": [
+     "tools/savant-coaching/check.mjs"
+    ],
+    "bugs": [
+     "B537"
+    ]
+   },
+   {
+    "id": "nfl coaching career ranks: small samples marked",
+    "definition": "A head coach with three seasons is ranked on every career stat he has. Where fewer than three of his seasons carry the stat, the number is marked a small sample on his page, on the Leaders boards and in the connector, and keeps its rank (Adam, Dec 27 2026). A stat kept only for a career, like playoff rate, counts every season.",
+    "covers": "every head coach since 1999; the fourth-down stats keep their own 48-game rule",
+    "inputs": "coaching-savant-data.json and coaching-savant-current.json",
+    "second_calc": "tools/savant-coaching/check.mjs works the pools and boards out again without the page's code",
+    "totals": "no value, rank or percentile changes; the mark is new",
+    "cases": "George Seifert: three seasons, one with a tempo: 2nd on the tempo board, marked",
+    "outside": "none",
+    "gate": "check:savant-coaching, in check:savant",
+    "checks": [
+     "tools/savant-coaching/check.mjs"
+    ],
+    "bugs": [
+     "B537"
+    ]
+   }
   ]
 }

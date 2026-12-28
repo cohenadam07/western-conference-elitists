@@ -307,7 +307,7 @@ function drawLeaders(page, globals) {
   return el.innerHTML
 }
 
-const LEADER_ROW = /<div class="lrow" data-n="([^"]*)"(?: data-unit="([^"]*)")?><span class="lrk">(\d+)<\/span><span class="ln">([^<]*)(?: <span class="dim">([^<]*)<\/span>)?<\/span><span class="lv">([^<]*)<\/span><\/div>/g
+const LEADER_ROW = /<div class="lrow" data-n="([^"]*)"(?: data-unit="([^"]*)")?><span class="lrk">(\d+)<\/span><span class="ln">([^<]*)(?: <span class="dim">([^<]*)<\/span>)?(?: <span class="few">small sample: (\d+) seasons?<\/span>)?<\/span><span class="lv">([^<]*)<\/span><\/div>/g
 
 // The boards as drawn: [{ title, season, note, rows: [{ name, unit, team, display }] }].
 export function readLeaders(drawn) {
@@ -315,7 +315,7 @@ export function readLeaders(drawn) {
     const head = unescapeHtml(part.slice(0, part.indexOf('</div>')))
     const [title, season] = head.split(' — ')
     const cap = part.match(/<div class="panel-cap">([^<]*)<\/div><\/div>$/)
-    const rows = [...part.matchAll(LEADER_ROW)].map((m) => ({ name: unescapeHtml(m[1]), unit: m[2] ? unescapeHtml(m[2]) : null, team: m[5] ? unescapeHtml(m[5]) : null, display: unescapeHtml(m[6]), rank: +m[3] }))
+    const rows = [...part.matchAll(LEADER_ROW)].map((m) => ({ name: unescapeHtml(m[1]), unit: m[2] ? unescapeHtml(m[2]) : null, team: m[5] ? unescapeHtml(m[5]) : null, few: m[6] ? +m[6] : 0, display: unescapeHtml(m[7]), rank: +m[3] }))
     if (rows.length !== (part.match(/class="lrow"/g) || []).length) throw new Error(`coaching-savant.html: a row of the "${head}" board could not be read`)
     rows.forEach((r, i) => { if (r.rank !== i + 1) throw new Error(`coaching-savant.html: the "${head}" board is not numbered 1, 2, 3...`) })
     return { title, season: season ? +season : null, note: cap && cap[1].trim() ? unescapeHtml(cap[1]) : null, rows }
@@ -353,6 +353,10 @@ export function buildCoachingApi({ data, current = null, html, through = null })
   // ---- career pools: the page's pool() ----
   // Fourth-down stats: head coaches with 48 games in the seasons the model covers. Every
   // other stat: head coaches with three seasons. Either way, only those with a value.
+  // B537: a number from under three seasons that carry the stat keeps its rank and is marked (the page's fewOn()).
+  const perSeason = new Set(page.metrics.map((m) => m.key).filter((k) => Object.values(COACHES).some((c) => c.seasons.some((s) => !miss(s[k])))))
+  const trackedSeasons = (c, key) => (perSeason.has(key) ? c.seasons.filter((s) => !miss(s[key])).length : c.career.seasons)
+  const fewOn = (c, key) => { const k = isD4(key) ? page.minSeasons : trackedSeasons(c, key); return k < page.minSeasons ? k : 0 }
   const inPool = (car, key) => (isD4(key) ? car.d4_g >= page.d4MinGames : !(car.seasons < page.minSeasons))
   const careerPool = {}
   for (const m of page.metrics) {
@@ -541,12 +545,14 @@ export function buildCoachingApi({ data, current = null, html, through = null })
       const qualified = car.seasons >= page.minSeasons
       const m = {}
       const part = {}
+      const few = {}
       if (qualified) {
         for (const mt of page.metrics) {
           const v = car[mt.key]
           if (miss(v)) continue
           if (isD4(mt.key) && !(car.d4_g >= page.d4MinGames)) continue
           m[mt.key] = [v, percentile(v, careerPool[mt.key], mt.lowerIsBetter)]
+          if (fewOn(c, mt.key)) few[mt.key] = fewOn(c, mt.key)
           // A career figure is the games-weighted mean of the seasons that carry the number.
           // When some of his seasons do not, say how many did.
           const n = c.seasons.filter((s) => !miss(s[mt.key])).length
@@ -573,6 +579,7 @@ export function buildCoachingApi({ data, current = null, html, through = null })
         m,
       }
       if (Object.keys(part).length) hc.part = part
+      if (Object.keys(few).length) hc.few = few
       if (car.d4_n) {
         const yrs = c.seasons.filter((s) => s.d4_n)
         hc.d4 = {
@@ -663,7 +670,7 @@ export function buildCoachingApi({ data, current = null, html, through = null })
         return { name: r.name, team: u.team, unit: r.unit, sure: u.sure !== false, value: u.m[spec.key], display: r.display }
       }
       if (!COACHES[r.name]) throw new Error(`coaching-savant.html: the "${b.title}" board names a coach the data does not hold (${r.name})`)
-      return { name: r.name, value: COACHES[r.name].career[spec.key], display: r.display }
+      return { name: r.name, value: COACHES[r.name].career[spec.key], display: r.display, ...(r.few ? { few: r.few } : {}) }
     })
     const side = spec.side === 'O' ? 'offences' : 'defences'
     const pool = spec.kind === 'career'
@@ -743,7 +750,7 @@ export function buildCoachingApi({ data, current = null, html, through = null })
     },
     percentiles: {
       method: 'Midrank percentile, rounded to a whole number and held to 1-99. For a lower-is-better stat it is flipped, so a higher percentile always means the longer bar on the page.',
-      career: `A head coach's career stats are ranked against the head coaches with at least ${page.minSeasons} seasons since ${firstSeason} who have a value for the stat. A coach with fewer seasons is not ranked.`,
+      career: `A head coach's career stats are ranked against the head coaches with at least ${page.minSeasons} seasons since ${firstSeason} who have a value for the stat. A coach with fewer seasons is not ranked. A number from fewer than ${page.minSeasons} seasons that carry the stat is ranked and marked a small sample.`,
       fourthDowns: `The fourth-down stats are ranked against the head coaches with at least ${page.d4MinGames} games in the seasons the fourth-down model covers. A coach with fewer is not ranked on them.`,
       units: 'A unit is ranked against the other units of the same season and the same side of the ball that have enough snaps to rank. A unit with too few snaps keeps its values and has no percentile.',
     },
@@ -762,6 +769,7 @@ export function buildCoachingApi({ data, current = null, html, through = null })
       hc: 'Head-coaching record. w, l, t are regular season; pw, pl playoffs; po seasons that reached the playoffs, of po_n where a season in progress is left out; sb Super Bowls won; sbLost Super Bowls reached and lost; waa wins above what the closing spreads implied.',
       'hc.m': 'Career stats by key: [value, percentile]. Present only for a coach the page ranks. A stat that is absent has no value on the page; it is not zero.',
       'hc.part': 'For a career stat that some of his seasons do not carry: how many of his seasons it is averaged over.',
+      'hc.few': 'A career stat that fewer than three of his seasons carry, and how many do: ranked, and marked a small sample.',
       'hc.d4': 'Fourth-down decisions scored by the nfl4th model. small is true under the small-sample line.',
       'hc.rows': 'Season by season. best is the playoff round reached (rounds), sb whether he won the Super Bowl. calls names who called the offence (O) and defence (D): [name, confirmed, first week, last week].',
       calls: 'What he called. units lists them newest first; pick is the one the page opens first.',
