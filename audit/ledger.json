@@ -2473,12 +2473,12 @@
   },
   {
    "id": "cbb.threelists (CBB Savant): one player's place on the Player ratings, the Top 20 and the All-Savant Teams, and what the two numbers predict",
-   "definition": "The All-Savant first-teamer in the Top 20 whose Top 20 rank is furthest above his player rating rank: his national rating rank (men on at least half their team's minutes), his Top 20 rank, and the first team. Beside it, the claim that Savant value tracks what a team loses when a regular sits closer than the rating does: the weighted correlation of each number times his minutes with his team's margin per 100 with him less without him, opponent and home court out",
+   "definition": "What a player's row opens on: his national player rating rank (men on at least half their team's minutes), his rank by the Top 20's points (its order runs past 20, among qualified men), and his Savant value rank among qualified men at his position with the national All-Savant team he is on. A list that does not rank him says Not ranked. On the slider 1st is the right end, 1,000th and beyond the left, with even steps for each ten times. Beside it, the claim that Savant value tracks what a team loses when a regular sits closer than the rating does: the weighted correlation of each number times his minutes with his team's margin per 100 with him less without him, opponent and home court out",
    "covers": "every season on the site; the claim covers 6,502 absences of three games or more by men at 20 minutes a night and 8 games, 2009-10 to 2025-26 (not 2011-12 or 2012-13)",
    "inputs": "the published season tables, All-Savant files, team files (results and game logs) and team ratings",
    "second_calc": "tools/savant-cbb/lists.mjs counts each rank a second way, and works the absences out in JavaScript; a separate Python version gives the same 6,502 absences, 48,274 games, .174 for Savant value and .145 for the rating",
-   "totals": "a player is shown in all 16 seasons; his Top 20 rank is always 20 or better and above his rating rank",
-   "cases": "a man who climbs, one who falls, one level on both, one under half his team's minutes, a season with no first team and one with no ratings (tools/savant-cbb/lists.mjs)",
+   "totals": "every national All-Savant player in all 16 seasons has the same Savant value in his row as on the team, and all but filled seats are in the top 6 at their position",
+   "cases": "five made-up men with a different order on each list, one under half his team's minutes, one not qualified, a season with no teams and one with no ratings, and five slider positions (tools/savant-cbb/lists.mjs)",
    "outside": "none: no outside source grades either number on absences",
    "gate": "npm run check:savant-cbb: fails if Savant value stops being ahead by more than .01",
    "checks": [

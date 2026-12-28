@@ -1,24 +1,48 @@
 /* ---------- three lists, three questions ---------- */
 /* The Player ratings, the Top 20 and the All-Savant Teams each rank players and answer different questions. Every one of the three
-   pages opens the same way: a switch between the lists, the page's own question as the headline (the wording is Adam's pick,
-   Dec 27, 2026), and one man's place on all three (savant-cbb.js, threeLists). How each number is built and what it is better at
-   telling you is in the sheet; the claims are tested in tools/savant-cbb/lists.mjs. */
+   pages opens the same way: a switch between the lists, then the page's own question as the headline (the wording is Adam's pick,
+   Dec 27, 2026). No player is featured up there; tapping any player in a list opens his place on all three (savant-cbb.js, places).
+   How each number is built and what it is better at telling you is in the sheet; the claims are tested in tools/savant-cbb/lists.mjs. */
 function astOf(sn){return load('allsavant/'+sn+'.json').catch(function(){return null;});}
 var LISTS=[['ratings','Player ratings'],['top-20','Top 20'],['all-savant','All-Savant']];
 function listWords(over){
   return over?[['Who was the best?','How good he was that season, and our best guess at what came next.'],['Who had the best season?','How good he was, times how much he played.'],['Who earned it?','What he produced that season, against everyone at his position. No votes, no hype.']]
     :[['Who’s the best?','How good he is right now, and our best guess at what’s next.'],['Who’s having the best season?','How good he is, times how much he’s played.'],['Who’s earned it?','What he’s produced this season, against everyone at his position. No votes, no hype.']];
 }
-/* more: a link of the page's own, after its line */
-function threeWays(cur,d,ast,more){
-  var sn=S.season,x=d&&ast?M.threeLists(d,ast):null,p=x&&d.players[x.i],W=listWords(seasonOver(sn)),k=LISTS.map(function(l){return l[0];}).indexOf(cur),at=x&&[ord(x.rating),ord(x.top),'1st team'];
-  var here=function(i){return i===k?' aria-current="page"':'';};
-  var h='<nav class="lsw" aria-label="Player lists">'+LISTS.map(function(l,i){return '<a href="#'+l[0]+'"'+here(i)+'>'+l[1]+'</a>';}).join('')+'</nav>';
-  h+='<header class="lhd"><div class="lq"><h1><span class="vh">'+LISTS[k][1]+': </span>'+W[k][0]+'</h1><p>'+W[k][1]+(more?' '+more:'')+'</p></div>';
-  h+='<section class="ways" aria-label="How the three lists differ"><div class="wayh">'+(x?'<a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'">'+photo(p)+'<span><small>One player, three answers</small><b>'+esc(p[C.name])+'</b></span></a>':'<b>Three lists, three questions</b>')+'<button type="button" class="cap" data-sheet="how" aria-haspopup="dialog" aria-label="Why the three lists differ">Why?</button></div>';
-  h+='<div class="wayg">'+LISTS.map(function(l,i){return '<a href="#'+l[0]+'"'+here(i)+'><small>'+l[1]+'</small>'+(x?'<b>'+at[i]+'</b>':'')+'<span>'+W[i][0]+'</span></a>';}).join('')+'</div></section></header>';
-  return h+howSheet(sn,W);
+/* more: a link of the page's own, beside the button */
+function listTop(cur,more){
+  var sn=S.season,W=listWords(seasonOver(sn)),k=LISTS.map(function(l){return l[0];}).indexOf(cur);
+  document.body.dataset.list=k;   // where the two dots behind the glass rest
+  return '<nav class="lsw gls" aria-label="Player lists">'+LISTS.map(function(l,i){return '<a href="#'+l[0]+'"'+(i===k?' aria-current="page"':'')+'>'+l[1]+'</a>';}).join('')+'</nav>'
+    +'<header class="lhd gls"><h1><span class="vh">'+LISTS[k][1]+': </span>'+W[k][0]+'</h1><p>'+W[k][1]+'</p><div class="lhb"><button type="button" class="cap" data-sheet="how" aria-haspopup="dialog">How the lists differ</button>'+(more||'')+'</div></header>'+howSheet(sn,W);
 }
+/* What the glass has behind it: CBB Savant's own mark, two sliders with a blue dot and a red one, drawn across the window. It sits
+   outside the view, so the dots can slide when the list changes. Only the three list pages show it (03f-lists.css). */
+document.body.insertAdjacentHTML('afterbegin','<div class="gbg" aria-hidden="true"><i></i><b></b><i></i><b></b></div>');
+/* One player's row. o: i (his row in the season file, null if it is not there), id, rk, pic, name, meta, w (bar, 0 to 100), un (games,
+   when unsettled), od (his numbers, shown where there is room), v. It opens on his place on all three lists. */
+var PLACES={};   // season -> function of a row
+function listRow(o,sn){
+  var h='<span class="rn">'+o.rk+'</span>'+o.pic+'<span class="who2"><b>'+esc(o.name)+'</b><small>'+o.meta+'</small><span class="tk" aria-hidden="true"><i class="'+(o.un!=null?'h':'')+'" style="width:'+Math.max(1,Math.min(100,o.w)).toFixed(1)+'%"></i></span>'+(o.un!=null?'<small class="uns">Unsettled, '+o.un+(o.un===1?' game':' games')+'</small>':'')+'</span><span class="od">'+(o.od||[]).map(function(x){return '<span>'+x+'</span>';}).join('')+'</span><span class="rv">'+o.v+'</span>';
+  return '<li>'+(o.i==null||!PLACES[sn]?'<a class="lr" href="#player-'+esc(o.id)+'/'+esc(sn)+'">'+h+'</a>':'<details data-place="'+o.i+'" data-sn="'+esc(sn)+'"><summary class="lr">'+h+'</summary><div class="plc"></div></details>')+'</li>';
+}
+/* The panel a list is drawn in. Browsers stop blurring behind a sheet taller than a few screens, so the glass is a lens the size of the
+   window that stays in view inside the panel (03f-lists.css). */
+function listPanel(head,rows,cls){return '<section class="lst"><div class="lens" aria-hidden="true"><i></i></div>'+head+(rows.length?'<ol class="prk'+(cls?' '+cls:'')+'">'+rows.join('')+'</ol>':'')+'</section>';}
+function placeCard(sn,i){
+  var d=PLACES[sn].doc,x=PLACES[sn](i),p=d.players[i],r=x.rating,t=x.top,v=x.value,V=d.values,cur=+document.body.dataset.list,pos=POSW[p[C.pos]]||'player',ms=V.min_share&&V.min_share.r[i];
+  var R=[[r&&r.rank,r&&ord(r.rank),r?sg(V.prtg.r[i])+' per 100 possessions: offense '+sg(V.prtg_o.r[i])+', defense '+sg(V.prtg_d.r[i]):M.ok(ms)&&ms<M.RATED_SHARE?'Under half his team’s minutes':'No rating this season'],
+    [t&&t.rank,t&&ord(t.rank),t?num(t.total)+' points over an average D1 player, '+n0(t.poss)+' possessions':'No total this season'],
+    [v&&v.rank,v&&ord(v.rank)+' '+pos,v?num(v.value)+' points over a replacement '+pos+(x.team?', '+ord(x.team)+' team':''):'Too few minutes to be ranked']];
+  return '<p class="plh">Further right is higher on that list'+(M.ok(ms)?'. He '+(seasonOver(sn)?'played ':'plays ')+Math.round(ms)+'% of his team’s minutes.':'')+'</p><div class="pls">'+LISTS.map(function(l,k){var a=R[k];
+    return '<div class="pl1'+(k===cur?' on':'')+'"><span>'+l[1]+'</span><i aria-hidden="true">'+(a[0]?'<u style="left:'+(100*M.slide(a[0])).toFixed(1)+'%"></u>':'')+'</i><b>'+(a[1]||'Not ranked')+'</b><small>'+a[2]+'</small></div>';}).join('')
+    +'<div class="plx" aria-hidden="true"><i><span>1,000th</span><span>100th</span><span>10th</span><span>1st</span></i></div></div><a class="cap" href="#player-'+esc(p[C.id])+'/'+esc(sn)+'">'+esc(p[C.name])+'’s full page</a>';
+}
+function placesOf(sn,d,ast){PLACES[sn]=d?M.places(d,ast):null;if(d)PLACES[sn].doc=d;}
+/* filled when it is first opened, before it opens, so it slides to its full height */
+function fillPlace(el){var b=el.querySelector('.plc');if(b&&!b.firstChild)b.innerHTML=placeCard(el.dataset.sn,+el.dataset.place);}
+document.addEventListener('click',function(e){var s=e.target.closest('details[data-place]>summary');if(s)fillPlace(s.parentNode);});
+document.addEventListener('toggle',function(e){if(e.target.matches('details[data-place]'))fillPlace(e.target);},true);
 function howSheet(sn,W){
   var floor=sn>='2024-25',R=[['Built from','His box score, adjusted for opponents. Then how strong his team is, his role, recruiting stars and position'+(floor?', and what his lineups did beyond that':'')+'.','His own scoring, passing, rebounding, steals and blocks, adjusted for opponents'+(floor?', and how his team did with him on the floor':'')+'. Recruiting stars and his team’s rating are left out.'],
     ['Measured against','An average D1 player, one scale for every position.','A replacement at his own position.'],
@@ -44,7 +68,8 @@ document.addEventListener('click',function(e){
     if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)shut(e.target);
   }
 });
-/* the line over a list: what the number is, who is in it, and the season */
-function listHead(title,sub,sn){
-  return '<div class="lh"><div><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+'</div>';
+/* the line over a list: what the number is, who is in it, and the menus (the season last) */
+function pick(id,label,opts,v){return '<label class="ctl" for="'+id+'"><span class="vh">'+label+'</span><select class="sel" id="'+id+'">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></label>';}
+function listHead(title,sub,sn,menus){
+  return '<div class="lh"><div><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+'</div><div class="lhm">'+(menus||'')+pick('hseason','Season',IDX.seasons.map(function(x){return [x.season,x.season];}).reverse(),sn)+'</div></div>';
 }

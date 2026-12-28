@@ -1,11 +1,11 @@
 
 /* ---------- the player ratings ---------- */
 /* One list for every position, by the player rating (pipeline/college/player_rating.py). The Players tab opens here; the
-   Top 20 and the All-Savant Teams are pages of their own, and threeWays() says on all three how they differ. */
+   Top 20 and the All-Savant Teams are pages of their own, and all three share their top and their rows (05h-lists.js). */
 /* his photo over his team's logo, so a missing photo shows the logo */
-function photo(p){
-  var t=p[C.team];
-  return '<span class="pfp" aria-hidden="true">'+(p[C.head]?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" onerror="this.outerHTML=teamMark(\''+esc(t)+'\')">':teamMark(t))+'</span>';
+function photo(p){return photoOf(p[C.id],p[C.team],p[C.head]);}
+function photoOf(id,t,head){
+  return '<span class="pfp" aria-hidden="true">'+(head?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(id)+'.png" onerror="this.outerHTML=teamMark(\''+esc(t)+'\')">':teamMark(t))+'</span>';
 }
 function teamMark(t){return /^\d+$/.test(t)?'<img class="lg" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/teamlogos/ncaa/500/'+t+'.png" onerror="this.remove()">':'';}
 /* who is ranked, and where: savant-cbb.js, the same rule the connector uses */
@@ -15,23 +15,22 @@ function vRatings(){
   return Promise.all([load('s/'+sn+'.json'),load('rating-proof.json').catch(function(){return null;}),astOf(sn)]).then(function(a){
     var d=a[0],why=a[1];
     var kinds=[['prtg','Overall'],['prtg_o','Offense'],['prtg_d','Defense']],key=S.rkey||'prtg',V=d.values,c=V[key]&&V[key].r,over=seasonOver(sn),st=statOf('prtg');
-    var h='<div class="ap">'+threeWays('ratings',d,a[2],why?'<a class="more" href="#ratings/why">Why it matters</a>':''),unit='Points per 100 possessions over an average D1 player';
-    if(!c)return {html:h+listHead(unit,'',sn)+empty('Player ratings come with this season’s next update.')+'</div>',cur:'players'};
-    h+='<div class="rctl">'+seg('rkey',kinds,key,'Rating')+seg('rpos',[['all','All']].concat(posIn(d).map(function(k){return [k,k+'s'];})),S.rpos||'all','Position')+'</div>';
-    var P=d.players,all=[];P.forEach(function(p,i){if(ranked(d,i,key))all.push(i);});
+    placesOf(sn,d,a[2]);
+    var h='<div class="ap">'+listTop('ratings',why?'<a class="cap" href="#ratings/why">Why it matters</a>':''),unit='Points per 100 possessions over an average D1 player';
+    if(!c)return {html:h+listPanel(listHead(unit,'',sn)+empty('Player ratings come with this season’s next update.'),[])+'</div>',cur:'players'};
+    var P=d.players,all=[],rpos=S.rpos||'all',menus=pick('rkey','Rating',kinds,key)+pick('rpos','Position',[['all','All positions']].concat(posIn(d).map(function(k){return [k,k+'s'];})),rpos);P.forEach(function(p,i){if(ranked(d,i,key))all.push(i);});
     all.sort(function(a,b){return c[b]-c[a]||(key==='prtg'?0:V.prtg.r[b]-V.prtg.r[a])||(String(P[a][C.id])<String(P[b][C.id])?-1:1);});
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
-    var ids=S.rpos&&S.rpos!=='all'?all.filter(function(i){return P[i][C.pos]===S.rpos;}):all,n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
-    if(!ids.length)return {html:h+listHead(unit,'',sn)+empty('Nobody has played enough yet.')+'</div>',cur:'players'};
+    var ids=rpos!=='all'?all.filter(function(i){return P[i][C.pos]===rpos;}):all,n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
+    if(!ids.length)return {html:h+listPanel(listHead(unit,'',sn,menus)+empty('Nobody has played enough yet.'),[])+'</div>',cur:'players'};
     var young=ids.filter(function(i){return M.unsettled(d,st,i)!=null;}).length;
-    h+=listHead(unit,n0(all.length)+' D1 players on at least half their team’s minutes'+(ids!==all?', '+esc(S.rpos.toLowerCase())+'s shown with their national rank':'')+(over?'':', through '+esc(dateShort(d.through))),sn);
-    var note='<p class="pool-n">'+(young?'Striped bars are unsettled: '+(young===ids.length?'nobody has':n0(young)+(young===1?' player has not':' players have not'))+' played '+st.k+' games yet. ':'')+'The model’s view, not a verdict.</p>';
-    h+='<ol class="prk">'+ids.slice(0,n).map(function(i){
-      var p=P[i],s=V.min_share&&V.min_share.r[i],gp=M.unsettled(d,st,i);
-      return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+rk[i]+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos])+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(gp!=null?'h':'')+'" style="width:'+Math.max(1,Math.min(100,100*c[i]/best)).toFixed(1)+'%"></i></span></span><span class="od">'+(key==='prtg'?'<span>Offense '+sg(V.prtg_o.r[i])+'</span><span>Defense '+sg(V.prtg_d.r[i])+'</span>':'<span>Overall '+sg(V.prtg.r[i])+'</span>')+(M.ok(s)?'<span>'+Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr></span>':'')+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+'</span><span class="rv">'+sg(c[i])+'</span></a></li>';
-    }).join('')+'</ol>';
-    if(n<ids.length)h+='<button type="button" class="btn more" data-rmore="'+(n+50)+'">Show 50 more</button>';
-    h+=note;
+    h+=listPanel(listHead(unit,n0(all.length)+' D1 players on at least half their team’s minutes'+(ids!==all?', '+esc(rpos.toLowerCase())+'s shown with their national rank':'')+(over?'':', through '+esc(dateShort(d.through))),sn,menus),ids.slice(0,n).map(function(i){
+      var p=P[i],s=V.min_share&&V.min_share.r[i];
+      return listRow({i:i,id:p[C.id],rk:rk[i],pic:photo(p),name:p[C.name],meta:esc(tname(p[C.team]))+' · '+esc(p[C.pos])+(p[C.cls]?' · '+esc(p[C.cls]):''),w:100*c[i]/best,un:M.unsettled(d,st,i),v:sg(c[i]),
+        od:(key==='prtg'?['Offense '+sg(V.prtg_o.r[i]),'Defense '+sg(V.prtg_d.r[i])]:['Overall '+sg(V.prtg.r[i])]).concat(M.ok(s)?[Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr>']:[])},sn);
+    }));
+    if(n<ids.length)h+='<button type="button" class="btn more gls" data-rmore="'+(n+50)+'">Show 50 more</button>';
+    h+='<p class="pool-n">'+(young?'Striped bars are unsettled: '+(young===ids.length?'nobody has':n0(young)+(young===1?' player has not':' players have not'))+' played '+st.k+' games yet. ':'')+'The model’s view, not a verdict.</p>';
     h+='<details class="posn"><summary>How the rating is worked out</summary><p>It is per possession, on one scale for every position, so a man who plays 55% of the minutes can rank above a star who plays 90%. That is why the list keeps to men who play at least half their team’s minutes, and shows each man’s share.</p><p>It starts from opponent-adjusted scoring, passing, rebounding, steals and blocks. It then adds how strong his team is, his role, his recruiting stars and his position, each weighed by how well it explained the next season’s games. From 2024-25 it also adds what his lineups did beyond that.</p><p>It uses this season only, so early on it moves a lot. After two games a typical rating is 3 points from where the man finishes. After 10 it is within 2 points for three men in four, and we call it settled.</p><p>Players a point or so apart are even. Defense is the softer half: a box score sees steals, blocks and rebounds, not a man who stays in front of his man.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+'</p></details></div>';
     return {html:h,cur:'players'};
   });

@@ -341,20 +341,21 @@
     rows.forEach((r, k) => { r.rank = k && rows[k - 1].total === r.total ? rows[k - 1].rank : k + 1 })
     return { of: q.length, rows: rows.slice(0, n) }
   }
-  /* One player on the three lists that rank players, to show they answer different questions: his player rating, the Top 20
-     and the All-Savant Teams. He is the All-Savant first-teamer in the Top 20 who climbs furthest from the rating (per
-     possession) to the Top 20 (playing time counted). Null when nobody climbs. */
-  function threeLists(doc, ast) {
-    const T = topSeasons(doc, 20), one = (ast && ast.national && ast.national['1']) || []
-    if (!T) return null
-    let best = null
-    for (const x of one) {
-      const r = T.rows.find((q) => String(doc.players[q.i][COL.id]) === String(x.id)), k = r && ratingRank(doc, r.i)
-      if (k && k.rank > r.rank && (!best || k.rank - r.rank > best.rating - best.top)) best = { i: r.i, rating: k.rank, top: r.rank, slot: x.slot }
+  /* Where a player stands on each of the three lists that rank players: his player rating, the Top 20's points (its order runs
+     past 20) and his Savant value at his position, with the national All-Savant team he is on. A part is null when that list
+     does not rank him. Returns a function of his row, so the Top 20's order is worked out once. */
+  function places(doc, ast) {
+    const T = topSeasons(doc, Infinity), top = new Map((T ? T.rows : []).map((r) => [r.i, r])), team = new Map(), N = (ast && ast.national) || {}
+    for (const k of ['1', '2', '3']) for (const x of N[k] || []) team.set(String(x.id), +k)
+    return (i) => {
+      const r = top.get(i), v = valueRank(doc, i)
+      return { rating: ratingRank(doc, i), top: r ? { ...r, of: T.of } : null, value: v && v.rank ? v : null, team: team.get(String(doc.players[i][COL.id])) || null }
     }
-    return best
   }
+  /* How far along its slider a rank sits: 1st at the right end (1), 10th two thirds of the way, 1,000th and beyond at the left (0).
+     Even steps would put every good player in the last hair of the track. */
+  const slide = (rank) => Math.max(0, 1 - Math.log10(rank) / 3)
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { topSeasons, threeLists, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { topSeasons, places, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

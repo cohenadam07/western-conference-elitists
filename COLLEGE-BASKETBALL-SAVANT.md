@@ -47,11 +47,11 @@ Adam, Dec 27: "player ratings don't need to be on a tab called all savant", and 
 The Players tab opens the player ratings; the Top 20 is a page beside them; All-Savant holds only the All-Savant Teams. The home screen is
 the CBB Savant name, and its second card is the top of the player ratings (it was RAPM). Every old address still works.
 
-All three pages open with the same comparison (`05h-lists.js`), in the words Adam picked: who's the best (rating), who's having the best season
-(Top 20), who's earned it (All-Savant). It shows one man's place on each: the All-Savant first-teamer in the Top 20 who climbs furthest from
-the rating to the Top 20 (`threeLists`, `public/savant-cbb.js`). Adam asked for Apple's design elements the same day: a switch
-between the lists, the question as a large headline, grouped lists, a frosted tab bar on phones. The "Why?" button opens a sheet on how the
-two numbers are built and what each predicts:
+All three pages open the same way (`05h-lists.js`), in the words Adam picked: who's the best (rating), who's having the best season
+(Top 20), who's earned it (All-Savant). No player is featured up there (Adam, Dec 28: "Why is just Dior Johnson and big?"): any row opens on that
+player's place on all three lists (`places`, `public/savant-cbb.js`), drawn as the sliders of the CBB Savant mark. The look is Liquid Glass in CBB
+Savant's own colours, Adam's pick on Dec 28 out of eight mock-ups: every panel is glass over the mark drawn large, and its two dots slide when the
+list changes. "How the lists differ" opens a sheet on how the two numbers are built and what each predicts:
 
 - **The rating is the better guide to how good a team will be:** next season's games, 12.28 against 13.03 for Savant value's rate (above).
   It is ahead or level on a man's own next season too (box impact .578 against .575 over 20,452 pairs; .582 against .488 for 2025-26 into 2026-27).

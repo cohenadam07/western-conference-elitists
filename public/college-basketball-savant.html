@@ -648,97 +648,111 @@ a.ast-card:hover{text-decoration:none}
 @media (max-width:760px){#whyteam{flex:1 1 100%;max-width:none}.whyr>div,.whyax{grid-template-columns:118px minmax(0,1fr) 78px;gap:8px;font-size:13px}}
 
 /* three lists, three questions (05h-lists.js), and the way back from Why it matters.
-   These pages borrow Apple's controls (a sliding switch, large titles, grouped lists on a tinted ground, a sheet) in WCE's own
-   colours and type. Everything is under .ap, so no other page changes. */
-.main:has(.ap){background:#F3F4F7}
-.ap{--g:#E5E7EC;--card:#FFFFFF;--soft:0 1px 2px rgba(20,26,32,.05),0 6px 20px -12px rgba(20,26,32,.18);max-width:1080px;margin:0 auto}
+   Liquid Glass in CBB Savant's own colours (Adam's pick, Dec 28, 2026): every panel is a sheet of glass, and behind it is the mark
+   from the top left of the page, two sliders with a blue dot and a red one, drawn across the window. Everything but the tab bar
+   on phones is for pages with .ap in them, so no other page changes. */
+.gls{position:relative;background:linear-gradient(165deg,rgba(255,255,255,.8),rgba(255,255,255,.68));-webkit-backdrop-filter:blur(8px) saturate(125%) brightness(1.02);backdrop-filter:blur(8px) saturate(125%) brightness(1.02);box-shadow:0 14px 32px -12px rgba(23,38,61,.3),0 1px 2px rgba(23,38,61,.08)}
+/* the bright edge where the light catches it */
+.gls::before,.nav::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;padding:1.5px;background:linear-gradient(150deg,#fff,rgba(255,255,255,.35) 30%,rgba(255,255,255,.12) 62%,#fff);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.gbg{--a:max(16cqw,50cqw - 430px);--c:min(84cqw,50cqw + 430px);container-type:size;position:fixed;z-index:-1;inset:0 0 auto;height:100vh;height:100lvh;overflow:hidden;visibility:hidden;pointer-events:none}
+body:has(.ap) .gbg{visibility:visible}
+.gbg i{position:absolute;left:var(--a);right:var(--a);top:30%;height:30px;margin-top:-15px;border-radius:99px;background:#D5DCE6}
+.gbg i:nth-of-type(2){top:75%}
+.gbg b{--r:112px;position:absolute;left:0;top:30%;width:calc(2*var(--r));height:calc(2*var(--r));margin:calc(-1*var(--r));border-radius:50%;background:var(--lo);transform:translateX(var(--a));transition:transform .7s cubic-bezier(.3,1.25,.4,1)}
+.gbg b:nth-of-type(2){--r:128px;top:75%;background:var(--hi);transform:translateX(var(--c))}
+body[data-list="1"] .gbg b{transform:translateX(50cqw)}
+body[data-list="2"] .gbg b{transform:translateX(var(--c))}
+body[data-list="2"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
+@media (min-width:761px){.gbg{left:248px}html.nav-collapsed .gbg{left:64px}}
+.main:has(.ap){background:none;border-color:transparent}
+.app:has(.ap) .search input{height:42px;border-color:transparent;border-radius:99px;background:rgba(255,255,255,.82);box-shadow:0 8px 20px -10px rgba(23,38,61,.3),inset 0 0 0 1px #fff}
+.app:has(.ap) .search svg{top:14px}
+.app:has(.ap) .results{top:48px}
+.ap{--muted:#4A505A;--line2:rgba(23,38,61,.11);max-width:860px;margin:0 auto}
 .ap a:focus-visible,.ap button:focus-visible,.ap select:focus-visible,.ap summary:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
-/* switches: a grey track, a white key */
-.lsw,.ap .seg{display:flex;gap:2px;padding:3px;border:0;border-radius:999px;background:var(--g);overflow:visible}
-.lsw{max-width:480px;margin:0 auto 24px}
-.lsw a,.ap .seg button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:36px;height:auto;padding:0 12px;border-radius:999px;color:#4A505A;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;transition:background-color .18s,box-shadow .18s,color .18s}
-.lsw a{flex:1 1 0;min-height:40px;font-weight:600}
-.lsw a:hover,.ap .seg button:hover{color:var(--text);text-decoration:none}
-.lsw a[aria-current],.ap .seg button[aria-pressed="true"]{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(20,26,32,.16),0 0 0 .5px rgba(20,26,32,.05)}
-/* the question, large, and one man's three answers */
-.lhd{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,440px);gap:20px 48px;align-items:center;margin:0 0 28px}
-.lq h1{margin:0;font-size:46px;line-height:1.04;font-weight:700;letter-spacing:-.032em;text-wrap:balance}
-.lq p{margin:12px 0 0;font-size:18px;line-height:1.42;color:var(--muted);max-width:34ch;text-wrap:pretty}
-.lq .more{color:var(--sel);font-weight:600;text-decoration:none;white-space:nowrap}
-.lq .more::after{content:"";display:inline-block;width:6px;height:6px;margin:0 3px 2px 6px;border:solid;border-width:2px 2px 0 0;transform:rotate(45deg)}
-.lq .more:hover{text-decoration:underline;text-underline-offset:3px}
-.ways{background:var(--card);border-radius:22px;box-shadow:var(--soft);padding:14px}
-.wayh{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-bottom:10px;padding-left:2px}
-.wayh>b{font-size:16px}
-.wayh a{display:flex;align-items:center;gap:11px;min-width:0;color:inherit;text-decoration:none}
-.wayh a b,.wayh a small{display:block}
-.wayh a b{font-size:17px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
-.wayh a small{font-size:12.5px;line-height:1.35;color:var(--muted)}
-.wayh .pfp{position:relative;flex:none;width:44px;height:44px}
-.wayh .pfp img{position:absolute;inset:0;width:44px;height:44px;border-radius:50%;object-fit:cover}
-.wayh .pfp .hs{background:#E9EDF3}
-.wayh .pfp .lg{object-fit:contain;border-radius:0}
-.cap{flex:none;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:#E9EDF4;color:var(--sel);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.cap:hover{background:#DDE4EE}
-.wayg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.wayg a{display:block;padding:10px 10px 12px;border-radius:14px;color:inherit;text-decoration:none}
-.wayg a:hover{background:#F6F7F9;text-decoration:none}
-.wayg a[aria-current]{background:#E9EDF4}
-.wayg small,.wayg b,.wayg span{display:block}
-.wayg small{font-size:12px;color:var(--muted);white-space:nowrap}
-.wayg b{margin:3px 0 4px;font-size:23px;line-height:1.1;font-weight:700;letter-spacing:-.025em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.wayg [aria-current] b{color:var(--sel)}
-.wayg span{font-size:12.5px;line-height:1.3;color:var(--text)}
-/* filters, and the line over a list */
-.ap .rctl{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
-.ap .rctl .seg{flex:0 1 auto}
-.ap .ctl{color:var(--muted)}
-.lh{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 4px 10px}
-.lh h2{margin:0;font-size:17px;line-height:1.25;font-weight:600;letter-spacing:-.012em}
-.lh p{margin:3px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
-.lh .ctl{flex:none;font-size:0;gap:0}
-.ap .sel{height:40px;padding:0 34px 0 16px;border:0;border-radius:999px;color:var(--sel);font-size:14px;font-weight:600;-webkit-appearance:none;appearance:none;cursor:pointer;
-  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%2322395A' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 5 3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 14px center;box-shadow:var(--soft)}
-/* the list: one rounded group, hairlines that start at the name */
-.ap .prk{margin:0 0 12px;padding:4px 18px;border:0;border-radius:22px;background:var(--card);box-shadow:var(--soft)}
-.ap .prk li+li{border:0}
-.ap .prk a{position:relative;grid-template-columns:30px 52px minmax(0,1fr) 128px 84px;gap:14px;padding:12px 0}
-.ap .prk li+li a::before{content:"";position:absolute;top:0;right:-18px;left:110px;height:1px;background:#E8EAEE}
-.ap .prk a:hover b{text-decoration:none}
-.ap .prk a:hover .who2 b{color:var(--sel)}
-.ap .prk .rn{font-family:var(--font);font-size:15px;font-weight:600;text-align:center}
-.ap .prk .pfp,.ap .prk .pfp img{width:52px;height:52px}
-.ap .prk .pfp .hs{background:#E9EDF3}
-.ap .prk .who2 b{font-size:17px;line-height:1.25;letter-spacing:-.012em}
-.ap .prk .tk{height:6px;margin-top:8px;border-radius:999px;background:#ECEEF2}
-.ap .prk .tk i{border-radius:999px}
-.ap .prk .rv{font-family:var(--font);font-size:24px;font-weight:700;letter-spacing:-.03em}
-.ap .btn.more{display:flex;justify-content:center;width:100%;min-height:50px;margin:0 0 14px;border:0;border-radius:16px;background:var(--card);box-shadow:var(--soft);color:var(--sel);font-size:16px}
-.ap .pool-n{margin:0 6px 14px;font-size:13px;line-height:1.45}
-.ap .posn{margin:0 0 12px;padding:0 18px;border-radius:18px;background:var(--card);box-shadow:var(--soft);font-size:14px;line-height:1.5}
-.ap .posn summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0;color:var(--text);font-size:16px;font-weight:500;list-style:none}
+/* switches. The one between the lists stays put while the list slides under it */
+.lsw,.ap .seg{display:flex;padding:4px;border:0;border-radius:99px;overflow:visible}
+.lsw{position:sticky;top:calc(var(--wce-nav-h,0px) + 8px);z-index:5;-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%)}
+.lsw a,.ap .seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:44px;height:auto;padding:0 10px;border-radius:99px;color:var(--muted);font-size:14.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.lsw a:hover,.ap .seg button:hover{color:var(--sel);text-decoration:none}
+.lsw a[aria-current],.ap .seg button[aria-pressed="true"]{background:rgba(255,255,255,.86);color:var(--hue);font-weight:600;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgba(255,255,255,.7),0 3px 10px rgba(23,38,61,.18)}
+.ap .rctl{margin:12px 0 0}
+.ap .seg{background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 8px 20px -12px rgba(23,38,61,.3)}
+.ap .seg button{flex:1 1 auto;min-height:40px;font-size:14px}
+/* the question */
+.lhd{margin:12px 0 0;padding:24px 28px 22px;border-radius:28px}
+.lhd h1{font-size:44px;line-height:1.05;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+.lhd p{margin:8px 0 0;font-size:18px;line-height:1.4;color:#33383F;text-wrap:pretty}
+.lhb{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.cap{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:0;border-radius:99px;background:rgba(34,57,90,.09);color:var(--hue);font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+.cap:hover{background:rgba(34,57,90,.16);text-decoration:none}
+/* a list, its line and its menus */
+.lst{position:relative;z-index:0;margin:12px 0 0;padding:20px 28px 6px;border-radius:28px;background:linear-gradient(165deg,rgba(255,255,255,.8),rgba(255,255,255,.68));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 14px 32px -12px rgba(23,38,61,.3),0 1px 2px rgba(23,38,61,.08)}
+/* a list can be longer than a browser will blur behind, so only the part in the window is glass */
+.lens{position:absolute;z-index:-1;inset:0;border-radius:inherit;overflow:hidden;overflow:clip}
+.lens i{display:block;position:sticky;top:0;height:100vh;height:100lvh;max-height:100%;-webkit-backdrop-filter:blur(8px) saturate(125%) brightness(1.02);backdrop-filter:blur(8px) saturate(125%) brightness(1.02)}
+.lh{display:flex;align-items:flex-start;justify-content:space-between;gap:14px 24px;margin:0 0 8px}
+.lh h2{font-size:16px;line-height:1.3;font-weight:600}
+.lh p{margin:3px 0 0;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.lhm{display:flex;flex:none;gap:8px}
+.ap .sel{width:100%;height:40px;padding:0 30px 0 14px;border:0;border-radius:99px;color:var(--hue);font-size:14px;font-weight:600;text-overflow:ellipsis;-webkit-appearance:none;appearance:none;cursor:pointer;
+  background:rgba(34,57,90,.09) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%2322395A' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 5 3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 12px center}
+.ap .prk{margin:0;padding:0;border:0;border-radius:0;background:none}
+.ap .prk li+li{border-top:1px solid var(--line2)}
+.ap .prk .lr{display:grid;grid-template-columns:30px 48px minmax(0,1fr) 128px 84px;gap:14px;align-items:center;padding:12px 0;color:inherit;text-decoration:none;list-style:none;cursor:pointer}
+.ap .prk .lr::-webkit-details-marker{display:none}
+@media (hover:hover){.ap .prk .lr:hover b{color:var(--hue)}}
+.ap .prk .lr:hover b{text-decoration:none}
+.ap .prk .rn{font-weight:500;text-align:center}
+.ap .prk .pfp .hs,.poy .hs{background:rgba(255,255,255,.8)}
+.ap .prk .who2 b{font-size:16.5px;line-height:1.25}
+.ap .prk summary .who2 b::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 3px 9px;border:solid #7A818C;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.ap .prk details[open] .who2 b::after{margin-bottom:0;transform:rotate(-135deg)}
+.ap .prk small{display:block}
+.ap .prk .uns{margin-top:4px;color:var(--text);font-weight:600}
+.ap .prk .tk{height:6px;margin-top:6px;border-radius:99px;background:rgba(23,38,61,.12)}
+.ap .prk .tk i{border-radius:99px}
+.ap .prk .rv{letter-spacing:-.03em}
+.ap .prk abbr{text-decoration:none}
+/* his place on all three: the mark's sliders. The dot is red on the list you are reading */
+.plc{padding:4px 0 20px 92px}
+.plh{margin:0 0 8px;font-size:13.5px;color:var(--muted)}
+.pl1,.plx{display:grid;grid-template-columns:104px minmax(0,1fr) 104px;gap:2px 16px;align-items:center}
+.pl1{padding:5px 0;font-size:14px;color:var(--muted)}
+.pl1>i{position:relative;height:6px;margin:0 9px;border-radius:99px;background:rgba(23,38,61,.17)}
+.pl1 u{position:absolute;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--lo);box-shadow:0 0 0 2.5px #fff,0 2px 6px rgba(23,38,61,.35)}
+.pl1.on u{background:var(--hi)}
+.pl1.on>span,.pl1>b{color:var(--text);font-weight:600}
+.pl1>b{text-align:right;font-size:15px;white-space:nowrap}
+.pl1>small{grid-column:2/4;padding-left:0;line-height:1.35}
+.plx i{grid-column:2;display:flex;justify-content:space-between;margin:2px 0 14px;font-style:normal;font-size:11.5px;color:var(--muted)}
+.ap .prk .plc .cap{display:inline-flex;align-items:center;padding:0 16px}
+.ap details::details-content{interpolate-size:allow-keywords;overflow:clip;contain:layout}
+.ap details:not([open])::details-content{block-size:0}
+@media (prefers-reduced-motion:no-preference){.ap details::details-content{transition:block-size .28s cubic-bezier(.32,.72,0,1),content-visibility .28s allow-discrete}}
+.ap .btn.more{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin:12px 0 0;border:0;border-radius:99px;color:var(--hue);font-size:16px;font-weight:600}
+.ap .pool-n,.main:has(.ap) .foot{border-radius:26px;background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}   /* small print is on glass too: a dot can be behind it */
+.main:has(.ap) .wrap{max-width:860px;margin:0 auto;padding:0 0 28px}
+.main:has(.ap) .foot{margin:0;padding:16px 24px;color:#4A505A}
+.ap .pool-n{margin:12px 0;padding:14px 24px;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.ap .posn{margin:0 0 12px;padding:0 24px;border-radius:26px;background:rgba(255,255,255,.74);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 12px 28px -14px rgba(23,38,61,.3);color:#33383F;font-size:14px;line-height:1.5}
+.ap .posn summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:0;color:var(--text);font-size:16px;font-weight:600;list-style:none}
 .ap .posn summary::-webkit-details-marker{display:none}
-.ap .posn summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid #8B9099;border-width:2px 2px 0 0;transform:rotate(45deg);transition:transform .2s}
-.ap .posn[open] summary::after{transform:rotate(135deg)}
+.ap .posn summary::before{content:"";flex:none;width:8px;height:8px;margin-right:2px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.ap .posn[open] summary::before{transform:rotate(135deg)}
 .ap .posn[open]{padding-bottom:10px}
-/* All-Savant: the five, and the award */
-.ap .ast{margin:0}
-.ap .ast-card{border:0;border-radius:20px;box-shadow:var(--soft)}
-.ap .ast-num,.ap .ast-last{font-family:var(--font);font-weight:700;letter-spacing:-.028em}
-.ap .ast-last{font-size:20px}
-.ap .ast-last.long{font-size:17px}
-.ap .ast-last.xlong{font-size:15px}
-.poy{display:flex;align-items:flex-end;gap:16px;margin:18px 0 14px;padding:0 22px 0 14px;min-height:124px;border-radius:22px;overflow:hidden;color:#fff;text-decoration:none;background:radial-gradient(90% 160% at 14% 110%,#3C6192 0%,#22395A 58%,#182B45 100%);box-shadow:var(--soft)}
-.poy:hover{text-decoration:none}
-.poy img{flex:none;width:150px;height:auto;display:block}
-.poy>span{align-self:center;padding:16px 0;min-width:0}
-.poy small,.poy b,.poy em{display:block;font-style:normal}
-.poy small{font-size:13px;line-height:1.35;color:#E3CB95}
-.poy b{margin-top:2px;font-size:24px;line-height:1.12;font-weight:700;letter-spacing:-.025em}
-.poy em{margin-top:3px;font-size:14px;color:#D5DEEA}
-.poy .poyv{margin-left:auto;flex:none;max-width:130px;text-align:right}
-.poy .poyv b{margin:0 0 3px;font-size:30px}
-.poy .poyv small{font-size:12px;color:#D5DEEA}
+/* the award */
+.poy{display:flex;align-items:center;gap:14px;margin:12px 0 0;padding:14px 28px;border-radius:28px;color:inherit;text-decoration:none}
+.poy:hover{text-decoration:none}.poy:hover em{text-decoration:underline}
+.poy .pfp{position:relative;flex:none;width:48px;height:48px}
+.poy .pfp img{position:absolute;inset:0;width:48px;height:48px;border-radius:50%;object-fit:cover}
+.poy .pfp .lg{object-fit:contain;border-radius:0}
+.poy>span+span{min-width:0}
+.poy small,.poy>span>b,.poy em{display:block;font-style:normal}
+.poy small{font-size:13px;color:var(--muted)}
+.poy>span>b{font-size:19px;line-height:1.2;letter-spacing:-.015em}
+.poy em{font-size:13.5px;color:var(--muted)}
+.poy .poyv{margin-left:auto;font:600 22px var(--fig);letter-spacing:-.03em}
 /* the sheet */
 .sheet{box-sizing:border-box;width:min(720px,calc(100vw - 48px));max-width:none;max-height:min(820px,calc(100dvh - 64px));margin:auto;padding:0 24px 22px;border:0;border-radius:28px;background:#F3F4F7;color:var(--text);overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 80px rgba(14,22,36,.34);
   opacity:0;transform:translateY(24px);transition-property:opacity,transform,display,overlay;transition-duration:.28s;transition-timing-function:cubic-bezier(.32,.72,0,1);transition-behavior:allow-discrete}
@@ -773,39 +787,45 @@ a.ast-card:hover{text-decoration:none}
 .back{display:inline-flex;align-items:center;gap:8px;min-height:40px;color:var(--sel);text-decoration:none;font-size:14px}
 .back::before{content:"";width:8px;height:8px;border:solid;border-width:0 0 2px 2px;transform:rotate(45deg)}
 .back:hover{text-decoration:underline}
-@media (max-width:900px){.lhd{grid-template-columns:minmax(0,1fr);gap:18px}.lq p{max-width:60ch}}
+.nav::before{display:none}
 @media (max-width:760px){
-  /* the tab bar: frosted, and the open tab is coloured instead of boxed */
-  .nav{background:rgba(255,255,255,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid rgba(20,26,32,.1)}
-  .nav a[aria-current="page"]{background:none;color:var(--sel);font-weight:600}
+  /* the tab bar floats, a sheet of glass on every page */
+  .nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:4px 6px;border:0;border-radius:99px;background:linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.72));-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);box-shadow:0 14px 32px -10px rgba(23,38,61,.36),0 1px 2px rgba(23,38,61,.12)}
+  .nav::before{display:block}
+  .nav a{padding:4px 3px;border-radius:99px}
+  .nav a[aria-current="page"]{padding-inline:9px;background:rgba(255,255,255,.86);color:var(--hue);font-weight:600;box-shadow:inset 0 1px 0 #fff,0 3px 10px rgba(23,38,61,.18)}
   .nav a svg{width:21px;height:21px;stroke-width:1.35}
-  .nav a[aria-current="page"] svg{stroke-width:1.7;fill:rgba(34,57,90,.16)}
-  .lsw{max-width:none;margin:-4px 0 18px}
+  .gbg b{--r:84px}.gbg b:nth-of-type(2){--r:98px}
+  .foot{padding-bottom:112px}
+  .main:has(.ap) .wrap{padding:0 14px 104px}.main:has(.ap) .foot{padding:14px 20px}
+  .ap .pool-n{padding:14px 20px}
+  .view:has(.ap){padding:4px max(14px,env(safe-area-inset-right,0px)) 16px max(14px,env(safe-area-inset-left,0px))}
   .lsw a{padding:0 4px}
-  .lhd{gap:14px;margin-bottom:16px}
-  .lq h1{font-size:33px}
-  .lq p{margin-top:6px;font-size:16px;line-height:1.38}
-  .ways{padding:12px;border-radius:20px}
-  .wayh{margin-bottom:6px}
-  .wayg{gap:4px}
-  .wayg a{padding:9px 8px 10px}
-  .wayg b{font-size:21px;margin:2px 0 3px}
-  .ap .rctl{gap:8px;margin-bottom:16px}
-  .ap .rctl .seg{flex:1 1 100%}
-  .ap .seg button{min-height:40px;padding:0 6px}
-  .lh h2{font-size:16px}
-  .ap .prk{padding:2px 14px;border-radius:20px}
-  .ap .prk a{grid-template-columns:22px 48px minmax(0,1fr) auto;gap:10px;padding:12px 0}
-  .ap .prk li+li a::before{right:-14px;left:90px}
-  .ap .prk .pfp,.ap .prk .pfp img{width:48px;height:48px}
-  .ap .prk .od{grid-area:2/3/3/5;margin-top:-4px}
-  .ap .prk .rn{align-self:start;line-height:22px}
-  .ap .prk .rv{font-size:22px;line-height:22px}
-  .poy{gap:10px;padding:0 16px 0 4px;min-height:112px}
-  .poy img{width:112px}
-  .poy b{font-size:20px}
-  .poy .poyv{max-width:92px}
-  .poy .poyv b{font-size:25px}
+  .lhd{padding:20px 20px 18px}
+  .lhd h1{font-size:34px}
+  .lhd p{font-size:16.5px}
+  .lhb{margin-top:14px}
+  .lst{padding:16px 18px 4px}
+  .lh{flex-direction:column;align-items:stretch}
+  .lh h2{font-size:15px}
+  .lh p{font-size:13px}
+  .lh:has(.lhm>:only-child){flex-direction:row}
+  .lhm{gap:6px}.lhm .ctl{flex:1 1 auto;min-width:0}
+  .ap .sel{padding:0 24px 0 12px;background-position:right 9px center;font-size:13.5px}
+  .ap .seg button{padding:0 6px}
+  .ap .prk .lr{grid-template-columns:22px 46px minmax(0,1fr) auto;gap:12px;padding:11px 0}
+  .ap .prk .pfp,.ap .prk .pfp img{width:46px;height:46px}
+  .ap .prk .pfp,.ap .prk .rn,.ap .prk .who2,.ap .prk .rv{grid-area:auto;align-self:center}
+  .ap .prk .od{display:none}   /* on phones his other numbers are in what the row opens */
+  .ap .prk .rv{font-size:19px}
+  .plc{padding:2px 0 16px}
+  .pl1{grid-template-columns:1fr auto;gap:6px 8px;padding:7px 0}   /* the slider gets the full width */
+  .pl1>b{grid-area:1/2}.pl1>i{grid-area:2/1/3/3}.pl1>small{grid-area:3/1/4/3}
+  .plx{display:block}.plx i{margin:0 0 12px}
+  .ap .posn{padding:0 20px}
+  .poy{padding:12px 18px}
+  .poy>span>b{font-size:17px}
+  .poy .poyv{font-size:19px}
   /* a bottom sheet, with a handle */
   .sheet{width:100%;max-height:88dvh;margin:auto 0 0;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;transform:translateY(100%);opacity:1}
   .sheeth{margin:0 -16px;padding:20px 14px 10px 20px}
@@ -819,8 +839,9 @@ a.ast-card:hover{text-decoration:none}
   .wayt tbody th{grid-column:1/-1;font-size:13px;margin-bottom:3px}
 }
 @media (max-width:760px){@starting-style{.sheet[open]:not([data-closing]){opacity:1;transform:translateY(100%)}}}
-@media (max-width:370px){.lsw a,.ap .seg button{font-size:13px;padding:0 3px}.wayg b{font-size:18px}}
-@media (prefers-reduced-motion:reduce){.sheet{transform:none}}
+@media (max-width:370px){.lsw a,.ap .seg button{font-size:13px;padding:0 3px}}
+@media (prefers-reduced-motion:reduce){.sheet{transform:none}.gbg b{transition:none}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.gls,.lst,.lens i,.nav,.ap .posn,.ap .seg,.ap .pool-n{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}.gbg{display:none}}
 
 </style>
 <script src="/wce-load.js"></script>
@@ -1337,11 +1358,15 @@ function vAllSavant(){
     var tab=S.astTab,confs=Object.keys(t.conference).sort(function(a,b){return confName(a).localeCompare(confName(b));}),cf=S.astConf&&t.conference[S.astConf]?S.astConf:confs[0];
     var row=tab==='fr'?t.freshman:tab==='conf'?(t.conference[cf]||[]):(t.national[tab]||[]);
     var titles={'1':'1st team','2':'2nd team','3':'3rd team','fr':'All-Freshman','conf':confName(cf)+' team'};
-    var h='<div class="ap">'+threeWays('all-savant',a[1],t);
+    var d=a[1],at={};if(d)d.players.forEach(function(p,i){at[p[C.id]]=i;});placesOf(sn,d,t);
+    var h='<div class="ap">'+listTop('all-savant'),top=Math.max.apply(null,row.map(function(x){return x.value;}));
     if(t.note)h+='<p class="pool-n">'+esc(t.note)+'</p>';
     if(earlyNote(sn))h+='<p class="pool-n">'+esc(earlyNote(sn))+'</p>';
-    h+='<div class="rctl">'+seg('ast',[['1','1st'],['2','2nd'],['3','3rd'],['conf','Conference'],['fr','Freshman']],tab,'Which team')+(tab==='conf'?'<label class="ctl" for="astconf">Conference<select class="sel" id="astconf">'+confs.map(function(c){return '<option value="'+esc(c)+'"'+(c===cf?' selected':'')+'>'+esc(confName(c))+'</option>';}).join('')+'</select></label>':'')+'</div>'+listHead(esc(titles[tab])+(t.so_far?', so far':''),'By Savant value, '+esc(sn),sn)+'<section class="ast"><div class="ast-row">'+(row.length?row.map(function(x,i){return astCard(x,i,sn);}).join(''):'<p class="ast-empty">No qualified players yet.</p>')+'</div></section>';
-    if(t.poy)h+='<a class="poy" href="#player-'+esc(t.poy.id)+'/'+esc(sn)+'">'+(t.poy.head?'<img src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(t.poy.id)+'.png" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'')+'<span><small>Savant Player of the Year'+(t.so_far?', so far':'')+'</small><b>'+esc(t.poy.name)+'</b><em>'+esc(tname(t.poy.team))+'</em></span><span class="poyv"><b>'+num(t.poy.value)+'</b><small>points over a replacement '+esc(POSW[t.poy.pos]||'player')+'</small></span></a>';
+    h+='<div class="rctl">'+seg('ast',[['1','1st'],['2','2nd'],['3','3rd'],['conf','Conference'],['fr','Freshman']],tab,'Which team')+'</div>';
+    h+=listPanel(listHead(esc(titles[tab])+(t.so_far?', so far':''),'Savant value: points over a replacement at his position',sn,tab==='conf'?pick('astconf','Conference',confs.map(function(c){return [c,confName(c)];}),cf):'')+(row.length?'':empty('No qualified players yet.')),row.map(function(x){
+      return listRow({i:at[x.id],id:x.id,rk:'<abbr title="'+esc(x.slot)+'">'+esc(String(x.slot||'').charAt(0))+'</abbr>',pic:photoOf(x.id,x.team,x.head),name:x.name,meta:esc(tname(x.team))+' · '+esc(x.pos||x.slot)+(x.cls?' · '+esc(x.cls):'')+(x.filled?' · filled seat':''),w:100*x.value/top,v:num(x.value)},sn);
+    }));
+    if(t.poy)h+='<a class="poy gls" href="#player-'+esc(t.poy.id)+'/'+esc(sn)+'">'+photoOf(t.poy.id,t.poy.team,t.poy.head)+'<span><small>Savant Player of the Year'+(t.so_far?', so far':'')+'</small><b>'+esc(t.poy.name)+'</b><em>'+esc(tname(t.poy.team))+'</em></span><b class="poyv">'+num(t.poy.value)+'</b></a>';
     h+='<p class="pool-n">'+(t.so_far?'Standings so far, through '+esc(dateShort(t.through))+'. These become honours after the national championship. ':'')+'Two guards, two wings or forwards, and a center, by this site’s positions. A player makes one national team. '+(sn>='2024-25'?'This season’s value includes the on-floor part, from lineups.':'This season’s value is box score only: lineups start in 2024-25.')+' Every D1 game counts, through the national championship. Missed games count: a player earns nothing on a night not played. The model’s view, not a verdict.</p>'+posNote()+'</div>';
     return {html:h,cur:'allsavant'};
   });
@@ -1453,10 +1478,10 @@ function render(){
 }
 document.addEventListener('click',function(e){
   var rc=e.target.closest('.rmr i[data-m]');if(rc){rmShow(rc);return;}
-  var t=e.target.closest('[data-per],[data-lpos],[data-cmp],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-ast],[data-tshot],[data-rprev],[data-rkey],[data-rpos],[data-rmore]');if(!t)return;var d=t.dataset;
+  var t=e.target.closest('[data-per],[data-lpos],[data-cmp],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-ast],[data-tshot],[data-rprev],[data-rmore]');if(!t)return;var d=t.dataset;
   if(d.tshot)S.tshot=d.tshot;
   if(d.ast)S.astTab=d.ast;
-  if(d.rkey){S.rkey=d.rkey;S.rmore=50;}if(d.rpos){S.rpos=d.rpos;S.rmore=50;}if(d.rmore)S.rmore=+d.rmore;
+  if(d.rmore)S.rmore=+d.rmore;
   if(d.cmp){S.cmpA=d.cmp;return;}
   if(d.per)S.per=+d.per;if(d.lpos)S.lpos=d.lpos;if(d.adj!=null)S.adj=d.adj==='1';if(d.gt!=null)S.gt=d.gt==='1';if(d.split)S.splitTab=d.split;if(d.units)S.tab5=d.units;if(d.tsort)S.tsort=d.tsort;if(d.rprev!=null)S.rotPrev=d.rprev==='1';
   if(d.ww!=null){var i=+d.ww,on=S.wwOn.indexOf(i),off=S.wwOff.indexOf(i);if(on>=0){S.wwOn.splice(on,1);S.wwOff.push(i);}else if(off>=0){S.wwOff.splice(off,1);}else S.wwOn.push(i);}
@@ -1470,6 +1495,7 @@ document.addEventListener('change',function(e){
   if(id==='hseason'){S.season=v;render();}
   if(id==='pseason'){location.hash='#player-'+location.hash.slice(8).split('/')[0]+'/'+v;}
   if(id==='tseason'){location.hash='#team-'+location.hash.slice(6).split('/')[0]+'/'+v;}
+  if(id==='rkey'||id==='rpos'){S[id]=v;S.rmore=50;render();}
   if(id==='lstat'){S.lstat=v;render();}
   if(id==='lmin'){S.lmin=+v;render();}
   if(id==='astconf'){S.astConf=v;render();}
@@ -1559,11 +1585,11 @@ document.addEventListener('input',function(e){if(e.target.id==='pfind'){PV.find=
 
 /* ---------- the player ratings ---------- */
 /* One list for every position, by the player rating (pipeline/college/player_rating.py). The Players tab opens here; the
-   Top 20 and the All-Savant Teams are pages of their own, and threeWays() says on all three how they differ. */
+   Top 20 and the All-Savant Teams are pages of their own, and all three share their top and their rows (05h-lists.js). */
 /* his photo over his team's logo, so a missing photo shows the logo */
-function photo(p){
-  var t=p[C.team];
-  return '<span class="pfp" aria-hidden="true">'+(p[C.head]?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" onerror="this.outerHTML=teamMark(\''+esc(t)+'\')">':teamMark(t))+'</span>';
+function photo(p){return photoOf(p[C.id],p[C.team],p[C.head]);}
+function photoOf(id,t,head){
+  return '<span class="pfp" aria-hidden="true">'+(head?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(id)+'.png" onerror="this.outerHTML=teamMark(\''+esc(t)+'\')">':teamMark(t))+'</span>';
 }
 function teamMark(t){return /^\d+$/.test(t)?'<img class="lg" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/teamlogos/ncaa/500/'+t+'.png" onerror="this.remove()">':'';}
 /* who is ranked, and where: savant-cbb.js, the same rule the connector uses */
@@ -1573,23 +1599,22 @@ function vRatings(){
   return Promise.all([load('s/'+sn+'.json'),load('rating-proof.json').catch(function(){return null;}),astOf(sn)]).then(function(a){
     var d=a[0],why=a[1];
     var kinds=[['prtg','Overall'],['prtg_o','Offense'],['prtg_d','Defense']],key=S.rkey||'prtg',V=d.values,c=V[key]&&V[key].r,over=seasonOver(sn),st=statOf('prtg');
-    var h='<div class="ap">'+threeWays('ratings',d,a[2],why?'<a class="more" href="#ratings/why">Why it matters</a>':''),unit='Points per 100 possessions over an average D1 player';
-    if(!c)return {html:h+listHead(unit,'',sn)+empty('Player ratings come with this season’s next update.')+'</div>',cur:'players'};
-    h+='<div class="rctl">'+seg('rkey',kinds,key,'Rating')+seg('rpos',[['all','All']].concat(posIn(d).map(function(k){return [k,k+'s'];})),S.rpos||'all','Position')+'</div>';
-    var P=d.players,all=[];P.forEach(function(p,i){if(ranked(d,i,key))all.push(i);});
+    placesOf(sn,d,a[2]);
+    var h='<div class="ap">'+listTop('ratings',why?'<a class="cap" href="#ratings/why">Why it matters</a>':''),unit='Points per 100 possessions over an average D1 player';
+    if(!c)return {html:h+listPanel(listHead(unit,'',sn)+empty('Player ratings come with this season’s next update.'),[])+'</div>',cur:'players'};
+    var P=d.players,all=[],rpos=S.rpos||'all',menus=pick('rkey','Rating',kinds,key)+pick('rpos','Position',[['all','All positions']].concat(posIn(d).map(function(k){return [k,k+'s'];})),rpos);P.forEach(function(p,i){if(ranked(d,i,key))all.push(i);});
     all.sort(function(a,b){return c[b]-c[a]||(key==='prtg'?0:V.prtg.r[b]-V.prtg.r[a])||(String(P[a][C.id])<String(P[b][C.id])?-1:1);});
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
-    var ids=S.rpos&&S.rpos!=='all'?all.filter(function(i){return P[i][C.pos]===S.rpos;}):all,n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
-    if(!ids.length)return {html:h+listHead(unit,'',sn)+empty('Nobody has played enough yet.')+'</div>',cur:'players'};
+    var ids=rpos!=='all'?all.filter(function(i){return P[i][C.pos]===rpos;}):all,n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
+    if(!ids.length)return {html:h+listPanel(listHead(unit,'',sn,menus)+empty('Nobody has played enough yet.'),[])+'</div>',cur:'players'};
     var young=ids.filter(function(i){return M.unsettled(d,st,i)!=null;}).length;
-    h+=listHead(unit,n0(all.length)+' D1 players on at least half their team’s minutes'+(ids!==all?', '+esc(S.rpos.toLowerCase())+'s shown with their national rank':'')+(over?'':', through '+esc(dateShort(d.through))),sn);
-    var note='<p class="pool-n">'+(young?'Striped bars are unsettled: '+(young===ids.length?'nobody has':n0(young)+(young===1?' player has not':' players have not'))+' played '+st.k+' games yet. ':'')+'The model’s view, not a verdict.</p>';
-    h+='<ol class="prk">'+ids.slice(0,n).map(function(i){
-      var p=P[i],s=V.min_share&&V.min_share.r[i],gp=M.unsettled(d,st,i);
-      return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+rk[i]+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos])+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(gp!=null?'h':'')+'" style="width:'+Math.max(1,Math.min(100,100*c[i]/best)).toFixed(1)+'%"></i></span></span><span class="od">'+(key==='prtg'?'<span>Offense '+sg(V.prtg_o.r[i])+'</span><span>Defense '+sg(V.prtg_d.r[i])+'</span>':'<span>Overall '+sg(V.prtg.r[i])+'</span>')+(M.ok(s)?'<span>'+Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr></span>':'')+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+'</span><span class="rv">'+sg(c[i])+'</span></a></li>';
-    }).join('')+'</ol>';
-    if(n<ids.length)h+='<button type="button" class="btn more" data-rmore="'+(n+50)+'">Show 50 more</button>';
-    h+=note;
+    h+=listPanel(listHead(unit,n0(all.length)+' D1 players on at least half their team’s minutes'+(ids!==all?', '+esc(rpos.toLowerCase())+'s shown with their national rank':'')+(over?'':', through '+esc(dateShort(d.through))),sn,menus),ids.slice(0,n).map(function(i){
+      var p=P[i],s=V.min_share&&V.min_share.r[i];
+      return listRow({i:i,id:p[C.id],rk:rk[i],pic:photo(p),name:p[C.name],meta:esc(tname(p[C.team]))+' · '+esc(p[C.pos])+(p[C.cls]?' · '+esc(p[C.cls]):''),w:100*c[i]/best,un:M.unsettled(d,st,i),v:sg(c[i]),
+        od:(key==='prtg'?['Offense '+sg(V.prtg_o.r[i]),'Defense '+sg(V.prtg_d.r[i])]:['Overall '+sg(V.prtg.r[i])]).concat(M.ok(s)?[Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr>']:[])},sn);
+    }));
+    if(n<ids.length)h+='<button type="button" class="btn more gls" data-rmore="'+(n+50)+'">Show 50 more</button>';
+    h+='<p class="pool-n">'+(young?'Striped bars are unsettled: '+(young===ids.length?'nobody has':n0(young)+(young===1?' player has not':' players have not'))+' played '+st.k+' games yet. ':'')+'The model’s view, not a verdict.</p>';
     h+='<details class="posn"><summary>How the rating is worked out</summary><p>It is per possession, on one scale for every position, so a man who plays 55% of the minutes can rank above a star who plays 90%. That is why the list keeps to men who play at least half their team’s minutes, and shows each man’s share.</p><p>It starts from opponent-adjusted scoring, passing, rebounding, steals and blocks. It then adds how strong his team is, his role, his recruiting stars and his position, each weighed by how well it explained the next season’s games. From 2024-25 it also adds what his lineups did beyond that.</p><p>It uses this season only, so early on it moves a lot. After two games a typical rating is 3 points from where the man finishes. After 10 it is within 2 points for three men in four, and we call it settled.</p><p>Players a point or so apart are even. Defense is the softer half: a box score sees steals, blocks and rebounds, not a man who stays in front of his man.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+'</p></details></div>';
     return {html:h,cur:'players'};
   });
@@ -1957,15 +1982,16 @@ function vTop20(){
   var sn=S.season;
   return Promise.all([load('s/'+sn+'.json'),astOf(sn)]).then(function(a){
     var d=a[0],T=M.topSeasons(d,20),over=seasonOver(sn),P=d.players,st=statOf('prtg');
-    var h='<div class="ap">'+threeWays('top-20',d,a[1]),unit='Points added over an average D1 player in the same playing time';
-    if(!T||!T.rows.length)return {html:h+listHead(unit,'',sn)+empty(T?'No qualified players yet.':'The Top 20 comes with this season’s next update.')+'</div>',cur:'players'};
+    placesOf(sn,d,a[1]);
+    var h='<div class="ap">'+listTop('top-20'),unit='Points added over an average D1 player in the same playing time';
+    if(!T||!T.rows.length)return {html:h+listPanel(listHead(unit,'',sn)+empty(T?'No qualified players yet.':'The Top 20 comes with this season’s next update.'),[])+'</div>',cur:'players'};
     var young=T.rows.filter(function(r){return M.unsettled(d,st,r.i)!=null;}).length;
-    h+=listHead(unit,'Out of '+n0(T.of)+' qualified D1 players (30% of team minutes)'+(over?'':', through '+esc(dateShort(d.through))),sn);
+    h+=listPanel(listHead(unit,'Out of '+n0(T.of)+' qualified D1 players (30% of team minutes)'+(over?'':', through '+esc(dateShort(d.through))),sn),T.rows.map(function(r){
+      var p=P[r.i];
+      return listRow({i:r.i,id:p[C.id],rk:r.rank,pic:photo(p),name:p[C.name],meta:esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):''),w:100*r.total/T.rows[0].total,un:M.unsettled(d,st,r.i),v:num(r.total),
+        od:['Rating '+sg(r.rating),p[C.gp]+(p[C.gp]===1?' game, ':' games, ')+n0(r.poss)+' poss.']},sn);
+    }),'t20');
     var note='<p class="pool-n">'+(sn<'2024-25'?'':'Sitting out garbage time doesn’t count against anyone.')+(young?' Striped bars are unsettled: '+(young===T.rows.length?'nobody here has':n0(young)+(young===1?' player here has not':' players here have not'))+' played '+st.k+' games yet.':'')+' The model’s view, not a verdict.</p>';
-    h+='<ol class="prk t20">'+T.rows.map(function(r){
-      var p=P[r.i],gp=M.unsettled(d,st,r.i);
-      return '<li><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="rn">'+r.rank+'</span>'+photo(p)+'<span class="who2"><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):'')+'</small><span class="tk" aria-hidden="true"><i class="'+(gp!=null?'h':'')+'" style="width:'+Math.max(1,100*r.total/T.rows[0].total).toFixed(1)+'%"></i></span></span><span class="od"><span>Rating '+sg(r.rating)+'</span><span>'+p[C.gp]+(p[C.gp]===1?' game, ':' games, ')+n0(r.poss)+' poss.'+'</span>'+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+'</span><span class="rv">'+num(r.total)+'</span></a></li>';
-    }).join('')+'</ol>';
     var t1=T.rows[0];
     h+=note+'<details class="posn"><summary>How the number is worked out</summary><p>Each man’s <a href="#ratings">player rating</a> is points per 100 possessions against an average D1 player, on one scale for every position. Multiply it by his possessions. For '+esc(P[t1.i][C.name])+': '+sg(t1.rating)+' times '+n0(t1.full)+' possessions, divided by 100, is '+num(t1.total)+'.</p>'+(sn<'2024-25'?'':'<p>Blowouts: stars sit once a game is decided, so each game counts in full, at the share of it he plays while it is still undecided. '+esc(P[t1.i][C.name])+' played '+n0(t1.poss)+' possessions, which count as '+n0(t1.full)+'.</p>')+'<p>Playing time still counts, so a star who missed games or plays fewer minutes in close ones ranks lower here than on the <a href="#ratings">ratings page</a>. It counts this season only. The rating also reads his team’s strength and, until he has played a lot, his recruiting stars. Players a few points apart are even.'+(sn<'2024-25'?' '+esc(sn)+' is box score only and counts the possessions each man played, blowouts included, because lineups start in 2024-25.':'')+'</p></details></div>';
     return {html:h,cur:'players'};
@@ -1973,25 +1999,49 @@ function vTop20(){
 }
 /* ---------- three lists, three questions ---------- */
 /* The Player ratings, the Top 20 and the All-Savant Teams each rank players and answer different questions. Every one of the three
-   pages opens the same way: a switch between the lists, the page's own question as the headline (the wording is Adam's pick,
-   Dec 27, 2026), and one man's place on all three (savant-cbb.js, threeLists). How each number is built and what it is better at
-   telling you is in the sheet; the claims are tested in tools/savant-cbb/lists.mjs. */
+   pages opens the same way: a switch between the lists, then the page's own question as the headline (the wording is Adam's pick,
+   Dec 27, 2026). No player is featured up there; tapping any player in a list opens his place on all three (savant-cbb.js, places).
+   How each number is built and what it is better at telling you is in the sheet; the claims are tested in tools/savant-cbb/lists.mjs. */
 function astOf(sn){return load('allsavant/'+sn+'.json').catch(function(){return null;});}
 var LISTS=[['ratings','Player ratings'],['top-20','Top 20'],['all-savant','All-Savant']];
 function listWords(over){
   return over?[['Who was the best?','How good he was that season, and our best guess at what came next.'],['Who had the best season?','How good he was, times how much he played.'],['Who earned it?','What he produced that season, against everyone at his position. No votes, no hype.']]
     :[['Who’s the best?','How good he is right now, and our best guess at what’s next.'],['Who’s having the best season?','How good he is, times how much he’s played.'],['Who’s earned it?','What he’s produced this season, against everyone at his position. No votes, no hype.']];
 }
-/* more: a link of the page's own, after its line */
-function threeWays(cur,d,ast,more){
-  var sn=S.season,x=d&&ast?M.threeLists(d,ast):null,p=x&&d.players[x.i],W=listWords(seasonOver(sn)),k=LISTS.map(function(l){return l[0];}).indexOf(cur),at=x&&[ord(x.rating),ord(x.top),'1st team'];
-  var here=function(i){return i===k?' aria-current="page"':'';};
-  var h='<nav class="lsw" aria-label="Player lists">'+LISTS.map(function(l,i){return '<a href="#'+l[0]+'"'+here(i)+'>'+l[1]+'</a>';}).join('')+'</nav>';
-  h+='<header class="lhd"><div class="lq"><h1><span class="vh">'+LISTS[k][1]+': </span>'+W[k][0]+'</h1><p>'+W[k][1]+(more?' '+more:'')+'</p></div>';
-  h+='<section class="ways" aria-label="How the three lists differ"><div class="wayh">'+(x?'<a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'">'+photo(p)+'<span><small>One player, three answers</small><b>'+esc(p[C.name])+'</b></span></a>':'<b>Three lists, three questions</b>')+'<button type="button" class="cap" data-sheet="how" aria-haspopup="dialog" aria-label="Why the three lists differ">Why?</button></div>';
-  h+='<div class="wayg">'+LISTS.map(function(l,i){return '<a href="#'+l[0]+'"'+here(i)+'><small>'+l[1]+'</small>'+(x?'<b>'+at[i]+'</b>':'')+'<span>'+W[i][0]+'</span></a>';}).join('')+'</div></section></header>';
-  return h+howSheet(sn,W);
+/* more: a link of the page's own, beside the button */
+function listTop(cur,more){
+  var sn=S.season,W=listWords(seasonOver(sn)),k=LISTS.map(function(l){return l[0];}).indexOf(cur);
+  document.body.dataset.list=k;   // where the two dots behind the glass rest
+  return '<nav class="lsw gls" aria-label="Player lists">'+LISTS.map(function(l,i){return '<a href="#'+l[0]+'"'+(i===k?' aria-current="page"':'')+'>'+l[1]+'</a>';}).join('')+'</nav>'
+    +'<header class="lhd gls"><h1><span class="vh">'+LISTS[k][1]+': </span>'+W[k][0]+'</h1><p>'+W[k][1]+'</p><div class="lhb"><button type="button" class="cap" data-sheet="how" aria-haspopup="dialog">How the lists differ</button>'+(more||'')+'</div></header>'+howSheet(sn,W);
 }
+/* What the glass has behind it: CBB Savant's own mark, two sliders with a blue dot and a red one, drawn across the window. It sits
+   outside the view, so the dots can slide when the list changes. Only the three list pages show it (03f-lists.css). */
+document.body.insertAdjacentHTML('afterbegin','<div class="gbg" aria-hidden="true"><i></i><b></b><i></i><b></b></div>');
+/* One player's row. o: i (his row in the season file, null if it is not there), id, rk, pic, name, meta, w (bar, 0 to 100), un (games,
+   when unsettled), od (his numbers, shown where there is room), v. It opens on his place on all three lists. */
+var PLACES={};   // season -> function of a row
+function listRow(o,sn){
+  var h='<span class="rn">'+o.rk+'</span>'+o.pic+'<span class="who2"><b>'+esc(o.name)+'</b><small>'+o.meta+'</small><span class="tk" aria-hidden="true"><i class="'+(o.un!=null?'h':'')+'" style="width:'+Math.max(1,Math.min(100,o.w)).toFixed(1)+'%"></i></span>'+(o.un!=null?'<small class="uns">Unsettled, '+o.un+(o.un===1?' game':' games')+'</small>':'')+'</span><span class="od">'+(o.od||[]).map(function(x){return '<span>'+x+'</span>';}).join('')+'</span><span class="rv">'+o.v+'</span>';
+  return '<li>'+(o.i==null||!PLACES[sn]?'<a class="lr" href="#player-'+esc(o.id)+'/'+esc(sn)+'">'+h+'</a>':'<details data-place="'+o.i+'" data-sn="'+esc(sn)+'"><summary class="lr">'+h+'</summary><div class="plc"></div></details>')+'</li>';
+}
+/* The panel a list is drawn in. Browsers stop blurring behind a sheet taller than a few screens, so the glass is a lens the size of the
+   window that stays in view inside the panel (03f-lists.css). */
+function listPanel(head,rows,cls){return '<section class="lst"><div class="lens" aria-hidden="true"><i></i></div>'+head+(rows.length?'<ol class="prk'+(cls?' '+cls:'')+'">'+rows.join('')+'</ol>':'')+'</section>';}
+function placeCard(sn,i){
+  var d=PLACES[sn].doc,x=PLACES[sn](i),p=d.players[i],r=x.rating,t=x.top,v=x.value,V=d.values,cur=+document.body.dataset.list,pos=POSW[p[C.pos]]||'player',ms=V.min_share&&V.min_share.r[i];
+  var R=[[r&&r.rank,r&&ord(r.rank),r?sg(V.prtg.r[i])+' per 100 possessions: offense '+sg(V.prtg_o.r[i])+', defense '+sg(V.prtg_d.r[i]):M.ok(ms)&&ms<M.RATED_SHARE?'Under half his team’s minutes':'No rating this season'],
+    [t&&t.rank,t&&ord(t.rank),t?num(t.total)+' points over an average D1 player, '+n0(t.poss)+' possessions':'No total this season'],
+    [v&&v.rank,v&&ord(v.rank)+' '+pos,v?num(v.value)+' points over a replacement '+pos+(x.team?', '+ord(x.team)+' team':''):'Too few minutes to be ranked']];
+  return '<p class="plh">Further right is higher on that list'+(M.ok(ms)?'. He '+(seasonOver(sn)?'played ':'plays ')+Math.round(ms)+'% of his team’s minutes.':'')+'</p><div class="pls">'+LISTS.map(function(l,k){var a=R[k];
+    return '<div class="pl1'+(k===cur?' on':'')+'"><span>'+l[1]+'</span><i aria-hidden="true">'+(a[0]?'<u style="left:'+(100*M.slide(a[0])).toFixed(1)+'%"></u>':'')+'</i><b>'+(a[1]||'Not ranked')+'</b><small>'+a[2]+'</small></div>';}).join('')
+    +'<div class="plx" aria-hidden="true"><i><span>1,000th</span><span>100th</span><span>10th</span><span>1st</span></i></div></div><a class="cap" href="#player-'+esc(p[C.id])+'/'+esc(sn)+'">'+esc(p[C.name])+'’s full page</a>';
+}
+function placesOf(sn,d,ast){PLACES[sn]=d?M.places(d,ast):null;if(d)PLACES[sn].doc=d;}
+/* filled when it is first opened, before it opens, so it slides to its full height */
+function fillPlace(el){var b=el.querySelector('.plc');if(b&&!b.firstChild)b.innerHTML=placeCard(el.dataset.sn,+el.dataset.place);}
+document.addEventListener('click',function(e){var s=e.target.closest('details[data-place]>summary');if(s)fillPlace(s.parentNode);});
+document.addEventListener('toggle',function(e){if(e.target.matches('details[data-place]'))fillPlace(e.target);},true);
 function howSheet(sn,W){
   var floor=sn>='2024-25',R=[['Built from','His box score, adjusted for opponents. Then how strong his team is, his role, recruiting stars and position'+(floor?', and what his lineups did beyond that':'')+'.','His own scoring, passing, rebounding, steals and blocks, adjusted for opponents'+(floor?', and how his team did with him on the floor':'')+'. Recruiting stars and his team’s rating are left out.'],
     ['Measured against','An average D1 player, one scale for every position.','A replacement at his own position.'],
@@ -2017,9 +2067,10 @@ document.addEventListener('click',function(e){
     if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)shut(e.target);
   }
 });
-/* the line over a list: what the number is, who is in it, and the season */
-function listHead(title,sub,sn){
-  return '<div class="lh"><div><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+seasonSel('hseason',IDX.seasons.map(function(x){return x.season;}).reverse(),sn)+'</div>';
+/* the line over a list: what the number is, who is in it, and the menus (the season last) */
+function pick(id,label,opts,v){return '<label class="ctl" for="'+id+'"><span class="vh">'+label+'</span><select class="sel" id="'+id+'">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></label>';}
+function listHead(title,sub,sn,menus){
+  return '<div class="lh"><div><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+'</div><div class="lhm">'+(menus||'')+pick('hseason','Season',IDX.seasons.map(function(x){return [x.season,x.season];}).reverse(),sn)+'</div></div>';
 }
 var navtog=$('#navtog');
 function setNav(c,save){document.documentElement.classList.toggle('nav-collapsed',c);var t=c?'Expand sidebar':'Collapse sidebar';navtog.setAttribute('aria-expanded',String(!c));navtog.title=t+' ( [ )';navtog.querySelector('.vh').textContent=t;if(save){try{localStorage.setItem('cbs-nav',c?'1':'0');}catch(e){}}}

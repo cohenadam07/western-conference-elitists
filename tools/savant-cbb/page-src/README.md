@@ -16,7 +16,7 @@
 | `03c-ratings.css` | the player ratings: the national ranking and the card's breakdown |
 | `03d-accuracy.css` | the accuracy charts' rules |
 | `03e-why.css` | the player rating's "Why it matters" page |
-| `03f-lists.css` | the look of the three list pages (everything under `.ap`): the switch, the headline, one man's three answers, the grouped list, the sheet; and the phone tab bar |
+| `03f-lists.css` | the look of the three list pages (everything under `.ap`): the glass, the mark behind it, the switch, the headline, the rows and the sliders they open on, the sheet; and the floating phone tab bar on every page |
 | `04-body.html` | the end of the style, the shell (nav, search, the views' mount points, the footer), the script tags |
 | `05a-page.js` | the page's script up to the sidebar (with 1.3.0's play context and 1.4.0's coach links) |
 | `05c-predictions.js` | the Predictions tab (`#predictions`) |
@@ -24,7 +24,7 @@
 | `05e-accuracy.js` | the Predictions tab's "How accurate?" charts (`#predictions/accuracy`) |
 | `05f-why.js` | why the player rating matters (`#ratings/why`) |
 | `05g-top20.js` | the Top 20 page (`#top-20`): the player rating times possessions played, worked out in `public/savant-cbb.js` |
-| `05h-lists.js` | the top of the Player ratings, the Top 20 and the All-Savant Teams: the switch between them, each page's question, one man's place on all three, and the "Why?" sheet on how they differ |
+| `05h-lists.js` | what the Player ratings, the Top 20 and the All-Savant Teams share: the switch between them, each page's question, a player's row and his place on all three, and the sheet on how they differ |
 | *(theme)* `shared/sidebar.js` | the sidebar's collapse button, `[` shortcut and remembered state |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |

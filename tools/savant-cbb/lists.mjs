@@ -1,5 +1,5 @@
-// Check for the three lists that rank players (Player ratings, Top 20, All-Savant Teams): where they live, the one player
-// each page shows on all three (savant-cbb.js threeLists), and what the pages say the two numbers predict.
+// Check for the three lists that rank players (Player ratings, Top 20, All-Savant Teams): where they live, each player's
+// place on all three (savant-cbb.js places), and what the pages say the two numbers predict.
 //
 //   node --test tools/savant-cbb/lists.mjs        (part of check:savant-cbb and check:savant)
 import test from 'node:test'
@@ -31,53 +31,79 @@ test('every address that was public before the tabs moved still opens its own pa
     assert.ok(html.includes(`else if(h==='${h}')p=${f}();`), h)
     assert.ok(html.includes(`function ${f}(`), f)
   }
-  for (const k of ['ratings', 'top-20', 'all-savant']) assert.ok(html.includes(`threeWays('${k}',`), `${k} says how the three lists differ`)
+  for (const k of ['ratings', 'top-20', 'all-savant']) assert.ok(html.includes(`listTop('${k}'`), `${k} says how the three lists differ`)
   assert.ok(html.includes('href="#ratings/why"') && html.includes('class="back" href="#ratings"'), 'Why it matters can be reached, and left')
 })
 
-test('the Why? sheet opens, says what it is, and can always be closed', () => {
+test('the sheet on how the lists differ opens, says what it is, and can always be closed', () => {
   assert.ok(html.includes('data-sheet="how"') && html.includes('<dialog class="sheet" id="how" closedby="any" aria-labelledby="howt">') && html.includes('id="howt"'))
   assert.ok(/<button type="button" class="shx" data-shut aria-label="Close">/.test(html), 'a close button')
   assert.ok(html.includes("!('closedBy' in HTMLDialogElement.prototype)"), 'a tap outside closes it on Safari, which has no closedby')
 })
 
-/* a made-up season: [name, rating, possessions, share of minutes] */
+/* a made-up season: [name, rating, possessions, share of minutes, Savant value, qualified] */
 function made(men) {
-  return { season: '2020-21', players: men.map((m, i) => { const p = []; p[C.id] = String(i); p[C.name] = m[0]; p[C.pos] = 'Guard'; p[C.qual] = true; return p }), values: { prtg: { r: men.map((m) => m[1]) }, min_share: { r: men.map((m) => m[3] ?? 80) } }, samples: { poss: men.map((m) => m[2]) } }
+  return { season: '2020-21', players: men.map((m, i) => { const p = []; p[C.id] = String(i); p[C.name] = m[0]; p[C.pos] = 'Guard'; p[C.qual] = m[5] ?? true; return p }), values: { prtg: { r: men.map((m) => m[1]) }, min_share: { r: men.map((m) => m[3] ?? 80) }, value: { r: men.map((m) => m[4] ?? 0) } }, samples: { poss: men.map((m) => m[2]) } }
 }
-const first = (...ids) => ({ national: { 1: ids.map((id) => ({ id: String(id), slot: 'Guard' })) } })
 
-test('by hand: the first-teamer who climbs furthest from the rating to the Top 20', () => {
-  // by rating a b c d e; times possessions: d 160, b 90, c 80, a 50, e 10
-  const d = made([['a', 10, 500], ['b', 9, 1000], ['c', 8, 1000], ['d', 7, 2286], ['e', 1, 1000]])
-  assert.deepEqual(M.threeLists(d, first(1, 3)), { i: 3, rating: 4, top: 1, slot: 'Guard' })
-  assert.equal(M.threeLists(d, first(1, 2)), null, 'second and third on both lists: nobody climbs')
-  assert.equal(M.threeLists(d, first(0)), null, 'he falls, so he is no example')
+test('by hand: one man, a different place on each list', () => {
+  // by rating a b c d e; times possessions: d 160, b 90, c 80, a 50, e 10; by value b d c a e
+  const d = made([['a', 10, 500, 80, 20], ['b', 9, 1000, 80, 90], ['c', 8, 1000, 80, 40], ['d', 7, 2286, 80, 60], ['e', 1, 1000, 80, 5]])
+  const at = M.places(d, { national: { 1: [{ id: '1' }], 2: [{ id: '3' }], 3: [] } })
+  const ranks = (i) => { const x = at(i); return [x.rating.rank, x.top.rank, x.value.rank, x.team] }
+  assert.deepEqual([0, 1, 2, 3, 4].map(ranks), [[1, 4, 4, null], [2, 2, 1, 1], [3, 3, 3, null], [4, 1, 2, 2], [5, 5, 5, null]])
 })
 
-test('by hand: nobody to show is null, not a crash', () => {
-  const d = made([['a', 10, 500], ['b', 9, 1000, 40]])
-  assert.equal(M.threeLists(d, first(1)), null, 'on under half his team’s minutes he has no national rank')
-  assert.equal(M.threeLists(d, null), null)
-  assert.equal(M.threeLists(d, { national: {} }), null)
-  assert.equal(M.threeLists({ players: [], values: {}, samples: {} }, first(0)), null)
+test('by hand: a list that does not rank him says so, and never a zero or a crash', () => {
+  const d = made([['a', 10, 500], ['b', 9, 1000, 40], ['c', 8, 900, 20, 3, false]])
+  const at = M.places(d, null)
+  assert.equal(at(1).rating, null, 'under half his team’s minutes: no national rating rank')
+  assert.equal(at(1).top.rank, 1)
+  assert.deepEqual(at(2), { rating: null, top: null, value: null, team: null }, 'not qualified: on none of the three')
+  const bare = { players: d.players, values: {}, samples: d.samples }
+  assert.deepEqual(M.places(bare, { national: {} })(0), { rating: null, top: null, value: null, team: null })
 })
 
-test('every season: his three places, counted a second way', () => {
-  let shown = 0
+test('the slider: 1st at the right end, even steps for each ten times, never off the track', () => {
+  assert.deepEqual([1, 10, 100, 1000, 4000].map((r) => +M.slide(r).toFixed(6)), [1, 0.666667, 0.333333, 0, 0])
+})
+
+test('every season: the places, counted a second way, and the All-Savant Teams agree with them', () => {
+  let men = 0
   for (const [s, d] of docs) {
-    const ast = read('allsavant/' + s), x = M.threeLists(d, ast)
-    if (!x) continue
-    shown++
-    const id = String(d.players[x.i][C.id]), r = d.values.prtg.r
-    assert.ok(ast.national['1'].some((p) => String(p.id) === id), `${s}: he is on the first team`)
-    const better = d.players.filter((p, i) => p[C.qual] && d.values.min_share.r[i] >= 50 && r[i] !== null && r[i] > r[x.i]).length
-    assert.equal(x.rating, better + 1, s)
-    assert.equal(x.top, M.topSeasons(d, 1e5).rows.find((q) => q.i === x.i).rank, s)
-    assert.ok(x.top <= 20 && x.top < x.rating, s)
+    const ast = read('allsavant/' + s), at = M.places(d, ast), P = d.players, V = d.values, T = M.topSeasons(d, 1e5).rows
+    const row = new Map(P.map((p, i) => [String(p[C.id]), i]))
+    const rated = P.map((_, i) => i).filter((i) => P[i][C.qual] && V.min_share.r[i] >= 50 && V.prtg.r[i] !== null)
+    for (const i of [...rated.slice(0, 40), ...T.slice(0, 20).map((r) => r.i)]) {
+      const x = at(i), pool = P.map((_, j) => j).filter((j) => P[j][C.qual] && P[j][C.pos] === P[i][C.pos] && V.value.r[j] !== null)
+      if (rated.includes(i)) assert.equal(x.rating.rank, 1 + rated.filter((j) => V.prtg.r[j] > V.prtg.r[i]).length, `${s} rating`)
+      else assert.equal(x.rating, null, `${s} rating`)
+      assert.equal(x.top.rank, 1 + T.filter((r) => r.total > x.top.total).length, `${s} Top 20`)
+      assert.equal(x.value.rank, 1 + pool.filter((j) => V.value.r[j] > V.value.r[i]).length, `${s} value`)
+      men++
+    }
+    for (const k of ['1', '2', '3']) for (const x of ast.national[k]) {
+      const i = row.get(String(x.id)), a = at(i)
+      assert.equal(a.team, +k, `${s} ${x.name}`)
+      assert.ok(Math.abs(a.value.value - x.value) < 0.051, `${s} ${x.name}: the same Savant value on the list and in his row`)
+      if (!x.filled) assert.ok(a.value.rank <= 6, `${s} ${x.name}: a team of ${k} from ${a.value.rank}th at his position`)
+    }
   }
-  console.log(`one player on all three lists in ${shown} of ${docs.size} seasons`)
-  assert.ok(shown >= docs.size - 2)
+  console.log(`${men} players' places checked in ${docs.size} seasons`)
+})
+
+test('no player is featured above a list: any row opens on his own three places', () => {
+  assert.ok(!html.includes('One player, three answers'))
+  assert.equal(html.match(/listRow\(\{/g).length, 3, 'the three lists share one row')
+  assert.ok(html.includes('<details data-place="') && html.includes('<summary class="lr">') && html.includes('M.places(d,ast)'))
+  assert.ok(html.includes("’s full page</a>'"), 'and leads to his page')
+})
+
+test('a long list keeps its glass: the blur is a window-sized lens, never on the panel itself', () => {
+  const css = html.slice(html.indexOf('<style'), html.lastIndexOf('</style>')), rule = (sel) => css.match(new RegExp('\\n\\' + sel + '\\{([^}]*)\\}'))[1]
+  assert.ok(!/backdrop-filter|mask/.test(rule('.lst')), 'phones stop blurring behind a panel this tall')
+  assert.ok(/position:sticky/.test(rule('.lens i')) && /height:100lvh/.test(rule('.lens i')) && /backdrop-filter:blur/.test(rule('.lens i')))
+  assert.equal(html.match(/'<section class="([^"]*)"><div class="lens"/)[1], 'lst', 'and the list panel does not take the small panels’ glass')
 })
 
 // "What a team loses when he sits. Across more than 6,000 absences of three games or more, it tracked the drop closer than the rating did."

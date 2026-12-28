@@ -475,11 +475,15 @@ function vAllSavant(){
     var tab=S.astTab,confs=Object.keys(t.conference).sort(function(a,b){return confName(a).localeCompare(confName(b));}),cf=S.astConf&&t.conference[S.astConf]?S.astConf:confs[0];
     var row=tab==='fr'?t.freshman:tab==='conf'?(t.conference[cf]||[]):(t.national[tab]||[]);
     var titles={'1':'1st team','2':'2nd team','3':'3rd team','fr':'All-Freshman','conf':confName(cf)+' team'};
-    var h='<div class="ap">'+threeWays('all-savant',a[1],t);
+    var d=a[1],at={};if(d)d.players.forEach(function(p,i){at[p[C.id]]=i;});placesOf(sn,d,t);
+    var h='<div class="ap">'+listTop('all-savant'),top=Math.max.apply(null,row.map(function(x){return x.value;}));
     if(t.note)h+='<p class="pool-n">'+esc(t.note)+'</p>';
     if(earlyNote(sn))h+='<p class="pool-n">'+esc(earlyNote(sn))+'</p>';
-    h+='<div class="rctl">'+seg('ast',[['1','1st'],['2','2nd'],['3','3rd'],['conf','Conference'],['fr','Freshman']],tab,'Which team')+(tab==='conf'?'<label class="ctl" for="astconf">Conference<select class="sel" id="astconf">'+confs.map(function(c){return '<option value="'+esc(c)+'"'+(c===cf?' selected':'')+'>'+esc(confName(c))+'</option>';}).join('')+'</select></label>':'')+'</div>'+listHead(esc(titles[tab])+(t.so_far?', so far':''),'By Savant value, '+esc(sn),sn)+'<section class="ast"><div class="ast-row">'+(row.length?row.map(function(x,i){return astCard(x,i,sn);}).join(''):'<p class="ast-empty">No qualified players yet.</p>')+'</div></section>';
-    if(t.poy)h+='<a class="poy" href="#player-'+esc(t.poy.id)+'/'+esc(sn)+'">'+(t.poy.head?'<img src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(t.poy.id)+'.png" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'')+'<span><small>Savant Player of the Year'+(t.so_far?', so far':'')+'</small><b>'+esc(t.poy.name)+'</b><em>'+esc(tname(t.poy.team))+'</em></span><span class="poyv"><b>'+num(t.poy.value)+'</b><small>points over a replacement '+esc(POSW[t.poy.pos]||'player')+'</small></span></a>';
+    h+='<div class="rctl">'+seg('ast',[['1','1st'],['2','2nd'],['3','3rd'],['conf','Conference'],['fr','Freshman']],tab,'Which team')+'</div>';
+    h+=listPanel(listHead(esc(titles[tab])+(t.so_far?', so far':''),'Savant value: points over a replacement at his position',sn,tab==='conf'?pick('astconf','Conference',confs.map(function(c){return [c,confName(c)];}),cf):'')+(row.length?'':empty('No qualified players yet.')),row.map(function(x){
+      return listRow({i:at[x.id],id:x.id,rk:'<abbr title="'+esc(x.slot)+'">'+esc(String(x.slot||'').charAt(0))+'</abbr>',pic:photoOf(x.id,x.team,x.head),name:x.name,meta:esc(tname(x.team))+' · '+esc(x.pos||x.slot)+(x.cls?' · '+esc(x.cls):'')+(x.filled?' · filled seat':''),w:100*x.value/top,v:num(x.value)},sn);
+    }));
+    if(t.poy)h+='<a class="poy gls" href="#player-'+esc(t.poy.id)+'/'+esc(sn)+'">'+photoOf(t.poy.id,t.poy.team,t.poy.head)+'<span><small>Savant Player of the Year'+(t.so_far?', so far':'')+'</small><b>'+esc(t.poy.name)+'</b><em>'+esc(tname(t.poy.team))+'</em></span><b class="poyv">'+num(t.poy.value)+'</b></a>';
     h+='<p class="pool-n">'+(t.so_far?'Standings so far, through '+esc(dateShort(t.through))+'. These become honours after the national championship. ':'')+'Two guards, two wings or forwards, and a center, by this site’s positions. A player makes one national team. '+(sn>='2024-25'?'This season’s value includes the on-floor part, from lineups.':'This season’s value is box score only: lineups start in 2024-25.')+' Every D1 game counts, through the national championship. Missed games count: a player earns nothing on a night not played. The model’s view, not a verdict.</p>'+posNote()+'</div>';
     return {html:h,cur:'allsavant'};
   });
@@ -591,10 +595,10 @@ function render(){
 }
 document.addEventListener('click',function(e){
   var rc=e.target.closest('.rmr i[data-m]');if(rc){rmShow(rc);return;}
-  var t=e.target.closest('[data-per],[data-lpos],[data-cmp],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-ast],[data-tshot],[data-rprev],[data-rkey],[data-rpos],[data-rmore]');if(!t)return;var d=t.dataset;
+  var t=e.target.closest('[data-per],[data-lpos],[data-cmp],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-ast],[data-tshot],[data-rprev],[data-rmore]');if(!t)return;var d=t.dataset;
   if(d.tshot)S.tshot=d.tshot;
   if(d.ast)S.astTab=d.ast;
-  if(d.rkey){S.rkey=d.rkey;S.rmore=50;}if(d.rpos){S.rpos=d.rpos;S.rmore=50;}if(d.rmore)S.rmore=+d.rmore;
+  if(d.rmore)S.rmore=+d.rmore;
   if(d.cmp){S.cmpA=d.cmp;return;}
   if(d.per)S.per=+d.per;if(d.lpos)S.lpos=d.lpos;if(d.adj!=null)S.adj=d.adj==='1';if(d.gt!=null)S.gt=d.gt==='1';if(d.split)S.splitTab=d.split;if(d.units)S.tab5=d.units;if(d.tsort)S.tsort=d.tsort;if(d.rprev!=null)S.rotPrev=d.rprev==='1';
   if(d.ww!=null){var i=+d.ww,on=S.wwOn.indexOf(i),off=S.wwOff.indexOf(i);if(on>=0){S.wwOn.splice(on,1);S.wwOff.push(i);}else if(off>=0){S.wwOff.splice(off,1);}else S.wwOn.push(i);}
@@ -608,6 +612,7 @@ document.addEventListener('change',function(e){
   if(id==='hseason'){S.season=v;render();}
   if(id==='pseason'){location.hash='#player-'+location.hash.slice(8).split('/')[0]+'/'+v;}
   if(id==='tseason'){location.hash='#team-'+location.hash.slice(6).split('/')[0]+'/'+v;}
+  if(id==='rkey'||id==='rpos'){S[id]=v;S.rmore=50;render();}
   if(id==='lstat'){S.lstat=v;render();}
   if(id==='lmin'){S.lmin=+v;render();}
   if(id==='astconf'){S.astConf=v;render();}
