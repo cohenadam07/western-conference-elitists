@@ -1095,13 +1095,17 @@ function vTeam(){
     $('#view').innerHTML=h;
   });
 }
-/* Lineups (pipeline/intl/lineups.py, schema 1): ids are the league's person codes without the
-   site prefix; numbers are per 100 possessions. net = raw, adj = luck-adjusted (opponents' threes and
+/* Lineups (pipeline/intl/lineups.py, schema 1): the published file carries WCE ids (build.py _wce_ids), an older one
+   the league's bare person codes, so both are looked up; numbers are per 100 possessions. net = raw, adj = luck-adjusted (opponents' threes and
    free throws at the league rate), est = shrunk toward the team by NBA Savant's k for that size. */
+function lineupMan(e,by,team){
+  if(by[e])return by[e];
+  var id=Object.keys(by).filter(function(k){return k.replace(/^[a-z]+/,'')===e;})[0];
+  return id?by[id]:{id:null,name:(PBY[e]||{}).name||e,team:team};
+}
 function lineupsBlock(lu,by,lk,sn){
   if(!lu||lu.schema==null||!lu.lineups)return '<p class="empty">The lineup file for '+esc(sn)+' is not in the expected shape yet.</p>';
-  var suf={};Object.keys(by).forEach(function(id){suf[id.replace(/^[a-z]+/,'')]=by[id];});
-  var P=function(e){return suf[e]||{id:null,name:e,team:lu.team};};
+  var men0={},P=function(e){return men0[e]||(men0[e]=lineupMan(e,by,lu.team));};
   var nm=function(e){var p=P(e);return p.id?'<a href="'+esc(href({p:p.id,team:null,league:lk,season:sn}))+'">'+esc(p.name)+'</a>':esc(p.name);};
   var short=function(e){var n=P(e).name||e,w=String(n).split(' ');return w.length>1?w.slice(1).join(' '):n;};
   var C={};(lu.cols||[]).forEach(function(k,i){C[k]=i;});
