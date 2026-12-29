@@ -99,6 +99,8 @@ p.sub{font-size:13.5px;color:var(--muted);margin:0 0 12px;max-width:760px}
 .seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;max-width:100%}
 .seg button{font-size:13.5px;font-weight:500;color:var(--muted);background:none;border:none;border-radius:7px;padding:6px 13px;line-height:1.1;min-height:34px;white-space:nowrap}
 .seg button:hover{color:var(--ink)}
+/* the switches read as a sentence: rank current GMs, graded overall, counting wins and titles */
+.cr{display:flex;align-items:center;gap:9px;min-width:0}.cl{font-size:13.5px;font-weight:500;color:var(--ink)}.howq b{display:block;font-size:15.5px;font-weight:600;color:var(--ink);margin-bottom:2px}
 .seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
 .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .chip{font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:5px 12px;min-height:34px}
@@ -336,6 +338,7 @@ td.tn{white-space:nowrap}
   .col-h{font-size:24px}
   .lead{font-size:18.5px}
   .seg button{min-height:40px;padding:6px 11px}.chip{min-height:40px}
+  .ctl.say{display:grid;gap:8px}.cr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}.cr .seg{display:flex}.cr .seg button{flex:1 1 auto;padding:6px 4px;min-height:42px}
   .id{padding:18px 14px 0}
   .id-head{gap:14px}
   .id-mark,.id-mark .logo{width:62px;height:62px}.id-mark .shield{width:58px;height:58px;font-size:17px}
@@ -360,7 +363,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
   .ltabs{gap:0;justify-content:space-between;position:relative}
   .ltabs button{font-size:14.5px}
   .who .ts{display:block}
-  #leaders .seg{display:flex;width:100%}#leaders .seg button{flex:1;min-height:46px;font-size:15px;padding:6px 4px}
+  #leaders .seg{display:flex;width:100%}#leaders .seg button{flex:1;min-height:46px;font-size:15px;padding:6px 4px}#leaders .cr .seg button{flex:1 1 auto;font-size:13.5px}
   .who a.gl{font-size:17px}.who .ts{font-size:13.5px}
   table.full .who,.lr .who{grid-template-columns:22px 38px minmax(0,1fr);gap:9px}
   table.full .who .logo,.lr .who .logo,table.full .who .shield,.lr .who .shield{width:38px;height:38px}
@@ -590,12 +593,12 @@ details.sec[open]>summary{margin-bottom:12px}
       </div>
     </div>
     <div class="col wide"><div class="ph"><h2 class="col-h" id="homeH">Who makes teams better<wce-why k="gm.blended"></wce-why></h2></div>
-      <div class="ctl"><div class="seg" id="homeSeg" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button></div><div class="seg" id="homeHow" aria-label="How they are graded" hidden><button aria-pressed="true" data-v="both">Overall</button><button aria-pressed="false" data-v="at_time">At the time</button><button aria-pressed="false" data-v="turned_out">Turned out</button></div><div class="seg" id="homeMetric" aria-label="Count wins, titles or both"><button aria-pressed="true" data-v="blended">Wins and titles</button><button aria-pressed="false" data-v="points">Wins</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
-      <p class="sub" id="homeHowNote">Wins and titles added, against an average GM in the same chair. Luck in the draft is taken out.</p>
+      <div class="ctl say"><div class="cr"><span class="cl" id="homeSegL">Rank</span><div class="seg" id="homeSeg" role="group" aria-labelledby="homeSegL"><button aria-pressed="true" data-v="active">Current GMs</button><button aria-pressed="false" data-v="all">All-time</button></div></div><div class="cr" hidden><span class="cl" id="homeHowL">Graded</span><div class="seg" id="homeHow" role="group" aria-labelledby="homeHowL" hidden><button aria-pressed="true" data-v="both">Overall</button><button aria-pressed="false" data-v="at_time">At the time</button><button aria-pressed="false" data-v="turned_out">In hindsight</button></div></div><div class="cr"><span class="cl" id="homeMetricL">Counting</span><div class="seg" id="homeMetric" role="group" aria-labelledby="homeMetricL"><button aria-pressed="true" data-v="blended">Wins and titles</button><button aria-pressed="false" data-v="points">Wins</button><button aria-pressed="false" data-v="titles">Titles</button></div></div></div>
+      <p class="sub howq" id="homeHowNote"></p>
       <div id="homeBoard"><wce-loading boot for="home" plain size="sm" kind="board" label="Loading the rankings">Loading…</wce-loading></div>
       <p class="cap" id="homePool"></p>
     </div>
-    <p class="cap"><b>What's new in v2.0.1.</b> Everything is in wins and titles. Winning the lottery, or taking the player anyone would have taken, no longer counts as skill. A roster handed over is judged half on how it looked that day and half on how it turned out. Every GM's page opens on his best and worst moves, and a new What if tab takes any of them away. A new switch ranks everyone at the time, on what our models projected the day of each move, on how it turned out, or overall. The full list is in <a href="#method">Method</a>. <span id="through"></span></p>
+    <p class="cap"><b>What's new in v2.0.1.</b> Everything is in wins and titles. Winning the lottery, or taking the player anyone would have taken, no longer counts as skill. A roster handed over is judged half on how it looked that day and half on how it turned out. Every GM's page opens on his best and worst moves, and a new What if tab takes any of them away. A new switch ranks everyone at the time (what our models projected the day of each move), in hindsight (how it turned out) or overall. The full list is in <a href="#method">Method</a>. <span id="through"></span></p>
   </section>
 
   <!-- one GM -->
@@ -708,19 +711,19 @@ details.sec[open]>summary{margin-bottom:12px}
   <section id="leaders" hidden>
     <div class="ltabs" id="ltabs" role="tablist" aria-label="Leaders"><button type="button" role="tab" data-v="rank" aria-controls="l-rank">Rankings</button><button type="button" role="tab" data-v="skills" aria-controls="l-skills">By skill</button><button type="button" role="tab" data-v="trades" aria-controls="l-trades">Trades: good or lucky</button></div>
     <div class="col wide" id="l-rank" role="tabpanel"><h2 class="col-h" id="lbH">The full rankings</h2> <wce-why k="gm.blended"></wce-why>
-      <div class="ctl"><div class="seg" id="lbSeg" aria-label="Which front offices"><button aria-pressed="false" data-v="active">In office</button><button aria-pressed="true" data-v="all">All-time</button></div><div class="seg" id="lbHow" aria-label="How they are graded" hidden><button aria-pressed="true" data-v="both">Overall</button><button aria-pressed="false" data-v="at_time">At the time</button><button aria-pressed="false" data-v="turned_out">Turned out</button></div><div class="seg" id="lbMetric" aria-label="Count wins, titles or both"><button aria-pressed="true" data-v="blended">Wins and titles</button><button aria-pressed="false" data-v="points">Wins</button><button aria-pressed="false" data-v="titles">Titles</button></div></div>
+      <div class="ctl say"><div class="cr"><span class="cl" id="lbSegL">Rank</span><div class="seg" id="lbSeg" role="group" aria-labelledby="lbSegL"><button aria-pressed="false" data-v="active">Current GMs</button><button aria-pressed="true" data-v="all">All-time</button></div></div><div class="cr" hidden><span class="cl" id="lbHowL">Graded</span><div class="seg" id="lbHow" role="group" aria-labelledby="lbHowL" hidden><button aria-pressed="true" data-v="both">Overall</button><button aria-pressed="false" data-v="at_time">At the time</button><button aria-pressed="false" data-v="turned_out">In hindsight</button></div></div><div class="cr"><span class="cl" id="lbMetricL">Counting</span><div class="seg" id="lbMetric" role="group" aria-labelledby="lbMetricL"><button aria-pressed="true" data-v="blended">Wins and titles</button><button aria-pressed="false" data-v="points">Wins</button><button aria-pressed="false" data-v="titles">Titles</button></div></div></div>
+      <p class="sub howq" id="lbHowNote"></p>
       <details class="fold blendctl" id="lbBlendCtl"><summary>Weigh wins against titles</summary>
         <input type="range" id="lbBlend" min="0" max="100" step="1" value="50" aria-label="Weight on titles, from wins only to titles only">
         <div class="bl-ends"><span>Wins only</span><span>Titles only</span></div><p class="cap"><span id="lbBlendNote"></span> <button class="ib" type="button" data-x="lambda" aria-expanded="false" aria-label="What is the blend?">i</button></p></details>
-      <p class="sub" id="lbHowNote"></p>
       <table class="t board full" id="lb"></table><button class="more" type="button" id="lbMore" hidden></button><p class="cap" id="lbPool"></p></div>
     <div class="col wide" id="l-skills" role="tabpanel" hidden><h2 class="col-h">One skill at a time</h2>
       <label class="pick"><span>Skill</span><select id="skillSel"></select></label>
-      <div class="ctl"><div class="seg" id="skWho" aria-label="Which front offices"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">In office</button></div><div class="seg" id="skEnd" aria-label="Which end"><button aria-pressed="true" data-v="best">Best</button><button aria-pressed="false" data-v="worst">Worst</button></div></div>
+      <div class="ctl"><div class="seg" id="skWho" aria-label="Which front offices"><button aria-pressed="true" data-v="all">All-time</button><button aria-pressed="false" data-v="active">Current GMs</button></div><div class="seg" id="skEnd" aria-label="Which end"><button aria-pressed="true" data-v="best">Best</button><button aria-pressed="false" data-v="worst">Worst</button></div></div>
       <p class="sub" id="skillNote"></p><div id="skillBoard"></div><button class="more" type="button" id="skMore" hidden></button></div>
     <div class="col wide" id="l-trades" role="tabpanel" hidden><h2 class="col-h">Good traders and lucky ones</h2>
       <p class="sub">Right: looked good on the day. Up: worked out. Tap a dot for the GM.</p><div class="chartwrap"><svg class="ch" id="cs" height="480" role="img" aria-label="Each GM's trades, at the time against how they turned out"></svg><div class="tip" data-for="cs" hidden></div></div><p class="cap" id="callsNote"></p>
-      <div class="ctl"><div class="seg" id="csWho" aria-label="Which front offices"><button aria-pressed="true" data-v="active">In office</button><button aria-pressed="false" data-v="all">All-time</button></div></div>
+      <div class="ctl"><div class="seg" id="csWho" aria-label="Which front offices"><button aria-pressed="true" data-v="active">Current GMs</button><button aria-pressed="false" data-v="all">All-time</button></div></div>
       <div id="callsList"></div><button class="more" type="button" id="csMore" hidden></button></div>
   </section>
 
@@ -2267,7 +2270,7 @@ const lam = () => IDX.meta.titles.lambda;
 const lamAt = (p) => lam() * p / (100 - p);
 // how a GM is graded (Adam, Dec 29 2026): his moves as our models projected them the day he made them (at_time: no result in it),
 // what his teams did and became (turned_out), or the score everywhere else. [wins added in points, titles added]
-const VIEWS = { both: ['Overall', 'gva', 'titles_added'], at_time: ['At the time', 'moves_then', 'titles_then'], turned_out: ['Turned out', 'gva_turned_out', 'titles_turned_out'] };
+const VIEWS = { both: ['Overall', 'gva', 'titles_added'], at_time: ['At the time', 'moves_then', 'titles_then'], turned_out: ['In hindsight', 'gva_turned_out', 'titles_turned_out'] };
 const parts = (r, how) => (how === 'both' ? [r.gva, r.titles_added] : r[how]);
 function score(r, metric, p, how) {
   const [g, t] = parts(r, how);
@@ -2312,16 +2315,17 @@ function blendNote(k) {
 function poolLine(which, st) {
   const what = st.metric === 'points' ? 'wins added' : st.metric === 'titles' ? 'titles added' : 'wins and titles together';
   const blind = IDX.boards[which].length - ranked(which, st).length;
-  if (st.how === 'at_time') return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what} projected at the time, against an average GM making the same kinds of moves.${blind ? ` ${blind} jobs are not ranked: they made no graded move, or too many before our projections begin in the late 1980s.` : ''} Titles won and expected, seasons ${IDX.meta.titles.seasons}.`;
-  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}, ${st.how === 'turned_out' ? 'on how things turned out, ' : ''}against an average GM in the same chair. Titles, seasons ${IDX.meta.titles.seasons}.`;
+  if (st.how === 'at_time') return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what} projected at the time, against an average GM making the same kinds of moves.${blind ? ` ${blind} jobs are not ranked: they made no graded move, or too many before our projections begin in the late 1980s.` : ''} Drafts before 2008 go by who was left on the board. Titles won and expected, seasons ${IDX.meta.titles.seasons}.`;
+  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}, ${st.how === 'turned_out' ? 'in hindsight, ' : ''}against an average GM in the same chair. Zero is average. Payroll above or below the average team's counts, and luck in the draft is taken out. Titles, seasons ${IDX.meta.titles.seasons}.`;
 }
-// what the switch means, under it
+// what the switch means, under it: the question it answers, then what goes into the answer (Adam, Dec 29 2026: "clearer")
 function howNote(k, which) {
-  const how = STATE[k].how;
-  $(k + 'How').hidden = !IDX.boards.all[0].turned_out;          // files from before the first refresh of 2.0.1 have no halves
-  $(k + 'HowNote').textContent = how === 'at_time' ? 'Every trade, pick and contract, graded on what our models projected the day it was made, not on results. Drafts before 2008 go by who was left on the board.'
-    : how === 'turned_out' ? `Games won, plus what became of the players and picks he ${which === 'active' ? 'was handed and holds' : 'left, less those he was handed'}. Luck in the draft is taken out.`
-      : 'Games won, plus the players and picks he left, less those he was handed: half as they looked that day, half as they turned out. Luck in the draft is taken out.';
+  const { how, metric } = STATE[k], now = which === 'active', won = metric === 'points' ? 'games' : metric === 'titles' ? 'titles' : 'games and titles';
+  $(k + 'How').hidden = $(k + 'How').parentNode.hidden = !IDX.boards.all[0].turned_out;          // files from before the first refresh of 2.0.1 have no halves
+  const [q, t] = how === 'at_time' ? ['Was each move smart the day he made it?', 'Every trade, pick and contract, scored on what our models projected that day. How it worked out does not count.']
+    : how === 'turned_out' ? ['How did it all turn out?', `The ${won} his teams won, plus what became of the players and picks he ${now ? 'has' : 'left'}, against those he was handed. How it looked at the time does not count.`]
+      : ['Did he win, and is the roster better?', `The ${won} his teams won, plus the players and picks he ${now ? 'has' : 'left'} against those he was handed. The roster is judged half on the day, half in hindsight.`];
+  $(k + 'HowNote').innerHTML = `<b>${q}</b> ${t}`;
 }
 const seasonOf = (y) => `${+y - 1}-${String(y).slice(2)}`;
 const place = (v) => v == null ? '—' : v < 0.0005 ? '0%' : v < 0.01 ? 'under 1%' : `${Math.round(100 * v)}%`;

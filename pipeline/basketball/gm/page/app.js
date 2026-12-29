@@ -112,7 +112,7 @@ const lam = () => IDX.meta.titles.lambda;
 const lamAt = (p) => lam() * p / (100 - p);
 // how a GM is graded (Adam, Dec 29 2026): his moves as our models projected them the day he made them (at_time: no result in it),
 // what his teams did and became (turned_out), or the score everywhere else. [wins added in points, titles added]
-const VIEWS = { both: ['Overall', 'gva', 'titles_added'], at_time: ['At the time', 'moves_then', 'titles_then'], turned_out: ['Turned out', 'gva_turned_out', 'titles_turned_out'] };
+const VIEWS = { both: ['Overall', 'gva', 'titles_added'], at_time: ['At the time', 'moves_then', 'titles_then'], turned_out: ['In hindsight', 'gva_turned_out', 'titles_turned_out'] };
 const parts = (r, how) => (how === 'both' ? [r.gva, r.titles_added] : r[how]);
 function score(r, metric, p, how) {
   const [g, t] = parts(r, how);
@@ -157,16 +157,17 @@ function blendNote(k) {
 function poolLine(which, st) {
   const what = st.metric === 'points' ? 'wins added' : st.metric === 'titles' ? 'titles added' : 'wins and titles together';
   const blind = IDX.boards[which].length - ranked(which, st).length;
-  if (st.how === 'at_time') return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what} projected at the time, against an average GM making the same kinds of moves.${blind ? ` ${blind} jobs are not ranked: they made no graded move, or too many before our projections begin in the late 1980s.` : ''} Titles won and expected, seasons ${IDX.meta.titles.seasons}.`;
-  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}, ${st.how === 'turned_out' ? 'on how things turned out, ' : ''}against an average GM in the same chair. Titles, seasons ${IDX.meta.titles.seasons}.`;
+  if (st.how === 'at_time') return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what} projected at the time, against an average GM making the same kinds of moves.${blind ? ` ${blind} jobs are not ranked: they made no graded move, or too many before our projections begin in the late 1980s.` : ''} Drafts before 2008 go by who was left on the board. Titles won and expected, seasons ${IDX.meta.titles.seasons}.`;
+  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}, ${st.how === 'turned_out' ? 'in hindsight, ' : ''}against an average GM in the same chair. Zero is average. Payroll above or below the average team's counts, and luck in the draft is taken out. Titles, seasons ${IDX.meta.titles.seasons}.`;
 }
-// what the switch means, under it
+// what the switch means, under it: the question it answers, then what goes into the answer (Adam, Dec 29 2026: "clearer")
 function howNote(k, which) {
-  const how = STATE[k].how;
-  $(k + 'How').hidden = !IDX.boards.all[0].turned_out;          // files from before the first refresh of 2.0.1 have no halves
-  $(k + 'HowNote').textContent = how === 'at_time' ? 'Every trade, pick and contract, graded on what our models projected the day it was made, not on results. Drafts before 2008 go by who was left on the board.'
-    : how === 'turned_out' ? `Games won, plus what became of the players and picks he ${which === 'active' ? 'was handed and holds' : 'left, less those he was handed'}. Luck in the draft is taken out.`
-      : 'Games won, plus the players and picks he left, less those he was handed: half as they looked that day, half as they turned out. Luck in the draft is taken out.';
+  const { how, metric } = STATE[k], now = which === 'active', won = metric === 'points' ? 'games' : metric === 'titles' ? 'titles' : 'games and titles';
+  $(k + 'How').hidden = $(k + 'How').parentNode.hidden = !IDX.boards.all[0].turned_out;          // files from before the first refresh of 2.0.1 have no halves
+  const [q, t] = how === 'at_time' ? ['Was each move smart the day he made it?', 'Every trade, pick and contract, scored on what our models projected that day. How it worked out does not count.']
+    : how === 'turned_out' ? ['How did it all turn out?', `The ${won} his teams won, plus what became of the players and picks he ${now ? 'has' : 'left'}, against those he was handed. How it looked at the time does not count.`]
+      : ['Did he win, and is the roster better?', `The ${won} his teams won, plus the players and picks he ${now ? 'has' : 'left'} against those he was handed. The roster is judged half on the day, half in hindsight.`];
+  $(k + 'HowNote').innerHTML = `<b>${q}</b> ${t}`;
 }
 const seasonOf = (y) => `${+y - 1}-${String(y).slice(2)}`;
 const place = (v) => v == null ? '—' : v < 0.0005 ? '0%' : v < 0.01 ? 'under 1%' : `${Math.round(100 * v)}%`;

@@ -140,7 +140,17 @@ else {
   const made = d.querySelector('#homeBoard tr.link .made').textContent, sum = (made.match(/[+−-]?\d+(\.\d)?/g) || []).map((x) => +x.replace('−', '-')).reduce((a, b) => a + b, 0), top = +d.querySelector('#homeBoard tr.link .sc').textContent.replace('−', '-').match(/[+-]?\d+(\.\d)?/)[0];
   ok(/Draft .*Trades .*Signings .*Re-signings/.test(made) && Math.abs(sum - top) < 0.71, `at the time says where the wins come from, and it adds up (${made}: ${top})`);
   const blind = I.boards.all.filter((r) => !r.at_time).length;
-  ok(/projected the day it was made, not on results/.test(d.getElementById('homeHowNote').textContent) && blind > 20 && d.getElementById('homePool').textContent.includes(`${blind} jobs are not ranked`), `the switch says what it does, and the pool line says who is left out (${blind})`);
+  ok(/scored on what our models projected that day. How it worked out does not count/.test(d.getElementById('homeHowNote').textContent) && blind > 20 && d.getElementById('homePool').textContent.includes(`${blind} jobs are not ranked`), `the switch says what it does, and the pool line says who is left out (${blind})`);
+  // clearer (Adam, Dec 29 2026): every row of buttons says what it changes, and each way of grading opens with its own question
+  for (const k of ['home', 'lb']) {
+    press(k + 'Seg', k === 'home' ? 'active' : 'all');      // Leaders draws itself when it is opened or pressed
+    const named = ['Seg', 'How', 'Metric'].map((q) => { const s = d.getElementById(k + q), l = d.getElementById(s.getAttribute('aria-labelledby')); return !s.hidden && !s.parentNode.hidden && l && s.parentNode.contains(l) ? l.textContent : ''; });
+    ok(named.join() === 'Rank,Graded,Counting', `${k}: each row of buttons is named (${named.join(', ')})`);
+    const q = ['both', 'at_time', 'turned_out'].map((h) => { press(k + 'How', h); const n = d.getElementById(k + 'HowNote'); return [n.querySelector('b').textContent, n.textContent.length]; });
+    ok(new Set(q.map((x) => x[0])).size === 3 && q.every((x) => /\?$/.test(x[0]) && x[1] < 230), `${k}: each way of grading asks its own question, and is short (${q.map((x) => x.join(' ')).join('; ')})`);
+    press(k + 'How', 'both');
+  }
+  press('homeMetric', 'points'); ok(/^Did he win.*The games his teams won/.test(d.getElementById('homeHowNote').textContent), 'counting wins only, the words say games and not titles');
   press('homeHow', 'both'); press('homeMetric', 'titles');
 }
 // a team's name finds its GMs, whoever runs it now first; accents don't matter

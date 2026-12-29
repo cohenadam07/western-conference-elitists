@@ -87,6 +87,8 @@ p.sub{font-size:13.5px;color:var(--muted);margin:0 0 12px;max-width:760px}
 .seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;max-width:100%}
 .seg button{font-size:13.5px;font-weight:500;color:var(--muted);background:none;border:none;border-radius:7px;padding:6px 13px;line-height:1.1;min-height:34px;white-space:nowrap}
 .seg button:hover{color:var(--ink)}
+/* the switches read as a sentence: rank current GMs, graded overall, counting wins and titles */
+.cr{display:flex;align-items:center;gap:9px;min-width:0}.cl{font-size:13.5px;font-weight:500;color:var(--ink)}.howq b{display:block;font-size:15.5px;font-weight:600;color:var(--ink);margin-bottom:2px}
 .seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
 .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .chip{font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:5px 12px;min-height:34px}
@@ -324,6 +326,7 @@ td.tn{white-space:nowrap}
   .col-h{font-size:24px}
   .lead{font-size:18.5px}
   .seg button{min-height:40px;padding:6px 11px}.chip{min-height:40px}
+  .ctl.say{display:grid;gap:8px}.cr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}.cr .seg{display:flex}.cr .seg button{flex:1 1 auto;padding:6px 4px;min-height:42px}
   .id{padding:18px 14px 0}
   .id-head{gap:14px}
   .id-mark,.id-mark .logo{width:62px;height:62px}.id-mark .shield{width:58px;height:58px;font-size:17px}
@@ -348,7 +351,7 @@ table.bill td:nth-child(n+6){white-space:normal;min-width:190px;font-family:var(
   .ltabs{gap:0;justify-content:space-between;position:relative}
   .ltabs button{font-size:14.5px}
   .who .ts{display:block}
-  #leaders .seg{display:flex;width:100%}#leaders .seg button{flex:1;min-height:46px;font-size:15px;padding:6px 4px}
+  #leaders .seg{display:flex;width:100%}#leaders .seg button{flex:1;min-height:46px;font-size:15px;padding:6px 4px}#leaders .cr .seg button{flex:1 1 auto;font-size:13.5px}
   .who a.gl{font-size:17px}.who .ts{font-size:13.5px}
   table.full .who,.lr .who{grid-template-columns:22px 38px minmax(0,1fr);gap:9px}
   table.full .who .logo,.lr .who .logo,table.full .who .shield,.lr .who .shield{width:38px;height:38px}
