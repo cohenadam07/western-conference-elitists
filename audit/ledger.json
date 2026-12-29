@@ -2719,6 +2719,41 @@
     "bugs": [
      "B521"
     ]
+   },
+   {
+    "id": "intl team rosters: minutes and games for the club",
+    "definition": "Everyone with a game for the club that season, with the minutes and games he played for it. A man who moved is on both clubs' rosters.",
+    "covers": "every International season, at its next build",
+    "inputs": "the league's box scores (rows), one man one id",
+    "second_calc": "Each club's published game logs added up, 76 finished-season files: the same minutes, but for 28 men of the Next Gen and EuroCup whose id was merged after this copy of the data was made",
+    "totals": "Trevion Williams 2024-25: 346.7 minutes for Berlin and 290.0 for Maccabi, 637 in all as on his card. Before, 173 rows showed a season total for one club and 163 men were missing",
+    "cases": "test_intl.py: a man who moved, a man under two feed ids, a man with no minutes on record",
+    "outside": "none",
+    "gate": "npm run check:savant-intl: every roster row against the club's game logs",
+    "checks": [
+     "pipeline/intl/test_intl.py",
+     "tools/savant-intl/check.mjs"
+    ],
+    "bugs": [
+     "B526"
+    ]
+   },
+   {
+    "id": "intl career table and Draft Savant card: the number beside a percentile",
+    "definition": "The number on his International card: schedule-adjusted where the stat has an adjusted form, as its percentile is.",
+    "covers": "every International season",
+    "inputs": "the season files",
+    "second_calc": "the season file's own adjusted value",
+    "totals": "26,426 of 26,964 player-seasons showed at least one number that was not the card's",
+    "cases": "test_intl.py: an adjusted value, none, and an adjusted zero",
+    "outside": "none",
+    "gate": "npm run check:savant-intl",
+    "checks": [
+     "pipeline/intl/test_intl.py"
+    ],
+    "bugs": [
+     "B525"
+    ]
    }
   ]
 }

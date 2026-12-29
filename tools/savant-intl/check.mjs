@@ -581,8 +581,18 @@ test('minutes shown are the box minutes: his game logs add up to them (B302, B30
       for (const [id, rows] of Object.entries(T.logs)) { gp[id] = (gp[id] || 0) + rows.length; min[id] = (min[id] || 0) + rows.reduce((a, r) => a + (r[m] || 0), 0); timed[id] = (timed[id] || 0) + rows.filter((r) => r[m] != null).length }
     }
     for (const t of read(`${L.key}/${s.season}/teams`).teams) {
-      const ros = Object.fromEntries(t.roster)
-      for (const p of doc.players) if (p.team === t.team && ros[p.id] !== p.min_all) off.push(`${L.key} ${s.season} ${p.name}: roster ${ros[p.id]}, card ${p.min_all}`)
+      if (t.roster[0] && t.roster[0].length > 2) {
+        // B526: his minutes and games for this club, from its own game logs; a man who moved is on both rosters
+        const T = read(`${L.key}/${s.season}/team/${t.team}`), m = T.log_cols.indexOf('min'), here = new Set(doc.players.map((p) => p.id))
+        assert.equal(t.roster.length, Object.keys(T.logs).filter((id) => here.has(id)).length, `${L.key} ${s.season} ${t.team}: every man with a game is on the roster`)
+        for (const [id, min, games] of t.roster) {
+          const rows = T.logs[id] || [], sum = rows.reduce((a, r) => a + (r[m] || 0), 0)
+          if (games !== new Set(rows.map((r) => r[0])).size || Math.abs((min || 0) - sum) > 0.05 * rows.length + 0.06) off.push(`${L.key} ${s.season} ${t.team} ${id}: roster ${min} min, ${games} games; logs ${sum.toFixed(1)}, ${rows.length}`)
+        }
+      } else {
+        const ros = Object.fromEntries(t.roster)
+        for (const p of doc.players) if (p.team === t.team && ros[p.id] !== p.min_all) off.push(`${L.key} ${s.season} ${p.name}: roster ${ros[p.id]}, card ${p.min_all}`)
+      }
     }
     for (const p of doc.players) {
       n++

@@ -314,6 +314,35 @@ class B524Level(unittest.TestCase):
         AJ, v = self.values(df, c)
         self.assertTrue(AJ.level_gate(df, c, {"pts": v["pts"] * 1.06}))
 
+    def test_the_level_holds_when_men_are_lifted_to_zero(self):      # B569, made-up rates
+        import numpy as np
+
+        from intl import adjust as AJ
+        b, w = np.array([-.05, -.02, 0.0, .09]), np.array([10.0, 10.0, 30.0, 10.0])
+        lv = AJ.level_at(.02, b, w)
+        self.assertAlmostEqual(float(np.average(np.maximum(lv + b, 0.0), weights=w)), .02, 10)
+        self.assertLess(lv + b[0], 0)                                # the case: he is under zero before the lift
+        self.assertAlmostEqual(AJ.level_at(.5, b, w), .5 - float(np.average(b, weights=w)), 12)      # nobody under zero: the plain level
+
+
+class RostersAndShownValues(unittest.TestCase):
+    """B525, B526: a man who moved is on both rosters with what he did for each; a career row prints the card's number."""
+
+    def test_a_man_who_moved(self):
+        from intl import build as B
+        df = pd.DataFrame([("P1", "BAY", "g1", 20.0), ("P1", "BAY", "g2", 10.5), ("P1", "TEL", "g3", 30.0), ("P2", "TEL", "g3", 5.0),
+                           ("P3", "TEL", "g3", None), ("p2", "TEL", "g4", 4.0)], columns=["eid", "team", "gid", "min"])
+        keep, B.ID.wid_for = B.ID.wid_for, lambda league, e: e.upper()      # the feed's P2 and p2 are one man
+        try:
+            self.assertEqual(B.rosters("euroleague", df), {"BAY": [["P1", 30.5, 2]], "TEL": [["P1", 30.0, 1], ["P2", 9.0, 2], ["P3", None, 1]]})
+        finally:
+            B.ID.wid_for = keep
+
+    def test_the_card_s_number(self):
+        from intl import build as B
+        p = {"adj": [26.4, None, 0.0], "raw": [25.1, 7.0, 3.0]}
+        self.assertEqual([B.shown(p, i) for i in range(3)], [26.4, 7.0, 0.0])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
