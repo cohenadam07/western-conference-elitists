@@ -544,7 +544,7 @@ export function buildCbbLab({ publicDir }) {
   const M = globalThis.SavantCBB
   const C = M.COL
   const idx = readJson(path.join(root, 'index.json.gz'))
-  const reg = readJson(path.join(root, 'registry.json.gz'))
+  const reg = M.withValueWords(readJson(path.join(root, 'registry.json.gz')))
   const search = readJson(path.join(root, 'search.json.gz'))
   const school = Object.fromEntries(search.teams.map((t) => [String(t[0]), t[1]]))
   const CONFS = CBB_CONFS
@@ -560,7 +560,7 @@ export function buildCbbLab({ publicDir }) {
   const info = {}
   const posSeen = new Set()
   for (const season of seasons) {
-    const doc = readJson(path.join(root, 's', `${season}.json.gz`))
+    const doc = M.withSeasonValue(readJson(path.join(root, 's', `${season}.json.gz`)))
     const P = doc.players
     const n = P.length
     const inProg = season === idx.current && !/-0[4-9]-/.test(doc.through || '')
@@ -632,13 +632,14 @@ export function buildCbbLab({ publicDir }) {
   // four groups since Dec 2026; a table from before that has Big for the last two
   const positions = ['Guard', 'Wing', 'Forward', 'Center', 'Big'].filter((p) => posSeen.has(p))
   const presets = [
-    { name: 'Best players', rank: 'value', cols: ['bi', 'pts', 'ts', 'ast', 'reb'] },
+    { name: 'Best seasons', rank: 'value', cols: ['prtg', 'pts', 'ts', 'ast', 'reb'] },
+    { name: 'Best players', rank: 'prtg', cols: ['prtg_o', 'prtg_d', 'value', 'pts', 'ts'] },
     { name: 'Most impact (RAPM)', rank: 'rapm', cols: ['rapm_o', 'rapm_d', 'onoff', 'bi', 'value'] },
     { name: 'Shot makers', rank: 'shotmk', cols: ['ts', 'rim_fg', 'mid_fg', 'fg3', 'ft'] },
     { name: 'Pure shooters', rank: 'fg3', cols: ['tpar', 'c3_fg', 'ab3_fg', 'ft', 'uast70'] },
     { name: 'Playmakers', rank: 'ast_pct', cols: ['ast', 'ast_to', 'tov_pct', 'usg'] },
     { name: 'Rim protectors', rank: 'blk_pct', cols: ['drb_pct', 'stl_pct', 'pf', 'bi'], pos: posSeen.has('Center') ? 'Center' : 'Big' },
-    { name: 'Freshmen', rank: 'value', cols: ['bi', 'pts', 'ts', 'usg'], expMax: 1 },
+    { name: 'Freshmen', rank: 'value', cols: ['prtg', 'pts', 'ts', 'usg'], expMax: 1 },
   ].filter((p) => has(p.rank)).map((p) => ({ ...p, cols: p.cols.filter(has) }))
   const meta = {
     schema: LAB_SCHEMA,
@@ -669,7 +670,7 @@ export function buildCbbLab({ publicDir }) {
         stats,
         presets,
         charts: [['ts', 'usg', 'Who scores efficiently on a big load?'], ['rapm_o', 'rapm_d', 'Who helps on both ends?'], ['ast_pct', 'tov_pct', 'Who creates without giving it away?']].filter((c) => has(c[0]) && has(c[1])),
-        defaults: { rank: 'value', cols: ['bi', 'pts', 'ts', 'ast', 'reb', 'usg'].filter(has) },
+        defaults: { rank: 'value', cols: ['prtg', 'pts', 'ts', 'ast', 'reb', 'usg'].filter(has) },
       },
     },
     source: 'CBB Savant: ESPN box scores and play-by-play, opponent-adjusted by WCE, per 70 possessions, garbage time out.',

@@ -184,7 +184,7 @@ function rbPast(Q,r){
 }
 var CLS2={Fr:'Freshman',So:'Sophomore',Jr:'Junior',Sr:'Senior',Gr:'Graduate'},RBD=null,RBF=null;
 document.addEventListener('click',function(e){
-  if(e.target.closest('[data-mid]')){S.rconf='mid';S.rpos='left';S.rkey='prtg';S.season=IDX.current;return;}
+  if(e.target.closest('[data-mid]')){S.rconf='mid';S.rcls='left';S.rpos='all';S.rkey='prtg';S.season=IDX.current;return;}
   var t=e.target.closest('[data-rb],[data-rbx],[data-rba],[data-rbs],[data-rbz]');if(!t||!S.rb)return;var d=t.dataset,i;
   if(d.rbs){var no=function(){t.textContent='Copy it from the address bar';};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(location.href).then(function(){t.textContent='Link copied';},no);else no();return;}

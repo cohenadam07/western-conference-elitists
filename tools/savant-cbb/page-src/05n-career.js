@@ -36,7 +36,7 @@ function careerCharts(id,K,sn,p){
   if(K.some(function(x){return M.ok(x.rating);})){
     h+='<div class="cols two"><section class="card"><div class="hd"><h2>How good he’s been</h2><span class="meta keep">Player rating: points per 100 possessions over an average D1 player, opponent adjusted</span></div>'+colChart(K,{get:function(x){return x.rating;},show:function(v){return sg(v);},sub:function(x){return rk(x.rr);}},id,sn)+'</section>'
       +'<section class="card"><div class="hd"><h2>What it added up to</h2><span class="meta keep">Savant value: points added over an average D1 player, by season</span></div>'+colChart(K,{get:function(x){return x.value;},show:function(v){return num(v);},sub:function(x){return rk(x.vr)+(x.aa?'<br>'+AAN[x.aa-1]:'');}},id,sn)+'</section></div>'
-      +'<p class="cnote">No. is his place in the country that season.'+(K.some(function(x){return x.aa;})?' A team under it is our All-American team, picked by Savant value at his position.':'')+(K.some(function(x){return x.un!=null;})?' Striped: under 10 games, still settling.':'')+(K.some(live)?' '+esc(IDX.current)+' is in progress, so its total is still growing.':'')+'</p>';
+      +'<p class="cnote">No. is his place in the country that season.'+(K.some(function(x){return x.aa;})?' A team under it is the All-Savant team he made, picked by Savant value at his position.':'')+(K.some(function(x){return x.un!=null;})?' Striped: under 10 games, still settling.':'')+(K.some(live)?' '+esc(IDX.current)+' is in progress, so its total is still growing.':'')+'</p>';
   }
   /* what changed */
   var at=K.indexOf(now),was=at>0?K[at-1]:null,ch='';

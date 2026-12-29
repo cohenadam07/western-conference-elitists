@@ -38,7 +38,7 @@ whose colours don't suit can set `--why-mark` (the bulb) or `--why-main` (our ba
 
 The look is a light bulb (Adam's pick, Dec 28 2026).
 
-- **Done:** NBA, NFL and CBB Savant (player cards, settle legends, NBA projections, CBB Predictions, player ratings, Savant value and the All-Americans, All-Savant titles), CFB Savant,
+- **Done:** NBA, NFL and CBB Savant (player cards, settle legends, NBA projections, CBB Predictions, player ratings, Savant value and the All-Savant teams, All-Savant titles), CFB Savant,
   International Savant, NBA, CBB and NFL Coaching Savant, GM Savant, NBA Draft Savant, UFC Savant.
 - **Next:** NBA Value tab (with its own pull request), NBA team and lineup
   tables, and the Lab's column picker.

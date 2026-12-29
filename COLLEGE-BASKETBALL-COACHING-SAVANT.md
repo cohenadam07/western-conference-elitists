@@ -105,7 +105,7 @@ as on `main`; `npm run build` passes.
 | module | from | why |
 |---|---|---|
 | records and the tree | as far back as Wikipedia's program histories go | |
-| ratings, roster building, Savant value | 2009-10 (2011-12, 2012-13 off) | College Savant's seasons |
+| ratings, roster building, the Savant rate | 2009-10 (2011-12, 2012-13 off) | College Savant's seasons |
 | roster model | 2010-11, then 2014-15 on | needs last season's values |
 | game management, identity, splits, development detail | 2013-14 | ESPN merged fouls and turnovers into one type before; play-by-play passes College Savant's gate in 80–99% of games |
 | market (spread) | 2013-14 | ESPN's archived line (71–73% of games to 2017-18, 99% after; CBBD's cached lines for 2023-24, 2024-25) |
@@ -115,6 +115,15 @@ as on `main`; `npm run build` passes.
 | resources (EADA) | 2002-03 to 2024-25 | the newest EADA file is 2024-25 |
 | portal hit rate | 2021-22 | the spec's window |
 | recruiting | 2007-08 | CBBD's recruits |
+
+## Savant value and the Savant rate (Dec 29, 2026)
+
+CBB Savant's Savant value changed (player rating times playing time, over an average D1 player). Here:
+- the men who transferred out show today's Savant value, read from CBB Savant's own table on every build (`transfer_values` in `build.py`);
+- the **Savant rate** is the older per-possession number under its own name. The roster model, lineup projections and development fits were fitted on it;
+- **retention** counts points over a replacement at his position, as before. Tested on 4,951 team-seasons: with a zero at the average D1 man, 24% of them had
+  nobody left to count; with that zero moved down to a replacement, the two versions agree (r .97) and say the same about next season (.142 and .140, last
+  season's net rating held still).
 
 ## CollegeBasketballData
 

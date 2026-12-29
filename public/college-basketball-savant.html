@@ -654,7 +654,7 @@ body[data-list="2"] .gbg b:nth-of-type(2){transform:translateX(var(--a))}
 .main:has(.ap) .foot{max-width:860px;margin:0 auto;padding:16px 24px;color:#4A505A}
 .main:has(.ap.wide) .foot{max-width:none}
 .ap .pool-n{margin:12px 0;padding:14px 24px;font-size:13.5px;line-height:1.45;color:var(--muted)}
-.ap .posn{margin:0 0 12px;padding:0 24px;border-radius:26px;background:rgba(255,255,255,.74);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 12px 28px -14px rgba(23,38,61,.3);color:#33383F;font-size:14px;line-height:1.5}
+.ap .posn{margin:12px 0;padding:0 24px;border-radius:26px;background:rgba(255,255,255,.74);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 12px 28px -14px rgba(23,38,61,.3);color:#33383F;font-size:14px;line-height:1.5}
 .ap .posn summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:0;color:var(--text);font-size:16px;font-weight:600;list-style:none}
 .ap .posn summary::-webkit-details-marker{display:none}
 .ap .posn summary::before{content:"";flex:none;width:8px;height:8px;margin-right:2px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg)}
@@ -958,7 +958,7 @@ a.gl{color:inherit;text-decoration:underline;text-decoration-color:rgba(28,78,13
 .lh>div:has(>.ctl.big){min-width:0}
 .pst>span{white-space:nowrap}
 
-/* the front page, the All-American teams, the wide team table, rows that open, the career charts and Compare (05a, 05g, 05i, 05m to 05o) */
+/* the front page, the All-Savant teams, the wide team table, rows that open, the career charts and Compare (05a, 05g, 05i, 05m to 05o) */
 /* dots behind the glass, for a fourth tab */
 body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
 /* a team of five */
@@ -984,6 +984,19 @@ body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
 .ast-meta .uns{display:block;color:var(--text);font-weight:600}
 .ast-num{margin-top:auto;font:600 22px var(--fig);letter-spacing:-.03em;color:var(--hue)}
 .ast-num small{display:block;margin-top:2px;font:500 12.5px/1.3 var(--font);letter-spacing:0;color:var(--muted)}
+/* the Player of the Year: one row over the teams */
+.ast-poy{display:block;margin-top:4px;font-weight:600;color:var(--hue)}
+.ap .poy{padding:14px 28px}
+.poy a{display:flex;align-items:center;gap:16px;color:inherit;text-decoration:none}
+.poy a:hover span:nth-child(2) b{text-decoration:underline}
+.poy .pfp{flex:none;width:60px;height:60px}.poy .pfp img{width:60px;height:60px;border-radius:50%;object-fit:cover}.poy .pfp .lg{object-fit:contain;border-radius:0}
+.poy a>span:nth-child(2){flex:1 1 auto;min-width:0}
+.poy small{display:block;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.poy small:first-child{font-weight:600;color:var(--hue)}
+.poy b{display:block;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+.poyv{flex:0 1 190px;text-align:right}
+.poyv b{font:600 26px/1.1 var(--fig);letter-spacing:-.03em;color:var(--hue)}
+.ap .aaf{margin:12px 0 0}.ap .aaf .sel{background-color:rgba(255,255,255,.72)}
 /* the front page's table of teams beside a list */
 .hg .tt{margin:2px 0 8px}
 .hg .tt th.r{width:66px}
@@ -1149,6 +1162,130 @@ body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
   .gapl li{grid-template-columns:minmax(0,1fr) auto 64px}
 }
 @media (prefers-reduced-motion:reduce){.ast-card{transition:none}.ast-card:hover{transform:none}}
+/* Adam's notes of Dec 29, 2026 (05p to 05r): the sections beside the page, the stat search, one game, splits, on and off the floor */
+/* ---- the sections. Their names always show, and a page stays in the middle of the window: with room, they stand in the empty margin
+   on its left, and the same margin is kept on the right. On a small laptop they are a slim column, icon over name. ---- */
+@media (min-width:761px){
+  .app{grid-template-columns:88px minmax(0,1fr);grid-template-areas:"top top" "nav main"}
+  .brand{grid-area:top;justify-self:start;z-index:1}
+  .top{padding-left:236px}
+  .main{margin:0 8px 8px 0}
+  /* a sheet of glass like the bar on a phone, because a dot can pass behind it */
+  html .nav{position:sticky;top:calc(var(--wce-nav-h,0px) + 12px);align-items:stretch;gap:4px;margin:28px 0 0 max(6px,env(safe-area-inset-left,0px));padding:5px;border-radius:24px;background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(255,255,255,.66));-webkit-backdrop-filter:blur(16px) saturate(130%);backdrop-filter:blur(16px) saturate(130%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 14px 32px -14px rgba(23,38,61,.3)}
+  .nav a{flex-direction:column;justify-content:center;gap:4px;height:auto;min-height:58px;padding:6px 2px;border-radius:19px;font-size:12.5px;font-weight:600}
+  .nav a svg{width:20px;height:20px}
+  .nav a:hover{background:rgba(255,255,255,.5)}
+  .nav a[aria-current="page"]{background:rgba(255,255,255,.9);color:var(--hue);box-shadow:inset 0 0 0 1.5px #fff,0 10px 22px -12px rgba(23,38,61,.4)}
+  .gbg{left:88px}
+  .view:has(.ap){padding-left:20px;padding-right:12px}
+}
+@media (min-width:1180px){
+  .app{grid-template-columns:88px minmax(0,1fr) 88px;grid-template-areas:"top top top" "nav main ."}
+  .main{margin:0 0 8px}.view:has(.ap){padding-left:12px}
+  .gbg{left:0}
+}
+@media (min-width:1420px){
+  .app{grid-template-columns:150px minmax(0,1fr) 150px}
+  html .nav{margin-left:8px;margin-right:6px}
+  .nav a{flex-direction:row;justify-content:flex-start;gap:10px;min-height:44px;padding:0 8px 0 12px;font-size:14.5px}
+}
+/* with a wide window the names move in beside the page instead of staying at the edge */
+@media (min-width:1500px){.app{grid-template-columns:minmax(150px,1fr) minmax(0,1144px) minmax(150px,1fr)}html .nav{justify-self:end;width:126px}.view{max-width:none}.app:has(.ap:not(.wide)) .nav{transform:translateX(118px)}}
+.still details::details-content{transition:none!important}
+/* ---- the stat search ---- */
+.cbx{position:relative}
+.cbxb{display:inline-flex;align-items:center;max-width:100%;min-height:40px;padding:2px 30px 2px 0;border:0;border-radius:8px;color:var(--text);font:inherit;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.02em;text-align:left;cursor:pointer;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%2322395A' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 5 3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 12px center}
+.lst:has(.cbxp:not([hidden])){z-index:4}
+.cbxp{position:absolute;z-index:8;top:46px;left:-10px;width:min(360px,calc(100vw - 48px));padding:10px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px rgba(23,38,61,.08),0 24px 60px -14px rgba(14,22,36,.45)}
+.cbxf{position:relative}
+.cbxf svg{position:absolute;left:14px;top:15px;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:1.6}
+.cbxf input{box-sizing:border-box;width:100%;height:44px;padding:0 14px 0 38px;border:0;border-radius:99px;background:rgba(34,57,90,.08);color:var(--text);font:inherit;font-size:16px}
+.cbxf input:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+#lsl{position:relative;list-style:none;max-height:min(420px,52dvh);margin:8px 0 0;padding:0;overflow:auto;overscroll-behavior:contain}
+#lsl [role=option]{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:0 14px;border-radius:12px;font-size:15px;cursor:pointer}
+#lsl [role=option] small{flex:none;color:var(--muted);font-size:13px}
+#lsl [role=option].at{background:rgba(34,57,90,.09)}
+@media (hover:hover){#lsl [role=option]:hover{background:rgba(34,57,90,.06)}}
+#lsl [aria-selected="true"]{color:var(--hue);font-weight:700}
+.cbg{position:sticky;top:0;padding:12px 14px 6px;background:#fff;color:var(--muted);font-size:13px;font-weight:600}
+.cbn{padding:14px;color:var(--muted);font-size:14.5px}
+/* ---- best and worst ---- */
+.ap .finding.ends{display:flex;flex-wrap:wrap;gap:4px 40px;margin:14px 6px 2px}
+.finding.ends>span{min-width:0}
+.finding.ends small{display:block;font-size:13px;color:var(--muted)}
+.finding.ends a{color:inherit}
+.finding.ends strong{font-weight:700}
+@media (max-width:760px){.ap .finding.ends{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px}}
+.pr.lit,.prx:has(.lit){border-radius:10px;animation:lit 1.8s ease-out}
+@keyframes lit{0%,45%{background:rgba(194,162,99,.3)}}
+@media (prefers-reduced-motion:reduce){.pr.lit,.prx:has(.lit){animation:none;outline:2px solid var(--sel)}}
+/* ---- one game ---- */
+.gl .hit{fill:transparent;cursor:pointer}
+@media (hover:hover){.gl .hit:hover{fill:rgba(34,57,90,.08)}}
+.spw{margin:2px 0 10px;max-width:80ch;font-size:14px;line-height:1.5;color:#33383F}
+.glog tr[data-g]{cursor:pointer}
+@media (hover:hover){.glog tr[data-g]:hover td{background:rgba(34,57,90,.04)}}
+.glog tr.on td{border-bottom-color:transparent}
+.gb{min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+.gb:focus-visible{outline:2px solid var(--sel);outline-offset:2px;border-radius:6px}
+.glog tr.gx>td{height:auto;padding:0 0 16px}
+.gxp{max-width:720px;padding:16px 20px;border-radius:18px;background:rgba(34,57,90,.055)}
+.gxh b{display:block;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+.gxh small{display:block;margin-top:3px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.gxr{margin-top:12px}
+.gxr>div{display:grid;grid-template-columns:minmax(0,1fr) 76px 60px minmax(120px,1.5fr);gap:12px;align-items:center;min-height:36px;border-top:1px solid var(--line2)}
+.gxr>div:first-child{border-top:0}
+.gxr span{font-size:14.5px}.gxr em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.gxr b,.gxr small{text-align:right;font-family:var(--fig);font-variant-numeric:tabular-nums}
+.gxr b{font-size:16px;font-weight:600}.gxr small{font-size:14px;color:var(--muted)}
+.gxr .gxt b,.gxr .gxt small,.gxr .gxt u{font:500 12.5px var(--font);color:var(--muted)}
+.gxr i{position:relative;display:block;height:16px;border-radius:5px;background:rgba(23,38,61,.07)}
+.gxr i::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;margin-left:-.75px;background:#7A818C}
+.gxr .gxt i{display:flex;justify-content:space-between;background:none;font-style:normal}.gxr .gxt i::after{display:none}
+.gxr u{text-decoration:none}
+.gxr s{position:absolute;top:0;bottom:0;border-radius:4px}
+.gx0>div{grid-template-columns:minmax(0,1fr) 76px}
+.gxp .cnote{margin:10px 0 0}
+@media (max-width:760px){.gxp{padding:14px}.gxr>div{grid-template-columns:minmax(0,1fr) 46px 44px 92px;gap:8px}}
+/* ---- splits ---- */
+.spt .tabs{align-items:center}.ap .spt .tabs{margin:0 0 6px}
+.spt .tabs>span{width:104px;font-size:13px;color:var(--muted)}
+.spt+.spw,.spm+.spw{margin-top:12px}
+.spt{margin-bottom:14px}.spm{display:none;margin:4px 0 10px}
+@media (max-width:760px){.spt{display:none}.spm{display:block}}
+.tbl tr.tot td{font-weight:600}
+/* four menus don't fit one row of a phone: two and two */
+@media (max-width:760px){.flt:has(>.ctl:nth-of-type(4)){display:grid;grid-template-columns:1fr 1fr}.flt:has(>.ctl:nth-of-type(4)) select{width:100%}}
+/* ---- on and off the floor ---- */
+.flo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.flo small{display:block;font-size:13px;line-height:1.35;color:var(--muted)}
+.flo b{display:block;font:600 24px/1.25 var(--fig);letter-spacing:-.03em}
+.flb{position:relative;height:12px;margin:18px 0 30px;border-radius:99px;background:rgba(23,38,61,.08)}
+.flb i{position:absolute;top:0;bottom:0;border-radius:99px;background:rgba(34,57,90,.28)}
+.flb u{position:absolute;left:50%;top:-5px;bottom:-5px;width:1.5px;background:#4A505A}
+.flb s{position:absolute;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--hue);box-shadow:0 0 0 2.5px #fff}
+.flb small{position:absolute;top:18px;transform:translateX(-50%);font:500 12.5px var(--fig);color:var(--muted)}
+.flw{margin:8px 0 0;font-size:14px;line-height:1.5;color:#33383F}
+.flm summary{display:inline-flex;align-items:center;min-height:44px;color:var(--sel);font-size:14px;font-weight:600;cursor:pointer}
+.kv2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 28px}
+.kv2>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line2);font-size:14px}
+.kv2 b{font:500 14px var(--fig)}
+.ap .pool-n a{color:var(--sel);font-weight:600}
+/* ---- a team ---- */
+.rkb{margin-top:1px;font-size:14px;color:var(--muted)}
+.rkb b{font-size:16.5px;font-weight:700;color:var(--text);letter-spacing:-.01em}
+.rob{position:relative;display:block;width:100%;min-width:84px;height:7px;margin:5px 0 3px;border-radius:99px;background:rgba(23,38,61,.08)}
+.rob i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--hue)}
+.rob i.dn{background:#8B9099}
+.rob::after{content:"";position:absolute;left:30%;top:-3px;bottom:-3px;width:1.5px;margin-left:-.75px;background:#7A818C}
+.tbl td.val{width:27%;height:58px;padding-top:7px;padding-bottom:7px;white-space:normal}
+.tbl td.val small{font-family:var(--font)}
+.hg .tt.c4 th.r{width:62px}.hg .tt.c4 th:first-child.r{width:26px}
+@media (max-width:760px){
+  .tbl td.val{width:31%;padding-left:10px;padding-right:0}
+  .hg .tt.c4 th.r{width:46px;font-size:11.5px}.hg .tt.c4 th.r:last-child{width:56px}.hg .tt.c4 th:first-child.r{width:20px}.hg .tt.c4 td.rn{padding-right:6px}.hg .tt.c4 .hc{min-width:42px;padding:0 2px}.hg .tt.c4 .tm b{font-size:13px;letter-spacing:-.01em}.hg .tt.c4 td.r{font-size:13px}
+}
 
 </style>
 <script src="/wce-load.js"></script>
@@ -1164,12 +1301,11 @@ body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
   </a>
   <nav class="nav" id="nav" aria-label="Sections">
     <a href="#ratings" data-k="leaders" title="Leaders"><svg viewBox="0 0 16 16"><path d="M2 13.5h12M4 11V7M8 11V3M12 11V5.5"/></svg><span>Leaders</span></a>
-    <a href="#teams" data-k="teams" title="Teams"><svg viewBox="0 0 16 16"><path d="M8 1.5 13.5 4v4.2c0 3-2.3 5.3-5.5 6.3-3.2-1-5.5-3.3-5.5-6.3V4z"/></svg><span>Teams</span></a>
+    <a href="#teams" data-k="teams" title="Teams"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="2.2"/><path d="M4 13.2c0-2.3 1.7-4 4-4s4 1.7 4 4"/><circle cx="3" cy="6.4" r="1.5"/><circle cx="13" cy="6.4" r="1.5"/><path d="M.9 11.6c0-1.6.8-2.7 2.3-2.9M15.1 11.6c0-1.6-.8-2.7-2.3-2.9"/></svg><span>Teams</span></a>
     <a href="#predictions" data-k="predictions" title="Predictions"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.4 1.6"/></svg><span>Predictions</span></a>
     <a href="#compare" data-k="compare" title="Compare"><svg viewBox="0 0 16 16"><path d="M5.5 2.5v11M10.5 2.5v11M2 5.5l3.5-3 3 3M14 10.5l-3.5 3-3-3"/></svg><span>Compare</span></a>
   </nav>
   <div class="top">
-    <button type="button" class="navtog" id="navtog" aria-controls="nav" aria-expanded="true" title="Collapse sidebar ( [ )"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M6 2.5v11"/><rect class="rl" x="2" y="3" width="3.5" height="10"/></svg><span class="vh">Collapse sidebar</span></button>
     <span class="scope" id="scope">Men's Division I</span>
     <div class="search">
       <svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><path d="m9.5 9.5 3.5 3.5"/></svg>
@@ -1191,7 +1327,7 @@ body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
 'use strict';
 var M=window.SavantCBB,C=M.COL,$=function(s){return document.querySelector(s);};
 var API='/cbb/',cache={},REG,IDX,SEARCH,LINKS={},BYK={},TEAMS={};
-var S={rotPrev:false,season:null,pool:'pos',adj:true,gt:false,per:70,lstat:'pts',lmin:null,rpos:'all',rconf:'all',tsort:null,tview:{},tconf:'all',tmore:false,tab5:'5',tshot:'own',splitTab:'site',wwA:null,wwOn:[],wwOff:[],cmp:null,aa:'nat',aaconf:null,lastP:null,lastT:null};
+var S={rotPrev:false,season:null,pool:'pos',adj:true,gt:false,per:70,lstat:'pts',lmin:null,rpos:'all',rcls:'all',rconf:'all',tsort:null,tview:{},tconf:'all',tmore:false,tab5:'5',tshot:'own',splitTab:'site',wwA:null,wwOn:[],wwOff:[],cmp:null,lastP:null,lastT:null};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function ord(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
 function sg(v,d){d=d==null?1:d;if(v==null||!isFinite(v))return '—';if(Math.abs(v)<0.5*Math.pow(10,-d))return (0).toFixed(d);return (v>=0?'+':'−')+Math.abs(v).toFixed(d);}
@@ -1204,12 +1340,7 @@ function ini(n){return String(n||'').split(/[\s-]+/).map(function(w){return w.ch
 /* An adjusted value with no raw value is no value: no attempts, so no number, no percentile and no place in a pool. The
    seasons finished before Dec 2026 still hold them until each is rebuilt (B224: Edey 2023-24, 34.1% from three on none). */
 function noGhosts(d){var V=d&&d.values||{};Object.keys(V).forEach(function(k){var v=V[k];[['r','a'],['rg','ag']].forEach(function(s){var r=v[s[0]],a=v[s[1]];if(r&&a)for(var i=0;i<a.length;i++)if(r[i]==null)a[i]=null;});});return d;}
-/* Savant value's own words, until the published registry has them (savant-cbb.js, seasonValue) */
-function newValue(reg){var s=reg.stats.filter(function(x){return x.key==='value';})[0];if(s&&/replacement/.test(s.what)){
-  s.what='Points added this season over an average D1 player: how good he has been times how much he has played. Missed games cost value. The Savant value list is ranked on it, with no votes and no recruiting stars in it. The model’s view, not a verdict.';
-  s.formula='(Player rating - its recruiting part) × possessions ÷ 100. A blowout counts in full, at the share of the game he plays while it is undecided (from 2024-25, when lineups start)';
-  s.k=null;s.settle_sample=null;}return reg;}
-function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p).then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(function(d){return /^s\//.test(p)?M.withSeasonValue(noGhosts(d)):/^teams\//.test(p)?M.withMarketGap(d):p==='registry.json'?newValue(d):d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p).then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(function(d){return /^s\//.test(p)?M.withSeasonValue(noGhosts(d)):/^teams\//.test(p)?M.withMarketGap(d):p==='registry.json'?M.withValueWords(d):d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 var SC={};function readScale(){SC={lo:cssv('--lo'),mid:cssv('--mid'),hi:cssv('--hi')};}
 function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
@@ -1270,10 +1401,10 @@ function vHome(){
     var h='<div class="ap wide"><header class="lhd gls"><h1>Men’s college basketball</h1><p>'+lead+' '+(over?esc(sn)+', the full season.':'Through '+esc(dateShort(d.through))+'.')+'</p><div class="lhb">'+seasonPick('hseason',allSeasons(),sn)+'</div></header>';
     if(earlyNote(sn))h+='<p class="pool-n keep">'+esc(earlyNote(sn))+'</p>';
     /* the teams, by our own rating */
-    var cols=['net','adjo','adjd'],at={};cols.forEach(function(k){at[k]=teamPlaces(tb,k);});
-    h+='<div class="hg"><section class="lst"><div class="lens" aria-hidden="true"><i></i></div>'+homeTop('Top teams','#teams','Every team','Points per 100 possessions, opponent adjusted')+(tb.teams.length?teamTable(tb,sn,tb.teams.slice(0,8),cols,{at:at,k:'net'}):empty('No teams yet.'))+'</section>'
+    var cols=['net','adjo','adjd','sos'],at={};cols.forEach(function(k){at[k]=teamPlaces(tb,k);});
+    h+='<div class="hg"><section class="lst"><div class="lens" aria-hidden="true"><i></i></div>'+homeTop('Top teams','#teams','Every team','Per 100 possessions, opponent adjusted. Schedule: their opponents’ average net')+(tb.teams.length?teamTable(tb,sn,tb.teams.slice(0,8),cols,{at:at,k:'net'}):empty('No teams yet.'))+'</section>'
       +homeCard('Savant value'+far,'#savant-value','Full list',T?T.rows.map(function(x){return man(x.i,x.rank,100*x.total/T.rows[0].total,num(x.total));}):[],'Savant value comes with this season’s next update.','Points added over an average D1 player')+'</div>';
-    if(AA&&AA.national[0].length)h+='<section class="lst five"><div class="lens" aria-hidden="true"><i></i></div>'+homeTop('All-American 1st team'+far,'#all-americans','All the teams','Savant value over an average player at the same position. No votes')+'<div class="ast-row">'+AA.national[0].map(function(r){return aaCard(d,r,sn);}).join('')+'</div></section>';
+    if(AA&&AA.national[0].length)h+='<section class="lst five"><div class="lens" aria-hidden="true"><i></i></div>'+homeTop('All-Savant 1st team'+far,'#all-savant','All the teams','Savant value over an average player at the same position. No votes')+'<div class="ast-row">'+AA.national[0].map(function(r){return aaCard(d,r,sn,M.playerOfYear(d));}).join('')+'</div></section>';
     /* RAPM where a season tracks it, or the box score's own estimate of it */
     var rk=(d.values.rapm&&d.values.rapm.r||[]).some(M.ok)?'rapm':'bi',rs=statOf(rk),R=leaderIds(d,rs,leaderMin(sn)),rv=M.column(d,rk,{adj:S.adj,gt:S.gt})||[];
     h+='<div class="hg">'+homeCard('Player ratings (predictive)','#ratings','Full list',best.slice(0,5).map(function(i,k){return man(i,k+1,100*c[i]/c[best[0]],sg(c[i]));}),'Player ratings come with this season’s next update.','Per 100 possessions, opponent adjusted. Our best guess at '+(over?'what came next':'what’s next'))
@@ -1300,7 +1431,7 @@ function chartPts(rows,W){
   var s='<svg class="gl" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Points in each of '+n+' games; average '+avg.toFixed(1)+'">';
   for(var v=10;v<=top;v+=10)s+='<line class="gr" x1="'+l+'" x2="'+(W-rp)+'" y1="'+y(v)+'" y2="'+y(v)+'"/>';
   for(v=0;v<=top;v+=10)s+='<text class="tk" x="'+(l-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
-  rows.forEach(function(r,i){var x=l+i*bw+bw*0.18,w=bw*0.64,hh=(r.pts/top)*ih;s+='<rect class="b'+(i>=n-5?' now':'')+'" x="'+x.toFixed(1)+'" y="'+(tp+ih-hh).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'"><title>'+esc(r.date+': '+r.pts+' points vs '+r.opp)+'</title></rect>';});
+  rows.forEach(function(r,i){var x=l+i*bw+bw*0.18,w=bw*0.64,hh=(r.pts/top)*ih;s+='<rect class="b'+(i>=n-5?' now':'')+'" x="'+x.toFixed(1)+'" y="'+(tp+ih-hh).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'"><title>'+esc(r.date+': '+r.pts+' points vs '+tname(r.opp))+'</title></rect>';});
   var ln=rows.map(function(r,i){var a=rows.slice(Math.max(0,i-4),i+1),m=a.reduce(function(x,q){return x+q.pts;},0)/a.length;return (l+i*bw+bw/2).toFixed(1)+','+y(m).toFixed(1);}).join(' ');
   if(n>=5)s+='<polyline class="roll" points="'+ln+'"/>';
   s+='<line class="base" x1="'+l+'" x2="'+(W-rp)+'" y1="'+y(0)+'" y2="'+y(0)+'"/>';
@@ -1308,6 +1439,8 @@ function chartPts(rows,W){
   var ya=y(avg);s+='<line class="ref" x1="'+l+'" x2="'+(W-rp)+'" y1="'+ya.toFixed(1)+'" y2="'+ya.toFixed(1)+'"/><text class="tk" x="'+(W-rp+6)+'" y="'+(ya+4).toFixed(1)+'">Avg '+avg.toFixed(1)+'</text>';
   var hi=rows.reduce(function(a,b){return b.pts>a.pts?b:a;}),hiI=rows.indexOf(hi),hx=l+hiI*bw+bw/2,anc=hiI>n*0.7?'end':hiI<n*0.3?'start':'middle';
   s+='<line class="lead" x1="'+hx.toFixed(1)+'" x2="'+hx.toFixed(1)+'" y1="17" y2="'+(y(hi.pts)-3).toFixed(1)+'"/><text class="ann" x="'+hx.toFixed(1)+'" y="12" text-anchor="'+anc+'">'+(sm?'High: '+hi.pts:'Season high: '+hi.pts+', '+hi.date)+'</text>';
+  /* the whole column is the target, so a two-point night can be tapped too */
+  rows.forEach(function(r,i){s+='<rect class="hit" data-gc="'+esc(r.gid)+'" x="'+(l+i*bw).toFixed(1)+'" y="'+tp+'" width="'+bw.toFixed(1)+'" height="'+ih+'"><title>'+esc(r.date+': '+r.pts+' points vs '+tname(r.opp))+'</title></rect>';});
   return s+'</svg>';
 }
 
@@ -1532,36 +1665,39 @@ function vPlayer(id,season,tab){
     var car=cs[id];if(!car)return {html:empty('No player with that id. Try the search above.'),cur:'leaders'};
     var rows=car.r,have=rows.map(function(r){return r.s;}),sn=season&&have.indexOf(season)>=0?season:have[have.length-1];
     var cr=rows.filter(function(r){return r.s===sn;})[0];
-    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;}),tab==='next'&&sn===IDX.current?NX('players').catch(function(){return null;}):null,tab==='next'&&sn===IDX.current?NX('translate').catch(function(){return null;}):null,tab==='shooting'&&sn===IDX.current?NX('shooters').catch(function(){return null;}):null,tab==='career'?Promise.all(rows.map(function(r){return load('s/'+r.s+'.json').catch(function(){return null;});})):null]).then(function(a){
+    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;}),tab==='next'&&sn===IDX.current?NX('players').catch(function(){return null;}):null,tab==='next'&&sn===IDX.current?NX('translate').catch(function(){return null;}):null,tab==='shooting'&&sn===IDX.current?NX('shooters').catch(function(){return null;}):null,tab==='career'?Promise.all(rows.map(function(r){return load('s/'+r.s+'.json').catch(function(){return null;});})):null,tab==='games'?load('teams/'+sn+'.json').catch(function(){return null;}):null]).then(function(a){
       var d=a[0],T=a[1],X=a[2],i=d.players.findIndex(function(p){return p[C.id]===id;}),p=d.players[i];S.lastP=id;S.lastT=p[C.team];
       var o={poolName:S.pool,adj:S.adj,gt:S.gt,per:S.per},R=statRows(d,i,o),pl=R.pts.pool,label=M.poolLabel(pl,p,{adj:S.adj,season:sn,conf:confName(p[C.conf],sn)});
-      var skill=REG.stats.filter(function(s){return s.kind==='skill'&&s.group!=='Impact'&&R[s.key].tracked&&!R[s.key].low&&R[s.key].pct!=null&&!R[s.key].settling;}),top=skill.reduce(function(b,s){return !b||R[s.key].pct>R[b.key].pct?s:b;},null);
-      var sos=R.sos,topLabel=top&&(S.adj&&!M.hasAdj(d,top.key)?M.poolLabel(pl,p,{adj:false,season:sn,conf:confName(p[C.conf],sn)}):label),findA=top?'Best at: <strong>'+esc(/^[A-Z]{2}/.test(top.label)?top.label:top.label.charAt(0).toLowerCase()+top.label.slice(1))+'</strong>, '+ord(R[top.key].pct)+' percentile '+esc(topLabel)+'.':'Not enough minutes for a pool yet.';
+      /* the ends of his percentiles, among stats with enough behind them to count */
+      var skill=REG.stats.filter(function(s){return s.kind==='skill'&&s.group!=='Impact'&&R[s.key].tracked&&!R[s.key].low&&R[s.key].pct!=null&&!R[s.key].settling;}).sort(function(x,y){return R[y.key].pct-R[x.key].pct;}),top=skill[0],low=skill.length>1?skill[skill.length-1]:null;
+      var endOf=function(s){return '<a href="#pcts" data-to="'+s.key+'"><strong>'+esc(s.label)+'</strong></a>, '+ord(R[s.key].pct)+' percentile <small>'+esc(M.poolLabel(pl,p,{adj:S.adj&&M.hasAdj(d,s.key),season:sn,conf:confName(p[C.conf],sn)}))+'</small>';},findA=top?'<span><small>Best at</small>'+endOf(top)+'</span>'+(low?'<span><small>Worst at</small>'+endOf(low)+'</span>':''):'Not enough minutes for a pool yet.';
+      var sos=R.sos;
       var ix=T.roster.findIndex(function(r){return r[0]===id;});
       /* every school he has played for, in order */
       var schools=rows.reduce(function(o,r){var l=o[o.length-1];if(l&&l[0]===r.t)l[2]=r.s;else o.push([r.t,r.s,r.s]);return o;},[]);
       var ht=p[C.ht]?Math.floor(p[C.ht]/12)+'′'+(p[C.ht]%12)+'″':null;
-      var aa=aaTeam(d,i),sub=[tname(p[C.team]),p[C.pos],p[C.cls],ht].filter(Boolean).join(' · ');
-      var h='<div class="ap wide"><a class="back" href="#ratings">Player ratings</a><header class="lhd gls ent">'+head(p)+'<div><h1>'+esc(p[C.name])+'</h1><p>'+esc(sub)+'</p>'+(aa?'<a class="aat" href="#all-americans">Our All-American '+AAN[aa-1]+(seasonOver(sn)?'':', so far')+'</a>':'')+'</div><div class="lhb">'+seasonPick('pseason',have.slice().reverse(),sn)+'<a class="cap" href="#team-'+esc(p[C.team])+'/'+esc(sn)+'">'+esc(tname(p[C.team]))+'</a><a class="cap" href="#compare/'+esc(id)+'/'+esc(sn)+'">Compare</a></div></header>';
+      var aa=aaTeam(d,i),poy=(M.playerOfYear(d)||{}).i===i,sub=[tname(p[C.team]),p[C.pos],p[C.cls],ht].filter(Boolean).join(' · ');
+      var h='<div class="ap wide">'+backPill('#ratings','Player ratings')+'<header class="lhd gls ent">'+head(p)+'<div><h1>'+esc(p[C.name])+'</h1><p>'+esc(sub)+'</p>'+(aa?'<a class="aat" href="#all-savant">All-Savant '+AAN[aa-1]+(poy?' and Player of the Year':'')+(seasonOver(sn)?'':', so far')+'</a>':'')+'</div><div class="lhb">'+seasonPick('pseason',have.slice().reverse(),sn)+'<a class="cap" href="#team-'+esc(p[C.team])+'/'+esc(sn)+'">'+esc(tname(p[C.team]))+'</a><a class="cap" href="#compare/'+esc(id)+'/'+esc(sn)+'">Compare</a></div></header>';
       var sc=M.schedule(d,i),cfc=M.confidence(d,i),rr=ratingRank(d,i,'prtg'),at=M.places(d)(i),bs=at.top,kp=[['prtg','Player rating'],['value','Savant value'],['pts','Points / '+S.per],['ts','True shooting'],['usg','Usage'],['rapm','RAPM']];
       var kps={prtg:rr&&'<a href="#ratings">'+'No. '+n0(rr.rank)+' of '+n0(rr.of)+' in D1</a>',value:bs&&'<a href="#savant-value">'+'No. '+n0(bs.rank)+' in D1'+(seasonOver(sn)?'':' so far')+'</a>'+(at.pos?'<a href="#savant-value/position">'+ord(at.pos.posRank)+' among '+at.pos.pos.toLowerCase()+'s</a>':'')};
       h+=subTabs('player-'+id,sn,PTABS,tab,p[C.name]);
       if(d.tier==='box')h+='<p class="pool-n keep">'+esc(sn)+' is a box-score season: shot zones, lineups, on/off and RAPM are not tracked, and garbage time can’t be taken out.</p>';
-      var L=(T.log[String(ix)]||[]).map(function(g){return {gid:g[0],date:dateShort(g[1]),opp:g[2],home:g[3],neutral:g[4],pf:g[5],pa:g[6],min:g[7],pts:g[8],fgm:g[9],fga:g[10],m3:g[11],a3:g[12],ftm:g[13],fta:g[14],reb:g[15],ast:g[16],tov:g[17],stl:g[18],blk:g[19],pfl:g[20],nd:g[22],post:g[23]};});
+      var L=(T.log[String(ix)]||[]).map(function(g){return {gid:g[0],date:dateShort(g[1]),opp:g[2],home:g[3],neutral:g[4],pf:g[5],pa:g[6],min:g[7],pts:g[8],fgm:g[9],fga:g[10],m3:g[11],a3:g[12],ftm:g[13],fta:g[14],reb:g[15],ast:g[16],tov:g[17],stl:g[18],blk:g[19],pfl:g[20],start:g[21],nd:g[22],post:g[23]};});
+      if(tab==='games')logMore(L,T,a[8]);GL={L:L,T:T};if(GAMES.id!==id+sn){GAMES=[];GAMES.id=id+sn;}
       var recentCard=function(){return '<section class="card"><div class="hd"><h2>Recent games</h2><a class="meta" href="#player-'+esc(id)+'/'+esc(sn)+'/games">All games</a></div><div class="twrap"><table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th class="r">Pts</th></tr></thead><tbody>'+L.slice(-6).reverse().map(function(g){var w=g.pf>g.pa;return '<tr><td class="num">'+g.date+'</td><td><span class="gop">'+(g.neutral||g.home?'vs ':'at ')+teamLink(g.opp)+'</span>'+'</td><td class="num '+(w?'res-w':'res-l')+'">'+(g.nd?(w?'W ':'L ')+g.pf+'–'+g.pa:gameLink(sn,g.gid,(w?'W ':'L ')+g.pf+'–'+g.pa))+'</td><td class="r">'+g.pts+'</td></tr>';}).join('')+'</tbody></table></div></section>';};
       var O={over:'',shoot:'',games:'',career:''};
-      O.over='<div class="kpis">'+kp.map(function(k,n){var r=R[k[0]],v=r.tracked?r.shown:'—',s=r.tracked?(r.low?'low sample':kps[k[0]]?kps[k[0]]:r.pct!=null?ord(r.pct)+' percentile':''):esc(r.reason);return '<div class="kpi">'+kpiName(k[0],esc(k[1]),'<wce-why k="cbb.'+k[0]+'"></wce-why>')+'<div class="v'+(n<2?' lead':'')+'">'+esc(v)+'</div><div class="s">'+s+'</div></div>';}).join('')+'</div>'+kpiMore()+'<p class="finding">'+findA+'</p>';
+      O.over='<div class="kpis">'+kp.map(function(k,n){var r=R[k[0]],v=r.tracked?r.shown:'—',s=r.tracked?(r.low?'low sample':kps[k[0]]?kps[k[0]]:r.pct!=null?ord(r.pct)+' percentile':''):esc(r.reason);return '<div class="kpi">'+kpiName(k[0],esc(k[1]),'<wce-why k="cbb.'+k[0]+'"></wce-why>')+'<div class="v'+(n<2?' lead':'')+'">'+esc(v)+'</div><div class="s">'+s+'</div></div>';}).join('')+'</div>'+kpiMore()+'<p class="finding'+(top?' ends':'')+'">'+findA+'</p>';
       // percentile card
-      var opts=[['pos','D1 at position'],['all','All D1'],['hm','High-major'],['conf','Same conference'],['age','Same age']];
+      var opts=[['pos','D1 at position'],['all','All D1'],['hm','High-major'],['conf','Same conference'],['cls','Same class']];
       O.over+='<div class="cols"><section class="card" id="pcts"><div class="hd"><h2>Percentiles</h2><span class="meta keep">'+esc(label)+'. Tap any stat to see what it is</span></div>';
       O.over+='<div class="ctrls">'+pick('pool','Compare against',opts.map(function(x){return [x[0],'vs '+x[1]];}),S.pool)+seg('adj',[[1,'Adjusted'],[0,'Raw']],S.adj?1:0,'Opponent adjustment')+seg('per',[[70,'Per 70'],[100,'Per 100']],S.per,'Rates per')+(d.tier==='box'?'':seg('gt',[[0,'No garbage time'],[1,'All minutes']],S.gt?1:0,'Garbage time'))+'</div>';
       O.over+='<p class="pool-n">'+(sc?esc(sc.text)+', '+esc(sn)+'. ':'')+(cfc&&cfc.label!=='Firm'?'How sure the opponent adjustment is: '+esc(cfc.text)+'. ':'')+'Pool: '+esc(label.replace(/^vs /,''))+', '+esc(pl.ids.length)+' qualified players (30% of team minutes).'+(cfc&&cfc.label==='Firm'?' Adjustment confidence: '+esc(cfc.text)+'.':'')+'</p>'+(pl.widened?'<p class="pool-n keep">'+esc(pl.widened)+'.</p>':'')+posNote()+legend();
       REG.groups.forEach(function(g){
-        var ss=REG.stats.filter(function(s){return s.group===g;});
+        var ss=REG.stats.filter(function(s){return s.group===g&&!shaky(s);});
         O.over+='<div class="grp"><h3>'+esc(g==='Context'?'Context':g)+(g==='Context'?'<small>CONTEXT: how much, not how good</small>':g==='Impact'?'<small>'+esc(rapmNote(sn))+'</small>':'')+'</h3>'+ss.map(function(s){return prow(R[s.key]);}).join('')+'</div>';
       });
-      O.over+='</section><div class="stack">'+madeCard(d,i,sn)+recentCard();
-      O.over+='<section class="card"><div class="hd"><h2>Profile</h2><span class="meta">Age on Feb 1</span></div><dl class="kv"><dt>Team</dt><dd>'+teamLink(p[C.team])+'</dd><dt>Conference</dt><dd>'+esc(confName(p[C.conf],sn))+'</dd><dt>Position</dt><dd>'+esc(p[C.pos]||'—')+'</dd>'+(ht?'<dt>Size</dt><dd class="num">'+ht+(p[C.wt]?', '+n0(p[C.wt])+' lb':'')+'</dd>':'')+(schools.length>1?'<dt>Schools</dt><dd>'+schools.map(function(x){return '<span class="nw">'+teamLink(x[0])+' <small class="inl">'+esc(x[1]===x[2]?x[1]:x[1].slice(0,4)+' to 20'+x[2].slice(5))+'</small></span>';}).join('<br>')+'</dd>':'')+'<dt>Class</dt><dd>'+esc(p[C.cls]||'—')+'</dd><dt>Age</dt><dd class="num">'+(p[C.age]?p[C.age].toFixed(1):'<span title="Ages come from birthdates in Bart Torvik\'s T-Rank player file, which has none for him yet (B53)">Not known</span>')+'</dd><dt>Hometown</dt><dd>'+esc(p[C.home]||'—')+'</dd><dt>Recruiting</dt><dd>'+(p[C.rrank]?esc((p[C.stars]?p[C.stars]+'-star, ':'')+'No. '+p[C.rrank]+' in class'):'No ranking on file')+'</dd><dt>Games</dt><dd class="num">'+p[C.gp]+' ('+p[C.gs]+' starts)</dd><dt>Minutes</dt><dd class="num">'+num(p[C.min]/Math.max(1,p[C.gp]))+' a game</dd>'+(LINKS.draft&&LINKS.draft[id]?'<dt>NBA Draft Savant</dt><dd><a href="/nba-draft-savant">Draft profile</a></dd>':'')+(LINKS.nba&&LINKS.nba[id]?'<dt>NBA Savant</dt><dd><a href="/nba-savant">NBA card</a></dd>':'')+'</dl></section>'+spotCard(d,T,id,sn)+'</div></div>';
+      O.over+='</section><div class="stack">'+madeCard(d,i,sn)+floorCard(d,T,i,ix,R,sn)+recentCard();
+      O.over+='<section class="card"><div class="hd"><h2>Profile</h2><span class="meta">Age on Feb 1</span></div><dl class="kv"><dt>Team</dt><dd>'+teamLink(p[C.team])+'</dd><dt>Conference</dt><dd>'+esc(confName(p[C.conf],sn))+'</dd><dt>Position</dt><dd>'+esc(p[C.pos]||'—')+'</dd>'+(ht?'<dt>Size</dt><dd class="num">'+ht+(p[C.wt]?', '+n0(p[C.wt])+' lb':'')+'</dd>':'')+(schools.length>1?'<dt>Schools</dt><dd>'+schools.map(function(x){return '<span class="nw">'+teamLink(x[0])+' <small class="inl">'+esc(x[1]===x[2]?x[1]:x[1].slice(0,4)+' to 20'+x[2].slice(5))+'</small></span>';}).join('<br>')+'</dd>':'')+'<dt>Class</dt><dd>'+esc(p[C.cls]||'—')+'</dd><dt>Age</dt><dd class="num">'+(M.ageOf(p,sn)!=null?M.ageOf(p,sn).toFixed(1):'Not on file<small>No source we’re allowed to use lists his birthdate</small>')+'</dd><dt>Hometown</dt><dd>'+esc(p[C.home]||'—')+'</dd><dt>Recruiting</dt><dd>'+(p[C.rrank]?esc((p[C.stars]?p[C.stars]+'-star, ':'')+'No. '+p[C.rrank]+' in class'):'No ranking on file')+'</dd><dt>Games</dt><dd class="num">'+p[C.gp]+' ('+p[C.gs]+' starts)</dd><dt>Minutes</dt><dd class="num">'+num(p[C.min]/Math.max(1,p[C.gp]))+' a game</dd>'+(LINKS.draft&&LINKS.draft[id]?'<dt>NBA Draft Savant</dt><dd><a href="/nba-draft-savant">Draft profile</a></dd>':'')+(LINKS.nba&&LINKS.nba[id]?'<dt>NBA Savant</dt><dd><a href="/nba-savant">NBA card</a></dd>':'')+'</dl></section>'+spotCard(d,T,id,sn)+'</div></div>';
       // zones
       var tr=IDX.seasons.filter(function(x){return x.season===sn;})[0]||{};
       var zs=ZONES.map(function(z){var zsm=function(k){return (S.gt&&d.samples[k+'_g'])||d.samples[k];},n=zsm(z[2])[i]||0,all=zsm('n_fg')[i]||0,r=R[z[3]];var fgv=M.column(d,z[3],{adj:false,gt:S.gt})||[],zn=zsm(z[2])||[],at=0,mk=0;(r.pool?r.pool.ids:[]).forEach(function(j){if(M.ok(fgv[j])&&zn[j]){at+=zn[j];mk+=zn[j]*fgv[j];}});var m=at?mk/at:null;/* all their shots together, not a mean of men: 1-for-1 is no 40-for-100 */return {name:z[1],x:z[4],y:z[5],freq:all?Math.round(100*n/all):0,fg:r.tracked?r.value:null,pct:r.tracked&&r.pct!=null?r.pct:null,avg:m,n:n};});
@@ -1569,16 +1705,13 @@ function vPlayer(id,season,tab){
         O.shoot+='<section class="card full"><div class="hd"><h2>Shot zones</h2><span class="meta keep">Size: share of shots · colour: FG% percentile</span></div><div class="ctxg"><div>'+court(zs,sn,'Shot zones: '+zs.map(function(z){return z.name+', '+z.freq+'% of shots'+(z.pct!=null?', '+ord(z.pct)+' percentile':'');}).join('; '))+
         '</div><div class="twrap"><table class="tbl"><thead><tr><th>Zone</th><th class="r">Share</th><th class="r">FG%</th><th class="r">D1 '+esc((p[C.pos]||'').toLowerCase())+'s</th><th class="r">Pctl</th></tr></thead><tbody>'+zs.map(function(z){return '<tr><td>'+z.name+'</td><td class="r">'+z.freq+'%</td><td class="r">'+(M.ok(z.fg)?num(z.fg)+'%':'—')+'</td><td class="r">'+(M.ok(z.avg)?num(z.avg)+'%':'—')+'</td><td class="r">'+(z.pct==null?'—':z.pct)+'</td></tr>';}).join('')+'</tbody></table></div></div></section>';
       } else O.shoot+='<section class="card full"><div class="hd"><h2>Shot zones</h2></div>'+empty('Shot locations are not tracked this season.')+'</section>';
-      O.games+='<section class="card full"><div class="hd"><h2>Points by game</h2><div class="legend"><span><i class="lgb"></i>Last five games</span><span><i class="lgl"></i>Five-game average</span><span>Dashed: season average</span></div></div><div class="glh" id="ptschart"></div></section>';
+      O.games+='<section class="card full"><div class="hd"><h2>Points by game</h2><div class="legend"><span>Tap a bar for that game</span><span><i class="lgb"></i>Last five games</span><span><i class="lgl"></i>Five-game average</span><span>Dashed: season average</span></div></div><div class="glh" id="ptschart"></div></section>';
       // play context: shot chart, shot clock, clutch (from 2025-26)
       var ctx=playerCtx(X,id,p[C.name],sn);O.shoot=X&&X.kind==='full'?ctx+O.shoot:O.shoot+ctx;
       // splits
-      var sp=T.splits[String(ix)]||{},tabs=[['quality','Opponent quality'],['site','Home / road'],['conf','Conference'],['quad','Quad'],['month','Month'],['garbage','Garbage time'],['post','Postseason']].filter(function(t){return sp[t[0]];});
-      if(tabs.length){var cut=sp[S.splitTab]?S.splitTab:tabs[0][0];
-        O.games+='<section class="card full"><div class="hd"><h2>Splits</h2><span class="meta">'+esc(sn)+', D1 opponents. '+(sp.quad?'NET quads by venue.':'NET quads: not tracked this season.')+' Postseason games are flagged, with no percentiles.</span></div><div class="tabs" role="tablist">'+tabs.map(function(t){return '<button type="button" role="tab" data-split="'+t[0]+'" aria-selected="'+(t[0]===cut)+'">'+esc(t[1])+'</button>';}).join('')+'</div><div class="twrap"><table class="tbl"><thead><tr><th>Split</th><th class="r">G</th><th class="r">Min</th><th class="r">Pts/'+S.per+'</th><th class="r">TS%</th><th class="r hide-s">eFG%</th><th class="r hide-s">3P%</th><th class="r">Ast/'+S.per+'</th><th class="r hide-s">Reb/'+S.per+'</th><th class="r hide-s">TOV%</th><th class="r">Usg</th></tr></thead><tbody>'+
-        sp[cut].map(function(r){return '<tr><td>'+esc(r[0])+'</td><td class="r">'+r[1]+'</td><td class="r">'+num(r[2],0)+'</td><td class="r">'+num(r[4]*S.per)+'</td><td class="r">'+num(r[5])+'</td><td class="r hide-s">'+num(r[6])+'</td><td class="r hide-s">'+num(r[7])+'</td><td class="r">'+num(r[8]*S.per)+'</td><td class="r hide-s">'+num(r[9]*S.per)+'</td><td class="r hide-s">'+num(r[10])+'</td><td class="r">'+num(r[11])+'</td></tr>';}).join('')+'</tbody></table></div></section>';}
+      if(tab==='games')O.games+=splitCard(T.splits[String(ix)]||{},M.logSplits(L),sn);
       // game log
-      O.games+='<section class="card full"><div class="hd"><h2>Game log</h2><span class="meta">'+esc(sn)+', '+L.length+' games. Non-D1 games are flagged and count in no rate.'+(L.some(function(g){return g.min==null;})?' A dash for minutes: ESPN lists none for his team that night, so they are not tracked and the game counts in no rate.':'')+(L.some(function(g){return oneBox(T,g);})?' A game tagged One box: ESPN has no player lines for the opponent, so it counts in no rate.':'')+short(T)+'</span></div><div class="twrap"><table class="tbl glog"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th class="r hide-s">Min</th><th class="r">Pts</th><th class="r hide-s">FG</th><th class="r hide-s">3P</th><th class="r hide-s">FT</th><th class="r hide-s">Reb</th><th class="r hide-s">Ast</th><th class="r hide-s">TO</th><th class="r hide-s">Stl</th><th class="r hide-s">Blk</th></tr></thead><tbody>'+L.slice().reverse().map(function(g){var w=g.pf>g.pa;return '<tr><td class="num">'+g.date+'</td><td><span class="gop">'+(g.neutral||g.home?'vs ':'at ')+teamLink(g.opp)+'</span>'+(g.post?'<span class="tag">Postseason</span>':'')+(oneBox(T,g)?'<span class="tag">One box</span>':'')+'<small class="show-s">'+(g.min==null?'':num(g.min,0)+' min, ')+g.fgm+'–'+g.fga+' FG, '+g.m3+'–'+g.a3+' 3P<br>'+g.reb+' reb, '+g.ast+' ast</small></td><td class="num '+(w?'res-w':'res-l')+'">'+(g.nd?(w?'W ':'L ')+g.pf+'–'+g.pa:gameLink(sn,g.gid,(w?'W ':'L ')+g.pf+'–'+g.pa))+'</td><td class="r hide-s">'+num(g.min,0)+'</td><td class="r">'+g.pts+'</td><td class="r hide-s">'+g.fgm+'–'+g.fga+'</td><td class="r hide-s">'+g.m3+'–'+g.a3+'</td><td class="r hide-s">'+g.ftm+'–'+g.fta+'</td><td class="r hide-s">'+g.reb+'</td><td class="r hide-s">'+g.ast+'</td><td class="r hide-s">'+g.tov+'</td><td class="r hide-s">'+g.stl+'</td><td class="r hide-s">'+g.blk+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+      O.games+='<section class="card full"><div class="hd"><h2>Game log</h2><span class="meta">'+esc(sn)+', '+L.length+' games. Non-D1 games are flagged and count in no rate.'+(L.some(function(g){return g.min==null;})?' A dash for minutes: ESPN lists none for his team that night, so they are not tracked and the game counts in no rate.':'')+(L.some(function(g){return oneBox(T,g);})?' A game tagged One box: ESPN has no player lines for the opponent, so it counts in no rate.':'')+short(T)+'</span></div><p class="spw">Tap a game to see that night against his usual.</p><div class="twrap"><table class="tbl glog"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th class="r hide-s">Min</th><th class="r">Pts</th><th class="r hide-s">FG</th><th class="r hide-s">3P</th><th class="r hide-s">FT</th><th class="r hide-s">Reb</th><th class="r hide-s">Ast</th><th class="r hide-s">TO</th><th class="r hide-s">Stl</th><th class="r hide-s">Blk</th></tr></thead><tbody>'+L.slice().reverse().map(function(g){var w=g.pf>g.pa;return '<tr data-g="'+esc(g.gid)+'"><td class="num"><button type="button" class="gb" aria-expanded="false"><span class="xn">'+g.date+'</span></button></td><td><span class="gop">'+(g.neutral||g.home?'vs ':'at ')+teamLink(g.opp)+'</span>'+(g.post?'<span class="tag">Postseason</span>':'')+(oneBox(T,g)?'<span class="tag">One box</span>':'')+'<small class="show-s">'+(g.min==null?'':num(g.min,0)+' min, ')+g.fgm+'–'+g.fga+' FG, '+g.m3+'–'+g.a3+' 3P<br>'+g.reb+' reb, '+g.ast+' ast</small></td><td class="num '+(w?'res-w':'res-l')+'">'+(g.nd?(w?'W ':'L ')+g.pf+'–'+g.pa:gameLink(sn,g.gid,(w?'W ':'L ')+g.pf+'–'+g.pa))+'</td><td class="r hide-s">'+num(g.min,0)+'</td><td class="r">'+g.pts+'</td><td class="r hide-s">'+g.fgm+'–'+g.fga+'</td><td class="r hide-s">'+g.m3+'–'+g.a3+'</td><td class="r hide-s">'+g.ftm+'–'+g.fta+'</td><td class="r hide-s">'+g.reb+'</td><td class="r hide-s">'+g.ast+'</td><td class="r hide-s">'+g.tov+'</td><td class="r hide-s">'+g.stl+'</td><td class="r hide-s">'+g.blk+'</td></tr>';}).join('')+'</tbody></table></div></section>';
       // career
       if(a[7]){
         var K=careerOf(id,rows,a[7]),CK=['pts','ts','bi','fg3','ast_pct','usg'],few=function(k){return CK.indexOf(k)>0?' hide-s':'';};
@@ -1593,8 +1726,9 @@ function vPlayer(id,season,tab){
       var defs=function(inner){return '<section class="card full"><div class="hd"><h2>What these numbers mean</h2></div><div class="exp">'+inner+'</div></section>';};
       if(ctx.indexOf('ctxg')>=0||ctx.indexOf('Shot clock')>=0)O.shoot+=defs('<details><summary>Shot charts, shot clock and clutch</summary>'+ctxExplain(['Shot chart','Shot areas','Shot clock (estimated)','Clutch','After own timeouts'])+'</details>');
       h+=(tab==='next'?nextTab(a[4],a[5],p,d,i,sn):({'':O.over,shooting:shotCard(a[6],id)+O.shoot,games:O.games,career:O.career})[tab])+'</div>';
+      pending.push(function(){GAMES.slice().forEach(function(x){gameToggle(x,true);});});
       pending.push(function(){var el=$('#ptschart');if(el&&L.length)el.innerHTML=chartPts(L.filter(function(g){return g.min>0;}),Math.max(300,el.clientWidth));});
-      return {html:h,cur:'leaders'};
+      return {html:h,cur:'leaders',name:p[C.name]};
     });
   });
 }
@@ -1613,13 +1747,19 @@ function vTeam(id,season,tab){
     S.lastT=id;var names=T.roster,byId={};d.players.forEach(function(p,i){byId[p[C.id]]=i;});
     var tr=IDX.seasons.filter(function(x){return x.season===sn;})[0]||{};
     var hc=a[4]&&a[4].ts?a[4].ts[id+'|'+sn]:null,hcl=hc&&hc.length?' · Coach: '+hc.map(function(c){return '<a href="'+CBCS+encodeURIComponent(c[0])+'&season='+sn+'">'+esc(c[1])+'</a>'+(c[2]?' (interim)':'');}).join(', '):'';
-    var h='<div class="ap wide"><a class="back" href="#teams">Team ratings</a><header class="lhd gls ent">'+teamMark(id)+'<div><h1>'+esc(r.full||r.name)+'</h1><p>'+(sn===IDX.current?'<a class="cfl" href="#predictions/march/'+raceOf(r.conf)+'">'+esc(confName(r.conf,sn))+'</a>':esc(confName(r.conf,sn)))+' · '+r.w+'–'+r.l+' vs D1'+(r.cw==null?'':', <span class="nw">'+r.cw+'–'+r.cl+'</span> in conference')+hcl+'</p></div><div class="lhb">'+seasonPick('tseason',allSeasons(),sn)+'</div></header>'+subTabs('team-'+id,sn,TTABS,tab,r.name),O={over:'',units:'',style:''};
+    var h='<div class="ap wide">'+backPill('#teams','Team ratings')+'<header class="lhd gls ent">'+teamMark(id)+'<div><h1>'+esc(r.full||r.name)+'</h1><p>'+(sn===IDX.current?'<a class="cfl" href="#predictions/march/'+raceOf(r.conf)+'">'+esc(confName(r.conf,sn))+'</a>':esc(confName(r.conf,sn)))+' · '+r.w+'–'+r.l+' vs D1'+(r.cw==null?'':', <span class="nw">'+r.cw+'–'+r.cl+'</span> in conference')+hcl+'</p></div><div class="lhb">'+seasonPick('tseason',allSeasons(),sn)+'</div></header>'+subTabs('team-'+id,sn,TTABS,tab,r.name),O={over:'',units:'',style:''};
     /* 1.5.0: a D1 rank on every team stat, from the shared rule (savant-cbb.js teamRanks), the pool named */
-    var RK=M.teamRanks(tb,r),nD=tb.teams.length,rk=function(k){var x=RK[k];return x&&x.rank?ord(x.rank)+(x.word?' '+x.word:'')+' of '+x.of+' D1':'not ranked';};
-    O.over+='<div class="kpis k8"><div class="kpi">'+kpiName('t:net','Net rating')+'<div class="v lead">'+sg(r.net)+'</div><div class="s">opponent adjusted · '+rk('net')+'</div></div><div class="kpi">'+kpiName('t:adjo','Offense')+'<div class="v">'+num(r.adjo)+'</div><div class="s">opponent adjusted · '+rk('adjo')+'</div></div><div class="kpi">'+kpiName('t:adjd','Defense')+'<div class="v">'+num(r.adjd)+'</div><div class="s">opponent adjusted · '+rk('adjd')+'</div></div><div class="kpi">'+kpiName('t:tempo','Pace')+'<div class="v">'+num(r.tempo)+'</div><div class="s">poss per 40 · '+rk('tempo')+'</div></div>'+(r.market!=null?'<div class="kpi">'+kpiName('t:market','Market')+'<div class="v">'+sg(r.market)+'</div><div class="s">points, from '+mktSrc(tb,sn)+' · '+rk('market')+(r.gap==null?'':'<b class="gapw">'+(r.gap?'We have them '+Math.abs(r.gap)+(Math.abs(r.gap)===1?' place ':' places ')+(r.gap>0?'higher':'lower'):'We have them in the same place')+'</b>')+'</div></div>':'<div class="kpi"><div class="k">Market</div><div class="v">No line</div><div class="s">no closing lines on file</div></div>')+'<div class="kpi">'+kpiName('t:bpi','BPI / NET')+'<div class="v">'+sg(r.bpi)+'</div><div class="s">BPI '+rk('bpi')+' · '+(r.netrank?'NET '+r.netrank:'NET not tracked')+'</div></div><div class="kpi">'+kpiName('t:sos','Schedule')+'<div class="v">'+sg(r.sos)+'</div><div class="s">opponents’ net · '+rk('sos')+'</div></div><div class="kpi">'+kpiName('t:luck','Luck')+'<div class="v">'+sg(r.luck)+'</div><div class="s">wins vs expected · '+rk('luck')+'</div></div></div>'+kpiMore();
-    var PL=M.places(d),few0='<span class="pos">—</span><small>'+(d.values.prtg?'Hardly played':'Not yet')+'</small>';
+    var RK=M.teamRanks(tb,r),nD=tb.teams.length;
+    /* where they stand, in bold (Adam, Dec 29, 2026: "what position they are in like bold") */
+    var rb=function(k,nm){var x=RK[k];return '<div class="rkb">'+(x&&x.rank?(nm?nm+' ':'')+'<b>'+ord(x.rank)+(x.word?' '+x.word:'')+'</b> of '+x.of+' D1':'Not ranked')+'</div>';},tl=function(k,name,v,lead,say){return '<div class="kpi">'+kpiName('t:'+k,name)+'<div class="v'+(lead?' lead':'')+'">'+v+'</div>'+rb(k)+'<div class="s">'+say+'</div></div>';};
+    O.over+='<div class="kpis k8">'+tl('net','Net rating',sg(r.net),1,'opponent adjusted')+tl('adjo','Offense',num(r.adjo),0,'opponent adjusted')+tl('adjd','Defense',num(r.adjd),0,'opponent adjusted')+tl('sos','Schedule',sg(r.sos),0,'its opponents’ average net')
+      +(r.market!=null?tl('market','Market',sg(r.market),0,'points, from '+mktSrc(tb,sn)+(r.gap==null?'':'<b class="gapw">'+(r.gap?'We have them '+Math.abs(r.gap)+(Math.abs(r.gap)===1?' place ':' places ')+(r.gap>0?'higher':'lower'):'We have them in the same place')+'</b>')):'<div class="kpi"><div class="k">Market</div><div class="v">No line</div><div class="s">no closing lines on file</div></div>')
+      +tl('bpi','ESPN’s BPI',sg(r.bpi),0,'Basketball Power Index, ESPN’s own rating'+(r.netrank?'<b class="gapw">'+ord(r.netrank)+' in the NCAA’s NET</b>':''))+tl('tempo','Pace',num(r.tempo),0,'possessions per 40 minutes')+tl('luck','Luck',sg(r.luck),0,'wins above expected')+'</div>'+kpiMore();
+    var PL=M.places(d),bestR=d.values.prtg?Math.max.apply(null,d.players.map(function(p,i){return ranked(d,i,'prtg')?d.values.prtg.r[i]:0;})):0,bestS=M.topSeasons(d,1);bestS=bestS&&bestS.rows[0]?bestS.rows[0].total:0;
+    /* a bar from zero, the average D1 player: right for better, left for worse, and full for the best in the country */
+    var rbar=function(v,best){var w=best?clamp(v/best,-.42,1):0;return '<span class="rob" aria-hidden="true"><i class="'+(w<0?'dn':'')+'" style="width:'+(70*Math.abs(w)).toFixed(1)+'%;'+(w<0?'right:70%':'left:30%')+'"></i></span>';},few0='<span class="pos">—</span><small>'+(d.values.prtg?'Hardly played':'Not yet')+'</small>';
     O.over+='@@MADE@@';
-    O.over+='<div class="cols"><section class="card"><div class="hd"><h2>Roster</h2><span class="meta">By minutes. Player rating (predictive): how good he is per 100 possessions, opponent adjusted. Savant value: the points he added over an average D1 player, '+esc(sn)+'. No. is his place in the country. A national place takes half his team’s minutes for the rating and 30% for Savant value, so men who play less show their share of the minutes instead.</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Player</th><th class="hide-s">Pos</th><th class="r hide-s">Min</th><th class="r">Player rating</th><th class="r">Savant value</th></tr></thead><tbody>'+names.filter(function(n,k){var i=byId[n[0]];return k<13||(i!=null&&d.values.prtg&&M.ok(d.values.prtg.r[i]));}).map(function(n){var i=byId[n[0]],rr=i==null?null:ratingRank(d,i,'prtg'),q=i==null?null:PL(i).top,V=i==null?null:M.valueRank(d,i),pr=i==null||!d.values.prtg?null:d.values.prtg.r[i],ms=i==null||!d.values.min_share?null:d.values.min_share.r[i],no=function(x){return x?'<small>No. '+n0(x.rank)+'</small>':M.ok(ms)?'<small>'+Math.round(ms)+'% of min</small>':'';};return '<tr><td class="who">'+playerLink(n[0],n[1])+'<small>'+esc(n[3]||'')+'<span class="show-s">'+(n[2]?(n[3]?' · ':'')+esc(n[2]):'')+'</span></small></td><td class="pos hide-s">'+esc(n[2]||'')+'</td><td class="r hide-s">'+num(n[4],0)+'</td><td class="r val">'+(M.ok(pr)?'<b'+(rr?'':' class="lt"')+'>'+esc(M.display(statOf('prtg'),pr,S.per))+'</b>'+no(rr):few0)+'</td><td class="r val">'+(V&&M.ok(pr)?'<b'+(q?'':' class="lt"')+'>'+esc(M.display(statOf('value'),V.value,S.per))+'</b>'+no(q):few0)+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+    O.over+='<div class="cols"><section class="card"><div class="hd"><h2>Roster</h2><span class="meta">By minutes. Player rating (predictive): how good he is per 100 possessions, opponent adjusted. Savant value: the points he added over an average D1 player, '+esc(sn)+'. No. is his place in the country. A national place takes half his team’s minutes for the rating and 30% for Savant value, so men who play less show their share of the minutes instead. The bars start at an average D1 player: a full one is the best in the country, and one to the left is below average.</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Player</th><th class="hide-s">Pos</th><th class="r hide-s">Min</th><th class="r">Player rating</th><th class="r">Savant value</th></tr></thead><tbody>'+names.filter(function(n,k){var i=byId[n[0]];return k<13||(i!=null&&d.values.prtg&&M.ok(d.values.prtg.r[i]));}).map(function(n){var i=byId[n[0]],rr=i==null?null:ratingRank(d,i,'prtg'),q=i==null?null:PL(i).top,V=i==null?null:M.valueRank(d,i),pr=i==null||!d.values.prtg?null:d.values.prtg.r[i],ms=i==null||!d.values.min_share?null:d.values.min_share.r[i],no=function(x){return x?'<small>No. '+n0(x.rank)+'</small>':M.ok(ms)?'<small>'+Math.round(ms)+'% of min</small>':'';};return '<tr><td class="who">'+playerLink(n[0],n[1])+'<small>'+esc(n[3]||'')+'<span class="show-s">'+(n[2]?(n[3]?' · ':'')+esc(n[2]):'')+'</span></small></td><td class="pos hide-s">'+esc(n[2]||'')+'</td><td class="r hide-s">'+num(n[4],0)+'</td><td class="r val">'+(M.ok(pr)?'<b'+(rr?'':' class="lt"')+'>'+esc(M.display(statOf('prtg'),pr,S.per))+'</b>'+rbar(pr,bestR)+no(rr):few0)+'</td><td class="r val">'+(V&&M.ok(pr)?'<b'+(q?'':' class="lt"')+'>'+esc(M.display(statOf('value'),V.value,S.per))+'</b>'+rbar(V.value,bestS)+no(q):few0)+'</td></tr>';}).join('')+'</tbody></table></div></section>';
     var res=T.results.slice(-10).reverse(),madeH=needOf(a[10],a[11],r,sn)+(a[7]?madeOf(a[7],r,names,sn):'')+portalOf(a[12],r,sn,d,byId),likeH=likeOf(a[9],a[8],r);
     O.over+='<section class="card"><div class="hd"><h2>Results</h2><span class="meta">Last '+res.length+' of '+T.results.length+' games'+short(T)+'</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th class="r">Result</th></tr></thead><tbody>'+res.map(function(g){var w=g[5]>g[6];return '<tr><td class="num">'+dateShort(g[1])+'</td><td>'+(g[4]?'vs ':g[3]?'vs ':'at ')+teamLink(g[2])+(g[8]?'<span class="tag">Postseason</span>':'')+'</td><td class="r '+(w?'res-w':'res-l')+'">'+(TEAMS[g[2]]?gameLink(sn,g[0],(w?'W ':'L ')+g[5]+'–'+g[6]):(w?'W ':'L ')+g[5]+'–'+g[6])+'</td></tr>';}).join('')+'</tbody></table></div></section></div>';
     // team tables
@@ -1672,7 +1812,7 @@ function vTeam(id,season,tab){
     O.over=O.over.replace('@@MADE@@',function(){return madeH;});
     if(tab==='build')return vBuild(r,sn,d,byId).then(function(b){return {html:h+b+'</div>',cur:'teams'};});
     h+=({'':O.over,lineups:O.units,style:O.style})[tab]+'</div>';
-    return {html:h,cur:'teams'};
+    return {html:h,cur:'teams',name:r.name};
   });});
 }
 
@@ -1695,15 +1835,14 @@ function vLeaders(stat){
     placesOf(sn,d);
     /* A season a few games old has nobody at 100 possessions, so its minimums start lower. */
     var mins=earlyNote(sn)?[25,50,100,300]:[100,300,500,800],lmin=S.lmin!=null&&mins.indexOf(S.lmin)>=0?S.lmin:leaderMin(sn);
-    var menus=whoMenus(d)+pick('lmin','Fewest possessions',mins.map(function(v){return [String(v),v+'+ poss.'];}),String(lmin)),onePos=S.rpos!=='all'&&S.rpos!=='Fr'&&S.rpos!=='left';
+    var menus=whoMenus(d)+pick('lmin','Fewest possessions',mins.map(function(v){return [String(v),v+'+ poss.'];}),String(lmin)),onePos=S.rpos!=='all';
     var all=leaderIds(d,st,lmin);
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
     var ids=all.filter(function(i){return inWho(P[i]);}),n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
     var label=(st.pool==='all'&&onePos?S.rpos+'s only, percentiles vs all D1 players':'vs D1'+(onePos?' '+S.rpos.toLowerCase()+'s':' players'))+(S.adj&&M.hasAdj(d,st.key)?', opponent-adjusted':', not adjusted for opponents');
-    var opts=REG.groups.map(function(g){return '<optgroup label="'+esc(g)+'">'+REG.stats.filter(function(s){return s.group===g&&OWNLIST.indexOf(s.key)<0;}).map(function(s){return '<option value="'+s.key+'"'+(s.key===st.key?' selected':'')+'>'+esc(s.label)+'</option>';}).join('')+'</optgroup>';}).join('');
     var h='<div class="ap">'+pageTop('leaders','leaders'),any=c.some(M.ok);
-    var top='<div class="lh"><div>'+bigPick('lstat','Stat',opts)+'<p>'+whoLine(ids.length,all.length,d,over)+'</p></div><div class="lhm">'+seasonPick('hseason',allSeasons(),sn)+'</div></div><div class="flt">'+menus+'</div>';
-    h+=listPanel(top+(ids.length?'':empty(any?'Nobody meets these filters yet. Try a lower minimum or another season.':(st.start&&sn<st.start?'Not tracked in '+sn+'. It starts in '+st.start+'.':'No values for this stat in '+sn+' yet.'))),ids.slice(0,n).map(function(i){
+    var top='<div class="lh"><div>'+statPick(st)+'<p>'+whoLine(ids.length,all.length,d,over)+'</p></div><div class="lhm">'+seasonPick('hseason',allSeasons(),sn)+'</div></div><div class="flt">'+menus+'</div>';
+    h+=listPanel(top+(shaky(st)?'<p class="pool-n keep">Mostly luck over one season: good college players hardly sit, so there is little to compare them with. <a href="#leaders/rapm">RAPM</a> is the better list.</p>':'')+(ids.length?'':empty(any?'Nobody meets these filters yet. Try a lower minimum or another season.':(st.start&&sn<st.start?'Not tracked in '+sn+'. It starts in '+st.start+'.':'No values for this stat in '+sn+' yet.'))),ids.slice(0,n).map(function(i){
       var p=P[i],r=M.row(d,REG,st,i,{poolName:onePos?'pos':'all',adj:S.adj,gt:S.gt,per:S.per});
       return listRow({i:i,id:p[C.id],rk:n0(rk[i]),pic:photo(p),name:p[C.name],meta:whoMeta(p),w:100*(st.lower?best/c[i]:c[i]/best),small:r.settling?'Small sample':null,v:esc(M.display(st,c[i],S.per)),od:[r.pct!=null?ord(r.pct)+' percentile':p[C.gp]+' games',n0(pa[i])+' poss.']},sn);
     }))+moreButton(n,ids.length);
@@ -1740,28 +1879,17 @@ function ctlKey(el){
   return k.map(function(x){return '[data-'+x.replace(/[A-Z]/g,function(c){return '-'+c.toLowerCase();})+'="'+CSS.escape(el.dataset[x])+'"]';}).join('');
 }
 /* the skeleton for the page being opened (public/wce-load.js) */
-function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:/^ratings/.test(h)?['title rows*2','Loading the player ratings']:/^savant-value/.test(h)?['title rows*2','Loading Savant value']:h==='all-americans'?['title tabs cards','Loading the All-Americans']:/^compare/.test(h)?['title head bars*2','Loading both players']:/^predictions/.test(h)?['title tabs cards','Loading the predictions']:['title rows*2','Loading '+(/^teams/.test(h)?'every team':/^leaders/.test(h)?'the leaders':'the latest season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
-/* Back and forward return a reader to where they were: how far down, and how much of a list was open. Each stop in the browser's
-   history gets a number, and SPOTS remembers the page under it. A link to somewhere new starts at the top. */
-var SPOTS={},spot=null;
-if('scrollRestoration' in history)history.scrollRestoration='manual';
-window.addEventListener('scroll',function(){if(spot!=null&&(location.hash||'#home').slice(1)===lastHash)SPOTS[spot].y=window.scrollY;},{passive:true});
-function turnTo(){
-  if(spot!=null){SPOTS[spot].rmore=S.rmore;SPOTS[spot].tmore=S.tmore;}
-  var k=history.state&&history.state.spot,was=k&&SPOTS[k]&&k!==spot?SPOTS[k]:null;
-  if(!was){k=Date.now()+Math.random();history.replaceState({spot:k},'');SPOTS[k]={y:0};}
-  spot=k;S.rmore=was?was.rmore:null;S.tmore=was?was.tmore:false;return was;
-}
+function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:/^ratings/.test(h)?['title rows*2','Loading the player ratings']:/^savant-value/.test(h)?['title rows*2','Loading Savant value']:h==='all-savant'?['title rows cards','Loading the All-Savant teams']:/^compare/.test(h)?['title head bars*2','Loading both players']:/^predictions/.test(h)?['title tabs cards','Loading the predictions']:['title rows*2','Loading '+(/^teams/.test(h)?'every team':/^leaders/.test(h)?'the leaders':'the latest season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
 function render(){
   var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement),home=false,back=null;pending=[];
   if(MOVED[h]){h=MOVED[h];history.replaceState(history.state,'','#'+h);}
-  if(h!==lastHash){back=turnTo();if(h.split('/')[0]!==lastHash.split('/')[0]){OPEN={};KX=null;}}
+  if(h!==lastHash){back=turnTo(h);if(h.split('/')[0]!==lastHash.split('/')[0]){OPEN={};KX=back&&back.kx||null;}}
   if(h.indexOf('team-')===0){var a=h.slice(5).split('/');S.rbh=a[3]||'';p=vTeam(a[0],a[1],a[2]);}
   else if(TV[h])p=vTeams(h);
   else if(/^leaders(\/|$)/.test(h))p=vLeaders(h.split('/')[1]);
   else if(h==='ratings')p=vRatings();
   else if(/^savant-value(\/|$)/.test(h))p=vSeasons(h.split('/')[1]);
-  else if(h==='all-americans')p=vAllAmericans();
+  else if(h==='all-savant')p=vAllSavant();
   else if(h==='ratings/why')p=vWhy();
   else if(h==='best-games')p=vGames();
   else if(h==='nba-chances')p=vPros();
@@ -1778,11 +1906,12 @@ function render(){
   p.then(function(r){
     if(my!==rid)return;
     document.body.classList.toggle('view-home',home);
-    $('#view').innerHTML=r.html;if(r.cur!=='predictions')tuck($('#view'));pending.forEach(function(f){f();});if(window.wceLoad)wceLoad.ready();
+    if(TRAIL[stop])TRAIL[stop].name=stopName(h,r);
+    $('#view').innerHTML=r.html;if(r.cur!=='predictions')tuck($('#view'));pending.forEach(function(f){f();});if(back)reopen(back);if(window.wceLoad)wceLoad.ready();
     document.querySelectorAll('.nav a').forEach(function(x){x.setAttribute('aria-current',x.dataset.k===r.cur?'page':'false');});
     var si=IDX.seasons.filter(function(x){return x.season===S.season;})[0]||{};
     $('#scope').textContent='Men’s Division I · '+S.season+(si.through?' · through '+dateShort(si.through):'');
-    /* A new page starts at the top. A redraw of the same page (a toggle, a with/without pick,
+    /* A new page starts at the top, and one the reader is back on where he left it. A redraw of the same page (a toggle, a with/without pick,
        a sort) keeps the reader exactly where they were, on every browser. */
     /* From one of a player's or a team's tabs to the next, the tabs stay where they are on the screen. */
     if(h!==lastHash){
@@ -1794,11 +1923,10 @@ function render(){
 }
 document.addEventListener('click',function(e){
   var rc=e.target.closest('.rmr i[data-m]');if(rc){rmShow(rc);return;}
-  var t=e.target.closest('[data-per],[data-aa],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-tshot],[data-rprev],[data-rmore],[data-tmore]');if(!t)return;var d=t.dataset;
+  var t=e.target.closest('[data-per],[data-adj],[data-gt],[data-split],[data-units],[data-tsort],[data-ww],[data-tshot],[data-rprev],[data-rmore],[data-tmore]');if(!t)return;var d=t.dataset;
   if(d.tshot)S.tshot=d.tshot;
   if(d.tmore)S.tmore=true;
   if(d.rmore)S.rmore=+d.rmore;
-  if(d.aa)S.aa=d.aa;
   if(d.per)S.per=+d.per;if(d.adj!=null)S.adj=d.adj==='1';if(d.gt!=null)S.gt=d.gt==='1';if(d.split)S.splitTab=d.split;if(d.units)S.tab5=d.units;if(d.tsort)S.tsort=d.tsort;if(d.rprev!=null)S.rotPrev=d.rprev==='1';
   if(d.ww!=null){var i=+d.ww,on=S.wwOn.indexOf(i),off=S.wwOff.indexOf(i);if(on>=0){S.wwOn.splice(on,1);S.wwOff.push(i);}else if(off>=0){S.wwOff.splice(off,1);}else S.wwOn.push(i);}
   render();
@@ -1809,18 +1937,17 @@ document.addEventListener('change',function(e){
   var id=e.target.id,v=e.target.value;
   if(id==='pool'){S.pool=v;render();}
   if(id==='hseason'){S.season=v;render();}
-  if(id==='mview'){S.tmore=false;lastHash='predictions/march'+(v==='odds'?'':'/'+v);history.replaceState(history.state,'','#'+lastHash);render();}
+  if(id==='mview'){S.tmore=false;sameStop('predictions/march'+(v==='odds'?'':'/'+v));render();}
   if(id==='mconf')location.hash='predictions/march/'+(v==='all'?'league':raceOf(v));
   if(id==='rbto'&&v){var who=location.hash.slice(8).split('/')[0],B=S.rbs&&S.rbs[v];if(B&&B.add.indexOf(who)<0&&B.add.length<8)B.add.push(who);location.hash='team-'+v+'/'+IDX.current+'/build/'+(B?rbWrite(RBD.D,B):who);}
   if(id==='rclass'){S.rclass=v;S.rmore=null;render();}
   if(id==='mwho'||id==='trl'){S[id]=v;S.tmore=false;if(id==='mwho'&&v==='bubble')S.msort='in';render();}
   if(id==='pseason'||id==='tseason'){var at=location.hash.split('/');location.hash=at[0]+'/'+v+(at[2]?'/'+at[2]:'');}   // the same tab, another season
-  if(id==='rkey'||id==='rpos'||id==='rconf'){S[id]=v;S.rmore=null;render();}
+  if(id==='rkey'||id==='rpos'||id==='rcls'||id==='rconf'){S[id]=v;S.rmore=null;render();}
   if(id==='tview'){S.tview[location.hash.slice(1)]=+v;S.tsort=null;render();}
   if(id==='tconf'){S.tconf=v;S.tmore=false;render();}
-  if(id==='lstat'){S.lstat=v;S.rmore=null;history.replaceState(null,'','#leaders/'+v);lastHash='leaders/'+v;render();}
   if(id==='vby')location.hash='#savant-value'+(v?'/'+v:'');
-  if(id==='aaconf'){S.aaconf=v;render();}
+  if(id==='splitsel'){S.splitTab=v;render();}
   if(id==='lmin'){S.lmin=+v;render();}
   if((id==='cs0'||id==='cs1')&&S.cmp){S.cmp[+id.slice(2)].s=v;location.hash=cmpHref(S.cmp[0],S.cmp[1]);}
 });
@@ -1919,7 +2046,7 @@ function homeNext(doc){
 
 /* ---------- the player ratings ---------- */
 /* One list for every position, by the player rating (pipeline/college/player_rating.py). The Leaders tab opens here, with
-   Savant value, the All-Americans and every other stat beside it; what they share is in 05h-lists.js. */
+   Savant value, the All-Savant teams and every other stat beside it; what they share is in 05h-lists.js. */
 /* his photo over his team's logo, so a missing photo shows the logo */
 function photo(p){return photoOf(p[C.id],p[C.team],p[C.head]);}
 function photoOf(id,t,head){
@@ -1942,7 +2069,7 @@ function vRatings(){
     all.sort(function(a,b){return c[b]-c[a]||(key==='prtg'?0:V.prtg.r[b]-V.prtg.r[a])||(String(P[a][C.id])<String(P[b][C.id])?-1:1);});
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
     var ids=all.filter(function(i){return inWho(P[i]);}),n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
-    if(!ids.length)return {html:h+listPanel(listHead(unit,'',sn,menus)+empty(all.length?'Nobody here has played enough. Try another conference or position.':'Nobody has played enough yet.'),[])+'</div>',cur:'leaders'};
+    if(!ids.length)return {html:h+listPanel(listHead(unit,'',sn,menus)+empty(all.length?'Nobody here has played enough. Try another position, class or conference.':'Nobody has played enough yet.'),[])+'</div>',cur:'leaders'};
     var young=all.filter(function(i){return M.unsettled(d,st,i)!=null;}).length;
     if(S.rconf==='mid'&&key==='prtg')h+='<section class="card full"><div class="hd"><h2>Who can play up a level? Don’t go by points.</h2></div><div class="ny"><div><small>Top fifth by this rating</small><strong>36%</strong></div><div><small>Top fifth by points</small><strong>19%</strong></div><div><small>Everyone who moved up</small><strong>13%</strong></div></div><p class="ctxnote keep">How many became stars (+5 or better) after moving up to a big league. 849 men since 2016-17, picked the December before.</p></section>';
     h+=listPanel(listHead(unit,whoLine(ids.length,all.length,d,over),sn,menus),ids.slice(0,n).map(function(i){
@@ -2320,7 +2447,7 @@ function vWhy(){
     if(!WY.pair)whyDeal();
     var pr=WM.map(function(m){return [m[1],whyPairs(old,m[0]),m[0]==='rating'];}),fr=[[0,10,'Under 10%'],[10,25,'10 to 25%'],[25,40,'25 to 40%'],[40,101,'40% or more']].map(function(b){var L=old.filter(function(r){return r.fresh>=b[0]&&r.fresh<b[1];});return ['<b>'+b[2]+'</b> of minutes, '+big(L.length)+' teams',whyMiss(L,'rating'),true];});
     document.body.dataset.list=0;
-    var h='<div class="ap wide"><a class="back" href="#ratings">Player ratings</a><header class="lhd gls"><h1>Why the player rating matters</h1><p>Points per game tells you who shoots a lot. The rating tells you who helps his team win.</p></header>';
+    var h='<div class="ap wide">'+backPill('#ratings','Player ratings')+'<header class="lhd gls"><h1>Why the player rating matters</h1><p>Points per game tells you who shoots a lot. The rating tells you who helps his team win.</p></header>';
     h+='<section class="card full"><div class="hd"><h2>Add up the players, and you get the team</h2></div><p class="whyl">Take each player’s number from <b>last</b> season. Put him on the team he plays for <b>now</b>. Add up the men on the floor. That is the guess, before a word about how this season went. Each dot is a team.</p>'+
       '<div class="ctrls"><span class="ctl">'+seg('whym',WM,WY.m,'Guess from')+'</span><label class="ctl" for="whys">Season<select class="sel" id="whys">'+(nw?'<option value="'+nw+'"'+(WY.s===nw?' selected':'')+'>'+nw+' so far</option>':'')+'<option value="all"'+(WY.s==='all'?' selected':'')+'>'+span+'</option>'+D.seasons.filter(function(s){return s!==nw;}).map(function(s){return '<option value="'+s+'"'+(WY.s===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></label></div>'+
       '<div class="act whyn" id="whyd-n" aria-live="polite"></div><div class="acbox" id="whyd"></div><p class="pool-n keep">Across: the guess. Up: how good the team was. Both in points per 100 possessions over an average D1 team. On the dashed line, the guess was perfect.</p>'+
@@ -2351,7 +2478,7 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){if(e.target.id==='whys'){WY.s=e.target.value;WY.i=null;whyDots();}});
 document.addEventListener('input',function(e){if(e.target.id==='whyteam'){WY.team=e.target.value;WY.i=null;whyDots();}});
-/* ---------- Savant value, and the All-Americans ---------- */
+/* ---------- Savant value, and the All-Savant teams ---------- */
 /* The best seasons at any position: Savant value, the player rating without recruiting stars times possessions, every game in full
    (savant-cbb.js, seasonValue). The ratings say how good a man is per possession; this one also asks how much of it his team got. It
    opened as a Top 20 (Dec 27, 2026), took over from the All-Savant Teams the next day, and has carried the name Savant value since
@@ -2366,7 +2493,7 @@ function vSeasons(by){
     if(!L||!L.rows.length)return {html:h+listPanel(listHead(title[0],unit,sn,'',title[1])+empty(T?'No qualified players yet.':'Savant value comes with this season’s next update.'),[])+'</div>',cur:'leaders'};
     var menus=whoMenus(d),rows=L.rows.filter(function(r){return inWho(P[r.i]);}),n=Math.min(S.rmore||50,rows.length),t1=L.rows[0],one=by&&Q.posOf[S.rpos];
     var young=rows.slice(0,n).filter(function(r){return M.unsettled(d,st,r.i)!=null;}).length;
-    h+=listPanel(listHead(title[0],unit+(one?n0(rows.length)+(S.rconf==='all'?' D1 ':' '+esc(confName(S.rconf,sn))+' ')+S.rpos.toLowerCase()+(rows.length===1?'':'s')+', ranked among all '+n0(one):whoLine(rows.length,L.of,d,over)),sn,menus,title[1])+(rows.length?'':empty('Nobody here yet. Try another conference or position.')),rows.slice(0,n).map(function(r){
+    h+=listPanel(listHead(title[0],unit+(one?n0(rows.length)+(S.rconf==='all'?' D1 ':' '+esc(confName(S.rconf,sn))+' ')+whoWord(rows.length)+', ranked among all '+n0(one)+' '+S.rpos.toLowerCase()+'s':whoLine(rows.length,L.of,d,over)),sn,menus,title[1])+(rows.length?'':empty('Nobody here yet. Try another position, class or conference.')),rows.slice(0,n).map(function(r){
       var p=P[r.i];
       return listRow({i:r.i,id:p[C.id],rk:n0(one?r.posRank:r.rank),pic:photo(p),name:p[C.name],meta:whoMeta(p),w:100*r.total/t1.total,un:M.unsettled(d,st,r.i),v:num(r.total),
         od:['Rating '+sg(r.rating),by&&!one?ord(r.posRank)+' of '+n0(Q.posOf[r.pos])+' '+r.pos.toLowerCase()+'s':p[C.gp]+(p[C.gp]===1?' game, ':' games, ')+n0(r.poss)+' poss.']},sn);
@@ -2378,32 +2505,42 @@ function vSeasons(by){
 /* what an average man at each position rates, which is where the position version counts from */
 function zeroLine(z,sn){return '<p>The average man at each position in '+esc(sn)+', per 100 possessions and against all of D1: '+['Guard','Wing','Forward','Center'].filter(function(k){return z[k]!=null;}).map(function(k){return k.toLowerCase()+'s '+sg(z[k],2);}).join(', ')+'.</p>';}
 
-/* The All-American teams: Savant value at his own position, no votes (savant-cbb.js, allAmericans). Three national teams of five; the
-   conference and freshman teams are behind the switch. The AP's own teams are the outside check, never an input (lists.mjs). */
+/* The All-Savant teams: Savant value at his own position, no votes (savant-cbb.js, allAmericans). Three teams of five for the country, or
+   for one conference, one class, or one class in one conference, and a Player of the Year over them. The AP's own All-Americans are the
+   outside check, never an input (lists.mjs). */
 var AAS={};   // season -> the teams, worked out once for a season on screen
 function aaOf(d){var k=d.season;return AAS[k]&&AAS[k].doc===d?AAS[k].t:(AAS[k]={doc:d,t:M.allAmericans(d)}).t;}
 /* the national team a man is on: 1, 2, 3 or 0 */
 function aaTeam(d,i){var t=aaOf(d),k=t?t.national.findIndex(function(five){return five.some(function(r){return r.i===i;});}):-1;return k+1;}
-function aaCard(d,r,sn){
+/* poy: the Player of the Year, who gets a badge on his card where nothing else on the page names him */
+function aaCard(d,r,sn,poy){
   var p=d.players[r.i],nm=String(p[C.name]||''),k=nm.indexOf(' '),last=k>0?nm.slice(k+1):nm,gp=M.unsettled(d,statOf('prtg'),r.i),pos=r.pos.toLowerCase();
-  return '<a class="ast-card" href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="ast-por'+(p[C.head]?'':' noimg')+'"><span class="ast-pos">'+esc(r.pos)+'</span>'+(p[C.head]?'<img src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">':'')+'<span class="ast-init">'+teamMark(p[C.team])+'</span></span><span class="ast-body"><span class="ast-first">'+esc(k>0?nm.slice(0,k):' ')+'</span><b class="ast-last'+(last.length>13?' xlong':'')+'">'+esc(last)+'</b><span class="ast-meta">'+esc(tname(p[C.team]))+(p[C.cls]?' · '+esc(p[C.cls]):'')+(r.filled?'. Fills a '+esc(r.filled.toLowerCase())+' spot':'')+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+'</span><span class="ast-num">'+num(r.total)+'<small>'+(r.posRank===1?'Best ':ord(r.posRank)+' among ')+pos+(r.posRank===1?'':'s')+'</small></span></span></a>';
+  return '<a class="ast-card" href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="ast-por'+(p[C.head]?'':' noimg')+'"><span class="ast-pos">'+esc(r.pos)+'</span>'+(p[C.head]?'<img src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">':'')+'<span class="ast-init">'+teamMark(p[C.team])+'</span></span><span class="ast-body"><span class="ast-first">'+esc(k>0?nm.slice(0,k):' ')+'</span><b class="ast-last'+(last.length>13?' xlong':'')+'">'+esc(last)+'</b><span class="ast-meta">'+esc(tname(p[C.team]))+(p[C.cls]?' · '+esc(p[C.cls]):'')+(r.filled?'. Fills a '+esc(r.filled.toLowerCase())+' spot':'')+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+(poy&&poy.i===r.i?'<span class="ast-poy">Player of the Year'+(seasonOver(sn)?'':' so far')+'</span>':'')+'</span><span class="ast-num">'+num(r.total)+'<small>'+(r.posRank===1?'Best ':ord(r.posRank)+' among ')+pos+(r.posRank===1?'':'s')+'</small></span></span></a>';
 }
 function aaPanel(title,five,d,sn,menus,sub){
   return '<section class="lst five"><div class="lens" aria-hidden="true"><i></i></div><div class="lh"><div><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+(menus?'<div class="lhm">'+menus+'</div>':'')+'</div>'+(five.length?'<div class="ast-row">'+five.map(function(r){return aaCard(d,r,sn);}).join('')+'</div>':empty('No qualified players yet.'))+'</section>';
 }
+/* One man over the teams: the most Savant value at any position. A row, not a poster: no one player is the page (Adam, Dec 27, 2026) */
+function poyCard(d,r,sn,title,of){
+  var p=d.players[r.i],gp=M.unsettled(d,statOf('prtg'),r.i);
+  return '<section class="lst poy"><div class="lens" aria-hidden="true"><i></i></div><a href="#player-'+esc(p[C.id])+'/'+esc(sn)+'">'+photo(p)+'<span><small>'+title+'</small><b>'+esc(p[C.name])+'</b><small>'+whoMeta(p)+(gp!=null?'. Unsettled, '+gp+(gp===1?' game':' games'):'')+'</small></span><span class="poyv"><b>'+num(r.total)+'</b><small>The most Savant value '+of+', at any position</small></span></a></section>';
+}
 var AAN=['1st team','2nd team','3rd team'];
-function vAllAmericans(){
+function vAllSavant(){
   var sn=S.season;
   return load('s/'+sn+'.json').then(function(d){
-    var t=aaOf(d),over=seasonOver(sn),far=over?'':', so far',cut=S.aa||'nat',menu=seasonPick('hseason',allSeasons(),sn),unit='Points over an average player at his position'+(over?'':', through '+esc(dateShort(d.through)));
+    var t=aaOf(d),over=seasonOver(sn),far=over?'':', so far',season=seasonPick('hseason',allSeasons(),sn),unit='Points over an average D1 player at his position'+(over?'':', through '+esc(dateShort(d.through)));
     placesOf(sn,d);
-    var h='<div class="ap">'+pageTop('leaders','all-americans',{why:WHYK['all-americans'],more:HOWB+'<a class="cap" href="#savant-value/position">The full list by position</a>'})+howSheet(sn);
+    var h='<div class="ap">'+pageTop('leaders','all-savant',{why:WHYK['all-savant'],more:HOWB+'<a class="cap" href="#savant-value/position">The full list by position</a>'})+howSheet(sn);
     if(!t)return {html:h+listPanel(listHead(unit,'',sn)+empty('The teams come with this season’s next update.'),[])+'</div>',cur:'leaders'};
-    var L=Object.keys(t.conference).sort(function(a,b){return confName(a,sn).localeCompare(confName(b,sn));}),cf=t.conference[S.aaconf]?S.aaconf:t.conference['7']?'7':L[0];
-    h+='<div class="rctl">'+seg('aa',[['nat','National'],['conf','Conference'],['fr','Freshmen']],cut,'Which teams')+'</div>';
-    h+=cut==='fr'?aaPanel('All-Freshman team'+far,t.freshman,d,sn,menu,unit):cut==='conf'?aaPanel('All-'+esc(confName(cf,sn))+far,t.conference[cf]||[],d,sn,pick('aaconf','Conference',L.map(function(c){return [c,confName(c,sn)];}),cf)+menu,unit)
-      :t.national.map(function(five,k){return aaPanel(AAN[k]+far,five,d,sn,k?'':menu,k?'':unit);}).join('');
-    h+='<details class="posn"><summary>How the teams are picked</summary><p>By one number and no votes: <a href="#savant-value">Savant value</a>, counted from the average D1 man at the same position instead of the average D1 player. So a center is compared with centers, and a wing with wings.</p>'+zeroLine(t.zero,sn)+'<p>Each team is two guards, two wings or forwards, and a center, by this site’s positions. A man makes one national team. A conference with nobody ranked at a position gives that spot to its next best man, and the card says so.</p><p>The check: in our 15 finished seasons since 2009-10, more than half of the players the AP’s voters named All-Americans are on our three teams that year. Their votes are never used to pick ours.</p><p>Missed games count: a player adds nothing on a night he doesn’t play. '+(over?'':'These are the standings so far, and they move every night. ')+'The model’s view, not a verdict.</p></details>'+posNote()+'</div>';
+    /* whose teams: a conference, a class, or both together */
+    var menus=whoMenus(d,true),cf=S.rconf==='all'||S.rconf==='mid'?null:S.rconf,cl=S.rcls==='all'||S.rcls==='left'?null:S.rcls,cut=cf||cl,teams=cut?t.cut(cf,cl):t.national,poy=M.playerOfYear(d,cf,cl);
+    var who=(cf?esc(confName(cf,sn))+' ':'')+(cl?CLN[cl][2].charAt(0).toUpperCase()+CLN[cl][2].slice(1)+' ':''),name='All-Savant '+(cut?who:''),of=cut?'by a '+(cf?esc(confName(cf,sn))+' ':'')+(cl?CLN[cl][0]:'player'):'in the country';
+    h+='<div class="flt aaf">'+menus+season+'</div>';
+    if(poy)h+=poyCard(d,poy,sn,(cut?who:'All-Savant ')+'Player of the Year'+far,of);
+    h+=teams.map(function(five,k){return aaPanel(name+AAN[k]+far,five,d,sn,'',k?'':unit+(five.length<5?'. Only '+five.length+' play enough to be ranked':''));}).join('');
+    if(!teams.length)h+=aaPanel(name+'1st team'+far,[],d,sn,'','');
+    h+='<details class="posn"><summary>How the teams are picked</summary><p>By one number and no votes: <a href="#savant-value">Savant value</a>, counted from the average D1 man at the same position instead of the average D1 player. So a center is compared with centers, and a wing with wings.</p>'+zeroLine(t.zero,sn)+'<p>Each team is two guards, two wings or forwards, and a center, by this site’s positions. A man makes one team. Pick a conference or a class, or both, and the teams are picked again from those men alone, still counted against all of D1. If nobody there is ranked at a position, the spot goes to the next best man, and the card says so. A second or third team shows only where there are enough men to fill it.</p><p>The Player of the Year is the man with the most Savant value at any position, so he’s counted from the average D1 player, not from his position.</p><p>The check: in our 15 finished seasons since 2009-10, more than half of the players the AP’s voters named All-Americans are on our three teams that year. Their votes are never used to pick ours.</p><p>Missed games count: a player adds nothing on a night he doesn’t play. '+(over?'':'These are the standings so far, and they move every night. ')+'The model’s view, not a verdict.</p></details>'+posNote()+'</div>';
     return {html:h,cur:'leaders'};
   });
 }
@@ -2411,13 +2548,13 @@ function vAllAmericans(){
 /* Every page is a tab, then a question. Three tabs with a row of tabs each, in the order a reader meets them, and Compare; a player and
    a team have a row of their own (subTabs). This one list is where a switch, a headline and an address come from, so they cannot disagree.
    [address, name, the question, one line on the answer, then both again for a season that is over].
-   The first two questions are Adam's wording (Dec 27, 2026). On Dec 29 he named the best seasons Savant value and asked for the
-   All-American teams, from the same number against a man's own position. */
+   The first two questions are Adam's wording (Dec 27, 2026). On Dec 29 he named the best seasons Savant value and asked for
+   teams from the same number against a man's own position: the All-Savant teams. */
 var TABS={
   leaders:[['ratings','Player ratings','Who’s the best?','How good he is right now, and our best guess at what’s next.','Who was the best?','How good he was that season, and our best guess at what came next.'],
     ['savant-value','Savant value','Who’s having the best season?','How good he is, times how much he’s played. No votes, no hype.','Who had the best season?','How good he was, times how much he played. No votes, no hype.'],
-    ['all-americans','All-Americans','Who’s the best at each position?','Savant value against an average player at the same position. No votes.','Who was the best at each position?','Savant value against an average player at the same position. No votes.'],
-    ['leaders','Every stat','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.'],
+    ['all-savant','All-Savant','Who’s the best at each position?','Savant value against an average player at the same position. No votes.','Who was the best at each position?','Savant value against an average player at the same position. No votes.'],
+    ['leaders','Every stat<span class="hide-s">&nbsp;leaderboards</span>','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.'],
     ['best-games','Best games','Who had the best game?','One number for one night, adjusted for the opponent.'],
     ['nba-chances','NBA chances','Who’s going pro?','The chance every college player makes it, from players like him since 2009-10.'],
     ['risers','Risers','Who’s better than we thought?','Freshmen, risers and shooters, against what we expected.']],
@@ -2430,13 +2567,13 @@ var TABS={
 };
 var TABN={leaders:'Leaders',teams:'Teams',predictions:'Predictions'};
 /* addresses that were public before their pages moved; render() sends them on, so an old link still opens the page that answers it */
-var MOVED={'top-20':'savant-value','best-seasons':'savant-value','all-savant':'all-americans','teams/schedule':'teams'};
+var MOVED={'top-20':'savant-value','best-seasons':'savant-value','all-americans':'all-savant','teams/schedule':'teams'};
 function tabRow(label,list,cur){return '<nav class="lsw gls" aria-label="'+esc(label)+'">'+list.map(function(l){return '<a href="#'+esc(l[0])+'"'+(l[0]===cur?' aria-current="page"':'')+'>'+l[1]+'</a>';}).join('')+'</nav>';}
 /* the top of a page: its row of tabs, its question and one line. o: why (the light bulb), more (its buttons) */
 function pageTop(sec,cur,o){
   var L=TABS[sec],k=L.map(function(l){return l[0];}).indexOf(cur),t=L[k],i=t[4]&&seasonOver(S.season)?4:2;o=o||{};
   document.body.dataset.list=k;   // where the two dots behind the glass rest
-  return tabRow(TABN[sec],L,cur)+'<header class="lhd gls"><h1><span class="vh">'+t[1]+': </span>'+(o.t||t[i])+(o.why||'')+'</h1><p>'+(o.s||t[i+1])+'</p>'+(o.more?'<div class="lhb">'+o.more+'</div>':'')+'</header>';
+  return backFromCard()+tabRow(TABN[sec],L,cur)+'<header class="lhd gls"><h1><span class="vh">'+t[1]+': </span>'+(o.t||t[i])+(o.why||'')+'</h1><p>'+(o.s||t[i+1])+'</p>'+(o.more?'<div class="lhb">'+o.more+'</div>':'')+'</header>';
 }
 /* a player's or a team's own tabs: #player-<id>/<season>/<tab>, the first with no name of its own */
 function subTabs(base,sn,list,cur,label){
@@ -2444,25 +2581,30 @@ function subTabs(base,sn,list,cur,label){
   return tabRow(label,list.map(function(l){return [base+'/'+sn+(l[0]?'/'+l[0]:''),l[1]];}),base+'/'+sn+(cur?'/'+cur:''));
 }
 /* the light bulb beside each question (WHY-CARE.md) */
-var WHYK={ratings:'<wce-why k="cbb.prtg"></wce-why>','savant-value':'<wce-why k="cbb.value"></wce-why>','all-americans':'<wce-why k="cbb.value_pos"></wce-why>'};
+var WHYK={ratings:'<wce-why k="cbb.prtg"></wce-why>','savant-value':'<wce-why k="cbb.value"></wce-why>','all-savant':'<wce-why k="cbb.value_pos"></wce-why>'};
 var HOWB='<button type="button" class="cap" data-sheet="how" aria-haspopup="dialog">How the lists differ</button>';
 /* ---------- the lists that rank players ---------- */
-/* Player ratings and Savant value answer different questions, and the All-Americans are Savant value against a man's own position. No
+/* Player ratings and Savant value answer different questions, and the All-Savant teams are Savant value against a man's own position. No
    player is featured up there; tapping any player opens his place on all three (savant-cbb.js, places). How each number is built and what it is better at telling you is in the sheet; the claims are tested
    in tools/savant-cbb/lists.mjs. */
-/* who is on a list: a position or the freshmen, and a conference. Shared by the lists of the Leaders tab, so a pick stays on from one to
-   the next. A pick the season does not have falls back to everyone. */
-function whoMenus(d){
-  var pos=posIn(d),cf={};d.players.forEach(function(p){if(p[C.conf]&&p[C.qual])cf[p[C.conf]]=1;});
+/* who is on a list: a position, a class and a conference, each with a menu of its own (Adam, Dec 29, 2026: "position and age should be 2
+   separate ones"). Class stands in for age: every man has one, and most have no birthdate on file. Shared by the lists of the Leaders tab,
+   the All-Savant teams included, so a pick stays on from one to the next. A pick the season does not have falls back to everyone. */
+var CLN=M.CLASS;
+function whoMenus(d,noPos){
+  var pos=posIn(d),cf={},cl={};d.players.forEach(function(p){if(!p[C.qual])return;if(p[C.conf])cf[p[C.conf]]=1;if(CLN[p[C.cls]])cl[p[C.cls]]=1;});
   var L=Object.keys(cf).sort(function(a,b){return confName(a,d.season).localeCompare(confName(b,d.season));});
-  if(S.rpos!=='Fr'&&S.rpos!=='left'&&pos.indexOf(S.rpos)<0)S.rpos='all';
+  if(pos.indexOf(S.rpos)<0)S.rpos='all';
+  if(!cl[S.rcls]&&S.rcls!=='left')S.rcls='all';
   if(!cf[S.rconf]&&S.rconf!=='mid')S.rconf='all';
-  return pick('rpos','Players',[['all','Everyone']].concat(pos.map(function(k){return [k,k+'s'];}),[['Fr','Freshmen'],['left','A year or more left']]),S.rpos)+pick('rconf','Conference',[['all','All of D1'],['mid','Outside the big leagues']].concat(L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
+  return (noPos?'':pick('rpos','Position',[['all','Every position']].concat(pos.map(function(k){return [k,k+'s'];})),S.rpos))+pick('rcls','Class',[['all','Every class']].concat(Object.keys(CLN).filter(function(k){return cl[k];}).map(function(k){return [k,CLN[k][1].charAt(0).toUpperCase()+CLN[k][1].slice(1)];}),noPos?[]:[['left','A year or more left']]),S.rcls)+pick('rconf','Conference',[['all','All of D1']].concat(noPos?[]:[['mid','Outside the big leagues']],L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
 }
-function inWho(p){return (S.rpos==='all'||(S.rpos==='Fr'?p[C.cls]==='Fr':S.rpos==='left'?['Fr','So','Jr'].indexOf(p[C.cls])>=0:p[C.pos]===S.rpos))&&(S.rconf==='all'||(S.rconf==='mid'?REG.high_major.indexOf(String(p[C.conf]))<0:String(p[C.conf])===S.rconf));}
+function inWho(p){return (S.rpos==='all'||p[C.pos]===S.rpos)&&(S.rcls==='all'||(S.rcls==='left'?['Fr','So','Jr'].indexOf(p[C.cls])>=0:p[C.cls]===S.rcls))&&(S.rconf==='all'||(S.rconf==='mid'?REG.high_major.indexOf(String(p[C.conf]))<0:String(p[C.conf])===S.rconf));}
+/* the men a pick leaves, in words: "freshman guards", "seniors", "players" */
+function whoWord(n){var c=CLN[S.rcls];return (S.rpos==='all'?(c?c[n===1?0:1]:n===1?'player':'players'):(c?c[2]+' ':'')+S.rpos.toLowerCase()+(n===1?'':'s'))+(S.rcls==='left'?' with a year or more left':'');}
 /* the line over a list: how many men, and that a cut list keeps the national rank */
 function whoLine(n,of,d,over){
-  var cut=S.rpos!=='all'||S.rconf!=='all',w=S.rpos==='Fr'?(n===1?'freshman':'freshmen'):S.rpos==='left'?(n===1?'freshman, sophomore or junior':'freshmen, sophomores and juniors'):S.rpos==='all'?(n===1?'player':'players'):S.rpos.toLowerCase()+(n===1?'':'s');
+  var cut=S.rpos!=='all'||S.rcls!=='all'||S.rconf!=='all',w=whoWord(n);
   return (cut?n0(n)+' '+(S.rconf==='all'||S.rconf==='mid'?'D1':esc(confName(S.rconf,d.season)))+' '+w+(S.rconf==='mid'?' outside the ACC, Big 12, Big East, Big Ten, Pac-12 and SEC':'')+', ranked nationally':n0(of)+' D1 players')+(over?'':', through '+esc(dateShort(d.through)));
 }
 function whoMeta(p){return esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):'');}
@@ -2503,7 +2645,7 @@ function howSheet(sn){
   return '<dialog class="sheet" id="how" closedby="any" aria-labelledby="howt"><div class="sheeth"><h2 id="howt">Three lists, three questions</h2><button type="button" class="shx" data-shut aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>'
     +'<ul class="shq">'+W.map(function(l){return '<li><small>'+l[1]+'</small><b>'+l[k]+'</b><span>'+l[k+1]+'</span></li>';}).join('')+'</ul>'
     +'<h3>The numbers behind them</h3><table class="wayt"><thead><tr><td></td><th scope="col">Player rating<small>looks ahead</small></th><th scope="col">Savant value<small>looks back</small></th></tr></thead><tbody>'+R.map(function(r){return '<tr><th scope="row">'+r[0]+'</th><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join('')+'</tbody></table>'
-    +'<p class="shn">The All-Americans use Savant value too, counted from the average man at his own position instead of the average D1 player. A center starts ahead of a wing on the first two lists; here he doesn’t.</p><p class="shn">Both numbers are points against an average D1 player, and both are the model’s view, not a verdict.</p></dialog>';
+    +'<p class="shn">The All-Savant teams use Savant value too, counted from the average man at his own position instead of the average D1 player. A center starts ahead of a wing on the first two lists; here he doesn’t.</p><p class="shn">Both numbers are points against an average D1 player, and both are the model’s view, not a verdict.</p></dialog>';
 }
 /* the sheet slides away before it closes, on browsers that cannot animate a closing dialog themselves too */
 function shut(el){
@@ -2564,8 +2706,8 @@ var TC={
   tempo:['tempo','Pace','num',0,'possessions per 40 minutes, not opponent adjusted'],
   market:['market','Market','sg',1,'how good the betting lines say they are, in points against an average D1 team'],
   gap:['gap','Gap','places',0,'how many places higher we rank them than the betting market does. +10 means we have them ten spots higher'],
-  bpi:['bpi','BPI','sg',1,'ESPN’s Basketball Power Index, in points'],
-  netrank:['netrank','NET','rank',1,'the NCAA’s own ranking, which the tournament committee reads'],
+  bpi:['bpi','ESPN','sg',1,'ESPN’s own team rating, the Basketball Power Index (BPI): points better or worse than an average D1 team'],
+  netrank:['netrank','NET','rank',1,'the NCAA’s own ranking, which the committee that picks the tournament reads'],
   efg:['efg','eFG%','num',1,'field goal percentage with a three counted as one and a half'],
   tov:['tov','TOV%','num',1,'share of possessions that end in a turnover. Lower is better'],
   orb:['orb','OReb%','num',1,'share of their own misses they get back'],
@@ -2691,7 +2833,7 @@ function vRace(){
     }
     h+=how('How good are these odds?',['We went back to December 29 of eight past seasons, 253 races in all. Teams we gave a 16% chance finished first 16% of the time, 35% was 34%, 60% was 62%. The few we were surest of (84%) did it only 70% of the time, but that is 28 teams.','A team’s projected league wins missed by 1.9 on average.','<b>We don’t pick better favorites than a good rating does.</b> Ours won or shared 133 of the 253, the best-rated team 129. That gap is too small to mean much. What the odds add is how open a race is.'])
       +how('How it works',['Every game left is played '+n0(D.sims)+' times with our <a href="#predictions">predictions</a>, then the league tournament. <b>Record</b> is the average, and the table is in order of average finish. Teams that tie for first split it evenly, as every league breaks ties its own way.']);
-    return {html:h+'</div>',cur:'predictions'};
+    return {html:h+'</div>',cur:'predictions',name:c?nm+' race':''};
   });
 }
 
@@ -2986,7 +3128,7 @@ function rbPast(Q,r){
 }
 var CLS2={Fr:'Freshman',So:'Sophomore',Jr:'Junior',Sr:'Senior',Gr:'Graduate'},RBD=null,RBF=null;
 document.addEventListener('click',function(e){
-  if(e.target.closest('[data-mid]')){S.rconf='mid';S.rpos='left';S.rkey='prtg';S.season=IDX.current;return;}
+  if(e.target.closest('[data-mid]')){S.rconf='mid';S.rcls='left';S.rpos='all';S.rkey='prtg';S.season=IDX.current;return;}
   var t=e.target.closest('[data-rb],[data-rbx],[data-rba],[data-rbs],[data-rbz]');if(!t||!S.rb)return;var d=t.dataset,i;
   if(d.rbs){var no=function(){t.textContent='Copy it from the address bar';};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(location.href).then(function(){t.textContent='Link copied';},no);else no();return;}
@@ -3082,7 +3224,7 @@ function vGame(sn,gid){
       var W=a[2],F=mu!=null&&b[0]&&b[1]?flowOf(a[4],g,mu,b[0],b[1]):null,N=b[2]&&b[3]?nightOf(W.rate,a[1].teams,g,b[2],b[3]):[],won=g.hp>g.ap,win=won?g.home:g.away,lose=won?g.away:g.home;
       document.body.dataset.list=2;
       var tm=function(id,p){return '<a class="gsd" href="#team-'+esc(id)+'/'+esc(sn)+'">'+tinyLogo(id)+'<b>'+esc(tname(id))+'</b><strong'+(id===win?'':' class="l"')+'>'+p+'</strong></a>';};
-      var h='<div class="ap"><header class="lhd gls ghd"><h1 class="vh">'+esc(tname(g.away))+' '+g.ap+', '+esc(tname(g.home))+' '+g.hp+'</h1>'+tm(g.away,g.ap)+tm(g.home,g.hp)+'<p>'+esc(dateShort(g.date))+', '+String(g.date).slice(0,4)+' · '+(g.neutral?'neutral floor':'at '+esc(tname(g.home)))+(g.ot?' · '+(g.ot>1?g.ot+' overtimes':'overtime'):'')+(g.post?' · postseason':'')+'</p></header>';
+      var h='<div class="ap">'+backPill('#predictions/big-games','Big games')+'<header class="lhd gls ghd"><h1 class="vh">'+esc(tname(g.away))+' '+g.ap+', '+esc(tname(g.home))+' '+g.hp+'</h1>'+tm(g.away,g.ap)+tm(g.home,g.hp)+'<p>'+esc(dateShort(g.date))+', '+String(g.date).slice(0,4)+' · '+(g.neutral?'neutral floor':'at '+esc(tname(g.home)))+(g.ot?' · '+(g.ot>1?g.ot+' overtimes':'overtime'):'')+(g.post?' · postseason':'')+'</p></header>';
       h+='<section class="card full"><div class="hd"><h2>How it was won<wce-why k="cbb.winchance"></wce-why></h2></div>';
       if(!F&&lost)h+='<p class="ctxnote keep">This part didn’t load. Refresh to try again.</p>';
       else if(!F&&mu==null)h+='<p class="ctxnote keep">Not tracked: we have no prediction from before this game, and the chance to win starts from one.</p>';
@@ -3106,7 +3248,7 @@ function vGame(sn,gid){
         return listRow({href:'#player-'+esc(m.id)+'/'+esc(sn)+'/games',id:m.id,rk:i+1,pic:photoOf(m.id,m.team,true),name:m.name,meta:esc(tname(m.team))+' · '+m.pts+' pts, '+m.reb+' reb, '+m.ast+' ast',v:num(m.score)},sn);
       }))+(S.rmore||N.length<7?'':'<button type="button" class="btn more gls" data-rmore="50">Show everyone</button>');
       h+=how('How the win chance works',['It starts from our own prediction for the game, made before tip-off, and adds the score, the time left and who has the ball. No betting line is used.','The last two minutes are played out one possession at a time, from what teams really do then: hold the ball, foul on purpose, hurry up threes.','We built it on 5,678 games of 2025-26 and tested it on the first 2,180 of 2026-27. Teams it gave 15% won 16% of the time, 25% won 27%, 75% won 69%, 85% won 83%.','<b>What it can’t see:</b> foul trouble, timeouts left and who is hurt.']);
-      return {html:h+'<p class="pool-n"><a class="btn gls" href="#predictions/big-games/wild" data-bgo="'+esc(sn)+'">The wildest games of '+esc(sn)+'</a></p></div>',cur:'predictions'};
+      return {html:h+'<p class="pool-n"><a class="btn gls" href="#predictions/big-games/wild" data-bgo="'+esc(sn)+'">The wildest games of '+esc(sn)+'</a></p></div>',cur:'predictions',name:tname(g.away)+' at '+tname(g.home)};
     });
   });
 }
@@ -3189,9 +3331,9 @@ var OPEN={},KX=null;
 /* is the number on screen adjusted for opponents? Said in every explainer, because half of college's gaps are schedules */
 var ADJD={prtg:1,prtg_o:1,prtg_d:1,value:1};
 function adjWord(s){
-  if(ADJD[s.key])return 'Opponent adjusted.';
+  if(ADJD[s.key])return 'Opponent adjusted: a good night against a good team counts for more.';
   if(s.key.indexOf('rapm')===0)return 'Accounts for every opponent and teammate on the floor.';
-  if((REG.adjusted||[]).indexOf(s.key)>=0)return S.adj?'Opponent adjusted.':'Raw: opponents not adjusted for. Switch to Adjusted to take them out.';
+  if((REG.adjusted||[]).indexOf(s.key)>=0)return S.adj?'Opponent adjusted: a good night against a good defense counts for more, and one against a bad defense for less.':'Raw: opponents not adjusted for. Switch to Adjusted to take them out.';
   return s.kind==='context'?'':'Not opponent adjusted.';
 }
 /* named: say the stat's name first (a tile's line stands apart from the tile) */
@@ -3216,14 +3358,14 @@ document.addEventListener('click',function(e){
   el.hidden=!KX;el.innerHTML=KX?exBody(KX,1):'';
 });
 /* what a team tile adds to the column's own definition (05i-teams.js, TC) */
-var TXN={net:'Net rating',adjo:'Offense',adjd:'Defense',bpi:'BPI and NET'};
+var TXN={net:'Net rating',adjo:'Offense',adjd:'Defense',bpi:'ESPN’s BPI'};
 var TXM={
   net:'Offense less defense. Each game is measured against how good the other team is and where it was played. An average D1 team is 0. Follows T-Rank’s published method.',
   adjo:'Per possession, so a fast team gets no credit for more trips. Ranked so 1st scores the most.',
   adjd:'Per possession, so a slow team gets no credit for fewer trips. Ranked so 1st allows the fewest.',
   tempo:'How fast, not how good.',
   market:'Worked out from the closing point spread of every game with a line, adjusted for who was playing. The places under it say how much higher or lower we rank the team than the market does.',
-  bpi:'NET is the NCAA’s own ranking, which the tournament committee reads. Neither is ours.',
+  bpi:'It is here to check ours against, and so is the NET, the NCAA’s own ranking, which the committee that picks the tournament reads.',
   sos:'One entry per D1 game, on a neutral floor. Non-D1 games are left out.',
   luck:'Wins less the sum of each game’s win chance from the ratings. It barely repeats from one season to the next.'
 };
@@ -3265,7 +3407,7 @@ function careerCharts(id,K,sn,p){
   if(K.some(function(x){return M.ok(x.rating);})){
     h+='<div class="cols two"><section class="card"><div class="hd"><h2>How good he’s been</h2><span class="meta keep">Player rating: points per 100 possessions over an average D1 player, opponent adjusted</span></div>'+colChart(K,{get:function(x){return x.rating;},show:function(v){return sg(v);},sub:function(x){return rk(x.rr);}},id,sn)+'</section>'
       +'<section class="card"><div class="hd"><h2>What it added up to</h2><span class="meta keep">Savant value: points added over an average D1 player, by season</span></div>'+colChart(K,{get:function(x){return x.value;},show:function(v){return num(v);},sub:function(x){return rk(x.vr)+(x.aa?'<br>'+AAN[x.aa-1]:'');}},id,sn)+'</section></div>'
-      +'<p class="cnote">No. is his place in the country that season.'+(K.some(function(x){return x.aa;})?' A team under it is our All-American team, picked by Savant value at his position.':'')+(K.some(function(x){return x.un!=null;})?' Striped: under 10 games, still settling.':'')+(K.some(live)?' '+esc(IDX.current)+' is in progress, so its total is still growing.':'')+'</p>';
+      +'<p class="cnote">No. is his place in the country that season.'+(K.some(function(x){return x.aa;})?' A team under it is the All-Savant team he made, picked by Savant value at his position.':'')+(K.some(function(x){return x.un!=null;})?' Striped: under 10 games, still settling.':'')+(K.some(live)?' '+esc(IDX.current)+' is in progress, so its total is still growing.':'')+'</p>';
   }
   /* what changed */
   var at=K.indexOf(now),was=at>0?K[at-1]:null,ch='';
@@ -3308,7 +3450,7 @@ function vCompare(ida,sa,idb,sb){
     var tag=same?[shortSn(X[0].s),shortSn(X[1].s)]:[ini(X[0].name),ini(X[1].name)];if(!same&&tag[0]===tag[1])tag=X.map(function(x){return M.surname(x.name).slice(0,3).toUpperCase();});
     var who=same?[X[0].s,X[1].s]:X.map(function(x){return M.surname(x.name);});if(!same&&who[0]===who[1])who=X.map(function(x){return x.name;});
     document.body.dataset.list=1;
-    var h='<div class="ap wide"><header class="lhd gls"><h1>Compare</h1><p>Any two player seasons since 2009-10, or one player against his own past.</p></header><div class="csides">'+X.map(function(x,k){
+    var h='<div class="ap wide">'+backFromCard()+'<header class="lhd gls"><h1>Compare</h1><p>Any two player seasons since 2009-10, or one player against his own past.</p></header><div class="csides">'+X.map(function(x,k){
       return '<section class="lst cside"><div class="lens" aria-hidden="true"><i></i></div><a class="csw" href="#player-'+esc(x.id)+'/'+esc(x.s)+'">'+photo(x.p)+'<span><b>'+esc(x.name)+'</b><small>'+whoMeta(x.p)+'</small></span></a><div class="flt">'+seasonPick('cs'+k,x.have.slice().reverse(),x.s)+'<span class="cq"><label class="vh" for="cq'+k+'">Change this player</label><input type="search" id="cq'+k+'" data-cq="'+k+'" placeholder="Change player" autocomplete="off"><ul class="results" hidden></ul></span></div></section>';}).join('')+'</div>';
     /* quick picks: his own other seasons, then the best man at his position */
     var self=X[0].have.filter(function(s){return s!==X[0].s&&!(same&&s===X[1].s);}).reverse().slice(0,4).map(function(s){return '<a class="cap" href="'+cmpHref(X[0],{id:X[0].id,s:s})+'">His '+esc(s)+'</a>';});
@@ -3327,7 +3469,7 @@ function vCompare(ida,sa,idb,sb){
     if(gaps.length)h+='<div class="cols two">'+[0,1].map(function(k){return '<section class="card"><div class="hd"><h2>'+(same?'Better in '+esc(who[k]):esc(who[k])+' is better at')+'</h2></div>'+(ahead[k].length?'<ul class="gapl">'+ahead[k].map(function(x){return '<li><span>'+esc(x.s.label)+'</span><b>'+esc(X[k].R[x.s.key].shown)+'</b><small>to '+esc(X[1-k].R[x.s.key].shown)+'</small></li>';}).join('')+'</ul>':empty('Nothing by 10 percentile spots or more.'))+'</section>';}).join('')+'</div>';
     /* every percentile */
     h+='<section class="card full"><div class="hd"><h2>Every percentile</h2><span class="meta keep">Each against D1 players at his position in his own season'+(S.adj?', opponent adjusted where the stat has it':', not adjusted for opponents')+'</span></div><div class="ctrls">'+seg('adj',[[1,'Adjusted'],[0,'Raw']],S.adj?1:0,'Opponent adjustment')+'</div>'+legend();
-    REG.groups.forEach(function(g){var ss=REG.stats.filter(function(s){return s.group===g&&X[0].R[s.key].pct!=null&&X[1].R[s.key].pct!=null;});if(!ss.length)return;
+    REG.groups.forEach(function(g){var ss=REG.stats.filter(function(s){return s.group===g&&!shaky(s)&&X[0].R[s.key].pct!=null&&X[1].R[s.key].pct!=null;});if(!ss.length)return;
       h+='<div class="grp"><h3>'+esc(g)+(g==='Context'?'<small>CONTEXT: how much, not how good</small>':'')+'</h3>'+ss.map(function(s){return exRow(s.key,'pr cmp','<div class="pl"><span class="xn">'+esc(s.label)+'</span></div><div class="bars">'+X.map(function(x,k){return '<b>'+esc(tag[k])+'</b>'+bar(x.R[s.key],s.label,'md',same?x.s:x.name);}).join('')+'</div><div class="pv"><span>'+esc(X[0].R[s.key].shown)+'</span><span>'+esc(X[1].R[s.key].shown)+'</span></div>');}).join('')+'</div>';});
     return {html:h+'</section></div>',cur:'compare'};
   });
@@ -3345,12 +3487,216 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Enter'){var a=l.querySelector('a');if(a&&!l.hidden)location.hash=a.getAttribute('href');}
 });
 document.addEventListener('click',function(e){if(!e.target.closest('.cq'))document.querySelectorAll('.cq .results').forEach(function(l){l.hidden=true;});});
-var navtog=$('#navtog');
-function setNav(c,save){document.documentElement.classList.toggle('nav-collapsed',c);var t=c?'Expand sidebar':'Collapse sidebar';navtog.setAttribute('aria-expanded',String(!c));navtog.title=t+' ( [ )';navtog.querySelector('.vh').textContent=t;if(save){try{localStorage.setItem('cbs-nav',c?'1':'0');}catch(e){}}}
-navtog.addEventListener('click',function(){setNav(!document.documentElement.classList.contains('nav-collapsed'),true);});
-document.addEventListener('keydown',function(e){if(e.key!=='['||e.metaKey||e.ctrlKey||e.altKey)return;var t=e.target;if(t&&(t.isContentEditable||/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)))return;if(window.innerWidth>760){e.preventDefault();navtog.click();}});
-var saved=null;try{saved=localStorage.getItem('cbs-nav');}catch(e){}
-setNav(saved==null?window.innerWidth<1100:saved==='1',false);
+/* ---------- back to where you were ---------- */
+/* Adam, Dec 29, 2026: "go back to the page you were just on without having to like redo everything. It's like a back button that is
+   dynamic". Every page opened is a stop on a trail: how far down it was, the menus that cut its list, the rows that were open. The pill at
+   the top of a page goes to the last stop that was somewhere else, and the browser's own Back and Forward restore a stop the same way.
+   The trail lives in this tab, so a reload or a trip to another page of the site does not lose it. */
+var TRAIL=[],stop=-1,CUTS=['season','rkey','rpos','rcls','rconf','lstat','lmin','rmore','tsort','tconf','tmore','mview','mwho','msort','gview','pkind','bview','wsn','kview','shv','rfresh','rclass','trl'];
+try{TRAIL=JSON.parse(sessionStorage.getItem('cbb-trail'))||[];}catch(e){TRAIL=[];}
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+/* what the page being left looked like */
+function leaveStop(){
+  var s=TRAIL[stop];if(!s)return;
+  s.cut={};CUTS.forEach(function(k){s.cut[k]=S[k];});s.tview=Object.assign({},S.tview);s.kx=KX;s.open=[];
+  document.querySelectorAll('#view details').forEach(function(x,i){if(x.open)s.open.push(i);});
+}
+window.addEventListener('scroll',function(){var s=TRAIL[stop];if(s&&(location.hash||'#home').slice(1)===lastHash)s.y=Math.round(window.scrollY);},{passive:true});
+window.addEventListener('pagehide',function(){leaveStop();try{sessionStorage.setItem('cbb-trail',JSON.stringify(TRAIL));}catch(e){}});
+/* a page is being opened: a new stop, or one the reader is coming back to, which it returns */
+function turnTo(h){
+  leaveStop();
+  var st=history.state,was=st&&st.stop!=null&&TRAIL[st.stop]&&TRAIL[st.stop].id===st.id?TRAIL[st.stop]:null;
+  if(was)stop=st.stop;
+  else{
+    if(st&&st.stop!=null||stop<0){TRAIL=[];stop=0;}else{stop++;TRAIL.length=stop;}   // a stop this tab has no record of starts a new trail
+    TRAIL[stop]={id:Math.random(),y:0};history.replaceState({stop:stop,id:TRAIL[stop].id},'');
+  }
+  TRAIL[stop].h=h;
+  if(was&&was.cut){CUTS.forEach(function(k){S[k]=was.cut[k];});S.tview=Object.assign({},was.tview);}
+  else{S.rmore=null;S.tmore=false;}
+  return was;
+}
+/* the address changed without a page being opened (another stat on the same list) */
+function sameStop(h){history.replaceState(history.state,'','#'+h);lastHash=h;if(TRAIL[stop])TRAIL[stop].h=h;}
+/* rows that were open are open again before the page is put back where it was, with nothing sliding */
+function reopen(was){
+  var v=$('#view'),all=v.querySelectorAll('details');v.classList.add('still');
+  (was.open||[]).forEach(function(i){var x=all[i];if(!x||x.open)return;if(x.dataset.place)fillPlace(x);if(x.dataset.ex)fillEx(x);x.open=true;});
+  setTimeout(function(){v.classList.remove('still');},60);
+}
+/* one place can be many stops: a player's tabs, a table's views */
+function placeOf(h){return h==='ratings/why'?h:h.split('/')[0];}
+function stopName(h,r){
+  if(r.name)return r.name;
+  if(h.indexOf('leaders/')===0)return statOf(S.lstat).label+' leaders';
+  var n=h==='ratings/why'?'Why the rating matters':h==='home'?'Home':h.split('/')[0]==='compare'?'Compare':'';
+  /* the longest address that fits: predictions/march is March odds, not Games */
+  var hit='';if(!n)Object.keys(TABS).forEach(function(k){TABS[k].forEach(function(t){if((h===t[0]||h.indexOf(t[0]+'/')===0)&&t[0].length>hit.length){hit=t[0];n=t[1].replace(/<[^>]+>/g,'').replace('&nbsp;',' ');}});});
+  return n||'Back';
+}
+function lastStop(){var here=placeOf(TRAIL[stop]?TRAIL[stop].h:''),k=stop-1;while(k>=0&&TRAIL[k]&&placeOf(TRAIL[k].h)===here)k--;return k>=0&&TRAIL[k]&&TRAIL[k].name?{go:k-stop,h:TRAIL[k].h,name:TRAIL[k].name}:null;}
+/* The pill. A page opened from outside has no stop behind it, so it points at the list the page belongs to. */
+function backPill(href,name){
+  var b=lastStop();
+  return b?'<a class="back" href="#'+esc(b.h)+'" data-back="'+b.go+'"><span class="vh">Back to </span>'+esc(b.name)+'</a>':href?'<a class="back" href="'+href+'">'+name+'</a>':'';
+}
+/* a list has its row of tabs on top, so it needs the pill only after a player, a team or Compare */
+function backFromCard(){var b=lastStop();return b&&/^(player-|team-|game|compare)/.test(b.h)?backPill():'';}
+document.addEventListener('click',function(e){
+  var a=e.target.closest('[data-back]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;
+  e.preventDefault();history.go(+a.dataset.back);
+});
+/* ---------- pick a stat by typing it ---------- */
+/* Adam, Dec 29, 2026, on the menu of stats: "can we make it so you can just type in a stat?" The list's title is a button that opens a
+   search box over the same grouped list. Arrows and Enter work, and so does typing straight onto the button. */
+/* what people call a stat when it is not in its name */
+var SAID={pts:'scoring points per game ppg',ts:'ts% efficiency true shooting percentage',efg:'efg% effective field goal percentage',fg2:'2p% two point twos percentage',fg3:'3p% 3pt three point threes percentage shooting',ft:'ft% free throws foul shots percentage',
+  rim_fg:'layups finishing fg%',c3_fg:'corner threes three',ab3_fg:'above the break threes three',ast:'apg passing dimes',ast_pct:'ast% percentage passing',ast_to:'ast/to turnover ratio',tov_pct:'tov% turnovers percentage giveaways',
+  orb_pct:'orb% oreb% offensive boards percentage',drb_pct:'drb% dreb% defensive boards percentage',reb:'rpg boards',stl_pct:'stl% steals percentage',blk_pct:'blk% blocks percentage shot blocking',pf:'personal fouls foul rate',usg:'usg% usage rate percentage',
+  min_share:'minutes percentage playing time',sos:'strength of schedule sos',tpar:'3pa three point attempt rate threes',ftr:'ftr free throws attempts getting to the line',bi:'bpm box plus minus',onoff:'plus minus on off',rimp_fg:'rim defense',dunk70:'dunk',height:'tall size',weight:'heavy size'};
+/* on/off and its parts go last, under a name that says what they are worth (05r-games.js, shaky) */
+function statList(){var L=REG.stats.filter(function(s){return OWNLIST.indexOf(s.key)<0;});return L.filter(function(s){return !shaky(s);}).concat(L.filter(shaky));}
+function statGroup(s){return shaky(s)?'On/off, mostly luck':s.group;}
+/* every word typed has to start a word of the name, or of what people call it; a name that starts with what was typed comes first */
+function findStats(q){
+  var w=fold(q).trim().split(/\s+/).filter(Boolean),all=statList();if(!w.length)return all;
+  return all.map(function(s,k){
+    var n=fold(s.label),t=' '+n+' '+fold(s.group)+' '+(SAID[s.key]||'')+' ',hit=w.every(function(x){return t.replace(/[-\/:]/g,' ').indexOf(' '+x)>=0||t.indexOf(' '+x)>=0;});
+    return hit?{s:s,k:k,r:n===w.join(' ')?0:n.indexOf(w.join(' '))===0?1:w.every(function(x){return (' '+n).indexOf(' '+x)>=0;})?2:3}:null;
+  }).filter(Boolean).sort(function(a,b){return a.r-b.r||a.k-b.k;}).map(function(x){return x.s;});
+}
+function statRowsFor(q){
+  var L=findStats(q),g='',n=0;
+  if(!L.length)return '<li class="cbn" role="presentation">No stat by that name. Try “three” or “rebound”.</li>';
+  return L.map(function(s){var head=!q&&statGroup(s)!==g?'<li class="cbg" role="presentation">'+esc(g=statGroup(s))+'</li>':'';return head+'<li role="option" id="lso'+(n++)+'" data-lstat="'+s.key+'" aria-selected="'+(s.key===S.lstat)+'"><span>'+esc(s.label)+'</span>'+(q?'<small>'+esc(statGroup(s))+'</small>':'')+'</li>';}).join('');
+}
+function statPick(st){
+  return '<div class="cbx"><button type="button" class="cbxb" id="lstat" aria-haspopup="listbox" aria-expanded="false" aria-controls="lsp"><span class="vh">Stat: </span>'+esc(st.label)+'<span class="vh">. Change it</span></button><div class="cbxp" id="lsp" hidden><div class="cbxf"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5"/><path d="m9.5 9.5 3.5 3.5"/></svg><input id="lsq" type="text" inputmode="search" enterkeyhint="go" role="combobox" aria-label="Type a stat" aria-expanded="true" aria-controls="lsl" aria-autocomplete="list" placeholder="Type a stat" autocomplete="off" autocapitalize="off" spellcheck="false"></div><ul id="lsl" role="listbox" aria-label="Stats"></ul></div></div>';
+}
+function statMark(k){
+  var o=[].slice.call(document.querySelectorAll('#lsl [role=option]')),i=$('#lsq');if(!o.length){i.removeAttribute('aria-activedescendant');return;}
+  k=(k+o.length)%o.length;o.forEach(function(x,j){x.classList.toggle('at',j===k);});i.setAttribute('aria-activedescendant',o[k].id);
+  var l=$('#lsl'),t=o[k].offsetTop,b=t+o[k].offsetHeight;if(t<l.scrollTop+34)l.scrollTop=t-34;else if(b>l.scrollTop+l.clientHeight)l.scrollTop=b-l.clientHeight;
+}
+function statFill(q){$('#lsl').innerHTML=statRowsFor(q);$('#lsl').scrollTop=0;var o=[].slice.call(document.querySelectorAll('#lsl [role=option]')),k=q?0:o.findIndex(function(x){return x.dataset.lstat===S.lstat;});statMark(Math.max(0,k));if(!q&&o[k])$('#lsl').scrollTop=Math.max(0,o[k].offsetTop-34);}
+function statOpen(on,q){
+  var p=$('#lsp'),b=$('#lstat');if(!p||p.hidden===!on)return;
+  p.hidden=!on;b.setAttribute('aria-expanded',on);if(!on)return;
+  $('#lsq').value=q||'';statFill(q||'');
+  if(q||!matchMedia('(pointer:coarse)').matches)$('#lsq').focus({preventScroll:true});   // on a phone the list comes first: focus would put the keyboard over it
+}
+function statTake(k){statOpen(false);$('#lstat').focus({preventScroll:true});if(!k||k===S.lstat)return;S.lstat=k;S.rmore=null;sameStop('leaders/'+k);render();}
+document.addEventListener('click',function(e){
+  if(e.target.closest('#lstat')){statOpen($('#lsp').hidden);return;}
+  var o=e.target.closest('[data-lstat]');if(o){statTake(o.dataset.lstat);return;}
+  if(!e.target.closest('.cbx'))statOpen(false);
+});
+document.addEventListener('input',function(e){if(e.target.id==='lsq')statFill(e.target.value);});
+document.addEventListener('focusout',function(e){if(e.target.id==='lsq'&&e.relatedTarget&&!e.relatedTarget.closest('.cbx'))statOpen(false);});
+document.addEventListener('keydown',function(e){
+  if(e.target.id==='lstat'){
+    if(e.key==='ArrowDown'){e.preventDefault();statOpen(true);$('#lsq').focus();}
+    else if(e.key.length===1&&/\S/.test(e.key)&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();statOpen(true,e.key);}
+    return;
+  }
+  if(e.target.id!=='lsq')return;
+  var o=[].slice.call(document.querySelectorAll('#lsl [role=option]')),k=o.findIndex(function(x){return x.classList.contains('at');});
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();statMark(k+(e.key==='ArrowDown'?1:-1));}
+  else if(e.key==='Enter'){e.preventDefault();if(o[k])statTake(o[k].dataset.lstat);}
+  else if(e.key==='Escape'){e.preventDefault();statOpen(false);$('#lstat').focus();}
+});
+/* ---------- a player's games ---------- */
+/* Adam, Dec 29, 2026: "I want to be able to like click that game and just see his numbers of that game ... Was he above his normal stuff?
+   Was he below?" A row of the game log opens on that night against the average of his other games. The sums are in savant-cbb.js
+   (against, logSplits), where the tests can reach them. */
+var GL=null;   // the log on screen: {L, T, name}
+/* what the cuts need that the log does not carry: days since his team's last game, and where the opponent's defense ranks */
+function logMore(L,T,tb){
+  var R=T.results.slice().sort(function(a,b){return a[1]<b[1]?-1:1;}),day={},dfn={};
+  R.forEach(function(g,k){day[g[0]]=k?Math.round((Date.parse(g[1])-Date.parse(R[k-1][1]))/864e5):null;});
+  if(tb){var at=teamPlaces(tb,'adjd');tb.teams.forEach(function(r){var x=at(r);dfn[r.id]=x?x.rank:null;});}
+  L.forEach(function(g){g.counts=!g.nd&&g.min>0&&!oneBox(T,g);g.days=day[g.gid]==null?null:day[g.gid];g.dfn=dfn[g.opp]==null?null:dfn[g.opp];});
+  return L;
+}
+function gameSay(A,g){
+  var x={};A.forEach(function(r){x[r.key]=r;});
+  var p=x.pts.diff,m=x.min.diff,t=x.ts.diff,n=Math.abs(p)<10?num(Math.abs(p)):Math.round(Math.abs(p));
+  return (Math.abs(p)<1.5?'Scored about what he usually does':'Scored '+n+(p>0?' more':' fewer')+' than he usually does')+(Math.abs(m)<4?'':', in '+Math.round(Math.abs(m))+(m>0?' more':' fewer')+' minutes')+(t==null||g.fga+.475*g.fta<3?'':Math.abs(t)<5?', and shot about as well':t>0?', and shot better':', and shot worse')+'.';
+}
+function gamePanel(g){
+  var A=g.min>0?M.against(GL.L,g):null,f=function(r,v){return v==null?'—':r.key==='ts'?num(v,0)+'%':String(v);},u=function(r){return r.usual==null?'—':r.key==='ts'?num(r.usual,0)+'%':num(r.usual);};
+  var box=[['Minutes',g.min==null?'—':num(g.min,0)],['Points',g.pts],['Shots',g.fgm+' of '+g.fga],['Threes',g.m3+' of '+g.a3],['Free throws',g.ftm+' of '+g.fta]];
+  var h='<div class="gxh"><b>'+(A?esc(gameSay(A,g)):'His numbers that night')+'</b><small>'+box.slice(2).map(function(b){return b[0]+' '+b[1];}).join(', ')+(g.start?'. Started':'. Came off the bench')+'</small></div>';
+  if(!A)return h+'<p class="cnote">'+(g.min>0?'It takes 3 other games against D1 teams to say what is usual for him.':'He has no minutes on file for this game.')+'</p>'+(g.min>0?'<div class="gxr gx0">'+M.LOG_STATS.map(function(s){var v=s[0]==='ts'?M.logRow('',[g]).ts:g[s[0]];return '<div><span>'+s[1]+'</span><b>'+f({key:s[0]},s[0]==='min'?Math.round(v):v)+'</b></div>';}).join('')+'</div>':'');
+  return h+'<div class="gxr"><div class="gxt" aria-hidden="true"><span></span><b>This game</b><small>Usual</small><i><u>Below</u><u>Above</u></i></div>'+A.map(function(r){
+    var z=r.z==null?0:clamp(r.z,-2.5,2.5),w=20*Math.abs(z),good=r.kind==='low'?-z:z,c=r.kind==='context'?cssv('--tend'):col(clamp(50+good*20,1,99));
+    return '<div><span>'+r.label+(r.kind==='low'?'<em>Lower is better</em>':'')+'</span><b>'+f(r,r.key==='min'?Math.round(r.v):r.v)+'</b><small>'+u(r)+'</small><i role="img" aria-label="'+(r.diff==null?'no shots':sg(r.diff)+' against his usual')+'">'+(r.diff==null?'':'<s style="background:'+c+';width:'+w.toFixed(1)+'%;'+(z<0?'right':'left')+':50%"></s>')+'</i></div>';}).join('')
+    +'</div><p class="cnote">Usual: the average of his '+A[0].games+' other games against D1 teams this season. A bar is as long as the gap is big for him, by how much he swings from game to game. Red is good, blue is not.'+(g.nd?' This one was against a team outside D1, so it counts in no average.':'')+'</p>';
+}
+function gameToggle(gid,on,show){
+  var tr=document.querySelector('tr[data-g="'+gid+'"]');if(!tr||!GL)return;
+  var nx=tr.nextElementSibling,is=nx&&nx.classList.contains('gx'),b=tr.querySelector('.gb');if(on==null)on=!is;
+  if(on&&!is){var g=GL.L.filter(function(x){return x.gid===gid;})[0];tr.insertAdjacentHTML('afterend','<tr class="gx"><td colspan="13"><div class="gxp">'+gamePanel(g)+'</div></td></tr>');}
+  if(!on&&is)nx.remove();
+  tr.classList.toggle('on',on);if(b)b.setAttribute('aria-expanded',on);
+  var k=GAMES.indexOf(gid);if(on&&k<0)GAMES.push(gid);if(!on&&k>=0)GAMES.splice(k,1);
+  if(on&&show)tr.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+var GAMES=[];   // the games open on this page
+document.addEventListener('click',function(e){
+  var r=e.target.closest('tr[data-g]'),c=e.target.closest('[data-gc]');
+  if(c){gameToggle(c.dataset.gc,true,true);return;}
+  if(r&&!e.target.closest('a')&&!String(getSelection()))gameToggle(r.dataset.g);
+});
+/* ---- the cuts ---- */
+/* the pipeline's, from possessions (sp), and the page's own, from the log. [key, name, group] */
+var SPL=[['quality','Opponent quality','Who and where'],['dfn','Opponent’s defense','Who and where'],['quad','NET quad','Who and where'],['conf','Conference','Who and where'],
+  ['site','Home / road','Who and where'],
+  ['result','Wins / losses','How it went'],['margin','Close games','How it went'],['garbage','Garbage time','How it went'],
+  ['form','Lately','When'],['month','Month','When'],['rest','Days off','When'],['start','Starter / bench','When'],['post','Postseason','When']];
+/* Adam: "What's quad? Is that meant to be quarter?" The cutoffs are pipeline/college/build.py's (QUADS); lists.mjs holds this line to them */
+var QUADW='Quad is short for quadrant, not quarter. The NCAA sorts every game into four by how good the opponent is and where it’s played. Quad 1 is the hardest: a top 30 team at home, a top 50 team on a neutral floor or a top 75 team away, by the NET, the NCAA’s own ranking. Quad 4 is the easiest. The committee that picks the tournament reads records this way.';
+var SPLW={quad:QUADW,quality:'By our own team ratings, and by the AP poll. The groups overlap: a top 50 team is a top 100 team too.',dfn:'Where the other team ranks on points allowed per 100 possessions, opponent adjusted.',margin:'By the final score.',rest:'Days between his team’s games.',garbage:'Garbage time is when the game is already decided. With it in, the numbers are his whole season.',post:'Postseason games are flagged, and have no percentiles.'};
+function splitCard(sp,own,sn){
+  var tabs=SPL.filter(function(t){return sp[t[0]]||own[t[0]];});if(!tabs.length)return '';
+  var cut=tabs.some(function(t){return t[0]===S.splitTab;})?S.splitTab:tabs[0][0],mine=!sp[cut],per=mine?40:S.per,G=[];
+  tabs.forEach(function(t){if(G.indexOf(t[2])<0)G.push(t[2]);});
+  var rows=mine?own[cut].map(function(r){return [r.name,r.g,r.min,r.pts,r.ts,r.efg,r.fg3,r.ast,r.reb,r.tov,null];}):sp[cut].map(function(r){return [cut==='quad'?r[0]+(/1$/.test(r[0])?', the hardest':/4$/.test(r[0])?', the easiest':''):r[0],r[1],r[2],r[4]*S.per,r[5],r[6],r[7],r[8]*S.per,r[9]*S.per,r[10],r[11]];});
+  var u=mine?'/40 min':'/'+S.per;
+  return '<section class="card full" id="splits"><div class="hd"><h2>Splits</h2><span class="meta">'+esc(sn)+', D1 opponents.'+(sp.quad?'':' NET quads: not tracked this season.')+' A split of a few games is a small sample.</span></div>'
+    +'<div class="spm"><label class="ctl" for="splitsel"><span class="vh">Split by</span><select class="sel" id="splitsel">'+G.map(function(g){return '<optgroup label="'+g+'">'+tabs.filter(function(t){return t[2]===g;}).map(function(t){return '<option value="'+t[0]+'"'+(t[0]===cut?' selected':'')+'>'+t[1]+'</option>';}).join('')+'</optgroup>';}).join('')+'</select></label></div>'
+    +'<div class="spt">'+G.map(function(g){return '<div class="tabs" role="group" aria-label="'+g+'"><span>'+g+'</span>'+tabs.filter(function(t){return t[2]===g;}).map(function(t){return '<button type="button" data-split="'+t[0]+'" aria-selected="'+(t[0]===cut)+'" aria-pressed="'+(t[0]===cut)+'">'+esc(t[1])+'</button>';}).join('')+'</div>';}).join('')+'</div>'
+    +(SPLW[cut]||mine?'<p class="spw">'+(SPLW[cut]||'')+(mine?(SPLW[cut]?' ':'')+'Per 40 minutes here, a full game, because the game log has no possessions.':'')+'</p>':'')
+    +'<div class="twrap"><table class="tbl"><thead><tr><th>Split</th><th class="r">G</th><th class="r hide-s">Min</th><th class="r">Pts'+u+'</th><th class="r">TS%</th><th class="r hide-s">eFG%</th><th class="r hide-s">3P%</th><th class="r">Ast'+u+'</th><th class="r hide-s">Reb'+u+'</th><th class="r hide-s">TOV%</th>'+(mine?'':'<th class="r hide-s">Usg</th>')+'</tr></thead><tbody>'
+    +rows.map(function(r){return '<tr'+(r[0]==='All his games'?' class="tot"':'')+'><td>'+esc(r[0])+'</td><td class="r">'+r[1]+'</td><td class="r hide-s">'+num(r[2],0)+'</td><td class="r">'+num(r[3])+'</td><td class="r">'+num(r[4])+'</td><td class="r hide-s">'+num(r[5])+'</td><td class="r hide-s">'+num(r[6])+'</td><td class="r">'+num(r[7])+'</td><td class="r hide-s">'+num(r[8])+'</td><td class="r hide-s">'+num(r[9])+'</td>'+(mine?'':'<td class="r hide-s">'+num(r[10])+'</td>')+'</tr>';}).join('')+'</tbody></table></div></section>';
+}
+/* ---- on and off the floor ---- */
+/* Adam: "I think we also have pretty wonky on-off numbers because a lot of the good players basically play all the time". He's right: the
+   top 100 men by player rating have a median of about 200 possessions on the bench. So on/off is no longer a percentile. The card says
+   what happened, how far luck alone could move it, and where the better answer is. */
+function shaky(s){return /^(onoff|oc_)/.test(s.key);}
+function floorCard(d,T,i,ix,R,sn){
+  if(!T.fives||!T.fives.length||ix<0)return '';
+  var on=M.withWithout(T.fives,[ix],[]),off=M.withWithout(T.fives,[],[ix]);if(!on.poss||on.net==null)return '';
+  var gap=off.net==null?null:on.net-off.net,mg=off.poss?M.onOffMargin(on.poss,off.poss):null,rp=R.rapm&&R.rapm.tracked&&!R.rapm.low?R.rapm:null,h='<section class="card" id="floor"><div class="hd"><h2>On and off the floor</h2><span class="meta">His team’s points per 100 possessions, less the other team’s. Garbage time out. '+esc(R.onoff&&R.onoff.tracked?statOf('onoff').note:'')+'</span></div>';
+  h+='<div class="flo"><div><small>With him on</small><b>'+sg(on.net)+'</b><small>'+n0(on.poss)+' possessions</small></div><div><small>With him off</small><b>'+(off.net==null?'—':sg(off.net))+'</b><small>'+n0(off.poss)+' possessions</small></div><div><small>Difference</small><b>'+(gap==null?'—':sg(gap))+'</b><small>'+(mg==null?'':'give or take '+Math.round(mg))+'</small></div></div>';
+  if(gap!=null){
+    var lo=gap-mg,hi=gap+mg,top=Math.max(30,Math.abs(lo),Math.abs(hi))*1.04,x=function(v){return (50+50*v/top).toFixed(1);};
+    h+='<div class="flb" role="img" aria-label="The difference is '+sg(gap)+'. Luck alone could put it anywhere from '+sg(lo,0)+' to '+sg(hi,0)+'."><i style="left:'+x(lo)+'%;right:'+(100-x(hi)).toFixed(1)+'%"></i><u></u><s style="left:'+x(gap)+'%"></s><small style="left:'+x(lo)+'%">'+sg(lo,0)+'</small><small style="left:50%">0</small><small style="left:'+x(hi)+'%">'+sg(hi,0)+'</small></div>'
+      +'<p class="flw">'+(lo<0&&hi>0?'<b>Too close to call.</b> Luck alone can move this by '+Math.round(mg)+' points either way, and that range has zero in it.':'<b>More than luck, by itself.</b> The whole range is '+(gap>0?'above':'below')+' zero. It still doesn’t know who else was on the floor.')+(off.poss<on.poss/2?' Good college players hardly sit, so there is little to compare him with.':'')+'</p>';
+  }
+  h+='<p class="flw">'+(rp?'<b>RAPM is the better read: '+esc(rp.shown)+'.</b> It counts the nine others out there with him.':'<b>RAPM is the better read,</b> since it counts the nine others out there with him.'+(R.rapm&&R.rapm.tracked&&R.rapm.n?' His settles in enough to use at '+n0(REG.rapm_min)+' possessions, and he has '+n0(R.rapm.n)+'.':''))+'</p>';
+  var oc=REG.stats.filter(function(s){return s.key.indexOf('oc_')===0&&R[s.key].tracked&&M.ok(R[s.key].value);});
+  if(oc.length)h+='<details class="flm"><summary>What changed when he was on</summary><div class="kv2">'+oc.map(function(s){return '<div><span>'+esc(s.label.replace('On/off: ','').replace(/^./,function(c){return c.toUpperCase();}))+'</span><b>'+esc(R[s.key].shown)+'</b></div>';}).join('')+'</div><p class="cnote">On minus off. No percentiles, for the same reason: too little time without him.</p></details>';
+  return h+'</section>';
+}
+/* Best at and Worst at go to their own row in the percentiles */
+document.addEventListener('click',function(e){
+  var a=e.target.closest('[data-to]');if(!a)return;e.preventDefault();
+  var r=document.querySelector('#pcts [data-ex="'+a.dataset.to+'"]>summary');if(!r)return;
+  r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});r.focus({preventScroll:true});r.classList.add('lit');setTimeout(function(){r.classList.remove('lit');},2000);
+});
 function fit(){q.placeholder=window.innerWidth<520?'Search':'Search players and teams';}
 window.addEventListener('resize',function(){fit();if(pending.length)pending.forEach(function(f){f();});});
 readScale();fit();

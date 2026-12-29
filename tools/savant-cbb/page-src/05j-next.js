@@ -65,7 +65,7 @@ function vRace(){
     }
     h+=how('How good are these odds?',['We went back to December 29 of eight past seasons, 253 races in all. Teams we gave a 16% chance finished first 16% of the time, 35% was 34%, 60% was 62%. The few we were surest of (84%) did it only 70% of the time, but that is 28 teams.','A team’s projected league wins missed by 1.9 on average.','<b>We don’t pick better favorites than a good rating does.</b> Ours won or shared 133 of the 253, the best-rated team 129. That gap is too small to mean much. What the odds add is how open a race is.'])
       +how('How it works',['Every game left is played '+n0(D.sims)+' times with our <a href="#predictions">predictions</a>, then the league tournament. <b>Record</b> is the average, and the table is in order of average finish. Teams that tie for first split it evenly, as every league breaks ties its own way.']);
-    return {html:h+'</div>',cur:'predictions'};
+    return {html:h+'</div>',cur:'predictions',name:c?nm+' race':''};
   });
 }
 

@@ -379,7 +379,7 @@ test('1.5.0: every team stat has a D1 rank from one rule, and the page and the c
   assert.match(text, new RegExp(`Schedule: opponents' average net ${duke.sos} \\(${R.sos.rank}\\w\\w hardest of ${R.sos.of}\\)`))
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
   assert.match(html, /var RK=M\.teamRanks\(tb,r\)/, 'the page ranks with the shared rule')
-  assert.ok(html.includes("' of '+x.of+' D1':'not ranked'"), 'every rank in the tiles names its pool')
+  assert.ok(html.includes("</b> of '+x.of+' D1':'Not ranked'"), 'every rank in the tiles names its pool')
   assert.ok(html.includes("'Where the team stands on each number among the '+nD+' D1 teams in '+sn+'. 1st is best, except where"), 'and the explainer says which way each rank runs')
   for (const k of ['efg', 'tov', 'orb', 'ftr', 'rim', 'mid', 'three', 'oefg', 'otov', 'oorb', 'oftr', 'orim', 'omid', 'othree']) assert.ok(html.includes(`ff('${k}')`), `four factors: ${k} has its rank`)
 })
@@ -430,7 +430,7 @@ test('1.5.0: CBB Coaching Savant shows the surname, never Jr. or II', () => {
 // ---- bug squash wave 1 (Dec 8 2026) ----
 test('B51: the page names no market rating where there is no line', () => {
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
-  assert.ok(html.includes("(r.market!=null?'<div class=\"kpi\">'+kpiName('t:market','Market')") && html.includes('<div class="v">No line</div><div class="s">no closing lines on file</div>'), 'the tile gives the market only where there is one, and says so where there is not')
+  assert.ok(html.includes("(r.market!=null?tl('market','Market',") && html.includes('<div class="v">No line</div><div class="s">no closing lines on file</div>'), 'the tile gives the market only where there is one, and says so where there is not')
   assert.ok(!html.includes('The market has them at'), 'the bare sentence printed "The market has them at — points"')
   assert.ok(html.includes("c[0]==='market'?'no line'"), 'the teams table says "no line"')
 })
@@ -537,7 +537,7 @@ test('1.7.0: a season file written before a stat existed says so, and a height h
 })
 test('1.7.0: the headline names the pool its number came from', () => {
   const src = readFileSync(path.join(ROOT, 'tools/savant-cbb/page-src/05a-page.js'), 'utf8')
-  assert.match(src, /S\.adj&&!M\.hasAdj\(d,top\.key\)\?M\.poolLabel\(pl,p,\{adj:false/)
+  assert.match(src, /endOf=function\(s\)\{[^}]*M\.poolLabel\(pl,p,\{adj:S\.adj&&M\.hasAdj\(d,s\.key\)/, 'Best at and Worst at each name theirs')
 })
 test('B102: the attempts under a rate move with the garbage-time toggle', () => {
   const d = read('s/2025-26.json')

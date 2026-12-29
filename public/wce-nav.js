@@ -13,6 +13,11 @@
  * spacer, and it publishes its height as the CSS variable --wce-nav-h on <html> for anything
  * else on the page that sticks to the top (offset it with top: var(--wce-nav-h, 0px)).
  *
+ * THE BAR TAKES THE COLOR OF THE PAGE IT IS ON (Adam, Dec 29 2026). It reads the page's own
+ * background, so a new page needs nothing. On a dark page the words and buttons turn light; the
+ * dropdowns, the search strip and the phone menu stay light everywhere. A page whose top is not
+ * the color of its <body> says so in its CSS: body{--wce-nav-bg:#fff} (the Lab does).
+ *
  * Styles live in a shadow root, so a Savant page's own CSS can't restyle the ribbon and the
  * ribbon can't restyle the page. If the page doesn't already load IBM Plex Sans and Mono, the
  * ribbon adds them.
@@ -155,7 +160,7 @@
   // ── Browser: the <wce-nav> element ──────────────────────────────────────────────────────
   var CSS = [
     ':host{all:initial;display:block;position:sticky;top:0;z-index:900;',
-    '--paper:#ECEBE8;--surface:#FFFFFF;--wash:#F4F3F0;--line:#DDDBD5;--line-soft:#E6E4DF;',
+    '--paper:#ECEBE8;--veil:rgba(236,235,232,.9);--surface:#FFFFFF;--wash:#F4F3F0;--line:#DDDBD5;--line-soft:#E6E4DF;',
     '--ink:#191B1F;--muted:#4E535B;--faint:#676C75;--navy:#22395A;--navy-deep:#182B47;--gold:#C2A263;--gold-deep:#96793F;',
     '--sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",monospace;',
     'font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;text-align:left;line-height:normal}',
@@ -164,8 +169,8 @@
     'a{color:inherit;text-decoration:none}',
     'button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;cursor:pointer}',
     /* the hairline is a shadow, not a border, so the bar stays exactly 60px */
-    '.bar{background:var(--paper);box-shadow:inset 0 -1px 0 transparent;transition:background-color .25s,box-shadow .25s}',
-    ':host([data-scrolled]) .bar,:host([data-open]) .bar{background:rgba(236,235,232,.9);',
+    '.bar{background:var(--wce-nav-bg,var(--paper));box-shadow:inset 0 -1px 0 transparent;transition:background-color .25s,box-shadow .25s}',
+    ':host([data-scrolled]) .bar,:host([data-open]) .bar{background:var(--wce-nav-bg,var(--veil));',
     '-webkit-backdrop-filter:saturate(1.2) blur(12px);backdrop-filter:saturate(1.2) blur(12px);box-shadow:inset 0 -1px 0 var(--line),0 1px 0 rgba(25,27,31,.02)}',
     'nav{max-width:1280px;margin:0 auto;height:60px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}',
 
@@ -218,7 +223,7 @@
     '.find:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}',
     '.find svg,.sfield svg{width:15px;height:15px;flex:none}',
     '.find b{font-weight:500}',
-    '.sbox{display:none;position:absolute;left:0;right:0;top:100%;background:var(--paper);border-bottom:1px solid var(--line);',
+    '.sbox{display:none;position:absolute;left:0;right:0;top:100%;background:var(--wce-nav-bg,var(--paper));border-bottom:1px solid var(--line);',
     'box-shadow:0 18px 30px -20px rgba(25,27,31,.35)}',
     ':host([data-search]) .sbox{display:block}',
     '.sbox-in{max-width:720px;margin:0 auto;padding:14px 20px 16px}',
@@ -252,7 +257,7 @@
     '  .find{width:40px;height:40px;padding:0;justify-content:center}',
     '  .sbox-in{padding:12px 16px 14px}',
     '  .burger{display:inline-flex}',
-    '  .sheet{display:block;position:absolute;left:0;right:0;top:100%;max-height:0;overflow:hidden;background:var(--paper);',
+    '  .sheet{display:block;position:absolute;left:0;right:0;top:100%;max-height:0;overflow:hidden;background:var(--wce-nav-bg,var(--paper));',
     '  box-shadow:0 18px 30px -20px rgba(25,27,31,.35);transition:max-height .3s ease}',
     '  :host([data-open]) .sheet{max-height:calc(100dvh - 60px);overflow-y:auto;border-bottom:1px solid var(--line)}',
     '  .sheet-in{max-width:640px;margin:0 auto;padding:4px 20px 22px}',
@@ -263,6 +268,14 @@
     '  .sec a.on::before,.solo.on::before{content:"";width:16px;height:3px;background:var(--gold);flex:none}',
     '  .sheet .cta{margin-top:18px;width:100%;justify-content:center;height:46px}',
     '}',
+    /* a dark page: light words on its color. What opens from the bar keeps the light palette. */
+    ':host([data-dark]) .bar{--ink:#F7F5F0;--muted:#E3E6E4;--faint:#D3D8D6;--gold:#E6CB92;--gold-deep:#E6CB92;--line:rgba(255,255,255,.2)}',
+    ':host([data-dark]) :is(.panel,.sbox,.sheet){--paper:#ECEBE8;--ink:#191B1F;--muted:#4E535B;--faint:#676C75;--gold:#C2A263;--gold-deep:#96793F;--line:#DDDBD5;color:var(--ink)}',
+    ':host([data-dark]) .bar .word span{color:#E3E6E4}',
+    ':host([data-dark]) .bar .badge{background:rgba(255,255,255,.16)}',
+    ':host([data-dark]) .bar :is(.find,.burger){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26);color:var(--ink)}',
+    ':host([data-dark]) .bar .desk-cta{background:#F7F5F0;color:#182B47}',
+
     '@media (max-width:380px){.word{font-size:11.5px}.badge{width:32px;height:32px}}',
     '@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}',
     '@media print{:host{display:none}}',
@@ -409,6 +422,7 @@
     ensureFonts()
     this._root = this.attachShadow({ mode: 'open' })
     this._paint()
+    if (document.readyState !== 'complete') window.addEventListener('load', function () { self._tint() }, { once: true })
 
     // Clicks: dropdown toggles, the burger, and router hand-off for React routes.
     this._root.addEventListener('click', function (e) {
@@ -490,7 +504,25 @@
 
   WceNav.prototype.attributeChangedCallback = function () { if (this._root) this._paint() }
 
+  // The page's own background, read once the page's styles are in: <body>'s, else <html>'s, else
+  // the cream above. Bright enough for dark words or not is the usual contrast formula (WCAG).
+  WceNav.prototype._tint = function () {
+    var rgb = null
+    ;[document.body, document.documentElement].forEach(function (el) {
+      var m = !rgb && el && /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(getComputedStyle(el).backgroundColor)
+      if (m && (m[4] === undefined || +m[4] === 1)) rgb = [+m[1], +m[2], +m[3]]
+    })
+    if (!rgb) return
+    var l = rgb.map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) })
+    var light = 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+    this.style.setProperty('--paper', 'rgb(' + rgb.join(',') + ')')
+    this.style.setProperty('--veil', 'rgba(' + rgb.join(',') + ',.9)')
+    if (light < 0.18) this.setAttribute('data-dark', '')
+    else this.removeAttribute('data-dark')
+  }
+
   WceNav.prototype._paint = function () {
+    this._tint()
     this._root.innerHTML = render(this.getAttribute('current') || location.pathname)
     this.removeAttribute('data-open')
     this.removeAttribute('data-search')

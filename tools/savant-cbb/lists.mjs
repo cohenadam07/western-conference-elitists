@@ -1,10 +1,11 @@
-// Check for CBB Savant's tabs and the lists that rank players (Player ratings, Savant value and the All-Americans): what is on which
+// Check for CBB Savant's tabs and the lists that rank players (Player ratings, Savant value and the All-Savant teams): what is on which
 // tab, old addresses, each player's place on every list (savant-cbb.js places), Savant value, the same number against his own
 // position, the betting market's gap, and the explainer every stat opens.
 //
 //   node --test tools/savant-cbb/lists.mjs        (part of check:savant-cbb and check:savant)
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
@@ -33,7 +34,7 @@ test('four tabs, and the tabs inside them, in order', () => {
   assert.deepEqual([...nav.matchAll(/href="#([^"]+)" data-k="([^"]+)"/g)].map((m) => [m[1], m[2]]),
     [['ratings', 'leaders'], ['teams', 'teams'], ['predictions', 'predictions'], ['compare', 'compare']])
   assert.deepEqual(Object.fromEntries(Object.entries(TABS).map(([k, l]) => [k, l.map((t) => t[0])])), {
-    leaders: ['ratings', 'savant-value', 'all-americans', 'leaders', 'best-games', 'nba-chances', 'risers'], teams: ['teams', 'teams/style'], predictions: ['predictions', 'predictions/march', 'predictions/big-games', 'predictions/accuracy'] })
+    leaders: ['ratings', 'savant-value', 'all-savant', 'leaders', 'best-games', 'nba-chances', 'risers'], teams: ['teams', 'teams/style'], predictions: ['predictions', 'predictions/march', 'predictions/big-games', 'predictions/accuracy'] })
   for (const l of Object.values(TABS)) for (const t of l) assert.ok(t[2].endsWith('?') && t[3].length < 100 && (!t[4] || t[4].endsWith('?')), `${t[1]} asks one question and answers it in a line`)
   assert.ok(!/cur:'(players|allsavant)'/.test(html), 'no page lights up a tab that is gone')
   assert.equal(TABS.leaders[1][1], 'Savant value', 'Adam, Dec 29, 2026: "best seasons just be called savant value"')
@@ -41,25 +42,27 @@ test('four tabs, and the tabs inside them, in order', () => {
 })
 
 test('every address that was public still opens a page, and an address that moved is sent on', () => {
-  for (const [h, f] of [['ratings', 'vRatings'], ['ratings/why', 'vWhy'], ['all-americans', 'vAllAmericans'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['risers', 'vRisers']]) {
+  for (const [h, f] of [['ratings', 'vRatings'], ['ratings/why', 'vWhy'], ['all-savant', 'vAllSavant'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['risers', 'vRisers']]) {
     assert.ok(html.includes(`else if(h==='${h}')p=${f}();`), h)
     assert.ok(html.includes(`function ${f}(`), f)
   }
   for (const f of ['vSeasons(', 'vLeaders(', 'vCompare(']) assert.ok(html.includes('p=' + f) && html.includes('function ' + f), f)
   assert.ok(html.includes("else if(h==='predictions/big-games'||h.indexOf('predictions/big-games/')===0)") && html.includes('p=vBig();}') && html.includes('function vBig('), 'Big games, and each list on it by its own address')
   assert.ok(html.includes("else if(h==='predictions/march'||h.indexOf('predictions/march/')===0)p=vMarch(h.split('/')[2]);") && html.includes('function vMarch(') && html.includes('function vRace('), 'March odds, and each view and league by its own address')
-  assert.deepEqual(MOVED, { 'top-20': 'savant-value', 'best-seasons': 'savant-value', 'all-savant': 'all-americans', 'teams/schedule': 'teams' })
+  assert.deepEqual(MOVED, { 'top-20': 'savant-value', 'best-seasons': 'savant-value', 'all-americans': 'all-savant', 'teams/schedule': 'teams' })
   const now = new Set([...Object.values(TABS).flat().map((t) => t[0])])
   for (const [from, to] of Object.entries(MOVED)) assert.ok(now.has(to) && !now.has(from), `${from} lands on a tab that is there`)
   assert.ok(html.includes("if(MOVED[h]){h=MOVED[h];history.replaceState(history.state,'','#'+h);}"))
   assert.deepEqual(Object.keys(TV), TABS.teams.map((t) => t[0]), 'every tab of Teams has its numbers')
   assert.ok(['cbb.prtg', 'cbb.value', 'cbb.value_pos'].every((k) => html.includes(`<wce-why k="${k}"></wce-why>`)), 'every list has the light bulb')
-  assert.ok(html.includes('href="#ratings/why"') && html.includes('class="back" href="#ratings"'), 'Why it matters can be reached, and left')
+  assert.ok(html.includes('href="#ratings/why"') && html.includes("backPill('#ratings','Player ratings')"), 'Why it matters can be reached, and left')
 })
 
-test('All-Savant, the Top 20 and the name Best seasons are gone from the page: Savant value took their place', () => {
+test('the Top 20 and the name Best seasons are gone from the page, and no team of ours is called All-American', () => {
   const shown = code.replace(/\/\*[\s\S]*?\*\//g, '')
-  assert.ok(!/All-Savant|Top 20\b|Best seasons/.test(shown + html.slice(html.indexOf('<body'), html.indexOf('<script', html.indexOf('<body')))))
+  assert.equal(TABS.leaders[2][1], 'All-Savant', 'Adam, Dec 29, 2026: "instead of saying All American so far, can we just say All Savant so far"')
+  assert.deepEqual([...shown.matchAll(/All-Americans?/g)].map((m) => shown.slice(m.index - 24, m.index)).filter((x) => !/AP’s |AP |named |voters /.test(x)), [], 'All-American is only ever the AP’s')
+  assert.ok(!/Top 20\b|Best seasons/.test(shown + html.slice(html.indexOf('<body'), html.indexOf('<script', html.indexOf('<body')))))
   assert.ok(!/allsavant\/|honours\.json/.test(shown), 'and the page no longer loads the picks')
 })
 
@@ -76,7 +79,7 @@ test('no handler written into a tag calls one of the page’s own functions', ()
 
 /* Dec 28, 2026: a helper went out with the page that held it, and every team page stopped loading. Nothing else here runs the page. */
 test('every name the page uses is there', () => {
-  const have = new Set('window document location history fetch console setTimeout clearTimeout requestAnimationFrame matchMedia performance navigator localStorage sessionStorage getComputedStyle addEventListener innerWidth innerHeight scrollTo scrollY HTMLDialogElement ResizeObserver IntersectionObserver CSS undefined arguments wceLoad'.split(' ')), used = new Map()
+  const have = new Set('window document location history fetch console setTimeout clearTimeout requestAnimationFrame matchMedia performance navigator localStorage sessionStorage getComputedStyle addEventListener innerWidth innerHeight scrollTo scrollY HTMLDialogElement ResizeObserver IntersectionObserver CSS undefined arguments wceLoad getSelection'.split(' ')), used = new Map()
   for (const k of Object.getOwnPropertyNames(globalThis)) if (/^[A-Z]|^(parse|is|encode|decode)/.test(k) && k !== 'SavantCBB') have.add(k)
   const bind = (n) => { if (!n) return; if (n.type === 'Identifier') have.add(n.name); else for (const x of [n.argument, n.left, n.value, ...(n.elements || []), ...(n.properties || [])]) if (x) bind(x) }
   ;(function walk(n, up, key) {
@@ -160,7 +163,7 @@ test('a long list keeps its glass: the blur is a window-sized lens, never on the
   assert.ok(!/backdrop-filter|mask/.test(rule('.lst')), 'phones stop blurring behind a panel this tall')
   assert.ok(/position:sticky/.test(rule('.lens i')) && /height:100lvh/.test(rule('.lens i')) && /backdrop-filter:blur/.test(rule('.lens i')))
   const panels = [...html.matchAll(/<section class="([^"]*)"><div class="lens"/g)].map((m) => m[1])
-  assert.deepEqual([...new Set(panels)].sort(), ['lst', 'lst cside', 'lst five'], 'and no tall panel takes the small panels’ glass')
+  assert.deepEqual([...new Set(panels)].sort(), ['lst', 'lst cside', 'lst five', 'lst poy'], 'and no tall panel takes the small panels’ glass')
 })
 
 // Savant value has no votes in it. The AP's All-Americans are the outside check, never a target: ap-all-americans.json is
@@ -203,7 +206,39 @@ test('a season built before the change is put right as it loads, once, and one b
   assert.ok(html.includes('M.withSeasonValue(noGhosts(d))'), 'the page does it to every season it opens')
 })
 
-/* ---------- Savant value against his own position, and the All-Americans (Dec 29, 2026) ---------- */
+test('its words go with it, wherever the registry is read, and only over the older ones', () => {
+  const reg = read('registry'), old = reg.stats.find((x) => x.key === 'value'), rest = JSON.stringify(reg.stats.filter((x) => !['value', 'pts'].includes(x.key))), pts = reg.stats.find((x) => x.key === 'pts')
+  M.withValueWords(reg)
+  assert.match(old.what, /over an average D1 player/); assert.doesNotMatch(old.what + old.formula, /replacement/); assert.equal(old.k, null, 'a running total has no settle point')
+  assert.equal(JSON.stringify(reg.stats.filter((x) => !['value', 'pts'].includes(x.key))), rest, 'no other stat is touched')
+  assert.match(pts.formula, /his team’s possessions while he is on the floor/, 'Adam read "the player’s possessions" as the ones he finished')
+  assert.equal(M.withValueWords({ stats: [{ key: 'value', what: 'Said better since.' }] }).stats[0].what, 'Said better since.')
+  assert.ok(html.includes("p==='registry.json'?M.withValueWords(d)"), 'the page reads them here too')
+})
+
+/* Whatever reads a season's table has to put Savant value right first, or the site says two numbers under one name. The AI connector
+   and its raw tables wait for Adam's yes, so they are named here until then. */
+const WAITING = ['api/_cbb.js', 'pipeline/dataroom/analysis_tables.mjs']
+test('every reader of a season table uses the one conversion', () => {
+  const found = []
+  for (const dir of ['scripts/lib', 'api', 'pipeline/dataroom']) for (const f of readdirSync(path.join(ROOT, dir)).filter((x) => /\.m?js$/.test(x))) {
+    const src = readFileSync(path.join(ROOT, dir, f), 'utf8'), at = `${dir}/${f}`
+    if (!/cbb\/s\/\$\{/.test(src) && !(/_cbb\.js$/.test(f) && /`s\/\$\{/.test(src)) && !(/join\(publicDir, 'cbb'\)/.test(src) && /join\(root, 's'/.test(src))) continue
+    found.push(at)
+    assert.equal(/withSeasonValue\(|\.allAmericans\(/.test(src), !WAITING.includes(at), `${at}: ${WAITING.includes(at) ? 'switched, so take it off the waiting list' : 'prints the older Savant value'}`)
+  }
+  assert.deepEqual(found.sort(), ['api/_cbb.js', 'pipeline/dataroom/analysis_tables.mjs', 'scripts/lib/lab-data.mjs', 'scripts/lib/tile-data.mjs'], 'a new reader is welcome: add it here once it converts')
+})
+
+test('the pipeline works Savant value out the same way, for every man of every season', () => {
+  const files = seasons.map((s) => path.join(CBB, 's', s + '.json.gz'))
+  const py = JSON.parse(execFileSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/season_value.py'), ...files], { maxBuffer: 1 << 28 }))
+  let n = 0
+  seasons.forEach((s, k) => { const js = M.seasonValue(docs.get(s)).map((x) => x && x.total + 0); assert.deepEqual(py[files[k]].map((x) => (x === null ? null : x + 0)), js, s); n += js.length })
+  assert.ok(n > 70000, `${n} men checked`)
+})
+
+/* ---------- Savant value against his own position, and the All-Savant teams (Dec 29, 2026) ---------- */
 /* a made-up season with positions, leagues and classes: [name, position, rating, possessions, qualified, league, class] */
 function league(men) {
   const d = made(men.map((m) => [m[0], m[2], m[3], 80, 0, m[4] ?? true]))

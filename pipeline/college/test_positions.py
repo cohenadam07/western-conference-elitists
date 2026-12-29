@@ -344,9 +344,9 @@ class Rule(unittest.TestCase):
                       f"a {feet(P.WING_MAX_HT)} one of {P.HEAVY_LB} pounds or more", f"a {feet(P.FORWARD_MAX_HT + 1)} or {feet(P.STRETCH_MAX_HT)} one who shoots threes ({P.SHOOTS_THREES:.0f}% or more",
                       f"any other listed forward {feet(P.FORWARD_MAX_HT + 1)} or taller"):
             self.assertIn(words, note)
-        # on the player card, and under each list that can be cut to a position (the menus are whoMenus()), and under the All-American teams, which are picked by it
+        # on the player card, and under each list that can be cut to a position (the menus are whoMenus()), and under the All-Savant teams, which are picked by it
         uses = lambda call: {n for n, body in re.findall(r"\nfunction (v[A-Z]\w*)\(.*?\)\{(.*?)(?=\nfunction |\n</script>)", t, re.S) if call in body}  # noqa: E731
-        self.assertEqual(uses("+posNote()"), {"vPlayer", "vRatings", "vSeasons", "vAllAmericans", "vLeaders", "vPros"})
+        self.assertEqual(uses("+posNote()"), {"vPlayer", "vRatings", "vSeasons", "vAllSavant", "vLeaders", "vPros"})
         self.assertEqual(uses("whoMenus(d)"), {"vRatings", "vSeasons", "vLeaders", "vPros"}, "a new list with a position menu needs the note too")
         self.assertEqual(t.count("+posNote()"), 6, "once on each")
 

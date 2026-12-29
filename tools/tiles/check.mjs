@@ -74,8 +74,19 @@ test('CFB Savant: seeds one to four of the playoff field, by school name and rec
 test('CBB Savant shows the season being played, not the one the page still opens on', () => {
   const idx = json('cbb/index.json.gz')
   assert.equal(tiles.cbb.season, idx.current)
-  const a = json(`cbb/allsavant/${idx.current}.json.gz`)
-  assert.deepEqual(new Set(tiles.cbb.rows.map((r) => r.name)), new Set(a.national['1'].map((p) => p.name)))
+  // the five men worked out here again from the season's table, not by the page's allAmericans: rating less its recruiting part, less
+  // the average at his position, times possessions
+  const d = json(`cbb/s/${idx.current}.json.gz`), S = d.samples, P = d.players, share = (a, b, i) => (a?.[i] > 0 && b?.[i] != null ? a[i] / (a[i] + b[i]) : null)
+  const men = P.map((p, i) => {
+    const r = d.values.prtg.r[i], n = S.poss_g[i], live = share(S.on_poss, S.off_poss, i), all = share(S.on_poss_g, S.off_poss_g, i)
+    return r == null || n == null ? null : { name: p[1], pos: p[3], q: p[11], n, rate: r - (d.rparts.recruiting[i] || 0), full: live == null || all == null ? n : (n * live) / all }
+  }).filter(Boolean)
+  const zero = Object.fromEntries(['Guard', 'Wing', 'Forward', 'Center'].map((k) => { const L = men.filter((m) => m.pos === k); return [k, L.reduce((a, m) => a + m.rate * m.n, 0) / L.reduce((a, m) => a + m.n, 0)] }))
+  const best = men.filter((m) => m.q && m.pos).map((m) => ({ ...m, v: ((m.rate - zero[m.pos]) * m.full) / 100 })).sort((a, b) => b.v - a.v)
+  const five = [...best.filter((m) => m.pos === 'Guard').slice(0, 2), ...best.filter((m) => m.pos === 'Wing' || m.pos === 'Forward').slice(0, 2), best.find((m) => m.pos === 'Center')]
+  assert.deepEqual(new Set(tiles.cbb.rows.map((r) => r.name)), new Set(five.map((m) => m.name)))
+  for (const m of five) assert.ok(Math.abs(tiles.cbb.rows.find((r) => r.name === m.name).value - m.v) < 0.3, m.name)
+  assert.match(tiles.cbb.label, /^All-Savant 1st Team/)
 })
 
 test('the coaching tiles print the top of a Leaders board as the page prints it', () => {

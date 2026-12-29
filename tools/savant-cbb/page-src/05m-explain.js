@@ -6,9 +6,9 @@ var OPEN={},KX=null;
 /* is the number on screen adjusted for opponents? Said in every explainer, because half of college's gaps are schedules */
 var ADJD={prtg:1,prtg_o:1,prtg_d:1,value:1};
 function adjWord(s){
-  if(ADJD[s.key])return 'Opponent adjusted.';
+  if(ADJD[s.key])return 'Opponent adjusted: a good night against a good team counts for more.';
   if(s.key.indexOf('rapm')===0)return 'Accounts for every opponent and teammate on the floor.';
-  if((REG.adjusted||[]).indexOf(s.key)>=0)return S.adj?'Opponent adjusted.':'Raw: opponents not adjusted for. Switch to Adjusted to take them out.';
+  if((REG.adjusted||[]).indexOf(s.key)>=0)return S.adj?'Opponent adjusted: a good night against a good defense counts for more, and one against a bad defense for less.':'Raw: opponents not adjusted for. Switch to Adjusted to take them out.';
   return s.kind==='context'?'':'Not opponent adjusted.';
 }
 /* named: say the stat's name first (a tile's line stands apart from the tile) */
@@ -33,14 +33,14 @@ document.addEventListener('click',function(e){
   el.hidden=!KX;el.innerHTML=KX?exBody(KX,1):'';
 });
 /* what a team tile adds to the column's own definition (05i-teams.js, TC) */
-var TXN={net:'Net rating',adjo:'Offense',adjd:'Defense',bpi:'BPI and NET'};
+var TXN={net:'Net rating',adjo:'Offense',adjd:'Defense',bpi:'ESPN’s BPI'};
 var TXM={
   net:'Offense less defense. Each game is measured against how good the other team is and where it was played. An average D1 team is 0. Follows T-Rank’s published method.',
   adjo:'Per possession, so a fast team gets no credit for more trips. Ranked so 1st scores the most.',
   adjd:'Per possession, so a slow team gets no credit for fewer trips. Ranked so 1st allows the fewest.',
   tempo:'How fast, not how good.',
   market:'Worked out from the closing point spread of every game with a line, adjusted for who was playing. The places under it say how much higher or lower we rank the team than the market does.',
-  bpi:'NET is the NCAA’s own ranking, which the tournament committee reads. Neither is ours.',
+  bpi:'It is here to check ours against, and so is the NET, the NCAA’s own ranking, which the committee that picks the tournament reads.',
   sos:'One entry per D1 game, on a neutral floor. Non-D1 games are left out.',
   luck:'Wins less the sum of each game’s win chance from the ratings. It barely repeats from one season to the next.'
 };

@@ -253,7 +253,7 @@
     'cbb.value_pos': {
       keys: ['cbb.value_pos'], name: 'Savant value at his position', kind: 'back',
       ask: 'Who is the best at each position?',
-      why: 'A great center and a great guard help in different ways, and the average center rates higher than the average wing. This counts each man from the average player at his own position, so a wing is measured against wings. The best at each position make our All-American teams. Nobody votes.',
+      why: 'A great center and a great guard help in different ways, and the average center rates higher than the average wing. This counts each man from the average player at his own position, so a wing is measured against wings. The best at each position make our All-Savant teams. Nobody votes.',
       read: '80 means he has added 80 more points this season than an average man at his position would have in the same playing time.',
       proof: { title: 'Real All-Americans on three teams of five', rows: [['Savant value at his position', '127', 1], ['Total points', '80']],
         note: 'Out of the 226 men the Associated Press named over 15 seasons, 2009-10 to 2025-26. We used the voters to check our teams, not to pick them.' },

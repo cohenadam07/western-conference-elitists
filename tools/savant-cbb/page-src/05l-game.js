@@ -78,7 +78,7 @@ function vGame(sn,gid){
       var W=a[2],F=mu!=null&&b[0]&&b[1]?flowOf(a[4],g,mu,b[0],b[1]):null,N=b[2]&&b[3]?nightOf(W.rate,a[1].teams,g,b[2],b[3]):[],won=g.hp>g.ap,win=won?g.home:g.away,lose=won?g.away:g.home;
       document.body.dataset.list=2;
       var tm=function(id,p){return '<a class="gsd" href="#team-'+esc(id)+'/'+esc(sn)+'">'+tinyLogo(id)+'<b>'+esc(tname(id))+'</b><strong'+(id===win?'':' class="l"')+'>'+p+'</strong></a>';};
-      var h='<div class="ap"><header class="lhd gls ghd"><h1 class="vh">'+esc(tname(g.away))+' '+g.ap+', '+esc(tname(g.home))+' '+g.hp+'</h1>'+tm(g.away,g.ap)+tm(g.home,g.hp)+'<p>'+esc(dateShort(g.date))+', '+String(g.date).slice(0,4)+' · '+(g.neutral?'neutral floor':'at '+esc(tname(g.home)))+(g.ot?' · '+(g.ot>1?g.ot+' overtimes':'overtime'):'')+(g.post?' · postseason':'')+'</p></header>';
+      var h='<div class="ap">'+backPill('#predictions/big-games','Big games')+'<header class="lhd gls ghd"><h1 class="vh">'+esc(tname(g.away))+' '+g.ap+', '+esc(tname(g.home))+' '+g.hp+'</h1>'+tm(g.away,g.ap)+tm(g.home,g.hp)+'<p>'+esc(dateShort(g.date))+', '+String(g.date).slice(0,4)+' · '+(g.neutral?'neutral floor':'at '+esc(tname(g.home)))+(g.ot?' · '+(g.ot>1?g.ot+' overtimes':'overtime'):'')+(g.post?' · postseason':'')+'</p></header>';
       h+='<section class="card full"><div class="hd"><h2>How it was won<wce-why k="cbb.winchance"></wce-why></h2></div>';
       if(!F&&lost)h+='<p class="ctxnote keep">This part didn’t load. Refresh to try again.</p>';
       else if(!F&&mu==null)h+='<p class="ctxnote keep">Not tracked: we have no prediction from before this game, and the chance to win starts from one.</p>';
@@ -102,7 +102,7 @@ function vGame(sn,gid){
         return listRow({href:'#player-'+esc(m.id)+'/'+esc(sn)+'/games',id:m.id,rk:i+1,pic:photoOf(m.id,m.team,true),name:m.name,meta:esc(tname(m.team))+' · '+m.pts+' pts, '+m.reb+' reb, '+m.ast+' ast',v:num(m.score)},sn);
       }))+(S.rmore||N.length<7?'':'<button type="button" class="btn more gls" data-rmore="50">Show everyone</button>');
       h+=how('How the win chance works',['It starts from our own prediction for the game, made before tip-off, and adds the score, the time left and who has the ball. No betting line is used.','The last two minutes are played out one possession at a time, from what teams really do then: hold the ball, foul on purpose, hurry up threes.','We built it on 5,678 games of 2025-26 and tested it on the first 2,180 of 2026-27. Teams it gave 15% won 16% of the time, 25% won 27%, 75% won 69%, 85% won 83%.','<b>What it can’t see:</b> foul trouble, timeouts left and who is hurt.']);
-      return {html:h+'<p class="pool-n"><a class="btn gls" href="#predictions/big-games/wild" data-bgo="'+esc(sn)+'">The wildest games of '+esc(sn)+'</a></p></div>',cur:'predictions'};
+      return {html:h+'<p class="pool-n"><a class="btn gls" href="#predictions/big-games/wild" data-bgo="'+esc(sn)+'">The wildest games of '+esc(sn)+'</a></p></div>',cur:'predictions',name:tname(g.away)+' at '+tname(g.home)};
     });
   });
 }
