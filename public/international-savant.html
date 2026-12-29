@@ -720,7 +720,7 @@ function vFront(){
         var teams='<div><h3>Top teams, adjusted net per 100</h3><ol>'+(f.top_teams||[]).map(function(t,j){
           return '<li><span class="rk">'+(j+1)+'</span><a href="'+esc(href({team:t[0],league:l.key,season:f.season,view:null,p:null,country:null}))+'"><span>'+esc(teamName(tm,t[0],true))+'</span></a><b>'+sgn(t[1],1)+'</b><small>'+t[2]+'–'+t[3]+'</small></li>';}).join('')+'</ol></div>';
         var r=f.round||{},span=f.week?(f.week[0]===f.week[1]?dmon(f.week[0]):dmon(f.week[0])+' to '+dmon(f.week[1])):'';
-        return '<section class="sec">'+sh(l.name+': latest round',f.season+(r.round!=null?' · round '+r.round:'')+(span?' · '+span:''))+'<div class="wk">'+lists+teams+'</div></section>';
+        return '<section class="sec">'+sh(l.name+': latest round',f.season+(r.round!=null?' · '+(ok(r.round)?'round '+r.round:r.round):'')+(span?' · '+span:''))+'<div class="wk">'+lists+teams+'</div></section>';
       }).join('');
     });
   }).catch(function(e){console.error(e);$('#weeks').innerHTML='<section class="sec">'+errBlock('The latest round\'s leaders could not load.')+'</section>';});

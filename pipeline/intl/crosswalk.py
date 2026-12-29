@@ -63,7 +63,7 @@ def known(root=PUBLIC, skip=("aba",)):
 
 
 def alike(a, b):
-    """0 not one name, 1 the same name, 2 near enough to need the height too."""
+    """0 not one name, 1 the same name, 2 near enough to need the height too, 3 a question whatever else fits."""
     ta, tb = LK.tokens(a), LK.tokens(b)
     if not ta or not tb:
         return 0
@@ -73,6 +73,9 @@ def alike(a, b):
     if LK.given_ok(LK.given(a), LK.given(b)) and LK.surname_ok(LK.surnames(a), LK.surnames(b)) \
             and max(LK.jaro_winkler(x, y) for x in LK._strings(ta) for y in LK._strings(tb)) >= LK.JW_LINK:
         return 2
+    sa, sb = LK.surnames(a), LK.surnames(b)
+    if LK.surname_ok(sa, sb) or (set(sa) - {ta[0]}) & set(tb[1:]) or (set(sb) - {tb[0]}) & set(ta[1:]):
+        return 3            # one surname, another first name: Nicholas and Nick Calathes, or twins. A person rules
     return 0
 
 
@@ -185,3 +188,5 @@ if __name__ == "__main__":
     with open(os.path.join(SZ.OUT, "identity", f"crosswalk_{src}.json"), "w") as f:
         json.dump({"men": len(men), "linked": len(found), "ask": ask}, f, indent=1, ensure_ascii=False)
     print(f"{len(men)} men, {len(found)} already on file {dict(Counter(r for _, r in found.values()))}, {len(ask)} for a person to rule on")
+    for a in ask:                                              # until someone rules, he keeps a card of his own
+        print(f"::warning::{src} {a[0]} {a[1]}: may be {a[2]} ({a[3]}). Rule on it in pipeline/intl/manual/{src}_same.csv")

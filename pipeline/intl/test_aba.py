@@ -210,6 +210,9 @@ class People(unittest.TestCase):
         self.assertEqual(got[0], {"code": "5", "name": "Uroš Example", "pos": "Forward", "ht": "205", "bdate": "2001-04-03", "nat": "SRB"})
         self.assertEqual(len(got), 1)                      # every column blank: the head coach
 
+    def test_rounds(self):
+        self.assertEqual([aba.round_of(x) for x in ("ROUND 13", "Top8 - R3", "Finals, Round 4", "")], [13, "Top8 - R3", "Finals, Round 4", None])
+
     def test_two_clubs_never_share_a_code(self):
         with mock.patch.object(aba, "_clubs", {}):
             self.assertEqual(read(page())["home"], "HOM")
@@ -249,7 +252,7 @@ class OneMan(unittest.TestCase):
     def test_name_and_birthdate_both_have_to_fit(self):
         self.assertEqual(self.one("Uroš Example", "2001-04-10"), ("el1", 0))
         self.assertEqual(self.one("Uroš Example", "2002-04-03"), (None, 0))       # a namesake
-        self.assertEqual(self.one("Petar Example", "2001-04-03"), (None, 0))      # a twin
+        self.assertEqual(self.one("Petar Example", "2001-04-03"), (None, 1))      # a twin: asked, never joined
         self.assertEqual(self.one("Uroš Example", None), (None, 0))
 
     def test_two_who_fit_are_a_question_not_an_answer(self):
@@ -260,6 +263,20 @@ class OneMan(unittest.TestCase):
     def test_a_near_name_needs_the_height(self):
         self.assertEqual(self.one("Aleksandar Longnam", "1995-05-05", "206"), ("el4", 0))
         self.assertEqual(self.one("Aleksandar Longnam", "1995-05-05", "190"), (None, 1))
+
+    def test_a_nickname_is_asked_and_a_ruling_settles_it(self):
+        self.HAVE = dict(self.HAVE, el5=window("1990-02-02", "Nick Longname"))
+        self.assertEqual(self.one("Nicholas Alan Longname", "1990-02-02"), (None, 1))
+        self.assertEqual(self.one("Nicholas Alan Longname", "1990-02-02", ruled={("7", "el5"): "same"}), ("el5", 0))
+        self.assertEqual(self.one("Nicholas Alan Longname", "1990-02-02", ruled={("7", "el5"): "apart"}), (None, 0))
+
+    def test_every_ruling_names_a_man_in_the_file(self):
+        with open(os.path.join(os.path.dirname(X.path("aba")), "..", "manual", "aba_same.csv"), newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertTrue(all(r["verdict"] in ("same", "apart") and r["why"] for r in rows))
+        for r in rows:
+            if r["verdict"] == "same":
+                self.assertEqual(ID.wid_for("aba", r["code"]), r["wce_intl_id"], r["why"])
 
     def test_two_codes_for_one_man_are_asked(self):
         m = {"name": "Uroš Example", "bdate": "2001-04-03", "ht": "200"}

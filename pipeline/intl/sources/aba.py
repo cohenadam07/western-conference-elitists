@@ -483,6 +483,12 @@ def _plays(page, home, away):
     return plays, starters, unknown
 
 
+def round_of(head):
+    """"ROUND 13" -> 13, as the other leagues have it; a later stage keeps its words ("Top8 - R3" is not round 3)."""
+    m = re.fullmatch(r"\s*ROUND (\d+)\s*", head or "", re.I)
+    return int(m.group(1)) if m else head or None
+
+
 def normalize(comp, code, gc, game_row, league, season_label):
     """The normalized game, or None when the page is missing or has no box score."""
     page = _read(game_path(code, gc))
@@ -526,7 +532,7 @@ def normalize(comp, code, gc, game_row, league, season_label):
     return {"gid": f"ABA{code}_{gc}", "id_remaps": {}, "league": league, "season": season_label, "source_season": code,
             "comp": comp, "gamecode": gc, "date": game_row["date"], "home": home, "away": away, "teams": teams,
             "meta": {"neutral": False, "phase": game_row["phase"], "phase_name": game_row["round"],
-                     "round": game_row["round"], "group": "", "venue": None, "attendance": None},
+                     "round": round_of(game_row["round"]), "group": "", "venue": None, "attendance": None},
             "team_box": team_box, "players": players, "plays": plays, "shot_rows": 0, "unknown_kinds": unknown,
             "source": "aba"}
 

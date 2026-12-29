@@ -111,6 +111,8 @@ def drop_impossible(people):
 def collect_aba(people, seen_country, only_year=None):
     """The ABA League's rosters, onto the same people: a man already on file keeps the bio he has and gains the
     seasons; anyone new gets his from the league's roster page. No photos: the league's are not ours to show."""
+    with open(os.path.join(HERE, "manual", "aba_names.csv"), newline="") as f:      # passport names, for men known by another
+        known_as = {r["code"]: r["name"] for r in csv.DictReader(f)}
     for lg in L.published():
         if lg["adapter"] != "aba":
             continue
@@ -132,6 +134,8 @@ def collect_aba(people, seen_country, only_year=None):
                         print(f"::warning::ABA {code}: country code {r['nat']!r} ({r['name']}) has no flag in flags.py")
                     if nat and (own or not p.get("nat")):
                         p["nat"], p["nat_name"] = nat, F.name(nat)
+                    if own and r["code"] in known_as:
+                        p["name"] = known_as[r["code"]]
                     p["seasons"][f"{lg['key']}/{lbl}"] = {"club": r["team"], "pos": r["pos"]}
 
 
@@ -505,15 +509,27 @@ def build_league(league):
     drop_impossible(people)
     cov, bad_age = report(people)
     os.makedirs(ID_OUT, exist_ok=True)
+    from intl import links as LK                                    # who the new men are on NBA and Draft Savant
+    mine = PREFIX[L.LEAGUES[league]["adapter"]]
+    found, log = LK.match([{"wce_intl_id": i, "name": p.get("name"), "bdate": p.get("bdate"), "ht_cm": p.get("ht")}
+                           for i, p in people.items() if i.startswith(mine)], LK.load_public())
+    links = {i: v for i, v in load_links().items() if not i.startswith(mine)}
+    links.update({i: {k: v[k] for k in ("nba", "cbb", "draft") if v[k] is not None} for i, v in found.items()
+                  if any(v[k] is not None for k in ("nba", "cbb", "draft"))})
+    with open(os.path.join(ID_OUT, "links.json"), "w") as f:
+        json.dump(links, f)
+    with open(os.path.join(ID_OUT, f"links_{league}_log.json"), "w") as f:
+        json.dump(log, f, indent=1)
     with open(os.path.join(ID_OUT, "people.json"), "w") as f:      # private: has birthdates
         json.dump(people, f)
-    return people, {"people": len(people), "box_only_added": added, "coverage": cov, "bad_age": bad_age}
+    return people, {"people": len(people), "box_only_added": added, "coverage": cov, "bad_age": bad_age,
+                    "linked": sum(i.startswith(mine) for i in links)}
 
 
 if __name__ == "__main__":
     if "--league" in sys.argv:
         people, rep = build_league(sys.argv[sys.argv.index("--league") + 1])
-        print("people", rep["people"], "box-only", rep["box_only_added"], "ages withheld", len(rep["bad_age"]),
+        print("people", rep["people"], "linked to NBA or Draft Savant", rep["linked"], "box-only", rep["box_only_added"], "ages withheld", len(rep["bad_age"]),
               json.dumps({k: [v["n"], v["bdate_share"], v["ht_share"]] for k, v in rep["coverage"].items()}))
         sys.exit(0)
     if "--current" in sys.argv:            # the cloud: this season's people only; links come from the bundle
