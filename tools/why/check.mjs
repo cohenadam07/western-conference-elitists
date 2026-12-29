@@ -62,6 +62,10 @@ for (const [page, keys] of Object.entries(STATS)) {
   })
 }
 
+test('every card can be drawn: with bars, with only a note, and with nothing left blank', () => {
+  for (const [id, e] of Object.entries(entries)) assert.doesNotMatch(win.wceWhy.card(e, true), /undefined|NaN|null/, id)
+})
+
 test('every key an entry answers to is a stat or a place that exists, once', () => {
   const seen = new Set()
   for (const [id, e] of Object.entries(entries)) for (const k of e.keys) {

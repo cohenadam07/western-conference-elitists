@@ -1031,5 +1031,5 @@
   };
   customElements.define('wce-why', Why);
 
-  window.wceWhy = { entries: ENTRIES, by: BY, kinds: KIND, has: function (k) { return !!BY[k]; }, open: open };
+  window.wceWhy = { entries: ENTRIES, by: BY, kinds: KIND, has: function (k) { return !!BY[k]; }, open: open, card: card };
 })();
