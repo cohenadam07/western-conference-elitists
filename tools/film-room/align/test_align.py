@@ -167,6 +167,59 @@ def test_clock_text():
     assert R.period("1ST HALF") == 1 and R.period("2OT") == 5 and R.period("HOST") is None
 
 
+def test_score_digits_are_found_by_how_they_change():
+    """From a real men's game: small red digits the text finder never saw. What stays put, changes in steps and climbs is a score."""
+    rng = np.random.default_rng(3)
+    floor, looked = cv2.resize(rng.integers(60, 220, (45, 160, 3), np.uint8), (2560, 720), interpolation=cv2.INTER_CUBIC), []
+    for i in range(40):
+        for k in (0, 1):
+            im = np.roll(floor, int(rng.integers(2560)), 1)[:, :1280].copy()
+            cv2.rectangle(im, (560, 590), (760, 680), (110, 60, 20), -1)
+            cv2.putText(im, "2/18/2015", (600, 672), 0, .7, (240, 240, 240), 2)
+            for x, v in ((600, i), (690, 10 + i // 2)):
+                cv2.rectangle(im, (x - 4, 604), (x + 44, 644), (25, 25, 25), -1)
+                cv2.putText(im, f"{v:2d}", (x, 638), 0, 1., (40, 30, 235), 2)
+            looked.append((i * 20., k, [], cv2.imencode(".jpg", im)[1]))
+    got = sorted(R.stepping(looked, (1280, 720)))
+    assert len(got) == 2 and abs(got[0][2] - 643) < 14 and abs(got[1][2] - 733) < 14, got
+
+
+def test_lit_bars_are_read_exactly():
+    """A text reader takes a lit 7 for a 1, and 11 for a box. Which of the seven bars are on leaves no doubt."""
+    spans = ((2, 0, 14, 3), (0, 2, 3, 15), (13, 2, 16, 15), (2, 14, 14, 17), (0, 16, 3, 29), (13, 16, 16, 29), (2, 28, 14, 31))
+    lit = {}
+    for k, v in R.BARS.items():
+        lit.setdefault(v, k)
+
+    def draw(n):
+        im = np.full((35, 40, 3), (30, 34, 30), np.uint8)
+        for k, d in enumerate(f"{n:2d}"):
+            for on, (a, b, c, e) in zip(lit.get(d, "0" * 7), spans):
+                if on == "1":
+                    cv2.rectangle(im, (a + 2 + 19 * k, b + 2), (c + 1 + 19 * k, e + 1), (90, 40, 250), -1)
+        return cv2.GaussianBlur(im, (3, 3), 0)
+    assert R.says([draw(n) for n in range(100)]) == [str(n) for n in range(100)]
+    half = draw(77)
+    half[:18] = half[:18] // 2 + 60                            # one bar in doubt, as in the middle of a change: no reading, not a guess
+    assert R.bars(half[2:-2, 2:-2]) in (None, "77")
+
+
+def test_the_whole_game_settles_a_one_that_may_be_a_seven():
+    """The clock above the basket, as read off a real film: the 7 of 7:36 taken for a 1 all the way through, the first 1 of 13:25 lost,
+    and a stretch that is no clock at all."""
+    def stretch(at, start, n, show):
+        ts = [at + k / 2 for k in range(n)]
+        w = [R.like(show(start - k // 2)) for k in range(n)]
+        return ts, R.countdown(list(zip(ts, w)))
+    mmss = lambda v: f"{v // 60}{v % 60:02d}"
+    runs = [stretch(100, 14 * 60 + 42, 60, mmss), stretch(178, 13 * 60 + 25, 16, lambda v: mmss(v)[1:]), stretch(300, 11 * 60 + 5, 30, mmss),
+            stretch(400, 5 * 60 + 5, 8, lambda v: "111"), stretch(500, 8 * 60, 20, mmss),
+            stretch(560, 7 * 60 + 36, 28, lambda v: "1" + mmss(v)[1:]), stretch(620, 6 * 60 + 28, 40, mmss)]
+    got = {ts[0]: path[0] for ts, path in R.settle(runs)}
+    assert got[178] == 13 * 60 + 25 and got[560] == 7 * 60 + 36 and got[100] == 14 * 60 + 42 and got[620] == 6 * 60 + 28, got
+    assert R.like("PERIOD") is None
+
+
 def test_whole_path_on_a_drawn_film():
     """Two minutes from the middle of a game, with a score bug, a shot clock and a scrolling ticker, from pixels to clips."""
     with tempfile.TemporaryDirectory() as d:

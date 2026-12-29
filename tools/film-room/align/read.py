@@ -211,6 +211,56 @@ def rec(crops):
     return [t for t, _ in ocr().text_recognizer(crops)[0]]
 
 
+def sharp(c):
+    """The colour in which the digits stand out most, as grey."""
+    return cv2.cvtColor(max(cv2.split(c), key=lambda x: float(x.std())), cv2.COLOR_GRAY2BGR)
+
+
+def blown(c):
+    """Three times the size and softened, so the gaps between a lit digit's bars close."""
+    return cv2.GaussianBlur(cv2.resize(sharp(c), None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC), (5, 5), 0)
+
+
+BARS = {"1110111": "0", "0010010": "1", "1011101": "2", "1011011": "3", "0111010": "4", "1101011": "5", "1101111": "6", "0101111": "6",
+        "1010010": "7", "1110010": "7", "1111111": "8", "1111011": "9", "1111010": "9"}
+
+
+def bars(c):
+    """A number made of lit bars, seven to a digit, as on a gym scoreboard. The picture must be cut to the digits. None if any bar is in
+    doubt: a text reader takes a lit 7 for a 1 and 11 for a box, but which bars are on leaves no room for that."""
+    if c.shape[0] < 10 or c.shape[1] < 5:
+        return None
+    g = max(cv2.split(c), key=lambda x: float(x.std())).astype(np.float32)
+    lo, hi = np.percentile(g, 10), np.percentile(g, 97)
+    if hi - lo < 70:
+        return None
+    g, out = np.clip((g - lo) / (hi - lo), 0, 1), ""
+    h, w = g.shape
+    n = min(3, max(1, round(w / h / .47)))
+    for k in range(n):
+        d = g[:, round(k * w / n):round((k + 1) * w / n)]
+        m = d.shape[1]
+        across = [d[int(a * h):int(np.ceil(b * h)), int(.3 * m):int(np.ceil(.7 * m))].mean(1).max() for a, b in ((0, .2), (.4, .6), (.8, 1))]
+        down = [d[int(a * h):int(np.ceil(b * h)), u].mean(0).max() for a, b in ((.2, .4), (.6, .8)) for u in (slice(0, m // 2), slice(m // 2, m))]
+        lit = "".join("01"[bool(x > .5)] for x in (across[0], *down[:2], across[1], *down[2:], across[2]))
+        if lit == "0000000" and not out:
+            continue
+        if lit not in BARS:
+            return None
+        out += BARS[lit]
+    return out or None
+
+
+def says(crops):
+    """What one place says in each picture: by its lit bars if that is how its digits are made, else as text, read twice."""
+    ever = np.percentile([sharp(c)[2:-2, 2:-2, 0] for c in crops[::max(1, len(crops) // 200)]], 95, axis=0)      # every bar that is ever lit
+    ys, xs = (np.flatnonzero(ever.max(k) > (ever.min() + ever.max()) / 2) + 2 for k in (1, 0))
+    lit = [bars(c[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1]) for c in crops] if len(ys) and len(xs) else [None] * len(crops)
+    if sum(x is not None for x in lit) > .6 * len(lit):
+        return [x or "" for x in lit]
+    return [a + "~" + b for a, b in zip(rec([sharp(c) for c in crops]), rec([blown(c) for c in crops]))]
+
+
 def dense(video, size, places):
     """Read every place all the way through. A picture that has not changed keeps its last reading."""
     x0, y0 = min(p[1][0] for p in places), min(p[1][1] for p in places)
@@ -218,12 +268,13 @@ def dense(video, size, places):
     x1, y1 = x0 + (x1 - x0 + 1) // 2 * 2, y0 + (y1 - y0 + 1) // 2 * 2
     x0, y0 = x0 - max(0, x1 - size[0]), y0 - max(0, y1 - size[1])
     x1, y1 = min(x1, size[0]), min(y1, size[1])
-    last, out, queue = [None] * len(places), [[] for _ in places], []
+    last, out, queue, kept = [None] * len(places), [[] for _ in places], [], [[] for _ in places]
 
     def flush():
         if not queue:
             return
-        text = rec([q[1] for q in queue])                      # cut close, and again cut wide unless that gave a plain m:ss clock
+        text = rec([q[1] for q in queue])
+        #                                                        cut close, and again cut wide unless that gave a plain m:ss clock
         more = [k for k, q in enumerate(queue) if places[q[0][0]][0] != "clock" or not re.fullmatch(r"\d{1,2}:\d\d", tidy(text[k]))]
         for k, wide in zip(more, rec([queue[k][2] for k in more]) if more else []):
             text[k] += "~" + wide
@@ -241,11 +292,17 @@ def dense(video, size, places):
                 continue
             last[i] = g, len(out[i])
             out[i].append([t, "", None])
+            if kind == "step":
+                kept[i].append((len(out[i]) - 1, c.copy()))
+                continue
             e = max(2, c.shape[0] // 6)
             queue.append(((i, len(out[i]) - 1), c[:, e:-e].copy(), c.copy()))
         if len(queue) > 240:
             flush()
     flush()
+    for i, crops in enumerate(kept):
+        for (k, _), s in zip(crops, says([c for _, c in crops]) if crops else []):
+            out[i][k][1] = s
     return [[[round(t, 3), o[k][1] if k is not None else s] for t, s, k in o] for o in out]
 
 
@@ -350,6 +407,35 @@ class Board:
                          for i, f in enumerate(self.fields) if f["kind"] == "num"]}
 
 
+def stepping(looked, size):
+    """Places in a graphic that hold still for seconds at a time and yet change over the game: score digits, whatever their font or
+    colour. The picture behind them moves with the camera and the rest of the graphic never changes. Kept if what they say climbs."""
+    at, lo, hi, moved = {}, None, None, 0
+    for t, k, _, j in looked:
+        at.setdefault(t, {})[k] = j
+    pairs = [a for _, a in sorted(at.items()) if len(a) == 2]
+    if len(pairs) < 20:
+        return []
+    keep = []
+    for a in pairs:
+        x, y = (cv2.imdecode(a[k], cv2.IMREAD_COLOR) for k in (0, 1))
+        keep.append(x)
+        x, y = cv2.GaussianBlur(x, (3, 3), 0), cv2.GaussianBlur(y, (3, 3), 0)
+        moved = moved + (cv2.absdiff(x, y).max(2) > 40).astype(np.uint16)
+        lo, hi = (x, x) if lo is None else (cv2.min(lo, x), cv2.max(hi, x))
+    on = ((moved < .12 * len(pairs)) & (cv2.subtract(hi, lo).max(2) > 90)).astype(np.uint8)
+    n, _, stats, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(on, cv2.MORPH_CLOSE, np.ones((5, 7), np.uint8)))
+    out = []
+    for x, y, w, h, area in stats[1:].tolist():
+        if not (.012 * size[1] < h < .12 * size[1] and .3 * h < w < 3.2 * h and area > .35 * w * h):
+            continue
+        b = [max(0, x - 2), max(0, y - 2), min(size[0], x + w + 2), min(size[1], y + h + 2)]
+        v = [d[0] for s in says([im[b[1]:b[3], b[0]:b[2]] for im in keep]) if (d := number(s))]
+        if len(v) >= .4 * len(keep) and len(set(v)) >= 5 and sum(q >= p for p, q in zip(v, v[1:])) > .8 * (len(v) - 1):
+            out.append((len(v), b))
+    return [b for _, b in sorted(out, reverse=True)[:4]]
+
+
 def steady(looked):
     """No clock in the graphic, only the score: number places that never move and only climb."""
     spots, n = [], len(looked)
@@ -372,7 +458,7 @@ def like(text, step=1):
     """How well a few read digits fit every second a clock can show, from 0:00 to 20:00. Lit digits are often half read ("952" or "1852"
     for 19:52), so digits are compared one by one from the right, and digits that look alike cost little."""
     d = re.sub(r"\D", "", tidy(text))[:5]
-    if len(d) < 2:
+    if len(d) < 2 or len(re.findall("[A-Za-z]", tidy(text))) > 1:            # PERIOD on a scoreboard is not 1:00
         return None
     if d not in like.done:
         out = np.zeros(1201, np.float32)
@@ -389,7 +475,7 @@ like.done = {}
 
 def countdown(seen):
     """The steady countdown that best explains the digits read while the clock stayed in view: each step it stands still or drops.
-    Gives any other countdown that fits about as well too (8:37 for 18:37): only the rest of the game can settle that."""
+    Gives any other countdown that fits about as well too (8:37 for 18:37), each with how well it fits, best first."""
     cost, back = None, []
     for _, w in seen:
         w = w if w is not None else 0.
@@ -408,7 +494,38 @@ def countdown(seen):
             v += int(b[v])
             path.append(v)
         paths.append(path[::-1])
-    return paths
+    if not paths:
+        return []
+    # The minutes stay the same while the clock is in view, so a 7 taken for a 1 is taken for a 1 every time: that is one mistake, not
+    # thirty. The same seconds under any minute that looks alike are possible too.
+    known = [(k, w) for k, (_, w) in enumerate(seen) if w is not None]
+    fits = lambda path: sum(float(w[path[k]]) for k, w in known) / len(known)
+    top = fits(paths[0])
+    near = [[v + 60 * m for v in paths[0]] for m in range(-19, 20) if m and 0 <= paths[0][-1] + 60 * m and paths[0][0] + 60 * m <= 1200]
+    near = [q for q in near if fits(q) > top - 1.4 and all(abs(q[0] - p[0]) > 4 for p in paths)]
+    return sorted(((fits(q), q) for q in paths + near), reverse=True)
+
+
+def settle(runs, back=40):
+    """Which of its possible readings each stretch really showed: over a game the clock only runs down, no faster than the film, except
+    where a period starts or the film is cut. A stretch that fits nothing around it (a sign, a player's number) is left out."""
+    best = []                                                  # for each stretch and each of its readings: the score so far, and what came before
+    for i, (ts, ways) in enumerate(runs):
+        row = []
+        for fit, path in ways:
+            gain, at = ways[0][0] * min(len(ts), 20) - 3 * (ways[0][0] - fit), (0., None)
+            for j in range(max(0, i - back), i):
+                gap = ts[0] - runs[j][0][-1]
+                for c, (total, _) in enumerate(best[j]):
+                    drop = runs[j][1][c][1][-1] - path[0]
+                    at = max(at, (total - (0 if -1 <= drop <= gap + 3 else 12), (j, c)), key=lambda z: z[0])
+            row.append((at[0] + gain, at[1]))
+        best.append(row)
+    here, out = max(((total, (i, c)) for i, row in enumerate(best) for c, (total, _) in enumerate(row)), default=(0, None))[1], []
+    while here:
+        out.append((runs[here[0]][0], runs[here[0]][1][here[1]][1]))
+        here = best[here[0]][here[1]][1]
+    return out[::-1]
 
 
 class Rove:
@@ -423,8 +540,8 @@ class Rove:
             at.setdefault(t, {}).setdefault(k, []).append((v, s))
         pairs = [a for a in at.values() if len(a) == 2]
         fixed = Counter(s for a in pairs for s in {x[1] for x in a[0]} & {x[1] for x in a[1]})
-        self.fixed = {s for s, n in fixed.items() if n >= 5}   # a year on a banner looks like a clock too, but never changes
-        tick = [b for (t, k), b, s, v in found if s not in self.fixed and len(at[t]) == 2 and any(1.8 <= (v - u) * (1 - 2 * k) <= 4.2 for u, _ in at[t][1 - k])]
+        self.fixed = {re.sub(r"\D", "", tidy(s)) for s, n in fixed.items() if n >= 5}   # a year on a banner looks like a clock too, but never changes
+        tick = [b for (t, k), b, s, v in found if re.sub(r"\D", "", tidy(s)) not in self.fixed and len(at[t]) == 2 and any(1.8 <= (v - u) * (1 - 2 * k) <= 4.2 for u, _ in at[t][1 - k])]
         self.ticks = len(tick) // 2
         self.ok = self.ticks >= 4
         if self.ok:
@@ -433,13 +550,15 @@ class Rove:
             self.rows = max(0, int(np.percentile(b[:, 1], 3) - 3 * self.h)), int(np.percentile(b[:, 3], 97) + 3 * self.h)
 
     def spot(self, im):
-        """The box of the text most like a clock in this picture."""
+        """The text most like a clock in this picture: its box and the seconds it shows. Not the shot clock under it, which has two
+        digits, nor part of something that is always there: 2011 on a banner is easily read as 0:11."""
         got = []
         for b, s in words(im):
-            h, w = b[3] - b[1], b[2] - b[0]
-            if s not in self.fixed and .5 < h / self.h < 2 and 1.3 * h < w < 3.6 * h and len(re.findall(r"\d", tidy(s))) >= 2 and len(s) <= 6:
-                got.append((bool(values(s, True)), len(re.findall(r"\d", s)), b))
-        return max(got, key=lambda g: g[:2])[2] if got else None
+            h, w, d = b[3] - b[1], b[2] - b[0], re.sub(r"\D", "", tidy(s))
+            if .5 < h / self.h < 2 and 1.3 * h < w < 3.6 * h and 3 <= len(d) <= 4 and len(s) <= 6 and (v := values(s, True)) \
+                    and not any(d in f for f in self.fixed):
+                got.append((len(d), -abs(h / self.h - 1), b, v[0]))
+        return max(got)[2:] if got else None
 
     def read(self, video, size, length):
         y0, y1 = self.rows[0], min(size[1], self.rows[1])
@@ -449,11 +568,11 @@ class Rove:
             h = b[3] - b[1]
             x, y = max(0, int(b[0] - h)), max(0, int(b[1] - .8 * h))
             p = im[y:int(b[3] + 1.6 * h), x:int(b[2] + h)].copy()
-            return {"p": p, "off": (b[0] - x, b[1] - y, b[2] - x, b[3] - y), "xy": (x, y)}
+            return {"p": p, "small": cv2.resize(p, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), "off": (b[0] - x, b[1] - y, b[2] - x, b[3] - y), "xy": (x, y)}
 
-        def follow(im, k, wide):
+        def follow(im, k):
             (x, y), (h, w) = k["xy"], k["p"].shape[:2]
-            r = int((99 if wide else 5) * self.h)
+            r = int(5 * self.h)
             a, c = max(0, x - r), max(0, y - r)
             area = im[c:y + h + r, a:x + w + r]
             if area.shape[0] < h or area.shape[1] < w:
@@ -463,21 +582,31 @@ class Rove:
         for n, (t, im) in enumerate(frames(video, self.RATE, size, (0, y0, size[0], y1))):
             was = now
             if now:
-                v, xy = follow(im, now, False)
+                v, xy = follow(im, now)
                 now = now | {"xy": xy} if v > .6 else None
-                if now and n - now["n"] >= 8 * self.RATE:      # look again now and then, so that small slips can't add up
+                if now and n - now["n"] >= (8 if now["ran"] else 3) * self.RATE:     # look again now and then, so that small slips can't add up
                     x, y = xy
                     a, c = max(0, x - 40), max(0, y - 40)
-                    b = self.spot(im[c:y + now["p"].shape[0] + 40, a:x + now["p"].shape[1] + 40])
-                    now = now | {"n": n} | (patch(im, (b[0] + a, b[1] + c, b[2] + a, b[3] + c)) if b else {})
+                    b, v = self.spot(im[c:y + now["p"].shape[0] + 40, a:x + now["p"].shape[1] + 40]) or (None, None)
+                    ran = b is not None and 0 < now["v"] - v <= 1.3 * (t - now["t"]) + 1.5
+                    if b:
+                        now = now | patch(im, (b[0] + a, b[1] + c, b[2] + a, b[3] + c)) | {"v": v, "t": t, "blind": 0}
+                    now = now | {"n": n, "ran": now["ran"] or ran, "blind": now["blind"] + (not b)}
+                    if ran:                                    # it runs, so it is the clock: know it again when the camera comes back
+                        known = (known + [now])[-8:]
+                    elif now["blind"] > 2:
+                        now = None
             if not now and known:
-                v, xy, k = max(((*follow(im, k, True), k) for k in known), key=lambda z: z[0])
-                now = k | {"xy": xy, "n": n} if v > .7 else None
+                small = cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)       # a quick look at half size first
+                v, xy, k = max(((*cv2.minMaxLoc(cv2.matchTemplate(small, k["small"], cv2.TM_CCOEFF_NORMED))[1::2], k) for k in known
+                                if k["small"].shape[0] <= small.shape[0]), key=lambda z: z[0], default=(0., (0, 0), None))
+                if v > .6:
+                    v, xy = follow(im, k | {"xy": (2 * xy[0], 2 * xy[1])})
+                    now = k | {"xy": xy, "n": n, "t": -99} if v > .7 else None
             if not now and n >= seek:
-                seek = n + 3 * self.RATE
+                seek = n + (6 if known else 3) * self.RATE     # slow, and once the clock is known it is found again by its looks
                 if b := self.spot(im):
-                    now = patch(im, b) | {"n": n}
-                    known = (known + [now])[-8:]
+                    now = patch(im, b[0]) | {"n": n, "v": b[1], "t": t, "ran": False, "blind": 0}
             if not now:
                 continue
             if not was:
@@ -502,9 +631,9 @@ class Rove:
                 k += 3
             if len(seen) < 4:
                 continue
-            if paths := countdown(seen):
-                out += [[round(t, 3), sorted(set(v))] for (t, _), *v in zip(seen, *paths)]
-        return out
+            if ways := countdown(seen):
+                out.append(([t for t, _ in seen], ways))
+        return [[round(t, 3), [v]] for ts, path in settle(out) for t, v in zip(ts, path)]
 
 
 def read(video, log=lambda *a: None):
@@ -532,8 +661,8 @@ def read(video, log=lambda *a: None):
     if not layouts and (board := Board(looked)).fields:
         log("gym scoreboard with", [(f["kind"], f["box"]) for f in board.fields])
         kind, layouts = "board", [board.read(video, size, length)]
-    if not layouts and (nums := steady(looked)):
-        places = [("num", pad(n.tight(), size, .25, .12)) for n in nums]
+    if not layouts and (places := [("num", pad(n.tight(), size, .25, .12)) for n in steady(looked)] if len(steady(looked)) > 1 else
+                        [("step", b) for b in stepping(looked, size)]):
         lay = {"box": places[0][1], "ticks": 0, "clock": [], "period": [],
                "nums": [{"box": p[1], "reads": [[t, v] for t, s in g if (v := number(s))]} for p, g in zip(places, dense(video, size, places))]}
         kind, layouts, wall = "score", [lay], Rove(looked)
