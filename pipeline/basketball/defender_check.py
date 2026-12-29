@@ -9,7 +9,8 @@ Checked on the files a run just wrote:
 
   1. a panel's closest-defender shares sum to 100 (each is rounded to 0.1, so within 0.25);
   2. "defn" = [banded, all] is there exactly when the dribble split (which covers every shot) has more
-     shots than the bands, and then it is those two totals;
+     shots than the bands, and then it is those two totals; when the bands hold newer games than the dribble
+     split (B588, split_days.newer_defender) it is nobody's;
   3. a player with a tight attempt in the panel has a season Self-creation, and it is
      100 x (0-2 ft + 2-4 ft) / (the bands' total) from the panel (a band he has no row in counts 0),
      equal to the published value but for float noise, with the panel's tight attempts as its count.
@@ -23,6 +24,8 @@ says so.
 
 cloud_refresh.defender_gate turns each message into an alarm. Published either way.
 """
+import split_days as SD
+
 VT, TT = "0-2 Feet - Very Tight", "2-4 Feet - Tight"
 SUM_TOL = 0.25
 SELFCR_TOL = 0.05     # both sides round the same division to 0.1; rebuilt, they agree on all 479 (Dec 19)
@@ -42,6 +45,7 @@ def _say(what, bad):
 def check(savant_doc, panels_doc, season):
     players = _names(savant_doc, season)
     bad_sum, bad_defn, bad_selfcr, bad_n = [], [], [], []
+    apart = SD.newer_defender((pan or {}).get("ss") for pan in ((panels_doc or {}).get("players") or {}).values())
     for pid, pan in ((panels_doc or {}).get("players") or {}).items():
         ss = (pan or {}).get("ss") or {}
         d = ss.get("def")
@@ -53,7 +57,7 @@ def check(savant_doc, panels_doc, season):
             bad_sum.append(f"{name} {total:.1f}")
         banded = sum(x[2] or 0 for x in d.values())
         every = sum(x[2] or 0 for x in ss["drib"].values()) if ss.get("drib") else None
-        want_defn = [banded, every] if every and every > banded else None
+        want_defn = [banded, every] if every and every > banded and not apart else None
         if ss.get("defn") != want_defn:
             bad_defn.append(f"{name} {ss.get('defn')} where the bands hold {banded} of {every}")
         p = players.get(str(pid))

@@ -7873,15 +7873,20 @@ const XRENDER={
       return xRow([XSM[k]||k,a,m,xpct(100*m/a)],a<20);}))
       +'<div class="pt-note">A shot can sit in two families: a driving floater is a floater and a drive.</div>';
   },
-  ss:function(d){
+  // B588: `behind` is the last day of the first three splits when the season has moved past it (trackingBehind).
+  // Closest defender comes from a public copy that can be newer, so its count can't be set beside theirs then.
+  ss:function(d,behind){
     const parts=[['drib','Dribbles before the shot'],['touch','Touch time'],['clock','Shot clock'],['def','Closest defender']];
-    return '<div class="xp-grid">'+parts.filter(function(p){return d[p[0]];}).map(function(p){
+    return (behind?'<div class="pt-note" style="margin-bottom:12px">Dribbles, touch time and shot clock cover games through '+behind+'. Closest defender can be newer.</div>':'')
+      +'<div class="xp-grid">'+parts.map(function(p){
+      if(!d[p[0]]) return '<div><div class="xp-sub">'+p[1]+'</div><div class="pt-note">Not tracked: '
+        +(behind&&p[0]!=='def'?'he has no shots in the NBA\u2019s table through '+behind+'.':'the NBA\u2019s table has none of his shots.')+'</div></div>';
       const x=d[p[0]], ks=(XSS_ORDER[p[0]]||[]).filter(function(k){return x[k];}).concat(Object.keys(x).filter(function(k){return (XSS_ORDER[p[0]]||[]).indexOf(k)<0;}));
       return '<div><div class="xp-sub">'+p[1]+'</div>'+xTable(['','Share','eFG%','FGA'],ks.map(function(k){const r=x[k];
         return xRow([xssLabel(p[0],k),xpct(r[0]),xpct(r[1]),r[2]],r[2]<25);}))+'</div>';
     }).join('')+'</div>'
       // B140: the closest-defender shares are of the shots that have a defender distance; say how many have none
-      +(d.def&&d.defn?'<div class="pt-note">Closest defender: shares of the '+d.defn[0]+' shots with a defender distance. The NBA\u2019s tracking has none for the other '+(d.defn[1]-d.defn[0])+' of his '+d.defn[1]+'.</div>':'');
+      +(d.def&&d.defn&&!behind?'<div class="pt-note">Closest defender: shares of the '+d.defn[0]+' shots with a defender distance. The NBA\u2019s tracking has none for the other '+(d.defn[1]-d.defn[0])+' of his '+d.defn[1]+'.</div>':'');
   },
   tp:function(d){
     const names={elbow:'Elbow',post:'Post',paint:'Paint'};
@@ -8001,6 +8006,11 @@ function peOwnNote(lab){
   if(!own||!own.some(Boolean)) return '';
   return ' This season alone: '+lab.map(function(l,i){return own[i]?l+' '+own[i]+'%':'';}).filter(Boolean).join(', ')+'.';
 }
+/* B588: the last day the NBA's tracking upload covers ("Dec 25"), when the season's games have moved past it. */
+function trackingBehind(season){
+  const c=DATA.current, day=c&&c.season===season&&c.tracking;
+  return day&&c.through&&day<c.through?new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):null;
+}
 function renderXPanels(){
   const el=document.getElementById('xpan'); if(!el) return;
   let pan=cur?extPanelsOf(cur.id,curSeason):null;
@@ -8011,7 +8021,7 @@ function renderXPanels(){
   if(!have.length){ el.hidden=true; el.innerHTML=''; return; }
   const tab=have.some(function(t){return t[0]===XTAB;})?XTAB:have[0][0];
   let body='';
-  try{ body=(tab==='dpt'&&pan.dpt&&pan.dpt.nis)?'<div class="pt-note">'+NIS_TEXT+'</div>':XRENDER[tab](pan[tab]); }catch(err){ body='<div class="pt-note">This breakdown couldn’t be drawn.</div>'; }
+  try{ body=(tab==='dpt'&&pan.dpt&&pan.dpt.nis)?'<div class="pt-note">'+NIS_TEXT+'</div>':XRENDER[tab](pan[tab],trackingBehind(curSeason)); }catch(err){ body='<div class="pt-note">This breakdown couldn’t be drawn.</div>'; }
   el.innerHTML='<h2 class="col-h">Breakdowns</h2>'
     +'<div class="xp-tabs" role="tablist" aria-label="Breakdowns">'+have.map(function(t){
       return '<button type="button" role="tab" class="xp-tab" data-t="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+'</button>';}).join('')+'</div>'
@@ -9087,7 +9097,7 @@ function mergeSavant(archive, current){
   return Object.assign({},archive,{seasons:seasons,data:data,qualify:qualify,
     generated:newer?current.generated:archive.generated,
     current:{season:taken[0],generated:current.generated||null,through:current.through||null,
-      playtypes:current.playtypes||null}});
+      tracking:(current.tracking&&current.tracking.through)||null,playtypes:current.playtypes||null}});
 }
 /* The season the page opens on: the newest one with a real qualified pool. Early in a new
    season nobody has cleared the games floor yet, so the page stays on last season (the same

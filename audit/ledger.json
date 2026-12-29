@@ -1951,6 +1951,27 @@
    ]
   },
   {
+   "id": "nba-shot-splits-days",
+   "definition": "Shot splits on NBA Savant's cards (dribbles before the shot, touch time, shot clock, closest defender): share of his attempts, eFG% and attempts in each. Season totals.",
+   "covers": "NBA regular seasons 2013-14 on. In the season in progress the first three cover games through the last upload from Adam's Mac (tracking.through in savant-current.json) and closest defender can be newer (the public mirror); the card gives the day. A man with no shots by that day reads as not tracked, never 0.",
+   "inputs": "NBA.com shooting by dribbles, touch time, shot clock and closest defender: FGA, share, eFG%. ESPN box scores: FGA per man per game.",
+   "second_calc": "split_days.py adds every man's box-score shots through the older splits' last day (public/savant-ext/shots-through.json) and blank_windows.py holds the three to it: anyone with 5 or more must be in all three.",
+   "totals": "Dec 29, 2026, through Dec 25: 79,890 shots in the box scores; 79,482 by dribbles, 79,454 by touch time, 79,309 by shot clock. 408 men have the same count by dribbles as in the box scores, 3 have more. Each split must hold 95% of the box-score total and no more than 100.2%.",
+   "cases": "John Ukomadu: no shots through Dec 25, 4 on Dec 26, 6 on Dec 27, so 10 by closest defender and none in the other three. tests_b588.py: him, the same man with shots before that day (a real loss), a man in no split, a band lost for everyone, a wrong last day.",
+   "outside": "The two sources check each other: NBA.com's counts against ESPN's box scores.",
+   "gate": "cloud_refresh.blank_gate, every refresh. While the two sources differ in days no card shows how many shots have no defender distance, since that is a subtraction between them (ext_engine.rebase_defender, defender_check.py).",
+   "checks": [
+    "pipeline/basketball/tests_b588.py",
+    "pipeline/basketball/tests_b45.py",
+    "tools/bug-squash/defender_shares.mjs"
+   ],
+   "bugs": [
+    "B45",
+    "B211",
+    "B588"
+   ]
+  },
+  {
    "id": "nba-self-creation-tables",
    "definition": "Self-creation (NBA Savant): shots with the closest defender 0 to 4 feet away as a share of his shots that have a defender distance, from the same closest-defender tables as the shot split on the card.",
    "covers": "NBA regular seasons 2013-14 on. 2024-25 and 2025-26 stay on the July 2026 tables until rebuild_selfcr.py is run; the shot split has used the October ones since they were pulled.",
