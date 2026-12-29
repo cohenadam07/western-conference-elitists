@@ -227,3 +227,19 @@ test('the page says how far the data goes, and never calls an old season current
   for (const f of ['march', 'wins', 'big-games', 'best-games', 'players', 'risers', 'portal', 'shooters', 'roster']) assert.match(read('next/' + f).through, /^20\d\d-\d\d-\d\d$/, f)
   assert.ok(html.includes("if(sn!==IDX.current)return onlyNow("), 'What’s next is this season only')
 })
+
+test('the roster builder keeps a roster for each team, and a shared link brings the same one back', () => {
+  const D = { men: { a: ['1', 'So'], b: ['1', 'Gr'], c: ['2', 'Jr'], d: ['3', 'Fr'] } }, S = {}
+  const [of, write] = page('function rbFor(', '\nfunction vBuild(', ['S'], '[rbFor,rbWrite]')(S)
+  assert.deepEqual(of(D, '1').on, { a: 1 }, 'graduates start off the roster'); assert.equal(write(D, of(D, '1')), '')
+  of(D, '1').on.a = 0; of(D, '1').add.push('d'); assert.equal(write(D, of(D, '1')), 'a.d')
+  assert.equal(write(D, of(D, '2')), '', 'another team starts fresh'); assert.equal(write(D, of(D, '1')), 'a.d', 'and the first is still there')
+  S.rbh = 'b.c.zzz'; assert.deepEqual([of(D, '1').on.a, of(D, '1').on.b, of(D, '1').add], [1, 1, ['c']], 'a link wins, and someone unknown is dropped')
+})
+
+test('schools that can’t be picked this season are never shown wins that would get them in', () => {
+  const W = read('next/wins').teams, D = read('next/march'), K = cols(D)
+  const out = D.rows.filter((r) => r[K.in] === 0 && r[K.league_title] > 0 && !W[r[0]].pct.some((x) => x > 0)).map((r) => r[0])
+  assert.deepEqual(out.sort(), ['2385', '2441', '2697', '2698'])
+  for (const id of out) assert.equal(W[id].n50, null)
+})

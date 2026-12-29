@@ -37,7 +37,7 @@ function vBig(){
       var one=function(s){var at=r[K.neutral]?'':s==='h'?'home, ':'away, ',id=r[K[s==='h'?'home':'away']],w=r[K.home_win];if(s==='a')w=100-w;return '<div class="gt"><a class="tm" href="#team-'+esc(id)+'/'+esc(D.season)+'">'+tinyLogo(id)+'<span><b>'+esc(tname(id))+'</b><small>'+at+Math.round(w)+'% to win</small></span></a><span>'+pctTxt(r[K[s+'_now']])+'</span><span>'+chip(r[K[s+'_win']],pctTxt(r[K[s+'_win']]))+'</span><span>'+chip(r[K[s+'_loss']],pctTxt(r[K[s+'_loss']]))+'</span></div>';};
       return '<li class="gm"><div class="gt gh"><span>'+wd(r[K.date])+', '+esc(dateShort(r[K.date]))+(r[K.neutral]?', neutral floor':'')+'</span><span>Now</span><span>Win</span><span>Lose</span></div>'+one('a')+one('h')+'</li>';
     }))+(n<L.length?'<button type="button" class="btn more gls" data-rmore="'+(n+12)+'">Show '+Math.min(12,L.length-n)+' more</button>':'');
-    h+=how('How it’s worked out',['It uses the same '+n0(D.runs)+' seasons as the <a href="#predictions/march">March odds</a>. We split them into the ones where a team wins this game and the ones where it loses, and count how often it gets in. Games are ranked by how far the result should move both teams, so an upset nobody expects doesn’t go on top.','We checked 50,120 past team games. When we said a result was worth 10 points of odds, it was worth about 10.5. For league titles, about 9.','<b>For a team on the bubble, every game is worth nearly the same:</b> about 15 points between a win and a loss. Losing to a bad team hurts about as much more as beating a good one helps.','It knows nothing about injuries.']);
+    h+=how('How it’s worked out',['It uses the same '+n0(D.runs)+' seasons as the <a href="#predictions/march">March odds</a>. We split them into the ones where a team wins this game and the ones where it loses, and count how often it gets in. Games are ranked by how far the result should move both teams, so an upset nobody expects doesn’t go on top.','We checked 50,120 past team games. When we said a result was worth 10 points of odds, it was worth about 10.5. For league titles, about 9.','<b>For a team on the bubble, every game is worth nearly the same:</b> about 15 points between a win and a loss. A bad loss costs about as much extra as a good win gains.','It knows nothing about injuries.']);
     return {html:h+'</div>',cur:'predictions'};
   });
 }
@@ -108,13 +108,13 @@ function vShots(){
     h+=listPanel('<div class="lh"><div><h2>'+(v==='best'?'The best three-point shooters, really':v==='cool'?'Shooting better than they are':'Better shooters than it looks')+'</h2><p>Big number: the three-point percentage to expect from here. At least '+floor+' tries. Through '+esc(dateShort(D.through))+'.</p></div></div>',L.slice(0,n).map(function(o,i){
       var p=at[o.r[K.id]];return listRow({href:'#player-'+esc(p[C.id])+'/'+esc(D.season)+'/shooting',id:p[C.id],rk:i+1,pic:photo(p),name:p[C.name],meta:'<span class="gln">'+Math.round(o.raw)+'% so far ('+o.r[K.three_made]+' of '+o.r[K.three_tries]+')</span>'+esc(tname(p[C.team])),v:Math.round(o.real)+'%'},D.season);
     }))+moreButton(n,L.length);
-    h+=how('How can a 27% shooter be a 39% shooter?',['Thirty or sixty threes are mostly luck. So we use everything we know: this season, his earlier seasons, <b>his free throws</b>, how much of his game is threes, and how much he plays. His free throws say more about his next threes than his threes do.','We tested it on nine seasons. By Christmas, a man’s own percentage missed where he really was by 7.4 points. Ours missed by 1.8.','<b>Hot starts don’t last.</b> 864 men were at 45% or better by December 23 on 30 or more tries. The rest of the way they shot 36.5%.','It is an estimate: 8 times in 10 he lands within about 2.6 points. It counts D1 opponents only, and doesn’t know who was guarding him. The model’s view, not a verdict.']);
+    h+=how('How can a 27% shooter be a 39% shooter?',['Thirty or sixty threes are mostly luck. So we use everything we know: this season, his earlier seasons, <b>his free throws</b>, how much of his game is threes, and how much he plays. His free throws say more about his next threes than his threes do.','We tested it on nine seasons. By Christmas, a man’s own percentage missed where he really was by 7.4 points. Ours missed by 1.8.','<b>Hot starts don’t last.</b> 864 men were at 45% or better by December 23 on 30 or more tries. The rest of the way they shot 36.5%.','It is an estimate of how good he truly is, and 8 times in 10 that is within about 2.6 points. What he actually makes will bounce around more, because a month of threes is still partly luck. It counts D1 opponents only, and doesn’t know who was guarding him. The model’s view, not a verdict.']);
     return {html:h+'</div>',cur:'leaders'};
   });
 }
 function shotCard(D,id){
   var s=D&&shotOf(D,id);if(!D)return '';
-  return '<section class="card full"><div class="hd"><h2>How good a shooter is he, really?<wce-why k="cbb.real3"></wce-why></h2></div>'+(s?'<div class="ny"><div><small>Threes so far</small><strong>'+num(s.raw)+'%</strong></div><div><small>What to expect from here</small><strong>'+num(s.real)+'%</strong></div></div>'+rangeBar(s.lo,s.real,s.hi,15,60,s.raw)+'<p class="rgk"><span>15%</span><span>black line: so far</span><span>60%</span></p><p class="ctxnote keep"><b>'+shotSay(s)+'</b> He has made '+s.m+' of '+s.a+' against D1 teams, and we also count his earlier seasons and his free throws. 8 times in 10 he lands between '+num(s.lo)+'% and '+num(s.hi)+'%. <a href="#risers">More shooters</a></p>':empty('He needs '+D.floor.threes+' three-point tries against D1 teams first.'))+'</section>';
+  return '<section class="card full"><div class="hd"><h2>How good a shooter is he, really?<wce-why k="cbb.real3"></wce-why></h2></div>'+(s?'<div class="ny"><div><small>Threes so far</small><strong>'+num(s.raw)+'%</strong></div><div><small>What to expect from here</small><strong>'+num(s.real)+'%</strong></div></div>'+rangeBar(s.lo,s.real,s.hi,15,60,s.raw)+'<p class="rgk"><span>15%</span><span>black line: so far</span><span>60%</span></p><p class="ctxnote keep"><b>'+shotSay(s)+'</b> He has made '+s.m+' of '+s.a+' against D1 teams, and we also count his earlier seasons and his free throws. His true level is probably between '+num(s.lo)+'% and '+num(s.hi)+'%. Any one month can still land outside that. <a href="#risers">More shooters</a></p>':empty('He needs '+D.floor.threes+' three-point tries against D1 teams first.'))+'</section>';
 }
 
 /* A team's Next season tab: tick who is back, add a transfer (research/cbb-next/roster/project.mjs, same sums) */
@@ -128,8 +128,8 @@ function project(d,team,men){
   return {net:net,lo:net+w[0],hi:net+w[1],open:open,men:L.sort(function(x,y){return y.share-x.share;})};
 }
 function rbFor(D,team){   // the reader's roster for this team: everyone with a year left, until told otherwise
-  if(!S.rb||S.rb.team!==team||S.rbh&&S.rb.link!==S.rbh){var B=rbRead(D,team,S.rbh||'');B.link=S.rbh||'';S.rb=B;}
-  return S.rb;
+  var all=S.rbs=S.rbs||{};if(!all[team]||S.rbh&&rbWrite(D,all[team])!==S.rbh)all[team]=rbRead(D,team,S.rbh||'');   // each team keeps its own; a link wins
+  return S.rb=all[team];
 }
 /* a roster someone shares: the men changed from the start, by id (team-164/2026-27/build/5101669.4712…); anyone unknown is dropped */
 function rbStart(D,team){var on={};Object.keys(D.men).forEach(function(m){var q=D.men[m];if(q[0]===team&&q[1]!=='Sr'&&q[1]!=='Gr')on[m]=1;});return on;}
@@ -141,44 +141,50 @@ function rbRead(D,team,s){
 function rbWrite(D,B){var was=rbStart(D,B.team);return Object.keys(D.men).filter(function(m){return D.men[m][0]===B.team&&!!B.on[m]!==!!was[m];}).concat(B.add).join('.');}
 function vBuild(r,sn,d,byId){
   if(sn!==IDX.current)return Promise.resolve(onlyNow(sn,'The roster builder')+'<p class="pool-n"><a href="#team-'+esc(r.id)+'/'+esc(IDX.current)+'/build">See '+esc(IDX.current)+'</a></p>');
-  return Promise.all([NX('roster'),NX('roster-past').catch(function(){return null;})]).then(function(a){var D=a[0];
+  return Promise.all([NX('roster'),NX('roster-past').catch(function(){return null;}),load('teams/'+sn+'.json')]).then(function(a){var D=a[0];
     if(!D.teams[r.id])return empty('Not enough games yet to build this one.');
-    var B=rbFor(D,r.id),ids=Object.keys(B.on).filter(function(m){return B.on[m]&&D.men[m];}).concat(B.add),P=project(D,r.id,ids),by={},rk=1+D.field.filter(function(x){return x>P.net;}).length,nm=function(m){return byId[m]==null?null:d.players[byId[m]];};
+    var B=rbFor(D,r.id),ids=Object.keys(B.on).filter(function(m){return B.on[m]&&D.men[m];}).concat(B.add),P=project(D,r.id,ids),by={},rk=1+a[2].teams.filter(function(t){return t.id!==r.id&&t.net>P.net;}).length,nm=function(m){return byId[m]==null?null:d.players[byId[m]];};
     P.men.forEach(function(m){if(m.id)by[m.id]=m;});RBD={D:D,d:d,byId:byId,team:r.id,ids:ids,net:P.net};
     var base=B.add.length?project(D,r.id,ids.filter(function(m){return B.add.indexOf(m)<0;})):null;
     var own=Object.keys(D.men).filter(function(m){return D.men[m][0]===r.id&&nm(m);}).sort(function(x,y){return D.men[y][3]-D.men[x][3];}),done=function(m){return D.men[m][1]==='Sr'||D.men[m][1]==='Gr';},young=own.filter(function(m){return !done(m);}),old=own.filter(done),row=function(m,add){var p=nm(m),x=by[m],q=D.men[m];
       return '<li class="'+(x?'on':'')+'"><button type="button" '+(add?'data-rbx':'data-rb')+'="'+esc(m)+'" aria-pressed="'+!!x+'"><i aria-hidden="true">'+(add?'×':x?'✓':'')+'</i><span><b>'+esc(p[C.name])+'</b><small>'+(add?'from '+esc(tname(q[0]))+(done(m)?' · '+esc(CLS2[q[1]])+', needs another year':''):esc(CLS2[q[1]]||'Class not listed'))+'</small></span></button><span>'+(x?Math.round(40*x.share)+' min':'')+'</span><strong>'+(x?sg(x.part):'')+'</strong></li>';};
-    var h='<section class="card full"><div class="hd"><h2>Build next season’s team<wce-why k="cbb.roster"></wce-why></h2></div><div class="ny stk"><div><small>If this is next season’s team</small><strong>'+sg(P.net)+'</strong></div><div><small>That would rank now</small><strong>'+ord(rk)+'</strong></div><div><small>Team rating now</small><strong>'+sg(r.net)+'</strong></div></div>'+rangeBar(P.lo,P.net,P.hi,-30,50,r.net)
-      +'<p class="rgk"><span>−30</span><span>average D1 team: 0</span><span>+50</span></p><p class="ctxnote keep"><b>A what-if, not a forecast.</b> It starts with everyone who has a year left. Only 4 in 10 freshmen, sophomores and juniors are at the same school a year later, and we don’t guess who. Tap to change it.</p><p class="ctxnote keep">With this roster: likely between '+sg(P.lo)+' and '+sg(P.hi)+'.'+(base?' <b>'+(B.add.length===1?esc(nm(B.add[0])[C.name])+' changes it by ':'The players you added change it by ')+sg(P.net-base.net)+'.</b>':'')+'</p>'
+    var h='<section class="card full"><div class="hd"><h2>Build next season’s team<wce-why k="cbb.roster"></wce-why></h2></div><div class="ny stk"><div><small>If this is next season’s team</small><strong>'+sg(P.net)+'</strong></div><div><small>That would rank today</small><strong>'+ord(rk)+'</strong></div><div><small>Team rating now</small><strong>'+sg(r.net)+'</strong></div></div>'+rangeBar(P.lo,P.net,P.hi,-30,50,r.net)
+      +'<p class="rgk"><span>−30</span><span>average D1 team: 0</span><span>+50</span></p><p class="ctxnote keep"><b>A what-if, not a forecast.</b> It starts with everyone who has a year left. Only 4 in 10 freshmen, sophomores and juniors are at the same school a year later, and we don’t guess who. Tap to change it.</p><p class="ctxnote keep">With this roster: likely between '+sg(P.lo)+' and '+sg(P.hi)+'.'+(base?' <b>'+(B.add.length===1?esc(nm(B.add[0])[C.name])+' changes it by ':'The players you added change it by ')+sg(P.net-base.net)+'</b>, after the minutes others lose.':'')+'</p>'
       +'<label class="rbq"><span class="vh">Add a player from another school</span><input type="search" id="rbq" autocomplete="off" placeholder="Add a player from another school"></label><div id="rbr" class="rbr"></div><p class="ctxnote keep"><a href="#ratings" data-mid="1">Best players outside the big leagues</a></p>'
-      +(rbWrite(D,B)?'<div class="rbb"><button type="button" class="cap" data-rbs="1">Copy a link to this team</button><button type="button" class="cap" data-rbz="1">Start over</button></div>':'')
+      +'<div class="rbb"><button type="button" class="cap" data-rbs="1">Copy a link to this team</button><button type="button" class="cap" data-rbz="1">Start over</button></div>'
       +(B.add.length?'<h3 class="rbh">Added</h3><ul class="rb">'+B.add.map(function(m){return row(m,1);}).join('')+'</ul>':'')
       +'<h3 class="rbh">On the team now: tap who’s back</h3><div class="rbt" aria-hidden="true"><span>Minutes</span><span>Points added</span></div><ul class="rb">'+young.map(function(m){return row(m);}).join('')+'</ul>'+(old.length?'<h3 class="rbh">Seniors: tap one who gets another year</h3><ul class="rb">'+old.map(function(m){return row(m);}).join('')+'</ul>':'')
       +(P.open?'<p class="ctxnote keep">'+P.open+' open '+(P.open===1?'spot is':'spots are')+' filled with the kind of player this team usually gets.</p>':'')+'</section>';
-    return h+rbPast(a[1],r)+how('How good is it?',['We rebuilt 3,573 past teams, giving it the men who ended up on each roster and only what was known the December before. The typical miss was 4.8 points. Going by the team’s rating alone it was 6.1. The players’ own ratings move more over a summer than minutes do, so that is where most of the miss comes from.','<b>The change is what it does best.</b> When the men a team brought in should have added 10 points, they added about 11. When the men it lost should have cost 10, it lost about 10. Late in a season it gets a little better.','<b>It can’t judge one freshman.</b> We tested that and it failed, so recruits aren’t in it. Neither are junior college players or anyone from abroad.','Each man’s rating is his own forecast for next season, for a team this good. Minutes are shared out among whoever is on the roster, 200 a game. Add three point guards and it won’t object: it doesn’t know positions, injuries or who gets along. The model’s view, not a verdict.']);
+    if(rbWrite(D,B)!==(S.rbh||''))setTimeout(function(){if(RBD.team===r.id&&location.hash==='#team-'+r.id+'/'+IDX.current+'/build')rbAddr();},0);   // back on a team he already changed
+    if(RBF){var to=RBF;RBF=null;pending.push(function(){var e=$('#view '+to);if(e)e.focus({preventScroll:true});});}
+    return h+rbPast(a[1],r)+how('How good is it?',['We rebuilt 3,573 past teams, giving it the men who ended up on each roster and only what was known the December before. The typical miss was 4.8 points. Going by the team’s rating alone it was 6.1. The players’ own ratings move more over a summer than minutes do, so that is where most of the miss comes from.','<b>The change is what it does best.</b> When the men a team brought in should have added 10 points, they added about 11. When the men it lost should have cost 10, it lost about 10. One star alone is less sure: the best transfer has added about 8 for every 10 we said.','<b>It can’t judge one freshman.</b> We tested that and it failed, so recruits aren’t in it. Neither are junior college players or anyone from abroad.','Each man’s rating is his own forecast for next season, for a team this good. Minutes are shared out among whoever is on the roster, 200 a game. Add three point guards and it won’t object: it doesn’t know positions, injuries or who gets along. The model’s view, not a verdict.']);
   });
 }
 /* how close it came on this team, every finished season (research/cbb-next/roster/past.py) */
+/* the address always holds the roster on the page, so a reload or a copied address brings it back */
+function rbAddr(){S.rbh=rbWrite(RBD.D,S.rb);lastHash='team-'+RBD.team+'/'+IDX.current+'/build'+(S.rbh?'/'+S.rbh:'');history.replaceState(null,'','#'+lastHash);}
 function rbPast(Q,r){
-  var L=Q&&Q.teams[r.id];if(!L)return '';
+  var L=Q&&Q.teams[r.id];if(!L||L.length<3)return '';
   var v=[].concat.apply([],L.map(function(x){return [x[1],x[2]];})),lo=Math.min.apply(null,v)-2,hi=Math.max.apply(null,v)+2,at=function(x){return (100*(x-lo)/(hi-lo)).toFixed(1);},miss=L.reduce(function(s,x){return s+Math.abs(x[2]-x[1]);},0)/L.length;
   return '<section class="card full"><div class="hd"><h2>How close has it been on '+esc(r.name)+'?</h2></div><div class="ny"><div><small>Typical miss on them</small><strong>'+num(miss)+'</strong></div><div><small>On every team</small><strong>'+num(Q.miss)+'</strong></div><div><small>Within 10, every team</small><strong>'+Math.round(Q.within[10])+'%</strong></div></div>'
     +'<div class="pst ph" aria-hidden="true"><span></span><span><i class="sd"></i> said <i class="ws"></i> was</span><span>Said</span><span>Was</span></div><ul class="psl">'+L.map(function(x){var a=at(Math.min(x[1],x[2])),b=at(Math.max(x[1],x[2]));return '<li class="pst"><span>'+esc(x[0])+'</span><span class="trk" aria-hidden="true"><b style="left:'+a+'%;width:'+(b-a).toFixed(1)+'%"></b><i class="sd" style="left:'+at(x[1])+'%"></i><i class="ws" style="left:'+at(x[2])+'%"></i></span><span>'+sg(x[1])+'</span><strong>'+sg(x[2])+'</strong></li>';}).join('')+'</ul>'
     +'<p class="ctxnote keep">Points of team rating. Each season was worked out from the seasons before it, as of December. We gave it the men who ended up on the roster, which nobody knows in advance.</p></section>';
 }
-var CLS2={Fr:'Freshman',So:'Sophomore',Jr:'Junior',Sr:'Senior',Gr:'Graduate'},RBD=null;
+var CLS2={Fr:'Freshman',So:'Sophomore',Jr:'Junior',Sr:'Senior',Gr:'Graduate'},RBD=null,RBF=null;
 document.addEventListener('click',function(e){
   if(e.target.closest('[data-mid]')){S.rconf='mid';S.rpos='left';S.rkey='prtg';S.season=IDX.current;return;}
   var t=e.target.closest('[data-rb],[data-rbx],[data-rba],[data-rbs],[data-rbz]');if(!t||!S.rb)return;var d=t.dataset,i;
-  if(d.rbs){var u=location.origin+location.pathname+'#team-'+S.rb.team+'/'+IDX.current+'/build/'+rbWrite(RBD.D,S.rb),ok=function(){t.textContent='Link copied';},no=function(){history.replaceState(null,'',u);t.textContent='Copy it from the address bar';};
-    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,no);else no();return;}
-  if(d.rbz){S.rb=null;S.rbh='';history.replaceState(null,'','#team-'+RBD.team+'/'+IDX.current+'/build');}
-  else if(d.rb)S.rb.on[d.rb]=S.rb.on[d.rb]?0:1;
-  if(d.rbx&&(i=S.rb.add.indexOf(d.rbx))>=0)S.rb.add.splice(i,1);
-  if(d.rba&&S.rb.add.indexOf(d.rba)<0&&S.rb.add.length<8)S.rb.add.push(d.rba);
+  if(d.rbs){var no=function(){t.textContent='Copy it from the address bar';};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(location.href).then(function(){t.textContent='Link copied';},no);else no();return;}
+  if(d.rbz)S.rbs[RBD.team]=S.rb=rbRead(RBD.D,RBD.team,'');
+  if(d.rb)S.rb.on[d.rb]=S.rb.on[d.rb]?0:1;
+  if(d.rbx&&(i=S.rb.add.indexOf(d.rbx))>=0){S.rb.add.splice(i,1);RBF='[data-rbz]';}
+  if(d.rba&&S.rb.add.indexOf(d.rba)<0&&S.rb.add.length<8){S.rb.add.push(d.rba);RBF='[data-rbx="'+CSS.escape(d.rba)+'"]';}
+  rbAddr();
   render();
 });
 document.addEventListener('input',function(e){
   if(e.target.id!=='rbq'||!RBD)return;var v=fold(e.target.value.trim()),R=$('#rbr');
+  if(S.rb.add.length>7){R.innerHTML='<p class="ctxnote keep">Eight is the most you can add. Take one out first.</p>';return;}
   R.innerHTML=v.length<2?'':RBD.d.players.filter(function(p){return RBD.D.men[p[C.id]]&&RBD.D.men[p[C.id]][0]!==RBD.team&&S.rb.add.indexOf(p[C.id])<0&&fold(p[C.name]).indexOf(v)>=0;}).sort(function(a,b){return RBD.D.men[b[C.id]][2]-RBD.D.men[a[C.id]][2];}).slice(0,6).map(function(p){var g=project(RBD.D,RBD.team,RBD.ids.concat(p[C.id])).net-RBD.net;return '<button type="button" data-rba="'+esc(p[C.id])+'"><span><b>'+esc(p[C.name])+'</b><small>'+esc(tname(p[C.team]))+' · '+esc(CLS2[p[C.cls]]||'')+'</small></span><strong>'+sg(g)+'</strong></button>';}).join('')||'<p class="ctxnote keep">Nobody by that name at another D1 school with a forecast.</p>';
 });

@@ -608,7 +608,7 @@ document.addEventListener('change',function(e){
   if(id==='pool'){S.pool=v;render();}
   if(id==='hseason'){S.season=v;render();}
   if(id==='mview'){S.mview=v;S.mwho=v==='wins'?'bubble':'all';S.msort=null;S.tmore=false;render();}
-  if(id==='rbto'&&v){var who=location.hash.slice(8).split('/')[0];location.hash='team-'+v+'/'+IDX.current+'/build/'+who;}
+  if(id==='rbto'&&v){var who=location.hash.slice(8).split('/')[0],B=S.rbs&&S.rbs[v];if(B&&B.add.indexOf(who)<0&&B.add.length<8)B.add.push(who);location.hash='team-'+v+'/'+IDX.current+'/build/'+(B?rbWrite(RBD.D,B):who);}
   if(id==='rclass'){S.rclass=v;S.rmore=null;render();}
   if(id==='mwho'||id==='trl'){S[id]=v;S.tmore=false;if(id==='mwho'&&v==='bubble')S.msort='in';render();}
   if(id==='pseason'||id==='tseason'){var at=location.hash.split('/');location.hash=at[0]+'/'+v+(at[2]?'/'+at[2]:'');}   // the same tab, another season

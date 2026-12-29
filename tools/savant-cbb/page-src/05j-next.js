@@ -12,9 +12,9 @@ function how(title,ps){return '<details class="posn"><summary>'+title+'</summary
 
 /* March: every team's odds, from the rest of the season played out 100,000 times */
 var MV=[['odds','Tournament odds',[['in','Makes it'],['s16','Sweet 16'],['f4','Final Four'],['title','Title']]],
-  ['league','Conference race',[['proj_w','Wins'],['league_first','Wins it'],['league_title','Wins tourney']]],
+  ['league','Conference race',[['proj_w','Wins'],['league_first','Finish first'],['league_title','Win tourney']]],
   ['wins','Wins they need',[['n50','Coin flip'],['n90','Safe']]],
-  ['resume','Whose record is best',[['wab','Wins above a bubble team']]]];
+  ['resume','Whose record is best',[['wab','Wins above bubble']]]];
 function vMarch(){
   return Promise.all([NX('march'),NX('wins').catch(function(){return null;})]).then(function(a){
     var D=a[0],W=a[1]&&a[1].season===D.season?a[1].teams:null,K=nxOf(D),MVS=MV.filter(function(x){return x[0]!=='wins'||W;}),v=MVS.filter(function(x){return x[0]===S.mview;})[0]||MVS[0],cols=v[2],key=v[0]==='wins'?'in':cols.some(function(c){return c[0]===S.msort;})?S.msort:cols[v[0]==='odds'?3:v[0]==='league'?1:0][0];
@@ -24,7 +24,7 @@ function vMarch(){
     var rows=all.filter(function(r){return (S.tconf==='all'||String((TEAMS[r[0]]||{}).conf)===S.tconf)&&(!bub||r[K.in]>=25&&r[K.in]<=75);}),n=S.tmore?rows.length:Math.min(40,rows.length);
     var cell=function(c,r){if(v[0]==='wins')return '<td class="r wn">'+winsTo(W[r[0]],c[0])+'</td>';var x=r[K[c[0]]],t=c[0]==='proj_w'?chip(0,Math.round(x)):c[0]==='wab'?'<span class="hc" style="background:'+col(Math.max(2,Math.min(98,50+13*x)))+';color:'+inkOn(col(Math.max(2,Math.min(98,50+13*x))))+'">'+sg(x)+'</span>':chip(x,pctTxt(x));return '<td class="r'+(c[0]===key?' by':'')+'">'+t+'</td>';};
     var line={};D.rows.filter(function(r){return r[K.in]>=50&&r[K.seed];}).sort(function(a,b){return a[K.seed]-b[K.seed];}).forEach(function(r,i){line[r[0]]=1+Math.floor(i/4);});   // seeds handed out in order, four to a line
-    var meta=function(r){return v[0]==='wins'?winsMeta(W[r[0]],r[K.now_w],r[K.now_l]):v[0]==='league'?Math.round(r[K.w_lo])+' to '+Math.round(r[K.w_hi])+' wins':v[0]==='resume'?r[K.now_w]+'–'+r[K.now_l]+' vs D1':r[K.now_w]+'–'+r[K.now_l]+(line[r[0]]?', '+line[r[0]]+' seed':r[K.in]===0&&r[K.league_title]>0?', can’t yet':'');};
+    var meta=function(r){return v[0]==='wins'?r[K.in]===0&&r[K.league_title]>0&&!W[r[0]].pct.some(function(x){return x>0;})?r[K.now_w]+'–'+r[K.now_l]+', can’t yet':winsMeta(W[r[0]],r[K.now_w],r[K.now_l]):v[0]==='league'?Math.round(r[K.w_lo])+' to '+Math.round(r[K.w_hi])+' wins':v[0]==='resume'?r[K.now_w]+'–'+r[K.now_l]+' vs D1':r[K.now_w]+'–'+r[K.now_l]+(line[r[0]]?', '+line[r[0]]+' seed':r[K.in]===0&&r[K.league_title]>0?', can’t yet':'');};
     var h='<div class="ap">'+pageTop('predictions','predictions/march',{why:'<wce-why k="cbb.march"></wce-why>'});
     h+='<section class="lst"><div class="lens" aria-hidden="true"><i></i></div><div class="lh"><div>'+bigPick('mview','What to show',MVS.map(function(x){return '<option value="'+x[0]+'"'+(x===v?' selected':'')+'>'+x[1]+'</option>';}).join(''))+'<p>'+(v[0]==='resume'?'Wins more than a bubble team would have against the same schedule':v[0]==='wins'?'Wins over D1 teams before the league tournament that make it 50% and 90% likely they get in':n0(D.sims)+' ways the rest of the season could go')+'. Through '+esc(dateShort(D.through))+'.</p></div></div><div class="flt">'
       +pick('mwho','Teams',[['all','Every team'],['bubble','On the bubble']],bub?'bubble':'all')+pick('tconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c)];})),S.tconf)+'</div>'
@@ -109,7 +109,7 @@ function nextTab(X,T,p,d,i,sn){
       +T.show.map(function(s,k){var t=TRL[s],a=m[6][k],f=function(v){return s==='prtg'?sg(v):v.toFixed(t[3]);};return '<div role="row"><span role="cell">'+t[0]+'</span><span role="cell">'+(M.ok(a)?f(a):'—')+'</span><span role="cell"><b>'+f(o[s][0])+'</b></span><span role="cell" class="rgc">'+rangeBar(o[s][1],o[s][0],o[s][2],t[1],t[2],a)+'<small>'+f(o[s][1])+' to '+f(o[s][2])+'</small></span></div>';}).join('')
       +'</div><p class="ctxnote keep">Built from 5,888 players who changed schools. It leans on last season too, and assumes a regular role there: if nobody at that level wants him, expect less.</p><h3 class="rbh">Put him on a team</h3><div class="ctrls trc">'+pick('rbto','Team',[['','Choose a team']].concat(Object.keys(TEAMS).filter(function(t){return TEAMS[t].now&&t!==String(p[C.team]);}).map(function(t){return [t,tname(t)];}).sort(function(a,b){return a[1].localeCompare(b[1]);})),'')+'</div><p class="ctxnote keep">See how much better they would be next season with him.</p></section>';}
   // hot streak
-  if(x.form){var F=x.form,one=function(l,b,a,r){var u=Math.abs(r)<0.3?'about the same':(r>0?'up ':'down ')+Math.abs(r).toFixed(1);return '<tr><td>'+l+'</td><td class="r">'+num(b)+'</td><td class="r">'+num(a)+'</td><td class="r"><b>'+u+'</b></td></tr>';};
+  if(x.form){var F=x.form,one=function(l,b,a,r){var u=num(b+r);return '<tr><td>'+l+'</td><td class="r">'+num(b)+'</td><td class="r">'+num(a)+'</td><td class="r"><b>'+u+'</b></td></tr>';};
     h+='<section class="card full"><div class="hd"><h2>Will his last five games last?<wce-why k="cbb.form"></wce-why></h2></div><table class="tbl"><thead><tr><th></th><th class="r">Before</th><th class="r">Last five</th><th class="r">Expect from here</th></tr></thead><tbody>'+one('Points a game',F[3],F[4],F[5])+one('Minutes a game',F[0],F[1],F[2])+'</tbody></table><p class="ctxnote keep">About half of a jump in points lasts, and most of a jump in minutes. A hot three-point stretch doesn’t: the hottest shooters go right back to average.</p></section>';}
   return h;
 }
