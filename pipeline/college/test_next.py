@@ -1,14 +1,16 @@
 """test_next.py: the morning rebuild of March odds, wins needed, best games and the rest (next_refresh.py). The odds add up, the same inputs give the
 same bytes, and the gate stops what it should and then writes nothing.
 
-    python3 test_next.py        about three minutes, committed files only; the rest of the season is made up here, nothing is written
+    python3 test_next.py        two to three minutes, committed files only; the rest of the season is made up here, nothing is written
 """
 import copy
 import datetime as dt
+import functools
 import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import next_data as D                       # first: it keeps numpy to one thread
 import numpy as np
@@ -51,6 +53,13 @@ class Morning(unittest.TestCase):
         cls.docs["made"] = N.made(D.NOW, *N.roster(D.NOW))
         cls.docs["portal"] = dict(N.K.docs(D.NOW, D.logs(D.NOW).date.max().date().isoformat())["portal"], through=cls.here["through"])
         N.D.logs = now
+
+    @staticmethod
+    @functools.lru_cache(None)
+    def model():
+        """The Predictions tab's own model on the games before TODAY, built once: half a minute each time."""
+        gm, lg = D.F.games(D.NOW), D.F.logs(D.NOW)
+        return M.PR.Model(D.NOW, TODAY, S=D.F.Season(D.NOW, gm=gm[gm.date < str(TODAY)].reset_index(drop=True), lg=lg[lg.date < str(TODAY)].reset_index(drop=True)))
 
     def bad(self, change, old=None, sched=None, today=TODAY):
         """The gate's reasons after a change to the new files, against the same files unchanged."""
@@ -118,13 +127,16 @@ class Morning(unittest.TestCase):
     def test_a_man_who_missed_one_game_is_not_out_until_april(self):
         """The same two teams on the same floor, five days, two weeks and two months away: the points for men who sat out the last game count in full, by half, and not at all."""
         self.assertEqual(M.still_out([-1, 0, 6, 7, 20, 21, 70]).tolist(), [1., 1., 1., .5, .5, 0., 0.])
-        gm, lg = D.F.games(D.NOW), D.F.logs(D.NOW)
-        m = M.PR.Model(D.NOW, TODAY, S=D.F.Season(D.NOW, gm=gm[gm.date < str(TODAY)].reset_index(drop=True), lg=lg[lg.date < str(TODAY)].reset_index(drop=True)))
+        m = self.model()
         out = pd.Series({t: m.S.lineups.of(t, str(TODAY))[2] for t in sorted(D.league(D.NOW))}) * m.L["w"]["sat_out"]
         short, full = out.idxmin(), out.idxmax()
         self.assertLess(out[short], out[full] - 1, "a team far short last time, and one that was not")
         g = pd.DataFrame([dict(gid=str(i), start=f"{TODAY + dt.timedelta(d)}T23:00Z", date=pd.Timestamp(TODAY + dt.timedelta(d)), home=short, away=full, neutral=0) for i, d in enumerate((5, 14, 60))])
-        st, x = M.known(D.NOW, str(TODAY), g)
+        def season(s, gm, lg):                      # the season and the model known() would build are the ones model() has: checked, not built again
+            self.assertEqual((s, len(gm), len(lg)), (D.NOW, sum(D.F.games(D.NOW).date < str(TODAY)), sum(D.F.logs(D.NOW).date < str(TODAY))))
+            return m.S
+        with mock.patch.object(M.F, "Season", season), mock.patch.object(M.PR, "Model", lambda s, d, S: m if (s, d, S) == (D.NOW, TODAY, m.S) else None):
+            st, x = M.known(D.NOW, str(TODAY), g)
         near, mid, far = x.mu
         self.assertAlmostEqual(far - near, out[full] - out[short], delta=.11)                       # the margins are rounded to a tenth first
         self.assertAlmostEqual(mid - near, (out[full] - out[short]) / 2, delta=.11)
@@ -269,11 +281,8 @@ class Morning(unittest.TestCase):
 
     def test_odds_and_predictions_are_one_model(self):
         """The odds are run on the Predictions tab's own chance for every game."""
-        import predictions as PR
-        gm, lg = D.F.games(D.NOW), D.F.logs(D.NOW)                             # its files, cut on the same day as this one's
-        S = D.F.Season(D.NOW, gm=gm[gm.date < str(TODAY)].reset_index(drop=True), lg=lg[lg.date < str(TODAY)].reset_index(drop=True))
         games, _ = M.coming(self.sched, D.NOW, str(TODAY))
-        said = PR.Model(D.NOW, TODAY, S=S).predict(games.assign(gid=games.gid.astype(str)).to_dict("records"))
+        said = self.model().predict(games.assign(gid=games.gid.astype(str)).to_dict("records"))
         b = self.docs["big-games"]
         rows = [dict(zip(b["cols"], r)) for k in ("field", "league") for r in b[k]]
         self.assertGreater(len(rows), 10)
@@ -529,11 +538,12 @@ class Morning(unittest.TestCase):
         played = dict(x, gid=D.games(D.NOW).gid.iloc[-1])
         games, first = M.coming(self.sched + [played], D.NOW, str(TODAY))
         self.assertEqual((first, played["gid"] in set(games.gid)), (f"{Y + 1}-02-27", False), "still held once the site has it")
-        names = [(N.M, "docs"), (N.K, "docs"), (N.R, "docs"), (N.S, "docs"), (N, "headed"), (N, "translate"), (N, "twins")]           # only which files are made is asked here
+        names = [(N.M, "docs"), (N.K, "docs"), (N.R, "docs"), (N.S, "docs"), (N.W, "docs"), (N, "headed"), (N, "translate"), (N, "twins"), (N, "best_games"), (N, "made"), (N, "roster")]           # only which files are made is asked here
         real = [getattr(m, k) for m, k in names]
         N.M.docs, N.K.docs = lambda *a, **k: {"march": {}, "wins": {}, "big-games": {}}, lambda *a: {"portal": {}}
-        N.R.docs = N.S.docs = lambda *a: {}
-        N.headed = N.translate = N.twins = lambda *a: {}
+        N.R.docs = N.S.docs = N.W.docs = lambda *a: {}
+        N.headed = N.translate = N.twins = N.best_games = N.made = lambda *a: {}
+        N.roster = lambda *a: ({}, {})
         try:
             self.assertIn("march", N.build(D.NOW, dt.date(Y + 1, 2, 26), self.sched + [x])[0])
             new, held = N.build(D.NOW, dt.date(Y + 1, 2, 27), self.sched + [x])

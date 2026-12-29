@@ -173,9 +173,15 @@ jobs:
           npm run check:positions || bad=1
           npm run check:cbb-positions || bad=1
           npm run check:cbb-copies || bad=1
-          npm run check:cbb-forecast || bad=1
-          npm run check:cbb-predictions || bad=1
-          python3 -W ignore pipeline/college/test_next.py || bad=1
+          # The three long ones run side by side: one after another they took the job past its 35 minutes (Dec 29 2026, B598).
+          # Each has its own log, printed whole, and its own say in whether the step fails.
+          npm run check:cbb-forecast > "$RUNNER_TEMP/a.log" 2>&1 & a=$!
+          npm run check:cbb-predictions > "$RUNNER_TEMP/b.log" 2>&1 & b=$!
+          python3 -W ignore pipeline/college/test_next.py > "$RUNNER_TEMP/c.log" 2>&1 & c=$!
+          wait $a || bad=1
+          wait $b || bad=1
+          wait $c || bad=1
+          cat "$RUNNER_TEMP"/{a,b,c}.log
           python3 -W ignore pipeline/college/test_player_rating.py || bad=1
           python3 -W ignore pipeline/college/test_rating_proof.py || bad=1
           python3 -W ignore tools/ops/job_starter_test.py || bad=1
