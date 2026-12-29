@@ -11,6 +11,7 @@
     "publish-article": "node scripts/publish-article.mjs",
     "publish-rich-article": "node scripts/publish-rich-article.mjs",
     "newsletter-draft": "node scripts/newsletter-draft.mjs",
+    "check:film-room": "node --test tools/film-room/check.mjs",
     "check:loader": "node --test tools/loader/check.mjs",
     "check:why": "node --test tools/why/check.mjs",
     "check:forms": "node --test tools/forms/check.mjs",

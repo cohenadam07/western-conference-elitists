@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Film Room preview | Western Conference Elitists</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600&display=swap">
+<script src="/wce-load.js"></script>
+<style>
+:root{--ground:#EEF1F5;--surface:#FFF;--raised:#F4F6F9;--active:#E2E7EE;--border:#E1E5EB;--control:#C7CED8;--text:#131416;--muted:#555B65;--hue:#22395A;--gold:#C2A263;--made:#22395A;--courtbg:#F7F8FA;--courtline:#D3D8DF;--warn:#7A4E05;--warnbg:#FFF6E3;--ok:#1E6440;
+--font:'IBM Plex Sans',system-ui,-apple-system,sans-serif;--fig:'IBM Plex Mono',ui-monospace,Menlo,monospace;--brand:'Newsreader',Georgia,serif;color-scheme:light}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--text);font:15px/1.45 var(--font)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0 8px}
+header.top a{color:var(--hue);font-weight:600;text-decoration:none;font-size:14px;padding:8px 0}
+.tag{font-size:12px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:3px 8px}
+h1{font:600 26px/1.15 var(--brand);margin:0}
+.game{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin:0 0 12px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
+.game p{margin:0;color:var(--muted);font-size:14px}
+.left{display:contents}   /* so the player stays pinned while the numbers scroll under it */
+.film{position:sticky;top:0;z-index:5;background:var(--ground);margin:0 -16px;padding-bottom:8px}
+.screen{position:relative;aspect-ratio:16/9;background:#0B0E13}
+.screen iframe,.screen>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 16px 0}
+.bar .now{flex:1;min-width:0}
+.bar .now b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .now span{color:var(--muted);font-size:13px}
+.btn{min-height:44px;min-width:44px;border:1px solid var(--control);background:var(--surface);border-radius:6px;padding:0 14px;font-weight:600;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}.btn.main{background:var(--hue);border-color:var(--hue);color:#fff}
+.play{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:8px 0 12px}
+.play p{margin:0}.play .d{font-weight:600}.play .m{color:var(--muted);font-size:13px;margin-top:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.state{font-size:13px;font-weight:600}.state.est{color:var(--warn)}.state.set{color:var(--ok)}
+.lnk{color:var(--hue);font-size:14px;font-weight:600;min-height:40px;display:inline-flex;align-items:center;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
+label.ck{display:inline-flex;gap:8px;align-items:center;min-height:40px;font-size:14px}label.ck input{width:20px;height:20px;accent-color:var(--hue)}
+.fix{border-top:1px solid var(--border);margin-top:10px;padding-top:12px}
+.fix p+p{margin-top:6px}.fix input{width:92px;min-height:44px;border:1px solid var(--control);border-radius:6px;padding:0 10px;font:500 18px var(--fig)}
+.fix select,.pick select{min-height:44px;border:1px solid var(--control);border-radius:6px;padding:0 10px;background:var(--surface);max-width:100%}
+.msg{font-size:14px;font-weight:600;min-height:20px}
+.tabs,.team{display:flex;gap:4px}
+.tabs{border-bottom:1px solid var(--control);margin-bottom:12px}
+.tabs button{flex:1;min-height:44px;border:0;background:none;font-weight:600;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;padding:0 4px}
+.tabs button[aria-selected=true]{color:var(--text);border-color:var(--hue)}
+.team{margin-bottom:12px;background:var(--active);border-radius:8px;padding:3px}
+.team button{flex:1;min-height:40px;border:0;border-radius:6px;background:none;font-weight:600;font-size:14px}
+.team button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 2px rgba(20,26,32,.16)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:10px}
+.man{padding:10px 12px}
+.man h3{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:15px;font-weight:600}
+.man h3 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:auto}
+.face{width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:top;color:#fff;font:600 12px/36px var(--font);text-align:center;flex:none;overflow:hidden;background:var(--active)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.stats button{min-height:48px;border:0;border-radius:6px;background:var(--raised);padding:4px 2px;text-align:center}
+.stats button:hover:not(:disabled):not([aria-pressed=true]){background:var(--active)}
+.stats button[aria-pressed=true]{background:var(--hue);color:#fff}.stats button[aria-pressed=true] span{color:#fff}
+.stats button:disabled{cursor:default;color:#6B717B}
+.stats b{display:block;font:500 16px/1.2 var(--fig)}.stats span{font-size:12px;color:var(--muted)}
+.pick{margin-bottom:10px;display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
+svg.court{display:block;width:100%;max-width:520px;margin:0 auto;border-radius:8px}
+svg.court .bg{fill:var(--courtbg)}svg.court .ln{fill:none;stroke:var(--courtline);stroke-width:2}
+.dot{cursor:pointer;stroke:var(--made);stroke-width:2.5;fill:#fff}.dot.in{fill:var(--made)}.dot.on{stroke:var(--gold);stroke-width:5}
+.key{text-align:center;font-size:13px;color:var(--muted);margin:6px 0 10px}
+.zones{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.zones button,.unit,.clip{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:6px;min-height:48px;padding:8px 12px}
+.zones button{justify-content:space-between}.zones b,.unit b,.clip b{font:500 15px var(--fig);white-space:nowrap}
+.zones button[aria-pressed=true],.unit[aria-pressed=true],.clip[aria-current=true]{border-color:var(--hue);box-shadow:inset 3px 0 0 var(--hue)}
+.zones button:disabled{color:#6B717B;cursor:default}
+.unit,.clip{margin-bottom:6px}.unit span:first-child,.clip .t{flex:1;min-width:0}
+.unit small,.clip small{display:block;color:var(--muted);font-size:13px}
+.clip .n{font:500 13px var(--fig);color:var(--muted);width:58px;flex:none}
+.note{color:var(--muted);font-size:13px;margin:4px 0 12px}
+.fail{position:absolute;inset:0;color:#fff;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:20px}.fail a{color:#fff}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);margin-top:28px;padding-top:12px}footer p{margin:0 0 6px}footer a{color:var(--hue)}
+@media(min-width:960px){
+ .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+ .left{display:block;position:sticky;top:12px}.film{position:static;margin:0}.screen{border-radius:8px;overflow:hidden}.bar{padding:10px 0 0}h1{font-size:32px}
+}
+@media(max-width:959px){#floor,.ck{display:none!important}.play{padding:10px 14px;margin:0 0 8px}.play .row{margin-top:2px;gap:4px 14px}}
+@media(max-height:480px) and (max-width:959px){.film{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a href="/cbb-savant">WCE CBB Savant</a><span class="tag">Preview, not live</span></header>
+<wce-loading boot for="home" label="Loading the film room" kind="title court rows">Loading the film room</wce-loading>
+<main id="app" hidden>
+ <div class="game"><h1 id="score"></h1><p id="when"></p></div>
+ <div class="cols">
+  <div class="left">
+   <div class="film">
+    <div class="screen" id="screen"><div id="yt"></div></div>
+    <div class="bar"><button class="btn" id="prev" aria-label="Previous clip">Prev</button><div class="now" aria-live="polite"><b id="what"></b><span id="count"></span></div><button class="btn main" id="next" aria-label="Next clip">Next</button></div>
+   </div>
+   <section class="play" aria-label="This play">
+    <p class="d" id="desc"></p><p class="m" id="meta"></p><p class="m" id="floor"></p>
+    <div class="row"><span class="state" id="state"></span><button class="lnk" id="fixit" aria-expanded="false" aria-controls="fix">Fix the time</button><a class="lnk" id="out" target="_blank" rel="noopener">YouTube</a></div>
+    <div class="fix" id="fix" hidden>
+     <p><b>Pause while the game clock is running, then type what it says.</b></p>
+     <p class="m">One clock reading corrects every play up to the next long stoppage.</p>
+     <div class="row"><button class="btn" data-jump="-60">−1 min</button><button class="btn" data-jump="-10">−10 s</button><button class="btn" data-jump="10">+10 s</button><button class="btn" data-jump="60">+1 min</button></div>
+     <form class="row" id="fixform"><label class="vh" for="half">Half</label><select id="half"><option value="1">1st half</option><option value="2">2nd half</option></select><label class="vh" for="clock">Game clock</label><input id="clock" inputmode="text" autocomplete="off" placeholder="15:32" maxlength="5"><button class="btn main">Set</button></form>
+     <p class="msg" id="msg" role="status"></p>
+     <div class="row"><button class="lnk" id="copy">Copy my times</button><button class="lnk" id="clear">Clear my times</button></div>
+    </div>
+    <div class="row"><label class="ck"><input type="checkbox" id="auto" checked>Play the next clip by itself</label></div>
+   </section>
+  </div>
+  <div class="right">
+   <div class="tabs" role="tablist"><button role="tab" data-tab="men">Players</button><button role="tab" data-tab="shots">Shots</button><button role="tab" data-tab="units">Lineups</button><button role="tab" data-tab="clips">Clips</button></div>
+   <div class="team" id="team" role="group" aria-label="Team"></div>
+   <div id="panel" role="tabpanel"></div>
+  </div>
+ </div>
+ <footer id="foot"></footer>
+</main>
+</div>
+<script>
+(function(){
+'use strict';
+var GAME='401920685',KEY='wce-film-'+GAME,D,P,yt,ready=false,cur=-1,list=[],filt=null,tab='men',side=0,who='',win=null,anchors=[],mine=[],pending=false;
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function half(h){return h===1?'1st half':'2nd half';}
+
+/* ---------- where a play is in the video ----------
+   D.line holds the game clock and a first guess for every play. A reading ("the clock says 15:32 at this second")
+   moves its own stretch, and everything after it until the next reading. */
+function guessAt(h,c){
+  var a=null,b=null;D.line.forEach(function(l){if(l[0]!==h)return;if(l[1]>=c&&(!a||l[1]<a[1]))a=l;if(l[1]<=c&&!b)b=l;});
+  if(!a)a=b;if(!b)b=a;if(a[1]===b[1])return {t:a[2],s:a[3]};
+  // between two plays the clock runs live up to the later one, so count back from it
+  var t=b[2]-(a[1]===b[1]?0:(c-b[1]));return {t:Math.max(a[2],t),s:a[3]===b[3]||t-a[2]<0?a[3]:b[3]};
+}
+function build(all){return all.map(function(x){var g=guessAt(x[0],x[1]);return {h:x[0],c:x[1],v:x[2],g:g.t,s:g.s,off:x[2]-g.t};}).sort(function(a,b){return a.g-b.g;});}
+function inVideo(p){
+  var A=anchors;if(!A.length)return p.t;
+  var a=null,b=null;A.forEach(function(x){if(x.g<=p.t)a=x;else if(!b)b=x;});
+  if(b&&b.s===p.s){if(!a||a.s!==p.s)return p.t+b.off;return p.t+a.off+(b.off-a.off)*(p.t-a.g)/((b.g-a.g)||1);}
+  return p.t+(a||b).off;
+}
+function checked(s){return anchors.some(function(a){return a.s===s;});}
+function windowOf(p){
+  var t=inVideo(p),ok=checked(p.s),pre=p.k==='ft'?4:p.k==='fg'?9:7,post=p.k==='ft'?6+8*p.fta:4;
+  if(!ok){pre+=14;post+=14;}
+  return [Math.max(0,t-pre),Math.min(D.video.length,t+post)];
+}
+
+/* ---------- filters ---------- */
+var STAT={pts:['Points',function(p,i){return p.p===i&&p.pts>0;}],fg:['Shots',function(p,i){return p.p===i&&p.k==='fg';}],tp:['Threes',function(p,i){return p.p===i&&p.v===3;}],
+ ft:['Free throws',function(p,i){return p.p===i&&p.k==='ft';}],reb:['Rebounds',function(p,i){return p.p===i&&p.k==='reb';}],ast:['Assists',function(p,i){return p.a===i;}],
+ stl:['Steals',function(p,i){return p.p===i&&p.k==='stl';}],blk:['Blocks',function(p,i){return p.p===i&&p.k==='blk';}],tov:['Turnovers',function(p,i){return p.p===i&&p.k==='tov';}]};
+function setFilter(f,go){filt=f;win=null;list=P.filter(f.test);cur=0;draw();if(go)play(0);else show();}
+function everything(){return {id:'all',name:'Every play',test:function(){return true;}};}
+
+/* ---------- the player ---------- */
+function play(i){
+  if(!list[i])return;cur=i;show();mark();
+  var w=win=windowOf(list[i]);
+  pending=!ready;if(ready){yt.loadVideoById({videoId:D.video.id,startSeconds:w[0]});}
+}
+function tick(){
+  if(!ready||!win||!yt.getPlayerState||yt.getPlayerState()!==1)return;
+  var t=yt.getCurrentTime();
+  if(t>=win[1]&&t<win[1]+3){if($('auto').checked&&$('fix').hidden&&cur<list.length-1)play(cur+1);else{win=null;yt.pauseVideo();}}
+}
+function failed(code){
+  var p=list[cur],s=Math.floor(p?windowOf(p)[0]:0);ready=false;
+  $('screen').innerHTML='<div class="fail"><b>YouTube would not play this video here'+(code?' (code '+code+')':'')+'.</b><a href="https://www.youtube.com/watch?v='+D.video.id+'&t='+s+'s" target="_blank" rel="noopener">Watch it on YouTube</a></div>';
+}
+window.onYouTubeIframeAPIReady=function(){
+  yt=new YT.Player('yt',{videoId:D.video.id,host:'https://www.youtube-nocookie.com',playerVars:{playsinline:1,rel:0,origin:location.origin,start:Math.floor(windowOf(P[0])[0])},
+    events:{onReady:function(){ready=true;setInterval(tick,250);if(pending)play(cur);},onError:function(e){failed(e.data);}}});
+};
+function api(){var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=function(){failed(0);};document.head.appendChild(s);}
+
+/* ---------- drawing ---------- */
+function show(){
+  var p=list[cur];$('what').textContent=filt.name;$('count').textContent=list.length?'Clip '+(cur+1)+' of '+list.length:'No clips';
+  $('prev').disabled=cur<=0;$('next').disabled=cur>=list.length-1;
+  if(!p){$('desc').textContent='';return;}
+  var ok=checked(p.s),t=D.teams;
+  $('desc').textContent=p.d;
+  $('meta').textContent=half(p.h)+', '+mmss(p.c)+' left. '+t[0][0]+' '+p.sc[0]+', '+t[1][0]+' '+p.sc[1]+'.';
+  $('floor').textContent='On the floor for '+t[D.men[p.p][1]][0]+': '+p.on[D.men[p.p][1]].map(function(i){return D.men[i][3];}).join(', ')+'.';
+  $('state').className='state '+(ok?'set':'est');$('state').textContent=ok?'Time checked':'Estimated time, can be a minute or more off';
+  $('half').value=p.h;$('out').href='https://www.youtube.com/watch?v='+D.video.id+'&t='+Math.floor(windowOf(p)[0])+'s';
+}
+function face(m){var t=D.teams[m[1]],ini=m[2].split(' ').map(function(x){return x[0];}).slice(0,2).join('');
+  return '<span class="face" style="background:'+t[2]+'" data-i="'+esc(ini)+'"><img class="face" style="margin:0" loading="lazy" alt="" width="36" height="36" src="https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/'+m[0]+'.png&w=96&h=70&cb=1"></span>';}
+function press(id){return ' aria-pressed="'+(filt.id===id)+'"';}
+function men(){
+  var K=D.boxKeys,g=function(b,k){return b[K.indexOf(k)];};
+  return D.men.map(function(m,i){if(m[1]!==side)return '';var b=D.box[i];
+    var c=[['pts','PTS',g(b,'pts'),g(b,'pts')],['fg','FG',g(b,'fgm')+'-'+g(b,'fga'),g(b,'fga')],['tp','3PT',g(b,'tpm')+'-'+g(b,'tpa'),g(b,'tpa')],['ft','FT',g(b,'ftm')+'-'+g(b,'fta'),g(b,'fta')],['reb','REB',g(b,'reb'),g(b,'reb')],
+      ['ast','AST',g(b,'ast'),g(b,'ast')],['stl','STL',g(b,'stl'),g(b,'stl')],['blk','BLK',g(b,'blk'),g(b,'blk')],['tov','TO',g(b,'tov'),g(b,'tov')]];
+    return '<div class="card man"><h3>'+face(m)+esc(m[2])+'<small>'+m[5]+' min</small></h3><div class="stats">'+c.map(function(x){return '<button data-stat="'+x[0]+'" data-man="'+i+'"'+press(x[0]+i)+(x[3]?'':' disabled')+' aria-label="'+esc(m[2]+', '+STAT[x[0]][0]+', '+x[2])+'"><b>'+x[2]+'</b><span>'+x[1]+'</span></button>';}).join('')+'</div></div>';}).join('');
+}
+function shotSet(){return P.filter(function(p){return p.k==='fg'&&D.men[p.p][1]===side&&(who===''||p.p===+who);});}
+function court(){
+  var A=22+1.75/12,C=21+7.75/12,B=Math.sqrt(A*A-C*C),xl=((25-C)*10).toFixed(1),xr=((25+C)*10).toFixed(1),yb=((B+5.25)*10).toFixed(1),R=(A*10).toFixed(1);
+  var s='<svg class="court" viewBox="0 0 500 370" role="group" aria-label="Shot chart, basket at the top"><rect class="bg" width="500" height="370"/><g class="ln"><rect x="190" y="1" width="120" height="189"/><circle cx="250" cy="190" r="60"/><line x1="220" y1="40" x2="280" y2="40"/><circle cx="250" cy="52.5" r="7.5"/><path d="M210 52.5 A40 40 0 0 0 290 52.5"/><path d="M'+xl+' 1 L'+xl+' '+yb+' A'+R+' '+R+' 0 0 0 '+xr+' '+yb+' L'+xr+' 1"/></g>';
+  shotSet().forEach(function(p){s+='<circle class="dot'+(p.m?' in':'')+(list[cur]===p?' on':'')+'" data-play="'+P.indexOf(p)+'" cx="'+p.x*10+'" cy="'+(p.y*10+52)+'" r="9"><title>'+esc(p.d)+'</title></circle>';});
+  return s+'</svg>';
+}
+function shots(){
+  var S=shotSet(),h='<div class="pick"><label for="who">Whose shots</label><select id="who"><option value="">All of '+esc(D.teams[side][0])+'</option>'+D.men.map(function(m,i){return m[1]===side?'<option value="'+i+'"'+(String(i)===who?' selected':'')+'>'+esc(m[2])+'</option>':'';}).join('')+'</select></div>';
+  h+=court()+'<p class="key">Filled = made, open = missed. Tap a shot or an area to watch.</p><div class="zones">';
+  Object.keys(D.zones).forEach(function(z){var a=S.filter(function(p){return p.z===z;}),m=a.filter(function(p){return p.m;}).length;h+='<button data-zone="'+z+'"'+press('z'+z+side+who)+(a.length?'':' disabled')+'><span>'+D.zones[z]+'</span><b>'+m+'-'+a.length+'</b></button>';});
+  return h+'</div>';
+}
+function units(){
+  return '<p class="note">Fives who played at least a minute together. One game is far too little to say which five is best.</p>'+D.units.map(function(u,i){return [u,i];}).filter(function(x){return x[0][0]===side&&x[0][2]>=60;}).sort(function(a,b){return b[0][2]-a[0][2];}).map(function(x){var u=x[0];
+    return '<button class="unit" data-unit="'+x[1]+'"'+press('u'+x[1])+'><span>'+u[1].map(function(i){return esc(D.men[i][3]);}).join(', ')+'<small>'+mmss(u[2])+' together</small></span><b>'+u[3]+' to '+u[4]+'</b></button>';}).join('');
+}
+function clips(){
+  var h=filt.id==='all'?'':'<button class="lnk" data-all>Show every play</button>';
+  return h+list.map(function(p,i){return '<button class="clip" data-clip="'+i+'"'+(i===cur?' aria-current="true"':'')+'><span class="n">'+(p.h===1?'1H':'2H')+' '+mmss(p.c)+'</span><span class="t">'+esc(p.d)+'<small>'+(checked(p.s)?'Time checked':'Estimated time')+'</small></span>'+(p.pts?'<b>+'+p.pts+'</b>':'')+'</button>';}).join('');
+}
+function draw(){
+  document.querySelectorAll('[data-tab]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.tab===tab);if(b.dataset.tab==='clips')b.textContent='Clips ('+list.length+')';});
+  $('team').hidden=tab==='clips';
+  $('team').innerHTML=D.teams.map(function(t,i){return '<button data-side="'+i+'" aria-pressed="'+(i===side)+'">'+esc(t[0])+'</button>';}).join('');
+  $('panel').innerHTML={men:men,shots:shots,units:units,clips:clips}[tab]();
+}
+function mark(){ // the current clip moves without redrawing the lists
+  document.querySelectorAll('[data-clip]').forEach(function(b){if(+b.dataset.clip===cur)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
+  document.querySelectorAll('.dot').forEach(function(c){c.classList.toggle('on',P[+c.dataset.play]===list[cur]);});
+}
+document.addEventListener('error',function(e){var i=e.target;if(i.tagName==='IMG'&&i.className==='face'){var s=i.parentNode;s.textContent=s.dataset.i;}},true);
+
+/* ---------- taps ---------- */
+$('panel').addEventListener('click',function(e){
+  var b=e.target.closest('[data-stat],[data-zone],[data-unit],[data-clip],[data-play],[data-all]');if(!b||b.disabled)return;var d=b.dataset;
+  if(d.stat){var i=+d.man;setFilter({id:d.stat+i,name:D.men[i][3]+': '+STAT[d.stat][0].toLowerCase(),test:function(p){return STAT[d.stat][1](p,i);}},true);}
+  else if(d.zone){var S=shotSet();setFilter({id:'z'+d.zone+side+who,name:(who===''?D.teams[side][0]:D.men[+who][3])+': '+D.zones[d.zone].toLowerCase(),test:function(p){return p.z===d.zone&&S.indexOf(p)>=0;}},true);}
+  else if(d.unit){var u=D.units[+d.unit],k=u[1].join();setFilter({id:'u'+d.unit,name:D.teams[u[0]][0]+' five, scoring plays',test:function(p){return p.pts>0&&p.on[u[0]].join()===k;}},true);}
+  else if(d.play){var one=P[+d.play],T=shotSet();setFilter({id:'shots'+side+who,name:(who===''?D.teams[side][0]:D.men[+who][3])+': shots',test:function(p){return T.indexOf(p)>=0;}},false);play(list.indexOf(one));}
+  else if(d.clip)play(+d.clip);
+  else setFilter(everything(),false);
+});
+$('panel').addEventListener('change',function(e){if(e.target.id==='who'){who=e.target.value;draw();$('who').focus();}});
+$('team').addEventListener('click',function(e){var b=e.target.closest('[data-side]');if(b){side=+b.dataset.side;who='';draw();}});
+document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;draw();}});
+$('prev').onclick=function(){play(cur-1);};$('next').onclick=function(){play(cur+1);};
+
+/* ---------- fixing a time ---------- */
+$('fixit').onclick=function(){var o=$('fix').hidden;$('fix').hidden=!o;this.setAttribute('aria-expanded',o);if(o)say(tally());};
+function say(t){$('msg').textContent=t;}
+function tally(){var n=D.line[D.line.length-1][3]+1,k={};anchors.forEach(function(a){k[a.s]=1;});return Object.keys(k).length+' of '+n+' stretches checked.';}
+function save(){anchors=build(D.anchors.concat(mine));try{localStorage.setItem(KEY,JSON.stringify(mine));}catch(e){}}
+$('fix').addEventListener('click',function(e){var b=e.target.closest('[data-jump]');if(b&&ready){win=null;yt.seekTo(Math.max(0,yt.getCurrentTime()+ +b.dataset.jump),true);}});
+$('fixform').onsubmit=function(e){
+  e.preventDefault();var m=/^(\d{1,2})[:.](\d{2})(?:\.\d)?$/.exec($('clock').value.trim()),c=m?+m[1]*60+ +m[2]:-1,h=+$('half').value;
+  if(c<0||c>1200||+m[2]>59)return say('Type the clock like 15:32.');
+  if(!ready)return say('The video is not playing here, so there is nothing to set.');
+  var at={};D.line.forEach(function(l){if(l[0]===h&&l[1]===c)at[l[3]]=1;});
+  if(Object.keys(at).length>1)return say('The clock was stopped at '+mmss(c)+' for a long break. Pick a moment when it is running.');
+  var v=Math.round(yt.getCurrentTime()*10)/10,g=guessAt(h,c),rest=mine.filter(function(x){return !(x[0]===h&&Math.abs(x[1]-c)<20);});
+  var clash=build(D.anchors.concat(rest)).filter(function(a){return a.g<g.t?a.v>=v:a.v<=v;})[0];
+  if(clash)return say('That does not fit with '+mmss(clash.c)+' in the '+half(clash.h)+', set earlier. Check the half and the clock, or clear your times.');
+  mine=rest.concat([[h,c,v]]);save();$('clock').value='';say('Set. '+tally());show();if(tab==='clips')draw();
+};
+$('copy').onclick=function(){
+  if(!mine.length)return say('Nothing set yet.');var t='Film Room times '+GAME+': '+JSON.stringify(mine);
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){say('Copied. Paste it to Claude to keep the times for everyone.');},function(){say(t);});
+};
+$('clear').onclick=function(){mine=[];save();show();if(tab==='clips')draw();say('Your times are cleared. '+tally());};
+
+/* ---------- start ---------- */
+(window.wceLoad?wceLoad.fetch:fetch)('/film-room/'+GAME+'.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
+  D=d;P=d.plays;try{mine=JSON.parse(localStorage.getItem(KEY))||[];}catch(e){mine=[];}anchors=build(D.anchors.concat(mine));
+  var t=D.teams;$('score').textContent=t[0][0]+' '+D.final[0]+', '+t[1][0]+' '+D.final[1];$('when').textContent=D.event+', '+D.date+'. Tap any number to watch the plays behind it.';
+  $('foot').innerHTML='<p>Video: <a href="https://www.youtube.com/watch?v='+D.video.id+'" target="_blank" rel="noopener">'+esc(D.video.channel)+' on YouTube</a>, in YouTube\'s own player. WCE does not host or copy it.</p><p>Plays, lineups and box score: ESPN. Numbers count the play-by-play. ESPN\'s box score differs in two places: it gives Moustapha Thiam one assist, and it gives Trey McKenney the two free throws the play-by-play has Quinn Costello missing at 4:54 of the first half.</p>';
+  $('app').hidden=false;setFilter(everything(),false);if(window.wceLoad)wceLoad.ready();api();
+}).catch(function(){if(window.wceLoad)wceLoad.fail('The film room could not load. Try again in a minute.');});
+})();
+</script>
+</body>
+</html>
