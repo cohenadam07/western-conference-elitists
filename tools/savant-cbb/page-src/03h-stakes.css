@@ -19,6 +19,7 @@
 .rbq{display:block;margin:16px 0 0}.rbq input{width:100%;height:46px;padding:0 18px;border:1px solid var(--line2);border-radius:99px;background:rgba(255,255,255,.7);font:inherit;font-size:16px;color:var(--text)}
 .rbr{display:grid;gap:4px;margin:6px 0 0}.rbr button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:6px 16px;border-radius:14px;background:rgba(28,78,134,.08);cursor:pointer}
 .rbr small{color:var(--muted);font-size:13px;text-align:right}.rbr button:focus-visible,.rb button:focus-visible{outline:2px solid var(--lo);outline-offset:2px}
+.rbb{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}.rbb .cap{min-height:42px}
 .rbh{margin:20px 0 0;font-size:15px}.rbt{display:flex;justify-content:flex-end;gap:16px;font-size:12.5px;color:var(--muted)}
 .rb{list-style:none;margin:4px 0 12px;padding:0}.rb li{display:grid;grid-template-columns:minmax(0,1fr) 64px 58px;gap:10px;align-items:center;min-height:56px;border-top:1px solid var(--line2);color:var(--muted)}
 .rb button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:54px;cursor:pointer}.rb button>i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:8px;border:2px solid var(--line2);font-style:normal;font-weight:700;color:#fff}

@@ -1043,7 +1043,8 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
   the weights that turn a roster into a team rating; `project.mjs` does the sum in the browser. Typical miss 4.80 from December, 4.55 from the
   finished season (last season's rating, pulled in: 6.07 and 5.67), over 3,573 team seasons. The fit moves with the date: blending the two
   neighboring cuts missed by 4.70 on Jan 20 where a fit of its own missed by 4.71. It does not say who will leave. On the page: a team's Next season
-  tab. It opens with everyone who has a year left and says that is a what-if. Recruits are left out: one freshman's effect failed the test.
+  tab. It opens with everyone who has a year left and says that is a what-if. Recruits are left out: one freshman's effect failed the test. A built team has
+  its own link: the ids changed from the start, after `/build/`.
 - **What a team is made of.** Returners, new transfers, freshmen and other newcomers (`oth`: junior college, Division II, abroad, or no earlier D1
   season on file) count each man once and add to 100. A man's points use the portal file's share: D1 games, minutes over 40 a game.
 - **Most improved** has two ratings a season: without the recruiting part (`rating_last`, `rating_now`: what the gain is judged on) and as his page

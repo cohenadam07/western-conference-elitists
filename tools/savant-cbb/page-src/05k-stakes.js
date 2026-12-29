@@ -128,9 +128,17 @@ function project(d,team,men){
   return {net:net,lo:net+w[0],hi:net+w[1],open:open,men:L.sort(function(x,y){return y.share-x.share;})};
 }
 function rbFor(D,team){   // the reader's roster for this team: everyone with a year left, until told otherwise
-  if(!S.rb||S.rb.team!==team){var on={};Object.keys(D.men).forEach(function(m){var q=D.men[m];if(q[0]===team&&q[1]!=='Sr'&&q[1]!=='Gr')on[m]=1;});S.rb={team:team,on:on,add:[]};}
+  if(!S.rb||S.rb.team!==team||S.rbh&&S.rb.link!==S.rbh){var B=rbRead(D,team,S.rbh||'');B.link=S.rbh||'';S.rb=B;}
   return S.rb;
 }
+/* a roster someone shares: the men changed from the start, by id (team-164/2026-27/build/5101669.4712…); anyone unknown is dropped */
+function rbStart(D,team){var on={};Object.keys(D.men).forEach(function(m){var q=D.men[m];if(q[0]===team&&q[1]!=='Sr'&&q[1]!=='Gr')on[m]=1;});return on;}
+function rbRead(D,team,s){
+  var on=rbStart(D,team),add=[];
+  s.split('.').forEach(function(m){var q=Object.prototype.hasOwnProperty.call(D.men,m)&&D.men[m];if(!q)return;if(q[0]===team)on[m]=on[m]?0:1;else if(add.indexOf(m)<0&&add.length<8)add.push(m);});
+  return {team:team,on:on,add:add};
+}
+function rbWrite(D,B){var was=rbStart(D,B.team);return Object.keys(D.men).filter(function(m){return D.men[m][0]===B.team&&!!B.on[m]!==!!was[m];}).concat(B.add).join('.');}
 function vBuild(r,sn,d,byId){
   if(sn!==IDX.current)return Promise.resolve(onlyNow(sn,'The roster builder')+'<p class="pool-n"><a href="#team-'+esc(r.id)+'/'+esc(IDX.current)+'/build">See '+esc(IDX.current)+'</a></p>');
   return NX('roster').then(function(D){
@@ -143,6 +151,7 @@ function vBuild(r,sn,d,byId){
     var h='<section class="card full"><div class="hd"><h2>Build next season’s team<wce-why k="cbb.roster"></wce-why></h2></div><div class="ny"><div><small>If this is next season’s team</small><strong>'+sg(P.net)+'</strong></div><div><small>That would rank now</small><strong>'+ord(rk)+'</strong></div><div><small>Team rating now</small><strong>'+sg(r.net)+'</strong></div></div>'+rangeBar(P.lo,P.net,P.hi,-30,45,r.net)
       +'<p class="rgk"><span>−30</span><span>average D1 team: 0</span><span>+45</span></p><p class="ctxnote keep"><b>A what-if, not a forecast.</b> It starts with everyone who has a year left. Only 4 in 10 freshmen, sophomores and juniors are at the same school a year later, and we don’t guess who. Tap to change it.</p><p class="ctxnote keep">With this roster: likely between '+sg(P.lo)+' and '+sg(P.hi)+'.'+(base?' <b>'+(B.add.length===1?esc(nm(B.add[0])[C.name])+' changes it by ':'The players you added change it by ')+sg(P.net-base.net)+'.</b>':'')+'</p>'
       +'<label class="rbq"><span class="vh">Add a player from another school</span><input type="search" id="rbq" autocomplete="off" placeholder="Add a player from another school"></label><div id="rbr" class="rbr"></div>'
+      +(rbWrite(D,B)?'<div class="rbb"><button type="button" class="cap" data-rbs="1">Copy a link to this team</button><button type="button" class="cap" data-rbz="1">Start over</button></div>':'')
       +(B.add.length?'<h3 class="rbh">Added</h3><ul class="rb">'+B.add.map(function(m){return row(m,1);}).join('')+'</ul>':'')
       +'<h3 class="rbh">On the team now: tap who’s back</h3><div class="rbt" aria-hidden="true"><span>Minutes</span><span>Points added</span></div><ul class="rb">'+own.map(function(m){return row(m);}).join('')+'</ul>'
       +(P.open?'<p class="ctxnote keep">'+P.open+' open '+(P.open===1?'spot is':'spots are')+' filled with the kind of player this team usually gets.</p>':'')+'</section>';
@@ -151,8 +160,11 @@ function vBuild(r,sn,d,byId){
 }
 var CLS2={Fr:'Freshman',So:'Sophomore',Jr:'Junior',Sr:'Senior',Gr:'Graduate'},RBD=null;
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-rb],[data-rbx],[data-rba]');if(!t||!S.rb)return;var d=t.dataset,i;
-  if(d.rb)S.rb.on[d.rb]=S.rb.on[d.rb]?0:1;
+  var t=e.target.closest('[data-rb],[data-rbx],[data-rba],[data-rbs],[data-rbz]');if(!t||!S.rb)return;var d=t.dataset,i;
+  if(d.rbs){var u=location.origin+location.pathname+'#team-'+S.rb.team+'/'+IDX.current+'/build/'+rbWrite(RBD.D,S.rb),ok=function(){t.textContent='Link copied';},no=function(){history.replaceState(null,'',u);t.textContent='Copy it from the address bar';};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,no);else no();return;}
+  if(d.rbz){S.rb=null;S.rbh='';history.replaceState(null,'','#team-'+RBD.team+'/'+IDX.current+'/build');}
+  else if(d.rb)S.rb.on[d.rb]=S.rb.on[d.rb]?0:1;
   if(d.rbx&&(i=S.rb.add.indexOf(d.rbx))>=0)S.rb.add.splice(i,1);
   if(d.rba&&S.rb.add.indexOf(d.rba)<0&&S.rb.add.length<8)S.rb.add.push(d.rba);
   render();

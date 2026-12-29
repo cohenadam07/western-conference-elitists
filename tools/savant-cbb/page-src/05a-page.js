@@ -556,7 +556,7 @@ function render(){
   var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement),home=false;pending=[];
   if(MOVED[h]){h=MOVED[h];history.replaceState(null,'','#'+h);}
   if(h!==lastHash){S.rmore=null;S.tmore=false;}
-  if(h.indexOf('team-')===0){var a=h.slice(5).split('/');p=vTeam(a[0],a[1],a[2]);}
+  if(h.indexOf('team-')===0){var a=h.slice(5).split('/');S.rbh=a[3]||'';p=vTeam(a[0],a[1],a[2]);}
   else if(TV[h])p=vTeams(h);
   else if(h==='leaders')p=vLeaders();
   else if(h==='ratings')p=vRatings();

@@ -198,6 +198,10 @@ test('the roster builder does the same sums as the tested one, and 200 minutes a
     near(a.net, b.net, 1e-6, team); near(a.lo, b.lo, 1e-6); near(a.hi, b.hi, 1e-6); assert.equal(a.open, b.open)
     near(sum(a.men, (m) => m.share), 5, 1e-6); near(sum(a.men, (m) => m.part) + D.teams[team].b, a.net, 1e-6); assert.ok(a.men.every((m) => m.share <= D.cap + 1e-9))
   }
+  /* a shared link gives back the same team, and nonsense in one changes nothing */
+  const { rbRead, rbWrite } = page('function rbStart(', '\nfunction vBuild(', [], '{rbRead,rbWrite}')(), own = ids.filter((m) => D.men[m][0] === '164'), other = ids.find((m) => D.men[m][0] !== '164')
+  const link = [own[0], own[3], other].join('.'), B = rbRead(D, '164', link)
+  assert.deepEqual(rbWrite(D, B).split('.').sort(), link.split('.').sort()); assert.deepEqual(B.add, [other]); assert.equal(rbWrite(D, rbRead(D, '164', '')), ''); assert.equal(rbWrite(D, rbRead(D, '164', 'constructor.<b>.999')), '')
   assert.ok(ids.every((m) => D.teams[D.men[m][0]]), 'every man has a team that can be built'); assert.ok(html.includes('4 in 10 freshmen, sophomores and juniors'), 'never everyone back as a forecast')
 })
 
