@@ -240,7 +240,9 @@
     if (!d.contracts.length) return '';
     return card('ct-deals', 'What has he signed?', d.contracts.map(function (x) {
       var mine = x.current && (!x.years || !x.total) && x.signed === (d.current || {}).signed ? deal(d) : x;
-      var when = x.signed ? niceDate(x.signed) : x.start ? x.start : null;
+      var when = x.signed ? niceDate(x.signed) : x.signed_in || x.start || null;
+      var on = x.signed ? (+x.signed.slice(5, 7) > 6 ? 0 : -1) + +x.signed.slice(0, 4) : x.signed_in ? +x.signed_in.slice(0, 4) : null;      // the season he signed in: an extension starts later
+      if (when && on != null && x.start && +x.start.slice(0, 4) > on) when += ', from ' + x.start;
       return '<div class="ct-dl' + (x.current ? ' now' : '') + '">' + mark(x.team) + '<p><b>' + esc(KIND[x.type] || 'Contract') + '</b><small>' + (when ? esc(when) : 'date not on file') + '</small></p><p class="m"><b>' + (mine.total ? esc($nice(mine.total)) : '') + '</b><small>' + (mine.years ? count(mine.years, 'season') : '') + (mine.total || mine.years ? '' : 'terms not on file') + '</small></p></div>';
     }).join('') + '<p class="ct-ln">Signings on file. A deal and a later extension can show as one.</p>');
   }

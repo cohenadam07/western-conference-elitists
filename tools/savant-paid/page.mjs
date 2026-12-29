@@ -526,3 +526,19 @@ test('the Contract tab: rows that fit a phone, totals that add up, one line that
   }
   assert.deepEqual(p.errors, [])
 })
+
+test('the Contract tab: an extension says when it starts, a signing with no date or team on file still has its line', async () => {
+  const d = JSON.parse(file('contracts/p/203999.json')), base = { team: 'DEN', team_name: 'Denver Nuggets', total_basis: 'as reported' }
+  d.contracts = [{ ...base, start: '2023-24', signed: '2022-07-08', signed_in: '2022-23', type: 'extension', years: 5, total: 270e6, current: true },
+    { ...base, start: '2019-20', signed: null, signed_in: '2018-19', type: 'extension', years: null, total: null, current: false },
+    { ...base, start: '2018-19', signed: '2018-07-09', type: 'free agent', years: 5, total: 144279013, current: false },
+    { start: null, team: null, team_name: null, signed: null, type: 'rookie_scale', years: null, total: null, current: false }]
+  const p = await visit('?p=203999&tab=contract', (f) => f === 'contracts/p/203999.json' ? JSON.stringify(d) : undefined)
+  await p.until('#ctab .ct-deals')
+  const rows = [...p.d.querySelectorAll('#ctab .ct-dl')].map((e) => p.words(e).trim())
+  assert.match(rows[0], /Extension\s*Jul 8, 2022, from 2023-24\s*\$270M\s*5 seasons/)
+  assert.match(rows[1], /Extension\s*2018-19, from 2019-20\s*terms not on file/)
+  assert.match(rows[2], /Free agent deal\s*Jul 9, 2018\s*\$144M/)
+  assert.match(rows[3], /Rookie deal\s*date not on file\s*terms not on file/)
+  assert.ok(!/null|undefined|NaN/.test(p.d.getElementById('ctab').innerHTML)); assert.deepEqual(p.errors, [])
+})
