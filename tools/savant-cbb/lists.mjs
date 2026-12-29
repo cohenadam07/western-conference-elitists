@@ -64,6 +64,7 @@ test('All-Savant, the Top 20 and the name Best seasons are gone from the page: S
 test('every team number the page has is on a tab, once', () => {
   const on = Object.values(TV).flatMap((v) => v.flatMap((x) => x[1]))
   assert.deepEqual([...on].sort(), Object.keys(TC).sort())
+  assert.ok(html.includes('<col class="crk"><col class="ctm">') && html.includes('.tt.all .ctm{width:'), 'the team column has its own width: without it the names broke mid-word at 1,360 pixels')
 })
 
 /* Dec 28, 2026: a helper went out with the page that held it, and every team page stopped loading. Nothing else here runs the page. */

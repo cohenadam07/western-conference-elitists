@@ -36,23 +36,22 @@ body[data-list="3"] .gbg b:nth-of-type(2){transform:translateX(50cqw)}
 .hg .lst:last-child:nth-child(odd){grid-column:1/-1}
 @media (min-width:1000px){.hg .lst:last-child:nth-child(odd) .prk{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}.hg .lst:last-child:nth-child(odd) .prk li:nth-child(2){border-top:0}}
 /* every column of the team table, in named groups */
-.tt.all th.r{width:auto}
-.tt.all th:first-child.r{width:34px}
+/* a fixed table takes its widths from its first row, which here is the row of group names: the columns are sized by the <col>s */
+.tt.all th.r,.tt.all th:first-child.r{width:auto}.tt.all .crk{width:36px}.tt.all .ctm{width:21%}
 .tt.all td.r,.tt.all th.r{padding-left:6px;white-space:nowrap}
 .tt.all .hc{min-width:54px;padding:0 5px}
-.tt.all th:nth-child(2){width:23%}
 .tgr th{padding:2px 0 0;border:0;text-align:right}
 .tgr td{border:0;height:auto}
 .tgr th span{display:block;margin-left:14px;padding:0 0 4px;border-bottom:2px solid rgba(34,57,90,.2);text-align:center;font-size:12.5px;font-weight:600;color:var(--hue)}
 .tt.all .g0+.g1,.tt.all .g1+.g2{padding-left:16px}
 .lst:has(.tt.all){container-type:inline-size}
-@container (min-width:861px){.lh:has(~.tt.all) .ctl.big{display:none}.oadj,.ogap{display:none}}
-@container (max-width:860px){
-  .tgr{display:none}
+@container (min-width:801px){.lh:has(~.tt.all) .ctl.big{display:none}.oadj{display:none}}
+@container (max-width:800px){
+  .tgr,.tt.all colgroup{display:none}
   .tt.all{table-layout:fixed}
   .tt.on0 :is(.g1,.g2),.tt.on1 :is(.g0,.g2),.tt.on2 :is(.g0,.g1){display:none}
   .tt.all th:nth-child(2){width:auto}
-  .tt.all th.r{width:92px}
+  .tt.all th.r{width:92px}.tt.all th:first-child.r{width:34px}
   .tt.all .g0,.tt.all .g1,.tt.all .g2{padding-left:0!important}
   .oadj:not(.on0),.ogap:not(.on2){display:none}
 }
