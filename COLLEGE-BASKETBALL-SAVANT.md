@@ -1021,6 +1021,16 @@ Qualified players nearest a cut. Team is the ESPN team id. Full report: `~/Baske
 | Jaden Daughtry | 2368 | 6'7" | F | Wing | Wing/Big | 0.004 |
 | J.R. Leonard | 56 | 6'4" | G | Guard | Guard/Wing | 0.004 |
 
+## March odds, best games, NBA chances and what comes next (Dec 29, 2026: a preview)
+
+Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.md`. Page code: `page-src/05j-next.js`. Checks: `tools/savant-cbb/next.mjs`.
+
+- **The data is a snapshot** (games through Dec 23, 2026) and nothing refreshes it. Before it ships: a nightly step that writes
+  `public/cbb/next/`, a refresh gate, and a Control Room check-in. Best games, last five and what a team is made of are cheap;
+  the 20,000 seasons and the NBA model need their own step.
+- Not on the page on purpose: what drives a player's NBA chance (wrong for the men at the ceiling), breakout picks and
+  similar-player forecasts (no better than the plain list), consistency, big-game scoring, 10-0 runs, halftime changes by team.
+
 ## Open items
 
 1. Lendeborg and Flagg, above.

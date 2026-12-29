@@ -1,0 +1,101 @@
+# March: results (Dec 29, 2026)
+
+Run everything: `python3 make.py`. Data: Data Room tables, the site's own forecast ratings (forecast.py, earlier games only), ESPN's open core feed for the remaining schedule.
+
+| Idea | Verdict |
+|---|---|
+| 1. Season odds: who's in, and how far do they go | **SHIP** (field and league odds proven; title odds calibrated so far but only 8 champions to judge by) |
+| 2. Wins above bubble | **SHIP** (small: one column and one card) |
+| 3. What wins in March | **ARTICLE**: 18 of 19 claims show nothing we can tell from luck; one survives, and mostly because results-only ratings forget it |
+
+## 1. Season odds (SHIP)
+**Fan's question:** will my team make the tournament, win its league, reach the Final Four?
+
+**What it does.** Plays the rest of 2026-27 20,000 times. Each run: a true strength per team (the site's forecast rating that morning plus an error), which drifts every week; all 3,237 remaining D1 games; every league tournament; a results-only rating and wins above bubble worked out inside that run; the committee's habits pick 44 at-large teams and the seeds; the 76-team bracket is played. (The field grows from 68 to 76 this season, with 12 opening games: ncaa.org, May 7, 2026.)
+
+**Measured, not assumed** (38,841 games after Dec 29 in earlier seasons):
+- A late December rating is off by about 2.4 points for the team and 1.8 shared by its whole league. Drift adds a variance of .043 a day, so the team part is about 3.1 points by mid-March. One game's own luck: 10.5 points. Home court 2.9.
+- Committee: a logistic on wins above bubble and rating. Left-out seasons: 467 of 507 at-large teams right (92.1%), seeds off by .95 of a line on average.
+
+**Backtest from Dec 29, eight seasons (2017-18 to 2025-26, no 2019-20), every setting and baseline fitted only on earlier seasons.** Plus means the baseline's Brier score is worse than ours; 95% interval by whole seasons.
+
+| Odds | Rating rank | Rating rank + league | AP poll | AP + record + league |
+|---|---|---|---|---|
+| In the field | +15% [13, 17] | +7% [5, 9] | +27% [24, 31] | +22% [19, 26] |
+| League tournament title | +21% [19, 23] | +3% [1, 5] | +24% [21, 27] | +19% [14, 23] |
+| Sweet 16 | +2% [-2, 6] | +4% [0, 8] | +11% [4, 16] | +12% [5, 19] |
+| Final Four | +6% [-1, 12] | +3% [-2, 7] | +4% [-2, 13] | +6% [-1, 15] |
+| National title | +9% [-7, 23] | +11% [-12, 30] | +7% [-1, 14] | +8% [3, 14] |
+
+- Better than all four baselines in 8 of 8 seasons for the field and for league titles. From the Sweet 16 on it is level with a good rating rank: **do not claim more than calibration there.**
+- Calibration, making the field (2,869 team seasons): said 9% was 8%, said 21% was 20%, said 39% was 44%, said 59% was 65%, said 77% was 70%, said 90% was 93%, said 99% was 99%.
+- Champions' odds on Dec 29: 12, 7, 20, 5, 7, 6, 3 and 22%. Five of eight were in our top four; the lowest was ninth (Florida 2025).
+- Regular season wins: typical miss 2.4. By Feb 2 the field right goes from 379 to 410 of 544.
+
+**Second calculation.** A separate simulator (plain loops, one run at a time) agrees: correlation .999 for the field, .995 for the title, gaps the size of sampling noise. Rounds reached recounted from game scores agree for 543 of 544 teams (the other had a walkover in 2021). Brier recomputed without pandas: same.
+
+**Names (data through Dec 23):** title: Illinois 22%, Houston 10%, Duke 7%, UConn 5%, Florida 5%. On the edge: Kentucky 59% in, Arkansas 56%, Virginia Tech 48%, Ohio State 42%, Purdue 39% at 8-6. Indiana is 14-0 but only 1.6% for the title.
+
+**Limits**
+- League tournament formats are last season's where the league still fits them, otherwise the usual byes (Pac-12, Mountain West, WCC, Atlantic Sun, UAC). Replace when each league announces. Later matchups pair best with worst, not the exact bracket. Ties in the league table are broken at random.
+- Regions are drawn at random inside seed lines. No injuries, no committee bracketing rules. New Haven is treated as ineligible.
+- Records count D1 opponents only. The backtest used each season's schedule as it was finally played, that season's tournament formats and its known number of bids.
+- No past season had 76 teams, so the last eight bids lean on habits learned at 68. "In" is therefore least sure for teams near 50%.
+- Dec 24 to 28 games were not in the site's files yet and are simulated.
+
+**To refresh:** ratings 40 seconds, 20,000 runs about 2 minutes. The schedule cost 3,400 single requests here because the scoreboard address was closed to this machine. The daily job already reads that scoreboard (predictions.py), about 75 requests for the whole season.
+
+**On a phone:** pick your team: three big numbers (makes it, wins the league, wins it all), a bar for each round, projected record with a range, likely seed. Below: a sortable board and a "bubble" list from 25 to 75%. Say "8 seasons tested" beside the title odds. File: `season-odds.json` (33 KB).
+
+## 2. Wins above bubble (SHIP)
+**Fan's question:** whose record is worth the most?
+
+**Definition.** Every D1 game before the draw: 1 for a win, 0 for a loss, less the chance that a bubble team (average rating of the teams ranked 40 to 50) would have won it against that opponent at that site. Added up. Rating: final margins only, capped at 30, no preseason. The NCAA itself has a stat by this name on its team sheets; ours uses our rating and will not match theirs exactly.
+
+**14 tournaments, 507 at-large bids: how many does each list get right?**
+- Raw wins 326 (64%). Our rating 431 (85%). **Wins above bubble 459 (90.5%, interval 88.7 to 92.2).** That is 2.0 more a year than the rating [1.5, 2.5] and 9.5 more than raw wins [8.3, 10.7]. No fitting is involved in any of the three.
+- 2025-26 only (the one season with NET rank in our files): 35 of 37, NET 34, rating 33. One season proves nothing between them.
+- Rank correlation with the seed: .94, rating .92, raw wins .57.
+- Bid rate by wins above bubble (teams that did not win their league): below -1 almost never, -.5 to 0 24%, 0 to .5 38%, .5 to 1 62%, 1 to 2 86%, above 3 99%. The two biggest "snubs" (Louisville and SMU, 2016) were banned that year, which is a good sign.
+- **It says who gets in, not who wins.** With both in one line, the rating carries 6.1 points per standard deviation and wins above bubble .8. Put that on the page.
+- Bubble drawn at 30 to 40, 45 or 50 to 60 instead: 454, 459, 460 right. Three teams recounted by hand loop: identical.
+
+**Names (through Dec 23):** Indiana +3.6 (14-0), Houston +3.6 (12-1), LSU +3.4 (13-0), Arizona +3.2 (11-2), USC +3.1 (13-1). Records that flatter: George Mason 11-2 is -.5, Davidson 12-2 is -.2. Record that hides one: Creighton 10-4 is +1.0.
+
+**On a phone:** one column on the team table, one card: "+3.6: a bubble team would have about 10 wins against this schedule, Indiana has 14." File: `wab.json`.
+
+## 3. What wins in March (ARTICLE)
+**Fan's question:** which of the things people say every March are true?
+
+**Test.** 933 NCAA tournament games, 14 tournaments (2009-10 to 2025-26; 2011-12 and 2012-13 are not in our data, 2020 was not played). Each trait worked out only from games before the tournament. Question: does the side with more of it beat what the rating gap and the seeds already say? 19 claims, so the bar is corrected for 19 tries (5,000 shuffles). Second way: wins instead of margins.
+
+| Claim | Points a game per standard deviation [95%] | Chance of luck, one try | After 19 tries | Verdict |
+|---|---|---|---|---|
+| Ranked before the season | +1.0 [0.5, 1.5] | 0.002 | 0.04 | **survives** |
+| The hot team wins | +0.7 [-0.0, 1.5] | 0.010 | 0.20 | no edge found |
+| Tested by a tough league | +0.8 [-0.3, 1.8] | 0.117 | 0.89 | no edge found |
+| Offense beats defense (minus: defense wins championships) | +0.4 [-0.1, 1.0] | 0.119 | 0.87 | no edge found |
+| Fast teams | -0.4 [-0.8, 0.0] | 0.120 | 0.90 | no edge found |
+| Deep benches win | -0.4 [-0.9, 0.1] | 0.139 | 0.93 | no edge found |
+| Good free-throw shooters win | +0.4 [-0.3, 1.1] | 0.184 | 0.97 | no edge found |
+| Living by the three | +0.4 [-0.1, 0.8] | 0.185 | 0.98 | no edge found |
+| Taking care of the ball | +0.3 [-0.2, 0.8] | 0.361 | 1.00 | no edge found |
+| Older teams win | -0.2 [-0.6, 0.2] | 0.368 | 1.00 | no edge found |
+| Teams that win close games | -0.3 [-0.6, 0.2] | 0.403 | 1.00 | no edge found |
+| Winning your league tournament | -0.3 [-0.9, 0.4] | 0.408 | 1.00 | no edge found |
+| Coaches who have won there before | +0.2 [-0.4, 0.7] | 0.627 | 1.00 | no edge found |
+| Teams that get to the line win | -0.1 [-0.8, 0.5] | 0.680 | 1.00 | no edge found |
+| Guards win in March | -0.1 [-0.6, 0.5] | 0.760 | 1.00 | no edge found |
+| Tall teams win | +0.1 [-0.6, 0.6] | 0.818 | 1.00 | no edge found |
+| Top 20 in both offense and defense | +0.1 [-0.5, 0.7] | 0.837 | 1.00 | no edge found |
+| You need a star | +0.0 [-0.4, 0.5] | 0.904 | 1.00 | no edge found |
+| Steady teams | +0.0 [-0.6, 0.5] | 0.957 | 1.00 | no edge found |
+
+**What survived: being ranked before the season.** The side that was in October's AP top 25 does 2.4 points a game better than its results and seed say [1.3, 3.5]. When just one side was ranked in October: won 79%, expected 74% (436 games). With seeds within two lines: won 75% [63, 84], expected 59% (64 games). Same sign in both halves of the data, and it holds for wins. A rating built only on results forgets what we knew in October. The site's forecast rating starts from the preseason, and against it the edge is .9 and no longer clear [-.2, 2.1].
+
+**Good for a chart: "top 20 in both offense and defense".** 75 teams had it and won 7 of 14 titles. Sounds great. The same number of teams picked by rating alone won 12 of 14. Champions outside the top 20 on defense going in: Duke 2015 (33), North Carolina 2017 (21), Villanova 2018 (22), Baylor 2021 (30), Kansas 2022 (43). UConn won twice (2011, 2014) outside the top 20 on offense.
+
+**Limits.** "Myth" here means: no edge beyond how good the team already is. Guards, stars and coaches do make teams good; that is already in the rating. A true edge under about .8 points a game per standard deviation could hide from 933 games. The hot team claim is the closest miss (p .01 alone, .20 after correction, nothing in wins). Class and height are missing for some 2009-10 and 2010-11 players; the 2010-11 preseason poll is not in our files.
+
+**Names (preseason ranked, looks ordinary now):** Kentucky, Arkansas, Michigan, Alabama, Tennessee.
+**On a phone:** a myth list, one line each with a tiny bar and "no edge found"; the October poll card last.

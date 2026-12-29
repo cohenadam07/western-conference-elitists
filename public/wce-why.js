@@ -309,6 +309,77 @@
       limit: 'It doesn’t beat the betting line, and this season it started further behind. Don’t bet on it.',
       more: ['#predictions/accuracy', 'See the full record']
     },
+    /* what comes next: March odds, best games, NBA chances and a player's What's next tab (research/cbb-next) */
+    'cbb.march': {
+      keys: ['cbb.march'], name: 'March odds', kind: 'ahead',
+      ask: 'Is my team going to make it?',
+      why: 'A record in December hides who you played and who is left. We play the rest of the season out thousands of times, league tournaments and Selection Sunday included, and count how often each team gets in.',
+      read: '60% means they got in 6 times out of 10. It isn’t a promise: a 60% team misses out plenty.',
+      proof: { title: 'At-large teams picked right, of 507 in 14 tournaments', unit: '', rows: [['Wins above bubble', '459', 1], ['Our team rating', '431'], ['Plain wins', '326']],
+        note: 'Wins above bubble asks how many more games they won than a bubble team would have, against the same schedule. The odds were tested from December 29 of eight past seasons and were better than going by the AP poll or a rating.' },
+      limit: 'It knows nothing about injuries. From the Sweet 16 on it does no better than a good team rating.'
+    },
+    'cbb.game': {
+      keys: ['cbb.game'], name: 'Game score', kind: 'back',
+      ask: 'Was that really the best game anyone has had?',
+      why: 'Forty points on 35 shots against a bad team isn’t the same as thirty on 15 against a great one. This puts everything in his box score into one number, then adjusts for the opponent and the building.',
+      read: '+15 means he was 15 points better than an average Division I player would have been that night.',
+      proof: { title: 'How closely a team’s men add up to how well it played', unit: '', rows: [['Our game score', '.822', 1], ['The usual game score', '.788']],
+        note: '1 would be a perfect match. 60,824 team games.' },
+      limit: 'It can’t see good defense that leaves nothing in the box score, and one night says little about the next.'
+    },
+    'cbb.nba': {
+      keys: ['cbb.nba'], name: 'NBA chance', kind: 'ahead',
+      ask: 'Is he a pro?',
+      why: 'Scorers get the headlines, but most top college scorers never play a minute in the NBA. This looks at every college player since 2009-10 and asks which of them made it, and what they looked like when they were here.',
+      read: 'Two numbers: the chance he ever gets in an NBA game, and the chance he sticks for 1,000 minutes.',
+      proof: { title: 'Of each season’s top 100, how many played in the NBA', unit: '', rows: [['This', '71', 1], ['Our player rating', '64'], ['Recruiting rank', '46'], ['Points a game', '34']],
+        note: 'Seven seasons, 2018 to 2024, each rated with only what was known that spring. Around Christmas it is 66.' },
+      limit: 'It has no wingspan, injuries or scouting. Teams draft on all three.'
+    },
+    'cbb.nextseason': {
+      keys: ['cbb.nextseason'], name: 'Next season', kind: 'ahead',
+      ask: 'How good will he be a year from now?',
+      why: 'Freshmen usually jump, seniors barely move, and a hot start usually cools. This puts his age, his class, his past seasons and this one together.',
+      read: 'The dot is our best guess and the band is where he most likely lands. Wide bands are honest: college players change a lot.',
+      proof: { title: 'Typical miss on next season’s rating', unit: '', low: 1, rows: [['Our forecast', '1.55', 1], ['This season, pulled toward average', '1.62']],
+        note: 'Lower is better. The gain is real but small. In December the miss is 1.70.' },
+      limit: 'It can’t pick breakout players better than simply taking the best ones who haven’t broken out yet.'
+    },
+    'cbb.translate': {
+      keys: ['cbb.translate'], name: 'In another league', kind: 'ahead',
+      ask: 'He scores 18 in a small league. What is that worth in the SEC?',
+      why: 'Every spring coaches pay for numbers put up against weaker teams. Of 294 men who scored 15 or more and then moved up into a top league, 14% did it again.',
+      read: 'Pick a league. You get his likely line there and the range around it.',
+      proof: { title: 'Typical miss on points a game after a move', unit: '', low: 1, rows: [['Ours', '3.2', 1], ['Last season, pulled toward average', '4.1'], ['Same as last season', '4.4']],
+        note: 'Lower is better. Tested on 5,888 men who changed schools, each season forecast from earlier ones.' },
+      limit: 'It adds almost nothing on three-point percentage, and it can’t know his role or his new coach’s plans.'
+    },
+    'cbb.form': {
+      keys: ['cbb.form'], name: 'Last five games', kind: 'ahead',
+      ask: 'Is he heating up, or just hot?',
+      why: 'Everyone notices a hot streak. Few ask what is behind it. More minutes usually last, because that is a coach’s decision. Hot shooting doesn’t.',
+      read: '“Up 2” means expect about two more a game than before the streak, not the whole jump.',
+      proof: { title: 'Three-point % in the next five games', unit: '%', rows: [['The hottest shooters', '34.1', 1], ['The coldest shooters', '34.4', 1]],
+        note: 'The hottest tenth had just made 49.2% and the coldest 21.2%. After that they shot the same.' },
+      limit: 'It doesn’t know why his minutes went up. If a teammate is hurt, they go back when he does.'
+    },
+    'cbb.madeof': {
+      keys: ['cbb.madeof'], name: 'Where a team’s rating comes from', kind: 'context',
+      ask: 'What happens if they lose their best player?',
+      why: 'A team rating is one number for a dozen men. This splits it up: how good each man is, times how much he plays. A team with half its rating in one man is one ankle from trouble.',
+      read: 'A bar of +8 means he accounts for 8 of the points per 100 possessions his team is better than average.',
+      proof: { note: 'Added up, the men match our team rating almost exactly (.990, where 1 is perfect) over 5,683 team seasons. The biggest single part we have: 13.7, Zach Edey in 2023-24 and Cameron Boozer in 2025-26.' },
+      limit: 'It is a split, not a forecast. If he goes out, someone else plays, so the team loses less than his whole bar.'
+    },
+    'cbb.homecourt': {
+      keys: ['cbb.homecourt'], name: 'Home court', kind: 'context',
+      ask: 'Is it really that hard to win there?',
+      why: 'Every arena claims to be the toughest. We compared each school’s home games with what its rating said should happen, over every season we have.',
+      read: '4 points means they play about 4 points better at home than on a neutral floor.',
+      proof: { note: 'The average is 3.1 points, and most schools sit close to it. Real differences between schools are about 1.1 either way, so the range matters as much as the number.' },
+      limit: 'Even with every season counted, most schools can’t be told apart. Only a few are clearly tougher than average.'
+    },
     /* ---------- CFB Savant ---------- */
     'cfb.epa': {
       keys: ['cfb.qb_epa_db', 'cfb.qb_total_epa', 'cfb.qb_pd_epa', 'cfb.qb_sd_epa', 'cfb.qb_rush_epa', 'cfb.qb_rush_value', 'cfb.qb_twomin', 'cfb.qb_doubt', 'cfb.qb_mid8', 'cfb.qb_tot_epa', 'cfb.qb_press_epa', 'cfb.qb_clean_epa', 'cfb.qb_shot_epa', 'cfb.qb_uc_epa', 'cfb.qb_nh_epa',

@@ -17,8 +17,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # 'theme:<path>' reads tools/themes/<path>: the college theme's tokens and the shared frame and sidebar, which
 # CBB Coaching Savant reads too (tools/themes/README.md). The rest is this page's own.
 ORDER = ['00a-head.html', 'theme:college/fonts.html', '00b-head.html', '01a-prototype.css', 'theme:college/tokens.css', 'theme:shared/base.css', 'theme:shared/frame.css', '01c-blocks.css',
-         '03-extra.css', '03b-predictions.css', '03c-ratings.css', '03d-accuracy.css', '03e-why.css', '03f-lists.css',
-         '04-body.html', '05a-page.js', '05c-predictions.js', '05d-ratings.js', '05e-accuracy.js', '05f-why.js', '05g-seasons.js', '05h-lists.js', '05i-teams.js', 'theme:shared/sidebar.js', '05b-page.js', '06-tail.html']
+         '03-extra.css', '03b-predictions.css', '03c-ratings.css', '03d-accuracy.css', '03e-why.css', '03f-lists.css', '03g-next.css',
+         '04-body.html', '05a-page.js', '05c-predictions.js', '05d-ratings.js', '05e-accuracy.js', '05f-why.js', '05g-seasons.js', '05h-lists.js', '05i-teams.js', '05j-next.js', 'theme:shared/sidebar.js', '05b-page.js', '06-tail.html']
 THEMES = os.path.join(HERE, "..", "themes")
 PAGE = os.path.join(HERE, "..", "..", "public", "college-basketball-savant.html")
 

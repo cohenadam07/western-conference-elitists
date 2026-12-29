@@ -6,11 +6,14 @@
 var TABS={
   leaders:[['ratings','Player ratings','Who’s the best?','How good he is right now, and our best guess at what’s next.','Who was the best?','How good he was that season, and our best guess at what came next.'],
     ['best-seasons','Best seasons','Who’s having the best season?','How good he is, times how much he’s played. No votes, no hype.','Who had the best season?','How good he was, times how much he played. No votes, no hype.'],
-    ['leaders','Every stat','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.']],
+    ['leaders','Every stat','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.'],
+    ['best-games','Best games','Who had the best game?','One number for one night, adjusted for the opponent.'],
+    ['nba-chances','NBA chances','Who’s going pro?','The chance every college player makes it, from players like him since 2009-10.']],
   teams:[['teams','Team ratings','Who’s the best team?','Points better than an average D1 team per 100 possessions, adjusted for who they’ve played.','Who was the best team?','Points better than an average D1 team per 100 possessions, adjusted for who they played.'],
     ['teams/style','How they play','How do they win?','Shooting, turnovers, rebounds, free throws and pace.','How did they win?','Shooting, turnovers, rebounds, free throws and pace.'],
     ['teams/schedule','Schedule','Is their record for real?','Who they’ve played, and how much luck is in it.','Was their record for real?','Who they played, and how much luck was in it.']],
   predictions:[['predictions','Games','Who wins next?','A score and a win chance for every game between two D1 teams, locked before tip.'],
+    ['predictions/march','March odds','Who’s in, and who wins it?','We play out the rest of the season 20,000 times and count.'],
     ['predictions/accuracy','How accurate?','How good are we?','Every prediction graded in public, beside everyone else’s.']]
 };
 var TABN={leaders:'Leaders',teams:'Teams',predictions:'Predictions'};

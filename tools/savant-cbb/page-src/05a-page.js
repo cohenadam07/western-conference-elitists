@@ -326,7 +326,7 @@ function rotMap(X,T,sn,PV){
 }
 var pending=[];
 /* A player's page: who he is and his headline numbers on every tab, then one tab for each thing a reader comes for. */
-var PTABS=[['','Overview'],['shooting','Shooting'],['games','Games'],['career','Career']];
+var PTABS=[['','Overview'],['shooting','Shooting'],['games','Games'],['career','Career'],['next','What’s next']];
 function vPlayer(id,season,tab){
   if(!PTABS.some(function(t){return t[0]===tab;}))tab='';
   var shard=String(id).slice(-2);
@@ -334,7 +334,7 @@ function vPlayer(id,season,tab){
     var car=cs[id];if(!car)return {html:empty('No player with that id. Try the search above.'),cur:'leaders'};
     var rows=car.r,have=rows.map(function(r){return r.s;}),sn=season&&have.indexOf(season)>=0?season:have[have.length-1];
     var cr=rows.filter(function(r){return r.s===sn;})[0];
-    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;})]).then(function(a){
+    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;}),tab==='next'&&sn===IDX.current?NX('players').catch(function(){return null;}):null,tab==='next'&&sn===IDX.current?NX('translate').catch(function(){return null;}):null]).then(function(a){
       var d=a[0],T=a[1],X=a[2],i=d.players.findIndex(function(p){return p[C.id]===id;}),p=d.players[i];S.lastP=id;S.lastT=p[C.team];
       var o={poolName:S.pool,adj:S.adj,gt:S.gt,per:S.per},R=statRows(d,i,o),pl=R.pts.pool,label=M.poolLabel(pl,p,{adj:S.adj,season:sn,conf:confName(p[C.conf],sn)});
       var skill=REG.stats.filter(function(s){return s.kind==='skill'&&s.group!=='Impact'&&R[s.key].tracked&&!R[s.key].low&&R[s.key].pct!=null&&!R[s.key].settling;}),top=skill.reduce(function(b,s){return !b||R[s.key].pct>R[b.key].pct?s:b;},null);
@@ -391,7 +391,7 @@ function vPlayer(id,season,tab){
       var defs=function(inner){return '<section class="card full"><div class="hd"><h2>What these numbers mean</h2></div><div class="exp">'+inner+'</div></section>';};
       O.over+=defs(REG.groups.map(function(g){return '<details><summary>'+esc(g)+'</summary>'+REG.stats.filter(function(s){return s.group===g;}).map(function(s){return '<div class="ex"><strong>'+esc(s.label)+'.</strong> '+esc(s.what)+'<div class="meta">Formula: '+esc(s.formula)+'. Source: '+esc(s.source)+'. From '+esc(s.start)+'.'+(s.k?' Settles around '+Math.round(s.k)+' '+esc(s.sample_unit||'')+'.':'')+(s.note?' '+esc(s.note):'')+'</div></div>';}).join('')+'</details>';}).join(''));
       if(ctx.indexOf('ctxg')>=0||ctx.indexOf('Shot clock')>=0)O.shoot+=defs('<details><summary>Shot charts, shot clock and clutch</summary>'+ctxExplain(['Shot chart','Shot areas','Shot clock (estimated)','Clutch','After own timeouts'])+'</details>');
-      h+=({'':O.over,shooting:O.shoot,games:O.games,career:O.career})[tab]+'</div>';
+      h+=(tab==='next'?nextTab(a[4],a[5],p,d,i,sn):({'':O.over,shooting:O.shoot,games:O.games,career:O.career})[tab])+'</div>';
       pending.push(function(){var el=$('#ptschart');if(el&&L.length)el.innerHTML=chartPts(L.filter(function(g){return g.min>0;}),Math.max(300,el.clientWidth));});
       return {html:h,cur:'leaders'};
     });
@@ -405,7 +405,7 @@ function vTeam(id,season,tab){
   if(!TTABS.some(function(t){return t[0]===tab;}))tab='';
   var sn=season||S.season;
   return loadCB('links.json').catch(function(){return null;}).then(function(LK){var PV=prevRot(LK,id,sn);
-  return Promise.all([load('teams/'+sn+'.json'),load('t/'+sn+'/'+id+'.json').catch(function(){return null;}),load('s/'+sn+'.json'),loadCtx(sn,id),LK,PV&&S.rotPrev?loadCtx(PV.season,PV.team):null,PV&&S.rotPrev?load('t/'+PV.season+'/'+PV.team+'.json').catch(function(){return null;}):null]).then(function(a){
+  return Promise.all([load('teams/'+sn+'.json'),load('t/'+sn+'/'+id+'.json').catch(function(){return null;}),load('s/'+sn+'.json'),loadCtx(sn,id),LK,PV&&S.rotPrev?loadCtx(PV.season,PV.team):null,PV&&S.rotPrev?load('t/'+PV.season+'/'+PV.team+'.json').catch(function(){return null;}):null].concat(tab?[]:[NX('made-'+sn).catch(function(){return null;}),NX('home').catch(function(){return null;}),sn===IDX.current?NX('twins').catch(function(){return null;}):null])).then(function(a){
     if(PV&&a[5]){PV.X=a[5];PV.T=a[6];}
     var tb=a[0],T=a[1],d=a[2],X=a[3],r=tb.teams.filter(function(x){return x.id===id;})[0];
     if(!r||!T)return {html:empty('No file for that team this season.'),cur:'teams'};
@@ -417,8 +417,9 @@ function vTeam(id,season,tab){
     var RK=M.teamRanks(tb,r),nD=tb.teams.length,rk=function(k){var x=RK[k];return x&&x.rank?ord(x.rank)+(x.word?' '+x.word:'')+' of '+x.of+' D1':'not ranked';};
     O.over+='<div class="kpis k8"><div class="kpi"><div class="k">Net rating</div><div class="v lead">'+sg(r.net)+'</div><div class="s">'+rk('net')+'</div></div><div class="kpi"><div class="k">Offense</div><div class="v">'+num(r.adjo)+'</div><div class="s">per 100, adjusted · '+rk('adjo')+'</div></div><div class="kpi"><div class="k">Defense</div><div class="v">'+num(r.adjd)+'</div><div class="s">per 100, adjusted · '+rk('adjd')+'</div></div><div class="kpi"><div class="k">Pace</div><div class="v">'+num(r.tempo)+'</div><div class="s">poss per 40 · '+rk('tempo')+'</div></div>'+(r.market!=null?'<div class="kpi"><div class="k">Market</div><div class="v">'+sg(r.market)+'</div><div class="s">points, from '+mktSrc(tb,S.season)+' · '+rk('market')+'</div></div>':'<div class="kpi"><div class="k">Market</div><div class="v">No line</div><div class="s">no closing lines on file</div></div>')+'<div class="kpi"><div class="k">BPI / NET</div><div class="v">'+sg(r.bpi)+'</div><div class="s">BPI '+rk('bpi')+' · '+(r.netrank?'NET '+r.netrank:'NET not tracked')+'</div></div><div class="kpi"><div class="k">Schedule</div><div class="v">'+sg(r.sos)+'</div><div class="s">opponents’ net · '+rk('sos')+'</div></div><div class="kpi"><div class="k">Luck</div><div class="v">'+sg(r.luck)+'</div><div class="s">wins vs expected · '+rk('luck')+'</div></div></div>';
     var PL=M.places(d);
+    O.over+='@@MADE@@';
     O.over+='<div class="cols"><section class="card"><div class="hd"><h2>Roster</h2><span class="meta">By minutes. Player rating: how good he is per 100 possessions. Savant value: the points he added over an average D1 player, '+esc(sn)+'. The small number is his rank among all D1 players.</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Player</th><th class="hide-s">Pos</th><th class="r hide-s">Min</th><th class="r">Player rating</th><th class="r">Savant value</th></tr></thead><tbody>'+names.slice(0,13).map(function(n){var i=byId[n[0]],rr=i==null?null:ratingRank(d,i,'prtg'),q=i==null?null:PL(i).top,V=i==null?null:M.valueRank(d,i),no=function(x){return x?'<small>No. '+n0(x.rank)+'</small>':'';};return '<tr><td class="who">'+playerLink(n[0],n[1])+'<small>'+esc(n[3]||'')+'<span class="show-s">'+(n[2]?(n[3]?' · ':'')+esc(n[2]):'')+'</span></small></td><td class="pos hide-s">'+esc(n[2]||'')+'</td><td class="r hide-s">'+num(n[4],0)+'</td><td class="r val">'+(rr?'<b>'+esc(M.display(statOf('prtg'),d.values.prtg.r[i],S.per))+'</b>'+no(rr):'<span class="pos">—</span>')+'</td><td class="r val">'+(V?'<b>'+esc(M.display(statOf('value'),V.value,S.per))+'</b>'+no(q):'<span class="pos">—</span>')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
-    var res=T.results.slice(-10).reverse();
+    var res=T.results.slice(-10).reverse(),madeH=a[7]?madeOf(a[7],r,names,sn):'',likeH=likeOf(a[9],a[8],r);
     O.over+='<section class="card"><div class="hd"><h2>Results</h2><span class="meta">Last '+res.length+' of '+T.results.length+' games'+short(T)+'</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th class="r">Result</th></tr></thead><tbody>'+res.map(function(g){var w=g[5]>g[6];return '<tr><td class="num">'+dateShort(g[1])+'</td><td>'+(g[4]?'vs ':g[3]?'vs ':'at ')+teamLink(g[2])+(g[8]?'<span class="tag">Postseason</span>':'')+'</td><td class="r '+(w?'res-w':'res-l')+'">'+(w?'W ':'L ')+g[5]+'–'+g[6]+'</td></tr>';}).join('')+'</tbody></table></div></section></div>';
     // team tables
     var ff=function(k){var x=RK[k];return x&&x.rank?'<small class="rk">'+ord(x.rank)+'</small>':'';};
@@ -454,7 +455,7 @@ function vTeam(id,season,tab){
     else O.units+='<section class="card full"><div class="hd"><h2>Rotation map</h2><span class="meta">From '+ROT_FROM+'</span></div>'+empty('Not tracked this season. Rotation maps start in '+ROT_FROM+'.')+'</section>';
     var bestV=null;names.slice(0,13).forEach(function(n){var i=byId[n[0]],V=i==null?null:M.valueRank(d,i);if(V&&(!bestV||V.value>bestV.V.value))bestV={n:n,V:V};});
     var VS=statOf('value'),tex=function(t,w,f,so,sa){return '<div class="ex"><strong>'+esc(t)+'.</strong> '+esc(w)+'<div class="meta">Formula: '+esc(f)+'. Source: '+esc(so)+'. '+esc(sa)+'</div></div>';};
-    O.over+='<section class="card full"><div class="hd"><h2>What the team numbers mean</h2></div><div class="exp"><details><summary>Team ranks and schedule</summary>'
+    O.over+=likeH+'<section class="card full"><div class="hd"><h2>What the team numbers mean</h2></div><div class="exp"><details><summary>Team ranks and schedule</summary>'
       +tex('D1 rank','Where the team stands on each number among the '+nD+' D1 teams in '+sn+'. 1st is best, except where the rank says hardest (schedule), fastest (pace) or luckiest (luck), and for the shot shares, where 1st is the most.','Rank = 1 + the number of D1 teams with a better value that season, so equal values share a place','WCE’s adjusted ratings and team stats from ESPN box scores and play-by-play, D1 games only','From 2009-10. Early in a season a rank rests on a few games.')
       +tex('Schedule','How good the D1 opponents were: the average adjusted net rating of the D1 teams played, per 100 possessions on a neutral floor.','The mean of each D1 opponent’s net rating, one per game; ranked so 1st is the hardest schedule','WCE’s adjusted ratings from ESPN box scores','From 2009-10. Non-D1 games are left out.')
       +tex('Luck','Wins above or below what the team’s game-by-game ratings expected.','Wins minus the sum of each game’s win chance from the ratings','WCE’s adjusted ratings','From 2009-10. It barely repeats from season to season.')
@@ -467,6 +468,7 @@ function vTeam(id,season,tab){
       if(X.kind==='full')O.style+=defs('Play context',['Possession starts','Transition','After own timeouts','Clutch','Shot clock (estimated)','D1 ranks','Shot chart','Shot areas']);
       O.units+=defs('Rotation map',['Rotation map']);
     }
+    O.over=O.over.replace('@@MADE@@',function(){return madeH;});
     h+=({'':O.over,lineups:O.units,style:O.style})[tab]+'</div>';
     return {html:h,cur:'teams'};
   });});
@@ -559,6 +561,9 @@ function render(){
   else if(h==='ratings')p=vRatings();
   else if(h==='best-seasons')p=vSeasons();
   else if(h==='ratings/why')p=vWhy();
+  else if(h==='best-games')p=vGames();
+  else if(h==='nba-chances')p=vPros();
+  else if(h==='predictions/march')p=vMarch();
   else if(h==='compare')p=vCompare();
   else if(/^predictions(\/|$)/.test(h))p=vPredictions(h.split('/')[1]);
   else if(h.indexOf('player-')===0){var b=h.slice(7).split('/');p=vPlayer(b[0],b[1],b[2]);}
@@ -599,6 +604,8 @@ document.addEventListener('change',function(e){
   var id=e.target.id,v=e.target.value;
   if(id==='pool'){S.pool=v;render();}
   if(id==='hseason'){S.season=v;render();}
+  if(id==='mview'){S.mview=v;S.msort=null;S.tmore=false;render();}
+  if(id==='mwho'||id==='trl'){S[id]=v;S.tmore=false;render();}
   if(id==='pseason'||id==='tseason'){var at=location.hash.split('/');location.hash=at[0]+'/'+v+(at[2]?'/'+at[2]:'');}   // the same tab, another season
   if(id==='rkey'||id==='rpos'||id==='rconf'){S[id]=v;S.rmore=null;render();}
   if(id==='tview'){S.tview[location.hash.slice(1)]=+v;S.tsort=null;render();}

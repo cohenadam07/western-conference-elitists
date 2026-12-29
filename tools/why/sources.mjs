@@ -24,6 +24,7 @@ const believe = (k, n) => Math.round(100 * n / (n + k()))
 
 const RAPM = 'research/rapm/MODULE4-REPORT.md', NBA = 'public/basketball-savant.html', ADJ = 'pipeline/football/adjepa/README.md'
 const FB = 'pipeline/football/README.md', CBB = 'COLLEGE-BASKETBALL-SAVANT.md', WHY = 'research/why-care/README.md', K = 'tools/savant-explainers/explainers.py'
+const NEXT = (f) => `research/cbb-next/${f}/RESULTS.md`
 const away = () => json('research/why-care/nba-absences.json'), drop = (i) => away().bins[i].drop.toFixed(1)
 const rep = (...k) => Math.min(...k.map((x) => json('research/why-care/nfl-repeat.json').repeats[x].r))
 const two = (x) => x.toFixed(2).replace(/^0/, '')
@@ -128,6 +129,23 @@ export const SOURCES = {
     say: ['100', '200'],
     355: calc(() => Math.round(cbbK('fg3'))), 12: calc(() => believe(() => cbbK('fg3'), 50)), 22: calc(() => believe(() => cbbK('fg3'), 100)), 36: calc(() => believe(() => cbbK('fg3'), 200)), 50: calc(() => believe(() => cbbK('fg3'), 355)), 6: calc(() => Math.round(cbbK('tpar')))
   },
+  'cbb.march': {
+    say: ['60', '6', '10'], 16: from(NEXT('march'), '| Sweet 16 | +2% [-2, 6]'), 14: from(NEXT('march'), '14 tournaments'), 507: from(NEXT('march'), '507', 507),
+    459: from(NEXT('march'), '**Wins above bubble 459 (90.5%', 459), 431: from(NEXT('march'), 'Our rating 431 (85%)', 431), 326: from(NEXT('march'), 'Raw wins 326 (64%)', 326), 29: from(NEXT('march'), '**Backtest from Dec 29, eight seasons')
+  },
+  'cbb.game': { say: ['+15', '15', '35', '1'], '.822': from(NEXT('games'), 'r **.822**', .822), '.788': from(NEXT('games'), 'Baseline .788', .788), 60824: from(NEXT('games'), '60,824 team-games', 60824) },
+  'cbb.nba': {
+    say: ['100'], 1000: from(NEXT('future'), '655 with 1,000+'), 71: from(NEXT('future'), '| **This model, full season** | **71%**', 71), 66: from(NEXT('future'), '| **This model, at Christmas** | **66%**', 66),
+    ...Object.fromEntries([[64, '64%'], [46, '46%'], [34, '34%']].map(([n, t]) => [n, from(NEXT('future'), t, n)])), ...all(['2018', '2024'], from(NEXT('future'), 'each spring from 2018 to 2024')), '2009-10': calc(() => json('public/cbb/index.json.gz').seasons.map((s) => s.season || s).sort()[0])
+  },
+  'cbb.nextseason': { '1.55': from(NEXT('future'), 'Our forecast 1.55', 1.55), '1.62': from(NEXT('future'), 'average miss 1.62', 1.62), '1.70': from(NEXT('future'), 'At Christmas: 1.70', 1.70) },
+  'cbb.translate': {
+    say: ['18'], 294: from(NEXT('translate'), '294 men scored 15+ a game', 294), 15: from(NEXT('translate'), '294 men scored 15+ a game', 15), 14: from(NEXT('translate'), '42 (14%) scored 15+ there', 14),
+    ...Object.fromEntries([['3.2', 3.2], ['4.1', 4.1], ['4.4', 4.4]].map(([n, w]) => [n, from(NEXT('translate'), '| Points a game | 4.4 | 4.1 | 3.2 |', w)])), 5888: from(NEXT('translate'), '5,888 men who changed schools', 5888)
+  },
+  'cbb.form': { say: ['2'], ...Object.fromEntries([['49.2', 49.2], ['34.1', 34.1], ['21.2', 21.2], ['34.4', 34.4]].map(([n, w]) => [n, from(NEXT('games'), '27.8%, then 49.2%, then **34.1%**. Coldest (506): 42.6%, then 21.2%, then **34.4%**', w)])) },
+  'cbb.madeof': { say: ['+8', '8', '100', '1'], '.990': from(NEXT('teams'), 'r .990 with the site', .990), 5683: from(NEXT('teams'), '5,683 team-seasons', 5683), '13.7': from(NEXT('teams'), '(13.7 each)', 13.7), ...all(['2023-24', '2025-26'], from(NEXT('teams'), 'Zach Edey 2023-24 and Cameron Boozer 2025-26')) },
+  'cbb.homecourt': { say: ['4'], '3.1': calc(() => json('public/cbb/next/home.json.gz').average.toFixed(1)), '1.1': from(NEXT('teams'), 'standard deviation **1.1**', 1.1) },
   'cbb.predictions': {
     75: from(CBB, 'favorites said to win 55.0, 64.8, 74.8, 84.8 and 95.4% won 55.7, 64.7, 75.1,', 75.1),
     '11.19': from(CBB, '| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |', 11.19), '11.17': from(CBB, '| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |', 11.17), 4766: from(CBB, "On 2025-26's 4,766 games with a line", 4766),

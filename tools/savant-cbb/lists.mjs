@@ -32,14 +32,14 @@ test('three tabs, and the tabs inside them, in order', () => {
   assert.deepEqual([...nav.matchAll(/href="#([^"]+)" data-k="([^"]+)"/g)].map((m) => [m[1], m[2]]),
     [['ratings', 'leaders'], ['teams', 'teams'], ['predictions', 'predictions']])
   assert.deepEqual(Object.fromEntries(Object.entries(TABS).map(([k, l]) => [k, l.map((t) => t[0])])), {
-    leaders: ['ratings', 'best-seasons', 'leaders'], teams: ['teams', 'teams/style', 'teams/schedule'], predictions: ['predictions', 'predictions/accuracy'] })
+    leaders: ['ratings', 'best-seasons', 'leaders', 'best-games', 'nba-chances'], teams: ['teams', 'teams/style', 'teams/schedule'], predictions: ['predictions', 'predictions/march', 'predictions/accuracy'] })
   for (const l of Object.values(TABS)) for (const t of l) assert.ok(t[2].endsWith('?') && t[3].length < 100 && (!t[4] || t[4].endsWith('?')), `${t[1]} asks one question and answers it in a line`)
   assert.ok(!/cur:'(players|compare|allsavant)'/.test(html), 'no page lights up a tab that is gone')
   assert.equal(html.match(/href="#compare"/g).length, 2, 'Compare is reached from a player and from Every stat')
 })
 
 test('every address that was public still opens a page, and an address that moved is sent on', () => {
-  for (const [h, f] of [['ratings', 'vRatings'], ['best-seasons', 'vSeasons'], ['ratings/why', 'vWhy'], ['leaders', 'vLeaders'], ['compare', 'vCompare']]) {
+  for (const [h, f] of [['ratings', 'vRatings'], ['best-seasons', 'vSeasons'], ['ratings/why', 'vWhy'], ['leaders', 'vLeaders'], ['compare', 'vCompare'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['predictions/march', 'vMarch']]) {
     assert.ok(html.includes(`else if(h==='${h}')p=${f}();`), h)
     assert.ok(html.includes(`function ${f}(`), f)
   }

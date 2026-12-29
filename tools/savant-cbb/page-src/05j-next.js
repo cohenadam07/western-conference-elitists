@@ -1,0 +1,137 @@
+/* ---------- March odds, best games, NBA chances, and what comes next ---------- */
+/* Files: /cbb/next/ (research/cbb-next/pack.py). Each number, its test and its limits are in research/cbb-next/<study>/RESULTS.md.
+   This season only, except the best games (2009-10 on) and what a team is made of (every season). */
+var NX=function(f){return load('next/'+f+'.json');};
+function pctTxt(v){return v==null?'—':v>=99.5?'>99%':v<0.5?'<1%':Math.round(v)+'%';}
+/* a chance is never shown surer than its test: above 90 the NBA model's own groups are too small to tell 92 from 97 */
+function proTxt(v){return v==null||v<0.5?'<1%':v>=90?'90%+':Math.round(v)+'%';}
+function chip(v,t){var a=Math.max(0,Math.min(100,v||0));return '<span class="hc" style="background:rgba(28,78,134,'+(0.05+0.0088*a).toFixed(3)+');color:'+(a>52?'#fff':'#191B1F')+'">'+t+'</span>';}
+function nxOf(d){var o={};d.cols.forEach(function(c,i){o[c]=i;});return o;}
+function onlyNow(sn,what){return sn===IDX.current?'':'<p class="pool-n keep">'+what+' is worked out for '+esc(IDX.current)+' only.</p>';}
+function how(title,ps){return '<details class="posn"><summary>'+title+'</summary>'+ps.map(function(p){return '<p>'+p+'</p>';}).join('')+'</details>';}
+
+/* March: every team's odds, from the rest of the season played out 20,000 times */
+var MV=[['odds','Tournament odds',[['in','Makes it'],['s16','Sweet 16'],['f4','Final Four'],['title','Title']]],
+  ['league','Conference race',[['proj_w','Wins'],['league_first','First'],['league_title','Tourney']]],
+  ['resume','Whose record is best',[['wab','Wins above bubble']]]];
+function vMarch(){
+  return NX('march').then(function(D){
+    var K=nxOf(D),v=MV.filter(function(x){return x[0]===S.mview;})[0]||MV[0],cols=v[2],key=cols.some(function(c){return c[0]===S.msort;})?S.msort:cols[v[0]==='odds'?3:v[0]==='league'?1:0][0];
+    var cf={};D.rows.forEach(function(r){var t=TEAMS[r[0]];if(t&&t.conf)cf[t.conf]=1;});if(!cf[S.tconf])S.tconf='all';
+    var L=Object.keys(cf).sort(function(a,b){return confName(a).localeCompare(confName(b));}),bub=S.mwho==='bubble';
+    var all=D.rows.slice().sort(function(a,b){return b[K[key]]-a[K[key]]||b[K.in]-a[K.in];}),place={};all.forEach(function(r,i){place[r[0]]=i&&all[i-1][K[key]]===r[K[key]]?place[all[i-1][0]]:i+1;});
+    var rows=all.filter(function(r){return (S.tconf==='all'||String((TEAMS[r[0]]||{}).conf)===S.tconf)&&(!bub||r[K.in]>=25&&r[K.in]<=75);}),n=S.tmore?rows.length:Math.min(40,rows.length);
+    var cell=function(c,r){var x=r[K[c[0]]],t=c[0]==='proj_w'?chip(0,Math.round(x)):c[0]==='wab'?'<span class="hc" style="background:'+col(Math.max(2,Math.min(98,50+13*x)))+';color:'+inkOn(col(Math.max(2,Math.min(98,50+13*x))))+'">'+sg(x)+'</span>':chip(x,pctTxt(x));return '<td class="r'+(c[0]===key?' by':'')+'">'+t+'</td>';};
+    var meta=function(r){return v[0]==='league'?Math.round(r[K.w_lo])+' to '+Math.round(r[K.w_hi])+' wins likely':v[0]==='resume'?r[K.now_w]+'–'+r[K.now_l]+' vs D1':r[K.now_w]+'–'+r[K.now_l]+(r[K.in]>=25&&r[K.seed]?', '+Math.max(1,Math.round(r[K.seed]))+' seed':r[K.in]===0&&r[K.league_title]>0?', can’t yet':'');};
+    var h='<div class="ap">'+pageTop('predictions','predictions/march',{why:'<wce-why k="cbb.march"></wce-why>'});
+    h+='<section class="lst"><div class="lens" aria-hidden="true"><i></i></div><div class="lh"><div>'+bigPick('mview','What to show',MV.map(function(x){return '<option value="'+x[0]+'"'+(x===v?' selected':'')+'>'+x[1]+'</option>';}).join(''))+'<p>'+(v[0]==='resume'?'Wins more than a bubble team would have against the same schedule':n0(D.sims)+' ways the rest of the season could go')+'. Through '+esc(dateShort(D.through))+'.</p></div></div><div class="flt">'
+      +pick('mwho','Teams',[['all','Every team'],['bubble','On the bubble']],bub?'bubble':'all')+pick('tconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c)];})),S.tconf)+'</div>'
+      +(rows.length?'<table class="tt c'+cols.length+'"><thead><tr><th class="r"><span class="vh">Rank</span></th><th>Team</th>'+cols.map(function(c){return '<th class="r"'+(c[0]===key?' aria-sort="descending"':'')+'><button type="button" class="th" data-msort="'+c[0]+'">'+c[1]+'</button></th>';}).join('')+'</tr></thead><tbody>'
+      +rows.slice(0,n).map(function(r){return '<tr><td class="r rn">'+place[r[0]]+'</td><td class="tm"><a href="#team-'+esc(r[0])+'/'+esc(D.season)+'">'+tinyLogo(r[0])+'<span><b>'+esc(tname(r[0]))+'</b><small>'+meta(r)+'</small></span></a></td>'+cols.map(function(c){return cell(c,r);}).join('')+'</tr>';}).join('')+'</tbody></table>':empty('No team here is between 25% and 75%. Try another conference.'))+'</section>';
+    if(n<rows.length)h+='<button type="button" class="btn more gls" data-tmore="1">Show all '+rows.length+'</button>';
+    h+=how('How good are these odds?',['We went back to December 29 of eight past seasons and asked the same question with only what was known that day. Teams we gave a 9% chance made the field 8% of the time, 39% was 44%, 59% was 65%, 90% was 93%. A ranking by rating and league missed by 7% more, the AP poll by 27% more.','<b>Trust the odds of making it most.</b> From the Sweet 16 on we are level with a good rating, no better, and only eight champions is too few to prove the title odds.'])
+      +how('How it works',['Every game left is played with our <a href="#predictions">predictions</a>, then the league tournaments, then a selection that copies what the committee has done, then the bracket. That is one season. We do it '+n0(D.sims)+' times and count. A team’s true strength is allowed to be off, and to drift, by as much as it has in past seasons.','<b>Wins above bubble:</b> +3.0 means three more wins than an ordinary bubble team would have against the same opponents in the same places. In 14 tournaments it got 459 of 507 at-large teams right; our own rating got 431 and plain wins 326. It says who gets in, not who wins once they’re there.','“Can’t yet” marks the four schools still moving up from Division II: Mercyhurst, New Haven, West Florida and West Georgia. They can win their league but can’t play in the NCAA tournament this season.','It knows nothing about injuries, and this is the first 76-team field, so the last few spots are the least sure. Some league tournament formats aren’t announced and use last season’s. Records count Division I opponents only.']);
+    return {html:h+'</div>',cur:'predictions'};
+  });
+}
+
+/* Best games: one number for one night */
+var GV=[['season','This season'],['week','This week'],['all','All seasons'],['march','In March']];
+function vGames(){
+  return NX('best-games').then(function(D){
+    var K=nxOf(D),v=GV.some(function(g){return g[0]===S.gview;})?S.gview:'season',L=D[v],n=Math.min(S.rmore||30,L.length),g=function(r,k){return r[K[k]];};
+    var line=function(r){return [[g(r,'pts'),'pts'],[g(r,'reb'),'reb'],[g(r,'ast'),'ast'],[g(r,'stl'),'stl'],[g(r,'blk'),'blk']].filter(function(x,i){return i<1||x[0]>(i<3?3:2);}).map(function(x){return x[0]+' '+x[1];}).join(', ');};
+    var h='<div class="ap">'+pageTop('leaders','best-games',{why:'<wce-why k="cbb.game"></wce-why>'});
+    h+='<div class="rctl">'+seg('gview',GV,v,'Which games')+'</div>';
+    h+=listPanel('<div class="lh"><div><h2>Points better than an average D1 player that night</h2><p>'+(v==='all'||v==='march'?n0(D.scored)+' box scores since 2009-10; 2011-12 and 2012-13 are not tracked':'Through '+esc(dateShort(D.through)))+'</p></div></div>',L.slice(0,n).map(function(r,i){
+      var y=String(g(r,'date')).slice(0,4),won=g(r,'team_pts')>g(r,'opp_pts'),old=v==='all'||v==='march';
+      return listRow({href:'#player-'+esc(g(r,'player_id'))+'/'+esc(g(r,'season'))+'/games',id:g(r,'player_id'),rk:i+1,pic:photoOf(g(r,'player_id'),g(r,'team_id'),g(r,'season')>='2017-18'),name:g(r,'player'),
+        meta:'<span class="gln">'+line(r)+'</span>'+esc(tname(g(r,'team_id')))+(g(r,'site')<0?' at ':' vs ')+esc(tname(g(r,'opponent_id')))+' · '+'<span class="nw">'+(won?'W ':'L ')+g(r,'team_pts')+'–'+g(r,'opp_pts')+'</span> · '+esc(dateShort(g(r,'date')))+(old?', '+y:''),v:num(g(r,'score'))},g(r,'season'));
+    }))+moreButton(n,L.length);
+    h+=how('How the number is worked out',['Everything in his box score is worth points: a made two +0.63, a made three +1.63, a miss −0.44, an assist +0.84, a rebound +0.55, a steal +1.08, a block +0.57, a turnover −0.70. A made shot is worth less than its points because it uses up a possession. Then we adjust for who he played and where. Zero is what an average Division I player does.','Add up a team’s men and you get close to how much better it played: over 60,824 team games it matches the adjusted margin better than the usual game score does (correlation .82 against .79).','<b>What it can’t see:</b> most defense. Guarding someone well leaves nothing in a box score. One night is what happened, not how good he is: the <a href="#ratings">player ratings</a> say that.']);
+    return {html:h+'</div>',cur:'leaders'};
+  });
+}
+
+/* NBA chances */
+function vPros(){
+  var sn=IDX.current;
+  return Promise.all([NX('players'),load('s/'+sn+'.json')]).then(function(a){
+    var N=a[0].players,d=a[1],ps=S.pkind==='any'?0:1;if(S.season!==sn)S.season=sn;
+    PLACES[sn]=null;
+    var menus=whoMenus(d),L=[];d.players.forEach(function(p,i){var x=N[p[C.id]];if(x&&x.nba)L.push({i:i,p:p,x:x.nba});});
+    var pr=d.values.prtg&&d.values.prtg.r;L.sort(function(a,b){return b.x[ps]-a.x[ps]||b.x[1-ps]-a.x[1-ps]||(pr?(pr[b.i]||-99)-(pr[a.i]||-99):0);});
+    var val=function(v){return v>=90?90:v;};L.forEach(function(o,k){o.rk=k&&val(L[k-1].x[ps])===val(o.x[ps])&&val(o.x[ps])===90?L[k-1].rk:k+1;});
+    var rows=L.filter(function(o){return inWho(o.p);}),n=Math.min(S.rmore||50,rows.length);
+    var h='<div class="ap">'+pageTop('leaders','nba-chances',{why:'<wce-why k="cbb.nba"></wce-why>'});
+    h+='<div class="rctl">'+seg('pkind',[['reg','Sticks in the NBA'],['any','Plays in the NBA']],ps?'reg':'any','Which chance')+'</div>';
+    h+=listPanel('<div class="lh"><div><h2>'+(ps?'Chance he plays 1,000 or more NBA minutes':'Chance he plays even one NBA minute')+'</h2><p>Within eight seasons. Through '+esc(dateShort(a[0].through))+'.</p></div></div><div class="flt">'+menus+'</div>'+(rows.length?'':empty('Nobody here yet. Try another conference or position.')),rows.slice(0,n).map(function(o){
+      var p=o.p;return listRow({href:'#player-'+esc(p[C.id])+'/'+esc(sn)+'/next',id:p[C.id],rk:n0(o.rk)+(o.x[ps]>=90&&o.rk===1?'<span class="vh"> (tied)</span>':''),pic:photo(p),name:p[C.name],meta:whoMeta(p),w:o.x[ps],od:[(ps?'Plays: ':'Sticks: ')+proTxt(o.x[1-ps])],v:proTxt(o.x[ps])},sn);
+    }))+moreButton(n,rows.length);
+    h+=how('How good is it?',['We stood in each spring from 2018 to 2024, rated every player with only what was known then, and waited. Of the 100 players it liked most each year, <b>71 played in the NBA</b>. The 100 best by our player rating: 64. The top 100 recruits: 46. The 100 top scorers: 34.','Around Christmas, where we are now, it is 66 of 100.','<b>The top is the shakiest part.</b> At Christmas in past seasons only 14 players were given 80% or more to stick, and 79% of them did.'])
+      +how('What matters, and what doesn’t',['<b>Helps:</b> how strong his team is, minutes, height, assists, recruiting rank, blocks, steals, and free-throw shooting. <b>Being young for it helps a lot:</b> of freshmen with a player rating of 4 to 6, 40% stuck in the NBA; of seniors with the same rating, 5%.','<b>Doesn’t:</b> three-point percentage. On players it had never seen, it added nothing. How often he shoots threes does count, and so does his free-throw percentage.','It has no wingspan, injuries or scouting, and most freshmen have no birthdate on file yet, so they are treated as ordinary freshmen. Above 90% the past groups are too small to tell players apart, so they tie. The model’s view, not a verdict.']);
+    return {html:h+'</div>',cur:'leaders'};
+  });
+}
+
+/* a player's Next tab: NBA chance, next season, another league, and whether a hot streak is real */
+function rangeBar(lo,mid,hi,a,b,now){var x=function(v){return (100*Math.max(0,Math.min(1,(v-a)/(b-a)))).toFixed(1);};return '<span class="rg" aria-hidden="true"><i style="left:'+x(lo)+'%;right:'+(100-x(hi)).toFixed(1)+'%"></i><b style="left:'+x(mid)+'%"></b>'+(M.ok(now)?'<u style="left:'+x(now)+'%"></u>':'')+'</span>';}
+var CLN=[null,'freshman','sophomore','junior','senior'],TRL={mpg:['Minutes',0,40,1],ppg:['Points',0,30,1],rpg:['Rebounds',0,12,1],apg:['Assists',0,9,1],usg:['Usage %',8,38,0],ts:['True shooting %',40,72,0],fg3:['Three-point %',18,50,0],prtg:['Player rating',-8,14,1]};
+function trDot(a,b){return a.reduce(function(s,x,i){return s+x*b[i];},0);}
+/* the same sums as research/cbb-next/translate/translate.mjs, which matches the study's own code to .001 on 150 players */
+function translate(T,m,to){
+  var q0=T.stats._rating,P=['Wing','Forward','Center'].map(function(k){return m[0]===k?1:0;}),h=((M.ok(m[1])?m[1]:77)-77)/3,c0=m[2]==='Fr'?1:0,c1=m[2]==='So'?1:0,C0=m[3]/10,T0=(m[4]-m[3])/10,C1=to/10,who=[1].concat(P,[h,c0,c1,C0,T0]),dC=C1-C0,dT=0-T0;
+  var N=function(a,s){return a?a[T.samples.indexOf(s)]:null;},pull=function(s,q,sm){var i=T.show.indexOf(s),a=m[6][i],b=m[8]&&m[8][i],n=M.ok(a)?N(m[7],sm)||0:0,nb=M.ok(b)?(N(m[9],sm)||0)*q.w:0;return (n*(a||0)+nb*(b||0)+q.k*trDot(q.mu,who))/(n+nb+q.k);};
+  var r=pull('prtg',q0,'poss'),out={};
+  T.show.forEach(function(s){var q=T.stats[s],v=pull(s,q,q.sample),x=[1,v].concat(P,[h,c0,c1,C0,T0,m[5]],s==='prtg'?[]:[r],[1,v,0,dC,dT,dC,dT,dC*v,dT*v]),y=trDot(q.b,x),sd=Math.max(q.floor,trDot(q.rng,[1,y,1/Math.sqrt((N(m[7],q.sample)||0)+20),Math.abs(dC)])),l=q.lim||[-99,199],c=function(z){return Math.min(l[1],Math.max(l[0],z));};
+    out[s]=[c(y),c(y+q.q[0]*sd),c(y+q.q[1]*sd)];});
+  return out;
+}
+function nextTab(X,T,p,d,i,sn){
+  var id=p[C.id],x=X&&X.players[id]||{},h='',lastName=esc(p[C.name]);
+  if(sn!==IDX.current)return onlyNow(sn,'What’s next for a player')+'<p class="pool-n"><a href="#player-'+esc(id)+'/'+esc(IDX.current)+'/next">See '+esc(IDX.current)+'</a></p>';
+  // NBA
+  var nb=x.nba||[0,0],bar=function(l,v,s){return '<div class="nb"><span>'+l+'<small>'+s+'</small></span><i aria-hidden="true"><b style="width:'+Math.min(100,Math.max(1,v)).toFixed(0)+'%"></b></i><strong>'+proTxt(v)+'</strong></div>';};
+  h+='<div class="cols"><section class="card"><div class="hd"><h2>Will he play in the NBA?</h2><wce-why k="cbb.nba"></wce-why></div>'+(p[C.min]>=20?bar('Plays','' +nb[0],'at least one NBA minute')+bar('Sticks',nb[1],'1,000 or more NBA minutes'):empty('He needs 20 minutes against Division I teams first.'))
+    +(x.start&&x.start[1]<=100?'<p class="ctxnote keep">His rating is '+(x.start[1]===1?'the best':'the '+ord(x.start[1])+'-best')+' by a '+CLN[x.start[0]]+' at this point of a season since 2009-10, of '+n0(X.class_pool[x.start[0]])+' '+CLN[x.start[0]]+' seasons (2011-12 and 2012-13 not tracked).</p>':'')+'<p class="ctxnote keep"><a href="#nba-chances">See everyone’s chances</a></p></section>';
+  // next season
+  if(x.next){var now=d.values.prtg&&d.values.prtg.r[i];
+    h+='<section class="card"><div class="hd"><h2>How good will he be next season?</h2><wce-why k="cbb.nextseason"></wce-why></div><div class="ny"><div><small>Rating now</small><strong>'+sg(now)+'</strong></div><div><small>Next season, if he’s in college</small><strong>'+sg(x.next[0])+'</strong></div></div>'+rangeBar(x.next[1],x.next[0],x.next[2],-10,18,now)+'<p class="rgk"><span>−10</span><span>average D1 player: 0</span><span>+18</span></p><p class="ctxnote keep">Likely between '+sg(x.next[1])+' and '+sg(x.next[2])+'. In our tests about 8 in 10 land inside the band.'+(M.ok(now)&&now-x.next[0]>1?' A very good start usually settles a little.':'')+'</p></section>';}
+  h+='</div>';
+  // somewhere else
+  var m=T&&T.men[id];
+  if(m&&M.ok(m[3])&&M.ok(m[4])){var L=Object.keys(T.leagues).filter(function(c){return c!==String(p[C.conf]);}),home=T.leagues[p[C.conf]];if(L.indexOf(S.trl)<0)S.trl=L.filter(function(c){return ['7','23','8'].indexOf(c)>=0;})[0]||L[0];
+    var o=translate(T,m,T.leagues[S.trl]);
+    h+='<section class="card full"><div class="hd"><h2>What would he do in another league?</h2><wce-why k="cbb.translate"></wce-why></div><div class="ctrls trc">'+pick('trl','League',L.map(function(c){return [c,confName(c)];}),S.trl)+'</div><div class="trt" role="table"><div role="row" class="trh"><span role="columnheader">On a typical '+esc(confName(S.trl))+' team</span><span role="columnheader">Now</span><span role="columnheader">There</span><span role="columnheader" class="hide-s">Likely range</span></div>'
+      +T.show.map(function(s,k){var t=TRL[s],a=m[6][k],f=function(v){return s==='prtg'?sg(v):v.toFixed(t[3]);};return '<div role="row"><span role="cell">'+t[0]+'</span><span role="cell">'+(M.ok(a)?f(a):'—')+'</span><span role="cell"><b>'+f(o[s][0])+'</b></span><span role="cell" class="rgc">'+rangeBar(o[s][1],o[s][0],o[s][2],t[1],t[2],a)+'<small>'+f(o[s][1])+' to '+f(o[s][2])+'</small></span></div>';}).join('')
+      +'</div><p class="ctxnote keep">Built from 5,888 players who changed schools. It assumes he plays there: if nobody at that level wants him, expect less.</p></section>';}
+  // hot streak
+  if(x.form){var F=x.form,one=function(l,b,a,r){var u=Math.abs(r)<0.3?'about the same':(r>0?'up ':'down ')+Math.abs(r).toFixed(1);return '<tr><td>'+l+'</td><td class="r">'+num(b)+'</td><td class="r">'+num(a)+'</td><td class="r"><b>'+u+'</b></td></tr>';};
+    h+='<section class="card full"><div class="hd"><h2>Will his last five games last?</h2><wce-why k="cbb.form"></wce-why></div><table class="tbl"><thead><tr><th></th><th class="r">Before</th><th class="r">Last five</th><th class="r">What should last</th></tr></thead><tbody>'+one('Points a game',F[3],F[4],F[5])+one('Minutes a game',F[0],F[1],F[2])+'</tbody></table><p class="ctxnote keep">About half of a jump in points lasts, and most of a jump in minutes. A hot three-point stretch doesn’t: the hottest shooters go right back to average.</p></section>';}
+  return h;
+}
+
+/* what a team is made of: each man's rating times his share of the minutes, adding up to the team's rating */
+var MF=[['ht','Average height',function(v){return Math.floor(v/12)+'′'+(v%12).toFixed(1)+'″';},['tallest','shortest']],['exp','Experience',function(v){return v.toFixed(1)+' yrs';},['oldest','youngest']],['ret','Back from last season',function(v){return Math.round(v)+'%';},['most','least']],['new_tr','New transfers',function(v){return Math.round(v)+'%';},['most','least']],['fr','Freshmen',function(v){return Math.round(v)+'%';},['most','least']],['bench','Off the bench',function(v){return Math.round(v)+'%';},['most','least']]];
+function madeOf(Y,r,names,sn){
+  var K=nxOf(Y),t=Y.teams[r.id];if(!t)return '';
+  var nm={};names.forEach(function(n){nm[n[0]]=n[1];});
+  var P=(t[K.parts]||[]).filter(function(q){return nm[q[0]];}),top=P.slice(0,5),mx=Math.max.apply(null,top.map(function(q){return Math.abs(q[1]);}).concat([3])),rest=r.net-top.reduce(function(s,q){return s+q[1];},0);
+  var h='<section class="card full" id="madeof"><div class="hd"><h2>Where does the '+sg(r.net)+' come from?</h2><wce-why k="cbb.madeof"></wce-why></div><ol class="mo">'+top.map(function(q){return '<li><a href="#player-'+esc(q[0])+'/'+esc(sn)+'">'+esc(nm[q[0]])+'</a><i aria-hidden="true"><b class="'+(q[1]<0?'dn':'')+'" style="width:'+(100*Math.abs(q[1])/mx).toFixed(1)+'%"></b></i><strong>'+sg(q[1])+'</strong></li>';}).join('')+'<li class="oth"><span>Everyone else</span><i aria-hidden="true"><b class="'+(rest<0?'dn':'')+'" style="width:'+Math.min(100,100*Math.abs(rest)/mx).toFixed(1)+'%"></b></i><strong>'+sg(rest)+'</strong></li></ol>'
+    +'<p class="ctxnote">Each man’s player rating times his share of the minutes. Added up they usually land within about 2 points of the team’s net rating; “everyone else” takes up the difference.</p>';
+  h+='<div class="mf">'+MF.map(function(f){var v=t[K[f[0]]];if(!M.ok(v))return '<div><small>'+f[1]+'</small><strong>—</strong><span>not tracked</span></div>';var rk=1,of=0,lw=0;Object.keys(Y.teams).forEach(function(k){var w=Y.teams[k][K[f[0]]];if(M.ok(w)){of++;if(w>v)rk++;if(w<v)lw++;}});return '<div><small>'+f[1]+'</small><strong>'+f[2](v)+'</strong><span>'+(function(lo,n){return (n===1?'':ord(n)+' ')+f[3][lo?1:0]+' of '+of;})(rk>of/2,rk>of/2?lw+1:rk)+'</span></div>';}).join('')+'</div><p class="ctxnote">Shares of the minutes played. Experience: a freshman is 1 and a graduate 5. None of these six says who will improve or win in March once you know how good a team is. We tested all of them.</p></section>';
+  return h;
+}
+var RES={FF:'played in the First Four',R64:'lost in the first round',R32:'reached the second round',S16:'reached the Sweet 16',E8:'reached the Elite Eight',F4:'reached the Final Four',NC:'reached the title game',CH:'won the title'};
+function likeOf(W,H,r){
+  var w=W&&W.teams[r.id],e=H&&H.teams[r.id],h='';
+  if(w)h+='<section class="card"><div class="hd"><h2>Which old team are they?</h2></div><ol class="tw">'+w.map(function(q){var ex=RES[q[3]];return '<li><a href="#team-'+esc(q[1])+'/'+esc(q[0])+'">'+tinyLogo(q[1])+'<span><b>'+esc(q[0])+' '+esc(q[2])+'</b><small>Alike in '+q[4].slice(0,2).map(function(a){return W.labels[a[0]];}).join(' and ')+(ex?' · '+ex:q[3]?' · '+esc(q[3]):q[0]==='2019-20'?' · no tournament was played':' · missed the tournament')+'</small></span></a></li>';}).join('')+'</ol><p class="ctxnote keep">For fun. We tested it, and what the old team did says nothing about March.</p></section>';
+  if(e){var tier=e[3]==='above'?'One of the toughest places to play':e[3]==='below'?'One of the easiest places to play':e[0]>=H.average+0.8?'Probably tougher than most':e[0]<=H.average-0.8?'Probably easier than most':'About average';
+    h+='<section class="card"><div class="hd"><h2>How tough is their gym?</h2><wce-why k="cbb.homecourt"></wce-why></div><div class="ny"><div><small>Home court is worth</small><strong>'+num(e[0])+' points</strong></div><div><small>Average D1 school</small><strong>'+num(H.average)+' points</strong></div></div>'+rangeBar(e[0]-e[1],e[0],e[0]+e[1],0,8,H.average)+'<p class="rgk"><span>0</span><span>points a game</span><span>8</span></p><p class="ctxnote keep"><b>'+tier+'.</b> From '+n0(e[2])+' home games since 2009-10 that were expected to be close, give or take '+num(e[1])+'.</p></section>';}
+  return h?'<div class="cols">'+h+'</div>':'';
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-msort],[data-gview],[data-pkind]');if(!t)return;var d=t.dataset;
+  if(d.msort)S.msort=d.msort;if(d.gview){S.gview=d.gview;S.rmore=null;}if(d.pkind){S.pkind=d.pkind;S.rmore=null;}
+  render();
+});

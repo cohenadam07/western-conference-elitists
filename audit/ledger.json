@@ -2864,6 +2864,114 @@
     "bugs": [
      "B537"
     ]
+   },
+   {
+    "id": "cbb.next.march (CBB Savant: March odds, conference race, wins above bubble)",
+    "definition": "Share of 20,000 played-out seasons in which a team makes the 76-team field, reaches each round, finishes first or wins its league tournament. Wins above bubble: wins less the wins an average team ranked 40th to 50th would expect from the same games",
+    "covers": "2026-27, 365 teams, games through Dec 23; tested from Dec 29 of eight seasons, wins above bubble on 14 tournaments",
+    "inputs": "Data Room games and schedule, WCE team ratings, the site's game model",
+    "second_calc": "a separate simulator with plain loops: .999 for the field, .995 for the title; wins above bubble recounted by hand loop for three teams",
+    "totals": "the field adds to 76, the Sweet 16 to 16, titles to 1; no round likelier than the one before",
+    "cases": "schools moving up from Division II are 0 (Mercyhurst, New Haven, West Florida, West Georgia)",
+    "outside": "at-large teams the committee picked: 459 of 507 right; school announcements for the four not eligible",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "checks": [
+     "tools/savant-cbb/next.mjs",
+     "tools/why/check.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.game-score (CBB Savant: Best games)",
+    "definition": "A box score in points above an average Division I player that night: fixed weights for each count, less possessions used at 1.03, adjusted for the opponent and the site",
+    "covers": "2009-10 on, not 2011-12 or 2012-13; D1 games",
+    "inputs": "Data Room player games and team ratings",
+    "second_calc": "summed by team against the adjusted margin on 60,824 team games, r .822 (game score .788)",
+    "totals": "in order on every list; a man never outscores his team",
+    "cases": "Yaxel Lendeborg Mar 14 2025 (30-20-8-5-4, 26.1), Norris Cole Feb 2011 (41-20-9), Jimmer Fredette Dec 28 2009 (49 and 9)",
+    "outside": "box scores as published by ESPN",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "checks": [
+     "tools/savant-cbb/next.mjs",
+     "tools/why/check.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.nba (CBB Savant: NBA chances)",
+    "definition": "The model's chance a college player plays at least one, and at least 1,000, NBA minutes within eight seasons",
+    "covers": "2026-27 players; learned on 2009-10 on; tested on springs 2018 to 2024, 25,948 player-seasons",
+    "inputs": "season tables, recruiting ranks, NBA minutes matched to college players",
+    "second_calc": "hit rates recounted by separate code",
+    "totals": "sticking never likelier than playing; the average chance is between 4% and 12% (6% of past player-seasons played)",
+    "cases": "top 100 of each season: 71 played, against 64, 46 and 34 for the rating, recruits and points",
+    "outside": "every NBA debut since 2010 checked for a missing match",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "checks": [
+     "tools/savant-cbb/next.mjs",
+     "tools/why/check.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.next-season (CBB Savant: How good will he be next season?)",
+    "definition": "Forecast of next season's player rating if he stays in college, with an 80% band",
+    "covers": "2026-27 players with a rating",
+    "inputs": "season tables, class, age, recruiting rank",
+    "second_calc": "second_check.py, straight from the season files: ratings repeat at .791 and the changes by class agree",
+    "totals": "the forecast is inside its band; the band held 77% on later seasons",
+    "cases": "class changes 1.25, .76, .52, .39 worked out twice",
+    "outside": "none: no public site publishes a test",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "checks": [
+     "tools/savant-cbb/next.mjs",
+     "tools/why/check.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.translate (CBB Savant: What would he do in another league?)",
+    "definition": "A player's likely line on a typical team of another league, from last season and the one before pulled to the mean, his size, class, role, and both leagues' strength, with an 80% range",
+    "covers": "2026-27 players with 200+ minutes over the two seasons",
+    "inputs": "5,888 men who changed schools, 2009-10 to 2025-26; site ratings as known before each season",
+    "second_calc": "the page's own sums against research/cbb-next/translate/translate.mjs for every player and two leagues, 1e-6",
+    "totals": "low, middle and high in order; limits per stat",
+    "cases": "graded on the 2024-25 and 2025-26 transfer classes: points miss 3.2 against 4.4 and 4.1",
+    "outside": "none: no public site publishes a test",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "checks": [
+     "tools/savant-cbb/next.mjs",
+     "tools/why/check.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.made-of (CBB Savant: Where does the rating come from? and home court)",
+    "definition": "Each man's player rating times his share of the team's minutes; six shares and averages by minutes (height, experience, returners, new transfers, freshmen, bench). Home court: a school's home margin less what its rating said, pulled to the average",
+    "covers": "every season on the page; home court pools 2009-10 on",
+    "inputs": "season tables, player games, rosters, games with a pregame rating",
+    "second_calc": "the men add up to the site's team rating: r .990, typical gap 1.8 over 5,683 team seasons",
+    "totals": "typical gap under 3.2 every season, more than 300 teams",
+    "cases": "Zach Edey 2023-24 and Cameron Boozer 2025-26, 13.7 each; Colorado's home court 5.7",
+    "outside": "none",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "checks": [
+     "tools/savant-cbb/next.mjs",
+     "tools/why/check.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
    }
   ]
 }
