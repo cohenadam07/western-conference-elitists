@@ -36,6 +36,7 @@ BUBBLE = (40, 50)                # a bubble team: the average rating of the team
 MOVING_UP = {True: 3, False: 4}  # seasons a school up from Division II waits: three from 2025-26, four before
 POS = [(1, 16), (8, 9), (5, 12), (4, 13), (6, 11), (3, 14), (7, 10), (2, 15)]
 ROUNDS = ["R64", "R32", "S16", "E8", "F4", "final", "title"]
+RACE = 6                      # games to come that say most about who finishes first, for each league
 
 
 # ---------- the results-only rating and wins above bubble ----------
@@ -128,13 +129,13 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
     b0 = rhs(np.clip(pl.m.values.astype(float), -CAP, CAP), H[:k0], A[:k0], hs[:k0], n)
     hw, cc = pl.m.values > 0, (pl.hc == pl.ac).values & (pl.conf_game == 1).values
     won, lost = np.where(hw, H[:k0], A[:k0]), np.where(hw, A[:k0], H[:k0])
-    won0, lost0, cw0 = (np.bincount(i, minlength=n).astype(float) for i in (won, lost, won[cc]))
+    won0, lost0, cw0, cl0 = (np.bincount(i, minlength=n).astype(float) for i in (won, lost, won[cc], lost[cc]))
     c, s0 = sc.c.values.astype(bool), np.array([st[t] for t in ids], np.float32) * P["slope"]
     edge = sc.mu.values.astype(np.float32) - (s0[h] - s0[a]) if "mu" in sc else site * P["home"]      # what the game itself adds to the two strengths
     confs = sorted({cf[t] for t in ids})
     ci, nc, home = np.array([confs.index(cf[t]) for t in ids]), len(confs), P["home"]
     members, banned = [np.flatnonzero(ci == q) for q in range(nc)], np.array([t in out_teams for t in ids])
-    acc = {k: np.zeros(n) for k in ["w", "cfirst", "cfin", "ctitle", "inn"] + ROUNDS}
+    acc = {k: np.zeros(n) for k in ["w", "cw", "cfirst", "cfin", "ctitle", "inn"] + ROUNDS}
     wd, wi, sd, done = np.zeros((n, 40)), np.zeros((n, 40)), np.zeros((n, 17)), 0
     hw, flags = np.zeros(len(sc)), {k: np.zeros((len(sc), 2)) for k in ("inn", "cfirst")}
     while done < sims:
@@ -216,6 +217,7 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
         fo = np.argsort(-ss, axis=0)[:int(auto[:, 0].sum()) + nat]            # the field, best first
         line, adv = bracket(fo, auto, th, r, k, P["sd"], rng, pairs)
         acc["w"] += wins.sum(1)
+        acc["cw"] += cwin.sum(1)
         acc["inn"] += inn.sum(1)
         acc["cfirst"] += first.sum(1)
         hw += x.sum(1)
@@ -227,7 +229,7 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
         total = (np.repeat(np.arange(n), k), np.clip(np.rint(wins).astype(int), 0, 39).ravel())
         np.add.at(wd, total, 1)
         np.add.at(wi, total, inn.ravel())
-    return (pd.DataFrame({q: v / sims for q, v in acc.items()}, index=ids).assign(now_w=won0, now_l=lost0, gp=np.bincount(np.r_[H, A], minlength=n)), wd / sims, sd / sims,
+    return (pd.DataFrame({q: v / sims for q, v in acc.items()}, index=ids).assign(now_w=won0, now_l=lost0, gp=np.bincount(np.r_[H, A], minlength=n), lw=cw0, ll=cl0, lg=cw0 + cl0 + np.bincount(np.r_[h[c], a[c]], minlength=n)), wd / sims, sd / sims,
             dict(made=wi / sims, games=sc[["gid", "date", "home", "away", "neutral", "c"]].reset_index(drop=True), home=hw / sims, won={k: v / sims for k, v in flags.items()}))
 
 
@@ -304,12 +306,12 @@ def docs(season, asof, sched, sims=SIMS):
     lo, hi = ([int(np.searchsorted(np.cumsum(x), q)) for x in wd] for q in (.1, .9))
     one, pc = D.num, lambda v: round(100 * float(v), 1)
     rows = [[t, int(x.now_w), int(x.now_l), one(x.w), lo[i], hi[i], one(x.cfin), pc(x.cfirst), pc(x.ctitle), pc(x.inn), one(sd[i] @ np.arange(17) / sd[i].sum()) if sd[i].sum() > .01 else None,
-             *[pc(x[k]) for k in ROUNDS[1:]], one(w.wab[t], 2), None if pd.isna(w["rank"][t]) else int(w["rank"][t])] for i, (t, x) in enumerate(o.iterrows())]
+             *[pc(x[k]) for k in ROUNDS[1:]], one(w.wab[t], 2), None if pd.isna(w["rank"][t]) else int(w["rank"][t]), int(x.lw), int(x.ll), one(x.cw), int(x.lg)] for i, (t, x) in enumerate(o.iterrows())]
     rows.sort(key=lambda q: -o.title[q[0]])
-    cols = ["id", "now_w", "now_l", "proj_w", "w_lo", "w_hi", "league_finish", "league_first", "league_title", "in", "seed", "r32", "s16", "e8", "f4", "final", "title", "wab", "wab_rank"]
+    cols = ["id", "now_w", "now_l", "proj_w", "w_lo", "w_hi", "league_finish", "league_first", "league_title", "in", "seed", "r32", "s16", "e8", "f4", "final", "title", "wab", "wab_rank", "league_now_w", "league_now_l", "league_w", "league_games"]
     head = dict(season=season, through=g.date.max().date().isoformat())
     return {"march": dict(head, sims=sims, field=FIELD, cols=cols, rows=rows), "wins": dict(head, runs=sims, teams=needed(season, o, wd, more["made"], sims)),
-            "big-games": big_games(head, asof, o, more, sims)}
+            "big-games": big_games(head, asof, o, more, sims, cf)}
 
 
 # ---------- how many wins, and which games ----------
@@ -331,7 +333,7 @@ def needed(season, o, wd, made, sims):
     return out
 
 
-def big_games(head, asof, o, more, sims):
+def big_games(head, asof, o, more, sims, cf):
     """What a win and a loss leave a team with, and how far tonight should move it: 2 x chance to win x chance to lose x the swing."""
     g, L = more["games"], []
     for s, (t, u) in enumerate((("home", "away"), ("away", "home"))):
@@ -345,12 +347,15 @@ def big_games(head, asof, o, more, sims):
         L.append(d.assign(c=g.c))
     pc = lambda v: D.num(100 * v)                                               # noqa: E731
     last = (pd.Timestamp(asof) + pd.Timedelta(days=6)).date().isoformat()
-    h, a = (x[(x.date >= asof) & (x.date <= last)] for x in L)
-    lists = {}
-    for name, k in (("field", ""), ("league", "1")):
+
+    def top(k, i, n):
+        """The n games of rows i that move the two teams' odds most."""
+        h, a = (x[i] for x in L)
         move = (h["move" + k] + a["move" + k]).dropna()                          # won and lost at least once each
-        top = move.sort_values(ascending=False, kind="stable").index[:40]
-        lists[name] = [[h.gid[i], h.date[i], h.team[i], a.team[i], int(h.site[i] == 0), pc(h.p[i]), *[pc(x[c + k][i]) for x in (h, a) for c in ("now", "win", "loss")], pc(move[i])] for i in top]
+        return [[h.gid[i], h.date[i], h.team[i], a.team[i], int(h.site[i] == 0), pc(h.p[i]), *[pc(x[c + k][i]) for x in (h, a) for c in ("now", "win", "loss")], pc(move[i])] for i in move.sort_values(ascending=False, kind="stable").index[:n]]
+    week, home = (L[0].date >= asof) & (L[0].date <= last), L[0].team.map(cf)
+    lists = {name: top(k, week, 40) for name, k in (("field", ""), ("league", "1"))}
+    races = {c: r for c in sorted(set(home)) for r in [top("1", (home == c) & L[0].c.astype(bool), RACE)] if r}      # a league's own, to the end of the season
     x = pd.concat(L, ignore_index=True)
     x = x[(np.minimum(x.p, 1 - x.p) >= .01 - 1e-12)]                             # both ways in 1 run of 100
     teams = {}
@@ -358,5 +363,5 @@ def big_games(head, asof, o, more, sims):
         best = q.sort_values("move", ascending=False, kind="stable").head(5) if o.inn[t] >= .02 else q[:0]
         if len(best) or (o.cfirst[t] >= .02 and q.c.any()):
             teams[t] = [[r.gid, r.date, r.opp, int(r.site), pc(r.p), pc(r.win), pc(r.loss), pc(r.move)] for r in best.itertuples()]
-    return dict(head, window=[asof, last], runs=sims, cols=["gid", "date", "home", "away", "neutral", "home_win", "h_now", "h_win", "h_loss", "a_now", "a_win", "a_loss", "move"], field=lists["field"], league=lists["league"],
+    return dict(head, window=[asof, last], runs=sims, cols=["gid", "date", "home", "away", "neutral", "home_win", "h_now", "h_win", "h_loss", "a_now", "a_win", "a_loss", "move"], field=lists["field"], league=lists["league"], races=races,
                 team_cols=["gid", "date", "opp", "site", "win_chance", "if_win", "if_loss", "move"], teams=teams)

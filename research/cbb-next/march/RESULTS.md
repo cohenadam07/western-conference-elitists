@@ -120,3 +120,10 @@ were above. What goes into the forecast was not chosen again season by season. N
 - **As good as before, not better:** Brier a season 28.10 old, 28.08 new for the field; 23.01 and 22.85 for league titles. Field right: 379 and 382 of 544. Wins miss by 2.4 both times.
 - **Sweet 16 on: still level with a good rating.** Ours is ahead in every row, a little more than before, but against the two rating baselines the intervals for the Sweet 16 and the title include no
   difference. For the Final Four the interval is above zero against the rating alone and starts at zero with the league added. That is 32 teams in eight seasons: claim calibration only.
+
+## The conference race (`race.py`, Dec 29, 2026)
+From the morning of December 29 of eight past seasons (4,000 runs each), 2,858 teams in 253 races, against the table that followed.
+- Projected league wins: typical miss 1.87. The rating in a straight line 1.91, every team at .500 2.99, the record so far 3.6. Within 1 win 33%, 2 wins 60%, 3 wins 80%. Place: 1.8 off in leagues of 11.7.
+- Finish first (a tie split evenly, as the page shows it), said and happened: .5 and .8, 5.1 and 4.8, 16.0 and 17.2, 34.9 and 32.6, 61.7 and 63.5, 84.0 and 65.9 (22 teams). First alone or shared: .5 and .6, 5.2 and 5.4, 16.3 and 15.1, 35.3 and 35.3, 61.0 and 56.1, 83.5 and 80.0.
+- Our favorite won or shared 121 of 253, the best rating in the league 129, the best record so far 93. So the odds say how open a race is; they do not pick a better favorite. The favorites were said to win or share 54.9% and did 47.8%, about two standard errors apart.
+- Second calculation for 2026-27: the study's own simulator (its older margin) against the page's, 365 teams: league wins r 0.988, typical gap 0.36.

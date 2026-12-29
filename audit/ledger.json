@@ -2867,13 +2867,13 @@
    },
    {
     "id": "cbb.next.march (CBB Savant: March odds, conference race, wins above bubble)",
-    "definition": "Share of 100,000 played-out seasons in which a team makes the 76-team field, reaches each round, finishes first or wins its league tournament. Wins above bubble: wins less the wins an average team ranked 40th to 50th would expect from the same games",
+    "definition": "Share of 100,000 played-out seasons in which a team makes the 76-team field, reaches each round, finishes first or wins its league tournament. Conference race: average league wins and place at the end of the regular season; a tie for first is split evenly. Wins above bubble: wins less the wins an average team ranked 40th to 50th would expect from the same games",
     "covers": "2026-27, 365 teams, games through Dec 23; tested from Dec 29 of eight seasons, wins above bubble on 14 tournaments",
     "inputs": "Data Room games and schedule, WCE team ratings, the Predictions tab's own margin for every game to come (predictions.py)",
     "second_calc": "a separate simulator with plain loops: .999 for the field, .995 for the title; wins above bubble recounted by hand loop for three teams",
-    "totals": "the field adds to 76, the Sweet 16 to 16, titles to 1; no round likelier than the one before",
+    "totals": "the field adds to 76, the Sweet 16 to 16, titles to 1; no round likelier than the one before; a league's projected wins are half its games, and its first places add to 1",
     "cases": "schools moving up from Division II are 0 (Mercyhurst, New Haven, West Florida, West Georgia)",
-    "outside": "at-large teams the committee picked: 459 of 507 right; school announcements for the four not eligible",
+    "outside": "at-large teams the committee picked: 459 of 507 right; 253 past conference races: league wins missed by 1.9, a 35% chance finished first 33% of the time (research/cbb-next/march/race.py); school announcements for the four not eligible",
     "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
@@ -2993,7 +2993,7 @@
    {
     "id": "cbb.next.big-games (CBB Savant: This week's biggest games)",
     "definition": "A game's swing: the chance to make the field (or finish first in the league) in the runs the team wins it, less the chance in the runs it loses. Ranked by 2 x chance to win x chance to lose x swing, both teams added",
-    "covers": "the next 7 days, and five games left for every team above 2%",
+    "covers": "the next 7 days, five games left for every team above 2%, and the six games left that say most about each league's first place",
     "inputs": "the runs behind March odds",
     "second_calc": "the plain simulator's swings: slope .997, r .985 over 6,328 team games",
     "totals": "the odds after a win and a loss average to the odds now, by the chance of each; a game's chance is within 3 points of the Predictions tab's",

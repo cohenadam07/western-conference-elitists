@@ -48,3 +48,5 @@
 a.gl{color:inherit;text-decoration:underline;text-decoration-color:rgba(28,78,134,.4);text-underline-offset:3px}
 .ldn{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.ldn strong{font-size:64px;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.ldn span{font-size:18px;font-weight:600;color:var(--muted)}
 .ldl{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;font-size:15px}.ldl b{font-size:20px}.ldw{margin:14px 0 0;font-size:16px;line-height:1.5}
+.lhd .cfl{display:inline-block;padding:11px 0;margin:-11px 0;color:var(--hue);font-weight:600}.rcs .lr .rv{font-variant-numeric:tabular-nums}
+.rcs .rv small{font-family:var(--body,inherit);font-size:12px;font-weight:500;letter-spacing:0}

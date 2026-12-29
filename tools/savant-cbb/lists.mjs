@@ -39,11 +39,12 @@ test('three tabs, and the tabs inside them, in order', () => {
 })
 
 test('every address that was public still opens a page, and an address that moved is sent on', () => {
-  for (const [h, f] of [['ratings', 'vRatings'], ['best-seasons', 'vSeasons'], ['ratings/why', 'vWhy'], ['leaders', 'vLeaders'], ['compare', 'vCompare'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['predictions/march', 'vMarch'], ['risers', 'vRisers']]) {
+  for (const [h, f] of [['ratings', 'vRatings'], ['best-seasons', 'vSeasons'], ['ratings/why', 'vWhy'], ['leaders', 'vLeaders'], ['compare', 'vCompare'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['risers', 'vRisers']]) {
     assert.ok(html.includes(`else if(h==='${h}')p=${f}();`), h)
     assert.ok(html.includes(`function ${f}(`), f)
   }
   assert.ok(html.includes("else if(h==='predictions/big-games'||h.indexOf('predictions/big-games/')===0)") && html.includes('p=vBig();}') && html.includes('function vBig('), 'Big games, and each list on it by its own address')
+  assert.ok(html.includes("else if(h==='predictions/march'||h.indexOf('predictions/march/')===0)p=vMarch(h.split('/')[2]);") && html.includes('function vMarch(') && html.includes('function vRace('), 'March odds, and each view and league by its own address')
   assert.deepEqual(MOVED, { 'top-20': 'best-seasons', 'all-savant': 'best-seasons' })
   assert.ok(html.includes("if(MOVED[h]){h=MOVED[h];history.replaceState(history.state,'','#'+h);}"))
   assert.deepEqual(Object.keys(TV), TABS.teams.map((t) => t[0]), 'every tab of Teams has its numbers')

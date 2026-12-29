@@ -329,6 +329,10 @@ def gate(new, old, now, sched, today):
         for c, n in by.size().items():
             for k in ("league_title", "league_first") if n >= 4 else ():
                 want(abs(by[k].sum()[c] - 100) <= 2, f"march: {k} in league {c} adds up to {by[k].sum()[c]:.1f}")
+        lg = t[t.league_games > 0]
+        want(bool((lg.league_w.between(lg.league_now_w - .06, lg.league_games - lg.league_now_l + .06)).all()) and bool((t.league_now_w + t.league_now_l <= t.league_games).all()), "march: a team's projected league wins do not fit its league games")
+        for c, x in t.groupby(t.index.map(now["league"])):
+            want(abs(x.league_w.sum() - x.league_games.sum() / 2) <= .06 * len(x) and x.league_now_w.sum() == x.league_now_l.sum(), f"march: league {c}'s wins are not half its games")
         odds = t[["in", "r32", "s16", "e8", "f4", "final", "title"]]
         want(bool(((odds >= 0) & (odds <= 100)).all().all() and (odds.diff(axis=1).iloc[:, 1:] <= .11).all().all()), "march: a team goes further than it gets in, or odds outside 0 to 100")
         want(bool((t["in"][t.index.isin(now["out"])] == 0).all()), "march: a team that may not play has a chance")
@@ -430,6 +434,10 @@ def gate_stakes(new, now, sched, today):
         want(bool(r.date.between(first, last).all()) and set(r.gid) <= left and r.move.is_monotonic_decreasing and r.gid.is_unique, f"big-games: {k} is out of order, or has a game that is not this week's")
         want(all(x.h_now == m[c].get(x.home) and x.a_now == m[c].get(x.away) for x in r.itertuples()), f"big-games: {k} odds are not the ones on March odds")
         want(all(fits(x.home_win, x.h_now, x.h_win, x.h_loss) and fits(100 - x.home_win, x.a_now, x.a_win, x.a_loss) for x in r.itertuples()), f"big-games: a win and a loss do not average to a team's {k} odds")
+    for c, v in B["races"].items():
+        r, lg = pd.DataFrame(v, columns=B["cols"]), now["league"]
+        want(len(r) <= M.RACE and r.gid.is_unique and set(r.gid) <= left and r.move.is_monotonic_decreasing and all(lg.get(x.home) == lg.get(x.away) == c and x.h_now == m.league_first.get(x.home) and x.a_now == m.league_first.get(x.away)
+             and fits(x.home_win, x.h_now, x.h_win, x.h_loss) and fits(100 - x.home_win, x.a_now, x.a_win, x.a_loss) for x in r.itertuples()), f"big-games: the race in league {c} does not fit March odds")
     T = [(i, dict(zip(B["team_cols"], r))) for i, v in B["teams"].items() for r in v]
     want(all(len(v) <= 5 for v in B["teams"].values()) and all(r["gid"] in left and fits(r["win_chance"], m["in"].get(i), r["if_win"], r["if_loss"]) for i, r in T), "big-games: a team's own list does not fit its odds")
     if now["said"]["through"] == B["through"]:                                  # one of the two can be a night behind the other

@@ -279,3 +279,25 @@ test('a game’s page says 100% only at the final horn, and names a time the way
   assert.deepEqual([wpT(1), wpT(.99999), wpT(0), wpT(1, true), wpT(0, true), wpT(.655), wpT(.004)], ['>99.9%', '>99.9%', '<0.1%', '100%', '0%', '66%', '0.4%'])
   assert.deepEqual([[1, 1200], [2, 1200], [1, 43], [2, 6], [3, 87], [4, 41]].map(([per, start]) => whenOf({ per, start })), ['at the tip', 'at half time', 'with 0:43 left in the first half', 'with 0:06 left', 'with 1:27 left in overtime', 'with 0:41 left in overtime 2'])
 })
+
+test('conference race: the table adds up, records are the team pages’ own, and every league has an address of its own', () => {
+  const D = read('next/march'), B = read('next/big-games'), K = cols(D), G = cols(B), T = Object.fromEntries(read('teams/' + D.season).teams.map((t) => [String(t.id), t])), L = {}
+  for (const r of D.rows) if (r[K.league_games]) (L[T[r[0]].conf] ||= []).push(r)
+  assert.ok(Object.keys(L).length >= 28)
+  for (const [c, l] of Object.entries(L)) {
+    near(sum(l, (r) => r[K.league_first]), 100, 2, c); near(sum(l, (r) => r[K.league_finish]), l.length * (l.length + 1) / 2, .06 * l.length, c)
+    near(sum(l, (r) => r[K.league_w]), sum(l, (r) => r[K.league_games]) / 2, .06 * l.length, c + ' wins')
+    for (const r of l) assert.ok(r[K.league_w] >= r[K.league_now_w] - .06 && r[K.league_w] <= r[K.league_games] - r[K.league_now_l] + .06, r[0])
+    /* the games that decide it: this league's, biggest first, and a win and a loss average to the odds now */
+    const race = B.races[c] || [], first = Object.fromEntries(l.map((r) => [r[0], r[K.league_first]]))
+    race.forEach((g, i) => {
+      if (i) assert.ok(g[G.move] <= race[i - 1][G.move])
+      for (const [s, id, p] of [['h', g[G.home], g[G.home_win]], ['a', g[G.away], 100 - g[G.home_win]]]) { assert.equal(g[G[s + '_now']], first[id], id); near((p * g[G[s + '_win']] + (100 - p) * g[G[s + '_loss']]) / 100, first[id], .3, id) }
+    })
+  }
+  if (read('teams/' + D.season).through === undefined || read('teams/' + D.season).through === D.through) for (const r of D.rows) if (T[r[0]].cw != null) assert.deepEqual([r[K.league_now_w], r[K.league_now_l]], [T[r[0]].cw, T[r[0]].cl], T[r[0]].name)
+  const { raceOf, MV } = new Function('IDX', 'S', html.slice(html.indexOf('var CONF={'), html.indexOf('function confName(')) + html.slice(html.indexOf('function confName('), html.indexOf('\n', html.indexOf('function confName('))) + '\n' + html.slice(html.indexOf('var MV=['), html.indexOf('function vMarch(')) + '\nreturn {raceOf,MV}')({ current: D.season }, { season: D.season })
+  const at = Object.keys(L).map(raceOf)
+  assert.equal(new Set([...at, ...MV.map((v) => v[0])]).size, at.length + MV.length, 'no two leagues, and no league and view, share one'); assert.equal(raceOf('7'), 'big-ten')
+  assert.ok(at.every((a) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(a) && a !== 'independent'), at.join(' '))
+})

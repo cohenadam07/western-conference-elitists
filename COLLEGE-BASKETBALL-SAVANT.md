@@ -1029,6 +1029,10 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
   at every possession, from 2025-26, with the low point, the biggest swing and everyone's single-game score. Any result on a player's or a team's page opens it. Big games has the
   wildest games, the comebacks and "Is my lead safe?". The page and the morning update work the chance out separately and `next.mjs` compares them. Only our own pregame
   prediction goes in, no betting line. `wild-<season>.json` is rebuilt each morning, `lead.json` (what happened to every lead) by `leads.py` once a year.
+- **Conference race** (`vRace` in `05j-next.js`). `#predictions/march/league` lists every league with its three likeliest winners; `#predictions/march/big-ten` and so on is
+  one league: the table as it should end, chances to finish first and to win the tournament, and the six games left that say most about first place (`races` in
+  `big-games.json`). The other views have addresses too (`/wins`, `/resume`). A team page's conference links to its race. Test: `research/cbb-next/march/race.py`.
+- **Back** returns a reader to the same place in a list (`turnTo` in `05a-page.js`: each stop in the browser's history remembers how far down and how much was open).
 - **Round two** (`05k-stakes.js`, `03h-stakes.css`; studies in `research/cbb-next/stakes` and `classes`). March odds has a "Wins they need" view;
   Predictions has Big games; Leaders has Risers (freshmen beside their recruiting rank, every class since 2009-10 but two, most improved, and what a
   recruit is worth); a team's Overview has wins needed, its biggest games left and its portal class. The three from the season odds share one set of runs.

@@ -92,6 +92,27 @@ class Morning(unittest.TestCase):
         self.stops(self.cell("wab", lambda v: 30), "wins above bubble")
         self.stops(self.cell("proj_w", lambda v: 1), "projected wins")
 
+    def test_a_conference_race_that_does_not_add_up(self):
+        self.stops(self.cell("league_w", lambda v: v + 3), "not half its games")
+        self.stops(self.cell("league_w", lambda v: 40), "do not fit its league games")
+        self.stops(self.cell("league_now_w", lambda v: v + 1), "not half its games")
+        race = lambda n: next(iter(n["big-games"]["races"].values()))      # noqa: E731
+        at = self.docs["big-games"]["cols"].index
+        self.stops(lambda n: race(n).reverse(), "the race in league")
+        self.stops(lambda n: race(n)[0].__setitem__(at("h_win"), 0.0), "the race in league")
+        self.stops(lambda n: race(n)[0].__setitem__(at("gid"), "1"), "the race in league")
+        self.stops(lambda n: n["big-games"]["races"].update({"1": n["big-games"]["races"]["2"]}), "the race in league 1")
+
+    def test_league_wins_by_hand(self):
+        """Four teams, all but one game played: 3-0, 1-1, 1-1 and 0-3 before it, and the last game is a sure thing."""
+        ids, day = ["1", "2", "3", "4"], pd.Timestamp(Y, 12, 1)
+        g = [("1", "2", 9), ("1", "3", 9), ("1", "4", 9), ("2", "4", 9), ("3", "4", 9)]
+        played = pd.DataFrame([dict(gid=f"g{i}", date=day, home=h, away=a, neutral=0, m=m, conf_game=1, hc="x", ac="x") for i, (h, a, m) in enumerate(g)])
+        sched = pd.DataFrame([dict(gid="last", date=pd.Timestamp(Y + 1, 1, 2), home="2", away="3", neutral=1, c=True, mu=900.)])
+        cf = {t: "x" for t in ids} | {f"y{i}": f"y{i % 8}" for i in range(80)}                    # and eight leagues that never play, to fill the field
+        o, *_ = M.simulate(str(TODAY), dict.fromkeys(cf, 0.), played, sched, cf, {c: (None, {}, 0) for c in cf.values()}, D.frozen("march")["P"], sims=40, nat=M.FIELD - 9)
+        self.assertEqual([(int(r.lw), int(r.ll), int(r.lg), r.cw, r.cfin) for r in o.loc[ids].itertuples()], [(3, 0, 3, 3., 1.), (1, 1, 3, 2., 2.), (1, 1, 3, 1., 3.), (0, 3, 3, 0., 4.)])
+
     def test_a_team_that_may_not_play(self):
         out = self.here["out"] | {self.docs["march"]["rows"][0][0]}
         self.assertTrue(any("may not play" in w for w in N.gate(self.docs, {}, dict(self.here, out=out), self.sched, TODAY)))
@@ -207,10 +228,15 @@ class Morning(unittest.TestCase):
         """Two teams, one game, no ties to anyone: the swing is the whole difference between winning and losing it."""
         o = pd.DataFrame(dict(inn=[.5, .3], cfirst=[0., 0.]), index=["a", "b"])
         g = pd.DataFrame(dict(gid=["1"], date=[pd.Timestamp(TODAY)], home=["a"], away=["b"], neutral=[0], c=[False]))
-        b = M.big_games({}, str(TODAY), o, dict(games=g, home=np.array([.6]), won=dict(inn=np.array([[.45, .2]]), cfirst=np.zeros((1, 2)))), 1000)
+        b = M.big_games({}, str(TODAY), o, dict(games=g, home=np.array([.6]), won=dict(inn=np.array([[.45, .2]]), cfirst=np.zeros((1, 2)))), 1000, dict(a="x", b="y"))
         # home: 45 of its 60 wins get in and 5 of its 40 losses; away: 20 of its 40 wins and 10 of its 60 losses. .48 x (62.5 + 33.3) = 46
         self.assertEqual(b["field"], [["1", str(TODAY), "a", "b", 0, 60.0, 50.0, 75.0, 12.5, 30.0, 50.0, 16.7, 46.0]])
         self.assertEqual(b["teams"]["b"], [["1", str(TODAY), "a", -1, 40.0, 50.0, 16.7, 16.0]])
+        self.assertEqual(b["races"], {}, "no league game, no race")
+        # the same numbers for first place in their league, two months away: not this week's, but on the league's own list
+        late, o["cfirst"] = pd.Timestamp(Y + 1, 2, 20), [.5, .3]
+        b = M.big_games({}, str(TODAY), o, dict(games=g.assign(c=True, date=late), home=np.array([.6]), won=dict(inn=np.zeros((1, 2)), cfirst=np.array([[.45, .2]]))), 1000, dict(a="x", b="x"))
+        self.assertEqual((b["league"], b["races"]), ([], {"x": [["1", str(late.date()), "a", "b", 0, 60.0, 50.0, 75.0, 12.5, 30.0, 50.0, 16.7, 46.0]]}))
 
     def test_risers(self):
         def one(k, c, f):

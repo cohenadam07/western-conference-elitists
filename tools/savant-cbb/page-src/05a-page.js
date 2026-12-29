@@ -412,7 +412,7 @@ function vTeam(id,season,tab){
     S.lastT=id;var names=T.roster,byId={};d.players.forEach(function(p,i){byId[p[C.id]]=i;});
     var tr=IDX.seasons.filter(function(x){return x.season===sn;})[0]||{};
     var hc=a[4]&&a[4].ts?a[4].ts[id+'|'+sn]:null,hcl=hc&&hc.length?' · Coach: '+hc.map(function(c){return '<a href="'+CBCS+encodeURIComponent(c[0])+'&season='+sn+'">'+esc(c[1])+'</a>'+(c[2]?' (interim)':'');}).join(', '):'';
-    var h='<div class="ap wide"><a class="back" href="#teams">Team ratings</a><header class="lhd gls ent">'+teamMark(id)+'<div><h1>'+esc(r.full||r.name)+'</h1><p>'+esc(confName(r.conf,sn))+' · '+r.w+'–'+r.l+' vs D1'+(r.cw==null?'':', <span class="nw">'+r.cw+'–'+r.cl+'</span> in conference')+hcl+'</p></div><div class="lhb">'+seasonPick('tseason',allSeasons(),sn)+'</div></header>'+subTabs('team-'+id,sn,TTABS,tab,r.name),O={over:'',units:'',style:''};
+    var h='<div class="ap wide"><a class="back" href="#teams">Team ratings</a><header class="lhd gls ent">'+teamMark(id)+'<div><h1>'+esc(r.full||r.name)+'</h1><p>'+(sn===IDX.current?'<a class="cfl" href="#predictions/march/'+raceOf(r.conf)+'">'+esc(confName(r.conf,sn))+'</a>':esc(confName(r.conf,sn)))+' · '+r.w+'–'+r.l+' vs D1'+(r.cw==null?'':', <span class="nw">'+r.cw+'–'+r.cl+'</span> in conference')+hcl+'</p></div><div class="lhb">'+seasonPick('tseason',allSeasons(),sn)+'</div></header>'+subTabs('team-'+id,sn,TTABS,tab,r.name),O={over:'',units:'',style:''};
     /* 1.5.0: a D1 rank on every team stat, from the shared rule (savant-cbb.js teamRanks), the pool named */
     var RK=M.teamRanks(tb,r),nD=tb.teams.length,rk=function(k){var x=RK[k];return x&&x.rank?ord(x.rank)+(x.word?' '+x.word:'')+' of '+x.of+' D1':'not ranked';};
     O.over+='<div class="kpis k8"><div class="kpi"><div class="k">Net rating</div><div class="v lead">'+sg(r.net)+'</div><div class="s">'+rk('net')+'</div></div><div class="kpi"><div class="k">Offense</div><div class="v">'+num(r.adjo)+'</div><div class="s">per 100, adjusted · '+rk('adjo')+'</div></div><div class="kpi"><div class="k">Defense</div><div class="v">'+num(r.adjd)+'</div><div class="s">per 100, adjusted · '+rk('adjd')+'</div></div><div class="kpi"><div class="k">Pace</div><div class="v">'+num(r.tempo)+'</div><div class="s">poss per 40 · '+rk('tempo')+'</div></div>'+(r.market!=null?'<div class="kpi"><div class="k">Market</div><div class="v">'+sg(r.market)+'</div><div class="s">points, from '+mktSrc(tb,S.season)+' · '+rk('market')+'</div></div>':'<div class="kpi"><div class="k">Market</div><div class="v">No line</div><div class="s">no closing lines on file</div></div>')+'<div class="kpi"><div class="k">BPI / NET</div><div class="v">'+sg(r.bpi)+'</div><div class="s">BPI '+rk('bpi')+' · '+(r.netrank?'NET '+r.netrank:'NET not tracked')+'</div></div><div class="kpi"><div class="k">Schedule</div><div class="v">'+sg(r.sos)+'</div><div class="s">opponents’ net · '+rk('sos')+'</div></div><div class="kpi"><div class="k">Luck</div><div class="v">'+sg(r.luck)+'</div><div class="s">wins vs expected · '+rk('luck')+'</div></div></div>';
@@ -576,7 +576,7 @@ function render(){
   else if(h==='best-games')p=vGames();
   else if(h==='nba-chances')p=vPros();
   else if(h==='risers')p=vRisers();
-  else if(h==='predictions/march')p=vMarch();
+  else if(h==='predictions/march'||h.indexOf('predictions/march/')===0)p=vMarch(h.split('/')[2]);
   else if(h==='predictions/big-games'||h.indexOf('predictions/big-games/')===0){var bv=h.split('/')[2];S.bview=BW[bv]?bv:S.bview==='league'?'league':'field';p=vBig();}
   else if(h.indexOf('game-')===0){var gm=h.slice(5).split('/');p=vGame(gm[0],gm[1]);}
   else if(h==='compare')p=vCompare();
@@ -619,7 +619,8 @@ document.addEventListener('change',function(e){
   var id=e.target.id,v=e.target.value;
   if(id==='pool'){S.pool=v;render();}
   if(id==='hseason'){S.season=v;render();}
-  if(id==='mview'){S.mview=v;S.mwho=v==='wins'?'bubble':'all';S.msort=null;S.tmore=false;render();}
+  if(id==='mview'){S.tmore=false;lastHash='predictions/march'+(v==='odds'?'':'/'+v);history.replaceState(history.state,'','#'+lastHash);render();}
+  if(id==='mconf')location.hash='predictions/march/'+(v==='all'?'league':raceOf(v));
   if(id==='rbto'&&v){var who=location.hash.slice(8).split('/')[0],B=S.rbs&&S.rbs[v];if(B&&B.add.indexOf(who)<0&&B.add.length<8)B.add.push(who);location.hash='team-'+v+'/'+IDX.current+'/build/'+(B?rbWrite(RBD.D,B):who);}
   if(id==='rclass'){S.rclass=v;S.rmore=null;render();}
   if(id==='mwho'||id==='trl'){S[id]=v;S.tmore=false;if(id==='mwho'&&v==='bubble')S.msort='in';render();}
