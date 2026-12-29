@@ -446,13 +446,19 @@ def place(g, live, pair):
             r["sure"], r["how"] = False, r["how"] + "; logged out of order"
         was = max(was, e) if was else e
     log = sorted(g.plays, key=lambda x: x["i"])
-    shot = None
-    for r, x in zip(plays, log):                              # what the log has after free throws happens after them, though the clock stood still
+    shot = None                                               # what the log has after free throws happens after them: the clock stood still
+    for k, (r, x) in enumerate(zip(plays, log)):              # all along, or was put back a second while everyone waited
         if x["kind"] == "ft":
-            shot = r, x
-        elif shot and (x["period"], x["clock"]) == (shot[1]["period"], shot[1]["clock"]) and None not in (r["video_time"], shot[0]["video_time"]):
+            more = next((q for q, y in zip(plays[k + 1:k + 4], log[k + 1:k + 4]) if y["kind"] == "ft" and y["clock"] == x["clock"] and y["period"] == x["period"]), None)
+            if more and None not in (r["video_time"], more["video_time"]) and r["video_time"] > more["video_time"] - 6:
+                r |= {"video_time": more["video_time"] - 12, "until": more["video_time"] - 8, "err": 5., "sure": False, "how": "before the next free throw"}
+            shot = r, x, more
+        elif shot and x["period"] == shot[1]["period"] and x["clock"] <= shot[1]["clock"] and None not in (r["video_time"], shot[0]["video_time"]):
             done = (shot[0].get("until") or shot[0]["video_time"]) + 2
             if r["video_time"] < done:
+                last = live.stop(x["period"], x["clock"])
+                if last and not shot[2] and x["kind"] in ("fg", "reb", "tov", "stl", "blk"):
+                    done = max(done, last[1])
                 r |= {"video_time": done, "err": 5., "sure": False, "how": "after the free throws"}
     for k in range(1, len(log)):                              # a miss and its rebound, a turnover and its steal, belong together
         a, b = log[k - 1], log[k]

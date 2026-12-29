@@ -1651,15 +1651,15 @@
 },
 {
 "i": 233,
-"video_time": 3657.25,
+"video_time": 3643.65,
 "err": 5.0,
 "sure": false,
-"how": "clock stopped for free throws",
-"until": 3659.25
+"how": "before the next free throw",
+"until": 3647.65
 },
 {
 "i": 234,
-"video_time": 3661.25,
+"video_time": 3649.65,
 "err": 5.0,
 "sure": false,
 "how": "after the free throws"
@@ -1837,17 +1837,17 @@
 },
 {
 "i": 259,
-"video_time": 4037.65,
-"err": 0.71,
-"sure": true,
-"how": "clock"
+"video_time": 4128.75,
+"err": 5.0,
+"sure": false,
+"how": "after the free throws"
 },
 {
 "i": 260,
-"video_time": 4037.65,
-"err": 0.71,
-"sure": true,
-"how": "clock"
+"video_time": 4128.75,
+"err": 5.0,
+"sure": false,
+"how": "after the free throws"
 },
 {
 "i": 261,
