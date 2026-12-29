@@ -156,7 +156,7 @@ on earlier seasons only, each day from what was known that morning.
 | 2024-25 | 5,764 | 11.91 | 11.23 | no lines | |
 | 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |
 | **2023-24 to 2025-26** | 17,242 | **11.92** | **11.25** | | |
-| 2026-27 through Dec 23 | 2,234 | 13.65 | 12.01 | 12.01 | 11.75 |
+| 2026-27 through Dec 23 | 2,234 | 13.65 | 11.98 | 11.98 | 11.75 |
 
 - November 11.98, later 11.05. It picks the winner in 73.0% of games. On 2025-26's 4,766 games with a line it picks 70.9%, the line 70.8%.
 - **It does not beat the closing line.** Over 30,748 games of past seasons it is .007 points worse (95% range −.017 to .029),
@@ -201,7 +201,7 @@ The card at the top of `#predictions/accuracy`. Its file, `rivals.json.gz`, hold
 | EvanMiya, KenPom, Torvik | the scores in EvanMiya's Oct 6, 2026 post, credited, linked and dated | no: a new post would have to be typed in (`PUBLISHED`) | EvanMiya's and KenPom's bar automated reading and competing use, so nothing is read from them |
 | Haslametrics, COOPER, Macfax, Massey, TeamRankings | nothing | | no published score for every game was found |
 
-- 2026-27 through Dec 23, the 2,217 games all three have: **ours 12.01, ESPN 12.34, the line 11.74**. Ours less ESPN is
+- 2026-27 through Dec 23, the 2,217 games all three have: **ours 12.01, ESPN 12.34, the line 11.74** (before the replay was rerun on Dec 29: 11.98 on all 2,233 games with a line). Ours less ESPN is
   −.32 (95% range −.46 to −.19). Winners are level, 75.3% each. Ours is a replay; ESPN's was saved that morning.
 - Six games are left out because ESPN's number changed after tip, eleven because it had none or there was no line.
 - `rivals` refuses to write under 90% of the graded games, if ESPN's margins do not follow the line (sides swapped), or if
@@ -1027,8 +1027,10 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
 
 - **How a game was won** (`05l-game.js`, `pipeline/college/next_wild.py`; study in `research/cbb-next/flow`). `#game-<season>/<gid>` draws both sides' chance to win
   at every possession, from 2025-26, with the low point, the biggest swing and everyone's single-game score. Any result on a player's or a team's page opens it. Big games has the
-  wildest games, the comebacks and "Is my lead safe?". The page and the morning update work the chance out separately and `next.mjs` compares them. Only our own pregame
-  prediction goes in, no betting line. `wild-<season>.json` is rebuilt each morning, `lead.json` (what happened to every lead) by `leads.py` once a year.
+  wildest games, the comebacks and "Is my lead safe?" (any two teams, home or away, who has the ball). The page and the morning update work the chance out separately and `next.mjs` compares them. Only our own pregame
+  prediction goes in, no betting line. `wild-<season>.json` is rebuilt each morning, `lead.json` by hand each fall
+  (`pipeline/college/next_lead.py`): what happened to every lead, and the last two minutes of a game played out possession by possession from 153,299 real ones, which every win chance on the site
+  blends into from 2:00 to 0:30. Test: `research/cbb-next/flow/ends.py`. Matchups use `pts` and `home_pts` in `march.json`, the March odds' own strengths.
 - **Conference race** (`vRace` in `05j-next.js`). `#predictions/march/league` lists every league with its three likeliest winners; `#predictions/march/big-ten` and so on is
   one league: the table as it should end, chances to finish first and to win the tournament, and the six games left that say most about first place (`races` in
   `big-games.json`). The other views have addresses too (`/wins`, `/resume`). A team page's conference links to its race. Test: `research/cbb-next/march/race.py`.
@@ -1044,22 +1046,35 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
   2017-18 to 2025-26, with weights from earlier seasons: where they were 8 or more points apart (1,697 games) the odds gave the side the forecast
   liked more 51.7%, the forecast 61.6%, and it won 59.2%. The season odds themselves were as good either way over eight past seasons (Brier sums:
   the field 224.5 and 224.5, league titles 184.1 old and 183.1 new). The gate stops a game more than 3 points from the Predictions tab.
+- **What the committee looks at** (`likes` in `next_march.simulate`): wins above bubble, the results rating, and two counts of wins over good teams, each counted
+  inside the run. Without the last two, teams outside the six big leagues got 1.7 fewer bids a season than we said. **Men who sat out** the last game count for a week in full,
+  by half for two more, then not at all (`still_out`). `march.json` ends each row with `pts` (points better than an average team on a neutral floor, without
+  the men who sat out) and its head has `home_pts`.
+- **The numbers the page quotes about its own odds** are in `research/cbb-next/march/quotes.json`, with a fingerprint of the simulator they came from. Change the
+  simulator or its settings' meaning and `test_next.py` stops until the past seasons are run again (how: top of `quotes.py`); `next.mjs` compares the page with the file.
 - **Real shooting** (`shooters`; study in `research/cbb-next/shooting`): what a man would make from three and at the line over many tries. His
   makes, his earlier seasons and what shooters like him make, with an 80% range. None under the floor of tries the file names. On the page: Risers,
   Shooters (best, due to cool, due to heat up; the last two at 40 tries or more) and a card on top of a player's Shooting tab.
 - **Roster builder** (`roster`; study in `research/cbb-next/roster`): every man's rating and minutes score for next season if he stays or moves, and
-  the weights that turn a roster into a team rating; `project.mjs` does the sum in the browser. Typical miss 4.80 from December, 4.55 from the
+  the weights that turn a roster into a team rating; `project.mjs` does the sum in the browser. Typical miss 4.78 from December, 4.54 from the
   finished season (last season's rating, pulled in: 6.07 and 5.67), over 3,573 team seasons. The fit moves with the date: blending the two
-  neighboring cuts missed by 4.70 on Jan 20 where a fit of its own missed by 4.71. It does not say who will leave. On the page: a team's Next season
-  tab. It opens with everyone who has a year left and says that is a what-if. Recruits are left out: one freshman's effect failed the test. A built team has
-  its own link: the ids changed from the start, after `/build/`. Under it, what the builder said about that team in each finished season and what
-  happened (`roster-past`, made once a year by `research/cbb-next/roster/past.py` after `walk.py`; the rosters are the men who ended up playing).
+  neighboring cuts missed by 4.65 on Jan 20 where a fit of its own missed by 4.65. A man counts for what he is (`b` is 1: a multiplier oversold every
+  man), and his rating is the average of this model's and `next_players`', the same number his What's next tab shows (`next_roster.men`). It does not say who will leave. On the page: a team's Next season
+  tab. It opens with everyone who has a year left but the men with a 90% chance or better at the NBA (`pros`), says who they are and that it is a what-if, shows a range on
+  the men added (`change`), and warns above the highest call ever tested (`most`). Recruits are left out: one freshman's effect failed the test. A built team has
+  its own link after `/build/`: nothing, or only men added, is the opening roster; `all` is everyone; the ids of the team's own men are changes from everyone. Under it, what the builder said about that team in each finished season and what
+  happened (`roster-past`, made once a year by `research/cbb-next/roster/past.py DIR` after `next_freeze.py --work DIR`; the rosters are the men who ended up playing).
 - **Outside the big leagues** (a choice in the conference menu of Player ratings): 849 men who moved up since 2016-17, ordered the December before. Top fifth
   by the rating: 36% rated +5 or better there; by points a game 19%; everyone 13%. A player's What's next tab can put him on any team in the builder.
-- **What a team is made of.** Returners, new transfers, freshmen and other newcomers (`oth`: junior college, Division II, abroad, or no earlier D1
+- **NBA chances.** The pull-in at the top has terms of its own for juniors and seniors on "lasts". An age ending in .30 is a stand-in for the class, not a birthday: it counts only when it puts a man a year or
+  more behind. Tests: round six of `research/cbb-next/future`.
+- **Best games** counts men listed with no minutes in their team's total (`forecast.logs(listed=True)`), so one free throw by such a man no longer loses the game. About 1 game in 100 still has no box on file or one that does not add up.
+- **What a team is made of.** `men` is the total of every man's points; what it leaves of the team's rating is a row of its own when over 2, and there is no card under 5 games. Twins carry how far off they are (last value).
+  Returners, new transfers, freshmen and other newcomers (`oth`: junior college, Division II, abroad, or no earlier D1
   season on file) count each man once and add to 100. A man's points use the portal file's share: D1 games, minutes over 40 a game.
 - **Most improved** has two ratings a season: without the recruiting part (`rating_last`, `rating_now`: what the gain is judged on) and as his page
-  shows it (`page_last`, `page_now`).
+  shows it (`page_last`, `page_now`). The gain is cooled: part of a gain so far is luck, so it is multiplied by what men have kept to the season's end (.78 in December, `gain` in the classes seed).
+- **The translator** (`translate`) has a fit at each of the four dates too, on lines and team strengths as they stood then. `parts` holds one or two of them and their weights; the page adds the answers up.
 - **How it is refreshed.** `college-basketball-next.yml` runs `pipeline/college/next_refresh.py` each morning (12:41 UTC, again at 15:11
   in case GitHub skips one), after the 10:29 rebuild and from the files it committed, plus ESPN's schedule. It rebuilds March odds
   (100,000 seasons, one fixed seed), wins above bubble, wins needed (`wins`) and biggest games (`big-games`) from those same seasons,
@@ -1071,7 +1086,7 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
   Move the years on first: the scripts in `classes/` name 2025, 2026 and 2026-27. `pack2.py` as a whole also writes the four daily
   files, so rerun the morning job after it.
 - **Nothing is fitted in the morning.** What finished seasons taught is in `pipeline/college/seed/next/`. Each fall, when `CURRENT` moves:
-  `python3 next_freeze.py S --work DIR` (about 15 minutes, needs pyarrow and the network), then commit that folder. Until then the job stops
+  `python3 next_freeze.py S --work DIR` (about 15 minutes, needs pyarrow and the network) and `python3 next_lead.py` (20 seconds), then commit that folder and `lead.json.gz`. Until then the job stops
   and says so. March: 2015-16 on, committee habits from every tournament on file. Game values: 2009-10 to 2020-21. Players and
   translator: every finished season since 2009-10. The player models are fitted at four points of a season and blended by date. So is
   the rating a man is on pace for and what a transfer will end on; what was expected of him in spring does not depend on the date.
@@ -1079,10 +1094,10 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
 
   | Cut | Freshman top 25 | Most improved top 25 | Its gain, said and real | Portal top 10 |
   |---|---|---|---|---|
-  | Dec 23 | 73% | 32% | 4.6, 3.7 | 72% |
-  | Jan 20 | 79% | 45% | 4.8, 4.2 | 79% |
-  | Feb 20 | 86% | 61% | 5.0, 4.6 | 84% |
-  | Season's end | 90% | 72% | 5.1, 4.9 | 88% |
+  | Dec 23 | 73% | 32% | 3.7, 3.7 | 72% |
+  | Jan 20 | 79% | 45% | 4.2, 4.2 | 79% |
+  | Feb 20 | 86% | 61% | 4.7, 4.6 | 84% |
+  | Season's end | 90% | 72% | 5.0, 4.9 | 88% |
 - **The gate** (`gate` in `next_refresh.py`; `test_next.py` breaks each check) runs before anything is written: the sums (76 in, one champion,
   one winner a league), ranges, records against the box scores, dates that go backward, D1 games the site's files lack, men or teams that
   drop out, and odds that move more than a team's new games explain (limits set from 30 weeks of three past seasons). Wins

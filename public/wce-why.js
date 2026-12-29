@@ -316,8 +316,8 @@
       why: 'A record in December hides who you played and who is left. We play the rest of the season out thousands of times, league tournaments and Selection Sunday included, and count how often each team gets in.',
       read: '60% means they got in 6 times out of 10. It isn’t a promise: a 60% team misses out plenty.',
       proof: { title: 'At-large teams picked right, of 507 in 14 tournaments', unit: '', rows: [['Wins above bubble', '459', 1], ['Our team rating', '431'], ['Plain wins', '326']],
-        note: 'Wins above bubble asks how many more games they won than a bubble team would have, against the same schedule. The odds were tested from December 29 of eight past seasons and were better than going by the AP poll or a rating.' },
-      limit: 'It knows nothing about injuries. From the Sweet 16 on it does no better than a good team rating.'
+        note: 'Wins above bubble asks how many more games they won than a bubble team would have, against the same schedule. The odds were tested from December 29 of eight past seasons. A formula built from rating, results so far and league missed by 6% more, the AP poll by 28% more.' },
+      limit: 'It doesn’t read injury news. For league tournaments and the Sweet 16 it does about as well as a formula that knows only the ratings, and December seeds miss by about two lines.'
     },
     'cbb.game': {
       keys: ['cbb.game'], name: 'Game score', kind: 'back',
@@ -326,24 +326,24 @@
       read: '+15 means he was 15 points better than an average Division I player would have been that night.',
       proof: { title: 'How closely a team’s men add up to how well it played', unit: '', rows: [['Our game score', '.822', 1], ['The usual game score', '.788']],
         note: '1 would be a perfect match. 60,824 team games.' },
-      limit: 'It can’t see good defense that leaves nothing in the box score, and one night says little about the next.'
+      limit: 'It can’t see good defense that leaves nothing in the box score, and one night says little about the next. About 1 game in 100 can’t be scored.'
     },
     'cbb.nba': {
       keys: ['cbb.nba'], name: 'NBA chance', kind: 'ahead',
       ask: 'Is he a pro?',
       why: 'Scorers get the headlines, but most top college scorers never play a minute in the NBA. This looks at every college player since 2009-10 and asks which of them made it, and what they looked like when they were here.',
       read: 'Two numbers: the chance he ever gets in an NBA game, and the chance he sticks for 1,000 minutes.',
-      proof: { title: 'Of each season’s top 100, how many played in the NBA', unit: '', rows: [['This', '71', 1], ['Our player rating', '64'], ['Recruiting rank', '46'], ['Points a game', '34']],
+      proof: { title: 'Of each season’s top 100, how many played in the NBA', unit: '', rows: [['This', '71', 1], ['Our player rating', '58'], ['Recruiting rank', '44'], ['Points a game', '31']],
         note: 'Seven seasons, 2018 to 2024, each rated with only what was known that spring. Around Christmas it is 66.' },
-      limit: 'It has no wingspan, injuries or scouting. Teams draft on all three.'
+      limit: 'It has no wingspan, injuries or scouting. Teams draft on all three. We know the birthday of only about one player in five.'
     },
     'cbb.nextseason': {
       keys: ['cbb.nextseason'], name: 'Next season', kind: 'ahead',
       ask: 'How good will he be a year from now?',
-      why: 'Freshmen usually jump, seniors barely move, and a hot start usually cools. This puts his age, his class, his past seasons and this one together.',
+      why: 'Freshmen usually jump, seniors barely move, and a hot start usually cools. This puts his age, his class, his past seasons and this one together. The roster builder uses the same number.',
       read: 'The dot is our best guess and the band is where he most likely lands. Wide bands are honest: college players change a lot.',
-      proof: { title: 'Typical miss on next season’s rating', unit: '', low: 1, rows: [['Our forecast', '1.55', 1], ['This season, pulled toward average', '1.62']],
-        note: 'Lower is better. The gain is real but small. In December the miss is 1.70.' },
+      proof: { title: 'Typical miss on next season’s rating, looking ahead from December', unit: '', low: 1, rows: [['Our forecast', '1.83', 1], ['This season so far, pulled toward average', '1.95'], ['This season so far, as it is', '1.99']],
+        note: 'Lower is better. 17,622 players who came back, whether or not they then played much. From a full season the miss is 1.67.' },
       limit: 'It can’t pick breakout players better than simply taking the best ones who haven’t broken out yet.'
     },
     'cbb.translate': {
@@ -351,9 +351,9 @@
       ask: 'He scores 18 in a small league. What is that worth in the SEC?',
       why: 'Every spring coaches pay for numbers put up against weaker teams. Of 294 men who scored 15 or more and then moved up into a top league, 14% did it again.',
       read: 'Pick a league. You get his likely line there and the range around it.',
-      proof: { title: 'Typical miss on points a game after a move', unit: '', low: 1, rows: [['Ours', '3.2', 1], ['Last season, pulled toward average', '4.1'], ['Same as last season', '4.4']],
-        note: 'Lower is better. Tested on 5,888 men who changed schools, each season forecast from earlier ones.' },
-      limit: 'It adds almost nothing on three-point percentage, and it can’t know his role or his new coach’s plans.'
+      proof: { title: 'Typical miss on points a game after a move', unit: '', low: 1, rows: [['Ours', '3.3', 1], ['The same, pulled toward average', '4.0'], ['The same as now', '4.4']],
+        note: 'Lower is better. Looking ahead from December, 4,680 men who changed schools in eight summers, each summer forecast from earlier ones.' },
+      limit: 'It is the average for men who did move there. It adds almost nothing on three-point percentage, and it can’t know his role or his new coach’s plans.'
     },
     'cbb.form': {
       keys: ['cbb.form'], name: 'Last five games', kind: 'ahead',
@@ -369,7 +369,7 @@
       ask: 'What happens if they lose their best player?',
       why: 'A team rating is one number for a dozen men. This splits it up: how good each man is, times how much he plays. A team with half its rating in one man is one ankle from trouble.',
       read: 'A bar of +8 means he accounts for 8 of the points per 100 possessions his team is better than average.',
-      proof: { note: 'Added up, the men match our team rating almost exactly (.990, where 1 is perfect) over 5,683 team seasons. The biggest single part we have: 13.7, Zach Edey in 2023-24 and Cameron Boozer in 2025-26.' },
+      proof: { note: 'Added up, the men usually land within 2 points of our team rating. When they miss by more, the last row shows how much. The biggest single part we have: 13.8, Zach Edey in 2023-24. Cameron Boozer’s 13.7 in 2025-26 is next.' },
       limit: 'It is a split, not a forecast. If he goes out, someone else plays, so the team loses less than his whole bar.'
     },
     'cbb.homecourt': {
@@ -378,15 +378,15 @@
       why: 'Every arena claims to be the toughest. We compared each school’s home games with what its rating said should happen, over every season we have.',
       read: '4 points means they play about 4 points better at home than on a neutral floor.',
       proof: { note: 'The average is 3.1 points, and most schools sit close to it. Real differences between schools are about 1.1 either way, so the range matters as much as the number.' },
-      limit: 'Even with every season counted, most schools can’t be told apart. Only a few are clearly tougher than average.'
+      limit: 'Even with every season counted, most schools can’t be told apart. Only a few are clearly tougher than average. A team that travels badly also looks tougher at home.'
     },
     'cbb.wins': {
       keys: ['cbb.wins'], name: 'Wins they need', kind: 'ahead',
       ask: 'How many wins gets us in?',
       why: 'Twenty wins means one thing in the Big Ten and another in a small league. We play the rest of your team’s own schedule out thousands of times and look at which win totals got it in.',
       read: '“Coin flip” is the first total that got them in at least half the time. “Safe” is the first that did 9 times in 10.',
-      proof: { title: 'Teams that finished exactly on the number and got in', rows: [['On our “safe” number', '92%', 1], ['On our “coin flip” number', '57%']],
-        note: 'Asked on December 29 of eight past seasons, with only what was known that day: 64 teams and 87 teams. Going by league and record alone missed by 42% more.' },
+      proof: { title: 'Teams that finished exactly on the number and got in', rows: [['On our “safe” number', '100%', 1], ['On our “coin flip” number', '63%']],
+        note: 'Asked on December 29 of eight past seasons, with only what was known that day: 58 teams and 89 teams. We had said 95% for the 58, so some year one will miss. Going by league and record alone missed by 44% more.' },
       limit: 'It counts wins over Division I teams before the league tournament. It moves as their schedule and rating do.'
     },
     'cbb.stakes': {
@@ -394,17 +394,17 @@
       ask: 'Does tonight actually matter?',
       why: 'Some big names are playing for nothing and some quiet games decide a season. This shows each team’s chance of making the tournament if it wins, and if it loses.',
       read: 'Win 80%, lose 61% means tonight is worth 19 points of their odds.',
-      proof: { note: 'We checked 50,120 past team games. Results moved who got in 1.05 times as much as we said they would, where 1 is exact.' },
-      limit: 'It knows nothing about injuries, and for a team on the bubble nearly every game is worth about the same.'
+      proof: { note: 'We checked 50,120 past team games. Results moved who got in 1.10 times as much as we said they would, where 1 is exact.' },
+      limit: 'It doesn’t read injury news, and for a team on the bubble nearly every game is worth about the same.'
     },
     'cbb.winchance': {
       keys: ['cbb.winchance'], name: 'Win chance', kind: 'ahead',
       ask: 'Is this game over?',
-      why: 'A ten-point lead means one thing at the half and another with a minute left, and it means less against a team that was supposed to win. This turns the score, the clock and who’s better into one number.',
+      why: 'A ten-point lead means one thing at the half and another with a minute left, and it means less against a team that was supposed to win. This turns the score, the clock, who has the ball and who’s better into one number.',
       read: '92% means teams in that spot win about 92 times out of 100.',
       proof: { title: 'Average error on 2,180 games it had never seen (lower is better)', rows: [['Our win chance', '.325', 1], ['Score and clock alone', '.410']],
-        note: 'Teams it gave 15% won 16% of the time. Teams it gave 85% won 83%.' },
-      limit: 'It can’t see foul trouble, timeouts left or who is hurt, and it is only as good as our prediction before the game.'
+        note: 'Teams it gave 15% won 16% of the time. Teams it gave 85% won 83%. The last two minutes are played out one possession at a time.' },
+      limit: 'It can’t see fouls to give, timeouts left or who is hurt, and it is only as good as our prediction before the game.'
     },
     'cbb.freshmen': {
       keys: ['cbb.freshmen'], name: 'Freshmen, re-ranked', kind: 'ahead',
@@ -419,7 +419,7 @@
       keys: ['cbb.improved'], name: 'Most improved', kind: 'back',
       ask: 'Did he get better, or just get more shots?',
       why: 'Scoring jumps when a bench player starts. This asks something harder: per possession, how much better is he than players like him usually are a year later?',
-      read: '+5 means he is on pace to finish 5 points per 100 possessions better than we would have expected.',
+      read: '+5 means we think he will finish 5 points per 100 possessions better than we would have expected. The lucky part of a hot start is already taken off.',
       proof: { note: 'It is real: the season after, the 25 most improved still had 63% of the gain. It is also early: only 8 of the 25 on a Christmas list are usually still on it at the end.' },
       limit: 'A rising team lifts everybody on it a little. Read it as a group of risers, not an exact order.'
     },
@@ -445,7 +445,7 @@
       why: 'Every spring the whole roster is up for grabs. This adds up what each man should give next season, shares out the minutes, and turns it into a team rating. Change a name and see what moves.',
       read: '+15 means 15 points per 100 possessions better than an average D1 team.',
       proof: { title: 'Typical miss on next season’s team rating, looking ahead from December', rows: [['The roster builder', '4.8', 1], ['This season’s rating alone', '6.1']], less: 1, note: '3,573 teams over 10 seasons. The rating alone is pulled toward average first, which helps it.' },
-      limit: 'Players change a lot over a summer, so the range is wide. It fails for a single freshman, so recruits are left out.'
+      limit: 'Players change a lot over a summer, so the range is wide. One transfer’s effect is a rough guess, and one freshman’s failed our test, so recruits are left out.'
     },
     /* ---------- CFB Savant ---------- */
     'cfb.epa': {

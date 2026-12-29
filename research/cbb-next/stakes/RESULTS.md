@@ -100,3 +100,25 @@ seasons, 10,000 runs each, settings from earlier seasons only, on the site's own
 - **The typical bubble swing is still 15 points:** 14.8 for this season's 69 teams between 20 and 80%, from a smallest of 12.5 to a biggest of 17.6 (old runs, counted the same way: 63 teams,
   15.3, from 13.1 to 18.2). In the eight past seasons 14.7, was 15.1.
 - Not done again: the week-later test and the separate simulator, which check the arithmetic and not the odds.
+
+## After the audit (Dec 29, 2026)
+
+The committee now also counts wins over good teams, and a man who sat out is no longer out until April (`march/RESULTS.md`, last section). Both tests again, same code, same seasons, 10,000 runs each.
+These are the numbers the page and its cards print (`march/quotes.json`).
+
+**Wins needed.**
+
+| Finished | Got in [95%, whole seasons] | We said |
+|---|---|---|
+| 2 under the 50% line | 14 of 89 = 16% [6, 27] | 23% |
+| 1 under | 29 of 87 = 33% [24, 43] | 38% |
+| **exactly on it** | **56 of 89 = 63% [50, 73]** | 64% |
+| 1 over | 57 of 70 = 81% [75, 89] | 84% |
+| 2 over | 67 of 69 = 97% [94, 100] | 93% |
+| **exactly on the 90% line** | **58 of 58 = 100%** | 95% |
+
+- None of 58 missed, where we expected about three. That is luck as much as skill: do not read it as certain.
+- Same league and same total in earlier seasons: +44% worse than ours [27, 73]. The fitted line on record and league: +18% [11, 26]. Ours better in 8 of 8 seasons against both.
+
+**Biggest games.** 50,120 past team games: results moved the truth 1.10 for the field [.98, 1.22] and .93 for the league [.87, .98], where 1 is exact. A bubble team's game swings its odds by 14.1 points
+on average. Which of a team's own games matters most: .95 [.24, 1.72], so still proven only roughly.

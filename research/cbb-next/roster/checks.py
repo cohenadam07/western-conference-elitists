@@ -5,7 +5,7 @@ C={}
 for cut in ('full','dec'):
     f=pd.read_pickle(W+f'parts_{cut}.pkl'); m,F=men(cut); MM=pd.read_pickle(W+f'fits_{cut}.pkl'); have=[y for y in sorted(m.y.unique()) if y-1 in set(m.y)]; q=[];E=[]
     for y in TEST:
-        M=MM[y]; tr=m[m.y.isin([x for x in have if x<y])].reset_index(drop=True); fb=filler(tr,M); te=m[m.y==y].reset_index(drop=True); g=f[f.y==y].sort_values('team').reset_index(drop=True); pos=dict(zip(g.team,range(len(g)))); ix=te.team.map(pos).values; r,z=val(te,M); nt=len(g); P=lambda k,fill=FILL: proj(r[k],z[k],ix[k],nt,g,M,fb,fill)[0]
+        M=MM[y]; tr=m[m.y.isin(before(have,y,cut))].reset_index(drop=True); fb=filler(tr,M); te=m[m.y==y].reset_index(drop=True); g=f[f.y==y].sort_values('team').reset_index(drop=True); pos=dict(zip(g.team,range(len(g)))); ix=te.team.map(pos).values; r,z=val(te,M); nt=len(g); P=lambda k,fill=FILL: proj(r[k],z[k],ix[k],nt,g,M,fb,fill)[0]
         rk=pd.Series(z).groupby(ix).rank(ascending=False,method='first').values; g['top10']=P(rk<=10); g['top8']=P(rk<=8,8); up=((te.move==1)&(te.p1-te.o1>=8)).values; dn=((te.move==1)&(te.p1-te.o1<=-8)).values; sd=((te.move==1)&((te.p1-te.o1).abs()<8)).values; star=((te.known==0)&(te.rk<=25)).values; mid=((te.known==0)&(te.rk>25)&(te.rk<=100)).values
         for n,k in (('up',up),('down',dn),('side',sd),('top25',star),('r26_100',mid),('juco',((te.known==0)&(te.source=='juco')).values),('intl',((te.known==0)&(te.source=='intl')).values)): g['x_'+n]=P(~k); g['n_'+n]=np.bincount(ix,k,nt)
         q.append(g); full,sh=proj(r,z,ix,nt,g,M,fb); te['v'],te['sh']=r,sh[:len(te)]; te['p']=score(te,M)[0]; E.append(te)

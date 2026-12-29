@@ -33,8 +33,25 @@ Gain over the textbook .0038 to .0115, over score and clock .074 to .098. The be
 Said and happened, 2026-27, by tens: 3 and 3, 15 and 16, 25 and 27, 35 and 36, 45 and 44, 55 and 53, 65 and 61, 75 and 69, 85 and 83, 98 and 98. All 5,678 of 2025-26 (the season it was fitted on): within 1 point in every ten.
 Fell under 5% and won: 227 of 5,583 (4.1%) in 2025-26, 70 of 2,149 (3.3%) in 2026-27.
 A comeback on the page: the winner was behind, at a point where even an equal team would be under 10%. A long shot that falls behind early is an upset.
-**Leads** (`leads.py`), every leader by 1 to 25 at 13 times on the clock in both seasons, said and won: 55.5 and 57.2, 65.4 and 64.7, 75.2 and 74.5, 85.2 and 84.1, 92.6 and 92.2, 97.3 and 97.3, 99.9 and 99.9.
+**Leads** (the study's first count), every leader by 1 to 25 at 13 times on the clock in both seasons, said and won: 55.5 and 57.2, 65.4 and 64.7, 75.2 and 74.5, 85.2 and 84.1, 92.6 and 92.2, 97.3 and 97.3, 99.9 and 99.9.
 Round six: a possession that begins at 0:00 and scores nothing is no longer a move (it made a few swings too big). 2025-26's wildest game is now 401820641; a normal game is still 3.2 and 2.5. The page calls a lead safe when the number it shows is 95%, so between even teams it says 18 at the half, 13 with 10:00 left, 10 with 5:00, 6 with 2:00 and 5 with 1:00 (the table below asks for 95.0% exactly).
+
+### 1y. The end of a game, played out (`ends.py`, `pipeline/college/next_lead.py`; Dec 29, after "seems pretty lazy math")
+The formula treats scoring as smooth, and the last seconds aren't. So the last two minutes are solved back from the horn from 153,299 real possessions of the last five minutes and overtime: how long
+each took and what it brought, at that second and that score, tilted by who is better. Blended in from 2:00 to 0:30. Learned on one season, scored on the other, both ways:
+| 64 spots: clock, lead of 1 to 8, who has the ball | said (formula alone) | said (now) | won | games |
+|---|---|---|---|---|
+| up 1, last 10 seconds, with the ball | 85.4 | 92.5 | 92.1 | 367 |
+| up 3, last 10 seconds, other side has it | 96.4 | 94.7 | 93.9 | 443 |
+| up 5, last 30 seconds, other side has it | 99.5 | 98.9 | 98.3 | 1,012 |
+| all 64, squared miss against luck alone (1.00) | 2.23 | 1.19 | | |
+**Average error does not move:** .3248 before and after on 2026-27; the last 30 seconds gain .00066 (-.0003 to .0017) and .00016 (-.0018 to .0024). It fixes the spots, not the average.
+Played out for the whole game instead of the end it ties the formula on 2026-27 (.3249) and is worse on 2025-26 (.3910 against .3854), so the formula keeps the first 38 minutes.
+**A second method that agrees:** a model built another way from the same four inputs makes the same average error on 2,180 unseen games (.3249 against .3248).
+**Leads**, 121,484 at 16 times on the clock, said and held: 55.5 and 56.8, 65.4 and 66.0, 75.2 and 74.1, 85.3 and 84.6, 92.7 and 92.9, 99.4 and 99.4.
+**Tried, no help** (`ends.py factors`; gain x1000 on 2026-27): the two teams' pace -.15 (-.36 to .06), this game's pace .08 (.00 to .15), points from threes so far .05 (-.10 to .19), the last four minutes -.05 (-.11 to .01),
+home floor beyond the prediction .23 (-.11 to .58).
+**Not on file:** team fouls, the bonus, timeouts left, who has fouled out, who is hurt.
 
 ### 1a. Is my lead safe? (`safe-leads.json`)
 Chance to win between even teams, and what really happened in both seasons to every leader (all matchups):

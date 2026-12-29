@@ -7,6 +7,8 @@ one. A past season is cut at a day of the year (CUTS) so that it looks the way t
 February one, and the weights know it. Between two cuts a player gets both answers, weighted by the date. Every number learned is in
 seed/next/players.json.gz; nothing is fitted here.
 """
+import functools
+
 import numpy as np
 import pandas as pd
 
@@ -23,6 +25,7 @@ NBA = ["z_" + k for k in FEATS] + ["z_str_", "z_opp", "z_share", "z_start", "z_l
        "z_rec_h0", "z_rec_h1.5", "z_rec_h2.5", "z_str__h0", "z_str__h1.5", "has1", "p1", "m1", "z_share_L"]
 NEXT = NBA + ["c1", "c2", "c3", "fr_rec", "low_min", "lowxrec", "lowxpts", "age1"]
 SHARE_BINS = [.35, .6]
+USUAL = np.array([0, 19.0, 20.05, 21.05, 22.3])     # the usual age by class
 
 
 def day(season, cut):
@@ -115,8 +118,14 @@ def table(a, full, p, z_ht):
     for k, at in HINGES.items():
         for c in at:
             a[f"{k}_h{c}"] = (a[k] - c).clip(lower=0)
-    age = a.age - np.array([0, 19.0, 20.05, 21.05, 22.3])[a.cg]
-    a["age0"] = a["age1"] = age.fillna(0).clip(-1.5, 2.5)
+    usual = USUAL[a.cg]
+    a["age1"] = (a.age - usual).fillna(0).clip(-1.5, 2.5)
+    # an age ending in .30 is a stand-in (October 15 of the year his class suggests), not a birthday. One on schedule says nothing, so his age is not
+    # known. One a year or more behind his class is news: he is read as that many years older than usual
+    late = (a.age - 18.3 - a.ci).round()
+    a["birthday"] = a.age.notna() & ((100 * a.age).round() % 100 != 30)
+    a["age"] = a.age.where(a.birthday, (usual + (a.ci == 5) + late).where(late >= 1))
+    a["age0"] = (a.age - usual).fillna(0).clip(-1.5, 2.5)
     for c in (1, 2, 3):
         a[f"c{c}"] = (a.cg == c) * 1.
     a["low_min"] = (a.share < .35) * 1.
@@ -160,16 +169,19 @@ def chance(a, m, n=YEARS):
     return 1 - np.exp(np.bincount(i, np.log1p(-(1 / (1 + np.exp(-s))).clip(0, .999)), len(a)))
 
 
-def pull_x(p, freshman):
+def pull_x(p, cg, upper=False):
+    """cg: his class, 1 to 4. upper: with the two terms of a junior's or senior's own."""
+    fr, up = np.asarray(cg) == 1, np.asarray(cg) >= 3
     p = np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
     s = np.clip(np.log(p / (1 - p)), -9, 5)
     u = np.maximum(s, -.5) + .5
-    return np.column_stack([s, u, u * (1 - freshman)])
+    return np.column_stack([s, u, u * ~fr] + ([up * 1., up * u] if upper else []))
 
 
-def pulled(p, ab, freshman):
-    """The raw chance is too sure at the top, above all for a man who came back to school: four numbers pull it in."""
-    return 1 / (1 + np.exp(-(ab[0] + pull_x(p, freshman) @ np.array(ab[1:]))))
+def pulled(p, ab, cg):
+    """The raw chance is too sure at the top, above all for a man who came back to school: four numbers pull it in, and two more for lasting, where
+    juniors and seniors were still given too much."""
+    return 1 / (1 + np.exp(-(ab[0] + pull_x(p, cg, len(ab) == 6) @ np.array(ab[1:]))))
 
 
 def line(a, m):
@@ -182,14 +194,12 @@ def at_cut(season, z):
     full, _ = lines(last, None, z["prior_full"])
     a, _ = lines(season, None, z["prior"])
     a = table(a, full, bios([s for s in D.SEASONS if s <= season][-7:]), z["z_ht"])
-    fr, aged = (a.cg == 1).values * 1., a.age.notna().values
+    aged = a.age.notna().values
     for k in ("any", "reg"):
         m = z["nba"][k]
-        a[k] = pulled(np.where(aged, chance(a, m["age"]), chance(a, m["base"])), m["pull"], fr)
+        a[k] = pulled(np.where(aged, chance(a, m["age"]), chance(a, m["base"])), m["pull"], a.cg.values)
     a["reg"] = np.minimum(a.reg, a["any"])
     a["now"], a["next"] = line(a, z["now"]), line(a, z["next"])
-    band = np.array(z["band"])[np.digitize(a.share, SHARE_BINS)]
-    a["lo"], a["hi"] = a.next + band[:, 0], a.next + band[:, 1]
     # how many men of his class, through the same day of their seasons, had a better rating by then
     past = {int(c): np.array(v) for c, v in z["starts"].items()}
     a["pool"] = [len(past[c]) for c in a.cg]
@@ -208,10 +218,12 @@ def between(season, through):
     return [(c, v) for c, v in ((CUTS[k], 1 - w), (CUTS[k + 1], w)) if v > 0]
 
 
+@functools.lru_cache(1)
 def men(season, through):
-    """One row a man with 20 or more minutes against D1: his team, class and share, and the numbers above."""
+    """One row a man with 20 or more minutes against D1: his team, class and share, and the numbers above. "next" is this model's half of next season's
+    rating: the page shows its average with the roster builder's (next_roster.men)."""
     got = [(at_cut(season, D.frozen("players")["cuts"][c]), w) for c, w in between(season, through)]
     a = got[0][0][["team_id", "cg", "share", "mins"]].copy()
-    for k in ("any", "reg", "now", "next", "lo", "hi", "pool", "rank"):
+    for k in ("any", "reg", "now", "next", "pool", "rank"):
         a[k] = sum(x[k] * w for x, w in got)
     return a

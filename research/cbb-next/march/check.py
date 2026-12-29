@@ -1,7 +1,7 @@
 """Second calculations by separate code. 1: the simulator rewritten as one plain run at a time. 2: rounds reached, counted from game results instead of the results column. 3: the headline scores without pandas."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import random, math, pickle, numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sl, pandas as pd
-from now import inputs; from sim import params, seat
+from now import inputs; from sim import params, seat, GOOD
 from base import games, prog, cbb
 Phi=lambda z: .5*(1+math.erf(z/math.sqrt(2)))
 def one(a,P,rng,sch,old):
@@ -16,7 +16,10 @@ def one(a,P,rng,sch,old):
     k=len(G); X=sp.vstack([sp.csr_matrix((v,(r,cc)),shape=(k,n+1)),sp.csr_matrix((np.full(n,1.5**.5),(range(n),range(n))),shape=(n,n+1))]).tocsr(); b=sl.spsolve((X.T@X).tocsc(),X.T@np.r_[y,np.zeros(n)]); R=dict(zip(T,b)); he=b[n]
     bub=float(np.mean(sorted(b[:n],reverse=True)[39:50])); wab=dict(w)
     def exp_(o,site): return Phi((bub-R[o]+he*site)/11.)
-    for h,aw,ne,m,c in G: wab[h]-=exp_(aw,0 if ne else 1); wab[aw]-=exp_(h,0 if ne else -1)
+    rk={t:i+1 for i,t in enumerate(sorted(T,key=lambda t:-R[t]))}; good={t:[0,0] for t in T}
+    def beat_(x,z,site):         # a good win: over a team ranked high enough for the place it was won
+        for i,(home,neutral,away) in enumerate(GOOD): good[x][i]+=rk[z]<=(home if site>0 else away if site<0 else neutral)
+    for h,aw,ne,m,c in G: wab[h]-=exp_(aw,0 if ne else 1); wab[aw]-=exp_(h,0 if ne else -1); beat_(h,aw,0 if ne else 1) if m>0 else beat_(aw,h,0 if ne else -1)
     auto={}
     for c in set(cf.values()):
         M=[t for t in T if cf[t]==c]; M.sort(key=lambda t:-(cw[t]+rng.random()*.5)); plan,home,_=a['plans'].get(c,(None,{},0)); plan=plan or seat(len(M))
@@ -27,14 +30,15 @@ def one(a,P,rng,sch,old):
             if q: alive+=pool[-q:]; pool=pool[:-q]
             alive.sort(key=rank.get); nx=[]
             for i in range(len(alive)//2):
-                x,z=alive[i],alive[-1-i]; hh=1 if home.get(d,0)>=.7 else 0; win=str_[x]-str_[z]+hh*P['home']+rng.gauss(0,P['sd'])>0; wab[x]+=win-exp_(z,hh); wab[z]+=(not win)-exp_(x,-hh); nx.append(x if win else z)
+                x,z=alive[i],alive[-1-i]; hh=1 if home.get(d,0)>=.7 else 0; win=str_[x]-str_[z]+hh*P['home']+rng.gauss(0,P['sd'])>0; wab[x]+=win-exp_(z,hh); wab[z]+=(not win)-exp_(x,-hh); beat_(x,z,hh) if win else beat_(z,x,-hh); nx.append(x if win else z)
             alive=nx
         ch=alive[0]
         if ch in a['out_teams']: ch=max((t for t in M if t not in a['out_teams']),key=lambda t:cw[t])
         auto[ch]=c
+    likes=lambda p,t: p['wab']*wab[t]+p['R']*R[t]+p['q1']*good[t][0]+p['q12']*good[t][1]
     def logi(): u=rng.random(); return math.log(u/(1-u))
-    al=sorted((t for t in T if t not in auto and t not in a['out_teams']),key=lambda t:-(P['sel']['wab']*wab[t]+P['sel']['R']*R[t]+logi()))[:a['nat']]
-    sc={t:P['seed']['wab']*wab[t]+P['seed']['R']*R[t]+rng.gauss(0,P['seed']['sd']) for t in list(auto)+al}; F=sorted(sc,key=sc.get); pos={t:i for i,t in enumerate(F)}; beat=lambda x,z: x if str_[x]-str_[z]+rng.gauss(0,P['sd'])>0 else z
+    al=sorted((t for t in T if t not in auto and t not in a['out_teams']),key=lambda t:-(likes(P['sel'],t)+logi()))[:a['nat']]
+    sc={t:likes(P['seed'],t)+rng.gauss(0,P['seed']['sd']) for t in list(auto)+al}; F=sorted(sc,key=sc.get); pos={t:i for i,t in enumerate(F)}; beat=lambda x,z: x if str_[x]-str_[z]+rng.gauss(0,P['sd'])>0 else z
     A_=[t for t in F if t in auto][-12:]; L_=[t for t in F if t not in auto][-12:]; E=[(pos[t],t) for t in F if t not in A_ and t not in L_]
     for g in (A_,L_):
         for i in range(0,12,2): E.append(((pos[g[i]]+pos[g[i+1]])/2,beat(g[i],g[i+1])))

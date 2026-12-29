@@ -13,12 +13,14 @@ def base(T):
     """what a simple forecaster has on December 29: rating rank, AP rank, record"""
     Z=pd.read_pickle(f'/tmp/w/march/snap/{T}.pkl'); r=Z['snaps'][f'{T[:4]}-12-29']['r'].net; o=pd.DataFrame(dict(net=r)); o['lrk']=np.log(r.rank(ascending=False)); a=ap(T); o['ap']=[1/ (a.get(t,60)+2) for t in o.index]; o['lap']=[np.log(a.get(t,60)) for t in o.index]; o['ranked']=[float(a.get(t,99)<=25) for t in o.index]
     c=conf(T); o['conf']=[c.get(t) for t in o.index]; o['gap']=o.net-o.groupby('conf').net.transform('max'); o['crk']=np.log(o.groupby('conf').net.rank(ascending=False)); cm=o.groupby('conf').net.transform('mean'); o['cm']=cm
-    y=truth(T).reindex(o.index).fillna(0); g=games(T); d=g[(g.date<f'{T[:4]}-12-29')]; w=pd.concat([d.home[d.m>0],d.away[d.m<0]]).value_counts(); n=pd.concat([d.home,d.away]).value_counts(); o['wp']=(w.reindex(o.index).fillna(0)/n.reindex(o.index)).fillna(.5); o=o.join(y); o['season']=T; return o[o.index.isin(n.index)]
+    o['net2']=o.net**2/20; e=np.exp(o.net/6); o['share']=np.log(e/e.groupby(o.conf).transform('sum')); o['all']=np.log(e/e.sum())
+    y=truth(T).reindex(o.index).fillna(0); g=games(T); d=g[(g.date<f'{T[:4]}-12-29')]; w=pd.concat([d.home[d.m>0],d.away[d.m<0]]).value_counts(); n=pd.concat([d.home,d.away]).value_counts(); o['wp']=(w.reindex(o.index).fillna(0)/n.reindex(o.index)).fillna(.5); o['wab0']=season(T,d).set_index('team').wab.reindex(o.index).fillna(0); o=o.join(y); o['season']=T; return o[o.index.isin(n.index)]
 if __name__=='__main__':
     ALL=[s for s in cbb.SEASONS if '2015-16'<=s<='2025-26' and s!='2019-20']; B={s:base(s) for s in ALL}; B=pd.concat(B.values()).reset_index(names='team')
     F=pd.concat([pd.read_pickle(f'{OUT}{T}_12-29.pkl').reset_index(names='team') for T in TEST],ignore_index=True)
     print(len(F),'team seasons'); rng=np.random.default_rng(0)
-    MODELS={'rating rank':['lrk'],'rating rank + league':['lrk','cm','crk','gap'],'AP poll':['lap','ranked'],'AP + record + league':['lap','ranked','wp','cm']}
+    MODELS={'rating rank':['lrk'],'rating rank + league':['lrk','cm','crk','gap'],'AP poll':['lap','ranked'],'AP + record + league':['lap','ranked','wp','cm'],
+        'rating, results so far, league':['net','net2','wab0','cm','share','lrk'],'one line: share of the league':['share'],'one line: share of the country':['all']}      # the strong ones (Dec 29 audit)
     for y in ['inn','S16','F4','title','ctitle']:
         d=F[['season','team',y,'y_'+y]].rename(columns={y:'sim','y_'+y:'y'}).fillna({'y':0}); d=d.merge(B[['season','team']+sorted({c for m in MODELS.values() for c in m})],on=['season','team'],how='left')
         for n,c in MODELS.items():

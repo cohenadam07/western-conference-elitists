@@ -103,15 +103,16 @@ def games(season):
     return out[out.poss > 30].sort_values(["date", "gid"]).reset_index(drop=True)
 
 
-def logs(season):
-    """One row a man a game he played in, every opponent, from the team files."""
+def logs(season, listed=False):
+    """One row a man a game he played in, every opponent, from the team files. listed: only the men a box score gives no minutes, some of whom it
+    credits with a shot or a free throw."""
     rows = []
     for f in sorted(glob.glob(os.path.join(PUBLIC, "cbb", "t", season, "*.json.gz"))):
         with gzip.open(f) as h:
             d = json.loads(h.read())
         for pid, gs in d["log"].items():
             who = str(d["roster"][int(pid)][0])       # the log is keyed by his place in the roster list
-            rows += [[str(d["team"]), who] + g for g in gs if g[7] and g[7] > 0]
+            rows += [[str(d["team"]), who] + g for g in gs if bool(g[7] and g[7] > 0) != listed]
     x = pd.DataFrame(rows, columns=["team", "pid"] + LOG)
     y = int(season[:4])
     x["date"] = [f"{y if m >= '08' else y + 1}-{m}" for m in x.md]

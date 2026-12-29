@@ -12,8 +12,8 @@ export function project(d, team, men) {
       L.push({ id: m, rating: r, v: r, z });
     }
   }
-  const open = Math.max(d.fill.n - L.length, 0), f = d.fill;
-  for (let i = 0; i < open; i++) L.push({ id: null, rating: f.r[0] + f.r[1] * T.p, v: f.r[0] + f.r[1] * T.p, z: f.z[0] + f.z[1] * T.p });
+  const open = Math.max(d.fill.n - L.length, 0), spot = b => b[0] + b[1] * T.p + b[2] * T.c + b[3] * Math.max(T.p - 10, 0), r = spot(d.fill.r);      // an open spot: the kind of man a team this good, in a league this good, gets
+  for (let i = 0; i < open; i++) L.push({ id: null, rating: r, v: r, z: spot(d.fill.z) });
   let lo = -40, hi = 40, a = 0; const sh = z => d.cap / (1 + Math.exp(-(z + a)));
   for (let i = 0; i < 60; i++) { a = (lo + hi) / 2; L.reduce((t, m) => t + sh(m.z), 0) < 5 ? lo = a : hi = a; }
   let S = 0; for (const m of L) { m.share = sh(m.z); m.part = d.b * m.share * m.v; S += m.part; }

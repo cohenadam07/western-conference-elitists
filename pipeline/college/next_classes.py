@@ -112,7 +112,7 @@ def so_far(season, through):
     for c, w in P.between(season, through):
         z, m = D.frozen("players")["cuts"][c], D.frozen("classes")["cuts"][c]
         a = pace_table(P.lines(season, None, z["prior"])[0], P.bios([s for s in D.SEASONS if s <= season][-7:]), z["z_ht"]).set_index("player_id")
-        out.append((c, w, a.assign(now=P.line(a, dict(m["pace"], x=PACE)))[["mins", "share", "now"]]))
+        out.append((c, w, a.assign(now=P.line(a, dict(m["pace"], x=PACE)))[["mins", "share", "now", "team_id", "str_"]]))
     return out
 
 
@@ -150,7 +150,8 @@ def risers(season, through, now, d, rate, m):
     fresh = [[r.id, r.team, None if pd.isna(r.recruit_rank) else int(r.recruit_rank), int(r.k), num(r.value), num(r.prtg), whole(100 * r.share), num(r.pace), int(r.k), num(r.value), season, 0] for r in f.itertuples()]
     b = d[(d.gap == 0) & (d.mins >= BEFORE) & d.rate.notna() & d.rate1.notna()].copy()
     b["want"], b["pace"] = expected(b, m["rate"], "rate", "poss"), b.id.map(rate)
-    b["gain"] = b.pace - b.want
+    b["gain"] = sum(w * (g[0] + g[1] * (b.pace - b.want)) for c, w in P.between(season, through) for g in [m["cuts"][c]["gain"]])       # part of a gain so far is luck: what men like him kept to the season's end
+    b["pace"] = b.want + b.gain
     b = b[(b.share1 >= REGULAR) & b.gain.notna()]
     top = [[r.id, r.team, r.team1, num(r.rate), whole(100 * r.share), num(r.want), num(r.rate1), whole(100 * r.share1), num(r.pace), num(r.gain), num(r.ppg), num(r.ppg1), num(r.prtg), num(r.prtg1)]
            for r in b.sort_values(["gain", "id"], ascending=[False, True]).head(100).itertuples()]

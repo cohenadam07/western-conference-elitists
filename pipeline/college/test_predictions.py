@@ -10,6 +10,7 @@ import os
 import tempfile
 import unittest
 
+import numpy as np
 import pandas as pd
 
 import predictions as P
@@ -141,6 +142,12 @@ class Said(unittest.TestCase):
             self.assertLess(abs(g["m"] - x.pred), .051)
             self.assertLess(abs(g["w"] - 100 * x.win), .051)
             self.assertLess(abs(g["hp"] - g["ap"] - g["m"]), .051)
+        # the published replay is today's code on today's games (Dec 29, 2026: it had gone stale, off by .6 a game and 3.7 at most; run predictions.py replay)
+        r = P.load("games-replay-2026-27.json.gz")
+        at = {(r["days"][d], r["teams"][h][0], r["teams"][a][0]): v / 10 for d, h, a, v in zip(r["d"], r["h"], r["a"], r["m"])}
+        off = np.array([abs(at[day, x.h, x.a] - x.pred) for x in want.itertuples()])
+        self.assertLess(off.mean(), .15)
+        self.assertLess(off.max(), 1.5)
 
     def test_home_court_is_all_of_it(self):
         """Duke at Illinois, then on a neutral floor: the two margins differ by the home court the page shows, and no more.

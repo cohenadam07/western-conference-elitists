@@ -72,6 +72,8 @@ def simulate(asof,st,played,sched,cf,plans,P,N=4000,seed=1,nat=36,pairs=(2,2),ou
         wab=wins.copy(); 
         for i1,i2,sg in ((H,A,1.),(A,H,-1.)):
             for z in range(0,len(H),1500): np.subtract.at(wab,i1[z:z+1500],pw(i2[z:z+1500],sg*hs[z:z+1500]))
+        rank=np.empty((n,k),int); np.put_along_axis(rank,np.argsort(-R,axis=0),np.arange(1,n+1)[:,None],0); good=np.zeros((2,n,k),np.float32); hwin_=np.concatenate([np.repeat(hw[:,None],k,1),hwin])
+        for z,(c1,c2,c3) in enumerate(GOOD): np.add.at(good[z],H,hwin_&(rank[A]<=np.where(hs>0,c1,c2)[:,None])); np.add.at(good[z],A,~hwin_&(rank[H]<=np.where(hs>0,c3,c2)[:,None]))
         # league tables and tournaments
         th=thw[-1]; champ=np.zeros((nc,k),int)
         for q,M in enumerate(members):
@@ -87,6 +89,7 @@ def simulate(asof,st,played,sched,cf,plans,P,N=4000,seed=1,nat=36,pairs=(2,2),ou
                 s1,s2=alive[:mm],alive[::-1][:mm]; t1,t2=o[s1,r],o[s2,r]; hh=1. if hom.get(d,0)>=.7 else 0.
                 g=th[t1,r]-th[t2,r]+hh*hca+rng.normal(0,P['sd'],t1.shape); w1=g>0
                 p1=norm.cdf((bub-R[t2,r]+he*hh)/SD); p2=norm.cdf((bub-R[t1,r]-he*hh)/SD); np.add.at(wab,(t1,np.broadcast_to(r,t1.shape)),w1-p1); np.add.at(wab,(t2,np.broadcast_to(r,t1.shape)),(~w1)-p2)
+                for z,(c1,c2,c3) in enumerate(GOOD): rr=np.broadcast_to(r,t1.shape); np.add.at(good[z],(t1,rr),w1&(rank[t2,r]<=(c1 if hh else c2))); np.add.at(good[z],(t2,rr),~w1&(rank[t1,r]<=(c3 if hh else c2)))
                 alive=np.where(w1,s1,s2)
             champ[q]=o[alive[0],r]; np.add.at(acc['ctitle'],champ[q],1)
         # an ineligible winner: the bid goes to the league's best eligible team
@@ -97,8 +100,8 @@ def simulate(asof,st,played,sched,cf,plans,P,N=4000,seed=1,nat=36,pairs=(2,2),ou
             if bad.any():
                 M=members[q][~banned[members[q]]]; z[bad]=M[np.argmax(cwin[M][:,bad],axis=0)]
             auto[z,r]=True
-        z=P['sel']['wab']*wab+P['sel']['R']*(R)+P['sel']['b0']; al=z+rng.logistic(0,1,z.shape); al[auto]=-1e9; al[banned]=-1e9; alr=np.argsort(np.argsort(-al,axis=0),axis=0); isal=alr<nat; inn=auto|isal
-        ss=-(P['seed']['wab']*wab+P['seed']['R']*R)+rng.normal(0,P['seed']['sd'],z.shape); ss[~inn]=-1e9; F=int(auto[:,0].sum()+nat); fo=np.argsort(-ss,axis=0)[:F]     # best first
+        likes=lambda p: p['wab']*wab+p['R']*R+p['q1']*good[0]+p['q12']*good[1]; z=likes(P['sel']); al=z+rng.logistic(0,1,z.shape); al[auto]=-1e9; al[banned]=-1e9; alr=np.argsort(np.argsort(-al,axis=0),axis=0); isal=alr<nat; inn=auto|isal
+        ss=-likes(P['seed'])+rng.normal(0,P['seed']['sd'],z.shape); ss[~inn]=-1e9; F=int(auto[:,0].sum()+nat); fo=np.argsort(-ss,axis=0)[:F]     # best first
         sline,adv=bracket(fo,auto,th,r,k,P,rng,pairs)
         for nm,v in (('w',wins),('cw',cwin),('auto',auto),('inn',inn),('al',isal)): acc[nm]+=v.sum(1)
         for j,nm in enumerate(['R64','R32','S16','E8','F4','final','title']): np.add.at(acc[nm],adv[j][adv[j]>=0],1)
@@ -130,9 +133,14 @@ def bracket(fo,auto,th,r,k,P,rng,pairs):
 def params(before,ahead_,extra=None):
     """Every number the simulator needs, from seasons before `before` only."""
     X=ahead_[ahead_['T']<before]; c=np.linalg.lstsq(np.c_[X.D,X.site],X.y,rcond=None)[0]; e=X.y-np.c_[X.D,X.site]@c; X=X.assign(e=e)
-    vc=varcomp(X); f=allseasons(); f=f[f.season<before]; from sklearn.linear_model import LogisticRegression, LinearRegression
-    q=f[f.auto==0]; L=LogisticRegression(alpha=.01,max_iter=2000).fit(q[['wab','R']],q.inn); w=f[f.inn==1]; tgt=np.sqrt(w.seed); S=LinearRegression().fit(w[['wab','R']],tgt); res=(tgt-S.predict(w[['wab','R']])).std()
-    return dict(slope=float(c[0]),home=float(c[1]),**vc,sel=dict(wab=float(L.coef_[0][0]),R=float(L.coef_[0][1]),b0=0.),seed=dict(wab=float(S.coef_[0]),R=float(S.coef_[1]),sd=float(res)),seasons=sorted(ahead_[ahead_['T']<before]['T'].unique()))
+    vc=varcomp(X); f=allseasons(); return dict(slope=float(c[0]),home=float(c[1]),**vc,**habits(f[f.season<before]),seasons=sorted(ahead_[ahead_['T']<before]['T'].unique()))
+GOOD=((30,50,75),(75,100,135)); LIKES=['wab','R','q1','q12']      # the committee's list; q1, q12: wins over good teams (resume.season's first tier, and its first two)
+def habits(f):
+    """What the committee went by in the seasons of f: its weights for the at-large bids (log odds) and for the seeds (root of the seed line)."""
+    from sklearn.linear_model import LogisticRegression, LinearRegression
+    f=f.assign(q1=f.q1w,q12=f.q1w+f.q2w); q=f[f.auto==0]; mu,sg=q[LIKES].mean(),q[LIKES].std(); L=LogisticRegression(alpha=.01,max_iter=5000).fit((q[LIKES]-mu)/sg,q.inn)
+    w=f[f.inn==1]; tgt=np.sqrt(w.seed); S=LinearRegression().fit(w[LIKES],tgt)
+    return dict(sel={k:float(v) for k,v in zip(LIKES,L.coef_[0]/sg.values)}|dict(b0=0.),seed={k:float(v) for k,v in zip(LIKES,S.coef_)}|dict(sd=float((tgt-S.predict(w[LIKES])).std())))
 def varcomp(X):
     """Team error now (s0), its growth a day (q), a conference's shared error (conf_sd), one game's own spread (sd)."""
     l=pd.concat([pd.DataFrame(dict(k=X['T']+X.h,o=X['T']+X.a,lead=X.lead,e=X.e,same=X.same)),pd.DataFrame(dict(k=X['T']+X.a,o=X['T']+X.h,lead=X.lead,e=-X.e,same=X.same))]); A=[];B=[]

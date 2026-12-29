@@ -41,6 +41,19 @@ rating, old league and team, new league and team (ratings only as known before t
 
 **Phone:** his card, a league picker, seven lines with "now", "there", and a bar for the likely range. Small print: "likely = 8 of 10".
 
+**Round five (Dec 29): a fit for each date** (`dates.py`). The numbers above come from whole seasons, and the page was putting twelve games and December's league ratings (which run hot: top five 16 to 20, against 12 to 15 as their men add up) through them.
+Now there is a fit at each of the four dates the other forecasts use, learned on box lines, ratings and team strengths as they stood that day, and weighted by the date. Points a game, eight transfer classes (2018-19 to 2025-26), each from classes over by then, both versions fed the same lines:
+| As of | Men | The same as now | That, pulled to average | Whole-season fit | Fit for the date |
+|---|---|---|---|---|---|
+| Dec 23 | 4,680 | 4.382 | 4.046 | 3.300 | **3.278** |
+| Jan 20 | 5,392 | 4.359 | 4.053 | 3.253 | **3.235** |
+| Feb 20 | 5,767 | 4.369 | 4.067 | 3.203 | **3.186** |
+| Season's end (unchanged) | 5,169 | 4.376 | 4.107 | 3.105 | 3.105 |
+- Gain on points .023 [.007, .050], .018 [.003, .041], .017 [.007, .033]. On the player rating .031 [.024, .042], .019 [.014, .026], .008 [.003, .012]. Rebounds and assists also gain at every date. Usage and true shooting tie. Minutes (5.97 to 5.98) and threes (4.44 to 4.45) tie, and at
+  Jan 20 are worse by .015 and .011. The eight lines ship together, because one man's lines share one fit.
+- Ranges, on the two newest classes in December: minutes 78 to 81%, points 77 to 79%, assists 76 to 79%, rating 75 to 78% (aimed at 80%). Top tenth of raters: 72 to 80%.
+- Learned from 5,368 moves in December and 5,888 at the season's end. The site's own ratings are not kept by day, so the rating is the one his line said he was on pace for, and a team is its men added up. The page feeds it the same two things.
+
 ## 2. What moving up costs, and which skills travel: SHIP (table) + ARTICLE
 Change against what a returning man with the same line did, so aging and regression to the mean are out. 95% intervals.
 

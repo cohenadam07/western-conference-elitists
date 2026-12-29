@@ -6,7 +6,7 @@ one set of runs, so no two pages can disagree.
 simulate() plays the rest of a season SIMS times from what is known on one morning. In each run every team gets a true strength:
 the site's forecast that morning (known) plus an error (its own part and one its league shares) that drifts from week to week. Every
 game left is played at the margin the Predictions tab gives it, so one game has one win chance on the site, then every league's tournament; a results-only rating and wins above bubble are worked out inside that run,
-the committee's habits fill the field and seed it, and the bracket is played. The sizes of the errors and the habits come from
+the committee's habits (wins above bubble, the rating, and wins over good teams) fill the field and seed it, and the bracket is played. The sizes of the errors and the habits come from
 finished seasons (seed/next/march.json.gz). They were measured on Dec 29 and hold later: measured again on Feb 1, the team error is
 2.1 points for 2.4, its league's 2.2 for 2.0, a game's luck 10.5 for 10.5.
 
@@ -18,10 +18,15 @@ rating is made of, who has been playing). Over 31,713 games after Dec 29 of nine
 It knows no league tournament game that has been played, so next_refresh.py stops calling it once the first one is due (HOLD).
 """
 import datetime as dt
+import hashlib
+import inspect
+import io
+import tokenize
 
 import numpy as np
 import pandas as pd
 from scipy.optimize import isotonic_regression
+from scipy.sparse import csr_matrix
 from scipy.stats import norm
 
 import forecast as F
@@ -33,6 +38,8 @@ FIELD, AT_LARGE = 76, 44         # 32 automatic bids; the field grew from 68 in 
 OPENING = (6, 6)                 # opening round games: among the lowest automatic bids, and the lowest at-large teams
 LAM, CAP, SD = 1.5, 30, 11.0     # the results-only rating: its penalty, the most a margin counts, a game's spread
 BUBBLE = (40, 50)                # a bubble team: the average rating of the teams ranked 40 to 50
+GOOD = ((30, 50, 75), (75, 100, 135))      # a good win, as the NCAA sorts them: over a team ranked this high at home, on a neutral floor, away; and the next tier with it
+OUT_FOR = (7, 21)                # days a man who sat out his team's last game counts as out: in full, then by half, then not at all
 MOVING_UP = {True: 3, False: 4}  # seasons a school up from Division II waits: three from 2025-26, four before
 POS = [(1, 16), (8, 9), (5, 12), (4, 13), (6, 11), (3, 14), (7, 10), (2, 15)]
 ROUNDS = ["R64", "R32", "S16", "E8", "F4", "final", "title"]
@@ -100,6 +107,11 @@ def seat(n):
     return {k: v for k, v in out.items() if v}
 
 
+def still_out(days):
+    """How much of the forecast's points for men who sat out the last game to keep for a game this many days away."""
+    return np.select([np.asarray(days) < OUT_FOR[0], np.asarray(days) < OUT_FOR[1]], [1., .5], 0.)
+
+
 def ineligible(season):
     """Teams still moving up to Division I."""
     first = {}
@@ -127,7 +139,9 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
     wk = ((pd.to_datetime(sc.date) - pd.Timestamp(asof)).dt.days.values / 7.).astype(int).clip(0)
     W = int(wk.max() if len(wk) else 0) + 1
     b0 = rhs(np.clip(pl.m.values.astype(float), -CAP, CAP), H[:k0], A[:k0], hs[:k0], n)
-    hw, cc = pl.m.values > 0, (pl.hc == pl.ac).values & (pl.conf_game == 1).values
+    at_h, at_a = (csr_matrix((np.ones(len(i), np.float32), (i, np.arange(len(i)))), shape=(n, len(i))) for i in (H, A))
+    hw0 = hw = pl.m.values > 0
+    cc = (pl.hc == pl.ac).values & (pl.conf_game == 1).values
     won, lost = np.where(hw, H[:k0], A[:k0]), np.where(hw, A[:k0], H[:k0])
     won0, lost0, cw0, cl0 = (np.bincount(i, minlength=n).astype(float) for i in (won, lost, won[cc], lost[cc]))
     c, s0 = sc.c.values.astype(bool), np.array([st[t] for t in ids], np.float32) * P["slope"]
@@ -175,6 +189,10 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
             for z in range(0, len(H), 1500):
                 q = slice(z, z + 1500)
                 np.subtract.at(wab, i1[q], norm.cdf((bub[None] - R[i2[q]] + he[None] * (sg * hs[q])[:, None]) / SD).astype(np.float32))
+        # wins over good teams, by the run's own rating: [the best tier, the two best]
+        rank, y = np.empty((n, k), np.float32), np.concatenate([np.repeat(hw0[:, None], k, 1), mg > 0])
+        np.put_along_axis(rank, np.argsort(-R, axis=0), np.arange(1, n + 1, dtype=np.float32)[:, None], 0)
+        good = [np.asarray(at_h @ (y & (rank[A] <= np.where(hs > 0, c1, c2)[:, None])).astype(np.float32) + at_a @ (~y & (rank[H] <= np.where(hs > 0, c3, c2)[:, None])).astype(np.float32)) for c1, c2, c3 in GOOD]
         # each league's table and tournament: the better seed hosts where the league plays that way
         auto, first = np.zeros((n, k), bool), np.zeros((n, k), bool)
         for q, M in enumerate(members):
@@ -200,6 +218,9 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
                 rr = np.broadcast_to(r, t1.shape)
                 np.add.at(wab, (t1, rr), w1 - norm.cdf((bub - R[t2, r] + he * hh) / SD))
                 np.add.at(wab, (t2, rr), ~w1 - norm.cdf((bub - R[t1, r] - he * hh) / SD))
+                for q_, (c1, c2, c3) in zip(good, GOOD):
+                    np.add.at(q_, (t1, rr), w1 & (rank[t2, r] <= (c1 if hh else c2)))
+                    np.add.at(q_, (t2, rr), ~w1 & (rank[t1, r] <= (c3 if hh else c2)))
                 alive = np.where(w1, s1, s2)
             z = o[alive[0], r]
             np.add.at(acc["ctitle"], z, 1)
@@ -209,10 +230,11 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
                 z[bad] = E[np.argmax(cwin[E][:, bad], axis=0)]
             auto[z, r] = True
         # Selection Sunday, as the committee has done it
-        al = P["sel"]["wab"] * wab + P["sel"]["R"] * R + rng.logistic(0, 1, R.shape)
+        likes = lambda w: w["wab"] * wab + w["R"] * R + w["q1"] * good[0] + w["q12"] * good[1]      # noqa: B023,E731
+        al = likes(P["sel"]) + rng.logistic(0, 1, R.shape)
         al[auto | banned[:, None]] = -1e9
         inn = auto | (np.argsort(np.argsort(-al, axis=0), axis=0) < nat)
-        ss = -(P["seed"]["wab"] * wab + P["seed"]["R"] * R) + rng.normal(0, P["seed"]["sd"], R.shape)
+        ss = -likes(P["seed"]) + rng.normal(0, P["seed"]["sd"], R.shape)
         ss[~inn] = -1e9
         fo = np.argsort(-ss, axis=0)[:int(auto[:, 0].sum()) + nat]            # the field, best first
         line, adv = bracket(fo, auto, th, r, k, P["sd"], rng, pairs)
@@ -262,6 +284,17 @@ def bracket(fo, auto, th, r, k, sd, rng, pairs):
     return sl, adv
 
 
+def fingerprint():
+    """The simulator's code, its comments and layout aside. research/cbb-next/march/quotes.json holds it beside every number the page prints
+    about these odds, so a change here without testing again on past seasons stops test_next.py."""
+    code = "".join(inspect.getsource(f) for f in (design, rhs, still_out, simulate, bracket, known))
+    skip, words = (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT), []
+    for t in tokenize.generate_tokens(io.StringIO(code).readline):
+        if t.type not in skip and not t.string.startswith('"""'):
+            words.append(t.string)
+    return hashlib.sha256(" ".join([*words, repr((LAM, CAP, SD, BUBBLE, GOOD, OUT_FOR, POS))]).encode()).hexdigest()[:16]
+
+
 # ---------- this season, this morning ----------
 def coming(sched, season, asof):
     """The D1 games still to play, from the schedule: one row a game, not yet in the site's files, on its Eastern date; two teams of
@@ -279,7 +312,8 @@ def coming(sched, season, asof):
 
 def known(season, asof, sched):
     """What the Predictions tab says that morning, by its own code: ({team: points better than average on a neutral floor}, the games
-    to come with the margin it gives each, mu). A team's points are its rating, scaled as a game's margin is, and what it is made of."""
+    to come with the margin it gives each, mu). A team's points are its rating, scaled as a game's margin is, and what it is made of.
+    The tab looks three days ahead, so it takes a man who sat out the last game as out. For a game weeks away that fades (still_out)."""
     gm, lg = F.games(season), F.logs(season)
     m = PR.Model(season, dt.date.fromisoformat(asof), S=F.Season(season, gm=gm[gm.date < asof].reset_index(drop=True), lg=lg[lg.date < asof].reset_index(drop=True)))
     (r, _, lt), w = m.fits[0], m.L["w"]
@@ -289,7 +323,9 @@ def known(season, asof, sched):
     mu = sched.gid.map({g: x["m"] for g, x in said.items()})
     if mu.isna().any():
         raise SystemExit(f"next: no prediction for {int(mu.isna().sum())} games to come")
-    return (st + pd.Series({t: own[i] for t, i in P.teams.items()}).reindex(st.index).fillna(0.)).to_dict(), sched.assign(mu=mu.astype(float))
+    sat = {t: m.S.lineups.of(t, asof)[2] for t in set(sched.home) | set(sched.away)}
+    mu = mu.astype(float) - (1 - still_out((pd.to_datetime(sched.date) - pd.Timestamp(asof)).dt.days)) * w["sat_out"] * (sched.home.map(sat) - sched.away.map(sat))
+    return (st + pd.Series({t: own[i] for t, i in P.teams.items()}).reindex(st.index).fillna(0.)).to_dict(), sched.assign(mu=mu)
 
 
 def docs(season, asof, sched, sims=SIMS):
@@ -306,11 +342,11 @@ def docs(season, asof, sched, sims=SIMS):
     lo, hi = ([int(np.searchsorted(np.cumsum(x), q)) for x in wd] for q in (.1, .9))
     one, pc = D.num, lambda v: round(100 * float(v), 1)
     rows = [[t, int(x.now_w), int(x.now_l), one(x.w), lo[i], hi[i], one(x.cfin), pc(x.cfirst), pc(x.ctitle), pc(x.inn), one(sd[i] @ np.arange(17) / sd[i].sum()) if sd[i].sum() > .01 else None,
-             *[pc(x[k]) for k in ROUNDS[1:]], one(w.wab[t], 2), None if pd.isna(w["rank"][t]) else int(w["rank"][t]), int(x.lw), int(x.ll), one(x.cw), int(x.lg)] for i, (t, x) in enumerate(o.iterrows())]
+             *[pc(x[k]) for k in ROUNDS[1:]], one(w.wab[t], 2), None if pd.isna(w["rank"][t]) else int(w["rank"][t]), int(x.lw), int(x.ll), one(x.cw), int(x.lg), one(st[t])] for i, (t, x) in enumerate(o.iterrows())]
     rows.sort(key=lambda q: -o.title[q[0]])
-    cols = ["id", "now_w", "now_l", "proj_w", "w_lo", "w_hi", "league_finish", "league_first", "league_title", "in", "seed", "r32", "s16", "e8", "f4", "final", "title", "wab", "wab_rank", "league_now_w", "league_now_l", "league_w", "league_games"]
+    cols = ["id", "now_w", "now_l", "proj_w", "w_lo", "w_hi", "league_finish", "league_first", "league_title", "in", "seed", "r32", "s16", "e8", "f4", "final", "title", "wab", "wab_rank", "league_now_w", "league_now_l", "league_w", "league_games", "pts"]
     head = dict(season=season, through=g.date.max().date().isoformat())
-    return {"march": dict(head, sims=sims, field=FIELD, cols=cols, rows=rows), "wins": dict(head, runs=sims, teams=needed(season, o, wd, more["made"], sims)),
+    return {"march": dict(head, sims=sims, field=FIELD, home_pts=one(fz["P"]["home"], 2), cols=cols, rows=rows), "wins": dict(head, runs=sims, teams=needed(season, o, wd, more["made"], sims)),
             "big-games": big_games(head, asof, o, more, sims, cf)}
 
 

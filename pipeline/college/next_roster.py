@@ -4,10 +4,13 @@ roster file). The study and its tests: research/cbb-next/roster/RESULTS.md; the 
 
 Three lines, fitted on finished seasons by the study's own code (next_freeze.py) and frozen in seed/next/roster.json.gz: the rating a
 man will have, from his last two seasons, class, size, ranking and where he goes; his claim on the minutes; and the team, its men
-added up and its program's past. A man's two scores are straight lines in his new school's and league's strength, so the file
+added up, its program's past and its margins so far. His rating is the average of that and what next_players says of him, which beats
+either, and it is the one the Next tab shows (men, below). A man's two scores are straight lines in his new school's and league's strength, so the file
 holds each man once as a man who stays and once as a man who moves, and the browser does the rest. A season's lines so far mean less in
 December than in March: the fits are frozen at next_players.CUTS and every number is weighted between two of them by the date.
 """
+import functools
+
 import numpy as np
 import pandas as pd
 
@@ -19,6 +22,7 @@ from next_data import num
 LEAST = 20                                  # minutes this season before a man is on the list
 CAP, PULL, OLD = .95, 100., .5              # the most minutes a man can have; how hard, and how much the season before last counts
 HT = {"Guard": 74., "Wing": 77., "Forward": 80., "Center": 82.}
+SURE = .9                                   # the builder opens without men this likely to play in the NBA: since 2022-23, few were back
 KNOWN = ["stay_r", "stay_z", "move_r", "move_rp", "move_z", "move_zp"]
 
 
@@ -68,20 +72,21 @@ def lines(season, cut, a):
     old = old[old.mins > 0].set_index("id")
     d["rb"], d["nb"] = old.prtg.astype(float).reindex(d.index).fillna(0.), old.mins.reindex(d.index).fillna(0.)
     d["sb"] = np.where(d.nb > 0, old.share.clip(upper=1).reindex(d.index), d.s0.clip(upper=1))
+    d["ms"] = 0. if cut == "end" else d.team.map(a.groupby("team_id").str_.first())       # his team by its margins so far
     return d
 
 
 def programs(season, d, cut, M):
     """One row a team: its strength now (p1), its league's (cp) and what its past alone says of next season (base)."""
     d = d.sort_index()
-    t = pd.DataFrame(dict(p1=d.groupby("team").net.first().astype(float) if cut == "end" else (d.r0 * d.s0).groupby(d.team).sum(), conf=d.groupby("team").conf.first()))
+    t = pd.DataFrame(dict(ms=d.groupby("team").ms.first(), p1=d.groupby("team").net.first().astype(float) if cut == "end" else (d.r0 * d.s0).groupby(d.team).sum(), conf=d.groupby("team").conf.first()))
     net = [dict(zip(D.teams(s).id, D.teams(s).net.astype(float))) if s in D.SEASONS else {} for s in (D.before(season), D.before(season, 2))]
     p2 = pd.Series([net[0].get(i, np.nan) for i in t.index], t.index).fillna(t.p1)
     p3 = pd.Series([net[1].get(i, np.nan) for i in t.index], t.index).fillna(p2)
     t["cp"] = t.groupby("conf").p1.transform("mean")
     t["p1"], t["cp"] = t.p1.round(3), t.cp.round(3)
-    b = M["bt"]                                                                   # usual, the men, star freshmen, other newcomers, then the program: p1, p2, p3, cp
-    return t.assign(base=b[0] + t.p1 * b[4] + p2 * b[5] + p3 * b[6] + t.cp * b[7])
+    b = M["bt"]                                                                   # usual, the men, star freshmen, other newcomers, then the program: p1, p2, p3, cp, a new coach, new to D1, its margins
+    return t.assign(base=b[0] + t.p1 * b[4] + p2 * b[5] + p3 * b[6] + t.cp * b[7] + t.ms.fillna(t.p1) * b[10])
 
 
 def at_cut(season, cut, a):
@@ -95,17 +100,18 @@ def at_cut(season, cut, a):
     at = lambda p, c: np.array(score(d.assign(move=1, p1=p, cp=c), M))            # noqa: E731
     stay, zero, team, league = np.array(score(d.assign(move=0), M)), at(0., 0.), at(10., 0.), at(0., 10.)
     men = pd.DataFrame(np.column_stack([stay[0], stay[1], zero[0], team[0] - zero[0], zero[1], team[1] - zero[1]]), d.index, KNOWN)
-    return dict(b=M["bt"][1], star=M["bt"][2] / M["bt"][1], conf=(league - zero)[:, 0].tolist(), fill=M["fill"], range=M["range"], signee=signee(M), man_range=M["man_range"],
+    return dict(b=M["bt"][1], star=M["bt"][2] / M["bt"][1], conf=(league - zero)[:, 0].tolist(), fill=M["fill"], range=M["range"], signee=signee(M), man_range=M["man_range"], change=M["change"], band=M["band"], most=D.frozen("roster")["checks"][cut]["highest"],
                 teams=t[["base", "p1", "cp"]], men=men), d[["team", "cls"]]
 
 
 def project(d, team, ids):
     """The browser's sum (project.mjs) for a team and men on file. -> its rating next season"""
     T, ids, f = d["teams"][team], list(ids), d["fill"]
+    spot = [float(np.dot(f[k], (1, T["p"], T["c"], max(T["p"] - 10, 0)))) for k in "rz"]       # an open spot: the kind of man a team like this gets
     p, c, n = T["p"] / 10, T["c"] / 10, max(f["n"] - len(ids), 0)
     q = [d["men"][i] for i in ids]
-    r = np.array([x[2] if x[0] == team else x[4] + x[5] * p + d["conf"][0] * c for x in q] + [f["r"][0] + f["r"][1] * T["p"]] * n)
-    z = np.array([x[3] if x[0] == team else x[6] + x[7] * p + d["conf"][1] * c for x in q] + [f["z"][0] + f["z"][1] * T["p"]] * n)
+    r = np.array([x[2] if x[0] == team else x[4] + x[5] * p + d["conf"][0] * c for x in q] + [spot[0]] * n)
+    z = np.array([x[3] if x[0] == team else x[6] + x[7] * p + d["conf"][1] * c for x in q] + [spot[1]] * n)
     lo, hi = -40., 40.
     for _ in range(60):
         a = (lo + hi) / 2
@@ -126,13 +132,29 @@ def blend(got, k):
     return round(float(sum(g * w for g, w in x) / sum(w for _, w in x)), k)
 
 
-def docs(season, through):
+@functools.lru_cache(1)
+def whole(season, through):
+    """(what docs needs by the date's weights, each man's team and class), his ratings the average of this model's and next_players'"""
     got = [(at_cut(season, c, a), w) for c, w, a in K.so_far(season, through)]
     who = pd.concat([g[1] for g, _ in got])
-    who, d = who[~who.index.duplicated()], blend([({k: v for k, v in g[0].items() if k != "man_range" and k != "range"}, w) for g, w in got], 5)
-    wide, y = blend([({k: g[0][k] for k in ("range", "man_range")}, w) for g, w in got], 1), D.year(season) + 1
+    d = blend([(g[0], w) for g, w in got], 5)
+    off = ((P.men(season, through).next.reindex(d["men"].index) - d["men"].stay_r) / 2).fillna(0)       # next_players doesn't know where he goes, so it speaks of him staying
+    return dict(d, men=d["men"].assign(stay_r=d["men"].stay_r + off, move_r=d["men"].move_r + off)), who[~who.index.duplicated()]
+
+
+def men(season, through):
+    """One row a man: his rating next season if he stays, and the band 8 in 10 of those who came back were in: the Next tab's numbers."""
+    d, share = whole(season, through)[0], P.men(season, through).share
+    d = pd.DataFrame(dict(next=d["men"].stay_r.round(4))).assign(band=lambda x: [d["band"][i] for i in np.digitize(share.reindex(x.index).fillna(0), P.SHARE_BINS)])
+    return d.assign(lo=d.next + d.band.str[0], hi=d.next + d.band.str[1])
+
+
+def docs(season, through):
+    d, who = whole(season, through)
+    wide, y, a = blend([({k: d[k] for k in ("range", "man_range")}, 1)], 1), D.year(season) + 1, P.men(season, through)
     last = D.teams(D.before(season)).net.astype(float)
-    return {"roster": dict(season=season, next=f"{y}-{str(y + 1)[2:]}", through=through, cap=CAP, b=d["b"], star=d["star"], conf=d["conf"], fill=dict(d["fill"], n=int(d["fill"]["n"])), range=wide["range"], signee=d["signee"],
+    pros = sorted(i for i in a.index[a["any"] >= SURE] if i in d["men"].index and who.cls[i] not in ("Sr", "Gr"))
+    return {"roster": dict(season=season, next=f"{y}-{str(y + 1)[2:]}", through=through, cap=CAP, b=d["b"], star=d["star"], conf=d["conf"], fill=dict(d["fill"], n=int(d["fill"]["n"])), range=wide["range"], change=blend([(d["change"], 1)], 3), most=num(d["most"]), pros=pros, signee=d["signee"],
                            man_range=wide["man_range"], field=sorted((num(v) for v in last), reverse=True),
                            teams={i: dict(b=num(r.base, 4), p=num(r.p1, 3), c=num(r.cp, 3)) for i, r in d["teams"].iterrows()},
                            men={i: [who.team[i], who.cls[i] if isinstance(who.cls[i], str) else None, *(num(v, 4) + 0. for v in r)] for i, r in zip(d["men"].index, d["men"].values)})}

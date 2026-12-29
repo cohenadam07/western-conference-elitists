@@ -3,12 +3,14 @@ Open spots are filled to FILL men with an average signee for a team like this (f
 from base import *
 from walk import *
 FILL=10
+def level(d): return np.column_stack([np.ones(len(d)),d.p1,d.cp,np.maximum(d.p1-10,0)]).astype(float)
 def filler(tr,M):
-    """an average signee (transfer, junior college, abroad, ranked freshman) by the team's last rating: his rating and his minutes score"""
-    a=tr[(tr.move==1)|((tr.known==0)&((tr.source!='hs')|tr.rk.notna()))]; r,z=val(a,M); A=np.column_stack([np.ones(len(a)),a.p1]); return np.linalg.lstsq(A,np.column_stack([r,z]),rcond=None)[0]
+    """an average signee (transfer, junior college, abroad, ranked freshman) by the team's last rating and its league's: his rating and his minutes score. Schools refill
+    better every year since the portal opened, so a season counts half as much as the one two years after it"""
+    a=tr[(tr.move==1)|((tr.known==0)&((tr.source!='hs')|tr.rk.notna()))]; r,z=val(a,M); A=level(a); w=.5**((tr.y.max()-a.y.values)/2); return np.linalg.solve((A.T*w)@A,(A.T*w)@np.column_stack([r,z]))
 def proj(r,z,ix,nt,f,M,fb,fill=FILL):
     """team ratings from men given as arrays; f the teams in ix order"""
-    n=np.bincount(ix,minlength=nt); k=np.maximum(fill-n,0); j=np.repeat(np.arange(nt),k); P=np.column_stack([np.ones(nt),f.p1.values])@fb
+    n=np.bincount(ix,minlength=nt); k=np.maximum(fill-n,0); j=np.repeat(np.arange(nt),k); P=level(f)@fb
     r=np.concatenate([r,P[j,0]]); z=np.concatenate([z,P[j,1]]); ix=np.concatenate([ix,j]); s=solve(z,ix,nt); S=np.bincount(ix,s*r,nt); return team(f.assign(S=S,SF=0.,SO=0.),M),s
 def boot(d,y,X,n=2000,seed=1):
     """slopes with a fixed effect for nothing: y on [1]+X; draws whole seasons"""
@@ -19,11 +21,11 @@ def say(b,i): return f'{b[0][i]:.2f} [{b[1][i]:.2f}, {b[2][i]:.2f}]'
 def build(cut,ys=TEST):
     m,F=men(cut); seasons=sorted(m.y.unique()); have=[y for y in seasons if (y-1) in seasons]; MM=pd.read_pickle(W+f'fits_{cut}.pkl'); out=[];one=[]
     for y in ys:
-        M=MM[y]; tr=m[m.y.isin([x for x in have if x<y])].reset_index(drop=True); fb=filler(tr,M); te=m[m.y==y].reset_index(drop=True); f=F[F.y==y].sort_values('team').reset_index(drop=True); pos=dict(zip(f.team,range(len(f)))); nt=len(f)
+        M=MM[y]; tr=m[m.y.isin(before(have,y,cut))].reset_index(drop=True); fb=filler(tr,M); te=m[m.y==y].reset_index(drop=True); f=F[F.y==y].sort_values('team').reset_index(drop=True); pos=dict(zip(f.team,range(len(f)))); nt=len(f); f['fb']=[fb]*nt
         ix=te.team.map(pos).values; r,z=val(te,M); full,sh=proj(r,z,ix,nt,f,M,fb); sh=sh[:len(te)]; f['full']=full; te['r'],te['z'],te['sh']=r,z,sh
         kind=np.where(te.known==0,np.where((te.cc==1),'fresh','other'),np.where(te.move==1,'trans','ret')); te['kind']=kind
         for g in ('trans','fresh','ret','other'): k=kind!=g; f['no_'+g]=proj(r[k],z[k],ix[k],nt,f,M,fb)[0]
-        k=(kind=='ret'); f['only_ret']=proj(r[k],z[k],ix[k],nt,f,M,fb)[0]
+        k=(kind=='ret'); f['open']=np.maximum(FILL-np.bincount(ix[k],minlength=nt),0); f['only_ret']=proj(r[k],z[k],ix[k],nt,f,M,fb)[0]
         # the men who left: on last season's roster, not this one's. Put back as if they had stayed
         L=m0(m,F,y,cut); L=L[~L.id.isin(te.id[te.move==0])&L.team.isin(pos)].reset_index(drop=True)
         rl,zl=val(L,M); il=L.team.map(pos).values; f['with_left']=proj(np.r_[r,rl],np.r_[z,zl],np.r_[ix,il],nt,f,M,fb)[0]
@@ -43,7 +45,26 @@ def m0(m,F,y,cut):
     L=pd.DataFrame(dict(id=a.id.values,name=a.name.values,y=y,team=a.team.values,pos=a.pos.values,ht=a.ht.values,rk=a.rk.values,r0=a.r0.values,n0=a.n0.values,s0=a.s0.clip(upper=1).values,c=a.c.values)); g=lambda c: b[c].reindex(L.id).values
     L['rb']=pd.Series(g('prtg')).astype(float).fillna(0); L['nb']=pd.Series(g('mins')).fillna(0); L['sb']=np.where(L.nb>0,pd.Series(g('sh')).clip(upper=1),L.s0); L['gap']=0; L['known']=1; L['move']=0; L['source']='returning'
     for c in ('p1','cp'): L[c]=q[c].reindex(L.team).values
-    L['o1']=L.p1; L['cc']=(L.c+1).clip(2,5); L['rec']=np.log(700/L.rk.clip(1,700)).fillna(0.); return L[L.p1.notna()]
+    L['o1']=L.p1; L['oc']=L.cp; L['nx']=a.nx.values if 'nx' in a else np.nan; L['cc']=(L.c+1).clip(2,5); L['rec']=np.log(700/L.rk.clip(1,700)).fillna(0.); return L[L.p1.notna()]
+def changes(O,fb):
+    """What adding a man was said to do to a team, beside the same sum with what he and his teammates then did (their final ratings and minutes). One man, and a school's
+    whole transfer class. O: walk()'s men; fb: {season: its filler}, from build()"""
+    R=[]
+    def sh(z):
+        lo,hi=-40.,40.
+        for _ in range(45):
+            a=(lo+hi)/2; s=CAP/(1+np.exp(-(z+a))); lo,hi=(a,hi) if s.sum()<5 else (lo,a)
+        return s
+    for (y,t),g in O.groupby(['y','team']):
+        f=np.array([1,g.p1.iloc[0],g.cp.iloc[0],max(g.p1.iloc[0]-10,0)])@fb[y]; v,z,r1=g.v.values,g.z.values,g.r1.astype(float).fillna(-3).values; s1=np.clip(g.sh1.values*5/g.sh1.sum(),.002,.93); z1=np.log(s1/(CAP-s1))
+        def T(k): n=max(FILL-k.sum(),0); return np.array([(sh(np.r_[zz[k],np.full(n,fz)])*np.r_[r[k],np.full(n,f[0])]).sum() for r,zz,fz in ((v,z,f[1]),(r1,z1,np.log(.35/(CAP-.35))))])
+        al=np.ones(len(g),bool); full=T(al); mv=(g.move==1).values
+        for i in np.flatnonzero((g.known==1).values&(g.sh.values>=.25)): k=al.copy(); k[i]=False; R.append((y,t,'transfer' if mv[i] else 'returner',1,*(full-T(k))))
+        if mv.sum()>=2: R.append((y,t,'transfers',int(mv.sum()),*(full-T(~mv))))
+    return pd.DataFrame(R,columns=['y','team','k','n','said','did'])
+def spread(R):
+    """8 in 10 changes lie between said + lo x s and said + hi x s, where s = sqrt(a x men changed + b x said squared)"""
+    e=(R.did-R.said).values; X=np.column_stack([R.n,R.said**2]).astype(float); b=np.linalg.lstsq(X,e**2,rcond=None)[0]; return [round(float(x),3) for x in (*b,*np.quantile(e/np.sqrt(X@b),[.1,.9]))]
 import functools
 @functools.lru_cache(None)
 def _N(cut):

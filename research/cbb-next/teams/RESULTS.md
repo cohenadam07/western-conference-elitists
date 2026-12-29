@@ -13,12 +13,13 @@ freshman minutes and class year **by coach**; height, height at each end, bench,
 - **Returners:** share of this season's minutes by men who were here last season. **Minutes back:** share of last season's minutes whose owner is
   still playing here (not tracked in 2009-10 and 2013-14). **New transfers, freshmen, bench:** shares of minutes (bench = not starting that game).
 - **What the rating is made of (the best part):** each man's player rating x his share of the minutes. Added up they give the team's rating:
-  r .990 with the site's team rating over 5,683 team-seasons, average gap 0.1, typical gap 1.8. **Best man's share** = his part over all the
+  r .990 with the site's team rating over 5,683 team-seasons, average gap 0.1, typical gap 1.7 with 5 or more games, within 2 points for 78% (this season through Dec 23: 1.9 and 74%).
+  That match is not proof: a man's rating already counts how strong his team is. The page used to hide the miss in "everyone else" (7% of team seasons are off by more than 3). Since Dec 29 everyone else is the men's own total, a miss over 2 has its own row, and teams under 5 games get no card (one or two games miss by up to 15). **Best man's share** = his part over all the
   positive parts, shown only for teams 5 or more points above average.
 - **This season's names (net 10+):** tallest Kentucky (6-8.1), Gonzaga; smallest Texas Tech among the majors. Youngest Arkansas (62% of minutes by freshmen).
   Illinois 50% freshmen. Most back: Saint Louis 86%, Iowa 83%, Florida 76%, Purdue 74%. All new: Cincinnati 0% returners, LSU 0%, Pittsburgh 1%.
   One-man teams: UCF (Dior Johnson 58%), Memphis (Jayden Reid 50%), Michigan State (Jeremy Fears Jr. 40%). Spread out: UCLA, Tennessee (18%).
-- **Biggest parts since 2009-10:** Zach Edey 2023-24 and Cameron Boozer 2025-26 (13.7 each), Frank Kaminsky 12.0, Trae Young 11.3, Johni Broome 11.2.
+- **Biggest parts since 2009-10:** Zach Edey 2023-24 13.8 and Cameron Boozer 2025-26 13.7, Frank Kaminsky 12.0, Trae Young 11.3, Johni Broome 11.2.
 - **On a phone:** one stacked bar, a block a man, adding to the team rating ("+36.1 = Boozer 13.7 + Evans 5.0 + ..."), then six tiles with the D1 rank.
 - **Limits:** height and class are ESPN's last listing. Class missing for 8 to 10% of 2009-11 minutes (experience blank under 70% known). Player
   ratings are unsettled before 10 games, so December shares move.
@@ -48,6 +49,7 @@ experience, one-man-ness, each against its own season. The page skips the school
 - **Feels right:** 2016-17 West Virginia = 2013-14 Louisville (press). 2025-26 Duke (Boozer) = 2022-23 Purdue (Edey). 2017-18 Virginia = 2024-25 Houston.
   2025-26 Arizona = 2014-15 Kentucky. 2018-19 Texas Tech = 2025-26 UConn and 2013-14 UConn.
 - **Now:** Illinois = 2024-25 Florida (champion). Duke = 2009-10 Kentucky. Houston = 2025-26 Gonzaga. Kansas = 2024-25 Arizona. Florida = 2017-18 Wichita State.
+- **How close, and for how long** (Dec 29): the nearest old team is usually 2.2 away. Illinois is the furthest in the country at 4.3. Above 3.2 (15 of 365 teams) the page says nobody is very close. On the 11 of 16 parts that can be rebuilt as of Dec 23, 11% of December's old teams were still there in April and 74% of teams kept none, so the page says the names change.
 - **On a phone:** three team cards, "alike in: offensive boards, pace", "biggest difference: ...", how far they went, and one line: "For fun. We tested it: twins don't predict March."
 
 ## 3. Toughest places to play: SHIP
@@ -64,6 +66,9 @@ Games expected within 15 points only (buy games flatter strong schools): 70,623 
 - **It is shrinking:** 3.7 points in 2009-10, 3.0 in 2025-26, -0.30 a decade (+-0.24, covid year out). In conference games the home team's extra free throws fell from 2.5 to 1.8 a game.
 - The live team ratings use 1.4% (about 2.0 points); the forecast uses 2.2% (3.2) and is right. Use the forecast's.
 - **On a phone:** a school's number against the 3.1 average with its band and tier; one map; the 16-season line.
+- **Starting from altitude and travel: tried Dec 29, left out** (`home5.py`). Every school's place is on file, so each could start from its altitude (+.6 for the 17 high ones) and its conference visitors' trips instead of the average. 12 seasons, each from earlier ones: squared miss cut by .021 to .027 more, on top of the .212
+  the page's method gains, but not clearly: [-.008, .049] and [-.005, .057] over seasons, better in 8 or 9 of 12, worse in 3 of the first 4. The first try, with the weights learned in a step of their own, had looked clear (.023 [.006, .041]); learned in the same fit, as they should be, it is not.
+- It is home against away, so a school that travels badly looks tougher at home.
 
 ## 4. Which conference is best? ARTICLE plus a small SHIP table
 Average team, middle half, top four, and record against the other big conferences. (Averages checked with our own separate ratings: r .997.)

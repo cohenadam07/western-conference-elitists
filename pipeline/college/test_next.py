@@ -5,6 +5,7 @@ same bytes, and the gate stops what it should and then writes nothing.
 """
 import copy
 import datetime as dt
+import json
 import os
 import tempfile
 import unittest
@@ -15,6 +16,7 @@ import pandas as pd
 
 import next_march as M
 import next_refresh as N
+import next_lead as L
 import next_wild as W
 
 Y = D.year(D.NOW)
@@ -113,6 +115,48 @@ class Morning(unittest.TestCase):
         o, *_ = M.simulate(str(TODAY), dict.fromkeys(cf, 0.), played, sched, cf, {c: (None, {}, 0) for c in cf.values()}, D.frozen("march")["P"], sims=40, nat=M.FIELD - 9)
         self.assertEqual([(int(r.lw), int(r.ll), int(r.lg), r.cw, r.cfin) for r in o.loc[ids].itertuples()], [(3, 0, 3, 3., 1.), (1, 1, 3, 2., 2.), (1, 1, 3, 1., 3.), (0, 3, 3, 0., 4.)])
 
+    def test_a_man_who_missed_one_game_is_not_out_until_april(self):
+        """The same two teams on the same floor, five days, two weeks and two months away: the points for men who sat out the last game count in full, by half, and not at all."""
+        self.assertEqual(M.still_out([-1, 0, 6, 7, 20, 21, 70]).tolist(), [1., 1., 1., .5, .5, 0., 0.])
+        gm, lg = D.F.games(D.NOW), D.F.logs(D.NOW)
+        m = M.PR.Model(D.NOW, TODAY, S=D.F.Season(D.NOW, gm=gm[gm.date < str(TODAY)].reset_index(drop=True), lg=lg[lg.date < str(TODAY)].reset_index(drop=True)))
+        out = pd.Series({t: m.S.lineups.of(t, str(TODAY))[2] for t in sorted(D.league(D.NOW))}) * m.L["w"]["sat_out"]
+        short, full = out.idxmin(), out.idxmax()
+        self.assertLess(out[short], out[full] - 1, "a team far short last time, and one that was not")
+        g = pd.DataFrame([dict(gid=str(i), start=f"{TODAY + dt.timedelta(d)}T23:00Z", date=pd.Timestamp(TODAY + dt.timedelta(d)), home=short, away=full, neutral=0) for i, d in enumerate((5, 14, 60))])
+        st, x = M.known(D.NOW, str(TODAY), g)
+        near, mid, far = x.mu
+        self.assertAlmostEqual(far - near, out[full] - out[short], delta=.11)                       # the margins are rounded to a tenth first
+        self.assertAlmostEqual(mid - near, (out[full] - out[short]) / 2, delta=.11)
+        d = self.docs["march"]
+        pts = {r[0]: r[d["cols"].index("pts")] for r in d["rows"]}
+        self.assertEqual({t: round(st[t], 1) for t in pts}, pts)
+        self.stops(self.cell("pts", lambda v: None), "without its strength")
+
+    def test_big_wins_count_with_the_committee(self):
+        """Every game played, and a committee that looks at nothing but the best wins: the field is the teams with the most of them, counted here one game at a time."""
+        g = D.games(D.NOW)
+        g = g[g.postseason == 0]
+        cf, (R, _) = D.league(D.NOW), M.rating(g, sorted(set(g.home) | set(g.away)))
+        rank = {t: i + 1 for i, t in enumerate(R.sort_values(ascending=False).index)}
+        for k, (home, neutral, away) in (("q1", (30, 50, 75)), ("q12", (75, 100, 135))):
+            best = dict.fromkeys(set(cf) & set(rank), 0)
+            for h, a, m, n in zip(g.home, g.away, g.m, g.neutral):
+                w, l, most = (h, a, neutral if n else home) if m > 0 else (a, h, neutral if n else away)
+                best[w] += rank[l] <= most
+            like = dict(wab=0., R=0., q1=0., q12=0.) | {k: 1000.}
+            P = D.frozen("march")["P"] | dict(sel=like, seed={i: -v for i, v in like.items()} | dict(sd=.01))
+            none = pd.DataFrame(dict(gid=[], date=pd.to_datetime([]), home=[], away=[], neutral=[], c=[], mu=[]))
+            o, *_ = M.simulate(str(TODAY), dict.fromkeys(best, 0.), g, none, {t: cf[t] for t in best}, {}, P, sims=8, nat=64, pairs=(0, 0))
+            cut = sorted(best.values())[-64]
+            self.assertGreater(cut, 0)
+            self.assertEqual({(best[t] > cut, o.inn[t]) for t in best if best[t] != cut}, {(True, 1.), (False, 0.)}, k)
+
+    def test_what_the_page_says_of_the_odds_is_about_this_simulator(self):
+        """The page once quoted a race test run on the simulator before this one."""
+        with open(os.path.join(D.HERE, "..", "..", "research", "cbb-next", "march", "quotes.json")) as f:
+            self.assertEqual(json.load(f)["model"], M.fingerprint(), "the simulator changed: test it on past seasons again (research/cbb-next/march/quotes.py), then correct the page")
+
     def test_a_team_that_may_not_play(self):
         out = self.here["out"] | {self.docs["march"]["rows"][0][0]}
         self.assertTrue(any("may not play" in w for w in N.gate(self.docs, {}, dict(self.here, out=out), self.sched, TODAY)))
@@ -159,6 +203,8 @@ class Morning(unittest.TestCase):
         self.stops(fewer, "translate: 100 men, down from")
         self.stops(lambda n: n["made"]["teams"].popitem(), "made:")
         self.stops(lambda n: next(iter(n["twins"]["teams"].values())).pop(), "twins:")
+        self.stops(lambda n: next(iter(n["twins"]["teams"].values())).reverse(), "the nearest is not first")
+        self.stops(lambda n: next(iter(n["made"]["teams"].values())).__setitem__(-2, 60.0), "their total do not agree")
 
     def test_the_wrong_men(self):
         """Every man given another's numbers: each is in range, and all of them moved."""
@@ -174,6 +220,17 @@ class Morning(unittest.TestCase):
             return lambda n: next(r for r in n["players"]["players"].values() if k in r).update({k: v})
         self.stops(one("nba", [10.0, 20.0]), "likelier to stick")
         self.stops(one("next", [9.0, 1.0, 5.0]), "outside its band")
+
+    def test_the_translator_speaks_for_its_date(self):
+        """It once put a December line, and league ratings that run hot in December, through numbers learned on whole seasons."""
+        T, R, cuts = self.docs["translate"], self.docs["roster"], D.frozen("translate")["cuts"]
+        self.assertEqual([(round(w, 4), cuts[c]) for c, w in N.P.between(D.NOW, self.here["through"])], [tuple(p) for p in T["parts"]])
+        self.assertNotEqual(cuts["12-23"], cuts["end"])
+        for c, i in {c: t for t, c in D.league(D.NOW).items()}.items():
+            self.assertAlmostEqual(T["leagues"][c], R["teams"][i]["c"], delta=.051)
+        for i, m in list(T["men"].items())[:300]:
+            self.assertAlmostEqual(m[4], R["teams"][R["men"][i][0]]["p"], delta=.006)
+        self.stops(lambda n: n["translate"]["parts"][0].__setitem__(0, .5), "its weights do not add up")
 
     def test_wins_needed(self):
         i, v = next((i, v) for i, v in self.docs["wins"]["teams"].items() if v["n50"] and v["n50"] > v["lo"])
@@ -247,6 +304,15 @@ class Morning(unittest.TestCase):
         self.stops(one("improved", "minutes_pct", lambda v: 12.0), "hardly play")
         self.stops(one("improved", "page_now", lambda v: v + .2), "not the one on his page")
         self.stops(lambda n: n["risers"]["improved"].update(of=300), "men in improved, down from")
+        # the gain shown is cooled: in December the top 25 used to say 4.6 and finish at 3.7
+        c, k = D.frozen("classes"), {x: i for i, x in enumerate(self.docs["risers"]["improved"]["cols"])}
+        rate, _ = N.K.paces(D.NOW, self.here["through"], pd.Series(dtype=float))
+        a, b = (sum(w * c["cuts"][x]["gain"][j] for x, w in N.P.between(D.NOW, self.here["through"])) for j in (0, 1))
+        for r in self.docs["risers"]["improved"]["players"]:
+            self.assertAlmostEqual(r[k["gain_over_expected"]], a + b * (rate[r[0]] - r[k["rating_expected"]]), delta=.11)
+        for x, v in c["cuts"].items():
+            self.assertLess(abs(c["checks"][x]["improved_said"] - c["checks"][x]["improved_was"]), .15, x)
+        self.assertLess(c["cuts"]["12-23"]["gain"][1], .85)
 
         def shuffled(n):
             for r in n["risers"]["fresh"]["players"]:
@@ -321,10 +387,32 @@ class Morning(unittest.TestCase):
         """Ten men with the same minutes score play 20 minutes each, half a share."""
         men = {str(i): ["a", "So", 2.0 if i < 5 else 0.0, 0.0, 0, 0, 0, 0] for i in range(9)}
         men["new"] = ["b", "Jr", 9.0, 5.0, 1.0, 2.0, 0.0, 0.0]                 # his numbers for staying are not used
-        d = dict(teams=dict(a=dict(p=10, c=2, b=1.0)), men=men, conf=[.5, 0.0], fill=dict(n=10, r=[0, 0], z=[0, 0]), cap=.95, b=1.2)
-        # he brings 1 + 2 x 1 + .5 x .2 = 3.1. The rest 10. 1 + 1.2 x .5 x 13.1 = 8.86
-        self.assertAlmostEqual(N.R.project(d, "a", men), 8.86, places=6)
-        self.assertAlmostEqual(N.R.project(d, "a", [m for m in men if m != "new"]), 7.0, places=6, msg="an open spot worth nothing")
+        d = dict(teams=dict(a=dict(p=10, c=2, b=1.0)), men=men, conf=[.5, 0.0], fill=dict(n=10, r=[0, 0, 0, 0], z=[0, 0, 0, 0]), cap=.95, b=1)
+        # he brings 1 + 2 x 1 + .5 x .2 = 3.1. The rest 10. 1 + .5 x 13.1 = 7.55
+        self.assertAlmostEqual(N.R.project(d, "a", men), 7.55, places=6)
+        back = [m for m in men if m != "new"]
+        self.assertAlmostEqual(N.R.project(d, "a", back), 6.0, places=6, msg="an open spot worth nothing")
+        # a team at 12 in a league at 2: 1 + .1 x 12 + .2 x 2 + .3 x (12 - 10) = 3.2, half a share of it
+        self.assertAlmostEqual(N.R.project(dict(d, teams=dict(a=dict(p=12, c=2, b=1.0)), fill=dict(n=10, r=[1, .1, .2, .3], z=[0, 0, 0, 0])), "a", back), 7.6, places=6, msg="an open spot by the team and its league")
+
+    def test_one_forecast_a_man(self):
+        """His page and the roster builder once had two models and two answers: 8.5 on one and 11.3 on the other for the same freshman. Now it is their average, in both places."""
+        men, a, got = self.docs["roster"]["men"], N.P.men(D.NOW, self.here["through"]), self.docs["players"]["players"]
+        r = np.array([(men[i][2], v["next"][0], a.next[i]) for i, v in got.items() if "next" in v]).astype(float)
+        self.assertGreater(len(r), 2000)
+        self.assertLessEqual(np.abs(r[:, 0] - r[:, 1]).max(), .0502)
+        self.assertGreater(np.corrcoef(r[:, 0], r[:, 2])[0, 1], .95)
+        self.stops(lambda n: next(v for v in n["players"]["players"].values() if "next" in v)["next"].__setitem__(0, 24.9), "another rating for next season than on their own page")
+
+    def test_the_builder_never_scales_a_man(self):
+        """A multiplier on the men (1.15 in December) made team totals fit and oversold every single man by as much."""
+        for c, m in D.frozen("roster")["cuts"].items():
+            self.assertEqual(m["bt"][1], 1, c)
+            a, b, lo, hi = m["change"]
+            self.assertTrue(a > 0 and b > 0 and lo < 0 < hi, c)
+            self.assertGreater(m["range"][10][1] - m["range"][10][0], m["range"][0][1] - m["range"][0][0], "more open spots, a wider range")
+        pros, a = self.docs["roster"]["pros"], N.P.men(D.NOW, self.here["through"])
+        self.assertTrue(pros and all(a["any"][i] >= N.R.SURE for i in pros))
 
     def test_roster(self):
         men = self.docs["roster"]["men"]
@@ -332,7 +420,8 @@ class Morning(unittest.TestCase):
         self.stops(lambda n: n["roster"]["men"].update(nobody=men[i]), "not in this season's file")
         self.stops(lambda n: n["roster"]["men"][i].__setitem__(stay, 90.0), "out of range")
         self.stops(lambda n: n["roster"]["teams"].popitem(), "a team missing")
-        self.stops(lambda n: n["roster"].update(b=2.0), "weights are out of range")
+        self.stops(lambda n: n["roster"].update(b=1.15), "weights are out of range")
+        self.stops(lambda n: n["roster"].update(pros=[next(m for m, v in men.items() if v[1] == "Sr")]), "a likely pro who is a senior")
         self.stops(lambda n: n["roster"].update(men=dict(list(men.items())[:3600])), "men, down from")
 
         def better(n):
@@ -344,6 +433,37 @@ class Morning(unittest.TestCase):
             t = n["roster"]["teams"]
             n["roster"]["teams"] = dict(zip(t, [dict(v) for v in reversed(list(t.values()))]))
         self.stops(swapped, "strengths are not the site's")
+
+    def test_a_scorer_with_no_minutes(self):
+        """Florida State v UNC Greensboro, Nov 14, 2010: Tyler McNeely's one free throw in no listed minutes once cost the page the whole game."""
+        g = N.scores("2010-11")
+        g = g[g.player_id.map(D.players("2010-11").set_index("id").name).eq("Chris Singleton") & g.date.eq("2010-11-14")]
+        self.assertEqual(g[["pts", "reb", "ast", "stl", "blk"]].values.tolist(), [[22, 11, 6, 10, 4]])
+        self.assertAlmostEqual(float(g.score.iloc[0]), 18.3, 1)
+        self.assertTrue((N.scores(D.NOW)["min"] > 0).all(), "and no man is scored for no minutes")
+
+    def test_nba_chances_by_age_and_class(self):
+        """A stand-in age (.30) counts only a year or more behind; juniors and seniors have their own pull on lasting."""
+        P, z = N.P, D.frozen("players")["cuts"]["12-23"]
+        who = D.players(D.NOW).set_index("id")
+        a, _ = P.lines(D.NOW, None, z["prior"])
+        a = P.table(a, P.lines(D.before(D.NOW), None, z["prior_full"])[0], P.bios(D.SEASONS[-7:]), z["z_ht"]).drop_duplicates("player_id").set_index("player_id")
+        filed = who.age.reindex(a.index).astype(float)
+        fake = filed.notna() & ((100 * filed).round() % 100 == 30)
+        self.assertGreater(int(fake.sum()), 1000)
+        self.assertFalse(a.birthday[fake].any())
+        self.assertTrue(np.allclose(a.age[a.birthday], filed[a.birthday]), "a birthday is read as it is")
+        on = fake & ((filed - 18.3 - a.ci).round() < 1)
+        self.assertTrue(on.sum() > 900 and a.age[on].isna().all(), "on schedule: not known")
+        self.assertTrue((a.age0[fake & ~on] >= .99).all(), "behind: a year or more older than usual")
+        for c in D.frozen("players")["cuts"].values():
+            self.assertEqual([len(c["nba"][k]["pull"]) for k in ("any", "reg")], [4, 6])
+        ab = z["nba"]["reg"]["pull"]
+        fr, so, jr, sr = (float(P.pulled([.8], ab, [c])[0]) for c in (1, 2, 3, 4))
+        self.assertEqual(jr, sr)
+        self.assertLess(jr, so - .08)
+        s = np.log(4)                                                          # .8, by hand: b0 + s x 1.386 + (u + u if back + upper's u) x 1.886 + upper
+        self.assertAlmostEqual(jr, 1 / (1 + np.exp(-(ab[0] + ab[1] * s + (ab[2] + ab[3] + ab[5]) * (s + .5) + ab[4]))), places=9)
 
     def test_best_games(self):
         self.stops(lambda n: n["best-games"]["season"].reverse(), "season is short, out of order")
@@ -357,6 +477,21 @@ class Morning(unittest.TestCase):
         self.assertAlmostEqual(c(0, 2400, 0, 0), 50, 6)
         self.assertAlmostEqual(c(-3, 60, -1, 0) + c(3, 60, 1, 0), 100, 6)
         self.assertGreater(c(0, 2400, 0, 5), c(0, 300, 0, 5))                                   # being better is worth less as time runs out
+
+    def test_the_end_is_played_out(self):
+        """The last two minutes: a toy game solved by hand, and what the smooth formula got wrong at the end of real ones."""
+        P = np.zeros((len(L.NODES), len(L.LEADS), L.LONG, L.PTS))
+        P[:, :, 60, 0] = .75                                                                    # one trip a minute: nothing three times in four, else two points
+        P[:, :, 60, 2] = .25
+        V = L.solve(P, 0.)
+        i, mid = L.FAR, len(L.MUS) // 2
+        self.assertAlmostEqual(V[60, 0, i - 1, mid], .25, 6)                                    # down 1, our ball, one trip left: score or lose
+        self.assertAlmostEqual(V[60, 0, i, mid], .25 + .75 * .5, 3)                             # tied: score, or play overtime, a coin flip
+        self.assertAlmostEqual(V[120, 1, i + 1, mid], .75 + .25 * .25, 6)                       # up 1, their ball, a trip each: they miss, or we answer
+        c = lambda *a: 100 * float(W.chance(*a))                                                # noqa: E731
+        self.assertAlmostEqual(c(1, 5, 1, 0), 92, delta=4)                                      # 367 real ones in the last ten seconds: 92% (the formula alone: 85)
+        self.assertLess(c(3, 8, -1, 0), 96.4)                                                   # 443 real ones: 94% (96.4)
+        self.assertLess(abs(c(4, 121, 1, 3) - c(4, 119, 1, 3)), 1)                              # no jump where the two meet
 
     def test_wild(self):
         """Fresno State 98, UNLV 96 (Feb 3, 2026): down 5 with 6 seconds left and won in regulation, read off ESPN's play-by-play order."""

@@ -53,7 +53,9 @@ def scores(season):
     ev = list(w["value"])
     p = D.logs(season)
     p = p[(p.non_d1 == 0) & p.team_id.isin(T.index) & p.opponent_id.isin(T.index)]
-    t = p.groupby(["gid", "team_id"]).agg(**{k: (k, "sum") for k in ev}, tmin=("min", "sum"), scored=("team_pts", "first"), used=("fga", "size")).reset_index()
+    also = D.F.logs(season, listed=True).rename(columns=dict(team="team_id"))    # men with no minutes on file count for their team:
+    also = also[also.gid.isin(set(p.gid))]                                       # one free throw by such a man once cost the page the whole game, 374 of them
+    t = pd.concat([p, also]).groupby(["gid", "team_id"]).agg(**{k: (k, "sum") for k in ev}, tmin=("min", "sum"), scored=("team_pts", "first"), used=("fga", "size")).reset_index()
     t = t[t.scored == t.pts]                                                     # his team's lines add up to its score,
     t = t[t.groupby("gid").gid.transform("size") == 2].copy()                    # and so do the other team's
     t["pe"] = t.fga + .475 * t.fta + t.tov - (t.fga - t.fgm + .12 * t.fta) * t.team_id.map(T.orb.astype(float)) / 100
@@ -125,7 +127,8 @@ def headed(season, through, last5):
     pct = lambda v: round(100 * float(v), 1)                                    # noqa: E731
     for r in a[a["any"] >= .005].sort_values("reg", ascending=False, kind="stable").itertuples():
         out.setdefault(r.Index, {})["nba"] = [pct(r.any), pct(r.reg)]
-    for r in a[(a.cg <= 3) & (a.mins >= 50)].sort_values("next", ascending=False, kind="stable").itertuples():
+    b = R.men(season, through)                                                  # one forecast a man, here and in the roster builder
+    for r in a[(a.cg <= 3) & (a.mins >= 50)][[]].join(b, how="inner").sort_values("next", ascending=False, kind="stable").itertuples():
         out.setdefault(r.Index, {})["next"] = [num(r.next), num(r.lo), num(r.hi)]
     s = a[a.share >= .4]
     for i, c, k in zip(s.index, s.cg, s["rank"]):
@@ -150,15 +153,19 @@ def carried(season):
 
 
 def translate(season, through):
-    stats, a, old = D.frozen("translate")["stats"], carried(season), carried(D.before(season))
+    """The sums' numbers (one or two cuts' and their weights) and each man's line. The page shows his player rating (show); the sums take the rating he is on pace for (last), and
+    leagues and teams as their men so far add up, as they learned from."""
+    cuts, a, old, level = D.frozen("translate")["cuts"], carried(season), carried(D.before(season)), R.whole(season, through)[0]["teams"]
+    pace = sum(w * (a.prtg.astype(float) if c == "end" else x.now.reindex(a.index)) for c, w, x in K.so_far(season, through))
+    a["net"], a["conf_net"] = a.team.map(level.p1), a.team.map(level.cp)
     sig = lambda v: None if v is None or not np.isfinite(float(v)) else float(f"{float(v):.4g}")      # noqa: E731
     ask, men = sorted({*SAMPLES.values()}), {}
     net = a.drop_duplicates("team").groupby("conf").conf_net.first().sort_values(ascending=False, kind="stable")
     for r in a[(a.mins >= 100) & ~a.cls.isin(["Sr", "Gr"])].itertuples():
         was = old.loc[r.Index] if r.Index in old.index else None
         men[r.Index] = [r.pos if isinstance(r.pos, str) else None, sig(r.ht), r.cls if isinstance(r.cls, str) else None, sig(r.conf_net), sig(r.net), sig(r.share),
-                        [sig(getattr(r, s)) for s in SHOW], [sig(getattr(r, s)) for s in ask], *([None] * 2 if was is None else [[sig(was[s]) for s in k] for k in (SHOW, ask)])]
-    return dict(through=through, show=SHOW, samples=ask, stats=stats, leagues={c: num(v) for c, v in net.items()}, men=men)
+                        [sig(getattr(r, s)) for s in SHOW], [sig(getattr(r, s)) for s in ask], *([None] * 2 if was is None else [[sig(was[s]) for s in k] for k in (SHOW, ask)]), sig(pace[r.Index])]
+    return dict(through=through, show=SHOW, samples=ask, parts=[[round(w, 4), cuts[c]] for c, w in P.between(season, through)], leagues={c: num(v) for c, v in net.items()}, men=men)
 
 
 # ---------- what a team is made of, and its twins ----------
@@ -207,7 +214,7 @@ def roster(season):
         r["gap"] = every.iloc[0] - every.iloc[1:5].mean()
         p = (x.prtg.astype(float) * x.share).set_axis(x.player_id).sort_values(ascending=False, kind="stable")
         full = (x.prtg.astype(float).fillna(-6) * x.share.fillna(0)).sort_values(ascending=False)
-        good = full.clip(lower=0).sum()
+        r["men"], good = p.sum(), full.clip(lower=0).sum()                      # men: all of them, the ones too small to list too
         if full.sum() >= 5:                                                     # one man's share of the good means little on a team near average
             r["star1"], r["star2"] = 100 * full.iloc[0] / good, 100 * full.iloc[:2].clip(lower=0).sum() / good
         out[t] = r
@@ -216,7 +223,7 @@ def roster(season):
 
 
 def made(season, facts, parts):
-    return dict(season=season, cols=MADE + ["parts"], teams={t: [num(r[c], 2 if c == "exp" else 1) for c in MADE] + [parts[t]] for t, r in facts.iterrows()})
+    return dict(season=season, cols=MADE + ["men", "parts"], teams={t: [num(r[c], 2 if c == "exp" else 1) for c in MADE + ["men"]] + [parts[t]] for t, r in facts.iterrows()})
 
 
 def styles(season, facts):
@@ -237,14 +244,15 @@ def twins(season, facts):
     out, keys = {}, list(STYLE)
     for t, z in Z.iterrows():
         a, mine = z.fillna(0).values, np.flatnonzero(ids != t)
-        near = mine[np.argsort((((old[mine] - a) * w) ** 2).sum(1), kind="stable")[:3]]
+        apart = np.sqrt((((old - a) * w) ** 2).sum(1))
+        near = mine[np.argsort(apart[mine], kind="stable")[:3]]
         out[t] = []
         for i in near:
             x, y = a[2:], old[i][2:]
             gap = np.abs(x - y)
             both = sorted((j for j in range(len(keys)) if abs(x[j]) >= .8 and x[j] * y[j] > 0 and gap[j] < .8), key=lambda j: -min(abs(x[j]), abs(y[j])))
             far = int(gap.argmax())
-            out[t].append([*past[i][:4], [[keys[j], "+" if x[j] > 0 else "-"] for j in both[:3]], [keys[far], "+" if x[far] > y[far] else "-"]])
+            out[t].append([*past[i][:4], [[keys[j], "+" if x[j] > 0 else "-"] for j in both[:3]], [keys[far], "+" if x[far] > y[far] else "-"], round(float(apart[i]), 1)])
     return dict(season=season, labels=LABELS, teams=out)
 
 
@@ -341,6 +349,7 @@ def gate(new, old, now, sched, today):
         want(not off, f"march: {len(off)} records differ from the box scores, first team {off[:1]}")
         want(bool(((t.proj_w >= t.now_w) & (t.w_lo <= t.proj_w + .5) & (t.proj_w <= t.w_hi + .5)).all()), "march: projected wins below the wins so far, or outside their band")
         want(bool(((t.wab <= t.now_w) & (t.wab >= -t.now_l)).all()), "march: wins above bubble beyond a team's wins or losses")
+        want(bool(t.pts.notna().all()) and abs(t.pts.mean()) <= 3 and t.pts.abs().max() <= 45 and 2 <= d["home_pts"] <= 4.5, "march: a team without its strength in points, or one out of range")
         if same("march"):
             o = pd.DataFrame(old["march"]["rows"], columns=old["march"]["cols"]).set_index("id").reindex(t.index)
             g = now["games"][now["games"].date > old["march"]["through"]]
@@ -385,23 +394,30 @@ def gate(new, old, now, sched, today):
         d = new["translate"]
         want(len(d["men"]) and set(d["men"]) <= now["men"], "translate: no men, or a man who is not in this season's file")
         want(len(d["leagues"]) >= 25 and all(v is not None and abs(v) < 40 for v in d["leagues"].values()), "translate: a league is missing or has no rating")
+        want(abs(sum(w for w, _ in d["parts"]) - 1) < .001 and all(s in p for _, p in d["parts"] for s in SHOW) and all(m[10] is not None and abs(m[10]) < 25 for m in d["men"].values()), "translate: its weights do not add up, or a man without the rating he is on pace for")
         if "translate" in old and same("players"):
             want(len(d["men"]) >= KEEP["men"] * len(old["translate"]["men"]), f"translate: {len(d['men'])} men, down from {len(old['translate']['men'])}")
     if "made" in new:
         d = new["made"]
         want(set(d["teams"]) == now["ids"], f"made: {len(d['teams'])} of {len(now['ids'])} D1 teams")
-        gap = [sum(v for _, v in r[-1]) - now["net"][t] for t, r in d["teams"].items() if r[-1] and t in now["net"]]
+        men = d["cols"].index("men")
+        gap = [r[men] - now["net"][t] for t, r in d["teams"].items() if r[-1] and t in now["net"]]
+        want(all(abs(r[men] - sum(v for _, v in r[-1])) <= 5 for r in d["teams"].values()), "made: a team's men and their total do not agree")      # the men too small to list: 3.1 at most in 16 seasons
         came = [sum(r[d["cols"].index(c)] for c in CAME) for r in d["teams"].values() if r[d["cols"].index("ret")] is not None]
         want(len(came) > 300 and all(abs(v - 100) <= .3 for v in came), "made: a team's returners, transfers, freshmen and other newcomers are not all its minutes")
         want(len(gap) > 300 and np.sqrt(np.mean(np.square(gap))) < 3.2, f"made: the men of {len(gap)} teams miss their rating by {np.sqrt(np.mean(np.square(gap or [99]))):.1f}")
     if "twins" in new:
         want(set(new["twins"]["teams"]) == now["ids"] and all(len(v) == 3 for v in new["twins"]["teams"].values()), "twins: a team without its three")
+        want(all(len(x) == 7 for v in new["twins"]["teams"].values() for x in v) and all(0 < v[0][6] <= v[1][6] <= v[2][6] < 15 for v in new["twins"]["teams"].values() if len(v) == 3), "twins: the nearest is not first, or no distance")
     if "risers" in new:
         bad += gate_classes(new, {f: old[f] for f in ("risers", "portal") if same(f)}, now)
     if "shooters" in new:
         bad += gate_shooters(new["shooters"], old["shooters"] if same("shooters") else None, now)
     if "roster" in new:
         bad += gate_roster(new["roster"], old["roster"] if same("roster") else None, now)
+        at = {i: v["next"][0] for i, v in new.get("players", {}).get("players", {}).items() if "next" in v}
+        off = [i for i, v in at.items() if i not in new["roster"]["men"] or abs(new["roster"]["men"][i][2] - v) > .0502]
+        want(not off, f"roster: {len(off)} men have another rating for next season than on their own page")
     if "wild" in new:
         bad += W.gate(new["wild"], old["wild"] if same("wild") else None, now)
     return bad
@@ -519,7 +535,8 @@ def gate_roster(d, old, now):
     want(len(men) >= 3500 and set(men.index) <= now["men"] and set(men.team) <= set(t.index) == now["ids"], "roster: too few men, one not in this season's file, or a team missing")
     v = men[R.KNOWN].astype(float)
     want(bool(np.isfinite(v.values).all() and np.isfinite(t.values.astype(float)).all() and v.stay_r.between(-15, 25).all() and v.move_r.between(-15, 25).all() and (v.move_rp > 0).all()), "roster: a man or a team without a number, or out of range")
-    want(.9 < d["b"] < 1.35 and -.6 < d["star"] <= 0 and all(lo < 0 < hi for lo, hi in [*d["range"], *d["man_range"].values()]), "roster: its own weights are out of range")
+    want(d["b"] == 1 and -.6 < d["star"] <= 0 and len(d["range"]) == d["fill"]["n"] + 1 and all(lo < 0 < hi for lo, hi in [*d["range"], *d["man_range"].values(), d["change"][2:]]), "roster: its own weights are out of range")
+    want(set(d["pros"]) <= set(men.index[~men.cls.isin(["Sr", "Gr"])]) and len(d["pros"]) <= 40, "roster: a likely pro who is a senior or not on a team, or too many of them")
     want(np.corrcoef(t.p.astype(float), pd.Series(now["net"]).reindex(t.index).astype(float))[0, 1] >= .9, "roster: the teams' strengths are not the site's")
     if set(men.team) <= set(t.index) and not bad:
         gap = np.array([R.project(d, i, g.index) - t.p[i] for i, g in men.groupby("team")])     # everyone back, a year older

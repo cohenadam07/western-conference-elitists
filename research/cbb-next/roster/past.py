@@ -1,8 +1,8 @@
 """What the roster builder said from December about every finished season, beside what happened. -> public/cbb/next/roster-past.json.gz
-Needs /tmp/w/roster/teams_dec.pkl (walk.py): each season forecast from earlier seasons only, with the men who went on to play."""
+python3 past.py WORK [OUT]. WORK is the folder given to next_freeze.py: its roster-12-23.pkl has each season forecast from the seasons over by that December, with the men who went on to play."""
 import gzip,json,os,sys; import numpy as np,pandas as pd
-R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../..')); OUT=sys.argv[1] if len(sys.argv)>1 else R+'/public/cbb/next/roster-past.json.gz'
-q=pd.read_pickle('/tmp/w/roster/teams_dec.pkl'); q=q[(q.y>=2016)&(q.y<=2025)].copy()
+R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../..')); OUT=sys.argv[2] if len(sys.argv)>2 else R+'/public/cbb/next/roster-past.json.gz'
+q=pd.read_pickle(sys.argv[1]+'/roster-12-23.pkl')['teams']; q=q[(q.y>=2016)&(q.y<=2025)].copy()
 for c in ('pred','mean1','net'): q[c]=q[c].astype(float).round(1)
 q['miss']=(q.net-q.pred).abs(); q['alone']=(q.net-q.mean1).abs(); s=lambda y:f'{y}-{(y+1)%100:02d}'
 teams={str(t):[[s(int(r.y)),r.pred,r.net,r.mean1] for r in g.sort_values('y',ascending=False).itertuples()] for t,g in q.groupby('team')}

@@ -25,6 +25,8 @@ Everything is fitted on earlier seasons by the makes still to come. One set of n
 - The facts used were chosen on 2017-18 to 2020-21 only. On the five later seasons alone, December: 52% [44, 62] better than pulled, 38% [30, 47] better than free throws alone.
 - **Right on average at every level (December).** Said 31.4 / 33.2 / 35.0 / 36.8 / 38.9, did 31.7 / 33.5 / 35.3 / 36.8 / 38.3 (they had been shooting 28.6 / 32.1 / 35.6 / 39.0 / 42.6).
   At the very top it runs a little high: "38+" did 38.3 in December, 38.5 in January, 37.7 in February.
+- **A last pull toward the middle, tried Dec 29 and left out.** Learned on earlier seasons' misses (.91 of the way from the country's percentage), 2019-20 to 2025-26, gain per 10,000 threes, whole seasons and then whole teams drawn again: December +.13 [.04, .21] and [.03, .23], January +.14 [.01, .26] and [.01, .27], February -.02 [-.19, .13] and [-.24, .18].
+  In December and January it is there but tiny: the typical miss goes from 1.73 to 1.72 and from 1.90 to 1.88, and the top 25 was already right (said 38.5, did 38.3). By February it is gone. Free throws need none (1.01 of the way). Not worth a rule that comes and goes with the date.
 - **His range.** The 80% range is 5.2 points wide (typically +/- 2.6). Later makes, coin flips included, landed inside 80.4% of the time (seasons 79 to 82), 80.4% in January, 80.3% in February.
 - Works by Dec 1 too: three seasons, miss 1.2 to 2.4 against 2.4 to 3.2 pulled, range held 79 to 81%.
 

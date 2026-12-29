@@ -2,20 +2,21 @@
 next_freeze.py: everything CBB Savant's "next" pages learned from finished seasons, fitted once and saved in seed/next/, so that the
 nightly run (next_refresh.py) fits nothing. Run it once a year, when the new season is config.CURRENT, and commit the folder:
 
-    python3 next_freeze.py [S] --work DIR [--only march games players translate teams classes roster shooters]       about 15 minutes, resumable
+    python3 next_freeze.py [S] --work DIR [--only march games players teams classes roster translate shooters]       about 15 minutes, resumable
 
   march      2017-18 on: how far a Dec 29 forecast is off and drifts, one game's luck; home court; the committee's habits (every
              tournament on file); last season's league tournaments
   games      what each event is worth (2009-10 to 2020-21), how much of a man's last five games to believe, the best games so far
   players    the NBA chances (minutes in NBA games through last season), next season's rating, and past seasons' ratings by class, each at
              the days of next_players.CUTS. The pull on the chances and the bands come from seasons the weights had not seen
-  translate  2009-10 on: what became of men who changed schools
+  translate  2009-10 on: what became of men who changed schools, from their lines at the same four days
   teams      every past team on what a twin is judged by
   classes    the rating a man is on pace for, at the same four days; what was expected of a man who came back or moved, 2009-10 on
-  roster     next season's rating, minutes and team from this season's lines, 2009-10 on, at the same four days
+  roster     next season's rating, minutes and team from this season's lines, 2009-10 on, at the same four days. roster-past, the page's record of it, is
+             research/cbb-next/roster/past.py DIR
   shooters   how much his earlier threes and free throws count, and what a shooter like him makes, 2010-11 on
 
-classes reads the players part and roster reads classes', so remake them in that order. The fitting is the studies' own code (research/cbb-next), run on the committed files, so what was tested is what is saved; players is
+classes reads the players part, roster and translate read classes', and roster reads what players said of each man each season, so remake them in that order. The fitting is the studies' own code (research/cbb-next), run on the committed files, so what was tested is what is saved; players is
 next_players.table with the study's settings. Needs pyarrow and the NBA's player games from the Data Room's public releases.
 """
 import argparse
@@ -117,7 +118,8 @@ def march(work):
         g = D.games(s).set_index("gid")[["hc", "ac"]]
         X[s] = X[s].join(g, on="gid").assign(same=lambda x: (x.hc == x.ac) * 1)
         if len([q for q in reps if q < s]) >= 2:                    # the margin by weights from the seasons before it, as this season's are
-            mu, _, _ = F.apply(floors(s, X[s]), F.layer(pd.concat([full[q] for q in reps if q < s])))
+            L = F.layer(pd.concat([full[q] for q in reps if q < s]))
+            mu = F.apply(floors(s, X[s]), L)[0] - (1 - N.M.still_out(X[s].lead)) * L["w"]["sat_out"] * X[s].sat_out
             e.append(X[s].assign(e=X[s].y - mu))
     sim, = study("march", "sim")
     f = pd.concat([sim.season(s) for s in PAST if s != "2019-20"], ignore_index=True)         # no tournament in 2020
@@ -205,20 +207,39 @@ def ridge(a, y, w, feats=P.NEXT, pull=300):
     return dict(x=feats, b=[round(float(v), 6) for v in m.coef_], mu=[float(f"{v:.7g}") for v in mu], sd=[float(f"{v:.7g}") for v in sd], b0=round(float(m.intercept_), 6))
 
 
-def age_weight(a):
-    """Ages are on file for every NBA man and for some of the rest, so an age on file is itself a giveaway: age is learned only from men
-    with one, each man who never made it standing for the men like him without."""
-    nba = a.t1.notna()
-    cell = [a.y, a.cg, pd.cut(a.mins, [0, 300, 800, 9999]).cat.codes, a.rr.notna()]
-    cov = a.age.notna().astype(float).where(~nba).groupby(cell).transform("mean")
-    return np.where(a.age.isna(), 0, np.where(nba, 1, 1 / cov.clip(lower=.05)))
+def age_weight(a, t="t1", upto=LAST, base=None):
+    """Birthdays are on file for every NBA man and for some of the rest, so one on file is itself a giveaway: age is learned only from men
+    with one, each man who never made it standing for the men without: those of his season whom the model without age gave the same chance."""
+    p, nba = P.chance(a, base or hazard(a, P.NBA, t, upto)), a.t1.notna()
+    has, like = a.birthday.astype(float), np.digitize(p, [.002, .005, .01, .02, .05, .1, .2, .4])
+    cov, theirs = has.where(~nba).groupby([a.y, like]).transform("mean"), has.where(nba).groupby(a.y).transform("mean")
+    return np.where(~a.birthday, 0, np.where(nba, 1 / theirs, 1 / cov.clip(lower=.05)))
+
+
+def pros(a):
+    """The NBA chances at one day of the season: without a birthday, with one, and what pulls both in."""
+    from sklearn.linear_model import LogisticRegression
+    out = {}
+    for k, t in (("any", "t1"), ("reg", "t1000")):
+        old, upper = [], k == "reg"                        # juniors' and seniors' own terms: for lasting only, where they won at every day
+        for y in range(2017, LAST - 1):                    # each season by the seasons before it: what was said, what came
+            q = a[(a.y == y) & a.final.notna()]
+            old.append(pd.DataFrame(dict(p=P.chance(q, hazard(a[a.y < y], P.NBA, t, y - 1), LAST - y), o=((q[t] - q.y) <= LAST - y) * 1, cg=q.cg, y=y)))
+        old = pd.concat(old, ignore_index=True)
+        fit = lambda d: [round(float(v), 6) for m in [LogisticRegression(C=.01).fit(P.pull_x(d.p, d.cg, upper), d.o)] for v in (m.intercept_[0], *m.coef_[0])]      # noqa: B023,E731
+        said = pd.concat([pd.Series(P.pulled(q.p, fit(old[old.y != y]), q.cg), q.index) for y, q in old.groupby("y")])                  # each season by a pull that had not seen it
+        base = hazard(a, P.NBA, t, LAST)
+        w = age_weight(a, t, LAST, base)
+        out[k] = dict(base=base, age=hazard(a[w > 0].reset_index(drop=True), P.NBA + ["age0"], t, LAST, w[w > 0]), pull=fit(old),
+                      said=[[len(v), round(float(v.s.mean()), 4), round(float(v.o.mean()), 4)] for _, v in old.assign(s=said).groupby(pd.cut(said, [0, .01, .03, .1, .25, .5, .75, 1]))])
+    return out
 
 
 def one_cut(job):
-    from sklearn.linear_model import LogisticRegression
     cut, work = job
     p = os.path.join(work, f"cut-{cut}.json")
-    if os.path.exists(p):
+    told = os.path.join(work, f"next-{cut}.pkl")
+    if os.path.exists(p) and os.path.exists(told):
         return cut, json.load(open(p))
     pro, bio, got = outcomes(work), P.bios(PAST), {}
     for part in ("end", cut):                             # whole seasons, then the same seasons as they stood that day
@@ -235,29 +256,18 @@ def one_cut(job):
     a = P.table(got[cut][0], full, bio, ht).merge(pro, on="player_id", how="left")
     a = a[~(a.t1 <= a.y)].reset_index(drop=True)            # in the NBA before that college season: a wrong link
     whole = full[full.mins >= 50].merge(bio[["player_id", "y", "prtg"]], on=["player_id", "y"])[["player_id", "y", "prtg", "mins", "share"]]
-    nxt = whole.assign(y=whole.y - 1)[["player_id", "y", "prtg", "mins"]].set_axis(["player_id", "y", "nxt", "nmin"], axis=1)
+    nxt = full[full.mins > 0].merge(bio[["player_id", "y", "prtg"]], on=["player_id", "y"]).assign(y=lambda d: d.y - 1)[["player_id", "y", "prtg", "mins"]].set_axis(["player_id", "y", "nxt", "nmin"], axis=1)
     a = a.merge(whole[["player_id", "y", "prtg", "share"]].set_axis(["player_id", "y", "final", "share_end"], axis=1), on=["player_id", "y"], how="left").merge(nxt, on=["player_id", "y"], how="left")
-    out, wa = dict(prior={k: round(v, 3) for k, v in got[cut][2].items()}, prior_full=prior_full, z_ht=ht, nba={}), age_weight(a)
-    for k, t in (("any", "t1"), ("reg", "t1000")):
-        old = []
-        for y in range(2017, LAST - 1):                    # each season by the seasons before it: what was said, what came
-            q = a[(a.y == y) & a.final.notna()]
-            old.append(pd.DataFrame(dict(p=P.chance(q, hazard(a[a.y < y], P.NBA, t, y - 1), LAST - y), o=((q[t] - q.y) <= LAST - y) * 1, fr=(q.cg == 1) * 1., y=y)))
-        old = pd.concat(old)
-        m = LogisticRegression(C=.01).fit(P.pull_x(old.p, old.fr.values), old.o)
-        pull = [round(float(v), 6) for v in (m.intercept_[0], *m.coef_[0])]
-        said = P.pulled(old.p, pull, old.fr.values)
-        out["nba"][k] = dict(base=hazard(a, P.NBA, t, LAST), age=hazard(a[wa > 0].reset_index(drop=True), P.NBA + ["age0"], t, LAST, wa[wa > 0]), pull=pull,
-                             said=[[len(v), round(float(v.s.mean()), 4), round(float(v.o.mean()), 4)] for _, v in old.assign(s=said).groupby(pd.cut(said, [0, .01, .03, .1, .25, .5, 1]))])
+    out = dict(prior={k: round(v, 3) for k, v in got[cut][2].items()}, prior_full=prior_full, z_ht=ht, nba=pros(a))
     known = a[a.final.notna()]
     out["now"] = ridge(known, known.final, known.mins * 3)
-    good, miss = a[a.nxt.notna() & (a.nmin >= 300) & a.share_end.notna()], []
-    for y in range(2017, LAST):
-        q, tr = good[good.y == y], good[good.y < y]
-        miss.append(pd.DataFrame(dict(e=q.nxt - P.line(q, ridge(tr, tr.nxt, tr.nmin)), b=np.digitize(q.share_end, P.SHARE_BINS))))
-    out["next"], miss = ridge(good, good.nxt, good.nmin), pd.concat(miss)
-    out["band"] = [np.quantile(miss.e[miss.b == b], [.1, .9]).round(2).tolist() for b in range(3)]
-    out["miss"] = round(float(miss.e.abs().mean()), 3)
+    good, old = a[a.nxt.notna()], []                       # every man who came back, not only those who then played: a minute next season is a vote
+    for y in range(2013, LAST + 1):                        # what was said of him each season, for the roster's fit: by men whose next season was over by then
+        q, tr = a[a.y == y], good[good.y < y - (cut != "end")]
+        if len(q) and len(tr) > 1500:
+            old.append(q[["player_id", "y"]].assign(nx=P.line(q, ridge(tr, tr.nxt, tr.nmin))))
+    pd.concat(old).to_pickle(told)
+    out["next"] = ridge(good, good.nxt, good.nmin)
     q = a[a.share >= .4]
     out["starts"] = {str(c): sorted(int(round(1000 * v)) for v in P.line(q[q.cg == c], out["now"])) for c in (1, 2, 3, 4)}
     json.dump(out, open(p, "w"))
@@ -271,12 +281,48 @@ def players(work):
 
 
 # ---------- another league ----------
+def as_of(d, cut, work, levels):
+    """Pairs of seasons with the first one as it stood at a cut: his D1 box line so far, the rating he was on pace for, and every team as its men so far added up.
+    (The site's own ratings are not kept by day.) d: data.pairs. levels: data.team_levels."""
+    a, rows = pd.read_pickle(os.path.join(work, f"pace-{cut}.pkl")).assign(player_id=lambda x: x.player_id.astype(str)), []
+    for s in PAST:
+        g = D.logs(s)
+        g = g[(g.non_d1 == 0) & (g["min"] > 0) & (g.date <= P.day(s, cut))].assign(use=lambda x: x.fga + .44 * x.fta + x.tov)
+        t = g.groupby(["gid", "team_id"])[["use", "min"]].transform("sum")
+        g = g.assign(on=g["min"] / (t["min"] / 5) * t.use)
+        x = g.groupby("player_id")[["min", "pts", "reb", "ast", "fga", "fta", "fg3m", "fg3a", "use", "on"]].sum().assign(gp=g.groupby("player_id").size(), y=D.year(s))
+        rows.append(x.reset_index())
+    k = lambda y, i: pd.MultiIndex.from_arrays([y, i.astype(str)])                    # noqa: E731
+    x, a = pd.concat(rows, ignore_index=True), a.assign(points=a.now.fillna(-3) * a.share)
+    at = lambda t: t.set_index(k(t.y, t.player_id)).reindex(k(d.y, d.id)).reset_index(drop=True)        # noqa: E731
+    b, n, strong = at(x), at(a), a.groupby(["y", a.team_id.astype(str)]).points.sum()
+    look = lambda back: pd.Series(strong.reindex(k(lv.y - back, lv.team)).values, lv.index)      # noqa: E731
+    lv = levels.rename(columns=dict(id="team"))[["y", "team", "conf"]]
+    lv["now"], lv["was"] = look(0), look(1)
+    for c in ("now", "was"):
+        lv[c + "_c"] = lv.groupby(["y", "conf"])[c].transform("mean")
+        lv[c] = lv[c].fillna(lv[c + "_c"] - 4)
+    lv = lv.set_index(k(lv.y, lv.team))
+    here, there = lv.reindex(k(d.y, d.team)).reset_index(drop=True), lv.reindex(k(d.y1, d.team1)).reset_index(drop=True)
+    shots, use, big = b.fga + .44 * b.fta, 100 * b.use / b.on, (b["min"] > 150) & d.usg.notna()
+    m = np.polyfit(use[big], d.usg[big].astype(float), 1)                               # our usage from the box score's
+    d = d.assign(poss=d.poss * b["min"] / d.mins, mins=b["min"], share=100 * n.share, mpg=b["min"] / b.gp, ppg=b.pts / b.gp, rpg=b.reb / b.gp, apg=b.ast / b.gp, usg=m[0] * use + m[1], ts=50 * b.pts / shots.replace(0, np.nan), n_ts=shots,
+                 fg3=100 * b.fg3m / b.fg3a.replace(0, np.nan), n_fg3=b.fg3a, prtg=n.now, net=here.now, conf_net=here.now_c, net_p1=there.was, conf_p1=there.was_c)
+    return d[(d.mins >= 100) & d.prtg.notna() & d.conf_net.notna() & d.conf_p1.notna()].reset_index(drop=True)
+
+
 def translate(work):
+    """After classes, whose ratings so far it learns from. One fit a cut, on men's lines as they stood that day: a dozen games say less than a season."""
     data, model, ranges = study("translate", "data", "model", "ranges")
-    a = data.seasons()
-    data.pairs(a).to_pickle(os.path.join(work, "D.pkl"))
-    model.OUT = work + "/"
-    d = model.load()
+    every, levels, cuts = data.pairs(data.seasons()), data.team_levels(), {}
+    every, levels["id"] = every.assign(id=every.id.astype(str), team=every.team.astype(str), team1=every.team1.astype(str)), levels.id.astype(str)
+    whole = model.prep(every)
+    for cut in P.CUTS:
+        cuts[cut] = one_translate(model, ranges, whole[whole.mins >= 200].reset_index(drop=True) if cut == "end" else model.prep(as_of(every, cut, work, levels)))
+    save("translate", cuts=cuts)
+
+
+def one_translate(model, ranges, d):
     pr = model.fit(d, "prtg", ("A",))
     r, rd = pd.Series(model.rating(d, pr), d.index), lambda v: [float(f"{x:.5g}") for x in v]
     label = dict(mpg="Minutes a game", ppg="Points a game", rpg="Rebounds a game", apg="Assists a game", usg="Usage", ts="True shooting", fg3="3-point %", prtg="Player rating")
@@ -284,8 +330,7 @@ def translate(work):
     for s in N.SHOW:
         p = ranges.fitall(d, s, r)
         out[s] = dict(label=label[s], sample=model.ALL[s], k=p["k"], w=p["w"], mu=rd(p["mu"]), b=rd(p["b_C"]), rng=rd(p["rng"]), floor=round(p["floor"], 4), q=rd(p["q"]), lim=ranges.LIM.get(s))
-    out["_rating"] = dict(k=pr["k"], w=pr["w"], mu=rd(pr["mu"]))
-    save("translate", stats=out)
+    return out | {"_rating": dict(k=pr["k"], w=pr["w"], mu=rd(pr["mu"]))}
 
 
 # ---------- past teams ----------
@@ -352,7 +397,7 @@ def classes(work):
         for y in sorted(a.y.unique()):                              # each season by the ones before it, the first few by all the others
             i = a.y == y
             a.loc[i, "now"] = P.line(a[i], fit(a[a.y < y] if y >= 2015 else a[~i]))
-        a[["player_id", "y", "now", "mins", "share"]].to_pickle(os.path.join(work, f"pace-{cut}.pkl"))         # what roster learns from
+        a[["player_id", "y", "now", "mins", "share", "team_id", "str_"]].to_pickle(os.path.join(work, f"pace-{cut}.pkl"))         # what roster learns from
         q = said.merge(a[["player_id", "y", "now", "share"]].set_axis(["id", "y1", "now", "part"], axis=1), on=["id", "y1"], how="left")
         v = q[q.move == 1].reset_index(drop=True)
         X = K.finish_x(v.now, v.part, v.spring)
@@ -360,8 +405,13 @@ def classes(work):
         v["pace"] = np.nan
         for y in range(2017, LAST + 1):
             v.loc[v.y1 == y, "pace"] = X[v.y1 == y] @ w(v.y1 < y)
+        i = (q.gap == 0) & (q.mins >= K.BEFORE) & (q.part >= K.REGULAR) & q.now.notna() & q.want.notna() & q.rate1.notna()        # a gain so far over what was expected, against the gain he ended on: most improved
+        cool = lambda y: np.polyfit((q.now - q.want)[i & (q.y1 < y)].astype(float), (q.rate1 - q.want)[i & (q.y1 < y)].astype(float), 1)        # noqa: B023,E731
+        q["gain"] = np.nan
+        for y in range(2017, LAST + 1):
+            q.loc[q.y1 == y, "gain"] = np.polyval(cool(y), (q.now - q.want)[q.y1 == y].astype(float))
         m = fit(a)
-        cuts[cut] = dict(pace={k: m[k] for k in ("b", "mu", "sd", "b0")}, finish=rd(w(v.y1 <= LAST)))
+        cuts[cut] = dict(pace={k: m[k] for k in ("b", "mu", "sd", "b0")}, finish=rd(w(v.y1 <= LAST)), gain=rd(cool(LAST + 1)[::-1]))
         checks[cut] = held(a.merge(end[["id", "y", "cls", "value"]].rename(columns=dict(id="player_id")), on=["player_id", "y"], suffixes=("_", "")), q, v, first)
         print(cut, checks[cut], cuts[cut]["finish"], flush=True)
     save("classes", cuts=cuts, checks=checks, **final)
@@ -372,7 +422,7 @@ def held(a, q, v, first):
     same = lambda d, x, y, n: round(float(np.mean([len(set(g.nlargest(n, x).index) & set(g.nlargest(n, y).index)) / n for _, g in d.groupby("season")])), 3)      # noqa: E731
     a = a[a.y >= 2017]
     f = a[(a.cls == "Fr") & (a.player_id.map(first) == a.y)].assign(value=lambda d: d.value.fillna(0), so_far=lambda d: d.now * d.share)
-    i = q[(q.y1 >= 2017) & (q.gap == 0) & (q.mins >= K.BEFORE) & q.rate.notna() & q.rate1.notna()].assign(season=lambda d: d.season1, gain=lambda d: d.now - d.want, end=lambda d: d.rate1 - d.want)
+    i = q[(q.y1 >= 2017) & (q.gap == 0) & (q.mins >= K.BEFORE) & q.rate.notna() & q.rate1.notna()].assign(season=lambda d: d.season1, end=lambda d: d.rate1 - d.want)
     i = i[(i.part >= K.REGULAR) & i.now.notna()]
     c = v[v.y1 >= 2017].groupby(["season1", "team1"])[["pace", "points1", "spring"]].sum().reset_index().rename(columns=dict(season1="season"))
     k = a[a.mins >= 150]
@@ -392,29 +442,41 @@ def roster(work):
     every, rd = pd.concat(every, ignore_index=True), lambda v: [float(f"{x:.6g}") for x in v]        # noqa: E731
     years, cuts, checks, fits = list(range(2016, LAST + 1)), {}, {}, {}
     for cut in P.CUTS:
-        a = pd.read_pickle(os.path.join(work, f"pace-{cut}.pkl")).set_axis(["id", "y", "now", "dmins", "dshare"], axis=1)
-        N_ = every.merge(a.assign(dgp=0.), on=["id", "y"], how="left")
+        a = pd.read_pickle(os.path.join(work, f"pace-{cut}.pkl")).rename(columns=dict(player_id="id", mins="dmins", share="dshare", str_="ms"))
+        a = a.merge(pd.read_pickle(os.path.join(work, f"next-{cut}.pkl")).rename(columns=dict(player_id="id")), on=["id", "y"], how="left")
+        N_ = every.merge(a.drop(columns=["team_id", "ms"]).assign(dgp=0.), on=["id", "y"], how="left").merge(a.groupby(["y", "team_id"]).ms.first().rename_axis(["y", "team"]).reset_index(), on=["y", "team"], how="left")
         kind = "full" if cut == "end" else "dec"
         for m in (base, walk, marginal):
-            m.people, m.W = (lambda: N_.copy()), work + "/roster-"               # noqa: B023
+            m.people, m.W = (lambda: N_.copy()), work + f"/roster-{cut}-"               # noqa: B023
         marginal._N.cache_clear()
         men, teams_ = base.men(kind)
         have = [y for y in sorted(men.y.unique()) if y - 1 in set(men.y)]
         with contextlib.redirect_stdout(io.StringIO()):
             O, Q = walk.walk(kind)                                    # each season by the seasons before it
-            parts, _ = marginal.build(kind, years)
+            parts, one = marginal.build(kind, years)
         tr = men[men.y.isin(have)].reset_index(drop=True)
         M = base.fit(tr, teams_)
-        fill, n = marginal.filler(tr, M), 7
-        e1, e2 = ((parts.net - parts[c]).quantile([.1, .9]).round(1).tolist() for c in ("full", "only_ret"))        # the range widens from a full roster to one with only the returners in
+        fill, q80 = marginal.filler(tr, M), lambda e: e.quantile([.1, .9]).round(2).tolist()
+        wide = lambda lo, hi: q80((parts.net - parts.only_ret)[parts.open.between(lo, hi)])        # noqa: B023,E731
+        spots = [q80(parts.net - parts.full), *[wide(0, 3)] * 3, *[wide(4, 5)] * 2, *[wide(6, 7)] * 2, *[wide(8, 10)] * 3]        # by open spots: how far teams landed from what their returners alone said
+        T = O[(O.known == 1) & (O.gap == 0) & (O.n0 >= 50) & (O.c <= 3) & O.y.isin(years)].copy()                     # next season, whoever came back: the Next tab's number and its band
+        T["stay"] = 0.
+        for y, M_ in pd.read_pickle(marginal.W + f"fits_{kind}.pkl").items():
+            i = T.index[T.y == y]
+            T.loc[i, "stay"] = base.score(T.loc[i].assign(move=0, p1=T.loc[i, "o1"], cp=T.loc[i, "oc"]), M_)[0]
+        off_ = T.r1.astype(float).fillna(-3) - T.stay
+        band = [q80(off_[np.digitize(T.s0, P.SHARE_BINS) == b]) for b in range(3)]
+        moved = marginal.changes(O, parts.groupby("y").fb.first().to_dict())
+        change = marginal.spread(moved)                       # how far off adding a man, or several, has been
+        pd.to_pickle(dict(people=N_, teams=Q, men=O, parts=parts, one=one, changes=moved, next=T), os.path.join(work, f"roster-{cut}.pkl"))         # what research/cbb-next/roster/redo.py scores and past.py publishes
         O = O[O.y.isin(years) & (O.sh >= .35)].assign(p=lambda x: x.r * x.sh)
         O["kind"] = np.where(O.known == 0, np.where(O.cc == 1, "freshman", "other new"), np.where(O.move == 1, "transfer", "returner"))
         off = (O.r1.astype(float).fillna(-3) * O.sh1 - O.p).groupby(O.kind)
         cuts[cut] = dict(mu=rd(M["mu"]), br=rd(M["br"]), bm=rd(M["bm"]), bt=rd(M["bt"]), fill=dict(n=marginal.FILL, r=rd(fill[:, 0]), z=rd(fill[:, 1])),
-                         range=[[round(e1[k] + (e2[k] - e1[k]) * i / n, 2) for k in (0, 1)] for i in range(n + 1)],
+                         range=spots, change=change, band=band, next_miss=round(float(off_.abs().mean()), 3),
                          man_range={k: off.quantile([.1, .9])[k].round(1).tolist() for k in ("returner", "transfer", "freshman")})
         q, miss = Q[Q.y.isin(years)], lambda c: round(float((q[c] - q.net).abs().mean()), 2)          # noqa: B023,E731
-        checks[cut] = dict(teams=len(q), miss=miss("pred"), last_season_pulled=miss("mean1"), r=round(float(q.pred.corr(q.net)), 3))
+        checks[cut] = dict(teams=len(q), miss=miss("pred"), highest=round(float(q.pred.max()), 1), last_season_pulled=miss("mean1"), r=round(float(q.pred.corr(q.net)), 3))
         fits[cut] = (men, teams_, have)
         print(cut, checks[cut], cuts[cut]["range"][0], cuts[cut]["man_range"], flush=True)
     pd.to_pickle(fits, os.path.join(work, "roster-tables.pkl"))
@@ -447,7 +509,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("season", nargs="?", default=D.NOW)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--only", nargs="*", default=["march", "games", "players", "translate", "teams", "classes", "roster", "shooters"])
+    ap.add_argument("--only", nargs="*", default=["march", "games", "players", "teams", "classes", "roster", "translate", "shooters"])
     o = ap.parse_args()
     if o.season != D.NOW:
         raise SystemExit(f"next: config.CURRENT is {D.NOW}. Set CBB_SEASON={o.season} to freeze for another season")

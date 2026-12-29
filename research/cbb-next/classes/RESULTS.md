@@ -93,6 +93,14 @@ The gain in season is where he should finish (what he has done counts .86, the s
 **Is it real?** The season after, the top 25s still had **63% (56 to 70)** of the gain over expectation (200 men who came back).
 **Does December's list stand?** Top 25 at Christmas, 2017-18 to 2025-26: **8 of 25 are in the final top 25, 17 in the top 100 of about 1,380.** The average gain goes from 4.6 to 3.7. In games after Dec 23 alone it is 2.7 (2.5 to 3.0), and 92% are above expectation. The biggest jumps in points per
 game keep 1.3, and 3 of 25 stay on the list. So: sound as a group, order loose. Call it "most improved so far".
+**Round five (Dec 29): the gain shown is cooled.** Part of a gain so far is luck, and the page printed all of it. Now it prints a + b x gain, learned at each date on earlier seasons (December .04 + .78 x). Every regular, 2017-18 to 2025-26, average miss of the gain he ended on, and the top 25's gain said and real:
+| As of | Miss, before and now | Better by | Said before | Said now | Was |
+|---|---|---|---|---|---|
+| Dec 23 | 1.115, 1.069 | .046 [.036, .059] | 4.6 | 3.7 | 3.7 |
+| Jan 20 | .883, .860 | .023 [.014, .031] | 4.8 | 4.2 | 4.2 |
+| Feb 20 | .629, .623 | .007 [.003, .010] | 5.0 | 4.7 | 4.6 |
+| Season's end | .467, .464 | .003 [.001, .006] | 5.1 | 5.0 | 4.9 |
+The order of the list does not change. The list leans on rising teams: the top 25's teams were 6.8 points better than the year before (everyone's: .4), and ten points of team rise goes with about 1 of gain.
 **Second way:** each man against his 60 nearest men of earlier seasons: .94 agreement, 18 of 25 names shared.
 **Now (rating last season, expected, on pace for; site rating without recruiting today):** Max Weisbrod, Northern Illinois 0.8, -0.5, 6.2 (7.8) · Baye Ndongo, Pittsburgh 3.1, 3.8, 8.9 (8.4) · Jayden Reid, Memphis 3.2, 2.1, 6.9 (9.1) · Brady Koehler, Notre Dame 0.8, 2.2, 6.5 (7.7) · Motiejus Krivas, Arizona 10.2, 10.2, 14.4 (15.0) ·
 Mercy Miller, Houston 2.2, 3.9, 7.9 (8.4). **Past lists:** Tyler Tanner, Vanderbilt 2025-26 (+6.5); Thomas Haugh, Florida 2024-25 (+7.2).

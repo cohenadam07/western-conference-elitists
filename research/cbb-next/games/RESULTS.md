@@ -1,5 +1,5 @@
 # Single-game studies (games/)
-Data: every D1 v D1 box line, 2009-10 to 2026-12-23 (2011-12 and 2012-13 not tracked): 1,636,615 player-games. Non-D1 games left out. `python3 make.py` rebuilds everything.
+Data: every D1 v D1 box line, 2009-10 to 2026-12-23 (2011-12 and 2012-13 not tracked): 1,643,618 player-games (1,636,615 when the values were fitted; see Limits). Non-D1 games left out. `python3 make.py` rebuilds everything.
 
 | # | Idea | Verdict |
 |---|---|---|
@@ -21,14 +21,14 @@ A point is a point and a possession used costs 1.03 (D1 average). The rest is fi
 - Season average per 100 v player rating, 13,228 player-seasons of 400+ minutes: r **.925** [.922, .928]. Baseline .859 [.854, .863]. The rating was one of the two goals, so this shows agreement on new seasons, not independent proof.
 - Second calculation: 100 games recomputed from the raw table by separate code, largest difference 0.001.
 
-**How rare:** 5+ is 1 game in 14, 10+ 1 in 116, 15+ 1 in 1,508, 20+ 1 in 33,400 (49 ever).
+**How rare:** 5+ is 1 game in 14, 10+ 1 in 116, 15+ 1 in 1,511, 20+ 1 in 32,900 (50 ever).
 
 **Best since 2009-10:** 1. Yaxel Lendeborg, UAB v East Carolina, 3/14/25: 26.1 (30 pts, 20 reb, 8 ast, 5 stl, 4 blk, 0 TO). 2. Norris Cole, Cleveland State v Youngstown State, 2/12/11: 25.4 (41-20-9). 3. Jimmer Fredette, BYU v Arizona, 12/28/09: 24.7 (49 and 9 ast). 4. Khadeen Carrington, Seton Hall v Creighton, 2/15/17: 24.5. 5. Markquis Nowell, Kansas State v Texas, 1/3/23: 23.6. Also: Ben Simmons 43-14-7 (22.5, 8th), Cooper Flagg's 42 (21.7, 19th), Kemba Walker v Syracuse in the 2011 Big East tournament (21.6, 20th), Buddy Hield's 46 at Kansas (20.0, 49th).
 **Best NCAA/postseason:** Thomas Walkup, SFA v West Virginia 2016 (22.2); Markquis Nowell v Michigan State 2023, 19 assists (19.4); Josh Hagins, Little Rock v Purdue 2016 (19.4); Zach Edey v Tennessee 2024 (18.7).
 **This season:** Paul McNeil Jr., NC State v Murray State 21.9; BJ Davis, Creighton v Gonzaga 20.6 (27-11-11); Motiejus Krivas, Arizona v Northern Illinois 20.0; TJ Power, Penn v Temple 18.7 (46 pts); Braden Frager, Nebraska v Fairleigh Dickinson 18.1 (44 pts in 26 min).
 
 **Surprise worth a post:** Donte DiVincenzo's 31 in the 2018 title game is 11.5, about 6,700th. Points alone miss assists, steals and turnovers.
-**Limits.** Box line only: defense beyond steals, blocks and boards is not seen. Offensive and defensive boards are not split in the table. Assists and blocks depend on the home scorer. Opponent strength is that season's rating (to date for this season), so early games can move a little. About 0.3% of games, where the men's points do not add up to the score, are not scored. A single game is what happened, not how good he is.
+**Limits.** Box line only: defense beyond steals, blocks and boards is not seen. Offensive and defensive boards are not split in the table. Assists and blocks depend on the home scorer. Opponent strength is that season's rating (to date for this season), so early games can move a little. Games whose box is not on file, or whose men's points do not add up to the score, are not scored: 956 of 83,927, about 1 in 100. It was 1,330 until Dec 29: men listed with no minutes were dropped before the points were added, so one free throw by such a man lost the game for everyone. 374 games came back (Chris Singleton, Florida State v UNC Greensboro, 11/14/10: 22 points, 11 rebounds, 10 steals, 18.3, 152nd of all time). The values were not refitted, and no other game moved by more than .2. Overtime counts: 6% of games and 19 of the all-time top 100. A single game is what happened, not how good he is.
 **Phone:** tabs Last night / This week / This season / All time / March. Each row: rank, face, name, line (30-20-8-5-4), opponent and score, one big number. Tap for the breakdown by event. On the player card: "Best game this season".
 **Files:** `best-games-2026-27.json` (210 KB, includes each man's average and best), `best-games-alltime.json` (35 KB), `weights.json`.
 

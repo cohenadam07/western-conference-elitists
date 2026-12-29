@@ -4,15 +4,17 @@ chance to win at the start of every possession. The page draws the line for one 
 
     chance = Normal((margin + a x ball + b x our pregame margin x T^c) / sqrt(s0^2 + s1^2 x T))      T = seconds left / 2400
 
-Fitted on 2025-26 and tested on 2,180 games of 2026-27 (research/cbb-next/flow/ours.py). The pregame margin is the Predictions tab's own,
+The last two minutes, of the game or of an overtime, are played out trip by trip instead (next_lead.py), blended in from 2:00 to 0:30.
+Fitted on 2025-26 and tested on 2,180 games of 2026-27 (research/cbb-next/flow/ours.py, ends.py). The pregame margin is the Predictions tab's own,
 made before the game; no betting line is used. Possessions are on file from 2025-26.
 """
+import functools
 import os
 
 import next_data as D
 import numpy as np
 import pandas as pd
-from scipy.special import ndtr
+from scipy.special import ndtr, ndtri
 
 Q = [1.198, 15.6302, .4627, 1.4447, .8579]           # s0, s1, a, b, c: seed-like, not refitted during a season
 FROM = 2025
@@ -21,10 +23,34 @@ BACK = 10                                            # a comeback: down at a poi
 SHOW = 100                                           # games in each list
 
 
+@functools.lru_cache(None)
+def ending():
+    """next_lead.py's table: [second - 1][margin of the team with the ball + 15][our pregame margin for it], a share; and those margins."""
+    x = D.rd("cbb", "next", "lead")
+    k = len(x["end"][0]) // 31
+    return np.array(x["end"], float).reshape(len(x["end"]), 31, k) / 1000, x["mus"]
+
+
+def played_out(m, left, ball, mu):
+    """The home side's chance in the last two minutes, from the table; nobody known to have the ball (0) is half and half."""
+    E, (lo, step) = ending()
+
+    def has(m, mu):
+        x = np.clip((mu - lo) / step, 0, E.shape[2] - 1)
+        i = np.minimum(x.astype(int), E.shape[2] - 2)
+        r, c = np.clip(np.rint(left).astype(int), 1, len(E)) - 1, np.clip(m, -15, 15).astype(int) + 15
+        return E[r, c, i] * (1 - (x - i)) + E[r, c, i + 1] * (x - i)
+    a, b = has(m, mu), 1 - has(-m, -mu)
+    return np.where(ball > 0, a, np.where(ball < 0, b, (a + b) / 2))
+
+
 def chance(m, left, ball, mu):
     """The home side's chance: its margin, the seconds left (in overtime, of that overtime), who has the ball (+1 home), our pregame margin."""
+    m, left, ball, mu = np.broadcast_arrays(*(np.asarray(v, float) for v in (m, left, ball, mu)))
     T = left / 2400
-    return ndtr((m + Q[2] * ball + Q[3] * mu * T ** Q[4]) / np.sqrt(Q[0] ** 2 + Q[1] ** 2 * T))
+    z = (m + Q[2] * ball + Q[3] * mu * T ** Q[4]) / np.sqrt(Q[0] ** 2 + Q[1] ** 2 * T)
+    w = np.clip((120 - left) / 90, 0, 1) * (np.abs(m) <= 15)
+    return ndtr(np.where(w > 0, (1 - w) * z + w * ndtri(np.clip(played_out(m, left, ball, mu), .0005, .9995)), z))
 
 
 def pregame(season):

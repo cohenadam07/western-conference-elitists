@@ -122,8 +122,50 @@ were above. What goes into the forecast was not chosen again season by season. N
   difference. For the Final Four the interval is above zero against the rating alone and starts at zero with the league added. That is 32 teams in eight seasons: claim calibration only.
 
 ## The conference race (`race.py`, Dec 29, 2026)
+These are the runs from before the change to one chance a game. The page quoted them after the change, which was wrong. What it quotes now is in the last section.
 From the morning of December 29 of eight past seasons (4,000 runs each), 2,858 teams in 253 races, against the table that followed.
 - Projected league wins: typical miss 1.87. The rating in a straight line 1.91, every team at .500 2.99, the record so far 3.6. Within 1 win 33%, 2 wins 60%, 3 wins 80%. Place: 1.8 off in leagues of 11.7.
 - Finish first (a tie split evenly, as the page shows it), said and happened: .5 and .8, 5.1 and 4.8, 16.0 and 17.2, 34.9 and 32.6, 61.7 and 63.5, 84.0 and 65.9 (22 teams). First alone or shared: .5 and .6, 5.2 and 5.4, 16.3 and 15.1, 35.3 and 35.3, 61.0 and 56.1, 83.5 and 80.0.
 - Our favorite won or shared 121 of 253, the best rating in the league 129, the best record so far 93. So the odds say how open a race is; they do not pick a better favorite. The favorites were said to win or share 54.9% and did 47.8%, about two standard errors apart.
 - Second calculation for 2026-27: the study's own simulator (its older margin) against the page's, 365 teams: league wins r 0.988, typical gap 0.36.
+
+## After the audit (Dec 29, 2026): big wins, and how long a man stays out
+
+Every number the page prints now comes from `quotes.json`, which `quotes.py` makes from the runs of the shipped simulator. `test_next.py` stops when the simulator is no
+longer the one those runs came from, and `next.mjs` stops when the page says something else.
+
+**What changed.**
+- **Wins over good teams.** The committee's habits had two inputs, wins above bubble and the results rating. They now have four: also wins over the top 30 at home, 50 on a neutral floor
+  and 75 away, and over the top 75, 100 and 135 (which includes the first kind), by the results rating of the day. Each run counts its own. Selection Sundays, 14 tournaments, each judged by a fit
+  that had not seen it: log loss 15.30 a season before, 12.42 now, a gain of 2.9 [1.9, 3.8].
+- **How long a man who sat out stays out.** The forecast takes points off a team for men who missed its last game. The simulator took them off every game to April. In what happened, 1.20 [.77, 1.62] of
+  those points showed up in the next seven days, .45 [.14, .75] in the two weeks after and .03 [-.17, .25] later on. So: all of them to day 7, half to day 20, none after.
+  This fixes the size of single games. By itself it does not make the odds measurably better, and on margins from February 1 its gain is not proven (from December 29 it is).
+
+**Old against new, weights from earlier seasons only, the same runs scored the same way** (a third simulator, in C; Brier and log loss a season, making the field).
+
+| From | Old | New | Change in Brier |
+|---|---|---|---|
+| December 29 | 28.09, 92.75 | 27.90, 92.08 | -0.7% [-1.7, .3] |
+| February 1 | 23.78, 79.36 | 23.63, 78.75 | -0.6% [-2.1, .6] |
+
+The overall score is about the same. What was wrong is who got the bids: teams outside the six big leagues got 1.7 fewer a season than the old odds said (December -1.74 [-2.95, -.63], February
+-1.65 [-2.72, -.63]) and now get what we say (-.01 [-.96, .90] and -.01 [-.90, 1.04]).
+
+**The test again, December 29 of eight seasons, 10,000 runs, the site's own simulator.** How much worse than ours each did (Brier, intervals by whole seasons). The first column is new: a formula
+fitted each year on earlier seasons to rating, results so far and league. For league tournaments, the Sweet 16 and on it is a one-line formula on the team's share of its league's or the country's strength.
+
+| Odds | Fitted formula | Rating rank | Rating rank + league | AP poll |
+|---|---|---|---|---|
+| In the field | **+6% [3, 10]** | +16% [15, 18] | +8% [6, 10] | +28% [25, 32] |
+| League tournament title | +1% [0, 2] | +22% [20, 24] | +4% [2, 6] | +25% [21, 28] |
+| Sweet 16 | 0% [-2, 2] | +2% [-2, 6] | +4% [0, 9] | +11% [5, 17] |
+| Final Four | +3% [0, 6] | +8% [0, 15] | +5% [0, 9] | +6% [0, 14] |
+| National title | +7% [-7, 17] | +12% [-5, 27] | +14% [-10, 33] | +9% [2, 16] |
+
+- **The field, said and happened:** 9 / 8, 21 / 21, 39 / 47, 60 / 62, 78 / 68 (78 team seasons), 91 / 92, 99 / 98%. Field right: 386 of 544, was 382.
+- **The team we liked most** for the title was given 19% on average and won 2 of 8.
+- **Seeds:** 313 teams that we had at 50% or more and that got in. Handed out four to a line, as the page does, they missed by 2.05 lines on average, 65% within two. The order of the ratings does
+  the same: 2.02 and 67%. In December they add nothing to a rating.
+- **The race** (253 races): finish first, said and happened, 16 / 16, 35 / 34, 60 / 62, 84 / 70 (28 teams). Our favorite won or shared 133, the best-rated team 129. League wins missed by 1.86.
+- **Checked** against the C simulator on this season's file, 100,000 runs each: no team more than .6 points apart in any of the odds, .07 in wins.

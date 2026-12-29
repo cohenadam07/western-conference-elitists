@@ -14,6 +14,7 @@ import { translate as study } from '../../research/cbb-next/translate/translate.
 const ROOT = path.resolve(import.meta.dirname, '../..'), CBB = path.join(ROOT, 'public', 'cbb')
 const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
 const read = (p) => JSON.parse(gunzipSync(readFileSync(path.join(CBB, p + '.json.gz'))).toString('utf8'))
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const near = (a, b, d, m) => assert.ok(Math.abs(a - b) <= d, `${m || ''} ${a} is not within ${d} of ${b}`)
 const cols = (d) => Object.fromEntries(d.cols.map((c, i) => [c, i]))
 const sum = (l, f) => l.reduce((s, x) => s + f(x), 0)
@@ -32,6 +33,33 @@ test('March odds: every run fills 76 places, crowns one champion, and nobody goe
     else assert.ok(r[K.league_title] <= r[K.in] + .11, `${r[0]} wins its league more often than it gets in`)
     assert.ok(r[K.w_lo] <= r[K.proj_w] + .5 && r[K.proj_w] <= r[K.w_hi] + .5 && r[K.proj_w] >= r[K.now_w], r[0])
   }
+})
+
+test('March odds: every team’s strength in points, for any matchup, agrees with its odds', () => {
+  const D = read('next/march'), K = cols(D), pts = D.rows.map((r) => r[K.pts])
+  assert.equal(D.cols.at(-1), 'pts'); assert.ok(pts.every((x) => Number.isFinite(x) && Math.abs(x) <= 45)); near(sum(pts, (x) => x) / pts.length, 0, 3, 'the average team')
+  assert.ok(D.home_pts >= 2 && D.home_pts <= 4.5, 'home floor ' + D.home_pts)
+  const best = D.rows.slice().sort((a, b) => b[K.pts] - a[K.pts]).slice(0, 10).map((r) => r[0]), top = D.rows.filter((r) => r[K.in] > 0).sort((a, b) => b[K.title] - a[K.title])[0]
+  assert.ok(best.includes(top[0]), 'the likeliest champion is one of the ten strongest teams')
+})
+
+/* The race panel once quoted a test of the simulator before this one, and the odds panel left out the group that missed. quotes.json is made from the shipped simulator (test_next.py checks its fingerprint). */
+test('March odds, wins needed and big games: what the page and the cards say about how good they are is what the tests found', () => {
+  const Q = JSON.parse(readFileSync(path.join(ROOT, 'research/cbb-next/march/quotes.json'), 'utf8')), src = (f) => readFileSync(path.join(ROOT, f), 'utf8'), n = Math.round
+  const P = src('tools/savant-cbb/page-src/05j-next.js'), B = src('tools/savant-cbb/page-src/05k-stakes.js'), W = src('public/wce-why.js'), has = (s, t) => assert.ok(s.includes(t), 'should say: ' + t)
+  const f = Q.field, r = Q.race.said, [c, k] = Q.wins.coin, [a, b] = Q.wins.safe, w = Q.worse
+  has(P, `we gave a ${n(f[2][0])}% chance made the field ${n(f[2][1])}% of the time, ${n(f[4][0])}% was ${n(f[4][1])}%, ${n(f[5][0])}% was ${n(f[5][1])}%, ${n(f[7][0])}% was ${n(f[7][1])}%.`)
+  has(P, `${f[6][2]} teams we gave about ${n(f[6][0])}%, and ${n(f[6][1])}% of them got in`)
+  has(P, `missed by ${n(w.field[0])}% more than we did, the AP poll by ${n(w.field_ap[0])}% more`); has(W, `missed by ${n(w.field[0])}% more, the AP poll by ${n(w.field_ap[0])}% more`)
+  assert.ok(w.league[0] < 3 && w.s16[0] < 3, 'about as well as a formula that knows only the ratings')
+  has(P, `got ${n(Q.top_team.said)}% on average, and ${['none', 'one', 'two', 'three', 'four'][Q.top_team.won]} of the eight won it`); assert.equal(Q.top_team.of, 8)
+  has(P, 'missed by about two lines on average, no better than'); assert.equal(n(Q.seeds.page.miss), 2); assert.ok(Q.seeds.rating_rank.miss <= Q.seeds.page.miss + .1)
+  has(P, `we gave a ${n(r[2][0])}% chance finished first ${n(r[2][1])}% of the time, ${n(r[3][0])}% was ${n(r[3][1])}%, ${n(r[4][0])}% was ${n(r[4][1])}%. The few we were surest of (${n(r[5][0])}%) did it only ${n(r[5][1])}% of the time, but that is ${r[5][2]} teams`)
+  has(P, `Ours won or shared ${Q.race.ours} of the ${Q.race.races}, the best-rated team ${Q.race.best_rating}`); has(P, `league wins missed by ${Q.race.wins_miss.toFixed(1)} on average`)
+  has(P, `got in ${c} of ${k} times (${n(100 * c / k)}%), and exactly on the safe number ${a} of ${b}. We had said ${n(Q.wins.safe[2])}%`)
+  has(W, `number', '${n(100 * a / b)}%', 1], ['On our “coin flip” number', '${n(100 * c / k)}%']`); has(W, `${b} teams and ${k} teams. We had said ${n(Q.wins.safe[2])}% for the ${b}`); has(W, `alone missed by ${Q.wins.worse_league[0]}% more`)
+  has(B, `We checked ${Q.stakes.games.toLocaleString('en-US')} past team games. When we said a result was worth 10 points of odds, it was worth about ${n(10 * Q.stakes.field[0])}. For finishing first in the league, about ${n(10 * Q.stakes.league[0])}.`)
+  has(B, `about ${n(Q.stakes.bubble_swing)} points between a win and a loss`); has(W, `${Q.stakes.field[0].toFixed(2)} times as much as we said`)
 })
 
 test('wins above bubble: never more than a team’s wins, never worse than all its losses', () => {
@@ -79,7 +107,7 @@ test('another league: the page’s own sums give what the study’s do, for ever
   let n = 0
   for (const m of Object.values(T.men)) for (const L of [T.leagues['8'], T.leagues['7']]) {
     if (m[3] == null || m[4] == null) continue
-    const a = page(T, m, L), b = study({ stats: T.stats }, { pos: m[0], ht: m[1], cls: m[2], league: m[3], team: m[4], share: m[5], now: zip(T.show, m[6]), n: zip(T.samples, m[7]), before: zip(T.show, m[8]), n_before: zip(T.samples, m[9]) }, { league: L })
+    const a = page(T, m, L), b = study({ parts: T.parts }, { pos: m[0], ht: m[1], cls: m[2], league: m[3], team: m[4], share: m[5], now: { ...zip(T.show, m[6]), prtg: m[10] }, n: zip(T.samples, m[7]), before: zip(T.show, m[8]), n_before: zip(T.samples, m[9]) }, { league: L })
     for (const s of T.show) for (let i = 0; i < 3; i++) near(a[s][i], b[s][i], 1e-6, s)
     for (const s of T.show) assert.ok(a[s][1] <= a[s][0] && a[s][0] <= a[s][2], s)
     n++
@@ -94,13 +122,32 @@ test('what a team is made of: its men add up to its rating, every season', () =>
   assert.equal(files.length, readdirSync(path.join(CBB, 's')).length, 'every season on the page has one')
   for (const f of files) {
     const sn = f.slice(5, 12), D = read('next/made-' + sn), K = cols(D), gaps = []
-    for (const t of read('teams/' + sn).teams) { const x = D.teams[t.id]; if (x && x[K.parts] && t.net != null) gaps.push(sum(x[K.parts], (p) => p[1]) - t.net) }
+    for (const t of read('teams/' + sn).teams) {
+      const x = D.teams[t.id]; if (!x || !x[K.parts] || t.net == null) continue
+      gaps.push(x[K.men] - t.net); assert.ok(Math.abs(x[K.men] - sum(x[K.parts], (p) => p[1])) <= 5, `${sn} ${t.id}: its men and their total`)
+    }
     const typical = Math.sqrt(sum(gaps, (x) => x * x) / gaps.length)
     assert.ok(gaps.length > 300 && typical < 3.2, `${sn}: ${gaps.length} teams, typical gap ${typical.toFixed(2)}`)
   }
   const part = (sn, team, k) => read('next/made-' + sn).teams[team].at(-1)[k][1]
   assert.equal(part('2023-24', '2509', 0), 13.8, 'Zach Edey, Purdue: by hand 13.7 on 40-minute games; overtime counted, 13.8')
   assert.equal(part('2025-26', '150', 0), 13.7, 'Cameron Boozer, Duke')
+})
+
+test('where the rating comes from: the rows are the men’s own, and what they don’t explain has its own row', () => {
+  const card = (team, w = 6) => page('var MF=[', '\nfunction likeOf(', ['nxOf', 'M', 'esc', 'sg', 'ord'], 'madeOf')(cols, { ok: (v) => typeof v === 'number' && isFinite(v) }, String, (v) => v.toFixed(1), String)(
+    { cols: ['ht', 'exp', 'ret', 'new_tr', 'fr', 'oth', 'men', 'parts'], teams: { a: [78, 3, 50, 20, 20, 10, 9.5, team] } }, { id: 'a', net: 13, w, l: 0 }, team.map((p) => [p[0], 'M' + p[0]]), '2026-27')
+  const men = [['1', 5], ['2', 3], ['3', 2], ['4', 1], ['5', .5], ['6', -1], ['7', -1.2]], h = card(men), row = (l) => h.match(new RegExp(l + '</span>.*?<strong>(.*?)</strong>'))?.[1]
+  assert.equal(row('Everyone else'), '-2.0'); assert.equal(row('Not explained by the men'), '3.5')
+  assert.equal(card(men, 4), '', 'no card under five games')
+})
+
+test('old teams: the nearest is first, and the card says so when nobody is close', () => {
+  const D = read('next/twins'), n = Object.values(D.teams)
+  for (const v of n) assert.ok(v.length === 3 && v[0][6] > 0 && v[0][6] <= v[1][6] && v[1][6] <= v[2][6])
+  const far = n.filter((v) => v[0][6] > 3.2).length; assert.ok(far > 0 && far < n.length / 10, `${far} teams with nobody close`)
+  const like = page('var ALK={', "\ndocument.addEventListener('click',function(e){\n  var t=e.target.closest('[data-msort]", ['esc', 'tinyLogo'], 'likeOf')(String, () => ''), says = (d) => like({ teams: { a: [0, 1, 2].map(() => ['2014-15', '96', 'Kentucky', 'F4', [['orb', '+']], ['ht', '+'], d]) } }, null, { id: 'a' }).includes('Nobody is very close.')
+  assert.deepEqual([says(2.2), says(3.2), says(4.3)], [false, false, true])
 })
 
 test('home court: Colorado is one of the toughest, and most schools can’t be told from average', () => {
@@ -208,7 +255,7 @@ test('the roster builder does the same sums as the tested one, and 200 minutes a
 test('how close the roster builder came: what was is the site’s own rating, and the averages add up', () => {
   const Q = read('next/roster-past'), all = Object.entries(Q.teams).flatMap(([id, l]) => l.map((x) => [id, ...x])), mean = (f) => sum(all, f) / all.length
   assert.equal(all.length, Q.n); near(mean((x) => Math.abs(x[3] - x[2])), Q.miss, .01); near(mean((x) => Math.abs(x[3] - x[4])), Q.alone, .01); near(100 * mean((x) => +(Math.abs(x[3] - x[2]) <= 10.0001)), Q.within[10], .3)
-  assert.deepEqual([Q.miss, Q.alone, Q.n], [4.8, 6.07, 3573], 'the numbers the words use'); assert.ok(all.every((x) => x[1] < current), 'finished seasons only')
+  assert.deepEqual([Q.miss, Q.alone, Q.n], [4.79, 6.07, 3573], 'the numbers the words use'); assert.ok(all.every((x) => x[1] < current), 'finished seasons only')
   const net = {}; for (const f of readdirSync(path.join(CBB, 'teams'))) { const s = f.replace('.json.gz', ''); for (const t of read('teams/' + s).teams) net[s + t.id] = t.net }
   let n = 0; for (const [id, s, , was] of all) { const t = net[s + id]; if (t == null) continue; n++; near(was, t, .06, id + ' ' + s) }
   assert.ok(n > 3500, n + ' ratings checked')
@@ -229,12 +276,33 @@ test('the page says how far the data goes, and never calls an old season current
 })
 
 test('the roster builder keeps a roster for each team, and a shared link brings the same one back', () => {
-  const D = { men: { a: ['1', 'So'], b: ['1', 'Gr'], c: ['2', 'Jr'], d: ['3', 'Fr'] } }, S = {}
+  const D = { pros: [], men: { a: ['1', 'So'], b: ['1', 'Gr'], c: ['2', 'Jr'], d: ['3', 'Fr'] } }, S = {}
   const [of, write] = page('function rbFor(', '\nfunction vBuild(', ['S'], '[rbFor,rbWrite]')(S)
   assert.deepEqual(of(D, '1').on, { a: 1 }, 'graduates start off the roster'); assert.equal(write(D, of(D, '1')), '')
   of(D, '1').on.a = 0; of(D, '1').add.push('d'); assert.equal(write(D, of(D, '1')), 'a.d')
   assert.equal(write(D, of(D, '2')), '', 'another team starts fresh'); assert.equal(write(D, of(D, '1')), 'a.d', 'and the first is still there')
   S.rbh = 'b.c.zzz'; assert.deepEqual([of(D, '1').on.a, of(D, '1').on.b, of(D, '1').add], [1, 1, ['c']], 'a link wins, and someone unknown is dropped')
+})
+
+test('the roster builder opens without the likely pros, says so, and a link still brings back the same roster', () => {
+  const D = { pros: ['p'], men: { a: ['1', 'So'], p: ['1', 'Fr'], b: ['1', 'Gr'], c: ['2', 'Jr'] } }, [read_, write] = page('function rbStart(', '\nfunction vBuild(', [], '[rbRead,rbWrite]')(), on = (s) => { const B = read_(D, '1', s); return [Object.keys(B.on).filter((m) => B.on[m]).sort().join(''), B.add.join('')] }
+  assert.deepEqual([on(''), on('c'), on('all'), on('all.c'), on('a'), on('p'), on('b.c')], [['a', ''], ['a', 'c'], ['ap', ''], ['ap', 'c'], ['p', ''], ['a', ''], ['abp', 'c']], 'a link that names his own men starts from everyone, as links shared before did')
+  for (const s of ['', 'c', 'all', 'all.c', 'a', 'a.p', 'b', 'b.p', 'a.b.p.c']) { const B = read_(D, '1', s), C = read_(D, '1', write(D, B)); assert.deepEqual([Object.keys(C.on).filter((m) => C.on[m]), C.add], [Object.keys(B.on).filter((m) => B.on[m]), B.add], s) }
+  assert.equal(write(D, read_(D, '1', 'p')), '', 'the opening roster needs no link')
+  const R = read('next/roster'), nba = read('next/players').players
+  for (const m of R.pros) assert.ok(nba[m].nba[0] >= 90 && R.men[m][1] !== 'Sr' && R.men[m][1] !== 'Gr', m)
+  assert.ok(html.includes('at least a 90% chance at the NBA') && html.includes('P.net>D.most'), 'the page says who is left out, and when a team is beyond anything tested')
+})
+
+test('adding a man: no multiplier, a range on the change, and one forecast on his page and in the builder', () => {
+  const D = read('next/roster'), { project, rbSpan } = page('function project(', '\nfunction rbFor(', [], '{project,rbSpan}')(), men = read('next/players').players
+  assert.equal(D.b, 1, 'a man counts for what he is'); assert.equal(D.range.length, D.fill.n + 1); assert.ok(D.most > 25 && D.most < 40)
+  for (const [n, said] of [[1, 0], [1, 5], [3, 5], [1, 10]]) { const [lo, hi] = rbSpan(D, n, said); assert.ok(lo < said && said < hi); near(hi - lo, (D.change[3] - D.change[2]) * Math.sqrt(D.change[0] * n + D.change[1] * said * said), 1e-9) }
+  assert.ok(rbSpan(D, 1, 10)[1] - rbSpan(D, 1, 10)[0] > rbSpan(D, 1, 2)[1] - rbSpan(D, 1, 2)[0], 'a bigger change is less sure')
+  for (const [id, x] of Object.entries(men)) if (x.next) near(x.next[0], D.men[id][2], .0502, id)
+  /* the team's rating is its past plus each man's rating times his minutes: nothing scaled */
+  const team = '164', ids = Object.keys(D.men).filter((m) => D.men[m][0] === team), P = project(D, team, ids)
+  near(P.net, D.teams[team].b + sum(P.men, (m) => m.share * m.rating), 1e-9)
 })
 
 test('schools that can’t be picked this season are never shown wins that would get them in', () => {
@@ -245,14 +313,14 @@ test('schools that can’t be picked this season are never shown wins that would
 })
 
 test('a game’s page works out the same win chances as the morning update, and nobody’s score differs from Best games', () => {
-  const fn = page('function phi(', '\nfunction wpT(', [], '{phi,winChance,flowOf}')()
+  const fn = page('function phi(', '\nfunction wpT(', ['clamp'], '{phi,winChance,flowOf}')(clamp), D = read('next/lead')
   near(fn.phi(1.96), .9750021, 2e-7); near(fn.phi(-1), .1586553, 2e-7); near(fn.phi(0), .5, 2e-7)
   for (const sn of ['2025-26', current]) {
     const W = read('next/wild-' + sn), K = cols(W), G = read('games/' + sn), k = cols(G), P = read('predictions/games-replay-' + sn), mu = {}, at = Object.fromEntries(G.rows.map((r) => [r[k.gid], r]))
     P.d.forEach((d, i) => { mu[[P.days[d], P.teams[P.h[i]][0], P.teams[P.a[i]][0]]] = P.m[i] / 10 })
     for (const r of [...W.wildest.slice(0, 25), ...W.comebacks.slice(0, 25)]) {
       const x = at[r[K.gid]], g = { gid: r[K.gid], hp: x[k.home_pts], ap: x[k.away_pts] }, h = String(x[k.home]), a = String(x[k.away])
-      const F = fn.flowOf(W.q, g, mu[[x[k.date], h, a]], read(`pos/${sn}/${h}`), read(`pos/${sn}/${a}`)), won = g.hp > g.ap
+      const F = fn.flowOf(D, g, mu[[x[k.date], h, a]], read(`pos/${sn}/${h}`), read(`pos/${sn}/${a}`)), won = g.hp > g.ap
       assert.ok(F, g.gid); assert.ok(F.every((s, i) => !i || s.at >= F[i - 1].at), 'time only runs forward')
       near(Math.min(...F.slice(0, -1).map((s) => 100 * (won ? s.p : 1 - s.p))), r[K.low], .011, g.gid)
       near(sum(F.slice(1), (s) => Math.abs(s.p - F[F.indexOf(s) - 1].p)), r[K.drama], .011, g.gid)
@@ -262,16 +330,28 @@ test('a game’s page works out the same win chances as the morning update, and 
   for (const r of B.season.slice(0, 25)) {
     const home = r[b.site] > 0, me = r[b.team_id], op = r[b.opponent_id], g = { gid: r[b.gid], home: home ? me : op, away: home ? op : me, neutral: r[b.site] === 0 ? 1 : 0, hp: home ? r[b.team_pts] : r[b.opp_pts], ap: home ? r[b.opp_pts] : r[b.team_pts] }
     const L = night(R, T, g, read(`t/${current}/${g.home}`), read(`t/${current}/${g.away}`)); near(L.find((m) => m.id === r[b.player_id]).score, r[b.score], .06, r[b.player])
+    /* a man with no minutes and one free throw: his point counts for the team, the game keeps its scores, and he gets none */
+    const H = structuredClone(read(`t/${current}/${g.home}`)), i = H.roster.length, x = Array(21).fill(0); x[0] = g.gid; x[8] = 1; x[14] = 1; H.roster.push(['nobody', 'Nobody']); H.log[i] = [x]
+    const Z = night(R, T, { ...g, hp: g.hp + 1 }, H, read(`t/${current}/${g.away}`)); assert.equal(Z.length, L.length); near(Z.find((m) => m.id === r[b.player_id]).score, r[b.score], 1, 'one more free throw'); assert.ok(!Z.some((m) => m.id === 'nobody'))
   }
 })
 
-test('is my lead safe: the counts are whole and match the chance', () => {
-  const D = read('next/lead'), { winChance } = page('function phi(', '\nfunction flowOf(', [], '{winChance}')()
-  assert.deepEqual(D.q, read('next/wild-' + current).q)
+test('is my lead safe: the counts are whole and match the chance, and a lead is worth more with the ball, with less time and against a weaker team', () => {
+  const D = read('next/lead'), { phi, phiInv, winChance } = page('function phi(', "\n/* both teams' possessions", ['clamp'], '{phi,phiInv,winChance}')(clamp)
+  for (const p of [.0005, .01, .2, .5, .9, .9995]) near(phi(phiInv(p)), p, 1e-6, 'phiInv')
+  assert.deepEqual(D.q, read('next/wild-' + current).q); assert.equal(D.end.length, 120); for (const r of D.end) { assert.equal(r.length, 31 * 7); assert.ok(r.every((v) => v >= 0 && v <= 1000)) }
   const big = D.rows.filter((r) => r[2] >= 300); assert.ok(big.length > 40)
   for (const [t, m, n, won] of D.rows) assert.ok(won <= n && m >= 1 && m <= 25 && t <= 1200)
-  for (const [t, m, n, won] of big) near(100 * won / n, 100 * winChance(D.q, m, t, 0, 0), 9, `up ${m} with ${t}s left`)   // whoever they played, so a little off the even-teams chance
+  for (const [t, m, n, won] of big) near(100 * won / n, 100 * winChance(D, m, t, 0, 0), 9, `up ${m} with ${t}s left`)   // whoever they played, so a little off the even-teams chance
   assert.deepEqual(D.rows.find((r) => r[0] === 300 && r[1] === 10).slice(2), [326, 316])
+  for (const t of [1200, 300, 121, 120, 60, 30, 10, 3]) for (const mu of [-12, 0, 7]) for (const b of [-1, 1]) {
+    near(winChance(D, 4, t, b, mu) + winChance(D, -4, t, -b, -mu), 1, 1e-9, 'the two sides add to 1')
+    for (let m = 1; m < 15; m++) { const p = winChance(D, m, t, b, mu); assert.ok(winChance(D, m + 1, t, b, mu) >= p - .012, `${m + 1} against ${m} with ${t}s`); assert.ok(winChance(D, m, t, b, mu + 5) >= p - .002, 'a better team'); assert.ok(winChance(D, m, t, 1, mu) >= winChance(D, m, t, -1, mu) - .002, `the ball, up ${m} with ${t}s`) }
+  }
+  /* the end of a game isn't smooth: what the formula alone got wrong */
+  near(100 * winChance(D, 1, 5, 1, 0), 92, 4, 'up 1 with the ball'); near(100 * winChance(D, 3, 8, -1, 0), 94, 3, 'up 3, they have it')
+  /* the page's matchups run on the March odds' own strengths */
+  const M = read('next/march'), K = cols(M); assert.ok(M.rows.every((r) => Number.isFinite(r[K.pts]))); assert.ok(M.home_pts > 2 && M.home_pts < 4)
 })
 
 test('a game’s page says 100% only at the final horn, and names a time the way it was', () => {

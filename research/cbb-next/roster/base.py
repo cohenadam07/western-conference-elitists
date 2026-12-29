@@ -2,7 +2,9 @@
 men(cut): one row a man who played for a team in season y1, with his last line. Three lines, each a small ridge fitted on earlier seasons only:
  1 rating   what he will rate (site player rating), from his last two seasons, class, size, ranking, move and where he goes
  2 minutes  share = CAP x logistic(his score + one number for the team), that number set so the shares add up to 5
- 3 team     net rating = b x sum(share x rating) + what the program's past says"""
+ 3 team     net rating = sum(share x rating) + what the program's past and its margins so far say. The men count as they are: a multiplier
+            that made the team total fit (1.15 in December) oversold every man by as much
+A man with a "nx" (what the Next tab's model says of him, fitted without knowing where he goes) gets halfway to it: better than either, and one number on the site."""
 import os, sys, json, warnings; warnings.filterwarnings('ignore')
 for k in ('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS'): os.environ.setdefault(k,'2')
 sys.path.insert(0,'/tmp/w/lib'); import cbb, numpy as np, pandas as pd
@@ -28,13 +30,14 @@ def men(cut='full'):
     F['new']=F.p1.isna()*1; F['p1']=F.p1.fillna(F.groupby(['y','conf']).p1.transform('mean')-4).fillna(-10); F['p2']=F.p2.fillna(F.p1); F['p3']=F.p3.fillna(F.p2)
     F['top']=(F.p1-20).clip(lower=0)
     F['cp']=F.groupby(['y','conf']).p1.transform('mean')
+    F['ms']=pd.Series(look(N.groupby(['y','team']).ms.first(),F.y-1,F.team)).fillna(F.p1).values if 'ms' in N and cut!='full' else 0.     # his team by its margins so far; a finished season's rating already has them
     co=cbb.table('coaching_programs'); co=co.assign(y=co.season.str[:4].astype(int),team=co.team.astype(str)); a=co.drop_duplicates(['y','team'],keep='first').set_index(['y','team']); z=co.drop_duplicates(['y','team'],keep='last').set_index(['y','team'])
     F['ap']=pd.to_numeric(look(a.ap_pre,F.y,F.team)); c1,c0=look(a.coach,F.y,F.team),look(z.coach,F.y-1,F.team); F['newc']=(pd.notna(c1)&pd.notna(c0)&(c1!=c0))*1
     m=N[N.mins>0][['id','name','y','team','pos','c','cls','ht','rk','sh','mins','source','prtg']].rename(columns=dict(sh='sh1',mins='mins1',prtg='r1',c='c1',cls='cls1'))
-    a=N[(N.n0>0)][['id','y','team','r0','n0','s0','c','start','g','tg']+(['dgp'] if cut!='full' else [])].copy()
+    a=N[(N.n0>0)][['id','y','team','r0','n0','s0','c','start','g','tg']+(['dgp'] if cut!='full' else [])+(['nx'] if 'nx' in N else [])].copy()
     b=N[N.mins>0][['id','y','prtg','mins','sh','team','c']].copy(); b['prtg']=b.prtg.astype(float).fillna(-3)
     l1=a.assign(y=a.y+1).rename(columns=dict(team='from1'))
-    m=m.merge(l1[['id','y','from1','r0','n0','s0','c']],on=['id','y'],how='left')
+    m=m.merge(l1[['id','y','from1','r0','n0','s0','c']+(['nx'] if 'nx' in l1 else [])],on=['id','y'],how='left')
     b1=b.assign(y=b.y+2).set_axis(['id','y','rb','nb','sb','from2','cb'],axis=1); m=m.merge(b1,on=['id','y'],how='left')
     m['gap']=(m.n0.isna()&m.nb.notna())*1                          # sat out last season: his line of two seasons ago is his last
     g=m.gap==1
@@ -44,6 +47,7 @@ def men(cut='full'):
     q=F.set_index(['y','team']); 
     for c in ('p1','cp'): m[c]=look(q[c],m.y,m.team)
     m['o1']=np.where(m.gap==1,look(F1,m.y-2,m.from1.fillna('')),look(T,m.y-1,m.from1.fillna(''))); m['o1']=m.o1.astype(float).fillna(-6)
+    m['oc']=look(q.cp,m.y,m.from1.fillna('')); m['oc']=m.oc.astype(float).fillna(m.cp)                # his old league
     m['s0']=m.s0.clip(upper=1.); m['sb']=m.sb.clip(upper=1.)
     m['cc']=np.where(m.known==1,(m.c+1+m.gap).clip(2,5),m.c1)         # the class he will be in
     m['rec']=np.log(700/m.rk.clip(1,700)).fillna(0.)
@@ -84,22 +88,27 @@ PROG=['p1','p2','p3','cp','newc','new']
 HALF=4.; STAR=True; STAR0=0.; OTHER=False
 def age(y): return .5**((max(y)-np.asarray(y,float))/HALF) if HALF else np.ones(len(y))
 def fit(m,F):
-    """all three lines on the seasons given; a season HALF years older counts half"""
+    """all three lines on the seasons given; a season HALF years older counts half. By this study's own ratings: "nx" starts in 2013-14, and lines fitted on a mix of both were worse"""
+    m=m.drop(columns='nx') if 'nx' in m else m
     ag=age(m.y)
     kn=(m.known==1).values; w=m.n0.fillna(0).values[kn]; X=who(m)[kn]; mu=ridge(X,m.r0.values[kn],(np.minimum(w,900)+1)*ag[kn],1.); s=pull(m,mu)
     br=ridge(xr(m,s),m.r1.astype(float).fillna(-3).values,(m.mins1.values+5.)*ag,8.); r=xr(m,s)@br
     u,ix=tix(m); bm=fit_minutes(xm(m,r),m.sh1.values,ix,len(u),w=ag)
     M=dict(mu=mu,br=br,bm=bm); S=project(m,M); f=F.merge(S,on=['y','team'])
-    A=XT(f); L=np.eye(A.shape[1])*3; L[0,0]=L[1,1]=0; wt=age(f.y); M['bt']=np.linalg.solve((A.T*wt)@A+L,(A.T*wt)@f.net.values); return M
+    A=XT(f); wt=age(f.y); i=np.r_[0,2:A.shape[1]]; X=A[:,i]; L=np.eye(len(i))*3; L[0,0]=0; b=np.linalg.solve((X.T*wt)@X+L,(X.T*wt)@(f.net.values-f.S.values)); M['bt']=np.r_[b[0],1.,b[1:]]; return M
+def own(m,M): return xr(m,pull(m,M['mu']))@M['br']
 def score(m,M):
-    s=pull(m,M['mu']); r=xr(m,s)@M['br']; return r,xm(m,r)@M['bm']
+    """his rating, and his claim on the minutes (by this study's own rating of him, as it was fitted)"""
+    r=own(m,M); z=xm(m,r)@M['bm']
+    if 'nx' in m: d=(m.nx.astype(float)-own(m.assign(move=0,p1=np.where(m.known==1,m.o1,m.p1),cp=np.where(m.known==1,m.oc,m.cp)),M))/2; r=r+d.where((m.known==1)&(m.gap==0)).fillna(0).values
+    return r,z
 def project(m,M):
     r,z=score(m,M); u,ix=tix(m); sh=solve(z,ix,len(u)); S=np.bincount(ix,sh*r,len(u)); d=pd.DataFrame(dict(k=u,S=S,SF=np.bincount(ix,sh*star(m,r),len(u)),SO=np.bincount(ix,sh*r*((m.known==0)&(m.cc!=1)),len(u)))); d['y']=d.k.str[:4].astype(int); d['team']=d.k.str[5:]; return d.drop(columns='k')
 def star(m,r):
     """the part of a freshman's forecast above an average D1 man: star freshmen's teams gain less than the freshmen's own ratings say"""
     return np.maximum(r-STAR0,0)*((m.known==0)&(m.cc==1)).values
 def XT(f):
-    return np.column_stack([np.ones(len(f)),f.S,f.SF*STAR,f.SO*OTHER]+[f[c] for c in PROG]).astype(float)
+    return np.column_stack([np.ones(len(f)),f.S,f.SF*STAR,f.SO*OTHER]+[f[c] for c in PROG]+[f.ms]).astype(float)
 def team(f,M): return XT(f)@M['bt']
 def val(m,M):
     """what each man counts for in the team line (his rating, a star freshman's marked down) and his minutes score"""

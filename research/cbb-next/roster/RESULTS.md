@@ -4,8 +4,8 @@
 It is honest for transfers in, men gone and men back. It is not proven for one freshman, junior college men or men from abroad.
 
 **A fan asks:** "If this transfer comes here, how good are we next season?"
-**Definition.** Next season's team rating (points per 100 over an average D1 team) = 1.0 x the sum over the roster of (his forecast player rating x his forecast share of the minutes) + a small part from the
-program's past. At Christmas the multiplier is 1.15, because December ratings are pulled in more.
+**Definition.** Next season's team rating (points per 100 over an average D1 team) = the sum over the roster of (his forecast player rating x his forecast share of the minutes) + a small part from the
+program's past and, before the season is over, its margins so far. No multiplier on the men, at any date (round five).
 1. **His rating:** last two seasons pulled to what is usual for his size, class and team, then class, ranking, move, the new team's and league's level. Newcomers: ranking, size, level of school.
 2. **His minutes:** a score from last season's minutes, forecast rating, class and move. The scores become shares that add up to 5 x 40, no one above 38. Add a man and the others lose minutes.
 3. **The program:** last three seasons, league, new coach. A star freshman's rating above zero counts 18 to 33% less (see below).
@@ -15,11 +15,11 @@ Rosters under 10 men are filled with an average signee for a school like that ("
 
 | Typical miss, points of team rating | From the finished season | From December | r (finished) |
 |---|---|---|---|
-| **Roster builder** | **4.55** | **4.80** | **.891** |
+| **Roster builder** | **4.54** | **4.78** | **.892** |
 | Last season's rating | 5.89 | 6.14 | .826 |
 | That, pulled to the mean | 5.67 | 6.07 | .826 |
-| Last season plus returning minutes | 5.60 | 5.95 | .833 |
-| Program's last three seasons, league, coach | 5.26 | 5.51 | .854 |
+| Last season plus returning minutes | 5.60 | 5.98 | .833 |
+| Program's last three seasons, league, coach | 5.26 | 5.52 | .854 |
 | The site's own preseason forecast (made in the fall) | 4.55 | | .891 |
 
 - **Gain on last season pulled to the mean: 1.12 points [0.94, 1.28], 20%, better in 10 of 10 seasons.** From December 1.28 [1.12, 1.41]. On returning minutes: 1.04 [0.78, 1.32].
@@ -32,6 +32,8 @@ Rosters under 10 men are filled with an average signee for a school like that ("
 
 ## The real question: when one man is added or taken away, is the CHANGE right?
 Take them off, project again, set what we said beside what happened. 1.00 is perfect. 95% intervals over whole seasons.
+
+(First version. As it is now: round five.)
 
 | Change in the projection from | Finished season | From December |
 |---|---|---|
@@ -105,3 +107,25 @@ A freshman's line reads "+3.0, a loose guess: one freshman's effect has not held
   Points do as well as the rating at saying who will PLAY; the rating says who will be GOOD. The forecast ran .5 to 1 point high for these men.
   Second calculation (`upboard_second.py`, the site's files, finished seasons, 826 men): top fifth by rating 43% became +5, by points 22%.
 - **Where would he play most? DROP.** Knowing the new teammates cuts the miss on a mover's minutes from 7.6 to 7.4 a game (7,306 moves; the roster part's slope .76). Too small to rank schools by.
+
+## Round five (Dec 29): the change is right for one man, better open spots, and what the page opens on
+`next_freeze.py --only roster` fits it, `redo.py` and `opening.py` score it (`redo.json`, `opening.json`). Stricter than before: a call made in December of one season learns only from seasons over by then (it used the one in progress; that alone was worth .03).
+**What changed.** (1) A man counts for what he is. The 1.15 made team totals fit and oversold each man by as much. (2) A team's margins so far join its past, except at the season's end. (3) A man's rating is the average of this model's and the Next tab's (`../future`), which beats either; both pages show it.
+(4) An open spot is what a team this good in a league this good gets, recent seasons counting most. (5) The range widens with the open spots, and a change has a range of its own. Same 3,573 teams, old and new, 95% intervals over whole seasons:
+| As of | Miss, right men known | Better by | Miss, only the returners known | Better by |
+|---|---|---|---|---|
+| Dec 23 | 4.83 to 4.78 | .04 [.02, .07] | 5.24 to 5.03 | .21 [.08, .37] |
+| Jan 20 | 4.73 to 4.65 | .09 [.05, .12] | 5.15 to 4.91 | .24 [.11, .40] |
+| Feb 20 | 4.68 to 4.59 | .08 [.05, .12] | 5.11 to 4.86 | .26 [.12, .43] |
+| Season's end | 4.55 to 4.54 | .01 [-.01, .03], a tie | 4.95 to 4.79 | .17 [.07, .28] |
+
+Six or more open spots: 6.25 to 5.76 in December. Those teams since 2022-23 did better than said by 2.5; now 1.6.
+**The change, from December.** Against what the team then did: all transfers 1.05 [.77, 1.23], all who left 1.03 [.95, 1.11], the best transfer alone .79 [.43, 1.08], the best returner 1.00 [.85, 1.17], the best freshman .40 [-.11, .91] (still out).
+Rebuilt from what each man then did: one transfer .89 [.81, .96] (it was .83), one returner .99, a whole transfer class 1.01. Eight or more transfers are still undersold: said 4.3, did 6.3 (50 teams).
+**Its range:** said -.76 s to said + 1.45 s, where s = sqrt(1.81 x men + .21 x said squared). Learned to 2020-21, it held 81% for one man after that, 76% for several, 75% for changes of 3 or more. It covers how the men play, not whether their points carry over to the team.
+**The team's range** held 78 to 81% at every number of open spots, learned on earlier seasons.
+**What to open on.** With the NBA model as shipped (`opening.json`): 196 men had a 90% chance or better at the NBA in December; 12% (24) were back at the same school, and since 2022-23 10 of 70. Leaving them out: miss 5.48 to 5.43, gain .052 [-.011, .116], so not proven, and a tie since 2021-22 (-.023 [-.082, .042]). It is the page's opening because seven in eight of them leave, not because the average improves. Their teams were said 24.2 with them,
+18.1 without, and were 19.2. Teams opening at 20 or better since 2022-23: said 25.2 and were 23.1 with everyone in; said 23.5 and were 23.9 without the likely pros. Cutoffs of 80, 70 and 60% are no better, and lately worse. So the page opens without the 90% men, says who, and they can be tapped back in.
+The highest opening call falls from 42.0 to 31.8. The page also warns above 32.6, the highest call in any test. (Past seasons have no mock draft on file, so a freshman's chance here is the college model's alone.)
+**Dates:** the two neighboring cuts, weighted, miss by 4.65 on Jan 20; a fit of its own, 4.65.
+**Limits.** Men who left D1 or never played for the new school are not in the tests, so every transfer here is one who made it onto the floor. Teams with no season on file the year before (32: new to D1, and those that sat out 2020-21) missed by 6.0, and the December range held 66% of them, not 80.
