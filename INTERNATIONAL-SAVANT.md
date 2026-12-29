@@ -428,6 +428,8 @@ so the nightly job, the page and the connector don't see it.
 3. **Lines with no player** print only their kind. "(outofbounds)", "(foul)", "(violence)" and the like are video
    reviews and challenges. Only the clock violations are team turnovers: tested by who had the ball before and after.
 4. **Changes made in a break** are printed before the next "start of quarter". They belong to that next quarter.
+   Quarters go by their printed number: some 2017-18 games have no "start of 1. quarter", and some log the starters
+   coming in at the tip.
 5. **A game is left out**, by name, when the calendar's score, the box score and the points in the
    play-by-play disagree. The score at each play is added up from the shots, since the printed one can slip.
 6. **Checked on all 248 games of 2025-26** (Dec 29 2026). Play-by-play matches the box on 5,169 of 5,169
@@ -435,6 +437,9 @@ so the nightly job, the page and the connector don't see it.
    99.9% of the box formula's. Game 112 fails its own gate and gives no lineups. The league's own season totals
    agree for two players checked by hand: Mihailović (27 games, 546 points, 108 rebounds, 88 assists) and
    B. Marković (24, 440, 218, 59). So do 15 final scores in outside reports.
+   **All 142 games of 2017-18**, the first with play-by-play, pass the season gates too: box 2,872 of 2,896, five
+   on the floor 276 of 282, minutes 2,886 of 2,896. Eight early games fail their own gate (entries missing from the
+   league's log) and game 28 is left out. The first 35 games of 2026-27 pass. The seasons between are not run yet.
 7. **Before it could go live:** Adam's yes; positions, heights and birthdates from the player pages (percentiles are
    by position); club names tied to their EuroLeague and EuroCup codes, and players to their `el` ids; the nightly job
    (`cloud_intl.py` still calls the EuroLeague reader by name); a ledger row; and every season through `season.py`.
