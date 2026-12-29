@@ -434,7 +434,7 @@ function webTab(h) {
   if (c !== was) WLIST = 8;
   if (PLAYING) play(false);
   if (lit || c !== was) setYear(WEB.end);                 // a tree is always the whole tree
-  $('webBack').hidden = !c && a == null; $('webBack').textContent = t != null || chain ? team(c) : 'All teams'; $('webBar').classList.toggle('sel', !!c || a != null);
+  $('webBack').hidden = !c && a == null; $('webBack').textContent = t != null || chain ? team(c) : 'All teams'; $('webReset').hidden = !lit; $('webBar').classList.toggle('sel', !!c || a != null);
   $('webTime').classList.toggle('lit', lit); $('webPlay').textContent = lit ? 'Replay' : 'Play';
   now();
   $('webKey').innerHTML = t != null ? '<span><i style="--c:#BC3A2C"></i>This trade</span><span><i style="--c:#B0883A"></i>What led to it</span><span><i style="--c:#22395A"></i>What came of it</span>' : chain ? '<span>Clockwise from the logo, oldest to newest. Each link is named for the piece that makes it.</span>' : a != null ? '<span>Numbered in order</span>' : c ? '<span><i style="--c:#22395A"></i>Came in</span><span><i style="--c:#B0883A"></i>Sent out</span><span>Thicker: gave the team more</span><span>Curves around the logo: the piece that links two trades</span>' : '<span>Each line is one player or pick going to a new team. Tap a line to see who, and zoom in to read the names.</span>';
@@ -467,6 +467,7 @@ function webStart() {
   $('webTeams').innerHTML = RING.map((c) => `<button type="button" class="wt" id="wt-${c}" data-c="${c}" aria-label="${esc(team(c))}"><img class="logo" src="${logoUrl(c)}" alt="" data-code="${c}"></button>`).join('');
   $('webTeams').addEventListener('click', (e) => { const b = e.target.closest('.wt'); if (b && WEB) webGo(b.dataset.c === SEL.team && SEL.t == null && !SEL.chain ? '' : `=${b.dataset.c}`); });
   $('webBack').addEventListener('click', () => webGo(SEL.t != null || SEL.chain ? `=${SEL.team}` : ''));
+  $('webReset').addEventListener('click', () => { clear(); look(1, 0, 0, true); webGo(''); });      // straight back to the whole web, from however deep
   $('webYear').addEventListener('input', (e) => { if (WEB) { if (PLAYING) play(false); setYear(+e.target.value); wake(); } });
   $('webPlay').addEventListener('click', () => WEB && play(!PLAYING));
   $('webOld').addEventListener('click', () => stepTrade(-1)); $('webNew').addEventListener('click', () => stepTrade(1));

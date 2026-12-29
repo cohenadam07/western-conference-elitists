@@ -105,17 +105,20 @@ w.location.hash = '';
 await wait(200);
 const homeName = () => (d.querySelector('#homeBoard tr.link .gl') || {}).textContent;
 ok(d.querySelectorAll('#teams a').length === 30 && [...d.querySelectorAll('#teams a')].every((a) => /^#g=/.test(a.getAttribute('href')) && /: /.test(a.getAttribute('aria-label'))), 'thirty teams, each leading to who runs it');
-ok(homeName() === w.eval('IDX').boards.active[0].name, `the front page opens on the front offices in charge now, by the blend (${homeName()})`);
+// the front page opens in hindsight (Adam, Dec 29 2026: "It should probably default to in hindsight"); files without the halves stay on the blend
+const HALF = !!w.eval('IDX').boards.all[0].turned_out, HS = (r, m) => { const [g, t] = HALF ? r.turned_out : [r.gva, r.titles_added]; return m === 'points' ? g : m === 'titles' ? t : g + w.eval('IDX').meta.titles.lambda * t; }, topOf = (b, m) => w.eval('IDX').boards[b].slice().sort((a, c) => HS(c, m) - HS(a, m))[0].name;
+ok(!HALF || (d.querySelector('#homeHow [aria-pressed="true"]').dataset.v === 'turned_out' && [...d.querySelectorAll('#homeHow button')].map((b) => b.textContent).join() === 'In hindsight,At the time,Blended'), 'the rankings open in hindsight, the leftmost button');
+ok(homeName() === topOf('active'), `the front page opens on the front offices in charge now (${homeName()})`);
 tap(d.querySelector('#homeSeg button[data-v="all"]'));
-ok(homeName() === w.eval('IDX').boards.all[0].name, `all-time, it leads with ${homeName()}`);
+ok(homeName() === topOf('all'), `all-time, it leads with ${homeName()}`);
 tap(d.getElementById('homeMore'));
-ok(d.querySelectorAll('#homeBoard tr.link').length === w.eval('IDX').boards.all.length, 'and "show all" shows every one');
+ok(d.querySelectorAll('#homeBoard tr.link:not(.nr)').length === w.eval('IDX').boards.all.length && d.querySelectorAll('#homeBoard tr.nr').length === w.eval('IDX').unranked.length, 'and "show all" shows every job, ranked or not');
 tap([...d.querySelectorAll('#homeMetric button')].find((b) => b.dataset.v === 'titles'));
-ok(homeName() === w.eval('IDX').boards.all.slice().sort((a, b) => b.titles_added - a.titles_added)[0].name, 'the titles switch ranks the front page by titles added');
+ok(homeName() === topOf('all', 'titles') && d.getElementById('homeBlendCtl').hidden, 'the titles switch ranks the front page by titles added');
 ok(/against/.test(d.getElementById('homePool').textContent), 'the front page names its pool');
 // how they are graded (Dec 29 2026): his moves as projected that day, turned out, or the score; with who is listed and wins or titles, any mix.
 // The right order is worked out here from the cards' own numbers, not from the board's
-if (!w.eval('IDX').boards.all[0].turned_out) ok(d.getElementById('homeHow').hidden && d.getElementById('lbHow').hidden, 'files from before the switch: it is not offered');
+if (!w.eval('IDX').boards.all[0].turned_out) ok(d.getElementById('homeHow').hidden, 'files from before the switch: it is not offered');
 else {
   const I = w.eval('IDX'), cardOf = {}, press = (id, v) => tap(d.querySelector(`#${id} button[data-v="${v}"]`));
   for (const r of I.boards.all) cardOf[r.file + r.team + r.start] = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(PUB, 'gms/g', r.file + '.json.gz')))).spells.find((s) => s.team === r.team && s.start === r.start);
@@ -124,7 +127,7 @@ else {
   for (const whoIs of ['active', 'all']) for (const how of Object.keys(F)) for (const m of ['blended', 'points', 'titles']) {
     press('homeSeg', whoIs); press('homeHow', how); press('homeMetric', m); if (d.getElementById('homeMore')) tap(d.getElementById('homeMore'));
     const val = (r) => { const [g, t] = F[how](cardOf[r.file + r.team + r.start]); return m === 'points' ? g : m === 'titles' ? t : g + L * t; };
-    const want = I.boards[whoIs].filter((r) => F[how](cardOf[r.file + r.team + r.start])).sort((a, b) => val(b) - val(a)), got = [...d.querySelectorAll('#homeBoard tr.link')];
+    const want = I.boards[whoIs].filter((r) => F[how](cardOf[r.file + r.team + r.start])).sort((a, b) => val(b) - val(a)), got = [...d.querySelectorAll('#homeBoard tr.link:not(.nr)')];
     if (got.length !== want.length || got.some((tr, i) => tr.dataset.g !== want[i].file)) bad.push(`${whoIs} ${how} ${m}`);
     const c = cardOf[want[0].file + want[0].team + want[0].start];
     if (!got[0].querySelector('.sc').textContent.startsWith(signed(F[how](c)[0]))) bad.push(`${whoIs} ${how} ${m}: the number shown`);
@@ -142,16 +145,16 @@ else {
   const blind = I.boards.all.filter((r) => !r.at_time).length;
   ok(/scored on what our models projected that day. How it worked out does not count/.test(d.getElementById('homeHowNote').textContent) && blind > 20 && d.getElementById('homePool').textContent.includes(`${blind} jobs are not ranked`), `the switch says what it does, and the pool line says who is left out (${blind})`);
   // clearer (Adam, Dec 29 2026): every row of buttons says what it changes, and each way of grading opens with its own question
-  for (const k of ['home', 'lb']) {
-    press(k + 'Seg', k === 'home' ? 'active' : 'all');      // Leaders draws itself when it is opened or pressed
+  for (const k of ['home']) {
+    press(k + 'Seg', 'active');
     const named = ['Seg', 'How', 'Metric'].map((q) => { const s = d.getElementById(k + q), l = d.getElementById(s.getAttribute('aria-labelledby')); return !s.hidden && !s.parentNode.hidden && l && s.parentNode.contains(l) ? l.textContent : ''; });
     ok(named.join() === 'Rank,Graded,Counting', `${k}: each row of buttons is named (${named.join(', ')})`);
     const q = ['both', 'at_time', 'turned_out'].map((h) => { press(k + 'How', h); const n = d.getElementById(k + 'HowNote'); return [n.querySelector('b').textContent, n.textContent.length]; });
     ok(new Set(q.map((x) => x[0])).size === 3 && q.every((x) => /\?$/.test(x[0]) && x[1] < 230), `${k}: each way of grading asks its own question, and is short (${q.map((x) => x.join(' ')).join('; ')})`);
-    press(k + 'How', 'both');
   }
+  press('homeHow', 'both');
   press('homeMetric', 'points'); ok(/^Did he win.*The games his teams won/.test(d.getElementById('homeHowNote').textContent), 'counting wins only, the words say games and not titles');
-  press('homeHow', 'both'); press('homeMetric', 'titles');
+  press('homeHow', 'turned_out'); press('homeMetric', 'blended'); press('homeSeg', 'all');
 }
 // a team's name finds its GMs, whoever runs it now first; accents don't matter
 const hq = d.getElementById('homeq'); hq.value = 'boston'; hq.dispatchEvent(new w.Event('input', { bubbles: true }));
@@ -159,26 +162,21 @@ const found = [...d.querySelectorAll('#homeRes .rn')].map((x) => x.textContent),
 ok(nowBos.includes(found[0]) && found.includes('Danny Ainge'), `searching a team finds its GMs, today's first (${found.slice(0, 3).join(', ')})`);
 tap(d.body);
 ok(d.getElementById('homeRes').hidden, 'a tap elsewhere closes the results');
-w.location.hash = 'leaders';
-await wait(200);
-const firstName = () => (d.querySelector('#lb tr.link .gl') || {}).textContent;
-const blendTop = firstName();
-ok(blendTop === w.eval('IDX').boards.all[0].name, `the full board opens ranked by the blend (${blendTop})`);
-const slider = d.getElementById('lbBlend');
+w.location.hash = ''; await wait(100);
+const slider = d.getElementById('homeBlend');
 slider.value = '100'; slider.dispatchEvent(new w.Event('input', { bubbles: true }));
-const byTitles = w.eval('IDX').boards.all.slice().sort((a, b) => b.titles_added - a.titles_added)[0].name;
-ok(firstName() === byTitles && /titles added alone/.test(d.getElementById('lbBlendNote').textContent), `the slider at titles only ranks by titles added (${firstName()})`);
+ok(homeName() === topOf('all', 'titles') && /titles added alone/.test(d.getElementById('homeBlendNote').textContent), `the slider at titles only ranks by titles added (${homeName()})`);
 slider.value = '0'; slider.dispatchEvent(new w.Event('input', { bubbles: true }));
-const byPoints = w.eval('IDX').boards.all.slice().sort((a, b) => b.gva - a.gva)[0].name;
-ok(firstName() === byPoints, `the slider at wins only ranks by wins (${firstName()})`);
-tap([...d.querySelectorAll('#lbMetric button')].find((b) => b.dataset.v === 'titles'));
-ok(d.getElementById('lbBlendCtl').hidden && firstName() === byTitles, 'the titles switch ranks by titles and hides the slider');
-ok(/against/.test(d.getElementById('lbPool').textContent), 'the board names its pool');
+ok(homeName() === topOf('all', 'points'), `the slider at wins only ranks by wins (${homeName()})`);
+slider.value = '50'; slider.dispatchEvent(new w.Event('input', { bubbles: true }));
 w.location.hash = 'g=' + file('Jerry Krause');
 for (let i = 0; i < 60 && !(d.getElementById('name').textContent === 'Jerry Krause' && d.querySelector('#place .pl2')); i++) await wait(50);
-const nJobs = w.eval('IDX').boards.all.length, kAt = w.eval('IDX').boards.all.findIndex((r) => r.file === file('Jerry Krause')) + 1;
+const nJobs = w.eval('IDX').boards.all.length, kAt = w.eval('IDX').boards.all.slice().sort((a, b) => HS(b) - HS(a)).findIndex((r) => r.file === file('Jerry Krause')) + 1;
+if (HALF) ok(/in hindsight/.test(d.querySelector('#place b').textContent) && /At the time .*Blended/.test(d.querySelector('#place .alts').textContent), `his card opens in hindsight, like the board, and says the other two (${d.querySelector('#place .alts').textContent})`);
 ok(d.querySelectorAll('#place .pl2').length === 2 && d.getElementById('place').textContent.includes(`against those ${nJobs} jobs`) && new RegExp(`\\b${kAt}(st|nd|rd|th)\\b`).test(d.getElementById('place').textContent), `the card shows his rank (${kAt} of ${nJobs}) and the wins and titles bars with their pool (Krause)`);
 ok(/Titles won/.test(d.getElementById('titleTiles').textContent) && /Playoff luck/.test(d.getElementById('luck').textContent), 'titles won, expected titles and playoff luck are on the card');
+// B603: a number asked for by a name the file does not have read as a bare dash inside a sentence
+if (HALF) ok(!/(over|left|inherited|holds) —/.test(d.getElementById('p-over').textContent), 'no sentence on the overview has a blank where its number goes');
 const hdr = d.querySelector('#log tr').textContent;
 ok(/Titles, turned out/.test(hdr) && /together|Overall|both/i.test(hdr), `every decision row carries titles, and wins and titles together (${hdr})`);
 const ibs2 = [...d.querySelectorAll('#place .ib, #titleTiles .ib, #luck .ib')];
@@ -189,34 +187,38 @@ ok(wide, 'the slider has a label');
 
 // number formats on the boards (1.0.1): titles won whole, or one decimal with a shared-credit marker; every other
 // titles column always to two decimals; wins whole from ten, one decimal under
-w.location.hash = 'leaders';
+w.location.hash = '';
 await wait(300);
-tap(d.querySelector('#lbSeg button[data-v="all"]'));
-tap([...d.querySelectorAll('#lbMetric button')].find((b) => b.dataset.v === 'blended'));
-slider.value = '50'; slider.dispatchEvent(new w.Event('input', { bubbles: true }));     // back from wins only
-await wait(50);
+tap(d.querySelector('#homeSeg button[data-v="all"]'));
 const col = (tbl, re) => { const i = [...tbl.querySelectorAll('tr:first-child th')].findIndex((th) => re.test(th.textContent)); return [...tbl.querySelectorAll('tr.link:not(.nr)')].map((tr) => tr.children[i].textContent.trim()); };
-tap(d.getElementById('lbMore'));
-ok(d.querySelectorAll('#lb tr.link').length === w.eval('IDX').boards.all.length + w.eval('IDX').unranked.length && d.getElementById('lbMore').hidden, 'the full board shows every job, ranked or not');
-const boards = [...d.querySelectorAll('#lb')];
+if (d.getElementById('homeMore')) tap(d.getElementById('homeMore'));
+const boards = [...d.querySelectorAll('#homeBoard table')];
 const wonOf = boards.flatMap((t) => col(t, /^Titles won/)), won = wonOf.map((v) => v.split(' of ')[0].trim()), xt = wonOf.map((v) => v.split(' of ')[1]), exp = boards.flatMap((t) => col(t, /^Titles added/)).map((v) => v.replace(/ titles$/, '')), pts = boards.flatMap((t) => col(t, /^Wins added/)).map((v) => v.replace(/ wins$/, ''));
 ok(won.length >= 20 && won.every((v) => /^\d+$|^\d+\.\d\*$/.test(v)), `titles won are whole, or one decimal with the shared marker (${[...new Set(won)].slice(0, 8).join(' ')})`);
 ok(exp.every((v) => /^[+−]?\d+\.\d{2}$/.test(v)) && xt.every((v) => /^\d+\.\d{1,2}$/.test(v)) && exp.length >= 20, `titles added are always two decimals, titles expected one or two (${exp.slice(0, 4).join(' ')}; ${xt.slice(0, 3).join(' ')})`);
-const topRow = w.eval('IDX').boards.all[0];
-ok(pts.length >= 20 && pts.every((v) => /^([+−]\d\.\d|[+−]\d{2,3}|0)$/.test(v)) && pts[0] === signed(topRow.gva), `wins are whole from ten and to one decimal under it (${pts.slice(0, 4).join(' ')})`);
-if (topRow.best) ok(d.querySelector('#lb tr.link .bw').textContent.includes(topRow.best.slice(0, 40)), 'each row names his best and worst move');
+const topRow = w.eval('IDX').boards.all.slice().sort((a, b) => HS(b) - HS(a))[0];
+ok(pts.length >= 20 && pts.every((v) => /^([+−]\d\.\d|[+−]\d{2,3}|0)$/.test(v)) && pts[0] === signed(HALF ? topRow.turned_out[0] : topRow.gva), `wins are whole from ten and to one decimal under it (${pts.slice(0, 4).join(' ')})`);
+if (HALF) { tap(d.querySelector('#homeHow [data-v="both"]')); if (w.eval('IDX').boards.all[0].best) ok(d.querySelector('#homeBoard tr.link .bw').textContent.includes(w.eval('IDX').boards.all[0].best.slice(0, 40)), 'blended, each row names his best and worst move'); tap(d.querySelector('#homeHow [data-v="turned_out"]')); }
 // everyone in office is ranked, a short job says how long it is, and the two other Leaders views open at their own addresses
 const act = w.eval('IDX').boards.active, inOffice = w.eval('IDX').people.flatMap((p) => p.spells).filter((s) => s.active).length;
 ok(act.length === inOffice && act.some((r) => r.short), `every GM in office is ranked (${act.length})`);
 const shorts = w.eval('IDX').boards.all.filter((r) => r.short).length;
-ok(shorts > 0 && d.querySelectorAll('#lb .short').length === shorts, `every job under two finished seasons says how long it is (${shorts})`);
-tap(d.querySelector('#ltabs [data-v="skills"]')); await wait(100);
-const sk = w.eval('IDX').skills[d.getElementById('skillSel').value];
-ok(w.location.hash === '#leaders-skills' && d.getElementById('l-rank').hidden && d.querySelector('#skillBoard .gl').textContent === sk.rows[0].name, `By skill opens on the best (${sk.rows[0].name})`);
+ok(shorts > 0 && d.querySelectorAll('#homeBoard .short').length === shorts, `every job under two finished seasons says how long it is (${shorts})`);
+// Leaders: a card for every skill, each with its best three; the overall rankings are the front page's alone. No drop-down: it opened blank for Adam (B599)
+w.location.hash = 'leaders'; await wait(100);
+const SK = w.eval('SKILLS'), cardsOf = [...d.querySelectorAll('#skGrid .skc')], shownSkills = SK.filter((k) => w.eval('IDX').skills[k[0]]);
+ok(!d.querySelector('select'), 'no drop-down menu anywhere on the page');
+ok(shownSkills.length === Object.keys(w.eval('IDX').skills).length && cardsOf.length === shownSkills.length && cardsOf.every((c, i) => c.querySelector('h3').textContent.trim() && c.querySelector('p').textContent.length > 20 && [...c.querySelectorAll('.skr .sn')].map((x) => x.firstChild.textContent).join() === w.eval('IDX').skills[shownSkills[i][0]].rows.slice(0, 3).map((r) => r.name).join()), `every skill has a card that says what it is and names its best three (${cardsOf.length})`);
+tap(d.querySelector('#skWho [data-v="active"]')); ok([...d.querySelectorAll('#skGrid .skc')].every((c, i) => { const L = w.eval('IDX').skills[shownSkills[i][0]].rows.filter((r) => r.active); return c.querySelectorAll('.skr').length === Math.min(3, L.length) && (!L.length || c.querySelector('.sn').firstChild.textContent === L[0].name); }), 'and the same for GMs in office');
+tap(d.querySelector('#skWho [data-v="all"]'));
+w.location.hash = d.querySelector('#skGrid .skm').getAttribute('href').slice(1); await wait(100);
+const sk = w.eval('IDX').skills[SK[0][0]];
+ok(d.getElementById('skGrid').hidden && !d.getElementById('skOne').hidden && d.querySelector('#skillBoard .gl').textContent === sk.rows[0].name && d.getElementById('skName').textContent.includes(SK[0][2]), `one skill opens whole, best first (${sk.rows[0].name})`);
 tap(d.querySelector('#skEnd [data-v="worst"]'));
 ok(d.querySelector('#skillBoard .gl').textContent === sk.rows[sk.rows.length - 1].name, 'and turns over to the worst');
 tap(d.getElementById('skMore'));
 ok(d.querySelectorAll('#skillBoard .lr').length === sk.rows.length, `and shows all ${sk.rows.length}`);
+w.location.hash = 'leaders-skills'; await wait(100); ok(!d.getElementById('skGrid').hidden, 'the old address of By skill still opens');
 tap(d.querySelector('#ltabs [data-v="trades"]')); await wait(100);
 const tr0 = w.eval('IDX').skills.trades.rows.filter((r) => r.n >= 20 && r.at_time != null && r.active).sort((a, b) => b.value / b.seasons - a.value / a.seasons)[0];
 ok(w.location.hash === '#leaders-trades' && d.querySelector('#callsList .gl').textContent === tr0.name && d.querySelectorAll('#callsList .lr:first-child .db').length === 2, `Trades lists who came out ahead first, both grades (${tr0.name})`);
@@ -260,8 +262,9 @@ const shownPanes = () => [...d.querySelectorAll('.pane')].filter((p) => !p.hidde
 ok(shownPanes().join() === 'p-over', `a card opens on its overview, one tab at a time (${shownPanes()})`);
 const G = w.eval('CUR'), S = G.spells[w.eval('SPELL')];
 const sumText = d.getElementById('sum').textContent, whole = (v) => Math.abs(Math.round(v)).toLocaleString('en-US'), draftLuck = S.pick_luck ? S.pick_luck['0.05'] : 0, spent = S.payroll || 0;
-ok([S.produced_margin_adj, S.left['0.05'], -S.inherited['0.05'], ...(S.pick_luck ? [-draftLuck] : []), ...(S.payroll == null ? [] : [-spent]), S.gm_value_added['0.05']].every((v) => sumText.includes(signed(v))), 'the sum shows what he won, left, took over, his luck in the draft, his payroll and the total, in wins');
-ok(Math.abs(S.produced_margin_adj + S.left['0.05'] - S.inherited['0.05'] - draftLuck - spent - S.gm_value_added['0.05']) < 1, 'and its parts add up to the total');
+const VS0 = w.eval('seen')(S);
+ok([S.produced_margin_adj, VS0.left, -VS0.inherited, ...(S.pick_luck ? [-draftLuck] : []), ...(S.payroll == null ? [] : [-spent]), VS0.gva].every((v) => sumText.includes(signed(v))), 'the sum shows what he won, left, took over, his luck in the draft, his payroll and the total, in wins');
+ok(Math.abs(S.produced_margin_adj + VS0.left - VS0.inherited - draftLuck - spent - VS0.gva) < 1 && (!HALF || VS0.gva === S.gm_value_added_turned_out['0.05']), 'and its parts add up to the total, which is the number the board shows');
 if (S.top_moves) {
   const pinned = [...d.querySelectorAll('#port .pinm')], listed = [...d.querySelectorAll('#bw .mv')];
   ok(pinned.length === listed.length && listed.length === 6 && S.top_moves.best.every((m) => m.points || m.titles) && [...S.top_moves.best, ...S.top_moves.worst].every((m) => d.getElementById('bw').textContent.includes(signed(m.points))), `every numbered mark on the chart is a move in the list (${pinned.length})`);
@@ -305,7 +308,7 @@ const inCharge = w.eval('IDX').boards.active, nx = inCharge[inCharge.findIndex((
 ok(!d.getElementById('compare').hidden && d.getElementById('card').hidden && V[0].g.name === 'Sam Presti' && V[1].file === nx.file, `it opens on him and the next on the board (${V[1].g.name})`);
 V = await versus('compare=prestsa99x,moreyda99x');
 const rowOf = (name) => [...d.querySelectorAll('#vsRows .vr')].find((r) => r.querySelector('.name').textContent.replace(/\s*i$/, '').trim() === name), vals = (name) => text('.vc .rv', rowOf(name));
-const wants = { 'Wins added': (x) => signed(x.gm_value_added['0.05']), ...(w.eval('IDX').boards.all[0].turned_out ? { 'His moves, at the time': (x) => signed(x.on_the_day.points) } : {}), Drafting: (x) => signed(x.detail.drafting.over_slot / x.seasons), 'Trades, at the time': (x) => signed(x.detail.trades.at_time / x.seasons),
+const wants = { 'Wins added': (x) => signed(HALF ? x.gm_value_added_turned_out['0.05'] : x.gm_value_added['0.05']), ...(w.eval('IDX').boards.all[0].turned_out ? { 'His moves, at the time': (x) => signed(x.on_the_day.points) } : {}), Drafting: (x) => signed(x.detail.drafting.over_slot / x.seasons), 'Trades, at the time': (x) => signed(x.detail.trades.at_time / x.seasons),
   'Trades, turned out': (x) => signed(x.detail.trades.turned_out / x.seasons), 'Free agency': (x) => signed((x.detail.free_agency.stars + x.detail.free_agency.role) / x.seasons), 'Seasons in charge': (x) => x.seasons.toFixed(1), 'Roster and picks on day one': (x) => inWins(x.inherited['0.05']) };
 for (const [k, f] of Object.entries(wants)) ok(vals(k).join() === V.map((x) => f(x.s)).join(), `side by side, ${k.toLowerCase()}: both figures are the cards' own (${vals(k).join(' and ')})`);
 ok(['Trades, after pay', 'Titles won', 'Market', 'Seasons in the top ten'].every(rowOf) && /under|going|projection/.test(d.getElementById('vsNote').textContent), 'after pay, titles, the market and the season ranks are there, and a finished job beside one still going says so');

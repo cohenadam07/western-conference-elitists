@@ -56,9 +56,10 @@ function versus() {
   const top10 = each((s) => { const L = done(s); return L.length ? { n: L.filter((r) => r.rank <= 10).length / L.length, v: `${L.filter((r) => r.rank <= 10).length} of ${L.length}`, t: ((q) => `best ${ord(q.rank)}, ${seasonOf(q.season)}`)(L.reduce((p, r) => (r.rank <= p.rank ? r : p))) } : { v: '—', t: 'no finished season' }; });
   const G = [
     ['Where the jobs rank', `Percentiles are against ${poolOf('all')}. The top line ranks the two together.`,
-      row('Overall', 'blended', each((s, i, x) => { const B = IDX.boards.all, at = B.findIndex((r) => r.file === x.file && r.team === s.team && r.start === s.start) + 1; return at ? { n: -at, v: ord(at), t: `of ${B.length} GM jobs` } : { v: 'Not ranked', t: '' }; })) +
-      row('Wins added', 'gva', each((s) => rank(s.pct_all, sgn(s.gm_value_added[K]), `${sgn(s.gm_value_added_per_season)} a season`))) +
-      row('Titles added', 'titles_added', each((s) => rank(s.pct_titles, tt(s.titles_added), ''))) +
+      row(halves() ? 'Rank, in hindsight' : 'Rank', 'blended', each((s, i, x) => { const q = standing(x.file, s, HOW0()); return q ? { n: -q.n, v: ord(q.n), t: `of ${q.of} GM jobs` } : { v: 'Not ranked', t: '' }; })) +
+      row('Wins added', halves() ? 'gva_turned_out' : 'gva', each((s, i, x) => rank((standing(x.file, s, HOW0(), 'all', 'points') || {}).pct, sgn(seen(s).gva), `${sgn(seen(s).gva / Math.max(s.seasons, 0.25))} a season`))) +
+      row('Titles added', halves() ? 'titles_turned_out' : 'titles_added', each((s, i, x) => rank((standing(x.file, s, HOW0(), 'all', 'titles') || {}).pct, tt(seen(s).titles), ''))) +
+      (halves() ? row('Rank, blended', 'gva', each((s, i, x) => { const q = standing(x.file, s, 'both'); return q ? { n: -q.n, v: ord(q.n), t: `of ${q.of} GM jobs` } : { v: 'Not ranked', t: '' }; })) + row('Rank, at the time', 'moves_then', each((s, i, x) => { const q = standing(x.file, s, 'at_time'); return q ? { n: -q.n, v: ord(q.n), t: `of ${q.of} that can be ranked` } : { v: 'Not ranked', t: 'too many moves before projections begin' }; })) : '') +
       (each((s) => s.on_the_day).every((o) => o) ? row('His moves, at the time', 'moves_then', each((s) => (s.on_the_day.ranked ? { n: s.on_the_day.points, v: sgn(s.on_the_day.points), t: 'as projected that day' } : { v: '—', t: 'too many before projections begin' }))) : '') +
       row('Seasons in the top ten', 'season_rank', top10)],
     ['Where the value came from', 'Wins a season. On the lines, each grey mark is one GM job of two or more seasons and the dashes are zero.',

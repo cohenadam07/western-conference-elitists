@@ -39,7 +39,7 @@ for (const width of [375, 768, 1280]) {
   const page = await browser.newPage({ viewport: { width, height: width < 600 ? 812 : 900 } })
   page.on('pageerror', (e) => errors.push(`${width}: ${e.message}`))
   await page.route('**/*', serve)
-  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#lb'], ['leaders by skill', '#leaders-skills', '#skillBoard'], ['leaders, trades', '#leaders-trades', '#callsList'], ['trade web', '#web', '#webCard'], ['trade web, a team', '#web=BOS', '#webCard'], ['trade web, a chain', '#web=BOS&chain=1', '#webCard'], ['a GM card (Jerry Krause)', '#g=krausje99x&tab=log', '#log']]) {
+  for (const [where, hash, sel] of [['home', '', '#homeBoard table.t'], ['leaders', '#leaders', '#skGrid .skc'], ['leaders by skill', '#leaders=drafting', '#skillBoard .lr'], ['leaders, trades', '#leaders-trades', '#callsList'], ['trade web', '#web', '#webCard'], ['trade web, a team', '#web=BOS', '#webCard'], ['trade web, a chain', '#web=BOS&chain=1', '#webCard'], ['a GM card (Jerry Krause)', '#g=krausje99x&tab=log', '#log']]) {
     await page.goto('http://gm.test/gm-savant.html' + hash)
     await page.waitForSelector(`${sel} .gl, ${sel} tr td, ${sel} .fl, ${sel} .tr`, { timeout: 15000 }).catch(() => null)
     await page.waitForTimeout(400)
@@ -100,9 +100,9 @@ for (const width of [375, 768, 1280]) {
     }
     // Adam, Dec 21 2026 ("weird scrolling, not enough room for your finger"): Leaders never scrolls sideways at any width, and on a phone no
     // table does; what a phone shows is readable (12px or more) and can be tapped (40px or more)
-    // the switch for how GMs are graded (Dec 29 2026): its other places fit in the panel at every width, on both boards
-    if (where === 'home' || where === 'leaders') {
-      const k = where === 'home' ? 'home' : 'lb'
+    // the switch for how GMs are graded (Dec 29 2026): its other places fit in the panel at every width
+    if (where === 'home') {
+      const k = 'home'
       for (const how of ['at_time', 'turned_out', 'both']) {
         await page.click(`#${k}How [data-v="${how}"]`)
         const q = await page.evaluate(([k, how, sel]) => { const t = document.querySelector(sel), W = window.innerWidth, p = t.closest('.col').getBoundingClientRect(), alt = [...t.querySelectorAll('.alt')], segs = [...document.querySelectorAll(`#${k}Seg, #${k}How, #${k}Metric`)]
@@ -119,7 +119,7 @@ for (const width of [375, 768, 1280]) {
         return { side: all.filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth + 1).length,
           off: all.filter((el) => !el.closest('svg') && own(el) && (el.getBoundingClientRect().right > W + 1 || el.getBoundingClientRect().left < -1)).length,
           tiny: all.filter((el) => own(el) && !el.closest('svg, .ib, sup') && parseFloat(getComputedStyle(el).fontSize) < 12).map((el) => el.className || el.tagName).slice(0, 4),
-          small: [...document.querySelectorAll('.ltabs button, .seg button, .more, .pick select, .fold summary, #lbBlend, .rm')].filter((x) => seen(x) && x.getBoundingClientRect().height < (W < 641 ? 40 : 34)).map((x) => x.id || x.className || x.textContent) }
+          small: [...document.querySelectorAll('.ltabs button, .seg button, .more, .skm, .skr, .back, .zc-c button, .fold summary, #homeBlend, .rm')].filter((x) => seen(x) && x.getBoundingClientRect().height < (W < 641 ? 40 : 34)).map((x) => x.id || x.className || x.textContent) }
       }, sel)
       ok(!m.side && !m.off, `${width}px, ${where}: nothing scrolls sideways or runs off the screen (${m.side} scrollers, ${m.off} cut off)`)
       ok(!m.tiny.length, `${width}px, ${where}: all text is 12px or more (${m.tiny.join(', ') || 'none smaller'})`)
@@ -206,6 +206,35 @@ for (const width of [375, 1280]) {
   ok(zoomed && wide <= 0, `${width}px, trade web: zooms in inside its own frame`)
   await page.click('#webOut'); await page.waitForTimeout(900)
   ok(!(await near())[0] && Math.abs((await near())[1] - y) < 200, `${width}px, trade web: zooms back out to the whole picture`)
+  // one tap out of a player's trades (Adam, Dec 29 2026: "now I'm kind of stuck in this Trey Murphy world")
+  await page.click('#webCard .fl[data-a]'); await page.waitForTimeout(700)
+  const inside = await page.evaluate(() => [location.hash.startsWith('#web&p='), !document.getElementById('webReset').hidden, document.getElementById('webReset').getBoundingClientRect().height])
+  await page.click('#webReset'); await page.waitForTimeout(900)
+  ok(inside[0] && inside[1] && inside[2] >= 40 && await page.evaluate(() => location.hash === '#web' && document.getElementById('webReset').hidden && !!document.querySelector('#webCard .chain')), `${width}px, trade web: following a player shows Reset, and one press goes back to the whole web`)
+  await page.close()
+}
+
+// The charts to move around in (Dec 29 2026): dots stay in the frame, zoom in and back, a tap opens a card that fits, full screen fills it and closes
+for (const width of [375, 1280]) for (const [hash, id] of [['#g=prestsa99x&tab=draft', 'dc'], ['#g=prestsa99x&tab=trades', 'ts'], ['#leaders-trades', 'cs']]) {
+  const page = await browser.newPage({ viewport: { width, height: 860 } })
+  page.on('pageerror', (e) => errors.push(`${id} ${width}: ${e.message}`))
+  await page.route('**/*', serve)
+  await page.goto('http://gm.test/gm-savant.html' + hash)
+  await page.waitForSelector(`#${id} .dot`); await page.waitForTimeout(300)
+  const at = () => page.evaluate((id) => { const b = document.querySelector(`#${id} .zc-b`).getBoundingClientRect(), D = [...document.querySelectorAll(`#${id} .dot`)].map((g) => g.getBoundingClientRect()), T = document.querySelector(`#${id} .zt`), t = T.getBoundingClientRect()
+    return { in: D.filter((q) => q.left >= b.left - 1 && q.right <= b.right + 1 && q.top >= b.top - 1 && q.bottom <= b.bottom + 1).length, n: D.length, w: Math.max(...D.map((q) => q.width)), tip: !T.hidden && t.left >= b.left - 1 && t.right <= b.right + 1 && T.textContent.length > 15 && t.height > 60, box: [b.width, b.height], names: document.querySelectorAll(`#${id} .zn`).length, side: document.scrollingElement.scrollWidth - innerWidth } }, id)
+  const a0 = await at()
+  await page.locator(`#${id} [data-z="in"]`).scrollIntoViewIfNeeded()
+  await page.click(`#${id} [data-z="in"]`); await page.click(`#${id} [data-z="in"]`); await page.waitForTimeout(900); const a1 = await at()
+  await page.click(`#${id} [data-z="home"]`); await page.waitForTimeout(900); const a2 = await at()
+  await page.evaluate((id) => document.querySelector(`#${id} .zc-b`).scrollIntoView({ block: 'center' }), id); await page.waitForTimeout(150)
+  const p = await page.evaluate((id) => { const g = [...document.querySelectorAll(`#${id} .dot`)].pop().getBoundingClientRect(); return [g.x + g.width / 2, g.y + g.height / 2] }, id)
+  await page.mouse.click(...p); await page.waitForTimeout(200); const a3 = await at()
+  await page.click(`#${id} [data-z="full"]`); await page.waitForTimeout(300); const a4 = await at()
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300); const a5 = await at()
+  ok(a0.in === a0.n && a0.n > 5 && a0.names >= 3 && a2.in === a0.n && a1.in < a1.n && a1.w > a0.w, `${width}px, #${id}: every dot starts in the frame, zoom goes in and Reset comes back (${a0.n} dots, ${a0.names} names, ${a1.in} left when zoomed)`)
+  ok(a3.tip && a0.side <= 0 && a3.side <= 0, `${width}px, #${id}: a tap on a dot opens its card, inside the chart`)
+  ok(a4.box[0] > width - 40 && a4.box[1] > 650 && Math.abs(a5.box[1] - a0.box[1]) < 2, `${width}px, #${id}: full screen fills it, Escape closes it (${a4.box.map(Math.round)})`)
   await page.close()
 }
 

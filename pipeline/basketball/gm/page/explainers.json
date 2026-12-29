@@ -1,6 +1,6 @@
 {
  "gva": {
-  "title": "Wins added",
+  "title": "Wins added, blended",
   "what": "How many more wins a GM was worth to his team than an average GM in the same chair. The connector and the Data Room call it GM Value Added and count it in points, {{points_per_win}} to a win.",
   "how": "Five parts, added up. What his teams won above an average team while he ran them. Plus the players and picks he left, minus the ones he took over: everything on the books that day, ten seasons ahead, each season worth 5% less than the one before and counted by the chance the team still has the player. Past the deal a player was on, only what he gives beyond his next pay counts, because that deal is charged to whoever signs it. Each of those counts half as it looked that day and half as it turned out. (A GM still in office has handed nothing on, so what he holds today is on projection.) Minus his luck in the draft: the lottery, and picks any GM would have made. Minus what the contracts he signed cost above the league's average, from 2005-06; spending below it adds to his score. The half is a choice. Judged only on hindsight, a GM gets credit for what his successor did with a player; judged only on the day, he gets none for seeing what others missed. We tested every weight on how 126 people's later moves went and none was better than another. The 5% is a choice too.",
   "data": "Team scoring margins from every game since 1979-80, player value, our projection and pick models, and a ledger of every transaction (Basketball-Reference, ESPN, NBA.com, press).",
@@ -343,9 +343,9 @@
   "limits": "Inferred from roster needs: nothing here says what the front office intended. Positions are coarse, and a roster's need can change by trade before the season starts."
  },
  "blended": {
-  "title": "Overall",
+  "title": "The ranking score",
   "what": "The number GMs are ranked on: wins and titles together.",
-  "how": "Wins added, plus {{wins_per_title}} wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider on Leaders changes the rate.",
+  "how": "Wins added, plus {{wins_per_title}} wins for each title added. At that rate wins and titles each make half of the spread across every GM job since 1979-80, so neither drowns out the other. The slider under the rankings changes the rate. In hindsight and At the time use the same rate on their own numbers.",
   "data": "Wins added and titles added.",
   "limits": "The rate is a choice, not a measurement: it says how much a title is worth against regular-season strength, and reasonable people differ. Move the slider to see how much the order depends on it."
  },
@@ -357,7 +357,7 @@
   "limits": "It is a choice, not a measurement. Move the slider to see how much the order depends on it."
  },
  "titles_added": {
-  "title": "Titles added",
+  "title": "Titles added, blended",
   "what": "The same sum as wins added, counted in titles.",
   "how": "While he ran the team, each season's titles minus an average team's share (one divided by the number of teams). A season counts half as won and half as the model rated its chance. Plus the titles of the roster he left, minus those of the roster he took over (those players' share of the team's value times the season's titles, ten seasons ahead, half as it looked and half as it turned out), minus the titles of his luck in the draft.",
   "data": "Every season since 1979-80 simulated on its real schedule, seeding, play-in and bracket ({{title_seasons}}): the regular season from the luck-adjusted strength the wins use; the playoffs from each team's raw scoring margin blended with its preseason projection, which beat the luck-adjusted rating and every other version tested out of sample. The season under way: the same simulation the Value tab on NBA Savant uses, from playing out the rest of the schedule and the playoffs 20,000 times. On December 20 of the last 20 seasons it gave the eventual champion a better chance than our own curve did, on average, though 20 champions are too few to be sure. For seasons to come, a curve of title chance against projected strength fit on earlier seasons.",
@@ -392,9 +392,9 @@
   "limits": "Before about 2000 there are too few earlier seasons to fit a curve, so the first one we could fit is used. Projections a few seasons out say little about titles."
  },
  "titles_turned_out": {
-  "title": "Titles added, as it turned out",
-  "what": "The same sum, with what he took over and left judged wholly on hindsight.",
-  "how": "The titles of the seasons those players and picks went on to give the team, each man by his share of its value that season: half as won, half as the chance the team had. Seasons still ahead are projected. His luck in the draft comes off, as in Titles added, which is the average of this and the same sum at the time.",
+  "title": "Titles added, in hindsight",
+  "what": "Championships added against an average GM, with what he took over and left judged on what became of it.",
+  "how": "The titles of the seasons those players and picks went on to give the team, each man by his share of its value that season: half as won, half as the chance the team had. Seasons still ahead are projected. His luck in the draft comes off, and Blended is the average of this and the same sum with the rosters as projected.",
   "data": "Every season since 1979-80 as it was played, and the title curve for the seasons ahead.",
   "limits": "A GM gets credit here for titles his successors won with his players."
  },
@@ -532,9 +532,9 @@
   "limits": "For seasons to come, the salary cap is the league's projection, and after that it grows at the yearly rate of the last ten. For some older deals the signing day is not on file, and the July before the new pay began is used. Seasons before 2005-06 are not charged, because salaries are not on file. In a few seasons a player or two at the end of the bench has no salary on file, which makes that payroll slightly low. Luxury tax is not in it."
  },
  "gva_turned_out": {
-  "title": "All as it turned out",
-  "what": "Wins added with what he took over and left judged wholly on hindsight.",
-  "how": "What his teams won above an average team, plus what the team went on to get from what he left, minus what it went on to get from what he took over. Payroll and his luck in the draft come off, as in Wins added, which is the average of this and the same sum as it looked at the time.",
+  "title": "Wins added, in hindsight",
+  "what": "How many more wins a GM was worth to his team than an average GM in the same chair, with what he took over and left judged on what became of it. This is the number every page opens on.",
+  "how": "What his teams won above an average team, plus what the team went on to get from what he left, minus what it went on to get from what he took over. Seasons after those days count 5% less a year. Payroll above the league's average comes off, and so does his luck in the draft. Blended is the average of this and the same sum as the rosters were projected on the day.",
   "data": "As Wins added.",
   "limits": "A GM gets credit here for what his successors did with his players. Seasons not played yet are projected."
  }

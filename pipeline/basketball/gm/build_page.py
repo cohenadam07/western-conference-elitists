@@ -139,7 +139,7 @@ CHANGELOG = [
      'Player value: every grade now counts players on the same rating as the Value tab, his box score plus what his lineups did beyond it. Added up by team it goes with results far more closely than before (correlation .97 against .80). '
      'Forecasts: what a player is expected to give now reads his room to grow, how much runs through him, serious injuries, the games he has missed, how little he has played, and what he is giving this season. Values as of today had left out the season being played. '
      'Draft picks: a drafted player\'s first contract is part of the pick, not a second grade. A pick the league has frozen because its team ended a season over the second apron says so. '
-     'The front page and Leaders have a new switch: rank every GM at the time (each trade, pick and contract as our models projected it that day, with nothing that came after), on how it turned out, or overall (the score, as before). '
+     'The rankings now open in hindsight: what his teams won, and what became of the players he took over and left. A switch ranks every GM at the time (each trade, pick and contract as our models projected it that day, with nothing that came after) or blended (the score, as before). '
      'Small samples: a grade that leaned on a player who had barely played says so.'),
 ]
 K = '0.05'
