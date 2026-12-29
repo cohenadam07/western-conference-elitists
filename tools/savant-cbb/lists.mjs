@@ -61,6 +61,11 @@ test('every team number the page has is on a tab, once', () => {
   assert.deepEqual([...on].sort(), Object.keys(TC).sort())
 })
 
+/* B586: a missing photo called a function that a handler in the tag can't reach, so the logo never came */
+test('no handler written into a tag calls one of the page’s own functions', () => {
+  for (const m of html.matchAll(/\son(?:error|click|load|change|input)="([^"]*)"/g)) assert.match(m[1], /^this\.remove\(\)$/, m[1])
+})
+
 /* Dec 28, 2026: a helper went out with the page that held it, and every team page stopped loading. Nothing else here runs the page. */
 test('every name the page uses is there', () => {
   const have = new Set('window document location history fetch console setTimeout clearTimeout requestAnimationFrame matchMedia performance navigator localStorage sessionStorage getComputedStyle addEventListener innerWidth innerHeight scrollTo scrollY HTMLDialogElement ResizeObserver IntersectionObserver CSS undefined arguments wceLoad'.split(' ')), used = new Map()

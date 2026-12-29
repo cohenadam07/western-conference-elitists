@@ -605,7 +605,7 @@ document.addEventListener('change',function(e){
   if(id==='pool'){S.pool=v;render();}
   if(id==='hseason'){S.season=v;render();}
   if(id==='mview'){S.mview=v;S.msort=null;S.tmore=false;render();}
-  if(id==='mwho'||id==='trl'){S[id]=v;S.tmore=false;render();}
+  if(id==='mwho'||id==='trl'){S[id]=v;S.tmore=false;if(id==='mwho'&&v==='bubble')S.msort='in';render();}
   if(id==='pseason'||id==='tseason'){var at=location.hash.split('/');location.hash=at[0]+'/'+v+(at[2]?'/'+at[2]:'');}   // the same tab, another season
   if(id==='rkey'||id==='rpos'||id==='rconf'){S[id]=v;S.rmore=null;render();}
   if(id==='tview'){S.tview[location.hash.slice(1)]=+v;S.tsort=null;render();}
