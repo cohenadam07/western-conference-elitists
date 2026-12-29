@@ -1,7 +1,7 @@
 // What is true today, for the homepage tiles (src/components/Gateway.jsx).
 //
 // Each tile used to carry a drawing with made-up bars. Now each one shows a real, current fact
-// from the tool it opens: who is on the All-Savant or All-American 1st Team so far, the next UFC card, the
+// from the tool it opens: who is on the All-Savant 1st Team so far, the next UFC card, the
 // playoff field if the season ended today. The facts are gathered here at build time from the
 // same files in public/ that the tools read, so a tile can never say something its tool does not.
 // The site rebuilds several times a day (deploy-batch.yml), so the facts keep up on their own.
@@ -74,7 +74,7 @@ export function ufc(root, now = new Date()) {
   return { label: 'Next card', date: c.date, text: `${main[0].name} vs. ${main[1].name}`, sub: where }
 }
 
-// CBB Savant: the All-American 1st Team as it stands in the season being played, picked by the page's own code
+// CBB Savant: the All-Savant 1st Team as it stands in the season being played, picked by the page's own code
 // (public/savant-cbb.js, allAmericans) from the season's own table. (Early in a season the page itself still opens on
 // last season; the tile does not follow it there.)
 export function cbb(root) {
@@ -84,7 +84,7 @@ export function cbb(root) {
   if (!first?.length) return null
   const rows = [...first].sort((x, y) => y.total - x.total).map((r) => ({ name: d.players[r.i][M.COL.name], value: r.total, show: String(Math.round(r.total)) }))
   const final = !!idx.seasons?.find((s) => s.season === season)?.final
-  return { label: final ? 'Our All-American 1st Team' : 'Our All-American 1st Team so far', unit: 'Savant value at his position', season, through: final ? null : d.through, rows }
+  return { label: final ? 'All-Savant 1st Team' : 'All-Savant 1st Team so far', unit: 'Savant value at his position', season, through: final ? null : d.through, rows }
 }
 
 // International Savant: the top teams by adjusted net rating in the first league its registry lists,

@@ -24,7 +24,7 @@ function vCompare(ida,sa,idb,sb){
     var tag=same?[shortSn(X[0].s),shortSn(X[1].s)]:[ini(X[0].name),ini(X[1].name)];if(!same&&tag[0]===tag[1])tag=X.map(function(x){return M.surname(x.name).slice(0,3).toUpperCase();});
     var who=same?[X[0].s,X[1].s]:X.map(function(x){return M.surname(x.name);});if(!same&&who[0]===who[1])who=X.map(function(x){return x.name;});
     document.body.dataset.list=1;
-    var h='<div class="ap wide"><header class="lhd gls"><h1>Compare</h1><p>Any two player seasons since 2009-10, or one player against his own past.</p></header><div class="csides">'+X.map(function(x,k){
+    var h='<div class="ap wide">'+backFromCard()+'<header class="lhd gls"><h1>Compare</h1><p>Any two player seasons since 2009-10, or one player against his own past.</p></header><div class="csides">'+X.map(function(x,k){
       return '<section class="lst cside"><div class="lens" aria-hidden="true"><i></i></div><a class="csw" href="#player-'+esc(x.id)+'/'+esc(x.s)+'">'+photo(x.p)+'<span><b>'+esc(x.name)+'</b><small>'+whoMeta(x.p)+'</small></span></a><div class="flt">'+seasonPick('cs'+k,x.have.slice().reverse(),x.s)+'<span class="cq"><label class="vh" for="cq'+k+'">Change this player</label><input type="search" id="cq'+k+'" data-cq="'+k+'" placeholder="Change player" autocomplete="off"><ul class="results" hidden></ul></span></div></section>';}).join('')+'</div>';
     /* quick picks: his own other seasons, then the best man at his position */
     var self=X[0].have.filter(function(s){return s!==X[0].s&&!(same&&s===X[1].s);}).reverse().slice(0,4).map(function(s){return '<a class="cap" href="'+cmpHref(X[0],{id:X[0].id,s:s})+'">His '+esc(s)+'</a>';});
@@ -43,7 +43,7 @@ function vCompare(ida,sa,idb,sb){
     if(gaps.length)h+='<div class="cols two">'+[0,1].map(function(k){return '<section class="card"><div class="hd"><h2>'+(same?'Better in '+esc(who[k]):esc(who[k])+' is better at')+'</h2></div>'+(ahead[k].length?'<ul class="gapl">'+ahead[k].map(function(x){return '<li><span>'+esc(x.s.label)+'</span><b>'+esc(X[k].R[x.s.key].shown)+'</b><small>to '+esc(X[1-k].R[x.s.key].shown)+'</small></li>';}).join('')+'</ul>':empty('Nothing by 10 percentile spots or more.'))+'</section>';}).join('')+'</div>';
     /* every percentile */
     h+='<section class="card full"><div class="hd"><h2>Every percentile</h2><span class="meta keep">Each against D1 players at his position in his own season'+(S.adj?', opponent adjusted where the stat has it':', not adjusted for opponents')+'</span></div><div class="ctrls">'+seg('adj',[[1,'Adjusted'],[0,'Raw']],S.adj?1:0,'Opponent adjustment')+'</div>'+legend();
-    REG.groups.forEach(function(g){var ss=REG.stats.filter(function(s){return s.group===g&&X[0].R[s.key].pct!=null&&X[1].R[s.key].pct!=null;});if(!ss.length)return;
+    REG.groups.forEach(function(g){var ss=REG.stats.filter(function(s){return s.group===g&&!shaky(s)&&X[0].R[s.key].pct!=null&&X[1].R[s.key].pct!=null;});if(!ss.length)return;
       h+='<div class="grp"><h3>'+esc(g)+(g==='Context'?'<small>CONTEXT: how much, not how good</small>':'')+'</h3>'+ss.map(function(s){return exRow(s.key,'pr cmp','<div class="pl"><span class="xn">'+esc(s.label)+'</span></div><div class="bars">'+X.map(function(x,k){return '<b>'+esc(tag[k])+'</b>'+bar(x.R[s.key],s.label,'md',same?x.s:x.name);}).join('')+'</div><div class="pv"><span>'+esc(X[0].R[s.key].shown)+'</span><span>'+esc(X[1].R[s.key].shown)+'</span></div>');}).join('')+'</div>';});
     return {html:h+'</section></div>',cur:'compare'};
   });

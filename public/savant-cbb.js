@@ -34,7 +34,15 @@
   }
   const hasAdj = (doc, key) => !!(doc.values[key] && doc.values[key].a)
 
-  const POOLS = { pos: 'position', all: 'all', hm: 'high-major', conf: 'conference', age: 'age' }
+  const POOLS = { pos: 'position', all: 'all', hm: 'high-major', conf: 'conference', cls: 'class', age: 'age' }
+  /* a class in words: one, more than one, and in front of a position ("freshman guards") */
+  const CLASS = { Fr: ['freshman', 'freshmen', 'freshman'], So: ['sophomore', 'sophomores', 'sophomore'], Jr: ['junior', 'juniors', 'junior'], Sr: ['senior', 'seniors', 'senior'], Gr: ['graduate', 'graduates', 'graduate'] }
+  /* His age on Feb 1, or null where nobody has his birthdate. T-Rank's file, which most ages come from, fills a missing birthdate with
+     October 15 of the year his class suggests, so those men are all exactly .30 past a birthday: 23 of 1,040 ages in 2017-18, 3,477 of
+     4,895 in 2025-26, against about 1 in 100 in the seasons before. A stand-in says his class again, not his age, and is not shown as
+     one. The few men really born that week read as not on file. */
+  const AGE_STANDIN_FROM = '2017-18'
+  const ageOf = (p, season) => (!ok(p[COL.age]) || (season >= AGE_STANDIN_FROM && Math.round(100 * p[COL.age]) % 100 === 30) ? null : p[COL.age])
   const plural = { Guard: 'guards', Wing: 'wings', Forward: 'forwards', Center: 'centers', Big: 'bigs' } // Big: tables from before Dec 2026
 
   /* The qualified players a percentile is against. A pool under the floor widens, and says so. */
@@ -47,11 +55,13 @@
       pos: (j) => P[j][COL.pos] === me[COL.pos],
       hm: (j) => reg.high_major.includes(String(P[j][COL.conf])),
       conf: (j) => P[j][COL.conf] === me[COL.conf],
+      cls: (j) => P[j][COL.cls] === me[COL.cls],
       age: (j) => ok(me[COL.age]) && ok(P[j][COL.age]) && Math.abs(P[j][COL.age] - me[COL.age]) <= 0.5,
     }
     let ids = qual.filter(f[name] || f.pos)
     let used = name
     if (name === 'age' && !ok(me[COL.age])) return { ids: qual.filter(f.pos), name: 'pos', widened: 'no birthdate on file, so no same-age pool' }
+    if (name === 'cls' && !CLASS[me[COL.cls]]) return { ids: qual.filter(f.pos), name: 'pos', widened: 'no class on file, so against his position' }
     if (name === 'pos' && !me[COL.pos]) return { ids: qual, name: 'all', widened: 'no position on file, so against all of D1' }
     if (ids.length < reg.min_pool) {
       const wider = name === 'pos' ? 'all' : 'pos'
@@ -63,7 +73,7 @@
 
   function poolLabel(pool_, player, { adj, season, conf }) {
     const pos = plural[player[COL.pos]] || 'players'
-    const who = { pos: `D1 ${pos}`, all: 'all D1 players', hm: 'high-major players', conf: `${conf || 'conference'} players`, age: 'D1 players within half a year of age' }[pool_.name]
+    const who = { pos: `D1 ${pos}`, all: 'all D1 players', hm: 'high-major players', conf: `${conf || 'conference'} players`, cls: `D1 ${(CLASS[player[COL.cls]] || ['', 'players'])[1]}`, age: 'D1 players within half a year of age' }[pool_.name]
     return `vs ${who}, ${adj ? 'opponent-adjusted' : 'raw'}, ${season}`
   }
 
@@ -361,9 +371,16 @@
     formula: '(Player rating - its recruiting part) × possessions ÷ 100. A blowout counts in full, at the share of the game he plays while it is undecided (from 2024-25, when lineups start)',
     k: null, settle_sample: null,
   }
+  const PTS_WORDS = {
+    what: 'What he scores in 70 of his team’s possessions, about one college game. So a man who plays 20 minutes and one who plays 35 are compared as if both played it all.',
+    formula: 'Points ÷ his team’s possessions while he is on the floor × 70 (or 100)',
+  }
   function withValueWords(reg) {
     const s = reg.stats.find((x) => x.key === 'value')
     if (s && /replacement/.test(s.what)) Object.assign(s, VALUE_WORDS)
+    /* "The player's possessions" read as the ones he finished himself (Adam, Dec 29, 2026). They are all of his team's while he is out there. */
+    const p = reg.stats.find((x) => x.key === 'pts')
+    if (p && p.formula === "Points ÷ the player's possessions") Object.assign(p, PTS_WORDS)
     return reg
   }
   /* Savant value against his own position (Adam, Dec 29, 2026: "compared to their own position, kind of like how All Savant was, but
@@ -391,8 +408,9 @@
     })
     return { of: rows.length, zero, posOf: Object.fromEntries(Object.entries(seen).map(([k, s]) => [k, s.n])), rows }
   }
-  /* The All-American teams, from that number and no votes: two guards, two wings or forwards and a center. A man makes one national
-     team. A league with nobody at a position gives the seat to its next best man, and the seat says so. */
+  /* The All-Savant teams, from that number and no votes: two guards, two wings or forwards and a center. A man makes one national
+     team. A league with nobody at a position gives the seat to its next best man, and the seat says so. (They were called our
+     All-Americans for part of Dec 29, 2026, which is where the function's name comes from.) */
   const SHAPE = [[['Guard'], 2], [['Wing', 'Forward'], 2], [['Center'], 1]]
   function allAmericans(doc) {
     const T = positionSeasons(doc), P = doc.players
@@ -409,7 +427,24 @@
     }
     const used = new Set(), none = new Set(), national = [1, 2, 3].map(() => { const t = five(T.rows, used); t.forEach((r) => used.add(r.i)); return t }), conference = {}
     for (const c of new Set(T.rows.map((r) => P[r.i][COL.conf]).filter(Boolean))) conference[c] = five(T.rows.filter((r) => P[r.i][COL.conf] === c), none, true)
-    return { national, conference, freshman: five(T.rows.filter((r) => P[r.i][COL.cls] === 'Fr'), none), zero: T.zero, posOf: T.posOf }
+    /* The teams of one conference, one class, or both at once (Adam, Dec 29, 2026: "conference and age"). A second or third team
+       only where there are men left to seat all five at their own positions; the first takes whoever there is. */
+    const cut = (conf, cls) => {
+      const rows = T.rows.filter((r) => (!conf || String(P[r.i][COL.conf]) === String(conf)) && (!cls || P[r.i][COL.cls] === cls)), taken = new Set(), out = []
+      for (let k = 0; k < 3; k++) {
+        const t = five(rows, taken, true)
+        if (!t.length || (k && (t.length < 5 || t.some((r) => r.filled)))) break
+        t.forEach((r) => taken.add(r.i)); out.push(t)
+      }
+      return out
+    }
+    return { national, conference, freshman: five(T.rows.filter((r) => P[r.i][COL.cls] === 'Fr'), none), cut, zero: T.zero, posOf: T.posOf }
+  }
+  /* The All-Savant Player of the Year: the most Savant value in the country, whatever his position, or the most in one conference or
+     class. The teams count from a man's own position because each seat is for a position; this award isn't. */
+  function playerOfYear(doc, conf, cls) {
+    const T = topSeasons(doc, Infinity), P = doc.players
+    return (T && T.rows.find((r) => (!conf || String(P[r.i][COL.conf]) === String(conf)) && (!cls || P[r.i][COL.cls] === cls))) || null
   }
   /* Where a player stands on the lists that rank players: his player rating, Savant value, and Savant value at his own position. A
      part is null when that list does not rank him. Returns a function of his row, so each order is worked out once. */
@@ -430,7 +465,52 @@
   /* How far along its slider a rank sits: 1st at the right end (1), 10th two thirds of the way, 1,000th and beyond at the left (0).
      Even steps would put every good player in the last hair of the track. */
   const slide = (rank) => Math.max(0, 1 - Math.log10(rank) / 3)
+  /* How far luck alone can move an on/off, in points per 100 possessions, 9 times in 10. One possession is worth 1.09 points give or
+     take 1.17 (759,390 of them in 2025-26), and the difference is made of four averages: ours and theirs, with him on and off. The side
+     he plays less decides it, which is why the best players' numbers jump around most: their coaches hardly sit them. Resampling whole
+     games of 919 players gives the same width (166.8 against the 165.5 here). It is wide even over a full season, about 12 points. */
+  const POSS_SD = 1.17
+  const onOffMargin = (on, off) => (on > 0 && off > 0 ? 1.645 * 100 * POSS_SD * Math.sqrt(2 / on + 2 / off) : null)
+  /* ---- one game against his usual, and the cuts of his game log. A game here is { min, pts, fgm, fga, m3, a3, ftm, fta, reb, ast, tov,
+     stl, blk, pfl, counts, ... }; counts: against a D1 team, with both teams' box scores and his minutes on file. Those are the games every
+     rate on the site is built from. ---- */
+  const LOG_STATS = [['min', 'Minutes', 'context'], ['pts', 'Points'], ['ts', 'True shooting %'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['tov', 'Turnovers', 'low'], ['stl', 'Steals'], ['blk', 'Blocks'], ['pfl', 'Fouls', 'low']]
+  const MIN_USUAL = 3
+  const add = (games, k) => games.reduce((a, g) => a + (g[k] || 0), 0)
+  const tsOf = (games) => { const n = add(games, 'fga') + 0.475 * add(games, 'fta'); return n ? 100 * add(games, 'pts') / (2 * n) : null }
+  /* His usual is the average of his other games this season, so a big night is not measured against itself. z: how far from it, in his
+     own game-to-game swings, for the length of a bar and nothing else. Null with fewer than 3 other games. */
+  function against(games, g) {
+    const o = games.filter((x) => x !== g && x.counts)
+    if (o.length < MIN_USUAL) return null
+    return LOG_STATS.map(([key, label, kind]) => {
+      const ts = key === 'ts', v = ts ? tsOf([g]) : g[key], usual = ts ? tsOf(o) : add(o, key) / o.length
+      const each = ts ? o.map((x) => tsOf([x])).filter(ok) : o.map((x) => x[key]), m = each.reduce((a, b) => a + b, 0) / (each.length || 1)
+      const sd = Math.max(ts ? 10 : 0.75, Math.sqrt(each.reduce((a, b) => a + (b - m) ** 2, 0) / (each.length || 1)))
+      return { key, label, kind: kind || 'high', v, usual, diff: ok(v) && ok(usual) ? v - usual : null, z: ok(v) && ok(usual) ? (v - usual) / sd : null, games: o.length }
+    })
+  }
+  /* One row of a split: his box score over those games, for every 40 minutes. The log has no possessions, so no per-70 here. */
+  function logRow(name, games) {
+    const min = add(games, 'min'), fga = add(games, 'fga'), a3 = add(games, 'a3'), plays = fga + 0.475 * add(games, 'fta') + add(games, 'tov'), per = (k) => (min ? 40 * add(games, k) / min : null)
+    return { name, g: games.length, min, pts: per('pts'), ts: tsOf(games), efg: fga ? 100 * (add(games, 'fgm') + 0.5 * add(games, 'm3')) / fga : null, fg3: a3 ? 100 * add(games, 'm3') / a3 : null, ast: per('ast'), reb: per('reb'), tov: plays ? 100 * add(games, 'tov') / plays : null }
+  }
+  /* Every way the page cuts the log itself. A game also carries: pf and pa (the score), start (1 when he started), days (since his team's
+     last game, null for its first) and dfn (the opponent's place on adjusted defense). Each cut is [name, rows]; one with a single row is dropped. */
+  function logSplits(all) {
+    const L = all.filter((g) => g.counts), by = (rows) => rows.map(([n, f]) => logRow(n, L.filter(f))).filter((r) => r.g)
+    const cut = {
+      result: by([['Wins', (g) => g.pf > g.pa], ['Losses', (g) => g.pf < g.pa]]),
+      margin: by([['Decided by 5 or less', (g) => Math.abs(g.pf - g.pa) <= 5], ['By 6 to 15', (g) => Math.abs(g.pf - g.pa) > 5 && Math.abs(g.pf - g.pa) <= 15], ['By 16 or more', (g) => Math.abs(g.pf - g.pa) > 15]]),
+      dfn: by([['Top 50 defenses', (g) => ok(g.dfn) && g.dfn <= 50], ['51st to 150th', (g) => ok(g.dfn) && g.dfn > 50 && g.dfn <= 150], ['151st or lower', (g) => ok(g.dfn) && g.dfn > 150]]),
+      form: [5, 10].filter((n) => L.length > n).map((n) => logRow(`Last ${n} games`, L.slice(-n))),
+      rest: by([['Played the day before', (g) => ok(g.days) && g.days <= 1], ['1 or 2 days off', (g) => ok(g.days) && g.days > 1 && g.days <= 3], ['3 to 5 days off', (g) => ok(g.days) && g.days > 3 && g.days <= 6], ['6 or more days off', (g) => ok(g.days) && g.days > 6]]),
+      start: by([['Started', (g) => g.start], ['Off the bench', (g) => !g.start]]),
+    }
+    for (const k of Object.keys(cut)) if (cut[k].length < (k === 'form' ? 1 : 2)) delete cut[k]; else cut[k].push(logRow('All his games', L))
+    return cut
+  }
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, playerOfYear, against, logSplits, logRow, LOG_STATS, onOffMargin, ageOf, CLASS, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

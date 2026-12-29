@@ -86,7 +86,7 @@ test('CBB Savant shows the season being played, not the one the page still opens
   const five = [...best.filter((m) => m.pos === 'Guard').slice(0, 2), ...best.filter((m) => m.pos === 'Wing' || m.pos === 'Forward').slice(0, 2), best.find((m) => m.pos === 'Center')]
   assert.deepEqual(new Set(tiles.cbb.rows.map((r) => r.name)), new Set(five.map((m) => m.name)))
   for (const m of five) assert.ok(Math.abs(tiles.cbb.rows.find((r) => r.name === m.name).value - m.v) < 0.3, m.name)
-  assert.match(tiles.cbb.label, /^Our All-American 1st Team/)
+  assert.match(tiles.cbb.label, /^All-Savant 1st Team/)
 })
 
 test('the coaching tiles print the top of a Leaders board as the page prints it', () => {

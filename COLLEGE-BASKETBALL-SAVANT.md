@@ -45,15 +45,16 @@ which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; A
 
 Adam, Dec 28: "kill all savant and use our new ratings for best seasons so far", and "follow logic on how to organize each tab and then each tab within
 each tab". Dec 29, after going through the preview beside the live page: the best seasons are "just called savant value", the ratings say
-"(predictive)", the All-American teams come from "a best seasons metric ... compared to their own position", and Compare stays a tab. Each page is a tab, then
+"(predictive)", the teams come from "a best seasons metric ... compared to their own position", and Compare stays a tab. Later that night: "instead of
+saying All American so far, can we just say All Savant so far", with a Player of the Year. Each page is a tab, then
 a question. The one table they all come from is `TABS` in `05h-lists.js`:
 
 | Tab | Inside it, in order | The question |
 |---|---|---|
 | Leaders | Player ratings `#ratings` | Who's the best? |
 | | Savant value `#savant-value`, `#savant-value/position` | Who's having the best season? |
-| | All-Americans `#all-americans` | Who's the best at each position? |
-| | Every stat `#leaders`, `#leaders/<stat>` | Who leads in what? |
+| | All-Savant `#all-savant` | Who's the best at each position? |
+| | Every stat leaderboards `#leaders`, `#leaders/<stat>` | Who leads in what? |
 | Teams | Team ratings `#teams` | Who's the best team? |
 | | How they play `#teams/style` | How do they win? |
 | Predictions | Games `#predictions` | Who wins next? |
@@ -61,12 +62,24 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
 | Compare | `#compare/<id>/<season>/<id>/<season>` | any two player seasons, one man's own two included |
 
 - **A player** has Overview, Shooting, Games and Career; **a team** has Overview, Lineups and How they play (`PTABS`, `TTABS`; `#player-<id>/<season>/<tab>`).
-  Changing the season keeps the tab. The home screen is the CBB Savant name: top teams, Savant value, the All-American first team, the player
+  Changing the season keeps the tab. The home screen is the CBB Savant name: top teams, Savant value, the All-Savant first team, the player
   ratings (predictive), RAPM and box impact leaders, the next games.
-- **Old addresses.** `#top-20` and `#best-seasons` are sent on to Savant value, `#all-savant` to the All-Americans, `#teams/schedule` to Team ratings
+- **Old addresses.** `#top-20` and `#best-seasons` are sent on to Savant value, `#all-americans` (Dec 29, 2026 only) to All-Savant, `#teams/schedule` to Team ratings
   (`MOVED`). Every other old address still opens its page.
-- **The All-Savant Teams are off this page.** The All-Americans do their job, conference and freshman teams included. The connector's
+- **The older All-Savant Teams are off this page.** The tab of that name picks by the new Savant value at each position, for the country or any
+  conference and class together (`allAmericans(doc).cut(conf, cls)`). The connector's
   `cbb_all_savant_team` and past honours still have them (see "Who reads it" below).
+- **The Player of the Year** (`playerOfYear`) is the most Savant value in the country, at any position, so it is not measured from his own position the way the teams are.
+  A check, never a target: the Wooden winner is first in 3 of our 14 finished seasons with one, and in the top five in 11.
+- **Back to where you were** (`05p-back.js`): every page opened is a stop with its menus, its open rows and how far down it was. The pill at the top, and the browser's
+  own Back, bring all of it back, after a reload too.
+- **A night against his usual** (`against`, `05r-games.js`): a row of the game log opens on that game beside the average of his other games against D1 teams this season. It takes 3.
+  **Splits** come from the pipeline (per 70 or 100) or from the game log (`logSplits`: result, margin, the opponent's defense, lately, days off, starter or bench; per 40 minutes, because the log has no possessions).
+- **On/off is a card, not a percentile** (Dec 29, 2026). The top 100 men by player rating have a median of 201 possessions off the floor so far this season, 33 of the 100 have a
+  negative on/off, and two halves of a season agree at about .08. The card says what happened and how far luck alone could move it (`onOffMargin`: 90%, 1.17 points a possession,
+  measured on 759,390 of them; resampling whole games of 919 men gave the same width), and sends the reader to RAPM. The parts of on/off get no bars either.
+- **Ages.** T-Rank's file has no birthdate for most newcomers, and most of the ages on file since 2022-23 are stand-ins: exactly .30, an October 15 birthday, for 71% of 2025-26. The page
+  calls those "Not on file" (`ageOf`). ESPN's records have none. "Same class" replaced "Same age" as a pool.
 - **Teams** is one wide table on a computer, its columns in named groups; a phone shows one group at a time, picked from the title (`TC`, `TV` in
   `05i-teams.js`). A check fails if a number is in no group. **Gap** is how many places higher we have a team than the betting market does
   (`withMarketGap`, `public/savant-cbb.js`), among teams with a closing line. It is in places because the market's ratings sit closer to the middle (their
@@ -89,9 +102,9 @@ Savant's own colours, Adam's pick on Dec 28 out of eight mock-ups: every panel i
 tab changes. "How the lists differ" opens a sheet on how the numbers are built and what each is for:
 
 - **The rating is the better guide to how good a team will be:** next season's games, 12.28 against 13.03 for the older Savant value's rate (above).
-- **Savant value is who had the best season.** The All-Americans are the same number, counted against a man's own position.
+- **Savant value is who had the best season.** The All-Savant teams are the same number, counted against a man's own position.
 
-### Savant value at his position, and the All-Americans (Dec 29, 2026; in review)
+### Savant value at his position, and the All-Savant teams (Dec 29, 2026; in review)
 
     (player rating - its recruiting part - what the average D1 man at his position rates) x full-game possessions / 100        `positionSeasons`
 
@@ -128,7 +141,7 @@ school ranking is no part of what a man did this season. They stay in the player
 **Who reads it (Dec 29, 2026).** The published tables still store the older number, so everything that reads one puts the new one in first, with one
 function: `withSeasonValue` (and `withValueWords` for the registry's words) in `public/savant-cbb.js`. A table that says `value_basis` is left alone.
 `lists.mjs` fails if a file under `scripts/lib`, `api` or `pipeline/dataroom` reads a season without it.
-- CBB Savant's pages, the site's home page tile (our All-American 1st Team, `scripts/lib/tile-data.mjs`) and the Lab (`scripts/lib/lab-data.mjs`).
+- CBB Savant's pages, the site's home page tile (the All-Savant 1st Team, `scripts/lib/tile-data.mjs`) and the Lab (`scripts/lib/lab-data.mjs`).
 - CBB Coaching Savant's list of men who transferred out, through the Python twin `pipeline/college/season_value.py`, held to the page's code for every man
   of every season. It shows from the first nightly build after the merge. Its **returning production stays on points over a replacement**: with the zero at an
   average D1 man, 1,201 of 4,951 team-seasons had nobody left to count; see `coaching/config.py`.

@@ -1,12 +1,14 @@
 
 /* ---------- the player ratings ---------- */
 /* One list for every position, by the player rating (pipeline/college/player_rating.py). The Leaders tab opens here, with
-   Savant value, the All-Americans and every other stat beside it; what they share is in 05h-lists.js. */
+   Savant value, the All-Savant teams and every other stat beside it; what they share is in 05h-lists.js. */
 /* his photo over his team's logo, so a missing photo shows the logo */
 function photo(p){return photoOf(p[C.id],p[C.team],p[C.head]);}
 function photoOf(id,t,head){
-  return '<span class="pfp" aria-hidden="true">'+(head?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(id)+'.png" onerror="this.outerHTML=teamMark(\''+esc(t)+'\')">':teamMark(t))+'</span>';
+  return '<span class="pfp" aria-hidden="true">'+(head?'<img class="hs" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(id)+'.png" data-t="'+esc(t)+'">':teamMark(t))+'</span>';
 }
+/* a missing photo gives way to the logo. Listened for here because a handler written into the tag can't see this script's functions */
+document.addEventListener('error',function(e){var i=e.target;if(i.matches&&i.matches('img.hs[data-t]'))i.outerHTML=teamMark(i.dataset.t);},true);
 function teamMark(t){return /^\d+$/.test(t)?'<img class="lg" alt="" width="48" height="48" loading="lazy" src="https://a.espncdn.com/i/teamlogos/ncaa/500/'+t+'.png" onerror="this.remove()">':'';}
 /* who is ranked, and where: savant-cbb.js, the same rule the connector uses */
 var ranked=M.rated,ratingRank=M.ratingRank;
@@ -22,7 +24,7 @@ function vRatings(){
     all.sort(function(a,b){return c[b]-c[a]||(key==='prtg'?0:V.prtg.r[b]-V.prtg.r[a])||(String(P[a][C.id])<String(P[b][C.id])?-1:1);});
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
     var ids=all.filter(function(i){return inWho(P[i]);}),n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
-    if(!ids.length)return {html:h+listPanel(listHead(unit,'',sn,menus)+empty(all.length?'Nobody here has played enough. Try another conference or position.':'Nobody has played enough yet.'),[])+'</div>',cur:'leaders'};
+    if(!ids.length)return {html:h+listPanel(listHead(unit,'',sn,menus)+empty(all.length?'Nobody here has played enough. Try another position, class or conference.':'Nobody has played enough yet.'),[])+'</div>',cur:'leaders'};
     var young=all.filter(function(i){return M.unsettled(d,st,i)!=null;}).length;
     h+=listPanel(listHead(unit,whoLine(ids.length,all.length,d,over),sn,menus),ids.slice(0,n).map(function(i){
       var p=P[i],s=V.min_share&&V.min_share.r[i];

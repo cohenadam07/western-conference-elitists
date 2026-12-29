@@ -2760,8 +2760,8 @@
    ]
   },
   {
-   "id": "cbb.value_pos (CBB Savant): Savant value at his position, and the All-American teams",
-   "definition": "The player rating less its recruiting part, less what the average D1 man at his position rates that season (weighted by possessions, everyone at the position, qualified or not), times his full-game possessions, divided by 100. No votes go in. The All-Americans: two guards, two wings or forwards and a center, best first, three national teams with a man on one only; one team for each conference and one of freshmen. A conference with nobody ranked at a position gives the seat to its next best man and says so; a freshman seat stays empty",
+   "id": "cbb.value_pos (CBB Savant): Savant value at his position, and the All-Savant teams",
+   "definition": "The player rating less its recruiting part, less what the average D1 man at his position rates that season (weighted by possessions, everyone at the position, qualified or not), times his full-game possessions, divided by 100. No votes go in. The All-Savant teams: two guards, two wings or forwards and a center, best first, three national teams with a man on one only; one team for each conference and one of freshmen. A conference with nobody ranked at a position gives the seat to its next best man and says so; a freshman seat stays empty",
    "covers": "every qualified D1 player (30% of team minutes) of every season on the site, 2009-10 on (not 2011-12 or 2012-13)",
    "inputs": "the same as cbb.top20, and the site's four positions. Worked out on the page (public/savant-cbb.js, positionAverages, positionSeasons and allAmericans), never stored",
    "second_calc": "tools/savant-cbb/lists.mjs works out each position's average again from the published columns, checks each man's number against his Savant value less the average man's in the same possessions, and fills the three teams a second way, all 16 seasons; tools/tiles/check.mjs works the home page tile's five out again from the season's table",

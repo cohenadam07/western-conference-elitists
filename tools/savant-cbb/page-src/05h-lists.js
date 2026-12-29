@@ -2,13 +2,13 @@
 /* Every page is a tab, then a question. Three tabs with a row of tabs each, in the order a reader meets them, and Compare; a player and
    a team have a row of their own (subTabs). This one list is where a switch, a headline and an address come from, so they cannot disagree.
    [address, name, the question, one line on the answer, then both again for a season that is over].
-   The first two questions are Adam's wording (Dec 27, 2026). On Dec 29 he named the best seasons Savant value and asked for the
-   All-American teams, from the same number against a man's own position. */
+   The first two questions are Adam's wording (Dec 27, 2026). On Dec 29 he named the best seasons Savant value and asked for
+   teams from the same number against a man's own position: the All-Savant teams. */
 var TABS={
   leaders:[['ratings','Player ratings','Who’s the best?','How good he is right now, and our best guess at what’s next.','Who was the best?','How good he was that season, and our best guess at what came next.'],
     ['savant-value','Savant value','Who’s having the best season?','How good he is, times how much he’s played. No votes, no hype.','Who had the best season?','How good he was, times how much he played. No votes, no hype.'],
-    ['all-americans','All-Americans','Who’s the best at each position?','Savant value against an average player at the same position. No votes.','Who was the best at each position?','Savant value against an average player at the same position. No votes.'],
-    ['leaders','Every stat','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.']],
+    ['all-savant','All-Savant','Who’s the best at each position?','Savant value against an average player at the same position. No votes.','Who was the best at each position?','Savant value against an average player at the same position. No votes.'],
+    ['leaders','Every stat<span class="hide-s">&nbsp;leaderboards</span>','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.']],
   teams:[['teams','Team ratings','Who’s the best team?','Points better than an average D1 team per 100 possessions, opponent adjusted.','Who was the best team?','Points better than an average D1 team per 100 possessions, opponent adjusted.'],
     ['teams/style','How they play','How do they win?','Shooting, turnovers, rebounds, free throws and where the shots come from.','How did they win?','Shooting, turnovers, rebounds, free throws and where the shots came from.']],
   predictions:[['predictions','Games','Who wins next?','A score and a win chance for every game between two D1 teams, locked before tip.'],
@@ -16,13 +16,13 @@ var TABS={
 };
 var TABN={leaders:'Leaders',teams:'Teams',predictions:'Predictions'};
 /* addresses that were public before their pages moved; render() sends them on, so an old link still opens the page that answers it */
-var MOVED={'top-20':'savant-value','best-seasons':'savant-value','all-savant':'all-americans','teams/schedule':'teams'};
+var MOVED={'top-20':'savant-value','best-seasons':'savant-value','all-americans':'all-savant','teams/schedule':'teams'};
 function tabRow(label,list,cur){return '<nav class="lsw gls" aria-label="'+esc(label)+'">'+list.map(function(l){return '<a href="#'+esc(l[0])+'"'+(l[0]===cur?' aria-current="page"':'')+'>'+l[1]+'</a>';}).join('')+'</nav>';}
 /* the top of a page: its row of tabs, its question and one line. o: why (the light bulb), more (its buttons) */
 function pageTop(sec,cur,o){
   var L=TABS[sec],k=L.map(function(l){return l[0];}).indexOf(cur),t=L[k],i=t[4]&&seasonOver(S.season)?4:2;o=o||{};
   document.body.dataset.list=k;   // where the two dots behind the glass rest
-  return tabRow(TABN[sec],L,cur)+'<header class="lhd gls"><h1><span class="vh">'+t[1]+': </span>'+t[i]+(o.why||'')+'</h1><p>'+t[i+1]+'</p>'+(o.more?'<div class="lhb">'+o.more+'</div>':'')+'</header>';
+  return backFromCard()+tabRow(TABN[sec],L,cur)+'<header class="lhd gls"><h1><span class="vh">'+t[1]+': </span>'+t[i]+(o.why||'')+'</h1><p>'+t[i+1]+'</p>'+(o.more?'<div class="lhb">'+o.more+'</div>':'')+'</header>';
 }
 /* a player's or a team's own tabs: #player-<id>/<season>/<tab>, the first with no name of its own */
 function subTabs(base,sn,list,cur,label){
@@ -30,25 +30,30 @@ function subTabs(base,sn,list,cur,label){
   return tabRow(label,list.map(function(l){return [base+'/'+sn+(l[0]?'/'+l[0]:''),l[1]];}),base+'/'+sn+(cur?'/'+cur:''));
 }
 /* the light bulb beside each question (WHY-CARE.md) */
-var WHYK={ratings:'<wce-why k="cbb.prtg"></wce-why>','savant-value':'<wce-why k="cbb.value"></wce-why>','all-americans':'<wce-why k="cbb.value_pos"></wce-why>'};
+var WHYK={ratings:'<wce-why k="cbb.prtg"></wce-why>','savant-value':'<wce-why k="cbb.value"></wce-why>','all-savant':'<wce-why k="cbb.value_pos"></wce-why>'};
 var HOWB='<button type="button" class="cap" data-sheet="how" aria-haspopup="dialog">How the lists differ</button>';
 /* ---------- the lists that rank players ---------- */
-/* Player ratings and Savant value answer different questions, and the All-Americans are Savant value against a man's own position. No
+/* Player ratings and Savant value answer different questions, and the All-Savant teams are Savant value against a man's own position. No
    player is featured up there; tapping any player opens his place on all three (savant-cbb.js, places). How each number is built and what it is better at telling you is in the sheet; the claims are tested
    in tools/savant-cbb/lists.mjs. */
-/* who is on a list: a position or the freshmen, and a conference. Shared by the lists of the Leaders tab, so a pick stays on from one to
-   the next. A pick the season does not have falls back to everyone. */
-function whoMenus(d){
-  var pos=posIn(d),cf={};d.players.forEach(function(p){if(p[C.conf]&&p[C.qual])cf[p[C.conf]]=1;});
+/* who is on a list: a position, a class and a conference, each with a menu of its own (Adam, Dec 29, 2026: "position and age should be 2
+   separate ones"). Class stands in for age: every man has one, and most have no birthdate on file. Shared by the lists of the Leaders tab,
+   the All-Savant teams included, so a pick stays on from one to the next. A pick the season does not have falls back to everyone. */
+var CLN=M.CLASS;
+function whoMenus(d,noPos){
+  var pos=posIn(d),cf={},cl={};d.players.forEach(function(p){if(!p[C.qual])return;if(p[C.conf])cf[p[C.conf]]=1;if(CLN[p[C.cls]])cl[p[C.cls]]=1;});
   var L=Object.keys(cf).sort(function(a,b){return confName(a,d.season).localeCompare(confName(b,d.season));});
-  if(S.rpos!=='Fr'&&pos.indexOf(S.rpos)<0)S.rpos='all';
+  if(pos.indexOf(S.rpos)<0)S.rpos='all';
+  if(!cl[S.rcls])S.rcls='all';
   if(!cf[S.rconf])S.rconf='all';
-  return pick('rpos','Players',[['all','Everyone']].concat(pos.map(function(k){return [k,k+'s'];}),[['Fr','Freshmen']]),S.rpos)+pick('rconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
+  return (noPos?'':pick('rpos','Position',[['all','Every position']].concat(pos.map(function(k){return [k,k+'s'];})),S.rpos))+pick('rcls','Class',[['all','Every class']].concat(Object.keys(CLN).filter(function(k){return cl[k];}).map(function(k){return [k,CLN[k][1].charAt(0).toUpperCase()+CLN[k][1].slice(1)];})),S.rcls)+pick('rconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
 }
-function inWho(p){return (S.rpos==='all'||(S.rpos==='Fr'?p[C.cls]==='Fr':p[C.pos]===S.rpos))&&(S.rconf==='all'||String(p[C.conf])===S.rconf);}
+function inWho(p){return (S.rpos==='all'||p[C.pos]===S.rpos)&&(S.rcls==='all'||p[C.cls]===S.rcls)&&(S.rconf==='all'||String(p[C.conf])===S.rconf);}
+/* the men a pick leaves, in words: "freshman guards", "seniors", "players" */
+function whoWord(n){var c=CLN[S.rcls];return S.rpos==='all'?(c?c[n===1?0:1]:n===1?'player':'players'):(c?c[2]+' ':'')+S.rpos.toLowerCase()+(n===1?'':'s');}
 /* the line over a list: how many men, and that a cut list keeps the national rank */
 function whoLine(n,of,d,over){
-  var cut=S.rpos!=='all'||S.rconf!=='all',w=S.rpos==='Fr'?(n===1?'freshman':'freshmen'):S.rpos==='all'?(n===1?'player':'players'):S.rpos.toLowerCase()+(n===1?'':'s');
+  var cut=S.rpos!=='all'||S.rcls!=='all'||S.rconf!=='all',w=whoWord(n);
   return (cut?n0(n)+' '+(S.rconf==='all'?'D1':esc(confName(S.rconf,d.season)))+' '+w+', ranked nationally':n0(of)+' D1 players')+(over?'':', through '+esc(dateShort(d.through)));
 }
 function whoMeta(p){return esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):'');}
@@ -89,7 +94,7 @@ function howSheet(sn){
   return '<dialog class="sheet" id="how" closedby="any" aria-labelledby="howt"><div class="sheeth"><h2 id="howt">Three lists, three questions</h2><button type="button" class="shx" data-shut aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>'
     +'<ul class="shq">'+W.map(function(l){return '<li><small>'+l[1]+'</small><b>'+l[k]+'</b><span>'+l[k+1]+'</span></li>';}).join('')+'</ul>'
     +'<h3>The numbers behind them</h3><table class="wayt"><thead><tr><td></td><th scope="col">Player rating<small>looks ahead</small></th><th scope="col">Savant value<small>looks back</small></th></tr></thead><tbody>'+R.map(function(r){return '<tr><th scope="row">'+r[0]+'</th><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join('')+'</tbody></table>'
-    +'<p class="shn">The All-Americans use Savant value too, counted from the average man at his own position instead of the average D1 player. A center starts ahead of a wing on the first two lists; here he doesn’t.</p><p class="shn">Both numbers are points against an average D1 player, and both are the model’s view, not a verdict.</p></dialog>';
+    +'<p class="shn">The All-Savant teams use Savant value too, counted from the average man at his own position instead of the average D1 player. A center starts ahead of a wing on the first two lists; here he doesn’t.</p><p class="shn">Both numbers are points against an average D1 player, and both are the model’s view, not a verdict.</p></dialog>';
 }
 /* the sheet slides away before it closes, on browsers that cannot animate a closing dialog themselves too */
 function shut(el){
