@@ -1,6 +1,7 @@
 """
-next_march.py: the odds behind CBB Savant's March page, and wins above bubble (next_refresh.py; the study and its tests are
-research/cbb-next/march/RESULTS.md).
+next_march.py: the odds behind CBB Savant's March page, wins above bubble, how many wins a team needs and which games matter most
+(next_refresh.py; the studies and their tests are research/cbb-next/march/RESULTS.md and stakes/RESULTS.md). All of it is counted from
+one set of runs, so no two pages can disagree.
 
 simulate() plays the rest of a season SIMS times from what is known on one morning. In each run every team gets a true strength:
 the site's forecast rating that morning plus an error (its own part and one its league shares) that drifts from week to week. Every
@@ -13,12 +14,13 @@ It knows no league tournament game that has been played, so next_refresh.py stop
 """
 import numpy as np
 import pandas as pd
+from scipy.optimize import isotonic_regression
 from scipy.stats import norm
 
 import forecast as F
 import next_data as D
 
-SIMS, SEED = 20000, 1
+SIMS, SEED = 100000, 1           # 20,000 would do for the odds; the swing of one game is steady to .3 points at 100,000 and .6 at 20,000
 FIELD, AT_LARGE = 76, 44         # 32 automatic bids; the field grew from 68 in 2026-27 (ncaa.org, May 7 2026)
 OPENING = (6, 6)                 # opening round games: among the lowest automatic bids, and the lowest at-large teams
 LAM, CAP, SD = 1.5, 30, 11.0     # the results-only rating: its penalty, the most a margin counts, a game's spread
@@ -103,7 +105,8 @@ def ineligible(season):
 def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT_LARGE, pairs=OPENING, out_teams=(), chunk=1000):
     """st: {team: points better than average that morning}. played, sched: the D1 games so far and to come (c: a league game).
     cf: {team: league}. plans: {league: [entrants by depth, share of games on the better team's floor by depth, teams]}.
-    -> (each team's averages, its share of runs by number of wins, by seed)"""
+    -> (each team's averages, its share of runs by number of wins, by seed, the games to come: how often the home team won, and how often
+    each side made the field or finished first in its league and won that game)"""
     ids = sorted(set(st) & set(cf))
     ix, n, rng = {t: i for i, t in enumerate(ids)}, len(ids), np.random.default_rng(seed)
     pl = played[played.home.isin(ix) & played.away.isin(ix)]
@@ -122,7 +125,8 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
     ci, nc, home = np.array([confs.index(cf[t]) for t in ids]), len(confs), P["home"]
     members, banned = [np.flatnonzero(ci == q) for q in range(nc)], np.array([t in out_teams for t in ids])
     acc = {k: np.zeros(n) for k in ["w", "cfirst", "cfin", "ctitle", "inn"] + ROUNDS}
-    wd, sd, done = np.zeros((n, 40)), np.zeros((n, 17)), 0
+    wd, wi, sd, done = np.zeros((n, 40)), np.zeros((n, 40)), np.zeros((n, 17)), 0
+    hw, flags = np.zeros(len(sc)), {k: np.zeros((len(sc), 2)) for k in ("inn", "cfirst")}
     while done < sims:
         k = min(chunk, sims - done)
         done += k
@@ -161,12 +165,12 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
                 q = slice(z, z + 1500)
                 np.subtract.at(wab, i1[q], norm.cdf((bub[None] - R[i2[q]] + he[None] * (sg * hs[q])[:, None]) / SD).astype(np.float32))
         # each league's table and tournament: the better seed hosts where the league plays that way
-        auto = np.zeros((n, k), bool)
+        auto, first = np.zeros((n, k), bool), np.zeros((n, k), bool)
         for q, M in enumerate(members):
             if len(M) < 4 or confs[q] not in plans:
                 continue
             o = np.argsort(-(cwin[M] + rng.uniform(0, .5, (len(M), k))), axis=0)     # ties are broken at random
-            np.add.at(acc["cfirst"], M[o[0]], 1)
+            first[M[o[0]], r] = True
             np.add.at(acc["cfin"], M, (np.argsort(o, axis=0) + 1).sum(1))
             plan, floor, _ = plans[confs[q]]
             plan, o = plan or seat(len(M)), M[o]
@@ -203,11 +207,18 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
         line, adv = bracket(fo, auto, th, r, k, P["sd"], rng, pairs)
         acc["w"] += wins.sum(1)
         acc["inn"] += inn.sum(1)
+        acc["cfirst"] += first.sum(1)
+        hw += x.sum(1)
+        for nm, y in (("inn", inn), ("cfirst", first)):
+            flags[nm] += np.column_stack([(x * y[h]).sum(1), ((1 - x) * y[a]).sum(1)])
         for nm, t in zip(ROUNDS, adv):
             np.add.at(acc[nm], t, 1)
         np.add.at(sd, (fo.ravel(), line.ravel()), 1)
-        np.add.at(wd, (np.repeat(np.arange(n), k), np.clip(np.rint(wins).astype(int), 0, 39).ravel()), 1)
-    return pd.DataFrame({q: v / sims for q, v in acc.items()}, index=ids).assign(now_w=won0, now_l=lost0), wd / sims, sd / sims
+        total = (np.repeat(np.arange(n), k), np.clip(np.rint(wins).astype(int), 0, 39).ravel())
+        np.add.at(wd, total, 1)
+        np.add.at(wi, total, inn.ravel())
+    return (pd.DataFrame({q: v / sims for q, v in acc.items()}, index=ids).assign(now_w=won0, now_l=lost0, gp=np.bincount(np.r_[H, A], minlength=n)), wd / sims, sd / sims,
+            dict(made=wi / sims, games=sc[["gid", "date", "home", "away", "neutral", "c"]].reset_index(drop=True), home=hw / sims, won={k: v / sims for k, v in flags.items()}))
 
 
 def bracket(fo, auto, th, r, k, sd, rng, pairs):
@@ -254,8 +265,8 @@ def coming(sched, season, asof):
     return x[~t & ~x.gid.isin(have) & (x.date <= f"{D.year(season) + 1}-03-16")], None if pd.isna(first) else first.date().isoformat()
 
 
-def doc(season, asof, sched, model=None, sims=SIMS):
-    """march.json: one row a team. sched: coming()'s games. model: a forecast.Season, if one is already loaded."""
+def docs(season, asof, sched, model=None, sims=SIMS):
+    """{march, wins, big-games}: the documents, from one set of runs. sched: coming()'s games. model: a forecast.Season, if one is loaded."""
     fz, S = D.frozen("march"), model or F.Season(season)
     r, _, lt = S.morning(asof)
     st, cf, g = (r.net * lt / 100).to_dict(), D.league(season), D.games(season)
@@ -264,7 +275,7 @@ def doc(season, asof, sched, model=None, sims=SIMS):
         plan, floor, m = fz["plans"].get(c, (None, {}, 0))
         fits = plan and m <= k <= m + 5 and c not in fz["changed"]
         plans[c] = ({int(d): v for d, v in plan.items()} if fits else None, {int(d): v for d, v in floor.items()}, m)
-    o, wd, sd = simulate(asof, st, g, sched, cf, plans, fz["P"], sims, out_teams=ineligible(season))
+    o, wd, sd, more = simulate(asof, st, g, sched, cf, plans, fz["P"], sims, out_teams=ineligible(season))
     w = resume(g).reindex(o.index)
     lo, hi = ([int(np.searchsorted(np.cumsum(x), q)) for x in wd] for q in (.1, .9))
     one, pc = D.num, lambda v: round(100 * float(v), 1)
@@ -272,4 +283,56 @@ def doc(season, asof, sched, model=None, sims=SIMS):
              *[pc(x[k]) for k in ROUNDS[1:]], one(w.wab[t], 2), None if pd.isna(w["rank"][t]) else int(w["rank"][t])] for i, (t, x) in enumerate(o.iterrows())]
     rows.sort(key=lambda q: -o.title[q[0]])
     cols = ["id", "now_w", "now_l", "proj_w", "w_lo", "w_hi", "league_finish", "league_first", "league_title", "in", "seed", "r32", "s16", "e8", "f4", "final", "title", "wab", "wab_rank"]
-    return dict(season=season, through=g.date.max().date().isoformat(), sims=sims, field=FIELD, cols=cols, rows=rows)
+    head = dict(season=season, through=g.date.max().date().isoformat())
+    return {"march": dict(head, sims=sims, field=FIELD, cols=cols, rows=rows), "wins": dict(head, runs=sims, teams=needed(season, o, wd, more["made"], sims)),
+            "big-games": big_games(head, asof, o, more, sims)}
+
+
+# ---------- how many wins, and which games ----------
+def needed(season, o, wd, made, sims):
+    """For each team: of the runs it ends on a total, the share it makes the field, held to rise with every win. A total is shown when
+    1 run in 1,000 ends there. n50, n90: the first total that reaches it as the page prints it (49.6 is 50%), and p50, p90: the chance to get there."""
+    x, out = D.frame("cbb", "games", season), {}
+    x = x[(x.non_d1 == 1) & (x.postseason == 0)]
+    others = pd.concat([x.home[x.home_pts > x.away_pts], x.away[x.away_pts > x.home_pts]]).astype(str).value_counts()
+    for i, (t, r) in enumerate(o.iterrows()):
+        k = np.flatnonzero(wd[i] > 0)
+        m = np.interp(np.arange(40), k, isotonic_regression(made[i][k] / wd[i][k], weights=wd[i][k]).x)
+        show = np.flatnonzero(wd[i] >= .001 - 1e-12)
+        show = np.arange(show[0], show[-1] + 1)
+        line = {c: next((int(q) for q in show if round(100 * float(m[q])) >= round(100 * c)), None) for c in (.5, .9)}
+        reach = {c: None if q is None else round(100 * float(wd[i][q:].sum())) for c, q in line.items()}
+        out[t] = {"w": int(r.now_w), "l": int(r.now_l), "nd1": int(others.get(t, 0)), "games": int(r.gp), "proj": D.num(r.w), "in": round(100 * float(r.inn), 1), "n50": line[.5], "n90": line[.9],
+                  "p50": reach[.5], "p90": reach[.9], "lo": int(show[0]), "pct": [round(100 * float(v), 1) if v < .1 else round(100 * float(v)) for v in m[show[0]:show[-1] + 1]]}
+    return out
+
+
+def big_games(head, asof, o, more, sims):
+    """What a win and a loss leave a team with, and how far tonight should move it: 2 x chance to win x chance to lose x the swing."""
+    g, L = more["games"], []
+    for s, (t, u) in enumerate((("home", "away"), ("away", "home"))):
+        p = more["home"] if s == 0 else 1 - more["home"]
+        d = pd.DataFrame(dict(gid=g.gid, date=g.date.dt.strftime("%Y-%m-%d"), team=g[t], opp=g[u], site=np.where(g.neutral == 1, 0, 1 - 2 * s), p=p))
+        for k, f in (("", "inn"), ("1", "cfirst")):
+            now, both = g[t].map(o[f]).values, more["won"][f][:, s]
+            with np.errstate(all="ignore"):
+                d["now" + k], d["win" + k], d["loss" + k] = now, both / p, (now - both) / (1 - p)
+            d["move" + k] = 2 * p * (1 - p) * (d["win" + k] - d["loss" + k])
+        L.append(d.assign(c=g.c))
+    pc = lambda v: D.num(100 * v)                                               # noqa: E731
+    last = (pd.Timestamp(asof) + pd.Timedelta(days=6)).date().isoformat()
+    h, a = (x[(x.date >= asof) & (x.date <= last)] for x in L)
+    lists = {}
+    for name, k in (("field", ""), ("league", "1")):
+        move = (h["move" + k] + a["move" + k]).dropna()                          # won and lost at least once each
+        top = move.sort_values(ascending=False, kind="stable").index[:40]
+        lists[name] = [[h.gid[i], h.date[i], h.team[i], a.team[i], int(h.site[i] == 0), pc(h.p[i]), *[pc(x[c + k][i]) for x in (h, a) for c in ("now", "win", "loss")], pc(move[i])] for i in top]
+    x = pd.concat(L, ignore_index=True)
+    x = x[(np.minimum(x.p, 1 - x.p) >= .01 - 1e-12)]                             # both ways in 1 run of 100
+    teams = {}
+    for t, q in x.groupby("team"):
+        best = q.sort_values("move", ascending=False, kind="stable").head(5) if o.inn[t] >= .02 else q[:0]
+        if len(best) or (o.cfirst[t] >= .02 and q.c.any()):
+            teams[t] = [[r.gid, r.date, r.opp, int(r.site), pc(r.p), pc(r.win), pc(r.loss), pc(r.move)] for r in best.itertuples()]
+    return dict(head, window=[asof, last], runs=sims, cols=["gid", "date", "home", "away", "neutral", "home_win", "h_now", "h_win", "h_loss", "a_now", "a_win", "a_loss", "move"], field=lists["field"], league=lists["league"],
+                team_cols=["gid", "date", "opp", "site", "win_chance", "if_win", "if_loss", "move"], teams=teams)

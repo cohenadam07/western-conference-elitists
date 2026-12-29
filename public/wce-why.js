@@ -380,6 +380,48 @@
       proof: { note: 'The average is 3.1 points, and most schools sit close to it. Real differences between schools are about 1.1 either way, so the range matters as much as the number.' },
       limit: 'Even with every season counted, most schools can’t be told apart. Only a few are clearly tougher than average.'
     },
+    'cbb.wins': {
+      keys: ['cbb.wins'], name: 'Wins they need', kind: 'ahead',
+      ask: 'How many wins gets us in?',
+      why: 'Twenty wins means one thing in the Big Ten and another in a small league. We play the rest of your team’s own schedule out thousands of times and look at which win totals got it in.',
+      read: '“Coin flip” is the first total that got them in at least half the time. “Safe” is the first that did 9 times in 10.',
+      proof: { title: 'Teams that finished exactly on the number and got in', rows: [['On our “safe” number', '93%', 1], ['On our “coin flip” number', '56%']],
+        note: 'Asked on December 29 of eight past seasons, with only what was known that day: 57 teams and 89 teams. Going by league and record alone missed by 42% more.' },
+      limit: 'It counts wins over Division I teams before the league tournament. It moves as their schedule and rating do.'
+    },
+    'cbb.stakes': {
+      keys: ['cbb.stakes'], name: 'Big games', kind: 'ahead',
+      ask: 'Does tonight actually matter?',
+      why: 'Some big names are playing for nothing and some quiet games decide a season. This shows each team’s chance of making the tournament if it wins, and if it loses.',
+      read: 'Win 80%, lose 61% means tonight is worth 19 points of their odds.',
+      proof: { note: 'We checked 50,124 past team games. Results moved who got in 1.05 times as much as we said they would, where 1 is exact.' },
+      limit: 'It knows nothing about injuries, and for a team on the bubble nearly every game is worth about the same.'
+    },
+    'cbb.freshmen': {
+      keys: ['cbb.freshmen'], name: 'Freshmen, re-ranked', kind: 'ahead',
+      ask: 'Which freshmen did everyone miss?',
+      why: 'Recruiting rankings are made before anyone plays a college game. By Christmas there is something better to go on: what they have done. This lines up the two.',
+      read: '4th, and 172nd as a recruit, means only three freshmen have done more this season and 171 were ranked ahead of him in high school.',
+      proof: { title: 'How well each one matched the final order (1 is perfect)', rows: [['Our ranking at Christmas', '.85', 1], ['The recruiting ranking', '.44']],
+        note: 'Top-100 recruits, the last nine finished seasons.' },
+      limit: 'It counts playing time, so a good freshman stuck on a great bench sits low. For next season, the recruiting rank still tells you a little.'
+    },
+    'cbb.improved': {
+      keys: ['cbb.improved'], name: 'Most improved', kind: 'back',
+      ask: 'Did he get better, or just get more shots?',
+      why: 'Scoring jumps when a bench player starts. This asks something harder: per possession, how much better is he than players like him usually are a year later?',
+      read: '+5 means he is on pace to finish 5 points per 100 possessions better than we would have expected.',
+      proof: { note: 'It is real: the season after, the 25 most improved still had 63% of the gain. It is also early: only 8 of the 25 on a Christmas list are usually still on it at the end.' },
+      limit: 'A rising team lifts everybody on it a little. Read it as a group of risers, not an exact order.'
+    },
+    'cbb.portal': {
+      keys: ['cbb.portal'], name: 'The portal class', kind: 'back',
+      ask: 'Did we win the portal?',
+      why: 'Portal rankings come out before anyone has played. This adds up what the transfers have done since they arrived, and sets it beside what they did before and what we expected of them.',
+      read: '+10 means the transfers account for 10 of the points per 100 possessions their team is better than average.',
+      proof: { note: 'Tested on 7,494 moves. Our guess for each man missed by .92 points, against 1.04 for assuming he does the same as at his old school.' },
+      limit: 'It says what happened, not who is good at this. Schools that beat expectation one year are no likelier to do it the next.'
+    },
     /* ---------- CFB Savant ---------- */
     'cfb.epa': {
       keys: ['cfb.qb_epa_db', 'cfb.qb_total_epa', 'cfb.qb_pd_epa', 'cfb.qb_sd_epa', 'cfb.qb_rush_epa', 'cfb.qb_rush_value', 'cfb.qb_twomin', 'cfb.qb_doubt', 'cfb.qb_mid8', 'cfb.qb_tot_epa', 'cfb.qb_press_epa', 'cfb.qb_clean_epa', 'cfb.qb_shot_epa', 'cfb.qb_uc_epa', 'cfb.qb_nh_epa',

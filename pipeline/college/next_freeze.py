@@ -2,7 +2,7 @@
 next_freeze.py: everything CBB Savant's "next" pages learned from finished seasons, fitted once and saved in seed/next/, so that the
 nightly run (next_refresh.py) fits nothing. Run it once a year, when the new season is config.CURRENT, and commit the folder:
 
-    python3 next_freeze.py [S] --work DIR [--only march games players translate teams]       about seven minutes, resumable
+    python3 next_freeze.py [S] --work DIR [--only march games players translate teams classes]       about eight minutes, resumable
 
   march      2015-16 on: how far a Dec 29 rating is off and drifts, home court, one game's luck; the committee's habits (every
              tournament on file); last season's league tournaments
@@ -11,8 +11,9 @@ nightly run (next_refresh.py) fits nothing. Run it once a year, when the new sea
              the days of next_players.CUTS. The pull on the chances and the bands come from seasons the weights had not seen
   translate  2009-10 on: what became of men who changed schools
   teams      every past team on what a twin is judged by
+  classes    the rating a man is on pace for, at the same four days; what was expected of a man who came back or moved, 2009-10 on
 
-The fitting is the studies' own code (research/cbb-next), run on the committed files, so what was tested is what is saved; players is
+classes reads the players part, so remake it after that one. The fitting is the studies' own code (research/cbb-next), run on the committed files, so what was tested is what is saved; players is
 next_players.table with the study's settings. Needs pyarrow and the NBA's player games from the Data Room's public releases.
 """
 import argparse
@@ -26,11 +27,12 @@ import types
 import urllib.request
 from concurrent.futures import ProcessPoolExecutor
 
+import next_data as D                       # first: it keeps numpy to one thread
 import numpy as np
 import pandas as pd
 
 import forecast as F
-import next_data as D
+import next_classes as K
 import next_players as P
 import next_refresh as N
 
@@ -174,11 +176,11 @@ def hazard(a, feats, t, upto, w=None):
     return dict(x=feats, b=[round(float(v), 6) for v in m.coef_[0]], sd=[float(f"{v:.7g}") for v in sd], b0=round(float(m.intercept_[0]), 6))
 
 
-def ridge(a, y, w, feats=P.NEXT):
+def ridge(a, y, w, feats=P.NEXT, pull=300):
     from sklearn.linear_model import Ridge
     X = a[feats].values.astype(float)
     mu, sd = X.mean(0), X.std(0) + 1e-6
-    m = Ridge(300).fit((X - mu) / sd, y, sample_weight=np.minimum(w, 900))
+    m = Ridge(pull).fit((X - mu) / sd, y, sample_weight=np.minimum(w, 900))
     return dict(x=feats, b=[round(float(v), 6) for v in m.coef_], mu=[float(f"{v:.7g}") for v in mu], sd=[float(f"{v:.7g}") for v in sd], b0=round(float(m.intercept_), 6))
 
 
@@ -276,11 +278,92 @@ def teams(work):
     save("teams", rows=out)
 
 
+# ---------- freshmen, most improved, the portal ----------
+def lines_at(cut):
+    """Every finished season as it stood that day: next_players.lines, each season's strengths starting from the one before."""
+    S, rows = {}, []
+    for s in PAST:
+        x, S = P.lines(s, P.day(s, cut), S)
+        S = P.carry(s, S)
+        rows.append(x)
+    return cut, pd.concat(rows, ignore_index=True)
+
+
+def classes(work):
+    tm, = study("translate", "model")
+    tm.ALL["points"] = tm.ROLE["points"] = "mins"
+    every = pd.concat([K.returned(s) for s in PAST[1:] if s != "2013-14"], ignore_index=True)       # the two seasons before that one are not on file
+    past = every.assign(share=100 * every.share)                    # the study's code wants a percent
+    rd = lambda v: [float(f"{x:.6g}") for x in v]                       # noqa: E731
+
+    def lean(d, p, kind=None):
+        ht = d.ht.astype(float).groupby(d.pos).mean().round(3).to_dict()
+        return dict(k=p["k"], w=p["w"], mu=rd(p["mu"]), ht=ht, **({"b": rd(p["b_" + kind])} if kind else {}))
+
+    def spring(d):
+        """The three fits on one set of seasons: his rating, his points, and his rating without recruiting."""
+        d = d[d.mins >= 1].reset_index(drop=True)
+        a = tm.prep(d.assign(prtg=d.prtg.astype(float).fillna(-3), prtg1=d.prtg1.astype(float), prtg_b=d.prtg_b.astype(float)))
+        one = tm.fit(a, "prtg", ("A",))
+        two = tm.fit(a, "points", ("C",), r=pd.Series(tm.rating(a, one), a.index))
+        b = d[(d.gap == 0) & (d.mins >= K.BEFORE) & d.rate.notna() & d.rate1.notna()].reset_index(drop=True)
+        three = tm.fit(tm.prep(b.assign(prtg=b.rate, prtg1=b.rate1, prtg_b=b.rate_b)), "prtg", ("C",))
+        return dict(rating=lean(d, one), points=lean(d, two, "C"), rate=lean(b, three, "C"))
+
+    final, said = spring(past), []
+    for y in range(2015, LAST + 1):                                 # what was expected each spring, by the springs before
+        tr, te = past[past.y1 < y], every[every.y1 == y]
+        if len(tr) >= 1500 and len(te):
+            m = spring(tr)
+            r, _ = K.pulled(te.assign(prtg=te.prtg.astype(float).fillna(-3)), m["rating"], "prtg", "poss")
+            said.append(te.assign(spring=K.expected(te, m["points"], "points", "mins", r), want=K.expected(te, m["rate"], "rate", "poss")))
+    said = pd.concat(said, ignore_index=True)
+    end = pd.concat([K.season_lines(s) for s in PAST], ignore_index=True)
+    first, pro, bio, cuts, checks = end.groupby("id").y.min(), outcomes(work).set_index("player_id").t1, P.bios(PAST), {}, {}
+    with ProcessPoolExecutor(2) as ex:
+        got = list(ex.map(lines_at, P.CUTS))
+    for cut, x in got:
+        a = K.pace_table(x, bio, D.frozen("players")["cuts"][cut]["z_ht"])
+        a = a[~(a.player_id.map(pro) <= a.y)].merge(end[["id", "y", "rate"]].rename(columns=dict(id="player_id")), on=["player_id", "y"])
+        a = a[a.rate.notna()].reset_index(drop=True)
+        fit = lambda t: ridge(t, t.rate, 3 * t.mins, K.PACE, 100)              # noqa: E731
+        a["now"] = np.nan
+        for y in sorted(a.y.unique()):                              # each season by the ones before it, the first few by all the others
+            i = a.y == y
+            a.loc[i, "now"] = P.line(a[i], fit(a[a.y < y] if y >= 2015 else a[~i]))
+        q = said.merge(a[["player_id", "y", "now", "share"]].set_axis(["id", "y1", "now", "part"], axis=1), on=["id", "y1"], how="left")
+        v = q[q.move == 1].reset_index(drop=True)
+        X = K.finish_x(v.now, v.part, v.spring)
+        w = lambda i: np.linalg.lstsq(X[i], v.points1[i].values, rcond=None)[0]                    # noqa: E731
+        v["pace"] = np.nan
+        for y in range(2017, LAST + 1):
+            v.loc[v.y1 == y, "pace"] = X[v.y1 == y] @ w(v.y1 < y)
+        m = fit(a)
+        cuts[cut] = dict(pace={k: m[k] for k in ("b", "mu", "sd", "b0")}, finish=rd(w(v.y1 <= LAST)))
+        checks[cut] = held(a.merge(end[["id", "y", "cls", "value"]].rename(columns=dict(id="player_id")), on=["player_id", "y"], suffixes=("_", "")), q, v, first)
+        print(cut, checks[cut], cuts[cut]["finish"], flush=True)
+    save("classes", cuts=cuts, checks=checks, **final)
+
+
+def held(a, q, v, first):
+    """What each list was worth at a cut, 2017-18 on, by weights that had not seen the season: against the same list at the end."""
+    same = lambda d, x, y, n: round(float(np.mean([len(set(g.nlargest(n, x).index) & set(g.nlargest(n, y).index)) / n for _, g in d.groupby("season")])), 3)      # noqa: E731
+    a = a[a.y >= 2017]
+    f = a[(a.cls == "Fr") & (a.player_id.map(first) == a.y)].assign(value=lambda d: d.value.fillna(0), so_far=lambda d: d.now * d.share)
+    i = q[(q.y1 >= 2017) & (q.gap == 0) & (q.mins >= K.BEFORE) & q.rate.notna() & q.rate1.notna()].assign(season=lambda d: d.season1, gain=lambda d: d.now - d.want, end=lambda d: d.rate1 - d.want)
+    i = i[(i.part >= K.REGULAR) & i.now.notna()]
+    c = v[v.y1 >= 2017].groupby(["season1", "team1"])[["pace", "points1", "spring"]].sum().reset_index().rename(columns=dict(season1="season"))
+    k = a[a.mins >= 150]
+    return dict(pace_r=round(float(k.now.corr(k.rate)), 3), pace_off=round(float((k.now - k.rate).mean()), 3), fresh_top25=same(f, "so_far", "value", 25), improved_top25=same(i, "gain", "end", 25),
+                improved_said=round(float(pd.concat([g.nlargest(25, "gain") for _, g in i.groupby("season")]).gain.mean()), 2), improved_was=round(float(pd.concat([g.nlargest(25, "gain") for _, g in i.groupby("season")]).end.mean()), 2),
+                portal_r=round(float(c.pace.corr(c.points1)), 3), portal_top10=same(c, "pace", "points1", 10), portal_spring_top10=same(c, "spring", "points1", 10))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("season", nargs="?", default=D.NOW)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--only", nargs="*", default=["march", "games", "players", "translate", "teams"])
+    ap.add_argument("--only", nargs="*", default=["march", "games", "players", "translate", "teams", "classes"])
     o = ap.parse_args()
     if o.season != D.NOW:
         raise SystemExit(f"next: config.CURRENT is {D.NOW}. Set CBB_SEASON={o.season} to freeze for another season")

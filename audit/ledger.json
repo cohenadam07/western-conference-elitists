@@ -2867,7 +2867,7 @@
    },
    {
     "id": "cbb.next.march (CBB Savant: March odds, conference race, wins above bubble)",
-    "definition": "Share of 20,000 played-out seasons in which a team makes the 76-team field, reaches each round, finishes first or wins its league tournament. Wins above bubble: wins less the wins an average team ranked 40th to 50th would expect from the same games",
+    "definition": "Share of 100,000 played-out seasons in which a team makes the 76-team field, reaches each round, finishes first or wins its league tournament. Wins above bubble: wins less the wins an average team ranked 40th to 50th would expect from the same games",
     "covers": "2026-27, 365 teams, games through Dec 23; tested from Dec 29 of eight seasons, wins above bubble on 14 tournaments",
     "inputs": "Data Room games and schedule, WCE team ratings, the site's game model",
     "second_calc": "a separate simulator with plain loops: .999 for the field, .995 for the title; wins above bubble recounted by hand loop for three teams",
@@ -2968,6 +2968,91 @@
     "checks": [
      "tools/savant-cbb/next.mjs",
      "tools/why/check.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.wins (CBB Savant: How many wins does my team need?)",
+    "definition": "Of 100,000 played-out seasons in which the team ends the regular season on a total of D1 wins, the share in which it makes the field; held to rise with wins. The 50% and 90% lines are the first totals that reach them. Totals seen in under 1 run in 1,000 are not shown",
+    "covers": "2026-27, 365 teams; tested from Dec 29 of eight seasons, 2,869 team seasons",
+    "inputs": "the runs behind March odds; wins over teams outside D1 from the games file",
+    "second_calc": "a separate simulator with plain loops: 18 / 39 / 59 / 81 / 95% where the table said the same",
+    "totals": "chances rise with wins; a team's odds, record and projected wins are the ones on March odds",
+    "cases": "Kentucky and Purdue recounted by loop",
+    "outside": "teams exactly on their 50% line got in 56% of the time, on their 90% line 93% (research/cbb-next/stakes)",
+    "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
+    "checks": [
+     "pipeline/college/test_next.py"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.big-games (CBB Savant: This week's biggest games)",
+    "definition": "A game's swing: the chance to make the field (or finish first in the league) in the runs the team wins it, less the chance in the runs it loses. Ranked by 2 x chance to win x chance to lose x swing, both teams added",
+    "covers": "the next 7 days, and five games left for every team above 2%",
+    "inputs": "the runs behind March odds",
+    "second_calc": "the plain simulator's swings: slope .997, r .985 over 6,328 team games",
+    "totals": "the odds after a win and a loss average to the odds now, by the chance of each",
+    "cases": "one game worked out by hand (test_next.py); two games counted by loop",
+    "outside": "50,124 past team games: results moved who got in 1.05 times as much as said (.96 to 1.14)",
+    "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
+    "checks": [
+     "pipeline/college/test_next.py"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.risers (CBB Savant: Freshmen re-ranked, most improved)",
+    "definition": "Freshmen in their first season on file by Savant value, beside their recruiting rank. Most improved: the rating his box line so far says he will end on, less what men like him came back with; 300 minutes last season and 40% of the minutes now",
+    "covers": "2026-27: the top 100 freshmen by value, every top-100 recruit, and the 100 most improved",
+    "inputs": "season tables, box lines, recruiting ranks; fits on seasons since 2009-10 (seed/next/classes.json.gz)",
+    "second_calc": "next_classes.py is separate code from the study's: every number the same on Dec 23, 2026. Savant value against the page's own code: 14,155 player-seasons. Gains against his 60 nearest men: r .94",
+    "totals": "places 1 to 100 in order; pace less expected is the gain",
+    "cases": "Quentin Coleman 68.6, Max Weisbrod +6.7",
+    "outside": "of a December top 25, 73% of freshmen and 32% of most improved are in it at the end, 2017-18 on",
+    "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
+    "checks": [
+     "pipeline/college/test_next.py"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.recruits (CBB Savant: What is a recruit worth?)",
+    "definition": "By recruiting rank: the share who start at least half their team's games as freshmen, and the share who have played in an NBA regular-season game",
+    "covers": "Starting: classes 2021-22 to 2025-26. NBA: classes 2013-14 to 2021-22, through Dec 23, 2026. Recruits who played Division I",
+    "inputs": "recruiting ranks, season tables, NBA game files",
+    "second_calc": "starts and NBA counted again from the Data Room tables: the same whole numbers in the four top-100 bands",
+    "totals": "each percentage is its own count over its own group",
+    "cases": "NBA counts by band 69, 88, 96, 103, 212 and 15 (next.mjs)",
+    "outside": "none found",
+    "gate": "a finished file, remade once a year (pack2.py); tools/savant-cbb/next.mjs fails if a count and its percentage part",
+    "checks": [
+     "tools/savant-cbb/next.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
+    "id": "cbb.next.portal (CBB Savant: Who won the portal?)",
+    "definition": "Each man who came from another D1 school: player rating times his share of the minutes, against the same at his old school, what was expected in spring, and where he is on pace to end",
+    "covers": "2026-27, every D1 school, men who have played for the new one",
+    "inputs": "season tables, box lines; fits on moves since 2009-10 (seed/next/classes.json.gz)",
+    "second_calc": "next_classes.py against the study's own code: one of 1,683 men and two schools .1 apart, the rest the same",
+    "totals": "each school's men add up to its total; everyone who came left somewhere",
+    "cases": "Indiana 25.9 added, 10.5 expected",
+    "outside": "December's top 10 schools: 72% of them there at the end, 50% from the spring forecast, 2017-18 on",
+    "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
+    "checks": [
+     "pipeline/college/test_next.py"
     ],
     "bugs": [
      "none"

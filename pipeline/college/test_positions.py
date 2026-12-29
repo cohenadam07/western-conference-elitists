@@ -346,9 +346,9 @@ class Rule(unittest.TestCase):
             self.assertIn(words, note)
         # on the player card, and under each list that can be cut to a position (the menus are whoMenus())
         uses = lambda call: {n for n, body in re.findall(r"\nfunction (v[A-Z]\w*)\(.*?\)\{(.*?)(?=\nfunction |\n</script>)", t, re.S) if call in body}  # noqa: E731
-        self.assertEqual(uses("+posNote()"), {"vPlayer", "vRatings", "vSeasons", "vLeaders"})
-        self.assertEqual(uses("whoMenus(d)"), {"vRatings", "vSeasons", "vLeaders"}, "a new list with a position menu needs the note too")
-        self.assertEqual(t.count("+posNote()"), 4, "once on each")
+        self.assertEqual(uses("+posNote()"), {"vPlayer", "vRatings", "vSeasons", "vLeaders", "vPros"})
+        self.assertEqual(uses("whoMenus(d)"), {"vRatings", "vSeasons", "vLeaders", "vPros"}, "a new list with a position menu needs the note too")
+        self.assertEqual(t.count("+posNote()"), 5, "once on each")
 
 
 if __name__ == "__main__":

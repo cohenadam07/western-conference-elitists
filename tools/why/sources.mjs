@@ -146,6 +146,14 @@ export const SOURCES = {
   'cbb.form': { say: ['2'], ...Object.fromEntries([['49.2', 49.2], ['34.1', 34.1], ['21.2', 21.2], ['34.4', 34.4]].map(([n, w]) => [n, from(NEXT('games'), '27.8%, then 49.2%, then **34.1%**. Coldest (506): 42.6%, then 21.2%, then **34.4%**', w)])) },
   'cbb.madeof': { say: ['+8', '8', '100', '1'], '.990': from(NEXT('teams'), 'r .990 with the site', .990), 5683: from(NEXT('teams'), '5,683 team-seasons', 5683), '13.7': from(NEXT('teams'), '(13.7 each)', 13.7), ...all(['2023-24', '2025-26'], from(NEXT('teams'), 'Zach Edey 2023-24 and Cameron Boozer 2025-26')) },
   'cbb.homecourt': { say: ['4'], '3.1': calc(() => json('public/cbb/next/home.json.gz').average.toFixed(1)), '1.1': from(NEXT('teams'), 'standard deviation **1.1**', 1.1) },
+  'cbb.wins': {
+    say: ['9', '10'], 93: from(NEXT('stakes'), '**53 of 57 = 93% [86, 98]**', 93), 56: from(NEXT('stakes'), '**50 of 89 = 56% [48, 65]**', 56), 57: from(NEXT('stakes'), '53 of 57', 57), 89: from(NEXT('stakes'), '50 of 89', 89),
+    29: from(NEXT('stakes'), 'from the morning of Dec 29'), 42: from(NEXT('stakes'), 'same total in earlier seasons +42%', 42)
+  },
+  'cbb.stakes': { say: ['80', '61', '19', '1'], 50124: from(NEXT('stakes'), '50,124 past team games', 50124), '1.05': from(NEXT('stakes'), '1.05 for the field', 1.05) },
+  'cbb.freshmen': { say: ['4', '172', '171', '1'], '.85': from(NEXT('classes'), 'top-100 recruits (790) | .44 | .85', .85), '.44': from(NEXT('classes'), 'top-100 recruits (790) | .44 | .85', .44), 100: from(NEXT('classes'), 'top-100 recruits (790)') },
+  'cbb.improved': { say: ['+5', '5', '100'], 63: from(NEXT('classes'), '**63% (56 to 70)**', 63), 25: from(NEXT('classes'), 'the top 25s still had'), 8: from(NEXT('classes'), '**8 of 25 are in the final top 25', 8) },
+  'cbb.portal': { say: ['+10', '10', '100'], 7494: from(NEXT('classes'), '7,494 moves', 7494), '.92': from(NEXT('classes'), 'average miss .92 against 1.04', .92), '1.04': from(NEXT('classes'), 'average miss .92 against 1.04', 1.04) },
   'cbb.predictions': {
     75: from(CBB, 'favorites said to win 55.0, 64.8, 74.8, 84.8 and 95.4% won 55.7, 64.7, 75.1,', 75.1),
     '11.19': from(CBB, '| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |', 11.19), '11.17': from(CBB, '| 2025-26 | 5,752 | 12.12 | 11.36 | 11.19 | 11.17 |', 11.17), 4766: from(CBB, "On 2025-26's 4,766 games with a line", 4766),

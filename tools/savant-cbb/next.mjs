@@ -1,5 +1,6 @@
-// Check for CBB Savant's March odds, Best games, NBA chances, a player's What's next tab and what a team is made of
-// (page-src/05j-next.js, public/cbb/next/, research/cbb-next/).
+// Check for CBB Savant's March odds, Best games, NBA chances, a player's What's next tab and what a team is made of,
+// wins needed, big games, risers and the portal class
+// (page-src/05j-next.js and 05k-stakes.js, public/cbb/next/, research/cbb-next/).
 //
 //   node --test tools/savant-cbb/next.mjs        (part of check:savant-cbb)
 import test from 'node:test'
@@ -108,7 +109,75 @@ test('home court: Colorado is one of the toughest, and most schools can’t be t
   for (const x of all) assert.ok(x[0] > -1 && x[0] < 8 && x[1] > 0)
 })
 
+/* the page's own functions, run as they are: a slice of its code, with what it leans on stubbed */
+const page = (from, to, args, ret) => new Function(...args, html.slice(html.indexOf(from), html.indexOf(to)) + '\nreturn ' + ret)
+
+test('wins needed: chances rise with wins, the two lines sit where the page says, and the odds are the March odds', () => {
+  const W = read('next/wins'), D = read('next/march'), K = cols(D), row = Object.fromEntries(D.rows.map((r) => [r[0], r]))
+  assert.equal(W.season, D.season); assert.equal(W.through, D.through); assert.equal(W.runs, D.sims, 'the same runs')
+  assert.equal(Object.keys(W.teams).length, D.rows.length)
+  for (const [id, t] of Object.entries(W.teams)) {
+    near(t.in, row[id][K.in], .06, id); assert.equal(t.w, row[id][K.now_w], id); assert.equal(t.l, row[id][K.now_l], id)
+    const P = t.pct.map((p, i) => [t.lo + i, p]).filter((x) => x[1] != null)
+    P.forEach((x, i) => i && assert.ok(x[1] >= P[i - 1][1], `${id} at ${x[0]} wins`))
+    for (const [k, v] of [['n50', 50], ['n90', 90]]) assert.equal(t[k] ?? null, P.find((x) => x[1] >= v)?.[0] ?? null, `${id} ${k}`)
+  }
+})
+
+test('wins needed: the sentence for each kind of team', () => {
+  const say = page('function winsSay(', '\nfunction needOf(', [], 'winsSay')(), txt = (t) => say(t, 'X').replace(/<\/?b>/g, '')
+  assert.equal(txt({ lo: 14, n50: 18, n90: 20 }), '18 wins makes X a coin flip. 20 makes it safe.')
+  assert.equal(txt({ lo: 14, n50: 14, n90: 14 }), 'Any likely finish gets X in.')
+  assert.equal(txt({ lo: 14, n50: 14, n90: 17 }), 'Any likely finish makes X at least a coin flip. 17 wins makes it safe.')
+  assert.equal(txt({ lo: 14, n50: 24, n90: null }), '24 wins makes X a coin flip. No likely total makes it safe.')
+  assert.match(txt({ lo: 5, n50: null, n90: null }), /have to win their league tournament/)
+  assert.ok(html.includes('!t.in&&!t.pct.some('), 'a team that is not allowed in gets no card')
+})
+
+test('big games: a win helps, a loss hurts, and the two average to the odds now', () => {
+  const B = read('next/big-games'), D = read('next/march'), M = cols(D), K = cols(B), now = Object.fromEntries(D.rows.map((r) => [r[0], r[M.in]]))
+  assert.equal(B.through, D.through); assert.equal(B.runs, D.sims, 'the same runs')
+  for (const k of ['field', 'league']) B[k].forEach((r, i) => {
+    if (i) assert.ok(r[K.move] <= B[k][i - 1][K.move], 'the biggest first')
+    assert.ok(r[K.date] >= B.window[0] && r[K.date] <= B.window[1], r[0])
+    for (const s of ['h', 'a']) {
+      const p = (s === 'h' ? r[K.home_win] : 100 - r[K.home_win]) / 100, id = r[K[s === 'h' ? 'home' : 'away']]
+      assert.ok(r[K[s + '_win']] >= r[K[s + '_loss']] - .5, r[0]); near(p * r[K[s + '_win']] + (1 - p) * r[K[s + '_loss']], r[K[s + '_now']], .3, r[0])
+      if (k === 'field') near(r[K[s + '_now']], now[id], .06, id)
+    }
+  })
+  const T = Object.fromEntries(B.team_cols.map((c, i) => [c, i]))
+  for (const [id, l] of Object.entries(B.teams)) { assert.ok(l.length <= 5, id); for (const g of l) assert.ok(g[T.if_win] >= g[T.if_loss] - .5, id) }
+})
+
+test('risers: places run in order, Savant value is the page’s own, and past classes do not change', () => {
+  const R = read('next/risers'), P = read('next/freshmen-past'), F = Object.fromEntries(R.fresh.cols.map((c, i) => [c, i])), I = Object.fromEntries(R.improved.cols.map((c, i) => [c, i]))
+  assert.equal(R.season, current)
+  assert.deepEqual(P.cols, R.fresh.cols, 'one page reads both')
+  for (const c of [R.fresh, ...Object.values(P.classes)]) c.players.forEach((r, i) => i && r[F.class_rank] && c.players[i - 1][F.class_rank] && assert.ok(r[F.class_rank] >= c.players[i - 1][F.class_rank] && r[F.savant_value] <= c.players[i - 1][F.savant_value]))
+  R.improved.players.forEach((r, i) => { if (i) assert.ok(r[I.gain_over_expected] <= R.improved.players[i - 1][I.gain_over_expected]); near(r[I.rating_pace] - r[I.rating_expected], r[I.gain_over_expected], .11, r[0]) })
+  /* Keaton Wagler, Illinois: recruited 263rd, second in last season's class */
+  const S = read('s/2025-26'), k = cols(S), wag = S.players.find((p) => p[k.name] === 'Keaton Wagler')[0], w = P.classes['2025-26'].players.find((r) => r[0] === wag)
+  assert.deepEqual([w[F.recruit_rank], w[F.class_rank]], [263, 2])
+})
+
+test('what a recruit is worth: the counts give the percentages, and a better rank is never worth less in the NBA', () => {
+  const B = read('next/recruits').bands
+  assert.deepEqual(B.map((b) => b.nba.k), [69, 88, 96, 103, 212, 15]); assert.deepEqual(B.map((b) => b.starts.n), [45, 72, 111, 216, 814, 294])
+  B.forEach((b, i) => { for (const x of [b.starts, b.nba]) near(100 * x.k / x.n, x.pct, .51, b.band); if (i) assert.ok(b.nba.pct < B[i - 1].nba.pct) })
+})
+
+test('portal: a school’s men add up to its class, and every man came from somewhere else', () => {
+  const D = read('next/portal'), K = Object.fromEntries(D.men_cols.map((c, i) => [c, i]))
+  assert.equal(D.season, current)
+  for (const [id, t] of Object.entries(D.teams)) {
+    if (!t.in || !t.men || !t.men.length) continue
+    near(sum(t.men, (m) => m[K.points] || 0), t.in.add, .06 * t.men.length + .06, id); near(sum(t.men, (m) => m[K.expected_points] || 0), t.in.exp, .06 * t.men.length + .06, id)
+    assert.equal(t.men.length, t.in.n, id); for (const m of t.men) assert.notEqual(m[K.from_team], id)
+  }
+})
+
 test('the page says how far the data goes, and never calls an old season current', () => {
-  for (const f of ['march', 'best-games', 'players']) assert.match(read('next/' + f).through, /^20\d\d-\d\d-\d\d$/, f)
+  for (const f of ['march', 'wins', 'big-games', 'best-games', 'players', 'risers', 'portal']) assert.match(read('next/' + f).through, /^20\d\d-\d\d-\d\d$/, f)
   assert.ok(html.includes("if(sn!==IDX.current)return onlyNow("), 'What’s next is this season only')
 })

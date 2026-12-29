@@ -1025,19 +1025,39 @@ Qualified players nearest a cut. Team is the ESPN team id. Full report: `~/Baske
 
 Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.md`. Page code: `page-src/05j-next.js`. Checks: `tools/savant-cbb/next.mjs`.
 
+- **Round two** (`05k-stakes.js`, `03h-stakes.css`; studies in `research/cbb-next/stakes` and `classes`). March odds has a "Wins they need" view;
+  Predictions has Big games; Leaders has Risers (freshmen beside their recruiting rank, every class since 2009-10 but two, most improved, and what a
+  recruit is worth); a team's Overview has wins needed, its biggest games left and its portal class. The three from the season odds share one set of runs.
+  Dropped: a number for how much worse a team is without each man. A star's absence is worth about 2.5 points on average, and With / Without splits
+  do not predict the next game he misses (r .01).
 - **How it is refreshed.** `college-basketball-next.yml` runs `pipeline/college/next_refresh.py` each morning (12:41 UTC, again at 15:11
   in case GitHub skips one), after the 10:29 rebuild and from the files it committed, plus ESPN's schedule. It rebuilds March odds
-  (20,000 seasons, one fixed seed), wins above bubble, best games, last five, NBA chances, next season, the translator's men, twins and
-  this season's `made-` file. Past seasons' `made-` files and `home` change once a year, with `research/cbb-next/pack.py`.
+  (100,000 seasons, one fixed seed), wins above bubble, wins needed (`wins`) and biggest games (`big-games`) from those same seasons,
+  best games, last five, NBA chances, next season, the translator's men, twins, freshmen and most improved (`risers`), the portal
+  (`portal`) and this season's `made-` file. Past seasons' `made-` files and `home` change once a year, with `research/cbb-next/pack.py`.
+- **Two more yearly files,** `freshmen-past` and `recruits`, once the season and the NBA's are over: `research/cbb-next/classes/make.py`
+  (about 12 minutes; needs the working files of `future/` and `translate/`), then the `freshmen-past` and `recruits` lines of `pack2.py`.
+  Move the years on first: the scripts in `classes/` name 2025, 2026 and 2026-27. `pack2.py` as a whole also writes the four daily
+  files, so rerun the morning job after it.
 - **Nothing is fitted in the morning.** What finished seasons taught is in `pipeline/college/seed/next/`. Each fall, when `CURRENT` moves:
-  `python3 next_freeze.py S --work DIR` (about seven minutes, needs pyarrow and the network), then commit that folder. Until then the job stops
+  `python3 next_freeze.py S --work DIR` (about eight minutes, needs pyarrow and the network), then commit that folder. Until then the job stops
   and says so. March: 2015-16 on, committee habits from every tournament on file. Game values: 2009-10 to 2020-21. Players and
-  translator: every finished season since 2009-10. The player models are fitted at four points of a season and blended by date.
+  translator: every finished season since 2009-10. The player models are fitted at four points of a season and blended by date. So is
+  the rating a man is on pace for and what a transfer will end on; what was expected of him in spring does not depend on the date.
+  Each list against the same list at season's end, 2017-18 on, by fits that had not seen the season:
+
+  | Cut | Freshman top 25 | Most improved top 25 | Its gain, said and real | Portal top 10 |
+  |---|---|---|---|---|
+  | Dec 23 | 73% | 32% | 4.6, 3.7 | 72% |
+  | Jan 20 | 79% | 45% | 4.8, 4.2 | 79% |
+  | Feb 20 | 86% | 61% | 5.0, 4.6 | 84% |
+  | Season's end | 90% | 72% | 5.1, 4.9 | 88% |
 - **The gate** (`gate` in `next_refresh.py`; `test_next.py` breaks each check) runs before anything is written: the sums (76 in, one champion,
   one winner a league), ranges, records against the box scores, dates that go backward, D1 games the site's files lack, men or teams that
-  drop out, and odds that move more than a team's new games explain (limits set from 30 weeks of three past seasons). Then `next.mjs` runs on
-  the files. A failure keeps the last good ones and turns `cbb-next` red.
-- **Not covered:** March odds stop on the day of the first league tournament game, or March 1 if sooner, and the page keeps the last
+  drop out, and odds that move more than a team's new games explain (limits set from 30 weeks of three past seasons). Wins
+  needed and biggest games must show the very odds on March odds, and a win and a loss must average to them; each school's transfers must
+  add up, and every man who came must have left somewhere. Then `next.mjs` runs on the files. A failure keeps the last good ones and turns `cbb-next` red.
+- **Not covered:** March odds, wins needed and biggest games stop on the day of the first league tournament game, or March 1 if sooner, and the page keeps the last
   ones with their date: the simulator plays every tournament from its start, so it cannot use one that has begun. Nothing runs from
   April 15 to December 20, as the player models have not been tested earlier in a season.
 - Not on the page on purpose: what drives a player's NBA chance (wrong for the men at the ceiling), breakout picks and

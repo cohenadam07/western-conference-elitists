@@ -106,12 +106,7 @@ def table(a, full, p, z_ht):
         if k not in ("z_str_", "z_opp", "z_share"):
             a[k] = np.where(two, w * a[k] + (1 - w) * a[k + "_L"].fillna(0), a[k])
     a["z_share_L"] = a.z_share_L.fillna(0)
-    a["wt"] = a.wt.fillna(a.ht * 3.7 - 90)
-    a["z_ht"] = (a.ht - 77) / 3.3
-    a["z_ht"] = a.z_ht.fillna(a.pos.map(z_ht)).fillna(0.0)
-    a["z_bmi"] = (a.wt.fillna((a.z_ht * 3.3 + 77) * 3.7 - 90) - ((a.z_ht * 3.3 + 77) * 6.2 - 280)) / 18
-    a["z_htpos"] = (a.z_ht - a.pos.map(z_ht)).fillna(0)
-    a["guard"], a["big"], a["cg"] = (a.pos == "Guard") * 1, a.pos.isin(["Center", "Forward"]) * 1, a.ci.clip(1, 4).astype(int)
+    a = body(a, z_ht)
     a["rec_known"] = ((a.y - a.ci + 1 >= 2010) | a.rr.notna()) * 1
     a["z_rec"] = (np.where(a.rr.notna(), -np.log(a.rr.fillna(1)), -np.log(700.0)) + 5) / 1.5
     a["has1"] = (a.min1.fillna(0) >= 100) * 1
@@ -126,6 +121,15 @@ def table(a, full, p, z_ht):
         a[f"c{c}"] = (a.cg == c) * 1.
     a["low_min"] = (a.share < .35) * 1.
     a["fr_rec"], a["lowxrec"], a["lowxpts"] = a.c1 * a.z_rec, a.low_min * a.z_rec, a.low_min * a.z_pts_
+    return a
+
+
+def body(a, z_ht):
+    """His size against the usual for his position, his position and his class."""
+    a = a.assign(wt=a.wt.fillna(a.ht * 3.7 - 90), z_ht=((a.ht - 77) / 3.3).fillna(a.pos.map(z_ht)).fillna(0.0))
+    a["z_bmi"] = (a.wt.fillna((a.z_ht * 3.3 + 77) * 3.7 - 90) - ((a.z_ht * 3.3 + 77) * 6.2 - 280)) / 18
+    a["z_htpos"] = (a.z_ht - a.pos.map(z_ht)).fillna(0)
+    a["guard"], a["big"], a["cg"] = (a.pos == "Guard") * 1, a.pos.isin(["Center", "Forward"]) * 1, a.ci.clip(1, 4).astype(int)
     return a
 
 

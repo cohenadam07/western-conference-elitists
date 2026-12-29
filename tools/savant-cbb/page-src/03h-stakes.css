@@ -1,0 +1,21 @@
+/* wins needed, big games, risers and the portal class (05k-stakes.js) */
+.tt td.wn .hc{background:rgba(28,78,134,.12);color:var(--text)}.tt td.wn .hc.no{background:none;color:var(--muted)}
+.nsay{margin:2px 0 14px;font-size:17px;line-height:1.45}
+.wb{list-style:none;margin:0 0 12px;padding:0}
+.wb li{display:grid;grid-template-columns:64px minmax(0,1fr) 48px;gap:12px;align-items:center;min-height:34px;color:var(--muted)}
+.wb i{height:16px;border-radius:99px;background:rgba(23,38,61,.1);overflow:hidden}.wb b{display:block;height:100%;border-radius:99px;background:var(--lo)}
+.wb strong{text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+.wb .on span{font-weight:700;color:var(--text)}
+.bg small,.ptc+.tbl small{display:block;font-size:13px;color:var(--muted)}
+.gm{padding:12px 0}
+.gt{display:grid;grid-template-columns:minmax(0,1fr) 58px 62px 62px;gap:12px;align-items:center;min-height:48px;text-align:right;font-variant-numeric:tabular-nums}
+.gt>:first-child{text-align:left}.gt .hc{min-width:54px}
+.gt.gh{min-height:26px;font-size:13px;color:var(--muted)}.gt.gh>:first-child{font-weight:600;color:var(--text)}
+.gt .tm{display:flex;align-items:center;gap:12px;min-height:48px;color:inherit;text-decoration:none}
+.gt .tm b,.gt .tm small{display:block}.gt .tm b{font-size:16px}.gt .tm small{font-size:13px;color:var(--muted)}
+.rw th.r{width:150px}
+.ptc{margin-bottom:16px}
+@media (max-width:760px){
+  .gt{grid-template-columns:minmax(0,1fr) 42px 50px 50px;gap:8px}.gt .hc{min-width:48px}.gt .tm{gap:9px}.gt .tm b{font-size:15px;line-height:1.2}
+  .rw th.r{width:96px;white-space:normal;line-height:1.2}
+}

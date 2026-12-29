@@ -1,7 +1,7 @@
-"""test_next.py: the morning rebuild of March odds, best games and the rest (next_refresh.py). The odds add up, the same inputs give the
+"""test_next.py: the morning rebuild of March odds, wins needed, best games and the rest (next_refresh.py). The odds add up, the same inputs give the
 same bytes, and the gate stops what it should and then writes nothing.
 
-    python3 test_next.py        about a minute, committed files only; the rest of the season is made up here, nothing is written
+    python3 test_next.py        about two minutes, committed files only; the rest of the season is made up here, nothing is written
 """
 import copy
 import datetime as dt
@@ -9,10 +9,10 @@ import os
 import tempfile
 import unittest
 
+import next_data as D                       # first: it keeps numpy to one thread
 import numpy as np
 import pandas as pd
 
-import next_data as D
 import next_march as M
 import next_refresh as N
 
@@ -72,7 +72,9 @@ class Morning(unittest.TestCase):
 
     def test_same_inputs_same_bytes(self):
         games, _ = M.coming(self.sched, D.NOW, str(TODAY))
-        self.assertEqual(D.pack(M.doc(D.NOW, str(TODAY), games, sims=600)), D.pack(self.docs["march"]))
+        again = M.docs(D.NOW, str(TODAY), games, sims=600) | N.K.docs(D.NOW, self.here["through"])
+        self.assertEqual({k: D.pack(v) for k, v in again.items()}, {k: D.pack(self.docs[k]) for k in again})
+        self.assertEqual(set(again), {"march", "wins", "big-games", "risers", "portal"})
         self.assertEqual(D.pack(N.twins(D.NOW, N.roster(D.NOW)[0])), D.pack(self.docs["twins"]))
 
     def test_odds_that_do_not_add_up(self):
@@ -110,7 +112,7 @@ class Morning(unittest.TestCase):
 
     def test_going_backwards_or_falling_behind(self):
         def back(n):
-            for f in ("march", "best-games", "players"):
+            for f in ("march", "wins", "best-games", "players", "risers"):
                 n[f]["through"] = f"{Y}-12-01"
         self.stops(back, "the site's games go through")
         ahead = copy.deepcopy(self.docs)
@@ -149,6 +151,69 @@ class Morning(unittest.TestCase):
         self.stops(one("nba", [10.0, 20.0]), "likelier to stick")
         self.stops(one("next", [9.0, 1.0, 5.0]), "outside its band")
 
+    def test_wins_needed(self):
+        i, v = next((i, v) for i, v in self.docs["wins"]["teams"].items() if v["n50"] and v["n50"] > v["lo"])
+
+        def one(**k):
+            return lambda n: n["wins"]["teams"][i].update(k)
+        self.stops(one(**{"in": v["in"] + 3}), "not the ones on March odds")
+        self.stops(one(pct=v["pct"][::-1]), "do not rise with its wins")
+        self.stops(one(n50=v["n50"] - 1), "lines do not fit")
+        self.stops(one(p50=None), "lines do not fit")
+        self.stops(one(nd1=v["nd1"] + 1), "differ from the box scores")
+        self.stops(lambda n: n["wins"].update(runs=1), "not from the runs")
+        self.stops(lambda n: n.pop("wins"), "come from the same runs")
+
+    def test_big_games(self):
+        at = self.docs["big-games"]["cols"].index
+
+        def one(c, f, k="field"):
+            return lambda n: n["big-games"][k][0].__setitem__(at(c), f(n["big-games"][k][0][at(c)]))
+        self.stops(one("h_win", lambda v: min(v + 9, 100) if v < 91 else v - 9), "do not average")
+        self.stops(one("a_now", lambda v: v + 1, "league"), "league odds are not the ones")
+        self.stops(one("date", lambda v: f"{Y + 1}-02-01"), "not this week's")
+        self.stops(one("gid", lambda v: "gone"), "not this week's")
+        self.stops(lambda n: n["big-games"]["league"].reverse(), "league is out of order")
+        self.stops(lambda n: next(v for v in n["big-games"]["teams"].values() if v)[0].__setitem__(5, 0.0), "own list")
+        self.stops(lambda n: None, "the week is", today=TODAY + dt.timedelta(1))
+
+    def test_one_game_by_hand(self):
+        """Two teams, one game, no ties to anyone: the swing is the whole difference between winning and losing it."""
+        o = pd.DataFrame(dict(inn=[.5, .3], cfirst=[0., 0.]), index=["a", "b"])
+        g = pd.DataFrame(dict(gid=["1"], date=[pd.Timestamp(TODAY)], home=["a"], away=["b"], neutral=[0], c=[False]))
+        b = M.big_games({}, str(TODAY), o, dict(games=g, home=np.array([.6]), won=dict(inn=np.array([[.45, .2]]), cfirst=np.zeros((1, 2)))), 1000)
+        # home: 45 of its 60 wins get in and 5 of its 40 losses; away: 20 of its 40 wins and 10 of its 60 losses. .48 x (62.5 + 33.3) = 46
+        self.assertEqual(b["field"], [["1", str(TODAY), "a", "b", 0, 60.0, 50.0, 75.0, 12.5, 30.0, 50.0, 16.7, 46.0]])
+        self.assertEqual(b["teams"]["b"], [["1", str(TODAY), "a", -1, 40.0, 50.0, 16.7, 16.0]])
+
+    def test_risers(self):
+        def one(k, c, f):
+            return lambda n: n["risers"][k]["players"][0].__setitem__(n["risers"][k]["cols"].index(c), f(n["risers"][k]["players"][0][n["risers"][k]["cols"].index(c)]))
+        self.stops(one("fresh", "id", lambda v: "nobody"), "risers: a man")
+        self.stops(one("fresh", "savant_value", lambda v: -50.0), "freshmen are out of order")
+        self.stops(one("improved", "rating_expected", lambda v: v + 1), "not his pace less")
+        self.stops(one("improved", "minutes_pct", lambda v: 12.0), "hardly play")
+        self.stops(lambda n: n["risers"]["improved"].update(of=300), "men in improved, down from")
+
+        def shuffled(n):
+            for r in n["risers"]["fresh"]["players"]:
+                r[7] = -(r[7] or 0)
+        self.stops(shuffled, "fresh paces moved")
+
+    def test_portal(self):
+        t = next(t for t, v in self.docs["portal"]["teams"].items() if len(v.get("men", [])) > 3)
+        self.stops(lambda n: n["portal"]["teams"][t]["men"].pop(0), "men do not add up")
+        self.stops(lambda n: n["portal"]["teams"][t]["men"][0].__setitem__(8, 40.0), "men do not add up")
+        self.stops(lambda n: n["portal"]["teams"][t]["in"].update(gain=30.0), "men do not add up")
+        self.stops(lambda n: n["portal"]["teams"][t]["in"].update(n=50), "came and the men who left")
+
+        def faster(n):
+            for v in n["portal"]["teams"].values():
+                for s in ("in", "out"):
+                    if s in v:
+                        v[s].update(pace=v[s]["pace"] + 2, gain=v[s]["gain"] + 2)
+        self.stops(faster, "average school's pace moved")
+
     def test_best_games(self):
         self.stops(lambda n: n["best-games"]["season"].reverse(), "season is short, out of order")
         self.stops(lambda n: n["best-games"]["all"].pop(0) and n["best-games"]["all"].pop(0) and n["best-games"].update(all=n["best-games"]["all"][20:]), "best game on record")
@@ -159,7 +224,7 @@ class Morning(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             N.build = lambda *a: (copy.deepcopy(self.docs), None)
             try:
-                self.assertIn("6 files", N.run(D.NOW, TODAY, sched, t))
+                self.assertIn("10 files", N.run(D.NOW, TODAY, sched, t))
                 was = {f: open(os.path.join(t, f), "rb").read() for f in sorted(os.listdir(t))}
                 self.assertEqual(sorted(was), sorted(N.name(f, D.NOW) for f in self.docs))
                 broken = copy.deepcopy(self.docs)
@@ -180,16 +245,21 @@ class Morning(unittest.TestCase):
         played = dict(x, gid=D.games(D.NOW).gid.iloc[-1])
         games, first = M.coming(self.sched + [played], D.NOW, str(TODAY))
         self.assertEqual((first, played["gid"] in set(games.gid)), (f"{Y + 1}-02-27", False), "still held once the site has it")
-        real, N.M.doc = N.M.doc, lambda *a, **k: {"through": "x"}
+        names = [(N.M, "docs"), (N.K, "docs"), (N, "headed"), (N, "translate"), (N, "twins")]           # only which files are made is asked here
+        real = [getattr(m, k) for m, k in names]
+        N.M.docs, N.K.docs = lambda *a, **k: {"march": {}, "wins": {}, "big-games": {}}, lambda *a: {"portal": {}}
+        N.headed = N.translate = N.twins = lambda *a: {}
         try:
             self.assertIn("march", N.build(D.NOW, dt.date(Y + 1, 2, 26), self.sched + [x])[0])
             new, held = N.build(D.NOW, dt.date(Y + 1, 2, 27), self.sched + [x])
-            self.assertNotIn("march", new)
+            self.assertFalse({"march", "wins", "big-games"} & set(new))
+            self.assertIn("portal", new)
             self.assertIn("held", held)
             self.assertIn("march", N.build(D.NOW, dt.date(Y + 1, 2, 28), self.sched)[0])
             self.assertNotIn("march", N.build(D.NOW, dt.date(Y + 1, 3, 1), self.sched)[0], "and by March 1 whatever the schedule says")
         finally:
-            N.M.doc = real
+            for (m, k), f in zip(names, real):
+                setattr(m, k, f)
 
     def test_the_schedule_as_espn_sends_it(self):
         import espn_cbb as E

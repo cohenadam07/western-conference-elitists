@@ -1,7 +1,7 @@
 # CBB Savant's March odds, Best games, NBA chances, What's next and What a team is made of (public/cbb/next/), rebuilt each morning.
 #
 # Runs pipeline/college/next_refresh.py after the college refresh's 10:29 UTC rebuild, from the files that rebuild committed and ESPN's
-# schedule. About two minutes. Every file is checked before any is written, and the page's own test runs on them before they are
+# schedule. About five minutes. Every file is checked before any is written, and the page's own test runs on them before they are
 # committed; a failed check keeps the last good files, turns cbb-next red and says why. From April 15 to December 20 it has nothing to do.
 # The second time below is for a day GitHub skips the first: it is before the day's games, so a repeat changes nothing.
 #

@@ -10,7 +10,8 @@ import json
 import os
 import sys
 
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):          # threads that wait on each other took minutes on a busy machine
+    os.environ.setdefault(_k, "1")
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
