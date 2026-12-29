@@ -663,6 +663,9 @@ test('the page names every man in a team\'s lineups, on/off and pairs', () => {
   const html = readFileSync(path.join(ROOT, 'public/international-savant.html'), 'utf8')
   const src = html.match(/function lineupMan\(e,by,team\)\{[\s\S]*?\n\}/)
   assert.ok(src, 'lineupMan is gone from the page')
+  // five names on one line are wider than a phone, and the pinned column then sits on top of the numbers
+  assert.match(html, /\.tbl td\.lu\{white-space:normal/)
+  assert.match(html, /<td class="pin lu">'\+r\[C\.ids\]/)
   const lineupMan = new Function('PBY', `${src[0]}; return lineupMan`)({})
   const read = (rel) => JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/intl', `${rel}.json.gz`))))
   const codes = []
