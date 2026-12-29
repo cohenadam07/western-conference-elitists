@@ -65,7 +65,7 @@ function homeNext(doc){
   if(doc){
     PD=doc;var T=doc.teams,today=etDay(Date.now()),days=pDays(),day=days.filter(function(x){return x>=today;})[0];
     if(day){title=(day===today?'Today’s':dayName(day,{weekday:'long'})+'’s')+' best games';
-      L=doc.up.filter(function(g){return etDay(g.start)===day;}).sort(function(a,b){return T[b.h].net+T[b.a].net-T[a.h].net-T[a.a].net;}).slice(0,5).map(function(g){
+      L=doc.up.filter(function(g){return etDay(g.start)===day;}).sort(function(a,b){return T[b.h].net+T[b.a].net-T[a.h].net-T[a.a].net;}).slice(0,6).map(function(g){
         var hw=g.m>0,f=hw?g.h:g.a,o=hw?g.a:g.h,p=Math.min(99,Math.max(50,Math.round(hw?g.w:100-g.w)));
         return listRow({href:'#predictions',rk:'',pic:'<span class="pfp" aria-hidden="true">'+teamMark(f)+'</span>',name:T[f].s+' by '+Math.abs(g.m).toFixed(1),meta:(g.n?'vs ':hw?'vs ':'at ')+esc(T[o].s)+' · '+etTime(g.start),v:p+'%'},S.season);});}
   }

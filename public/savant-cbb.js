@@ -353,16 +353,71 @@
     if (V) { doc.values.value = { r: V.map((x) => x && x.total) }; doc.value_basis = 'rating' }
     return doc
   }
-  /* Where a player stands on the two lists that rank players: his player rating, and the best seasons. A part is null when that
-     list does not rank him. Returns a function of his row, so the order of the seasons is worked out once. */
+  /* Savant value against his own position (Adam, Dec 29, 2026: "compared to their own position, kind of like how All Savant was, but
+     with a better metric"). Savant value's zero is the average D1 man, whoever he is, so a center starts ahead of a wing. Here the
+     zero is the average D1 man at his own position: every man's rate there, weighed by the possessions he played, which is how the
+     rating's own zero is set. */
+  function positionAverages(doc) {
+    const V = seasonValue(doc), sum = {}
+    if (!V) return null
+    doc.players.forEach((p, i) => { if (V[i] && p[COL.pos]) { const a = sum[p[COL.pos]] || (sum[p[COL.pos]] = [0, 0]); a[0] += V[i].rate * V[i].poss; a[1] += V[i].poss } })
+    return Object.fromEntries(Object.entries(sum).filter(([, a]) => a[1] > 0).map(([k, a]) => [k, Math.round(100 * a[0] / a[1]) / 100]))
+  }
+  /* Everyone qualified, best first: rank among all of them, posRank among the men at his position. */
+  function positionSeasons(doc) {
+    const V = seasonValue(doc), zero = positionAverages(doc), P = doc.players
+    if (!V) return null
+    const rows = P.map((_, i) => i).filter((i) => P[i][COL.qual] && V[i] && zero[P[i][COL.pos]] !== undefined)
+      .map((i) => { const z = zero[P[i][COL.pos]]; return { i, pos: P[i][COL.pos], zero: z, rating: doc.values.prtg.r[i], ...V[i], total: Math.round((V[i].rate - z) * V[i].full / 10) / 10 } })
+    rows.sort((a, b) => b.total - a.total || (String(P[a.i][COL.id]) < String(P[b.i][COL.id]) ? -1 : 1))
+    const seen = {}
+    rows.forEach((r, k) => {
+      r.rank = k && rows[k - 1].total === r.total ? rows[k - 1].rank : k + 1
+      const s = seen[r.pos] || (seen[r.pos] = { n: 0, last: null })
+      s.n++; r.posRank = s.last && s.last.total === r.total ? s.last.posRank : s.n; s.last = r
+    })
+    return { of: rows.length, zero, posOf: Object.fromEntries(Object.entries(seen).map(([k, s]) => [k, s.n])), rows }
+  }
+  /* The All-American teams, from that number and no votes: two guards, two wings or forwards and a center. A man makes one national
+     team. A league with nobody at a position gives the seat to its next best man, and the seat says so. */
+  const SHAPE = [[['Guard'], 2], [['Wing', 'Forward'], 2], [['Center'], 1]]
+  function allAmericans(doc) {
+    const T = positionSeasons(doc), P = doc.players
+    if (!T) return null
+    const five = (pool, used, fill) => {
+      const out = [], mine = new Set()
+      for (const [pos, n] of SHAPE) {
+        const want = out.length + n
+        const seat = (list, filled) => { for (const r of list) { if (out.length === want) break; if (mine.has(r.i) || used.has(r.i)) continue; mine.add(r.i); out.push(filled ? { ...r, filled: pos.join(' or ') } : r) } }
+        seat(pool.filter((r) => pos.includes(r.pos)), false)
+        if (fill) seat(pool, true)
+      }
+      return out
+    }
+    const used = new Set(), none = new Set(), national = [1, 2, 3].map(() => { const t = five(T.rows, used); t.forEach((r) => used.add(r.i)); return t }), conference = {}
+    for (const c of new Set(T.rows.map((r) => P[r.i][COL.conf]).filter(Boolean))) conference[c] = five(T.rows.filter((r) => P[r.i][COL.conf] === c), none, true)
+    return { national, conference, freshman: five(T.rows.filter((r) => P[r.i][COL.cls] === 'Fr'), none), zero: T.zero, posOf: T.posOf }
+  }
+  /* Where a player stands on the lists that rank players: his player rating, Savant value, and Savant value at his own position. A
+     part is null when that list does not rank him. Returns a function of his row, so each order is worked out once. */
   function places(doc) {
     const T = topSeasons(doc, Infinity), top = new Map((T ? T.rows : []).map((r) => [r.i, r]))
-    return (i) => ({ rating: ratingRank(doc, i), top: top.has(i) ? { ...top.get(i), of: T.of } : null })
+    const Q = positionSeasons(doc), pos = new Map((Q ? Q.rows : []).map((r) => [r.i, r]))
+    return (i) => ({ rating: ratingRank(doc, i), top: top.has(i) ? { ...top.get(i), of: T.of } : null, pos: pos.has(i) ? { ...pos.get(i), of: Q.posOf[pos.get(i).pos] } : null })
+  }
+  /* The betting market beside our own rating, put on every team's row: where we have it, where the market has it, and gap, how many
+     places higher we are. Places, not points: the market's ratings are pulled toward the middle (their spread is about four fifths of
+     ours), so in points we would be "higher" on nearly every good team. Among the teams with closing lines; null for the rest. */
+  function withMarketGap(tb) {
+    const L = tb.teams.filter((r) => ok(r.market) && ok(r.net)), at = (k) => { const first = new Map(); L.map((r) => +r[k]).sort((a, b) => b - a).forEach((x, i) => { if (!first.has(x)) first.set(x, i + 1) }); return first }
+    const ours = at('net'), theirs = at('market')
+    for (const r of tb.teams) { const on = ok(r.market) && ok(r.net); r.us_rank = on ? ours.get(+r.net) : null; r.market_rank = on ? theirs.get(+r.market) : null; r.gap = on ? r.market_rank - r.us_rank : null }
+    return tb
   }
   /* How far along its slider a rank sits: 1st at the right end (1), 10th two thirds of the way, 1,000th and beyond at the left (0).
      Even steps would put every good player in the last hair of the track. */
   const slide = (rank) => Math.max(0, 1 - Math.log10(rank) / 3)
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { seasonValue, withSeasonValue, topSeasons, places, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { seasonValue, withSeasonValue, topSeasons, positionAverages, positionSeasons, allAmericans, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

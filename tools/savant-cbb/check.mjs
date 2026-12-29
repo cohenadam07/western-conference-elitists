@@ -400,11 +400,11 @@ test('1.5.0: the roster shows Savant value; the connector ranks it among qualifi
   assert.match(res.content[0].text, new RegExp(`Cameron Boozer \\(${V.value}, ${V.rank}\\w\\w of ${V.of} ${V.pool}\\)`))
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
   // Dec 28, 2026: the page's roster shows the two numbers the Leaders tab ranks by, each with his place on that list
-  assert.ok(html.includes('<th class="r">Player rating</th><th class="r">Savant value</th></tr></thead><tbody>\'+names.slice(0,13)'))
+  assert.ok(html.includes('<th class="r">Player rating</th><th class="r">Savant value</th></tr></thead><tbody>\'+names.filter(function(n,k){'))
   assert.match(html, /M\.valueRank\(d,i\)/)
   assert.match(html, /<summary>The two numbers on the roster<\/summary>/, 'the columns have an explainer')
   assert.match(html, /tex\('Savant value','Points: how many points he added to his team this season over an average D1 player/, 'the explainer says what the number is')
-  assert.match(html, /Savant value: the points he added over an average D1 player, '\+esc\(sn\)\+'\. The small number is his rank among all D1 players/, 'so does the roster header')
+  assert.match(html, /Savant value: the points he added over an average D1 player, '\+esc\(sn\)\+'\. No\. is his place in the country\./, 'so does the roster header')
 })
 
 test('1.5.0: a lineup names two players of one surname apart', () => {
@@ -430,7 +430,7 @@ test('1.5.0: CBB Coaching Savant shows the surname, never Jr. or II', () => {
 // ---- bug squash wave 1 (Dec 8 2026) ----
 test('B51: the page names no market rating where there is no line', () => {
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
-  assert.ok(html.includes("(r.market!=null?'<div class=\"kpi\"><div class=\"k\">Market</div>") && html.includes('<div class="v">No line</div><div class="s">no closing lines on file</div>'), 'the tile gives the market only where there is one, and says so where there is not')
+  assert.ok(html.includes("(r.market!=null?'<div class=\"kpi\">'+kpiName('t:market','Market')") && html.includes('<div class="v">No line</div><div class="s">no closing lines on file</div>'), 'the tile gives the market only where there is one, and says so where there is not')
   assert.ok(!html.includes('The market has them at'), 'the bare sentence printed "The market has them at — points"')
   assert.ok(html.includes("c[0]==='market'?'no line'"), 'the teams table says "no line"')
 })

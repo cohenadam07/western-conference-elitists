@@ -1,24 +1,56 @@
-/* ---------- best seasons ---------- */
+/* ---------- Savant value, and the All-Americans ---------- */
 /* The best seasons at any position: Savant value, the player rating without recruiting stars times possessions, every game in full
    (savant-cbb.js, seasonValue). The ratings say how good a man is per possession; this one also asks how much of it his team got. It
-   opened as a Top 20 (Dec 27, 2026) and took over from the All-Savant Teams the next day, so it goes as far down as anyone wants and
-   can be cut to a position, the freshmen or a conference, which is what those teams were for. */
-function vSeasons(){
-  var sn=S.season;
+   opened as a Top 20 (Dec 27, 2026), took over from the All-Savant Teams the next day, and has carried the name Savant value since
+   Dec 29. Its title is a menu: the same points counted from an average D1 player, or from the average man at his own position. */
+var VBY=[['','Against all of D1','Points over an average D1 player. '],['position','Against his position','Points over an average player at his position. ']];
+function vSeasons(by){
+  var sn=S.season;by=by==='position'?by:'';
   return load('s/'+sn+'.json').then(function(d){
-    var T=M.topSeasons(d,Infinity),over=seasonOver(sn),P=d.players,st=statOf('prtg'),unit='Points added over an average D1 player';
+    var T=M.topSeasons(d,Infinity),Q=by&&M.positionSeasons(d),L=by?Q:T,over=seasonOver(sn),P=d.players,st=statOf('prtg'),title=[VBY,['vby','Counted from',by]],unit=VBY[by?1:0][2];
     placesOf(sn,d);
-    var h='<div class="ap">'+pageTop('leaders','best-seasons',{why:WHYK['best-seasons'],more:HOWB})+howSheet(sn);
-    if(!T||!T.rows.length)return {html:h+listPanel(listHead(unit,'',sn)+empty(T?'No qualified players yet.':'Best seasons come with this season’s next update.'),[])+'</div>',cur:'leaders'};
-    var menus=whoMenus(d),rows=T.rows.filter(function(r){return inWho(P[r.i]);}),n=Math.min(S.rmore||50,rows.length),t1=T.rows[0];
+    var h='<div class="ap">'+pageTop('leaders','savant-value',{why:WHYK['savant-value'],more:HOWB})+howSheet(sn);
+    if(!L||!L.rows.length)return {html:h+listPanel(listHead(title[0],unit,sn,'',title[1])+empty(T?'No qualified players yet.':'Savant value comes with this season’s next update.'),[])+'</div>',cur:'leaders'};
+    var menus=whoMenus(d),rows=L.rows.filter(function(r){return inWho(P[r.i]);}),n=Math.min(S.rmore||50,rows.length),t1=L.rows[0],one=by&&Q.posOf[S.rpos];
     var young=rows.slice(0,n).filter(function(r){return M.unsettled(d,st,r.i)!=null;}).length;
-    h+=listPanel(listHead(unit,whoLine(rows.length,T.of,d,over),sn,menus)+(rows.length?'':empty('Nobody here yet. Try another conference or position.')),rows.slice(0,n).map(function(r){
+    h+=listPanel(listHead(title[0],unit+(one?n0(rows.length)+(S.rconf==='all'?' D1 ':' '+esc(confName(S.rconf,sn))+' ')+S.rpos.toLowerCase()+(rows.length===1?'':'s')+', ranked among all '+n0(one):whoLine(rows.length,L.of,d,over)),sn,menus,title[1])+(rows.length?'':empty('Nobody here yet. Try another conference or position.')),rows.slice(0,n).map(function(r){
       var p=P[r.i];
-      return listRow({i:r.i,id:p[C.id],rk:n0(r.rank),pic:photo(p),name:p[C.name],meta:whoMeta(p),w:100*r.total/t1.total,un:M.unsettled(d,st,r.i),v:num(r.total),
-        od:['Rating '+sg(r.rating),p[C.gp]+(p[C.gp]===1?' game, ':' games, ')+n0(r.poss)+' poss.']},sn);
+      return listRow({i:r.i,id:p[C.id],rk:n0(one?r.posRank:r.rank),pic:photo(p),name:p[C.name],meta:whoMeta(p),w:100*r.total/t1.total,un:M.unsettled(d,st,r.i),v:num(r.total),
+        od:['Rating '+sg(r.rating),by&&!one?ord(r.posRank)+' of '+n0(Q.posOf[r.pos])+' '+r.pos.toLowerCase()+'s':p[C.gp]+(p[C.gp]===1?' game, ':' games, ')+n0(r.poss)+' poss.']},sn);
     }))+moreButton(n,rows.length);
-    h+='<details class="posn"><summary>How the number is worked out</summary><p>It is called Savant value. Each man’s <a href="#ratings">player rating</a> is points per 100 possessions against an average D1 player, on one scale for every position. Take out the part that comes from recruiting stars, then multiply by his possessions. For '+esc(P[t1.i][C.name])+': '+sg(t1.rate)+' times '+n0(t1.full)+' possessions, divided by 100, is '+num(t1.total)+'.</p>'+(sn<'2024-25'?'':'<p>Blowouts: stars sit once a game is decided, so each game counts in full, at the share of it he plays while it is still undecided. '+esc(P[t1.i][C.name])+' played '+n0(t1.poss)+' possessions, which count as '+n0(t1.full)+'.</p>')+(young?'<p>Striped bars are unsettled: '+(young===n?'nobody here has':n0(young)+(young===1?' player here has not':' players here have not'))+' played '+st.k+' games yet.</p>':'')+'<p>It ranks men who play at least 30% of their team’s minutes. Playing time still counts, so a star who missed games or plays fewer minutes in close ones ranks lower here than on the <a href="#ratings">ratings page</a>. It counts this season only. It also reads how strong his team is: without that, big numbers on weak teams would crowd out better players. Players a few points apart are even.'+(sn<'2024-25'?' '+esc(sn)+' is box score only and counts the possessions each man played, blowouts included, because lineups start in 2024-25.':'')+' All of it is the model’s view, not a verdict.</p></details>'+posNote()+'</div>';
+    h+='<details class="posn"><summary>How Savant value is worked out</summary><p>Each man’s <a href="#ratings">player rating</a> is points per 100 possessions against an average D1 player, on one scale for every position. Take out the part that comes from recruiting stars'+(by?', take off what the average man at his position rates (below)':'')+', then multiply by his possessions. For '+esc(P[t1.i][C.name])+': '+(by?sg(t1.rate)+' less '+esc(t1.pos.toLowerCase())+'s’ '+sg(t1.zero,2)+', ':sg(t1.rate)+' ')+'times '+n0(t1.full)+' possessions, divided by 100, is '+num(t1.total)+'.</p>'+(by?zeroLine(Q.zero,sn):'')+(sn<'2024-25'?'':'<p>Blowouts: stars sit once a game is decided, so each game counts in full, at the share of it he plays while it is still undecided. '+esc(P[t1.i][C.name])+' played '+n0(t1.poss)+' possessions, which count as '+n0(t1.full)+'.</p>')+(young?'<p>Striped bars are unsettled: '+(young===n?'nobody here has':n0(young)+(young===1?' player here has not':' players here have not'))+' played '+st.k+' games yet.</p>':'')+'<p>It ranks men who play at least 30% of their team’s minutes. Playing time still counts, so a star who missed games or plays fewer minutes in close ones ranks lower here than on the <a href="#ratings">ratings page</a>. It counts this season only. It also reads how strong his team is: without that, big numbers on weak teams would crowd out better players. Players a few points apart are even.'+(sn<'2024-25'?' '+esc(sn)+' is box score only and counts the possessions each man played, blowouts included, because lineups start in 2024-25.':'')+' All of it is the model’s view, not a verdict.</p></details>'+posNote()+'</div>';
     return {html:h,cur:'leaders'};
   });
 }
+/* what an average man at each position rates, which is where the position version counts from */
+function zeroLine(z,sn){return '<p>The average man at each position in '+esc(sn)+', per 100 possessions and against all of D1: '+['Guard','Wing','Forward','Center'].filter(function(k){return z[k]!=null;}).map(function(k){return k.toLowerCase()+'s '+sg(z[k],2);}).join(', ')+'.</p>';}
 
+/* The All-American teams: Savant value at his own position, no votes (savant-cbb.js, allAmericans). Three national teams of five; the
+   conference and freshman teams are behind the switch. The AP's own teams are the outside check, never an input (lists.mjs). */
+var AAS={};   // season -> the teams, worked out once for a season on screen
+function aaOf(d){var k=d.season;return AAS[k]&&AAS[k].doc===d?AAS[k].t:(AAS[k]={doc:d,t:M.allAmericans(d)}).t;}
+/* the national team a man is on: 1, 2, 3 or 0 */
+function aaTeam(d,i){var t=aaOf(d),k=t?t.national.findIndex(function(five){return five.some(function(r){return r.i===i;});}):-1;return k+1;}
+function aaCard(d,r,sn){
+  var p=d.players[r.i],nm=String(p[C.name]||''),k=nm.indexOf(' '),last=k>0?nm.slice(k+1):nm,gp=M.unsettled(d,statOf('prtg'),r.i),pos=r.pos.toLowerCase();
+  return '<a class="ast-card" href="#player-'+esc(p[C.id])+'/'+esc(sn)+'"><span class="ast-por'+(p[C.head]?'':' noimg')+'"><span class="ast-pos">'+esc(r.pos)+'</span>'+(p[C.head]?'<img src="https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/'+esc(p[C.id])+'.png" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">':'')+'<span class="ast-init">'+teamMark(p[C.team])+'</span></span><span class="ast-body"><span class="ast-first">'+esc(k>0?nm.slice(0,k):' ')+'</span><b class="ast-last'+(last.length>13?' xlong':'')+'">'+esc(last)+'</b><span class="ast-meta">'+esc(tname(p[C.team]))+(p[C.cls]?' · '+esc(p[C.cls]):'')+(r.filled?'. Fills a '+esc(r.filled.toLowerCase())+' spot':'')+(gp!=null?'<span class="uns">Unsettled, '+gp+(gp===1?' game':' games')+'</span>':'')+'</span><span class="ast-num">'+num(r.total)+'<small>'+(r.posRank===1?'Best ':ord(r.posRank)+' among ')+pos+(r.posRank===1?'':'s')+'</small></span></span></a>';
+}
+function aaPanel(title,five,d,sn,menus,sub){
+  return '<section class="lst five"><div class="lens" aria-hidden="true"><i></i></div><div class="lh"><div><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+(menus?'<div class="lhm">'+menus+'</div>':'')+'</div>'+(five.length?'<div class="ast-row">'+five.map(function(r){return aaCard(d,r,sn);}).join('')+'</div>':empty('No qualified players yet.'))+'</section>';
+}
+var AAN=['1st team','2nd team','3rd team'];
+function vAllAmericans(){
+  var sn=S.season;
+  return load('s/'+sn+'.json').then(function(d){
+    var t=aaOf(d),over=seasonOver(sn),far=over?'':', so far',cut=S.aa||'nat',menu=seasonPick('hseason',allSeasons(),sn),unit='Points over an average player at his position'+(over?'':', through '+esc(dateShort(d.through)));
+    placesOf(sn,d);
+    var h='<div class="ap">'+pageTop('leaders','all-americans',{why:WHYK['all-americans'],more:HOWB+'<a class="cap" href="#savant-value/position">The full list by position</a>'})+howSheet(sn);
+    if(!t)return {html:h+listPanel(listHead(unit,'',sn)+empty('The teams come with this season’s next update.'),[])+'</div>',cur:'leaders'};
+    var L=Object.keys(t.conference).sort(function(a,b){return confName(a,sn).localeCompare(confName(b,sn));}),cf=t.conference[S.aaconf]?S.aaconf:t.conference['7']?'7':L[0];
+    h+='<div class="rctl">'+seg('aa',[['nat','National'],['conf','Conference'],['fr','Freshmen']],cut,'Which teams')+'</div>';
+    h+=cut==='fr'?aaPanel('All-Freshman team'+far,t.freshman,d,sn,menu,unit):cut==='conf'?aaPanel('All-'+esc(confName(cf,sn))+far,t.conference[cf]||[],d,sn,pick('aaconf','Conference',L.map(function(c){return [c,confName(c,sn)];}),cf)+menu,unit)
+      :t.national.map(function(five,k){return aaPanel(AAN[k]+far,five,d,sn,k?'':menu,k?'':unit);}).join('');
+    h+='<details class="posn"><summary>How the teams are picked</summary><p>By one number and no votes: <a href="#savant-value">Savant value</a>, counted from the average D1 man at the same position instead of the average D1 player. So a center is compared with centers, and a wing with wings.</p>'+zeroLine(t.zero,sn)+'<p>Each team is two guards, two wings or forwards, and a center, by this site’s positions. A man makes one national team. A conference with nobody ranked at a position gives that spot to its next best man, and the card says so.</p><p>The check: in our 15 finished seasons since 2009-10, more than half of the players the AP’s voters named All-Americans are on our three teams that year. Their votes are never used to pick ours.</p><p>Missed games count: a player adds nothing on a night he doesn’t play. '+(over?'':'These are the standings so far, and they move every night. ')+'The model’s view, not a verdict.</p></details>'+posNote()+'</div>';
+    return {html:h,cur:'leaders'};
+  });
+}

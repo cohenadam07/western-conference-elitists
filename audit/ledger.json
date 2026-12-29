@@ -2725,8 +2725,8 @@
    ]
   },
   {
-   "id": "cbb.threelists (CBB Savant): one player's place on the two lists that rank players, Player ratings and Best seasons",
-   "definition": "What a player's row opens on: his national player rating rank (men on at least half their team's minutes), and his rank by Savant value at any position (Best seasons, among qualified men). A list that does not rank him says Not ranked. The same two ranks are on his own page and beside his name on his team's roster. On the slider 1st is the right end, 1,000th and beyond the left, with even steps for each ten times.",
+   "id": "cbb.threelists (CBB Savant): one player's place on each list that ranks players: Player ratings, Savant value, and Savant value at his position",
+   "definition": "What a player's row opens on: his national player rating rank (men on at least half their team's minutes), his rank by Savant value at any position (among qualified men), and his rank among the qualified men at his position. A list that does not rank him says Not ranked. The same ranks are on his own page and beside his name on his team's roster. On the slider 1st is the right end, 1,000th and beyond the left, with even steps for each ten times.",
    "covers": "every season on the site",
    "inputs": "the published season tables, ranked on the page by savant-cbb.js places",
    "second_calc": "tools/savant-cbb/lists.mjs counts each rank a second way, 960 players over 16 seasons",
@@ -2742,8 +2742,8 @@
    ]
   },
   {
-   "id": "cbb.top20 (CBB Savant): Savant value on CBB Savant's pages: Best seasons (once the Top 20), the player tile and the roster",
-   "definition": "The player rating (points per 100 possessions against an average D1 player) less its recruiting part, times his possessions, divided by 100. No votes go in. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. Best seasons ranks it across all positions, and a list cut to a position, the freshmen or a conference keeps the national rank; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
+   "id": "cbb.top20 (CBB Savant): Savant value on CBB Savant's pages: its own list (once the Top 20, then Best seasons), the player tile and the roster",
+   "definition": "The player rating (points per 100 possessions against an average D1 player) less its recruiting part, times his possessions, divided by 100. No votes go in. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. The list ranks it across all positions, and a list cut to a position, the freshmen or a conference keeps the national rank; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
    "covers": "every rated player of every season on the site, 2009-10 on (not 2011-12 or 2012-13), from every qualified D1 player (30% of team minutes)",
    "inputs": "the published season tables: values.prtg, rparts.recruiting and samples.poss_g, on_poss, off_poss, on_poss_g and off_poss_g. Worked out on the page (public/savant-cbb.js, seasonValue), never stored",
    "second_calc": "tools/savant-cbb/top20.mjs adds up offense and defense apart and finds the best 20 of every season a second way",
@@ -2753,6 +2753,40 @@
    "gate": "the player rating's own gates; npm run check:savant-cbb",
    "checks": [
     "tools/savant-cbb/top20.mjs",
+    "tools/savant-cbb/lists.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.value_pos (CBB Savant): Savant value at his position, and the All-American teams",
+   "definition": "The player rating less its recruiting part, less what the average D1 man at his position rates that season (weighted by possessions, everyone at the position, qualified or not), times his full-game possessions, divided by 100. No votes go in. The All-Americans: two guards, two wings or forwards and a center, best first, three national teams with a man on one only; one team for each conference and one of freshmen. A conference with nobody ranked at a position gives the seat to its next best man and says so; a freshman seat stays empty",
+   "covers": "every qualified D1 player (30% of team minutes) of every season on the site, 2009-10 on (not 2011-12 or 2012-13)",
+   "inputs": "the same as cbb.top20, and the site's four positions. Worked out on the page (public/savant-cbb.js, positionAverages, positionSeasons and allAmericans), never stored",
+   "second_calc": "tools/savant-cbb/lists.mjs works out each position's average again from the published columns, checks each man's number against his Savant value less the average man's in the same possessions, and fills the three teams a second way, all 16 seasons",
+   "totals": "15 different men on the national teams every season; the same men are ranked as on Savant value; the four averages together come out within 0.35 of the average D1 player",
+   "cases": "four made-up men with an average that includes one who does not qualify, 16 made-up men in three teams, a league with no center, a freshman team with one freshman, a season with no ratings (tools/savant-cbb/lists.mjs)",
+   "outside": "AP All-America teams, 2009-10 to 2025-26, a check and never an input: 127 of the 226 men named are on our three teams that year, against 80 by total points and 98 by the older Savant value",
+   "gate": "the player rating's own gates; npm run check:savant-cbb",
+   "checks": [
+    "tools/savant-cbb/lists.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.tm_gap (CBB Savant): how many places higher we rank a team than the betting market does",
+   "definition": "The market's place less ours: each team's rank by the market rating (from closing spreads) minus its rank by our net rating, both among the teams with a closing line that season. Plus means we have them higher. A tie shares its place. In places, not points, because the market's ratings sit closer to the middle than ours. A team with no line shows no line, never zero",
+   "covers": "every D1 team with a closing line, every season that has them",
+   "inputs": "public/cbb/teams/<season>.json: net and market. Worked out on the page (public/savant-cbb.js, withMarketGap), never stored",
+   "second_calc": "tools/savant-cbb/lists.mjs counts, for every team and season, the teams above it on each rating",
+   "totals": "no gap for any team without a line",
+   "cases": "five made-up teams with a tie and one with no line (tools/savant-cbb/lists.mjs)",
+   "outside": "none: it is a comparison of two published ratings",
+   "gate": "the team ratings' own gates; npm run check:savant-cbb",
+   "checks": [
     "tools/savant-cbb/lists.mjs"
    ],
    "bugs": [

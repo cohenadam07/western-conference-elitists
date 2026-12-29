@@ -1,7 +1,7 @@
 
 /* ---------- the player ratings ---------- */
 /* One list for every position, by the player rating (pipeline/college/player_rating.py). The Leaders tab opens here, with
-   the best seasons and every other stat beside it; what they share is in 05h-lists.js. */
+   Savant value, the All-Americans and every other stat beside it; what they share is in 05h-lists.js. */
 /* his photo over his team's logo, so a missing photo shows the logo */
 function photo(p){return photoOf(p[C.id],p[C.team],p[C.head]);}
 function photoOf(id,t,head){
@@ -34,12 +34,20 @@ function vRatings(){
     return {html:h,cur:'leaders'};
   });
 }
-/* on the card: the parts his rating adds up from */
-var MADE=[['scoring','Scoring'],['playmaking','Passing, turnovers'],['rebounding','Rebounding'],['stocks','Steals and blocks'],['team','His team’s strength'],['minutes','Role and minutes'],['recruiting','Recruiting stars'],['position','Position'],['lineups','Lineups']];
+/* on the card: the parts his rating adds up from, and what goes into each (pipeline/college/player_rating.py, PARTS). Tap one to read it */
+var MADE=[['scoring','Scoring','How well he scores and how much of the offense he takes on: his shooting efficiency, his share of the team’s plays, and how often he shoots threes and gets to the line. Opponent adjusted.'],
+  ['playmaking','Passing, turnovers','The teammates’ baskets he sets up, less the ball he gives away. Opponent adjusted.'],
+  ['rebounding','Rebounding','The share of rebounds he gets at each end while he’s on the floor. Opponent adjusted.'],
+  ['stocks','Steals and blocks','Steals and blocks, the part of defense a box score sees. Opponent adjusted.'],
+  ['team','His team’s strength','How good his team is, opponent adjusted, beyond what its box scores explain. It helps explain the next season’s games, so it counts.'],
+  ['minutes','Role and minutes','How much his coach plays him. Coaches see things a box score misses, so a bigger share of the minutes says something good.'],
+  ['recruiting','Recruiting stars','His stars out of high school. They matter most for a man who has hardly played, and fade as he plays more. Savant value leaves them out.'],
+  ['position','Position','What the same box score has meant at his position. Big men add more than their box scores say, on average.'],
+  ['lineups','Lineups','How his team did with him on the floor beyond what everyone’s ratings expected. From 2024-25.']];
 function madeCard(d,i,sn){
   var c=d.values.prtg&&d.values.prtg.r,Q=d.rparts;if(!c||!M.ok(c[i])||!Q)return '';
   var rk=ratingRank(d,i,'prtg'),gp=M.unsettled(d,statOf('prtg'),i),rows=MADE.map(function(m){return [m[1],Q[m[0]][i],m[0]];}).filter(function(x){return Math.abs(x[1])>=0.05||(x[2]==='lineups'&&d.rating.lineups);});
   var top=Math.max.apply(null,rows.map(function(x){return Math.abs(x[1]);}).concat([4]));
-  return '<section class="card" id="made"><div class="hd"><h2>What his rating is made of</h2><span class="meta">Points per 100 possessions, against an average D1 player</span></div><div class="made" role="list">'+rows.map(function(x){var w=50*Math.abs(x[1])/top;return '<div role="listitem"><span>'+esc(x[0])+'</span><span class="ax" aria-hidden="true"><i class="'+(x[1]<0?'dn':'')+'" style="width:'+w.toFixed(1)+'%;'+(x[1]<0?'right':'left')+':50%"></i></span><span class="mv">'+sg(x[1])+'</span></div>';}).join('')+
-    '<div class="tot" role="listitem"><span>Player rating</span><span></span><span class="mv">'+sg(c[i])+'</span></div></div><p class="ctxnote keep">'+(rk?'No. '+n0(rk.rank)+' of '+n0(rk.of)+' players on at least half their team’s minutes in '+esc(sn)+'. <a href="#ratings">See the national ranking</a>. ':'No national rank: that takes half his team’s minutes. ')+(gp!=null?'Unsettled: '+gp+(gp===1?' game':' games')+' so far, and it takes about '+statOf('prtg').k+'.':'')+'</p><p class="ctxnote">'+(d.rating.lineups?'':'Lineups start in 2024-25, so this season is box score only. ')+'Parts are rounded, so they can miss the total by 0.1.</p></section>';
+  return '<section class="card" id="made"><div class="hd"><h2>What his rating is made of</h2><span class="meta">Points per 100 possessions, against an average D1 player</span></div><div class="made">'+rows.map(function(x){var w=50*Math.abs(x[1])/top;return exRow('m:'+x[2],'mrow','<span><span class="xn">'+esc(x[0])+'</span></span><span class="ax" aria-hidden="true"><i class="'+(x[1]<0?'dn':'')+'" style="width:'+w.toFixed(1)+'%;'+(x[1]<0?'right':'left')+':50%"></i></span><span class="mv">'+sg(x[1])+'</span>');}).join('')+
+    '<div class="tot"><span>Player rating</span><span></span><span class="mv">'+sg(c[i])+'</span></div></div><p class="ctxnote keep">'+(rk?'No. '+n0(rk.rank)+' of '+n0(rk.of)+' players on at least half their team’s minutes in '+esc(sn)+'. <a href="#ratings">See the national ranking</a>. ':'No national rank: that takes half his team’s minutes. ')+(gp!=null?'Unsettled: '+gp+(gp===1?' game':' games')+' so far, and it takes about '+statOf('prtg').k+'.':'')+'</p><p class="ctxnote">'+(d.rating.lineups?'':'Lineups start in 2024-25, so this season is box score only. ')+'Parts are rounded, so they can miss the total by 0.1.</p></section>';
 }
