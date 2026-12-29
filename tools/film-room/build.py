@@ -2,9 +2,9 @@
 
     python3 tools/film-room/build.py            # writes public/film-room/<game>.json
 
-The plays, the ten men on the floor and the box score come from ESPN. The video is never read or downloaded: the
-replay's length and its public chapter marks give a first guess at when each play happens, and a person corrects it on
-the page by typing the clock seen on the broadcast ("anchors", kept here once somebody has checked them).
+The plays, the ten men on the floor and the box score come from ESPN. The video is never read or downloaded. ESPN logs the
+real time of every play, and between breaks the replay runs in real time, so each stretch between two long breaks needs one
+number: how far the video sits from real time there. A person gives it on the page by typing one game-clock reading.
 
 The build stops if the plays do not add up to ESPN's own box score, man by man.
 """
@@ -25,15 +25,14 @@ GAME = {
     "id": "401920685", "away": "41", "home": "130", "date": "Nov 6, 2026", "event": "Hall of Fame Series",
     "teams": {"41": ["UConn", "UCONN", "#0C2340"], "130": ["Michigan", "MICH", "#00274C"]},
     "video": {"id": "5DNmRF31ywI", "channel": "March Madness", "length": 7231,
-              # the replay's own chapter marks on YouTube: opening exchanges, halftime, second half
-              "marks": {"tip": 222, "half": 2858, "second": 3410}},
-    # [half, seconds left on the game clock, seconds into the video], each read off the broadcast by a person
+              # YouTube's automatic chapters "Halftime transition" and "Second half starts": rough, for a first guess only
+              "marks": {"half": 2858, "second": 3410}},
+    # [half, seconds left on the game clock, seconds into the video], each read off the broadcast by a person: one per stretch
     "anchors": [],
     # {"half:clock:kind:ESPN player id": seconds into the video}, single plays a person timed on the page (?check=1)
     "pins": {},
 }
-BREAK = 55        # real seconds beyond the game clock that make a stoppage: the replay cuts most of these
-KEEP = 15         # what is left of a stoppage in the first guess
+BREAK = 75        # real seconds with nothing logged and the clock stopped: long enough that the replay may have cut it
 
 
 def get(url):
@@ -103,38 +102,52 @@ def rising(w):
 
 
 def times(g, plays):
-    """(first guess in video seconds, stretch number) for every play.
+    """(real seconds since the tip, stretch number) for every play, and a first guess at each stretch's place in the video.
 
-    Between two plays the video runs as long as the game clock did, plus whatever is left of the dead time. A stoppage is
-    cut to KEEP seconds. The rest of the dead time is scaled so the first half ends at the replay's halftime mark, and the
-    second half, which has no mark at its end, uses the first half's scale.
+    A stretch ends at the longest gap of any stoppage with a gap of BREAK or more. Inside one, video time is real time plus a
+    constant. The guess for that constant takes the TV timeouts as cut out whole and everything else as left in.
     """
     w = [dt.datetime.fromisoformat(p["wallclock"].replace("Z", "+00:00")).timestamp() for p in plays]
     w, late = rising(w)
-    m = g["video"]["marks"]
-    ran, dead, stretch, s = [0], [0], [0], 0
+    w = [x - w[0] for x in w]
+    half = [p["period"]["number"] for p in plays]
+    clock = [p["clock"]["value"] for p in plays]
+    stops = defaultdict(list)                                  # (half, stopped clock) -> [(gap, play after it)]
     for i in range(1, len(plays)):
-        p, q = plays[i], plays[i - 1]
-        new_half = p["period"]["number"] != q["period"]["number"]
-        r = 0 if new_half else q["clock"]["value"] - p["clock"]["value"]
-        d = 0 if new_half else max(0, w[i] - w[i - 1] - r)
-        if new_half or d > BREAK:
-            s += 1
-            d = min(d, KEEP)
-        ran.append(r)
-        dead.append(d)
+        if half[i] == half[i - 1]:
+            stops[half[i], clock[i - 1]].append((w[i] - w[i - 1] - (clock[i - 1] - clock[i]), i))
+    tv = {(h, c) for h, c, p in zip(half, clock, plays) if p["type"]["text"] == "OfficialTVTimeOut"}
+    split = {}
+    for k, gaps in stops.items():
+        gap, i = max(gaps)
+        if gap >= BREAK and k[1] < 1200:
+            split[i] = gap if k in tv else 0
+    split[half.index(2)] = 0
+    stretch, s = [], 0
+    for i in range(len(plays)):
+        s += i in split
         stretch.append(s)
-    first = [i for i, p in enumerate(plays) if p["period"]["number"] == 1]
-    scale = (m["half"] - m["tip"] - sum(ran[i] for i in first)) / sum(dead[i] for i in first)
-    assert 0 < scale < 1.5, f"the chapter marks do not fit the plays (scale {scale:.2f})"
-    at, t = [], float(m["tip"])
-    for i, p in enumerate(plays):
-        if i and p["period"]["number"] != plays[i - 1]["period"]["number"]:
-            t = float(m["second"])
-        t += ran[i] + dead[i] * scale
-        at.append(t)
-    assert at[-1] < g["video"]["length"], "the last play lands after the video ends"
-    return at, stretch, late, scale
+    cuts = [split[i] for i in sorted(split)]
+    m, n1 = g["video"]["marks"], stretch[half.index(2)]        # n1 = the second half's first stretch
+    off = [0.0] * (s + 1)
+    off[n1 - 1] = m["half"] - w[half.index(2) - 1]
+    for k in range(n1 - 2, -1, -1):
+        off[k] = off[k + 1] + cuts[k]
+    live = next(i for i in range(len(plays)) if half[i] == 2 and clock[i] < 1200)
+    off[n1] = m["second"] - (w[live] - (1200 - clock[live]))
+    for k in range(n1 + 1, s + 1):
+        off[k] = off[k - 1] - cuts[k - 1]
+    assert 0 < off[0] and w[-1] + off[-1] < g["video"]["length"], "the first guess runs off the video"
+    return w, stretch, late, off
+
+
+def steady(plays, w):
+    """How well real time follows the game clock while the ball is live: the share of quick exchanges within 2 seconds."""
+    live = {"JumpShot", "LayUpShot", "DunkShot", "TipShot", "Defensive Rebound", "Offensive Rebound", "Steal", "Lost Ball Turnover"}
+    d = [abs(w[i] - w[i - 1] - (q["clock"]["value"] - p["clock"]["value"])) for i, (q, p) in enumerate(zip(plays, plays[1:]), 1)
+         if q["period"]["number"] == p["period"]["number"] and q["type"]["text"] in live - {"Lost Ball Turnover"}
+         and p["type"]["text"] in live and q["clock"]["value"] > p["clock"]["value"]]
+    return sum(x <= 2 for x in d), len(d)
 
 
 ZONE = {"rim": "At the rim", "pnt": "Rest of the paint", "mid": "Mid-range", "lc3": "Left corner three",
@@ -164,7 +177,7 @@ def events(g, plays, on, men, at, stretch):
         e = {"h": p["period"]["number"], "c": int(p["clock"]["value"]), "t": round(at[i]), "s": stretch[i], "i": i,
              "sc": [p["awayScore"], p["homeScore"]]}
         if kind == "MadeFreeThrow":                       # ESPN's type for every free throw, made or not
-            a = who[0][1]
+            a = next((x for x, m in men.items() if m["name"] == SHOOTER.get((e["h"], e["c"], men[who[0][1]]["name"]))), who[0][1])
             made = int(p["scoringPlay"])
             if ft and ft["p"] == a and ft["h"] == e["h"] and ft["c"] == e["c"]:
                 ft["fta"] += 1
@@ -221,13 +234,12 @@ BOX = {"pts": "points", "fgm": "fieldGoalsMade", "fga": "fieldGoalsAttempted", "
        "ast": "assists", "stl": "steals", "blk": "blocks", "tov": "turnovers"}
 
 
+# The play-by-play has Quinn Costello missing the two technical free throws at 4:54 of the first half. ESPN's box score and
+# Field Level Media's game story both say Trey McKenney missed them.
+SHOOTER = {(1, 294, "Quinn Costello"): "Trey McKenney"}
+
 # ESPN's own two records of this game disagree here. Anything new stops the build.
-KNOWN = {
-    "Moustapha Thiam: ast is 0 from the plays, 1 in the box score",
-    # the 4:54 first-half trip: the play-by-play has Costello shooting, the box score gives the two misses to McKenney
-    "Trey McKenney: fta is 2 from the plays, 4 in the box score",
-    "Quinn Costello: fta is 2 from the plays, 0 in the box score",
-}
+KNOWN = {"Moustapha Thiam: ast is 0 from the plays, 1 in the box score"}
 
 
 def key(e):
@@ -287,13 +299,17 @@ def units(g, plays, on, men, evs):
 def main():
     g = GAME
     plays, on, men = pull(g)
-    at, stretch, late, scale = times(g, plays)
+    at, stretch, late, guess = times(g, plays)
+    near, live = steady(plays, at)
+    if near < .9 * live:
+        sys.exit(f"STOP: ESPN's real times follow the game clock on only {near} of {live} live exchanges")
     evs = events(g, plays, on, men, at, stretch)
     n = tally(evs, men)
     wrong = against_box(n, men)
     U, sec = units(g, plays, on, men, evs)
     final = [plays[-1]["awayScore"], plays[-1]["homeScore"]]
-    print(f"{len(plays)} plays, {len(evs)} clips, {stretch[-1] + 1} stretches, {late} real times out of order; dead time kept {scale:.0%}, last play at {at[-1]:.0f}s of {g['video']['length']}s")
+    print(f"{len(plays)} plays, {len(evs)} clips, {stretch[-1] + 1} stretches, {late} real times out of order; "
+          f"real time within 2 s of the clock on {near} of {live} live exchanges; first guesses {[round(x) for x in guess]}")
     for t in U:
         print(g["teams"][t][0], "seconds", sum(r[0] for r in U[t].values()), "points", sum(r[1] for r in U[t].values()),
               "| not five men:", sum(r[0] for f, r in U[t].items() if len(f) != 5), "s")
@@ -320,11 +336,12 @@ def main():
         "id": g["id"], "date": g["date"], "event": g["event"], "final": final,
         "teams": [[*g["teams"][t], int(t)] for t in (g["away"], g["home"])],
         "video": {k: g["video"][k] for k in ("id", "channel", "length")}, "anchors": g["anchors"], "pins": g["pins"],
+        "guess": [round(x) for x in guess], "half": [plays[stretch.index(k)]["period"]["number"] for k in range(len(guess))],
         "tour": tour(g, evs, men, n, U),
         "men": [[int(a), side[men[a]["team"]], men[a]["name"], men[a]["short"], men[a]["no"], round(men[a]["box"]["minutes"])] for a in order],
         "box": [[n[a][k] for k in BOX] for a in order], "boxKeys": list(BOX),
         "units": [[side[t], [ix[a] for a in f], int(r[0]), r[1], r[2]] for t in U for f, r in U[t].items() if any(r)],
-        # every play's place on the game clock and the first guess at its place in the video: what a correction slides along
+        # every play's place on the game clock, its real seconds since the tip, and its stretch
         "line": [[p["period"]["number"], int(p["clock"]["value"]), round(at[i]), stretch[i]] for i, p in enumerate(plays)
                  if not i or (p["clock"]["value"], stretch[i]) != (plays[i - 1]["clock"]["value"], stretch[i - 1])],
         "zones": ZONE,

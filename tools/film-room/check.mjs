@@ -40,8 +40,32 @@ test('a five\'s score is the sum of the clips its row plays', () => {
   }
 })
 
-test('video times run forward and stay inside the video', () => {
-  d.plays.forEach((p, i) => assert.ok(p.t > 0 && p.t < d.video.length && (!i || p.t >= d.plays[i - 1].t), p.d))
+test('real time runs forward and the first guess stays inside the video', () => {
+  d.plays.forEach((p, i) => { const v = p.t + d.guess[p.s]; assert.ok(v > 0 && v < d.video.length && (!i || p.t >= d.plays[i - 1].t), p.d) })
+  assert.equal(d.guess.length, d.half.length)
+})
+
+// The first version squeezed every stoppage to fit YouTube's automatic chapters, and every clip was off.
+test('inside a stretch real time keeps pace with the game clock, so one reading times it', () => {
+  let near = 0, all = 0
+  d.line.forEach((l, i) => {
+    const q = d.line[i - 1]
+    if (!q || q[3] !== l[3] || q[0] !== l[0]) return
+    assert.ok(l[2] - q[2] - (q[1] - l[1]) > -9, `the clock outran real time at ${l}`)
+    all++; near += Math.abs(l[2] - q[2] - (q[1] - l[1])) <= 3
+  })
+  assert.ok(near / all > 0.55, `${near} of ${all}`)
+})
+
+test('the score at five moments in two game stories (AP, Field Level Media)', () => {
+  const at = (h, c) => d.plays.filter((p) => p.pts && (p.h < h || (p.h === h && p.c >= c))).at(-1).sc
+  assert.deepEqual(at(1, 389), [27, 25])  // Gayle's three-point play, 6:29
+  assert.deepEqual(at(1, 0), [43, 30])    // halftime
+  assert.deepEqual(at(2, 565), [64, 55])  // 9:25 left
+  assert.deepEqual(at(2, 228), [78, 66])  // Estrella's tip-in, 3:48
+  assert.deepEqual(at(2, 18), [83, 75])   // Gayle's layup, 18 seconds left
+  assert.match(d.plays.find((p) => p.h === 1 && p.c === 36 && p.pts).d, /Landrew makes 25-foot three/)
+  assert.match(d.plays.find((p) => p.h === 1 && p.c === 294 && p.k === 'ft').d, /McKenney at the line: 0 of 2/)
 })
 
 test("the demo's four stories play what their words say", () => {

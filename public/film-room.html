@@ -41,8 +41,8 @@ h1{font:600 26px/1.15 var(--brand);margin:0}
 .lnk{color:var(--hue);font-size:14px;font-weight:600;min-height:40px;display:inline-flex;align-items:center;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
 label.ck{display:inline-flex;gap:8px;align-items:center;min-height:40px;font-size:14px}label.ck input{width:20px;height:20px;accent-color:var(--hue)}
 .fix{border-top:1px solid var(--border);margin-top:10px;padding-top:12px}
-.fix p+p{margin-top:6px}.fix input{width:92px;min-height:44px;border:1px solid var(--control);border-radius:6px;padding:0 10px;font:500 18px var(--fig)}
-.fix select,.pick select{min-height:44px;border:1px solid var(--control);border-radius:6px;padding:0 10px;background:var(--surface);max-width:100%}
+.fix p+p{margin-top:6px}#read form label{display:block;font-size:15px}#read .msg{margin:8px 0}#read input{width:104px;min-height:44px;border:1px solid var(--control);border-radius:6px;padding:0 10px;font:500 18px var(--fig)}
+#read select,.pick select{min-height:44px;border:1px solid var(--control);border-radius:6px;padding:0 10px;background:var(--surface);max-width:100%}
 .msg{font-size:14px;font-weight:600;min-height:20px}
 .tabs,.team{display:flex;gap:4px}
 .tabs{border-bottom:1px solid var(--control);margin-bottom:12px}
@@ -78,7 +78,7 @@ svg.court .bg{fill:var(--courtbg)}svg.court .ln{fill:none;stroke:var(--courtline
 .story{display:block;width:100%;text-align:left;padding:14px;min-height:72px}.story b{display:block;font:600 18px/1.25 var(--brand)}.story span{display:block;margin-top:4px;font-size:14px}.story small{display:block;margin-top:6px;color:var(--muted);font-size:13px}
 .story[aria-pressed=true]{border-color:var(--hue);box-shadow:inset 4px 0 0 var(--hue)}
 .lead{margin:0 0 12px;font-size:15px}
-.big{width:100%;min-height:52px;font-size:16px}.jumps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}.jumps .btn{min-width:0;padding:0}.fix .msg{margin:8px 0 0}
+.big{width:100%;min-height:52px;font-size:16px}.jumps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.jumps .btn{min-width:0;padding:0}.fix .msg{margin:8px 0 0}
 .note{color:var(--muted);font-size:13px;margin:4px 0 12px}
 .fail{position:absolute;inset:0;color:#fff;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:20px}.fail a{color:#fff}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);margin-top:28px;padding-top:12px}footer p{margin:0 0 6px}footer a{color:var(--hue)}
@@ -87,7 +87,10 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);mar
  .left{display:block;position:sticky;top:12px}.film{position:static;margin:0}.screen{border-radius:8px;overflow:hidden}.bar{padding:10px 0 0}h1{font-size:32px}
 }
 @media(max-width:959px){#floor,.ck{display:none!important}.play{padding:10px 14px;margin:0 0 8px}.play .row{margin-top:2px;gap:4px 14px}}
-@media(max-height:480px) and (max-width:959px){.film{position:static}}
+@media(max-height:480px) and (max-width:959px){.film{position:static}
+ .reading .game,.reading header.top,.reading .right,.reading footer{display:none!important}.reading .wrap{padding:0 8px}.reading .left{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:10px;align-items:start}.reading .film{margin:0;padding:0}.reading .play{margin:0;padding:8px 10px}
+}
+.reading .bar,.reading #clipcard{display:none}
 </style>
 </head>
 <body>
@@ -102,17 +105,25 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);mar
     <div class="screen" id="screen"><div id="yt"></div></div>
     <div class="bar"><button class="btn" id="prev" aria-label="Previous clip">Prev</button><div class="now" aria-live="polite"><b id="what"></b><span id="count"></span></div><button class="btn main" id="next" aria-label="Next clip">Next</button></div>
    </div>
-   <section class="play" aria-label="This play">
+   <section class="play" id="read" aria-label="Clock readings" hidden>
+    <p class="d" id="readn"></p>
+    <div id="see"><p class="m" style="margin-bottom:8px">Wait until the game clock is running, then tap. The video pauses.</p><button class="btn main big" id="grab">I can read the clock</button></div>
+    <form id="type" hidden><label for="clock"><b>What did it say?</b> Just the numbers: 1532 for 15:32.</label>
+     <div class="row"><input id="clock" inputmode="numeric" autocomplete="off" placeholder="1532" maxlength="5"><select id="half" aria-label="Half"><option value="1">1st half</option><option value="2">2nd half</option></select><button class="btn main">Save</button><button type="button" class="btn" id="again">Back</button></div></form>
+    <p class="msg" id="msg" role="status"></p>
+    <p class="m">Replay, or no clock? Move along:</p>
+    <div class="jumps" role="group" aria-label="Move the video, in seconds"><button class="btn" data-jump="-60">−60s</button><button class="btn" data-jump="-10">−10s</button><button class="btn" data-jump="10">+10s</button><button class="btn" data-jump="60">+60s</button></div>
+    <div class="row"><button class="lnk" id="copy">Copy my times</button><button class="lnk" id="clear">Clear my times</button></div>
+   </section>
+   <section class="play" id="clipcard" aria-label="This play">
     <p class="d" id="desc"></p><p class="m" id="meta"></p><p class="m" id="floor"></p>
     <div class="row"><span class="state" id="state"></span><a class="lnk" id="out" target="_blank" rel="noopener">YouTube</a></div>
     <div class="fix" id="fix" hidden>
-     <p><b id="moment"></b></p>
-     <div class="jumps" role="group" aria-label="Move the video, in seconds"><button class="btn" data-jump="-60">−60s</button><button class="btn" data-jump="-10">−10s</button><button class="btn" data-jump="-2">−2s</button><button class="btn" data-jump="2">+2s</button><button class="btn" data-jump="10">+10s</button><button class="btn" data-jump="60">+60s</button></div>
-     <button class="btn main big" id="now">This is the moment</button>
-     <p class="msg" id="msg" role="status"></p>
-     <p class="m" style="margin-top:12px">Far off? Pause while the game clock is running and type what it says. That moves every play up to the next long stoppage.</p>
-     <form class="row" id="fixform"><label class="vh" for="half">Half</label><select id="half"><option value="1">1st half</option><option value="2">2nd half</option></select><label class="vh" for="clock">Game clock</label><input id="clock" inputmode="text" autocomplete="off" placeholder="15:32" maxlength="5"><button class="btn main">Set</button></form>
-     <div class="row"><button class="lnk" id="todo">Next to check</button><button class="lnk" id="copy">Copy my times</button><button class="lnk" id="clear">Clear my times</button></div>
+     <p><b>This clip still off?</b> <span id="moment"></span></p>
+     <div class="jumps" role="group" aria-label="Move the video, in seconds"><button class="btn" data-jump="-10">−10s</button><button class="btn" data-jump="-2">−2s</button><button class="btn" data-jump="2">+2s</button><button class="btn" data-jump="10">+10s</button></div>
+     <button class="btn big" id="now">This is the moment</button>
+     <p class="msg" id="msg2" role="status"></p>
+     <div class="row"><button class="lnk" id="todo">Back to the clock readings</button></div>
     </div>
     <div class="row" id="autorow"><label class="ck"><input type="checkbox" id="auto" checked>Play the next clip by itself</label></div>
    </section>
@@ -137,28 +148,34 @@ function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(
 function half(h){return h===1?'1st half':'2nd half';}
 
 /* ---------- where a play is in the video ----------
-   D.line holds the game clock and a first guess for every play. A reading ("the clock says 15:32 at this second")
-   moves its own stretch, and everything after it until the next reading. */
-function guessAt(h,c){
+   D.line holds, for every play, the game clock, its real seconds since the tip and its stretch. Between two long breaks the
+   replay runs in real time, so a stretch needs one number: how far the video sits from real time ("off"). A clock reading
+   gives it. A stretch nobody has read takes the nearest reading plus the build's guess at what was cut in between. */
+function wallAt(h,c){
   var a=null,b=null;D.line.forEach(function(l){if(l[0]!==h)return;if(l[1]>=c&&(!a||l[1]<a[1]))a=l;if(l[1]<=c&&!b)b=l;});
   if(!a)a=b;if(!b)b=a;if(a[1]===b[1])return {t:a[2],s:a[3]};
   // between two plays the clock runs live up to the later one, so count back from it
-  var t=b[2]-(a[1]===b[1]?0:(c-b[1]));return {t:Math.max(a[2],t),s:a[3]===b[3]||t-a[2]<0?a[3]:b[3]};
+  return {t:Math.max(a[2],b[2]-(c-b[1])),s:b[3]};
 }
-function build(all){return all.map(function(x){var g=guessAt(x[0],x[1]);return {h:x[0],c:x[1],v:x[2],g:g.t,s:g.s,off:x[2]-g.t};}).sort(function(a,b){return a.g-b.g;});}
+function stood(h,c){var i=D.line.findIndex(function(l){return l[0]===h&&l[1]===c;}),a=D.line[i],b=D.line[i+1];return a&&b&&b[0]===h&&b[1]<c?b[2]-a[2]-(c-b[1]):0;}
 function key(p){return [p.h,p.c,p.k,D.men[p.p][0]].join(':');}
 function pinned(p){return pins[key(p)]!==undefined;}
-function inVideo(p){
-  if(pinned(p))return pins[key(p)];
-  var A=anchors;if(!A.length)return p.t;
-  var a=null,b=null;A.forEach(function(x){if(x.g<=p.t)a=x;else if(!b)b=x;});
-  if(b&&b.s===p.s){if(!a||a.s!==p.s)return p.t+b.off;return p.t+a.off+(b.off-a.off)*(p.t-a.g)/((b.g-a.g)||1);}
-  return p.t+(a||b).off;
+function reading(x){var g=wallAt(x[0],x[1]);return {h:x[0],c:x[1],v:x[2],t:g.t,s:g.s,off:x[2]-g.t};}
+function near(list,f){return list.reduce(function(m,a){return !m||f(a)<f(m)?a:m;},null);}
+function offset(s,t){
+  var A=anchors,own=near(A.filter(function(a){return a.s===s;}),function(a){return Math.abs(a.t-t);});if(own)return own.off;
+  var h=D.half[s],by=near(A,function(a){return Math.abs(a.s-s)+(D.half[a.s]===h?0:100);});
+  return by?by.off+D.guess[s]-D.guess[by.s]:D.guess[s];
 }
-function checked(s){return anchors.some(function(a){return a.s===s;});}
+function known(s){ // read, or between two readings that show nothing was cut from one to the other
+  if(anchors.some(function(a){return a.s===s;}))return true;
+  var a=null,b=null;anchors.forEach(function(x){if(D.half[x.s]!==D.half[s])return;if(x.s<s)a=x;else if(!b)b=x;});
+  return !!(a&&b&&Math.abs(a.off-b.off)<=3);
+}
+function inVideo(p){return pinned(p)?pins[key(p)]:p.t+offset(p.s,p.t);}
 function windowOf(p){
   var t=inVideo(p),pre=p.k==='ft'?4:p.k==='fg'?8:6,post=p.k==='ft'?6+8*p.fta:4;
-  if(!pinned(p)){pre+=checked(p.s)?4:14;post+=checked(p.s)?4:14;}
+  if(!pinned(p)){pre+=known(p.s)?2:14;post+=known(p.s)?2:14;}
   return [Math.max(0,t-pre),Math.min(D.video.length,t+post)];
 }
 
@@ -171,7 +188,7 @@ function everything(){return {id:'all',name:'Every play',test:function(){return 
 
 /* ---------- the player ---------- */
 function play(i){
-  if(!list[i])return;cur=i;show();mark();
+  if(!list[i])return;document.body.classList.remove('reading');$('read').hidden=true;cur=i;show();mark();
   var w=win=windowOf(list[i]);
   pending=!ready;if(ready){yt.loadVideoById({videoId:D.video.id,startSeconds:w[0]});}
 }
@@ -186,7 +203,7 @@ function failed(code){
 }
 window.onYouTubeIframeAPIReady=function(){
   yt=new YT.Player('yt',{videoId:D.video.id,host:'https://www.youtube-nocookie.com',playerVars:{playsinline:1,rel:0,origin:location.origin,start:Math.floor(windowOf(P[0])[0])},
-    events:{onReady:function(){ready=true;setInterval(tick,250);if(pending)play(cur);},onError:function(e){failed(e.data);}}});
+    events:{onReady:function(){ready=true;setInterval(tick,250);if(typeof pending==='number')go(pending);else if(pending)play(cur);},onError:function(e){failed(e.data);}}});
 };
 function api(){var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=function(){failed(0);};document.head.appendChild(s);}
 
@@ -199,11 +216,11 @@ function show(){
   $('desc').textContent=p.d;
   $('meta').textContent=half(p.h)+', '+mmss(p.c)+' left. '+t[0][0]+' '+p.sc[0]+', '+t[1][0]+' '+p.sc[1]+'.';
   $('floor').textContent='On the floor for '+t[D.men[p.p][1]][0]+': '+p.on[D.men[p.p][1]].map(function(i){return D.men[i][3];}).join(', ')+'.';
-  $('state').className='state '+(pinned(p)?'set':'est');$('state').textContent=pinned(p)?(CHECK?'Time checked':''):level(p);
-  $('moment').textContent=MOMENT[p.k];$('half').value=p.h;$('out').href='https://www.youtube.com/watch?v='+D.video.id+'&t='+Math.floor(windowOf(p)[0])+'s';
+  $('state').className='state '+(pinned(p)||known(p.s)?'set':'est');$('state').textContent=pinned(p)||known(p.s)?(CHECK?'Time set':''):level(p);
+  $('moment').textContent=MOMENT[p.k];$('out').href='https://www.youtube.com/watch?v='+D.video.id+'&t='+Math.floor(windowOf(p)[0])+'s';
 }
 var MOMENT={fg:'Tap when the shot leaves his hand.',ft:'Tap when the first free throw goes up.',reb:'Tap when he grabs the rebound.',stl:'Tap when he takes the ball.',blk:'Tap when he blocks it.',tov:'Tap when he loses the ball.'};
-function level(p){return checked(p.s)?'Close, not checked yet':'Estimated start, can be a minute or more off';}
+function level(p){return known(p.s)?'':'Estimated start, can be minutes off';}
 function face(m){var t=D.teams[m[1]],ini=m[2].split(' ').map(function(x){return x[0];}).slice(0,2).join('');
   return '<span class="face" style="background:'+t[2]+'" data-i="'+esc(ini)+'"><img class="face" style="margin:0" loading="lazy" alt="" width="36" height="36" src="https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/'+m[0]+'.png&w=96&h=70&cb=1"></span>';}
 function press(id){return ' aria-pressed="'+(filt.id===id)+'"';}
@@ -236,7 +253,7 @@ function units(){
 }
 function clips(){
   var h=filt.id==='all'?'':'<button class="lnk" data-all>Show every play</button>';
-  return h+list.map(function(p,i){return '<button class="clip" data-clip="'+i+'"'+(i===cur?' aria-current="true"':'')+'><span class="n">'+(p.h===1?'1H':'2H')+' '+mmss(p.c)+'</span><span class="t">'+esc(p.d)+'<small>'+(pinned(p)?(CHECK?'Time checked':''):level(p))+'</small></span>'+(p.pts?'<b>+'+p.pts+'</b>':'')+'</button>';}).join('');
+  return h+list.map(function(p,i){return '<button class="clip" data-clip="'+i+'"'+(i===cur?' aria-current="true"':'')+'><span class="n">'+(p.h===1?'1H':'2H')+' '+mmss(p.c)+'</span><span class="t">'+esc(p.d)+'<small>'+(pinned(p)||known(p.s)?(CHECK?'Time set':''):level(p))+'</small></span>'+(p.pts?'<b>+'+p.pts+'</b>':'')+'</button>';}).join('');
 }
 function draw(){
   document.querySelectorAll('[data-tab]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.tab===tab);if(b.dataset.tab==='clips')b.textContent='Clips ('+list.length+')';});
@@ -266,50 +283,67 @@ $('team').addEventListener('click',function(e){var b=e.target.closest('[data-sid
 document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;draw();}});
 $('prev').onclick=function(){play(cur-1);};$('next').onclick=function(){play(cur+1);};
 
-/* ---------- fixing a time ---------- */
-function demo(){var k={};D.tour.forEach(function(s){s.plays.forEach(function(i){k[i]=1;});});return P.filter(function(p,i){return k[i];});}
-function tally(){var a=demo();return a.filter(pinned).length+' of '+a.length+' demo clips checked.';}
-function todo(){
-  var a=demo(),go=a.filter(function(p){return !pinned(p);})[0];if(!go)return say('All '+a.length+' demo clips are checked. Tap Copy my times and paste them to Claude.');
-  setFilter({id:'check',name:'Demo clips to check',test:function(p){return a.indexOf(p)>=0;}},false);play(list.indexOf(go));
+/* ---------- reading the clock ---------- */
+var ask=-1,seen=null;
+function say(t){$('msg').textContent=t;$('msg2').textContent=t;}
+function demoStretches(){var k={};D.tour.forEach(function(s){s.plays.forEach(function(i){k[P[i].s]=1;});});return Object.keys(k).map(Number);}
+function live(s){ // the middle of the stretch's longest spell of running clock, the likeliest place to see it
+  var best=null,from=null,L=D.line.filter(function(l){return l[3]===s;});
+  L.forEach(function(l,i){var q=L[i-1];if(!q||q[0]!==l[0]||Math.abs(l[2]-q[2]-(q[1]-l[1]))>3)from=l;if(!best||l[2]-from[2]>best[1]-best[0])best=[from[2],l[2]];});
+  return (best[0]+best[1])/2;
 }
-$('todo').onclick=todo;
-$('now').onclick=function(){
-  var p=list[cur];if(!p||!ready)return say('The video is not playing here, so there is nothing to set.');
-  var v=Math.round(yt.getCurrentTime()*10)/10,bad=P.filter(function(q){return q!==p&&pinned(q)&&(q.t<p.t?pins[key(q)]>v+1:q.t>p.t&&pins[key(q)]<v-1);})[0];
-  if(bad)return say('That does not fit with "'+bad.d+'", already set. One of the two is the wrong play.');
-  own[key(p)]=v;save();if(filt.id==='check')todo();else show();if(tab==='clips')draw();say('Set. '+tally());
-};
-function say(t){$('msg').textContent=t;}
-function merge(){ // a play timed by hand also moves the plays around it
+function go(t){t=Math.max(0,Math.min(D.video.length-5,t));win=null;pending=t;if(ready){pending=null;yt.loadVideoById({videoId:D.video.id,startSeconds:t});}}
+function next(){
+  var need=demoStretches(),left=need.filter(function(s){return !known(s);}),done=need.length-left.length;
+  document.body.classList.add('reading');$('read').hidden=false;$('type').hidden=true;$('see').hidden=false;
+  if(!left.length){
+    ask=-1;$('readn').textContent='All set. The demo clips are timed.';$('see').hidden=true;say('Tap Copy my times and paste them to Claude. Then tap a story to watch.');document.body.classList.remove('reading');return;
+  }
+  ask=left[0];$('readn').textContent='Clock reading '+(done+1)+' of '+need.length;go(offset(ask,live(ask))+live(ask));
+}
+function merge(){
   pins=Object.assign({},D.pins,own);
-  anchors=build(D.anchors.concat(mine)).concat(P.filter(pinned).map(function(p){return {h:p.h,c:p.c,v:pins[key(p)],g:p.t,s:p.s,off:pins[key(p)]-p.t};})).sort(function(a,b){return a.g-b.g;});
+  anchors=D.anchors.concat(mine).map(reading).concat(P.filter(pinned).map(function(p){return {h:p.h,c:p.c,v:pins[key(p)],t:p.t,s:p.s,off:pins[key(p)]-p.t};})).sort(function(a,b){return a.t-b.t;});
 }
 function save(){merge();try{localStorage.setItem(KEY,JSON.stringify({clock:mine,plays:own}));}catch(e){}}
-$('fix').addEventListener('click',function(e){var b=e.target.closest('[data-jump]');if(b&&ready){win=null;yt.seekTo(Math.max(0,yt.getCurrentTime()+ +b.dataset.jump),true);}});
-$('fixform').onsubmit=function(e){
-  e.preventDefault();var m=/^(\d{1,2})[:.](\d{2})(?:\.\d)?$/.exec($('clock').value.trim()),c=m?+m[1]*60+ +m[2]:-1,h=+$('half').value;
-  if(c<0||c>1200||+m[2]>59)return say('Type the clock like 15:32.');
-  if(!ready)return say('The video is not playing here, so there is nothing to set.');
+function clash(r){ // the replay can only be shorter than real time, and never shorter than the clock that ran
+  return anchors.filter(function(a){
+    if(a.h!==r.h)return a.h<r.h?a.v>=r.v:a.v<=r.v;
+    var dv=r.v-a.v,dw=r.t-a.t,ran=Math.abs(a.c-r.c);if(dw<0){dv=-dv;dw=-dw;}
+    return dv>dw+6||dv<ran-4;
+  })[0];
+}
+document.querySelector('.left').addEventListener('click',function(e){var b=e.target.closest('[data-jump]');if(b&&ready){win=null;yt.seekTo(Math.max(0,yt.getCurrentTime()+ +b.dataset.jump),true);yt.playVideo();}});
+$('grab').onclick=function(){
+  if(!ready)return say('The video is not ready yet.');
+  seen=Math.round(yt.getCurrentTime()*10)/10;yt.pauseVideo();say('');$('half').value=ask>=0?D.half[ask]:1;$('see').hidden=true;$('type').hidden=false;$('clock').value='';$('clock').focus();
+};
+$('again').onclick=function(){$('type').hidden=true;$('see').hidden=false;say('');yt.playVideo();};
+$('type').onsubmit=function(e){
+  e.preventDefault();var m=/^(\d{0,2}?)[:.]?(\d{2})$/.exec($('clock').value.trim()),c=m?+m[1]*60+ +m[2]:-1,h=+$('half').value;
+  if(c<1||c>1199||+m[2]>59)return say('Type the game clock, not the shot clock: 1532 for 15:32, or 45 for 0:45.');
   var at={};D.line.forEach(function(l){if(l[0]===h&&l[1]===c)at[l[3]]=1;});
-  if(Object.keys(at).length>1)return say('The clock was stopped at '+mmss(c)+' for a long break. Pick a moment when it is running.');
-  var v=Math.round(yt.getCurrentTime()*10)/10,g=guessAt(h,c),rest=mine.filter(function(x){return !(x[0]===h&&Math.abs(x[1]-c)<20);});
-  var clash=build(D.anchors.concat(rest)).filter(function(a){return a.g<g.t?a.v>=v:a.v<=v;})[0];
-  if(clash)return say('That does not fit with '+mmss(clash.c)+' in the '+half(clash.h)+', set earlier. Check the half and the clock, or clear your times.');
-  mine=rest.concat([[h,c,v]]);save();$('clock').value='';say('Set. The plays around it have moved. Tap the clip again.');show();if(tab==='clips')draw();
+  if(Object.keys(at).length>1||stood(h,c)>4)return say('The clock was stopped at '+mmss(c)+' for a while. Tap Back and pick a moment when it is running.');
+  var r=reading([h,c,seen]),bad=clash(r);
+  if(bad)return say(mmss(c)+' in the '+half(h)+' does not fit with '+mmss(bad.c)+' in the '+half(bad.h)+', saved earlier. Check the numbers and the half, or tap Clear my times.');
+  mine=mine.concat([[h,c,seen]]);save();next();if(ask>=0)say('Saved '+mmss(c)+', '+half(h)+'.');draw();
+};
+$('todo').onclick=next;
+$('now').onclick=function(){
+  var p=list[cur];if(!p||!ready)return;own[key(p)]=Math.round(yt.getCurrentTime()*10)/10;save();show();if(tab==='clips')draw();say('Saved for this clip.');
 };
 $('copy').onclick=function(){
-  if(!mine.length&&!Object.keys(own).length)return say('Nothing set yet.');var t='Film Room times '+GAME+': '+JSON.stringify({clock:mine,plays:own});
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){say('Copied. Paste it to Claude to keep the times for everyone.');},function(){say(t);});
+  if(!mine.length&&!Object.keys(own).length)return say('Nothing saved yet.');var t='Film Room times '+GAME+': '+JSON.stringify({clock:mine,plays:own});
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){say('Copied. Paste it to Claude.');},function(){say(t);});
 };
-$('clear').onclick=function(){mine=[];own={};save();show();if(tab==='clips')draw();say('Your times are cleared. '+tally());};
+$('clear').onclick=function(){mine=[];own={};save();draw();next();say('Your times are cleared.');};
 
 /* ---------- start ---------- */
 (window.wceLoad?wceLoad.fetch:fetch)('/film-room/'+GAME+'.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
   D=d;P=d.plays;if(CHECK){try{var kept=JSON.parse(localStorage.getItem(KEY))||{};mine=kept.clock||[];own=kept.plays||{};}catch(e){}}merge();
   var t=D.teams;$('score').textContent=t[0][0]+' '+D.final[0]+', '+t[1][0]+' '+D.final[1];$('when').textContent=D.event+', '+D.date+'.';
-  $('foot').innerHTML='<p>Video: <a href="https://www.youtube.com/watch?v='+D.video.id+'" target="_blank" rel="noopener">'+esc(D.video.channel)+' on YouTube</a>, in YouTube\'s own player. WCE does not host or copy it, and has no tie to the teams, the NCAA or YouTube. By playing it you agree to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube\'s Terms of Service</a>; <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google\'s Privacy Policy</a> and <a href="/privacy">ours</a> apply.</p><p>Plays, lineups and box score: ESPN. Numbers count the play-by-play. ESPN\'s box score differs in two places: it gives Moustapha Thiam one assist, and it gives Trey McKenney the two free throws the play-by-play has Quinn Costello missing at 4:54 of the first half.</p>';
-  $('app').hidden=false;$('fix').hidden=!CHECK;$('autorow').hidden=CHECK;if(CHECK){$('tag').textContent='Checking clip times';say(tally());}setFilter(everything(),false);if(CHECK)todo();if(window.wceLoad)wceLoad.ready();api();
+  $('foot').innerHTML='<p>Video: <a href="https://www.youtube.com/watch?v='+D.video.id+'" target="_blank" rel="noopener">'+esc(D.video.channel)+' on YouTube</a>, in YouTube\'s own player. WCE does not host or copy it, and has no tie to the teams, the NCAA or YouTube. By playing it you agree to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube\'s Terms of Service</a>; <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google\'s Privacy Policy</a> and <a href="/privacy">ours</a> apply.</p><p>Plays, lineups and box score: ESPN. Numbers count the play-by-play. ESPN\'s box score also gives Moustapha Thiam one assist that its play-by-play does not have. Its play-by-play has Quinn Costello missing two technical free throws at 4:54 of the first half; its box score and game stories say Trey McKenney, and so do we.</p>';
+  $('app').hidden=false;$('fix').hidden=!CHECK;$('autorow').hidden=CHECK;if(CHECK){$('tag').textContent='Checking clip times';}setFilter(everything(),false);if(CHECK)next();if(window.wceLoad)wceLoad.ready();api();
 }).catch(function(){if(window.wceLoad)wceLoad.fail('The film room could not load. Try again in a minute.');});
 })();
 </script>
