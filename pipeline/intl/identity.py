@@ -41,7 +41,7 @@ from intl.sources import euroleague as el  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 XWALK = os.path.join(HERE, "seed", "xwalk.csv")
 ID_OUT = os.path.join(SZ.OUT, "identity")
-PREFIX = {"euroleague": "el", "fibalivestats": "fl"}   # one namespace per source adapter
+PREFIX = {"euroleague": "el", "fibalivestats": "fl", "aba": "ab"}   # one namespace per source adapter
 
 
 def wid_for(league, code):

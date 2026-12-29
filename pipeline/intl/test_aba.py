@@ -1,0 +1,179 @@
+"""test_aba.py: the ABA League reader (sources/aba.py). Run with test_intl.py by `npm run check:savant-intl`.
+
+The pages here are made up in the site's own layout: no page or play of the league's is in this repo.
+Each test is a way the reader has been wrong, or could be without anyone noticing.
+"""
+import gzip
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from intl import leagues as L  # noqa: E402
+from intl import rebuild as R  # noqa: E402
+from intl import season as SZ  # noqa: E402
+from intl.sources import aba  # noqa: E402
+
+HEAD = ["", "Min", "Pts", "%", "M", "A", "%", "M", "A", "%", "M", "A", "%", "D", "O", "T", "Ass", "St", "To", "Fv", "Ag",
+        "Cm", "Rv", "Paint", "2ndCh", "FstBr", "+/-", "Val"]
+HOME, AWAY = "91", "101"
+
+
+def link(n):
+    return f"<a href='/player/{n}/25/1/x/' class='p'>Man {n}</a>"
+
+
+def tr(*c):
+    return "<tr>" + "".join(f"<td>{x}</td>" for x in c) + "</tr>"
+
+
+def box_row(n, mins, two=0, three=0, ft=0, dreb=0, star=False):
+    pts = 2 * two + 3 * three + ft
+    return tr(n, link(n).replace("</a>", " *</a>" if star else "</a>"), mins, pts, 0, two, two, 100, three, three, 100, ft, ft, 100,
+              dreb, 0, dreb, *[0] * 5, 0, 0, 0, 0, 0, 0, pts)
+
+
+def page(gc=7, sez=25, score_two=2, extra=(), head=HEAD):
+    """Home men 1 to 6, away men 11 to 15. Man 6 comes on in the break before the second quarter for man 1."""
+    home = [box_row(1, "10:00", two=score_two, star=True)] + [box_row(n, "40:00", star=True) for n in (2, 3, 4)]
+    home += [box_row(5, "40:00", three=1, star=True), box_row(6, "30:00", dreb=1), tr(9, link(9), "00:00", "")]
+    away = [box_row(11, "40:00", two=1, star=True)] + [box_row(n, "40:00", star=True) for n in (12, 13, 14, 15)]
+    tab = "".join("<table>" + tr(*["", "overall"]) + tr(*head) + "".join(t) + "</table>" for t in (home, away))
+    q = {1: [("", "game started", "")] + [(f"{link(n)}. in starting lineup", "", "") for n in range(1, 6)]
+            + [("", "", f"{link(n)}. in starting lineup") for n in range(11, 16)]
+            + [("", "start of 1. quarter", ""), (f"{link(1)}. made 2 points (dunk)", "09:00 2 : 0", ""),
+               ("", "08:00 2 : 2", f"{link(11)}. made 2 points (layup)"), (f"{link(1)}. made 2 points (layup)", "07:00 4 : 2", "")]
+            + list(extra) + [("", "end of 1. quarter", ""), (f"{link(1)}. substitution (out)", "10:00", ""),
+                             (f"{link(6)}. substitution (in)", "10:00", "")],
+         2: [("", "start of 2. quarter", ""), ("", "05:00", "(24sec)"), (f"{link(6)}. rebound (defensive)", "04:00", ""),
+             ("", "end of 2. quarter", "")],
+         3: [("", "start of 3. quarter", ""), ("", "end of 3. quarter", "")],
+         4: [("", "start of 4. quarter", ""), (f"{link(5)}. made 3 points (jump shot)", "00:30 7 : 2", ""),
+             ("", "end of 4. quarter", ""), ("", "game finished", "")], 5: []}
+    pbp = "".join('<table class="table match_table_play_by_play hidden-xs"><tbody>' + "".join(tr(*r) for r in reversed(v))
+                  + "</tbody></table>" for v in q.values())
+    hid = "".join(f'<input type="hidden" value="{v}" id="match_data_{k}">'
+                  for k, v in (("id", gc), ("sez", sez), ("lea", 1), ("home", "Home Club"), ("guest", "Away Club")))
+    return (f"{hid}<h1 class=\"main_title\">HOM - AWY</h1><table class='fake_table'></table><a href='/team/{HOME}/{sez}/1/h/'>"
+            f"</a><a href='/team/{AWAY}/{sez}/1/a/'></a><div id=\"Boxscore\">{tab}</div>{pbp}")
+
+
+ROW = {"gameCode": 7, "played": True, "score": (7, 2), "date": "2025-10-06", "round": "ROUND 1", "phase": "RS"}
+
+
+def read(html, row=ROW, gc=7):
+    with mock.patch.object(aba, "_read", return_value=html):
+        return aba.normalize("ABA", "25", gc, row, "aba", "2025-26")
+
+
+class Door(unittest.TestCase):
+    """The league's robots.txt closes the shot files. No code path may reach them."""
+
+    def test_closed_paths_are_refused_before_any_request(self):
+        for p in ("/live-match/rezultati-1718/shotchart.json", "/stats/get/1", "/stats/get2.php", "/_genius/x", "/player/1/25/1/a/",
+                  "/match/1/25/1/userpics/a", "/match/1/25/1/Overview/../../../../stats/get/", "/match/1/25/2/Overview"):
+            with mock.patch("urllib.request.urlopen") as net, self.assertRaises(ValueError):
+                aba.fetch(p)
+            net.assert_not_called()
+        self.assertTrue(aba.allowed("/match/15/25/1/Overview") and aba.allowed("/calendar/25/1/"))
+
+    def test_a_changed_robots_file_stops_the_pull(self):
+        ok = "User-agent: *\nCrawl-delay: 2\nDisallow: /stats/get/\n"
+        self.assertTrue(aba.robots_ok(ok))
+        self.assertFalse(aba.robots_ok(ok + "Disallow: /match/\n"))
+        self.assertFalse(aba.robots_ok(ok.replace("delay: 2", "delay: 10")))
+
+    def test_a_refusal_is_not_retried(self):
+        err = aba.urllib.error.HTTPError("u", 403, "no", {}, None)
+        with mock.patch.object(aba, "DELAY", 0), mock.patch("urllib.request.urlopen", side_effect=err) as net:
+            with self.assertRaises(RuntimeError):
+                aba.fetch("/match/1/25/1/Overview")
+        self.assertEqual(net.call_count, 1)
+
+    def test_requests_name_nobody(self):
+        self.assertNotIn("@", aba.UA)
+        self.assertNotIn("wcehoops", aba.UA.lower())
+
+    def test_a_page_for_another_game_is_never_kept(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(aba.http, "ROOT", d), \
+                mock.patch.object(aba, "fetch", return_value=page(gc=8)):
+            with self.assertRaises(RuntimeError):
+                aba.pull_game("ABA", "25", 7)
+            self.assertFalse(os.path.exists(os.path.join(d, aba.game_path("25", 7))))
+            with mock.patch.object(aba, "fetch", return_value=page(gc=7)):
+                aba.pull_game("ABA", "25", 7)
+            with gzip.open(os.path.join(d, aba.game_path("25", 7)), "rt", encoding="utf-8") as f:
+                self.assertTrue(aba.is_game(f.read(), "25", 7))
+        self.assertIsNone(read(page(gc=8)))
+
+
+class Game(unittest.TestCase):
+    def test_the_box_is_read_under_its_own_headings(self):
+        g = read(page())
+        p = {x["eid"]: x for x in g["players"]}
+        self.assertEqual((p["1"]["min"], p["1"]["pts"], p["1"]["fgm"], p["1"]["fga"], p["1"]["starter"]), (10, 4, 2, 2, True))
+        self.assertEqual((p["5"]["pts"], p["5"]["fg3m"]), (3, 1))
+        self.assertEqual((p["6"]["dreb"], p["6"]["reb"], p["6"]["starter"], p["6"]["name"]), (1, 1, False, "Man 6"))
+        self.assertTrue(p["9"]["dnp"])
+        self.assertEqual({t["name"]: t["score"] for t in g["teams"].values()}, {"Home Club": 7, "Away Club": 2})
+
+    def test_a_changed_box_score_layout_stops_the_reader(self):
+        with self.assertRaises(ValueError):
+            read(page(head=[h for h in HEAD if h != "St"]))
+        with self.assertRaises(ValueError):
+            read(page(head=HEAD[:23] + HEAD[24:]))            # one advanced column gone: every later stat would shift
+
+    def test_a_change_in_the_break_belongs_to_the_next_quarter(self):
+        g = read(page())
+        subs = [(x["eid"], x["kind"], x["period"]) for x in g["plays"] if x["kind"] in ("in", "out")]
+        self.assertEqual(subs, [("1", "out", 2), ("6", "in", 2)])
+        gate = R.rebuild_game(g)["gate"]
+        self.assertTrue(gate["seeds_ok"])
+        self.assertEqual(gate["minutes_within"], gate["minutes_players"])
+        self.assertEqual(gate["box_match"], gate["box_players"])
+
+    def test_only_a_clock_violation_is_a_team_turnover(self):
+        g = read(page(extra=[("(coachTechnical)", "06:00", ""), ("(outofbounds)", "05:30", ""), ("(foul)", "05:00", ""),
+                             ("(offensivedeadball)", "04:00", ""), ("(defensive)", "03:00", "")]))
+        self.assertEqual(g["team_box"], {HOME: {"oreb": 0, "dreb": 1, "tov": 0}, AWAY: {"oreb": 0, "dreb": 0, "tov": 1}})
+        self.assertEqual([x["kind"] for x in g["plays"] if x["subtype"] == "coachTechnical"], ["foul_t"])
+        self.assertEqual(g["unknown_kinds"], {})
+
+    def test_a_line_it_does_not_know_is_reported(self):
+        g = read(page(extra=[("(somethingnew)", "06:00", ""), (f"{link(2)}. juggled", "05:00", "")]))
+        self.assertEqual(g["unknown_kinds"], {"(somethingnew)": 1, "juggled": 1})
+
+    def test_a_game_whose_scores_disagree_is_left_out(self):
+        with mock.patch("sys.stderr"):
+            self.assertIsNone(read(page(score_two=3)))                     # the box has two points more
+            self.assertIsNone(read(page(), dict(ROW, score=(9, 2))))      # the calendar has
+        self.assertIsNotNone(read(page()))
+
+
+class Calendar(unittest.TestCase):
+    def test_played_games_phases_and_dates(self):
+        def row(n, score, day):
+            return tr(f"<a href='/match/{n}/25/1/Overview/x/'>A - B</a>", score, f"Friday, {day} 18:30 CET")
+        html = ('<a aria-controls="#collapse_1">ROUND 1 <i ></i></a>' + row(2, "92 : 88", "03.10.2025") + row(1, "", "04.10.2025")
+                + row(3, "0 : 0", "05.10.2025") + '<a aria-controls="#collapse_2">Semi-finals, Round 1 <i ></i></a>'
+                + row(9, "70 : 71", "01.06.2026") + row(9, "70 : 71", "01.06.2026"))
+        got = [(g["gameCode"], g["played"], g["phase"], g["date"]) for g in aba.parse_calendar(html, "25")]
+        self.assertEqual(got, [(1, False, "RS", "2025-10-04"), (2, True, "RS", "2025-10-03"), (3, False, "RS", "2025-10-05"),
+                               (9, True, "SF", "2026-06-01")])
+
+
+class Registered(unittest.TestCase):
+    def test_not_published_and_no_shots(self):
+        lg = L.LEAGUES["aba"]
+        self.assertFalse(lg["publish"], "the ABA League goes live only on Adam's yes")
+        self.assertIsNone(lg["shots_from"])
+        self.assertIs(SZ.ADAPTERS["aba"], aba)
+        self.assertEqual((L.tier("aba", "2016-17", "pbp"), L.tier("aba", "2017-18", "pbp"), L.tier("aba", "2025-26", "shots")),
+                         ("box", "full", "box"))
+
+
+if __name__ == "__main__":
+    unittest.main()

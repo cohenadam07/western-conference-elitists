@@ -1,0 +1,429 @@
+"""aba.py: the ABA League (Adriatic) adapter. Registered, not published.
+
+The league has no data service we may use. It has public pages, one per game, and its robots.txt (read
+Dec 29 2026) opens those pages to automated readers at one request every two seconds. It closes the files
+behind the shooting chart (/live-match/rezultati-1718/), so THERE ARE NO SHOT LOCATIONS HERE: a season never
+gets shot zones, shot charts or shot making from this source unless the league says yes. `allowed()` refuses
+every closed path, and `check_robots()` reads the live rules before a pull and stops if ours were closed.
+
+  /calendar/{sez}/1/               every game of a season: number, date, score, round
+  /match/{game}/{sez}/1/Overview   one game: box score, starters, substitutions, play-by-play
+
+`sez` is the start year less 2000 (25 = 2025-26). Box scores run from 2001-02, play-by-play from 2017-18.
+A game number restarts every season. Player and team ids are the league's own and hold across seasons.
+
+The pages are web pages, so every read is checked against what was asked for: the page names its own game,
+season and league, and a page for anything else is refused. The play-by-play is printed newest first.
+
+Raw files (private, never in git): INTL_RAW/ABA/<sez>/calendar.html.gz and g/<game>.html.gz.
+"""
+import gzip
+import html
+import os
+import re
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+import urllib.robotparser
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+from intl import net as http  # noqa: E402
+
+BASE = "https://www.aba-liga.com"
+LEA = 1
+UA = "Mozilla/5.0 (compatible; stats-reader/1.0)"    # generic on purpose: no name, site or email goes to the league
+DELAY = 2.5                    # seconds between requests; the site asks for 2
+CLOSED = ("/cms_pfe/", "/lockerroom/", "/webmail/", "/newsletter/", "/live-match/", "/stats/", "/delivery",
+          "/_genius", "/cache/")
+OPEN = re.compile(r"^/(calendar/\d+/1/|match/\d+/\d+/1/Overview)$")
+_lk = threading.Lock()
+_last = [0.0]
+
+
+# ---------- the polite door ----------
+
+def allowed(path):
+    """Only the two kinds of page this adapter reads, and never a path the league has closed."""
+    return bool(OPEN.match(path)) and not path.startswith(CLOSED)
+
+
+def fetch(path, tries=4):
+    """The page's text, one request at a time and DELAY apart. None for a 404."""
+    if not allowed(path):
+        raise ValueError(f"not a page this adapter may read: {path}")
+    last = None
+    for i in range(tries):
+        with _lk:
+            time.sleep(max(0.0, _last[0] + DELAY - time.monotonic()))
+            try:
+                req = urllib.request.Request(BASE + path, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
+                with urllib.request.urlopen(req, timeout=60, context=http._CTX) as r:
+                    body = r.read()
+                    if r.headers.get("Content-Encoding") == "gzip":
+                        body = gzip.decompress(body)
+                    return body.decode("utf-8", "replace")
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    return None
+                if e.code in (401, 403):         # a refusal is an answer: stop, never try another way in
+                    raise RuntimeError(f"the league's site refused {path} ({e.code})") from e
+                last = e
+                wait = e.headers.get("Retry-After") if e.code in (429, 503) else None
+                pause = float(wait) if wait and wait.isdigit() else 30.0 * (i + 1)
+            except OSError as e:
+                last, pause = e, 10.0 * (i + 1)
+            finally:
+                _last[0] = time.monotonic()
+        time.sleep(pause)
+    raise RuntimeError(f"gave up on {path}: {last}")
+
+
+def robots_ok(text, agent="stats-reader"):
+    """True when these robots.txt rules leave our two pages open at our pace."""
+    rp = urllib.robotparser.RobotFileParser()
+    rp.parse(text.splitlines())
+    delay = rp.crawl_delay(agent)
+    return (rp.can_fetch(agent, f"{BASE}/calendar/25/1/") and rp.can_fetch(agent, f"{BASE}/match/1/25/1/Overview")
+            and (delay is None or float(delay) <= DELAY))
+
+
+def check_robots():
+    """Read the live rules before a pull. A changed rule stops the pull; it is never worked around."""
+    req = urllib.request.Request(BASE + "/robots.txt", headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=30, context=http._CTX) as r:
+        text = r.read().decode("utf-8", "replace")
+    _last[0] = time.monotonic()
+    if not robots_ok(text):
+        raise RuntimeError("the ABA League's robots.txt no longer opens these pages at this pace: stop and ask")
+
+
+def _cached(rel, path, good, refresh=False):
+    full = os.path.join(http.ROOT, rel)
+    if not refresh and os.path.exists(full):
+        with gzip.open(full, "rt", encoding="utf-8") as f:
+            return f.read()
+    text = fetch(path)
+    if text is None:
+        return None
+    if not good(text):
+        raise RuntimeError(f"{path} answered with a page for something else")
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with gzip.open(full + ".tmp", "wt", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(full + ".tmp", full)
+    return text
+
+
+def _read(rel):
+    full = os.path.join(http.ROOT, rel)
+    if not os.path.exists(full):
+        return None
+    with gzip.open(full, "rt", encoding="utf-8") as f:
+        return f.read()
+
+
+# ---------- small readers ----------
+
+def _txt(x):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", x or ""))).strip()
+
+
+def _cells(row):
+    return re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, re.S)
+
+
+def _rows(block):
+    return re.findall(r"<tr[^>]*>(.*?)</tr>", block, re.S)
+
+
+def _hidden(page, key):
+    m = re.search(r'<input type="hidden" value="([^"]*)" id="match_data_' + key + '"', page)
+    return html.unescape(m.group(1)).strip() if m else None
+
+
+def is_game(page, sez, gc):
+    return (_hidden(page, "id"), _hidden(page, "sez"), _hidden(page, "lea")) == (str(gc), str(int(sez)), str(LEA))
+
+
+def _num(s):
+    s = (s or "").strip()
+    return float(s) if re.fullmatch(r"-?\d+(\.\d+)?", s) else 0.0
+
+
+def _secs(s):
+    m = re.fullmatch(r"\s*(\d+):(\d\d)\s*", s or "")
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+# ---------- discovery ----------
+
+def season_codes(comp, year, refresh=False):
+    return [str(year - 2000)] if year >= 2001 else []
+
+
+def games(comp, code, refresh=False):
+    page = _cached(f"ABA/{code}/calendar.html.gz", f"/calendar/{code}/{LEA}/",
+                   lambda t: f"/{code}/{LEA}/" in t, refresh)
+    return parse_calendar(page or "", code)
+
+
+PHASES = (("Quarter-final", "QF"), ("Semi-final", "SF"), ("Final", "F"), ("Play-in", "PI"), ("Play-out", "PT"),
+          ("Top8", "TS"), ("Top 8", "TS"), ("Top 16", "TS"), ("Top16", "TS"), ("Relegation", "PT"), ("Promotion", "PT"))
+
+
+def _phase(head):
+    for k, v in PHASES:
+        if (head or "").lower().startswith(k.lower()):
+            return v
+    return "RS"
+
+
+def parse_calendar(page, code):
+    """One row per game. A game counts as played only with a real score."""
+    out, seen, head = [], set(), ""
+    link = re.compile(r"/match/(\d+)/" + re.escape(str(int(code))) + f"/{LEA}/")
+    for m in re.finditer(r'aria-controls="#collapse_\d+">(.*?)<i |<tr[^>]*>(.*?)</tr>', page, re.S):
+        if m.group(1) is not None:
+            head = _txt(m.group(1))
+            continue
+        hit = link.search(m.group(2))
+        if not hit or hit.group(1) in seen:
+            continue
+        seen.add(hit.group(1))
+        cells = [_txt(c) for c in _cells(m.group(2))]
+        score = next((s for s in (re.fullmatch(r"(\d+) ?: ?(\d+)", c) for c in cells) if s), None)
+        date = next((d for d in (re.search(r"(\d\d)\.(\d\d)\.(\d{4})", c) for c in cells) if d), None)
+        pts = (int(score.group(1)), int(score.group(2))) if score else (0, 0)
+        out.append({"gameCode": int(hit.group(1)), "played": pts[0] != pts[1] and min(pts) > 0, "score": pts,
+                    "date": "-".join(reversed(date.groups())) if date else "", "round": head, "phase": _phase(head)})
+    return sorted(out, key=lambda r: r["gameCode"])
+
+
+def game_path(code, gc):
+    return f"ABA/{code}/g/{gc}.html.gz"
+
+
+def pull_game(comp, code, gc, want_pbp=True, refresh=False):
+    if not refresh and http.have(game_path(code, gc)):
+        return []
+    _cached(game_path(code, gc), f"/match/{gc}/{int(code)}/{LEA}/Overview", lambda t: is_game(t, code, gc), refresh)
+    return ["game"]
+
+
+# ---------- normalize: one game page -> the normalized game (see sources/euroleague.py) ----------
+
+COLS = {"Min": "min", "Pts": "pts", "St": "stl", "To": "tov", "Ass": "ast", "Fv": "blk", "Ag": "blka", "Cm": "pf",
+        "Rv": "fd", "+/-": "pm", "Val": "pir", "D": "dreb", "O": "oreb", "T": "reb"}
+
+
+def _columns(head):
+    """Column number of each stat. The made and attempted pairs repeat for twos, threes and free throws."""
+    at, pairs = {}, []
+    for i, h in enumerate(head):
+        if h == "M":
+            pairs.append(i)
+        elif h in COLS:
+            at.setdefault(COLS[h], i)
+    if len(pairs) != 3 or len(at) != len(COLS):
+        raise ValueError(f"the box score's columns changed: {head}")
+    for k, i in zip(("fg2", "fg3", "ft"), pairs):
+        if head[i + 1] != "A":
+            raise ValueError(f"the box score's columns changed: {head}")
+        at[k + "m"], at[k + "a"] = i, i + 1
+    return at
+
+
+def _boxes(page):
+    """The two team tables of the full box score, home first: [[row, ...], [row, ...]]."""
+    i = page.find('id="Boxscore"')
+    found = []
+    for m in re.finditer(r"<table[^>]*>(.*?)</table>", page[i:] if i >= 0 else "", re.S):
+        rows = _rows(m.group(1))
+        k = next((j for j, r in enumerate(rows[:3]) if {"Min", "Pts", "Val"} <= {_txt(c) for c in _cells(r)}), None)
+        if k is None or "/player/" not in m.group(1):
+            continue
+        head = [_txt(c) for c in _cells(rows[k])]
+        at = {n: j + 1 for n, j in _columns(head).items()}     # the first heading spans the number and the name
+        out = []
+        for r in rows[k + 1:]:
+            who = re.search(r"/player/(\d+)/[^']*?'[^>]*>(.*?)</a>", r, re.S)
+            if not who:
+                continue
+            c = [_txt(x) for x in _cells(r)]
+            full = len(c) == len(head) + 1
+            if not full and len(c) > 4:
+                raise ValueError(f"a box score row has {len(c)} cells under {len(head)} headings")
+            v = {n: (c[j] if full else "") for n, j in at.items()}
+            name = _txt(who.group(2))                          # a star marks a starter
+            out.append((who.group(1), name.rstrip("* ").strip(), name.endswith("*"), c[0], c[2] if len(c) > 2 else "", v))
+        found.append(out)
+        if len(found) == 2:
+            break
+    return found
+
+
+KIND = {"assist": ("ast", None), "steal": ("stl", None), "block": ("blk", None), "foul on": ("fdrawn", None),
+        "rebound (offensive)": ("oreb", None), "rebound (defensive)": ("dreb", None),
+        "substitution (in)": ("in", None), "substitution (out)": ("out", None),
+        "jumpball (won)": ("jump", None), "jumpball (lost)": ("jump", None)}
+# Lines with no player. The site drops the action's name and prints only its kind, so "(outofbounds)" could be a
+# turnover or a video review. Tested on 56 games of 2025-26 (Dec 29 2026) by who had the ball before and after: the
+# clock violations lose the ball to the other team in 60 of 66, the rest almost never do. Those are coach's
+# challenges, video reviews, held balls and free throws with more to come: nobody's turnover, nobody's rebound.
+TEAM_LINE = {"offensive": "oreb", "defensive": "dreb",
+             "24sec": "tov", "8sec": "tov", "5sec": "tov", "3sec": "tov", "backcourt": "tov",
+             "coachTechnical": "foul_t", "benchTechnical": "foul_t", "coachDisqualifying": "foul_t",
+             "coachDisruption": "foul_t", "adminTechnical": "foul_t",
+             "offensivedeadball": "other", "defensivedeadball": "other", "outofbounds": "other", "heldball": "other",
+             "foul": "other", "2pt": "other", "3pt": "other", "freethrow": "other", "violence": "other",
+             "gameorshotclock": "other", "goalorinterference": "other", "other": "other"}
+
+
+def _action(text):
+    """'made 2 points (tip inlayup)' -> (kind, made, subtype)."""
+    if text in KIND:
+        return KIND[text] + (None,)
+    m = re.fullmatch(r"(made|missed) ([23]) points? ?(?:\((.*)\))?", text)
+    if m:
+        return "fg" + m.group(2), m.group(1) == "made", (m.group(3) or "").strip() or None
+    m = re.fullmatch(r"(made|missed) free throw ?(?:\((.*)\))?", text)
+    if m:
+        return "ft", m.group(1) == "made", (m.group(2) or "").replace(" ", "") or None
+    m = re.fullmatch(r"(turnover|foul|rebound) ?(?:\((.*)\))?", text)
+    if m and m.group(1) != "rebound":
+        return ("tov" if m.group(1) == "turnover" else "foul"), None, m.group(2)
+    return "other", None, None
+
+
+def _plays(page, home, away):
+    """The play-by-play in game order, the starters it names, and any line it could not read."""
+    lines, starters, unknown = [], set(), {}
+    tables = re.findall(r'<table[^>]*class="[^"]*play_by_play[^"]*"[^>]*>(.*?)</table>', page, re.S)
+    for block in tables:
+        part = []
+        for r in _rows(block[block.find("<tbody"):]):
+            c = _cells(r)
+            if len(c) == 3:
+                part.append(c)
+        lines.append(list(reversed(part)))      # printed newest first
+    plays, period, score, ended = [], 0, (0, 0), False
+    for part in lines:
+        for left, mid, right in part:
+            note = _txt(mid)
+            side = left if _txt(left) else right if _txt(right) else ""
+            if "in starting lineup" in side:
+                who = re.search(r"/player/(\d+)/", side)
+                if who:
+                    starters.add(who.group(1))
+                continue
+            clock = re.search(r"\b(\d\d:\d\d)\b", note)
+            pts = re.search(r"(\d+) : (\d+)", note)
+            p = {"i": len(plays), "n": len(plays), "period": max(1, period), "clock": _secs(clock.group(1)) if clock else None,
+                 "minute": None, "team": None, "eid": None, "kind": "other", "made": None, "raw": note, "text": "",
+                 "score_home": None, "score_away": None, "x": None, "y": None, "zone": None, "fb": None, "sc": None,
+                 "pot": None, "in_shotfile": False, "subtype": None}
+            if pts:
+                score = (int(pts.group(1)), int(pts.group(2)))
+            p["score_home"], p["score_away"] = score
+            low = note.lower()
+            if not side:
+                if low.startswith("start of"):
+                    period, ended = period + 1, False
+                    p.update(period=period, kind="period_start", clock=600.0 if period <= 4 else 300.0)
+                elif low.startswith("end of"):
+                    p.update(kind="period_end", clock=0.0)
+                    ended = True
+                elif low == "game finished":
+                    p.update(kind="game_end", clock=0.0)
+                elif low.startswith("timeout"):
+                    p["kind"] = "tv_timeout" if "official" in low else "timeout"
+                elif low == "jumpball":
+                    p["kind"] = "jump"
+                elif low == "game started" or re.fullmatch(r"\d\d:\d\d", low) or not low:
+                    continue
+                else:
+                    unknown[note] = unknown.get(note, 0) + 1
+                plays.append(p)
+                continue
+            p["team"] = home if side is left else away
+            if ended and p["clock"] == (600.0 if period < 4 else 300.0):
+                p["period"] = period + 1        # a change made in the break is printed before the next "start of"
+            who = re.search(r"/player/(\d+)/[^']*?'[^>]*>.*?</a>(.*)", side, re.S)
+            if who:
+                p["eid"], text = who.group(1), _txt(who.group(2)).lstrip(". ").strip()
+                p["kind"], p["made"], p["subtype"] = _action(text)
+            else:
+                text = _txt(side)
+                p["subtype"] = text.strip("() ")
+                p["kind"] = TEAM_LINE.get(p["subtype"], "other")
+            p["raw"] = p["text"] = text
+            if p["kind"] == "other" and (p["eid"] or p["subtype"] not in TEAM_LINE):
+                unknown[text] = unknown.get(text, 0) + 1
+            plays.append(p)
+    for i, p in enumerate(plays):
+        p["i"] = p["n"] = i
+    return plays, starters, unknown
+
+
+def normalize(comp, code, gc, game_row, league, season_label):
+    """The normalized game, or None when the page is missing or has no box score."""
+    page = _read(game_path(code, gc))
+    if not page or not is_game(page, code, gc):
+        return None
+    boxes = _boxes(page)
+    if len(boxes) != 2 or not boxes[0] or not boxes[1]:
+        return None
+    ids = []
+    for t in re.findall(r"/team/(\d+)/" + str(int(code)) + f"/{LEA}/", page[page.find("fake_table"):]):
+        if t not in ids:
+            ids.append(t)
+    home, away = ids[:2]
+    names = {home: _hidden(page, "home"), away: _hidden(page, "guest")}
+    m = re.search(r'<h1 class="main_title">\s*(\S+) - (\S+)\s*</h1>', page)
+    short = {home: m.group(1), away: m.group(2)} if m else {}
+    plays, starters, unknown = _plays(page, home, away)
+    players = []
+    for tm, rows in zip((home, away), boxes):
+        for eid, name, star, jersey, mins, v in rows:
+            secs = _secs(mins) or 0
+            s = {k: _num(x) for k, x in v.items() if k != "min"}
+            did = any(s[k] for k in ("pts", "fg2a", "fg3a", "fta", "reb", "ast", "stl", "tov", "blk", "blka", "fd"))
+            players.append({
+                "eid": eid, "name": name, "team": tm, "starter": eid in starters if starters else star, "dnp": secs <= 0,
+                "no_minutes": secs <= 0 and did, "jersey": jersey, "min": secs / 60.0, "pts": s["pts"],
+                "fgm": s["fg2m"] + s["fg3m"], "fga": s["fg2a"] + s["fg3a"], "fg3m": s["fg3m"], "fg3a": s["fg3a"],
+                "ftm": s["ftm"], "fta": s["fta"], "oreb": s["oreb"], "dreb": s["dreb"], "reb": s["reb"], "ast": s["ast"],
+                "tov": s["tov"], "stl": s["stl"], "blk": s["blk"], "blka": s["blka"], "pf": s["pf"], "fd": s["fd"],
+                "pm": s["pm"], "pir": s["pir"]})
+    team_box = {t: {k: float(sum(1 for p in plays if p["team"] == t and not p["eid"] and p["kind"] == k))
+                    for k in ("oreb", "dreb", "tov")} for t in (home, away)}
+    pts = game_row["score"]
+    for t, want in zip((home, away), pts):          # the calendar's score, the box and the running score must agree
+        got = sum(p["pts"] for p in players if p["team"] == t)
+        end = plays[-1]["score_home" if t == home else "score_away"] if plays else want
+        if got != want or end != want:
+            print(f"ABA {code} game {gc}: {names[t]} has {want} on the calendar, {got:.0f} in the box score and {end} "
+                  "in the play-by-play; the game is left out", file=sys.stderr)
+            return None
+    teams = {t: {"id": t, "abbr": short.get(t) or t, "name": names[t], "short": names[t], "side": side, "score": sc}
+             for t, side, sc in ((home, "home", pts[0]), (away, "away", pts[1]))}
+    return {"gid": f"ABA{code}_{gc}", "id_remaps": {}, "league": league, "season": season_label, "source_season": code,
+            "comp": comp, "gamecode": gc, "date": game_row["date"], "home": home, "away": away, "teams": teams,
+            "meta": {"neutral": False, "phase": game_row["phase"], "phase_name": game_row["round"],
+                     "round": game_row["round"], "group": "", "venue": None, "attendance": None},
+            "team_box": team_box, "players": players, "plays": plays, "shot_rows": 0, "unknown_kinds": unknown,
+            "source": "aba"}
+
+
+if __name__ == "__main__":      # python3 pipeline/intl/sources/aba.py 2025 [2024 ...]: pull whole seasons, newest first
+    check_robots()
+    for y in map(int, sys.argv[1:]):
+        for cd in season_codes("ABA", y):
+            todo = [g for g in games("ABA", cd, refresh=True) if g["played"]]
+            print(y, len(todo), "played", flush=True)
+            for g in todo:
+                pull_game("ABA", cd, g["gameCode"])
+            print(y, "done", flush=True)

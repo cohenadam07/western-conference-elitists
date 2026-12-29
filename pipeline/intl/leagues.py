@@ -81,6 +81,23 @@ LEAGUES = {
         "terms": "EuroLeague's public API (no key). Players are under 18: no headshots, no indexable "
                  "player pages, age only. Derived numbers only. Not for betting.",
     },
+    "aba": {
+        "key": "aba", "name": "ABA League", "short": "ABA", "region": "Adriatic",
+        "level": "Top regional league of the former Yugoslavia and its neighbors", "tier": 3,
+        "adapter": "aba", "source_name": "the ABA League's public game pages", "pir_label": "the ABA League's index rating",
+        "codes": ["ABA"], "model_family": "aba", "rapm_joint": False, "competition": "ABA",
+        "seasons": {"first": 2001, "last": 2026},
+        # no shot locations: the league's robots.txt closes the files behind its shooting chart (read Dec 29 2026)
+        "box_from": 2001, "pbp_from": 2017, "shots_from": None,
+        "phases": {"RS": "Regular season", "TS": "Top 8", "PT": "Play-out", "PI": "Play-in", "QF": "Quarterfinals",
+                   "SF": "Semifinals", "F": "Finals"},
+        "pools": ["position", "raw", "all", "age"], "default_pool": "position",
+        "age_band": None, "age_plausible": (14.5, 46.0), "publish": False, "minors": False,
+        "sizes": "one table or two groups, then playoffs",
+        "terms": "Public web pages, no key, no data terms found (Dec 29 2026). robots.txt opens the game pages at one "
+                 "request every 2 seconds and closes the shot files. Registered, not published: Adam decides. "
+                 "Derived numbers only; raw pages private. Not for betting.",
+    },
     "supercup": {
         "key": "supercup", "name": "SuperCup", "short": "SC", "region": "Europe",
         "level": "Pre-season cup", "tier": 9,

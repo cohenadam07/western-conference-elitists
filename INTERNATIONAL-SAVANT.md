@@ -416,6 +416,26 @@ These are the plan for the next leagues, from the adapter's docstring
 
 The rebuild, gates and line fit ran unchanged on it: 3/3 games pass everything.
 
+### 9b. The ABA League (registered Dec 29 2026, not published)
+
+`pipeline/intl/sources/aba.py` reads the Adriatic league's public game pages. `publish` is False in `leagues.py`,
+so the nightly job, the page and the connector don't see it.
+
+1. **What the site allows.** Its robots.txt (read Dec 29 2026) opens the calendar and game pages at one request every
+   2 seconds and closes the files behind the shooting chart. The reader refuses every closed path, rereads the
+   rules before each pull, and stops if they change. There are no shot locations without the league's permission.
+2. **Coverage.** Box scores from 2001-02, play-by-play with starters and substitutions from 2017-18.
+3. **Lines with no player** print only their kind. "(outofbounds)", "(foul)", "(violence)" and the like are video
+   reviews and challenges. Only the clock violations are team turnovers: tested by who had the ball before and after.
+4. **Changes made in a break** are printed before the next "start of quarter". They belong to that next quarter.
+5. **A game is left out**, by name, when the calendar's score, the box score and the running score disagree.
+6. **Before it could go live:** Adam's yes; positions, heights and birthdates from the player pages (percentiles are
+   by position); club names tied to their EuroLeague and EuroCup codes, and players to their `el` ids; the nightly job
+   (`cloud_intl.py` still calls the EuroLeague reader by name); a ledger row; and every season through `season.py`.
+
+    INTL_RAW=<private folder> python3 pipeline/intl/sources/aba.py 2025      # about 13 minutes a season
+    INTL_RAW=<private folder> INTL_OUT=<private folder> python3 pipeline/intl/season.py aba 2025-26
+
 ### 10. Judgment calls
 
 1. **The `intl-bundles` branch is public.**

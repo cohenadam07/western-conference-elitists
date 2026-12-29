@@ -658,8 +658,10 @@ test('transition share is tracked only where the clock has seconds, and is a sha
 })
 
 test("the pipeline's own rules, on made-up games", () => {
-  const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl/test_intl.py')], { encoding: 'utf8' })
-  assert.equal(r.status, 0, r.stderr)
+  for (const f of ['test_intl.py', 'test_aba.py']) {
+    const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl', f)], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+  }
 })
 
 // 6. The page's in-page controls keep the view. tools/savant-intl/controls.py drives Chrome over every

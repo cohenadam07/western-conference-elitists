@@ -161,4 +161,5 @@ def registry(leagues):
             "thresholds": {"rapm_show_poss": RAPM_SHOW_POSS, "min_pool": MIN_POOL, "qual_min_share": QUAL_MIN_SHARE,
                            "qual_min_games": QUAL_MIN_GAMES, "qual_min_games_short": QUAL_MIN_GAMES_SHORT},
             "stats": [s._asdict() for s in STATS],
-            "pir_labels": {k: l.get("pir_label") for k, l in leagues.items() if l.get("pir_label")}}
+            "pir_labels": {k: l.get("pir_label") for k, l in leagues.items()
+                           if l.get("pir_label") and l.get("publish")}}
