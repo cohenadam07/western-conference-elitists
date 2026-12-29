@@ -26,7 +26,7 @@ test('March odds: every run fills 76 places, crowns one champion, and nobody goe
   for (const r of D.rows) for (let i = 1; i < order.length; i++) assert.ok(r[K[order[i]]] <= r[K[order[i - 1]]] + .11, `${r[0]}: ${order[i]}`)
   for (const r of D.rows) {
     /* still moving up from Division II, so not allowed in: Mercyhurst, New Haven, West Florida, West Georgia (checked Dec 29, 2026) */
-    if (['2385', '2441', '2697', '2698'].includes(r[0])) assert.equal(r[K.in], 0, r[0])
+    if (D.season === '2026-27' && ['2385', '2441', '2697', '2698'].includes(r[0])) assert.equal(r[K.in], 0, r[0])
     else assert.ok(r[K.league_title] <= r[K.in] + .11, `${r[0]} wins its league more often than it gets in`)
     assert.ok(r[K.w_lo] <= r[K.proj_w] + .5 && r[K.proj_w] <= r[K.w_hi] + .5 && r[K.proj_w] >= r[K.now_w], r[0])
   }
@@ -39,7 +39,9 @@ test('wins above bubble: never more than a team’s wins, never worse than all i
 
 test('best games: known box scores, in order, and the same game reads the same on every list', () => {
   const D = read('next/best-games'), K = cols(D), g = (r, k) => r[K[k]], seen = {}
-  const top = D.all[0]
+  const top = D.all.find((r) => g(r, 'gid') === '401745784' && g(r, 'player_id') === '5175737')
+  assert.ok(D.season.every((r) => g(r, 'score') <= g(D.all[0], 'score')) && g(D.all[0], 'score') >= g(top, 'score'), 'a better game goes on top')
+  if (D.all[0] !== top) assert.ok(D.all.indexOf(top) > 0 && D.all.slice(0, D.all.indexOf(top)).every((r) => g(r, 'date') >= '2026-12-23'), 'only a newer game can pass it')
   assert.deepEqual(['player', 'date', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'team_pts', 'opp_pts', 'score'].map((k) => g(top, k)), ['Yaxel Lendeborg', '2025-03-14', 30, 20, 8, 5, 4, 0, 94, 77, 26.1])
   const cole = D.all.find((r) => g(r, 'player') === 'Norris Cole'), jimmer = D.all.find((r) => g(r, 'player') === 'Jimmer Fredette' && g(r, 'date') === '2009-12-28')
   assert.deepEqual(['pts', 'reb', 'ast'].map((k) => g(cole, k)), [41, 20, 9]); assert.deepEqual(['pts', 'ast'].map((k) => g(jimmer, k)), [49, 9])
@@ -80,7 +82,9 @@ test('another league: the page’s own sums give what the study’s do, for ever
     for (const s of T.show) assert.ok(a[s][1] <= a[s][0] && a[s][0] <= a[s][2], s)
     n++
   }
-  assert.ok(n > 4000)
+  const S = read('s/' + current), k = cols(S), want = S.players.filter((p) => p[k.min] >= 100 && !['Sr', 'Gr'].includes(p[k.cls]))
+  /* 9 in 10, not all: the season's file can be a few hours newer than this one */
+  assert.ok(want.length > 1500 && n > 1.8 * want.length && want.filter((p) => T.men[p[0]]).length > .9 * want.length, `${n / 2} men, of ${want.length} with 100 minutes and a season left`)
 })
 
 test('what a team is made of: its men add up to its rating, every season', () => {

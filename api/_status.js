@@ -234,6 +234,10 @@ export const JOBS = [
     cadence: 'In every CBB Savant refresh. Red when a check fails: the tab keeps its last good predictions, and the rest of CBB Savant still publishes.',
   },
   {
+    id: 'cbb-next', name: 'CBB Savant March odds and outlook', lane: 'github', product: 'basketball', workflow: 'college-basketball-next.yml', maxAgeH: 30, tz: 'UTC', cron: ['41 12 * * *', '11 15 * * *'],
+    cadence: 'Daily at about 7:41am ET, after the morning rebuild. Red when a check fails: March odds, Best games, NBA chances and What’s next keep their last good files.',
+  },
+  {
     id: 'dataroom-cbb', name: 'Data Room upload — CBB', lane: 'github', product: 'basketball', workflow: 'college-basketball-savant-cloud.yml', maxAgeH: 30, tz: 'UTC', cron: [],
     cadence: 'After every CBB Savant refresh. Red the first time a Data Room table or its Parquet copy fails to upload (the refresh itself stays green), with the reason.',
   },

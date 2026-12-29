@@ -1,5 +1,6 @@
 """The files CBB Savant's new pages load (public/cbb/next/), packed from the studies' output in /mnt/project-files/cbb-new-analytics.
-Numbers are copied and never changed here, except rounding and leaving out what no page shows. A snapshot: the nightly refresh does not make these yet."""
+Numbers are copied and never changed here, except rounding and leaving out what no page shows. This made the first set (Dec 29, 2026). In season,
+pipeline/college/next_refresh.py remakes all but home and past seasons' made- files each morning."""
 import gzip,json,os,sys
 import numpy as np,pandas as pd
 sys.path.insert(0,'/tmp/w/lib'); import cbb

@@ -1025,9 +1025,21 @@ Qualified players nearest a cut. Team is the ESPN team id. Full report: `~/Baske
 
 Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.md`. Page code: `page-src/05j-next.js`. Checks: `tools/savant-cbb/next.mjs`.
 
-- **The data is a snapshot** (games through Dec 23, 2026) and nothing refreshes it. Before it ships: a nightly step that writes
-  `public/cbb/next/`, a refresh gate, and a Control Room check-in. Best games, last five and what a team is made of are cheap;
-  the 20,000 seasons and the NBA model need their own step.
+- **How it is refreshed.** `college-basketball-next.yml` runs `pipeline/college/next_refresh.py` each morning (12:41 UTC, again at 15:11
+  in case GitHub skips one), after the 10:29 rebuild and from the files it committed, plus ESPN's schedule. It rebuilds March odds
+  (20,000 seasons, one fixed seed), wins above bubble, best games, last five, NBA chances, next season, the translator's men, twins and
+  this season's `made-` file. Past seasons' `made-` files and `home` change once a year, with `research/cbb-next/pack.py`.
+- **Nothing is fitted in the morning.** What finished seasons taught is in `pipeline/college/seed/next/`. Each fall, when `CURRENT` moves:
+  `python3 next_freeze.py S --work DIR` (about seven minutes, needs pyarrow and the network), then commit that folder. Until then the job stops
+  and says so. March: 2015-16 on, committee habits from every tournament on file. Game values: 2009-10 to 2020-21. Players and
+  translator: every finished season since 2009-10. The player models are fitted at four points of a season and blended by date.
+- **The gate** (`gate` in `next_refresh.py`; `test_next.py` breaks each check) runs before anything is written: the sums (76 in, one champion,
+  one winner a league), ranges, records against the box scores, dates that go backward, D1 games the site's files lack, men or teams that
+  drop out, and odds that move more than a team's new games explain (limits set from 30 weeks of three past seasons). Then `next.mjs` runs on
+  the files. A failure keeps the last good ones and turns `cbb-next` red.
+- **Not covered:** March odds stop on the day of the first league tournament game, or March 1 if sooner, and the page keeps the last
+  ones with their date: the simulator plays every tournament from its start, so it cannot use one that has begun. Nothing runs from
+  April 15 to December 20, as the player models have not been tested earlier in a season.
 - Not on the page on purpose: what drives a player's NBA chance (wrong for the men at the ceiling), breakout picks and
   similar-player forecasts (no better than the plain list), consistency, big-game scoring, 10-0 runs, halftime changes by team.
 

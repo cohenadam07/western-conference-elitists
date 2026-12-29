@@ -2874,7 +2874,7 @@
     "totals": "the field adds to 76, the Sweet 16 to 16, titles to 1; no round likelier than the one before",
     "cases": "schools moving up from Division II are 0 (Mercyhurst, New Haven, West Florida, West Georgia)",
     "outside": "at-large teams the committee picked: 459 of 507 right; school announcements for the four not eligible",
-    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
      "tools/why/check.mjs"
@@ -2892,7 +2892,7 @@
     "totals": "in order on every list; a man never outscores his team",
     "cases": "Yaxel Lendeborg Mar 14 2025 (30-20-8-5-4, 26.1), Norris Cole Feb 2011 (41-20-9), Jimmer Fredette Dec 28 2009 (49 and 9)",
     "outside": "box scores as published by ESPN",
-    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
      "tools/why/check.mjs"
@@ -2910,7 +2910,7 @@
     "totals": "sticking never likelier than playing; the average chance is between 4% and 12% (6% of past player-seasons played)",
     "cases": "top 100 of each season: 71 played, against 64, 46 and 34 for the rating, recruits and points",
     "outside": "every NBA debut since 2010 checked for a missing match",
-    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
      "tools/why/check.mjs"
@@ -2928,7 +2928,7 @@
     "totals": "the forecast is inside its band; the band held 77% on later seasons",
     "cases": "class changes 1.25, .76, .52, .39 worked out twice",
     "outside": "none: no public site publishes a test",
-    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
      "tools/why/check.mjs"
@@ -2946,7 +2946,7 @@
     "totals": "low, middle and high in order; limits per stat",
     "cases": "graded on the 2024-25 and 2025-26 transfer classes: points miss 3.2 against 4.4 and 4.1",
     "outside": "none: no public site publishes a test",
-    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
      "tools/why/check.mjs"
@@ -2964,7 +2964,7 @@
     "totals": "typical gap under 3.2 every season, more than 300 teams",
     "cases": "Zach Edey 2023-24 and Cameron Boozer 2025-26, 13.7 each; Colorado's home court 5.7",
     "outside": "none",
-    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. NOT in the nightly refresh yet: a snapshot, dated on the page",
+    "gate": "tools/savant-cbb/next.mjs (part of check:savant-cbb) fails the build check. Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "tools/savant-cbb/next.mjs",
      "tools/why/check.mjs"
