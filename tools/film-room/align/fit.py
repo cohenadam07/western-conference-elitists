@@ -20,6 +20,7 @@ import numpy as np
 
 GAP = 20          # seconds a strand may go unseen and still be the same strand
 LAG = 2.5       # seconds a scoreboard usually takes to show a basket (3 on the first real game), until this film shows its own habit
+RISK = .15                                                     # how much less certain each second past the last mark is
 SURE = 3.        # likely error, in seconds, above which a clip is marked unsure
 
 
@@ -196,6 +197,15 @@ class Live:
         for p, (t, c) in self.at.items():
             o = np.argsort(t, kind="stable")
             self.at[p] = np.array(t)[o], np.array(c)[o]
+        self.posted, self.habit = {}, (0., 0.)
+        steals = {(x["period"], x["clock"]) for x in g.plays if x.get("kind") == "stl"}
+        self.whistles, self.fouls = {}, {}                     # the times on the clock where the log has it stopped
+        for x in g.plays:
+            e = x["period"], x["clock"]
+            if x.get("kind") in ("foul", "timeout", "ft"):
+                self.fouls.setdefault(e[0], set()).add(e[1])
+            if x.get("kind") in ("foul", "timeout", "ft") or x.get("text", "").startswith("Team rebound") or x.get("kind") == "tov" and e not in steals:
+                self.whistles.setdefault(e[0], set()).add(e[1])
 
     def clock(self, t):
         """(period, clock) at a video time, if the clock was read within two seconds of it, or can be worked out to within three."""
@@ -226,16 +236,35 @@ class Live:
         a, b = self.clock(t - long), self.clock(t)
         return bool(a and b and a[0] == b[0] and abs(a[1] - b[1]) < 3)
 
+    def shown(self, p, clock, near=(1,)):
+        """The time on the scoreboard at a logged time. A whistle logged at 3:24 may have stopped a clock that showed 3:25: the log and
+        the scoreboard round differently. Without this the play would be put at the restart, after the whole stoppage."""
+        def stood(v):
+            t, c = self.at[p]
+            on = np.flatnonzero(np.abs(np.floor(c + 1e-6) - v) < .5)
+            if not len(on):
+                return False
+            k = on[0]                                          # the stop may have begun while the clock was out of view
+            unseen = t[k] - t[k - 1] - (c[k - 1] - c[k]) if self.wide and k and c[k - 1] - c[k] < 60 else 0
+            return t[on[-1]] - t[k] >= 5 or unseen > 4
+        logged = self.fouls.get(p, ())
+        if p in self.at and clock in logged and not stood(clock):
+            for k in near:
+                if clock + k not in logged and stood(clock + k):
+                    return clock + k
+        return clock
+
     def stop(self, p, clock):
         """(first, last) moment the clock showed this time."""
         t, c = self.at[p]
-        on = np.abs(np.floor(c + 1e-6) - clock) < .5
+        on = np.abs(np.floor(c + 1e-6) - self.shown(p, clock, (1, -1))) < .5
         return (float(t[on][0]), float(t[on][-1])) if on.any() else None
 
     def find(self, p, clock):
         """(video time, likely error, why) of the moment the clock reached a time. None for a time the film does not show."""
         if p not in self.at:
             return None, None, "period not in the film"
+        clock = self.shown(p, clock)
         t, c = self.at[p]
         reach = np.flatnonzero(c < clock + 1 - 1e-6)
         if not len(reach):
@@ -255,7 +284,32 @@ class Live:
         lo, hi = t[i - 1] + max(0, c[i - 1] - clock - 1), t[i] - max(0, clock - c[i])
         if gone > dt + 1.5:
             return None, None, "cut out of the film"
+        if self.wide and dt - gone > 4:
+            return self.hidden(p, clock, (t[i - 1], c[i - 1]), (t[i], c[i]))
         return float((lo + hi) / 2), .5 + float(hi - lo) / 2, "clock hidden, worked out from both sides"
+
+
+    def hidden(self, p, clock, left, right):
+        """The clock stood still for a while out of view. A basket in between shows about when it had come to that basket's time: the
+        score went up. Next to a sighting or a basket the clock is taken to have run, if the log has no whistle in between."""
+        marks = [(left[1], left[0], left[0]), (right[1], right[0], right[0])]
+        for c, at in self.posted.get(p, ()):
+            if right[1] - 1 <= c <= left[1] + 1:
+                lo, hi = max(at - self.habit[1], left[0] + left[1] - c), min(at - self.habit[0], right[0] - (c - right[1]))
+                if lo <= hi:
+                    marks.append((c, lo, hi))
+        lo, a = max((m[1] + max(0, m[0] - clock), m) for k, m in enumerate(marks) if k == 0 or k > 1 and m[0] >= clock)
+        hi, b = min((m[2] - max(0, clock - m[0]), m) for k, m in enumerate(marks) if k == 1 or k > 1 and m[0] <= clock)
+        if lo > hi + 1:
+            return float(lo + hi) / 2, 6., "clock hidden, worked out from both sides"
+        if hi - lo > 4:
+            stops = [w for w in self.whistles.get(p, ()) if b[0] - 1 <= w <= a[0] + 1]
+            first = a[1] + max(0, a[0] - clock), a[2] + max(0, a[0] - clock), a[0] - clock
+            last = b[1] - max(0, clock - b[0]), b[2] - max(0, clock - b[0]), clock - b[0]
+            for fits, (u, v, far) in ((stops and clock >= max(stops), first), (stops and clock < min(stops), last)):
+                if fits:
+                    return float(u + v) / 2, 1. + (v - u) / 2 + RISK * max(0, far), "clock hidden, stopped at a logged whistle"
+        return float(lo + hi) / 2, .5 + max(0, float(hi - lo)) / 2, "clock hidden, worked out from both sides"
 
 
 class NoLog(Game):
@@ -412,6 +466,14 @@ def place(g, live, pair):
     if slow:
         lag = float(np.percentile(d, 25))
     slip = float(np.percentile(np.maximum(0, lag - d) if slow else np.abs(d - lag), 80)) if len(late) >= 5 else 2.
+    if live.wide and pair and len(late) >= 8:                  # now that the operator's habit is known, use every basket as a mark
+        live.habit = tuple(np.percentile(d, [5, 95]))
+        for s in (0, 1):
+            went = {v: t for t, loose, u, v in changes(pair[s]) if loose <= 1.5}
+            for x in g.plays:
+                if x["kind"] == "fg" and x["score"][s] > before[x["i"]][s] and x["score"][s] in went:
+                    live.posted.setdefault(x["period"], []).append((x["clock"], went[x["score"][s]]))
+        got = {i: (*live.find(x["period"], x["clock"]), z[3]) if "hidden" in z[2] else z for x in g.plays for i, z in [(x["i"], got[x["i"]])]}
     slip, wobble = max(slip, .5), float(np.percentile(np.abs(d - lag), 75))
     q1, q3 = np.percentile(d, [25, 75])
     never = max(8., q3 + 1.5 * (q3 - q1))                      # later than this operator is even when slow: the logged time is as likely wrong

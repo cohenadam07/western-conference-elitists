@@ -136,9 +136,11 @@ def put(spots, box, t, v, slack=0.):
     s.add(box, t, v)
 
 
-def look(video, size, length, pairs=130, gap=3):
+def look(video, size, length, pairs=130, gap=3, between=False):
     """Full reads of frames in pairs `gap` seconds apart, spread over the film."""
     starts = np.linspace(2, max(3, length - gap - 2), min(pairs, max(4, int(length / 8))))
+    if between:                                                # the moments half way between those of a first look
+        starts = (starts[1:] + starts[:-1]) / 2
 
     def grab(t):
         return float(t), [im for _, im in frames(video, 1 / gap, size, start=float(t), count=2)]
@@ -240,8 +242,8 @@ def bars(c):
     for k in range(n):
         d = g[:, round(k * w / n):round((k + 1) * w / n)]
         m = d.shape[1]
-        across = [d[int(a * h):int(np.ceil(b * h)), int(.3 * m):int(np.ceil(.7 * m))].mean(1).max() for a, b in ((0, .2), (.4, .6), (.8, 1))]
-        down = [d[int(a * h):int(np.ceil(b * h)), u].mean(0).max() for a, b in ((.2, .4), (.6, .8)) for u in (slice(0, m // 2), slice(m // 2, m))]
+        across = [np.median(d[int(a * h):int(np.ceil(b * h)), int(.3 * m):int(np.ceil(.7 * m))], 1).max() for a, b in ((0, .2), (.4, .6), (.8, 1))]
+        down = [np.quantile(d[int(a * h):int(np.ceil(b * h)), u], .3, 0).max() for a, b in ((.2, .4), (.6, .8)) for u in (slice(0, -(-m * 9 // 20)), slice(m * 3 // 5, m))]
         lit = "".join("01"[bool(x > .5)] for x in (across[0], *down[:2], across[1], *down[2:], across[2]))
         if lit == "0000000" and not out:
             continue
@@ -253,11 +255,21 @@ def bars(c):
 
 def says(crops):
     """What one place says in each picture: by its lit bars if that is how its digits are made, else as text, read twice."""
-    ever = np.percentile([sharp(c)[2:-2, 2:-2, 0] for c in crops[::max(1, len(crops) // 200)]], 95, axis=0)      # every bar that is ever lit
-    ys, xs = (np.flatnonzero(ever.max(k) > (ever.min() + ever.max()) / 2) + 2 for k in (1, 0))
-    lit = [bars(c[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1]) for c in crops] if len(ys) and len(xs) else [None] * len(crops)
-    if sum(x is not None for x in lit) > .6 * len(lit):
-        return [x or "" for x in lit]
+    some = crops[::max(1, len(crops) // 200)]
+    ever = np.percentile([sharp(c)[2:-2, 2:-2, 0] for c in some], 95, axis=0)       # every bar that is ever lit
+    cuts = set()
+    for share in (.5, .6, .7, .8):                             # cut to those bars, without the frame around them
+        ys, xs = (np.flatnonzero(ever.max(k) > ever.min() + share * (ever.max() - ever.min())) + 2 for k in (1, 0))
+        if len(ys) and len(xs):
+            cuts.add((slice(ys[0], ys[-1] + 1), slice(xs[0], xs[-1] + 1)))
+    good = []
+    for cut in cuts:
+        v = [int(x) for c in some if (x := bars(c[cut]))]
+        good.append((sum(p <= q for p, q in zip(v, v[1:])), len(v), cut))
+    good = [cut for climbs, n, cut in good if n > .6 * len(some) and climbs >= .97 * max(g[0] for g in good)]
+    if good:                                                   # every cut that reads well has a vote
+        votes = [Counter(x for cut in good if (x := bars(c[cut]))) for c in crops]
+        return [v.most_common(1)[0][0] if v else "" for v in votes]
     return [a + "~" + b for a, b in zip(rec([sharp(c) for c in crops]), rec([blown(c) for c in crops]))]
 
 
@@ -541,9 +553,9 @@ class Rove:
         pairs = [a for a in at.values() if len(a) == 2]
         fixed = Counter(s for a in pairs for s in {x[1] for x in a[0]} & {x[1] for x in a[1]})
         self.fixed = {re.sub(r"\D", "", tidy(s)) for s, n in fixed.items() if n >= 5}   # a year on a banner looks like a clock too, but never changes
-        tick = [b for (t, k), b, s, v in found if re.sub(r"\D", "", tidy(s)) not in self.fixed and len(at[t]) == 2 and any(1.8 <= (v - u) * (1 - 2 * k) <= 4.2 for u, _ in at[t][1 - k])]
+        tick = [b for (t, k), b, s, v in found if re.sub(r"\D", "", tidy(s)) not in self.fixed and len(at[t]) == 2 and any(1.8 <= (v - u) * (1 - 2 * k) % 60 <= 4.2 for u, _ in at[t][1 - k])]
         self.ticks = len(tick) // 2
-        self.ok = self.ticks >= 4
+        self.ok = self.ticks >= 3                               # few, but nothing is followed for long unless it proves to run
         if self.ok:
             b = np.array(tick)
             self.h = float(np.median(b[:, 3] - b[:, 1]))
@@ -666,6 +678,8 @@ def read(video, log=lambda *a: None):
         lay = {"box": places[0][1], "ticks": 0, "clock": [], "period": [],
                "nums": [{"box": p[1], "reads": [[t, v] for t, s in g if (v := number(s))]} for p, g in zip(places, dense(video, size, places))]}
         kind, layouts, wall = "score", [lay], Rove(looked)
+        if wall.ticks < 8:                                     # it is in view only now and then: look in between as well
+            wall = Rove(looked + list(look(video, size, length, between=True)))
         log("score only at", [p[1] for p in places], "clock in the picture" if wall.ok else "no clock in the picture", wall.ticks)
         if wall.ok:
             kind, lay["ticks"], lay["clock"] = "score and wall clock", wall.ticks, wall.read(video, size, length)

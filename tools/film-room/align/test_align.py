@@ -154,6 +154,37 @@ def test_a_rebound_after_free_throws_comes_after_them():
     assert not reb["sure"]
 
 
+def test_a_foul_logged_one_second_off_the_scoreboard():
+    """From two real games: the clock stops at 9:21 for 20 seconds, the log says 9:20. The foul is at the whistle, not the restart."""
+    read, pbp, truth = game()
+    for k in (3, 11, 19):
+        pbp["plays"].append({"i": 100 + k, "period": 1, "clock": pbp["plays"][k]["clock"] - 1, "score": pbp["plays"][k]["score"],
+                             "kind": "foul", "text": "Man foul"})
+    out = {p["i"]: p for p in F.fit(read, pbp)["plays"]}
+    for k in (3, 11, 19):
+        assert abs(out[100 + k]["video_time"] - truth[k]) < 3, (k, out[100 + k], truth[k])
+
+
+def test_a_clock_often_out_of_view():
+    """The clock above one basket shows only while the camera is on that end. Plays in between are placed from both sides, and a play
+    is sure only where that leaves no room."""
+    for seed in range(1, 6):
+        read, pbp, truth = game(seed=seed)
+        for k in range(3, 24, 4):                              # the log has a foul at each stop
+            pbp["plays"].append({"i": 100 + k, "period": 1, "clock": pbp["plays"][k]["clock"], "score": pbp["plays"][k]["score"],
+                                 "kind": "foul", "text": "Man foul"})
+        read["kind"] = "score and wall clock"
+        lay = read["layouts"][0]
+        rng = np.random.default_rng(seed)
+        shut = [(t, t + rng.uniform(25, 70)) for t in np.arange(110, 1100, 85)]
+        lay["clock"] = [x for x in lay["clock"] if not any(a < x[0] < b for a, b in shut)]
+        out = F.fit(read, pbp)
+        when = dict(enumerate(truth)) | {100 + k: truth[k] for k in range(3, 24, 4)}
+        assert out["ok"], out["why"]
+        sure = [abs(p["video_time"] - when[p["i"]]) for p in out["plays"] if p["sure"]]
+        assert len(sure) >= 18 and max(sure) <= 3, (seed, len(sure), max(sure))
+
+
 def test_no_log_still_finds_baskets():
     read, _, truth = game()
     out = F.tag(read)
