@@ -15,6 +15,8 @@ finished season with a build that does not make matchup difficulty or isolation 
 published nine seasons with both blank (B84). build_ext.py now keeps what it cannot make
 (ext_files.keep_published); this guard is the check that does not depend on that code being right.
 
+It also stops a finished season that shows a stat as blank with no checked reason (B517).
+
 To blank a stat on purpose, name each season and key in --allow (or EXT_GUARD_ALLOW): season:key for a stat or a
 panel field, age:key for a same-age pool. The build reads the same list, so an allowed stat is really dropped rather
 than kept from the published file. If git cannot be read the guard fails (exit 2): it never passes blind.
@@ -120,6 +122,24 @@ def problems(public, allow=(), head=at_head, live=None, listing=at_head_listing)
     return out
 
 
+def unexplained(public, live=None):
+    """B517. A finished season's stat that nobody has a value for and nobody has explained. Either its tables never
+    reached ext-seed (push them) or there is a true reason (ext_config: SEASON_WHY, WITHHELD_WHY). No --allow for this."""
+    import ext_config as XC
+    old = "The NBA published no values for this stat this season."            # the wording before Dec 28 2026
+    out = []
+    sdir = os.path.join(public, "savant-ext", "s")
+    for fn in sorted(os.listdir(sdir)) if os.path.isdir(sdir) else []:
+        if not fn.endswith(".json") or fn[:-5] == live:
+            continue
+        held = json.load(open(os.path.join(sdir, fn))).get("withheld") or {}
+        keys = sorted(k for k, why in held.items() if why in (XC.WITHHELD_DEFAULT, XC.WITHHELD_LIVE, old))
+        if keys:
+            out.append(f"{fn[:-5]}: blank for everyone with no reason checked: {', '.join(keys)}. Push its tables to "
+                       "ext-seed, or give the true reason in ext_config.py")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--public", default="public")
@@ -133,11 +153,17 @@ def main():
     try:
         git_root_check()
         bad = problems(a.public, [x.strip() for x in a.allow.split(",") if x.strip()], live=live)
+        blank = unexplained(a.public, live)
     except GitUnreadable as e:
         print(f"::error::ext_guard could not read HEAD, so nothing is published: {e}")
         return 2
     for b in bad:
         print(f"::error::history build would blank a published stat: {b}")
+    for b in blank:
+        print(f"::error::history build has a stat nobody has explained: {b}")
+    if blank and not bad:
+        print("ext_guard: nothing published")
+        return 1
     if bad:
         print(f"ext_guard: {len(bad)} problem(s); nothing published. To blank one on purpose: --allow season:key")
         return 1
