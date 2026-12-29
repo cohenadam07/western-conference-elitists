@@ -28,12 +28,13 @@ function needOf(W,B,r,sn){
 }
 
 /* Big games: how far one night should move the odds */
-var BV=[['field','NCAA tournament'],['league','League title']];
+var BV=[['field','Chance to make the tournament'],['league','Chance to finish first']];
 function vBig(){
+  if(BW[S.bview])return BW[S.bview]();
   return NX('big-games').then(function(D){
     var K=nxOf(D),v=S.bview==='league'?'league':'field',L=D[v],n=Math.min(S.rmore||12,L.length),wd=function(d){return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d+'T12:00:00Z').getUTCDay()];};
-    var h='<div class="ap">'+pageTop('predictions','predictions/big-games',{why:'<wce-why k="cbb.stakes"></wce-why>'})+'<div class="rctl">'+seg('bview',BV,v,'What is at stake')+'</div>';
-    h+=listPanel('<div class="lh"><div><h2>'+(v==='field'?'Chance to make the NCAA tournament':'Chance to finish first in the league')+'</h2><p>Games from '+esc(dateShort(D.window[0]))+' to '+esc(dateShort(D.window[1]))+'. Results through '+esc(dateShort(D.through))+'.</p></div></div>',L.slice(0,n).map(function(r){
+    var h='<div class="ap">'+pageTop('predictions','predictions/big-games',{why:'<wce-why k="cbb.stakes"></wce-why>'})+bigTabs();
+    h+=listPanel('<div class="lh"><div>'+bigPick('bstake','What is at stake',BV.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+x[1]+'</option>';}).join(''))+'<p>Games from '+esc(dateShort(D.window[0]))+' to '+esc(dateShort(D.window[1]))+'. Results through '+esc(dateShort(D.through))+'.</p></div></div>',L.slice(0,n).map(function(r){
       var one=function(s){var at=r[K.neutral]?'':s==='h'?'home, ':'away, ',id=r[K[s==='h'?'home':'away']],w=r[K.home_win];if(s==='a')w=100-w;return '<div class="gt"><a class="tm" href="#team-'+esc(id)+'/'+esc(D.season)+'">'+tinyLogo(id)+'<span><b>'+esc(tname(id))+'</b><small>'+at+Math.round(w)+'% to win</small></span></a><span>'+pctTxt(r[K[s+'_now']])+'</span><span>'+chip(r[K[s+'_win']],pctTxt(r[K[s+'_win']]))+'</span><span>'+chip(r[K[s+'_loss']],pctTxt(r[K[s+'_loss']]))+'</span></div>';};
       return '<li class="gm"><div class="gt gh"><span>'+wd(r[K.date])+', '+esc(dateShort(r[K.date]))+(r[K.neutral]?', neutral floor':'')+'</span><span>Now</span><span>Win</span><span>Lose</span></div>'+one('a')+one('h')+'</li>';
     }))+(n<L.length?'<button type="button" class="btn more gls" data-rmore="'+(n+12)+'">Show '+Math.min(12,L.length-n)+' more</button>':'');

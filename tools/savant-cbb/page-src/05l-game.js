@@ -1,0 +1,132 @@
+
+/* ---------- How a game was won ----------
+   The home side's chance at the start of every possession, by the formula of pipeline/college/next_wild.py (which makes the lists of
+   wildest games and comebacks); wild-<season>.json carries its numbers and those of the single-game score. #game-<season>/<gid> */
+var GAMES_FROM='2025-26';
+function phi(z){   // the normal curve's share below z (W. J. Cody's erfc, short form: right to seven decimals)
+  var x=Math.abs(z)/Math.SQRT2,t=1/(1+x/2),r=t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))));
+  return z>0?1-r/2:r/2;
+}
+function winChance(q,m,left,ball,mu){var T=left/2400;return phi((m+q[2]*ball+q[3]*mu*Math.pow(T,q[4]))/Math.sqrt(q[0]*q[0]+q[1]*q[1]*T));}
+/* both teams' possessions as one list, in order; null where they don't add up to the final score */
+function flowOf(q,g,mu,H,A){
+  var L=[],take=function(D,ball){var k={};D.cols.forEach(function(c,i){k[c]=i;});D.rows.forEach(function(r){if(String(r[k.gid])===g.gid)L.push({ball:ball,per:r[k.period],start:r[k.start],end:r[k.end],first:r[k.first_action],pts:r[k.pts],had:ball*r[k.margin]});});};
+  take(H,1);take(A,-1);var last=function(v){return v==null?-1:v;};
+  L.sort(function(a,b){return a.per-b.per||b.start-a.start||b.end-a.end||last(b.first)-last(a.first)||b.ball-a.ball;});
+  /* two possessions at the same second: the score each began with says which came first */
+  for(var i=0;i<L.length-1;i++){var u=L[i],w=L[i+1];if(u.ball!==w.ball&&u.per===w.per&&u.start===w.start&&u.end===w.end&&last(u.first)===last(w.first)&&w.had+w.ball*w.pts===u.had&&u.had+u.ball*u.pts!==w.had){L[i]=w;L[i+1]=u;i++;}}
+  var h=0,a=0;L.forEach(function(x){x.h=h;x.a=a;x.left=x.per===1?x.start+1200:x.start;x.at=x.per<3?1200*x.per-x.start:2400+300*(x.per-2)-x.start;x.p=winChance(q,h-a,x.left,x.ball,mu);if(x.ball>0)h+=x.pts;else a+=x.pts;});
+  if(!L.length||h!==g.hp||a!==g.ap)return null;
+  L.push({fin:true,h:h,a:a,per:L[L.length-1].per,left:0,start:0,at:L[L.length-1].per<3?2400:2400+300*(L[L.length-1].per-2),p:h>a?1:0,ball:0,pts:0});return L;
+}
+function wpT(p){var v=100*p;return v>=100?'100%':v<=0?'0%':v>99.9?'>99.9%':v<.1?'<0.1%':v<1||v>99?num(v,1)+'%':Math.round(v)+'%';}
+function clockOf(x){if(x.fin)return 'Final';var s=Math.round(x.start),c=Math.floor(s/60)+':'+('0'+s%60).slice(-2);return c+(x.per===1?' left in the first half':x.per===2?' left':x.per===3?' left in overtime':' left in overtime '+(x.per-2));}
+function gameLink(sn,gid,t){return sn>=GAMES_FROM?'<a class="gl" href="#game-'+esc(sn)+'/'+esc(gid)+'">'+t+'</a>':t;}
+/* every man's score for this one game, as next_refresh.py scores() works it out; [] where the two box scores aren't whole */
+function nightOf(R,TT,g,H,A){
+  var T={},gp=0,o=0,d=0,L=[];TT.forEach(function(t){T[t.id]=t;gp+=t.gp;o+=t.adjo*t.gp;d+=t.adjd*t.gp;});o/=gp;d/=gp;
+  var side=function(D,id,opp,site,pf){
+    var s={min:0,pts:0,fga:0,fgm:0,fta:0,tov:0},men=[];
+    Object.keys(D.log).forEach(function(i){D.log[i].forEach(function(x){if(String(x[0])!==g.gid||!(x[7]>0))return;var m={id:String(D.roster[i][0]),name:D.roster[i][1],team:id,min:x[7],pts:x[8],fgm:x[9],fga:x[10],fta:x[14],reb:x[15],ast:x[16],tov:x[17],stl:x[18],blk:x[19],pf:x[20],opp:opp,site:site};men.push(m);Object.keys(s).forEach(function(k){s[k]+=m[k];});});});
+    return {men:men,s:s,ok:s.pts===pf&&T[id]&&T[opp],pe:s.fga+.475*s.fta+s.tov-(s.fga-s.fgm+.12*s.fta)*(T[id]||{}).orb/100,used:s.fga+.44*s.fta+s.tov};
+  },h=side(H,g.home,g.away,g.neutral?0:1,g.hp),a=side(A,g.away,g.home,g.neutral?0:-1,g.ap),poss=(h.pe+a.pe)/2;
+  if(!h.ok||!a.ok)return L;
+  [h,a].forEach(function(S1){S1.men.forEach(function(m){
+    var on=m.min*5/S1.s.min*poss,v=0;Object.keys(R.value).forEach(function(k){v+=R.value[k]*(m[k]-on*R.avg[k]);});
+    m.score=v-(T[m.opp].adjd-d)/100*poss*(m.fga+.44*m.fta+m.tov)/S1.used+R.oO*(T[m.opp].adjo-o)/100*on/5+R.site*m.site*on/poss/5;L.push(m);});});
+  return L.sort(function(x,y){return y.score-x.score;});
+}
+function vGame(sn,gid){
+  if(!sn||sn<GAMES_FROM||!IDX.seasons.some(function(s){return s.season===sn;}))return Promise.resolve({html:empty('Games are on file possession by possession from '+GAMES_FROM+'.'),cur:'predictions'});
+  return Promise.all([load('games/'+sn+'.json'),load('teams/'+sn+'.json'),load('next/wild-'+sn+'.json'),load('predictions/games-replay-'+sn+'.json')]).then(function(a){
+    var k=nxOf(a[0]),r=a[0].rows.filter(function(x){return String(x[k.gid])===gid;})[0];
+    if(!r||r[k.non_d1])return {html:empty('We don’t have that game. Games against teams outside Division I are left out.'),cur:'predictions'};
+    var g={gid:gid,date:r[k.date],home:String(r[k.home]),away:String(r[k.away]),hp:r[k.home_pts],ap:r[k.away_pts],neutral:r[k.neutral],ot:r[k.ot],post:r[k.postseason]},P=a[3],mu=null;
+    var none=function(){return null;};S.season=sn;
+    for(var i=0;i<P.d.length&&mu==null;i++)if(P.days[P.d[i]]===g.date&&String(P.teams[P.h[i]][0])===g.home&&String(P.teams[P.a[i]][0])===g.away)mu=P.m[i]/10;
+    return Promise.all([load('pos/'+sn+'/'+g.home+'.json').catch(none),load('pos/'+sn+'/'+g.away+'.json').catch(none),load('t/'+sn+'/'+g.home+'.json').catch(none),load('t/'+sn+'/'+g.away+'.json').catch(none)]).then(function(b){
+      var W=a[2],F=mu!=null&&b[0]&&b[1]?flowOf(W.q,g,mu,b[0],b[1]):null,N=b[2]&&b[3]?nightOf(W.rate,a[1].teams,g,b[2],b[3]):[],won=g.hp>g.ap,win=won?g.home:g.away,lose=won?g.away:g.home;
+      document.body.dataset.list=2;
+      var tm=function(id,p){return '<a class="gsd" href="#team-'+esc(id)+'/'+esc(sn)+'">'+tinyLogo(id)+'<b>'+esc(tname(id))+'</b><strong'+(id===win?'':' class="l"')+'>'+p+'</strong></a>';};
+      var h='<div class="ap"><header class="lhd gls ghd"><h1 class="vh">'+esc(tname(g.away))+' '+g.ap+', '+esc(tname(g.home))+' '+g.hp+'</h1>'+tm(g.away,g.ap)+tm(g.home,g.hp)+'<p>'+esc(dateShort(g.date))+', '+String(g.date).slice(0,4)+' · '+(g.neutral?'neutral floor':'at '+esc(tname(g.home)))+(g.ot?' · '+(g.ot>1?g.ot+' overtimes':'overtime'):'')+(g.post?' · postseason':'')+'</p></header>';
+      h+='<section class="card full"><div class="hd"><h2>How it was won<wce-why k="cbb.winchance"></wce-why></h2></div>';
+      if(!F)h+='<p class="ctxnote keep">Not tracked: the play-by-play for this game doesn’t add up to the final score, so we don’t draw it.</p>';
+      else{
+        var lo=0,big=0,ch=0,was=0,way=0,mine=function(x){return won?x.p:1-x.p;};
+        F.forEach(function(x,i){if(i&&!x.fin&&mine(x)<mine(F[lo]))lo=i;if(!i)return;way+=Math.abs(x.p-F[i-1].p);if(Math.abs(x.p-F[i-1].p)>Math.abs(F[big+1].p-F[big].p))big=i-1;});
+        F.forEach(function(x){var s=x.h>x.a?1:x.h<x.a?-1:0;if(s&&was&&s!==was)ch++;if(s)was=s;});
+        var L=F[lo],dn=won?L.a-L.h:L.h-L.a,B=F[big],C=F[big+1],who=B.ball>0?g.home:g.away,up=function(x){return B.ball>0?x.p:1-x.p;};
+        h+='<div class="gwr" aria-live="polite"><span><small>'+esc(tname(g.away))+'</small><strong id="gwa"></strong></span><span class="m"><strong id="gws"></strong><small id="gwc"></small></span><span class="r"><small>'+esc(tname(g.home))+'</small><strong id="gwh"></strong></span></div>'+flowSvg(F,g)
+          +'<input type="range" class="acsl" id="gwx" min="0" max="'+F[F.length-1].at+'" value="'+Math.ceil(L.at)+'" aria-label="Move through the game">'
+          +'<ul class="gwf"><li><button type="button" data-gwi="'+lo+'"><b>'+esc(tname(win))+'’s low point: '+wpT(mine(L))+'</b>, '+(dn>0?'down '+dn:dn<0?'up '+(-dn):'tied')+' with '+clockOf(L)+'.</button></li>'
+          +'<li><button type="button" data-gwi="'+big+'"><b>The biggest swing:</b> '+esc(tname(who))+(B.pts?' scored '+B.pts:' came up empty')+' with '+clockOf(B)+', '+wpT(up(B))+' to '+wpT(up(C))+'.</button></li>'
+          +'<li><b>'+ch+(ch===1?' lead change.':' lead changes.')+'</b> The odds swung '+num(way)+' times from one end to the other. A normal game this season: '+num(W.typical)+'.</li></ul>';
+        S.gw=F;pending.push(function(){gwDraw(lo);});
+      }
+      h+='</section>';
+      if(N.length)h+=listPanel('<div class="lh"><div><h2>Who played best<wce-why k="cbb.game"></wce-why></h2><p>Points better than an average D1 player that night, adjusted for the opponent</p></div></div>',N.slice(0,S.rmore?N.length:6).map(function(m,i){
+        return listRow({href:'#player-'+esc(m.id)+'/'+esc(sn)+'/games',id:m.id,rk:i+1,pic:photoOf(m.id,m.team,true),name:m.name,meta:esc(tname(m.team))+' · '+m.pts+' pts, '+m.reb+' reb, '+m.ast+' ast',v:num(m.score)},sn);
+      }))+(S.rmore||N.length<7?'':'<button type="button" class="btn more gls" data-rmore="50">Show everyone</button>');
+      h+=how('How the win chance works',['It starts from our own prediction for the game, made before tip-off, and adds the score, the time left and who has the ball. No betting line is used.','We built it on 5,678 games of 2025-26 and tested it on the first 2,180 of 2026-27. Teams it gave 15% won 16% of the time, 25% won 27%, 75% won 69%, 85% won 83%.','<b>What it can’t see:</b> foul trouble, timeouts left and who is hurt.']);
+      return {html:h+'<p class="pool-n"><a href="#predictions/big-games" data-bgo="wild">The wildest games of the season</a></p></div>',cur:'predictions'};
+    });
+  });
+}
+/* time runs left to right, the home side's chance bottom to top; the words sit over the drawing so they keep their size on a phone */
+function flowSvg(F,g){
+  var end=F[F.length-1].at,X=function(t){return (1000*t/end).toFixed(1);},Y=function(p){return (100-100*p).toFixed(2);},d='M0,'+Y(F[0].p);
+  F.forEach(function(x,i){if(i)d+='H'+X(x.at)+'V'+Y(x.p);});
+  var c=function(id){return '#'+esc((TEAMS[id]||{}).color||'8B9099');},t=[[1200,'Half']];for(var o=2400;o<end;o+=300)t.push([o,o===2400?'OT':'']);
+  return '<div class="gwb" id="gwb"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><clipPath id="gwu"><rect x="0" y="0" width="1000" height="50"/></clipPath><clipPath id="gwd"><rect x="0" y="50" width="1000" height="50"/></clipPath>'
+    +'<path clip-path="url(#gwu)" fill="'+c(g.home)+'" fill-opacity=".3" d="'+d+'V50H0Z"/><path clip-path="url(#gwd)" fill="'+c(g.away)+'" fill-opacity=".3" d="'+d+'V50H0Z"/>'
+    +t.map(function(x){return '<path class="tk" d="M'+X(x[0])+',0V100"/>';}).join('')+'<path class="tk m" d="M0,50H1000"/><path class="ln" d="'+d+'"/></svg>'
+    +'<span class="gwl t">'+tinyLogo(g.home)+esc(tname(g.home))+' winning</span><span class="gwl b">'+tinyLogo(g.away)+esc(tname(g.away))+' winning</span><i id="gwi"></i><u id="gwp"></u></div>'
+    +'<div class="gwt" aria-hidden="true">'+t.filter(function(x){return x[1];}).map(function(x){return '<span style="left:'+(100*x[0]/end).toFixed(1)+'%">'+x[1]+'</span>';}).join('')+'</div>';
+}
+function gwDraw(n){   // n: that possession, whatever else happened in the same second; none: the last one the slider has passed
+  var s=$('#gwx'),F=S.gw;if(!s||!F)return;var i=n||0,end=F[F.length-1].at;if(n==null){while(i+1<F.length&&F[i+1].at<=+s.value)i++;if(+s.value<end&&F[i].fin)i--;}else s.value=Math.ceil(F[n].at);
+  var x=F[i];$('#gwh').textContent=wpT(x.p);$('#gwa').textContent=wpT(1-x.p);$('#gws').textContent=x.a+'–'+x.h;$('#gwc').textContent=clockOf(x);s.setAttribute('aria-valuetext',clockOf(x)+', '+$('#gws').textContent);
+  $('#gwi').style.left=$('#gwp').style.left=(100*x.at/end)+'%';$('#gwp').style.top=(100-100*x.p)+'%';
+}
+
+/* ---------- Big games: what is coming, and what has been ---------- */
+var BT=[['next','Coming up'],['wild','Wildest'],['comebacks','Comebacks'],['lead','Is my lead safe?']],BW={wild:function(){return vWild('wild');},comebacks:function(){return vWild('comebacks');},lead:vLead};
+function bigTabs(){return '<div class="rctl">'+seg('bview',BT,BW[S.bview]?S.bview:'next','What to show')+'</div>';}
+function vWild(v){
+  var all=allSeasons().filter(function(s){return s>=GAMES_FROM;}),sn=all.indexOf(S.wsn)>=0?S.wsn:IDX.current;
+  return NX('wild-'+sn).then(function(D){
+    var K=nxOf(D),L=v==='wild'?D.wildest:D.comebacks,n=Math.min(S.rmore||25,L.length);
+    var h='<div class="ap">'+pageTop('predictions','predictions/big-games',{why:'<wce-why k="cbb.winchance"></wce-why>',t:v==='wild'?'Which games went back and forth?':'Who came back from the dead?',s:v==='wild'?'How far the odds swung, all game long. Tap one to see it.':'The lowest a winner’s chances ever got. Tap one to see it.'})+bigTabs();
+    h+=listPanel('<div class="lh"><div>'+bigPick('wsn','Season',all.map(function(s){return '<option'+(s===sn?' selected':'')+'>'+s+'</option>';}).join(''))+'<p>'+(v==='wild'?'Trips the odds made from one end to the other. A normal game: '+num(D.typical):'The winner’s chance at its lowest')+'. '+n0(D.games)+' games'+(sn===IDX.current?' through '+esc(dateShort(D.through)):'')+'.</p></div></div>',L.slice(0,n).map(function(r,i){
+      var g=function(k){return r[K[k]];},hw=g('hp')>g('ap'),w=hw?'home':'away',l=hw?'away':'home',x={per:g('in_ot')?3:g('left')>1200?1:2,start:g('left')>1200?g('left')-1200:g('left')};
+      return listRow({href:'#game-'+esc(sn)+'/'+esc(g('gid')),rk:i+1,pic:'<span class="pfp" aria-hidden="true">'+teamMark(g(w))+'</span>',name:tname(g(w))+' '+Math.max(g('hp'),g('ap'))+', '+tname(g(l))+' '+Math.min(g('hp'),g('ap')),
+        meta:v==='wild'?esc(dateShort(g('date')))+(g('ot')?' · '+(g('ot')>1?g('ot')+' overtimes':'overtime'):'')+' · '+g('changes')+' lead changes':'Down '+g('down')+' with '+clockOf(x)+' · '+esc(dateShort(g('date'))),v:v==='wild'?num(g('drama')):wpT(g('low')/100)},sn);
+    }))+moreButton(n,L.length);
+    return {html:h+how('How it’s worked out',['After every possession we work out each team’s chance to win, from the score, the time, the ball and our own prediction before the game.',v==='wild'?'Then we add up every move. 1.0 is one trip from no chance to certain. Overtime games get more trips, because they get more time.':'Of '+n0(D.under5[1])+' winners, '+n0(D.under5[0])+' were under 5% at some point. The list leaves out long shots who only fell behind early: it takes a hole that would leave even an equal team under 10%.','We leave out the few games whose play-by-play doesn’t add up to the final score: '+n0(D.of-D.games)+' of '+n0(D.of)+'.'])+'</div>',cur:'predictions'};
+  });
+}
+var LE=[['-5','Underdogs by 5'],['0','Even teams'],['5','Favored by 5']];
+function vLead(){
+  return NX('lead').then(function(D){
+    S.ld=D;var at=D.rows.map(function(r){return r[0];}).filter(function(t,i,a){return a.indexOf(t)===i;}).sort(function(a,b){return b-a;});S.ldat=at;
+    if(S.ldt==null)S.ldt=at.indexOf(300);if(!S.ldm)S.ldm=8;if(S.lde==null)S.lde='0';
+    pending.push(leadDraw);
+    return {html:'<div class="ap">'+pageTop('predictions','predictions/big-games',{why:'<wce-why k="cbb.winchance"></wce-why>',t:'Is my lead safe?',s:'Set the lead and the time left. See how often it holds up.'})+bigTabs()
+      +'<section class="card full ldc"><div class="ldn"><strong id="ldp" aria-live="polite"></strong><span id="lds"></span></div>'
+      +'<label class="ldl" for="ldm"><span>Up by</span><b id="ldmv"></b></label><input type="range" class="acsl" id="ldm" min="1" max="25" value="'+S.ldm+'">'
+      +'<label class="ldl" for="ldt"><span>Time left</span><b id="ldtv"></b></label><input type="range" class="acsl" id="ldt" min="0" max="'+(at.length-1)+'" value="'+S.ldt+'">'
+      +'<div class="rctl">'+seg('lde',LE,S.lde,'Who was expected to win')+'</div><p class="ldw" id="ldw"></p></section>'
+      +how('How it’s worked out',['The chance comes from the score, the time left and who was expected to win. It is the same one that draws every game’s line.','The count under it is what really happened to every team with that lead at that time, whoever they were playing: '+n0(D.rows.reduce(function(s,r){return s+(r[0]===300?r[2]:0);},0))+' teams that were ahead by 25 or less with five minutes left, in 2025-26 and 2026-27 through '+esc(dateShort(D.through))+'. When we said 85%, they won 84% of the time. When we said 93%, 92%.'])+'</div>',cur:'predictions'};
+  });
+}
+function leadDraw(){
+  if(!$('#ldp'))return;var D=S.ld,t=S.ldat[S.ldt],m=+S.ldm,p=winChance(D.q,m,t,0,+S.lde),safe=1,c=Math.floor(t/60)+':'+('0'+t%60).slice(-2),r=D.rows.filter(function(x){return x[0]===t&&x[1]===m;})[0];
+  while(safe<60&&winChance(D.q,safe,t,0,+S.lde)<.95)safe++;
+  $('#ldp').textContent=wpT(p);$('#lds').textContent=p>=.95?'Safe. Not certain.':p>=.8?'Good, not safe.':'Anyone’s game.';$('#ldmv').textContent=m;$('#ldtv').textContent=t===1200?'Half time':c;$('#ldt').setAttribute('aria-valuetext',t===1200?'Half time':c);
+  $('#ldw').innerHTML='<b>It takes '+safe+' to be 95% safe</b> '+(t===1200?'at half time':'with '+c+' left')+'.'+(r&&r[2]>=10?' In real games, teams up '+m+' then won <b>'+n0(r[3])+' of '+n0(r[2])+'</b>.':'');
+}
+document.addEventListener('input',function(e){var i=e.target.id;if(i==='gwx')gwDraw();if(i==='ldm'){S.ldm=+e.target.value;leadDraw();}if(i==='ldt'){S.ldt=+e.target.value;leadDraw();}});
+document.addEventListener('change',function(e){var i=e.target.id;if(i==='wsn'){S.wsn=e.target.value;S.rmore=null;render();}if(i==='bstake'){S.bview=e.target.value;S.rmore=null;render();}});
+document.addEventListener('click',function(e){var t=e.target.closest('[data-lde],[data-bgo],[data-gwi]');if(!t)return;if(t.dataset.gwi){gwDraw(+t.dataset.gwi);return;}if(t.dataset.bgo){S.bview=t.dataset.bgo;return;}S.lde=t.dataset.lde;render();});
+/* a finger or a mouse on the chart moves the slider under it */
+['pointerdown','pointermove'].forEach(function(k){document.addEventListener(k,function(e){var b=e.target.closest&&e.target.closest('#gwb');if(!b||k==='pointermove'&&e.pointerType==='touch'&&!e.isPrimary)return;var r=b.getBoundingClientRect(),s=$('#gwx');s.value=Math.round(+s.max*clamp((e.clientX-r.left)/r.width,0,1));gwDraw();});});

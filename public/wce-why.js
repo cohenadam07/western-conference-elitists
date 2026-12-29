@@ -397,6 +397,15 @@
       proof: { note: 'We checked 50,120 past team games. Results moved who got in 1.05 times as much as we said they would, where 1 is exact.' },
       limit: 'It knows nothing about injuries, and for a team on the bubble nearly every game is worth about the same.'
     },
+    'cbb.winchance': {
+      keys: ['cbb.winchance'], name: 'Win chance', kind: 'ahead',
+      ask: 'Is this game over?',
+      why: 'A ten-point lead means one thing at the half and another with a minute left, and it means less against a team that was supposed to win. This turns the score, the clock and who’s better into one number.',
+      read: '92% means teams in that spot win about 92 times out of 100.',
+      proof: { title: 'Average error on 2,180 games it had never seen (lower is better)', rows: [['Our win chance', '.325', 1], ['Score and clock alone', '.410']],
+        note: 'Teams it gave 15% won 16% of the time. Teams it gave 85% won 83%.' },
+      limit: 'It can’t see foul trouble, timeouts left or who is hurt, and it is only as good as our prediction before the game.'
+    },
     'cbb.freshmen': {
       keys: ['cbb.freshmen'], name: 'Freshmen, re-ranked', kind: 'ahead',
       ask: 'Which freshmen did everyone miss?',

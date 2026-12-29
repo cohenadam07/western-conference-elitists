@@ -29,6 +29,7 @@ import next_march as M
 import next_players as P
 import next_roster as R
 import next_shooters as S
+import next_wild as W
 from next_data import num
 
 START = "12-20"               # the player models learned from seasons cut at Dec 23: much earlier they have not been tested
@@ -63,7 +64,13 @@ def scores(season):
     p["site"] = np.where(p.neutral == 1, 0, np.where(p.home == 1, 1, -1))
     p["score"] = (sum(v * (p[k] - on * p[k].sum() / on.sum()) for k, v in w["value"].items())
                   - against["adjd"] / 100 * p.poss * (p.fga + .44 * p.fta + p.tov) / p.used + w["oO"] * against["adjo"] / 100 * on / 5 + w["site"] * p.site * on / p.poss / 5)
-    return p.sort_values(["date", "gid", "team_id", "player_id"], ignore_index=True)
+    return p.assign(on=on).sort_values(["date", "gid", "team_id", "player_id"], ignore_index=True)
+
+
+def rate(g):
+    """What the page needs to give any man in any game of the season the same score: the values, and an average player's line per possession."""
+    w = D.frozen("games")
+    return dict(value=w["value"], oO=w["oO"], site=w["site"], avg={k: round(float(g[k].sum() / g.on.sum()), 6) for k in w["value"]})
 
 
 def rows(x, season):
@@ -306,7 +313,7 @@ def gate(new, old, now, sched, today):
     day = lambda x: (pd.Timestamp(x["start"]) - pd.Timedelta(hours=5)).date()            # noqa: E731
     late = {x["gid"] for x in sched if x["home"] in now["ids"] and x["away"] in now["ids"] and day(x) <= today - dt.timedelta(2) and x["status"] not in OFF} - now["gids"]
     want(len(late) <= LATE, f"stale: {len(late)} D1 games of two or more days ago are not in the site's files")
-    for f in ("march", "wins", "big-games", "best-games", "players", "translate", "risers", "portal", "shooters", "roster"):
+    for f in ("march", "wins", "big-games", "best-games", "players", "translate", "risers", "portal", "shooters", "roster", "wild"):
         if f in new:
             want(new[f]["through"] == now["through"], f"{f}: through {new[f]['through']}, but the site's games go through {now['through']}")
             if f in old and f != "translate":
@@ -391,6 +398,8 @@ def gate(new, old, now, sched, today):
         bad += gate_shooters(new["shooters"], old["shooters"] if same("shooters") else None, now)
     if "roster" in new:
         bad += gate_roster(new["roster"], old["roster"] if same("roster") else None, now)
+    if "wild" in new:
+        bad += W.gate(new["wild"], old["wild"] if same("wild") else None, now)
     return bad
 
 
@@ -524,7 +533,7 @@ def build(season, today, sched, sims=M.SIMS):
     hold = min(first or "9", f"{D.year(season) + 1}-{HOLD}")
     facts, parts = roster(season)
     before = g[g.postseason == 0]
-    new = {"best-games": best_games(season, g), "players": headed(season, through, form(before)), "translate": translate(season, through), "made": made(season, facts, parts), "twins": twins(season, facts), **K.docs(season, through), **S.docs(season, through), **R.docs(season, through)}
+    new = {"best-games": best_games(season, g), "players": headed(season, through, form(before)), "translate": translate(season, through), "made": made(season, facts, parts), "twins": twins(season, facts), **K.docs(season, through), **S.docs(season, through), **R.docs(season, through), **W.docs(season, through, rate(g))}
     if today.isoformat() >= hold:
         held = f"March odds, wins needed and biggest games held since {hold}: league tournaments"
     else:
@@ -533,7 +542,7 @@ def build(season, today, sched, sims=M.SIMS):
 
 
 def name(f, season):
-    return (f"made-{season}" if f == "made" else f) + ".json.gz"
+    return (f"{f}-{season}" if f in ("made", "wild") else f) + ".json.gz"
 
 
 def publish(new, out, season):

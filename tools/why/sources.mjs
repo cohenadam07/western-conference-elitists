@@ -151,6 +151,8 @@ export const SOURCES = {
     29: from(NEXT('stakes'), 'from the morning of Dec 29'), 42: from(NEXT('stakes'), 'same total in earlier seasons +42%', 42)
   },
   'cbb.stakes': { say: ['80', '61', '19', '1'], 50120: from(NEXT('stakes'), '50,120 past team games', 50120), '1.05': from(NEXT('stakes'), '1.05 for the field [.95, 1.15]', 1.05) },
+  'cbb.winchance': { say: ['92', '100'], 2180: from(NEXT('flow'), '| ours, tested on 2,180 games of 2026-27 | .3248 |', 2180), '.325': from(NEXT('flow'), '| ours, tested on 2,180 games of 2026-27 | .3248 |', .3248), '.410': from(NEXT('flow'), '| score and clock only | .4101 | .1847 | .1150 |', .4101),
+    15: from(NEXT('flow'), '15 and 16,', 15), 16: from(NEXT('flow'), '15 and 16,', 16), 85: from(NEXT('flow'), '85 and 83,', 85), 83: from(NEXT('flow'), '85 and 83,', 83) },
   'cbb.freshmen': { say: ['4', '172', '171', '1'], '.85': from(NEXT('classes'), 'top-100 recruits (790) | .44 | .85', .85), '.44': from(NEXT('classes'), 'top-100 recruits (790) | .44 | .85', .44), 100: from(NEXT('classes'), 'top-100 recruits (790)') },
   'cbb.improved': { say: ['+5', '5', '100'], 63: from(NEXT('classes'), '**63% (56 to 70)**', 63), 25: from(NEXT('classes'), 'the top 25s still had'), 8: from(NEXT('classes'), '**8 of 25 are in the final top 25', 8) },
   'cbb.portal': { say: ['+10', '10', '100'], 7494: from(NEXT('classes'), '7,494 moves', 7494), '.92': from(NEXT('classes'), 'average miss .92 against 1.04', .92), '1.04': from(NEXT('classes'), 'average miss .92 against 1.04', 1.04) },

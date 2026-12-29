@@ -15,6 +15,7 @@ import pandas as pd
 
 import next_march as M
 import next_refresh as N
+import next_wild as W
 
 Y = D.year(D.NOW)
 TODAY = dt.date(Y, 12, 29)                                       # the site's files are cut here, so the tests read the same all season
@@ -323,12 +324,30 @@ class Morning(unittest.TestCase):
         self.stops(lambda n: n["best-games"]["all"].pop(0) and n["best-games"]["all"].pop(0) and n["best-games"].update(all=n["best-games"]["all"][20:]), "best game on record")
         self.stops(lambda n: n["best-games"].update(scored=5), "down from")
 
+    def test_win_chance_by_hand(self):
+        """Up 10 with five minutes left, even teams, nobody's ball: 10 / sqrt(1.198^2 + 15.6302^2 / 8) = 1.768 of a normal curve, 96.2%."""
+        c = lambda *a: 100 * float(W.chance(*(np.float64(x) for x in a)))                       # noqa: E731
+        self.assertAlmostEqual(c(10, 300, 0, 0), 96.15, 1)
+        self.assertAlmostEqual(c(0, 2400, 0, 0), 50, 6)
+        self.assertAlmostEqual(c(-3, 60, -1, 0) + c(3, 60, 1, 0), 100, 6)
+        self.assertGreater(c(0, 2400, 0, 5), c(0, 300, 0, 5))                                   # being better is worth less as time runs out
+
+    def test_wild(self):
+        """Fresno State 98, UNLV 96 (Feb 3, 2026): down 5 with 6 seconds left and won in regulation, read off ESPN's play-by-play order."""
+        a = W.games("2025-26").set_index("gid").loc["401828930"]
+        self.assertEqual((a.hp, a.ap, a.ot, a.down, a.left, a.in_ot), (98, 96, 0, 5, 6, 0))
+        d, now = self.docs["wild"], self.here
+        self.assertEqual(W.gate(d, d, now), [])
+        for k, v in (("games", 5), ("typical", 9), ("under5", [d["games"] // 5, d["games"]]), ("wildest", d["wildest"][::-1]), ("comebacks", d["wildest"])):
+            self.assertTrue(W.gate(d | {k: v}, None, now), k)
+        self.assertTrue(W.gate(d, d | {"games": d["games"] + 1}, now))
+
     def test_a_failure_writes_nothing_and_a_pass_writes_all(self):
         real, sched = N.build, self.sched
         with tempfile.TemporaryDirectory() as t:
             N.build = lambda *a: (copy.deepcopy(self.docs), None)
             try:
-                self.assertIn("12 files", N.run(D.NOW, TODAY, sched, t))
+                self.assertIn("13 files", N.run(D.NOW, TODAY, sched, t))
                 was = {f: open(os.path.join(t, f), "rb").read() for f in sorted(os.listdir(t))}
                 self.assertEqual(sorted(was), sorted(N.name(f, D.NOW) for f in self.docs))
                 broken = copy.deepcopy(self.docs)

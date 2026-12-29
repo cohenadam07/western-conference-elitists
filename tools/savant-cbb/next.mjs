@@ -243,3 +243,33 @@ test('schools that can’t be picked this season are never shown wins that would
   assert.deepEqual(out.sort(), ['2385', '2441', '2697', '2698'])
   for (const id of out) assert.equal(W[id].n50, null)
 })
+
+test('a game’s page works out the same win chances as the morning update, and nobody’s score differs from Best games', () => {
+  const fn = page('function phi(', '\nfunction wpT(', [], '{phi,winChance,flowOf}')()
+  near(fn.phi(1.96), .9750021, 2e-7); near(fn.phi(-1), .1586553, 2e-7); near(fn.phi(0), .5, 2e-7)
+  for (const sn of ['2025-26', current]) {
+    const W = read('next/wild-' + sn), K = cols(W), G = read('games/' + sn), k = cols(G), P = read('predictions/games-replay-' + sn), mu = {}, at = Object.fromEntries(G.rows.map((r) => [r[k.gid], r]))
+    P.d.forEach((d, i) => { mu[[P.days[d], P.teams[P.h[i]][0], P.teams[P.a[i]][0]]] = P.m[i] / 10 })
+    for (const r of [...W.wildest.slice(0, 25), ...W.comebacks.slice(0, 25)]) {
+      const x = at[r[K.gid]], g = { gid: r[K.gid], hp: x[k.home_pts], ap: x[k.away_pts] }, h = String(x[k.home]), a = String(x[k.away])
+      const F = fn.flowOf(W.q, g, mu[[x[k.date], h, a]], read(`pos/${sn}/${h}`), read(`pos/${sn}/${a}`)), won = g.hp > g.ap
+      assert.ok(F, g.gid); assert.ok(F.every((s, i) => !i || s.at >= F[i - 1].at), 'time only runs forward')
+      near(Math.min(...F.slice(0, -1).map((s) => 100 * (won ? s.p : 1 - s.p))), r[K.low], .011, g.gid)
+      near(sum(F.slice(1), (s) => Math.abs(s.p - F[F.indexOf(s) - 1].p)), r[K.drama], .011, g.gid)
+    }
+  }
+  const night = page('function nightOf(', '\nfunction vGame(', [], 'nightOf')(), B = read('next/best-games'), b = cols(B), R = read('next/wild-' + current).rate, T = read('teams/' + current).teams
+  for (const r of B.season.slice(0, 25)) {
+    const home = r[b.site] > 0, me = r[b.team_id], op = r[b.opponent_id], g = { gid: r[b.gid], home: home ? me : op, away: home ? op : me, neutral: r[b.site] === 0 ? 1 : 0, hp: home ? r[b.team_pts] : r[b.opp_pts], ap: home ? r[b.opp_pts] : r[b.team_pts] }
+    const L = night(R, T, g, read(`t/${current}/${g.home}`), read(`t/${current}/${g.away}`)); near(L.find((m) => m.id === r[b.player_id]).score, r[b.score], .06, r[b.player])
+  }
+})
+
+test('is my lead safe: the counts are whole and match the chance', () => {
+  const D = read('next/lead'), { winChance } = page('function phi(', '\nfunction flowOf(', [], '{winChance}')()
+  assert.deepEqual(D.q, read('next/wild-' + current).q)
+  const big = D.rows.filter((r) => r[2] >= 300); assert.ok(big.length > 40)
+  for (const [t, m, n, won] of D.rows) assert.ok(won <= n && m >= 1 && m <= 25 && t <= 1200)
+  for (const [t, m, n, won] of big) near(100 * won / n, 100 * winChance(D.q, m, t, 0, 0), 9, `up ${m} with ${t}s left`)   // whoever they played, so a little off the even-teams chance
+  assert.deepEqual(D.rows.find((r) => r[0] === 300 && r[1] === 10).slice(2), [326, 316])
+})

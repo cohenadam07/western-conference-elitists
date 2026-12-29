@@ -26,7 +26,7 @@ function tabRow(label,list,cur){return '<nav class="lsw gls" aria-label="'+esc(l
 function pageTop(sec,cur,o){
   var L=TABS[sec],k=L.map(function(l){return l[0];}).indexOf(cur),t=L[k],i=t[4]&&seasonOver(S.season)?4:2;o=o||{};
   document.body.dataset.list=k;   // where the two dots behind the glass rest
-  return tabRow(TABN[sec],L,cur)+'<header class="lhd gls"><h1><span class="vh">'+t[1]+': </span>'+t[i]+(o.why||'')+'</h1><p>'+t[i+1]+'</p>'+(o.more?'<div class="lhb">'+o.more+'</div>':'')+'</header>';
+  return tabRow(TABN[sec],L,cur)+'<header class="lhd gls"><h1><span class="vh">'+t[1]+': </span>'+(o.t||t[i])+(o.why||'')+'</h1><p>'+(o.s||t[i+1])+'</p>'+(o.more?'<div class="lhb">'+o.more+'</div>':'')+'</header>';
 }
 /* a player's or a team's own tabs: #player-<id>/<season>/<tab>, the first with no name of its own */
 function subTabs(base,sn,list,cur,label){

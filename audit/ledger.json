@@ -3008,6 +3008,24 @@
     ]
    },
    {
+    "id": "cbb.next.wild (CBB Savant: win chance, wildest games, comebacks, Is my lead safe?)",
+    "definition": "Chance to win at the start of a possession: Normal((margin + .4627 x ball + 1.4447 x our pregame margin x T^.8579) / sqrt(1.198^2 + 15.6302^2 x T)), T = seconds left / 2400, in overtime the seconds left in it. Wildest: every move of the chance added up, 1.0 is 0 to 100% once. Comebacks: the winner's lowest chance, where it was behind and even an equal team would be under 10%",
+    "covers": "D1 games since 2025-26 whose possessions add up to the final score (5,678 of 5,752 in 2025-26; 2,180 of 2,234 so far)",
+    "inputs": "possessions (public/cbb/pos), games, the Predictions tab's own walk-forward margins; no betting line",
+    "second_calc": "the study's own table (closing lines, Data Room copy): swing r .996 and .995 over 7,858 games; the page works out each game again in JavaScript and must agree (tools/savant-cbb/next.mjs)",
+    "totals": "both sides' chances add to 100; possessions add to the final score or the game is left out",
+    "cases": "Fresno State 98, UNLV 96 (Feb 3, 2026) read row by row; up 10 with 5:00 left worked out by hand (test_next.py)",
+    "outside": "2,180 games of 2026-27 it was not fitted on: log loss .3248, textbook random walk .3326, score and clock alone .4101; 99,000 leads: said 85.2%, won 84.1%",
+    "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/next_wild.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
+    "checks": [
+     "pipeline/college/test_next.py",
+     "tools/savant-cbb/next.mjs"
+    ],
+    "bugs": [
+     "none"
+    ]
+   },
+   {
     "id": "cbb.next.risers (CBB Savant: Freshmen re-ranked, most improved)",
     "definition": "Freshmen in their first season on file by Savant value, beside their recruiting rank. Most improved: the rating his box line so far says he will end on, less what men like him came back with; 300 minutes last season and 40% of the minutes now. Both seasons also as his page shows them, with the recruiting part",
     "covers": "2026-27: the top 100 freshmen by value, every top-100 recruit, and the 100 most improved",

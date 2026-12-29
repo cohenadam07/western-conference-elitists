@@ -22,6 +22,19 @@ Gain over the textbook .0047 to .0123 (95%, games resampled); over score and clo
 **Limits:** 2026-27 so far is mostly mismatches; teams shown at 60-80% won about 3 to 5 points less often than shown. Timeouts,
 fouls and who is hurt are not in it. Possession adds little (.0004). "Pregame edge" should be called that, not a betting line.
 
+### 1z. What the page uses: our own prediction only (`ours.py`, `pipeline/college/next_wild.py`)
+Same formula with our own walk-forward prediction for every game, so no betting line is used anywhere: s0 1.198, s1 15.6302, a .4627, b 1.4447, c .8579.
+| | all | last 5 min | last min |
+|---|---|---|---|
+| ours, tested on 2,180 games of 2026-27 | .3248 | .1778 | .1081 |
+| with the betting line where there is one | .3215 | .1773 | .1080 |
+| textbook random walk, same prediction | .3326 | .1884 | .1239 |
+Gain over the textbook .0038 to .0115, over score and clock .074 to .098. The betting line is a little better (.0002 to .0062); we chose ours, so the line starts where the Predictions tab says.
+Said and happened, 2026-27, by tens: 3 and 3, 15 and 16, 25 and 27, 35 and 36, 45 and 44, 55 and 53, 65 and 61, 75 and 69, 85 and 83, 98 and 98. All 5,678 of 2025-26 (the season it was fitted on): within 1 point in every ten.
+Fell under 5% and won: 227 of 5,583 (4.1%) in 2025-26, 70 of 2,149 (3.3%) in 2026-27.
+A comeback on the page: the winner was behind, at a point where even an equal team would be under 10%. A long shot that falls behind early is an upset.
+**Leads** (`leads.py`), every leader by 1 to 25 at 13 times on the clock in both seasons, said and won: 55.5 and 57.2, 65.4 and 64.7, 75.2 and 74.5, 85.2 and 84.1, 92.6 and 92.2, 97.3 and 97.3, 99.9 and 99.9.
+
 ### 1a. Is my lead safe? (`safe-leads.json`)
 Chance to win between even teams, and what really happened in both seasons to every leader (all matchups):
 | lead | half time | 10 left | 5 left | 2 left | 1 left |

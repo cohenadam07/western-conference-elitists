@@ -1025,6 +1025,10 @@ Qualified players nearest a cut. Team is the ESPN team id. Full report: `~/Baske
 
 Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.md`. Page code: `page-src/05j-next.js`. Checks: `tools/savant-cbb/next.mjs`.
 
+- **How a game was won** (`05l-game.js`, `pipeline/college/next_wild.py`; study in `research/cbb-next/flow`). `#game-<season>/<gid>` draws both sides' chance to win
+  at every possession, from 2025-26, with the low point, the biggest swing and everyone's single-game score. Any result on a player's or a team's page opens it. Big games has the
+  wildest games, the comebacks and "Is my lead safe?". The page and the morning update work the chance out separately and `next.mjs` compares them. Only our own pregame
+  prediction goes in, no betting line. `wild-<season>.json` is rebuilt each morning, `lead.json` (what happened to every lead) by `leads.py` once a year.
 - **Round two** (`05k-stakes.js`, `03h-stakes.css`; studies in `research/cbb-next/stakes` and `classes`). March odds has a "Wins they need" view;
   Predictions has Big games; Leaders has Risers (freshmen beside their recruiting rank, every class since 2009-10 but two, most improved, and what a
   recruit is worth); a team's Overview has wins needed, its biggest games left and its portal class. The three from the season odds share one set of runs.
