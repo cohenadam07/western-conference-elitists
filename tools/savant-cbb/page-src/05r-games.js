@@ -3,12 +3,13 @@
    Was he below?" A row of the game log opens on that night against the average of his other games. The sums are in savant-cbb.js
    (against, logSplits), where the tests can reach them. */
 var GL=null;   // the log on screen: {L, T, name}
-/* what the cuts need that the log does not carry: days since his team's last game, and where the opponent's defense ranks */
-function logMore(L,T,tb){
+/* what the cuts need that the log does not carry: days since his team's last game, and where the opponent's defense ranks. A game counts where
+   the pipeline counts it: against D1, both teams' boxes on file and, in the box-score seasons, a minute at least (later ones count a few seconds). */
+function logMore(L,T,tb,box){
   var R=T.results.slice().sort(function(a,b){return a[1]<b[1]?-1:1;}),day={},dfn={};
   R.forEach(function(g,k){day[g[0]]=k?Math.round((Date.parse(g[1])-Date.parse(R[k-1][1]))/864e5):null;});
   if(tb){var at=teamPlaces(tb,'adjd');tb.teams.forEach(function(r){var x=at(r);dfn[r.id]=x?x.rank:null;});}
-  L.forEach(function(g){g.counts=!g.nd&&g.min>0&&!oneBox(T,g);g.days=day[g.gid]==null?null:day[g.gid];g.dfn=dfn[g.opp]==null?null:dfn[g.opp];});
+  L.forEach(function(g){g.counts=!g.nd&&!oneBox(T,g)&&(g.min>0||!box);g.days=day[g.gid]==null?null:day[g.gid];g.dfn=dfn[g.opp]==null?null:dfn[g.opp];});
   return L;
 }
 function gameSay(A,g){

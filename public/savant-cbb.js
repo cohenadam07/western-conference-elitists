@@ -415,15 +415,12 @@
   function allAmericans(doc) {
     const T = positionSeasons(doc), P = doc.players
     if (!T) return null
+    /* everybody at his own position first; only then does an empty seat go to the best man left, so a guard's seat never takes the best wing */
     const five = (pool, used, fill) => {
-      const out = [], mine = new Set()
-      for (const [pos, n] of SHAPE) {
-        const want = out.length + n
-        const seat = (list, filled) => { for (const r of list) { if (out.length === want) break; if (mine.has(r.i) || used.has(r.i)) continue; mine.add(r.i); out.push(filled ? { ...r, filled: pos.join(' or ') } : r) } }
-        seat(pool.filter((r) => pos.includes(r.pos)), false)
-        if (fill) seat(pool, true)
-      }
-      return out
+      const mine = new Set(), seats = SHAPE.map(() => []), next = (fits) => { const r = pool.find((x) => !mine.has(x.i) && !used.has(x.i) && fits(x)); if (r) mine.add(r.i); return r }
+      SHAPE.forEach(([pos, n], k) => { for (let r; seats[k].length < n && (r = next((x) => pos.includes(x.pos)));) seats[k].push(r) })
+      if (fill) SHAPE.forEach(([pos, n], k) => { for (let r; seats[k].length < n && (r = next(() => true));) seats[k].push({ ...r, filled: pos.join(' or ') }) })
+      return seats.flat()
     }
     const used = new Set(), none = new Set(), national = [1, 2, 3].map(() => { const t = five(T.rows, used); t.forEach((r) => used.add(r.i)); return t }), conference = {}
     for (const c of new Set(T.rows.map((r) => P[r.i][COL.conf]).filter(Boolean))) conference[c] = five(T.rows.filter((r) => P[r.i][COL.conf] === c), none, true)
