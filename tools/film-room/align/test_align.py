@@ -113,6 +113,47 @@ def test_a_late_log_is_not_called_sure():
     assert not next(p for p in F.fit(read, pbp)["plays"] if p["i"] == 99)["sure"]
 
 
+def late_score(read, truth, late):
+    """The same film with the operator posting basket k `late[k]` seconds after it, instead of two."""
+    lay = read["layouts"][0]
+    for s in (0, 1):
+        was = lay["nums"][s]["reads"]
+        value = lambda k: next(v for t, v in was if t >= truth[k] + 2.5)
+        up = [(truth[k] + late.get(k, 2), value(k)) for k in range(len(truth) - 1)]
+        lay["nums"][s] = BOX | {"reads": [[t, max([[0]] + [v for u, v in up if u <= t])] for t, _ in was]}
+
+
+def test_an_operator_who_is_often_slow():
+    """From the first real college game: a third of the scores went up 6 to 9 seconds late, and the clips must not follow them."""
+    read, pbp, truth = game()
+    late_score(read, truth, {k: 6 + k % 4 for k in range(1, 23, 3)})
+    out = F.fit(read, pbp)
+    assert out["ok"], out["why"]
+    sure = [p for p in out["plays"] if p["sure"]]
+    assert len(sure) >= 20 and max(abs(p["video_time"] - truth[p["i"]]) for p in sure) < 2, far(out, truth)
+
+
+def test_a_score_far_too_late_is_not_called_sure():
+    """Same game: Gibbons's layup was logged 10 seconds before it went in, which only the score, 14 seconds late, gave away."""
+    read, pbp, truth = game()
+    late_score(read, truth, {k: 6 + k % 4 for k in range(1, 23, 3)} | {9: 22})
+    out = F.fit(read, pbp)
+    assert out["ok"] and not out["plays"][9]["sure"], out["plays"][9]
+
+
+def test_a_rebound_after_free_throws_comes_after_them():
+    """Same game: the clock stood still from the whistle on, so the rebound of the last free throw was put 25 seconds early."""
+    read, pbp, truth = game()
+    k = 7                                                      # the clock stops for 25 s after this basket
+    x = pbp["plays"][k]
+    pbp["plays"][k + 1:k + 1] = [x | {"kind": "ft", "text": "Man at the line: 0 of 2"}, x | {"kind": "reb", "text": "Other rebound def"}]
+    for i, p in enumerate(pbp["plays"]):
+        pbp["plays"][i] = p | {"i": i}
+    ft, reb = F.fit(read, pbp)["plays"][k + 1:k + 3]
+    assert truth[k] < ft["video_time"] < ft["until"] < reb["video_time"] <= truth[k] + 26, (truth[k], ft, reb)
+    assert not reb["sure"]
+
+
 def test_no_log_still_finds_baskets():
     read, _, truth = game()
     out = F.tag(read)

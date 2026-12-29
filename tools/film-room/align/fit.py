@@ -413,6 +413,8 @@ def place(g, live, pair):
         lag = float(np.percentile(d, 25))
     slip = float(np.percentile(np.maximum(0, lag - d) if slow else np.abs(d - lag), 80)) if len(late) >= 5 else 2.
     slip, wobble = max(slip, .5), float(np.percentile(np.abs(d - lag), 75))
+    q1, q3 = np.percentile(d, [25, 75])
+    never = max(8., q3 + 1.5 * (q3 - q1))                      # later than this operator is even when slow: the logged time is as likely wrong
     plays = []
     for k, x in enumerate(sorted(g.plays, key=lambda x: x["i"])):
         at, err, why, seen = got[x["i"]]
@@ -423,7 +425,8 @@ def place(g, live, pair):
             t = seen[0][0] - lag
             r |= {"video_time": t, "err": .6 + seen[0][1], "how": "score change"}
             if at is not None and slow and t > at + 1.2:
-                r |= {"video_time": at, "err": float(np.hypot(err, slip)), "how": f"clock; the score went up {t - at:.0f} s late"}
+                r |= {"video_time": at, "err": float(np.hypot(err, slip)) if t - at <= never else 5.,
+                      "how": f"clock; the score went up {t - at:.0f} s late"}
             elif at is not None and abs(at - t) > 4:
                 r["how"] = f"score change, {abs(at - t):.0f} s {'after' if t > at else 'before'} the logged time"
                 if t > at:
@@ -443,6 +446,14 @@ def place(g, live, pair):
             r["sure"], r["how"] = False, r["how"] + "; logged out of order"
         was = max(was, e) if was else e
     log = sorted(g.plays, key=lambda x: x["i"])
+    shot = None
+    for r, x in zip(plays, log):                              # what the log has after free throws happens after them, though the clock stood still
+        if x["kind"] == "ft":
+            shot = r, x
+        elif shot and (x["period"], x["clock"]) == (shot[1]["period"], shot[1]["clock"]) and None not in (r["video_time"], shot[0]["video_time"]):
+            done = (shot[0].get("until") or shot[0]["video_time"]) + 2
+            if r["video_time"] < done:
+                r |= {"video_time": done, "err": 5., "sure": False, "how": "after the free throws"}
     for k in range(1, len(log)):                              # a miss and its rebound, a turnover and its steal, belong together
         a, b = log[k - 1], log[k]
         pair_of = b["kind"] in ("reb", "blk") and "misses" in a["text"] or b["kind"] == "stl" and a["kind"] == "tov"

@@ -18,7 +18,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 [hidden]{display:none!important}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px 48px}
 header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0 8px}
-header.top a{color:var(--hue);font-weight:600;text-decoration:none;font-size:14px;padding:8px 0}
+header.top a{color:var(--hue);font-weight:600;text-decoration:none;font-size:14px;padding:11px 0}
 .tag{font-size:12px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:3px 8px}
 h1{font:600 26px/1.15 var(--brand);margin:0}
 .game{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin:0 0 12px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
@@ -73,7 +73,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);mar
 <body>
 <div class="wrap">
 <header class="top"><a href="/cbb-savant">WCE CBB Savant</a><span class="tag">Private demo</span></header>
-<wce-loading boot for="home" label="Loading the film" kind="title court rows">Loading the film</wce-loading>
+<wce-loading boot for="film-demo" label="Loading the film" kind="title court rows">Loading the film</wce-loading>
 <main id="app" hidden>
  <div class="game"><h1 id="score"></h1><p id="when"></p></div>
  <div class="cols">
@@ -142,7 +142,7 @@ function men(){
     return '<div class="card man"><h3><span class="num" style="background:'+D.teams[m[1]][2]+'">'+esc(m[0])+'</span>'+esc(m[2])+'<small>'+m[3]+' min</small></h3><div class="stats">'+c.map(function(x){return '<button data-stat="'+x[0]+'" data-man="'+i+'"'+press(x[0]+i)+(x[3]?'':' disabled')+' aria-label="'+esc(m[2]+', '+STAT[x[0]][0]+', '+x[2])+'"><b>'+x[2]+'</b><span>'+x[1]+'</span></button>';}).join('')+'</div></div>';}).join('');
 }
 function tour(){
-  return '<p class="lead">Software watched this game, read the scoreboard and found '+D.count[1]+' of the '+D.count[0]+' plays by itself. Tap any number to watch the plays behind it.</p>'+D.tour.map(function(s,i){return '<button class="card story" data-story="'+i+'"'+press('t'+i)+'><b>'+esc(s.title)+'</b><span>'+esc(s.note)+'</span><small>'+s.plays.length+' clips</small></button>';}).join('');
+  return '<p class="lead">Software read the scoreboard in this film and matched it to the school\'s play-by-play. '+D.count[1]+' of '+D.count[0]+' plays have a clip, and no one typed in a time. Tap any number to watch the plays behind it.</p>'+D.tour.map(function(s,i){return '<button class="card story" data-story="'+i+'"'+press('t'+i)+'><b>'+esc(s.title)+'</b><span>'+esc(s.note)+'</span><small>'+s.plays.length+' clips</small></button>';}).join('');
 }
 function clips(){
   return (filt.id==='all'?'':'<button class="lnk" data-all>Show every play</button>')+list.map(function(p,i){return '<button class="clip" data-clip="'+i+'"'+(film(p)?'':' disabled')+(i===cur?' aria-current="true"':'')+'><span class="n">Q'+p.q+' '+mmss(p.c)+'</span><span class="t">'+esc(p.d)+(film(p)?p.ok?'':'<small>May start a few seconds off</small>':'<small>Not on the film</small>')+'</span>'+(p.pts?'<b>+'+p.pts+'</b>':'')+'</button>';}).join('');
@@ -170,7 +170,8 @@ $('prev').onclick=function(){play(step(cur,-1));};$('next').onclick=function(){p
 (window.wceLoad?wceLoad.fetch:fetch)('/film-room/gettysburg-2017.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
   D=d;P=d.plays;var t=D.teams,w=D.video;$('score').textContent=t[0][0]+' '+D.final[0]+', '+t[1][0]+' '+D.final[1];$('when').textContent=D.event+', '+D.date+'.';
   $('foot').innerHTML='<p>Film: <a href="'+esc(w.page)+'" target="_blank" rel="noopener">Dickinson at Gettysburg</a> by '+esc(w.by)+', shared under <a href="'+esc(w.terms)+'" target="_blank" rel="noopener">'+esc(w.licence)+'</a>. It is the whole game, unchanged, played from the Internet Archive. Neither they, the teams nor the NCAA has any tie to WCE or this demo.</p><p>Plays and box score: <a href="'+esc(D.log)+'" target="_blank" rel="noopener">Gettysburg College Athletics</a>. Every stat here equals its official box score. Clip times come from software reading the scoreboard in the film; '+(D.count[1]-D.count[2])+' of '+D.count[1]+' are marked as possibly a few seconds off'+(D.count[0]>D.count[1]?', and '+(D.count[0]-D.count[1])+' plays are not on the film':'')+'.</p>';
-  V.src=w.src;$('app').hidden=false;setFilter(everything(),false);if(window.wceLoad)wceLoad.ready();
+  $('app').hidden=false;setFilter(everything(),false);V.src=w.src+'#t='+windowOf(list[cur])[0]; // opens on a picture of the first play, not a black box
+  if(window.wceLoad)wceLoad.ready();
 }).catch(function(){if(window.wceLoad)wceLoad.fail('The film could not load. Try again in a minute.');});
 })();
 </script>

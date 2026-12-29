@@ -1,11 +1,11 @@
 {
 "ok": true,
 "why": "",
-"clock_seen": 2609,
+"clock_seen": 4120,
 "proof": {
 "score": [
-39,
-43
+56,
+61
 ]
 },
 "plays": [
@@ -19,294 +19,294 @@
 {
 "i": 1,
 "video_time": 189.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 2,
 "video_time": 189.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 3,
 "video_time": 189.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 4,
 "video_time": 221.9,
-"err": 0.85,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 2 s late"
 },
 {
 "i": 5,
 "video_time": 249.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 6,
 "video_time": 249.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 7,
 "video_time": 266.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 8,
 "video_time": 266.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 9,
 "video_time": 294.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 10,
 "video_time": 295.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 11,
 "video_time": 299.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 12,
 "video_time": 299.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 13,
 "video_time": 318.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 14,
 "video_time": 318.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 15,
 "video_time": 318.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 16,
 "video_time": 363.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 17,
 "video_time": 364.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 18,
 "video_time": 385.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 19,
 "video_time": 385.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 20,
 "video_time": 410.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 21,
 "video_time": 410.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 22,
 "video_time": 423.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 23,
 "video_time": 423.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 24,
 "video_time": 436.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 25,
 "video_time": 438.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 26,
 "video_time": 441.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 27,
 "video_time": 449.15,
-"err": 3.87,
-"sure": false,
+"err": 2.55,
+"sure": true,
 "how": "clock, reset later"
 },
 {
 "i": 28,
 "video_time": 449.15,
-"err": 3.87,
-"sure": false,
+"err": 2.55,
+"sure": true,
 "how": "clock, reset later"
 },
 {
 "i": 29,
 "video_time": 572.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 30,
 "video_time": 572.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 31,
 "video_time": 596.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 32,
-"video_time": 612.4,
-"err": 1.0,
-"sure": true,
+"video_time": 614.15,
+"err": 3.5,
+"sure": false,
 "how": "score change",
-"until": 626.15
+"until": 628.15
 },
 {
 "i": 33,
 "video_time": 652.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 34,
 "video_time": 652.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 35,
-"video_time": 659.4,
-"err": 0.85,
+"video_time": 659.9,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 1 s late"
 },
 {
 "i": 36,
 "video_time": 677.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 37,
 "video_time": 677.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 38,
 "video_time": 686.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 39,
 "video_time": 686.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 40,
 "video_time": 692.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 41,
 "video_time": 692.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 42,
-"video_time": 691.9,
+"video_time": 693.65,
 "err": 0.85,
 "sure": true,
 "how": "score change"
@@ -316,11 +316,11 @@
 "video_time": 710.9,
 "err": 5.0,
 "sure": false,
-"how": "score change, 13 s after the logged time"
+"how": "clock; the score went up 14 s late"
 },
 {
 "i": 44,
-"video_time": 723.4,
+"video_time": 725.15,
 "err": 0.85,
 "sure": true,
 "how": "score change"
@@ -328,28 +328,28 @@
 {
 "i": 45,
 "video_time": 761.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 46,
 "video_time": 783.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 47,
-"video_time": 800.4,
-"err": 1.0,
-"sure": true,
+"video_time": 802.15,
+"err": 3.5,
+"sure": false,
 "how": "score change",
-"until": 811.9
+"until": 813.65
 },
 {
 "i": 48,
-"video_time": 841.9,
+"video_time": 843.65,
 "err": 0.85,
 "sure": true,
 "how": "score change"
@@ -371,27 +371,27 @@
 {
 "i": 51,
 "video_time": 872.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 52,
 "video_time": 872.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 53,
-"video_time": 885.4,
+"video_time": 887.15,
 "err": 0.85,
 "sure": true,
-"how": "score change, 4 s before the logged time"
+"how": "score change"
 },
 {
 "i": 54,
-"video_time": 904.9,
+"video_time": 906.65,
 "err": 0.85,
 "sure": true,
 "how": "score change"
@@ -399,153 +399,153 @@
 {
 "i": 55,
 "video_time": 915.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 56,
 "video_time": 916.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 57,
 "video_time": 966.65,
-"err": 3.87,
-"sure": false,
+"err": 2.55,
+"sure": true,
 "how": "clock, reset later"
 },
 {
 "i": 58,
 "video_time": 1004.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 59,
 "video_time": 1004.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 60,
 "video_time": 1006.5,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 61,
 "video_time": 1006.5,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 62,
-"video_time": 1123.9,
+"video_time": 1125.65,
 "err": 0.85,
 "sure": true,
-"how": "score change, 5 s before the logged time"
+"how": "score change"
 },
 {
 "i": 63,
 "video_time": 1142.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 64,
 "video_time": 1142.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 65,
 "video_time": 1164.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 66,
 "video_time": 1178.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 67,
 "video_time": 1178.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 68,
 "video_time": 1196.4,
-"err": 0.85,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 2 s late"
 },
 {
 "i": 69,
-"video_time": 1217.4,
-"err": 0.85,
+"video_time": 1216.4,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 3 s late"
 },
 {
 "i": 70,
 "video_time": 1265.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 71,
 "video_time": 1265.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 72,
 "video_time": 1279.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 73,
 "video_time": 1279.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 74,
 "video_time": 1284.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 75,
 "video_time": 1284.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 76,
-"video_time": 1285.9,
+"video_time": 1287.65,
 "err": 0.85,
 "sure": true,
 "how": "score change"
@@ -553,359 +553,359 @@
 {
 "i": 77,
 "video_time": 1302.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 78,
 "video_time": 1302.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 79,
 "video_time": 1320.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 80,
 "video_time": 1320.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 81,
 "video_time": 1356.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 82,
 "video_time": 1356.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 83,
 "video_time": 1388.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 84,
 "video_time": 1391.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 85,
-"video_time": 1399.9,
-"err": 0.85,
+"video_time": 1397.15,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 4 s late"
 },
 {
 "i": 86,
 "video_time": 1406.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 87,
 "video_time": 1406.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 88,
 "video_time": 1432.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 89,
 "video_time": 1432.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 90,
 "video_time": 1435.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 91,
 "video_time": 1435.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 92,
-"video_time": 1442.9,
-"err": 0.85,
+"video_time": 1439.15,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 6 s late"
 },
 {
 "i": 93,
 "video_time": 1439.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 94,
-"video_time": 1467.9,
-"err": 1.0,
-"sure": true,
+"video_time": 1469.65,
+"err": 3.5,
+"sure": false,
 "how": "score change",
-"until": 1467.9
+"until": 1469.65
 },
 {
 "i": 95,
 "video_time": 1494.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 96,
 "video_time": 1494.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 97,
 "video_time": 1513.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 98,
-"video_time": 1542.9,
+"video_time": 1544.65,
 "err": 0.85,
 "sure": true,
 "how": "score change"
 },
 {
 "i": 99,
-"video_time": 1561.4,
-"err": 0.85,
+"video_time": 1560.15,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 3 s late"
 },
 {
 "i": 100,
 "video_time": 1580.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 101,
 "video_time": 1580.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 102,
 "video_time": 1597.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 103,
 "video_time": 1618.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 104,
 "video_time": 1618.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 105,
 "video_time": 1636.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 106,
 "video_time": 1636.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 107,
 "video_time": 1645.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 108,
-"video_time": 1663.4,
-"err": 1.0,
-"sure": true,
+"video_time": 1665.15,
+"err": 3.5,
+"sure": false,
 "how": "score change",
-"until": 1677.9
+"until": 1679.65
 },
 {
 "i": 109,
 "video_time": 1704.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 110,
 "video_time": 1705.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 111,
 "video_time": 1729.9,
-"err": 0.85,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 2 s late"
 },
 {
 "i": 112,
 "video_time": 1750.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 113,
 "video_time": 1751.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 114,
 "video_time": 1755.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 115,
 "video_time": 1755.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 116,
-"video_time": 1779.9,
-"err": 0.85,
+"video_time": 1777.65,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 4 s late"
 },
 {
 "i": 117,
-"video_time": 1802.9,
-"err": 0.85,
+"video_time": 1802.65,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 2 s late"
 },
 {
 "i": 118,
 "video_time": 1820.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 119,
 "video_time": 1820.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 120,
 "video_time": 1851.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 121,
 "video_time": 1852.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 122,
 "video_time": 1865.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 123,
 "video_time": 1865.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 124,
 "video_time": 1914.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 125,
 "video_time": 1914.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 126,
 "video_time": 1929.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 127,
 "video_time": 1929.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
@@ -914,60 +914,60 @@
 "video_time": 1953.65,
 "err": 5.0,
 "sure": false,
-"how": "score change, 37 s after the logged time"
+"how": "clock; the score went up 39 s late"
 },
 {
 "i": 129,
 "video_time": 1981.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 130,
 "video_time": 1981.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 131,
 "video_time": 2001.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 132,
 "video_time": 2001.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 133,
-"video_time": 2028.9,
+"video_time": 2030.65,
 "err": 0.85,
 "sure": true,
 "how": "score change"
 },
 {
 "i": 134,
-"video_time": 2052.4,
-"err": 0.85,
+"video_time": 2051.4,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 3 s late"
 },
 {
 "i": 135,
 "video_time": 2070.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 136,
-"video_time": 2095.9,
+"video_time": 2097.65,
 "err": 5.0,
 "sure": false,
 "how": "clock stopped for free throws",
@@ -975,105 +975,105 @@
 },
 {
 "i": 137,
-"video_time": 2070.4,
-"err": 2.99,
-"sure": true,
-"how": "clock"
+"video_time": 2116.75,
+"err": 5.0,
+"sure": false,
+"how": "after the free throws"
 },
 {
 "i": 138,
 "video_time": 2146.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 139,
 "video_time": 2146.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 140,
 "video_time": 2155.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 141,
 "video_time": 2155.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 142,
-"video_time": 2183.4,
-"err": 0.85,
+"video_time": 2182.9,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 2 s late"
 },
 {
 "i": 143,
 "video_time": 2198.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 144,
 "video_time": 2199.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 145,
 "video_time": 2201.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 146,
 "video_time": 2201.9,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 147,
-"video_time": 2227.4,
+"video_time": 2229.15,
 "err": 0.85,
 "sure": true,
 "how": "score change"
 },
 {
 "i": 148,
-"video_time": 2242.9,
+"video_time": 2244.65,
 "err": 0.85,
 "sure": true,
 "how": "score change"
 },
 {
 "i": 149,
-"video_time": 2257.9,
+"video_time": 2259.65,
 "err": 0.85,
 "sure": true,
 "how": "score change"
 },
 {
 "i": 150,
-"video_time": 2276.4,
+"video_time": 2278.15,
 "err": 0.85,
 "sure": true,
 "how": "score change"
 },
 {
 "i": 151,
-"video_time": 2292.9,
+"video_time": 2294.65,
 "err": 0.85,
 "sure": true,
 "how": "score change"
@@ -1081,134 +1081,134 @@
 {
 "i": 152,
 "video_time": 2316.9,
-"err": 5.0,
-"sure": false,
-"how": "score change, 6 s after the logged time"
+"err": 0.71,
+"sure": true,
+"how": "clock; the score went up 8 s late"
 },
 {
 "i": 153,
 "video_time": 2319.65,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 154,
 "video_time": 2405.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 155,
 "video_time": 2405.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 156,
 "video_time": 2442.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 157,
 "video_time": 2442.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 158,
 "video_time": 2442.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 159,
 "video_time": 2445.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 160,
-"video_time": 2462.9,
-"err": 1.0,
-"sure": true,
+"video_time": 2464.65,
+"err": 3.5,
+"sure": false,
 "how": "score change",
-"until": 2475.4
+"until": 2477.15
 },
 {
 "i": 161,
 "video_time": 2498.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 162,
 "video_time": 2498.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 163,
-"video_time": 2517.9,
-"err": 0.85,
+"video_time": 2517.4,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 2 s late"
 },
 {
 "i": 164,
-"video_time": 2532.9,
-"err": 0.85,
+"video_time": 2531.15,
+"err": 0.71,
 "sure": true,
-"how": "score change"
+"how": "clock; the score went up 4 s late"
 },
 {
 "i": 165,
 "video_time": 2545.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 166,
 "video_time": 2545.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 167,
 "video_time": 2564.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 168,
 "video_time": 2566.4,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 169,
 "video_time": 2568.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
 "i": 170,
 "video_time": 2568.15,
-"err": 2.99,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
@@ -1243,619 +1243,625 @@
 {
 "i": 175,
 "video_time": 2643.9,
-"err": 3.0,
+"err": 0.71,
+"sure": true,
+"how": "clock; the score went up 5 s late"
+},
+{
+"i": 176,
+"video_time": 2662.9,
+"err": 0.71,
 "sure": true,
 "how": "clock"
 },
 {
-"i": 176,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "after the film ends"
-},
-{
 "i": 177,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "after the film ends"
+"video_time": 2663.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 178,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "after the film ends"
+"video_time": 2689.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 179,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "after the film ends"
+"video_time": 2689.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 180,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "after the film ends"
+"video_time": 2696.65,
+"err": 0.85,
+"sure": true,
+"how": "score change"
 },
 {
 "i": 181,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 2838.9,
+"err": 0.71,
+"sure": true,
+"how": "clock; the score went up 7 s late"
 },
 {
 "i": 182,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 2862.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 183,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 2862.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 184,
-"video_time": null,
-"err": null,
+"video_time": 2869.65,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "clock; the score went up 14 s late"
 },
 {
 "i": 185,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 2903.15,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 186,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 2903.15,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 187,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 2922.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 188,
-"video_time": null,
-"err": null,
+"video_time": 2949.15,
+"err": 3.5,
 "sure": false,
-"how": "period not in the film"
+"how": "score change",
+"until": 2965.65
 },
 {
 "i": 189,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3006.15,
+"err": 0.85,
+"sure": true,
+"how": "score change"
 },
 {
 "i": 190,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3022.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 191,
-"video_time": null,
-"err": null,
+"video_time": 3048.4,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "clock; the score went up 31 s late"
 },
 {
 "i": 192,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3048.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 193,
-"video_time": null,
-"err": null,
+"video_time": 3072.5,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "clock stopped for free throws",
+"until": 3074.5
 },
 {
 "i": 194,
-"video_time": null,
-"err": null,
+"video_time": 3076.5,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "after the free throws"
 },
 {
 "i": 195,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3099.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 196,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3099.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 197,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3118.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 198,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3118.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 199,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3154.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 200,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3154.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 201,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3157.4,
+"err": 0.71,
+"sure": true,
+"how": "clock; the score went up 2 s late"
 },
 {
 "i": 202,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3198.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 203,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3198.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 204,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3213.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 205,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3213.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 206,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3237.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 207,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3237.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 208,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3254.4,
+"err": 0.71,
+"sure": true,
+"how": "clock; the score went up 2 s late"
 },
 {
 "i": 209,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3265.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 210,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3364.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 211,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3364.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 212,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3381.15,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 213,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3408.15,
+"err": 0.85,
+"sure": true,
+"how": "score change"
 },
 {
 "i": 214,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3429.15,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 215,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3429.15,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 216,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3452.15,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 217,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3452.15,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 218,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3473.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 219,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3473.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 220,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3494.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 221,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3494.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 222,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3521.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 223,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3521.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 224,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3543.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 225,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3543.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 226,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3560.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 227,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3560.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 228,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3579.65,
+"err": 0.71,
+"sure": true,
+"how": "clock; the score went up 3 s late"
 },
 {
 "i": 229,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3580.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 230,
-"video_time": null,
-"err": null,
+"video_time": 3606.5,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "clock stopped for free throws",
+"until": 3608.5
 },
 {
 "i": 231,
-"video_time": null,
-"err": null,
+"video_time": 3610.5,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "after the free throws"
 },
 {
 "i": 232,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3622.15,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 233,
-"video_time": null,
-"err": null,
+"video_time": 3657.25,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "clock stopped for free throws",
+"until": 3659.25
 },
 {
 "i": 234,
-"video_time": null,
-"err": null,
+"video_time": 3661.25,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "after the free throws"
 },
 {
 "i": 235,
-"video_time": null,
-"err": null,
+"video_time": 3655.65,
+"err": 3.5,
 "sure": false,
-"how": "period not in the film"
+"how": "score change",
+"until": 3655.65
 },
 {
 "i": 236,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3675.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 237,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3678.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 238,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3682.15,
+"err": 0.85,
+"sure": true,
+"how": "score change"
 },
 {
 "i": 239,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3700.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 240,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3700.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 241,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3750.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 242,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3782.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 243,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3782.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 244,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3793.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 245,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3793.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 246,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3797.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 247,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3797.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 248,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3798.9,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 249,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 3914.4,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 250,
-"video_time": null,
-"err": null,
+"video_time": 3924.15,
+"err": 3.5,
 "sure": false,
-"how": "period not in the film"
+"how": "score change",
+"until": 3937.65
 },
 {
 "i": 251,
-"video_time": null,
-"err": null,
+"video_time": 3939.65,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "after the free throws"
 },
 {
 "i": 252,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 4024.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 253,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 4024.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 254,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 4032.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 255,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 4032.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 256,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 4036.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 257,
-"video_time": null,
-"err": null,
+"video_time": 4066.15,
+"err": 3.5,
 "sure": false,
-"how": "period not in the film"
+"how": "score change",
+"until": 4074.15
 },
 {
 "i": 258,
-"video_time": null,
-"err": null,
+"video_time": 4076.15,
+"err": 5.0,
 "sure": false,
-"how": "period not in the film"
+"how": "after the free throws"
 },
 {
 "i": 259,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 4037.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 260,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 4037.65,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 261,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 4132.0,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 },
 {
 "i": 262,
-"video_time": null,
-"err": null,
-"sure": false,
-"how": "period not in the film"
+"video_time": 4132.0,
+"err": 0.71,
+"sure": true,
+"how": "clock"
 }
-],
-"from": "score bug"
+]
 }

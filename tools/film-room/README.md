@@ -21,6 +21,19 @@ the official full replay on YouTube. The page is `public/film-room.html`: not li
   tags or name here.
 - **Check:** `npm run check:film-room`.
 
+## A real game tagged by software (`/film-demo.html`)
+
+Dickinson at Gettysburg, women's Division III, Feb 7, 2017. The film is by Community Media of South Central PA, CC BY-ND 3.0, and
+plays whole and unchanged from the Internet Archive; the page only moves to each play. That licence covers the film, not the
+schools' or players' own rights, so ask the station before showing it to buyers. Not linked, not indexed, not a release.
+
+- `games/gettysburg-2017/log.json` is the school's own play-by-play and box score (`open_game.py PAGE.html`, read by `align/sidearm.py`).
+- `games/gettysburg-2017/clips.json` is `align/lineup.py FILM log.json`. Nobody typed in or moved a time.
+- `open_game.py` builds `public/film-room/gettysburg-2017.json` and stops unless all 12 stats of all 18 players equal the box score.
+- **How close (Dec 29, 2026):** of 38 random shots compared with the film by eye, 36 were within about 2 seconds. In the other two the
+  official log itself was 8 and 10 seconds off; one of them is now marked unsure, the other can't be told from the scoreboard.
+  Of 12 random rebounds and turnovers, 9 were right, one was 3 seconds early and two could not be judged from the film.
+
 ## Lining up a team's own video (`align/`)
 
 `python3 tools/film-room/align/lineup.py VIDEO PBP.json > clips.json`, with nothing typed in by a person. Needs `pip install
@@ -31,10 +44,14 @@ rapidocr-onnxruntime opencv-python-headless scipy` (free, runs on an ordinary co
 - **`fit.py`** matches that to the play-by-play through cuts, replays, halftime and clock corrections. The baskets must change the
   score on screen at the logged times, or it refuses. Each clip gets a likely error and a sure or unsure mark; a play the film
   skips is reported missing. With no play-by-play it lists baskets and whistles only: no names, no misses.
+- **`sidearm.py`** turns a college athletics site's box score page into the play-by-play, and stops if its points don't add up.
+- **A clock that is not in the graphics:** if the film shows only a score, `read.py` looks for the arena clock above the baskets and
+  follows it as the camera moves. Proven on two minutes of one real game so far.
 - **`noscore.py`** is the fallback for film with no readable scoreboard: camera movement and whistles. Proven on invented film only.
 - **`testvideo.py`** draws eight test films with known truth. **`test_align.py`** and **`test_noscore.py`** are the checks.
 - **What limits it:** the play-by-play. A miss or turnover logged 10 seconds late gives a clip 10 seconds late, and nothing on the
-  scoreboard shows it. School operators also post scores late, about 3 seconds on the first real game, sometimes far more.
+  scoreboard shows it. School operators also post scores late, about 3 seconds on the
+  first real game, 40 at worst on the college one. `place()` learns each film's habit and marks a basket unsure when the score is later than that.
 - **Allowed film only:** a team's own, with permission, or openly licensed. Never YouTube. No team film, log or clip goes in this repo.
 
 Before it could be more than a preview: a ledger row for its numbers, the times checked, a refresh for new games, and Adam's go.

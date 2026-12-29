@@ -82,10 +82,10 @@ def build():
         if got != m[4]:
             raise SystemExit(f"{m[2]}: the plays give {dict(zip(KEYS, got))}, the box score says {dict(zip(KEYS, m[4]))}")
     final = log["plays"][-1]["score"]
-    on = [c for c in clips["plays"]]
     out = GAME | {"final": final, "men": [m[:4] for m in men], "box": [m[4] for m in men], "boxKeys": KEYS, "tour": stories(plays, men, final),
                   "count": [len(plays), sum("t" in p for p in plays), sum(p.get("ok", 0) for p in plays)], "plays": plays}
-    assert len(on) == len(log["plays"])
+    if len(clips["plays"]) != len(log["plays"]):
+        raise SystemExit("clips.json was made from another play-by-play")
     path = HERE.parents[1] / "public" / "film-room" / f"{ID}.json"
     path.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n")
     print(f"{path.name}: {out['count'][1]} of {out['count'][0]} plays on film, {out['count'][2]} sure, {path.stat().st_size // 1024} KB")
@@ -95,13 +95,13 @@ def build():
 
 def stories(plays, men, final):
     """Four ways in, written from the counts, so any game gets them with nobody writing a word."""
-    seen, out, name = [i for i, p in enumerate(plays) if "t" in p], [], [t[0] for t in GAME["teams"]]
+    every, out, name = range(len(plays)), [], [t[0] for t in GAME["teams"]]
     win = int(final[1] > final[0])
     for side in (win, 1 - win):
         i = max((i for i, m in enumerate(men) if m[1] == side), key=lambda i: men[i][4][0])
         b = men[i][4]
         out.append({"title": f"All {b[0]} of {men[i][2]}'s points", "note": f"{b[1]} of {b[2]} from the field, {b[5]} of {b[6]} at the line. Misses are in here too.",
-                    "plays": [k for k in seen if plays[k]["p"] == i and plays[k]["k"] in ("fg", "ft")]})
+                    "plays": [k for k in every if plays[k]["p"] == i and plays[k]["k"] in ("fg", "ft")]})
     best, run = [], []
     for k, p in enumerate(plays):
         if not p.get("pts"):
@@ -114,15 +114,20 @@ def stories(plays, men, final):
     say = lambda p: f"{p['c'] // 60}:{p['c'] % 60:02d} left in the {['1st', '2nd', '3rd', '4th'][p['q'] - 1]}"
     big = max((i for i, m in enumerate(men) if m[4][0] >= 10 and m[4][7] >= 10), key=lambda i: men[i][4][0] + men[i][4][7], default=None)
     if pts >= 8 or big is None:
-        out.append({"title": f"The game's best run: {name[side]}, {pts} to 0", "note": f"From {say(a)} to {say(b)}.", "plays": [k for k in best if k in seen]})
+        out.append({"title": f"The game's best run: {name[side]}, {pts} to 0", "note": f"From {say(a)} to {say(b)}.", "plays": best})
     else:
         out.append({"title": f"{men[big][2]}'s {men[big][4][0]} points and {men[big][4][7]} rebounds", "note": "Every basket, free throw and rebound.",
-                    "plays": [k for k in seen if plays[k]["p"] == big and (plays[k].get("pts") or plays[k]["k"] == "reb")]})
+                    "plays": [k for k in every if plays[k]["p"] == big and (plays[k].get("pts") or plays[k]["k"] == "reb")]})
     last = max(p["q"] for p in plays)
     end = [k for k, p in enumerate(plays) if p["q"] == last and p["c"] <= 300 and p.get("pts")]
     was = plays[end[0] - 1]["sc"] if end else final
-    out.append({"title": "How it was won: every basket in the last five minutes", "note": f"{name[0]} {was[0]}, {name[1]} {was[1]} with five minutes left. It ended {final[0]} to {final[1]}.",
-                "plays": [k for k in end if k in seen]})
+    out.append({"title": "How it was won: every point in the last five minutes", "note": f"{name[0]} {was[0]}, {name[1]} {was[1]} with five minutes left. It ended {final[0]} to {final[1]}.",
+                "plays": end})
+    for s in out:                                              # a story never claims a play the film does not have
+        film = [k for k in s["plays"] if "t" in plays[k]]
+        if gone := len(s["plays"]) - len(film):
+            s["note"] += f" {gone} {'is' if gone == 1 else 'are'} not on the film."
+        s["plays"] = film
     return out
 
 

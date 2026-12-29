@@ -97,3 +97,50 @@ test('the page stays private and leaves the YouTube player alone', () => {
   assert.doesNotMatch(page, /\u2014/)
   for (const f of ['src/App.jsx', 'public/wce-nav.js', 'vercel.json']) assert.ok(!read(f).includes('film-room'), `${f} links to the preview`)
 })
+
+// The second demo: a real, openly licensed game that software tagged from its own film (open_game.py, align/).
+const o = JSON.parse(read('public/film-room/gettysburg-2017.json')), open = read('public/film-demo.html')
+const who = (name) => o.men.findIndex((m) => m[2] === name)
+const row = (i) => {
+  const mine = o.plays.filter((p) => p.p === i), k = (x) => mine.filter((p) => p.k === x), sum = (a, f) => a.reduce((n, p) => n + f(p), 0)
+  const fg = k('fg'), three = fg.filter((p) => p.v === 3), ft = k('ft')
+  return [sum(mine, (p) => p.pts || 0), sum(fg, (p) => p.m), fg.length, sum(three, (p) => p.m), three.length, sum(ft, (p) => p.pts), sum(ft, (p) => p.fta),
+    k('reb').length, o.plays.filter((p) => p.a === i).length, k('stl').length, k('blk').length, k('tov').length]
+}
+
+test('open game: three lines copied by hand from the official box score, then all 18 players', () => {
+  assert.deepEqual(row(who('Helen Roberts')), [19, 5, 13, 3, 7, 6, 6, 1, 2, 1, 0, 2])
+  assert.deepEqual(row(who('Emma Dorshimer')).slice(0, 7), [17, 6, 13, 3, 8, 2, 2])
+  assert.deepEqual(row(who('Kassidy Lesher')).slice(0, 8), [16, 6, 8, 0, 0, 4, 5, 12])
+  o.men.forEach((m, i) => assert.deepEqual(row(i), o.box[i], m[2]))
+  for (const t of [0, 1]) assert.equal(o.men.reduce((n, m, i) => n + (m[1] === t ? row(i)[0] : 0), 0), o.final[t])
+  assert.deepEqual(o.final, [58, 51])
+})
+
+test('open game: clips run forward, sit inside the film, and the page counts them honestly', () => {
+  const film = o.plays.filter((p) => p.t !== undefined)
+  assert.deepEqual(o.count, [o.plays.length, film.length, film.filter((p) => p.ok).length])
+  assert.ok(film.every((p) => p.t > 0 && p.t < 4160 && (p.u === undefined || p.u >= p.t)))
+  film.forEach((p, i) => assert.ok(!i || p.t >= film[i - 1].t - 20, `${p.d} is before the play ahead of it`))
+  for (const s of o.tour) assert.ok(s.plays.length && s.plays.every((i) => o.plays[i].t !== undefined), s.title)
+})
+
+// When the ball reaches the rim, read off frames of the film by eye, not by the software. The last basket is one the official
+// log has 10 seconds early (it went in at 2880): the late score shows that, so the clip has to be marked unsure.
+const SEEN = [[2, 546, 1178.7], [3, 388, 2184.1], [4, 408, 3155.4], [4, 268, 3408.3]]
+test('open game: four plays land where the eye sees them, and a wrong log time is flagged', () => {
+  const at = (q, c, k) => o.plays.find((p) => p.q === q && p.c === c && p.k === k)
+  for (const [q, c, seen] of SEEN) assert.ok(Math.abs(at(q, c, 'fg').t - seen) <= 2, `Q${q} ${c}: ${at(q, c, 'fg').t} against ${seen}`)
+  assert.equal(at(4, 563, 'fg').ok, 0, 'a basket the score contradicts must not be called sure')
+})
+
+test('open game: the page is private, credits the film and plays it unchanged', () => {
+  assert.match(open, /name="robots" content="noindex,nofollow"/)
+  assert.match(open, /Private demo/)
+  assert.equal(o.video.licence, 'CC BY-ND 3.0')
+  assert.match(o.video.by, /Community Media/)
+  assert.match(o.video.src, /^https:\/\/archive\.org\/download\//)
+  assert.doesNotMatch(open + JSON.stringify(o), /\u2014/)
+  assert.doesNotMatch(open, /playbackRate|drawImage/)
+  for (const f of ['src/App.jsx', 'public/wce-nav.js', 'vercel.json']) assert.ok(!read(f).includes('film-demo'), `${f} links to the demo`)
+})
