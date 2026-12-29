@@ -150,7 +150,12 @@ class Game(unittest.TestCase):
         with mock.patch("sys.stderr"):
             self.assertIsNone(read(page(score_two=3)))                     # the box has two points more
             self.assertIsNone(read(page(), dict(ROW, score=(9, 2))))      # the calendar has
+            self.assertIsNone(read(page().replace("made 2 points (layup)", "missed 2 points (layup)")))      # the plays do
         self.assertIsNotNone(read(page()))
+
+    def test_a_slip_in_the_printed_score_is_not_copied(self):
+        g = read(page().replace("07:00 4 : 2", "07:00 4 : 1"))
+        self.assertEqual([(x["score_home"], x["score_away"]) for x in g["plays"] if x["made"]], [(2, 0), (2, 2), (4, 2), (7, 2)])
 
 
 class Calendar(unittest.TestCase):

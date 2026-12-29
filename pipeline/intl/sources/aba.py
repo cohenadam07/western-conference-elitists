@@ -279,7 +279,8 @@ TEAM_LINE = {"offensive": "oreb", "defensive": "dreb",
              "coachDisruption": "foul_t", "adminTechnical": "foul_t",
              "offensivedeadball": "other", "defensivedeadball": "other", "outofbounds": "other", "heldball": "other",
              "foul": "other", "2pt": "other", "3pt": "other", "freethrow": "other", "violence": "other",
-             "gameorshotclock": "other", "goalorinterference": "other", "other": "other"}
+             "gameorshotclock": "other", "goalorinterference": "other", "lodgedball": "other",
+             "outofboundsrebound": "other", "other": "other"}
 
 
 def _action(text):
@@ -320,13 +321,10 @@ def _plays(page, home, away):
                     starters.add(who.group(1))
                 continue
             clock = re.search(r"\b(\d\d:\d\d)\b", note)
-            pts = re.search(r"(\d+) : (\d+)", note)
             p = {"i": len(plays), "n": len(plays), "period": max(1, period), "clock": _secs(clock.group(1)) if clock else None,
                  "minute": None, "team": None, "eid": None, "kind": "other", "made": None, "raw": note, "text": "",
                  "score_home": None, "score_away": None, "x": None, "y": None, "zone": None, "fb": None, "sc": None,
                  "pot": None, "in_shotfile": False, "subtype": None}
-            if pts:
-                score = (int(pts.group(1)), int(pts.group(2)))
             p["score_home"], p["score_away"] = score
             low = note.lower()
             if not side:
@@ -360,6 +358,10 @@ def _plays(page, home, away):
                 p["subtype"] = text.strip("() ")
                 p["kind"] = TEAM_LINE.get(p["subtype"], "other")
             p["raw"] = p["text"] = text
+            if p["made"]:      # added up from the shots: the printed score can slip (2025-26 game 79 loses a point)
+                v = 1 if p["kind"] == "ft" else int(p["kind"][2])
+                score = (score[0] + v, score[1]) if p["team"] == home else (score[0], score[1] + v)
+                p["score_home"], p["score_away"] = score
             if p["kind"] == "other" and (p["eid"] or p["subtype"] not in TEAM_LINE):
                 unknown[text] = unknown.get(text, 0) + 1
             plays.append(p)
@@ -401,7 +403,7 @@ def normalize(comp, code, gc, game_row, league, season_label):
     team_box = {t: {k: float(sum(1 for p in plays if p["team"] == t and not p["eid"] and p["kind"] == k))
                     for k in ("oreb", "dreb", "tov")} for t in (home, away)}
     pts = game_row["score"]
-    for t, want in zip((home, away), pts):          # the calendar's score, the box and the running score must agree
+    for t, want in zip((home, away), pts):          # the calendar, the box and the plays' own points must agree
         got = sum(p["pts"] for p in players if p["team"] == t)
         end = plays[-1]["score_home" if t == home else "score_away"] if plays else want
         if got != want or end != want:
