@@ -36,6 +36,7 @@ function dropWhy(d,fam){
 }
 function rowOf(d,p,i,m,l,sn){
   var k=d.stats[i],s=BYK[k];if(!s)return null;
+  if(s.family==='shots'&&noShots(l))return null;         // said once, under the controls and in the shot chart's place
   var r={i:i,s:s,ctx:s.kind==='context',n:p.n[i]};
   if(d.tracked&&d.tracked[k]===false)return Object.assign(r,{state:'nt',since:familyStart(l,s.family),why:dropWhy(d,s.family)});
   if(m.gt&&!(d.families&&d.families.pbp))return Object.assign(r,{state:'nt',since:l.pbp_from,why:dropWhy(d,'pbp')});
@@ -58,7 +59,7 @@ function bar(r,label){
   if(r.tick!=null)h+='<i class="k" style="left:'+r.tick+'%" title="'+esc(ord(r.tick)+' before the schedule adjustment')+'"></i>';
   if(r.likelyPct!=null)h+='<i class="d" style="left:'+r.likelyPct+'%" title="'+esc('Likely to settle near the '+ord(r.likelyPct))+'"></i>';
   if(!r.settling&&a>=14){var e=a;if(r.tick!=null&&r.tick<a&&a-r.tick<10)e=Math.min(e,r.tick-1);h+='<i class="n" style="right:calc('+(100-e)+'% + 6px);color:'+inkOn(c)+'">'+a+'</i>';}
-  else{var o=a;[r.tick,r.likelyPct].forEach(function(x){if(x!=null&&x>=a&&x-a<10)o=Math.max(o,x+1);});h+='<i class="n" style="left:calc('+o+'% + 7px)">'+a+'</i>';}
+  else{var o=a;[r.tick,r.likelyPct].forEach(function(x){if(x!=null&&x>=a&&x-a<10)o=Math.max(o,x+1);});h+='<i class="n" style="left:min(calc('+o+'% + 7px),calc(100% - 20px))">'+a+'</i>';}
   return h+'</span>';
 }
 function explainer(r,d,p,l,m,sn,id){
@@ -67,7 +68,7 @@ function explainer(r,d,p,l,m,sn,id){
     '<dt>Formula</dt><dd>'+esc(s.formula)+'</dd><dt>Source</dt><dd>'+esc(s.source)+'</dd>'+
     (s.sample?'<dt>Sample</dt><dd>'+esc(s.sample)+'</dd>':'')+
     '<dt>His sample</dt><dd>'+(ok(r.n)?esc(fx(r.n,0)+(s.unit==='per'||s.n==='poss'?' possessions':s.n==='on_poss'?' on-court possessions':' ('+String(s.n||'').replace(/^n_/,'')+')')):'—')+(r.settle!=null?(d.settle_beyond&&d.settle_beyond.indexOf(s.settle)>=0?' · settles beyond '+esc(fx(r.settle,0))+', more than any season holds':' · settles at '+esc(fx(r.settle,0))):' · settle point not measured yet')+'</dd>'+
-    '<dt>Tracked from</dt><dd>'+esc(familyStart(l,s.family))+'</dd>'+
+    '<dt>Tracked from</dt><dd>'+esc(s.family==='shots'&&noShots(l)?'not tracked':familyStart(l,s.family))+'</dd>'+
     (s.lower?'<dt>Direction</dt><dd>Lower is better; the percentile is flipped.</dd>':'')+
     (r.ctx?'<dt>Context</dt><dd>How much, not how good: the bar shows volume, not quality.</dd>':'')+
     '</dl></div>';
@@ -212,8 +213,8 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
   // shot chart
   var ch=null,grid=75;tfs.forEach(function(tf){if(tf.charts&&tf.charts[p.id]){grid=tf.grid_cm||grid;var cc=tf.charts[p.id];if(!ch)ch={z:{},bins:[]};Object.keys(cc.z).forEach(function(z){var a=ch.z[z]||[0,0];ch.z[z]=[a[0]+cc.z[z][0],a[1]+cc.z[z][1]];});ch.bins=ch.bins.concat(cc.bins);}});
   var famShots=d.families&&d.families.shots;
-  h+='<section class="sec">'+sh('Shot chart',famShots?sn+' · located shots · zones from '+l.pbp_from:'Shot charts start '+l.pbp_from);
-  if(!famShots)h+='<p class="empty">Not tracked in '+esc(sn)+': the shot file starts '+esc(l.pbp_from)+'.</p>';
+  h+='<section class="sec">'+sh('Shot chart',famShots?sn+' · located shots · zones from '+l.pbp_from:noShots(l)?'Not tracked':'Shot charts start '+l.pbp_from);
+  if(!famShots)h+='<p class="empty">'+(noShots(l)?esc(noShots(l)):'Not tracked in '+esc(sn)+': the shot file starts '+esc(l.pbp_from)+'.')+'</p>';
   else if(!ch)h+='<p class="empty">No located shots for him in '+esc(sn)+'.</p>';
   else{
     var mem=poolMembers(d,p,'pos')||[],zav=zonePool(d,mem),zk=zoneKeys(d),tot=0;zk.forEach(function(z){tot+=(ch.z[z]||[0])[0];});
@@ -231,9 +232,9 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
   h+='<section class="sec">'+sh('Splits',sn+(tfs.length>1?' · with '+teamName(tm,p.team):'')+' · '+perLabel(m.per));
   if(!sp)h+='<p class="empty">No splits on file for '+esc(sn)+'.</p>';
   else{
-    var phase={regular:'RS',playin:'PI',playoffs:'PO',finalfour:'FF'},fixed={home:'Home',away:'Away',vs_top_half:'Against top-half teams'};
-    var order=['home','away','regular','playin','playoffs','finalfour','vs_top_half'].filter(function(k){return sp[k];}).concat(Object.keys(sp).filter(function(k){return /^m\d{4}-\d{2}$/.test(k);}).sort());
-    var lab=function(k){if(fixed[k])return fixed[k];if(phase[k])return (l.phases&&l.phases[phase[k]])||k;var mm=k.slice(1).split('-');return ['January','February','March','April','May','June','July','August','September','October','November','December'][+mm[1]-1]+' '+mm[0];};
+    var phase={regular:'RS',playin:'PI',playoffs:'PO',finalfour:'FF'},fixed={home:'Home',away:'Away',second:'Second stage',vs_top_half:'Against top-half teams'};
+    var order=['home','away','regular','second','playin','playoffs','finalfour','vs_top_half'].filter(function(k){return sp[k];}).concat(Object.keys(sp).filter(function(k){return /^m\d{4}-\d{2}$/.test(k);}).sort());
+    var lab=function(k){if(fixed[k])return fixed[k];if(phase[k])return (l.phases&&l.phases[phase[k]])||(k==='playoffs'?'Playoffs':k);var mm=k.slice(1).split('-');return ['January','February','March','April','May','June','July','August','September','October','November','December'][+mm[1]-1]+' '+mm[0];};
     var pr=function(v,x){var f=perF(m.per,x.poss,x.min);return ok(v)&&f!=null?(v*f).toFixed(1):'—';};
     h+='<div class="tw"><table class="tbl"><thead><tr><th class="pin">Split</th><th class="r">G</th><th class="r">Min</th><th class="r">Pts</th><th class="r">Ast</th><th class="r">Reb</th><th class="r">TS%</th><th class="r">eFG%</th><th class="r">3P%</th><th class="r">FT%</th><th class="r">TOV%</th><th class="r">USG%</th><th class="r">STL%</th><th class="r">BLK%</th><th class="r">'+esc(l.pir_label)+'</th><th class="r">On/off</th></tr></thead><tbody>'+
       order.map(function(k){var x=sp[k];return '<tr><td class="pin">'+esc(lab(k))+'</td><td class="r">'+x.gp+'</td><td class="r">'+fx(x.min,0)+'</td><td class="r">'+pr(x.pts,x)+'</td><td class="r">'+pr(x.ast,x)+'</td><td class="r">'+pr(x.reb,x)+'</td><td class="r">'+fx(x.ts,1)+'</td><td class="r">'+fx(x.efg,1)+'</td><td class="r">'+fx(x.fg3,1)+'</td><td class="r">'+fx(x.ft,1)+'</td><td class="r">'+fx(x.tov_pct,1)+'</td><td class="r">'+fx(x.usg,1)+'</td><td class="r">'+fx(x.stl_pct,1)+'</td><td class="r">'+fx(x.blk_pct,1)+'</td><td class="r">'+fx(x.pir,1)+'</td><td class="r">'+sgn(x.onoff,1)+'</td></tr>';}).join('')+
@@ -270,7 +271,7 @@ function renderPlayer(d,p,lk,sn,car,tm,tfs){
   h+=cm.length?'<div class="tw"><table class="tbl"><thead><tr><th class="pin">Player</th><th>Team</th><th class="r">Age</th><th class="r">Match</th><th class="r">Shared stats</th></tr></thead><tbody>'+cm.map(function(x){return '<tr><td class="pin"><span class="who">'+face(x[0])+'<a class="nm" href="'+esc(href({p:x[0].id,league:lk,season:sn}))+'">'+esc(x[0].name)+'</a></span></td><td>'+esc(teamName(tm,x[0].team,true))+'</td><td class="r">'+fx(x[0].age,1)+'</td><td class="r">'+x[1]+'</td><td class="r">'+x[2]+'</td></tr>';}).join('')+'</tbody></table></div><p class="note">Match is 100 minus the average gap between the two players’ skill percentiles in the default pool. The model’s view, not a verdict.</p>':'<p class="empty">Needs a position bucket and qualified players near his age in this season.</p>';
   h+='</section>';
   // every stat explained
-  h+='<section class="sec">'+sh('Every stat, explained','What it is, the formula, the source, the sample')+'<div class="groups">'+REG.groups.map(function(g){var ss=REG.stats.filter(function(s){return s.group===g&&d.stats.indexOf(s.key)>=0;});return '<div class="grp"><h3>'+esc(g==='Context'?'CONTEXT':g.toUpperCase())+'</h3>'+ss.map(function(s){return '<details class="pr" style="display:block"><summary style="min-height:40px;display:flex;align-items:center;cursor:pointer">'+esc(s.key==='pir'?l.pir_label:s.label)+'</summary><div class="ex" style="margin-top:4px">'+esc(s.what)+'<dl><dt>Formula</dt><dd>'+esc(s.formula)+'</dd><dt>Source</dt><dd>'+esc(s.source)+'</dd>'+(s.sample?'<dt>Sample</dt><dd>'+esc(s.sample)+'</dd>':'')+'<dt>From</dt><dd>'+esc(familyStart(l,s.family))+'</dd></dl></div></details>';}).join('')+'</div>';}).join('')+'</div></section>';
+  h+='<section class="sec">'+sh('Every stat, explained','What it is, the formula, the source, the sample')+'<div class="groups">'+REG.groups.map(function(g){var ss=REG.stats.filter(function(s){return s.group===g&&d.stats.indexOf(s.key)>=0&&!(s.family==='shots'&&noShots(l));});return '<div class="grp"><h3>'+esc(g==='Context'?'CONTEXT':g.toUpperCase())+'</h3>'+ss.map(function(s){return '<details class="pr" style="display:block"><summary style="min-height:40px;display:flex;align-items:center;cursor:pointer">'+esc(s.key==='pir'?l.pir_label:s.label)+'</summary><div class="ex" style="margin-top:4px">'+esc(s.what)+'<dl><dt>Formula</dt><dd>'+esc(s.formula)+'</dd><dt>Source</dt><dd>'+esc(s.source)+'</dd>'+(s.sample?'<dt>Sample</dt><dd>'+esc(s.sample)+'</dd>':'')+'<dt>From</dt><dd>'+esc(familyStart(l,s.family))+'</dd></dl></div></details>';}).join('')+'</div>';}).join('')+'</div></section>';
   h+='</div>';
   $('#view').innerHTML=h;
 }

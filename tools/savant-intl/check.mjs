@@ -657,6 +657,30 @@ test('transition share is tracked only where the clock has seconds, and is a sha
   assert.deepEqual(off, [])
 })
 
+// Dec 30 2026: the team pages printed codes ("el006540, el011194, ...") for names in every lineup, pair and on/off row:
+// the files had moved to WCE ids and the page still stripped the prefix. The page's own lookup runs here on every file.
+test('the page names every man in a team\'s lineups, on/off and pairs', () => {
+  const html = readFileSync(path.join(ROOT, 'public/international-savant.html'), 'utf8')
+  const src = html.match(/function lineupMan\(e,by,team\)\{[\s\S]*?\n\}/)
+  assert.ok(src, 'lineupMan is gone from the page')
+  const lineupMan = new Function('PBY', `${src[0]}; return lineupMan`)({})
+  const read = (rel) => JSON.parse(gunzipSync(readFileSync(path.join(ROOT, 'public/intl', `${rel}.json.gz`))))
+  const codes = []
+  let men = 0
+  for (const L of read('index').leagues) for (const s of L.seasons.slice(0, 2)) {
+    const by = Object.fromEntries(read(`${L.key}/${s.season}/players`).players.map((p) => [p.id, p]))
+    for (const t of read(`${L.key}/${s.season}/teams`).teams) {
+      const lu = read(`${L.key}/${s.season}/team/${t.team}`).lineups
+      if (!lu) continue
+      const c = (lu.cols || []).indexOf('ids')
+      const ids = new Set([...Object.values(lu.lineups).flat().flatMap((r) => r[c]), ...(lu.onoff || []).map((r) => r[0]), ...(lu.men || [])])
+      for (const e of ids) { men++; if (!lineupMan(e, by, t.team).id) codes.push(`${L.key} ${s.season} ${t.team} ${e}`) }
+    }
+  }
+  assert.ok(men > 500, `${men} men looked up`)
+  assert.deepEqual(codes, [])
+})
+
 test("the pipeline's own rules, on made-up games", () => {
   for (const f of ['test_intl.py', 'test_aba.py']) {
     const r = spawnSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/intl', f)], { encoding: 'utf8' })

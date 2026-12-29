@@ -127,10 +127,30 @@ def collect_aba(people, seen_country, only_year=None):
                     for k, v in (("name", r["name"]), ("bdate", r["bdate"]), ("ht", ht)):
                         if v and (own or not p.get(k)):
                             p[k] = v
-                    nat = F.key(r["nat"])
-                    if nat and nat in F.MAP and (own or not p.get("nat")):
+                    nat = F.from_iso3(r["nat"])
+                    if r["nat"] and not nat:
+                        print(f"::warning::ABA {code}: country code {r['nat']!r} ({r['name']}) has no flag in flags.py")
+                    if nat and (own or not p.get("nat")):
                         p["nat"], p["nat_name"] = nat, F.name(nat)
                     p["seasons"][f"{lg['key']}/{lbl}"] = {"club": r["team"], "pos": r["pos"]}
+
+
+def as_published(people, root=None):
+    """A man known here only from the ABA League's roster who already has a card: his name, flag and size stay as the
+    published card has them, so one man is not spelled two ways. (A full build reads his EuroLeague record itself.)"""
+    want = {i: p for i, p in people.items() if p["source"] == "aba" and not i.startswith(PREFIX["aba"])}
+    root = root or os.path.join(HERE, "..", "..", "public", "intl")
+    for lg in L.LEAGUES.values():
+        if not want or lg["key"] == "aba":
+            continue
+        for lbl in L.season_labels(lg["key"]):               # oldest first: his newest season wins
+            f = os.path.join(root, lg["key"], lbl, "players.json.gz")
+            if not os.path.exists(f):
+                continue
+            with gzip.open(f) as fh:
+                for q in json.load(fh)["players"]:
+                    if q["id"] in want:
+                        want[q["id"]].update({k: q[k] for k in ("name", "nat", "nat_name", "ht", "wt") if q.get(k) is not None})
 
 
 def collect(only_year=None, league=None):
@@ -185,6 +205,7 @@ def collect(only_year=None, league=None):
     for p in people.values():
         p.pop("_yr", None)
     collect_aba(people, seen_country, only_year)
+    as_published(people)
     return people, seen_country
 
 
@@ -353,6 +374,8 @@ def write_xwalk(people, links=None):
             lk = links.get(i) or {}
             for code in [p["code"]] + sorted(c for c, k in el.same_player().items() if p["source"] == "euroleague" and k == p["code"]):
                 w.writerow([p["source"], code, i, lk.get("nba") or "", lk.get("cbb") or "", lk.get("draft") or ""])
+            for code in sorted(c for c, k in crosswalk("aba").items() if k == i and p["source"] != "aba"):
+                w.writerow(["aba", code, i, lk.get("nba") or "", lk.get("cbb") or "", lk.get("draft") or ""])
 
 
 CARRY = os.path.join(ID_OUT, "carry.json")   # in the cloud bundle: verdicts, ages and bio fields; never a birthdate

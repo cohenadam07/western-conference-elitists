@@ -38,11 +38,19 @@ QUAL_POSS_SHORT = 60   # youth tournaments are 4-6 games: 300 possessions left 2
 OUT = os.path.join(SZ.OUT, "positions")
 
 
+# The NBA's Guard, Wing and Big shares when the EuroLeague and EuroCup were cut (positions/euroleague-report.json,
+# shares_target). NBA Savant has since split Big into Forward and Center, so its file can no longer say what share is
+# Big; every league here is cut with the same shares until this page's own positions change.
+SHARES = {"Guard": 0.40041928721174, "Wing": 0.3480083857442348, "Big": 0.25157232704402516}
+
+
 def nba_shares():
     d = json.load(open(os.path.join(SITE, "savant-current.json")))
     pl = d["data"][d["seasons"][0]]["players"]
     from collections import Counter
-    c = Counter(p.get("pos") for p in pl if p.get("pos") in ("Guard", "Wing", "Big"))
+    c = Counter(p.get("pos") for p in pl if p.get("pos") in SHARES)
+    if set(c) != set(SHARES):
+        return dict(SHARES)
     n = sum(c.values())
     return {k: v / n for k, v in c.items()}
 

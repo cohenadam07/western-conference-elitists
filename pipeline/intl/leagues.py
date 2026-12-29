@@ -86,7 +86,7 @@ LEAGUES = {
     "aba": {
         "key": "aba", "name": "ABA League", "short": "ABA", "region": "Adriatic",
         "level": "Top regional league of the former Yugoslavia and its neighbors", "tier": 3,
-        "adapter": "aba", "source_name": "the ABA League's public game pages", "pir_label": "the ABA League's index rating",
+        "adapter": "aba", "source_name": "the ABA League's public game pages", "pir_label": "ABA League's index rating",
         "codes": ["ABA"], "model_family": "aba", "rapm_joint": False, "competition": "ABA",
         "seasons": {"first": 2001, "last": 2026},
         # no shot locations: the league's robots.txt closes the files behind its shooting chart (read Dec 29 2026)

@@ -14,7 +14,7 @@ function vPlayers(){
     var rows=d.players.filter(function(p){return pos==='all'||p.pos===pos;});
     var get=function(p,k){if(k==='name')return p.name;if(k==='team')return teamName(tm,p.team,true);if(k==='min')return minsOf(p);if(k==='gp'||k==='age'||k==='poss')return p[k];var i=ix(k);return i<0?null:valOf(p,i,m);};
     rows=sortBy(rows,srt,get);
-    var buckets=Object.keys(((l.seasons.filter(function(x){return x.season===sn;})[0]||{}).pool_n)||{});
+    var buckets=bucketsOf(l.seasons.filter(function(x){return x.season===sn;})[0]);
     var cols=['pts','ts','ast','reb','usg','pir'].filter(function(k){return ix(k)>=0;});
     var h='<div class="wrap"><h1 class="vtitle">Players</h1><p class="vsub">'+esc(l.name+' '+sn+': '+d.players.length+' players, through '+dshort((seasonInfo(lk,sn)||{}).through))+'. Select a name for his card.</p>'+
       '<div class="ctls">'+leagueCtl(lk,sn)+(buckets.length?ctlWrap('Position',seg('lpos',[['all','All']].concat(buckets.map(function(b){return [b,b];})),pos,'Position')):'')+perCtl()+
@@ -70,9 +70,9 @@ function vTeam(){
     var bins={},zs={},grid=tf.grid_cm||75;
     Object.keys(tf.charts||{}).forEach(function(pid){var c=tf.charts[pid];c.bins.forEach(function(b){var k=b[0]+','+b[1],o=bins[k]||(bins[k]=[b[0],b[1],0,0]);o[2]+=b[2];o[3]+=b[3];});Object.keys(c.z).forEach(function(z){var o=zs[z]||(zs[z]=[0,0]);o[0]+=c.z[z][0];o[1]+=c.z[z][1];});});
     var bl=Object.keys(bins).map(function(k){return bins[k];}),zav=zonePool(d,d.players.filter(function(p){return p.q;})),zk=zoneKeys(d),tot=0;zk.forEach(function(z){tot+=(zs[z]||[0])[0];});
-    h+='<section class="sec">'+sh('Shot chart',d.families&&d.families.shots?sn+' · zones from '+l.pbp_from:'Shot charts start '+l.pbp_from);
+    h+='<section class="sec">'+sh('Shot chart',d.families&&d.families.shots?sn+' · zones from '+l.pbp_from:noShots(l)?'Not tracked':'Shot charts start '+l.pbp_from);
     if(bl.length)h+='<div class="two"><div>'+courtSVG(bl,grid,sn,zav,x.name+' shot chart, '+tot+' located shots')+'<p class="note">Colour: FG% in each square against the whole league’s FG% in that zone. Size: attempts.</p></div><div><div class="tw"><table class="tbl"><thead><tr><th>Zone</th><th class="r">FGM–FGA</th><th class="r">FG%</th><th class="r">Share</th><th class="r">League FG%</th></tr></thead><tbody>'+zk.map(function(z){var a=zs[z]||[0,0],s=BYK[z+'_fg'];return '<tr><td>'+esc(s?s.label:z)+'</td><td class="r">'+a[1]+'–'+a[0]+'</td><td class="r">'+(a[0]?(a[1]/a[0]*100).toFixed(1):'—')+'</td><td class="r">'+(tot?(a[0]/tot*100).toFixed(0)+'%':'—')+'</td><td class="r">'+fx(zav[z],1)+'</td></tr>';}).join('')+'</tbody></table></div></div></div>';
-    else h+='<p class="empty">No located shots on file for '+esc(sn)+'.</p>';
+    else h+='<p class="empty">'+(noShots(l)?esc(noShots(l)):'No located shots on file for '+esc(sn)+'.')+'</p>';
     h+='</section>';
     // lineups, pair matrix, With/Without
     h+='<section class="sec">'+sh('Lineups, pairs and With/Without','Rebuilt from substitutions · from '+l.pbp_from);
@@ -87,13 +87,17 @@ function vTeam(){
     $('#view').innerHTML=h;
   });
 }
-/* Lineups (pipeline/intl/lineups.py, schema 1): ids are the league's person codes without the
-   site prefix; numbers are per 100 possessions. net = raw, adj = luck-adjusted (opponents' threes and
+/* Lineups (pipeline/intl/lineups.py, schema 1): the published file carries WCE ids (build.py _wce_ids), an older one
+   the league's bare person codes, so both are looked up; numbers are per 100 possessions. net = raw, adj = luck-adjusted (opponents' threes and
    free throws at the league rate), est = shrunk toward the team by NBA Savant's k for that size. */
+function lineupMan(e,by,team){
+  if(by[e])return by[e];
+  var id=Object.keys(by).filter(function(k){return k.replace(/^[a-z]+/,'')===e;})[0];
+  return id?by[id]:{id:null,name:(PBY[e]||{}).name||e,team:team};
+}
 function lineupsBlock(lu,by,lk,sn){
   if(!lu||lu.schema==null||!lu.lineups)return '<p class="empty">The lineup file for '+esc(sn)+' is not in the expected shape yet.</p>';
-  var suf={};Object.keys(by).forEach(function(id){suf[id.replace(/^[a-z]+/,'')]=by[id];});
-  var P=function(e){return suf[e]||{id:null,name:e,team:lu.team};};
+  var men0={},P=function(e){return men0[e]||(men0[e]=lineupMan(e,by,lu.team));};
   var nm=function(e){var p=P(e);return p.id?'<a href="'+esc(href({p:p.id,team:null,league:lk,season:sn}))+'">'+esc(p.name)+'</a>':esc(p.name);};
   var short=function(e){var n=P(e).name||e,w=String(n).split(' ');return w.length>1?w.slice(1).join(' '):n;};
   var C={};(lu.cols||[]).forEach(function(k,i){C[k]=i;});
@@ -135,7 +139,7 @@ function vLeaders(){
     var avail=d.stats.filter(function(k){return BYK[k]&&!(d.tracked&&d.tracked[k]===false);});
     var key=avail.indexOf(S.stat)>=0?S.stat:(avail.indexOf('pts')>=0?'pts':avail[0]),i=d.stats.indexOf(key),s=BYK[key];
     var pos=S.lpos||'all',lmin=S.lmin||'q';
-    var buckets=Object.keys(((seasonInfo(lk,sn)||{}).pool_n)||{});
+    var buckets=bucketsOf(seasonInfo(lk,sn));
     var rows=d.players.filter(function(p){if(pos!=='all'&&p.pos!==pos)return false;if(lmin==='q')return p.q;return ok(p.n[i])&&p.n[i]>=+lmin;}).filter(function(p){return ok(valOf(p,i,m));});
     rows.sort(function(a,b){var x=valOf(a,i,m),y=valOf(b,i,m);return s.lower?x-y:y-x;});
     var all=rows.length,show=S.sort==='all'?rows:rows.slice(0,50);

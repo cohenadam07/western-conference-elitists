@@ -246,7 +246,9 @@ def parse_roster(page):
         who = re.search(r'/player/(\d+)/', r)
         c = [_txt(x) for x in _cells(r)]
         if who and len(c) == 7:
-            out.append(_bio(who.group(1), *c[2:]))
+            b = _bio(who.group(1), *c[2:])
+            if b["pos"] or b["ht"] or b["bdate"] or b["nat"]:      # the head coach is listed too, with every column blank
+                out.append(b)
     return out
 
 
@@ -326,6 +328,20 @@ def _sides(page, code):
         if t not in ids:
             ids.append(t)
     return ids[:2]
+
+
+_clubs = {}          # {season code: {three letters: club id}}
+
+
+def _codes(page, code, ids):
+    """The clubs' three-letter codes as the league prints them ("PAR - CZV"), which the site uses as team ids: they show
+    in lists and links. Two clubs of one season with the same letters stop the build rather than become one team."""
+    m = re.search(r'<h1 class="main_title">\s*([A-Z0-9]{2,4}) - ([A-Z0-9]{2,4})\s*</h1>', page)
+    out = m.groups() if m else ids
+    for c, i in zip(out, ids):
+        if _clubs.setdefault(str(code), {}).setdefault(c, i) != i:
+            raise ValueError(f"ABA {code}: clubs {_clubs[str(code)][c]} and {i} are both {c}")
+    return out
 
 
 def _boxes(page):
@@ -475,10 +491,8 @@ def normalize(comp, code, gc, game_row, league, season_label):
     boxes = _boxes(page)
     if len(boxes) != 2 or not boxes[0] or not boxes[1]:
         return None
-    home, away = _sides(page, code)
+    home, away = _codes(page, code, _sides(page, code))
     names = {home: _hidden(page, "home"), away: _hidden(page, "guest")}
-    m = re.search(r'<h1 class="main_title">\s*(\S+) - (\S+)\s*</h1>', page)
-    short = {home: m.group(1), away: m.group(2)} if m else {}
     plays, starters, unknown = _plays(page, home, away)
     players = []
     for tm, rows in zip((home, away), boxes):
@@ -496,14 +510,18 @@ def normalize(comp, code, gc, game_row, league, season_label):
     team_box = {t: {k: float(sum(1 for p in plays if p["team"] == t and not p["eid"] and p["kind"] == k))
                     for k in ("oreb", "dreb", "tov")} for t in (home, away)}
     pts = game_row["score"]
-    for t, want in zip((home, away), pts):          # the calendar, the box and the plays' own points must agree
+    for t, want in zip((home, away), pts):          # the calendar and the box must agree, or the game is left out
         got = sum(p["pts"] for p in players if p["team"] == t)
-        end = plays[-1]["score_home" if t == home else "score_away"] if plays else want
-        if got != want or end != want:
-            print(f"ABA {code} game {gc}: {names[t]} has {want} on the calendar, {got:.0f} in the box score and {end} "
-                  "in the play-by-play; the game is left out", file=sys.stderr)
+        if got != want:
+            print(f"ABA {code} game {gc}: {names[t]} has {want} on the calendar and {got:.0f} in the box score; "
+                  "the game is left out", file=sys.stderr)
             return None
-    teams = {t: {"id": t, "abbr": short.get(t) or t, "name": names[t], "short": names[t], "side": side, "score": sc}
+    ends = (plays[-1]["score_home"], plays[-1]["score_away"]) if plays else pts
+    if tuple(ends) != tuple(pts):                   # the plays miss a basket: the official box counts, the plays do not
+        print(f"ABA {code} game {gc}: {pts[0]}-{pts[1]} on the calendar and in the box score, {ends[0]}-{ends[1]} in the "
+              "play-by-play; the game keeps its box score only", file=sys.stderr)
+        plays = []
+    teams = {t: {"id": t, "abbr": t, "name": names[t], "short": names[t], "side": side, "score": sc}
              for t, side, sc in ((home, "home", pts[0]), (away, "away", pts[1]))}
     return {"gid": f"ABA{code}_{gc}", "id_remaps": {}, "league": league, "season": season_label, "source_season": code,
             "comp": comp, "gamecode": gc, "date": game_row["date"], "home": home, "away": away, "teams": teams,

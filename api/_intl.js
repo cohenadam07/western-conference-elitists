@@ -411,7 +411,7 @@ async function playerCareer({ player, per }) {
   return { text: lines.join('\n'), structured: { player: { id: P0.id, name: c.name, nationality: c.nat, nationality_iso: c.iso, under_18: !!c.minor, links }, per, seasons, notes: [within], data_through: day(idx.through), source: SOURCE } }
 }
 
-const SPLIT_LABEL = { home: 'home', away: 'away', regular: 'regular season', playin: 'play-in', playoffs: 'playoffs', finalfour: 'Final Four', vs_top_half: 'vs top-half teams (by adjusted net)' }
+const SPLIT_LABEL = { home: 'home', away: 'away', regular: 'regular season', second: 'second stage', playin: 'play-in', playoffs: 'playoffs', finalfour: 'Final Four', vs_top_half: 'vs top-half teams (by adjusted net)' }
 async function playerSplits({ player, league, season, per }) {
   if (!PERS.includes(per)) throw new SavantError('per is 75, 100 or 40 (minutes).')
   const { L, row, P } = await loadPlayer(player, league, season)

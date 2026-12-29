@@ -16,15 +16,17 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from intl import cloud_intl as CI  # noqa: E402
 from intl import crosswalk as X  # noqa: E402
+from intl import flags as F  # noqa: E402
 from intl import identity as ID  # noqa: E402
 from intl import leagues as L  # noqa: E402
+from intl import positions as P  # noqa: E402
 from intl import rebuild as R  # noqa: E402
 from intl import season as SZ  # noqa: E402
 from intl.sources import aba  # noqa: E402
 
 HEAD = ["", "Min", "Pts", "%", "M", "A", "%", "M", "A", "%", "M", "A", "%", "D", "O", "T", "Ass", "St", "To", "Fv", "Ag",
         "Cm", "Rv", "Paint", "2ndCh", "FstBr", "+/-", "Val"]
-HOME, AWAY = "91", "101"
+HOME, AWAY = "HOM", "AWY"
 
 
 def link(n):
@@ -62,8 +64,8 @@ def page(gc=7, sez=25, score_two=2, extra=(), head=HEAD):
                   + "</tbody></table>" for v in q.values())
     hid = "".join(f'<input type="hidden" value="{v}" id="match_data_{k}">'
                   for k, v in (("id", gc), ("sez", sez), ("lea", 1), ("home", "Home Club"), ("guest", "Away Club")))
-    return (f"{hid}<h1 class=\"main_title\">HOM - AWY</h1><table class='fake_table'></table><a href='/team/{HOME}/{sez}/1/h/'>"
-            f"</a><a href='/team/{AWAY}/{sez}/1/a/'></a><div id=\"Boxscore\">{tab}</div>{pbp}")
+    return (f"{hid}<h1 class=\"main_title\">HOM - AWY</h1><table class='fake_table'></table><a href='/team/91/{sez}/1/h/'>"
+            f"</a><a href='/team/101/{sez}/1/a/'></a><div id=\"Boxscore\">{tab}</div>{pbp}")
 
 
 ROW = {"gameCode": 7, "played": True, "score": (7, 2), "date": "2025-10-06", "round": "ROUND 1", "phase": "RS"}
@@ -174,8 +176,10 @@ class Game(unittest.TestCase):
         with mock.patch("sys.stderr"):
             self.assertIsNone(read(page(score_two=3)))                     # the box has two points more
             self.assertIsNone(read(page(), dict(ROW, score=(9, 2))))      # the calendar has
-            self.assertIsNone(read(page().replace("made 2 points (layup)", "missed 2 points (layup)")))      # the plays do
-        self.assertIsNotNone(read(page()))
+            short = read(page().replace("made 2 points (layup)", "missed 2 points (layup)"))
+        # the plays miss a basket the box and the calendar both have: his points count, the plays are not used
+        self.assertEqual((short["plays"], sum(p["pts"] for p in short["players"])), ([], 9))
+        self.assertTrue(read(page())["plays"])
 
     def test_a_slip_in_the_printed_score_is_not_copied(self):
         g = read(page().replace("07:00 4 : 2", "07:00 4 : 1"))
@@ -204,7 +208,24 @@ class People(unittest.TestCase):
     def test_a_roster_row(self):
         got = aba.parse_roster(roster((5, "Uroš Example", "Power Forward", "205", "03.04.2001", "SRB"), (6, "No Date", "", "", "00.00.0000", "")))
         self.assertEqual(got[0], {"code": "5", "name": "Uroš Example", "pos": "Forward", "ht": "205", "bdate": "2001-04-03", "nat": "SRB"})
-        self.assertEqual((got[1]["pos"], got[1]["ht"], got[1]["bdate"], got[1]["nat"]), (None, None, None, None))
+        self.assertEqual(len(got), 1)                      # every column blank: the head coach
+
+    def test_two_clubs_never_share_a_code(self):
+        with mock.patch.object(aba, "_clubs", {}):
+            self.assertEqual(read(page())["home"], "HOM")
+            with self.assertRaises(ValueError):
+                read(page().replace("/team/91/", "/team/55/"))
+
+    def test_country_codes(self):
+        self.assertEqual([F.iso(F.from_iso3(c)) for c in ("HRV", "SVN", "SRB", "NGA", "NER", "DEU")], ["hr", "si", "rs", "ng", "ne", "de"])
+        self.assertIsNone(F.from_iso3("XXX"))
+        self.assertTrue(all(v in F.MAP and k not in F.MAP for k, v in F.ISO3.items()))
+
+    def test_every_league_is_cut_with_the_same_position_shares(self):
+        """NBA Savant split Big into Forward and Center: the shares must not follow it into a missing bucket."""
+        share = P.nba_shares()
+        self.assertEqual(set(share), {"Guard", "Wing", "Big"})
+        self.assertAlmostEqual(sum(share.values()), 1, 6)
 
     def test_a_changed_roster_table_stops_the_reader(self):
         with self.assertRaises(ValueError):

@@ -189,8 +189,10 @@ def season_frame(league, lbl, people, model, rapm_mod, links):
     shots = A.load(league, lbl, "shots") or []
     fit = Z.fit(shots, lbl) if shots else None
     fam = families(gates, fit)
-    t, raw = A.player_table(league, lbl, gt=False, df=df, shots=shots if fam["shots"] else None)
-    t_all, raw_gt = A.player_table(league, lbl, gt=True, df=df, shots=shots if fam["shots"] else None)
+    # a league with no shot locations still has its plays: who made it, whether a pass is credited
+    use = shots if fam["shots"] or (fam["pbp"] and L.LEAGUES[league].get("shots_from") is None) else None
+    t, raw = A.player_table(league, lbl, gt=False, df=df, shots=use)
+    t_all, raw_gt = A.player_table(league, lbl, gt=True, df=df, shots=use)
     method = AJ.chosen()
     adj_vals, sched = AJ.values(league, lbl, method=method, gt=False)
     pos = P.load(league, lbl)
@@ -463,7 +465,7 @@ def team_files(league, lbl, out, people):
         splits = {}
         sp_defs = {
             "home": g.home.astype(bool), "away": ~g.home.astype(bool),
-            "regular": g.phase.isin(["RS"]), "playin": g.phase.isin(["PI"]),
+            "regular": g.phase.isin(["RS"]), "second": g.phase.isin(["TS", "PT"]) & (league == "aba"), "playin": g.phase.isin(["PI"]),
             "playoffs": g.phase.isin(["PO", "QF", "SF", "F"]), "finalfour": g.phase.isin(["FF"]),
             "vs_top_half": g.opp.isin(top_half),
         }
@@ -611,7 +613,9 @@ def drops_of(sf):
         elif not fam["court"]:
             d.append(f"lineups, on/off and RAPM dropped: five on the floor in {pc('five')} of team-games and stint "
                      f"minutes within a minute of the box on {pc('minutes')} of player-games (the gates are 95%)")
-        if not fam["shots"]:
+        if not fam["shots"] and L.LEAGUES.get(g.get("league"), {"shots_from": 0})["shots_from"] is None:
+            d.append("shot locations not tracked: the league does not open them")
+        elif not fam["shots"]:
             d.append("shot maps dropped: the season's coordinates failed the zone fit")
         if no_seconds(g):
             d.append("transition share of shots not tracked: the feed's clock has whole minutes only")
@@ -786,6 +790,7 @@ def index_file(pubs, metas, country_counts):
                                               "default_pool", "pools", "publish", "terms")}
                        | {"phases": l.get("phases"), "box_from": L.label(l["box_from"]) if l.get("box_from") is not None else None,
                           "pbp_from": L.label(l["pbp_from"]) if l.get("pbp_from") is not None else None,
+                          "shots_from": L.label(l["shots_from"]) if l.get("shots_from") is not None else None,
                           "seasons": seasons, "top_nat": top_nat})
     published = [x for x in leagues if x["publish"] and x["seasons"]]
     through = max((s["through"] for x in published for s in x["seasons"] if s["through"]), default=None)

@@ -135,7 +135,11 @@ function defLeague(){var l=IDX.leagues.filter(function(x){return x.seasons&&x.se
 function curLeague(){return S.league&&LG[S.league]&&LG[S.league].seasons.length?S.league:defLeague();}
 function curSeason(k){var ss=seasonsOf(k);return ss.indexOf(S.season)>=0?S.season:ss[0];}
 function yr(sn){return parseInt(String(sn).slice(0,4),10);}
+/* a season's position buckets, smallest men first whatever order the file has them in */
+function bucketsOf(info){var o=['Guard','Wing','Big'],n=(info||{}).pool_n||{};return Object.keys(n).sort(function(a,b){return o.indexOf(a)-o.indexOf(b);});}
 function familyStart(l,fam){return fam==='box'?l.box_from:l.pbp_from;}
+/* a league whose shot locations are never ours to show (index.json shots_from null): the sentence that says so */
+function noShots(l){return l&&l.shots_from===null?'The '+l.name+' does not open its shot locations, so there is no shot chart and no zone stat for it.':'';}
 function teamName(tm,code,short){var t=tm&&tm[code];return t?(short?(t.short||t.name):t.name):code;}
 function teamsMap(k,sn){return load(k+'/'+sn+'/teams').then(function(t){var m={};(t.teams||[]).forEach(function(x){m[x.team]=x;});return {file:t,by:m};}).catch(function(){return {file:null,by:{}};});}
 

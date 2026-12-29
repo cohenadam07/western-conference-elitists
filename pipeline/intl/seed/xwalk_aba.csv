@@ -1,0 +1,293 @@
+source_person_id,wce_intl_id,rule,name
+811,elLMG,name,Boban Marjanović
+819,el003514,name,Zoran Dragić
+935,elLEM,name,Leon Radošević
+960,el002740,name,Vladimir Mihailović
+1076,el002822,name,Dragan Milosavljević
+1146,el003538,name,Miralem Halilović
+1175,el003515,name,Edo Murić
+1178,el000956,name,Danilo Anđušić
+1190,el004866,name,Nikola Kalinić
+2034,el003458,name,Davis Bertans
+2046,el004222,name,Alen Omić
+2077,el003452,name,Jaka Blažič
+2083,el005942,name,Nemanja Dangubić
+2096,el003288,name,Žiga Dimec
+2101,el002661,name,Klemen Prepelič
+2102,el004055,name,Matic Rebec
+2112,el002551,name,Danilo Nikolić
+2125,el003940,name,Jovan Novak
+2151,el003177,name,Jakov Mustapić
+2198,el004546,name,Paolo Marinelli
+2203,el004401,name,Lovro Mazalin
+2312,el003269,name,Nikola Rebić
+2321,el003712,name,Đoko Šalić
+2334,el005573,name,Vojislav Stojanović
+2335,el004720,name,Stefan Lazarević
+2340,el005867,name,Blaž Mahkovic
+2357,el004551,name,Karlo Žganec
+2359,el004058,name,Ognjen Jaramaz
+2369,el004761,name,Vanja Marinković
+2415,el004712,name,Markus Lončar
+2434,el005683,name,Aleksa Radanov
+2474,el005633,name,Novak Musić
+2481,el006561,name,Aleksa Ilić
+2482,el006566,name,Andrija Slavković
+2495,el005618,name,Boriša Simanić
+2496,el015049,name,Darko Talić
+2502,el006540,name,Džanan Musa
+2504,el003704,name,Adin Vrabac
+2525,el006240,name,Uroš Plavšić
+2535,el007960,name,Dejan Davidovac
+2540,el004007,name,Ognjen Dobrić
+2544,el005615,name,Marko Radovanović
+2560,el014847,name,Emir Hadžibegović
+2562,el005357,name,Zoran Nikolić
+2594,el007398,name,Petar Popović
+2618,el005461,name,Lovro Buljević
+2627,el005637,name,Nikola Tanasković
+2630,el006023,name,Darko Bajo
+2633,el006988,name,Antonio Jordano
+2640,el011964,name,Dalibor Ilić
+2667,el006981,name,Stefan Momirov
+2668,el006977,name,Stefan Đorđević
+2669,el006985,name,Aleksa Uskoković
+2708,el004573,name,Aleksandar Lazić
+2711,el003264,name,Nikola Jovanović
+2746,el014840,name,Dušan Beslać
+2810,el007977,name,Strahinja Gavrilović
+2853,el013258,name,Mateo Drežnjak
+2860,el010551,name,Marko Jeremić
+2898,el011261,name,Gregor Glas
+2922,el006960,name,Sandro Antunović
+2928,el007743,name,Ranko Simović
+2931,el007736,name,Arijan Lakić
+2937,el008344,name,Nikola Manojlović
+2943,el007641,name,Lovro Gnjidić
+2957,el009432,name,Miha Cerkvenik
+2982,el007667,name,Luka Cerovina
+2983,el006953,name,Igor Drobnjak
+2989,el008289,name,Marko Kljajević
+2991,el007670,name,Aleksandar Langović
+3006,el010664,name,Balša Živanović
+3036,el008345,name,Marko Pavićević
+3049,el009392,name,Rok Radović
+3051,el009396,name,Matej Bošnjak
+3091,el005793,name,Bandja Sy
+3109,el010451,name,Luka Ašćerić
+3124,el003703,name,Aleksej Nikolić
+3152,el008325,name,Kenan Kamenjaš
+3158,el006967,name,Vojin Ilić
+3168,el004466,name,Amar Gegić
+3203,el013262,name,Bine Prepelič
+3215,el004716,name,Edin Atić
+3241,el009985,name,Noa Svoboda
+3281,el008293,name,Mihailo Mušikić
+3316,el009433,name,Robert Jurković
+3317,el009431,name,Žiga Daneu
+3336,el008307,name,Lazar Stefanović
+3361,el014031,name,Kosta Kondić
+3362,el009389,name,Renato Serdarušić
+3424,el009451,name,Uroš Šikanić
+3434,el009048,name,Codi Miller-McIntyre
+3444,el009896,name,Dušan Miletić
+3483,el010901,name,Zoran Vučeljić
+3512,el009428,name,Đorđe Topolović
+3548,el010262,name,Nikola Đurišić
+3551,el009380,name,Petar Kovačević
+3583,el010327,name,Nikola Šaranović
+3653,el011194,name,Filip Petrušev
+3717,el006230,name,Nikola Popović
+3737,el012630,name,Fletcher Magee
+3750,el010307,name,Đorđije Jovanović
+3755,el014029,name,Ebuka Izundu
+3783,el011572,name,Đorđe Ćurčić M.
+3797,el010779,name,Marko Vukčević
+3799,el010977,name,Aleksa Milenković
+3819,el009536,name,Filip Anđušić
+3826,el010986,name,Lazar Gačić
+3833,el011345,name,Bogoljub Marković
+3857,el003983,name,Aleksa Avramović
+3860,el008275,name,Boris Tišma
+4001,el011686,name,Ognjen Radošić
+4020,el011347,name,Andrej Mušicki
+4021,el011344,name,Asim Đulović
+4061,el012348,name,Niko Šare
+4064,el012347,name,Manuel Dundović
+4065,el012350,name,Toni Torbarina
+4141,el013943,name,Daron Fatts Russell
+4181,el007632,name,Mario Nakić
+4257,el007947,name,Luca Vildoza
+4260,el012436,name,Ognjen Srzentić
+4261,el012437,name,Abdramane Siby
+4264,el011713,name,Ognjen Nikolić
+4300,el012834,name,Žak Smrekar
+4323,el012911,name,Petar Ostojić
+4346,el012909,name,Aleksandar Vojinović
+4397,el011375,name,Savo Drezgić
+4403,el011688,name,Urban Kroflič
+4412,el014094,name,Stefan Miljenović
+4418,el009390,name,Vito Kučić
+4423,el009035,name,Joel Bolomboy
+4431,el012606,name,McKinley Wright IV
+4486,el012864,name,Borna Katanović
+4503,el012947,name,Petar Radović
+4505,el009446,name,Dušan Radosavljević
+4530,el012044,name,Yago Dos Santos
+4591,el012096,name,Bruno Caboclo
+4661,el012910,name,Pavle Bačko
+4664,el012903,name,Vuk Danilović
+4665,el012444,name,Andrej Lučić
+4694,el012827,name,Tarik Hrelja
+4705,el013009,name,Marko Tofoski
+4722,el012812,name,Derin Can Ustun
+4724,el003042,name,Rašid Mahalbašić
+4741,el012801,name,Javonte Smart
+4769,el011150,name,Rasheed Sulaimon
+4772,el004639,name,David Škara
+4780,el012920,name,Aleksa Stanojević
+4781,el013256,name,Juwan Morgan
+4784,el014035,name,Nate Mason
+4787,el003527,name,Awudu Abass
+4799,el006760,name,Isaac Bonga
+4800,el012167,name,Mitar Bošnjaković
+4801,el012720,name,Sterling Brown
+4804,el008232,name,Aleksej Pokuševski
+4805,el011981,name,Tyrique Jones
+4806,el013370,name,Duane Washington
+4807,el013369,name,Carlik Jones
+4907,el013855,name,Umoja Adeyemi Gibson
+5006,el012948,name,Aleksej Nedeljković
+5023,el012825,name,Lazar Rakočević
+5024,el012822,name,Vuk Ivelja
+5025,el013676,name,Tomislav Vuckovic
+5027,el013548,name,Marko Popović
+5028,el012943,name,Uroš Mijailović
+5053,el008923,name,Jerry Franck Boutsiele
+5072,el013247,name,Oleksandr Kovliar
+5073,el003840,name,Axel Bouteille
+5074,el013363,name,Jordan Nwora
+5076,el012201,name,Chima Moneke
+5077,el011982,name,Semi Ojeleye
+5080,el012795,name,Justin Anderson
+5085,el015254,name,Sukhmail Mathon
+5087,el011396,near,Nikolaos Chougkaz
+5089,el013857,name,Luka Brajković
+5091,el012116,name,Luigi Suigo
+5092,el009183,name,Vuk Radojičić
+5094,el014185,name,Nighael Ceaser
+5096,el013300,name,Javon Anthony Bess
+5097,el014886,name,Breein Tyree
+5099,el012745,name,Jabari Parker
+5100,el010581,name,Dylan Osetkowski
+5105,el013856,name,Joseph Girard III
+5109,el014007,name,Shake Milton
+5110,el013311,name,Keondre Kennedy
+5112,el013927,name,Mitchell Creek
+5113,el015095,name,Chase Audige
+5115,el013514,name,Nathan Mensah
+5116,el013251,name,Trey Woodbury
+5117,el013396,name,Skylar Mays
+5118,el014028,name,Devonte' Graham
+5119,el014836,name,Enoch Boakye
+5122,el006598,name,Olivier Hanlan
+5130,el007604,name,Simas Jarumbauskas
+5134,el002875,name,Ben-Avi-Albert Altit
+5136,el013303,name,Darius Paul Miron
+5137,el011286,name,Dwayne Lee Bacon JR
+5139,el013926,name,Iverson Latrell Molinar Jones
+5140,el013854,name,James Thompson
+5141,el011214,name,Jasiel Rivero Fernandez
+5142,el006546,name,Jeffery Matthew Taylor
+5143,el012617,name,Jequan Demonte Lewis
+5144,el011797,name,Karel Guzman Abreu
+5149,el013858,name,Maks Ciperle
+5152,el012796,name,Mfiondu Tshimanga Kabengele
+5154,el011801,name,Patrick Neal Richard II
+5156,el013399,name,Radu-Andrei Cepoi
+5157,el012684,name,Tudor-Alexis Petric
+5183,el011305,name,Tyson Gregory Carter
+5200,el014841,name,Jalyn Zacchae´US McCreary
+5203,el013973,name,Thomas Joseph Patrick Kennedy
+5213,el013063,name,Cameron Toussaint Selidji Houindo
+5226,el002968,name,Sertaç Şanli
+5229,el012459,name,Matija Tomašević
+5231,el014286,name,Đorđe Lilić
+5234,el008302,name,Leon Bulić
+5240,el006602,name,Tekele Mozet Cotton
+5255,el012997,name,Miikka Muurinen
+5256,elLCZ,name,Donatas Motiejunas
+5263,el014141,name,Taran Jet Armstrong
+5282,el001694,name,Saulius Kulvietis
+5290,el013667,name,Bruno Fernando
+5291,el014163,name,Jared Butler
+5310,el013703,name,Luka Roganović
+5314,el014196,name,Ognjen Simjanovski
+5325,el014166,name,William Gerald Scott McNair Jr
+5353,el015395,name,Uroš Stjepanović
+5381,el013787,name,Petar Bjelica
+5440,el009918,name,Lautaro Tomas Lopez
+5446,el012093,name,Kasey Juwan Shepherd
+5448,el015167,name,Kyrell Luc
+5449,el012077,name,Alfonso Roy Plummer Torres
+5452,el014177,near,Matthew Richard Ryan
+5453,el011320,name,D'Mitrik Alexander Trice
+5457,el009126,name,Krišs Helmanis
+5466,el014213,name,Cameron Payne
+5467,el011943,name,Ivan Tkachenko
+5469,el011358,name,Filip Malešević
+5470,el015051,name,Alija Islamović
+5473,el009733,name,Tonye Frank Jekiri
+5474,el014222,name,Matthew Christopher Hurt
+5495,el013925,name,Jared Listren Coleman-Jones
+5536,el006482,name,David Kramer
+5537,el011202,name,Marial Shayok
+5549,el007533,name,Tomáš Pavelka
+5554,el006739,name,Alessandro Pajola
+5567,el014027,name,Mamadi Diakite
+5581,el012365,name,Vit Hrabar
+5582,el013898,name,Vincent Trevon Mitchell
+5608,el012003,name,Anthony Dewayne Cowan
+5617,el014843,name,Christian Angelo Bishop
+5623,el014731,name,Davion Dee Lee O'Neal Mintz
+5624,el015107,name,Deandre Gholston
+5626,el009664,name,Derek Xavier Willis
+5629,el014742,name,Ethan Ivan Thompson
+5635,el004711,name,Ivan Vučić
+5637,el013248,name,James Alton Banks III
+5640,el014850,name,Jayce Ryback Johnson
+5643,el004194,name,Joffrey Stephane Morgan Lauvergne
+5644,el011157,name,Johnathan Landus Motley Harvey
+5645,el014849,name,Jordan Dewaine Gainey
+5647,el013276,name,Justin Edward Smith
+5650,el010390,name,Kevarrius Keshawn Hayes
+5651,el014030,name,Khalif Malik Battle
+5652,el007729,name,Kristian Kullamäe
+5653,el011924,name,Kyle Lindsay Allman
+5654,el014009,name,Lamar Brandon Stevens
+5657,el012461,name,Luca-Ionuț Illés
+5658,el013105,name,Lucas Nzambi Maniema
+5662,el014844,name,Malcolm Alexander Hill
+5682,el013920,name,Noah Arthur Kirkwood
+5686,el014838,name,Otis Antoine Livingston Jr
+5687,el014728,name,Patrick O'Neal Baldwin Jr
+5696,el014194,name,Ross Anthony Williams
+5698,el015052,name,Ryan Andrew Hawkins
+5700,el015047,name,Shawn O Neal Pipes JR
+5708,el010304,name,Stefan Todorović
+5723,el015106,name,Marcus Dane Domask
+5727,el015181,name,Reginald Jordan Perry
+5728,el009911,name,Gary Browne Ramirez
+5731,el011212,name,"Elie-Franck, Rey Okobo"
+5732,el011231,name,Jaron Samuel Blossomgame
+5734,el001133,name,Tornike Shengelia
+5737,el008855,name,Thomas Ryan Walkup
+5741,el005553,name,Rihards Lomažs
+5757,el015397,name,Antonio Dudley Reeves
+5759,el015396,name,Christian Junior Koloko Kamdeu
+5762,el015400,name,Robert Christopher Franks
+5763,el015407,name,Leland James Larry Walker
+5765,elJUJ,near,Marcelo Tieppo Huertas
+5767,el012163,name,Kyllian Charles Michee
+5768,el014604,name,Besir Briant
+5776,el003540,name,Ilimane Diop Gaye

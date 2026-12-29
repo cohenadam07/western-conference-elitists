@@ -205,6 +205,7 @@ def rates(t):
         r["mid_freq"] = _r(t.get("smid_a", 0) + t.get("lmid_a", 0), t.n_loc, 100)
         r["tr_freq"] = _r(t.get("fb", 0), t.get("n_ord", 0), 100)
         r["sdist"] = _r(t.get("dist", 0), t.n_loc)
+    if "fgm_pbp" in t:                     # from the plays alone: a league with no shot locations has these too
         r["uast"] = _r(t.get("uast_m", 0), t.pbp_poss)
         r["three_ast"] = _r(t.get("ast3", 0), t.get("fg3m_pbp", 0), 100)
     return r
