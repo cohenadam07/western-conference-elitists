@@ -16,7 +16,7 @@ from scipy.special import ndtr
 
 Q = [1.198, 15.6302, .4627, 1.4447, .8579]           # s0, s1, a, b, c: seed-like, not refitted during a season
 FROM = 2025
-COLS = ["gid", "date", "home", "away", "hp", "ap", "ot", "drama", "low", "down", "left", "in_ot", "changes"]
+COLS = ["gid", "date", "home", "away", "hp", "ap", "ot", "drama", "low", "down", "left", "period", "changes"]
 BACK = 10                                            # a comeback: down at a point where even an equal team would be under 10%. A long shot falling behind early is an upset
 SHOW = 100                                           # games in each list
 
@@ -43,7 +43,7 @@ def states(season):
         k = [d["cols"].index(c) for c in ("gid", "period", "start", "end", "first_action", "pts", "margin")]
         p += [[str(d["team"]), *(r[i] for i in k)] for r in d["rows"]]
     p = pd.DataFrame(p, columns=["team", "gid", "period", "start", "end", "first", "pts", "own"])
-    p = p[p.gid.isin(g.index) & p.gid.isin(mu)].copy()
+    p = p[p.gid.isin(g.index) & p.gid.isin(mu) & ~((p.start == 0) & (p.pts == 0))].copy()              # nobody has a chance to score with no time left
     p["ball"] = np.where(p.team == p.gid.map(g.home), 1, -1)
     by = ["gid", "period", "start", "end", "first"]
     p = p.sort_values([*by, "ball"], ascending=[True, True, False, False, False, False], kind="stable").reset_index(drop=True)
@@ -73,7 +73,7 @@ def games(season):
         j, s = int(w[:-1].argmin()), np.sign(np.r_[m, x.fin.iloc[0]])
         s = s[s != 0]
         out.append([i, o.date.strftime("%Y-%m-%d"), o.home, o.away, int(o.home_pts), int(o.away_pts), int(o.ot), round(float(np.abs(np.diff(p)).sum()), 2), round(100 * float(w[j]), 2),
-                    int(-m[j] if won else m[j]), int(x.left.values[j]), int(x.period.values[j] > 2), int((np.diff(s) != 0).sum()), 100 * float(chance(-abs(m[j]), x.left.values[j], 0, 0.)) if (m[j] < 0) == won else 100.])
+                    int(-m[j] if won else m[j]), int(x.left.values[j]), int(x.period.values[j]), int((np.diff(s) != 0).sum()), 100 * float(chance(-abs(m[j]), x.left.values[j], 0, 0.)) if (m[j] < 0) == won else 100.])
     return pd.DataFrame(out, columns=COLS + ["even"])
 
 

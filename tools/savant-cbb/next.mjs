@@ -273,3 +273,9 @@ test('is my lead safe: the counts are whole and match the chance', () => {
   for (const [t, m, n, won] of big) near(100 * won / n, 100 * winChance(D.q, m, t, 0, 0), 9, `up ${m} with ${t}s left`)   // whoever they played, so a little off the even-teams chance
   assert.deepEqual(D.rows.find((r) => r[0] === 300 && r[1] === 10).slice(2), [326, 316])
 })
+
+test('a game’s page says 100% only at the final horn, and names a time the way it was', () => {
+  const { wpT, whenOf } = page('function num(', '\nfunction ini(', [], 'num') && new Function('num', html.slice(html.indexOf('function wpT('), html.indexOf('/* every man\'s score')) + '\nreturn {wpT,whenOf}')((v, d) => v.toFixed(d ?? 1))
+  assert.deepEqual([wpT(1), wpT(.99999), wpT(0), wpT(1, true), wpT(0, true), wpT(.655), wpT(.004)], ['>99.9%', '>99.9%', '<0.1%', '100%', '0%', '66%', '0.4%'])
+  assert.deepEqual([[1, 1200], [2, 1200], [1, 43], [2, 6], [3, 87], [4, 41]].map(([per, start]) => whenOf({ per, start })), ['at the tip', 'at half time', 'with 0:43 left in the first half', 'with 0:06 left', 'with 1:27 left in overtime', 'with 0:41 left in overtime 2'])
+})

@@ -335,7 +335,7 @@ class Morning(unittest.TestCase):
     def test_wild(self):
         """Fresno State 98, UNLV 96 (Feb 3, 2026): down 5 with 6 seconds left and won in regulation, read off ESPN's play-by-play order."""
         a = W.games("2025-26").set_index("gid").loc["401828930"]
-        self.assertEqual((a.hp, a.ap, a.ot, a.down, a.left, a.in_ot), (98, 96, 0, 5, 6, 0))
+        self.assertEqual((a.hp, a.ap, a.ot, a.down, a.left, a.period), (98, 96, 0, 5, 6, 2))
         d, now = self.docs["wild"], self.here
         self.assertEqual(W.gate(d, d, now), [])
         for k, v in (("games", 5), ("typical", 9), ("under5", [d["games"] // 5, d["games"]]), ("wildest", d["wildest"][::-1]), ("comebacks", d["wildest"])):

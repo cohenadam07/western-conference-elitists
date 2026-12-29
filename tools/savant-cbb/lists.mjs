@@ -39,12 +39,13 @@ test('three tabs, and the tabs inside them, in order', () => {
 })
 
 test('every address that was public still opens a page, and an address that moved is sent on', () => {
-  for (const [h, f] of [['ratings', 'vRatings'], ['best-seasons', 'vSeasons'], ['ratings/why', 'vWhy'], ['leaders', 'vLeaders'], ['compare', 'vCompare'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['predictions/march', 'vMarch'], ['risers', 'vRisers'], ['predictions/big-games', 'vBig']]) {
+  for (const [h, f] of [['ratings', 'vRatings'], ['best-seasons', 'vSeasons'], ['ratings/why', 'vWhy'], ['leaders', 'vLeaders'], ['compare', 'vCompare'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['predictions/march', 'vMarch'], ['risers', 'vRisers']]) {
     assert.ok(html.includes(`else if(h==='${h}')p=${f}();`), h)
     assert.ok(html.includes(`function ${f}(`), f)
   }
+  assert.ok(html.includes("else if(h==='predictions/big-games'||h.indexOf('predictions/big-games/')===0)") && html.includes('p=vBig();}') && html.includes('function vBig('), 'Big games, and each list on it by its own address')
   assert.deepEqual(MOVED, { 'top-20': 'best-seasons', 'all-savant': 'best-seasons' })
-  assert.ok(html.includes("if(MOVED[h]){h=MOVED[h];history.replaceState(null,'','#'+h);}"))
+  assert.ok(html.includes("if(MOVED[h]){h=MOVED[h];history.replaceState(history.state,'','#'+h);}"))
   assert.deepEqual(Object.keys(TV), TABS.teams.map((t) => t[0]), 'every tab of Teams has its numbers')
   assert.ok(['cbb.prtg', 'cbb.value'].every((k) => html.includes(`<wce-why k="${k}"></wce-why>`)), 'both lists have the light bulb')
   assert.ok(html.includes('href="#ratings/why"') && html.includes('class="back" href="#ratings"'), 'Why it matters can be reached, and left')

@@ -34,6 +34,7 @@ Said and happened, 2026-27, by tens: 3 and 3, 15 and 16, 25 and 27, 35 and 36, 4
 Fell under 5% and won: 227 of 5,583 (4.1%) in 2025-26, 70 of 2,149 (3.3%) in 2026-27.
 A comeback on the page: the winner was behind, at a point where even an equal team would be under 10%. A long shot that falls behind early is an upset.
 **Leads** (`leads.py`), every leader by 1 to 25 at 13 times on the clock in both seasons, said and won: 55.5 and 57.2, 65.4 and 64.7, 75.2 and 74.5, 85.2 and 84.1, 92.6 and 92.2, 97.3 and 97.3, 99.9 and 99.9.
+Round six: a possession that begins at 0:00 and scores nothing is no longer a move (it made a few swings too big). 2025-26's wildest game is now 401820641; a normal game is still 3.2 and 2.5. The page calls a lead safe when the number it shows is 95%, so between even teams it says 18 at the half, 13 with 10:00 left, 10 with 5:00, 6 with 2:00 and 5 with 1:00 (the table below asks for 95.0% exactly).
 
 ### 1a. Is my lead safe? (`safe-leads.json`)
 Chance to win between even teams, and what really happened in both seasons to every leader (all matchups):

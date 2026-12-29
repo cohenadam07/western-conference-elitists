@@ -91,7 +91,7 @@ function portalOf(D,r,sn,d,byId){
 }
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-bview],[data-kview],[data-rfresh],[data-shv]');if(!t)return;var d=t.dataset;S.rmore=null;
-  if(d.bview)S.bview=d.bview;if(d.kview)S.kview=d.kview;if(d.rfresh)S.rfresh=d.rfresh;if(d.shv)S.shv=d.shv;
+  if(d.bview){S.bview=d.bview;lastHash='predictions/big-games'+(BW[d.bview]?'/'+d.bview:'');history.replaceState(history.state,'','#'+lastHash);}if(d.kview)S.kview=d.kview;if(d.rfresh)S.rfresh=d.rfresh;if(d.shv)S.shv=d.shv;
   render();
 });
 
@@ -163,7 +163,7 @@ function vBuild(r,sn,d,byId){
 }
 /* how close it came on this team, every finished season (research/cbb-next/roster/past.py) */
 /* the address always holds the roster on the page, so a reload or a copied address brings it back */
-function rbAddr(){S.rbh=rbWrite(RBD.D,S.rb);lastHash='team-'+RBD.team+'/'+IDX.current+'/build'+(S.rbh?'/'+S.rbh:'');history.replaceState(null,'','#'+lastHash);}
+function rbAddr(){S.rbh=rbWrite(RBD.D,S.rb);lastHash='team-'+RBD.team+'/'+IDX.current+'/build'+(S.rbh?'/'+S.rbh:'');history.replaceState(history.state,'','#'+lastHash);}
 function rbPast(Q,r){
   var L=Q&&Q.teams[r.id];if(!L||L.length<3)return '';
   var v=[].concat.apply([],L.map(function(x){return [x[1],x[2]];})),lo=Math.min.apply(null,v)-2,hi=Math.max.apply(null,v)+2,at=function(x){return (100*(x-lo)/(hi-lo)).toFixed(1);},miss=L.reduce(function(s,x){return s+Math.abs(x[2]-x[1]);},0)/L.length;

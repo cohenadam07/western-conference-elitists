@@ -552,10 +552,21 @@ function ctlKey(el){
 }
 /* the skeleton for the page being opened (public/wce-load.js) */
 function waiting(h){var k=/^player-/.test(h)?['head bars*2','Loading the player']:/^team-/.test(h)?['head tiles rows','Loading the team']:/^ratings/.test(h)?['title rows*2','Loading the player ratings']:h==='best-seasons'?['title rows*2','Loading the best seasons']:/^predictions/.test(h)?['title tabs cards','Loading the predictions']:['title rows*2','Loading '+(/^teams/.test(h)?'every team':h==='leaders'?'the leaders':'the latest season')];return '<wce-loading kind="'+k[0]+'" label="'+k[1]+'">Loading…</wce-loading>';}
+/* Back and forward return a reader to where they were: how far down, and how much of a list was open. Each stop in the browser's
+   history gets a number, and SPOTS remembers the page under it. A link to somewhere new starts at the top. */
+var SPOTS={},spot=null;
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+window.addEventListener('scroll',function(){if(spot!=null&&(location.hash||'#home').slice(1)===lastHash)SPOTS[spot].y=window.scrollY;},{passive:true});
+function turnTo(){
+  if(spot!=null){SPOTS[spot].rmore=S.rmore;SPOTS[spot].tmore=S.tmore;}
+  var k=history.state&&history.state.spot,was=k&&SPOTS[k]&&k!==spot?SPOTS[k]:null;
+  if(!was){k=Date.now()+Math.random();history.replaceState({spot:k},'');SPOTS[k]={y:0};}
+  spot=k;S.rmore=was?was.rmore:null;S.tmore=was?was.tmore:false;return was;
+}
 function render(){
-  var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement),home=false;pending=[];
-  if(MOVED[h]){h=MOVED[h];history.replaceState(null,'','#'+h);}
-  if(h!==lastHash){S.rmore=null;S.tmore=false;}
+  var h=(location.hash||'#home').slice(1),my=++rid,p,y=window.scrollY,fk=ctlKey(document.activeElement),home=false,back=null;pending=[];
+  if(MOVED[h]){h=MOVED[h];history.replaceState(history.state,'','#'+h);}
+  if(h!==lastHash)back=turnTo();
   if(h.indexOf('team-')===0){var a=h.slice(5).split('/');S.rbh=a[3]||'';p=vTeam(a[0],a[1],a[2]);}
   else if(TV[h])p=vTeams(h);
   else if(h==='leaders')p=vLeaders();
@@ -566,7 +577,7 @@ function render(){
   else if(h==='nba-chances')p=vPros();
   else if(h==='risers')p=vRisers();
   else if(h==='predictions/march')p=vMarch();
-  else if(h==='predictions/big-games')p=vBig();
+  else if(h==='predictions/big-games'||h.indexOf('predictions/big-games/')===0){var bv=h.split('/')[2];S.bview=BW[bv]?bv:S.bview==='league'?'league':'field';p=vBig();}
   else if(h.indexOf('game-')===0){var gm=h.slice(5).split('/');p=vGame(gm[0],gm[1]);}
   else if(h==='compare')p=vCompare();
   else if(/^predictions(\/|$)/.test(h))p=vPredictions(h.split('/')[1]);
@@ -586,7 +597,7 @@ function render(){
     /* From one of a player's or a team's tabs to the next, the tabs stay where they are on the screen. */
     if(h!==lastHash){
       var same=/^(player|team)-/.test(h)&&h.split('/').slice(0,2).join('/')===lastHash.split('/').slice(0,2).join('/'),sw=same&&$('#view .lsw');lastHash=h;
-      window.scrollTo(0,sw?Math.min(y,Math.max(0,sw.previousElementSibling.getBoundingClientRect().bottom+window.scrollY-60)):0);
+      window.scrollTo(0,back?back.y:sw?Math.min(y,Math.max(0,sw.previousElementSibling.getBoundingClientRect().bottom+window.scrollY-60)):0);
     }
     else{window.scrollTo(0,y);var f=fk&&$('#view').querySelector(fk);if(f)try{f.focus({preventScroll:true});}catch(e){}}
   }).catch(function(e){if(my!==rid)return;console.error(e);$('#view').innerHTML='<p class="empty">That page could not load. '+esc(e.message)+'. Refresh to try again.</p>';});
