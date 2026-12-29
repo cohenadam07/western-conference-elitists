@@ -134,6 +134,8 @@ class FailurePath(unittest.TestCase):
         self.tmp = tempfile.NamedTemporaryFile(delete=False)
         self.tmp.close()
         os.environ["SAVANT_ALARMS"] = self.tmp.name
+        self.warned = self.tmp.name + ".warnings"
+        os.environ["SAVANT_WARNINGS"] = self.warned
         BS.WHY.clear()
         BS._GATED.clear()
         self.teams_o, self.pairs_o = league(TOFF)
@@ -141,6 +143,9 @@ class FailurePath(unittest.TestCase):
 
     def tearDown(self):
         os.environ.pop("SAVANT_ALARMS", None)
+        os.environ.pop("SAVANT_WARNINGS", None)
+        if os.path.exists(self.warned):
+            os.unlink(self.warned)
         os.unlink(self.tmp.name)
 
     def bs(self, off=None, dfn=None, toff=None, tdef=None):
@@ -150,6 +155,9 @@ class FailurePath(unittest.TestCase):
 
     def alarms(self):
         return open(self.tmp.name).read()
+
+    def warnings(self):
+        return open(self.warned).read() if os.path.exists(self.warned) else ""
 
     def test_clean_passes(self):
         got = BS.gate(self.bs(), "2026-27", log=lambda *_: None)
@@ -235,8 +243,14 @@ class TeamTableBehind(FailurePath):
             self.assertEqual((got["toff"], got["tdef"]), ([], []))                 # the stale team rows don't
             self.assertNotIn("2026-27", BS.WHY)
             self.assertIn("team table is behind", BS.TEAM_WHY["2026-27"])
-        self.assertEqual(self.alarms().count("team numbers withheld"), 2)          # and the run still goes red
+        self.assertEqual(self.warnings().count("team numbers withheld"), 2)        # the light goes amber
+        self.assertEqual(self.alarms(), "")                                        # and the run stays green: no check failed
         self.assertEqual(BS.team_blocks(got["toff"], got["tdef"]), {})
+
+    def test_with_no_warnings_file_it_is_an_alarm(self):
+        os.environ.pop("SAVANT_WARNINGS")
+        self.gate(real_day("2026-12-23"), self.played("2026-12-23"))
+        self.assertIn("team numbers withheld", self.alarms())
 
     def test_in_step_is_not_behind(self):
         self.assertEqual(BS.teams_behind(OFF, [TOFF]) + BS.teams_behind(DEF, [TDEF]), [])
@@ -248,6 +262,7 @@ class TeamTableBehind(FailurePath):
         change(bs)
         self.assertIsNone(self.gate(bs, self.played("2026-12-23") if played is None else played))
         self.assertIn(needle, self.alarms())
+        self.assertEqual(self.warnings(), "")               # a failed check is red, stale team table or not
         self.assertEqual(set(BS.WHY["2026-27"]), set(BS.KEYS))
         self.assertNotIn("2026-27", BS.TEAM_WHY)
 

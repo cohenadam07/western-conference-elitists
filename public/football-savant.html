@@ -1316,6 +1316,7 @@ body{background-color:#1D6B3A;color:var(--ink);
 </style>
 <script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
+<script src="/wce-why.js" defer></script>
 </head>
 <body class="home-open">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
@@ -1349,7 +1350,7 @@ body{background-color:#1D6B3A;color:var(--ink);
     <div class="boot" id="boot"><wce-loading boot for="home" label="Loading every player since 1999">Loading…</wce-loading></div>
     <div class="home-pos" id="homePos" aria-label="Browse by position"></div>
     <div class="home-trend" id="homeTrend">
-      <div class="home-trend-lab ast-title">The All-Savant Team</div>
+      <div class="home-trend-lab ast-title">The All-Savant Team<wce-why k="nfl.allsavant"></wce-why></div>
       <div class="ast-sub" id="astSub"></div>
       <div class="ast-ctl" id="astCtl" hidden>
         <div class="seg ast-seg" id="astSeg" role="group" aria-label="Which All-Savant team">
@@ -1458,7 +1459,7 @@ body{background-color:#1D6B3A;color:var(--ink);
     <div class="legend">
       <div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div>
       <div class="leg"><span class="hatchswatch"></span>stabilizing</div>
-      <div class="leg" id="estleg" hidden title="On a bar that has not settled yet: where the number is likely to end up, given how little there is so far, what is normal at his position and what he did last season."><span class="estsw"></span>likely to settle</div>
+      <div class="leg" id="estleg" hidden title="On a bar that has not settled yet: where the number is likely to end up, given how little there is so far, what is normal at his position and what he did last season."><span class="estsw"></span>likely to settle<wce-why k="nfl.settle"></wce-why></div>
     </div>
   </div>
 
@@ -2313,7 +2314,7 @@ function barRow(m,p,season,pos){
     }
   }
   return '<div class="row '+(smp.ok?'':'un')+'" data-k="'+m.key+'" title="'+esc(title)+'">'
-    +'<div class="rl" title="'+esc(m.label+' — click for what it means')+'"><div class="name">'+esc(m.label)+'</div><div class="tag">'+tag+'</div></div>'
+    +'<div class="rl" title="'+esc(m.label+' — click for what it means')+'"><div class="name">'+esc(m.label)+'<wce-why k="nfl.'+m.key+'"></wce-why></div><div class="tag">'+tag+'</div></div>'
     +blockBar(pct,chMark,!smp.ok)
     +'<div class="pct">'+(pct==null?'·':pct)+'</div>'
     +'<div class="rv">'+fmt(m.unit,v)+'</div>'
@@ -2342,7 +2343,7 @@ function cmpRow(m,entries,pos,season){
   }).join('');
   var tt=items.map(function(it){return it.nm+" '"+String(it.season).slice(2)+': '+(it.p==null?'n/a':it.p+' pct');}).join('   ·   ');
   return '<div class="row nochart cmprow" data-k="'+m.key+'" title="'+esc(tt)+'">'
-    +'<div class="rl" title="'+esc(m.label+' — click for what it means')+'"><div class="name">'+esc(m.label)+'</div><div class="tag">'+m.layer.toUpperCase()+'</div></div>'
+    +'<div class="rl" title="'+esc(m.label+' — click for what it means')+'"><div class="name">'+esc(m.label)+'<wce-why k="nfl.'+m.key+'"></wce-why></div><div class="tag">'+m.layer.toUpperCase()+'</div></div>'
     +'<div class="cstack">'+bars+'</div>'
     +'<div class="rv rv-cmp">'+vals+'</div></div>';
 }

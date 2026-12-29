@@ -1,1 +1,1 @@
-{"s":2026,"pos":"CB","w":[15],"t":["BAL"],"o":["@PIT"],"m":{"pen":[0.0],"rstop":[0.0],"snaps":[10.0],"snapshr":[0.0]},"d":{}}
+{"s":2026,"pos":"CB","w":[15,16],"t":["BAL","BAL"],"o":["@PIT","CLE"],"m":{"havoc":[null,0.0],"int":[null,0.0],"pd":[null,0.0],"pen":[0.0,0.0],"rstop":[0.0,0.0],"rstoprate":[null,0.0],"snaps":[10.0,42.0],"snapshr":[0.0,38.81],"solopct":[null,0.0],"tkl":[null,1.0],"tklsnap":[null,3.846]},"d":{"dpsnap":[null,18.0],"drsnap":[null,6.7],"dsnap":[null,26.0],"ptk":[null,1.0]}}

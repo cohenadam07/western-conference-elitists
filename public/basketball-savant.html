@@ -234,6 +234,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .row.nochart{grid-template-columns:140px 1fr 58px;grid-template-areas:"lab bar val"}
 .rl{min-width:0;grid-area:lab}
 .rl .name{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl .name:has(wce-why[on]){white-space:normal;overflow:visible}   /* room for the icon */
 .rl .tag{font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-top:2px}
 .track{position:relative;height:20px;background:var(--track);border-radius:6px;overflow:hidden;grid-area:bar}
 .tick{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
@@ -850,6 +851,7 @@ body.lb-open .lb{display:block}
 .lb-seg{display:inline-flex;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .lb-seg button{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:5px 11px;border:none;background:var(--surface);color:var(--faint);cursor:pointer}
 .lb-seg button.on{background:var(--navy);color:var(--gold)}
+.lb-low{color:var(--muted);margin-left:1px;cursor:help}
 .lb-est{font-size:9px;color:var(--gold);margin-left:3px;vertical-align:1px}
 .lb-presets{display:flex;gap:8px;flex-wrap:wrap;margin:0}
 .lb-preset{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:7px 12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--navy);cursor:pointer}
@@ -979,6 +981,7 @@ body:not(.ct-open) #ctab{display:none}
 </style>
 <script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
+<script src="/wce-why.js" defer></script>
 </head>
 <body class="home-open">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
@@ -1023,7 +1026,7 @@ body:not(.ct-open) #ctab{display:none}
   </div>
   <wce-loading boot for="home" plain class="home-load" kind="five" label="Loading the All-Savant Team">Loading…</wce-loading>
   <section class="ast" id="homeAST" aria-labelledby="astTitle" hidden>
-    <h2 class="ast-title" id="astTitle">The All-Savant Team</h2>
+    <h2 class="ast-title" id="astTitle">The All-Savant Team<wce-why k="nba.allsavant"></wce-why></h2>
     <p class="ast-sub" id="astSub"></p>
     <div class="ast-ctl">
       <div class="ast-seg" role="group" aria-label="Which team">
@@ -1105,7 +1108,7 @@ body:not(.ct-open) #ctab{display:none}
     <div class="legend">
       <div class="legbox"><div class="legbar"></div><div class="ends"><span>poor</span><span>elite</span></div></div>
       <div class="leg"><span class="hatchswatch"></span>stabilizing</div>
-      <div class="leg" id="legSettle" hidden title="While the season is being played: where a small-sample number is likely to end up, from his sample, last season and his position's average"><span class="setswatch"></span>likely to settle</div>
+      <div class="leg" id="legSettle" hidden title="While the season is being played: where a small-sample number is likely to end up, from his sample, last season and his position's average"><span class="setswatch"></span>likely to settle<wce-why k="nba.settle"></wce-why></div>
     </div>
   </div>
   <div class="ctxrow"><div class="col" style="padding:12px 18px"><div id="ctx"></div></div></div>
@@ -6168,7 +6171,7 @@ function cmpRow(m,entries){
   }).join('');
   const tt=items.map(function(it){return it.nm+" '"+it.season.slice(2,4)+': '+(it.p==null?'n/a':(it.most||'')+it.p+' pct'+(it.rng||''))+(it.low?' (low sample, n='+it.n+')':'');}).join('   ·   ');
   return '<div class="row nochart" data-k="'+m.key+'" title="'+tt+'">'
-    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'</div><div class="tag">'+m.layer.toUpperCase()+(items.some(function(it){return it.low;})?' · low sample':'')+'</div></div>'
+    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'<wce-why k="nba.'+m.key+'"></wce-why></div><div class="tag">'+m.layer.toUpperCase()+(items.some(function(it){return it.low;})?' · low sample':'')+'</div></div>'
     +'<div class="track" style="height:'+trH+'px"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div>'+bars+'</div>'
     +'<div class="rv rv-cmp">'+vals+'</div></div>';
 }
@@ -6242,7 +6245,7 @@ function barRow(m){
   const band=bandOf(cur,m,win);
   if(band!=null) title='90% range for his true value: '+bandText(m,+v,+band)+' ('+(n==null?'':(+n).toLocaleString()+' possessions')+').'+(title?' '+title:'');
   return '<div class="row '+(stable?'':'un')+'" data-k="'+m.key+'" title="'+title+'">'
-    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'</div><div class="tag">'+tagTxt+'</div></div>'
+    +'<div class="rl" title="Click for what this stat means"><div class="name">'+m.label+'<wce-why k="nba.'+m.key+'"></wce-why></div><div class="tag">'+tagTxt+'</div></div>'
     +'<div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div>'
       +'<div class="fill" data-w="'+shown+'" style="background:'+col+'"><div class="hatch"></div></div>'
       +chMark+setMark
@@ -8578,6 +8581,11 @@ function lbSettling(){ return LB.est!=='raw' && LB.window==='season' && settleLi
 function lbVal(p,key){ return lbSettling()?settleVal(p,key,LB.season):val(p,key,lbWhole(key)?'season':LB.window); }
 /* a stat with no last-10 version keeps its full-season number on a Last 10 board, and its column says so (B215) */
 function lbWhole(key){ return typeof wholeOnly==='function'&&wholeOnly(key,LB.window); }
+/* B518: under the stat's sample line, as the card marks it. Those men rank after everyone over it (the connector's lowOf). */
+function lbLow(p,m){
+  if(!m||!m.thr||(lbSettling()&&settleEst(p,m.key,LB.season))) return false;
+  var n=smpl(p,m.key,lbWhole(m.key)?'season':LB.window); return n!=null&&n<m.thr;
+}
 function lbEligible(){
   var ps=lbSeasonPlayers(),out=[];
   for(var i=0;i<ps.length;i++){ var p=ps[i];
@@ -8691,7 +8699,8 @@ function lbRender(){
         ? 'Colors and percentiles rank each player against the whole league that season. '
         : 'Colors and percentiles rank each player against the filtered group above — your cohort. ')
     + 'Deep red = strong, deep blue = weak. Click a column to rank by it; click a player for their card.'
-    + (lbSettling()?' Season in progress: ◆ marks a number still settling, shown where it is likely to land (switch to Raw to see it as is).':''); }
+    + (lbSettling()?' Season in progress: ◆ marks a number still settling, shown where it is likely to land (switch to Raw to see it as is).':'')
+    + ' * marks a low sample, ranked after everyone over the stat’s sample line.'; }
   var estSeg=document.getElementById('lbEstWrap'); if(estSeg) estSeg.hidden=!(LB.window==='season'&&settleLive(LB.season));
   var cohort=lbEligible(), rm=byKey(LB.rankKey);
   var cols=LB.cols.filter(function(k){return k!==LB.rankKey;}).map(byKey).filter(Boolean);   // the ranked stat has its own column
@@ -8704,8 +8713,8 @@ function lbRender(){
   }
   var rwhy=rm?(notYet(rm,LB.season)||(rm.ext?extWithheld(rm.key,LB.season):null)):null;
   if(rwhy){ host.innerHTML='<tr><td class="lb-empty">'+rm.label+', '+LB.season+': '+whEsc(rwhy)+'</td></tr>'; return; }
-  var rows=[]; for(var i=0;i<cohort.length;i++){ var rv=lbVal(cohort[i],LB.rankKey); if(!miss(rv)) rows.push({p:cohort[i],rv:rv}); }
-  rows.sort(function(a,b){ return (rm&&rm.lower)? a.rv-b.rv : b.rv-a.rv; });
+  var rows=[]; for(var i=0;i<cohort.length;i++){ var rv=lbVal(cohort[i],LB.rankKey); if(!miss(rv)) rows.push({p:cohort[i],rv:rv,low:lbLow(cohort[i],rm)?1:0}); }
+  rows.sort(function(a,b){ return a.low-b.low || ((rm&&rm.lower)? a.rv-b.rv : b.rv-a.rv); });
   var top=rows.slice(0,LB.topN);
   var th='<tr><th class="lb-rank">#</th><th>Player</th><th class="num active" data-k="'+(rm?rm.key:'')+'" title="ranking by this">'+(rm?rm.label+(lbWhole(rm.key)?' (full season)':''):'')+'</th>'+
     cols.map(function(m){var w=notYet(m,LB.season)||(m.ext?extWithheld(m.key,LB.season):null); return '<th class="num'+(w?' wh':'')+'" data-k="'+m.key+'" title="'+(w?whEsc(w):'click to rank by this')+'">'+m.label+(lbWhole(m.key)?' (full season)':'')+(w?' ⓘ':'')+'</th>';}).join('')+'</tr>';
@@ -8715,6 +8724,7 @@ function lbRender(){
     if(showPct?cp==null:miss(v)) return '<td class="lb-cell'+extra+'"><span class="lb-na">—</span></td>';
     var est=lbSettling()&&settleEst(p,m.key,LB.season);
     var txt = (showPct ? cp : fmt(m.unit,v,null))+(est?'<span class="lb-est" title="Still settling: '+fmt(m.unit,val(p,m.key,'season'),null)+' so far on a small sample; shown where it is likely to land">◆</span>':'');
+    if(lbLow(p,m)) txt+='<span class="lb-low" title="Low sample: '+Math.round(smpl(p,m.key,lbWhole(m.key)?'season':LB.window))+' of the '+m.thr+' this stat needs. Ranked after everyone over that line.">*</span>';
     var bd=bandOf(p,m,lbWhole(m.key)?'season':LB.window); if(bd!=null&&!showPct) txt+='<span class="pm" title="90% range for his true value: '+bandText(m,+v,+bd)+'">±'+(+bd).toFixed(1)+'</span>';
     var mm=m, fl=m.ext&&cellNote(p,m.key,lbWhole(m.key)?'season':LB.window)==='floor'&&showPct?'≤':'';
     return '<td class="lb-cell'+extra+'" style="color:'+(mm&&mm.neutral?'var(--ink)':lbTextColor(cp))+';font-weight:600"'+(fl?' title="Under Synergy’s 10-isolation floor: at most this"':'')+'>'+fl+txt+'</td>';
@@ -8890,7 +8900,7 @@ wirePanelExpl();
   if(window.wceLoad) wceLoad.ready();
 })();
 </script>
-<script src="savant-fantasy.js?v=4"></script>
+<script src="savant-fantasy.js?v=5"></script>
 <script src="savant-teams.js?v=6"></script>
 <script src="savant-contract.js?v=11"></script>
 </body>

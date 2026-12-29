@@ -98,8 +98,8 @@ function between(s, a, b) {
 const strip = (s) => new Map(all(s, /<span class="st"><b>(.*?)<\/b>([^<]*)<\/span>/g).map((m) => [m[2], textOf(m[1])]))
 
 // The bars: one per stat the page drew, with the percentile and value exactly as printed.
-const BAR = /<div class="row" data-k="([^"]+)"><div class="rl" title="[^"]*"><div class="name">([^<]*)<\/div><div class="tag">([^<]*)<\/div><\/div><div class="track">.*?<\/div><div class="pct">([^<]*)<\/div><div class="rv">([^<]*)(?:<span class="pairv"[^>]*>([^<]*)<\/span>)?<\/div><\/div>/g
-const bars = (s) => all(s, BAR).map((m) => ({ k: m[1], label: unescape(m[2]), tag: unescape(m[3]), pct: m[4], val: m[5], pair: m[6] ?? null }))
+const BAR = /<div class="row" data-k="([^"]+)"><div class="rl" title="[^"]*"><div class="name">([^<]*)(?:<wce-why k="[\w.]+"><\/wce-why>)?<\/div><div class="tag">([^<]*)(?: <span class="few">small sample: (\d+) seasons?<\/span>)?<\/div><\/div><div class="track">.*?<\/div><div class="pct">([^<]*)<\/div><div class="rv">([^<]*)(?:<span class="pairv"[^>]*>([^<]*)<\/span>)?<\/div><\/div>/g
+const bars = (s) => all(s, BAR).map((m) => ({ k: m[1], label: unescape(m[2]), tag: unescape(m[3]), few: +(m[4] || 0), pct: m[5], val: m[6], pair: m[7] ?? null }))
 
 // Name chips: [name, has a page]. A "dead" chip is an ancestor with no page.
 const chips = (s) => all(s, /<(button|span) class="chip ([^"]*)"[^>]*>([^<]*)<\/\1>/g).map((m) => [unescape(m[3]), !/\bdead\b/.test(m[2])])
@@ -371,6 +371,7 @@ test('every head coach: what the page draws is what the files hold', () => {
       const m = mine[i]
       same(r.label, m.label, `${name} ${m.key}: label`)
       same(r.tag, m.group.toUpperCase(), `${name} ${m.key}: group`)
+      same(r.few, (h.few && h.few[m.key]) || 0, `${name} ${m.key}: small sample`)   // B537
       same(r.pct, pctText(h.m[m.key][1]), `${name} ${m.key}: percentile`)
       same(r.val, fmt(m.unit, h.m[m.key][0]), `${name} ${m.key}: value`)
     })
@@ -573,8 +574,8 @@ function drawnLeaders() {
   return el.innerHTML.split('<div><div class="lead-h">').slice(1).map((part) => {
     const [title, season] = unescape(part.slice(0, part.indexOf('</div>'))).split(' — ')
     const cap = part.match(/<div class="panel-cap">([^<]*)<\/div><\/div>$/)
-    const rows = all(part, /<div class="lrow" data-n="([^"]*)"(?: data-unit="([^"]*)")?><span class="lrk">(\d+)<\/span><span class="ln">([^<]*)(?: <span class="dim">([^<]*)<\/span>)?<\/span><span class="lv">([^<]*)<\/span><\/div>/g)
-      .map((m) => ({ name: unescape(m[1]), unit: m[2] || null, team: m[5] || null, display: unescape(m[6]) }))
+    const rows = all(part, /<div class="lrow" data-n="([^"]*)"(?: data-unit="([^"]*)")?><span class="lrk">(\d+)<\/span><span class="ln">([^<]*)(?: <span class="dim">([^<]*)<\/span>)?(?: <span class="few">small sample: (\d+) seasons?<\/span>)?<\/span><span class="lv">([^<]*)<\/span><\/div>/g)
+      .map((m) => ({ name: unescape(m[1]), unit: m[2] || null, team: m[5] || null, few: +(m[6] || 0), display: unescape(m[7]) }))
     assert.equal(rows.length, (part.match(/class="lrow"/g) || []).length, `${title}: could not read every row`)
     return { title, season: season ? +season : null, note: cap && cap[1] ? unescape(cap[1]) : null, rows }
   })
@@ -588,19 +589,20 @@ test('every Leaders board is the page\'s: its ten as drawn, and the rest in the 
   assert.equal(drawn.length, 10, 'the page draws ten boards')
   assert.deepEqual(out.leaders.boards.map((b) => b.title), drawn.map((b) => b.title), 'the boards, in the page\'s order')
   let rows = 0
+  let tagged = 0
   for (const [i, d] of drawn.entries()) {
     const b = out.leaders.boards[i]
     const where = b.title
     same(b.season, d.season, `${where}: season`)
     same(b.note, d.note, `${where}: caption`)
     same(Math.min(10, b.rows.length), d.rows.length, `${where}: the page draws ten, or the whole pool when it is smaller`)
-    sameDeep(b.rows.slice(0, 10).map((r) => [r.name, r.team || null, r.unit || null, r.display]), d.rows.map((r) => [r.name, r.team, r.unit, r.display]), `${where}: the page's ten`)
+    sameDeep(b.rows.slice(0, 10).map((r) => [r.name, r.team || null, r.unit || null, r.few || 0, r.display]), d.rows.map((r) => [r.name, r.team, r.unit, r.few, r.display]), `${where}: the page's ten`)
     // Past the ten: the same pool and order worked out here, independently of the page's code.
     const lower = { sec_play: true, d4_lost_g: true, pred_own: true }[b.key] || false
     const by = (val) => (x, y) => (lower ? val(x) - val(y) : val(y) - val(x))
     let expect
     if (b.kind === 'career') {
-      const pool = Object.keys(coaches).filter((n) => coaches[n].career.seasons >= meta.rules.minSeasons && coaches[n].career[b.key] != null)
+      const pool = Object.keys(coaches).filter((n) => coaches[n].career.seasons >= meta.rules.minSeasons && coaches[n].career[b.key] != null)   // B537: under three seasons of the stat keeps his place, marked
       expect = pool.sort(by((n) => coaches[n].career[b.key])).map((n) => [n, null])
     } else if (b.kind === 'd4') {
       const pool = Object.keys(coaches).filter((n) => coaches[n].career.d4_g >= meta.rules.d4MinGames && coaches[n].career.d4_lost_g != null)
@@ -617,6 +619,10 @@ test('every Leaders board is the page\'s: its ten as drawn, and the rest in the 
     for (const r of b.rows) {
       const v = b.kind === 'unit' ? units[r.unit].m[b.key] : coaches[r.name].career[b.key]
       same(r.value, v, `${where} ${r.name}: value`)
+      // B537: marked exactly when fewer than three of his seasons carry the stat, counted here from the data alone
+      const carried = b.kind === 'career' && Object.values(coaches).some((x) => x.seasons.some((s) => s[b.key] != null)) ? coaches[r.name].seasons.filter((s) => s[b.key] != null).length : meta.rules.minSeasons
+      same(r.few || 0, carried < meta.rules.minSeasons ? carried : 0, `${where} ${r.name}: small sample`)
+      if (r.few) tagged++
       const c = b.kind === 'unit' ? null : coaches[r.name].career
       const printed = { w: () => `${c.w}–${c.l}`, porate: () => `${c.porate.toFixed(0)}% (${playoffYears(r.name)})`, sec_play: () => `${c.sec_play.toFixed(1)}s`, d4_lost_g: () => `${c.d4_lost_g.toFixed(2)} WP/g` }[b.key]
       same(r.display, printed ? printed() : fmt(b.kind === 'unit' ? 'pct1' : 'sgn1', v), `${where} ${r.name}: as printed`)
@@ -624,7 +630,8 @@ test('every Leaders board is the page\'s: its ten as drawn, and the rest in the 
       rows++
     }
   }
-  console.log(`      10 boards, ${rows.toLocaleString('en-US')} rows (the page's ten of each compared as drawn)`)
+  assert.ok(tagged > 0, 'no coach is marked a small sample: the check is not looking at anything')
+  console.log(`      10 boards, ${tagged} marked a small sample, ${rows.toLocaleString('en-US')} rows (the page's ten of each compared as drawn)`)
 })
 
 test('the coaching tree is the forest the page grows, every branch in its order', () => {
@@ -861,6 +868,8 @@ test('a profile says what the files hold and what the page draws, for every coac
         assert.equal(x.lower_is_better, m.lowerIsBetter)
         assert.equal(x.pool, x.key.startsWith('d4_') ? 'head coaches with at least 48 games in the fourth-down data, which starts in 2014' : 'head coaches with at least 3 seasons since 1999', `${where} ${x.key}: pool`)
         assert.ok(text.includes(`- ${m.label}: ${x.display} (${ordinal(x.percentile)} percentile)`), `${where} ${x.key}: the text line`)
+        assert.equal(x.small_sample, !!(p.hc.few && p.hc.few[x.key]), `${where} ${x.key}: small sample`)
+        assert.equal(text.split(`- ${m.label}: `)[1].split('\n')[0].includes('small sample'), x.small_sample, `${where} ${x.key}: marked in the text`)
         assert.equal(x.what, m.what)
         assert.ok(text.split(`- ${m.label}: `)[1].split('\n')[0].endsWith(`. ${m.what}`), `${where} ${x.key}: the page's explanation of the stat`)
         if (m.lowerIsBetter) assert.match(text.split(`- ${m.label}: `)[1].split('\n')[0], /lower is better/, `${where} ${x.key}: flip is flagged`)
@@ -1120,10 +1129,10 @@ test('the Leaders tool reads every board from its first row down, as the page or
     for (const [r, limit] of [[every, 10], [await run(leaders, { board: b.id, limit: 50 }), 50]]) {
       const s = r.structured.boards.find((x) => x.id === b.id)
       const want = b.rows.slice(0, limit)
-      assert.deepEqual(s.rows.map((x) => [x.rank, x.name, x.team, x.season, x.value, x.display, x.confirmed]),
-        want.map((x, k) => [k + 1, x.name, x.team || null, b.season, x.value, x.display, b.kind === 'unit' ? x.sure : null]), `${b.id} top ${limit}`)
+      assert.deepEqual(s.rows.map((x) => [x.rank, x.name, x.team, x.season, x.value, x.display, x.confirmed, x.small_sample]),
+        want.map((x, k) => [k + 1, x.name, x.team || null, b.season, x.value, x.display, b.kind === 'unit' ? x.sure : null, !!x.few]), `${b.id} top ${limit}`)
       assert.deepEqual([s.title, s.season, s.pool, s.pool_size, s.note, s.kind], [b.title, b.season, b.pool, b.rows.length, b.note, b.kind === 'unit' ? 'unit' : 'coach'], `${b.id}: the board`)
-      for (const x of s.rows) assert.ok(r.text.includes(`\n${x.rank}. ${x.name}${x.team ? ` (${x.team})` : ''}${x.confirmed === false ? ' (unconfirmed)' : ''}: ${x.display}`), `${b.id}: row ${x.rank} in the text`)
+      for (const x of s.rows) assert.ok(r.text.includes(`\n${x.rank}. ${x.name}${x.team ? ` (${x.team})` : ''}${x.confirmed === false ? ' (unconfirmed)' : ''}: ${x.display}${x.small_sample ? ' [small sample: ' : '\n'}`) || (!x.small_sample && r.text.endsWith(x.display)), `${b.id}: row ${x.rank} in the text`)
       assert.ok(r.text.includes(`pool: ${b.pool}, ${b.rows.length} in all`), `${b.id}: the pool is named in the text`)
       if (b.note) assert.ok(r.text.includes(b.note), `${b.id}: the page's caption`)
       for (const n of s.notes || r.structured.notes) assert.ok(r.text.includes(n))

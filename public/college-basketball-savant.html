@@ -605,6 +605,21 @@ a.ast-card:hover{text-decoration:none}
 .acbars .line u{background:var(--cmp)}
 .acbars .us span{font-weight:600}
 .acbars b{font-size:17px;font-variant-numeric:tabular-nums}
+/* us and the others: a dot a site, left is closer; the thin line runs down from our dot */
+.acv{margin-top:10px;max-width:860px}
+.acvr{display:grid;grid-template-columns:118px minmax(0,1fr) 50px;gap:0 12px;align-items:center;width:100%;min-height:46px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:15px;line-height:1.2;text-align:left}
+button.acvr{cursor:pointer}
+button.acvr span{text-decoration:underline;text-decoration-color:var(--control);text-underline-offset:4px}
+.acvr i{position:relative;align-self:stretch;background:linear-gradient(var(--grid),var(--grid)) 0 50%/100% 2px no-repeat}
+.acvr i::before{content:"";position:absolute;left:var(--us);top:0;bottom:0;border-left:2px dashed var(--hue);opacity:.45}
+.acvr u{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -7px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 2px var(--surface)}
+.acvr.us u{width:22px;height:22px;margin:-11px 0 0 -10px;background:var(--hue)}
+.acvr.line u{background:var(--cmp)}
+.acvr.us span,.acvr.us b{font-weight:600}
+.acvr b{font-size:17px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.acvd{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--muted)}
+.acvd a{color:var(--sel)}
+@media (min-width:761px){.acvr{grid-template-columns:170px minmax(0,1fr) 60px}}
 #acteam{flex:1 1 180px;max-width:300px;min-height:44px;border:1px solid var(--control);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:16px}
 #acsrc{height:44px;font-size:16px}
 .acbt{display:flex;flex-wrap:wrap;gap:8px}
@@ -656,6 +671,7 @@ a.ast-card:hover{text-decoration:none}
 </style>
 <script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
+<script src="/wce-why.js" defer></script>
 </head>
 <body class="view-home">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
@@ -729,7 +745,7 @@ function head(p){var id=p[C.id],n=p[C.name],t=TEAMS[p[C.team]]||{};if(p[C.head])
 function statOf(k){return BYK[k];}
 function seasonSel(id,list,v){return '<label class="ctl" for="'+id+'">Season<select class="sel" id="'+id+'">'+list.map(function(s){return '<option value="'+s+'"'+(s===v?' selected':'')+'>'+s+'</option>';}).join('')+'</select></label>';}
 function seg(attr,opts,v,label){return '<span class="seg" role="group" aria-label="'+esc(label)+'">'+opts.map(function(o){return '<button type="button" data-'+attr+'="'+o[0]+'" aria-pressed="'+(String(o[0])===String(v))+'">'+esc(o[1])+'</button>';}).join('')+'</span>';}
-function legend(){return '<div class="legend"><span>Poor<i class="grad"></i>Elite</span><span><i class="lgk"></i>Before adjusting for opponents</span><span><i class="lgh"></i>Small sample</span><span><i class="lgdm"></i>Likely to settle</span></div>';}
+function legend(){return '<div class="legend"><span>Poor<i class="grad"></i>Elite</span><span><i class="lgk"></i>Before adjusting for opponents</span><span><i class="lgh"></i>Small sample</span><span><i class="lgdm"></i>Likely to settle<wce-why k="cbb.settle"></wce-why></span></div>';}
 function empty(msg){return '<p class="empty">'+esc(msg)+'</p>';}
 function dateShort(d){var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p=String(d).split('-');var a=p.length===3?p.slice(1):p;return m[+a[0]-1]+' '+(+a[1]);}
 
@@ -745,7 +761,7 @@ function bar(r,label,size,who){
   return h+'</span>';
 }
 function prow(r){
-  var s=statOf(r.key),l=esc(s.label);
+  var s=statOf(r.key),l=esc(s.label)+'<wce-why k="cbb.'+r.key+'"></wce-why>';
   if(!r.tracked)return '<div class="pr off"><div class="pl">'+l+'</div><span class="bar none">'+esc(r.reason==='no value'?'no value this season':r.reason)+'</span><div class="pv">—</div></div>';
   if(r.low)return '<div class="pr off"><div class="pl">'+l+'</div><span class="bar none">low sample, '+esc(r.n==null?0:r.n)+' '+esc(s.floor_unit||'possessions in the pool')+'</span><div class="pv">'+esc(r.shown)+'</div></div>';
   var sm=r.settling?'<small>'+(s.lower?'Lower is better. ':'')+'Likely to settle at '+esc(r.likelyShown)+'</small>':(s.lower?'<small>Lower is better</small>':(r.early?'<small>Early</small>':''));
@@ -1040,7 +1056,7 @@ function vPlayer(id,season){
       h+='<p class="sched">'+(sc?'<span>'+esc(sc.text)+', '+esc(sn)+'.</span> ':'')+(cfc?'<span class="conf '+esc(cfc.label.toLowerCase())+'" title="How sure the opponent adjustment is: measured from how far schedule reads moved over four seasons">Adjustment confidence: '+esc(cfc.text)+'</span>':'')+'</p>';
       if(d.tier==='box')h+='<p class="pool-n">'+esc(sn)+' is a box-score season: shot zones, lineups, on/off and RAPM are not tracked, and garbage time can’t be taken out.</p>';
       var rr=ratingRank(d,i,'prtg'),kp=[['value','Savant value'],['prtg','Player rating'],['rapm','RAPM'],['pts','Points / '+S.per],['ts','True shooting'],['usg','Usage']];
-      h+='<div class="kpis">'+kp.map(function(k,n){var r=R[k[0]];var v=r.tracked?r.shown:'—',s=r.tracked?(r.low?'low sample':k[0]==='prtg'&&rr?'<a href="#ratings">No. '+n0(rr.rank)+' of '+n0(rr.of)+' in D1</a>':r.pct!=null?ord(r.pct)+' percentile':''):esc(r.reason);return '<div class="kpi"><div class="k">'+esc(k[1])+'</div><div class="v'+(n===0?' lead':'')+'">'+esc(v)+'</div><div class="s">'+s+'</div></div>';}).join('')+'</div>';
+      h+='<div class="kpis">'+kp.map(function(k,n){var r=R[k[0]];var v=r.tracked?r.shown:'—',s=r.tracked?(r.low?'low sample':k[0]==='prtg'&&rr?'<a href="#ratings">No. '+n0(rr.rank)+' of '+n0(rr.of)+' in D1</a>':r.pct!=null?ord(r.pct)+' percentile':''):esc(r.reason);return '<div class="kpi"><div class="k">'+esc(k[1])+'<wce-why k="cbb.'+k[0]+'"></wce-why>'+'</div><div class="v'+(n===0?' lead':'')+'">'+esc(v)+'</div><div class="s">'+s+'</div></div>';}).join('')+'</div>';
       // percentile card
       var opts=[['pos','D1 at position'],['all','All D1'],['hm','High-major'],['conf','Same conference'],['age','Same age']];
       h+='<div class="cols"><section class="card"><div class="hd"><h2>Percentiles</h2><span class="meta">'+esc(label)+'</span></div>';
@@ -1373,7 +1389,7 @@ function vPredictions(sub){
   }).then(function(G){
     var d=PD;
     function tab(k,l,on){return '<button type="button" role="tab" aria-selected="'+on+'" data-ptab="'+k+'">'+l+'</button>';}
-    return {cur:'predictions',html:'<section class="trow"><div><h1>Predictions</h1><p class="sub">A score and a win chance for every coming game between two Division I teams, locked before tip and graded in public. Results through '+esc(dateShort(d.through))+'.</p></div></section><div class="tabs" role="tablist" aria-label="Predictions">'+tab('','Games',!sc)+tab('/accuracy','How accurate?',sc)+'</div>'+(sc?acPage(G):acStrip()+pGames())+
+    return {cur:'predictions',html:'<section class="trow"><div><h1>Predictions<wce-why k="cbb.predictions"></wce-why></h1><p class="sub">A score and a win chance for every coming game between two Division I teams, locked before tip and graded in public. Results through '+esc(dateShort(d.through))+'.</p></div></section><div class="tabs" role="tablist" aria-label="Predictions">'+tab('','Games',!sc)+tab('/accuracy','How accurate?',sc)+'</div>'+(sc?acPage(G):acStrip()+pGames())+
       '<details class="card full exp" id="phow"'+(PV.how?' open':'')+'><summary><h2>How it works</h2></summary><ul class="phow"><li><b>Before the season,</b> each player’s Savant value and minutes are forecast from his last two seasons, his class and any transfer, then added up. How the team rated the last three seasons counts too, and so does its coach’s record of beating this forecast.</li><li><b>During it,</b> every result moves the rating, adjusted for opponent, site and pace. Part of any hot or cold shooting from three and at the line is taken out, because little of it lasts.</li><li><b>For each game,</b> it adds home court, that building’s own edge, travel, altitude, a second game in two days, who has played lately, and how each team earns its rating (rebounds and turnovers, for example).</li><li><b>Matchups are not in it.</b> We tested style against style, position against position, height, rematches and shot zones on past games. None made predictions better.</li><li><b>Each prediction locks</b> at least an hour before tip. The <a href="/cbb/predictions/locked-'+esc(d.season)+'.json">full list</a>, with the time each one was made, is open to anyone.</li><li><b>It does not read injury news.</b> It notices a regular is out only once he has missed a game. It never uses the betting line.</li><li><b>Typical miss</b> squares each miss, averages them and takes the root, so big misses count more.</li><li><b>Past seasons</b> were tested after the fact: each game was predicted from earlier games only, by a model built after most of them were played.</li></ul></details>'};
   });
 }
@@ -1439,7 +1455,7 @@ function madeCard(d,i,sn){
 }
 /* ---------- how accurate the predictions are (#predictions/accuracy): /cbb/predictions/accuracy.json lists the files, each a
    season's graded games, one array a column. Every number on this tab is worked out here from those games. ---------- */
-var AC={src:null,p:75,x:10,team:'',gid:null,day:null,all:false},AI=null,AG=null,ACD={};
+var AC={src:null,riv:null,rk:null,p:75,x:10,team:'',gid:null,day:null,all:false},AI=null,AG=null,ACD={},AR=null;
 var AC_FEW=100;
 /* the lists a reader can pick: the public record first, then the replays */
 function acSources(){
@@ -1452,7 +1468,38 @@ function acSources(){
 function acSource(){var o=acSources();return o.filter(function(s){return s.k===AC.src;})[0]||o.filter(function(s){return s.locked&&s.f[0].n>=AC_FEW;})[0]||o.filter(function(s){return s.k==='all';})[0]||o[0];}
 function acLoad(){
   var s=acSource();if(!s)return null;
-  return Promise.all(s.f.map(function(f){return load('predictions/'+f.f+'.json');})).then(function(D){if(!ACD[s.k])ACD[s.k]=acGames(D);AG=ACD[s.k];AG.src=s;return AG;});
+  var riv=load('predictions/rivals.json').then(function(R){AR=R;},function(){});     // without it the page still draws, with no comparison
+  return Promise.all(s.f.map(function(f){return load('predictions/'+f.f+'.json');})).then(function(D){return riv.then(function(){return D;});}).then(function(D){if(!ACD[s.k])ACD[s.k]=acGames(D);AG=ACD[s.k];AG.src=s;return AG;});
+}
+/* ---- other sites beside us: rivals.json, one typical miss a site over the same games. The page does no scoring here ---- */
+var RIV={us:['WCE'],line:['Betting line','The closing betting line, on the same games as ours.'],espn:['ESPN','ESPN\u2019s BPI: the margin it showed before tip, on the same games as ours.'],
+  evanmiya:['EvanMiya','His own score, from the test he published.'],kenpom:['KenPom','From EvanMiya\u2019s test. Read off his charts, so good to about a hundredth.'],torvik:['Torvik','From EvanMiya\u2019s test. Read off his charts, so good to about a hundredth.']};
+function acSides(R){
+  var P=R.published,o=[{k:'pub',l:'Last three seasons',us:P.us,n:P.us_n,rows:P.rows}].concat(R.live.map(function(x){return {k:x.f,l:x.kind==='locked'?'Since '+dayName(x.first,MD):'This season',us:x.us,n:x.n,locked:x.kind==='locked',x:x,rows:[{k:'espn',miss:x.espn},{k:'line',miss:x.line}]};}));
+  o.forEach(function(s){s.rows=[{k:'us',miss:s.us}].concat(s.rows).sort(function(a,b){return a.miss-b.miss||(a.k==='us'?-1:1);});});
+  return o.sort(function(a,b){return !!(b.locked&&b.n>=AC_FEW)-!!(a.locked&&a.n>=AC_FEW);});
+}
+function acAnd(L){return L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L[L.length-1];}
+function acRivalSays(s){
+  function who(f){return s.rows.filter(function(r){return r.k!=='us'&&f(r.miss-s.us);}).map(function(r){return r.k==='line'?'the betting line':RIV[r.k][0];});}
+  var beat=who(function(d){return d>0;}),lost=who(function(d){return d<0;}),t;
+  if(s.locked&&s.n<AC_FEW)return 'Us against the others: too early to judge';
+  t=beat.length?'Closer than '+acAnd(beat):lost.length?acAnd(lost)+(lost.length>1?' are':' is')+' closer so far':'Dead level';
+  if(beat.length&&lost.length)t+='. '+acAnd(lost)+(lost.length>1?' are':' is')+' closer still';
+  t=t.replace(/(^|\. )the/g,'$1The');
+  return s.x?t:'On past games, '+t.replace(/^(Closer|Dead)/,function(w){return w.toLowerCase();});
+}
+function acRivals(){
+  if(!AR)return '';
+  var S=acSides(AR),s=S.filter(function(x){return x.k===AC.riv;})[0]||S[0],P=AR.published,v=s.rows.map(function(r){return r.miss;}),lo=Math.floor(4*Math.min.apply(null,v)-.4)/4,hi=Math.ceil(4*Math.max.apply(null,v)+.4)/4,x=function(m){return (100*(m-lo)/(hi-lo)).toFixed(1)+'%';};
+  var when=s.x?big(s.n)+' games, '+dayName(s.x.first,MD)+' to '+dayName(s.x.last,MD)+'. '+(s.locked?'Updates as games finish.':'From here on, picks are locked before tip and this updates by itself.'):P.first+' to '+P.last+', about '+big(Math.round(P.n/100)*100)+' games. As of '+dayName(P.on,{month:'short',day:'numeric',year:'numeric'})+'.';
+  var fair=s.locked?'Every pick here was made before tip.':(s.x?'ESPN\u2019s picks were':'Their picks were')+' saved before the games. Ours come from a model built later, using only what was known each morning.';
+  return '<section class="card full"><div class="hd"><h2>'+acRivalSays(s)+'</h2>'+seg('acriv',S.map(function(o){return [o.k,o.l];}),s.k,'Which games')+'</div><p class="pool-n">Points off the final margin in a typical game. Further left is better. '+when+'</p>'+
+    '<div class="acv" style="--us:'+x(s.us)+'">'+s.rows.map(function(r){
+      var open=AC.rk===r.k&&r.k!=='us',c=r.k==='us'?'us':r.k==='line'?'line':'';
+      var row='<span>'+RIV[r.k][0]+'</span><i><u style="left:'+x(r.miss)+'"></u></i><b>'+r.miss.toFixed(2)+'</b>';
+      return r.k==='us'?'<div class="acvr us">'+row+'</div>':'<button type="button" class="acvr '+c+'" data-acrk="'+r.k+'" aria-expanded="'+open+'">'+row+'</button>'+(open?'<p class="acvd">'+RIV[r.k][1]+(s.x?'':' <a href="'+esc(P.url)+'" target="_blank" rel="noopener">'+esc(P.title)+'</a>')+'</p>':'');
+    }).join('')+'</div><p class="ctxnote">'+fair+' Tap a name for its source.</p></section>';
 }
 /* files to games. m said, act final, l the line: home margins. p the favorite's chance, e our miss, by how much the favorite won it by */
 function acGames(D){
@@ -1625,7 +1672,7 @@ function acPage(G){
   G.wk=G.wk||acWeeks(G);G.t3=G.t3||acThrees(G);
   if(!G.names){var N={};G.g.forEach(function(q){N[q.h[0]]=q.h;N[q.a[0]]=q.a;});G.names=Object.keys(N).map(function(k){return N[k];}).sort(function(a,b){return a[1]<b[1]?-1:1;});}
   var leg='<div class="legend"><span><i class="lgb"></i>WCE</span>'+(G.lined?'<span><i class="lgb" style="background:var(--cmp)"></i>Closing betting line</span>':'')+'</div>';
-  var h=acRecord()+'<div class="pbar"><label class="ctl" for="acsrc">Games<select class="sel" id="acsrc">'+acSources().map(function(o){return '<option value="'+o.k+'"'+(o.k===s.k?' selected':'')+'>'+o.l+'</option>';}).join('')+'</select></label></div>'+
+  var h=acRivals()+acRecord()+'<div class="pbar"><label class="ctl" for="acsrc">Games<select class="sel" id="acsrc">'+acSources().map(function(o){return '<option value="'+o.k+'"'+(o.k===s.k?' selected':'')+'>'+o.l+'</option>';}).join('')+'</select></label></div>'+
     '<div class="act"><div><b>'+S.won.toFixed(1)+'%</b>of winners picked right</div><div><b>'+S.half.toFixed(1)+'</b>points off or closer in half of games</div><div><b>'+big(S.n)+'</b>games graded</div></div>'+
     (few?'<p class="preplay">Under '+AC_FEW+' games, luck decides most of what you see here.</p>':'');
   h+='<div class="cols even ptwo"><section class="card"><div class="hd"><h2>When we say '+'<span id="acsaid-h">'+AC.p+'</span>%, does it happen?</h2></div><p class="acr" id="acsaid-t" aria-live="polite"></p><input type="range" class="acsl" id="acp" min="50" max="99" step="1" value="'+AC.p+'" aria-label="The chance we gave the favorite"><p class="pool-n">Slide to pick a win chance. Up: how often those favorites won. On the dashed line, they win exactly as often as we say. The thin bars are the range luck allows.</p><div id="acsaid" class="acbox"></div></section>'+
@@ -1646,8 +1693,8 @@ document.addEventListener('input',function(e){
 });
 document.addEventListener('change',function(e){if(e.target.id==='acsrc'){AC.src=e.target.value;AC.gid=null;AC.week=null;render();}});
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-acp],[data-acd],[data-acall]'),r,b;
-  if(t){if(t.dataset.acp){acPick(t.dataset.acp);return;}if(t.dataset.acd){AC.day=t.dataset.acd;AC.all=false;}if(t.dataset.acall)AC.all=!AC.all;render();return;}
+  var t=e.target.closest('[data-acp],[data-acd],[data-acall],[data-acriv],[data-acrk]'),r,b;
+  if(t){if(t.dataset.acriv){AC.riv=t.dataset.acriv;AC.rk=null;}if(t.dataset.acrk)AC.rk=AC.rk===t.dataset.acrk?null:t.dataset.acrk;if(t.dataset.acp){acPick(t.dataset.acp);return;}if(t.dataset.acd){AC.day=t.dataset.acd;AC.all=false;}if(t.dataset.acall)AC.all=!AC.all;render();return;}
   if(b=e.target.closest('#acall')){
     r=b.getBoundingClientRect();var X=e.clientX-r.left,Y=e.clientY-r.top,m=acMine(),d=600,k=null;
     AG.xy.forEach(function(q,i){var g=AG.g[i],z=(q[0]-X)*(q[0]-X)+(q[1]-Y)*(q[1]-Y);if(z<d&&(!m||g.h[0]===m||g.a[0]===m)){d=z;k=i;}});

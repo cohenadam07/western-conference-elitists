@@ -128,7 +128,7 @@ function bars(markup) {
   const rows = []
   let group = null
   let sub = null
-  const token = /<h2 class="col-h">([^<]*)<\/h2>|<div class="group-h">([^<]*)<\/div>|<div class="row (un)?" data-k="(\w+)" title="([^"]*)"><div class="rl" title="[^"]*"><div class="name">([^<]*)<\/div><div class="tag">([^<]*)<\/div><\/div>.*?<div class="pct" style="[^"]*">([^<]*)<\/div><div class="rv">([^<]*)<\/div>/g
+  const token = /<h2 class="col-h">([^<]*)<\/h2>|<div class="group-h">([^<]*)<\/div>|<div class="row (un)?" data-k="(\w+)" title="([^"]*)"><div class="rl" title="[^"]*"><div class="name">([^<]*)(?:<wce-why k="[\w.]+"><\/wce-why>)?<\/div><div class="tag">([^<]*)<\/div><\/div>.*?<div class="pct" style="[^"]*">([^<]*)<\/div><div class="rv">([^<]*)<\/div>/g
   for (const m of markup.matchAll(token)) {
     if (m[1] != null) { group = unesc(m[1]); sub = null } else if (m[2] != null) sub = unesc(m[2])
     else rows.push({ key: m[4], low: m[3] === 'un', title: unesc(m[5]), label: unesc(m[6]), tag: unesc(m[7]), pct: m[8], value: m[9], group, sub })

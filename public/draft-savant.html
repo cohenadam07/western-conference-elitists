@@ -115,6 +115,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 .rl{min-width:0;grid-area:lab;cursor:pointer}
 .rl:hover .name{color:var(--navy)}
 .rl .name{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl .name:has(wce-why[on]){white-space:normal;overflow:visible}   /* room for the icon */
 .ctxrow .rl .name{white-space:normal}   /* the two context labels are long: wrap, never cut */
 .rl .tag{font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-top:2px}
 .track{position:relative;height:20px;background:var(--track);border-radius:6px;overflow:hidden;grid-area:bar}
@@ -350,6 +351,7 @@ body.home-open .wrap{display:none}
 </style>
 <script src="/wce-load.js"></script>
 <script src="/wce-nav.js" defer></script>
+<script src="/wce-why.js" defer></script>
 </head>
 <body class="home-open">
 <wce-nav style="display:block;min-height:60px"></wce-nav>
@@ -870,7 +872,7 @@ const EXPL={
  tov:"Turnover %: how often his possessions end in a giveaway. This bar is flipped so a long red bar still means good — fewer turnovers. It is not ranked against past drafts: the classes through 2020 and the classes since come from two sources that count it differently, about 4 to 5 points apart for the same player.",
  ator:"Assist-to-turnover ratio: clean decision-making. A strong ratio travels to the NBA, especially for non-guards.",
  oreb:"Offensive rebound %: share of available offensive boards grabbed. A rate stat, not a per-game count, so it's fair across pace and role.",
- stl:"Steal %: repeatedly one of the most predictive stats of NBA success at every position — read as a proxy for anticipation, IQ, and reaction time.",
+ stl:"Steal %: a proxy for anticipation, IQ, and reaction time. Among first-rounders it lines up a little with NBA success, less than Box Plus/Minus does.",
  blk:"Block %: rim-protection signal. Translates strongly for bigs; a bonus athleticism-and-instincts flag for guards and wings.",
  dreb:"Defensive rebound %: share of available defensive boards secured.",
  bpm:"Box Plus/Minus: estimated points per 100 possessions added versus an average player. Dominating your competition young is one of the strongest statistical hints of future stardom. College players only. Every number is Barttorvik's own BPM for his last college season, the same stat for every class, so he can be ranked against past drafts as well as his own.",
@@ -886,10 +888,10 @@ const EXPL={
 const PREDICTIVE=new Set(['age','stl','wing','bpm','reach','blk']);
 function shortLabel(m){ return (PREDICTIVE.has(m.key)?'<span class="diamond">&#9670;</span>':'')+m.label; }
 const SIGNALS=[
-  ['age','Age on Feb 1 of the draft year','age is the single biggest predictor'],
-  ['stl','Steal %','among the most predictive stats at every position'],
+  ['age','Age on Feb 1 of the draft year','same numbers, younger man: take the younger one'],
+  ['stl','Steal %','a small hint, and a real one, of what he will be'],
   ['wing','Length','length beats height on defense and finishing'],
-  ['bpm','Box Plus/Minus','dominating young hints at future stardom'],
+  ['bpm','Box Plus/Minus','the strongest of these six when we tested them'],
   ['reach','Standing reach','foundation of rim protection and range'],
   ['blk','Block %','rim-protection and instincts signal']
 ];
@@ -907,7 +909,7 @@ function renderSignals(ref){
   }
   if(!cards){ el.hidden=true; return; }
   el.hidden=false;
-  el.innerHTML='<div class="sig-h"><span class="t">Predictive signals</span><span class="c">the pre-draft stats most correlated with NBA success — percentile vs the current pool</span></div><div class="siggrid">'+cards+'</div>';
+  el.innerHTML='<div class="sig-h"><span class="t">Predictive signals<wce-why k="draft.signals"></wce-why></span><span class="c">what to look at first · percentile vs the current pool</span></div><div class="siggrid">'+cards+'</div>';
 }
 
 // Era gate: a metric renders only for the draft years it's valid for (valid_from..valid_to,
@@ -940,7 +942,7 @@ function barRow(m,ref){
   let sub='';
   if(m.key==='bpm' && !torvikFallback && ref.bpm_torvik!=null) sub='<div class="rv-sub">Torvik '+ref.bpm_torvik.toFixed(1)+'</div>';
   return '<div class="row" data-k="'+m.key+'" title="'+title+'">'
-    +'<div class="rl" title="Click for what this stat means"><div class="name">'+shortLabel(m)+'</div><div class="tag">'+tagTxt+'</div></div>'
+    +'<div class="rl" title="Click for what this stat means"><div class="name">'+shortLabel(m)+'<wce-why k="draft.'+m.key+'"></wce-why></div><div class="tag">'+tagTxt+'</div></div>'
     +'<div class="track"><div class="tick" style="left:25%"></div><div class="tick mid" style="left:50%"></div><div class="tick" style="left:75%"></div>'
       +'<div class="fill" data-w="'+shown+'" style="background:'+col+'"><div class="hatch"></div></div>'
       +'<div class="pnum" style="left:'+numLeft+';'+numTf+'">'+(pct==null?'·':pct)+'</div></div>'
