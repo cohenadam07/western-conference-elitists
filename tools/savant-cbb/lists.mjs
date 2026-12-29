@@ -1,5 +1,6 @@
-// Check for CBB Savant's tabs and the two lists that rank players (Player ratings and Best seasons): what is on which tab, old
-// addresses, each player's place on both lists (savant-cbb.js places), and Savant value, which ranks the second.
+// Check for CBB Savant's tabs and the lists that rank players (Player ratings, Savant value and the All-Americans): what is on which
+// tab, old addresses, each player's place on every list (savant-cbb.js places), Savant value, the same number against his own
+// position, the betting market's gap, and the explainer every stat opens.
 //
 //   node --test tools/savant-cbb/lists.mjs        (part of check:savant-cbb and check:savant)
 import test from 'node:test'
@@ -27,45 +28,50 @@ const MOVED = new Function('return ' + lit('var MOVED=', ';'))()
 const TV = new Function('return ' + lit('var TV=', '\n};') + '\n}')(), TC = new Function('return ' + lit('var TC=', '\n};') + '\n}')()
 const code = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).sort((a, b) => b.length - a.length)[0]
 
-test('three tabs, and the tabs inside them, in order', () => {
+test('four tabs, and the tabs inside them, in order', () => {
   const nav = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')))
   assert.deepEqual([...nav.matchAll(/href="#([^"]+)" data-k="([^"]+)"/g)].map((m) => [m[1], m[2]]),
-    [['ratings', 'leaders'], ['teams', 'teams'], ['predictions', 'predictions']])
+    [['ratings', 'leaders'], ['teams', 'teams'], ['predictions', 'predictions'], ['compare', 'compare']])
   assert.deepEqual(Object.fromEntries(Object.entries(TABS).map(([k, l]) => [k, l.map((t) => t[0])])), {
-    leaders: ['ratings', 'best-seasons', 'leaders', 'best-games', 'nba-chances', 'risers'], teams: ['teams', 'teams/style', 'teams/schedule'], predictions: ['predictions', 'predictions/march', 'predictions/big-games', 'predictions/accuracy'] })
+    leaders: ['ratings', 'savant-value', 'all-americans', 'leaders', 'best-games', 'nba-chances', 'risers'], teams: ['teams', 'teams/style'], predictions: ['predictions', 'predictions/march', 'predictions/big-games', 'predictions/accuracy'] })
   for (const l of Object.values(TABS)) for (const t of l) assert.ok(t[2].endsWith('?') && t[3].length < 100 && (!t[4] || t[4].endsWith('?')), `${t[1]} asks one question and answers it in a line`)
-  assert.ok(!/cur:'(players|compare|allsavant)'/.test(html), 'no page lights up a tab that is gone')
-  assert.equal(html.match(/href="#compare"/g).length, 2, 'Compare is reached from a player and from Every stat')
+  assert.ok(!/cur:'(players|allsavant)'/.test(html), 'no page lights up a tab that is gone')
+  assert.equal(TABS.leaders[1][1], 'Savant value', 'Adam, Dec 29, 2026: "best seasons just be called savant value"')
+  assert.ok(html.includes('Player ratings (predictive)'), 'and the ratings say they look ahead, on the home page')
 })
 
 test('every address that was public still opens a page, and an address that moved is sent on', () => {
-  for (const [h, f] of [['ratings', 'vRatings'], ['best-seasons', 'vSeasons'], ['ratings/why', 'vWhy'], ['leaders', 'vLeaders'], ['compare', 'vCompare'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['risers', 'vRisers']]) {
+  for (const [h, f] of [['ratings', 'vRatings'], ['ratings/why', 'vWhy'], ['all-americans', 'vAllAmericans'], ['best-games', 'vGames'], ['nba-chances', 'vPros'], ['risers', 'vRisers']]) {
     assert.ok(html.includes(`else if(h==='${h}')p=${f}();`), h)
     assert.ok(html.includes(`function ${f}(`), f)
   }
+  for (const f of ['vSeasons(', 'vLeaders(', 'vCompare(']) assert.ok(html.includes('p=' + f) && html.includes('function ' + f), f)
   assert.ok(html.includes("else if(h==='predictions/big-games'||h.indexOf('predictions/big-games/')===0)") && html.includes('p=vBig();}') && html.includes('function vBig('), 'Big games, and each list on it by its own address')
   assert.ok(html.includes("else if(h==='predictions/march'||h.indexOf('predictions/march/')===0)p=vMarch(h.split('/')[2]);") && html.includes('function vMarch(') && html.includes('function vRace('), 'March odds, and each view and league by its own address')
-  assert.deepEqual(MOVED, { 'top-20': 'best-seasons', 'all-savant': 'best-seasons' })
+  assert.deepEqual(MOVED, { 'top-20': 'savant-value', 'best-seasons': 'savant-value', 'all-savant': 'all-americans', 'teams/schedule': 'teams' })
+  const now = new Set([...Object.values(TABS).flat().map((t) => t[0])])
+  for (const [from, to] of Object.entries(MOVED)) assert.ok(now.has(to) && !now.has(from), `${from} lands on a tab that is there`)
   assert.ok(html.includes("if(MOVED[h]){h=MOVED[h];history.replaceState(history.state,'','#'+h);}"))
   assert.deepEqual(Object.keys(TV), TABS.teams.map((t) => t[0]), 'every tab of Teams has its numbers')
-  assert.ok(['cbb.prtg', 'cbb.value'].every((k) => html.includes(`<wce-why k="${k}"></wce-why>`)), 'both lists have the light bulb')
+  assert.ok(['cbb.prtg', 'cbb.value', 'cbb.value_pos'].every((k) => html.includes(`<wce-why k="${k}"></wce-why>`)), 'every list has the light bulb')
   assert.ok(html.includes('href="#ratings/why"') && html.includes('class="back" href="#ratings"'), 'Why it matters can be reached, and left')
 })
 
-test('All-Savant and the Top 20 are gone from the page: the best seasons took their place', () => {
+test('All-Savant, the Top 20 and the name Best seasons are gone from the page: Savant value took their place', () => {
   const shown = code.replace(/\/\*[\s\S]*?\*\//g, '')
-  assert.ok(!/All-Savant|Top 20\b/.test(shown + html.slice(html.indexOf('<body'), html.indexOf('<script', html.indexOf('<body')))))
+  assert.ok(!/All-Savant|Top 20\b|Best seasons/.test(shown + html.slice(html.indexOf('<body'), html.indexOf('<script', html.indexOf('<body')))))
   assert.ok(!/allsavant\/|honours\.json/.test(shown), 'and the page no longer loads the picks')
 })
 
 test('every team number the page has is on a tab, once', () => {
   const on = Object.values(TV).flatMap((v) => v.flatMap((x) => x[1]))
   assert.deepEqual([...on].sort(), Object.keys(TC).sort())
+  assert.ok(html.includes('<col class="crk"><col class="ctm">') && html.includes('.tt.all .ctm{width:'), 'the team column has its own width: without it the names broke mid-word at 1,360 pixels')
 })
 
 /* B586: a missing photo called a function that a handler in the tag can't reach, so the logo never came */
 test('no handler written into a tag calls one of the page’s own functions', () => {
-  for (const m of html.matchAll(/\son(?:error|click|load|change|input)="([^"]*)"/g)) assert.match(m[1], /^this\.remove\(\)$/, m[1])
+  for (const m of html.matchAll(/\son(?:error|click|load|change|input)="([^"]*)"/g)) assert.match(m[1], /^(this\.[\w.]+\([^()]*\);?)+$/, m[1])
 })
 
 /* Dec 28, 2026: a helper went out with the page that held it, and every team page stopped loading. Nothing else here runs the page. */
@@ -88,7 +94,7 @@ test('every name the page uses is there', () => {
 
 test('the sheet on how the lists differ opens, says what it is, and can always be closed', () => {
   assert.ok(html.includes('data-sheet="how"') && html.includes('<dialog class="sheet" id="how" closedby="any" aria-labelledby="howt">') && html.includes('id="howt"'))
-  assert.equal(html.match(/more:HOWB/g).length, 2, 'both lists lead to it')
+  assert.equal(html.match(/more:HOWB/g).length, 3, 'every list leads to it')
   assert.ok(/<button type="button" class="shx" data-shut aria-label="Close">/.test(html), 'a close button')
   assert.ok(html.includes("!('closedBy' in HTMLDialogElement.prototype)"), 'a tap outside closes it on Safari, which has no closedby')
 })
@@ -110,8 +116,8 @@ test('by hand: a list that does not rank him says so, and never a zero or a cras
   const at = M.places(d)
   assert.equal(at(1).rating, null, 'under half his team’s minutes: no national rating rank')
   assert.equal(at(1).top.rank, 1)
-  assert.deepEqual(at(2), { rating: null, top: null }, 'not qualified: on neither')
-  assert.deepEqual(M.places({ players: d.players, values: {}, samples: d.samples })(0), { rating: null, top: null })
+  assert.deepEqual(at(2), { rating: null, top: null, pos: null }, 'not qualified: on none')
+  assert.deepEqual(M.places({ players: d.players, values: {}, samples: d.samples })(0), { rating: null, top: null, pos: null })
 })
 
 test('the slider: 1st at the right end, even steps for each ten times, never off the track', () => {
@@ -142,7 +148,7 @@ test('small print is behind the i, and what a reader must not miss is not', () =
   assert.ok(!/class="pool-n"[^>]*>'\+esc\(sn\)\+' is a box-score season/.test(html), 'what a season did not track stays out')
 })
 
-test('no player is featured above a list: any row opens on his own two places', () => {
+test('no player is featured above a list: any row opens on his own places', () => {
   assert.ok(!html.includes('One player, three answers'))
   assert.ok(html.match(/listRow\(\{/g).length >= 3, 'the lists share one row')
   assert.ok(html.includes('<details data-place="') && html.includes('<summary class="lr">') && html.includes('M.places(d)'))
@@ -154,10 +160,10 @@ test('a long list keeps its glass: the blur is a window-sized lens, never on the
   assert.ok(!/backdrop-filter|mask/.test(rule('.lst')), 'phones stop blurring behind a panel this tall')
   assert.ok(/position:sticky/.test(rule('.lens i')) && /height:100lvh/.test(rule('.lens i')) && /backdrop-filter:blur/.test(rule('.lens i')))
   const panels = [...html.matchAll(/<section class="([^"]*)"><div class="lens"/g)].map((m) => m[1])
-  assert.deepEqual([...new Set(panels)], ['lst'], 'and no tall panel takes the small panels’ glass')
+  assert.deepEqual([...new Set(panels)].sort(), ['lst', 'lst cside', 'lst five'], 'and no tall panel takes the small panels’ glass')
 })
 
-// Best seasons is ranked with no votes in it. The AP's All-Americans are the outside check, never a target: ap-all-americans.json is
+// Savant value has no votes in it. The AP's All-Americans are the outside check, never a target: ap-all-americans.json is
 // read here and nowhere else, and the sheet says the top 15 of each season holds more than half of them.
 const AP = JSON.parse(readFileSync(new URL('./ap-all-americans.json', import.meta.url)))
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '').replace(/[^a-z]/g, '')
@@ -195,4 +201,116 @@ test('a season built before the change is put right as it loads, once, and one b
   assert.deepEqual(M.withSeasonValue({ ...d, values: { ...d.values, value: { r: [1, 2] } } }).values.value.r, [1, 2])
   assert.deepEqual(M.withSeasonValue({ players: [], values: { value: { r: [] } }, samples: {} }).values.value.r, [], 'no ratings: untouched')
   assert.ok(html.includes('M.withSeasonValue(noGhosts(d))'), 'the page does it to every season it opens')
+})
+
+/* ---------- Savant value against his own position, and the All-Americans (Dec 29, 2026) ---------- */
+/* a made-up season with positions, leagues and classes: [name, position, rating, possessions, qualified, league, class] */
+function league(men) {
+  const d = made(men.map((m) => [m[0], m[2], m[3], 80, 0, m[4] ?? true]))
+  men.forEach((m, i) => { d.players[i][C.pos] = m[1]; d.players[i][C.conf] = m[5] || '1'; d.players[i][C.cls] = m[6] || 'So' })
+  return d
+}
+
+test('by hand: against his own position, the average man there is zero', () => {
+  // guards: (6 x 1000 + 0 x 500) / 1500 = 4; centers: (8 x 1000 + 5 x 500) / 1500 = 7, the 500 possessions by a man who does not qualify
+  const d = league([['g1', 'Guard', 6, 1000], ['g2', 'Guard', 0, 500], ['c1', 'Center', 8, 1000], ['c2', 'Center', 5, 500, false]])
+  assert.deepEqual(M.positionAverages(d), { Guard: 4, Center: 7 })
+  const T = M.positionSeasons(d)
+  assert.deepEqual(T.rows.map((r) => [d.players[r.i][C.name], r.total, r.rank, r.posRank]), [['g1', 20, 1, 1], ['c1', 10, 2, 1], ['g2', -20, 3, 2]])
+  assert.deepEqual([T.of, T.posOf], [3, { Guard: 2, Center: 1 }], 'a man who does not qualify counts in the average and not in the ranking')
+  assert.deepEqual(M.topSeasons(d, 9).rows.map((r) => d.players[r.i][C.name]), ['c1', 'g1', 'g2'], 'the center leads against everybody, the guard against his own position')
+  assert.deepEqual([M.places(d)(0).pos.posRank, M.places(d)(0).pos.of, M.places(d)(3).pos], [1, 2, null])
+})
+
+test('by hand: a team is two guards, two wings or forwards and a center, and nobody makes two', () => {
+  const men = []
+  for (let k = 0; k < 8; k++) men.push(['g' + k, 'Guard', 20 - k, 1000, true, k < 2 ? '1' : '2', k === 3 ? 'Fr' : 'So'])
+  for (let k = 0; k < 4; k++) men.push(['w' + k, 'Wing', 9 - 2 * k, 1000, true, '1'], ['f' + k, 'Forward', 8 - 2 * k, 1000, true, '2'])
+  for (let k = 0; k < 4; k++) men.push(['c' + k, 'Center', 5 - k, 1000, true, '2'])
+  const d = league(men), t = M.allAmericans(d), nm = (five) => five.map((r) => d.players[r.i][C.name])
+  assert.deepEqual(t.national.map(nm), [['g0', 'g1', 'w0', 'f0', 'c0'], ['g2', 'g3', 'w1', 'f1', 'c1'], ['g4', 'g5', 'w2', 'f2', 'c2']])
+  assert.deepEqual(nm(t.conference['1']), ['g0', 'g1', 'w0', 'w1', 'w2'], 'a league with no center gives the seat to its next best man')
+  assert.deepEqual(t.conference['1'].map((r) => r.filled || ''), ['', '', '', '', 'Center'], 'and the card says so')
+  assert.deepEqual(nm(t.freshman), ['g3'], 'no freshman at a position: an empty seat, never a sophomore')
+  assert.equal(M.allAmericans({ players: d.players, values: {}, samples: d.samples }), null, 'a season with no ratings has no teams')
+})
+
+test('every season: the position averages, the numbers and the teams, worked out a second way', () => {
+  let checked = 0
+  for (const s of seasons) {
+    const d = docs.get(s), P = d.players, V = d.values, S = d.samples, rec = d.rparts.recruiting, sum = {}
+    const rate = P.map((_, i) => (V.prtg.r[i] === null ? null : V.prtg.r[i] - (rec[i] || 0))), poss = S.poss_g || S.poss
+    P.forEach((p, i) => { if (rate[i] === null || !(poss[i] > 0) || !p[C.pos]) return; const a = (sum[p[C.pos]] ??= { t: 0, n: 0 }); a.t += rate[i] * poss[i]; a.n += poss[i] })
+    const T = M.positionSeasons(d), all = Object.values(sum).reduce((x, a) => [x[0] + a.t, x[1] + a.n], [0, 0])
+    assert.deepEqual(Object.keys(T.zero).sort(), ['Center', 'Forward', 'Guard', 'Wing'], s)
+    for (const [k, a] of Object.entries(sum)) assert.ok(Math.abs(a.t / a.n - T.zero[k]) < 0.011, `${s} ${k}`)
+    assert.ok(Math.abs(all[0] / all[1]) < 0.35, `${s}: the four together come out near the average D1 player (${(all[0] / all[1]).toFixed(2)})`)
+    const by = new Map(M.topSeasons(d, Infinity).rows.map((r) => [r.i, r]))
+    assert.equal(T.of, by.size, `${s}: the same men as Savant value`)
+    for (const r of T.rows) { const a = by.get(r.i); assert.ok(Math.abs(a.total - r.zero * r.full / 100 - r.total) <= 0.11, `${s} ${P[r.i][C.name]}: Savant value less what the average man at his position adds in the same time`); checked++ }
+    const t = M.allAmericans(d), men = t.national.flat()
+    assert.deepEqual([men.length, new Set(men.map((r) => r.i)).size], [15, 15], s)
+    for (const [pos, n] of [[['Guard'], 6], [['Wing', 'Forward'], 6], [['Center'], 3]]) {
+      const best = P.map((_, i) => i).filter((i) => by.has(i) && pos.includes(P[i][C.pos])).map((i) => [i, T.rows.find((r) => r.i === i).total]).sort((a, b) => b[1] - a[1])
+      const picked = men.filter((r) => pos.includes(r.pos)).map((r) => r.total)
+      assert.deepEqual(picked, best.slice(0, n).map((x) => x[1]), `${s}: the best ${n} at ${pos.join(' and ')}, in order`)
+    }
+  }
+  console.log(`${checked} men against their own position, ${docs.size} seasons`)
+})
+
+test('outside check: the AP All-Americans on our three teams, and the page says no more than that', () => {
+  let names = 0, ours = 0, older = 0, points = 0
+  for (const [s, t] of Object.entries(AP)) {
+    const d = docs.get(s), P = d.players, ap = new Set([...t[1], ...t[2], ...t[3]].map(plain)), hit = (i) => ap.has(plain(P[i][C.name]))
+    names += ap.size; ours += M.allAmericans(d).national.flat().filter((r) => hit(r.i)).length
+    const teams = (v) => [[['Guard'], 6], [['Wing', 'Forward'], 6], [['Center'], 3]].flatMap(([pos, n]) => P.map((_, i) => i).filter((i) => P[i][C.qual] && v[i] !== null && pos.includes(P[i][C.pos])).sort((a, b) => v[b] - v[a]).slice(0, n)).filter(hit).length
+    if (!d.value_basis) older += teams(d.values.value.r)
+    points += teams(P.map((p, i) => (d.values.pts.r[i] === null ? null : d.values.pts.r[i] * (d.samples.poss_g || d.samples.poss)[i])))
+  }
+  console.log(`${names} AP All-Americans on three teams by position:`, { ours, older, points })
+  assert.ok(ours > names / 2 && ours > older && ours > points)
+  assert.ok(html.includes('more than half of the players the AP’s voters named All-Americans are on our three teams that year'))
+  assert.ok(html.includes(`in our ${Object.keys(AP).length} finished seasons`))
+})
+
+/* ---------- the market ---------- */
+test('by hand: our gap to the market is in places, and a team with no line has none', () => {
+  const t = M.withMarketGap({ teams: [{ net: 30, market: 10 }, { net: 20, market: 15 }, { net: 10, market: 12 }, { net: 10, market: 1 }, { net: 25, market: null }] }).teams
+  assert.deepEqual(t.map((r) => [r.us_rank, r.market_rank, r.gap]), [[1, 3, 2], [2, 1, -1], [3, 2, -1], [3, 4, 1], [null, null, null]])
+})
+
+test('every season: the places add up, and the page never compares points with the market', () => {
+  let lines = 0
+  for (const s of seasons) {
+    const t = M.withMarketGap(read('teams/' + s)).teams, on = t.filter((r) => r.gap !== null)
+    lines += on.length
+    for (const r of t) if (r.market === null || r.market === undefined) assert.equal(r.gap, null, `${s} ${r.name}`)
+    for (const r of on) assert.equal(r.gap, on.filter((x) => +x.market > +r.market).length - on.filter((x) => +x.net > +r.net).length, `${s} ${r.name}`)
+  }
+  assert.ok(lines > 300)
+  assert.ok(html.includes('/^teams\\//.test(p)?M.withMarketGap(d)'), 'the page works it out as a teams file loads')
+})
+
+/* ---------- a stat says what it is, a roster shows every rating, a man against his own past ---------- */
+test('any stat on a player’s page opens on what it is', () => {
+  const stats = read('registry').stats
+  assert.ok(stats.length > 60)
+  assert.deepEqual(stats.filter((x) => !(x.what && x.formula && x.start && x.source)).map((x) => x.key), [], 'every stat has what it is, how it is worked out, from when and from where')
+  assert.ok(html.includes('<details class="prx') && /function prow\([\s\S]{0,1800}exRow\(/.test(html), 'the rows are built to open')
+  assert.ok(html.includes('data-kx="') && html.includes('id="kx"'), 'and so are the tiles')
+})
+
+test('a roster shows a rating for every man who has one', () => {
+  const src = code.slice(code.indexOf('function vTeam('), code.indexOf('function vTeam(') + 14000)
+  assert.ok(src.includes('Hardly played') && src.includes('% of min'), 'unranked men keep their number, with why they are not ranked')
+  assert.ok(src.includes('return k<13||(i!=null&&d.values.prtg&&M.ok(d.values.prtg.r[i]));'), 'the first 13 by minutes, and past them anyone with a rating: 108 teams rate more than 13')
+  const d = docs.get(current), arizona = d.players.map((p, i) => i).filter((i) => String(d.players[i][C.team]) === '12')
+  assert.ok(arizona.filter((i) => d.values.prtg.r[i] !== null).length > arizona.filter((i) => M.rated(d, i, 'prtg')).length, 'Arizona has men with a rating and no rank, which used to be blank')
+})
+
+test('Compare: a season in the address for each side, and one man against his own past', () => {
+  assert.ok(html.includes('one player against his own past') && /function cmpHref\(/.test(html))
+  const href = new Function('esc', lit('function cmpHref', '\n').replace(/^/, 'return function cmpHref'))((x) => x)
+  assert.equal(href({ id: '1', s: '2026-27' }, { id: '1', s: '2024-25' }), '#compare/1/2026-27/1/2024-25')
 })

@@ -511,6 +511,19 @@ class Morning(unittest.TestCase):
         for k, v in (("games", 5), ("typical", 9), ("under5", [d["games"] // 5, d["games"]]), ("wildest", d["wildest"][::-1]), ("comebacks", d["wildest"])):
             self.assertTrue(W.gate(d | {k: v}, None, now), k)
         self.assertTrue(W.gate(d, d | {"games": d["games"] + 1}, now))
+        # Dec 29, 2026: ESPN rewrote two logs and the site stopped trusting them. Games may go for that and for nothing else
+        two = d | {"games": d["games"] - 2, "no": [d["no"][0] + 2, *d["no"][1:]], "under5": [d["under5"][0], d["games"] - 2]}
+        self.assertEqual(W.gate(two, d, now), [])
+        self.assertTrue(W.gate(two | {"games": d["games"] - 3, "no": [d["no"][0] + 2, d["no"][1] + 1, d["no"][2]], "under5": [0, d["games"] - 3]}, d, now))
+        self.assertTrue(W.gate(two | {"no": d["no"]}, d, now))
+        # and a game after the replay stops takes its margin from the prediction locked before it, so every one of them has a line or a reason
+        lk, g, mu = D.rd("cbb", "predictions", "games-locked-" + D.NOW), D.games(D.NOW), W.pregame(D.NOW)
+        at = {(str(x.date)[:10], x.home, x.away): x.gid for x in g.itertuples()}
+        self.assertGreaterEqual(sum(lk["days"][i] < str(TODAY) for i in lk["d"]), 11)
+        for i, h, b, m in zip(lk["d"], lk["h"], lk["a"], lk["m"]):
+            if lk["days"][i] >= str(TODAY):
+                continue
+            self.assertAlmostEqual(mu[at[lk["days"][i], str(lk["teams"][h][0]), str(lk["teams"][b][0])]], m / 10)
 
     def test_a_failure_writes_nothing_and_a_pass_writes_all(self):
         real, sched = N.build, self.sched

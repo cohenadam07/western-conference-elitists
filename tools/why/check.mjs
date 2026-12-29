@@ -42,7 +42,7 @@ const STATS = {
   ufc: JSON.parse(read('public/ufc-savant-data.json')).cfg.metrics.map((m) => m.key)
 }
 /* icons that sit on a title or a legend, not on a stat */
-const PLACES = ['nba.allsavant', 'nba.settle', 'nba.projections', 'nfl.allsavant', 'nfl.settle', 'cbb.settle', 'cbb.predictions',
+const PLACES = ['nba.allsavant', 'nba.settle', 'nba.projections', 'nfl.allsavant', 'nfl.settle', 'cbb.settle', 'cbb.predictions', 'cbb.value_pos',
   'cbb.march', 'cbb.game', 'cbb.nba', 'cbb.nextseason', 'cbb.translate', 'cbb.form', 'cbb.madeof', 'cbb.homecourt', 'cbb.wins', 'cbb.stakes', 'cbb.winchance', 'cbb.freshmen', 'cbb.improved', 'cbb.portal', 'cbb.real3', 'cbb.roster',
   'cfb.value', 'cfb.allsavant', 'cfb.heisman', 'cfb.power', 'cfb.playoff', 'cfb.resume', 'cfb.adjust', 'cfb.faced', 'cfb.settle', 'intl.team', 'intl.settle', 'draft.signals']
 const PAGES = { nba: ['public/basketball-savant.html', 'public/savant-fantasy.js'], nfl: ['public/football-savant.html'], cbb: ['public/college-basketball-savant.html'],

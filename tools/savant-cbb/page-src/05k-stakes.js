@@ -28,7 +28,7 @@ function needOf(W,B,r,sn){
 }
 
 /* Big games: how far one night should move the odds */
-var BV=[['field','Chance to make the tournament'],['league','Chance to finish first']];
+var BV=[['field','Odds to make March'],['league','Odds to finish first']];
 /* one game to come: each team's odds now, with a win and with a loss */
 function stakeRow(D,K,r){
   var wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(r[K.date]+'T12:00:00Z').getUTCDay()];

@@ -120,6 +120,11 @@ export const SOURCES = {
     ...Object.fromEntries([['134', 134], ['70', 70], ['226', 226], ['15', 15]].map(([n, w]) => [n, from(CBB, '134 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26, are in its top 15 that year, against 70 for total points', w)])),
     ...all(['2009-10', '2025-26'], from(CBB, '134 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26'))
   },
+  'cbb.value_pos': {
+    say: ['80'],
+    ...Object.fromEntries([['127', 127], ['226', 226], ['15', 15]].map(([n, w]) => [n, from(CBB, '127 of the 226 AP All-Americans of those 15 seasons are on our three teams, against 80 for total points', w)])),
+    ...all(['2009-10', '2025-26'], from(CBB, '134 of the 226 AP All-Americans of our 15 finished seasons, 2009-10 to 2025-26'))
+  },
   'cbb.rapm': { say: ['+5', '5', '100'] },
   'cbb.box': { say: ['100', '1'], '.48': from(CBB, 'Year-to-year r .48.', .48) },
   'cbb.onoff': { say: ['+10', '10', '100'] },

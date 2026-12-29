@@ -54,10 +54,14 @@ def chance(m, left, ball, mu):
 
 
 def pregame(season):
-    """{gid: our margin for the home side, made before the game}"""
-    x, g = D.rd("cbb", "predictions", "games-replay-" + season), D.games(season)
-    t = [str(r[0]) for r in x["teams"]]
-    m = {(x["days"][d], t[h], t[a]): v / 10 for d, h, a, v in zip(x["d"], x["h"], x["a"], x["m"])}
+    """{gid: our margin for the home side, made before the game}. A replay stops the day the real predictions start; from then on they are in the locked file."""
+    g, m = D.games(season), {}
+    for kind in ("replay", "locked"):                                                  # the one really made before the game wins
+        if kind == "locked" and not os.path.exists(os.path.join(D.F.PUBLIC, "cbb", "predictions", f"games-locked-{season}.json.gz")):
+            continue
+        x = D.rd("cbb", "predictions", f"games-{kind}-{season}")
+        t = [str(r[0]) for r in x["teams"]]
+        m.update({(x["days"][d], t[h], t[a]): v / 10 for d, h, a, v in zip(x["d"], x["h"], x["a"], x["m"])})
     return {i: m[k] for i, *k in zip(g.gid, g.date.dt.strftime("%Y-%m-%d"), g.home, g.away) if tuple(k) in m for k in [tuple(k)]}
 
 
@@ -103,6 +107,14 @@ def games(season):
     return pd.DataFrame(out, columns=COLS + ["even"])
 
 
+def without(season, have):
+    """Why the other games have no line: [the site doesn't trust the play-by-play, no prediction from before the game, the points don't add up]."""
+    g, mu = D.games(season), pregame(season)
+    g = g[~g.gid.isin(have)]
+    ok, told = g.pbp_ok.astype(bool), g.gid.isin(mu)
+    return [int((~ok).sum()), int((ok & ~told).sum()), int((ok & told).sum())]
+
+
 def gate(d, old, now):
     """Reasons not to publish, in words. now: next_refresh.site()."""
     bad, at = [], {c: i for i, c in enumerate(d["cols"])}
@@ -121,14 +133,16 @@ def gate(d, old, now):
         want(len(v) >= 10 and v == sorted(v, reverse=up) and len({r[at["gid"]] for r in d[k]}) == len(v), f"{k} is short, out of order or has a game twice")
         want(all((r[at["date"]], r[at["home"]], r[at["away"]]) in key and r[at["hp"]] != r[at["ap"]] and 0 <= r[at["low"]] <= 100 and 0 <= r[at["left"]] <= 2400 for r in d[k]), f"{k} has a game or a line that cannot be")
     want(all(r[at["down"]] > 0 for r in d["comebacks"]), "a comeback from a team that was not behind")
-    if old:
-        want(d["games"] >= old["games"], f"{d['games']} games, down from {old['games']}")
+    want(d["games"] + sum(d["no"]) == d["of"] and d["no"][2] <= .01 * d["of"], f"{d['of']} games, {d['games']} with a line and {d['no']} without")
+    if old:                                                                            # ESPN rewrites a log now and then, and the site stops trusting it. Nothing else may take a game away
+        pulled = max(0, d["no"][0] - old["no"][0])
+        want(d["of"] >= old["of"] and d["games"] >= old["games"] - pulled, f"{d['games']} games, down from {old['games']}, and only {pulled} lost their play-by-play")
     return bad
 
 
 def docs(season, through, rate):
     a = games(season)
     tidy = lambda q: q[COLS].values.tolist()                                           # noqa: E731
-    return {"wild": dict(season=season, through=through, cols=COLS, q=Q, rate=rate, games=len(a), of=len(D.games(season)), typical=round(float(a.drama.median()), 1),
+    return {"wild": dict(season=season, through=through, cols=COLS, q=Q, rate=rate, games=len(a), of=len(D.games(season)), no=without(season, set(a.gid)), typical=round(float(a.drama.median()), 1),
                          under5=[int((a.low < 5).sum()), len(a)], wildest=tidy(a.sort_values(["drama", "gid"], ascending=[False, True]).head(SHOW)),
                          comebacks=tidy(a[(a.down > 0) & (a.even < BACK)].sort_values(["low", "gid"]).head(SHOW)))}

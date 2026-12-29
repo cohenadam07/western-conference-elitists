@@ -1,13 +1,17 @@
 /* ---------- teams ---------- */
-/* Every team, in tables that fit a phone: each question on the Teams tab has its own few columns, where one table of 17 used to run off
-   the side. A column: [its key in teams/<season>.json, its heading, how it prints, shaded?, what it is]. Shading is the D1 rank, on the
-   percentile scale, and only where more or less is better: how a team plays and who it has played are not grades. */
+/* Every team. On a computer the ratings are one table with every column in named groups (Adam, Dec 29, 2026: "I'm missing a lot of
+   columns"); on a phone the same table shows one group at a time, picked from its title, so nothing runs off the side. A column: [its
+   key in teams/<season>.json, its heading, how it prints, shaded?, what it is]. Shading is the D1 rank, on the percentile scale, and
+   only where more or less is better: how a team plays and who it has played are not grades. */
 var TC={
-  net:['net','Net','sg',1,'points per 100 possessions better than an average D1 team, adjusted for opponents'],
-  adjo:['adjo','Off','num',1,'points scored per 100 possessions, adjusted for opponents'],
-  adjd:['adjd','Def','num',1,'points allowed per 100 possessions, adjusted for opponents. Lower is better'],
-  ours:['net','Ours','sg',1,'our net rating'],
-  market:['market','Market','sg',1,'how good the betting lines say they are, in points. The model’s view of the spreads, not a verdict'],
+  net:['net','Net','sg',1,'points better than an average D1 team per 100 possessions, opponent adjusted'],
+  adjo:['adjo','Off','num',1,'points scored per 100 possessions, opponent adjusted'],
+  adjd:['adjd','Def','num',1,'points allowed per 100 possessions, opponent adjusted. Lower is better'],
+  sos:['sos','Schedule','sg',0,'strength of schedule: the average net rating of the D1 teams they have played. Higher is harder'],
+  luck:['luck','Luck','sg',0,'wins above what their game-by-game play should have earned. It barely carries over to the next season'],
+  tempo:['tempo','Pace','num',0,'possessions per 40 minutes, not opponent adjusted'],
+  market:['market','Market','sg',1,'how good the betting lines say they are, in points against an average D1 team'],
+  gap:['gap','Gap','places',0,'how many places higher we rank them than the betting market does. +10 means we have them ten spots higher'],
   bpi:['bpi','BPI','sg',1,'ESPN’s Basketball Power Index, in points'],
   netrank:['netrank','NET','rank',1,'the NCAA’s own ranking, which the tournament committee reads'],
   efg:['efg','eFG%','num',1,'field goal percentage with a three counted as one and a half'],
@@ -18,19 +22,17 @@ var TC={
   otov:['otov','TOV%','num',1,'share of opponents’ possessions that end in a turnover'],
   oorb:['oorb','OReb%','num',1,'share of their misses opponents get back. Lower is better'],
   oftr:['oftr','FT rate','num',1,'free throws opponents try per 100 field goals tried. Lower is better'],
-  tempo:['tempo','Pace','num',0,'possessions per 40 minutes'],
   rim:['rim','Rim','num',0,'share of shots at the rim'],
   mid:['mid','Mid','num',0,'share of shots from the paint and mid-range'],
-  three:['three','Three','num',0,'share of shots from three'],
-  sos:['sos','Schedule','sg',0,'the average net rating of the D1 teams they have played. Higher is harder'],
-  luck:['luck','Luck','sg',0,'wins above what their game-by-game play should have earned. It barely carries over to the next season']
+  three:['three','Three','num',0,'share of shots from three']
 };
-/* the views of each question: [name, columns, the one it opens sorted by] */
+/* the groups of columns on each tab: [name, columns, what is true of the whole group] */
 var TV={
-  'teams':[['Our ratings',['net','adjo','adjd']],['Beside other ratings',['ours','market','bpi','netrank']]],
-  'teams/style':[['Offense',['efg','tov','orb','ftr']],['Defense',['oefg','otov','oorb','oftr']],['Shots and pace',['tempo','rim','mid','three']]],
-  'teams/schedule':[['Schedule and luck',['sos','luck']]]
+  'teams':[['Our ratings',['net','adjo','adjd'],'Opponent adjusted, per 100 possessions'],['Schedule, luck and pace',['sos','luck','tempo'],'Schedule, luck and pace'],['The market',['market','gap','bpi','netrank'],'The betting market, our gap to it, and other ratings']],
+  'teams/style':[['Offense',['efg','tov','orb','ftr'],'Offense'],['Defense',['oefg','otov','oorb','oftr'],'Defense: what opponents do'],['Where they shoot',['rim','mid','three'],'Share of their shots, %']]
 };
+/* a cell as it prints */
+function teamShow(f,v){return f==='rank'?v:f==='places'?(v>0?'+'+v:v<0?'−'+-v:'0'):f==='sg'?sg(v):num(v);}
 function teamVal(r,k){return k==='oorb'?(r.drb==null?null:Math.round(10*(100-r.drb))/10):r[k];}
 /* every team's place on one column, by the page's own rule (savant-cbb.js, teamRank): 1 + the teams with a better value */
 function teamPlaces(tb,k){
@@ -38,25 +40,34 @@ function teamPlaces(tb,k){
   V.forEach(function(v,i){if(first[v]==null)first[v]=i+1;});
   return function(r){var v=teamVal(r,k);return M.ok(v)?{v:v,rank:first[v],of:V.length}:null;};
 }
+/* One team table. cols: keys of TC. o: at (places by column), k (the column it is ranked by), grp (a column's group, for the phone),
+   on (the group a phone shows), top (the row that names the groups), sort (headings that sort). */
+function teamTable(tb,sn,rows,cols,o){
+  var g=function(k){return o.grp?' g'+o.grp[k]:'';},cell=function(k,r){
+    var c=TC[k],x=o.at[k](r),cl='r'+g(k)+(k===o.k?' by':'');if(!x)return '<td class="'+cl+'">'+(c[0]==='market'?'no line':'—')+'</td>';
+    var t=teamShow(c[2],x.v),b=c[3]?col(Math.max(1,Math.min(99,Math.round(100*(1-(x.rank-1)/Math.max(1,x.of-1)))))):null;
+    return '<td class="'+cl+'" title="'+(k==='gap'?'We have them '+ord(r.us_rank)+', the market '+ord(r.market_rank):ord(x.rank)+' of '+x.of)+'">'+(b?'<span class="hc" style="background:'+b+';color:'+inkOn(b)+'">'+t+'</span>':t)+'</td>';};
+  return '<table class="tt'+(o.grp?' all on'+o.on+(o.four?' four':''):' c'+cols.length)+'">'+(o.top?'<colgroup><col class="crk"><col class="ctm">'+cols.map(function(){return '<col>';}).join('')+'</colgroup>':'')+'<thead>'+(o.top||'')+'<tr><th class="r"><span class="vh">Rank</span></th><th>Team</th>'+cols.map(function(k){var c=TC[k];
+      return '<th class="r'+g(k)+'"'+(o.sort&&k===o.k?' aria-sort="'+(M.TEAM_RANKS[k]==='low'||k==='netrank'?'ascending':'descending')+'"':'')+'>'+(o.sort?'<button type="button" class="th" data-tsort="'+k+'">'+c[1]+'</button>':c[1])+'</th>';}).join('')+'</tr></thead><tbody>'
+    +rows.map(function(r){var x=o.at[o.k](r);return '<tr><td class="r rn">'+(x?x.rank:'—')+'</td><td class="tm"><a href="#team-'+esc(r.id)+'/'+esc(sn)+'">'+tinyLogo(r.id)+'<span><b>'+esc(r.name)+'</b><small><span class="hide-s">'+esc(confName(r.conf,sn))+' · </span>'+r.w+'–'+r.l+'</small></span></a></td>'+cols.map(function(k){return cell(k,r);}).join('')+'</tr>';}).join('')+'</tbody></table>';
+}
 function vTeams(h){
   var sn=S.season;
   return load('teams/'+sn+'.json').then(function(tb){
-    var views=TV[h],vi=Math.min(S.tview[h]||0,views.length-1),cols=views[vi][1].map(function(k){return TC[k];}),k=cols.some(function(c){return c[0]===S.tsort;})?S.tsort:cols[0][0];
-    var at={},cf={};cols.forEach(function(c){at[c[0]]=teamPlaces(tb,c[0]);});tb.teams.forEach(function(r){cf[r.conf]=1;});
-    if(!cf[S.tconf])S.tconf='all';
+    var views=TV[h],vi=Math.min(S.tview[h]||0,views.length-1),grp={},cols=[],at={},cf={};
+    views.forEach(function(v,i){v[1].forEach(function(k){cols.push(k);grp[k]=i;at[k]=teamPlaces(tb,k);});});
+    var k=cols.indexOf(S.tsort)>=0?S.tsort:views[vi][1][0];
+    tb.teams.forEach(function(r){cf[r.conf]=1;});if(!cf[S.tconf])S.tconf='all';
     var L=Object.keys(cf).sort(function(a,b){return confName(a,sn).localeCompare(confName(b,sn));});
     var rows=tb.teams.filter(function(r){return S.tconf==='all'||String(r.conf)===S.tconf;}).map(function(r){return {r:r,x:at[k](r)};})
-      .sort(function(a,b){return (a.x?a.x.rank:1e4)-(b.x?b.x.rank:1e4)||a.r.rank-b.r.rank;}),n=S.tmore?rows.length:Math.min(50,rows.length);
-    var cell=function(c,r){var x=at[c[0]](r);if(!x)return '<td class="r">'+(c[0]==='market'?'no line':'—')+'</td>';
-      var t=c[2]==='rank'?x.v:c[2]==='sg'?sg(x.v):num(x.v),b=c[3]?col(Math.max(1,Math.min(99,Math.round(100*(1-(x.rank-1)/Math.max(1,x.of-1)))))):null;
-      return '<td class="r'+(c[0]===k?' by':'')+'" title="'+ord(x.rank)+' of '+x.of+'">'+(b?'<span class="hc" style="background:'+b+';color:'+inkOn(b)+'">'+t+'</span>':t)+'</td>';};
-    var body='<div class="ap">'+pageTop('teams',h),shaded=cols.some(function(c){return c[3];});
+      .sort(function(a,b){return (a.x?a.x.rank:1e4)-(b.x?b.x.rank:1e4)||a.r.rank-b.r.rank;}).map(function(o){return o.r;}),n=S.tmore?rows.length:Math.min(50,rows.length);
     var sub=n0(rows.length)+' '+(S.tconf==='all'?'D1 teams':esc(confName(S.tconf,sn))+' teams, ranked nationally')+'. Tap a column to sort.';
-    body+='<section class="lst"><div class="lens" aria-hidden="true"><i></i></div>'+listHead(views.length>1?views.map(function(v,i){return [String(i),v[0]];}):views[0][0],sub,sn,pick('tconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c,sn)];})),S.tconf),['tview','Numbers',String(vi)])
-      +'<table class="tt c'+cols.length+'"><thead><tr><th class="r"><span class="vh">Rank</span></th><th>Team</th>'+cols.map(function(c){return '<th class="r"'+(c[0]===k?' aria-sort="'+(M.TEAM_RANKS[k]==='low'||k==='netrank'?'ascending':'descending')+'"':'')+'><button type="button" class="th" data-tsort="'+c[0]+'">'+c[1]+'</button></th>';}).join('')+'</tr></thead><tbody>'
-      +rows.slice(0,n).map(function(o){var r=o.r;return '<tr><td class="r rn">'+(o.x?o.x.rank:'—')+'</td><td class="tm"><a href="#team-'+esc(r.id)+'/'+esc(sn)+'">'+tinyLogo(r.id)+'<span><b>'+esc(r.name)+'</b><small><span class="hide-s">'+esc(confName(r.conf,sn))+' · </span>'+r.w+'–'+r.l+'</small></span></a></td>'+cols.map(function(c){return cell(c,r);}).join('')+'</tr>';}).join('')+'</tbody></table></section>';
+    var top='<tr class="tgr"><td colspan="2"></td>'+views.map(function(v){return '<th scope="colgroup" colspan="'+v[1].length+'"><span>'+v[2]+'</span></th>';}).join('')+'</tr>';
+    var body='<div class="ap wide">'+pageTop('teams',h)+'<section class="lst"><div class="lens" aria-hidden="true"><i></i></div>'
+      +listHead(views.map(function(v,i){return [String(i),v[0]];}),(h==='teams'?'<b class="oadj on'+vi+'">Opponent adjusted. </b><span class="ogap on'+vi+'">Gap: how many places higher we have them than the betting market does. </span>':'')+sub,sn,pick('tconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c,sn)];})),S.tconf),['tview','Numbers',String(vi)])
+      +teamTable(tb,sn,rows.slice(0,n),cols,{at:at,k:k,grp:grp,on:vi,four:views[vi][1].length>3,top:top,sort:1})+'</section>';
     if(n<rows.length)body+='<button type="button" class="btn more gls" data-tmore="1">Show all '+rows.length+'</button>';
-    body+='<details class="posn"><summary>What the columns mean</summary><ul>'+cols.map(function(c){return '<li><b>'+c[1]+':</b> '+c[4]+'.</li>';}).join('')+'</ul>'+(shaded?'<p>Color is the national rank: red is good, blue is not.</p>':'')+'<p>Games between D1 teams only.'+(h==='teams'&&vi===0?' Our ratings follow T-Rank’s published method.'+(sn===IDX.current?' Early on, part of a rating is still last season’s. It fades with every game.':''):'')+' All of it is the model’s view, not a verdict.</p></details></div>';
+    body+='<details class="posn"><summary>What the columns mean</summary>'+views.map(function(v){return '<p><b>'+v[0]+'</b></p><ul>'+v[1].map(function(x){var c=TC[x];return '<li><b>'+c[1]+':</b> '+c[4]+'.</li>';}).join('')+'</ul>';}).join('')+'<p>Color is the national rank: red is good, blue is not. A number with no color is not a grade.</p>'+(h==='teams'?'<p>Opponent adjusted means each game is measured against how good the other team is, and where it was played. The market’s number comes from the closing point spreads, adjusted for opponents the same way. We compare places with the market, not points, because its numbers sit closer to the middle than ours do.</p>':'')+'<p>Games between D1 teams only.'+(h==='teams'?' Our ratings follow T-Rank’s published method.'+(sn===IDX.current?' Early on, part of a rating is still last season’s. It fades with every game.':''):'')+' All of it is the model’s view, not a verdict.</p></details></div>';
     return {html:body,cur:'teams'};
   });
 }

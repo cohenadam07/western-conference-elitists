@@ -1,6 +1,6 @@
 # College All-Savant Teams
 
-**Dec 28, 2026 (in review):** CBB Savant's own page no longer has these teams. Best seasons took their place, on a new Savant value (`COLLEGE-BASKETBALL-SAVANT.md`, "The tabs, and the two lists"). The pipeline, the connector and past honours below are unchanged until that ships.
+**Dec 28, 2026 (in review):** CBB Savant's own page no longer has these teams. The All-Americans page took their place, picked by a new Savant value (`COLLEGE-BASKETBALL-SAVANT.md`, "The tabs, and the lists"). The pipeline, the connector and past honours below are unchanged until that ships.
 
 Shipped in College Basketball Savant 1.1.0; 2009-10 and 2010-11 added in 1.2.0. Pipeline: `pipeline/college/college_value.py`, `team_fit.py`, `allsavant.py`, `ap_check.py`. Check: `tools/savant-cbb/value.mjs`.
 

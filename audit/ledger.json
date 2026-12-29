@@ -623,13 +623,13 @@
       "definition": "From the NBA's Ball Screen Actions (ball screens and dribble handoffs, by two-player pair). A player's screens in a role = BALL_SCREENS summed over the All-coverage rows of every pair he is in, in that role (handler, screener, the handler's defender, the screener's defender); a double screen counts once for each screener. A share = the action's count / those screens. Points per possession = summed PTS / summed POSS over the same pairs (a possession with screens from two teammates counts in both pairs). Per 75 = screens / his on-court possessions x 75. The panel lists up to six partners each way with 10+ screens, and the coverages on his screens as the handler (share of the coverage rows' screens). The team block is the NBA's team table as published: per 100 = 100 x BALL_SCREENS / TEAM_POSS, PPP = PTS / POSS, shares = count / BALL_SCREENS.",
       "covers": "2025-26 on (the NBA's table starts there), regular season, season totals only; percentiles among qualified players (300 possessions for per 75, 150 screens or possessions for shares and PPP); team ranks among the 30 teams",
       "inputs": "stats.nba.com ballscreensplayer (per TeamID) and ballscreensteam, typeGrouping offense and defense, PerMode Totals, pulled on Adam's Mac (export_tracking.py, espn_shim.UNAVAILABLE) and read in the cloud from the tracking-data branch; NBA Savant's on-court possessions",
-      "second_calc": "Separate JavaScript in the browser summed every All row league-wide (all 30 teams, 2026-27): Murray as handler 747 screens, 704 poss, 889 points, 63 rejected, 41 re-screens; Jokic as screener 916 screens, 864 poss, 1,047 points, 521 roll, 280 pop, 29 slip, 11 ghost; Jokic as the screener's defender 778 screens, 734 poss, 837 points, 530 drop, 88 switch, 49 blitz. ball_screens.role_sums matches every one exactly (tolerance 0).",
+      "second_calc": "Separate JavaScript in the browser summed every All row league-wide (all 30 teams, 2026-27): Murray as handler 747 screens, 704 poss, 889 points, 63 rejected, 41 re-screens; Jokic as screener 916 screens, 864 poss, 1,047 points, 521 roll, 280 pop, 29 slip, 11 ghost; Jokic as the screener's defender 778 screens, 734 poss, 837 points, 530 drop, 88 switch, 49 blitz. ball_screens.role_sums matches every one exactly (tolerance 0). 2025-26 (Dec 28 2026): separate JavaScript over the 60 raw pair tables recounted all 18 stats for every player with a value (554 handlers, 575 screeners, 578 and 577 defenders); every one matches to the published rounding. Most screens in each role: Jalen Brunson 2,799 as handler, Donovan Clingan 2,370 as screener, Dyson Daniels 1,725 and Rudy Gobert 2,300 as the two defenders.",
       "totals": "Per pair: used + rejected + other, roll + pop + slip + ghost + other, the handler-defender actions and the screener-defender coverages each equal BALL_SCREENS; POSS never above screens; no duplicate pair, no negative count; coverage rows never above the All row and at most 2 screens short (77 of about 25,000 pairs are 1 or 2 short, Dec 18 2026). Per team: 30 rows, the same partitions, and pair sums 1.0 to 1.3 x the team's screens and 1.0 to 2.0 x its possessions (measured 1.03 to 1.17 and 1.13 to 1.50, both seasons, both sides). If a pair has more games than its own team row, the NBA's team table is behind (B510: frozen from Dec 18 2026; 0 of 30 teams in all of 2025-26): the upper limits are then held per game played (0.970 to 1.086 for screens, Dec 18-23 2026), the lower ones on the totals, with 0.9 per game beside them.",
       "cases": "tools/savant-ballscreens/test_ball_screens.py with fixture_den_2026-27.json (real Denver rows): Murray's handler bars, Jokic's screener and screener-defense bars, the Murray-Jokic panel line (465 screens, 436 poss, 1.27, 7.7% rejected, 59.1% roll), the coverage table (Drop 281, 60.4%, 1.20), Denver's team block (69.0 per 100, 1.185 PPP, 52.1% roll; 55.0% drop, 1.177 allowed)",
       "outside": "None: the NBA is the only publisher of ball-screen counts, so there is no outside source to compare with. The team block is the NBA's team table unchanged.",
-      "gate": "ball_screens.gate in ext_engine.nba_pass and teams_engine.build_teams: any failed check publishes none of the season's ball-screen stats, writes the reason into the season file (withheld) and raises the run's alarm ($SAVANT_ALARMS), which fails the workflow's Alarms step and lights /control red. A team table behind its player table raises the same alarm and withholds only the team block (the page gives the reason)",
-      "checks": ["tools/savant-ballscreens/test_ball_screens.py", "tools/savant-ballscreens/check.mjs", "pipeline/basketball/ball_screens.py"],
-      "bugs": ["B510"]
+      "gate": "ball_screens.gate in ext_engine.nba_pass and teams_engine.build_teams: any failed check publishes none of the season's ball-screen stats, writes the reason into the season file (withheld) and raises the run's alarm ($SAVANT_ALARMS), which fails the workflow's Alarms step and lights /control red. A team table behind its player table raises the same alarm and withholds only the team block (the page gives the reason). ext_guard.py: a finished season cannot be published with a stat blank for everyone unless a true reason was given (B517: 2025-26 was blank because its tables were not on ext-seed, and the site blamed the NBA)",
+      "checks": ["tools/savant-ballscreens/test_ball_screens.py", "tools/savant-ballscreens/check.mjs", "pipeline/basketball/ball_screens.py", "pipeline/basketball/tests_b517.py"],
+      "bugs": ["B510", "B517"]
     },
     {
       "id": "Early reads on NBA and CBB Coaching Savant (career.stats[key].early and seasons[].early)",
@@ -2725,8 +2725,8 @@
    ]
   },
   {
-   "id": "cbb.threelists (CBB Savant): one player's place on the two lists that rank players, Player ratings and Best seasons",
-   "definition": "What a player's row opens on: his national player rating rank (men on at least half their team's minutes), and his rank by Savant value at any position (Best seasons, among qualified men). A list that does not rank him says Not ranked. The same two ranks are on his own page and beside his name on his team's roster. On the slider 1st is the right end, 1,000th and beyond the left, with even steps for each ten times.",
+   "id": "cbb.threelists (CBB Savant): one player's place on each list that ranks players: Player ratings, Savant value, and Savant value at his position",
+   "definition": "What a player's row opens on: his national player rating rank (men on at least half their team's minutes), his rank by Savant value at any position (among qualified men), and his rank among the qualified men at his position. A list that does not rank him says Not ranked. The same ranks are on his own page and beside his name on his team's roster. On the slider 1st is the right end, 1,000th and beyond the left, with even steps for each ten times.",
    "covers": "every season on the site",
    "inputs": "the published season tables, ranked on the page by savant-cbb.js places",
    "second_calc": "tools/savant-cbb/lists.mjs counts each rank a second way, 960 players over 16 seasons",
@@ -2742,8 +2742,8 @@
    ]
   },
   {
-   "id": "cbb.top20 (CBB Savant): Savant value on CBB Savant's pages: Best seasons (once the Top 20), the player tile and the roster",
-   "definition": "The player rating (points per 100 possessions against an average D1 player) less its recruiting part, times his possessions, divided by 100. No votes go in. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. Best seasons ranks it across all positions, and a list cut to a position, the freshmen or a conference keeps the national rank; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
+   "id": "cbb.top20 (CBB Savant): Savant value on CBB Savant's pages: its own list (once the Top 20, then Best seasons), the player tile and the roster",
+   "definition": "The player rating (points per 100 possessions against an average D1 player) less its recruiting part, times his possessions, divided by 100. No votes go in. Every game counts in full: his possessions with garbage time in, times his share of the floor outside garbage time over his share with it in (clean-lineup D1 games), so sitting out a decided game costs him nothing. No lineups before 2024-25: possessions as played. The list ranks it across all positions, and a list cut to a position, the freshmen or a conference keeps the national rank; a tie shares its rank. This season only; a man under 10 games is marked unsettled, by the player rating's own test (unsettled() in public/savant-cbb.js)",
    "covers": "every rated player of every season on the site, 2009-10 on (not 2011-12 or 2012-13), from every qualified D1 player (30% of team minutes)",
    "inputs": "the published season tables: values.prtg, rparts.recruiting and samples.poss_g, on_poss, off_poss, on_poss_g and off_poss_g. Worked out on the page (public/savant-cbb.js, seasonValue), never stored",
    "second_calc": "tools/savant-cbb/top20.mjs adds up offense and defense apart and finds the best 20 of every season a second way",
@@ -2753,6 +2753,40 @@
    "gate": "the player rating's own gates; npm run check:savant-cbb",
    "checks": [
     "tools/savant-cbb/top20.mjs",
+    "tools/savant-cbb/lists.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.value_pos (CBB Savant): Savant value at his position, and the All-American teams",
+   "definition": "The player rating less its recruiting part, less what the average D1 man at his position rates that season (weighted by possessions, everyone at the position, qualified or not), times his full-game possessions, divided by 100. No votes go in. The All-Americans: two guards, two wings or forwards and a center, best first, three national teams with a man on one only; one team for each conference and one of freshmen. A conference with nobody ranked at a position gives the seat to its next best man and says so; a freshman seat stays empty",
+   "covers": "every qualified D1 player (30% of team minutes) of every season on the site, 2009-10 on (not 2011-12 or 2012-13)",
+   "inputs": "the same as cbb.top20, and the site's four positions. Worked out on the page (public/savant-cbb.js, positionAverages, positionSeasons and allAmericans), never stored",
+   "second_calc": "tools/savant-cbb/lists.mjs works out each position's average again from the published columns, checks each man's number against his Savant value less the average man's in the same possessions, and fills the three teams a second way, all 16 seasons",
+   "totals": "15 different men on the national teams every season; the same men are ranked as on Savant value; the four averages together come out within 0.35 of the average D1 player",
+   "cases": "four made-up men with an average that includes one who does not qualify, 16 made-up men in three teams, a league with no center, a freshman team with one freshman, a season with no ratings (tools/savant-cbb/lists.mjs)",
+   "outside": "AP All-America teams, 2009-10 to 2025-26, a check and never an input: 127 of the 226 men named are on our three teams that year, against 80 by total points and 98 by the older Savant value",
+   "gate": "the player rating's own gates; npm run check:savant-cbb",
+   "checks": [
+    "tools/savant-cbb/lists.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.tm_gap (CBB Savant): how many places higher we rank a team than the betting market does",
+   "definition": "The market's place less ours: each team's rank by the market rating (from closing spreads) minus its rank by our net rating, both among the teams with a closing line that season. Plus means we have them higher. A tie shares its place. In places, not points, because the market's ratings sit closer to the middle than ours. A team with no line shows no line, never zero",
+   "covers": "every D1 team with a closing line, every season that has them",
+   "inputs": "public/cbb/teams/<season>.json: net and market. Worked out on the page (public/savant-cbb.js, withMarketGap), never stored",
+   "second_calc": "tools/savant-cbb/lists.mjs counts, for every team and season, the teams above it on each rating",
+   "totals": "no gap for any team without a line",
+   "cases": "five made-up teams with a tie and one with no line (tools/savant-cbb/lists.mjs)",
+   "outside": "none: it is a comparison of two published ratings",
+   "gate": "the team ratings' own gates; npm run check:savant-cbb",
+   "checks": [
     "tools/savant-cbb/lists.mjs"
    ],
    "bugs": [

@@ -232,7 +232,10 @@ test('real three-point percentage: inside its own range, nearer the country than
     assert.ok(r[K.three_tries] >= D.floor.threes && r[K.three_made] <= r[K.three_tries], r[0]); assert.ok(r[K.three_low] < r[K.three_real] && r[K.three_real] < r[K.three_high], r[0]); assert.ok(r[K.three_real] > 25 && r[K.three_real] < 42, r[0])
   }
   const S = read('s/' + current), k = cols(S), of = (n) => L.find((r) => r[0] === S.players.find((p) => p[k.name] === n)[0]), x = (n) => { const r = of(n); return [r[K.three_made], r[K.three_tries], r[K.three_real]] }
-  assert.deepEqual([x('Paul McNeil Jr.'), x('Oziyah Sellers'), x('Tyler Lundblade')], [[63, 139, 39.9], [36, 63, 38.3], [17, 63, 39.2]])
+  /* worked out by hand on Dec 23, 2026. They shoot more as the season goes on, and the country's own rate moves a tenth: a case is checked while his tries are the same */
+  for (const [n, made, tries, real] of [['Paul McNeil Jr.', 63, 139, 39.9], ['Oziyah Sellers', 36, 63, 38.3], ['Tyler Lundblade', 17, 63, 39.2]]) {
+    const r = x(n); assert.ok(r[0] >= made && r[1] >= tries, n); if (r[1] === tries) { assert.equal(r[0], made); near(r[2], real, .35, n) }
+  }
   const say = page('function shotSay(', '\nfunction vShots(', [], 'shotSay')()
   assert.equal(say({ raw: 57.1, real: 38.2 }), 'Hot so far. Bet on 38% from here.'); assert.equal(say({ raw: 27, real: 39.2 }), 'Cold so far. Bet on 39% from here.'); assert.equal(say({ raw: 40, real: 39.8 }), 'About right so far. Bet on 40% from here.')
 })
@@ -312,22 +315,34 @@ test('schools that can’t be picked this season are never shown wins that would
   for (const id of out) assert.equal(W[id].n50, null)
 })
 
+/* B605: the site's games are refreshed many times a day and these files once, in the morning. A record or a rating is held to the team pages'
+   own only while both have read the same games; the morning update runs this file right after it writes, when they always have. */
+const inStep = () => {
+  const D = read('next/march'), k = cols(D), G = read('games/' + D.season), g = cols(G), d1 = G.rows.filter((r) => !r[g.non_d1])
+  return G.rows.map((r) => r[g.date]).sort().at(-1) === D.through && sum(D.rows, (r) => r[k.now_w]) === d1.length
+}
+
 test('a game’s page works out the same win chances as the morning update, and nobody’s score differs from Best games', () => {
   const fn = page('function phi(', '\nfunction wpT(', ['clamp'], '{phi,winChance,flowOf}')(clamp), D = read('next/lead')
   near(fn.phi(1.96), .9750021, 2e-7); near(fn.phi(-1), .1586553, 2e-7); near(fn.phi(0), .5, 2e-7)
+  const madeIn = page('function madeIn(', '\nfunction vGame(', [], 'madeIn')(), LIST = read('predictions/accuracy').files
+  const made4 = (sn) => madeIn(LIST.filter((f) => f.season === sn).sort((x, y) => (y.kind === 'locked') - (x.kind === 'locked')).map((f) => read('predictions/' + f.f)))
+  /* the replay stops the day real predictions start: a game after that has its margin in the locked file */
+  const L = read('predictions/games-locked-' + current); L.d.forEach((d, i) => near(made4(current)(L.days[d], String(L.teams[L.h[i]][0]), String(L.teams[L.a[i]][0])), L.m[i] / 10, 1e-9))
   for (const sn of ['2025-26', current]) {
-    const W = read('next/wild-' + sn), K = cols(W), G = read('games/' + sn), k = cols(G), P = read('predictions/games-replay-' + sn), mu = {}, at = Object.fromEntries(G.rows.map((r) => [r[k.gid], r]))
-    P.d.forEach((d, i) => { mu[[P.days[d], P.teams[P.h[i]][0], P.teams[P.a[i]][0]]] = P.m[i] / 10 })
+    const W = read('next/wild-' + sn), K = cols(W), G = read('games/' + sn), k = cols(G), at = Object.fromEntries(G.rows.map((r) => [r[k.gid], r]))
+    const made = made4(sn), d1 = G.rows.filter((r) => !r[k.non_d1]), told = d1.filter((r) => made(r[k.date], String(r[k.home]), String(r[k.away])) != null)
+    if (sn !== current || inStep()) { assert.equal(W.of, d1.length); assert.equal(W.games + sum(W.no ?? [W.of - W.games], (v) => v), W.of); if (W.no) assert.ok(d1.filter((r) => r[k.pbp_ok]).length - told.filter((r) => r[k.pbp_ok]).length === W.no[1], 'games with no prediction from before them') }
     for (const r of [...W.wildest.slice(0, 25), ...W.comebacks.slice(0, 25)]) {
       const x = at[r[K.gid]], g = { gid: r[K.gid], hp: x[k.home_pts], ap: x[k.away_pts] }, h = String(x[k.home]), a = String(x[k.away])
-      const F = fn.flowOf(D, g, mu[[x[k.date], h, a]], read(`pos/${sn}/${h}`), read(`pos/${sn}/${a}`)), won = g.hp > g.ap
+      const F = fn.flowOf(D, g, made(x[k.date], h, a), read(`pos/${sn}/${h}`), read(`pos/${sn}/${a}`)), won = g.hp > g.ap
       assert.ok(F, g.gid); assert.ok(F.every((s, i) => !i || s.at >= F[i - 1].at), 'time only runs forward')
       near(Math.min(...F.slice(0, -1).map((s) => 100 * (won ? s.p : 1 - s.p))), r[K.low], .011, g.gid)
       near(sum(F.slice(1), (s) => Math.abs(s.p - F[F.indexOf(s) - 1].p)), r[K.drama], .011, g.gid)
     }
   }
-  const night = page('function nightOf(', '\nfunction vGame(', [], 'nightOf')(), B = read('next/best-games'), b = cols(B), R = read('next/wild-' + current).rate, T = read('teams/' + current).teams
-  for (const r of B.season.slice(0, 25)) {
+  const night = page('function nightOf(', '\n/* our margin for the home side', [], 'nightOf')(), B = read('next/best-games'), b = cols(B), R = read('next/wild-' + current).rate, T = read('teams/' + current).teams
+  if (inStep()) for (const r of B.season.slice(0, 25)) {
     const home = r[b.site] > 0, me = r[b.team_id], op = r[b.opponent_id], g = { gid: r[b.gid], home: home ? me : op, away: home ? op : me, neutral: r[b.site] === 0 ? 1 : 0, hp: home ? r[b.team_pts] : r[b.opp_pts], ap: home ? r[b.opp_pts] : r[b.team_pts] }
     const L = night(R, T, g, read(`t/${current}/${g.home}`), read(`t/${current}/${g.away}`)); near(L.find((m) => m.id === r[b.player_id]).score, r[b.score], .06, r[b.player])
     /* a man with no minutes and one free throw: his point counts for the team, the game keeps its scores, and he gets none */
@@ -375,7 +390,7 @@ test('conference race: the table adds up, records are the team pages’ own, and
       for (const [s, id, p] of [['h', g[G.home], g[G.home_win]], ['a', g[G.away], 100 - g[G.home_win]]]) { assert.equal(g[G[s + '_now']], first[id], id); near((p * g[G[s + '_win']] + (100 - p) * g[G[s + '_loss']]) / 100, first[id], .3, id) }
     })
   }
-  if (read('teams/' + D.season).through === undefined || read('teams/' + D.season).through === D.through) for (const r of D.rows) if (T[r[0]].cw != null) assert.deepEqual([r[K.league_now_w], r[K.league_now_l]], [T[r[0]].cw, T[r[0]].cl], T[r[0]].name)
+  if (inStep()) for (const r of D.rows) if (T[r[0]].cw != null) assert.deepEqual([r[K.league_now_w], r[K.league_now_l]], [T[r[0]].cw, T[r[0]].cl], T[r[0]].name)
   const { raceOf, MV } = new Function('IDX', 'S', html.slice(html.indexOf('var CONF={'), html.indexOf('function confName(')) + html.slice(html.indexOf('function confName('), html.indexOf('\n', html.indexOf('function confName('))) + '\n' + html.slice(html.indexOf('var MV=['), html.indexOf('function vMarch(')) + '\nreturn {raceOf,MV}')({ current: D.season }, { season: D.season })
   const at = Object.keys(L).map(raceOf)
   assert.equal(new Set([...at, ...MV.map((v) => v[0])]).size, at.length + MV.length, 'no two leagues, and no league and view, share one'); assert.equal(raceOf('7'), 'big-ten')
