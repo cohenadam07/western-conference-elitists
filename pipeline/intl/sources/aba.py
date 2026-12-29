@@ -280,7 +280,7 @@ TEAM_LINE = {"offensive": "oreb", "defensive": "dreb",
              "offensivedeadball": "other", "defensivedeadball": "other", "outofbounds": "other", "heldball": "other",
              "foul": "other", "2pt": "other", "3pt": "other", "freethrow": "other", "violence": "other",
              "gameorshotclock": "other", "goalorinterference": "other", "lodgedball": "other",
-             "outofboundsrebound": "other", "other": "other"}
+             "outofboundsrebound": "other", "start period": "other", "unclearposs": "other", "other": "other"}
 
 
 def _action(text):
@@ -310,7 +310,7 @@ def _plays(page, home, away):
             if len(c) == 3:
                 part.append(c)
         lines.append(list(reversed(part)))      # printed newest first
-    plays, period, score, ended = [], 0, (0, 0), False
+    plays, period, score, ended = [], 1, (0, 0), False
     for part in lines:
         for left, mid, right in part:
             note = _txt(mid)
@@ -321,18 +321,21 @@ def _plays(page, home, away):
                     starters.add(who.group(1))
                 continue
             clock = re.search(r"\b(\d\d:\d\d)\b", note)
-            p = {"i": len(plays), "n": len(plays), "period": max(1, period), "clock": _secs(clock.group(1)) if clock else None,
+            p = {"i": len(plays), "n": len(plays), "period": period, "clock": _secs(clock.group(1)) if clock else None,
                  "minute": None, "team": None, "eid": None, "kind": "other", "made": None, "raw": note, "text": "",
                  "score_home": None, "score_away": None, "x": None, "y": None, "zone": None, "fb": None, "sc": None,
                  "pot": None, "in_shotfile": False, "subtype": None}
             p["score_home"], p["score_away"] = score
             low = note.lower()
             if not side:
-                if low.startswith("start of"):
-                    period, ended = period + 1, False
+                mark = re.fullmatch(r"(start|end) of (?:(\d+)\. quarter|ot ?(\d+))", low)
+                if mark:                        # the printed number: some games have no "start of 1. quarter"
+                    period = int(mark.group(2) or 4 + int(mark.group(3)))
+                if mark and mark.group(1) == "start":
+                    ended = False
                     p.update(period=period, kind="period_start", clock=600.0 if period <= 4 else 300.0)
-                elif low.startswith("end of"):
-                    p.update(kind="period_end", clock=0.0)
+                elif mark:
+                    p.update(period=period, kind="period_end", clock=0.0)
                     ended = True
                 elif low == "game finished":
                     p.update(kind="game_end", clock=0.0)
@@ -353,6 +356,8 @@ def _plays(page, home, away):
             if who:
                 p["eid"], text = who.group(1), _txt(who.group(2)).lstrip(". ").strip()
                 p["kind"], p["made"], p["subtype"] = _action(text)
+                if p["kind"] == "in" and p["period"] == 1 and p["clock"] == 600.0 and p["eid"] in starters:
+                    continue                    # some 2017-18 games also log the starters coming in at the tip
             else:
                 text = _txt(side)
                 p["subtype"] = text.strip("() ")

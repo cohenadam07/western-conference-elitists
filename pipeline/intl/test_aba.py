@@ -135,6 +135,24 @@ class Game(unittest.TestCase):
         self.assertEqual(gate["minutes_within"], gate["minutes_players"])
         self.assertEqual(gate["box_match"], gate["box_players"])
 
+    def test_quarters_go_by_their_printed_number(self):
+        g = read(page().replace(tr("", "start of 1. quarter", ""), ""))
+        self.assertEqual([(x["period"], x["kind"]) for x in g["plays"] if x["kind"] in ("period_start", "period_end")],
+                         [(1, "period_end"), (2, "period_start"), (2, "period_end"), (3, "period_start"), (3, "period_end"),
+                          (4, "period_start"), (4, "period_end")])
+        self.assertEqual([x["period"] for x in g["plays"] if x["kind"] == "fg3"], [4])
+        ot = read(page().replace("start of 4. quarter", "start of OT1").replace("end of 4. quarter", "end of OT1"))
+        self.assertEqual(max(x["period"] for x in ot["plays"]), 5)
+
+    def test_a_starter_logged_in_at_the_tip_is_still_a_starter(self):
+        tip = "".join(tr(f"{link(n)}. substitution (in)", "10:00", "") for n in range(1, 6))
+        start = tr("", "start of 1. quarter", "")
+        for html in (page().replace(start, tip + start), page().replace(start, start + tip)):
+            g = read(html)
+            gate = R.rebuild_game(g)["gate"]
+            self.assertEqual([x["period"] for x in g["plays"] if x["kind"] == "in"], [2])
+            self.assertEqual((gate["seeds_ok"], gate["minutes_within"]), (True, gate["minutes_players"]))
+
     def test_only_a_clock_violation_is_a_team_turnover(self):
         g = read(page(extra=[("(coachTechnical)", "06:00", ""), ("(outofbounds)", "05:30", ""), ("(foul)", "05:00", ""),
                              ("(offensivedeadball)", "04:00", ""), ("(defensive)", "03:00", "")]))
