@@ -1,0 +1,169 @@
+"""Checks for the video line-up. python3 tools/film-room/align/test_align.py
+
+The first group feeds made-up readings to the matcher. The last draws a short film with a score bug and runs the whole path on it.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+
+import cv2
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fit as F                                                                                  # noqa: E402
+import read as R                                                                                 # noqa: E402
+
+BOX = {"box": [0, 0, 1, 1]}
+
+
+def game(n=24, seed=1):
+    """A log of n baskets, 40 seconds of game clock apart, and film readings for it: 100 s of warmup, a 25 s stop after every fourth."""
+    rng = np.random.default_rng(seed)
+    plays, truth, score, t, clock = [], [], [0, 0], 100., 1200.
+    clocks, sides, stops = [], [[], []], []
+    for i in range(n):
+        side, pts = int(rng.integers(2)), int(rng.choice([2, 2, 3]))
+        end = clock - 40
+        stops.append((t, clock, t + 40))
+        t, clock = t + 40, end
+        score[side] += pts
+        truth.append(t)
+        plays.append({"i": i, "period": 1, "clock": int(clock), "score": list(score), "kind": "fg",
+                      "text": f"Man makes {'three point ' if pts == 3 else ''}shot"})
+        if i % 4 == 3:
+            stops.append((t, clock, t + 25))
+            t += 25
+    show = lambda x: max([0] + [k for k in range(len(truth)) if truth[k] + 2 <= x], default=0) if truth[0] + 2 <= x else -1
+    for a, c, b in stops:
+        for x in np.arange(a, b, .25):
+            run = b - a == 40
+            clocks.append([round(float(x), 2), [int(np.ceil(c - (x - a) if run else c))]])
+            if len(clocks) % 2:
+                k = show(x)
+                for s in (0, 1):
+                    sides[s].append([round(float(x), 2), [plays[k]["score"][s] if k >= 0 else 0]])
+    pbp = {"periods": {"count": 2, "seconds": 1200, "ot": 300}, "teams": ["A", "B"], "plays": plays}
+    lay = BOX | {"ticks": 9, "clock": clocks, "nums": [BOX | {"reads": s} for s in sides], "period": []}
+    return {"length": t, "size": [1, 1], "fps": 4, "kind": "overlay", "layouts": [lay]}, pbp, truth
+
+
+def far(out, truth):
+    return [abs(p["video_time"] - truth[p["i"]]) for p in out["plays"] if p["video_time"] is not None]
+
+
+def test_every_play_lands():
+    read, pbp, truth = game()
+    out = F.fit(read, pbp)
+    assert out["ok"], out["why"]
+    assert len(far(out, truth)) == len(truth) and max(far(out, truth)) < 1.6, far(out, truth)
+    assert all(p["sure"] for p in out["plays"])
+
+
+def test_another_game_is_refused():
+    read, _, _ = game()
+    _, other, _ = game(seed=5)
+    assert not F.fit(read, other)["ok"]
+
+
+def test_nothing_to_read_is_refused():
+    _, pbp, _ = game()
+    out = F.fit({"length": 9, "size": [1, 1], "fps": 4, "kind": None, "layouts": []}, pbp)
+    assert not out["ok"] and not out["plays"]
+
+
+def test_a_cut_is_missing_not_guessed():
+    read, pbp, truth = game()
+    a, b = truth[9] - 10, truth[10] + 10                       # throw away the film around plays 9 and 10
+    lay = read["layouts"][0]
+    shut = lambda rows: [[t - (b - a if t >= b else 0), v] for t, v in rows if t < a or t >= b]
+    lay["clock"] = shut(lay["clock"])
+    for n in lay["nums"]:
+        n["reads"] = shut(n["reads"])
+    out = F.fit(read, pbp)
+    assert out["ok"]
+    by = {p["i"]: p for p in out["plays"]}
+    assert by[9]["video_time"] is None and by[10]["video_time"] is None, (by[9], by[10])
+    assert abs(by[14]["video_time"] - (truth[14] - (b - a))) < 1.6
+
+
+def test_a_replay_does_not_move_the_clock():
+    read, pbp, truth = game()
+    lay = read["layouts"][0]
+    t0 = truth[3] + 4                                          # during the stop after play 3, eight seconds of an older clock and score
+    old = [v for t, v in lay["clock"] if truth[3] - 14 <= t < truth[3] - 6]
+    k = 0
+    for row in lay["clock"]:
+        if t0 <= row[0] < t0 + 8:
+            row[1] = old[k]
+            k += 1
+    out = F.fit(read, pbp)
+    assert out["ok"] and max(far(out, truth)) < 1.6
+
+
+def test_misread_scores_are_outvoted():
+    run = F.runs([[i / 2, [v]] for i, v in enumerate([9] * 20 + [11] * 8 + [111] * 4 + [11] * 9 + [1] * 3 + [11] * 9 + [13] * 20 + [131] * 5 + [13] * 9)])
+    assert [r[2] for r in run] == [9, 11, 13], run
+
+
+def test_a_late_log_is_not_called_sure():
+    read, pbp, truth = game()
+    miss = {"i": 99, "period": 1, "clock": 900, "score": pbp["plays"][5]["score"], "kind": "reb", "text": "Rebound"}
+    pbp["plays"].append(miss)                                  # logged after the whole game: its clock can't be trusted
+    assert not next(p for p in F.fit(read, pbp)["plays"] if p["i"] == 99)["sure"]
+
+
+def test_no_log_still_finds_baskets():
+    read, _, truth = game()
+    out = F.tag(read)
+    got = [p["video_time"] for p in out["plays"] if p["kind"] == "score"]
+    assert out["ok"] and len(got) == len(truth) and max(abs(a - b) for a, b in zip(got, truth)) < 1.6
+
+
+def test_clock_text():
+    assert R.values("Q:521", True) == [52] and R.values("4:06") == [246] and R.values("45.3", True)[0] == 45.3
+    assert 372 in R.values("6.1~6:12", True) and R.values("DUKE 45", False) == []
+    assert R.period("1ST HALF") == 1 and R.period("2OT") == 5 and R.period("HOST") is None
+
+
+def test_whole_path_on_a_drawn_film():
+    """Two minutes from the middle of a game, with a score bug, a shot clock and a scrolling ticker, from pixels to clips."""
+    with tempfile.TemporaryDirectory() as d:
+        path, fps, rng = os.path.join(d, "a.mp4"), 10, np.random.default_rng(3)
+        makes = [(18, 0, 2), (33, 1, 3), (47, 0, 2), (62, 1, 2), (80, 0, 3), (95, 1, 2), (110, 0, 2)]
+        p = subprocess.Popen(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "640x360", "-r", str(fps), "-i", "-",
+                              "-c:v", "libx264", "-crf", "26", "-pix_fmt", "yuv420p", path], stdin=subprocess.PIPE)
+        put = lambda im, s, x, y, c=(255, 255, 255): cv2.putText(im, s, (x, y), cv2.FONT_HERSHEY_SIMPLEX, .6, c, 2, cv2.LINE_AA)
+        floor = cv2.resize(rng.integers(90, 170, (18, 32, 3), np.uint8), (640, 360), interpolation=cv2.INTER_LINEAR)
+        for n in range(120 * fps):
+            t = n / fps
+            im, left = np.roll(floor, n % 640, 1).copy(), int(np.ceil(700 - t))
+            sc = [31 - 4 * k + sum(q for m, s, q in makes if s == k and m + 2 <= t) for k in (0, 1)]
+            cv2.rectangle(im, (90, 300), (560, 332), (60, 30, 20), -1)
+            put(im, "HOU", 100, 323), put(im, str(sc[0]), 165, 323), put(im, "DEN", 230, 323), put(im, str(sc[1]), 290, 323)
+            put(im, f"{left // 60}:{left % 60:02d}", 390, 323), put(im, str(30 - int(t) % 30), 510, 323, (80, 80, 255))
+            put(im, "UTA 55 LAL 61 7:12", 640 - (n * 4) % 900, 354)
+            p.stdin.write(im.tobytes())
+        p.stdin.close()
+        p.wait()
+        score, plays = [31, 27], [{"i": 99, "period": 1, "clock": 705, "score": [31, 27], "kind": "fg", "text": "makes shot"}]
+        for i, (m, s, q) in enumerate(makes):
+            score[s] += q
+            plays.append({"i": i, "period": 1, "clock": 700 - m, "score": list(score), "kind": "fg",
+                          "text": f"makes {'three point ' if q == 3 else ''}shot"})
+        out = F.fit(R.read(path), {"periods": {"count": 4, "seconds": 720, "ot": 300}, "teams": ["HOU", "DEN"], "plays": plays})
+        assert out["ok"], out["why"]
+        off = [abs(p["video_time"] - makes[p["i"]][0]) for p in out["plays"] if p["i"] < 99 and p["video_time"] is not None]
+        assert len(off) == len(makes) and max(off) < 1.6, off
+
+
+if __name__ == "__main__":
+    bad = 0
+    for name, f in [(k, v) for k, v in list(globals().items()) if k.startswith("test_")]:
+        try:
+            f()
+            print("ok  ", name)
+        except AssertionError as e:
+            bad += 1
+            print("FAIL", name, str(e)[:300])
+    sys.exit(bool(bad))

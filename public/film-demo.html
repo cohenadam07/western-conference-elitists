@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Film demo | Western Conference Elitists</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600&display=swap">
+<script src="/wce-load.js"></script>
+<style>
+:root{--ground:#EEF1F5;--surface:#FFF;--raised:#F4F6F9;--active:#E2E7EE;--border:#E1E5EB;--control:#C7CED8;--text:#131416;--muted:#555B65;--hue:#22395A;--gold:#C2A263;--warn:#7A4E05;--warnbg:#FFF6E3;
+--font:'IBM Plex Sans',system-ui,-apple-system,sans-serif;--fig:'IBM Plex Mono',ui-monospace,Menlo,monospace;--brand:'Newsreader',Georgia,serif;color-scheme:light}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--text);font:15px/1.45 var(--font)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0 8px}
+header.top a{color:var(--hue);font-weight:600;text-decoration:none;font-size:14px;padding:8px 0}
+.tag{font-size:12px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:4px;padding:3px 8px}
+h1{font:600 26px/1.15 var(--brand);margin:0}
+.game{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin:0 0 12px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
+.game p{margin:0;color:var(--muted);font-size:14px}
+.left{display:contents}   /* so the player stays pinned while the numbers scroll under it */
+.film{position:sticky;top:0;z-index:5;background:var(--ground);margin:0 -16px;padding-bottom:8px}
+.screen{position:relative;aspect-ratio:16/9;background:#0B0E13}
+.screen video{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 16px 0}
+.bar .now{flex:1;min-width:0}
+.bar .now b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .now span{color:var(--muted);font-size:13px}
+.btn{min-height:44px;min-width:44px;border:1px solid var(--control);background:var(--surface);border-radius:6px;padding:0 14px;font-weight:600;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}.btn.main{background:var(--hue);border-color:var(--hue);color:#fff}
+.play{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin:0 0 10px}
+.play p{margin:0}.play .d{font-weight:600}.play .m{color:var(--muted);font-size:13px;margin-top:3px}.play .w{color:var(--warn);font-size:13px;font-weight:600;margin-top:3px}
+.lnk{color:var(--hue);font-size:14px;font-weight:600;min-height:40px;display:inline-flex;align-items:center;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
+.tabs,.team{display:flex;gap:4px}
+.tabs{border-bottom:1px solid var(--control);margin-bottom:12px}
+.tabs button{flex:1 1 auto;min-height:44px;border:0;background:none;font-weight:600;font-size:14px;white-space:nowrap;color:var(--muted);border-bottom:3px solid transparent;padding:0 4px}
+.tabs button[aria-selected=true]{color:var(--text);border-color:var(--hue)}
+.team{margin-bottom:12px;background:var(--active);border-radius:8px;padding:3px}
+.team button{flex:1;min-height:40px;border:0;border-radius:6px;background:none;font-weight:600;font-size:14px}
+.team button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 2px rgba(20,26,32,.16)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:10px}
+.man{padding:10px 12px}
+.man h3{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:15px;font-weight:600}
+.man h3 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:auto}
+.num{min-width:32px;height:28px;border-radius:6px;color:#fff;font:500 13px/28px var(--fig);text-align:center;flex:none}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.stats button{min-height:48px;border:0;border-radius:6px;background:var(--raised);padding:4px 2px;text-align:center}
+.stats button:hover:not(:disabled):not([aria-pressed=true]){background:var(--active)}
+.stats button[aria-pressed=true]{background:var(--hue);color:#fff}.stats button[aria-pressed=true] span{color:#fff}
+.stats button:disabled{cursor:default;color:#6B717B}
+.stats b{display:block;font:500 16px/1.2 var(--fig)}.stats span{font-size:12px;color:var(--muted)}
+.clip{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:6px;min-height:48px;padding:8px 12px;margin-bottom:6px}
+.clip b{font:500 15px var(--fig);white-space:nowrap}.clip[aria-current=true]{border-color:var(--hue);box-shadow:inset 3px 0 0 var(--hue)}
+.clip:disabled{cursor:default;color:#6B717B}.clip .t{flex:1;min-width:0}.clip small{display:block;color:var(--muted);font-size:13px}
+.clip .n{font:500 13px var(--fig);color:var(--muted);width:58px;flex:none}
+.story{display:block;width:100%;text-align:left;padding:14px;min-height:72px}.story b{display:block;font:600 18px/1.25 var(--brand)}.story span{display:block;margin-top:4px;font-size:14px}.story small{display:block;margin-top:6px;color:var(--muted);font-size:13px}
+.story[aria-pressed=true]{border-color:var(--hue);box-shadow:inset 4px 0 0 var(--hue)}
+.lead{margin:0 0 12px;font-size:15px}
+.fail{position:absolute;inset:0;color:#fff;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:20px}.fail a{color:#fff}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);margin-top:28px;padding-top:12px}footer p{margin:0 0 6px}footer a{color:var(--hue)}
+@media(min-width:960px){
+ .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+ .left{display:block;position:sticky;top:12px}.film{position:static;margin:0}.screen{border-radius:8px;overflow:hidden}.bar{padding:10px 0 0}h1{font-size:32px}
+}
+@media(max-height:480px) and (max-width:959px){.film{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a href="/cbb-savant">WCE CBB Savant</a><span class="tag">Private demo</span></header>
+<wce-loading boot for="home" label="Loading the film" kind="title court rows">Loading the film</wce-loading>
+<main id="app" hidden>
+ <div class="game"><h1 id="score"></h1><p id="when"></p></div>
+ <div class="cols">
+  <div class="left">
+   <div class="film">
+    <div class="screen" id="screen"><video id="v" controls playsinline preload="metadata"></video></div>
+    <div class="bar"><button class="btn" id="prev" aria-label="Previous clip">Prev</button><div class="now" aria-live="polite"><b id="what"></b><span id="count"></span></div><button class="btn main" id="next" aria-label="Next clip">Next</button></div>
+   </div>
+   <section class="play" aria-label="This play"><p class="d" id="desc"></p><p class="m" id="meta"></p><p class="w" id="unsure" hidden>May start a few seconds off.</p></section>
+  </div>
+  <div class="right">
+   <div class="tabs" role="tablist"><button role="tab" data-tab="tour">Start</button><button role="tab" data-tab="men">Players</button><button role="tab" data-tab="clips">Clips</button></div>
+   <div class="team" id="team" role="group" aria-label="Team"></div>
+   <div id="panel" role="tabpanel"></div>
+  </div>
+ </div>
+ <footer id="foot"></footer>
+</main>
+</div>
+<script>
+(function(){
+'use strict';
+var D,P,cur=0,list=[],filt=null,tab='tour',side=0,win=null;
+var $=function(id){return document.getElementById(id);},V=$('v');
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function mmss(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+var Q=['','1st quarter','2nd quarter','3rd quarter','4th quarter'],film=function(p){return p.t!==undefined;};
+var STAT={pts:['points',function(p,i){return p.p===i&&p.pts>0;}],fg:['shots',function(p,i){return p.p===i&&p.k==='fg';}],tp:['threes',function(p,i){return p.p===i&&p.v===3;}],
+ ft:['free throws',function(p,i){return p.p===i&&p.k==='ft';}],reb:['rebounds',function(p,i){return p.p===i&&p.k==='reb';}],ast:['assists',function(p,i){return p.a===i;}],
+ stl:['steals',function(p,i){return p.p===i&&p.k==='stl';}],blk:['blocks',function(p,i){return p.p===i&&p.k==='blk';}],tov:['turnovers',function(p,i){return p.p===i&&p.k==='tov';}]};
+
+/* ---------- the film: the whole, unchanged game, moved to each play ---------- */
+function windowOf(p){ // enough lead-in to see the play start; longer where the time is less certain
+  var pre=p.k==='ft'?3:p.k==='fg'?6:5,more=p.ok?0:4;
+  return [Math.max(0,p.t-pre-more),(p.u||p.t)+3+more];
+}
+function step(from,by){var i=from+by;while(list[i]&&!film(list[i]))i+=by;return i;}
+function play(i){
+  if(!list[i]||!film(list[i]))return;cur=i;show();mark();win=windowOf(list[i]);
+  var go=function(){V.currentTime=win[0];};if(V.readyState>0)go();else{V.addEventListener('loadedmetadata',go,{once:true});}
+  var r=V.play();if(r&&r.catch)r.catch(function(){});
+}
+V.addEventListener('timeupdate',function(){
+  if(!win||V.seeking||V.paused||V.currentTime<win[1]||V.currentTime>win[1]+2)return;
+  var n=step(cur,1);if(list[n])play(n);else{win=null;V.pause();}
+});
+V.addEventListener('seeked',function(){if(win&&(V.currentTime<win[0]-1||V.currentTime>win[1]+1))win=null;}); // the viewer took over
+V.addEventListener('error',function(){$('screen').innerHTML='<div class="fail"><b>The film would not load here.</b><a href="'+esc(D.video.page)+'" target="_blank" rel="noopener">Watch it at the Internet Archive</a></div>';});
+
+/* ---------- drawing ---------- */
+function setFilter(f,go){filt=f;win=null;list=P.filter(f.test);cur=Math.max(0,step(-1,1));draw();if(go)play(cur);else show();}
+function everything(){return {id:'all',name:'Every play',test:function(){return true;}};}
+function show(){
+  var p=list[cur],on=list.filter(film),t=D.teams;$('what').textContent=filt.name;
+  $('count').textContent=p&&film(p)?'Clip '+(on.indexOf(p)+1)+' of '+on.length:'Not on the film';
+  $('prev').disabled=!list[step(cur,-1)];$('next').disabled=!list[step(cur,1)];
+  if(!p)return;
+  $('desc').textContent=p.d;$('meta').textContent=Q[p.q]+', '+mmss(p.c)+' left. '+t[0][0]+' '+p.sc[0]+', '+t[1][0]+' '+p.sc[1]+'.';$('unsure').hidden=!film(p)||!!p.ok;
+}
+function press(id){return ' aria-pressed="'+(filt.id===id)+'"';}
+function men(){
+  var K=D.boxKeys,g=function(b,k){return b[K.indexOf(k)];};
+  return D.men.map(function(m,i){if(m[1]!==side)return '';var b=D.box[i];
+    var c=[['pts','PTS',g(b,'pts'),g(b,'pts')],['fg','FG',g(b,'fgm')+'-'+g(b,'fga'),g(b,'fga')],['tp','3PT',g(b,'tpm')+'-'+g(b,'tpa'),g(b,'tpa')],['ft','FT',g(b,'ftm')+'-'+g(b,'fta'),g(b,'fta')],['reb','REB',g(b,'reb'),g(b,'reb')],
+      ['ast','AST',g(b,'ast'),g(b,'ast')],['stl','STL',g(b,'stl'),g(b,'stl')],['blk','BLK',g(b,'blk'),g(b,'blk')],['tov','TO',g(b,'tov'),g(b,'tov')]];
+    return '<div class="card man"><h3><span class="num" style="background:'+D.teams[m[1]][2]+'">'+esc(m[0])+'</span>'+esc(m[2])+'<small>'+m[3]+' min</small></h3><div class="stats">'+c.map(function(x){return '<button data-stat="'+x[0]+'" data-man="'+i+'"'+press(x[0]+i)+(x[3]?'':' disabled')+' aria-label="'+esc(m[2]+', '+STAT[x[0]][0]+', '+x[2])+'"><b>'+x[2]+'</b><span>'+x[1]+'</span></button>';}).join('')+'</div></div>';}).join('');
+}
+function tour(){
+  return '<p class="lead">Software watched this game, read the scoreboard and found '+D.count[1]+' of the '+D.count[0]+' plays by itself. Tap any number to watch the plays behind it.</p>'+D.tour.map(function(s,i){return '<button class="card story" data-story="'+i+'"'+press('t'+i)+'><b>'+esc(s.title)+'</b><span>'+esc(s.note)+'</span><small>'+s.plays.length+' clips</small></button>';}).join('');
+}
+function clips(){
+  return (filt.id==='all'?'':'<button class="lnk" data-all>Show every play</button>')+list.map(function(p,i){return '<button class="clip" data-clip="'+i+'"'+(film(p)?'':' disabled')+(i===cur?' aria-current="true"':'')+'><span class="n">Q'+p.q+' '+mmss(p.c)+'</span><span class="t">'+esc(p.d)+(film(p)?p.ok?'':'<small>May start a few seconds off</small>':'<small>Not on the film</small>')+'</span>'+(p.pts?'<b>+'+p.pts+'</b>':'')+'</button>';}).join('');
+}
+function draw(){
+  document.querySelectorAll('[data-tab]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.tab===tab);if(b.dataset.tab==='clips')b.textContent='Clips ('+list.length+')';});
+  $('team').hidden=tab!=='men';
+  $('team').innerHTML=D.teams.map(function(t,i){return '<button data-side="'+i+'" aria-pressed="'+(i===side)+'">'+esc(t[0])+'</button>';}).join('');
+  $('panel').innerHTML={tour:tour,men:men,clips:clips}[tab]();
+}
+function mark(){document.querySelectorAll('[data-clip]').forEach(function(b){if(+b.dataset.clip===cur)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});}
+
+/* ---------- taps ---------- */
+$('panel').addEventListener('click',function(e){
+  var b=e.target.closest('[data-story],[data-stat],[data-clip],[data-all]');if(!b||b.disabled)return;var d=b.dataset;
+  if(d.story){var S=D.tour[+d.story];setFilter({id:'t'+d.story,name:S.title,test:function(p){return S.plays.indexOf(P.indexOf(p))>=0;}},true);}
+  else if(d.stat){var i=+d.man;setFilter({id:d.stat+i,name:D.men[i][2]+': '+STAT[d.stat][0],test:function(p){return STAT[d.stat][1](p,i);}},true);}
+  else if(d.clip)play(+d.clip);
+  else setFilter(everything(),false);
+});
+$('team').addEventListener('click',function(e){var b=e.target.closest('[data-side]');if(b){side=+b.dataset.side;draw();}});
+document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;draw();}});
+$('prev').onclick=function(){play(step(cur,-1));};$('next').onclick=function(){play(step(cur,1));};
+
+(window.wceLoad?wceLoad.fetch:fetch)('/film-room/gettysburg-2017.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
+  D=d;P=d.plays;var t=D.teams,w=D.video;$('score').textContent=t[0][0]+' '+D.final[0]+', '+t[1][0]+' '+D.final[1];$('when').textContent=D.event+', '+D.date+'.';
+  $('foot').innerHTML='<p>Film: <a href="'+esc(w.page)+'" target="_blank" rel="noopener">Dickinson at Gettysburg</a> by '+esc(w.by)+', shared under <a href="'+esc(w.terms)+'" target="_blank" rel="noopener">'+esc(w.licence)+'</a>. It is the whole game, unchanged, played from the Internet Archive. Neither they, the teams nor the NCAA has any tie to WCE or this demo.</p><p>Plays and box score: <a href="'+esc(D.log)+'" target="_blank" rel="noopener">Gettysburg College Athletics</a>. Every stat here equals its official box score. Clip times come from software reading the scoreboard in the film; '+(D.count[1]-D.count[2])+' of '+D.count[1]+' are marked as possibly a few seconds off'+(D.count[0]>D.count[1]?', and '+(D.count[0]-D.count[1])+' plays are not on the film':'')+'.</p>';
+  V.src=w.src;$('app').hidden=false;setFilter(everything(),false);if(window.wceLoad)wceLoad.ready();
+}).catch(function(){if(window.wceLoad)wceLoad.fail('The film could not load. Try again in a minute.');});
+})();
+</script>
+</body>
+</html>

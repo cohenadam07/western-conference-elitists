@@ -12,6 +12,7 @@
     "publish-rich-article": "node scripts/publish-rich-article.mjs",
     "newsletter-draft": "node scripts/newsletter-draft.mjs",
     "check:film-room": "node --test tools/film-room/check.mjs",
+    "check:film-align": "python3 tools/film-room/align/test_align.py && python3 tools/film-room/align/test_noscore.py",
     "check:loader": "node --test tools/loader/check.mjs",
     "check:why": "node --test tools/why/check.mjs",
     "check:forms": "node --test tools/forms/check.mjs",

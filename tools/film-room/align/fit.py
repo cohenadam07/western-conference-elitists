@@ -1,6 +1,7 @@
 """Put every play of a play-by-play on its second of the video, from what `read.py` read off the screen.
 
     python3 tools/film-room/align/fit.py readings.json PBP.json > clips.json
+    python3 tools/film-room/align/fit.py readings.json > clips.json           # no play-by-play: scores and whistles only
 
 1. Readings are joined into strands: stretches where the clock stands still or runs down no faster than real time. A replay, a cut or a
    misread starts a new one.
@@ -18,6 +19,7 @@ from bisect import bisect_left
 import numpy as np
 
 GAP = 20          # seconds a strand may go unseen and still be the same strand
+LAG = 2.5       # seconds a scoreboard usually takes to show a basket (3 on the first real game), until this film shows its own habit
 SURE = 3.        # likely error, in seconds, above which a clip is marked unsure
 
 
@@ -69,25 +71,61 @@ def strands(reads):
 
 
 def runs(reads, least=3):
-    """Join equal score readings into [first seen, last seen, value]; a value seen fewer than `least` times is a misread."""
-    out = []
+    """Score readings as [first seen, last seen, value]. A score climbs in small steps, so the climb that explains the most readings
+    wins. That drops misreads, and the stray 1 the edge of a score box can add ("16" read as "161")."""
+    raw = []
     for t, v in reads:
+        if raw and raw[-1][2] == v and t - raw[-1][1] < 30:
+            raw[-1][1] = t
+            raw[-1][3] += 1
+        else:
+            raw.append([t, t, v, 1])
+    can = []
+    for _, _, vals, _ in raw:
+        cut = [int(d) for v in vals if v > 9 for d in (str(v)[1:] if str(v)[0] == "1" else "", str(v)[:-1] if str(v)[-1] == "1" else "") if d]
+        can.append([(v, 1.) for v in vals] + [(v, .8) for v in dict.fromkeys(cut) if v not in vals])
+    best, back = [], []
+    for k, r in enumerate(raw):
+        row, frm = [], []
+        for v, w in can[k]:
+            top, f = -2. * v / 10, None                        # film can start in the middle of a game
+            for j in range(max(0, k - 60), k):
+                for m, (u, _) in enumerate(can[j]):
+                    step = v - u
+                    if step < -3:
+                        continue
+                    x = best[j][m] - (0 if 0 <= step <= 3 else 1.5 * (step - 3) if step > 3 else 25)
+                    if x > top:
+                        top, f = x, (j, m)
+            row.append(top + w * r[3])
+            frm.append(f)
+        best.append(row)
+        back.append(frm)
+    if not raw:
+        return []
+    at = max(((k, m) for k in range(len(raw)) for m in range(len(can[k]))), key=lambda z: best[z[0]][z[1]])
+    path, out = [], []
+    while at:
+        path.append(at)
+        at = back[at[0]][at[1]]
+    for k, m in path[::-1]:
+        v = can[k][m][0]
         if out and out[-1][2] == v:
-            out[-1][1] = t
-            out[-1][3] += 1
+            out[-1][1] = raw[k][1]
+            out[-1][3] += raw[k][3]
         else:
-            out.append([t, t, v, 1])
-    out, joined = [r for r in out if r[3] >= least], []
-    for r in out:
-        if joined and joined[-1][2] == r[2]:
-            joined[-1][1] = r[1]
+            out.append([raw[k][0], raw[k][1], v, raw[k][3]])
+    keep = []
+    for r in (r for r in out if r[3] >= least):
+        if keep and keep[-1][2] == r[2]:
+            keep[-1][1] = r[1]
         else:
-            joined.append(r)
-    return joined
+            keep.append(r)
+    return keep
 
 
 def value_at(run, t):
-    i = bisect_left([r[0] for r in run], t + 1e-6) - 1
+    i = bisect_left([r[0] for r in run[:-1]], t + 1e-6) - 1
     return run[i][2] if i >= 0 and t <= run[i][1] + 1 else None
 
 
@@ -147,9 +185,10 @@ def chain(g, st, label, pair):
 
 
 class Live:
-    """The live game clock against video time."""
-    def __init__(self, g, st, path):
-        self.g, self.at = g, {}
+    """The live game clock against video time. Wide: the clock is part of the picture and often out of view, so between two sightings
+    it is worked out from both sides."""
+    def __init__(self, g, st, path, wide=False):
+        self.g, self.at, self.wide = g, {}, wide
         for k, p in path:
             t, c = self.at.setdefault(p, ([], []))
             t.extend(st[k]["t"])
@@ -159,19 +198,33 @@ class Live:
             self.at[p] = np.array(t)[o], np.array(c)[o]
 
     def clock(self, t):
-        """(period, clock) at a video time, if the clock was read within two seconds of it."""
+        """(period, clock) at a video time, if the clock was read within two seconds of it, or can be worked out to within three."""
         best = None
         for p, (ts, cs) in self.at.items():
             i = min(len(ts) - 1, bisect_left(ts, t))
             for j in (i - 1, i):
                 if 0 <= j < len(ts) and abs(ts[j] - t) <= 2 and (not best or abs(ts[j] - t) < best[0]):
                     best = abs(ts[j] - t), p, float(cs[j])
+            if self.wide and not best and 0 < bisect_left(ts, t) < len(ts):
+                i = bisect_left(ts, t)
+                hi = min(cs[i - 1], cs[i] + ts[i] - t)
+                lo = max(cs[i], cs[i - 1] - (t - ts[i - 1]))
+                if ts[i] - ts[i - 1] < 60 and -1.5 < hi - lo <= 6:
+                    best = 2, p, float(hi + lo) / 2
         return best and best[1:]
+
+    def on(self, t):
+        return self.wide or any((i := bisect_left(ts, t - .3)) < len(ts) and ts[i] <= t + .3 for ts, _ in self.at.values())
 
     def unbroken(self, t, loose):
         """Did the film run on without a cut around this moment?"""
         a, b = self.clock(t - loose - .6), self.clock(t + loose + .6)
-        return bool(a and b and a[0] == b[0] and -.6 <= a[1] - b[1] <= 2 * loose + 3)
+        return bool(a and b and a[0] == b[0] and (-3 if self.wide else -.6) <= a[1] - b[1] <= 2 * loose + (6 if self.wide else 3))
+
+    def still(self, t, long=6):
+        """Had the clock already stood still for `long` seconds at this moment? A basket can't go in then: someone is fixing the score."""
+        a, b = self.clock(t - long), self.clock(t)
+        return bool(a and b and a[0] == b[0] and abs(a[1] - b[1]) < 3)
 
     def stop(self, p, clock):
         """(first, last) moment the clock showed this time."""
@@ -203,6 +256,19 @@ class Live:
         if gone > dt + 1.5:
             return None, None, "cut out of the film"
         return float((lo + hi) / 2), .5 + float(hi - lo) / 2, "clock hidden, worked out from both sides"
+
+
+class NoLog(Game):
+    """A game with no play-by-play: the period length comes from the clock, and any score that climbs is allowed."""
+    def __init__(self, lay, st):
+        tops = [s["c"][0] for s in st if len(s["t"]) >= 40]
+        self.long = min((x for x in (480, 600, 720, 1200) if x >= max(tops, default=0) - 1), default=1200)
+        self.ot = 240 if self.long == 480 else 300
+        self.count = 2 if self.long == 1200 else 4
+        self.last, self.plays = max([self.count] + [v for _, v in lay["period"]]), []
+
+    def span(self, p, clock, side, slack=8):
+        return 0, 999
 
 
 def changes(run):
@@ -242,28 +308,65 @@ def stops_agree(g, live):
     return sum(near(*x) for x in ft), len(ft), float(base)
 
 
-def fit(read, pbp):
-    g, best = Game(pbp), None
+def solve(read, pbp):
+    """(game, live clock, (away score, home score) or None): the best live game over every clock place and pair of score places."""
+    g, best = pbp and Game(pbp), None
     for lay in read["layouts"]:
         st = strands(lay["clock"])
+        g = Game(pbp) if pbp else NoLog(lay, st)
         pt, pv = [t for t, _ in lay["period"]], [v for _, v in lay["period"]]
 
         def label(t):
             i = bisect_left(pt, t)
             near = [j for j in (i - 1, i) if 0 <= j < len(pt) and abs(pt[j] - t) < 1.5]
             return pv[near[0]] if near else None
-        nums = [runs(n["reads"]) for n in lay["nums"]]
-        nums = [n for n in nums if n]
+        nums = [r + [n["reads"]] for n in lay["nums"] if (r := runs(n["reads"]))]
         pairs = [None] + [(a, b) for i, a in enumerate(nums) for j, b in enumerate(nums) if i != j]
+        if not pbp:                                           # left to right (or top to bottom) as the screen shows them
+            pairs = pairs[:1] if len(nums) < 2 else [tuple(sorted(nums, key=lambda n: -sum(r[3] for r in n[:-1]))[:2])]
+            pairs = [tuple(n for n in nums if any(n is m for m in pairs[0]))] if pairs[0] else pairs
         for pair in pairs:
             w, path = chain(g, st, label, pair)
             if path and (not best or w > best[0]):
-                best = w, path, st, pair
+                best = w, path, st, pair, g
     if not best:
+        return None
+    _, path, st, pair, g = best
+    live = Live(g, st, path, "wall" in (read["kind"] or ""))
+    if pair:                                                  # read the score again, at live moments only: a replay shows an old one
+        pair = [runs([z for z in side[-1] if live.on(z[0])]) for side in pair]
+    return g, live, pair
+
+
+def tag(read):
+    """No play-by-play: every score change and every whistle, straight off the scoreboard. It can't name players or see misses."""
+    if not (got := solve(read, None)):
         return {"ok": False, "why": "No game clock could be read in this film.", "plays": []}
-    _, path, st, pair = best
-    live = Live(g, st, path)
-    seen = sum(len(t) for t, _ in live.at.values()) / read["fps"]
+    g, live, pair = got
+    plays, now = [], [0, 0]
+    ups = sorted((t, loose, s, a, b) for s in (0, 1) for t, loose, a, b in changes(pair[s])) if pair else []
+    for t, loose, s, a, b in ups:
+        now[s] = b
+        at = live.clock(t)
+        late = b - a > 1 and live.still(t) or any(abs(t - u[0]) < 4 and u[2] != s for u in ups)      # the operator catching up
+        plays.append({"kind": "score", "side": s, "points": b - a, "score": list(now), "period": at and at[0], "clock": at and at[1],
+                      "video_time": round(t - LAG, 2), "err": 15. if late else round(2. + loose, 2),
+                      "sure": bool(not late and b - a <= 3 and loose <= 1. and at and live.unbroken(t, loose))})
+    for p, (t, c) in live.at.items():
+        v = np.floor(c)
+        cut = np.flatnonzero((np.diff(v) != 0) | (np.diff(t) > 3)) + 1
+        for a, b in zip(np.r_[0, cut], np.r_[cut, len(t)]):
+            if t[b - 1] - t[a] >= 4 and v[a] > 0:
+                plays.append({"kind": "stop", "period": p, "clock": float(v[a]), "video_time": float(t[a]), "until": float(t[b - 1]),
+                              "err": 1., "sure": True})
+    return {"ok": True, "why": "", "period_seconds": g.long, "final": now, "plays": sorted(plays, key=lambda x: x["video_time"])}
+
+
+def fit(read, pbp):
+    if not (got := solve(read, pbp)):
+        return {"ok": False, "why": "No game clock could be read in this film.", "plays": []}
+    g, live, pair = got
+    seen = sum(np.minimum(np.diff(t), 1).sum() for t, _ in live.at.values())
     out = {"ok": True, "why": "", "clock_seen": round(seen), "proof": {}}
     hit, tries = prove(g, live, pair) if pair else (0, 0)
     out["proof"]["score"] = [hit, tries]
@@ -301,21 +404,30 @@ def place(g, live, pair):
         got[x["i"]] = at, err, why, seen
         if x["kind"] == "fg" and seen and why == "clock":
             late.append(seen[0][0] - at)
-    lag = float(np.median(late)) if len(late) >= 5 else 1.
-    off = np.abs(np.array(late) - lag) if len(late) >= 5 else np.array([2.])
-    slip = float(np.percentile(off, 80))                       # how far this scorer's clock times usually are from the screen
+    # Nobody can post a basket before it goes in, or log it before. So a score that goes up later than this operator's habit means the
+    # operator was slow, and one that goes up sooner means the log is late. Which of the two is usual, this film's own baskets show.
+    d = np.sort(late) if len(late) >= 5 else np.array([LAG - 1, LAG, LAG + 1])
+    lag = float(np.median(d))
+    slow = np.mean(d > np.percentile(d, 25) + 2) > .15         # a volunteer who is often behind: go by the quick ones, and by the log
+    if slow:
+        lag = float(np.percentile(d, 25))
+    slip = float(np.percentile(np.maximum(0, lag - d) if slow else np.abs(d - lag), 80)) if len(late) >= 5 else 2.
+    slip, wobble = max(slip, .5), float(np.percentile(np.abs(d - lag), 75))
     plays = []
     for k, x in enumerate(sorted(g.plays, key=lambda x: x["i"])):
         at, err, why, seen = got[x["i"]]
         r = {"i": x["i"], "video_time": None, "err": None, "sure": False, "how": why}
         if x["kind"] == "ft":
-            r |= line(x, live, seen, lag, at, err)
+            r |= line(x, live, seen, lag, at, err, max(1., wobble))
         elif seen:
             t = seen[0][0] - lag
             r |= {"video_time": t, "err": .6 + seen[0][1], "how": "score change"}
-            if at is not None and abs(at - t) > 4:             # a score can go up late but never early
+            if at is not None and slow and t > at + 1.2:
+                r |= {"video_time": at, "err": float(np.hypot(err, slip)), "how": f"clock; the score went up {t - at:.0f} s late"}
+            elif at is not None and abs(at - t) > 4:
                 r["how"] = f"score change, {abs(at - t):.0f} s {'after' if t > at else 'before'} the logged time"
-                r["err"] = 5. if t > at else r["err"]
+                if t > at:
+                    r |= {"video_time": at, "err": 5.}
         elif at is not None:
             r |= {"video_time": at, "err": float(np.hypot(err, slip))}
             made = x["score"] != before[x["i"]]
@@ -344,7 +456,7 @@ def place(g, live, pair):
     return plays
 
 
-def line(x, live, seen, lag, at, err):
+def line(x, live, seen, lag, at, err, wobble):
     """A trip to the free-throw line: from the first shot to the last, while the clock stands still."""
     m = re.search(r"(\d) of (\d)", x["text"])
     made, shots = (int(m[1]), int(m[2])) if m else (0, 1)
@@ -352,7 +464,7 @@ def line(x, live, seen, lag, at, err):
         return {}
     still = live.stop(x["period"], x["clock"])
     if seen and len(seen) == shots:
-        return {"video_time": seen[0][0] - lag, "until": seen[-1][0] - lag, "err": 1., "how": "score change"}
+        return {"video_time": seen[0][0] - lag, "until": seen[-1][0] - lag, "err": wobble, "how": "score change"}
     if not still or still[1] - still[0] < 5:
         return {"video_time": at, "err": 6.} if at is not None else {"video_time": seen[0][0] - lag, "err": 6., "how": "score change"}
     end = still[1] - 2
@@ -363,4 +475,5 @@ def line(x, live, seen, lag, at, err):
 
 
 if __name__ == "__main__":
-    json.dump(fit(json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))), sys.stdout, indent=0)
+    readings = json.load(open(sys.argv[1]))
+    json.dump(fit(readings, json.load(open(sys.argv[2]))) if len(sys.argv) > 2 else tag(readings), sys.stdout, indent=0)

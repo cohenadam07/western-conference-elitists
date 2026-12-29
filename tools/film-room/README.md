@@ -21,4 +21,20 @@ the official full replay on YouTube. The page is `public/film-room.html`: not li
   tags or name here.
 - **Check:** `npm run check:film-room`.
 
+## Lining up a team's own video (`align/`)
+
+`python3 tools/film-room/align/lineup.py VIDEO PBP.json > clips.json`, with nothing typed in by a person. Needs `pip install
+rapidocr-onnxruntime opencv-python-headless scipy` (free, runs on an ordinary computer) and ffmpeg.
+
+- **`read.py`** finds the game clock and the scores on screen by itself (a clock is the text that counts down in real time) and
+  reads them four times a second. It also reads a scoreboard on the gym wall while the camera pans.
+- **`fit.py`** matches that to the play-by-play through cuts, replays, halftime and clock corrections. The baskets must change the
+  score on screen at the logged times, or it refuses. Each clip gets a likely error and a sure or unsure mark; a play the film
+  skips is reported missing. With no play-by-play it lists baskets and whistles only: no names, no misses.
+- **`noscore.py`** is the fallback for film with no readable scoreboard: camera movement and whistles. Proven on invented film only.
+- **`testvideo.py`** draws eight test films with known truth. **`test_align.py`** and **`test_noscore.py`** are the checks.
+- **What limits it:** the play-by-play. A miss or turnover logged 10 seconds late gives a clip 10 seconds late, and nothing on the
+  scoreboard shows it. School operators also post scores late, about 3 seconds on the first real game, sometimes far more.
+- **Allowed film only:** a team's own, with permission, or openly licensed. Never YouTube. No team film, log or clip goes in this repo.
+
 Before it could be more than a preview: a ledger row for its numbers, the times checked, a refresh for new games, and Adam's go.

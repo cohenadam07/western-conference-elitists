@@ -1,0 +1,1861 @@
+{
+"ok": true,
+"why": "",
+"clock_seen": 2609,
+"proof": {
+"score": [
+39,
+43
+]
+},
+"plays": [
+{
+"i": 0,
+"video_time": 161.9,
+"err": 3.0,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 1,
+"video_time": 189.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 2,
+"video_time": 189.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 3,
+"video_time": 189.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 4,
+"video_time": 221.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 5,
+"video_time": 249.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 6,
+"video_time": 249.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 7,
+"video_time": 266.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 8,
+"video_time": 266.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 9,
+"video_time": 294.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 10,
+"video_time": 295.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 11,
+"video_time": 299.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 12,
+"video_time": 299.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 13,
+"video_time": 318.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 14,
+"video_time": 318.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 15,
+"video_time": 318.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 16,
+"video_time": 363.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 17,
+"video_time": 364.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 18,
+"video_time": 385.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 19,
+"video_time": 385.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 20,
+"video_time": 410.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 21,
+"video_time": 410.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 22,
+"video_time": 423.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 23,
+"video_time": 423.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 24,
+"video_time": 436.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 25,
+"video_time": 438.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 26,
+"video_time": 441.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 27,
+"video_time": 449.15,
+"err": 3.87,
+"sure": false,
+"how": "clock, reset later"
+},
+{
+"i": 28,
+"video_time": 449.15,
+"err": 3.87,
+"sure": false,
+"how": "clock, reset later"
+},
+{
+"i": 29,
+"video_time": 572.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 30,
+"video_time": 572.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 31,
+"video_time": 596.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 32,
+"video_time": 612.4,
+"err": 1.0,
+"sure": true,
+"how": "score change",
+"until": 626.15
+},
+{
+"i": 33,
+"video_time": 652.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 34,
+"video_time": 652.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 35,
+"video_time": 659.4,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 36,
+"video_time": 677.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 37,
+"video_time": 677.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 38,
+"video_time": 686.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 39,
+"video_time": 686.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 40,
+"video_time": 692.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 41,
+"video_time": 692.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 42,
+"video_time": 691.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 43,
+"video_time": 710.9,
+"err": 5.0,
+"sure": false,
+"how": "score change, 13 s after the logged time"
+},
+{
+"i": 44,
+"video_time": 723.4,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 45,
+"video_time": 761.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 46,
+"video_time": 783.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 47,
+"video_time": 800.4,
+"err": 1.0,
+"sure": true,
+"how": "score change",
+"until": 811.9
+},
+{
+"i": 48,
+"video_time": 841.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 49,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "cut out of the film"
+},
+{
+"i": 50,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "cut out of the film"
+},
+{
+"i": 51,
+"video_time": 872.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 52,
+"video_time": 872.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 53,
+"video_time": 885.4,
+"err": 0.85,
+"sure": true,
+"how": "score change, 4 s before the logged time"
+},
+{
+"i": 54,
+"video_time": 904.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 55,
+"video_time": 915.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 56,
+"video_time": 916.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 57,
+"video_time": 966.65,
+"err": 3.87,
+"sure": false,
+"how": "clock, reset later"
+},
+{
+"i": 58,
+"video_time": 1004.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 59,
+"video_time": 1004.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 60,
+"video_time": 1006.5,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 61,
+"video_time": 1006.5,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 62,
+"video_time": 1123.9,
+"err": 0.85,
+"sure": true,
+"how": "score change, 5 s before the logged time"
+},
+{
+"i": 63,
+"video_time": 1142.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 64,
+"video_time": 1142.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 65,
+"video_time": 1164.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 66,
+"video_time": 1178.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 67,
+"video_time": 1178.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 68,
+"video_time": 1196.4,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 69,
+"video_time": 1217.4,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 70,
+"video_time": 1265.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 71,
+"video_time": 1265.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 72,
+"video_time": 1279.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 73,
+"video_time": 1279.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 74,
+"video_time": 1284.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 75,
+"video_time": 1284.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 76,
+"video_time": 1285.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 77,
+"video_time": 1302.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 78,
+"video_time": 1302.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 79,
+"video_time": 1320.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 80,
+"video_time": 1320.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 81,
+"video_time": 1356.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 82,
+"video_time": 1356.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 83,
+"video_time": 1388.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 84,
+"video_time": 1391.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 85,
+"video_time": 1399.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 86,
+"video_time": 1406.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 87,
+"video_time": 1406.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 88,
+"video_time": 1432.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 89,
+"video_time": 1432.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 90,
+"video_time": 1435.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 91,
+"video_time": 1435.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 92,
+"video_time": 1442.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 93,
+"video_time": 1439.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 94,
+"video_time": 1467.9,
+"err": 1.0,
+"sure": true,
+"how": "score change",
+"until": 1467.9
+},
+{
+"i": 95,
+"video_time": 1494.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 96,
+"video_time": 1494.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 97,
+"video_time": 1513.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 98,
+"video_time": 1542.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 99,
+"video_time": 1561.4,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 100,
+"video_time": 1580.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 101,
+"video_time": 1580.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 102,
+"video_time": 1597.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 103,
+"video_time": 1618.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 104,
+"video_time": 1618.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 105,
+"video_time": 1636.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 106,
+"video_time": 1636.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 107,
+"video_time": 1645.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 108,
+"video_time": 1663.4,
+"err": 1.0,
+"sure": true,
+"how": "score change",
+"until": 1677.9
+},
+{
+"i": 109,
+"video_time": 1704.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 110,
+"video_time": 1705.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 111,
+"video_time": 1729.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 112,
+"video_time": 1750.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 113,
+"video_time": 1751.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 114,
+"video_time": 1755.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 115,
+"video_time": 1755.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 116,
+"video_time": 1779.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 117,
+"video_time": 1802.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 118,
+"video_time": 1820.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 119,
+"video_time": 1820.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 120,
+"video_time": 1851.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 121,
+"video_time": 1852.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 122,
+"video_time": 1865.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 123,
+"video_time": 1865.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 124,
+"video_time": 1914.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 125,
+"video_time": 1914.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 126,
+"video_time": 1929.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 127,
+"video_time": 1929.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 128,
+"video_time": 1953.65,
+"err": 5.0,
+"sure": false,
+"how": "score change, 37 s after the logged time"
+},
+{
+"i": 129,
+"video_time": 1981.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 130,
+"video_time": 1981.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 131,
+"video_time": 2001.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 132,
+"video_time": 2001.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 133,
+"video_time": 2028.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 134,
+"video_time": 2052.4,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 135,
+"video_time": 2070.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 136,
+"video_time": 2095.9,
+"err": 5.0,
+"sure": false,
+"how": "clock stopped for free throws",
+"until": 2114.75
+},
+{
+"i": 137,
+"video_time": 2070.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 138,
+"video_time": 2146.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 139,
+"video_time": 2146.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 140,
+"video_time": 2155.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 141,
+"video_time": 2155.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 142,
+"video_time": 2183.4,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 143,
+"video_time": 2198.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 144,
+"video_time": 2199.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 145,
+"video_time": 2201.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 146,
+"video_time": 2201.9,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 147,
+"video_time": 2227.4,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 148,
+"video_time": 2242.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 149,
+"video_time": 2257.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 150,
+"video_time": 2276.4,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 151,
+"video_time": 2292.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 152,
+"video_time": 2316.9,
+"err": 5.0,
+"sure": false,
+"how": "score change, 6 s after the logged time"
+},
+{
+"i": 153,
+"video_time": 2319.65,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 154,
+"video_time": 2405.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 155,
+"video_time": 2405.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 156,
+"video_time": 2442.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 157,
+"video_time": 2442.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 158,
+"video_time": 2442.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 159,
+"video_time": 2445.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 160,
+"video_time": 2462.9,
+"err": 1.0,
+"sure": true,
+"how": "score change",
+"until": 2475.4
+},
+{
+"i": 161,
+"video_time": 2498.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 162,
+"video_time": 2498.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 163,
+"video_time": 2517.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 164,
+"video_time": 2532.9,
+"err": 0.85,
+"sure": true,
+"how": "score change"
+},
+{
+"i": 165,
+"video_time": 2545.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 166,
+"video_time": 2545.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 167,
+"video_time": 2564.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 168,
+"video_time": 2566.4,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 169,
+"video_time": 2568.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 170,
+"video_time": 2568.15,
+"err": 2.99,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 171,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "cut out of the film"
+},
+{
+"i": 172,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "cut out of the film"
+},
+{
+"i": 173,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "cut out of the film"
+},
+{
+"i": 174,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "cut out of the film"
+},
+{
+"i": 175,
+"video_time": 2643.9,
+"err": 3.0,
+"sure": true,
+"how": "clock"
+},
+{
+"i": 176,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "after the film ends"
+},
+{
+"i": 177,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "after the film ends"
+},
+{
+"i": 178,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "after the film ends"
+},
+{
+"i": 179,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "after the film ends"
+},
+{
+"i": 180,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "after the film ends"
+},
+{
+"i": 181,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 182,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 183,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 184,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 185,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 186,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 187,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 188,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 189,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 190,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 191,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 192,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 193,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 194,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 195,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 196,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 197,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 198,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 199,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 200,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 201,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 202,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 203,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 204,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 205,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 206,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 207,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 208,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 209,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 210,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 211,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 212,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 213,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 214,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 215,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 216,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 217,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 218,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 219,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 220,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 221,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 222,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 223,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 224,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 225,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 226,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 227,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 228,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 229,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 230,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 231,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 232,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 233,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 234,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 235,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 236,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 237,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 238,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 239,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 240,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 241,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 242,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 243,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 244,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 245,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 246,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 247,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 248,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 249,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 250,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 251,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 252,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 253,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 254,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 255,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 256,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 257,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 258,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 259,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 260,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 261,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+},
+{
+"i": 262,
+"video_time": null,
+"err": null,
+"sure": false,
+"how": "period not in the film"
+}
+],
+"from": "score bug"
+}
