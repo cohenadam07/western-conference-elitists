@@ -21,8 +21,8 @@ The source label, first rule that fits, for each player-season on the site:
   intl           no D1 past, no recruiting row, and an ESPN hometown outside the United States
   juco           no D1 past, sophomore or older, US hometown: a junior-college or other non-D1
                  transfer. ESPN does not say which, so the label says "JUCO or non-D1".
-Every player-season gets one. Rows carry Savant value (points over replacement) and its rate per
-100 possessions, from the season files College Savant publishes, and the season's role: minutes
+Every player-season gets one. Rows carry points over a replacement (`value`: Savant value until Dec 2026;
+build.py swaps in today's where a page shows it) and the Savant rate per 100 possessions, from the season files College Savant publishes, and the season's role: minutes
 ÷ (40 × the team's games), which counts availability.
 
 Next stop: stayed, transferred (and where), or left D1, with NBA games where NBA Savant has

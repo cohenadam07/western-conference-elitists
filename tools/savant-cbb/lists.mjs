@@ -5,6 +5,7 @@
 //   node --test tools/savant-cbb/lists.mjs        (part of check:savant-cbb and check:savant)
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
@@ -194,6 +195,37 @@ test('a season built before the change is put right as it loads, once, and one b
   assert.deepEqual(M.withSeasonValue({ ...d, values: { ...d.values, value: { r: [1, 2] } } }).values.value.r, [1, 2])
   assert.deepEqual(M.withSeasonValue({ players: [], values: { value: { r: [] } }, samples: {} }).values.value.r, [], 'no ratings: untouched')
   assert.ok(html.includes('M.withSeasonValue(noGhosts(d))'), 'the page does it to every season it opens')
+})
+
+test('its words go with it, wherever the registry is read, and only over the older ones', () => {
+  const reg = read('registry'), old = reg.stats.find((x) => x.key === 'value'), rest = JSON.stringify(reg.stats.filter((x) => x.key !== 'value'))
+  M.withValueWords(reg)
+  assert.match(old.what, /over an average D1 player/); assert.doesNotMatch(old.what + old.formula, /replacement/); assert.equal(old.k, null, 'a running total has no settle point')
+  assert.equal(JSON.stringify(reg.stats.filter((x) => x.key !== 'value')), rest, 'no other stat is touched')
+  assert.equal(M.withValueWords({ stats: [{ key: 'value', what: 'Said better since.' }] }).stats[0].what, 'Said better since.')
+  assert.ok(html.includes("p==='registry.json'?M.withValueWords(d)"), 'the page reads them here too')
+})
+
+/* Whatever reads a season's table has to put Savant value right first, or the site says two numbers under one name. The AI connector
+   and its raw tables wait for Adam's yes, so they are named here until then. */
+const WAITING = ['api/_cbb.js', 'pipeline/dataroom/analysis_tables.mjs']
+test('every reader of a season table uses the one conversion', () => {
+  const found = []
+  for (const dir of ['scripts/lib', 'api', 'pipeline/dataroom']) for (const f of readdirSync(path.join(ROOT, dir)).filter((x) => /\.m?js$/.test(x))) {
+    const src = readFileSync(path.join(ROOT, dir, f), 'utf8'), at = `${dir}/${f}`
+    if (!/cbb\/s\/\$\{/.test(src) && !(/_cbb\.js$/.test(f) && /`s\/\$\{/.test(src)) && !(/join\(publicDir, 'cbb'\)/.test(src) && /join\(root, 's'/.test(src))) continue
+    found.push(at)
+    assert.equal(/withSeasonValue\(|\.allAmericans\(/.test(src), !WAITING.includes(at), `${at}: ${WAITING.includes(at) ? 'switched, so take it off the waiting list' : 'prints the older Savant value'}`)
+  }
+  assert.deepEqual(found.sort(), ['api/_cbb.js', 'pipeline/dataroom/analysis_tables.mjs', 'scripts/lib/lab-data.mjs', 'scripts/lib/tile-data.mjs'], 'a new reader is welcome: add it here once it converts')
+})
+
+test('the pipeline works Savant value out the same way, for every man of every season', () => {
+  const files = seasons.map((s) => path.join(CBB, 's', s + '.json.gz'))
+  const py = JSON.parse(execFileSync('python3', ['-W', 'ignore', path.join(ROOT, 'pipeline/college/season_value.py'), ...files], { maxBuffer: 1 << 28 }))
+  let n = 0
+  seasons.forEach((s, k) => { const js = M.seasonValue(docs.get(s)).map((x) => x && x.total + 0); assert.deepEqual(py[files[k]].map((x) => (x === null ? null : x + 0)), js, s); n += js.length })
+  assert.ok(n > 70000, `${n} men checked`)
 })
 
 /* ---------- Savant value against his own position, and the All-Americans (Dec 29, 2026) ---------- */

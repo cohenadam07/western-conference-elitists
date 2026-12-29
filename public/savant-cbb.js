@@ -346,12 +346,25 @@
     rows.forEach((r, k) => { r.rank = k && rows[k - 1].total === r.total ? rows[k - 1].rank : k + 1 })
     return { of: rows.length, rows: rows.slice(0, n) }
   }
-  /* Tables built before Dec 28, 2026 store the older Savant value (box score over a replacement at his position). The page puts the
-     number above in its place as it loads a season, so every number on it agrees. A table that says value_basis is left alone. */
+  /* Tables built before Dec 28, 2026 store the older Savant value (box score over a replacement at his position). Everything that
+     reads a season's table puts the number above in its place with this, so the page, the homepage, the Lab and the Data Room
+     can't disagree. A table that says value_basis is left alone. */
   function withSeasonValue(doc) {
     const V = doc.value_basis ? null : seasonValue(doc)
     if (V) { doc.values.value = { r: V.map((x) => x && x.total) }; doc.value_basis = 'rating' }
     return doc
+  }
+  /* And its words, for whatever reads the registry: a published registry still describes the older number. It has no settle point:
+     it is a running total, not a rate that closes in on something. */
+  const VALUE_WORDS = {
+    what: 'Points added this season over an average D1 player: how good he has been times how much he has played. Missed games cost value. The Savant value list is ranked on it, with no votes and no recruiting stars in it. The model’s view, not a verdict.',
+    formula: '(Player rating - its recruiting part) × possessions ÷ 100. A blowout counts in full, at the share of the game he plays while it is undecided (from 2024-25, when lineups start)',
+    k: null, settle_sample: null,
+  }
+  function withValueWords(reg) {
+    const s = reg.stats.find((x) => x.key === 'value')
+    if (s && /replacement/.test(s.what)) Object.assign(s, VALUE_WORDS)
+    return reg
   }
   /* Savant value against his own position (Adam, Dec 29, 2026: "compared to their own position, kind of like how All Savant was, but
      with a better metric"). Savant value's zero is the average D1 man, whoever he is, so a center starts ahead of a wing. Here the
@@ -419,5 +432,5 @@
   const slide = (rank) => Math.max(0, 1 - Math.log10(rank) / 3)
   const recompute = (l) => (l.rate - l.replacement) * (l.possessions || 0) / 100
 
-  return { seasonValue, withSeasonValue, topSeasons, positionAverages, positionSeasons, allAmericans, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
+  return { seasonValue, withSeasonValue, withValueWords, topSeasons, positionAverages, positionSeasons, allAmericans, places, withMarketGap, slide, schedule, confidence, valueLine, recompute, surname, unitNames, TEAM_RANKS, teamRank, teamRanks, valueRank, POS_WORD, COL, ok, pct, column, hasAdj, POOLS, pool, poolLabel, valuesFor, samples, likely, unsettled, RATED_SHARE, rated, ratingRank, display, row, withWithout, coverage, spots }
 })

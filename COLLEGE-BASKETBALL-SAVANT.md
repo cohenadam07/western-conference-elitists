@@ -66,7 +66,7 @@ a question. The one table they all come from is `TABS` in `05h-lists.js`:
 - **Old addresses.** `#top-20` and `#best-seasons` are sent on to Savant value, `#all-savant` to the All-Americans, `#teams/schedule` to Team ratings
   (`MOVED`). Every other old address still opens its page.
 - **The All-Savant Teams are off this page.** The All-Americans do their job, conference and freshman teams included. The connector's
-  `cbb_all_savant_team`, past honours and the home page's tile still have them (see "Not done yet" below).
+  `cbb_all_savant_team` and past honours still have them (see "Who reads it" below).
 - **Teams** is one wide table on a computer, its columns in named groups; a phone shows one group at a time, picked from the title (`TC`, `TV` in
   `05i-teams.js`). A check fails if a number is in no group. **Gap** is how many places higher we have a team than the betting market does
   (`withMarketGap`, `public/savant-cbb.js`), among teams with a closing line. It is in places because the market's ratings sit closer to the middle (their
@@ -125,11 +125,17 @@ school ranking is no part of what a man did this season. They stay in the player
   .178, level with it (gap -.004, 95% -.013 to .005). The pages no longer make the claim.
 - Its ten box-score features are still what the rating is built from (`college_value.features`), and its rate still feeds the predictions.
 
-**Not done yet, needed before it goes live:** the pipeline still stores the older number, so the connector, the career table, past All-Savant badges, the home
-page tile, the Lab, the Data Room and CBB Coaching Savant's returning production still use it. On CBB Savant's own pages `withSeasonValue` puts the new number in as a season loads, until
-a table says `value_basis`. To ship: `value` and `value_basis` in `build.py`, `allsavant.py` on the new column, the forecast kept on `vparts.rate`, the registry's
-words, a rebuild of the 15 finished seasons and `honours.json`, `college_value.py`'s tests, and the connector's text (Adam's approval).
-Adam also has to say what becomes of the All-Savant Teams outside this page: the connector's `cbb_all_savant_team`, the past honours and the home page's tile.
+**Who reads it (Dec 29, 2026).** The published tables still store the older number, so everything that reads one puts the new one in first, with one
+function: `withSeasonValue` (and `withValueWords` for the registry's words) in `public/savant-cbb.js`. A table that says `value_basis` is left alone.
+`lists.mjs` fails if a file under `scripts/lib`, `api` or `pipeline/dataroom` reads a season without it.
+- CBB Savant's pages, the site's home page tile (our All-American 1st Team, `scripts/lib/tile-data.mjs`) and the Lab (`scripts/lib/lab-data.mjs`).
+- CBB Coaching Savant's list of men who transferred out, through the Python twin `pipeline/college/season_value.py`, held to the page's code for every man
+  of every season. It shows from the first nightly build after the merge. Its **returning production stays on points over a replacement**: with the zero at an
+  average D1 man, 1,201 of 4,951 team-seasons had nobody left to count; see `coaching/config.py`.
+- The prediction model and the coaching roster model keep the older rate (`vparts.rate`), which they were fitted on.
+
+**Waiting for Adam's yes:** the AI connector and its raw tables (`cbb.player_stats`, `cbb.coaching_roster_moves`), in a commit of their own. He also has to say what
+becomes of past All-Savant honours, still shown on NBA player pages, Draft Savant and in the connector.
 
 ### The Savant value list (`#savant-value`; Best seasons for a day, and the Top 20 page, `#top-20`, in 1.11.0)
 

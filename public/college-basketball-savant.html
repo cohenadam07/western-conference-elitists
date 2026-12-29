@@ -1103,12 +1103,7 @@ function ini(n){return String(n||'').split(/[\s-]+/).map(function(w){return w.ch
 /* An adjusted value with no raw value is no value: no attempts, so no number, no percentile and no place in a pool. The
    seasons finished before Dec 2026 still hold them until each is rebuilt (B224: Edey 2023-24, 34.1% from three on none). */
 function noGhosts(d){var V=d&&d.values||{};Object.keys(V).forEach(function(k){var v=V[k];[['r','a'],['rg','ag']].forEach(function(s){var r=v[s[0]],a=v[s[1]];if(r&&a)for(var i=0;i<a.length;i++)if(r[i]==null)a[i]=null;});});return d;}
-/* Savant value's own words, until the published registry has them (savant-cbb.js, seasonValue) */
-function newValue(reg){var s=reg.stats.filter(function(x){return x.key==='value';})[0];if(s&&/replacement/.test(s.what)){
-  s.what='Points added this season over an average D1 player: how good he has been times how much he has played. Missed games cost value. The Savant value list is ranked on it, with no votes and no recruiting stars in it. The model’s view, not a verdict.';
-  s.formula='(Player rating - its recruiting part) × possessions ÷ 100. A blowout counts in full, at the share of the game he plays while it is undecided (from 2024-25, when lineups start)';
-  s.k=null;s.settle_sample=null;}return reg;}
-function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p).then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(function(d){return /^s\//.test(p)?M.withSeasonValue(noGhosts(d)):/^teams\//.test(p)?M.withMarketGap(d):p==='registry.json'?newValue(d):d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
+function load(p){if(!cache[p])cache[p]=(window.wceLoad?wceLoad.fetch:fetch)(API+p).then(function(r){if(!r.ok)throw new Error(p+': '+r.status);return r.json();}).then(function(d){return /^s\//.test(p)?M.withSeasonValue(noGhosts(d)):/^teams\//.test(p)?M.withMarketGap(d):p==='registry.json'?M.withValueWords(d):d;}).catch(function(e){delete cache[p];throw e;});return cache[p];}
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 var SC={};function readScale(){SC={lo:cssv('--lo'),mid:cssv('--mid'),hi:cssv('--hi')};}
 function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
