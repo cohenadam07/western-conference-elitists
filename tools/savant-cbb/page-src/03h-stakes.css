@@ -53,3 +53,4 @@ a.gl{color:inherit;text-decoration:underline;text-decoration-color:rgba(28,78,13
 .ldc .rctl+.ldn{margin-top:18px}.ldv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;margin-bottom:14px}.ldv>label:not(.ctl){font-size:15px;font-weight:600}.ldv .sel{width:100%}
 /* a long menu at the top of a list gives way before the page does */
 .lh>div:has(>.ctl.big){min-width:0}
+.pst>span{white-space:nowrap}

@@ -160,6 +160,20 @@ test('home court: Colorado is one of the toughest, and most schools can’t be t
 /* the page's own functions, run as they are: a slice of its code, with what it leans on stubbed */
 const page = (from, to, args, ret) => new Function(...args, html.slice(html.indexOf(from), html.indexOf(to)) + '\nreturn ' + ret)
 
+test('wins needed on a team page: a team that is in, or out, at every likely total gets a sentence, not a row of the same bar, and a lone card takes the row', () => {
+  const W = read('next/wins'), B = read('next/big-games')
+  const fn = new Function('esc', 'dateShort', 'teamLink', 'chip', 'pctTxt', html.slice(html.indexOf('function winsSay('), html.indexOf('\n/* Big games: how far one night')) + '\nreturn needOf')(String, String, String, (v, t) => t, (v) => v >= 99.5 ? '>99%' : v < 0.5 ? '<1%' : Math.round(v) + '%')
+  let sure = 0, bars = 0
+  for (const id of Object.keys(W.teams)) {
+    const h = fn(W, B, { id, name: 'X' }, W.season); if (!h) continue
+    const wins = h.split('Their biggest games left')[0], pct = [...wins.matchAll(/<strong>(<?[^<]*)<\/strong><\/li>/g)].map((m) => m[1])
+    const all = wins.match(/keep">(More than 99%|Less than 1%) to make/)
+    if (pct.length) { bars++; assert.ok(!all && pct.some((p) => p !== pct[0] || (p !== '>99%' && p !== '<1%')), id) } else { sure++; assert.ok(all && !wins.includes('in bold'), id) }
+    assert.equal(h.startsWith('<div class="cols">'), h.split('<section').length === 3, id)
+  }
+  assert.ok(bars > 30, `${bars} teams with bars, ${sure} with a sentence`)
+})
+
 test('wins needed: chances rise with wins, the two lines sit where the page says, and the odds are the March odds', () => {
   const W = read('next/wins'), D = read('next/march'), K = cols(D), row = Object.fromEntries(D.rows.map((r) => [r[0], r]))
   assert.equal(W.season, D.season); assert.equal(W.through, D.through); assert.equal(W.runs, D.sims, 'the same runs')

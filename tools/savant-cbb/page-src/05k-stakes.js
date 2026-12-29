@@ -17,14 +17,15 @@ function needOf(W,B,r,sn){
   var pr=Math.round(t.proj),lo=P.findIndex(function(x){return x[0]>=pr-1;}),hi=P.findIndex(function(x){return x[0]>=pr+1;});if(hi<0)hi=b;if(lo<0)lo=b;
   while(a<Math.min(b,lo)&&P[a+1][1]<3)a++;while(b>Math.max(a,hi)&&P[b-1][1]>=99)b--;
   while(b-a>8){if(Math.abs(P[a][0]-t.proj)>Math.abs(P[b][0]-t.proj))a++;else b--;}
-  var nm=esc(r.name),h='<section class="card"><div class="hd"><h2>How many wins do they need?<wce-why k="cbb.wins"></wce-why></h2></div><p class="nsay">'+winsSay(t,nm)+'</p><ol class="wb">'+P.slice(a,b+1).map(function(x){return '<li'+(x[0]===Math.round(t.proj)?' class="on"':'')+'><span>'+x[0]+' wins</span><i aria-hidden="true"><b style="width:'+Math.max(1,x[1]).toFixed(1)+'%"></b></i><strong>'+pctTxt(x[1])+'</strong></li>';}).join('')
-    +'</ol><p class="ctxnote keep">Chance to make the NCAA tournament at each total. They are '+t.w+'–'+t.l+' and headed for about '+Math.round(t.proj)+' (in bold). Wins over D1 teams, before the league tournament. Through '+esc(dateShort(W.through))+'. <a href="#predictions/march">Everyone’s odds</a></p></section>';
+  /* eight bars that all say more than 99%, or all less than 1%, say nothing: the sentence does */
+  var sure=P.slice(a,b+1).every(function(x){return x[1]>=99.5;})?'More than 99%':P.slice(a,b+1).every(function(x){return x[1]<.5;})?'Less than 1%':'',nm=esc(r.name),h='<section class="card"><div class="hd"><h2>How many wins do they need?<wce-why k="cbb.wins"></wce-why></h2></div><p class="nsay">'+winsSay(t,nm)+'</p>'+(sure?'':'<ol class="wb">'+P.slice(a,b+1).map(function(x){return '<li'+(x[0]===Math.round(t.proj)?' class="on"':'')+'><span>'+x[0]+' wins</span><i aria-hidden="true"><b style="width:'+Math.max(1,x[1]).toFixed(1)+'%"></b></i><strong>'+pctTxt(x[1])+'</strong></li>';}).join('')+'</ol>')
+    +'<p class="ctxnote keep">'+(sure?sure+' to make the NCAA tournament at every likely total. ':'Chance to make the NCAA tournament at each total. ')+'They are '+t.w+'–'+t.l+' and headed for about '+Math.round(t.proj)+(sure?'':' (in bold)')+'. Wins over D1 teams, before the league tournament. Through '+esc(dateShort(W.through))+'. <a href="#predictions/march">Everyone’s odds</a></p></section>';
   var g=B&&B.season===sn&&B.teams[r.id];
   var K={};if(B)B.team_cols.forEach(function(c,i){K[c]=i;});
   if(g&&g.length&&g.some(function(x){return x[K.if_loss]<99;})){
     h+='<section class="card"><div class="hd"><h2>Their biggest games left<wce-why k="cbb.stakes"></wce-why></h2></div><table class="tbl bg"><thead><tr><th>Game</th><th class="r">Win</th><th class="r">Lose</th></tr></thead><tbody>'+g.map(function(x){var s=x[K.site];return '<tr><td>'+(s<0?'at ':'vs ')+teamLink(x[K.opp])+'<small class="keep">'+esc(dateShort(x[K.date]))+(s===0?', neutral floor':'')+', '+Math.round(x[K.win_chance])+'% to win</small></td><td class="r">'+chip(x[K.if_win],pctTxt(x[K.if_win]))+'</td><td class="r">'+chip(x[K.if_loss],pctTxt(x[K.if_loss]))+'</td></tr>';}).join('')
       +'</tbody></table><p class="ctxnote keep">Their chance to make the NCAA tournament after each result. The five are close, so don’t read much into the order.</p></section>';}
-  return '<div class="cols">'+h+'</div>';
+  return h.split('<section').length>2?'<div class="cols">'+h+'</div>':h.replace('class="card"','class="card full"');   // alone, it takes the row
 }
 
 /* Big games: how far one night should move the odds */
