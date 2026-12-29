@@ -3,6 +3,8 @@
 The pages here are made up in the site's own layout: no page or play of the league's is in this repo.
 Each test is a way the reader has been wrong, or could be without anyone noticing.
 """
+import csv
+import datetime as dt
 import gzip
 import os
 import sys
@@ -12,6 +14,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from intl import cloud_intl as CI  # noqa: E402
+from intl import crosswalk as X  # noqa: E402
+from intl import identity as ID  # noqa: E402
 from intl import leagues as L  # noqa: E402
 from intl import rebuild as R  # noqa: E402
 from intl import season as SZ  # noqa: E402
@@ -73,7 +78,8 @@ class Door(unittest.TestCase):
     """The league's robots.txt closes the shot files. No code path may reach them."""
 
     def test_closed_paths_are_refused_before_any_request(self):
-        for p in ("/live-match/rezultati-1718/shotchart.json", "/stats/get/1", "/stats/get2.php", "/_genius/x", "/player/1/25/1/a/",
+        for p in ("/live-match/rezultati-1718/shotchart.json", "/stats/get/1", "/stats/get2.php", "/_genius/x", "/player/1/upload/x",
+                  "/player/1/userpics/x", "/team/1/25/1/roster/../../../../stats/get/",
                   "/match/1/25/1/userpics/a", "/match/1/25/1/Overview/../../../../stats/get/", "/match/1/25/2/Overview"):
             with mock.patch("urllib.request.urlopen") as net, self.assertRaises(ValueError):
                 aba.fetch(p)
@@ -186,6 +192,114 @@ class Calendar(unittest.TestCase):
         got = [(g["gameCode"], g["played"], g["phase"], g["date"]) for g in aba.parse_calendar(html, "25")]
         self.assertEqual(got, [(1, False, "RS", "2025-10-04"), (2, True, "RS", "2025-10-03"), (3, False, "RS", "2025-10-05"),
                                (9, True, "SF", "2026-06-01")])
+        self.assertEqual([g["utcDate"] for g in aba.parse_calendar(html, "25")][1::2], ["2025-10-03T16:30:00Z", "2026-06-01T16:30:00Z"])
+
+
+def roster(*men):
+    head = tr("#", "", "Name", "Position", "Height", "Date of Birth", "Nationality")
+    return '<table id="team_roster_table">' + head + "".join(tr("", "", f"<a href='/player/{n}/25/1/x/'>{nm}</a>", *rest) for n, nm, *rest in men) + "</table>"
+
+
+class People(unittest.TestCase):
+    def test_a_roster_row(self):
+        got = aba.parse_roster(roster((5, "Uroš Example", "Power Forward", "205", "03.04.2001", "SRB"), (6, "No Date", "", "", "00.00.0000", "")))
+        self.assertEqual(got[0], {"code": "5", "name": "Uroš Example", "pos": "Forward", "ht": "205", "bdate": "2001-04-03", "nat": "SRB"})
+        self.assertEqual((got[1]["pos"], got[1]["ht"], got[1]["bdate"], got[1]["nat"]), (None, None, None, None))
+
+    def test_a_changed_roster_table_stops_the_reader(self):
+        with self.assertRaises(ValueError):
+            aba.parse_roster(roster((5, "A B", "Guard", "190", "03.04.2001", "SRB")).replace("Height", "Weight"))
+
+
+def window(day, name, ht=200, wide=18):
+    d = dt.date.fromisoformat(day).toordinal()
+    return {"name": name, "lo": d - wide, "hi": d + wide, "ht": ht}
+
+
+class OneMan(unittest.TestCase):
+    """A man on file from the EuroLeague keeps his id; nobody is joined on a guess."""
+    HAVE = {"el1": window("2001-04-03", "Uros Example"), "el2": window("1999-01-01", "Marko Sample"),
+            "el3": window("1999-01-05", "Marko Sample"), "el4": window("1995-05-05", "Aleksandar Longname", 205)}
+
+    def one(self, name, day, ht="200", ruled=None):
+        found, ask = X.match({"7": {"name": name, "bdate": day, "ht": ht}}, self.HAVE, ruled)
+        return found.get("7", (None,))[0], len(ask)
+
+    def test_name_and_birthdate_both_have_to_fit(self):
+        self.assertEqual(self.one("Uroš Example", "2001-04-10"), ("el1", 0))
+        self.assertEqual(self.one("Uroš Example", "2002-04-03"), (None, 0))       # a namesake
+        self.assertEqual(self.one("Petar Example", "2001-04-03"), (None, 0))      # a twin
+        self.assertEqual(self.one("Uroš Example", None), (None, 0))
+
+    def test_two_who_fit_are_a_question_not_an_answer(self):
+        self.assertEqual(self.one("Marko Sample", "1999-01-03"), (None, 1))
+        self.assertEqual(self.one("Marko Sample", "1999-01-03", ruled={("7", "el3"): "same"}), ("el3", 0))
+        self.assertEqual(self.one("Marko Sample", "1999-01-03", ruled={("7", "el3"): "apart"}), ("el2", 0))
+
+    def test_a_near_name_needs_the_height(self):
+        self.assertEqual(self.one("Aleksandar Longnam", "1995-05-05", "206"), ("el4", 0))
+        self.assertEqual(self.one("Aleksandar Longnam", "1995-05-05", "190"), (None, 1))
+
+    def test_two_codes_for_one_man_are_asked(self):
+        m = {"name": "Uroš Example", "bdate": "2001-04-03", "ht": "200"}
+        found, ask = X.match({"7": m, "8": m}, self.HAVE)
+        self.assertEqual((found, len(ask)), ({}, 2))
+
+    def test_nobody_plays_two_games_on_one_day(self):
+        self.assertEqual(X.clashes({"7": ("el1", "name")}, {"7": {"2025-10-06", "2025-10-09"}}, {"el1": {"2025-10-09": "Club"}}),
+                         [("7", "el1", "2025-10-09")])
+
+    def test_the_file_holds_ids_and_names_only(self):
+        if os.path.exists(X.path("aba")):
+            with open(X.path("aba"), newline="") as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual(list(rows[0]), ["source_person_id", "wce_intl_id", "rule", "name"])
+            self.assertEqual(len({r["wce_intl_id"] for r in rows}), len(rows))
+            self.assertEqual(ID.wid_for("aba", rows[0]["source_person_id"]), rows[0]["wce_intl_id"])
+        self.assertEqual(ID.wid_for("aba", "999999999"), "ab999999999")
+        self.assertEqual(ID.wid_for("euroleague", "000001"), "el000001")
+
+
+class Nightly(unittest.TestCase):
+    def setUp(self):
+        CI.DOWN.clear()
+        CI._asked.clear()
+
+    def run_current(self, publish):
+        with mock.patch.dict(L.LEAGUES["aba"], publish=publish), mock.patch.object(CI.el, "seasons"), \
+                mock.patch.object(CI.el, "season_codes", return_value=["E2026"]):
+            return [c for c in CI.current() if c[0] == "aba"]
+
+    def test_switched_off_it_asks_the_league_for_nothing(self):
+        with mock.patch("urllib.request.urlopen") as net:
+            self.assertEqual(self.run_current(False), [])
+        net.assert_not_called()
+
+    def test_switched_on_it_reads_the_season_in_progress(self):
+        with mock.patch.object(aba, "check_robots"):
+            self.assertEqual(self.run_current(True), [("aba", "2026-27", "ABA", "26")])
+
+    def test_a_refusal_leaves_the_other_leagues_running(self):
+        with mock.patch.object(aba, "check_robots", side_effect=RuntimeError("closed")), mock.patch("builtins.print"):
+            self.assertEqual(self.run_current(True), [])
+            self.assertIn("aba", CI.DOWN)
+            CI.DOWN.clear()
+            CI._asked.clear()
+            with mock.patch.object(aba, "games", side_effect=RuntimeError("refused")):
+                self.assertEqual(CI.rows_of("aba", "ABA", "26"), [])
+        self.assertIn("aba", CI.DOWN)
+
+    def test_the_heartbeat_and_the_season_name_a_game_alike(self):
+        self.assertEqual(CI.gid("aba", "25", {"gameCode": 7}), read(page())["gid"])
+        self.assertEqual(CI.gid("euroleague", "E2026", {"gameCode": 5}), "E2026_5")
+
+    def test_no_job_sets_the_preview_switch(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+        d = os.path.join(root, ".github", "workflows")
+        files = [os.path.join(d, f) for f in os.listdir(d)] + [os.path.join(root, "pipeline", "intl", f) for f in ("cloud_run.sh", "full_build.sh")]
+        for f in files:
+            with open(f, encoding="utf-8") as fh:
+                self.assertNotIn("INTL_PREVIEW", fh.read(), f)
 
 
 class Registered(unittest.TestCase):

@@ -29,6 +29,7 @@ from intl import identity as ID  # noqa: E402
 from intl import leagues as L  # noqa: E402
 from intl import net  # noqa: E402
 from intl import season as SZ  # noqa: E402
+from intl.sources import aba  # noqa: E402
 from intl.sources import euroleague as el  # noqa: E402
 
 BEAT = "data/intl-refresh.json"
@@ -43,17 +44,59 @@ def beat(site):
         return {}
 
 
+SOURCES = {"euroleague": el, "aba": aba}
+DOWN = {}                      # {adapter: why} for a source that refused or failed tonight: its league waits
+
+
 def current():
-    """[(league, label, comp, code)] for the seasons in progress (refreshing the season lists)."""
+    """[(league, label, comp, code)] for the seasons in progress (refreshing the season lists). A league that is not
+    published is not asked for: the ABA League's nightly run is written and stays off until leagues.py publishes it."""
     out = []
     for l in L.published():
-        if l["adapter"] != "euroleague":
+        src = SOURCES.get(l["adapter"])
+        if src is None or l["adapter"] in DOWN:
             continue
-        el.seasons(l["competition"], refresh=True)
+        if src is el:
+            el.seasons(l["competition"], refresh=True)
+        elif not robots(l["adapter"], src):
+            continue
         lbl = L.label(C.CURRENT_YEAR)
-        for code in el.season_codes(l["competition"], C.CURRENT_YEAR):
+        for code in src.season_codes(l["competition"], C.CURRENT_YEAR):
             out.append((l["key"], lbl, l["competition"], code))
     return out
+
+
+_asked = {}
+
+
+def robots(name, src):
+    """A source with rules of its own is asked once a run whether they still let us in. A no, or no answer, leaves that
+    league as it is tonight, says so, and never stops the others."""
+    if name not in _asked:
+        try:
+            src.check_robots()
+            _asked[name] = True
+        except (RuntimeError, OSError) as e:
+            _asked[name] = False
+            down(name, e)
+    return _asked[name]
+
+
+def down(name, e):
+    DOWN[name] = str(e)[:200]
+    print(f"::warning::{name}: {DOWN[name]}; its league keeps last night's numbers")
+
+
+def rows_of(lg, comp, code, refresh=False):
+    """A season's game list. The EuroLeague engine's failures stop the run, as before; another source's do not."""
+    name = L.LEAGUES[lg]["adapter"]
+    if SOURCES[name] is el:
+        return el.games(comp, code, refresh=refresh)
+    try:
+        return SOURCES[name].games(comp, code, refresh=refresh)
+    except (RuntimeError, OSError) as e:
+        down(name, e)
+        return []
 
 
 def finals():
@@ -61,14 +104,19 @@ def finals():
     out, upcoming = {}, []
     now = dt.datetime.now(dt.timezone.utc)
     for lg, lbl, comp, code in current():
-        for g in el.games(comp, code, refresh=True):
+        for g in rows_of(lg, comp, code, refresh=True):
             t = g.get("utcDate")
             start = dt.datetime.fromisoformat(t.replace("Z", "+00:00")) if t else None
             if g.get("played"):
-                out[f"{code}_{g['gameCode']}"] = start
+                out[gid(lg, code, g)] = start
             elif start and start.date() <= now.date():
                 upcoming.append(start)
     return out, upcoming
+
+
+def gid(lg, code, g):
+    """The game's id as its adapter's normalize() writes it: 'E2026_5', 'ABA26_5'."""
+    return f"{'' if SOURCES[L.LEAGUES[lg]['adapter']] is el else L.LEAGUES[lg]['competition']}{code}_{g['gameCode']}"
 
 
 def check(site):
@@ -93,25 +141,41 @@ def refresh(site):
     pairs = sorted({(lg, lbl) for lg, lbl, _, _ in cur})
     failed = set()
     for lg, lbl, comp, code in cur:
-        el.games(comp, code, refresh=True)
-        el.people(comp, code, refresh=True)
-        for g in el.games(comp, code):
+        src = SOURCES[L.LEAGUES[lg]["adapter"]]
+        games = rows_of(lg, comp, code, refresh=True)
+        if src is el:
+            el.people(comp, code, refresh=True)
+        for g in games:
+            if L.LEAGUES[lg]["adapter"] in DOWN:
+                break
             if g.get("played"):
                 # the last three days' games are fetched again: the league corrects box scores
                 start = g.get("utcDate") or ""
                 recent = start[:10] >= (dt.date.today() - dt.timedelta(days=3)).isoformat()
                 try:
-                    el.pull_game(comp, code, g["gameCode"], L.year_of(lbl) >= L.LEAGUES[lg]["pbp_from"], refresh=recent)
+                    src.pull_game(comp, code, g["gameCode"], L.year_of(lbl) >= L.LEAGUES[lg]["pbp_from"], refresh=recent)
                 except RuntimeError as e:
-                    failed.add(f"{code}_{g['gameCode']}")
+                    failed.add(gid(lg, code, g))
+                    if src is not el:
+                        down(L.LEAGUES[lg]["adapter"], e)
+                        break
                     # one game the API won't answer in JSON stays pending (nothing is cached, so `pending`
                     # and the freshness job still see it); the rest of the night publishes
                     print(f"::warning::{code} game {g['gameCode']}: {str(e)[:160]}")
+        if src is not el and L.LEAGUES[lg]["adapter"] not in DOWN:
+            try:
+                src.people(comp, code, refresh=dt.date.today().weekday() == 0, fetch_missing=True)     # rosters: Mondays
+            except (RuntimeError, OSError) as e:
+                down(L.LEAGUES[lg]["adapter"], e)
+    pairs = [(lg, lbl) for lg, lbl in pairs if L.LEAGUES[lg]["adapter"] not in DOWN]
     gates = {}
     for lg, lbl in pairs:
         gates[f"{lg}/{lbl}"] = SZ.run(lg, lbl)
     py = sys.executable
     run = lambda *a: subprocess.run([py, *a], check=True, cwd=os.path.join(site, "pipeline"))  # noqa: E731
+    for lg, lbl in pairs:
+        if SOURCES[L.LEAGUES[lg]["adapter"]] is not el:
+            run("intl/crosswalk.py", lg, "--add")          # a man new to this league may be on file from another
     run("intl/identity.py", "--current")
     for lg, lbl in pairs:
         run("intl/positions.py", "--apply", lg, lbl)
@@ -133,7 +197,7 @@ def refresh(site):
     b = {"last_ok": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "games": sorted(g for g in done if g not in failed),   # a pending game is tried again next run
          "through": idx.get("through"), "seasons": {k: {x: v.get(x) for x in ("games", "pass_box", "pass_court", "pass_shotfile")}
                                                     for k, v in gates.items()},
-         "requests": net.stats(), "minutes": round((time.time() - t0) / 60, 1)}
+         **({"down": DOWN} if DOWN else {}), "requests": net.stats(), "minutes": round((time.time() - t0) / 60, 1)}
     os.makedirs(os.path.join(site, "data"), exist_ok=True)
     with open(os.path.join(site, BEAT), "w") as f:
         json.dump(b, f, indent=1)

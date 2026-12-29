@@ -8,6 +8,8 @@ every closed path, and `check_robots()` reads the live rules before a pull and s
 
   /calendar/{sez}/1/               every game of a season: number, date, score, round
   /match/{game}/{sez}/1/Overview   one game: box score, starters, substitutions, play-by-play
+  /team/{team}/{sez}/1/roster      one club's players: position, height, birthdate, nationality
+  /player/{player}/{sez}/1/x/      one man, only when a box score has him and no roster does
 
 `sez` is the start year less 2000 (25 = 2025-26). Box scores run from 2001-02, play-by-play from 2017-18.
 A game number restarts every season. Player and team ids are the league's own and hold across seasons.
@@ -17,6 +19,7 @@ season and league, and a page for anything else is refused. The play-by-play is 
 
 Raw files (private, never in git): INTL_RAW/ABA/<sez>/calendar.html.gz and g/<game>.html.gz.
 """
+import datetime as dt
 import gzip
 import html
 import os
@@ -27,6 +30,7 @@ import time
 import urllib.error
 import urllib.request
 import urllib.robotparser
+import zoneinfo
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
@@ -34,11 +38,12 @@ from intl import net as http  # noqa: E402
 
 BASE = "https://www.aba-liga.com"
 LEA = 1
+HOME_TZ = zoneinfo.ZoneInfo("Europe/Ljubljana")     # the calendar's clock, summer and winter
 UA = "Mozilla/5.0 (compatible; stats-reader/1.0)"    # generic on purpose: no name, site or email goes to the league
 DELAY = 2.5                    # seconds between requests; the site asks for 2
 CLOSED = ("/cms_pfe/", "/lockerroom/", "/webmail/", "/newsletter/", "/live-match/", "/stats/", "/delivery",
           "/_genius", "/cache/")
-OPEN = re.compile(r"^/(calendar/\d+/1/|match/\d+/\d+/1/Overview)$")
+OPEN = re.compile(r"^/(calendar/\d+/1/|match/\d+/\d+/1/Overview|team/\d+/\d+/1/roster|player/\d+/\d+/1/x/)$")
 _lk = threading.Lock()
 _last = [0.0]
 
@@ -46,7 +51,7 @@ _last = [0.0]
 # ---------- the polite door ----------
 
 def allowed(path):
-    """Only the two kinds of page this adapter reads, and never a path the league has closed."""
+    """Only the four kinds of page this adapter reads, and never a path the league has closed."""
     return bool(OPEN.match(path)) and not path.startswith(CLOSED)
 
 
@@ -82,11 +87,12 @@ def fetch(path, tries=4):
 
 
 def robots_ok(text, agent="stats-reader"):
-    """True when these robots.txt rules leave our two pages open at our pace."""
+    """True when these robots.txt rules leave our pages open at our pace."""
     rp = urllib.robotparser.RobotFileParser()
     rp.parse(text.splitlines())
     delay = rp.crawl_delay(agent)
-    return (rp.can_fetch(agent, f"{BASE}/calendar/25/1/") and rp.can_fetch(agent, f"{BASE}/match/1/25/1/Overview")
+    pages = ("/calendar/25/1/", "/match/1/25/1/Overview", "/team/1/25/1/roster", "/player/1/25/1/x/")
+    return (all(rp.can_fetch(agent, BASE + p) for p in pages)
             and (delay is None or float(delay) <= DELAY))
 
 
@@ -197,8 +203,11 @@ def parse_calendar(page, code):
         score = next((s for s in (re.fullmatch(r"(\d+) ?: ?(\d+)", c) for c in cells) if s), None)
         date = next((d for d in (re.search(r"(\d\d)\.(\d\d)\.(\d{4})", c) for c in cells) if d), None)
         pts = (int(score.group(1)), int(score.group(2))) if score else (0, 0)
+        at = next((t for t in (re.search(r"\b(\d\d):(\d\d) CES?T", c) for c in cells) if t), None)
+        when = dt.datetime(*map(int, reversed(date.groups())), *map(int, at.groups()), tzinfo=HOME_TZ) if date and at else None
         out.append({"gameCode": int(hit.group(1)), "played": pts[0] != pts[1] and min(pts) > 0, "score": pts,
-                    "date": "-".join(reversed(date.groups())) if date else "", "round": head, "phase": _phase(head)})
+                    "date": "-".join(reversed(date.groups())) if date else "", "round": head,
+                    "utcDate": when.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if when else None, "phase": _phase(head)})
     return sorted(out, key=lambda r: r["gameCode"])
 
 
@@ -211,6 +220,80 @@ def pull_game(comp, code, gc, want_pbp=True, refresh=False):
         return []
     _cached(game_path(code, gc), f"/match/{gc}/{int(code)}/{LEA}/Overview", lambda t: is_game(t, code, gc), refresh)
     return ["game"]
+
+
+# ---------- people ----------
+
+def listed(pos):
+    """The site's 'Shooting Guard' or 'Power Forward' as the Guard, Forward or Center positions.py reads."""
+    return next((k for k in ("Guard", "Forward", "Center") if k in (pos or "")), None)
+
+
+def _bio(code, name, pos, ht, born, nat):
+    d = re.fullmatch(r"\s*(\d\d)\.(\d\d)\.(\d{4})\s*", born or "")
+    return {"code": code, "name": name, "pos": listed(pos), "ht": (re.match(r"\d+", ht or "") or [None])[0],
+            "bdate": f"{d.group(3)}-{d.group(2)}-{d.group(1)}" if d and d.group(3) > "1900" else None,
+            "nat": (nat or "").strip().upper() or None}
+
+
+def parse_roster(page):
+    i = page.find('id="team_roster_table"')
+    rows = _rows(page[i:page.find("</table>", i)]) if i >= 0 else []
+    if rows and [_txt(x) for x in _cells(rows[0])][2:] != ["Name", "Position", "Height", "Date of Birth", "Nationality"]:
+        raise ValueError(f"the roster's columns changed: {[_txt(x) for x in _cells(rows[0])]}")
+    out = []
+    for r in rows:
+        who = re.search(r'/player/(\d+)/', r)
+        c = [_txt(x) for x in _cells(r)]
+        if who and len(c) == 7:
+            out.append(_bio(who.group(1), *c[2:]))
+    return out
+
+
+def parse_player(page, code):
+    f = {}
+    for r in _rows(page):
+        c = [_txt(x) for x in _cells(r)]
+        if len(c) == 2 and c[0].endswith(":"):
+            f.setdefault(c[0].rstrip(":"), c[1])
+    h = re.search(r'<h1 class="main_title">(.*?)</h1>', page, re.S)
+    return _bio(code, _txt(h.group(1)) if h else None, f.get("Position"), f.get("Height"), f.get("Date of Birth"), f.get("Nationality"))
+
+
+def teams_of(code):
+    """{team id: name} for every club with a cached game."""
+    d = os.path.join(http.ROOT, "ABA", str(code), "g")
+    out = {}
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.endswith(".gz"):
+            page = _read(f"ABA/{code}/g/{f}")
+            for t, k in zip(_sides(page, code), ("home", "guest")):
+                out[t] = _hidden(page, k)
+    return out
+
+
+def people(comp, code, refresh=False, fetch_missing=False):
+    """[{code, name, pos, ht, bdate, nat, team}]: every club's roster, then the men in a box score whom no roster
+    lists. Reads the cache; with fetch_missing it pulls what is not there. Birthdates are private."""
+    out = {}
+    for t in teams_of(code):
+        rel, path = f"ABA/{code}/t/{t}.html.gz", f"/team/{t}/{int(code)}/{LEA}/roster"
+        page = (_cached(rel, path, lambda x, t=t: 'id="team_roster_table"' in x and f"/team/{t}/{int(code)}/{LEA}/" in x, refresh)
+                if fetch_missing else _read(rel))
+        for r in parse_roster(page or ""):
+            out.setdefault(r["code"], dict(r, team=t))
+    for eid in sorted(_box_ids(code) - set(out), key=int):
+        rel, path = f"ABA/{code}/p/{eid}.html.gz", f"/player/{eid}/{int(code)}/{LEA}/x/"
+        page = _cached(rel, path, lambda x: 'class="main_title"' in x) if fetch_missing else _read(rel)
+        if page:
+            out[eid] = dict(parse_player(page, eid), team=None)
+    return list(out.values())
+
+
+def _box_ids(code):
+    d = os.path.join(http.ROOT, "ABA", str(code), "g")
+    return {r[0] for f in (os.listdir(d) if os.path.isdir(d) else []) if f.endswith(".gz")
+            for t in _boxes(_read(f"ABA/{code}/g/{f}")) for r in t}
 
 
 # ---------- normalize: one game page -> the normalized game (see sources/euroleague.py) ----------
@@ -234,6 +317,15 @@ def _columns(head):
             raise ValueError(f"the box score's columns changed: {head}")
         at[k + "m"], at[k + "a"] = i, i + 1
     return at
+
+
+def _sides(page, code):
+    """The two clubs' ids, home first."""
+    ids = []
+    for t in re.findall(r"/team/(\d+)/" + str(int(code)) + f"/{LEA}/", page[page.find("fake_table"):]):
+        if t not in ids:
+            ids.append(t)
+    return ids[:2]
 
 
 def _boxes(page):
@@ -383,11 +475,7 @@ def normalize(comp, code, gc, game_row, league, season_label):
     boxes = _boxes(page)
     if len(boxes) != 2 or not boxes[0] or not boxes[1]:
         return None
-    ids = []
-    for t in re.findall(r"/team/(\d+)/" + str(int(code)) + f"/{LEA}/", page[page.find("fake_table"):]):
-        if t not in ids:
-            ids.append(t)
-    home, away = ids[:2]
+    home, away = _sides(page, code)
     names = {home: _hidden(page, "home"), away: _hidden(page, "guest")}
     m = re.search(r'<h1 class="main_title">\s*(\S+) - (\S+)\s*</h1>', page)
     short = {home: m.group(1), away: m.group(2)} if m else {}
@@ -425,12 +513,16 @@ def normalize(comp, code, gc, game_row, league, season_label):
             "source": "aba"}
 
 
-if __name__ == "__main__":      # python3 pipeline/intl/sources/aba.py 2025 [2024 ...]: pull whole seasons, newest first
+if __name__ == "__main__":      # python3 pipeline/intl/sources/aba.py [people] 2025 [2024 ...]: pull whole seasons
     check_robots()
-    for y in map(int, sys.argv[1:]):
+    only_people = sys.argv[1] == "people"
+    for y in map(int, sys.argv[2:] if only_people else sys.argv[1:]):
         for cd in season_codes("ABA", y):
             todo = [g for g in games("ABA", cd, refresh=True) if g["played"]]
             print(y, len(todo), "played", flush=True)
             for g in todo:
-                pull_game("ABA", cd, g["gameCode"])
+                if not only_people:
+                    pull_game("ABA", cd, g["gameCode"])
+            rows = people("ABA", cd, fetch_missing=True)
+            print(y, len(rows), "people", sum(r["team"] is None for r in rows), "not on a roster", flush=True)
             print(y, "done", flush=True)

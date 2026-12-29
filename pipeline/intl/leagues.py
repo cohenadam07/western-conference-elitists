@@ -14,6 +14,8 @@ before: the old line was an arc that met the sideline cut). Measured coordinate 
 `court` (fitted by zones.fit(); see INTERNATIONAL-SAVANT.md for the fit).
 """
 
+import os
+
 FIRST_675 = "2010-11"
 
 
@@ -123,6 +125,11 @@ LEAGUES = {
                  "events or FIBA club competitions. Adam's written OK per league before anything ships.",
     },
 }
+
+
+# INTL_PREVIEW=aba builds a league that is not published yet, into a private folder or a preview. No job sets it.
+for _k in filter(None, os.environ.get("INTL_PREVIEW", "").split(",")):
+    LEAGUES[_k]["publish"] = True
 
 
 def family(key):

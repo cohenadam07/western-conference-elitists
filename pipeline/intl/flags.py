@@ -62,6 +62,18 @@ def iso(code):
     return m[0] if m else None
 
 
+NAMES = {"USA": "United States of America", "RUS": "Russian Federation", "CZE": "Czech Republic", "TUR": "Turkiye",
+         "CIV": "Cote D’Ivoire", "NAT": None, "FYR": None}
+
+
+def name(code):
+    """The country's name as the EuroLeague engine writes it, for a source that sends only the code."""
+    k = key(code)
+    if k in NAMES or k not in MAP:
+        return NAMES.get(k)
+    return " ".join(w if w in ("and", "of", "the") else w.capitalize() for w in MAP[k][1].split())
+
+
 def check(seen):
     """seen: {code: name the source sent}. -> (ok, problems). Every code must be mapped and its name
     must start with the expected name (case-insensitive)."""
