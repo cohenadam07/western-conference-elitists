@@ -38,7 +38,9 @@ const OLDER = ['2025-26', '2024-25', '2019-20', '2008-09', '1998-99', '1991-92']
 
 test('the four numbers most people need come first, by themselves, and no two have the same name', () => {
   const con = E.stats.filter((s) => s.group === 'con'), here = con.filter((s) => s.sub === 'Start here')
-  assert.deepEqual(here.map((s) => s.key), ['dealedge', 'yearedge', 'worthfull', 'addpg']); assert.deepEqual(con.slice(0, 4), here)
+  assert.deepEqual(here.map((s) => s.key), ['yearnet', 'dealnet', 'worthfull', 'addpg']); assert.deepEqual(con.slice(0, 4), here)
+  // Adam, Dec 29 2026: "there's so many, and there's no way we need them all. Oh, but I don't mean the blank per $1 million." A new one takes the place of an old one
+  assert.equal(con.filter((s) => s.sub !== 'Per $1M').length, 14); assert.ok(con.filter((s) => s.sub === 'Per $1M').length > 160)
   assert.equal(new Set(E.stats.map((s) => s.label.toLowerCase())).size, E.stats.length)
   assert.ok(!E.presets.some((p) => p.rank === 'surplus'), 'best contracts this season is one list, not two')
 })
@@ -51,7 +53,7 @@ test('every salary is the one on file, and nobody without one has a number', () 
       const mine = sal?.players[id]?.[0] || null
       assert.equal(d.v.salary?.[i] ?? null, mine, `${s} ${id}`)
       if (mine) { seen++; near(d.v.capshare[i], (100 * mine) / sal.cap, 0.00501, `${s} ${id} share`) }
-      if (!mine || mine / sal.cap < MODEL.floor) for (const k of ['worth', 'worthnow', 'worthfull', 'yearnet', 'surplus', 'worthvorp', 'titleodds', 'homeodds', 'addpg']) assert.equal(d.v[k]?.[i] ?? null, null, `${s} ${id} ${k}`)
+      if (!mine || mine / sal.cap < MODEL.floor) for (const k of ['worthfull', 'yearnet', 'yearedge', 'titleodds', 'homeodds', 'addpg']) assert.equal(d.v[k]?.[i] ?? null, null, `${s} ${id} ${k}`)
       if (!mine || mine / sal.cap < MODEL.floor) assert.equal(per(s)?.v.pm_pts?.[i] ?? null, null, `${s} ${id} per $1M`)
     })
   }
@@ -61,20 +63,17 @@ test('every salary is the one on file, and nobody without one has a number', () 
 test('worth and every per-$1M number equal the second calculation in Python', async () => {
   const run = async (q) => JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/second.py'), ...q], { maxBuffer: 1 << 28 })).stdout)
   const two = Object.assign({}, ...(await Promise.all([[NOW], OLDER].map(run))))          // two at once: each holds six seasons of lineups in memory
-  let checked = 0
+  let checked = 0, priced = 0
   for (const [s, t] of Object.entries(two)) {
     const d = one(s), x = per(s), cap = J(PUB, 'contracts', 's', s + '.json').cap
     d.id.forEach((id, i) => {
-      if (d.v.worth?.[i] != null) {
-        near(d.v.worth[i], t.worth[id][0] * cap, 60, `${s} ${id} worth`)
-        near(d.v.surplus[i], t.worth[id][0] * cap - d.v.salary[i], 60, `${s} ${id} worth minus pay`)
+      if (t.worth?.[id] && d.v.salary?.[i] / cap >= MODEL.floor) {
         assert.equal(d.v.titleodds?.[i] != null, !!t.title[id], `${s} ${id} championship value`); if (t.title[id]) near(d.v.titleodds[i], 100 * t.title[id][0], 0.0051, `${s} ${id} championship value`)
         { const l = t.level[id]; assert.equal(d.v.addpg?.[i] != null, !!l && l[4] != null, `${s} ${id} how good`); if (l && l[4] != null) near(d.v.addpg[i], l[0], 0.0051, `${s} ${id} how good`) }
         { const h = t.home?.[id]; assert.equal(d.v.homeodds?.[i] != null, !!h && h[4] != null, `${s} ${id} his own team`); if (h && h[4] != null) near(d.v.homeodds[i], 100 * h[0], 0.0051, `${s} ${id} his own team`) }
-        if (t.worth[id][1] != null) near(d.v.worthvorp[i], t.worth[id][1] * cap, 60, `${s} ${id} worth by VORP`)
         if (t.full?.[id] && !t.full[id][1]) { near(d.v.worthfull[i], t.full[id][0] * cap, 60, `${s} ${id} over a full season`); near(d.v.yearnet[i], t.full[id][0] * cap - d.v.salary[i], 60, `${s} ${id} this season's contract`) }
         else assert.equal(d.v.yearnet[i] ?? d.v.worthfull[i] ?? null, null, `${s} ${id} ranked over a full season on too few games`)
-        near(d.v.worthnow[i], (t.alone?.[id] ? t.alone[id][0] : t.worth[id][0]) * cap, 60, `${s} ${id} this season alone`)
+        priced++
       }
       if (d.v.salary?.[i] == null || d.v.salary[i] / cap < MODEL.floor) return
       for (const k in t.per) {
@@ -85,7 +84,7 @@ test('worth and every per-$1M number equal the second calculation in Python', as
       }
     })
   }
-  assert.ok(checked > 200000, `${checked} per-$1M numbers`)
+  assert.ok(checked > 200000 && priced > 1500, `${checked} per-$1M numbers, ${priced} men priced`)
 })
 
 test('new-deal prices: the yearly shares, each times its own season\'s cap, averaged', () => {
@@ -93,16 +92,13 @@ test('new-deal prices: the yearly shares, each times its own season\'s cap, aver
   let n = 0
   d.id.forEach((id, i) => {
     const f = FORE.players?.[id]
-    for (const y of [1, 2, 3, 4, 5]) {
-      const v = d.v['deal' + y]?.[i]
-      if (!f) { assert.equal(v ?? null, null, `${id} has a price and no forecast`); continue }
-      near(v, f.w.slice(0, y).reduce((a, b, k) => a + b * FORE.caps[k], 0) / y, FORE.cap.cap * 1e-4, `${id} ${y} years`)
-      n++
-    }
-    if (f) { assert.equal(d.v.nextmin[i], f.m[0]); assert.equal(d.v.nextlvl[i], f.l[0]) }
+    const v = d.v.deal3?.[i]
+    if (!f) { assert.equal(v ?? null, null, `${id} has a price and no forecast`); return }
+    near(v, f.w.slice(0, 3).reduce((a, b, k) => a + b * FORE.caps[k], 0) / 3, FORE.cap.cap * 1e-4, `${id} 3 years`)
+    n++
   })
-  assert.ok(n > 1500, `${n} deal prices`)
-  for (const s of E.seasons) if (s !== NOW) assert.equal(one(s).v.deal1, undefined, `${s} has a new-deal price`)
+  assert.ok(n > 300, `${n} deal prices`)
+  for (const s of E.seasons) if (s !== NOW) assert.equal(one(s).v.deal3, undefined, `${s} has a new-deal price`)
 })
 
 test('team payrolls are the ones on file, and a payroll missing a man is blank', () => {
@@ -130,28 +126,29 @@ test('team payrolls are the ones on file, and a payroll missing a man is blank',
 })
 
 test('whole contracts: the second calculation in Python, for every player with a card', async () => {
-  const d = one(NOW), { players, well } = JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/whole.py')], { maxBuffer: 1 << 26 })).stdout)
+  const d = one(NOW), { players } = JSON.parse((await promisify(execFile)('python3', [path.join(ROOT, 'tools/savant-paid/whole.py')], { maxBuffer: 1 << 26 })).stdout)
   let n = 0
   d.id.forEach((id, i) => {
     const q = players[id], ok = q && q.pool && !q.none, v = (k) => d.v[k]?.[i] ?? null
-    if (!ok) { for (const k of ['dealedge', 'dealnet', 'dealworth', 'extnet', 'moneysure', 'dealedgewell', 'dealnetwell', 'worthwell']) assert.equal(v(k), null, `${id} ${k}`); return }
+    if (!ok) { for (const k of ['dealedge', 'dealnet', 'dealworth']) assert.equal(v(k), null, `${id} ${k}`); return }
     n++
-    near(v('dealnet'), q.net, 1000, `${id} net`); near(v('dealworth'), q.worth, 1000, `${id} worth`); near(v('moneysure'), q.owed, 1000, `${id} guaranteed`)
-    near(v('dealedge'), q.edge, 5000, `${id} against others paid like him`); near(v('dealedgewell'), well[id].edge, 5000, `${id} the same, injuries ignored`)
-    near(v('dealnetwell'), well[id].net, 1000, `${id} net, injuries ignored`); near(v('worthwell'), well[id].year, 1000, `${id} this season, injuries ignored`)
-    if (q.ext == null) assert.equal(v('extnet'), null, id); else near(v('extnet'), q.ext, 1000, `${id} extension`)
+    near(v('dealnet'), q.net, 1000, `${id} net`); near(v('dealworth'), q.worth, 1000, `${id} worth`)
+    near(v('dealedge'), q.edge, 5000, `${id} against others paid like him`)
   })
   assert.ok(n > 350, `${n} contracts`)
   const [best, worst] = ['Best contracts', 'Worst contracts'].map((x) => E.presets.find((p) => p.name === x))
-  assert.ok(best.rank === 'dealedge' && !best.rev && worst.rank === 'dealedge' && worst.rev, 'the two lists')
+  assert.ok(best.rank === 'dealnet' && !best.rev && worst.rank === 'dealnet' && worst.rev, 'the two lists')
   const [high, low] = ['Best contracts, this season', 'Worst contracts, this season'].map((x) => E.presets.find((p) => p.name === x))
-  assert.ok(high.rank === 'yearedge' && !high.rev && low.rank === 'yearedge' && low.rev, 'and the two for this season by itself')
-  const [ok, not] = ['Best contracts, injuries ignored', 'Worst contracts, injuries ignored'].map((x) => E.presets.find((p) => p.name === x))
-  assert.ok(ok.rank === 'dealedgewell' && !ok.rev && not.rank === 'dealedgewell' && not.rev, 'and the two with injuries ignored')
+  assert.ok(high.rank === 'yearnet' && !high.rev && low.rank === 'yearnet' && low.rev, 'and the two for this season by itself')
+  const [ok, not] = ['Best contracts, against others paid like him', 'Worst contracts, against others paid like him'].map((x) => E.presets.find((p) => p.name === x))
+  assert.ok(ok.rank === 'dealedge' && !ok.rev && not.rank === 'dealedge' && not.rev, 'and the two against others paid like him')
   // the Lab lists everybody for what is on a contract: a star out hurt still has his
-  assert.deepEqual(E.stats.filter((s) => s.everyone).map((s) => s.key).sort(), ['capshare', 'dealedge', 'dealedgewell', 'dealnet', 'dealnetwell', 'dealworth', 'extnet', 'moneyleft', 'moneysure', 'salary', 'worthwell', 'yrsleft'])
+  assert.deepEqual(E.stats.filter((s) => s.everyone).map((s) => s.key).sort(), ['capshare', 'dealedge', 'dealnet', 'dealworth', 'moneyleft', 'salary', 'yrsleft'])
   assert.ok(d.id.some((id, i) => !d.q[i] && d.v.dealnet[i] < -5e7), 'somebody short of the qualifying bar is on the worst list')
   for (const s of E.seasons) if (s !== NOW) assert.equal(one(s).v.dealnet, undefined, s)
+  // out for the season (Goga Bitadze, Dec 20 2026: the injury was on file and his contract still counted games he can't play): said by his name, from the injury file
+  const last = J(ROOT, 'pipeline', 'basketball', 'contract_value', 'schedule.json').games.map((g) => g[1]).sort().at(-1), back = J(ROOT, 'pipeline', 'basketball', 'contract_value', 'injuries.json').back
+  assert.deepEqual((d.out || []).map((i) => d.id[i]).sort(), d.id.filter((id) => back[id] > last).sort())
 })
 
 test('by hand: Jokic, Curry and Tatum in 2026-27', () => {
@@ -160,7 +157,7 @@ test('by hand: Jokic, Curry and Tatum in 2026-27', () => {
   // $59,033,114 against a $164,961,000 cap is 35.79%
   assert.equal(d.v.salary[at('203999')], 59033114); assert.equal(d.v.capshare[at('203999')], 35.79)
   assert.equal(d.v.salary[at('201939')], 62587158); assert.equal(d.v.capshare[at('201939')], 37.94)
-  assert.equal(d.v.surplus[at('203999')], d.v.worth[at('203999')] - 59033114)
+  assert.equal(d.v.yearnet[at('203999')], d.v.worthfull[at('203999')] - 59033114)
   // points per $1M: his points so far, over the share of the season his team has played times his pay
   const row = J(PUB, 'savant-current.json').data[NOW].players.find((p) => p.id === 203999), n = (k) => row.m[k].season
   const points = (n('pts').v * n('pts').n) / 75, games = Math.max(Math.round((100 * n('avail').n) / n('avail').v), n('avail').n)
@@ -206,9 +203,9 @@ test('when the overnight check fails, worth and per-$1M go blank with the reason
   symlinkSync(path.join(PUB, 'contract-value', 'court'), path.join(pub, 'contract-value', 'court'))
   writeFileSync(path.join(pub, 'contract-value', 'model.json'), JSON.stringify({ ...MODEL, hold: { season: NOW, why: 'test' } }))
   const said = [], held = buildNbaLab({ publicDir: pub, dist, warn: (m) => said.push(m) }), d = held.files[`player/${NOW}.json.gz`]
-  assert.ok(d.v.salary && !d.v.worth && !held.files[`player/${NOW}.per1m.json.gz`])
-  assert.match(d.wh.worth, /held back/); assert.match(d.wh.pm_pts, /held back/)
-  assert.ok(held.files['player/2024-25.json.gz'].v.worth, 'finished seasons stand')
+  assert.ok(d.v.salary && !d.v.worthfull && !held.files[`player/${NOW}.per1m.json.gz`])
+  assert.match(d.wh.worthfull, /held back/); assert.match(d.wh.pm_pts, /held back/)
+  assert.ok(held.files['player/2024-25.json.gz'].v.worthfull, 'finished seasons stand')
   // and a missing model costs the Lab its salaries, never the Lab
   rmSync(path.join(pub, 'contract-value', 'model.json'))
   const bare = buildNbaLab({ publicDir: pub, dist, warn: (m) => said.push(m) })

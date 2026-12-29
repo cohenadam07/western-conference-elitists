@@ -803,6 +803,8 @@ test('a whole contract: options, guarantees and an extension, by hand', () => {
   const half_ = { ...S, rows: { 1: { ...S.rows[1], g: 41, games82: 40, gp: 10 } } }, on = SP.wholeDeal(half_, F([[10], [15]]), 1)
   near(on.pay, 20, 'the pay still to come'); near(on.worth, 30, 'the games still to come'); near(on.net, 10, 'from today'); near(on.salary, 25, 'the contract says the same'); near(on.span, 1.5, 'a season and a half'); near(on.year, 20, 'all of this season'); near(on.years[0].rest, 0.5, 'half of it left')
   const out_ = SP.wholeDeal({ ...S, rows: { 1: { ...S.rows[1], g: 41, games82: 10, gp: 10 } } }, F([[10], [15]]), 1); near(out_.net, -5, 'out for the year: paid 5 more for nothing')
+  // his team has ruled him out, whatever his games so far say of the rest; with injuries ignored he plays it
+  const said = { ...F([[10], [15]]), gone: { 1: '2027-10-01' } }; near(SP.wholeDeal(half_, said, 1).worth, 15, 'ruled out for the season: no more play this season'); near(SP.wholeDeal(half_, said, 1).pay, 20, 'and all of the pay')
   assert.deepEqual(SP.wholeDeal(S, { ...F([[10], [15]]), players: {} }, 1), { none: true, n: 2 })
   assert.equal(SP.wholeDeal({ ...S, live: false }, F([[10], [15]]), 1), null, 'the season under way only')
   assert.equal(SP.wholeDeal(S, { ...F([[10]]), terms: undefined }, 1), null, 'held back')

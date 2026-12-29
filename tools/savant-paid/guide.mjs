@@ -70,12 +70,12 @@ test('every money number the site and the connector show has an entry', () => {
   for (const [k, g] of [...Object.entries(G.MONEY), ...Object.entries(G.TEAM)]) whole(g, k)
   const site = readFileSync(path.join(PUB, 'savant-paid-tab.js'), 'utf8')
   const board = [...site.matchAll(/\{key: '(\w+)', label: '([^']+)', unit: 'usds?', group: 'Contract'/g)]
-  assert.equal(board.length, 16)
+  assert.equal(board.length, 8)
   for (const [, k, label] of board) assert.equal(G.MONEY[k]?.label, label, `the leaderboard calls ${k} "${label}"`)
   assert.deepEqual(FIXED.map((f) => f[0]).filter((k) => !G.MONEY[k]), [], 'in WCE Lab without an entry')
   assert.deepEqual(TEAM_MONEY.map((t) => t.key).sort(), Object.keys(G.TEAM).sort())
-  // two that are not columns in the Lab: a place and a word, for the connector
-  assert.deepEqual(Object.keys(G.MONEY).filter((k) => !FIXED.some((f) => f[0] === k)), ['surplusrank', 'reading'])
+  // not columns in the Lab since Adam's "there's no way we need them all" (Dec 29 2026): the connector can still be asked for them. The last two are a place and a word
+  assert.deepEqual(Object.keys(G.MONEY).filter((k) => !FIXED.some((f) => f[0] === k)).sort(), ['deal1', 'deal2', 'deal4', 'deal5', 'dealedgewell', 'dealnetwell', 'extnet', 'moneysure', 'nextlvl', 'nextmin', 'reading', 'surplus', 'surplusrank', 'worth', 'worthnow', 'worthvorp', 'worthwell'])
   assert.ok(G.RULES.some(([, t]) => t.includes('Every worth is priced by wins and championships, three quarters and one quarter')), 'how stars are priced')
   // the numbers behind the price, and how many contracts they were compared on
   const F = MODEL.free, word = { 1.4: '1.4', 2: 'two', 3: 'three', 4: 'four', 4.5: 'four and a half', 5: 'five', 5.5: 'five and a half', 6: 'six' }[F.points]

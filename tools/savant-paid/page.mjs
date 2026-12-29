@@ -202,7 +202,7 @@ test('a new deal: the length, what moves it, the older seasons and the board', a
   assert.ok(!p.d.querySelector('.pv-o0'))
   assert.deepEqual(p.errors, [])
   // the board: best first, and nothing for a season that is over
-  const l = await visit('#lb?r=deal3&c=deal1,salary')
+  const l = await visit('#lb?r=deal3&c=dealnet,salary')
   const first = () => [...l.d.querySelectorAll('#lbTable tr')].slice(1).map((r) => +r.querySelectorAll('td')[2].textContent.replace(/[^\d.]/g, ''))
   await l.until('#lbTable .lb-name')
   assert.ok(first().length === 25 && first().every((x, i, a) => x > 0 && (!i || x <= a[i - 1])), first().join())
@@ -316,8 +316,6 @@ test('injuries ignored: the switch, every number it changes, and back again', as
   // a finished season has no switch: what was missed then was missed
   p.w.setSeason(p.w.DATA?.seasons?.[1] || '2025-26'); await p.until(() => !p.d.getElementById('pvWhole'), 'last season'); assert.equal(p.d.getElementById('pvInj'), null)
   assert.deepEqual(p.errors, [])
-  const l = await visit('#lb?r=dealnetwell&c=dealnet,worthwell&o=rev'); await l.until('#lbTable .lb-name')
-  assert.match(l.d.getElementById('lbHint').textContent, /Injuries ignored is a what-if/); assert.deepEqual(l.errors, [])
 })
 
 test('four tabs for someone who knows nothing: few words, one picture a question, and every picture says what the numbers say', async () => {
@@ -447,7 +445,7 @@ test('files missing, late or held back: nothing false is shown', async () => {
   const c = await visit('?p=2544&tab=value', (f) => (f === 'contract-value/model.json' ? held : undefined))
   await c.until(() => /Held back for now/.test(lead(c)), 'the hold')
   assert.ok(!c.d.querySelector('#pvStats') && !/\$\d/.test(c.words()))
-  const l = await visit('#lb?r=surplus&c=worth', (f) => (f === 'contract-value/model.json' ? held : undefined))
+  const l = await visit('#lb?r=yearnet&c=worthfull', (f) => (f === 'contract-value/model.json' ? held : undefined))
   await l.until(() => /held back until they pass/.test(l.d.getElementById('lbTable').textContent), 'the hold on the board')
   // the new-deal forecast held back, not started, or not there: the rest of the tab stands
   for (const [f, says] of [[{ season: NOW, hold: 'test' }, /failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, /starts once teams have played 10 games/], [null, null], [new Error('offline'), null]]) {
@@ -498,17 +496,18 @@ test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', a
   const press = (name) => p.tap([...p.d.querySelectorAll('#lbPresets .lb-preset')].find((x) => x.textContent === name))
   p.w.LB.window = 'l10'
   press('Best contracts, this season')
-  await p.until(() => /This season, against others paid like him/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
+  await p.until(() => /This season, worth minus pay/.test(p.d.querySelector('#lbTable tr').textContent) && cells().length === 25, 'the worth board')
   assert.equal(p.w.LB.window, 'season')
   assert.ok(cells().every((r) => /^\+\$[\d.]+M$/.test(r[2]) && /^\$/.test(r[3])))
   assert.match(p.d.getElementById('lbHint').textContent, /helps a contender fit its roster under the cap/)
   p.w.LB.cols = ['worthfull', 'salary', 'mpg', 'bpm']; p.w.lbRender(); assert.ok(cells().every((r) => /\d/.test(r[6]) && !/%/.test(r[6])), 'BPM is points')
   // the four numbers most people need are the first under Contract, by themselves, on this list as in WCE Lab
   const first = [...p.d.querySelectorAll('#lbRank optgroup')].find((g) => g.label === 'Contract · Start here')
-  assert.deepEqual([...first.querySelectorAll('option')].map((o) => o.value), ['dealedge', 'yearedge', 'worthfull', 'addpg'])
+  assert.deepEqual([...first.querySelectorAll('option')].map((o) => o.value), ['yearnet', 'dealnet', 'worthfull', 'addpg'])
+  assert.equal([...p.d.querySelectorAll('#lbRank optgroup')].filter((g) => /^Contract · (Start|More|Titles)/.test(g.label)).reduce((n, g) => n + g.querySelectorAll('option').length, 0), 12, 'the short list')
   // pay is a full-season number: on a Last 10 board it stays, and its column says so
   p.w.LB.window = 'l10'; p.w.lbRender()
-  assert.match(p.d.querySelector('#lbTable tr').textContent, /This season, against others paid like him \(full season\)/); assert.equal(cells().length, 25)
+  assert.match(p.d.querySelector('#lbTable tr').textContent, /This season, worth minus pay \(full season\)/); assert.equal(cells().length, 25)
   // a season with no salaries: said so, and the copied link still names it
   p.w.LB.window = 'season'; p.w.LB.season = '1980-81'; p.w.lbRender()
   await p.until(() => /No salaries are on file for 1980-81/.test(p.d.getElementById('lbTable').textContent), 'the empty season')

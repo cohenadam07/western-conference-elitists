@@ -479,7 +479,7 @@ function Builder({ sport, meta, entity, E: E0, st, set, entityKeys }) {
     const d = files[r.s]
     // bubble size in the full-screen scatter: minutes where the file has them, else games
     const size = d.min && !miss(d.min[r.i]) ? d.min[r.i] : d.gp && !miss(d.gp[r.i]) && !(d.min && d.min.some((x) => !miss(x))) ? d.gp[r.i] : null
-    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s, size, img: faceOf(E, d, r.i) }
+    return { id: d.id[r.i], name: d.name[r.i], team: d.team[r.i], pos: d.pos[r.i], q: d.q[r.i], season: r.s, out: !!(d.out && d.out.includes(r.i)), size, img: faceOf(E, d, r.i) }
   }
 
   const csv = () => {
@@ -914,7 +914,7 @@ function Table({ home, E, files, ranked, flip, ends, rank, cols, byKey, topN, di
                 <Face src={p.img} kind={E.faceKind} size={40} />
                 <span className="lab-lwho">
                   <b>{p.name}</b>
-                  <small>{[p.team, p.pos, multi ? r.s : null].filter(Boolean).join(' · ')}</small>
+                  <small>{[p.team, p.pos, multi ? r.s : null, p.out ? 'out for the season' : null].filter(Boolean).join(' · ')}</small>
                   {!c.miss && <span className="lab-lbar"><i style={{ width: (c.pc || 0) + '%', background: c.ctx ? '#A1A1AA' : colorAt(c.pc) }} /></span>}
                 </span>
                 <span className="lab-lval">
@@ -968,7 +968,7 @@ function Table({ home, E, files, ranked, flip, ends, rank, cols, byKey, topN, di
                 <td className="lab-who">
                   <button type="button" className="lab-name" onClick={() => onPick(p)}>
                     <Face src={p.img} kind={E.faceKind} size={36} />
-                    <span><b>{p.name}</b><small>{[p.team, p.pos, multi ? r.s : null, p.q ? null : 'under qualifying bar'].filter(Boolean).join(' · ')}</small></span>
+                    <span><b>{p.name}</b><small>{[p.team, p.pos, multi ? r.s : null, p.out ? 'out for the season' : null, p.q ? null : 'under qualifying bar'].filter(Boolean).join(' · ')}</small></span>
                   </button>
                 </td>
                 {sparkOn && <td className="lab-sp"><Spark pts={spark(p.id, p.pos) || []} /></td>}

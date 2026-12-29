@@ -803,6 +803,14 @@ def caps_ahead(cap, s):
     return [round(cap["cap"] * grow ** h) for h in range(AHEAD)], round(grow - 1, 5)
 
 
+def gone(why):
+    """{id: the day he is due back} for men out for the season: due back after the last game on the schedule. Not a forecast of who
+    gets hurt (nobody's missed games are forecast): his team has said so. What is left of this season is pay and no play for him."""
+    games = load("pipeline", "basketball", "contract_value", "schedule.json").get("games") or []
+    last = max((g[1] for g in games), default=None)
+    return {i: d for i, d in sorted(why.get("back", {}).items()) if last and d > last}
+
+
 def absences(f, i, y):
     """What the card says about the games he missed: [[first year of the season, why, games]] for each long absence in the last
     three seasons, and [None, "", games] for the short ones with the knee, back or Achilles when they come to 10 or more."""
@@ -875,7 +883,7 @@ def main():
         cap = cap_ahead(contracts, season(y + 1))
         caps, grow = caps_ahead(cap, season(y))
         out = {"season": season(y), "games": round(part * 82), "from": season(y + 1), "made_from": stamp(), "cap": cap, "caps": caps, "grow": grow, "price": {k: round(v, 7) if isinstance(v, float) else v for k, v in price.items()},
-               "stats": SHOWN, "range": model["range"], "each": model["each"], "news": model["news"], "lost": model["lost"], "well": model["well"], "leans": model["leans"], "moves": model["moves"], "terms": TERMS.terms(season(y)), "tested": model["tested"],
+               "stats": SHOWN, "range": model["range"], "each": model["each"], "news": model["news"], "lost": model["lost"], "well": model["well"], "leans": model["leans"], "moves": model["moves"], "terms": TERMS.terms(season(y)), "gone": gone(why), "tested": model["tested"],
                "after": {k: v for k, v in model["recovery"].items() if any(k == a[1] for p in players.values() for a in p.get("out", []))}, "players": players}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

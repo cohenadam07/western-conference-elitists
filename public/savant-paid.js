@@ -800,7 +800,7 @@
     var now = H ? H.by[id] : r.worth, later = p && (H ? p.well.w : p.w);
     if (now == null) return null;
     var rows = t ? t.y : [[r.dollars]], n = rows.length, y0 = +S.season.slice(0, 4), left = 1 - F.games / 82, x = t && t.x || 0;
-    var rest = Math.max(r.g == null ? left : 1 - r.g / 82, 1e-6), goes = H || !(r.games82 > 0) ? rest : Math.max(r.games82 - r.gp, 0) / r.games82;
+    var rest = Math.max(r.g == null ? left : 1 - r.g / 82, 1e-6), goes = !H && F.gone && F.gone[id] ? 0 : H || !(r.games82 > 0) ? rest : Math.max(r.games82 - r.gp, 0) / r.games82;
     if (n > 1 && !p) return {none: true, n: n};
     var ys = rows.map(function (q, i) {
       var c = i ? F.caps[i - 1] : S.cap, k = S.cap / c, d = i ? q[0] : r.dollars, now_ = i ? 1 : rest, z = i ? likely(F, later[i - 1], i) : null;
