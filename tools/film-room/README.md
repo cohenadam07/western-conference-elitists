@@ -45,8 +45,15 @@ rapidocr-onnxruntime opencv-python-headless scipy` (free, runs on an ordinary co
   score on screen at the logged times, or it refuses. Each clip gets a likely error and a sure or unsure mark; a play the film
   skips is reported missing. With no play-by-play it lists baskets and whistles only: no names, no misses.
 - **`sidearm.py`** turns a college athletics site's box score page into the play-by-play, and stops if its points don't add up.
-- **A clock that is not in the graphics:** if the film shows only a score, `read.py` looks for the arena clock above the baskets and
-  follows it as the camera moves. Proven on two minutes of one real game so far.
+- **A score but no clock in the graphics:** `read.py` finds the score by how its digits change and, if they are made of lit bars, reads
+  them bar by bar. Then it looks for the arena clock above the baskets and follows it as the camera moves. What it follows must prove
+  that it runs (a 2011 banner reads as 0:11), and the whole game settles whether a 1 was a 7.
+  Proven on a second whole game, Franklin & Marshall at Gettysburg, men, Feb 18, 2015 (same station and licence): every score right to the
+  final 62-76, 234 of 245 logged plays placed, 169 marked sure. Of 24 random shots watched on the final version, 22 were within about
+  2 seconds, one about 3 off and one 4 to 5 off (the log's own time). With known clock readings hidden from it in 14 patterns, all 66
+  plays it still called sure were within 2 seconds. It takes about 11 minutes to read a 68 minute film.
+- **When the log runs late:** nobody posts a basket before it goes in. If scores keep going up before the logged time, `place()` times
+  baskets by the score instead, splits the difference where the two disagree by a few seconds, and keeps a miss ahead of its putback.
 - **`noscore.py`** is the fallback for film with no readable scoreboard: camera movement and whistles. Proven on invented film only.
 - **`testvideo.py`** draws eight test films with known truth. **`test_align.py`** and **`test_noscore.py`** are the checks.
 - **What limits it:** the play-by-play. A miss or turnover logged 10 seconds late gives a clip 10 seconds late, and nothing on the

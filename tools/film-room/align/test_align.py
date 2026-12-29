@@ -165,6 +165,33 @@ def test_a_foul_logged_one_second_off_the_scoreboard():
         assert abs(out[100 + k]["video_time"] - truth[k]) < 3, (k, out[100 + k], truth[k])
 
 
+def test_a_log_that_runs_late_does_not_make_the_clips_late():
+    """From a real men's game: the scorer often logged a basket 2 to 5 seconds after it went in, and the screen showed it first."""
+    for seed in range(1, 6):
+        read, pbp, truth = game(seed=seed)
+        rng = np.random.default_rng(seed)
+        for p in pbp["plays"]:
+            p["clock"] -= int(rng.integers(1, 6)) if p["i"] % 4 != 3 else 0
+        out = F.fit(read, pbp)
+        assert out["ok"] and max(far(out, truth)) <= 2, (seed, out["why"], sorted(far(out, truth))[-4:])
+
+
+def test_a_miss_stays_ahead_of_its_putback():
+    """From the same game: a miss logged at 0:23 was shown after the putback logged at 0:20, because only the putback could be corrected."""
+    read, pbp, truth = game()
+    for p in pbp["plays"]:
+        p["clock"] -= 5 if p["i"] % 4 != 3 else 0
+    for k in (5, 9, 13):
+        b = pbp["plays"][k]
+        b["i"] = 1000 + 10 * k
+        pbp["plays"].append(b | {"i": 1000 + 10 * k - 1, "clock": b["clock"] + 2, "score": pbp["plays"][k - 1]["score"], "text": "Man misses layup"})
+    for p in pbp["plays"][:24]:
+        p["i"] = 1000 + 10 * pbp["plays"].index(p)
+    out = {p["i"]: p for p in F.fit(read, pbp)["plays"]}
+    for k in (5, 9, 13):
+        assert -4 <= out[1000 + 10 * k - 1]["video_time"] - truth[k] <= 0, (k, out[1000 + 10 * k - 1], truth[k])
+
+
 def test_a_clock_often_out_of_view():
     """The clock above one basket shows only while the camera is on that end. Plays in between are placed from both sides, and a play
     is sure only where that leaves no room."""

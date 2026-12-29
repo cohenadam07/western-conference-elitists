@@ -19,6 +19,7 @@ from bisect import bisect_left
 import numpy as np
 
 GAP = 20          # seconds a strand may go unseen and still be the same strand
+TYPED = 2.      # seconds a person needs to put a basket on the screen (1.7 to 2.3 on the second real game)
 LAG = 2.5       # seconds a scoreboard usually takes to show a basket (3 on the first real game), until this film shows its own habit
 RISK = .15                                                     # how much less certain each second past the last mark is
 SURE = 3.        # likely error, in seconds, above which a clip is marked unsure
@@ -475,6 +476,9 @@ def place(g, live, pair):
                     live.posted.setdefault(x["period"], []).append((x["clock"], went[x["score"][s]]))
         got = {i: (*live.find(x["period"], x["clock"]), z[3]) if "hidden" in z[2] else z for x in g.plays for i, z in [(x["i"], got[x["i"]])]}
     slip, wobble = max(slip, .5), float(np.percentile(np.abs(d - lag), 75))
+    behind = lag < .5
+    if behind:                                                 # nobody types that fast: here the log itself runs late, so its clock can't
+        lag = TYPED                                            # say how long a score takes to go up
     q1, q3 = np.percentile(d, [25, 75])
     never = max(8., q3 + 1.5 * (q3 - q1))                      # later than this operator is even when slow: the logged time is as likely wrong
     plays = []
@@ -486,7 +490,9 @@ def place(g, live, pair):
         elif seen:
             t = seen[0][0] - lag
             r |= {"video_time": t, "err": .6 + seen[0][1], "how": "score change"}
-            if at is not None and slow and t > at + 1.2:
+            if at is not None and behind and 1.2 < t - at <= 5:    # a late log and a quick operator: neither is the better witness
+                r |= {"video_time": (at + t) / 2, "err": .6 + (t - at) / 2, "how": f"between the clock and the score, {t - at:.0f} s apart"}
+            elif at is not None and slow and t > at + 1.2:
                 r |= {"video_time": at, "err": float(np.hypot(err, slip)) if t - at <= never else 5.,
                       "how": f"clock; the score went up {t - at:.0f} s late"}
             elif at is not None and abs(at - t) > 4:
@@ -501,6 +507,14 @@ def place(g, live, pair):
         if r["video_time"] is not None:
             r["sure"] = r["err"] <= SURE
         plays.append(r)
+    then = None                                               # the miss before a putback comes before it, however late both were logged
+    for r, x in zip(plays[::-1], sorted(g.plays, key=lambda x: -x["i"])):
+        if x["kind"] == "fg" and r["how"].startswith(("score change", "between")):
+            then = r["video_time"], x
+        elif then and x["kind"] in ("fg", "reb", "tov", "stl", "blk") and r["video_time"] is not None:
+            gap = x["clock"] - then[1]["clock"]
+            if x["period"] == then[1]["period"] and 0 <= gap <= 10 and r["video_time"] > then[0] - gap + 2:
+                r |= {"video_time": then[0] - max(gap, .5), "how": "just before the basket it led to"}
     was = None
     for r, x in zip(plays, sorted(g.plays, key=lambda x: x["i"])):   # a play logged out of order has a doubtful clock
         e = x["period"], -x["clock"]
