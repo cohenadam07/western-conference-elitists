@@ -28,6 +28,17 @@ class InOffice(unittest.TestCase):
             self.assertAlmostEqual(s['gm_value_added'][R], s['produced_margin_adj'] + s['left'][R] - s['inherited'][R] - s['pick_luck'][R] - s['payroll'], delta=0.21, msg=who)
             self.assertAlmostEqual(s['titles_added'], s['titles_produced_above_average'] + s['titles_left'] - s['titles_inherited'] - s['titles_pick_luck'], delta=0.0004, msg=who)
 
+    def test_the_score_is_the_average_of_its_two_halves(self):
+        """The page ranks GMs at the time, as it turned out, or on both (Dec 29 2026): the three differ only in how what he took over and left is valued,
+        so his luck in the draft and his payroll are off all of them. Before, Brian Wright was 4th and 3rd on the halves and 17th on their average."""
+        for s in S:
+            who = f"{s['person']} {s['team']} {s['start']}"
+            for h in ('at_time', 'turned_out'):
+                self.assertAlmostEqual(s[f'gm_value_added_{h}'][R], s['produced_margin_adj'] + s[f'left_{h}'][R] - s[f'inherited_{h}'][R] - s['pick_luck'][R] - s['payroll'], delta=0.21, msg=who)
+                self.assertAlmostEqual(s[f'titles_added_{h}'], s['titles_produced_above_average'] + s[f'titles_left_{h}'] - s[f'titles_inherited_{h}'] - s['titles_pick_luck'], delta=0.0004, msg=who)
+            self.assertAlmostEqual(s['gm_value_added'][R], (s['gm_value_added_at_time'][R] + s['gm_value_added_turned_out'][R]) / 2, delta=0.11, msg=who)
+            self.assertAlmostEqual(s['titles_added'], (s['titles_added_at_time'] + s['titles_added_turned_out']) / 2, delta=0.0002, msg=who)
+
     def test_what_one_leaves_the_next_inherits(self):
         """The same roster on the same day has one value, whether the man who took it over is still there or not."""
         left = {(s['team'], json.dumps(s['valued_on']['left'])): s for s in S if not s['active'] and len(s['valued_on']['left']) == 1}

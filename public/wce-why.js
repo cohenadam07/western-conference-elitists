@@ -783,7 +783,7 @@
       limit: 'It is a choice, not a measurement. Reasonable people will pick a different spot.'
     },
     'gm.titles': {
-      keys: ['gm.titles_added', 'gm.titles_expected', 'gm.dec_titles', 'gm.playoff_luck'], name: 'Title chances', kind: 'back',
+      keys: ['gm.titles_added', 'gm.titles_at_time', 'gm.titles_turned_out', 'gm.titles_expected', 'gm.dec_titles', 'gm.playoff_luck'], name: 'Title chances', kind: 'back',
       ask: 'Did he build champions, or did he get lucky?',
       why: 'Rings depend on a healthy May and a few bounces. We play every season out 10,000 times, on its real schedule and bracket, and count how often his team wins it all. That tells you how good a shot he gave them, whether or not it went in.',
       read: 'An expected title of 1.5 means his teams were good enough to win one and a half. Playoff luck is what he really won, minus that. Titles added counts half of each.',

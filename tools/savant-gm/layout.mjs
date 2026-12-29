@@ -100,6 +100,17 @@ for (const width of [375, 768, 1280]) {
     }
     // Adam, Dec 21 2026 ("weird scrolling, not enough room for your finger"): Leaders never scrolls sideways at any width, and on a phone no
     // table does; what a phone shows is readable (12px or more) and can be tapped (40px or more)
+    // the switch for how GMs are graded (Dec 29 2026): its other places fit in the panel at every width, on both boards
+    if (where === 'home' || where === 'leaders') {
+      const k = where === 'home' ? 'home' : 'lb'
+      for (const how of ['at_time', 'turned_out', 'both']) {
+        await page.click(`#${k}How [data-v="${how}"]`)
+        const q = await page.evaluate(([k, how, sel]) => { const t = document.querySelector(sel), W = window.innerWidth, p = t.closest('.col').getBoundingClientRect(), alt = [...t.querySelectorAll('.alt')], segs = [...document.querySelectorAll(`#${k}Seg, #${k}How, #${k}Metric`)]
+          return { page: document.scrollingElement.scrollWidth - W, over: Math.round(t.getBoundingClientRect().right - p.right), alt: alt.length, seen: alt.filter((x) => x.getBoundingClientRect().height > 10 && x.getBoundingClientRect().right <= W).length,
+            segs: segs.filter((x) => x.getBoundingClientRect().right > p.right + 1 || x.scrollWidth > x.clientWidth + 1).map((x) => x.id) } }, [k, how, sel])
+        ok(q.page <= 0 && q.over <= 0 && !q.segs.length && (how === 'both' ? !q.alt : q.alt > 20 && q.seen === q.alt), `${width}px, ${where}, graded ${how}: board, switches and each GM's other places fit (${q.page}, ${q.over}, ${q.seen} of ${q.alt} ${q.segs})`)
+      }
+    }
     if (where.startsWith('leaders') || where.startsWith('trade web') || width < 641) {
       const m = await page.evaluate((sel) => {
         const box = document.querySelector(sel).closest('.col'), W = window.innerWidth, seen = (el) => { const q = el.getBoundingClientRect(); return q.width > 1 && q.height > 1 }

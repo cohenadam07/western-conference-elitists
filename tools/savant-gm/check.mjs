@@ -104,18 +104,19 @@ test('GM Value Added is production plus what he left minus what he inherited min
   for (const g of Object.values(pages)) {
     for (const s of g.spells) {
       if (!s.gm_value_added) continue
+      const halves = index.boards.all[0].turned_out      // since Dec 29 2026 his luck in the draft is off both halves too, so the headline is their average
       for (const k of RATES) {
         const left = s.left[k], inh = s.inherited[k], luck = s.pick_luck ? s.pick_luck[k] : 0, spent = s.payroll || 0      // payroll: since Dec 24 2026
         if (luck) lucky++
         // production is undiscounted within the spell (what the team did then); the edges are discounted
         assert.ok(Math.abs(s.gm_value_added[k] - (s.produced_margin_adj + left - inh - luck - spent)) < 0.6, `${g.name} ${s.team}: headline at ${k}`)
         assert.ok(Math.abs(s.gm_value_added_player[k] - (s.produced_above_average + left - inh - luck - spent)) < 0.6, `${g.name} ${s.team}: player line at ${k}`)
-        assert.ok(Math.abs(s.gm_value_added_at_time[k] - (s.produced_margin_adj + s.left_at_time[k] - s.inherited_at_time[k] - spent)) < 0.6, `${g.name} ${s.team}: at the time at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added_at_time[k] - (s.produced_margin_adj + s.left_at_time[k] - s.inherited_at_time[k] - (halves ? luck : 0) - spent)) < 0.6, `${g.name} ${s.team}: at the time at ${k}`)
         if (s.end == null && index.meta.version < '2.0.1') {       // the files until the first refresh with B458
           assert.equal(s.gm_value_added[k], s.gm_value_added_at_time[k], `${g.name}: an active GM's headline was his projection`)
           continue
         }
-        assert.ok(Math.abs(s.gm_value_added_turned_out[k] - (s.produced_margin_adj + s.left_turned_out[k] - s.inherited_turned_out[k] - spent)) < 0.6, `${g.name} ${s.team}: as it turned out at ${k}`)
+        assert.ok(Math.abs(s.gm_value_added_turned_out[k] - (s.produced_margin_adj + s.left_turned_out[k] - s.inherited_turned_out[k] - (halves ? luck : 0) - spent)) < 0.6, `${g.name} ${s.team}: as it turned out at ${k}`)
         // B458: one rule for everyone. Until Dec 22 2026 a GM in office was charged for what he inherited as projected on his first day
         // Since Dec 23 2026 what he took over and left count half as they looked that day and half as they turned out
         if (s.pick_luck) for (const x of ['left', 'inherited']) assert.ok(Math.abs(s[x][k] - (s[`${x}_at_time`][k] + s[`${x}_turned_out`][k]) / 2) < 0.11, `${g.name} ${s.team}: ${x} is not half and half at ${k}`)
@@ -141,7 +142,11 @@ test('the boards are in order and point at real spells', () => {
       assert.ok(g, `${board}: ${r.name} has no file`)
       const s = g.spells.find((x) => x.team === r.team && x.start === r.start)
       assert.ok(s, `${board}: ${r.name} ${r.team} ${r.start} is not one of his spells`)
-      const card = board === 'at_time' ? s.gm_value_added_at_time : s.gm_value_added
+      const card = board === 'at_time' ? s.gm_value_added_at_time : s.gm_value_added      // (at_time: a board of its own until 2.0.1)
+      if (r.turned_out) {      // the two halves the page can rank by: his card's own numbers, and the score is their average, wins and titles
+        for (const [how, g, t] of [['at_time', s.gm_value_added_at_time, s.titles_added_at_time], ['turned_out', s.gm_value_added_turned_out, s.titles_added_turned_out]]) assert.deepEqual(r[how], [g['0.05'], t], `${board}: ${r.name}'s ${how} half is not his card's`)
+        assert.ok(Math.abs((r.at_time[0] + r.turned_out[0]) / 2 - r.gva) < 0.11 && Math.abs((r.at_time[1] + r.turned_out[1]) / 2 - r.titles_added) < 0.0002, `${board}: ${r.name}'s score is not the average of its two halves`)
+      } else assert.ok(index.meta.version < '2.0.1' || !r.at_time, `${board}: ${r.name} has one half and not the other`)
       assert.ok(card && Math.abs(card['0.05'] - r.gva) < 0.6, `${board}: ${r.name}'s board number is not his card's`)
     }
     if (board === 'active') assert.ok(rows.every((r) => r.end == null), 'the active board lists a GM no longer in office')

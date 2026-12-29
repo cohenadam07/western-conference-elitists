@@ -139,6 +139,7 @@ CHANGELOG = [
      'Player value: every grade now counts players on the same rating as the Value tab, his box score plus what his lineups did beyond it. Added up by team it goes with results far more closely than before (correlation .97 against .80). '
      'Forecasts: what a player is expected to give now reads his room to grow, how much runs through him, serious injuries, the games he has missed, how little he has played, and what he is giving this season. Values as of today had left out the season being played. '
      'Draft picks: a drafted player\'s first contract is part of the pick, not a second grade. A pick the league has frozen because its team ended a season over the second apron says so. '
+     'The front page and Leaders have a new switch: rank every GM on how the rosters he took over and left looked at the time, on how they turned out, or on half of each (the score, as before). Draft luck is out of all three. '
      'Small samples: a grade that leaned on a player who had barely played says so.'),
 ]
 K = '0.05'
@@ -971,18 +972,16 @@ def main():
                                   | {'gva': c['gm_value_added'][K], 'player_line': c['gm_value_added_player'][K], 'titles_added': c['titles_added'], 'blended': c['blended'],
                                      'pct_blended': c['pct_blended'], 'title_chances': c['title_chances']} for c in cards]})
     # boards
-    def board(rows, n=None, key='gm_value_added', vals=None):
-        at = key == 'gm_value_added_at_time'
-        bl = (lambda r: blend(r[key][K], r['titles_added_at_time'])) if at else (lambda r: r['blended'])
-        rows = sorted(rows, key=lambda r: -bl(r))              # ranked by the blend at the default
-        vals = vals if vals is not None else vals_all
+    def board(rows):
+        rows = sorted(rows, key=lambda r: -r['blended'])       # ranked by the blend at the default
         return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'], 'short': r['short'],
-                 'gva': r[key][K], 'per_season': round(r[key][K] / max(r['seasons'], 0.25), 1), 'player_line': r['gm_value_added_player'][K],
-                 'at_the_time': r['gm_value_added_at_time'][K], 'headline': r['gm_value_added'][K], 'basis': r['headline_basis'], 'rates': r[key], 'pct_all': pct(r[key][K], vals),
-                 'active': r['active'], 'titles_added': r['titles_added_at_time'] if at else r['titles_added'], 'titles_won': r['titles_won'], 'titles_expected': r['titles_expected'],
-                 'playoff_luck': r['playoff_luck'], 'blended': bl(r),
-                 **({} if at else {k: t[k][0]['short'] for t in [top_moves(r) or {}] for k in ('best', 'worst') if t.get(k)})} for r in (rows[:n] if n else rows)]
-    vals_at = sorted(r['gm_value_added_at_time'][K] for r in ranked)
+                 'gva': r['gm_value_added'][K], 'per_season': round(r['gm_value_added'][K] / max(r['seasons'], 0.25), 1), 'player_line': r['gm_value_added_player'][K],
+                 # [wins added in points, titles added], on each of the two halves the score is the average of: the page ranks by either
+                 'at_time': [r['gm_value_added_at_time'][K], r['titles_added_at_time']], 'turned_out': [r['gm_value_added_turned_out'][K], r['titles_added_turned_out']],
+                 'basis': r['headline_basis'], 'rates': r['gm_value_added'], 'pct_all': pct(r['gm_value_added'][K], vals_all),
+                 'active': r['active'], 'titles_added': r['titles_added'], 'titles_won': r['titles_won'], 'titles_expected': r['titles_expected'],
+                 'playoff_luck': r['playoff_luck'], 'blended': r['blended'],
+                 **{k: t[k][0]['short'] for t in [top_moves(r) or {}] for k in ('best', 'worst') if t.get(k)}} for r in rows]
 
     def unranked_board(rows):
         # in charge with no games and no moves: listed apart with no percentile, since there is nothing of his to rank
@@ -1024,7 +1023,6 @@ def main():
                     'grade_version': GR.VERSION, 'moved_ids': MOVED, 'known_gaps': json.load(open(os.path.join(OUT, 'conservation.json'))).get('known', []), 'value_per_margin_point': round(gm5.ADJ_TO_VALUE, 1), 'apron_cost': {k: round(v, 1) for k, v in apron_cost.main().items()}, 'points_per_win': GR.POINTS_PER_WIN,
                     'pool_all': f'every GM spell, 1979-80 to {season_label(GR.NOW_SEASON)} ({len(vals_all)} spells; each on what it has done, or has so far)',
                     'pool_active': f'GMs in office now ({len(vals_act)})',
-                    'pool_at_time': f'every GM spell, all on projection ({len(vals_at)} spells)',
                     'headline_rule': 'what the team did, plus what he left less what he took over, each half as it looked that day and half as it has turned out (what a GM in office holds is on projection), less the luck of the lottery and of picks anyone would have made, less what the contracts he signed cost above the league\'s average (from 2005-06)',
                     'discount_implied': None if DISCOUNT_IMPLIED is None else round(DISCOUNT_IMPLIED, 3), 'discount_trades': DISCOUNT_N,
                     'repeating_skills': repeating, 'repeat_tests_passed': passes, 'repeat_sentence': repeat_sentence(), 'min_seasons': gm5.MIN_SEASONS,
@@ -1035,8 +1033,7 @@ def main():
                     'titles': {'lambda': LAM, 'wins_per_title': round(LAM / GR.POINTS_PER_WIN, 1), 'corr_points_titles': TMETA['corr_points_titles'],
                                'rule': TMETA['rule'], 'top_heavy_used': TODDS['top_heavy_used'], 'brier_skill_vs_best_record': _skill(), 'calibration': _calib(),
                                'seasons': f"{min(TODDS['seasons'])} to {max(TODDS['seasons'])}"}},
-           'people': people, 'boards': {'all': board(ranked), 'active': board([r for r in ranked if r['active']]),
-                                        'at_time': board(ranked, key='gm_value_added_at_time', vals=vals_at)},
+           'people': people, 'boards': {'all': board(ranked), 'active': board([r for r in ranked if r['active']])},
            # B38: apart from `boards`, which hold ranked spells only (the page, the connector and check:savant-gm rank them)
            'unranked': unranked_board([r for r in SP if not r['ranked']]), 'skills': skills, 'spread': spread,
            'repeatability': {k: {kk: vv for kk, vv in v.items()} for k, v in REP['results'].items()}, 'tree': TREE}

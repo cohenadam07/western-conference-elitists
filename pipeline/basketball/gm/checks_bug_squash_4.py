@@ -178,13 +178,13 @@ spells = [(p['name'], s) for p in idx['people'] for s in p['spells']]
 key = lambda n, r: (n, r['team'], r['start'])
 un = idx.get('unranked') or []
 listed = {key(r['name'], r) for r in un}
-boards = {b: {key(r['name'], r) for r in idx['boards'][b]} for b in ('all', 'active', 'at_time')}
+boards = {b: {key(r['name'], r) for r in idx['boards'][b]} for b in ('all', 'active')}
 wrong = [n for n, c in cards if c['ranked'] != (c['seasons'] > 0.001 or c['n_decisions'] > 0)]
 check('B38 ranked exactly when in charge for a game or a move', not wrong, wrong[:5])
 wrong = [n for n, c in cards if c['short'] != (c['seasons_counted'] < 2)]
 check('B38 every job under two finished seasons is labelled short', not wrong and any(c['short'] for _, c in cards), wrong[:5])
 want = {key(n, s) for n, s in spells if s['ranked']}
-check('B38 every ranked job is on the full boards, every other listed apart', boards['all'] == boards['at_time'] == want and listed == {key(n, s) for n, s in spells} - want
+check('B38 every ranked job is on the full boards, every other listed apart', boards['all'] == want and listed == {key(n, s) for n, s in spells} - want
       and all(r['rank_note'] == 'no games or moves while in charge' for r in un), f"{len(want)} ranked, {len(un)} apart")
 now = {key(n, s) for n, s in spells if s['active']}
 check('B38 every GM in office is ranked', boards['active'] == now, sorted(now ^ boards['active'])[:5])

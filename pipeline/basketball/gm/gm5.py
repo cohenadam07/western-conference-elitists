@@ -634,11 +634,11 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to, luck=0.0):
     left_at = sum(w * proj(by, d, d == GR.TODAY) for by, d, w in left)
     res = {'titles_produced_above_average': round(above, 4), 'titles_expected': round(expected, 4), 'titles_won': round(won, 4), 'titles_team_won': round(team_won),
            'playoff_luck': round(won - expected, 4), 'titles_inherited_at_time': round(inh_at, 4), 'titles_left_at_time': round(left_at, 4),
-           'titles_added_at_time': round(above + left_at - inh_at, 4)}
+           'titles_added_at_time': round(above + left_at - inh_at - luck, 4)}
     inh_to = sum(w * real(by, d) for by, d, w in inh_to)
     left_to = left_at if active else sum(w * real(by, d) for by, d, w in left_to)      # still in office: today's roster, on projection
     res.update({'titles_inherited_turned_out': round(inh_to, 4), 'titles_left_turned_out': round(left_to, 4),
-                'titles_added_turned_out': round(above + left_to - inh_to, 4)})
+                'titles_added_turned_out': round(above + left_to - inh_to - luck, 4)})
     half = lambda at, to: round(THEN * at + (1 - THEN) * to, 4)
     res['titles_inherited'], res['titles_left'] = half(inh_at, inh_to), half(left_at, left_to)
     res['titles_pick_luck'] = round(luck, 4)
@@ -763,9 +763,11 @@ def main():
                      'gm_value_added_player': rate(lambda r: prod_above + hl[r] - hi[r] - lk[r] - spent),   # second line: player value
                      'produced_margin_adj': round(pm, 1),
                      'payroll': round(spent, 1), 'payroll_by_season': {str(y): round(v, 1) for y, v in ran.items()},
-                     'gm_value_added_at_time': rate(lambda r: pm + left[r] - inh[r] - spent),   # on projection, every tenure
+                     # the two halves of the headline, each with his pick luck off, so the headline is their average: GMs are ranked by any of
+                     # the three (Adam, Dec 29 2026). Until then the two kept the luck in and Brian Wright was 4th and 3rd on Victor Wembanyama's lottery, 17th in all.
+                     'gm_value_added_at_time': rate(lambda r: pm + left[r] - inh[r] - lk[r] - spent),   # on projection, every tenure
                      'inherited_at_time': rate(lambda r: inh[r]), 'left_at_time': rate(lambda r: left[r]),
-                     'gm_value_added_turned_out': rate(lambda r: pm + left_to[r] - inh_to[r] - spent),
+                     'gm_value_added_turned_out': rate(lambda r: pm + left_to[r] - inh_to[r] - lk[r] - spent),
                      'inherited_turned_out': rate(lambda r: inh_to[r]),
                      'left_turned_out': rate(lambda r: left_to[r]),
                      # the days behind the headline, and behind the at-the-time version

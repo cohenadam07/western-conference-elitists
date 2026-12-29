@@ -535,6 +535,7 @@ table.board .who .wn{display:none}
   table.board td.won{display:none}
   table.board tr.link td.bar{grid-column:1/-1;grid-row:3;width:auto;min-width:0;padding:10px 0 0}
   table.board tr.link td.bw{grid-column:1/-1;grid-row:4;max-width:none;min-width:0;padding-top:8px}
+  table.board tr.link td.alt{display:flex;flex-wrap:wrap;gap:2px 16px}td.alt span+span{margin-top:0}
   table.board tr.link td.early{grid-row:3;padding:2px 0 0 78px}
   table.board tr.gap{display:block}table.board tr.gap td{display:block;padding:26px 0 6px;border:0}
 }

@@ -113,6 +113,33 @@ ok(d.querySelectorAll('#homeBoard tr.link').length === w.eval('IDX').boards.all.
 tap([...d.querySelectorAll('#homeMetric button')].find((b) => b.dataset.v === 'titles'));
 ok(homeName() === w.eval('IDX').boards.all.slice().sort((a, b) => b.titles_added - a.titles_added)[0].name, 'the titles switch ranks the front page by titles added');
 ok(/against/.test(d.getElementById('homePool').textContent), 'the front page names its pool');
+// how they are graded (Dec 29 2026): at the time, turned out, or half of each; with who is listed and wins or titles, any mix.
+// The right order is worked out here from the cards' own numbers, not from the board's
+if (!w.eval('IDX').boards.all[0].turned_out) ok(d.getElementById('homeHow').hidden && d.getElementById('lbHow').hidden, 'files from before the switch: it is not offered');
+else {
+  const I = w.eval('IDX'), cardOf = {}, press = (id, v) => tap(d.querySelector(`#${id} button[data-v="${v}"]`));
+  for (const r of I.boards.all) cardOf[r.file + r.team + r.start] = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(PUB, 'gms/g', r.file + '.json.gz')))).spells.find((s) => s.team === r.team && s.start === r.start);
+  const F = { both: ['gm_value_added', 'titles_added'], at_time: ['gm_value_added_at_time', 'titles_added_at_time'], turned_out: ['gm_value_added_turned_out', 'titles_added_turned_out'] }, L = I.meta.titles.lambda, bad = [];
+  let seen = 0;
+  for (const whoIs of ['active', 'all']) for (const how of Object.keys(F)) for (const m of ['blended', 'points', 'titles']) {
+    press('homeSeg', whoIs); press('homeHow', how); press('homeMetric', m); if (d.getElementById('homeMore')) tap(d.getElementById('homeMore'));
+    const val = (r) => { const c = cardOf[r.file + r.team + r.start], g = c[F[how][0]]['0.05'], t = c[F[how][1]]; return m === 'points' ? g : m === 'titles' ? t : g + L * t; };
+    const want = I.boards[whoIs].slice().sort((a, b) => val(b) - val(a)), got = [...d.querySelectorAll('#homeBoard tr.link')];
+    if (got.length !== want.length || got.some((tr, i) => tr.dataset.g !== want[i].file)) bad.push(`${whoIs} ${how} ${m}`);
+    const c = cardOf[want[0].file + want[0].team + want[0].start];
+    if (!got[0].querySelector('.sc').textContent.startsWith(signed(c[F[how][0]]['0.05']))) bad.push(`${whoIs} ${how} ${m}: the number shown`);
+    if ((how !== 'both') !== !!got[0].querySelector('.alt')) bad.push(`${whoIs} ${how} ${m}: the other places`);
+    seen++;
+  }
+  ok(seen === 18 && !bad.length, `every mix of who, how graded and what counts is in the right order (${seen}; wrong: ${bad.join(', ') || 'none'})`);
+  press('homeSeg', 'all'); press('homeMetric', 'blended'); press('homeHow', 'turned_out');
+  const lr = [...d.querySelectorAll('#homeBoard tr.link')].findIndex((tr) => tr.querySelector('.gl').textContent === 'Larry Riley') + 1, alt = [...d.querySelectorAll('#homeBoard tr.link')][lr - 1].querySelector('.alt').textContent;
+  press('homeHow', 'at_time');
+  const lr2 = [...d.querySelectorAll('#homeBoard tr.link')].findIndex((tr) => tr.querySelector('.gl').textContent === 'Larry Riley') + 1;
+  ok(lr < 40 && lr2 > 120 && alt.includes(`At the time ${lr2}`), `Larry Riley, who left Stephen Curry behind, is ${lr} on how it turned out and ${lr2} at the time, and each says the other (${alt})`);
+  ok(/looked that day/.test(d.getElementById('homeHowNote').textContent) && /at the time/.test(d.getElementById('homePool').textContent), 'the switch says what it does, and the pool line names it');
+  press('homeHow', 'both'); press('homeMetric', 'titles');
+}
 // a team's name finds its GMs, whoever runs it now first; accents don't matter
 const hq = d.getElementById('homeq'); hq.value = 'boston'; hq.dispatchEvent(new w.Event('input', { bubbles: true }));
 const found = [...d.querySelectorAll('#homeRes .rn')].map((x) => x.textContent), nowBos = w.eval('IDX').people.filter((p) => p.spells.some((s) => s.team === 'BOS' && s.active)).map((p) => p.name);

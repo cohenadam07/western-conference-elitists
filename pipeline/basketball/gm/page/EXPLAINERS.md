@@ -414,13 +414,13 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## All as it looked at the time
 
-**What it is.** Wins added with what he took over and left valued only as our models projected them on those days, and his luck in the draft left in.
+**What it is.** Wins added with what he took over and left valued only as our models projected them on those days.
 
-**How it's calculated.** Produced (as in the headline), plus the projected value of what he left on his last day, minus what he inherited on his first, ten seasons ahead at 5% a year and weighted by the chance the team still controls each player, from models fit only on seasons before each day. Payroll is charged as in the headline.
+**How it's calculated.** What his teams won above an average team, plus the projected value of what he left on his last day, minus what he took over on his first, ten seasons ahead at 5% a year and weighted by the chance the team still controls each player, from models fit only on seasons before each day. Payroll and his luck in the draft come off, as in Wins added, which is the average of this and the same sum as it turned out.
 
 **The data.** As Wins added, with the projection and pick models as of each day.
 
-**Limits.** It judges what he handed on by what could be expected then, not by what it became.
+**Limits.** It judges what he was handed and what he left by what could be expected then, not by what they became. The games his teams won are in it as they happened, so it is not a sum of his moves' grades on the day. Those are on each GM's page.
 
 ## The board
 
@@ -534,13 +534,23 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## Titles added, at the time
 
-**What it is.** The same sum, with what he inherited and left valued as they could be seen on the day.
+**What it is.** The same sum, with what he took over and left valued as they could be seen on the day. His luck in the draft comes off, as in Titles added.
 
 **How it's calculated.** Each roster's projected strength against the league that day, put through the title curve fit only on seasons that had finished by then.
 
 **The data.** Point-in-time projections and title curves; nothing later is read (the leakage test deletes every later season and gets the same numbers).
 
 **Limits.** Projections a few seasons out say little about titles, so most of the at-the-time value sits in the next two seasons.
+
+## Titles added, as it turned out
+
+**What it is.** The same sum, with what he took over and left judged wholly on hindsight.
+
+**How it's calculated.** The titles of the seasons those players and picks went on to give the team, each man by his share of its value that season: half as won, half as the chance the team had. Seasons still ahead are projected. His luck in the draft comes off, as in Titles added, which is the average of this and the same sum at the time.
+
+**The data.** Every season since 1979-80 as it was played, and the title curve for the seasons ahead.
+
+**Limits.** A GM gets credit here for titles his successors won with his players.
 
 ## Titles won
 
@@ -734,9 +744,9 @@ Each stat on the page has an "i" button that opens one of these (tap or click; E
 
 ## All as it turned out
 
-**What it is.** Wins added with what he took over and left judged wholly on hindsight, and his luck in the draft left in.
+**What it is.** Wins added with what he took over and left judged wholly on hindsight.
 
-**How it's calculated.** What his teams won above an average team, plus what the team went on to get from what he left, minus what it went on to get from what he took over. Payroll is charged as in the headline.
+**How it's calculated.** What his teams won above an average team, plus what the team went on to get from what he left, minus what it went on to get from what he took over. Payroll and his luck in the draft come off, as in Wins added, which is the average of this and the same sum as it looked at the time.
 
 **The data.** As Wins added.
 

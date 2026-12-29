@@ -107,13 +107,18 @@ const load = (p) => (cache[p] = cache[p] || (window.wceLoad ? wceLoad.fetch : fe
 // Ranked by the blend at the default: points + lambda x expected titles added, lambda set so each accounts for half of
 // the spread across every GM spell. The slider runs from wins only (0) through the default (50) to titles only (100):
 // lambda(p) = lambda x p / (100 - p).
-const STATE = { home: { metric: 'blended', p: 50, n: 25 }, lb: { metric: 'blended', p: 50, n: 30 }, sk: 15, cs: 40 };
+const STATE = { home: { metric: 'blended', how: 'both', p: 50, n: 25 }, lb: { metric: 'blended', how: 'both', p: 50, n: 30 }, sk: 15, cs: 40 };
 const lam = () => IDX.meta.titles.lambda;
 const lamAt = (p) => lam() * p / (100 - p);
-function score(r, metric, p) {
-  if (metric === 'points') return r.gva;
-  if (metric === 'titles' || p >= 100) return r.titles_added;
-  return r.gva + lamAt(p) * r.titles_added;
+// how a GM is graded (Adam, Dec 29 2026): what he took over and left as it looked that day (at_time), as it turned out
+// (turned_out), or half of each, the score everywhere else. [wins added in points, titles added]
+const VIEWS = { both: ['Overall', 'gva', 'titles_added'], at_time: ['At the time', 'gva_at_time', 'titles_at_time'], turned_out: ['Turned out', 'gva_turned_out', 'titles_turned_out'] };
+const parts = (r, how) => (how === 'both' ? [r.gva, r.titles_added] : r[how]);
+function score(r, metric, p, how) {
+  const [g, t] = parts(r, how);
+  if (metric === 'points') return g;
+  if (metric === 'titles' || p >= 100) return t;
+  return g + lamAt(p) * t;
 }
 const shown = (v, metric, p) => (metric === 'titles' || (metric === 'blended' && p >= 100) ? tt(v) : sgn(v));
 // a job under two finished seasons is ranked on what it has done so far, and says how long that is
@@ -123,18 +128,23 @@ const who = (r, i, won) => `<div class="who"><span class="rk">${i}</span>${mark(
 // his score against the ones shown: right of the line is better than an average GM, left is worse
 const dbar = (v, lo, hi) => { const x = (z) => 100 * (z - lo) / ((hi - lo) || 1), a = x(Math.min(0, v)), b = x(Math.max(0, v)); return `<div class="dv sb"><u style="left:${x(0)}%"></u><i class="${v < 0 ? 'neg' : ''}" style="left:${a}%;width:${Math.max(0.6, b - a)}%"></i></div>`; };
 const titlesWon = (r) => (r.titles_won ? `${tw(r.titles_won)} title${r.titles_won === 1 ? '' : 's'}` : 'no titles');
+// on one half, where each GM is on the other half and overall, in the same list
+function elsewhere(which, st) {
+  const at = Object.keys(VIEWS).filter((h) => h !== st.how).map((h) => [VIEWS[h][0], new Map(ranked(which, { ...st, how: h }).map((r, i) => [r, i + 1]))]);
+  return (r) => at.map(([l, o]) => `<span><i>${l}</i> ${ord(o.get(r))}</span>`).join('');
+}
 // one board for the front page and Leaders. A wide screen has a column for each number; a phone puts them beside the name
 function boardTable(rows, n, which, st) {
-  const at = which === 'at_time', m = st.metric, p = st.p, V = rows.map((r) => score(r, m, p)), lo = Math.min(0, ...V), hi = Math.max(0, ...V);
-  const k = at ? 'gva_at_time' : 'gva', said = rows.some((r) => r.best || r.worst), mv = (r, q, l) => (r[q] ? `<span><i>${l}</i> ${esc(clip(r[q], 74))}</span>` : '');
-  return `<thead><tr><th>Front office</th><th class="bar"><span class="sr">Score</span></th><th>Wins added ${info1(k)}</th><th>Titles added ${info1('titles_added')}</th><th class="won">Titles won, of expected ${info1('titles_expected')}</th>${said ? '<th class="bw">Best and worst move</th>' : ''}</tr></thead><tbody>` +
-    rows.slice(0, n).map((r, i) => `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1, true)}</td><td class="bar">${dbar(V[i], lo, hi)}</td><td class="sc${m === 'titles' ? ' dim' : ''}">${sgn(r.gva)}<i> wins</i></td><td class="sc s2${m === 'points' ? ' dim' : ''}">${tt(r.titles_added)}<i> titles</i></td>` +
-      `<td class="won">${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></td>${said ? `<td class="bw">${mv(r, 'best', 'Best')}${mv(r, 'worst', 'Worst')}</td>` : ''}</tr>`).join('');
+  const m = st.metric, p = st.p, half = st.how !== 'both', V = rows.map((r) => score(r, m, p, st.how)), lo = Math.min(0, ...V), hi = Math.max(0, ...V);
+  const [, k, kt] = VIEWS[st.how], said = !half && rows.some((r) => r.best || r.worst), mv = (r, q, l) => (r[q] ? `<span><i>${l}</i> ${esc(clip(r[q], 74))}</span>` : ''), other = half && elsewhere(which, st);
+  return `<thead><tr><th>Front office</th><th class="bar"><span class="sr">Score</span></th><th>Wins added ${info1(k)}</th><th>Titles added ${info1(kt)}</th><th class="won">Titles won, of expected ${info1('titles_expected')}</th>${half ? '<th class="bw">Rank the other ways</th>' : said ? '<th class="bw">Best and worst move</th>' : ''}</tr></thead><tbody>` +
+    rows.slice(0, n).map((r, i) => { const [g, t] = parts(r, st.how); return `<tr class="link" data-g="${esc(r.file)}"><td>${who(r, i + 1, true)}</td><td class="bar">${dbar(V[i], lo, hi)}</td><td class="sc${m === 'titles' ? ' dim' : ''}">${sgn(g)}<i> wins</i></td><td class="sc s2${m === 'points' ? ' dim' : ''}">${tt(t)}<i> titles</i></td>` +
+      `<td class="won">${tw(r.titles_won)} <span class="of">of ${tn(r.titles_expected)}</span></td>${half ? `<td class="bw alt">${other(r)}</td>` : said ? `<td class="bw">${mv(r, 'best', 'Best')}${mv(r, 'worst', 'Worst')}</td>` : ''}</tr>`; }).join('');
 }
 const jobs = (t) => t.replace(/\bspell(s?)\b/g, 'job$1');       // the data's word is spell; the page says job
-const poolOf = (which) => jobs(which === 'at_time' ? IDX.meta.pool_at_time : which === 'active' ? IDX.meta.pool_active : IDX.meta.pool_all);
+const poolOf = (which) => jobs(which === 'active' ? IDX.meta.pool_active : IDX.meta.pool_all);
 function ranked(which, st) {
-  return IDX.boards[which].slice().sort((a, b) => score(b, st.metric, st.p) - score(a, st.metric, st.p));
+  return IDX.boards[which].slice().sort((a, b) => score(b, st.metric, st.p, st.how) - score(a, st.metric, st.p, st.how));
 }
 function blendNote(k) {
   const st = STATE[k];
@@ -145,7 +155,15 @@ function blendNote(k) {
 }
 function poolLine(which, st) {
   const what = st.metric === 'points' ? 'wins added' : st.metric === 'titles' ? 'titles added' : 'wins and titles together';
-  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}, against an average GM in the same chair. Titles, seasons ${IDX.meta.titles.seasons}.`;
+  return `${which === 'active' ? 'GMs in charge now' : cap1(poolOf(which))}, ranked by ${what}, ${st.how === 'at_time' ? 'on how things looked at the time, ' : st.how === 'turned_out' ? 'on how things turned out, ' : ''}against an average GM in the same chair. Titles, seasons ${IDX.meta.titles.seasons}.`;
+}
+// what the switch means, under it
+function howNote(k, which) {
+  const how = STATE[k].how, was = how === 'at_time' ? 'as they looked that day' : 'as what they became';
+  $(k + 'How').hidden = !IDX.boards.all[0].turned_out;          // files from before the first refresh of 2.0.1 have no halves
+  $(k + 'HowNote').textContent = (how === 'both' ? 'Half on how things looked at the time, half on how they turned out.'
+    : which === 'active' ? `The players and picks he was handed count ${was}. What he holds today is a projection, and games won count as they happened.`
+      : `The players and picks he was handed, and those he left, count ${was}. Games won count as they happened.`) + ' Luck in the draft is taken out.';
 }
 const seasonOf = (y) => `${+y - 1}-${String(y).slice(2)}`;
 const place = (v) => v == null ? '—' : v < 0.0005 ? '0%' : v < 0.01 ? 'under 1%' : `${Math.round(100 * v)}%`;
@@ -154,6 +172,7 @@ const playedTo = () => +IDX.meta.titles.seasons.slice(-7, -3) + 1;
 function home(which) {
   which = which || document.querySelector('#homeSeg [aria-pressed="true"]').dataset.v;
   const st = STATE.home, rows = ranked(which, st), n = which === 'active' ? rows.length : Math.min(st.n, rows.length);
+  howNote('home', which);
   $('homePool').textContent = poolLine(which, st);
   $('homeBoard').innerHTML = `<table class="t board">${boardTable(rows, n, which, st)}</tbody></table>${n < rows.length ? `<button class="more" type="button" id="homeMore">Show all ${rows.length}</button>` : ''}`;
 }
@@ -183,7 +202,7 @@ function leaders(v) {
 }
 function rankings() {
   const which = pressed('lbSeg'), st = STATE.lb, rows = ranked(which, st);
-  blendNote('lb');
+  blendNote('lb'); howNote('lb', which);
   $('lbPool').textContent = poolLine(which, st);
   const all = rows.length <= st.n;
   $('lb').innerHTML = boardTable(rows, st.n, which, st) + (all ? unrankedRows(which) : '') + '</tbody>';
@@ -224,6 +243,7 @@ function unrankedRows(which) {
 }
 function controls(k, redraw) {
   $(k + 'Metric').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $(k + 'Metric').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); STATE[k].metric = b.dataset.v; redraw(); });
+  $(k + 'How').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $(k + 'How').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); STATE[k].how = b.dataset.v; redraw(); });
   if ($(k + 'Blend')) $(k + 'Blend').addEventListener('input', (e) => { STATE[k].p = +e.target.value; redraw(); });
 }
 
@@ -348,7 +368,8 @@ function titles(s) {
   $('titleTiles').innerHTML = fact('Titles won', tw(s.titles_won), 'share of each title season', 'titles_won') + fact('Expected titles', tn(s.titles_expected), 'the same seasons, as the model rated them', 'titles_expected') +
     fact('Titles added', tt(s.titles_added), 'against an average GM: what he left and won, less what he took over and his luck in the draft', 'titles_added') + fact('While in charge', tt(s.titles_produced_above_average), 'above an average team, half as won, half as expected', 'titles_produced') +
     fact('Left behind', tn(s.titles_left), `${s.active ? 'projected' : 'half as it looked, half as it turned out'}, ten seasons`, 'titles_left') + fact('Inherited', tn(s.titles_inherited), 'half as it looked, half as it turned out, ten seasons', 'titles_left') +
-    (s.titles_added_at_time == null ? '' : fact('At the time', tt(s.titles_added_at_time), `inherited ${tn(s.titles_inherited_at_time)}, left ${tn(s.titles_left_at_time)}, as projected`, 'titles_at_time'));
+    (s.titles_added_at_time == null ? '' : fact('At the time', tt(s.titles_added_at_time), `inherited ${tn(s.titles_inherited_at_time)}, left ${tn(s.titles_left_at_time)}, as projected`, 'titles_at_time')) +
+    (s.titles_added_turned_out == null ? '' : fact('As it turned out', tt(s.titles_added_turned_out), `inherited ${tn(s.titles_inherited_turned_out)}, left ${tn(s.titles_left_turned_out)}`, 'titles_turned_out'));
   const L = s.detail.luck || {};
   $('luck').innerHTML = fact('Playoff luck', tt(s.playoff_luck), 'titles won minus expected titles', 'playoff_luck') +
     (s.lottery_luck ? fact('Lottery', sgn(s.lottery_luck['0.05']), 'wins, from where his picks landed against his record', 'lottery') + fact('Obvious picks', sgn(s.pick_luck['0.05'] - s.lottery_luck['0.05']), 'wins, from picks any GM would have made', 'pick_luck') : fact('Lottery', sgn(L.lottery), 'wins, the team’s own pick against its odds', 'lottery')) +
