@@ -2,7 +2,8 @@
 //
 //   node --test tools/savant-mcp/valueguide.mjs     (part of npm run check:savant-mcp)
 //
-// The words are in api/_value-guide.js and are a description of four models that live elsewhere. Each claim is held
+// The words are in api/_value-guide.js and are a description of four models that live elsewhere (college basketball's is the player
+// rating since Dec 2026: public/savant-cbb.js seasonValue). Each claim is held
 // here to the model's own files, so a refit that makes a sentence false fails until the sentence is changed. That both
 // halves of every answer carry the words is in tools/bug-squash/b206_both_halves.mjs.
 import { test } from 'node:test'
@@ -11,7 +12,7 @@ import path from 'node:path'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
-import { VALUE_GUIDE, VALUE_SHORT, valueNotes } from '../../api/_value-guide.js'
+import { CBB_VALUE_SHORT, VALUE_GUIDE, VALUE_SHORT, valueNotes } from '../../api/_value-guide.js'
 import { readTier } from '../../api/_skills.js'
 import '../../public/savant-cbb.js'
 
@@ -20,13 +21,14 @@ const text = (f) => readFileSync(path.join(ROOT, f), 'utf8')
 const json = (f) => JSON.parse(f.endsWith('.gz') ? gunzipSync(readFileSync(path.join(ROOT, f))).toString('utf8') : text(f))
 const says = (sport, ...res) => { const s = valueNotes(sport).join(' '); for (const re of res) assert.match(s, re, sport) }
 
-test('every sport: the 25th-percentile replacement, a season total, and never "best players"', () => {
+test('every sport: what its zero is, a season total, and never "best players"', () => {
   assert.equal(json('public/savant-value.json').repl_pct, 25)
-  assert.equal(json('pipeline/college/seed/value_model.json').repl_pct, 25)
   assert.match(text('pipeline/football/award.py'), /^REPLACEMENT_PCT = 25\b/m)
   assert.match(text('pipeline/cfb/value.py'), /^REPL_PCT = 25\b/m)
-  for (const sport of Object.keys(VALUE_GUIDE)) says(sport, /25th percentile of qualified players/, /season total/, /most valuable seasons .*not the best players/, /missed games/)
-  assert.match(VALUE_SHORT, /most valuable seasons, not the best players/)
+  for (const sport of Object.keys(VALUE_GUIDE)) says(sport, sport === 'cbb' ? /over an average D1 player, at any position/ : /25th percentile of qualified players/, /season total/, /most valuable seasons .*not the best players/, /missed games/)
+  for (const s of [VALUE_SHORT, CBB_VALUE_SHORT]) assert.match(s, /most valuable seasons, not the best players/)
+  assert.match(CBB_VALUE_SHORT, /against an average D1 player at any position/)
+  assert.doesNotMatch([...valueNotes('cbb'), CBB_VALUE_SHORT].join(' '), /replacement/)
 })
 
 test('NBA: usage earns some credit, defense is steals and blocks, on/off is the smaller part and starts in 2007-08', () => {
@@ -37,33 +39,25 @@ test('NBA: usage earns some credit, defense is steals and blocks, on/off is the 
   says('nba', /efficiency first, with some credit for how much of the offense he uses/, /steals and blocks/, /follows a player to a new team/, /From 2007-08 a smaller part is his luck-adjusted on\/off/)
 })
 
-test('college basketball: volume by itself is worth nothing, and the weights come from team results', () => {
-  const m = json('pipeline/college/seed/value_model.json')
-  assert.equal(m.beta.usg, 0, 'usage has a weight now: "Taking a lot of shots earns nothing by itself" is no longer true')
-  assert.equal(m.method, 'team results')
-  assert.ok(m.beta.sceff > 0 && m.beta.ast > 0 && m.beta.tov < 0 && m.beta.oreb > 0 && m.beta.dreb > 0 && m.beta.stl > 0 && m.beta.blk > 0)
-  assert.match(text('pipeline/college/college_value.py'), /return c\.get\("ag"\) or c\.get\("a"\)/)     // the opponent-adjusted column first
-  says('cbb', /earns nothing by itself/, /adjusted for the opponents he faced/, /college teams' results/, /not for how good his own team is/)
+test('college basketball: the rating without its recruiting part, times possessions, and an average D1 player is zero', () => {
+  says('cbb', /his player rating without its recruiting part/, /times the possessions he played/, /Recruiting stars, votes and awards are not in it/, /players at different positions can go on one list/)
+  const M = globalThis.SavantCBB, sum = (a) => a.reduce((x, y) => x + y, 0)
+  for (const season of ['2023-24', '2025-26']) {
+    const d = json(`public/cbb/s/${season}.json.gz`), V = M.seasonValue(d), men = V.map((v, i) => i).filter((i) => V[i])
+    for (const i of men) assert.ok(Math.abs(V[i].rate - (d.values.prtg.r[i] - (d.rparts.recruiting[i] || 0))) < 0.006 && Math.abs(V[i].rate * V[i].full / 100 - V[i].total) < 0.051, `${d.players[i][1]} ${season}`)
+    const mean = sum(men.map((i) => d.values.prtg.r[i] * V[i].poss)) / sum(men.map((i) => V[i].poss))
+    assert.ok(Math.abs(mean) < 0.5, `${season}: the average D1 man's rating is ${mean}, not zero`)
+  }
 })
 
-test('college basketball: the on-floor part starts in 2024-25, and parts, rate and value add up in the published files', () => {
-  says('cbb', /From 2024-25 a smaller part is how his team does with him on and off the floor/)
-  const M = globalThis.SavantCBB
-  for (const [season, floor] of [['2023-24', false], ['2025-26', true]]) {
-    const d = json(`public/cbb/s/${season}.json.gz`)
-    let box = 0, on = 0, n = 0
-    d.players.forEach((p, i) => {
-      if (!p[11]) return
-      const v = M.valueLine(d, i)
-      assert.equal(v.on_floor_part, floor)
-      const parts = Object.values(v.parts).reduce((a, b) => a + (b || 0), 0)
-      assert.ok(Math.abs(parts - v.rate) < 0.06, `${p[1]} ${season}: parts ${parts}, rate ${v.rate}`)
-      assert.ok(Math.abs(((v.rate - v.replacement) * v.possessions) / 100 - v.value) < 0.3, `${p[1]} ${season}`)
-      on += Math.abs(v.parts.floor || 0); box += Math.abs(v.parts.scoring) + Math.abs(v.parts.playmaking) + Math.abs(v.parts.rebounding) + Math.abs(v.parts.defense); n++
-    })
-    assert.ok(n > 1000)
-    assert.ok(floor ? on > 0 && on < box / 4 : on === 0, `${season}: on-floor ${on}, box ${box}`)
-  }
+test('college basketball: what counts is what the rating is made of, lineups from 2024-25, and a decided game costs nothing', () => {
+  says('cbb', /opponent-adjusted scoring, passing and turnovers, rebounding, and steals and blocks, with his team's strength, his role and position/, /From 2024-25, what his lineups did beyond that is added, and sitting out a decided game costs him nothing/, /His team's strength is part of it/, /defense beyond steals, blocks and rebounds/)
+  const M = globalThis.SavantCBB, d = json('public/cbb/s/2025-26.json.gz'), old = json('public/cbb/s/2023-24.json.gz')
+  assert.deepEqual(Object.keys(d.rparts).sort(), ['lineups', 'minutes', 'playmaking', 'position', 'rebounding', 'recruiting', 'scoring', 'stocks', 'team'])
+  assert.ok(d.rparts.lineups.some((x) => Math.abs(x) > 0.5) && old.rparts.lineups.every((x) => !x), 'lineups start in 2024-25')
+  const more = (doc) => M.seasonValue(doc).filter((v) => v && v.full > v.poss + 20).length
+  assert.ok(more(d) > 100, 'men who sat out decided games are given them back')
+  assert.equal(more(old), 0, 'and nobody before 2024-25')
 })
 
 test('NFL: graded by parts of the job, a lineman mostly on his line, quarterbacks far above the rest', () => {
@@ -90,5 +84,5 @@ test('the explain-savant-value skill prints the same words, and no em dash reach
   const files = readTier('public'), ref = files['explain-savant-value/references/by-sport.md'].toString('utf8')
   for (const g of Object.values(VALUE_GUIDE)) for (const line of Object.values(g)) assert.ok(ref.includes(line), `by-sport.md is missing: ${line}`)
   for (const [p, b] of Object.entries(files)) if (p.startsWith('explain-savant-value/')) assert.doesNotMatch(b.toString('utf8'), /\u2014/, p)
-  assert.doesNotMatch(Object.keys(VALUE_GUIDE).flatMap(valueNotes).concat(VALUE_SHORT).join(' '), /\u2014/)
+  assert.doesNotMatch(Object.keys(VALUE_GUIDE).flatMap(valueNotes).concat(VALUE_SHORT, CBB_VALUE_SHORT).join(' '), /\u2014/)
 })

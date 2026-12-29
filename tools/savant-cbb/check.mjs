@@ -160,7 +160,7 @@ const call = async (name, args = {}) => {
 
 test('every connector value equals the page\'s math', async () => {
   const s = idx.default_season
-  const d = read(`s/${s}.json`)
+  const d = M.withSeasonValue(read(`s/${s}.json`))                                    // as the page reads it
   const q = d.players.map((p, i) => [p, i]).filter(([p]) => p[M.COL.qual])
   let n = 0
   for (const [p, i] of q.filter((_, k) => k % Math.ceil(q.length / 12) === 0)) {
@@ -384,8 +384,8 @@ test('1.5.0: every team stat has a D1 rank from one rule, and the page and the c
   for (const k of ['efg', 'tov', 'orb', 'ftr', 'rim', 'mid', 'three', 'oefg', 'otov', 'oorb', 'oftr', 'orim', 'omid', 'othree']) assert.ok(html.includes(`ff('${k}')`), `four factors: ${k} has its rank`)
 })
 
-test('1.5.0: the roster shows Savant value; the connector ranks it among qualified D1 players at his position', async () => {
-  const d = read('s/2025-26.json'), P = d.players, c = d.values.value.r
+test('1.5.0: the roster shows Savant value; the connector ranks it in the country and at his position', async () => {
+  const d = M.withSeasonValue(read('s/2025-26.json')), P = d.players, c = d.values.value.r
   const i = P.findIndex((p) => p[M.COL.name] === 'Cameron Boozer')
   const V = M.valueRank(d, i), pos = P[i][M.COL.pos]
   const pool = P.map((p, j) => j).filter((j) => P[j][M.COL.qual] && P[j][M.COL.pos] === pos && c[j] != null)
@@ -395,9 +395,10 @@ test('1.5.0: the roster shows Savant value; the connector ranks it among qualifi
   assert.equal(M.valueRank(d, u).rank, null, 'under the qualifier: a value but no rank')
   const res = await client.callTool({ name: 'cbb_team_profile', arguments: { team: 'Duke', season: '2025-26' } })
   const boozer = res.structuredContent.roster.find((x) => x.name === 'Cameron Boozer')
-  assert.deepEqual([boozer.savant_value, boozer.position_rank.rank, boozer.position_rank.of], [V.value, V.rank, V.of])
+  const all = P.map((p, j) => j).filter((j) => P[j][M.COL.qual] && c[j] != null), nat = 1 + all.filter((j) => c[j] > c[i]).length
+  assert.deepEqual([boozer.savant_value, boozer.national_rank.rank, boozer.national_rank.of, boozer.position_rank.rank, boozer.position_rank.of], [V.value, nat, all.length, V.rank, V.of])
   assert.equal(boozer.position_rank.pool, `qualified D1 ${V.pool}, 2025-26`)
-  assert.match(res.content[0].text, new RegExp(`Cameron Boozer \\(${V.value}, ${V.rank}\\w\\w of ${V.of} ${V.pool}\\)`))
+  assert.match(res.content[0].text, new RegExp(`Cameron Boozer \\(${V.value}, ${nat}\\w\\w of ${all.length}\\)`))
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
   // Dec 28, 2026: the page's roster shows the two numbers the Leaders tab ranks by, each with his place on that list
   assert.ok(html.includes('<th class="r">Player rating</th><th class="r">Savant value</th></tr></thead><tbody>\'+names.filter(function(n,k){'))

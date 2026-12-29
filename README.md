@@ -193,6 +193,8 @@ guess, and a misspelled name is never opened on its own.
 
 **What the college player rating means (connector 3.15.0, Dec 2026).** `cbb_leaderboard` (stat `prtg`) and `cbb_get_player_profile` say what the rating measures, when to use it instead of Savant value, when it is unsettled, what it misses and how it was tested. The server instructions send "best college players" to it. The words are `RATING_GUIDE` in `api/_value-guide.js`; `tools/savant-mcp/ratingguide.mjs` holds each to the model and the published proof.
 
+**Men's college basketball's Savant value (connector 3.16.0, Dec 2026).** It is the player rating without its recruiting part, times full-game possessions, over an average D1 player, worked out by the page's own code (`public/savant-cbb.js`: `withSeasonValue`, `allAmericans`), since the published files still hold the older number. `cbb_all_savant_team` returns the All-Savant Teams picked by it. The honours on file for past seasons are labelled as picked by the older number. Tests: `tools/savant-cbb/value.mjs`, `lists.mjs`, `tools/savant-mcp/valueguide.mjs`.
+
 **Skills (connector 3.12.0, Dec 2026).** The connector also serves MCP skills: WCE's playbooks
 for using the tools, which an assistant sees by name and one-line description and reads only
 when a question needs them. They live in `connector-skills/`, one folder per skill with a

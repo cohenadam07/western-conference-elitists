@@ -90,7 +90,7 @@ const SAID = [
   ['nba_gm_decisions', { gm: 'Sam Presti', limit: 3 }, /not a verdict/, /31\.7 = one win/],
   ['nfl_search_players', { query: 'josh allen' }, /different men/],
   ['cbb_player_splits', { player: 'Cameron Boozer', season: '2025-26' }, /no percentiles on splits/],
-  ['cbb_all_savant_team', { season: '2023-24' }, /not a verdict/, /box score only/],
+  ['cbb_all_savant_team', { season: '2023-24' }, /not a verdict/, /No votes; these are not the AP's teams/],
   ['cbb_lineups', { team: 'Duke', season: '2025-26' }, /garbage time out/, /shrunk pulls small samples/],
   ['cbb_lineups', { team: 'Duke', season: '2023-24' }, /they start in 2024-25/],
   ['cbb_play_context', { team: 'Duke', season: '2025-26' }, /its own D1 average/, /the feed has no shot clock/],

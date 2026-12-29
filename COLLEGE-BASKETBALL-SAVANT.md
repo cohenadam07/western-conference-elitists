@@ -147,8 +147,10 @@ function: `withSeasonValue` (and `withValueWords` for the registry's words) in `
   average D1 man, 1,201 of 4,951 team-seasons had nobody left to count; see `coaching/config.py`.
 - The prediction model and the coaching roster model keep the older rate (`vparts.rate`), which they were fitted on.
 
-**Waiting for Adam's yes:** the AI connector and its raw tables (`cbb.player_stats`, `cbb.coaching_roster_moves`), in a commit of their own. He also has to say what
-becomes of past All-Savant honours, still shown on NBA player pages, Draft Savant and in the connector.
+**The AI connector** (3.16.0) and its raw tables (`cbb.player_stats`, `cbb.coaching_roster_moves`) switch in a commit of their own, because every connector change needs
+Adam's yes: revert that one commit and the rest stands. `cbb_all_savant_team` returns the All-Savant Teams it picks. The raw tables of past seasons
+are rewritten by the first refresh after the merge. He also has to say what becomes of the past All-Savant honours on file, still shown on NBA player pages, Draft Savant and
+in the connector, where they are labelled as the older number's picks.
 
 ### The Savant value list (`#savant-value`; Best seasons for a day, and the Top 20 page, `#top-20`, in 1.11.0)
 

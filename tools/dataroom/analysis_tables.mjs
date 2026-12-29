@@ -111,7 +111,16 @@ test('cbb.player_seasons and cbb.player_stats: the season file, row for row', as
   assert.ok(ps.every((r) => r.team), 'every team has a name')
   const stats = objs(await EXTRA['cbb.player_stats'].read(s))
   assert.ok(uniq(stats, (r) => `${r.player_id}|${r.stat}`))
+  // Savant value is worked out from the file, which still holds the older one (public/savant-cbb.js withSeasonValue): held to the arithmetic here
+  const older = d.values.value.r, val = stats.filter((r) => r.stat === 'value')
+  d.values.value = { r: globalThis.SavantCBB.seasonValue(d).map((x) => x && x.total) }
+  assert.ok(val.length > 3000 && val.filter((r) => r.raw !== older[d.players.findIndex((p) => String(p[C.id]) === r.player_id)]).length > 0.9 * val.length, 'the older number is gone')
+  assert.ok(val.every((r) => r.adjusted === null && r.label === 'Savant value'))
   const at = new Map(d.players.map((p, i) => [String(p[C.id]), i]))
+  for (const r of val.filter((_, i) => i % 37 === 0)) {
+    const i = at.get(r.player_id), rate = Math.round(100 * (d.values.prtg.r[i] - (d.rparts.recruiting[i] || 0))) / 100
+    assert.ok(Math.abs(r.raw - rate * (d.samples.poss_g || d.samples.poss)[i] / 100) < Math.max(6, Math.abs(r.raw) * 0.35), `${r.player}: ${r.raw} is not near his rate times his possessions`)
+  }
   for (const r of stats.filter((_, i) => i % 97 === 0)) {
     const v = d.values[r.stat], i = at.get(r.player_id)
     assert.equal(r.raw, v.r[i] ?? null, `${r.player} ${r.stat} raw`)

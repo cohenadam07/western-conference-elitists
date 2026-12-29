@@ -1,28 +1,28 @@
 {
  "from": "origin/main",
- "commit": "connector 3.15.0 (the college player rating explained: cbb_leaderboard, cbb_get_player_profile, instructions)",
+ "commit": "connector 3.16.0 (men's college basketball's Savant value is the player rating times playing time: cbb_ tool descriptions, instructions)",
  "public": {
   "tools": 97,
-  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
-  "instructions_sha256": "c17b8d9b03283e3b3819bd19df944c63b465f2c2bcec345a2212ba6e71bc5b88",
-  "upfront": 84508
+  "tools_sha256": "4d47a9d22eaa13e91cd3991866a0a937c4c20797698bf9ff0dfb4fd68a376d73",
+  "instructions_sha256": "5b5cdea24d49ad33012a0d6d9830b85b583028277dafbee327e56ad396fd6489",
+  "upfront": 84469
  },
  "key": {
   "tools": 98,
-  "tools_sha256": "994c81c7a6e5ff2bd552fe297c9a06cfe34a1956e0da37ba550ba7e0ecb9b353",
-  "instructions_sha256": "f55fb60cfeb571c1f9cad06419e43e0aa958f0255b49b34c067b4fb3733a14c9",
-  "upfront": 88472
+  "tools_sha256": "83ef87df21ee7ca081d67c593392e73bcde2b7fffe9b12a9ff8a1cc60b79e1d2",
+  "instructions_sha256": "58fd60c3ff9c4a7ad4adc49131ce0c916831cf24e7d65690dafc7542505050f9",
+  "upfront": 88433
  },
  "unknown": {
   "tools": 97,
-  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
-  "instructions_sha256": "64079c4ed65a26e10771eb7ecd0d4a156af910b84a698add786474d334988a8a",
-  "upfront": 84508
+  "tools_sha256": "4d47a9d22eaa13e91cd3991866a0a937c4c20797698bf9ff0dfb4fd68a376d73",
+  "instructions_sha256": "f06e5fae5cf657fb77de45a21091562a6b55370fe02015e40aa2c28dac9bce00",
+  "upfront": 84469
  },
  "unchecked": {
   "tools": 97,
-  "tools_sha256": "852601e4f5bb97b9280948c32302445ceda428ec43767fcaadf7ae9caae80210",
-  "instructions_sha256": "fb6dc79f45279444370afa62d5ef12c0f2124368791c404c6b162cb34c85b94f",
-  "upfront": 84508
+  "tools_sha256": "4d47a9d22eaa13e91cd3991866a0a937c4c20797698bf9ff0dfb4fd68a376d73",
+  "instructions_sha256": "7a4f424430dc6ddcf0259b329b71e9344797f20fd032b2737137a761804866c2",
+  "upfront": 84469
  }
 }

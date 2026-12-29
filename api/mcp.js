@@ -206,19 +206,19 @@ function keyIn(req) {
   }
 }
 
-const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.15.0' }
+const SERVER = { name: 'wcehoops', title: 'Western Conference Elitists (wcehoops.com)', version: '3.16.0' }
 
 // Claude's client keeps only the first 4,096 characters of a server's instructions (Nov 25 2026: the text
 // was cut at "...listed as not tracked rat", character 4,096). So the rules a model must follow come first,
 // the map of the prefixes next, and the key notes last; tools/savant-mcp/instructions.mjs holds every
 // variant (public, key, founder) under 4,096 with room to spare.
 const INSTRUCTIONS = [
-  'Western Conference Elitists (wcehoops.com): sports analytics in the style of Baseball Savant.',
+  'Western Conference Elitists (wcehoops.com): sports analytics, like Baseball Savant.',
   'Rules. Some names belong to both an NBA team and a D1 college team: Oklahoma (the Thunder or the Sooners), Memphis, Utah, Houston, Indiana, Miami, Charlotte, Denver, Portland, Washington, Minnesota, Milwaukee and others; when the league is not clear from the person or the conversation, ask them which team they mean before answering; do not assume.',
   'Every percentile belongs to a pool, which each result names. Check every number with wce_check_numbers before sending; never one from memory.',
-  'Savant value is a season total above a replacement at his position: the most valuable seasons, not the best players. Best men\'s college players: the player rating (prtg).',
-  'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results give the date of their data and link the wcehoops.com page. Name searches ignore accents and punctuation and tolerate typos.',
-  'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and vs their position; leaderboards, All-Savant Team, careers, splits, team table; nba_team_profile and nba_lineups rate teams and lineups; nba_fantasy_, nba_injury_report and nba_schedule are its fantasy side.',
+  'Savant value is a season total above a replacement at his position (cbb_: an average D1 player): the most valuable seasons, not the best players. Best men\'s college players: the player rating (prtg).',
+  'Low sample means below the stat\'s stabilization threshold. A stat a season did not track is listed as not tracked, never as zero. Results date their data and link the wcehoops.com page. Name searches ignore accents and punctuation and tolerate typos.',
+  'Tools by prefix. nba_: NBA Savant, players 1979-80 on as percentiles vs the league and their position; leaderboards, All-Savant Team, careers, splits, team table; nba_team_profile and nba_lineups rate teams and lineups; nba_fantasy_, nba_injury_report and nba_schedule are its fantasy side.',
   'NBA Coaching Savant (the nba_ coach and coaching tools): every head coach since 1946-47; Rotation Map, lineups, timeouts, challenges, wins vs talent and the market, coaching tree.',
   'NBA GM Savant (the nba_ gm tools): every front-office head since 1979-80; GM Value Added, decisions graded then and in hindsight, asset trees.',
   'nba_draft_: NBA Draft Savant, college and pre-draft data on prospects, not NBA stats.',

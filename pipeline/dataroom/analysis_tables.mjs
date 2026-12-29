@@ -27,6 +27,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import '../../public/savant-cbb.js'
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const PUB = path.join(ROOT, 'public')
@@ -165,7 +166,7 @@ async function readNbaStats(season, start) {
 // ---- college basketball ------------------------------------------------------------------------
 const cbbSeasons = () => seasonsIn('cbb/s')
 let cbbReg = null
-const registry = () => (cbbReg ||= Object.fromEntries(gz('cbb/registry.json.gz').stats.map((s) => [s.key, s])))
+const registry = () => (cbbReg ||= Object.fromEntries(globalThis.SavantCBB.withValueWords(gz('cbb/registry.json.gz')).stats.map((s) => [s.key, s])))
 
 async function readCbbSeasons(season, start) {
   const { CB } = await start()
@@ -180,7 +181,7 @@ async function readCbbSeasons(season, start) {
 }
 
 function readCbbStats(season) {
-  const d = gz(`cbb/s/${season}.json.gz`)
+  const d = globalThis.SavantCBB.withSeasonValue(gz(`cbb/s/${season}.json.gz`))   // Savant value as the page prints it; the file holds the older one
   const C = Object.fromEntries(d.cols.map((c, i) => [c, i]))
   const reg = registry()
   const columns = ['player_id', 'player', 'team_id', 'pos', 'qualified', 'stat', 'label', 'stat_group', 'unit', 'lower_better', 'raw', 'adjusted', 'sample', 'sample_of']
@@ -309,7 +310,7 @@ export const MORE = (start) => ({
   },
   'cbb.player_stats': {
     row: 'college player-season-stat (every CBB Savant card stat)',
-    note: 'One row per college player, season and stat: the raw value (garbage time out) and the opponent-adjusted value the page ranks by default, with the stat\'s sample. A stat whose unit is "per" is per possession: multiply by 70 for the per-70 number the page shows. No percentiles here: the cbb_ tools return the page\'s, each with its pool. A stat with no row was not tracked that season (box seasons have box stats only; lineup and shot-location stats start later) or has no value for him. stat keys: SELECT DISTINCT stat, label, stat_group, unit FROM cbb.player_stats WHERE season = \'2025-26\'.',
+    note: 'One row per college player, season and stat: the raw value (garbage time out) and the opponent-adjusted value the page ranks by default, with the stat\'s sample. A stat whose unit is "per" is per possession: multiply by 70 for the per-70 number the page shows. No percentiles here: the cbb_ tools return the page\'s, each with its pool. stat = \'value\' is Savant value, a season total over an average D1 player with every possession counted: raw only. A stat with no row was not tracked that season (box seasons have box stats only; lineup and shot-location stats start later) or has no value for him. stat keys: SELECT DISTINCT stat, label, stat_group, unit FROM cbb.player_stats WHERE season = \'2025-26\'.',
     sort: ['stat', 'team_id', 'player_id'],
     seasons: async () => cbbSeasons(),
     read: async (season) => readCbbStats(season),
