@@ -8,7 +8,7 @@
   if (typeof METRICS === 'undefined' || !window.SavantPaid) return;
   var SP = window.SavantPaid, MODEL = null, FORE, HOME, MARKET, SAL = {}, DONE = {}, VALUES = {}, CON = {};
   var open = false, drawn = null, arrive = false,      // arrive: a link straight to this tab, which on a phone starts at the tabs
-    UI = {inj: 'on', yr: '0', view: 'per', pool: 'peer', group: 'main', q: '', subs: {}, tab: 'deal', pick: null};
+    UI = {inj: 'on', yr: '0', pool: 'peer', group: 'main', q: '', subs: {}, tab: 'deal', pick: null};
   var MAIN = ['pts', 'reb75', 'ast75', 'stk75', 'mpg', 'tp3', 'bpm', 'vorp', 'ws48'];
   var KNOWN = ['pts', 'reb75', 'ast75', 'stl', 'blk', 'tp3', 'tp2', 'ft', 'mpg', 'potast', 'ppaint', 'bpm', 'vorp', 'ws48'];      // the stats a fan knows, for his highest and lowest
   var GROUPS = [['main', 'Main'], ['off', 'Offense'], ['reb', 'Rebounding'], ['def', 'Defense'], ['val', 'Impact'], ['ctx', 'Role and body']];
@@ -664,26 +664,25 @@
   }
   /* A stat that isn't a count (a height, a percentage, an average). Nothing to divide by dollars, so his pay is counted the other way: how far
      he is from what players paid like him usually have. "I'd like to be able to have the contract adjusted numbers for every single stat
-     available on his profile" (Adam, Dec 28, 2026). His regular stats show the number itself. */
-  function statRate(S, r, m, tagged) {
-    var all = tagged && UI.pool === 'league', x = SP.statFor(S, m, r.id, all);
+     available on his profile" (Adam, Dec 28, 2026). The number itself is on his Profile. */
+  function statRate(S, r, m) {
+    var all = UI.pool === 'league', x = SP.statFor(S, m, r.id, all);
     if (!x) return '';
-    var n = smpl(r.p, m.key, 'season'), thin = m.thr && n != null && n < m.thr, sp = SP.spec(m.key), his = esc(show(m, x.v, tagged ? null : x.peer));
-    var usual = x.usual == null ? '' : 'usually ' + esc(show(m, x.usual, null)), gap = tagged && usual;
-    var why = !tagged || !sp ? '' : sp.kind === 'same' ? 'The count behind it, ' + esc(SP.spec(sp.what).what) + ', has its own row per $1M. This one is a rate' : sp.kind === 'rate' ? esc(SP.WHY[sp.what]) : 'The league’s table behind this one is too incomplete this season to count from';
+    var n = smpl(r.p, m.key, 'season'), thin = m.thr && n != null && n < m.thr, sp = SP.spec(m.key), his = esc(show(m, x.v, null));
+    var usual = x.usual == null ? '' : 'usually ' + esc(show(m, x.usual, null)), gap = usual;
+    var why = !sp ? '' : sp.kind === 'same' ? 'The count behind it, ' + esc(SP.spec(sp.what).what) + ', has its own row per $1M. This one is a rate' : sp.kind === 'rate' ? esc(SP.WHY[sp.what]) : 'The league’s table behind this one is too incomplete this season to count from';
     var says = '<p>' + (gap ? 'He has <b>' + his + '</b>. ' : '') + (x.usual == null ? 'Too few players paid like him have this number to compare.' : 'The middle player of the ' + x.n + ' paid closest to him with this stat has ' + usual.slice(8) + '.')
       + (why ? ' ' + why + ', so it can’t be split by dollars. ' + (gap ? 'The big number is the gap between the two. ' : '') + 'The bar ranks him ' + (all ? 'against every qualified player on a full salary.' : 'against them.') : '')
       + (m.lower ? ' Lower is better, so the bar is flipped.' : '') + '</p><div class="pv-src">' + about(m.key) + '</div>';
     return row(m.key, m.label, gap ? his + ', ' + usual : usual, gap ? esc(apart(m, x.v, x.usual)) : his, bar(x.peer, {neutral: m.neutral, hatch: thin}), says);
   }
   function statRow(S, r, m) {
-    if (UI.view === 'rate') return statRate(S, r, m, false);
-    return (SP.counts(m.key) && statCount(S, r, m)) || (SP.spec(m.key) ? statRate(S, r, m, true) : '');
+    return (SP.counts(m.key) && statCount(S, r, m)) || (SP.spec(m.key) ? statRate(S, r, m) : '');
   }
   function list() { return METRICS.filter(function (m) { return !m.ct && !m.pv && SP.STATS[m.key]; }); }
 
   function best(S, r) {
-    if (UI.view === 'rate' || !S.ranks) return '';
+    if (!S.ranks) return '';
     var a = [];
     KNOWN.forEach(function (k) {
       var x = SP.statPer(S, k, r.id), p = x && x[UI.pool];
@@ -721,21 +720,19 @@
     var o = SP.peers(S, r.id), a = o.map(function (x) { return x.dollars; });
     var range = $M(Math.min.apply(null, a)) + ' to ' + $M(Math.max.apply(null, a));
     var few = body.indexOf('pv-bar un') >= 0 ? ' Striped bars: a small sample.' : '';
-    if (UI.view === 'rate') return 'His regular numbers, ranked against about 40 qualified players paid closest to him, ' + esc(S.season) + '.' + few;
     return 'Bar: percentile against ' + (UI.pool === 'peer' ? 'the ' + o.length + ' players paid closest to him, ' + range + ', ' + esc(S.season) + '.'
       : 'all ' + S.pool.length + ' full salaries, ' + esc(S.season) + '.') + few;
   }
   function poolMore(S, r, body) {
-    return UI.view === 'rate' || !r.gp || !S.ranks ? '' : 'The big number is how much each $1M bought.' + (UI.pool === 'league' ? ' Minimum and rookie deals fill the top because they cost so little.' : '') + (S.live ? ' This season only, with pay counted so far, so a cold start shows here.' : '')
+    return !r.gp || !S.ranks ? '' : 'The big number is how much each $1M bought.' + (UI.pool === 'league' ? ' Minimum and rookie deals fill the top because they cost so little.' : '') + (S.live ? ' This season only, with pay counted so far, so a cold start shows here.' : '')
       + (/<small>[^<]*usually/.test(body) ? ' Stats marked “usually” can’t be split by dollars, so the big number is how far he is from players paid like him.' : '');
   }
-  function heading() { return UI.view === 'rate' ? 'His stats, against players paid like him' : 'What each $1M buys'; }
   function statsCard(S, r) {
     var body = statsBody(S, r);
     if (!r.gp) return '<div class="pv-o2" id="pvStats">' + body + '</div>';
     var tell = poolMore(S, r, body);
-    return '<div class="pv-o2"><p class="pv-h4" id="pvHead">' + heading() + '</p><div class="pv-seg" role="group" aria-label="How to read the stats">' + seg('view', 'per', 'Per $1M paid') + seg('view', 'rate', 'His regular stats') + '</div>'
-      + '<div class="pv-seg pv-small" role="group" aria-label="Compare with" id="pvPool"' + (UI.view === 'rate' ? ' hidden' : '') + '>' + seg('pool', 'peer', 'Paid like him') + seg('pool', 'league', 'Whole league') + '</div>'
+    return '<div class="pv-o2"><p class="pv-h4" id="pvHead">What each $1M buys</p>'
+      + '<div class="pv-seg pv-small" role="group" aria-label="Compare with" id="pvPool">' + seg('pool', 'peer', 'Paid like him') + seg('pool', 'league', 'Whole league') + '</div>'
       + '<div class="pv-find"><input type="search" id="pvQ" placeholder="Find any stat" aria-label="Find any stat" autocomplete="off" value="' + esc(UI.q) + '"></div>'
       + '<div class="pv-chips" role="group" aria-label="Stat group">' + GROUPS.map(function (g) { return seg('group', g[0], g[1]); }).join('') + '</div>'
       + '<p class="pv-ln" id="pvPoolText">' + poolText(S, r, body) + '</p><div id="pvStats">' + body + '</div><p class="pv-ln" id="pvPoolMore">' + tell + '</p></div>';
@@ -803,7 +800,7 @@
     var p = S.price, T = MODEL.tested;
     if (!p || r.worth == null) return {deal: '', player: '', stats: '', league: ''};
     var wrap = function (key, h) { return part('how' + key, 'pv-how', 'How it is worked out', '', h); }, now = S.live && dealable(), stats_, player, deal;
-    stats_ = '<p><b>Per $1M.</b> Each stat is turned back into a season total and divided by his salary' + (S.live ? ', counting the part paid so far (' + r.g + ' of his team’s 82 games)' : '') + '. A height, a speed or an average can’t be divided that way, so his is set against what players paid like him usually have: the big number is the gap. Every stat on his Profile is here, one way or the other. “His regular stats” shows the number itself.</p>'
+    stats_ = '<p><b>Per $1M.</b> Each stat is turned back into a season total and divided by his salary' + (S.live ? ', counting the part paid so far (' + r.g + ' of his team’s 82 games)' : '') + '. A height, a speed or an average can’t be divided that way, so his is set against what players paid like him usually have: the big number is the gap. Every stat on his Profile is here, one way or the other. The numbers themselves are on his Profile.</p>'
       + '<p><b>Paid like him</b> means about 40 of the closest salaries, by ratio: more when salaries tie. The whole league means every salary of at least 0.77% of the cap, about a full season at the minimum.</p>';
     player = '<p><b>How good he is.</b> One rating, in two steps. It starts from his box score: BPM and Savant value, on offense and on defense, this season and his last three. Then it looks at every stretch he was on the floor, this season and the five before it (each one back counts half), and asks how far the score ran past what the box scores of all ten men said it should. He gets his share of that, held back until there are enough possessions to believe it. So a player gets no extra credit for good teammates, and nothing is counted twice. Luck comes out first: threes and free throws by either team, and half of how opponents happened to shoot on twos away from the rim, which a defense does little about. For a center it also counts how opponents shoot when he is the one defending, against how those same shooters usually do. The share of games he starts adds a little. How much offense and defense count was learned from what happened the season after, never from pay. Given who played, this came within ' + MODEL.mix.tested.teams.toFixed(1) + ' points per 100 possessions of a team’s margin the next season, against ' + MODEL.mix.tested.alone.toFixed(1) + ' for Savant value alone, and it was closer in ' + MODEL.mix.tested.better + ' of ' + MODEL.mix.tested.seasons + ' seasons. We tried all 196 stats we have, a separate rating for the best players, different weights at each position, curves, and machine learning on top of it. Shots defended, for centers, was the one that reliably helped. A player who changes teams is judged the same way, and those who left very good teams did no worse than the rest.</p><p><b>The likely range</b> holds 8 in 10 players: how far they have landed from this rating a season later, after taking out what luck alone would do. Two players whose ranges mostly overlap are close to even.</p>';
     deal = '<p><b>Worth</b> starts from the goal, which is a championship. His full season goes on a contender in place of a player any team can have for nothing. A quarter of the price is how much likelier a title gets: a great player gains there, because only five men play and nobody can put six good ones out there at once. The rest is wins, where every point costs the same. We tried each mix on ' + MODEL.free.games.toLocaleString('en-US') + ' playoff games, the champions and every team’s season since ' + esc(MODEL.priced_from) + '. A player who missed games gets the share of it he played.</p><p><b>The price</b> is a contender’s, and it is the same in every season: a sure title costs ' + Math.round(100 * MODEL.free.price) + '% of the cap. At that price the players of the three best teams of a season add up to the first apron on average, the line a contender can’t pass without losing some of the ways to add a player. It is not set so the league adds up to its pay, because part of every payroll goes to missed games and to minutes that don’t help. In ' + esc(S.season) + ' the league’s worth comes to ' + pc(S.all.reduce(function (t, x) { return t + (x.worth || 0); }, 0) / S.all.reduce(function (t, x) { return t + x.pay; }, 0)) + ' of its pay.</p><p><b>What a minute is worth</b> depends on who plays it. An average starter is ' + MODEL.free.points + ' points a game above a player any team can have for nothing, and anything from ' + MODEL.free.lo + ' to ' + MODEL.free.hi + ' does about as well. Contracts would put him 6 above, because teams pay for minutes whoever plays them, and bad teams most of all. Winning says he isn’t: 6 explains playoff games, champions and seasons less well. Under the average his minutes count for less and less, and from ' + MODEL.free.under + ' points per 100 under it for nothing. When 1,761 regulars sat out games since 2008-09, the men behind them played 1.2 per 100 under average. The 341 men signed for the minimum were expected at 1.5 under. And 2 under is what VORP calls a replacement. So one who is well under the average and plays 40 a night is worth little for it: his team does about as well without him.</p><p><b>Carrying the offense</b> adds ' + MODEL.free.load.toFixed(2) + ' of a point a game for each point his usage is over the average at his position, as far as he makes his shots: it fades as his true shooting falls under the average there and is gone three points under it. Using less costs nothing. Winning says it is small, and inside what winning allows we took what ' + MODEL.free.deals.toLocaleString('en-US') + ' contracts since 2006 suit best.</p><p><b>It is not what players sign for.</b> The average gap to a player’s next salary is ' + (100 * MODEL.free.miss).toFixed(1) + '% of the cap, against ' + (100 * MODEL.free.by_wins).toFixed(1) + '% for pricing by wins with teams’ own price for a minute. Teams pay average players in big minutes more than this, bad teams most of all.</p>';
@@ -911,8 +908,6 @@
     el.innerHTML = statsBody(S, r);
     if (!r.gp) return;
     by('pvPoolText').innerHTML = poolText(S, r, el.innerHTML); by('pvPoolMore').innerHTML = poolMore(S, r, el.innerHTML);
-    by('pvPool').hidden = UI.view === 'rate';
-    by('pvHead').textContent = heading();
     panel().querySelectorAll('[data-pv]').forEach(function (b) { b.setAttribute('aria-pressed', String(UI[b.dataset.pv] === b.dataset.v)); });
   }
   function mark() {
