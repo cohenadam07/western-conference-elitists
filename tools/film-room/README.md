@@ -23,14 +23,16 @@ the official full replay on YouTube. The page is `public/film-room.html`: not li
 
 ## A real game tagged by software (`/film-demo.html`)
 
-Dickinson at Gettysburg, women's Division III, Feb 7, 2017. The film is by Community Media of South Central PA, CC BY-ND 3.0, and
-plays whole and unchanged from the Internet Archive; the page only moves to each play. That licence covers the film, not the
+Two whole Division III games: Dickinson at Gettysburg, women, Feb 7, 2017 (`gettysburg-2017`), and Franklin & Marshall at Gettysburg,
+men, Feb 18, 2015 (`gettysburg-2015`, `?game=gettysburg-2015`). Both films are by Community Media of South Central PA, CC BY-ND 3.0, and
+play whole and unchanged from the Internet Archive; the page only moves to each play. That licence covers the film, not the
 schools' or players' own rights, so ask the station before showing it to buyers. Not linked, not indexed, not a release.
 
-- `games/gettysburg-2017/log.json` is the school's own play-by-play and box score (`open_game.py PAGE.html`, read by `align/sidearm.py`).
-- `games/gettysburg-2017/clips.json` is `align/lineup.py FILM log.json`. Nobody typed in or moved a time.
-- `open_game.py` builds `public/film-room/gettysburg-2017.json` and stops unless all 12 stats of all 18 players equal the box score.
-- **How close (Dec 29, 2026):** of 38 random shots compared with the film by eye, 36 were within about 2 seconds. In the other two the
+- `games/<id>/log.json` is the school's own play-by-play and box score (`open_game.py ID PAGE.html`, read by `align/sidearm.py`).
+- `games/<id>/clips.json` is `align/lineup.py FILM log.json`. Nobody typed in or moved a time.
+- `open_game.py` builds `public/film-room/<id>.json` and stops unless all 12 stats of every player equal the box score. To add a game, add it to
+  `GAMES` there and to `GAMES` in the page.
+- **How close, women's game (Dec 29, 2026; the men's is under "A score but no clock" below):** of 38 random shots compared with the film by eye, 36 were within about 2 seconds. In the other two the
   official log itself was 8 and 10 seconds off; one of them is now marked unsure, the other can't be told from the scoreboard.
   Of 12 random rebounds and turnovers, 9 were right, one was 3 seconds early and two could not be judged from the film.
 

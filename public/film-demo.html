@@ -23,6 +23,8 @@ header.top a{color:var(--hue);font-weight:600;text-decoration:none;font-size:14p
 h1{font:600 26px/1.15 var(--brand);margin:0}
 .game{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin:0 0 12px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
 .game p{margin:0;color:var(--muted);font-size:14px}
+.games{margin:0 0 10px}.games a{flex:1;min-height:44px;border-radius:6px;font-weight:600;font-size:14px;line-height:1.25;color:var(--text);text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 8px}
+.games a[aria-current]{background:var(--surface);box-shadow:0 1px 2px rgba(20,26,32,.16)}
 .left{display:contents}   /* so the player stays pinned while the numbers scroll under it */
 .film{position:sticky;top:0;z-index:5;background:var(--ground);margin:0 -16px;padding-bottom:8px}
 .screen{position:relative;aspect-ratio:16/9;background:#0B0E13}
@@ -57,7 +59,7 @@ h1{font:600 26px/1.15 var(--brand);margin:0}
 .clip{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:6px;min-height:48px;padding:8px 12px;margin-bottom:6px}
 .clip b{font:500 15px var(--fig);white-space:nowrap}.clip[aria-current=true]{border-color:var(--hue);box-shadow:inset 3px 0 0 var(--hue)}
 .clip:disabled{cursor:default;color:#6B717B}.clip .t{flex:1;min-width:0}.clip small{display:block;color:var(--muted);font-size:13px}
-.clip .n{font:500 13px var(--fig);color:var(--muted);width:58px;flex:none}
+.clip .n{font:500 13px var(--fig);color:var(--muted);width:66px;flex:none}
 .story{display:block;width:100%;text-align:left;padding:14px;min-height:72px}.story b{display:block;font:600 18px/1.25 var(--brand)}.story span{display:block;margin-top:4px;font-size:14px}.story small{display:block;margin-top:6px;color:var(--muted);font-size:13px}
 .story[aria-pressed=true]{border-color:var(--hue);box-shadow:inset 4px 0 0 var(--hue)}
 .lead{margin:0 0 12px;font-size:15px}
@@ -75,6 +77,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);mar
 <header class="top"><a href="/cbb-savant">WCE CBB Savant</a><span class="tag">Private demo</span></header>
 <wce-loading boot for="film-demo" label="Loading the film" kind="title court rows">Loading the film</wce-loading>
 <main id="app" hidden>
+ <nav class="team games" id="games" aria-label="Choose a game"></nav>
  <div class="game"><h1 id="score"></h1><p id="when"></p></div>
  <div class="cols">
   <div class="left">
@@ -96,11 +99,13 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);mar
 <script>
 (function(){
 'use strict';
+var GAMES=[['gettysburg-2017','Women, 2017'],['gettysburg-2015','Men, 2015']];
+var want=new URLSearchParams(location.search).get('game'),ID=GAMES.some(function(g){return g[0]===want;})?want:GAMES[0][0];
 var D,P,cur=0,list=[],filt=null,tab='tour',side=0,win=null;
 var $=function(id){return document.getElementById(id);},V=$('v');
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function mmss(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
-var Q=['','1st quarter','2nd quarter','3rd quarter','4th quarter'],film=function(p){return p.t!==undefined;};
+var N=['','1st','2nd','3rd','4th'],film=function(p){return p.t!==undefined;};
 var STAT={pts:['points',function(p,i){return p.p===i&&p.pts>0;}],fg:['shots',function(p,i){return p.p===i&&p.k==='fg';}],tp:['threes',function(p,i){return p.p===i&&p.v===3;}],
  ft:['free throws',function(p,i){return p.p===i&&p.k==='ft';}],reb:['rebounds',function(p,i){return p.p===i&&p.k==='reb';}],ast:['assists',function(p,i){return p.a===i;}],
  stl:['steals',function(p,i){return p.p===i&&p.k==='stl';}],blk:['blocks',function(p,i){return p.p===i&&p.k==='blk';}],tov:['turnovers',function(p,i){return p.p===i&&p.k==='tov';}]};
@@ -131,7 +136,7 @@ function show(){
   $('count').textContent=p&&film(p)?'Clip '+(on.indexOf(p)+1)+' of '+on.length:'Not on the film';
   $('prev').disabled=!list[step(cur,-1)];$('next').disabled=!list[step(cur,1)];
   if(!p)return;
-  $('desc').textContent=p.d;$('meta').textContent=Q[p.q]+', '+mmss(p.c)+' left. '+t[0][0]+' '+p.sc[0]+', '+t[1][0]+' '+p.sc[1]+'.';$('unsure').hidden=!film(p)||!!p.ok;
+  $('desc').textContent=p.d;$('meta').textContent=N[p.q]+(D.halves?' half, ':' quarter, ')+mmss(p.c)+' left. '+t[0][0]+' '+p.sc[0]+', '+t[1][0]+' '+p.sc[1]+'.';$('unsure').hidden=!film(p)||!!p.ok;
 }
 function press(id){return ' aria-pressed="'+(filt.id===id)+'"';}
 function men(){
@@ -142,10 +147,10 @@ function men(){
     return '<div class="card man"><h3><span class="num" style="background:'+D.teams[m[1]][2]+'">'+esc(m[0])+'</span>'+esc(m[2])+'<small>'+m[3]+' min</small></h3><div class="stats">'+c.map(function(x){return '<button data-stat="'+x[0]+'" data-man="'+i+'"'+press(x[0]+i)+(x[3]?'':' disabled')+' aria-label="'+esc(m[2]+', '+STAT[x[0]][0]+', '+x[2])+'"><b>'+x[2]+'</b><span>'+x[1]+'</span></button>';}).join('')+'</div></div>';}).join('');
 }
 function tour(){
-  return '<p class="lead">Software read the scoreboard in this film and matched it to the school\'s play-by-play. '+D.count[1]+' of '+D.count[0]+' plays have a clip, and no one typed in a time. Tap any number to watch the plays behind it.</p>'+D.tour.map(function(s,i){return '<button class="card story" data-story="'+i+'"'+press('t'+i)+'><b>'+esc(s.title)+'</b><span>'+esc(s.note)+'</span><small>'+s.plays.length+' clips</small></button>';}).join('');
+  return '<p class="lead">Software watched this film, read '+esc(D.read)+', and matched that to the school\'s play-by-play. '+D.count[1]+' of '+D.count[0]+' plays have a clip, and no one typed in a time. Tap any number to watch the plays behind it.</p>'+D.tour.map(function(s,i){return '<button class="card story" data-story="'+i+'"'+press('t'+i)+'><b>'+esc(s.title)+'</b><span>'+esc(s.note)+'</span><small>'+s.plays.length+' clips</small></button>';}).join('');
 }
 function clips(){
-  return (filt.id==='all'?'':'<button class="lnk" data-all>Show every play</button>')+list.map(function(p,i){return '<button class="clip" data-clip="'+i+'"'+(film(p)?'':' disabled')+(i===cur?' aria-current="true"':'')+'><span class="n">Q'+p.q+' '+mmss(p.c)+'</span><span class="t">'+esc(p.d)+(film(p)?p.ok?'':'<small>May start a few seconds off</small>':'<small>Not on the film</small>')+'</span>'+(p.pts?'<b>+'+p.pts+'</b>':'')+'</button>';}).join('');
+  return (filt.id==='all'?'':'<button class="lnk" data-all>Show every play</button>')+list.map(function(p,i){return '<button class="clip" data-clip="'+i+'"'+(film(p)?'':' disabled')+(i===cur?' aria-current="true"':'')+'><span class="n">'+(D.halves?'H':'Q')+p.q+' '+mmss(p.c)+'</span><span class="t">'+esc(p.d)+(film(p)?p.ok?'':'<small>May start a few seconds off</small>':'<small>Not on the film</small>')+'</span>'+(p.pts?'<b>+'+p.pts+'</b>':'')+'</button>';}).join('');
 }
 function draw(){
   document.querySelectorAll('[data-tab]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.tab===tab);if(b.dataset.tab==='clips')b.textContent='Clips ('+list.length+')';});
@@ -167,9 +172,10 @@ $('team').addEventListener('click',function(e){var b=e.target.closest('[data-sid
 document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;draw();}});
 $('prev').onclick=function(){play(step(cur,-1));};$('next').onclick=function(){play(step(cur,1));};
 
-(window.wceLoad?wceLoad.fetch:fetch)('/film-room/gettysburg-2017.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
+$('games').innerHTML=GAMES.map(function(g){return '<a href="?game='+g[0]+'"'+(g[0]===ID?' aria-current="page"':'')+'>'+g[1]+'</a>';}).join('');
+(window.wceLoad?wceLoad.fetch:fetch)('/film-room/'+ID+'.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
   D=d;P=d.plays;var t=D.teams,w=D.video;$('score').textContent=t[0][0]+' '+D.final[0]+', '+t[1][0]+' '+D.final[1];$('when').textContent=D.event+', '+D.date+'.';
-  $('foot').innerHTML='<p>Film: <a href="'+esc(w.page)+'" target="_blank" rel="noopener">Dickinson at Gettysburg</a> by '+esc(w.by)+', shared under <a href="'+esc(w.terms)+'" target="_blank" rel="noopener">'+esc(w.licence)+'</a>. It is the whole game, unchanged, played from the Internet Archive. Neither they, the teams nor the NCAA has any tie to WCE or this demo.</p><p>Plays and box score: <a href="'+esc(D.log)+'" target="_blank" rel="noopener">Gettysburg College Athletics</a>. Every stat here equals its official box score. Clip times come from software reading the scoreboard in the film; '+(D.count[1]-D.count[2])+' of '+D.count[1]+' are marked as possibly a few seconds off'+(D.count[0]>D.count[1]?', and '+(D.count[0]-D.count[1])+' plays are not on the film':'')+'.</p>';
+  $('foot').innerHTML='<p>Film: <a href="'+esc(w.page)+'" target="_blank" rel="noopener">'+esc(t[0][0]+' at '+t[1][0])+'</a> by '+esc(w.by)+', shared under <a href="'+esc(w.terms)+'" target="_blank" rel="noopener">'+esc(w.licence)+'</a>. It is the whole game, unchanged, played from the Internet Archive. Neither they, the teams nor the NCAA has any tie to WCE or this demo.</p><p>Plays and box score: <a href="'+esc(D.log)+'" target="_blank" rel="noopener">Gettysburg College Athletics</a>. Every stat here equals its official box score. Clip times come from software reading '+esc(D.read)+'; '+(D.count[1]-D.count[2])+' of '+D.count[1]+' are marked as possibly a few seconds off'+(D.count[0]>D.count[1]?', and '+(D.count[0]-D.count[1])+' plays are not on the film':'')+'.</p>';
   $('app').hidden=false;setFilter(everything(),false);V.src=w.src+'#t='+windowOf(list[cur])[0]; // opens on a picture of the first play, not a black box
   if(window.wceLoad)wceLoad.ready();
 }).catch(function(){if(window.wceLoad)wceLoad.fail('The film could not load. Try again in a minute.');});

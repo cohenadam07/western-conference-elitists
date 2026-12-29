@@ -100,12 +100,13 @@ test('the page stays private and leaves the YouTube player alone', () => {
 
 // The second demo: a real, openly licensed game that software tagged from its own film (open_game.py, align/).
 const o = JSON.parse(read('public/film-room/gettysburg-2017.json')), open = read('public/film-demo.html')
-const who = (name) => o.men.findIndex((m) => m[2] === name)
-const row = (i) => {
-  const mine = o.plays.filter((p) => p.p === i), k = (x) => mine.filter((p) => p.k === x), sum = (a, f) => a.reduce((n, p) => n + f(p), 0)
+const o2017 = o, o15 = JSON.parse(read('public/film-room/gettysburg-2015.json'))
+const who = (name, o_ = o) => o_.men.findIndex((m) => m[2] === name)
+const row = (i, o_ = o) => {
+  const mine = o_.plays.filter((p) => p.p === i), k = (x) => mine.filter((p) => p.k === x), sum = (a, f) => a.reduce((n, p) => n + f(p), 0)
   const fg = k('fg'), three = fg.filter((p) => p.v === 3), ft = k('ft')
   return [sum(mine, (p) => p.pts || 0), sum(fg, (p) => p.m), fg.length, sum(three, (p) => p.m), three.length, sum(ft, (p) => p.pts), sum(ft, (p) => p.fta),
-    k('reb').length, o.plays.filter((p) => p.a === i).length, k('stl').length, k('blk').length, k('tov').length]
+    k('reb').length, o_.plays.filter((p) => p.a === i).length, k('stl').length, k('blk').length, k('tov').length]
 }
 
 test('open game: three lines copied by hand from the official box score, then all 18 players', () => {
@@ -117,10 +118,19 @@ test('open game: three lines copied by hand from the official box score, then al
   assert.deepEqual(o.final, [58, 51])
 })
 
-test('open game: clips run forward, sit inside the film, and the page counts them honestly', () => {
+test('second open game: three lines copied by hand from its box score, then all 23 players', () => {
+  assert.deepEqual(row(who('Kevin Gladstone', o15), o15), [19, 8, 9, 1, 1, 2, 2, 3, 1, 1, 1, 0])
+  assert.deepEqual(row(who('Sean Gordon', o15), o15), [12, 5, 8, 2, 2, 0, 0, 5, 6, 2, 0, 3])
+  assert.deepEqual(row(who('Cedric Moune', o15), o15), [10, 3, 7, 0, 0, 4, 5, 7, 0, 2, 1, 2])
+  o15.men.forEach((m, i) => assert.deepEqual(row(i, o15), o15.box[i], m[2]))
+  for (const t of [0, 1]) assert.equal(o15.men.reduce((n, m, i) => n + (m[1] === t ? row(i, o15)[0] : 0), 0), o15.final[t])
+  assert.deepEqual([o15.final, o15.men.length], [[62, 76], 23])
+})
+
+for (const [o, end] of [[o2017, 4160], [o15, 4096]]) test(`${o.id}: clips run forward, sit inside the film, and the page counts them honestly`, () => {
   const film = o.plays.filter((p) => p.t !== undefined)
   assert.deepEqual(o.count, [o.plays.length, film.length, film.filter((p) => p.ok).length])
-  assert.ok(film.every((p) => p.t > 0 && p.t < 4160 && (p.u === undefined || p.u >= p.t)))
+  assert.ok(film.every((p) => p.t > 0 && p.t < end && (p.u === undefined || p.u >= p.t)))
   film.forEach((p, i) => assert.ok(!i || p.t >= film[i - 1].t - 20, `${p.d} is before the play ahead of it`))
   for (const s of o.tour) assert.ok(s.plays.length && s.plays.every((i) => o.plays[i].t !== undefined), s.title)
 })
@@ -132,6 +142,27 @@ test('open game: four plays land where the eye sees them, and a wrong log time i
   const at = (q, c, k) => o.plays.find((p) => p.q === q && p.c === c && p.k === k)
   for (const [q, c, seen] of SEEN) assert.ok(Math.abs(at(q, c, 'fg').t - seen) <= 2, `Q${q} ${c}: ${at(q, c, 'fg').t} against ${seen}`)
   assert.equal(at(4, 563, 'fg').ok, 0, 'a basket the score contradicts must not be called sure')
+})
+
+// The same by eye in the second game, on frames of the file the page plays.
+const SEEN15 = [[1, 442, 1131.6], [1, 215, 1491.3], [1, 20, 1789], [2, 411, 3269.8], [2, 244, 3560.1]]
+test('second open game: five baskets land where the eye sees them', () => {
+  for (const [q, c, seen] of SEEN15) {
+    const p = o15.plays.find((p) => p.q === q && p.c === c && p.k === 'fg' && p.m)
+    assert.ok(Math.abs(p.t - seen) <= 1.5, `${q} ${c}: ${p.t} against ${seen}`)
+  }
+})
+
+test('the page offers exactly the games it has data for, each credited', () => {
+  const ids = [...open.matchAll(/\['([a-z]+-\d{4})','/g)].map((m) => m[1])
+  assert.deepEqual(ids, ['gettysburg-2017', 'gettysburg-2015'])
+  for (const id of ids) {
+    const g = JSON.parse(read(`public/film-room/${id}.json`))
+    assert.equal(g.id, id)
+    assert.equal(g.video.licence, 'CC BY-ND 3.0')
+    assert.match(g.video.src, /^https:\/\/archive\.org\/download\//)
+    assert.doesNotMatch(JSON.stringify(g), /\u2014/)
+  }
 })
 
 test('open game: the page is private, credits the film and plays it unchanged', () => {
