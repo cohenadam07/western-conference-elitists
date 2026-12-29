@@ -334,7 +334,7 @@ function vPlayer(id,season,tab){
     var car=cs[id];if(!car)return {html:empty('No player with that id. Try the search above.'),cur:'leaders'};
     var rows=car.r,have=rows.map(function(r){return r.s;}),sn=season&&have.indexOf(season)>=0?season:have[have.length-1];
     var cr=rows.filter(function(r){return r.s===sn;})[0];
-    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;}),tab==='next'&&sn===IDX.current?NX('players').catch(function(){return null;}):null,tab==='next'&&sn===IDX.current?NX('translate').catch(function(){return null;}):null]).then(function(a){
+    return Promise.all([load('s/'+sn+'.json'),load('t/'+sn+'/'+cr.t+'.json'),loadCtx(sn,cr.t),loadCB('player-fits.json').catch(function(){return null;}),tab==='next'&&sn===IDX.current?NX('players').catch(function(){return null;}):null,tab==='next'&&sn===IDX.current?NX('translate').catch(function(){return null;}):null,tab==='shooting'&&sn===IDX.current?NX('shooters').catch(function(){return null;}):null]).then(function(a){
       var d=a[0],T=a[1],X=a[2],i=d.players.findIndex(function(p){return p[C.id]===id;}),p=d.players[i];S.lastP=id;S.lastT=p[C.team];
       var o={poolName:S.pool,adj:S.adj,gt:S.gt,per:S.per},R=statRows(d,i,o),pl=R.pts.pool,label=M.poolLabel(pl,p,{adj:S.adj,season:sn,conf:confName(p[C.conf],sn)});
       var skill=REG.stats.filter(function(s){return s.kind==='skill'&&s.group!=='Impact'&&R[s.key].tracked&&!R[s.key].low&&R[s.key].pct!=null&&!R[s.key].settling;}),top=skill.reduce(function(b,s){return !b||R[s.key].pct>R[b.key].pct?s:b;},null);
@@ -391,7 +391,7 @@ function vPlayer(id,season,tab){
       var defs=function(inner){return '<section class="card full"><div class="hd"><h2>What these numbers mean</h2></div><div class="exp">'+inner+'</div></section>';};
       O.over+=defs(REG.groups.map(function(g){return '<details><summary>'+esc(g)+'</summary>'+REG.stats.filter(function(s){return s.group===g;}).map(function(s){return '<div class="ex"><strong>'+esc(s.label)+'.</strong> '+esc(s.what)+'<div class="meta">Formula: '+esc(s.formula)+'. Source: '+esc(s.source)+'. From '+esc(s.start)+'.'+(s.k?' Settles around '+Math.round(s.k)+' '+esc(s.sample_unit||'')+'.':'')+(s.note?' '+esc(s.note):'')+'</div></div>';}).join('')+'</details>';}).join(''));
       if(ctx.indexOf('ctxg')>=0||ctx.indexOf('Shot clock')>=0)O.shoot+=defs('<details><summary>Shot charts, shot clock and clutch</summary>'+ctxExplain(['Shot chart','Shot areas','Shot clock (estimated)','Clutch','After own timeouts'])+'</details>');
-      h+=(tab==='next'?nextTab(a[4],a[5],p,d,i,sn):({'':O.over,shooting:O.shoot,games:O.games,career:O.career})[tab])+'</div>';
+      h+=(tab==='next'?nextTab(a[4],a[5],p,d,i,sn):({'':O.over,shooting:shotCard(a[6],id)+O.shoot,games:O.games,career:O.career})[tab])+'</div>';
       pending.push(function(){var el=$('#ptschart');if(el&&L.length)el.innerHTML=chartPts(L.filter(function(g){return g.min>0;}),Math.max(300,el.clientWidth));});
       return {html:h,cur:'leaders'};
     });
@@ -400,7 +400,7 @@ function vPlayer(id,season,tab){
 
 /* ---------- team ---------- */
 /* A team's page, the same way: how good, then who plays together, then how they play. */
-var TTABS=[['','Overview'],['lineups','Lineups'],['style','How they play']];
+var TTABS=[['','Overview'],['lineups','Lineups'],['style','How they play'],['build','Next season']];
 function vTeam(id,season,tab){
   if(!TTABS.some(function(t){return t[0]===tab;}))tab='';
   var sn=season||S.season;
@@ -419,7 +419,7 @@ function vTeam(id,season,tab){
     var PL=M.places(d);
     O.over+='@@MADE@@';
     O.over+='<div class="cols"><section class="card"><div class="hd"><h2>Roster</h2><span class="meta">By minutes. Player rating: how good he is per 100 possessions. Savant value: the points he added over an average D1 player, '+esc(sn)+'. The small number is his rank among all D1 players.</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Player</th><th class="hide-s">Pos</th><th class="r hide-s">Min</th><th class="r">Player rating</th><th class="r">Savant value</th></tr></thead><tbody>'+names.slice(0,13).map(function(n){var i=byId[n[0]],rr=i==null?null:ratingRank(d,i,'prtg'),q=i==null?null:PL(i).top,V=i==null?null:M.valueRank(d,i),no=function(x){return x?'<small>No. '+n0(x.rank)+'</small>':'';};return '<tr><td class="who">'+playerLink(n[0],n[1])+'<small>'+esc(n[3]||'')+'<span class="show-s">'+(n[2]?(n[3]?' · ':'')+esc(n[2]):'')+'</span></small></td><td class="pos hide-s">'+esc(n[2]||'')+'</td><td class="r hide-s">'+num(n[4],0)+'</td><td class="r val">'+(rr?'<b>'+esc(M.display(statOf('prtg'),d.values.prtg.r[i],S.per))+'</b>'+no(rr):'<span class="pos">—</span>')+'</td><td class="r val">'+(V?'<b>'+esc(M.display(statOf('value'),V.value,S.per))+'</b>'+no(q):'<span class="pos">—</span>')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
-    var res=T.results.slice(-10).reverse(),madeH=(a[7]?madeOf(a[7],r,names,sn):'')+needOf(a[10],a[11],r,sn)+portalOf(a[12],r,sn,d,byId),likeH=likeOf(a[9],a[8],r);
+    var res=T.results.slice(-10).reverse(),madeH=needOf(a[10],a[11],r,sn)+(a[7]?madeOf(a[7],r,names,sn):'')+portalOf(a[12],r,sn,d,byId),likeH=likeOf(a[9],a[8],r);
     O.over+='<section class="card"><div class="hd"><h2>Results</h2><span class="meta">Last '+res.length+' of '+T.results.length+' games'+short(T)+'</span></div><div class="twrap"><table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th class="r">Result</th></tr></thead><tbody>'+res.map(function(g){var w=g[5]>g[6];return '<tr><td class="num">'+dateShort(g[1])+'</td><td>'+(g[4]?'vs ':g[3]?'vs ':'at ')+teamLink(g[2])+(g[8]?'<span class="tag">Postseason</span>':'')+'</td><td class="r '+(w?'res-w':'res-l')+'">'+(w?'W ':'L ')+g[5]+'–'+g[6]+'</td></tr>';}).join('')+'</tbody></table></div></section></div>';
     // team tables
     var ff=function(k){var x=RK[k];return x&&x.rank?'<small class="rk">'+ord(x.rank)+'</small>':'';};
@@ -469,6 +469,7 @@ function vTeam(id,season,tab){
       O.units+=defs('Rotation map',['Rotation map']);
     }
     O.over=O.over.replace('@@MADE@@',function(){return madeH;});
+    if(tab==='build')return vBuild(r,sn,d,byId).then(function(b){return {html:h+b+'</div>',cur:'teams'};});
     h+=({'':O.over,lineups:O.units,style:O.style})[tab]+'</div>';
     return {html:h,cur:'teams'};
   });});

@@ -27,6 +27,7 @@
 | `05h-lists.js` | the tabs (`TABS`: every tab, the tabs inside it, each one's question, and `MOVED` for old addresses) and what the lists share: the menus, a player's row and his place on both lists, the sheet on how they differ; and `tuck`, which puts a card's small print behind an i on every page but Predictions |
 | `05i-teams.js` | the Teams tab: every team number (`TC`) and which tab shows it (`TV`) |
 | `05j-next.js` | March odds, Best games, NBA chances, a player's What's next tab, where a team's rating comes from, old-team twins and home court. Its files are `public/cbb/next/`, written by `research/cbb-next/pack.py` |
+| `05k-stakes.js` | Wins needed, Big games, Risers (freshmen, most improved, shooters), the portal class, the real three-point card and the roster builder (a team's Next season tab). Same folder of files |
 | *(theme)* `shared/sidebar.js` | the sidebar's collapse button, `[` shortcut and remembered state |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |

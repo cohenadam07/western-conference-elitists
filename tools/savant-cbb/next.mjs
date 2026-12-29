@@ -3,6 +3,7 @@
 // (page-src/05j-next.js and 05k-stakes.js, public/cbb/next/, research/cbb-next/).
 //
 //   node --test tools/savant-cbb/next.mjs        (part of check:savant-cbb)
+import { project as tested } from '../../research/cbb-next/roster/project.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -98,7 +99,7 @@ test('what a team is made of: its men add up to its rating, every season', () =>
     assert.ok(gaps.length > 300 && typical < 3.2, `${sn}: ${gaps.length} teams, typical gap ${typical.toFixed(2)}`)
   }
   const part = (sn, team, k) => read('next/made-' + sn).teams[team].at(-1)[k][1]
-  assert.equal(part('2023-24', '2509', 0), 13.7, 'Zach Edey, Purdue')
+  assert.equal(part('2023-24', '2509', 0), 13.8, 'Zach Edey, Purdue: by hand 13.7 on 40-minute games; overtime counted, 13.8')
   assert.equal(part('2025-26', '150', 0), 13.7, 'Cameron Boozer, Duke')
 })
 
@@ -126,10 +127,10 @@ test('wins needed: chances rise with wins, the two lines sit where the page says
 
 test('wins needed: the sentence for each kind of team', () => {
   const say = page('function winsSay(', '\nfunction needOf(', [], 'winsSay')(), txt = (t) => say(t, 'X').replace(/<\/?b>/g, '')
-  assert.equal(txt({ lo: 14, n50: 18, n90: 20 }), '18 wins makes X a coin flip. 20 makes it safe.')
+  assert.equal(txt({ lo: 14, n50: 18, n90: 20 }), '18 wins makes X at least a coin flip. 20 makes it safe.')
   assert.equal(txt({ lo: 14, n50: 14, n90: 14 }), 'Any likely finish gets X in.')
   assert.equal(txt({ lo: 14, n50: 14, n90: 17 }), 'Any likely finish makes X at least a coin flip. 17 wins makes it safe.')
-  assert.equal(txt({ lo: 14, n50: 24, n90: null }), '24 wins makes X a coin flip. No likely total makes it safe.')
+  assert.equal(txt({ lo: 14, n50: 24, n90: null }), '24 wins makes X at least a coin flip. No likely total makes it safe.')
   assert.match(txt({ lo: 5, n50: null, n90: null }), /have to win their league tournament/)
   assert.ok(html.includes('!t.in&&!t.pct.some('), 'a team that is not allowed in gets no card')
 })
@@ -177,7 +178,30 @@ test('portal: a school’s men add up to its class, and every man came from some
   }
 })
 
+test('real three-point percentage: inside its own range, nearer the country than his start, and never shown on too few tries', () => {
+  const D = read('next/shooters'), K = cols(D), L = D.players
+  for (const r of L) {
+    if (r[K.three_real] == null) { assert.ok(!(r[K.three_tries] >= D.floor.threes), r[0]); continue }
+    assert.ok(r[K.three_tries] >= D.floor.threes && r[K.three_made] <= r[K.three_tries], r[0]); assert.ok(r[K.three_low] < r[K.three_real] && r[K.three_real] < r[K.three_high], r[0]); assert.ok(r[K.three_real] > 25 && r[K.three_real] < 42, r[0])
+  }
+  const S = read('s/' + current), k = cols(S), of = (n) => L.find((r) => r[0] === S.players.find((p) => p[k.name] === n)[0]), x = (n) => { const r = of(n); return [r[K.three_made], r[K.three_tries], r[K.three_real]] }
+  assert.deepEqual([x('Paul McNeil Jr.'), x('Oziyah Sellers'), x('Tyler Lundblade')], [[63, 139, 39.9], [36, 63, 38.3], [17, 63, 39.2]])
+  const say = page('function shotSay(', '\nfunction vShots(', [], 'shotSay')()
+  assert.equal(say({ raw: 57.1, real: 38.2 }), 'Hot so far. Bet on 38% from here.'); assert.equal(say({ raw: 27, real: 39.2 }), 'Cold so far. Bet on 39% from here.'); assert.equal(say({ raw: 40, real: 39.8 }), 'About right so far. Bet on 40% from here.')
+})
+
+test('the roster builder does the same sums as the tested one, and 200 minutes are always shared out', () => {
+  const D = read('next/roster'), mine = page('function project(', '\nfunction rbFor(', [], 'project')(), ids = Object.keys(D.men), teams = Object.keys(D.teams)
+  let s = 7; const rnd = (n) => { s = (s * 16807) % 2147483647; return s % n }
+  for (let t = 0; t < 200; t++) {
+    const team = teams[rnd(teams.length)], men = [...new Set(Array.from({ length: rnd(15) }, () => ids[rnd(ids.length)]))], a = mine(D, team, men), b = tested(D, team, men)
+    near(a.net, b.net, 1e-6, team); near(a.lo, b.lo, 1e-6); near(a.hi, b.hi, 1e-6); assert.equal(a.open, b.open)
+    near(sum(a.men, (m) => m.share), 5, 1e-6); near(sum(a.men, (m) => m.part) + D.teams[team].b, a.net, 1e-6); assert.ok(a.men.every((m) => m.share <= D.cap + 1e-9))
+  }
+  assert.ok(ids.every((m) => D.teams[D.men[m][0]]), 'every man has a team that can be built'); assert.ok(html.includes('4 in 10 freshmen, sophomores and juniors'), 'never everyone back as a forecast')
+})
+
 test('the page says how far the data goes, and never calls an old season current', () => {
-  for (const f of ['march', 'wins', 'big-games', 'best-games', 'players', 'risers', 'portal']) assert.match(read('next/' + f).through, /^20\d\d-\d\d-\d\d$/, f)
+  for (const f of ['march', 'wins', 'big-games', 'best-games', 'players', 'risers', 'portal', 'shooters', 'roster']) assert.match(read('next/' + f).through, /^20\d\d-\d\d-\d\d$/, f)
   assert.ok(html.includes("if(sn!==IDX.current)return onlyNow("), 'What’s next is this season only')
 })

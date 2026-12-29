@@ -1030,17 +1030,36 @@ Tests, second calculations and what failed: `research/cbb-next/<study>/RESULTS.m
   recruit is worth); a team's Overview has wins needed, its biggest games left and its portal class. The three from the season odds share one set of runs.
   Dropped: a number for how much worse a team is without each man. A star's absence is worth about 2.5 points on average, and With / Without splits
   do not predict the next game he misses (r .01).
+- **One chance a game.** The season odds are run on the Predictions tab's own margin for every game (`predictions.Model`, called by
+  `next_march.known`), and a team's strength in a tournament is its rating plus the forecast's part for what the rating is made of. Before, the odds
+  had a plainer model (rating and an average home court), and the two parted by 10 points or more in 1.9% of games. On 31,713 games after Dec 29,
+  2017-18 to 2025-26, with weights from earlier seasons: where they were 8 or more points apart (1,697 games) the odds gave the side the forecast
+  liked more 51.7%, the forecast 61.6%, and it won 59.2%. The season odds themselves were as good either way over eight past seasons (Brier sums:
+  the field 224.5 and 224.5, league titles 184.1 old and 183.1 new). The gate stops a game more than 3 points from the Predictions tab.
+- **Real shooting** (`shooters`; study in `research/cbb-next/shooting`): what a man would make from three and at the line over many tries. His
+  makes, his earlier seasons and what shooters like him make, with an 80% range. None under the floor of tries the file names. On the page: Risers,
+  Shooters (best, due to cool, due to heat up; the last two at 40 tries or more) and a card on top of a player's Shooting tab.
+- **Roster builder** (`roster`; study in `research/cbb-next/roster`): every man's rating and minutes score for next season if he stays or moves, and
+  the weights that turn a roster into a team rating; `project.mjs` does the sum in the browser. Typical miss 4.80 from December, 4.55 from the
+  finished season (last season's rating, pulled in: 6.07 and 5.67), over 3,573 team seasons. The fit moves with the date: blending the two
+  neighboring cuts missed by 4.70 on Jan 20 where a fit of its own missed by 4.71. It does not say who will leave. On the page: a team's Next season
+  tab. It opens with everyone who has a year left and says that is a what-if. Recruits are left out: one freshman's effect failed the test.
+- **What a team is made of.** Returners, new transfers, freshmen and other newcomers (`oth`: junior college, Division II, abroad, or no earlier D1
+  season on file) count each man once and add to 100. A man's points use the portal file's share: D1 games, minutes over 40 a game.
+- **Most improved** has two ratings a season: without the recruiting part (`rating_last`, `rating_now`: what the gain is judged on) and as his page
+  shows it (`page_last`, `page_now`).
 - **How it is refreshed.** `college-basketball-next.yml` runs `pipeline/college/next_refresh.py` each morning (12:41 UTC, again at 15:11
   in case GitHub skips one), after the 10:29 rebuild and from the files it committed, plus ESPN's schedule. It rebuilds March odds
   (100,000 seasons, one fixed seed), wins above bubble, wins needed (`wins`) and biggest games (`big-games`) from those same seasons,
   best games, last five, NBA chances, next season, the translator's men, twins, freshmen and most improved (`risers`), the portal
-  (`portal`) and this season's `made-` file. Past seasons' `made-` files and `home` change once a year, with `research/cbb-next/pack.py`.
+  (`portal`) and this season's `made-` file. It also writes real shooting (`shooters`) and the roster
+  builder (`roster`). Past seasons' `made-` files change once a year (`next_refresh.py --made 2025-26`), and `home` with `research/cbb-next/pack.py`.
 - **Two more yearly files,** `freshmen-past` and `recruits`, once the season and the NBA's are over: `research/cbb-next/classes/make.py`
   (about 12 minutes; needs the working files of `future/` and `translate/`), then the `freshmen-past` and `recruits` lines of `pack2.py`.
   Move the years on first: the scripts in `classes/` name 2025, 2026 and 2026-27. `pack2.py` as a whole also writes the four daily
   files, so rerun the morning job after it.
 - **Nothing is fitted in the morning.** What finished seasons taught is in `pipeline/college/seed/next/`. Each fall, when `CURRENT` moves:
-  `python3 next_freeze.py S --work DIR` (about eight minutes, needs pyarrow and the network), then commit that folder. Until then the job stops
+  `python3 next_freeze.py S --work DIR` (about 15 minutes, needs pyarrow and the network), then commit that folder. Until then the job stops
   and says so. March: 2015-16 on, committee habits from every tournament on file. Game values: 2009-10 to 2020-21. Players and
   translator: every finished season since 2009-10. The player models are fitted at four points of a season and blended by date. So is
   the rating a man is on pace for and what a transfer will end on; what was expected of him in spring does not depend on the date.

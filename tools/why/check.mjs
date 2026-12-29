@@ -43,7 +43,7 @@ const STATS = {
 }
 /* icons that sit on a title or a legend, not on a stat */
 const PLACES = ['nba.allsavant', 'nba.settle', 'nba.projections', 'nfl.allsavant', 'nfl.settle', 'cbb.settle', 'cbb.predictions',
-  'cbb.march', 'cbb.game', 'cbb.nba', 'cbb.nextseason', 'cbb.translate', 'cbb.form', 'cbb.madeof', 'cbb.homecourt', 'cbb.wins', 'cbb.stakes', 'cbb.freshmen', 'cbb.improved', 'cbb.portal',
+  'cbb.march', 'cbb.game', 'cbb.nba', 'cbb.nextseason', 'cbb.translate', 'cbb.form', 'cbb.madeof', 'cbb.homecourt', 'cbb.wins', 'cbb.stakes', 'cbb.freshmen', 'cbb.improved', 'cbb.portal', 'cbb.real3', 'cbb.roster',
   'cfb.value', 'cfb.allsavant', 'cfb.heisman', 'cfb.power', 'cfb.playoff', 'cfb.resume', 'cfb.adjust', 'cfb.faced', 'cfb.settle', 'intl.team', 'intl.settle', 'draft.signals']
 const PAGES = { nba: ['public/basketball-savant.html', 'public/savant-fantasy.js'], nfl: ['public/football-savant.html'], cbb: ['public/college-basketball-savant.html'],
   cfb: ['public/college-football-savant.html'], intl: ['public/international-savant.html'], bcs: ['public/basketball-coaching-savant.html'], cbcs: ['public/college-basketball-coaching-savant.html'],

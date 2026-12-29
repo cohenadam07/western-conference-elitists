@@ -70,3 +70,33 @@ So 18 wins is a coin flip for Kentucky and 23 is one for VCU. **One win is worth
 **So: no "+40.2 with him, +X without".** A true number would be about 2 to 3 points for almost everyone's best man, with a range as wide as the number.
 **Limits.** Keeping only forecasts within 15 points was decided after a first look at all games; in all games later seasons are weaker still (.33 of worth, not .40). We do not know why a man was out. Opponent strength inside a man's game scores is that season's rating.
 **Article line:** "Your team lost its best player. How bad is it? About two and a half points a game."
+
+## After the change to one chance a game (Dec 29, 2026)
+
+The season odds now run on the Predictions tab's own margin for every game (see `march/RESULTS.md`). Both tests done again with the same scoring code, eight
+seasons, 10,000 runs each, settings from earlier seasons only, on the site's own simulator. Nothing was tuned. The old runs through the same code give the old numbers.
+
+**Wins needed.**
+
+| Finished | Old | New [95%, whole seasons] | We said, new |
+|---|---|---|---|
+| 2 under the 50% line | 22 of 95 = 23% | 18 of 90 = 20% [11, 32] | 22% |
+| 1 under | 31 of 91 = 34% | 35 of 99 = 35% [31, 40] | 39% |
+| **exactly on it** | 50 of 89 = 56% | **50 of 87 = 57% [50, 67]** | 64% |
+| 1 over | 70 of 82 = 85% | 77 of 87 = 89% [81, 95] | 84% |
+| 2 over | 65 of 69 = 94% | 54 of 57 = 95% [90, 99] | 92% |
+| **exactly on the 90% line** | 53 of 57 = 93% | **59 of 64 = 92% [86, 98]** | 94% |
+
+- Same league and same total in earlier seasons: +42% worse than ours, as before [26, 67]. The fitted line on record and league: +16%, as before [10, 22]. Ours better in 8 of 8
+  seasons against both. In leagues with three or more real hopes: +87% and +39% (were +94% and +42%).
+- Totals we gave 60% came in at 54% [46, 63] (was 50%): still a little high there. The rest: said 5 / 18 / 38 / 80 / 95%, was 4 / 16 / 41 / 84 / 91%.
+- League record on top of the total: still nothing (+.1% worse with it [-.5, .8]).
+
+**Biggest games.**
+- Did results move the truth as much as we said? 50,120 past team games: 1.05 for the field [.95, 1.15] (was 1.05 [.96, 1.14]); **.92 for the league [.85, .98]** (was .94 [.88, .99]), so
+  league swings are said about 8% too big.
+- Swing over 20 points: winners got in 67%, losers 48%, gap 19 points [14, 24], said 24 (was 19, said 23).
+- **Which of a team's own games matters is less sure than we thought:** .60 [.29, .96] (was 1.32 [.65, 1.97]). The differences are small, and what we say of them is likely too big. Do not sell the order.
+- **The typical bubble swing is still 15 points:** 14.8 for this season's 69 teams between 20 and 80%, from a smallest of 12.5 to a biggest of 17.6 (old runs, counted the same way: 63 teams,
+  15.3, from 13.1 to 18.2). In the eight past seasons 14.7, was 15.1.
+- Not done again: the week-later test and the separate simulator, which check the arithmetic and not the odds.

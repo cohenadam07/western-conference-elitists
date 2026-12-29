@@ -99,3 +99,24 @@ Run everything: `python3 make.py`. Data: Data Room tables, the site's own foreca
 
 **Names (preseason ranked, looks ordinary now):** Kentucky, Arkansas, Michigan, Alabama, Tennessee.
 **On a phone:** a myth list, one line each with a tiny bar and "no edge found"; the October poll card last.
+
+## After the change to one chance a game (Dec 29, 2026)
+
+The season odds now run on the Predictions tab's own margin for every game (`pipeline/college/next_march.py`), not on the rating and an average home court.
+The test above, done again: the same eight seasons, morning, baselines and scoring code, on the site's own simulator with 10,000 runs a season (4,000 above).
+Weights and errors come from seasons before the one tested; 2017-18 has two to learn from. The errors are measured on the same seasons as the weights, as they
+were above. What goes into the forecast was not chosen again season by season. Nothing was tuned. The old runs through the same code give the old numbers.
+
+| How much worse than ours (Brier) | Rating rank, old | new | Rating rank + league, old | new | AP poll, old | new | AP + record + league, old | new |
+|---|---|---|---|---|---|---|---|---|
+| In the field | +15% | +15% [13, 17] | +7% | **+7% [6, 9]** | +27% | **+27% [24, 31]** | +22% | +22% [19, 26] |
+| League tournament title | +21% | +22% [20, 24] | +3% | +4% [2, 5] | +24% | +25% [21, 28] | +19% | +19% [15, 24] |
+| Sweet 16 | +2% | +3% [-1, 7] | +4% | +5% [-.1, 10] | +11% | +12% [5, 17] | +12% | +13% [5, 20] |
+| Final Four | +6% | +8% [1, 15] | +3% | +5% [0, 9] | +4% | +6% [-.4, 14] | +6% | +8% [1, 17] |
+| National title | +9% | +12% [-5, 26] | +11% | +14% [-10, 33] | +7% | +9% [2, 17] | +8% | +11% [6, 16] |
+
+- **The field, said and happened, new:** 9 / 8, 21 / 22, 39 / 43, 61 / 63, 77 / 68, 90 / 95, 99 / 98%. Old: 9 / 8, 21 / 20, 39 / 44, 59 / 65, 77 / 70, 90 / 93, 99 / 99%.
+  The 77% group (80 team seasons) still comes in low.
+- **As good as before, not better:** Brier a season 28.10 old, 28.08 new for the field; 23.01 and 22.85 for league titles. Field right: 379 and 382 of 544. Wins miss by 2.4 both times.
+- **Sweet 16 on: still level with a good rating.** Ours is ahead in every row, a little more than before, but against the two rating baselines the intervals for the Sweet 16 and the title include no
+  difference. For the Final Four the interval is above zero against the rating alone and starts at zero with the league added. That is 32 teams in eight seasons: claim calibration only.

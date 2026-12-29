@@ -21,7 +21,7 @@
 .ap .card .ctrls.trc{display:block}
 .mo,.tw{list-style:none;margin:6px 0 10px;padding:0}
 .mo li{display:grid;grid-template-columns:190px minmax(0,1fr) 52px;gap:14px;align-items:center;min-height:42px}
-.mo a{color:inherit;font-weight:600;line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo a{display:flex;align-items:center;min-height:40px;color:inherit;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .mo i{height:20px}.mo b{display:block;height:100%;border-radius:6px;background:var(--hi)}.mo b.dn{background:var(--lo)}
 .mo .oth{color:var(--muted)}.mo .oth b{opacity:.45}
 .mo strong{text-align:right;font-variant-numeric:tabular-nums}

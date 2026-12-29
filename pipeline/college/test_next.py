@@ -1,7 +1,7 @@
 """test_next.py: the morning rebuild of March odds, wins needed, best games and the rest (next_refresh.py). The odds add up, the same inputs give the
 same bytes, and the gate stops what it should and then writes nothing.
 
-    python3 test_next.py        about two minutes, committed files only; the rest of the season is made up here, nothing is written
+    python3 test_next.py        about three minutes, committed files only; the rest of the season is made up here, nothing is written
 """
 import copy
 import datetime as dt
@@ -46,6 +46,7 @@ class Morning(unittest.TestCase):
         cls.docs, cls.held = N.build(D.NOW, TODAY, cls.sched, sims=600)
         now, N.D.logs = D.logs, LOGS                              # a team's men are weighed against today's rating, so on today's games
         cls.docs["made"] = N.made(D.NOW, *N.roster(D.NOW))
+        cls.docs["portal"] = dict(N.K.docs(D.NOW, D.logs(D.NOW).date.max().date().isoformat())["portal"], through=cls.here["through"])
         N.D.logs = now
 
     def bad(self, change, old=None, sched=None, today=TODAY):
@@ -72,9 +73,10 @@ class Morning(unittest.TestCase):
 
     def test_same_inputs_same_bytes(self):
         games, _ = M.coming(self.sched, D.NOW, str(TODAY))
-        again = M.docs(D.NOW, str(TODAY), games, sims=600) | N.K.docs(D.NOW, self.here["through"])
+        day = self.here["through"]
+        again = M.docs(D.NOW, str(TODAY), games, sims=600) | {"risers": N.K.docs(D.NOW, day)["risers"]} | N.S.docs(D.NOW, day) | N.R.docs(D.NOW, day)
         self.assertEqual({k: D.pack(v) for k, v in again.items()}, {k: D.pack(self.docs[k]) for k in again})
-        self.assertEqual(set(again), {"march", "wins", "big-games", "risers", "portal"})
+        self.assertEqual(set(again), {"march", "wins", "big-games", "risers", "shooters", "roster"})
         self.assertEqual(D.pack(N.twins(D.NOW, N.roster(D.NOW)[0])), D.pack(self.docs["twins"]))
 
     def test_odds_that_do_not_add_up(self):
@@ -177,6 +179,29 @@ class Morning(unittest.TestCase):
         self.stops(lambda n: next(v for v in n["big-games"]["teams"].values() if v)[0].__setitem__(5, 0.0), "own list")
         self.stops(lambda n: None, "the week is", today=TODAY + dt.timedelta(1))
 
+    def test_one_chance_a_game(self):
+        """Biggest games and the Predictions tab name the same game: one chance."""
+        b = self.docs["big-games"]
+        r = dict(zip(b["cols"], b["field"][0]))
+        say = lambda by, day: N.gate(self.docs, {}, dict(self.here, said=dict(through=day, win={r["gid"]: r["home_win"] + by})), self.sched, TODAY)     # noqa: E731
+        self.assertEqual(say(.4, b["through"]), [])
+        self.assertTrue(any("another chance than on the Predictions tab" in w for w in say(10, b["through"])))
+        self.assertEqual(say(10, f"{Y}-12-01"), [], "one of the two is a night behind")
+
+    def test_odds_and_predictions_are_one_model(self):
+        """The odds are run on the Predictions tab's own chance for every game."""
+        import predictions as PR
+        gm, lg = D.F.games(D.NOW), D.F.logs(D.NOW)                             # its files, cut on the same day as this one's
+        S = D.F.Season(D.NOW, gm=gm[gm.date < str(TODAY)].reset_index(drop=True), lg=lg[lg.date < str(TODAY)].reset_index(drop=True))
+        games, _ = M.coming(self.sched, D.NOW, str(TODAY))
+        said = PR.Model(D.NOW, TODAY, S=S).predict(games.assign(gid=games.gid.astype(str)).to_dict("records"))
+        b = self.docs["big-games"]
+        rows = [dict(zip(b["cols"], r)) for k in ("field", "league") for r in b[k]]
+        self.assertGreater(len(rows), 10)
+        off = np.abs([r["home_win"] - said[r["gid"]]["w"] for r in rows])       # 600 runs: a coin flip is off by 1.6 points on average, 2.0 its standard error
+        self.assertLess(off.mean(), 2.2)
+        self.assertLess(off.max(), 8.2)
+
     def test_one_game_by_hand(self):
         """Two teams, one game, no ties to anyone: the swing is the whole difference between winning and losing it."""
         o = pd.DataFrame(dict(inn=[.5, .3], cfirst=[0., 0.]), index=["a", "b"])
@@ -193,6 +218,7 @@ class Morning(unittest.TestCase):
         self.stops(one("fresh", "savant_value", lambda v: -50.0), "freshmen are out of order")
         self.stops(one("improved", "rating_expected", lambda v: v + 1), "not his pace less")
         self.stops(one("improved", "minutes_pct", lambda v: 12.0), "hardly play")
+        self.stops(one("improved", "page_now", lambda v: v + .2), "not the one on his page")
         self.stops(lambda n: n["risers"]["improved"].update(of=300), "men in improved, down from")
 
         def shuffled(n):
@@ -213,6 +239,84 @@ class Morning(unittest.TestCase):
                     if s in v:
                         v[s].update(pace=v[s]["pace"] + 2, gain=v[s]["gain"] + 2)
         self.stops(faster, "average school's pace moved")
+        self.stops(lambda n: n["made"]["teams"][t][-1][-1].__setitem__(-1, 40.0) or [m.__setitem__(1, m[1] + .2) for m in n["made"]["teams"][t][-1]], "add other points than on their team's page")
+
+    def test_everyone_on_a_team_is_counted_once(self):
+        cols = self.docs["made"]["cols"]
+        at = cols.index("new_tr")
+        t = next(t for t, r in self.docs["made"]["teams"].items() if r[at])
+        self.stops(lambda n: n["made"]["teams"][t].__setitem__(at, n["made"]["teams"][t][at] + 5), "are not all its minutes")
+
+    def test_shooters(self):
+        at = self.docs["shooters"]["cols"].index
+
+        def one(c, f, row=0):
+            return lambda n: n["shooters"]["players"][row].__setitem__(at(c), f(n["shooters"]["players"][row][at(c)]))
+
+        def every(c, by):
+            def change(n):
+                for r in n["shooters"]["players"]:
+                    r[at(c)] = None if r[at(c)] is None else round(r[at(c)] + by, 1)
+            return change
+        self.stops(one("three_made", lambda v: v + 1), "three makes and tries differ")
+        self.stops(one("ft_tries", lambda v: v + 1), "ft makes and tries differ")
+        self.stops(one("three_real", lambda v: None), "none on enough")
+        self.stops(one("three_low", lambda v: 60.0), "outside its own")
+        self.stops(one("id", lambda v: "nobody"), "not in this season's file")
+        self.stops(lambda n: n["shooters"]["players"].reverse(), "out of order")
+        self.stops(lambda n: n["shooters"].update(players=n["shooters"]["players"][:2000]), "men, down from")
+        self.stops(lambda n: n["shooters"]["league"].update(threes=52), "country's percentages")
+        for c, by in (("three", .8), ("ft", 2)):
+            def change(n):
+                for k in ("real", "low", "high"):
+                    every(f"{c}_{k}", by)(n)                                    # noqa: B023
+            self.stops(change, f"{c} percentages moved")
+
+    def test_real_shooting_by_hand(self):
+        """Four men's threes added up from their game lines: this season's, .83 of last season's, .65 of the two before, and 567 tries as a man like him."""
+        doc, w = self.docs["shooters"], D.frozen("shooters")["threes"]
+        self.assertEqual([round(w[k], 2) for k in ("last", "older")] + [round(w["usual_tries"])], [.83, .65, 567])
+        rows, who = {r[0]: dict(zip(doc["cols"], r)) for r in doc["players"]}, D.players(D.NOW).set_index("name").id
+        d1 = lambda s: D.logs(s)[lambda x: x.non_d1 == 0]                      # noqa: E731
+        now = d1(D.NOW)
+        now = now.fg3m.sum() / now.fg3a.sum()
+        for name in ("Paul McNeil Jr.", "Tyler Lundblade", "Dallin Hall", "Bruce Branch III"):
+            i = who[name]
+            r = rows[i]
+            m, n = r["three_made"] + w["usual_tries"] * r["three_usual_for_him"] / 100, r["three_tries"] + w["usual_tries"]
+            for back, k in ((1, w["last"]), (2, w["older"]), (3, w["older"])):
+                g = d1(f"{Y - back}-{str(Y - back + 1)[2:]}")
+                his, all3 = g[g.player_id == i], g.fg3m.sum() / g.fg3a.sum()
+                m, n = m + k * (his.fg3m.sum() + his.fg3a.sum() * (now - all3)), n + k * his.fg3a.sum()
+            self.assertAlmostEqual(100 * m / n, r["three_real"], delta=.11, msg=name)
+
+    def test_a_roster_by_hand(self):
+        """Ten men with the same minutes score play 20 minutes each, half a share."""
+        men = {str(i): ["a", "So", 2.0 if i < 5 else 0.0, 0.0, 0, 0, 0, 0] for i in range(9)}
+        men["new"] = ["b", "Jr", 9.0, 5.0, 1.0, 2.0, 0.0, 0.0]                 # his numbers for staying are not used
+        d = dict(teams=dict(a=dict(p=10, c=2, b=1.0)), men=men, conf=[.5, 0.0], fill=dict(n=10, r=[0, 0], z=[0, 0]), cap=.95, b=1.2)
+        # he brings 1 + 2 x 1 + .5 x .2 = 3.1. The rest 10. 1 + 1.2 x .5 x 13.1 = 8.86
+        self.assertAlmostEqual(N.R.project(d, "a", men), 8.86, places=6)
+        self.assertAlmostEqual(N.R.project(d, "a", [m for m in men if m != "new"]), 7.0, places=6, msg="an open spot worth nothing")
+
+    def test_roster(self):
+        men = self.docs["roster"]["men"]
+        i, stay = next(iter(men)), 2 + N.R.KNOWN.index("stay_r")
+        self.stops(lambda n: n["roster"]["men"].update(nobody=men[i]), "not in this season's file")
+        self.stops(lambda n: n["roster"]["men"][i].__setitem__(stay, 90.0), "out of range")
+        self.stops(lambda n: n["roster"]["teams"].popitem(), "a team missing")
+        self.stops(lambda n: n["roster"].update(b=2.0), "weights are out of range")
+        self.stops(lambda n: n["roster"].update(men=dict(list(men.items())[:3600])), "men, down from")
+
+        def better(n):
+            for r in n["roster"]["men"].values():
+                r[stay] += .6
+        self.stops(better, "stay_r moved")
+
+        def swapped(n):
+            t = n["roster"]["teams"]
+            n["roster"]["teams"] = dict(zip(t, [dict(v) for v in reversed(list(t.values()))]))
+        self.stops(swapped, "strengths are not the site's")
 
     def test_best_games(self):
         self.stops(lambda n: n["best-games"]["season"].reverse(), "season is short, out of order")
@@ -224,7 +328,7 @@ class Morning(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             N.build = lambda *a: (copy.deepcopy(self.docs), None)
             try:
-                self.assertIn("10 files", N.run(D.NOW, TODAY, sched, t))
+                self.assertIn("12 files", N.run(D.NOW, TODAY, sched, t))
                 was = {f: open(os.path.join(t, f), "rb").read() for f in sorted(os.listdir(t))}
                 self.assertEqual(sorted(was), sorted(N.name(f, D.NOW) for f in self.docs))
                 broken = copy.deepcopy(self.docs)
@@ -245,9 +349,10 @@ class Morning(unittest.TestCase):
         played = dict(x, gid=D.games(D.NOW).gid.iloc[-1])
         games, first = M.coming(self.sched + [played], D.NOW, str(TODAY))
         self.assertEqual((first, played["gid"] in set(games.gid)), (f"{Y + 1}-02-27", False), "still held once the site has it")
-        names = [(N.M, "docs"), (N.K, "docs"), (N, "headed"), (N, "translate"), (N, "twins")]           # only which files are made is asked here
+        names = [(N.M, "docs"), (N.K, "docs"), (N.R, "docs"), (N.S, "docs"), (N, "headed"), (N, "translate"), (N, "twins")]           # only which files are made is asked here
         real = [getattr(m, k) for m, k in names]
         N.M.docs, N.K.docs = lambda *a, **k: {"march": {}, "wins": {}, "big-games": {}}, lambda *a: {"portal": {}}
+        N.R.docs = N.S.docs = lambda *a: {}
         N.headed = N.translate = N.twins = lambda *a: {}
         try:
             self.assertIn("march", N.build(D.NOW, dt.date(Y + 1, 2, 26), self.sched + [x])[0])

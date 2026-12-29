@@ -5,7 +5,7 @@ portal files). The study: research/cbb-next/classes/RESULTS.md.
 Two things here are guesses, and what they learned is in seed/next/classes.json.gz (next_freeze.py): the rating a man is on pace for
 (his box line so far, by a fit on past seasons cut at the same day, next_players.CUTS), and what was expected of him before the
 season (his last lines, who he is and where he went). Nothing is fitted here. "Rating" without "player" leaves out the credit a
-thin-sample recruit gets for his ranking, as Savant value does.
+thin-sample recruit gets for his ranking, as Savant value does; page_last and page_now are the player ratings his page shows.
 """
 import functools
 
@@ -20,7 +20,7 @@ PACE = ["z_" + k for k in P.FEATS] + ["z_str_", "z_opp", "z_share", "z_start", "
 POS, GRADE = ("Wing", "Forward", "Center"), {"Fr": 0, "So": 1, "Jr": 2, "Sr": 3, "Gr": 4}
 REGULAR, BEFORE = .4, 300            # most improved: his share of the minutes now, and his minutes last season
 FRESH = ["id", "team", "recruit_rank", "class_rank", "savant_value", "player_rating", "minutes_pct", "rating_pace", "best_season_rank", "best_season_value", "best_season", "nba"]
-IMPROVED = ["id", "old_team", "team", "rating_last", "minutes_pct_last", "rating_expected", "rating_now", "minutes_pct", "rating_pace", "gain_over_expected", "ppg_last", "ppg"]
+IMPROVED = ["id", "old_team", "team", "rating_last", "minutes_pct_last", "rating_expected", "rating_now", "minutes_pct", "rating_pace", "gain_over_expected", "ppg_last", "ppg", "page_last", "page_now"]
 MOVED = ["id", "from_team", "old_minutes_pct", "old_rating", "old_points", "expected_points", "minutes_pct", "rating", "points"]
 
 
@@ -105,15 +105,23 @@ def finish_x(pace, share, spring):
     return np.column_stack([np.ones(len(pace)), (pace * share).fillna(0), share.fillna(0), spring]).astype(float)
 
 
-def paces(season, through, spring):
-    """{man: the rating he will end on}, and the points each of spring's men will have added; both weighted between two cuts by the date."""
-    rate, points = 0, 0
+@functools.lru_cache(2)
+def so_far(season, through):
+    """[(cut, weight, each man's line so far with the rating he is on pace for, now, by that cut's weights)] for the cuts that speak for a day."""
+    out = []
     for c, w in P.between(season, through):
         z, m = D.frozen("players")["cuts"][c], D.frozen("classes")["cuts"][c]
         a = pace_table(P.lines(season, None, z["prior"])[0], P.bios([s for s in D.SEASONS if s <= season][-7:]), z["z_ht"]).set_index("player_id")
-        now = pd.Series(P.line(a, dict(m["pace"], x=PACE)), a.index)
-        rate = rate + w * now
-        points = points + w * finish_x(now.reindex(spring.index), a.share.reindex(spring.index), spring) @ np.array(m["finish"])
+        out.append((c, w, a.assign(now=P.line(a, dict(m["pace"], x=PACE)))[["mins", "share", "now"]]))
+    return out
+
+
+def paces(season, through, spring):
+    """{man: the rating he will end on}, and the points each of spring's men will have added; both weighted between two cuts by the date."""
+    rate, points = 0, 0
+    for c, w, a in so_far(season, through):
+        rate = rate + w * a.now
+        points = points + w * finish_x(a.now.reindex(spring.index), a.share.reindex(spring.index), spring) @ np.array(D.frozen("classes")["cuts"][c]["finish"])
     return rate, pd.Series(points, spring.index)
 
 
@@ -144,7 +152,7 @@ def risers(season, through, now, d, rate, m):
     b["want"], b["pace"] = expected(b, m["rate"], "rate", "poss"), b.id.map(rate)
     b["gain"] = b.pace - b.want
     b = b[(b.share1 >= REGULAR) & b.gain.notna()]
-    top = [[r.id, r.team, r.team1, num(r.rate), whole(100 * r.share), num(r.want), num(r.rate1), whole(100 * r.share1), num(r.pace), num(r.gain), num(r.ppg), num(r.ppg1)]
+    top = [[r.id, r.team, r.team1, num(r.rate), whole(100 * r.share), num(r.want), num(r.rate1), whole(100 * r.share1), num(r.pace), num(r.gain), num(r.ppg), num(r.ppg1), num(r.prtg), num(r.prtg1)]
            for r in b.sort_values(["gain", "id"], ascending=[False, True]).head(100).itertuples()]
     return dict(season=season, through=through, fresh=dict(cols=FRESH, of=int(((now.cls == "Fr") & ~now.id.isin(first)).sum()), players=fresh), improved=dict(cols=IMPROVED, of=len(b), players=top))
 

@@ -15,6 +15,15 @@
 .gt .tm b,.gt .tm small{display:block}.gt .tm b{font-size:16px}.gt .tm small{font-size:13px;color:var(--muted)}
 .rw th.r{width:150px}
 .ptc{margin-bottom:16px}
+/* the roster builder */
+.rbq{display:block;margin:16px 0 0}.rbq input{width:100%;height:46px;padding:0 18px;border:1px solid var(--line2);border-radius:99px;background:rgba(255,255,255,.7);font:inherit;font-size:16px;color:var(--text)}
+.rbr{display:grid;gap:4px;margin:6px 0 0}.rbr button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:6px 16px;border-radius:14px;background:rgba(28,78,134,.08);cursor:pointer}
+.rbr small{color:var(--muted);font-size:13px;text-align:right}.rbr button:focus-visible,.rb button:focus-visible{outline:2px solid var(--lo);outline-offset:2px}
+.rbh{margin:20px 0 0;font-size:15px}.rbt{display:flex;justify-content:flex-end;gap:16px;font-size:12.5px;color:var(--muted)}
+.rb{list-style:none;margin:4px 0 12px;padding:0}.rb li{display:grid;grid-template-columns:minmax(0,1fr) 64px 58px;gap:10px;align-items:center;min-height:56px;border-top:1px solid var(--line2);color:var(--muted)}
+.rb button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:54px;cursor:pointer}.rb button>i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:8px;border:2px solid var(--line2);font-style:normal;font-weight:700;color:#fff}
+.rb .on button>i{background:var(--lo);border-color:var(--lo)}.rb b,.rb small{display:block}.rb small{font-size:13px;line-height:1.3;color:var(--muted)}.rb .on b,.rb .on strong,.rb .on>span{color:var(--text)}
+.rb li>span,.rb li>strong{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:760px){
   .gt{grid-template-columns:minmax(0,1fr) 42px 50px 50px;gap:8px}.gt .hc{min-width:48px}.gt .tm{gap:9px}.gt .tm b{font-size:15px;line-height:1.2}
   .rw th.r{width:96px;white-space:normal;line-height:1.2}

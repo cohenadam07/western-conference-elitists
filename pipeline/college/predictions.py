@@ -100,11 +100,12 @@ def schedule(today):
 
 # ---------- the model, as of now ----------
 class Model:
-    """forecast.py with every final in. predict() is the one path to a prediction, the page's and the checks'."""
+    """forecast.py with every final in. predict() is the one path to a prediction, the page's, the checks' and March odds'.
+    S: a season already loaded, to leave out the games after a day."""
 
-    def __init__(self, season, today, fc=None):
+    def __init__(self, season, today, fc=None, S=None):
         self.season, self.L = season, F.model(season)
-        self.S = F.Season(season, fc=fc)
+        self.S = S or F.Season(season, fc=fc)
         self.gm = self.S.gm
         self.T = {str(t["id"]): t for t in F.rd("cbb", "teams", season)["teams"]}
         prior = self.S.prior("9999")            # every man who has played

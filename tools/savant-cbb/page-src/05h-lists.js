@@ -9,7 +9,7 @@ var TABS={
     ['leaders','Every stat','Who leads in what?','Pick any stat and see who’s on top.','Who led in what?','Pick any stat and see who was on top.'],
     ['best-games','Best games','Who had the best game?','One number for one night, adjusted for the opponent.'],
     ['nba-chances','NBA chances','Who’s going pro?','The chance every college player makes it, from players like him since 2009-10.'],
-    ['risers','Risers','Who’s better than we thought?','Freshmen against their recruiting rank, and everyone else against what we expected.']],
+    ['risers','Risers','Who’s better than we thought?','Freshmen, risers and shooters, against what we expected.']],
   teams:[['teams','Team ratings','Who’s the best team?','Points better than an average D1 team per 100 possessions, adjusted for who they’ve played.','Who was the best team?','Points better than an average D1 team per 100 possessions, adjusted for who they played.'],
     ['teams/style','How they play','How do they win?','Shooting, turnovers, rebounds, free throws and pace.','How did they win?','Shooting, turnovers, rebounds, free throws and pace.'],
     ['teams/schedule','Schedule','Is their record for real?','Who they’ve played, and how much luck is in it.','Was their record for real?','Who they played, and how much luck was in it.']],

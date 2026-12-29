@@ -4,14 +4,21 @@ next_march.py: the odds behind CBB Savant's March page, wins above bubble, how m
 one set of runs, so no two pages can disagree.
 
 simulate() plays the rest of a season SIMS times from what is known on one morning. In each run every team gets a true strength:
-the site's forecast rating that morning plus an error (its own part and one its league shares) that drifts from week to week. Every
-game left is played, then every league's tournament; a results-only rating and wins above bubble are worked out inside that run,
+the site's forecast that morning (known) plus an error (its own part and one its league shares) that drifts from week to week. Every
+game left is played at the margin the Predictions tab gives it, so one game has one win chance on the site, then every league's tournament; a results-only rating and wins above bubble are worked out inside that run,
 the committee's habits fill the field and seed it, and the bracket is played. The sizes of the errors and the habits come from
-finished seasons (seed/next/march.json.gz). They were measured on Dec 29 and hold all season: measured again on 14 mornings from
-Dec 1 to Mar 2, the team error stays between 2.2 and 2.7 points, a game's luck between 10.5 and 10.6, home court between 2.9 and 3.2.
+finished seasons (seed/next/march.json.gz). They were measured on Dec 29 and hold later: measured again on Feb 1, the team error is
+2.1 points for 2.4, its league's 2.2 for 2.0, a game's luck 10.5 for 10.5.
+
+Until Dec 29, 2026 a game was the two ratings and an average home court. The Predictions tab knows more (each building, travel, what a
+rating is made of, who has been playing). Over 31,713 games after Dec 29 of nine seasons the two were 8 points of win chance apart in
+1,697: the odds gave the side the predictions liked 52%, the predictions 62%, and it won 59%. The season's odds are as good either way
+(eight seasons: the field's Brier score the same, league titles .5% better).
 
 It knows no league tournament game that has been played, so next_refresh.py stops calling it once the first one is due (HOLD).
 """
+import datetime as dt
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import isotonic_regression
@@ -19,6 +26,7 @@ from scipy.stats import norm
 
 import forecast as F
 import next_data as D
+import predictions as PR
 
 SIMS, SEED = 100000, 1           # 20,000 would do for the odds; the swing of one game is steady to .3 points at 100,000 and .6 at 20,000
 FIELD, AT_LARGE = 76, 44         # 32 automatic bids; the field grew from 68 in 2026-27 (ncaa.org, May 7 2026)
@@ -103,7 +111,8 @@ def ineligible(season):
 
 
 def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT_LARGE, pairs=OPENING, out_teams=(), chunk=1000):
-    """st: {team: points better than average that morning}. played, sched: the D1 games so far and to come (c: a league game).
+    """st: {team: points better than average that morning}. played, sched: the D1 games so far and to come (c: a league game; mu: the
+    margin forecast for the home team, or the two strengths and an average home court decide).
     cf: {team: league}. plans: {league: [entrants by depth, share of games on the better team's floor by depth, teams]}.
     -> (each team's averages, its share of runs by number of wins, by seed, the games to come: how often the home team won, and how often
     each side made the field or finished first in its league and won that game)"""
@@ -121,6 +130,7 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
     won, lost = np.where(hw, H[:k0], A[:k0]), np.where(hw, A[:k0], H[:k0])
     won0, lost0, cw0 = (np.bincount(i, minlength=n).astype(float) for i in (won, lost, won[cc]))
     c, s0 = sc.c.values.astype(bool), np.array([st[t] for t in ids], np.float32) * P["slope"]
+    edge = sc.mu.values.astype(np.float32) - (s0[h] - s0[a]) if "mu" in sc else site * P["home"]      # what the game itself adds to the two strengths
     confs = sorted({cf[t] for t in ids})
     ci, nc, home = np.array([confs.index(cf[t]) for t in ids]), len(confs), P["home"]
     members, banned = [np.flatnonzero(ci == q) for q in range(nc)], np.array([t in out_teams for t in ids])
@@ -141,7 +151,7 @@ def simulate(asof, st, played, sched, cf, plans, P, sims=SIMS, seed=SEED, nat=AT
                 mg[j] = th[h[j]] - th[a[j]]
             th = th + draw(np.sqrt(P["q"] * 7), (n, k))
         th = now                                                          # the strength of the last week with games
-        mg += (site * home)[:, None] + draw(P["sd"], mg.shape)
+        mg += edge[:, None] + draw(P["sd"], mg.shape)
         x = (mg > 0).astype(np.float32)
 
         def tally(i1, i2, y, base):
@@ -265,11 +275,25 @@ def coming(sched, season, asof):
     return x[~t & ~x.gid.isin(have) & (x.date <= f"{D.year(season) + 1}-03-16")], None if pd.isna(first) else first.date().isoformat()
 
 
-def docs(season, asof, sched, model=None, sims=SIMS):
-    """{march, wins, big-games}: the documents, from one set of runs. sched: coming()'s games. model: a forecast.Season, if one is loaded."""
-    fz, S = D.frozen("march"), model or F.Season(season)
-    r, _, lt = S.morning(asof)
-    st, cf, g = (r.net * lt / 100).to_dict(), D.league(season), D.games(season)
+def known(season, asof, sched):
+    """What the Predictions tab says that morning, by its own code: ({team: points better than average on a neutral floor}, the games
+    to come with the margin it gives each, mu). A team's points are its rating, scaled as a game's margin is, and what it is made of."""
+    gm, lg = F.games(season), F.logs(season)
+    m = PR.Model(season, dt.date.fromisoformat(asof), S=F.Season(season, gm=gm[gm.date < asof].reset_index(drop=True), lg=lg[lg.date < asof].reset_index(drop=True)))
+    (r, _, lt), w = m.fits[0], m.L["w"]
+    st, P = r.net * lt / 100 * (w["m"] + w["m_early"] * np.exp(-r.gp / 8)), m.S.parts
+    own = np.concatenate(P.on(asof), axis=1) @ np.array([w[c] for c in F.PART_COLS])
+    said = m.predict(sched.assign(gid=sched.gid.astype(str)).to_dict("records"))
+    mu = sched.gid.map({g: x["m"] for g, x in said.items()})
+    if mu.isna().any():
+        raise SystemExit(f"next: no prediction for {int(mu.isna().sum())} games to come")
+    return (st + pd.Series({t: own[i] for t, i in P.teams.items()}).reindex(st.index).fillna(0.)).to_dict(), sched.assign(mu=mu.astype(float))
+
+
+def docs(season, asof, sched, sims=SIMS):
+    """{march, wins, big-games}: the documents, from one set of runs. sched: coming()'s games."""
+    fz, (st, sched) = D.frozen("march"), known(season, asof, sched)
+    cf, g = D.league(season), D.games(season)
     g, plans = g[g.postseason == 0], {}
     for c, k in pd.Series(cf).value_counts().sort_index().items():      # last season's tournament, where the league still fits it
         plan, floor, m = fz["plans"].get(c, (None, {}, 0))

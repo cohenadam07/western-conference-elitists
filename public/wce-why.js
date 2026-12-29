@@ -385,8 +385,8 @@
       ask: 'How many wins gets us in?',
       why: 'Twenty wins means one thing in the Big Ten and another in a small league. We play the rest of your team’s own schedule out thousands of times and look at which win totals got it in.',
       read: '“Coin flip” is the first total that got them in at least half the time. “Safe” is the first that did 9 times in 10.',
-      proof: { title: 'Teams that finished exactly on the number and got in', rows: [['On our “safe” number', '93%', 1], ['On our “coin flip” number', '56%']],
-        note: 'Asked on December 29 of eight past seasons, with only what was known that day: 57 teams and 89 teams. Going by league and record alone missed by 42% more.' },
+      proof: { title: 'Teams that finished exactly on the number and got in', rows: [['On our “safe” number', '92%', 1], ['On our “coin flip” number', '57%']],
+        note: 'Asked on December 29 of eight past seasons, with only what was known that day: 64 teams and 87 teams. Going by league and record alone missed by 42% more.' },
       limit: 'It counts wins over Division I teams before the league tournament. It moves as their schedule and rating do.'
     },
     'cbb.stakes': {
@@ -394,7 +394,7 @@
       ask: 'Does tonight actually matter?',
       why: 'Some big names are playing for nothing and some quiet games decide a season. This shows each team’s chance of making the tournament if it wins, and if it loses.',
       read: 'Win 80%, lose 61% means tonight is worth 19 points of their odds.',
-      proof: { note: 'We checked 50,124 past team games. Results moved who got in 1.05 times as much as we said they would, where 1 is exact.' },
+      proof: { note: 'We checked 50,120 past team games. Results moved who got in 1.05 times as much as we said they would, where 1 is exact.' },
       limit: 'It knows nothing about injuries, and for a team on the bubble nearly every game is worth about the same.'
     },
     'cbb.freshmen': {
@@ -421,6 +421,22 @@
       read: '+10 means the transfers account for 10 of the points per 100 possessions their team is better than average.',
       proof: { note: 'Tested on 7,494 moves. Our guess for each man missed by .92 points, against 1.04 for assuming he does the same as at his old school.' },
       limit: 'It says what happened, not who is good at this. Schools that beat expectation one year are no likelier to do it the next.'
+    },
+    'cbb.real3': {
+      keys: ['cbb.real3'], name: 'Real three-point percentage', kind: 'ahead',
+      ask: 'He’s shooting 57% from three. Is he really that good?',
+      why: 'Almost certainly not. A few dozen threes are mostly luck. This is the percentage to expect from here, using his earlier seasons, his free throws and his role as well as this season.',
+      read: '38% means: from today on, expect him to make about 38 of every 100.',
+      proof: { title: 'Typical miss on the rest of his season, in points', rows: [['Real three-point percentage', '1.8', 1], ['His percentage so far', '7.4']], less: 1, note: 'Nine seasons, as of December 23. Men at 45% or better on 30 or more tries had been shooting 48.5%. The rest of the way they shot 36.5%.' },
+      limit: 'It doesn’t know who was guarding him, or that he changed his shot over the summer.'
+    },
+    'cbb.roster': {
+      keys: ['cbb.roster'], name: 'Next season’s roster', kind: 'ahead',
+      ask: 'If this transfer comes here, how good are we?',
+      why: 'Every spring the whole roster is up for grabs. This adds up what each man should give next season, shares out the minutes, and turns it into a team rating. Change a name and see what moves.',
+      read: '+15 means 15 points per 100 possessions better than an average D1 team.',
+      proof: { title: 'Typical miss on next season’s team rating, looking ahead from December', rows: [['The roster builder', '4.8', 1], ['This season’s rating alone', '6.1']], less: 1, note: '3,573 teams over 10 seasons. The rating alone is pulled toward average first, which helps it.' },
+      limit: 'Players change a lot over a summer, so the range is wide. It fails for a single freshman, so recruits are left out.'
     },
     /* ---------- CFB Savant ---------- */
     'cfb.epa': {
@@ -963,7 +979,7 @@
     var k = KIND[e.kind], p = e.proof;
     return '<h2 id="h" tabindex="-1">' + esc(e.ask) + '</h2><p>' + esc(e.why) + '</p><h3>How to read it</h3><p>' + esc(e.read) + '</p>'
       + '<section class="pf"><p class="k"><b>' + esc(k[0]) + '</b><span>' + esc(e.test || k[1]) + '</span></p>'
-      + (p.text ? '<p>' + esc(p.text) + '</p>' : '<h3 class="t">' + esc(p.title) + '</h3>' + bars(p) + '<p class="n">' + esc(p.note) + '</p>')
+      + (p.text ? '<p>' + esc(p.text) + '</p>' : (p.rows ? '<h3 class="t">' + esc(p.title) + '</h3>' + bars(p) : '') + '<p class="n">' + esc(p.note) + '</p>')
       + (e.more ? '<a class="more" href="' + esc(e.more[0]) + '">' + esc(e.more[1]) + '</a>' : '')
       + '<h3>What it can’t tell you</h3><p>' + esc(e.limit) + '</p></section>'
       + (how ? '<button type="button" class="how">How it’s calculated</button>' : '');

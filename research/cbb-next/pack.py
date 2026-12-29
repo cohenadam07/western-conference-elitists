@@ -1,6 +1,6 @@
 """The files CBB Savant's new pages load (public/cbb/next/), packed from the studies' output in /mnt/project-files/cbb-new-analytics.
 Numbers are copied and never changed here, except rounding and leaving out what no page shows. This made the first set (Dec 29, 2026). In season,
-pipeline/college/next_refresh.py remakes all but home and past seasons' made- files each morning."""
+pipeline/college/next_refresh.py remakes all but home each morning, and past seasons' made- files with --made."""
 import gzip,json,os,sys
 import numpy as np,pandas as pd
 sys.path.insert(0,'/tmp/w/lib'); import cbb
@@ -36,7 +36,6 @@ for r in cur.itertuples():
 put('translate',dict(through='2026-12-28',show=show,samples=S,stats={s:t['stats'][s] for s in show+['_rating']},leagues={k:v['net'] for k,v in t['leagues'].items()},men=men))
 # teams: what each is made of (every season), its twins, its floor
 tw,h=J('teams/twins.json'),J('teams/home.json')
-for s in cbb.SEASONS: 
-    r=J(f'teams/roster/{s}.json'); put('made-'+s,dict(season=s,cols=r['cols'],teams=r['teams']))
+# made-<season> files: pipeline/college/next_refresh.py --made <season>, which also counts newcomers with no earlier D1 season
 put('twins',dict(season=NOW,labels=tw['labels'],teams={k:[q[:4]+[q[5],q[6]] for q in v] for k,v in tw['teams'].items()}))
 put('home',dict(average=3.1,teams={k:v for k,v in h['teams'].items()}))

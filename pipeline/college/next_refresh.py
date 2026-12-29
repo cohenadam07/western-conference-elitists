@@ -1,10 +1,10 @@
 """
 next_refresh.py: the files behind CBB Savant's March odds, wins needed, biggest games, Best games, NBA chances, What's next, freshmen,
-most improved, the portal and What a team is made of (public/cbb/next/), rebuilt each morning (college-basketball-next.yml) from the season's committed files.
+most improved, the portal, real shooting, the roster builder and What a team is made of (public/cbb/next/), rebuilt each morning (college-basketball-next.yml) from the season's committed files.
 
-    python3 next_refresh.py [--today D] [--sched FILE] [--out DIR] [--old DIR] [--sims N]      about two minutes, and the schedule
+    python3 next_refresh.py [--today D] [--sched FILE] [--out DIR] [--old DIR] [--sims N]      about two and a half minutes, and the schedule
 
-Rebuilt: march, wins, big-games (one set of runs), best-games, players, translate, twins, risers, portal and made-<this season>. Not
+Rebuilt: march, wins, big-games (one set of runs), best-games, players, translate, twins, risers, portal, shooters, roster and made-<this season>. Not
 rebuilt, as they cannot change during a season: a finished season's made file, home, freshmen-past and recruits. Nothing is fitted: what finished seasons taught is in seed/next/ (next_freeze.py, once
 a year), and the forecast ratings are forecast.py's own. The simulator's seed is fixed, so the same inputs give the same bytes.
 
@@ -27,6 +27,8 @@ import pandas as pd
 import next_classes as K
 import next_march as M
 import next_players as P
+import next_roster as R
+import next_shooters as S
 from next_data import num
 
 START = "12-20"               # the player models learned from seasons cut at Dec 23: much earlier they have not been tested
@@ -37,7 +39,8 @@ SAMPLES = dict(mpg="mins", ppg="mins", rpg="mins", apg="mins", usg="poss", ts="n
 STYLE = dict(efg=1, tov=1, orb=1, ftr=.6, oefg=1, otov=1, drb=1, oftr=.6, tempo=1.2, r3=1.2, or3=.6, ht=1.2, exp=.6, gap=.8)     # a twin's likeness: each part's weight
 LABELS = dict(efg="shooting", tov="turnovers", orb="offensive boards", ftr="free throws", oefg="opponents' shooting", otov="turnovers forced", drb="defensive boards",
               oftr="fouling", tempo="pace", r3="threes taken", or3="threes allowed", ht="height", exp="experience", gap="a one-man team")
-MADE = ["ht", "ht_big", "ht_small", "exp", "ret", "back", "new_tr", "fr", "bench", "star1", "star2"]
+MADE = ["ht", "ht_big", "ht_small", "exp", "ret", "back", "new_tr", "fr", "bench", "star1", "star2", "oth"]
+CAME = ["ret", "new_tr", "fr", "oth"]           # shares of the minutes, each man once: back from last season, from another D1 school, a freshman, any other newcomer
 GAME = ["season", "gid", "date", "player_id", "player", "team_id", "opponent_id", "site", "min", "pts", "reb", "ast", "stl", "blk", "tov", "team_pts", "opp_pts", "postseason", "score"]
 
 
@@ -160,7 +163,8 @@ def tall(m, most):
 
 
 def roster(season):
-    """(the facts of every D1 team, {team: [[man, his points per 100: his player rating x his share of the minutes]]})"""
+    """(the facts of every D1 team, {team: [[man, his points per 100: his player rating x his share of the minutes]]}), the points as the portal
+    file has them (next_classes.season_lines)."""
     d, before = D.logs(season), D.before(season)
     ok = d.groupby(["gid", "team_id"]).starter.transform("sum") == 5              # games whose five starters are listed
     k = d.groupby(["team_id", "player_id"])
@@ -170,6 +174,10 @@ def roster(season):
         m[c] = m.player_id.map(who[c])
     v = D.frame("cbcs", "data", "roster_moves", season).astype(dict(team=str, player=str)).drop_duplicates(["team", "player"]).set_index(["team", "player"]).source
     m["src"], m["c"] = v.reindex(pd.MultiIndex.from_frame(m[["team_id", "player_id"]])).values, m.cls.map(P.CLASS)
+    new = m.src.notna() & ~m.src.isin(["returning", "transfer"])                  # no earlier D1 season on file
+    young = new & ((m.cls == "Fr") | (m.cls.isna() & (m.src == "hs")))
+    m["came"] = np.select([m.src == "returning", m.src == "transfer", young], CAME[:3], "oth")    # the rest: junior college, Division II, abroad, or not known
+    m["share"] = K.season_lines(season).set_index(["team", "id"]).share.reindex(pd.MultiIndex.from_frame(m[["team_id", "player_id"]])).values
     q = D.logs(before).groupby(["team_id", "player_id"])["min"].sum() if before in D.SEASONS else pd.Series(dtype=float, index=pd.MultiIndex.from_arrays([[], []]))
     had, out, parts = set(q.index.get_level_values(0)), {}, {}
     for t, x in m[m.team_id.isin(set(D.teams(season).id))].groupby("team_id"):
@@ -181,20 +189,22 @@ def roster(season):
             h = x.ht.notna()
             r.update(ht=np.average(x.ht[h].astype(float), weights=w[h]), ht_big=tall(x, True), ht_small=tall(x, False))
         if known("c") > .7:
-            r.update(exp=np.average(x.c[x.c.notna()], weights=w[x.c.notna()]), fr=part(x.cls == "Fr"))
+            r.update(exp=np.average(x.c[x.c.notna()], weights=w[x.c.notna()]))
         if known("src") > .9:
-            r.update(ret=part(x.src == "returning"), new_tr=part(x.src == "transfer"))
+            r.update({k: part(x.came == k) for k in CAME})
         if x.listed.sum() > .5 * T:
             r["bench"] = 100 * x.bench.sum() / x.listed.sum()
         if t in had:
             r["back"] = 100 * q[t][q[t].index.isin(x.player_id)].sum() / q[t].sum()
-        p = (x.prtg.astype(float) * w / T * 5).set_axis(x.player_id).sort_values(ascending=False, kind="stable")
-        full = (x.prtg.astype(float).fillna(-6) * w / T * 5).sort_values(ascending=False)
-        good, r["gap"] = full.clip(lower=0).sum(), full.iloc[0] - full.iloc[1:5].mean()
+        every = (x.prtg.astype(float).fillna(-6) * w / T * 5).sort_values(ascending=False)       # every opponent's games, as the twins learned it
+        r["gap"] = every.iloc[0] - every.iloc[1:5].mean()
+        p = (x.prtg.astype(float) * x.share).set_axis(x.player_id).sort_values(ascending=False, kind="stable")
+        full = (x.prtg.astype(float).fillna(-6) * x.share.fillna(0)).sort_values(ascending=False)
+        good = full.clip(lower=0).sum()
         if full.sum() >= 5:                                                     # one man's share of the good means little on a team near average
             r["star1"], r["star2"] = 100 * full.iloc[0] / good, 100 * full.iloc[:2].clip(lower=0).sum() / good
         out[t] = r
-        parts[t] = [[i, num(v)] for i, v in p[p.index.isin(x.player_id[w / T * 5 >= .1])].dropna().items()]
+        parts[t] = [[i, num(v)] for i, v in p[p.index.isin(x.player_id[x.share >= .1])].dropna().items()]
     return pd.DataFrame.from_dict(out, orient="index"), parts
 
 
@@ -252,13 +262,21 @@ def schedule(season, first, today):
 
 
 # ---------- the gate ----------
-KEEP = dict(rated=.97, next=.97, men=.97, fresh=.97, moved=.97, nba=.9, start=.9, improved=.9)     # the share of last time's men a new file must still have
+KEEP = dict(rated=.97, next=.97, men=.97, fresh=.97, moved=.97, shooters=.97, roster=.97, nba=.9, start=.9, improved=.9)     # the share of last time's men a new file must still have
 QUIET, PLAYED = dict(title=6, **{"in": 10}), dict(title=4, **{"in": 22})     # points a team's odds may move in a week with no game of its own, and more for each game
 SHIFT = 6                     # and the average team's odds of getting in. The most seen over 30 weeks of three seasons: 10 and 27, 40 after one game
 #                               and two; 3 and 6 for the title; 2.7 for the average team
 LATE = 5                      # D1 games of two or more days ago that the site's files may lack
 SUMS = {"in": 100 * M.FIELD, "r32": 3200, "s16": 1600, "e8": 800, "f4": 400, "final": 200, "title": 100}
+SAME = 3                      # points between a game's chance here and on the Predictions tab, which one model gives: .4 at most on Dec 29
 OFF = ["STATUS_POSTPONED", "STATUS_CANCELED"]
+
+
+def said(season):
+    """The Predictions tab's chances for the games to come, {game: the home side's}, and the day they know the games to."""
+    p = os.path.join(D.F.PUBLIC, "cbb", "predictions", "now.json.gz")
+    d = D.load(p) if os.path.exists(p) else {}
+    return dict(through=d.get("through"), win={x["gid"]: x["w"] for x in d.get("up", [])} if d.get("season") == season else {})
 
 
 def site(season):
@@ -266,10 +284,15 @@ def site(season):
     every, ids = D.logs(season), set(D.teams(season).id)
     p, q = every, every[(every.non_d1 == 1) & (every.postseason == 0) & (every.team_pts > every.opp_pts)]
     p = p[(p.non_d1 == 0) & (p.postseason == 0)].drop_duplicates(["gid", "team_id"])
-    won = p.team_pts > p.opp_pts
-    return dict(ids=ids, gids=set(D.games(season).gid), men=set(D.players(season).id), through=D.logs(season).query("non_d1 == 0").date.max().date().isoformat(),
+    won, shots = p.team_pts > p.opp_pts, {}
+    e = every[(every.non_d1 == 0) & (every["min"] > 0)]
+    for i, a, b, c, f in zip(e.player_id, e.fg3m, e.fg3a, e.ftm, e.fta):
+        s = shots.setdefault(i, [0, 0, 0, 0])
+        for j, v in enumerate((a, b, c, f)):
+            s[j] += int(v)
+    return dict(ids=ids, shots={i: dict(three=(s[0], s[1]), ft=(s[2], s[3])) for i, s in shots.items()}, gids=set(D.games(season).gid), men=set(D.players(season).id), rate=dict(zip(D.players(season).id, D.players(season).prtg)), through=D.logs(season).query("non_d1 == 0").date.max().date().isoformat(),
                 record={t: (int(won[i].sum()), int((~won[i]).sum())) for t, i in p.groupby("team_id").groups.items()}, others=q.drop_duplicates(["gid", "team_id"]).team_id.value_counts().to_dict(), league=D.league(season), out=M.ineligible(season),
-                net=dict(zip(D.teams(season).id, D.teams(season).net)), games=D.games(season)[["date", "home", "away"]])
+                said=said(season), net=dict(zip(D.teams(season).id, D.teams(season).net)), games=D.games(season)[["date", "home", "away"]])
 
 
 def gate(new, old, now, sched, today):
@@ -283,7 +306,7 @@ def gate(new, old, now, sched, today):
     day = lambda x: (pd.Timestamp(x["start"]) - pd.Timedelta(hours=5)).date()            # noqa: E731
     late = {x["gid"] for x in sched if x["home"] in now["ids"] and x["away"] in now["ids"] and day(x) <= today - dt.timedelta(2) and x["status"] not in OFF} - now["gids"]
     want(len(late) <= LATE, f"stale: {len(late)} D1 games of two or more days ago are not in the site's files")
-    for f in ("march", "wins", "big-games", "best-games", "players", "translate", "risers", "portal"):
+    for f in ("march", "wins", "big-games", "best-games", "players", "translate", "risers", "portal", "shooters", "roster"):
         if f in new:
             want(new[f]["through"] == now["through"], f"{f}: through {new[f]['through']}, but the site's games go through {now['through']}")
             if f in old and f != "translate":
@@ -357,11 +380,17 @@ def gate(new, old, now, sched, today):
         d = new["made"]
         want(set(d["teams"]) == now["ids"], f"made: {len(d['teams'])} of {len(now['ids'])} D1 teams")
         gap = [sum(v for _, v in r[-1]) - now["net"][t] for t, r in d["teams"].items() if r[-1] and t in now["net"]]
+        came = [sum(r[d["cols"].index(c)] for c in CAME) for r in d["teams"].values() if r[d["cols"].index("ret")] is not None]
+        want(len(came) > 300 and all(abs(v - 100) <= .3 for v in came), "made: a team's returners, transfers, freshmen and other newcomers are not all its minutes")
         want(len(gap) > 300 and np.sqrt(np.mean(np.square(gap))) < 3.2, f"made: the men of {len(gap)} teams miss their rating by {np.sqrt(np.mean(np.square(gap or [99]))):.1f}")
     if "twins" in new:
         want(set(new["twins"]["teams"]) == now["ids"] and all(len(v) == 3 for v in new["twins"]["teams"].values()), "twins: a team without its three")
     if "risers" in new:
         bad += gate_classes(new, {f: old[f] for f in ("risers", "portal") if same(f)}, now)
+    if "shooters" in new:
+        bad += gate_shooters(new["shooters"], old["shooters"] if same("shooters") else None, now)
+    if "roster" in new:
+        bad += gate_roster(new["roster"], old["roster"] if same("roster") else None, now)
     return bad
 
 
@@ -394,6 +423,10 @@ def gate_stakes(new, now, sched, today):
         want(all(fits(x.home_win, x.h_now, x.h_win, x.h_loss) and fits(100 - x.home_win, x.a_now, x.a_win, x.a_loss) for x in r.itertuples()), f"big-games: a win and a loss do not average to a team's {k} odds")
     T = [(i, dict(zip(B["team_cols"], r))) for i, v in B["teams"].items() for r in v]
     want(all(len(v) <= 5 for v in B["teams"].values()) and all(r["gid"] in left and fits(r["win_chance"], m["in"].get(i), r["if_win"], r["if_loss"]) for i, r in T), "big-games: a team's own list does not fit its odds")
+    if now["said"]["through"] == B["through"]:                                  # one of the two can be a night behind the other
+        here = {r[B["cols"].index("gid")]: r[B["cols"].index("home_win")] for k in ("field", "league") for r in B[k]}
+        far = {g: abs(v - now["said"]["win"][g]) for g, v in here.items() if g in now["said"]["win"]}
+        want(max(far.values(), default=0) <= SAME, f"big-games: {sum(v > SAME for v in far.values())} games have another chance than on the Predictions tab, by up to {max(far.values(), default=0):.0f} points")
     return bad
 
 
@@ -406,6 +439,7 @@ def gate_classes(new, old, now):
     want(len(i) >= 100 and i.gain_over_expected.is_monotonic_decreasing and bool((i.minutes_pct >= 100 * K.REGULAR - 1).all()), "risers: the most improved are short, out of order or hardly play")
     want(bool(((i.rating_pace - i.rating_expected - i.gain_over_expected).abs() <= .11).all()), "risers: a gain is not his pace less what was expected")
     want(bool(((i.rating_pace - i.rating_now).abs() <= 8).all() and i.gain_over_expected.between(-1, 15).all()), "risers: a pace far from his rating, or a gain out of range")
+    want(all(abs(now["rate"][m] - r) <= .051 for m, r in zip(i.id, i.page_now) if m in now["rate"]), "risers: a rating that is not the one on his page")
     side = lambda k: pd.DataFrame({t: v[k] for t, v in p["teams"].items() if k in v}).T        # noqa: E731
     a, b = side("in"), side("out")
     want(set(p["teams"]) <= now["ids"] | set(b.index) and a.n.sum() == b.n.sum() and all(abs(a[k].sum() - b[k].sum()) <= 6 for k in ("add", "exp", "pace")), "portal: the men who came and the men who left do not add up to the same")
@@ -426,6 +460,58 @@ def gate_classes(new, old, now):
         was = pd.DataFrame({t: v["in"] for t, v in old["portal"]["teams"].items() if "in" in v}).T
         want(a.n.sum() >= KEEP["moved"] * was.n.sum(), f"portal: {a.n.sum():.0f} men, down from {was.n.sum():.0f}")
         want((a.pace - was.pace).abs().mean() <= 1, f"portal: the average school's pace moved {(a.pace - was.pace).abs().mean():.1f} points")
+    if "made" in new:
+        at, says = new["made"]["cols"].index("parts"), {t: dict(r[-1]) for t, r in new["made"]["teams"].items()}
+        off = [m[0] for t, v in p["teams"].items() for m in v.get("men", []) if says.get(t, {}).get(m[0], m[8]) != m[8]]
+        want(at == len(new["made"]["cols"]) - 1 and not off, f"portal: {len(off)} men add other points than on their team's page")
+    return bad
+
+
+def weeks_since(new, old):
+    return max(1, (pd.Timestamp(new["through"]) - pd.Timestamp(old["through"])).days / 7)
+
+
+# How far the average number may move in a week. The most seen in a week of 2025-26 from Dec 23 on: .24, .69, .18 and .85
+STEP = dict(three_real=.6, ft_real=1.7, stay_r=.5, p=2.2)
+
+
+def gate_shooters(d, old, now):
+    bad = []
+    want = lambda ok, why: None if ok else bad.append(why)                       # noqa: E731
+    x = pd.DataFrame(d["players"], columns=d["cols"]).set_index("id")
+    want(len(x) >= 1500 and x.index.is_unique and set(x.index) <= now["men"], "shooters: too few men, a man twice, or not in this season's file")
+    want(30 < d["league"]["threes"] < 38 and 66 < d["league"]["free_throws"] < 78, "shooters: the country's percentages are out of range")
+    for k, floor, lo, hi, wide in (("three", d["floor"]["threes"], 18, 48, 8), ("ft", d["floor"]["free_throws"], 25, 97, 25)):
+        m, t, r, a, b = (x[f"{k}_{c}"].astype(float) for c in ("made", "tries", "real", "low", "high"))
+        want([(int(m[i]), int(t[i])) for i in x.index] == [now["shots"].get(i, {}).get(k) for i in x.index], f"shooters: {k} makes and tries differ from the box scores")
+        want(bool((r.notna() == (t >= floor)).all() and (a.notna() == r.notna()).all() and (b.notna() == r.notna()).all()), f"shooters: a {k} percentage on too few tries, or none on enough")
+        q = r.notna()
+        want(bool(((a < r) & (r < b) & r.between(lo, hi) & (b - a <= wide))[q].all()), f"shooters: a {k} percentage out of range, or outside its own")
+        if old:
+            was = pd.DataFrame(old["players"], columns=old["cols"]).set_index("id")[f"{k}_real"].astype(float)
+            want((r - was).abs().mean() <= STEP[k + "_real"] * weeks_since(d, old), f"shooters: {k} percentages moved {(r - was).abs().mean():.1f} for the average man")
+    want(x.three_real.fillna(0).astype(float).is_monotonic_decreasing, "shooters: out of order")
+    want(not old or len(x) >= KEEP["shooters"] * len(old["players"]), f"shooters: {len(x)} men, down from {len(old['players']) if old else 0}")
+    return bad
+
+
+def gate_roster(d, old, now):
+    bad = []
+    want = lambda ok, why: None if ok else bad.append(why)                       # noqa: E731
+    men, t = pd.DataFrame.from_dict(d["men"], orient="index", columns=["team", "cls", *R.KNOWN]), pd.DataFrame.from_dict(d["teams"], orient="index")
+    want(len(men) >= 3500 and set(men.index) <= now["men"] and set(men.team) <= set(t.index) == now["ids"], "roster: too few men, one not in this season's file, or a team missing")
+    v = men[R.KNOWN].astype(float)
+    want(bool(np.isfinite(v.values).all() and np.isfinite(t.values.astype(float)).all() and v.stay_r.between(-15, 25).all() and v.move_r.between(-15, 25).all() and (v.move_rp > 0).all()), "roster: a man or a team without a number, or out of range")
+    want(.9 < d["b"] < 1.35 and -.6 < d["star"] <= 0 and all(lo < 0 < hi for lo, hi in [*d["range"], *d["man_range"].values()]), "roster: its own weights are out of range")
+    want(np.corrcoef(t.p.astype(float), pd.Series(now["net"]).reindex(t.index).astype(float))[0, 1] >= .9, "roster: the teams' strengths are not the site's")
+    if set(men.team) <= set(t.index) and not bad:
+        gap = np.array([R.project(d, i, g.index) - t.p[i] for i, g in men.groupby("team")])     # everyone back, a year older
+        want(1 <= gap.mean() <= 8 and np.abs(gap).max() <= 25, f"roster: teams with everyone back are {gap.mean():.1f} better, one by {np.abs(gap).max():.0f}")
+    if old:
+        was = pd.DataFrame.from_dict(old["men"], orient="index", columns=men.columns)
+        want(len(men) >= KEEP["roster"] * len(was), f"roster: {len(men)} men, down from {len(was)}")
+        for k, move in (("stay_r", (v.stay_r - was.stay_r.astype(float)).abs().mean()), ("p", (t.p - pd.DataFrame.from_dict(old["teams"], orient="index").p).abs().mean())):
+            want(move <= STEP[k] * weeks_since(d, old), f"roster: {k} moved {move:.1f} on average")
     return bad
 
 
@@ -438,7 +524,7 @@ def build(season, today, sched, sims=M.SIMS):
     hold = min(first or "9", f"{D.year(season) + 1}-{HOLD}")
     facts, parts = roster(season)
     before = g[g.postseason == 0]
-    new = {"best-games": best_games(season, g), "players": headed(season, through, form(before)), "translate": translate(season, through), "made": made(season, facts, parts), "twins": twins(season, facts), **K.docs(season, through)}
+    new = {"best-games": best_games(season, g), "players": headed(season, through, form(before)), "translate": translate(season, through), "made": made(season, facts, parts), "twins": twins(season, facts), **K.docs(season, through), **S.docs(season, through), **R.docs(season, through)}
     if today.isoformat() >= hold:
         held = f"March odds, wins needed and biggest games held since {hold}: league tournaments"
     else:
@@ -480,6 +566,9 @@ def run(season, today, sched=None, out=D.OUT, old=None, sims=M.SIMS):
 
 
 def main(a):
+    if "--made" in a:                                                           # a finished season's made file, once a year
+        s = a[a.index("--made") + 1]
+        return publish({"made": made(s, *roster(s))}, a[a.index("--out") + 1] if "--out" in a else D.OUT, s)
     val = lambda k, d=None: a[a.index(k) + 1] if k in a else d                   # noqa: E731
     today = dt.date.fromisoformat(val("--today")) if "--today" in a else dt.datetime.now(ZoneInfo("America/New_York")).date()
     sched = None

@@ -2,9 +2,9 @@
 next_freeze.py: everything CBB Savant's "next" pages learned from finished seasons, fitted once and saved in seed/next/, so that the
 nightly run (next_refresh.py) fits nothing. Run it once a year, when the new season is config.CURRENT, and commit the folder:
 
-    python3 next_freeze.py [S] --work DIR [--only march games players translate teams classes]       about eight minutes, resumable
+    python3 next_freeze.py [S] --work DIR [--only march games players translate teams classes roster shooters]       about 15 minutes, resumable
 
-  march      2015-16 on: how far a Dec 29 rating is off and drifts, home court, one game's luck; the committee's habits (every
+  march      2017-18 on: how far a Dec 29 forecast is off and drifts, one game's luck; home court; the committee's habits (every
              tournament on file); last season's league tournaments
   games      what each event is worth (2009-10 to 2020-21), how much of a man's last five games to believe, the best games so far
   players    the NBA chances (minutes in NBA games through last season), next season's rating, and past seasons' ratings by class, each at
@@ -12,8 +12,10 @@ nightly run (next_refresh.py) fits nothing. Run it once a year, when the new sea
   translate  2009-10 on: what became of men who changed schools
   teams      every past team on what a twin is judged by
   classes    the rating a man is on pace for, at the same four days; what was expected of a man who came back or moved, 2009-10 on
+  roster     next season's rating, minutes and team from this season's lines, 2009-10 on, at the same four days
+  shooters   how much his earlier threes and free throws count, and what a shooter like him makes, 2010-11 on
 
-classes reads the players part, so remake it after that one. The fitting is the studies' own code (research/cbb-next), run on the committed files, so what was tested is what is saved; players is
+classes reads the players part and roster reads classes', so remake them in that order. The fitting is the studies' own code (research/cbb-next), run on the committed files, so what was tested is what is saved; players is
 next_players.table with the study's settings. Needs pyarrow and the NBA's player games from the Data Room's public releases.
 """
 import argparse
@@ -61,7 +63,11 @@ def study(folder, *names):
             return d.assign(**{c: pd.to_numeric(d[c]) for c in ("ncaa_seed", "ap_pre")})
         ss = PAST if seasons is None else seasons
         if name == "player_games":
-            return pd.concat([D.logs(s) for s in ss], ignore_index=True)
+            d = pd.concat([D.logs(s) for s in ss], ignore_index=True)
+            return d if columns is None else d[columns]
+        if name == "player_seasons":
+            d = pd.concat([D.players(s) for s in ss], ignore_index=True).drop(columns="min").rename(columns=dict(id="player_id", name="player", team="team_id", cls="class", ht="height_in"))
+            return d if columns is None else d[columns]
         d = pd.concat([D.frame("cbb", "games", s).assign(season=s) for s in ss], ignore_index=True)
         return d.assign(date=pd.to_datetime(d.date))
     sys.modules["cbb"] = types.SimpleNamespace(table=table, players=D.players, teams=D.teams, SEASONS=PAST)
@@ -79,31 +85,46 @@ def study(folder, *names):
 
 
 # ---------- march ----------
-def morning(job):
-    """{team: points better than average} on a season's Dec 29, from what was known that morning."""
+def ahead(job):
+    """Every game of a season from Dec 29 on, as predictions.Model would have put it that morning: forecast.LAYER's columns, the gap in ratings (D)."""
     s, work = job
-    p = os.path.join(work, f"morning-{s}.json")
+    p, day = os.path.join(work, f"ahead-{s}.pkl"), f"{s[:4]}-12-29"
     if not os.path.exists(p):
-        r, _, lt = F.Season(s).morning(f"{s[:4]}-12-29")
-        json.dump((r.net * lt / 100).to_dict(), open(p, "w"))
-    return s, json.load(open(p))
+        g, lg = F.games(s), F.logs(s)
+        S = F.Season(s, gm=g[g.date < day].reset_index(drop=True), lg=lg[lg.date < day].reset_index(drop=True))
+        r, lp, lt = F.rate(S.clean, day, S.prior("9999"))
+        g, booked, out = g[(g.date >= day) & g.home.isin(r.index) & g.away.isin(r.index)], {}, []
+        for x in g.itertuples():
+            for t in (x.home, x.away):
+                booked.setdefault(t, []).append(x.date)
+        for d, q in g.groupby("date"):
+            hp, ap, poss = F.points(r, lp, lt, q.home, q.away, q.neutral)
+            x = F.extras(d, q, poss, np.minimum(r.gp.reindex(q.home).values, r.gp.reindex(q.away).values), S, {}, booked)
+            out.append(x.assign(T=s, gid=q.gid, h=q.home, a=q.away, lead=(pd.Timestamp(d) - pd.Timestamp(day)).days, y=q.hp - q.ap, m=hp - ap, m_early=(hp - ap) * x.early,
+                                D=(r.net.reindex(q.home).values - r.net.reindex(q.away).values) * lt / 100, site=1. - q.neutral))
+        pd.concat(out, ignore_index=True).to_pickle(p)
+    return s, pd.read_pickle(p)
 
 
 def march(work):
+    F.REPLAYS = os.path.join(work, "replays")
+    reps = F.replays(PAST[-1])
     with ProcessPoolExecutor(2) as ex:
-        st = dict(ex.map(morning, [(s, work) for s in PAST if s >= F.FIRST]))
-    X = []
-    for s, n in st.items():
-        g = D.games(s)
-        g = g[(g.date >= f"{s[:4]}-12-29") & g.home.isin(n) & g.away.isin(n)]
-        X.append(pd.DataFrame(dict(T=s, h=g.home, a=g.away, lead=(g.date - pd.Timestamp(f"{s[:4]}-12-29")).dt.days, y=g.m, D=g.home.map(n) - g.away.map(n), site=1. - g.neutral,
-                                   same=(g.hc == g.ac) * 1, hc=g.hc, ac=g.ac)))
+        X = dict(ex.map(ahead, [(s, work) for s in reps]))
+    floors = lambda s, x: x.assign(building=x.home * x.h.map(F.buildings(pd.concat([reps[q] for q in reps if q < s] or [reps[s][:0]]), s)).fillna(0.0))        # noqa: E731
+    full, e = {s: floors(s, x) for s, x in reps.items()}, []
+    for s in sorted(X):
+        g = D.games(s).set_index("gid")[["hc", "ac"]]
+        X[s] = X[s].join(g, on="gid").assign(same=lambda x: (x.hc == x.ac) * 1)
+        if len([q for q in reps if q < s]) >= 2:                    # the margin by weights from the seasons before it, as this season's are
+            mu, _, _ = F.apply(floors(s, X[s]), F.layer(pd.concat([full[q] for q in reps if q < s])))
+            e.append(X[s].assign(e=X[s].y - mu))
     sim, = study("march", "sim")
     f = pd.concat([sim.season(s) for s in PAST if s != "2019-20"], ignore_index=True)         # no tournament in 2020
     sim.allseasons = lambda: f
-    p = sim.params(D.NOW, pd.concat(X, ignore_index=True))
+    p = sim.params(D.NOW, pd.concat(X.values(), ignore_index=True)) | sim.varcomp(pd.concat(e, ignore_index=True)) | dict(slope=1.0)
     # changed: leagues whose tournament is not last season's (30: a new membership), so the usual byes are used. Look again each fall
-    save("march", P={k: v for k, v in p.items() if k not in ("seasons", "tv")}, plans=sim.formats(PAST[-1]), changed=["30"], mornings=sorted(st))
+    save("march", P={k: v for k, v in p.items() if k not in ("seasons", "tv")}, plans=sim.formats(PAST[-1]), changed=["30"], mornings=[x["T"].iloc[0] for x in e])
 
 
 # ---------- single games ----------
@@ -331,6 +352,7 @@ def classes(work):
         for y in sorted(a.y.unique()):                              # each season by the ones before it, the first few by all the others
             i = a.y == y
             a.loc[i, "now"] = P.line(a[i], fit(a[a.y < y] if y >= 2015 else a[~i]))
+        a[["player_id", "y", "now", "mins", "share"]].to_pickle(os.path.join(work, f"pace-{cut}.pkl"))         # what roster learns from
         q = said.merge(a[["player_id", "y", "now", "share"]].set_axis(["id", "y1", "now", "part"], axis=1), on=["id", "y1"], how="left")
         v = q[q.move == 1].reset_index(drop=True)
         X = K.finish_x(v.now, v.part, v.spring)
@@ -359,11 +381,73 @@ def held(a, q, v, first):
                 portal_r=round(float(c.pace.corr(c.points1)), 3), portal_top10=same(c, "pace", "points1", 10), portal_spring_top10=same(c, "spring", "points1", 10))
 
 
+# ---------- the roster builder ----------
+def roster(work):
+    base, walk, marginal = study("roster", "base", "walk", "marginal")
+    every = []
+    for s in PAST:
+        mv = D.frame("cbcs", "data", "roster_moves", s).astype(dict(team=str, player=str)).drop_duplicates(["team", "player"])[["team", "player", "source"]]
+        d = K.season_lines(s).merge(D.players(s)[["id", "name"]], on="id").merge(mv.rename(columns=dict(player="id")), on=["team", "id"], how="left")
+        every.append(d.rename(columns=dict(share="sh", recruit_rank="rr", conf="tconf")).assign(ci=d.cls.map(P.CLASS), start=0., g=0., tg=0.))
+    every, rd = pd.concat(every, ignore_index=True), lambda v: [float(f"{x:.6g}") for x in v]        # noqa: E731
+    years, cuts, checks, fits = list(range(2016, LAST + 1)), {}, {}, {}
+    for cut in P.CUTS:
+        a = pd.read_pickle(os.path.join(work, f"pace-{cut}.pkl")).set_axis(["id", "y", "now", "dmins", "dshare"], axis=1)
+        N_ = every.merge(a.assign(dgp=0.), on=["id", "y"], how="left")
+        kind = "full" if cut == "end" else "dec"
+        for m in (base, walk, marginal):
+            m.people, m.W = (lambda: N_.copy()), work + "/roster-"               # noqa: B023
+        marginal._N.cache_clear()
+        men, teams_ = base.men(kind)
+        have = [y for y in sorted(men.y.unique()) if y - 1 in set(men.y)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            O, Q = walk.walk(kind)                                    # each season by the seasons before it
+            parts, _ = marginal.build(kind, years)
+        tr = men[men.y.isin(have)].reset_index(drop=True)
+        M = base.fit(tr, teams_)
+        fill, n = marginal.filler(tr, M), 7
+        e1, e2 = ((parts.net - parts[c]).quantile([.1, .9]).round(1).tolist() for c in ("full", "only_ret"))        # the range widens from a full roster to one with only the returners in
+        O = O[O.y.isin(years) & (O.sh >= .35)].assign(p=lambda x: x.r * x.sh)
+        O["kind"] = np.where(O.known == 0, np.where(O.cc == 1, "freshman", "other new"), np.where(O.move == 1, "transfer", "returner"))
+        off = (O.r1.astype(float).fillna(-3) * O.sh1 - O.p).groupby(O.kind)
+        cuts[cut] = dict(mu=rd(M["mu"]), br=rd(M["br"]), bm=rd(M["bm"]), bt=rd(M["bt"]), fill=dict(n=marginal.FILL, r=rd(fill[:, 0]), z=rd(fill[:, 1])),
+                         range=[[round(e1[k] + (e2[k] - e1[k]) * i / n, 2) for k in (0, 1)] for i in range(n + 1)],
+                         man_range={k: off.quantile([.1, .9])[k].round(1).tolist() for k in ("returner", "transfer", "freshman")})
+        q, miss = Q[Q.y.isin(years)], lambda c: round(float((q[c] - q.net).abs().mean()), 2)          # noqa: B023,E731
+        checks[cut] = dict(teams=len(q), miss=miss("pred"), last_season_pulled=miss("mean1"), r=round(float(q.pred.corr(q.net)), 3))
+        fits[cut] = (men, teams_, have)
+        print(cut, checks[cut], cuts[cut]["range"][0], cuts[cut]["man_range"], flush=True)
+    pd.to_pickle(fits, os.path.join(work, "roster-tables.pkl"))
+    save("roster", cuts=cuts, checks=checks)
+
+
+# ---------- real shooting ----------
+def shooters(work):
+    """The study's own steps on the committed files: base.py (a row a man a date) and freeze.py (the fit)."""
+    import runpy
+    path, was = os.path.join(STUDY, "shooting"), os.getcwd()
+    study("shooting")                                                 # its tables, from the committed files
+    os.environ["CBB_SHOOTING"] = work + "/shooting-"
+    sys.path.insert(0, path)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            for f in ("base", "freeze"):
+                for m in ("base", "real"):
+                    sys.modules.pop(m, None)
+                runpy.run_path(os.path.join(path, f + ".py"), run_name="__main__")
+    finally:
+        sys.path.remove(path)
+        os.chdir(was)
+    d = json.load(open(work + "/shooting-coefs.json"))
+    d.pop("trained_on")
+    save("shooters", **d)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("season", nargs="?", default=D.NOW)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--only", nargs="*", default=["march", "games", "players", "translate", "teams", "classes"])
+    ap.add_argument("--only", nargs="*", default=["march", "games", "players", "translate", "teams", "classes", "roster", "shooters"])
     o = ap.parse_args()
     if o.season != D.NOW:
         raise SystemExit(f"next: config.CURRENT is {D.NOW}. Set CBB_SEASON={o.season} to freeze for another season")
