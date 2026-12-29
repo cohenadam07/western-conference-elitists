@@ -113,21 +113,21 @@ ok(d.querySelectorAll('#homeBoard tr.link').length === w.eval('IDX').boards.all.
 tap([...d.querySelectorAll('#homeMetric button')].find((b) => b.dataset.v === 'titles'));
 ok(homeName() === w.eval('IDX').boards.all.slice().sort((a, b) => b.titles_added - a.titles_added)[0].name, 'the titles switch ranks the front page by titles added');
 ok(/against/.test(d.getElementById('homePool').textContent), 'the front page names its pool');
-// how they are graded (Dec 29 2026): at the time, turned out, or half of each; with who is listed and wins or titles, any mix.
+// how they are graded (Dec 29 2026): his moves as projected that day, turned out, or the score; with who is listed and wins or titles, any mix.
 // The right order is worked out here from the cards' own numbers, not from the board's
 if (!w.eval('IDX').boards.all[0].turned_out) ok(d.getElementById('homeHow').hidden && d.getElementById('lbHow').hidden, 'files from before the switch: it is not offered');
 else {
   const I = w.eval('IDX'), cardOf = {}, press = (id, v) => tap(d.querySelector(`#${id} button[data-v="${v}"]`));
   for (const r of I.boards.all) cardOf[r.file + r.team + r.start] = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(PUB, 'gms/g', r.file + '.json.gz')))).spells.find((s) => s.team === r.team && s.start === r.start);
-  const F = { both: ['gm_value_added', 'titles_added'], at_time: ['gm_value_added_at_time', 'titles_added_at_time'], turned_out: ['gm_value_added_turned_out', 'titles_added_turned_out'] }, L = I.meta.titles.lambda, bad = [];
+  const F = { both: (c) => [c.gm_value_added['0.05'], c.titles_added], at_time: (c) => (c.on_the_day.ranked ? [c.on_the_day.points, c.on_the_day.titles] : null), turned_out: (c) => [c.gm_value_added_turned_out['0.05'], c.titles_added_turned_out] }, L = I.meta.titles.lambda, bad = [];
   let seen = 0;
   for (const whoIs of ['active', 'all']) for (const how of Object.keys(F)) for (const m of ['blended', 'points', 'titles']) {
     press('homeSeg', whoIs); press('homeHow', how); press('homeMetric', m); if (d.getElementById('homeMore')) tap(d.getElementById('homeMore'));
-    const val = (r) => { const c = cardOf[r.file + r.team + r.start], g = c[F[how][0]]['0.05'], t = c[F[how][1]]; return m === 'points' ? g : m === 'titles' ? t : g + L * t; };
-    const want = I.boards[whoIs].slice().sort((a, b) => val(b) - val(a)), got = [...d.querySelectorAll('#homeBoard tr.link')];
+    const val = (r) => { const [g, t] = F[how](cardOf[r.file + r.team + r.start]); return m === 'points' ? g : m === 'titles' ? t : g + L * t; };
+    const want = I.boards[whoIs].filter((r) => F[how](cardOf[r.file + r.team + r.start])).sort((a, b) => val(b) - val(a)), got = [...d.querySelectorAll('#homeBoard tr.link')];
     if (got.length !== want.length || got.some((tr, i) => tr.dataset.g !== want[i].file)) bad.push(`${whoIs} ${how} ${m}`);
     const c = cardOf[want[0].file + want[0].team + want[0].start];
-    if (!got[0].querySelector('.sc').textContent.startsWith(signed(c[F[how][0]]['0.05']))) bad.push(`${whoIs} ${how} ${m}: the number shown`);
+    if (!got[0].querySelector('.sc').textContent.startsWith(signed(F[how](c)[0]))) bad.push(`${whoIs} ${how} ${m}: the number shown`);
     if ((how !== 'both') !== !!got[0].querySelector('.alt')) bad.push(`${whoIs} ${how} ${m}: the other places`);
     seen++;
   }
@@ -136,8 +136,11 @@ else {
   const lr = [...d.querySelectorAll('#homeBoard tr.link')].findIndex((tr) => tr.querySelector('.gl').textContent === 'Larry Riley') + 1, alt = [...d.querySelectorAll('#homeBoard tr.link')][lr - 1].querySelector('.alt').textContent;
   press('homeHow', 'at_time');
   const lr2 = [...d.querySelectorAll('#homeBoard tr.link')].findIndex((tr) => tr.querySelector('.gl').textContent === 'Larry Riley') + 1;
-  ok(lr < 40 && lr2 > 120 && alt.includes(`At the time ${lr2}`), `Larry Riley, who left Stephen Curry behind, is ${lr} on how it turned out and ${lr2} at the time, and each says the other (${alt})`);
-  ok(/looked that day/.test(d.getElementById('homeHowNote').textContent) && /at the time/.test(d.getElementById('homePool').textContent), 'the switch says what it does, and the pool line names it');
+  ok(lr < 40 && lr2 > lr && alt.includes(`At the time ${lr2}`), `Larry Riley, who left Stephen Curry behind, is ${lr} on how it turned out and ${lr2} at the time, and each says the other (${alt})`);
+  const made = d.querySelector('#homeBoard tr.link .made').textContent, sum = (made.match(/[+−-]?\d+(\.\d)?/g) || []).map((x) => +x.replace('−', '-')).reduce((a, b) => a + b, 0), top = +d.querySelector('#homeBoard tr.link .sc').textContent.replace('−', '-').match(/[+-]?\d+(\.\d)?/)[0];
+  ok(/Draft .*Trades .*Signings .*Re-signings/.test(made) && Math.abs(sum - top) < 0.71, `at the time says where the wins come from, and it adds up (${made}: ${top})`);
+  const blind = I.boards.all.filter((r) => !r.at_time).length;
+  ok(/projected the day it was made, not on results/.test(d.getElementById('homeHowNote').textContent) && blind > 20 && d.getElementById('homePool').textContent.includes(`${blind} jobs are not ranked`), `the switch says what it does, and the pool line says who is left out (${blind})`);
   press('homeHow', 'both'); press('homeMetric', 'titles');
 }
 // a team's name finds its GMs, whoever runs it now first; accents don't matter
@@ -292,7 +295,7 @@ const inCharge = w.eval('IDX').boards.active, nx = inCharge[inCharge.findIndex((
 ok(!d.getElementById('compare').hidden && d.getElementById('card').hidden && V[0].g.name === 'Sam Presti' && V[1].file === nx.file, `it opens on him and the next on the board (${V[1].g.name})`);
 V = await versus('compare=prestsa99x,moreyda99x');
 const rowOf = (name) => [...d.querySelectorAll('#vsRows .vr')].find((r) => r.querySelector('.name').textContent.replace(/\s*i$/, '').trim() === name), vals = (name) => text('.vc .rv', rowOf(name));
-const wants = { 'Wins added': (x) => signed(x.gm_value_added['0.05']), 'Wins added, at the time': (x) => signed(x.gm_value_added_at_time['0.05']), Drafting: (x) => signed(x.detail.drafting.over_slot / x.seasons), 'Trades, at the time': (x) => signed(x.detail.trades.at_time / x.seasons),
+const wants = { 'Wins added': (x) => signed(x.gm_value_added['0.05']), ...(w.eval('IDX').boards.all[0].turned_out ? { 'His moves, at the time': (x) => signed(x.on_the_day.points) } : {}), Drafting: (x) => signed(x.detail.drafting.over_slot / x.seasons), 'Trades, at the time': (x) => signed(x.detail.trades.at_time / x.seasons),
   'Trades, turned out': (x) => signed(x.detail.trades.turned_out / x.seasons), 'Free agency': (x) => signed((x.detail.free_agency.stars + x.detail.free_agency.role) / x.seasons), 'Seasons in charge': (x) => x.seasons.toFixed(1), 'Roster and picks on day one': (x) => inWins(x.inherited['0.05']) };
 for (const [k, f] of Object.entries(wants)) ok(vals(k).join() === V.map((x) => f(x.s)).join(), `side by side, ${k.toLowerCase()}: both figures are the cards' own (${vals(k).join(' and ')})`);
 ok(['Trades, after pay', 'Titles won', 'Market', 'Seasons in the top ten'].every(rowOf) && /under|going|projection/.test(d.getElementById('vsNote').textContent), 'after pay, titles, the market and the season ranks are there, and a finished job beside one still going says so');

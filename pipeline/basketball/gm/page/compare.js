@@ -59,7 +59,7 @@ function versus() {
       row('Overall', 'blended', each((s, i, x) => { const B = IDX.boards.all, at = B.findIndex((r) => r.file === x.file && r.team === s.team && r.start === s.start) + 1; return at ? { n: -at, v: ord(at), t: `of ${B.length} GM jobs` } : { v: 'Not ranked', t: '' }; })) +
       row('Wins added', 'gva', each((s) => rank(s.pct_all, sgn(s.gm_value_added[K]), `${sgn(s.gm_value_added_per_season)} a season`))) +
       row('Titles added', 'titles_added', each((s) => rank(s.pct_titles, tt(s.titles_added), ''))) +
-      row('Wins added, at the time', 'gva_at_time', each((s) => ({ n: s.gm_value_added_at_time[K], v: sgn(s.gm_value_added_at_time[K]), t: 'both on projection' }))) +
+      (each((s) => s.on_the_day).every((o) => o) ? row('His moves, at the time', 'moves_then', each((s) => (s.on_the_day.ranked ? { n: s.on_the_day.points, v: sgn(s.on_the_day.points), t: 'as projected that day' } : { v: '—', t: 'too many before projections begin' }))) : '') +
       row('Seasons in the top ten', 'season_rank', top10)],
     ['Where the value came from', 'Wins a season. On the lines, each grey mark is one GM job of two or more seasons and the dashes are zero.',
       skill('Drafting', 'drafting', (s) => (d(s).drafting && d(s).drafting.picks ? d(s).drafting.over_slot : null), X.drafting, (s) => (v) => `${sgn(v)} in all, ${d(s).drafting.picks} pick${d(s).drafting.picks === 1 ? '' : 's'}`) +

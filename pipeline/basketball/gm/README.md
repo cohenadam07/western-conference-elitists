@@ -142,6 +142,7 @@ weight on each game date) + left (holdings on his last day) - inherited (holding
 draft (`pickluck.py`: the lottery, and picks nearly any GM would have made). Left and inherited each count half as
 projected that day and half as they turned out (`THEN`), and a season's title counts half as won and half as its chance
 (`WON`). Ten seasons at 0%, 5%, 10%; the page shows it in wins, 31.7 points each; also "above an average GM" (the league's average team value that season taken off production).
+`day_grades.py`: every move as projected the day it was made, against an average GM's; `on_the_day` adds them up, the page's "At the time".
 Repeatability: grades taken against the league average for that decision type that season, each person's decisions
 split by date, halves correlated (95% interval); shrinkage k = half size x (1 - r) / r; only repeating skills get
 percentiles. `gm5_detail.py`: drafting (hit, bust, finds, passed on), trades (windows, buying/selling, partners), free

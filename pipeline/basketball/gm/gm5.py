@@ -56,6 +56,8 @@ THEN = 0.5
 # its chances say (12 against 8.0 in the 46 seasons after a title), which backs some weight on the winning and does not fix how much.
 WON = 0.5
 PICK_LUCK = json.load(open(os.path.join(OUT, 'gm_pick_luck.json')))     # pickluck.py
+DAY = json.load(open(os.path.join(OUT, 'day_grades.json')))['grades']    # day_grades.py: every move as our models had it on the day
+NO_DAY = 0.25                   # at the time, a GM is ranked with a projection for all but this share of his moves
 NAME = {t['person_id']: t['person'] for t in T}
 TID = {t['tenure_id']: t for t in T}
 
@@ -647,6 +649,25 @@ def spell_titles(team, segs, active, inh, left, inh_to, left_to, luck=0.0):
     return res
 
 
+def on_the_day(decs):
+    """His moves as our models had them on the day each was made (Adam, Dec 29 2026): the sum of day_grades.py's grades by his share of
+    the credit, by kind, in points and titles. None of it is a result. Jobs from before the late 1980s have trades no model can
+    see on the day; past NO_DAY of his moves he is not ranked on this."""
+    by, titles, n, blind = collections.Counter({'draft': 0.0, 'trades': 0.0, 'signings': 0.0, 'kept': 0.0}), 0.0, 0.0, 0.0
+    for d, wt in decs:
+        g = DAY.get(d['decision_id'])
+        if not g:
+            continue
+        n += wt
+        if g[0] is None:
+            blind += wt
+            continue
+        by[{'draft': 'draft', 'trade': 'trades', 'sign-and-trade': 'trades', 'signing': 'signings'}.get(d['type'], 'kept')] += wt * g[0]
+        titles += wt * g[1]
+    return {'points': round(sum(by.values()), 1), 'titles': round(titles, 4), 'by': {k: round(v, 1) for k, v in by.items()},
+            'moves': round(n, 2), 'not_projected': round(blind, 2), 'ranked': n > 0 and blind <= NO_DAY * n}
+
+
 def blend(rows):
     """The default exchange rate: lambda points per expected title, so that points and lambda x titles each account
     for half of the variation across every GM spell (equal spread: lambda = sd(points) / sd(titles)). Blended =
@@ -763,8 +784,9 @@ def main():
                      'gm_value_added_player': rate(lambda r: prod_above + hl[r] - hi[r] - lk[r] - spent),   # second line: player value
                      'produced_margin_adj': round(pm, 1),
                      'payroll': round(spent, 1), 'payroll_by_season': {str(y): round(v, 1) for y, v in ran.items()},
-                     # the two halves of the headline, each with his pick luck off, so the headline is their average: GMs are ranked by any of
-                     # the three (Adam, Dec 29 2026). Until then the two kept the luck in and Brian Wright was 4th and 3rd on Victor Wembanyama's lottery, 17th in all.
+                     # ranked "at the time": his moves as projected on the day, and nothing that came after (day_grades.py)
+                     'on_the_day': on_the_day(decs),
+                     # the two halves of the headline, each with his pick luck off, so the headline is their average. The second is the page's "turned out".
                      'gm_value_added_at_time': rate(lambda r: pm + left[r] - inh[r] - lk[r] - spent),   # on projection, every tenure
                      'inherited_at_time': rate(lambda r: inh[r]), 'left_at_time': rate(lambda r: left[r]),
                      'gm_value_added_turned_out': rate(lambda r: pm + left_to[r] - inh_to[r] - lk[r] - spent),

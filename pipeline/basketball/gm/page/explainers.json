@@ -287,11 +287,18 @@
   "limits": "A correction to the data behind a grade (a player matched to the wrong history, a pick booked wrongly) also re-grades it once."
  },
  "gva_at_time": {
-  "title": "All as it looked at the time",
+  "title": "With both rosters as projected",
   "what": "Wins added with what he took over and left valued only as our models projected them on those days.",
   "how": "What his teams won above an average team, plus the projected value of what he left on his last day, minus what he took over on his first, ten seasons ahead at 5% a year and weighted by the chance the team still controls each player, from models fit only on seasons before each day. Payroll and his luck in the draft come off, as in Wins added, which is the average of this and the same sum as it turned out.",
   "data": "As Wins added, with the projection and pick models as of each day.",
-  "limits": "It judges what he was handed and what he left by what could be expected then, not by what they became. The games his teams won are in it as they happened, so it is not a sum of his moves' grades on the day. Those are on each GM's page."
+  "limits": "It judges what he was handed and what he left by what could be expected then, not by what they became. The games his teams won are in it as they happened, so it is not a sum of his moves as projected: that is His moves, at the time."
+ },
+ "moves_then": {
+  "title": "His moves, at the time",
+  "what": "Every trade, draft pick and contract he made, in wins, as our models projected it the day he made it. No games won and no results are in it. Zero is an average GM making the same kinds of moves.",
+  "how": "Trades: what the players and picks coming in were projected to give over the seasons they were under contract, less what their pay should buy, minus the same for what went out. The two sides add up to zero. Signings, re-signings and extensions: what teams would have paid for his projection, less what he was paid, against the average deal of that kind. Draft picks: the player taken against the best one left on that year's boards. A drafted player's first contract is part of the pick. Each move counts by his share of the credit.",
+  "data": "Projections fitted only on earlier seasons. Boards for 2008 and 2010 on. Pay from July 2005.",
+  "limits": "For drafts with no boards (before 2008, and 2009) we go by who was left: the best player taken later, less the man he took, counting for less with every team that also passed. That uses how players turned out, because nothing better survives from those years. Trades before July 2005 have no pay on file, so they are scaled down to what an edge in players has been worth after pay since. Contracts without pay on file count as fair deals. Waivers and coaches are not in it. It adds up, so a long job with many good moves goes higher."
  },
  "board": {
   "title": "The board",
@@ -371,11 +378,18 @@
   "limits": "Like the wins, hindsight cuts both ways: inheriting a young star who became a champion counts against a GM, and leaving one counts for him."
  },
  "titles_at_time": {
-  "title": "Titles added, at the time",
+  "title": "Titles added, with both rosters as projected",
   "what": "The same sum, with what he took over and left valued as they could be seen on the day. His luck in the draft comes off, as in Titles added.",
   "how": "Each roster's projected strength against the league that day, put through the title curve fit only on seasons that had finished by then.",
   "data": "Point-in-time projections and title curves; nothing later is read (the leakage test deletes every later season and gets the same numbers).",
   "limits": "Projections a few seasons out say little about titles, so most of the at-the-time value sits in the next two seasons."
+ },
+ "titles_then": {
+  "title": "Titles added, at the time",
+  "what": "The same moves in titles: how much each one was projected to change his team's title chances, the day he made it.",
+  "how": "Each move's projected seasons are put through the title curve as of that day: the team's chance with the move, less its chance without it. The same move is worth more to a contender.",
+  "data": "Point-in-time projections and title curves.",
+  "limits": "Before about 2000 there are too few earlier seasons to fit a curve, so the first one we could fit is used. Projections a few seasons out say little about titles."
  },
  "titles_turned_out": {
   "title": "Titles added, as it turned out",

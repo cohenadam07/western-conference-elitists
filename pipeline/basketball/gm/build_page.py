@@ -139,7 +139,7 @@ CHANGELOG = [
      'Player value: every grade now counts players on the same rating as the Value tab, his box score plus what his lineups did beyond it. Added up by team it goes with results far more closely than before (correlation .97 against .80). '
      'Forecasts: what a player is expected to give now reads his room to grow, how much runs through him, serious injuries, the games he has missed, how little he has played, and what he is giving this season. Values as of today had left out the season being played. '
      'Draft picks: a drafted player\'s first contract is part of the pick, not a second grade. A pick the league has frozen because its team ended a season over the second apron says so. '
-     'The front page and Leaders have a new switch: rank every GM on how the rosters he took over and left looked at the time, on how they turned out, or on half of each (the score, as before). Draft luck is out of all three. '
+     'The front page and Leaders have a new switch: rank every GM at the time (each trade, pick and contract as our models projected it that day, with nothing that came after), on how it turned out, or overall (the score, as before). '
      'Small samples: a grade that leaned on a player who had barely played says so.'),
 ]
 K = '0.05'
@@ -867,7 +867,7 @@ def main():
             card = {k: r[k] for k in ('team', 'start', 'end', 'active', 'seasons', 'ranked', 'seasons_counted', 'short', 'rank_note', 'early_era', 'valued_on', 'n_decisions', 'shared', 'gm_value_added', 'gm_value_added_player',
                                       'gm_value_added_per_season', 'produced_margin_adj', 'produced_above_average', 'inherited', 'left', 'luck_gap',
                                       'gm_value_added_turned_out', 'inherited_turned_out', 'left_turned_out', 'headline_basis',
-                                      'gm_value_added_at_time', 'inherited_at_time', 'left_at_time', 'pick_luck', 'pick_luck_most', 'lottery_luck', 'titles_pick_luck', 'payroll', 'payroll_by_season',
+                                      'gm_value_added_at_time', 'inherited_at_time', 'left_at_time', 'on_the_day', 'pick_luck', 'pick_luck_most', 'lottery_luck', 'titles_pick_luck', 'payroll', 'payroll_by_season',
                                       'titles_added', 'titles_added_at_time', 'titles_added_turned_out', 'titles_produced_above_average', 'titles_expected', 'titles_won', 'titles_team_won',
                                       'playoff_luck', 'titles_inherited', 'titles_left', 'titles_inherited_at_time', 'titles_left_at_time', 'blended', 'titles_by_season') if k in r}
             if shown_start(r) != r['start']:
@@ -976,8 +976,9 @@ def main():
         rows = sorted(rows, key=lambda r: -r['blended'])       # ranked by the blend at the default
         return [{'id': r['person_id'], 'file': safe(r['person_id']), 'name': r['person'], 'team': r['team'], 'team_name': spell_team_name(r['team'], r['start'], r['end']), 'team_era': TCODE.era_span(r['team'], r['start'], r['end']), 'start': shown_start(r), 'end': r['end'], 'seasons': r['seasons'], 'short': r['short'],
                  'gva': r['gm_value_added'][K], 'per_season': round(r['gm_value_added'][K] / max(r['seasons'], 0.25), 1), 'player_line': r['gm_value_added_player'][K],
-                 # [wins added in points, titles added], on each of the two halves the score is the average of: the page ranks by either
-                 'at_time': [r['gm_value_added_at_time'][K], r['titles_added_at_time']], 'turned_out': [r['gm_value_added_turned_out'][K], r['titles_added_turned_out']],
+                 # [wins added in points, titles added] the other two ways the page ranks by: his moves as projected on the day each was made
+                 # (day_grades.py; None with too many from before there are projections), and the score with every roster as it turned out
+                 'at_time': [r['on_the_day']['points'], r['on_the_day']['titles']] if r['on_the_day']['ranked'] else None, 'at_by': r['on_the_day']['by'], 'turned_out': [r['gm_value_added_turned_out'][K], r['titles_added_turned_out']],
                  'basis': r['headline_basis'], 'rates': r['gm_value_added'], 'pct_all': pct(r['gm_value_added'][K], vals_all),
                  'active': r['active'], 'titles_added': r['titles_added'], 'titles_won': r['titles_won'], 'titles_expected': r['titles_expected'],
                  'playoff_luck': r['playoff_luck'], 'blended': r['blended'],

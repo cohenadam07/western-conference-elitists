@@ -792,7 +792,7 @@
       limit: 'It rates the team he had, not everything he tried to do. It doesn’t know who got hurt in the playoffs.'
     },
     'gm.day': {
-      keys: ['gm.at_time', 'gm.trades_at', 'gm.easy_picks', 'gm.class_value'], name: 'Graded on the day', kind: 'back',
+      keys: ['gm.moves_then', 'gm.titles_then', 'gm.at_time', 'gm.trades_at', 'gm.easy_picks', 'gm.class_value'], name: 'Graded on the day', kind: 'back',
       ask: 'Was it a good move, or did it just work out?',
       why: 'Hindsight makes everyone a genius. This grades a move with only what anyone could have known that day, from models that had never seen what came next. A smart bet that lost still gets a good grade.',
       read: 'Look at it next to how it turned out. A big gap between the two is luck, good or bad.',

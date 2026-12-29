@@ -29,7 +29,7 @@ class InOffice(unittest.TestCase):
             self.assertAlmostEqual(s['titles_added'], s['titles_produced_above_average'] + s['titles_left'] - s['titles_inherited'] - s['titles_pick_luck'], delta=0.0004, msg=who)
 
     def test_the_score_is_the_average_of_its_two_halves(self):
-        """The page ranks GMs at the time, as it turned out, or on both (Dec 29 2026): the three differ only in how what he took over and left is valued,
+        """The score and its two halves (the page also ranks by the second, "turned out") differ only in how what he took over and left is valued,
         so his luck in the draft and his payroll are off all of them. Before, Brian Wright was 4th and 3rd on the halves and 17th on their average."""
         for s in S:
             who = f"{s['person']} {s['team']} {s['start']}"

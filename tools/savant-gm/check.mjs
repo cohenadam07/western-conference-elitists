@@ -143,9 +143,14 @@ test('the boards are in order and point at real spells', () => {
       const s = g.spells.find((x) => x.team === r.team && x.start === r.start)
       assert.ok(s, `${board}: ${r.name} ${r.team} ${r.start} is not one of his spells`)
       const card = board === 'at_time' ? s.gm_value_added_at_time : s.gm_value_added      // (at_time: a board of its own until 2.0.1)
-      if (r.turned_out) {      // the two halves the page can rank by: his card's own numbers, and the score is their average, wins and titles
-        for (const [how, g, t] of [['at_time', s.gm_value_added_at_time, s.titles_added_at_time], ['turned_out', s.gm_value_added_turned_out, s.titles_added_turned_out]]) assert.deepEqual(r[how], [g['0.05'], t], `${board}: ${r.name}'s ${how} half is not his card's`)
-        assert.ok(Math.abs((r.at_time[0] + r.turned_out[0]) / 2 - r.gva) < 0.11 && Math.abs((r.at_time[1] + r.turned_out[1]) / 2 - r.titles_added) < 0.0002, `${board}: ${r.name}'s score is not the average of its two halves`)
+      if (r.turned_out) {      // the other two ways the page ranks by are his card's own numbers
+        const o = s.on_the_day, T = s.titles_added_turned_out
+        assert.deepEqual(r.turned_out, [s.gm_value_added_turned_out['0.05'], T], `${board}: ${r.name}'s turned out is not his card's`)
+        assert.ok(Math.abs((s.gm_value_added_at_time['0.05'] + r.turned_out[0]) / 2 - r.gva) < 0.11 && Math.abs((s.titles_added_at_time + T) / 2 - r.titles_added) < 0.0002, `${board}: ${r.name}'s score is not the average of its two halves`)
+        // at the time: his moves as projected the day he made each, by kind, with no roster, game or result in it; none for a job mostly before projections
+        assert.deepEqual(r.at_time, o.ranked ? [o.points, o.titles] : null, `${board}: ${r.name}'s at the time is not his card's`)
+        assert.ok(Math.abs(Object.values(r.at_by).reduce((a, b) => a + b, 0) - o.points) < 0.21 && (o.ranked || !o.moves || o.not_projected > 0.25 * o.moves), `${board}: ${r.name}'s kinds of move do not add up`)
+        if (board === 'active') assert.ok(r.at_time || !o.moves, `${r.name} is in office and has no place at the time`)
       } else assert.ok(index.meta.version < '2.0.1' || !r.at_time, `${board}: ${r.name} has one half and not the other`)
       assert.ok(card && Math.abs(card['0.05'] - r.gva) < 0.6, `${board}: ${r.name}'s board number is not his card's`)
     }
