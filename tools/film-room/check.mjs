@@ -44,9 +44,30 @@ test('video times run forward and stay inside the video', () => {
   d.plays.forEach((p, i) => assert.ok(p.t > 0 && p.t < d.video.length && (!i || p.t >= d.plays[i - 1].t), p.d))
 })
 
-test('the page stays a preview and leaves the YouTube player alone', () => {
+test("the demo's four stories play what their words say", () => {
+  const [mullins, cadeau, five, close] = d.tour, at = (s) => s.plays.map((i) => d.plays[i])
+  const pts = (s, t) => at(s).reduce((n, p) => n + (d.men[p.p][1] === t ? p.pts || 0 : 0), 0)
+  assert.match(mullins.title, /his 23$/)
+  assert.match(mullins.note, /^5 of 12 from the field, 10 of 11 at the line/)
+  assert.equal(pts(mullins, 0), 23)
+  assert.match(cadeau.note, /^8 misses and 5 turnovers/)
+  assert.equal(cadeau.plays.length, 13)
+  assert.match(five.title, /22 to 15$/)
+  assert.deepEqual([pts(five, 0), pts(five, 1)], [22, 15])
+  assert.deepEqual([pts(close, 0), pts(close, 1)], [85 - 78, 77 - 64]) // it was 78 to 64 with 4:00 left
+})
+
+test('a hand-checked time belongs to one clip, inside the video', () => {
+  const keys = d.plays.map((p) => [p.h, p.c, p.k, d.men[p.p][0]].join(':'))
+  assert.equal(new Set(keys).size, keys.length)
+  for (const [k, v] of Object.entries(d.pins)) assert.ok(keys.includes(k) && v > 0 && v < d.video.length, k)
+})
+
+test('the page stays private and leaves the YouTube player alone', () => {
   assert.match(page, /name="robots" content="noindex,nofollow"/)
-  assert.match(page, /Preview, not live/)
+  assert.match(page, /Private demo/)
+  assert.match(page, /youtube\.com\/t\/terms/)
+  assert.match(page, /policies\.google\.com\/privacy/)
   assert.match(page, /www\.youtube\.com\/iframe_api/)
   assert.doesNotMatch(page, /<video|googlevideo|no-referrer|controls:0/)
   assert.doesNotMatch(page, /\u2014/)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Film Room preview | Western Conference Elitists</title>
+<title>Film Room demo | Western Conference Elitists</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600&display=swap">
 <script src="/wce-load.js"></script>
@@ -46,7 +46,7 @@ label.ck{display:inline-flex;gap:8px;align-items:center;min-height:40px;font-siz
 .msg{font-size:14px;font-weight:600;min-height:20px}
 .tabs,.team{display:flex;gap:4px}
 .tabs{border-bottom:1px solid var(--control);margin-bottom:12px}
-.tabs button{flex:1;min-height:44px;border:0;background:none;font-weight:600;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;padding:0 4px}
+.tabs button{flex:1 1 auto;min-height:44px;border:0;background:none;font-weight:600;font-size:14px;white-space:nowrap;color:var(--muted);border-bottom:3px solid transparent;padding:0 4px}
 .tabs button[aria-selected=true]{color:var(--text);border-color:var(--hue)}
 .team{margin-bottom:12px;background:var(--active);border-radius:8px;padding:3px}
 .team button{flex:1;min-height:40px;border:0;border-radius:6px;background:none;font-weight:600;font-size:14px}
@@ -75,6 +75,10 @@ svg.court .bg{fill:var(--courtbg)}svg.court .ln{fill:none;stroke:var(--courtline
 .unit,.clip{margin-bottom:6px}.unit span:first-child,.clip .t{flex:1;min-width:0}
 .unit small,.clip small{display:block;color:var(--muted);font-size:13px}
 .clip .n{font:500 13px var(--fig);color:var(--muted);width:58px;flex:none}
+.story{display:block;width:100%;text-align:left;padding:14px;min-height:72px}.story b{display:block;font:600 18px/1.25 var(--brand)}.story span{display:block;margin-top:4px;font-size:14px}.story small{display:block;margin-top:6px;color:var(--muted);font-size:13px}
+.story[aria-pressed=true]{border-color:var(--hue);box-shadow:inset 4px 0 0 var(--hue)}
+.lead{margin:0 0 12px;font-size:15px}
+.big{width:100%;min-height:52px;font-size:16px}.jumps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}.jumps .btn{min-width:0;padding:0}.fix .msg{margin:8px 0 0}
 .note{color:var(--muted);font-size:13px;margin:4px 0 12px}
 .fail{position:absolute;inset:0;color:#fff;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:20px}.fail a{color:#fff}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);margin-top:28px;padding-top:12px}footer p{margin:0 0 6px}footer a{color:var(--hue)}
@@ -88,7 +92,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);mar
 </head>
 <body>
 <div class="wrap">
-<header class="top"><a href="/cbb-savant">WCE CBB Savant</a><span class="tag">Preview, not live</span></header>
+<header class="top"><a href="/cbb-savant">WCE CBB Savant</a><span class="tag" id="tag">Private demo</span></header>
 <wce-loading boot for="home" label="Loading the film room" kind="title court rows">Loading the film room</wce-loading>
 <main id="app" hidden>
  <div class="game"><h1 id="score"></h1><p id="when"></p></div>
@@ -100,20 +104,21 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);mar
    </div>
    <section class="play" aria-label="This play">
     <p class="d" id="desc"></p><p class="m" id="meta"></p><p class="m" id="floor"></p>
-    <div class="row"><span class="state" id="state"></span><button class="lnk" id="fixit" aria-expanded="false" aria-controls="fix">Fix the time</button><a class="lnk" id="out" target="_blank" rel="noopener">YouTube</a></div>
+    <div class="row"><span class="state" id="state"></span><a class="lnk" id="out" target="_blank" rel="noopener">YouTube</a></div>
     <div class="fix" id="fix" hidden>
-     <p><b>Pause while the game clock is running, then type what it says.</b></p>
-     <p class="m">One clock reading corrects every play up to the next long stoppage.</p>
-     <div class="row"><button class="btn" data-jump="-60">−1 min</button><button class="btn" data-jump="-10">−10 s</button><button class="btn" data-jump="10">+10 s</button><button class="btn" data-jump="60">+1 min</button></div>
-     <form class="row" id="fixform"><label class="vh" for="half">Half</label><select id="half"><option value="1">1st half</option><option value="2">2nd half</option></select><label class="vh" for="clock">Game clock</label><input id="clock" inputmode="text" autocomplete="off" placeholder="15:32" maxlength="5"><button class="btn main">Set</button></form>
+     <p><b id="moment"></b></p>
+     <div class="jumps" role="group" aria-label="Move the video, in seconds"><button class="btn" data-jump="-60">−60s</button><button class="btn" data-jump="-10">−10s</button><button class="btn" data-jump="-2">−2s</button><button class="btn" data-jump="2">+2s</button><button class="btn" data-jump="10">+10s</button><button class="btn" data-jump="60">+60s</button></div>
+     <button class="btn main big" id="now">This is the moment</button>
      <p class="msg" id="msg" role="status"></p>
-     <div class="row"><button class="lnk" id="copy">Copy my times</button><button class="lnk" id="clear">Clear my times</button></div>
+     <p class="m" style="margin-top:12px">Far off? Pause while the game clock is running and type what it says. That moves every play up to the next long stoppage.</p>
+     <form class="row" id="fixform"><label class="vh" for="half">Half</label><select id="half"><option value="1">1st half</option><option value="2">2nd half</option></select><label class="vh" for="clock">Game clock</label><input id="clock" inputmode="text" autocomplete="off" placeholder="15:32" maxlength="5"><button class="btn main">Set</button></form>
+     <div class="row"><button class="lnk" id="todo">Next to check</button><button class="lnk" id="copy">Copy my times</button><button class="lnk" id="clear">Clear my times</button></div>
     </div>
-    <div class="row"><label class="ck"><input type="checkbox" id="auto" checked>Play the next clip by itself</label></div>
+    <div class="row" id="autorow"><label class="ck"><input type="checkbox" id="auto" checked>Play the next clip by itself</label></div>
    </section>
   </div>
   <div class="right">
-   <div class="tabs" role="tablist"><button role="tab" data-tab="men">Players</button><button role="tab" data-tab="shots">Shots</button><button role="tab" data-tab="units">Lineups</button><button role="tab" data-tab="clips">Clips</button></div>
+   <div class="tabs" role="tablist"><button role="tab" data-tab="tour">Start</button><button role="tab" data-tab="men">Players</button><button role="tab" data-tab="shots">Shots</button><button role="tab" data-tab="units">Lineups</button><button role="tab" data-tab="clips">Clips</button></div>
    <div class="team" id="team" role="group" aria-label="Team"></div>
    <div id="panel" role="tabpanel"></div>
   </div>
@@ -124,7 +129,8 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--control);mar
 <script>
 (function(){
 'use strict';
-var GAME='401920685',KEY='wce-film-'+GAME,D,P,yt,ready=false,cur=-1,list=[],filt=null,tab='men',side=0,who='',win=null,anchors=[],mine=[],pending=false;
+var GAME='401920685',KEY='wce-film-'+GAME,D,P,yt,ready=false,cur=-1,list=[],filt=null,tab='tour',side=0,who='',win=null,anchors=[],mine=[],pins={},own={},pending=false;
+var CHECK=/[?&]check=1/.test(location.search); // the person timing the clips; everyone else sees the demo alone
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
@@ -140,7 +146,10 @@ function guessAt(h,c){
   var t=b[2]-(a[1]===b[1]?0:(c-b[1]));return {t:Math.max(a[2],t),s:a[3]===b[3]||t-a[2]<0?a[3]:b[3]};
 }
 function build(all){return all.map(function(x){var g=guessAt(x[0],x[1]);return {h:x[0],c:x[1],v:x[2],g:g.t,s:g.s,off:x[2]-g.t};}).sort(function(a,b){return a.g-b.g;});}
+function key(p){return [p.h,p.c,p.k,D.men[p.p][0]].join(':');}
+function pinned(p){return pins[key(p)]!==undefined;}
 function inVideo(p){
+  if(pinned(p))return pins[key(p)];
   var A=anchors;if(!A.length)return p.t;
   var a=null,b=null;A.forEach(function(x){if(x.g<=p.t)a=x;else if(!b)b=x;});
   if(b&&b.s===p.s){if(!a||a.s!==p.s)return p.t+b.off;return p.t+a.off+(b.off-a.off)*(p.t-a.g)/((b.g-a.g)||1);}
@@ -148,8 +157,8 @@ function inVideo(p){
 }
 function checked(s){return anchors.some(function(a){return a.s===s;});}
 function windowOf(p){
-  var t=inVideo(p),ok=checked(p.s),pre=p.k==='ft'?4:p.k==='fg'?9:7,post=p.k==='ft'?6+8*p.fta:4;
-  if(!ok){pre+=14;post+=14;}
+  var t=inVideo(p),pre=p.k==='ft'?4:p.k==='fg'?8:6,post=p.k==='ft'?6+8*p.fta:4;
+  if(!pinned(p)){pre+=checked(p.s)?4:14;post+=checked(p.s)?4:14;}
   return [Math.max(0,t-pre),Math.min(D.video.length,t+post)];
 }
 
@@ -167,9 +176,9 @@ function play(i){
   pending=!ready;if(ready){yt.loadVideoById({videoId:D.video.id,startSeconds:w[0]});}
 }
 function tick(){
-  if(!ready||!win||!yt.getPlayerState||yt.getPlayerState()!==1)return;
+  if(CHECK||!ready||!win||!yt.getPlayerState||yt.getPlayerState()!==1)return;
   var t=yt.getCurrentTime();
-  if(t>=win[1]&&t<win[1]+3){if($('auto').checked&&$('fix').hidden&&cur<list.length-1)play(cur+1);else{win=null;yt.pauseVideo();}}
+  if(t>=win[1]&&t<win[1]+3){if($('auto').checked&&cur<list.length-1)play(cur+1);else{win=null;yt.pauseVideo();}}
 }
 function failed(code){
   var p=list[cur],s=Math.floor(p?windowOf(p)[0]:0);ready=false;
@@ -186,13 +195,15 @@ function show(){
   var p=list[cur];$('what').textContent=filt.name;$('count').textContent=list.length?'Clip '+(cur+1)+' of '+list.length:'No clips';
   $('prev').disabled=cur<=0;$('next').disabled=cur>=list.length-1;
   if(!p){$('desc').textContent='';return;}
-  var ok=checked(p.s),t=D.teams;
+  var t=D.teams;
   $('desc').textContent=p.d;
   $('meta').textContent=half(p.h)+', '+mmss(p.c)+' left. '+t[0][0]+' '+p.sc[0]+', '+t[1][0]+' '+p.sc[1]+'.';
   $('floor').textContent='On the floor for '+t[D.men[p.p][1]][0]+': '+p.on[D.men[p.p][1]].map(function(i){return D.men[i][3];}).join(', ')+'.';
-  $('state').className='state '+(ok?'set':'est');$('state').textContent=ok?'Time checked':'Estimated time, can be a minute or more off';
-  $('half').value=p.h;$('out').href='https://www.youtube.com/watch?v='+D.video.id+'&t='+Math.floor(windowOf(p)[0])+'s';
+  $('state').className='state '+(pinned(p)?'set':'est');$('state').textContent=pinned(p)?(CHECK?'Time checked':''):level(p);
+  $('moment').textContent=MOMENT[p.k];$('half').value=p.h;$('out').href='https://www.youtube.com/watch?v='+D.video.id+'&t='+Math.floor(windowOf(p)[0])+'s';
 }
+var MOMENT={fg:'Tap when the shot leaves his hand.',ft:'Tap when the first free throw goes up.',reb:'Tap when he grabs the rebound.',stl:'Tap when he takes the ball.',blk:'Tap when he blocks it.',tov:'Tap when he loses the ball.'};
+function level(p){return checked(p.s)?'Close, not checked yet':'Estimated start, can be a minute or more off';}
 function face(m){var t=D.teams[m[1]],ini=m[2].split(' ').map(function(x){return x[0];}).slice(0,2).join('');
   return '<span class="face" style="background:'+t[2]+'" data-i="'+esc(ini)+'"><img class="face" style="margin:0" loading="lazy" alt="" width="36" height="36" src="https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/'+m[0]+'.png&w=96&h=70&cb=1"></span>';}
 function press(id){return ' aria-pressed="'+(filt.id===id)+'"';}
@@ -202,6 +213,9 @@ function men(){
     var c=[['pts','PTS',g(b,'pts'),g(b,'pts')],['fg','FG',g(b,'fgm')+'-'+g(b,'fga'),g(b,'fga')],['tp','3PT',g(b,'tpm')+'-'+g(b,'tpa'),g(b,'tpa')],['ft','FT',g(b,'ftm')+'-'+g(b,'fta'),g(b,'fta')],['reb','REB',g(b,'reb'),g(b,'reb')],
       ['ast','AST',g(b,'ast'),g(b,'ast')],['stl','STL',g(b,'stl'),g(b,'stl')],['blk','BLK',g(b,'blk'),g(b,'blk')],['tov','TO',g(b,'tov'),g(b,'tov')]];
     return '<div class="card man"><h3>'+face(m)+esc(m[2])+'<small>'+m[5]+' min</small></h3><div class="stats">'+c.map(function(x){return '<button data-stat="'+x[0]+'" data-man="'+i+'"'+press(x[0]+i)+(x[3]?'':' disabled')+' aria-label="'+esc(m[2]+', '+STAT[x[0]][0]+', '+x[2])+'"><b>'+x[2]+'</b><span>'+x[1]+'</span></button>';}).join('')+'</div></div>';}).join('');
+}
+function tour(){
+  return '<p class="lead">Every number here opens the plays behind it. Pick one of these, or tap any stat, shot or lineup in the other tabs.</p>'+D.tour.map(function(s,i){return '<button class="card story" data-story="'+i+'"'+press('t'+i)+'><b>'+esc(s.title)+'</b><span>'+esc(s.note)+'</span><small>'+s.plays.length+' clips</small></button>';}).join('');
 }
 function shotSet(){return P.filter(function(p){return p.k==='fg'&&D.men[p.p][1]===side&&(who===''||p.p===+who);});}
 function court(){
@@ -222,13 +236,13 @@ function units(){
 }
 function clips(){
   var h=filt.id==='all'?'':'<button class="lnk" data-all>Show every play</button>';
-  return h+list.map(function(p,i){return '<button class="clip" data-clip="'+i+'"'+(i===cur?' aria-current="true"':'')+'><span class="n">'+(p.h===1?'1H':'2H')+' '+mmss(p.c)+'</span><span class="t">'+esc(p.d)+'<small>'+(checked(p.s)?'Time checked':'Estimated time')+'</small></span>'+(p.pts?'<b>+'+p.pts+'</b>':'')+'</button>';}).join('');
+  return h+list.map(function(p,i){return '<button class="clip" data-clip="'+i+'"'+(i===cur?' aria-current="true"':'')+'><span class="n">'+(p.h===1?'1H':'2H')+' '+mmss(p.c)+'</span><span class="t">'+esc(p.d)+'<small>'+(pinned(p)?(CHECK?'Time checked':''):level(p))+'</small></span>'+(p.pts?'<b>+'+p.pts+'</b>':'')+'</button>';}).join('');
 }
 function draw(){
   document.querySelectorAll('[data-tab]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.tab===tab);if(b.dataset.tab==='clips')b.textContent='Clips ('+list.length+')';});
-  $('team').hidden=tab==='clips';
+  $('team').hidden=tab==='clips'||tab==='tour';
   $('team').innerHTML=D.teams.map(function(t,i){return '<button data-side="'+i+'" aria-pressed="'+(i===side)+'">'+esc(t[0])+'</button>';}).join('');
-  $('panel').innerHTML={men:men,shots:shots,units:units,clips:clips}[tab]();
+  $('panel').innerHTML={tour:tour,men:men,shots:shots,units:units,clips:clips}[tab]();
 }
 function mark(){ // the current clip moves without redrawing the lists
   document.querySelectorAll('[data-clip]').forEach(function(b){if(+b.dataset.clip===cur)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
@@ -238,8 +252,9 @@ document.addEventListener('error',function(e){var i=e.target;if(i.tagName==='IMG
 
 /* ---------- taps ---------- */
 $('panel').addEventListener('click',function(e){
-  var b=e.target.closest('[data-stat],[data-zone],[data-unit],[data-clip],[data-play],[data-all]');if(!b||b.disabled)return;var d=b.dataset;
-  if(d.stat){var i=+d.man;setFilter({id:d.stat+i,name:D.men[i][3]+': '+STAT[d.stat][0].toLowerCase(),test:function(p){return STAT[d.stat][1](p,i);}},true);}
+  var b=e.target.closest('[data-story],[data-stat],[data-zone],[data-unit],[data-clip],[data-play],[data-all]');if(!b||b.disabled)return;var d=b.dataset;
+  if(d.story){var S0=D.tour[+d.story].plays;setFilter({id:'t'+d.story,name:D.tour[+d.story].title,test:function(p){return S0.indexOf(P.indexOf(p))>=0;}},true);}
+  else if(d.stat){var i=+d.man;setFilter({id:d.stat+i,name:D.men[i][3]+': '+STAT[d.stat][0].toLowerCase(),test:function(p){return STAT[d.stat][1](p,i);}},true);}
   else if(d.zone){var S=shotSet();setFilter({id:'z'+d.zone+side+who,name:(who===''?D.teams[side][0]:D.men[+who][3])+': '+D.zones[d.zone].toLowerCase(),test:function(p){return p.z===d.zone&&S.indexOf(p)>=0;}},true);}
   else if(d.unit){var u=D.units[+d.unit],k=u[1].join();setFilter({id:'u'+d.unit,name:D.teams[u[0]][0]+' five, scoring plays',test:function(p){return p.pts>0&&p.on[u[0]].join()===k;}},true);}
   else if(d.play){var one=P[+d.play],T=shotSet();setFilter({id:'shots'+side+who,name:(who===''?D.teams[side][0]:D.men[+who][3])+': shots',test:function(p){return T.indexOf(p)>=0;}},false);play(list.indexOf(one));}
@@ -252,10 +267,25 @@ document.querySelector('.tabs').addEventListener('click',function(e){var b=e.tar
 $('prev').onclick=function(){play(cur-1);};$('next').onclick=function(){play(cur+1);};
 
 /* ---------- fixing a time ---------- */
-$('fixit').onclick=function(){var o=$('fix').hidden;$('fix').hidden=!o;this.setAttribute('aria-expanded',o);if(o)say(tally());};
+function demo(){var k={};D.tour.forEach(function(s){s.plays.forEach(function(i){k[i]=1;});});return P.filter(function(p,i){return k[i];});}
+function tally(){var a=demo();return a.filter(pinned).length+' of '+a.length+' demo clips checked.';}
+function todo(){
+  var a=demo(),go=a.filter(function(p){return !pinned(p);})[0];if(!go)return say('All '+a.length+' demo clips are checked. Tap Copy my times and paste them to Claude.');
+  setFilter({id:'check',name:'Demo clips to check',test:function(p){return a.indexOf(p)>=0;}},false);play(list.indexOf(go));
+}
+$('todo').onclick=todo;
+$('now').onclick=function(){
+  var p=list[cur];if(!p||!ready)return say('The video is not playing here, so there is nothing to set.');
+  var v=Math.round(yt.getCurrentTime()*10)/10,bad=P.filter(function(q){return q!==p&&pinned(q)&&(q.t<p.t?pins[key(q)]>v+1:q.t>p.t&&pins[key(q)]<v-1);})[0];
+  if(bad)return say('That does not fit with "'+bad.d+'", already set. One of the two is the wrong play.');
+  own[key(p)]=v;save();if(filt.id==='check')todo();else show();if(tab==='clips')draw();say('Set. '+tally());
+};
 function say(t){$('msg').textContent=t;}
-function tally(){var n=D.line[D.line.length-1][3]+1,k={};anchors.forEach(function(a){k[a.s]=1;});return Object.keys(k).length+' of '+n+' stretches checked.';}
-function save(){anchors=build(D.anchors.concat(mine));try{localStorage.setItem(KEY,JSON.stringify(mine));}catch(e){}}
+function merge(){ // a play timed by hand also moves the plays around it
+  pins=Object.assign({},D.pins,own);
+  anchors=build(D.anchors.concat(mine)).concat(P.filter(pinned).map(function(p){return {h:p.h,c:p.c,v:pins[key(p)],g:p.t,s:p.s,off:pins[key(p)]-p.t};})).sort(function(a,b){return a.g-b.g;});
+}
+function save(){merge();try{localStorage.setItem(KEY,JSON.stringify({clock:mine,plays:own}));}catch(e){}}
 $('fix').addEventListener('click',function(e){var b=e.target.closest('[data-jump]');if(b&&ready){win=null;yt.seekTo(Math.max(0,yt.getCurrentTime()+ +b.dataset.jump),true);}});
 $('fixform').onsubmit=function(e){
   e.preventDefault();var m=/^(\d{1,2})[:.](\d{2})(?:\.\d)?$/.exec($('clock').value.trim()),c=m?+m[1]*60+ +m[2]:-1,h=+$('half').value;
@@ -266,20 +296,20 @@ $('fixform').onsubmit=function(e){
   var v=Math.round(yt.getCurrentTime()*10)/10,g=guessAt(h,c),rest=mine.filter(function(x){return !(x[0]===h&&Math.abs(x[1]-c)<20);});
   var clash=build(D.anchors.concat(rest)).filter(function(a){return a.g<g.t?a.v>=v:a.v<=v;})[0];
   if(clash)return say('That does not fit with '+mmss(clash.c)+' in the '+half(clash.h)+', set earlier. Check the half and the clock, or clear your times.');
-  mine=rest.concat([[h,c,v]]);save();$('clock').value='';say('Set. '+tally());show();if(tab==='clips')draw();
+  mine=rest.concat([[h,c,v]]);save();$('clock').value='';say('Set. The plays around it have moved. Tap the clip again.');show();if(tab==='clips')draw();
 };
 $('copy').onclick=function(){
-  if(!mine.length)return say('Nothing set yet.');var t='Film Room times '+GAME+': '+JSON.stringify(mine);
+  if(!mine.length&&!Object.keys(own).length)return say('Nothing set yet.');var t='Film Room times '+GAME+': '+JSON.stringify({clock:mine,plays:own});
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){say('Copied. Paste it to Claude to keep the times for everyone.');},function(){say(t);});
 };
-$('clear').onclick=function(){mine=[];save();show();if(tab==='clips')draw();say('Your times are cleared. '+tally());};
+$('clear').onclick=function(){mine=[];own={};save();show();if(tab==='clips')draw();say('Your times are cleared. '+tally());};
 
 /* ---------- start ---------- */
 (window.wceLoad?wceLoad.fetch:fetch)('/film-room/'+GAME+'.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
-  D=d;P=d.plays;try{mine=JSON.parse(localStorage.getItem(KEY))||[];}catch(e){mine=[];}anchors=build(D.anchors.concat(mine));
-  var t=D.teams;$('score').textContent=t[0][0]+' '+D.final[0]+', '+t[1][0]+' '+D.final[1];$('when').textContent=D.event+', '+D.date+'. Tap any number to watch the plays behind it.';
-  $('foot').innerHTML='<p>Video: <a href="https://www.youtube.com/watch?v='+D.video.id+'" target="_blank" rel="noopener">'+esc(D.video.channel)+' on YouTube</a>, in YouTube\'s own player. WCE does not host or copy it.</p><p>Plays, lineups and box score: ESPN. Numbers count the play-by-play. ESPN\'s box score differs in two places: it gives Moustapha Thiam one assist, and it gives Trey McKenney the two free throws the play-by-play has Quinn Costello missing at 4:54 of the first half.</p>';
-  $('app').hidden=false;setFilter(everything(),false);if(window.wceLoad)wceLoad.ready();api();
+  D=d;P=d.plays;if(CHECK){try{var kept=JSON.parse(localStorage.getItem(KEY))||{};mine=kept.clock||[];own=kept.plays||{};}catch(e){}}merge();
+  var t=D.teams;$('score').textContent=t[0][0]+' '+D.final[0]+', '+t[1][0]+' '+D.final[1];$('when').textContent=D.event+', '+D.date+'.';
+  $('foot').innerHTML='<p>Video: <a href="https://www.youtube.com/watch?v='+D.video.id+'" target="_blank" rel="noopener">'+esc(D.video.channel)+' on YouTube</a>, in YouTube\'s own player. WCE does not host or copy it, and has no tie to the teams, the NCAA or YouTube. By playing it you agree to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube\'s Terms of Service</a>; <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google\'s Privacy Policy</a> and <a href="/privacy">ours</a> apply.</p><p>Plays, lineups and box score: ESPN. Numbers count the play-by-play. ESPN\'s box score differs in two places: it gives Moustapha Thiam one assist, and it gives Trey McKenney the two free throws the play-by-play has Quinn Costello missing at 4:54 of the first half.</p>';
+  $('app').hidden=false;$('fix').hidden=!CHECK;$('autorow').hidden=CHECK;if(CHECK){$('tag').textContent='Checking clip times';say(tally());}setFilter(everything(),false);if(CHECK)todo();if(window.wceLoad)wceLoad.ready();api();
 }).catch(function(){if(window.wceLoad)wceLoad.fail('The film room could not load. Try again in a minute.');});
 })();
 </script>

@@ -29,6 +29,8 @@ GAME = {
               "marks": {"tip": 222, "half": 2858, "second": 3410}},
     # [half, seconds left on the game clock, seconds into the video], each read off the broadcast by a person
     "anchors": [],
+    # {"half:clock:kind:ESPN player id": seconds into the video}, single plays a person timed on the page (?check=1)
+    "pins": {},
 }
 BREAK = 55        # real seconds beyond the game clock that make a stoppage: the replay cuts most of these
 KEEP = 15         # what is left of a stoppage in the first guess
@@ -228,6 +230,33 @@ KNOWN = {
 }
 
 
+def key(e):
+    return f"{e['h']}:{e['c']}:{e['k']}:{e['p']}"
+
+
+def tour(g, evs, men, n, U):
+    """The four things the demo opens with. Every number in the words is counted here from the same clips the row plays."""
+    a = {m["name"]: i for i, m in men.items()}
+    who, pg = a["Braylon Mullins"], a["Elliot Cadeau"]
+    first = tuple(evs[0]["on"][0])                                       # UConn's five at the first basket: the starters
+    assert all(men[i]["starter"] for i in first), "the opening five are not the starters"
+    s, us, them = U[g["away"]][first]
+    rows = [
+        ("mullins", f"How Braylon Mullins got his {n[who]['pts']}",
+         f"{n[who]['fgm']} of {n[who]['fga']} from the field, {n[who]['ftm']} of {n[who]['fta']} at the line.",
+         lambda e: e["p"] == who and e.get("pts")),
+        ("cadeau", "Where Elliot Cadeau's possessions went wrong",
+         f"{n[pg]['fga'] - n[pg]['fgm']} misses and {n[pg]['tov']} turnovers from Michigan's point guard.",
+         lambda e: e["p"] == pg and (e["k"] == "tov" or (e["k"] == "fg" and not e["m"]))),
+        ("five", f"UConn's starting five: {us} to {them}",
+         f"Every score in their {int(s) // 60}:{int(s) % 60:02d} together, both ends.",
+         lambda e: e.get("pts") and tuple(e["on"][0]) == first),
+        ("close", "How the last four minutes went", "Every score by either team from 4:00 left.",
+         lambda e: e["h"] == 2 and e["c"] <= 240 and e.get("pts")),
+    ]
+    return [{"id": i, "title": t, "note": d, "plays": [k for k, e in enumerate(evs) if f(e)]} for i, t, d, f in rows]
+
+
 def against_box(n, men):
     return [f"{men[a]['name']}: {k} is {n[a][k]} from the plays, {int(m['box'][b])} in the box score"
             for a, m in men.items() for k, b in BOX.items() if n[a][k] != int(m["box"][b])]
@@ -280,13 +309,18 @@ def main():
     if wrong:
         sys.exit("STOP: the plays and the box score disagree\n  " + "\n  ".join(wrong))
 
+    keys = [key(e) for e in evs]
+    assert len(set(keys)) == len(keys), "two clips share a key"
+    assert set(g["pins"]) <= set(keys), "a checked time belongs to no clip"
+
     order = sorted(men, key=lambda a: -n[a]["pts"])
     ix = {a: i for i, a in enumerate(order)}
     side = {g["away"]: 0, g["home"]: 1}
     doc = {
         "id": g["id"], "date": g["date"], "event": g["event"], "final": final,
         "teams": [[*g["teams"][t], int(t)] for t in (g["away"], g["home"])],
-        "video": {k: g["video"][k] for k in ("id", "channel", "length")}, "anchors": g["anchors"],
+        "video": {k: g["video"][k] for k in ("id", "channel", "length")}, "anchors": g["anchors"], "pins": g["pins"],
+        "tour": tour(g, evs, men, n, U),
         "men": [[int(a), side[men[a]["team"]], men[a]["name"], men[a]["short"], men[a]["no"], round(men[a]["box"]["minutes"])] for a in order],
         "box": [[n[a][k] for k in BOX] for a in order], "boxKeys": list(BOX),
         "units": [[side[t], [ix[a] for a in f], int(r[0]), r[1], r[2]] for t in U for f, r in U[t].items() if any(r)],
