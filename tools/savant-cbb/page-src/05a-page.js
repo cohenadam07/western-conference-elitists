@@ -487,7 +487,7 @@ function vLeaders(){
     placesOf(sn,d);
     /* A season a few games old has nobody at 100 possessions, so its minimums start lower. */
     var mins=earlyNote(sn)?[25,50,100,300]:[100,300,500,800],lmin=S.lmin!=null&&mins.indexOf(S.lmin)>=0?S.lmin:mins[earlyNote(sn)?0:1];
-    var menus=whoMenus(d)+pick('lmin','Fewest possessions',mins.map(function(v){return [String(v),v+'+ poss.'];}),String(lmin)),onePos=S.rpos!=='all'&&S.rpos!=='Fr';
+    var menus=whoMenus(d)+pick('lmin','Fewest possessions',mins.map(function(v){return [String(v),v+'+ poss.'];}),String(lmin)),onePos=S.rpos!=='all'&&S.rpos!=='Fr'&&S.rpos!=='left';
     var all=[];for(var i=0;i<P.length;i++){if(!M.ok(c[i]))continue;if((pa[i]||0)<lmin)continue;if(ns&&!((ns[i]||0)>0))continue;if(st.key.indexOf('rapm')===0&&(d.samples.rapm_n[i]||0)<REG.rapm_min)continue;if(st.floor&&((ns&&ns[i])||0)<st.floor)continue;all.push(i);}
     all.sort(function(a,b){return (st.lower?c[a]-c[b]:c[b]-c[a])||(String(P[a][C.id])<String(P[b][C.id])?-1:1);});
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
@@ -608,6 +608,7 @@ document.addEventListener('change',function(e){
   if(id==='pool'){S.pool=v;render();}
   if(id==='hseason'){S.season=v;render();}
   if(id==='mview'){S.mview=v;S.mwho=v==='wins'?'bubble':'all';S.msort=null;S.tmore=false;render();}
+  if(id==='rbto'&&v){var who=location.hash.slice(8).split('/')[0];location.hash='team-'+v+'/'+IDX.current+'/build/'+who;}
   if(id==='rclass'){S.rclass=v;S.rmore=null;render();}
   if(id==='mwho'||id==='trl'){S[id]=v;S.tmore=false;if(id==='mwho'&&v==='bubble')S.msort='in';render();}
   if(id==='pseason'||id==='tseason'){var at=location.hash.split('/');location.hash=at[0]+'/'+v+(at[2]?'/'+at[2]:'');}   // the same tab, another season

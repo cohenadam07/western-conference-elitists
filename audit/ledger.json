@@ -3083,7 +3083,7 @@
     "second_calc": "200 random rosters through project.mjs on this file and on the study's: at most .02 points apart",
     "totals": "every D1 team; everyone back, a year older, is 1 to 8 points better on average",
     "cases": "a roster added up by hand (test_next.py)",
-    "outside": "3,573 past team seasons: typical miss 4.80 from December, 4.55 from the finished season; last season's rating pulled in misses by 6.07 and 5.67",
+    "outside": "3,573 past team seasons: typical miss 4.80 from December, 4.55 from the finished season; last season's rating pulled in misses by 6.07 and 5.67; every team's ten finished seasons are on the page (roster-past, checked against the site's ratings in next.mjs)",
     "gate": "Each morning next_refresh.py runs its own gate before writing (pipeline/college/test_next.py): a failure keeps the last good files and turns cbb-next red in the Control Room",
     "checks": [
      "pipeline/college/test_next.py"

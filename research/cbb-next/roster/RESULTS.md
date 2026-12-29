@@ -92,3 +92,16 @@ A freshman's line reads "+3.0, a loose guess: one freshman's effect has not held
 ## Files
 `roster_builder.json` (299 KB, 101 KB zipped; 4,303 men, 365 teams; ids only, names are on the page already), `project.mjs` (`project(d, team, ids)`), `numbers.json`, `checks.json`. Run `python3 make.py` (under a minute). It reads
 `../classes`' working table in /tmp/w; for the site it must be rebuilt on `pipeline/college/next_classes.py`, as the other nightly files are, with a frozen fit and a December and an April version.
+
+## Round four (Dec 29): the page's own record, and who can play up
+- **Its record, team by team** (`past.py`): from December, 2016-17 to 2025-26, 3,573 teams: miss 4.80, the rating alone 6.07, within 5 points 59%, within 10 90%. The page shows each team's ten seasons.
+- **Who can play up a level?** (`upboard.py`): 849 men who moved from outside the top leagues to inside them, ordered as of the December before.
+  | Ordered by | Order against rating a year later | Top fifth became +5 or better | Top fifth played 60% of the minutes |
+  |---|---|---|---|
+  | The builder's forecast on an average top-league team | .52 | | 58% |
+  | **His rating as it stands** | **.49** | **36%** | 56% |
+  | Points a game | .21 | 19% | 57% |
+  Everyone: 13% and 38%. The forecast is not shown to beat the rating (+.027 [-.014, .063]), so the page orders by the plain rating. Over points: +.31 [.26, .37] for the forecast.
+  Points do as well as the rating at saying who will PLAY; the rating says who will be GOOD. The forecast ran .5 to 1 point high for these men.
+  Second calculation (`upboard_second.py`, the site's files, finished seasons, 826 men): top fifth by rating 43% became +5, by points 22%.
+- **Where would he play most? DROP.** Knowing the new teammates cuts the miss on a mover's minutes from 7.6 to 7.4 a game (7,306 moves; the roster part's slope .76). Too small to rank schools by.

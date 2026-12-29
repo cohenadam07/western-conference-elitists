@@ -205,6 +205,24 @@ test('the roster builder does the same sums as the tested one, and 200 minutes a
   assert.ok(ids.every((m) => D.teams[D.men[m][0]]), 'every man has a team that can be built'); assert.ok(html.includes('4 in 10 freshmen, sophomores and juniors'), 'never everyone back as a forecast')
 })
 
+test('how close the roster builder came: what was is the site’s own rating, and the averages add up', () => {
+  const Q = read('next/roster-past'), all = Object.entries(Q.teams).flatMap(([id, l]) => l.map((x) => [id, ...x])), mean = (f) => sum(all, f) / all.length
+  assert.equal(all.length, Q.n); near(mean((x) => Math.abs(x[3] - x[2])), Q.miss, .01); near(mean((x) => Math.abs(x[3] - x[4])), Q.alone, .01); near(100 * mean((x) => +(Math.abs(x[3] - x[2]) <= 10.0001)), Q.within[10], .3)
+  assert.deepEqual([Q.miss, Q.alone, Q.n], [4.8, 6.07, 3573], 'the numbers the words use'); assert.ok(all.every((x) => x[1] < current), 'finished seasons only')
+  const net = {}; for (const f of readdirSync(path.join(CBB, 'teams'))) { const s = f.replace('.json.gz', ''); for (const t of read('teams/' + s).teams) net[s + t.id] = t.net }
+  let n = 0; for (const [id, s, , was] of all) { const t = net[s + id]; if (t == null) continue; n++; near(was, t, .06, id + ' ' + s) }
+  assert.ok(n > 3500, n + ' ratings checked')
+})
+
+test('who can play up a level: from the site’s own files, the rating finds more stars than points do', () => {
+  const R = read('next/roster'), HM = new Set(read('registry').high_major), S = {}, all = []
+  for (let y = 2015; y < 2026; y++) { const d = read(`s/${y}-${String((y + 1) % 100).padStart(2, '0')}`), c = cols(d); S[y] = new Map(d.players.map((p, i) => [p[c.id], { t: p[c.team], big: HM.has(String(p[c.conf])), min: p[c.min], gp: p[c.gp], r: d.values.prtg.r[i], pts: d.values.pts.r[i] }])) }
+  for (let y = 2016; y < 2026; y++) { const l = []; for (const [id, b] of S[y]) { const a = S[y - 1].get(id); if (a && a.t !== b.t && b.big && !a.big && a.r != null && b.r != null && a.min >= 250 && b.min >= 100) l.push({ r: a.r, p: a.pts * a.min / a.gp, now: b.r }) } all.push(l) }
+  const top = (k) => { const l = all.flatMap((g) => [...g].sort((a, b) => b[k] - a[k]).slice(0, Math.round(g.length / 5))); return l.filter((x) => x.now >= 5).length / l.length }
+  assert.ok(top('r') > 1.5 * top('p'), `${top('r')} against ${top('p')}`)
+  assert.ok(Object.keys(read('next/translate').men).every((m) => R.men[m]), 'anyone the page offers to put on a team is in the builder')
+})
+
 test('the page says how far the data goes, and never calls an old season current', () => {
   for (const f of ['march', 'wins', 'big-games', 'best-games', 'players', 'risers', 'portal', 'shooters', 'roster']) assert.match(read('next/' + f).through, /^20\d\d-\d\d-\d\d$/, f)
   assert.ok(html.includes("if(sn!==IDX.current)return onlyNow("), 'What’s next is this season only')

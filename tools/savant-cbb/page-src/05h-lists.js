@@ -45,15 +45,15 @@ var HOWB='<button type="button" class="cap" data-sheet="how" aria-haspopup="dial
 function whoMenus(d){
   var pos=posIn(d),cf={};d.players.forEach(function(p){if(p[C.conf]&&p[C.qual])cf[p[C.conf]]=1;});
   var L=Object.keys(cf).sort(function(a,b){return confName(a,d.season).localeCompare(confName(b,d.season));});
-  if(S.rpos!=='Fr'&&pos.indexOf(S.rpos)<0)S.rpos='all';
-  if(!cf[S.rconf])S.rconf='all';
-  return pick('rpos','Players',[['all','Everyone']].concat(pos.map(function(k){return [k,k+'s'];}),[['Fr','Freshmen']]),S.rpos)+pick('rconf','Conference',[['all','All of D1']].concat(L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
+  if(S.rpos!=='Fr'&&S.rpos!=='left'&&pos.indexOf(S.rpos)<0)S.rpos='all';
+  if(!cf[S.rconf]&&S.rconf!=='mid')S.rconf='all';
+  return pick('rpos','Players',[['all','Everyone']].concat(pos.map(function(k){return [k,k+'s'];}),[['Fr','Freshmen'],['left','A year or more left']]),S.rpos)+pick('rconf','Conference',[['all','All of D1'],['mid','Outside the big leagues']].concat(L.map(function(c){return [c,confName(c,d.season)];})),S.rconf);
 }
-function inWho(p){return (S.rpos==='all'||(S.rpos==='Fr'?p[C.cls]==='Fr':p[C.pos]===S.rpos))&&(S.rconf==='all'||String(p[C.conf])===S.rconf);}
+function inWho(p){return (S.rpos==='all'||(S.rpos==='Fr'?p[C.cls]==='Fr':S.rpos==='left'?['Fr','So','Jr'].indexOf(p[C.cls])>=0:p[C.pos]===S.rpos))&&(S.rconf==='all'||(S.rconf==='mid'?REG.high_major.indexOf(String(p[C.conf]))<0:String(p[C.conf])===S.rconf));}
 /* the line over a list: how many men, and that a cut list keeps the national rank */
 function whoLine(n,of,d,over){
-  var cut=S.rpos!=='all'||S.rconf!=='all',w=S.rpos==='Fr'?(n===1?'freshman':'freshmen'):S.rpos==='all'?(n===1?'player':'players'):S.rpos.toLowerCase()+(n===1?'':'s');
-  return (cut?n0(n)+' '+(S.rconf==='all'?'D1':esc(confName(S.rconf,d.season)))+' '+w+', ranked nationally':n0(of)+' D1 players')+(over?'':', through '+esc(dateShort(d.through)));
+  var cut=S.rpos!=='all'||S.rconf!=='all',w=S.rpos==='Fr'?(n===1?'freshman':'freshmen'):S.rpos==='left'?(n===1?'freshman, sophomore or junior':'freshmen, sophomores and juniors'):S.rpos==='all'?(n===1?'player':'players'):S.rpos.toLowerCase()+(n===1?'':'s');
+  return (cut?n0(n)+' '+(S.rconf==='all'||S.rconf==='mid'?'D1':esc(confName(S.rconf,d.season)))+' '+w+(S.rconf==='mid'?' outside the ACC, Big 12, Big East, Big Ten, Pac-12 and SEC':'')+', ranked nationally':n0(of)+' D1 players')+(over?'':', through '+esc(dateShort(d.through)));
 }
 function whoMeta(p){return esc(tname(p[C.team]))+' · '+esc(p[C.pos]||'No position')+(p[C.cls]?' · '+esc(p[C.cls]):'');}
 function moreButton(n,of){return n<of?'<button type="button" class="btn more gls" data-rmore="'+(n+50)+'">Show '+Math.min(50,of-n)+' more</button>':'';}
