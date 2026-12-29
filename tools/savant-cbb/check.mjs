@@ -340,12 +340,13 @@ test('1.4.1: a lineup names the surname, never Jr. or II', () => {
   assert.ok(!/String\(name\|\|''\)\.split\(' '\)\.slice\(-1\)\[0\]/.test(html))
 })
 
-test('1.4.1: the Defense row is all opponents, and Paint & mid says what it counts', async () => {
+test('1.4.1: the Defense column is all opponents, and Paint and mid-range says what it counts', async () => {
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
-  assert.match(html, /<th class="r">OReb%<\/th>/)
-  assert.match(html, /<th class="r">Paint &amp; mid<\/th>/)
-  assert.ok(!/<th class="r">(Reb%|Mid)<\/th>/.test(html))
-  assert.match(html, /num\(r\.drb==null\?null:100-r\.drb\)/, 'the Defense row shows opponents\' offensive rebound rate')
+  // Dec 28, 2026: a row a stat, Offense and Defense side by side, so it fits a phone
+  assert.ok(html.includes("['Offensive rebound %',num(r.orb)+ff('orb'),num(r.drb==null?null:100-r.drb)+ff('oorb')]"))
+  assert.ok(html.includes("['Paint and mid-range, %',num(r.mid)+ff('mid'),num(r.omid)+ff('omid')]"))
+  assert.ok(!/<th class="r">(Reb%|Mid)<\/th>|\['(Reb%|Rebound %|Mid|Mid-range)',num\(r\./.test(html))
+  assert.match(html, /num\(r\.drb==null\?null:100-r\.drb\)/, 'the Defense column shows opponents\' offensive rebound rate')
   const r = await client.callTool({ name: 'cbb_team_profile', arguments: { team: 'Duke', season: '2025-26' } })
   assert.ok(!r.isError, r.content?.[0]?.text)
   const text = r.content[0].text
@@ -383,7 +384,7 @@ test('1.5.0: every team stat has a D1 rank from one rule, and the page and the c
   for (const k of ['efg', 'tov', 'orb', 'ftr', 'rim', 'mid', 'three', 'oefg', 'otov', 'oorb', 'oftr', 'orim', 'omid', 'othree']) assert.ok(html.includes(`ff('${k}')`), `four factors: ${k} has its rank`)
 })
 
-test('1.5.0: the roster shows Savant value and its rank among qualified D1 players at his position', async () => {
+test('1.5.0: the roster shows Savant value; the connector ranks it among qualified D1 players at his position', async () => {
   const d = read('s/2025-26.json'), P = d.players, c = d.values.value.r
   const i = P.findIndex((p) => p[M.COL.name] === 'Cameron Boozer')
   const V = M.valueRank(d, i), pos = P[i][M.COL.pos]
@@ -398,11 +399,12 @@ test('1.5.0: the roster shows Savant value and its rank among qualified D1 playe
   assert.equal(boozer.position_rank.pool, `qualified D1 ${V.pool}, 2025-26`)
   assert.match(res.content[0].text, new RegExp(`Cameron Boozer \\(${V.value}, ${V.rank}\\w\\w of ${V.of} ${V.pool}\\)`))
   const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
-  assert.match(html, /<th class="r" title="Savant value: points added this season over an average D1 player">Value<\/th>/)
+  // Dec 28, 2026: the page's roster shows the two numbers the Leaders tab ranks by, each with his place on that list
+  assert.ok(html.includes('<th class="r">Player rating</th><th class="r">Savant value</th></tr></thead><tbody>\'+names.slice(0,13)'))
   assert.match(html, /M\.valueRank\(d,i\)/)
-  assert.match(html, /<summary>Savant value on the roster<\/summary>/, 'the new column has an explainer')
-  assert.match(html, /tex\('Value \(Savant value\)','The Value column is points: how many points he added to his team this season over an average D1 player/, 'the explainer says what the number is')
-  assert.match(html, /Value: Savant value, the points he added over an average D1 player/, 'so does the roster header')
+  assert.match(html, /<summary>The two numbers on the roster<\/summary>/, 'the columns have an explainer')
+  assert.match(html, /tex\('Savant value','Points: how many points he added to his team this season over an average D1 player/, 'the explainer says what the number is')
+  assert.match(html, /Savant value: the points he added over an average D1 player, '\+esc\(sn\)\+'\. The small number is his rank among all D1 players/, 'so does the roster header')
 })
 
 test('1.5.0: a lineup names two players of one surname apart', () => {

@@ -1,4 +1,4 @@
-// Check for the Top 20 page (savant-cbb.js topSeasons, page-src/05g-top20.js): Savant value,
+// Check for Best seasons, once the Top 20 (savant-cbb.js topSeasons, page-src/05g-seasons.js): Savant value,
 // the player rating without its recruiting part, times possessions.
 //
 //   node --test tools/savant-cbb/top20.mjs        (part of check:savant-cbb and check:savant)

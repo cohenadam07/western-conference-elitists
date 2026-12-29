@@ -1,7 +1,7 @@
 
 /* ---------- the player ratings ---------- */
 /* One list for every position, by the player rating (pipeline/college/player_rating.py). The Leaders tab opens here, with
-   the Top 20 and every other stat beside it; what they share is in 05h-lists.js. */
+   the best seasons and every other stat beside it; what they share is in 05h-lists.js. */
 /* his photo over his team's logo, so a missing photo shows the logo */
 function photo(p){return photoOf(p[C.id],p[C.team],p[C.head]);}
 function photoOf(id,t,head){
@@ -12,25 +12,25 @@ function teamMark(t){return /^\d+$/.test(t)?'<img class="lg" alt="" width="48" h
 var ranked=M.rated,ratingRank=M.ratingRank;
 function vRatings(){
   var sn=S.season;
-  return Promise.all([load('s/'+sn+'.json'),load('rating-proof.json').catch(function(){return null;}),astOf(sn)]).then(function(a){
+  return Promise.all([load('s/'+sn+'.json'),load('rating-proof.json').catch(function(){return null;})]).then(function(a){
     var d=a[0],why=a[1];
     var kinds=[['prtg','Overall'],['prtg_o','Offense'],['prtg_d','Defense']],key=S.rkey||'prtg',V=d.values,c=V[key]&&V[key].r,over=seasonOver(sn),st=statOf('prtg');
-    placesOf(sn,d,a[2]);
-    var h='<div class="ap">'+listTop('ratings',why?'<a class="cap" href="#ratings/why">Why it matters</a>':''),unit='Points per 100 possessions over an average D1 player';
+    placesOf(sn,d);
+    var h='<div class="ap">'+pageTop('leaders','ratings',{why:WHYK.ratings,more:HOWB+(why?'<a class="cap" href="#ratings/why">Why it matters</a>':'')})+howSheet(sn),unit='Points per 100 possessions over an average D1 player';
     if(!c)return {html:h+listPanel(listHead(unit,'',sn)+empty('Player ratings come with this season’s next update.'),[])+'</div>',cur:'leaders'};
-    var P=d.players,all=[],rpos=S.rpos||'all',menus=pick('rkey','Rating',kinds,key)+pick('rpos','Position',[['all','All positions']].concat(posIn(d).map(function(k){return [k,k+'s'];})),rpos);P.forEach(function(p,i){if(ranked(d,i,key))all.push(i);});
+    var P=d.players,all=[],menus=pick('rkey','Rating',kinds,key)+whoMenus(d);P.forEach(function(p,i){if(ranked(d,i,key))all.push(i);});
     all.sort(function(a,b){return c[b]-c[a]||(key==='prtg'?0:V.prtg.r[b]-V.prtg.r[a])||(String(P[a][C.id])<String(P[b][C.id])?-1:1);});
     var rk={},last=0;all.forEach(function(i,k){if(!k||c[all[k-1]]!==c[i])last=k+1;rk[i]=last;});
-    var ids=rpos!=='all'?all.filter(function(i){return P[i][C.pos]===rpos;}):all,n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
-    if(!ids.length)return {html:h+listPanel(listHead(unit,'',sn,menus)+empty('Nobody has played enough yet.'),[])+'</div>',cur:'leaders'};
-    var young=ids.filter(function(i){return M.unsettled(d,st,i)!=null;}).length;
-    h+=listPanel(listHead(unit,n0(all.length)+' D1 players'+(ids!==all?', '+esc(rpos.toLowerCase())+'s shown with their national rank':'')+(over?'':', through '+esc(dateShort(d.through))),sn,menus),ids.slice(0,n).map(function(i){
+    var ids=all.filter(function(i){return inWho(P[i]);}),n=Math.min(S.rmore||50,ids.length),best=c[all[0]];
+    if(!ids.length)return {html:h+listPanel(listHead(unit,'',sn,menus)+empty(all.length?'Nobody here has played enough. Try another conference or position.':'Nobody has played enough yet.'),[])+'</div>',cur:'leaders'};
+    var young=all.filter(function(i){return M.unsettled(d,st,i)!=null;}).length;
+    h+=listPanel(listHead(unit,whoLine(ids.length,all.length,d,over),sn,menus),ids.slice(0,n).map(function(i){
       var p=P[i],s=V.min_share&&V.min_share.r[i];
-      return listRow({i:i,id:p[C.id],rk:rk[i],pic:photo(p),name:p[C.name],meta:esc(tname(p[C.team]))+' · '+esc(p[C.pos])+(p[C.cls]?' · '+esc(p[C.cls]):''),w:100*c[i]/best,un:M.unsettled(d,st,i),v:sg(c[i]),
+      return listRow({i:i,id:p[C.id],rk:n0(rk[i]),pic:photo(p),name:p[C.name],meta:whoMeta(p),w:100*c[i]/best,un:M.unsettled(d,st,i),v:sg(c[i]),
         od:(key==='prtg'?['Offense '+sg(V.prtg_o.r[i]),'Defense '+sg(V.prtg_d.r[i])]:['Overall '+sg(V.prtg.r[i])]).concat(M.ok(s)?[Math.round(s)+'% <abbr title="Share of his team’s minutes">min</abbr>']:[])},sn);
     }));
-    if(n<ids.length)h+='<button type="button" class="btn more gls" data-rmore="'+(n+50)+'">Show 50 more</button>';
-    h+='<details class="posn"><summary>How the rating is worked out</summary><p>It is per possession, on one scale for every position, so a man who plays 55% of the minutes can rank above a star who plays 90%. That is why the list keeps to men who play at least half their team’s minutes, and shows each man’s share.</p>'+(young?'<p>Striped bars are unsettled: '+(young===ids.length?'nobody has':n0(young)+(young===1?' player has not':' players have not'))+' played '+st.k+' games yet.</p>':'')+'<p>It starts from opponent-adjusted scoring, passing, rebounding, steals and blocks. It then adds how strong his team is, his role, his recruiting stars and his position, each weighed by how well it explained the next season’s games. From 2024-25 it also adds what his lineups did beyond that.</p><p>It uses this season only, so early on it moves a lot. After two games a typical rating is 3 points from where the man finishes. After 10 it is within 2 points for three men in four, and we call it settled.</p><p>Players a point or so apart are even. Defense is the softer half: a box score sees steals, blocks and rebounds, not a man who stays in front of his man.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+' All of it is the model’s view, not a verdict.</p></details></div>';
+    h+=moreButton(n,ids.length);
+    h+='<details class="posn"><summary>How the rating is worked out</summary><p>It is per possession, on one scale for every position, so a man who plays 55% of the minutes can rank above a star who plays 90%. That is why the list keeps to men who play at least half their team’s minutes, and shows each man’s share.</p>'+(young?'<p>Striped bars are unsettled: '+(young===all.length?'nobody has':n0(young)+(young===1?' player has not':' players have not'))+' played '+st.k+' games yet.</p>':'')+'<p>It starts from opponent-adjusted scoring, passing, rebounding, steals and blocks. It then adds how strong his team is, his role, his recruiting stars and his position, each weighed by how well it explained the next season’s games. From 2024-25 it also adds what his lineups did beyond that.</p><p>It uses this season only, so early on it moves a lot. After two games a typical rating is 3 points from where the man finishes. After 10 it is within 2 points for three men in four, and we call it settled.</p><p>Players a point or so apart are even. Defense is the softer half: a box score sees steals, blocks and rebounds, not a man who stays in front of his man.'+(sn<'2024-25'?' '+esc(sn)+' is box score only, because lineups start in 2024-25.':'')+' All of it is the model’s view, not a verdict.</p></details>'+posNote()+'</div>';
     return {html:h,cur:'leaders'};
   });
 }

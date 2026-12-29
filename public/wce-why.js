@@ -245,8 +245,8 @@
       ask: 'Who is having the best season?',
       why: 'All-American teams are voted on. This isn’t. Savant value takes how good a man has been, adjusted for who he played, and multiplies it by how much he has played. No votes, and his high school ranking doesn’t count.',
       read: '100 means he has added 100 more points this season than an average Division I player would have in the same playing time.',
-      proof: { title: 'Real All-Americans on teams picked by each number', rows: [['Savant value', '127', 1], ['Total points', '79']],
-        note: 'Out of the 226 men the Associated Press named over 15 seasons, 2009-10 to 2025-26. We used the voters to check our teams, not to pick them.' },
+      proof: { title: 'Real All-Americans in the top 15 by each number', rows: [['Savant value', '134', 1], ['Total points', '70']],
+        note: 'Out of the 226 men the Associated Press named over 15 seasons, 2009-10 to 2025-26. We used the voters to check our list, not to make it.' },
       limit: 'A star who misses games slides down. It also gives some credit for being on a good team. For who is best right now, whatever he has played, use the player rating.',
       test: 'Checked against the All-America teams'
     },

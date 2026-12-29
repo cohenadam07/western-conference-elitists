@@ -4,7 +4,7 @@
    made from last season's numbers and this season's minutes. Every figure on the page is worked out here from those rows,
    but for the groups, which need every game. */
 var WY={m:'rating',s:null,team:'',i:null,pair:null,said:null,right:0,of:0,seen:{}},WD=null,WG=null;
-var WM=[['rating','Player rating'],['points','Points per game'],['team','Last season’s team']];
+var WM=[['rating','Player rating'],['points','Points per game'],['team','Last season']];
 var WHAT={rating:'the players’ ratings from last season',points:'the players’ points per game last season',team:'how good the team was last season'};
 function whyLoad(){
   return Promise.all([load('rating-proof.json'),load('rating-proof-now.json').catch(function(){return null;})]).then(function(a){
@@ -95,7 +95,8 @@ function vWhy(){
     if(!WG||WG.d!==d){WG={d:d,pool:d.values.prtg?whyPool(d):[]};WY.pair=null;}
     if(!WY.pair)whyDeal();
     var pr=WM.map(function(m){return [m[1],whyPairs(old,m[0]),m[0]==='rating'];}),fr=[[0,10,'Under 10%'],[10,25,'10 to 25%'],[25,40,'25 to 40%'],[40,101,'40% or more']].map(function(b){var L=old.filter(function(r){return r.fresh>=b[0]&&r.fresh<b[1];});return ['<b>'+b[2]+'</b> of minutes, '+big(L.length)+' teams',whyMiss(L,'rating'),true];});
-    var h='<a class="back" href="#ratings">Player ratings</a><section class="trow"><div><h1>Why the player rating matters</h1><p class="sub">Points per game tells you who shoots a lot. The rating tells you who helps his team win.</p></div></section>';
+    document.body.dataset.list=0;
+    var h='<div class="ap wide"><a class="back" href="#ratings">Player ratings</a><header class="lhd gls"><h1>Why the player rating matters</h1><p>Points per game tells you who shoots a lot. The rating tells you who helps his team win.</p></header>';
     h+='<section class="card full"><div class="hd"><h2>Add up the players, and you get the team</h2></div><p class="whyl">Take each player’s number from <b>last</b> season. Put him on the team he plays for <b>now</b>. Add up the men on the floor. That is the guess, before a word about how this season went. Each dot is a team.</p>'+
       '<div class="ctrls"><span class="ctl">'+seg('whym',WM,WY.m,'Guess from')+'</span><label class="ctl" for="whys">Season<select class="sel" id="whys">'+(nw?'<option value="'+nw+'"'+(WY.s===nw?' selected':'')+'>'+nw+' so far</option>':'')+'<option value="all"'+(WY.s==='all'?' selected':'')+'>'+span+'</option>'+D.seasons.filter(function(s){return s!==nw;}).map(function(s){return '<option value="'+s+'"'+(WY.s===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></label></div>'+
       '<div class="act whyn" id="whyd-n" aria-live="polite"></div><div class="acbox" id="whyd"></div><p class="pool-n keep">Across: the guess. Up: how good the team was. Both in points per 100 possessions over an average D1 team. On the dashed line, the guess was perfect.</p>'+
@@ -106,7 +107,7 @@ function vWhy(){
     h+='<section class="card full"><div class="hd"><h2>New faces are the hard part</h2></div><p class="whyl">A freshman has no rating from last season. When 40% or more of a team’s minutes go to men like him, the guess is typically '+fr[3][1].toFixed(1)+' points off, against '+fr[0][1].toFixed(1)+' for a team with few.</p>'+whyBars(fr,function(v){return v.toFixed(1);},Math.max.apply(null,fr.map(function(r){return r[1];}))*1.05,0)+'<p class="pool-n">Typical miss in points per 100, by the share of a team’s minutes that went to men with no D1 season the year before. '+span+'. Lower is better.</p></section>';
     h+='<section class="card full"><details class="posn"><summary>How the test works, and what it can’t say</summary><p>Every guess knows who played and how much, because the question is whether the ratings are right about the players, not whether anyone saw the injuries coming. To forecast games, use <a href="#predictions">Predictions</a>.</p><p>No season is graded with weights that had seen it: each season’s ratings use weights learned on earlier seasons only, and each guess is set on the other seasons. Every guess also knows how many minutes went to men with no season before, and how good the program was. The team guess is last season’s rating of the team, pulled toward average.</p><p>It is a team test. Add up five or ten players and the noise cancels. One player’s rating has more of it, so treat two men a point apart as even.</p></details></section>';
     pending.push(whyDots,whyGame);
-    return {html:h,cur:'leaders'};
+    return {html:h+'</div>',cur:'leaders'};
   });
 }
 document.addEventListener('click',function(e){

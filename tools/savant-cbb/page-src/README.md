@@ -10,21 +10,21 @@
 | *(theme)* `shared/base.css` | base rules |
 | *(theme)* `shared/frame.css` | the frame: brand, top bar, search, collapsible sidebar, sheet |
 | `01c-blocks.css` | cards, percentile rows, tables, KPIs, tabs, charts, and the phone layout |
-| `02-starting-five.css` | the starting-five card row, as copied once from Basketball Savant's page |
 | `03-extra.css` | College Savant's own rules (1.0 to 1.3: shot charts, play context, rotation maps) |
 | `03b-predictions.css` | the Predictions tab's rules |
 | `03c-ratings.css` | the player ratings: the national ranking and the card's breakdown |
 | `03d-accuracy.css` | the accuracy charts' rules |
 | `03e-why.css` | the player rating's "Why it matters" page |
-| `03f-lists.css` | the look of the Leaders and All-Savant pages (everything under `.ap`), the All-Savant cards, the i and what it hides: the glass, the mark behind it, the switch, the headline, the rows and the sliders they open on, the sheet; and the floating phone tab bar on every page |
+| `03f-lists.css` | the look of every page (everything under `.ap`; `.ap.wide` for a player, a team, Compare and Predictions), the team table, the i and what it hides: the glass, the mark behind it, the switch, the headline, the rows and the sliders they open on, the sheet; and the floating phone tab bar on every page |
 | `04-body.html` | the end of the style, the shell (nav, search, the views' mount points, the footer), the script tags |
 | `05a-page.js` | the page's script up to the sidebar (with 1.3.0's play context and 1.4.0's coach links) |
 | `05c-predictions.js` | the Predictions tab (`#predictions`) |
 | `05d-ratings.js` | the player ratings page (`#ratings`, where the Leaders tab opens) and the card's breakdown |
 | `05e-accuracy.js` | the Predictions tab's "How accurate?" charts (`#predictions/accuracy`) |
 | `05f-why.js` | why the player rating matters (`#ratings/why`) |
-| `05g-top20.js` | the Top 20 page (`#top-20`): the player rating times possessions played, worked out in `public/savant-cbb.js` |
-| `05h-lists.js` | what the Player ratings, the Top 20, Every stat and the All-Savant Teams share: the Leaders switch, each page's question, a player's row and his place on all three lists, the sheet on how they differ; and `tuck`, which puts a card's small print behind an i on every page but Predictions |
+| `05g-seasons.js` | Best seasons (`#best-seasons`, once `#top-20`): the player rating times possessions played, worked out in `public/savant-cbb.js` |
+| `05h-lists.js` | the tabs (`TABS`: every tab, the tabs inside it, each one's question, and `MOVED` for old addresses) and what the lists share: the menus, a player's row and his place on both lists, the sheet on how they differ; and `tuck`, which puts a card's small print behind an i on every page but Predictions |
+| `05i-teams.js` | the Teams tab: every team number (`TC`) and which tab shows it (`TV`) |
 | *(theme)* `shared/sidebar.js` | the sidebar's collapse button, `[` shortcut and remembered state |
 | `05b-page.js` | the rest of the script |
 | `06-tail.html` | the closing tags |
