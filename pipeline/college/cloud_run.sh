@@ -167,14 +167,20 @@ coaching() {
 
 # The Predictions tab (/cbb-savant#predictions, predictions.py) rides along too, after the season's files it reads. A failed
 # check keeps the tab's last good files and turns its own light red in the Control Room (cbb-predictions); College
-# Savant publishes either way. A run of a branch says nothing to the Control Room.
+# Savant publishes either way. A run of a branch says nothing to the Control Room. Then other sites' scores beside ours
+# (predictions.py rivals): a failure there keeps the last good comparison, with its own dates, and turns the same light red.
 predictions() {
-  local out rc
+  local out rc more
   out=$(python3 -W ignore $CC/predictions.py refresh 2>&1); rc=$?
   echo "$out" | tail -5
   if [ $rc -ne 0 ]; then
     git checkout -q -- public/cbb/predictions 2>/dev/null; git clean -fdq -- public/cbb/predictions 2>/dev/null
     echo "::warning::predictions not updated: $(echo "$out" | tail -1 | cut -c1-240)"
+  elif more=$(python3 -W ignore $CC/predictions.py rivals 2>&1); then echo "$more" | tail -2
+  else
+    rc=1; out="predictions are up to date, the comparison with other sites is not: $(echo "$more" | tail -1)"
+    git checkout -q -- public/cbb/predictions/rivals.json.gz 2>/dev/null
+    echo "::warning::$(echo "$out" | cut -c1-240)"
   fi
   [ "$MODE" = dry ] || dr_branch_run && return 0
   if [ $rc -eq 0 ]; then bash .github/scripts/control-room.sh cbb-predictions success "$(echo "$out" | tail -1 | cut -c1-240)" || true
