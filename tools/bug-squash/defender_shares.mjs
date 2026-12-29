@@ -32,7 +32,7 @@ test('the connector says how many shots have no defender distance, and only when
 
 // The page's XRENDER.ss, run as the page runs it, with its table helpers stubbed to plain text.
 function pageSS() {
-  const i = PAGE.indexOf('  ss:function(d){')
+  const i = PAGE.indexOf('  ss:function(d,behind){')
   const j = PAGE.indexOf('\n  tp:function(d){', i)
   assert.ok(i > 0 && j > i, 'XRENDER.ss not found on the page')
   const body = PAGE.slice(i, j).replace(/^ {2}ss:/, 'return ').replace(/,\s*$/, '')
@@ -68,4 +68,35 @@ test('the shot splits\' explainer says its closest-defender shares are of the sh
   assert.match(e.formula, /Closest defender, from 2026-27: share of the attempts that have a defender distance/)
   const src = readFileSync(path.join(ROOT, 'pipeline', 'basketball', 'ext_config.py'), 'utf8')
   assert.ok(src.includes('share of the attempts that have a defender distance'), 'pipeline/basketball/ext_config.py lost the closest-defender sentence')
+})
+
+// B588 (Dec 2026): with Adam's Mac off, the first three splits stop at its last upload and closest defender goes on.
+const UKOMADU = { def: { '4-6 Feet - Open': [60, 50, 6], '6+ Feet - Wide Open': [40, 25, 4] } }
+
+test('B588: a split a man is not in says so, and why when the upload is behind', () => {
+  const ss = pageSS()
+  const late = ss(UKOMADU, 'Dec 25')
+  assert.equal(late.split('he has no shots in the NBA\u2019s table through Dec 25.').length - 1, 3, late)
+  assert.match(late, /cover games through Dec 25\. Closest defender can be newer\./)
+  assert.equal(ss(UKOMADU, null).split('the NBA\u2019s table has none of his shots.').length - 1, 3)
+  assert.ok(!ss(UKOMADU, null).includes('cover games through'))
+})
+
+test('B588: no count of shots without a distance from two splits of different days', () => {
+  assert.ok(!pageSS()(SGA, 'Dec 25').includes('defender distance'))
+  assert.ok(pageSS()(SGA, null).includes(NOTE))
+})
+
+test('B588: behind means the season in progress, past the upload\'s last day', () => {
+  const i = PAGE.indexOf('function trackingBehind(season){')
+  const body = PAGE.slice(i, PAGE.indexOf('\n}', i) + 2)
+  const run = (current, season) => new Function('DATA', `${body}; return trackingBehind(${JSON.stringify(season)})`)({ current })
+  const now = { season: '2026-27', through: '2026-12-28', tracking: '2026-12-25' }
+  assert.equal(run(now, '2026-27'), 'Dec 25')
+  assert.equal(run(now, '2025-26'), null)
+  assert.equal(run({ ...now, tracking: '2026-12-28' }, '2026-27'), null)
+  assert.equal(run({ ...now, tracking: null }, '2026-27'), null)
+  assert.equal(run(undefined, '2026-27'), null)
+  assert.match(PAGE, /tracking:\(current\.tracking&&current\.tracking\.through\)\|\|null/)
+  assert.match(PAGE, /XRENDER\[tab\]\(pan\[tab\],trackingBehind\(curSeason\)\)/)
 })
