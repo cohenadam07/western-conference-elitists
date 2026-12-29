@@ -1,0 +1,227 @@
+// Check for what Adam's notes of Dec 29, 2026 added to CBB Savant: the All-Savant teams cut two ways at once, the Player of the Year, ages that
+// are stand-ins, how far luck can move an on/off, one game against his usual, the splits cut from the game log, the words about the NCAA's
+// quadrants, the stat search, and the site header in the page's own color. Each number is worked out a second way, by other code or by hand.
+//
+//   node --test tools/savant-cbb/notes.mjs        (part of check:savant-cbb and check:savant)
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import { fileURLToPath } from 'node:url'
+import '../../public/savant-cbb.js'
+
+const M = globalThis.SavantCBB, C = M.COL
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const CBB = path.join(ROOT, 'public', 'cbb')
+const html = readFileSync(path.join(ROOT, 'public', 'college-basketball-savant.html'), 'utf8')
+const read = (p) => JSON.parse(gunzipSync(readFileSync(path.join(CBB, p + '.json.gz'))).toString('utf8'))
+const seasons = readdirSync(path.join(CBB, 's')).map((f) => f.slice(0, 7)).sort()
+const current = read('index').current
+const docs = new Map(seasons.map((s) => [s, read('s/' + s)]))
+const near = (a, b, by, why) => assert.ok(Math.abs(a - b) <= by, `${why}: ${a} against ${b}`)
+/* a function of the page's own, by name, run here rather than copied */
+const fn = (name) => { const i = html.indexOf(`\nfunction ${name}(`); assert.ok(i > 0, name); return html.slice(i + 1, html.indexOf('\n}', i) + 2) }
+
+/* ---------- the All-Savant teams and the Player of the Year ---------- */
+test('the teams of one conference, one class, or both at once: the best men left at each position, counted a second way', () => {
+  let teams = 0
+  for (const s of seasons.slice(-5)) {
+    const d = docs.get(s), P = d.players, T = M.allAmericans(d), left = M.positionSeasons(d).rows
+    assert.deepEqual(T.cut().map((t) => t.map((r) => r.i)), T.national.map((t) => t.map((r) => r.i)), `${s}: no cut is the country`)
+    for (const conf of ['7', '2', '26', null]) for (const cls of ['Fr', 'So', 'Jr', 'Sr', null]) {
+      const men = left.filter((r) => (!conf || String(P[r.i][C.conf]) === conf) && (!cls || P[r.i][C.cls] === cls)), used = new Set()
+      T.cut(conf, cls).forEach((t, k) => {
+        assert.ok(t.length <= 5 && new Set(t.map((r) => r.i)).size === t.length && t.every((r) => men.includes(r) || men.some((m) => m.i === r.i)), `${s} ${conf} ${cls}`)
+        for (const [pos, n] of [[['Guard'], 2], [['Wing', 'Forward'], 2], [['Center'], 1]]) {
+          const best = men.filter((m) => !used.has(m.i) && pos.includes(P[m.i][C.pos])).sort((a, b) => b.total - a.total).slice(0, n).map((m) => m.total)
+          assert.deepEqual(t.filter((r) => !r.filled && pos.includes(r.pos)).slice(0, best.length).map((r) => r.total), best, `${s} ${conf} ${cls} team ${k + 1}: ${pos}`)
+        }
+        t.forEach((r) => used.add(r.i)); teams++
+      })
+    }
+  }
+  console.log(`${teams} teams, by conference and class`)
+})
+
+test('by hand: a second team only where it has five men at their own positions', () => {
+  const men = [['g0', 'Guard', 9], ['g1', 'Guard', 8], ['w0', 'Wing', 7], ['w1', 'Wing', 6], ['c0', 'Center', 5], ['g2', 'Guard', 4], ['g3', 'Guard', 3]]
+  const d = { season: '2020-21', players: men.map((m, i) => { const p = []; p[C.id] = String(i); p[C.name] = m[0]; p[C.pos] = m[1]; p[C.qual] = true; p[C.conf] = i === 1 ? '2' : '1'; p[C.cls] = i % 2 ? 'Jr' : 'Fr'; return p }), values: { prtg: { r: men.map((m) => m[2]) }, value: { r: men.map(() => 0) } }, samples: { poss: men.map(() => 1000) } }
+  const nm = (t) => t.map((r) => men[r.i][0]).join(' '), cut = M.allAmericans(d).cut
+  assert.deepEqual(cut().map(nm), ['g0 g1 w0 w1 c0'], 'two guards left: no second team')
+  assert.deepEqual(cut('1').map(nm), ['g0 g2 w0 w1 c0'], 'g1 plays in another league')
+  assert.deepEqual(cut('1', 'Fr').map((t) => t.map((r) => r.i).sort().join()), ['0,2,4,6'], 'freshmen of one league: the four there are')
+  assert.equal(men[M.playerOfYear(d).i][0], 'g0'); assert.equal(men[M.playerOfYear(d, '2').i][0], 'g1'); assert.equal(men[M.playerOfYear(d, null, 'Jr').i][0], 'g1')
+  assert.equal(M.playerOfYear(d, '9'), null, 'nobody there: no award')
+})
+
+test('the Player of the Year is the most Savant value in the country, and the winners the page has named stay named', () => {
+  for (const s of seasons) {
+    const d = docs.get(s), P = d.players, V = d.values, poss = d.samples.poss_g || d.samples.poss, best = { v: -1e9 }
+    P.forEach((p, i) => { if (!p[C.qual] || V.prtg.r[i] === null || !(poss[i] > 0)) return; const v = (V.prtg.r[i] - ((d.rparts.recruiting || [])[i] || 0)) * poss[i] / 100; if (v > best.v) Object.assign(best, { v, i }) })
+    const w = M.playerOfYear(d)
+    if (w.i !== best.i) near(w.total, best.v, best.v * 0.12, `${s} ${P[w.i][C.name]} against ${P[best.i][C.name]}`)   // full-game possessions are not raw ones: blowouts are evened out
+    assert.equal(w.total, Math.max(...M.topSeasons(d, 1e5).rows.map((r) => r.total)), s)
+  }
+  for (const [s, n, v] of [['2021-22', 'Oscar Tshiebwe', 260.2], ['2023-24', 'Zach Edey', 366], ['2024-25', 'Johni Broome', 304.4], ['2025-26', 'Cameron Boozer', 360.1]]) {
+    const d = docs.get(s), w = M.playerOfYear(d); assert.equal(d.players[w.i][C.name], n, s); near(w.total, v, 0.6, s)
+  }
+})
+
+/* ---------- ages ---------- */
+test('an age that is a stand-in is not shown as his age', () => {
+  assert.deepEqual([[19.3, '2025-26'], [19.31, '2025-26'], [19.3, '2010-11'], [null, '2025-26']].map(([a, s]) => { const p = []; p[C.age] = a; return M.ageOf(p, s) }), [null, 19.31, 19.3, null])
+  /* the .30s, men born on October 15: about 1 in 100 through 2017-18, as on any day, then 9% in 2018-19 and 71% by 2025-26 */
+  for (const s of seasons.filter((x) => docs.get(x).players.some((p) => p[C.age] !== null))) {
+    const a = docs.get(s).players.map((p) => p[C.age]).filter((x) => x !== null && x !== undefined), part = {}
+    for (const x of a) { const k = Math.round((x % 1) * 100); part[k] = (part[k] || 0) + 1 }
+    const share = (part[30] || 0) / a.length
+    if (s > '2017-18') assert.ok(share > 0.05, `${s}: ${Math.round(100 * share)}% are stand-ins; if this fails the source has real dates again, and ageOf should let them through`)
+    else assert.ok(share < 0.03, `${s}: ${Math.round(100 * share)}%`)
+  }
+  assert.ok(html.includes('M.ageOf(p,sn)') && html.includes('Not on file'))
+})
+
+/* ---------- on and off the floor ---------- */
+test('on/off on the card is the on/off in the table, added up again from the fives', () => {
+  let n = 0
+  const d = docs.get(current), at = new Map(d.players.map((p, i) => [p[C.id], i]))
+  for (const t of readdirSync(path.join(CBB, 't', current)).slice(0, 60)) {
+    const T = read(`t/${current}/${t.slice(0, -8)}`); if (!T.fives || !T.fives.length) continue
+    T.roster.forEach((r, ix) => {
+      const i = at.get(r[0]), pub = i === undefined ? null : d.values.onoff.r[i]; if (pub === null) return
+      const on = M.withWithout(T.fives, [ix], []), off = M.withWithout(T.fives, [], [ix]); if (on.net === null || off.net === null) return
+      near(on.net - off.net, pub, 0.16, `${T.name} ${r[1]}`); n++
+    })
+  }
+  assert.ok(n > 400, `${n} men`)
+})
+
+test('how far luck moves an on/off: the formula, and whole games drawn again', () => {
+  near(M.onOffMargin(487, 210), 1.645 * 117 * Math.sqrt(2 / 487 + 2 / 210), 0.01, 'Ethan Brown, by hand'); assert.equal(Math.round(M.onOffMargin(487, 210)), 22)
+  assert.equal(M.onOffMargin(500, 0), null, 'never sat: nothing to compare')
+  const pts = [], ratio = []
+  let seed = 7
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 }
+  for (const f of readdirSync(path.join(CBB, 'pos', '2025-26')).filter((_, k) => k % 30 === 0)) {
+    const D = read(`pos/2025-26/${f.slice(0, -8)}`), k = Object.fromEntries(D.cols.map((c, i) => [c, i])), rows = D.rows.filter((r) => !r[k.garbage]), men = new Map()
+    for (const r of rows) { pts.push(r[k.pts]); for (const e of r[k.five]) men.set(e, (men.get(e) || 0) + 1) }
+    /* offense only, on against off: two of the four averages, so the width is the formula's over the square root of two */
+    for (const e of [...men].sort((a, b) => b[1] - a[1]).slice(2, 7).map((x) => x[0])) {
+      const G = new Map()
+      for (const r of rows) { const g = G.get(r[k.gid]) || G.set(r[k.gid], [0, 0, 0, 0]).get(r[k.gid]), w = r[k.five].includes(e) ? 0 : 2; g[w] += r[k.pts]; g[w + 1]++ }
+      const L = [...G.values()].filter((g) => g[1]), tot = (X) => X.reduce((a, g) => a.map((x, i) => x + g[i]), [0, 0, 0, 0]), T = tot(L); if (T[3] < 150) continue
+      const v = []; for (let b = 0; b < 120; b++) { const t = tot(L.map(() => L[Math.floor(rnd() * L.length)])); v.push(100 * (t[0] / t[1] - t[2] / t[3])) }
+      const m = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length)
+      ratio.push(1.645 * sd / (M.onOffMargin(T[1], T[3]) / Math.SQRT2))
+    }
+  }
+  const mean = pts.reduce((a, b) => a + b, 0) / pts.length, sd = Math.sqrt(pts.reduce((a, b) => a + (b - mean) ** 2, 0) / pts.length)
+  near(sd, 1.17, 0.015, `points on one possession, ${pts.length} of them`)
+  const mid = ratio.sort((a, b) => a - b)[ratio.length >> 1]
+  console.log(`one possession: ${mean.toFixed(3)} points, give or take ${sd.toFixed(3)}; games drawn again for ${ratio.length} men: ${mid.toFixed(2)} of the formula's width`)
+  assert.ok(ratio.length > 30 && mid > 0.88 && mid < 1.12, `${mid}`)
+})
+
+test('on/off has no percentile bar and no place in best and worst, and its list says what it is worth', () => {
+  assert.ok(html.includes('function shaky(s){return /^(onoff|oc_)/.test(s.key);}'))
+  assert.ok(/s\.group!=='Impact'/.test(html) && html.includes('Mostly luck over one season'))
+})
+
+/* ---------- the game log ---------- */
+/* a team's log as the page reads it */
+const logOf = (T, ix) => (T.log[String(ix)] || []).map((g) => ({ gid: g[0], opp: g[2], home: g[3], neutral: g[4], pf: g[5], pa: g[6], min: g[7], pts: g[8], fgm: g[9], fga: g[10], m3: g[11], a3: g[12], ftm: g[13], fta: g[14], reb: g[15], ast: g[16], tov: g[17], stl: g[18], blk: g[19], pfl: g[20], start: g[21], nd: g[22], post: g[23] }))
+const logMore = new Function('M', `${html.match(/\nfunction teamVal\(.*\n/)[0]}${html.match(/\nfunction oneBox\(.*\n/)[0]}${fn('teamPlaces')}\n${fn('logMore')}\nreturn logMore`)(M)
+
+test('by hand: one game against the average of the others, never against itself', () => {
+  const g = (pts, fga, fta, x) => ({ min: 30, pts, fgm: 0, fga, m3: 0, a3: 0, ftm: 0, fta, reb: 5, ast: 2, tov: 1, stl: 1, blk: 0, pfl: 2, counts: true, ...x })
+  const L = [g(10, 10, 0), g(20, 10, 0), g(30, 20, 0), g(90, 1, 0, { counts: false }), g(40, 20, 0)], A = M.against(L, L[4]), by = Object.fromEntries(A.map((r) => [r.key, r]))
+  assert.deepEqual([by.pts.v, by.pts.usual, by.pts.diff, by.pts.games], [40, 20, 20, 3], 'the 90 against a team outside D1 is in no average')
+  assert.deepEqual([by.ts.v, by.ts.usual], [100, 75], 'true shooting: 60 points on 40 shots, added up and not averaged')
+  assert.equal(by.reb.diff, 0); assert.equal(by.tov.kind, 'low'); assert.equal(by.min.kind, 'context')
+  assert.equal(M.against(L.slice(0, 3), L[0]), null, 'two other games are not a usual')
+})
+
+test('every man of 40 teams in four seasons: the log adds up to the pipeline’s own line for all his games, and every cut adds up to the log', () => {
+  let men = 0, cuts = 0, off = 0
+  for (const s of [current, '2024-25', '2019-20', '2010-11']) {
+  const tb = read('teams/' + s), P = Object.fromEntries(docs.get(s).players.map((p) => [p[C.id], p])), box = docs.get(s).tier === 'box'
+  for (const t of readdirSync(path.join(CBB, 't', s)).filter((_, k) => k % 9 === 0)) {
+    const T = read(`t/${s}/${t.slice(0, -8)}`)
+    T.roster.forEach((r, ix) => {
+      const L = logMore(logOf(T, ix), T, tb, box), on = L.filter((g) => g.counts); if (!on.length || !P[r[0]]) return
+      if (on.length !== P[r[0]][C.gp]) { off++; assert.ok(on.length - P[r[0]][C.gp] === 1 && on.some((g) => !g.min), `${s} ${T.name} ${r[1]}: ${on.length} games in the log, ${P[r[0]][C.gp]} in the table`); return }
+      const all = M.logRow('', on), py = T.splits[String(ix)]?.garbage?.[0]
+      if (py) { assert.equal(all.g, py[1], `${T.name} ${r[1]} games`); near(all.min, py[2], 1, `${r[1]} minutes`); for (const [k, j] of [['ts', 5], ['efg', 6], ['fg3', 7]]) if (py[j] !== null) near(all[k], py[j], 0.06, `${T.name} ${r[1]} ${k}`); men++ }
+      const S = M.logSplits(L)
+      for (const [k, rows] of Object.entries(S)) {
+        const tot = rows.at(-1); assert.equal(tot.name, 'All his games'); assert.equal(tot.g, on.length)
+        if (['result', 'margin', 'start'].includes(k)) { assert.equal(rows.slice(0, -1).reduce((a, x) => a + x.g, 0), on.length, `${r[1]} ${k}: every game once`); near(rows.slice(0, -1).reduce((a, x) => a + (x.pts || 0) * x.min / 40, 0), on.reduce((a, g) => a + g.pts, 0), 0.01, `${r[1]} ${k}: his points`) }
+        else assert.ok(k === 'form' || rows.slice(0, -1).reduce((a, x) => a + x.g, 0) <= on.length, `${r[1]} ${k}`)
+        assert.ok(rows.length >= 2); cuts++
+      }
+      if (on.length > 3) {
+        const g = on[1], A = M.against(L, g), rest = on.filter((x) => x !== g), y = A.find((x) => x.key === 'pts')
+        near(y.usual * rest.length + g.pts, on.reduce((a, x) => a + x.pts, 0), 1e-6, `${r[1]}: the usual and this game make his season`)
+      }
+    })
+  }
+  }
+  console.log(`${men} men's logs against the pipeline, ${cuts} cuts, ${off} with one more game of no minutes in the log`)
+  assert.ok(men > 800 && off < 10)
+})
+
+test('days off count from the team’s own last game, and the opponent’s defense is its place that season', () => {
+  const T = { one_box: ['c'], results: [['b', '2026-11-05', '2'], ['a', '2026-11-03', '1'], ['c', '2026-11-06', '3']] }, tb = { teams: [{ id: '1', adjd: 90 }, { id: '2', adjd: 100 }, { id: '3', adjd: 95 }] }
+  const L = logMore([{ gid: 'a', opp: '1', min: 20 }, { gid: 'b', opp: '2', min: 20 }, { gid: 'c', opp: '3', min: 20 }, { gid: 'b', opp: '2', min: 0 }], T, tb, true)
+  assert.deepEqual(L.map((g) => [g.days, g.dfn, g.counts]), [[null, 1, true], [2, 3, true], [1, 2, false], [2, 3, false]], 'the first has none; the best defense is 1st; one box or no minutes counts nowhere')
+})
+
+test('what the page says about quadrants is what the pipeline cuts by', () => {
+  const py = readFileSync(path.join(ROOT, 'pipeline', 'college', 'build.py'), 'utf8'), q = Object.fromEntries([...py.match(/QUADS = \{(.*)\}/)[1].matchAll(/"(\w+)": \((\d+),/g)].map((m) => [m[1], m[2]]))
+  assert.ok(html.includes(`Quad 1 is the hardest: a top ${q.home} team at home, a top ${q.neutral} team on a neutral floor or a top ${q.away} team away`))
+  assert.ok(html.includes('Quad is short for quadrant, not quarter.'))
+})
+
+/* ---------- finding a stat, and the way around ---------- */
+test('a stat can be typed: by its name, by what people call it, and every stat finds itself first', () => {
+  const REG = M.withValueWords(read('registry'))
+  const src = html.slice(html.indexOf('var SAID='), html.indexOf('\n}', html.indexOf('\nfunction findStats(')) + 2)
+  const OWN = html.match(/OWNLIST=(\[[^\]]*\])/)[1].replace(/'/g, '"')
+  const find = new Function('REG', 'OWNLIST', 'fold', 'shaky', `${src}\nreturn findStats`)(REG, JSON.parse(OWN), (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), (s) => /^(onoff|oc_)/.test(s.key))
+  const all = find('')
+  assert.equal(all.length, REG.stats.length - JSON.parse(OWN).filter((k) => REG.stats.some((s) => s.key === k)).length); assert.ok(!/^(onoff|oc_)/.test(all[0].key), 'on/off is last, not first')
+  for (const s of all) assert.equal(find(s.label)[0].key, s.key, s.label)
+  for (const [q, k] of [['3p%', 'fg3'], ['ppg', 'pts'], ['ts%', 'ts'], ['orb', 'orb_pct'], ['usage', 'usg'], ['apg', 'ast'], ['free throw %', 'ft'], ['dunk', 'dunk70'], ['blocks', 'blk_pct']]) assert.ok(find(q).slice(0, 4).some((s) => s.key === k), `“${q}” finds ${k}: ${find(q).slice(0, 4).map((s) => s.key)}`)
+  assert.equal(find('zzz').length, 0)
+})
+
+test('the sections always show their names, and nothing collapses', () => {
+  const nav = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')))
+  assert.deepEqual([...nav.matchAll(/<\/svg>\s*(?:<span>)?([A-Z][a-z]+)/g)].map((m) => m[1]), ['Leaders', 'Teams', 'Predictions', 'Compare'])
+  assert.ok(!html.includes('cbs-nav') && !/id="collapse"/.test(html))
+})
+
+test('the way back: menus, open rows and the place on the page, from a trail that outlives a reload', () => {
+  for (const k of ['season', 'rkey', 'rpos', 'rcls', 'rconf', 'lstat', 'lmin', 'rmore', 'tsort', 'tconf', 'tmore']) assert.ok(html.match(/CUTS=(\[[^\]]*\])/)[1].includes(`'${k}'`), k)
+  assert.ok(html.includes("sessionStorage.setItem('cbb-trail'") && html.includes("history.scrollRestoration='manual'"))
+  assert.equal(html.match(/backPill\('#/g).length >= 3, true, 'a player, a team and Why it matters each have the button')
+})
+
+/* ---------- the header takes the page's color ---------- */
+test('the header reads the page’s background, and its words can be read on every one of them', () => {
+  const src = readFileSync(path.join(ROOT, 'public', 'wce-nav.js'), 'utf8'), body = src.slice(src.indexOf('WceNav.prototype._tint = function () {') + 'WceNav.prototype._tint = '.length, src.indexOf('WceNav.prototype._paint = function'))
+  const run = (bg) => { const el = { v: {}, dark: false, style: { setProperty: (k, v) => { el.v[k] = v } }, setAttribute: () => { el.dark = true }, removeAttribute: () => { el.dark = false } }
+    new Function('document', 'getComputedStyle', `return ${body.trim()}`)({ body: 'b', documentElement: 'h' }, (e) => ({ backgroundColor: e === 'b' ? bg : 'rgba(0, 0, 0, 0)' })).call(el); return el }
+  const lum = (c) => { const l = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] }
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), con = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+  const dark = src.match(/:host\(\[data-dark\]\) \.bar\{--ink:(#\w+);--muted:(#\w+)/).slice(1), light = src.match(/--ink:(#\w+);--muted:(#\w+);--faint/).slice(1)
+  const pages = { NBA: [236, 235, 232], CBB: [238, 241, 245], NFL: [29, 107, 58], CFB: [11, 23, 48], International: [7, 15, 23], UFC: [11, 11, 11], Lab: [255, 255, 255] }
+  for (const [n, rgb] of Object.entries(pages)) {
+    const el = run(`rgb(${rgb.join(', ')})`)
+    assert.equal(el.v['--paper'], `rgb(${rgb.join(',')})`, n); assert.equal(el.dark, ['NFL', 'CFB', 'International', 'UFC'].includes(n), n)
+    for (const ink of el.dark ? dark : light) assert.ok(con(hex(ink), rgb) >= 4.5, `${n}: ${ink} at ${con(hex(ink), rgb).toFixed(1)} to 1`)
+  }
+  assert.deepEqual(run('rgba(0, 0, 0, 0)').v, {}, 'a page with no color of its own keeps the cream')
+  assert.ok(readFileSync(path.join(ROOT, 'src/lab/lab.css'), 'utf8').includes('body:has(.lab) { --wce-nav-bg: #fff; }'))
+})

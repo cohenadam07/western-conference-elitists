@@ -2777,6 +2777,74 @@
    ]
   },
   {
+   "id": "cbb.poy (CBB Savant): the All-Savant Player of the Year, and the All-Savant teams of one conference and one class together",
+   "definition": "Player of the Year: the most Savant value in the country at any position (or the most in the conference or class picked), among qualified men. Teams cut by conference, class or both: the best man left at each position by Savant value against his own position; a second or third team only where five men are left at their own positions; an empty seat goes to the best man left only after everybody has his own position, and says so",
+   "covers": "every season on the site, every conference and class in it",
+   "inputs": "the same as cbb.top20 and cbb.value_pos. Worked out on the page (public/savant-cbb.js, playerOfYear and allAmericans(doc).cut), never stored",
+   "second_calc": "tools/savant-cbb/notes.mjs: the award from the published rating and possessions, every season; 247 teams over five seasons picked again position by position",
+   "totals": "no cut gives the three national teams exactly; nobody is on a team twice",
+   "cases": "seven made-up men in two leagues and two classes; Tshiebwe 2021-22 (260.2), Edey 2023-24 (366.0), Broome 2024-25 (304.4), Boozer 2025-26 (360.1)",
+   "outside": "the Wooden Award, a check and never an input: its winner is first in 3 of our 14 finished seasons with one and in the top five in 11",
+   "gate": "the player rating's own gates; npm run check:savant-cbb",
+   "checks": [
+    "tools/savant-cbb/notes.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.onoff_margin (CBB Savant): on and off the floor, and how far luck alone can move it",
+   "definition": "His team's points per 100 possessions less the other team's, with him on and with him off, and the difference, garbage time out. The margin is 1.645 x 100 x 1.17 x the square root of (2 / possessions on + 2 / possessions off): 9 times in 10 luck alone keeps the difference inside it. 1.17 is how far one possession's points swing. On/off and its parts have no percentile bar and no place in best and worst; their leaderboards say they are mostly luck",
+   "covers": "seasons with lineups, 2024-25 on",
+   "inputs": "the fives in public/cbb/t/<season>/<team>.json. Worked out on the page (public/savant-cbb.js, withWithout and onOffMargin)",
+   "second_calc": "tools/savant-cbb/notes.mjs: the card's difference against the pipeline's published on/off for every man of 60 teams; the margin against whole games drawn again for 64 men of 2025-26 (1.05 of the formula's width), and 1.17 from the possessions themselves",
+   "totals": "no margin for a man who never sat",
+   "cases": "Ethan Brown, 2026-27: 487 possessions on, 210 off, 22 points either way",
+   "outside": "none published for college",
+   "gate": "npm run check:savant-cbb",
+   "checks": [
+    "tools/savant-cbb/notes.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.game_usual (CBB Savant): one game against his usual, and the splits cut from the game log",
+   "definition": "A night beside the average of his other games that season against D1 teams (3 at least), true shooting added up and not averaged. A bar is the gap over his own game-to-game swing. Splits from the log, per 40 minutes because it has no possessions: wins and losses, final margin (5 or less, 6 to 15, 16 or more), the opponent's place on adjusted defense (top 50, 51 to 150, the rest), last 5 and 10, days since his team's last game, started or off the bench. A cut with one row is not shown",
+   "covers": "every man with a game log, every season on the site",
+   "inputs": "public/cbb/t/<season>/<team>.json (log, results, one_box) and teams/<season>.json (adjd). Worked out on the page (public/savant-cbb.js, against, logRow and logSplits; logMore in 05r-games.js)",
+   "second_calc": "tools/savant-cbb/notes.mjs: games, minutes, TS%, eFG% and 3P% of every man of 40 teams in four seasons against the pipeline's own line for all his games",
+   "totals": "wins and losses, margin, and started or not each hold every game once and add up to his points; his usual and the night add up to his season",
+   "cases": "four made-up games and one against a team outside D1; three team games with a missing box (tools/savant-cbb/notes.mjs)",
+   "outside": "none: the box scores are ESPN's",
+   "gate": "npm run check:savant-cbb",
+   "checks": [
+    "tools/savant-cbb/notes.mjs"
+   ],
+   "bugs": [
+    "none"
+   ]
+  },
+  {
+   "id": "cbb.age (CBB Savant): a man's age, and when it is not on file",
+   "definition": "Age on February 1 of the season, from T-Rank's file. From 2017-18 on, an age of exactly .30 is a stand-in (October 15 of the year his class suggests) and shows as not on file, never as an age. The few men born that week read the same way",
+   "covers": "every season; most of this season's newcomers have none",
+   "inputs": "public/cbb/s/<season>.json, age. Read on the page (public/savant-cbb.js, ageOf)",
+   "second_calc": "tools/savant-cbb/notes.mjs counts the .30s of every season: about 1 in 100 through 2017-18, 9% in 2018-19, 45% in 2022-23, 71% in 2025-26. If they thin out, the check fails and the rule should go",
+   "totals": "a missing age is never zero",
+   "cases": "19.30 in 2025-26 (stand-in), 19.31 in 2025-26, 19.30 in 2010-11, none on file",
+   "outside": "ESPN's player records carry no birthdate for 61 of 61 men sampled",
+   "gate": "npm run check:savant-cbb",
+   "checks": [
+    "tools/savant-cbb/notes.mjs"
+   ],
+   "bugs": [
+    "B610"
+   ]
+  },
+  {
    "id": "cbb.tm_gap (CBB Savant): how many places higher we rank a team than the betting market does",
    "definition": "The market's place less ours: each team's rank by the market rating (from closing spreads) minus its rank by our net rating, both among the teams with a closing line that season. Plus means we have them higher. A tie shares its place. In places, not points, because the market's ratings sit closer to the middle than ours. A team with no line shows no line, never zero",
    "covers": "every D1 team with a closing line, every season that has them",
