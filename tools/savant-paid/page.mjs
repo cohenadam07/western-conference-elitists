@@ -62,7 +62,7 @@ async function visit(query, swap = () => undefined) {
 const NOW = Object.keys(JSON.parse(file('savant-current.json')).data)[0]
 const lead = (p) => p.d.querySelector('#vtab .pv-o1 .pv-lead')?.textContent || ''
 
-test('Jokić, 2025-26: the card, every group, both views, both pools, the search', async () => {
+test('Jokić, 2025-26: the card, every group, both pools, the search', async () => {
   const p = await visit('?p=203999&tab=value')
   await p.until('#pvStats .pv-row')
   p.pick('2025-26')
@@ -73,16 +73,15 @@ test('Jokić, 2025-26: the card, every group, both views, both pools, the search
   p.tap(p.row('pts').querySelector('.pv-rl'))
   assert.match(p.words(p.row('pts').querySelector('.pv-say')), /Points: 1,799 in 2025-26, for \$55\.2M\./)
   await p.until(() => p.w.extReady('2025-26'), 'the More stats')
-  for (const view of ['rate', 'per']) {
-    p.tap(`[data-pv=view][data-v=${view}]`)
-    for (const pool of view === 'per' ? ['league', 'peer'] : [null]) {
-      if (pool) p.tap(`[data-pv=pool][data-v=${pool}]`)
-      for (const g of ['main', 'off', 'reb', 'def', 'val', 'ctx']) {
-        p.tap(`[data-pv=group][data-v=${g}]`)
-        const n = p.d.querySelectorAll('#pvStats .pv-row').length, t = p.d.getElementById('pvStats').innerHTML
-        assert.ok(n >= (g === 'reb' ? 7 : 8), `${view} ${pool} ${g}: ${n} rows`)
-        assert.ok(!/NaN|undefined|Infinity|\[object/.test(t), `${view} ${pool} ${g}`)
-      }
+  // one way to read them: his regular numbers are on his Profile, one tap away (Adam, Dec 28 2026)
+  assert.ok(!p.d.querySelector('[data-pv=view]') && !/regular stats/i.test(p.words()))
+  for (const pool of ['league', 'peer']) {
+    p.tap(`[data-pv=pool][data-v=${pool}]`)
+    for (const g of ['main', 'off', 'reb', 'def', 'val', 'ctx']) {
+      p.tap(`[data-pv=group][data-v=${g}]`)
+      const n = p.d.querySelectorAll('#pvStats .pv-row').length, t = p.d.getElementById('pvStats').innerHTML
+      assert.ok(n >= (g === 'reb' ? 7 : 8), `${pool} ${g}: ${n} rows`)
+      assert.ok(!/NaN|undefined|Infinity|\[object/.test(t), `${pool} ${g}`)
     }
   }
   // "contract adjusted numbers for every single stat available on his profile" (Adam, Dec 28 2026): every stat with a number on his Profile has a row, and a stat that can't be divided adds up
@@ -151,7 +150,7 @@ test('what the card says about him: rookie deals, the whole league, the address,
   assert.ok(!/-0\.0|[^\w]-\d/.test(p.words(p.d.getElementById('pvStats'))), 'true minus signs, no minus zero')
   assert.match(p.words(), /Stats marked “usually” can’t be split/)
   // BPM is points, not a percentage
-  p.tap('[data-pv=view][data-v=rate]'); p.tap('[data-pv=group][data-v=main]'); assert.doesNotMatch(p.words(p.row('bpm').querySelector('.pv-rl')), /%/)
+  p.tap('[data-pv=group][data-v=main]'); assert.doesNotMatch(p.words(p.row('bpm').querySelector('.pv-rl')), /%/)
   p.tap('#ptabProfile'); assert.equal(p.w.location.search, '?p=203999')
   // the address stays with the card, and a leaderboard's link is only the leaderboard's
   p.w.selectPlayer(2544); assert.equal(p.w.location.search, '?p=2544')
@@ -489,4 +488,67 @@ test('the leaderboard: per $1M, worth, the presets, and stats nobody tracked', a
   await q.until('#lbTable .lb-name')
   assert.ok([...q.d.querySelectorAll('#lbTable tr')].slice(1).every((r) => r.querySelectorAll('td')[3].textContent.trim() === '—'))
   assert.deepEqual([...p.errors, ...q.errors], [])
+})
+
+// Adam, Dec 28 2026, on Spotrac's pages: "I want to make the contract tab formatted nicer ... fit the style into our own style"
+test('the Contract tab: rows that fit a phone, totals that add up, one line that opens, for every kind of contract', async () => {
+  const p = await visit('?p=203999&tab=contract'), dir = path.join(PUB, 'contracts', 'p'), of = (id) => JSON.parse(readFileSync(path.join(dir, `${id}.json`), 'utf8'))
+  await p.until('#ctab .ct-top')
+  const tab = p.d.getElementById('ctab'), money = (t) => (t.match(/\$[\d,]+/g) || []).map((x) => +x.replace(/\D/g, ''))
+  if (NOW === '2026-27') {          // by hand: Jokić signed 5 years for $270M; $59,033,114 now, then $62,841,702 if he stays
+    assert.match(p.words(tab), /5 years, \$270M\s*Extension, signed Jul 8, 2022/)
+    assert.match(p.words(tab.querySelector('.ct-owed')), /2 seasons left, this one included\. 2027-28 is his choice\..*\$59,033,114.*\$62,841,702.*Total\s*\$121,874,816/)
+    assert.equal(of(203999).history.reduce((t, r) => t + r.salary, 59033114), 361689823)
+  }
+  // a tap on a season shows its sources, another puts them away
+  const b = tab.querySelector('.ct-paid .ct-tap'), src = b.nextElementSibling
+  p.tap(b); assert.ok(src.classList.contains('ct-show') && b.getAttribute('aria-expanded') === 'true' && src.querySelector('a[href^="https://"]')); p.tap(b); assert.ok(!src.classList.contains('ct-show'))
+  // one player of every kind on file, and every one with something unusual
+  const seen = new Set(), pick = []
+  for (const x of JSON.parse(file('savant-current.json')).data[NOW].players) {
+    if (!existsSync(path.join(dir, `${x.id}.json`))) continue
+    const d = of(x.id), c = d.current, k = [c?.type, c?.salary == null, d.extension?.status.replace(/ from.*/, ''), d.years.map((y) => y.option).join(), d.dead_money_elsewhere.length > 0, !!d.ruling, !!d.team_line?.incomplete, d.history.some((r) => r.salary == null)]
+    const fresh = k.map((v, i) => `${i}${v}`).filter((v) => !seen.has(v)); if (fresh.length) { fresh.forEach((v) => seen.add(v)); pick.push(d) }
+  }
+  assert.ok(pick.length > 12, `${pick.length} kinds`)
+  for (const d of [...pick, of(893), of(2544)]) {
+    p.w.selectPlayer(d.id); await p.until(() => p.w.eval('cur')?.id === d.id && tab.querySelector('.ct-top'), d.name)
+    p.w.svContract.load(d.id); await p.until(() => tab.querySelector('.ct-top') && tab.querySelectorAll('.ct-paid .ct-yr').length >= new Set(d.history.map((r) => r.season)).size, d.name)
+    const h = tab.innerHTML, paid = tab.querySelector('.ct-paid')
+    assert.ok(!/NaN|undefined|Infinity|null|\[object/.test(h), `${d.name}: ${h.match(/.{60}(NaN|undefined|Infinity|null|\[object).{20}/)?.[0]}`)
+    assert.equal(tab.querySelectorAll('table').length, 0, `${d.name}: a table scrolls sideways on a phone`)
+    assert.ok(tab.querySelectorAll('details').length === 1 && !tab.querySelector('select'), d.name)
+    for (const i of tab.querySelectorAll('[style*="width:"]')) assert.ok(parseFloat(i.style.width) >= 0 && parseFloat(i.style.width) <= 100, `${d.name}: a bar ${i.style.width} wide`)
+    const say = paid && money(paid.querySelector('.ct-say')?.textContent || '')[0]
+    if (say) assert.equal([...paid.querySelectorAll('.ct-tap .m')].reduce((t, e) => t + (money(e.textContent)[0] || 0), 0), say, `${d.name}: the seasons add up to the total`)
+    const owed = tab.querySelector('.ct-owed'), sum = owed?.querySelector('.ct-sum')
+    if (sum) assert.equal([...owed.querySelectorAll('.ct-tap .m')].reduce((t, e) => t + (money(e.textContent)[0] || 0), 0), money(sum.textContent)[0], `${d.name}: what he is owed adds up`)
+  }
+  assert.deepEqual(p.errors, [])
+})
+
+test('the Contract tab: an extension says when it starts, a signing with no date or team on file still has its line', async () => {
+  const d = JSON.parse(file('contracts/p/203999.json')), base = { team: 'DEN', team_name: 'Denver Nuggets', total_basis: 'as reported' }
+  d.contracts = [{ ...base, start: '2023-24', signed: '2022-07-08', signed_in: '2022-23', type: 'extension', years: 5, total: 270e6, current: true },
+    { ...base, start: '2019-20', signed: null, signed_in: '2018-19', type: 'extension', years: null, total: null, current: false },
+    { ...base, start: '2018-19', signed: '2018-07-09', type: 'free agent', years: 5, total: 144279013, current: false },
+    { start: null, team: null, team_name: null, signed: null, type: 'rookie_scale', years: null, total: null, current: false }]
+  const p = await visit('?p=203999&tab=contract', (f) => f === 'contracts/p/203999.json' ? JSON.stringify(d) : undefined)
+  await p.until('#ctab .ct-deals')
+  const rows = [...p.d.querySelectorAll('#ctab .ct-dl')].map((e) => p.words(e).trim())
+  assert.match(rows[0], /Extension\s*Jul 8, 2022, from 2023-24\s*\$270M\s*5 seasons/)
+  assert.match(rows[1], /Extension\s*2018-19, from 2019-20\s*terms not on file/)
+  assert.match(rows[2], /Free agent deal\s*Jul 9, 2018\s*\$144M/)
+  assert.match(rows[3], /Rookie deal\s*date not on file\s*terms not on file/)
+  assert.ok(!/null|undefined|NaN/.test(p.d.getElementById('ctab').innerHTML)); assert.deepEqual(p.errors, [])
+})
+
+// B502, Curry's deals as the contract build now writes them: the line at the top says when the extension he signed starts
+test('the Contract tab: the top says when a signed extension starts', async () => {
+  const d = JSON.parse(file('contracts/p/201939.json')), row = (start, signed, signed_in, years, total, current = false) => ({ start, team: 'GSW', team_name: 'Golden State Warriors', signed, signed_in, type: 'extension', years, total, total_basis: 'as reported', current })
+  Object.assign(d, { season: '2026-27', current: { ...d.current, type: 'extension', signed: '2026-09-25' }, contracts: [row('2027-28', '2026-09-25', '2026-27', 2, 115856000, true), row('2026-27', null, '2024-25', 1, 62587158)] })
+  const p = await visit('?p=201939&tab=contract', (f) => f === 'contracts/p/201939.json' ? d : undefined)
+  await p.until('#ctab .ct-top')
+  assert.match(p.words(p.d.querySelector('#ctab .ct-top')), /2 years, \$116M\s*Extension, signed Sep 25, 2026, starts in 2027-28/)
+  assert.deepEqual(p.errors, [])
 })

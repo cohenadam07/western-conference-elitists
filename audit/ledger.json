@@ -1644,7 +1644,7 @@
     "definition": "A stat's season total divided by the player's salary in millions. The total is rebuilt from the card's own rate and sample (a rate per 75 possessions x possessions / 75, a percentage x its attempts, and so on: savant-paid.js STATS names the formula for each of the 232 stats). 165 stats count something; 22 are the same count as another stat; 45 (a height, a speed, an average, a score, a three-season RAPM) can't be divided. Those 67 (since Dec 28 2026; Adam: \"contract adjusted numbers for every single stat available on his profile\") show his number less the middle one among the 40 qualified players paid closest to him with the stat, each as the card rounds it, and his percentile among them. So does a counted stat whose table is too incomplete to count from. page.mjs holds that every stat with a number on his Profile has a row, and that the three numbers on it add up. In the season under way the salary counts only the part paid so far (team games / 82). In any season a stat whose tracking table covers fewer games than he played is set against that share of his pay (under a quarter of his season: left out). The percentile's pool is the 40 closest salaries by ratio, ties included, or every salary of 0.77% of the cap or more (the Leaderboard Builder's per-$1M view leaves smaller salaries out). Losses rank behind every gain, by their size.",
     "covers": "1984-85 on where a salary is on file; regular season. Seasons with fewer than 200 salaries (1986-87, 1989-90, 1994-95) show the number and no percentile. A man paid who never played counts zero; a stat with no number for a man who played is left out, never zero; a blank counts as none only in a season somebody had the stat and only if nothing contradicts it.",
     "inputs": "public/savant-data.json, savant-current.json and savant-ext/s (the card's stats); public/contracts/s (salaries)",
-    "second_calc": "tools/savant-paid/second.py, separate code in Python: every total, per-$1M number, peer list and percentile, and every middle and percentile under His regular stats, equal, for the season under way and 2025-26, 2024-25, 2019-20, 2008-09, 1998-99 and 1991-92",
+    "second_calc": "tools/savant-paid/second.py, separate code in Python: every total, per-$1M number, peer list and percentile, and every middle and percentile for the stats set against players paid like him, equal, for the season under way and 2025-26, 2024-25, 2019-20, 2008-09, 1998-99 and 1991-92",
     "totals": "Twos, threes and free throws add up to the points; steals plus blocks to both together; corner and above-the-break threes to all threes; points, rebounds, assists and turnovers to the card's per-game line x games, all within rounding; live-ball turnovers to steals, and passes and turnovers on drives no more than drives. Known short: play-by-play is missing for 8 to 267 games a season from 2002-03 to 2006-07 (closep, tech and wpa say so on the page; nba-play-by-play-coverage). In 2024-25 and 2025-26 the table of how drives ended holds a third more drives than the drive rate does, so drives are counted from the rate and those six stats are left out",
     "cases": "tools/savant-paid/check.mjs HAND: Jokić, Brunson, Wembanyama, Curry and Gobert, 2025-26, nine counts each. Price tags at the top of the Stats tab (a point, a rebound, an assist, a steal or block, a made three, a minute) are the same numbers turned over, pay so far divided by the count, and \"usually\" is the middle one of the players paid closest to him; page.mjs works out a point for Jokić and his peers again from the cards and the salary file",
     "outside": "ESPN's 2025-26 season totals for the same five players: every count within 3 or 0.4% (the card's rates are rounded)",
@@ -2002,6 +2002,23 @@
    ],
    "bugs": [
     "B378"
+   ]
+  },
+  {
+   "id": "Contract tab: career pay, and a current deal's length and total where none is reported",
+   "definition": "Career pay: every season's salary on file since 1984-85 plus this season's, dead money after a waiver included and struck seasons left out, as it counted on the cap. A deal's length and total: as reported, or the sum of its seasons for a rookie deal, a minimum deal that began this season, or an extension that has not started, only when every one of its seasons is on file.",
+   "covers": "Every player with a contract file; seasons with no salary on file are named and never counted as zero",
+   "inputs": "public/contracts/p/",
+   "second_calc": "tools/savant-paid/page.mjs adds up the rows as drawn, for one player of every kind of contract",
+   "totals": "The seasons shown add up to the total shown, to the dollar",
+   "cases": "Jokić: 11 seasons and $59,033,114 make $361,689,823; $59,033,114 and $62,841,702 left make $121,874,816",
+   "outside": "Spotrac's cash earnings for Jokić, Dec 28 2026: the same in 9 of 13 seasons and higher in the other four (2018-19, 2019-20, 2021-22, 2022-23), $363,798,373 against $361,689,823. Ours is the cap charge; bonuses are the likely reason, and the tab says so",
+   "gate": "npm run check:savant-paid",
+   "checks": [
+    "tools/savant-paid/page.mjs"
+   ],
+   "bugs": [
+    "none"
    ]
   },
   {

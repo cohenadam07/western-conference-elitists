@@ -1,14 +1,14 @@
 /* savant-contract.js — the Contract tab on NBA Savant's player card (Contract tab, Module 5).
    The card gets two tabs, Profile (the card as it was) and Contract. The Contract tab fetches one small file per
    player (/contracts/p/<nba id>.json, built by pipeline/basketball/contracts/build_tab.py) when it is opened.
-   Every salary shows how it was verified; tapping the tag shows its sources. Every rule sentence names its CBA
-   section; tapping it shows the rule. Nothing here estimates: a number not on file says "not available". */
+   Laid out to be read on a phone (Adam, Dec 28, 2026): the deal in one line and three numbers, then each question with its
+   answer, one row a season, nothing that scrolls sideways. Tapping a season shows where its number comes from. The CBA rules
+   behind a sentence are in the one line at the bottom that opens. Nothing here estimates: a number not on file says so. */
 (function () {
   'use strict';
   var CACHE = {}, META = null, open = false, shownFor = null, askedFor = null;
   var TAGLAB = {cba: 'set by the CBA', rule_confirmed: 'rule-confirmed', two_source: 'two sources', rule_supported: 'rule-supported',
     hand_checked: 'hand-checked', auto_switched: 'updated after a move', reported: 'one source', disputed: 'disputed', not_available: 'not available'};
-  var GOOD = {cba: 1, rule_confirmed: 1, two_source: 1, rule_supported: 1, hand_checked: 1, auto_switched: 1};
 
   function safeUrl(u) { return /^(https?:\/\/|\/)/.test(String(u || '')) ? u : null; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
@@ -35,28 +35,8 @@
     if (!d) return null; var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d); if (!m) return d;
     return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1];
   }
-  function cite(rules) {
-    if (!rules || !rules.length) return '';
-    return '<div class="ct-rule-body">' + rules.map(function (r) {
-      return '<div><b>' + esc(r.cba) + ' CBA, ' + esc(r.section) + (r.page ? ', p.' + esc(r.page) : '') + '.</b> ' + esc(r.plain)
-        + (META && META.cba_links && safeUrl(META.cba_links[r.cba]) ? ' <a href="' + esc(META.cba_links[r.cba] + (r.page ? '#page=' + r.page : '')) + '" target="_blank" rel="noopener">the ' + esc(r.cba) + ' agreement</a>' : '') + '</div>';
-    }).join('') + '</div>';
-  }
-  function ruleBtn(rules) {
-    if (!rules || !rules.length) return '';
-    var r = rules[0];
-    return '<button type="button" class="ct-rule" aria-expanded="false">' + esc(r.cba) + ' CBA ' + esc(r.section.split(';')[0]) + '</button>' + cite(rules);
-  }
-  function tag(row, now) {
-    var t = row.tag || 'not_available', lab = TAGLAB[t] || t;
-    // nothing to verify yet: the ring for a season being played or still to come, plain words for one that is past
-    if (t === 'not_available') return '<button type="button" class="ct-wait" aria-expanded="false">' + (now ? RING : '') + '<span>' + (now ? 'not yet reported' : 'not available') + '</span></button>';
-    if (t === 'disputed' && row.marker === 'flag') lab = 'disputed: sources far apart';
-    var cls = 'ct-tag ' + (GOOD[t] ? 'ct-tag-ok' : t === 'disputed' ? (row.marker === 'flag' ? 'ct-tag-flag' : 'ct-tag-q') : 'ct-tag-one');
-    return '<button type="button" class="' + cls + '" aria-expanded="false" title="How this number was verified">' + esc(lab) + '</button>';
-  }
-  function srcBody(row) {
-    var h = '<div class="ct-src">';
+  function srcBody(row, first) {
+    var h = '<div class="ct-src">' + (first || '');
     if (row.figure_basis) h += '<div><b>This number:</b> ' + esc(row.figure_basis) + '.</div>';
     if (row.reason) h += '<div><b>Why it differs from a listed figure:</b> ' + esc(row.reason) + '.</div>';
     if (row.note) h += '<div>' + esc(row.note) + '.</div>';
@@ -71,156 +51,224 @@
       + (row.checked ? ' · checked ' + esc(niceDate(row.checked)) : '') + '</div></div>';
     return h;
   }
-  function head(t, sub) { return '<h3 class="ct-h">' + esc(t) + (sub ? ' <span class="ct-hsub">' + esc(sub) + '</span>' : '') + '</h3>'; }
+  // ---------------------------------------------------------------- small parts
+  function $nice(v) { return v == null ? null : $short(v).replace(/\.0M$/, 'M'); }
+  function up1(t) { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function count(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function card(cls, title, body) { return body ? '<section class="ct-card ' + cls + '">' + (title ? '<h3>' + title + '</h3>' : '') + body + '</section>' : ''; }
+  // the team's mark: its logo, or its letters where the logo would be another era's (Seattle is not Oklahoma City)
+  var OLD = {SEA: 1, NJN: 1, VAN: 1, WSB: 1, KCK: 1, NOH: 1, NOK: 1, CHH: 1, SDC: 1}, SAME = {BRK: 'BKN', CHO: 'CHA', PHO: 'PHX'};
+  function mark(code) {
+    code = String(code || ''); var c = SAME[code] || code, n = typeof NBA_TEAM_ID !== 'undefined' && !OLD[code] ? NBA_TEAM_ID[c] : null;
+    return '<span class="ct-mk" aria-hidden="true"><i>' + esc(c) + '</i>' + (n ? '<img src="https://cdn.nba.com/logos/nba/' + n + '/primary/L/logo.svg" alt="" loading="lazy" onload="this.parentNode.classList.add(\'on\')" onerror="this.remove()">' : '') + '</span>';
+  }
+  function ageIn(season) { try { return typeof cur !== 'undefined' && cur && cur.birthdate ? rowAge(cur, season) : null; } catch (err) { return null; } }
+  // the league's honors that season, as on his Profile; our own All-Savant teams stay there
+  function honors(id, season) {
+    if (typeof AWARDS === 'undefined' || !AWARDS || !AWARDS.players) return [];
+    var got = (AWARDS.players[String(id)] || {})[season] || [];
+    return (typeof ACC_ORDER !== 'undefined' ? ACC_ORDER.filter(function (c) { return got.indexOf(c) >= 0; }) : got).map(function (c) { return ACC_SHORT[c] || c; });
+  }
+  var KIND = {extension: 'Extension', rookie_scale: 'Rookie deal', veteran: 'Veteran contract', minimum: 'Minimum contract', 'two-way': 'Two-way contract', 'free agent': 'Free agent deal', 'multi-year': 'Multi-year deal',
+    contract: 'Contract', '10-day': '10-day contract', 'exhibit 10': 'Training camp deal', 'rest of season': 'Rest of the season', rest_of_season: 'Rest of the season'};
+  // CBA rules used by a sentence are kept for the list at the bottom, each once
+  var USED = [];
+  function use(rules) { (rules || []).forEach(function (r) { if (!USED.some(function (u) { return u.cba === r.cba && u.section === r.section && u.plain === r.plain; })) USED.push(r); }); }
 
-  // ---------------------------------------------------------------- sections
+  // one season: when, where, how much of it, and the exact number. The whole row opens its sources
+  function season(d, y, o) {
+    var bits = [], v = y.two_way ? y.two_way_pay : y.salary, age = o.age === false ? null : ageIn(y.season), sh = y.share_of_cap != null ? y.share_of_cap : null, est = sh == null && y.share_projected;
+    if (est) sh = est.share;
+    if (y.option && !(o.now && /^exercised/.test(y.option_status || ''))) bits.push(y.option_status && y.option_status.indexOf('exercised') === 0 ? up1(y.option) + ' option, picked up' : {player: 'His option', team: 'Team option', mutual: 'Option both must agree to'}[y.option] || up1(y.option) + ' option');
+    if (o.starts === y.season) bits.push('Extension starts');
+    if (y.guarantee) bits.push(up1(y.guarantee));
+    if (y.two_way) bits.push('Two-way, not on the cap');
+    if (y.dead_money) bits.push('Dead money');
+    if (y.amnesty) bits.push('Amnestied: not on the cap');
+    if (y.excluded) bits.push('Not on the cap (career-ending injury)');
+    if (y.partial) bits.push('Part of the season');
+    var hon = o.honors ? honors(d.id, y.season) : [], warn = y.tag === 'disputed' ? (y.marker === 'flag' ? 'Sources far apart' : 'Sources differ') : '';
+    var note = (age != null && !o.again ? '<span>Age ' + age + '</span>' : '') + (bits.length ? '<span>' + esc(bits.join('. ')) + '</span>' : '') + (hon.length ? '<span class="h">' + esc(hon.slice(0, 2).join(', ') + (hon.length > 2 ? ' +' + (hon.length - 2) : '')) + '</span>' : '') + (warn ? '<span class="' + (y.marker === 'flag' ? 'w2' : 'w') + '">' + warn + '</span>' : '');
+    var money = v != null ? esc($m(v)) : o.live ? RING + ' <span class="ct-na">not yet reported</span>' : na();
+    var first = (hon.length > 2 ? '<div><b>That season:</b> ' + esc(hon.join(', ')) + '.</div>' : '')
+      + (est ? '<div><b>Share of the cap:</b> ' + esc(pct(est.share)) + ' of a projected ' + esc($short(est.cap)) + ' cap. At most ' + esc($short(est.ceiling)) + ' under the 10% limit, which would make it ' + esc(pct(est.share_at_ceiling)) + '. Reported ' + esc(niceDate(est.reported)) + (safeUrl(est.source) ? ' · <a href="' + esc(est.source) + '" target="_blank" rel="noopener">source</a>' : '') + '.</div>' : '');
+    if (est) use(est.rules);
+    return '<div class="ct-yr' + (o.now ? ' now' : '') + '"><button type="button" class="ct-tap" aria-expanded="false"><b class="s">' + esc(o.again ? '' : y.season) + '</b>' + mark(y.team_code || y.team)
+      + '<span class="b" aria-hidden="true">' + (v ? '<i' + (y.option && (y.option_status || '').indexOf('exercised') !== 0 ? ' class="o"' : '') + ' style="width:' + Math.max(1.5, 100 * v / o.max).toFixed(1) + '%"></i>' : '') + '</span>'
+      + '<b class="m">' + money + '</b><span class="t">' + note + '</span><small>' + (sh != null && !y.two_way ? (est ? '~' : '') + esc(pct(sh)) + ' of cap' : v != null && !y.two_way && y.cap_set === false ? 'cap not set yet' : '') + '</small></button>' + srcBody(y, first) + '</div>';
+  }
+  function most(d) { return Math.max.apply(null, [].concat.apply([], [d.years, d.history].concat(d.dead_money_elsewhere.map(function (x) { return x.years; }))).map(function (y) { return y.salary || y.two_way_pay || 0; }).concat(1)); }
+
+  // ---------------------------------------------------------------- the cards
   // why his own salary is missing: the line his team's flag gives for him, or that no source lists it
   function own(d) {
     var mine = ((d.team_line || {}).missing || []).filter(function (m) { return m.player === d.name; });
     return mine.length ? missingLines(mine).replace(/^<div><b>.*?<\/b> (.)/, function (x, c) { return '<div>' + c.toUpperCase(); }) : '<div>No source lists this salary yet.</div>';
   }
-  function headline(d) {
-    var c = d.current;
-    if (!c) return '<div class="ct-none">No NBA contract on file for ' + esc(d.season) + '. His salary history is below.</div>';
-    var fa = c.free_agent || {}, tiles = [];
-    function tile(lab, val, sub) { tiles.push('<div class="ct-tile"><div class="ct-tl">' + esc(lab) + '</div><div class="ct-tv">' + (val || na()) + '</div>' + (sub ? '<div class="ct-ts">' + sub + '</div>' : '') + '</div>'); }
-    if (c.type === 'two-way') {
-      tile('This season', 'two-way', c.two_way_pay ? esc($m(c.two_way_pay)) + ' two-way pay; not counted in Team Salary' : 'not counted in Team Salary');
-    } else {
-      tile('This season', c.salary == null ? waiting('not yet reported', own(d)) : esc($m(c.salary)), esc(c.team_name || c.team));
-      // without a salary there is no share, rank or money left to show: those tiles wait with it
-      if (c.salary != null) tile('Share of the cap', esc(pct(c.share_of_cap)), 'of ' + esc($short(c.cap)) + ', ' + esc(d.season));
-      if (c.salary != null) tile('League rank', c.rank_league ? esc(ord(c.rank_league[0])) : null, c.rank_league ? 'of ' + c.rank_league[1] + ' salaries' : '');
-      if (c.salary != null) tile('At his position', c.rank_position ? esc(ord(c.rank_position[0])) : null, c.rank_position ? 'of ' + c.rank_position[1] + ' ' + esc(c.rank_position[2].toLowerCase()) + 's' : '');
-    }
-    if (c.years_left != null) tile('Left on the deal', c.years_left + (c.years_left === 1 ? ' season' : ' seasons'), c.dollars_left != null ? esc($m(c.dollars_left)) + ', options included' : '');
-    tile('Free agent', fa.summer ? esc(fa.summer) : null, (fa.type ? esc(fa.type) : '') + (fa.earlier ? '<br>or ' + esc(fa.earlier.summer) + ' if ' + esc(fa.earlier['if']) : ''));
-    return '<div class="ct-tiles">' + tiles.join('') + '</div>';
+  // what another team still pays him this season, after a waiver. Seasons the league struck (`why`) are on a cap and never reach him
+  function alsoNow(d) { return [].concat.apply([], d.dead_money_elsewhere.filter(function (x) { return !x.why; }).map(function (x) { return x.years.filter(function (y) { return y.season === d.season && y.salary != null; }); })); }
+  // everything on file he has been paid, this season's included; dead money after a waiver was paid to him too
+  function career(d) {
+    var got = {}, sum = 0, c = d.current;
+    d.history.forEach(function (r) { if (r.salary != null) { sum += r.salary; got[r.season] = 1; } });
+    if (c && c.salary != null) { sum += c.salary; got[d.season] = 1; }
+    alsoNow(d).forEach(function (y) { sum += y.salary; got[d.season] = 1; });
+    var gone = (d.played || []).filter(function (p) { return !got[p[0]] && p[0] < d.season; }).length;
+    return {sum: sum, n: Object.keys(got).length, gone: gone};
   }
-
-  // a season whose cap is not set: the reported league projection, labelled projected, and the 10%-a-year ceiling
-  function projCell(p) {
-    return '<span title="' + esc('Cap projected at ' + $m(p.cap) + ' (' + p.basis + ', reported ' + niceDate(p.reported) + '); the CBA caps growth at 10% a year, so at most ' + $m(p.ceiling)) + '">'
-      + esc(pct(p.share)) + ' <span class="ct-lab">projected</span></span><div class="ct-faint">at the 10% ceiling (' + esc($short(p.ceiling)) + '): '
-      + esc(pct(p.share_at_ceiling)) + ' · ' + (safeUrl(p.source) ? '<a href="' + esc(p.source) + '" target="_blank" rel="noopener">source</a>' : '') + ', ' + esc(niceDate(p.reported)) + '</div>';
+  /* His deal's length and total: as reported, or added up from its seasons where every one of them is on file (a rookie deal, a deal signed for
+     this season on, or an extension that has not started). Otherwise neither is said. */
+  function deal(d) {
+    var c = d.current, x = d.contracts.filter(function (q) { return q.current && q.signed === (c || {}).signed; })[0] || d.contracts.filter(function (q) { return q.current; })[0] || {}, out = {kind: KIND[(c || {}).type] || '', years: x.years, total: x.total}, m, a;
+    if (x.start && x.start > d.season) out.starts = x.start;      // an extension has its own line and terms, so it says here when it starts (B502)
+    if (!c || (x.years && x.total) || c.type === 'two-way') return out;
+    m = d.extension && d.extension.status === 'already extended' && /(\d+) seasons?, starting (\d{4}-\d\d)/.exec(d.extension.reason || '');
+    if (m) { out.starts = m[2]; a = d.years.filter(function (y) { return y.season >= m[2]; }); if (a.length !== +m[1]) a = []; }
+    else if (c.type === 'rookie_scale' || (c.type === 'minimum' && x.start === d.season)) {
+      a = d.history.filter(function (r) { return x.start && r.season >= x.start && !r.dead_money; }).concat(d.years);
+      if (!x.start || a.length !== +d.years[d.years.length - 1].season.slice(0, 4) - x.start.slice(0, 4) + 1) a = [];
+    }
+    if (a && a.length && a.every(function (y) { return y.salary != null; })) { out.years = a.length; out.total = a.reduce(function (t, y) { return t + y.salary; }, 0); }
+    return out;
+  }
+  function top(d) {
+    var c = d.current, k = career(d), S = [], dl = deal(d), h;
+    function stat(lab, val, sub) { S.push('<div><span>' + esc(lab) + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'); }
+    if (!c) {
+      if (k.n) stat('Career pay on file', esc($nice(k.sum)), count(k.n, 'season'));
+      return card('ct-top', '', '<p class="ct-big">No contract this season</p><p class="ct-sub">Nothing on file for ' + esc(d.season) + '. What he was paid before is below.</p>' + (S.length ? '<div class="ct-three">' + S.join('') + '</div>' : ''));
+    }
+    h = '<p class="ct-team">' + mark(c.team) + esc(c.team_name || c.team) + '</p><p class="ct-big">' + (dl.years && dl.total ? esc(count(dl.years, 'year') + ', ' + $nice(dl.total)) : dl.kind ? esc(dl.kind) : c.salary != null ? esc($nice(c.salary)) + ' this season' : 'Under contract') + '</p>';
+    var sub = [dl.years && dl.total ? dl.kind : '', c.signed ? 'signed ' + niceDate(c.signed) : '', dl.starts ? 'starts in ' + dl.starts : ''].filter(Boolean).join(', ');
+    h += sub ? '<p class="ct-sub">' + esc(up1(sub)) + '</p>' : '';
+    if (c.type === 'two-way') stat('This season', c.two_way_pay ? esc($nice(c.two_way_pay)) : 'two-way', 'not on the cap');
+    else stat('This season', c.salary == null ? waiting('not yet reported', own(d)) : esc($nice(c.salary)), c.rank_league ? '#' + c.rank_league[0] + ' in the NBA' + (c.rank_position ? '<br>#' + c.rank_position[0] + ' ' + esc(c.rank_position[2].toLowerCase()) : '') : '');
+    if (c.dollars_left != null) stat('Left on the deal', esc($nice(c.dollars_left)), c.years_left === 1 ? 'this season' : count(c.years_left, 'season') + ',<br>this one included');
+    else if (c.years_left != null) stat('Left on the deal', count(c.years_left, 'season'), '');
+    if (k.n) stat('Career pay', esc($nice(k.sum)), count(k.n, 'season') + '<br>on file');
+    h += '<div class="ct-three">' + S.join('') + '</div>';
+    if (c.salary != null && c.share_of_cap != null) h += '<div class="ct-share"><p><span>His share of the salary cap</span><b>' + esc(pct(c.share_of_cap)) + '</b></p><div class="ct-track" role="img" aria-label="' + esc(pct(c.share_of_cap)) + ' of the ' + esc($short(c.cap)) + ' cap"><i style="width:' + (100 * c.share_of_cap).toFixed(1) + '%"></i></div></div>';
+    return card('ct-top', '', h);
   }
   // a league ruling that changed his contract (Gary Trent Jr., Dec 19 2026)
   function ruling(d) {
     var r = d.ruling;
-    return r ? '<ul class="ct-sent"><li>' + esc(r.short) + '.' + (safeUrl(r.url) ? ' <a href="' + esc(r.url) + '" target="_blank" rel="noopener">source</a>' : '') + '</li></ul>' : '';
+    return r ? '<p class="ct-ln">' + esc(r.short) + '.' + (safeUrl(r.url) ? ' <a href="' + esc(r.url) + '" target="_blank" rel="noopener">source</a>' : '') + '</p>' : '';
   }
-  function years(d) {
+  function owed(d) {
     if (!d.years.length) return '';
-    var rows = d.years.map(function (y, i) {
-      var opt = y.option ? esc(y.option) + ' option' + (y.option_status && y.option_status.indexOf('exercised') === 0 ? ', exercised'
-        : y.option_deadline ? ', decide by ' + esc(niceDate(y.option_deadline.date)) : '') : '—';
-      var lab = y.two_way ? 'two-way' : y.dead_money ? 'dead money' : '';
-      return '<tr><th scope="row">' + esc(y.season) + '</th><td class="n">' + (y.two_way ? (y.two_way_pay ? esc($m(y.two_way_pay)) + ' pay' : na()) : (y.salary != null ? esc($m(y.salary)) : '<span class="ct-dash">' + RING + '<span class="ct-sr">not yet reported</span></span>')) + '</td>'
-        + '<td class="n">' + (y.share_of_cap != null ? esc(pct(y.share_of_cap)) : y.two_way || (y.cap_set && y.salary == null) ? '<span class="ct-dash">—</span>' : y.share_projected ? projCell(y.share_projected) : '<span class="ct-na" title="The NBA sets each season\'s cap the summer before">cap not set yet</span>') + '</td>'
-        + '<td>' + opt + (y.option_deadline ? ' ' + ruleBtn(y.option_deadline.rules) : '') + '</td>'
-        + '<td>' + (y.guarantee ? esc(y.guarantee) : '<span class="ct-faint">not stated</span>') + (lab ? ' <span class="ct-lab">' + lab + '</span>' : '') + '</td>'
-        + '<td>' + tag(y, true) + srcBody(y) + '</td></tr>';
-    }).join('');
-    return head('Year by year', 'from ' + d.season) + '<div class="ct-scroll"><table class="ct-t"><thead><tr><th>Season</th><th class="n">Salary</th><th class="n">Share of cap</th><th>Option</th><th>Guarantee</th><th>Verified</th></tr></thead><tbody>'
-      + rows + '</tbody></table></div>';
+    var c = d.current || {}, open_ = d.years.filter(function (y) { return y.option && (y.option_status || '').indexOf('exercised') !== 0; }), max = most(d), fa = c.free_agent || {};
+    var who = function (k) { return open_.filter(function (y) { return y.option === k; }).map(function (y) { return y.season; }); }, say = [];
+    var list = function (a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]; };
+    if (who('player').length) say.push(list(who('player')) + ' ' + (who('player').length > 1 ? 'are' : 'is') + ' his choice');
+    if (who('team').length) say.push(list(who('team')) + ' ' + (who('team').length > 1 ? 'are' : 'is') + ' his team’s choice');
+    if (who('mutual').length) say.push(list(who('mutual')) + ' needs both to agree');
+    return card('ct-owed', 'What is he still owed?', '<p class="ct-say"><b>' + (d.years.length === 1 ? 'This is the last season' : count(d.years.length, 'season')) + '</b>' + (d.years.length === 1 ? ' of his contract.' : ' left, this one included.') + (say.length ? ' ' + esc(up1(say.join(', and '))) + '.' : '') + '</p>' + ruling(d)
+      + d.years.map(function (y, i) { return season(d, y, {max: max, live: true, now: y.season === d.season, starts: deal(d).starts}); }).join('')
+      + (c.dollars_left != null && d.years.length > 1 ? '<p class="ct-sum"><span>Total</span><b>' + esc($m(c.dollars_left)) + '</b></p>' : '')
+      + '<p class="ct-ln">' + (open_.length ? 'Outlined bar: an option not decided yet. ' : '') + 'Tap a season for its sources.</p>');
   }
-
-  function apron(d) {
-    var L = d.team_line;
-    if (!L && !d.apron.length) return '';
-    var h = head('Apron implications', d.season);
+  function next(d) {
+    var c = d.current || {}, e = d.extension, fa = c.free_agent, ev = [], h = [];
+    d.years.forEach(function (y) {
+      var o = y.option_deadline;
+      if (!o || !y.option || (y.option_status || '').indexOf('exercised') === 0) return;
+      use(o.rules);
+      ev.push([o.date, niceDate(o.date), {player: 'He decides', team: 'His team decides', mutual: 'Both sides decide'}[y.option] || 'Option deadline', 'on his ' + y.season + ' option' + (y.salary != null ? ', ' + $nice(y.salary) : '') + '.']);
+    });
+    if (e) {
+      use(e.rules);
+      var st = e.status, from = /^eligible from (.+)$/.exec(st || ''), w = e.window || {}, up = e.max_seasons_from_signing ? 'Up to ' + count(e.max_seasons_from_signing, 'season') + ' from signing' + (e.first_year_max ? ', starting at up to ' + $nice(e.first_year_max) : '') + '.' : '';
+      if (st === 'eligible now') ev.push(['', 'Now', 'He can sign an extension', up]);
+      else if (st === 'eligible, in the off-season only') ev.push(['', 'Off-season', 'He can sign an extension', up]);
+      else if (from) ev.push([from[1], niceDate(from[1]) || from[1], 'He can sign an extension', up]);
+      else if (st === 'already extended') ev.push(['', 'Done', 'His extension is signed', e.reason ? up1(e.reason).replace(/\d{4}-\d\d-\d\d/g, niceDate) + '.' : '']);
+      else if (st === 'not eligible') ev.push(['', 'Not now', 'No extension on this deal', e.reason ? up1(e.reason) + '.' : '']);
+      else ev.push(['', 'Not known', 'Whether he can sign an extension', up1(e.reason || 'his contract’s terms are not on file') + '.']);
+    }
+    if (fa && fa.summer) {
+      use(fa.rules);
+      if (fa.earlier) ev.push([fa.earlier.summer + '-06-30', 'Summer ' + fa.earlier.summer, 'He could be a free agent', 'if ' + fa.earlier['if'] + '.']);
+      ev.push([fa.summer + '-07-01', 'Summer ' + fa.summer, 'He is a free agent' + (fa.earlier ? ' otherwise' : ''), /^restricted/.test(fa.type || '') ? 'Restricted if his team makes a qualifying offer, so it can match any deal he signs.' : fa.type ? up1(fa.type) + ': he can sign with anyone.' : '']);
+    }
+    ev.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+    return card('ct-next', 'What happens next?', ev.length ? '<ol class="ct-ev">' + ev.map(function (x) { return '<li><span>' + esc(x[1]) + '</span><p><b>' + esc(x[2]) + '</b>' + (x[3] ? (/^[A-Z]/.test(x[3]) ? '. ' : ' ') + esc(x[3]) : '') + '</p></li>'; }).join('') + '</ol>' : '');
+  }
+  function payroll(d) {
+    var L = d.team_line, c = d.current || {}, h = '';
+    d.apron.forEach(function (s) { use(s.rules); });
     if (L && META) {
-      var c = META.cap, lines = [['cap', c.salary_cap], ['tax', c.tax_level], ['1st apron', c.first_apron], ['2nd apron', c.second_apron]];
+      var C = META.cap, lines = [['Salary cap', C.salary_cap], ['Tax line', C.tax_level], ['First apron', C.first_apron], ['Second apron', C.second_apron]], nm = L.team_name || L.team;
       // a salary still to come: the bar stops at what is on file and trails off, hatched like any small sample here
-      var inc = !!L.incomplete, ts = inc ? L.at_least : L.team_salary;
-      var top = Math.max(c.second_apron * 1.08, ts * 1.04), lo = c.salary_cap * 0.7;
-      var x = function (v) { return Math.max(0, Math.min(100, 100 * (v - lo) / (top - lo))); };
-      h += '<div class="ct-line"><div class="ct-line-lab"><b>' + esc(L.team_name || L.team) + '</b>: ' + (inc ? 'at least ' : '') + esc($m(ts)) + ' Team Salary, '
-        + esc(inc ? ATLEAST[L.at_least_line] || L.at_least_line : L.line) + (L.hard_cap ? '; hard-capped at the ' + esc(L.hard_cap.line) : '')
-        + (inc ? ' ' + waiting(L.missing.length === 1 ? 'one figure to come' : L.missing.length + ' figures to come', missingLines(L.missing)) : '') + '</div>'
-        + '<div class="ct-bar" role="img" aria-label="' + esc(L.team_name || L.team) + ' Team Salary ' + (inc ? 'at least ' : '') + esc($m(ts)) + ' against the cap, tax line and aprons">'
-        + lines.map(function (l, i) { return '<span class="ct-tick' + (i === 2 ? ' ct-tick-up' : '') + '" style="left:' + x(l[1]) + '%"><span>' + l[0] + '<br>' + esc($short(l[1])) + '</span></span>'; }).join('')
-        + '<span class="ct-fill' + (inc ? ' ct-fill-open' : '') + '" style="width:' + x(ts) + '%"></span>' + (inc ? '<span class="ct-more" style="left:' + x(ts) + '%"></span>' : '') + '</div></div>';
+      var inc = !!L.incomplete, ts = inc ? L.at_least : L.team_salary, max = Math.max(C.second_apron * 1.03, ts * 1.02), x = function (v) { return Math.max(0, Math.min(100, 100 * v / max)).toFixed(1); };
+      var mine = c.salary != null && c.type !== 'two-way' ? c.salary : 0;
+      h = '<p class="ct-say">' + esc(nm) + ': <b>' + (inc ? 'at least ' : '') + esc($nice(ts)) + '</b>, ' + esc(inc ? ATLEAST[L.at_least_line] || L.at_least_line : {taxpayer: 'over the tax line', 'first apron': 'over the first apron', 'second apron': 'over the second apron'}[L.line] || L.line) + '.' + (mine ? ' He is <b>' + Math.round(100 * mine / ts) + '%</b> of it.' : '') + '</p>'
+        + (inc ? waiting(L.missing.length === 1 ? 'one figure to come' : L.missing.length + ' figures to come', missingLines(L.missing)) : '')
+        + '<div class="ct-pay" role="img" aria-label="' + esc(nm) + ' Team Salary ' + (inc ? 'at least ' : '') + esc($m(ts)) + ' against the ' + esc($m(C.salary_cap)) + ' cap"><span class="cap" style="left:' + x(C.salary_cap) + '%">Cap</span><div><i class="all' + (inc ? ' open' : '') + '" style="width:' + x(ts) + '%"></i>' + (mine ? '<i class="his" style="width:' + x(mine) + '%"></i>' : '') + (inc ? '<i class="trail" style="left:' + x(ts) + '%"></i>' : '') + '<u style="left:' + x(C.salary_cap) + '%"></u></div></div>'
+        + (mine ? '<p class="ct-key"><span><i class="his"></i>His salary</span><span><i></i>Everyone else</span></p>' : '')
+        + lines.map(function (l) {
+          var g = ts - l[1];
+          return '<p class="ct-lv"><span>' + l[0] + ' <small>' + esc($nice(l[1])) + '</small></span><b class="' + (g > 0 ? 'over' : '') + '">' + (g > 0 ? (inc ? 'at least ' : '') + esc($short(g)) + ' over' : inc ? 'not settled yet' : esc($short(-g)) + ' under') + '</b></p>';
+        }).join('');
     }
-    h += '<ul class="ct-sent">' + d.apron.map(function (s) {
-      return '<li' + (s.pending ? ' class="ct-pend"' : '') + '>' + esc(s.text) + (s.note ? ' <span class="ct-faint">(' + esc(s.note) + ')</span>' : '') + ' ' + ruleBtn(s.rules) + '</li>';
-    }).join('') + '</ul>';
-    return h;
+    if (d.apron.length) h += '<ul class="ct-sent">' + d.apron.map(function (s) { return '<li' + (s.pending ? ' class="ct-pend"' : '') + '>' + esc(String(s.text).replace(/\d{4}-\d\d-\d\d/g, niceDate)) + (s.note ? ' <span class="ct-faint">(' + esc(s.note) + ')</span>' : '') + '</li>'; }).join('') + '</ul>';
+    return card('ct-team-pay', 'What does he mean for his team’s payroll?', h);
   }
-
-  function extension(d) {
-    var e = d.extension;
-    if (!e) return '';
-    if (e.status === 'not available') return head('Extension eligibility') + '<div class="ct-ext"><div class="ct-na">' + esc((e.reason || 'his contract\u2019s terms are not on file').replace(/^./, function (x) { return x.toUpperCase(); })) + '.</div></div>' + nextSummer(d);
-    var h = head('Extension eligibility') + '<div class="ct-ext"><div class="ct-status ct-st-' + (e.status === 'eligible now' ? 'ok' : e.status === 'not eligible' ? 'no' : 'wait') + '">'
-      + esc(e.status) + '</div>';
-    if (e.reason) h += '<div>' + esc(e.reason) + '.</div>';
-    if (e.window) h += '<div>Window: opens ' + esc(niceDate(e.window.opens) || e.window.opens) + '; closes ' + esc(/^\d{4}-/.test(e.window.closes || '') ? niceDate(e.window.closes) : (e.window.closes || 'not available')) + '.'
-      + (e.window.offseason_only_before ? ' Until ' + esc(niceDate(e.window.offseason_only_before)) + ', only in the off-season (July 1 to the day before the regular season).' : '') + '</div>';
-    var yc = d.current && d.current.yos_check;
-    if (yc && yc.agrees === false) h += '<div class="ct-faint">Years of service: ' + yc.estimated + ' by our count, but his minimum salary is the ' + yc.minimum_says.join(' or ') + '-year amount; the minimum is the better guide.</div>';
-    if (e.max_seasons_from_signing) h += '<div>Most he could sign for: ' + e.max_seasons_from_signing + ' seasons from signing'
-      + (e.first_year_max ? ', a first year of up to ' + esc($m(e.first_year_max)) : '') + '.</div>';
-    if (e.first_year) h += '<div>' + esc(e.first_year.text) + '.</div>';
-    if (e.note) h += '<div class="ct-faint">' + esc(e.note) + '.</div>';
-    if (e.higher_max && e.higher_max.meets != null) h += '<div>Higher maximum (Higher Max Criteria, through ' + esc(e.higher_max.through) + '): '
-      + (e.higher_max.meets ? '<b>meets them</b>' : 'does not meet them') + ' <span class="ct-faint">(' + esc(e.higher_max.basis) + ')</span> ' + ruleBtn(e.higher_max.rules) + '</div>';
-    h += ruleBtn(e.rules) + '</div>';
-    return h + nextSummer(d);
-  }
-  function nextSummer(d) {
-    var f = d.free_agency, h = '';
-    if (f) {
-      h += head('Next summer') + '<div class="ct-ext"><div>Free agent in ' + esc(f.summer) + ': ' + esc(f.type) + '. ' + ruleBtn(f.rules) + '</div>';
-      if (f.team_rights) h += '<div>His team holds <b>' + esc(f.team_rights.rights) + '</b> rights (' + f.team_rights.seasons + ' seasons; ' + esc(f.team_rights.basis) + '). ' + ruleBtn(f.team_rights.rules) + '</div>';
-      h += '<div class="ct-faint">' + esc(f.basis) + '.</div></div>';
-    }
-    return h;
-  }
-
   function dead(d) {
-    var pend = d.dead_money_pending || [];
+    var pend = d.dead_money_pending || [], max = most(d);
     if (!d.dead_money_elsewhere.length && !pend.length) return '';
-    var ruled = d.dead_money_elsewhere.some(function (x) { return x.why; });
-    return head('Dead money', ruled ? 'counts on the cap after he is gone' : 'still paid after a waiver') + '<ul class="ct-sent">' + d.dead_money_elsewhere.map(function (x) {
-      return '<li>' + esc(x.team_name || x.team) + ': ' + x.years.map(function (y) { return esc(y.season) + ' ' + esc($m(y.salary)); }).join(', ') + ' ' + tag(x.years[0]) + srcBody(x.years[0]) + (x.why ? ' <span class="ct-faint">(' + esc(x.why) + ')</span>' : '') + '</li>';
+    return card('ct-dead', 'What is left of an old deal?', d.dead_money_elsewhere.map(function (x) {
+      return '<p class="ct-say">' + esc(x.team_name || x.team) + (x.why ? '. <span class="ct-faint">' + esc(up1(x.why)) + '.</span>' : ', after letting him go.') + '</p>' + x.years.map(function (y) { return season(d, y, {max: max, live: true, age: false}); }).join('');
     }).join('') + pend.map(function (x) {
-      return '<li>' + esc(x.team_name || x.team) + ': ' + esc(d.season) + ' ' + waiting('not yet reported', '<div>' + esc(x.short.charAt(0).toUpperCase() + x.short.slice(1)) + '.</div>') + '</li>';
-    }).join('') + '</ul>';
+      return '<p class="ct-say">' + esc(x.team_name || x.team) + ', ' + esc(d.season) + ': ' + waiting('not yet reported', '<div>' + esc(up1(x.short)) + '.</div>') + '</p>';
+    }).join('') + '<p class="ct-ln">Dead money counts on a team’s cap though he no longer plays there.</p>');
   }
-
-  function contracts(d) {
-    if (!d.contracts.length) return '';
-    // three columns, so nothing hides off the side of a phone
-    return head('Contracts', 'signings on file') + '<div class="ct-scroll"><table class="ct-t" style="min-width:0"><thead><tr><th>Deal</th><th class="n">Seasons</th><th class="n">Total</th></tr></thead><tbody>'
-      + d.contracts.map(function (c) {
-        var when = c.signed ? 'signed ' + niceDate(c.signed) : c.signed_in ? 'signed in ' + c.signed_in : 'signing date not on file';
-        return '<tr><th scope="row" style="white-space:normal;font-family:inherit">' + (c.team ? esc(c.team_name || c.team) : na()) + '<span class="ct-faint" style="display:block;font-weight:400">' + esc(String(c.type).replace(/_/g, ' ')) + ', <span style="white-space:nowrap">' + esc(when) + '</span></span></th>'
-          + '<td class="n">' + (c.years || na()) + (c.start ? '<span class="ct-faint" style="display:block">from ' + esc(c.start) + '</span>' : '') + '</td><td class="n" title="' + esc(c.total_basis) + '">' + (c.total ? esc($m(c.total)) : na()) + '</td></tr>';
-      }).join('') + '</tbody></table></div><div class="ct-faint ct-foot">Current contracts as reported. Earlier ones count the seasons they ran and add up the pay on file, on every team a trade took them to. Extensions signed since July 2019 have their own line; before that, a deal and a later extension can show as one.</div>';
-  }
-
   function history(d) {
-    var by = {};
-    d.history.forEach(function (r) { (by[r.season] = by[r.season] || []).push(r); });
-    var seasons = {};
-    (d.played || []).forEach(function (p) { seasons[p[0]] = 1; });
-    Object.keys(by).forEach(function (s) { seasons[s] = 1; });
-    var list = Object.keys(seasons).sort().reverse();
+    var by = {}, all = {}, k = career(d), max = most(d), c = d.current;
+    d.history.forEach(function (r) { (by[r.season] = by[r.season] || []).push(r); all[r.season] = 1; });
+    (d.played || []).forEach(function (p) { if (p[0] !== d.season) all[p[0]] = 1; });
+    var list = Object.keys(all).sort().reverse();
     if (!list.length) return '';
-    var cs = (typeof curSeason !== 'undefined') ? curSeason : null;
-    var rows = list.map(function (s) {
-      var rs = by[s];
-      if (!rs) return '<tr><th scope="row">' + esc(s) + '</th><td colspan="4">' + na(d.first_verified_season && s < d.first_verified_season ? 'not available (before his first verified season)' : 'not available') + '</td></tr>';
-      return rs.map(function (r, i) {
-        var lab = r.dead_money ? 'dead money' : r.amnesty ? 'amnestied: not counted' : r.excluded ? 'not counted (career-ending)' : r.partial ? 'partial' : r.partial_list ? 'partial list' : '';
-        return '<tr' + (s === cs ? ' class="ct-cur"' : '') + '><th scope="row">' + (i ? '' : esc(s)) + '</th><td>' + esc(r.team_name || r.team_code || r.team) + '</td>'
-          + '<td class="n">' + (r.salary != null ? esc($m(r.salary)) : na()) + '</td><td class="n">' + (r.share_of_cap != null ? esc(pct(r.share_of_cap)) : '—') + '</td>'
-          + '<td>' + (lab ? '<span class="ct-lab">' + esc(lab) + '</span> ' : '') + tag(r) + srcBody(r) + '</td></tr>';
-      }).join('');
-    }).join('');
-    return head('Salary history', d.first_verified_season ? 'verified from ' + d.first_verified_season : '') + '<div class="ct-scroll"><table class="ct-t"><thead><tr><th>Season</th><th>Team</th><th class="n">Salary</th><th class="n">Share of cap</th><th>Verified</th></tr></thead><tbody>'
-      + rows + '</tbody></table></div>';
+    var cs = typeof curSeason !== 'undefined' ? curSeason : null;
+    return card('ct-paid', 'What has he been paid?', (k.n ? '<p class="ct-say"><b>' + esc($m(k.sum)) + '</b> over ' + count(k.n, 'season') + (c && c.salary != null || alsoNow(d).length ? ', this one included' : '') + '.' + (k.gone ? ' ' + count(k.gone, 'season') + ' he played ' + (k.gone > 1 ? 'are' : 'is') + ' not on file.' : '') + '</p>' : '')
+      + (c && c.salary != null && d.years[0] && d.years[0].season === d.season ? season(d, d.years[0], {max: max, now: true, live: true}) : '') + alsoNow(d).map(function (y) { return season(d, y, {max: max, now: true, live: true, again: !!(c && c.salary != null)}); }).join('')
+      + list.map(function (s) {
+        if (!by[s]) return '<div class="ct-yr none"><p><b>' + esc(s) + '</b>' + na(d.first_verified_season && s < d.first_verified_season ? 'before his first salary on file' : 'not on file') + '</p></div>';
+        return by[s].map(function (r, i) { return season(d, r, {max: max, honors: !i, again: i > 0, now: s === cs && s !== d.season}); }).join('');
+      }).join('') + '<p class="ct-ln">What counted on the cap each season. Bonuses can make another site’s total differ a little.</p>');
+  }
+  function deals(d) {
+    if (!d.contracts.length) return '';
+    return card('ct-deals', 'What has he signed?', d.contracts.map(function (x) {
+      var mine = x.current && (!x.years || !x.total) && x.signed === (d.current || {}).signed ? deal(d) : x;
+      var when = x.signed ? niceDate(x.signed) : x.signed_in || x.start || null;
+      var on = x.signed ? (+x.signed.slice(5, 7) > 6 ? 0 : -1) + +x.signed.slice(0, 4) : x.signed_in ? +x.signed_in.slice(0, 4) : null;      // the season he signed in: an extension starts later
+      if (when && on != null && x.start && +x.start.slice(0, 4) > on) when += ', from ' + x.start;
+      return '<div class="ct-dl' + (x.current ? ' now' : '') + '">' + mark(x.team) + '<p><b>' + esc(KIND[x.type] || 'Contract') + '</b><small>' + (when ? esc(when) : 'date not on file') + '</small></p><p class="m"><b>' + (mine.total ? esc($nice(mine.total)) : '') + '</b><small>' + (mine.years ? count(mine.years, 'season') : '') + (mine.total || mine.years ? '' : 'terms not on file') + '</small></p></div>';
+    }).join('') + '<p class="ct-ln">Signings on file. Before July 2019, a deal and a later extension can show as one.</p>');
+  }
+
+  // the one line that opens: the fine print, the CBA rules used above and the sources
+  var MORE = false;
+  function more(d) {
+    var e = d.extension || {}, f = d.free_agency, t = [], yc = d.current && d.current.yos_check;
+    if (e.window) t.push('Extension window: opens ' + esc(niceDate(e.window.opens) || e.window.opens) + '; closes ' + esc(/^\d{4}-/.test(e.window.closes || '') ? niceDate(e.window.closes) : (e.window.closes || 'not available')) + '.'
+      + (e.window.offseason_only_before ? ' Until ' + esc(niceDate(e.window.offseason_only_before)) + ', only in the off-season (July 1 to the day before the regular season).' : ''));
+    if (/^eligible/.test(e.status || '') && e.reason) t.push(esc(up1(e.reason).replace(/\d{4}-\d\d-\d\d/g, niceDate)) + '.');
+    if (e.first_year) t.push(esc(e.first_year.text) + '.');
+    if (e.note) t.push(esc(up1(e.note)) + '.');
+    if (e.higher_max && e.higher_max.meets != null) { use(e.higher_max.rules); t.push('Higher maximum (Higher Max Criteria, through ' + esc(e.higher_max.through) + '): ' + (e.higher_max.meets ? '<b>meets them</b>' : 'does not meet them') + ' (' + esc(e.higher_max.basis) + ').'); }
+    if (yc && yc.agrees === false) t.push('Years of service: ' + yc.estimated + ' by our count, but his minimum salary is the ' + yc.minimum_says.join(' or ') + '-year amount; the minimum is the better guide.');
+    if (f) {
+      use(f.rules); t.push('Free agent in ' + esc(f.summer) + ': ' + esc(f.type) + '. ' + esc(up1(f.basis)) + '.');
+      if (f.team_rights) { use(f.team_rights.rules); t.push('His team holds <b>' + esc(f.team_rights.rights) + '</b> rights (' + count(f.team_rights.seasons, 'season') + '; ' + esc(f.team_rights.basis) + ').'); }
+    }
+    if (d.contracts.length) t.push('Current contracts are as reported, or the sum of their seasons where all of them are on file. Earlier ones count the seasons they ran and add up the pay on file, on every team a trade took them to. Extensions signed since July 2019 have their own line; before that, a deal and a later extension can show as one.');
+    return '<details class="ct-card ct-more"' + (MORE ? ' open' : '') + '><summary>Rules and sources</summary>' + (t.length ? '<ul class="ct-sent">' + t.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '')
+      + (USED.length ? '<h4>The CBA rules behind this page</h4>' + USED.map(function (r) {
+        return '<p class="ct-rl"><b>' + esc(r.cba) + ' CBA, ' + esc(r.section) + (r.page ? ', p.' + esc(r.page) : '') + '.</b> ' + esc(r.plain)
+          + (META && META.cba_links && safeUrl(META.cba_links[r.cba]) ? ' <a href="' + esc(META.cba_links[r.cba] + (r.page ? '#page=' + r.page : '')) + '" target="_blank" rel="noopener">the ' + esc(r.cba) + ' agreement</a>' : '') + '</p>';
+      }).join('') : '') + credit() + '</details>';
   }
 
   function credit() {
@@ -236,12 +284,12 @@
   // games played): the card keeps the previous player then, and so does this tab, saying so.
   function shownId() { return (typeof cur !== 'undefined' && cur && cur.id != null) ? cur.id : (typeof curId !== 'undefined' ? curId : null); }
   function askedId() { return typeof curId !== 'undefined' ? curId : null; }
-  function cardName(d) { return (typeof cur !== 'undefined' && cur && String(cur.id) === String(d.id) && cur.name) ? cur.name : d.name; }
   var NOTE = '';
   function draw(d) {
     var el = panel();
     if (!el) return;
-    el.innerHTML = NOTE + head('Contract', cardName(d)) + headline(d) + ruling(d) + years(d) + apron(d) + extension(d) + dead(d) + contracts(d) + history(d) + credit();
+    USED = [];
+    el.innerHTML = NOTE + '<div class="ct-grid">' + top(d) + '<div class="ct-col">' + owed(d) + next(d) + payroll(d) + dead(d) + '</div><div class="ct-col">' + history(d) + deals(d) + '</div>' + more(d) + '</div>';
   }
   function noCardNote(asked, shown) {
     NOTE = '';
@@ -267,7 +315,7 @@
       return r.json();
     }).then(function (d) {
       if (shownFor !== id) return;
-      if (!d) { el.innerHTML = head('Contract') + '<div class="ct-none">No salary on file for this player. Salaries are verified from 1984-85; earlier seasons are not available.</div>' + credit(); return; }
+      if (!d) { el.innerHTML = card('ct-top', '', '<p class="ct-big">No salary on file</p><p class="ct-sub">Salaries are verified from 1984-85. Earlier seasons are not available.</p>') + credit(); return; }
       CACHE[id] = d; draw(d);
     }).catch(function () { if (shownFor === id) el.innerHTML = '<div class="ct-none">The contract could not be loaded. Try again in a moment.</div>'; });
   }
@@ -285,7 +333,7 @@
   try { if (new URLSearchParams(location.search).get('tab') === 'contract') setTab(true); } catch (err) { /* old browsers: the Profile tab */ }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('#ptabProfile, #ptabContract, .ct-tag, .ct-rule, .ct-wait') : null;
+    var t = e.target.closest ? e.target.closest('#ptabProfile, #ptabContract, .ct-tap, .ct-wait') : null;
     if (!t) return;
     if (t.id === 'ptabProfile') return setTab(false);
     if (t.id === 'ptabContract') return setTab(true);
@@ -303,6 +351,7 @@
       var b = all[(all.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]; b.focus(); b.click();
     }
   });
+  document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('ct-more')) MORE = e.target.open; }, true);
   // follow the card: a new player (or season) reloads the tab while it is open
   var _render = window.render;
   if (typeof _render === 'function') {
