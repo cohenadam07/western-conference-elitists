@@ -58,7 +58,7 @@ function pbar(p, label, value, pool, k) {
 }
 const sgcls = (v) => (v == null ? '' : v < 0 ? 'neg' : 'pos');
 // tap-to-open explainers (EXPL is page/explainers.json, inlined by assemble.py)
-const info = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?">i</button>` : '');
+const info = (k) => (EXPL[k] ? `<button class="ib" type="button" data-x="${k}" aria-expanded="false" aria-label="What is ${esc(EXPL[k].title)}?">i</button><wce-why k="gm.${k}"></wce-why>` : '');
 function openExpl(btn) {
   const pop = $('expl'), k = btn.dataset.x, e = EXPL[k];
   if (!pop.hidden && pop.dataset.k === k) { closeExpl(); return; }

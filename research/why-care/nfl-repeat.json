@@ -1,0 +1,92 @@
+{
+ "seasons": [
+  2013,
+  2025
+ ],
+ "repeats": {
+  "prsspass.ED": {
+   "r": 0.534,
+   "pairs": 367,
+   "least": "250 dpsnap"
+  },
+  "prsspass.DI": {
+   "r": 0.574,
+   "pairs": 308,
+   "least": "250 dpsnap"
+  },
+  "epasnx.WR": {
+   "r": 0.333,
+   "pairs": 807,
+   "least": "150 opsnap"
+  },
+  "epasnx.TE": {
+   "r": 0.383,
+   "pairs": 406,
+   "least": "150 opsnap"
+  },
+  "rushepa.ED": {
+   "r": 0.429,
+   "pairs": 367,
+   "least": "250 dpsnap"
+  },
+  "rushepa.DI": {
+   "r": 0.427,
+   "pairs": 308,
+   "least": "250 dpsnap"
+  },
+  "covepa.CB": {
+   "r": 0.109,
+   "pairs": 467,
+   "least": "250 dpsnap"
+  },
+  "covepa.S": {
+   "r": 0.141,
+   "pairs": 372,
+   "least": "250 dpsnap"
+  },
+  "covepa.LB": {
+   "r": 0.11,
+   "pairs": 302,
+   "least": "250 dpsnap"
+  },
+  "rsepa.ED": {
+   "r": 0.351,
+   "pairs": 453,
+   "least": "150 drsnap"
+  },
+  "rsepa.DI": {
+   "r": 0.338,
+   "pairs": 585,
+   "least": "150 drsnap"
+  },
+  "rsepa.LB": {
+   "r": 0.359,
+   "pairs": 452,
+   "least": "150 drsnap"
+  },
+  "rsepa.CB": {
+   "r": 0.326,
+   "pairs": 533,
+   "least": "150 drsnap"
+  },
+  "rsepa.S": {
+   "r": 0.383,
+   "pairs": 462,
+   "least": "150 drsnap"
+  },
+  "pepax.P": {
+   "r": 0.134,
+   "pairs": 304,
+   "least": "40 punt"
+  },
+  "fgpax.K": {
+   "r": 0.099,
+   "pairs": 264,
+   "least": "20 fga"
+  }
+ },
+ "starters": {
+  "qb_dropbacks_per_game": 35.4,
+  "most_targets_in_a_season": 203
+ }
+}

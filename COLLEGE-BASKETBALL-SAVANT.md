@@ -36,7 +36,7 @@ which says what it is and when to use it (`RATING_GUIDE`, api/_value-guide.js; A
   top-tenth men on weak teams; transfers and positions are too close to call. `rating.mjs` fails if a sentence on the page stops being true.
   `rating-proof.json.gz` is rebuilt once a summer (`rating_proof.py build DIR`, after `player_rating.py fit`), `rating-proof-now.json.gz` every refresh.
 - **Known soft spots:** defense beyond steals, blocks and rebounds; high-usage guards run about half a point high; it is
-  low on one-year scorers who pass and defend little (Dalton Knecht 2023-24 is 51st; he was 120th while his Northern Colorado season counted).
+  low on one-year scorers who pass and defend little (Dalton Knecht 2023-24 is 47th of the men who played half their team's minutes; he was 120th while his Northern Colorado season counted).
 - **Shipped** on Adam's go, Dec 27, 2026 (PR 361), after 1.9.0, with the 15 finished seasons rebuilt in the same change (`build.py --revalue`,
   cbb-bundles as COLLEGE_HOME, no raw data) and a refresh for the season in progress. It and `college_value.py` share features: a change to Savant
   value's features, settle points or positions means `player_rating.py fit` again. Each summer: `fit DIR`, then `rating_proof.py build DIR`.
@@ -119,8 +119,29 @@ images). Its rules, on our replay: scores rounded to whole numbers, every D1 gam
   went on to play. With the 50 or so regulars a season who were on ESPN's roster and never played put back in, ours is
   .848, and chance alone moves that by about .04 either way. (Seniors and graduates on ESPN's old rosters who never
   appeared again are left out: ESPN had not taken them off.)
+- KenPom and Torvik over the same three seasons: **11.43 and 11.51**, read off two of the post's charts, which agree to
+  within .01 (KenPom 11.432 and 11.430, Torvik 11.507 and 11.505). EvanMiya's three seasons together: 11.417. Ours by the
+  same rules: 11.26 (`predictions.py published`).
 - What a perfect preseason would still miss: with every man's value and minutes known, .69. Newcomers cost as much as
   returners: knowing either group exactly is worth about .07.
+
+### Other sites on How accurate (Dec 28)
+
+The card at the top of `#predictions/accuracy`. Its file, `rivals.json.gz`, holds one typical miss a site, never a pick.
+
+| Source | What we show | Updates | Its terms |
+|---|---|---|---|
+| ESPN (BPI) | its margin on our graded games, if it stopped changing before tip | every refresh | Disney's terms allow personal use and bar automated reading; the site already reads ESPN's feed for every game. Only the season's score is shown |
+| Closing line | as before, on the same games as ESPN | every refresh | |
+| EvanMiya, KenPom, Torvik | the scores in EvanMiya's Oct 6, 2026 post, credited, linked and dated | no: a new post would have to be typed in (`PUBLISHED`) | EvanMiya's and KenPom's bar automated reading and competing use, so nothing is read from them |
+| Haslametrics, COOPER, Macfax, Massey, TeamRankings | nothing | | no published score for every game was found |
+
+- 2026-27 through Dec 23, the 2,217 games all three have: **ours 12.01, ESPN 12.34, the line 11.74**. Ours less ESPN is
+  −.32 (95% range −.46 to −.19). Winners are level, 75.3% each. Ours is a replay; ESPN's was saved that morning.
+- Six games are left out because ESPN's number changed after tip, eleven because it had none or there was no line.
+- `rivals` refuses to write under 90% of the graded games, if ESPN's margins do not follow the line (sides swapped), or if
+  two ways of adding up differ. The page then keeps the last comparison, with its dates, and the Predictions light goes red.
+- Past seasons have no ESPN score here: its old projections would have to be read again game by game, about 17,000 requests.
 
 ### Limits
 

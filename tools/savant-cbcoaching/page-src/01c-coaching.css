@@ -178,6 +178,8 @@ h3.sub{font-family:var(--disp);font-weight:600;font-size:18px;margin:16px 0 2px}
 .row.nochart{grid-template-columns:200px minmax(0,1fr) 58px;grid-template-areas:"lab bar val"}
 .rl{min-width:0;grid-area:lab;cursor:pointer}
 .rl .name{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl .name:has(wce-why[on]){white-space:normal;overflow:visible}   /* room for the icon */
+wce-why,#wce-why-card{--why-mark:#C2A263}   /* the same gold bulb as CBB Savant; this page's --gold is grey */
 .rl .tag{font-size:11.5px;line-height:1.3;color:var(--muted);margin-top:1px}
 .track{position:relative;height:20px;background:var(--track);border-radius:6px;overflow:hidden;grid-area:bar}
 .tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(25,27,31,.12)}
