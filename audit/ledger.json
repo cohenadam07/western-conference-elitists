@@ -1360,7 +1360,7 @@
    "checks": [
     "pipeline/football/adjepa/check.py",
     "pipeline/football/tests_b534.py",
-     "pipeline/football/tests_adjepa.py",
+    "pipeline/football/tests_adjepa.py",
     "pipeline/football/adjepa/validate.py"
    ],
    "bugs": [
