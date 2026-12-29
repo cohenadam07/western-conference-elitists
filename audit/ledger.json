@@ -2622,13 +2622,14 @@
     "totals": "no stat's adjusted average is more than 1% from its raw one",
     "cases": "a made-up league where every opponent is the same: the average equals the raw average and about half the men are above their raw rate (all of them were)",
     "outside": "none",
-    "gate": "adjust.level_gate in both products' builds: off by more than 1% and nothing is published",
+    "gate": "adjust.level_gate in both products' builds: off by more than 1% and nothing is published. The level is set after rates below zero are lifted to zero, so the published rates average the league's own (B569: blocks and free throw rate could sit up to 1.7% high in an opening week)",
     "checks": [
      "pipeline/college/test_bug_squash.py",
      "pipeline/intl/test_intl.py"
     ],
     "bugs": [
-     "B524"
+     "B524",
+     "B569"
     ]
    },
    {
@@ -2640,7 +2641,7 @@
     "totals": "455 plays changed, 306 of them Jamarius Burton's",
     "cases": "test_bug_squash.B530DeletedShooter: passer not the shooter, a shot with no id, a deleted passer, a name nobody has, two men of one name",
     "outside": "ESPN's own text",
-    "gate": "test_bug_squash.py runs in the college suites",
+    "gate": "test_bug_squash.py runs in the college suites. audit_shotstats.py credit: publishing stops if more than 3 men with 20 made baskets have under 70% or over 115% of them in the plays of the games that count (0 men in 2022-23 to 2026-27; 31 on the tables before the fix)",
     "checks": [
      "pipeline/college/test_bug_squash.py"
     ],

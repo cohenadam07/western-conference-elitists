@@ -28,6 +28,7 @@ def tables(strangers, wrong=0):
     pd.DataFrame([shot("7")] + [shot(f"x{i}") for i in range(strangers)]).to_pickle(os.path.join(d, "shots.pkl"))
     row = {"gid": "1", "eid": "7", "team": "10", **{p + k: 0.0 for p in ("c_", "g_") for k in AS.KEYS}}
     row["c_dunk_m"] = 1.0 + wrong
+    row.update(b_fgm=1.0, c_fgm=1.0, g_fgm=0.0)                         # his baskets, the box's and the plays'
     pd.DataFrame([row]).to_pickle(os.path.join(d, "pg.pkl"))
     pd.DataFrame([{"gid": "1", "non_d1": 0, "pbp_ok": True}]).to_pickle(os.path.join(d, "games.pkl"))
     said = io.StringIO()

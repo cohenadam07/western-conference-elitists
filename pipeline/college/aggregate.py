@@ -209,9 +209,9 @@ def counts(df, gt=True):
     if gt and "g_ast" in df:
         a = a + df["g_ast"].values
     c["astp"] = np.where(pb, a, 0.0)
-    # his shots in the play-by-play, placed in a zone or not (B531)
-    a = df["c_fga"].values.astype(float)
-    if gt:
+    # his shots in the play-by-play, placed in a zone or not (B531); 2003-04 and 2004-05 have no plays and no such column
+    a = (df["c_fga"].values.astype(float) if "c_fga" in df else np.zeros(len(df)))
+    if gt and "g_fga" in df:
         a = a + df["g_fga"].values
     c["pfga"] = np.where(pb, a, 0.0)
     seat = df.seat.values
