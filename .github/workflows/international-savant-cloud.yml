@@ -36,7 +36,7 @@ on:
         default: once
 
 concurrency:
-  group: international-savant-cloud
+  group: international-savant-cloud-rehearsal
   cancel-in-progress: false
 
 permissions:
