@@ -6,6 +6,7 @@ Each test is a way the reader has been wrong, or could be without anyone noticin
 import csv
 import datetime as dt
 import gzip
+import json
 import os
 import sys
 import tempfile
@@ -399,6 +400,21 @@ class OpensOn(unittest.TestCase):
         self.assertEqual(B.opens_on(one), one[1])                          # his latest season is only in the ABA League
         old = s(("euroleague", "2026-27"), ("nextgen", "2026-27"))
         self.assertEqual(B.opens_on(old), old[1])                          # the others as before
+
+
+class NewestCard(unittest.TestCase):
+    """Found in the Dec 30 2026 rehearsal: a man's old Next Gen height beat his EuroCup one, and moved his position."""
+    def test_his_newest_card_wins_whatever_the_league(self):
+        man = lambda **k: {"players": [dict({"id": "el1", "name": "A", "nat": "SLO", "nat_name": "Slovenia"}, **k)]}  # noqa: E731
+        with tempfile.TemporaryDirectory() as root:
+            for lg, lbl, card in (("nextgen", "2023-24", man(ht=196, wt=84)), ("eurocup", "2026-27", man(ht=200, wt=90)),
+                                  ("euroleague", "2021-22", man(ht=190))):
+                os.makedirs(os.path.join(root, lg, lbl))
+                with gzip.open(os.path.join(root, lg, lbl, "players.json.gz"), "wt") as f:
+                    json.dump(card, f)
+            people = {"el1": {"id": "el1", "source": "aba", "code": "9", "seasons": {}, "name": "A.", "ht": 195}}
+            ID.as_published(people, root)
+        self.assertEqual((people["el1"]["ht"], people["el1"]["wt"], people["el1"]["name"]), (200, 90, "A"))
 
 
 class NotTracked(unittest.TestCase):

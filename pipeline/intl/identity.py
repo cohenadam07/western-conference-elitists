@@ -144,17 +144,17 @@ def as_published(people, root=None):
     published card has them, so one man is not spelled two ways. (A full build reads his EuroLeague record itself.)"""
     want = {i: p for i, p in people.items() if p["source"] == "aba" and not i.startswith(PREFIX["aba"])}
     root = root or os.path.join(HERE, "..", "..", "public", "intl")
-    for lg in L.LEAGUES.values():
-        if not want or lg["key"] == "aba":
+    # oldest season first, whatever the league, so his newest card wins (a man's EuroCup height over his Next Gen one)
+    cards = sorted((L.year_of(lbl), n, lg["key"], lbl) for n, lg in enumerate(L.LEAGUES.values()) if lg["key"] != "aba"
+                   for lbl in L.season_labels(lg["key"])) if want else []
+    for _, _, key, lbl in cards:
+        f = os.path.join(root, key, lbl, "players.json.gz")
+        if not os.path.exists(f):
             continue
-        for lbl in L.season_labels(lg["key"]):               # oldest first: his newest season wins
-            f = os.path.join(root, lg["key"], lbl, "players.json.gz")
-            if not os.path.exists(f):
-                continue
-            with gzip.open(f) as fh:
-                for q in json.load(fh)["players"]:
-                    if q["id"] in want:
-                        want[q["id"]].update({k: q[k] for k in ("name", "nat", "nat_name", "ht", "wt") if q.get(k) is not None})
+        with gzip.open(f) as fh:
+            for q in json.load(fh)["players"]:
+                if q["id"] in want:
+                    want[q["id"]].update({k: q[k] for k in ("name", "nat", "nat_name", "ht", "wt") if q.get(k) is not None})
 
 
 def collect(only_year=None, league=None):
