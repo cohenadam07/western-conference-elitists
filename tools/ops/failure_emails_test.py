@@ -186,5 +186,46 @@ class CommitSteps(unittest.TestCase):
         self.assertEqual(self.injuries([1, 2]), (2, [1, 2], 'x'))
 
 
+class SalaryAge(unittest.TestCase):
+    """B642, Dec 29 2026: one late salary refresh sent three failure emails a day. Its age is the NBA salary check's; the
+    freshness checks say whether the connector's copy holds what the site shows."""
+    TABLES = ('nba.salaries', 'nba.team_payroll', 'nba.cap_thresholds')
+
+    def fresh(self, copy, as_of='2026-12-26', games='2026-12-29', meta=True):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, 'savant-current.json', json.dumps({'seasons': ['2026-27'], 'through': games}))
+            tables = {k: {'seasons': {'2026-27': {'through': copy}}} for k in self.TABLES}
+            tables['nba.shots'] = {'seasons': {'2026-27': {'through': copy}}}
+            write(t, 'dataroom/parquet.json', json.dumps({'tables': tables}))
+            if meta:
+                write(t, 'contracts/meta.json', json.dumps({'as_of': as_of}))
+            out = os.path.join(t, 'out.json')
+            subprocess.run(['node', os.path.join(ROOT, 'tools', 'savant-mcp', 'freshness.mjs'), '--local', t, '--hosted', t, '--only', 'nba',
+                            '--today', '2026-12-30', '--out', out], capture_output=True, text=True, timeout=60)
+            with open(out) as f:
+                got = {r['name'].split()[1]: r['ok'] for r in json.load(f)['results'] if '(Parquet)' in r['name']}
+            self.assertEqual(set(got), {*self.TABLES, 'nba.shots'})
+            return {got[k] for k in self.TABLES}, got['nba.shots']
+
+    def test_a_late_salary_refresh_is_not_a_stale_copy(self):
+        self.assertEqual(self.fresh('2026-12-26'), ({True}, False))          # a table of games is still judged by the games
+
+    def test_a_copy_behind_the_site_is_red(self):
+        self.assertEqual(self.fresh('2026-12-24')[0], {False})
+        self.assertEqual(self.fresh('2026-12-26', as_of='2026-12-29')[0], {False})
+
+    def test_salaries_read_today_wait_for_the_next_refresh(self):
+        self.assertEqual(self.fresh('2026-12-26', as_of='2026-12-30')[0], {True})
+
+    def test_no_date_is_red(self):
+        self.assertEqual(self.fresh(None)[0], {False})
+        self.assertEqual(self.fresh('2026-12-26', as_of=None)[0], {False})
+        self.assertEqual(self.fresh('2026-12-26', meta=False)[0], {False})
+
+    def test_the_salary_check_still_goes_red_when_the_refresh_is_late(self):
+        self.assertEqual(step('contracts-outside-check.yml', next(iter(workflow('contracts-outside-check.yml')['jobs'])), 'The salaries are fresh')['run'],
+                         'python3 pipeline/basketball/contracts/outside_check.py --age')
+
+
 if __name__ == '__main__':
     unittest.main()

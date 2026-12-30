@@ -45,6 +45,8 @@ const ASSETS = (process.env.DATAROOM_ASSETS || 'https://github.com/cohenadam07/w
 const ONLY = opt('only', '') ? opt('only', '').split(',') : null
 const LAG = opt('lag', '')
 export const TOLERANCE = { nba: 1, cbb: 3, cfb: 3, ufc: 2, intl: 3 }       // days; nfl: the Tuesday after its game week
+export const SALARY_TABLES = ['nba.salaries', 'nba.team_payroll', 'nba.cap_thresholds']   // judged by the salary refresh, not by games
+const SALARY_COPY_DAYS = 1       // the copies are written by the next Basketball Savant refresh
 export const BCS_TABLES = ['games', 'stints', 'rotation', 'decisions', 'units']
 
 const ymd = (d) => d.toISOString().slice(0, 10)
@@ -204,12 +206,15 @@ async function main() {
   const pq = await load('dataroom/parquet.json').catch(() => null)
   const parquetTables = async (sport, R, tol) => {
     for (const [key, v] of Object.entries((pq || {}).tables || {}).filter(([k]) => k.startsWith(`${sport}.`))) {
-      await check(sport, 'table', `savant_sql ${key} (Parquet)`, R.season, R, tol, async () => {
+      const S = SALARY_TABLES.includes(key) ? await salaryRef(R) : R
+      await check(sport, 'table', `savant_sql ${key} (Parquet)`, R.season, S, S === R ? tol : SALARY_COPY_DAYS, async () => {
         const which = v.seasons[R.season] ? R.season : 'all'      // coaching_programs, gm_tenures: one file of every season
         const s = v.seasons[which]
         if (!s) throw new Error(`no ${R.season} Parquet copy`)
         const table = key.slice(sport.length + 1)
         if (((((cat || {}).sports || {})[sport] || {})[table] || {}).source === 'gms') return gmCopy(table, which, s)
+        if (S.error) throw new Error(S.error)
+        if (S !== R) return dayOf(s.through)            // never "no date, so as new as the build"
         return s.through ? dayOf(s.through) : R.ref      // a table with no dates (units) carries its build's
       })
     }
@@ -222,6 +227,17 @@ async function main() {
   // refresh behind. Nov 25 to Dec 1, 2026 they didn't move at all (the release's 1,000-file limit and the
   // new gm_decisions columns, #106), 4 days behind in gm_decisions and 171 in gm_tenures by Dec 1.
   const GM_COPY_DAYS = 3
+  // Salaries change with contracts, not games, and one job owns their age: the NBA salary check, red after two days without
+  // a refresh. Judged here against the newest game too, one late salary refresh sent three emails a day (B642, Dec 29 2026).
+  // What is this check's to say is whether the copy holds the salaries the site shows: `as_of`, the day they were last
+  // read. (A trade changes teams in the files and not as_of: contracts/follow_trades.py.)
+  const salaryRef = async (R) => {
+    try {
+      const asOf = dayOf((await load('contracts/meta.json')).as_of)
+      if (!asOf) throw new Error('contracts/meta.json has no as_of')
+      return { ...R, ref: asOf >= TODAY ? null : asOf }      // read today: the next Basketball Savant refresh copies it
+    } catch (e) { return { ...R, ref: null, error: e.message } }
+  }
   const gmCopy = async (table, which, s) => {
     const doc = await load(`gms/data/${table}/${which}.json`)
     const json = newest(doc), copy = s.through ? dayOf(s.through) : null
