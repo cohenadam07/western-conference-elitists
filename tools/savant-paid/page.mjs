@@ -457,7 +457,8 @@ test('files missing, late or held back: nothing false is shown', async () => {
     assert.deepEqual(n.errors, [])
   }
   // each team's title chance held back, not started, or not there: the line says so or is gone, and championship value stands
-  for (const [f, says] of [[{ season: NOW, hold: 'test' }, /title chance failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, null], [new Error('offline'), null]]) {
+  const own = JSON.parse(file('contract-value/own.json')), card = JSON.parse(file('savant-current.json')).data[NOW].players.find((p) => p.id === 2544)
+  for (const [f, says] of [...(own.teams ? [[{ ...own, new: { 2544: card.team } }, /’s title chance doesn’t count him yet\. It does from his second game there\./]] : []), [{ season: NOW, hold: 'test' }, /title chance failed a check overnight/], [{ season: NOW, wait: 'fewer than 10 games' }, null], [new Error('offline'), null]]) {
     const n = await visit('?p=2544&tab=value', (x) => (x === 'contract-value/own.json' ? f : undefined))
     await n.until('#pvStats .pv-row')
     assert.ok(!n.d.querySelector('.pv-home') && n.d.querySelector('.pv-crown')); if (says) assert.match(n.words(n.d.querySelector('.pv-title')), says)
